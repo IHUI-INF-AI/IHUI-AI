@@ -132,7 +132,7 @@ export function extractExt(filename: string): string {
   return fileExtOf(filename)
 }
 
-export interface ScanResult {
+interface ScanResult {
   ok: boolean
   error?: string
   realMime?: string

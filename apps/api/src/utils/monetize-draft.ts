@@ -14,7 +14,7 @@
  * 不编收入/销量/案例；定价只是建议区间；对外发送、上架、收款一律由老板在页面自己点。
  */
 
-export interface ListingDraft {
+interface ListingDraft {
   /** 上架名称（4–20 字，像商品名，不拿文件名凑） */
   title: string
   /** 一句话简介（说清帮谁解决什么） */

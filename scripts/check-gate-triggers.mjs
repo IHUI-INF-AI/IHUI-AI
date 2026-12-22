@@ -96,7 +96,7 @@ function git(args, { cwd = ROOT } = {}) {
  * 取被审面全文。返回 `{ text, face, why }`;text = null 表示取不到(上层判 2,不记绿)。
  * face: `head`(缺省)/ `staged`(索引)/ `worktree`。材质纪律见头注「取材面」。
  */
-export function readRegistry(cwd, face = 'head') {
+function readRegistry(cwd, face = 'head') {
   const rel = REGISTRY_REL
   if (face === 'worktree') {
     try {
@@ -123,7 +123,7 @@ export function readRegistry(cwd, face = 'head') {
  *   · 判索引/工作树 ⇒ 锚点 **HEAD**(那一版还没提交,HEAD 就是它的父)。
  * 锚点取不到返回 entries = null,上层据此把"全部条目按新增判"并点名(不静默当存量)。
  */
-export function readAnchorEntries(cwd, { face = 'head' } = {}) {
+function readAnchorEntries(cwd, { face = 'head' } = {}) {
   const ref = face === 'head' ? 'HEAD^' : 'HEAD'
   const t = git(['cat-file', 'blob', `${ref}:${REGISTRY_REL}`], { cwd })
   if (t === null) {
@@ -148,7 +148,7 @@ const hasOmittedReason = (e) => omittedReasonOf(e).length >= 10
  * 纯判据:给两面条目,返回逐条结论。抽成纯函数是为了 `--self-test` 直接喂用例,
  * 不依赖真仓状态;镜像测试也只用这一份。
  */
-export function judgeTriggers({ current, anchor, strict = false }) {
+function judgeTriggers({ current, anchor, strict = false }) {
   const cur = (current ?? []).filter((e) => e && e.script)
   const anchorList = (anchor ?? []).filter((e) => e && e.script)
   const byId = new Map()
@@ -185,7 +185,7 @@ export function judgeTriggers({ current, anchor, strict = false }) {
   return { rows, counts, newViolations, red }
 }
 
-export function report(result, { json = false, strict = false, listExisting = false, quiet = false, faceMeta = null } = {}) {
+function report(result, { json = false, strict = false, listExisting = false, quiet = false, faceMeta = null } = {}) {
   // 兼容直接投喂 rows(镜像测试构造面)
   const res = Array.isArray(result)
     ? judgeTriggers({ current: result, anchor: result, strict: false })
@@ -273,7 +273,7 @@ export function report(result, { json = false, strict = false, listExisting = fa
 }
 
 /** 判一张面 + 锚点。取不到面/解析不出条目 ⇒ undetermined(§0.3 不记绿)。 */
-export function scan({ cwd = ROOT, face = 'head', strict = false } = {}) {
+function scan({ cwd = ROOT, face = 'head', strict = false } = {}) {
   const got = readRegistry(cwd, face)
   if (got.text === null) {
     return { rows: [], counts: zeroCounts(), newViolations: [], red: [], undetermined: { kind: 'face', why: got.why, face: got.face } }

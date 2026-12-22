@@ -30,7 +30,6 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 
 /** 订阅列表共享屏 — props 注入式跨端组件 */
-export type { SubscriptionsItem, SubscriptionsScreenProps }
 
 /** 直播态 → 文案键(与 RN 端 live.ongoing/upcoming/ended 同一份 key) */
 const LIVE_STATUS_LABEL: Record<'upcoming' | 'living' | 'ended', string> = {

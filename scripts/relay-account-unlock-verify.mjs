@@ -83,7 +83,7 @@ const toMs = (v) => {
  * 纯函数收口判据(测试直接 import 用,§22c;判据就这一份,CLI 与自测同源)。
  * rows: 池行投影数组;返回 {verdict:'closed'|'refused'|'undetermined', reasons:[具名], notes:[]}
  */
-export function verdict({ rows, uid, closureRc, oldUid, now = Date.now() }) {
+function verdict({ rows, uid, closureRc, oldUid, now = Date.now() }) {
   const reasons = []
   const notes = []
   if (!Array.isArray(rows)) return { verdict: 'undetermined', reasons: ['名单腿输出取不到(未判定,不记绿)'], notes }
@@ -107,7 +107,7 @@ export function verdict({ rows, uid, closureRc, oldUid, now = Date.now() }) {
 }
 
 /** 名单腿可能先打横幅行(如 env 注入提示),JSON 恒在最后一整行:自尾向前找首个可解析数组/含 accounts 的对象。 */
-export function extractJsonPayload(text) {
+function extractJsonPayload(text) {
   const lines = String(text ?? '').split(/\r?\n/).filter((l) => l.trim())
   for (let i = lines.length - 1; i >= 0; i -= 1) {
     const l = lines[i].trim()
@@ -141,7 +141,7 @@ function closureArgv(o) {
 }
 
 /** 真跑编排:闭口腿与名单腿都是**既有命令**,本器原样透传并只看退出码/脱敏输出。 */
-export function defaultDeps() {
+function defaultDeps() {
   const stdio = ['ignore', 'pipe', 'pipe'] // §12g
   return {
     runClosure(spec) {
@@ -169,7 +169,7 @@ export function defaultDeps() {
   }
 }
 
-export function run(o, deps) {
+function run(o, deps) {
   const D = deps ?? defaultDeps()
   let closureRc = null
   let closureTail = ''
@@ -226,8 +226,6 @@ function runSelfTest() {
   console.log(`SELF-TEST ${failed === 0 ? '通过' : '失败'}(${out.length} 条,失败 ${failed};全程替身注入,零 spawn/零连库/零写盘)`)
   process.exit(failed === 0 ? 0 : 1)
 }
-
-export const __test__ = { parseArgs, verdict, run, exitOf, toMs }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {

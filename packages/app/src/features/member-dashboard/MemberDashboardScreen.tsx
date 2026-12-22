@@ -32,7 +32,7 @@ export interface MemberOrderRow {
 
 export type MemberCardKey = 'level' | 'points' | 'coupons' | 'orders'
 
-export interface MemberDashboardScreenProps {
+interface MemberDashboardScreenProps {
   t: (key: string, vars?: Record<string, string | number>) => string
   levelName: string
   expireAtText: string | null

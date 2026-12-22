@@ -48,7 +48,7 @@ import {
 } from './scrub-declared-removals.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const FILE = 'PROJECT_PLAN.md'
+const FILE = 'PROJECT_PLAN.md'
 const C = {
   red: '\x1b[31m',
   yellow: '\x1b[33m',
@@ -59,7 +59,7 @@ const C = {
 /** 纯判据:两面文本 + 台账 ⇒ 枚数差与新增清单(本函数零 IO,自检直接调它)。
  *  差集按**多重集**算,不按集合:同一枚回捞件被逐字插第二份时,集合差是 0 而枚数确实涨了 ——
  *  报"新增 0 枚"等于判红却不点名,正是本仓反复登记的"取不到输入却写成判过"那一型(§0.3)。 */
-export function diffStock({ faceText, baseText, declared }) {
+function diffStock({ faceText, baseText, declared }) {
   if (!faceText || !baseText) return { undetermined: true, why: '被审面或基线面为空' }
   const face = recallRowsOf(faceText, declared)
   const base = recallRowsOf(baseText, declared)

@@ -26,8 +26,8 @@ import { dirname, join } from 'node:path'
 import { resolveGitBin } from './gitdir.mjs'
 
 export const RETRY_RED_THRESHOLD = 2
-export const LEDGER_REL = '.ihui-agent/state/gate-attempt-ledger.jsonl'
-export const RETRY_WINDOW_MS = 6 * 60 * 60 * 1000
+const LEDGER_REL = '.ihui-agent/state/gate-attempt-ledger.jsonl'
+const RETRY_WINDOW_MS = 6 * 60 * 60 * 1000
 const MAX_LEDGER_BYTES = 2 * 1024 * 1024
 
 function git(root, args) {
@@ -65,11 +65,11 @@ export function computeWorldKey(root, { now = Date.now(), ttlMs = 30_000 } = {})
   return value
 }
 
-export function ledgerPath(root) {
+function ledgerPath(root) {
   return join(root, LEDGER_REL)
 }
 
-export function readLedger(root) {
+function readLedger(root) {
   const abs = ledgerPath(root)
   if (!existsSync(abs)) return []
   const out = []
@@ -96,7 +96,7 @@ function pruneIfNeeded(root, entries, now = Date.now()) {
   }
 }
 
-export function appendAttempt(root, entry) {
+function appendAttempt(root, entry) {
   const abs = ledgerPath(root)
   mkdirSync(dirname(abs), { recursive: true })
   appendFileSync(abs, `${JSON.stringify(entry)}\n`, 'utf8')

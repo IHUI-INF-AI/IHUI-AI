@@ -9,7 +9,7 @@ interface VisitTrendPoint {
   newUv: number
 }
 
-export interface VisitSource {
+interface VisitSource {
   source: string
   pv: number
   uv: number

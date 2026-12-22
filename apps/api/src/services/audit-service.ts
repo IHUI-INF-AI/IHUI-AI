@@ -1,9 +1,8 @@
-import { errorMessage } from '@ihui/shared/utils/error-messages';
-import { eq, and, desc, sql, gte, lte, lt } from 'drizzle-orm';
-import { db } from '../db/index.js';
-import { auditLogs, type AuditLog } from '@ihui/database';
-import { logger } from '../utils/logger.js';
-
+import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { sql, lt } from 'drizzle-orm'
+import { db } from '../db/index.js'
+import { auditLogs } from '@ihui/database'
+import { logger } from '../utils/logger.js'
 
 interface AuditLogInput {
   userId?: string
@@ -49,35 +48,6 @@ export async function logAction(input: AuditLogInput): Promise<void> {
 /**
  * 多维度查询审计日志（支持日期范围、资源ID 筛选）。
  */
-export async function getLogs(
-  query: AuditLogQuery,
-): Promise<{ list: AuditLog[]; total: number; page: number; pageSize: number }> {
-  const page = query.page ?? 1
-  const pageSize = query.pageSize ?? 20
-  const conds = []
-  if (query.userId) conds.push(eq(auditLogs.userId, query.userId))
-  if (query.action) conds.push(eq(auditLogs.action, query.action))
-  if (query.resourceType) conds.push(eq(auditLogs.resourceType, query.resourceType))
-  if (query.resourceId) conds.push(eq(auditLogs.resourceId, query.resourceId))
-  if (query.startDate) conds.push(gte(auditLogs.createdAt, query.startDate))
-  if (query.endDate) conds.push(lte(auditLogs.createdAt, query.endDate))
-  const where = conds.length ? and(...conds) : undefined
-
-  const [list, totalRows] = await Promise.all([
-    db
-      .select()
-      .from(auditLogs)
-      .where(where)
-      .orderBy(desc(auditLogs.createdAt))
-      .limit(pageSize)
-      .offset((page - 1) * pageSize),
-    db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(auditLogs)
-      .where(where),
-  ])
-  return { list, total: totalRows[0]?.count ?? 0, page, pageSize }
-}
 
 /** 单批删除上限:积压时避免一条 DELETE 全量删除(长事务/长锁/WAL 膨胀)。 */
 const DELETE_OLD_LOGS_BATCH_SIZE = 5000

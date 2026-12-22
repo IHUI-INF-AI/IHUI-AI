@@ -116,7 +116,7 @@ interface CleanupStats {
   outputsSize: number
 }
 
-export interface CleanupResult {
+interface CleanupResult {
   scanned: number
   deletedByAge: number
   deletedBySize: number

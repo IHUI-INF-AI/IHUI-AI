@@ -44,21 +44,6 @@ export async function getBalance(userId: string): Promise<number> {
  * 智汇值累计口径（供 `GET /api/user/token-balance` 与账户总览用）。
  * 统一流水后不再区分旧 op_type：正向金额累计获得，负向金额累计消耗（取绝对值）。
  */
-export async function getTokenFlowTotals(
-  userId: string,
-): Promise<{ totalEarned: number; totalUsed: number }> {
-  const rows = await db
-    .select({
-      totalEarned: sql<number>`COALESCE(sum(CASE WHEN ${zhihuiValueTransactions.amountCents} > 0 THEN ${zhihuiValueTransactions.amountCents} ELSE 0 END), 0)::bigint`,
-      totalUsed: sql<number>`COALESCE(sum(CASE WHEN ${zhihuiValueTransactions.amountCents} < 0 THEN -${zhihuiValueTransactions.amountCents} ELSE 0 END), 0)::bigint`,
-    })
-    .from(zhihuiValueTransactions)
-    .where(eq(zhihuiValueTransactions.userId, userId))
-  return {
-    totalEarned: toSafeCount(rows[0]?.totalEarned),
-    totalUsed: toSafeCount(rows[0]?.totalUsed),
-  }
-}
 
 async function ensureMargin(userId: string): Promise<ZhihuiValueAccount> {
   const existing = await db
@@ -206,84 +191,10 @@ export async function refundTokenDeduct(
   }
 }
 
-export async function expireToken(
-  userId: string,
-  quantity: number,
-  source?: string,
-): Promise<number> {
-  await ensureMargin(userId)
-  return db.transaction(async (tx) => {
-    const [locked] = await tx
-      .select({ balanceCents: zhihuiValueAccounts.balanceCents })
-      .from(zhihuiValueAccounts)
-      .where(eq(zhihuiValueAccounts.userId, userId))
-      .for('update')
-      .limit(1)
-    if (!locked) return 0
-    const actualDeductQty = Math.min(locked.balanceCents, quantity)
-    if (actualDeductQty <= 0) return locked.balanceCents
-    const newBalance = locked.balanceCents - actualDeductQty
-    await tx
-      .update(zhihuiValueAccounts)
-      .set({ balanceCents: newBalance, updatedAt: new Date() })
-      .where(eq(zhihuiValueAccounts.userId, userId))
-    await tx.insert(zhihuiValueTransactions).values({
-      userId,
-      type: 'expire',
-      source: 'wallet_expire',
-      amountCents: -actualDeductQty,
-      balanceAfterCents: newBalance,
-      description: source ?? '到期清零',
-    })
-    return newBalance
-  })
-}
-
 /**
  * 智汇值流水查询（统一流水表，可按类型/来源过滤）。
  * legacyOpType 仅兼容旧调用方：把旧的 token_flows.op_type 映射为新的 source 过滤。
  */
-export async function listTokenFlows(
-  userId: string,
-  page: number,
-  limit: number,
-  legacyOpType?: number,
-  moneyLedger = false,
-  source?: string,
-) {
-  const conditions = [eq(zhihuiValueTransactions.userId, userId)]
-  const legacySourceByOp: Record<number, string> = {
-    0: 'recharge',
-    1: 'wallet_consume',
-    2: 'wallet_expire',
-    3: 'wallet_refund',
-    4: 'commission',
-    5: 'admin_adjust',
-    7: 'wallet_exchange_out',
-  }
-  if (source) conditions.push(eq(zhihuiValueTransactions.source, source))
-  else if (legacyOpType !== undefined) {
-    const mapped = legacySourceByOp[legacyOpType]
-    if (!mapped) return { items: [], total: 0 }
-    conditions.push(eq(zhihuiValueTransactions.source, mapped))
-  } else if (moneyLedger) {
-    // 新流水全部是钱流水，保留参数仅为兼容旧调用签名。
-  }
-  const where = and(...conditions)
-  const rows = await db
-    .select()
-    .from(zhihuiValueTransactions)
-    .where(where)
-    .orderBy(desc(zhihuiValueTransactions.createdAt))
-    .limit(limit)
-    .offset((page - 1) * limit)
-  const countRows = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(zhihuiValueTransactions)
-    .where(where)
-  const count = countRows[0]?.count ?? 0
-  return { items: rows, total: count }
-}
 
 // ============================================================================
 // 佣金
@@ -996,7 +907,7 @@ export async function teamCenter(userId: string) {
 // 分销团队(成员列表/详情,对齐 Uniapp distribution_personnel_list)
 // ============================================================================
 
-export interface TeamMemberRow {
+interface TeamMemberRow {
   id: string
   nickname: string
   avatar: string | null

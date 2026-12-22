@@ -4,25 +4,25 @@
 
 /** 宿主 API 契约(W4-07)的公开类型;校验在 `host-api-contract.ts`,比对在 `-serde.ts`。 */
 
-export interface HostApiType {
+interface HostApiType {
   readonly name: string
   /** 形状说明只在契约面,真正字段校验留给生成器;本轮先钉住“类型存在且被引用”。 */
   readonly shape: 'object' | 'string' | 'number' | 'boolean' | 'array' | 'union' | 'void'
 }
 
-export interface HostApiMethod {
+interface HostApiMethod {
   readonly name: string
   readonly requestType: string
   readonly responseType: string
 }
 
-export interface HostApiEvent {
+interface HostApiEvent {
   readonly name: string
   /** 事件不是自由字符串:必须引用 `types` 里的一个 payload 类型 */
   readonly payloadType: string
 }
 
-export interface HostApiService {
+interface HostApiService {
   readonly name: string
   readonly methods: readonly HostApiMethod[]
   readonly events: readonly HostApiEvent[]
@@ -34,7 +34,7 @@ export interface HostApiContract {
   readonly types: readonly HostApiType[]
 }
 
-export type HostApiIssueCode =
+type HostApiIssueCode =
   | 'invalid-contract'
   | 'invalid-version'
   | 'duplicate-service'
@@ -52,19 +52,19 @@ export interface HostApiIssue {
   readonly message: string
 }
 
-export interface HostApiValidateOk {
+interface HostApiValidateOk {
   readonly ok: true
   readonly contract: HostApiContract
 }
 
-export interface HostApiValidateFail {
+interface HostApiValidateFail {
   readonly ok: false
   readonly issues: readonly HostApiIssue[]
 }
 
 export type HostApiValidateResult = HostApiValidateOk | HostApiValidateFail
 
-export type HostApiDriftKind =
+type HostApiDriftKind =
   | 'version-changed'
   | 'service-added'
   | 'service-removed'

@@ -55,7 +55,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 取材根:默认按脚本位置推导;`--root=` 只服务枚举面差别的镜像测试。 */
 /** 被审面:多会话共写的活文档 + 四语言 README(union 的射程就是重复的射程)。 */
-export const AUDITED_DOCS = [
+const AUDITED_DOCS = [
   'README.md',
   'README.en.md',
   'README.ko.md',
@@ -65,7 +65,7 @@ export const AUDITED_DOCS = [
 ]
 
 /** 一份文档的副本读数(行数,不是形态组数)。 */
-export function duplicateCount(text) {
+function duplicateCount(text) {
   return DEDUPE.planCollapse(text).drop.size
 }
 
@@ -101,7 +101,7 @@ function readFace(relPath, face, root = ROOT) {
  * 任何一次探测的 git 调用失败都进 `failures`,由调用方报「枚举面取不到」并 exit 2;
  * 只有 `failures` 为空时,`docs.length === 0` 才是"这一面确实没有这些活文档"。
  */
-export function enumerateDocs({ root = ROOT, face = 'head' } = {}) {
+function enumerateDocs({ root = ROOT, face = 'head' } = {}) {
   const docs = []
   const failures = []
   for (const d of AUDITED_DOCS) {
@@ -152,7 +152,7 @@ function readFaceAt(ref, root = ROOT) {
  * `fatal: Not a valid object name :`);索引面的清单出口是 `ls-files --cached`,
  * 且只有 `--error-unmatch` 的 exit 1 才是"该路径不在索引"这个正常结论。
  */
-export function scanFaceDocs({ root = ROOT, face, docs = AUDITED_DOCS } = {}) {
+function scanFaceDocs({ root = ROOT, face, docs = AUDITED_DOCS } = {}) {
   if (face === 'worktree') {
     return { status: 'ok', docs: docs.filter((d) => existsSync(path.join(root, d))) }
   }
@@ -194,7 +194,7 @@ export function scanFaceDocs({ root = ROOT, face, docs = AUDITED_DOCS } = {}) {
   return { status: 'ok', docs: present }
 }
 
-export function selfTest() {
+function selfTest() {
   const cases = []
   const ok = makeCasePusher(cases)
   const long = '对外关键数字声明(与本页生成块同源,均现算):606 张表 · 4557 API 路由 · 25 个 WebSocket 端点'

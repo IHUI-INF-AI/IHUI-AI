@@ -42,12 +42,12 @@ import { parseCompletedTaskBlocks, entryHasOpenRows } from './plan-task-headings
 import { localDayKey } from './today.mjs'
 
 /** 提交面上的相对路径(git 只认正斜杠;ROOT 是工作树根,两者只差前缀)。 */
-export const PLAN_REL = 'PROJECT_PLAN.md'
+const PLAN_REL = 'PROJECT_PLAN.md'
 
 // ─── 旗标面:`--days` / `--all` 的取值 ───────────────────────────────────────
 // 见文件头 ①:这两个模块级常量本来由 `shouldArchive` 直接闭合捕获,故连同它们的取值判据一起迁。
 const args = process.argv.slice(2)
-export const allMode = args.includes('--all')
+const allMode = args.includes('--all')
 
 /**
  * `--days` 的取值判定(G-322:取值一律走 scripts/lib/flag-value.mjs 单源,本器不再自己算 `args[i + 1]`)。
@@ -56,7 +56,7 @@ export const allMode = args.includes('--all')
  * 而漏值(`--days` 打在结尾)被 `? :` 折回 0 = 把"我要按年龄节流"写成"关掉年龄节流"。
  * @returns {{days:number|null, error:string|null}}
  */
-export function resolveDaysThreshold(argv) {
+function resolveDaysThreshold(argv) {
   const f = requireFlagValue(argv, '--days', { noun: '天数(非负整数)' })
   if (f.error) return { days: null, error: f.error }
   if (!f.present) return { days: 0, error: null }
@@ -66,8 +66,8 @@ export function resolveDaysThreshold(argv) {
   }
   return { days: n, error: null }
 }
-export const daysVerdict = resolveDaysThreshold(args)
-export const daysThreshold = daysVerdict.error ? 0 : daysVerdict.days
+const daysVerdict = resolveDaysThreshold(args)
+const daysThreshold = daysVerdict.error ? 0 : daysVerdict.days
 
 /**
  * 底稿面:`head`(默认,= 被审面)/ `worktree`(人工取证逃生舱,或"根本没有被审面可比"时的自动退化)。
@@ -89,18 +89,18 @@ export function resolveRequestedFace(argv) {
 }
 
 // ─── 分区判据的私有依赖(随 `shouldArchive` 一起迁,不在两处各留一份) ───────────
-export function todayStr() {
+function todayStr() {
   return localDayKey()
 }
 
-export function dateDiffDays(dateStr) {
+function dateDiffDays(dateStr) {
   if (!dateStr) return Infinity // 无日期视为最新,不归档(除非 --all)
   const target = new Date(dateStr + 'T00:00:00')
   const now = new Date(todayStr() + 'T00:00:00')
   return Math.floor((now - target) / 86400000)
 }
 
-export function shouldArchive(task) {
+function shouldArchive(task) {
   if (allMode) return true
   // **默认阈值 0 = 完成即归档**(2026-09-28 由 7 改,用户原话"2053 条应该全归档才对"):
   // 旧默认把"刚做完一周内"整段留在台账里,于是台账里 98% 的已完成行(实测 2008/2053)按规则
@@ -128,7 +128,7 @@ export function partitionPlanBlocks(content) {
 }
 
 /** 磁盘面的"取不到即 null",不把编码/权限错误伪装成"该文件不存在"(取材层原样抛 ⇒ 这里接成 null 前先判存在)。 */
-export function readWorktreeFileOrNull(root) {
+function readWorktreeFileOrNull(root) {
   try {
     return readWorktreeFile(root, PLAN_REL)
   } catch {
@@ -218,17 +218,5 @@ export function resolvePlanBase({ root, requested }) {
 }
 
 /** §22d 兼容位:纯库无 CLI 入口,导出对象供测试直接 import(本模块全部具名导出已是公共面)。 */
-export const __test__ = {
-  PLAN_REL,
-  allMode,
-  daysThreshold,
-  todayStr,
-  dateDiffDays,
-  shouldArchive,
-  readWorktreeFileOrNull,
-  resolveDaysThreshold,
-  resolveRequestedFace,
-  resolvePlanBase,
-  partitionPlanBlocks,
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

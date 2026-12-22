@@ -406,7 +406,7 @@ interface NewsFeedFormatLink {
   contentType: string
 }
 
-export interface NewsFeedStreamDescriptor {
+interface NewsFeedStreamDescriptor {
   id: NewsFeedStream
   label: string
   description: string
@@ -418,7 +418,7 @@ export interface NewsFeedStreamDescriptor {
   json: NewsFeedFormatLink
 }
 
-export interface NewsFeedTopicDescriptor {
+interface NewsFeedTopicDescriptor {
   slug: string
   label: string
   group: string
@@ -427,7 +427,7 @@ export interface NewsFeedTopicDescriptor {
   json: NewsFeedFormatLink
 }
 
-export interface NewsFeedChannelDescriptor {
+interface NewsFeedChannelDescriptor {
   id: string
   label: string
   caption: string
@@ -441,7 +441,7 @@ export interface NewsFeedChannelDescriptor {
   }
 }
 
-export interface NewsFeedsOpmlDescriptor {
+interface NewsFeedsOpmlDescriptor {
   path: string
   url: string
   contentType: string
@@ -454,7 +454,7 @@ export interface NewsFeedsOpmlDescriptor {
   description: string
 }
 
-export interface NewsFeedsDirectory {
+interface NewsFeedsDirectory {
   type: 'feeds'
   apiVersion: string
   auth: { anonymous: boolean; readOnly: boolean; apiKeyRequired: boolean }

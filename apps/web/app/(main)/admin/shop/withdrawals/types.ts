@@ -13,7 +13,7 @@ export type { AdminListData as ListData } from '@ihui/types'
 
 export type WithdrawalConflictKind = 'wechat_payment_no' | 'manual_payment_no' | 'return_reference'
 
-export interface WithdrawalReceiptAiExtraction {
+interface WithdrawalReceiptAiExtraction {
   isReturnReceipt: boolean
   returnReference: string | null
   rawReturnReference: string | null

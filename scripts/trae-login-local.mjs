@@ -51,7 +51,7 @@ const CREDENTIAL_KEYS = ['token', 'refreshToken', 'expiredAt', 'refreshExpiredAt
 /** 明文客户端(国际版)里属于"这只客户端连哪个后端"的字段:写回时保留落盘值,不从池内模板带过去 */
 const CLIENT_GENERATION_KEYS = ['host', 'region', 'aiRegion', 'userRegion']
 
-export class WriteError extends Error {
+class WriteError extends Error {
   constructor(message, code = 'write-failed') {
     super(message)
     this.name = 'WriteError'
@@ -59,7 +59,7 @@ export class WriteError extends Error {
   }
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const options = { stdin: false, json: false, help: false, error: null }
   for (const a of argv) {
     if (a === '--stdin') options.stdin = true
@@ -73,10 +73,8 @@ export function parseArgs(argv) {
   return options
 }
 
-
-
 /** 读取 payload 并做形状校验(字段宽松,缺凭证直接未判定) */
-export function normalizePayload(raw) {
+function normalizePayload(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new WriteError('stdin 必须是 JSON 对象(未判定)', 'payload-shape')
   }
@@ -118,7 +116,7 @@ export function normalizePayload(raw) {
 }
 
 /** 探测在跑的产品(pid 面);tasklist 失败 ⇒ unknown(不猜) */
-export function detectRunningProducts(env = process.env) {
+function detectRunningProducts(env = process.env) {
   const running = new Set()
   const pidsByProduct = {}
   for (const product of TRAE_PRODUCTS) {
@@ -140,7 +138,7 @@ export function detectRunningProducts(env = process.env) {
  * 多装时会把登录态写进没在用的那份 —— 用户重开客户端自然"没变化"。
  * 候选路径仍由 trae-auth-extract 的 traeUserDataDirs 提供(跨 profile 兜底,判据单源)。
  */
-export function locateStorage(extract, targetStorage, opts = {}) {
+function locateStorage(extract, targetStorage, opts = {}) {
   if (targetStorage) {
     const file = path.resolve(targetStorage)
     if (!fs.existsSync(file)) {
@@ -204,7 +202,7 @@ export function locateStorage(extract, targetStorage, opts = {}) {
 }
 
 /** 用池内凭证给模板打补丁(模板只提供 account 资料,凭证一律以参数为准) */
-export function buildUserInfo(payload) {
+function buildUserInfo(payload) {
   const userInfo = JSON.parse(JSON.stringify(payload.template))
   for (const key of CREDENTIAL_KEYS) delete userInfo[key]
   userInfo.token = payload.token
@@ -223,7 +221,7 @@ export function buildUserInfo(payload) {
  * - 'unknown':既不是 JSON 也不是本机可解的信封 ⇒ 客户端换了加密格式,**必须拒写**:
  *   写进去客户端读不懂,表现就是"点了没反应、重开还是旧号"。
  */
-export function detectSessionFormat(store, extract) {
+function detectSessionFormat(store, extract) {
   const raw = store?.[SESSION_KEY]
   if (typeof raw !== 'string' || !raw.trim()) return 'absent'
   if (raw.trim().startsWith('{')) {
@@ -243,12 +241,11 @@ export function detectSessionFormat(store, extract) {
 }
 
 /** 键还不存在时按产品代际推格式(国际版 Trae 存明文,CN/SOLO 存信封 —— 今日实测两代并存) */
-export function initialSessionFormat(product) {
+function initialSessionFormat(product) {
   return product === 'Trae' ? 'plaintext' : 'envelope'
 }
 
 /** 同步等待(不 fork 子进程 —— 旧实现每轮 fork 一个 node,长轮询能起上千个) */
-
 
 /**
  * 原子写:临时文件写完再 rename(VSCode 自身也是这种写法,避免半截 JSON 被读)。
@@ -279,7 +276,7 @@ function atomicWrite(file, text) {
   }
 }
 
-export function applyLogin(extract, payload, opts = {}) {
+function applyLogin(extract, payload, opts = {}) {
   const env = opts.env ?? process.env
   /**
    * 探测**总是**做(只读 tasklist,不动任何进程):客户端在跑时盲写必被它的退出落盘覆写,
@@ -478,7 +475,7 @@ function printSummary(result, json) {
   )
 }
 
-export async function main(argv) {
+async function main(argv) {
   const options = parseArgs(argv)
   if (options.help) {
     process.stdout.write(

@@ -79,13 +79,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { FINDING_LINE_RE, findingLines, lineNamesFile } from './lib/commit-gate-attribution.mjs'
-import {
-  catBatch,
-  readWorktreeFile,
-  selectFace,
-  assertRepoRoot,
-  gitBinary,
-} from './lib/face-reader.mjs'
+import { catBatch, readWorktreeFile, assertRepoRoot, gitBinary } from './lib/face-reader.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_ROOT = resolve(__dirname, '..')
@@ -402,7 +396,7 @@ function readTemplate(src, start, startLine) {
  * `${sharedLocaleRel(lang)}` 正是前两型的真实组合;再多跳就进入"再造一台解释器"的射程,
  * 判不出的落 unknown 即可)。
  */
-export function collectConsts(src) {
+function collectConsts(src) {
   const map = new Map()
   for (const m of src.matchAll(
     /(?:^|\n)\s*(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:'([^'\n]*)'|"([^"\n]*)")/g,
@@ -593,7 +587,7 @@ function classifyConst(c) {
 }
 
 /** 模板/字符串字面量的结论行形状判定:naming | silent | unknown */
-export function verdictLiteral(lit, consts) {
+function verdictLiteral(lit, consts) {
   const texts = lit.kind === 'str' ? [lit.value] : lit.textParts
   const exprs = lit.kind === 'str' ? [] : lit.exprs
   let hasNaming = false
@@ -741,7 +735,7 @@ export function runScan(root, argv) {
 }
 
 // ─── 人类可读报告─────────────────────────────────────────────────────────
-export function renderReport(res) {
+function renderReport(res) {
   if (!res.ok) return [`[G-263 尺子] ❌ 尺子失效:${res.why}`]
   const L = []
   const { names, silent, undetermined } = res.buckets
@@ -878,7 +872,7 @@ function gitIn(wtDir, args, root) {
  * 命名空间沿用 `lost-commit/probe-*`:与 2026-10-03 已补的 5 枚历史残留同族,守门 30a 的
  * `lost-commit/*` 备份核对天然覆盖它(不需要为本工具单开一个白名单前缀)。
  */
-export function probeTagName(gateId, sha) {
+function probeTagName(gateId, sha) {
   return `lost-commit/probe-g263-gate${gateId}-${String(sha).slice(0, 7)}`
 }
 
@@ -904,7 +898,7 @@ export function probeTagName(gateId, sha) {
  *
  * @returns {{tagged:{name:string,sha:string}[], alreadyTagged:{name:string,sha:string}[], failures:string[]}}
  */
-export function retainProbeCommits(root, wt, baseSha, probe) {
+function retainProbeCommits(root, wt, baseSha, probe) {
   const res = { tagged: [], alreadyTagged: [], failures: [] }
   if (!existsSync(wt)) return res
   if (!/^[0-9a-f]{40}$/.test(String(baseSha || ''))) {
@@ -951,7 +945,7 @@ export function retainProbeCommits(root, wt, baseSha, probe) {
  * 注入照旧、隔离面照旧、门照旧真红。
  * 探针提前退出(unavailable / no-red)的路径也走同一个 finally ⇒ 一样不留悬空。
  */
-export function runProbe(root, headSha, probe, staticVerdict, opts = {}) {
+function runProbe(root, headSha, probe, staticVerdict, opts = {}) {
   const scratch = opts.scratch || mkScratch('redline-probe-')
   const wt = join(scratch, 'wt')
   // 本次造出的 commit 的处置账(返回体里带出去,报告要打印 —— 处置失败不许静默)
@@ -1111,7 +1105,7 @@ export function runProbe(root, headSha, probe, staticVerdict, opts = {}) {
   }
 }
 
-export function runProbes(root, argv) {
+function runProbes(root, argv) {
   const only = argv.find((a) => a.startsWith('--probe='))
   const ids = only
     ? only
@@ -1168,7 +1162,7 @@ export function runProbes(root, argv) {
   }
 }
 
-export function renderProbeReport(p) {
+function renderProbeReport(p) {
   const L = []
   if (!p.ok && p.why && !p.headSha) return [`[G-263 动态档] ❌ ${p.why}`]
   L.push(

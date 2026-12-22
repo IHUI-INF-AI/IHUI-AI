@@ -26,28 +26,12 @@
  */
 
 import {
-  DIRECT_HEALTH_FAIL_THRESHOLD,
-  DIRECT_HEALTH_INTERVAL_MS,
-  DIRECT_PROBE_PATH,
-  DIRECT_PROBE_TIMEOUT_MS,
-  DIRECT_ROUTE_COOKIE,
-  DIRECT_ROUTE_PROXY_TTL_SECONDS,
   FAST_DIRECT_ORIGIN,
   PROXY_WEB_ORIGIN,
   buildDirectRouteBootScript,
 } from '../../../../deploy/win/lib/direct-route-boot-script.mjs'
 
-export {
-  DIRECT_HEALTH_FAIL_THRESHOLD,
-  DIRECT_HEALTH_INTERVAL_MS,
-  DIRECT_PROBE_PATH,
-  DIRECT_PROBE_TIMEOUT_MS,
-  DIRECT_ROUTE_COOKIE,
-  DIRECT_ROUTE_PROXY_TTL_SECONDS,
-  FAST_DIRECT_ORIGIN,
-  PROXY_WEB_ORIGIN,
-  buildDirectRouteBootScript,
-}
+export { FAST_DIRECT_ORIGIN, PROXY_WEB_ORIGIN, buildDirectRouteBootScript }
 
 const FAST_DIRECT_HOST = 'fast.aizhs.top'
 const FAST_DIRECT_PORT = '8443'
@@ -79,9 +63,7 @@ export function isProxyWebLocation(
 ): boolean {
   const host = loc.hostname.toLowerCase()
   return (
-    loc.protocol === 'https:' &&
-    host === PROXY_WEB_HOST &&
-    (loc.port === '' || loc.port === '443')
+    loc.protocol === 'https:' && host === PROXY_WEB_HOST && (loc.port === '' || loc.port === '443')
   )
 }
 
@@ -118,10 +100,10 @@ export function buildRouteSwitchUrl(
   targetOrigin: string,
   loc: Pick<DirectRouteLocationLike, 'pathname' | 'search' | 'hash'>,
 ): string {
-  const pathname = loc.pathname && loc.pathname.startsWith('/') ? loc.pathname : `/${loc.pathname || ''}`
+  const pathname =
+    loc.pathname && loc.pathname.startsWith('/') ? loc.pathname : `/${loc.pathname || ''}`
   return `${targetOrigin.replace(/\/+$/, '')}${pathname}${loc.search ?? ''}${loc.hash ?? ''}`
 }
-
 
 /** 与 buildDirectRouteBootScript() 等值的常量,供 layout.tsx 直接内联 */
 export const DIRECT_ROUTE_BOOT_SCRIPT = buildDirectRouteBootScript()

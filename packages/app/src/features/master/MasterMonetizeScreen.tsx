@@ -53,7 +53,7 @@ import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
 import { useMasterT } from './master-i18n'
 
-export interface MasterMonetizeScreenProps {
+interface MasterMonetizeScreenProps {
   colorScheme: 'light' | 'dark'
   ledger: MasterLedger
   artifacts: LoadState<ArtifactSummary>

@@ -16,7 +16,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Button, Refreshable } from '@ihui/ui-native'
 import { ACCOUNT_POOL_PROVIDERS } from '@ihui/types'
-export { ACCOUNT_POOL_PROVIDERS }
+
 import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface AccountPoolRow {
@@ -43,7 +43,7 @@ export interface AccountPoolDraft {
 /** 注入式跨端屏:平台侧(导航 / API / 确认弹窗)由 wrapper 提供,本屏只管渲染与回调。
  *  本文件同时是门 39 V2 要求的同名共享屏(RN 端号池屏按"有 @ihui/rn-app import 必须有
  *  同名共享屏"这一档过门)。 */
-export interface AccountPoolScreenProps {
+interface AccountPoolScreenProps {
   t: TFunction
   rows: AccountPoolRow[]
   loading: boolean

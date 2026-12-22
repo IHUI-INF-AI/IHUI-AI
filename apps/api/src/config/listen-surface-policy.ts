@@ -27,7 +27,7 @@
 
 import { isEnvTruthy } from '../utils/parse-boolean.js'
 
-export const LOOPBACK_HOSTS = ['127.0.0.1', '::1', 'localhost', '[::1]'] as const
+const LOOPBACK_HOSTS = ['127.0.0.1', '::1', 'localhost', '[::1]'] as const
 
 type ListenSurfaceViolationCode =
   | 'non-loopback-requires-opt-in'
@@ -47,8 +47,7 @@ interface ListenSurfaceDecision {
   optInNonLoopback: boolean
 }
 
-
-export function isLoopbackHost(host: string): boolean {
+function isLoopbackHost(host: string): boolean {
   return (LOOPBACK_HOSTS as readonly string[]).includes(host.trim().toLowerCase())
 }
 

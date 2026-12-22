@@ -35,7 +35,6 @@ import { requireWorktreeFace } from './lib/face-reader.mjs'
 const __faceDirectRun = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
 if (__faceDirectRun) requireWorktreeFace()
 
-
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT =
   process.env.IHUI_GIT_BIN ||
@@ -55,7 +54,7 @@ const git = (args) =>
   })
 
 /** 纯判据(供自测直接调用):返回 null = 放行,返回字符串 = 拦截理由 */
-export function judge(deletedCount, headCount, allowed = false) {
+function judge(deletedCount, headCount, allowed = false) {
   if (!Number.isFinite(deletedCount) || !Number.isFinite(headCount)) return '计数不可解析,无法判定'
   if (headCount <= 0) return null // 未出生分支 / 空仓:没有"存续性"可保护
   if (deletedCount <= 0) return null

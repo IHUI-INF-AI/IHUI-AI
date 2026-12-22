@@ -7,8 +7,6 @@ import type { AgentsData, CategoriesData } from './types'
 
 export const PAGE_SIZE = 12
 
-export { api }
-
 export function fetchAgents(params: {
   page: number
   keyword: string

@@ -677,7 +677,7 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = {
+const __test__ = {
   baseRoute,
   routeOfWebPath,
   CONTRACT_REL,

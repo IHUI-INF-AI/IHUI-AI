@@ -66,7 +66,7 @@ const EDU_TABS: AdminWorkspaceTab[] = [
 ]
 
 /** 学习管理:课程章节、课程分类、报名记录、专题分类统一入口。 */
-export const LEARN_TABS: AdminWorkspaceTab[] = [
+const LEARN_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/course/chapters', labelKey: 'eduCourseChapters' },
   { href: '/admin/edu/course/categories', labelKey: 'eduCourseCategories' },
   { href: '/admin/edu/learn/signup-batch', labelKey: 'eduLearnSignupBatch' },

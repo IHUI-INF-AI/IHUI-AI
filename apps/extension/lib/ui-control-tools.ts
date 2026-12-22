@@ -41,7 +41,7 @@ export const EXT_UI_CONTROL_TOOLS = [
 ] as const
 
 /** 后端能力入口工具(服务端执行,与端无关,故与 web / RN / 小程序端同名;词表唯一源在 shared) */
-export const API_CONTROL_TOOLS = SHARED_API_CONTROL_TOOLS
+const API_CONTROL_TOOLS = SHARED_API_CONTROL_TOOLS
 
 /**
  * 「操控本站」意图 → 本次请求要带的工具名。
@@ -50,7 +50,7 @@ export const API_CONTROL_TOOLS = SHARED_API_CONTROL_TOOLS
  * `if req.agent_tools and chat_mode != "ask"` —— 不带就根本不进工具链,端侧桥写得再完整也是死代码。
  * 只产出本端族名:把 `web_ui_*` 发给扩展等于让模型去操控另一台设备。
  */
-export const uiControlToolsFor = createAppControlToolSelector({
+const uiControlToolsFor = createAppControlToolSelector({
   ui: EXT_UI_CONTROL_TOOLS,
   api: API_CONTROL_TOOLS,
 })

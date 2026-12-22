@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** Alertmanager 地址：环境变量优先，其次项目 triage 配置（那份 12-09 起就是对的，别再假设它没配）。 */
-export function resolveAlertmanagerUrl(env = process.env, root = ROOT) {
+function resolveAlertmanagerUrl(env = process.env, root = ROOT) {
   const fromEnv = String(env.ALERTMANAGER_URL ?? '').trim()
   if (fromEnv) return fromEnv.replace(/\/+$/, '')
   try {
@@ -43,7 +43,7 @@ export function resolveAlertmanagerUrl(env = process.env, root = ROOT) {
 }
 
 /** 构造 Alertmanager v2 的告警体（纯函数，便于自检）。 */
-export function buildAlert({ name, summary, description, severity, component, labels }) {
+function buildAlert({ name, summary, description, severity, component, labels }) {
   if (!name) throw new Error('缺 --name')
   if (!summary) throw new Error('缺 --summary')
   const labelMap = { alertname: name, severity: severity || 'warning' }

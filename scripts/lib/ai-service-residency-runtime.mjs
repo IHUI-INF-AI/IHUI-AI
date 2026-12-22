@@ -15,7 +15,7 @@
 // 这条判据从口头注释提升为机器判据(本文件 guardSingleWorker,测试镜像钉住)。
 
 /** 签到常驻腿固定端口(与 docs/port-management.md 8803=AI Service 同源) */
-export const AI_SERVICE_PORT = 8803
+const AI_SERVICE_PORT = 8803
 
 /** 健康探测 URL(ensure 与 --status 共用同一取值实现,§0.6) */
 export function healthProbeUrl({ port = AI_SERVICE_PORT, host = '127.0.0.1' } = {}) {

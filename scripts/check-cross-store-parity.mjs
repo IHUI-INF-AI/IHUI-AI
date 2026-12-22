@@ -38,7 +38,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { resolveRootArgFromList as resolveRootArg, faceFromArgvOf } from './lib/scan-utils.mjs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw } from './lib/face-reader.mjs'
 import { analyzePersistSurface } from './lib/persist-surface.mjs'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
@@ -247,7 +247,7 @@ const UNDETERMINED_NOTE = []
  * `Pick<State, 'a' | 'b'>` 联合;② 返回对象字面量的顶层键;③ `...omit(state, 'a', 'b')` 的排除清单。
  * 判不出的形状一律进 `undetermined`,不冒红也不记绿。
  */
-export function analyzePartialize(src) {
+function analyzePartialize(src) {
   const r = analyzePersistSurface(src)
   return {
     hasPartialize: r.hasPartialize,

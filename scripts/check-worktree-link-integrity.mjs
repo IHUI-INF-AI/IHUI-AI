@@ -61,8 +61,8 @@ import { toPosixPath as toDisplayPath } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const EXIT_OK = 0
-export const EXIT_VIOLATION = 1
+const EXIT_OK = 0
+const EXIT_VIOLATION = 1
 export const EXIT_UNKNOWN = 2
 
 /**
@@ -93,7 +93,7 @@ export function isInside(root, target) {
 }
 
 /** 解析 `git worktree list --porcelain`。 */
-export function parseWorktreePorcelain(text) {
+function parseWorktreePorcelain(text) {
   const out = []
   for (const block of String(text).split(/\r?\n\r?\n/)) {
     if (!block.trim()) continue
@@ -154,7 +154,7 @@ export function listScanRoots(repoRoot = ROOT) {
 }
 
 /** 枚举一个 worktree 下所有 `node_modules/@ihui` 目录(root / apps/<name> / packages/<name>)。 */
-export function findIhuiScopeDirs(worktreeRoot) {
+function findIhuiScopeDirs(worktreeRoot) {
   const candidates = [join(worktreeRoot, 'node_modules')]
   for (const area of ['apps', 'packages', 'tools']) {
     const areaDir = join(worktreeRoot, area)
@@ -185,7 +185,7 @@ export function findIhuiScopeDirs(worktreeRoot) {
  * 判定单条链接。
  * @returns {{status:'ok'|'whitelisted'|'violation', category?:string}}
  */
-export function classifyLink(linkPath, realTarget, { worktreeRoot, whitelist, knownRoots }) {
+function classifyLink(linkPath, realTarget, { worktreeRoot, whitelist, knownRoots }) {
   const pkg = `@ihui/${linkPath.split(/[\\/]/).pop()}`
   if (!realTarget) return { status: 'violation', category: 'broken' }
   if (isInside(worktreeRoot, realTarget)) return { status: 'ok', category: 'self' }
@@ -328,9 +328,8 @@ function findOwner(target, knownRoots) {
   return owner ? toDisplayPath(owner) : null
 }
 
-
 /** 构建扫描计划(roots → 每个 root 的扫描结果)。 */
-export function scanAll({
+function scanAll({
   repoRoot = ROOT,
   whitelist = new Set(DEFAULT_WHITELIST),
   entries = null,

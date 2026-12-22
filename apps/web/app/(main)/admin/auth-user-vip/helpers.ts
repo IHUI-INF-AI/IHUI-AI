@@ -36,8 +36,6 @@ export const EXPORT_COLS: ExportColumn[] = [
   { key: 'isValid', title: '是否有效' },
 ]
 
-export const th = 'px-4 py-2.5 font-medium'
-
 export { api }
 
 export function buildQuery(search: AuthUserVipSearch, page: number, pageSize: number) {

@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * POSIX 沙箱后端 — Linux(bwrap → prlimit → plain) / macOS(sandbox-exec → prlimit → plain)。
  *
@@ -14,17 +13,17 @@
  *   - Landlock:Node 无原生 syscall 封装,依赖 bwrap 转达;无 bwrap 时降级
  */
 
-import { spawn } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import * as path from 'node:path';
+import { spawn } from 'node:child_process'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import * as path from 'node:path'
 
-import type { SandboxExecOptions, SandboxExecResult, SandboxPolicy } from '../policy.js';
-import { evaluateCommand, validatePolicy } from '../policy.js';
-import { detectPlatformCapabilities } from './detect.js';
+import type { SandboxExecOptions, SandboxExecResult, SandboxPolicy } from '../policy.js'
+import { evaluateCommand } from '../policy.js'
+import { detectPlatformCapabilities } from './detect.js'
 
 /** 默认超时 60s */
-const DEFAULT_TIMEOUT_MS = 60_000;
+const DEFAULT_TIMEOUT_MS = 60_000
 
 /**
  * POSIX 统一入口:按 detect 的降级链选择后端执行。
@@ -35,16 +34,16 @@ export async function runSandboxedUnix(
   commandLine: string,
   options: SandboxExecOptions = {},
 ): Promise<SandboxExecResult> {
-  const caps = await detectPlatformCapabilities();
+  const caps = await detectPlatformCapabilities()
   switch (caps.backend) {
     case 'bwrap':
-      return runWithBwrap(policy, commandLine, options);
+      return runWithBwrap(policy, commandLine, options)
     case 'sandbox-exec':
-      return runWithSandboxExec(policy, commandLine, options);
+      return runWithSandboxExec(policy, commandLine, options)
     case 'prlimit':
-      return runWithPrlimit(policy, commandLine, options);
+      return runWithPrlimit(policy, commandLine, options)
     default:
-      return runWithPlain(policy, commandLine, options);
+      return runWithPlain(policy, commandLine, options)
   }
 }
 
@@ -54,14 +53,20 @@ export async function runSandboxedUnix(
 export function buildBwrapArgs(policy: SandboxPolicy, commandLine: string, cwd: string): string[] {
   // 相对路径统一解析到 workspaceRoot 下(bwrap/seatbelt 都需要绝对路径)
   const resolveRel = (p: string): string =>
-    path.isAbsolute(p) ? p : path.join(policy.workspaceRoot, p);
+    path.isAbsolute(p) ? p : path.join(policy.workspaceRoot, p)
   const args: string[] = [
-    '--dev', '/dev',
-    '--proc', '/proc',
+    '--dev',
+    '/dev',
+    '--proc',
+    '/proc',
     // 整个根文件系统只读(基础视野),再按需放开可写面
-    '--ro-bind', '/', '/',
+    '--ro-bind',
+    '/',
+    '/',
     // 工作区可写
-    '--bind', policy.workspaceRoot, policy.workspaceRoot,
+    '--bind',
+    policy.workspaceRoot,
+    policy.workspaceRoot,
     // 额外可写授权
     ...(policy.allowWrite ?? []).map((p) => ['--bind', resolveRel(p), resolveRel(p)]).flat(),
     // denyPaths 最高优先:用 tmpfs 遮蔽(bwrap 后参数覆盖前参数),写入落内存盘不落真实磁盘
@@ -71,24 +76,29 @@ export function buildBwrapArgs(policy: SandboxPolicy, commandLine: string, cwd: 
     // 加固项:父进程死则子进程死 + 新会话脱离 TTY 控制
     '--die-with-parent',
     '--new-session',
-    '--chdir', cwd,
-  ];
+    '--chdir',
+    cwd,
+  ]
   // 工作目录必须存在,bwrap 才能绑定
   if (cwd !== policy.workspaceRoot && !cwd.startsWith(policy.workspaceRoot)) {
-    args.push('--bind', cwd, cwd);
+    args.push('--bind', cwd, cwd)
   }
-  args.push('--', '/bin/sh', '-c', commandLine);
-  return args;
+  args.push('--', '/bin/sh', '-c', commandLine)
+  return args
 }
 
-async function runWithBwrap(policy: SandboxPolicy, commandLine: string, options: SandboxExecOptions): Promise<SandboxExecResult> {
-  const decision = evaluateCommand(policy, commandLine);
+async function runWithBwrap(
+  policy: SandboxPolicy,
+  commandLine: string,
+  options: SandboxExecOptions,
+): Promise<SandboxExecResult> {
+  const decision = evaluateCommand(policy, commandLine)
   if (!decision.allowed) {
-    return refusedResult('bwrap', decision.violations);
+    return refusedResult('bwrap', decision.violations)
   }
-  const cwd = options.cwd ?? policy.workspaceRoot;
-  const args = buildBwrapArgs(policy, commandLine, cwd);
-  return spawnPosix('bwrap', args, policy, cwd, options, 'bwrap');
+  const cwd = options.cwd ?? policy.workspaceRoot
+  const args = buildBwrapArgs(policy, commandLine, cwd)
+  return spawnPosix('bwrap', args, policy, cwd, options, 'bwrap')
 }
 
 /* ======================= sandbox-exec(macOS) ======================= */
@@ -97,47 +107,54 @@ async function runWithBwrap(policy: SandboxPolicy, commandLine: string, options:
 export function buildSeatbeltProfile(policy: SandboxPolicy): string {
   // 相对路径统一解析到 workspaceRoot 下(profile 的 subpath 需要绝对路径)
   const resolveRel = (p: string): string =>
-    path.isAbsolute(p) ? p : path.join(policy.workspaceRoot, p);
-  const lines: string[] = ['(version 1)', '(deny default)'];
+    path.isAbsolute(p) ? p : path.join(policy.workspaceRoot, p)
+  const lines: string[] = ['(version 1)', '(deny default)']
   // 读取:全盘读放宽(Seatbelt 下全禁读会导致动态链接器无法工作),写入按白名单收紧
-  lines.push('(allow file-read*)');
-  lines.push(`(allow file-write* (subpath "${policy.workspaceRoot}"))`);
+  lines.push('(allow file-read*)')
+  lines.push(`(allow file-write* (subpath "${policy.workspaceRoot}"))`)
   for (const p of policy.allowWrite ?? []) {
-    lines.push(`(allow file-write* (subpath "${resolveRel(p)}"))`);
+    lines.push(`(allow file-write* (subpath "${resolveRel(p)}"))`)
   }
   // denyPaths 最高优先:显式拒绝写与读元数据
   for (const p of policy.denyPaths ?? []) {
-    lines.push(`(deny file-write* (subpath "${resolveRel(p)}"))`);
+    lines.push(`(deny file-write* (subpath "${resolveRel(p)}"))`)
   }
-  lines.push('(allow process-exec)');
-  lines.push('(allow process-fork)');
-  lines.push('(allow sysctl-read)');
-  lines.push('(allow mach-lookup)');
+  lines.push('(allow process-exec)')
+  lines.push('(allow process-fork)')
+  lines.push('(allow sysctl-read)')
+  lines.push('(allow mach-lookup)')
   if (policy.allowNet === true) {
-    lines.push('(allow network*)');
+    lines.push('(allow network*)')
   }
-  return lines.join('\n');
+  return lines.join('\n')
 }
 
-async function runWithSandboxExec(policy: SandboxPolicy, commandLine: string, options: SandboxExecOptions): Promise<SandboxExecResult> {
-  const decision = evaluateCommand(policy, commandLine);
+async function runWithSandboxExec(
+  policy: SandboxPolicy,
+  commandLine: string,
+  options: SandboxExecOptions,
+): Promise<SandboxExecResult> {
+  const decision = evaluateCommand(policy, commandLine)
   if (!decision.allowed) {
-    return refusedResult('sandbox-exec', decision.violations);
+    return refusedResult('sandbox-exec', decision.violations)
   }
-  const cwd = options.cwd ?? policy.workspaceRoot;
-  let workDir: string | undefined;
+  const cwd = options.cwd ?? policy.workspaceRoot
+  let workDir: string | undefined
   try {
-    workDir = await mkdtemp(path.join(tmpdir(), 'ihui-sb-'));
-    const profileFile = path.join(workDir, 'sandbox.sb');
-    await writeFile(profileFile, buildSeatbeltProfile(policy), 'utf8');
-    const shellCmd = `exec ${commandLine}`;
+    workDir = await mkdtemp(path.join(tmpdir(), 'ihui-sb-'))
+    const profileFile = path.join(workDir, 'sandbox.sb')
+    await writeFile(profileFile, buildSeatbeltProfile(policy), 'utf8')
+    const shellCmd = `exec ${commandLine}`
     return await spawnPosix(
       'sandbox-exec',
       ['-f', profileFile, '/bin/sh', '-c', shellCmd],
-      policy, cwd, options, 'sandbox-exec',
-    );
+      policy,
+      cwd,
+      options,
+      'sandbox-exec',
+    )
   } finally {
-    if (workDir) await rm(workDir, { recursive: true, force: true }).catch(() => undefined);
+    if (workDir) await rm(workDir, { recursive: true, force: true }).catch(() => undefined)
   }
 }
 
@@ -145,59 +162,67 @@ async function runWithSandboxExec(policy: SandboxPolicy, commandLine: string, op
 
 /** prlimit 降级:仅设置地址空间与 CPU 时间上限,无文件系统隔离 */
 export function buildPrlimitArgs(policy: SandboxPolicy, commandLine: string): string[] {
-  const args: string[] = [];
-  if (policy.maxMemoryBytes) args.push(`--as=${policy.maxMemoryBytes}`);
-  if (policy.maxCpuMs) args.push(`--cpu=${Math.max(1, Math.ceil(policy.maxCpuMs / 1000))}`);
-  args.push('--', '/bin/sh', '-c', `ulimit -v 262144 2>/dev/null; exec ${commandLine}`);
-  return args;
+  const args: string[] = []
+  if (policy.maxMemoryBytes) args.push(`--as=${policy.maxMemoryBytes}`)
+  if (policy.maxCpuMs) args.push(`--cpu=${Math.max(1, Math.ceil(policy.maxCpuMs / 1000))}`)
+  args.push('--', '/bin/sh', '-c', `ulimit -v 262144 2>/dev/null; exec ${commandLine}`)
+  return args
 }
 
-async function runWithPrlimit(policy: SandboxPolicy, commandLine: string, options: SandboxExecOptions): Promise<SandboxExecResult> {
-  const decision = evaluateCommand(policy, commandLine);
+async function runWithPrlimit(
+  policy: SandboxPolicy,
+  commandLine: string,
+  options: SandboxExecOptions,
+): Promise<SandboxExecResult> {
+  const decision = evaluateCommand(policy, commandLine)
   if (!decision.allowed) {
-    return refusedResult('prlimit', decision.violations);
+    return refusedResult('prlimit', decision.violations)
   }
-  const cwd = options.cwd ?? policy.workspaceRoot;
-  const args = buildPrlimitArgs(policy, commandLine);
-  return spawnPosix('prlimit', args, policy, cwd, options, 'prlimit');
+  const cwd = options.cwd ?? policy.workspaceRoot
+  const args = buildPrlimitArgs(policy, commandLine)
+  return spawnPosix('prlimit', args, policy, cwd, options, 'prlimit')
 }
 
 /* ========================= plain(最终兜底) ========================= */
 
 /** plain 降级:sh -c + ulimit 软限制,无 OS 隔离,仅策略层过滤 */
-async function runWithPlain(policy: SandboxPolicy, commandLine: string, options: SandboxExecOptions): Promise<SandboxExecResult> {
-  const decision = evaluateCommand(policy, commandLine);
+async function runWithPlain(
+  policy: SandboxPolicy,
+  commandLine: string,
+  options: SandboxExecOptions,
+): Promise<SandboxExecResult> {
+  const decision = evaluateCommand(policy, commandLine)
   if (!decision.allowed) {
-    return refusedResult('plain', decision.violations);
+    return refusedResult('plain', decision.violations)
   }
-  const cwd = options.cwd ?? policy.workspaceRoot;
+  const cwd = options.cwd ?? policy.workspaceRoot
   const script = [
     `ulimit -t ${policy.maxCpuMs ? Math.max(1, Math.ceil(policy.maxCpuMs / 1000)) : 60} 2>/dev/null || true`,
     `exec ${commandLine}`,
-  ].join('\n');
-  return spawnPosix('/bin/sh', ['-c', script], policy, cwd, options, 'plain');
+  ].join('\n')
+  return spawnPosix('/bin/sh', ['-c', script], policy, cwd, options, 'plain')
 }
 
 /* ======================= 进程组终止(F-004) ======================= */
 
 /** killProcessGroup 只依赖的最小 child 形状(spawn 返回值天然满足)。 */
 export interface ProcessGroupChild {
-  pid?: number;
+  pid?: number
   /**
    * Node 的 `ChildProcess.kill` 签名是 `kill(signal?: number | Signals)`,
    * 而本门只按 POSIX 语义传 `'SIGKILL'`。这里必须写成**兼容 Node 的**可选参形态:
    * 写成 `kill(signal: string)` 会让 `spawn()` 的返回值因参数逆变而不可赋值
    * (TS2345,实测于 2026-11-14),把一个本来天然成立的形状判成不兼容。
    */
-  kill(signal?: NodeJS.Signals | number): unknown;
-  stdout?: { destroy(): void } | null;
-  stderr?: { destroy(): void } | null;
+  kill(signal?: NodeJS.Signals | number): unknown
+  stdout?: { destroy(): void } | null
+  stderr?: { destroy(): void } | null
 }
 
 /** 默认组杀:detached 后 shell 是进程组 leader,负 pid 即整组(POSIX 语义)。 */
 function defaultKillGroup(pid: number): void {
   try {
-    process.kill(-pid, 'SIGKILL');
+    process.kill(-pid, 'SIGKILL')
   } catch {
     /* 组可能已退出 */
   }
@@ -213,14 +238,26 @@ export function killProcessGroup(
 ): void {
   if (child.pid) {
     try {
-      killGroup(child.pid);
+      killGroup(child.pid)
     } catch {
       /* 组可能已退出 */
     }
   }
-  try { child.kill('SIGKILL'); } catch { /* ignore */ }
-  try { child.stdout?.destroy(); } catch { /* ignore */ }
-  try { child.stderr?.destroy(); } catch { /* ignore */ }
+  try {
+    child.kill('SIGKILL')
+  } catch {
+    /* ignore */
+  }
+  try {
+    child.stdout?.destroy()
+  } catch {
+    /* ignore */
+  }
+  try {
+    child.stderr?.destroy()
+  } catch {
+    /* ignore */
+  }
 }
 
 /* ============================ 通用 spawn ============================ */
@@ -234,8 +271,8 @@ async function spawnPosix(
   options: SandboxExecOptions,
   backend: SandboxExecResult['backend'],
 ): Promise<SandboxExecResult> {
-  const timeoutMs = policy.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const maxOutputBytes = policy.maxOutputBytes ?? 512 * 1024;
+  const timeoutMs = policy.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  const maxOutputBytes = policy.maxOutputBytes ?? 512 * 1024
 
   return new Promise<SandboxExecResult>((resolve) => {
     const child = spawn(file, args, {
@@ -250,28 +287,28 @@ async function spawnPosix(
       // 补齐时须同时给 Linux/macOS 取证(删掉本行并让测试走"已过滤"分支)。
       env: process.env, // POSIX 后端依赖系统 PATH,故保留全量(缺口见上行声明)
       stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    })
 
-    let stdout = '';
-    let stderr = '';
-    let truncated = false;
-    let timedOut = false;
-    let settled = false;
+    let stdout = ''
+    let stderr = ''
+    let truncated = false
+    let timedOut = false
+    let settled = false
 
     /** 组杀 + 主动关管道:超时/超量后不再等孙子进程"自愿"退出。 */
-    const killTree = () => killProcessGroup(child);
+    const killTree = () => killProcessGroup(child)
 
     const timer = setTimeout(() => {
-      timedOut = true;
-      killTree();
+      timedOut = true
+      killTree()
       // 显式收敛:即使 detached 后代仍持有管道也不等 close(否则整个工具调用悬挂)。
-      finish(null, 'SIGKILL');
-    }, timeoutMs);
+      finish(null, 'SIGKILL')
+    }, timeoutMs)
 
     const finish = (code: number | null, signal: string | null) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
       resolve({
         backend,
         exitCode: timedOut ? 124 : code,
@@ -281,33 +318,37 @@ async function spawnPosix(
         timedOut,
         truncated,
         refused: false,
-      });
-    };
+      })
+    }
 
     child.stdout!.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString('utf8');
+      stdout += chunk.toString('utf8')
       if (Buffer.byteLength(stdout, 'utf8') > maxOutputBytes) {
-        truncated = true;
-        killTree(); // 输出超限即终止(同样团灭,含后台孙进程),防内存/管道打爆
-        finish(null, 'SIGKILL');
+        truncated = true
+        killTree() // 输出超限即终止(同样团灭,含后台孙进程),防内存/管道打爆
+        finish(null, 'SIGKILL')
       } else if (options.onOutput) {
-        options.onOutput(chunk.toString('utf8'));
+        options.onOutput(chunk.toString('utf8'))
       }
-    });
+    })
     child.stderr!.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString('utf8');
-      if (Buffer.byteLength(stderr, 'utf8') > maxOutputBytes) stderr = stderr.slice(0, maxOutputBytes);
-    });
+      stderr += chunk.toString('utf8')
+      if (Buffer.byteLength(stderr, 'utf8') > maxOutputBytes)
+        stderr = stderr.slice(0, maxOutputBytes)
+    })
     child.on('error', (err) => {
-      stderr += `\n[sandbox] spawn 失败: ${err.message}`;
-      finish(null, null);
-    });
-    child.on('close', (code, signal) => finish(code, signal));
-  });
+      stderr += `\n[sandbox] spawn 失败: ${err.message}`
+      finish(null, null)
+    })
+    child.on('close', (code, signal) => finish(code, signal))
+  })
 }
 
 /** 策略拒绝的统一返回结构 */
-function refusedResult(backend: SandboxExecResult['backend'], violations: NonNullable<SandboxExecResult['violations']>): SandboxExecResult {
+function refusedResult(
+  backend: SandboxExecResult['backend'],
+  violations: NonNullable<SandboxExecResult['violations']>,
+): SandboxExecResult {
   return {
     backend,
     exitCode: null,
@@ -318,8 +359,7 @@ function refusedResult(backend: SandboxExecResult['backend'], violations: NonNul
     truncated: false,
     refused: true,
     violations,
-  };
+  }
 }
 
 /** 导出校验函数供门面复用(保持单一路径) */
-export { validatePolicy };

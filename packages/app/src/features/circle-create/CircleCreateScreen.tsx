@@ -23,7 +23,6 @@ import { TextField } from '../../components/TextField'
 
 import { Button } from '@ihui/ui-native'
 /** 圈子创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理) */
-export type { CircleCreateScreenProps }
 
 export function CircleCreateScreen({
   t,

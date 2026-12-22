@@ -27,13 +27,13 @@ import { existsSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 /** 单文件超过该字节数才考虑轮转(实测稳态一轮守门日志约 200KB ⇒ 32MB ≈ 160 轮)。 */
-export const DEFAULT_MAX_BYTES = 32 * 1024 * 1024
+const DEFAULT_MAX_BYTES = 32 * 1024 * 1024
 /** 归档(`.log.1`、`.log.2` …)合计体积上限,超了才从最旧一份开始删。 */
-export const DEFAULT_MAX_TOTAL_BYTES = 64 * 1024 * 1024
+const DEFAULT_MAX_TOTAL_BYTES = 64 * 1024 * 1024
 /** 归档份数上限(与总体积并列的第二个闸)。 */
-export const DEFAULT_MAX_FILES = 2
+const DEFAULT_MAX_FILES = 2
 /** 刚写过这么多毫秒内的文件不碰(避免与写方句柄抢改名)。 */
-export const DEFAULT_SETTLE_MS = 1000
+const DEFAULT_SETTLE_MS = 1000
 
 /** 归档名:`x.log` → `x.log.1` / `x.log.2` …(与本层命名唯一约定,消费者按同一套找)。 */
 export function archiveName(activePath, gen) {
@@ -41,7 +41,7 @@ export function archiveName(activePath, gen) {
 }
 
 /** 列出某活动日志现有的归档代(升序:1,2,…),取不到目录 ⇒ 空数组。 */
-export function listArchives(activePath) {
+function listArchives(activePath) {
   const dir = dirname(activePath)
   const base = activePath.slice(dir.length + 1)
   let names = []

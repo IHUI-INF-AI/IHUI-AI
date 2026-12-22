@@ -7,13 +7,12 @@ import { FONT_WEIGHTS, FONT_STYLES, rnSpacing, rnSpacingFor, rnType } from '@ihu
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { FeedbackDetailItem, FeedbackDetailScreenProps } from '../../types'
+import type { FeedbackDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { badgeBox } from '@ihui/ui-native'
 
 /** 反馈详情/Props 类型 re-export(单一来源 @ihui/types) */
-export type { FeedbackDetailItem, FeedbackDetailScreenProps }
 
 /**
  * 反馈详情共享屏 — props 注入式跨端组件

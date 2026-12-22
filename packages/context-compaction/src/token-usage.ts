@@ -48,7 +48,7 @@ export interface ProviderUsageSample {
   cacheWriteTokens?: number
 }
 
-export type ProviderUsageStatus =
+type ProviderUsageStatus =
   'absent' | 'reused' | 'envelope-mismatch' | 'below-heuristic' | 'invalid'
 
 export interface ProviderUsageResolution {
@@ -97,7 +97,7 @@ export function stableDigest(text: string): string {
   return hash.toString(16).padStart(16, '0')
 }
 
-export function requestEnvelopeFingerprint(envelope: TokenRequestEnvelope): string {
+function requestEnvelopeFingerprint(envelope: TokenRequestEnvelope): string {
   if (typeof envelope.provider !== 'string' || envelope.provider === '') {
     throw new Error('token-meter: envelope.provider 必须是非空字符串')
   }

@@ -10,7 +10,7 @@
  * 只做拉取与形状约定，不做缓存 —— 缓存策略由消费方各自持有（价表每次现拉，元数据 6h 缓存）。
  */
 
-export const MODELS_DEV_URL = process.env.MODELS_DEV_API_URL ?? 'https://models.dev/api.json'
+const MODELS_DEV_URL = process.env.MODELS_DEV_API_URL ?? 'https://models.dev/api.json'
 
 interface RawModelsDevModel {
   id?: string

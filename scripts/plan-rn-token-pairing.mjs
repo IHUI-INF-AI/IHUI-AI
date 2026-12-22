@@ -115,7 +115,7 @@ function rnLeaves(rnSrc) {
 const SCALE_NS = new Set(['gray', 'grey', 'neutral', 'slate', 'zinc', 'stone', 'red', 'blue', 'green', 'yellow'])
 
 /** 核心:纯函数,输入两侧面文本 + MAPPINGS,输出四档清单。 */
-export function plan({ tokensTxt, rnSrc, mappings }) {
+function plan({ tokensTxt, rnSrc, mappings }) {
   const cssSrc = xct.stripCssComments(tokensTxt)
   const cssLight = xct.mergeCssVars(cssSrc, ['@theme', ':root'])
   const cssDark = { ...cssLight, ...xct.mergeCssVars(cssSrc, ['.dark']) }
@@ -236,7 +236,7 @@ export function plan({ tokensTxt, rnSrc, mappings }) {
 }
 
 /** 打成可直接粘进守门 93 MAPPINGS 的条目(basis 带实测值,不留"以后再说"的空白)。 */
-export function emitMappings(pairs, at = new Date().toISOString().slice(0, 10)) {
+function emitMappings(pairs, at = new Date().toISOString().slice(0, 10)) {
   const why = (p) =>
     p.rule === 'R1'
       ? `源侧与该值同色的档唯一(${p.light.cands.join(', ')})`
@@ -255,7 +255,7 @@ export function emitMappings(pairs, at = new Date().toISOString().slice(0, 10)) 
 }
 
 /** 把条目插进守门 93 的 MAPPINGS 数组:锚点取不到 ⇒ 抛错(不猜插入点);同 label 已在 ⇒ 幂等跳过。 */
-export function insertMappings(gateTxt, pairs, at = new Date().toISOString().slice(0, 10)) {
+function insertMappings(gateTxt, pairs, at = new Date().toISOString().slice(0, 10)) {
   const m = /^const MAPPINGS = \[$/m.exec(gateTxt)
   if (!m) throw new Error(`${GATE_REL} 里取不到 const MAPPINGS = [ 那一行(门的声明形变了)⇒ 未判定,不猜插入点`)
   const existing = new Set([...gateTxt.matchAll(/^\s*label:\s*'([^']+)'/gm)].map((x) => x[1]))
@@ -466,5 +466,5 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { plan, emitMappings, rnLeaves, mappedPaths, TOKENS_REL, RN_REL }
+const __test__ = { plan, emitMappings, rnLeaves, mappedPaths, TOKENS_REL, RN_REL }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

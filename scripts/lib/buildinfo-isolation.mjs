@@ -41,7 +41,7 @@ import { dirname, join, resolve } from 'node:path'
 import { stripJsonComments } from './import-graph.mjs'
 
 /** tsconfig 解析(注释/尾逗号合法);坏配置返回 null,由调用方按"无 buildinfo 可管"回落。 */
-export function parseTsconfigJson(raw) {
+function parseTsconfigJson(raw) {
   try {
     return JSON.parse(stripJsonComments(raw).replace(/,(\s*[}\]])/g, '$1'))
   } catch {
@@ -71,12 +71,12 @@ export function rootIdentity(root) {
 }
 
 /** 根身份短哈希(用于缓存/隔离目录分桶,避免把整条绝对路径塞进文件名)。 */
-export function rootKey(root) {
+function rootKey(root) {
   return createHash('sha1').update(rootIdentity(root)).digest('hex').slice(0, 12)
 }
 
 /** 包名 → 安全文件名。 */
-export function safeName(name) {
+function safeName(name) {
   return String(name).replace(/[^a-zA-Z0-9._-]+/g, '_')
 }
 
@@ -200,7 +200,7 @@ export function inspectBuildInfo({ root, pkgDir }) {
 }
 
 /** 隔离落点:os.tmpdir 下按根分桶 + 包名,避免污染仓库工作树。 */
-export function quarantineTarget(root, name) {
+function quarantineTarget(root, name) {
   return join(tmpdir(), 'ihui-tsbuildinfo-quarantine', rootKey(root), `${safeName(name)}.tsbuildinfo`)
 }
 

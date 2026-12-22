@@ -16,20 +16,20 @@ export function resolvePluginDir(): string {
 }
 
 /** 插件启用/options 状态文件（2026-12-20，对标 Magpie plugins.json）：缺省 `~/.ihui-relay/plugins.json`。 */
-export function resolvePluginStatePath(): string {
+function resolvePluginStatePath(): string {
   const fromEnv = (process.env['RELAY_PLUGIN_STATE_CONFIG'] ?? '').trim()
   if (fromEnv) return fromEnv
   return path.join(homedir(), '.ihui-relay', 'plugins.json')
 }
 
-export interface PluginStateEntry {
+interface PluginStateEntry {
   enabled?: boolean
   options?: Record<string, unknown>
   /** 安装来源（github:owner/repo / npm:pkg），供插件更新复用 */
   source?: string
 }
 
-export interface PluginState {
+interface PluginState {
   plugins: Record<string, PluginStateEntry>
 }
 
@@ -56,7 +56,7 @@ export function readPluginState(): PluginState {
 }
 
 /** 原子写入插件状态文件（同目录临时文件 + rename）。 */
-export function writePluginState(state: PluginState): void {
+function writePluginState(state: PluginState): void {
   const file = resolvePluginStatePath()
   mkdirSync(path.dirname(file), { recursive: true })
   const tmp = `${file}.tmp-${process.pid}-${Date.now()}`

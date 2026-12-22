@@ -17,10 +17,4 @@ export function commitExists(sha, cwd = repoRoot()) {
 }
 
 /** 固定 revision 是否存在(供锚点 HEAD^ 这类固定引用判存)。 */
-export function revExists(rev, root = repoRoot()) {
-  try {
-    return gitRaw(['rev-parse', '--verify', `${rev}^{commit}`], root).trim() !== ''
-  } catch {
-    return false
-  }
-}
+

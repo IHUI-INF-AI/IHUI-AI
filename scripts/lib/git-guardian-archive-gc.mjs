@@ -41,15 +41,15 @@ import { STD_GIT_ARCHIVE } from '../archive-gc.mjs'
 const WORKTREE = resolveWorktree()
 const SCRIPTS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** 回收器本体(唯一射程判据的住处);本臂只经 CLI 调它。 */
-export const GC_SCRIPT = join(SCRIPTS_DIR, 'archive-gc.mjs')
+const GC_SCRIPT = join(SCRIPTS_DIR, 'archive-gc.mjs')
 /** 开关配置面(照 auto-evolve-gates.json 同一形状:enabled 布尔)。 */
-export const ARM_CONFIG = join(SCRIPTS_DIR, 'data', 'archive-gc-arm.json')
+const ARM_CONFIG = join(SCRIPTS_DIR, 'data', 'archive-gc-arm.json')
 const ARM_TICK = join(WORKTREE, '.ihui-agent', 'state', 'archive-gc-arm-tick.iso')
 /** 「射程内 0 件可判」只报一次的标记(树形态恢复后由本臂自删,自动重新武装)。 */
 const ARM_SCOPE_FLAG = join(WORKTREE, '.ihui-agent', 'state', 'archive-gc-arm-scope-mismatch.flag')
 const ARM_INTERVAL_MS = Number(process.env.IHUI_ARCHIVE_GC_ARM_INTERVAL_MS || 24 * 60 * 60 * 1000)
 /** 待删量阈值:超过就喊人(合臂/开臂都适用 —— 积压不该只在人翻日志时可见)。 */
-export const RETIRE_ALERT_THRESHOLD = Number(process.env.IHUI_ARCHIVE_GC_RETIRE_ALERT || 20)
+const RETIRE_ALERT_THRESHOLD = Number(process.env.IHUI_ARCHIVE_GC_RETIRE_ALERT || 20)
 /** 回收器只列一个目录顶层,给 90 秒硬上限(守门 80:热路径派生一律带上限,挂死不拖垮整轮)。 */
 const ARM_TIMEOUT_MS = Number(process.env.IHUI_ARCHIVE_GC_ARM_TIMEOUT_MS || 90_000)
 

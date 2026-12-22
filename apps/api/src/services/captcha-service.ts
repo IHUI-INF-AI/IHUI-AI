@@ -41,7 +41,7 @@ interface Challenge {
   expiresAt: number
 }
 
-export interface VerifyResult {
+interface VerifyResult {
   valid: boolean
   /** 验证通过后下发的临时 token,用于后续受保护请求 */
   token?: string

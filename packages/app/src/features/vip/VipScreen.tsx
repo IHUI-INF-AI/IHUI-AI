@@ -16,7 +16,7 @@ import {
 } from 'lucide-react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
-import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../types'
+import type { VipScreenProps } from '../../types'
 
 import {
   STROKE_WIDTH,
@@ -59,7 +59,6 @@ const FEATURE_ICONS: Record<string, AppIcon> = {
 }
 
 /** VIP/Props 类型 re-export(单一来源 @ihui/types) */
-export type { VipLevelItem2, VipMembershipInfo, VipScreenProps }
 
 /**
  * VIP 共享屏 — props 注入式跨端组件

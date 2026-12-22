@@ -18,7 +18,7 @@ function enrichModel(m: Model): Model {
   }
 }
 
-export function enrichModels(list: Model[]): Model[] {
+function enrichModels(list: Model[]): Model[] {
   return list.map(enrichModel)
 }
 

@@ -56,7 +56,6 @@ export interface IdeSwitchPaths {
   snapDir: string
 }
 
-
 /** 双候选环境根:APPDATA 在沙盒可能被重定向;目录级候选交给 baseDirCandidates 按主文件存在性挑 */
 function firstExisting(candidates: string[]): string {
   return candidates.find((c) => c && existsSync(c)) ?? candidates.find((c) => c) ?? ''
@@ -119,7 +118,7 @@ export function resolveBaseDir(profile: IdeProfile): string {
 }
 
 /** 登录态完整性:全部文件在且可读 ⇒ complete;缺哪些如实报 */
-export interface CurrentState {
+interface CurrentState {
   installed: boolean
   complete: boolean
   missingFiles: string[]
@@ -168,7 +167,7 @@ export function readCurrentState(profile: IdeProfile): CurrentState {
   }
 }
 
-export interface SnapshotInfo {
+interface SnapshotInfo {
   name: string
   path: string
   capturedAt: string

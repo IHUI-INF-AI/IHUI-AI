@@ -162,7 +162,7 @@ export const MAX_CITATIONS = 8
  * 文案键(ai.toolCall.rollbackAdded/rollbackModified/rollbackDeleted)由主 agent 统一入词表,
  * 本任务只引用不建键(见交付物词表键清单)。
  */
-export type RollbackPreviewState = 'added' | 'modified' | 'deleted'
+type RollbackPreviewState = 'added' | 'modified' | 'deleted'
 
 /** 回退态归一:显式传入优先;否则有 diff 时新建文件→added、有旧内容→modified;无 diff 返回 null(不渲染)。 */
 export function resolveRollbackPreviewState(args: {
@@ -175,7 +175,7 @@ export function resolveRollbackPreviewState(args: {
   return args.isNewFile ? 'added' : 'modified'
 }
 
-export const ROLLBACK_BADGE_STYLE: Record<
+const ROLLBACK_BADGE_STYLE: Record<
   RollbackPreviewState,
   { chip: string; key: 'rollbackAdded' | 'rollbackModified' | 'rollbackDeleted'; testId: string }
 > = {
@@ -196,7 +196,7 @@ export const ROLLBACK_BADGE_STYLE: Record<
   },
 }
 
-export const ROLLBACK_BADGE_ICON: Record<RollbackPreviewState, typeof FilePlus2> = {
+const ROLLBACK_BADGE_ICON: Record<RollbackPreviewState, typeof FilePlus2> = {
   added: FilePlus2,
   modified: FileDiff,
   deleted: FileX2,

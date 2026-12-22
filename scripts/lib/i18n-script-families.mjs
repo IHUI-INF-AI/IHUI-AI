@@ -70,9 +70,9 @@ export const SCRIPT_RANGES = {
 }
 
 /** 假名 = 平假名 ∪ 片假名(判"混入日语"用这一族,而不是分别判) */
-export const KANA_FAMILIES = ['hira', 'kata']
+const KANA_FAMILIES = ['hira', 'kata']
 /** 汉字族名(简繁不分,见文件头第 3 条) */
-export const HAN_FAMILY = 'han'
+
 export const FAMILY_NAMES = Object.keys(SCRIPT_RANGES)
 
 /** 由若干族的区间表拼一个字符类(u 旗标必须带:扩展 B 是 astral 平面,非 u 模式会 Range out of order) */
@@ -85,7 +85,7 @@ function buildClass(families) {
 }
 
 /** 由区间表编译一个字符类正则(u 旗标必须带:扩展 B 是 astral 平面,非 u 模式会 Range out of order) */
-export function classFromRanges(pairs) {
+function classFromRanges(pairs) {
   const body = pairs
     .map(([lo, hi]) => `${String.fromCodePoint(lo)}-${String.fromCodePoint(hi)}`)
     .join('')
@@ -94,7 +94,7 @@ export function classFromRanges(pairs) {
 
 /** 逐族正则(惰性编译一次;导出是为了镜像测试能直接断言区间落进了正则) */
 let _compiled = null
-export function familyRe() {
+function familyRe() {
   if (!_compiled) {
     _compiled = new Map()
     for (const f of FAMILY_NAMES) _compiled.set(f, classFromRanges(SCRIPT_RANGES[f]))
@@ -103,7 +103,7 @@ export function familyRe() {
 }
 
 /** 单字符归族:命中的族名数组(设计上至多 1 个 —— 相交由 rangesAreDisjoint 兜住) */
-export function charFamilies(ch) {
+function charFamilies(ch) {
   const out = []
   for (const [f, re] of familyRe()) if (re.test(ch)) out.push(f)
   return out
@@ -116,23 +116,23 @@ export function charFamilies(ch) {
  * 而真仓语言包 ~7 万条叶子里大半是 `{var}`、URL、数字、纯英文术语。
  */
 let _anyRe = null
-export function anyFamilyRe() {
+function anyFamilyRe() {
   if (!_anyRe) _anyRe = buildClass(FAMILY_NAMES)
   return _anyRe
 }
 /** 该值是否含任一族字符(false ⇒ familiesIn 必为空,可整条跳过) */
-export function hasAnyFamily(text) {
+function hasAnyFamily(text) {
   return anyFamilyRe().test(String(text))
 }
 
 let _anyCjkRe = null
 /** CJK 四族(han/hira/kata/hangul)合并正则 —— L1 逐字符判定的快路径 */
-export function anyCjkFamilyRe() {
+function anyCjkFamilyRe() {
   if (!_anyCjkRe) _anyCjkRe = buildClass(FAMILY_NAMES.filter((f) => f !== 'latin'))
   return _anyCjkRe
 }
 /** 该值是否含任一 CJK 族字符(false ⇒ 本门的跨族判据可直接跳过该值) */
-export function hasAnyCjkFamily(text) {
+function hasAnyCjkFamily(text) {
   return anyCjkFamilyRe().test(String(text))
 }
 
@@ -146,17 +146,10 @@ export function familiesIn(text) {
 }
 
 /** 逐族字符数(块级聚合用;同一字符多次出现按次数计) */
-export function countFamilies(text) {
-  const c = new Map(FAMILY_NAMES.map((f) => [f, 0]))
-  const s = String(text)
-  if (!hasAnyFamily(s)) return c
-  for (const ch of s) for (const f of charFamilies(ch)) c.set(f, (c.get(f) || 0) + 1)
-  return c
-}
 
 /** 是否含假名(平/片任一)。整串 test 而不是逐字符 —— 一次全量要问 7 万次,这是热路径。 */
 let _kanaRe = null
-export function kanaRe() {
+function kanaRe() {
   if (!_kanaRe) _kanaRe = buildClass(KANA_FAMILIES)
   return _kanaRe
 }
@@ -170,9 +163,6 @@ export function hasHan(text) {
   return familyRe().get('han').test(String(text))
 }
 /** 含任一"东亚表意/音节/假名"族(用于把纯拉丁/纯数字的值判成"无族可判") */
-export function hasCjkFamily(text) {
-  return hasAnyCjkFamily(text)
-}
 
 /**
  * 区间互斥性自检(纯函数,可对任意表调用 —— 门的自检用它证明"哪段码位算哪族"有唯一答案)。

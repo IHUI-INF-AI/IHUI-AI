@@ -96,7 +96,7 @@ interface CourseScreenViewProps {
   initialKeyword?: string
 }
 
-export function CourseScreenView({
+function CourseScreenView({
   showTabBar = true,
   initialKeyword = '',
 }: CourseScreenViewProps) {

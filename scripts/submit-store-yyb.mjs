@@ -51,30 +51,30 @@ const PACKAGE_NAME = 'zh.ai.sq'
 const YYB_DOC = 'wikinew.open.qq.com/#/iwiki/4015262492《API更新应用信息》'
 
 /** 官方政策级约束:写进代码结构,不靠文档记忆。 */
-export const POLICY = Object.freeze({
+const POLICY = Object.freeze({
   firstPublishSupportedByApi: false,
   subAccountSupported: false,
   requiresAlreadyOnline: true,
   note: '①暂不支持新应用发布 ②仅开发者账号(子账号不支持) ⇒ 首包走 app.open.qq.com 后台,API 只接版本更新',
 })
 
-export const BASE = 'https://p.open.qq.com/open_file/developer_api'
-export const ENDPOINTS = Object.freeze({
+const BASE = 'https://p.open.qq.com/open_file/developer_api'
+const ENDPOINTS = Object.freeze({
   queryDetail: { section: '3.2', path: '/query_app_detail', verified: true, doc: YYB_DOC },
   uploadInfo: { section: '3.3', path: '/get_file_upload_info', verified: true, doc: `${YYB_DOC} 3.3 获取文件上传信息(回 pre_sign_url/serial_number)` },
   appUpdate: { section: '3.4', path: '/update_app', verified: true, doc: `${YYB_DOC} 3.4 应用更新(deploy_type/apk64_file_serial_number)` },
   auditStatus: { section: '3.5', path: null, verified: false, doc: `${YYB_DOC} 3.5 路径原件未在公开面核到 ⇒ 零调用` },
 })
-export const UPLOAD_FILE_TYPE = 'apk'
-export const DEPLOY_TYPE_IMMEDIATE = 1
+const UPLOAD_FILE_TYPE = 'apk'
+const DEPLOY_TYPE_IMMEDIATE = 1
 
-export function parseCredentialText(text) {
+function parseCredentialText(text) {
   const pairs = String(text ?? '')
     .split(/\r?\n/)
     .map((l) => l.split(/[:：]/))
     .filter((m) => m.length >= 2)
     .map((m) => ({ k: m[0].trim(), v: m.slice(1).join(':').trim() }))
-  
+
   const accessSecret = pickPairValue(pairs, /access[_\s-]?secret|密\s*钥|secret|appsecret/i)
   const userId = pickPairValue(pairs, /user[_\s-]?id|用\s*户\s*id|开发者\s*id|QQ号?/i)
   const appId = pickPairValue(pairs, /app[_\s-]?id|应\s*用\s*id/i)
@@ -103,7 +103,7 @@ export function resolveCredentials({ env = process.env, read = readFileSync, roo
  * 腾讯侧签名(官方 3.1.2「签名机制」):除 sign 外全部参数按 key ASCII 升序、`k=v&` 拼接(**不做 URL 编码**),
  * HmacSHA256(access_secret) 小写 hex。回"签名错误"类码时仍报形态未证,不判"腾讯拒绝"。
  */
-export function signYyb({ params, secret, algo = 'sha256' } = {}) {
+function signYyb({ params, secret, algo = 'sha256' } = {}) {
   if (!secret) return { status: STATUS.UNJUDGED, sign: null, detail: 'access_secret 取不到 ⇒ 不签(不判"腾讯拒绝")' }
   const base = Object.entries(params)
     .filter(([k, v]) => k !== 'sign' && v !== null && v !== undefined)
@@ -118,12 +118,12 @@ export function signYyb({ params, secret, algo = 'sha256' } = {}) {
 }
 
 /** 公共参数(user_id + timestamp 秒):3.2/3.3/3.4 共用同一份,不各拼一套。 */
-export function baseParams({ creds, timestamp = Math.floor(Date.now() / 1000) }) {
+function baseParams({ creds, timestamp = Math.floor(Date.now() / 1000) }) {
   return { user_id: String(creds?.userId ?? ''), timestamp: String(timestamp) }
 }
 
 /** 3.3 获取文件上传信息:回 pre_sign_url(落文件用的预签名地址)+ serial_number(更新时的文件凭证)。 */
-export function uploadInfoCall({ creds, packageName = PACKAGE_NAME, appId = null, fileName, fileType = UPLOAD_FILE_TYPE, timestamp = Math.floor(Date.now() / 1000) }) {
+function uploadInfoCall({ creds, packageName = PACKAGE_NAME, appId = null, fileName, fileType = UPLOAD_FILE_TYPE, timestamp = Math.floor(Date.now() / 1000) }) {
   const params = { ...baseParams({ creds, timestamp }), pkg_name: packageName, app_id: String(appId ?? creds?.appId ?? ''), file_type: fileType, file_name: fileName }
   const s = signYyb({ params, secret: creds?.accessSecret })
   if (s.status !== STATUS.FOUND) return { status: s.status, detail: s.detail, url: null, form: null }
@@ -131,7 +131,7 @@ export function uploadInfoCall({ creds, packageName = PACKAGE_NAME, appId = null
 }
 
 /** 3.4 应用更新:deploy_type=1(立即发布)+ apk64_file_serial_number(3.3 回执) + 版本/说明。 */
-export function updateAppCall({ creds, packageName = PACKAGE_NAME, appId = null, serialNumber, versionName = null, versionCode = null, deployType = DEPLOY_TYPE_IMMEDIATE, updateDesc = null, timestamp = Math.floor(Date.now() / 1000) }) {
+function updateAppCall({ creds, packageName = PACKAGE_NAME, appId = null, serialNumber, versionName = null, versionCode = null, deployType = DEPLOY_TYPE_IMMEDIATE, updateDesc = null, timestamp = Math.floor(Date.now() / 1000) }) {
   const params = {
     ...baseParams({ creds, timestamp }),
     pkg_name: packageName,
@@ -147,7 +147,7 @@ export function updateAppCall({ creds, packageName = PACKAGE_NAME, appId = null,
   return { status: STATUS.FOUND, url: `${BASE}${ENDPOINTS.appUpdate.path}`, method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, form: { ...params, sign: s.sign } }
 }
 
-export function queryDetailCall({ creds, packageName = PACKAGE_NAME, appId = null, timestamp = Math.floor(Date.now() / 1000) }) {
+function queryDetailCall({ creds, packageName = PACKAGE_NAME, appId = null, timestamp = Math.floor(Date.now() / 1000) }) {
   const ch = channelOf('yyb')
   if (ch.status !== STATUS.FOUND) return { status: STATUS.UNJUDGED, detail: ch.detail, url: null }
   const params = { ...baseParams({ creds, timestamp }), pkg_name: packageName, app_id: String(appId ?? creds?.appId ?? '') }
@@ -156,7 +156,7 @@ export function queryDetailCall({ creds, packageName = PACKAGE_NAME, appId = nul
 }
 
 /** 应用宝回包:ret/code/result 三形都可能,统一按"结构化才算判得出"。 */
-export function classifyYyb(httpStatus, rawBody) {
+function classifyYyb(httpStatus, rawBody) {
   let j = null
   try {
     j = JSON.parse(String(rawBody ?? ''))
@@ -175,7 +175,7 @@ export function classifyYyb(httpStatus, rawBody) {
   return { status: STATUS.MISSING, verdict: `code-${code}`, detail: `http=${httpStatus} code=${code} msg="${msg}"`, data: j }
 }
 
-export async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, timeoutMs = 20000 }) {
+async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, timeoutMs = 20000 }) {
   const q = queryDetailCall({ creds, packageName })
   if (q.status !== STATUS.FOUND) return { phase: 'status', status: q.status, verdict: 'endpoint-unverified', detail: q.detail }
   if (q.signState.status !== STATUS.FOUND) return { phase: 'status', status: q.signState.status, verdict: 'sign-unverified', detail: q.signState.detail }
@@ -193,7 +193,7 @@ export async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACK
  * 字节上传的 HTTP 形态(预签名地址该用 PUT 还是表单)公开面只证到"pre_sign_url 由对方下发"
  * ⇒ 4xx 一律报 **形态未证(unjudged)**,不据此判"腾讯拒绝"。
  */
-export async function phaseUpload({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, appId = null, plan = null, filePath = null, assumeFirstPublished = false, timeoutMs = 120000, read = readFileSync } = {}) {
+async function phaseUpload({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, appId = null, plan = null, filePath = null, assumeFirstPublished = false, timeoutMs = 120000, read = readFileSync } = {}) {
   if (POLICY.firstPublishSupportedByApi) throw new Error('官方政策若变更,须重新取证后再放开本分支')
   if (!assumeFirstPublished) {
     return { phase: 'upload', status: STATUS.MISSING, verdict: 'first-publish-not-declared', calls: [], detail: `应用宝首包**不能**由 API 发布(官方注意事项①)⇒ 请先在 app.open.qq.com 后台把该包名接入并成功上线,再回本器加 --assume-first-published 走版本更新` }
@@ -227,7 +227,7 @@ export async function phaseUpload({ fetchImpl = fetch, creds, packageName = PACK
  * 提审段(3.4 应用更新):必须已有 3.3 的 serial_number 才发;deploy_type=1 表示审核通过立即发布。
  * code=0 只代表"更新请求已受理",不等于已上架。
  */
-export async function phaseSubmit({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, appId = null, upload = null, versionName = null, versionCode = null, updateDesc = null, timeoutMs = 30000 } = {}) {
+async function phaseSubmit({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, appId = null, upload = null, versionName = null, versionCode = null, updateDesc = null, timeoutMs = 30000 } = {}) {
   if (!upload || upload.status !== STATUS.FOUND || !upload.serialNumber) {
     return { phase: 'submit', status: upload?.status === STATUS.UNJUDGED ? STATUS.UNJUDGED : STATUS.MISSING, verdict: 'no-upload-receipt', detail: '无 3.3 serial_number ⇒ 缺前置,不冒充提审' }
   }
@@ -243,7 +243,7 @@ export async function phaseSubmit({ fetchImpl = fetch, creds, packageName = PACK
 }
 
 /** 绿的条件:上传回执(serial)+ 提审回执都成立;只有上传 ⇒ uploaded-partial,绝不冒充已上架。 */
-export function mergeVerify({ plan, upload, submit = null } = {}) {
+function mergeVerify({ plan, upload, submit = null } = {}) {
   const gaps = []
   if (!plan) gaps.push('申报单')
   if (!upload || upload.status !== STATUS.FOUND) gaps.push('上传回执(serial_number)')
@@ -254,7 +254,7 @@ export function mergeVerify({ plan, upload, submit = null } = {}) {
   return { phase: 'verify', status: STATUS.FOUND, verdict: 'submitted-for-review', detail: `md5=${plan.fileMd5} ${plan.contentLength}B 已落应用宝(serial=${upload.serialNumber});更新回执 code=0 ⇒ 进入审核;deploy_type=1 审核通过后发布,不等于此刻已上架` }
 }
 
-export const HELP = `腾讯应用宝提交器(首包不能由 API 发布;3.3/3.4 上传与更新已核实在册)
+const HELP = `腾讯应用宝提交器(首包不能由 API 发布;3.3/3.4 上传与更新已核实在册)
 用法:
   node scripts/submit-store-yyb.mjs [--phase status|upload|submit|verify|all] [--file <apk>] [--package <包名>]
        [--app-id <id>] [--version-name <名>] [--version-code <码>] [--update-desc <说明>]
@@ -275,7 +275,7 @@ export const HELP = `腾讯应用宝提交器(首包不能由 API 发布;3.3/3.4
   --help, -h               显示本帮助
 退出码:0 全绿 / 1 缺件(含"首包未上线")/ 2 未判定`
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const o = { phase: 'status', file: null, execute: false, json: false, selfTest: false, help: false, assumeFirstPublished: false, packageName: PACKAGE_NAME, appId: process.env.YYB_APP_ID ?? null, versionName: null, versionCode: null, updateDesc: null }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]

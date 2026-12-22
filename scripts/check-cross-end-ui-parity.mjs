@@ -37,21 +37,24 @@
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { catBatch, gitRaw, selectFace, Undetermined } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, Undetermined } from './lib/face-reader.mjs'
 import { radiusEntriesOf, radiusLookup, radiusPxInLine, radiusSetOf } from './lib/radius-tokens.mjs'
 // 裸档形状单独一行导:把上面那条 import 折成多行会让"行级复活"判据把成员行读成搬回祖先形态(2026-10-11 实测)
 import { bareRoundedOccurrences } from './lib/radius-tokens.mjs'
-import { facePx, lengthToPx } from './lib/length-units.mjs'
+
 // 换算器包档(toRpx/toUnit 支)的形态识别与取源表**只此一份**,住在 lib/radius-tokens.mjs;
 // 圆角维已从那一份取数,几何维若另写一条正则,两处就会漂成"圆角认得、盒形不认"(§0.6)。
 import { geometryItemsInSrc, lengthConstsOf, cssVarItemsInSrc } from './lib/radius-tokens.mjs'
 // CSS 变量解值的取源:tokens.css 的块解析**只此一份实现**(lib/design-token-blocks.mjs 是它的全仓唯一出口,
 // 生成器与守门 36/93 都从那里取);本门不得再抄第二份 `--x: y` 正则(§0.6)。
-import { collectVars } from './lib/design-token-blocks.mjs'
+
 // web 腿工具类 → 声明体/px 的**唯一取源**(票 O67):类名到声明的映射由 Tailwind 编译器算,
 // 主题值取自编译产物,本门不手敲第二份类名字典(否则两张表必然漂开成"这张认得、那张不认")。
 import { WEB_UTILITY_CLOSURE_EXTRA, webUtilityDeclarations } from './lib/web-utility-classes.mjs'
-import { pascalToKebabCase as pascalToKebab, todayIsoDate as allowedDiffTodayISO } from './lib/script-utils.mjs'
+import {
+  pascalToKebabCase as pascalToKebab,
+  todayIsoDate as allowedDiffTodayISO,
+} from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -75,40 +78,16 @@ import {
   RADIUS_FORM_RE,
   TOKENS_CSS_PATH,
   MINIAPP_TOKEN_COPY_PATH,
-  CSS_VAR_LENGTH_KIND,
-  CSS_VAR_OTHER_KIND,
   cssVarTiers,
-  SEP_OBJECT_KEY_RE,
-  UNIT_SCALE_PRODUCT_RE,
   isUnitScaleProduct,
   enclosingObjectKeyOf,
   dimOfKey,
 } from './lib/cross-end-ui-parity-geometry.mjs'
 export {
-  SIDES,
-  OWN_END_PREFIX,
-  WEB_DIRS,
   WEB_LEDGER,
-  BASELINE_REL,
   ALLOWED_DIFFS_REL,
-  WEB_RN_LEDGER_REL,
-  WEB_RN_GEOMETRY_DIMS,
-  GEO_KEY,
-  NON_GEO_KEY,
-  TW_SPACING_PX,
-  TW_FONT_PX,
-  MAX_GEO_PX,
   stripComments,
-  round,
-  toPx,
-  RADIUS_FORM_RE,
-  TOKENS_CSS_PATH,
-  MINIAPP_TOKEN_COPY_PATH,
-  CSS_VAR_LENGTH_KIND,
-  CSS_VAR_OTHER_KIND,
   cssVarTiers,
-  SEP_OBJECT_KEY_RE,
-  UNIT_SCALE_PRODUCT_RE,
   isUnitScaleProduct,
   enclosingObjectKeyOf,
   dimOfKey,
@@ -585,34 +564,15 @@ export function diffValues(mini, rn) {
 
 import {
   fileName,
-  SPEC_PROJECTIONS,
-  SPEC_OWNERS,
-  normKey,
   nameOf,
-  PLATFORM_SUFFIX,
   pairKey,
   baseName,
   candRank,
   specTiers,
   specProjectionAliases,
-  specProjectionOwners,
   specTierEquivalence,
 } from './lib/cross-end-ui-spec-tiers.mjs'
-export {
-  fileName,
-  SPEC_PROJECTIONS,
-  SPEC_OWNERS,
-  normKey,
-  nameOf,
-  PLATFORM_SUFFIX,
-  pairKey,
-  baseName,
-  candRank,
-  specTiers,
-  specProjectionAliases,
-  specProjectionOwners,
-  specTierEquivalence,
-} from './lib/cross-end-ui-spec-tiers.mjs'
+export { specTiers } from './lib/cross-end-ui-spec-tiers.mjs'
 
 export function pickCandidate(cands, preferFile = null, ownEndPrefix = null) {
   const score = (f, i) => [
@@ -767,7 +727,7 @@ export function scan(listMini, listRn, aliases = {}, preferMaps = {}) {
   return { ...out, undetermined: false, reason: null }
 }
 
-export function styleLanguage(src) {
+function styleLanguage(src) {
   const code = stripComments(src)
   const sheet = /StyleSheet\.create\(/.test(code)
   const cls = /\bclassName\s*=/.test(code)
@@ -809,7 +769,7 @@ const STYLE_SPEC_TAIL = String.raw`\.(?:module\.)?(?:css|scss|less)`
  * 刻意**不**做全局 CSS 扫描、不解析包名说明符:把别处的档算到这个组件头上比漏读更贵
  * (见 `unresolvedClassNames` 头注里记过的"归因过宽"事故)。
  */
-export function companionStyleSpecs(src) {
+function companionStyleSpecs(src) {
   const code = stripComments(src)
   const out = new Set()
   const RE = new RegExp(
@@ -833,7 +793,7 @@ export function companionStyleSpecs(src) {
  * 返回拼接后的 CSS 文本(交 `readGeometry` / `radiusItemsInLine` 走**既有那把尺子**,
  * 本门不另写第二份长度解析,§0.6);无命中 ⇒ 空串。
  */
-export function cssInJsText(src) {
+function cssInJsText(src) {
   const code = stripComments(src)
   const RE =
     /(?:\bstyled(?:\.[A-Za-z_$][\w$]*|\s*\([^)]*\))|\bcss(?:\.global)?|\bkeyframes)\s*(?:<[^>]*>\s*)?(?:\([^)]*\)\s*)?`([\s\S]*?)`/g
@@ -843,7 +803,7 @@ export function cssInJsText(src) {
 }
 
 /** CSS Module 说明符的判别式:带 `.module.` 中缀才算(普通 `.css` 是全局表,归 `blindClasses` 那一维点名)。 */
-export const isModuleStyleSpec = (spec) => /\.module\.(?:css|scss|less)$/i.test(String(spec ?? ''))
+const isModuleStyleSpec = (spec) => /\.module\.(?:css|scss|less)$/i.test(String(spec ?? ''))
 
 /**
  * 一条腿的**取用形态集合**(不是 `styleLanguage()` 的替代品 —— 那个仍只回一个标签,
@@ -851,7 +811,7 @@ export const isModuleStyleSpec = (spec) => /\.module\.(?:css|scss|less)$/i.test(
  * 同一件事,谁也不替代谁)。`none` 不进集合:它表达的是"这条腿没有可归类的取用",
  * 与"这条腿用了本维不认识的新形态"在账面上必须分开 —— 后者由 `unknownForm` 那一支兜。
  */
-export function styleForms(src) {
+function styleForms(src) {
   const set = new Set()
   const lang = styleLanguage(src)
   if (lang !== 'none') set.add(lang)
@@ -876,7 +836,7 @@ export function styleForms(src) {
  * 只报数的:各形态的腿数与逐条名单。"两端各用什么形态写盒档"今天不是违规(className 对
  * stylesheet 本来就允许),但它是**下一票的输入名单**,所以必须点名而不是只给一个数。
  */
-export function styleFormCensus(legs, text, resolved = {}) {
+function styleFormCensus(legs, text, resolved = {}) {
   const byForm = {}
   const sites = {}
   const cs1 = []
@@ -935,7 +895,7 @@ export function styleFormCensus(legs, text, resolved = {}) {
 }
 
 /** 图标载体:素材源不同则同一枚箭头的墨迹不可能逐位相同(端内 SVG 由 gen-taro-lucide-icons 从 lucide 提取)。 */
-export function iconCarriers(src) {
+function iconCarriers(src) {
   const out = new Set()
   for (const m of stripComments(src).matchAll(
     /from\s+['"]([^'"]*(?:lucide|LineIcon|icons\/|\.svg)[^'"]*)['"]/gi,
@@ -1003,7 +963,6 @@ export function iconGlyphs(src) {
   }
   return { vector: [...vector].sort(), bitmap, raster: rnBitmap }
 }
-
 
 /**
  * 图标载体对账(IC)。判据与几何判据刻意分开:几何已同值的族,图标仍可能一端矢量一端位图 ——
@@ -1559,7 +1518,7 @@ function exitDefsOf(name, file, ctx, readText, notes, seen) {
  * 输入来自 scan() 的 multiCandidates —— 没有多候选就一次 git 派生都不做(真实仓今天只有
  * UserInfoCard 一族,读链 hop 个位数,不是全 corpus 扫描)。
  */
-export function exitPreferMaps(repoRoot, face, multiCandidates) {
+function exitPreferMaps(repoRoot, face, multiCandidates) {
   const maps = { miniapp: new Map(), rn: new Map() }
   const notes = []
   if (!multiCandidates.length) return { maps, notes }
@@ -1651,7 +1610,7 @@ export function readTaroPages(src, pageDir) {
  * `ctx` = { face, files, pkgDir, pkgEntry, reached, read } —— 取材与解析都从 ctx 走,
  * 所以这一遍是纯图遍历:同一份 ctx 给两次,结论必相同(自检的构造面由此而来)。
  */
-export function buildReach(seeds, ctx) {
+function buildReach(seeds, ctx) {
   const state = new Map()
   const queue = []
   const undetermined = []
@@ -1766,7 +1725,7 @@ function listAllFace(repoRoot, face) {
  * 三态都不静默:剔除逐条点名并带"从端入口不可达";解析不到的边计"未判定"并给总数;
  * 种子 / 路由表 / 清单取不到 ⇒ 整判据"无法判定";全部配对都被剔除 ⇒ 判据失明,同样不记通过。
  */
-export function pruneUnreachableLegs(repoRoot, face, scanned, opts = {}) {
+function pruneUnreachableLegs(repoRoot, face, scanned, opts = {}) {
   const all = listAllFace(repoRoot, face)
   if (!all || !all.length)
     return {
@@ -2855,7 +2814,7 @@ export function collect(
 }
 
 /** 一处"看得见的差异" = 一个档值(具名常量不同值另计,同一处不双计)。 */
-export function diffCount(f) {
+function diffCount(f) {
   return f.named.length + f.geometry.onlyMiniapp.length + f.geometry.onlyRn.length
 }
 
@@ -3511,7 +3470,7 @@ export function rootSlotAudit(pairs, text, table, styles = {}) {
  * 而"新增"必须是相对 HEAD 判的 —— 相对台账判会把"这一族早就红着"永远记成新增。
  * 本维 `undetermined` **只报数不判红**:它是射程边界不是违规(与 `radiusUnpaired` 同处置)。
  */
-export function rootSlotDelta(findings, headFindings) {
+function rootSlotDelta(findings, headFindings) {
   const prior = new Set((headFindings ?? []).map((f) => f.name))
   return (findings ?? []).filter((f) => !prior.has(f.name))
 }
@@ -3540,7 +3499,7 @@ export function rootSlotDelta(findings, headFindings) {
  *    去分隔符后同为 `freebadge`,这一步也是机械的,不引入判断。
  *  - 修饰符 `--mod` 不参与身份(它是同一元素的变体档,若因此配不上对,读数会假报"单侧元素")。
  */
-export function canonicalElementName(name) {
+function canonicalElementName(name) {
   const afterBlock = String(name).split('__').pop()
   const withoutModifier = afterBlock.split('--')[0]
   return withoutModifier.toLowerCase().replace(/[-_]/g, '')
@@ -3631,7 +3590,6 @@ const STYLE_TIER_KEY_RE =
   /^styleTier:(?:spacing|fontSize|radius):[A-Za-z][A-Za-z0-9]*:\d+(?:\.\d+)?$/
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
-
 /** 日期必须是真实存在的 YYYY-MM-DD:2026-02-30 会被 Date 滚到 3 月,不能当有效到期日。 */
 function allowedDiffBadExpiry(v) {
   if (typeof v !== 'string' || !ISO_DATE_RE.test(v)) return true
@@ -3640,7 +3598,7 @@ function allowedDiffBadExpiry(v) {
 }
 
 /** 条目形状判据**只住这一处**:结构坏了就是台账坏了,不得当成"没登记"悄悄跳过。 */
-export function allowedDiffProblem(e) {
+function allowedDiffProblem(e) {
   if (!e || typeof e !== 'object' || Array.isArray(e)) return '条目不是对象'
   if (typeof e.component !== 'string' || !e.component.trim()) return 'component 缺失'
   if (
@@ -3715,7 +3673,7 @@ export function delegatedDiffAnchors(entries = [], { today = allowedDiffTodayISO
  * @param {Array} entries  `cross-end-allowed-diffs.json` 的 entries
  * @param {{today?: string}} opts 测试注入当日日期,生产默认 UTC 当日
  */
-export function allowedDiffVerdict(findings, entries = [], { today = allowedDiffTodayISO() } = {}) {
+function allowedDiffVerdict(findings, entries = [], { today = allowedDiffTodayISO() } = {}) {
   const invalid = []
   const unregistered = []
   const expired = []
@@ -4744,11 +4702,11 @@ export function parseBaseline(text, where) {
 }
 
 /** 台账缺席 = 空锚点(全判红)。这是"新门先入库台账再接线"的强制顺序,不得靠缺文件蒙绿。 */
-export function chooseBaseline(t) {
+function chooseBaseline(t) {
   return t === null || t === undefined ? {} : parseBaseline(t, 'ledger')
 }
 
-export function loadBaseline(repoRoot, face) {
+function loadBaseline(repoRoot, face) {
   const spec = (face === 'staged' ? ':' : 'HEAD:') + BASELINE_REL
   const got = catBatch(repoRoot, [spec], { maxBuffer: 1 << 24 })
   return chooseBaseline(got.get(spec))
@@ -4759,7 +4717,7 @@ export function loadBaseline(repoRoot, face) {
  * 缺席 ≠ 空表:`present:false` 由调用侧另计一条红(删表不能变成"全部允许");
  * 解析失败 ≠ 没登记:返回 `problem`,同样由调用侧判红(坏台账不得当豁免用)。
  */
-export function loadAllowedDiffs(repoRoot, face) {
+function loadAllowedDiffs(repoRoot, face) {
   const spec = (face === 'staged' ? ':' : 'HEAD:') + ALLOWED_DIFFS_REL
   const got = catBatch(repoRoot, [spec], { maxBuffer: 1 << 24 })
   const text = got.get(spec)
@@ -4779,7 +4737,7 @@ export function loadAllowedDiffs(repoRoot, face) {
  * 解析时剥掉;同一路由若有多份 page(极少),只记首份并留 `duplicates` 由调用方报名 ——
  * 静默选一份与主门 pickCandidate 纪律同型。
  */
-export function webRouteIndex(webFiles = []) {
+function webRouteIndex(webFiles = []) {
   const map = new Map()
   const duplicates = []
   for (const f of webFiles) {
@@ -4807,7 +4765,7 @@ export function webRouteIndex(webFiles = []) {
  * 校验两条(不合格进 pending,不猜):①必须是 `<路径>:<行>` 形态;②路径必须落在 web 取证件面
  * (`apps/web/**` ∪ `packages/ui-react/**` —— web 的设计系统就住后一份)。
  */
-export function buildWebRnPairs(ledgerText, webFiles = [], rnFiles = [], webEvidenceFiles = null) {
+function buildWebRnPairs(ledgerText, webFiles = [], rnFiles = [], webEvidenceFiles = null) {
   const pairs = []
   const pending = []
   const problems = []
@@ -4903,7 +4861,7 @@ function setDiff(webSet, rnSet) {
  *  - 默认 advisory,返回值里的 `findings` 不折进退出码;误报由 allowed-diff 的
  *    `webRnGeometry` 键承接(见 webRnAllowedVerdict)。
  */
-export function webRnGeometryAudit(pairRows, text, radiusTable, tiers = {}, cssVars = null) {
+function webRnGeometryAudit(pairRows, text, radiusTable, tiers = {}, cssVars = null) {
   const findings = []
   const undetermined = []
   const oneSided = []
@@ -5001,11 +4959,7 @@ export function webRnGeometryAudit(pairRows, text, radiusTable, tiers = {}, cssV
  * web↔RN 差异的登记核销(**advisory**):只认 `key=webRnGeometry` 的条目。
  * 未登记只报数**不进退出码** —— 新判据先以 advisory 上线,误报由登记表承接后才可能转判红。
  */
-export function webRnAllowedVerdict(
-  findings,
-  entries = [],
-  { today = allowedDiffTodayISO() } = {},
-) {
+function webRnAllowedVerdict(findings, entries = [], { today = allowedDiffTodayISO() } = {}) {
   const invalid = []
   const expired = []
   const over = []
@@ -5057,7 +5011,7 @@ export function faceFromArgv(argv) {
   return face
 }
 
-export function main(argv, repoRoot = ROOT) {
+function main(argv, repoRoot = ROOT) {
   const pairAll = argv.includes('--pair-all')
   let face, collected, baseline, allowedDoc
   let rejProblems = []

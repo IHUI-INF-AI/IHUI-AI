@@ -37,10 +37,10 @@ const defaultRun = (args, root) =>
   })
 
 /** 面 → git 规格前缀(索引面 `:path`,HEAD 面 `HEAD:path`);磁盘面不走这条路 */
-export const specPrefix = (face) => (face === 'staged' ? ':' : 'HEAD:')
+const specPrefix = (face) => (face === 'staged' ? ':' : 'HEAD:')
 
 /** 面上某路径的 blob oid(取不到 ⇒ null,由调用方折成"不动手") */
-export function faceOidOf(face, rel, { root, run = defaultRun } = {}) {
+function faceOidOf(face, rel, { root, run = defaultRun } = {}) {
   try {
     return (
       String(run(['rev-parse', '--verify', '--quiet', `${specPrefix(face)}${rel}`], root)).trim() ||
@@ -52,7 +52,7 @@ export function faceOidOf(face, rel, { root, run = defaultRun } = {}) {
 }
 
 /** 盘上某文件「按 git 过滤器入库后」的 oid(与面那份可比;取不到 ⇒ null) */
-export function diskOidOf(rel, { root, run = defaultRun } = {}) {
+function diskOidOf(rel, { root, run = defaultRun } = {}) {
   if (!existsSync(resolve(root, rel))) return null
   try {
     return String(run(['hash-object', '-w', '--', rel], root)).trim() || null
@@ -62,7 +62,7 @@ export function diskOidOf(rel, { root, run = defaultRun } = {}) {
 }
 
 /** 该路径最近 limit 枚提交里出现过的 blob oid(一次批量取;取不到 ⇒ null) */
-export function historicBlobOids(rel, { root, run = defaultRun, limit = 200 } = {}) {
+function historicBlobOids(rel, { root, run = defaultRun, limit = 200 } = {}) {
   let shas
   try {
     shas = String(run(['log', `-n${limit}`, '--format=%H', '--', rel], root))
@@ -93,7 +93,7 @@ export function historicBlobOids(rel, { root, run = defaultRun, limit = 200 } = 
  *   · `.b64.txt` ⇒ 必须是单个 base64 token(没有可手编辑的语义,形态一坏就是人动过)。
  * 认识不了的形态一律 ok=false(失效方向恒为"不动手")。
  */
-export function isMachineGenerated(rel, { root } = {}) {
+function isMachineGenerated(rel, { root } = {}) {
   let text
   try {
     text = readFileSync(resolve(root, rel), 'utf8')

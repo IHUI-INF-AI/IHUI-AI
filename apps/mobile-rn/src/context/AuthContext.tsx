@@ -19,9 +19,7 @@ import { shouldPromptSessionExpired } from '../lib/session-expired'
 import { rnAuthStore, useAuthStore, hydrateAuth } from '../stores/auth-store'
 import { log } from '@ihui/ui-native'
 
-export type { AuthUser }
-
-export interface LoginResult {
+interface LoginResult {
   success: boolean
   error?: string
 }

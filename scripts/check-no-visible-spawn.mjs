@@ -35,7 +35,7 @@ import { dirname, extname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 判定面取材的唯一出口(2026-09-26 迁):git 绝对路径 / stdio[0]=pipe / 一次 batch 读一批 /
 // maxBuffer 给足,这五件事各门自己写必错 —— 见 scripts/lib/face-reader.mjs 头注。
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 // 正则字面量位置只从这一份取(2026-10-04):本门自带的分词器不认正则,含引号的正则
 // (如 `/['"]--stdin['"]/`)会让引号配对失同步 ⇒ 其后**每一个**字符串字面量都可能被读成代码,
 // 于是别的门的自检夹具被当生产违规 → 干净 HEAD 恒红。逐字形说明见 maskInert 头注。
@@ -56,7 +56,7 @@ const FACE_LABEL_SHORT = { staged: '索引 blob', head: 'HEAD blob', worktree: '
 //   · Node 工具链 tsx / turbo / vite(注意 npx 本已在表内,无需新增)
 //   · Python / 设备侧 uvicorn / adb
 //   · Windows 脚本宿主与主机 cscript / wscript / conhost(cscript 即 .vbs 的无窗执行入口)
-export const CONSOLE_LITERALS = [
+const CONSOLE_LITERALS = [
   'git',
   'node',
   'npm',
@@ -115,11 +115,11 @@ const SKIP_DIR = /[\\/](node_modules|dist|build|\.next|\.turbo|coverage|android|
 // (SELF_EXEMPT_FILE),且必须成对齐记齐全;任何其他文件写同样标记一律无效 —— 判据不因此变松,
 // 真实代码里 spawn('git', ...) 漏 windowsHide 仍被 BLOCK(见 tests 的注入对照用例)。
 const SELF_EXEMPT_FILE = /(^|[\\/])check-no-visible-spawn\.mjs$/
-export const SELFTEST_BEGIN = '// ihui:selftest-samples:start'
-export const SELFTEST_END = '// ihui:selftest-samples:end'
+const SELFTEST_BEGIN = '// ihui:selftest-samples:start'
+const SELFTEST_END = '// ihui:selftest-samples:end'
 
 /** 把成对 self-test 标记之间的行清空(保留行数以维持行号)。标记缺失/不成对则不豁免(宁红不漏)。 */
-export function stripSelfTestRegions(src) {
+function stripSelfTestRegions(src) {
   const lines = src.split('\n')
   const starts = []
   const ends = []
@@ -319,20 +319,20 @@ export function firstArg(inner) {
  *  落地的其实是 node_modules/.bin/*.cmd shim,绝对路径形态以 .cmd 结尾;只去 .exe 会查表 miss
  *  (与 scripts/ensure-silent-tasks.mjs 的 exeNameOf 同类坑,那里已按 .exe|.cmd|.bat|.com 剥)。 */
 const EXE_EXT_RE = /\.(exe|cmd|bat|com)$/
-export function exeName(s) {
+function exeName(s) {
   return s.split(/[\\/]/).pop().toLowerCase().replace(EXE_EXT_RE, '')
 }
 
 /** 一个 .bat/.cmd 本身就是控制台载体(只能经 cmd.exe 跑),与文件名是否在白名单无关。
  *  只认"无空格的首个 token",避免 `'git commit -m "add build.bat"'` 被误判成派生批处理。 */
-export function isBatchToken(token) {
+function isBatchToken(token) {
   return /\.(bat|cmd)$/.test(token.toLowerCase())
 }
 
 /** 字面量首参的候选可执行名,三种取法并列(白名单/批处理判定后才算命中,故不会扩大误报面):
  *  1) 整串 —— 形如 'git' 的裸程序名;2) 空格首段 —— 'git status' / 'C:\\a\\git.exe status';
  *  3) 已知扩展名截断 —— 未加引号的含空格绝对路径 + 参数('C:\\Program Files\\nodejs\\node.exe -v')。 */
-export function exeCandidates(raw) {
+function exeCandidates(raw) {
   const out = [raw, raw.split(/\s+/)[0] ?? '']
   const extMatch = raw.match(/^.*?\.(exe|cmd|bat|com)\b/i)
   if (extMatch) out.push(extMatch[0])
@@ -343,7 +343,7 @@ export function exeCandidates(raw) {
  *  非字面量(变量、拼接)返回 null —— 判不出就不猜。
  *  ⚠ 这是「这条调用到底在跑什么程序」的**唯一**取法;下面 `isConsoleTarget` 与
  *  `callProgramName` 共用它。两处各写一份剥引号规则必然漂移(本仓记过最多次的失效型)。 */
-export function unwrapCommandLiteral(argText) {
+function unwrapCommandLiteral(argText) {
   if (!argText) return null
   const lit = argText.match(/^(?:(['"])((?:[^\\]|\\.)*?)\1|`([^`]*)`)$/)
   if (!lit) return null
@@ -351,7 +351,7 @@ export function unwrapCommandLiteral(argText) {
 }
 
 /** 这条调用实际派生的可执行文件名(小写、去路径去扩展名);取不到返回 ''。 */
-export function callProgramName(argText) {
+function callProgramName(argText) {
   const raw = unwrapCommandLiteral(argText)
   if (!raw) return ''
   return exeName(raw.split(/\s+/)[0] ?? '')
@@ -371,14 +371,14 @@ const NAME_KILL_FLAG_RE = /(?:^|[\s,'"[])\/im(?=[\s,'"\]])/i
  *  用户侧表现即"程序自己崩了"。正确写法是先按 `ExecutablePath` 前缀筛出 pid,再 `/PID <pid>`。
  *  已知边界(如实登记,不假装覆盖):程序名写成变量(`spawnSync(KILL_BIN, ['/IM', …])`)时判不出,
  *  一律放过 —— 宁漏不误报,与本门既有取向一致。 */
-export function isNameBasedKillCall(inner) {
+function isNameBasedKillCall(inner) {
   if (!inner) return false
   if (!NAME_KILL_FLAG_RE.test(inner)) return false
   return callProgramName(firstArg(inner)) === 'taskkill'
 }
 
 /** 首参是否明确指向会新分配控制台的程序。 */
-export function isConsoleTarget(argText) {
+function isConsoleTarget(argText) {
   if (!argText) return false
   const raw = unwrapCommandLiteral(argText)
   if (raw !== null) {
@@ -409,7 +409,7 @@ export function isConsoleTarget(argText) {
  *  ③ `<id>.windowsHide = …` 的后置赋值同样算声明。
  * 取不到定义 / 花括号未配平 ⇒ false ⇒ 保持原判。
  */
-export function optionsVarDeclaresHide(blankSrc, callSpan) {
+function optionsVarDeclaresHide(blankSrc, callSpan) {
   const args = splitArgs(callSpan)
   const last = args.length ? String(args[args.length - 1]).trim() : ''
   if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(last)) return false
@@ -424,7 +424,7 @@ export function optionsVarDeclaresHide(blankSrc, callSpan) {
 }
 
 /** 扫描单个源文件,返回违规项数组。 */
-export function scanSource(src, file) {
+function scanSource(src, file) {
   if (SELF_EXEMPT_FILE.test(file)) src = stripSelfTestRegions(src) // 仅本脚本 self-test 样例区豁免
   const inert = maskInert(src)
   // 回溯"options 收进变量"的那一维要用等长遮罩文本(串内假声明不得免检,见函数头注 ②)
@@ -497,7 +497,7 @@ function gitLines(args, root = ROOT) {
  *   不必真改仓库(任务口径:不得用真仓做判据取证)。
  * @returns {Map<string,string>} rel → 文本
  */
-export function readFaceContent(root, face, rels, batch = null) {
+function readFaceContent(root, face, rels, batch = null) {
   const out = new Map()
   if (rels.length === 0) return out
   if (face === 'worktree') {
@@ -550,7 +550,7 @@ const RESCUE_ARCHIVE_RE = /(^|[\\/])rescue[\\/]/
  *  导出给镜像测试复用,避免测试里再抄一份判据常量(§22c 镜像漂移)。
  *  存在性按 ROOT 判:此前 `resolve(f)` 依 cwd,而本门曾要求"必须在仓库根跑",
  *  换 cwd 就静默扫不到文件而恒绿 —— 与 ROOT 由脚本自身位置推导是同一条修。 */
-export function passesFilter(f) {
+function passesFilter(f) {
   return (
     SOURCE_EXT.has(extname(f).toLowerCase()) &&
     !SKIP_DIR.test(f) &&
@@ -573,7 +573,7 @@ export function passesFilter(f) {
  *
  * @param trackedPaths 被审面(HEAD 树 / 索引)里的路径全集;`--worktree` 档传 null ⇒ 全部算 tracked
  */
-export function splitByFace(files, trackedPaths) {
+function splitByFace(files, trackedPaths) {
   if (trackedPaths === null) return { tracked: [...files], inflight: [] }
   const tracked = []
   const inflight = []
@@ -582,7 +582,7 @@ export function splitByFace(files, trackedPaths) {
 }
 
 /** 被审面的路径全集:全量档 = HEAD 树,`--staged` = 索引;`--worktree` 没有"面"可言 ⇒ 返回 null。 */
-export function facePathSet(root, face) {
+function facePathSet(root, face) {
   if (face === 'worktree') return null
   const args =
     face === 'staged'
@@ -605,7 +605,7 @@ export function facePathSet(root, face) {
  * 读报告的人就会把别人未提交的半成品当成仓库既有违规。只在掺了在飞时披露;
  * 没掺/人工档不得披露(披露即承认本轮判了非面内容)。
  */
-export function faceLabel(face, inflightCount) {
+function faceLabel(face, inflightCount) {
   const base = FACE_LABEL_SHORT[face]
   return inflightCount > 0 && face !== 'worktree'
     ? `${base} ⊕ 在飞(未入库件走工作树,逐条标注)`
@@ -617,7 +617,7 @@ export function faceLabel(face, inflightCount) {
  *  新建但还没 git add 的脚本(如 scripts/ensure-silent-tasks.mjs 曾长期如此)完全不在视野内。
  *  --exclude-standard 不能省:不带它时本仓库 git ls-files --others 会返回 30 万+ 被忽略文件。
  *  --staged 模式不并:未跟踪文件本就不属于本次提交,把别人的半成品拉进来会造成误阻塞。 */
-export function listCandidates(staged) {
+function listCandidates(staged) {
   const files = staged
     ? gitLines(['diff', '--cached', '--name-only', '--diff-filter=ACM'])
     : [...gitLines(['ls-files']), ...gitLines(['ls-files', '--others', '--exclude-standard'])]

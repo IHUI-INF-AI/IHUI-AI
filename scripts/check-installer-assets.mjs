@@ -330,7 +330,7 @@ function parseHoleRects(uiSrc) {
  * (2026-09-23 PrintWindow 像素取证:槽位内 5760/5760 与位图一致,外 1px 全是 #f0f0f0)。
  * 洞小 → 切掉位图边缘。两种都只能靠这条静态断言拦住。
  */
-export function checkHoleEqualsButton({ uiSrc }) {
+function checkHoleEqualsButton({ uiSrc }) {
   const d = parseDefines(uiSrc, [
     'IHUI_BTN_Y',
     'IHUI_CTA_X',
@@ -386,7 +386,7 @@ export function checkHoleEqualsButton({ uiSrc }) {
  * 不变量 B:百分比控件矩形中心 == 位图里双环环心。
  * 环是位图烧的、数字是运行期 STATIC 画的,只有两者同心,数字才在环心。
  */
-export function checkBadgeConcentric({ uiSrc, genSrc }) {
+function checkBadgeConcentric({ uiSrc, genSrc }) {
   const d = parseDefines(uiSrc, ['IHUI_PCT_X', 'IHUI_PCT_Y', 'IHUI_PCT_W', 'IHUI_PCT_H'])
   if (d.error) return [`${d.error}(百分比控件矩形)`]
   const g = {}
@@ -411,7 +411,7 @@ export function checkBadgeConcentric({ uiSrc, genSrc }) {
  * 不变量 C:Section 埋点集合 == 轨道刻度集合。
  * 刻度是位图烧的、锚点是运行期报的,两者一一对应才表达"过了几关"。
  */
-export function checkAnchorsMatchTicks({ installerSrc, genSrc }) {
+function checkAnchorsMatchTicks({ installerSrc, genSrc }) {
   const pct = (re) => [...installerSrc.matchAll(re)].map((m) => Number(m[1])).filter((n) => n < 100)
   const inst = pct(/!insertmacro IHUI_PROGRESS (\d+)/g)
   const un = pct(/!insertmacro IHUI_UNPROGRESS (\d+)/g)
@@ -433,7 +433,7 @@ export function checkAnchorsMatchTicks({ installerSrc, genSrc }) {
  * `RCARD_X = C_L`)。只认字面量会让"生成器改了布局常量、define 没跟"这类
  * 漂移完全看不见(实测守门对 RCARD_X/W 恒报"缺少")。解不开返回 null。
  */
-export function resolveGenConst(genSrc, name, depth = 0) {
+function resolveGenConst(genSrc, name, depth = 0) {
   if (depth > 6) return null
   const m = genSrc.match(new RegExp(`^\\s*const ${name}\\s*=\\s*([^;]+);`, 'm'))
   if (!m) return null
@@ -459,7 +459,7 @@ export function resolveGenConst(genSrc, name, depth = 0) {
  * (makensis 直接中止)。2026-09-23 真包构建就是这么断在 ihui-ui.nsi 的
  * PageReinstallCard1Click 上,故把这条陷阱固化成闸。
  */
-export function checkVarScopeOrder({ installerSrc, sources }) {
+function checkVarScopeOrder({ installerSrc, sources }) {
   const lines = installerSrc.split(/\r?\n/)
   let includeAt = -1
   // 仓库模板里 hooks 是占位 `!include "{{installer_hooks}}"`(渲染时才换成真路径),
@@ -505,7 +505,7 @@ export function checkVarScopeOrder({ installerSrc, sources }) {
  *     (SS_BITMAP 不缩放,rect 与位图不等大即偏移/裁切)。
  * 均从宏调用点解析而非硬编码(参照 checkHoleEqualsButton 模式)。
  */
-export function checkReinstallCards({ uiSrc, genSrc, assetRoot }) {
+function checkReinstallCards({ uiSrc, genSrc, assetRoot }) {
   // 五档 BMP 不入库,Linux CI 干净检出上 assetRoot 不存在。此处的几何判据全部
   // 依赖位图内禀尺寸(读 BMP 头),没有位图就没有判据对象;返回空集,由上层
   // 的"非 Windows 跳过 5 档落盘"一条明确记账,不把环境缺失冒充成几何违约。
@@ -617,7 +617,7 @@ function parseDirPageContainer(genSrc) {
  * IHUI_EDIT_H 28→22、IHUI_EDIT_Y 306→309)。该修复此前**没有任何闸**,任何人把
  * 高度改回去都不会报警,故把"容器矩形来自生成器 / 运行期矩形来自 define"的对账固化。
  */
-export function checkEditInContainerCentered({ uiSrc, genSrc }) {
+function checkEditInContainerCentered({ uiSrc, genSrc }) {
   const d = parseDefines(uiSrc, ['IHUI_EDIT_X', 'IHUI_EDIT_Y', 'IHUI_EDIT_W', 'IHUI_EDIT_H'])
   if (d.error) return [`${d.error}(目录页输入框矩形)`]
   const g = parseDirPageContainer(genSrc)
@@ -655,7 +655,7 @@ export function checkEditInContainerCentered({ uiSrc, genSrc }) {
  * 只认**整行就是插入宏**(允许行尾 `; 注释` 与 CRLF),故夹注释、改缩进都不会误判;注释里提到宏名不计。
  * @returns {number[]} 命中的行首下标(按出现顺序)
  */
-export function insertmacroLineStarts(src, macro) {
+function insertmacroLineStarts(src, macro) {
   const re = new RegExp(`^[ \\t]*!insertmacro[ \\t]+${macro}\\b[ \\t]*(?:;[^\\r\\n]*)?\\r?$`, 'gim')
   const hits = []
   let m
@@ -668,7 +668,7 @@ export function insertmacroLineStarts(src, macro) {
  * 镜像测试断言"红必须点名缺的是哪一枚宏"时调它取措辞,不在测试里再复述一遍这句话 ——
  * 措辞两处各写一遍必漂(AGENTS §22c,守门 191 现读命中过这一型)。
  */
-export const reanchorMissingMacroHead = (macro) => `重装页 DPI 重锚分支缺 !insertmacro ${macro}`
+const reanchorMissingMacroHead = (macro) => `重装页 DPI 重锚分支缺 !insertmacro ${macro}`
 
 /**
  * `!macro <宏名>` 的宏体(宏名行之后到 `!macroend` 之前;取不到 = 空串)。单一真相源。
@@ -710,7 +710,7 @@ export function nsiDefineValue(src, name) {
  * PageLeaveReinstall 还要用)/$R1..$R4 是存活数据 —— 被重锚调用的任何宏都不得把它们
  * 当临时量(旧圆角代码正是用 $R0 收区域句柄,抽成共用宏后若不改就会静默丢选择)。
  */
-export function checkDpiReanchorCompleteness({ uiSrc, installerSrc }) {
+function checkDpiReanchorCompleteness({ uiSrc, installerSrc }) {
   const v = []
   const bodyOf = (name) => {
     const at = uiSrc.indexOf(`!macro ${name}`)

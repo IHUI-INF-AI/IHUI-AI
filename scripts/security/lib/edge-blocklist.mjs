@@ -15,8 +15,8 @@
 // 把 N 个 IP 合进一条规则,条数从 N 降到 ceil(N/perRule),额度立刻够用;
 // 代价是没法按 IP 精确摘单条 —— 但本同步器每轮全量重建,本来就不需要摘单条。
 
-export const EDGE_RULE_PREFIX = 'ihui-edge-ban-'
-export const EDGE_DEFAULT_MIN_AGE_MS = 10 * 60 * 1000
+const EDGE_RULE_PREFIX = 'ihui-edge-ban-'
+const EDGE_DEFAULT_MIN_AGE_MS = 10 * 60 * 1000
 export const EDGE_DEFAULT_PER_RULE = 20
 
 export const SYNC_STATE = {
@@ -190,15 +190,4 @@ export function judgeSync({
   }
 }
 
-export const __test__ = {
-  edgeRuleNameFor,
-  isOurRule,
-  selectEdgeTargets,
-  buildRules,
-  buildBatchedRules,
-  ipsOfRule,
-  mergeRules,
-  diffRules,
-  judgeSync,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

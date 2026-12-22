@@ -52,40 +52,25 @@ import {
 
 export { MiddlewareRejectError } from './relay-plugin-types.js'
 export type {
-  MiddlewareRunResult,
-  RelayAccountHook,
-  RelayEventHook,
   RelayMiddlewareCaller,
-  RelayMiddlewareEventMeta,
   RelayMiddlewarePlugin,
-  RelayMiddlewarePluginName,
-  RelayMiddlewareProviderMeta,
   RelayMiddlewareRequest,
-  RelayMiddlewareResponse,
-  RelayProviderHook,
-  RelayRequestHook,
-  RelayResponseHook,
 } from './relay-plugin-types.js'
 
 export {
   readPluginState,
   removePluginState,
   resolvePluginDir,
-  resolvePluginStatePath,
   updatePluginState,
-  writePluginState,
 } from './relay-plugin-state.js'
-export type { PluginState, PluginStateEntry } from './relay-plugin-state.js'
 
 export {
   importPluginRawModule,
-  listInstalledPluginPackages,
   listPluginModuleEntries,
   loadMiddlewarePluginsFromDir,
   resetMiddlewarePluginCache,
-  resolvePluginPackageEntry,
 } from './relay-plugin-loader.js'
-export type { PluginModuleEntry } from './relay-plugin-loader.js'
+
 export { getActiveMiddlewarePlugins }
 
 const FLAG_ON = new Set(['1', 'true', 'on', 'yes'])
@@ -137,13 +122,23 @@ export async function runRequestMiddleware(
           caller: current.caller,
         })
         const ret = await withHookTimeout(name, requestHookTimeoutMs(), () =>
-          (hook as (body: Record<string, unknown>, ctx: Record<string, unknown>) => unknown)(bodyClone, meta),
+          (hook as (body: Record<string, unknown>, ctx: Record<string, unknown>) => unknown)(
+            bodyClone,
+            meta,
+          ),
         )
         nextBody = isPlainObject(ret) ? ret : bodyClone
-        if (isPlainObject(nextBody) && typeof nextBody['model'] === 'string') nextModel = nextBody['model']
+        if (isPlainObject(nextBody) && typeof nextBody['model'] === 'string')
+          nextModel = nextBody['model']
       } else {
-        const ctx: RelayMiddlewareRequest = { ...current, body: cloneJson(current.body), options: plugin.options }
-        const ret = await withHookTimeout(name, requestHookTimeoutMs(), () => (hook as RelayRequestHook)(ctx))
+        const ctx: RelayMiddlewareRequest = {
+          ...current,
+          body: cloneJson(current.body),
+          options: plugin.options,
+        }
+        const ret = await withHookTimeout(name, requestHookTimeoutMs(), () =>
+          (hook as RelayRequestHook)(ctx),
+        )
         nextBody = ctx.body
         nextModel = ctx.model
         if (isPlainObject(ret)) {
@@ -214,10 +209,17 @@ export async function runResponseMiddleware(
           (hook as (body: unknown, ctx: Record<string, unknown>) => unknown)(jsonClone, meta),
         )
         nextJson = ret === undefined ? jsonClone : ret
-        if (isPlainObject(nextJson) && typeof nextJson['model'] === 'string') nextModel = nextJson['model']
+        if (isPlainObject(nextJson) && typeof nextJson['model'] === 'string')
+          nextModel = nextJson['model']
       } else {
-        const ctx: RelayMiddlewareResponse = { ...current, json: cloneJson(current.json), options: plugin.options }
-        const ret = await withHookTimeout(name, requestHookTimeoutMs(), () => (hook as RelayResponseHook)(ctx))
+        const ctx: RelayMiddlewareResponse = {
+          ...current,
+          json: cloneJson(current.json),
+          options: plugin.options,
+        }
+        const ret = await withHookTimeout(name, requestHookTimeoutMs(), () =>
+          (hook as RelayResponseHook)(ctx),
+        )
         nextJson = ctx.json
         nextModel = ctx.model
         if (isPlainObject(ret)) {
@@ -276,7 +278,9 @@ export async function runProviderMiddleware(
         },
         meta.provider,
       )
-      const ret = await withHookTimeout(name, requestHookTimeoutMs(), () => plugin.onProvider!(bodyClone, ctx))
+      const ret = await withHookTimeout(name, requestHookTimeoutMs(), () =>
+        plugin.onProvider!(bodyClone, ctx),
+      )
       const next = ret === undefined ? bodyClone : ret
       if (!isPlainObject(next)) throw new Error('onProvider 改写的 body 不是对象')
       if (snapshot['messages'] !== undefined && !Array.isArray(next['messages'])) {
@@ -334,7 +338,9 @@ export async function runAccountMiddleware(
         options: plugin.options,
         caller: meta.caller,
       })
-      const ret = await withHookTimeout(name, requestHookTimeoutMs(), () => plugin.onAccount!(accountClone, ctx))
+      const ret = await withHookTimeout(name, requestHookTimeoutMs(), () =>
+        plugin.onAccount!(accountClone, ctx),
+      )
       const next = ret === undefined ? accountClone : ret
       if (!isPlainObject(next)) throw new Error('onAccount 返回值不是对象')
       current = cloneJson(next)
@@ -360,7 +366,12 @@ export async function runEventMiddleware(
   event: Record<string, unknown>,
   meta: RelayMiddlewareEventMeta = {},
   plugins?: RelayMiddlewarePlugin[],
-): Promise<{ event: Record<string, unknown> | null; dropped: boolean; applied: string[]; errors: string[] }> {
+): Promise<{
+  event: Record<string, unknown> | null
+  dropped: boolean
+  applied: string[]
+  errors: string[]
+}> {
   const list = plugins ?? (await getActiveMiddlewarePlugins())
   const applied: string[] = []
   const errors: string[] = []
@@ -376,11 +387,12 @@ export async function runEventMiddleware(
     try {
       if (current === null) break
       if (plugin.events && plugin.events.length > 0) {
-        const evType = typeof current['type'] === 'string'
-          ? current['type']
-          : typeof current['event'] === 'string'
-            ? current['event']
-            : ''
+        const evType =
+          typeof current['type'] === 'string'
+            ? current['type']
+            : typeof current['event'] === 'string'
+              ? current['event']
+              : ''
         if (!plugin.events.includes(evType)) continue
       }
       const eventCtx: RelayMiddlewareEventMeta = {
@@ -389,7 +401,9 @@ export async function runEventMiddleware(
         options: plugin.options ?? meta.options ?? {},
         reject: rejectWith,
       }
-      const ret = await withHookTimeout(name, eventHookTimeoutMs(), () => plugin.onEvent!(cloneJson(current!), eventCtx))
+      const ret = await withHookTimeout(name, eventHookTimeoutMs(), () =>
+        plugin.onEvent!(cloneJson(current!), eventCtx),
+      )
       if (ret === null) {
         current = null
         dropped = true

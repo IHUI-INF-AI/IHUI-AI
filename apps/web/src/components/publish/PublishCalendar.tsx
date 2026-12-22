@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 import { formatDateTimeFields } from '@/lib/format'
 import { localDayKey } from '@/lib/date-utils'
 
-export type TaskStatus = 'scheduled' | 'published' | 'failed' | 'draft'
+type TaskStatus = 'scheduled' | 'published' | 'failed' | 'draft'
 
 export interface ScheduledTask {
   readonly id: string

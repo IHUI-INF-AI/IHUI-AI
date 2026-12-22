@@ -15,14 +15,14 @@
 
 export type ExportFormat = 'react' | 'vue' | 'html'
 
-export interface ExportOptions {
+interface ExportOptions {
   format: ExportFormat
   componentName: string
   html: string
   css?: string
 }
 
-export interface ExportResult {
+interface ExportResult {
   filename: string
   content: string
   language: string

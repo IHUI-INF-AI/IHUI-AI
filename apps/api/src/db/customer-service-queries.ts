@@ -4,7 +4,6 @@ import { eq, and, desc, sql, asc } from 'drizzle-orm';
 import { db } from './index.js';
 import { customerServiceCategories, customerServiceTickets, customerServiceComments, customerServiceAgents, customerServiceSessions, customerServiceRatings, type CustomerServiceCategory, type CustomerServiceTicket, type CustomerServiceComment, type CustomerServiceAgent, type CustomerServiceSession, type CustomerServiceRating } from '@ihui/database';
 
-
 // =============================================================================
 // 辅助：生成工单号 / 会话号
 // =============================================================================
@@ -49,7 +48,7 @@ export async function findCategoryBySlug(
   return rows[0]
 }
 
-export interface CreateCategoryInput {
+interface CreateCategoryInput {
   name: string
   slug: string
   description?: string | null
@@ -294,7 +293,7 @@ export async function findAgentByUserId(userId: string): Promise<CustomerService
   return rows[0]
 }
 
-export interface CreateAgentInput {
+interface CreateAgentInput {
   userId: string
   nickname: string
   avatar?: string | null
@@ -393,7 +392,7 @@ export async function findActiveSessionsByAgent(
     )
 }
 
-export interface CreateSessionInput {
+interface CreateSessionInput {
   userId: string
   source?: string
 }

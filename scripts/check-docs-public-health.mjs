@@ -95,7 +95,7 @@ const WALK_SKIP = new Set(['node_modules', '.next', '.git'])
 /** 判据本体:纯函数、零 IO,镜像测试直接 import 同一份(§22c 禁止在测试里复算)。 */
 
 /** 语言族/声明解析:`languages: { 'zh-CN': '/zh-cn/docs', en: '/en/docs' }`(逐行扫描,行号即证据) */
-export function parseLanguageBlocks(text) {
+function parseLanguageBlocks(text) {
   const declared = []
   const unparseable = []
   const lines = text.split('\n')
@@ -133,7 +133,7 @@ export function parseLanguageBlocks(text) {
 }
 
 /** sitemap PAGES 条目:`{ path: '/docs/api', ... }` */
-export function parseSitemapDocPaths(text) {
+function parseSitemapDocPaths(text) {
   const paths = []
   const unparseable = []
   const lines = text.split('\n')
@@ -157,7 +157,7 @@ export function parseSitemapDocPaths(text) {
  * 判据走 code-mask 的字面量跨度(单源 scripts/lib/code-mask.mjs),所以
  * `{ icon: '🔒' }`(键不在行首)也命中,而 `icon: BookOpen,`(组件标识符)不命中。
  */
-export function parseEmojiIcons(text) {
+function parseEmojiIcons(text) {
   const hits = []
   const { strings } = scanLiterals(text)
   const templates = strings.filter((s) => s.isTemplate)
@@ -172,18 +172,18 @@ export function parseEmojiIcons(text) {
   return hits
 }
 
-export function isRouteGroup(name) {
+function isRouteGroup(name) {
   return /^\(.+\)$/.test(name)
 }
-export function isCatchAll(name) {
+function isCatchAll(name) {
   return /^\[\.{3}.+\]$/.test(name) || /^\[\[\.{3}.+\]\]$/.test(name)
 }
-export function isDynamic(name) {
+function isDynamic(name) {
   return /^\[.+\]$/.test(name)
 }
 
 /** 由「被审面的 app 目录文件清单」建 App Router 目录树(路由组透明、动态段通配)。 */
-export function buildRouteIndex(filePaths, appRoot = APP_REL) {
+function buildRouteIndex(filePaths, appRoot = APP_REL) {
   const nodes = new Map()
   const ensure = (dir) => {
     if (nodes.has(dir)) return nodes.get(dir)
@@ -209,7 +209,7 @@ export function buildRouteIndex(filePaths, appRoot = APP_REL) {
   return { appRoot, root, size: nodes.size }
 }
 
-export function effectiveChildren(node) {
+function effectiveChildren(node) {
   const out = []
   const stack = [...node.childDirs]
   while (stack.length > 0) {
@@ -220,7 +220,7 @@ export function effectiveChildren(node) {
   return out
 }
 
-export function serveableBy(node) {
+function serveableBy(node) {
   return node.files.some((f) => PAGE_RE.test(f) || ROUTE_FILE_RE.test(f))
 }
 
@@ -228,7 +228,7 @@ export function serveableBy(node) {
  * 路由可达性:返回 { reachable, brokenAt, nearMiss }
  * brokenAt = 第一个匹配不上的段;nearMiss = 该段只有大小写近似目录(Next 段名大小写敏感)。
  */
-export function routeExists(index, urlPath) {
+function routeExists(index, urlPath) {
   const segs = String(urlPath).split('/').filter(Boolean)
   let level = [index.root]
   const walked = []
@@ -259,7 +259,7 @@ export function routeExists(index, urlPath) {
   }
 }
 
-export function judgeDocsLanguages(docsPages, index) {
+function judgeDocsLanguages(docsPages, index) {
   const dead = []
   const alive = []
   let declaredTotal = 0
@@ -305,7 +305,7 @@ export function judgeDocsLanguages(docsPages, index) {
  * 语言族分档:「全灭」= 该 locale 的声明条条指向死路由;「部分死」= 有死有活。
  * 两档必须分开报 —— 把 en(17/18 死)混进"全灭簇"就是话术失真(§10)。
  */
-export function localeBuckets(j) {
+function localeBuckets(j) {
   const deadBy = localeFamilies(j.dead ?? []) // locale → 死链条数(与点名同一份读数)
   const allDead = []
   const partial = []
@@ -320,13 +320,13 @@ export function localeBuckets(j) {
   return { allDead: allDead.sort(by), partial: partial.sort(by) }
 }
 
-export function localeFamilies(dead) {
+function localeFamilies(dead) {
   const by = new Map()
   for (const d of dead) by.set(d.locale, (by.get(d.locale) ?? 0) + 1)
   return by
 }
 
-export function judgeSitemap(sitemapText, index) {
+function judgeSitemap(sitemapText, index) {
   const { paths, unparseable } = parseSitemapDocPaths(sitemapText)
   const dead = []
   const alive = []
@@ -338,7 +338,7 @@ export function judgeSitemap(sitemapText, index) {
   return { entries: paths.length, dead, alive, unparseable }
 }
 
-export function judgeEmojiIcons(docsPages) {
+function judgeEmojiIcons(docsPages) {
   const hits = []
   for (const { rel, text } of docsPages) {
     for (const h of parseEmojiIcons(text)) hits.push({ file: rel, ...h })
@@ -353,7 +353,7 @@ export function judgeEmojiIcons(docsPages) {
  *   (c) 声明 alternates.languages
  * 任一命中即记为多语页面 —— 该标记只作证据输出(D4 的拦截面比它更宽,见头注)。
  */
-export function isMultilingualPage(text) {
+function isMultilingualPage(text) {
   return (
     /getTranslations|useTranslations|next-intl/.test(text) ||
     /generateStaticParams/.test(text) ||
@@ -362,7 +362,7 @@ export function isMultilingualPage(text) {
 }
 
 /** 页面自身是否导出 metadata / generateMetadata(注释与字符串已 mask,展示代码不算)。 */
-export function hasPageMetadata(text) {
+function hasPageMetadata(text) {
   const masked = maskCommentsAndStrings(text)
   return /\bexport\s+(?:const\s+metadata\b|(?:async\s+)?function\s+generateMetadata\b|const\s+generateMetadata\b)/.test(
     masked,
@@ -374,7 +374,7 @@ export function hasPageMetadata(text) {
  * 只认页面自身,不认祖先 layout 继承 —— 见头注(继承会把今天的失效形态兜绿)。
  * unreadable = 本面读不到正文的候选(非空 ⇒ 该维未判定,不接受"判空串"的假红)。
  */
-export function judgePageMetadata(entries, unreadable = [], exemptions = []) {
+function judgePageMetadata(entries, unreadable = [], exemptions = []) {
   const pages = []
   for (const { rel, text } of entries) {
     if (!PAGE_RE.test(path.posix.basename(rel))) continue
@@ -402,7 +402,7 @@ export function judgePageMetadata(entries, unreadable = [], exemptions = []) {
  * 豁免表判据(纯函数):每条必须落在 docs 子树、理由 ≥10 字、路径不重复。
  * 表损坏 ⇒ 抛错折 exit 2 —— 一个坏表若被静默当成空表,等于把"例外"变成"无人看守的放行"。
  */
-export function judgeExemptionTable(entries) {
+function judgeExemptionTable(entries) {
   const problems = []
   const seen = new Set()
   for (const [i, e] of entries.entries()) {
@@ -418,7 +418,7 @@ export function judgeExemptionTable(entries) {
 }
 
 /** 读豁免表;表缺失 ⇒ 空表(更严,不静默放宽);表损坏 ⇒ 抛错(exit 2)。 */
-export function loadMetadataExemptions(root = ROOT) {
+function loadMetadataExemptions(root = ROOT) {
   const p = path.join(root, METADATA_EXEMPT_REL)
   if (!existsSync(p)) return []
   let doc
@@ -434,7 +434,7 @@ export function loadMetadataExemptions(root = ROOT) {
 }
 
 /** 四维汇成一份结论;每维独立三态,绝不并桶(§0.3)。 */
-export function assemble({ d1, d2, d3, d4 = null, newByFile = null }) {
+function assemble({ d1, d2, d3, d4 = null, newByFile = null }) {
   // 语言族分档:"全灭簇" = 该 locale 声明的每条路径都指向死路由;
   // "部分死簇" = 同一 locale 有死有活(如 en:/en/docs 活着、17 个 /en/docs/* 子页死了)。
   // 把两档混在一行就是话术失真(§10 交付一致性)。
@@ -522,7 +522,7 @@ export function assemble({ d1, d2, d3, d4 = null, newByFile = null }) {
 }
 
 /** 面旗解析:两面旗同给 ⇒ 未判定(§0.4)。 */
-export function resolveFace(argv) {
+function resolveFace(argv) {
   const flags = ['--staged', '--worktree'].filter((f) => argv.includes(f))
   if (flags.length > 1) {
     return {
@@ -535,7 +535,7 @@ export function resolveFace(argv) {
   return { face: 'head', error: null }
 }
 
-export function listAppTreeFromFs(root, appAbs) {
+function listAppTreeFromFs(root, appAbs) {
   const out = []
   const stack = [appAbs]
   while (stack.length > 0) {
@@ -667,7 +667,7 @@ export function runChecks(face, root = ROOT) {
   return result
 }
 
-export function printReport(result) {
+function printReport(result) {
   const { meta } = result
   console.log(
     `DOCS-PUBLIC-HEALTH face=${meta.face} 候选 docs 文件=${meta.docsFiles} docs page=${meta.docsPageUnits} 路由面条目=${meta.appTreeSize}`,

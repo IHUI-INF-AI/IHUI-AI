@@ -79,8 +79,8 @@ const MODE_SOURCE_FILE = 'apps/cli/src/tools/argument-validation-telemetry.ts'
 /** 本门与它的镜像测试必然逐字含有 CALL_PATTERN,不参与对账。 */
 const SELF_EXEMPT_BASENAMES = ['check-tool-arg-validation-wired.mjs']
 
-export const SKIP_ENV_NAME = 'HUSKY_SKIP_TOOL_ARG_VALIDATION_WIRED'
-export const GUARDIAN_ID_EXPECTED = '115'
+const SKIP_ENV_NAME = 'HUSKY_SKIP_TOOL_ARG_VALIDATION_WIRED'
+const GUARDIAN_ID_EXPECTED = '115'
 
 // ==================== 判据纯函数 ====================
 
@@ -101,7 +101,7 @@ export const GUARDIAN_ID_EXPECTED = '115'
  * 原文 1783 ⇒ 门报 1748),点名行号指向了别人的行(且正好指到解释注释上)。同一次判定里
  * `findEarlyReturnLines` 又拿这个错位行号去索引正文基准 ⇒ 基准撕裂。取证 = 自检 M1/M2 成对项。
  */
-export function maskNoise(text) {
+function maskNoise(text) {
   const out = []
   let state = 'code' // code | line | block | sq | dq | tpl
   let i = 0
@@ -183,7 +183,7 @@ export function maskNoise(text) {
  * @param {string} line 掩噪后的一行
  * @param {string} pattern 形如 `xxx(` 的固定串(覆盖面读数复用本函数判影子档入口的声明行)
  */
-export function isDeclarationLine(line, pattern = CALL_PATTERN) {
+function isDeclarationLine(line, pattern = CALL_PATTERN) {
   const name = pattern.replace(/\($/, '')
   return new RegExp(
     `^\\s*(export\\s+)?(async\\s+)?function\\s+${name.replace(/\$/g, '\\$')}\\b`,
@@ -191,7 +191,7 @@ export function isDeclarationLine(line, pattern = CALL_PATTERN) {
 }
 
 /** 掩噪后仍含调用形态的行。 */
-export function findCallLines(text, pattern = CALL_PATTERN) {
+function findCallLines(text, pattern = CALL_PATTERN) {
   const masked = maskNoise(text)
   const hits = []
   const lines = masked.split(/\r?\n/)
@@ -204,7 +204,7 @@ export function findCallLines(text, pattern = CALL_PATTERN) {
   return hits
 }
 
-export function classifyPath(rel) {
+function classifyPath(rel) {
   const base = rel.split('/').pop() ?? rel
   if (SELF_EXEMPT_BASENAMES.includes(base)) return 'self'
   if (rel === DEFINITION_FILE) return 'definition'
@@ -217,7 +217,7 @@ export function classifyPath(rel) {
  * 测试面的口径:测试文件里调用校验器**不能**当作"装车"的证据 —— 立门那一刻的真实状态就是
  * "只有它自己的单测在调用它,而生产链上一个调用方都没有"。这一条不收窄,V1 从上线第一天就是绿的。
  */
-export const isTestSurface = isTestSurfacePath
+const isTestSurface = isTestSurfacePath
 
 /**
  * 求 lineIdx(1-based)所在**最外层**函数体的字符区间(在掩噪后文本上做花括号配对)。
@@ -228,7 +228,7 @@ export const isTestSurface = isTestSurfacePath
  * 绝不折成 0。
  * @returns {{start:number,end:number}|null}
  */
-export function enclosingFunctionBody(text, lineIdx) {
+function enclosingFunctionBody(text, lineIdx) {
   const lines = text.split(/\r?\n/)
   let pos = 0
   for (let i = 0; i < lineIdx - 1 && i < lines.length; i++) pos += lines[i].length + 1
@@ -267,7 +267,7 @@ export function enclosingFunctionBody(text, lineIdx) {
  * 已知限制:嵌套函数自己的 return 也会被算进来(只按行号区间取,不做函数级过滤)。
  * 失误方向是**早退数偏大 ⇒ 覆盖面读数偏悲观**,不会把早退洗成已覆盖。
  */
-export function findEarlyReturnLines(text, lineIdx) {
+function findEarlyReturnLines(text, lineIdx) {
   const range = enclosingFunctionBody(text, lineIdx)
   if (!range) return []
   const lines = text.split(/\r?\n/)
@@ -319,7 +319,7 @@ export function findEarlyReturnLines(text, lineIdx) {
  * @param {Set<string>} coveredKeys 已覆盖站点 `rel@line`
  * @param {(rel:string) => string|null} [readExtra] 同面补读(barrel 中转文件不在候选集里);取不到 ⇒ 该跳不成立
  */
-export function forwardingExemption(site, prodFiles, shadowSites, execSites, coveredKeys, readExtra) {
+function forwardingExemption(site, prodFiles, shadowSites, execSites, coveredKeys, readExtra) {
   const own = prodFiles.find((f) => f.rel === site.rel)
   if (!own || own.text === null)
     return { exempt: false, why: '该文件正文取不到 ⇒ 转发无从证明(不豁免)' }
@@ -400,13 +400,13 @@ export function forwardingExemption(site, prodFiles, shadowSites, execSites, cov
 }
 
 /** 站点行必须是纯转发 `return [await] recv.execute(...)`;不是则 null。 */
-export function forwardingReceiver(maskedLine) {
+function forwardingReceiver(maskedLine) {
   const m = /^\s*return\s+(?:await\s+)?([A-Za-z_$][\w$]*)\.execute\(/.exec(maskedLine)
   return m ? m[1] : null
 }
 
 /** `recv` 在本文件里被声明或赋值过 ⇒ 它不是外面递进来的。 */
-export function isLocallyBound(masked, recv) {
+function isLocallyBound(masked, recv) {
   const name = recv.replace(/\$/g, '\\$')
   return (
     new RegExp(`\\b(?:const|let|var)\\s+${name}\\b`).test(masked) ||
@@ -416,7 +416,7 @@ export function isLocallyBound(masked, recv) {
 }
 
 /** 形参表里的标识符清单(只取名,类型标注丢掉)。 */
-export function paramNames(params) {
+function paramNames(params) {
   return params
     .split(',')
     .map((p) => /^\s*([A-Za-z_$][\w$]*)/.exec(p)?.[1])
@@ -424,7 +424,7 @@ export function paramNames(params) {
 }
 
 /** 一次扫完的花括号配对(掩噪后文本),返回所有 `{start,end}` 区间。 */
-export function braceSpans(text) {
+function braceSpans(text) {
   const spans = []
   const stack = []
   for (let i = 0; i < text.length; i++) {
@@ -449,7 +449,7 @@ function offsetOfLine(text, lineIdx) {
  * 站点所在**最外层** `export function` 的函数头(自外向内第一个能对上头形的区间)。
  * @returns {{name:string,params:string,start:number,end:number}|null}
  */
-export function outermostExportedFunction(masked, lineIdx) {
+function outermostExportedFunction(masked, lineIdx) {
   const offset = offsetOfLine(masked, lineIdx)
   const containing = braceSpans(masked)
     .filter((s) => s.start < offset && offset <= s.end)
@@ -468,7 +468,7 @@ export function outermostExportedFunction(masked, lineIdx) {
  * 相对规格符 → 本仓相对路径候选(正斜杠)。只认相对路径;裸模块名不在射程(保守 ⇒ 不豁免)。
  * @returns {string[]}
  */
-export function moduleCandidates(fromRel, spec) {
+function moduleCandidates(fromRel, spec) {
   if (!spec.startsWith('./') && !spec.startsWith('../')) return []
   const base = posix.normalize(posix.join(posix.dirname(fromRel), spec))
   // 规格符解出仓库外(`../..` 顶穿仓根)⇒ 不是本仓模块,不给候选(保守 ⇒ 不豁免)
@@ -484,7 +484,7 @@ export function moduleCandidates(fromRel, spec) {
  * 从句体用 `[^;]*?` 收口,避免跨语句假匹配)。
  * @returns {Array<{names:string[],star:boolean,spec:string,line:number}>}
  */
-export function importClauses(rawText) {
+function importClauses(rawText) {
   const out = []
   const re = /(?:^|[;\n])\s*(?:import|export)\s+(?:type\s+)?([^;]*?)\s*from\s*['"]([^'"]+)['"]/g
   let m
@@ -513,7 +513,7 @@ export function importClauses(rawText) {
  * G 是否(直接或经**一枚** barrel)把 F 的导出 W 引进来。
  * @returns {{line:number,via:string|null}|null}
  */
-export function importChainOf(g, targetRel, wrapper, readExtra) {
+function importChainOf(g, targetRel, wrapper, readExtra) {
   for (const c of importClauses(g.text)) {
     const cands = moduleCandidates(g.rel, c.spec)
     if (cands.includes(targetRel)) {
@@ -535,7 +535,7 @@ export function importChainOf(g, targetRel, wrapper, readExtra) {
  * M 是否把 W 从 F 重导出(`export * from '<相对 F 的路径>'` 或 `export {W} from '…'`)。
  * 规格符按 M 自己的目录解析 —— 这是 barrel 中转最容易解错的一格。
  */
-export function reexports(midRel, midText, targetRel, wrapper) {
+function reexports(midRel, midText, targetRel, wrapper) {
   const strip = (p) => p.replace(/\.(?:ts|tsx|mts|cts|js|mjs|jsx)$/, '')
   const target = strip(targetRel)
   for (const c of importClauses(midText)) {
@@ -561,7 +561,7 @@ export function reexports(midRel, midText, targetRel, wrapper) {
  *
  * 恒等式(自检与镜像测试都钉它):`covered + forwarded + uncovered === total`。
  */
-export function auditShadowCoverage(files, readExtra) {
+function auditShadowCoverage(files, readExtra) {
   const shadowSites = []
   const execSites = []
   const undetermined = []
@@ -639,7 +639,7 @@ export function auditShadowCoverage(files, readExtra) {
  * V2:读模式源里的"默认值那一行"与档位清单。
  * @returns {{issues:string[], defaultMode:string|null, modes:string[]}}
  */
-export function auditModeSource(text) {
+function auditModeSource(text) {
   const issues = []
   const modesMatch = /TOOL_ARG_VALIDATION_MODES\s*=\s*\[([^\]]*)\]/.exec(text)
   const modes = modesMatch ? [...modesMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1]) : []
@@ -660,7 +660,7 @@ export function auditModeSource(text) {
  * 汇总判据(纯函数,取材在它外面)—— self-test 与镜像测试都直接构造它的输入,
  * 这样"取材面"与"判据"两件事不会互相遮掩(仓里教训:证明取材面只能用纯函数+构造面)。
  */
-export function decide(items, modeSource) {
+function decide(items, modeSource) {
   const violations = []
   const counts = { prod: 0, definition: 0, test: 0, self: 0, doc: 0, commentOnly: 0 }
   let callerFound = false
@@ -697,7 +697,7 @@ export function decide(items, modeSource) {
  * `git grep` 无命中回 exit 1,那是**git 说"没有"**,与"git 没跑成"必须分开:前者返回空清单,
  * 后者由 gitRaw 抛 Undetermined。混起来的话,"仓里没有校验器"会伪装成"没有违规"。
  */
-export function listCandidates(root, face, pattern = CALL_PATTERN) {
+function listCandidates(root, face, pattern = CALL_PATTERN) {
   const args =
     face === 'head'
       ? ['grep', '-F', '-l', pattern, 'HEAD', '--']
@@ -722,7 +722,7 @@ export function listCandidates(root, face, pattern = CALL_PATTERN) {
  * 覆盖面读数的候选站点枚举 —— **同一面、同一轮、同一个 gitRaw**,只是换一个 grep 串。
  * 不另起一份判定面:读正文仍走下面的 readOnFace,与 V1 共用同一批 blob。
  */
-export function listExecSites(root, face) {
+function listExecSites(root, face) {
   return listCandidates(root, face, EXEC_SITE_PATTERN)
 }
 
@@ -737,7 +737,7 @@ function readOnFace(root, face, rel) {
 }
 
 /** 完整一轮:枚举 + 同面读内容 + 判据。返回结构化结论(不改退出码,便于 self-test 复用)。 */
-export function analyze(root, face) {
+function analyze(root, face) {
   assertRepoRoot(root, '工具入参校验器接线对账')
   const rels = listCandidates(root, face)
   const items = rels.map((rel) => ({ rel, text: readOnFace(root, face, rel) }))
@@ -822,7 +822,7 @@ function forwardedList(sites) {
 }
 
 /** 覆盖面读数行(三态不同形:量得出 / 候选 0 / 未判定)。 */
-export function formatCoverage(cov) {
+function formatCoverage(cov) {
   if (!cov) return '  ❓ 影子档覆盖面:未判定 —— 本轮没产覆盖面读数(不折 0、不折绿)'
   if (cov.state === 'undetermined') {
     const why = cov.undetermined.map((u) => `${u.rel} → ${u.reason}`).join('; ')

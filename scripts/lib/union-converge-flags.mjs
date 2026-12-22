@@ -27,7 +27,7 @@
  */
 
 /** 动作/开关档（不吃值）。 */
-export const UNION_BOOLEAN_FLAGS = Object.freeze([
+const UNION_BOOLEAN_FLAGS = Object.freeze([
   '--self-test',
   '--apply',
   '--move-aware-detail',
@@ -38,7 +38,7 @@ export const UNION_BOOLEAN_FLAGS = Object.freeze([
 ])
 
 /** 带值档（紧随其后的非旗 token 是它的值，不得被当成"未知旗"再判一遍）。 */
-export const UNION_VALUE_FLAGS = Object.freeze([
+const UNION_VALUE_FLAGS = Object.freeze([
   '--theirs',
   '--base',
   '--take-ours',
@@ -62,7 +62,7 @@ export const UNION_VALUE_FLAGS = Object.freeze([
  * 之后新增的两条声明出口，转发面一直没跟上 —— 结果是台账"同题两版并存"这一格
  * 在收敛链上永远只能判红、人工裁定结果无处回灌（§0.8 只判不修逼人绕过的同一型）。
  */
-export const DECLARATION_FLAGS = Object.freeze([
+const DECLARATION_FLAGS = Object.freeze([
   '--take-theirs-doc',
   '--take-ours',
   '--take-theirs',
@@ -75,10 +75,10 @@ export const DECLARATION_FLAGS = Object.freeze([
 ])
 
 /** 本器认识的全部旗 = 动作档 ∪ 带值档（两份不得各自演进，否则正当用法被自己拦死）。 */
-export const UNION_KNOWN_FLAGS = Object.freeze([...UNION_BOOLEAN_FLAGS, ...UNION_VALUE_FLAGS])
+const UNION_KNOWN_FLAGS = Object.freeze([...UNION_BOOLEAN_FLAGS, ...UNION_VALUE_FLAGS])
 
 /** `--accept-state-growth` 单独具名：调用方常驻裁决那一族量纲放行时要原样转这枚旗号。 */
-export const SYNC_STATE_GROWTH_FLAG = '--accept-state-growth'
+const SYNC_STATE_GROWTH_FLAG = '--accept-state-growth'
 
 /**
  * 调用方 `scripts/git-sync-converge.mjs` 实际转发给本器的旗号（2026-10-30 按其派生点现读：
@@ -86,13 +86,13 @@ export const SYNC_STATE_GROWTH_FLAG = '--accept-state-growth'
  * `args.push(SYNC_STATE_GROWTH_FLAG, r)` + `declarationArgs(process.argv)`）。
  * 闸"绝不误杀同步链正当动作"这一半由 `SYNC_FORWARDED_FLAGS ⊆ UNION_KNOWN_FLAGS` 证明。
  */
-export const SYNC_FORWARDED_FLAGS = Object.freeze(['--apply', '--theirs', SYNC_STATE_GROWTH_FLAG, ...DECLARATION_FLAGS])
+const SYNC_FORWARDED_FLAGS = Object.freeze(['--apply', '--theirs', SYNC_STATE_GROWTH_FLAG, ...DECLARATION_FLAGS])
 
 /**
  * 消费点的全部书写形态（票面列了前四种；第五种"相等式"是本器主力，也正是"只得 7 枚"的漏因）。
  * 只认 argv 上的取用，不认任意 `.includes('--x')` —— 后者会命中错误文案里的字面量。
  */
-export const FLAG_CONSUMPTION_FORMS = Object.freeze([
+const FLAG_CONSUMPTION_FORMS = Object.freeze([
   ['argv.includes', /argv\.includes\(\s*['"](--[a-z][a-z0-9-]*)['"]/g],
   ['argv.indexOf', /argv\.indexOf\(\s*['"](--[a-z][a-z0-9-]*)['"]/g],
   ['set.has', /\.has\(\s*['"](--[a-z][a-z0-9-]*)['"]/g],
@@ -101,7 +101,7 @@ export const FLAG_CONSUMPTION_FORMS = Object.freeze([
 ])
 
 /** 扫描源码文本 ⇒ 实际被消费的旗标集合（清单完备性的机器证明，纯字符串进、集合出）。 */
-export function scanFlagConsumption(sourceText) {
+function scanFlagConsumption(sourceText) {
   const out = new Set()
   if (typeof sourceText !== 'string' || sourceText === '') return out
   for (const [, re] of FLAG_CONSUMPTION_FORMS) {
@@ -168,7 +168,7 @@ export function checkFlagCoverage(sourceText, opts = {}) {
  * 认 `--x=v` 等号形；`-h`/`--` 放行；不带 `-` 的 token 视为某个旗的值或位置参数，一律放行
  * （与 `flag-value.mjs` 的 `isFlagValueToken` 同口径：值必须不以 `-` 开头才算值）。
  */
-export function findUnknownFlagToken(argv, opts = {}) {
+function findUnknownFlagToken(argv, opts = {}) {
   const known = opts.known ?? UNION_KNOWN_FLAGS
   const valueFlags = opts.valueFlags ?? UNION_VALUE_FLAGS
   const list = Array.isArray(argv) ? argv.slice(2) : []
@@ -216,7 +216,7 @@ export function judgeFlags(argv, opts = {}) {
 }
 
 /** 定向说明放行的两个环境变量名（形态照本仓先例 `IHUI_ALLOW_REBASE` + `IHUI_ALLOW_REBASE_REASON`）。 */
-export const UNKNOWN_FLAG_ESCAPE_ENV = Object.freeze({
+const UNKNOWN_FLAG_ESCAPE_ENV = Object.freeze({
   enable: 'IHUI_ALLOW_UNKNOWN_FLAG',
   reason: 'IHUI_ALLOW_UNKNOWN_FLAG_REASON',
   minReasonLength: 10,
@@ -275,20 +275,4 @@ export const USAGE = [
   '退出码: 0 = 无需合并/已落地且复核干净/用法打印 · 1 = 判据不过或需人工 · 2 = 用法错(含未知旗标)、闸未判定(UNDETERMINED)、或本器没资格判',
 ]
 
-export const __test__ = {
-  UNION_BOOLEAN_FLAGS,
-  UNION_VALUE_FLAGS,
-  DECLARATION_FLAGS,
-  UNION_KNOWN_FLAGS,
-  SYNC_STATE_GROWTH_FLAG,
-  SYNC_FORWARDED_FLAGS,
-  FLAG_CONSUMPTION_FORMS,
-  scanFlagConsumption,
-  checkFlagCoverage,
-  findUnknownFlagToken,
-  judgeFlags,
-  UNKNOWN_FLAG_ESCAPE_ENV,
-  unknownFlagEscape,
-  USAGE,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

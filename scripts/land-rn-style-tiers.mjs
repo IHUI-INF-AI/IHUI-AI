@@ -85,14 +85,14 @@ import {
 import { isCleanOwned, ownershipDirtyPaths } from './lib/git-paths.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const blobOidOf = makeBlobOidOf(ROOT)
+const blobOidOf = makeBlobOidOf(ROOT)
 const WATERMARK = join(ROOT, 'scripts', 'watermark.mjs')
 
 /**
  * 腿短名 = 本脚本文件名。guardian 的 sweepRnStyleTiers 派发的正是 `land-rn-style-tiers.mjs`
  * (git-guardian.mjs 现读:join(...,'land-rn-style-tiers.mjs')),账本复合主键用,三端逐字同构,不得改。
  */
-export const LEG_NAME = 'land-rn-style-tiers'
+const LEG_NAME = 'land-rn-style-tiers'
 
 const argv = process.argv.slice(2)
 const apply = argv.includes('--apply')
@@ -293,7 +293,7 @@ function styleSheetRanges(src) {
  * 按位抹白注释与字符串内容(保留长度与换行)⇒ 索引与原文一一对应,
  * 且注释里的 `padding: 10`、字符串里的 "{ padding: 10 }" 不会被当成代码改写。
  */
-export function maskLiterals(src) {
+function maskLiterals(src) {
   const out = src.split('')
   let i = 0
   let quote = null
@@ -347,7 +347,7 @@ export function maskLiterals(src) {
 }
 
 /** 从 pos 向前找最近未闭合的 `{` 并向后配对(只在抹白文本上做,字符串/注释不会干扰)。 */
-export function objectAround(masked, pos) {
+function objectAround(masked, pos) {
   let depth = 0
   for (let i = pos; i >= 0; i -= 1) {
     if (masked[i] === '}') depth += 1
@@ -374,7 +374,7 @@ export function objectAround(masked, pos) {
  * 用于「同一 style 对象里的 lineHeight」判定 —— 嵌套对象里的 lineHeight 不属于本对象,
  * 不抹白就会把 `{ fontSize: 14, inner: { lineHeight: 20 } }` 错配成同一对。
  */
-export function topLevelText(masked, obj) {
+function topLevelText(masked, obj) {
   const out = masked.slice(obj[0], obj[1]).split('')
   let depth = 0
   for (let i = 0; i < out.length; i += 1) {
@@ -420,7 +420,7 @@ const KIND_REF = {
  * `opts.pairByValue`(size|lineHeight → 档名)启用整对象成对替换;
  * `opts.fontSizePairsOnly` 让没有 lineHeight 的 fontSize 不碰(只开成对腿时用)。
  */
-export function transform(src, byValue, opts = {}) {
+function transform(src, byValue, opts = {}) {
   const maps = { spacing: byValue ?? null, fontSize: opts.typeByValue ?? null, radius: opts.radiusByValue ?? null }
   if (!maps.spacing && !maps.fontSize && !maps.radius) return { text: src, changes: [], reason: 'no-stylesheet' }
   const masked = maskLiterals(src)
@@ -547,14 +547,14 @@ const IMPORT_STMT_RE = /import\s+(?:type\s+)?(?:[^'"]*?\bfrom\s*)?['"][^'"]+['"]
  *    "已 import" ⇒ 从不补齐 ⇒ 落出一批 `Cannot find name 'rnSpacing'`(实测 79 文件/1386 处)。
  *    夹具锁在 `--self-test` 的"改写后的正文不得被当成已 import"那一条。
  */
-export function hasSymbolImport(src, symbol) {
+function hasSymbolImport(src, symbol) {
   const re = new RegExp(`\\b${symbol}\\b`)
   for (const m of src.matchAll(IMPORT_STMT_RE)) if (re.test(m[0])) return true
   return false
 }
 
 /** 补齐 import:已有含该符号的 import ⇒ 不动;有该包具名 import ⇒ 并入;否则插在最后一条 import 后。 */
-export function ensureImport(src, symbol) {
+function ensureImport(src, symbol) {
   if (hasSymbolImport(src, symbol)) return { text: src, added: false, reason: null }
   const stmt = new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*'@ihui/design-tokens'`)
   const m = src.match(stmt)
@@ -578,7 +578,7 @@ export function ensureImport(src, symbol) {
  * 按需补齐多个符号的 import。任一符号找不到 import 锚点 ⇒ 整文件放弃(不写半套悬空标识符)。
  * 返回 `added` 是本次真补上的符号清单(用于报告「补 import」)。
  */
-export function ensureAllImports(src, symbols) {
+function ensureAllImports(src, symbols) {
   let text = src
   const added = []
   for (const symbol of symbols) {
@@ -611,7 +611,7 @@ function watermark(cmd, file) {
 // "已落集合"直接复用 collectiblePaths(quietMs=0),登记/读账本一律走库出口(§0.6)。
 
 /** 账本相对路径(正斜杠),结论行 landingPath= 键用;真相源 = 库的 ledgerPathFor。 */
-export const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/')
+const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/')
 
 /** 路径在工作树面的当前 blob oid —— 与账本库 currentOidsForFace(worktree) 逐字同一把尺。 */
 
@@ -620,7 +620,7 @@ export const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/'
  * 账本读不到 ⇒ {ok:false}:调用方必须回落现行为(照旧全量尝试)并在结论行标
  * ledger=unjudged —— 失效方向是"多做一遍",绝不是"少做一遍"或判死。
  */
-export function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date(), legs = null } = {}) {
+function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date(), legs = null } = {}) {
   const r = collectiblePaths(now, { quietMs: 0, face: 'worktree', root })
   if (!r.ok) return { ok: false, reason: r.reason, paths: new Set() }
   // 只认"能替本轮轴背书"的行:leg 名相同而轴集更窄的行不背书(判据单源 = 库的 legsCover)。
@@ -632,7 +632,7 @@ export function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date(), l
  * 落盘成功后一次批量登记:逐路径**写完盘后实测** oid(绝不取 HEAD 旧值)→ appendLanding。
  * 本体永不抛(账本不可写只如实报 landingError,§0.3);同轮共用一个 ISO 时刻。
  */
-export function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new Date().toISOString(), legs = null } = {}) {
+function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new Date().toISOString(), legs = null } = {}) {
   if (!paths.length) return { ok: true, landing: 0, deduped: 0, rejected: [] }
   try {
     const rowLegs = normalizeLegs(legs)
@@ -651,7 +651,7 @@ export function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new D
 }
 
 /** 结论行机读尾段(三枚 lander 逐字同形,同形锁见 scripts/tests/land-*.test.mjs)。 */
-export const landingKeys = makeLandingKeys(LEDGER_REL)
+const landingKeys = makeLandingKeys(LEDGER_REL)
 
 function listCandidates() {
   if (onlyFiles.length) return onlyFiles

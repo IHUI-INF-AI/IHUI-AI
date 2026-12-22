@@ -32,13 +32,13 @@ import { listProductPids } from './trae-client-process.mjs'
 import { maskPoolOwner } from './pool-owner.mjs'
 
 /** storage.json 里 IDE 会话凭据键(与 trae-auth-extract 的 pickAuthEnvelopeKeys 同键面) */
-export const AUTH_KEY = 'iCubeAuthInfo://icube.cloudide'
+const AUTH_KEY = 'iCubeAuthInfo://icube.cloudide'
 /** 设备证明键前缀:完整键 = 前缀 + deviceId,信封内是 {privateKeyPEM, publicKeyPEM} */
-export const DC_KEY_PREFIX = 'iCubeAuthInfo://icube-dc:'
+const DC_KEY_PREFIX = 'iCubeAuthInfo://icube-dc:'
 /** 本机 Trae 客户端进程名(Windows,实测 tasklist 口径) */
-export const TRAE_PROCESS = 'Trae CN.exe'
+const TRAE_PROCESS = 'Trae CN.exe'
 
-export class SwitchError extends Error {
+class SwitchError extends Error {
   constructor(message, code = 'switch-failed') {
     super(message)
     this.name = 'SwitchError'
@@ -47,14 +47,14 @@ export class SwitchError extends Error {
 }
 
 /** 运营池在 --owner 选择器里的具名写法(= owner_user_id IS NULL 那一侧) */
-export const OPS_OWNER_SELECTOR = 'ops'
+const OPS_OWNER_SELECTOR = 'ops'
 /** --owner 的前缀下限:8 位 = 仓内归属脱敏口径的输出面长度(再短就可能同时命中多个持有者) */
-export const OWNER_PREFIX_MIN = 8
+const OWNER_PREFIX_MIN = 8
 /** --owner 用法行(错误面与下一步命令共用这一句措辞,禁止两处各写一遍) */
-export const OWNER_SELECTOR_USAGE = `--owner 需要 <${OPS_OWNER_SELECTOR} 或 owner 前缀(≥${OWNER_PREFIX_MIN} 位)>`
+const OWNER_SELECTOR_USAGE = `--owner 需要 <${OPS_OWNER_SELECTOR} 或 owner 前缀(≥${OWNER_PREFIX_MIN} 位)>`
 
 /** 号池目标解析档位(两腿共用词汇;新增档位必须同批改两腿的输出面) */
-export const POOL_PICK_DECISIONS = Object.freeze([
+const POOL_PICK_DECISIONS = Object.freeze([
   'unique',
   'not-found',
   'ambiguous-uid',
@@ -63,7 +63,7 @@ export const POOL_PICK_DECISIONS = Object.freeze([
 ])
 
 /** 候选唯一后再按本机当前在用的那枚收窄出的档位 */
-export const POOL_NARROW_DECISIONS = Object.freeze(['same-account', 'switch'])
+const POOL_NARROW_DECISIONS = Object.freeze(['same-account', 'switch'])
 
 /** 池行的持有者归属真值(只在内存里比,绝不进输出面;运营池 = null) */
 function ownerKeyOf(row) {
@@ -75,7 +75,7 @@ function ownerKeyOf(row) {
  * --owner 选择器解析(纯函数):`ops` ⇒ 只看运营池;`<前缀>` ⇒ 只看 ownerUserId 以前缀开头的持有者。
  * 前缀短于 8 位一律拒(不猜);认不出的一律具名拒绝,绝不静默当成"没给"。
  */
-export function parseOwnerSelector(raw) {
+function parseOwnerSelector(raw) {
   const s = String(raw ?? '')
     .trim()
     .toLowerCase()
@@ -105,7 +105,7 @@ export function parseOwnerSelector(raw) {
  * @param {{owner?: string}} [opts] --owner 定向(缺省 = 不筛归属,因而可能命中多持有者)
  * @returns {{decision: string, row: object|null, candidates: object[], holders: number, error?: string}}
  */
-export function pickPoolCandidates(rows, target, { owner = '' } = {}) {
+function pickPoolCandidates(rows, target, { owner = '' } = {}) {
   const list = Array.isArray(rows) ? rows : []
   const sel = parseOwnerSelector(owner)
   if (!sel.ok) {
@@ -152,7 +152,7 @@ export function pickPoolCandidates(rows, target, { owner = '' } = {}) {
  * `same-account` 的合法含义 = **候选唯一 ∧ 确为当前在用那枚**(此前只看 uid 相等,
  * 于是在多持有者形态上把"没定向"说成"无需动作")。非 unique 的入参原样透传档位。
  */
-export function narrowByCurrentAccount(picked, currentUid) {
+function narrowByCurrentAccount(picked, currentUid) {
   const decision = picked?.decision
   if (decision !== 'unique') return { decision: decision ?? 'not-found', row: null }
   const cur = currentUid === null || currentUid === undefined ? '' : String(currentUid).trim()
@@ -163,13 +163,13 @@ export function narrowByCurrentAccount(picked, currentUid) {
 }
 
 /** 池行归属的人读脱敏形态:运营池 / 个人池(owner=1f2e3d4c***)。owner 全值绝不出现在输出面。 */
-export function describePoolOwner(row) {
+function describePoolOwner(row) {
   const o = ownerKeyOf(row)
   return o === null ? '运营池' : `个人池(owner=${maskPoolOwner(o)})`
 }
 
 /** 单枚候选的一行点名(零凭据;字段集与 --list 的展示面同形) */
-export function describePoolCandidate(row) {
+function describePoolCandidate(row) {
   const raw = row?.updatedAt
   const upd = raw instanceof Date ? raw.toISOString() : String(raw ?? '-')
   return (
@@ -179,7 +179,7 @@ export function describePoolCandidate(row) {
 }
 
 /** 单枚候选的机读摘要(脱敏、零凭据;两腿的报告面共用这一份形状) */
-export function summarizePoolCandidate(row) {
+function summarizePoolCandidate(row) {
   return {
     uid: String(row?.uid ?? ''),
     name: String(row?.name ?? ''),
@@ -196,7 +196,7 @@ export function summarizePoolCandidate(row) {
  * @param {object[]} candidates 命中的多枚池行
  * @param {{entry: string}} opts 调用方那一条日常入口(逐条点名,不给默认值 ⇒ 不会印出错命令)
  */
-export function ambiguousOwnerNotice(target, candidates, { entry = '' } = {}) {
+function ambiguousOwnerNotice(target, candidates, { entry = '' } = {}) {
   const list = Array.isArray(candidates) ? candidates : []
   const uid = String(list[0]?.uid ?? String(target ?? ''))
   const summary =
@@ -229,7 +229,7 @@ export function ambiguousOwnerNotice(target, candidates, { entry = '' } = {}) {
  * 模式三选一 --list / --current / --to <uid|名称>;修饰 --dry-run --force --json;--help 短路。
  * --owner <ops|前缀≥8 位> = 同 uid 多持有者时的定向开关(2026-11-06 立,见 pickPoolCandidates 头注)。
  */
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const options = {
     mode: null,
     target: '',
@@ -277,7 +277,7 @@ export function parseArgs(argv) {
 }
 
 /** Date/ISO 字符串 → ISO 字符串;解析不出 ⇒ null(写回时"有才写键",不造伪值) */
-export function iso(value) {
+function iso(value) {
   if (value === null || value === undefined || value === '') return null
   const d = value instanceof Date ? value : new Date(value)
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
@@ -319,7 +319,7 @@ function buildMinimalAccount(uid, name) {
   }
 }
 
-export function buildClientUserInfo(input) {
+function buildClientUserInfo(input) {
   const token = typeof input?.token === 'string' ? input.token : ''
   const uid = input?.uid === undefined || input?.uid === null ? '' : String(input.uid)
   if (!token) throw new SwitchError('池内该号缺 access token(密文解不出?)', 'no-token')
@@ -384,7 +384,7 @@ export function buildClientUserInfo(input) {
  * storage.json 补丁(纯函数,不改入参):写 AUTH 信封 + 设备齐时写 dc 信封,其余键原样。
  * device = {deviceId, deviceKeyPem, devicePubPem};缺任一项 ⇒ 不动 dc 键(客户端沿用现机设备档)。
  */
-export function buildStoragePatch(store, { userInfo, device }) {
+function buildStoragePatch(store, { userInfo, device }) {
   const next = { ...(store || {}) }
   const changed = []
   next[AUTH_KEY] = encryptEnvelope(JSON.stringify(userInfo))
@@ -408,7 +408,7 @@ export function buildStoragePatch(store, { userInfo, device }) {
 }
 
 /** 本机 storage.json 落点:traeUserDataDirs 候选序里第一个存在的文件;全无 ⇒ null */
-export function findStorageFile(env = process.env, homedir = os.homedir()) {
+function findStorageFile(env = process.env, homedir = os.homedir()) {
   for (const dir of traeUserDataDirs(env, homedir)) {
     const file = path.join(dir, 'User', 'globalStorage', 'storage.json')
     if (fs.existsSync(file)) return file
@@ -422,7 +422,7 @@ export function findStorageFile(env = process.env, homedir = os.homedir()) {
  * (traeUserDataDirs 的次序 = 显式覆盖 > 当前用户 > 跨 profile,优先级不在这里复写第二份)。
  * 无命中 ⇒ null(未判定,绝不回落到"别的产品的那份")。
  */
-export function findStorageFileForProduct(product, env = process.env, homedir = os.homedir()) {
+function findStorageFileForProduct(product, env = process.env, homedir = os.homedir()) {
   const want = String(product ?? '').trim().toLowerCase()
   if (!want) return null
   for (const dir of traeUserDataDirs(env, homedir)) {
@@ -437,12 +437,12 @@ export function findStorageFileForProduct(product, env = process.env, homedir = 
  * 某产品在跑吗(产品名 → `<product>.exe`;查询失败按 null=未知返回,调用方不得当成"没在跑")。
  * 判据住 trae-client-process.listProductPids(§0.6 单一真相源,本模块 import 它不重写 tasklist 解析)。
  */
-export function isProductRunning(product, env = process.env) {
+function isProductRunning(product, env = process.env) {
   return listProductPids(String(product ?? '').trim(), env)
 }
 
 /** 原子写:先备份 .pre-switch.bak,再写临时文件 rename 覆盖;返回备份路径 */
-export function writeStorageAtomic(file, store) {
+function writeStorageAtomic(file, store) {
   const bak = `${file}.pre-switch.bak`
   fs.copyFileSync(file, bak)
   const tmp = `${file}.switch-tmp`
@@ -452,7 +452,7 @@ export function writeStorageAtomic(file, store) {
 }
 
 /** 客户端在跑吗(tasklist 按映像名过滤;查询失败按"没在跑"处理,写回前有 existsSync 兜底) */
-export function isTraeRunning() {
+function isTraeRunning() {
   try {
     const out = execFileSync('tasklist', ['/FI', `IMAGENAME eq ${TRAE_PROCESS}`, '/NH'], {
       encoding: 'utf8',
@@ -468,7 +468,7 @@ export function isTraeRunning() {
  * 列出本机 Trae 实例。`exePath` 为空 = 问不到路径(权限不足或进程正在退出)。
  * 走 CIM 而非 tasklist:后者只给映像名,拿不到可执行路径就没法区分"哪一份"。
  */
-export function listTraeProcesses(lister = defaultProcessLister) {
+function listTraeProcesses(lister = defaultProcessLister) {
   return lister()
 }
 
@@ -506,7 +506,7 @@ function defaultKiller(pid) {
  * (门 52 N1 一律拦)。改按 pid 逐个杀,并且**问不到可执行路径就一个都不杀** ——
  * 切号失败可以重来,误杀用户的另一份客户端不可撤销。
  */
-export function killTrae({ lister = defaultProcessLister, kill = defaultKiller } = {}) {
+function killTrae({ lister = defaultProcessLister, kill = defaultKiller } = {}) {
   const procs = listTraeProcesses(lister)
   if (!procs.length) return { killed: [], reason: 'not-running' }
   const unknown = procs.filter((p) => !p.exePath)

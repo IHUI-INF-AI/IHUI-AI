@@ -41,7 +41,7 @@ import { useTreeSelectLabels } from '@/hooks/use-tree-select-labels'
 import { cn } from '@/lib/utils'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
-export interface AdminCategory {
+interface AdminCategory {
   id: string
   name: string
   pid?: string | null

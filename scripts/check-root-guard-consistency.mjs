@@ -92,22 +92,22 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { makeStagedHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 /** 仓根由脚本自身位置推导,禁 `process.cwd()`(§15:共享工作区 cwd 不可靠,守门 70 同型)。 */
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 清单相对路径由 root-guard 的绝对出口反推 —— 不在本文件再写一遍路径(§0.6)。 */
-export const MANIFEST_REL = relative(ROOT, MANIFEST_PATH).replace(/\\/g, '/')
+const MANIFEST_REL = relative(ROOT, MANIFEST_PATH).replace(/\\/g, '/')
 
-export const SELF_SKIP = 'HUSKY_SKIP_ROOT_GUARD_CONSISTENCY'
+const SELF_SKIP = 'HUSKY_SKIP_ROOT_GUARD_CONSISTENCY'
 
-export const EXIT_OK = 0
-export const EXIT_BREACH = 1
-export const EXIT_UNDETERMINED = 2
+const EXIT_OK = 0
+const EXIT_BREACH = 1
+const EXIT_UNDETERMINED = 2
 
 /** 点名字符串只截前 12 位:整条 sha 会把报告撑成不可读的一屏,而判红要的只是"对没对上"。 */
-export const SHA_HEAD = 12
+const SHA_HEAD = 12
 
 /** 绝对路径 → 相对被审根的正斜杠路径(hashTarget 给 readFile 的是绝对路径)。 */
-export function relFromRoot(abs, root = ROOT) {
+function relFromRoot(abs, root = ROOT) {
   return relative(root, abs).replace(/\\/g, '/')
 }
 
@@ -116,7 +116,7 @@ export function relFromRoot(abs, root = ROOT) {
  * 返回空串会让 `sha256Of('')` 算出一个"看起来很正常"的哈希(假绿/假红的第三种状态),
  * 而抛错被 hashTarget 折成 `{ok:false}` ⇒ 上层落 exit 2「未判定」(§0.3)。
  */
-export function makeTargetReader(readTarget, root = ROOT) {
+function makeTargetReader(readTarget, root = ROOT) {
   return (abs) => {
     const rel = relFromRoot(abs, root)
     let text
@@ -139,7 +139,7 @@ export function makeTargetReader(readTarget, root = ROOT) {
  * @param {{manifest:object, readFile:Function, root?:string}} p
  * @returns {{exit:number, code:string, rows:Array, missingRequired:string[]}}
  */
-export function evaluateTargets({ manifest, readFile, root = ROOT }) {
+function evaluateTargets({ manifest, readFile, root = ROOT }) {
   const rows = []
   let sawUnknown = false
   for (const t of manifest.targets) {
@@ -192,7 +192,7 @@ export function evaluateTargets({ manifest, readFile, root = ROOT }) {
  * 按被审面构造目标读取器:一批 cat-file --batch 读完(同轮),missing 一律回 null(上层抛 ⇒ 未判定)。
  * `worktree` 档逐文件读盘 —— 它是人工逃生舱,不作提交判据。
  */
-export function buildTargetReader(root, face, rels) {
+function buildTargetReader(root, face, rels) {
   if (face === 'worktree') return (rel) => readWorktreeFile(root, rel)
   const keyOf = makeStagedHeadSpecResolver(face)
   const specs = [...new Set(rels.map(keyOf))]
@@ -201,7 +201,7 @@ export function buildTargetReader(root, face, rels) {
 }
 
 /** 清单文本本身也取被审面(与目标同面;取不到 ⇒ null ⇒ 未判定,绝不回落工作树)。 */
-export function readManifestText(root, face) {
+function readManifestText(root, face) {
   return buildTargetReader(root, face, [MANIFEST_REL])(MANIFEST_REL)
 }
 
@@ -209,7 +209,7 @@ export function readManifestText(root, face) {
  * 一整个判定面:清单 → 目标集 → 同面一批取内容 → 纯判据。
  * 任何一步取不到/形状坏 ⇒ exit 2 并点名,不猜、不回落、不只报数。
  */
-export function runFace(root, face) {
+function runFace(root, face) {
   const base = { face, exit: EXIT_UNDETERMINED, code: 'manifest-missing', rows: [], missingRequired: [], why: '' }
   let manifestText
   try {
@@ -241,7 +241,7 @@ export function runFace(root, face) {
 }
 
 /** 人读输出:判红逐条点名 + 唯一那条修法;未判定点名缺了哪个输入。 */
-export function formatReport(out) {
+function formatReport(out) {
   const head = `[root-guard-consistency face=${out.face}] code=${out.code}`
   const lines = []
   const fails = out.rows.filter((r) => r.state === 'fail')
@@ -374,7 +374,7 @@ function gitGuardianFixtureEntry() {
   }
 }
 
-export function selfTest() {
+function selfTest() {
   const cases = []
   const ok = (name, cond, detail = '') => cases.push({ name, ok: Boolean(cond), detail })
   const run = (fn, files) => {
@@ -666,7 +666,7 @@ export function selfTest() {
 // CLI
 // ---------------------------------------------------------------------------
 
-export function parseArgv(argv) {
+function parseArgv(argv) {
   const opts = { staged: false, worktree: false, json: false, selfTest: false, root: ROOT, help: false }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
@@ -690,7 +690,7 @@ const USAGE = [
   `应急跳过: ${SELF_SKIP}=1(仅限红确属他人那枚提交时;跳门留痕由 safe-commit attestation 负责)`,
 ].join('\n')
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   let opts
   try {
     opts = parseArgv(argv)

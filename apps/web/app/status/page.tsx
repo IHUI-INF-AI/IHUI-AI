@@ -61,7 +61,7 @@ interface Incident {
   description: string
 }
 
-export interface IncidentsPayload {
+interface IncidentsPayload {
   incidents: Incident[]
   /**
    * 后端显式区分「确实没有事件」(false)与「查询失败所以列表为空」(true)。

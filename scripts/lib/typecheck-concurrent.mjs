@@ -17,18 +17,17 @@
  * 并发上限由机器决定,不写死:逻辑核数与可用内存各算一个上限取小。
  */
 
-import { spawn, spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { cpus, totalmem } from 'node:os'
 import { killChildTree } from './proc-tree.mjs'
-export { killChildTree }
 
 /** 单任务按 2GB 估算(tsc 大包 RSS 实测 1~3GB),另给系统留 4GB。 */
-export const PER_TASK_MEM_BYTES = 2 * 1024 ** 3
-export const RESERVED_MEM_BYTES = 4 * 1024 ** 3
+const PER_TASK_MEM_BYTES = 2 * 1024 ** 3
+const RESERVED_MEM_BYTES = 4 * 1024 ** 3
 /** 留一个核给调度/IO,避免 20 核机器上 20 个 tsc 互相抢。 */
-export const RESERVED_CPUS = 1
+const RESERVED_CPUS = 1
 
 /**
  * 实测上限(2026-11-22 立,不是拍脑袋)。
@@ -62,7 +61,7 @@ export const RESERVED_CPUS = 1
  * 并发越高,`@ihui/api`(单包内两条 tsc 串行)被别人的缓存抖动拖得越慢,它的耗时直接就是墙钟
  * (4 并发那轮 api=149.6s=墙钟)。故上限取 4 = 扫描最低点,两侧都回退。
  */
-export const MEASURED_MAX_TASKS = 4
+const MEASURED_MAX_TASKS = 4
 
 /**
  * 算并发上限。env `IHUI_TYPECHECK_CONCURRENCY` 可显式覆盖(仅供夹具/排障;
@@ -103,7 +102,9 @@ export function resolveConcurrency({
  * 读不到耗时台账 ⇒ 原顺序原样(失效方向 = 与改前完全一致)。
  */
 export function orderProjectsForPool(projects, durations = {}) {
-  const known = Object.values(durations ?? {}).filter((v) => Number(v) > 0).map(Number)
+  const known = Object.values(durations ?? {})
+    .filter((v) => Number(v) > 0)
+    .map(Number)
   const fallback = known.length ? Math.max(...known) : 0
   if (!known.length) return projects
   const costOf = (p) => (Number(durations?.[p.name]) > 0 ? Number(durations[p.name]) : fallback)
@@ -216,8 +217,8 @@ export function workspaceDependencyGraph(root) {
       const m = JSON.parse(readFileSync(p, 'utf8'))
       if (!m.name) continue
       const deps = new Set(
-        Object.keys({ ...m.dependencies, ...m.devDependencies, ...m.peerDependencies }).filter((d) =>
-          names.has(d),
+        Object.keys({ ...m.dependencies, ...m.devDependencies, ...m.peerDependencies }).filter(
+          (d) => names.has(d),
         ),
       )
       graph.set(m.name, deps)
@@ -366,8 +367,10 @@ export async function runTypecheckProjects({
     out(`  - ${r.name}: rc=${r.rc ?? '?'} ${r.ms}ms${r.errorTS ? ` error TS=${r.errorTS}` : ''}`)
   }
   if (failed.length > 0) {
-    err(`[typecheck:full] ❌ 以下包未通过:${failed.map((r) => `${r.name}(rc=${r.rc ?? '?'})`).join(', ')}`)
+    err(
+      `[typecheck:full] ❌ 以下包未通过:${failed.map((r) => `${r.name}(rc=${r.rc ?? '?'})`).join(', ')}`,
+    )
   }
-  return { results, ok: failed.length === 0, exitCode: failed.length ? failed[0].rc ?? 1 : 0 }
+  return { results, ok: failed.length === 0, exitCode: failed.length ? (failed[0].rc ?? 1) : 0 }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

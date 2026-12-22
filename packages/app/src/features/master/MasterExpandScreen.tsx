@@ -43,7 +43,7 @@ import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
 import { useMasterT } from './master-i18n'
 
-export interface MasterExpandScreenProps {
+interface MasterExpandScreenProps {
   colorScheme: 'light' | 'dark'
   ledger: MasterLedger
   loading?: boolean

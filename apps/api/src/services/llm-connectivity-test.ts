@@ -85,7 +85,7 @@ export function getDecryptedApiKey(row: { apiKeyEnc: string | null }): string | 
 }
 
 /** 上游 4xx/5xx → 用户可读原因(不回显响应体,避免把上游回显内容带到前端) */
-export function describeUpstreamFailure(status: number): string {
+function describeUpstreamFailure(status: number): string {
   switch (status) {
     case 401:
       return 'API Key 无效或已过期'

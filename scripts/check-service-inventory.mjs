@@ -80,11 +80,11 @@ import { PS_CANDIDATES } from './check-service-binary-paths.mjs'
 import { atomicWriteFileSync } from './lib/atomic-write.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const INVENTORY_REL = 'scripts/data/service-inventory.json'
-export const INVENTORY_PATH = path.join(ROOT, 'scripts', 'data', 'service-inventory.json')
+const INVENTORY_REL = 'scripts/data/service-inventory.json'
+const INVENTORY_PATH = path.join(ROOT, 'scripts', 'data', 'service-inventory.json')
 
-export const SNAP_HEAD = '#SVCINV v1'
-export const SNAP_TAIL = '#SVCINV-END'
+const SNAP_HEAD = '#SVCINV v1'
+const SNAP_TAIL = '#SVCINV-END'
 /**
  * 快照新鲜度阈值:20h(唯一出处,禁止在派发侧另写一个魔法数)。
  *
@@ -94,9 +94,9 @@ export const SNAP_TAIL = '#SVCINV-END'
  */
 export const SNAPSHOT_REFRESH_MAX_AGE_MS = 20 * 60 * 60 * 1000
 /** nssm 四键在清单里的固定字段名(顺序稳定,自证面逐键比)。 */
-export const NSSM_KEYS = ['application', 'appParameters', 'appDirectory', 'appStdout']
+const NSSM_KEYS = ['application', 'appParameters', 'appDirectory', 'appStdout']
 /** 敏感键名词根(REG_MULTI_SZ env 块逐行按键名判;大小写不敏感)。 */
-export const SENSITIVE_KEY_ROOTS = [
+const SENSITIVE_KEY_ROOTS = [
   'PASSWORD',
   'PASSWD',
   'PWD',
@@ -113,13 +113,13 @@ export const SENSITIVE_KEY_ROOTS = [
   'KEY',
 ]
 /** 值内联秘密的通用形态(键名式 k=v 与 URL userinfo)。 */
-export const INLINE_SECRET_PATTERNS = [
+const INLINE_SECRET_PATTERNS = [
   /(\b(?:password|passwd|pwd|secret|token|credential|credentials|api_?key|access_?key|auth|dsn)\b\s*[=:]\s*)(\S+)/gi,
 ]
 const URL_USERINFO = /(:\/\/)([^:\/@\s]+):([^@\/\s]+)@/g
 
 /** 脱敏形态与 §5d 一致:`前6***后2 (len=N)`;≤8 位整体打码。 */
-export function maskSecret(v) {
+function maskSecret(v) {
   const s = String(v)
   const L = s.length
   if (L <= 8) return `*** (len=${L})`
@@ -127,7 +127,7 @@ export function maskSecret(v) {
 }
 
 /** env 块逐行:敏感键名 ⇒ 值打码;其余原样(键名本身不入敏感词集时保留可读)。 */
-export function redactEnvBlock(text) {
+function redactEnvBlock(text) {
   return String(text)
     .split(/\r?\n/)
     .map((line) => {
@@ -140,7 +140,7 @@ export function redactEnvBlock(text) {
 }
 
 /** 任意字符串字段:内联 password=xxx / URL userinfo 一并打码。 */
-export function redactValue(s) {
+function redactValue(s) {
   if (s === null || s === undefined) return null
   let out = String(s)
   for (const re of INLINE_SECRET_PATTERNS)
@@ -161,7 +161,7 @@ export function redactValue(s) {
  *  正解 = 一律取 `.PSChildName`(仅子键名);路径与两条载荷行(`S|`/`P|`)的 **三处** 内插同批改,
  *  只改路径那处会留下"服务名=全路径"的次生漂移。形状由 selfTest 的脚本面锁(成对夹具)钉住——
  *  自检夹具此前只喂合成载荷、从不派生 pwsh,所以 13/13 全绿与生产者坏掉可以同时成立。 */
-export function buildSnapshotScript() {
+function buildSnapshotScript() {
   return [
     "$ErrorActionPreference='Continue'",
     'function B64($s){ [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$s)) }',
@@ -201,7 +201,7 @@ const b64 = (tok) => Buffer.from(tok, 'base64').toString('utf8')
  *  两处：`foreach ($n in $names)` 的目标、以及 `$n.PSChildName` 取子键名。
  *  其余任何一处 `$n` 都是那枚 P0 静默绿本体(路径拼不出 ⇒ 真服务全 continue ⇒ 载荷空而 exit 0)。
  *  返回残留 `$n` 的枚数；0 = 形状合格。 */
-export function bareRegistryVarHits(script) {
+function bareRegistryVarHits(script) {
   const allowed = String(script)
     .split('$n.PSChildName')
     .join('')
@@ -214,7 +214,7 @@ export function bareRegistryVarHits(script) {
 
 /** 解析枚举载荷;返回 {status:'ok'|'unjudged', reason?, services?}。
  *  哨兵不齐 ⇒ unjudged(把"0 行"与"整面没枚举到"分开,§22c)。 */
-export function parseSnapshot(text) {
+function parseSnapshot(text) {
   if (typeof text !== 'string' || text.length === 0)
     return { status: 'unjudged', reason: '枚举通道无输出' }
   const lines = text.split(/\r?\n/).filter((l) => l.length > 0)
@@ -281,7 +281,7 @@ export function parseSnapshot(text) {
 }
 
 /** 把枚举结果归一为与清单同形的脱敏事实集。 */
-export function deriveLiveFacts(parsed) {
+function deriveLiveFacts(parsed) {
   const out = []
   for (const rec of parsed.services.values()) {
     const nssmManaged = rec.hasParameters || /nssm(\.exe)?/i.test(rec.imagePath)
@@ -309,7 +309,7 @@ export function deriveLiveFacts(parsed) {
 }
 
 /** 仓内 `nssm install|set` 点名判定(纯函数,输入 = {相对路径→内容} 映射,零 fs 依赖⇒可夹具自证)。 */
-export function detectRepoNssmRefs(filesMap, serviceName) {
+function detectRepoNssmRefs(filesMap, serviceName) {
   const nameRe = nameLiteralRe(serviceName)
   const hits = []
   for (const [rel, content] of Object.entries(filesMap)) {
@@ -321,7 +321,7 @@ export function detectRepoNssmRefs(filesMap, serviceName) {
 
 /** 服务名精确匹配(纯函数,三处探测器共用一把尺,§0.6 不写第二份)。
  *  `\b` 在 `-` 边界不可靠(IHUI-API vs IHUI-API-BLUE),显式排除前后继 - 与字母数字。 */
-export function nameLiteralRe(serviceName) {
+function nameLiteralRe(serviceName) {
   const esc = String(serviceName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return new RegExp(`(?<![A-Za-z0-9_-])${esc}(?![A-Za-z0-9_-])`, 'i')
 }
@@ -332,8 +332,8 @@ export function nameLiteralRe(serviceName) {
  *  混成一把尺的结果就是把 IHUI-API 读成"有真相源"——它唯一的命中件
  *  `deploy/win/ihui-enable-unattended-intake.ps1` 是参数化改写,且本机 IHUI-API 无
  *  Parameters 子键(nssm 根本不管它)⇒ 那脚本对这台机结构上跑不通(§0.8)。 */
-export const REPO_CREATE_VERB_RE = /(nssm\s+install|New-Service\b|sc(?:\.exe)?\s+create\b)/i
-export const REPO_SERVICE_USE_VERB_RE =
+const REPO_CREATE_VERB_RE = /(nssm\s+install|New-Service\b|sc(?:\.exe)?\s+create\b)/i
+const REPO_SERVICE_USE_VERB_RE =
   /((?:Get|Start|Stop|Restart|Set)-Service\b|nssm\s+(?:get|set|install|restart|stop|start)\b|sc(?:\.exe)?\s+(?:config|query|start|stop)\b)/i
 
 /** 服务名 token(整词,盘符/路径前缀不算):`G:\IHUI-AI\…` 里的 IHUI-AI 是目录名，不是服务。 */
@@ -346,7 +346,7 @@ const REPO_SVC_ASSIGN_RE = /\$\w*(?:svc|service)\w*\s*=/i
 /** 逐行摘出「这一行提到的服务名」；行级归属是这一维的关键：
  *  `install-deploy-loop-service.ps1:16` 的注释里顺手列了 IHUI-MONITOR / IHUI-GIT-GUARD /
  *  IHUI-PG-BACKUP，按**整文件**共现去判"建服源"就会把这四枚全认成它建的(实测误判)。 */
-export function harvestRepoServiceTargets(text) {
+function harvestRepoServiceTargets(text) {
   const create = new Set()
   const use = new Set()
   const set = new Set()
@@ -373,7 +373,7 @@ export function harvestRepoServiceTargets(text) {
 }
 
 /** 一个服务名在仓内的来源面(建 > 用,同文件只归最先命中的那一档)。 */
-export function detectRepoServiceSources(filesMap, serviceName) {
+function detectRepoServiceSources(filesMap, serviceName) {
   const key = String(serviceName).toLowerCase()
   const create = []
   const use = []
@@ -390,18 +390,18 @@ export function detectRepoServiceSources(filesMap, serviceName) {
 }
 
 /** 「只有改写、没有建」的命中面:nssm set 点名过、但整仓没有 create 动词。 */
-export function detectRewriteOnlySources(sources) {
+function detectRewriteOnlySources(sources) {
   return sources.nssmSet.filter((f) => !sources.create.includes(f))
 }
 
-export const REPO_SCAN_ROOTS = [
+const REPO_SCAN_ROOTS = [
   'deploy/win',
   'deploy/scripts/prod-bundle',
   'monitoring/alertbridge',
 ]
-export const REPO_SCAN_EXTS = ['.ps1', '.cjs', '.mjs', '.sh', '.cmd', '.bat', '.md']
+const REPO_SCAN_EXTS = ['.ps1', '.cjs', '.mjs', '.sh', '.cmd', '.bat', '.md']
 /** 采集仓内扫描面(相对路径→内容);读不到某根只点名不失明整面。 */
-export function collectRepoScanFiles(repoRoot = ROOT) {
+function collectRepoScanFiles(repoRoot = ROOT) {
   const map = {}
   const walk = (dir, relDir) => {
     let entries
@@ -496,7 +496,7 @@ export function shouldRefreshSnapshot({
 }
 
 /** 由本轮现读派生入库件对象(`--snapshot` 与自动刷新共用,避免两处再拼一次 meta)。 */
-export function buildInventoryDocument({
+function buildInventoryDocument({
   liveFacts,
   filesMap,
   roster,
@@ -520,7 +520,7 @@ export function buildInventoryDocument({
  *  绝不把某台机的 `D:\` / `G:\` 写成条件(票面"6 个服务钉死 D:\IHUI-AI"就是这么失效的)。 */
 export const REPO_ROOT_TOKEN = '${REPO_ROOT}'
 
-export function repoRootFacts(repoRoot) {
+function repoRootFacts(repoRoot) {
   const norm = String(repoRoot).replace(/[\\/]+$/, '')
   const m = /^([A-Za-z]:)/.exec(norm)
   return {
@@ -531,7 +531,7 @@ export function repoRootFacts(repoRoot) {
 }
 
 /** 服务命令行里的仓根绝对路径 → `${REPO_ROOT}` 模板(反斜杠 / 正斜杠 / file:/// 三形同归)。 */
-export function toRepoRootTemplate(text, repoRoot) {
+function toRepoRootTemplate(text, repoRoot) {
   if (text === null || text === undefined) return null
   const norm = String(repoRoot).replace(/[\\/]+$/, '')
   const variants = [...new Set([norm, norm.replace(/\\/g, '/')])].sort(
@@ -556,7 +556,7 @@ const normPathKey = (p) =>
  *  (实测:同一串里真正落在仓根之下的两枚只数出 1 枚，盘符维读低)。 */
 export const DRIVE_PATH_TOKEN_RE = /(?<![A-Za-z0-9])[A-Za-z]:[\\/][^"'`\s)]*/g
 
-export function bakedRepoPathHits(text, repoRoot) {
+function bakedRepoPathHits(text, repoRoot) {
   if (text === null || text === undefined) return 0
   const key = normPathKey(repoRoot)
   if (!key) return 0
@@ -566,7 +566,7 @@ export function bakedRepoPathHits(text, repoRoot) {
 
 /** 承载通道分类:cmd.exe /c 包装 = 手工 `sc create binPath=` / New-Service 的典型形;
  *  nssm 托管与裸二进制各成一档;解不出一律 unknown(不猜)。 */
-export function classifyProvisioningChannel(imagePath) {
+function classifyProvisioningChannel(imagePath) {
   const s = String(imagePath ?? '').trim()
   if (!s) return 'empty'
   if (/nssm(\.exe)?/i.test(s)) return 'nssm'
@@ -576,7 +576,7 @@ export function classifyProvisioningChannel(imagePath) {
 }
 
 /** 仓内侧 + 本机侧合起来的一格"这服务怎么来的"。 */
-export function provisioningFacts(fact, sources, repoRoot) {
+function provisioningFacts(fact, sources, repoRoot) {
   const rewriteOnly = sources.create.length === 0 ? detectRewriteOnlySources(sources) : []
   return {
     channel: classifyProvisioningChannel(fact.imagePath),
@@ -595,14 +595,14 @@ export function provisioningFacts(fact, sources, repoRoot) {
 /** 服务名册(反向缺口的分母)只认**结构化台账**里逐字等于服务名形态的取值:
  *  按 token 正则去扫 deploy/ 全文会把 `IHUI_WEB_PORT`(env 键)、`ihui-ai-svc`(容器名)、
  *  指标名、备份目录名全捞进来(实测 60 个文件里 60+ 个"候选名"),那把尺子判不了任何东西。 */
-export const SERVICE_ROSTER_FILES = [
+const SERVICE_ROSTER_FILES = [
   'scripts/data/service-auto-restart.json',
   'scripts/data/expected-stopped-services.json',
   'scripts/data/service-definitions.json',
 ]
 const SERVICE_NAME_VALUE_RE = /^(IHUI|Keycloak)(-[A-Za-z0-9]+)*$/i
 
-export function collectServiceNamesFromJson(value, into = new Set()) {
+function collectServiceNamesFromJson(value, into = new Set()) {
   if (typeof value === 'string') {
     if (SERVICE_NAME_VALUE_RE.test(value.trim())) into.add(value.trim())
     return into
@@ -618,7 +618,7 @@ export function collectServiceNamesFromJson(value, into = new Set()) {
 }
 
 /** 读名册:一本都读不到 ⇒ unjudged(不拿空名册冒充"仓里没点名"，§0.3)。 */
-export function collectRosterNames(repoRoot = ROOT, files = SERVICE_ROSTER_FILES) {
+function collectRosterNames(repoRoot = ROOT, files = SERVICE_ROSTER_FILES) {
   const names = new Map()
   const read = []
   const unreadable = []
@@ -650,13 +650,13 @@ export function collectRosterNames(repoRoot = ROOT, files = SERVICE_ROSTER_FILES
 }
 
 /** 声明性"缺建法"债(唯一可手改的一页;到期即失效并重新点名，§0.7)。 */
-export const GAPS_REL = 'scripts/data/service-provisioning-gaps.json'
-export const GAPS_PATH = path.join(ROOT, 'scripts', 'data', 'service-provisioning-gaps.json')
+const GAPS_REL = 'scripts/data/service-provisioning-gaps.json'
+const GAPS_PATH = path.join(ROOT, 'scripts', 'data', 'service-provisioning-gaps.json')
 
 /** 债账形态解析(纯函数:自检喂合成 JSON 即可，不必落盘夹具)。
  *  三要素缺一即**不构成豁免**(§0.7 验过才免):空 services / 日期形态坏 / 理由短于 10 字 ⇒ 进 malformed 点名，
  *  绝不静默收下;`gaps` 数组缺失 ⇒ 整本未判定(不拿"解得开但形状不对"当"没有欠")。 */
-export function parseDeclaredGaps(text, nowIso) {
+function parseDeclaredGaps(text, nowIso) {
   let doc
   try {
     doc = JSON.parse(text)
@@ -687,7 +687,7 @@ export function parseDeclaredGaps(text, nowIso) {
   return { status: 'ok', byName, malformed, total: doc.gaps.length }
 }
 
-export function readDeclaredGaps(nowIso, filePath = GAPS_PATH) {
+function readDeclaredGaps(nowIso, filePath = GAPS_PATH) {
   let text
   try {
     text = readFileSync(filePath, 'utf8')
@@ -697,7 +697,7 @@ export function readDeclaredGaps(nowIso, filePath = GAPS_PATH) {
   return parseDeclaredGaps(text, nowIso)
 }
 
-export const GAP_BUCKETS = {
+const GAP_BUCKETS = {
   installedProvisioned: 'installed-provisioned',
   installedNoSource: 'installed-no-provisioning-source',
   notInstalledInstallable: 'not-installed-installable',
@@ -709,7 +709,7 @@ export const GAP_BUCKETS = {
 /** 三面差集分类(纯函数):注册表实际面 ∧ 仓内名册面 ∧ 仓内动作面 ⇒ 每枚一个桶。
  *  红只开在两处:①在服而仓里零建法且**未登记债**(或债已到期);②名册点名、既没装、
  *  仓里既无建法又无消费点 = 幽灵引用。其余按桶报数——它们判的是机器现状(§12e)。 */
-export function classifyServiceFaces({ liveNames, rosterNames, sourcesOf, gaps }) {
+function classifyServiceFaces({ liveNames, rosterNames, sourcesOf, gaps }) {
   const rows = []
   // rosterNames 允许两种形:裸名字符串 或 {name, rosterFiles}(幽灵点名要用出处)
   const roster = (rosterNames ?? []).map((e) =>
@@ -785,10 +785,10 @@ export function classifyServiceFaces({ liveNames, rosterNames, sourcesOf, gaps }
  *  照着那枚脚本走一遍只会撞在 nssm 上，而报错不提"这脚本本来就不建服务"。
  *  返回未声明的命中面 [{file, service}]；空 = 这一格合格。声明句是硬闸的文本凭据，
  *  闸本身在脚本里(Invoke-Enable 的 Resolve-ServiceTargetShape)，两者缺一不成立。 */
-export const REWRITE_SCOPE_MARKER = '本脚本不负责建服务'
+const REWRITE_SCOPE_MARKER = '本脚本不负责建服务'
 const REPO_NSSM_SET_RE = /nssm\s+set/i
 
-export function findUndeclaredRewriteScopes(filesMap, rows) {
+function findUndeclaredRewriteScopes(filesMap, rows) {
   const out = []
   for (const r of rows ?? []) {
     if (!r.installed) continue
@@ -807,13 +807,13 @@ export function findUndeclaredRewriteScopes(filesMap, rows) {
  *  入库件与债账只许出现「键名 + 脱敏形态」;任何 `KEY=值` 且值不是 `前6***后2 (len=N)` 形态
  *  ⇒ 判红并**只回显键名与长度**(绝不回显值)。URL userinfo(user:pass@host)同型命中。
  *  输出里永远不出现被命中的那串值本身。 */
-export const CRED_KEY_SHAPE_RE =
+const CRED_KEY_SHAPE_RE =
   /([A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|CREDENTIALS?|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|DATA_SOURCE|DATASOURCE|DSN)[A-Z0-9_]*)=([^\n]*)/gi
 /** 脱敏形态的唯一合法形状:含 `***` 且以 ` (len=N)` 收尾(与 §5d / maskSecret 同形)。 */
-export const MASKED_VALUE_RE = /\*\*\*.*\(len=\d+\)$|^\*\*\* \(len=\d+\)$/
+const MASKED_VALUE_RE = /\*\*\*.*\(len=\d+\)$|^\*\*\* \(len=\d+\)$/
 const URL_USERINFO_SHAPE = /:\/\/[^\s/:@"'`]{1,64}:[^\s/@"'`]{1,256}@/g
 
-export function auditCredentialShapes(text) {
+function auditCredentialShapes(text) {
   const violations = []
   const s = String(text ?? '')
   for (const m of s.matchAll(CRED_KEY_SHAPE_RE)) {
@@ -833,7 +833,7 @@ export function auditCredentialShapes(text) {
 }
 
 /** 三面分类(注册表 ∧ 名册 ∧ 仓内动作)对入库件与债账一体自审;返回给 finish 的是计数与键名。 */
-export function auditRepoArtifacts() {
+function auditRepoArtifacts() {
   const out = []
   for (const rel of [INVENTORY_REL, GAPS_REL]) {
     let text
@@ -848,7 +848,7 @@ export function auditRepoArtifacts() {
   return out
 }
 
-export function compareInventory(inventory, liveFacts) {
+function compareInventory(inventory, liveFacts) {
   const verdicts = []
   const liveByName = new Map(liveFacts.map((f) => [f.name, f]))
   const invByName = new Map((inventory?.services ?? []).map((f) => [f.name, f]))
@@ -917,7 +917,7 @@ function readLive() {
 
 /** 仓内侧(名册 ∧ 动作面)与注册表实际面的三面分类;返回 {rows, unjudged}。
  *  名册读不到 / 债账读不到 ⇒ 整维未判定:未判定绝不折成"没有缺口"，也绝不折成红(§0.3)。 */
-export function faceClassify({ liveFacts, filesMap, roster, gaps }) {
+function faceClassify({ liveFacts, filesMap, roster, gaps }) {
   const unjudged = []
   if (roster.status !== 'ok')
     unjudged.push({ name: '(名册面)', reason: `结构化名册未判定:${roster.reason}` })
@@ -940,13 +940,13 @@ export function faceClassify({ liveFacts, filesMap, roster, gaps }) {
   return { rows, unjudged }
 }
 
-export function bucketCounts(rows) {
+function bucketCounts(rows) {
   const c = {}
   for (const r of rows) c[r.bucket] = (c[r.bucket] ?? 0) + 1
   return c
 }
 
-export function runOnce({ json = false, nowIso = new Date().toISOString(), repoRoot = ROOT } = {}) {
+function runOnce({ json = false, nowIso = new Date().toISOString(), repoRoot = ROOT } = {}) {
   const live = readLive()
   if (live.status !== 'ok')
     return finish({
@@ -1127,7 +1127,7 @@ const shorten = (s, max = 120) =>
   s === null ? 'null' : String(s).replace(/\s+/g, ' ').slice(0, max)
 
 // ---------------- self-test ----------------
-export function selfTest() {
+function selfTest() {
   const fails = []
   let ran = 0
   const t = (label, cond) => {
@@ -1675,21 +1675,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = {
-  maskSecret,
-  redactValue,
-  redactEnvBlock,
-  buildSnapshotScript,
-  bareRegistryVarHits,
-  parseSnapshot,
-  deriveLiveFacts,
-  detectRepoNssmRefs,
-  buildInventoryObject,
-  compareInventory,
-  selfTest,
-  SNAP_HEAD,
-  SNAP_TAIL,
-  NSSM_KEYS,
-  INVENTORY_REL,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

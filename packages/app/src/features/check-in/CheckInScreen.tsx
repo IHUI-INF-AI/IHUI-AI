@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { CheckInDay, CheckInInfo, CheckInScreenProps } from '../../types'
+import type { CheckInScreenProps } from '../../types'
 
 import {
   STROKE_WIDTH,
@@ -25,7 +25,6 @@ import { SectionHeader } from '../../components/SectionHeader'
 import { cardSurface, Button, buttonForeground, Refreshable } from '@ihui/ui-native'
 import { CheckInCycleStrip } from './CheckInCycleStrip'
 /** 签到/Props 类型 re-export(单一来源 @ihui/types) */
-export type { CheckInDay, CheckInInfo, CheckInScreenProps }
 
 /**
  * 签到共享屏 — props 注入式跨端组件

@@ -87,7 +87,7 @@ export function toSemver(version) {
  * @param {string} nextVersion 目标版本
  * @returns {{ ok: boolean, changed: boolean, text: string, from: string | null, error: string | null }}
  */
-export function derivePackageVersion(text, nextVersion) {
+function derivePackageVersion(text, nextVersion) {
   const fail = (error) => ({ ok: false, changed: false, text, from: null, error })
   let doc
   try {
@@ -155,14 +155,13 @@ export function readSourceVersion(text) {
   return { ok: true, version: trimmed }
 }
 
-
 /**
  * 计算全部派生结果(纯函数,镜像测试可直接 import)。
  *
  * @param {{ sourceText: string, files: Record<string, string> }} input
  * @returns {{ ok: boolean, error?: string, version?: string, semver?: string, results?: Array<{ rel: string, from: string | null, to: string, changed: boolean, text: string }> }}
  */
-export function planSync({ sourceText, files }) {
+function planSync({ sourceText, files }) {
   const source = readSourceVersion(sourceText)
   if (!source.ok) return { ok: false, error: source.error }
   const semver = toSemver(source.version)

@@ -22,7 +22,6 @@ import { EmptyState } from '../../components/ScreenStates'
 
 import { Bot } from 'lucide-react-native'
 import { Avatar, cardSurface, Tappable } from '@ihui/ui-native'
-export type { AgentHomeItem, AgentMyAppsProps } from '@ihui/types'
 
 export function AgentMyApps({
   items,

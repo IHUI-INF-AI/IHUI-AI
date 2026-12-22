@@ -123,11 +123,11 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const SELF_SKIP = 'HUSKY_SKIP_DECLARED_OUTBOUND_ROUTES'
+const SELF_SKIP = 'HUSKY_SKIP_DECLARED_OUTBOUND_ROUTES'
 
 /* ------------------------------- 取材 ------------------------------- */
 
-export function listSourceFiles(root, face) {
+function listSourceFiles(root, face) {
   const out =
     face === 'staged'
       ? gitRaw(['ls-files', '-z', '--', ...SCAN_DIRS], root)
@@ -142,7 +142,7 @@ export function listSourceFiles(root, face) {
 }
 
 /** 一次 `cat-file --batch` 把同一面全部候选读满(清单与内容同面同轮) */
-export function readSourceFiles(root, face, paths) {
+function readSourceFiles(root, face, paths) {
   const map = new Map()
   if (!paths.length) return map
   if (face === 'worktree') {
@@ -167,7 +167,7 @@ export function readSourceFiles(root, face, paths) {
   return map
 }
 
-export function analyze(root, face, opts = {}) {
+function analyze(root, face, opts = {}) {
   const paths = listSourceFiles(root, face)
   if (paths.length === 0)
     throw new Undetermined(`${face} 面枚举到 0 个服务端源文件 —— 判据失效,不计通过`)
@@ -226,7 +226,7 @@ export function analyze(root, face, opts = {}) {
   }
 }
 
-export function formatReport(out) {
+function formatReport(out) {
   const lines = []
   const faceLabel =
     out.face === 'staged'
@@ -287,7 +287,7 @@ const USAGE = `用法: node scripts/check-declared-outbound-routes.mjs [--staged
  *
  * 返回 `{ given, files, error }`:`given` 供 analyze 分辨上面那两种 0(见那里的长注释)。
  */
-export function parseFilesFlag(argv) {
+function parseFilesFlag(argv) {
   const f = requireFlagValue(argv, '--files', { noun: '逗号分隔的路径清单' })
   if (!f.present) return { given: false, files: null, error: null }
   if (f.error)

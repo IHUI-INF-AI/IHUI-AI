@@ -37,23 +37,10 @@ import type {
 export type {
   AgentTeam,
   AgentTeamInboxEntry,
-  AgentTeamInboxKind,
   AgentTeamListRow,
   AgentTeamMember,
-  AgentTeamMemberKind,
-  AgentTeamRole,
-  AgentTeamStatus,
   AgentTeamView,
 } from '@ihui/shared/agent-teams'
-
-import {
-  countOwnUnread,
-  isOwnUnread,
-  makeIdempotencyKey,
-  sortInboxTimeline,
-} from '@ihui/shared/agent-teams'
-
-export { countOwnUnread, isOwnUnread, makeIdempotencyKey, sortInboxTimeline }
 
 import { apiOrThrow } from '@/lib/api'
 

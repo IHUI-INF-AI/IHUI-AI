@@ -28,7 +28,7 @@
  *
  * 退出码:0 = 已执行 / 已按旗标跳过;1 = 破坏性档被前置拦下(会逐条点名并给出路);2 = 脚本自身异常。
  */
-import { execSync, spawn, spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 // 剥 ANSI 只做一件事,且**不另立第四份实现**:`commit-gate-attribution` 已是"解析门输出"那层的
@@ -40,15 +40,15 @@ import { runTrimmedCommand as run } from './lib/exec-utils.mjs'
 import { resolveWriteLockDir } from './lib/git-dir-boundary.mjs'
 
 // ─── 判据(纯函数;镜像测试直接 import 这里,禁止在测试里抄第二份)───────────
-export const FLAG_PRUNE_NOW = '--prune-now'
-export const FLAG_DRY_RUN = '--dry-run'
+const FLAG_PRUNE_NOW = '--prune-now'
+const FLAG_DRY_RUN = '--dry-run'
 
 /**
  * gc 参数的唯一出口。两档的差别只有一处,但方向不可混:
  * `--prune=never` 仍会把不可达的散落对象打进 cruft pack ⇒ 空间收益照常,而内容一个不删;
  * `--prune=now` 才销毁,且只允许在 decideGcRun() 放行后到达这里。
  */
-export function gcArgsFor({ destructive = false } = {}) {
+function gcArgsFor({ destructive = false } = {}) {
   return destructive ? ['gc', '--prune=now'] : ['gc', '--prune=never']
 }
 
@@ -58,7 +58,7 @@ export function gcArgsFor({ destructive = false } = {}) {
  * 破坏性档因此只有在"三项都量到了、且都是空"时才放行 —— 拿一把量不到的尺子去授权销毁,
  * 是本仓反复记过的那一型(§5e"失败必须响"、守门 117/118"把没判写成判过了")。
  */
-export function preconditionViolations({
+function preconditionViolations({
   statusLines = null,
   stashLines = null,
   unbackedHashes = null,
@@ -94,7 +94,7 @@ export function preconditionViolations({
 /**
  * 落地决定。refuse 时必须逐条点名并带 remedy —— "拒绝而不说清缺哪一条"等于给用户一条跑不通的出路。
  */
-export function decideGcRun({ destructive = false, violations = [], undetermined = [] } = {}) {
+function decideGcRun({ destructive = false, violations = [], undetermined = [] } = {}) {
   if (!destructive) {
     return {
       action: 'gc',
@@ -116,7 +116,7 @@ export function decideGcRun({ destructive = false, violations = [], undetermined
 }
 
 /** 把 git 输出的行清单取成数组;取不到(异常)由调用方传 null 落"未判定"。 */
-export function toLines(text) {
+function toLines(text) {
   if (typeof text !== 'string') return null
   return text
     .split('\n')
@@ -132,7 +132,7 @@ export function toLines(text) {
  *  - 其它 rc / rc=1 却找不到头 / 头后一行不是完整 oid ⇒ `null` = 未判定
  * 刻意把"没头"分成两种结论:把它一律读成 `[]` 会让前置在最危险的情况下放行(门异常退出 = 没量到)。
  */
-export function parseUnbackedList(stdoutText, exitCode) {
+function parseUnbackedList(stdoutText, exitCode) {
   if (typeof stdoutText !== 'string') return null
   if (exitCode !== 0 && exitCode !== 1) return null
   const lines = stripAnsi(stdoutText)
@@ -294,14 +294,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = {
-  run,
-  gcArgsFor,
-  preconditionViolations,
-  decideGcRun,
-  parseUnbackedList,
-  toLines,
-  FLAG_PRUNE_NOW,
-  FLAG_DRY_RUN,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

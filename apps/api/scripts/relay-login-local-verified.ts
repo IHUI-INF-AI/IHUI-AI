@@ -118,7 +118,7 @@ export const TEMPLATE_FALLBACK_PROVIDERS: ReadonlySet<string> = new Set([
  * 该池票是否采到会话模板(读 secretsEnc 解密后的 sessionTemplate)。
  * 解不开/无 secretsEnc 一律按「缺失」:失效方向是多提示一次,不是漏提示。
  */
-export function hasSessionTemplate(row: PoolRowLike): boolean {
+function hasSessionTemplate(row: PoolRowLike): boolean {
   try {
     const template = decryptAccountCredentials(row).secrets.sessionTemplate
     return (
@@ -133,7 +133,7 @@ export function hasSessionTemplate(row: PoolRowLike): boolean {
 }
 
 /** 模板缺失告警(人类可读行与 --json 的 notes 同一份文案) */
-export function templateMissingNote(providerCode: string): string {
+function templateMissingNote(providerCode: string): string {
   return (
     '模板缺失:该票没采到会话模板,写回腿会直接拒绝(不再沿用本机旧号资料)。' +
     `补法:node apps/api/node_modules/tsx/dist/cli.mjs apps/api/scripts/relay-backfill-session-template.ts --apply --provider ${providerCode}` +
@@ -198,7 +198,7 @@ export interface VerifiedSwitchResult {
   notes: string[]
 }
 
-export async function runVerifiedSwitch(opts: {
+async function runVerifiedSwitch(opts: {
   provider: string
   uid?: string
   dryRun?: boolean
@@ -498,7 +498,7 @@ export async function runVerifiedSwitch(opts: {
   }
 }
 
-export function argValue(argv: string[], flag: string): string | undefined {
+function argValue(argv: string[], flag: string): string | undefined {
   const idx = argv.indexOf(flag)
   if (idx === -1) return undefined
   return argv[idx + 1]
@@ -520,14 +520,14 @@ interface MainIo {
  * 都会让子进程活到被外层超时杀掉(2026-10-31 实测失败分支 120s 不退)。
  * 先写 stderr 再 exit,与 relay-account-import / relay-minimax-session-sync 同款写法。
  */
-export function exitWith(code: number, message: string | null, io: MainIo = {}): void {
+function exitWith(code: number, message: string | null, io: MainIo = {}): void {
   const exit = io.exit ?? process.exit
   const write = io.write ?? ((text: string) => void process.stderr.write(text))
   if (message) write(message.endsWith('\n') ? message : `${message}\n`)
   exit(code)
 }
 
-export function main(argv: string[], io: MainIo = {}): number {
+function main(argv: string[], io: MainIo = {}): number {
   const provider = argValue(argv, '--provider')
   if (!provider) {
     exitWith(

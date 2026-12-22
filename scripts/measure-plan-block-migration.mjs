@@ -76,10 +76,10 @@ const LEDGER_DOC = 'PROJECT_PLAN.md'
  * 用 `####` 会把子分区当块(把同一区块内的正常分区误报成搬移)。
  * 标题前有缩进的不算标题(markdown 语义:缩进 `#` 是代码块内容)。
  */
-export const BLOCK_HEADING_RE = /^### (.*)$/
+const BLOCK_HEADING_RE = /^### (.*)$/
 
 /** 逐行扫出「每条复选框行属于哪个 `###` 区块」。返回 `[{line, state, raw, block}]`。 */
-export function rowsWithBlocks(content) {
+function rowsWithBlocks(content) {
   const lines = String(content).split(/\r?\n/)
   const parsed = parseTaskRows(content)
   // parseTaskRows 已按 `\r?\n` 切行并给出行号 ⇒ 行号可与本处切分对齐;
@@ -200,7 +200,7 @@ export function measureMixedSplit(content) {
  *            verbatimCross, annotatedCross, divergentCross, rowsWithoutKey, notes[]}`
  *          `ok:false` 时其余计数一律 `null`(不是 0)。
  */
-export function measureBlockMigration(content) {
+function measureBlockMigration(content) {
   if (typeof content !== 'string')
     return {
       ok: false,
@@ -620,7 +620,6 @@ function selfTest() {
   console.log(`\n跨区块量表自检:${pass} 通过 / ${fail} 失败`)
   return fail ? 1 : 0
 }
-
 
 function main() {
   const argv = process.argv.slice(2)

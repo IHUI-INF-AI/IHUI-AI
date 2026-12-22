@@ -10,7 +10,7 @@ import { semanticIconName } from '@/components/LineIcon/semantic-icons'
 import { rpx } from '@/utils/rpx'
 import { taroSpacing } from '@ihui/design-tokens'
 
-export interface ModelTypeConfig {
+interface ModelTypeConfig {
   type: ModelType
   label: string
   /** LineIcon 图标名(对齐 RN 端 lucide 图标体系,随主题着色) */

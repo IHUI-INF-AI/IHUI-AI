@@ -290,7 +290,7 @@ function looksLikeRegexStart(src, i) {
  * 提取函数:返回 [{ name, body, params }]。
  * 只认两种声明形态,`export` 前缀不影响 —— 名字取声明名。
  */
-export function extractFunctions(src) {
+function extractFunctions(src) {
   const out = []
   const seen = new Set()
   const push = (name, params, bodyStart, bodyEnd) => {
@@ -332,7 +332,7 @@ export function extractFunctions(src) {
 }
 
 /** 扫全仓,返回按"归一化函数体 + 参数个数"分桶后跨文件的重复组。 */
-export function scan(root = ROOT, { minChars = 40 } = {}) {
+function scan(root = ROOT, { minChars = 40 } = {}) {
   const buckets = new Map()
   for (const abs of listFiles(root)) {
     const rel = path.relative(root, abs).split(path.sep).join('/')
@@ -365,7 +365,7 @@ export function scan(root = ROOT, { minChars = 40 } = {}) {
 }
 
 /** 打印报告。 */
-export function report(groups, { json = false } = {}) {
+function report(groups, { json = false } = {}) {
   if (json) {
     console.log(JSON.stringify(groups, null, 2))
     return groups.length
@@ -493,7 +493,7 @@ const GATE_BOILERPLATE_NAMES = [
   'resolveRootArg',
 ]
 
-export function scanGateBoilerplate(root) {
+function scanGateBoilerplate(root) {
   const dir = path.join(root, 'scripts')
   let names
   try {
@@ -560,7 +560,7 @@ function ratchetPath(root) {
   return path.join(root, RATCHET_BASELINE_REL)
 }
 
-export function readRatchetBaseline(root) {
+function readRatchetBaseline(root) {
   try {
     return JSON.parse(fs.readFileSync(ratchetPath(root), 'utf8'))
   } catch {
@@ -568,7 +568,7 @@ export function readRatchetBaseline(root) {
   }
 }
 
-export function writeRatchetBaseline(root, groups, minChars) {
+function writeRatchetBaseline(root, groups, minChars) {
   const abs = ratchetPath(root)
   fs.mkdirSync(path.dirname(abs), { recursive: true })
   fs.writeFileSync(

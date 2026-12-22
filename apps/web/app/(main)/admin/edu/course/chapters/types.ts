@@ -7,7 +7,7 @@ export interface Lesson {
   title: string
 }
 
-export interface Section {
+interface Section {
   id: string
   title: string
   duration: number

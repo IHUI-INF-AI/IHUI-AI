@@ -31,7 +31,7 @@ import { PageShell } from '../../components/PageShell'
  */
 export type MemberPrefs = Record<string, boolean>
 
-export interface MemberSettingsScreenProps {
+interface MemberSettingsScreenProps {
   t: (key: string, vars?: Record<string, string | number>) => string
   notifications: MemberPrefs
   privacy: MemberPrefs

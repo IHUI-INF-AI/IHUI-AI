@@ -51,7 +51,7 @@ import { describeFlagToken, flagValue } from './lib/flag-value.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const MAX_LEN = 400
 /** 规格 §4.3:每批 ≤40 行(与 `strip-stale-closed-rows` 的批量口径同)。 */
-export const MAX_BATCH = 40
+const MAX_BATCH = 40
 const DROP_REL = path.join('.ihui-agent', 'state', 'plan-row-drop.jsonl')
 /** `--emit` 不给路径时的默认落点(票面:G-965 的 outFile 默认落 `.ihui-agent/state/`,永不写台账)。 */
 const DEFAULT_EMIT_REL = path.join('.ihui-agent', 'state', 'plan-fields-project-replace.json')
@@ -95,7 +95,7 @@ function cutOwnerProse(rest, owner) {
  *  `claim` 只取**标记本身**(不含列位):投影会在复选框与租约之间插进标头,牌的文字一字不变、
  *  列位必然挪 —— 守恒器物比的也正是 `.mark`(见 `assertRowRewriteConservation`),比列位会把
  *  合法投影判成"代摘他人认领"。 */
-export function dimsOf(line) {
+function dimsOf(line) {
   return {
     key: keyOfRow(line),
     composite: compositeKeyOf(line),
@@ -130,7 +130,7 @@ function validateRewrite(line, candidate, rec) {
   return { ok: true, dims }
 }
 
-export function planRow(line, rec, { maxLen = MAX_LEN } = {}) {
+function planRow(line, rec, { maxLen = MAX_LEN } = {}) {
   const want = renderHeader(rec)
   const informative =
     String(rec.owner ?? '').trim() !== '' || String(rec.blocking ?? '').trim() !== ''
@@ -227,7 +227,7 @@ export function planRow(line, rec, { maxLen = MAX_LEN } = {}) {
  * 三者都不是投影候选:没有"当前行"就没有可改写的对象,故一律计入未判定、只报数。
  * `rowKeys` 必须由调用方用 `fieldsFor` 同一口径取(含 `T:` 兜底),本层不另拼一份键。
  */
-export function leftoverOf({ rowKeys = new Set(), records = [], orphans = [] } = {}) {
+function leftoverOf({ rowKeys = new Set(), records = [], orphans = [] } = {}) {
   const idOf = (key) => {
     const i = String(key ?? '').indexOf('#')
     return i < 0 ? null : key.slice(0, i)
@@ -264,7 +264,7 @@ export function leftoverOf({ rowKeys = new Set(), records = [], orphans = [] } =
 }
 
 /** 候选行长度分布(票面要的"预计长度分布";分档边界就是 200/400/800 三档)。 */
-export function lengthBuckets(list) {
+function lengthBuckets(list) {
   const b = { le200: 0, le400: 0, le800: 0, gt800: 0 }
   for (const r of list ?? []) {
     if (r.len <= 200) b.le200++
@@ -302,7 +302,7 @@ function unbalancedParens(s) {
  * 留着就是恒红源 ⇒ 允许摘除(走 planRow 的摘除档,同一套守恒断言)。
  * @returns {'strip'|'hold'|'nothing'} strip=可摘(仅 malformed) / hold=不动并点名 / nothing=无标头可管
  */
-export function noRecordVerdict(line) {
+function noRecordVerdict(line) {
   const hp = parseHeader(line)
   if (hp.malformed) return 'strip'
   if (hp.rec) return 'hold'
@@ -327,7 +327,7 @@ export function noRecordVerdict(line) {
  *
  * 失效方向:除 `self-healable` 外一律**不自动补** —— "没有记录"从不被读成"记录说没有归属"。
  */
-export function noRecordKind(line) {
+function noRecordKind(line) {
   const key = compositeKeyOf(line)
   if (!key) return keyOfRow(line) ? 'key-degenerate' : 'keyless'
   if (extractFromLine(line)) return 'self-healable'
@@ -344,7 +344,7 @@ const NO_RECORD_WHY = {
 }
 
 /** 全量规划:台账面 ⊕ 同轮侧车面 ⇒ 三类读数。纯 IO 只在这一个出口里发生。 */
-export function planAll({ root = ROOT, face = 'head', maxLen = MAX_LEN } = {}) {
+function planAll({ root = ROOT, face = 'head', maxLen = MAX_LEN } = {}) {
   const doc = readPlan(root, face)
   const side = readFieldsFace(root, face)
   if (side.undetermined) return { undetermined: true, why: side.why ?? '(未点名原因)' }
@@ -508,7 +508,7 @@ function reportPlan(p, { limit, showSkip }) {
 }
 
 /** `--batch` 解析:未给 ⇒ 10;非 1..MAX_BATCH 整数 ⇒ null(交给 main 报用法错)。 */
-export function parseBatchArg(argv, fallback = 10) {
+function parseBatchArg(argv, fallback = 10) {
   const at = argv.indexOf('--batch')
   if (at < 0) return fallback
   const n = Number(argv[at + 1])
@@ -517,7 +517,7 @@ export function parseBatchArg(argv, fallback = 10) {
 
 /** 出件:整行替换档 + 旧形态摘除声明(声明必须在落地前就在位,门 71 与收编器都读它)。
  *  `opts.root/dropRel` 只为测试注入临时落点;生产调用一律用默认根,不得拿它绕开正式状态文件。 */
-export function emit(p, jsonPath, batch, { root = ROOT, dropRel = DROP_REL } = {}) {
+function emit(p, jsonPath, batch, { root = ROOT, dropRel = DROP_REL } = {}) {
   const take = p.rewrite.slice(0, batch)
   if (take.length === 0) {
     console.log('本轮没有可投影的行 ⇒ 不出件(空替换档会让活文档器物报"未命中"而不是"没活")')

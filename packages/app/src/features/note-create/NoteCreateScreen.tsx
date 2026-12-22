@@ -24,7 +24,6 @@ import { TextField } from '../../components/TextField'
 
 import { Button, Switch } from '@ihui/ui-native'
 /** 笔记创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理) */
-export type { NoteCreateScreenProps }
 
 export function NoteCreateScreen({
   t,

@@ -6,15 +6,7 @@ import { useMemo } from 'react'
 import { X } from 'lucide-react-native'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type {
-  ModelEditAudience,
-  ModelEditBaseInfo,
-  ModelEditFieldValues,
-  ModelEditOption,
-  ModelEditPayCycle,
-  ModelEditScreenProps,
-  ModelEditSaleType,
-} from '../../types'
+import type { ModelEditScreenProps, ModelEditSaleType } from '../../types'
 
 import {
   STROKE_WIDTH,
@@ -42,15 +34,6 @@ import {
   BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
 /** 模型编辑共享屏 — props 注入式表单型跨端组件 */
-export type {
-  ModelEditAudience,
-  ModelEditBaseInfo,
-  ModelEditFieldValues,
-  ModelEditOption,
-  ModelEditPayCycle,
-  ModelEditScreenProps,
-  ModelEditSaleType,
-}
 
 /** 售卖方式选项(label 通过 i18n 注入) */
 const SALE_TYPE_OPTIONS: { id: ModelEditSaleType; labelKey: string }[] = [

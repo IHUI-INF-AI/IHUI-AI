@@ -23,7 +23,6 @@ import { PageShell } from '../../components/PageShell'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 /** 分佣计划/Props 类型 re-export(单一来源 @ihui/types) */
-export type { EarnCommissionScreenProps }
 
 /** 规则文案键:与端内 pages/distribution/plan/index 同一套键(rule1..rule4),值逐字一致 */
 const RULE_KEYS = [

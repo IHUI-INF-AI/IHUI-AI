@@ -54,7 +54,7 @@ const PY_LINE_BOUNDARY =
  * **后端真实语义**:llm.py 走的是 Python 的 `splitlines()`。两侧不一致时,前端降级
  * 聚合出的 `linesAdded` 会与后端聚合的那一条对不上,而两者显示在同一个位置。
  */
-export function pySplitLines(text: string): string[] {
+function pySplitLines(text: string): string[] {
   const parts = text.split(PY_LINE_BOUNDARY)
   // Python 语义:末尾换行不产生额外空行(非 splitlines 版 JS split 会留一个尾空段)
   if (parts.length > 0 && parts[parts.length - 1] === '') parts.pop()
@@ -62,7 +62,7 @@ export function pySplitLines(text: string): string[] {
 }
 
 /** 「数全部行」出口。要按 diff 前缀数改动行请用 `calculateAddedLines`/`calculateDeletedLines`。 */
-export function pyLineCount(text: string): number {
+function pyLineCount(text: string): number {
   return pySplitLines(text).length
 }
 
@@ -79,18 +79,6 @@ type ToolCallArgs = Record<string, unknown> | undefined
  * 分支**次序**也是口径的一部分(diff → content → new_string):同一条 args 里同时有
  * `diff` 与 `content` 时取 `diff`。改次序等于改后端,必须同步 llm.py。
  */
-export function calculateAddedLines(args: ToolCallArgs): number {
-  if (!args) return 0
-  const diff = args['diff']
-  if (typeof diff === 'string' && diff) {
-    return pySplitLines(diff).filter((l) => l.startsWith('+') && !l.startsWith('+++')).length
-  }
-  const content = args['content']
-  if (typeof content === 'string' && content) return pyLineCount(content)
-  const newString = args['new_string']
-  if (typeof newString === 'string' && newString) return pyLineCount(newString)
-  return 0
-}
 
 /**
  * 从单个 tool_call 的 args 提取删除行数 —— 与 llm.py `calculate_deleted_lines` 逐条同口径:
@@ -102,14 +90,5 @@ export function calculateAddedLines(args: ToolCallArgs): number {
  * 注意后端这一条**没有** `content` 分支(整文件覆盖不算删除),所以它与
  * `calculateAddedLines` 不是对称的 —— 看着像漏写,实际是定稿语义,不得"顺手补齐"。
  */
-export function calculateDeletedLines(args: ToolCallArgs): number {
-  if (!args) return 0
-  const diff = args['diff']
-  if (typeof diff === 'string' && diff) {
-    return pySplitLines(diff).filter((l) => l.startsWith('-') && !l.startsWith('---')).length
-  }
-  const oldString = args['old_string']
-  if (typeof oldString === 'string' && oldString) return pyLineCount(oldString)
-  return 0
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

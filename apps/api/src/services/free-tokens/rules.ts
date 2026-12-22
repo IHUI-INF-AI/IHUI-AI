@@ -24,7 +24,7 @@ import { createHash } from 'node:crypto'
 import { toZone } from '../../utils/timezone-utils.js'
 
 /** 业务时区：所有「今天」「本周」「本月」的边界都按北京时间算。 */
-export const BIZ_TZ = 'Asia/Shanghai'
+const BIZ_TZ = 'Asia/Shanghai'
 
 /** 1 美元折人民币。厂商改价或汇率大动时改这里一处即可。 */
 const USD_TO_CNY = 6.65

@@ -332,7 +332,7 @@ export const ACTION_EXEMPTIONS = Object.freeze({
  * 只登记**票级**(行里带 ticketKey)的两处;`runner-preflight-${state}` 那族是轮级留痕
  * (行里没有 ticketKey),`attemptsSinceProgress` 的按票过滤天然看不见它们,不参与本锁。
  */
-export const TEMPLATE_ACTION_SITES = Object.freeze({
+const TEMPLATE_ACTION_SITES = Object.freeze({
   'artifact-manifest-${state}': {
     source: 'lib/ticket-artifacts.mjs',
     unionVar: 'ARTIFACT_MANIFEST_STATES',
@@ -562,7 +562,7 @@ export function lastNonProgressHoldAt(ledger, key) {
  * 0.5 / 0.9 / 4.7 / 5.8 / 8.8 / 10.7 / 12.5 / 42.9 / 48.9 / 322.1 分钟(中位 10.7,双峰),
  * 按墙钟设阈值会把"调度器被别的席位挤"读成停摆,或反过来把真停摆掩在长间隔里。
  */
-export const FACE_ROUND_TERMINAL_ACTIONS = Object.freeze([
+const FACE_ROUND_TERMINAL_ACTIONS = Object.freeze([
   'runner-face-stale-disk',
   'runner-face-undetermined',
 ])
@@ -633,9 +633,9 @@ export function parkedRoundAlreadyAnnounced(rows, sinceTs) {
  * 任何一次真派发(dispatched)或别的终局行同样断链 —— 供给恢复即刻归零。
  */
 export const SUPPLY_STALL_ROUND_ACTIONS = Object.freeze(['no-whitelist-hit', 'no-open-tickets'])
-export const SUPPLY_STALL_KIND_UNKNOWN = 'unknown'
+const SUPPLY_STALL_KIND_UNKNOWN = 'unknown'
 
-export function supplyStallKindOf(row) {
+function supplyStallKindOf(row) {
   if (!row || typeof row !== 'object') return SUPPLY_STALL_KIND_UNKNOWN
   const action = String(row.action ?? '')
   if (!SUPPLY_STALL_ROUND_ACTIONS.includes(action)) return null
@@ -704,7 +704,7 @@ export function decideSupplyStall(rows, { streakN = 6, now = Date.now() } = {}) 
  * 按串去重的通用出口(RP-66 那一枚同一条判序,这里只做"动作名可传")。
  * 键 = 串首时刻:同一串只喊一次,断裂后重新攒够是新串 ⇒ 会再喊(第二次断档同样是事故)。
  */
-export function parkedRoundAlreadyAnnouncedBy(rows, action, sinceTs) {
+function parkedRoundAlreadyAnnouncedBy(rows, action, sinceTs) {
   if (!sinceTs) return false
   const list = Array.isArray(rows) ? rows : []
   for (let i = list.length - 1; i >= 0; i--) {

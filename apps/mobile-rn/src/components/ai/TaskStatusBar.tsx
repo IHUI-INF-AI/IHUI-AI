@@ -26,7 +26,7 @@ import type { PlanStepItem, ToolCallItem } from '../../utils/chat-render-model'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
 
-export interface TaskStatusBarProps {
+interface TaskStatusBarProps {
   /** 最后一条带 planSteps 的 assistant 消息的步骤快照(plan_updated 权威整体替换) */
   planSteps: readonly PlanStepItem[]
   /** 同消息级 toolCalls(由共享层折叠出文件变更统计) */

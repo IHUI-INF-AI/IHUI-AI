@@ -28,7 +28,7 @@ import { EmptyState } from '@ihui/rn-app'
 import { useI18n } from '../../i18n'
 
 import { AppImage } from '@ihui/ui-native'
-export interface EmptyProps {
+interface EmptyProps {
   text?: string
   /**
    * emoji 字符、图片 URL(http/https 开头)、lucide 图标组件,或**已渲染好的图标节点**。

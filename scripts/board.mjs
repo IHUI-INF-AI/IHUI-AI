@@ -34,37 +34,36 @@ import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { unicodeLength as textLength } from './lib/script-utils.mjs'
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const BOARD_DIR = process.env.IHUI_BOARD_DIR
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const BOARD_DIR = process.env.IHUI_BOARD_DIR
   ? path.resolve(process.env.IHUI_BOARD_DIR)
   : path.join(ROOT, '.ihui-agent', 'board')
-export const MAX_CHARS = 1200
-export const DEFAULT_CHANNELS = ['general', 'api-web', 'autonomy']
+const MAX_CHARS = 1200
+const DEFAULT_CHANNELS = ['general', 'api-web', 'autonomy']
 const CHANNEL_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/
 const ACTOR_RE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/
 const MENTION_RE = /@([A-Za-z0-9][A-Za-z0-9_-]{1,31})/g
 
-export function assertChannel(channel) {
+function assertChannel(channel) {
   if (!CHANNEL_RE.test(String(channel ?? ''))) throw new Error(`频道名非法(只收小写字母/数字/-/_,≤32):${channel}`)
   return channel
 }
 
-export function assertActor(actor) {
+function assertActor(actor) {
   if (!ACTOR_RE.test(String(actor ?? ''))) throw new Error(`发言者名非法(字母数字._:- ,≤64):${actor}`)
   return actor
 }
 
 /** 按码点数,不按 UTF-16 码元 —— 一个 emoji 不该算两个字。 */
-export { textLength }
 
-export function assertText(text) {
+function assertText(text) {
   const t = String(text ?? '').trim()
   if (!t) throw new Error('帖子正文为空')
   if (textLength(t) > MAX_CHARS) throw new Error(`帖子 ${textLength(t)} 字,超过上限 ${MAX_CHARS}`)
   return t
 }
 
-export function parseMentions(text) {
+function parseMentions(text) {
   const out = []
   for (const m of String(text ?? '').matchAll(MENTION_RE)) if (!out.includes(m[1])) out.push(m[1])
   return out
@@ -106,7 +105,7 @@ function ensureDirs() {
 }
 
 /** 跨进程追加锁:目录创建是原子的;持锁超过 15s 视为 stale(上一次进程崩了),清掉重来。 */
-export function withLock(fn) {
+function withLock(fn) {
   ensureDirs()
   const lock = path.join(BOARD_DIR, '.lock')
   const deadline = Date.now() + 3000
@@ -135,7 +134,7 @@ export function withLock(fn) {
   }
 }
 
-export function post({ channel, from, text, now = new Date() }) {
+function post({ channel, from, text, now = new Date() }) {
   const ch = assertChannel(channel)
   const actor = assertActor(from)
   const body = assertText(text)
@@ -171,7 +170,7 @@ export function readChannel(channel, { limit = 0 } = {}) {
   return limit > 0 ? rows.slice(-limit) : rows
 }
 
-export function listChannels() {
+function listChannels() {
   ensureDirs()
   return readdirSync(BOARD_DIR, { withFileTypes: true })
     .filter((e) => e.isFile() && e.name.endsWith('.jsonl'))
@@ -184,7 +183,7 @@ function cursorPath(actor) {
   return path.join(BOARD_DIR, '.cursors', `${actor}.json`)
 }
 
-export function readCursor(actor) {
+function readCursor(actor) {
   const p = cursorPath(actor)
   if (!existsSync(p)) return { lastTs: '', lastId: '' }
   try {
@@ -201,7 +200,7 @@ function gt(row, cursor) {
   return String(row.id) > cursor.lastId
 }
 
-export function inbox({ for: actor, advance = false, channels = listChannels(), limitPerChannel = 0 }) {
+function inbox({ for: actor, advance = false, channels = listChannels(), limitPerChannel = 0 }) {
   const cursor = readCursor(actor)
   const messages = []
   for (const ch of channels) {

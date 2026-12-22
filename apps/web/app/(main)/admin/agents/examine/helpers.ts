@@ -9,7 +9,7 @@ import type { ExamineForm, Examine } from './types'
 export const PAGE_SIZE = 10
 export const WS_URL = process.env.NEXT_PUBLIC_WS_CHAT_URL || '/ws/chat'
 
-export const STATUS_MAP: Record<number, string> = { 0: '待提交', 1: '审核中', 2: '已通过' }
+const STATUS_MAP: Record<number, string> = { 0: '待提交', 1: '审核中', 2: '已通过' }
 
 export const STATUS_STYLE: Record<number, string> = {
   0: TONE.amber,

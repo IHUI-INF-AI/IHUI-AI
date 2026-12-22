@@ -19,7 +19,7 @@ import { fetchApi } from '@/lib/api'
  */
 
 /** 单个 task(勾选态 pending/done/blocked) */
-export interface PlanTask {
+interface PlanTask {
   task_id: string
   order: number
   title: string

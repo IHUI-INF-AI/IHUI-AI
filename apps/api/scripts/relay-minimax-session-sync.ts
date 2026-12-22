@@ -118,7 +118,7 @@ const RENEWING_CLIENT_AUTH = new Set(['authenticated', 'refreshing'])
  * 可续态 ⇒ false(放行);已知死态(anonymous/logging_out/expired/error…)⇒ true
  * ⇒ runSync 对全部账号只记 skip、不写凭证列、不拨心跳。
  */
-export function clientAuthDeadOf(status: string | null | undefined): boolean {
+function clientAuthDeadOf(status: string | null | undefined): boolean {
   const s = typeof status === 'string' ? status.trim() : ''
   return s !== '' && !RENEWING_CLIENT_AUTH.has(s)
 }
@@ -180,12 +180,12 @@ interface MinimaxSyncSummary {
 }
 
 /** 凭据取值:accessToken 优先,token 为手写别名 */
-export function tokenOf(acc: MinimaxSyncCandidate): string {
+function tokenOf(acc: MinimaxSyncCandidate): string {
   return cstr(acc.accessToken) || cstr(acc.token)
 }
 
 /** 到期时刻:显式 ISO 优先,其次 mcode 的 expiresAtMs(上游给的真值) */
-export function expiryOf(acc: MinimaxSyncCandidate): Date | null {
+function expiryOf(acc: MinimaxSyncCandidate): Date | null {
   const iso = parseIso(acc.expiresAt)
   if (iso) return iso
   const ms =
@@ -194,13 +194,13 @@ export function expiryOf(acc: MinimaxSyncCandidate): Date | null {
 }
 
 /** 导入期落进 secretsEnc 的 recordKey(轮换前后不变,本机 2026-10-31 实证) */
-export function recordKeyOfSecrets(secrets: Record<string, unknown> | null): string | null {
+function recordKeyOfSecrets(secrets: Record<string, unknown> | null): string | null {
   const key = cstr(secrets?.['recordKey'])
   return key === '' ? null : key
 }
 
 /** 记录键的人读短名:leveldb 键分隔符后的账号哈希尾 8 位(非凭据,可进日志) */
-export function recordKeyLabel(recordKey: string | null | undefined): string {
+function recordKeyLabel(recordKey: string | null | undefined): string {
   const key = cstr(recordKey)
   if (!key) return '(无 recordKey)'
   const tail = key.split('\u0000').pop() ?? key
@@ -211,7 +211,7 @@ export function recordKeyLabel(recordKey: string | null | undefined): string {
  * 池面身份匹配(纯函数):uid 精确命中优先,其次按 secrets.recordKey 命中。
  * 命中 null ⇒ 池内没有这枚号(由调用方走 importAccounts 自动入池)。
  */
-export function matchPoolRow(
+function matchPoolRow(
   rows: ReadonlyArray<PoolRowSlice>,
   candidate: { uid?: string | null; recordKey?: string | null },
 ): PoolRowSlice | null {
@@ -257,7 +257,7 @@ function pickTargetRow(
  * 为什么必须拒:`importAccounts` 重算的 uid 是 `auto:sha256(recordKey:token)`,与点名的那个
  * 不是同一个 —— 落进去就是「操作者以为写进了 A 行,实际多出一行孤儿票」。
  */
-export function namedMissRejection(
+function namedMissRejection(
   uidIn: string | null | undefined,
   decision: { kind: string },
 ): RowOutcome | null {
@@ -276,7 +276,7 @@ export function namedMissRejection(
  * 键位与手动导入(Web/CLI)同一形状:token←accessToken、到期←expiresAtMs、其余进 secretsEnc。
  * 刻意不给 uid/name —— uid 判据与统一名都交服务端单源(mapMinimaxImport / resolveRelayAccountName)。
  */
-export function buildMinimaxAutoImportInput(acc: MinimaxSyncCandidate): ImportAccountInput | null {
+function buildMinimaxAutoImportInput(acc: MinimaxSyncCandidate): ImportAccountInput | null {
   const token = tokenOf(acc)
   if (!token) return null
   const input: Record<string, unknown> = { accessToken: token }
@@ -311,7 +311,7 @@ export function buildMinimaxAutoImportInput(acc: MinimaxSyncCandidate): ImportAc
  * - down / degraded / 有刷新失败计数 / 被临时摘除 ⇒ 放回 unknown + 清零失败面
  *   (与巡检"刷新成功"分支同形;minimax 无刷新能力,不这么做这行永远回不来)。
  */
-export function revivePatchOf(
+function revivePatchOf(
   pool: { healthStatus: string; refreshFailureCount: number; tempUnschedulable: boolean },
   clientExpiresAt: Date | null,
   now: Date,
@@ -337,7 +337,7 @@ export function revivePatchOf(
  * secrets 合并补丁(纯函数):以既有为底,只覆盖本次确实提供的键(region/clientId/…)。
  * 无变化 ⇒ null(不产生无意义写);既有坏档 ⇒ 以本次重建。
  */
-export function buildSecretsPatch(
+function buildSecretsPatch(
   existing: Record<string, unknown> | null,
   acc: MinimaxSyncCandidate,
 ): Record<string, unknown> | null {
@@ -408,7 +408,7 @@ async function loadPoolRows(): Promise<{ rows: PoolRowSlice[]; undecryptable: nu
   return { rows, undecryptable }
 }
 
-export async function runSync(payloadText: string, dryRun: boolean): Promise<MinimaxSyncSummary> {
+async function runSync(payloadText: string, dryRun: boolean): Promise<MinimaxSyncSummary> {
   let payload: MinimaxSyncPayload
   try {
     payload = JSON.parse(payloadText) as MinimaxSyncPayload
@@ -626,7 +626,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Min
   return summary
 }
 
-export async function main(argv: string[]): Promise<number> {
+async function main(argv: string[]): Promise<number> {
   const options = parseArgs(argv)
   if (options.error) {
     process.stderr.write(`❌ ${options.error}\n`)

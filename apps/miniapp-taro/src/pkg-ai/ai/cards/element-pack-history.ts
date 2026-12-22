@@ -39,7 +39,7 @@ const FRAME_KINDS = ['subagent_spawn', 'subagent_progress', 'subagent_end'] as c
 const FRAME_KIND_SET: ReadonlySet<string> = new Set<string>(FRAME_KINDS)
 
 /** spawn 帧(落库形态 camelCase,与 sse-parse 收窄后的 SubagentSpawnEvent 同族) */
-export interface ElementPackSubagentSpawnFrame {
+interface ElementPackSubagentSpawnFrame {
   readonly kind: 'subagent_spawn'
   readonly id: string
   readonly role: string
@@ -48,7 +48,7 @@ export interface ElementPackSubagentSpawnFrame {
 }
 
 /** progress 帧 */
-export interface ElementPackSubagentProgressFrame {
+interface ElementPackSubagentProgressFrame {
   readonly kind: 'subagent_progress'
   readonly id: string
   readonly phase: 'thinking' | 'tool_call' | 'tool_result' | 'output_ready'
@@ -61,7 +61,7 @@ export interface ElementPackSubagentProgressFrame {
 }
 
 /** end 帧 */
-export interface ElementPackSubagentEndFrame {
+interface ElementPackSubagentEndFrame {
   readonly kind: 'subagent_end'
   readonly id: string
   readonly status: 'done' | 'failed'
@@ -69,7 +69,7 @@ export interface ElementPackSubagentEndFrame {
   readonly timestamp: string
 }
 
-export type ElementPackFrame =
+type ElementPackFrame =
   | ElementPackSubagentSpawnFrame
   | ElementPackSubagentProgressFrame
   | ElementPackSubagentEndFrame

@@ -34,7 +34,7 @@ import { FieldError } from '../../components/FieldError'
 import type { TFunction } from '../../types'
 import { useMasterT } from './master-i18n'
 
-export interface MasterLedgerScreenProps {
+interface MasterLedgerScreenProps {
   colorScheme: 'light' | 'dark'
   ledger: MasterLedger
   loading?: boolean

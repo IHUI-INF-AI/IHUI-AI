@@ -41,15 +41,7 @@ import { makeEqRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 // 遮噪层**只有一份实现**,住在 `./lib/code-mask.mjs`(2026-09-28 上收:本文件曾自带一台
 // 认正则的分词器,而 `lib/code-mask.mjs` 里是另一台不认正则的 —— 两台机器一条规则就是本仓
 // 记过最多次的漂移成因(§22c / 守门 103 的"取源只能有一份实现")。上收后本门只留判据。
@@ -65,7 +57,7 @@ import {
 } from './lib/code-mask.mjs'
 import { flagValue } from './lib/flag-value.mjs'
 
-export { blankByMask, blankStrings, maskComments, regexCanStart, scanLiterals, scanSpans }
+export { maskComments }
 // 遮噪**不复用** `check-compaction-denominator.mjs` 的 `markHidden`:那一档连字符串一起抹,
 // 而本门要区分"模块说明符 / git 动词是字符串"(必须保留)与"readFileSync 是调用"(必须抹字符串)。
 // 两处判的不是同一件事 —— 上面 maskComments / blankStrings 各管一层,但共用同一台分词器。
@@ -76,12 +68,12 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const SELF_SKIP = 'HUSKY_SKIP_GATE_FACE_DISCIPLINE'
-export const GATE_GLOB = /^scripts\/(check|scan|guard)[^/]*\.mjs$/
+const SELF_SKIP = 'HUSKY_SKIP_GATE_FACE_DISCIPLINE'
+const GATE_GLOB = /^scripts\/(check|scan|guard)[^/]*\.mjs$/
 /** 本门自己与取材层必然出现这些标识符(判据模式串),按文件名前缀跳过 */
 const SELF_EXEMPT = ['scripts/check-gate-face-discipline.mjs', 'scripts/lib/face-reader.mjs']
 const GIT_TIMEOUT = 120000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
+const readFace = makeFaceReader(GIT_TIMEOUT)
 
 /** 只是"引了这层"的证据 —— **不再单独构成合规**(判序见 classify) */
 const FACE_IMPORT_RE = /from\s*['"][^'"]*lib\/face-reader\.mjs['"]/
@@ -122,7 +114,7 @@ const LAYER_NS_RE =
  * 自检 V14–V18 与本表成对:命中在册出口 ⇒ face;引了封装却不调用 + 自己读盘 ⇒ 仍 loose-fs(红);
  * 引了在册模块的非读取出口 ⇒ 仍 no-content。
  */
-export const FACE_HELPER_MODULES = new Map([
+const FACE_HELPER_MODULES = new Map([
   ['lib/face-scan.mjs', new Set(['readSources'])],
   ['lib/gate-face.mjs', new Set(['readFaceOne', 'readFaceBatch'])],
   [
@@ -224,7 +216,7 @@ const GIT_ENUM_ONLY_CALL_RE =
 const GIT_BLOB_ARG_RE =
   /['"]cat-file['"]|['"]show['"]|--batch(?!-check)|'cat-file-prompt'|['"]grep['"]/
 /** 纯函数:遮噪后的源码里有没有"取 blob 正文"的 git 用法(枚举类调用先剔除)。 */
-export function gitContentReads(maskedCode) {
+function gitContentReads(maskedCode) {
   return GIT_BLOB_ARG_RE.test(maskedCode.replace(GIT_ENUM_ONLY_CALL_RE, ' '))
 }
 /**
@@ -309,7 +301,7 @@ const REPO_ANCHOR_RE = /(?:join|resolve|normalize|dirname|isAbsolute)\s*\([^)]{0
  * 按磁盘读它是**正确行为**,判它红就是把那条决策当漏洞。实测 HEAD 面零个门用
  * `join(ROOT,'deploy',…)` 形态的常量,所以这条排除**不损失任何现有覆盖**(反例见自检 P6)。
  */
-export const REPO_CONTENT_DIRS = [
+const REPO_CONTENT_DIRS = [
   'apps',
   'packages',
   'config',
@@ -329,8 +321,7 @@ const REPO_CONTENT_DIR_RE = new RegExp(
 /** 仓库根上的**被跟踪单文件**(pnpm-lock.yaml / PROJECT_PLAN.md / knip-baseline.json …)。
  *  必须以字母开头且带扩展名 —— 这条同时挡掉 `.ihui-agent/state/`、`.ihui-agent/`(点开头)、
  *  `__gate_result.txt`(下划线开头,CI tee 的运行产物)与任何目录段。 */
-export const REPO_CONTENT_FILE_RE =
-  /^[A-Za-z0-9][A-Za-z0-9._-]*\.(json|ya?ml|md|ts|tsx|js|mjs|cjs|sql)$/
+const REPO_CONTENT_FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(json|ya?ml|md|ts|tsx|js|mjs|cjs|sql)$/
 /** 本规则的读取词汇表:FS_LOOSE_RE 只认 readFileSync,新判据按票面扩到同一族读取(不改旧判据)。 */
 const FS_READ_FNS = ['readFileSync', 'readFile', 'openSync', 'createReadStream']
 const PREJOINED_DECL_RE = /^(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=/gm
@@ -377,7 +368,7 @@ function isRepoContentInitializer(initText, initStrings) {
  * (实测 `const ZH_CN_PATH = path.join(ROOT, messagesPath)` 正是这种),把它们算进来就把"模块级
  * 拼一次的那个常量"稀释成"任何含 ROOT 的 const",而那已经不是本条要钉的形态。
  */
-export function prejoinedRepoConsts(maskedCode, scanned) {
+function prejoinedRepoConsts(maskedCode, scanned) {
   const scanned2 = scanned || scanLiterals(maskedCode)
   const { mask, strings } = scanned2
   const blanked = scanned2.blanked || blankByMask(maskedCode, mask)
@@ -396,7 +387,7 @@ export function prejoinedRepoConsts(maskedCode, scanned) {
 /** ③:内容读取调用的**实参**里出现该常量名。在遮噪后的文本上判(串内的假调用已被清空)。
  *  实参用括号深度配对取,**不**用 `[^)]*` —— 后者遇到 `readFileSync(resolve(BASE_DIR, 'x'))`
  *  这种嵌套会在第一个 `)` 截断,正好漏掉最常见的一手拼法。 */
-export function readsPrejoinedConst(text, names) {
+function readsPrejoinedConst(text, names) {
   if (!names.size) return []
   const hit = []
   for (const fn of FS_READ_FNS) {
@@ -489,7 +480,7 @@ export function classify(rel, src) {
 const RED_KINDS = new Set(['loose-git', 'loose-fs', 'half-wired'])
 
 /** 聚合(纯函数,自检/镜像靠构造输入证明它有牙)。 */
-export function decide({ verdicts, mode, pending = [] }) {
+function decide({ verdicts, mode, pending = [] }) {
   const red = []
   const inherited = []
   const counts = {
@@ -543,13 +534,13 @@ export function decide({ verdicts, mode, pending = [] }) {
  * "已在索引、尚未入 HEAD"的门脚本单列 `pendingInIndex` **逐条报名**:那是别人在飞的交付,
  * 既不算本面射程内的缺陷,也**不得**被读成"这一格不存在"(只报数不判红、不参与退出码)。
  */
-export function listArgsFor(face) {
+function listArgsFor(face) {
   return face === 'staged'
     ? ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z']
     : ['ls-tree', '-r', '--name-only', '-z', 'HEAD']
 }
 
-export function listGates(root, face) {
+function listGates(root, face) {
   const paths = gitRaw(listArgsFor(face), root, { timeout: GIT_TIMEOUT })
     .split('\0')
     .filter(Boolean)
@@ -570,7 +561,7 @@ export function listGates(root, face) {
   return { paths, pendingInIndex }
 }
 
-export function analyze(root, face) {
+function analyze(root, face) {
   const { paths: all, pendingInIndex } = listGates(root, face)
   const mode = face === 'staged' ? 'staged' : 'full'
   // 全量面枚举到 0 道门 ⇒ 判据失效,不得表现为"扫 0 记绿"
@@ -633,7 +624,6 @@ export function analyze(root, face) {
  * **口径照抄枚 380431ffc / 636c28f58 / 8832e73a4,不另发明**):紧邻的下一个 token 必须
  * **存在、非空且不以 `-` 开头**,才算该旗标的值。
  */
-export { flagValue }
 
 /**
  * `--root` 的取值 + 「判不出」的报告形态(2026-09-28 修;**只改形态,判据一字未动**)。
@@ -649,7 +639,7 @@ export { flagValue }
  * Undetermined 约定),所以三条统一收成:值无效 ⇒ exit 2 并点名实得 token;面的基准不对 ⇒ exit 2
  * 并转述 assertRepoRoot 的原话;真正的脚本内部异常仍保留栈(那是 bug,该看得见)。
  */
-export function resolveRootArg(argv) {
+function resolveRootArg(argv) {
   const f = flagValue(argv, '--root')
   if (f.present && !f.valid) {
     const got = f.token === null ? '(其后没有任何参数)' : JSON.stringify(f.token)

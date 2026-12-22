@@ -53,20 +53,20 @@ import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
-export const EXIT = { ok: 0, fail: 1, undetermined: 2 }
-export const OWNER = process.env.IHUI_GH_LEG_OWNER || 'IHUI-INF-AI'
-export const REPO = process.env.IHUI_GH_LEG_REPO || 'IHUI-AI'
-export const LEG_TAG = process.env.IHUI_GH_LEG_TAG || 'mobile-apk-latest'
-export const LATEST_ASSET = 'ihui-ai-latest.apk'
-export const API_HOST = 'api.github.com'
-export const UPLOAD_HOST = 'uploads.github.com'
+const EXIT = { ok: 0, fail: 1, undetermined: 2 }
+const OWNER = process.env.IHUI_GH_LEG_OWNER || 'IHUI-INF-AI'
+const REPO = process.env.IHUI_GH_LEG_REPO || 'IHUI-AI'
+const LEG_TAG = process.env.IHUI_GH_LEG_TAG || 'mobile-apk-latest'
+const LATEST_ASSET = 'ihui-ai-latest.apk'
+const API_HOST = 'api.github.com'
+const UPLOAD_HOST = 'uploads.github.com'
 const UA = 'ihui-mobile-release-gh-leg'
 
-export function legUrl(asset = LATEST_ASSET, { owner = OWNER, repo = REPO, tag = LEG_TAG } = {}) {
+function legUrl(asset = LATEST_ASSET, { owner = OWNER, repo = REPO, tag = LEG_TAG } = {}) {
   return `https://github.com/${owner}/${repo}/releases/download/${tag}/${asset}`
 }
 
-export function versionedAssetName(version, versionCode) {
+function versionedAssetName(version, versionCode) {
   const v = String(version || '').trim()
   if (!v) return null
   const c = versionCode === null || versionCode === undefined || versionCode === '' ? '' : `-${versionCode}`
@@ -74,7 +74,7 @@ export function versionedAssetName(version, versionCode) {
 }
 
 /** 令牌只进内存:环境变量优先,其次 git credential(绝不回显) */
-export function readToken({ env = process.env, gitCred = true } = {}) {
+function readToken({ env = process.env, gitCred = true } = {}) {
   const fromEnv = (env.GITHUB_TOKEN || env.GH_TOKEN || '').trim()
   if (fromEnv) return { token: fromEnv, source: 'env' }
   if (!gitCred) return { token: null, source: 'none' }
@@ -198,7 +198,7 @@ async function headLen(url, timeoutMs = 120000, maxHops = 5) {
   return { status: 0, length: null, location: null, finalUrl: target }
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const opts = { apk: null, version: null, versionCode: null, verify: false, selfTest: false, dryRun: false, withVersioned: false }
   for (let i = 0; i < argv.length; i += 1) {
     const k = argv[i]
@@ -355,5 +355,4 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = { readToken, versionedAssetName, legUrl, parseArgs }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

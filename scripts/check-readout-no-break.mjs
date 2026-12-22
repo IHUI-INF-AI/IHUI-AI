@@ -52,20 +52,20 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitRaw } from './lib/face-reader.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-export const REPO_ROOT = resolve(__dirname, '..')
-export const TARGET_REL = 'apps/web/app/(main)/admin/monitor/wallboard/wallboard-css.ts'
-export const TARGET_VIEW_REL = 'apps/web/app/(main)/admin/monitor/wallboard/wallboard-view.tsx'
+const REPO_ROOT = resolve(__dirname, '..')
+const TARGET_REL = 'apps/web/app/(main)/admin/monitor/wallboard/wallboard-css.ts'
+const TARGET_VIEW_REL = 'apps/web/app/(main)/admin/monitor/wallboard/wallboard-view.tsx'
 /** 每栏格数:号池面板两组各 3 格(实测形态,不是拍的)。 */
-export const CELLS_PER_GROUP = 3
+const CELLS_PER_GROUP = 3
 
 // ─── 判据(纯函数:文本进,违规出)────────────────────────────
-export function parseCellMin(text) {
+function parseCellMin(text) {
   const m = text.match(/--wb-cell-min:\s*(\d+(?:\.\d+)?)px/)
   return m ? Number(m[1]) : null
 }
 
 /** Tailwind gap-N ⇒ N×4px(gap-1.5=6);CSS `gap: Npx` 直接取数。解析不出返回 null。 */
-export function parseGapPx(text, kind) {
+function parseGapPx(text, kind) {
   if (kind === 'split') {
     const m = text.match(/\.wb-split\s*\{[^}]*?gap:\s*(\d+(?:\.\d+)?)px/)
     return m ? Number(m[1]) : null
@@ -76,7 +76,7 @@ export function parseGapPx(text, kind) {
 }
 
 /** 从被审面自身复算 wb-split-c3 应有的容器阈值(content-box 语义,与 @container 一致)。 */
-export function expectedSplitThreshold(text) {
+function expectedSplitThreshold(text) {
   const cellMin = parseCellMin(text)
   const gapCells = parseGapPx(text, 'cells')
   const gapSplit = parseGapPx(text, 'split')
@@ -86,7 +86,7 @@ export function expectedSplitThreshold(text) {
 }
 
 /** 时长读数 = fmtDuration 的「N天N小时」形态(单行需求实测 133-143px,裸档 96 放不下)。 */
-export const DURATION_RE = /fmtDuration/
+const DURATION_RE = /fmtDuration/
 const BIG_NUM_RE = /['"`]([^'"`]*wb-num[^'"`]*)['"`]/g
 const BIG_FONT_RE =
   /(?:text-(?:lg|xl|2xl|3xl|4xl)\b|text-\[(?:1[6-9]|[2-9]\d)(?:\.\d+)?px\]|text-size-(?:subtitle|title|display(?:-[a-z0-9]+)?)\b)/
@@ -99,7 +99,7 @@ function gridClassBefore(text, idx) {
   return m ? m[1] : null
 }
 
-export function judge(text) {
+function judge(text) {
   const v = []
   const u = []
 
@@ -210,19 +210,19 @@ export function judge(text) {
 
 // ─── R8:全仓(web 家族)大字号数值读数必须 nowrap,差值棘轮只拦新增 ───
 /** 射程前缀(§12e:存量 75 处升绝对零容忍 = 恒红门,所以只拦"本次加回来的")。 */
-export const R8_SCOPE_PREFIXES = ['apps/web/', 'packages/ui-react/', 'apps/extension/']
+const R8_SCOPE_PREFIXES = ['apps/web/', 'packages/ui-react/', 'apps/extension/']
 const R8_FILE_RE = /\.(tsx|jsx)$/
 const R8_EXCLUDE = /(\.next|node_modules|\/dist\/|\/build\/|\.test\.|\.spec\.|__tests__)/
 const R8_NUM = /tabular-nums|font-mono|wb-num/
 const R8_BIG_FONT = /(?:text-(?:lg|xl|2xl|3xl|4xl)\b|text-\[(?:1[6-9]|[2-9]\d)(?:\.\d+)?px\])/
 
-export function inR8Scope(p) {
+function inR8Scope(p) {
   const f = p.replace(/\\/g, '/')
   return R8_FILE_RE.test(f) && !R8_EXCLUDE.test(f) && R8_SCOPE_PREFIXES.some((s) => f.startsWith(s))
 }
 
 /** 一枚文件文本里「大字号 + 数值排版」却缺 nowrap 的 class 串(返回行号与原文)。 */
-export function scanClassReadouts(text) {
+function scanClassReadouts(text) {
   const out = []
   const lines = String(text).split('\n')
   for (let i = 0; i < lines.length; i++) {
@@ -243,7 +243,7 @@ export function scanClassReadouts(text) {
  * 只拦"本次把违规加回来";存量逐条报数不判红(§0.5 / §12e)。
  * 基线读不到 ⇒ 未判定(不猜 0,否则等于给下一个改这文件的人判红)。
  */
-export function r8Delta(baselineText, faceText) {
+function r8Delta(baselineText, faceText) {
   if (baselineText === null || baselineText === undefined) return { status: 'unjudged' }
   const before = scanClassReadouts(baselineText).length
   const after = scanClassReadouts(faceText).length
@@ -256,7 +256,7 @@ export function r8Delta(baselineText, faceText) {
  * `:!0` 不是合法 rev ⇒ `git show ':!0:<path>'` 当场 fatal ⇒ 被审面恒取不到 ⇒ exit 2。
  * 实测:`:p` 回正文,`:!0:p` 报 missing。
  */
-export const FACE_REV = { staged: ':', head: 'HEAD:' }
+const FACE_REV = { staged: ':', head: 'HEAD:' }
 
 function gitShow(revPrefix, p, root = REPO_ROOT) {
   try {
@@ -286,7 +286,7 @@ function stagedChanged(root = REPO_ROOT) {
 }
 
 /** R8:只在 --staged 档生效(差值棘轮的"本次"只存在于提交链);其余档显式说明而非静默跳过。 */
-export function runR8(face, readAt, root = REPO_ROOT) {
+function runR8(face, readAt, root = REPO_ROOT) {
   if (face !== 'staged') return { violations: [], notes: ['R8 差值棘轮只在 --staged 档生效(全量档无「本次改动」可言)'] }
   const changed = stagedChanged(root)
   if (changed === null) return { violations: [], unjudged: ['R8 取数面不可用:取不到索引改动清单 ⇒ 未判定'] }
@@ -356,7 +356,7 @@ function readFace(face, root = REPO_ROOT) {
  * 跑一门并返回退出码(不直接 process.exit),`main` 只是它的 argv 绑定。
  * `faceReader` 供镜像测试注入"事故原始写法"(`:!0`)做阴性对照;生产路径不传。
  */
-export function runGate({ root = REPO_ROOT, face = 'head', faceReader = readFace } = {}) {
+function runGate({ root = REPO_ROOT, face = 'head', faceReader = readFace } = {}) {
   const text = faceReader(face, root)
   if (text === null) {
     if (face === 'head') {
@@ -463,7 +463,7 @@ function selfTest() {
 }
 
 /** 取材根:默认按脚本位置推导;`--root=` 只服务面规格的镜像测试。 */
-export function pickRoot(argv) {
+function pickRoot(argv) {
   const a = argv.find((x) => x.startsWith('--root='))
   return a ? resolve(String(a).split('=').slice(1).join('=')) : REPO_ROOT
 }

@@ -58,7 +58,7 @@ import { isRailRowSelected } from '@ihui/shared/ui/chat-workbench-shell-spec'
 import { PANE_CONVERSATION_DRAG_TYPE } from '@ihui/shared/chat/multi-pane'
 import { Tooltip } from '@/components/feedback'
 
-export interface WorkbenchSessionRailProps {
+interface WorkbenchSessionRailProps {
   items: readonly Conversation[]
   selectedId: string | null
   onSelect: (conversationId: string) => void

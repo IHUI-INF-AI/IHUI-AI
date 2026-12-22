@@ -31,7 +31,7 @@ const RECEIPT_DIR = join(ROOT, '.ihui-agent', 'state', 'push-receipts')
 const PENDING_DIR = join(ROOT, '.ihui-agent', 'state', 'push-pending')
 const BLOCKED_FILE = join(ROOT, '.ihui-agent', 'state', 'push-blocked.json')
 
-export function parseLsRemote(text = '') {
+function parseLsRemote(text = '') {
   const line = String(text)
     .split('\n')
     .map((x) => x.trim())
@@ -51,7 +51,7 @@ export function parseLsRemote(text = '') {
  * 代码只剩本机一份，却把整轮记成"自治环失败"。判据要能区分"交付没达成"与
  * "一个远端不可达、另一个已收"，否则备份腿被最脆弱的那条腿拖着一起死。
  */
-export function judgeDual({ local, origin, gitee } = {}) {
+function judgeDual({ local, origin, gitee } = {}) {
   const pendingOf = (o, g) => [...(o === local ? [] : ['origin']), ...(g === local ? [] : ['gitee'])]
   if (!local)
     return { ok: false, code: 'local-unknown', delivered: false, pending: ['origin', 'gitee'] }
@@ -192,7 +192,7 @@ function writePending(sha, payload, dir = PENDING_DIR) {
  * 复核+补推。`run` 可注入，自检不碰真远端。
  * 前置：origin 必须已等于 local；否则说明调用方没跑推送门，直接 blocked。
  */
-export function applyDual({
+function applyDual({
   run = defaultRun,
   now = () => new Date().toISOString(),
   retryWaitMs = 0,

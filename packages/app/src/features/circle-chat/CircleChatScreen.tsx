@@ -23,7 +23,6 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 
 /** 圈子聊天共享屏 — props 注入式跨端组件(wrapper 保留 API 调用,共享层负责渲染+自动滚动) */
-export type { CircleChatMessage, CircleChatScreenProps }
 
 export function CircleChatScreen({
   t,

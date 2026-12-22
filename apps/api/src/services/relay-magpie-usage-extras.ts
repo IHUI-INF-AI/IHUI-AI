@@ -546,10 +546,3 @@ export async function appendReportedUsageForCaller(
   return { id: record.id, row: existingRow ?? row, duplicate: true }
 }
 
-export const __test__ = {
-  storedExtraRecordToUsageRow,
-  normalizeReportedUsageInput,
-  readJsonlRecords,
-  ownerFields,
-  extraRowId,
-}

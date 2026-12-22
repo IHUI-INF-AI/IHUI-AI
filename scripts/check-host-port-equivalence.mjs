@@ -52,7 +52,7 @@ export const PORT_TYPE_DECLARATIONS = {
 }
 
 /** 本表至少覆盖的端口面（任务硬要求）。 */
-export const REQUIRED_PORTS = ['onNavigate', 'onToast', 'onAudio']
+const REQUIRED_PORTS = ['onNavigate', 'onToast', 'onAudio']
 
 function issue(code, detail) {
   return { code, detail }
@@ -285,7 +285,7 @@ export function validateHostPortEquivalence(options = {}) {
   }
 }
 
-export function formatReport(result) {
+function formatReport(result) {
   const lines = []
   if (result.ok) {
     lines.push(
@@ -302,12 +302,7 @@ export function formatReport(result) {
   return lines.join('\n')
 }
 
-export const SUMMARY = { REQUIRED_PORTS, ENTRY_KEYS, RESERVED_KEYS, RESERVED_STATUS }
-
-export const __test__ = {
-  validateHostPortEquivalence,
-  SUMMARY,
-}
+const SUMMARY = { REQUIRED_PORTS, ENTRY_KEYS, RESERVED_KEYS, RESERVED_STATUS }
 
 function parseArgs(argv) {
   const options = { json: false, gate: false, tablePath: undefined, root: undefined }

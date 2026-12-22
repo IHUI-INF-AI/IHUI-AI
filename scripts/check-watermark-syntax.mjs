@@ -68,8 +68,8 @@ import { makeRegistrar } from './lib/selftest-registrant.mjs'
 // 由码点构造字符类:本门源码里**不留**任何 Cf 类不可见字符 —— 文本级批量改写(reflow /
 // prettier / sed / 编码往返)会静默改写它们(§5c 记录的 144 文件 218 处载荷损坏即此),
 // 而字面写死的判据源码自己就是靶子。运行时字符类与旧斜杠写法逐字符等价。
-export const INVISIBLE_CODEPOINTS = [0x200b, 0x200c, 0x200d, 0x2060]
-export const INVISIBLE_RE = new RegExp(
+const INVISIBLE_CODEPOINTS = [0x200b, 0x200c, 0x200d, 0x2060]
+const INVISIBLE_RE = new RegExp(
   '[' + INVISIBLE_CODEPOINTS.map((c) => String.fromCharCode(c)).join('') + ']',
 )
 
@@ -77,9 +77,9 @@ export const INVISIBLE_RE = new RegExp(
 // 2026-11-19 实测纠偏:此处此前写的是弱化版 `© <年> IHUI AI`(少了品牌段 `(智汇AI)`),
 // 于是正文里一句以 `// © 2026 IHUI AI …` 开头的说明文字(归档转录件里就有两处)被
 // 判成"横幅行未注释包裹"—— 判据抄两份必然漂移(§0.6),这里以唯一真相源为准收紧回去。
-export const BANNER_TEXT_RE =
+const BANNER_TEXT_RE =
   /^(?:©\s*\d{4}\s+IHUI\s+AI\s*\(智汇AI\)|Provenance-watermarked(?:\.|\s)|\[IHUI-AI-PROVENANCE\]\s*:)/
-export function isBannerLine(line) {
+function isBannerLine(line) {
   return BANNER_TEXT_RE.test(
     String(line)
       .trim()
@@ -92,14 +92,14 @@ export function isBannerLine(line) {
  * 先按**子串**筛候选行,再对该行做掩码与精确判定 —— 掩码因此只需处理极少数行。
  */
 const BANNER_NEEDLES = ['©', 'Provenance-watermarked', '[IHUI-AI-PROVENANCE]']
-export function mayCarryMark(line) {
+function mayCarryMark(line) {
   if (INVISIBLE_RE.test(line)) return true
   for (const needle of BANNER_NEEDLES) if (line.includes(needle)) return true
   return false
 }
 
 // ---------- 文件类型 → 注释风格(与 watermark.mjs EXT_MAP/STYLES 对齐) ----------
-export const STYLES = {
+const STYLES = {
   slash: { line: '//' },
   hash: { line: '#' },
   block: { open: '/*', close: '*/' },
@@ -166,7 +166,7 @@ const EXT_MAP = {
  * 清单虽然已改由版本树给出(理论上不会再出现 node_modules),但历史上确有跟踪文件
  * 落在 `vendor/`、`dist/` 等段下,少一条就等于对既有内容新增红点。
  */
-export const SKIP_DIRS = new Set([
+const SKIP_DIRS = new Set([
   'node_modules',
   '.git',
   '.turbo',
@@ -205,7 +205,7 @@ export const SKIP_DIRS = new Set([
   '.wxt',
 ])
 
-export const SKIP_FILES = new Set([
+const SKIP_FILES = new Set([
   'pnpm-lock.yaml',
   'uv.lock',
   'yarn.lock',
@@ -266,7 +266,7 @@ const BINARY_EXT = new Set([
   '.lock',
 ])
 
-export function styleFor(path) {
+function styleFor(path) {
   const name = basename(path)
   if (name === 'Dockerfile' || name.startsWith('Dockerfile.')) return STYLES.hash
   if (name === 'Makefile' || name.startsWith('Makefile.')) return STYLES.hash
@@ -278,7 +278,7 @@ export function styleFor(path) {
 }
 
 /** 该路径是否参与审计(过滤口径 = 旧 walk 的过滤口径,一字未放宽)。 */
-export function isAuditCandidate(relPath) {
+function isAuditCandidate(relPath) {
   const rel = String(relPath).replaceAll('\\', '/')
   const name = basename(rel)
   if (SKIP_FILES.has(name)) return false
@@ -290,7 +290,7 @@ export function isAuditCandidate(relPath) {
 // ---------- 掩码:把"字符串 / 模板 / 正则字面量 / 注释"区间从判定视野里剔掉 ----------
 
 /** 每种风格参与掩码的语法区间(与守门 80 markHidden 同语义,按本门所需扩展) */
-export function maskTokensFor(style) {
+function maskTokensFor(style) {
   const isHtml = style === STYLES.html
   return {
     // 行注释:仅本风格的那一种(`#` 在 md 里是标题、`--` 在 js 里非法,不得跨风格套用)
@@ -333,7 +333,7 @@ const REGEX_KEYWORD_RE =
   /(?:^|[^\w$])(?:return|typeof|instanceof|in|of|new|delete|void|case|do|else|yield|await)\s*$/
 
 /** `/` 出现在这里是否更像正则字面量而非除法?(前一个有效字符 + 关键字回溯) */
-export function regexLiteralStarts(src, i) {
+function regexLiteralStarts(src, i) {
   let k = i - 1
   while (k >= 0 && /\s/.test(src[k]) && src[k] !== '\n') k--
   if (k < 0 || src[k] === '\n') return true
@@ -346,7 +346,7 @@ export function regexLiteralStarts(src, i) {
  * 复刻守门 80 `markHidden` 的规则集并按本门需要扩展:行注释 / 块注释(未闭合保守掩到 EOF)
  * / 引号串(含**三引号**,否则 Python 文档串会把整文件吞掉)+ 正则字面量。
  */
-export function maskHidden(src, toks) {
+function maskHidden(src, toks) {
   const n = src.length
   const hidden = new Uint8Array(n)
   const hide = (from, to) => {
@@ -444,7 +444,7 @@ export function maskHidden(src, toks) {
 }
 
 /** 取一行的"可见"文本(掩码位替换为空格);整行未被掩时直接复用原串。 */
-export function visibleSlice(line, start, hidden) {
+function visibleSlice(line, start, hidden) {
   let any = false
   for (let k = 0; k < line.length; k++)
     if (hidden[start + k]) {
@@ -457,7 +457,7 @@ export function visibleSlice(line, start, hidden) {
   return out
 }
 
-export function lineStartsOf(lines) {
+function lineStartsOf(lines) {
   const starts = new Array(lines.length)
   let off = 0
   for (let i = 0; i < lines.length; i++) {
@@ -468,7 +468,7 @@ export function lineStartsOf(lines) {
 }
 
 /** R1:载荷行或横幅行必须被注释包裹(掩码后仍有标记 = 落在语法位置) */
-export function checkMarkedLines(lines, starts, hidden, relPath, issues) {
+function checkMarkedLines(lines, starts, hidden, relPath, issues) {
   for (let i = 0; i < lines.length; i++) {
     if (!mayCarryMark(lines[i])) continue
     const visible = visibleSlice(lines[i], starts[i], hidden)
@@ -482,7 +482,7 @@ export function checkMarkedLines(lines, starts, hidden, relPath, issues) {
 }
 
 /** R2: .xml 的 <?xml 声明必须位于第一个非空行且横幅不早于它(判原始行,掩码不参与位置判断) */
-export function checkXmlDecl(lines, relPath, issues) {
+function checkXmlDecl(lines, relPath, issues) {
   if (extname(relPath).toLowerCase() !== '.xml') return
   const xmlIdx = lines.findIndex((l) => /^\s*<\?xml/.test(l))
   if (xmlIdx === -1) return
@@ -498,7 +498,7 @@ export function checkXmlDecl(lines, relPath, issues) {
 }
 
 /** 纯函数:一份文本 + 它的注释风格 ⇒ 违规清单。单文件/全量/暂存三条路径共用同一判据。 */
-export function judgeText(text, style, relPath) {
+function judgeText(text, style, relPath) {
   const src = String(text).replace(/^\uFEFF/, '')
   const lines = src.split('\n')
   const issues = []
@@ -543,12 +543,12 @@ function gitPathList(args, root, timeoutMs) {
 }
 
 /** 缺省模式的清单:版本树(HEAD 提交树)。被 gitignore 的本地产物结构上不可能出现。 */
-export function headPaths(root, timeoutMs = 120000) {
+function headPaths(root, timeoutMs = 120000) {
   return gitPathList(['ls-tree', '-r', '--name-only', '-z', 'HEAD'], root, timeoutMs)
 }
 
 /** --staged 的清单:暂存集 A/C/M/R(删除态无内容不判),与守门 67/79 同口径。 */
-export function stagedPaths(root, timeoutMs = 60000) {
+function stagedPaths(root, timeoutMs = 60000) {
   return gitPathList(
     ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'],
     root,
@@ -568,7 +568,7 @@ const norm = (p) =>
  * `git -C <dir>` 会向上逃逸到外层仓库,于是自测以为自己扫的是夹具、实际扫的是真仓
  * (本仓实测教训:14 例 13 红且无人发现)。判不了就 exit 2,绝不静默按错的仓报绿。
  */
-export function assertRepoRoot(root, timeoutMs = 60000) {
+function assertRepoRoot(root, timeoutMs = 60000) {
   const top = norm(gitOut(['rev-parse', '--show-toplevel'], root, timeoutMs).toString('utf8'))
   const want = norm(root)
   if (top !== want) {
@@ -578,7 +578,7 @@ export function assertRepoRoot(root, timeoutMs = 60000) {
 }
 
 /** 索引 blob(暂存内容本身,**不回退工作区** —— 工作区脏不是本次提交的内容)。 */
-export function readIndexBlob(root, rel, timeoutMs = 60000) {
+function readIndexBlob(root, rel, timeoutMs = 60000) {
   try {
     return gitOut(['show', `:${rel}`], root, timeoutMs)
   } catch {
@@ -586,7 +586,7 @@ export function readIndexBlob(root, rel, timeoutMs = 60000) {
   }
 }
 
-export function readHeadBlob(root, rel, timeoutMs = 60000) {
+function readHeadBlob(root, rel, timeoutMs = 60000) {
   try {
     return gitOut(['show', `HEAD:${rel}`], root, timeoutMs)
   } catch {
@@ -612,7 +612,7 @@ async function captureConsole(fn) {
  * 不扫版本树、不读仓库活面、不联网、不写生产路径。判据本体(judgeText/maskHidden)一行未改,
  * 自检只是换输入面真跑同一条 main()。
  */
-export async function runSelfTest() {
+async function runSelfTest() {
   const { t, report } = makeRegistrar()
   const dir = mkScratch('watermark-syntax-selftest-')
   try {
@@ -680,7 +680,7 @@ export async function runSelfTest() {
   }
 }
 
-export async function main(argv = process.argv.slice(2), defaultRoot) {
+async function main(argv = process.argv.slice(2), defaultRoot) {
   if (argv.includes('--self-test')) return runSelfTest()
   const root = defaultRoot ?? resolve(dirname(fileURLToPath(import.meta.url)), '..')
   const flags = new Set()

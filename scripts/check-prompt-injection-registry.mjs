@@ -34,7 +34,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, selectFace, assertRepoRoot, Undetermined } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, assertRepoRoot, Undetermined } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import {
@@ -65,7 +65,7 @@ const SCAN_ROOTS = ['apps/cli/src/', 'packages/context-compaction/src/']
 const SRC_RE = /\.(ts|tsx|js|jsx|mjs|cjs)$/
 
 /** 生产面之外的路径(测试与构建产物):R2 只问「有没有真调用点」,测试里调一次不算装车。 */
-export function isTestPath(rel) {
+function isTestPath(rel) {
   return (
     /(^|\/)(tests?|__tests__|e2e|dist|node_modules)\//.test(rel) ||
     /\.(test|spec)\.[cm]?[jt]sx?$/.test(rel)
@@ -78,7 +78,7 @@ export function isTestPath(rel) {
  * 「认导入必须保留字符串、认调用必须连字符串一起遮」这两档方向不同,本仓记过两次混用
  * 造成的假绿,所以做成一个开关而不是两个函数,免得有人只改对一档。
  */
-export function maskCode(text, { strings = false } = {}) {
+function maskCode(text, { strings = false } = {}) {
   const src = String(text)
   const out = src.split('')
   let mode = 'code'
@@ -134,7 +134,7 @@ export function maskCode(text, { strings = false } = {}) {
 }
 
 /** 从登记表源码取 entries 与 kind 封闭集(表是判据输入,抄第二份名字就会漂移)。 */
-export function parseRegistry(text) {
+function parseRegistry(text) {
   const kinds = []
   const kindsBlock = /\bPROMPT_INJECTION_KINDS\s*=\s*\[([\s\S]*?)\]/.exec(text)
   if (kindsBlock) for (const m of kindsBlock[1].matchAll(/['"`]([^'"`]+)['"`]/g)) kinds.push(m[1])
@@ -222,7 +222,7 @@ function splitObjects(body) {
 }
 
 /** producer/consumer 的形态约定:`<仓库相对路径>#<导出符号>`。 */
-export function splitSpec(spec) {
+function splitSpec(spec) {
   const s = String(spec || '')
   const at = s.lastIndexOf('#')
   if (at <= 0) return null
@@ -230,12 +230,12 @@ export function splitSpec(spec) {
 }
 
 /** 该文件是否「接了出口」(调用或自身就是定义)—— R3 用它代替豁免清单:接了就不算旁路。 */
-export function usesOutlet(strictCode) {
+function usesOutlet(strictCode) {
   const names = [...RECORD_OUTLETS, NOTICE_OUTLET, 'frameSystemReminder', 'neutralizeBoundaries']
   return names.some((n) => new RegExp(`\\b${n}\\s*[(:]`).test(strictCode))
 }
 
-export function countBarePrefix(code) {
+function countBarePrefix(code) {
   let hits = 0
   for (const line of code.split('\n')) {
     if (!BARE_PREFIX_RE.test(line)) continue
@@ -254,7 +254,7 @@ export function countBarePrefix(code) {
  * 纯判据聚合(取证靠构造面,不依赖仓库瞬时状态 —— 守门 103 的教训)。
  * @param {{registryText:string|null, boundaryText:string|null, files:Map<string,{text:string|null}>, headCounts:Map<string,number>}} input
  */
-export function decide({ registryText, boundaryText, files, headCounts }) {
+function decide({ registryText, boundaryText, files, headCounts }) {
   const undetermined = []
   const red = { R1: [], R2: [], R3: [] }
   const notices = []
@@ -431,7 +431,7 @@ async function audit(root, face) {
  * 计数型棘轮的有效锚点:`读数 − 本次真正新增数`(merge-delta 的唯一计数口径)。
  * 非合并只有 HEAD 一枚父 ⇒ 新增数 = 结果 \ HEAD ⇒ 锚点与旧行为在判红上等价。
  */
-export function anchorFromParents(currentCount, parentCounts) {
+function anchorFromParents(currentCount, parentCounts) {
   const n = Number(currentCount || 0)
   if (!parentCounts || parentCounts.length === 0) return n
   const fresh = newOccurrences(

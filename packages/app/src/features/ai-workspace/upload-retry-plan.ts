@@ -11,14 +11,14 @@
  */
 import type { AiAssistPlan } from '@ihui/types/ai-assist'
 
-export interface WorkspaceUploadRetryLabels {
+interface WorkspaceUploadRetryLabels {
   title: string
   reload: string
   reupload: (name: string) => string
   refresh: string
 }
 
-export interface WorkspaceUploadRetryDeps {
+interface WorkspaceUploadRetryDeps {
   planId: string
   assetName: string
   labels: WorkspaceUploadRetryLabels

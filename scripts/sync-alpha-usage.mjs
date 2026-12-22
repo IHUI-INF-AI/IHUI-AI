@@ -52,9 +52,9 @@ import { __test__ as GATE } from './check-cross-end-tokens.mjs'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 写回目标(与 R6 的 `ALPHA_PLUGIN_REL` 同一个文件,同一份路径常量) */
-export const PLUGIN_REL = GATE.ALPHA_PLUGIN_REL
+const PLUGIN_REL = GATE.ALPHA_PLUGIN_REL
 /** 锚点与 R6 逐字同形 —— 两处算"表在哪里"必须是同一个表达式 */
-export const USAGE_ANCHOR = /^export const ALPHA_USAGE\s*=\s*\{/m
+const USAGE_ANCHOR = /^export const ALPHA_USAGE\s*=\s*\{/m
 
 const argv = process.argv.slice(2)
 const isCheck = argv.includes('--check')
@@ -86,7 +86,7 @@ if (isHelp) {
 }
 
 /** `--worktree` 刻意不提供:R6 没有工作树面,在这里加一条就是"同一判据两处不同形"。 */
-export function resolveFace(face) {
+function resolveFace(face) {
   if (face === 'worktree')
     throw new UndeterminedError(
       '不支持 --face worktree:共享工作区常年含并行会话的半编辑态,按磁盘扫会把中间状态烘进提交产物;R6 也没有这个面,不提供第二套取材口径'
@@ -104,7 +104,7 @@ export function resolveFace(face) {
  * `export const ALPHA_USAGE = {`(文档说明很容易这么写),于是原文有 2 处 ⇒ 写回会切到注释那一处,
  * 把散文当代码改写。只查原文则会漏"唯一锚点其实在注释里"。两条都查。
  */
-export function locateObjectBody(src, anchorRe = USAGE_ANCHOR) {
+function locateObjectBody(src, anchorRe = USAGE_ANCHOR) {
   const flags = anchorRe.flags.includes('g') ? anchorRe.flags : `${anchorRe.flags}g`
   const re = new RegExp(anchorRe.source, flags)
   const rawHits = [...src.matchAll(re)].map((m) => m.index)
@@ -130,7 +130,7 @@ export function locateObjectBody(src, anchorRe = USAGE_ANCHOR) {
 }
 
 /** 类名形态 → 结构化三元组(`bg-primary-foreground/[0.12]` → kind/tier/mod)。 */
-export function splitFormKey(key) {
+function splitFormKey(key) {
   const dash = key.indexOf('-')
   const slash = key.lastIndexOf('/')
   if (dash < 0 || slash < 0) throw new UndeterminedError(`形态键 ${JSON.stringify(key)} 无法拆分(须 kind-tier/mod)`)
@@ -142,7 +142,7 @@ export function splitFormKey(key) {
  * 三道过滤的顺序与 `checkAlphaUsage` 逐字一致(非 preset 档 → 豁免 → 前缀不支持),否则两侧结论会分叉。
  * 三类被排除的形态一律**计数输出**,绝不静默丢弃。
  */
-export function harvestForms(files, { tiers, supportedKinds }) {
+function harvestForms(files, { tiers, supportedKinds }) {
   const forms = new Map() // key -> { count, kind, tier, mod, where: [] }
   const nonPreset = new Map()
   const unsupported = new Map()
@@ -189,7 +189,7 @@ export function harvestForms(files, { tiers, supportedKinds }) {
 }
 
 /** 数值档与任意值档**分开排序、永不归并**(`['5','10','[0.12]']`,不是 `['0.05','0.1','0.12']`)。 */
-export function sortMods(mods) {
+function sortMods(mods) {
   const numeric = mods.filter((m) => !/^\[/.test(m))
   const arbitrary = mods.filter((m) => /^\[/.test(m))
   const val = (m) => Number(/^\[(.*)\]$/.test(m) ? m.slice(1, -1) : m)
@@ -201,7 +201,7 @@ export function sortMods(mods) {
  * 形态集 → 登记表。档位与前缀的**顺序沿用现表**(仍存在的档保持原行序),新档按字母序追加 ——
  * 目的不是好看:表体字节不变 ⇒ 写回是零改动 ⇒ 并行会话不会因整块重排而产生无意义冲突。
  */
-export function buildUsageTable(forms, prior = {}) {
+function buildUsageTable(forms, prior = {}) {
   const byTier = new Map()
   for (const f of forms.values()) {
     if (!byTier.has(f.tier)) byTier.set(f.tier, new Map())
@@ -237,7 +237,7 @@ const q = (s) => (IDENT.test(s) ? s : `'${s}'`)
 const qv = (s) => (/[\\']/.test(s) ? JSON.stringify(s) : `'${s}'`)
 
 /** 渲染表体(含首尾换行,与现文件排版逐字同形:一档一行、尾逗号、两空格缩进)。 */
-export function renderUsageBody(usage) {
+function renderUsageBody(usage) {
   const tiers = Object.keys(usage)
   if (tiers.length === 0) return '\n'
   const lines = tiers.map((tier) => {
@@ -250,7 +250,7 @@ export function renderUsageBody(usage) {
 }
 
 /** 原位替换表体:锚点前的注释、其后的函数与其他导出**一个字节都不动**。 */
-export function spliceUsageBody(src, usage) {
+function spliceUsageBody(src, usage) {
   const { bodyStart, bodyEnd } = locateObjectBody(src)
   return src.slice(0, bodyStart) + renderUsageBody(usage) + src.slice(bodyEnd)
 }
@@ -259,7 +259,7 @@ export function spliceUsageBody(src, usage) {
  * 现表 vs 新表的逐项差异(供报告,不改语义)。返回 `{ added, removed, changedTiers }`。
  * added = 新写过的形态(过去"静默不产出"的那一类);removed = 已无人写的形态(原表里的死规则)。
  */
-export function diffTables(prior, next) {
+function diffTables(prior, next) {
   const flat = (t) => {
     const s = new Set()
     for (const [tier, byKind] of Object.entries(t || {}))
@@ -287,7 +287,7 @@ export function diffTables(prior, next) {
  * 工具就再也无法幂等重跑,而幂等重跑正是这张表唯一的信任来源。
  * 所以比的是"挖掉表体之后的其余部分":表外的任何未提交改动照样拒绝,表本身的差异照常放行。
  */
-export function assertTargetInSync({ worktreeText, faceText, rel, force }) {
+function assertTargetInSync({ worktreeText, faceText, rel, force }) {
   const outside = (text) => {
     const { bodyStart, bodyEnd } = locateObjectBody(text)
     return text.slice(0, bodyStart) + text.slice(bodyEnd)
@@ -310,7 +310,7 @@ export function assertTargetInSync({ worktreeText, faceText, rel, force }) {
  * 用**真插件**自检新表:每一档都要能解析、每个形态都要真产出选择器。
  * 产不出就等于把"静默不产出"写进了提交 —— 这一步失败必须不落盘。
  */
-export function verifyTable({ usage, colors, plugin }) {
+function verifyTable({ usage, colors, plugin }) {
   const built = plugin.buildAlphaUtilities(usage, colors)
   const missing = []
   for (const [tier, byKind] of Object.entries(usage))

@@ -41,14 +41,7 @@ export {
   ERROR_SIGNATURE_MAX_LEN,
   createFailureStreakTracker,
   planDoomAlertResponse,
-  type DoomLoopState,
-  type DoomLoopStrategyAction,
 } from '@ihui/shared/utils/doom-loop-detector'
-
-export interface ToolCall {
-  toolName: string
-  inputHash: string
-}
 
 export interface DoomLoopAlert {
   toolName: string

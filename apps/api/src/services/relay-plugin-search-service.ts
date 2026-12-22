@@ -66,7 +66,7 @@ interface StoredSearchConfig {
   apis: Record<string, StoredSearchApiConfig>
 }
 
-export interface PluginSearchApiView {
+interface PluginSearchApiView {
   key: string
   plugin: string
   id: string
@@ -83,7 +83,7 @@ export interface PluginSearchApiView {
   url?: string
 }
 
-export interface PluginSearchResult {
+interface PluginSearchResult {
   title: string
   url: string
   text?: string

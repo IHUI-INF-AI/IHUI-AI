@@ -42,16 +42,16 @@ const REPO_ROOT = resolve(HERE, '..', '..')
 export const DECISION_LEDGER_REL = join('.ihui-agent', 'state', 'decision-log.jsonl')
 
 /** 必填字段。顺序即报错顺序,坏条目点名时按这个顺序走。 */
-export const REQUIRED_FIELDS = Object.freeze(['at', 'seat', 'action', 'why', 'evidence'])
+const REQUIRED_FIELDS = Object.freeze(['at', 'seat', 'action', 'why', 'evidence'])
 
 /** 可选字段。给定即校验,未给不补默认值(不替人编"目标/票号")。 */
-export const OPTIONAL_FIELDS = Object.freeze(['target', 'ticket', 'commit'])
+const OPTIONAL_FIELDS = Object.freeze(['target', 'ticket', 'commit'])
 
 /** `why` 最短长度(码点)。10 是票面定档,不是拍的整数:低于它只剩"修了个 bug"这类无法追责的句子。 */
 export const MIN_WHY_CHARS = 10
 
 /** 各文本字段上限(码点)。上限是"行必须还能被人读",不是存储限制。 */
-export const MAX_TEXT = Object.freeze({
+const MAX_TEXT = Object.freeze({
   seat: 64,
   action: 120,
   why: 2000,
@@ -79,7 +79,7 @@ export function countChars(v) {
 }
 
 /** 单行文本归一:折叠所有空白为单空格并 trim。只用于判定与展示,不改写原始对象。 */
-export function oneLine(v, max = MAX_TEXT.why) {
+function oneLine(v, max = MAX_TEXT.why) {
   if (typeof v !== 'string') return ''
   const s = v.replace(/\s+/g, ' ').trim()
   return countChars(s) > max ? Array.from(s).slice(0, max).join('') : s
@@ -119,7 +119,7 @@ function pushError(errors, field, why) {
  *    未知字段原样跟在后面(向前兼容);
  *  - `ok:false` ⇒ `errors` 逐字段点名,`entry:null`。
  */
-export function validateDecision(raw) {
+function validateDecision(raw) {
   const errors = []
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ok: false, errors: [{ field: '(root)', why: '条目必须是 JSON 对象(数组/标量/空值一律拒收)' }], entry: null }
@@ -227,7 +227,7 @@ export function validateDecision(raw) {
 }
 
 /** 规范化后的一行 JSONL(不含换行符)。坏条目调用方先过 validateDecision。 */
-export function decisionLine(entry) {
+function decisionLine(entry) {
   return JSON.stringify(entry)
 }
 

@@ -36,9 +36,6 @@ import {
 import { getActivePointsPromotionForModel } from './points-promotion-resolver.js'
 import { applyPromotionToUnitPrice } from './points-promotion.js'
 
-export type { MediaCategory }
-export { requiredBillingMode }
-
 /** 积分流水 source 标识；幂等查重与对账都按它定位。 */
 const MEDIA_BILLING_SOURCE = 'ai_media'
 

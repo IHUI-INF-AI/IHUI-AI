@@ -22,7 +22,7 @@ import { PageShell } from '../../components/PageShell'
 import { cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 收藏/历史列表行 — 由 wrapper 从 GET /api/ai-world/{favorites|history} 的 list 行映射 */
-export interface AiWorldCollectionRow {
+interface AiWorldCollectionRow {
   id: string
   title: string
   coverImage: string | null
@@ -31,7 +31,7 @@ export interface AiWorldCollectionRow {
   date: string
 }
 
-export interface AiWorldCollectionScreenProps {
+interface AiWorldCollectionScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

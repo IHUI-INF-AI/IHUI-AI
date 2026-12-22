@@ -239,7 +239,7 @@ const SETTINGS_RUNTIME_MODE_FIELDS = new Set(['debug'])
  * @returns {{fields: Array<{field: string, env: string, defaultFalse: boolean}>} | null}
  *   供 J1 免检与 J4 红域;定位不到类体 ⇒ null(调用方折成「未判定」,不猜)。
  */
-export function collectSettingsBoolFields(configSrc) {
+function collectSettingsBoolFields(configSrc) {
   const text = stripPyLineComments(configSrc)
   const cls = SETTINGS_CLASS_RE.exec(text)
   if (!cls) return null
@@ -277,7 +277,7 @@ function listPyFiles(dir) {
 }
 
 /** 解析矩阵登记的 env 集合。 */
-export function collectMatrixEnvs(matrixSrc) {
+function collectMatrixEnvs(matrixSrc) {
   const envs = new Set()
   for (const m of stripPyLineComments(matrixSrc).matchAll(MATRIX_ENV_RE)) envs.add(m[1])
   return envs

@@ -101,21 +101,21 @@ import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** PV1 锚点:唯一真相源的路径与两个符号名。改名必须与被审面**同笔**,否则判未判定而不是静默绿。 */
-export const CANON = {
+const CANON = {
   rel: 'packages/types/src/ai.ts',
   arraySymbol: 'PROVIDER_HEALTH_STATUSES',
   typeSymbol: 'ProviderHealthStatus',
 }
 
 /** PV3 锚点:2026-10-07 并表落地的第二域别名(它必须一直指向 canonical 类型)。 */
-export const ALIAS = {
+const ALIAS = {
   rel: 'apps/web/app/(main)/models/channels/channels-api.ts',
   typeSymbol: 'RelayKeyPoolHealthStatus',
   pointsTo: CANON.typeSymbol,
 }
 
 /** 票面档位「四档」只是**说明性**期望:不符就 note,不当尺子用(尺子永远来自被审面)。 */
-export const DOC_MEMBER_COUNT = 4
+const DOC_MEMBER_COUNT = 4
 
 /** 扫描面(目录前缀 + 扩展名二者必须同时是判据的超集 —— 守门 77/102 的"预筛漏形态=门全盲"同型) */
 const SCAN_PREFIXES = ['apps/', 'packages/', 'scripts/']
@@ -131,25 +131,22 @@ const SKIP_RE = /(^|\/)(node_modules|dist|\.next|\.nuxt|coverage|\.venv|build)\/
  * 与守门 79/102/151 同一护栏形态;不自豁免的话门会把自己判成第二份抄本,而落地那枚提交恰好是
  * **新增**,棘轮救不了它(AGENTS §"门不得读自己")。
  */
-export const SELF_EXEMPT_RE = /check-provider-health-vocabulary/
+const SELF_EXEMPT_RE = /check-provider-health-vocabulary/
 
 // ---- 遮噪与取材:遮罩实现只有一份(code-mask),本门不得留第二份 ----
 
 /** 等长遮罩:抹注释、**保留字符串**(要认的成员字面量就住在字符串里,抹串等于没收尺子)。 */
-export function mask(src) {
+function mask(src) {
   return maskComments(String(src).replace(/\r\n/g, '\n'))
 }
 
 /** 逐行"是否为代码行"(遮罩后仍有非空白字符即为代码行)。 */
-export function codeFlags(maskedSrc) {
-  return maskedSrc.split('\n').map((l) => l.trim() !== '')
-}
 
 /** 三种引号的字面量体(与 code-mask 的字符串分词同形,只在已遮注释的面上取)。 */
 const LIT_RE = /'([^'\n]*)'|"([^"\n]*)"|`([^`\n]*)`/g
 
 /** 从 openIdx(指向开括号)起按括号配平找闭括号,**只用遮罩面计数**(注释里的括号不再干扰)。 */
-export function balanceRange(masked, openIdx, open = '[', close = ']') {
+function balanceRange(masked, openIdx, open = '[', close = ']') {
   let depth = 0
   for (let i = openIdx; i < masked.length; i++) {
     const ch = masked[i]
@@ -163,7 +160,7 @@ export function balanceRange(masked, openIdx, open = '[', close = ']') {
 }
 
 /** 文本内的去重字面量(保序)。 */
-export function literalsIn(text) {
+function literalsIn(text) {
   const out = []
   for (const m of text.matchAll(LIT_RE)) {
     const v = m[1] ?? m[2] ?? m[3]
@@ -179,7 +176,7 @@ const lineIndexOf = (src, idx) => (src.slice(0, idx).match(/\n/g) || []).length
  * 只能按"续行以 `|` 开头 / 上一段以 `|` 结尾"这条联合语法的真实边界收口(否则字面量集合被
  * 下一个 type 污染,判据方向就变成误伤)。
  */
-export function typeRhs(src, typeName) {
+function typeRhs(src, typeName) {
   const re = new RegExp(
     `^[ \\t]*(?:export[ \\t]+)?type[ \\t]+${typeName}[ \\t]*(?:<[^>\\n]*>)?[ \\t]*=[ \\t]*`,
     'm',
@@ -215,7 +212,7 @@ export function typeRhs(src, typeName) {
 }
 
 /** 右值形态:derived=(typeof X)[number] / alias=指向某类型名 / literal=手抄字面量联合 / other。 */
-export function classifyTypeRhs(rhs) {
+function classifyTypeRhs(rhs) {
   if (!rhs) return { kind: 'absent', members: [], line: 0 }
   const t = rhs.text.trim()
   const derived = /^\(\s*typeof\s+([A-Za-z_$][\w$]*)\s*\)\s*\[number\]$/.exec(t)
@@ -229,7 +226,7 @@ export function classifyTypeRhs(rhs) {
  * 一个文件里的**声明形态**站点(赋值常量数组 / 字面量联合 / z.enum([...]) / TS enum)。
  * 只认声明形态,不认"某处出现了这四个词" —— 后者会把徽章配色表、断言 oracle、排序表全数成红。
  */
-export function declarationSites(src) {
+function declarationSites(src) {
   const masked = mask(src)
   const sites = []
   // S1: const NAME[: T] = [ … ](as const 与否都算:一份会腐烂的表不因为你没写 as const 就不是表)
@@ -293,7 +290,7 @@ export function declarationSites(src) {
 }
 
 /** 与 canonical 成员集合的关系:全等(=第二份同值表)/ 超集 / 真子集 / 无关。 */
-export function classifyAgainst(siteMembers, members) {
+function classifyAgainst(siteMembers, members) {
   const set = [...new Set(siteMembers)]
   if (set.length === 0) return 'none'
   const hit = set.filter((v) => members.includes(v))
@@ -305,7 +302,7 @@ export function classifyAgainst(siteMembers, members) {
 }
 
 /** canonical 的数组声明:解析不出成员 ⇒ 交调用方判未判定(不猜一份值域去扫全仓)。 */
-export function parseCanonicalMembers(src) {
+function parseCanonicalMembers(src) {
   const re = new RegExp(
     `(?:export[ \\t]+)?(?:const|let|var)[ \\t]+${CANON.arraySymbol}[ \\t]*(?::[^=\\n]*)?[ \\t]*=[ \\t]*\\[`,
   )
@@ -327,7 +324,7 @@ function violation(key, text) {
  * 纯判据(全部输入是已读好的文本;candidates=null 表示"本轮不判这一维",[] 表示"枚举跑了而
  * 一个都没有"= 判死)。镜像测试只调它,不重写任何解析规则(§22c)。
  */
-export function decide({ canon, alias, candidates, memberCount = DOC_MEMBER_COUNT }) {
+function decide({ canon, alias, candidates, memberCount = DOC_MEMBER_COUNT }) {
   const violations = []
   const notes = []
   const undetermined = []
@@ -509,7 +506,7 @@ function grepCandidates(root, face, members) {
     )
 }
 
-export function runAudit({ root = ROOT, face } = {}) {
+function runAudit({ root = ROOT, face } = {}) {
   const sel = face
     ? { face, error: null }
     : selectFace({ staged: false, worktree: false, def: 'head' })
@@ -558,7 +555,7 @@ export function runAudit({ root = ROOT, face } = {}) {
 // 夹具档位名全是**合成词**(aa/bb/cc/dd),与真仓四档无交集:门体与测试文件里都不出现真成员
 // 字面量,免得"门读自己"把前提自证洗成恒真(AGENTS §"门不得读自己")。
 
-export const FIXTURE_CANON = `
+const FIXTURE_CANON = `
 export const PROVIDER_HEALTH_STATUSES = ['aa', 'bb', 'cc', 'dd'] as const
 export type ProviderHealthStatus = (typeof PROVIDER_HEALTH_STATUSES)[number]
 `
@@ -638,7 +635,7 @@ function runFixtureCase(base, over) {
   return decide({ canon: base ?? FIXTURE_CANON, alias: over.alias, candidates: over.candidates })
 }
 
-export function selfTest() {
+function selfTest() {
   const cases = []
   const check = makeThunkCasePusher(cases)
   const keys = (r) => r.violations.map((v) => v.key)

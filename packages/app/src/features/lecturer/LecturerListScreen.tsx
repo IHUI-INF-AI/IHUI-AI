@@ -26,7 +26,7 @@ import {
 import { PageShell } from '../../components/PageShell'
 
 import { Avatar, cardSurface, Refreshable } from '@ihui/ui-native'
-export type { LiveLecturerListItem, LiveLecturerListScreenProps }
+export type { LiveLecturerListItem }
 
 /** 首屏骨架卡数量(对齐 web 列表首屏 1 列 3~4 张的观感) */
 const SKELETON_COUNT = 4

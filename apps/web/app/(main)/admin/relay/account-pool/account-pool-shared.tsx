@@ -162,7 +162,7 @@ export const LOCAL_LOGIN_RESTARTS_CLIENT: ReadonlySet<ProviderCode> = new Set<Pr
 ])
 // 24h 用量摘要。后端契约字段均为 number,但后端尚未合并时可能整体缺失,
 // 故全部可选并做容错渲染(缺字段显示 "-",不阻塞 typecheck)。
-export interface UsageSummary {
+interface UsageSummary {
   calls24h?: number | null
   tokens24h?: number | null
   failRate24h?: number | null

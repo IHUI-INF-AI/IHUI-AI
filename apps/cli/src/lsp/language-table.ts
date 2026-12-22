@@ -25,7 +25,7 @@
 import { fileExtOf } from '@ihui/shared/utils/file-ext';
 
 /** 一次 LSP 请求的种类。能力预检与表内 `capabilities` 共用这一维,不得在别处再写一套名字。 */
-export const LSP_REQUEST_KINDS = [
+const LSP_REQUEST_KINDS = [
   'definition',
   'references',
   'hover',

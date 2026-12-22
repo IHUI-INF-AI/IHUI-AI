@@ -19,13 +19,12 @@ import { decodeJsonStringOrRaw as decodeKey } from './script-utils.mjs'
 
 const TOP_LEVEL_KEY_RE = /^ {2}"((?:\\.|[^"\\])*)"\s*:/u
 
-
 /**
  * 从语言包原文里列出顶层键及其行号(1 基)。
  * @param {string} text
  * @returns {Array<{ key: string, line: number }>}
  */
-export function listTopLevelKeys(text) {
+function listTopLevelKeys(text) {
   const out = []
   const lines = text.split(/\r?\n/u)
   for (let i = 0; i < lines.length; i++) {
@@ -40,7 +39,7 @@ export function listTopLevelKeys(text) {
  * @param {Array<{ key: string, line: number }>} entries
  * @returns {Array<{ lower: string, keys: Array<{ key: string, line: number }> }>}
  */
-export function findCaseConflicts(entries) {
+function findCaseConflicts(entries) {
   const byLower = new Map()
   for (const entry of entries) {
     const lower = entry.key.toLowerCase()

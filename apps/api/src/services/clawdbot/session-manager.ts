@@ -12,7 +12,7 @@ import { createClientId } from '@ihui/shared/utils/client-id'
 export type SessionStatus = 'active' | 'paused' | 'closed'
 type CliSessionStatus = 'running' | 'completed' | 'failed' | 'cancelled'
 
-export interface SessionMessage {
+interface SessionMessage {
   id: string
   role: 'user' | 'assistant' | 'system'
   content: string

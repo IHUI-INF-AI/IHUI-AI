@@ -41,9 +41,9 @@ const REPO_ROOT = resolve(HERE, '..')
 const WORKTREES_DIR = join(REPO_ROOT, '.worktrees')
 
 /** 账龄上限（小时）。 */
-export const STALE_AGE_H = 48
+const STALE_AGE_H = 48
 /** 静默上限（小时）。 */
-export const STALE_SILENT_H = 24
+const STALE_SILENT_H = 24
 
 const HOUR_MS = 3_600_000
 const GIT_TIMEOUT_MS = 30_000
@@ -55,7 +55,7 @@ const GIT_TIMEOUT_MS = 30_000
  * 返回 [{path, sha, branch, detached, locked}]。容错空行与 `worktree ` 前缀。
  * porcelain 契约：第一条 = 主工作树（调用方据此豁免）。
  */
-export function parseWorktreePorcelain(text) {
+function parseWorktreePorcelain(text) {
   const rows = []
   let cur = null
   for (const raw of String(text ?? '').split('\n')) {
@@ -119,7 +119,7 @@ function measureTimestamps(subdirAbs) {
  * 纯函数：三态判定（便于镜像测试逐格钉）。
  * orphan 由调用方在登记面对账后单独标；这里只判 fresh/stale。
  */
-export function classifyFreshness({ ageHours, silenceHours, ageMax = STALE_AGE_H, silentMax = STALE_SILENT_H }) {
+function classifyFreshness({ ageHours, silenceHours, ageMax = STALE_AGE_H, silentMax = STALE_SILENT_H }) {
   const reasons = []
   if (Number.isFinite(silenceHours) && silenceHours >= silentMax) {
     reasons.push(`静默 ${silenceHours.toFixed(1)}h ≥ ${silentMax}h`)
@@ -136,7 +136,7 @@ export function classifyFreshness({ ageHours, silenceHours, ageMax = STALE_AGE_H
  * 主审计：扫 `.worktrees/` 每个子目录，对账登记面，量寿命，逐条判 fresh/stale/orphan。
  * @param {{worktreesDir?:string, repoRoot?:string, nowMs?:number, porcelainText?:string|null}} [opts]
  */
-export function auditStaleDerivedWorktrees(opts = {}) {
+function auditStaleDerivedWorktrees(opts = {}) {
   const worktreesDir = opts.worktreesDir || WORKTREES_DIR
   const repoRoot = opts.repoRoot || REPO_ROOT
   const nowMs = opts.nowMs ?? Date.now()

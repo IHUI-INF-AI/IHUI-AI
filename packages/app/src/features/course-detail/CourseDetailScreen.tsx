@@ -34,7 +34,6 @@ import { badgeBox, cardSurface, Button } from '@ihui/ui-native'
  * 同屏两条返回键两个标题(守门 102 GA7 / 守门 145 DH2 判定型)。
  * onBack 仍留在 props 契约中(错误态按钮「返回」在用)。
  */
-export type { CourseDetailScreenProps }
 
 export function CourseDetailScreen({
   t,

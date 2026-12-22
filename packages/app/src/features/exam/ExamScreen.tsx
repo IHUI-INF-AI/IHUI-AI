@@ -14,7 +14,7 @@ import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
 /** 考试/Props 类型 re-export(单一来源 @ihui/types) */
-export type { ExamItem, ExamScreenProps, ExamStatus }
+export type { ExamItem, ExamStatus }
 
 /**
  * 考试列表共享屏 — props 注入式跨端组件

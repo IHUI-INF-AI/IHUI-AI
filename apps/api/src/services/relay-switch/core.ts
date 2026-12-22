@@ -93,7 +93,6 @@ export interface SwitchPaths {
   snapDir: string
 }
 
-
 /** 双候选环境根:APPDATA 在沙盒可能被重定向;目录级候选交给 baseDirCandidates 按主文件存在性挑 */
 export function firstExistingPath(candidates: string[]): string {
   return candidates.find((c) => c && existsSync(c)) ?? candidates.find((c) => c) ?? ''
@@ -115,7 +114,7 @@ function resolveAuxFiles(target: SwitchTarget, baseDir: string): string[] {
 }
 
 /** 登录态完整性:全部文件在且可读 ⇒ complete;缺哪些如实报 */
-export interface CurrentState {
+interface CurrentState {
   installed: boolean
   complete: boolean
   missingFiles: string[]
@@ -234,7 +233,7 @@ export function checkCoherence(target: SwitchTarget, baseDir: string): Coherence
   return { ok: true, detail: '' }
 }
 
-export interface SnapshotInfo {
+interface SnapshotInfo {
   name: string
   path: string
   capturedAt: string
@@ -442,7 +441,7 @@ export function planSwitch(paths: SwitchPaths, targetName: string, now = new Dat
   }
 }
 
-export interface SwitchApplyResult {
+interface SwitchApplyResult {
   ok: boolean
   preSwitchBackupDir?: string
   newSha12s?: Record<string, string>

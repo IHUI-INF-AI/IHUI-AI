@@ -410,7 +410,7 @@ function rnLineIsFocusGuard(lines, i) {
  * @param {string} forbidAfter 后置不得出现的字符集('' 表示不额外限制)
  * @returns {boolean}
  */
-export function hasClassToken(line, tok, forbidAfter) {
+function hasClassToken(line, tok, forbidAfter) {
   let i = 0
   for (;;) {
     i = line.indexOf(tok, i)
@@ -428,7 +428,7 @@ export function hasClassToken(line, tok, forbidAfter) {
  * R5:单文件「web 类名面退役实底配对」计数(`bg-primary` 实底 × `text-primary-foreground` 同行)。
  * 按**行**计(一行 className 就是一对),不按出现次数计,免得一行里写两个 `bg-primary` 算成两债。
  */
-export function countWebClassPairs(lines) {
+function countWebClassPairs(lines) {
   let count = 0
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
@@ -448,7 +448,7 @@ export function countWebClassPairs(lines) {
 }
 
 /** R8 类名面计数:直接取明细长度,不另写一遍判据(两条并行真相必漂移)。 */
-export function countInkBorderClasses(lines) {
+function countInkBorderClasses(lines) {
   return findR8ClassHits(lines).length
 }
 
@@ -456,7 +456,7 @@ export function countInkBorderClasses(lines) {
  * R8 类名面的明细版(与 countInkBorderClasses 同一条判据,只是把命中行留下来供报告点名)。
  * 两者必须同形 —— 一个计数一个列明细,判据写两遍必然漂移(本仓 R1/R4 同一条教训)。
  */
-export function findR8ClassHits(lines) {
+function findR8ClassHits(lines) {
   const out = []
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
@@ -485,7 +485,7 @@ export function findR8ClassHits(lines) {
  * 豁免与类名面同一条出口 `border-ink-exempt: <原因>`,同行或紧邻上行均可(多行 style 对象
  * 的注释常写在属性上方 —— 与 R5 同取向)。
  */
-export function findR8Violations(lines) {
+function findR8Violations(lines) {
   const out = []
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
@@ -656,7 +656,7 @@ function stagedR8WebFiles() {
 }
 
 /** 从源码行提取 style 属性块(2 空格缩进的顶层样式对象),返回块文本数组 */
-export function extractStyleChunks(lines) {
+function extractStyleChunks(lines) {
   const chunks = []
   let current = null
   for (const line of lines) {
@@ -681,7 +681,7 @@ export function extractStyleChunks(lines) {
 }
 
 /** R1:块内(或单行)同时出现 brand.DEFAULT 背景 + 恒白前景 → 白底白字缺陷 */
-export function findR1Violations(lines) {
+function findR1Violations(lines) {
   const violations = []
   for (const chunk of extractStyleChunks(lines)) {
     if (R1_BG.test(chunk) && R1_BAD_FG.test(chunk)) violations.push(chunk.split('\n')[0].trim())
@@ -698,7 +698,7 @@ export function findR1Violations(lines) {
  * `'` / `"` 在行尾强制复位(JS 单双引号串不得跨行;这一条同时挡住 JSX 文本里的
  * 撇号 `don't` 把整行"吃进字符串"的失真)。模板串可跨行,故保留状态。
  */
-export function computeBraceDeltas(lines) {
+function computeBraceDeltas(lines) {
   const deltas = new Array(lines.length).fill(0)
   let mode = ''
   for (let i = 0; i < lines.length; i++) {
@@ -759,7 +759,7 @@ export function computeBraceDeltas(lines) {
  * 只产出**同层兄弟**块:命中一个块后跳到它的闭合行之后,故嵌套块被并入父块、
  * 不再单独成块(否则父子里应归 R1 的同块关系会被误报成兄弟)。
  */
-export function extractNamedStyleChunks(lines) {
+function extractNamedStyleChunks(lines) {
   const deltas = computeBraceDeltas(lines)
   const out = []
   for (let i = 0; i < lines.length; i++) {
@@ -864,7 +864,7 @@ function isConstantWhite(tok) {
 }
 
 /** 某前景 token 落在某品牌档底上是否跨档错配(未知 token 一律不判 —— 宁漏不误报) */
-export function r7IsMismatch(fillTier, fgTok) {
+function r7IsMismatch(fillTier, fgTok) {
   if (!R7_FILL_TIERS.has(fillTier)) return false
   // 常量白对两档品牌底都是白压白:cta 暗档 = 纯白底,DEFAULT 深色档 = 纯白底。
   // 2026-10-16 修:原 `fillTier === 'brand.DEFAULT'` 把 cta 底上的 '#FFFFFF' 放行,
@@ -912,7 +912,7 @@ function collectInlineColors(expr) {
  * style key → { bg:Set<令牌路径|'literal'>, fg:Set<令牌路径|'constant-white'|'literal'> }
  * 只收同一文件内**具名 style 块**;字面量也计入(它们构成"背景边界",见 findR7Violations)。
  */
-export function collectR7StyleKeys(lines) {
+function collectR7StyleKeys(lines) {
   const map = new Map()
   for (const chunk of extractNamedStyleChunks(lines)) {
     const { bg, fg } = collectInlineColors(chunk.text)
@@ -935,7 +935,7 @@ export function collectR7StyleKeys(lines) {
  * 是精度关键:`a.card`、`item.card` 这类普通成员访问不得被当成样式引用而串进关系里。
  * 调用方还要再叠加 `keyMap.has(key)`(本文件确有其 key)才算成立。
  */
-export function styleKeyRefsIn(expr) {
+function styleKeyRefsIn(expr) {
   const out = []
   if (!expr) return out
   const re = /(?:^|[^\w$.])([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\b/g
@@ -1215,7 +1215,7 @@ function maskNestedElements(text, from, to) {
  *  ② `container(surface.light)` 页面底上的 `title(text.primary)` —— 与品牌档无关。
  * 自身 key 自带的 bg+color 组合归 R1、兄弟 key 归 R4,故这里**从父级开始**找边界。
  */
-export function findR7Violations(lines) {
+function findR7Violations(lines) {
   const joined = lines.join('\n')
   // 便宜的入场券:文件里既无品牌底也无 R7 视野内的前景 token ⇒ 直接跳过
   // (全量面 600+ 文件,不做这一步会把提交链从秒级拖到十秒级)
@@ -1358,7 +1358,7 @@ function styleNameCores(name) {
 }
 
 /** 名字是否构成同一视觉元素的「底 / 字」兄弟对(顺序无关,只看名字,不看行距) */
-export function isSiblingStylePair(bgKey, fgKey) {
+function isSiblingStylePair(bgKey, fgKey) {
   if (!bgKey || !fgKey || bgKey === fgKey) return false
   const bgCores = styleNameCores(bgKey)
   for (const core of styleNameCores(fgKey)) if (bgCores.has(core)) return true
@@ -1404,7 +1404,7 @@ function styleStateSuffixes(name) {
  * 是那个键 —— 本对不计。真实债务(字键自己带状态后缀、色档仍错,如
  * `modeBtnActive × modeBtnTextActive: surface.light`)不受影响,照旧判红。
  */
-export function findR4Violations(lines) {
+function findR4Violations(lines) {
   const chunks = extractNamedStyleChunks(lines)
   const bgChunks = chunks.filter((c) => R1_BG.test(c.text))
   const fgChunks = chunks.filter((c) => R1_BAD_FG.test(c.text))
@@ -1462,7 +1462,7 @@ function r9LiteralFgLine(chunk) {
   return null
 }
 
-export function findR9Violations(lines) {
+function findR9Violations(lines) {
   const chunks = extractNamedStyleChunks(lines)
   const out = []
   const seen = new Set()
@@ -1491,7 +1491,7 @@ export function findR9Violations(lines) {
 }
 
 /** R2:单文件「浅色容器」计数(surface.light 背景 / α≥0.5 白 rgba / 非 dark: 的 bg-white) */
-export function countLightContainers(lines) {
+function countLightContainers(lines) {
   let count = 0
   for (const line of lines) {
     if (R2_SURFACE_LIGHT.test(line)) count++
@@ -1580,7 +1580,7 @@ function inlineStyleRefIsDecor(lines, i) {
  * 不合法的用法仍然计:实底 × text.primary/surface.light 字由 R1、R4 判红;
  * 而**完全没有**配对前景的实底卡片(R3 原本真正要拦的东西)照旧计数。
  */
-export function countCtaFills(lines) {
+function countCtaFills(lines) {
   const deltas = computeBraceDeltas(lines)
   const ownerAt = new Array(lines.length).fill(null)
   const fgKeysDefault = new Set()

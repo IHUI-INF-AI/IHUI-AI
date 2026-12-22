@@ -89,7 +89,7 @@ export async function recordPluginEvent(
 // Admin 统计聚合
 // =============================================================================
 
-export interface PluginStatsRow {
+interface PluginStatsRow {
   pluginId: string
   installs: number
   uninstalls: number
@@ -99,7 +99,7 @@ export interface PluginStatsRow {
   heat: number
 }
 
-export interface PluginStatsSummary {
+interface PluginStatsSummary {
   totalEvents: number
   totalInstalls: number
   totalUninstalls: number
@@ -110,7 +110,7 @@ export interface PluginStatsSummary {
   todayClicks: number
 }
 
-export interface PluginTrendRow {
+interface PluginTrendRow {
   date: string
   installs: number
   clicks: number

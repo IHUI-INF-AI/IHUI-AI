@@ -96,7 +96,7 @@ export function describeEvent(id) {
 const SYSTEM_SERVICE_PATH_RE = /^(?:[A-Za-z]:\\Windows\\(?:System32|SysWOW64)\\|%SystemRoot%\\(?:System32|SysWOW64)\\)/i
 const PER_USER_SERVICE_NAME_RE = /_[0-9a-f]{4,8}$/i
 
-export function isBenignServiceInstall(record) {
+function isBenignServiceInstall(record) {
   if (Number(record?.id) !== 4697) return false
   const rawPath = String(record?.ServiceFileName ?? '').trim().replace(/^"+|"+$/g, '')
   if (rawPath) {

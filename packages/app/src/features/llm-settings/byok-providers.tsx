@@ -5,4 +5,4 @@
  * BYOK 厂商清单唯一真相源已下沉到 @ihui/shared(config/ai-generation-config)，
  * 本文件保留原模块路径做转出口，RN 共享屏与移动端调用方无需改导入路径。
  */
-export { BYOK_PROVIDERS, type ByokApiFormat, type ByokProviderEntry } from '@ihui/shared'
+export { BYOK_PROVIDERS } from '@ihui/shared'

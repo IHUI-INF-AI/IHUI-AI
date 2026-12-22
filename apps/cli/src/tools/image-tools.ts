@@ -42,7 +42,7 @@ export const MAX_IMAGES_PER_CALL = 8
  * 它的代价要写清：这是第三方免费服务，画质与稳定性都不如商用模型，且不可用于
  * 需要版权的正式物料。正式出图仍然应该走 `vendor` 缺省的那条（本仓 API）。
  */
-export const POLLINATIONS_IMAGE_BASE = 'https://image.pollinations.ai/prompt'
+const POLLINATIONS_IMAGE_BASE = 'https://image.pollinations.ai/prompt'
 
 /** `1024x1024` → 宽高；认不出来就回默认，不猜一个用户没要求的尺寸。 */
 export function parseSize(size: unknown): { width: number; height: number } {

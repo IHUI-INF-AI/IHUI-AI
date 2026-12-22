@@ -75,7 +75,7 @@ const CREDENTIAL_KEYS = [
   'expires',
 ]
 
-export class WriteError extends Error {
+class WriteError extends Error {
   constructor(message, code = 'write-failed') {
     super(message)
     this.name = 'WriteError'
@@ -83,7 +83,7 @@ export class WriteError extends Error {
   }
 }
 
-export const SUPPORTED_PROVIDERS = Object.freeze([
+const SUPPORTED_PROVIDERS = Object.freeze([
   'codex',
   'opencode',
   'minimax',
@@ -109,17 +109,15 @@ const PROVIDER_LABEL = Object.freeze({
   raccoon: '小浣熊',
 })
 
-
 function asObj(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v) ? v : null
 }
-
 
 function cloneJson(v) {
   return JSON.parse(JSON.stringify(v))
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const options = { provider: '', stdin: false, json: false, help: false, error: null }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -141,7 +139,7 @@ export function parseArgs(argv) {
 }
 
 /** 读取 payload 并做形状校验(字段宽松,缺凭证直接未判定) */
-export function normalizePayload(raw) {
+function normalizePayload(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new WriteError('stdin 必须是 JSON 对象(未判定)', 'payload-shape')
   }
@@ -187,7 +185,7 @@ function requireTemplate(template, platform) {
 }
 
 /** 模板账号与目标 uid 对不上 ⇒ 拒绝写入(防止拿错号的模板把本机登录态写成别人) */
-export function assertTemplateUid(template, uid) {
+function assertTemplateUid(template, uid) {
   if (!template) return null
   const candidates = [
     template.uid,
@@ -224,7 +222,6 @@ function backupOf(file) {
 }
 
 /** 同步等待(不 fork 子进程 —— Atomics.wait 阻塞当前线程即可) */
-
 
 /**
  * 原子写:临时文件写完再 rename,避免半截 JSON 被客户端读走。
@@ -282,7 +279,7 @@ function writeResult(providerCode, file, backupFile, extra = {}) {
  * 故写完立刻按**客户端自己的读法**把凭证读回来比一遍,读不回目标值就以 write-verify 失败,
  * 绝不冒绿(六平台与 trae 的"写后自检"同口径)。
  */
-export function assertReadBack(what, verify) {
+function assertReadBack(what, verify) {
   let ok = false
   try {
     ok = verify() === true
@@ -340,7 +337,7 @@ export const CLIENT_IMAGES = Object.freeze({
  * 全落空时改按**可执行文件路径**含产品关键字再扫一遍,免得把"正在跑的客户端"误判成
  * "没装没跑"后盲写 —— 那种写下去必被客户端退出时的内存态覆写,表现就是"点了不好使"。
  */
-export const CLIENT_PATH_HINTS = Object.freeze({
+const CLIENT_PATH_HINTS = Object.freeze({
   codearts: ['codearts'],
   qoder: ['qoder'],
   minimax: ['minimax'],
@@ -354,7 +351,7 @@ export const CLIENT_PATH_HINTS = Object.freeze({
  * 写前探测并关闭客户端。未安装/没在跑 ⇒ 返回 wasRunning=false,由适配器直接写。
  * 探测失败(tasklist 不可用)⇒ 抛 target-locked:运行中盲写必被覆写,宁可明说也不冒绿。
  */
-export function closeClientForWrite(provider, env = process.env) {
+function closeClientForWrite(provider, env = process.env) {
   const images = CLIENT_IMAGES[provider]
   if (!images || process.platform !== 'win32') return null
   if (String(env.IHUI_LOCAL_LOGIN_PROC_CONTROL ?? '').trim() === '0') return null
@@ -419,7 +416,7 @@ export function closeClientForWrite(provider, env = process.env) {
  * 而没退干净,此时写下去必然被客户端退出时的内存态覆写 —— 宁可报错让用户手动退出,
  * 也不冒绿。closed 为 false 同时覆盖"探测未知"(tasklist 抖动)这一档,一律 fail-closed。
  */
-export function assertClientClosed(info) {
+function assertClientClosed(info) {
   if (!info?.wasRunning || info.closed) return
   const diag = [
     `残留pid=${Array.isArray(info.pids) && info.pids.length ? info.pids.join(',') : '?'}`,
@@ -458,7 +455,7 @@ function backupLeveldbOutsideDb(logFile) {
  * 所以这条不变量必须住在落笔那一刻,不能只住在 CLI 流程里(AGENTS §0.9)。
  * 探测不到 ⇒ 未判定,同样拒写(§0.3:宁可多要一次定向说明,不冒绿)。
  */
-export function assertNoLiveClient(provider, opts = {}) {
+function assertNoLiveClient(provider, opts = {}) {
   const probe = opts.clientProbe ?? defaultClientProbe
   let running
   try {
@@ -500,7 +497,7 @@ function defaultClientProbe(provider, env = process.env) {
 }
 
 /** 写完后原样拉起(服务身份走 run-as-user.ps1,桌面身份 detached spawn) */
-export function relaunchClient(info, env = process.env) {
+function relaunchClient(info, env = process.env) {
   if (!info?.wasRunning || !info.closed) return { restarted: false, error: '' }
   const helperPath = path.resolve(HERE, '..', 'apps', 'api', 'scripts', 'run-as-user.ps1')
   const launched = launchProduct(info.exePath, { product: info.product, helperPath, env })
@@ -539,7 +536,7 @@ function firstUsableDir(candidates) {
  */
 const CODEX_CRED_TOKENS = ['access_token', 'refresh_token', 'id_token', 'OPENAI_API_KEY']
 
-export function applyCodex(payload, opts = {}) {
+function applyCodex(payload, opts = {}) {
   const extract = opts.extract
   let file = payload.target ? path.resolve(payload.target) : ''
   if (!file) {
@@ -770,8 +767,7 @@ function applyOpencodeV2(payload, opts, dbFile) {
   })
 }
 
-
-export function applyOpencode(payload, opts = {}) {
+function applyOpencode(payload, opts = {}) {
   const extract = opts.extract
   let file = payload.target ? path.resolve(payload.target) : ''
   // 显式给了凭证库路径(.db)⇒ 直接走 v2
@@ -875,7 +871,7 @@ export function applyOpencode(payload, opts = {}) {
 
 const MINIMAX_CRED_KEYS = ['accessToken', 'refreshToken', 'expiresAtMs']
 
-export function applyMinimax(payload, opts = {}) {
+function applyMinimax(payload, opts = {}) {
   const extract = opts.extract
   let file = payload.target ? path.resolve(payload.target) : ''
   if (!file) {
@@ -1017,7 +1013,7 @@ export function applyMinimax(payload, opts = {}) {
 const ZCODE_ENC_PREFIX = 'enc:v1:'
 
 /** 与 ZCode 客户端同形的重封:enc:v1: + b64url(iv).b64url(tag).b64url(ct) */
-export function encryptZcodeValue(plaintext, key) {
+function encryptZcodeValue(plaintext, key) {
   const iv = crypto.randomBytes(12)
   const c = crypto.createCipheriv('aes-256-gcm', key, iv)
   const ct = Buffer.concat([c.update(String(plaintext), 'utf8'), c.final()])
@@ -1025,7 +1021,7 @@ export function encryptZcodeValue(plaintext, key) {
   return `${ZCODE_ENC_PREFIX}${iv.toString('base64url')}.${tag.toString('base64url')}.${ct.toString('base64url')}`
 }
 
-export function applyZcode(payload, opts = {}) {
+function applyZcode(payload, opts = {}) {
   const extract = opts.extract
   let file = payload.target ? path.resolve(payload.target) : ''
   /** 命中落点所属的环境 —— enc:v1: 的 fallback 密钥由「家目录+用户名」派生,必须同源 */
@@ -1128,7 +1124,7 @@ function readElectronKey(extract, localStatePath) {
   }
 }
 
-export function encryptSafeStorageBlob(plaintext, key) {
+function encryptSafeStorageBlob(plaintext, key) {
   const nonce = crypto.randomBytes(12)
   const c = crypto.createCipheriv('aes-256-gcm', key, nonce)
   // Buffer 直通(豆包 32 字节自家头必须按原始字节入密文,String(buf) 会串成十进制字节列表)
@@ -1146,7 +1142,7 @@ function codeartsRoamingDir(targetFile) {
   return path.dirname(path.dirname(path.dirname(targetFile)))
 }
 
-export function applyCodearts(payload, opts = {}) {
+function applyCodearts(payload, opts = {}) {
   const extract = opts.extract
   const target = payload.target ? path.resolve(payload.target) : ''
   let roamingDirs = []
@@ -1313,7 +1309,7 @@ function qoderAppDirs(env, template) {
     .map((d) => d.full)
 }
 
-export function applyQoder(payload, opts = {}) {
+function applyQoder(payload, opts = {}) {
   const extract = opts.extract
   const template = templateOf(payload)
   assertTemplateUid(template, payload.uid)
@@ -1472,7 +1468,7 @@ function probeWorkbuddyHotApply(env, uid) {
  * 进程控制由适配器自己做(workbuddy 不在 CLIENT_IMAGES,main() 预关会关掉钥源),
  * 回报 client* 字段与其它 GUI 平台同名同义。
  */
-export async function applyWorkbuddy(payload, opts = {}) {
+async function applyWorkbuddy(payload, opts = {}) {
   const extract = opts.extract
   const env = opts.env ?? process.env
   /**
@@ -1781,11 +1777,11 @@ const DOUBAO_COOKIE_META_FALLBACK = Object.freeze({
 })
 
 /** msToken 是无魔数二进制票,不能套豆包 32 字节头;其余键套头 */
-export function doubaoNeedsAppPrefix(name) {
+function doubaoNeedsAppPrefix(name) {
   return String(name ?? '') !== 'msToken'
 }
 
-export function doubaoCookieRowMeta(name, nowUs) {
+function doubaoCookieRowMeta(name, nowUs) {
   const m = DOUBAO_COOKIE_META[String(name ?? '')] ?? DOUBAO_COOKIE_META_FALLBACK
   return {
     expires_utc: nowUs + BigInt(m.ttlDays) * 86_400_000_000n,
@@ -1802,7 +1798,7 @@ export function doubaoCookieRowMeta(name, nowUs) {
  * 密钥 = Local State os_crypt 剥 DPAPI 前缀后 CurrentUser 解)。行存在 ⇒ UPDATE 全列,
  * 不存在 ⇒ INSERT(逐键原生元数据)。进程控制走 CLIENT_IMAGES['Doubao'](main() 关/拉)。
  */
-export function applyDoubao(payload, opts = {}) {
+function applyDoubao(payload, opts = {}) {
   const extract = opts.extract
   // 2026-11-26:客户端回灌腿写 cookiesEnc 时按跨界载荷用 {name,host,value},
   // 老导入腿用 {key,host,value};两者是同一枚豆包 cookie。写回腿必须两种都认,
@@ -2046,7 +2042,7 @@ function assertLoomyTemplateUid(template, uid) {
   return found || null
 }
 
-export function applyLoomy(payload, opts = {}) {
+function applyLoomy(payload, opts = {}) {
   const extract = opts.extract
   const template = asObj(payload.secrets.sessionTemplate) ?? {}
   assertLoomyTemplateUid(template, payload.uid)
@@ -2197,7 +2193,7 @@ function raccoonProfileAuthTarget(home) {
  * - auth.json 无 refresh_token ⇒ 不写续期键(适配器 refreshTokenSupported=false);
  * - 运行中的 Electron 主进程会在退出时用内存态覆写落点 ⇒ 由 CLIENT_IMAGES 统一先关后写。
  */
-export function applyRaccoon(payload, opts = {}) {
+function applyRaccoon(payload, opts = {}) {
   const extract = opts.extract ?? {}
   let file = payload.target ? path.resolve(payload.target) : ''
   if (!file) {
@@ -2270,7 +2266,7 @@ export function applyRaccoon(payload, opts = {}) {
 // CLI
 // =============================================================================
 
-export const ADAPTERS = Object.freeze({
+const ADAPTERS = Object.freeze({
   codex: applyCodex,
   opencode: applyOpencode,
   minimax: applyMinimax,
@@ -2350,7 +2346,7 @@ function printSummary(result, json) {
   )
 }
 
-export async function main(argv) {
+async function main(argv) {
   const options = parseArgs(argv)
   if (options.help) {
     process.stdout.write(

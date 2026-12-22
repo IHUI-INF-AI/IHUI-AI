@@ -22,7 +22,7 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
-export interface MyCommentItem {
+interface MyCommentItem {
   id: string
   content: string
   targetId: string
@@ -31,7 +31,7 @@ export interface MyCommentItem {
   createdAt: string
 }
 
-export interface MyCommentsScreenProps {
+interface MyCommentsScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

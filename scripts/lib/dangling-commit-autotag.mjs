@@ -61,13 +61,13 @@ import { __test__ as lossGuard } from '../check-commit-loss-guard.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15:禁 process.cwd() 定根,共享工作区 cwd 不可靠)。 */
-export const ROOT = resolve(HERE, '..', '..')
-export const GUARD_SCRIPT = join(ROOT, 'scripts', 'check-commit-loss-guard.mjs')
-export const PUSH_SCRIPT = join(ROOT, 'scripts', 'sync-lost-commit-tags.mjs')
-export const SEAT = 'dangling-commit-autotag'
-export const LEDGER_REL = join('.ihui-agent', 'state', 'dangling-commit-autotag.jsonl')
+const ROOT = resolve(HERE, '..', '..')
+const GUARD_SCRIPT = join(ROOT, 'scripts', 'check-commit-loss-guard.mjs')
+const PUSH_SCRIPT = join(ROOT, 'scripts', 'sync-lost-commit-tags.mjs')
+const SEAT = 'dangling-commit-autotag'
+const LEDGER_REL = join('.ihui-agent', 'state', 'dangling-commit-autotag.jsonl')
 /** tag 命名:additive-only 前缀,人工打的 `lost-commit/<name>` 与本器互不遮蔽。 */
-export const TAG_PREFIX = 'lost-commit/auto-'
+const TAG_PREFIX = 'lost-commit/auto-'
 
 /**
  * 增长产线总开关(2026-11-05 机主令:先停增长,存量 tag 一枚不动)。
@@ -76,25 +76,25 @@ export const TAG_PREFIX = 'lost-commit/auto-'
  * 放在 `autotagOnce` 的判据入口之前(而不是只挡 CLI),任何调用方(守护子进程 `--apply`、
  * 手工 `node …`、测试)都绕不开这一个闸;关闭时不跑门 30a、不联网、不写留痕、不派推送。
  */
-export const ENABLE_ENV = 'IHUI_DANGLING_AUTOTAG_ENABLED'
+const ENABLE_ENV = 'IHUI_DANGLING_AUTOTAG_ENABLED'
 
 /** 开关读数(纯函数,便于反向用例直接注入)。默认关 = 不新建。 */
-export function autotagEnabled(env = process.env) {
+function autotagEnabled(env = process.env) {
   return String(env?.[ENABLE_ENV] || '') === '1'
 }
 /** tag 名里带 sha 前 7 位(与 §12h `lost-commit/worktree-<名>-<sha7>` 同族写法)。 */
-export const TAG_SHA_LEN = 7
+const TAG_SHA_LEN = 7
 /** 单轮上限:见头注「单轮上限」。 */
-export const MAX_PER_ROUND = Number(process.env.IHUI_DANGLING_AUTOTAG_MAX || 200)
+const MAX_PER_ROUND = Number(process.env.IHUI_DANGLING_AUTOTAG_MAX || 200)
 /** 30a 全量一轮(18k 悬空 + 24k tag 的派生)实测到分钟级;给足 20 分钟,取不到就落未判定。 */
-export const GUARD_TIMEOUT_MS = Number(
+const GUARD_TIMEOUT_MS = Number(
   process.env.IHUI_DANGLING_AUTOTAG_GUARD_TIMEOUT_MS || 20 * 60_000,
 )
-export const PUSH_TIMEOUT_MS = Number(
+const PUSH_TIMEOUT_MS = Number(
   process.env.IHUI_DANGLING_AUTOTAG_PUSH_TIMEOUT_MS || 10 * 60_000,
 )
 /** 状态集:派发层按名分档,镜像测试钉"没判"与"判绿"必须是两个名。 */
-export const STATES = Object.freeze([
+const STATES = Object.freeze([
   'clean',
   'pending',
   'tagged',
@@ -110,7 +110,7 @@ const OID_RE = /^[0-9a-f]{40}$/
 const stripAnsi = stripAnsiCodes
 
 /** 悬空 commit → 本器专用 tag 短名(纯函数,判据唯一定名处)。 */
-export function tagNameFor(sha) {
+function tagNameFor(sha) {
   return `${TAG_PREFIX}${String(sha).slice(0, TAG_SHA_LEN)}`
 }
 
@@ -123,7 +123,7 @@ export function tagNameFor(sha) {
  * 横幅旗标名取 `lossGuard.FLAGS`(**不写字面量**):旗标改名时这里读不到横幅 ⇒
  * 由 `sectionsSeen=false` 落未判定,而不是把"没读到"折成"没有悬空"(§0.3)。
  */
-export function parseGuardOutput(stdout) {
+function parseGuardOutput(stdout) {
   const lines = stripAnsi(stdout).split(/\r?\n/)
   const reUnbacked = new RegExp(`${escapeRe(lossGuard.FLAGS.listUnbacked)}:\\s*(\\d+)`)
   const reOutOfWeek = new RegExp(`${escapeRe(lossGuard.FLAGS.listOutOfWindow)}:\\s*(\\d+)`)
@@ -189,7 +189,6 @@ export function parseGuardOutput(stdout) {
   }
 }
 
-
 /**
  * 未备份清单 + 现有 lost-commit/<name> tag 名集 → 本轮动作计划(纯函数,零派生)。
  * 三条方向锁:
@@ -198,7 +197,7 @@ export function parseGuardOutput(stdout) {
  *     绝不是多放一次跳门:覆盖别人那枚 tag = 把已保活的对象洗掉);
  *  ③ 超出单轮上限 ⇒ deferred(下一轮再来),绝不静默截断。
  */
-export function planAutotags({
+function planAutotags({
   unbacked = [],
   existingTagNames = new Set(),
   cap = MAX_PER_ROUND,
@@ -231,7 +230,7 @@ export function planAutotags({
  * 把 conflicts 里"名字在场"的两态分开(纯函数):
  * tag 现指向该 sha ⇒ already(已保活,幂等);指向别的对象 ⇒ conflict(点名不覆盖)。
  */
-export function classifyNameHits(conflicts = [], targetOf = () => '') {
+function classifyNameHits(conflicts = [], targetOf = () => '') {
   const already = []
   const colliding = []
   for (const c of conflicts) {
@@ -245,7 +244,7 @@ export function classifyNameHits(conflicts = [], targetOf = () => '') {
 // ────────────────────────── IO 层(全部可注入,镜像测试零真派生) ──────────────────────────
 
 /** 默认:派生门 30a 取机读清单(带 input 的派生不给 stdin,故 stdio[0]='ignore',§12g)。 */
-export function defaultRunGuard({ root, timeoutMs = GUARD_TIMEOUT_MS, listOutOfWindow = true }) {
+function defaultRunGuard({ root, timeoutMs = GUARD_TIMEOUT_MS, listOutOfWindow = true }) {
   const args = [GUARD_SCRIPT, lossGuard.FLAGS.filterStash, lossGuard.FLAGS.listUnbacked]
   if (listOutOfWindow) args.push(lossGuard.FLAGS.listOutOfWindow)
   try {
@@ -270,7 +269,7 @@ export function defaultRunGuard({ root, timeoutMs = GUARD_TIMEOUT_MS, listOutOfW
 }
 
 /** 默认:现读 lost-commit/<name> 的 tag 名集(判据 import 门 30a 的 for-each-ref 解析,零复算)。 */
-export function defaultTagFace({ root = ROOT } = {}) {
+function defaultTagFace({ root = ROOT } = {}) {
   // 2026-11-04 性能票:`%(refname:short)` 要为每枚 ref 求"最短无歧义名"(与全体 ref 比对),
   // 实测 912 ref 315ms → 23,115 ref 28,591ms(超线性);`%(refname)` 同一面 118ms。
   // 前缀剥离不必交给 git:parseForEachRefTagInfo(:1563-1565)本来就按 `refs/tags/` 前缀本地剥。
@@ -309,7 +308,7 @@ export function defaultTagFace({ root = ROOT } = {}) {
  * (放 `refs/` 会被 git 当成 ref 名报 bad object,2026-11-22 事故)。
  * 年龄闸 10s:update-ref 持锁是毫秒级,不到 10s 一律不动。
  */
-export function reapTagLock(root, tag, { minAgeMs = 10_000, now = Date.now(), expectSha = '' } = {}) {
+function reapTagLock(root, tag, { minAgeMs = 10_000, now = Date.now(), expectSha = '' } = {}) {
   try {
     const gd = String(gitRaw(['rev-parse', '--absolute-git-dir'], root, { timeout: 30_000 }) ?? '').trim()
     if (!gd) return false
@@ -341,7 +340,7 @@ export function reapTagLock(root, tag, { minAgeMs = 10_000, now = Date.now(), ex
 }
 
 /** 默认:单枚 `git tag`(只加不减;失败不抛,由调用方记 failed)。 */
-export function defaultCreateTag({ root = ROOT }) {
+function defaultCreateTag({ root = ROOT }) {
   return ({ tag, sha }) => {
     try {
       gitRaw(['tag', tag, sha], root, { timeout: 30_000 })
@@ -364,7 +363,7 @@ function gitRawErrorText(e) {
 }
 
 /** 默认:复用现成出口推 tag(空壳 tag 连累整块的既有解法 = IHUI_TAG_ONLY 精确投递)。 */
-export function defaultPush({ root = ROOT, timeoutMs = PUSH_TIMEOUT_MS } = {}) {
+function defaultPush({ root = ROOT, timeoutMs = PUSH_TIMEOUT_MS } = {}) {
   return (tags) => {
     if (!tags.length) return { status: 'skip', detail: '本轮零新增,不派推送(空转零推)' }
     try {
@@ -395,7 +394,7 @@ export function defaultPush({ root = ROOT, timeoutMs = PUSH_TIMEOUT_MS } = {}) {
 }
 
 /** 默认留痕:一动作一行,追加式 JSONL(§5e-3 同族纪律:失败也记,取不到输入不记绿)。 */
-export function defaultLedgerAppend({ root = ROOT } = {}) {
+function defaultLedgerAppend({ root = ROOT } = {}) {
   return (obj) => {
     const abs = join(root, LEDGER_REL)
     mkdirSync(dirname(abs), { recursive: true })
@@ -418,7 +417,7 @@ export function defaultLedgerAppend({ root = ROOT } = {}) {
  * 取不到这一份真值 ⇒ 退回旧行为(照门清单打),因为"少打"会让真悬空提交失去保活,
  * 而"多打"只是多几枚可清理的 tag —— 失效方向按 §0.3 选可恢复的那侧。
  */
-export function defaultRemoteReachable({ root = ROOT } = {}) {
+function defaultRemoteReachable({ root = ROOT } = {}) {
   const out = gitRaw(['rev-list', '--remotes'], root, { timeout: 180_000 })
   const reachable = new Set()
   for (const line of String(out ?? '').split(/\r?\n/)) {
@@ -440,7 +439,7 @@ export function excludeRemoteBacked(oids = [], reachable = new Set()) {
  * 一轮保活。`apply=false` 恒为只读预演(一个 tag 也不打、一行留痕也不写、一次推送也不派)。
  * 依赖全部可注入 ⇒ 镜像测试用构造面钉五型行为,不必依赖仓库此刻的悬空存量。
  */
-export function autotagOnce(opts = {}) {
+function autotagOnce(opts = {}) {
   const {
     apply = false,
     enabled,

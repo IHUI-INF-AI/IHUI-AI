@@ -41,26 +41,18 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 // 判定面取材一律走共用层(2026-09-26 迁,守门 118 的 loose 档收口)。
 // 本门此前用 `existsSync(join(REPO,rel))` + `readFileSync` 按磁盘判:共享工作树常年滞后 HEAD,
 // 同一份 HEAD 代码会在"恒红"与"假绿"之间来回跳(口径同 70/77/83/98/101/113)。
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
 const GIT_TIMEOUT = 120000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
+const readFace = makeFaceReader(GIT_TIMEOUT)
 /** 结论行点名的判定面标注(与门 113/77 同形态:口径必须在输出里如实报出) */
 const FACE_TAG = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(逃生舱)' }
 
 /** 钩子/守护链可达文件(单一清单;新增热文件在此登记) */
-export const HOT = [
+const HOT = [
   '.husky/pre-commit',
   '.husky/post-commit',
   '.husky/pre-push',
@@ -125,7 +117,7 @@ export const HOT = [
 ]
 
 /** 只读动词:被 SIGTERM 中断不改变仓库状态,可安全封顶 */
-export const READ_ONLY = new Set([
+const READ_ONLY = new Set([
   'rev-parse',
   'ls-tree',
   'ls-files',
@@ -177,7 +169,7 @@ const VALUE_FLAGS = new Set([
  *   · 第一个"像 git 子命令"的字面量 ⇒ 动词。
  *   · 遇到非字符串 token 且不在跳值状态 ⇒ 动词可能来自变量,返回 null(本门不判,计入不判数)。
  */
-export function pickVerb(arrayText) {
+function pickVerb(arrayText) {
   const toks = [...String(arrayText).matchAll(/'([^']*)'|"([^"]*)"|([A-Za-z_$][\w$]*)/g)].map(
     (m) => ({
       v: m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3],
@@ -207,7 +199,7 @@ const GIT_INLINE =
 const TIMEOUT_OK = /\btimeout\s*:/
 
 /** 从 `(` 起做括号配平(跳过字符串内的括号),返回整个调用文本 */
-export const callSpan = readCallSpan
+const callSpan = readCallSpan
 
 /**
  * 标记"落在字符串字面量或注释里"的字节位置(1=隐藏)。
@@ -216,11 +208,11 @@ export const callSpan = readCallSpan
  * 这一步是自检逼出来的:没有它,`const fixture = "execFileSync('git', ['ls-files'])"`
  * 这种测试夹具会被判红(§守门 80 的取向是宁漏不误报,误报红等于逼人关整条链)。
  */
-export function markHidden(src) {
+function markHidden(src) {
   const hidden = new Uint8Array(src.length)
   let i = 0
   const n = src.length
-  
+
   while (i < n) {
     const c = src[i]
     if (c === '/' && src[i + 1] === '/') {
@@ -261,7 +253,7 @@ export function markHidden(src) {
 }
 
 /** 判一个源码字符串。misses=该判红的;writes/skipped=不判但如实计数,绝不静默 */
-export function scanSource(raw) {
+function scanSource(raw) {
   const hidden = markHidden(raw)
   const real = (m) => !hidden[m.index]
   const misses = []
@@ -302,7 +294,7 @@ export function scanSource(raw) {
  * 但**"该文件在这一面存在与否"按被审面判** —— 否则 HEAD 里没有的文件会被算进"热文件 N 个"，
  * 而它的内容无论如何也取不到，把一个数字掺了两个面的东西(与"glob 读盘 + 内容读 git"同型)。
  */
-export function listPresent(root, face) {
+function listPresent(root, face) {
   if (face === 'head') {
     const has = new Set(
       gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
@@ -326,7 +318,7 @@ export function listPresent(root, face) {
  * @param texts 预取好的「rel → 正文」映射;不传即按**工作树面**取(自检夹具就是这一档 ——
  *   临时目录不是 git 仓，任何 git 面判据对它都不成立)。
  */
-export function auditHot(root, texts = null) {
+function auditHot(root, texts = null) {
   const out = []
   for (const rel of HOT) {
     const raw = texts ? texts.get(rel) : readWorktreeFile(root, rel)
@@ -526,7 +518,7 @@ function selfTest() {
  * 一次判定:清单与内容**同面同轮**(先按面列在位、再一次 batch 预取该面正文)。
  * 取不到内容 ⇒ 记进 `unread`，由调用方折成 exit 2「无法判定」—— 少扫一个热文件不是"没有违规"。
  */
-export function evaluate(root, face) {
+function evaluate(root, face) {
   const present = listPresent(root, face)
   if (present.length < 10)
     return {

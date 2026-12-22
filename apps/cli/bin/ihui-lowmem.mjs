@@ -28,7 +28,7 @@ export const LOW_MEMORY_NODE_FLAGS = [
 ]
 
 /** 默认入口:与本文件同包的 `dist/index.js`(构建产物;dev 下可用 `IHUI_CLI_ENTRY` 覆盖)。 */
-export function defaultEntry() {
+function defaultEntry() {
   const override = process.env.IHUI_CLI_ENTRY
   if (override) return resolve(override)
   return resolve(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'index.js')

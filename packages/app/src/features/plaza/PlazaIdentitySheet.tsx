@@ -18,7 +18,7 @@ import type { TFunction } from '../../types'
 import { Avatar, Dialog, Tappable } from '@ihui/ui-native'
 
 /** 身份切换弹层的一个身份选项(数据驱动,不写死文案) */
-export interface PlazaIdentityOption {
+interface PlazaIdentityOption {
   id: string
   label: string
 }

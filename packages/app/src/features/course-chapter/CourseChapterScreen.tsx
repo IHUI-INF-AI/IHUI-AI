@@ -19,7 +19,6 @@ import {
 import { cardSurface } from '@ihui/ui-native'
 
 /** 课程章节共享屏 — props 注入式跨端组件 */
-export type { CourseChapterItem, CourseChapterScreenProps }
 
 export function CourseChapterScreen({
   t,

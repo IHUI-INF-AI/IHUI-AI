@@ -35,7 +35,7 @@ export interface LetterChatMessageRow {
   mine: boolean
 }
 
-export interface LetterChatScreenProps {
+interface LetterChatScreenProps {
   t: TFunction
   colorScheme: AppThemeMode
   onBack: () => void

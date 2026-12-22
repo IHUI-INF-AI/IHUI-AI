@@ -33,7 +33,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-export const LEDGER_REL = 'scripts/data/watermark-dist-scripts.json'
+const LEDGER_REL = 'scripts/data/watermark-dist-scripts.json'
 
 export class DistScriptLedgerUnavailable extends Error {}
 

@@ -7,7 +7,7 @@ import { Button } from '@ihui/ui-native'
 
 type ButtonProps = ComponentProps<typeof Button>
 
-export interface ActionButtonProps extends Omit<ButtonProps, 'children'> {
+interface ActionButtonProps extends Omit<ButtonProps, 'children'> {
   label: string
   /** 管理后台字段名:与 loading 同义 */
   busy?: boolean

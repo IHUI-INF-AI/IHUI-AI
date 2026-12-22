@@ -58,7 +58,7 @@ const USAGE = `用法:
 退出码: 0 判定完成 / 1 调用被拒 / 2 未判定`
 
 /** 手写解析:不引入依赖,且"值被下一个旗标顶掉"必须显式拒(不静默当空串)。 */
-export function parseArgv(argv) {
+function parseArgv(argv) {
   const out = {
     action: null,
     reason: '',
@@ -174,7 +174,7 @@ function printStatus(doc, { json }) {
  * 自检:全部落在 .ihui-agent/tmp/halt/(§15),用后即删,不碰真实状态文件。
  * 断言复用 lib 的判据本体 —— 不复制一份状态机。
  */
-export function runSelfTest() {
+function runSelfTest() {
   const tmpRoot = join(REPO_ROOT, '.ihui-agent', 'tmp', 'halt')
   const dir = join(tmpRoot, `selftest-${process.pid}-${Date.now()}`)
   mkdirSync(dir, { recursive: true })
@@ -305,7 +305,7 @@ export function runSelfTest() {
   }
 }
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   const args = parseArgv(argv)
   if (args.help) {
     console.log(USAGE)

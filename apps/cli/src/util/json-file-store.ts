@@ -7,7 +7,7 @@ import * as path from 'node:path';
 import { writeFileAtomicSync } from './atomic-write.js';
 
 /** 递归确保目录存在（新建默认 0700）。 */
-export function ensureDir(dir: string): void {
+function ensureDir(dir: string): void {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
 }
 

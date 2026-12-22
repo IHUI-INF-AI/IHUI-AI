@@ -85,7 +85,7 @@ function clientTokenOf(account: Record<string, unknown>, providerCode: RelayProv
   return ''
 }
 
-export async function runSync(
+async function runSync(
   providerCode: RelayProviderCode,
   payloadText: string,
   dryRun: boolean,
@@ -326,7 +326,7 @@ function parseArgs(argv: string[]): {
   return options
 }
 
-export async function main(argv: string[]): Promise<number> {
+async function main(argv: string[]): Promise<number> {
   const options = parseArgs(argv)
   if (options.error) {
     process.stderr.write(`❌ ${options.error}\n`)

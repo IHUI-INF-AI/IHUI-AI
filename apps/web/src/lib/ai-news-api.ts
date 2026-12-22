@@ -7,29 +7,14 @@
 // 对外 API 通过再导出保持兼容。
 
 export type {
-  AiNewsArticle,
   AiLiveChannel,
   AiFundingItem,
-  ComparisonRow,
-  ComparisonModel,
-  ComparisonTable,
-  AiFeedTimelineItem,
-  TrendNotification,
-  TrendChartPoint,
-  TrendChartData,
   LeaderboardCategory,
-  ModelCapabilities,
   LeaderboardEntry,
 } from './ai-news-api/types'
-export { fetchAiNewsArticles, fetchAiLiveChannels } from './ai-news-api/news'
-export { getComparisonTable, getFundingItems } from './ai-news-api/comparison'
-export {
-  fetchAiFeedItems,
-  fetchAiFeedNotifications,
-  fetchAiFeedHot,
-  fetchAiFeedSources,
-} from './ai-news-api/feed'
-export { fetchAiTrendChart } from './ai-news-api/trends'
+export { fetchAiLiveChannels } from './ai-news-api/news'
+export { getFundingItems } from './ai-news-api/comparison'
+
 export {
   fetchLeaderboard,
   fetchLeaderboardEntry,

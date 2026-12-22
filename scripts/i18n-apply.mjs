@@ -92,7 +92,7 @@ const denyOverwrite = process.argv.includes('--deny-overwrite')
  */
 const KNOWN_FLAGS = new Set(['check', 'check-first', 'input', 'target', 'deny-overwrite', 'allow-stale'])
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const out = { help: false, unknown: [], allowStaleReason: '' }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
@@ -149,7 +149,7 @@ export function parseArgs(argv) {
  * 三态不得混(§0.3):载荷没时间标注 / 目标目录还没有文件 ⇒ 判不出,如实放行但报名;
  * 只有"载荷时刻 < 盘上最新 mtime"才是陈旧。
  */
-export function stalePayloadVerdict({ translatedAt, targetMtimesMs = [], allowStaleReason = '' }) {
+function stalePayloadVerdict({ translatedAt, targetMtimesMs = [], allowStaleReason = '' }) {
   const times = targetMtimesMs.filter((n) => Number.isFinite(n))
   if (!translatedAt) {
     return { state: 'undetermined', refused: false, note: '载荷无 translatedAt ⇒ 不构成陈旧判据(如实报名,不冒充"对上了")' }
@@ -182,7 +182,7 @@ export function stalePayloadVerdict({ translatedAt, targetMtimesMs = [], allowSt
 }
 
 /** 本轮 --check 的凭据文件名:吃**载荷字节 sha256 + 端名**,换载荷或换端即失效,不许沿用上一轮的对账。 */
-export function checkStampName({ inputSha256, target }) {
+function checkStampName({ inputSha256, target }) {
   return `check-stamp-${String(target).replace(/[^A-Za-z0-9._-]/g, '_')}-${String(inputSha256).slice(0, 16)}.json`
 }
 
@@ -192,7 +192,7 @@ export function checkStampName({ inputSha256, target }) {
  * 而它此前只是一个**可选参数** —— 没人强制,于是守卫等于装饰。
  * 状态机:absent(没跑过)/ mismatch(跑过但载荷或端不同)/ ok。
  */
-export function checkStampVerdict({ stamp, inputSha256, target }) {
+function checkStampVerdict({ stamp, inputSha256, target }) {
   if (!stamp || typeof stamp !== 'object') {
     return { refused: true, state: 'absent', reason: '本轮没有为该载荷跑过 --check(没有对账凭据)' }
   }
@@ -486,7 +486,7 @@ function verifyParity(messages) {
  * 拿 mtime 判会把合法批次天天挡掉,大家就随手带过逃生参数 —— 守卫退化成装饰。
  * 键顺序 churn 不参与比对(reorder / prettier 会动顺序,不动语义)。
  */
-export function regressionProblems(currentMessages, nextMessages, langs) {
+function regressionProblems(currentMessages, nextMessages, langs) {
   const flat = (obj, pfx = '', out = new Map()) => {
     for (const [k, v] of Object.entries(obj ?? {})) {
       const key = pfx + k

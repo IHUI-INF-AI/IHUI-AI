@@ -81,7 +81,7 @@ function readEnvFileKey(file, key) {
 }
 
 /** 用权威明文验证库内散列(与登录校验同一算法口径;返回 null = 未判定)。 */
-export async function verifyDbHash(password, hash) {
+async function verifyDbHash(password, hash) {
   if (!password || !hash) return null
   try {
     const apiRequire = createRequire(new URL('../apps/api/package.json', import.meta.url))
@@ -105,7 +105,7 @@ export async function verifyDbHash(password, hash) {
  * - 库散列:比"能否用权威明文 verify 通过",不再比加盐后整串散列的 sha256
  *   (argon2id 每次重置随机加盐,旧口径会把合法重置误报成 drift)。
  */
-export function judge({ lock, pwdFileValue, serviceEnvValue, dbHashVerified, skipServiceEnv = false }) {
+function judge({ lock, pwdFileValue, serviceEnvValue, dbHashVerified, skipServiceEnv = false }) {
   const wantPlain = lock.passwordSha256_12
   const checks = [
     {
@@ -179,7 +179,7 @@ async function readDbHash(envFile) {
   return null
 }
 
-export function selfTest() {
+function selfTest() {
   // 场景 A:lock 期望 X,实物全是 Y ⇒ 三处都应判 drift
   const lockA = { passwordSha256_12: sha12('expected') }
   const a = judge({

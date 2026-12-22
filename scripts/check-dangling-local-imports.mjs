@@ -162,7 +162,7 @@ const SELF_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT = ROOT_FLAG.value ? resolve(ROOT_FLAG.value) : SELF_REPO_ROOT
 /** 被审仓根**不是本仓** ⇒ 换仓通道(LAND_ROOT 指到别的仓)。具名豁免台账是**逐仓登记**的配置面:
  *  别的仓没有这一族豁免是常态,不是"本仓台账烂了" —— 这一区分是 loadShadowExemptionLedger 三态的入口。 */
-export function isForeignAuditRoot(root = ROOT) {
+function isForeignAuditRoot(root = ROOT) {
   return resolve(root) !== SELF_REPO_ROOT
 }
 export const SELF_SKIP = 'HUSKY_SKIP_DANGLING_IMPORTS'
@@ -299,7 +299,7 @@ function revKindOf(rev) {
 }
 
 /** 某提交/树的 <path → {blob,size}>(一次 `ls-tree -r -l`)。commit 与 tree 通吃。 */
-export function treeBlobTable(rev) {
+function treeBlobTable(rev) {
   const table = new Map()
   for (const row of gitRaw(['ls-tree', '-r', '-l', '--full-name', '-z', rev], ROOT, {
     timeout: GIT_TIMEOUT,
@@ -320,7 +320,7 @@ export function treeBlobTable(rev) {
 /** 单一面的完整审计(被审面 + 棘轮锚点面共用):rev 提交/树 → {files, byFile, aliasUnparsed, shadow}。
  *  存在性面只取被审树自身(不看磁盘:磁盘是另一个面,主流程那条"索引 vs HEAD"教训见 treePaths 头注)。
  *  别名表按同面取(tsconfig 不在源文件枚举里,须另开一批 —— 主流程同位置有同一条注释,两处同形)。 */
-export function auditOneFace(rev, shadowCtx = loadShadowExemptionLedger(), thirdParty = null) {
+function auditOneFace(rev, shadowCtx = loadShadowExemptionLedger(), thirdParty = null) {
   const table = treeBlobTable(rev)
   const allSrc = [...table.keys()].filter(
     (p) => SRC_RE.test(p) && !SKIP_DIR.test(p) && !FIXTURE_ROOT.test(p),
@@ -1477,15 +1477,15 @@ const TS_SIDE_CONSUMER_RE = /(?<!\.d)\.tsx?$/
  * 为什么不用行内标记:这一型判的是"整个文件装了另一种语言的正文",标记贴在哪儿都不算数,
  * 而下一次改写正文的人会顺手删掉它 —— 台账行必须显式删除,删不掉就是腐烂(§0.7)。
  */
-export const SHADOW_EXEMPTION_LEDGER = 'scripts/data/dangling-shadow-exemptions.json'
+const SHADOW_EXEMPTION_LEDGER = 'scripts/data/dangling-shadow-exemptions.json'
 /** 豁免理由最短长度:与"空口登记不成立"同口径(短于这个数等于没写理由)。 */
-export const SHADOW_EXEMPTION_REASON_MIN = 10
+const SHADOW_EXEMPTION_REASON_MIN = 10
 
 /**
  * 台账文本 → 条目数组。**坏行整批不生效**(半条豁免等于没有豁免,而"没生效"的方向必须是多拦
  * 不是多放,§0.10):返回 `{ entries: null, problem }`,调用方据此判「未判定」exit 2,绝不回落成空表。
  */
-export function parseShadowExemptionLedger(raw) {
+function parseShadowExemptionLedger(raw) {
   if (typeof raw !== 'string')
     return { entries: null, problem: `台账内容取不到(${SHADOW_EXEMPTION_LEDGER} 缺失或读不动)` }
   let parsed
@@ -1518,7 +1518,7 @@ export function parseShadowExemptionLedger(raw) {
 }
 
 /** 到期判定:`until` 是**最后有效日**(当天仍有效,次日起回到射程)。 */
-export function shadowExemptionActive(entry, today) {
+function shadowExemptionActive(entry, today) {
   return !!entry && String(entry.until) >= String(today)
 }
 
@@ -1536,7 +1536,7 @@ export function shadowExemptionActive(entry, today) {
  * 未判定 ⇒ 门 98 在旁路落地换仓通道重新变成"等于没装"(G-929 那条根因,dc3906305 刚修过一层,
  * D6-c 装台账时又在此层复发 —— 现读镜像 `--root 换仓三态` 用例 rc=2 即当时留下的实证)。
  */
-export function loadShadowExemptionLedger(
+function loadShadowExemptionLedger(
   root = ROOT,
   today = new Date().toISOString().slice(0, 10),
   foreignRepo = isForeignAuditRoot(root),
@@ -1565,7 +1565,7 @@ export function loadShadowExemptionLedger(
  *   · `undetermined`—— 正文在本面取不到的枚名,以及"取材通道没接/台账没加载"这一整档(§0.3)。
  * `today` 缺省取本机当日(YYYY-MM-DD,与 `until` 同字典序可比)。
  */
-export function auditShadowSyntaxBombs(readFile, trackedSrc, exemptionEntries, today) {
+function auditShadowSyntaxBombs(readFile, trackedSrc, exemptionEntries, today) {
   const day = today || new Date().toISOString().slice(0, 10)
   const out = {
     candidates: [],
@@ -1618,12 +1618,11 @@ export function auditShadowSyntaxBombs(readFile, trackedSrc, exemptionEntries, t
  * 都没进射程 ⇒ 那句"必炸 0 处"不作数(与 `d4ChannelBlind` 同一条理由、同一取向:
  * 「扫过且干净」与「根本没看」必须分得开)。`scannedFiles > 0` 就是"看过"的正证。
  */
-export function d6cChannelBlind(bombs) {
+function d6cChannelBlind(bombs) {
   if (!bombs) return true
   if (bombs.undetermined && bombs.undetermined.length) return true
   return !(Number(bombs.scannedFiles || 0) > 0)
 }
-
 
 /** D6 的树级判据,与 D4 共用采集通道:`sites` 是 `auditFile` 同一遍解析递出的 `.js` 字面说明符
  *  落点(`{target, by, line, spec}`),`trackedSrc` 是**同一取材面**上过滤过的跟踪源文件集。
@@ -1863,7 +1862,7 @@ export function auditTree(readFile, files, hasPath, aliasIndex, jsSink, d5Sink, 
   return byFile
 }
 
-export function splitFresh(byFile, tolOf) {
+function splitFresh(byFile, tolOf) {
   const fresh = []
   let tolerated = 0
   for (const [file, list] of byFile) {
@@ -2014,7 +2013,7 @@ async function revMain(rev, anchorOpt, conflicts) {
  * CLI 取值(G-322 族):`--rev` / `--anchor` 各吃一个 token,`--files` 吃其后所有非旗标 token。
  * 坏值不在这里猜默认 —— 收集成 errors 交调用方 exit 2,因为"退默认面"会让调用方以为判过了。
  */
-export function parseCliArgs(argv) {
+function parseCliArgs(argv) {
   const rev = requireFlagValue(argv, '--rev', { noun: '修订号' })
   const anchor = requireFlagValue(argv, '--anchor', { noun: '锚点 sha' })
   const fi = argv.indexOf('--files')

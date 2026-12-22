@@ -53,14 +53,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
@@ -115,7 +108,7 @@ const EMIT_LOOKAROUND = 6
  * V1 的形状判定(纯函数,输入一份文件正文):
  * @returns {{role:'emit'|'persist'|'both'|'none', callsExit:boolean, violation:boolean}}
  */
-export function classifySite(text) {
+function classifySite(text) {
   if (typeof text !== 'string')
     return { role: 'none', callsExit: false, violation: false, unreadable: true }
   const code = maskCommentsAndStrings(text)
@@ -141,13 +134,13 @@ export function classifySite(text) {
 }
 
 /** V2 的出口在位判定(纯函数:给定出口文件正文) */
-export function detectExit(text) {
+function detectExit(text) {
   if (typeof text !== 'string') return 'undetermined'
   return DECL_RE.test(text) ? 'ok' : 'missing'
 }
 
 /** V3 的"第二份实现"判定(纯函数:面上各文件的声明处计数) */
-export function countExitDecls(perFile) {
+function countExitDecls(perFile) {
   const decls = []
   for (const [file, text] of perFile) {
     if (typeof text !== 'string') continue
@@ -161,7 +154,7 @@ export function countExitDecls(perFile) {
  * 零引用时**不判红** —— 本门与修复同枚提交,若"出口还没导出"就判红,那台门在落地前的 HEAD 上
  * 就是恒红的,而恒红门的唯一结局是各会话走应急跳门、连带全部守门作废(§12e)。
  */
-export function v2IsRed({ anyReference, exitState }) {
+function v2IsRed({ anyReference, exitState }) {
   return anyReference === true && exitState === 'missing'
 }
 
@@ -171,7 +164,7 @@ export function v2IsRed({ anyReference, exitState }) {
  * 只报数(否则存量变成人人跳门)。把判序抽出来是因为它只能靠真索引做端到端,
  * 而共享索引此刻有什么不属于本门能假设的现场(守门 103 T12 那一课)。
  */
-export function v1IsRed({ headViolation, currentViolation }) {
+function v1IsRed({ headViolation, currentViolation }) {
   return currentViolation === true && headViolation !== true
 }
 
@@ -183,7 +176,7 @@ export function v1IsRed({ headViolation, currentViolation }) {
  * @param {string[]} tokens 实际使用的 git grep 固定串
  * @param {string[]} required 判据真用到的字面量
  */
-export function prefilterIsSuperset(tokens, required) {
+function prefilterIsSuperset(tokens, required) {
   const has = (needle) =>
     tokens.some(
       (t) =>
@@ -245,8 +238,7 @@ function inScope(p) {
   return true
 }
 
-
-export function analyze(face, onlyFiles = null) {
+function analyze(face, onlyFiles = null) {
   // 三档同一份判据(classifySite/detectExit/countExitDecls 都只吃正文),只有取材面不同:
   // head 判 HEAD blob、staged 判索引 blob、worktree 只作人工与落地前自验的逃生舱。
   const candidates = onlyFiles ? onlyFiles.filter(inScope) : grepCandidates(face)
@@ -543,22 +535,6 @@ function main() {
     )
   console.log('提示:射程 = apps/ 与 packages/ 的 .ts/.tsx/.js/.jsx,不含测试/构建产物/本门自身')
   process.exitCode = r.exit
-}
-
-export const __test__ = {
-  classifySite,
-  detectExit,
-  countExitDecls,
-  v1IsRed,
-  v2IsRed,
-  prefilterIsSuperset,
-  PREFILTER_TOKENS,
-  JUDGE_LITERALS,
-  analyze,
-  inScope,
-  EXIT_FILE,
-  EXIT_NAME,
-  FIXTURES,
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href

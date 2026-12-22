@@ -12,8 +12,6 @@ import type { IcpRecordScreenProps } from '../../types'
 import { cardSurface, Button, Tappable, openExternal } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
-export type { IcpRecordScreenProps }
-
 const ICP_NO = '吉ICP备2025027274号-7A'
 /**
  * 标签键与值显式成对,不再用「数组下标 → label${index}」。

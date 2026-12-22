@@ -121,7 +121,7 @@ export function readStoreIndex(versionDir, unpack) {
  * 列出虚拟仓里真实存在的包目录。
  * @returns {{dir: string, realDir: string, name: string, version: string}[]}
  */
-export function listVirtualPackages(pnpmRoot) {
+function listVirtualPackages(pnpmRoot) {
   const result = []
   const seen = new Set()
   const pushPackage = (dir) => {
@@ -197,7 +197,7 @@ export function storeFilePath(filesDir, meta) {
 }
 
 /** 判断磁盘文件是否为 store 文件的严格前缀(截断特征:被中途写断,内容完全一致但更短)。 */
-export function isPrefixOf(diskFile, storeFile, diskSize) {
+function isPrefixOf(diskFile, storeFile, diskSize) {
   let fd1
   let fd2
   try {

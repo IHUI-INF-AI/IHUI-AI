@@ -20,7 +20,7 @@ interface PiModelTarget {
   modelId: string
 }
 
-export type PiForwardResult =
+type PiForwardResult =
   | {
       ok: true
       response: Response
@@ -43,7 +43,6 @@ export function parsePiModelName(model: string): PiModelTarget | null {
   if (slash <= 0 || slash === rest.length - 1) return null
   return { providerId: rest.slice(0, slash), modelId: rest.slice(slash + 1) }
 }
-
 
 function copyField(payload: Record<string, unknown>, key: string, value: unknown): void {
   if (payload[key] === undefined && value !== undefined) payload[key] = value

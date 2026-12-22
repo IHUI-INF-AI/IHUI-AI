@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { IncomeCommissionItem, IncomeData, IncomeScreenProps } from '@ihui/types'
+import type { IncomeCommissionItem, IncomeScreenProps } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
@@ -15,7 +15,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
 /** 收益记录/Props 类型 re-export(单一来源 @ihui/types) */
-export type { IncomeCommissionItem, IncomeData, IncomeScreenProps }
 
 /**
  * 收益 Tab(对齐 Uniapp pages/income/components/accumulation/index.vue tabList:

@@ -97,7 +97,7 @@ function say(rec) {
 }
 
 /** 纯判据:给结论不给模糊地带。被 --self-test 锁住。 */
-export function decidePromote({ head, main, mainIsAncestor, headIsAncestor }) {
+function decidePromote({ head, main, mainIsAncestor, headIsAncestor }) {
   if (!head || !main) return 'undetermined'
   if (head === main) return 'aligned'
   if (mainIsAncestor) return 'fast-forward' // main 是 HEAD 祖先 ⇒ main 可直推到 HEAD

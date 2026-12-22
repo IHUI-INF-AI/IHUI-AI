@@ -77,7 +77,7 @@ function parseArgv(argv) {
 }
 
 /** 逐项校验并归一；返回 { rows, problems }。problems 非空 ⇒ 调用方整批拒绝。 */
-export function validateRows(input) {
+function validateRows(input) {
   const rows = []
   const problems = []
   if (!Array.isArray(input)) return { rows, problems: ['输入必须是对象数组'] }

@@ -7,7 +7,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Coins } from 'lucide-react-native'
 import { formatPrice, formatZhihui } from '@ihui/shared/utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
+import type { WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { MoneyCtaButton } from '../../components/MoneyCtaButton'
@@ -18,7 +18,7 @@ import { PageShell } from '../../components/PageShell'
 import { cardSurface, Button, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
-export type { WalletBalance, WalletOverview, WalletScreenProps }
+export type { WalletOverview }
 
 /** onFlowsPageChange 契约别名换算页码时的回落页大小(与 web / RN 宿主 PAGE_SIZE 一致) */
 const FALLBACK_FLOWS_PAGE_SIZE = 20

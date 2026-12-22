@@ -69,13 +69,13 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
 
 /** 源码类:与门 84 的"乘数级"面不重叠也不冲突,这里只按扩展名收窄(规格②:报的是源码类路径数) */
-export const SOURCE_RE = /\.(?:ts|tsx|js|jsx|mjs|cjs|css|scss|sql|py)$/
+const SOURCE_RE = /\.(?:ts|tsx|js|jsx|mjs|cjs|css|scss|sql|py)$/
 
 /** ③轴旧基线比对的判定上限:门 84 逐文件跑 `git log`,漂移面极大时(整仓重排)必须封顶,
  *  否则这道"开工前 30 秒"的自检会自己变成分钟级挂起。未判定部分**如实报数**,不静默。 */
-export const DRIFT_JUDGE_CAP = 300
+const DRIFT_JUDGE_CAP = 300
 
-export const DEFAULTS = Object.freeze({ maxBehind: 0, maxStale: 0 })
+const DEFAULTS = Object.freeze({ maxBehind: 0, maxStale: 0 })
 
 /** 白名单:未列出的开关一律 stderr 点名 + exit 2
  *  (本仓刚在 `sync-lost-commit-tags.mjs` 踩过:`--push` 拼错掉进 `--check` 分支还 exit 0) */
@@ -98,7 +98,7 @@ const VALUE_FLAGS = new Set(['--max-behind', '--max-stale'])
  * 这个开关(它自己也是这么接的),所以本门必须认得它 —— 而且认出它之后做的事只有一件:
  * **强制 ③轴不判红**。这才是"③轴绝不进提交链"这条边界的可执行形态(而不是靠注释)。
  * 与 `--preflight`/`--strict-drift` 同时给出是语义冲突 ⇒ exit 2 拒绝,不猜哪一个优先。 */
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const opts = {
     check: false,
     preflight: false,
@@ -247,7 +247,7 @@ function measureRemote(root, { noFetch }) {
  * 三轴测量 → 纯数据。与判定分离,使镜像测试能用**构造输入**证明判据,
  * 而不必把仓库瞬时状态(今天恰好落后 0)当恒定前提。
  */
-export function collect(
+function collect(
   root = REPO,
   { noFetch = false, skipDriftAnalysis = false, flapProbe = checkRefFlapping } = {},
 ) {
@@ -339,7 +339,7 @@ export function collect(
  * (与上游 causality-order-settle 的 admit-before-singleton 同一纪律)。
  * 误差方向:判不出/降级一律归"未判定"(既不冒红也不记绿),绝不并进红绿。
  */
-export function mergeAttestedWitnesses(witnesses) {
+function mergeAttestedWitnesses(witnesses) {
   const admitted = (witnesses ?? []).filter(
     (w) => w && (w.admission === 'issued' || w.admission === 'repetition'),
   )
@@ -376,7 +376,7 @@ export function mergeAttestedWitnesses(witnesses) {
  * 纯判定。输入是 `collect()` 的形状(测试可直接构造),输出 {code, lines, axes}。
  * 退出码优先级:undetermined(2) > red(1) > pass(0)。
  */
-export function decide(m, lim = {}) {
+function decide(m, lim = {}) {
   const { maxBehind = DEFAULTS.maxBehind, maxStale = DEFAULTS.maxStale, strictDrift = false } = lim
   const lines = []
   const axes = {}
@@ -557,7 +557,7 @@ function selfTestRun() {
     check('①落后 1 枚 ⇒ exit 1',() =>  B(1).code === 1)
     check('①不落后 ⇒ exit 0(同一条判据的反例)',() =>  B(0).code === 0)
     check(
-      '① 无 upstream ⇒ skipped 且不贡献红',() => 
+      '① 无 upstream ⇒ skipped 且不贡献红',() =>
       B(9).code === 1 &&
         decide({
           ...base,
@@ -570,15 +570,15 @@ function selfTestRun() {
     check('②落后 5 但独有提交 3 ⇒ 只报数不判红(分叉正常)',() =>  M(5, 3).code === 0)
     check('② 未超阈值不判红',() =>  M(0, 0).code === 0)
     check(
-      '②fetch 失败 ⇒ undetermined,既不红也不绿',() => 
+      '②fetch 失败 ⇒ undetermined,既不红也不绿',() =>
       decide({ ...base, main: { state: 'undetermined', reason: 'fetch 未成功' } }).code === 2,
     )
     check(
-      '①ref 解析不到 ⇒ undetermined',() => 
+      '①ref 解析不到 ⇒ undetermined',() =>
       decide({ ...base, upstream: { state: 'undetermined', reason: 'ref 抖动未排除' } }).code === 2,
     )
     check(
-      'red 与 undetermined 同时存在 ⇒ exit 2 优先',() => 
+      'red 与 undetermined 同时存在 ⇒ exit 2 优先',() =>
       decide({
         ...base,
         upstream: { state: 'ok', ref: 'o/m', behind: 3 },
@@ -593,7 +593,7 @@ function selfTestRun() {
     ]
     const fxMergeA = mergeAttestedWitnesses(FIXTURE)
     check(
-      'b76-12a 夹具A:1 issued + 1 幽灵,先筛后判 ⇒ 通过',() => 
+      'b76-12a 夹具A:1 issued + 1 幽灵,先筛后判 ⇒ 通过',() =>
       fxMergeA.verdict === 'pass' && fxMergeA.ghosts === 1,
     )
     // 反面稻草人(先判后筛):同一份数据,幽灵票留在账上一并算数 ⇒ 必须红或降级未判定。
@@ -603,38 +603,38 @@ function selfTestRun() {
         : 'undetermined'
     const fxMergeB = judgeFirstThenFilter(FIXTURE)
     check(
-      'b76-12a 夹具B:同一份数据先判后筛 ⇒ 降级未判定(只有 B 红才算判据有牙)',() => 
+      'b76-12a 夹具B:同一份数据先判后筛 ⇒ 降级未判定(只有 B 红才算判据有牙)',() =>
       fxMergeB === 'undetermined',
     )
     check(
-      'b76-12a A/B 不同形:两序结论必分叉(同形 ⇒ 判据根本没跑)',() => 
+      'b76-12a A/B 不同形:两序结论必分叉(同形 ⇒ 判据根本没跑)',() =>
       fxMergeA.verdict !== fxMergeB,
     )
     check(
-      'b76-12a 全幽灵账 ⇒ 未判定,不冒红也不记绿',() => 
+      'b76-12a 全幽灵账 ⇒ 未判定,不冒红也不记绿',() =>
       mergeAttestedWitnesses([{ admission: undefined, verdict: 'red' }]).verdict === 'undetermined',
     )
     check(
-      'b76-12a 仅 repetition(单例 exact)⇒ 永不确定落定,降级未判定',() => 
+      'b76-12a 仅 repetition(单例 exact)⇒ 永不确定落定,降级未判定',() =>
       mergeAttestedWitnesses([{ admission: 'repetition', verdict: 'pass' }]).verdict ===
         'undetermined',
     )
     check(
-      'b76-12a issued 与 repetition 同账 ⇒ issued 定档,不被 repetition 传染降级',() => 
+      'b76-12a issued 与 repetition 同账 ⇒ issued 定档,不被 repetition 传染降级',() =>
       mergeAttestedWitnesses([
         { admission: 'issued', verdict: 'pass' },
         { admission: 'repetition', verdict: 'red' },
       ]).verdict === 'pass',
     )
     check(
-      'b76-12a decide() 级:主线见证为 repetition ⇒ 轴②降级未判定(exit 2)',() => 
+      'b76-12a decide() 级:主线见证为 repetition ⇒ 轴②降级未判定(exit 2)',() =>
       decide({
         ...base,
         main: { state: 'ok', behind: 0, own: 0, source: '本地 refs(未刷新)', admission: 'repetition' },
       }).code === 2,
     )
     check(
-      'b76-12a decide() 级:同值 issued ⇒ 确定绿(exit 0,准入方式真的在参与定档)',() => 
+      'b76-12a decide() 级:同值 issued ⇒ 确定绿(exit 0,准入方式真的在参与定档)',() =>
       decide({
         ...base,
         main: { state: 'ok', behind: 0, own: 0, source: 'test', admission: 'issued' },
@@ -658,21 +658,21 @@ function selfTestRun() {
     check('③旧基线超阈值**未开 strict ⇒ exit 0**(提交链形态拿不到红)',() =>  notStrict.code === 0)
     check('③同一份数据开 strict ⇒ exit 1(判据有牙,只是不吃提交链)',() =>  strict.code === 1)
     check(
-      '③报数不静默:两种档都如实印出漂移面与路径数',() => 
+      '③报数不静默:两种档都如实印出漂移面与路径数',() =>
       notStrict.lines.join('\n').includes('漂移面 400') &&
         strict.lines.join('\n').includes('漂移面 400'),
     )
     check(
-      '③点名最旧 commit 与跨度',() => 
+      '③点名最旧 commit 与跨度',() =>
       strict.lines.join('\n').includes('deadbeef0') &&
         strict.lines.join('\n').includes('落后 7 次改动'),
     )
     check(
-      '③ axes.drift.status 在未开 strict 时必须是 report',() => 
+      '③ axes.drift.status 在未开 strict 时必须是 report',() =>
       notStrict.axes.drift.status === 'report' && strict.axes.drift.status === 'red',
     )
     check(
-      '③ strict 档下 maxStale 抬高即免债(阈值真的在读)',() => 
+      '③ strict 档下 maxStale 抬高即免债(阈值真的在读)',() =>
       decide(drifted, { strictDrift: true, maxStale: 5 }).code === 0,
     )
 
@@ -681,24 +681,24 @@ function selfTestRun() {
     check('--max-behind 非整数 ⇒ error',() =>  !!parseArgs(['--max-behind', 'x']).error)
     check('--max-behind 负数 ⇒ error',() =>  !!parseArgs(['--max-behind', '-1']).error)
     check(
-      '--max-behind 合法整数 ⇒ 解析成功',() => 
+      '--max-behind 合法整数 ⇒ 解析成功',() =>
       parseArgs(['--max-behind', '5']).opts?.maxBehind === 5,
     )
     check('--preflight 隐含 strict-drift',() =>  parseArgs(['--preflight']).opts?.strictDrift === true)
     check(
-      '--check 不得带上 strictDrift(③轴边界的第一道锁)',() => 
+      '--check 不得带上 strictDrift(③轴边界的第一道锁)',() =>
       parseArgs(['--check']).opts?.strictDrift === false,
     )
     check(
-      '--staged(runner 统一追加的提交链档)必须被认得,不得判成未知开关',() => 
+      '--staged(runner 统一追加的提交链档)必须被认得,不得判成未知开关',() =>
       !parseArgs(['--staged']).error,
     )
     check(
-      '--staged 强制 strictDrift=false(提交链档拿不到③轴的红)',() => 
+      '--staged 强制 strictDrift=false(提交链档拿不到③轴的红)',() =>
       parseArgs(['--staged']).opts?.strictDrift === false,
     )
     check(
-      '--staged 与 --preflight 互斥 ⇒ 拒绝,不猜优先级',() => 
+      '--staged 与 --preflight 互斥 ⇒ 拒绝,不猜优先级',() =>
       !!parseArgs(['--staged', '--preflight']).error,
     )
     check('--staged 与 --strict-drift 同样互斥',() =>  !!parseArgs(['--strict-drift', '--staged']).error)
@@ -722,19 +722,19 @@ function selfTestRun() {
     fx.put('a.ts', 'v1\n')
     const d1 = collect(fx.dir, off)
     check(
-      '③正例:写回祖先版本被挑出并给出跨度',() => 
+      '③正例:写回祖先版本被挑出并给出跨度',() =>
       d1.drift.stale.length === 1 &&
         d1.drift.stale[0].path === 'a.ts' &&
         d1.drift.stale[0].span === 1,
     )
     check(
-      '③判定复用门 84 的 source=worktree 面(源码类计数与被判数一致)',() => 
+      '③判定复用门 84 的 source=worktree 面(源码类计数与被判数一致)',() =>
       d1.drift.source === 1 && d1.drift.judged === d1.drift.source,
     )
     fx.put('b.ts', 'b-brand-new-never-committed\n')
     const d2 = collect(fx.dir, off)
     check(
-      '③反例:真新编辑不算旧基线(否则每次开工都红)',() => 
+      '③反例:真新编辑不算旧基线(否则每次开工都红)',() =>
       d2.drift.stale.length === 1 && d2.drift.total === 2 && d2.drift.source === 2,
     )
     const dSkip = collect(fx.dir, { ...off, skipDriftAnalysis: true })
@@ -764,7 +764,7 @@ function selfTestRun() {
 }
 
 // ── 临时 git 仓夹具(落点走 scripts/lib/scratch-dir.mjs,不自己造第五个落点) ──
-export function makeGitRepo() {
+function makeGitRepo() {
   const dir = mkScratch('baseline-freshness-')
   const run = (...a) => {
     const r = spawnSync(

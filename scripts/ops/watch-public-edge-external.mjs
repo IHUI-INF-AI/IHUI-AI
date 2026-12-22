@@ -34,18 +34,18 @@ const LOG_FILE = join(ROOT, 'logs', 'public-edge-external-watch.log')
 const LOCAL_HEALTH_URL = process.env.IHUI_EDGE_LOCAL_HEALTH_URL || 'http://127.0.0.1:8445/api/health'
 const NOTIFY_SCRIPT = join(ROOT, 'scripts', 'notify-alertmanager.mjs')
 
-export const WATCH_ALERT_NAME = 'PublicEdgeExternalUnreachable'
-export const DEFAULT_THRESHOLD = 2
+const WATCH_ALERT_NAME = 'PublicEdgeExternalUnreachable'
+const DEFAULT_THRESHOLD = 2
 
 /** 巡检用的探点位置：少而稳（2 国内 + 1 海外），够判断「外网是否可达」又不拖慢每轮。 */
-export const WATCH_LOCATIONS = [{ magic: 'China', limit: 2 }, { magic: 'World', limit: 1 }]
+const WATCH_LOCATIONS = [{ magic: 'China', limit: 2 }, { magic: 'World', limit: 1 }]
 
 /**
  * 巡检状态机（纯函数，便于自检）：
  *   verdict: 'ok' | 'degraded' | 'unreachable' | 'undetermined'
  * 返回 { state, shouldAlert }。
  */
-export function nextWatchState(prev, verdict, nowMs, opts = {}) {
+function nextWatchState(prev, verdict, nowMs, opts = {}) {
   const threshold = Number(opts.threshold || DEFAULT_THRESHOLD)
   const p = { failStreak: 0, alertedForIncident: false, ...(prev || {}) }
   const nowIso = new Date(nowMs).toISOString()
@@ -128,7 +128,7 @@ function summarizeDetail(res) {
   return `${res.verdict}；${parts.join('；')}`
 }
 
-export async function runOnce({ dryRun = false, nowMs = Date.now(), stateFile = STATE_FILE } = {}) {
+async function runOnce({ dryRun = false, nowMs = Date.now(), stateFile = STATE_FILE } = {}) {
   const prev = readState(stateFile)
   const res = await runDualStackProbe({ locations: WATCH_LOCATIONS })
   const { state, shouldAlert, recovered } = nextWatchState(prev, res.verdict, nowMs)

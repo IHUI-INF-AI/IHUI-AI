@@ -56,16 +56,16 @@ import { makeResultLineBuilder } from './lib/lesson-result-line.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const TMP_DIR = join(ROOT, '.ihui-agent', 'tmp', 'lesson-draft')
-export const LESSONS_DIR = join(ROOT, '.ihui-agent', 'lessons')
-export const INDEX_FILE = join(LESSONS_DIR, 'index.jsonl')
-export const POLICY_PATH = join(ROOT, 'scripts', 'data', 'lesson-writeback-policy.json')
+const TMP_DIR = join(ROOT, '.ihui-agent', 'tmp', 'lesson-draft')
+const LESSONS_DIR = join(ROOT, '.ihui-agent', 'lessons')
+const INDEX_FILE = join(LESSONS_DIR, 'index.jsonl')
+const POLICY_PATH = join(ROOT, 'scripts', 'data', 'lesson-writeback-policy.json')
 
-export const RESULT_TAG = 'LESSON-APPLY-RESULT'
-export const SELFTEST_TAG = 'LESSON-APPLY-SELFTEST'
+const RESULT_TAG = 'LESSON-APPLY-RESULT'
+const SELFTEST_TAG = 'LESSON-APPLY-SELFTEST'
 
 /** 跳过原因 → 人读字面(机器读 status,人读 reason,同一份闭集,不散落字符串)。 */
-export const STATUS_TEXT = {
+const STATUS_TEXT = {
   promote: '可提升',
   promoted: '已提升',
   duplicate: '重复(指纹已在索引)',
@@ -82,7 +82,7 @@ const USAGE = [
 ].join('\n')
 
 /** 参数解析(不抛错、不退出;坏参数以 {error} 返回,由 main 定档)。 */
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const opts = {
     apply: false,
     json: false,
@@ -109,7 +109,7 @@ export function parseArgs(argv) {
 }
 
 /** 读策略(形状锁在 loadLessonPolicy 里)。读不到/形状坏 ⇒ null,由调用方落未判定。 */
-export function readPolicy(path = POLICY_PATH, readFile = readFileSync) {
+function readPolicy(path = POLICY_PATH, readFile = readFileSync) {
   try {
     return loadLessonPolicy(String(readFile(path, 'utf8')))
   } catch {
@@ -128,7 +128,7 @@ export function readPolicy(path = POLICY_PATH, readFile = readFileSync) {
  * 文件名 = `sha7-slug`,同提交同标题必然同名,所以不会真出现两份。真正的解法是让提炼器产
  * 语义指纹,那要改 `lesson-draft.mjs`(本票禁改),登记在此。
  */
-export function draftFingerprint(markdown, policy) {
+function draftFingerprint(markdown, policy) {
   const parsed = parseFrontmatter(markdown)
   const declared = parsed.ok ? parsed.fields?.fingerprint : undefined
   if (declared !== undefined && declared !== null && String(declared).trim()) {
@@ -138,7 +138,7 @@ export function draftFingerprint(markdown, policy) {
 }
 
 /** 索引行:字段顺序即契约顺序,便于人读 diff。 */
-export function buildIndexEntry({ fingerprint, fileName, fields, firstSeenAt }) {
+function buildIndexEntry({ fingerprint, fileName, fields, firstSeenAt }) {
   const str = (k) => (typeof fields?.[k] === 'string' ? fields[k] : '')
   return {
     fingerprint,
@@ -151,7 +151,7 @@ export function buildIndexEntry({ fingerprint, fileName, fields, firstSeenAt }) 
   }
 }
 
-export function formatIndexLine(entry) {
+function formatIndexLine(entry) {
   return `${JSON.stringify(entry)}\n`
 }
 
@@ -162,7 +162,7 @@ export function formatIndexLine(entry) {
  * 教训是否已入库**判不了**;此时继续提升会写出第二条同指纹行,把唯一性破掉。索引本身是派生面
  * (稿子在 `.ihui-agent/lessons/` 里),修好或删掉重扫都比"带着坏行往前冲"安全。
  */
-export function readIndex(indexPath, readFile = readFileSync) {
+function readIndex(indexPath, readFile = readFileSync) {
   const entries = []
   const findings = []
   if (!existsSync(indexPath)) return { ok: true, entries, findings }
@@ -217,7 +217,7 @@ function listDrafts(tmpDir, readdir = readdirSync) {
  * ③失败 ⇒ 同样撤目标(否则会留下"库里有稿、索引没有"的孤儿),原件不动;
  * ④失败 ⇒ 仍记 promoted 并带 note:稿已入库、索引已记,下次扫描会判 duplicate,不会重复提升。
  */
-export function applyLessons({
+function applyLessons({
   tmpDir = TMP_DIR,
   lessonsDir = LESSONS_DIR,
   indexPath = join(lessonsDir, 'index.jsonl'),
@@ -380,10 +380,10 @@ function rollback(fs, target) {
 }
 
 /** 末行(机读):与 `lesson-draft.mjs` 的 `LESSON-DRAFT-RESULT` 同形(格式在 lib 里唯一)。 */
-export const buildResultLine = makeResultLineBuilder(RESULT_TAG)
+const buildResultLine = makeResultLineBuilder(RESULT_TAG)
 
 /** 人读预览:一枚一行,跳过项必须带原因(不静默丢弃)。 */
-export function formatHuman(result, { tmpDir, lessonsDir }) {
+function formatHuman(result, { tmpDir, lessonsDir }) {
   const lines = []
   lines.push(`候选稿目录:${tmpDir}`)
   lines.push(`经验库目录:${lessonsDir}${result.apply ? '' : '(预览,不写盘)'}`)

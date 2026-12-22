@@ -106,7 +106,7 @@ export interface CommunityHomeAgent {
   isVipExclusive?: boolean
 }
 
-export interface CommunityHomeScreenProps {
+interface CommunityHomeScreenProps {
   labels: CommunityHomeLabels
   colorScheme?: 'light' | 'dark'
   keyword: string
@@ -260,7 +260,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
-    
+
 backgroundColor: tk.surface.card,},
     recentName: {
       fontSize: rnType.body.size,
@@ -288,7 +288,7 @@ backgroundColor: tk.surface.card,},
       minHeight: 264,
       borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
-    
+
 backgroundColor: tk.surface.card,},
     cardCover: { height: 128, width: '100%' },
     cardCoverImg: { width: '100%', height: '100%' },

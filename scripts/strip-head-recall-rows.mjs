@@ -60,16 +60,16 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 
-export const PLAN_REL = 'PROJECT_PLAN.md'
-export const SEAT = 'head-recall-sweep'
+const PLAN_REL = 'PROJECT_PLAN.md'
+const SEAT = 'head-recall-sweep'
 /** 结论态词表(唯一权威;⑬ 用它反查本模块源码,新增态必须先进这张表)。 */
-export const SWEEP_STATES = 'clean|all-held|pending|stripped|refused|undetermined'
-export const LAND_MSG =
+const SWEEP_STATES = 'clean|all-held|pending|stripped|refused|undetermined'
+const LAND_MSG =
   'fix(plan): HEAD面回捞件兜底清扫——摘除台账已声明删除却仍在HEAD面的登记行(普通git merge带旧台账侧绕开union判据,实测枚7864cde002 父1=40/父2=338/结果=342;判据lib/head-recall单源,留痕form:dropped)'
-export const DEFAULT_MAX_BATCH = 400
+const DEFAULT_MAX_BATCH = 400
 
 /** 纯构造:候选 ⇒ `live-doc-edit` 删除档的 pairs(同文副本合并成一项带 all:true,重复 before 会被拒)。 */
-export function dropPairsOf(rows) {
+function dropPairsOf(rows) {
   const m = new Map()
   for (const r of Array.isArray(rows) ? rows : []) {
     const raw = r?.raw
@@ -85,7 +85,7 @@ export function dropPairsOf(rows) {
 }
 
 /** 摘除后的面文本(纯函数,供自检与落地后复核用;落地本体交给 live-doc-edit)。 */
-export function removedTextOf(content, rows) {
+function removedTextOf(content, rows) {
   const drop = new Set((Array.isArray(rows) ? rows : []).map((r) => r.raw))
   return content
     .split('\n')
@@ -97,7 +97,7 @@ export function removedTextOf(content, rows) {
  * 判:取被审面 + 台账 ⇒ 回捞件。零写盘。
  * @returns {{state:string, stripped:number, held:number, pending:number, rows:Array, why?:string}}
  */
-export function judge({ maxBatch = DEFAULT_MAX_BATCH, logger = console.log } = {}) {
+function judge({ maxBatch = DEFAULT_MAX_BATCH, logger = console.log } = {}) {
   let text
   try {
     text = gitRaw(['show', `HEAD:${PLAN_REL}`], ROOT, { maxBuffer: 1 << 26 })
@@ -160,7 +160,7 @@ function oneLine(e) {
     .slice(0, 160)
 }
 
-export function sweep({ apply = false, maxBatch = DEFAULT_MAX_BATCH, logger = console.log } = {}) {
+function sweep({ apply = false, maxBatch = DEFAULT_MAX_BATCH, logger = console.log } = {}) {
   const verdict = judge({ maxBatch, logger })
   if (verdict.state === 'undetermined') {
     logger(`⚠️ 未判定 —— ${verdict.why}`)
@@ -260,7 +260,7 @@ function safeHead() {
   }
 }
 
-export function selfTest() {
+function selfTest() {
   let fails = 0
   const ok = makeFailRecorder(() => { fails++ })
   // 夹具:一枚在台账里被声明删除的未勾行 + 一枚真活行

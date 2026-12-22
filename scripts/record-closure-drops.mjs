@@ -52,10 +52,10 @@ import { rowFormOf, recordFlipDrops, DROP_LEDGER_REL } from './lib/plan-drop-rec
 import { compositeKeyOf } from './lib/plan-task-index.mjs'
 
 const ROOT = resolvePath(dirname(fileURLToPath(import.meta.url)), '..')
-export const RESULT_PREFIX = 'CLOSURE-DROP'
+const RESULT_PREFIX = 'CLOSURE-DROP'
 /** 具名席位(下游只认 rowBefore,席位用于人读与归因)。 */
-export const SEAT = 'post-commit-closure-catch'
-export const NOTE =
+const SEAT = 'post-commit-closure-catch'
+const NOTE =
   'record-closure-drops 兜底入账:该枚提交删掉了未勾登记行但当时没有留痕(结清通道未接留痕腿),' +
   '现按父版逐字原文补记,供 scrub-declared-removals、union declaredDropCaps 与门 71 declaredExempt 认账'
 
@@ -72,10 +72,10 @@ export const NOTE =
  * "几条"量级;整片回退是"成百上千"量级。取 20 留足归并/批量摘副本的正常余量,又远低于回退型。
  * 超限 ⇒ 未判定 + 零入账 + 点名要求人先看过,再显式 `--max` 放宽(§0.10:失效方向只能是"多问一次")。
  */
-export const MAX_AUTO_CATCH = 20
+const MAX_AUTO_CATCH = 20
 
 /** 上限判据(纯函数、零 IO)。`max` 非正整数 ⇒ 用法错,不得静默回落缺省。 */
-export function judgeBatchLimit({ candidates, max = MAX_AUTO_CATCH } = {}) {
+function judgeBatchLimit({ candidates, max = MAX_AUTO_CATCH } = {}) {
   const n = Number(candidates)
   const cap = Number(max)
   if (!Number.isInteger(cap) || cap < 1)
@@ -99,7 +99,7 @@ export function judgeBatchLimit({ candidates, max = MAX_AUTO_CATCH } = {}) {
  * 若都读成"消失了",就会少记凭据 ⇒ 门 71 照旧回捞那几份。
  * 任一输入不是字符串 ⇒ null(未判定),不折叠成空集。
  */
-export function droppedOpenRowsOf({ parentText, headText } = {}) {
+function droppedOpenRowsOf({ parentText, headText } = {}) {
   if (typeof parentText !== 'string' || typeof headText !== 'string') return null
   const headCount = new Map()
   const headOpenKeys = new Map()
@@ -159,7 +159,7 @@ function readFace(sha, doc, root) {
  * 等于拿本器把真丢失洗成已处置。批量上限挡不住它(合并只吞一枚登记行时候选=1,远在 20 以内)。
  * 所以按**父数**判,不按候选数判:父数 ≥2 ⇒ 结构性拒绝,零入账。
  */
-export function isMergeCommit(parentCount) {
+function isMergeCommit(parentCount) {
   return Number.isFinite(parentCount) && parentCount >= 2
 }
 
@@ -167,7 +167,7 @@ export function isMergeCommit(parentCount) {
  * 对一枚提交补留痕;返回 {rc, verdict, rows, res} —— rc 2 一律零入账。
  * merge 落点与超上限两种都在这里显式拒绝,不写盘、不记绿。
  */
-export function catchUpForCommit({
+function catchUpForCommit({
   sha,
   doc = LEDGER_DOC,
   root = ROOT,
@@ -277,7 +277,7 @@ export function catchUpForCommit({
 }
 
 /** --self-test 夹具:全部走纯判据,零 git、零写盘。 */
-export function selfTestCases() {
+function selfTestCases() {
   const open = '- [ ] G-1 真工作一条'
   const openTwin = '- [ ] G-2 逐字相同的孪生'
   const closed = '- [x] G-3 已勾行'

@@ -59,22 +59,22 @@ import { catBatch } from './lib/face-reader.mjs'
 import { __test__ as crossEnd } from './check-cross-end-tokens.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const TOKENS_SOURCE_REL = 'packages/design-tokens/src/styles/tokens.css'
-export const RN_TOKENS_REL = 'packages/design-tokens/src/rn-tokens.ts'
+const TOKENS_SOURCE_REL = 'packages/design-tokens/src/styles/tokens.css'
+const RN_TOKENS_REL = 'packages/design-tokens/src/rn-tokens.ts'
 
 /** 三张表各属哪个主题档案 —— 与门 R4 的 `constName === 'rnDarkTokens' ? 'dark' : 'light'` 同形。 */
-export const TABLE_MODE = {
+const TABLE_MODE = {
   rnTokens: 'light',
   rnLightTokens: 'light',
   rnDarkTokens: 'dark',
 }
 
 /** 受管块标记(每张表体第一段内容)。它不是清单,只声明"这张表在派生面里"。 */
-export const MANAGED_MARKER = 'rn-tokens:managed'
-export const MARKER_COMMENT = `/* ${MANAGED_MARKER} —— 本表凡能由 tokens.css 推出的档,值由 scripts/sync-rn-tokens.mjs 原位写回(勿手改这些值);推不到的档属 RN 专属或源里无同名变量,仍是手抄 */`
+const MANAGED_MARKER = 'rn-tokens:managed'
+const MARKER_COMMENT = `/* ${MANAGED_MARKER} —— 本表凡能由 tokens.css 推出的档,值由 scripts/sync-rn-tokens.mjs 原位写回(勿手改这些值);推不到的档属 RN 专属或源里无同名变量,仍是手抄 */`
 
 /** 与门 checkBasePalette 同形的「只判颜色」过滤:数字 / 布尔 / 说明性字符串不进派生面。 */
-export const COLOR_LITERAL_RE = /^\s*(#[0-9a-f]{3,8}|rgba?\(|hsla?\()/i
+const COLOR_LITERAL_RE = /^\s*(#[0-9a-f]{3,8}|rgba?\(|hsla?\()/i
 
 class UndeterminedError extends Error {}
 
@@ -91,7 +91,7 @@ function varsToTable(map) {
  * dark = 亮档 ∪ `.dark`,未覆盖的档按 CSS cascade 回退亮值 —— 门的口径。
  * (`--color-cta` 2026-09-26 起已在 .dark 显式覆盖,不再依赖回退;机制本身保留。)
  */
-export function readTokenTables(tokensCss) {
+function readTokenTables(tokensCss) {
   const light = varsToTable(collectVars(tokensCss, ['@theme', ':root']))
   return { light, dark: { ...light, ...varsToTable(collectVars(tokensCss, ['.dark'])) } }
 }
@@ -107,7 +107,7 @@ export function readTokenTables(tokensCss) {
  * 与 `design-token-blocks.maskComments` 的差别:面是 TS 不是 CSS,故还要处理 `//` 行注释与字符串内部;
  * 相同点是"等长 + 保换行"。
  */
-export function maskTs(text) {
+function maskTs(text) {
   let out = ''
   let i = 0
   const n = text.length
@@ -158,7 +158,7 @@ export function maskTs(text) {
 }
 
 /** 定位 `export const <name> … = {` 的表体区间(不含外层花括号);花括号不配对即判"无法判定"。 */
-export function locateTable(masked, name) {
+function locateTable(masked, name) {
   const re = new RegExp(`export const ${name}[^=]*=\\s*\\{`)
   const m = re.exec(masked)
   if (!m) return null
@@ -178,7 +178,7 @@ export function locateTable(masked, name) {
  * 递归收集表体内的字符串叶子,**带原文件绝对下标**(门只给值,写回要下标)。
  * 键识别正则与门 `objectLeaves` 逐字同形,并由 `assertSameLeafSets` 断言两侧看到的叶子集相同。
  */
-export function collectLeafSpans(masked, raw, from, to, prefix = '', out = []) {
+function collectLeafSpans(masked, raw, from, to, prefix = '', out = []) {
   const slice = masked.slice(from, to)
   const re = /(?:^|[,{\n])\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*|\d+))\s*:\s*/g
   let m
@@ -229,7 +229,7 @@ export function collectLeafSpans(masked, raw, from, to, prefix = '', out = []) {
 }
 
 /** 受管块标记必须落在表体第一段内容里;被摘掉就重新补上(装好被摘线要能被发现 —— 守门 97 的 S1 口径)。 */
-export function hasManagedMarker(raw, bodyStart) {
+function hasManagedMarker(raw, bodyStart) {
   const m = /^\s*\/\*([\s\S]*?)\*\//.exec(raw.slice(bodyStart, bodyStart + 4000))
   return !!(m && m[1].includes(MANAGED_MARKER))
 }
@@ -241,7 +241,7 @@ export function hasManagedMarker(raw, bodyStart) {
  * `rnTokens` 基表按门 R5 的要求本就与 light 表同值,所以继承同一份可派生面,不另推一套。
  * 形状不符一律"无法判定":门正被并行会话改,结构动了却让我按旧形状猜,产出的是假派生。
  */
-export function indexMappings(mappings) {
+function indexMappings(mappings) {
   if (!Array.isArray(mappings))
     throw new UndeterminedError('守门的 MAPPINGS 不是数组(门的声明形状变了),不按猜的形状派生')
   const idx = {
@@ -275,7 +275,7 @@ export function indexMappings(mappings) {
  * 归一后既不是 hex6 也不是 rgb[a]/hsl[a](渐变、var() 引用、关键字色名…)⇒ ok:false ——
  * 宁可不派生,也不产出"Metro 打包成功但运行时是 undefined 颜色"那种两端都不红的形态。
  */
-export function rnLiteralFromSource(srcValue) {
+function rnLiteralFromSource(srcValue) {
   const norm = crossEnd.normalizeColor(srcValue)
   if (/^#[0-9a-f]{6}$/.test(norm)) return { ok: true, literal: norm }
   if (/^rgba?\([^()]*\)$/.test(norm) || /^hsla?\([^()]*\)$/.test(norm))
@@ -295,7 +295,7 @@ export function rnLiteralFromSource(srcValue) {
  * @returns {{entries:Array, tables:Array, changes:Array, refusals:Array, unmanaged:Array,
  *   markerInserts:Array, managedCount:number, spansByTable:Object}}
  */
-export function planDerivation(o) {
+function planDerivation(o) {
   const mappings = o.mappings === undefined ? crossEnd.MAPPINGS : o.mappings
   const registered =
     o.registeredConflicts === undefined ? crossEnd.BASE_CONFLICTS : o.registeredConflicts
@@ -420,7 +420,7 @@ export function planDerivation(o) {
  * 与门逐表对账"看到的叶子集"(路径 + 值)。两侧必须看同一份面,否则"派生按我的解析、判红按门的解析"
  * 就是两台各说各话的尺子。取不到任一侧 = 无法判定,绝不各算各的然后报绿。
  */
-export function assertSameLeafSets(rnText, spansByTable) {
+function assertSameLeafSets(rnText, spansByTable) {
   const stripped = crossEnd.stripTsComments(rnText)
   const bad = []
   const sig = (arr) =>
@@ -446,7 +446,7 @@ export function assertSameLeafSets(rnText, spansByTable) {
 }
 
 /** 按绝对下标原位改写(倒序 splice ⇒ 靠前下标不受靠后改动影响)。 */
-export function applyPlan(rnText, plan) {
+function applyPlan(rnText, plan) {
   const edits = []
   for (const c of plan.changes)
     edits.push({ start: c.valueStart, end: c.valueEnd, text: `${c.quote}${c.to}${c.quote}` })
@@ -458,7 +458,7 @@ export function applyPlan(rnText, plan) {
 }
 
 /** 派生台账:逐表统计 + 待写回 / 拒绝 / 不可派生(含原因)三段清单。 */
-export function renderLedger(plan) {
+function renderLedger(plan) {
   const lines = []
   for (const t of plan.tables)
     lines.push(
@@ -1059,12 +1059,12 @@ export const other = 1
 // 明暗回退用与门 93 一致的 cascade 规则(.dark 没覆盖的档落回亮值)。
 // ──────────────────────────────────────────────
 
-export const PALETTE_BEGIN =
+const PALETTE_BEGIN =
   '/* rn-tokens:derived-palette:begin —— 由 scripts/sync-rn-tokens.mjs 从 tokens.css 全量派生(勿手改;源改一处这里自动跟上)'
-export const PALETTE_END = 'rn-tokens:derived-palette:end */'
+const PALETTE_END = 'rn-tokens:derived-palette:end */'
 
 /** `--color-black-50` → `black50`;推不出形态的一律返回 null(不猜)。 */
-export function camelFromVar(name) {
+function camelFromVar(name) {
   const m = /^--color-([a-z0-9-]+)$/.exec(String(name).trim())
   if (!m) return null
   const parts = m[1].split('-').filter(Boolean)
@@ -1077,7 +1077,7 @@ export function camelFromVar(name) {
  * @param {{rnText:string, light:Record<string,string>, dark:Record<string,string>}} o
  * @returns {{entries:Array<{key:string,name:string,light:string,dark:string}>,skips:Array<{name:string,why:string}>,block:string,stale:boolean,existing:boolean}}
  */
-export function planPalette(o) {
+function planPalette(o) {
   const taken = new Set()
   for (const l of scanLeaves(o.rnText)) taken.add(l.path.split('.')[0])
   const entries = []
@@ -1131,7 +1131,7 @@ function q(v) {
   return `'${s}'`
 }
 
-export function renderPaletteBlock(entries) {
+function renderPaletteBlock(entries) {
   if (entries.length === 0) return ''
   const rows = (field) => entries.map((e) => `  ${e.key}: ${q(e[field])},`).join('\n')
   return [
@@ -1167,7 +1167,7 @@ export function renderPaletteBlock(entries) {
 }
 
 /** 取现有派生块全文(含首尾标记行);没有则 null。两个标记必须各命中一次,否则判"无法判定"。 */
-export function extractPaletteBlock(rnText) {
+function extractPaletteBlock(rnText) {
   const beginCount = rnText.split('/* rn-tokens:derived-palette:begin').length - 1
   const endCount = rnText.split(`/* ${PALETTE_END}`).length - 1
   if (beginCount === 0 && endCount === 0) return null
@@ -1184,7 +1184,7 @@ export function extractPaletteBlock(rnText) {
 }
 
 /** 把派生块原位替换或追加到文件末(水印不可见行之前;§5c 的水印注入仍由写回口负责)。 */
-export function applyPalette(rnText, block) {
+function applyPalette(rnText, block) {
   if (!block) return rnText
   const existing = extractPaletteBlock(rnText)
   if (existing !== null) return rnText.replace(existing, block)
@@ -1215,8 +1215,8 @@ function scanLeaves(rnText) {
  * "生成好了但接不上"这一型 2026-10-26 实测过(rnCssLight 174 档进表且 tsc/build 全绿,
  * 而 `import { rnCssColor } from '@ihui/design-tokens'` 是 undefined)。不靠人记得改 index.ts。
  */
-export const BARREL_REL = 'packages/design-tokens/src/index.ts'
-export const PALETTE_EXPORT_NAMES = ['rnCssLight', 'rnCssDark', 'rnCssColor']
+const BARREL_REL = 'packages/design-tokens/src/index.ts'
+const PALETTE_EXPORT_NAMES = ['rnCssLight', 'rnCssDark', 'rnCssColor']
 
 const barrelBlock = (text) => {
   const re = /export \{[^}]*\} from '\.\/rn-tokens\.js'/g
@@ -1232,7 +1232,7 @@ const barrelBlock = (text) => {
  * @param {{indexText:string, palettePresent:boolean}} o
  * @returns {{missing:string[], next:string, stale:boolean}}
  */
-export function planBarrel({ indexText, palettePresent }) {
+function planBarrel({ indexText, palettePresent }) {
   const block = barrelBlock(indexText)
   if (!palettePresent) {
     // 覆盖面块还没生成 ⇒ 桶口不该先出口不存在的名字(那会造出 build 期的悬空出口)

@@ -49,12 +49,12 @@ const STATE_REL = join('.ihui-agent', 'state', 'conflict-arbiter.json')
 const MARK = /^(<{7}|={7}|>{7})(\s|$)/m
 
 /** 冲突块计数(纯函数):只数起点标记,避免把两侧内容里的分隔线算进来。 */
-export function countHunks(text) {
+function countHunks(text) {
   return (String(text).match(/^<{7}(\s|$)/gm) || []).length
 }
 
 /** 拆出 ours/theirs 两段(纯函数):按 <<<<<<< / ======= / >>>>>>> 三段式切;坏格式返回 null。 */
-export function splitSides(text) {
+function splitSides(text) {
   const lines = String(text).split(/\r?\n/)
   const ours = []
   const theirs = []
@@ -76,7 +76,7 @@ export function splitSides(text) {
 }
 
 /** 行并集(纯函数):先 ours 再 theirs,按行文本去重,保序。 */
-export function unionLines(a, b) {
+function unionLines(a, b) {
   const out = []
   const seen = new Set()
   for (const line of [...a, ...b]) {
@@ -89,7 +89,7 @@ export function unionLines(a, b) {
 }
 
 /** 按键并集的数组(纯函数):同键以 ours 为准;找不到唯一键返回 null(交给 escalate)。 */
-export function unionKeyedArray(oursArr, theirsArr, keys = ['name', 'id', 'key']) {
+function unionKeyedArray(oursArr, theirsArr, keys = ['name', 'id', 'key']) {
   if (!Array.isArray(oursArr) || !Array.isArray(theirsArr)) return null
   const pickKey = (item) =>
     keys.find((k) => item && typeof item === 'object' && item[k] !== null && item[k] !== undefined)
@@ -115,7 +115,7 @@ export function unionKeyedArray(oursArr, theirsArr, keys = ['name', 'id', 'key']
 }
 
 /** 类别判定(纯函数):只看路径与两侧内容形态,不做"语义"猜测。 */
-export function classify(path, oursText, theirsText) {
+function classify(path, oursText, theirsText) {
   const p = String(path).replace(/\\/g, '/')
   if (/\.jsonl$/i.test(p)) return { kind: 'jsonl-union', why: '追加型日志:并集保序去重' }
   if (/(lock|\.lock|package-lock\.json|pnpm-lock\.yaml)$/i.test(p)) return { kind: 'escalate', why: '锁文件:选边会吞对侧依赖,交人重生成' }
@@ -134,7 +134,7 @@ export function classify(path, oursText, theirsText) {
 }
 
 /** 逐文件裁决(纯函数,便于镜像测试):返回 {path, kind, ok, content?, why}。 */
-export function arbitrateOne(path, text) {
+function arbitrateOne(path, text) {
   const sides = splitSides(text)
   if (!sides) return { path, kind: 'skip', ok: true, why: '无冲突标记' }
   const { kind, why, arrKey } = classify(path, sides.ours.join('\n'), sides.theirs.join('\n'))
@@ -227,5 +227,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { splitSides, unionLines, unionKeyedArray, classify, arbitrateOne, countHunks }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

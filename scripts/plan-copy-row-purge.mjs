@@ -139,7 +139,7 @@ const LEDGER = 'PROJECT_PLAN.md'
 const LEDGER_REL = `HEAD:${LEDGER}`
 
 /** 行首指针族的指向编号提取:`副本指针(编号 62)` / `(编号 4·观察期)` 全半角括号都收。 */
-export function pointedIdOf(raw) {
+function pointedIdOf(raw) {
   const m = /副本指针\s*[（(]编号\s*([^）)\n]{1,24})[）)]/.exec(raw)
   return m ? m[1].trim() : null
 }

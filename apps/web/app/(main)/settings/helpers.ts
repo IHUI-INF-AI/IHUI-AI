@@ -53,8 +53,6 @@ function LogInGlyph({ className }: { className?: string }) {
   )
 }
 
-export { SIDEBAR_KEY } from '@/lib/sidebar-preference'
-
 /* ========== 侧边栏分组导航(CategoryShell 用) ========== */
 
 interface SettingsNavItem {

@@ -42,7 +42,7 @@ export async function findChapterById(id: string): Promise<ExamChapter | undefin
   return rows[0]
 }
 
-export interface CreateChapterInput {
+interface CreateChapterInput {
   paperId: string
   title: string
   description?: string | null
@@ -64,7 +64,7 @@ export async function createChapter(data: CreateChapterInput): Promise<ExamChapt
   return row
 }
 
-export interface UpdateChapterInput {
+interface UpdateChapterInput {
   title?: string
   description?: string | null
   sort?: number
@@ -139,7 +139,7 @@ export async function findSectionById(id: string): Promise<ExamChapterSection | 
   return rows[0]
 }
 
-export interface CreateSectionInput {
+interface CreateSectionInput {
   chapterId: string
   title: string
   description?: string | null
@@ -163,7 +163,7 @@ export async function createSection(data: CreateSectionInput): Promise<ExamChapt
   return row
 }
 
-export interface UpdateSectionInput {
+interface UpdateSectionInput {
   title?: string
   description?: string | null
   questionIds?: unknown
@@ -487,7 +487,7 @@ export async function markWrongQuestionResolved(
   return updated
 }
 
-export interface WrongQuestionStats {
+interface WrongQuestionStats {
   total: number
   unresolved: number
   resolved: number
@@ -541,7 +541,7 @@ const EXAM_STATUS = {
   COMPLETED: 'completed',
 } as const
 
-export type ExamStatus = (typeof EXAM_STATUS)[keyof typeof EXAM_STATUS]
+type ExamStatus = (typeof EXAM_STATUS)[keyof typeof EXAM_STATUS]
 
 /** 允许的状态流转图:currentStatus → 允许的下一状态。 */
 const STATUS_TRANSITIONS: Record<string, ExamStatus> = {

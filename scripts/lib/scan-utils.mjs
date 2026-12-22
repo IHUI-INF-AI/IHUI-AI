@@ -459,7 +459,6 @@ export function stripLineComment(line) {
   return idx >= 0 ? line.slice(0, idx) : line
 }
 
-
 /** 构造按根目录与选项绑定的 gitRaw 读取器(读取器返回 args,cwd=root)。 */
 export function makeGitRaw(root, opts = {}) {
   return (args, cwd = root) => gitRaw(args, cwd, opts)
@@ -481,12 +480,9 @@ export function makeFaceReader(timeout) {
 }
 
 /** 构造绑定默认根与超时的读面包装器(形参 (paths, face))。 */
-export function makeRootFaceReader(root, timeout) {
-  return (paths, face) => readFaceShared(root, paths, face, { timeout })
-}
 
 /** 构造带 maxBuffer 选项的严格读面包装器(形参 (root, face, rels))。 */
-export function makeStrictFaceReader(opts) {
+function makeStrictFaceReader(opts) {
   return (root, face, rels) => readFaceStrict(root, face, rels, opts)
 }
 

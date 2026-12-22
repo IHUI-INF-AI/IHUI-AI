@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Button } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
-export type { PlazaCoverScreenProps }
 
 /**
  * 广场引导封面共享屏 — 纯 UI 渲染,平台无关

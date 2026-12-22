@@ -17,18 +17,18 @@
 // packages/app 侧首例 pkg-about/about/agreement 的实际排布同形)。
 
 /** 标记行前缀(与门 128 的 MARK_RE 认的形态配套)。 */
-export const MIRROR_MARK_PREFIX = '// 镜像 '
+const MIRROR_MARK_PREFIX = '// 镜像 '
 
 /** 共享屏 spec 的形态:packages/app/src/features/<domain>/<Name>Screen.tsx */
 const SPEC_RE = /^packages\/app\/src\/features\/[A-Za-z0-9_-]+\/[A-Za-z0-9_]+Screen\.tsx$/
 
 /** 标记行字面。 */
-export function mirrorMarkerLine(spec) {
+function mirrorMarkerLine(spec) {
   return `${MIRROR_MARK_PREFIX}${spec}`
 }
 
 /** spec 形态是否合法(不合格的 spec 写出去的标记,门 128 读不到 ⇒ 等于没写)。 */
-export function isSharedSpec(spec) {
+function isSharedSpec(spec) {
   return typeof spec === 'string' && SPEC_RE.test(spec)
 }
 
@@ -38,7 +38,7 @@ export function hasMirrorMarker(text) {
 }
 
 /** 该文本是否已有**指定**共享屏的镜像标记。 */
-export function hasMirrorMarkerFor(text, spec) {
+function hasMirrorMarkerFor(text, spec) {
   return String(text || '').includes(mirrorMarkerLine(spec))
 }
 

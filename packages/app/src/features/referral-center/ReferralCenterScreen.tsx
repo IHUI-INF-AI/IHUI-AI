@@ -14,7 +14,7 @@ import { cardSurface, Button } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import type { TFunction } from '../../types'
 /** 佣金明细行：金额一律按分，展示时换算。 */
-export interface ReferralCommissionItem {
+interface ReferralCommissionItem {
   id: string
   paidCents: number
   commissionCents: number
@@ -23,7 +23,7 @@ export interface ReferralCommissionItem {
 }
 
 /** 三档汇总。 */
-export interface ReferralSummaryView {
+interface ReferralSummaryView {
   pendingCents: number
   settledCents: number
   reversedCents: number
@@ -39,7 +39,7 @@ export interface ReferralCenterData {
   commissions: ReferralCommissionItem[]
 }
 
-export interface ReferralCenterScreenProps {
+interface ReferralCenterScreenProps {
   t: TFunction
   data: ReferralCenterData | null
   loading: boolean

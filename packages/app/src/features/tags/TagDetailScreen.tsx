@@ -15,14 +15,14 @@ import type { TagCloudItem } from './TagsScreen'
 import { PageShell } from '../../components/PageShell'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 
-export interface TagDetailResourceItem {
+interface TagDetailResourceItem {
   id: string
   resourceType: string
   resourceId: string
   createdAt: string
 }
 
-export interface TagDetailScreenProps {
+interface TagDetailScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

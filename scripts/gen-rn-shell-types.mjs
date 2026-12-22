@@ -37,13 +37,13 @@ import { shellRefsOf, shellTargetRel, shellExportShapeOf } from './lib/rn-shell-
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const MP_SRC = 'apps/miniapp-taro/src'
 const OUT_REL = 'apps/miniapp-taro/types/rn-shells.generated.d.ts'
-export const DECL_BEGIN = '// rn-shell-types:derived:begin —— 由 scripts/gen-rn-shell-types.mjs 从被审面派生(勿手改)'
-export const DECL_END = '// rn-shell-types:derived:end'
+const DECL_BEGIN = '// rn-shell-types:derived:begin —— 由 scripts/gen-rn-shell-types.mjs 从被审面派生(勿手改)'
+const DECL_END = '// rn-shell-types:derived:end'
 /** 共享屏深路径引用:@ihui/rn-app/features/<domain>/<Name>Screen(小程序页里那枚 about-shared 用的就是它)。 */
 const RN_APP_DEEP_RE = /from\s*['"](@ihui\/rn-app\/[^'"]+)['"]/g
 
 /** 说明符 → 真相源文件(相对仓库根)。认不出的形制返回 null。 */
-export function targetOfSpecifier(spec) {
+function targetOfSpecifier(spec) {
   if (spec.startsWith('@rn-shells/')) return shellTargetRel(spec.slice('@rn-shells/'.length))
   if (spec.startsWith('@ihui/rn-app/')) {
     // 2026-12-04:深路径不一定带 .tsx —— 共享 hook/工具是 .ts(如 features/master/use-master-chat.ts)。
@@ -58,7 +58,7 @@ export function targetOfSpecifier(spec) {
 }
 
 /** 一个模块的 declare 块:出口形态完全照壳/屏的现读出口,默认位与具名位各按实有。 */
-export function declareBlock({ spec, target, text }) {
+function declareBlock({ spec, target, text }) {
   const shape = shellExportShapeOf(text)
   if (!shape.hasDefault && shape.names.size === 0) {
     return { error: `${spec}:真相源 ${target} 现读既无 default 也无具名出口 ⇒ 契约无从生成(该壳本身有问题)` }
@@ -79,7 +79,7 @@ export function declareBlock({ spec, target, text }) {
 }
 
 /** 面上页文本里出现的、本契约射程内的说明符集合(去重排序)。 */
-export function specsOfPages(pageTexts) {
+function specsOfPages(pageTexts) {
   const specs = new Set()
   for (const text of pageTexts) {
     for (const x of shellRefsOf(text ?? '')) specs.add(`@rn-shells/${x}`)
@@ -99,7 +99,7 @@ export function specsOfPages(pageTexts) {
  * `import type { … }` 全 TS2305、页面回调全失上下文(TS7006/TS7031) —— 2026-11-06 实测。
  * 所以深路径只在"取不到真相源"时记未判定;@rn-shells/* 仍落块(它没有 Node 可解析的包)。
  */
-export function planDeclarations({ pageTexts, readTarget }) {
+function planDeclarations({ pageTexts, readTarget }) {
   const sorted = specsOfPages(pageTexts)
   const blocks = []
   const undetermined = []
@@ -135,7 +135,7 @@ export function planDeclarations({ pageTexts, readTarget }) {
 }
 
 /** 把生成物里已存在的受管块换掉(保留块外的任何人工内容)。 */
-export function applyBlock(current, next) {
+function applyBlock(current, next) {
   const b = current.indexOf(DECL_BEGIN)
   const e = current.indexOf(DECL_END)
   if (b < 0 || e < 0 || e < b) return next
@@ -170,7 +170,7 @@ function headText(rel) {
  * 枚举用 listFaceFiles(工作树档补 --others,新落的页在射程内),正文一律一次 catBatch 批取。
  * 取不到正文的页 ⇒ 显式落未判定(不回落另一个面,也不静默跳过)。
  */
-export function facePages(face) {
+function facePages(face) {
   let rels
   if (face === 'worktree') {
     rels = execFileSync('git', ['-C', ROOT, 'ls-files', '--others', '--cached', '--', MP_SRC], {
@@ -191,7 +191,7 @@ export function facePages(face) {
   return { texts, missing: rels.filter((_, i) => texts[i] === null) }
 }
 
-export function collect({ face }) {
+function collect({ face }) {
   const pages = facePages(face)
   if (pages.missing.length > 0) {
     throw new Error(`面上有 ${pages.missing.length} 枚页取不到正文(面错位,不回落):${pages.missing.slice(0, 3).join(' / ')}`)

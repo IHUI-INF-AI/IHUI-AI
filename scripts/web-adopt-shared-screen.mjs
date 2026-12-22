@@ -170,7 +170,7 @@ function endpointsOf(files, read = readBatch) {
 const normSegs = (p) => p.split('/').filter((s) => s && s !== '.')
 
 /** `apps/web/app/(main)/settings/import/page.tsx` → `settings/import` */
-export function routeOfWebFile(file) {
+function routeOfWebFile(file) {
   const segs = normSegs(posixDir(file))
   if (segs[0] !== 'apps' || segs[1] !== 'web' || segs[2] !== 'app') return null
   const rest = segs.slice(3).filter((s) => !(s.startsWith('(') && s.endsWith(')')))
@@ -178,7 +178,7 @@ export function routeOfWebFile(file) {
 }
 
 /** 取共享 props 的顶层字段名(接口或类型字面量;按花括号深度只取第 1 层)。 */
-export function parsePropNames(text, propsName) {
+function parsePropNames(text, propsName) {
   const src = String(text ?? '')
   const re = new RegExp(
     `(?:export\\s+)?(?:interface|type)\\s+${propsName}[^\\n{]*\\{([\\s\\S]*?)\\n\\}`,
@@ -201,7 +201,7 @@ export function parsePropNames(text, propsName) {
 }
 
 /** RN 壳里喂给共享屏的 JSX 属性名(只认 `<SharedXxx ...>` 那一块)。 */
-export function passedPropsOf(text, componentName) {
+function passedPropsOf(text, componentName) {
   const src = String(text ?? '')
   const start = src.search(new RegExp(`<\\s*${componentName}[\\s/>]`))
   if (start < 0) return []
@@ -274,7 +274,7 @@ function webFamilyFiles(route) {
 }
 
 /** 组件参数上的 props 类型名(有的屏用 `XxxCurrentScreenProps extends XxxScreenProps`)。 */
-export function propsTypeOf(sharedText, componentName) {
+function propsTypeOf(sharedText, componentName) {
   const src = String(sharedText ?? '')
   const m = src.match(
     new RegExp(`(?:function|const)\\s+${componentName}\\s*[=(][\\s\\S]{0,600}?\\}:\\s*([A-Za-z_$][\\w$]*)`),
@@ -318,7 +318,7 @@ function propsNamesOf(propsName, sharedText, read = readBatch) {
 }
 
 /** `interface X extends A, B {` → ['A','B'] */
-export function parseInterfaceExtends(text, name) {
+function parseInterfaceExtends(text, name) {
   const m = String(text ?? '').match(
     new RegExp(`(?:export\\s+)?interface\\s+${name}\\s+extends\\s+([^\\n{]+)\\{`),
   )
@@ -333,7 +333,7 @@ export function parseInterfaceExtends(text, name) {
  * RN 壳的唯一事实源是跨端登记表。映射表(web-rn-screen-map.jsonl)在"已委托"行把
  * `rn` 指向共享屏本身,那一栏不能当宿主读;登记表无对应行一律未判定,不回退映射表。
  */
-export function hostShellOf(mapRn, read = readBatch) {
+function hostShellOf(mapRn, read = readBatch) {
   if (!mapRn) return null
   const regText = read([REGISTRY_PATH]).get(REGISTRY_PATH)
   if (typeof regText !== 'string') return null
@@ -498,7 +498,7 @@ function structureGaps(unitFile, text) {
 const tFunctionProps = (name) => name === 't'
 
 /** 共享屏 t 的键是否带命名空间前缀(带 ⇒ 需要 mapper,不能直接把 web 的 t 塞进去)。 */
-export function needsTranslationMapper(sharedText) {
+function needsTranslationMapper(sharedText) {
   const keys = [...String(sharedText ?? '').matchAll(/\bt\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
   return keys.some((k) => k.includes('.'))
 }
@@ -507,7 +507,7 @@ export function needsTranslationMapper(sharedText) {
  * 逐个 shared prop 找宿主来源。返回 {mapped, unresolved}。
  * 只认**现有状态里的同名实体**(state / const / function / query 派生),不猜、不造 TODO。
  */
-export function mapProps({ sharedProps, sharedText, webText, rnPassed, colorScheme = 'light' }) {
+function mapProps({ sharedProps, sharedText, webText, rnPassed, colorScheme = 'light' }) {
   const declared = new Set(
     [...String(webText ?? '').matchAll(/\b(?:const|let|function)\s+([A-Za-z_$][\w$]*)/g)].map(
       (m) => m[1],
@@ -680,9 +680,8 @@ function analyzeRoute(route, read = readBatch) {
 
 /* ---------------- diff 草案 ---------------- */
 
-
 /** 机械替换:保留宿主 hooks,把唯一顶层 return 块换成共享屏渲染。 */
-export function draftUnitText(unitText, result) {
+function draftUnitText(unitText, result) {
   const lines = String(unitText).split('\n')
   const ret = lines.findIndex((l) => /^\s{0,4}return\s*\(/.test(l))
   if (ret < 0) return null

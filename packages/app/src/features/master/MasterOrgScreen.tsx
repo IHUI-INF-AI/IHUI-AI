@@ -36,9 +36,7 @@ import {
 } from './master-org-meta'
 import type { MasterAgentSummary } from './master-screen-types'
 
-export type { MasterDefinitionRun } from './master-org-meta'
-
-export interface MasterOrgScreenProps {
+interface MasterOrgScreenProps {
   t: (key: string, values?: Record<string, unknown>) => string
   colorScheme: 'light' | 'dark'
   agents: MasterAgentSummary[]

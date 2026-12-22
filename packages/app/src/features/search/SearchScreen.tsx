@@ -28,7 +28,6 @@ const SEARCH_FIELD_HEIGHT = 48
 const SEARCH_REVEAL_HEIGHT = SEARCH_FIELD_HEIGHT + rnSpacing.lg
 
 /** 搜索共享屏 — props 注入式跨端组件 */
-export type { SearchScreenItem, SearchScreenProps }
 
 const SEARCH_TYPE_KEYS: Record<SearchScreenItem['type'], string> = {
   course: 'search.type.course',

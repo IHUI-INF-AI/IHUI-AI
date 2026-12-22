@@ -562,7 +562,7 @@ export function buildPlan(lines, opts = {}) {
 }
 
 /** 逐行渲染(唯一实现):返回与 `lines` **等长**的数组,元素 = 该行清偿后的文本,null = 整行删除。 */
-export function renderLines(lines, plan) {
+function renderLines(lines, plan) {
   const out = lines.slice()
   // 先做认领转移(写进保留的持有行;锚定行首勾选框,不重复缩进)
   for (const t of plan.claimTransfers) {
@@ -598,7 +598,7 @@ export function renderPurge(lines, plan) {
  * ⇒ 按 `stats` 派生落地就是在空转。触发集与处置集必须是同一把尺(§0.6),
  * 而这把尺只能是"渲染前后逐字差",不能是任何一层的计数器。
  */
-export function realWorkRows(lines, plan) {
+function realWorkRows(lines, plan) {
   const rendered = renderLines(lines, plan)
   const rows = []
   for (let i = 0; i < lines.length; i++) if (rendered[i] !== lines[i]) rows.push(i)
@@ -609,7 +609,7 @@ export function realWorkRows(lines, plan) {
  * 被审面文本 → 本轮真的会动的行数(派单侧唯一入口,判据住在本器)。
  * 面取不到 / 判据装不上 / 判据抛错 ⇒ `null` = **未判定**(§0.3,绝不冒充 0)。
  */
-export function workResidueCount(text, opts = {}) {
+function workResidueCount(text, opts = {}) {
   if (typeof text !== 'string' || text === '') return null
   try {
     const lines = text.split(/\r?\n/)
@@ -630,7 +630,7 @@ export function workResidueCount(text, opts = {}) {
  *     而当时的落地闸拿的是 `blob !== 父 blob` 这种整面字符串比较,把灌空行当成了有产出。
  * 判据只此一份(§0.6),落地臂与镜像测试共用;测试不得复制判据(§22c)。
  */
-export function landingDiffVerdict({ parentText, nextText, work = [] } = {}) {
+function landingDiffVerdict({ parentText, nextText, work = [] } = {}) {
   const p = String(parentText ?? '')
     .split(/\r?\n/)
     .filter((l) => l.trim() !== '')
@@ -663,7 +663,7 @@ export function landingDiffVerdict({ parentText, nextText, work = [] } = {}) {
  * 「无需清偿」与「清偿了 N 行」的**同一句措辞**(dry-run 与 --apply 共用,不得各写一套)。
  * 计数有而真实行为 0 的那几枚点名出来 = 分层判据在空转的现场,不是"清干净了"。
  */
-export function workVerdictLine(work, stats = {}) {
+function workVerdictLine(work, stats = {}) {
   const counted = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'].reduce(
     (s, k) => s + (Number(stats[k]) || 0),
     0,
@@ -777,7 +777,7 @@ export function verifyPurge(oldLines, newLines, plan) {
  * @returns {{ok:boolean, undetermined:string, f4:object, f4b:object, f9:object, problems:string[]}}
  *   `ok:false ∧ undetermined` 非空 = 判据自己抛错 ⇒ **未判定**(§0.3:绝不折成绿,也不冒充红)。
  */
-export function gate130Delta(oldText, newText) {
+function gate130Delta(oldText, newText) {
   const empty = () => ({ before: 0, after: 0, added: [] })
   const faceOf = (text) => {
     const src = String(text ?? '')
@@ -872,7 +872,7 @@ export function gate130Delta(oldText, newText) {
 
 /** 自查结论的**唯一文案出口**(首轮与 CAS 重算轮共用,不得各写一套措辞 —— 两处不一致时
  *  人会以为它们量的不是同一件事)。`say` 由调用方给(默认 console.error,测试可直接捕获)。 */
-export function reportGate130Delta(delta, say = console.error) {
+function reportGate130Delta(delta, say = console.error) {
   if (delta?.undetermined) {
     say(
       `❌ 守门 130 同源增量自查**未判定**(${delta.undetermined})⇒ 整批不落` +

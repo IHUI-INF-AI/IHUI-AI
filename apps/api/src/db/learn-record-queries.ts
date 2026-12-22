@@ -178,7 +178,7 @@ async function checkAutoComplete(recordId: string): Promise<LessonRecord | undef
 // 4. getLessonProgress — 查某课程整体进度(聚合所有 section)
 // =============================================================================
 
-export interface SectionProgress {
+interface SectionProgress {
   sectionId: string | null
   progress: number
   status: number
@@ -254,7 +254,7 @@ export async function getLessonProgress(
 // 5. getRanking — 课程排行榜(SQL 聚合,按完成度/时长排序)
 // =============================================================================
 
-export interface RankingRow {
+interface RankingRow {
   userId: string
   nickname: string | null
   avatar: string | null
@@ -368,7 +368,7 @@ export async function updateWatchPosition(
 // 7. getProgressOverview — 学习进度概览(聚合统计,供 /edu/progress 使用)
 // =============================================================================
 
-export interface ProgressOverview {
+interface ProgressOverview {
   totalStudyHours: number
   totalCourses: number
   completedCourses: number

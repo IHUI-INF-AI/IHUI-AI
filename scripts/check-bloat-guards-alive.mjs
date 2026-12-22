@@ -60,7 +60,7 @@ const AGAINST = argOf('--against-rev')
  * 只登记**能单独决定该机制是否失效**的符号，不登记随手可改的实现细节
  * （否则每次重构都红，红多了就被跳过）。
  */
-export const GUARDS = [
+const GUARDS = [
   { path: 'scripts/prune-repo-bloat.mjs', symbol: 'BUNDLE_RETAIN', why: 'bundle 保留份数档（出口器官）' },
   { path: 'scripts/prune-repo-bloat.mjs', symbol: 'pruneBundles', why: 'bundle 老化调用（出口防换地膨胀）' },
   { path: 'scripts/prune-repo-bloat.mjs', symbol: '--cruft', why: '旧历史打包必须走 --cruft（-a 会与它互斥）' },
@@ -101,7 +101,7 @@ export const GUARDS = [
 ]
 
 /** 纯判据：给 {blobs: Map<path,string|null>, pruneFiles: string[]} 返回三态与点名。零 IO。 */
-export function auditGuards({ blobs, pruneFiles = [] } = {}) {
+function auditGuards({ blobs, pruneFiles = [] } = {}) {
   const missing = []
   for (const g of GUARDS) {
     const blob = blobs instanceof Map ? blobs.get(g.path) : blobs?.[g.path]
@@ -223,5 +223,4 @@ function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) main()
 
-export const __test__ = { auditGuards, GUARDS }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

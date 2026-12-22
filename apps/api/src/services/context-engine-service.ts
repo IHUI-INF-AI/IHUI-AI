@@ -51,7 +51,7 @@ import type { ContextEditorState } from '@ihui/shared/context'
 type ContextSourceType = 'history' | 'codebase' | 'mention' | 'web' | 'database'
 
 /** 单条上下文源定义(供前端展示源类型 + 预算占比) */
-export interface ContextSource {
+interface ContextSource {
   type: ContextSourceType
   label: string
   budgetRatio: number
@@ -84,7 +84,7 @@ interface EnrichedContext {
 }
 
 /** getSources 方法返回结构 */
-export interface ContextSourcesResult {
+interface ContextSourcesResult {
   sources: ContextSource[]
   defaultBudget: number
 }

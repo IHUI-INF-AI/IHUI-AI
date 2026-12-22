@@ -42,9 +42,9 @@
  * 全程纯函数:不派生 git、不读盘 —— 被审内容由调用方取(守门 118 的取材面纪律)。
  */
 
-export const OPEN_RE = /^<<<<<<< /
-export const SEP_RE = /^=======$/
-export const END_RE = /^>>>>>>> /
+const OPEN_RE = /^<<<<<<< /
+const SEP_RE = /^=======$/
+const END_RE = /^>>>>>>> /
 /**
  * E1 合法豁免:SEARCH/REPLACE 补丁格式与 git 标记的字形**完全同形** —— 标记后面跟的也是
  * "标签"(HEAD / 分支 / sha),语法上无法区分,只能按标签白名单放行。
@@ -54,10 +54,10 @@ export const END_RE = /^>>>>>>> /
  * 放宽仅限**两端标签都精确等于 SEARCH / REPLACE** 的这一对;`<<<<<<< HEAD` 配 `>>>>>>> REPLACE`
  * 这类混搭一律不豁免(真 merge 不会有 SEARCH 端)。
  */
-export const PATCH_OPEN = /^<<<<<<< SEARCH$/
-export const PATCH_CLOSE = /^>>>>>>> REPLACE\b/
+const PATCH_OPEN = /^<<<<<<< SEARCH$/
+const PATCH_CLOSE = /^>>>>>>> REPLACE\b/
 
-export function isPatchFormatPair(openText, closeText) {
+function isPatchFormatPair(openText, closeText) {
   return PATCH_OPEN.test(String(openText ?? '')) && PATCH_CLOSE.test(String(closeText ?? ''))
 }
 
@@ -114,7 +114,7 @@ export function findMarkerPairs(text) {
  *   orphanEnds  孤立 `>>>>>>> `(只报名不阻断;非空不影响 stripped)
  *   exempt      被认作 SEARCH/REPLACE 合法补丁格式的对数(一律不动)
  */
-export function stripMarkerTriples(text) {
+function stripMarkerTriples(text) {
   const src = String(text ?? '')
   const { pairs, unpairedStarts, unpairedEnds, exempt } = findMarkerPairs(src)
   const lines = src.split('\n')

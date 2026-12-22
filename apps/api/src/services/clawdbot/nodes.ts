@@ -31,7 +31,7 @@ export interface NodeExecutionContext {
   currentNodeId: string | null
 }
 
-export interface NodeExecutionResult {
+interface NodeExecutionResult {
   nodeId: string
   success: boolean
   output?: unknown

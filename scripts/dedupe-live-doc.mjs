@@ -51,20 +51,20 @@ import { gitRaw } from './lib/face-reader.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /** 形态参与折叠的最小长度:低于它形态信息量不足(表格分隔符、纯符号、空行)。 */
-export const MIN_SHAPE_LEN = 24
+const MIN_SHAPE_LEN = 24
 /** 活文档里成对出现的自动生成标记;同名 BEGIN 只许一份。 */
-export const BLOCK_MARKERS = [
+const BLOCK_MARKERS = [
   '<!-- BEGIN GENERATED NUMBERS',
   '<!-- BEGIN RECENT UPDATES',
 ]
 
 /** 形态键:数字归一 + 空白折叠(同一句话换个数再抄一遍,形态必须相同)。 */
-export function shapeOf(line) {
+function shapeOf(line) {
   return line.replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim()
 }
 
 /** 标记每一行是否落在 ``` 围栏内(围栏内整区不参与折叠)。 */
-export function fencedFlags(lines) {
+function fencedFlags(lines) {
   const flags = new Array(lines.length).fill(false)
   let inFence = false
   for (let i = 0; i < lines.length; i++) {
@@ -83,7 +83,7 @@ export function fencedFlags(lines) {
  * 多余的 BEGIN 标记所在块的标记行也入删除集(只留第一对)。
  * @returns {{drop:Set<number>, groups:Map<string,{kept:number,dropped:number[]}>, fencedSkipped:number}}
  */
-export function planCollapse(text) {
+function planCollapse(text) {
   const lines = text.split('\n')
   const fenced = fencedFlags(lines)
   const firstSeen = new Map()
@@ -117,7 +117,7 @@ export function planCollapse(text) {
 }
 
 /** 执行折叠并做四档守恒自证;不过 ⇒ 返回 refused(不落盘)。 */
-export function collapse(text) {
+function collapse(text) {
   const { drop, groups, fencedSkipped } = planCollapse(text)
   const lines = text.split('\n')
   const out = lines.filter((_, i) => !drop.has(i))
@@ -162,7 +162,7 @@ export function collapse(text) {
 }
 
 /** 射程闸判定:只有 .md 活文档允许进入行折叠面(大小写不敏感);其余一律拒收。 */
-export function isLiveDocTarget(rel) {
+function isLiveDocTarget(rel) {
   return rel.toLowerCase().endsWith('.md')
 }
 
@@ -185,7 +185,7 @@ function readFace(relPath, face) {
   }
 }
 
-export function selfTest() {
+function selfTest() {
   const cases = []
   const ok = makeCasePusher(cases)
   const dup = [

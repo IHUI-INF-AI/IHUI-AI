@@ -44,7 +44,7 @@ interface Pending {
   reject: (error: Error) => void
 }
 
-export const DEFAULT_CDP_PORT = Number(process.env.IHUI_CDP_PORT ?? 9333)
+const DEFAULT_CDP_PORT = Number(process.env.IHUI_CDP_PORT ?? 9333)
 const CDP_PORT_SCAN_START = 9333
 const CDP_PORT_SCAN_END = 9340
 

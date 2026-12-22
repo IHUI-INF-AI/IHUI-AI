@@ -89,7 +89,7 @@ export function parseCapacity(text) {
  *   上限 = 测量时的在册镜像条数 + 允许新增页数
  * 取不到该 root ⇒ null(调用方判"无测量 ⇒ 不放行",不猜)。
  */
-export function capacityOf(model, root) {
+function capacityOf(model, root) {
   const r = model?.roots?.[root]
   if (!r) return null
   const usable = model.limitBytes * model.safetyRatio - r.bytes - r.chunkReserveBytes
@@ -107,7 +107,7 @@ export function capacityOf(model, root) {
 }
 
 /** 最长前缀匹配统计各 root 的在册镜像条数(嵌套 root 如 pages/setting 不能被 pages 抢走)。 */
-export function mirrorEntriesByRoot(registryText, roots) {
+function mirrorEntriesByRoot(registryText, roots) {
   let j
   try {
     j = JSON.parse(registryText)

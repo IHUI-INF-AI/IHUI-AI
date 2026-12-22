@@ -53,7 +53,7 @@ export function SectionCard({
   )
 }
 
-export interface OptionItem<T extends string> {
+interface OptionItem<T extends string> {
   value: T
   label: string
   desc?: string

@@ -295,7 +295,7 @@ async function importFromPage(
   return stats
 }
 
-export interface SyncOptions {
+interface SyncOptions {
   log?: SyncLog
   kinds?: RecordKind[]
   /** 单次抓取超时(毫秒),默认 ALGORITHM_SYNC_DEFAULT_TIMEOUT_MS。 */
@@ -437,7 +437,7 @@ interface RecordQuery extends RecordQueryFilters {
   pageSize?: number
 }
 
-export interface KindCount {
+interface KindCount {
   kind: string
   count: number
 }

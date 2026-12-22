@@ -107,7 +107,7 @@ const graceHours = (() => {
   return Number.isFinite(n) && n >= 0 ? n : GRACE_HOURS_DEFAULT
 })()
 
-export const BACKUP_REF_PREFIXES = ['backup/', 'ihui-backup/', 'preserve/']
+const BACKUP_REF_PREFIXES = ['backup/', 'ihui-backup/', 'preserve/']
 
 /**
  * 机器人 PR 分支命名空间(2026-10-31 立)。
@@ -119,10 +119,10 @@ export const BACKUP_REF_PREFIXES = ['backup/', 'ihui-backup/', 'preserve/']
  * 而正解不属任何会话的自主动作面 ⇒ 单列一类、只报数、并逐条点名,免得被当成"已处理"。
  * 只按 refs 路径首段认(不按子串),避免把人类同名分支吞进豁免。
  */
-export const BOT_PR_PREFIXES = ['dependabot/']
+const BOT_PR_PREFIXES = ['dependabot/']
 
 /** `for-each-ref` 的 "短名 unix时刻" 输出 → Map(短名 → 提交秒);坏行跳过不猜 */
-export function branchTipTimes(raw) {
+function branchTipTimes(raw) {
   const map = new Map()
   for (const line of String(raw ?? '').split('\n')) {
     const s = line.trim()
@@ -202,7 +202,7 @@ function getWorktreeBranches() {
 }
 
 /** `git remote` 输出 → 镜像远端集合(排除 origin 与历史别名 upstream) */
-export function mirrorRemoteSet(raw) {
+function mirrorRemoteSet(raw) {
   return new Set(
     raw
       .split(/\r?\n/)
@@ -229,7 +229,7 @@ export function mirrorRemoteSet(raw) {
  *      §9b 禁的是**工作分支**,而它连分支都不是、只是本机缓存。
  *   ③ 失效方向仍是"多拦":`configuredRemotes` 取不到(传 null)时**不**判 orphan,照旧计红。
  */
-export function nonLocalExempt(entry, { mirrorRemotes, unresolvable, configuredRemotes = null }) {
+function nonLocalExempt(entry, { mirrorRemotes, unresolvable, configuredRemotes = null }) {
   if (!entry || !entry.remote) return null // 本地分支永远要判
   const b = entry.name
   const slash = b.indexOf('/')
@@ -250,7 +250,7 @@ export function nonLocalExempt(entry, { mirrorRemotes, unresolvable, configuredR
  * 一行形如 `<sha>\trefs/heads/<name>`;非 refs/heads/ 行(如带 tag)一律丢掉 —— 拿 tag 当分支
  * 会让"这条分支远端还在"得出假肯定,而那方向是**多判红**,不是放行。
  */
-export function remoteHeadNames(raw) {
+function remoteHeadNames(raw) {
   const out = new Set()
   for (const line of String(raw ?? '').split(/\r?\n/)) {
     const tab = line.indexOf('\t')
@@ -274,7 +274,7 @@ export function remoteHeadNames(raw) {
  * 而它红在每一枚提交上,结局就是各会话 `--no-verify`,连带链上全部守门对每次提交作废(§12e/§12f)。
  * 失效方向刻意是"多判红":remoteQueryable=false(取不到远端清单)或该分支真在远端 ⇒ 一律 null。
  */
-export function staleExempt(name, { remoteHeads, remoteQueryable } = {}) {
+function staleExempt(name, { remoteHeads, remoteQueryable } = {}) {
   if (!remoteQueryable || !(remoteHeads instanceof Set)) return null // 没问到真值 ⇒ 不据此豁免
   if (typeof name !== 'string') return null
   const rest = name.startsWith('origin/')
@@ -539,7 +539,7 @@ ${C.yellow}💡 AGENTS.md §9b(2026-09-28 口径):main 已受分支保护,改动
  * 逻辑自检(零 git 调用、零副作用):只验两条新豁免判据的**边界**,含"豁免不得吞掉真违规"
  * 的反向对照 —— 豁免类判据最大的风险从来不是漏豁免,而是把该拦的放过去。
  */
-export function selfTest() {
+function selfTest() {
   const { cases, t } = makeEvaluatedCaseList()
   const mirrors = mirrorRemoteSet('gh\ncn\norigin\nupstream\n')
   const e = (name, remote = true) => ({ name, remote })

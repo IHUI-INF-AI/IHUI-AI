@@ -46,7 +46,7 @@ const LOCAL_STATE = 'Local State'
  * DPAPI CurrentUser 解密(base64 进 base64 出)。
  * 用 PowerShell 的 ProtectedData(pwsh 7 优先、系统自带 powershell.exe 兜底);失败 throw 带 code(不吞错)。
  */
-export function dpapiUnprotectBase64(b64, opts = {}) {
+function dpapiUnprotectBase64(b64, opts = {}) {
   const script =
     // PS7 的程序集名是 System.Security.Cryptography.ProtectedData;5.1 在 System.Security 里。
     "try { Add-Type -AssemblyName System.Security.Cryptography.ProtectedData -ErrorAction Stop } " +
@@ -92,7 +92,7 @@ export function readAesKeyFromLocalState(localStatePath, opts = {}) {
 }
 
 /** Electron safeStorage 密文(v10 + nonce12 + ct + tag16)→ 会话 JSON 对象。 */
-export function decryptSafeStorageBlob(blob, aesKey) {
+function decryptSafeStorageBlob(blob, aesKey) {
   if (!Buffer.isBuffer(blob) || blob.length < 3 + 12 + 16 || blob.subarray(0, 3).toString('ascii') !== 'v10') {
     throw Object.assign(new Error('会话密文非 v10 形(未判定)'), { code: 'CODEARTS_BAD_BLOB' })
   }
@@ -109,7 +109,7 @@ export function decryptSafeStorageBlob(blob, aesKey) {
  * 只读打开 state.vscdb 并抽 huaweicloud.authentication 的秘密行 → 密文字节数组。
  * 主库打不开(桌面持锁等)退 .backup 兜底;都取不到 ⇒ throw 未判定。
  */
-export function readSecretBlobsFromVscdb(roamingDir) {
+function readSecretBlobsFromVscdb(roamingDir) {
   const { DatabaseSync } = require('node:sqlite')
   const candidates = [path.join(roamingDir, VSCDB_REL), path.join(roamingDir, VSCDB_REL) + '.backup']
   let lastErr = null
@@ -152,7 +152,7 @@ export function readSecretBlobsFromVscdb(roamingDir) {
 }
 
 /** 候选数据目录:优先 $env:APPDATA\codearts-agent,兜底扫本机各用户 profile(IHUI_CODEARTS_SCAN_USERS=0 可关)。 */
-export function candidateRoamingDirs(env) {
+function candidateRoamingDirs(env) {
   const e = env ?? process.env
   const bases = []
   if (e.APPDATA) bases.push(e.APPDATA)
@@ -176,7 +176,7 @@ export function candidateRoamingDirs(env) {
 }
 
 /** 单会话 stderr 摘要(零凭据明文;AK/SK/DPoP 只报有无布尔)。 */
-export function summarizeSession(s) {
+function summarizeSession(s) {
   const rec = s ?? {}
   const account = rec.account && typeof rec.account === 'object' ? rec.account : {}
   const login = rec.loginContext && typeof rec.loginContext === 'object' ? rec.loginContext : {}
@@ -195,7 +195,7 @@ export function summarizeSession(s) {
 }
 
 /** 可导入判据:mapCodeartsImport 的硬前提(token+AK+SK)三全才算。 */
-export function pickImportableSessions(sessions) {
+function pickImportableSessions(sessions) {
   const valid = []
   let skipped = 0
   for (const s of Array.isArray(sessions) ? sessions : []) {

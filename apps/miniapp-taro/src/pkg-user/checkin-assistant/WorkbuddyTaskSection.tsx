@@ -53,7 +53,7 @@ interface TaskRow {
   reward_credit: number | null
 }
 
-export interface TaskListResponse {
+interface TaskListResponse {
   ok: boolean
   kind: string
   tasks: TaskRow[]
@@ -61,7 +61,7 @@ export interface TaskListResponse {
   unjudged: boolean
 }
 
-export interface TaskRunResponse {
+interface TaskRunResponse {
   ok: boolean
   kind: string
   accepted: string[]
@@ -104,9 +104,9 @@ export function runWorkbuddyTasks(accountId: number, dryRun: boolean): Promise<T
  * 巡检态档位:判据在 `@ihui/shared/utils/workbuddy-sweep-view`(三端同一份),本端别名只用于
  * 导出面稳定。七档 = 五结论(on/dry/cron-blocked/tasks-off/not-registered)+ 两未判定态。
  */
-export type SweepTone = WbSweepTone
+type SweepTone = WbSweepTone
 
-export interface SweepView {
+interface SweepView {
   tone: SweepTone
   text: string
   pathsMissing: boolean

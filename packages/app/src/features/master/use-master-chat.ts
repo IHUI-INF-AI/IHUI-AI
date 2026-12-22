@@ -37,8 +37,6 @@ export type {
   MasterRequest,
   MasterStreamRequest,
   MasterStreamStarter,
-  UseMasterChatOptions,
-  UseMasterChatResult,
 } from './master-chat-types'
 
 export function useMasterChat({

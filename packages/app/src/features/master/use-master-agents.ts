@@ -52,8 +52,6 @@ export type {
   MasterAgentRollbackResult,
   MasterAgentVersionView,
   MasterAgentVersionsResult,
-  UseMasterAgentsOptions,
-  UseMasterAgentsResult,
 } from './master-agents-types'
 
 export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgentsResult {

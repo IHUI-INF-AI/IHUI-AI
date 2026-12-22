@@ -8,8 +8,6 @@ import type { CSSProperties } from 'react'
 import { useFieldFocus } from '@/hooks/use-field-focus'
 import './FocusField.css'
 
-export { useFieldFocus } from '@/hooks/use-field-focus'
-
 /**
  * 带聚焦描边的输入框/多行输入 —— 小程序端的唯一实现(对位 RN 侧
  * packages/app/src/components/TextField.tsx 与 web 侧的 `focus:*` 工具类)。

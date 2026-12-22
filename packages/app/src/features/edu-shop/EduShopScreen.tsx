@@ -44,7 +44,7 @@ export interface EduShopOrderView {
   createdAt?: string | null
 }
 
-export interface EduShopScreenProps {
+interface EduShopScreenProps {
   t: (key: string, params?: Record<string, string | number>) => string
   colorScheme?: 'light' | 'dark'
   onBack: () => void

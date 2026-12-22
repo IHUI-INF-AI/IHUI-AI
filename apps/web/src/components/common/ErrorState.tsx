@@ -43,7 +43,7 @@ const DESC_CLASS: Record<typeof EMPTY_DESC_TIER, string> = {
   body: 'text-body text-muted-foreground',
 }
 
-export interface ErrorStateProps {
+interface ErrorStateProps {
   /** 主标题(错误说明),默认「加载失败」。 */
   message?: string
   /** 补充说明(可选),失败详情;紧凑档与整屏档均展示。 */

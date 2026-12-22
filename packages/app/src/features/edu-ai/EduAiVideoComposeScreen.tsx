@@ -32,9 +32,9 @@ import { Button, Tappable, openExternal } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 /** 步骤名/状态与 packages/api-client/src/endpoints/edu-ai.ts VideoComposeStep* 逐字段同形(结构兼容,薄壳直传)。 */
 export type EduAiVideoStepName = EduVideoComposeStep
-export type EduAiVideoStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
+type EduAiVideoStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
-export interface EduAiVideoStepRow {
+interface EduAiVideoStepRow {
   name: EduAiVideoStepName
   status: EduAiVideoStepStatus
   result?: unknown
@@ -53,7 +53,7 @@ export interface EduAiVideoTaskRow {
   updatedAt: number
 }
 
-export interface EduAiVideoComposeScreenProps {
+interface EduAiVideoComposeScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

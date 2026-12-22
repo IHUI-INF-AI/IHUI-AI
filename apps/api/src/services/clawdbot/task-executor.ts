@@ -18,9 +18,9 @@ const MAX_WAIT_MS = 60_000
 /** 任务表上限:终态任务按创建时间淘汰,避免 tasks Map 无界增长。 */
 const MAX_TRACKED_TASKS = 1000
 
-export type TaskType = 'single' | 'sequential' | 'parallel' | 'conditional'
-export type TaskStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | 'paused'
-export type TaskPriority = 'low' | 'normal' | 'high' | 'urgent'
+type TaskType = 'single' | 'sequential' | 'parallel' | 'conditional'
+type TaskStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | 'paused'
+type TaskPriority = 'low' | 'normal' | 'high' | 'urgent'
 
 export interface TaskStep {
   id: string

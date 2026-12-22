@@ -258,7 +258,7 @@ function parseArgs(argv: string[]): {
   return { file, local, provider, json }
 }
 
-export function main(argv: string[] = process.argv.slice(2)): number {
+function main(argv: string[] = process.argv.slice(2)): number {
   const p = parseArgs(argv)
   if (p.error === '__help__') {
     process.stdout.write(HELP)

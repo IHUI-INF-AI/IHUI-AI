@@ -36,7 +36,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
-export interface PersonalHubScreenProps {
+interface PersonalHubScreenProps {
   t: Translator
   view: HubInboxView | null
   loading: boolean

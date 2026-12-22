@@ -31,13 +31,13 @@ export interface CircleOption {
   name: string
 }
 
-export interface CirclePostImage {
+interface CirclePostImage {
   key: string
   /** 已解析为绝对 URL 的缩略图地址(上传成功后由薄壳回填) */
   uri: string
 }
 
-export interface CirclePostScreenProps {
+interface CirclePostScreenProps {
   t: TFunction
   colorScheme: AppThemeMode
   onBack: () => void

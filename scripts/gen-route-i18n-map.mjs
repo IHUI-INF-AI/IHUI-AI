@@ -174,7 +174,7 @@ function getFileInfo(file) {
   return info
 }
 
-export function collectNamespaces(entryFiles, depth = 3, followDynamic = true) {
+function collectNamespaces(entryFiles, depth = 3, followDynamic = true) {
   const ns = new Set()
   const seen = new Set()
   const queue = entryFiles.map((f) => [f, depth])
@@ -198,7 +198,7 @@ export function collectNamespaces(entryFiles, depth = 3, followDynamic = true) {
 // 需要整目录收词的嵌套功能目录（路由段同名）。只登记已证实会漏词的功能，别把大目录加进来。
 const DEEP_FEATURE_DIRS = new Set(['master'])
 
-export function routeFromPage(pageFile) {
+function routeFromPage(pageFile) {
   const rel = path.relative(APP_DIR, pageFile).replace(/\\/g, '/')
   const dir = rel.split('/').slice(0, -1)
   const segs = dir.filter((s) => !(s.startsWith('(') && s.endsWith(')')) && s !== '.')
@@ -206,7 +206,7 @@ export function routeFromPage(pageFile) {
   return '/' + mapped.join('/')
 }
 
-export function ancestorLayoutFiles(pageFile) {
+function ancestorLayoutFiles(pageFile) {
   const out = []
   let dir = path.dirname(pageFile)
   const appAbs = path.resolve(APP_DIR)

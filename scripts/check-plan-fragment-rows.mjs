@@ -85,7 +85,6 @@ import {
   assertRepoRoot,
   gitRaw,
   readWorktreeFile,
-  selectFace,
   FACE_LABEL,
 } from './lib/face-reader.mjs'
 import { bodyOfRow, keyOfRow, matchBalancedGroupAt, parseTaskRows } from './lib/plan-task-index.mjs'
@@ -94,7 +93,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15:共享工作区 cwd 不可靠,不得 process.cwd() 定根) */
 const ROOT = path.resolve(HERE, '..')
 
-export const GATE = 'check-plan-fragment-rows'
+const GATE = 'check-plan-fragment-rows'
 /** 被审文档(台账);变量覆盖只为镜像测试构造第二份文档面,默认必须是真台账路径。 */
 export const DOC = process.env.IHUI_PLAN_FRAGMENT_DOC || 'PROJECT_PLAN.md'
 
@@ -106,13 +105,13 @@ export const TYPE_TRUNCATED = 'trailing-punct'
  * 行首注记的括号对表(**位置策略表**,扫描算法住在单源 `matchBalancedGroupAt`)。
  * 半角 `[` 刻意不在表内:它装 markdown 链接与行文引用,不是注记。
  */
-export const LEAD_ANNOTATION_PAIRS = { '（': '）', '(': ')', '【': '】', '〔': '〕' }
+const LEAD_ANNOTATION_PAIRS = { '（': '）', '(': ')', '【': '】', '〔': '〕' }
 
 /** 吃掉行首注记前允许跨过的噪声(空白 / markdown 强调记号 / 冒号 / 引用标记)。 */
 const LEAD_NOISE = new Set([' ', '\t', ':', '：', '*', '`', '>', '~'])
 
 /** F2 的续写标点集(句子必须往下接,却已经没有下文)。闭合形不在集内 —— 见头注「收窄实测」。 */
-export const CONTINUATION_PUNCT = ['，', ',', '、', '；', ';', '：', ':']
+const CONTINUATION_PUNCT = ['，', ',', '、', '；', ';', '：', ':']
 
 /** 注记之外是否"一个正文字符都不剩"的计数口径:空白与 markdown 强调记号不算正文。 */
 function bodyChars(s) {
@@ -126,7 +125,7 @@ function bodyChars(s) {
  * 也不把"正文其实写在别处"的行判成空正文。
  * @returns {string|null} 非登记行 ⇒ null;否则返回剥完之后的残段(已去掉行首噪声)
  */
-export function annotationResidue(line) {
+function annotationResidue(line) {
   const body = bodyOfRow(line)
   if (body === null) return null
   let cur = body
@@ -188,7 +187,7 @@ export function findFragmentRows(text) {
 }
 
 /** 点名用前 80 字(按码点切,中文行不按 UTF-16 单元切会把代理对劈开)。 */
-export function previewOf(line, max = 80) {
+function previewOf(line, max = 80) {
   return [...String(line).replace(/\s+/g, ' ').trim()].slice(0, max).join('')
 }
 
@@ -216,7 +215,7 @@ export function readFace(face, root = ROOT, doc = DOC) {
 }
 
 /** 一面的完整读数(判定面 + 分母 + 两型命中);纯计算,枚举到 0 判死在这里落 state='blind'。 */
-export function inspectFace(face, text) {
+function inspectFace(face, text) {
   const r = findFragmentRows(text)
   if (r.denominator.rows === 0) {
     return {

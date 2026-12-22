@@ -22,7 +22,7 @@ import { db } from '../db/index.js'
 // =============================================================================
 
 /** 对外 DTO:tags 以数组呈现(存储为逗号分隔文本) */
-export interface TeamMemoryDTO {
+interface TeamMemoryDTO {
   id: string
   scopeId: string
   kind: TeamMemoryKind
@@ -46,7 +46,7 @@ interface ListTeamMemoryFilter {
 }
 
 /** 创建入参 */
-export interface CreateTeamMemoryInput {
+interface CreateTeamMemoryInput {
   scopeId: string
   kind: TeamMemoryKind
   title: string

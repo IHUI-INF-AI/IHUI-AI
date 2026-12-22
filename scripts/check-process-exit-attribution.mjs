@@ -38,10 +38,9 @@ const TAIL_MAX_LINE_CHARS = 1000
 // ───────────────────────── 参照实现(与生产同判据) ─────────────────────────
 
 // 脱敏判据收口到 scripts/lib/diagnostic-redaction.mjs；保留命名导出兼容既有调用。
-export { redactDiagnosticText }
 
 /** 尾巴采集:先脱敏、再取末 20 行、单行限 1000。 */
-export function boundedRedactedTail(stderr) {
+function boundedRedactedTail(stderr) {
   const redacted = redactDiagnosticText(String(stderr ?? ''))
   const allLines = redacted.split(/\r?\n/)
   const lines = allLines
@@ -53,7 +52,7 @@ export function boundedRedactedTail(stderr) {
 /**
  * 归因记录器:首因锁定 —— 首次 cleanup 写入后,后续幂等回收调用不得改写。
  */
-export class TerminationIntent {
+class TerminationIntent {
   #kind = null
   #locked = false
   /** 宿主 cleanup 写入意图;已锁定 ⇒ 本调用 no-op(不改写)。 */
@@ -102,7 +101,7 @@ function runFixtureChild() {
 
 // ───────────────────────── 自测:两条成对用例 ─────────────────────────
 
-export async function selfTest() {
+async function selfTest() {
   const failures = []
   const check = makeFailureCollector(failures)
 

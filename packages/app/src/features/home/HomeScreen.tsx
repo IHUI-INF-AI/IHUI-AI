@@ -6,13 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Bell, BookOpen, Video } from 'lucide-react-native'
-import type {
-  HomeRecommendItem,
-  HomeLiveItem,
-  HomeProgressItem,
-  HomeMenuItem,
-  HomeScreenProps,
-} from '../../types'
+import type { HomeScreenProps } from '../../types'
 import { useFontMultiplier } from '../../components/MoreLink'
 import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -43,7 +37,6 @@ import {
   FadeSlideIn,
   PressScale,
 } from '@ihui/ui-native'
-export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
 
 function getGreetingKey():
   'home.greetingMorning' | 'home.greetingNoon' | 'home.greetingAfternoon' | 'home.greetingEvening' {

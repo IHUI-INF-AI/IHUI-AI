@@ -36,7 +36,6 @@ function iconOf(type?: string) {
 }
 
 /** 公告/Props 类型 re-export(单一来源 @ihui/types) */
-export type { AnnouncementItem, AnnouncementScreenProps }
 
 /**
  * 公告列表共享屏 — props 注入式跨端组件

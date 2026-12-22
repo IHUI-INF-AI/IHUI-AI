@@ -33,8 +33,8 @@ const OWNER_PREFIX = '归:'
 const WAIT_PREFIX = '等:'
 const NO_OWNER = '—'
 /** 同键矛盾时的归属占位读数:它必须能被 parseHeader 读回(否则"未判定"自己就成了新的 malformed)。 */
-export const UNJUDGED_OWNER = '未判定'
-export const UNJUDGED_HEADER = OPEN + OWNER_PREFIX + UNJUDGED_OWNER + CLOSE
+const UNJUDGED_OWNER = '未判定'
+const UNJUDGED_HEADER = OPEN + OWNER_PREFIX + UNJUDGED_OWNER + CLOSE
 
 /** 标头两段的唯一算法(渲染与"是否矛盾"共用一份实现,分家必漂)。 */
 function headerParts(rec) {
@@ -65,7 +65,7 @@ export function renderHeader(rec) {
  * 一条记录的**投影读数身份**(未截断)。两条记录读数相同 ⇒ 它们在标头这一面上是同一件事;
  * 不同 ⇒ 同键矛盾。用未截断值比,是为了"两个长 owner 截到同一前缀"不被读成一致。
  */
-export function projectionReading(rec) {
+function projectionReading(rec) {
   const { owner, waitSeg } = headerParts(rec)
   return JSON.stringify([owner, waitSeg])
 }

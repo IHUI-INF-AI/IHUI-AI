@@ -27,12 +27,10 @@ import { UPSTREAM_API_BASE, UPSTREAM_OAUTH_AUD, UPSTREAM_WWW_BASE } from '../lib
 
 const TOKEN_TTL = 86399 // 24h - 1s, 与原平台 JWT 流程一致
 
-
 /**
  * JWT 的 aud 必须是 `api.agent.cn`（不带协议）。
  * 官方文档示例与实测均如此；带 `https://` 会被 Agent 以 invalid_client 拒绝。
  */
-
 
 /** 缓存分槽上限:每个 (clientId, userUuid, scope) 一套 token,防止无界增长。 */
 const MAX_CACHED_TOKENS = 200
@@ -139,7 +137,7 @@ export function loadAgentOAuthConfig(): AgentOAuthConfig | null {
 }
 
 /** 从环境变量/私钥文件获取私钥 */
-export function getPrivateKey(): string | null {
+function getPrivateKey(): string | null {
   return resolveAgentPrivateKey()
 }
 

@@ -32,7 +32,7 @@ import { AiAlert } from '@/components/ai/ai-assist'
 
 type AccountType = 'phone' | 'email'
 
-export interface RegisterAccountFormProps {
+interface RegisterAccountFormProps {
   accountType: AccountType
   onSuccess?: () => void
   agreed: boolean

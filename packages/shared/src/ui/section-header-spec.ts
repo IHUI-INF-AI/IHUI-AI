@@ -58,7 +58,6 @@ import { rnType, rnSpacing } from '@ihui/design-tokens'
  */
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
-export type GeometryUnit<U extends string | number> = (px: number) => U
 
 /**
  * 标题字号 16:RN 端现档;小程序端原 28rpx = 14、适配层原 14。规则 2 取可读更稳的一档,

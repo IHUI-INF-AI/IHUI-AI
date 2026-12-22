@@ -50,7 +50,7 @@ const OPEN_ROW_RE = /^\s*- \[ \]/
  * @param {{oursText:string, theirsText:string, baseText:string, headText:string, nowText:string}} faces
  * @returns {{ok:boolean, rows?:Array<{row:string, inHead:number, expected:number}>, why?:string}}
  */
-export function recalledRowsOf({ oursText, theirsText, baseText, headText, nowText }) {
+function recalledRowsOf({ oursText, theirsText, baseText, headText, nowText }) {
   let want
   try {
     want = liveDocExpectedCounts(oursText, theirsText, baseText)
@@ -79,7 +79,6 @@ export function recalledRowsOf({ oursText, theirsText, baseText, headText, nowTe
   return { ok: true, rows }
 }
 
-
 function blobOf(rev) {
   try {
     return gitRaw(['show', `${rev}:${FILE}`], process.cwd())
@@ -89,7 +88,7 @@ function blobOf(rev) {
 }
 
 /** 取最近 N 枚 merge commit(第一父 + 至少第二父) */
-export function mergeCommitsOf(last) {
+function mergeCommitsOf(last) {
   const raw = gitRaw(['rev-list', `--max-count=${Math.max(1, last) * 4}`, 'HEAD'], process.cwd())
   const out = []
   for (const sha of raw.split('\n').filter(Boolean)) {
@@ -100,7 +99,7 @@ export function mergeCommitsOf(last) {
   return out
 }
 
-export function auditMerge({ sha, parents }, nowText) {
+function auditMerge({ sha, parents }, nowText) {
   const ours = blobOf(parents[0])
   const theirs = blobOf(parents[1])
   const head = blobOf(sha)

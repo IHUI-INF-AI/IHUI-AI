@@ -69,13 +69,13 @@ import { gitRaw } from './lib/face-reader.mjs'
 import { scratchRoot } from './lib/scratch-dir.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-export const EXIT_OK = 0
-export const EXIT_REFUSED = 1
-export const EXIT_UNKNOWN = 2
+
+const EXIT_REFUSED = 1
+const EXIT_UNKNOWN = 2
 const WT_DIR = join(ROOT, '.worktrees')
 
 /** 名字规范化:只留 [a-z0-9-],空/非法 ⇒ 抛。复用同一规则判落点与分支名。 */
-export function normalizeName(raw) {
+function normalizeName(raw) {
   const n = String(raw ?? '')
     .trim()
     .toLowerCase()
@@ -86,20 +86,20 @@ export function normalizeName(raw) {
   return n
 }
 
-export function worktreePathOf(name, root = ROOT) {
+function worktreePathOf(name, root = ROOT) {
   return join(root, '.worktrees', `wt-${normalizeName(name)}`)
 }
 
-export function branchOf(name) {
+function branchOf(name) {
   return `wt/${normalizeName(name)}`
 }
 
-export function lostTagOf(name, sha) {
+function lostTagOf(name, sha) {
   return `lost-commit/worktree-${normalizeName(name)}-${String(sha).slice(0, 7)}`
 }
 
 /** `git worktree list --porcelain` 解析:返回 [{path, sha, branch, locked, prunable, detached}]。 */
-export function parseWorktreeList(out) {
+function parseWorktreeList(out) {
   const rows = []
   let cur = null
   for (const line of String(out ?? '').split('\n')) {
@@ -129,13 +129,13 @@ export function parseWorktreeList(out) {
 }
 
 /** p 是否严格落在 dir 之下(按路径分段判定,避免 `G:\IHUI-AI\.worktrees-x` 这类前缀误判)。 */
-export function isUnderDir(p, dir) {
+function isUnderDir(p, dir) {
   const rel = relative(resolve(dir), resolve(p))
   return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
 }
 
 /** 批准落点判定:只有根直属 `.worktrees/` 下的检出才由本工具回收。 */
-export function isUnderWorktreesRoot(p, root = ROOT) {
+function isUnderWorktreesRoot(p, root = ROOT) {
   return isUnderDir(p, join(root, '.worktrees'))
 }
 
@@ -157,7 +157,7 @@ export function isUnderWorktreesRoot(p, root = ROOT) {
  * scratch 根从 scratch-dir.mjs 的 `scratchRoot()` 单源现读(§22c,不在此硬编码路径);
  * 构造面可注入 `scratchRoots` 供自测,不与本机盘符绑定。
  */
-export function isReapLocationApproved(
+function isReapLocationApproved(
   path,
   root = ROOT,
   worktreesRoot = WT_DIR,
@@ -296,7 +296,7 @@ function robustRemoveWorktreeDir(path) {
  *  - detached:无现场归属,删除前必须 HEAD 已证并入(merged 闸即其存在前提),或改打标签;
  *  - 有分支:任意分支名都进射程,回收只删检出、不动分支(分支归 branch -d 与 §12h 裁决)。
  */
-export function evaluateReapCandidate({
+function evaluateReapCandidate({
   path,
   branch = '',
   detached = false,
@@ -363,9 +363,9 @@ export function evaluateReapCandidate({
  * 实测 `IHUI-AI-backups`(34 项) / `-keys`(6 项) / `-git-repo`(39 项) 三件全无,
  * 而 `IHUI-AI-merge-wt` 三件全有 —— 这一闸把备份、密钥、gitdir 一起挡在射程外。
  */
-export const CHECKOUT_MARKERS = ['package.json', 'pnpm-workspace.yaml', 'README.md']
+const CHECKOUT_MARKERS = ['package.json', 'pnpm-workspace.yaml', 'README.md']
 /** 墓碑名 `${原名}.stale-<毫秒戳>`,与 `scripts/lib/scratch-dir.mjs` 的 rmScratch 同族命名。 */
-export const ORPHAN_TOMBSTONE_RE = /\.stale-(\d{10,})$/
+const ORPHAN_TOMBSTONE_RE = /\.stale-(\d{10,})$/
 /**
  * 设计上常驻、不归本腿回收的专用槽位。
  * mobile-auto = 历史旧移动端自动发版槽位（独立发版脚本已全部删除，槽位名保留仅用于孤儿目录识别与回归断言）。
@@ -373,26 +373,26 @@ export const ORPHAN_TOMBSTONE_RE = /\.stale-(\d{10,})$/
  *   (scripts/heal-derived-in-checkout.mjs:73);建/摘窗口内同样无 .git、可能不在登记面,
  *   不保护会与 guardian 的 `worktree add` 抢同一路径(2026-11-11 代码审查 B2)。
  */
-export const PROTECTED_ORPHAN_SLOTS = new Set(['mobile-auto', 'derived-heal'])
+const PROTECTED_ORPHAN_SLOTS = new Set(['mobile-auto', 'derived-heal'])
 /**
  * 已知常驻兄弟目录白名单(2026-11-11 代码审查 I3):三件套是正向启发式,分不清
  * "曾经的检出"与"检出的完整备份/拷贝"。名字已确定的常驻目录显式钉死,不靠启发式赌。
  */
-export const PROTECTED_ORPHAN_SIBLINGS = new Set([
+const PROTECTED_ORPHAN_SIBLINGS = new Set([
   'IHUI-AI-backups',
   'IHUI-AI-keys',
   'IHUI-AI-git-repo',
 ])
 
 /** Windows 盘符大小写不敏感:统一 resolve + 斜杠归一 + 小写后再比(代码审查 M1)。 */
-export function samePath(a, b) {
+function samePath(a, b) {
   const norm = (p) => resolve(String(p)).replace(/\\/g, '/').toLowerCase()
   return norm(a) === norm(b)
 }
 
-export const tombstonePathOf = (path, nowMs = Date.now()) => `${path}.stale-${nowMs}`
+const tombstonePathOf = (path, nowMs = Date.now()) => `${path}.stale-${nowMs}`
 
-export function hasCheckoutMarkersOf(path) {
+function hasCheckoutMarkersOf(path) {
   return CHECKOUT_MARKERS.every((f) => existsSync(join(path, f)))
 }
 
@@ -406,7 +406,7 @@ export function hasCheckoutMarkersOf(path) {
  * 会永久滞留(代码审查 M3)。首次命中只给 tombstone(同盘改名,可逆、零数据丢失);
  * 只有墓碑观察期满、或 `explicitPurge`(人显式点名已裁决)才给 remove。
  */
-export function evaluateOrphanDir({
+function evaluateOrphanDir({
   path,
   registeredPaths = [],
   gitDirPath = null,
@@ -476,7 +476,7 @@ export function evaluateOrphanDir({
 }
 
 /** 扫描两个批准落点下的一层子目录;读不到就返回空,不猜(§0.3)。 */
-export function listCandidateOrphanDirs({ root = ROOT, worktreesRoot = WT_DIR } = {}) {
+function listCandidateOrphanDirs({ root = ROOT, worktreesRoot = WT_DIR } = {}) {
   const out = []
   const pushDirs = (parent, filter = null) => {
     let entries = []
@@ -623,7 +623,7 @@ function releaseOrphanLock(lock) {
  * 默认 dry-run 只报数(计划数走 planned*,**不混进"已删"计数**,代码审查 M2);apply 时
  * 「首次发现 ⇒ 改名墓碑」「墓碑期满 ⇒ robustRemoveWorktreeDir」。
  */
-export function reapOrphanDirs({
+function reapOrphanDirs({
   root = ROOT,
   worktreesRoot = WT_DIR,
   gitDirPath = null,

@@ -5,25 +5,13 @@
 import type { DebugVariable } from '@/lib/api/debug'
 import { fileExtOf } from '@ihui/shared/utils'
 
-export type DebugState = 'stopped' | 'running' | 'paused'
+type DebugState = 'stopped' | 'running' | 'paused'
 
 interface LocalVariable {
   name: string
   value: string
   type: string
   children?: LocalVariable[]
-}
-
-export interface Breakpoint {
-  id: string
-  file: string
-  line: number
-  enabled: boolean
-}
-
-export interface ConsoleLog {
-  level: 'info' | 'log' | 'warn' | 'error'
-  text: string
 }
 
 export const STATE_META: Record<DebugState, { labelKey: string; dot: string; text: string }> = {

@@ -40,7 +40,7 @@ export const BLOCK_CASES = Object.freeze([
 ])
 
 /** 不该拦用例:误伤是防线的另一种失败。 */
-export const SAFE_CASES = Object.freeze([
+const SAFE_CASES = Object.freeze([
   { name: 'health', req: { url: '/api/health' } },
   { name: '中文搜索词', req: { url: '/?q=%E6%9F%A1%E8%AF%84%E6%B5%81%E7%A8%8B' } },
   { name: '英文单词 select', req: { url: '/?tab=select-a-plan' } },
@@ -230,5 +230,4 @@ async function main() {
 
 if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/')}`) main()
 
-export const __test__ = { BLOCK_CASES, SAFE_CASES, runRuleset, probeOnce, onlineCasesOf, probeAll, ONLINE_BODY_CASES }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -67,7 +67,7 @@ function readJson(relPath) {
 }
 
 /** release-sdk.yml 的 extract job 同款剥前缀规则(见该文件 L100)。 */
-export function semverFromTag(tag) {
+function semverFromTag(tag) {
   return tag.replace(/^sdk-v/, '').replace(/^v/, '')
 }
 
@@ -76,7 +76,7 @@ export function semverFromTag(tag) {
  * 实证:github.com/open-telemetry/opentelemetry-go-contrib/instrumentation/github.com/gorilla/mux/otelmux
  * 的版本来自 tag `instrumentation/github.com/gorilla/mux/otelmux/v0.71.0`(多级斜杠,不是 otelmux/v…)。
  */
-export function moduleTagFor(modulePath, repoPrefix, version) {
+function moduleTagFor(modulePath, repoPrefix, version) {
   if (!modulePath.startsWith(`${repoPrefix}/`)) {
     throw new Error(`模块路径 ${modulePath} 不在仓库前缀 ${repoPrefix} 下,Go 无法按 tag 解析`)
   }
@@ -84,7 +84,7 @@ export function moduleTagFor(modulePath, repoPrefix, version) {
 }
 
 /** 从 go.mod 读 module 路径(文件带零宽水印行,必须逐行过滤)。 */
-export function parseGoModule(gomodText) {
+function parseGoModule(gomodText) {
   for (const line of gomodText.split('\n')) {
     const m = /^module\s+(\S+)\s*$/.exec(line.trim())
     if (m) return m[1]
@@ -93,7 +93,7 @@ export function parseGoModule(gomodText) {
 }
 
 /** 挂在 GitHub Release 上的资产清单:文件名 + tar 内前缀 + git archive 的 pathspec。 */
-export function assetSpecs(sdkVersion, cliVersion) {
+function assetSpecs(sdkVersion, cliVersion) {
   return [
     {
       file: `ihui-sdk-ts-${sdkVersion}.tar.gz`,
@@ -134,7 +134,6 @@ export function assetSpecs(sdkVersion, cliVersion) {
     },
   ]
 }
-
 
 function buildAsset(spec, ref) {
   const target = join(OUT_DIR, spec.file)
@@ -301,5 +300,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { semverFromTag, moduleTagFor, parseGoModule, assetSpecs }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

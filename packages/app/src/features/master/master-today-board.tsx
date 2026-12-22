@@ -17,7 +17,7 @@ import { Button, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { useMasterT } from './master-i18n'
 
-export interface MasterTodayBoardProps {
+interface MasterTodayBoardProps {
   tk: AppThemeTokens
   pulse?: MasterPulseCounts
   todaySchedule?: number | null

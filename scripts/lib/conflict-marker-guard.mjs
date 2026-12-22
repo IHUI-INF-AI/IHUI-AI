@@ -25,7 +25,7 @@ const markerHead = (line, tok) => line === tok || (line.startsWith(tok) && /\s/.
  * 扫描态:`<<<<<<<` 开 → 其间须遇 `=======` → 再遇 `>>>>>>>` 才记一次;三者缺一不记
  * (宁可漏判一个畸形块,也不给合法文本造假红)。
  */
-export function findConflictMarkerRuns(text) {
+function findConflictMarkerRuns(text) {
   const lines = String(text ?? '').split(/\r?\n/)
   const hits = []
   let open = -1
@@ -61,7 +61,7 @@ const SELF_EXEMPT = /(check-no-conflict-markers|conflict-marker-guard|file-edit)
  * 落地口断言:含完整冲突三元组 ⇒ throw(调用方失败路径负责不落地并报人)。
  * `source` 只进消息帮助归因;非字符串/二进制(含 NUL)/无 path 一律不瞎判。
  */
-export function assertNoConflictMarkers(path, content, { source = '' } = {}) {
+function assertNoConflictMarkers(path, content, { source = '' } = {}) {
   if (typeof content !== 'string') return
   if (SELF_EXEMPT.test(String(path ?? ''))) return
   if (content.includes('\u0000')) return

@@ -32,7 +32,7 @@ const ARGV = process.argv.slice(2)
 const SELF_TEST = ARGV.includes('--self-test')
 
 /** 行数口径：按换行切分并去掉末尾因结束换行产生的空段（与基线读数同源）。 */
-export function lineCountOf(text) {
+function lineCountOf(text) {
   if (!text) return 0
   const lines = text.split(/\r?\n/)
   while (lines.length && lines[lines.length - 1] === '') lines.pop()
@@ -40,7 +40,7 @@ export function lineCountOf(text) {
 }
 
 /** 单条目判据（纯函数，供 --self-test 与真跑共用，禁止第二份实现）。 */
-export function judgeEntry(entry, content) {
+function judgeEntry(entry, content) {
   if (content === null || content === undefined) return [`C1 文件在判定面不存在: ${entry.file}`]
   const issues = []
   const n = lineCountOf(content)

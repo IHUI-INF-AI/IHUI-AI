@@ -188,7 +188,7 @@ const normalize = (f) => f.replace(/\\/g, '/').replace(/^\.\//, '')
  * (该闸的原始成因正是"healer 捞回 + 别席 git add -A 收编"——那条路径当时就在声明面里)。
  * 声明集为空不构成本函数放行口子:safe-commit 段 0.2 起强制非空(空 ⇒ exit 2)。
  */
-export function resurrectionAddedPaths(statusEntries, expectedFiles) {
+function resurrectionAddedPaths(statusEntries, expectedFiles) {
   const declared = new Set((expectedFiles ?? []).map(normalize))
   return (statusEntries ?? [])
     .filter((e) => e?.status === 'A' && declared.has(normalize(String(e.path ?? ''))))

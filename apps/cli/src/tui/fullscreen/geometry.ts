@@ -83,9 +83,6 @@ export function textWidth(text: string): number {
 /** 单个码位(可能是代理对)的宽度。 */
 
 /** 拼出一行的纯文本(测试与断言用,不含颜色)。 */
-export function lineText(line: FrameLine): string {
-  return line.segs.map((s) => s.text).join('')
-}
 
 /** 造一行单段文本。 */
 export function plainLine(text: string, tone: Tone = 'plain'): FrameLine {

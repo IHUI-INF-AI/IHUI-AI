@@ -14,8 +14,7 @@ import { notifyListeners } from '@ihui/shared/utils/listener-set';
 
 import { createClientId } from '@/lib/client-id';
 
-
-export type MasterAuditTone = 'default' | 'danger' | 'success'
+type MasterAuditTone = 'default' | 'danger' | 'success'
 
 interface MasterAuditEntry {
   id: string
@@ -98,8 +97,6 @@ export function clearMasterAuditLog(): void {
 export function getMasterAuditSnapshot(): MasterAuditEntry[] {
   return entries
 }
-
-
 
 /** 测试用：从 localStorage 重新读取并通知订阅者。 */
 export function reloadMasterAuditLog(): void {

@@ -4,7 +4,7 @@
 
 export { type PageData } from '@ihui/api-client'
 
-export type { RefundStatus, EduRefund, OrderStatus, EduOrder } from '@ihui/types'
+export type { RefundStatus, EduRefund, EduOrder } from '@ihui/types'
 import type { EduOrder, EduRefund } from '@ihui/types'
 
 export interface RefundStats {

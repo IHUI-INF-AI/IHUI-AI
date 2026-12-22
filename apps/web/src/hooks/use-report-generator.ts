@@ -9,9 +9,9 @@ import { useMutation } from '@tanstack/react-query'
 import { exportMyReport } from '@ihui/api-client'
 import { downloadBlob } from '@/lib/download'
 
-export type ReportFormat = 'pdf' | 'excel' | 'json'
+type ReportFormat = 'pdf' | 'excel' | 'json'
 
-export interface ReportConfig {
+interface ReportConfig {
   format: ReportFormat
   dateRange?: { start: string; end: string }
 }

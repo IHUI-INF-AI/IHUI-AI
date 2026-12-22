@@ -15,7 +15,7 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { PlanStatus, StudyPlanItem, StudyPlanScreenProps } from '../../types'
+import type { PlanStatus, StudyPlanScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { assertRequiredPort } from '../../host/ports'
@@ -23,7 +23,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, cardSurface, ProgressBar, Refreshable } from '@ihui/ui-native'
 /** 学习计划/Props 类型 re-export(单一来源 @ihui/types) */
-export type { PlanStatus, StudyPlanItem, StudyPlanScreenProps }
 
 /**
  * 学习计划列表共享屏 — props 注入式跨端组件

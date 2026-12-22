@@ -13,8 +13,6 @@
 
 import { isRecord as isPlainObject } from '@ihui/shared/utils/record-guard'
 
-export { isPlainObject }
-
 /** 两本词库同名命名空间的安全并集：右侧覆盖同名叶子，左侧独有键保留。 */
 export function mergeNamespace(a: unknown, b: unknown): unknown {
   if (!isPlainObject(a) || !isPlainObject(b)) return b ?? a

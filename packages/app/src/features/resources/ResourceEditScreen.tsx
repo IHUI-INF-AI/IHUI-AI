@@ -41,13 +41,13 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
 
 /** 平台文件选择结果（端壳把 expo 的 asset 收敛成这三项） */
-export interface PickedResourceFile {
+interface PickedResourceFile {
   uri: string
   name?: string
   mimeType?: string
 }
 
-export interface ResourceEditScreenProps {
+interface ResourceEditScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   /** 编辑既有资源时传 id；不传即新建 */
@@ -60,7 +60,6 @@ export interface ResourceEditScreenProps {
 }
 
 /** 资源类型档位：与 web `resources/edit/helpers.ts` 同源（定义在 @ihui/types 唯一词表） */
-export { RESOURCE_TYPE_OPTIONS }
 
 interface Category {
   id: string

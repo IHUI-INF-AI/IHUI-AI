@@ -31,7 +31,7 @@ export interface MasterHealthRow {
   reason: string
 }
 
-export interface MasterHealthCounts {
+interface MasterHealthCounts {
   agents: number
   healthy: number
   watch: number

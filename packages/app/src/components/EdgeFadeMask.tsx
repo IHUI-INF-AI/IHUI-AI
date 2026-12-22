@@ -16,7 +16,7 @@ import { EDGE_FADE_HEIGHT_PX, buildEdgeFadeStops } from '@ihui/shared/ui/bottom-
  *
  * 不做任何背景取样/模糊(纯页底色渐变),外层负责定位与层级;高度缺省取共享档 24。
  */
-export interface EdgeFadeMaskProps {
+interface EdgeFadeMaskProps {
   /** 贴哪条边:top = 顶边实底向下渐隐;bottom = 底边实底向上渐隐 */
   edge?: 'top' | 'bottom'
   /** 渐变底色(页面底色) */

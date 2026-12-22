@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 
-export interface VirtualListProps<T> {
+interface VirtualListProps<T> {
   items: T[]
   itemKey: (item: T) => string
   itemHeight: number

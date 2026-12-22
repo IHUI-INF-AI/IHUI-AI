@@ -55,14 +55,13 @@ import {
   Refreshable,
   Tappable,
 } from '@ihui/ui-native'
-export type { StudyTrackCategory, StudyVideoItem }
 
 /** 赛道分类 */
 
 /** 学习视频项 */
 
 /** 模型预览项(简化,对齐 ModelListItem 子集) */
-export interface StudyModelPreview {
+interface StudyModelPreview {
   id: string
   name: string
   description: string

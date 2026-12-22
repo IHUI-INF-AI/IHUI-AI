@@ -32,7 +32,7 @@ import type {
 import type { PlanStepStatus, TerminalTaskStatus } from '@ihui/types'
 
 /** 工具调用在 UI 中的三态(running=执行中 / success=成功 / error=失败) */
-export type ToolCallStatus = 'running' | 'success' | 'error'
+type ToolCallStatus = 'running' | 'success' | 'error'
 
 /** 工具调用可渲染项(onToolCall 事件折叠后的消息级状态) */
 export interface ToolCallItem {

@@ -51,7 +51,7 @@ const TRIAGE_SCRIPT = 'scripts/ci-failure-triage.sh'
 const EXEMPT_LEDGER_REL = 'scripts/data/ci-triage-exempt-jobs.json'
 
 /** id → 脚本实际读的 env 键名(与 ci-failure-triage.sh 的 `${ID^^}` + `//-/_` 逐字同形) */
-export function outcomeEnvKeyFor(id) {
+function outcomeEnvKeyFor(id) {
   return `O_${id.toUpperCase().replace(/-/g, '_')}`
 }
 
@@ -59,7 +59,7 @@ export function outcomeEnvKeyFor(id) {
  * 行级解析:jobs → steps(顺序、id、uses/run 形态)+ triage 步骤注入的参数。
  * 不做通用 YAML(仓里没有 yaml 依赖,而本判据只需要这四件事)。
  */
-export function parseWorkflow(rel, text) {
+function parseWorkflow(rel, text) {
   const lines = String(text).split(/\r?\n/)
   const jobs = []
   let inJobs = false
@@ -132,7 +132,7 @@ export function parseWorkflow(rel, text) {
 }
 
 /** 单 job 裁定:返回违规字符串数组(空 = 该 job 自洽且已装自述) */
-export function judgeJob(wfRel, job, exemptMap) {
+function judgeJob(wfRel, job, exemptMap) {
   const out = []
   const exempt = exemptMap.get(`${wfRel}#${job.name}`)
   if (exempt) return out
@@ -192,14 +192,14 @@ export function judgeJob(wfRel, job, exemptMap) {
 }
 
 /** 无 id 步骤数(W4 只报数,不判红也不记通过) */
-export function countIdlessSteps(parsed) {
+function countIdlessSteps(parsed) {
   let n = 0
   for (const j of parsed.jobs) n += j.steps.filter((s) => !s.id && (s.run || s.uses)).length
   return n
 }
 
 /** 只报数量:装不了自述的作业数(整作业无带 id 步骤 ⇒ 缺的是 id 而不是 triage 步骤) */
-export function countUnnameableJobs(parsed) {
+function countUnnameableJobs(parsed) {
   let n = 0
   for (const j of parsed.jobs) {
     const triageSet = new Set(j.triages)
@@ -209,7 +209,7 @@ export function countUnnameableJobs(parsed) {
   return n
 }
 
-export function readExemptLedger(faceRead) {
+function readExemptLedger(faceRead) {
   const raw = faceRead(EXEMPT_LEDGER_REL)
   if (raw === null) return { map: new Map(), hit: new Set(), missing: false }
   let list
@@ -318,7 +318,7 @@ function headW1Counts(root, rels, exemptMap) {
 }
 
 /** W1 差值棘轮的决策单元(纯函数,便于自证):锚点取不到 ⇒ 未判定,绝不当成 0 判绿 */
-export function ratchetVerdict(nowByFile, anchors) {
+function ratchetVerdict(nowByFile, anchors) {
   const out = []
   for (const [rel, now] of nowByFile) {
     const base = anchors.get(rel)

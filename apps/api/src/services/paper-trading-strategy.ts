@@ -32,7 +32,7 @@ export const PAPER_TIMEFRAME_MS = 3_600_000
 export type PaperSignal = 'buy' | 'sell' | 'hold'
 export type PaperPriceSource = 'binance_public' | 'gate_public' | 'simulated'
 
-export interface PaperDecision {
+interface PaperDecision {
   signal: PaperSignal
   reason: string
 }
@@ -112,7 +112,7 @@ export function nextSimulatedPriceCents(
 }
 
 /** 指数移动平均线序列；首值用第一根收盘价播种，避免开头出现空洞。 */
-export function paperEmaSeries(values: readonly number[], period: number): number[] {
+function paperEmaSeries(values: readonly number[], period: number): number[] {
   if (values.length === 0) return []
   const multiplier = 2 / (Math.max(1, period) + 1)
   const result: number[] = []
@@ -129,7 +129,7 @@ export function paperEmaSeries(values: readonly number[], period: number): numbe
 }
 
 /** 相对强弱指标序列（Wilder 平滑）；样本不足时维持中性值 50，不制造虚假超买超卖。 */
-export function paperRsiSeries(values: readonly number[], period = PAPER_RSI_PERIOD): number[] {
+function paperRsiSeries(values: readonly number[], period = PAPER_RSI_PERIOD): number[] {
   const result = new Array<number>(values.length).fill(50)
   if (values.length <= period) return result
   let avgGain = 0

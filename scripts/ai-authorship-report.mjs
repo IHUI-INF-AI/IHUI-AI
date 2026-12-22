@@ -43,13 +43,13 @@ import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 const EXIT = { ok: 0, undetermined: 2 }
 const DEFAULT_LIMIT = 200
 const MAX_LIMIT = 5000
-export const REPORT_SCHEMA_V = 1
+const REPORT_SCHEMA_V = 1
 
 // ── 参数:闭集(缺陷先例 90981bad2b:工具不拒未知旗标就直跑真轮)──────────────
 const FLAG_WITH_VALUE = new Set(['--since', '--range', '--limit', '--namespace', '--repo'])
 const FLAG_BOOL = new Set(['--json', '--self-test', '--help'])
 
-export function parseArgs(argv = []) {
+function parseArgs(argv = []) {
   const opts = { since: null, range: null, limit: DEFAULT_LIMIT, namespace: 'default', repoDir: null, json: false, selfTest: false, help: false }
   const unknown = []
   for (let i = 0; i < argv.length; i++) {
@@ -83,7 +83,7 @@ export function parseArgs(argv = []) {
   return opts
 }
 
-export function helpText() {
+function helpText() {
   return [
     '用法: node scripts/ai-authorship-report.mjs [--since <iso>] [--range <rev-list 表达式>] [--limit N]',
     '        [--namespace <ns>] [--repo <dir>] [--json] [--self-test] [--help]',
@@ -108,7 +108,7 @@ export function helpText() {
  * ⚠️ 失效方向锁死:没有记录 ⇒ `unjudged_no_record`,**不是** `human_only`。
  *    把这一行改成"人类写的"就是把"读不到"说成"判过了"(§0.3),镜像测试的真变异用例专咬此处。
  */
-export function classifyCommit({ hasNote, noteState, integrityState, entryCount } = {}) {
+function classifyCommit({ hasNote, noteState, integrityState, entryCount } = {}) {
   if (!hasNote) return { bucket: 'unjudged_no_record', validAttribution: false, reason: '该 commit 在归属 ref 上没有记录(未记录≠无 AI 参与)' }
   if (noteState === 'undetermined') return { bucket: 'unjudged_unreadable', validAttribution: false, reason: 'notes 取数未判定' }
   if (noteState === 'malformed') return { bucket: 'unjudged_malformed', validAttribution: false, reason: 'notes 载荷 JSON 解析失败' }
@@ -120,7 +120,7 @@ export function classifyCommit({ hasNote, noteState, integrityState, entryCount 
 }
 
 /** 覆盖率聚合:分母必须是"范围内 commit 数",不得把 unjudged 并进"人类写的"。 */
-export function aggregateCoverage({ commits, classification } = {}) {
+function aggregateCoverage({ commits, classification } = {}) {
   const buckets = {}
   for (const sha of commits) {
     const b = classification[sha]?.bucket ?? 'unjudged_unreadable'
@@ -146,7 +146,7 @@ export function aggregateCoverage({ commits, classification } = {}) {
  * 且不进文件行桶(§硬约束 4)。行数来自 numstat:二进制行结构上无定义 ⇒ 记 binary_files,
  * 绝不记成 0 行(用 0 冒充"没改动"是 §0.3 禁形态);主张了但该枚 numstat 里没有 ⇒ unjudged。
  */
-export function aggregateBySubject({ entries, classification, numstatByCommit, stalePathKeys = new Set() } = {}) {
+function aggregateBySubject({ entries, classification, numstatByCommit, stalePathKeys = new Set() } = {}) {
   const bySubject = new Map()
   const excluded = []
   for (const e of entries) {
@@ -242,7 +242,7 @@ export function aggregateBySubject({ entries, classification, numstatByCommit, s
  *    dedupe_key 尾段 hashPaths(路径集级),**没有 per-file blob 哈希** ⇒ 内容级"当前 blob 与记录
  *    不符"结构上判不了 ⇒ 恒记 unjudged 并点名,不得用 payload 档冒充它判过了。
  */
-export function aggregateStale({ classification, commits, entries, headTree, treeState } = {}) {
+function aggregateStale({ classification, commits, entries, headTree, treeState } = {}) {
   const payload = []
   for (const sha of commits) {
     const c = classification[sha]
@@ -285,7 +285,7 @@ export function aggregateStale({ classification, commits, entries, headTree, tre
 }
 
 /** 报表成形(纯函数;所有输入由 collect 层取好后注入,便于测试脱离真仓驱动)。 */
-export function buildReportData({ repoDir, ref, namespace, rangeSpec, commits, notesIndex, indexParse, classification, entries, numstatByCommit, headTree, treeState, perCommitVerify } = {}) {
+function buildReportData({ repoDir, ref, namespace, rangeSpec, commits, notesIndex, indexParse, classification, entries, numstatByCommit, headTree, treeState, perCommitVerify } = {}) {
   const coverage = aggregateCoverage({ commits, classification })
   // 第四问先算,再喂第二问:已失效的归属(载荷被改写 / 主张路径已不在 HEAD 树)不得留在有效桶里。
   const stale = aggregateStale({ classification, commits, entries, headTree, treeState })
@@ -397,7 +397,7 @@ function changedPathsFor(repoDir, sha) {
   return { paths, undetermined }
 }
 
-export function runReport(opts = {}) {
+function runReport(opts = {}) {
   const repoDir = opts.repoDir || process.cwd()
   let ref
   try {
@@ -479,7 +479,7 @@ export function runReport(opts = {}) {
 }
 
 // ── 自测(纯逻辑,不碰真仓;真 git 夹具在镜像测试里走 mkScratch)──────────────────
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = makeThunkCasePusher(cases)
   t('无归属记录的 commit ⇒ unjudged,绝不记成"人类写的"', () => {
@@ -594,7 +594,7 @@ export function selfTest() {
 }
 
 // ── 人类可读摘要 ────────────────────────────────────────────────────────────
-export function summaryLines(r) {
+function summaryLines(r) {
   const ax = (k) => `[${k}] state=${r.axes[k]}`
   return [
     `AI-authorship-report ref=${r.notes.ref} ref存在=${r.notes.ref_present} 范围=${r.range.kind}:${String(r.range.expression ?? '').slice(0, 60)} commits=${r.range.resolved}`,
@@ -610,7 +610,7 @@ export function summaryLines(r) {
   ]
 }
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   let opts
   try {
     opts = parseArgs(argv)

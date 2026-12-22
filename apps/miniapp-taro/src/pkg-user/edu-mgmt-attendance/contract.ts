@@ -117,7 +117,7 @@ export function statusLabelOf(code: string, t: (key: string) => string): string 
 }
 
 /** 该业务日是否「非当日」⇒ 必须显式给出该日内时刻。 */
-export function needsExplicitMoment(date: string, today: string): boolean {
+function needsExplicitMoment(date: string, today: string): boolean {
   return DATE_RE.test(date) && date !== today
 }
 
@@ -127,13 +127,13 @@ export function backfillBlocked(date: string, today: string, hm: string): boolea
 }
 
 /** `date` + `HH:mm` → 带显式偏移的 ISO 时刻;任一段形状不对 ⇒ null(不回落 now,不猜)。 */
-export function checkInMomentIso(date: string, hm: string): string | null {
+function checkInMomentIso(date: string, hm: string): string | null {
   if (!DATE_RE.test(date) || !HM_RE.test(hm)) return null
   return `${date}T${hm}:00${SHANGHAI_OFFSET}`
 }
 
 /** 教师代签入参(注意:没有 status)。 */
-export interface CheckInPayload {
+interface CheckInPayload {
   studentId: string
   classId: string
   date: string
@@ -142,7 +142,7 @@ export interface CheckInPayload {
 }
 
 /** 整班点名入参:刻意没有 studentIds(名单唯一来源是该班在册学生),也没有 status。 */
-export interface BatchCheckInPayload {
+interface BatchCheckInPayload {
   classId: string
   date: string
   checkInTime?: string

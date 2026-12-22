@@ -63,7 +63,7 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 import { guardDbDsn } from './lib/db-probe-client.mjs'
 import { openDevClient, readSnapshot } from './lib/relay-upstream-models-db.mjs'
 import { dsnFace, resolveDsn } from './lib/relay-upstream-models-plan.mjs'
-import { catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
@@ -72,18 +72,18 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // 两侧权威输入的**仓库相对路径**是取材面的基准(relay 面纪律,守门 118):默认判工作树(本器是
 // 在飞对账尺,判两条写路径当下会读到的那份),--staged 判索引 blob;显式 --registry/--workbuddy
 // 点名的是调用方指定的盘上副本(逃生舱,与 watermark inject 的显式 file 同语义)。
-export const REGISTRY_REL = 'scripts/data/relay-upstream-models.jsonl'
-export const WORKBUDDY_REL = 'apps/api/scripts/relay-workbuddy-models.ts'
-export const REGISTRY_DEFAULT = join(ROOT, REGISTRY_REL)
-export const WORKBUDDY_DEFAULT = join(ROOT, WORKBUDDY_REL)
-export const ENV_FILE_DEFAULT = join(ROOT, 'apps/api/.env')
-export const RESULT_PREFIX = 'DUAL-WRITERS-RESULT'
+const REGISTRY_REL = 'scripts/data/relay-upstream-models.jsonl'
+const WORKBUDDY_REL = 'apps/api/scripts/relay-workbuddy-models.ts'
+const REGISTRY_DEFAULT = join(ROOT, REGISTRY_REL)
+const WORKBUDDY_DEFAULT = join(ROOT, WORKBUDDY_REL)
+const ENV_FILE_DEFAULT = join(ROOT, 'apps/api/.env')
+const RESULT_PREFIX = 'DUAL-WRITERS-RESULT'
 
 /**
  * 按面取一份仓库输入(经 scripts/lib/face-reader.mjs 的统一读取入口,守门 118 的 sanctioned 通路)。
  * 取不到 ⇒ { text: null, why } 交调用方落未判定,绝不折成"没有内容"。
  */
-export function readRepoInput({ face, rel, explicit }) {
+function readRepoInput({ face, rel, explicit }) {
   if (explicit) {
     try {
       return { text: readFileSync(explicit, 'utf8') }
@@ -108,7 +108,7 @@ const miss = printUndetermined
  * 写路径自己(relay-upstream-models-plan.mjs),本尺不复制第二份校验器,只回答"谁被登记了"。
  * 坏行逐条进 problems(带行号),**不影响**其它行的解析。
  */
-export function parseRegistryProviders(text) {
+function parseRegistryProviders(text) {
   const providers = new Map()
   const problems = []
   let nonEmpty = 0
@@ -151,7 +151,7 @@ export function parseRegistryProviders(text) {
 }
 
 /** workbuddy 同步器源码 → provider 身份(纯判据)。取不到常量 ⇒ 契约坏,调用方落未判定。 */
-export function parseWorkbuddyProvider(text) {
+function parseWorkbuddyProvider(text) {
   const lines = String(text ?? '').split('\n')
   for (let i = 0; i < lines.length; i++) {
     const m = /^\s*const\s+PROVIDER\s*=\s*(['"])([^'"]+)\1\s*;?\s*$/.exec(
@@ -166,7 +166,7 @@ export function parseWorkbuddyProvider(text) {
 }
 
 /** 三态收口:未判定优先(2),其次交集(1),最后无交集(0)。末行格式固定,供机器读。 */
-export function finalize(result) {
+function finalize(result) {
   const overlap = Array.isArray(result.overlap) ? result.overlap : []
   const undetermined = Array.isArray(result.undetermined) ? result.undetermined : []
   const exitCode = undetermined.length ? 2 : overlap.length ? 1 : 0
@@ -183,7 +183,7 @@ export function finalize(result) {
  * 两侧输入的集合判据(纯函数,零 IO)。`registryText` / `workbuddyText` 为 null 表示读不到;
  * 空串会由解析器自己判"空表/契约坏",两条路都落未判定。
  */
-export function judgeDualWriters({
+function judgeDualWriters({
   registryText,
   workbuddyText,
   registryLabel = REGISTRY_DEFAULT,
@@ -233,7 +233,7 @@ function describeRegistrySide(r) {
 }
 
 /** 报告渲染(纯函数):末行恒为机读结论,便于 grep / 机器判读。 */
-export function renderReport(r) {
+function renderReport(r) {
   const out = []
   out.push(
     `[relay-model-dual-writers] mode=${r.db ? 'offline+db' : 'offline'} registry=${r.registryLabel} workbuddy=${r.workbuddyLabel}`,
@@ -372,7 +372,7 @@ function emitUsageError(why) {
   return 2
 }
 
-export async function runMain(argv, env = process.env) {
+async function runMain(argv, env = process.env) {
   if (argv.includes('--self-test')) return runSelfTest()
   const unknown = argv.filter((a) => a.startsWith('-') && !KNOWN_FLAGS.has(a))
   if (unknown.length) return emitUsageError(`未知选项 ${unknown.join(' ')}`)

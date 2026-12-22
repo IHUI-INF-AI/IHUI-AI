@@ -47,7 +47,7 @@ export type CategoryKey =
 /** 类目展开策略(与 D21 折叠策略联动,见 fold-policy.ts 的 resolveCategoryInitialOpen) */
 export type ExpandStrategy = 'auto' | 'collapse' | 'expand'
 
-export interface CategoryDef {
+interface CategoryDef {
   key: CategoryKey
   /** i18n 键(挂在 ai.pane 命名空间下)。词包由其他代理统一入库,本文件只引用键名 */
   labelKey: string
@@ -372,7 +372,7 @@ export function isNeverFoldTool(toolName: string): boolean {
 }
 
 /** 单个工具名 + 次数(聚合输入单元) */
-export interface ToolNameCount {
+interface ToolNameCount {
   toolName: string
   count: number
 }
@@ -446,7 +446,7 @@ function refreshRunSemantics(run: CategoryRun): void {
 }
 
 /** run 列表按类目 order 稳定排序,便于渲染顺序与断言 */
-export function sortRuns(runs: CategoryRun[]): CategoryRun[] {
+function sortRuns(runs: CategoryRun[]): CategoryRun[] {
   return [...runs].sort((a, b) => a.order - b.order)
 }
 

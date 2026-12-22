@@ -56,7 +56,7 @@ type PlannedAction =
 
 type AuditState = 'clean' | 'planned' | 'applied' | 'refused' | 'unjudged'
 
-export interface Plan {
+interface Plan {
   actions: PlannedAction[]
   refused: Array<{ mapping: UidMapping; rowId: string; why: string }>
   rowCount: number
@@ -70,7 +70,7 @@ export interface Plan {
 }
 
 /** 去重键 = (owner 档, provider, uid),与库侧两条部分唯一索引同口径 */
-export function keyOf(r: {
+function keyOf(r: {
   providerCode: string
   ownerUserId: string | null
   uid: string
@@ -79,7 +79,7 @@ export function keyOf(r: {
 }
 
 /** 同键多行分组(池面真重复;个人池与运营池同 uid 不算重复) */
-export function duplicateKeyGroups(rows: readonly PoolRowRef[]): Plan['duplicateKeyGroups'] {
+function duplicateKeyGroups(rows: readonly PoolRowRef[]): Plan['duplicateKeyGroups'] {
   const byKey = new Map<string, PoolRowRef[]>()
   for (const r of rows) byKey.set(keyOf(r), [...(byKey.get(keyOf(r)) ?? []), r])
   const groups: Plan['duplicateKeyGroups'] = []
@@ -111,7 +111,7 @@ function freshest(cands: readonly PoolRowRef[]): PoolRowRef | undefined {
 /**
  * 出计划(纯函数、零 IO)。幂等性由此保证:rename 落库后旧键无行 ⇒ 第二次整批 noop。
  */
-export function planKeySourceMigration(
+function planKeySourceMigration(
   rows: readonly PoolRowRef[],
   mappings: readonly UidMapping[],
 ): Plan {
@@ -177,7 +177,7 @@ export function planKeySourceMigration(
 }
 
 /** 结论行(唯一形态;`rerunActions` 是幂等自证:第二次跑的非常规动作枚数) */
-export function conclude(
+function conclude(
   state: AuditState,
   plan: Plan,
   extra: Record<string, string | number> = {},
@@ -216,7 +216,7 @@ export interface ApplyDeps {
  * 落盘腿(零 SQL 书写:全部经调用方注入,测试用 fake db、CLI 用真 db)。
  * 顺序固定:出计划 → 无动作即返回 → 备份整行并回读验枚数 → 逐条写 → 重跑自证幂等。
  */
-export async function applyPlan(
+async function applyPlan(
   deps: ApplyDeps,
   mappings: readonly UidMapping[],
 ): Promise<{ state: AuditState; line: string; rc: number }> {

@@ -47,12 +47,12 @@ import { isTestSurfacePath } from './lib/face-rel-paths.mjs'
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120_000
 
-export const SKIP_ENV_NAME = 'HUSKY_SKIP_MENTION_ENGINE_WIRED'
+const SKIP_ENV_NAME = 'HUSKY_SKIP_MENTION_ENGINE_WIRED'
 
 /** 提及引擎的唯一取材点(维度表 + 触发解析 + 选择模型都住这里) */
-export const ENGINE_FILE = 'packages/shared/src/chat/mention-engine.ts'
+const ENGINE_FILE = 'packages/shared/src/chat/mention-engine.ts'
 /** 三个必须"装车"的件:定义文件本身不算调用方 */
-export const WIRED_SYMBOLS = [
+const WIRED_SYMBOLS = [
   {
     name: 'addMention',
     needle: 'addMention(',
@@ -78,11 +78,11 @@ export const WIRED_SYMBOLS = [
 ]
 
 /** 维度表的行指纹:一行 = 一个维度。第二张表 = 第二个真相源。 */
-export const DIMENSION_ROW_FINGERPRINT = 'candidateSource:'
+const DIMENSION_ROW_FINGERPRINT = 'candidateSource:'
 /** 触发解析的正则指纹:sigil 紧跟捕获组 + 字符类(`#([` / `@([`) */
-export const TRIGGER_REGEX_FINGERPRINT = /[#@]\(\[/
+const TRIGGER_REGEX_FINGERPRINT = /[#@]\(\[/
 /** 同一条字面量里还必须出现结尾锚 —— 排除邮箱/hex/URL 那类同形状正则(实测收窄 9→4 处) */
-export const TRIGGER_END_ANCHOR = '$/'
+const TRIGGER_END_ANCHOR = '$/'
 
 /** 本门与它的镜像测试必然逐字含有上述指纹,不参与对账。 */
 const SELF_EXEMPT_BASENAMES = ['check-mention-engine-wired.mjs']
@@ -95,7 +95,7 @@ const SELF_EXEMPT_BASENAMES = ['check-mention-engine-wired.mjs']
  * 为什么必须抹:本仓最高频的失效型就是"把解释自己的散文当成被审的形态"(守门 70/131 各踩过一次)。
  * 本门自己的头注里就写着 `addMention(` 与 `#([` 这类串,不抹就会在**自己的定义文件**上判红。
  */
-export function maskNoise(text) {
+function maskNoise(text) {
   const out = []
   let state = 'code'
   let i = 0
@@ -167,10 +167,10 @@ export function maskNoise(text) {
   return out.join('')
 }
 
-export const isTestSurface = isTestSurfacePath
+const isTestSurface = isTestSurfacePath
 
 /** 含 needle 的非声明行(掩噪后)。多行 JSX 属性形态下 `<MentionChips` 与标签同行即可。 */
-export function findCallLines(text, needle, declRe) {
+function findCallLines(text, needle, declRe) {
   const masked = maskNoise(text)
   const hits = []
   const lines = masked.split(/\r?\n/)
@@ -184,7 +184,7 @@ export function findCallLines(text, needle, declRe) {
 }
 
 /** 掩噪后含"触发正则指纹 + 结尾锚"的行(W3 的命中面) */
-export function findTriggerRegexLines(text) {
+function findTriggerRegexLines(text) {
   const masked = maskNoise(text)
   const hits = []
   const lines = masked.split(/\r?\n/)
@@ -205,7 +205,7 @@ export function findTriggerRegexLines(text) {
 }
 
 /** 掩噪后的维度行数(W2 的命中面) */
-export function countDimensionRows(text) {
+function countDimensionRows(text) {
   const masked = maskNoise(text)
   let n = 0
   for (const line of masked.split(/\r?\n/)) {
@@ -220,7 +220,7 @@ export function countDimensionRows(text) {
  * @param anchorCounts { rel: {rows:number, trig:number} } 各文件在**锚点面**的存量(棘轮基准,见 analyze)
  * @param anchorUnavailable 锚点面整体取不到 ⇒ W2/W3 记"未判定"而非通过(必须打印,不静默)
  */
-export function decide(files, anchorCounts = {}, anchorUnavailable = false) {
+function decide(files, anchorCounts = {}, anchorUnavailable = false) {
   const violations = []
   const counts = { prod: 0, test: 0, definition: 0, self: 0 }
   const wired = {}
@@ -332,7 +332,7 @@ export function decide(files, anchorCounts = {}, anchorUnavailable = false) {
 // ==================== 取材 ====================
 
 /** 需要读的文件:候选(任一 needle / 任一指纹命中)∪ 引擎 ∪ 各定义文件 */
-export function listCandidates(root, face) {
+function listCandidates(root, face) {
   const needles = [
     ...WIRED_SYMBOLS.map((s) => s.needle),
     DIMENSION_ROW_FINGERPRINT,
@@ -385,7 +385,7 @@ function readFace(root, face, rels) {
 }
 
 /** 完整一轮:枚举 + 同面一次 catBatch 读满 + 判据(返回结构化结论,不改退出码) */
-export function analyze(root, face) {
+function analyze(root, face) {
   const { rels, byNameOnly, grepped } = listCandidates(root, face)
   const got = readFace(root, face, rels)
   const files = rels.map((rel) => {

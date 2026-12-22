@@ -37,8 +37,6 @@ import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { selectFace } from './lib/face-reader.mjs'
-
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(SCRIPT_DIR, '..')
 const TARGET_PATHS = ['apps/web/src', 'apps/web/app', 'packages/ui-react/src']
@@ -57,7 +55,7 @@ const LEADING_RE = /(?:^|\s)leading-(?!none(?:\s|$|['"`]))[^\s'"`]+/
  * @param {string} line
  * @returns {Array<'R1'|'R2'|'R3'|'R4'>}
  */
-export function badgeGeometryProblems(line) {
+function badgeGeometryProblems(line) {
   const text = String(line)
   const problems = []
 
@@ -88,7 +86,7 @@ export function badgeGeometryProblems(line) {
  * @param {string} line
  * @returns {boolean}
  */
-export function isCommentLine(line) {
+function isCommentLine(line) {
   const t = String(line).trim()
   return t.startsWith('//') || t.startsWith('/*') || t.startsWith('*') || t.startsWith('*/')
 }

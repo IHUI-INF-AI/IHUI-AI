@@ -72,7 +72,7 @@ function startOfWeek(offsetWeeks: number, timezone: string, now: Date): Date {
   return dayStartUtc(-back + offsetWeeks * 7, timezone, now)
 }
 
-export interface TimeWindow {
+interface TimeWindow {
   since: Date | null
   until: Date | null
 }

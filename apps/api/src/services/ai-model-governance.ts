@@ -17,7 +17,7 @@ import { isTokenZeroPriceIssue } from './ai-model-governance-policy.js'
 import { providerRuntimeMode, type ProviderRuntimeMode } from './ai-provider-metadata.js'
 import { toIso } from '../utils/iso-date.js'
 
-export interface AccountPoolSummary {
+interface AccountPoolSummary {
   providerCode: string
   total: number
   healthy: number
@@ -34,7 +34,7 @@ export interface AccountPoolSummary {
   lastUsedAt: string | null
 }
 
-export interface ConfigGovernance {
+interface ConfigGovernance {
   id: number
   name: string
   providerCode: string
@@ -52,7 +52,7 @@ export interface ConfigGovernance {
   accountPool: AccountPoolSummary | null
 }
 
-export interface GovernanceIssue {
+interface GovernanceIssue {
   code: string
   severity: 'critical' | 'warning' | 'info'
   title: string
@@ -60,7 +60,7 @@ export interface GovernanceIssue {
   configIds: number[]
 }
 
-export interface AiModelGovernance {
+interface AiModelGovernance {
   checkedAt: string
   summary: {
     configs: number

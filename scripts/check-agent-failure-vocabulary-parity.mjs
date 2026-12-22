@@ -69,10 +69,10 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 本门在 runner 条目里注册的应急跳过名(现值以 scripts/guardian-runner.mjs 为准)。 */
-export const SELF_SKIP = 'HUSKY_SKIP_AGENT_FAILURE_VOCAB_PARITY'
+const SELF_SKIP = 'HUSKY_SKIP_AGENT_FAILURE_VOCAB_PARITY'
 
 /** 被审文件清单(六枚声明/消费面 + 三枚 web 取词面)。 */
-export const FILES = {
+const FILES = {
   ts: 'packages/types/src/agent-failure-vocabulary.ts',
   py: 'apps/ai-service/app/core/agent_failure_vocabulary.py',
   loop: 'apps/ai-service/app/services/agent_loop_v2.py',
@@ -87,11 +87,11 @@ export const FILES = {
 }
 
 /** web 词包五语言(与 §19 的五语言口径一致)。 */
-export const WEB_LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
-export const WEB_MESSAGE_REL = (locale) => `packages/i18n/messages/web/${locale}.json`
+const WEB_LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
+const WEB_MESSAGE_REL = (locale) => `packages/i18n/messages/web/${locale}.json`
 
 /** 判据引用的 canonical 符号名(改名必须两侧与被审面同笔,否则判"解析不到"= 未判定)。 */
-export const SYMBOLS = {
+const SYMBOLS = {
   tsOutcomes: 'AGENT_FAILURE_OUTCOMES',
   tsOutcomeUnion: 'AgentFailureOutcome',
   tsStages: 'AGENT_STALL_STAGES',
@@ -111,7 +111,7 @@ export const SYMBOLS = {
 }
 
 /** FV5 的引用豁免:代码面出现其中任一标识符 ⇒ 该文件算"引用同一份"而不是自立一份。 */
-export const CANONICAL_REFS = [
+const CANONICAL_REFS = [
   SYMBOLS.tsOutcomes,
   SYMBOLS.tsStages,
   SYMBOLS.pySites,
@@ -127,12 +127,12 @@ export const CANONICAL_REFS = [
 ]
 
 /** FV5 的候选预筛标识符(域锚点,不是成员词 —— 理由见头注)。 */
-export const FV5_ANCHORS = ['failure_outcome', 'failureOutcome', 'stall_stage', 'stallStage']
+const FV5_ANCHORS = ['failure_outcome', 'failureOutcome', 'stall_stage', 'stallStage']
 const FV5_SCAN_PREFIXES = ['apps/', 'packages/']
 const SKIP_RE = /(^|\/)(node_modules|dist|\.next|\.venv|__tests__|tests?|e2e)\//
 
 /** 本门自身与夹具必然逐字写出成员(夹具不写就没法证明判据有牙)⇒ 按路径前缀自豁免。 */
-export const SELF_EXEMPT_RE = /check-agent-failure-vocabulary-parity/
+const SELF_EXEMPT_RE = /check-agent-failure-vocabulary-parity/
 
 // ---------------------------------------------------------------------------
 // 解析层
@@ -170,7 +170,7 @@ function tableItems(src, name, label) {
 }
 
 /** Python StrEnum 成员值(按登记序),并返回成员**名**(现场表用 `NAME.value` 当键,须由名反查值)。 */
-export function parsePyStrEnum(src, className, label) {
+function parsePyStrEnum(src, className, label) {
   const s = src.replace(/\r\n/g, '\n')
   const head = new RegExp(`^[ \\t]*class ${className}\\(StrEnum\\):[ \\t]*$`, 'm').exec(s)
   if (!head) throw new Undetermined(`解析不到声明:${label}(Python 枚举改名/改基类即失锚,不猜)`)
@@ -229,7 +229,7 @@ function declBraceIndex(src, name, openChar, label) {
  * 为什么 151 的 parseRecordStringValues 不够用:它只取 `key: 'value'`,本域值是嵌套对象 ——
  * 硬套会把合法声明判成"解析不进的行"(= 未判定),而"解析不进的行"绝不能记绿(§0.3)。
  */
-export function parseTsSitePairs(src, name, label) {
+function parseTsSitePairs(src, name, label) {
   const s = maskCommentFace(src)
   const open = declBraceIndex(s, name, '{', label)
   const lines = s.slice(open).split('\n').slice(1)
@@ -265,7 +265,7 @@ export function parseTsSitePairs(src, name, label) {
 }
 
 /** 现场表(Python 形状):`NAME = { AgentStallStage.LLM_REQUEST.value: ("file", "anchor"), … }`。 */
-export function parsePySitePairs(src, name, enumNames, enumValues, label) {
+function parsePySitePairs(src, name, enumNames, enumValues, label) {
   const s = maskPythonCommentFace(src.replace(/\r\n/g, '\n'))
   const open = declBraceIndex(s, name, '{', label)
   const lines = s.slice(open).split('\n').slice(1)
@@ -326,7 +326,7 @@ function maskCommentFace(src) {
  *          webMessages?:Record<string,string|null>, candidates?:{path:string, src:string}[]}} faces
  * @returns {{violations:string[], notes:string[], checked:string[]}}
  */
-export function decide(faces) {
+function decide(faces) {
   const violations = []
   const notes = []
   const checked = []
@@ -605,7 +605,7 @@ export function decide(faces) {
 const readContents = readContentsOf
 
 /** 候选修剪(取材层与判定层共用同一条规则,不得两处各写一遍 —— 151 的 pruneScan 同型)。 */
-export function isScanEligible(p) {
+function isScanEligible(p) {
   return (
     p.length > 0 &&
     FV5_SCAN_PREFIXES.some((pre) => p.startsWith(pre)) &&
@@ -636,7 +636,7 @@ function grepCandidates(root, face) {
     .filter(isScanEligible)
 }
 
-export function runAudit({ root = ROOT, face } = {}) {
+function runAudit({ root = ROOT, face } = {}) {
   const sel = face
     ? { face, error: null }
     : selectFace({ staged: false, worktree: false, def: 'head' })
@@ -709,12 +709,10 @@ class AgentFailureOutcome(StrEnum):
     #: 显式第三态
     UNDETERMINED = "undetermined"
 
-
 class AgentStallStage(StrEnum):
     LLM_REQUEST = "llm_request"
     TOOL_EXECUTION = "tool_execution"
     UNDETERMINED = "undetermined"
-
 
 AGENT_FAILURE_OUTCOME_VALUES: Final[tuple[str, ...]] = ("retryable", "terminal", "undetermined")
 AGENT_STALL_STAGE_VALUES: Final[tuple[str, ...]] = ("llm_request", "tool_execution", "undetermined")
@@ -995,21 +993,4 @@ function FACE_LABEL_TEXT(face) {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) main()
 
-export const __test__ = {
-  FILES,
-  SYMBOLS,
-  SELF_SKIP,
-  CANONICAL_REFS,
-  WEB_LOCALES,
-  WEB_MESSAGE_REL,
-  decide,
-  parsePyStrEnum,
-  parseTsSitePairs,
-  parsePySitePairs,
-  FIXTURE_TS,
-  FIXTURE_PY,
-  FIXTURE_SITE_FILES,
-  webBundle,
-  baseFaces,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

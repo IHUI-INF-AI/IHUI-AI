@@ -25,18 +25,18 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
-export const QUALITY_MODES = Object.freeze(['off', 'observe', 'enforce'])
-export const DEFAULT_QUALITY_MODE = 'off'
-export const DEFAULT_QUALITY_HOLD_HOURS = 24
-export const MAX_QUALITY_HOLD_HOURS = 72
+const QUALITY_MODES = Object.freeze(['off', 'observe', 'enforce'])
+const DEFAULT_QUALITY_MODE = 'off'
+const DEFAULT_QUALITY_HOLD_HOURS = 24
+const MAX_QUALITY_HOLD_HOURS = 72
 
 /** 尺子 CLI 的退出码契约(唯一出处 = apps/ai-service/scripts/private_eval_run.py 的 EXIT_*)。 */
-export const RULER_EXIT = Object.freeze({ OK: 0, REGRESSION: 1, UNDETERMINED: 2 })
+const RULER_EXIT = Object.freeze({ OK: 0, REGRESSION: 1, UNDETERMINED: 2 })
 
 /** 裁决取值;`skipped` = 档位 off,连进程都没起。 */
-export const VERDICTS = Object.freeze(['ok', 'regression', 'undetermined', 'skipped'])
+const VERDICTS = Object.freeze(['ok', 'regression', 'undetermined', 'skipped'])
 /** 终局/发信用的质量动作名(守门 328 按字面命中,改名要同批改判据)。 */
-export const QUALITY_LEDGER_ACTION_BY_VERDICT = Object.freeze({
+const QUALITY_LEDGER_ACTION_BY_VERDICT = Object.freeze({
   ok: 'quality-ok',
   regression: 'quality-regression',
   undetermined: 'quality-undetermined',
@@ -133,7 +133,7 @@ export function resolveQualityConfig(gates = {}) {
  * 取当次机器事实:尺子入口 + 解释器。缺任何一件 ⇒ ok:false 并点名缺哪件,
  * 调用方据此落 `undetermined`(而非跳过/而非 ok)——「尺子不在位」与「尺子判不了」都要响。
  */
-export function resolveRulerPlan(root, env = process.env, platform = process.platform) {
+function resolveRulerPlan(root, env = process.env, platform = process.platform) {
   if (!root) throw new Error('resolveRulerPlan 需要仓根(缺省由调用方按自身位置推导,§15)')
   const py = platform === 'win32' ? 'python.exe' : 'python3'
   // 换机/重装后 venv 可能不在仓内原位(§5f 同类纪律):允许显式指解释器,取不到再回落默认位。
@@ -155,7 +155,7 @@ export function resolveRulerPlan(root, env = process.env, platform = process.pla
 }
 
 /** 三态映射:唯一一处把退出码翻译成裁决的地方(R7 棘轮拦第二份同形映射)。 */
-export function mapRulerExit({ status = null, signal = null, error = null } = {}) {
+function mapRulerExit({ status = null, signal = null, error = null } = {}) {
   if (error) return 'undetermined'
   if (signal !== null && signal !== undefined) return 'undetermined'
   if (status === RULER_EXIT.OK) return 'ok'
@@ -172,7 +172,7 @@ export function qualityHoldPath(root) {
  * 组尺子 argv —— flag 名只在这里出现一次(与 private_eval_run.py 的 argparse 契约对齐);
  * 未配置的调参**不拼进去**,让 Python 那份默认值继续做主,避免两处默认漂移(§0.6)。
  */
-export function buildRulerArgv(script, version, tune = null) {
+function buildRulerArgv(script, version, tune = null) {
   const argv = [script, '--version', String(version || 'unknown')]
   if (!tune || typeof tune !== 'object') return argv
   if (Number.isInteger(tune.minJudged) && tune.minJudged > 0) argv.push('--min-judged', String(tune.minJudged))
@@ -187,7 +187,7 @@ export function buildRulerArgv(script, version, tune = null) {
  * 组"逐版戳印"argv —— 与 `apps/ai-service/scripts/private_eval_stamp.py` 的 argparse 契约对齐。
  * 只在 `ruler.generate=true` 时调用;flag 名同样只在这里出现一次。
  */
-export function buildStampArgv(script, version, stamp = null) {
+function buildStampArgv(script, version, stamp = null) {
   const argv = [script, '--version', String(version || 'unknown')]
   if (!stamp || typeof stamp !== 'object') return argv
   if (stamp.candidateModel) argv.push('--candidate-model', String(stamp.candidateModel))

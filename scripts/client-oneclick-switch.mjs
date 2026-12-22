@@ -152,7 +152,7 @@ function resolveTsx() {
 }
 
 /** 跑一次只读列池并解出 JSON(取不到/解不开 ⇒ null,由调用方落未判定) */
-export function runPoolListJson(tsx, args) {
+function runPoolListJson(tsx, args) {
   const r = spawnSync(process.execPath, [tsx, POOL_LIST_TS, ...args], {
     cwd: API_DIR,
     encoding: 'utf8',
@@ -184,20 +184,20 @@ export function runPoolListJson(tsx, args) {
 }
 
 /** 序号(1 起)→ 数组下标;非整数/越界 ⇒ null */
-export function pickByOrdinal(raw, length) {
+function pickByOrdinal(raw, length) {
   const n = Number(String(raw).trim())
   if (!Number.isInteger(n) || n < 1 || n > length) return null
   return n - 1
 }
 
 /** 打错允许重问的次数(席 3 实测:越界即退把"打错"和"环境未判定"混成同一个 rc=2) */
-export const RETRY_LIMIT = 3
+const RETRY_LIMIT = 3
 
 /**
  * 问一个序号:空答复 ⇒ {cancel} 正常收手;连续 RETRY_LIMIT 次打错 ⇒ {fail}(rc=1,
  * 与"非 TTY/取不到数"的 rc=2 未判定分开 —— 机主打错一次就被踢出窗口,是本入口最难用的一型)。
  */
-export async function askOrdinal(rl, promptText, length, report = (t) => err(t)) {
+async function askOrdinal(rl, promptText, length, report = (t) => err(t)) {
   // 射程必须是正整数:漏传 length 时 n>undefined 恒 false,会把任意序号都判成合法
   if (!Number.isInteger(length) || length < 1) {
     throw new Error(`askOrdinal 需要正整数射程,收到 ${String(length)}`)
@@ -224,7 +224,7 @@ export async function askOrdinal(rl, promptText, length, report = (t) => err(t))
  * 其余为什么选字母序而非"池内枚数降序":枚数随导入/保活天天变,按枚数排会让同一个
  * 平台在不同天拿到不同序号,双击的人记不住;字母序稳定、可预测,且不引入第二份顺序表。
  */
-export const PINNED_PLATFORM_ORDER = Object.freeze([
+const PINNED_PLATFORM_ORDER = Object.freeze([
   'trae',
   'workbuddy',
   'raccoon', // 商汤小浣熊
@@ -233,7 +233,7 @@ export const PINNED_PLATFORM_ORDER = Object.freeze([
 ])
 
 /** 稳定排序:钦定前五按登记序,其余按字母序;返回新数组,不动入参 */
-export function orderPlatformRows(rows) {
+function orderPlatformRows(rows) {
   const rank = (code) => {
     const i = PINNED_PLATFORM_ORDER.indexOf(code)
     return i === -1 ? PINNED_PLATFORM_ORDER.length : i
@@ -245,11 +245,11 @@ export function orderPlatformRows(rows) {
   })
 }
 
-export function fmtCountRow(r, i) {
+function fmtCountRow(r, i) {
   return `  [${i + 1}] ${r.providerCode}  池内 ${r.total} 行(启用 ${r.enabled})`
 }
 
-export function fmtAccountRow(r, i) {
+function fmtAccountRow(r, i) {
   const exp = r.tokenExpiresAt ? String(r.tokenExpiresAt).slice(0, 10) : '无到期'
   const pool = r.ownerUserId ? '个人池' : '运营池'
   return (
@@ -259,7 +259,7 @@ export function fmtAccountRow(r, i) {
 }
 
 /** 余额视图 → 单行人话(零凭据)。与 relay-pool-account-list.ts 的 formatQuotaLine 同四态口径。 */
-export function fmtQuotaLine(q) {
+function fmtQuotaLine(q) {
   if (!q) return '      额度=未拉取(余额查询未返回)'
   if (!q.ok) {
     if (q.unsupported) return '      额度=未支持(该平台无已实证余额端点)'

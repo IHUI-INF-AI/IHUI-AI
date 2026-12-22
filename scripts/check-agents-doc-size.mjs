@@ -56,7 +56,7 @@ const BUDGET_BYTES = 96000
  * 体积判定唯一实现(镜像测试 import 本函数,不得在测试里复制阈值/算法 —— §22c)。
  * @returns {{face:string,bytes:number,budget:number,over:boolean}|null} 面取不到 ⇒ null ⇒ 调用方 exit 2
  */
-export function judgeSize(content, face, budget = BUDGET_BYTES) {
+function judgeSize(content, face, budget = BUDGET_BYTES) {
   if (typeof content !== 'string') return null
   const bytes = Buffer.byteLength(content, 'utf8')
   return { face, bytes, budget, over: bytes > budget }
@@ -86,7 +86,7 @@ function skipQuoted(t, i) {
  * 的锚点 `mode: 'blocking'` 也不在同一行,replace 永不命中。
  * 不退回"前后若干字符开窗":窗口会把相邻条目的 skipEnv 吃进来(实测 600 字符窗 ⇒ 假红)。
  */
-export function entryTextOf(t, anchor = "script: 'check-agents-doc-size.mjs'") {
+function entryTextOf(t, anchor = "script: 'check-agents-doc-size.mjs'") {
   const text = String(t ?? '')
   const i = text.indexOf(anchor)
   if (i < 0) return ''
@@ -113,7 +113,7 @@ export function entryTextOf(t, anchor = "script: 'check-agents-doc-size.mjs'") {
  * 取条目 = 锚点所在的**块**(见 entryTextOf 的历史注),不是单行:现读 runner 的条目是多行对象。
  * @returns {{ok:boolean, reason:string}}
  */
-export function judgeRegistration(runnerText) {
+function judgeRegistration(runnerText) {
   const t = String(runnerText ?? '')
   const anchor = "script: 'check-agents-doc-size.mjs'"
   const i = t.indexOf(anchor)
@@ -225,5 +225,4 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = { judgeSize, judgeRegistration, entryTextOf, readFace, BUDGET_BYTES, FILE, ROOT }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

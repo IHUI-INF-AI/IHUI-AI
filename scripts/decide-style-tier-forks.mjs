@@ -67,7 +67,6 @@ const checkMode = argv.includes('--check') || !applyMode
 const decisionsArg = argv.find((a) => a.startsWith('--decisions='))
 const decisionsInput = decisionsArg ? decisionsArg.slice('--decisions='.length) : null
 
-
 const TIER_FIELD = { spacing: 'spacing', fontSize: 'type', radius: 'radius' }
 
 function tierSetOf(kind, tier) {
@@ -77,7 +76,7 @@ function tierSetOf(kind, tier) {
 }
 
 /** 最近档(绝对差最小,平手取小档):只给草稿建议,不替人拍板。 */
-export function nearestTier(kind, value, tier) {
+function nearestTier(kind, value, tier) {
   const set = tierSetOf(kind, tier)
   if (!set || set.size === 0) return null
   const v = Number(value)
@@ -88,7 +87,7 @@ export function nearestTier(kind, value, tier) {
   return best
 }
 
-export function decisionKey(d) {
+function decisionKey(d) {
   return `${d?.side ?? ''}:${d?.kind ?? ''}:${d?.prop ?? ''}:${String(d?.value ?? '')}`
 }
 
@@ -97,7 +96,7 @@ export function decisionKey(d) {
  * 缺位是**值级**问题(补表补的是一个值,落档落的也是一个值),不像分叉要逐 prop 定档,
  * 所以键里不带 prop/side;账本仍与 fork 同用一本 jsonl,靠 `bucket` 字段分家。
  */
-export function missingDecisionKey(kind, value) {
+function missingDecisionKey(kind, value) {
   return `缺位:${kind}:${String(value)}`
 }
 
@@ -113,7 +112,7 @@ export function missingDecisionKey(kind, value) {
  * **不得为消红下调本值**(§12e/门 128「为消红补数字都违规」):2026-11-05 现读 9 个缺位值
  * (1/3/5/7/9/26/28/80/96)按此线全部未达,最大的 `spacing:1` 也只有 RN 30 处 / web 56 处。
  */
-export const MISSING_TIER_ADMISSION_LINE = 100
+const MISSING_TIER_ADMISSION_LINE = 100
 
 /**
  * 两侧 `missingTier` 行按 `kind:值` 聚合成值级台账。
@@ -122,7 +121,7 @@ export const MISSING_TIER_ADMISSION_LINE = 100
  * "两端各自在这个值上取用了多少处",而不是"这一侧把它报成了哪一桶";按 state 过滤会系统性
  * 读小(同一值若一侧已 inTier 就漏计),那正是本尺 356-361 行记过的"量纲静默丢失"同型。
  */
-export function aggregateMissingByValue(rnRows = [], webRows = []) {
+function aggregateMissingByValue(rnRows = [], webRows = []) {
   const countAll = (rows) => {
     const m = new Map()
     for (const r of rows ?? []) {
@@ -161,7 +160,7 @@ export function aggregateMissingByValue(rnRows = [], webRows = []) {
  * 缺位桶裁决(与 judgeForkDecisions 同构,但按值不按位置)。
  * @param {{missing:Array, decisions:Array, tier:object, today:string, line:number}} p
  */
-export function judgeMissingTier({
+function judgeMissingTier({
   missing = [],
   decisions = [],
   tier = null,
@@ -242,7 +241,7 @@ export function judgeMissingTier({
  * 单条 decision 是否有效。纯函数:只认三件套 + 档值,不读盘。
  * @returns {{ok:boolean, reason:string|null}}
  */
-export function validDecision(d, { today = isoToday(), tier = null } = {}) {
+function validDecision(d, { today = isoToday(), tier = null } = {}) {
   // side 三值:`rn` 是 fork 桶的位置级条目;`web`/`both` 只可能来自缺位桶(值级,prop 固定 `*`)。
   // 放宽是必需的 —— 缺位按定义就是"两端各自都在用同一个表外值",只准登记 RN 侧会漏掉 web 那一半。
   // owner/expires/targetTier/evidence 四项检查对两桶同等生效,未做任何削弱。
@@ -272,7 +271,7 @@ export function validDecision(d, { today = isoToday(), tier = null } = {}) {
  * 纯判据。rows 是 runJudge 的 fork 行摊平后附 `status`(allowed|pending|expired)。
  * @param {{rows:Array<object>, decisions:Array<object>, tier:object, today:string}} p
  */
-export function judgeForkDecisions({
+function judgeForkDecisions({
   rows = [],
   decisions = [],
   tier = null,
@@ -353,7 +352,7 @@ export function judgeForkDecisions({
 }
 
 /** 解析 JSONL;空行跳过,坏行抛错(未判定,不记绿)。 */
-export function parseDecisions(text, source = DECISIONS_REL) {
+function parseDecisions(text, source = DECISIONS_REL) {
   if (typeof text !== 'string' || text.trim() === '') return []
   const out = []
   for (const [i, line] of text.split(/\r?\n/).entries()) {
@@ -368,7 +367,7 @@ export function parseDecisions(text, source = DECISIONS_REL) {
 }
 
 /** 按 `side:kind:prop:value` 去重合并:已存在条目只更新字段,不重复追加。 */
-export function mergeDecisions(existing = [], incoming = []) {
+function mergeDecisions(existing = [], incoming = []) {
   const map = new Map()
   for (const d of existing) map.set(decisionKey(d), { ...d })
   for (const d of incoming) {
@@ -379,11 +378,11 @@ export function mergeDecisions(existing = [], incoming = []) {
 }
 
 /** 确定性 JSONL(无时间戳)⇒ 重复 --apply 字节一致。 */
-export function serializeDecisions(entries) {
+function serializeDecisions(entries) {
   return entries.map((d) => JSON.stringify(d)).join('\n') + (entries.length ? '\n' : '')
 }
 
-export function writeDecisions(path, entries) {
+function writeDecisions(path, entries) {
   const text = serializeDecisions(entries)
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, text, 'utf8')
@@ -625,19 +624,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = {
-  nearestTier,
-  decisionKey,
-  validDecision,
-  judgeForkDecisions,
-  missingDecisionKey,
-  aggregateMissingByValue,
-  judgeMissingTier,
-  MISSING_TIER_ADMISSION_LINE,
-  parseDecisions,
-  mergeDecisions,
-  serializeDecisions,
-  writeDecisions,
-  DECISIONS_REL,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

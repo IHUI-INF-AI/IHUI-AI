@@ -46,7 +46,7 @@ import { stopScheduledTaskWithLog } from './scheduled-task-control'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** 仓根:apps/api/src/jobs → 上四级。生产与开发同一 checkout,不依赖 cwd(§5b)。 */
-export const REPO_ROOT = resolve(HERE, '..', '..', '..', '..')
+const REPO_ROOT = resolve(HERE, '..', '..', '..', '..')
 
 /** 告警冷却:同 key+同指纹在窗口内只发一次(重复告警是缺陷,机主明令)。 */
 export const ALERT_COOLDOWN_MS = 60 * 60 * 1000
@@ -84,7 +84,7 @@ export interface WatchFinding {
 // ───────────── 去重存储:文件持久化 + 内存镜像 ─────────────
 // 根因修复:原实现用模块级 Map,API 进程被部署环重启即清零 → 同一次瞬断被当成"新故障"反复重报。
 // 落盘后状态跨重启存活;Redis 不可用 / 目录不存在时自动退回纯内存(本会话内仍去重),不阻断值守。
-export interface DedupRecord {
+interface DedupRecord {
   /** 上次实际推送时刻(ms)。 */
   at: number
   /** 上次推送时的内容指纹。 */

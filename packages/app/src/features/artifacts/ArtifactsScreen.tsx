@@ -53,7 +53,7 @@ export interface ArtifactItem {
 }
 
 /** kind 徽标语义色(固定语义色,不随主题换档;与 web page.tsx KIND_CLASS 同源档位)。 */
-export const ARTIFACT_KIND_PALETTE: Record<ArtifactItem['kind'], { bg: string; fg: string }> = {
+const ARTIFACT_KIND_PALETTE: Record<ArtifactItem['kind'], { bg: string; fg: string }> = {
   html_report: { bg: rnHue.purple.tintStrong, fg: rnHue.purple.fg },
   slides: { bg: rnHue.blue.tintStrong, fg: rnHue.blue.fg },
   sheet: { bg: rnHue.emerald.tintStrong, fg: rnHue.emerald.fg },
@@ -80,7 +80,7 @@ export function formatArtifactCreated(iso: string, t: TFunction): string {
   return t('artifacts.daysAgo', { n: Math.floor(diff / 86_400_000) })
 }
 
-export interface ArtifactsScreenProps {
+interface ArtifactsScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

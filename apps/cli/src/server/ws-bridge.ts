@@ -66,7 +66,7 @@ const WS_MAX_PAYLOAD_BYTES = 4 * 1024 * 1024;
 /** 单连接发送侧背压阈值:排队字节超过即视为慢客户端,本帧丢弃,不再无界堆积(F-063)。 */
 const WS_MAX_BUFFERED_BYTES = 8 * 1024 * 1024;
 
-export interface WsBridgeOptions {
+interface WsBridgeOptions {
   server: Server;
   path?: string;
   token?: string;
@@ -76,7 +76,7 @@ export interface WsBridgeOptions {
   requireApiSecret?: boolean;
 }
 
-export interface WsBridgeHandle {
+interface WsBridgeHandle {
   close: () => Promise<void>;
 }
 

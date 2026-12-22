@@ -26,12 +26,12 @@
 /** 小程序接收侧契约的 type 字面量(与 SSO_WEBVIEW_MESSAGE_TYPE 逐字同源,勿单改一边)
  * @public 仅测试钉住(判据先行族,G-1200042):生产面暂无消费方,单测直接 import;若日后有生产消费方应删本标注
  */
-export const SSO_WEBVIEW_POST_TYPE = 'ihui-sso-code'
+const SSO_WEBVIEW_POST_TYPE = 'ihui-sso-code'
 
 /** 微信官方 JS-SDK(web-view 基础能力,postMessage 所在)
  * @public 仅测试钉住(判据先行族,G-1200042):生产面暂无消费方,单测直接 import;若日后有生产消费方应删本标注
  */
-export const WECHAT_JWEIXIN_SRC = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js'
+const WECHAT_JWEIXIN_SRC = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js'
 
 /** SDK script 注入的兜底超时:微信 CDN 偶发慢,但不允许用户对着一页表单干等 */
 const JWEIXIN_LOAD_TIMEOUT_MS = 8_000
@@ -64,7 +64,7 @@ export function isWechatMiniProgramHost(
 /** 小程序回传腿的载荷构造(单测锚点:字段名与 type 契约锁在这里)
  * @public 仅测试钉住(判据先行族,G-1200042):生产面暂无消费方,单测直接 import;若日后有生产消费方应删本标注
  */
-export function buildMiniappSsoPayload(
+function buildMiniappSsoPayload(
   ssoCode: string,
   state?: string,
 ): { type: string; sso_code: string; state?: string } {

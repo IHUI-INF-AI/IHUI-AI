@@ -12,42 +12,8 @@
  *   - 引擎接入(装好 llama.rn 后):registerOnDeviceEngineFactory
  */
 
-export type {
-  OnDeviceEngine,
-  OnDeviceEngineState,
-  OnDeviceGenerateOptions,
-  OnDeviceIntentLabel,
-  OnDeviceIntentSignals,
-  OnDeviceIntentVerdict,
-  OnDeviceModelSpec,
-  OnDeviceStatus,
-  RedactionHit,
-  RedactionKind,
-  RedactionResult,
-} from './types'
+export { ensureOnDeviceReady, getOnDeviceStatus } from './facade'
 
-export {
-  ensureOnDeviceReady,
-  getOnDeviceStatus,
-  isOnDeviceReady,
-  peekIntentSignals,
-  prepareOutbound,
-  resolveAgentToolsFor,
-  tryOfflineReply,
-  warmIntent,
-} from './facade'
-export { hasNativeLlamaModule, registerOnDeviceEngineFactory } from './engine'
-export { buildIntentPrompt, parseIntentLabel, signalsToTools } from './intent'
-export { DEFAULT_ON_DEVICE_MODEL, ON_DEVICE_MODELS } from './model-catalog'
-export {
-  deleteModelFile,
-  downloadModel,
-  hasModelFile,
-  importModelFromUri,
-  modelFilePath,
-} from './model-store'
-export { redactText } from './redact'
-export { useOnDeviceIntent, type OnDeviceIntentApi } from './use-on-device-intent'
 //
 
 // 端侧引擎自注册（2026-11-29）：装好 llama.rn 且未禁用时激活；缺原生模块则静默跳过，不影响启动。

@@ -99,7 +99,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { base64Utf16Le as encUtf16 } from './lib/script-utils.mjs'
@@ -127,7 +127,7 @@ const TUNABLES_REL = 'apps/ai-service/app/core/tunables.py'
  * 多数英文句子在两张表下同值(实测 16 条候选里只有 2 条能区分)—— 所以本表的挑选标准
  * 是"实测不等",不是"读起来像技术术语"。
  */
-export const PROBES = Object.freeze([
+const PROBES = Object.freeze([
   { name: 'ascii-addition', text: 'Addition is defined by the successor function.', kind: 'ascii' },
   {
     name: 'ascii-disparity',
@@ -146,7 +146,7 @@ export const PROBES = Object.freeze([
  * 反向锁语料(C3):**不同编码下取值相同**的文本,两端必须同值,且**不得**被报成分歧。
  * 自检 S6 会实测它们在 o200k/cl100k 下逐条同值 —— 反向锁的防空转能力是被验证过的,不是声称的。
  */
-export const REVERSE_PROBES = Object.freeze([
+const REVERSE_PROBES = Object.freeze([
   { name: 'json-shape', text: '{"role":"user","content":"hello world"}' },
   { name: 'code-reduce', text: 'const total = items.reduce((a, b) => a + b, 0)' },
   { name: 'ascii-induction', text: 'Mathematical induction is a method of proof.' },
@@ -165,7 +165,7 @@ export const REVERSE_PROBES = Object.freeze([
  * 从来不是 anybody 的主动选择 —— 所以"两端一起退到降级表"必须判红,而不是记绿。
  * 新增/移除候选编码是一次**须留痕的拍板**,不是随手加一行。
  */
-export const APPROVED_ENCODINGS = Object.freeze(['o200k_base', 'cl100k_base'])
+const APPROVED_ENCODINGS = Object.freeze(['o200k_base', 'cl100k_base'])
 
 // ── C1:声明层 —— 从真值源解析两端编码标识符 ─────────────────────────────
 
@@ -180,7 +180,7 @@ export const APPROVED_ENCODINGS = Object.freeze(['o200k_base', 'cl100k_base'])
  * @param {(p:string)=>string} readFile 注入的读文件出口(镜像测试用假包,不碰真仓库)
  * @returns {{ok:true, encoding:string, chain:string[]} | {ok:false, why:string}}
  */
-export function resolveBareEntrypointEncoding(pkgDir, readFile, depth = 0) {
+function resolveBareEntrypointEncoding(pkgDir, readFile, depth = 0) {
   if (depth > 4)
     return { ok: false, why: '跟随 gpt-tokenizer 主入口的 re-export 链超过 4 跳(异常深)' }
   let pkg
@@ -239,7 +239,7 @@ export function resolveBareEntrypointEncoding(pkgDir, readFile, depth = 0) {
  *
  * 等长替换是关键:偏移与行号不变,所以掩码上的解析结果仍能回指原文真实位置。
  */
-export function maskComments(src) {
+function maskComments(src) {
   const out = src.split('')
   const n = src.length
   let i = 0
@@ -275,7 +275,7 @@ export function maskComments(src) {
  * @param {string} src TS 源文本
  * @param {() => string|null} resolvePkgDir 定位包目录的出口(镜像测试可注入假目录)
  */
-export function parseTsEncoding(src, resolvePkgDir) {
+function parseTsEncoding(src, resolvePkgDir) {
   // **先剥注释**再扫 import:头注里的散文不是声明(见 maskComments 的注释)。
   // 实测踩过:头注写了一句 `import { encode } from 'gpt-tokenizer'` 后,
   // 不剥就会被数成"从 2 个说明符导入" ⇒ 判不出。
@@ -340,7 +340,7 @@ export function parseTsEncoding(src, resolvePkgDir) {
  *   · 变量实参(`get_encoding(ENC)`)显式记为 `None`,让门判"解析不到"⇒ 未判定,
  *     而不是把 `None` 当成一个编码名继续比。
  */
-export function pythonAstProgram() {
+function pythonAstProgram() {
   return [
     'import ast, json, sys',
     '',
@@ -389,7 +389,7 @@ export function pythonAstProgram() {
  *
  * 分开成纯函数是为了让镜像测试能**构造**三态(可判 / 不可判 / 有降级兜底)而不必跑 Python。
  */
-export function parsePyEncodingFromAst(astResult) {
+function parsePyEncodingFromAst(astResult) {
   const calls = (astResult && astResult.calls) || []
   if (calls.length === 0) {
     return {
@@ -433,7 +433,7 @@ export function parsePyEncodingFromAst(astResult) {
  * 跑 AST 侧(C1 的 Python 半边):把被审面文本喂给 `pythonAstProgram` 取回调用点。
  * 与 C2 共用同一个解释器 —— 两者都缺 ⇒ 同一条"未判定"理由,不会各说各话。
  */
-export function runPyAst({ pythonPath, pyText, scratch }) {
+function runPyAst({ pythonPath, pyText, scratch }) {
   if (!pythonPath) return { undetermined: 'ai-service 的 .venv python 找不到' }
   const srcFile = path.join(scratch, 'py_face.py')
   const progFile = path.join(scratch, 'py_ast.py')
@@ -480,7 +480,7 @@ export function runPyAst({ pythonPath, pyText, scratch }) {
  * 找 ai-service 的 venv python(先例 check-egress-facts / check-load-state-loaded-marks 同一份形状)。
  * **不猜 PATH 上的 `python`**:那会把"机器上恰好装了哪个版本"变成判据输入。
  */
-export function findPython(root = ROOT, exists = existsSync) {
+function findPython(root = ROOT, exists = existsSync) {
   const candidates = [
     path.join(root, 'apps', 'ai-service', '.venv', 'Scripts', 'python.exe'),
     path.join(root, 'apps', 'ai-service', '.venv', 'bin', 'python'),
@@ -501,7 +501,7 @@ export function findPython(root = ROOT, exists = existsSync) {
  * 写死模块名就等于"变异只改了声明文本、行为层跑的还是磁盘上的原件" ——
  * 那是"自洽却错面"的尺子,变异后仍全绿什么都不能证明。
  */
-export function pythonProgram() {
+function pythonProgram() {
   return [
     'import base64, importlib, json, sys',
     '',
@@ -527,12 +527,11 @@ export function pythonProgram() {
   ].join('\n')
 }
 
-
 /**
  * 跑 Python 侧。返回 `{ok, values, encoding}` 或 `{undetermined}` ——
  * 绝不把"没跑到"折成"结论是绿的"。三种失败形状各有文案,不合并。
  */
-export function runPythonSide({ pythonPath, probes, importRoot, mod, scratch }) {
+function runPythonSide({ pythonPath, probes, importRoot, mod, scratch }) {
   if (!pythonPath) return { undetermined: 'ai-service 的 .venv python 找不到' }
   const payloadFile = path.join(scratch, 'payload.json')
   const progFile = path.join(scratch, 'py_side.py')
@@ -594,7 +593,7 @@ export function runPythonSide({ pythonPath, probes, importRoot, mod, scratch }) 
  * 故替换成**同一模块**的绝对 file URL —— 语义不变(实测三条探针读数与就地 import 逐条相同)。
  * 替换点只认 import 语句里的那一处,不做全文替换。
  */
-export function materializeTsFace(faceText, scratch, resolveBare) {
+function materializeTsFace(faceText, scratch, resolveBare) {
   const dir = path.join(scratch, 'tsface')
   mkdirSync(dir, { recursive: true })
   // 同目录放一个 type:module,免掉 MODULE_TYPELESS_PACKAGE_JSON 警告(噪音会淹掉结论)
@@ -621,7 +620,7 @@ export function materializeTsFace(faceText, scratch, resolveBare) {
  * 把**被审面**的 Python 模块落进临时包再 import(理由同 `materializeTsFace`)。
  * 连`tunables.py` 一起搬:它有 `from .tunables import …` 相对 import,少一个就 import 失败。
  */
-export function materializePyFace(faceText, tunablesText, scratch, tag = 'pyface') {
+function materializePyFace(faceText, tunablesText, scratch, tag = 'pyface') {
   const root = path.join(scratch, tag)
   const pkg = path.join(root, 'facecore')
   mkdirSync(pkg, { recursive: true })
@@ -636,7 +635,7 @@ export function materializePyFace(faceText, tunablesText, scratch, tag = 'pyface
  * **不用 dist/** —— 它在 .gitignore 里(实测命中),拿被忽略的构建产物当判据输入,
  * 等于拿"上次构建时的东西"冒充当前真值源。
  */
-export async function runTsSide(tsEntryAbs, probes) {
+async function runTsSide(tsEntryAbs, probes) {
   let mod
   try {
     mod = await import(pathToFileURL(tsEntryAbs).href)
@@ -664,7 +663,7 @@ export async function runTsSide(tsEntryAbs, probes) {
 // ── 比对与定级 ──────────────────────────────────────────────────────────
 
 /** 比一侧的探针结果。任一条不等 ⇒ 漂移(红),逐条点名"哪个探针 / 两端各多少"。 */
-export function compareProbes(probes, ts, py) {
+function compareProbes(probes, ts, py) {
   const drifts = []
   const undetermined = []
   let checked = 0
@@ -698,14 +697,7 @@ export function compareProbes(probes, ts, py) {
  *     实测(2026-10-07 worktree)并发会话往夹具补的两条中文消息就真的分叉,
  *     独立印证了本票缺陷。所以这一桶进"报告"而不是进"反向锁判红"。
  */
-export function decide({
-  tsEnc,
-  pyEnc,
-  positive,
-  reverse,
-  fixture,
-  approved = APPROVED_ENCODINGS,
-}) {
+function decide({ tsEnc, pyEnc, positive, reverse, fixture, approved = APPROVED_ENCODINGS }) {
   const undetermined = [...positive.undetermined, ...reverse.undetermined, ...fixture.undetermined]
   if (tsEnc.undetermined) undetermined.push(`TS 侧编码:${tsEnc.undetermined}`)
   if (pyEnc.undetermined) undetermined.push(`Python 侧编码:${pyEnc.undetermined}`)
@@ -777,7 +769,7 @@ export function decide({
  * 这与 `check-line-split-parity.mjs` 同一份形状;漏掉前缀会静默取到空串 ——
  * 于是 C1 两面都"解析不到声明",门折成 exit 2,看起来像"环境坏了"而不是"前缀写错了"。
  */
-export function readBothContents(root, face) {
+function readBothContents(root, face) {
   if (face === 'worktree') {
     const get = (rel) => readWorktreeFile(root, rel)
     const miss = [TS_REL, PY_REL, TUNABLES_REL].filter((r) => typeof get(r) !== 'string')
@@ -797,7 +789,7 @@ export function readBothContents(root, face) {
 }
 
 /** 从夹具取 24 条消息的正文(C3 反向锁语料)。取不到/结构不符 ⇒ 未判定,不静默跳过。 */
-export function fixtureProbes(fixtureText) {
+function fixtureProbes(fixtureText) {
   if (typeof fixtureText !== 'string') {
     return { probes: [], undetermined: `${FIXTURE_REL} 在该面取不到 ⇒ 反向锁语料缺失` }
   }
@@ -916,7 +908,7 @@ function report(ctx) {
  * 于是不存在"声明读 HEAD、行为跑工作树"的错面(见 `materializeTsFace` 的理由)。
  * 要做变异对照,调用方只需把变异后的文本与变异后的落盘体一起传进来。
  */
-export async function evaluate({
+async function evaluate({
   root,
   face,
   contents,

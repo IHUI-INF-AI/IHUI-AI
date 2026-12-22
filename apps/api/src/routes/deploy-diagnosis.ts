@@ -24,7 +24,7 @@ const deployDiagnosisSchema = z.object({
   containerLogs: z.string().max(100_000).optional(),
 })
 
-export interface DeployDiagnosisReport {
+interface DeployDiagnosisReport {
   rootCause: string
   impact: string
   fixCommands: string[]

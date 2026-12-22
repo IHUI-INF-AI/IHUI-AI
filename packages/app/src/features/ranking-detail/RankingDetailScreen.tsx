@@ -12,7 +12,6 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihu
 import { Avatar, cardSurface } from '@ihui/ui-native'
 import { formatZhihui } from '@ihui/shared/utils/format'
 /** RankingDetailScreen props re-export(单一来源 @ihui/types) */
-export type { RankingDetailScreenProps }
 
 /**
  * 排行榜详情共享屏 — props 注入式跨端组件

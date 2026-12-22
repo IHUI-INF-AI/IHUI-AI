@@ -122,7 +122,7 @@ export const OFFICIAL_JOB_TYPES = [
   'refund',
   'personal',
 ] as const
-export type OfficialJobType = (typeof OFFICIAL_JOB_TYPES)[number]
+type OfficialJobType = (typeof OFFICIAL_JOB_TYPES)[number]
 
 /** 停保类事项覆盖的险种:社保停保去养老/失业/工伤,医保停保去医疗/生育 */
 const STOP_INSURANCE_TYPES: Record<string, readonly string[]> = {

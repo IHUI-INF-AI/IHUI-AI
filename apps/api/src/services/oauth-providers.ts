@@ -25,7 +25,7 @@ import { isProxiedUrl, proxiedFetch, directEgressFetch } from '../utils/proxy-di
 // Google OAuth
 // ============================================================================
 
-export interface GoogleUserInfo {
+interface GoogleUserInfo {
   openId: string
   email: string
   name: string
@@ -687,7 +687,6 @@ export async function getAlipayUserInfo(accessToken: string): Promise<AlipayUser
 }
 
 // 重新导出支付服务的 isAlipayConfigured 供业务复用
-export { isAlipayPayConfigured }
 
 // ============================================================================
 // 飞书（Feishu / Lark）OAuth 登录

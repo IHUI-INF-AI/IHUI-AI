@@ -46,7 +46,12 @@ import { execFileSync } from 'node:child_process'
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
 // 判定台账的路径与读写口径归单源 lib(§0.6):本文件只调它,不自己写一遍路径/解析/归并。
-import { indexVerdicts, readVerdicts, writeVerdictRows, VERDICTS_PATH } from './lib/cross-end-verdicts.mjs'
+import {
+  indexVerdicts,
+  readVerdicts,
+  writeVerdictRows,
+  VERDICTS_PATH,
+} from './lib/cross-end-verdicts.mjs'
 // 镜像标记的形态与插入点归单源 lib(§0.6):本文件不自己拼这行字。
 import { hasMirrorMarker, insertMirrorMarker } from './lib/cross-end-mirror-write.mjs'
 // 剥注释的遮罩实现全仓只许一份(§0.6):形状锁要"数代码里的用量"就问它,不自己写正则剥注释。
@@ -55,10 +60,10 @@ import { maskComments } from './lib/code-mask.mjs'
 // 本文件只负责取材(读哪一面)与落盘(写哪一面),不自己复算一遍判据。
 import { __test__ as portalPlanLib } from './lib/cross-end-portal-plan.mjs'
 // 写盘申报账本(2026-11-03 立):落点判据/幂等/形状校验全在库内,本文件只调它(§0.6)。
-import { appendLanding, isRowComplete, readLanding, crossEndLandingFor, makeStillLanded } from './lib/cross-end-landing-ledger.mjs'
+import { crossEndLandingFor, makeStillLanded } from './lib/cross-end-landing-ledger.mjs'
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(两侧算法不一致的后果是"永远 contested")。
-import { gitRaw } from './lib/face-reader.mjs'
+
 import { makeRootTextReader, makeRootJoiner } from './lib/script-utils.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -76,7 +81,7 @@ const INDEX_PATH = 'packages/app/src/index.ts'
  * 且 'portal-converge' 在册于 CROSS_END_LEGS。
  * 对照证据由 scripts/tests/cross-end-landing-legs.test.mjs 钉(名字必须逐字出现在守护源里)。
  */
-export const CROSS_END_LEG = 'portal-converge'
+const CROSS_END_LEG = 'portal-converge'
 
 // ─── 写盘申报账本层(判据全在 lib/cross-end-landing-ledger.mjs,本文件只声明本腿自称名)
 const { worktreeBlobOid, landedOidMap, landedSkips, registerLandings } = crossEndLandingFor({
@@ -116,7 +121,17 @@ let landingInfo = { landing: 0 }
 
 const EP_RE = /['"`](\/api\/[A-Za-z0-9_./${}-]*)/g
 const KEY_RE = /\b(?:t|tt)\(\s*'([A-Za-z0-9_.-]+)'/g
-const GENERIC_NS = new Set(['common', 'app', 'nav', 'button', 'action', 'state', 'error', 'tip', 'toast'])
+const GENERIC_NS = new Set([
+  'common',
+  'app',
+  'nav',
+  'button',
+  'action',
+  'state',
+  'error',
+  'tip',
+  'toast',
+])
 
 const normEp = (u) => u.replace(/\$\{[^}]*\}/g, ':x').replace(/\/+$/, '')
 const endpointsOf = (text) => {
@@ -142,13 +157,17 @@ const jaccard = (a, b) => {
   return i / (a.size + b.size - i)
 }
 /** 复数/单数归一:只处理跨端命名最常见的 -s/-es 分歧 */
-const stem = (t) => t.replace(/(?:ies)$/, 'y').replace(/(?:ses|xes|ches|shes)$/, 's').replace(/s$/, '')
+const stem = (t) =>
+  t
+    .replace(/(?:ies)$/, 'y')
+    .replace(/(?:ses|xes|ches|shes)$/, 's')
+    .replace(/s$/, '')
 
 /**
  * 端点重叠强度 —— ① web→RN 主判据与 ①b 渲染复判**共用这一条阈值**(§0.6)。
  * 阈值两处各写一遍的话,日后收紧一处就会造出"主判据不收、复判却收"的假翻案。
  */
-export const epOverlapStrong = (jac, n) => jac >= 0.5 || n >= 2
+const epOverlapStrong = (jac, n) => jac >= 0.5 || n >= 2
 
 /**
  * 渲染推翻候选的语义打分(纯函数)。为什么必须再过这一道:对账尺写明了反例 ——
@@ -156,10 +175,15 @@ export const epOverlapStrong = (jac, n) => jac >= 0.5 || n >= 2
  * 按名称翻案会把两条语义并成一条,那比留着当缺口更坏。
  * 名称/渲染只证明"这屏确被 RN 接线",端点交集才证明"两边取的是同一批数据"。
  */
-export function scoreRenderCandidate(webEps, screenEps) {
+function scoreRenderCandidate(webEps, screenEps) {
   const jac = jaccard(webEps, screenEps)
   const list = common(webEps, screenEps)
-  return { jac, n: list.length, strong: epOverlapStrong(jac, list.length), sample: list.slice(0, 3) }
+  return {
+    jac,
+    n: list.length,
+    strong: epOverlapStrong(jac, list.length),
+    sample: list.slice(0, 3),
+  }
 }
 
 /**
@@ -168,13 +192,18 @@ export function scoreRenderCandidate(webEps, screenEps) {
  * 端点为空)。这时按「专有 i18n 命名空间命中 ∧ 专有键重合 ≥2」裁,通用键(common/app/nav/…)整批排除。
  * 阈值与小程序那一维同源(§0.6):两处各写一遍必然漂移,故那一维也改调本函数。
  */
-export function keyEvidence(screenKeys, pageKeys) {
+function keyEvidence(screenKeys, pageKeys) {
   const isGeneric = (k) => GENERIC_NS.has(nsOf(k))
   const sns = new Set([...screenKeys].map(nsOf).filter((n) => !GENERIC_NS.has(n)))
   const pns = new Set([...pageKeys].map(nsOf).filter((n) => !GENERIC_NS.has(n)))
   const nsHit = [...sns].filter((n) => pns.has(n))
   const keyCommon = common(screenKeys, pageKeys).filter((k) => !isGeneric(k))
-  return { nsHit, keyCommonN: keyCommon.length, strong: nsHit.length > 0 && keyCommon.length >= 2, sample: keyCommon.slice(0, 4) }
+  return {
+    nsHit,
+    keyCommonN: keyCommon.length,
+    strong: nsHit.length > 0 && keyCommon.length >= 2,
+    sample: keyCommon.slice(0, 4),
+  }
 }
 
 /**
@@ -185,8 +214,13 @@ export function keyEvidence(screenKeys, pageKeys) {
 function selfTestRender() {
   const S = (a) => new Set(a)
   const cases = []
-  const P = (name, pass, got = '') => cases.push({ name, pass: !!pass, got: String(got).slice(0, 120) })
-  P('R1 同集 ⇒ 过闸(jac=1)', scoreRenderCandidate(S(['/a/b', '/c/d']), S(['/a/b', '/c/d'])).strong === true, '')
+  const P = (name, pass, got = '') =>
+    cases.push({ name, pass: !!pass, got: String(got).slice(0, 120) })
+  P(
+    'R1 同集 ⇒ 过闸(jac=1)',
+    scoreRenderCandidate(S(['/a/b', '/c/d']), S(['/a/b', '/c/d'])).strong === true,
+    '',
+  )
   P(
     'R2 完全不相交 ⇒ 不过闸(门头注那型同名异义,不许按名字并档)',
     (() => {
@@ -198,18 +232,34 @@ function selfTestRender() {
   P(
     'R3 jac<0.5 但交集 ≥2 ⇒ 过闸(与 ① 主判据同式)',
     (() => {
-      const r = scoreRenderCandidate(S(['/x/a', '/x/b', '/x/c', '/x/d', '/x/e']), S(['/x/a', '/x/b', '/y/1', '/y/2', '/y/3', '/y/4']))
+      const r = scoreRenderCandidate(
+        S(['/x/a', '/x/b', '/x/c', '/x/d', '/x/e']),
+        S(['/x/a', '/x/b', '/y/1', '/y/2', '/y/3', '/y/4']),
+      )
       return r.strong === true && r.jac < 0.5
     })(),
     '',
   )
-  P('R4 一侧空集 ⇒ 不过闸(取不到证据不能读成"证据支持")', scoreRenderCandidate(S(['/a']), new Set()).strong === false, '')
-  P('R5 交集样本 ≤3 条(出账可读,不灌整集)', scoreRenderCandidate(S(['/a', '/b', '/c', '/d']), S(['/a', '/b', '/c', '/d'])).sample.length === 3, '')
+  P(
+    'R4 一侧空集 ⇒ 不过闸(取不到证据不能读成"证据支持")',
+    scoreRenderCandidate(S(['/a']), new Set()).strong === false,
+    '',
+  )
+  P(
+    'R5 交集样本 ≤3 条(出账可读,不灌整集)',
+    scoreRenderCandidate(S(['/a', '/b', '/c', '/d']), S(['/a', '/b', '/c', '/d'])).sample.length ===
+      3,
+    '',
+  )
   // 文案证据这一型:通用键(common.*/nav.*)整批排除,否则任意两页都会因"确定/取消"被判成同物。
   P(
     'R8 文案证据:专有 ns 命中 ∧ 专有键 ≥2 ⇒ 过闸;只有通用键 ⇒ 不过闸',
-    keyEvidence(S(['favorites.title', 'favorites.empty', 'common.ok']), S(['favorites.title', 'favorites.empty', 'common.cancel'])).strong === true &&
-      keyEvidence(S(['common.ok', 'common.cancel']), S(['common.ok', 'common.no'])).strong === false,
+    keyEvidence(
+      S(['favorites.title', 'favorites.empty', 'common.ok']),
+      S(['favorites.title', 'favorites.empty', 'common.cancel']),
+    ).strong === true &&
+      keyEvidence(S(['common.ok', 'common.cancel']), S(['common.ok', 'common.no'])).strong ===
+        false,
     '',
   )
   P(
@@ -220,12 +270,23 @@ function selfTestRender() {
   // 形状锁:阈值字面量全文件只许出现在 epOverlapStrong 那一处。**必须先剥注释**再数 ——
   // 本文件头注与上面的理由注释里就写着这条阈值,不剥会把散文算成用量(实测就是这样误判过一次)。
   const srcText = maskComments(readFileSync(new URL(import.meta.url), 'utf8')).replace(/\s+/g, ' ')
-  const litCount = (srcText.match(/jac >= 0\.5 \|\| n >= 2/g) || []).length + (srcText.match(/jac >= 0\.5 \|\| list\.length >= 2/g) || []).length
+  const litCount =
+    (srcText.match(/jac >= 0\.5 \|\| n >= 2/g) || []).length +
+    (srcText.match(/jac >= 0\.5 \|\| list\.length >= 2/g) || []).length
   P('R6 端点阈值全文件只一处实现(§0.6 单一真相源)', litCount === 1, `实测 ${litCount} 处`)
-  P('R7 渲染复判的改判行必须显式点名取代旧 gap 行(不顺手扩大 aligned 覆盖面)', /dropStatus: 'gap'/.test(srcText), '')
-  for (const c of cases) console.log(`${c.pass ? '✓' : '✗'} ${c.name}${c.pass ? '' : ` —— ${c.got}`}`)
+  P(
+    'R7 渲染复判的改判行必须显式点名取代旧 gap 行(不顺手扩大 aligned 覆盖面)',
+    /dropStatus: 'gap'/.test(srcText),
+    '',
+  )
+  for (const c of cases)
+    console.log(`${c.pass ? '✓' : '✗'} ${c.name}${c.pass ? '' : ` —— ${c.got}`}`)
   const bad = cases.filter((c) => !c.pass).length
-  console.log(bad === 0 ? `渲染复判自检 ${cases.length}/${cases.length} 通过` : `渲染复判自检 ${cases.length - bad}/${cases.length} 通过`)
+  console.log(
+    bad === 0
+      ? `渲染复判自检 ${cases.length}/${cases.length} 通过`
+      : `渲染复判自检 ${cases.length - bad}/${cases.length} 通过`,
+  )
   process.exit(bad === 0 ? 0 : 1)
 }
 if (argv.includes('--self-test')) selfTestRender()
@@ -285,13 +346,15 @@ for (const r of rn) {
   }
 }
 const indexText = cov.faceRead(FACE, INDEX_PATH) || ''
-const isExported = (name) => new RegExp(`export\\s*(?:\\{[^}]*\\b${name}\\b|\\*\\s*from)`).test(indexText)
+const isExported = (name) =>
+  new RegExp(`export\\s*(?:\\{[^}]*\\b${name}\\b|\\*\\s*from)`).test(indexText)
 
 // ---------- ① web → RN ----------
 /** 某共享屏的端点集 = 其符号归属文件的端点并集(① 主判据与 ①b 渲染复判同一份,§0.6) */
 function screenEpsOf(s) {
   const ep = new Set()
-  for (const f of symbolOwners.get(s.name) || []) for (const e of endpointsOf(cov.faceRead(FACE, f) || '')) ep.add(e)
+  for (const f of symbolOwners.get(s.name) || [])
+    for (const e of endpointsOf(cov.faceRead(FACE, f) || '')) ep.add(e)
   return ep
 }
 /**
@@ -301,7 +364,8 @@ function screenEpsOf(s) {
  */
 function screenKeysOf(s) {
   const sk = keysOf(cov.faceRead(FACE, s.spec))
-  for (const f of symbolOwners.get(s.name) || []) for (const k of keysOf(cov.faceRead(FACE, f) || '')) sk.add(k)
+  for (const f of symbolOwners.get(s.name) || [])
+    for (const k of keysOf(cov.faceRead(FACE, f) || '')) sk.add(k)
   return sk
 }
 
@@ -349,7 +413,14 @@ if (!only || only === 'web-rn') {
       if (!exact && !subStrong) continue
       const score = jac + (exact ? 0.5 : 0)
       if (!best || score > best.score) {
-        best = { score, shared: s.spec, nameHit: st.filter((t) => rTokens.includes(t)), jac, n, commonEps: common(eps, sep) }
+        best = {
+          score,
+          shared: s.spec,
+          nameHit: st.filter((t) => rTokens.includes(t)),
+          jac,
+          n,
+          commonEps: common(eps, sep),
+        }
       }
     }
     if (best) webCandidates.push({ web: route, ...best })
@@ -374,21 +445,28 @@ let renderUnjudged = ''
 if (convergeRender) {
   let cands = null
   try {
-    const out = execFileSync(process.execPath, [R('scripts/check-web-rn-screen-parity.mjs'), '--json'], {
-      cwd: ROOT,
-      encoding: 'utf8',
-      maxBuffer: 1 << 26,
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
+    const out = execFileSync(
+      process.execPath,
+      [R('scripts/check-web-rn-screen-parity.mjs'), '--json'],
+      {
+        cwd: ROOT,
+        encoding: 'utf8',
+        maxBuffer: 1 << 26,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
     cands = JSON.parse(out).renderContradicted ?? null
   } catch (e) {
     renderUnjudged = `对账尺 --json 跑不通:${String(e?.message ?? e).slice(0, 150)}`
   }
-  if (cands === null && renderUnjudged === '') renderUnjudged = '对账尺没产出 renderContradicted 键 ⇒ 本维不判定'
+  if (cands === null && renderUnjudged === '')
+    renderUnjudged = '对账尺没产出 renderContradicted 键 ⇒ 本维不判定'
   if (cands !== null) {
     const routeRel = new Map(routes.map((r) => [r.route, r.rel]))
-    const gapRows = new Map(mapRows.filter((r) => r.status === 'gap' && r.web).map((r) => [r.web, r]))
+    const gapRows = new Map(
+      mapRows.filter((r) => r.status === 'gap' && r.web).map((r) => [r.web, r]),
+    )
     for (const c of cands) {
       if (!gapRows.has(c.web)) continue
       const rel = routeRel.get(c.web)
@@ -397,7 +475,10 @@ if (convergeRender) {
       const s = shared.find((x) => x.spec === spec)
       const webEps = endpointsOf(rel ? cov.faceRead(FACE, rel) || '' : '')
       if (!s) {
-        renderRefused.push({ web: c.web, why: `渲染证据里的屏不在共享屏枚举面:${spec || '(解不出 renderer)'} ⇒ 不翻案` })
+        renderRefused.push({
+          web: c.web,
+          why: `渲染证据里的屏不在共享屏枚举面:${spec || '(解不出 renderer)'} ⇒ 不翻案`,
+        })
         continue
       }
       const sep = screenEpsOf(s)
@@ -513,7 +594,6 @@ if (!only || only === 'miniapp') {
   }
 }
 
-
 // ---------- ③ 子代理提案通道(判定权在证据,校验与写盘在中心) ----------
 // `--proposals=<文件或目录>`:读子代理产出的判定 JSON,逐条过结构校验闸,合格才落地。
 // 小程序档 verdict=declare 需 6 条同时成立:shared 在 HEAD 存在 ∧ 符号在 packages/app/src/index.ts 有导出
@@ -553,7 +633,11 @@ function structuredExtras(it, refuse) {
       refuse('data.evidence 缺失或不足以定位(需 ≥8 字,形如 文件:行)')
       return null
     }
-    out.data = { kind: d.kind.trim(), via: typeof d.via === 'string' ? d.via : undefined, evidence: d.evidence.trim() }
+    out.data = {
+      kind: d.kind.trim(),
+      via: typeof d.via === 'string' ? d.via : undefined,
+      evidence: d.evidence.trim(),
+    }
     if (typeof d.webEvidence === 'string' && d.webEvidence.trim().length >= 8)
       out.data.webEvidence = d.webEvidence.trim()
   }
@@ -572,9 +656,12 @@ function structuredExtras(it, refuse) {
 }
 if (proposalsArg) {
   const target = resolve(ROOT, proposalsArg.slice('--proposals='.length))
-  const files = existsSync(target) && statSync(target).isDirectory()
-    ? readdirSync(target).filter((f) => f.endsWith('.json')).map((f) => join(target, f))
-    : [target]
+  const files =
+    existsSync(target) && statSync(target).isDirectory()
+      ? readdirSync(target)
+          .filter((f) => f.endsWith('.json'))
+          .map((f) => join(target, f))
+      : [target]
   const headMirrored = new Set()
   for (const p of mp) for (const s of cov.mirroredSpecs(p)) headMirrored.add(s)
   const regPairs = new Set(registry.entries.map((e) => `${e.shared}::${e.miniapp}`))
@@ -584,7 +671,8 @@ if (proposalsArg) {
   const webRouteSet = new Set(routes.map((r) => r.route))
   // 跳过集不认门户推翻的在册判定:台账说「不承载/零承载」而 web-portal.ts 说承载 ⇒ 那句已过期,
   // 留着它 = 这条路由被自动登记链永久跳过,再也不会被重判(假判定的危害不是数字,是它锁死了重判)。
-  const notPortalCarried = (r) => !(portalCarried?.has(r.web) && (r.status === 'gap' || r.status === 'excluded'))
+  const notPortalCarried = (r) =>
+    !(portalCarried?.has(r.web) && (r.status === 'gap' || r.status === 'excluded'))
   const registeredExcluded = new Set(
     mapRows.filter((r) => r.status === 'excluded' && notPortalCarried(r)).map((r) => r.web),
   )
@@ -643,7 +731,10 @@ if (proposalsArg) {
           refuse(`符号 ${s.name} 未在 packages/app/src/index.ts 导出(R1 必红)`)
           continue
         }
-        if (!rnByRel.has(it.rn) || !namedImports(cov.faceRead(FACE, it.rn) || '', '@ihui/rn-app').includes(s.name)) {
+        if (
+          !rnByRel.has(it.rn) ||
+          !namedImports(cov.faceRead(FACE, it.rn) || '', '@ihui/rn-app').includes(s.name)
+        ) {
           refuse(`rn 腿不成立:${String(it.rn)} 不存在或没 import ${s.name}`)
           continue
         }
@@ -666,21 +757,34 @@ if (proposalsArg) {
           continue
         }
         if (verdictIndex.get(s.spec)?.verdict === 'missing') {
-          refuse('判定台账已裁「缺页待造」⇒ 该屏要的是新造一页,不给既有同名路由补声明(交 land-cross-end-shell-pages)')
+          refuse(
+            '判定台账已裁「缺页待造」⇒ 该屏要的是新造一页,不给既有同名路由补声明(交 land-cross-end-shell-pages)',
+          )
           continue
         }
-        proposals.miniapp.push({ shared: s.spec, rn: it.rn, miniapp: page.route, file: page.file, evidence: ev })
+        proposals.miniapp.push({
+          shared: s.spec,
+          rn: it.rn,
+          miniapp: page.route,
+          file: page.file,
+          evidence: ev,
+        })
       } else if (it.web) {
         // web 档
         if (ev.trim().length < 10) {
           refuse('note/reason 少于 10 字,拒')
           continue
-        }        if (it.verdict === 'gap') {
+        }
+        if (it.verdict === 'gap') {
           if (!webRouteSet.has(it.web)) {
             refuse(`web 键不在路由集:${String(it.web)}`)
             continue
           }
-          if (registeredWeb.has(it.web) || registeredExcluded.has(it.web) || registeredGap.has(it.web)) {
+          if (
+            registeredWeb.has(it.web) ||
+            registeredExcluded.has(it.web) ||
+            registeredGap.has(it.web)
+          ) {
             refuse('该路由已有判定登记(aligned/excluded/gap)')
             continue
           }
@@ -700,7 +804,11 @@ if (proposalsArg) {
             refuse(`web 键不在路由集:${String(it.web)}`)
             continue
           }
-          if (registeredWeb.has(it.web) || registeredExcluded.has(it.web) || registeredGap.has(it.web)) {
+          if (
+            registeredWeb.has(it.web) ||
+            registeredExcluded.has(it.web) ||
+            registeredGap.has(it.web)
+          ) {
             refuse('该路由已有判定登记(aligned/excluded/gap)')
             continue
           }
@@ -725,7 +833,11 @@ if (proposalsArg) {
             refuse(`web 键不在路由集:${String(it.web)}`)
             continue
           }
-          if (registeredExcluded.has(it.web) || registeredWeb.has(it.web) || registeredGap.has(it.web)) {
+          if (
+            registeredExcluded.has(it.web) ||
+            registeredWeb.has(it.web) ||
+            registeredGap.has(it.web)
+          ) {
             refuse('该路由/段已有判定登记(aligned/excluded/gap)')
             continue
           }
@@ -760,7 +872,8 @@ function insertMarker(rel, spec) {
   if (head === null) return { done: false, why: 'HEAD 面取不到该页' }
   const work = safeRead(rel)
   if (work !== null) {
-    if (hasMirrorMarker(work)) return { done: false, why: '工作树副本已含镜像标记(他席声明,不覆盖)' }
+    if (hasMirrorMarker(work))
+      return { done: false, why: '工作树副本已含镜像标记(他席声明,不覆盖)' }
     const headLines = new Set(head.split('\n'))
     const extra = work.split('\n').filter((l) => l.trim() !== '' && !headLines.has(l))
     if (extra.length > 0)
@@ -824,7 +937,10 @@ function appendMapRows(rows, opt = {}) {
   const keep = (r) => {
     try {
       const o = JSON.parse(r.raw)
-      return !(supersedeWebs.has(o.web) && o.status !== 'portal') && !dropPairs.has(`${o.web}::${o.status}`)
+      return (
+        !(supersedeWebs.has(o.web) && o.status !== 'portal') &&
+        !dropPairs.has(`${o.web}::${o.status}`)
+      )
     } catch {
       return true
     }
@@ -953,9 +1069,7 @@ const workMapRows = (() => {
   try {
     return parseMapRows(readFileSync(R(MAP_PATH), 'utf8'))
   } catch (e) {
-    portalUndet.push(
-      `工作树台账取不到(${MAP_PATH}):${String(e?.message ?? e).slice(0, 120)}`,
-    )
+    portalUndet.push(`工作树台账取不到(${MAP_PATH}):${String(e?.message ?? e).slice(0, 120)}`)
     return []
   }
 })()
@@ -969,8 +1083,7 @@ const effectiveAnyWebs = effectiveSets.all
 if (convergePortal) {
   // 「门户表取不到」的口径归单源 lib(§0.6):本文件不再自己 push 一条重复的理由。
   // 登记表取不到则是本文件独有的一格(mapDetail 的 unreadable 判定),仍在这里点名。
-  if (mapDetail.unreadable)
-    portalUndet.push(mapDetail.why || `登记表取不到(${MAP_PATH})`)
+  if (mapDetail.unreadable) portalUndet.push(mapDetail.why || `登记表取不到(${MAP_PATH})`)
 }
 // 段级互斥清单:取尺子 evaluateMap 判好的那一份(§0.6 判据单源,本文件零复算射程)。
 let prefixItems = []
@@ -987,9 +1100,7 @@ if (convergePortal && portalUndet.length === 0) {
     portalUndetDetail.push(...(ev.prefixContradiction?.undetermined ?? []))
     prefixItems = ev.prefixContradiction?.items ?? []
   } catch (e) {
-    portalUndet.push(
-      `对账尺取不到段级互斥维:${String(e?.message ?? e).slice(0, 160)}`,
-    )
+    portalUndet.push(`对账尺取不到段级互斥维:${String(e?.message ?? e).slice(0, 160)}`)
   }
 }
 
@@ -1103,7 +1214,11 @@ if (applyMode) {
       // 只登记不写标 = 当场造红。
       if (stillLanded(file)) {
         // 工作树副本正是本腿上一轮登记在账、至今未动的产出 ⇒ 本轮已完成,不冒充「他席声明」
-        skipLandedRows.push({ shared, miniapp, why: `${file} 已登记待收编(工作树 blob 未动)⇒ 本轮跳过` })
+        skipLandedRows.push({
+          shared,
+          miniapp,
+          why: `${file} 已登记待收编(工作树 blob 未动)⇒ 本轮跳过`,
+        })
       } else skipped.push({ shared, miniapp, why: r.why })
       return
     }
@@ -1114,8 +1229,7 @@ if (applyMode) {
     const ev = []
     if (c.cand.keyStrong)
       ev.push(`i18n 命名空间 ${c.cand.nsHit.join('/')} 专有键 ${c.cand.keyCommonN} 条重合`)
-    if (c.cand.epStrong)
-      ev.push(`端点交集 ${c.cand.epCommon.join(',')} (jac ${c.cand.epJac})`)
+    if (c.cand.epStrong) ev.push(`端点交集 ${c.cand.epCommon.join(',')} (jac ${c.cand.epJac})`)
     land(c.cand.file, c.shared, c.rn, c.cand.miniapp, ev.join(' ; '))
   }
   for (const p of proposals.miniapp)
@@ -1128,7 +1242,9 @@ if (applyMode) {
     // 幂等跳过的那枚路由仍须清掉 HEAD 侧旧判定行(D1);取代不等于本批产出。
     supersedeWebs: portalSupersede,
   })
-  const addedReg = appendRegistry(regEntries.map(({ shared, rn, miniapp }) => ({ shared, rn, miniapp })))
+  const addedReg = appendRegistry(
+    regEntries.map(({ shared, rn, miniapp }) => ({ shared, rn, miniapp })),
+  )
   const verdictsWritten = recordVerdicts ? writeVerdicts(proposals.verdicts) : null
   // 批末申报:本批写了盘的全部路径逐枚实测 oid 进账本(落库交给「账本在册 ∧ blob 相符 ∧
   // 超静默期」的收编侧)。写了盘没登记上 ⇒ landingError 点名,结论行不冒成功。
@@ -1139,7 +1255,11 @@ if (applyMode) {
     registry: addedReg,
     skipped,
     verdicts: verdictsWritten,
-    fromProposals: { miniapp: proposals.miniapp.length, web: proposals.web.length, refused: proposals.refused.length },
+    fromProposals: {
+      miniapp: proposals.miniapp.length,
+      web: proposals.web.length,
+      refused: proposals.refused.length,
+    },
     landing: landingInfo.landing,
     skipLanded: skipLandedRows.length,
   }
@@ -1167,8 +1287,7 @@ console.log(
 )
 // 候选逐条点名(便于追责):这一腿现在会**自动**往台账里加 portal 行,
 // 谁被加、凭哪一族加的、让位给谁 —— 全部落在结论行后面那几行里(形状不碰上面那行契约)。
-for (const p of portalFamilies)
-  console.log(`   · 补 portal:${p.web} —— ${p.family}｜${p.detail}`)
+for (const p of portalFamilies) console.log(`   · 补 portal:${p.web} —— ${p.family}｜${p.detail}`)
 for (const s of portalSkips) console.log(`   · 让位:${s}`)
 for (const u of portalUndetDetail) console.log(`   · 尺子未判定:${u}`)
 // 渲染复判出账(与上一条同族):改判 / 留 gap(实测不重叠,附两侧条数)/ 未判定(一侧取不到,
@@ -1194,10 +1313,14 @@ for (const r of renderUndetermined) console.log(`   · 未判定:${r.web} ——
 if (jsonMode) {
   console.log(JSON.stringify(summary, null, 2))
 } else {
-  console.log(`取材面 ${FACE} | web 路由 ${routes.length} / 共享屏 ${shared.length} / 小程序页 ${mp.length}`)
+  console.log(
+    `取材面 ${FACE} | web 路由 ${routes.length} / 共享屏 ${shared.length} / 小程序页 ${mp.length}`,
+  )
   console.log(`\n① web→RN 可自动登记 ${summary.webRn.length} 条:`)
   for (const c of summary.webRn)
-    console.log(`  ${c.web}  →  ${c.rn}  (端点 ${c.commonEps} 条, jac ${c.jac}; 名称 ${c.nameHit.join('+')})`)
+    console.log(
+      `  ${c.web}  →  ${c.rn}  (端点 ${c.commonEps} 条, jac ${c.jac}; 名称 ${c.nameHit.join('+')})`,
+    )
   if (missingVerdictSkips.length > 0)
     console.log(
       `\n②′ 被裁决台账挡下 ${missingVerdictSkips.length} 对(该屏已裁「缺页待造」⇒ 交造页器,不认领既有同名页):\n  ${missingVerdictSkips.join('\n  ')}`,
@@ -1213,7 +1336,8 @@ if (jsonMode) {
     console.log(
       `\n③ 子代理提案 ${proposals.filesRead.reduce((n, f) => n + f.items, 0)} 条(读 ${proposals.filesRead.length} 个文件)→ 合格 小程序 ${summary.proposals.miniapp.length} / web ${summary.proposals.web.length} / 拒收 ${summary.proposals.refused.length}`,
     )
-    for (const p of summary.proposals.miniapp) console.log(`  [declare] ${p.shared}  →  ${p.miniapp}`)
+    for (const p of summary.proposals.miniapp)
+      console.log(`  [declare] ${p.shared}  →  ${p.miniapp}`)
     for (const w of summary.proposals.web)
       console.log(`  [${w.status}] ${w.web}${w.rn ? '  →  ' + w.rn : ''}`)
     for (const r of summary.proposals.refused.slice(0, 25))
@@ -1228,7 +1352,9 @@ if (jsonMode) {
     for (const s of summary.applied.skipped || [])
       console.log(`  [未落] ${s.shared} → ${s.miniapp}  原因:${s.why}`)
     if ((summary.applied.skipped || []).length > 0)
-      console.log(`  ↑ 这 ${summary.applied.skipped.length} 条只报数不进 registry(登记而无标记=门 128 R1 当场造红)`)
+      console.log(
+        `  ↑ 这 ${summary.applied.skipped.length} 条只报数不进 registry(登记而无标记=门 128 R1 当场造红)`,
+      )
     for (const s of skipLandedRows) console.log(`  [挂账] ${s.shared} → ${s.miniapp}  ${s.why}`)
   } else {
     console.log('\n(预演模式,未写盘,账本零登记;加 --apply 落地)')

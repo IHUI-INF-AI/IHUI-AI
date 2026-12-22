@@ -21,7 +21,7 @@ export type QuestionResponseAction = 'answer' | 'withdraw'
 export type QuestionResponseStatus = 'answered' | 'timeout' | 'withdrawn'
 
 /** 多题批里单题的答复(与 ai-service `answers[]` 同序同形;2026-12-14 上收自 web) */
-export interface QuestionSubAnswer {
+interface QuestionSubAnswer {
   id: string
   selectedOptionIds: string[]
   customText?: string

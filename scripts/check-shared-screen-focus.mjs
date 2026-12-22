@@ -15,9 +15,9 @@
  * 不证明真机焦点顺序、焦点陷阱的实际播报顺序,也不证明弹层关闭后焦点归还原触发器。
  * 退出码:0 通过 / 1 违规 / 2 未判定(目录缺失/扫到 0 文件)。
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { listTsxFiles, readJsxTag, maskComments } from './lib/scan-utils.mjs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -29,7 +29,7 @@ const listFiles = listTsxFiles
 /**
  * @param {{ dir?: string }} [opts]
  */
-export function checkSharedScreenFocus(opts = {}) {
+function checkSharedScreenFocus(opts = {}) {
   const dir = opts.dir ?? DEFAULT_DIR
   let files
   try {
@@ -76,14 +76,23 @@ export function checkSharedScreenFocus(opts = {}) {
       }
 
       if (/\baccessibilityViewIsModal\b/.test(child.tag)) modalView += 1
-      else violations.push({ file, line, kind: 'modal-content-without-modal-view', snippet: tagLine })
+      else
+        violations.push({ file, line, kind: 'modal-content-without-modal-view', snippet: tagLine })
 
       if (/\bonAccessibilityEscape\s*=/.test(child.tag)) escape += 1
       else violations.push({ file, line, kind: 'modal-content-without-escape', snippet: tagLine })
     }
   }
 
-  return { ok: violations.length === 0, files: files.length, modals, requestClose, modalView, escape, violations }
+  return {
+    ok: violations.length === 0,
+    files: files.length,
+    modals,
+    requestClose,
+    modalView,
+    escape,
+    violations,
+  }
 }
 
 function main() {
@@ -100,7 +109,8 @@ function main() {
     console.error(
       `[shared-screen-focus] ❌ files=${result.files} modals=${result.modals} requestClose=${result.requestClose} modalView=${result.modalView} escape=${result.escape} violations=${result.violations.length} ${JSON.stringify(byKind)}`,
     )
-    for (const v of result.violations.slice(0, 60)) console.error(`  ${v.file}:${v.line} ${v.kind} ${v.snippet ?? ''}`)
+    for (const v of result.violations.slice(0, 60))
+      console.error(`  ${v.file}:${v.line} ${v.kind} ${v.snippet ?? ''}`)
     process.exit(1)
   }
   console.log(

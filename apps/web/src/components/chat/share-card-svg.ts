@@ -7,8 +7,6 @@
 // 本文件只负责生成 SVG 字符串(纯函数,可单测);下载流程由 conversation-export 驱动。
 import { escapeXml } from '@ihui/shared/utils/xml-escape'
 
-export { escapeXml }
-
 // 固定 720×360,字体 fallback 系统栈,中文按估算宽度逐字截断,文本统一转义 &<>。
 
 export const SHARE_CARD_WIDTH = 720

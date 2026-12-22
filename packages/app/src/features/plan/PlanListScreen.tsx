@@ -25,7 +25,7 @@ export interface PlanListRow {
   stats: PlanProgressStats
 }
 
-export interface PlanListScreenProps {
+interface PlanListScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

@@ -29,8 +29,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const PURITY_ROOTS = ['packages/app/src/features/', 'packages/app/src/components/']
-export const PURITY_LEDGER_REL = 'scripts/data/shared-layer-platform-purity.jsonl'
-export const PURITY_SIGNALS = [
+const PURITY_LEDGER_REL = 'scripts/data/shared-layer-platform-purity.jsonl'
+const PURITY_SIGNALS = [
   ['rpx', /[-0-9.]rpx/g],
   ['cssVar', /var\(--/g],
   ['hoverClass', /\bhoverClass\b/g],

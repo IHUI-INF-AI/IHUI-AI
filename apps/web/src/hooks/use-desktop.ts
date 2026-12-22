@@ -26,8 +26,6 @@ import {
   setTrayAlwaysVisible,
   resetWindowState,
   sendDesktopNotification,
-  getSystemTheme,
-  onSystemThemeChange,
   setTrayStatus,
   setCaptionButtonTheme,
   type DesktopAppInfo,
@@ -323,35 +321,6 @@ export function useDesktop() {
  *
  * 注意:onSystemThemeChange 返回同步清理函数 `() => void`,非 Promise。
  */
-export function useSystemTheme(): 'light' | 'dark' | null {
-  const [systemTheme, setSystemTheme] = React.useState<'light' | 'dark' | null>(null)
-  const ipcReady = useTauriIpcReady()
-
-  React.useEffect(() => {
-    if (!ipcReady) return
-    let cancelled = false
-
-    // 挂载时一次性获取当前系统主题
-    void getSystemTheme()
-      .then((theme) => {
-        if (cancelled) return
-        if (theme) setSystemTheme(theme)
-      })
-      .catch(() => {})
-
-    // 监听 OS 主题切换事件(onSystemThemeChange 返回同步清理函数)
-    const unlisten = onSystemThemeChange((theme) => {
-      setSystemTheme(theme)
-    })
-
-    return () => {
-      cancelled = true
-      unlisten()
-    }
-  }, [ipcReady])
-
-  return systemTheme
-}
 
 /**
  * useDesktopCaptionTheme — 把网页顶栏的深浅**上报给原生窗控按钮**(2026-10-26 立)

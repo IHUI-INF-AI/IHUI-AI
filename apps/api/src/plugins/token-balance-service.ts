@@ -159,7 +159,12 @@ async function deductWalletTokens(input: {
           balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${amount}`,
           updatedAt: new Date(),
         })
-        .where(and(eq(zhihuiValueAccounts.userId, userId), sql`${zhihuiValueAccounts.balanceCents} >= ${amount}`))
+        .where(
+          and(
+            eq(zhihuiValueAccounts.userId, userId),
+            sql`${zhihuiValueAccounts.balanceCents} >= ${amount}`,
+          ),
+        )
         .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
 
       if (updated.length === 0) {
@@ -195,7 +200,7 @@ async function deductWalletTokens(input: {
  * 读取用户钱包真实余额(主库)。
  * 预检必须走主库:副本延迟会让「余额为 0 的用户」在预检时看到旧余额而放行。
  */
-export async function getWalletBalance(userId: string): Promise<number> {
+async function getWalletBalance(userId: string): Promise<number> {
   const [row] = await db
     .select({ balanceCents: zhihuiValueAccounts.balanceCents })
     .from(zhihuiValueAccounts)
@@ -256,7 +261,12 @@ export async function settleWalletUsage(input: {
         balanceCents: sql`${zhihuiValueAccounts.balanceCents} - ${deducted}`,
         updatedAt: new Date(),
       })
-      .where(and(eq(zhihuiValueAccounts.userId, userId), sql`${zhihuiValueAccounts.balanceCents} >= ${deducted}`))
+      .where(
+        and(
+          eq(zhihuiValueAccounts.userId, userId),
+          sql`${zhihuiValueAccounts.balanceCents} >= ${deducted}`,
+        ),
+      )
       .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
 
     if (updated.length === 0) {
@@ -473,5 +483,5 @@ declare module 'fastify' {
   }
 }
 
-export { type TokenBalanceService, type TokenBalanceInfo }
+export { type TokenBalanceService }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

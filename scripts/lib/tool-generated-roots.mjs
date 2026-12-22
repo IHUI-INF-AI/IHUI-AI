@@ -23,7 +23,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-export const LEDGER_REL = 'scripts/data/watermark-tool-generated.json'
+const LEDGER_REL = 'scripts/data/watermark-tool-generated.json'
 
 export class ToolLedgerUnavailable extends Error {}
 

@@ -72,16 +72,16 @@ import { STATIC_T_RE, headScannableRels } from './_i18n-scan-helpers.mjs'
 import { pickByPath } from './lib/rn-carried-keys.mjs'
 
 /** 实测工作树 blob 的 oid;取不到返回 null(调用方不得把 null 当"已核验")。命令借单源 gitRaw。 */
-export const worktreeBlobOid = worktreeBlobOidFor
+const worktreeBlobOid = worktreeBlobOidFor
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const ROOT = resolve(HERE, '..')
+const ROOT = resolve(HERE, '..')
 
-export const CROSS_END_LEG = 'miniapp-message-keys'
-export const LANGS = Object.freeze(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
+const CROSS_END_LEG = 'miniapp-message-keys'
+const LANGS = Object.freeze(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
 /** 基准侧优先序:RN 包(共享屏文案的出生地)→ shared → web。取到即停,逐字搬。 */
-export const BASELINE_PACKS = Object.freeze(['mobile-rn', 'shared', 'web'])
-export const TARGET_PACK = 'miniapp-taro'
+const BASELINE_PACKS = Object.freeze(['mobile-rn', 'shared', 'web'])
+const TARGET_PACK = 'miniapp-taro'
 
 const packRel = (pack, lang) => `packages/i18n/messages/${pack}/${lang}.json`
 
@@ -91,7 +91,7 @@ const packRel = (pack, lang) => `packages/i18n/messages/${pack}/${lang}.json`
  * 搬运面 = 基准侧该命名空间的**整块内容**。这不是偷懒:packAbsent 的定义就是"那一屏全部文案
  * 取不到",而"哪些键属于该屏"属尺子的取词判据,本层重算一遍 = 第二份真相源(§0.6 禁)。
  */
-export function needsFromFidelity(fidelityJson) {
+function needsFromFidelity(fidelityJson) {
   const rows = Array.isArray(fidelityJson?.rows) ? fidelityJson.rows : []
   const set = new Set()
   for (const r of rows) for (const ns of r.packAbsent || []) set.add(ns)
@@ -103,7 +103,7 @@ export function needsFromFidelity(fidelityJson) {
  * 后者补的是本尺的一处盲区:packAbsent 只判**顶层命名空间存在性**,已有块里少了某一枚键
  * 它照报绿 ⇒ 端内页面接了共享键却取不到词(2026-11-03 实测 modelEdit.readOnlyHint 即此型)。
  */
-export function planMoves(items, readPack) {
+function planMoves(items, readPack) {
   const moves = []
   const unresolvable = []
   for (const item of items) {
@@ -161,7 +161,7 @@ export function planMoves(items, readPack) {
  *   declared    —— 已在落点账本以本腿名申报、且申报 blob 逐字等于当前工作树 blob 的语言
  *   ledgerError —— 账本读不出 ⇒ 一律未判定(取不到不猜)
  */
-export function classifyNoop({ needs, present, declared, ledgerError }) {
+function classifyNoop({ needs, present, declared, ledgerError }) {
   if (ledgerError) return { state: 'undetermined', exit: 2, named: [`账本取不到:${ledgerError}`] }
   if (!needs.length) return { state: 'clean', exit: 0, named: [] }
   const missing = []
@@ -185,7 +185,7 @@ export function classifyNoop({ needs, present, declared, ledgerError }) {
 }
 
 /** 从账本正文里挑出「本腿为该语言申报过、且 oid 逐字等于当前工作树 blob」的语言。 */
-export function declaredLangsFromLedger({ rows, leg = CROSS_END_LEG, oidByLang, targetPack = TARGET_PACK }) {
+function declaredLangsFromLedger({ rows, leg = CROSS_END_LEG, oidByLang, targetPack = TARGET_PACK }) {
   const out = []
   for (const [lang, oid] of Object.entries(oidByLang ?? {})) {
     if (!oid) continue
@@ -196,7 +196,7 @@ export function declaredLangsFromLedger({ rows, leg = CROSS_END_LEG, oidByLang, 
 }
 
 /** 本端工作树副本是否已含该命名空间(对象在位即算;与还原度门的 packAbsent 同一档语义)。 */
-export function presentFaces(needs, readPack, targetPack = TARGET_PACK) {
+function presentFaces(needs, readPack, targetPack = TARGET_PACK) {
   const out = []
   for (const ns of needs)
     for (const lang of LANGS) {
@@ -207,7 +207,7 @@ export function presentFaces(needs, readPack, targetPack = TARGET_PACK) {
 }
 
 /** 把 --key ns.key(可重复)折成显式搬运项;形状不对当场拒绝,不静默忽略。 */
-export function parseKeyArgs(argv) {
+function parseKeyArgs(argv) {
   const byNs = new Map()
   const bad = []
   for (let i = 0; i < argv.length; i++) {
@@ -231,7 +231,7 @@ export function parseKeyArgs(argv) {
  * 在既有 JSON 文本里做最小插入:命名空间不存在 ⇒ 根对象末尾追加;存在 ⇒ 在该对象末尾追加键。
  * 返回 null = 插入点定位失败(调用方必须放弃该文件,不得整篇重排)。
  */
-export function insertIntoJson(text, ns, entries) {
+function insertIntoJson(text, ns, entries) {
   const rootClose = text.lastIndexOf('}')
   if (rootClose < 0) return null
   const body = text.slice(0, rootClose)
@@ -338,7 +338,7 @@ function defaultReadPack(pack, lang) {
  * 现读事实 ⇒ 交给纯裁决器。账本读不到一律按「取不到」交给 classifyNoop 的 ledgerError 分支,
  * 不回落另一个面、也不把"读不出"折成"没申报"(§0.4 同面同轮 / §0.3 不冒绿)。
  */
-export function judgeNoop(needs, { root = ROOT } = {}) {
+function judgeNoop(needs, { root = ROOT } = {}) {
   const present = presentFaces(needs, defaultReadPack)
   const ledger = readLanding({ face: 'worktree', root })
   if (!ledger.ok)
@@ -352,7 +352,7 @@ export function judgeNoop(needs, { root = ROOT } = {}) {
   })
 }
 
-export function runFidelityJson() {
+function runFidelityJson() {
   const script = join(HERE, 'check-miniapp-mirror-fidelity.mjs')
   try {
     const out = execFileSync(process.execPath, [script, '--json'], {
@@ -368,16 +368,16 @@ export function runFidelityJson() {
 }
 
 // ════════════════ code-fallback 面(2026-11-06 立;立因/边界/退出码裁决见文件头注)════════════════
-export const FACES = Object.freeze(['pack', 'code-fallback'])
-export const CROSS_END_LEG_CODE_FALLBACK = 'miniapp-code-fallback'
-export const CODE_FALLBACK_SCAN_TARGETS = Object.freeze(['apps/miniapp-taro/src'])
+const FACES = Object.freeze(['pack', 'code-fallback'])
+const CROSS_END_LEG_CODE_FALLBACK = 'miniapp-code-fallback'
+const CODE_FALLBACK_SCAN_TARGETS = Object.freeze(['apps/miniapp-taro/src'])
 /** 运行取词面 = 本端 ∪ shared(与还原度门 PACK_RELS 前两行同一语义;mobile-rn/web 只作基准侧)。 */
-export const RUNTIME_PACKS = Object.freeze([TARGET_PACK, 'shared'])
+const RUNTIME_PACKS = Object.freeze([TARGET_PACK, 'shared'])
 /** 哨兵键名:借既有 insertIntoJson 往"任意深度块末尾追加"时用的临时根包装(不会进真文件,复验不过即弃)。 */
 const FB_SENTINEL = 'IHUI_CODE_FB_ROOT'
 
 /** --face 取值判定(唯一一处;main 的未知旗扫描只免整旗误报,不复判合法性,§0.6)。 */
-export function parseFaceArg(argv) {
+function parseFaceArg(argv) {
   const given = argv.filter((a) => typeof a === 'string' && a.startsWith('--face='))
   if (given.length > 1 && new Set(given).size > 1)
     return { face: null, error: `--face 给了多个不同值(${given.join(' ')}),互斥不回落` }
@@ -393,7 +393,7 @@ export function parseFaceArg(argv) {
  * 为什么不算第二把尺:STATIC_T_RE / parsePathArg 只负责**定位与分类**,三家既有件都不解码转义;
  * 这一小段是把"已取到的字面量体"变成可与 JSON 值逐字节比较的字符串的必要收尾,无判定语义。
  */
-export function decodeStringLiteral(raw) {
+function decodeStringLiteral(raw) {
   const s = String(raw ?? '')
   let out = ''
   for (let i = 0; i < s.length; i++) {
@@ -445,7 +445,7 @@ export function decodeStringLiteral(raw) {
  * (仓内唯一"括号配平取实参"实现 —— 本仓记过"括号不配对读错"与"正则截行首身份",这里都不再犯)。
  * 未闭合串/模板串按串吞到行尾/EOF ⇒ 可能**少认**真命中,方向是保守不是冒拿。
  */
-export function extractCodeFallbackHits(text) {
+function extractCodeFallbackHits(text) {
   const hits = []
   const unresolvable = []
   if (typeof text !== 'string' || text === '') return { hits, unresolvable }
@@ -541,7 +541,7 @@ function appendIntoBlock(blockInner, pairs) {
  * 叶已存在(块/标量都算)⇒ skipped,绝不覆盖。返回 {ok,skipped,text} 或 {ok:false,why}。
  * 组合的全是本文件既有原语(locateBlock 族扫描 / matchCloseBrace / insertIntoJson),零第二台引擎。
  */
-export function insertLeafPath(text, dottedKey, value) {
+function insertLeafPath(text, dottedKey, value) {
   const segs = String(dottedKey ?? '').split('.')
   if (segs.length < 2 || segs.some((s) => s === ''))
     return { ok: false, why: `键形不是点分 ns.…leaf:${dottedKey}` }
@@ -597,7 +597,7 @@ export function insertLeafPath(text, dottedKey, value) {
  *   baselineHas    —— 基准侧 zh 有真译文 ⇒ 归默认面 --key 道(搬整句译文优于代码兜底串),本面不抢道;
  *   resolved       —— 运行面五语齐 ⇒ 与本型无关。
  */
-export function planCodeFallback({
+function planCodeFallback({
   items,
   readPack,
   onlyKeys = null,
@@ -747,7 +747,7 @@ export function planCodeFallback({
  * 任一 failed ⇒ 整文件不写(全有或全无,与默认面同一失效方向);写成功后才申报落点账本(具名腿)。
  * io 注入面仅供镜像测试(生产路径走默认 io:ownershipGate/atomicWriteFileSync/worktreeBlobOid/appendLanding)。
  */
-export function landCodeFallback({ moves, root = ROOT, io = null }) {
+function landCodeFallback({ moves, root = ROOT, io = null }) {
   const _io = io ?? {
     gate: ownershipGate({ root }),
     read: (rel) => readFileSync(join(root, rel), 'utf8'),
@@ -844,7 +844,7 @@ export function landCodeFallback({ moves, root = ROOT, io = null }) {
 }
 
 /** 结论行(形状锁:landing=/held=/ledger=/leg= 令牌齐备,与默认面同被派发体解析)。 */
-export function buildCodeFallbackVerdictLine({
+function buildCodeFallbackVerdictLine({
   landing,
   planned,
   held,

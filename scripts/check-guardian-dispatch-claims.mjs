@@ -57,7 +57,7 @@ const OTHER_SCRIPT_RE = /([A-Za-z0-9._-]+\.mjs)/g
 const NEG_RE = /未接|待接|尚未|不派发|无人派发|无人调度|不会派发|已废弃|不再|计划|TODO|预留|可选|前提|若|如果|愿意|没有\s*guardian\s*派发|零调用点/
 
 /** 头部注释区里的注释文本行(行号从 1 计;`/*`、`//`、`*` 前缀都认) */
-export function headerCommentTexts(src, limit = HEADER_LINES) {
+function headerCommentTexts(src, limit = HEADER_LINES) {
   const out = []
   const lines = String(src ?? '').split('\n')
   for (let i = 0; i < Math.min(lines.length, limit); i++) {

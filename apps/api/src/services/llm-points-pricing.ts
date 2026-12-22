@@ -34,7 +34,6 @@ export const LLM_COST_MARKUP = 3
 /** 任何模型的最低收费：0.1 积分/千 token（即 ¥1/百万 token）。 */
 const LLM_MIN_POINTS_PER_1K = 0.1
 /** 无成本价模型的结算兜底：30 积分/千 token（只用于上游已发生、又找不到定价的异步回调）。 */
-export const LLM_UNKNOWN_POINTS_PER_1K = 30
 
 export interface LlmPointsRates {
   /** 输入侧：积分/千 token */

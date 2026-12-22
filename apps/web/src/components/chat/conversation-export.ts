@@ -33,7 +33,7 @@ import { escapeHtmlLite as escapeHtml } from '@ihui/shared/utils/escape-html'
 type ExportRole = 'user' | 'assistant'
 
 /** 导出所需的最小消息结构(ChatMessage / ConversationMessage 均可结构化赋值) */
-export interface ExportMessage {
+interface ExportMessage {
   id: string
   role: string
   content: string

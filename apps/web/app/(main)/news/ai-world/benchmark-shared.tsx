@@ -69,7 +69,7 @@ export function RankBadge({ rank }: { rank: number }) {
   )
 }
 
-export function Tag({
+function Tag({
   children,
   tone = 'muted',
 }: {

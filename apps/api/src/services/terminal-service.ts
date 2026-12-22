@@ -946,7 +946,7 @@ export function listSessions(userId: string): TerminalSession[] {
 }
 
 /** 获取单个 session(校验 userId 归属) */
-export function getSession(sessionId: string, userId: string): PTYEntry | null {
+function getSession(sessionId: string, userId: string): PTYEntry | null {
   const entry = sessions.get(sessionId)
   if (!entry || entry.userId !== userId) return null
   return entry

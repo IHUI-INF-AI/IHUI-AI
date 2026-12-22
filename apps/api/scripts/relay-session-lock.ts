@@ -37,7 +37,7 @@ interface SessionLockHandle {
   release: () => void
 }
 
-export interface AcquireOptions {
+interface AcquireOptions {
   /** 陈旧判定:超过这个时长即视为残留锁(默认 30 分钟) */
   ttlMs?: number
   now?: Date

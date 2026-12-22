@@ -30,7 +30,7 @@ const ROOT = join(HERE, '..', '..')
 
 const SHA40 = /@[0-9a-f]{40}\b/
 
-export const CI_RULES = Object.freeze([
+const CI_RULES = Object.freeze([
   { id: 'unpinned-action', severity: 'high', re: /^\s*(?:-\s*)?uses:\s*[^@\s]+@[A-Za-z0-9._-]+/, message: 'action 未用 40 位 commit sha 固定', skipIf: (line) => SHA40.test(line) || /uses:\s*(?:\.\/|docker:\/\/)/.test(line) },
   { id: 'permissions-write-all', severity: 'critical', re: /permissions\s*:\s*write-all/i, message: 'permissions: write-all 把全部权限交出去' },
   { id: 'pwn-request', severity: 'critical', re: /pull_request_target/i, message: 'pull_request_target 触发（必须确认 checkout 的不是 PR 代码）' },
@@ -40,7 +40,7 @@ export const CI_RULES = Object.freeze([
   { id: 'pr-checkout-head', severity: 'high', re: /\bref\s*:\s*\$\{\{\s*github\.event\.pull_request\.head\.(?:sha|ref)\s*\}\}/i, message: '显式 checkout PR head（与 pull_request_target 组合即 pwn request）' },
 ])
 
-export function scanWorkflow(file, text) {
+function scanWorkflow(file, text) {
   const findings = []
   const lines = text.split(/\r?\n/)
   // run 块跟踪:只有 run 脚本里的插值才会被 shell 执行;`env:` 传递是安全写法,
@@ -107,5 +107,4 @@ function main() {
 const IS_MAIN = process.argv[1] && process.argv[1].endsWith('check-ci-supply-chain.mjs')
 if (IS_MAIN) process.exit(main())
 
-export const __test__ = { CI_RULES, scanWorkflow }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

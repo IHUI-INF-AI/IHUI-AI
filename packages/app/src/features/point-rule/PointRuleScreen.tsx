@@ -15,7 +15,6 @@ import { PageShell } from '../../components/PageShell'
 import { Refreshable, cardSurface } from '@ihui/ui-native'
 import { formatZhihui } from '@ihui/shared/utils/format'
 /** 积分规则/Props 类型 re-export(单一来源 @ihui/types) */
-export type { PointRuleItem, PointRuleScreenProps }
 
 /**
  * 积分规则共享屏 — props 注入式跨端组件

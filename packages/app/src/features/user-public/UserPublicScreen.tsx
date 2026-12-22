@@ -25,7 +25,7 @@ import { PageShell } from '../../components/PageShell'
  * GET /api/users/:id、GET /api/follows/:id/status、POST/DELETE /api/follows/:id、
  * POST /api/messages/conversations 全留在各端薄壳(与 UserFansScreen 同模式)。
  */
-export interface UserPublicView {
+interface UserPublicView {
   id: string
   nickname: string
   avatar?: string | null
@@ -33,13 +33,13 @@ export interface UserPublicView {
   createdAt?: string | null
 }
 
-export interface UserPublicStats {
+interface UserPublicStats {
   followingCount: number
   followersCount: number
   favoritesCount: number
 }
 
-export interface UserPublicScreenProps {
+interface UserPublicScreenProps {
   t: (key: string) => string
   colorScheme?: 'light' | 'dark'
   onBack: () => void

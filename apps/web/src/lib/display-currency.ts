@@ -147,7 +147,7 @@ export function setFxSnapshot(next: LiveFxRates | null): void {
   if (!hadSnapshot && next) notifyDisplayCurrencyChanged()
 }
 
-export function getFxSnapshot(): LiveFxRatesWithMeta | null {
+function getFxSnapshot(): LiveFxRatesWithMeta | null {
   return getCurrencyState().fxSnapshot
 }
 

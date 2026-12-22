@@ -43,10 +43,9 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { buildEntries, cssStepName, parseTokenTables } from './sync-css-tokens.mjs'
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { selectFace } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { listTierFiles, makeFaceTextFetcher } from './lib/scan-utils.mjs'
-import { fetchTextsFace } from './lib/face-reader.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -54,7 +53,10 @@ const argv = process.argv.slice(2)
 const jsonMode = argv.includes('--json')
 const quietMode = argv.includes('--quiet')
 const selfTest = argv.includes('--self-test')
-const faceSel = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree') })
+const faceSel = selectFace({
+  staged: argv.includes('--staged'),
+  worktree: argv.includes('--worktree'),
+})
 if (faceSel.error) {
   console.error(`❌ ${faceSel.error} ⇒ 未判定,不猜哪一个算`)
   process.exit(2)
@@ -69,12 +71,82 @@ const TYPOGRAPHY_REL = 'packages/design-tokens/src/typography.ts'
 const ELEVATION_REL = 'packages/design-tokens/src/elevation.ts'
 
 /** Tailwind v4 默认档(小程序产物引擎同源):这些键**不跟项目档表**。 */
-const TW_TEXT_KEYS = ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', '8xl', '9xl']
-const TW_SPACING_CLASSES = ['p', 'px', 'py', 'pt', 'pb', 'pl', 'pr', 'm', 'mx', 'my', 'mt', 'mb', 'ml', 'mr', 'gap', 'space-x', 'space-y', 'size', 'w', 'h', 'min-w', 'min-h', 'max-w', 'max-h', 'inset', 'top', 'right', 'bottom', 'left']
+const TW_TEXT_KEYS = [
+  'xs',
+  'sm',
+  'base',
+  'lg',
+  'xl',
+  '2xl',
+  '3xl',
+  '4xl',
+  '5xl',
+  '6xl',
+  '7xl',
+  '8xl',
+  '9xl',
+]
+const TW_SPACING_CLASSES = [
+  'p',
+  'px',
+  'py',
+  'pt',
+  'pb',
+  'pl',
+  'pr',
+  'm',
+  'mx',
+  'my',
+  'mt',
+  'mb',
+  'ml',
+  'mr',
+  'gap',
+  'space-x',
+  'space-y',
+  'size',
+  'w',
+  'h',
+  'min-w',
+  'min-h',
+  'max-w',
+  'max-h',
+  'inset',
+  'top',
+  'right',
+  'bottom',
+  'left',
+]
 /** 这几类属性是组件几何/定位,不是间距;不得用 spacing 档代偿(2026-12-06)。 */
-const DIMENSION_LITERAL_PROPS = new Set(['width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight', 'top', 'right', 'bottom', 'left'])
+const DIMENSION_LITERAL_PROPS = new Set([
+  'width',
+  'height',
+  'minWidth',
+  'minHeight',
+  'maxWidth',
+  'maxHeight',
+  'top',
+  'right',
+  'bottom',
+  'left',
+])
 /** 项目间距档名(与 SPACING_STEPS 键同源;此处只是类名的形状白名单,值仍从档表取)。 */
-const PROJECT_SPACING_KEYS = ['none', '2xs', 'xs', 'xs-loose', 'sm', 'sm-loose', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl']
+const PROJECT_SPACING_KEYS = [
+  'none',
+  '2xs',
+  'xs',
+  'xs-loose',
+  'sm',
+  'sm-loose',
+  'md',
+  'lg',
+  'xl',
+  '2xl',
+  '3xl',
+  '4xl',
+  '5xl',
+  '6xl',
+]
 const PROJECT_RADIUS_KEYS = ['xs', 'sm', 'md', 'lg', 'xl', '2xl']
 
 /**
@@ -110,12 +182,11 @@ function projectTextKeys(table) {
   return [...keys].sort((a, b) => b.length - a.length)
 }
 
-
 /**
  * 纯函数:从单文件正文里抽取四类计数。测试直接 import 它,不复制判据(§22c)。
  * 传入正文必须是**已剥注释**的代码面(`--self-test` 与调用方都走 maskComments)。
  */
-export function scanText(text, table) {
+function scanText(text, table) {
   const out = {
     textProject: 0,
     textDefault: 0,
@@ -151,7 +222,9 @@ export function scanText(text, table) {
     void m
     out.textProject++
   }
-  for (const m of text.matchAll(new RegExp(`\\btext-(${TW_TEXT_KEYS.map((k) => esc(k)).join('|')})\\b`, 'g'))) {
+  for (const m of text.matchAll(
+    new RegExp(`\\btext-(${TW_TEXT_KEYS.map((k) => esc(k)).join('|')})\\b`, 'g'),
+  )) {
     void m
     out.textDefault++
   }
@@ -166,12 +239,18 @@ export function scanText(text, table) {
   }
 
   // ── 间距:具名档类 / 默认数字档类 / rpx 字面量 ──
-  const projSpaceCls = new RegExp(`\\b(?:${TW_SPACING_CLASSES.map((c) => esc(c)).join('|')})-(${PROJECT_SPACING_KEYS.map((k) => esc(k)).join('|')})\\b`, 'g')
+  const projSpaceCls = new RegExp(
+    `\\b(?:${TW_SPACING_CLASSES.map((c) => esc(c)).join('|')})-(${PROJECT_SPACING_KEYS.map((k) => esc(k)).join('|')})\\b`,
+    'g',
+  )
   for (const m of text.matchAll(projSpaceCls)) {
     void m
     out.spaceProjectNamed++
   }
-  const defSpaceCls = new RegExp(`\\b(?:${TW_SPACING_CLASSES.map((c) => esc(c)).join('|')})-(\\d+(?:\\.\\d+)?)\\b`, 'g')
+  const defSpaceCls = new RegExp(
+    `\\b(?:${TW_SPACING_CLASSES.map((c) => esc(c)).join('|')})-(\\d+(?:\\.\\d+)?)\\b`,
+    'g',
+  )
   for (const m of text.matchAll(defSpaceCls)) {
     void m
     out.spaceDefaultNumeric++
@@ -183,7 +262,8 @@ export function scanText(text, table) {
   // `--text-*-line-height: 48rpx`,每档被误计 +1,共 +4 假裸字面量 ⇒ 302p mpTierLiteral
   // 600→602(其中 +4 误报,被后两枚真回收抵掉 −2)。断言把"前缀是连字符/字母数字"的伪属性名
   // 一律排除,只认真正的属性起始位(JS style 对象与顶层 CSS 属性)。
-  const litRe = /(?<![\w-])(padding|paddingHorizontal|paddingVertical|paddingTop|paddingBottom|paddingLeft|paddingRight|margin|marginTop|marginBottom|marginLeft|marginRight|marginHorizontal|marginVertical|gap|rowGap|columnGap|fontSize|lineHeight|width|height|minWidth|minHeight|maxWidth|maxHeight|top|right|bottom|left|borderRadius)\s*:\s*'?(\d+(?:\.\d+)?)rpx'?/g
+  const litRe =
+    /(?<![\w-])(padding|paddingHorizontal|paddingVertical|paddingTop|paddingBottom|paddingLeft|paddingRight|margin|marginTop|marginBottom|marginLeft|marginRight|marginHorizontal|marginVertical|gap|rowGap|columnGap|fontSize|lineHeight|width|height|minWidth|minHeight|maxWidth|maxHeight|top|right|bottom|left|borderRadius)\s*:\s*'?(\d+(?:\.\d+)?)rpx'?/g
   for (const m of text.matchAll(litRe)) {
     const prop = m[1]
     const px = Number(m[2]) / 2
@@ -199,25 +279,34 @@ export function scanText(text, table) {
     out.spaceLiteral++
     if (table.spacingPx.has(px)) {
       out.spaceLiteralHittable++
-      if (out.samples.spaceHittable.length < 5) out.samples.spaceHittable.push(`${prop}: ${m[2]}rpx → ${px}px`)
+      if (out.samples.spaceHittable.length < 5)
+        out.samples.spaceHittable.push(`${prop}: ${m[2]}rpx → ${px}px`)
     }
   }
 
   // ── 圆角:项目档类(rounded-xs..2xl 与项目档同名同值) ──
-  out.radiusProject += [...text.matchAll(new RegExp(`\\brounded-(${PROJECT_RADIUS_KEYS.map((k) => esc(k)).join('|')})\\b`, 'g'))].length
+  out.radiusProject += [
+    ...text.matchAll(
+      new RegExp(`\\brounded-(${PROJECT_RADIUS_KEYS.map((k) => esc(k)).join('|')})\\b`, 'g'),
+    ),
+  ].length
 
   // ── 阴影:项目档类 ──
   out.shadowProject += [...text.matchAll(/\bshadow-elevation-(?:none|sm|md|lg|xl)\b/g)].length
 
   // ── TS 档引用与 CSS 变量引用 ──
-  out.tsRefs += [...text.matchAll(/\b(?:taroSpacingFor|taroSpacing|taroType|taroElevation)\s*[.[]/g)].length
-  out.cssVarRefs += [...text.matchAll(/var\(\s*--(?:spacing|text|shadow-elevation)-[a-z0-9-]+/g)].length
+  out.tsRefs += [
+    ...text.matchAll(/\b(?:taroSpacingFor|taroSpacing|taroType|taroElevation)\s*[.[]/g),
+  ].length
+  out.cssVarRefs += [
+    ...text.matchAll(/var\(\s*--(?:spacing|text|shadow-elevation)-[a-z0-9-]+/g),
+  ].length
 
   return out
 }
 
 /** 汇总多个文件的计数。 */
-export function reduceCounts(list) {
+function reduceCounts(list) {
   const keys = [
     'textProject',
     'textDefault',
@@ -242,9 +331,16 @@ export function reduceCounts(list) {
       for (const s of c.samples[k]) if (samples[k].length < 5) samples[k].push(s)
     }
   }
-  const project = total.textProject + total.spaceProjectNamed + total.tsRefs + total.cssVarRefs + total.radiusProject + total.shadowProject
+  const project =
+    total.textProject +
+    total.spaceProjectNamed +
+    total.tsRefs +
+    total.cssVarRefs +
+    total.radiusProject +
+    total.shadowProject
   const defaulted = total.textDefault + total.spaceDefaultNumeric
-  const literal = total.textArbitrary + total.spaceLiteral + total.dimensionLiteral + total.radiusLiteral
+  const literal =
+    total.textArbitrary + total.spaceLiteral + total.dimensionLiteral + total.radiusLiteral
   const all = project + defaulted + literal
   return {
     ...total,
@@ -320,7 +416,7 @@ const SELF_TEST_CASES = [
   },
   {
     name: 'CSS 变量引用与 TS 档引用各计一格',
-    text: "const s = taroSpacing.md; const t = taroType.body.fontSize; .x{padding:var(--spacing-md)}",
+    text: 'const s = taroSpacing.md; const t = taroType.body.fontSize; .x{padding:var(--spacing-md)}',
     expect: (c) => c.tsRefs === 2 && c.cssVarRefs === 1,
   },
   {
@@ -364,7 +460,9 @@ function runSelfTest() {
     if (ok) pass++
     else {
       fail++
-      console.error(`✗ ${c.name} — 实得 ${JSON.stringify({ textProject: got.textProject, textDefault: got.textDefault, textArbitrary: got.textArbitrary, textArbitraryHittable: got.textArbitraryHittable, spaceProjectNamed: got.spaceProjectNamed, spaceDefaultNumeric: got.spaceDefaultNumeric, spaceLiteral: got.spaceLiteral, spaceLiteralHittable: got.spaceLiteralHittable, dimensionLiteral: got.dimensionLiteral, tsRefs: got.tsRefs, cssVarRefs: got.cssVarRefs })}`)
+      console.error(
+        `✗ ${c.name} — 实得 ${JSON.stringify({ textProject: got.textProject, textDefault: got.textDefault, textArbitrary: got.textArbitrary, textArbitraryHittable: got.textArbitraryHittable, spaceProjectNamed: got.spaceProjectNamed, spaceDefaultNumeric: got.spaceDefaultNumeric, spaceLiteral: got.spaceLiteral, spaceLiteralHittable: got.spaceLiteralHittable, dimensionLiteral: got.dimensionLiteral, tsRefs: got.tsRefs, cssVarRefs: got.cssVarRefs })}`,
+      )
     }
   }
   console.log(`--self-test: ${pass} passed / ${fail} failed`)
@@ -386,7 +484,9 @@ function main() {
   const texts = fetchTexts(listed.files)
   const unreadable = listed.files.filter((f) => texts.get(f) === null)
   if (unreadable.length) {
-    console.error(`❌ 未判定:${unreadable.length} 个文件正文取不到(${FACE} 面),例:${unreadable.slice(0, 3).join(', ')}`)
+    console.error(
+      `❌ 未判定:${unreadable.length} 个文件正文取不到(${FACE} 面),例:${unreadable.slice(0, 3).join(', ')}`,
+    )
     process.exit(2)
   }
   const counts = listed.files.map((f) => scanText(maskComments(texts.get(f)), table))
@@ -398,14 +498,20 @@ function main() {
   }
   if (!quietMode) {
     console.log(`小程序非色档三桶对账(取材面:${FACE},文件 ${listed.files.length} 个)`)
-    console.log(`  字号  项目档 ${r.textProject} · Tailwind默认 ${r.textDefault} · 任意值 ${r.textArbitrary}(其中 ${r.textArbitraryHittable} 处值命中档表)`)
-    console.log(`  间距  具名档 ${r.spaceProjectNamed} · 默认数字档 ${r.spaceDefaultNumeric} · rpx字面量 ${r.spaceLiteral}(其中 ${r.spaceLiteralHittable} 处值命中档表)`)
+    console.log(
+      `  字号  项目档 ${r.textProject} · Tailwind默认 ${r.textDefault} · 任意值 ${r.textArbitrary}(其中 ${r.textArbitraryHittable} 处值命中档表)`,
+    )
+    console.log(
+      `  间距  具名档 ${r.spaceProjectNamed} · 默认数字档 ${r.spaceDefaultNumeric} · rpx字面量 ${r.spaceLiteral}(其中 ${r.spaceLiteralHittable} 处值命中档表)`,
+    )
     console.log(`  几何  组件尺寸/定位字面量 ${r.dimensionLiteral}(不用 spacing 档代偿,单列计债)`)
     console.log(`  圆角  具名档 ${r.radiusProject} · 字面量 ${r.radiusLiteral}`)
     console.log(`  阴影  项目档 ${r.shadowProject}`)
     console.log(`  引用  TS 档 ${r.tsRefs} · CSS 变量 ${r.cssVarRefs}`)
-    if (r.samples.textHittable.length) console.log(`  字号可落档样例:${r.samples.textHittable.join(' | ')}`)
-    if (r.samples.spaceHittable.length) console.log(`  间距可落档样例:${r.samples.spaceHittable.join(' | ')}`)
+    if (r.samples.textHittable.length)
+      console.log(`  字号可落档样例:${r.samples.textHittable.join(' | ')}`)
+    if (r.samples.spaceHittable.length)
+      console.log(`  间距可落档样例:${r.samples.spaceHittable.join(' | ')}`)
   }
   console.log(
     `结论:MINIAPP-TIER-STATE files=${listed.files.length} project=${r.project}/${r.all}=${r.projectPct}% default=${r.defaulted}/${r.all}=${r.defaultPct}% literal=${r.literal}/${r.all}=${r.literalPct}% hittable=${r.textArbitraryHittable + r.spaceLiteralHittable}`,

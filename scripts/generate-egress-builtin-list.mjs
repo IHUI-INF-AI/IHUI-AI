@@ -45,7 +45,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 派生态落点(与 TS 源同目录,消费方一眼看得出它是谁家的)。 */
 export const ARTIFACT_REL = 'packages/shared/src/utils/egress-builtin-list.json'
-export const ARTIFACT_PATH = join(ROOT, ARTIFACT_REL)
+const ARTIFACT_PATH = join(ROOT, ARTIFACT_REL)
 
 const SRC = {
   ssrfGuard: 'packages/shared/src/utils/ssrf-guard.ts',
@@ -60,7 +60,7 @@ const SRC = {
  * 而 Rust 侧的出站点交的是 URL(它自己剥 scheme/path,见 egress_gate.rs 头注);
  * 把 URL 塞进共用语料只会钉住那个剥法差异而不是这张表(剥法另有 e9 型用例单独钉)。
  */
-export const VECTOR_CORPUS = [
+const VECTOR_CORPUS = [
   '', 'localhost', 'LOCALHOST.', 'ip6-localhost', 'ip6-loopback', 'metadata',
   'a.local', 'sub.a.local', 'deep.sub.a.local', 'x.internal', 'y.internaldomain',
   'z.localhost', 'local', 'internal', 'example.com', 'aizhs.top', 'notlocal.host',

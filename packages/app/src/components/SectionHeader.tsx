@@ -37,7 +37,7 @@ import {
  * 容器只负责单行 row + space-between;上下留白/内边距由调用方经 `style` 传入,
  * 以免把各屏既有区段间距也收成几何档。
  */
-export interface SectionHeaderProps {
+interface SectionHeaderProps {
   title: string
   subtitle?: string
   /** 「更多」文案(调用方已取词);未传时回退「更多」 */

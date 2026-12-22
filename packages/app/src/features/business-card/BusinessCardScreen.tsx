@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { BusinessCardItem, BusinessCardScreenProps } from '../../types'
+import type { BusinessCardScreenProps } from '../../types'
 
 import {
   FONT_WEIGHTS,
@@ -20,7 +20,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Avatar, Button, ShareButton } from '@ihui/ui-native'
 /** 电子名片共享屏 — props 注入式跨端组件 */
-export type { BusinessCardItem, BusinessCardScreenProps }
 
 export function BusinessCardScreen({
   t,

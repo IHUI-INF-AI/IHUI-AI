@@ -34,7 +34,7 @@ interface SpecEventEntry {
   signature?: string | null
 }
 
-export type SpecEventIntegrityStatus =
+type SpecEventIntegrityStatus =
   | 'ok'
   | 'missing'
   | 'no_production'
@@ -46,7 +46,7 @@ export type SpecEventIntegrityStatus =
   | 'anchor_mismatch'
   | 'stale'
 
-export interface SpecEventIntegrity {
+interface SpecEventIntegrity {
   status: SpecEventIntegrityStatus
   eventCount: number
   productionHash: string | null

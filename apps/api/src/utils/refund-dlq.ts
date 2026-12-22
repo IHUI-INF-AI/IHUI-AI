@@ -30,7 +30,7 @@ export const MAX_RETRY = 3
 /** DLQ 7 天后过期 */
 const DLQ_TTL_SEC = 7 * 24 * 3600
 /** 单次失败 meta 24h 后过期 */
-export const META_TTL_SEC = 24 * 3600
+const META_TTL_SEC = 24 * 3600
 
 interface DlqEntry {
   orderNo: string

@@ -22,7 +22,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-export const DEFAULT_EXCLUDE = [
+const DEFAULT_EXCLUDE = [
   'node_modules/',
   'dist/',
   '.next/',
@@ -132,16 +132,16 @@ export function scanLines(files, rules, root) {
   return { findings, skipped }
 }
 
-export function fingerprint(finding) {
+function fingerprint(finding) {
   const h = createHash('sha256').update(`${finding.file}|${finding.rule}|${finding.snippet}`).digest('hex')
   return h.slice(0, 16)
 }
 
-export function findingKey(f) {
+function findingKey(f) {
   return `${f.file}|${f.rule}|${fingerprint(f)}`
 }
 
-export function loadBaseline(path) {
+function loadBaseline(path) {
   if (!existsSync(path)) return { version: 1, keys: [], updatedAt: null, missing: true }
   try {
     const raw = JSON.parse(readFileSync(path, 'utf8'))
@@ -151,7 +151,7 @@ export function loadBaseline(path) {
   }
 }
 
-export function saveBaseline(path, findings, now = Date.now()) {
+function saveBaseline(path, findings, now = Date.now()) {
   // 基线目录不会预先存在;不建目录会让 --update-baseline 静默失败,
   // 后续每轮都判「基线不存在 ⇒ 全部新增 ⇒ 恒红」。
   mkdirSync(dirname(path), { recursive: true })
@@ -163,7 +163,7 @@ export function saveBaseline(path, findings, now = Date.now()) {
 }
 
 /** 新增 = 当前 findings 里不在基线的；存量 = 命中的（只报数）。 */
-export function splitNew(baselineKeys, findings) {
+function splitNew(baselineKeys, findings) {
   const set = new Set(baselineKeys ?? [])
   const fresh = findings.filter((f) => !set.has(findingKey(f)))
   const legacy = findings.filter((f) => set.has(findingKey(f)))
@@ -232,5 +232,4 @@ export function runScanCli({
   return { code: 0, counts, fresh, legacy }
 }
 
-export const __test__ = { listRepoFiles, readText, redactSnippet, scanLines, fingerprint, findingKey, loadBaseline, saveBaseline, splitNew, runScanCli }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -20,7 +20,7 @@ import type { ApiResult, LoginApiClient, LoginResult } from './types'
 
 type CodeLoginAccountType = 'email' | 'phone'
 
-export interface CodeLoginFormProps {
+interface CodeLoginFormProps {
   /** 账号类型:email / phone */
   accountType: CodeLoginAccountType
   /** i18n 翻译函数 */

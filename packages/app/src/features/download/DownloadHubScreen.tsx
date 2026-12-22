@@ -37,15 +37,15 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { PageShell } from '../../components/PageShell'
 
 /** 与 web `/downloads.json` 出口同形的三态（live 取到真值 / snapshot 构建期底稿 / unavailable 该端无货） */
-export type DownloadSourceKind = 'live' | 'snapshot' | 'unavailable'
+type DownloadSourceKind = 'live' | 'snapshot' | 'unavailable'
 
-export interface DownloadAssetView {
+interface DownloadAssetView {
   href: string
   label?: string
   sizeBytes?: number
 }
 
-export interface DownloadPlatformView {
+interface DownloadPlatformView {
   platform: string
   source: DownloadSourceKind
   version?: string
@@ -55,7 +55,7 @@ export interface DownloadPlatformView {
 
 export type DownloadInfoMap = Partial<Record<string, DownloadPlatformView>>
 
-export interface DownloadHubScreenProps {
+interface DownloadHubScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

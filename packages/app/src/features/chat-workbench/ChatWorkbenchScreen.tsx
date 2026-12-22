@@ -32,7 +32,7 @@ import { WorkbenchSessionRail } from './WorkbenchSessionRail'
 import { PageShell } from '../../components/PageShell'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 
-export interface ChatWorkbenchScreenProps {
+interface ChatWorkbenchScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   /** 宿主语言(日期格式化用;缺省走 Intl 默认语言) */

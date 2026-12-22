@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Heart } from 'lucide-react-native'
-import type { NoteDetailItem, NoteDetailScreenProps } from '../../types'
+import type { NoteDetailScreenProps } from '../../types'
 
 import {
   ICON_SIZES,
@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 笔记详情/Props 类型 re-export(单一来源 @ihui/types) */
-export type { NoteDetailItem, NoteDetailScreenProps }
 
 /**
  * 笔记详情共享屏 — props 注入式跨端组件

@@ -6,7 +6,7 @@ import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { libraryRequest } from './agent-library-types'
 
-export interface RemoteMagpieQuotaCard {
+interface RemoteMagpieQuotaCard {
   id: string
   name: string
   provider: string

@@ -102,14 +102,14 @@ const KEY_RE = /\b(?:t|tt)\(\s*'([A-Za-z0-9_.-]+)'/g
 
 // ---------- 纯判据/纯变换(全部可单测,零 IO) ----------
 
-export function kebab(s) {
+function kebab(s) {
   return s
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
     .toLowerCase()
 }
 
-export function screenShapeOf(rel) {
+function screenShapeOf(rel) {
   const m = MP_SHARED_SCREEN_RE.exec(String(rel || '').replace(/\\/g, '/'))
   if (!m) return null
   return { domain: m[1], base: m[2].replace(/Screen$/, ''), spec: rel.replace(/\\/g, '/') }
@@ -127,7 +127,7 @@ export function extractUsedKeys(text) {
   return out
 }
 
-export function pathExists(obj, dotted) {
+function pathExists(obj, dotted) {
   let cur = obj
   for (const seg of dotted.split('.')) {
     if (!cur || typeof cur !== 'object' || !Object.prototype.hasOwnProperty.call(cur, seg))
@@ -137,7 +137,7 @@ export function pathExists(obj, dotted) {
   return true
 }
 
-export function leafAt(obj, dotted) {
+function leafAt(obj, dotted) {
   let cur = obj
   for (const seg of dotted.split('.')) {
     if (!cur || typeof cur !== 'object' || !Object.prototype.hasOwnProperty.call(cur, seg))
@@ -148,7 +148,7 @@ export function leafAt(obj, dotted) {
 }
 
 /** 词包 obj 里命名空间 ns 的全部字符串叶路径(遍历序 = 键序)。 */
-export function orderedLeavesOfNs(obj, ns) {
+function orderedLeavesOfNs(obj, ns) {
   const out = []
   const walk = (node, prefix) => {
     for (const [k, v] of Object.entries(node)) {
@@ -162,7 +162,7 @@ export function orderedLeavesOfNs(obj, ns) {
 }
 
 /** 从词包按路径集取子集(键序 = 传入序;非字符串叶跳过)。 */
-export function subsetOf(pack, dottedKeys) {
+function subsetOf(pack, dottedKeys) {
   const out = {}
   for (const k of dottedKeys) {
     let cur = pack
@@ -204,7 +204,7 @@ export function subsetOf(pack, dottedKeys) {
  *   ③ prettier 会把它改写 ⇒ 提交时多一轮无谓 diff。
  *   ⇒ 一律多行:既 canonical,又与全仓形态一致。
  */
-export function memberLinesFor(ns, obj) {
+function memberLinesFor(ns, obj) {
   const inner = JSON.stringify(obj, null, 2)
     .split('\n')
     .slice(1, -1)
@@ -217,7 +217,7 @@ export function memberLinesFor(ns, obj) {
  * 重复键会被 JSON.parse 静默去重,解析结果看不出"这个 ns 出现过两次")。
  * 顶层判据 = 该键前的缩进恰为 2 空格且后面是 `":` —— 与 memberLinesFor 的输出缩进同形。
  */
-export function topLevelNamespaces(text) {
+function topLevelNamespaces(text) {
   const out = new Set()
   const lines = String(text || '').split('\n')
   for (const line of lines) {
@@ -411,7 +411,7 @@ export function insertJsonMembers(text, groups) {
  * 覆盖尺每轮把它记成缺口,两边都很忙而缺口不动。失效方向是安静(§12f)。
  * 返回 'plan' 时上层继续规划,页正文由 applyBatch 的"已存在"分支跳过写入,接缝按幂等补齐。
  */
-export function pageSeamVerdict({ pageOnDisk, routeRegistered }) {
+function pageSeamVerdict({ pageOnDisk, routeRegistered }) {
   return pageOnDisk === true && routeRegistered === true ? 'skip' : 'plan'
 }
 
@@ -642,7 +642,7 @@ export function rendersSharedIn(text, symbol) {
  * course/detail 的 `course.title` 就是这一型)。所以宿主注册只在屏真发布时才产出。
  * 遮注释:注释里提一句 `usePublishShareIntent` 不算实现(假销账比误拒危险)。
  */
-export function screenPublishesShare(sharedText, shellText) {
+function screenPublishesShare(sharedText, shellText) {
   const src = `${maskComments(String(sharedText ?? ''))}\n${maskComments(String(shellText ?? ''))}`
   return /usePublishShareIntent\s*\(/.test(src)
 }
@@ -799,7 +799,7 @@ export function buildShellPage({
 }
 
 /** 页面骨架(首例形制①②):镜像标记行 + token 化卡片,内容全走 t() 键。 */
-export function buildPage({ spec, fnName, titleKey, subtitleKey, pairs, singles }) {
+function buildPage({ spec, fnName, titleKey, subtitleKey, pairs, singles }) {
   const L = []
   L.push(`// 镜像 ${spec}`, '')
   L.push("import { useI18n } from '@/i18n'")
@@ -915,7 +915,7 @@ function faceReadMap(rootDir, rels) {
 }
 
 /** 工作树副本相对 HEAD blob 是否有"他席在飞"的行(非空行且不在 HEAD 行集)。 */
-export function workDiverges(headText, workText) {
+function workDiverges(headText, workText) {
   return countDivergingLines(headText, workText)
 }
 
@@ -1058,7 +1058,7 @@ function makeContext(rootDir) {
  * 对称差非 0 ⇒ 说明出现了"只被其中一把尺认出"的声明形态:那是内容状态,不判红,但逐条点名,
  * 否则两尺何时再次分叉又只能靠人工探针去量(本函数与 .ihui-agent/tmp 探针同装配逐字同基准)。
  */
-export function mirrorRulerReadings(pages, sharedIndex) {
+function mirrorRulerReadings(pages, sharedIndex) {
   const wide = new Set()
   const legacy = new Set()
   for (const p of pages) {
@@ -1540,7 +1540,7 @@ function applyLangPack(rootDir, lb) {
   })
 }
 
-export function applyGeneration(rootDir, plan) {
+function applyGeneration(rootDir, plan) {
   const results = []
   // ① 新页文件(不存在才写;写后紧随水印)
   {
@@ -1890,7 +1890,7 @@ function listSharedScreens(rootDir) {
  * 失败方向:某一屏的接缝失败 ⇒ 该屏记 refused,**不阻断其余屏**(屏与屏之间无依赖);
  * 共享接缝的写盘只在该接缝**本批全部屏都成功**时才发生 ⇒ 不会出现"半截词包"。
  */
-export function applyBatch(rootDir, plans) {
+function applyBatch(rootDir, plans) {
   const results = []
   // ① 页面文件:每屏一份,互不共享 ⇒ 逐屏写
   for (const plan of plans) {

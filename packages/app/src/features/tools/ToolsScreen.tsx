@@ -26,7 +26,7 @@ export interface ToolRow {
   category: ToolCategory
 }
 
-export interface ToolsScreenProps {
+interface ToolsScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

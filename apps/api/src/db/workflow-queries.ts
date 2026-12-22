@@ -2,12 +2,11 @@ import { eq, and, desc, sql, inArray } from 'drizzle-orm';
 import { db } from './index.js';
 import { workflows, workflowInstances, workflowTasks, workflowLogs, type Workflow, type WorkflowInstance, type WorkflowTask, type WorkflowLog } from '@ihui/database';
 
-
 // =============================================================================
 // Workflows
 // =============================================================================
 
-export interface CreateWorkflowInput {
+interface CreateWorkflowInput {
   name: string
   description?: string
   triggerType: string
@@ -16,7 +15,7 @@ export interface CreateWorkflowInput {
   createdBy: string
 }
 
-export interface UpdateWorkflowInput {
+interface UpdateWorkflowInput {
   name?: string
   description?: string
   triggerType?: string
@@ -254,30 +253,6 @@ export async function findTasks(instanceId: string): Promise<WorkflowTask[]> {
     .from(workflowTasks)
     .where(eq(workflowTasks.instanceId, instanceId))
     .orderBy(sql`step_index ASC`)
-}
-
-export async function updateTaskStatus(
-  id: string,
-  status: string,
-  extra?: {
-    output?: unknown
-    error?: string | null
-    startedAt?: Date | null
-    completedAt?: Date | null
-  },
-): Promise<WorkflowTask | undefined> {
-  const rows = await db
-    .update(workflowTasks)
-    .set({
-      status,
-      ...(extra?.output !== undefined && { output: extra.output as never }),
-      ...(extra?.error !== undefined && { error: extra.error }),
-      ...(extra?.startedAt !== undefined && { startedAt: extra.startedAt }),
-      ...(extra?.completedAt !== undefined && { completedAt: extra.completedAt }),
-    })
-    .where(eq(workflowTasks.id, id))
-    .returning()
-  return rows[0]
 }
 
 // =============================================================================

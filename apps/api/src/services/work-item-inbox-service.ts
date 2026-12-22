@@ -20,7 +20,7 @@ import { projectPanelTicket, titleFromGoal, type PanelTicket } from './work-item
 /** 单次读上限。批次 0 只做"今天的事",200 行足够;分页留给批次 4 的完整收件箱。 */
 const INBOX_READ_LIMIT = 200
 
-export interface SyncResult {
+interface SyncResult {
   rows: WorkItem[]
   /** 因归属不符被跳过的工单数。>0 说明出现了不该出现的重号,调用方应记 warn。 */
   skippedForeign: number

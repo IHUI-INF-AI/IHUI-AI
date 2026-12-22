@@ -34,8 +34,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import crypto from 'node:crypto'
-import { envValueOf, maskId } from './verify-oidc-self-idp.mjs'
-import { countByVerdict, recordVerdict, makeVerdictChecker } from './lib/verdict-check.mjs'
+import { envValueOf } from './verify-oidc-self-idp.mjs'
+import { countByVerdict, makeVerdictChecker } from './lib/verdict-check.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_API_ENV = path.join(ROOT, 'apps', 'api', '.env')
@@ -53,7 +53,7 @@ const check = makeVerdictChecker(results)
 const note = printIndentedLine
 
 /** secret 脱敏:有/无 + 前4***后2 + 长度(任务口径,禁止整值)。 */
-export function maskSecretForm(value) {
+function maskSecretForm(value) {
   if (typeof value !== 'string' || value.length === 0) return '无(空)'
   if (value.length < 8) return `有 len=${value.length}(过短不示形)`
   return `有 ${value.slice(0, 4)}***${value.slice(-2)} len=${value.length}`
@@ -420,11 +420,6 @@ function finish(forced) {
   }
   console.log('✅ 末行现读:GitHub 登录凭证有效且各端回调地址全部在册')
   process.exitCode = 0
-}
-
-export const __test__ = {
-  maskSecretForm,
-  buildCallbackList,
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href

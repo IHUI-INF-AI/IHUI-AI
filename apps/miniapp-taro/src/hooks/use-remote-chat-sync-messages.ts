@@ -26,7 +26,7 @@ import {
 } from '@/lib/chat-sync-surface'
 import { chatSyncTaroStoreApi } from '@/stores/chat-sync'
 
-export interface UseRemoteChatSyncMessagesOptions {
+interface UseRemoteChatSyncMessagesOptions {
   /** 当前会话 id(与广播帧 room.conversationId 同域) */
   conversationId: string
   setMessages: Dispatch<SetStateAction<ChatMessage[]>>

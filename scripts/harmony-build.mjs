@@ -47,7 +47,7 @@ const ROOT = join(import.meta.dirname, '..')
 const RN_DIR = join(ROOT, 'apps', 'mobile-rn')
 
 /** 五格清单:矩阵列、门链、用例都从这里取名字,不允许别处再抄一份(§0.6)。 */
-export const HARMONY_AXES = Object.freeze([
+const HARMONY_AXES = Object.freeze([
   '产物工程配置',
   'RN 鸿蒙运行时依赖',
   '构建工具链(DevEco/hvigor)',
@@ -56,7 +56,7 @@ export const HARMONY_AXES = Object.freeze([
 ])
 
 /** 每格缺件时的**机主面**动作与验证命令:缺件必须落在人身上,不许写成"等条件"。 */
-export const HARMONY_OWNER_PLAYBOOK = Object.freeze({
+const HARMONY_OWNER_PLAYBOOK = Object.freeze({
   '产物工程配置': {
     owner: '机主 X 面(决策)+ 产物工程票(实现)',
     action: '裁决鸿蒙是否进发布面;进则立 RN for Harmony 适配工程票,产出落 apps/mobile-rn/harmony/',
@@ -117,7 +117,7 @@ function findOnPath(name, env, fs = { existsSync }) {
 }
 
 /** 五格 ↔ 解锁方表 的成套尺:新增一档而 playbook 未同批登记 ⇒ 返回该档名(用例与自检共用一把尺)。 */
-export function axesPlaybookDrift(axes = HARMONY_AXES, playbook = HARMONY_OWNER_PLAYBOOK) {
+function axesPlaybookDrift(axes = HARMONY_AXES, playbook = HARMONY_OWNER_PLAYBOOK) {
   return axes.filter((k) => !playbook[k])
 }
 
@@ -140,7 +140,7 @@ function readDeps(fs, files) {
  * 五格现读(纯函数,可注入 fs/env/root ⇒ 用例喂假根而不碰真仓)。
  * 返回值 axes 逐格 {k,status,detail,gap?},gap 只在非 found 时给出并必须点名缺件。
  */
-export function harmonyAxes({ root = ROOT, env = process.env, fs = { existsSync, readFileSync, readdirSync }, vendorId = 'harmony', credentialProbe = (v) => storeCredential(v), channels = CHANNELS } = {}) {
+function harmonyAxes({ root = ROOT, env = process.env, fs = { existsSync, readFileSync, readdirSync }, vendorId = 'harmony', credentialProbe = (v) => storeCredential(v), channels = CHANNELS } = {}) {
   const rnDir = join(root, 'apps', 'mobile-rn')
   const axes = []
 
@@ -236,7 +236,7 @@ export function harmonyLeg(opts = {}) {
 }
 
 /** 真到齐后要跑的那几条(只打印,不执行;形态取自 DevEco/hvigor 公开用法,不含任何上传动作)。 */
-export function planHarmonyBuild({ _bundleName = 'zh.ai.sq', outDir = 'apps/mobile-rn/harmony' } = {}) {
+function planHarmonyBuild({ _bundleName = 'zh.ai.sq', outDir = 'apps/mobile-rn/harmony' } = {}) {
   return [
     `cd ${outDir} && hvigorw clean --no-daemon`,
     `cd ${outDir} && hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon`,

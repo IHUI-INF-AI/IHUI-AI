@@ -37,7 +37,7 @@ export interface ColumnDef {
 }
 
 /** 导出选项。 */
-export interface ExportOptions {
+interface ExportOptions {
   /** 工作表名称，默认 Sheet1 */
   sheetName?: string
   /** 列描述符列表 */
@@ -49,14 +49,6 @@ export interface ExportOptions {
 }
 
 /** 导入结果。 */
-export interface ImportResult {
-  /** 解析出的数据行 */
-  rows: Array<Record<string, unknown>>
-  /** 匹配到的列数 */
-  matchedColumns: number
-  /** 总行数（不含表头） */
-  totalRows: number
-}
 
 // =============================================================================
 // 样式常量

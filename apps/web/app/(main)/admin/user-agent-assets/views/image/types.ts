@@ -14,11 +14,6 @@ interface UserAgentImage {
   updatedAt: string | null
 }
 
-export interface ListData {
-  list: UserAgentImage[]
-  total: number
-}
-
 export interface UserAgentImageForm {
   userUuid: string
   imagePath: string

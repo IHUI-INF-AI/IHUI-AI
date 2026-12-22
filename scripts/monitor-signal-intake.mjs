@@ -47,18 +47,18 @@ import { makeCheckCollector } from './lib/selftest-registrant.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { appendJsonLines as appendSignals } from './lib/jsonl-append.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { requireFlagValue, intFlag, pathFlag } from './lib/flag-value.mjs'
+import { intFlag, pathFlag } from './lib/flag-value.mjs'
 import { identityOf, loadContract, validateSignal } from './lib/incident-cluster.mjs'
 import { loadConfig, readApiLogs, readGrafanaAlerts, readUserFeedback } from './auto-triage.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const DEFAULT_OUT = join(ROOT, '.ihui-agent', 'state', 'incident-signals.jsonl')
-export const RESULT_PREFIX = 'MONITOR-INTAKE'
+const RESULT_PREFIX = 'MONITOR-INTAKE'
 export const DEFAULT_MINUTES = 24 * 60
-export const MAX_MESSAGE = 2000
+const MAX_MESSAGE = 2000
 
 /** 本器负责的三个来源(契约 producers 段登记的监控面;deploy_outcome 由 deploy-outcome-intake 负责)。 */
-export const SOURCES = Object.freeze(['api_logs', 'grafana_alert', 'user_feedback'])
+const SOURCES = Object.freeze(['api_logs', 'grafana_alert', 'user_feedback'])
 
 /**
  * 源 → 契约字段映射(唯一一张表):
@@ -87,7 +87,9 @@ export const SOURCE_PLAN = Object.freeze({
     severityOf(rec) {
       const label = String(rec?.label ?? '')
       const m = /\(([^)]*)\)\s*$/.exec(label)
-      const raw = String(m ? m[1] : rec?.severity ?? '').trim().toLowerCase()
+      const raw = String(m ? m[1] : (rec?.severity ?? ''))
+        .trim()
+        .toLowerCase()
       if (raw === 'critical') return 'critical'
       if (raw === 'error') return 'error'
       if (raw === 'warning' || raw === 'warn') return 'warn'
@@ -112,7 +114,7 @@ export const SOURCE_PLAN = Object.freeze({
 })
 
 /** 契约/参数/源形状坏 —— 调用方必须落「未判定」,不得当空集处理(§0.3)。 */
-export class MonitorShapeError extends Error {
+class MonitorShapeError extends Error {
   constructor(message) {
     super(message)
     this.name = 'MonitorShapeError'
@@ -125,7 +127,7 @@ export class MonitorShapeError extends Error {
  * 导出件给的多半是 ISO —— 两种都要归到契约要的 `YYYY-MM-DDTHH:MM:SS(.sss)?(Z|±HH:MM)`。
  * 无时区 ⇒ 判坏行(当本地时间静默解读会让跨机取数漂移,契约明令判坏)。
  */
-export function toIsoAt(value) {
+function toIsoAt(value) {
   const raw = String(value ?? '').trim()
   if (!raw) return { ok: false, why: '缺时刻' }
   let s = raw.replace(' ', 'T')
@@ -133,7 +135,8 @@ export function toIsoAt(value) {
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s)) s += ':00'
   const ms = Date.parse(s)
   if (!Number.isFinite(ms)) return { ok: false, why: `时刻不可解析:${raw}` }
-  if (!/(Z|[+-]\d{2}:?\d{2})$/.test(s)) return { ok: false, why: `时刻缺时区(契约要求带 Z 或 ±HH:MM):${raw}` }
+  if (!/(Z|[+-]\d{2}:?\d{2})$/.test(s))
+    return { ok: false, why: `时刻缺时区(契约要求带 Z 或 ±HH:MM):${raw}` }
   return { ok: true, at: new Date(ms).toISOString() }
 }
 
@@ -151,7 +154,9 @@ export function recordToSignal(source, record, contract = loadContract()) {
   if (!at.ok) throw new MonitorShapeError(`${source} 记录时刻不合契约:${at.why}`)
   const severity = plan.severityOf(record)
   if (!severity) {
-    throw new MonitorShapeError(`${source} 记录判不出严重度档位(不猜):${JSON.stringify(record.label ?? record.statusCode ?? '')}`)
+    throw new MonitorShapeError(
+      `${source} 记录判不出严重度档位(不猜):${JSON.stringify(record.label ?? record.statusCode ?? '')}`,
+    )
   }
   const message = String(record.objectText ?? record.evidence ?? '').trim()
   if (!message) throw new MonitorShapeError(`${source} 记录无可用原文(message 为空)`)
@@ -175,7 +180,8 @@ export function recordToSignal(source, record, contract = loadContract()) {
  */
 export function planIntake({ bySource, contract, minutes, existing = [] }) {
   if (!bySource || typeof bySource !== 'object') throw new MonitorShapeError('bySource 必须是对象')
-  if (!Number.isInteger(minutes) || minutes < 1) throw new MonitorShapeError(`minutes 必须是正整数(实得 ${minutes})`)
+  if (!Number.isInteger(minutes) || minutes < 1)
+    throw new MonitorShapeError(`minutes 必须是正整数(实得 ${minutes})`)
   const windowMs = minutes * 60_000
   const seen = []
   for (const e of existing) {
@@ -234,7 +240,10 @@ export function parseExistingSignals(text) {
       }
       if (!SOURCES.includes(obj.source)) return
       if (typeof obj.at !== 'string' || !Number.isFinite(Date.parse(obj.at))) {
-        bad.push({ line: i + 1, reason: `source=${obj.source} 的行 at 不可解析:${JSON.stringify(obj.at)}` })
+        bad.push({
+          line: i + 1,
+          reason: `source=${obj.source} 的行 at 不可解析:${JSON.stringify(obj.at)}`,
+        })
         return
       }
       signals.push(obj)
@@ -258,10 +267,11 @@ const KNOWN_FLAGS = new Set([
 
 /** 带值旗标一律走 `requireFlagValue`(G-322):给了旗标却吞掉值 ⇒ 用法错,绝不回落默认。 */
 /** 解析 CLI 参数:未知旗标、吞值、非正整数一律记 usage 错(调用方 exit 2)。 */
-export function parseArgs(argv = []) {
+function parseArgs(argv = []) {
   const errors = []
   for (const t of argv) {
-    if (typeof t === 'string' && t.startsWith('-') && !KNOWN_FLAGS.has(t)) errors.push(`未知旗标 ${t}`)
+    if (typeof t === 'string' && t.startsWith('-') && !KNOWN_FLAGS.has(t))
+      errors.push(`未知旗标 ${t}`)
   }
   return {
     out: pathFlag(argv, '--out', errors),
@@ -277,7 +287,7 @@ export function parseArgs(argv = []) {
 }
 
 /** 自检:契约/映射/时刻/去重/幂等/坏行单列/未知源 —— 全部走生产判据(零网络)。 */
-export function runSelfTest() {
+function runSelfTest() {
   const checks = []
   const ok = makeCheckCollector(checks)
   let contract
@@ -299,28 +309,65 @@ export function runSelfTest() {
   )
 
   const at = '2026-10-26T10:00:00.000Z'
-  const apiRec = { at, method: 'GET', path: '/api/x/42', statusCode: 503, objectText: 'GET /api/x/42 503 boom', evidence: 'GET /api/x/42 → 503 boom' }
+  const apiRec = {
+    at,
+    method: 'GET',
+    path: '/api/x/42',
+    statusCode: 503,
+    objectText: 'GET /api/x/42 503 boom',
+    evidence: 'GET /api/x/42 → 503 boom',
+  }
   const api = recordToSignal('api_logs', apiRec, contract)
-  ok('api_logs → http_error/error', api.produce && api.signal.kind === 'http_error' && api.signal.severity === 'error')
-  ok('api_logs 4xx ⇒ warn', recordToSignal('api_logs', { ...apiRec, statusCode: 404 }, contract).signal.severity === 'warn')
+  ok(
+    'api_logs → http_error/error',
+    api.produce && api.signal.kind === 'http_error' && api.signal.severity === 'error',
+  )
+  ok(
+    'api_logs 4xx ⇒ warn',
+    recordToSignal('api_logs', { ...apiRec, statusCode: 404 }, contract).signal.severity === 'warn',
+  )
   ok('api_logs route 带方法与路径', api.signal.route === 'GET /api/x/42', api.signal.route)
 
-  const gRec = { at, label: 'HighErrorRate(critical)', objectText: 'HighErrorRate|critical|5xx 激增', evidence: 'HighErrorRate severity=critical' }
+  const gRec = {
+    at,
+    label: 'HighErrorRate(critical)',
+    objectText: 'HighErrorRate|critical|5xx 激增',
+    evidence: 'HighErrorRate severity=critical',
+  }
   const g = recordToSignal('grafana_alert', gRec, contract)
-  ok('grafana_alert → alert_firing/critical', g.produce && g.signal.kind === 'alert_firing' && g.signal.severity === 'critical')
+  ok(
+    'grafana_alert → alert_firing/critical',
+    g.produce && g.signal.kind === 'alert_firing' && g.signal.severity === 'critical',
+  )
   ok('grafana_alert route 取告警名', g.signal.route === 'HighErrorRate', g.signal.route)
 
-  const uRec = { at, label: 'bug:按钮点不动', objectText: 'bug|按钮点不动|点了没反应', evidence: 'type=bug title=按钮点不动' }
+  const uRec = {
+    at,
+    label: 'bug:按钮点不动',
+    objectText: 'bug|按钮点不动|点了没反应',
+    evidence: 'type=bug title=按钮点不动',
+  }
   const u = recordToSignal('user_feedback', uRec, contract)
-  ok('user_feedback → user_report/warn', u.produce && u.signal.kind === 'user_report' && u.signal.severity === 'warn')
+  ok(
+    'user_feedback → user_report/warn',
+    u.produce && u.signal.kind === 'user_report' && u.signal.severity === 'warn',
+  )
 
   const tz = toIsoAt('2026-10-26 10:00:00+00')
-  ok('时刻归一:DB 文本(+00)⇒ ISO', tz.ok && tz.at === '2026-10-26T10:00:00.000Z', JSON.stringify(tz))
+  ok(
+    '时刻归一:DB 文本(+00)⇒ ISO',
+    tz.ok && tz.at === '2026-10-26T10:00:00.000Z',
+    JSON.stringify(tz),
+  )
   ok('时刻归一:无时区判坏', toIsoAt('2026-10-26 10:00:00').ok === false)
 
   let threw = false
   try {
-    recordToSignal('api_logs', { at, method: 'GET', path: '/x', statusCode: 200, objectText: 'ok' }, contract)
+    recordToSignal(
+      'api_logs',
+      { at, method: 'GET', path: '/x', statusCode: 200, objectText: 'ok' },
+      contract,
+    )
   } catch {
     threw = true
   }
@@ -332,10 +379,18 @@ export function runSelfTest() {
   const p2 = planIntake({ bySource, contract, minutes: DEFAULT_MINUTES, existing: p1.signals })
   ok('追加幂等(已有行计入去重)', p2.signals.length === 0 && p2.skipped === 2)
 
-  const badOne = planIntake({ bySource: { api_logs: [{ at: 'nope', method: 'GET', path: '/x', statusCode: 500, objectText: 'x' }] }, contract, minutes: DEFAULT_MINUTES, existing: [] })
+  const badOne = planIntake({
+    bySource: {
+      api_logs: [{ at: 'nope', method: 'GET', path: '/x', statusCode: 500, objectText: 'x' }],
+    },
+    contract,
+    minutes: DEFAULT_MINUTES,
+    existing: [],
+  })
   ok('坏行单列(不连坐)', badOne.undetermined === 1 && badOne.signals.length === 0)
 
-  for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
+  for (const c of checks)
+    console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
   const failed = checks.filter((c) => !c.ok)
   console.log(`# monitor-signal-intake self-test ${checks.length - failed.length}/${checks.length}`)
   return failed.length === 0 ? 0 : 1
@@ -377,15 +432,30 @@ async function main(argv) {
     limit: Number(cfg.apiLogs?.rowLimit ?? 500),
     minStatus: Number(cfg.apiLogs?.minStatus ?? 500),
   })
-  sourceStates.push({ source: 'api_logs', status: api.status, why: api.why ?? '', count: api.records?.length ?? 0 })
+  sourceStates.push({
+    source: 'api_logs',
+    status: api.status,
+    why: api.why ?? '',
+    count: api.records?.length ?? 0,
+  })
   bySource.api_logs = api.status === 'ok' ? api.records : []
 
   const grafana = await readGrafanaAlerts({ url: grafanaUrl })
-  sourceStates.push({ source: 'grafana_alert', status: grafana.status, why: grafana.why ?? '', count: grafana.records?.length ?? 0 })
+  sourceStates.push({
+    source: 'grafana_alert',
+    status: grafana.status,
+    why: grafana.why ?? '',
+    count: grafana.records?.length ?? 0,
+  })
   bySource.grafana_alert = grafana.status === 'ok' ? grafana.records : []
 
   const feedback = readUserFeedback({ jsonlPath: feedbackJsonl })
-  sourceStates.push({ source: 'user_feedback', status: feedback.status, why: feedback.why ?? '', count: feedback.records?.length ?? 0 })
+  sourceStates.push({
+    source: 'user_feedback',
+    status: feedback.status,
+    why: feedback.why ?? '',
+    count: feedback.records?.length ?? 0,
+  })
   bySource.user_feedback = feedback.status === 'ok' ? feedback.records : []
 
   for (const s of sourceStates) {
@@ -406,8 +476,14 @@ async function main(argv) {
   const existing = parseExistingSignals(existingText)
   for (const b of existing.bad) console.error(`BAD-LINE line=${b.line} ${b.reason}`)
 
-  const result = planIntake({ bySource, contract, minutes: args.minutes, existing: existing.signals })
-  for (const b of result.bad) console.error(`BAD-ROW source=${b.source} index=${b.index} ${b.reason}`)
+  const result = planIntake({
+    bySource,
+    contract,
+    minutes: args.minutes,
+    existing: existing.signals,
+  })
+  for (const b of result.bad)
+    console.error(`BAD-ROW source=${b.source} index=${b.index} ${b.reason}`)
 
   const judgedSources = sourceStates.filter((s) => s.status === 'ok')
   const undeterminedSources = sourceStates.filter((s) => s.status !== 'ok')
@@ -459,19 +535,4 @@ async function main(argv) {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exitCode = await main(process.argv.slice(2))
 
-export const __test__ = {
-  DEFAULT_OUT,
-  DEFAULT_MINUTES,
-  RESULT_PREFIX,
-  SOURCES,
-  SOURCE_PLAN,
-  MonitorShapeError,
-  appendSignals,
-  parseArgs,
-  parseExistingSignals,
-  planIntake,
-  recordToSignal,
-  runSelfTest,
-  toIsoAt,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

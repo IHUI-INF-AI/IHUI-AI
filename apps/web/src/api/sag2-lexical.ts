@@ -28,7 +28,6 @@ import type {
 import { apiOrThrow } from '@/lib/api'
 
 export type {
-  Sag2AddFolderOutcome,
   Sag2DocumentOutcome,
   Sag2FolderList,
   Sag2FuseResult,
@@ -36,13 +35,10 @@ export type {
   Sag2ResultRow,
   Sag2RetrieveOptions,
   Sag2RetrieveResult,
-  Sag2ScanResult,
   Sag2SearchItem,
-  Sag2SearchOptions,
   Sag2SearchResult,
   Sag2ScanStats,
   Sag2Status,
-  Sag2WatchOutcome,
 } from '@ihui/api-client/endpoints/sag2-lexical'
 
 const JSON_HEADERS: HeadersInit = { 'Content-Type': 'application/json' }

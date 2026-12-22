@@ -12,7 +12,6 @@
 /** AI 能力类型（统一编排用） */
 
 /** 模型分类 */
-export type ModelCategory = 'talk' | 'image' | 'video' | 'audio' | 'videoa' | 'other'
 
 /** 生成类型 */
 export type GenerationType = 'auto' | 'image' | 'video' | '3d' | 'vision' | 'audio' | 'music'
@@ -24,7 +23,7 @@ export type ImageProvider = 'qwen' | 'doubao' | 'jimeng' | 'agnes'
 export type VideoProvider = 'qwen' | 'kling' | 'one-click'
 
 /** 通用能力项 */
-export interface CapabilityItem {
+interface CapabilityItem {
   id: string
   name: string
   description?: string
@@ -37,10 +36,6 @@ export interface CapabilityItem {
 /** AI 模型信息 */
 
 /** Agent 信息 */
-export interface AgentInfo extends CapabilityItem {
-  platform?: string
-  type?: string
-}
 
 /** MCP 工具 */
 
@@ -61,7 +56,7 @@ export type AgentStatus =
   | 'stub'
 
 /** 子智能体单步执行结果 */
-export interface SubAgentStep {
+interface SubAgentStep {
   stepAction: string
   createdAt: string
   status: 'pending' | 'running' | 'completed' | 'failed'
@@ -188,13 +183,6 @@ export interface InlineDiffInfo {
 }
 
 /** Diff 行 */
-export interface DiffLine {
-  type: 'added' | 'removed' | 'context'
-  prefix: string
-  content: string
-  oldLineNumber: number | string
-  newLineNumber: number | string
-}
 
 /** 统一 AI 调用响应 */
 

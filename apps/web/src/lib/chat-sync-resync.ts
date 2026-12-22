@@ -31,14 +31,14 @@ import type { ChatSyncMessageSnapshot } from '@ihui/types'
 export { CHAT_SYNC_RESYNC_MAX_ATTEMPTS, resetChatSyncResyncInflight }
 
 /** 各维独立可判,调用方据此点名,不把"没拉到"读成"已对齐" */
-export interface ChatSyncResyncOutcome {
+interface ChatSyncResyncOutcome {
   attempted: number
   merged: number
   dropped: number
   failed: number
 }
 
-export interface ResyncChatSyncGapsInput {
+interface ResyncChatSyncGapsInput {
   conversationId: string
   messageIds: readonly string[]
   fetchSnapshot?: (conversationId: string, messageId: string) => Promise<ChatSyncMessageSnapshot>

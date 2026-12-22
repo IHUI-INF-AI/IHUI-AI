@@ -46,10 +46,10 @@
  */
 
 import fs from 'node:fs'
-import os from 'node:os'
+
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { mkScratch } from './lib/scratch-dir.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -58,7 +58,7 @@ const REPO_ROOT = path.resolve(__dirname, '..')
 // ================== 核心纯函数(self-test 与真仓扫描共用同一份实现) ==================
 
 /** 从 Rust 源码提取 generate_handler![...] 注册的全部命令名(路径限定符取尾段)。 */
-export function extractRegisteredChannels(rustSource) {
+function extractRegisteredChannels(rustSource) {
   const out = new Set()
   const blockRe = /generate_handler!\s*\[([\s\S]*?)\]/g
   let block
@@ -72,7 +72,7 @@ export function extractRegisteredChannels(rustSource) {
 }
 
 /** 从前端源码提取 invoke 字面量通道名(含泛型形态 invoke<T>('x'));plugin:* 原样保留由调用方分拣。 */
-export function extractInvokedChannels(source) {
+function extractInvokedChannels(source) {
   const out = []
   const re = /\binvoke(?:<[^>()]*>)?\(\s*(['"])([^'"\n]+)\1/g
   let m
@@ -81,16 +81,21 @@ export function extractInvokedChannels(source) {
 }
 
 /** 从桥文件源码提取可导入名(function/const/type/interface + re-export 花括号,含 as 别名取尾)。 */
-export function extractBridgeExports(source) {
+function extractBridgeExports(source) {
   const names = new Set()
   const addAll = (body) => {
     for (const item of body.split(',')) {
-      const name = item.trim().split(/\s+as\s+/).pop().trim()
+      const name = item
+        .trim()
+        .split(/\s+as\s+/)
+        .pop()
+        .trim()
       if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) names.add(name)
     }
   }
   let m
-  const declRe = /export\s+(?:async\s+)?(?:function|const|let|var|type|interface|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g
+  const declRe =
+    /export\s+(?:async\s+)?(?:function|const|let|var|type|interface|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g
   while ((m = declRe.exec(source))) names.add(m[1])
   const braceRe = /export\s*\{([^}]*)\}/g
   while ((m = braceRe.exec(source))) addAll(m[1])
@@ -98,10 +103,10 @@ export function extractBridgeExports(source) {
 }
 
 /** 从消费方源码提取对指定桥文件的具名 import(kind: value | type)。 */
-export function extractBridgeImports(source, bridgeModule) {
+function extractBridgeImports(source, bridgeModule) {
   const out = []
   const re = new RegExp(
-    "import\\s*\\{([^}]*)\\}\\s*from\\s*['\"]" + bridgeModule.replace(/\//g, '/') + "['\"]",
+    'import\\s*\\{([^}]*)\\}\\s*from\\s*[\'"]' + bridgeModule.replace(/\//g, '/') + '[\'"]',
     'g',
   )
   let m
@@ -110,8 +115,12 @@ export function extractBridgeImports(source, bridgeModule) {
       const item = raw.trim()
       if (!item) continue
       const isType = /^type\s/.test(item)
-      const name = item.replace(/^type\s+/, '').split(/\s+as\s+/)[0].trim()
-      if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) out.push({ name, kind: isType ? 'type' : 'value' })
+      const name = item
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/)[0]
+        .trim()
+      if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name))
+        out.push({ name, kind: isType ? 'type' : 'value' })
     }
   }
   return out
@@ -122,7 +131,7 @@ export function extractBridgeImports(source, bridgeModule) {
  * consumedChannels: Map<channel, string[]>(引用文件,相对路径);corpus 为取用面全文拼串(R2 痕迹判据)。
  * bridgeImports: Map<bridgeModule, Array<{file, imports:[{name, kind}]}>>;bridgeExports: Map<bridgeModule, Set<name>>。
  */
-export function reconcile({ registered, consumedChannels, corpus, bridgeImports, bridgeExports }) {
+function reconcile({ registered, consumedChannels, corpus, bridgeImports, bridgeExports }) {
   const r1 = []
   for (const ch of [...consumedChannels.keys()].sort()) {
     if (ch.startsWith('plugin:')) continue
@@ -153,7 +162,10 @@ function collectSources(root, exts) {
       if (entry.isDirectory()) {
         if (['node_modules', 'dist', 'target', '__tests__', 'gen'].includes(entry.name)) continue
         walk(full)
-      } else if (exts.some((e) => entry.name.endsWith(e)) && !/\.test\.|\.spec\./.test(entry.name)) {
+      } else if (
+        exts.some((e) => entry.name.endsWith(e)) &&
+        !/\.test\.|\.spec\./.test(entry.name)
+      ) {
         files.push(full)
       }
     }
@@ -199,7 +211,12 @@ function scanRepo() {
   for (const mod of BRIDGE_MODULES) {
     const base = path.basename(mod)
     const bridgePath = path.join(webRoot, 'lib', base + '.ts')
-    bridgeExports.set(mod, fs.existsSync(bridgePath) ? extractBridgeExports(fs.readFileSync(bridgePath, 'utf8')) : new Set())
+    bridgeExports.set(
+      mod,
+      fs.existsSync(bridgePath)
+        ? extractBridgeExports(fs.readFileSync(bridgePath, 'utf8'))
+        : new Set(),
+    )
     const perFile = []
     for (const f of webFiles) {
       const imports = extractBridgeImports(fs.readFileSync(f, 'utf8'), mod)
@@ -216,10 +233,29 @@ function scanRepo() {
     bridgeImports,
     bridgeExports,
   })
-  return { registered, consumedChannels, pluginLiteralCount, dynamicInvokeCount, webFileCount: webFiles.length, rustFileCount: rustFiles.length, findings }
+  return {
+    registered,
+    consumedChannels,
+    pluginLiteralCount,
+    dynamicInvokeCount,
+    webFileCount: webFiles.length,
+    rustFileCount: rustFiles.length,
+    findings,
+  }
 }
 
-function printReport({ registered, consumedChannels, pluginLiteralCount, dynamicInvokeCount, webFileCount, rustFileCount, findings }, { strict }) {
+function printReport(
+  {
+    registered,
+    consumedChannels,
+    pluginLiteralCount,
+    dynamicInvokeCount,
+    webFileCount,
+    rustFileCount,
+    findings,
+  },
+  { strict },
+) {
   const lines = []
   const warn = (s) => lines.push(s)
   lines.push('[G-678] IPC 通道两端能力清单对账(注册面 ↔ 取用面)')
@@ -230,20 +266,33 @@ function printReport({ registered, consumedChannels, pluginLiteralCount, dynamic
     `取用面: apps/web/src(${webFileCount} 个 ts/tsx,排除测试)invoke 字面量通道 ${consumedChannels.size} 个 / plugin:* 字面量 ${pluginLiteralCount} 处 / 动态调用点 ${dynamicInvokeCount} 处`,
   )
   // 自失效防护(规则 D 型)
-  if (registered.size < 10) warn('⚠ 自检:注册面读出 ' + registered.size + ' 条(<10),扫描器可能失效 —— 假绿风险,人工核查正则')
-  if (consumedChannels.size < 10) warn('⚠ 自检:取用面读出 ' + consumedChannels.size + ' 条(<10),扫描器可能失效 —— 假绿风险,人工核查正则')
+  if (registered.size < 10)
+    warn(
+      '⚠ 自检:注册面读出 ' + registered.size + ' 条(<10),扫描器可能失效 —— 假绿风险,人工核查正则',
+    )
+  if (consumedChannels.size < 10)
+    warn(
+      '⚠ 自检:取用面读出 ' +
+        consumedChannels.size +
+        ' 条(<10),扫描器可能失效 —— 假绿风险,人工核查正则',
+    )
   // R1
   if (findings.r1.length === 0) {
     lines.push(`R1 取用面引用未注册通道: 0 条 ✔`)
   } else {
-    lines.push(`R1 取用面引用未注册通道: ${findings.r1.length} 条 ${strict ? '✘(strict:阻断)' : '⚠(warn)'}`)
-    for (const { channel, files } of findings.r1) lines.push(`  - ${channel} <- ${files.join(', ')}`)
+    lines.push(
+      `R1 取用面引用未注册通道: ${findings.r1.length} 条 ${strict ? '✘(strict:阻断)' : '⚠(warn)'}`,
+    )
+    for (const { channel, files } of findings.r1)
+      lines.push(`  - ${channel} <- ${files.join(', ')}`)
   }
   // R2
   if (findings.r2.length === 0) {
     lines.push(`R2 注册面命令取用面零痕迹: 0 条 ✔`)
   } else {
-    lines.push(`R2 注册面命令取用面零痕迹(Host 已注册、Renderer 漏挂候选): ${findings.r2.length} 条 ⚠(恒 warn)`)
+    lines.push(
+      `R2 注册面命令取用面零痕迹(Host 已注册、Renderer 漏挂候选): ${findings.r2.length} 条 ⚠(恒 warn)`,
+    )
     for (const name of findings.r2) lines.push(`  - ${name}`)
   }
   // R3
@@ -251,9 +300,12 @@ function printReport({ registered, consumedChannels, pluginLiteralCount, dynamic
     lines.push(`R3 桥文件悬空 import(漏挂 proxy 直接形态): 0 条 ✔`)
   } else {
     lines.push(`R3 桥文件悬空 import(漏挂 proxy 直接形态): ${findings.r3.length} 条 ⚠(恒 warn)`)
-    for (const { bridge, file, name, kind } of findings.r3) lines.push(`  - ${name}(${kind}) <- ${file}  [${bridge}]`)
+    for (const { bridge, file, name, kind } of findings.r3)
+      lines.push(`  - ${name}(${kind}) <- ${file}  [${bridge}]`)
   }
-  lines.push(`结论: ${strict ? 'strict' : 'warn'} 模式,${strict && findings.r1.length ? 'exit 1' : 'exit 0'}`)
+  lines.push(
+    `结论: ${strict ? 'strict' : 'warn'} 模式,${strict && findings.r1.length ? 'exit 1' : 'exit 0'}`,
+  )
   return { text: lines.join('\n'), blocking: strict && findings.r1.length > 0 }
 }
 
@@ -268,7 +320,7 @@ function runSelfTest() {
     reg(name, cond)
     console.log((cond ? 'PASS' : 'FAIL') + ' — ' + name)
   }
-  const tmp = mkScratch("g678-selftest-")
+  const tmp = mkScratch('g678-selftest-')
   try {
     // 夹具 A(红):注册面有 alpha/beta/lonely,取用面 invoke alpha + ghost(漏挂 lonely、悬空 import ghostFn)
     const dirA = path.join(tmp, 'red')
@@ -288,7 +340,9 @@ function runSelfTest() {
     const red = reconcile({
       registered: extractRegisteredChannels(fs.readFileSync(path.join(dirA, 'host.rs'), 'utf8')),
       consumedChannels: new Map(
-        extractInvokedChannels(fs.readFileSync(path.join(dirA, 'consumer', 'app.tsx'), 'utf8')).map((c) => [c, ['app.tsx']]),
+        extractInvokedChannels(fs.readFileSync(path.join(dirA, 'consumer', 'app.tsx'), 'utf8')).map(
+          (c) => [c, ['app.tsx']],
+        ),
       ),
       corpus: fs.readFileSync(path.join(dirA, 'consumer', 'app.tsx'), 'utf8'),
       bridgeImports: new Map([
@@ -297,29 +351,53 @@ function runSelfTest() {
           [
             {
               file: 'app.tsx',
-              imports: extractBridgeImports(fs.readFileSync(path.join(dirA, 'consumer', 'app.tsx'), 'utf8'), '@/lib/tauri-bridge'),
+              imports: extractBridgeImports(
+                fs.readFileSync(path.join(dirA, 'consumer', 'app.tsx'), 'utf8'),
+                '@/lib/tauri-bridge',
+              ),
             },
           ],
         ],
       ]),
       bridgeExports: new Map([
-        ['@/lib/tauri-bridge', extractBridgeExports(fs.readFileSync(path.join(dirA, 'bridge.ts'), 'utf8'))],
+        [
+          '@/lib/tauri-bridge',
+          extractBridgeExports(fs.readFileSync(path.join(dirA, 'bridge.ts'), 'utf8')),
+        ],
       ]),
     })
-    check('红夹具:R1 抓到消费未注册通道 ghost_channel', red.r1.length === 1 && red.r1[0].channel === 'ghost_channel')
+    check(
+      '红夹具:R1 抓到消费未注册通道 ghost_channel',
+      red.r1.length === 1 && red.r1[0].channel === 'ghost_channel',
+    )
     check(
       '红夹具:R2 抓到 Host 已注册而取用面零痕迹的 lonely_cmd 与 beta_cmd',
       red.r2.length === 2 && red.r2[0] === 'beta_cmd' && red.r2[1] === 'lonely_cmd',
     )
-    check('红夹具:R3 抓到桥文件悬空 import ghostFn', red.r3.length === 1 && red.r3[0].name === 'ghostFn' && red.r3[0].kind === 'value')
-    check('红夹具:plugin:* 不误报 R1', !extractInvokedChannels("invoke('plugin:window|show')").some((c) => !c.startsWith('plugin:')))
-    check('红夹具:Rust 路径限定符取尾段', extractRegisteredChannels('generate_handler![foo::bar_cmd,]').has('bar_cmd'))
+    check(
+      '红夹具:R3 抓到桥文件悬空 import ghostFn',
+      red.r3.length === 1 && red.r3[0].name === 'ghostFn' && red.r3[0].kind === 'value',
+    )
+    check(
+      '红夹具:plugin:* 不误报 R1',
+      !extractInvokedChannels("invoke('plugin:window|show')").some((c) => !c.startsWith('plugin:')),
+    )
+    check(
+      '红夹具:Rust 路径限定符取尾段',
+      extractRegisteredChannels('generate_handler![foo::bar_cmd,]').has('bar_cmd'),
+    )
 
     // 夹具 B(绿):注册面对齐取用面,无悬空 import
     const dirB = path.join(tmp, 'green')
     fs.mkdirSync(path.join(dirB, 'consumer'), { recursive: true })
-    fs.writeFileSync(path.join(dirB, 'host.rs'), 'tauri::generate_handler![\n alpha_cmd,\n beta_cmd\n]\n')
-    fs.writeFileSync(path.join(dirB, 'bridge.ts'), 'export async function alphaFn() {}\nexport type Ok = { ok: boolean }\n')
+    fs.writeFileSync(
+      path.join(dirB, 'host.rs'),
+      'tauri::generate_handler![\n alpha_cmd,\n beta_cmd\n]\n',
+    )
+    fs.writeFileSync(
+      path.join(dirB, 'bridge.ts'),
+      'export async function alphaFn() {}\nexport type Ok = { ok: boolean }\n',
+    )
     fs.writeFileSync(
       path.join(dirB, 'consumer', 'app.tsx'),
       "import { alphaFn, type Ok } from '@/lib/tauri-bridge'\ninvoke('alpha_cmd')\n// beta_cmd 由 Rust 侧自用,前端注释提及: beta_cmd\n",
@@ -334,12 +412,20 @@ function runSelfTest() {
           [
             {
               file: 'app.tsx',
-              imports: extractBridgeImports(fs.readFileSync(path.join(dirB, 'consumer', 'app.tsx'), 'utf8'), '@/lib/tauri-bridge'),
+              imports: extractBridgeImports(
+                fs.readFileSync(path.join(dirB, 'consumer', 'app.tsx'), 'utf8'),
+                '@/lib/tauri-bridge',
+              ),
             },
           ],
         ],
       ]),
-      bridgeExports: new Map([['@/lib/tauri-bridge', extractBridgeExports(fs.readFileSync(path.join(dirB, 'bridge.ts'), 'utf8'))]]),
+      bridgeExports: new Map([
+        [
+          '@/lib/tauri-bridge',
+          extractBridgeExports(fs.readFileSync(path.join(dirB, 'bridge.ts'), 'utf8')),
+        ],
+      ]),
     })
     check('绿夹具:R1 零违规', green.r1.length === 0)
     check('绿夹具:R2 零违规(beta_cmd 有痕迹)', green.r2.length === 0)
@@ -347,7 +433,10 @@ function runSelfTest() {
 
     // 夹具 C(strict 升格语义):R1 非空 ⇒ blocking;R2/R3 非空不升格
     const blocking = (findings, strict) => strict && findings.r1.length > 0
-    check('strict 升格:R1 非空才 blocking', blocking(red, true) === true && blocking(green, true) === false)
+    check(
+      'strict 升格:R1 非空才 blocking',
+      blocking(red, true) === true && blocking(green, true) === false,
+    )
     check('warn 起步:R2/R3 非空也不升格', blocking(red, false) === false)
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })

@@ -64,10 +64,10 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { parseStatusPorcelain, parseWorktreePorcelain } from './check-worktree-status.mjs'
 
 /** 仓根由脚本自身位置推导(§15:共享工作区 cwd 不可靠)。 */
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const EXIT_OK = 0
-export const EXIT_REFUSED = 1
-export const EXIT_UNKNOWN = 2
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const EXIT_OK = 0
+const EXIT_REFUSED = 1
+const EXIT_UNKNOWN = 2
 
 /** git 派生统一走取材层;非零折成 {ok,status} 三态,由调用方决定是拒还是判。 */
 function git(args, { root = ROOT, allowFail = false, timeout = null } = {}) {
@@ -92,7 +92,7 @@ function git(args, { root = ROOT, allowFail = false, timeout = null } = {}) {
 }
 
 /** slug 规范化:只留 [a-z0-9-];空/非法 ⇒ 抛(落点与分支名共用这一份规则)。 */
-export function normalizeSlug(raw) {
+function normalizeSlug(raw) {
   const n = String(raw ?? '')
     .trim()
     .toLowerCase()
@@ -104,13 +104,13 @@ export function normalizeSlug(raw) {
 }
 
 /** 默认落点 = 与仓根同盘根的 `<仓目录名>-wt-<slug>`(不写死盘符)。 */
-export function defaultDest(repoRoot, slug) {
+function defaultDest(repoRoot, slug) {
   const root = resolve(repoRoot)
   return join(parse(root).root, `${basename(root)}-wt-${normalizeSlug(slug)}`)
 }
 
 /** 分支名唯一后缀:`wt/<slug>-<YYYYMMDDHHmm>-<6hex>`。 */
-export function makeBranch(slug, { now = Date.now(), suffix = null } = {}) {
+function makeBranch(slug, { now = Date.now(), suffix = null } = {}) {
   const d = new Date(now)
   const p = (n) => String(n).padStart(2, '0')
   const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
@@ -119,12 +119,12 @@ export function makeBranch(slug, { now = Date.now(), suffix = null } = {}) {
 }
 
 /** 路径比较:Windows 大小写不敏感,按 resolve 后小写比。 */
-export function samePath(a, b) {
+function samePath(a, b) {
   return resolve(String(a)).toLowerCase() === resolve(String(b)).toLowerCase()
 }
 
 /** child 是否严格落在 parent 目录之内(按路径分段,避免 `D:\x-y` 前缀误判)。 */
-export function isInsidePath(child, parent) {
+function isInsidePath(child, parent) {
   const rel = relative(resolve(parent), resolve(child))
   return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
 }
@@ -761,7 +761,7 @@ function landUnderLock({ repoRoot, realPath, branch, warn, maxAttempts }) {
  * 列全部工作树 + 脏度。计数口径与门 281 同一实现(`parseStatusPorcelain`),
  * 所以这里的读数与 `check-worktree-status.mjs` 逐字段可比。
  */
-export function listWorktrees({ repoRoot = ROOT } = {}) {
+function listWorktrees({ repoRoot = ROOT } = {}) {
   const rows = registeredRows(repoRoot)
   const enforced = hooksConfig(repoRoot).enforced
   const trees = rows.map((row, i) => {

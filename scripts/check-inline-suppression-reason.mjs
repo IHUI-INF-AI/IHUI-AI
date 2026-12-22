@@ -56,7 +56,6 @@ import {
   catBatch,
   gitRaw,
   readWorktreeFile,
-  selectFace,
 } from './lib/face-reader.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -69,7 +68,7 @@ const DIRECTIVE_RE =
   /(eslint-disable(?:-next-line|-line)?|@ts-(?:ignore|expect-error|nocheck|no-fallthrough))/
 
 /** 一条指令是否"带原因"。reason 书写位只有两种:eslint 的 `-- 文字`,或上一行注释。 */
-export function hasReason(lines, idx) {
+function hasReason(lines, idx) {
   const line = lines[idx] ?? ''
   const after = line.split(/--/).slice(1).join('--').trim()
   if (after.length >= 4) return true
@@ -91,7 +90,7 @@ function isFileLevel(line) {
 }
 
 /** 一个文件的命中清单(行号 + 指令 + 是否文件级)。 */
-export function scanSource(text) {
+function scanSource(text) {
   if (typeof text !== 'string') return []
   const lines = text.split(/\r?\n/)
   const hits = []
@@ -140,7 +139,7 @@ function readFace(root, face, files) {
 }
 
 /** 一面的完整判定:返回 {rows, stock, missing}。取不到正文的行进 missing(未判定,不记绿)。 */
-export function analyze({ face = 'head', root = ROOT } = {}) {
+function analyze({ face = 'head', root = ROOT } = {}) {
   const top = assertRepoRoot(root, 'inline-suppression-reason 的判定根')
   const files = listInScope(top, face)
   const rows = readFace(top, face, files)
@@ -161,7 +160,7 @@ export function analyze({ face = 'head', root = ROOT } = {}) {
  * 差值棘轮:新增 = max(0, 本面命中数 − 该文件 HEAD 面命中数)。
  * head 档 ⇒ 锚点即本轮读数(新增按构造 0);staged 档 ⇒ 另取 HEAD 面同文件读数当锚点。
  */
-export function decide({ judged, anchor, strict = false }) {
+function decide({ judged, anchor, strict = false }) {
   const red = []
   let stock = 0
   for (const j of judged) {
@@ -197,7 +196,7 @@ const byEnd = (rel) =>
         ? 'web'
         : 'other'
 
-export function selfTest() {
+function selfTest() {
   // 用例登记走共用出口(scripts/lib/selftest-registrant.mjs):thunk 在消费循环里**必被调用**,
   // 值形态即算即得 —— 结构上封死"登记侧写 !!ok 而用例传箭头函数 ⇒ 恒真"的老洞(守门 41 同型)。
   const { t: ok, report } = makeRegistrar()
@@ -286,7 +285,7 @@ function usage() {
   )
 }
 
-export function run(argv = []) {
+function run(argv = []) {
   if (argv.includes('--help') || argv.includes('-h')) return (usage(), 0)
   if (argv.includes('--self-test')) return selfTest()
   const face = faceFromArgvOf(argv, { def: 'head' })

@@ -31,8 +31,6 @@ import { pathToFileURL } from 'node:url'
 // 协议与解析单一真相源:import 桥,不另抄一份(§22c 同取向)
 import {
   extractBundleUrl,
-  classifyHotMessage,
-  decideStatus,
   RELOAD_MSG,
   STATUS_FILE,
   STATUS_STALE_AFTER_MS,
@@ -40,10 +38,10 @@ import {
 
 const WS_UPGRADE_TIMEOUT_MS = 4000
 const BUNDLE_SCAN_CAP_BYTES = 48 * 1024 * 1024 // 现测在线 bundle ≈ 29MB,留裕量
-export const LISTENER_MARKERS = ['async-require/messageSocket.ts', 'window.location.reload()']
+const LISTENER_MARKERS = ['async-require/messageSocket.ts', 'window.location.reload()']
 
 /** 纯判读(镜像测试直接喂构造读数):各轴 ⇒ {code, lines}。优先级 未判定>红>绿。 */
-export function decide(r) {
+function decide(r) {
   const lines = []
   let code = 0
   let undetermined = false
@@ -264,15 +262,6 @@ function wsOpen(ws) {
     ws.onopen = () => (clearTimeout(to), resolve())
     ws.onerror = () => (clearTimeout(to), reject(new Error('ws-error')))
   })
-}
-
-export const __test__ = {
-  decide,
-  LISTENER_MARKERS,
-  extractBundleUrl,
-  classifyHotMessage,
-  decideStatus,
-  RELOAD_MSG,
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href

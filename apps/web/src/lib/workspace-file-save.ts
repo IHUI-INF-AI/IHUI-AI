@@ -24,7 +24,7 @@ import type { AttributionRange } from '@ihui/shared/attribution'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
-export interface SaveResult {
+interface SaveResult {
   ok: boolean
   /** 失败原因分类 */
   reason?: 'no-handle' | 'write-error' | 'bad-path'

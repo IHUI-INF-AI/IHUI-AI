@@ -38,7 +38,7 @@ export interface QuickNoteDraft {
   group: string
 }
 
-export interface QuickNotesScreenProps {
+interface QuickNotesScreenProps {
   t: (key: string) => string
   /** 必填(守门 91:主题色不得静默脱钩) */
   colorScheme: AppThemeMode

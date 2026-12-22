@@ -54,16 +54,16 @@
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 export const TABLE_REL = 'apps/cli/src/lsp/language-table.ts'
 export const CLIENT_REL = 'apps/cli/src/tools/lsp.ts'
 /** T4 的扫描面:表外任何一处把某个 servers 的名字再写一遍都算第二份真相。 */
-export const SCAN_PREFIXES = ['apps/cli/src/']
+const SCAN_PREFIXES = ['apps/cli/src/']
 
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 // ==================== 解析(静态、可被构造面喂) ====================
 
 /** 从 openIdx 起做花括号/方括号配平,返回配对结束位置(找不到返回 -1)。 */
@@ -80,7 +80,7 @@ function matchBrackets(text, openIdx, open, close) {
 }
 
 /** 取出 `export const NAME ... = [ ... ]` 的字面量正文(不含外层方括号)。 */
-export function extractArrayLiteral(text, name) {
+function extractArrayLiteral(text, name) {
   const decl = new RegExp(`export const ${name}\\b[^=]*=`)
   const m = decl.exec(text)
   if (!m) return null
@@ -180,7 +180,7 @@ function objectKeys(objText, field) {
  * 把语言表源码解析成结构化项。解析不出 ⇒ 返回 errors 并让调用方判"无法判定",
  * 绝不返回一个空数组冒充"表里没有语言"。
  */
-export function parseLanguageTable(text) {
+function parseLanguageTable(text) {
   const errors = []
   const kinds = stringArrayFieldInConst(text, 'LSP_REQUEST_KINDS')
   if (!kinds || kinds.length === 0) {
@@ -245,7 +245,7 @@ function stringArrayFieldInConst(text, name) {
 
 // ==================== 判据 ====================
 
-export function judgeTable({ tableText, clientText, otherFiles }) {
+function judgeTable({ tableText, clientText, otherFiles }) {
   const red = []
   /** 未判定:印出来、进计数,但不改退出码(把"看不见"洗成"确信没有"是本仓最贵的失效方式)。 */
   const amber = []
@@ -386,7 +386,7 @@ export function judgeTable({ tableText, clientText, otherFiles }) {
  *    都以客户端为落点 —— 投影这件事发生在 CLIENT_REL 那一份里;
  *  · T1/T2/T3 是表自身的结构 ⇒ 归表文件。
  */
-export function violationAnchorKey(redLine) {
+function violationAnchorKey(redLine) {
   const m = /^(T[1-5])\b/.exec(redLine)
   const rule = m ? m[1] : 'T?'
   if (rule === 'T4') {
@@ -402,7 +402,7 @@ export function violationAnchorKey(redLine) {
  * 同锚点内按出现顺序切分(与 77/98 的计数式棘轮同一形态);额度没用满 = 存量被清偿,是好消息。
  * @returns {{fresh:string[], tolerated:number, toleratedBy:Map<string,number>, anchorBy:Record<string,number>}}
  */
-export function applyHeadRatchet({ redPending, redHead }) {
+function applyHeadRatchet({ redPending, redHead }) {
   const anchorBy = new Map()
   for (const r of redHead) {
     const k = violationAnchorKey(r)
@@ -478,7 +478,7 @@ export function readFaceInputs(repoRoot, face) {
 }
 
 /** 在一个面上跑一遍"取材 → 判据"。取不到一律抛 Undetermined(由调用方折成 exit 2)。 */
-export function judgeFace(repoRoot, face) {
+function judgeFace(repoRoot, face) {
   const files = readFaceInputs(repoRoot, face)
   const tableText = files[TABLE_REL]
   if (!tableText) throw new Undetermined(`${TABLE_REL} 在 ${face} 面上不存在`)
@@ -489,7 +489,7 @@ export function judgeFace(repoRoot, face) {
 
 // ==================== 取证(构造面,零副作用) ====================
 
-export function selfTest() {
+function selfTest() {
   const lines = []
   const ok = (n, cond) => lines.push(`${cond ? '✅' : '❌'} ${n}`)
 

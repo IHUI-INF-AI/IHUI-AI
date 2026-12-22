@@ -113,7 +113,7 @@ export function parseTsRegistry(src) {
 }
 
 /** Python:PERMISSION_MODES: Final[tuple[...]] = (...) + ALIASES: Final[dict] = {...} */
-export function parsePyRegistry(src) {
+function parsePyRegistry(src) {
   const modesBlock = /PERMISSION_MODES\s*:\s*Final[^=]*=\s*\(([\s\S]*?)\)/.exec(src)
   if (!modesBlock) throw new Error('未找到 Python PERMISSION_MODES 元组声明')
   const members = [...modesBlock[1].matchAll(/["']([^"']+)["']/g)].map((m) => m[1])
@@ -137,7 +137,7 @@ export function parsePyRegistry(src) {
  * false 的是**声明/契约点**(zod 枚举、TS 联合、对外文档),别名同样合法,
  * 因为 kebab 拼写是 workspace REST 的既有wire 格式,不能强改。
  */
-export function collectConsumerLiterals(relPath, src, profile) {
+function collectConsumerLiterals(relPath, src, profile) {
   const found = []
   const canonicalOnly = profile?.kind === 'canonical'
   const push = (value, index, why) => found.push({ value, line: lineNumberAt(src, index), why, canonicalOnly })
@@ -175,7 +175,7 @@ export function collectConsumerLiterals(relPath, src, profile) {
 // 三条规则
 // ---------------------------------------------------------------------------
 
-export function checkMirror(ts, py) {
+function checkMirror(ts, py) {
   const problems = []
   if (!eq([...ts.members].sort(), [...py.members].sort())) {
     problems.push(`R1 成员集不一致 TS=[${ts.members.join(',')}] Python=[${py.members.join(',')}]`)
@@ -197,14 +197,14 @@ export function checkMirror(ts, py) {
 }
 
 /** 归一化键(camelCase → kebab → 小写),与 TS/Python 侧 permission_mode_key 同规则。 */
-export function modeKey(raw) {
+function modeKey(raw) {
   return raw
     .trim()
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .toLowerCase()
 }
 
-export function checkAliasClosure(registry) {
+function checkAliasClosure(registry) {
   const problems = []
   for (const [alias, target] of Object.entries(registry.aliases)) {
     if (!registry.members.includes(target)) {
@@ -223,7 +223,7 @@ export function checkAliasClosure(registry) {
   return problems
 }
 
-export function checkConsumers(files, registry) {
+function checkConsumers(files, registry) {
   const declared = new Set([...registry.members, ...Object.keys(registry.aliases)])
   const canonical = new Set(registry.members)
   const problems = []
@@ -267,7 +267,7 @@ export function checkConsumers(files, registry) {
  * (新增第 6 档时它必然漏接,正是 G-161 五套拼写并存的成因)。
  * 刻意放过"子集声明":workspace 的 kebab wire 枚举是 REST 既有契约,不是副本。
  */
-export function checkNoSecondList(files, registry, wireValues = []) {
+function checkNoSecondList(files, registry, wireValues = []) {
   const problems = []
   const sets = [
     { name: '规范档', members: new Set(registry.members) },
@@ -321,7 +321,7 @@ export function parseTsWireValues(src) {
   return [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1])
 }
 
-export function checkWireMirrors(read, wireValues) {
+function checkWireMirrors(read, wireValues) {
   const problems = []
   const want = [...wireValues].sort().join(',')
   for (const relPath of WIRE_MIRROR_FILES) {
@@ -359,7 +359,7 @@ export function checkWireMirrors(read, wireValues) {
 const TS_AXIS_REGISTRY = 'packages/types/src/permission-axis.ts'
 const PY_AXIS_REGISTRY = 'apps/ai-service/app/core/permission_axis.py'
 
-export function parseTsAxisRegistry(src) {
+function parseTsAxisRegistry(src) {
   const tupleBlock = (name) => {
     const m = new RegExp(`export const ${name}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*as const`).exec(src)
     if (!m) throw new Error(`未找到 TS ${name} 数组声明`)
@@ -408,7 +408,7 @@ export function parseTsAxisRegistry(src) {
   }
 }
 
-export function parsePyAxisRegistry(src) {
+function parsePyAxisRegistry(src) {
   const tupleBlock = (name) => {
     const m = new RegExp(`${name}\\s*:\\s*Final[^=]*=\\s*\\(([\\s\\S]*?)\\)`).exec(src)
     if (!m) throw new Error(`未找到 Python ${name} 元组声明`)
@@ -454,7 +454,7 @@ export function parsePyAxisRegistry(src) {
 
 const sortKeys = (o) => Object.keys(o).sort()
 
-export function checkAxisMirror(ts, py, permissionMembers) {
+function checkAxisMirror(ts, py, permissionMembers) {
   const problems = []
   const eq = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort())
   const dictEq = (da, db, label) => {
@@ -529,7 +529,7 @@ const R7_SET_SHAPES = [
   /\[([^\][]*)\]\s*\.\s*includes\s*\(/g,
 ]
 
-export function checkDerivedDecisions(files, registry, wireValues = []) {
+function checkDerivedDecisions(files, registry, wireValues = []) {
   const known = new Set([...registry.members, ...Object.keys(registry.aliases), ...wireValues])
   const problems = []
   for (const { relPath, src } of files) {
@@ -572,11 +572,11 @@ const UNJUDGED_EXEMPT = new Set([
   'scripts/tests/check-permission-mode-vocabulary.test.mjs',
 ])
 
-export function collectUnjudged(signaledRelPaths, exempt = UNJUDGED_EXEMPT) {
+function collectUnjudged(signaledRelPaths, exempt = UNJUDGED_EXEMPT) {
   return signaledRelPaths.filter((p) => !exempt.has(p))
 }
 
-export function strictVerdict(problems, unjudged) {
+function strictVerdict(problems, unjudged) {
   if (problems.length > 0) return { ok: false, why: `违规 ${problems.length} 处` }
   if (unjudged.length > 0) return { ok: false, why: `未判定 ${unjudged.length} 处` }
   return { ok: true, why: '' }
@@ -604,7 +604,7 @@ function censusSignaled(root) {
 // CLI
 // ---------------------------------------------------------------------------
 
-export function runChecks({ root = ROOT } = {}) {
+function runChecks({ root = ROOT } = {}) {
   const read = (p) => readFileSync(join(root, p), 'utf8')
   const ts = parseTsRegistry(read(TS_REGISTRY))
   const wireValues = parseTsWireValues(read(TS_REGISTRY))

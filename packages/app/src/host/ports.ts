@@ -14,34 +14,10 @@
  * 本文件只做类型与运行时闸,不接任何屏;T3 起由各宿主壳按屏接线。
  */
 
-import type {
-  ListPort,
-  MediaPort,
-  NavParams,
-  OnNavigate,
-  OnToast,
-  PayResult,
-  ScreenParams,
-  SessionPort,
-  UiPort,
-  KvPort,
-  AsyncKvPort,
-} from '@ihui/types'
+import type { MediaPort, OnToast, AsyncKvPort } from '@ihui/types'
 import { log } from '@ihui/ui-native'
 
-export type {
-  ListPort,
-  MediaPort,
-  NavParams,
-  OnNavigate,
-  OnToast,
-  PayResult,
-  ScreenParams,
-  SessionPort,
-  UiPort,
-  KvPort,
-  AsyncKvPort,
-}
+export type { MediaPort, OnToast, AsyncKvPort }
 
 /** 可选端口缺省时唯一合法取值:能力关(调用方必须显式分支)。 */
 export const CAPABILITY_OFF = 'capability-off' as const

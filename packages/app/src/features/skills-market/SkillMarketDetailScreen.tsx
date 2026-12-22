@@ -23,7 +23,7 @@ import { RatingStars } from '../../components/RatingStars'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 import { badgeTextStyle, badgeBox, cardSurface } from '@ihui/ui-native'
 
-export type { SkillMarketDetailScreenProps, SkillMarketEntryView }
+export type { SkillMarketEntryView }
 
 /** 技能图标:语义单一真相源 packages/shared/src/icons/semantic-icons.ts */
 const SkillIcon = semanticIconComponent('skill')

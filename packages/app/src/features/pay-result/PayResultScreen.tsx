@@ -20,10 +20,10 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button, Loading } from '@ihui/ui-native'
 /** 支付结果三态(对齐 miniapp PayStatus) */
-export type PayResultStatus = 'pending' | 'paid' | 'failed'
+type PayResultStatus = 'pending' | 'paid' | 'failed'
 
 /** PayResultScreen props(注入式:wrapper 保留 getPaymentOrderDetail 轮询与导航) */
-export interface PayResultScreenProps {
+interface PayResultScreenProps {
   t: TFunction
   /** 订单支付状态(pending/paid/failed) */
   status: PayResultStatus

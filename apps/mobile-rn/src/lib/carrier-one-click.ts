@@ -38,7 +38,7 @@ export const CARRIER_ERROR = {
   WEB_TIMEOUT: 'CARRIER_WEB_TIMEOUT',
 } as const
 
-export type CarrierErrorCode = (typeof CARRIER_ERROR)[keyof typeof CARRIER_ERROR]
+type CarrierErrorCode = (typeof CARRIER_ERROR)[keyof typeof CARRIER_ERROR]
 
 /** 运营商一键登录错误(带错误码,便于上层精确降级) */
 export class CarrierOneClickError extends Error {
@@ -55,7 +55,7 @@ export class CarrierOneClickError extends Error {
 // =============================================================================
 
 /** 运营商(一键登录通道)枚举:flashverify 闪验 / cmcc 移动 / cucc 联通 / ctcc 电信 */
-export type CarrierOperator = 'flashverify' | 'cmcc' | 'cucc' | 'ctcc'
+type CarrierOperator = 'flashverify' | 'cmcc' | 'cucc' | 'ctcc'
 
 /** carrierLogin 返回体:phone 供回填/展示,accessToken+operator 供 loginByCarrierOneClick 换 JWT */
 interface CarrierLoginResult {

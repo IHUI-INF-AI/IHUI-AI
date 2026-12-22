@@ -5,12 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type {
-  PromoteStatus,
-  PromoteInfo,
-  PromoteInviteRecord,
-  PromoteScreenProps,
-} from '../../types'
+import type { PromoteStatus, PromoteScreenProps } from '../../types'
 
 import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -18,7 +13,6 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 
 import { Button, Refreshable, ShareButton } from '@ihui/ui-native'
-export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
 
 const STATUS_KEYS: Record<PromoteStatus, string> = {
   active: 'promote.status_active',

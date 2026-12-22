@@ -16,11 +16,10 @@ import {
   toWebSsoRedirectUri,
   WEB_BASE,
   type WebPortalEntry,
-  type WebPortalSection,
 } from '@ihui/shared/constants'
 
-export { WEB_PORTAL_SECTIONS, buildWebPortalUrl, buildWebSsoMobileAuthUrl, toWebSsoRedirectUri }
-export type { WebPortalEntry, WebPortalSection }
+export { WEB_PORTAL_SECTIONS }
+export type { WebPortalEntry }
 
 const ENV_WEB_BASE_URL = process.env.TARO_APP_WEB_URL
 

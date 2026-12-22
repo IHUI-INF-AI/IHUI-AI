@@ -280,7 +280,7 @@ export function verifyAttendanceQrToken(
 export { escapeCsvCell as toCsvCell } from '../utils/csv-utils.js'
 
 /** edu_attendance_record 的行形态(随表定义走,不在端点里各抄一份字段清单)。 */
-export type AttendanceRow = typeof eduAttendanceRecord.$inferSelect
+type AttendanceRow = typeof eduAttendanceRecord.$inferSelect
 
 /** 导出行的形态 = 共享出口 paginate 的返回元素类型;本票不另抄一份列清单,也不为此改 paginate 签名。 */
 export type AttendanceExportRow = Awaited<ReturnType<typeof paginate>>['list'][number]

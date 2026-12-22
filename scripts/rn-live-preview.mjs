@@ -37,11 +37,11 @@ import { resolveAdb, resolveAndroidPackage, runAdb, listSerials } from './lib/an
 import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const METRO_PORT = 8809
-export const DEVICE_PORT = 8081
+const METRO_PORT = 8809
+const DEVICE_PORT = 8081
 const LOG_DIR = join(ROOT, '.ihui-agent', 'state')
-export const METRO_LOG = join(LOG_DIR, 'rn-live-preview.log')
-export const PID_FILE = join(LOG_DIR, 'rn-live-preview.pid')
+const METRO_LOG = join(LOG_DIR, 'rn-live-preview.log')
+const PID_FILE = join(LOG_DIR, 'rn-live-preview.pid')
 // 真机烤生产基址;H5 预览仍用 8806 的 localhost:8807 反代(两者不可合并,见头注 ②)
 const METRO_ENV = {
   EXPO_PUBLIC_API_BASE_URL: 'https://fast.aizhs.top:8443',
@@ -51,13 +51,13 @@ const METRO_ENV = {
   EXPO_NO_TELEMETRY: '1',
 }
 
-export const countRequests = (text) =>
+const countRequests = (text) =>
   String(text ?? '')
     .split(/\r?\n/)
     .filter((l) => /IHUI-REQ|Bundled/.test(l)).length
 
 /** 机上包是 debug(连 Metro)还是 release(JS 内嵌,永不连)。这是第 ④ 环。 */
-export function judgePkgKind(dumpsysOut) {
+function judgePkgKind(dumpsysOut) {
   const m = /flags=\[([^\]]*)\]/.exec(String(dumpsysOut ?? ''))
   if (!m) return { state: 'unjudged', why: 'dumpsys 里读不到 flags ⇒ 判不出包形态' }
   const flags = m[1]
@@ -71,7 +71,7 @@ export function judgePkgKind(dumpsysOut) {
 }
 
 /** reverse 现状:第 ③ 环。必须回读,不能凭"我设过了"。 */
-export function judgeReverse(listOut, wantTarget) {
+function judgeReverse(listOut, wantTarget) {
   const line = String(listOut ?? '')
     .split(/\r?\n/)
     .find((l) => l.includes(`tcp:${DEVICE_PORT}`))
@@ -91,7 +91,7 @@ export function judgeReverse(listOut, wantTarget) {
  * 必须**按端口筛**再判:本机同时跑着 8806(--web,H5 预览)与本通道 8809,
  * 把全部命令行拼在一起判会让邻居的 --web 污染结论(2026-11-04 器物首跑即暴露此缺陷)。
  */
-export function judgeMetroForm(commandLine, port = METRO_PORT) {
+function judgeMetroForm(commandLine, port = METRO_PORT) {
   const lines = String(commandLine ?? '')
     .split(/\r?\n/)
     .filter(Boolean)
@@ -380,12 +380,4 @@ function main(argv = process.argv.slice(2)) {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exit(main())
 
-export const __test__ = {
-  judgePkgKind,
-  judgeReverse,
-  judgeMetroForm,
-  countRequests,
-  METRO_PORT,
-  DEVICE_PORT,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

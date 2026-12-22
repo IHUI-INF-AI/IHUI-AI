@@ -72,7 +72,7 @@ const DELEGATED_RED_PREFIXES = ['M12 ', 'M13 ']
  * 因此 `--self-test` 能用构造面证明它"有牙",而不必依赖那台 gitignore 克隆此刻在不在。
  * 本函数**不派生 git、不读盘** —— 读盘只发生在取材层,判据与取材分离。
  */
-export function evaluate({ rows, matrixErrors, stringFormSlices, m13Present, sixRegions }) {
+function evaluate({ rows, matrixErrors, stringFormSlices, m13Present, sixRegions }) {
   const list = Array.isArray(rows) ? rows : []
   const errs = Array.isArray(matrixErrors) ? matrixErrors : []
   const six = Array.isArray(sixRegions) ? sixRegions : []
@@ -157,7 +157,7 @@ export function evaluate({ rows, matrixErrors, stringFormSlices, m13Present, six
  * 兑现判据管(G-631 立票时两器对"什么算全量具名声明"曾不同形、同一份台账两处结论
  * 相反,故抽出本函数让那一维可被测试直接锁)。
  */
-export function countStringFormSlices(slices) {
+function countStringFormSlices(slices) {
   let n = 0
   if (Array.isArray(slices)) {
     for (const s of slices) {
@@ -468,7 +468,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 2
   }
 }
-
-export const __test__ = { evaluate, SIX_REGIONS, countStringFormSlices }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

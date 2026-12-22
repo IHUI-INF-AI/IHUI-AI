@@ -25,7 +25,7 @@ export interface CapabilityDef {
   permission?: string
 }
 
-export const CAPABILITIES: Record<string, CapabilityDef> = {
+const CAPABILITIES: Record<string, CapabilityDef> = {
   'admin.configs.list': {
     id: 'admin.configs.list',
     description: '配置列表',

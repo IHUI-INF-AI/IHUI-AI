@@ -7,7 +7,7 @@
  * 同一份在架条目同时服务 /api/news/free-tokens（JSON）与 /api/news/agent/free-tokens（Markdown / JSON），
  * 以及网页 /news/free-tokens.md。页面与 Agent 读同一口径，不维护第二套文案。
  */
-export type FreeTokenCadence = 'daily' | 'weekly' | 'monthly' | 'once'
+type FreeTokenCadence = 'daily' | 'weekly' | 'monthly' | 'once'
 
 export interface PublicFreeTokenOffer {
   id: string

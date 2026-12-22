@@ -21,14 +21,14 @@ import { createDirectFetchFallback, DIRECT_RETRY_COOLDOWN_MS } from './direct-tr
 import * as Linking from '@/platform/linking'
 
 /** 后端返回的租户公开信息(不含任何凭据) */
-export interface TenantPublicInfo {
+interface TenantPublicInfo {
   id: string
   slug: string
   name: string
 }
 
 /** 后端 `providers[]` 单条结构(对齐 apps/api/src/services/tenant-platform-apps.ts) */
-export interface RuntimeProvider {
+interface RuntimeProvider {
   platform: string
   configured: boolean
   enabled: boolean
@@ -45,7 +45,7 @@ export interface TenantProvidersPayload {
 
 const TENANT_PROVIDERS_PATH = '/api/auth/tenant-providers'
 /** 取数超时:登录页不等它,3s 收不住就按失败走编译期兜底。 */
-export const TENANT_PROVIDERS_TIMEOUT_MS = 3000
+const TENANT_PROVIDERS_TIMEOUT_MS = 3000
 
 /** 子域名保留段(与后端 tenant.ts 同一清单):这些不是租户 slug。 */
 const RESERVED_SUBDOMAINS = new Set<string>(TENANT_RESERVED_SUBDOMAINS)
@@ -127,7 +127,7 @@ async function readInitialUrl(): Promise<string | null> {
 }
 
 /** 线上取值:读当前深链 + 配置的 API 基址;任一步失败都落到 null,不抛给登录页。 */
-export async function resolveLiveTenantIdentifier(): Promise<string | null> {
+async function resolveLiveTenantIdentifier(): Promise<string | null> {
   const initialUrl = await readInitialUrl()
   return resolveTenantIdentifier({ initialUrl, apiBaseUrl: API_BASE_URL })
 }
@@ -171,7 +171,7 @@ function extractPayload(json: unknown): TenantProvidersPayload | null {
   return { tenant, providers }
 }
 
-export interface FetchTenantProvidersOptions {
+interface FetchTenantProvidersOptions {
   tenantId?: string | null
   timeoutMs?: number
   /** 测试注入:替换全局 fetch;线上走 RN 全局 fetch。 */
@@ -234,7 +234,7 @@ function fetchDirectFirst(url: string, init: RequestInit): Promise<Response> {
 let cached: TenantProvidersPayload | null | undefined
 let inflight: Promise<TenantProvidersPayload | null> | null = null
 
-export function getCachedTenantProviders(): TenantProvidersPayload | null {
+function getCachedTenantProviders(): TenantProvidersPayload | null {
   return cached ?? null
 }
 
@@ -341,7 +341,7 @@ function compileFallback(platform: string): CompileFallback {
   }
 }
 
-export interface ResolvedProviderConfig {
+interface ResolvedProviderConfig {
   appId: string
   agentId: string
   scope: string

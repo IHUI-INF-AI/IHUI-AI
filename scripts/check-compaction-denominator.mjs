@@ -49,10 +49,10 @@ import {
   FACE_LABEL,
   Undetermined,
   assertRepoRoot,
-  catBatch,
   gitRaw,
-  readWorktreeFile,
-  selectFace, readFaceMap } from './lib/face-reader.mjs'
+  selectFace,
+  readFaceMap,
+} from './lib/face-reader.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BASELINE_FILE = 'scripts/compaction-denominator-baseline.json'
@@ -119,7 +119,7 @@ const EXEMPT_MARK = 'compaction-denominator-exempt'
  * 只剥 `'...'` 与 `"..."` 的**内容**(保留引号与行结构),**不剥模板字符串** —— 反引号里可以真放代码
  * (`${tokens / contextLimit}` 是我们真的要抓的形态),剥掉就会漏判;这一条取舍写在头部限制里。
  */
-export function markHidden(src) {
+function markHidden(src) {
   const out = []
   let inBlock = false
   for (const rawLine of src.split(/\r?\n/)) {
@@ -325,7 +325,7 @@ function listCandidates(root, face) {
 
 const readFace = readFaceMap
 
-export function loadBaseline(root) {
+function loadBaseline(root) {
   const p = path.join(root, BASELINE_FILE)
   if (!existsSync(p)) return {}
   let parsed
@@ -334,7 +334,12 @@ export function loadBaseline(root) {
   } catch (e) {
     throw new Undetermined(`${BASELINE_FILE} 不是合法 JSON,无法判棘轮: ${e.message}`)
   }
-  if (!parsed || typeof parsed !== 'object' || !parsed.counts || typeof parsed.counts !== 'object') {
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    !parsed.counts ||
+    typeof parsed.counts !== 'object'
+  ) {
     throw new Undetermined(`${BASELINE_FILE} 缺 counts 字段,无法判棘轮`)
   }
   return parsed.counts
@@ -401,7 +406,9 @@ function report(res) {
   }
   // G-916940(b) L 判据读数:容量字面量禁入分母位(零存量,不得入棘轮)。
   for (const f of res.literalFindings ?? []) {
-    console.error(`❌ ${f.rel} 有 ${f.hits.length} 处容量字面量在分母位(G-916940,零存量不设基线额度):`)
+    console.error(
+      `❌ ${f.rel} 有 ${f.hits.length} 处容量字面量在分母位(G-916940,零存量不设基线额度):`,
+    )
     for (const h of f.hits) console.error(`   ${f.rel}:${h.line}  [${h.rule}] ${h.text}`)
   }
   if (res.undetermined.length) {
@@ -415,7 +422,10 @@ function main(argv) {
     console.log(`⏭️  ${SKIP_ENV}=1 ⇒ 跳过压缩分母对账(应急,须在提交说明写明原因)`)
     return 0
   }
-  const picked = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree') })
+  const picked = selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+  })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     return 2
@@ -428,7 +438,9 @@ function main(argv) {
       // L 判据零存量:容量字面量分母位违规不得入棘轮,写基线也不许把门洗绿。
       if (res.literalFindings.length) {
         report(res)
-        console.error('   容量字面量分母位违规(G-916940)不得登记存量,改走 getModelContextCapacity(...) 后重跑。')
+        console.error(
+          '   容量字面量分母位违规(G-916940)不得登记存量,改走 getModelContextCapacity(...) 后重跑。',
+        )
         return 1
       }
       return 0
@@ -465,7 +477,11 @@ function main(argv) {
 }
 
 const CASES = [
-  { name: 'V1 直接除 contextLimit ⇒ 红', src: 'const percent = lastPromptTokens / contextLimit;\n', expect: 1 },
+  {
+    name: 'V1 直接除 contextLimit ⇒ 红',
+    src: 'const percent = lastPromptTokens / contextLimit;\n',
+    expect: 1,
+  },
   {
     name: 'V2 同一行,分母取自唯一出口 ⇒ 绿(与 V1 成对)',
     src:
@@ -480,14 +496,26 @@ const CASES = [
     src: 'const pct = totalTokens / effectiveContextWindow({ contextWindow: raw });\n',
     expect: 0,
   },
-  { name: 'V6 opts.contextLimit 形态 ⇒ 红(末段命中,成员访问不豁免)', src: 'const r = tokensBefore / opts.contextLimit;\n', expect: 1 },
-  { name: 'V7 Math.floor 包裹的分母 ⇒ 红', src: 'const over = currentTokens / Math.floor(contextWindow * 0.88);\n', expect: 1 },
+  {
+    name: 'V6 opts.contextLimit 形态 ⇒ 红(末段命中,成员访问不豁免)',
+    src: 'const r = tokensBefore / opts.contextLimit;\n',
+    expect: 1,
+  },
+  {
+    name: 'V7 Math.floor 包裹的分母 ⇒ 红',
+    src: 'const over = currentTokens / Math.floor(contextWindow * 0.88);\n',
+    expect: 1,
+  },
   {
     name: 'V8 行内豁免 ⇒ 绿',
     src: `const pct = lastPromptTokens / contextLimit; // ${EXEMPT_MARK}: 仅展示用占比\n`,
     expect: 0,
   },
-  { name: 'V9 注释里的除号 ⇒ 绿(判据不得把叙述当代码)', src: '// lastPromptTokens / contextLimit > 0.88\nconst a = 1;\n', expect: 0 },
+  {
+    name: 'V9 注释里的除号 ⇒ 绿(判据不得把叙述当代码)',
+    src: '// lastPromptTokens / contextLimit > 0.88\nconst a = 1;\n',
+    expect: 0,
+  },
   {
     name: 'V9b 字符串里的除号是**报错文案**不是代码 ⇒ 绿(2026-09-25 由镜像测试 M3 抓到才补 —— 原本只剥注释不剥串)',
     src: 'console.error("溢出比率 = tokens / contextLimit,请重试")\n',
@@ -510,8 +538,17 @@ const CASES = [
       'const contextLimit = effectiveContextWindow({ contextWindow: 1 });\n',
     expect: 0,
   },
-  { name: 'V11 串内 http:// 不得把整行判成除法 ⇒ 绿', src: 'const u = "https://a/b" + totalTokens;\n', expect: 0 },
-  { name: 'V12 自豁免:门自己的脚本路径 ⇒ 绿', src: 'const x = totalTokens / contextLimit;\n', expect: 0, rel: 'scripts/check-compaction-denominator.mjs' },
+  {
+    name: 'V11 串内 http:// 不得把整行判成除法 ⇒ 绿',
+    src: 'const u = "https://a/b" + totalTokens;\n',
+    expect: 0,
+  },
+  {
+    name: 'V12 自豁免:门自己的脚本路径 ⇒ 绿',
+    src: 'const x = totalTokens / contextLimit;\n',
+    expect: 0,
+    rel: 'scripts/check-compaction-denominator.mjs',
+  },
   // V13–V16(2026-10-19 扩面同笔):maxTokens 一族与 packages/ 扫描面都必须"有牙",
   // 且与 V1/V2 成对 —— 消毒出口对这一族同样生效,不许把新族判成"永远红"。
   {
@@ -535,7 +572,11 @@ const CASES = [
 
 // G-916940(b) L 判据自检:容量字面量禁入分母位(独立计数 —— runner 文案钉着原判据的"15 条",不得混算)
 const LITERAL_CASES = [
-  { name: 'L1 直接除容量字面量 ⇒ 红(G-916940 原始病灶型:百分比 ÷ 写死容量)', src: 'const percent = tokens / 128_000;\n', expect: 1 },
+  {
+    name: 'L1 直接除容量字面量 ⇒ 红(G-916940 原始病灶型:百分比 ÷ 写死容量)',
+    src: 'const percent = tokens / 128_000;\n',
+    expect: 1,
+  },
   { name: 'L1b /= 复合赋值同判', src: 'let used = 0;\nused /= 128000;\n', expect: 1 },
   {
     name: 'L1c 字面量做分子(apps/api)⇒ 绿 —— L1 只钉分母位',
@@ -543,8 +584,16 @@ const LITERAL_CASES = [
     expect: 0,
     rel: 'apps/api/src/routes/x.ts',
   },
-  { name: 'L2 票面三根:兜底默认 ?? 128_000 ⇒ 红(cli agent.ts 修过的形态)', src: 'const contextLimit = opts.contextLimit ?? 128_000;\n', expect: 1 },
-  { name: 'L2b 票面三根:表项 contextLength: 128000 ⇒ 红(miniapp 兜底表修过的形态)', src: 'const rows = [{ id: "m1", contextLength: 128000 }]\n', expect: 1 },
+  {
+    name: 'L2 票面三根:兜底默认 ?? 128_000 ⇒ 红(cli agent.ts 修过的形态)',
+    src: 'const contextLimit = opts.contextLimit ?? 128_000;\n',
+    expect: 1,
+  },
+  {
+    name: 'L2b 票面三根:表项 contextLength: 128000 ⇒ 红(miniapp 兜底表修过的形态)',
+    src: 'const rows = [{ id: "m1", contextLength: 128000 }]\n',
+    expect: 1,
+  },
   {
     name: 'L2c 容量表数据(apps/api)⇒ 绿 —— 票面原话"容量表数据不属射程,不得顺手清零"',
     src: 'const caps = { contextWindow: 128000 }\n',
@@ -563,10 +612,26 @@ const LITERAL_CASES = [
     expect: 0,
     rel: 'apps/api/src/routes/x.ts',
   },
-  { name: 'L3 注释里的字面量 ⇒ 绿(票面 grep 已知残留即注释)', src: '// 分母不能写死 128_000\nconst a = 1;\n', expect: 0 },
-  { name: 'L3b 字符串里的字面量 ⇒ 绿(文案不是代码)', src: 'console.error("上下文上限 128000 已超")\n', expect: 0 },
-  { name: 'L3c 模版串文案(非除法)⇒ 绿(宁漏不误报)', src: 'const tip = `上限 128_000 tokens`\n', expect: 0 },
-  { name: 'L3d 与 L3c 成对:模版串里的真除法 ⇒ 红(那里能真放代码,同 V9d/M3b 取舍)', src: 'const m = `已用 ${tokens / 128_000}`\n', expect: 1 },
+  {
+    name: 'L3 注释里的字面量 ⇒ 绿(票面 grep 已知残留即注释)',
+    src: '// 分母不能写死 128_000\nconst a = 1;\n',
+    expect: 0,
+  },
+  {
+    name: 'L3b 字符串里的字面量 ⇒ 绿(文案不是代码)',
+    src: 'console.error("上下文上限 128000 已超")\n',
+    expect: 0,
+  },
+  {
+    name: 'L3c 模版串文案(非除法)⇒ 绿(宁漏不误报)',
+    src: 'const tip = `上限 128_000 tokens`\n',
+    expect: 0,
+  },
+  {
+    name: 'L3d 与 L3c 成对:模版串里的真除法 ⇒ 红(那里能真放代码,同 V9d/M3b 取舍)',
+    src: 'const m = `已用 ${tokens / 128_000}`\n',
+    expect: 1,
+  },
   {
     name: 'L4 锁测试路径豁免(tests/ 目录)—— 锁测试拿字面量当靶子,票面 grep 同口径排除',
     src: 'const cap = 128_000;\n',
@@ -579,14 +644,27 @@ const LITERAL_CASES = [
     expect: 0,
     rel: 'apps/web/src/lib/usage-fallback.test.ts',
   },
-  { name: 'L5 行内豁免标记沿用(且必须按原始行判,与 V8 同一条教训)', src: `const percent = tokens / 128_000; // ${EXEMPT_MARK}: 展示用\n`, expect: 0 },
-  { name: 'L6 门自身路径自豁免', src: 'const x = tokens / 128_000;\n', expect: 0, rel: 'scripts/check-compaction-denominator.mjs' },
+  {
+    name: 'L5 行内豁免标记沿用(且必须按原始行判,与 V8 同一条教训)',
+    src: `const percent = tokens / 128_000; // ${EXEMPT_MARK}: 展示用\n`,
+    expect: 0,
+  },
+  {
+    name: 'L6 门自身路径自豁免',
+    src: 'const x = tokens / 128_000;\n',
+    expect: 0,
+    rel: 'scripts/check-compaction-denominator.mjs',
+  },
 ]
 
 function selfTest() {
   let pass = 0
   let fail = 0
-  const check = makePassFailReporter({ onPass: () => pass += 1, onFail: () => fail += 1, failAsError: true })
+  const check = makePassFailReporter({
+    onPass: () => (pass += 1),
+    onFail: () => (fail += 1),
+    failAsError: true,
+  })
   for (const c of CASES) {
     const got = scanContent(c.rel ?? 'apps/cli/src/__fixture.ts', c.src).length
     check(`${c.name}`, got === c.expect, `期望 ${c.expect} 处,实得 ${got} 处`)
@@ -618,7 +696,11 @@ function selfTest() {
   } catch (e) {
     stockErr = e?.message ?? String(e)
   }
-  check('V18 真仓端到端:共享层那处 maxTokens 除法必须被这次扫描点名到(扩面已装车)', knownStockSeen, stockErr)
+  check(
+    'V18 真仓端到端:共享层那处 maxTokens 除法必须被这次扫描点名到(扩面已装车)',
+    knownStockSeen,
+    stockErr,
+  )
   // 反假绿对照:枚举到 0 个文件必须"无法判定",绝不得走到"绿"这条分支
   let threw = false
   try {
@@ -671,9 +753,12 @@ function selfTest() {
   )
   checkL(
     'L-R3 数字形态不误伤:1280000(1.28M)与 1_280_000 不得命中判据字面量',
-    scanCapacityLiteralContent('apps/cli/src/n.ts', 'const big = 1280000\nconst big2 = 1_280_000\n').length === 0,
+    scanCapacityLiteralContent('apps/cli/src/n.ts', 'const big = 1280000\nconst big2 = 1_280_000\n')
+      .length === 0,
   )
-  console.log(`容量字面量分母位(G-916940) --self-test:${lPass} 通过 / ${lFail} 失败(共 ${lPass + lFail} 条)`)
+  console.log(
+    `容量字面量分母位(G-916940) --self-test:${lPass} 通过 / ${lFail} 失败(共 ${lPass + lFail} 条)`,
+  )
   return fail || lFail ? 1 : 0
 }
 

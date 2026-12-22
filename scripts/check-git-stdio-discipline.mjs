@@ -123,21 +123,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // ⚠️ 本门**不**自己写 `execFileSync('git', …)`:本机派生面 EBUSY 病灶正是"不写 stdio 的派生",
 // 而本门自己就是那道判据 —— 自己踩一遍会让门在真仓上间歇性失明(本仓对"判据自身被 env 收口"的
 // 要求见 face-reader 头注第 2 条:stdio[0] 设错时 git **不报错**,只是每个对象都"取不到")。
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
 const GIT_TIMEOUT = 120000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
+const readFace = makeFaceReader(GIT_TIMEOUT)
 const FACE_TAG = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(逃生舱)' }
 
 /**
@@ -153,7 +145,7 @@ export const SCAN_ROOTS = ['scripts']
  * (同 check-git-read-timeout 的"宁漏不误报"取向)。被跳过的文件**按扩展名如实报数**,
  * 不静默(一个门把 300 个文件悄悄跳过而账面读起来像"扫过了",是本仓反复记过的失效型)。
  */
-export const SOURCE_EXT = /\.(?:mjs|mts|cjs|js|cts|ts)$/
+const SOURCE_EXT = /\.(?:mjs|mts|cjs|js|cts|ts)$/
 
 /**
  * 自豁免:门自身与它的镜像测试。这两个文件**必然**含 `'git'` / `stdio:` 字面量示例
@@ -206,20 +198,20 @@ const BIN_VAR =
  * 调用点①:**首参是 git 二进制**(数组/变量参数形态)。
  * 数组内容**整体不锚定** —— 只判 options 与首参,与参数数组长什么样无关。
  */
-export const CALLER_BIN = new RegExp(`\\b(${FN})\\s*\\(\\s*(?:${BIN_LITERAL}|${BIN_VAR})`, 'g')
+const CALLER_BIN = new RegExp(`\\b(${FN})\\s*\\(\\s*(?:${BIN_LITERAL}|${BIN_VAR})`, 'g')
 
 /**
  * 调用点②:**首参是以 `git ` 开头的整串命令**(`execSync('git ls-files')` / 反引号模板)。
  * 这一族经 `cmd.exe`,是同一病灶的另一副面孔;旧口径只认①,等于给它发免检通行证。
  */
-export const CALLER_STRING = new RegExp(`\\b(${FN})\\s*\\(\\s*(?:'git\\s|\"git\\s|\`git\\s)`, 'g')
+const CALLER_STRING = new RegExp(`\\b(${FN})\\s*\\(\\s*(?:'git\\s|\"git\\s|\`git\\s)`, 'g')
 
 /**
  * 调用点③:**首参是裸标识符**(包装器把二进制当参数传)。**不判红**,但**计入"不判"**并逐条报出。
  * 这一族是 C 类的结构性盲区:判据看不见"这个变量是不是 git",而把它折成 0 违规就等于
  * 替人做出"这里没有 git 派生"的判断(本仓对"没判"的禁令)。
  */
-export const CALLER_IDENT = new RegExp(`\\b(${FN})\\s*\\(\\s*([A-Za-z_$][\\w$]*)\\s*,`, 'g')
+const CALLER_IDENT = new RegExp(`\\b(${FN})\\s*\\(\\s*([A-Za-z_$][\\w$]*)\\s*,`, 'g')
 
 /**
  * `stdio` 是否**作为属性名**出现。只判属性名、**不判取值** —— 见文件头口径第 3 条。
@@ -243,7 +235,7 @@ export const CALLER_IDENT = new RegExp(`\\b(${FN})\\s*\\(\\s*([A-Za-z_$][\\w$]*)
 export const STDIO_PROP = /(^|[{,\s])stdio\s*:|(?:^|[{,])\s*stdio\s*[,}]/
 
 /** `shell: true` / `shell: 'cmd.exe'` —— 经 cmd.exe 的另一副面孔,同源同修法。 */
-export const SHELL_PROP = /(^|[{,\s])shell\s*:\s*(?:true\b|['"`])/
+const SHELL_PROP = /(^|[{,\s])shell\s*:\s*(?:true\b|['"`])/
 
 /**
  * 从 `(` 起做括号配平(**跳过字符串内的括号**),返回整个调用文本。
@@ -306,7 +298,7 @@ export function markHidden(src) {
   const hidden = new Uint8Array(src.length)
   let i = 0
   const n = src.length
-  
+
   while (i < n) {
     const c = src[i]
     if (c === '/' && src[i + 1] === '/') {
@@ -443,7 +435,7 @@ export function splitArgs(span) {
  * ⚠️ 不能用"最后一个实参像不像对象字面量"来判:那会把 `execFileSync(GIT_BIN, args)`
  * 这种"第二实参是变量"的形态与"没有 options"混为一谈,而两者的修法提示不同。
  */
-export function hasOptionsArg(args, isExecSync) {
+function hasOptionsArg(args, isExecSync) {
   return args.length >= (isExecSync ? 2 : 3)
 }
 
@@ -578,7 +570,7 @@ export function objectLiteralFor(raw, idName) {
  * 找不到字面量赋值 / 是形参)。判据只在 `resolved && stdio` 时把 noStdio 升成 ok —— 其余一律保持原判,
  * 是"给合规调用摘除假红",不是放宽(G-940)。
  */
-export function namedOptionsStdio(raw, spanText, isExecSync = false) {
+function namedOptionsStdio(raw, spanText, isExecSync = false) {
   const args = splitArgs(String(spanText))
   const optIdx = isExecSync ? 1 : 2
   const optArg = args[optIdx]
@@ -589,7 +581,7 @@ export function namedOptionsStdio(raw, spanText, isExecSync = false) {
 }
 
 /** 包住 judgeSpan:仅当原判 noStdio 且具名 options 对象**确含 stdio** 时,才升成 ok(不猜、不放宽)。 */
-export function judgeSpanWithNamed(span, raw, isExecSync = false) {
+function judgeSpanWithNamed(span, raw, isExecSync = false) {
   const v = judgeSpan(span, isExecSync)
   if (v.verdict === 'noStdio') {
     const n = namedOptionsStdio(raw, span, isExecSync)
@@ -931,7 +923,7 @@ export function isSelfExempt(rel) {
 }
 
 /** 测试面分组:结论行按它分组报数,免得"测试面也在射程内"只存在于注释里。 */
-export function isTestSurface(rel) {
+function isTestSurface(rel) {
   return norm(rel).startsWith('scripts/tests/')
 }
 

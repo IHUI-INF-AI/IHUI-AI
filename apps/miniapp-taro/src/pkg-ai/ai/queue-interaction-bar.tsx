@@ -54,7 +54,7 @@ interface MiniQueuedItemView {
   readonly text: string
 }
 
-export interface QueueInteractionBarProps {
+interface QueueInteractionBarProps {
   /** 待渲染的队列项(顺序即当前队列顺序;空 ⇒ 本条不渲染任何内容) */
   items: readonly MiniQueuedItemView[]
   /** 是否流式生成中(重排锁定 + interruptPlan.stopFirst 依据) */

@@ -39,10 +39,10 @@ import { makeHoursAgoIso, makeNamedCheckPusher } from './lib/script-utils.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 
-export const WEB_ROUTER_SERVICE = 'IHUI-WEB-ROUTER'
-export const LEDGER_REL = '.ihui-agent/state/origin-probe-ledger.jsonl'
-export const TAIL_BYTES = 4 * 1024 * 1024
-export const DEFAULT_WINDOW_HOURS = 24
+const WEB_ROUTER_SERVICE = 'IHUI-WEB-ROUTER'
+const LEDGER_REL = '.ihui-agent/state/origin-probe-ledger.jsonl'
+const TAIL_BYTES = 4 * 1024 * 1024
+const DEFAULT_WINDOW_HOURS = 24
 
 /** 排除的自有来源:回环 + 本机 LAN 段。不做排除的话,自己做一次验证就会被算成"攻击升温"。 */
 export function isOwnSource(ip) {
@@ -115,7 +115,7 @@ export function summarizeProbeEvents(lines, { nowMs = Date.now(), windowHours = 
 }
 
 /** 从注册表问该服务实际写的 stdout 文件(§5e:判"执行的是哪份"按实际路径,不按仓库推测)。 */
-export function readRouterLogPath(service = WEB_ROUTER_SERVICE, runner = null) {
+function readRouterLogPath(service = WEB_ROUTER_SERVICE, runner = null) {
   const run =
     runner ||
     ((cmd) =>
@@ -149,7 +149,7 @@ export function routerLogPrefixOf(base) {
 }
 
 /** 同目录同前缀的全部副本(含当前活动文件),按 mtime 从旧到新。 */
-export function listRouterLogFiles(activePath) {
+function listRouterLogFiles(activePath) {
   if (!activePath) return []
   const dir = dirname(activePath)
   const base = activePath.split(/[\\/]/).pop() || ''
@@ -175,7 +175,7 @@ export function listRouterLogFiles(activePath) {
 }
 
 /** 倒序取尾部字节:尾部足以覆盖"最近一次 started"与告警窗口;大文件不做整档读。 */
-export function readTail(file, bytes = TAIL_BYTES) {
+function readTail(file, bytes = TAIL_BYTES) {
   let fd
   try {
     const st = statSync(file)

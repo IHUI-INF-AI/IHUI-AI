@@ -182,7 +182,7 @@ export async function createOrder(params: CreateOrderParams): Promise<CreateOrde
   return paypalRequest<CreateOrderResult>('POST', '/v2/checkout/orders', body)
 }
 
-export interface OrderStatus {
+interface OrderStatus {
   id: string
   status: string // 'CREATED' / 'APPROVED' / 'COMPLETED' / 'VOIDED'
   intent: string

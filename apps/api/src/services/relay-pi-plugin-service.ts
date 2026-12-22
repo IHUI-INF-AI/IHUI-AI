@@ -34,7 +34,7 @@ const PI_HOST_DEPS = [
   '@mariozechner/pi-ai',
 ]
 
-export interface PiModelView {
+interface PiModelView {
   id: string
   name: string
   api?: string
@@ -44,7 +44,7 @@ export interface PiModelView {
   maxTokens?: number
 }
 
-export interface PiProviderView {
+interface PiProviderView {
   id: string
   name: string
   plugin: string
@@ -77,7 +77,7 @@ interface PiLoginAuthInfo {
   method?: string
 }
 
-export interface PiLoginSnapshot {
+interface PiLoginSnapshot {
   providerId: string
   status: 'prompt' | 'pending' | 'done' | 'error'
   prompt?: PiLoginPrompt
@@ -85,7 +85,7 @@ export interface PiLoginSnapshot {
   error?: string
 }
 
-export interface PiForwardResult {
+interface PiForwardResult {
   provider: string
   model: string
   api: string

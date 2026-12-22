@@ -32,13 +32,7 @@ export {
   planStreamErrorToast,
   presentStreamError,
 } from '@ihui/shared/chat'
-export type {
-  PlannedToastSink,
-  StreamErrorLabelSet,
-  StreamErrorPresentation,
-  StreamErrorToastPlan,
-  StreamErrorView,
-} from '@ihui/shared/chat'
+export type { StreamErrorLabelSet, StreamErrorPresentation } from '@ihui/shared/chat'
 
 /**
  * 端内取词器。**15 个键逐条静态发射**是 C6 的接线形态(见文件头注),改这里必须保持静态。

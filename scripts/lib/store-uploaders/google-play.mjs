@@ -52,22 +52,22 @@ import { runSelfTest } from '../store-uploader-core.mjs'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
 
-export const TOKEN_URL = 'https://oauth2.googleapis.com/token'
-export const API_BASE = 'https://androidpublisher.googleapis.com/androidpublisher/v3'
-export const UPLOAD_BASE = 'https://androidpublisher.googleapis.com/upload/androidpublisher/v3'
-export const SCOPE = 'https://www.googleapis.com/auth/androidpublisher'
-export const JWT_GRANT = 'urn:ietf:params:oauth:grant-type:jwt-bearer'
+const TOKEN_URL = 'https://oauth2.googleapis.com/token'
+const API_BASE = 'https://androidpublisher.googleapis.com/androidpublisher/v3'
+const UPLOAD_BASE = 'https://androidpublisher.googleapis.com/upload/androidpublisher/v3'
+const SCOPE = 'https://www.googleapis.com/auth/androidpublisher'
+const JWT_GRANT = 'urn:ietf:params:oauth:grant-type:jwt-bearer'
 
 const b64url = (input) => Buffer.from(input).toString('base64url')
 
 /** JWT claims(纯函数):iss/scope/aud/iat/exp。exp 最大 1h(Google 硬约束)。 */
-export function buildJwtPayload({ clientEmail, now = Date.now(), ttlSec = 3600, scope = SCOPE } = {}) {
+function buildJwtPayload({ clientEmail, now = Date.now(), ttlSec = 3600, scope = SCOPE } = {}) {
   const iat = Math.floor(now / 1000)
   return { iss: clientEmail, scope, aud: TOKEN_URL, iat, exp: iat + Math.min(Math.max(ttlSec, 60), 3600) }
 }
 
 /** RS256 签 JWT(私钥只在内存):header 固定 alg/typ,payload 走 buildJwtPayload。 */
-export function signJwt({ clientEmail, privateKey, now = Date.now(), ttlSec = 3600, scope = SCOPE } = {}) {
+function signJwt({ clientEmail, privateKey, now = Date.now(), ttlSec = 3600, scope = SCOPE } = {}) {
   const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
   const payload = b64url(JSON.stringify(buildJwtPayload({ clientEmail, now, ttlSec, scope })))
   const signingInput = `${header}.${payload}`
@@ -104,7 +104,7 @@ export function loadCredentials({ env = process.env, root } = {}) {
 }
 
 /** 响应判读:2xx=found / 401·403=missing(身份或权限)/ 5xx·非 JSON=unjudged / 其余 4xx=missing。 */
-export function classifyGoogle(httpStatus, rawBody) {
+function classifyGoogle(httpStatus, rawBody) {
   let data = null
   try {
     data = JSON.parse(String(rawBody ?? ''))
@@ -122,7 +122,7 @@ export function classifyGoogle(httpStatus, rawBody) {
 const enc = (s) => encodeURIComponent(String(s ?? ''))
 
 /** 端点单源(§22c):调用方不得再拼一份 URL。 */
-export function endpoints({ packageName, editId, track } = {}) {
+function endpoints({ packageName, editId, track } = {}) {
   const pkg = enc(packageName)
   return {
     edits: `${API_BASE}/applications/${pkg}/edits`,
@@ -157,7 +157,7 @@ export function planRelease({ aabPath, packageName, track = 'alpha', releaseStat
 }
 
 /** 轨道正文:versionCodes 必须是字符串数组;draft 时 userFraction 不传。 */
-export function buildTrackBody({ versionCode, releaseStatus = 'draft', userFraction = null, releaseNotes = null, language = 'zh-CN' } = {}) {
+function buildTrackBody({ versionCode, releaseStatus = 'draft', userFraction = null, releaseNotes = null, language = 'zh-CN' } = {}) {
   const release = { versionCodes: [String(versionCode)], status: releaseStatus }
   if (releaseStatus === 'inProgress' && userFraction !== null) release.userFraction = Number(userFraction)
   if (releaseNotes) release.releaseNotes = [{ language, text: String(releaseNotes).slice(0, 500) }]
@@ -165,7 +165,7 @@ export function buildTrackBody({ versionCode, releaseStatus = 'draft', userFract
 }
 
 /** 换 token:JWT 换 access_token。400/401=凭据不被认;网络=未判定。 */
-export async function fetchAccessToken({ fetchImpl = fetch, creds, now = Date.now(), timeoutMs = 20000 } = {}) {
+async function fetchAccessToken({ fetchImpl = fetch, creds, now = Date.now(), timeoutMs = 20000 } = {}) {
   if (!creds?.clientEmail || !creds?.privateKey) return { status: STATUS.MISSING, detail: 'SA 身份字段缺失', token: null }
   let jwt = null
   try {
@@ -302,7 +302,7 @@ export function readPackageName({ rnDir = join(ROOT, 'apps', 'mobile-rn'), read 
   }
 }
 
-export function parseArgs(argv = []) {
+function parseArgs(argv = []) {
   const out = { file: null, packageName: null, track: 'alpha', releaseStatus: 'draft', execute: false, json: false, selfTest: false, help: false, releaseNotes: null, userFraction: null }
   for (const state = { i: 0 }; state.i < argv.length; state.i++) {
     const a = argv[state.i]
@@ -324,7 +324,7 @@ export function parseArgs(argv = []) {
   return out
 }
 
-export function dryRunPlan({ args, creds, planR }) {
+function dryRunPlan({ args, creds, planR }) {
   const pkg = args.packageName ?? '<package>'
   const P = endpoints({ packageName: pkg, editId: '<editId>', track: args.track })
   return {
@@ -424,5 +424,4 @@ if (isDirectRun) {
     .catch((e) => { console.error(`❌ ${e?.stack ?? e}`); process.exit(2) })
 }
 
-export const __test__ = { TOKEN_URL, API_BASE, UPLOAD_BASE, SCOPE, buildJwtPayload, signJwt, loadCredentials, classifyGoogle, endpoints, planRelease, buildTrackBody, fetchAccessToken, publishBundle, readPackageName, parseArgs, dryRunPlan, STATUS }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

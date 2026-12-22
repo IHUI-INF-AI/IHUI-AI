@@ -75,15 +75,15 @@ import { commitParagraphSubject as subjectFromMessage } from './lib/commit-messa
 export { subjectFromMessage }
 
 /** 仓根由脚本自身位置推导,禁 `process.cwd()` 定根(AGENTS §15)。 */
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const INDEX_DIR_NAME = 'ihui-isolated-index'
 /** 内容快照后缀:与索引同名前缀,随 `disposeIndex`/sweep 一起清掉。 */
-export const SNAPSHOT_SUFFIX = '.snap'
+const SNAPSHOT_SUFFIX = '.snap'
 /** 派生腿产物申报文件后缀(2026-11-04 立,见 scripts/lib/derived-artifacts.js)。 */
-export const DERIVED_SUFFIX = '.derived.json'
-export const MAX_ATTEMPTS = 5
+const DERIVED_SUFFIX = '.derived.json'
+const MAX_ATTEMPTS = 5
 /** 残留判定:pid 已死,或存活但文件超过 24h(防 pid 复用把旧文件永久留下)。 */
-export const STALE_AGE_MS = 24 * 60 * 60 * 1000
+const STALE_AGE_MS = 24 * 60 * 60 * 1000
 /**
  * 私有提交上下文目录后缀(2026-11-04 立)。`.git/COMMIT_EDITMSG` 是全仓唯一一份,
  * 并发提交时 git 在 pre-commit 之后写、commit-msg 之后**再读回** —— 两次写之间
@@ -194,13 +194,13 @@ export function childEnv(indexFile, baseEnv = process.env) {
 }
 
 /** 操作"共享索引"时把 GIT_INDEX_FILE 也剥掉,确保读/写的是仓库默认索引。 */
-export function cleanGitEnv(baseEnv = process.env) {
+function cleanGitEnv(baseEnv = process.env) {
   const env = childEnv('', baseEnv)
   delete env.GIT_INDEX_FILE
   return env
 }
 
-export function gitDirOf(gitCwd, env = childEnv('')) {
+function gitDirOf(gitCwd, env = childEnv('')) {
   return gitOut(['rev-parse', '--absolute-git-dir'], { gitCwd, env })
 }
 
@@ -209,7 +209,7 @@ export function gitDirOf(gitCwd, env = childEnv('')) {
  * per-worktree 的 `worktrees/<name>`,**它自己还带一层 `commondir`**;git 不递归解析
  * `commondir`,所以私有 gitdir 必须直接指向这里,不能再指向 `--git-dir`。
  */
-export function gitCommonDirOf(gitCwd, env = childEnv('')) {
+function gitCommonDirOf(gitCwd, env = childEnv('')) {
   return gitOut(['rev-parse', '--path-format=absolute', '--git-common-dir'], { gitCwd, env })
 }
 
@@ -221,13 +221,11 @@ export function indexPathFor(
   return join(gitDir, INDEX_DIR_NAME, `${pid}-${now}-${rand}.idx`).replace(/\\/g, '/')
 }
 
-
-
 /**
  * 清理本目录下「宿主已死 / 超龄」的私有索引。只认 INDEX_NAME_RE,
  * 目录里不可能有共享 `.git/index`(它在上一级),`index.lock` 也不会被本函数看到。
  */
-export function sweepStale(indexDir, { isAlive = isPidAlive, now = Date.now() } = {}) {
+function sweepStale(indexDir, { isAlive = isPidAlive, now = Date.now() } = {}) {
   const removed = []
   let names = []
   try {
@@ -267,7 +265,7 @@ export function sweepStale(indexDir, { isAlive = isPidAlive, now = Date.now() } 
 }
 
 /** 删掉本进程的索引、它自己的 `.lock`/内容快照/派生申报(只删自己的文件,不碰别席)。 */
-export function disposeIndex(indexFile) {
+function disposeIndex(indexFile) {
   ACTIVE_INDEXES.delete(indexFile)
   for (const f of [
     indexFile,
@@ -290,7 +288,7 @@ export function disposeIndex(indexFile) {
 }
 
 /** 解析前导 `-C <dir>`(与 git 同义),其余参数原样返回。 */
-export function parseLeadingC(argv, defaultCwd = ROOT) {
+function parseLeadingC(argv, defaultCwd = ROOT) {
   const args = [...argv]
   let gitCwd = defaultCwd
   while (args[0] === '-C' && args.length >= 2) {
@@ -304,7 +302,7 @@ export function parseLeadingC(argv, defaultCwd = ROOT) {
  * 拆 `commit [opts] -- <paths>`:路径必须显式声明,且禁止一切"少跑门"的开关。
  * 返回的 commitOpts 不含 pathspec —— 路径由本脚本先灌进私有索引。
  */
-export function splitCommitArgs(args) {
+function splitCommitArgs(args) {
   const sep = args.indexOf('--')
   if (sep < 0) throw new Error('必须用 `-- <路径...>` 声明本次提交的路径(只交声明集)')
   const commitOpts = args.slice(0, sep)
@@ -327,7 +325,7 @@ export function splitCommitArgs(args) {
 }
 
 /** 拒绝一切"关钩子"的环境;已有可用 GIT_INDEX_FILE 时也拒绝(避免嵌套两层隔离)。 */
-export function assertNoBypass(env = process.env) {
+function assertNoBypass(env = process.env) {
   if (String(env.HUSKY || '') === '0')
     throw new Error('拒绝执行:HUSKY=0 会关掉全部钩子,本通道不允许绕门')
   const pointer = env.GIT_INDEX_FILE
@@ -349,14 +347,13 @@ export function assertNoBypass(env = process.env) {
 export { assertGitDirInsideRepoTree, assertLockDirInsideRepoTree } from './lib/git-dir-boundary.mjs'
 
 /** 声明路径 → git 输出面的相对路径(统一 `/`)。 */
-export function normalizePath(gitCwd, p) {
+function normalizePath(gitCwd, p) {
   return relative(gitCwd, resolve(gitCwd, p)).split(sep).join('/')
 }
 
 function isLockBusy(text) {
   return LOCK_BUSY_RE.test(String(text || ''))
 }
-
 
 /** `git ls-files -s -z` 的逐条解析:`<mode> <blob> <stage>\t<path>\0`。 */
 function lsEntries(ctx, paths) {
@@ -611,7 +608,7 @@ export function preparePrivateCommitContext({ gitCwd, gitDir, commonDir, indexFi
  * (2026-09-26 bf286534bd 同型事故;native `--only` 也有同一个理论窗口,这里事后还核验一次)。
  * 每轮同时建一份私有 GIT_DIR 叠层 + 私有消息文件,提交后回读 `%s` 与本席写入逐字比对。
  */
-export function commitWithIndex({
+function commitWithIndex({
   gitCwd,
   env,
   gitDir,
@@ -785,7 +782,7 @@ export function commitWithIndex({
 }
 
 /** 提交落地后的只读核验:subject 逐字自证、父提交仍是本轮基线、载荷仍等于声明集(∪ 派生申报集)。 */
-export function verifyLanded({
+function verifyLanded({
   ctx,
   base,
   declared,
@@ -844,7 +841,7 @@ export function verifyLanded({
  * 先抢 `.git/index.lock` 再复核(拿到锁后别的写者进不来),条件不成立立即放锁原样不动,
  * 留给下一条 `safe-commit`(§12 Step 1)自愈。
  */
-export function refreshSharedIndex({
+function refreshSharedIndex({
   gitCwd,
   gitDir,
   indexFile,
@@ -899,7 +896,7 @@ export function refreshSharedIndex({
  * 写成新提交树里的 blob/mode,再原子 rename 回去。拿不到锁或任何一步失败 ⇒ 原样不动,
  * 留给下一条 `safe-commit`(AGENTS §12 Step 1)自愈。
  */
-export function advanceSharedIndexPaths({
+function advanceSharedIndexPaths({
   gitCwd,
   gitDir,
   committedSha,
@@ -1002,7 +999,7 @@ const USAGE = `usage:
       (restore-index 是 pre-commit 钩子内部使用的私有子命令,不面向人工调用。)`
 
 /** `restore-index --snapshot <文件>`:只给钩子内部用,故不校验 assertNoBypass。 */
-export function parseRestoreArgs(args) {
+function parseRestoreArgs(args) {
   const rest = [...args]
   let snapshot = ''
   for (let i = 0; i < rest.length; i += 1) {
@@ -1092,7 +1089,7 @@ function runRestoreIndex(gitCwd, args) {
   return 0
 }
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   const { gitCwd, args } = parseLeadingC(argv)
   if (args[0] === '--help' || args[0] === '-h') {
     console.info(USAGE)
@@ -1271,7 +1268,7 @@ function cleanupAll() {
 }
 
 /** 信号路径:`exit` 不覆盖 SIGINT/SIGTERM,显式补(硬杀由下次 sweep 兜底)。 */
-export function installExitHooks() {
+function installExitHooks() {
   process.on('exit', cleanupAll)
   for (const [sig, code] of [
     ['SIGINT', 130],
@@ -1316,4 +1313,4 @@ export const __test__ = {
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-export const isPidAlive = isPidAliveShared
+const isPidAlive = isPidAliveShared

@@ -39,7 +39,7 @@ import {
 export type TeamWorkspaceRole = 'owner' | 'admin' | 'member'
 
 /** 邀请状态(与 api-client TeamInvitationStatus 同形)。 */
-export type TeamWorkspaceInvitationStatus = 'pending' | 'accepted' | 'expired'
+type TeamWorkspaceInvitationStatus = 'pending' | 'accepted' | 'expired'
 
 export type TeamWorkspaceTab = 'members' | 'invitations' | 'settings'
 
@@ -76,7 +76,7 @@ export interface TeamWorkspaceSettingsForm {
   description: string
 }
 
-export interface TeamWorkspaceScreenProps {
+interface TeamWorkspaceScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

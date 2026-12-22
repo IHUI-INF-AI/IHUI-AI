@@ -54,7 +54,7 @@ function timestampDir(): string {
 // =============================================================================
 
 /** 备份当前文件(迁移前),返回备份文件路径 */
-export async function backupFile(fileType: ConfigFileType, backupDir?: string): Promise<string> {
+async function backupFile(fileType: ConfigFileType, backupDir?: string): Promise<string> {
   const dir = backupDir ?? join(BACKUP_ROOT, timestampDir())
   const absDir = resolveProjectPath(dir)
   await mkdir(absDir, { recursive: true })
@@ -120,7 +120,7 @@ async function validateCompatibility(
 }
 
 /** 回滚(从备份恢复) */
-export async function rollback(fileType: ConfigFileType, backupPath: string): Promise<void> {
+async function rollback(fileType: ConfigFileType, backupPath: string): Promise<void> {
   const content = await readFile(backupPath, 'utf8')
   await writeFile(resolveProjectPath(CONFIG_FILE_PATHS[fileType]), content, 'utf8')
 }

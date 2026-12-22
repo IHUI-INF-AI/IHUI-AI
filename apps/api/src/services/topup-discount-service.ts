@@ -42,7 +42,7 @@ interface TopupTier {
 }
 
 /** 充值折扣配置 */
-export interface TopupConfig {
+interface TopupConfig {
   /** 阶梯折扣档位列表 */
   tiers: TopupTier[]
   /** 预设自定义充值金额选项列表(前端快捷选择按钮) */

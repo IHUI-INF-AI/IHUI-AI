@@ -137,7 +137,7 @@ export const MAX_BACKFILL_DAYS = 30
 export const ABSENT_INSERT_CHUNK_SIZE = 500
 
 /** 跑批可选入参;不新开环境变量族,默认值一律落上面的常量。 */
-export interface AbsentRunOptions {
+interface AbsentRunOptions {
   /** 回溯天数(不含当日)。非法/越界 ⇒ 回落默认值或封顶,并在日志点名,不静默。 */
   backfillDays?: number
 }
@@ -189,7 +189,7 @@ export const __test__ = {
  * 判定"当前时刻是否已过 wallClock(HH:MM) 的墙钟阈值"。
  * 归一化拿不到 ⇒ 返回 false(不猜"已过");比较两侧必须是补零 HH:MM(§22c 单源)。
  */
-export function isPastHm(
+function isPastHm(
   wallClock: string,
   now: Date = new Date(),
   timezone: string = BIZ_TIMEZONE,
@@ -213,7 +213,7 @@ export function isPastHm(
  * 窗口长度取值:未给 ⇒ 默认常量;非法(非整数/负数)⇒ 回落默认并 warn(不静默、不猜大值);
  * 越界 ⇒ 封顶 MAX_BACKFILL_DAYS 并 warn。0 是合法值(= 只判当日,回旧行为,测试与应急都靠它)。
  */
-export function resolveBackfillDays(raw: unknown): number {
+function resolveBackfillDays(raw: unknown): number {
   if (raw === undefined || raw === null) return DEFAULT_BACKFILL_DAYS
   const n = Number(raw)
   if (!Number.isInteger(n) || n < 0) {
@@ -237,7 +237,7 @@ export function resolveBackfillDays(raw: unknown): number {
  * 含当日在内的业务日窗口,**由旧到新**返回(插入批次里旧日期先落,便于日志对眼)。
  * 日界算术一律走 utils/biz-day.ts 的 `shiftBizDayKey`(守门 246:本文件不得有第二份)。
  */
-export function buildBizDayWindow(todayKey: string, backfillDays: number): string[] {
+function buildBizDayWindow(todayKey: string, backfillDays: number): string[] {
   const keys: string[] = []
   for (let i = backfillDays; i >= 0; i -= 1) keys.push(shiftBizDayKey(todayKey, -i))
   return keys
@@ -247,7 +247,7 @@ export function buildBizDayWindow(todayKey: string, backfillDays: number): strin
  * 把"下界列"折成 YYYY-MM-DD:Date(带时区时间戳列)/ 'YYYY-MM-DD'(date 列)/
  * 可解析的日期串都吃;量不到 ⇒ null(= 这一侧不设下界,由调用方计数并留日志)。
  */
-export function dayFloorOf(value: unknown): string | null {
+function dayFloorOf(value: unknown): string | null {
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? null : bizDayKey(value)
   }
@@ -270,7 +270,7 @@ function laterDayFloor(a: string | null, b: string | null): string | null {
   return a > b ? a : b
 }
 
-export interface AbsentCandidate {
+interface AbsentCandidate {
   studentId: string
   classId: string
   date: string
@@ -285,7 +285,7 @@ export interface AbsentCandidate {
  * @param ruleFloor  规则落库日折出的日键(null = 量不到,不设该侧界)
  * @param existing   库里该班窗口内已有的未软删行
  */
-export function absentCandidatePairsForRule(args: {
+function absentCandidatePairsForRule(args: {
   classId: string
   dueDates: string[]
   students: Array<{ studentId: string; floor: string | null }>
@@ -321,7 +321,7 @@ export function absentCandidatePairsForRule(args: {
 }
 
 /** 排课门控三态(语义与失效方向见头注「排课门控」一节)。 */
-export type ScheduleGateState = 'gated' | 'no-schedule' | 'unjudged'
+type ScheduleGateState = 'gated' | 'no-schedule' | 'unjudged'
 
 /** 单个班级的门控判定结果;`state !== 'gated'` 时 `weekdays` 为空集(照旧判,不据此排除)。 */
 interface ClassScheduleGate {
@@ -358,7 +358,7 @@ function gateOf(
  * 输入已是折好的日历键,这里只取该日历日的星期属性(既无 +8h 也无 toISOString().slice),
  * 与守门 246 的射程不相交。量不到 ⇒ null(不猜星期几)。
  */
-export function weekdayOfBizDayKey(key: string): number | null {
+function weekdayOfBizDayKey(key: string): number | null {
   if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key.trim())) return null
   const day = new Date(`${key.trim()}T00:00:00Z`)
   if (Number.isNaN(day.getTime())) return null
@@ -372,7 +372,7 @@ function weekdayColumnOf(raw: unknown): number | null {
   return Number.isInteger(n) && n >= 1 && n <= 7 ? n : null
 }
 
-export interface ScheduleGateSummary {
+interface ScheduleGateSummary {
   gates: Map<string, ClassScheduleGate>
   /** 答复里出现了不属于本轮候选班级的行(表可读、但口径对不上 ⇒ 只报数不猜) */
   foreignRows: number
@@ -386,7 +386,7 @@ export interface ScheduleGateSummary {
  *   · 该班 0 行 ⇒ `no-schedule`(从没排过课 ⇒ **判不出"无课" ⇒ 照旧判**);
  *   · 该班有行但全部 weekday 非法 ⇒ `unjudged`(读到了课却折不出星期几 ⇒ 照旧判 + 点名)。
  */
-export function buildClassScheduleGates(args: {
+function buildClassScheduleGates(args: {
   classIds: readonly string[]
   rows: ReadonlyArray<{ classId: unknown; weekday: unknown }>
 }): ScheduleGateSummary {
@@ -424,7 +424,7 @@ export function buildClassScheduleGates(args: {
 }
 
 /** 门控后的到期日;`gatedOut` = 因"当日无课"被剔除的日子(不写记录),`undetermined` = 折不出星期几的日子。 */
-export interface GatedDueDates {
+interface GatedDueDates {
   dates: string[]
   gatedOut: string[]
   undetermined: string[]
@@ -435,7 +435,7 @@ export interface GatedDueDates {
  * **失效方向恒为"照旧判"**:`no-schedule` / `unjudged` 两档一律原样放行,
  * 只有 `gated` 才可能把日子剔掉;折不出星期几的日子同样放行(判不出 ≠ 无课)。
  */
-export function gateDueDates(
+function gateDueDates(
   dueDates: readonly string[],
   gate: ClassScheduleGate | undefined,
 ): GatedDueDates {

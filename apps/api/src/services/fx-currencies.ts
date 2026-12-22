@@ -12,7 +12,7 @@
  * 纪律：这里只服务**展示与参考换算**，不构成交易报价，也不参与扣费。
  */
 
-export interface FxCurrencyMeta {
+interface FxCurrencyMeta {
   /** ISO 4217 代码；USDT 是稳定币代码，不是 ISO 法币 */
   code: string
   /** 中文名，界面直接可用 */

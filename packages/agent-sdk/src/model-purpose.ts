@@ -40,7 +40,7 @@
  * 刻意不做的:不发明本仓尚无消费方的用途(每条都要有真实落点,否则删);
  * 不把 `unknown` 列进正常值域 —— 它是 fail-closed 哨兵,只能由 lookup 返回。
  */
-export const MODEL_PURPOSES = [
+const MODEL_PURPOSES = [
   'main',
   'plan',
   'compact',
@@ -54,13 +54,13 @@ export const MODEL_PURPOSES = [
   'utility',
 ] as const
 
-export type ModelPurpose = (typeof MODEL_PURPOSES)[number]
+type ModelPurpose = (typeof MODEL_PURPOSES)[number]
 
 /** 哨兵:未知用途(fail-closed,不在 MODEL_PURPOSES 内,只能由 lookup 产出)。 */
-export const MODEL_PURPOSE_UNKNOWN = 'unknown'
+const MODEL_PURPOSE_UNKNOWN = 'unknown'
 
 /** 用途是否为已登记值域内的合法用途(unknown 恒为 false)。 */
-export function isModelPurpose(value: unknown): value is ModelPurpose {
+function isModelPurpose(value: unknown): value is ModelPurpose {
   return typeof value === 'string' && (MODEL_PURPOSES as readonly string[]).includes(value)
 }
 
@@ -68,7 +68,7 @@ export function isModelPurpose(value: unknown): value is ModelPurpose {
  * 单条用途路由规则:某用途应路由到哪个候选模型 + 是否允许降级。
  * `candidates` 按优先级排列(首个可用者优先);空数组 ⇒ 该用途未配路由(调用方拒绝)。
  */
-export interface ModelPurposeRoute {
+interface ModelPurposeRoute {
   readonly purpose: ModelPurpose
   /** 候选模型 id,按优先级;空 ⇒ 未配路由。 */
   readonly candidates: readonly string[]
@@ -77,10 +77,9 @@ export interface ModelPurposeRoute {
 }
 
 /** 用途路由表:用途 → 路由规则。缺某用途 ⇒ 该用途未配路由(拒绝,不猜)。 */
-export type ModelPurposeRouteTable = Readonly<Record<ModelPurpose, ModelPurposeRoute | undefined>>
 
 /** 用途预算策略:某用途的 token/成本上限(接成本账本,实现用途级预算闸)。 */
-export interface ModelPurposeBudget {
+interface ModelPurposeBudget {
   readonly purpose: ModelPurpose
   /** 单轮 token 上限;省略 ⇒ 不限。 */
   readonly maxTokensPerTurn?: number
@@ -92,7 +91,7 @@ export interface ModelPurposeBudget {
  * 解析某用途的路由:返回候选模型列表;用途未登记/未配路由 ⇒ 空数组(调用方拒绝)。
  * fail-closed:传入 unknown / 未知串 ⇒ 空数组,绝不「降级到 main」猜。
  */
-export function resolvePurposeModels(
+function resolvePurposeModels(
   purpose: unknown,
   table: Readonly<Partial<Record<ModelPurpose, ModelPurposeRoute>>>,
 ): readonly string[] {
@@ -107,7 +106,7 @@ export function resolvePurposeModels(
  * fail-closed:未知用途 ⇒ 超预算(拒绝);缺策略项 ⇒ 不限(该项未设闸)。
  * 纯计算,零 IO;真实累计值由调用方从成本账本读入传入。
  */
-export function isWithinBudget(
+function isWithinBudget(
   purpose: unknown,
   used: { readonly tokens?: number; readonly cost?: number },
   budgets: Readonly<Partial<Record<ModelPurpose, ModelPurposeBudget>>>,
@@ -132,11 +131,4 @@ export function isWithinBudget(
   return true
 }
 
-export const __test__ = {
-  MODEL_PURPOSES,
-  MODEL_PURPOSE_UNKNOWN,
-  isModelPurpose,
-  resolvePurposeModels,
-  isWithinBudget,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

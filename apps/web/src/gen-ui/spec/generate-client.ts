@@ -16,7 +16,6 @@
 
 import { errorMessage } from '@ihui/shared/utils/error-messages';
 
-
 import { sanitizeHttpErrorBodyForMessage } from '@ihui/api-client/raw-error-body';
 
 import { openGenUiSpecStream } from '@ihui/api-client/endpoints/gen-ui';
@@ -25,11 +24,7 @@ import { sleep } from '@ihui/shared/utils/async';
 
 import type { SpecCompletionResult } from '../generator/ai-contract';
 
-
-
-
 /** 返回一个「提示词 → 模型原文」的一次性补全函数 */
-
 
 interface StreamFrame {
   type?: string
@@ -41,7 +36,7 @@ interface StreamFrame {
 }
 
 /** 服务端尝试记录（降级时用于告知页面“前几个没成”） */
-export interface GenUiModelAttempt {
+interface GenUiModelAttempt {
   model: string
   usedModel?: string
   ok: boolean

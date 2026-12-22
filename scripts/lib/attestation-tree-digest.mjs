@@ -59,21 +59,21 @@ import { resolveGitBin } from './gitdir.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** 仓库根由本文件自身位置推导(§15);禁止 process.cwd() 定根、禁止硬编码盘符。 */
-export const REPO_ROOT = resolve(HERE, '..', '..')
+const REPO_ROOT = resolve(HERE, '..', '..')
 
 /** 本类记录的 kind。统计侧靠它把"批次跑过"与四家既有写者分开。 */
 export const GATE_BATCH_KIND = 'gate-batch-run'
 /** declaredFiles 上限:超出只置 truncated 标记、不写全量(台账单行不得无界增长)。 */
-export const DECLARED_FILES_CAP = 300
+const DECLARED_FILES_CAP = 300
 /** 派生 git 的超时(守门 80:热路径 git 只读调用必须带 timeout)。 */
-export const GIT_TIMEOUT_MS = 90_000
+const GIT_TIMEOUT_MS = 90_000
 /** ls-files / ls-tree 的真仓单次输出可到 16k 行 × ~50 B,128 MB 上限留足余量。 */
-export const GIT_MAX_BUFFER_BYTES = 128 * 1024 * 1024
+const GIT_MAX_BUFFER_BYTES = 128 * 1024 * 1024
 /**
  * 步骤级门所在的面。刻意只列 runner 之后那批独立步骤会读到的文件,
  * 不扫全仓 —— 扫全仓会把无关文案里的 HUSKY_SKIP_* 读成"有读点"。
  */
-export const STEP_LEVEL_FACES = [
+const STEP_LEVEL_FACES = [
   'scripts/lib/pre-commit-hook.js',
   '.husky/pre-commit',
   '.husky/commit-msg',
@@ -89,7 +89,7 @@ const OID_RE = /^[0-9a-f]{4,40}$/i
  * source='ls-tree' :`mode SP type SP oid \t path`,**类型字段必须在这里剥掉**,否则两侧永不同形。
  * 返回的 lines 已排序 —— 排序是"两侧同形"的一部分,不是可选美化。
  */
-export function normalizeGitEntries(text, source) {
+function normalizeGitEntries(text, source) {
   const parts = String(text ?? '')
     .split('\0')
     .filter((s) => s !== '')
@@ -149,7 +149,7 @@ export function normalizeGitEntries(text, source) {
 }
 
 /** 归一后取 sha256。**枚举到 0 条目不签发 digest**(空集合不得被当成"两侧相等")。 */
-export function digestFromEntryText(text, source) {
+function digestFromEntryText(text, source) {
   let n
   try {
     n = normalizeGitEntries(text, source)
@@ -250,7 +250,7 @@ function gateList(arr, name, requiredKey) {
  * 纯函数:造一条批次留痕。不碰磁盘、不派生 git ⇒ 构造面可直接断言。
  * treeDigest 允许为 null(取不到时如实写 null,并带 treeDigestWhy),但**不得伪造**。
  */
-export function buildGateBatchRecord(input = {}) {
+function buildGateBatchRecord(input = {}) {
   const mode = String(input.mode ?? '')
   if (mode !== 'staged' && mode !== 'full')
     throw new Error(`buildGateBatchRecord: mode 只能是 staged|full,实得 "${mode}"`)

@@ -11,7 +11,6 @@ import type { DevEnterCoverScreenProps } from '@ihui/types'
 import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Button, buttonForeground, Tappable } from '@ihui/ui-native'
-export type { DevEnterCoverScreenProps }
 
 export function DevEnterCoverScreen({
   t,

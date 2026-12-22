@@ -37,7 +37,7 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BUNDLE_PREFIX = 'deploy/prod-bundle/'
 
 /** 点名路径归一:反斜杠、./ 前缀、以及落在 repo 下的绝对路径都收成登记表里的正斜杠相对路径。 */
-export function normalizePairToken(token, repo) {
+function normalizePairToken(token, repo) {
   let s = String(token ?? '')
     .trim()
     .replace(/\\/g, '/')
@@ -65,7 +65,7 @@ function splitOnlyValue(raw) {
  * @param {{tracked:string, runner:string}[]} pairs
  * @param {string} [repo]
  */
-export function parseOnlyArgs(argv, pairs, repo) {
+function parseOnlyArgs(argv, pairs, repo) {
   const names = []
   let sawOnly = false
   let missing = false
@@ -118,7 +118,7 @@ export function parseOnlyArgs(argv, pairs, repo) {
  * 清偿。--only 合法时只处理那一对,其余对不读不写。
  * --only 不合法时在任何读盘/写盘之前返回 exit 2。
  */
-export function syncProdBundleShadow({ pairs, repo, argv = [], checkOnly = false, log = () => {} }) {
+function syncProdBundleShadow({ pairs, repo, argv = [], checkOnly = false, log = () => {} }) {
   const parsed = parseOnlyArgs(argv, pairs, repo)
   if (!parsed.ok) {
     log(`❌ ${parsed.reason}`)
@@ -227,12 +227,4 @@ if (isDirectRun) {
   })
 }
 
-export const __test__ = {
-  PAIRS,
-  BUNDLE_PREFIX,
-  normalizePairToken,
-  parseOnlyArgs,
-  syncProdBundleShadow,
-  main,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

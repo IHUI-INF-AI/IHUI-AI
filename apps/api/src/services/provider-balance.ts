@@ -13,7 +13,7 @@ import { getDecryptedApiKey } from './llm-connectivity-test.js'
 
 const BALANCE_TIMEOUT_MS = 10_000
 
-export interface ProviderBalanceInfo {
+interface ProviderBalanceInfo {
   /** 该平台是否支持通过 API 查询余额 */
   supported: boolean
   /** 本轮是否成功取到余额 */

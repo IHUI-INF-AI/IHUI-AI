@@ -28,7 +28,7 @@ export interface MyAgentItem {
   source?: string
 }
 
-export interface MyAgentsProps {
+interface MyAgentsProps {
   items: MyAgentItem[]
   onItemClick: (item: MyAgentItem) => void
   /** "我的AI员工"入口点击(对齐原项目 goToTeam → /pages/tools/ai_group/index) */

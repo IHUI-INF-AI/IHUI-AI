@@ -34,7 +34,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 
@@ -51,7 +51,7 @@ const IDX_ASSIGN_RE =
   /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:argv|ARGS|args)\s*\.\s*indexOf\s*\(/g
 
 /** 找出一个文件里所有裸取值站点(输入必须是**已遮罩**的源码)。 */
-export function findRawSites(masked) {
+function findRawSites(masked) {
   const lines = masked.split('\n')
   // 先收集"由 indexOf 赋值的下标变量名"(②形要认它,否则会把 `list[i + 1]` 这种无关下标算进来)
   const idxVars = new Set()
@@ -80,12 +80,12 @@ export function findRawSites(masked) {
 /** 该文件是否已引单源出口(信息位:引了还留裸站点 = 半收口状态,读的人最关心这种)。
  *  ⚠ 必须跑在**原文**上:`import … from './lib/flag-value.mjs'` 的路径是字符串字面量,
  *  遮罩后一律变占位符 ⇒ 拿遮罩文本判会把每个"已引单源"的文件都读成没引(2026-10-17 自检当场抓到)。 */
-export function usesLib(raw) {
+function usesLib(raw) {
   return /lib\/flag-value\.mjs/.test(raw)
 }
 
 /** 枚举被审面的 scripts/**.mjs(排除本器自身与镜像测试、单源 lib 那一枚)。 */
-export function listTargets(names) {
+function listTargets(names) {
   return names
     .split('\n')
     .filter((p) => p.startsWith(ENUM_PREFIX) && p.endsWith('.mjs'))
@@ -96,7 +96,7 @@ export function listTargets(names) {
 }
 
 /** 逐文件度量:返回 {sites, filesScanned, filesWithSites, filesUsingLib}。 */
-export function measure(entries) {
+function measure(entries) {
   const out = []
   for (const e of entries) {
     if (e.text === null || e.text === undefined) continue // 取不到内容的文件由调用方计进未判定

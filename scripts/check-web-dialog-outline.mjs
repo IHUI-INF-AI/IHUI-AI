@@ -136,7 +136,7 @@ function isExempt(text, pos) {
   return false
 }
 
-export function findViolations(rel, text) {
+function findViolations(rel, text) {
   if (!text.includes('outline')) return []
   const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const out = []

@@ -221,7 +221,7 @@ const inFlightConversationIngest = new Map<
  *
  * 时间戳缺失时省略该前缀(而不是塞 Import 时刻 —— 那等于往知识库里写假时间)。
  */
-export function buildConversationTranscript(
+function buildConversationTranscript(
   messages: Array<{ role: string; content: string; createdAt?: Date | null }>,
 ): string {
   const lines: string[] = []
@@ -247,7 +247,7 @@ function keywordScore(query: string, content: string): number {
   return overlap / qSet.size
 }
 
-export interface SearchHit {
+interface SearchHit {
   id: number
   docId: number
   content: string
@@ -255,7 +255,7 @@ export interface SearchHit {
   chunkIndex: number
 }
 
-export interface DocSummary {
+interface DocSummary {
   id: number
   title: string
   sourceType: string
@@ -263,7 +263,7 @@ export interface DocSummary {
   createdAt: string | null
 }
 
-export interface DocDetail extends DocSummary {
+interface DocDetail extends DocSummary {
   sourcePath: string | null
   contentHash: string | null
 }

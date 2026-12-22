@@ -14,10 +14,10 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 import { ICON_SIZES } from '@ihui/design-tokens'
-export type StatusServiceStatus = 'operational' | 'degraded' | 'outage'
-export type StatusSeverity = 'minor' | 'major' | 'critical'
+type StatusServiceStatus = 'operational' | 'degraded' | 'outage'
+type StatusSeverity = 'minor' | 'major' | 'critical'
 
-export interface StatusModelRow {
+interface StatusModelRow {
   modelId: string
   displayName: string | null
   providerCode: string
@@ -27,7 +27,7 @@ export interface StatusModelRow {
   lastIncidentAt: string | null
 }
 
-export interface StatusIncident {
+interface StatusIncident {
   id: string
   providerCode: string
   modelId: string | null
@@ -37,7 +37,7 @@ export interface StatusIncident {
   description: string
 }
 
-export interface StatusOverview {
+interface StatusOverview {
   platform: string
   /** 服务端自身 package.json 的版本;取不到(工作区占位 0.0.0)时如实 null ⇒ 不渲染那一格 */
   version: string | null
@@ -46,14 +46,14 @@ export interface StatusOverview {
   services: Record<string, StatusServiceStatus>
 }
 
-export interface StatusScreenData {
+interface StatusScreenData {
   overview: StatusOverview
   models: StatusModelRow[]
   incidents: StatusIncident[] | null
   incidentsDegraded: boolean
 }
 
-export interface StatusScreenProps {
+interface StatusScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

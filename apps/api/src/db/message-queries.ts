@@ -86,7 +86,7 @@ export async function findAnnouncementById(id: string): Promise<EduAnnouncement 
   return rows[0]
 }
 
-export interface CreateAnnouncementInput {
+interface CreateAnnouncementInput {
   title: string
   content?: string | null
   isPublished?: boolean
@@ -114,7 +114,7 @@ export async function createAnnouncement(data: CreateAnnouncementInput): Promise
   return row
 }
 
-export interface UpdateAnnouncementInput {
+interface UpdateAnnouncementInput {
   title?: string
   content?: string | null
   isPublished?: boolean

@@ -30,7 +30,7 @@ import { tokens } from '../../theme/active-tokens'
 import { rpx } from '../../utils/rpx'
 import { Tappable } from '@ihui/ui-native'
 
-export interface ContextLedgerPanelProps {
+interface ContextLedgerPanelProps {
   ledger: ContextLedger
   /** 轮次下标(0 起;查询面缺省 0 时按第一轮展示) */
   turnIndex: number

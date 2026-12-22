@@ -66,7 +66,6 @@ import {
   catBatch,
   gitRaw,
   readWorktreeFile,
-  selectFace,
 } from './lib/face-reader.mjs'
 
 import { createExclusionPredicate } from './lib/third-party-roots.mjs'
@@ -77,10 +76,10 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,禁止 `process.cwd()`,禁止写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const GATE = '名字承诺/实现兑现对账'
+const GATE = '名字承诺/实现兑现对账'
 export const SELF_SKIP_ENV = 'HUSKY_SKIP_DIGEST_NAME_REALITY'
 export const EXEMPT_MARK = 'digest-name-exempt'
-export const BASELINE_FILE = 'scripts/digest-name-reality-baseline.json'
+const BASELINE_FILE = 'scripts/digest-name-reality-baseline.json'
 
 const GIT_TIMEOUT = 60_000
 /**
@@ -128,21 +127,21 @@ export const IRREVERSIBLE_KEYS = Object.freeze([
 export const REDACTION_KEYS = Object.freeze(['mask', 'redact', 'sanitiz', '脱敏'])
 
 /** B 的真实散列调用清单(本票规格给定,新增须写理由)。 */
-export const REAL_HASH_RE =
+const REAL_HASH_RE =
   /hashlib\s*\.\s*[A-Za-z_]\w*|createHash|createHmac|crypto\s*\.\s*subtle|bcrypt|argon2|scrypt|pbkdf2|sha256|md5/i
 
 /** 手写散列的混合特征:算得出摘要但强度不可机械判定 ⇒ 未判定,不判红也不放过。 */
-export const SELF_HASH_RE = /charCodeAt|codePointAt|Math\.imul|\^=|<<=|>>>=|\bcrc32\b|rotl|rotr/i
+const SELF_HASH_RE = /charCodeAt|codePointAt|Math\.imul|\^=|<<=|>>>=|\bcrc32\b|rotl|rotr/i
 
 /** 掩码/抹除证据。四族都算"确有删除动作":占位星号/省略号、REDACT/MASK 常量、
  *  空替换或替换成短占位符、filter/delete/splice —— 少了后两族,`maskComments`、
  *  `sanitizePublicAgent`、`sanitizeSessionSegment` 这类"整段删掉/字符集白名单"的
  *  正当写法会被判成撒谎(真仓实测假阳性 6 处)。 */
-export const MASK_EVIDENCE_RE =
+const MASK_EVIDENCE_RE =
   /REDACT|\[MASK|\*{2,}|\.{3}|…{1,3}|X{4,}|\bxxx\b|\.replace\s*\([^,)]+,\s*(?:''|""|['"`][^'"`\n]{1,2}['"`]|null|undefined)\s*\)|\.filter\s*\(|\bdelete\s+[A-Za-z_$]|\bsplice\s*\(|\bremove\d*\s*\(|\bomit\b|\bcontinue\b/i
 
 /** "抹掉一切"这类全称承诺 —— 它把判据推到一个机械核不出的位置(覆盖面清单)。 */
-export const UNIVERSAL_PROMISE_RE = /一律|全都|全部|所有|任何|每一项|guarantee|always|every\b/i
+const UNIVERSAL_PROMISE_RE = /一律|全都|全部|所有|任何|每一项|guarantee|always|every\b/i
 
 /**
  * C 的落盘/出网出口清单(本票规格给定)。
@@ -151,7 +150,7 @@ export const UNIVERSAL_PROMISE_RE = /一律|全都|全部|所有|任何|每一�
  * 一道门的判据关键字表不该被另一道门当成"自拼邮件版式" —— 同类冲突本仓的解法是让**自己**
  * 不出现在对方的字面量射程里,而不是去放宽对方或给自己开豁免(豁免是给"命名没错、判据看不见"的)。
  */
-export const OUTLET_RE =
+const OUTLET_RE =
   // brand-mail-exempt: 下一行是守门 137 自己的判据正则字面量(模式串),不是任何发信点
   /\binsert\w*\(|\.update\s*\(|\bwriteFileSync\s*\(|\bwriteFile\s*\(|json\.dump|\bsetex\b|\bhset\b|fetch\s*\(|send[Mm]ail|\.post\s*\(|Save|persist/i
 
@@ -504,7 +503,7 @@ function regexMayStart(emitted) {
 /* ------------------------------- 声明提取 ------------------------------- */
 
 /** 名字归一化:小写 + 去掉 `_`/`-`,于是 FP_Hash / fpHash / fp-hash 同视。 */
-export function normName(name) {
+function normName(name) {
   return String(name)
     .toLowerCase()
     .replace(/[_\-\s]/g, '')
@@ -580,7 +579,7 @@ export function classifyName(name) {
 }
 
 /** camelCase / snake_case / kebab 拆词并小写。 */
-export function tokenize(name) {
+function tokenize(name) {
   return String(name)
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .split(/[\s_\-$+.]+/)
@@ -596,7 +595,7 @@ export function tokenize(name) {
  * 同理 `HASH_FILE = os.path.join(CACHE, 'hashes.json')` 里的 hash 是**定语**(修饰一个文件名),
  * 不是对值的断言 —— 这一族与 Redis hash 键同型,都是"同词不同义"。
  */
-export function looksLikeDataStructKey(name, surface) {
+function looksLikeDataStructKey(name, surface) {
   const nm = normName(name)
   const s = String(surface || '')
   if (REAL_HASH_RE.test(s)) return false
@@ -647,7 +646,7 @@ const CAST_OR_LOOKUP = new Set([
 /** 插值之外还有字面文本(`f"seed:{x}"` 里的 `seed:`)同样是**组装**,只是形态短。 */
 const LITERAL_WRAPPED_INTERP = /["'][^"'{}\n]*\{[^{}]+\}[^"'{}\n]*["']/
 
-export function hasComposition(s) {
+function hasComposition(s) {
   if (/\b(?:join|stringify|format|dumps|concat|sprintf)\s*\(|JSON\.stringify/i.test(s)) return true
   const interp = (s.match(/\$\{/g) || []).length + (s.match(/\{\s*[^{}]+\}/g) || []).length
   if (interp >= 2) return true
@@ -661,7 +660,7 @@ export function hasComposition(s) {
  * 判它撒谎会让人去给一个常量加 sha256,那才是新缺陷。
  * 做法:剥掉字符串/数字字面量与方法名后,若不再剩任何自由标识符 ⇒ 纯常量。
  */
-export function isLiteralOnly(rhs) {
+function isLiteralOnly(rhs) {
   let s = String(rhs || '')
   // 占位符**不得含字母**:用 'L' 代替字面量,`'0'.repeat(64)` 剥完会剩一个看起来像标识符的 `L`,
   // 于是"没有输入可摘要"这一判据把自己判成有输入 —— 通道静默失效(判据自骗)。
@@ -679,7 +678,7 @@ export function isLiteralOnly(rhs) {
  * 有十几处,把它们判成命中就是"把别人存了什么记在读取者头上"—— 假阳性会淹掉真信号,
  * 而淹掉信号的红门没人守(§12e)。
  */
-export function isPureHandoff(rhs) {
+function isPureHandoff(rhs) {
   const s = String(rhs || '')
   if (isLiteralOnly(s)) return true
   if (hasComposition(s)) return false
@@ -690,7 +689,7 @@ export function isPureHandoff(rhs) {
  * Drizzle/pg-core 列构造器名(封闭集,只收"调用即声明一列"的那批)。新增须有真仓形态依据,
  * 不得按"看起来像类型名"随手扩 —— 认错的代价是把真正的取值调用当声明放过。
  */
-export const COLUMN_TYPE_CALLEES = new Set([
+const COLUMN_TYPE_CALLEES = new Set([
   'serial',
   'bigserial',
   'smallserial',
@@ -734,7 +733,7 @@ const COLUMN_DECL_RE =
  * 取材面沿用 `noComment`(剥注释、**保留字符串**):列名就住在字符串字面量里,连字符串一起抹
  * 会让本判据失明(本仓在守门 118/批量计数门上各踩过一次)。
  */
-export function ormColumnDeclaration(name, rhs) {
+function ormColumnDeclaration(name, rhs) {
   const m = COLUMN_DECL_RE.exec(String(rhs || ''))
   if (!m) return null
   if (!COLUMN_TYPE_CALLEES.has(normName(m[1]))) return null
@@ -749,7 +748,7 @@ export function ormColumnDeclaration(name, rhs) {
  *    两义同形而机械分不开 ⇒ 一律未判定,不猜;
  *  · mask   —— 只含 mask/redact/sanitize/脱敏:承诺"删掉",见脱敏档判据。
  */
-export function promiseStrength(name) {
+function promiseStrength(name) {
   const keys = matchedKeys(name)
   if (keys.length === 0) return null
   if (keys.some((k) => ['hash', 'fingerprint', '哈希', '指纹'].includes(k))) return 'crypto'
@@ -806,7 +805,7 @@ const PY_ASSIGN_RE = /^[ \t]*([A-Za-z_]\w*)\s*=\s*(.+)$/gm
  * 只提名字命中关键字的,不做通用解析器 —— 通用解析器写不对时的失效方向是"整型隐身",
  * 窄判据的失效方向是"少几类",后者可以如实登记。
  */
-export function findUnits(noString, noComment, raw, lang) {
+function findUnits(noString, noComment, raw, lang) {
   const units = []
   const seen = new Set()
   const push = (u) => {
@@ -905,7 +904,7 @@ function* iterMatches(re, text) {
   }
 }
 
-export function lineAt(text, offset) {
+function lineAt(text, offset) {
   let line = 1
   for (let i = 0; i < offset && i < text.length; i++) if (text[i] === '\n') line++
   return line
@@ -920,7 +919,7 @@ function lineTextAt(text, line) {
  * JS/TS 函数体:签名之后先遇 `{` 取配对花括号;先遇 `;`/行尾则是**单表达式箭头体**
  * (规格书要求把这一形态算进"可达返回面",否则 `const hashInput = (x) => JSON.stringify(x)` 会漏判)。
  */
-export function jsBody(text, sigEnd) {
+function jsBody(text, sigEnd) {
   let depth = 0
   for (let i = sigEnd; i < text.length; i++) {
     const ch = text[i]
@@ -978,7 +977,7 @@ function singleExprArrow(text, from) {
 }
 
 /** 从 def 的参数表左括号走到"签名结束"(与括号同层的收尾冒号之后的换行)。 */
-export function pySigEnd(text, parenAt) {
+function pySigEnd(text, parenAt) {
   let depth = 0
   for (let i = parenAt; i < text.length; i++) {
     const ch = text[i]
@@ -1023,7 +1022,7 @@ function pyBody(text, from) {
  * 所以真散列判据看 whole(体 + 返回面),而"原样返回"判据只看 returns。
  * 这一取舍的代价记在文末"看不见什么":体内算了摘要却回传原文的那一型,本门看不见。
  */
-export function reachableSurface(body) {
+function reachableSurface(body) {
   const parts = []
   for (const m of iterMatches(/\b(?:return|yield)\b([^\n]*)/g, body)) parts.push(m[1])
   return { returns: parts.join(' ;; '), whole: String(body || '') }
@@ -1041,7 +1040,7 @@ export function reachableSurface(body) {
  * 裸包名要走 node 解析器,而门自己做一套解析器就会与打包器漂移(本仓记过多次)。
  * TS 里 `from './x.js'` 实际指 `x.ts`,故剥掉 `.js/.mjs/.cjs/.jsx` 再逐档试。
  */
-export function importCandidates(fromPath, spec) {
+function importCandidates(fromPath, spec) {
   if (typeof spec !== 'string' || !spec.startsWith('.')) return []
   const dir = fromPath.includes('/') ? fromPath.slice(0, fromPath.lastIndexOf('/') + 1) : ''
   const segs = []
@@ -1077,7 +1076,7 @@ const IMPORT_SPEC_RE = /(?:from\s*|import\s*\(\s*|require\s*\(\s*)['"]([^'"\n]{1
  * 本单元即判兑现。两侧必须同面同轮(守门 134 B2 同一课)—— 一次读盘一次读 HEAD,
  * 并行会话推进的瞬间就会产出一把自洽而错位的尺子。
  */
-export function makeCrossFileResolver(texts) {
+function makeCrossFileResolver(texts) {
   const cache = new Map()
   const unitsOf = (p) => {
     if (cache.has(p)) return cache.get(p)
@@ -1149,7 +1148,7 @@ export function fedIntoHashNamedCall(name, text) {
   return null
 }
 
-export function judgeDelivery(unit, lang, allUnits, depth = 0, external = null, fileText = null) {
+function judgeDelivery(unit, lang, allUnits, depth = 0, external = null, fileText = null) {
   const surf = reachableSurface(unit.body || '')
   const whole = surf.whole
   const cls = classifyName(unit.name)
@@ -1356,7 +1355,7 @@ function hasMaskEvidence(body) {
  * 内存内 Map/冲突检测的键若被判红,人会顺手改成 sha256 来"修好"它,
  * 于是丢掉冲突时打印原文的能力 —— 那比原病更响(本票最大的危害方向)。
  */
-export function judgeOutlet(unit, fileText) {
+function judgeOutlet(unit, fileText) {
   const refs = [...iterMatches(new RegExp(`\\b${escapeRe(unit.name)}\\b`, 'g'), fileText)].filter(
     // 声明自身(`export function digestOf(a)` 的参数表)长得像一次调用。不扣掉它,
     // "导出而本文件无调用方"那一格会被读成"有调用点",于是本该**未判定**的形态静默变成放过。
@@ -1416,7 +1415,6 @@ export function judgeOutlet(unit, fileText) {
   }
   return { state: 'no-outlet', why: '调用点邻域内既无落盘/出网出口,也未存进承诺名槽位' }
 }
-
 
 /* ------------------------------ 单文件判定 ------------------------------ */
 
@@ -1510,7 +1508,7 @@ export function listCandidates(root, face) {
     .filter((p) => FILE_RE.test(p) && !SKIP_RE.test(p))
 }
 
-export function readCandidates(root, face, paths) {
+function readCandidates(root, face, paths) {
   const map = new Map()
   if (!paths.length) return map
   if (face === 'worktree') {
@@ -1548,7 +1546,7 @@ function loadBaseline(root) {
   return c
 }
 
-export function analyze(root, face, opts = {}) {
+function analyze(root, face, opts = {}) {
   assertRepoRoot(root, GATE)
   const paths = listCandidates(root, face)
   if (paths.length === 0)
@@ -1632,7 +1630,7 @@ export function analyze(root, face, opts = {}) {
 }
 
 /** 退出码决策(纯函数,四档各有正反例)。 */
-export function decide({ face, hits, undetermined, ratcheted, strict }) {
+function decide({ face, hits, undetermined, ratcheted, strict }) {
   const red = face === 'staged' ? ratcheted || [] : strict ? hits : []
   if (red.length > 0) return { exit: 1, red, mode: face === 'staged' ? '棘轮新增' : 'strict 判红' }
   if (strict && undetermined.length > 0)
@@ -1671,7 +1669,7 @@ const USAGE = [
   '退出码:0 通过或只报数 / 1 判红 / 2 无法判定(含 --strict 下有未判定)',
 ].join('\n')
 
-export async function main(argv) {
+async function main(argv) {
   if (argv.includes('--self-test')) return runSelfTest()
   if (argv.includes('--help') || argv.includes('-h')) {
     console.log(USAGE)
@@ -2382,49 +2380,6 @@ if (isDirectRun) {
       console.error(`❌ ${e?.message ?? e}\n${e?.stack ?? ''}`)
       process.exit(2)
     })
-}
-
-export const __test__ = {
-  ROOT,
-  GATE,
-  EXEMPT_MARK,
-  BASELINE_FILE,
-  SCAN_DIRS,
-  FILE_RE,
-  SKIP_RE,
-  PROMISE_KEYWORDS,
-  IRREVERSIBLE_KEYS,
-  REDACTION_KEYS,
-  REAL_HASH_RE,
-  OUTLET_RE,
-  maskFaces,
-  normName,
-  // 输入侧投影收窄(2026-10-18):镜像测试据此证明"什么算输入侧构词/具名哈希生产者"只有一份实现
-  isInputSideProjection,
-  fedIntoHashNamedCall,
-  tokenize,
-  tokenHits,
-  classifyName,
-  matchedKeys,
-  promiseStrength,
-  hasComposition,
-  isPureHandoff,
-  looksLikeDataStructKey,
-  COLUMN_TYPE_CALLEES,
-  ormColumnDeclaration,
-  findUnits,
-  reachableSurface,
-  jsBody,
-  pySigEnd,
-
-  judgeDelivery,
-  judgeOutlet,
-  scanFile,
-  prefilterPattern,
-  listCandidates,
-  readCandidates,
-  analyze,
-  decide,
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

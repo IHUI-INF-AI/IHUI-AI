@@ -40,7 +40,6 @@ import {
  * 相册/相机/文件选择等平台能力只走回调注入,本组件内零平台 API;
  * RN 资料页与小程序头像页各自注入本端实现。
  */
-export type { AvatarEditorProps, ProfileEditScreenProps }
 
 export function AvatarEditor({
   t,

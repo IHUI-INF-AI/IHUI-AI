@@ -21,7 +21,6 @@ import { normalizeDotSlashPath as normalizePath } from './script-utils.mjs'
  */
 
 /** 与 safe-commit 的 normalize 同一口径(反斜杠 → 正斜杠、去 `./` 前缀)。 */
-export { normalizePath }
 
 /**
  * 差集:`staged ⊖ declared`,保序去重(按归一路径)。

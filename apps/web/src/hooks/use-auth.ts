@@ -12,7 +12,7 @@ import { refreshAccessTokenOnce } from '@ihui/api-client'
 import { loadLocalLoginPrefs, saveLocalLoginPrefs } from '@/lib/login-preferences'
 import { loadAutoLogin } from '@ihui/ui-react'
 
-export interface UseAuthReturn {
+interface UseAuthReturn {
   user: AuthUser | null
   token: string | null
   isAuthenticated: boolean

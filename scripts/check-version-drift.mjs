@@ -95,14 +95,14 @@ const VERSION_LITERAL_ASSIGN =
  * `# SERVER_VERSION = "1.0.0" 的历史写法` 就会被当成"手搓版本常量"判红(注释不是代码)。
  * 只遮**整行** `#` 注释,且等长替换(行号/列位不漂,§写判据时我自伤的十二格)。
  */
-export function maskForLiteralJudge(text, relPath = '') {
+function maskForLiteralJudge(text, relPath = '') {
   const masked = maskComments(String(text))
   if (!/\.py$/.test(String(relPath))) return masked
   return masked.replace(/^[ \t]*#[^\n]*/gm, (m) => ' '.repeat(m.length))
 }
 
 /** 命中"名字含 version 且被赋成语义版本字面量"的全部标识符名(已遮注释)。 */
-export function versionLiteralIdents(text, relPath = '') {
+function versionLiteralIdents(text, relPath = '') {
   const out = []
   for (const m of maskForLiteralJudge(text, relPath).matchAll(VERSION_LITERAL_ASSIGN)) {
     out.push(m[1] ?? '')
@@ -441,7 +441,7 @@ export function findVersionDrift(input) {
  * 只收 entrypoints/lib/src 三族(.ts/.tsx)—— tests/ 里的是夹具、scripts/ 里的是构建工具,
  * 都不进包,把它们的版本字面量算成违规只会逼人写假数据绕门(排除项在此点名,不静默)。
  */
-export function listExtensionSources() {
+function listExtensionSources() {
   const out = {}
   for (const dir of ['entrypoints', 'lib', 'src']) {
     const abs = join(ROOT, 'apps', 'extension', dir)
@@ -463,7 +463,7 @@ export function listExtensionSources() {
  * K 维的取材面:两份台账 + 它们点名的全部文件正文(含 sourcePkg)。
  * 台账坏/读不到 ⇒ 返回 {ledger:null, texts:{}},由判据侧当场判红(不静默放过)。
  */
-export function collectVersionLedgerInputs() {
+function collectVersionLedgerInputs() {
   const filesLedger = readJson('scripts/data/version-single-source-files.json')
   const pairsLedger = readJson('scripts/data/version-single-source-pairs.json')
   const ledger =
@@ -516,7 +516,7 @@ export function collectInputs() {
   }
 }
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   const JSON_OUT = argv.includes('--json')
   const inputs = collectInputs()
   const violations = findVersionDrift(inputs)

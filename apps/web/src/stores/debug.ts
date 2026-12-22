@@ -23,7 +23,7 @@ import {
 
 import { readBrowserJson as loadJson, writeBrowserJson as saveJson } from '@/lib/safe-kv'
 
-export type DebugState = 'stopped' | 'running' | 'paused'
+type DebugState = 'stopped' | 'running' | 'paused'
 
 export interface VariableNode {
   name: string

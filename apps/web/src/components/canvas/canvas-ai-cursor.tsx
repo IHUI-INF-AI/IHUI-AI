@@ -7,8 +7,6 @@
 import * as React from 'react'
 import type { CanvasAiCursorState } from '@ihui/shared/canvas'
 
-export type { CanvasAiCursorState } from '@ihui/shared/canvas'
-
 /**
  * 圆角飞镖箭头轮廓参考 MIT 开源项目 jryang2026-code/morandi-codex-cursors
  * （Codex Computer Use 风格 dart_path）；在智汇 AI 冰晶切面质感上叠加棱面、白色描边、

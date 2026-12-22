@@ -68,25 +68,25 @@ import { pathToFileURL } from 'node:url'
 import { gitRaw, gitErrText, Undetermined, catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
-export const RUN_MIN = 12
-export const MIN_SUBSTANTIVE_CHARS = 24
-export const DOC_PATHS = ['AGENTS.md', 'README.md']
-export const ARCHIVE_DIR = '.ihui-agent/archive'
+const RUN_MIN = 12
+const MIN_SUBSTANTIVE_CHARS = 24
+const DOC_PATHS = ['AGENTS.md', 'README.md']
+const ARCHIVE_DIR = '.ihui-agent/archive'
 // 对照面 = 归档目录下**全部** .md 跟踪件。2026-10-16 存档机制退役后,该目录不再承接 `AGENTS*`
 // 族归档件(现读 HEAD 面 `AGENTS*` = 0 份),而真把归档正文灌回活文档的那次事故
 // (枚 01bcde1141e:两枚 Merge 灌回 2526 行,后被可证明零丢失地剥掉)其来源正是台账侧归档件 ⇒
 // 只认 AGENTS 族会让本门永久落 exit 2(有对照面却看不见),等于这一型再次没有尺子。
 // 误报由"连续 RUN_MIN 行 + 每行有信息量 + 逐字等值"三条件合取挡住,不做模糊匹配。
-export const ARCHIVE_FILE_RE = /[^/]\.md$/
+const ARCHIVE_FILE_RE = /[^/]\.md$/
 
 const WATERMARK_MARK = 'IHUI-AI-PROVENANCE'
 
-export function normalizeLine(l) {
+function normalizeLine(l) {
   return l.replace(/\r$/, '').trimEnd()
 }
 
 /** 这一行够不够"有信息量"—— 空白/分隔/表格骨架/水印/指针注记一律不算 */
-export function substantive(l) {
+function substantive(l) {
   const t = normalizeLine(l).trim()
   if (t.length < MIN_SUBSTANTIVE_CHARS) return false
   if (t.includes(WATERMARK_MARK)) return false
@@ -104,7 +104,7 @@ export function substantive(l) {
  * 只要这一行本来就在活文档里,它就属于"留着"而不是"抄回"。前像若被整段重排,重排后的行
  * 仍按"出现过"判旧 —— 这是刻意选的方向,因为本门不是行级 diff,顺序变化不该被读成回灌。
  */
-export function collectAddedLines(docText, baseText) {
+function collectAddedLines(docText, baseText) {
   const lines = String(docText).split('\n')
   if (baseText === null || baseText === undefined) return lines.map(() => true)
   const baseSet = new Set(String(baseText).split('\n').map(normalizeLine))
@@ -116,7 +116,7 @@ export function collectAddedLines(docText, baseText) {
  * 返回每个被审文档里最长的回灌段;段长 >= RUN_MIN 才算违规。
  * baseText 缺省 = null ⇒ 全部行按新增(向后兼容旧调用方);真仓审计一律带前像。
  */
-export function findReinflation(docName, docText, archiveSet, baseText = null) {
+function findReinflation(docName, docText, archiveSet, baseText = null) {
   const lines = docText.split('\n')
   const added = collectAddedLines(docText, baseText)
   const runs = []
@@ -148,7 +148,7 @@ export function findReinflation(docName, docText, archiveSet, baseText = null) {
  * head/staged 走 catBatch 的 rev 规格,worktree 走 readWorktreeFile;取不到 = null ⇒ 抛 Undetermined,
  * 绝不回落到另一个面(§0.4),也不把"没问到"读成"没有"(§0.3)。
  */
-export function readAtFace(root, face, p) {
+function readAtFace(root, face, p) {
   if (face === 'worktree') {
     const t = readWorktreeFile(root, p)
     if (t === null || t === undefined) throw new Undetermined(`工作树面取不到 ${p}`)
@@ -161,7 +161,7 @@ export function readAtFace(root, face, p) {
 }
 
 /** 对照面清单:按同一个面枚举,绝不 readdirSync 磁盘 */
-export function listArchiveFace(root, face) {
+function listArchiveFace(root, face) {
   if (face === 'head') {
     const out = gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '--', ARCHIVE_DIR], root)
     return out.split('\n').map((s) => s.trim()).filter((s) => s && ARCHIVE_FILE_RE.test(s.split('/').pop()))
@@ -185,7 +185,7 @@ export function listArchiveFace(root, face) {
     })
 }
 
-export function buildArchiveSet(root, face, files) {
+function buildArchiveSet(root, face, files) {
   const set = new Set()
   const read = (p) => readAtFace(root, face, p)
   for (const p of files) {
@@ -201,7 +201,7 @@ export function buildArchiveSet(root, face, files) {
 }
 
 /** 前像规格:head 档比 `HEAD^`(第一父),staged/worktree 档比 `HEAD`(提交前的基线)。 */
-export function preImageSpec(face, p) {
+function preImageSpec(face, p) {
   return (face === 'head' ? 'HEAD^:' : 'HEAD:') + p
 }
 
@@ -209,7 +209,7 @@ export function preImageSpec(face, p) {
  * 取前像正文;取不到(根提交 / 前像里没有这份文件)⇒ null,由 collectAddedLines 退化为"全量判"。
  * 与判面同轮同源:仍走 catBatch 的 rev 规格,不读磁盘、不换面。
  */
-export function readPreImage(root, face, p) {
+function readPreImage(root, face, p) {
   try {
     const spec = preImageSpec(face, p)
     const v = catBatch(root, new Set([spec])).get(spec)
@@ -219,7 +219,7 @@ export function readPreImage(root, face, p) {
   }
 }
 
-export function audit(root, face) {
+function audit(root, face) {
   const files = listArchiveFace(root, face)
   if (files.length === 0) return { state: 'undetermined', why: `对照面(${ARCHIVE_DIR}/*.md)在该面枚举到 0 个文件 ⇒ 不判(§0.3)` }
   const archiveSet = buildArchiveSet(root, face, files)
@@ -289,7 +289,7 @@ function selfTest() {
   return fail === 0 ? 0 : 1
 }
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   if (argv.includes('--self-test')) return selfTest()
   const root = process.cwd()
   const has = makeArgHas(argv)
@@ -322,8 +322,6 @@ export function main(argv = process.argv.slice(2)) {
   console.log(`结论:通过(本次新增行里无连续 ≥${RUN_MIN} 行的同文段;水印与指针注记各按其反证不计,前像里已在位的旧条文不算抄回)`)
   return 0
 }
-
-export const __test__ = { readAtFace, RUN_MIN, MIN_SUBSTANTIVE_CHARS, DOC_PATHS, ARCHIVE_FILE_RE, substantive, normalizeLine, collectAddedLines, findReinflation, audit, listArchiveFace, buildArchiveSet, preImageSpec, readPreImage }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 

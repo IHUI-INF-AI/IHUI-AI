@@ -24,7 +24,7 @@ import { PageShell } from '../../components/PageShell'
  * KnowledgeCreateScreen 知识库新建(共享层)props 契约。
  * 平台无关:ingestKnowledgeText 提交流、Alert 反馈、导航由 wrapper 注入。
  */
-export interface KnowledgeCreateScreenProps {
+interface KnowledgeCreateScreenProps {
   t: TFunction
   /** 文档标题(受控值) */
   title: string

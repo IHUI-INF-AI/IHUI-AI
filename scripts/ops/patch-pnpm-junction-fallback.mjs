@@ -102,7 +102,7 @@ function listVersions(pnpmRoot) {
   }
 }
 
-export function resolveBundleDir() {
+function resolveBundleDir() {
   if (process.env.PNPM_BUNDLE_DIR) {
     return existsSync(process.env.PNPM_BUNDLE_DIR) ? process.env.PNPM_BUNDLE_DIR : null
   }
@@ -122,7 +122,7 @@ export function resolveBundleDir() {
   return null
 }
 
-export function judgeContent(content, patches) {
+function judgeContent(content, patches) {
   const patchedCount = patches.filter((item) => content.includes(item.patched)).length
   if (patchedCount === patches.length) return 'patched'
   const originalCount = patches.filter((item) => content.includes(item.original)).length
@@ -130,7 +130,7 @@ export function judgeContent(content, patches) {
   return 'unknown-shape'
 }
 
-export function applyPatches(content, patches) {
+function applyPatches(content, patches) {
   let next = content
   for (const item of patches) next = next.replace(item.original, item.patched)
   return next
@@ -186,5 +186,4 @@ function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) main()
 
-export { TARGETS }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

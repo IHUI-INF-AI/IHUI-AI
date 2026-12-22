@@ -17,7 +17,7 @@
  * 下面 `claimRefreshToken` 用单条条件 UPDATE + RETURNING 把"判断"和"占位"合并进
  * 同一条语句,由 PostgreSQL 的行锁保证并发下只有一个返回行。
  */
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { db } from './index.js'
 import { oauthSessions, refreshTokens } from '@ihui/database'
 
@@ -74,15 +74,6 @@ export async function revokeFamilyByFamilyId(familyId: string): Promise<number> 
  * 按 familyId 查该 family 下仍活跃的行数(用于 revoke 响应可观测 + 单测断言)。
  * 只做只读计数,不返回任何 token 明文。
  */
-export async function countActiveTokensInFamily(familyId: string): Promise<number> {
-  if (!familyId) return 0
-  const rows = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(refreshTokens)
-    .where(and(eq(refreshTokens.familyId, familyId), isNull(refreshTokens.revokedAt)))
-    .limit(1)
-  return rows[0]?.count ?? 0
-}
 
 /** 授权码原子消费后回读的行(不含 challenge 之外的敏感列)。 */
 interface ClaimedAuthorizationCode {

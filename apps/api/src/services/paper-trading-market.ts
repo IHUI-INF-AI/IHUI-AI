@@ -182,7 +182,7 @@ export async function fetchPaperMarketSnapshot(options?: {
   return null
 }
 
-export interface PaperLiveTicker {
+interface PaperLiveTicker {
   symbol: string
   name: string
   priceCents: number
@@ -192,7 +192,7 @@ export interface PaperLiveTicker {
   volume24hCents: number
 }
 
-export interface PaperLiveCandle {
+interface PaperLiveCandle {
   time: number
   openCents: number
   highCents: number
@@ -201,7 +201,7 @@ export interface PaperLiveCandle {
   volume: number
 }
 
-export interface PaperLiveMarket {
+interface PaperLiveMarket {
   source: Exclude<PaperPriceSource, 'simulated'> | 'unavailable'
   updatedAt: string
   tickers: PaperLiveTicker[]

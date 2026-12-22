@@ -59,13 +59,13 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 
 /** Apple 强制路径:无扩展名、只在 .well-known/ 下(docs/IOS_UNIVERSAL_LINK_DEPLOY.md §2)。 */
-export const AASA_PATH = '/.well-known/apple-app-site-association'
+const AASA_PATH = '/.well-known/apple-app-site-association'
 /** Apple 上限 128KB(同一份文档 §3 服务器要求表)。 */
-export const AASA_MAX_BYTES = 128 * 1024
+const AASA_MAX_BYTES = 128 * 1024
 /** 真值形态:10 位大写字母数字。**只判形态,不担保这个 Team 归属正确**(那格归机主面)。 */
-export const REAL_TEAM_ID_RE = /^[A-Z0-9]{10}$/
-export const APP_JSON_FILE = join(ROOT, 'apps', 'mobile-rn', 'app.json')
-export const RN_STATIC_AASA_FILE = join(
+const REAL_TEAM_ID_RE = /^[A-Z0-9]{10}$/
+const APP_JSON_FILE = join(ROOT, 'apps', 'mobile-rn', 'app.json')
+const RN_STATIC_AASA_FILE = join(
   ROOT,
   'apps',
   'mobile-rn',
@@ -73,7 +73,7 @@ export const RN_STATIC_AASA_FILE = join(
   '.well-known',
   'apple-app-site-association',
 )
-export const SHARED_AASA_SOURCE = join(
+const SHARED_AASA_SOURCE = join(
   ROOT,
   'packages',
   'shared',
@@ -81,13 +81,13 @@ export const SHARED_AASA_SOURCE = join(
   'constants',
   'apple-app-site-association.ts',
 )
-export const LEG_MAX_HOPS_DEFAULT = 3
-export const TIMEOUT_MS_DEFAULT = 15000
+const LEG_MAX_HOPS_DEFAULT = 3
+const TIMEOUT_MS_DEFAULT = 15000
 
 /* ---------- 纯判据层(零 IO、零网络;自检与镜像测试直接喂构造数据) ---------- */
 
 /** Content-Type 必须是 application/json(带 charset/大小写混排都算过;Fastify 默认推断会退成 text/plain)。 */
-export function judgeContentType(value) {
+function judgeContentType(value) {
   const v = String(value ?? '')
     .trim()
     .toLowerCase()
@@ -107,7 +107,7 @@ export function judgeContentType(value) {
 }
 
 /** appIDs 元素形态:`<Team>.<Bundle>`;Team 段分真值形态/占位/坏形态三档。 */
-export function classifyAppId(raw, placeholderTeamId) {
+function classifyAppId(raw, placeholderTeamId) {
   const s = String(raw ?? '').trim()
   const dot = s.indexOf('.')
   if (dot <= 0 || dot === s.length - 1)
@@ -141,7 +141,7 @@ export function classifyAppId(raw, placeholderTeamId) {
  * **不得**因为"能解析成 JSON"就记绿。
  * @param {{text:string, expected:?{components:string[],placeholderTeamId:string,defaultBundleId:string}, maxBytes?:number, bundleId?:string}} p
  */
-export function judgeAasaBody({ text, expected, maxBytes = AASA_MAX_BYTES, bundleId = null }) {
+function judgeAasaBody({ text, expected, maxBytes = AASA_MAX_BYTES, bundleId = null }) {
   const bytes = Buffer.byteLength(String(text ?? ''), 'utf8')
   if (!expected || !Array.isArray(expected.components)) {
     return {
@@ -242,7 +242,7 @@ export function judgeAasaBody({ text, expected, maxBytes = AASA_MAX_BYTES, bundl
 }
 
 /** 粗粒度注册域(取末两段):本器只用它判"重定向有没有离开 Apple 允许的同一域",不做 PSL 精确匹配。 */
-export function registrableDomain(host) {
+function registrableDomain(host) {
   const h = String(host ?? '')
     .toLowerCase()
     .replace(/\.$/, '')
@@ -251,7 +251,7 @@ export function registrableDomain(host) {
 }
 
 /** 一次传输层样本(由 probeAasaUrl 产出;null = 尺子没跑到这一腿)。 */
-export function judgeLegOutcome({ leg, outcome, expected, bundleId }) {
+function judgeLegOutcome({ leg, outcome, expected, bundleId }) {
   const url = leg && leg.url
   if (!outcome)
     return {
@@ -386,7 +386,7 @@ export function judgeLegOutcome({ leg, outcome, expected, bundleId }) {
 }
 
 /** 各腿内容必须逐字节同形:一份内容两个宿主,发占位/发真值分叉就是缺陷。 */
-export function judgeLegConsistency(results) {
+function judgeLegConsistency(results) {
   // 只比"内容判过"的腿:5xx/坏体那一腿已由自己的维度点名(breach),再拉进来就是把一个故障记成两笔。
   const judged = results.filter(
     (r) => r && (r.state === 'ok' || r.state === 'warn') && typeof r.raw === 'string',
@@ -418,7 +418,7 @@ export function judgeLegConsistency(results) {
  * 本机声明面(零网络,applicable 判据):associatedDomains 推靶 + WX_UNIVERSAL_LINK 三处一致
  * + 部署副本(RN public/) 与单源同构。文本全部由调用方喂进来(镜像测试直接构造)。
  */
-export function judgeLocalDeclarations({
+function judgeLocalDeclarations({
   appJsonText,
   appJsonError,
   staticText,
@@ -572,7 +572,7 @@ export function judgeLocalDeclarations({
 }
 
 /** 汇总优先级:breach > unjudged > warn > ok(红了必须被看见,未判定不得被 warn/ok 洗掉)。 */
-export function aggregate(dimensions) {
+function aggregate(dimensions) {
   const list = Object.entries(dimensions || {}).map(([k, v]) => ({
     dim: k,
     state: (v && v.state) || 'unjudged',
@@ -599,7 +599,7 @@ export function aggregate(dimensions) {
   return { verdict: 'ok', breach: [], unjudged: [], warn: [] }
 }
 
-export function exitCodeFor(verdict) {
+function exitCodeFor(verdict) {
   if (verdict === 'breach') return 1
   if (verdict === 'ok' || verdict === 'warn') return 0
   // 其余形态(含 undefined/未识别)一律按"未判定"处理:拿不到结论时落到 0 就是"没判"冒充"判过"(§0.3)。
@@ -609,7 +609,7 @@ export function exitCodeFor(verdict) {
 /* ---------- 取材层(只读) ---------- */
 
 /** 动态导入共享单源(§0.6:期望形状只此一份)。导入不了 ⇒ 未判定,不回落第二份。 */
-export async function loadExpectedBaseline({
+async function loadExpectedBaseline({
   modulePath = SHARED_AASA_SOURCE,
   importer = null,
 } = {}) {
@@ -658,7 +658,7 @@ export async function loadExpectedBaseline({
 }
 
 /** 本机声明面取材:读不到的部分交上层判未判定(不抛、不回落)。 */
-export function readLocalFace({
+function readLocalFace({
   appJsonFile = APP_JSON_FILE,
   staticFile = RN_STATIC_AASA_FILE,
   reader = readFileSync,
@@ -678,7 +678,7 @@ export function readLocalFace({
 }
 
 /** 错误形态归桶:DNS/TLS/超时/失明 ⇒ 未判定;拒连/复位 ⇒ 对端可归因(与 check-public-path-probe 同一方向)。 */
-export function classifyFetchError(err, url) {
+function classifyFetchError(err, url) {
   const name = String((err && err.name) || '')
   const code = String((err && err.code) || (err && err.cause && err.cause.code) || '')
   const msg = String((err && err.message) || err || '')
@@ -1293,7 +1293,7 @@ function selfTest() {
  * 掉进默认分支,是本仓登记过的失效型」),对一台判"机主面待办"的哨兵尤其致命:它绿的含义是"我查过了",
  * 而它其实什么都没查。失效方向因此必须是**多问一次**(用法错 exit 2),不得是多放一次默认值。
  */
-export const KNOWN_FLAGS = Object.freeze([
+const KNOWN_FLAGS = Object.freeze([
   '--self-test',
   '--json',
   '--skip-probe',
@@ -1305,7 +1305,7 @@ export const KNOWN_FLAGS = Object.freeze([
 const VALUED_FLAGS = new Set(['--url', '--timeout-ms', '--max-hops'])
 
 /** 未认识的 token(含裸参数与 `--x=v` 形态——本器的取值单源只认空格分隔,等号形态确实不被支持)。 */
-export function unknownTokensOf(argv = []) {
+function unknownTokensOf(argv = []) {
   const out = []
   for (let i = 0; i < argv.length; i++) {
     const a = String(argv[i])

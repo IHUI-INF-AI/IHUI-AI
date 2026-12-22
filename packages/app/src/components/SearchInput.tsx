@@ -79,7 +79,7 @@ import { Search, Mic, Keyboard, X } from 'lucide-react-native'
 /** 跨端输入框实例句柄:RN 为 TextInput 类实例,小程序为 rn-compat 的命令式句柄。 */
 type SearchInputRef = ComponentRef<typeof TextInput>
 
-export interface SearchInputProps {
+interface SearchInputProps {
   value: string
   onChangeText: (text: string) => void
   placeholder?: string

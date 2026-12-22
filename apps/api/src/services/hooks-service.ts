@@ -79,7 +79,7 @@ async function callAiHooks<T>(
 // Hook 列表
 // ============================================================================
 
-export interface HookListResponse {
+interface HookListResponse {
   hooks: unknown[]
   count: number
 }
@@ -159,12 +159,12 @@ export async function toggleHook(
 // 测试 + 日志
 // ============================================================================
 
-export interface HookLogsResponse {
+interface HookLogsResponse {
   logs: unknown[]
   count: number
 }
 
-export interface TestHookResult {
+interface TestHookResult {
   triggered: boolean
   logs: unknown[]
 }
@@ -195,7 +195,7 @@ export interface HookLogsFilter {
  *
  * 由 api 层从 ai-service 拉取日志后计算(最多 1000 条)。
  */
-export interface HookStats {
+interface HookStats {
   total: number
   success: number
   failed: number
@@ -334,7 +334,7 @@ interface BatchToggleResultItem {
 }
 
 /** 批量启用/禁用响应 */
-export interface BatchToggleResponse {
+interface BatchToggleResponse {
   results: BatchToggleResultItem[]
   /** 成功数 */
   succeeded: number
@@ -411,13 +411,13 @@ export async function getHookStats(
 // DAG 可视化(2026-07-22 立)
 // ============================================================================
 
-export interface DagNode {
+interface DagNode {
   id: string
   name: string
   hasCycle: boolean
 }
 
-export interface DagEdge {
+interface DagEdge {
   source: string
   target: string
 }

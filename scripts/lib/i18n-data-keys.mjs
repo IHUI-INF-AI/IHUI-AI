@@ -32,7 +32,7 @@
  * 字段名必须指向**给人看的文案**(label/title/desc/name/message/... + Key)才当作 i18n 键。
  * 漏收一个合法字段只会少判一处(门不误红),误收则每次提交都红 —— 方向必须偏向后者。
  */
-export const KEY_FIELD_RE = /([A-Za-z_$][A-Za-z0-9_$]*Key)\s*:\s*(?:'([^']*)'|"([^"]*)"|`([^`]*)`)/g
+const KEY_FIELD_RE = /([A-Za-z_$][A-Za-z0-9_$]*Key)\s*:\s*(?:'([^']*)'|"([^"]*)"|`([^`]*)`)/g
 
 /** KEY_FIELD_RE 的字段名白名单(小写前缀比较;`*Key` 后缀由正则保证) */
 const HUMAN_TEXT_KEY_PREFIX =
@@ -49,7 +49,7 @@ function isHumanTextKeyField(field, value = '') {
  * `const t = useTranslations('nav')` / `const tc = getTranslations()` 一类的映射。
  * 只认"标识符直接接调用",`const { t } = ...` 这种解构形态收不到(会落 undecidable,不会被误判绿)。
  */
-export const TRANSLATOR_DECL_RE =
+const TRANSLATOR_DECL_RE =
   /(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:useTranslations|getTranslations)[A-Za-z]*\s*\(\s*(?:'([^']*)'|"([^"]*)"|`([^`]*)`)?\s*\)/g
 
 /** 任意 `xxx(` 调用里出现 `<field>` 或 `<a.b>.field` 的实参位置 */
@@ -73,7 +73,7 @@ export function getMessageByPath(messages, key) {
 }
 
 /** 值在全库任意路径下是否作为字符串存在(用于 missing-global 判定,与命名空间无关) */
-export function existsAnywhere(messages, value) {
+function existsAnywhere(messages, value) {
   if (typeof value !== 'string' || !value) return false
   if (typeof getMessageByPath(messages, value) === 'string') return true
   const parts = value.split('.')
@@ -225,7 +225,7 @@ export function extractLiteralRefs(src) {
  *   ② 同文件真有 `OBJ[` 消费
  *   ③ 同文件能静态取到 translator 命名空间
  */
-export const CONST_KEY_MAP_RE =
+const CONST_KEY_MAP_RE =
   /const\s+([A-Za-z0-9_$]*(?:KEYS?|LABELS?|TEXT|I18N|TITLES?|DESCS?)[A-Za-z0-9_$]*)\s*=\s*\{([\s\S]*?)\}\s*(?:as const)?/g
 
 export function extractConstMapRefs(src) {

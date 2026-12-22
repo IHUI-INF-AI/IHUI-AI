@@ -42,9 +42,9 @@ import { formatDate } from '@/lib/date-utils'
  *    validityPolicy="永久有效"
  *  />
  */
-export type CertificateVariant = 'compact' | 'classical'
+type CertificateVariant = 'compact' | 'classical'
 
-export interface CertificateTemplateProps {
+interface CertificateTemplateProps {
   variant?: CertificateVariant
   certificateNo?: string
   title: string

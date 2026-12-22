@@ -35,14 +35,28 @@
  */
 import { readUtf8File as readFileDefault } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { requireFlagValue, intFlag, pathFlag } from './lib/flag-value.mjs'
+import { intFlag, pathFlag } from './lib/flag-value.mjs'
 import { gitBinary } from './lib/face-reader.mjs'
 import { sanitizeHexRuns } from './lib/triage-doc-line.mjs'
-import { clusterSignals, identityOf, loadContract, minCountForSource, sameIncidentIdentity, validateSignal } from './lib/incident-cluster.mjs'
+import {
+  clusterSignals,
+  identityOf,
+  loadContract,
+  minCountForSource,
+  sameIncidentIdentity,
+  validateSignal,
+} from './lib/incident-cluster.mjs'
 import { keyOfRow, nextTaskIdLabel, usedIdsOfPrefix } from './lib/plan-task-index.mjs'
 import { ticketKeyOf } from './lib/ticket-key.mjs'
 import { localDayKey as ymd } from './lib/today.mjs'
@@ -54,35 +68,45 @@ import { pickRegistrationFamily } from './auto-triage.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const DEPLOY_SOURCE = 'deploy_outcome'
-export const DEFAULT_INPUT = join(ROOT, '.ihui-agent', 'state', 'incident-signals.jsonl')
-export const LEDGER_PATH = join(ROOT, '.ihui-agent', 'state', 'deploy-feedback-ledger.jsonl')
+const DEPLOY_SOURCE = 'deploy_outcome'
+const DEFAULT_INPUT = join(ROOT, '.ihui-agent', 'state', 'incident-signals.jsonl')
+const LEDGER_PATH = join(ROOT, '.ihui-agent', 'state', 'deploy-feedback-ledger.jsonl')
 export const PLAN_PATH = join(ROOT, 'PROJECT_PLAN.md')
-export const TMP_DIR = join(ROOT, '.ihui-agent', 'tmp', 'deploy-feedback')
-export const LIVE_DOC_EDIT = join(ROOT, 'scripts', 'live-doc-edit.mjs')
-export const LINE_MAX = 400
-export const TITLE_MAX = 120
-export const EVIDENCE_MAX = 220
-export const DEFAULT_MINUTES = 1440
-export const DEFAULT_MAX_PER_RUN = 3
-export const DEDUPE_MS = 24 * 3600_000
+const TMP_DIR = join(ROOT, '.ihui-agent', 'tmp', 'deploy-feedback')
+const LIVE_DOC_EDIT = join(ROOT, 'scripts', 'live-doc-edit.mjs')
+const LINE_MAX = 400
+const TITLE_MAX = 120
+const EVIDENCE_MAX = 220
+const DEFAULT_MINUTES = 1440
+const DEFAULT_MAX_PER_RUN = 3
+const DEDUPE_MS = 24 * 3600_000
 /** 候选族顺序:O65(自进化系列)⇒ D ⇒ B ⇒ A。族字母由 live-doc-edit 令牌正则 [A-Za-z]+ 决定。 */
-export const FAMILY_CANDIDATES = ['O65', 'D', 'B', 'A']
+const FAMILY_CANDIDATES = ['O65', 'D', 'B', 'A']
 const RESULT_VALUES = new Set(['skip', 'dry-run', 'registered', 'undetermined'])
-const KNOWN_FLAGS = new Set(['--once', '--apply', '--status', '--json', '--self-test', '--in', '--minutes', '--max-per-run'])
+const KNOWN_FLAGS = new Set([
+  '--once',
+  '--apply',
+  '--status',
+  '--json',
+  '--self-test',
+  '--in',
+  '--minutes',
+  '--max-per-run',
+])
 
-export class DeployFeedbackShapeError extends Error {}
+class DeployFeedbackShapeError extends Error {}
 
 /** 写盘失败(临时块/台账)单独成类 —— 调用方据此 exit 3,不与「未判定」混成一档。 */
-export class DeployFeedbackWriteError extends Error {}
+class DeployFeedbackWriteError extends Error {}
 
 const defaultSpawn = (...args) => spawnSync(...args)
 
 /** CLI 解析:未知旗标 / 吞值 / 非正整数一律记 usage 错(调用方 exit 2)。 */
-export function parseArgs(argv = []) {
+function parseArgs(argv = []) {
   const errors = []
   for (const t of argv) {
-    if (typeof t === 'string' && t.startsWith('-') && !KNOWN_FLAGS.has(t)) errors.push(`未知旗标 ${t}`)
+    if (typeof t === 'string' && t.startsWith('-') && !KNOWN_FLAGS.has(t))
+      errors.push(`未知旗标 ${t}`)
   }
   return {
     once: argv.includes('--once'),
@@ -98,7 +122,7 @@ export function parseArgs(argv = []) {
 }
 
 /** 逐行解析 JSONL:坏行单列(带行号与原因),好行原样返回给来源过滤。 */
-export function parseSignalRows(text) {
+function parseSignalRows(text) {
   const rows = []
   const bad = []
   String(text ?? '')
@@ -116,12 +140,15 @@ export function parseSignalRows(text) {
 }
 
 /** 契约是否声明了 source=deploy_outcome(契约仍是 v1 时本器必须落未判定,不得猜字段)。 */
-export function contractSupportsDeployOutcome(contract) {
-  return Array.isArray(contract?.fields?.source?.enum) && contract.fields.source.enum.includes(DEPLOY_SOURCE)
+function contractSupportsDeployOutcome(contract) {
+  return (
+    Array.isArray(contract?.fields?.source?.enum) &&
+    contract.fields.source.enum.includes(DEPLOY_SOURCE)
+  )
 }
 
 /** 载入并断言契约;读不到/形状坏/未声明本来源 ⇒ 抛(调用方 exit 2)。 */
-export function loadDeployContract({ readFile = readFileDefault } = {}) {
+function loadDeployContract({ readFile = readFileDefault } = {}) {
   let contract
   try {
     contract = loadContract(readFile)
@@ -131,7 +158,7 @@ export function loadDeployContract({ readFile = readFileDefault } = {}) {
   return ensureDeployContract(contract)
 }
 
-export function ensureDeployContract(contract) {
+function ensureDeployContract(contract) {
   if (!contractSupportsDeployOutcome(contract)) {
     const v = contract?.version ?? '?'
     throw new DeployFeedbackShapeError(
@@ -142,7 +169,7 @@ export function ensureDeployContract(contract) {
 }
 
 /** 已校验信号的稳定身份(测试/台账共用同一出口,不另算)。 */
-export function identityOfSignal(raw, contract) {
+function identityOfSignal(raw, contract) {
   const v = validateSignal(raw, contract ?? loadDeployContract())
   if (!v.ok) throw new DeployFeedbackShapeError(`信号形状坏:${v.error}`)
   return identityOf(v.signal)
@@ -167,7 +194,7 @@ function textOfValue(v) {
 }
 
 /** 部署动作:优先显式 action/stage/operation 字段,再退稳定 route( deploy/<action> ),再退消息里的 action=,最后才退 kind。 */
-export function actionOf(raw, cluster) {
+function actionOf(raw, cluster) {
   for (const key of ['action', 'deployAction', 'stage', 'operation']) {
     const v = raw?.[key]
     if (typeof v === 'string' && v.trim() !== '') return clip(v.trim(), 48)
@@ -180,7 +207,7 @@ export function actionOf(raw, cluster) {
   return clip(String(cluster?.kind ?? DEPLOY_SOURCE), 48)
 }
 
-export function dimsTextOf(raw) {
+function dimsTextOf(raw) {
   for (const key of ['dims', 'dimensions']) {
     if (raw && key in raw) {
       const t = textOfValue(raw[key])
@@ -201,7 +228,7 @@ export function dimsTextOf(raw) {
  * reason 放在 message 末尾(且已压空白/折短 sha),所以这里从 `reason="` 起整段取到结尾,
  * 优先切到「末次报错」之后(那一段才是 next build 的首条错误指纹),取不到再退回整段 reason。
  */
-export function causeTextOf(raw, max = 150) {
+function causeTextOf(raw, max = 150) {
   const m = /\breason="([\s\S]*)$/.exec(String(raw?.message ?? ''))
   if (!m) return ''
   const reason = m[1].replace(/"\s*$/, '').trim()
@@ -211,14 +238,16 @@ export function causeTextOf(raw, max = 150) {
 }
 
 /** 稳定定位面:归一 route 优先,其次错误码,最后才退归一消息首行(与 identityOf 同序)。 */
-export function locatorOf(cluster) {
+function locatorOf(cluster) {
   if (cluster?.route) return String(cluster.route)
   if (cluster?.code) return `错误码 ${cluster.code}`
-  const first = String(cluster?.sample ?? '').split(/\r?\n/)[0].trim()
+  const first = String(cluster?.sample ?? '')
+    .split(/\r?\n/)[0]
+    .trim()
   return first ? `「${clip(first, 60)}」` : '(无可定位面)'
 }
 
-export function buildTitle({ cluster, raw }) {
+function buildTitle({ cluster, raw }) {
   const action = actionOf(raw, cluster)
   const title = `[${DEPLOY_SOURCE}/${cluster.kind}] ${action} ${locatorOf(cluster)} 部署异常 ⇒ 排查链路并修复`
   return clip(sanitizeHexRuns(title), TITLE_MAX)
@@ -227,7 +256,7 @@ export function buildTitle({ cluster, raw }) {
 /** 证据必须含 dims / action / 时间窗(窗口长度 + first/last),另带计数与样本。
  *  可诊断补充(B87/B88/B91):同族多码时落 `codes=`(逐码保留),`cause=` 取真实失败原因,
  *  取代此前恒被 message 前缀(sha)吃掉的 `sample=`。cause 按剩余预算裁剪,其余字段不挤掉。 */
-export function buildEvidence({ cluster, raw, minutes }) {
+function buildEvidence({ cluster, raw, minutes }) {
   const bits = []
   const dims = dimsTextOf(raw)
   bits.push(`dims=${dims || '(none)'}`)
@@ -257,7 +286,7 @@ export function buildEvidence({ cluster, raw, minutes }) {
  * 登记行(纯函数):`- [ ] {{NEXT_ID:族}} [deploy-feedback] 标题(登记@日期;来源;证据)`。
  * 标题/证据先过 sanitizeHexRuns(扩写只可能变短),再按剩余预算逐段收紧,最终保证 ≤400。
  */
-export function buildRegistrationLine({ token, title, evidence, date }) {
+function buildRegistrationLine({ token, title, evidence, date }) {
   const head = `- [ ] ${token} [deploy-feedback] `
   const tailOf = (ev) => `（登记@${date}/deploy-feedback;来源:${DEPLOY_SOURCE};证据:${ev}）`
   let t = clip(sanitizeHexRuns(title), TITLE_MAX)
@@ -280,14 +309,21 @@ export function buildRegistrationLine({ token, title, evidence, date }) {
  * 候选族逐族的「现判据」读数(族在册 ∧ 有余号);不判可发性 —— 那一维归可发性探针。
  * 单列成函数是为了让 chooseIdFamily 的两档(不探 / 探)共用同一份现读,不重扫计划文本。
  */
-export function scanIdFamilies(content) {
+function scanIdFamilies(content) {
   if (typeof content !== 'string' || content.trim() === '') {
-    return { ok: false, why: 'PROJECT_PLAN.md 内容读不到 ⇒ 无法现读取号族', candidates: [], reasons: [] }
+    return {
+      ok: false,
+      why: 'PROJECT_PLAN.md 内容读不到 ⇒ 无法现读取号族',
+      candidates: [],
+      reasons: [],
+    }
   }
   const candidates = []
   const reasons = []
   for (const requested of FAMILY_CANDIDATES) {
-    const family = String(requested).replace(/[^A-Za-z]/g, '').toUpperCase()
+    const family = String(requested)
+      .replace(/[^A-Za-z]/g, '')
+      .toUpperCase()
     if (!family) continue
     const used = usedIdsOfPrefix(content, requested)
     if (!used) {
@@ -298,14 +334,30 @@ export function scanIdFamilies(content) {
     const nextLabel = nextTaskIdLabel(content, requested)
     if (!nextLabel) {
       reasons.push(`${requested} 族无空闲号`)
-      candidates.push({ ok: false, requested, family, why: 'no-free-id', usedMax: used.max, usedCount: used.used })
+      candidates.push({
+        ok: false,
+        requested,
+        family,
+        why: 'no-free-id',
+        usedMax: used.max,
+        usedCount: used.used,
+      })
       continue
     }
     const token = `{{NEXT_ID:${family}}}`
     const basis =
       `${requested}${requested !== family ? `(族字母 ${family}:live-doc-edit 令牌只吃 [A-Za-z]+)` : ''}` +
       ` 现读 max=${used.max} used=${used.used} 下一号=${nextLabel}`
-    candidates.push({ ok: true, requested, family, token, nextLabel, usedMax: used.max, usedCount: used.used, basis })
+    candidates.push({
+      ok: true,
+      requested,
+      family,
+      token,
+      nextLabel,
+      usedMax: used.max,
+      usedCount: used.used,
+      basis,
+    })
   }
   return { ok: true, why: '', candidates, reasons }
 }
@@ -317,13 +369,14 @@ export function scanIdFamilies(content) {
  * ⇒ ok:false 并点名,绝不拿「预判可行」冒充「发得出号」(§0.3)。
  * `requested` 可带数字(如 O65),但 live-doc-edit 的令牌族只吃字母 ⇒ family/token 用剥数字后的族字母。
  */
-export function chooseIdFamily(content, { probe = null, root = ROOT } = {}) {
+function chooseIdFamily(content, { probe = null, root = ROOT } = {}) {
   // 现判据读数(工作区 PLAN 面):无探针档的唯一依据;有探针档只作参考读数附在返回值里。
   const scan = scanIdFamilies(content)
   if (typeof probe !== 'function') {
     if (!scan.ok) return { ok: false, why: scan.why, candidates: [], readings: [] }
     const first = scan.candidates.find((c) => c.ok) ?? null
-    if (first) return { ...first, candidates: scan.candidates, readings: [], probeStatus: 'not-probed' }
+    if (first)
+      return { ...first, candidates: scan.candidates, readings: [], probeStatus: 'not-probed' }
     return {
       ok: false,
       why: `无可用取号族(${scan.reasons.join(';')})`,
@@ -337,7 +390,12 @@ export function chooseIdFamily(content, { probe = null, root = ROOT } = {}) {
   try {
     pr = probe({ root })
   } catch (e) {
-    return { ok: false, why: `取号族可发性探针异常:${e?.message ?? e}(不发号,不猜)`, candidates, readings: [] }
+    return {
+      ok: false,
+      why: `取号族可发性探针异常:${e?.message ?? e}(不发号,不猜)`,
+      candidates,
+      readings: [],
+    }
   }
   const readings = Array.isArray(pr?.readings) ? pr.readings : []
   // 读数裁剪:探针的 exhaustion.scanHits 可带整页片段(实测 --json 输出 128KB)⇒ 只留判据字段。
@@ -364,7 +422,9 @@ export function chooseIdFamily(content, { probe = null, root = ROOT } = {}) {
   const byFamily = new Map(readings.map((r) => [String(r?.family ?? '').toUpperCase(), r]))
   const rejected = []
   for (const requested of FAMILY_CANDIDATES) {
-    const family = String(requested).replace(/[^A-Za-z]/g, '').toUpperCase()
+    const family = String(requested)
+      .replace(/[^A-Za-z]/g, '')
+      .toUpperCase()
     if (!family) continue
     const r = byFamily.get(family)
     if (!r) {
@@ -403,7 +463,7 @@ export function chooseIdFamily(content, { probe = null, root = ROOT } = {}) {
 }
 
 /** 读本器台账(坏行跳过;文件不存在 = 空账,不是未判定)。 */
-export function readLedger(path = LEDGER_PATH, readFile = readFileDefault) {
+function readLedger(path = LEDGER_PATH, readFile = readFileDefault) {
   let text
   try {
     text = readFile(path)
@@ -424,7 +484,7 @@ export function readLedger(path = LEDGER_PATH, readFile = readFileDefault) {
 }
 
 /** 追加一条台账(action/identity/result/ts);写盘失败抛 DeployFeedbackWriteError(调用方 exit 3)。 */
-export function appendLedger(entry, path = LEDGER_PATH) {
+function appendLedger(entry, path = LEDGER_PATH) {
   if (!RESULT_VALUES.has(entry?.result)) {
     throw new DeployFeedbackShapeError(`台账 result 非法:${String(entry?.result)}`)
   }
@@ -441,7 +501,7 @@ export function appendLedger(entry, path = LEDGER_PATH) {
  * 身份比较走 `sameIncidentIdentity`:TS 码族/部署 route 改造前落账的旧键(带 `|code:TS2339`)
  * 必须与新键互认,否则改造当天旧台账认不出新键,同一件事立刻多登记一张票。
  */
-export function recentlyRegistered(ledger, identity, nowMs = Date.now()) {
+function recentlyRegistered(ledger, identity, nowMs = Date.now()) {
   return (ledger ?? []).some((e) => {
     if (e?.result !== 'registered' || !sameIncidentIdentity(e?.identity, identity)) return false
     const ts = Date.parse(String(e.ts ?? ''))
@@ -453,9 +513,21 @@ export function recentlyRegistered(ledger, identity, nowMs = Date.now()) {
  * 登记:构造块文件 → 子进程 live-doc-edit(唯一入口)→ 用完即删块文件。
  * 返回 {ok, line, why};临时块写失败抛 DeployFeedbackWriteError(调用方 exit 3)。
  */
-export function registerToPlan({ token, title, evidence, identity = '', now = new Date(), spawn = defaultSpawn, tmpDir = TMP_DIR, readPlanHead = null }) {
+function registerToPlan({
+  token,
+  title,
+  evidence,
+  identity = '',
+  now = new Date(),
+  spawn = defaultSpawn,
+  tmpDir = TMP_DIR,
+  readPlanHead = null,
+}) {
   const line = buildRegistrationLine({ token, title, evidence, date: ymd(now) })
-  const tag = createHash('sha256').update(String(identity || `${title}|${evidence}`)).digest('hex').slice(0, 16)
+  const tag = createHash('sha256')
+    .update(String(identity || `${title}|${evidence}`))
+    .digest('hex')
+    .slice(0, 16)
   let blockFile
   try {
     mkdirSync(tmpDir, { recursive: true })
@@ -491,7 +563,9 @@ export function registerToPlan({ token, title, evidence, identity = '', now = ne
     return {
       ok: false,
       line,
-      why: `live-doc-edit rc=${r?.status ?? '?'}:${String(r?.stderr ?? r?.stdout ?? '').trim().slice(-160)}`,
+      why: `live-doc-edit rc=${r?.status ?? '?'}:${String(r?.stderr ?? r?.stdout ?? '')
+        .trim()
+        .slice(-160)}`,
     }
   }
   // —— 真实落账链路补环(2026-10-28,L28696「票→提交环」点名缺口之二)——
@@ -513,7 +587,7 @@ export function registerToPlan({ token, title, evidence, identity = '', now = ne
 
 /** 从 HEAD 面台账文本里找回本枚刚落地的登记行:行首 `- [ ] ` + 行头标记 + (identity 带 route 时)route 串。
  *  route 取自 `deploy_outcome|kind|route:/deploy/x` 的第三段 ⇒ 行体内必有 `route=/deploy/x`(buildEvidence 原样落笔)。 */
-export function findLandedRegistrationLine(text, identity = '') {
+function findLandedRegistrationLine(text, identity = '') {
   if (typeof text !== 'string') return null
   // identity 形如 `deploy_outcome|<kind>|route:<route>`;route 段可含空格与 `/`(如 `post /api/deploy/release`)。
   // 行体内 buildRegistrationLine 的证据带同款 `route=<原样值>`(同一 bits.push 出口,§0.6 不另立)。
@@ -674,7 +748,9 @@ export function runRound({
   }
   out.input.agedRows = aged.length
   if (aged.length > 0) {
-    log(`ℹ 窗口外 ${aged.length} 条 ${DEPLOY_SOURCE} 信号早于 ${new Date(windowStartMs).toISOString()} ⇒ 不纳入本轮(旧证据不得复活成新票)`)
+    log(
+      `ℹ 窗口外 ${aged.length} 条 ${DEPLOY_SOURCE} 信号早于 ${new Date(windowStartMs).toISOString()} ⇒ 不纳入本轮(旧证据不得复活成新票)`,
+    )
   }
 
   log(
@@ -700,7 +776,9 @@ export function runRound({
     if (aged.length > 0 && invalid.length === 0 && parsed.bad.length === 0) {
       // 全是窗口外旧证据:这是「已判定、无可派单候选」,不是「读不懂」。
       out.status = 'judged'
-      log(`✅ 判定:${aged.length} 条 ${DEPLOY_SOURCE} 信号均在 ${minutes}min 窗口外 ⇒ 无可派单候选(不重登记旧票)`)
+      log(
+        `✅ 判定:${aged.length} 条 ${DEPLOY_SOURCE} 信号均在 ${minutes}min 窗口外 ⇒ 无可派单候选(不重登记旧票)`,
+      )
       return out
     }
     out.why = `没有一条通过契约校验的 ${DEPLOY_SOURCE} 信号(坏行 ${parsed.bad.length},形状坏 ${invalid.length},窗口外 ${aged.length})`
@@ -800,7 +878,13 @@ export function runRound({
     out.candidates.push(cand)
 
     const record = (result, extra = {}) => {
-      const entry = { ts: now.toISOString(), action: cand.action, identity: cand.identity, result, ...extra }
+      const entry = {
+        ts: now.toISOString(),
+        action: cand.action,
+        identity: cand.identity,
+        result,
+        ...extra,
+      }
       try {
         appendLedger(entry, ledgerPath)
       } catch (e) {
@@ -835,7 +919,16 @@ export function runRound({
 
     let reg
     try {
-      reg = registerToPlan({ token: family.token, title: cand.title, evidence: cand.evidence, identity: cand.identity, now, spawn, tmpDir, readPlanHead })
+      reg = registerToPlan({
+        token: family.token,
+        title: cand.title,
+        evidence: cand.evidence,
+        identity: cand.identity,
+        now,
+        spawn,
+        tmpDir,
+        readPlanHead,
+      })
     } catch (e) {
       out.why = e?.message ?? String(e)
       out.code = 3
@@ -885,7 +978,7 @@ export function runRound({
 }
 
 /** --status:只读汇总(契约/输入/取号族/台账最近 5 条),不 spawn、不写盘。 */
-export function statusReport({
+function statusReport({
   contract = null,
   inputPath = DEFAULT_INPUT,
   ledgerPath = LEDGER_PATH,
@@ -898,11 +991,22 @@ export function statusReport({
   familyProbe = planContent === undefined ? pickRegistrationFamily : null,
 } = {}) {
   const lines = []
-  const rep = { code: 0, status: 'judged', why: null, lines, contract: null, family: null, input: null, ledger: [] }
+  const rep = {
+    code: 0,
+    status: 'judged',
+    why: null,
+    lines,
+    contract: null,
+    family: null,
+    input: null,
+    ledger: [],
+  }
 
   try {
     rep.contract = contract ? ensureDeployContract(contract) : loadDeployContract({ readFile })
-    lines.push(`契约: v${rep.contract.version} reviewBy=${rep.contract.reviewBy} source=${DEPLOY_SOURCE} 已声明`)
+    lines.push(
+      `契约: v${rep.contract.version} reviewBy=${rep.contract.reviewBy} source=${DEPLOY_SOURCE} 已声明`,
+    )
   } catch (e) {
     rep.code = 2
     rep.why = e?.message ?? String(e)
@@ -924,8 +1028,15 @@ export function statusReport({
     const text = readFile(inputPath)
     const parsed = parseSignalRows(text)
     const deployRows = parsed.rows.filter((r) => r.object?.source === DEPLOY_SOURCE)
-    rep.input = { path: inputPath, total: parsed.rows.length + parsed.bad.length, deployRows: deployRows.length, badRows: parsed.bad.length }
-    lines.push(`信号输入: ${inputPath} 可读,总行 ${rep.input.total} / deploy_outcome ${deployRows.length} / 坏行 ${parsed.bad.length}`)
+    rep.input = {
+      path: inputPath,
+      total: parsed.rows.length + parsed.bad.length,
+      deployRows: deployRows.length,
+      badRows: parsed.bad.length,
+    }
+    lines.push(
+      `信号输入: ${inputPath} 可读,总行 ${rep.input.total} / deploy_outcome ${deployRows.length} / 坏行 ${parsed.bad.length}`,
+    )
   } catch (e) {
     rep.code = 2
     rep.why = rep.why ?? `信号输入读不到(${inputPath})`
@@ -964,7 +1075,9 @@ export function statusReport({
     const ts = Date.parse(String(e?.ts ?? ''))
     return e?.result === 'registered' && Number.isFinite(ts) && now.getTime() - ts < DEDUPE_MS
   }).length
-  lines.push(`窗口: ${minutes}min / 门槛 ${gate ? `${gate.minCount}(${gate.basis})` : '未判定'} / 同身份去重 ${DEDUPE_MS / 3600_000}h`)
+  lines.push(
+    `窗口: ${minutes}min / 门槛 ${gate ? `${gate.minCount}(${gate.basis})` : '未判定'} / 同身份去重 ${DEDUPE_MS / 3600_000}h`,
+  )
   lines.push(`台账: ${ledgerPath} 共 ${ledger.length} 行,24h 内 registered ${dedupeWindow} 条`)
   lines.push('台账最近 5 条:')
   for (const e of ledger.slice(-5)) {
@@ -981,7 +1094,7 @@ export function statusReport({
 }
 
 /** --self-test:全部走生产判据 + scratch 台账(绝不碰真实 .ihui-agent/state/deploy-feedback-ledger.jsonl)。 */
-export async function runSelfTest({ log = console.log, readFile = readFileDefault } = {}) {
+async function runSelfTest({ log = console.log, readFile = readFileDefault } = {}) {
   let failed = 0
   const ok = (name, cond) => {
     if (cond) log(`  ✅ ${name}`)
@@ -1008,16 +1121,35 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
       required: ['at', 'source', 'kind', 'severity', 'message'],
       fields: {
         source: { enum: ['api_logs', 'grafana_alert', 'user_feedback', DEPLOY_SOURCE] },
-        kind: { enum: ['http_error', 'runtime_error', 'alert_firing', 'user_report', 'perf_degradation', 'deploy_failure'] },
+        kind: {
+          enum: [
+            'http_error',
+            'runtime_error',
+            'alert_firing',
+            'user_report',
+            'perf_degradation',
+            'deploy_failure',
+          ],
+        },
         severity: { enum: ['debug', 'info', 'warn', 'error', 'critical'] },
         message: { maxLength: 2000 },
         traceId: { maxLength: 128 },
         route: { maxLength: 300 },
       },
       dispatch: { minSeverity: 'warn', minCount: 3, minCountBySource: { [DEPLOY_SOURCE]: 1 } },
-      owners: { api_logs: '后端', grafana_alert: '运维', user_feedback: '产品', [DEPLOY_SOURCE]: '运维值班' },
+      owners: {
+        api_logs: '后端',
+        grafana_alert: '运维',
+        user_feedback: '产品',
+        [DEPLOY_SOURCE]: '运维值班',
+      },
     }
-    const V1 = { ...V2, version: 1, fields: { ...V2.fields, source: { enum: ['api_logs', 'grafana_alert', 'user_feedback'] } }, owners: { api_logs: '后端', grafana_alert: '运维', user_feedback: '产品' } }
+    const V1 = {
+      ...V2,
+      version: 1,
+      fields: { ...V2.fields, source: { enum: ['api_logs', 'grafana_alert', 'user_feedback'] } },
+      owners: { api_logs: '后端', grafana_alert: '运维', user_feedback: '产品' },
+    }
     ok('契约 v2 声明 source=deploy_outcome ⇒ 可消费', contractSupportsDeployOutcome(V2) === true)
     ok('契约 v1 未声明 ⇒ 判未判定(不猜字段)', contractSupportsDeployOutcome(V1) === false)
 
@@ -1044,22 +1176,50 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
       faceNotes: [],
     })
     const fam = chooseIdFamily(planText)
-    ok('取号族现读可行且不使用 G 族', fam.ok === true && fam.family !== 'G' && /^\{\{NEXT_ID:[A-Za-z]+\}\}$/.test(fam.token))
-    ok('O65 系列落成字母族令牌、下一号现读', fam.token === '{{NEXT_ID:O}}' && fam.nextLabel === 'O89')
-    const intake = { message: 'deploy_outcome action=rollback dims=web+llm reason=canary failed', route: 'deploy/rollback' }
+    ok(
+      '取号族现读可行且不使用 G 族',
+      fam.ok === true && fam.family !== 'G' && /^\{\{NEXT_ID:[A-Za-z]+\}\}$/.test(fam.token),
+    )
+    ok(
+      'O65 系列落成字母族令牌、下一号现读',
+      fam.token === '{{NEXT_ID:O}}' && fam.nextLabel === 'O89',
+    )
+    const intake = {
+      message: 'deploy_outcome action=rollback dims=web+llm reason=canary failed',
+      route: 'deploy/rollback',
+    }
     ok(
       'intake 形态从 route/message 回读 action 与 dims',
-      actionOf(intake, { kind: 'alert_firing', route: '/deploy/rollback' }) === 'rollback' && dimsTextOf(intake) === 'web+llm',
+      actionOf(intake, { kind: 'alert_firing', route: '/deploy/rollback' }) === 'rollback' &&
+        dimsTextOf(intake) === 'web+llm',
     )
 
-    const line = buildRegistrationLine({ token: fam.token, title: 'deploy ' + 'x'.repeat(600), evidence: 'y'.repeat(600), date: '2026-10-26' })
+    const line = buildRegistrationLine({
+      token: fam.token,
+      title: 'deploy ' + 'x'.repeat(600),
+      evidence: 'y'.repeat(600),
+      date: '2026-10-26',
+    })
     ok('登记行 ≤400 字', line.length <= LINE_MAX)
     ok('登记行是 - [ ] 令牌形态', line.startsWith(`- [ ] ${fam.token} [deploy-feedback] `))
-    const dirty = buildRegistrationLine({ token: fam.token, title: '部署 abc123def456 失败', evidence: 'id=deadbeefcafe', date: '2026-10-26' })
-    ok('7~64 位短 sha 被清洗', /\[hex:12\]/.test(dirty) && !/(^|[^0-9a-zA-Z_])[0-9a-fA-F]{7,64}(?=$|[^0-9a-zA-Z_])/.test(dirty))
+    const dirty = buildRegistrationLine({
+      token: fam.token,
+      title: '部署 abc123def456 失败',
+      evidence: 'id=deadbeefcafe',
+      date: '2026-10-26',
+    })
+    ok(
+      '7~64 位短 sha 被清洗',
+      /\[hex:12\]/.test(dirty) &&
+        !/(^|[^0-9a-zA-Z_])[0-9a-fA-F]{7,64}(?=$|[^0-9a-zA-Z_])/.test(dirty),
+    )
 
     const inputPath = join(dir, 'signals.jsonl')
-    writeFileSync(inputPath, [JSON.stringify(signal()), JSON.stringify(signal({ at: at(30) }))].join('\n') + '\n', 'utf8')
+    writeFileSync(
+      inputPath,
+      [JSON.stringify(signal()), JSON.stringify(signal({ at: at(30) }))].join('\n') + '\n',
+      'utf8',
+    )
     const ledgerA = join(dir, 'ledger-a.jsonl')
     const tmpA = join(dir, 'tmp-a')
 
@@ -1080,8 +1240,18 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
       warn: () => {},
     })
     ok('dry-run 判定完成且不 spawn', dry.code === 0 && dryCalls === 0)
-    ok('dry-run 只记台账 result=dry-run', dry.results.length === 1 && dry.results[0].result === 'dry-run' && readLedger(ledgerA)[0]?.result === 'dry-run')
-    ok('dry-run 产出登记行样例(含 action 与 route)', dry.candidates.length === 1 && /deploy/.test(dry.candidates[0].line) && /\/api\/deploy\/release/i.test(dry.candidates[0].line))
+    ok(
+      'dry-run 只记台账 result=dry-run',
+      dry.results.length === 1 &&
+        dry.results[0].result === 'dry-run' &&
+        readLedger(ledgerA)[0]?.result === 'dry-run',
+    )
+    ok(
+      'dry-run 产出登记行样例(含 action 与 route)',
+      dry.candidates.length === 1 &&
+        /deploy/.test(dry.candidates[0].line) &&
+        /\/api\/deploy\/release/i.test(dry.candidates[0].line),
+    )
 
     const ledgerB = join(dir, 'ledger-b.jsonl')
     const tmpB = join(dir, 'tmp-b')
@@ -1103,19 +1273,33 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
       familyProbe: PROBE_O,
       spawn: fakeSpawn,
       // 密闭夹具:self-test 绝不触真 git;给一棵「已落地」假 HEAD 面,同时钉 ticketLine 带回链。
-      readPlanHead: () => `- [ ] O67 [deploy-feedback] [deploy_outcome/alert_firing] rollback POST /api/deploy/release 部署异常 ⇒ 排查链路并修复（登记@2026-10-26/deploy-feedback;来源:deploy_outcome;证据:dims=web action=rollback route=POST /api/deploy/release sample="x"）\n`,
+      readPlanHead: () =>
+        `- [ ] O67 [deploy-feedback] [deploy_outcome/alert_firing] rollback POST /api/deploy/release 部署异常 ⇒ 排查链路并修复（登记@2026-10-26/deploy-feedback;来源:deploy_outcome;证据:dims=web action=rollback route=POST /api/deploy/release sample="x"）\n`,
       log: () => {},
       warn: () => {},
     })
-    ok('--apply 只调一次 live-doc-edit', applied.code === 0 && applied.results[0]?.result === 'registered' && calls.length === 1)
-    ok('registered 条目带 ticketLine 回读(闭环对齐键)', (() => {
-      const e = readLedger(ledgerB).find((x) => x.result === 'registered')
-      return Boolean(e?.ticketLine) && e.ticketLine.includes('[deploy-feedback]') && /^[O]\d+/.test(e.ticketLine.replace('- [ ] ', '').trim())
-    })())
-    ok('registered 条目带票号与票键(票号 = keyOfRow 单源,票键 = ticketKeyOf 单源)', (() => {
-      const e = readLedger(ledgerB).find((x) => x.result === 'registered')
-      return e?.ticketNo === 'O67' && /^[0-9a-f]{16}$/.test(String(e?.ticketKey ?? ''))
-    })())
+    ok(
+      '--apply 只调一次 live-doc-edit',
+      applied.code === 0 && applied.results[0]?.result === 'registered' && calls.length === 1,
+    )
+    ok(
+      'registered 条目带 ticketLine 回读(闭环对齐键)',
+      (() => {
+        const e = readLedger(ledgerB).find((x) => x.result === 'registered')
+        return (
+          Boolean(e?.ticketLine) &&
+          e.ticketLine.includes('[deploy-feedback]') &&
+          /^[O]\d+/.test(e.ticketLine.replace('- [ ] ', '').trim())
+        )
+      })(),
+    )
+    ok(
+      'registered 条目带票号与票键(票号 = keyOfRow 单源,票键 = ticketKeyOf 单源)',
+      (() => {
+        const e = readLedger(ledgerB).find((x) => x.result === 'registered')
+        return e?.ticketNo === 'O67' && /^[0-9a-f]{16}$/.test(String(e?.ticketKey ?? ''))
+      })(),
+    )
     ok(
       'live-doc-edit 调用参数(LIVE_DOC/LIVE_BLOCK_FILE/LIVE_MSG/令牌族)',
       String(calls[0]?.argv?.[0] ?? '').endsWith('live-doc-edit.mjs') &&
@@ -1124,11 +1308,23 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
         /deploy-feedback/.test(String(calls[0]?.opts?.env?.LIVE_MSG ?? '')) &&
         block.includes('{{NEXT_ID:O}}'),
     )
-    ok('登记块行宽 ≤400 且无裸短 sha', block.trim().length <= LINE_MAX && !/(^|[^0-9a-zA-Z_])[0-9a-fA-F]{7,64}(?=$|[^0-9a-zA-Z_])/.test(block))
+    ok(
+      '登记块行宽 ≤400 且无裸短 sha',
+      block.trim().length <= LINE_MAX &&
+        !/(^|[^0-9a-zA-Z_])[0-9a-fA-F]{7,64}(?=$|[^0-9a-zA-Z_])/.test(block),
+    )
 
     const identity = identityOfSignal(signal(), V2)
     const ledgerC = join(dir, 'ledger-c.jsonl')
-    appendLedger({ ts: new Date(now.getTime() - 3600_000).toISOString(), action: 'deploy', identity, result: 'registered' }, ledgerC)
+    appendLedger(
+      {
+        ts: new Date(now.getTime() - 3600_000).toISOString(),
+        action: 'deploy',
+        identity,
+        result: 'registered',
+      },
+      ledgerC,
+    )
     let dedupCalls = 0
     const dedup = runRound({
       inputPath,
@@ -1145,10 +1341,24 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
       log: () => {},
       warn: () => {},
     })
-    ok('同身份 24h 内已登记 ⇒ 跳过不 spawn', dedup.code === 0 && dedup.results[0]?.result === 'skip' && dedupCalls === 0)
+    ok(
+      '同身份 24h 内已登记 ⇒ 跳过不 spawn',
+      dedup.code === 0 && dedup.results[0]?.result === 'skip' && dedupCalls === 0,
+    )
 
-    const missing = runRound({ inputPath: join(dir, 'nope.jsonl'), contract: V2, now, ledgerPath: join(dir, 'ledger-d.jsonl'), familyProbe: PROBE_O, log: () => {}, warn: () => {} })
-    ok('输入缺失 ⇒ exit 2 未判定', missing.code === 2 && missing.status === 'undetermined' && /读不到/.test(missing.why ?? ''))
+    const missing = runRound({
+      inputPath: join(dir, 'nope.jsonl'),
+      contract: V2,
+      now,
+      ledgerPath: join(dir, 'ledger-d.jsonl'),
+      familyProbe: PROBE_O,
+      log: () => {},
+      warn: () => {},
+    })
+    ok(
+      '输入缺失 ⇒ exit 2 未判定',
+      missing.code === 2 && missing.status === 'undetermined' && /读不到/.test(missing.why ?? ''),
+    )
 
     // —— 门槛只问契约(2026-10-29 补):契约写 minCountBySource.deploy_outcome=1 才允许单条成单 ——
     ok(
@@ -1156,7 +1366,10 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
       minCountForSource(DEPLOY_SOURCE, V2).basis === `dispatch.minCountBySource.${DEPLOY_SOURCE}` &&
         minCountForSource(DEPLOY_SOURCE, V2).minCount === 1,
     )
-    const tightGate = { ...V2, dispatch: { ...V2.dispatch, minCountBySource: { [DEPLOY_SOURCE]: 2 } } }
+    const tightGate = {
+      ...V2,
+      dispatch: { ...V2.dispatch, minCountBySource: { [DEPLOY_SOURCE]: 2 } },
+    }
     const singlePath = join(dir, 'single-signal.jsonl')
     writeFileSync(singlePath, JSON.stringify(signal()) + '\n', 'utf8')
     const tight = runRound({
@@ -1169,7 +1382,10 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
       log: () => {},
       warn: () => {},
     })
-    ok('契约把阈值提到 2 ⇒ 单条信号不再派单(不拿旧字面量蒙混)', tight.code === 0 && tight.candidates.length === 0)
+    ok(
+      '契约把阈值提到 2 ⇒ 单条信号不再派单(不拿旧字面量蒙混)',
+      tight.code === 0 && tight.candidates.length === 0,
+    )
     const noGate = { ...V2, dispatch: { minSeverity: 'warn' } }
     const noGateRun = runRound({
       inputPath,
@@ -1181,12 +1397,29 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
       log: () => {},
       warn: () => {},
     })
-    ok('契约缺门槛 ⇒ 未判定(不猜阈值)', noGateRun.code === 2 && /门槛不可判定/.test(noGateRun.why ?? ''))
+    ok(
+      '契约缺门槛 ⇒ 未判定(不猜阈值)',
+      noGateRun.code === 2 && /门槛不可判定/.test(noGateRun.why ?? ''),
+    )
 
     const ledgerE = join(dir, 'ledger-e.jsonl')
-    const status = statusReport({ contract: V2, inputPath, ledgerPath: ledgerE, planContent: planText, now, familyProbe: PROBE_O })
-    ok('--status 只读:不创建台账/不 spawn', status.code === 0 && readLedger(ledgerE).length === 0 && !existsSync(ledgerE))
-    ok('--status 末行含取号族与台账读数', status.lines.some((l) => l.startsWith('取号族:')) && status.lines.some((l) => l.startsWith('台账:')))
+    const status = statusReport({
+      contract: V2,
+      inputPath,
+      ledgerPath: ledgerE,
+      planContent: planText,
+      now,
+      familyProbe: PROBE_O,
+    })
+    ok(
+      '--status 只读:不创建台账/不 spawn',
+      status.code === 0 && readLedger(ledgerE).length === 0 && !existsSync(ledgerE),
+    )
+    ok(
+      '--status 末行含取号族与台账读数',
+      status.lines.some((l) => l.startsWith('取号族:')) &&
+        status.lines.some((l) => l.startsWith('台账:')),
+    )
 
     // 真实计划的取号可行面(只读;读不到就以 fixture 的检查为准,不把夹具当真实读数)
     let realPlan = ''
@@ -1204,7 +1437,11 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
     t('⑬ undetermined 必须带 why(第 70 项):取号不可行时台账逐条记原因', () => {
       const ledgerW = join(dir, 'ledger-why.jsonl')
       const inW = join(dir, 'in-why.jsonl')
-      writeFileSync(inW, [JSON.stringify(signal()), JSON.stringify(signal({ at: at(30) }))].join('\n') + '\n', 'utf8')
+      writeFileSync(
+        inW,
+        [JSON.stringify(signal()), JSON.stringify(signal({ at: at(30) }))].join('\n') + '\n',
+        'utf8',
+      )
       let spawned = 0
       const r = runRound({
         inputPath: inW,
@@ -1213,7 +1450,12 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
         ledgerPath: ledgerW,
         planContent: '- [ ] O88 假登记行\n',
         tmpDir: join(dir, 'tmp-why'),
-        familyProbe: () => ({ ok: false, undetermined: true, why: '夹具:占用面判不出', readings: [] }),
+        familyProbe: () => ({
+          ok: false,
+          undetermined: true,
+          why: '夹具:占用面判不出',
+          readings: [],
+        }),
         spawn: () => {
           spawned++
           return { status: 0, stdout: '', stderr: '' }
@@ -1236,34 +1478,56 @@ export async function runSelfTest({ log = console.log, readFile = readFileDefaul
         ok: true,
         family: 'B',
         readings: [
-          { family: 'O', ok: false, status: 'exhausted', exhaustion: { stage: 'NO_CONTIGUOUS_LEASE_WINDOW' } },
+          {
+            family: 'O',
+            ok: false,
+            status: 'exhausted',
+            exhaustion: { stage: 'NO_CONTIGUOUS_LEASE_WINDOW' },
+          },
           { family: 'D', ok: false, status: 'exhausted', exhaustion: { stage: 'POOL_FULL' } },
           { family: 'B', ok: true, status: 'issuable', label: 'B67' },
         ],
       })
       const got = chooseIdFamily(plan3, { probe })
-      if (!got.ok || got.family !== 'B' || got.token !== '{{NEXT_ID:B}}' || got.nextLabel !== 'B67') {
+      if (
+        !got.ok ||
+        got.family !== 'B' ||
+        got.token !== '{{NEXT_ID:B}}' ||
+        got.nextLabel !== 'B67'
+      ) {
         throw new Error(
           `应退到 B 族(令牌 {{NEXT_ID:B}}/下一号 B67),实得 ${JSON.stringify({ ok: got.ok, family: got.family, token: got.token, next: got.nextLabel, why: got.why })}`,
         )
       }
       if (got.probeLabel !== 'B67') throw new Error(`probeLabel 应回 B67,实得 ${got.probeLabel}`)
-      if (!/NO_CONTIGUOUS_LEASE_WINDOW|POOL_FULL/.test(JSON.stringify(got.readings))) throw new Error('读数未保留逐族成因')
+      if (!/NO_CONTIGUOUS_LEASE_WINDOW|POOL_FULL/.test(JSON.stringify(got.readings)))
+        throw new Error('读数未保留逐族成因')
     })
     t('⑫ 探针未判定/异常/全拒 ⇒ 不拿「预判可行」冒充可发(§0.3)', () => {
       const plan2 = '- [ ] O88 假登记行'
-      const und = chooseIdFamily(plan2, { probe: () => ({ ok: false, undetermined: true, why: '占用面判不出', readings: [] }) })
-      if (und.ok || !/未判定/.test(und.why || '')) throw new Error(`未判定探针应拒绝发号,实得 ok=${und.ok} why=${und.why}`)
+      const und = chooseIdFamily(plan2, {
+        probe: () => ({ ok: false, undetermined: true, why: '占用面判不出', readings: [] }),
+      })
+      if (und.ok || !/未判定/.test(und.why || ''))
+        throw new Error(`未判定探针应拒绝发号,实得 ok=${und.ok} why=${und.why}`)
       const boom = chooseIdFamily(plan2, {
         probe: () => {
           throw new Error('git 不可用')
         },
       })
-      if (boom.ok || !/异常/.test(boom.why || '')) throw new Error(`探针异常应拒绝发号,实得 ok=${boom.ok} why=${boom.why}`)
+      if (boom.ok || !/异常/.test(boom.why || ''))
+        throw new Error(`探针异常应拒绝发号,实得 ok=${boom.ok} why=${boom.why}`)
       const none = chooseIdFamily(plan2, {
         probe: () => ({
           ok: false,
-          readings: [{ family: 'O', ok: false, status: 'exhausted', exhaustion: { stage: 'NO_CONTIGUOUS_LEASE_WINDOW' } }],
+          readings: [
+            {
+              family: 'O',
+              ok: false,
+              status: 'exhausted',
+              exhaustion: { stage: 'NO_CONTIGUOUS_LEASE_WINDOW' },
+            },
+          ],
         }),
       })
       if (none.ok || !/无候选族现读可发号/.test(none.why || '')) {
@@ -1297,7 +1561,16 @@ async function main(argv) {
   if (args.status) {
     const rep = statusReport({ inputPath: args.input ?? DEFAULT_INPUT, minutes: args.minutes })
     if (args.json) {
-      console.log(JSON.stringify({ code: rep.code, status: rep.status, why: rep.why, lines: rep.lines, family: rep.family, input: rep.input }))
+      console.log(
+        JSON.stringify({
+          code: rep.code,
+          status: rep.status,
+          why: rep.why,
+          lines: rep.lines,
+          family: rep.family,
+          input: rep.input,
+        }),
+      )
     } else {
       for (const l of rep.lines) console.log(l)
       if (rep.code === 2) console.error(`未判定:${rep.why ?? '状态读不全'}`)

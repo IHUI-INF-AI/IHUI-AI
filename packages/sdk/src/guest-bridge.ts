@@ -3,22 +3,22 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 export const GUEST_TRANSPORTS = ['window', 'message-port', 'service-worker', 'websocket'] as const
-export type GuestTransport = (typeof GUEST_TRANSPORTS)[number]
-export const GUEST_WEB_CHANNELS = [
+type GuestTransport = (typeof GUEST_TRANSPORTS)[number]
+const GUEST_WEB_CHANNELS = [
   'conversations',
   'artifacts',
   'search',
   'models',
   'notifications',
 ] as const
-export const GUEST_DESKTOP_EXTRA_CHANNELS = ['paths', 'shell'] as const
-export type GuestHost = 'web' | 'desktop'
-export const GUEST_INVOKE_TYPE = 'ihui.guest/invoke'
+const GUEST_DESKTOP_EXTRA_CHANNELS = ['paths', 'shell'] as const
+type GuestHost = 'web' | 'desktop'
+const GUEST_INVOKE_TYPE = 'ihui.guest/invoke'
 
 const WEB = new Set<string>(GUEST_WEB_CHANNELS)
 const DESKTOP = new Set<string>([...GUEST_WEB_CHANNELS, ...GUEST_DESKTOP_EXTRA_CHANNELS])
 
-export type GuestAdmit =
+type GuestAdmit =
   | {
       disposition: 'admit'
       reason: 'admitted'
@@ -56,7 +56,7 @@ function isTransport(value: string): value is GuestTransport {
  * 同一种调用信封走四种传输。宿主没量到就拒绝，不退回桌面那份更大的命名空间。
  * context 只原样交还，不解释、不出现在拒绝结果里。已销毁之后，直连通道也不能再调用。
  */
-export function admitGuestInvoke(input: {
+function admitGuestInvoke(input: {
   host: GuestHost | null
   transport: string
   disposed: boolean

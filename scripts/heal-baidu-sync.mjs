@@ -36,7 +36,7 @@ const WORKTREE = join(__dirname, '..')
 const BAIDU_HOME =
   (process.env.IHUI_BAIDU_HOME || '').trim() || join(WORKTREE, '.DevEnv', 'tools', 'BaiduNetdisk')
 
-export const DEFAULT_BAIDU_EXES = [
+const DEFAULT_BAIDU_EXES = [
   join(BAIDU_HOME, 'BaiduNetdisk.exe'),
   join(BAIDU_HOME, 'module', 'BrowserEngine', 'baidunetdiskhost.exe'),
 ]
@@ -70,7 +70,7 @@ function tryLaunch(exe) {
  * 自愈主入口(同步,守护可直接调用,不阻塞巡逻轮)。
  * @returns {{ok:boolean, alreadyRunning?:boolean, started?:string, attempted?:boolean, verified?:null, why?:string, ran:boolean, throttled?:boolean}}
  */
-export function healBaiduSync(opts = {}) {
+function healBaiduSync(opts = {}) {
   const {
     now = Date.now(),
     intervalMs = Number(process.env.IHUI_BAIDU_SYNC_HEAL_INTERVAL_MS || 30 * 60 * 1000),

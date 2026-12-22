@@ -20,13 +20,17 @@
  * 退出码：0=无裸 hex；1=有裸 hex；2=目标目录不存在（未判定）。
  */
 import { parseJsonRootArgs } from './lib/dash-args.mjs'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { collectSourceFiles, stripLineComment, maskBlockComments as stripBlockComments } from './lib/scan-utils.mjs'
+import {
+  collectSourceFiles,
+  stripLineComment,
+  maskBlockComments as stripBlockComments,
+} from './lib/scan-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO = resolve(HERE, '..')
+const REPO = resolve(HERE, '..')
 const DEFAULT_TARGET = join(REPO, 'packages', 'app', 'src', 'features')
 
 const COLOR_PROPS = [
@@ -88,7 +92,7 @@ export function scanRawColors(options = {}) {
   }
 }
 
-export function formatReport(result) {
+function formatReport(result) {
   if (result.error) {
     return `[shared-screen-raw-colors] ❌ 未判定：${result.error}（target=${DEFAULT_TARGET}）`
   }
@@ -104,8 +108,6 @@ export function formatReport(result) {
   return lines.join('\n')
 }
 
-export const __test__ = { scanRawColors, formatReport, DEFAULT_TARGET }
-
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
 const parseArgs = parseJsonRootArgs
 
@@ -115,7 +117,9 @@ const isMain =
 if (isMain) {
   const options = parseArgs(process.argv.slice(2))
   const result = scanRawColors({
-    target: options.root ? join(resolve(options.root), 'packages', 'app', 'src', 'features') : DEFAULT_TARGET,
+    target: options.root
+      ? join(resolve(options.root), 'packages', 'app', 'src', 'features')
+      : DEFAULT_TARGET,
   })
 
   if (options.json) {

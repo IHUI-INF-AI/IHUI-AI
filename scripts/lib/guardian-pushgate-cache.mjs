@@ -58,7 +58,7 @@ function isFingerprintRelevantDirty(rel) {
  * 永久失效。判据相关脏条目不做 400 条截断:超限时返回 null(缓存 fail-closed 失效),
  * 绝不用"部分哈希"冒充全量。
  */
-export function computeGateFingerprint({ gateSpecs } = {}) {
+function computeGateFingerprint({ gateSpecs } = {}) {
   try {
     // 派生统一走层(scripts/lib/face-reader.mjs):绝对 git + 显式 stdio/windowsHide + timeout。
     const trees = gitRaw(

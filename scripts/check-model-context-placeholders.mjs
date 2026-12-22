@@ -76,7 +76,7 @@ const RULES = [
   },
 ]
 
-export function scanText(file, text) {
+function scanText(file, text) {
   const hits = []
   const lines = text.split(/\r?\n/)
   for (const rule of RULES) {

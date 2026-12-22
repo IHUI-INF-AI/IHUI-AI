@@ -32,13 +32,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))  // scripts/ 的上一级 = 项目根,换盘自动跟随
 
-export const MIN_QR_BYTES = 2048
-export const TOKEN_URL = 'https://api.weixin.qq.com/cgi-bin/token'
-export const QRCODE_URL = 'https://api.weixin.qq.com/wxa/getwxacodeunlimit'
-export const DEFAULT_PAGE = 'pages/index/index'
+const MIN_QR_BYTES = 2048
+const TOKEN_URL = 'https://api.weixin.qq.com/cgi-bin/token'
+const QRCODE_URL = 'https://api.weixin.qq.com/wxa/getwxacodeunlimit'
+const DEFAULT_PAGE = 'pages/index/index'
 /** 凭据回退读取面(顺序固定:仓根 → api 端),只为"取不到就未判定"多一次机会,不猜值 */
-export const DEFAULT_ENV_FILES = [join(REPO_ROOT, '.env'), join(REPO_ROOT, 'apps', 'api', '.env')]
-export const DEFAULT_SCENE = 'dl'
+const DEFAULT_ENV_FILES = [join(REPO_ROOT, '.env'), join(REPO_ROOT, 'apps', 'api', '.env')]
+const DEFAULT_SCENE = 'dl'
 
 /** 只报形状与长度,永不回显值 */
 function describeSecret(v) {
@@ -47,7 +47,7 @@ function describeSecret(v) {
 }
 
 /** 微信这几类是"暂时打不通"(限流/系统忙/token 过期)⇒ 未判定;其余 errcode 是确定性拒绝 */
-export const TRANSIENT_ERRCODES = new Set([-1, 40001, 42001, 45009, 45011, 45015])
+const TRANSIENT_ERRCODES = new Set([-1, 40001, 42001, 45009, 45011, 45015])
 
 /**
  * 纯判据:access_token 响应。
@@ -55,7 +55,7 @@ export const TRANSIENT_ERRCODES = new Set([-1, 40001, 42001, 45009, 45011, 45015
  * 分档(§0.3 三态不并桶):限流/系统忙 ⇒ undetermined(说不出这一端上线没有);
  * 凭证/权限/参数类 errcode ⇒ unavailable(有输入、判据不命中 = 这一端确实还没法出码)。
  */
-export function judgeTokenBody(text) {
+function judgeTokenBody(text) {
   let doc = null
   try {
     doc = JSON.parse(String(text))
@@ -80,7 +80,7 @@ export function judgeTokenBody(text) {
  * 成功 = 二进制图片(content-type 非 JSON 且字节够大);失败 = 200 + JSON errcode。
  * 低于 MIN_QR_BYTES 一律不认 —— 仓里那张坏占位图正是 11 字节,按"存在"判会把它当成功。
  */
-export function judgeQrResponse({ contentType, bytes }) {
+function judgeQrResponse({ contentType, bytes }) {
   const size = Number(bytes)
   const ct = String(contentType ?? '')
   if (!Number.isFinite(size) || size < MIN_QR_BYTES) {
@@ -96,7 +96,7 @@ export function judgeQrResponse({ contentType, bytes }) {
 }
 
 /** 纯判据:盘上已有文件算不算一张可用的码 */
-export function judgeExistingQr({ exists, size }) {
+function judgeExistingQr({ exists, size }) {
   if (!exists) return { state: 'unavailable', reason: 'qr-file-missing' }
   if (!(size >= MIN_QR_BYTES)) return { state: 'unavailable', reason: `qr-file-stub:${size}B(<${MIN_QR_BYTES}B)` }
   return { state: 'ok', size }
@@ -122,7 +122,7 @@ function parseArgs(argv) {
  * 与"调用方不得传 --env-file"那条不冲突:那是发信腿的规矩,这里读的是自己进程的
  * 既有配置面;取不到就未判定,绝不猜。
  */
-export function resolveMiniCredentials(
+function resolveMiniCredentials(
   env = process.env,
   candidates = DEFAULT_ENV_FILES,
   readText = (p) => readFileSync(p, 'utf-8'),
@@ -196,7 +196,7 @@ async function fetchQr(token, args, fetchImpl) {
 }
 
 /** 纯判据:目标文件名的扩展名与实际字节格式是否同形(不同形 ⇒ 需要转码,不是"随便叫什么都行") */
-export function judgeFormatAlignment({ ext, contentType }) {
+function judgeFormatAlignment({ ext, contentType }) {
   const e = String(ext ?? '').toLowerCase().replace(/^\./, '')
   const ct = String(contentType ?? '').toLowerCase()
   const actual = ct.includes('png') ? 'png' : ct.includes('jpeg') || ct.includes('jpg') ? 'jpg' : ''
@@ -210,7 +210,7 @@ export function judgeFormatAlignment({ ext, contentType }) {
  * 微信 `getwxacodeunlimit` 回的是 **image/jpeg** —— 直接写进 `.png` 就是又造出一格
  * "标签与实物不符"(与本票修掉的那批同一型)。所以要转码就转,转不了 ⇒ 未判定,绝不硬写。
  */
-export async function normalizeToTargetFormat({ buffer, contentType, outPath, loadSharp }) {
+async function normalizeToTargetFormat({ buffer, contentType, outPath, loadSharp }) {
   const ext = outPath.slice(outPath.lastIndexOf('.')).toLowerCase()
   const align = judgeFormatAlignment({ ext, contentType })
   if (align.need === 'none') return { state: 'ok', buffer, note: `格式与文件名同形(${align.actual})` }
@@ -235,7 +235,7 @@ function jpegSignatureOk(buf) {
   return buf.length > 2 && buf[0] === 0xff && buf[1] === 0xd8
 }
 
-export function runSelfTest() {
+function runSelfTest() {
   const cases = [
     ['token 正常', judgeTokenBody('{"access_token":"abc","expires_in":7200}').state, 'ok'],
     ['token errcode 也算取不到', judgeTokenBody('{"errcode":40013,"errmsg":"invalid appid"}').state, 'unavailable'],
@@ -269,7 +269,7 @@ export function runSelfTest() {
   return bad === 0 ? 0 : 1
 }
 
-export async function main(argv = process.argv.slice(2), deps = {}) {
+async function main(argv = process.argv.slice(2), deps = {}) {
   if (argv.includes('--self-test')) return runSelfTest()
   const args = parseArgs(argv)
   if (args.help) {
@@ -342,15 +342,4 @@ if (isDirectRun) {
   })
 }
 
-export const __test__ = {
-  judgeTokenBody,
-  judgeQrResponse,
-  judgeExistingQr,
-  resolveMiniCredentials,
-  judgeFormatAlignment,
-  normalizeToTargetFormat,
-  runSelfTest,
-  parseArgs,
-  MIN_QR_BYTES,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

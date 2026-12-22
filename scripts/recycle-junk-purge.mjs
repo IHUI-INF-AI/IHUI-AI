@@ -20,7 +20,7 @@ import {
   mkdirSync,
   appendFileSync,
 } from 'node:fs'
-import { makeStateCounter } from './lib/script-utils.mjs'
+
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
@@ -41,7 +41,7 @@ const I_HEADER_BYTES = 28
  * 某个 git 状态件(refs、MERGE_MSG、sequencer/todo)的最后一份副本,按 §5b/§22 的
  * 提交丢失纪律,宁可留着也不替 git 做删除决定。同理不收录仓库源码树。
  */
-export const JUNK_PREFIXES = [
+const JUNK_PREFIXES = [
   'c:\\users\\administrator\\appdata\\local\\temp\\',
   'c:\\users\\administrator\\appdata\\local\\npm-cache\\',
   'c:\\users\\administrator\\appdata\\local\\ccache\\',
@@ -56,7 +56,7 @@ export const JUNK_PREFIXES = [
   `${ROOT.toLowerCase()}\\apps\\mobile-rn\\android\\app\\build\\`,
 ]
 
-export function normalizePath(p) {
+function normalizePath(p) {
   return String(p ?? '')
     .replace(/\//g, '\\')
     .trim()
@@ -69,7 +69,7 @@ export function normalizePath(p) {
  * 一律判 KEEP、永久滞留,成了回收站涨的主要来源。
  * 每条必须带 reason + evidence + expires:命中是"验过的豁免",不是默认放行。
  */
-export const REGENERABLE = [
+const REGENERABLE = [
   {
     id: 'tsbuildinfo',
     suffix: '.tsbuildinfo',
@@ -81,7 +81,7 @@ export const REGENERABLE = [
 ]
 
 // 无论后缀多"可再生",这几族永不判垃圾:git 状态件在回收站里可能是最后一份副本。
-export function isProtected(normalizedPath) {
+function isProtected(normalizedPath) {
   const n = String(normalizedPath || '')
   if (!n) return false
   if (n.includes('\\.git\\')) return true
@@ -102,7 +102,7 @@ function activeRegenerable(n, now) {
   return null
 }
 
-export function classify(originalPath, now = Date.now()) {
+function classify(originalPath, now = Date.now()) {
   const n = normalizePath(originalPath)
   if (!n) return null
   for (const prefix of JUNK_PREFIXES) {
@@ -113,7 +113,7 @@ export function classify(originalPath, now = Date.now()) {
 }
 
 /** 解析单个 $I 文件。任何异常一律返回 null,由调用方计入「未判定」并保留条目。 */
-export function parseIMeta(buf, nameForError = '') {
+function parseIMeta(buf, nameForError = '') {
   try {
     if (!buf || buf.length < I_HEADER_BYTES + 2)
       return { error: 'too-short', bytes: buf ? buf.length : 0 }
@@ -138,7 +138,7 @@ export function parseIMeta(buf, nameForError = '') {
 }
 
 /** 构造 $I 字节(自检夹具用)。 */
-export function buildIMeta({ originalPath, sizeBytes = 0, deletedMs = Date.now() }) {
+function buildIMeta({ originalPath, sizeBytes = 0, deletedMs = Date.now() }) {
   const chars = originalPath.length
   const buf = Buffer.alloc(I_HEADER_BYTES + chars * 2)
   buf.writeBigUInt64LE(1n, 0)
@@ -149,7 +149,7 @@ export function buildIMeta({ originalPath, sizeBytes = 0, deletedMs = Date.now()
   return buf
 }
 
-export function listBinDirs(drives, sid) {
+function listBinDirs(drives, sid) {
   const out = []
   const skipped = []
   for (const d of drives) {
@@ -176,7 +176,7 @@ export function listBinDirs(drives, sid) {
 }
 
 /** 只读扫描:把每个条目归类。绝不做任何删除。 */
-export function scanBinDirs(dirs) {
+function scanBinDirs(dirs) {
   const items = []
   const undetermined = []
   for (const dir of dirs) {
@@ -218,7 +218,7 @@ export function scanBinDirs(dirs) {
   return { items, undetermined }
 }
 
-export function summarize(items, undetermined) {
+function summarize(items, undetermined) {
   const byRule = new Map()
   const kept = []
   let matched = 0
@@ -257,7 +257,7 @@ function toExtendedPath(p) {
   return p
 }
 
-export function purgeItem(it) {
+function purgeItem(it) {
   const errors = []
   if (existsSync(it.rPath)) {
     try {
@@ -281,7 +281,7 @@ export function purgeItem(it) {
   return { removed: errors.length === 0, errors }
 }
 
-export function readMySid() {
+function readMySid() {
   // whoami 是原生件,比拉一个 pwsh 便宜两个数量级;失败才回落 pwsh。
   try {
     const out = execFileSync('whoami.exe', ['/user', '/fo', 'csv', '/nh'], {
@@ -338,13 +338,13 @@ function logRun(record) {
 const RB_SID_DIR = /^([a-z]):\\\$recycle\.bin\\(s-1-[0-9-]+)$/i
 const SID_SHAPE = /^S-1-[0-9-]+$/i
 
-export function isBinSidDir(p, mySid) {
+function isBinSidDir(p, mySid) {
   const m = RB_SID_DIR.exec(String(p || '').replace(/\//g, '\\'))
   if (!m || !mySid) return false
   return m[2].toLowerCase() === String(mySid).toLowerCase()
 }
 
-export function explicitDenies(access) {
+function explicitDenies(access) {
   const out = []
   for (const a of access || []) {
     if (!a || a.type !== 'Deny' || a.inherited) continue
@@ -379,7 +379,7 @@ function firstLine(v) {
   )
 }
 
-export function readBinAcl(dir) {
+function readBinAcl(dir) {
   try {
     const out = execFileSync('pwsh.exe', ['-NoProfile', '-Command', ACL_PS], {
       encoding: 'utf8',
@@ -400,7 +400,7 @@ export function readBinAcl(dir) {
 const PROBE_PREFIX = 'ihui-rb-probe-'
 
 /** 探针名刻意不以 $I 开头:扫描器把 $I* 一律当回收站条目解析,一条探针会让 undetermined 假涨。 */
-export function probeBinDir(dir) {
+function probeBinDir(dir) {
   const fp = join(dir, PROBE_PREFIX + process.pid + '-' + Date.now() + '.tmp')
   try {
     writeFileSync(fp, 'probe')
@@ -448,7 +448,7 @@ function sweepStaleProbes(dir) {
   return n
 }
 
-export function planAclRepair(dir, denySids, mySid) {
+function planAclRepair(dir, denySids, mySid) {
   const good = []
   const skipped = []
   for (const s of denySids || []) {
@@ -464,7 +464,7 @@ export function planAclRepair(dir, denySids, mySid) {
 }
 
 /** 唯一写动作 = icacls 改本 SID 名下回收站目录的显式 Deny;形状核验不住就一个参数都不发。 */
-export function runAclRepair(plan, mySid) {
+function runAclRepair(plan, mySid) {
   if (!isBinSidDir(plan.dir, mySid))
     return { attempted: 0, refused: '路径不是本 SID 名下的回收站目录:' + plan.dir }
   const bad = (plan.remove || []).filter((a) => !/^\*S-1-[0-9-]+$/.test(String(a)))
@@ -544,7 +544,7 @@ function accessLeg(binDirs, mySid, mayRepair) {
   return rows
 }
 
-export function judgeAccess(rows) {
+function judgeAccess(rows) {
   if (!Array.isArray(rows) || rows.length === 0)
     return {
       status: 'undetermined',

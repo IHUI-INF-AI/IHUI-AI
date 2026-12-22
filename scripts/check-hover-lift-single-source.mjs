@@ -40,13 +40,13 @@
  */
 
 import { makeCasePusher } from './lib/selftest-registrant.mjs'
-import { existsSync, readFileSync } from 'node:fs'
+
 import { makeSegmentSkipper } from './lib/exclude-dirs.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { COLORS as C } from './lib/logger.mjs'
-import { isExcludedDirName, withExcludes } from './lib/exclude-dirs.mjs'
+import { withExcludes } from './lib/exclude-dirs.mjs'
 import { Undetermined, assertRepoRoot, selectFace } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { readSources, sourceCandidates } from './lib/face-scan.mjs'
@@ -74,7 +74,7 @@ const LEDGER_REL = 'scripts/data/hover-lift-single-source-allowlist.json'
  * 单文件判据(纯函数:进源码文本,遮注释后扫两条 regex;返回按出现顺序的命中)。
  * 一行可命中多枚(一行里 translate 与 shadow 各一)——逐枚点名,不并成"该行违规"。
  */
-export function judgeLiftLiterals(text) {
+function judgeLiftLiterals(text) {
   const masked = maskComments(text)
   const violations = []
   for (const [re, dim] of [
@@ -99,7 +99,7 @@ export function judgeLiftLiterals(text) {
  *   ④ 超出豁免数的每一枚散写 ⇒ 违规红;
  *   ⑤ 登记了台账而该文件在扫描集中零命中 ⇒ 清单腐烂红(同 ③,防"豁免比判据活得久")。
  */
-export function judgeAgainstAllowlist(perFile, entries, { today }) {
+function judgeAgainstAllowlist(perFile, entries, { today }) {
   const expired = []
   const stale = []
   const violations = []
@@ -131,7 +131,7 @@ export function judgeAgainstAllowlist(perFile, entries, { today }) {
   return { expired, stale, violations, malformed: null }
 }
 
-export async function run({ staged, worktree, selfTest = false } = {}) {
+async function run({ staged, worktree, selfTest = false } = {}) {
   if (selfTest) return selfTestRun()
   const top = assertRepoRoot(ROOT, '容器 hover 浮起单一数值源守门')
   const picked = selectFace({ staged, worktree, def: 'head' })
@@ -198,7 +198,7 @@ export async function run({ staged, worktree, selfTest = false } = {}) {
 /**
  * 夹具自证。每一档都问两句:"这档摘掉判据会不会还绿"——变异自证住在被判的那一枚上。
  */
-export function selfTestRun() {
+function selfTestRun() {
   const cases = []
   const ok = makeCasePusher(cases)
 

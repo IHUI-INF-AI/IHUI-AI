@@ -31,14 +31,14 @@ function sanitizePatch<T extends Record<string, unknown>>(patch: T): T {
   return cleaned as T
 }
 
-export interface CanvasNode {
+interface CanvasNode {
   id: string
   type: string
   position: { x: number; y: number }
   data: Record<string, unknown>
 }
 
-export interface CanvasEdge {
+interface CanvasEdge {
   id: string
   source: string
   target: string

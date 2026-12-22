@@ -58,7 +58,7 @@ function assertDiffBudget(fromLines: number, toLines: number): void {
   }
 }
 
-export interface DiffLine {
+interface DiffLine {
   lineNumber: number
   content: string
   diffType: DiffType
@@ -76,7 +76,7 @@ interface DiffResult {
 }
 
 /** 判断是否为文本文件（采样前 8KB，含 \0 视为二进制）。 */
-export function isTextFile(filePath: string, sampleSize = 8192): boolean {
+function isTextFile(filePath: string, sampleSize = 8192): boolean {
   let fd: number | null = null
   try {
     // F-261:只读采样窗口,不再为「探测类型」把整个文件读进内存

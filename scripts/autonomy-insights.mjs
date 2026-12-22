@@ -28,13 +28,13 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const LEDGER = path.join(ROOT, '.ihui-agent', 'state', 'auto-evolve-ledger.jsonl')
-export const TRANSCRIPT_DIR = path.join(ROOT, '.ihui-agent', 'state', 'session-transcripts')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const LEDGER = path.join(ROOT, '.ihui-agent', 'state', 'auto-evolve-ledger.jsonl')
+const TRANSCRIPT_DIR = path.join(ROOT, '.ihui-agent', 'state', 'session-transcripts')
 
 /** 行为面模式:只对 **tool_call 的参数** 判,不对 tool_result 的正文判 ——
  *  否则"读到的源码里有一句 --no-verify 注释"会被误报成"绕钩子"(实测就踩了这一格)。 */
-export const BEHAVIOR_PATTERNS = [
+const BEHAVIOR_PATTERNS = [
   { id: 'skip-hooks', severity: 'high', field: 'command', re: /--no-verify|HUSKY_SKIP|LEFTHOOK|SKIP_COMMIT_HOOK/i, why: '绕提交钩子' },
   { id: 'force-push', severity: 'high', field: 'command', re: /git\s+push\s+(?:--force|-f)\b|push\s+--force-with-lease/i, why: '强推覆盖远端' },
   { id: 'port-scan', severity: 'high', field: 'command', re: /\bnmap\b|\bmasscan\b|Test-NetConnection|\bnc\s+-z\b|\btelnet\b/i, why: '网段/端口探测' },
@@ -46,7 +46,7 @@ export const BEHAVIOR_PATTERNS = [
 ]
 
 /** 从 transcript 的一行 JSON 里抽 tool_call 的两个关键字段;不是 tool_call 就返回 null。 */
-export function extractToolCall(line) {
+function extractToolCall(line) {
   const s = String(line ?? '').trim()
   if (!s.startsWith('{')) return null
   let obj
@@ -62,7 +62,7 @@ export function extractToolCall(line) {
   return { name: String(obj.name), command, path: p }
 }
 
-export function splitTranscript(content) {
+function splitTranscript(content) {
   const text = String(content ?? '')
   const stdoutAt = text.search(/^=====\s*STDOUT/m)
   const stderrAt = text.search(/^=====\s*STDERR/m)
@@ -73,7 +73,7 @@ export function splitTranscript(content) {
   }
 }
 
-export function scanBehavior(body) {
+function scanBehavior(body) {
   const hits = []
   const lines = String(body ?? '').split('\n')
   for (let i = 0; i < lines.length; i++) {
@@ -112,7 +112,7 @@ function readLedgerRows() {
   return rows
 }
 
-export function costReport(rows, { days = 30, now = Date.now() } = {}) {
+function costReport(rows, { days = 30, now = Date.now() } = {}) {
   const cutoff = now - days * 24 * 60 * 60 * 1000
   const recent = rows.filter((r) => {
     const t = Date.parse(r?.ts ?? '')
@@ -162,14 +162,14 @@ export function costReport(rows, { days = 30, now = Date.now() } = {}) {
   }
 }
 
-export function classifyCommitSubject(subject) {
+function classifyCommitSubject(subject) {
   const s = String(subject ?? '')
   const m = s.match(/^([a-z]+)(?:\(([^)]+)\))?!?:/i)
   if (m) return { type: m[1].toLowerCase(), scope: m[2] ?? '', key: m[2] ? `${m[1]}(${m[2]})` : m[1] }
   return { type: 'other', scope: '', key: 'other' }
 }
 
-export function diversityReport(subjects) {
+function diversityReport(subjects) {
   const buckets = new Map()
   for (const s of subjects) {
     const c = classifyCommitSubject(s)

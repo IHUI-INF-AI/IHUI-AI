@@ -41,7 +41,7 @@ export interface GalleryImageItem {
   createdAtText: string
 }
 
-export interface ImageGenGalleryScreenProps {
+interface ImageGenGalleryScreenProps {
   t: TFunction
   items: GalleryImageItem[]
   total: number
@@ -62,7 +62,7 @@ export interface ImageGenGalleryScreenProps {
 }
 
 /** 可预览图集合:只含 `imageUrl` 非空的条目,顺序与列表一致(索引映射的唯一依据)。 */
-export function previewableGalleryImages(
+function previewableGalleryImages(
   items: GalleryImageItem[],
 ): Array<{ id: string; url: string }> {
   return items

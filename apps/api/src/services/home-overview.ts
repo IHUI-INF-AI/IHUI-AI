@@ -31,7 +31,7 @@ type HomeOverviewHealthStatus = Extract<
   'operational' | 'degraded' | 'maintenance'
 >
 
-export interface HomeOverviewStats {
+interface HomeOverviewStats {
   /** 网关公开上架去重后的模型数（接入目录） */
   models: number
   /** 实测通过且运行在正常通道上的对话模型数（可调用口径） */

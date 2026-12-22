@@ -56,7 +56,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
  * 消失了",就是 §0.3 禁的那种读数说谎。前件成立 ⇒ 声明键照旧逐个量,判据一分不松;登记同样必须
  * 附 evidence(裸登记 = 万能豁免,由 --self-test 的 S12 形状锁看着)。
  */
-export const CONTRACTS = [
+const CONTRACTS = [
   {
     producer: 'scripts/check-host-timezone.mjs',
     args: ['--json'],
@@ -296,7 +296,7 @@ export const CONTRACTS = [
 ]
 
 /** 声明面下限(2026-10-21 现读)。要降它必须连着说明"为什么这一格不再需要",写进 diff。 */
-export const FLOOR = {
+const FLOOR = {
   'scripts/check-host-timezone.mjs': 11,
   'scripts/check-disk-root-hygiene.mjs': 7,
   'scripts/check-ops-patrol.mjs': 9,
@@ -313,7 +313,7 @@ export const FLOOR = {
 }
 
 /** 递归收集一份 JSON 里出现过的所有键名。 */
-export function allKeys(j, out = new Set()) {
+function allKeys(j, out = new Set()) {
   if (Array.isArray(j)) {
     for (const v of j) allKeys(v, out)
     return out
@@ -327,7 +327,7 @@ export function allKeys(j, out = new Set()) {
 }
 
 /** 从可能带噪声的 stdout 里取第一个配平的 JSON 对象。 */
-export function parseJsonLoose(text) {
+function parseJsonLoose(text) {
   const t = String(text || '').trim()
   if (!t) return null
   try {
@@ -372,7 +372,7 @@ export function parseJsonLoose(text) {
  * 纯判据 A:声明键是否都在真出口里。
  * @returns {{missing:string[], declaredOnly:string[], checked:number}}
  */
-export function adjudicateContract(contract, emittedKeySet) {
+function adjudicateContract(contract, emittedKeySet) {
   const cond = new Set((contract.conditional || []).map((c) => c.key))
   const missing = contract.keys.filter((k) => !emittedKeySet.has(k))
   const declaredOnly = missing.filter((k) => cond.has(k))
@@ -387,7 +387,7 @@ export function adjudicateContract(contract, emittedKeySet) {
  * 状态念成接线状态,正是 §0.3 禁的那一型(取不到输入 ⇒ 显式「未判定」,既不记绿也不冒红)。
  * 判据本身一分不松:预件一旦满足(隧道在位),声明键仍逐个量。
  */
-export function meetsPrecondition(emitted, when) {
+function meetsPrecondition(emitted, when) {
   if (!when) return true
   return (
     Object.prototype.hasOwnProperty.call(emitted, when.key) && emitted[when.key] === when.equals
@@ -574,12 +574,4 @@ const isDirectRun =
   process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 if (isDirectRun) process.exit(main(process.argv.slice(2)))
 
-export const __test__ = {
-  allKeys,
-  parseJsonLoose,
-  adjudicateContract,
-  meetsPrecondition,
-  CONTRACTS,
-  FLOOR,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

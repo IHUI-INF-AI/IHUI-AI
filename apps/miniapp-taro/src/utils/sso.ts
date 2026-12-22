@@ -43,8 +43,6 @@ export const SSO_REDIRECT_URI = 'ihui-miniapp://sso/callback'
 // 此处剥离避免拼接出 /api/api/auth/sso/... 双重前缀。
 const API_ORIGIN = BASE_URL.replace(/\/api$/, '')
 
-export type { SsoTokenData } from '@ihui/shared/auth/sso-core'
-
 /** taro 独占:storage 读取 sso_code */
 export function getStoredSsoCode(): string {
   const newCode = getStorageSync(SSO_CODE_STORAGE_KEY) || ''

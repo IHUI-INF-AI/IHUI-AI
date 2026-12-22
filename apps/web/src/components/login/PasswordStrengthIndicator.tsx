@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
  * 密码强度实时检测（移植自 usePasswordStrength.ts）。
  * 评分维度：长度 / 小写 / 大写 / 数字 / 特殊字符，常见弱密码与重复字符扣分。
  */
-export interface PasswordStrength {
+interface PasswordStrength {
   score: number // 0-4
   feedback: string[]
   suggestions: string[]

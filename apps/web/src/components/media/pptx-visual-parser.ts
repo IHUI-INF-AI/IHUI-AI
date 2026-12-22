@@ -114,17 +114,17 @@ interface RawBox {
   readonly h: number
 }
 
-export function parseXml(xml: string): Document | null {
+function parseXml(xml: string): Document | null {
   const doc = new DOMParser().parseFromString(xml, 'application/xml')
   return descendants(doc.documentElement, 'parsererror').length > 0 ? null : doc
 }
 
-export function descendants(root: Element | Document, localName: string): Element[] {
+function descendants(root: Element | Document, localName: string): Element[] {
   const all = root.getElementsByTagName('*')
   return Array.from(all).filter((el) => el.localName === localName)
 }
 
-export function kids(root: Element, localName: string): Element[] {
+function kids(root: Element, localName: string): Element[] {
   return Array.from(root.children).filter((el) => el.localName === localName)
 }
 
@@ -342,7 +342,7 @@ async function pictureFillCss(
 }
 
 /** 形状填充 → 可直接放进 CSS `background` 的值(solid / gradient / picture / transparent)。 */
-export async function fillOf(
+async function fillOf(
   root: Element | undefined,
   context: ColorContext = DEFAULT_COLOR_CONTEXT,
   zip?: JSZip,
@@ -364,7 +364,7 @@ export async function fillOf(
   return firstKid(root, 'noFill') ? 'transparent' : undefined
 }
 
-export function isDark(hex: string | undefined): boolean {
+function isDark(hex: string | undefined): boolean {
   if (!hex) return false
   const value = hex.replace('#', '')
   if (value.length !== 6) return false
@@ -435,7 +435,7 @@ function toBox(raw: RawBox, cx: number, cy: number): PptxBox | null {
   }
 }
 
-export function placeholderKey(sp: Element): string | null {
+function placeholderKey(sp: Element): string | null {
   const ph = firstDesc(sp, 'ph')
   if (!ph) return null
   return `${ph.getAttribute('type') ?? 'body'}:${ph.getAttribute('idx') ?? '0'}`
@@ -478,7 +478,7 @@ function firstRunSize(root: Element): number | null {
   return sz && sz > 0 ? sz / 100 : null
 }
 
-export function parseParagraphs(
+function parseParagraphs(
   root: Element,
   defaultPt: number,
   context: ColorContext = DEFAULT_COLOR_CONTEXT,
@@ -535,7 +535,7 @@ export function parseParagraphs(
   return paragraphs
 }
 
-export function lineStyle(
+function lineStyle(
   spPr: Element | undefined,
   context: ColorContext = DEFAULT_COLOR_CONTEXT,
 ): Pick<PptxTextShape, 'line' | 'lineWidth'> {

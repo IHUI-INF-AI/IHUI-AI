@@ -143,7 +143,7 @@ export function buildRehearsalPolicy(rawText, { stablePort, canaryPort }) {
  * 响应(2026-10-29 首次跑就死在这:采样 35s 的窗口挂成 240s 超时)。
  * 另:显式 stdio 必需(本机 spawnSync/exec 对原生 exe 会 EBUSY),这里同理不留空管道。
  */
-export function runNode(args, { timeoutMs = 240000 } = {}) {
+function runNode(args, { timeoutMs = 240000 } = {}) {
   const env = { ...process.env }
   delete env.NODE_TEST_CONTEXT
   return new Promise((done) => {

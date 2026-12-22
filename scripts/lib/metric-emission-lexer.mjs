@@ -20,17 +20,17 @@ import { gitRaw } from './face-reader.mjs'
 /** 扫发射点的代码根(相对仓库根)。两份门共用,加根目录只改这一处。 */
 export const EMISSION_ROOTS = ['apps/ai-service/app', 'apps/api/src', 'packages', 'monitoring/alertbridge']
 
-export const PY_METRIC_RE =
+const PY_METRIC_RE =
   /(?:Counter|Histogram|Gauge|Summary|Info|Enum)\(\s*(?:\r?\n\s*)?['"]([a-zA-Z_:][a-zA-Z0-9_:]*)['"]/g
-export const TS_NAME_RE = /\bname:\s*['"]([a-zA-Z_:][a-zA-Z0-9_:]*)['"]/g
+const TS_NAME_RE = /\bname:\s*['"]([a-zA-Z_:][a-zA-Z0-9_:]*)['"]/g
 // 手写渲染型端点(如 apps/api 的 /business-metrics 自己拼 PromQL 文本)不用 prom-client
 // 的 name: 声明,指标名以字符串字面量出现 —— 不认这一形会把它们误判成幽灵。
-export const TS_LITERAL_RE = /['"]([a-z][a-z0-9_]{3,}_(?:total|seconds|bytes|ms|info|ratio))['"]/g
+const TS_LITERAL_RE = /['"]([a-z][a-z0-9_]{3,}_(?:total|seconds|bytes|ms|info|ratio))['"]/g
 // 手拼 Prometheus 文本的两种真实形状:HELP 行里的名字,与模板串里"名字{标签}"的序列行。
 // 只认相邻引号的那一条会漏掉这两形(business_ai_* / business_funnel_total 都住在这里),
 // 漏了就是门把自己的仓判成幽灵 —— 判据假阳比漏判更贵,因为它逼人跳门。
-export const TS_HELP_RE = /#\s*HELP\s+([a-zA-Z_:][a-zA-Z0-9_:]*)/g
-export const TS_SERIES_RE = /[`'"]([a-z][a-z0-9_]{3,})\{/g
+const TS_HELP_RE = /#\s*HELP\s+([a-zA-Z_:][a-zA-Z0-9_:]*)/g
+const TS_SERIES_RE = /[`'"]([a-z][a-z0-9_]{3,})\{/g
 
 /** 按 prometheus_client / prom-client 的后缀规则展开一个声明名的合法暴露形态。 */
 export function normalizedNameVariants(name) {
@@ -53,7 +53,7 @@ export function normalizedNameVariants(name) {
  * 它手拼 ihui_alertbridge_* 的 HELP/样本行。少了这一档,桥的全部指标在门眼里都是幽灵,
  * 而它们在本机 Prometheus 里天天有序列 ⇒ 逼人来一句"这名字明明是活的"。
  */
-export function isSourceFile(p) {
+function isSourceFile(p) {
   if (/(^|\/)(node_modules|dist|build|\.venv|venv|__pycache__|\.next|coverage)(\/|$)/.test(p)) return false
   return /\.(py|ts|tsx|mjs|cjs|js)$/.test(p)
 }

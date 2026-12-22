@@ -41,13 +41,13 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { makeRawOkCasePusher } from './lib/selftest-registrant.mjs'
 
-export const UNDETERMINED_REASONS = [
+const UNDETERMINED_REASONS = [
   'manifest-missing',
   'manifest-corrupt',
   'manifest-unreadable',
   'size-unmeasurable',
 ]
-export const BLIND_SPOT_REASONS = [
+const BLIND_SPOT_REASONS = [
   'malformed-dir-name',
   'duplicate-version',
   'series-regression',
@@ -55,19 +55,19 @@ export const BLIND_SPOT_REASONS = [
   'invalid-policy',
 ]
 /** 量体积的枚举预算:超预算 ⇒ 量不出来(与 snapshot-gc 的候选输入档同形:量不出就不删) */
-export const SIZE_SCAN_BUDGET = 2000
+const SIZE_SCAN_BUDGET = 2000
 
-export function defaultSnapshotRoot() {
+function defaultSnapshotRoot() {
   return join(homedir(), '.ihui', 'checkpoints')
 }
 
-export function bucketOfDirName(name) {
+function bucketOfDirName(name) {
   if (name.includes('@v')) return 'series'
   if (name.startsWith('cp_')) return 'legacy'
   return 'other'
 }
 
-export function measureDirBytes(dir, budget = SIZE_SCAN_BUDGET) {
+function measureDirBytes(dir, budget = SIZE_SCAN_BUDGET) {
   let bytes = 0
   let visited = 0
   const stack = [dir]
@@ -99,7 +99,7 @@ export function measureDirBytes(dir, budget = SIZE_SCAN_BUDGET) {
 }
 
 /** 单个快照目录的盘侧观测(纯 IO,零判据):清单在否 / JSON 能不能解 / createdAt 能不能解析 / 体积量得出否 */
-export function observeSnapshotDir(dir) {
+function observeSnapshotDir(dir) {
   const manifestPath = join(dir, 'manifest.json')
   const obs = { manifest: 'ok', createdAtMs: null, bytes: null }
   if (!existsSync(manifestPath)) {
@@ -123,7 +123,7 @@ export function observeSnapshotDir(dir) {
 }
 
 /** 观测 → 本尺射程内的判不出因(一目录可命中多条,逐条计,不并桶;清单本身出问题的不再叠加"时刻读不出") */
-export function undeterminedReasonsOf(obs) {
+function undeterminedReasonsOf(obs) {
   const reasons = []
   if (obs.manifest === 'missing') reasons.push('manifest-missing')
   else if (obs.manifest === 'corrupt') reasons.push('manifest-corrupt')
@@ -133,7 +133,7 @@ export function undeterminedReasonsOf(obs) {
 }
 
 /** 扫快照根:返回 status='unavailable' + 原因,或逐会话的观测明细(枚举到 0 个会话目录 ⇒ 也算未判定) */
-export function scanSnapshotRoot(root, observe = observeSnapshotDir) {
+function scanSnapshotRoot(root, observe = observeSnapshotDir) {
   let sessions
   try {
     if (!existsSync(root))
@@ -176,7 +176,7 @@ export function scanSnapshotRoot(root, observe = observeSnapshotDir) {
   return { status: 'ok', root, sessions: perSession }
 }
 
-export function summarizeScan(scan, { root, nowMs, maxDirs = null, maxAgeDays = null }) {
+function summarizeScan(scan, { root, nowMs, maxDirs = null, maxAgeDays = null }) {
   if (scan.status !== 'ok') {
     return {
       root,
@@ -227,7 +227,7 @@ export function summarizeScan(scan, { root, nowMs, maxDirs = null, maxAgeDays = 
   }
 }
 
-export function verdictOf(report) {
+function verdictOf(report) {
   if (report.state !== 'judged') return 'undetermined'
   const flags = []
   if (report.undetermined.dirs > 0) flags.push(`判不出目录 ${report.undetermined.dirs} 枚`)
@@ -255,13 +255,13 @@ export function verdictOf(report) {
   return flags.length > 0 ? { verdict: 'flagged', flags } : { verdict: 'clear', flags }
 }
 
-export function exitCodeOf(report, verdict) {
+function exitCodeOf(report, verdict) {
   if (report.state !== 'judged') return 2
   const shape = typeof verdict === 'string' ? verdict : verdict && verdict.verdict
   return shape === 'flagged' ? 1 : 0
 }
 
-export function formatReadout(report, verdict) {
+function formatReadout(report, verdict) {
   const lines = [`快照根: ${report.root}`]
   if (report.state !== 'judged') {
     lines.push(
@@ -366,7 +366,7 @@ function runSelfTest() {
   process.exitCode = bad > 0 ? 1 : 0
 }
 
-export function parseArgv(argv) {
+function parseArgv(argv) {
   const out = { root: null, maxDirs: null, maxAgeDays: null, json: false, selfTest: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]

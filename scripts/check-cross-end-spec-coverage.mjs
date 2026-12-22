@@ -126,7 +126,7 @@ function consumes(atom, dir) {
 }
 
 /** 单一真相源扫描:返回 { rows, ok, partials, exempt, total }。守门与棘轮共用,§0.6 零复算。 */
-export function computeCoverage() {
+function computeCoverage() {
   const rows = []
   let partials = 0
   for (const atom of ATOMS) {
@@ -213,8 +213,6 @@ function run() {
 
   process.exit(0)
 }
-
-export const __test__ = { computeCoverage, ATOMS, EXEMPT, WEB_EXTRA, SPEC_MODULE, specModule, hasSpecFile, consumes, loadBaseline, BASELINE_PATH }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 

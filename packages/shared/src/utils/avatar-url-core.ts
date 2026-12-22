@@ -20,7 +20,7 @@
 /** 已是本端静态资源的相对前缀(不拼站点底座,原样透传) */
 const LOCAL_AVATAR_PREFIXES: readonly string[] = ['/pkg-ai/', '/static/', '/images/', '/assets/']
 
-export interface AvatarResolveOptions {
+interface AvatarResolveOptions {
   /** 空 avatar / 补全落空时的本地占位图 */
   fallback: string
   /** 相对路径补全回调(端侧注入 resolveWebAssetUrl);返回 undefined 视为补全落空 */

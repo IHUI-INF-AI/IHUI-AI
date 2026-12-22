@@ -40,7 +40,7 @@ export type { LearnCategory }
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
-export const CATEGORIES: readonly LearnCategory[] = [
+const CATEGORIES: readonly LearnCategory[] = [
   { id: 'douyin', name: 'studyIndex.catDouyin', icon: Smartphone },
   { id: 'private', name: 'studyIndex.catPrivate', icon: Users },
   { id: 'content', name: 'studyIndex.catContent', icon: PenLine },

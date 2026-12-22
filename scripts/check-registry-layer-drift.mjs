@@ -35,9 +35,9 @@
  *   node scripts/check-registry-layer-drift.mjs --gate     # 未来阻断档:有漂移 exit 1
  *   node scripts/check-registry-layer-drift.mjs --self-test
  */
-import { readFileSync } from 'node:fs'
+
 import { join } from 'node:path'
-import { catBatch } from './lib/face-reader.mjs'
+
 import { importedNames, isSharedAppSpec } from './lib/scan-utils.mjs'
 import { makeFaceBatchReader, makeWorktreeHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
@@ -58,15 +58,14 @@ const revOf = makeWorktreeHeadSpecResolver(FACE)
 const readBatch = makeFaceBatchReader(ROOT, FACE, revOf)
 
 /** 读一批仓库相对路径;HEAD 面走同一次 cat-file --batch,取不到归 null(不静默记绿)。 */
-const IMPORT_RE =
-  /import\s+(?:type\s+)?(?:([\s\S]*?)\s+from\s+)?['"]([^'"]+)['"]/g
+const IMPORT_RE = /import\s+(?:type\s+)?(?:([\s\S]*?)\s+from\s+)?['"]([^'"]+)['"]/g
 
 /** 从 import 子句里取绑定名(默认/命名/别名都收;`type` 前缀剥掉)。 */
 /**
  * 壳正文里"已委托"的唯一判据:import 了共享模块里的 `*Screen` 绑定,并且**在 JSX 里渲染它**。
  * 只 import 不渲染(类型、常量、局部组件)不算委托,避免把"引了共享工具"误记成"接了共享屏"。
  */
-export function sharedScreenOf(text) {
+function sharedScreenOf(text) {
   const src = String(text ?? '')
   const symbols = []
   for (const m of src.matchAll(IMPORT_RE)) {
@@ -102,7 +101,7 @@ function loadMap() {
   return rows
 }
 
-export function analyze(rows, read = readBatch) {
+function analyze(rows, read = readBatch) {
   const aligned = rows.filter((r) => r.status === 'aligned' || r.status === 'pending')
   const shells = aligned.filter((r) => isRnShellPath(r.rn))
   const texts = read(shells.map((r) => r.rn))
@@ -166,9 +165,7 @@ function selfTest() {
     { web: 'b', rn: 'packages/app/src/features/b/BScreen.tsx', status: 'aligned', __line: 2 },
     { web: 'c', rn: 'apps/mobile-rn/src/screens/CScreen.tsx', status: 'excluded', __line: 3 },
   ]
-  const texts = new Map([
-    ['apps/mobile-rn/src/screens/AScreen.tsx', cases[0].text],
-  ])
+  const texts = new Map([['apps/mobile-rn/src/screens/AScreen.tsx', cases[0].text]])
   const got = analyze(rows, (paths) => {
     const m = new Map()
     for (const p of paths) {
@@ -215,9 +212,7 @@ if (jsonMode) {
     console.log('\n  取不到正文(未判定):')
     for (const u of out.unreadableRows) console.log(`  - ${u.route} | ${u.rn} | 第 ${u.line} 行`)
   }
-  console.log(
-    `\n  档=advisory(只报数,${gate ? '--gate 已给:有漂移 exit 1' : 'exit 0'})`,
-  )
+  console.log(`\n  档=advisory(只报数,${gate ? '--gate 已给:有漂移 exit 1' : 'exit 0'})`)
 }
 
 if (gate && out.delegatedShells > 0) process.exit(1)

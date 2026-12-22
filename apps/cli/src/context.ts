@@ -23,44 +23,18 @@ export {
   summarizeMessage,
   buildStructuredSummary,
   compressContext,
-  // P2:压缩决策原因的闭集类型(端内一律经本文件取词,不各自深读共享包)
-  type CompactionDecisionReason,
-  COMPACTION_DECISION_REASONS,
-  isCompactionDecisionReason,
   type ChatMessage,
   type CompressionResult,
-  type CompressionOptions,
-  type RatioCompressionOptions,
-  type CompactionHooks,
-  DEFAULT_TRIGGER_RATIO,
-  DEFAULT_TARGET_RATIO,
-  DEFAULT_KEEP_RECENT,
-  DEFAULT_MAX_TOKENS,
-  CONTEXT_BUDGET_THRESHOLD,
   SUMMARY_TIER_RECENT_RATIO,
   SUMMARY_RECENT_CHARS,
   SUMMARY_REMOTE_CHARS,
-  // 旧工具结果回收(零模型请求)+ 三道有效性守卫(阈值跨端同值,计数状态仅 CLI 侧)
-  RECLAIMABLE_TOOL_NAMES,
-  RECLAIM_KEEP_RECENT_ROUNDS,
-  RECLAIM_MIN_RESULT_TOKENS,
-  RECLAIM_MIN_SAVED_TOKENS,
-  RECLAIM_WINDOW_RATIO_TRIGGER,
-  RECLAIM_IDLE_TRIGGER_MS,
-  NON_RECLAIMABLE_EDIT_TOOLS,
   RECLAIM_PLACEHOLDER,
   reclaimStaleToolResults,
-  splitAssistantRounds,
-  REFILL_QUICK_WINDOW_ROUNDS,
-  REFILL_BREAKER_MAX_CONSECUTIVE,
-  OVERFLOW_DROP_MAX_ROUNDS,
-  NEXT_TURN_GROWTH_TOKENS,
   RefillBreaker,
   reverifyContextAfterCompaction,
   retryAfterOverflowDrop,
   findOrphanToolMessages,
   type ReclaimOptions,
-  type ReclaimResult,
   type ProviderUsage,
   type ReverifiedContext,
 } from '@ihui/context-compaction'
@@ -79,39 +53,39 @@ import { runHook } from './hooks/index.js'
 /** 单轮 token 使用记录(用于历史诊断与成本分析) */
 interface TurnUsage {
   /** 轮次序号(1-based) */
-  turnNumber: number;
+  turnNumber: number
   /** 本轮 prompt tokens */
-  promptTokens: number;
+  promptTokens: number
   /** 本轮 completion tokens */
-  completionTokens: number;
+  completionTokens: number
   /** 本轮总 tokens(prompt + completion) */
-  totalTokens: number;
+  totalTokens: number
   /** 本轮估算成本(美元) */
-  estimatedCostUsd: number;
+  estimatedCostUsd: number
   /** 时间戳(ms) */
-  timestamp: number;
+  timestamp: number
 }
 
 /** chat-state 快照(供 UI 显示当前对话状态) */
 export interface ChatState {
   /** 当前轮次数 */
-  turnCount: number;
+  turnCount: number
   /** 累计 prompt tokens */
-  promptTokens: number;
+  promptTokens: number
   /** 累计 completion tokens */
-  completionTokens: number;
+  completionTokens: number
   /** 累计总 tokens */
-  totalTokens: number;
+  totalTokens: number
   /** 累计估算成本(美元) */
-  estimatedCostUsd: number;
+  estimatedCostUsd: number
   /** 模型上下文窗口大小(tokens) */
-  contextLimit: number;
+  contextLimit: number
   /** 当前上下文占用率(0-1) */
-  usageRatio: number;
+  usageRatio: number
   /** 是否超出 token 预算 */
-  isOverTokenBudget: boolean;
+  isOverTokenBudget: boolean
   /** 是否超出成本预算 */
-  isOverCostBudget: boolean;
+  isOverCostBudget: boolean
 }
 
 /**
@@ -127,21 +101,21 @@ export interface ChatState {
  *   - 零依赖:纯 TypeScript class,不引入外部库
  */
 export class UsageLedger {
-  private readonly turns: TurnUsage[] = [];
-  private cumulativePromptTokens = 0;
-  private cumulativeCompletionTokens = 0;
-  private cumulativeCostUsd = 0;
-  private readonly budgetTokens?: number;
-  private readonly budgetCostUsd?: number;
+  private readonly turns: TurnUsage[] = []
+  private cumulativePromptTokens = 0
+  private cumulativeCompletionTokens = 0
+  private cumulativeCostUsd = 0
+  private readonly budgetTokens?: number
+  private readonly budgetCostUsd?: number
 
   constructor(opts?: { budgetTokens?: number; budgetCostUsd?: number }) {
-    this.budgetTokens = opts?.budgetTokens;
-    this.budgetCostUsd = opts?.budgetCostUsd;
+    this.budgetTokens = opts?.budgetTokens
+    this.budgetCostUsd = opts?.budgetCostUsd
   }
 
   /** 记录一轮 token 使用(prompt + completion + cost) */
   recordTurn(promptTokens: number, completionTokens: number, estimatedCostUsd: number): void {
-    const turnNumber = this.turns.length + 1;
+    const turnNumber = this.turns.length + 1
     const entry: TurnUsage = {
       turnNumber,
       promptTokens,
@@ -149,68 +123,84 @@ export class UsageLedger {
       totalTokens: promptTokens + completionTokens,
       estimatedCostUsd,
       timestamp: Date.now(),
-    };
-    this.turns.push(entry);
-    this.cumulativePromptTokens += promptTokens;
-    this.cumulativeCompletionTokens += completionTokens;
-    this.cumulativeCostUsd += estimatedCostUsd;
+    }
+    this.turns.push(entry)
+    this.cumulativePromptTokens += promptTokens
+    this.cumulativeCompletionTokens += completionTokens
+    this.cumulativeCostUsd += estimatedCostUsd
   }
 
   /** 累计 prompt tokens */
-  get promptTokens(): number { return this.cumulativePromptTokens; }
+  get promptTokens(): number {
+    return this.cumulativePromptTokens
+  }
 
   /** 累计 completion tokens */
-  get completionTokens(): number { return this.cumulativeCompletionTokens; }
+  get completionTokens(): number {
+    return this.cumulativeCompletionTokens
+  }
 
   /** 累计总 tokens(prompt + completion) */
-  get totalTokens(): number { return this.cumulativePromptTokens + this.cumulativeCompletionTokens; }
+  get totalTokens(): number {
+    return this.cumulativePromptTokens + this.cumulativeCompletionTokens
+  }
 
   /** 累计估算成本(美元) */
-  get costUsd(): number { return this.cumulativeCostUsd; }
+  get costUsd(): number {
+    return this.cumulativeCostUsd
+  }
 
   /** 已记录的轮次数 */
-  get turnCount(): number { return this.turns.length; }
+  get turnCount(): number {
+    return this.turns.length
+  }
 
   /** token 预算(未设置时 undefined) */
-  get tokenBudget(): number | undefined { return this.budgetTokens; }
+  get tokenBudget(): number | undefined {
+    return this.budgetTokens
+  }
 
   /** 成本预算(未设置时 undefined) */
-  get costBudget(): number | undefined { return this.budgetCostUsd; }
+  get costBudget(): number | undefined {
+    return this.budgetCostUsd
+  }
 
   /** 所有轮次记录(浅拷贝) */
-  get history(): TurnUsage[] { return [...this.turns]; }
+  get history(): TurnUsage[] {
+    return [...this.turns]
+  }
 
   /** 是否超出 token 预算(无预算时 false) */
   isOverTokenBudget(): boolean {
-    return this.budgetTokens !== undefined && this.totalTokens >= this.budgetTokens;
+    return this.budgetTokens !== undefined && this.totalTokens >= this.budgetTokens
   }
 
   /** 是否超出成本预算(无预算时 false) */
   isOverCostBudget(): boolean {
-    return this.budgetCostUsd !== undefined && this.cumulativeCostUsd >= this.budgetCostUsd;
+    return this.budgetCostUsd !== undefined && this.cumulativeCostUsd >= this.budgetCostUsd
   }
 
   /** token 预算使用率(0-1,无预算时 undefined) */
   tokenBudgetUsage(): number | undefined {
-    if (this.budgetTokens === undefined) return undefined;
-    return this.budgetTokens > 0 ? this.totalTokens / this.budgetTokens : 0;
+    if (this.budgetTokens === undefined) return undefined
+    return this.budgetTokens > 0 ? this.totalTokens / this.budgetTokens : 0
   }
 
   /** 成本预算使用率(0-1,无预算时 undefined) */
   costBudgetUsage(): number | undefined {
-    if (this.budgetCostUsd === undefined) return undefined;
-    return this.budgetCostUsd > 0 ? this.cumulativeCostUsd / this.budgetCostUsd : 0;
+    if (this.budgetCostUsd === undefined) return undefined
+    return this.budgetCostUsd > 0 ? this.cumulativeCostUsd / this.budgetCostUsd : 0
   }
 
   /** 平均每轮 token 数 */
   averageTokensPerTurn(): number {
-    if (this.turns.length === 0) return 0;
-    return this.totalTokens / this.turns.length;
+    if (this.turns.length === 0) return 0
+    return this.totalTokens / this.turns.length
   }
 
   /** 最近一轮记录(无记录时 undefined) */
   lastTurn(): TurnUsage | undefined {
-    return this.turns.length > 0 ? this.turns[this.turns.length - 1] : undefined;
+    return this.turns.length > 0 ? this.turns[this.turns.length - 1] : undefined
   }
 
   /**
@@ -228,15 +218,15 @@ export class UsageLedger {
       usageRatio: contextLimit > 0 ? this.totalTokens / contextLimit : 0,
       isOverTokenBudget: this.isOverTokenBudget(),
       isOverCostBudget: this.isOverCostBudget(),
-    };
+    }
   }
 
   /** 重置账本(清空所有记录) */
   reset(): void {
-    this.turns.length = 0;
-    this.cumulativePromptTokens = 0;
-    this.cumulativeCompletionTokens = 0;
-    this.cumulativeCostUsd = 0;
+    this.turns.length = 0
+    this.cumulativePromptTokens = 0
+    this.cumulativeCompletionTokens = 0
+    this.cumulativeCostUsd = 0
   }
 }
 
@@ -251,9 +241,9 @@ export class UsageLedger {
 /** CLI 专用压缩选项(扩展共享包 RatioCompressionOptions,增加 workspacePath/sessionId 用于 hook 透传) */
 interface CLICompressionOptions extends RatioCompressionOptions {
   /** 工作区路径(透传给 preCompact/postCompact hook 上下文) */
-  workspacePath?: string;
+  workspacePath?: string
   /** 会话 ID(透传给 preCompact/postCompact hook 上下文) */
-  sessionId?: string;
+  sessionId?: string
 }
 
 /**
@@ -275,7 +265,7 @@ export function compressContextIfNeeded(
         workspacePath: opts.workspacePath,
         sessionId: opts.sessionId,
         compactedTokensBefore,
-      });
+      })
     },
     postCompact: ({ compactedTokensBefore, compactedTokensAfter }) => {
       void runHook('postCompact', {
@@ -283,10 +273,10 @@ export function compressContextIfNeeded(
         sessionId: opts.sessionId,
         compactedTokensBefore,
         compactedTokensAfter,
-      });
+      })
     },
-  };
-  return _compressContextIfNeeded(messages, opts, hooks);
+  }
+  return _compressContextIfNeeded(messages, opts, hooks)
 }
 
 /**
@@ -297,9 +287,9 @@ export function compressContextIfNeeded(
  * 会让压缩要么永不触发、要么每轮触发,而账面看不出是配置写错了。
  */
 export function measuredCompactRatio(value: number | null | undefined): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  if (value <= 0 || value > 1) return null;
-  return value;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  if (value <= 0 || value > 1) return null
+  return value
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

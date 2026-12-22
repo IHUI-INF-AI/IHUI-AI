@@ -245,7 +245,7 @@ export async function updateUserStatus(id: string, status: number): Promise<void
 // 部门 CRUD
 // =============================================================================
 
-export interface FindDepartmentsOpts {
+interface FindDepartmentsOpts {
   pid?: string | null
   companyId?: number
 }
@@ -276,7 +276,7 @@ export async function findDepartmentById(id: string): Promise<Department | undef
   return rows[0]
 }
 
-export interface CreateDepartmentInput {
+interface CreateDepartmentInput {
   name: string
   pid?: string | null
   companyId?: number
@@ -298,7 +298,7 @@ export async function createDepartment(data: CreateDepartmentInput): Promise<Dep
   return row
 }
 
-export interface UpdateDepartmentInput {
+interface UpdateDepartmentInput {
   name?: string
   pid?: string | null
   companyId?: number
@@ -384,7 +384,7 @@ export async function deleteUserCertificate(id: string): Promise<string[]> {
 // 用户统计
 // =============================================================================
 
-export interface UserStatistics {
+interface UserStatistics {
   total: number
   active: number
   disabled: number

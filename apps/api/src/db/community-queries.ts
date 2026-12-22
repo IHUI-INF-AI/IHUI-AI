@@ -333,7 +333,7 @@ export async function findPostByIdForAdmin(id: string): Promise<CirclePost | und
   return rows[0]
 }
 
-export interface CreatePostInput {
+interface CreatePostInput {
   title: string
   content: string
   images?: string[] | null
@@ -366,7 +366,7 @@ export async function createPost(
   return row
 }
 
-export interface UpdatePostInput {
+interface UpdatePostInput {
   title?: string
   content?: string
   images?: string[] | null

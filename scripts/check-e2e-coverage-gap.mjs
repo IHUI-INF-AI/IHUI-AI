@@ -27,13 +27,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  Undetermined,
-  catBatch,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, listFaceFiles, readWorktreeFile } from './lib/face-reader.mjs'
 import {
   SOURCE_EXTS,
   classifyGapTier,
@@ -53,12 +47,12 @@ import {
 import { utcDayKey } from './lib/today.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO_ROOT = resolve(HERE, '..')
-export const SCOPE_REL = 'scripts/data/e2e-coverage-gap-scope.json'
+const REPO_ROOT = resolve(HERE, '..')
+const SCOPE_REL = 'scripts/data/e2e-coverage-gap-scope.json'
 const TAG = '[E2E 缺口]'
 const LIST_LIMIT = 20
 
-export function todayIso(now = new Date()) {
+function todayIso(now = new Date()) {
   return utcDayKey(now)
 }
 
@@ -69,7 +63,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
  * reason 是定向说明(≥8 字,裸白名单不算),reviewBy 到期即 exit 2 逼重审。
  * 任一行不合规 ⇒ 整份清单判死,不"跳过坏行继续跑"(那会把射程悄悄缩小)。
  */
-export function validateScope(doc, today = todayIso()) {
+function validateScope(doc, today = todayIso()) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
     throw new Undetermined(`射程清单根必须是对象,实得 ${Array.isArray(doc) ? '数组' : typeof doc}`)
   }
@@ -116,7 +110,7 @@ export function validateScope(doc, today = todayIso()) {
   return { roots, note: typeof doc._note === 'string' ? doc._note : '' }
 }
 
-export function loadScope(root = REPO_ROOT, today = todayIso()) {
+function loadScope(root = REPO_ROOT, today = todayIso()) {
   let text
   try {
     text = readFileSync(join(root, SCOPE_REL), 'utf8')
@@ -142,11 +136,11 @@ export function loadScope(root = REPO_ROOT, today = todayIso()) {
  * 规则⑤ 的证据取材:只有**限定式**测试(`x.<限定词>.test.*`)需要正文(判据层要核 import)。
  * 普通 `x.test.ts` 靠名字就成立,不必读 —— 只读这几十份,门的耗时不被测试面拖垮。
  */
-export function listQualifierTests(tests) {
+function listQualifierTests(tests) {
   return tests.filter((p) => isUnitTestFile(p) && testCoreOf(p).includes('.'))
 }
 
-export function collectFace(root, face, opts = {}) {
+function collectFace(root, face, opts = {}) {
   const roots = opts.roots ?? []
   const list = opts.listFiles ?? ((repoRoot, which) => listFaceFiles(repoRoot, which))
   let all
@@ -211,7 +205,7 @@ export function collectFace(root, face, opts = {}) {
   return { files, tests, testTexts, scanned: inRoots.length, sourceCount: sourceFiles.length }
 }
 
-export function evaluateFace(root, face, roots, opts = {}) {
+function evaluateFace(root, face, roots, opts = {}) {
   const collected = collectFace(root, face, { roots, ...opts })
   const result = findTestlessModules({
     files: collected.files,
@@ -229,7 +223,7 @@ export function evaluateFace(root, face, roots, opts = {}) {
  * 生成物类 undetermined(`blocks:false`)只点名不阻断 —— 否则 3 枚 `*.generated.ts`
  * 会让这道门恒红(§12e),而恒红门的唯一结局是逼人跳门。
  */
-export function judgeExit({ face, result, newGaps }) {
+function judgeExit({ face, result, newGaps }) {
   if (!face || !result) return 2
   if (result.scanned === 0) return 2
   if (result.modules === 0) return 2

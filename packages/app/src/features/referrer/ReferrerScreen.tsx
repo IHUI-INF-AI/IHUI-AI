@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { ReferrerInfo, ReferrerScreenProps } from '../../types'
+import type { ReferrerScreenProps } from '../../types'
 
 import {
   STROKE_WIDTH,
@@ -21,7 +21,6 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Button } from '@ihui/ui-native'
-export type { ReferrerInfo, ReferrerScreenProps }
 
 /**
  * 推荐人共享屏 — props 注入式跨端组件

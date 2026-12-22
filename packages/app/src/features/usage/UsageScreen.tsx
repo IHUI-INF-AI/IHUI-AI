@@ -27,7 +27,7 @@ import { cardSurface, ProgressBar } from '@ihui/ui-native'
  *  - 取数基址(WEB_BASE_URL → next rewrite → 8803)属平台差异,留 wrapper;
  *  - 文案:`usage.*` 业务键由共享层直接 `t()`(先例:PaymentScreen 的 `payment.*`)。
  */
-export interface UsageBreakdownRow {
+interface UsageBreakdownRow {
   input_tokens: number
   output_tokens: number
   total_tokens: number
@@ -58,7 +58,7 @@ export interface UsageQuota {
   usage_percent: number
 }
 
-export interface UsageScreenProps {
+interface UsageScreenProps {
   t: TFunction
   stats: UsageStats | null
   quota: UsageQuota | null
@@ -71,17 +71,13 @@ export interface UsageScreenProps {
 }
 
 /** Token 数量的人类可读形态(1.2M / 12.3K / 原值);两端共用同一档位。 */
-export function formatTokens(n: number): string {
+function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
   return String(n)
 }
 
 /** 进度条宽度百分比:钳到 2%~100%(0 也留 2% 让人看见轨道里有东西)。 */
-export function usageBarWidth(value: number, max: number): `${number}%` {
-  const v = max > 0 ? Math.round((value / max) * 100) : 0
-  return `${Math.max(2, Math.min(100, v))}%`
-}
 
 export function UsageScreen({
   t,

@@ -29,7 +29,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 /** 问答列表共享屏 — props 注入式跨端组件 */
-export type { AskListScreenProps }
 
 export function AskListScreen({
   t,

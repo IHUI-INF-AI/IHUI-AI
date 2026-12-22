@@ -43,7 +43,7 @@ import { pathToFileURL } from 'node:url'
 // 刻意**不**把上面的 corpus 扫描也迁过去:那一扫的是"本次要提交的在途内容",本门立项理由
 // 就是看见尚未入库的端口引用;迁移它等于换判据(守门 70/103 那条"改判据必须同批改口径")。
 // 2026-10-26 G-54:本门裸 git 派生(diff --cached / ls-files)一并收口到 gitRaw。
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 
 // 2026-09-23 加固:单文件字节上限 + git 调用超时。成因见 main() 内注释。
 const MAX_SCAN_BYTES = 2 * 1024 * 1024
@@ -59,7 +59,7 @@ const DOC_REL = 'docs/port-management.md'
  * 只认两种形态:`{port:8877}` 与 `{range:[8801,8809]}`(端点均为整数且区间 ≤1000)。
  * 其余(变量、字符串、倒序区间)一律返回 null 交上层点名 —— 判据不猜,更不"顺手放宽一档"。
  */
-export function expandRegisteredEntry(entry) {
+function expandRegisteredEntry(entry) {
   if (!entry || typeof entry !== 'object') return null
   if (Number.isInteger(entry.port)) return [entry.port]
   const r = entry.range
@@ -74,7 +74,7 @@ export function expandRegisteredEntry(entry) {
  * `problems` 非空 ⇒ 派生不出来,调用方必须判"无法判定",**禁止**回落成空集继续扫
  * (空集会让每一个 88xx 引用都变违规 —— 那是把尺子调成恒红,与恒红门同罪)。
  */
-export function deriveRegisteredPorts(reg) {
+function deriveRegisteredPorts(reg) {
   const problems = []
   const ports = new Set()
   const list = reg && Array.isArray(reg.registered_ports) ? reg.registered_ports : null
@@ -105,7 +105,7 @@ export function deriveRegisteredPorts(reg) {
  * 认 '8801'、'8822-8829'、'8840/8842-8849'、以及 Markdown 装饰(`~~删除线~~`/`` ` ``/粗体)包裹的形态;
  * '—' / '-' / '预留扩展' / 分隔行一律返回空数组(那不是端口)。
  */
-export function expandDocCell(cell) {
+function expandDocCell(cell) {
   const s = String(cell ?? '')
     .replace(/[*_`~]/g, '')
     .trim()
@@ -139,7 +139,7 @@ export function expandDocCell(cell) {
  * 数字都是叙述,把它们当登记表会造出满天假阳(本仓"注释里的形态不得判红"同一条禁令)。
  * 返回 {ports, rows, stoppedAtHeading}:rows=0 ⇒ 上层判"文档侧枚举为空",不记为通过。
  */
-export function parseDocPortTable(mdText) {
+function parseDocPortTable(mdText) {
   const lines = String(mdText ?? '').split(/\r?\n/)
   const ports = new Set()
   let rows = 0
@@ -165,7 +165,7 @@ export function parseDocPortTable(mdText) {
 }
 
 /** 纯函数:双向差集。两侧都是"排序后的整数数组",便于逐条点名而不是只报一个数。 */
-export function comparePortSets(docPorts, derivedPorts) {
+function comparePortSets(docPorts, derivedPorts) {
   const onlyDoc = [...docPorts].filter((p) => !derivedPorts.has(p)).sort((a, b) => a - b)
   const onlyDerived = [...derivedPorts].filter((p) => !docPorts.has(p)).sort((a, b) => a - b)
   return { onlyDoc, onlyDerived }
@@ -301,9 +301,6 @@ function isExemptPath(filePath) {
 
 /** 因"端口位置其实是正则字符类"而被跳过的引用数(判不了 ⇒ 如实报数,不静默丢掉)。 */
 let regexishSkipped = 0
-export function regexishSkippedCount() {
-  return regexishSkipped
-}
 
 /** 从文件内容中提取 localhost:PORT 引用 */
 function extractPortRefs(content) {
@@ -334,7 +331,7 @@ function extractPortRefs(content) {
  * 检查端口是否合规。`registered` 一律由调用方喂**派生集**(P0)——
  * 函数内不得再出现任何端口字面量集合,否则手抄清单会以"更近的默认值"形态重新长回来。
  */
-export function checkPort(port, registered) {
+function checkPort(port, registered) {
   if (registered.has(port)) {
     return { compliant: true, reason: '已注册 88xx' }
   }
@@ -360,19 +357,19 @@ export function checkPort(port, registered) {
 // ============================================================
 
 /** 结论行里如实报出取材面(与守门 36/124/93 同一条禁令:不得静默说用了哪个面)。 */
-export const FACE_TXT = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(逃生舱)' }
+const FACE_TXT = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(逃生舱)' }
 
 /**
  * 纯函数(argv → 面):两面旗同给 = 自相矛盾,由调用方判死。
  * 默认档判 HEAD,与 36/124/93/98 一致(共享工作树常年滞后 HEAD,按磁盘判会在恒红/假绿之间跳)。
  */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
 /**
  * 取两份登记表输入(注册表 JSON + docs §2),一律经统一取材层,取不到 ⇒ {ok:false,reason}。
  * root/face 都是入参:镜像测试因此能在临时 git 仓里造"索引≠磁盘"的现场,不依赖真仓瞬时状态。
  */
-export function readRegistryInputs(root, face) {
+function readRegistryInputs(root, face) {
   const rels = [REGISTRY_REL, DOC_REL]
   let texts
   try {
@@ -410,7 +407,7 @@ export function readRegistryInputs(root, face) {
  * 三态绝不并桶:derivedFail(派生不出来)/ undetermined(输入取不到)/ judged(真判过)。
  * 注册表解析失败**不回落**任何旧手抄表 —— 那是把"没判"写成"判过了"。
  */
-export function evaluateRegistryParity({ registryText, docText }) {
+function evaluateRegistryParity({ registryText, docText }) {
   const out = { status: 'judged', parityRed: false, lines: [] }
   let reg
   try {

@@ -44,7 +44,7 @@ export type StepResult =
   /** 失败但不阻断无关分支;`optional` 为 true 时下游按"跳过"处理而非失败。 */
   | { readonly ok: false; readonly error: string; readonly optional?: boolean };
 
-export type StepStatus = 'ok' | 'failed' | 'skipped' | 'cancelled';
+type StepStatus = 'ok' | 'failed' | 'skipped' | 'cancelled';
 
 interface StepOutcome {
   readonly id: string;

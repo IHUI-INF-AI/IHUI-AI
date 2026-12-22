@@ -177,11 +177,11 @@ const UNREACHABLE_TTL_MS = 24 * 60 * 60 * 1000
 // 台账落点必须可重定向(第 91 项实测教训):自检/镜像测试跑假 root,但**台账落点是真**的,
 // 一次夹具里的 EPERM 会写进生产台账 ⇒ 后续用例继承那条"实测不可建"而集体误红(§5 测试隔离)。
 // 默认值仍是生产路径,只在显式给了 opts.ledgerPath 或 env 时才改道。
-export function defaultLedgerPath() {
+function defaultLedgerPath() {
   return process.env.IHUI_C_ROOT_SEAL_LEDGER || UNREACHABLE_LEDGER
 }
 
-export function readUnreachableLedger(path = UNREACHABLE_LEDGER, nowMs = Date.now()) {
+function readUnreachableLedger(path = UNREACHABLE_LEDGER, nowMs = Date.now()) {
   const out = new Map()
   let raw
   try {
@@ -205,7 +205,7 @@ export function readUnreachableLedger(path = UNREACHABLE_LEDGER, nowMs = Date.no
   return out
 }
 
-export function recordUnreachable(name, code, path = UNREACHABLE_LEDGER, nowMs = Date.now()) {
+function recordUnreachable(name, code, path = UNREACHABLE_LEDGER, nowMs = Date.now()) {
   let prev = {}
   try {
     prev = JSON.parse(readFileSync(path, 'utf8')) || {}
@@ -223,7 +223,7 @@ export function recordUnreachable(name, code, path = UNREACHABLE_LEDGER, nowMs =
   }
 }
 
-export function clearUnreachable(name, path = UNREACHABLE_LEDGER) {
+function clearUnreachable(name, path = UNREACHABLE_LEDGER) {
   try {
     const prev = JSON.parse(readFileSync(path, 'utf8')) || {}
     if (!prev || typeof prev !== 'object' || !(name in prev)) return true
@@ -235,7 +235,6 @@ export function clearUnreachable(name, path = UNREACHABLE_LEDGER) {
     return false
   }
 }
-
 
 /**
  * 封口后给该 junction 的**链接本体**加 Hidden(用户 2026-09-24 拍板:"设隐藏,保留改道")。
@@ -322,7 +321,7 @@ function ensureHidden(link, dryRun) {
 }
 
 /** 父目录枚举结果(`lnk=Hidden, Directory, ReparsePoint` 这种行)→ 该项是否隐藏。纯函数。 */
-export function isHiddenInParentListing(lines, name) {
+function isHiddenInParentListing(lines, name) {
   for (const line of String(lines || '').split(/\r?\n/)) {
     const m = line.match(/^\s*(.+?)\s*=\s*(.+?)\s*$/)
     if (m && m[1].toLowerCase() === String(name).toLowerCase()) return /hidden/i.test(m[2])
@@ -340,7 +339,7 @@ export function isHiddenInParentListing(lines, name) {
  * 这批 junction 永判 FOREIGN-LINK ⇒ 恒红 + 自愈 touch-nothing 死锁(guardian 每轮 ⚠)。
  * 现 acceptableTargets 传"新旧两根"候选,匹配任一即 SEALED;真·别处才 FOREIGN-LINK。
  */
-export function classifyEntry({
+function classifyEntry({
   exists,
   unreadable,
   isLink,
@@ -371,7 +370,7 @@ export function classifyEntry({
 /** 搬迁过渡期的合法封口根候选:[新根 <repoRoot>/.DevEnv, 旧根 <盘>/DevEnv](去重)。
  *  新根优先(devEnvRoot 同一优先级):自愈真要新建/搬迁时仍落新根;旧根只用于"认账"
  *  —— 判现存 junction 是否合法,绝不往旧根新写。scratch 夹具形态与 devEnvRoot 同拒。 */
-export function devEnvTargetRoots(repoRoot = REPO) {
+function devEnvTargetRoots(repoRoot = REPO) {
   if (countScratchSegments(repoRoot) > 0)
     throw new Error(
       `devEnvTargetRoots 拒绝推导:仓库根在 scratch 夹具内(${repoRoot})—— 先修调用方 ROOT 推导`,

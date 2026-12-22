@@ -38,7 +38,7 @@ export const AUTH_FILE_BY_EDITION = {
   'workbuddy-ai': 'workbuddy-desktop-ai.info',
 }
 
-export class ExtractError extends Error {
+class ExtractError extends Error {
   constructor(message, code = 'extract-failed') {
     super(message)
     this.code = code
@@ -60,7 +60,7 @@ async function withTimeout(promise, ms, label) {
 }
 
 /** 从 CIM 行解析主进程(纯函数,便于测试主进程无 --user-data-dir 的真实形状) */
-export function resolveMainProcessesFromRows(rows) {
+function resolveMainProcessesFromRows(rows) {
   const list = (Array.isArray(rows) ? rows : [rows]).filter(
     (row) => Number.isInteger(Number(row?.ProcessId)) && Number(row.ProcessId) > 0,
   )
@@ -169,7 +169,7 @@ export function resolveEdition(userDataDir) {
  * 提取端与「一键切号」写回端必须同一条拼接:版本表若加档,两侧一起跟上,不许再抄第二份。
  * 未知版本 ⇒ 点名抛错,绝不把 undefined 拼进路径继续往下跑。
  */
-export function workbuddyAuthFilePath(edition) {
+function workbuddyAuthFilePath(edition) {
   const fileName = Object.prototype.hasOwnProperty.call(AUTH_FILE_BY_EDITION, edition)
     ? AUTH_FILE_BY_EDITION[edition]
     : null
@@ -202,7 +202,7 @@ function u32(n) {
 }
 
 /** sym-v1 / field 帧的 AAD(与 WorkBuddy app-lifetime-job 的实现逐字节同形) */
-export function buildFieldAad(keyId) {
+function buildFieldAad(keyId) {
   return Buffer.concat([
     Buffer.from('WB-AAD\0', 'ascii'),
     Buffer.from([1]),
@@ -272,7 +272,7 @@ export const WB_CREDENTIAL_PATHS = Object.freeze(['auth.accessToken', 'auth.refr
  * 收集原始树里 $wbEncrypted===1 节点的路径(2026-10-28 立,本机实测密封面稳定)。
  * 路径格式:点分 + 数组下标方括号,如 `auth.accessToken`、`accounts[0].nickname`。
  */
-export function collectSealedPaths(node, prefix = '', out = []) {
+function collectSealedPaths(node, prefix = '', out = []) {
   if (!node || typeof node !== 'object') return out
   if (node.$wbEncrypted === 1) {
     if (prefix) out.push(prefix)
@@ -336,7 +336,7 @@ function parseSealedPath(jsonPath) {
 }
 
 /** 按段取值:任一层不存在或类型对不上 ⇒ undefined(读侧要能判"这格没有",不抛)。 */
-export function getPathByJsonPath(node, jsonPath) {
+function getPathByJsonPath(node, jsonPath) {
   const segments = parseSealedPath(jsonPath)
   let cursor = node
   for (const seg of segments) {
@@ -352,7 +352,7 @@ export function getPathByJsonPath(node, jsonPath) {
  * 按段写值,返回根节点。中间层缺失时创建(数字段 ⇒ 数组,否则 ⇒ 对象);
  * 黑名单段在解析阶段就抛出 ⇒ 根节点一个键都不会被改动(越权用例断言的是副作用没发生)。
  */
-export function setPathByJsonPath(node, jsonPath, value) {
+function setPathByJsonPath(node, jsonPath, value) {
   const segments = parseSealedPath(jsonPath)
   if (node === null || typeof node !== 'object' || Array.isArray(node)) {
     throw new ExtractError(
@@ -384,7 +384,7 @@ export function setPathByJsonPath(node, jsonPath, value) {
  * 其余全部保留(nickname/phoneNumber 的明文值也留着 —— 入池后随 secretsEnc 加密存储)。
  * 非对象入参返回 null。
  */
-export function buildSessionTemplate(decryptedTree) {
+function buildSessionTemplate(decryptedTree) {
   if (!decryptedTree || typeof decryptedTree !== 'object' || Array.isArray(decryptedTree))
     return null
   const clone = JSON.parse(JSON.stringify(decryptedTree))
@@ -537,7 +537,7 @@ function decodeJwtClaims(token) {
  *     ① 对真票恒不可得 ⇒ AI 版历史上必然全部 realm-undetermined(能力断裂,不是票坏)。
  * 两臂都拿不到 ⇒ 照旧拒(§0.3,"拿不到域"绝不静默放行)。
  */
-export function assertRealmMatchesEdition(edition, claims, fallbackDomain = null) {
+function assertRealmMatchesEdition(edition, claims, fallbackDomain = null) {
   if (edition !== 'workbuddy-ai') return
   const data = claims && typeof claims === 'object' ? claims.data : undefined
   const domain =
@@ -555,14 +555,12 @@ export function assertRealmMatchesEdition(edition, claims, fallbackDomain = null
 
 import { fingerprintOf } from './auth-entry-fields.mjs'
 
-export { fingerprintOf }
-
 /**
  * 主进程候选消歧(纯函数,零 IO):单候选直取;多候选必须点名版本(IHUI_WB_EDITION/opts.edition)，
  * 点不动就抛 ambiguous-process(文案带实际版本清单,调用方一眼看得见撞了哪几版)。
  * 抛错返回值不区分 —— 一切"取不到"的出口都带原因(§0.3)。
  */
-export function chooseWorkbuddyMain(mains, wantEdition = null) {
+function chooseWorkbuddyMain(mains, wantEdition = null) {
   if (mains.length === 0) {
     throw new ExtractError(
       `未发现运行中的 WorkBuddy 主进程(探测面=${WB_EDITION_OPTIONS.map((k) => WB_EXE_BY_EDITION[k]).join('/')});请先启动并登录 WorkBuddy`,
@@ -587,7 +585,7 @@ export function chooseWorkbuddyMain(mains, wantEdition = null) {
  * 其次昵称,最后 `workbuddy-<uid 前 8>`。Keycloak JWT 的 preferred_username 即注册手机号
  * 全号;昵称/脱敏值不得当统一名。载荷名与 meta 名必须同源,故两处都调本函数。
  */
-export function workbuddyUnifiedName({ account, claims }) {
+function workbuddyUnifiedName({ account, claims }) {
   const nickname = typeof account.nickname === 'string' ? account.nickname : ''
   const pref = claims.preferred_username
   const phone = typeof pref === 'string' && /^1[3-9]\d{9}$/.test(pref) ? pref : ''
@@ -598,7 +596,7 @@ export function workbuddyUnifiedName({ account, claims }) {
  * 落库载荷单枚构造(2026-11-11 抽出纯函数,零 IO ⇒ 可离线测试):
  * 统一名 = 官方绑定手机号;域声明随行(见体内注)。edition 由调用方(已判定版本)显式传入。
  */
-export function buildWorkbuddyImportAccount({ account, claims, auth, token, refreshToken, edition }) {
+function buildWorkbuddyImportAccount({ account, claims, auth, token, refreshToken, edition }) {
   const { name } = workbuddyUnifiedName({ account, claims })
   // 域声明随行入池(2026-11-11 根治):池内 realm 的唯一取材是 extraMetadata.domain
   // (relay-pool-policy.domainKeyOfRow 与 workbuddy-adapter.resolveIdentity 同一把尺子),

@@ -17,7 +17,7 @@
 import { escapeRegExp as escapeRegex } from '@ihui/shared/utils/escape-regexp'
 import type { DefinitionEntry, ReferenceEntry, SymbolLocation } from './index.js'
 
-export interface ParseResult {
+interface ParseResult {
   definitions: DefinitionEntry[]
   references: ReferenceEntry[]
 }

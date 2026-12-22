@@ -56,7 +56,7 @@ export interface ImageTemplateItem {
   createdAtText: string
 }
 
-export interface ImageGenTemplatesScreenProps {
+interface ImageGenTemplatesScreenProps {
   t: TFunction
   /** 已按 activeCategory 过滤后的可见项 */
   items: ImageTemplateItem[]

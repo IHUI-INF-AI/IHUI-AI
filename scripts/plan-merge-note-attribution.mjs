@@ -43,7 +43,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DOC = 'PROJECT_PLAN.md'
 
 /** 一行携带的注记条数(非全局副本:带 g 的 .test() 会推进 lastIndex,第二次调用就漏判)。 */
-export function occOfLine(line) {
+function occOfLine(line) {
   const re = new RegExp(MERGE_NOTE_RE.source, 'g')
   let n = 0
   while (re.exec(line) !== null) n++
@@ -51,7 +51,7 @@ export function occOfLine(line) {
 }
 
 /** 面文本 -> (行文本 => 注记 occurrence 总数 = 副本数 × 每行条数)。 */
-export function noteTotals(text) {
+function noteTotals(text) {
   const m = new Map()
   for (const l of String(text).split('\n')) {
     const o = occOfLine(l)
@@ -64,7 +64,7 @@ export function noteTotals(text) {
  * 逐份归因:缺口优先记给「占位代表」,再记给「本侧相对基底自缩」,余下才是真丢。
  * 顺序有语义:同一份缺口两种解释同时成立时,占位代表是**更强的证据**(有文件可查)。
  */
-export function classifyGap({ tBase, tOurs, tTheirs, tMerged, suppress, occPerLine = occOfLine }) {
+function classifyGap({ tBase, tOurs, tTheirs, tMerged, suppress, occPerLine = occOfLine }) {
   const out = { placeholder: 0, ownShrink: 0, realLoss: 0, rows: [] }
   for (const l of new Set([...tBase.keys(), ...tOurs.keys(), ...tTheirs.keys()])) {
     const have = tMerged.get(l) || 0
@@ -117,7 +117,7 @@ function remoteMain() {
   }
 }
 
-export function run({ base, ours, theirs, max = 20 } = {}) {
+function run({ base, ours, theirs, max = 20 } = {}) {
   const B = base || gitMergeBase(ours, theirs)
   if (!B || !ours || !theirs) return { verdict: 'undetermined', reason: `三面 sha 取不到 base=${B} ours=${ours} theirs=${theirs}` }
   const bt = gitShow(B, DOC)
@@ -169,7 +169,7 @@ function gitMergeBase(ours, theirs) {
   }
 }
 
-export function formatReport(res) {
+function formatReport(res) {
   if (res.verdict === 'undetermined') return `⚪ 未判定:${res.reason}\n(本器拒绝把"没量到"写成"没问题",也不写成"有问题")`
   const L = []
   const t = res.totals
@@ -191,7 +191,7 @@ export function formatReport(res) {
   return L.join('\n')
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const o = { json: false, selfTest: false, max: 20 }
   const val = (name, a, i) => (a.includes('=') ? a.slice(name.length + 1) : argv[++i])
   for (let i = 0; i < argv.length; i++) {
@@ -207,7 +207,7 @@ export function parseArgs(argv) {
 }
 
 /** 构造面自证:三型缺口各必须落在自己的桶里,且"真丢"那一型不许被前两种吃掉。 */
-export function selfTest() {
+function selfTest() {
   const notes = (s) => `〔【归并】${s} 落账:复测 2026-09-29〕`
   const mk = (line, copies) => Array(copies).fill(line).join('\n')
   const A = notes('A自缩'),
@@ -270,5 +270,5 @@ function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) main()
 
-export const __test__ = { occOfLine, noteTotals, classifyGap, selfTest, parseArgs, run }
+const __test__ = { occOfLine, noteTotals, classifyGap, selfTest, parseArgs, run }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

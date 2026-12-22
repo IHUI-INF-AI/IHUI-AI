@@ -69,14 +69,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import {
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-  listFacePathsFor,
-} from './lib/face-reader.mjs'
+import { gitRaw, listFacePathsFor } from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
@@ -92,7 +85,7 @@ const EXEMPT_CLOSER = /^[\s*/{}-]+$/
  * 守门 102 记过同一型:标记后面只跟注释的闭合符时,那行曾被读成"带了原因",于是一行免检。
  * (AGENTS §守门速查同条另记了一次同款自咬:注释里原样写出那两个字符会先把注释自己关掉。)
  */
-export function exemptReason(line) {
+function exemptReason(line) {
   const m = EXEMPT.exec(line || '')
   if (!m) return false
   const reason = m[1]
@@ -134,7 +127,7 @@ function tagPresent(text, name) {
  * 不解析 `as` 别名就会漏判真站点(HEAD 面 5 处全部写成 `X as SharedX`)。
  * 命名空间导入 / 默认导入形态解不出具名符号 ⇒ 交调用方计"未判定",不静默算"没有"。
  */
-export function parseSharedImports(text) {
+function parseSharedImports(text) {
   const out = []
   const RE = /import\s+(type\s+)?\{([^}]*)\}\s+from\s*['"]([^'"]+)['"]/g
   for (const m of text.matchAll(RE)) {
@@ -156,7 +149,7 @@ export function parseSharedImports(text) {
 }
 
 /** NavBar 的本地绑定名(含 `import NavBar from` / `import { NavBar as X }` 两种形态) */
-export function parseNavBarBindings(text) {
+function parseNavBarBindings(text) {
   const names = new Set()
   let unparsed = false
   const RE = /import\s+([\s\S]*?)\s+from\s*['"]([^'"]+)['"]/g
@@ -185,7 +178,7 @@ export function parseNavBarBindings(text) {
  *   · 先撞到 `return` 或窗口起点 ⇒ plain(挂在顶层返回的 JSX 上)
  * 判不出来一律 'unknown' 并计入未判定 —— 把"看不见"写成"没问题"是本仓最高频的失效型。
  */
-export function renderGuard(masked, pos) {
+function renderGuard(masked, pos) {
   const start = Math.max(0, pos - GUARD_WINDOW)
   let depth = 0
   for (let i = pos - 1; i >= start; i--) {
@@ -217,7 +210,7 @@ export function renderGuard(masked, pos) {
  * 泛化成"/header/i"会把 `headerRow` / `cardHeader` 这类样式键与元素名一并认作通道,
  * 于是通道族清单变成一张什么都能对上的噪声表 —— 判据失去区分力还一路报绿。
  */
-export function isChannelName(name) {
+function isChannelName(name) {
   if (EXTRA_CHANNELS.includes(name)) return 'extra'
   if (HIDE_CHANNEL.test(name)) return 'hide'
   if (SHOW_CHANNEL.test(name)) return 'show'
@@ -226,12 +219,12 @@ export function isChannelName(name) {
 }
 
 /** 共享屏是否自带页头(实测形态 = 渲染 HEADER_MARK) */
-export function selfHeader(masked) {
+function selfHeader(masked) {
   return tagPresent(masked, HEADER_MARK)
 }
 
 /** 从 `<Alias` 起读到该**开标签**的 `>`(深度 0,跳过 `{}`/`()`/`[]` 里的嵌套) */
-export function readTagRegion(masked, start) {
+function readTagRegion(masked, start) {
   let depth = 0
   for (let i = start; i < masked.length; i++) {
     const c = masked[i]
@@ -262,7 +255,7 @@ function matchBrace(text, openIdx) {
  * 当成了属性名,并把 `renderHeader` 整条截丢 ⇒ 假阳)。
  * @returns {{attrs:Map<string,{kind:string,value:string|null}>, spreads:string[]}}
  */
-export function parseTagAttrs(region) {
+function parseTagAttrs(region) {
   const attrs = new Map()
   const spreads = []
   let i = region.search(/[\s\n]/)
@@ -322,7 +315,7 @@ export function parseTagAttrs(region) {
 }
 
 /** 调用点:找到 `<alias` 开标签并解析它的属性区;取不到 ⇒ null(由调用方计未判定) */
-export function callSiteAttrs(masked, aliasName) {
+function callSiteAttrs(masked, aliasName) {
   const RE = tagRe(aliasName)
   const m = RE.exec(masked)
   if (!m) return null
@@ -338,7 +331,7 @@ export function callSiteAttrs(masked, aliasName) {
  * 依据:共享屏的抑制通道可以经展开对象传进来,只看字面属性会把真抑制判成违规;
  * 而"顺手改成不猜"会把真违规判成抑制 —— 所以取不到时要如实点名。
  */
-export function resolveObjectKeys(masked, objName) {
+function resolveObjectKeys(masked, objName) {
   const RE = new RegExp(
     '(?:const|let|var)\\s+' + objName + '\\b[^=]*=\\s*(?:[A-Za-z_$][\\w$<>,\\[\\]\\s|&]*\\s*)?\\{',
   )
@@ -366,7 +359,7 @@ export function resolveObjectKeys(masked, objName) {
  * 时,它并没有接受这个 prop —— 那正是"看起来有、其实没装车"那一型,判成已声明就等于把真违规
  * 洗成抑制(失效方向必须是"多要一次说明",不能是"多放一次跳门")。
  */
-export function channelDeclared(sharedText, name) {
+function channelDeclared(sharedText, name) {
   const N = name.replace(/[$]/g, '\\$')
   if (new RegExp('^\\s*' + N + '\\s*\\??\\s*[:=,]', 'm').test(sharedText)) return true
   const SIG = /(?:function\s+[A-Za-z_$][\w$]*|[A-Za-z_$][\w$]*\s*=\s*)\(\s*\{([\s\S]{0,1200}?)\}/g
@@ -382,7 +375,7 @@ export function channelDeclared(sharedText, name) {
  * 三种真实形态(2026-09-27 现读 HEAD):
  *   `{hideHeader ? null : (页头)}` / `{renderHeader ? renderHeader() : <BackChevron/>}` / `if (nestedInScrollView) { … }`
  */
-export function channelHonored(sharedText, name) {
+function channelHonored(sharedText, name) {
   const N = name.replace(/[$]/g, '\\$')
   const READ = new RegExp(
     '(?:if\\s*\\(\\s*!?\\s*' + N + '\\b|!' + N + '\\b|' + N + '\\s*(?:\\?|&&|\\|\\||===|!==|\\())',
@@ -391,7 +384,7 @@ export function channelHonored(sharedText, name) {
 }
 
 /** `export function X(` / `export const X =` 形态的定义位;返回 symbol → [文件] */
-export function buildSymbolIndex(files) {
+function buildSymbolIndex(files) {
   const idx = new Map()
   for (const [rel, text] of files) {
     if (!text) continue
@@ -423,7 +416,7 @@ function boolOf(attr) {
  * NewsScreen→SquareScreen 传 `hideHeader`、ShareScreen 传 `renderHeader`。
  * @returns {{suppressed:string[], noop:Array<{name:string,reason:string}>, undetermined:string[]}}
  */
-export function evaluateChannels({ attrs, spreads, rnMasked, sharedMasked }) {
+function evaluateChannels({ attrs, spreads, rnMasked, sharedMasked }) {
   const suppressed = []
   const noop = []
   const undetermined = []
@@ -467,7 +460,7 @@ export function evaluateChannels({ attrs, spreads, rnMasked, sharedMasked }) {
  * @param rnMasked 遮罩面(命中判据走这一面)
  * @param symbolIndex buildSymbolIndex 的产物(共享侧,同面同轮)
  */
-export function auditRnFile({ file, rnText, rnMasked, symbolIndex }) {
+function auditRnFile({ file, rnText, rnMasked, symbolIndex }) {
   const hits = []
   const undetermined = []
   const usedChannels = new Set()
@@ -601,7 +594,6 @@ function stagedRnChanged(prefix) {
   return changed
 }
 
-
 /** 现读共享包所在的目录(包名 → 仓内路径),不把 `packages/app` 写死成第二份真相 */
 function sharedPackageRoot(face) {
   const manifests = listFacePaths(face, 'packages')
@@ -700,7 +692,7 @@ function collect(face, onlyRn) {
  * 纯函数:把"本轮计数"与"HEAD 锚点计数"折成红名单(锚点恒为该文件 HEAD 自身存量,
  * 绝不来自基线 JSON —— 静态清单会被一次整文件回退带旧,把修法本身判成违规,守门 77 那一课)。
  */
-export function decideRed(currentByFile, headByFile) {
+function decideRed(currentByFile, headByFile) {
   const red = []
   for (const [f, n] of [...currentByFile].sort()) {
     const cap = headByFile.get(f) || 0
@@ -710,12 +702,12 @@ export function decideRed(currentByFile, headByFile) {
 }
 
 /** 纯函数:DH1 失明判据 —— 只有"本面存在双层候选 **且** 通道族整族不可用"才判红 */
-export function decideBlind({ violationCount, honoredChannels, undeclaredChannelHits }) {
+function decideBlind({ violationCount, honoredChannels, undeclaredChannelHits }) {
   const familyGone = honoredChannels.length === 0
   return familyGone && (violationCount > 0 || undeclaredChannelHits > 0)
 }
 
-export function analyze(face, opts = {}) {
+function analyze(face, opts = {}) {
   const cur = collect(face, opts.files)
   const head = face === 'head' ? cur : collect('head', opts.files)
   const byFile = (c) => {

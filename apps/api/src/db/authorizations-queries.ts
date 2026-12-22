@@ -7,7 +7,7 @@ import { db } from './index.js'
 import { refreshTokens } from '@ihui/database'
 
 /** 活跃会话信息(不含 token 字段,避免泄露 refresh token)。 */
-export interface SessionInfo {
+interface SessionInfo {
   id: string
   createdAt: Date | null
   expiresAt: Date | null

@@ -38,7 +38,7 @@ const RUM_MAX_REQUEST_FAILURE_KEYS = 20
 /** 已记录完成的 messageId 上限：只做幂等去重，不做历史归档。 */
 const RUM_MAX_COMPLETION_KEYS = 200
 
-export type RumEventName =
+type RumEventName =
   | 'rum_app_start'
   | 'rum_ai_ttft'
   | 'rum_ai_stream_done'
@@ -68,7 +68,7 @@ export interface RumCollectorOptions {
   sampler?: RumSampler
 }
 
-export interface RumCollectorStats {
+interface RumCollectorStats {
   buffered: number
   sent: number
   sampledOut: number

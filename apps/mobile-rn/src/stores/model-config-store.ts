@@ -19,7 +19,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 
 import type { ModelConfigOverrideKey, ModelConfigOverrides } from '../lib/model-config'
 
-export const MODEL_CONFIG_STORAGE_KEY = 'ihui-model-config-v1'
+const MODEL_CONFIG_STORAGE_KEY = 'ihui-model-config-v1'
 
 type ParamValue = number | string | undefined
 

@@ -120,7 +120,7 @@ export function judgeLandingText(relPath, text) {
 }
 
 /** 一条 must-block 的可读点名(文件 + 行号区间 + 标记原文)。 */
-export function formatBlockRow(relPath, r) {
+function formatBlockRow(relPath, r) {
   const where = r.sepLine ? `${r.startLine}–${r.endLine}(分隔行 ${r.sepLine})` : `${r.startLine}–${r.endLine}`
   return (
     `${relPath}:${where} 冲突标记区(${r.type}) ⇒ 拒绝落地 —— ` +
@@ -130,7 +130,7 @@ export function formatBlockRow(relPath, r) {
 }
 
 /** 一条 strippable 的建议行(建议摘除,不拦)。 */
-export function formatStripAdvice(relPath, r) {
+function formatStripAdvice(relPath, r) {
   return (
     `${relPath}:${r.startLine}–${r.endLine} 空冲突区(两侧零正文)⇒ 建议摘除三行标记` +
     `(摘掉不丢内容);本判据不拦落地`

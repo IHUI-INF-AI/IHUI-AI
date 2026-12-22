@@ -26,7 +26,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, Loading, Refreshable, badgeTextStyle } from '@ihui/ui-native'
 /** 直播屏/Props 类型 re-export(单一来源 @ihui/types) */
-export type { LiveScreenItem, LiveScreenProps }
 
 type LiveStatusKey = 'live.ongoing' | 'live.upcoming' | 'live.ended'
 

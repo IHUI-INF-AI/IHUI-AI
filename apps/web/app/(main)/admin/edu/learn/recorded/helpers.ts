@@ -8,7 +8,6 @@ import type { CForm, Video } from './types'
 export const PAGE_SIZE = 10
 export const PERM = 'course:coursevideo:'
 export const API = '/api/admin/zhs-legacy/videos'
-export const LEVEL_TEXT = ['level.0', 'level.1', 'level.2']
 
 /**
  * 录播课等级 i18n key 静态映射表(数字枚值 0/1/2):level.${num} — 用于消除 `t(\`level.${var}\`)` 动态拼接

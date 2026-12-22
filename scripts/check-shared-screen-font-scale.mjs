@@ -26,7 +26,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const DEFAULT_APP = resolve(ROOT, 'packages/app/src')
 
-export const MIN_MULTIPLIER = 2.0
+const MIN_MULTIPLIER = 2.0
 
 function walkTsx(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -46,7 +46,7 @@ function walkTsx(dir, out = []) {
  * @param {{ appRoot?: string }} [opts]
  * @returns {{ ok: boolean, error?: string, cap?: number, optOuts?: number, violations?: object[] }}
  */
-export function checkFontScale(opts = {}) {
+function checkFontScale(opts = {}) {
   const appRoot = opts.appRoot ?? DEFAULT_APP
   const moreLink = join(appRoot, 'components', 'MoreLink.tsx')
   let capSource

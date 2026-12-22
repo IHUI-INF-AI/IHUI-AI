@@ -53,14 +53,23 @@ const GATE_FILE_RE = /^scripts\/(?:check|scan|guard|verify)-[^/]+\.mjs$/
 const TRAILER_RE = /^[ \t]*Gate-Owner:[ \t]*(.+?)[ \t]*$/gm
 
 function parseArgs(argv) {
-  const opts = { commit: 'HEAD', staged: false, json: false, message: null, messageFile: null, registry: REGISTRY_PATH }
+  const opts = {
+    commit: 'HEAD',
+    staged: false,
+    json: false,
+    message: null,
+    messageFile: null,
+    registry: REGISTRY_PATH,
+  }
   for (const a of argv) {
     if (a === '--staged') opts.staged = true
     else if (a === '--json') opts.json = true
     else if (a.startsWith('--commit=')) opts.commit = a.slice('--commit='.length)
     else if (a.startsWith('--message=')) opts.message = a.slice('--message='.length)
-    else if (a.startsWith('--message-file=')) opts.messageFile = resolve(process.cwd(), a.slice('--message-file='.length))
-    else if (a.startsWith('--registry=')) opts.registry = resolve(process.cwd(), a.slice('--registry='.length))
+    else if (a.startsWith('--message-file='))
+      opts.messageFile = resolve(process.cwd(), a.slice('--message-file='.length))
+    else if (a.startsWith('--registry='))
+      opts.registry = resolve(process.cwd(), a.slice('--registry='.length))
     else throw new Undetermined(`未知参数 ${a}`)
   }
   return opts
@@ -70,20 +79,32 @@ function loadRegistry(file) {
   try {
     const reg = JSON.parse(readFileSync(file, 'utf8'))
     if (!reg || typeof reg !== 'object') return { ok: false, error: '登记表不是对象' }
-    if (!reg.owners || typeof reg.owners !== 'object') return { ok: false, error: '登记表缺 owners 对象' }
-    if (!Array.isArray(reg.unowned)) return { ok: false, error: '登记表缺 unowned 数组(未登记的门必须显式列名)' }
+    if (!reg.owners || typeof reg.owners !== 'object')
+      return { ok: false, error: '登记表缺 owners 对象' }
+    if (!Array.isArray(reg.unowned))
+      return { ok: false, error: '登记表缺 unowned 数组(未登记的门必须显式列名)' }
     const owned = new Map()
     for (const [ownerId, meta] of Object.entries(reg.owners)) {
       const scripts = Array.isArray(meta?.scripts) ? meta.scripts : []
       for (const s of scripts) {
         const rel = `scripts/${s}`
-        if (owned.has(rel)) return { ok: false, error: `登记表一槽多账:${rel} 同时登记给 ${owned.get(rel)} 与 ${ownerId}` }
+        if (owned.has(rel))
+          return {
+            ok: false,
+            error: `登记表一槽多账:${rel} 同时登记给 ${owned.get(rel)} 与 ${ownerId}`,
+          }
         owned.set(rel, ownerId)
       }
     }
-    const unowned = new Set(reg.unowned.map((u) => (typeof u === 'string' ? u : u?.script)).filter(Boolean).map((s) => `scripts/${s}`))
+    const unowned = new Set(
+      reg.unowned
+        .map((u) => (typeof u === 'string' ? u : u?.script))
+        .filter(Boolean)
+        .map((s) => `scripts/${s}`),
+    )
     for (const rel of owned.keys()) {
-      if (unowned.has(rel)) return { ok: false, error: `登记表自相矛盾:${rel} 同时在 owners 与 unowned` }
+      if (unowned.has(rel))
+        return { ok: false, error: `登记表自相矛盾:${rel} 同时在 owners 与 unowned` }
     }
     return { ok: true, owned, unowned }
   } catch (e) {
@@ -120,7 +141,8 @@ function commitMessage({ staged, commit, message, messageFile }) {
   }
   if (staged) {
     const fallback = join(HERE, '..', '.git', 'COMMIT_EDITMSG')
-    if (!existsSync(fallback)) throw new Undetermined('--staged 模式缺提交信息(传 --message 或 --message-file)')
+    if (!existsSync(fallback))
+      throw new Undetermined('--staged 模式缺提交信息(传 --message 或 --message-file)')
     return readFileSync(fallback, 'utf8')
   }
   return gitRun(['log', '-1', '--format=%B', commit])
@@ -131,7 +153,11 @@ function declaredOwners(message) {
   TRAILER_RE.lastIndex = 0
   let m
   while ((m = TRAILER_RE.exec(message || '')) !== null) {
-    for (const part of m[1].split(/[,，;；]/).map((s) => s.trim()).filter(Boolean)) set.add(part)
+    for (const part of m[1]
+      .split(/[,，;；]/)
+      .map((s) => s.trim())
+      .filter(Boolean))
+      set.add(part)
   }
   return set
 }
@@ -152,7 +178,12 @@ export function judgeOwnerDeclarations({ changed, owned, unowned, message }) {
       else uncovered.push(rel)
       continue
     }
-    if (!declared.has(ownerId) && !declared.has(rel) && !declared.has(rel.replace(/^scripts\//, ''))) missing.push({ rel, ownerId })
+    if (
+      !declared.has(ownerId) &&
+      !declared.has(rel) &&
+      !declared.has(rel.replace(/^scripts\//, ''))
+    )
+      missing.push({ rel, ownerId })
   }
   return { missing, unownedChanged, uncovered, declared: [...declared] }
 }
@@ -198,7 +229,8 @@ function main() {
       `门属主声明:${summary.mode} 改门=${summary.changedGates} 已声明=${summary.declared.join(',') || '(无)'} ` +
         `缺声明=${summary.missing} 未登记属主=${summary.unownedChanged} 登记表未覆盖=${summary.uncovered}`,
     )
-    for (const m of r.missing) console.log(`  - ${m.rel} 属主=${m.ownerId},提交信息缺 \`Gate-Owner: ${m.ownerId}\``)
+    for (const m of r.missing)
+      console.log(`  - ${m.rel} 属主=${m.ownerId},提交信息缺 \`Gate-Owner: ${m.ownerId}\``)
     if (r.unownedChanged.length > 0) {
       console.log('改动了未登记属主的门(不判红;请人工在 scripts/data/gate-owners.json 补登记):')
       for (const s of r.unownedChanged) console.log(`  - ${s}`)
@@ -212,8 +244,9 @@ function main() {
   if (r.missing.length > 0 || r.uncovered.length > 0) process.exit(1)
 }
 
-const invokedDirectly = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const invokedDirectly =
+  process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (invokedDirectly) main()
 
-export { declaredOwners, loadRegistry }
+export { loadRegistry }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

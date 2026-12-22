@@ -32,9 +32,9 @@ import { gitRaw } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
-export const PLAN_REL = 'PROJECT_PLAN.md'
-export const DROP_REL = join('.ihui-agent', 'state', 'plan-row-drop.jsonl')
-export const SEAT = 'f12-banned-bucket-sweep'
+const PLAN_REL = 'PROJECT_PLAN.md'
+const DROP_REL = join('.ihui-agent', 'state', 'plan-row-drop.jsonl')
+const SEAT = 'f12-banned-bucket-sweep'
 
 // 判据延迟装载引用(镜像测试可注入替身;生产面 sweep() 首行装载)
 const judgesRef = { parseTaskRows: null, dispositionOfV2: null }
@@ -43,7 +43,7 @@ const judgesRef = { parseTaskRows: null, dispositionOfV2: null }
  * 纯判定:台账文本 + 侧车面 ⇒ 违禁未勾行清单。判据运行时取 judgesRef(由 sweep 装载,
  * 镜像测试可直接注入替身)——本函数零 IO、零 git 派生。
  */
-export function findBannedRows(content, fields) {
+function findBannedRows(content, fields) {
   const { parseTaskRows, dispositionOfV2 } = judgesRef
   if (typeof parseTaskRows !== 'function' || typeof dispositionOfV2 !== 'function')
     return { rows: [], undetermined: true, why: '判据未装载(judgesRef 空)' }
@@ -66,7 +66,7 @@ async function loadJudges() {
   return { readFieldsFace: pt.readFieldsFace }
 }
 
-export async function sweep({ apply = false, logger = console.log } = {}) {
+async function sweep({ apply = false, logger = console.log } = {}) {
   const { readFieldsFace } = await loadJudges()
   let text
   try {
@@ -150,7 +150,7 @@ function landViaObjectSpace(text) {
   return { ok: true, commit: m ? m[0].slice(0, 12) : null }
 }
 
-export function selfTest() {
+function selfTest() {
   let fails = 0
   const ok = makeFailRecorder(() => { fails++ })
   const T1 = '- [ ] **G-900 等条件**:等环境条件。'

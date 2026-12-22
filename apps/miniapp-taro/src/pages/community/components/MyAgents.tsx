@@ -26,7 +26,7 @@ interface MyAgent {
   agentId?: string
 }
 
-export interface MyAgentsProps {
+interface MyAgentsProps {
   myAgents: MyAgent[]
 }
 

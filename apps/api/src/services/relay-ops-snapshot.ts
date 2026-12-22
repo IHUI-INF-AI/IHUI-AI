@@ -34,7 +34,7 @@ import { sumRelayCostCentsSql } from './relay-cost.js'
 
 // ===== 类型(与 REST 响应逐字段一致) =====
 
-export interface RelayOpsChannelMember {
+interface RelayOpsChannelMember {
   memberId: string
   keyPoolId: string
   weight: number
@@ -49,7 +49,7 @@ export interface RelayOpsChannelMember {
   createdAt: Date | null
 }
 
-export interface RelayOpsGroupStat {
+interface RelayOpsGroupStat {
   group: {
     id: string
     name: string

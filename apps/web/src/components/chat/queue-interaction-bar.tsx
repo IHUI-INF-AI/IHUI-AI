@@ -62,7 +62,7 @@ export interface QueuedItemView {
   readonly text: string
 }
 
-export interface QueueInteractionBarProps {
+interface QueueInteractionBarProps {
   /** 待渲染的队列项(顺序即当前队列顺序;空 ⇒ 本条不渲染任何内容) */
   items: readonly QueuedItemView[]
   /** D69 排队交互许可判定结果(queueInteractionPerms 产出) */

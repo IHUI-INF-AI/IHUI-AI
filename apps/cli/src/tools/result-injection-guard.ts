@@ -163,7 +163,7 @@ function scanHiddenUnicode(text: string): InjectionSignal[] {
   return signals;
 }
 
-export interface ScanOptions {
+interface ScanOptions {
   /** 命中数量上限（防一份超大恶意文本把结果撑成一百条） */
   maxSignals?: number;
   /** 跳过水印剥离（测试与特殊通道用） */

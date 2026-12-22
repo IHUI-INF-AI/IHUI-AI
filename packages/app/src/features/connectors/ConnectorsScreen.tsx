@@ -71,7 +71,7 @@ export function canSyncConnector(item: ConnectorItem): boolean {
   return item.configured && item.enabled
 }
 
-export interface ConnectorsScreenProps {
+interface ConnectorsScreenProps {
   t: TFunction
   items: ConnectorItem[]
   loading: boolean

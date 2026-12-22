@@ -43,7 +43,7 @@ const GEOMETRY = StyleSheet.create({
 })
 const GLYPH = scrollJumpGlyphPx()
 
-export interface ScrollJumpButtonProps {
+interface ScrollJumpButtonProps {
   /** `top` = 回到顶部(chevron-up);`latest` = 跳到最新(chevron-down,上箭头的翻转)。只决定方向,不决定外观。 */
   direction: ScrollJumpDirection
   onPress: () => void

@@ -9,8 +9,6 @@ import type { OrderStatus, OrdersData } from './types'
 
 export const PAGE_SIZE = 20
 
-export { api }
-
 export function fetchOrders(params: {
   page: number
   status: string

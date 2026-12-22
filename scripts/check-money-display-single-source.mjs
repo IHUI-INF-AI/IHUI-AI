@@ -59,7 +59,7 @@ const ARROW_TYPED_RE = /(?:const|let)\s+(\w*(?:Yuan|yuan)\w*)\s*=\s*\(\s*\w+\s*:
 const FUNC_DEF_HEAD_RE = /function\s+(\w*(?:Yuan|yuan)\w*)\s*\(/
 const FIXED_TOWO_RE = /\/\s*100\s*\)?\s*\.\s*toFixed\(\s*2\s*\)|¥\$\{[^}]*\/\s*100[^}]*\}\$\{?[^}]*toFixed\(\s*2|¥\$\{formatPrice/
 
-export function findLocalCentsYuanFormats(src) {
+function findLocalCentsYuanFormats(src) {
   const hits = []
   const lines = src.split(/\r?\n/)
   for (let i = 0; i < lines.length; i++) {
@@ -82,7 +82,7 @@ export function findLocalCentsYuanFormats(src) {
 }
 
 /** 行内展示型分→元格式化(不含被点名定义行):M2 计数用。 */
-export function countInlineCentsFormats(src) {
+function countInlineCentsFormats(src) {
   let n = 0
   for (const line of src.split(/\r?\n/)) {
     if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue
@@ -119,7 +119,7 @@ function listScopeFiles(face) {
     .filter((s) => /\.(ts|tsx)$/.test(s) && !RE_TESTISH.test(s))
 }
 
-export function evaluate(files, anchorCounts = new Map()) {
+function evaluate(files, anchorCounts = new Map()) {
   const m1 = []
   const m2new = []
   let importer = 0
@@ -137,7 +137,7 @@ export function evaluate(files, anchorCounts = new Map()) {
   return { m1, m2new, importer }
 }
 
-export function selfTest() {
+function selfTest() {
   const fails = []
   const check = (n, c) => {
     if (!c) fails.push(n)

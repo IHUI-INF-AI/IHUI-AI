@@ -70,7 +70,7 @@ const lineText = (text, idx) => {
  * 命中行是否在循环体内。只用花括号深度做近似:诊断文案写「疑似」,
  * 不把启发式当成判据的一部分(判据仍是 bareGitCountOf / pathBoundGitCountOf / hasBatchCall)。
  */
-export function inLoopAt(text, idx) {
+function inLoopAt(text, idx) {
   const from = Math.max(0, idx - 1500)
   const win = text.slice(from, idx)
   const re = /(?:for\s*\(|for\s+(?:const|let|var)\s|while\s*\(|\.forEach\s*\(|\.map\s*\()/g
@@ -131,7 +131,7 @@ function callTextAt(text, idx) {
 }
 
 /** 型 A:裸 git 派生(入口与形态与 bareGitCountOf 完全同一把尺子,避免两处漂移)。 */
-export function detectBareGitSites(raw) {
+function detectBareGitSites(raw) {
   const text = hideComments(raw)
   const re = new RegExp(BARE_GIT_RE.source, 'g')
   const out = []
@@ -152,7 +152,7 @@ const PATH_BOUND_DECL_RE =
   /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=[^;\n]*['"]git(?:\.exe)?['"]\s*[;,)]?\s*$/gm
 
 /** 型 B:常量绑裸 git,之后当派生首参用(两条同时成立才算债,与原尺子逐字同口径)。 */
-export function detectPathBoundGitSites(raw) {
+function detectPathBoundGitSites(raw) {
   const text = hideComments(raw)
   const out = []
   for (const m of text.matchAll(new RegExp(PATH_BOUND_DECL_RE.source, 'gm'))) {
@@ -206,7 +206,7 @@ export function detectSites(kind, raw) {
 }
 
 /** 骨架:批量读正文。这是本仓处理「每文件一次 git 子进程」的标准形态。 */
-export const SKELETON_BATCH = `// ${HELP_IMPORT} 是 scripts/*.mjs 里的写法;模块本体 = ${HELP_MODULE}
+const SKELETON_BATCH = `// ${HELP_IMPORT} 是 scripts/*.mjs 里的写法;模块本体 = ${HELP_MODULE}
 import { listFaceFiles, catBatch } from '${HELP_IMPORT}'
 
 // ① 一次枚举(不要逐目录/逐文件起进程;路径清单与判据同面同轮)
@@ -224,7 +224,7 @@ for (const rel of rels) {
 }`
 
 /** 骨架:整面一次命令(状态/清单类),不要按文件循环调用。 */
-export const SKELETON_ONE_SHOT = `import { gitRaw } from '${HELP_IMPORT}'
+const SKELETON_ONE_SHOT = `import { gitRaw } from '${HELP_IMPORT}'
 
 // 一次取完整面,再按路径查表;不要 for (const rel of rels) { git status -- rel }
 const out = gitRaw(['status', '--porcelain', '-z'], root, { timeout: 120000 })
@@ -233,14 +233,14 @@ const statusOf = (rel) => entries.find((e) => e.slice(3) === rel) ?? null // nul
 // 取不到 ⇒ gitRaw 抛 Undetermined(带 status / stderr);不得 catch 成 null 再当「没有」`
 
 /** 骨架:单次命令/极少数必须拿二进制名的场景。 */
-export const SKELETON_GIT_RAW = `import { gitRaw, gitBinary } from '${HELP_IMPORT}'
+const SKELETON_GIT_RAW = `import { gitRaw, gitBinary } from '${HELP_IMPORT}'
 
 const out = gitRaw(['ls-files', '-z'], root, { timeout: 120000 })
 // 若确实需要二进制名(极少):const GIT = gitBinary()  // = resolveGitBin() || 'git',绝对路径优先
 // 不要写 const GIT = process.env.GIT_BIN || 'git'(兜底值仍是裸 'git',PATH 不通就静默失败)`
 
 /** 骨架:走到层里的 batch 出口(自拼那套 stdio/maxBuffer/头解析全部由层负责)。 */
-export const SKELETON_LAYER_BATCH = `import { catBatch, catBatchOids } from '${HELP_IMPORT}'
+const SKELETON_LAYER_BATCH = `import { catBatch, catBatchOids } from '${HELP_IMPORT}'
 
 const specs = ['HEAD:scripts/a.mjs', 'HEAD:scripts/b.mjs']
 const blobs = catBatch(root, specs, { maxBuffer: 1 << 28 }) // Map<spec, string|null>
@@ -287,7 +287,7 @@ function skeletonFor(kind, site) {
 }
 
 /** 单条命中的完整文案(file:line + 当前写法 + 为什么红 + 应改成 + 骨架)。 */
-export function formatSite(kind, file, site) {
+function formatSite(kind, file, site) {
   const lines = []
   const loop = kind === 'bareGit' && site.inLoop ? ' · 疑似在循环体内' : ''
   const verb = kind === 'bareGit' && site.verb ? ` · git ${site.verb}` : ''

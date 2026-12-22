@@ -27,7 +27,7 @@ const DARK_BLOCK_RE = /^\.dark\s*\{([\s\S]*?)^\}/m
 const DECL_RE = /^\s*(--[a-z0-9-]+)\s*:\s*([^;]+);/gim
 
 /** 生成器字段名 → tokens.css 变量名。改映射名必须同时改消费方。 */
-export const PALETTE_TOKEN_MAP = Object.freeze({
+const PALETTE_TOKEN_MAP = Object.freeze({
   bg: '--color-background',
   card: '--color-card',
   rail: '--color-brand-accent-light',
@@ -46,7 +46,7 @@ export const PALETTE_TOKEN_MAP = Object.freeze({
 })
 
 /** hsl(H S% L%) → #rrggbb;非 hsl 值原样返回(hex / rgba() 都是 tokens.css 里的合法形态)。 */
-export function normalizeColor(raw) {
+function normalizeColor(raw) {
   const v = String(raw).trim()
   const m = v.match(/^hsl\(\s*([\d.]+)\s+([\d.]+)%\s+([\d.]+)%\s*\)$/i)
   if (!m) {
@@ -76,7 +76,7 @@ export function normalizeColor(raw) {
 }
 
 /** 从一份 tokens.css 文本里解析 `.dark` 块的全部自定义属性声明。 */
-export function parseDarkDeclarations(src) {
+function parseDarkDeclarations(src) {
   const block = src.match(DARK_BLOCK_RE)
   if (!block) throw new Error('tokens.css 里找不到 .dark { … } 块,安装器色板未判定')
   const out = {}

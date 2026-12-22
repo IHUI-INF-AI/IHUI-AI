@@ -46,7 +46,7 @@ import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const TASK_NAME = 'IHUI-Pool-Sync'
 /** 本机重新提取兜底任务(2026-11-12 立)。命名沿用 IHUI-Pool-* 家族。 */
-export const REEXTRACT_TASK_NAME = 'IHUI-Pool-Local-Reextract'
+const REEXTRACT_TASK_NAME = 'IHUI-Pool-Local-Reextract'
 const SYNC_SCRIPT = path.join(ROOT, 'scripts', 'relay-account-pool-sync.mjs')
 const REEXTRACT_SCRIPT = path.join(ROOT, 'scripts', 'relay-account-local-reextract.mjs')
 const LOG_DIR = path.join(ROOT, '.tmp')
@@ -104,7 +104,7 @@ function parseArgs(argv) {
 }
 
 /** 跑一段 PowerShell(本机 schtasks.exe 被程序黑名单拦截,只能用 ScheduledTasks 模块)。 */
-export function ps(script) {
+function ps(script) {
   try {
     const out = execFileSync(
       resolvePowerShell(),
@@ -119,7 +119,7 @@ export function ps(script) {
   }
 }
 
-export const psQuote = quoteSingleLiteral
+const psQuote = quoteSingleLiteral
 
 /** engines 下限(与 package.json 的 `>=22.13.0` 同源判据:只看主版本,不复制具体补丁号)。 */
 const MIN_NODE_MAJOR = 22
@@ -138,7 +138,7 @@ const MIN_NODE_MAJOR = 22
  * 每个候选都必须真跑一次 `--version` 且主版本达 engines 下限 —— 存在但太老的 node 不能用,
  * 否则会把"能启动但语法不认"的失败引进任务里。
  */
-export function resolveStableNode() {
+function resolveStableNode() {
   const candidates = [
     { path: 'C:\\Program Files\\nodejs\\node.exe', source: '系统安装(nodejs 官方安装包)' },
     { path: path.join(process.env['LOCALAPPDATA'] ?? '', 'Programs', 'nodejs', 'node.exe'), source: '用户级安装' },

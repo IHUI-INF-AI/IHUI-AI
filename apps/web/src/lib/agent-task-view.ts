@@ -87,7 +87,7 @@ function stringField(record: Record<string, unknown> | null, keys: string[]): st
 }
 
 /** 只留路径最后一段，避免把 C:\Users\... 这种长路径塞进主视线。 */
-export function displayPath(path: string): string {
+function displayPath(path: string): string {
   const parts = path.split(/[\\/]/).filter(Boolean)
   return parts[parts.length - 1] ?? path
 }

@@ -12,7 +12,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
   LiveDetailChatStatus,
   LiveDetailChatMessage,
-  LiveDetailItem,
   LiveDetailScreenProps,
 } from '../../types'
 
@@ -40,7 +39,6 @@ import { badgeBox, Button, KeyboardAware, badgeTextStyle } from '@ihui/ui-native
  * 同屏两条返回键两个标题(守门 102 GA7 / 守门 145 DH2 判定型)。
  * onBack 仍留在 props 契约中(错误态按钮「返回」在用)。
  */
-export type { LiveDetailItem, LiveDetailChatMessage, LiveDetailChatStatus, LiveDetailScreenProps }
 
 /** 状态标签 i18n key 映射:connecting=连接中 / open=已连接 / reconnecting=重连中 / error=错误 / closed/idle=已断开 */
 function chatStatusLabelKey(status: LiveDetailChatStatus): string {
@@ -192,11 +190,7 @@ export function LiveDetailScreen({
               </View>
             </View>
           ) : (
-            <Button
-              variant="default"
-              onPress={onSubscribe}
-              disabled={subscribing}
-            >
+            <Button variant="default" onPress={onSubscribe} disabled={subscribing}>
               <Text style={styles.btnPrimaryText}>
                 {subscribing ? t('liveDetail.subscribing') : t('liveDetail.subscribe')}
               </Text>
@@ -255,11 +249,7 @@ export function LiveDetailScreen({
           returnKeyType="send"
           onSubmitEditing={onSend}
         />
-        <Button
-          variant="default"
-          onPress={onSend}
-          disabled={!input.trim() || !chatEnabled}
-        >
+        <Button variant="default" onPress={onSend} disabled={!input.trim() || !chatEnabled}>
           <Text style={styles.btnPrimaryText}>{t('liveDetail.chatSend')}</Text>
         </Button>
       </View>

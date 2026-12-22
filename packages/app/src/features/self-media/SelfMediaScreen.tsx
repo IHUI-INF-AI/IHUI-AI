@@ -42,10 +42,10 @@ import { PageShell } from '../../components/PageShell'
  * - i18n:全部复用 selfMedia 与 spec.empty 既有 key
  */
 
-export type SelfMediaTab = 'skills' | 'records' | 'wechat' | 'koubo'
+type SelfMediaTab = 'skills' | 'records' | 'wechat' | 'koubo'
 
 /** 技能展示项(结构对齐 @ihui/api-client SelfMediaSkill,wrapper 直接传入) */
-export interface SelfMediaSkillItem {
+interface SelfMediaSkillItem {
   id: string
   name: string
   description: string
@@ -61,7 +61,7 @@ export interface SelfMediaSkillItem {
 }
 
 /** 记录展示项(结构对齐 @ihui/api-client SelfMediaRecord 的展示子集,wrapper 直接传入) */
-export interface SelfMediaRecordItem {
+interface SelfMediaRecordItem {
   id: string
   title: string
   category: string
@@ -71,7 +71,7 @@ export interface SelfMediaRecordItem {
 }
 
 /** 技能调用结果(结构对齐 @ihui/api-client SelfMediaInvokeResult) */
-export interface SelfMediaResultItem {
+interface SelfMediaResultItem {
   skillId: string
   ok: boolean
   output: string
@@ -93,7 +93,7 @@ export interface SelfMediaChannelItem {
   createdAt?: string
 }
 
-export interface SelfMediaScreenProps {
+interface SelfMediaScreenProps {
   t: TFunction
   tab: SelfMediaTab
   skills: SelfMediaSkillItem[]

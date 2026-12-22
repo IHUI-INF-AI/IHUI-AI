@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * O20d 守门:配置表名存在性机械门(check-config-table-existence.mjs)
  *
@@ -58,7 +57,7 @@ const ENV_REL = 'apps/api/.env'
  * 存量幽灵表白名单(2026-09-23 首跑登记,只减不增)。
  * reason 记录失配成因与收敛路径;修复 capability-catalog.ts 后必须删除对应行。
  */
-export const KNOWN_GHOST_TABLES = {
+const KNOWN_GHOST_TABLES = {
   api_key_usage_windows: {
     reason: 'O20d 存量(计划已知):真实表为 key_rate_window_counts / api_key_minute_usage,改名后清单未跟上',
   },
@@ -66,14 +65,13 @@ export const KNOWN_GHOST_TABLES = {
 
 // ══════════════ 纯函数层(零副作用,经 __test__ 供 §22c 镜像测试直接 import) ══════════════
 
-
 /**
  * 从能力目录源码提取 COMPUTE_ALLOWED_TABLES 数组的字符串字面量。
  * 解析:定位 `export const COMPUTE_ALLOWED_TABLES = [`,从 `[` 起括号配平到闭合 `]`,
  * 再抓其中的 'xxx' 字面量(数组元素间夹 JSDoc 注释不影响)。
  * 返回 null = 数组不存在(结构被改坏),调用方按失败处理。
  */
-export function extractComputeAllowedTables(tsSource) {
+function extractComputeAllowedTables(tsSource) {
   const anchor = 'export const COMPUTE_ALLOWED_TABLES'
   const declAt = tsSource.indexOf(anchor)
   if (declAt === -1) return null
@@ -107,7 +105,7 @@ export function extractComputeAllowedTables(tsSource) {
  * "可被 SQL 触达的表",视图同面)。跨行写法(`pgTable(\n  'name',`)靠 \s* 兼容。
  * 动态名/变量名不在解析面内(宁漏不误报:漏抓少红,不产生假缺表)。
  */
-export function extractSchemaObjectNames(tsSource) {
+function extractSchemaObjectNames(tsSource) {
   const out = new Set()
   const RE = /\bpg(?:Table|View|MaterializedView)\s*\(\s*(['"`])([a-z][a-z0-9_]*)\1/g
   let m
@@ -116,7 +114,7 @@ export function extractSchemaObjectNames(tsSource) {
 }
 
 /** R1/R2 共用比对:清单中不存在于 schema 对象集合的表名。 */
-export function diffTablesAgainstSchema(allowedTables, schemaObjectNames) {
+function diffTablesAgainstSchema(allowedTables, schemaObjectNames) {
   const missing = []
   for (const t of allowedTables) {
     if (!schemaObjectNames.has(t)) missing.push(t)
@@ -125,7 +123,7 @@ export function diffTablesAgainstSchema(allowedTables, schemaObjectNames) {
 }
 
 /** 拆分 missing:存量白名单豁免(不计失败) vs 白名单外新增(新失配,failure)。 */
-export function splitMissingByWhitelist(missing) {
+function splitMissingByWhitelist(missing) {
   const whitelisted = missing.filter((t) => Boolean(KNOWN_GHOST_TABLES[t]))
   const fresh = missing.filter((t) => !KNOWN_GHOST_TABLES[t])
   return { whitelisted, fresh }
@@ -136,7 +134,7 @@ export function splitMissingByWhitelist(missing) {
  * 返回 null = 未定义(或定义为空)→ 调用方按"未覆盖"跳过,不猜测语义。
  * 非空 = 逗号分隔清单(剥引号/空白)。
  */
-export function parseEnvTableList(envText) {
+function parseEnvTableList(envText) {
   if (!envText) return null
   for (const rawLine of envText.split(/\r?\n/)) {
     const line = rawLine.trim()

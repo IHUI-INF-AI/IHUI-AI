@@ -40,7 +40,7 @@ export const SELF_INTEGRITY_SCOPE = Object.freeze([
 ])
 
 /** 只盯源码。同目录下的 .sql/.ps1 未跟踪件不在此列(它们不是运行时判据)。 */
-export const SELF_INTEGRITY_EXTENSIONS = Object.freeze(['.mjs'])
+const SELF_INTEGRITY_EXTENSIONS = Object.freeze(['.mjs'])
 
 /** 受管面是否覆盖某个仓库相对路径(调用方据此过滤 HEAD 清单)。 */
 export function coversPath(repoPath) {

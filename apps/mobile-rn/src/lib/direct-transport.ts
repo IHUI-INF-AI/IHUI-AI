@@ -20,7 +20,7 @@ import { API_BASE_URL, DIRECT_WEB_BASE_URL, WEB_BASE_URL } from './config'
 
 export const DIRECT_TRY_TIMEOUT_MS = 5_000
 /** 启动预热探活超时：确认设备能否直达国内入口，避免首个请求盲目等 5s。 */
-export const DIRECT_PROBE_TIMEOUT_MS = 2_000
+const DIRECT_PROBE_TIMEOUT_MS = 2_000
 export const DIRECT_RETRY_COOLDOWN_MS = 60_000
 const DIRECT_HEALTH_PATH = '/api/health'
 
@@ -229,7 +229,7 @@ export function directAssetBase(primaryBase: string): string {
 }
 
 /** 启动预热：异步探活直连入口，让首屏请求尽快进入“已确认可用”状态。 */
-export function warmUpDirectReachability(): void {
+function warmUpDirectReachability(): void {
   if (!DIRECT_WEB_BASE_URL) return
   void ensureDefaultDirectFetchFallback().probe()
 }

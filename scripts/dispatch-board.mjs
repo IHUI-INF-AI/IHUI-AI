@@ -56,7 +56,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
 
 /** 活文档与注册表这类"人人都要写"的文件:两张票同时点它 = 同一块地,哪怕业务代码不相交。 */
-export const HOT_FILES = Object.freeze([
+const HOT_FILES = Object.freeze([
   'PROJECT_PLAN.md',
   'AGENTS.md',
   'README.md',
@@ -70,13 +70,13 @@ export const HOT_FILES = Object.freeze([
 ])
 
 /** 盘容量地板(GB):低于此值不许派新席 —— 今天五席全死在这格上。 */
-export const DISK_FLOOR_GB_DEFAULT = 4
+const DISK_FLOOR_GB_DEFAULT = 4
 
 /** 唯一入口的超时:plan-tasks 单跑实测 2–4 分钟,短 timeout 会把"还在跑"读成"失败"。 */
-export const PLAN_TASKS_TIMEOUT_MS_DEFAULT = 15 * 60 * 1000
+const PLAN_TASKS_TIMEOUT_MS_DEFAULT = 15 * 60 * 1000
 
 /** 名额不足与外部声明的默认存活期:与超龄认领牌那把尺同量级(小时),写死了会长期占着别人的地。 */
-export const SEAT_CLAIM_TTL_MINUTES_DEFAULT = 90
+const SEAT_CLAIM_TTL_MINUTES_DEFAULT = 90
 
 /**
  * 席位作用域台账(仓内运行态,`.ihui-agent/*` 已被 gitignore ⇒ 不进任何审面)。
@@ -85,14 +85,14 @@ export const SEAT_CLAIM_TTL_MINUTES_DEFAULT = 90
  * 板子装载他席未过期的声明后,把它们**当作已占的地**排出去。
  * 过期即失效(不续租就是没在干),读不到 ⇒ 该维落未判定,不得当成"没有别席在飞"。
  */
-export const SEAT_LEDGER_REL = '.ihui-agent/state/seat-scopes.jsonl'
+const SEAT_LEDGER_REL = '.ihui-agent/state/seat-scopes.jsonl'
 
-export function seatLedgerPath(root) {
+function seatLedgerPath(root) {
   return path.join(root, SEAT_LEDGER_REL)
 }
 
 /** 装载席位声明。文件不存在/读不出 ⇒ null(调用方必须喊未判定,不得回落成空集)。 */
-export function loadSeatClaims(root, { nowMs = Date.now(), selfSeat = null } = {}) {
+function loadSeatClaims(root, { nowMs = Date.now(), selfSeat = null } = {}) {
   let text
   try {
     text = readFileSync(seatLedgerPath(root), 'utf8')
@@ -141,7 +141,7 @@ export function loadSeatClaims(root, { nowMs = Date.now(), selfSeat = null } = {
 }
 
 /** 追加一枚席位声明(只追加,不改别人的行;落地由调用方主席做)。 */
-export function appendSeatClaim(root, { seat, ticket = null, paths, ttlMinutes = SEAT_CLAIM_TTL_MINUTES_DEFAULT, nowIso = new Date().toISOString() }) {
+function appendSeatClaim(root, { seat, ticket = null, paths, ttlMinutes = SEAT_CLAIM_TTL_MINUTES_DEFAULT, nowIso = new Date().toISOString() }) {
   if (!seat || !Array.isArray(paths) || paths.length === 0) return { ok: false, reason: 'seat 与 paths(非空数组)都必给' }
   const rec = { at: nowIso, seat, ticket, paths: paths.map((p) => String(p).replace(/\/+$/, '')), ttlMinutes }
   try {
@@ -154,7 +154,7 @@ export function appendSeatClaim(root, { seat, ticket = null, paths, ttlMinutes =
 }
 
 /** 收席:按 seat 名把该席的行标 released(保留行与出处,不静默删证据)。 */
-export function releaseSeatClaims(root, { seat, nowIso = new Date().toISOString() }) {
+function releaseSeatClaims(root, { seat, nowIso = new Date().toISOString() }) {
   let text
   try {
     text = readFileSync(seatLedgerPath(root), 'utf8')
@@ -188,7 +188,7 @@ export function releaseSeatClaims(root, { seat, nowIso = new Date().toISOString(
 }
 
 /** 把已装载的声明摊平成"路径 → 席位",供冲突图当作已占的地。 */
-export function flattenSeatClaims(claims) {
+function flattenSeatClaims(claims) {
   const byPath = new Map()
   for (const c of claims || []) for (const p of c.paths) if (!byPath.has(p)) byPath.set(p, c.seat)
   return byPath
@@ -200,7 +200,7 @@ export function flattenSeatClaims(claims) {
  * 路径维看不见它。票号维才是"一枚票只能有一席在干"的直接判据(与 §1「认领即租约」同义,
  * 只是把租约从"必须写进活文档"降级成"席位之间当场可见",不占用他人处置权)。
  */
-export function flattenSeatTickets(claims) {
+function flattenSeatTickets(claims) {
   const byTicket = new Map()
   for (const c of claims || []) {
     if (!c.ticket) continue
@@ -209,7 +209,7 @@ export function flattenSeatTickets(claims) {
   return byTicket
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const issues = []
   let seats = 6
   let diskFloorGb = DISK_FLOOR_GB_DEFAULT
@@ -276,7 +276,7 @@ export function parseArgs(argv) {
 }
 
 /** 抽一台机的剩余空间。读不出 ⇒ null(调用方落未判定,不得拿 0 冒充"盘满"也不冒充"够")。 */
-export function freeGbOf(dir) {
+function freeGbOf(dir) {
   try {
     const st = statfsSync(dir)
     return (st.bsize * st.bavail) / 1024 ** 3
@@ -294,7 +294,7 @@ export function freeGbOf(dir) {
  *     · 段头没找到 ⇒ `ok:false`(调用方落未判定,不许读成"没活");
  *     · 段头宣告 N 行、实际抠到 M≠N ⇒ `shortfall:true`(同上,N 是段头自报的数)。
  */
-export function parseDispatchFace(stdout) {
+function parseDispatchFace(stdout) {
   const SECT = /^[\s]*[─-]{2,}\s*(\d+)\s*行\(判定面/
   const ROW = /^\s*L(\d+)\s+(\S.*)$/
   const lines = String(stdout).split(/\r?\n/)
@@ -313,7 +313,7 @@ export function parseDispatchFace(stdout) {
 }
 
 /** 兼容旧出口名(镜像与自检按这一档取行)。 */
-export function parseDispatchFaceLines(stdout) {
+function parseDispatchFaceLines(stdout) {
   return parseDispatchFace(stdout).rows
 }
 
@@ -322,7 +322,7 @@ function norm(s) {
 }
 
 /** 前缀核验:派单面那份是裁剪过的正文,与 HEAD 全文取公共前缀比,阈值 20 字(实测足够定位)。 */
-export function prefixMatches(clipped, raw, { min = 20 } = {}) {
+function prefixMatches(clipped, raw, { min = 20 } = {}) {
   const a = norm(clipped)
   const b = norm(raw)
   if (a.length < min || b.length < min) return false
@@ -333,13 +333,13 @@ export function prefixMatches(clipped, raw, { min = 20 } = {}) {
 }
 
 /** 抽成纯函数(可测):占位符路径(`<x>`、通配、含空白)不构成互斥凭据。 */
-export function splitConcretePaths(paths) {
+function splitConcretePaths(paths) {
   const isPh = (p) => /[<>|*?]/.test(p) || /\s/.test(p)
   return { concrete: paths.filter((p) => !isPh(p)), placeholder: paths.filter(isPh) }
 }
 
 /** 一行登记行的作用域:点名路径 ∪ 命中的热文件档(热文件之间互为冲突)。 */
-export function scopeOfRow(raw) {
+function scopeOfRow(raw) {
   const paths = []
   try {
     for (const [key, rec] of extractRefs(String(raw ?? ''), 'PROJECT_PLAN.md')) {
@@ -351,7 +351,7 @@ export function scopeOfRow(raw) {
   return { paths, extractFailed: false }
 }
 
-export function hotClassesOf(paths) {
+function hotClassesOf(paths) {
   const hits = []
   for (const p of paths) {
     const q = String(p).replace(/\/$/, '')
@@ -369,7 +369,7 @@ export function hotClassesOf(paths) {
  * **同目录不同文件不算冲突** —— 把它算成冲突会把可并发的票判成"排不进",那是"席位空转"的
  * 另一种成因(判据过严与判据过松都是缺陷,2026-10-27 自检抓到)。
  */
-export function buildWave(candidates, { maxSeats, externalClaims = new Map(), externalTickets = new Map() }) {
+function buildWave(candidates, { maxSeats, externalClaims = new Map(), externalTickets = new Map() }) {
   const normKey = (p) => String(p).replace(/\/+$/, '')
   const isUnder = (child, dir) => child.startsWith(`${dir}/`)
   const ext = [...externalClaims].map(([p, seat]) => ({ p: normKey(p), seat }))
@@ -437,7 +437,7 @@ export function buildWave(candidates, { maxSeats, externalClaims = new Map(), ex
 }
 
 /** 空转归因:排不进席位到底是"没活"还是"有活全被挡"。主席据此决定下一步,不许猜。 */
-export function spinVerdict({ dispatchFaceCount, waveCount, dropped, anchorMismatch }) {
+function spinVerdict({ dispatchFaceCount, waveCount, dropped, anchorMismatch }) {
   if (dispatchFaceCount === 0) return { state: 'idle-no-backlog', red: false }
   if (waveCount > 0) return { state: 'dispatchable', red: false }
   const blockedByOverlap = dropped.filter((d) => ['path-overlap', 'hot-file', 'held-by-seat', 'held-ticket-by-seat'].includes(d.why)).length
@@ -447,7 +447,7 @@ export function spinVerdict({ dispatchFaceCount, waveCount, dropped, anchorMisma
   return { state: 'idle-seats-exhausted', red: false }
 }
 
-export function readHeadPlan(root) {
+function readHeadPlan(root) {
   try {
     return { text: gitRaw(['show', 'HEAD:PROJECT_PLAN.md'], root), sha: headSha(root) }
   } catch (e) {
@@ -455,7 +455,7 @@ export function readHeadPlan(root) {
   }
 }
 
-export function headSha(root) {
+function headSha(root) {
   try {
     return gitRaw(['rev-parse', 'HEAD'], root).trim()
   } catch {
@@ -463,7 +463,7 @@ export function headSha(root) {
   }
 }
 
-export function runDispatchFace(root, timeoutMs) {
+function runDispatchFace(root, timeoutMs) {
   try {
     const out = execFileSync(
       process.execPath,
@@ -480,7 +480,7 @@ export function runDispatchFace(root, timeoutMs) {
  * 组装:派单面 → 落回 HEAD 全文 → 作用域/热文件/脏命中/租约 → wave + 空转归因。
  * 返回 { ok, undetermined?, reason?, board? } —— 判不出时**只**给原因,不编一张看起来完整的板。
  */
-export function buildBoard(root, opts = {}) {
+function buildBoard(root, opts = {}) {
   const {
     maxSeats = 6,
     diskFloorGb = DISK_FLOOR_GB_DEFAULT,
@@ -664,7 +664,7 @@ function selfTest() {
  * (共享索引被别人占着、safe-commit 必拒那条)。把这三句做成模板印出来,而不是指望人记得。
  * 只给**有作用域**的票出书;scope-unknown 的票不出(它没有互斥凭据)。
  */
-export function briefOf(candidate, { seat, ticketRow }) {
+function briefOf(candidate, { seat, ticketRow }) {
   const c = candidate
   const paths = c.paths.length > 0 ? c.paths : []
   const lines = []

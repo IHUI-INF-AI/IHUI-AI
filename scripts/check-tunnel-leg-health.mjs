@@ -75,7 +75,7 @@
  */
 import { execFile } from 'node:child_process'
 import { makeThrowingTallyRunner, makeLooseEq } from './lib/selftest-registrant.mjs'
-import { existsSync } from 'node:fs'
+
 import { pathToFileURL } from 'node:url'
 import { pickExistingPath as pickBin } from './lib/script-utils.mjs'
 
@@ -106,11 +106,17 @@ const WEVTUTIL = 'C:/Windows/System32/wevtutil.exe'
 // 里没有 System32,裸名派生只会得到 `spawn netstat ENOENT` / `spawn netsh ENOENT`(2026-11-03 实测)。
 // 推导优先 + 硬编码兜底 + 按当次存在性选在位者,与 check-service-binary-paths.mjs 的 NETSTAT_CANDIDATES
 // 同一范式;该服务键下 `SystemRoot` 实测为空值,`windir` 才是有效值,所以两者都容错,再去掉尾部斜杠。
-const SYSTEM_ROOT = (process.env.SystemRoot || process.env.windir || 'C:\\Windows').replace(/[\\/]+$/, '')
-const NETSTAT_CANDIDATES = [SYSTEM_ROOT + '\\System32\\netstat.exe', 'C:\\Windows\\System32\\netstat.exe']
+const SYSTEM_ROOT = (process.env.SystemRoot || process.env.windir || 'C:\\Windows').replace(
+  /[\\/]+$/,
+  '',
+)
+const NETSTAT_CANDIDATES = [
+  SYSTEM_ROOT + '\\System32\\netstat.exe',
+  'C:\\Windows\\System32\\netstat.exe',
+]
 const NETSH_CANDIDATES = [SYSTEM_ROOT + '\\System32\\netsh.exe', 'C:\\Windows\\System32\\netsh.exe']
 export const NETSTAT_BIN = pickBin(NETSTAT_CANDIDATES)
-export const NETSH_BIN = pickBin(NETSH_CANDIDATES)
+const NETSH_BIN = pickBin(NETSH_CANDIDATES)
 const SPAWN_TIMEOUT_MS = 15000
 const TASKLIST_TIMEOUT_MS = 10_000
 // 重启账的量纲依据(全部现读,非拍的):14 天内 provider=Cloudflared 共 21 条、**全为 Level 4(信息)**,
@@ -142,7 +148,7 @@ function runCapture(cmd, args, timeoutMs = SPAWN_TIMEOUT_MS) {
           stdout: toText(stdout),
           stderr: toText(stderr),
         })
-      }
+      },
     )
   })
 }
@@ -161,7 +167,7 @@ function toText(buf) {
   }
 }
 
-export function normalizeAddr(raw) {
+function normalizeAddr(raw) {
   let v = String(raw).trim().toLowerCase()
   v = v.replace(/^\[/, '').replace(/\]$/, '')
   v = v.replace(/%\d+$/, '')
@@ -170,7 +176,7 @@ export function normalizeAddr(raw) {
 
 const IPV6_SHAPE = /^[0-9a-f]*(?::[0-9a-f:.]*)+$/
 
-export function parseNetshAddresses(text) {
+function parseNetshAddresses(text) {
   const out = new Map()
   if (typeof text !== 'string' || text.length === 0) return out
   for (const line of text.split(/\r?\n/)) {
@@ -189,7 +195,7 @@ export function parseNetshAddresses(text) {
   return out
 }
 
-export function isDeprecatedRecord(rec) {
+function isDeprecatedRecord(rec) {
   if (!rec) return false
   if (String(rec.preferredLifetime).trim().toLowerCase() === '0s') return true
   return /反对|deprecated/i.test(String(rec.state || ''))
@@ -212,13 +218,13 @@ export function isDeprecatedRecord(rec) {
 const IPV4_LINE_SHAPE = /^IP(?![A-Za-z0-9])[^\r\n]*:/
 const IPV4_QUAD_SHAPE = /(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/
 
-export function isIPv4AddressText(v) {
+function isIPv4AddressText(v) {
   const m = IPV4_QUAD_SHAPE.exec(String(v).trim())
   if (!m || m[1] !== String(v).trim()) return false
   return m[1].split('.').every((o) => Number(o) <= 255)
 }
 
-export function parseNetshV4Addresses(text) {
+function parseNetshV4Addresses(text) {
   const out = new Map()
   if (typeof text !== 'string' || text.length === 0) return out
   for (const raw of text.split(/\r?\n/)) {
@@ -233,12 +239,12 @@ export function parseNetshV4Addresses(text) {
   return out
 }
 
-export function isDeprecatedV4Record(rec) {
+function isDeprecatedV4Record(rec) {
   if (!rec) return false
   return /deprecated|反对|弃用/i.test(String(rec.state || ''))
 }
 
-export function parseNetstatLegs(text, pids, ports = REMOTE_TUNNEL_PORTS) {
+function parseNetstatLegs(text, pids, ports = REMOTE_TUNNEL_PORTS) {
   const legs = []
   const unparseableTcp = []
   if (typeof text !== 'string' || text.length === 0) return { legs, unparseableTcp }
@@ -277,7 +283,7 @@ export function parseNetstatLegs(text, pids, ports = REMOTE_TUNNEL_PORTS) {
  * 判定仍以 metrics gauge 为准。按**本地端口去重**:实测同一端口会同时出现在 `0.0.0.0:port`
  * 与 `[::]:port` 两行(双栈),按行数会数成 8。
  */
-export function parseNetstatUdpSockets(text, pids) {
+function parseNetstatUdpSockets(text, pids) {
   const pidSet = new Set((pids || []).map(String))
   const ports = new Set()
   if (pidSet.size === 0) return 0
@@ -321,7 +327,10 @@ export function parseServerLocations(text) {
   const current = []
   const previous = []
   for (const line of String(text || '').split(/\r?\n/)) {
-    const m = /^cloudflared_tunnel_server_locations\{connection_id="[^"]+",edge_location="([^"]+)"\}\s+(\d+)/.exec(line.trim())
+    const m =
+      /^cloudflared_tunnel_server_locations\{connection_id="[^"]+",edge_location="([^"]+)"\}\s+(\d+)/.exec(
+        line.trim(),
+      )
     if (!m) continue
     ;(m[2] === '1' ? current : previous).push(m[1])
   }
@@ -332,7 +341,7 @@ export function parseServerLocations(text) {
  * metrics 文本 → 腿数(2026-11-03 立,腿数主源)。只认同名 gauge 行,解析不出 ⇒ null。
  * 「读不出」绝不折成 0 —— 0 在本尺子里是"隧道断了"的实义读数,拿读不出冒充 0 就是假红(§0.3)。
  */
-export function parseTunnelHaConnections(text) {
+function parseTunnelHaConnections(text) {
   let value = null
   for (const raw of String(text || '').split(/\r?\n/)) {
     const m = /^cloudflared_tunnel_ha_connections(?:\{[^}]*\})?\s+(\S+)\s*$/.exec(raw.trim())
@@ -349,7 +358,7 @@ export function parseTunnelHaConnections(text) {
  * (实测 2026-11-03 4 条 quic 腿时存在 20+ 条;http2 档一条都不出现)⇒ 存在即判 quic。
  * 没有该族**不反证 http2**(http2 没有对应的专属指标族)⇒ 返回 null,交给下一个来源。
  */
-export function detectProtocolFromMetrics(text) {
+function detectProtocolFromMetrics(text) {
   return /^\s*quic_client_[a-z0-9_]+\s*(?:\{[^}]*\})?\s+/m.test(String(text || '')) ? 'quic' : null
 }
 
@@ -358,7 +367,7 @@ export function detectProtocolFromMetrics(text) {
  * 中英切换,但 `--protocol` 这个开关本身不会译)⇒ 只认这个 ASCII 开关,不认标签文案。
  * `auto`/其它取值 ⇒ null(= 该来源不作证;auto 的实际协议由 metrics 或拓扑定)。
  */
-export function detectProtocolFromServiceCmdline(text) {
+function detectProtocolFromServiceCmdline(text) {
   const m = /--protocol(?:=|\s+)(?:"([^"]+)"|'([^']+)'|([^\s"']+))/i.exec(String(text || ''))
   if (!m) return null
   const v = String(m[1] || m[2] || m[3] || '')
@@ -372,7 +381,12 @@ export function detectProtocolFromServiceCmdline(text) {
  * `--protocol`(启动声明)> 拓扑(有 TCP 腿只能是 http2;TCP 无腿而 gauge 有读数只能是 UDP 的 quic)。
  * 全都判不出 ⇒ 'unknown',判定层落 unjudged(§0.10:不判红也不判绿)。
  */
-export function resolveProtocol({ protocolHint = null, metricsProtocol = null, haConnections = null, tcpLegs = 0 } = {}) {
+function resolveProtocol({
+  protocolHint = null,
+  metricsProtocol = null,
+  haConnections = null,
+  tcpLegs = 0,
+} = {}) {
   if (metricsProtocol === 'quic') return 'quic'
   if (protocolHint === 'quic' || protocolHint === 'http2') return protocolHint
   if (Number(tcpLegs) > 0) return 'http2'
@@ -385,9 +399,30 @@ export function resolveProtocol({ protocolHint = null, metricsProtocol = null, h
  * Cloudflare 无大陆 PoP ⇒ 落点在境外是**常态**,拿 RTT 阈值判红就是 §12e 的恒红门;
  * 而"落点是不是在亚太"是地理事实,可直接从 metrics 读,不随抖动漂移。
  */
-const APAC_POP_PREFIXES = ['nrt', 'kix', 'itm', 'ngo', 'fuk', 'icn', 'sin', 'hkg', 'tpe', 'khh', 'bkk', 'cgk', 'mnl', 'syd', 'mel', 'akl', 'blr', 'bom', 'del', 'maa']
+const APAC_POP_PREFIXES = [
+  'nrt',
+  'kix',
+  'itm',
+  'ngo',
+  'fuk',
+  'icn',
+  'sin',
+  'hkg',
+  'tpe',
+  'khh',
+  'bkk',
+  'cgk',
+  'mnl',
+  'syd',
+  'mel',
+  'akl',
+  'blr',
+  'bom',
+  'del',
+  'maa',
+]
 
-export function classifyEdgeLocations(pops) {
+function classifyEdgeLocations(pops) {
   const list = (Array.isArray(pops) ? pops : []).filter(Boolean).map(String)
   if (list.length === 0) return { pops: [], near: [], far: [] }
   const near = list.filter((p) => APAC_POP_PREFIXES.includes((/^([a-z]+)/.exec(p) || [])[1]))
@@ -405,7 +440,9 @@ export function parseTasklistPids(stdout) {
   for (const raw of String(stdout || '').split(/\r?\n/)) {
     const line = raw.trim()
     if (!line.startsWith('"')) continue
-    const cols = line.split('","').map((c, i, arr) => (i === 0 ? c.slice(1) : i === arr.length - 1 ? c.slice(0, -1) : c))
+    const cols = line
+      .split('","')
+      .map((c, i, arr) => (i === 0 ? c.slice(1) : i === arr.length - 1 ? c.slice(0, -1) : c))
     if (String(cols[0] || '').toLowerCase() !== 'cloudflared.exe') continue
     const pid = String(cols[1] || '').trim()
     if (/^\d+$/.test(pid)) out.push(pid)
@@ -417,12 +454,19 @@ export function parseTasklistPids(stdout) {
  * wevtutil `/f:XML` 的拼接输出 → 事件数组。只取三样:Level(数字)、SystemTime、`EventData/Data` 正文。
  * 解析不出任何一条 ⇒ 交给上层判"采集失败"(把"读不出来"说成"没有事件"是本仓禁止的那一型)。
  */
-export function parseEventLogXml(text) {
+function parseEventLogXml(text) {
   const out = []
   for (const m of String(text || '').matchAll(/<Event\b[\s\S]*?<\/Event>/g)) {
     const level = Number(/<Level>(\d+)<\/Level>/.exec(m[0])?.[1])
-    const timeRaw = /<TimeCreated\s+SystemTime='([^']+)'/.exec(m[0])?.[1] || /<TimeCreated\s+SystemTime="([^"]+)"/.exec(m[0])?.[1]
-    const msg = (Array.from(m[0].matchAll(/<Data>([\s\S]*?)<\/Data>/g)).map((x) => x[1]).join(' ').trim().slice(0, 200)) || ''
+    const timeRaw =
+      /<TimeCreated\s+SystemTime='([^']+)'/.exec(m[0])?.[1] ||
+      /<TimeCreated\s+SystemTime="([^"]+)"/.exec(m[0])?.[1]
+    const msg =
+      Array.from(m[0].matchAll(/<Data>([\s\S]*?)<\/Data>/g))
+        .map((x) => x[1])
+        .join(' ')
+        .trim()
+        .slice(0, 200) || ''
     const timeMs = Date.parse(String(timeRaw || ''))
     if (!Number.isFinite(level) || !Number.isFinite(timeMs)) continue
     out.push({ level, timeMs, msg: msg.replace(/\s+/g, ' ') })
@@ -431,10 +475,13 @@ export function parseEventLogXml(text) {
 }
 
 /** 重启账:starting 序列 + 双启间隔 + 非信息级事件数。只算事实,不下结论(结论在 judge 里)。 */
-export function summarizeRestarts(events, opt = {}) {
+function summarizeRestarts(events, opt = {}) {
   const skew = opt.doubleStartSkewMs ?? DOUBLE_START_SKEW_MS
   const list = Array.isArray(events) ? events.slice() : []
-  const starts = list.filter((e) => /^Cloudflared service starting/i.test(e.msg)).map((e) => e.timeMs).sort((a, b) => a - b)
+  const starts = list
+    .filter((e) => /^Cloudflared service starting/i.test(e.msg))
+    .map((e) => e.timeMs)
+    .sort((a, b) => a - b)
   const stops = list.filter((e) => /^Cloudflared service stopped/i.test(e.msg)).length
   const graceful = list.filter((e) => /graceful shutdown/i.test(e.msg)).length
   const nonInfo = list.filter((e) => e.level !== 4)
@@ -450,7 +497,16 @@ export function summarizeRestarts(events, opt = {}) {
     const ms = Number(e?.timeMs)
     if (Number.isFinite(ms) && (lastEventMs === null || ms > lastEventMs)) lastEventMs = ms
   }
-  return { total: list.length, starts: starts.length, stops, graceful, nonInfo: nonInfo.length, minStartGapMs: minGapMs, lastEventMs, doubleStart: minGapMs !== null && minGapMs < skew }
+  return {
+    total: list.length,
+    starts: starts.length,
+    stops,
+    graceful,
+    nonInfo: nonInfo.length,
+    minStartGapMs: minGapMs,
+    lastEventMs,
+    doubleStart: minGapMs !== null && minGapMs < skew,
+  }
 }
 
 /**
@@ -465,11 +521,16 @@ const UNSPECIFIED_V4 = new Set(['0.0.0.0'])
  * v6 族:既有判据**一字未改**(取 netsh interface ipv6 show addresses 的寿命表)。
  * 返回 { verdict, reason, okNote, reading };reason 在 ok 档为 ''(只在合流文案里用 okNote)。
  */
-export function judgeV6Family(v6Sources, ctx) {
+function judgeV6Family(v6Sources, ctx) {
   if (v6Sources.length === 0) return null
   const { netshProbe, addresses } = ctx
   if (netshProbe !== 'ok') {
-    return { verdict: 'unjudged', reason: 'netsh 采集失败,源地址寿命表取不到', okNote: '', reading: null }
+    return {
+      verdict: 'unjudged',
+      reason: 'netsh 采集失败,源地址寿命表取不到',
+      okNote: '',
+      reading: null,
+    }
   }
   const deprecated = v6Sources.filter((s) => isDeprecatedRecord(addresses.get(s)))
   const missing = v6Sources.filter((s) => !addresses.has(s))
@@ -482,13 +543,24 @@ export function judgeV6Family(v6Sources, ctx) {
     }
   }
   if (missing.length > 0) {
-    return { verdict: 'unjudged', reason: `腿的源地址在 netsh 地址表里查不到,无法判退化:${missing.join(', ')}`, okNote: '', reading: null }
+    return {
+      verdict: 'unjudged',
+      reason: `腿的源地址在 netsh 地址表里查不到,无法判退化:${missing.join(', ')}`,
+      okNote: '',
+      reading: null,
+    }
   }
   return {
     verdict: 'ok',
     reason: '',
     okNote: `${v6Sources.length} 枚在册且未退化`,
-    reading: { sources: v6Sources.map((s) => ({ addr: s, preferredLifetime: addresses.get(s).preferredLifetime, state: addresses.get(s).state })) },
+    reading: {
+      sources: v6Sources.map((s) => ({
+        addr: s,
+        preferredLifetime: addresses.get(s).preferredLifetime,
+        state: addresses.get(s).state,
+      })),
+    },
   }
 }
 
@@ -500,10 +572,19 @@ export function judgeV6Family(v6Sources, ctx) {
  * - ipv4 那一路采集失败/未采集 ⇒ unjudged 并点名 `netsh ipv4`(绝不折成 ok,也绝不折成 breach)。
  * 未指定地址 0.0.0.0(套接字没绑具体源)单列 unjudged,不给它造出假 breach。
  */
-export function classifyV4Source(src, ctx) {
-  if (UNSPECIFIED_V4.has(src)) return { src, verdict: 'unjudged', note: `${src}(v4 未指定地址,套接字未绑到具体源地址 ⇒ 无法判退化,不判 breach)` }
+function classifyV4Source(src, ctx) {
+  if (UNSPECIFIED_V4.has(src))
+    return {
+      src,
+      verdict: 'unjudged',
+      note: `${src}(v4 未指定地址,套接字未绑到具体源地址 ⇒ 无法判退化,不判 breach)`,
+    }
   if (ctx.netshV4Probe !== 'ok') {
-    return { src, verdict: 'unjudged', note: `${src}(netsh ipv4 ${ctx.netshV4Probe === 'failed' ? '采集失败' : '未采集'},v4 地址表取不到)` }
+    return {
+      src,
+      verdict: 'unjudged',
+      note: `${src}(netsh ipv4 ${ctx.netshV4Probe === 'failed' ? '采集失败' : '未采集'},v4 地址表取不到)`,
+    }
   }
   const rec = ctx.v4Addresses.get(src)
   if (rec) {
@@ -512,22 +593,42 @@ export function classifyV4Source(src, ctx) {
       : { src, verdict: 'ok', note: `${src}(ipv4 地址表在册;该表实测无寿命/退化字段 ⇒ 在册即健康)` }
   }
   if (ctx.netshProbe !== 'ok') {
-    return { src, verdict: 'unjudged', note: `${src}(ipv4 表查无,而 netsh ipv6 采集失败 ⇒ 两表未齐,不许判 breach)` }
+    return {
+      src,
+      verdict: 'unjudged',
+      note: `${src}(ipv4 表查无,而 netsh ipv6 采集失败 ⇒ 两表未齐,不许判 breach)`,
+    }
   }
   // ipv6 地址表的形态判据要求含冒号 ⇒ v4 点分地址结构上不可能在册,"ipv4 表查无"即"两表皆无"
-  return { src, verdict: 'breach', note: `${src}(在 netsh ipv4 与 ipv6 两张地址表里都查不到 ⇒ 在用 v4 源地址已不在本机任何接口上,吊在它上面的腿随时整组断)` }
+  return {
+    src,
+    verdict: 'breach',
+    note: `${src}(在 netsh ipv4 与 ipv6 两张地址表里都查不到 ⇒ 在用 v4 源地址已不在本机任何接口上,吊在它上面的腿随时整组断)`,
+  }
 }
 
 /** v4 族合流:逐地址取最坏档。 */
-export function judgeV4Family(v4Sources, ctx) {
+function judgeV4Family(v4Sources, ctx) {
   if (v4Sources.length === 0) return null
   const items = v4Sources.map((s) => classifyV4Source(s, ctx))
   const speak = items.filter((i) => i.verdict !== 'ok')
-  const verdict = speak.length === 0 ? 'ok' : speak.reduce((a, b) => (VERDICT_RANK[b.verdict] > VERDICT_RANK[a.verdict] ? b : a)).verdict
+  const verdict =
+    speak.length === 0
+      ? 'ok'
+      : speak.reduce((a, b) => (VERDICT_RANK[b.verdict] > VERDICT_RANK[a.verdict] ? b : a)).verdict
   const reading = { sources: items.map((i) => ({ addr: i.src, verdict: i.verdict })) }
-  if (verdict === 'ok') return { verdict, reason: '', okNote: `${v4Sources.length} 枚在册`, reading }
+  if (verdict === 'ok')
+    return { verdict, reason: '', okNote: `${v4Sources.length} 枚在册`, reading }
   const reason = speak.map((i) => i.note).join('; ')
-  return { verdict, reason, okNote: '', reading: verdict === 'breach' ? { bad: items.filter((i) => i.verdict === 'breach').map((i) => i.src) } : null }
+  return {
+    verdict,
+    reason,
+    okNote: '',
+    reading:
+      verdict === 'breach'
+        ? { bad: items.filter((i) => i.verdict === 'breach').map((i) => i.src) }
+        : null,
+  }
 }
 
 /**
@@ -539,16 +640,27 @@ function combineDeprecatedFamilyParts(parts, amplifying) {
     const only = parts[0]
     return {
       verdict: only.verdict,
-      reason: only.verdict === 'ok' ? undefined : only.reason + (only.verdict === 'breach' && amplifying ? ' —— 且全部腿吊在这一个源地址上,退化即 4 腿同断的乘数(放大因子)' : ''),
+      reason:
+        only.verdict === 'ok'
+          ? undefined
+          : only.reason +
+            (only.verdict === 'breach' && amplifying
+              ? ' —— 且全部腿吊在这一个源地址上,退化即 4 腿同断的乘数(放大因子)'
+              : ''),
       reading: only.verdict === 'breach' || only.verdict === 'ok' ? only.reading : undefined,
     }
   }
   const worst = parts.reduce((a, b) => (VERDICT_RANK[b.verdict] > VERDICT_RANK[a.verdict] ? b : a))
-  const body = parts.map((p) => `${p.family}族=${p.verdict}(${p.verdict === 'ok' ? p.okNote : p.reason})`).join(' | ')
+  const body = parts
+    .map((p) => `${p.family}族=${p.verdict}(${p.verdict === 'ok' ? p.okNote : p.reason})`)
+    .join(' | ')
   return {
     verdict: worst.verdict,
     reason: `混合源族分判(取最坏档)${body}${worst.verdict === 'breach' && amplifying ? ' —— 且全部腿吊在这一个源地址上,退化即 4 腿同断的乘数(放大因子)' : ''}`,
-    reading: { v6: parts.find((p) => p.family === 'v6')?.reading ?? null, v4: parts.find((p) => p.family === 'v4')?.reading ?? null },
+    reading: {
+      v6: parts.find((p) => p.family === 'v6')?.reading ?? null,
+      v4: parts.find((p) => p.family === 'v4')?.reading ?? null,
+    },
   }
 }
 
@@ -557,7 +669,7 @@ function combineDeprecatedFamilyParts(parts, amplifying) {
  * 与"按谁判、为什么",不静默取一个。quic 下 TCP 枚举恒 0 属**结构事实**不构成矛盾,此时用 UDP
  * 套接字数当旁证;旁证也取不到 ⇒ single-source(只声明来源,不冒充交叉验证)。
  */
-export function buildLegCorroboration({ protocol, haConnections, tcpLegs, udpSockets }) {
+function buildLegCorroboration({ protocol, haConnections, tcpLegs, udpSockets }) {
   const gauge = haConnections
   const udp = udpSockets
   if (protocol === 'quic') {
@@ -568,7 +680,10 @@ export function buildLegCorroboration({ protocol, haConnections, tcpLegs, udpSoc
       }
     }
     return gauge === udp
-      ? { status: 'agree', note: `metrics gauge=${gauge} 与 netstat UDP 套接字去重端口数=${udp} 一致` }
+      ? {
+          status: 'agree',
+          note: `metrics gauge=${gauge} 与 netstat UDP 套接字去重端口数=${udp} 一致`,
+        }
       : {
           status: 'disagree',
           note: `metrics gauge=${gauge} 与 netstat UDP 套接字去重端口数=${udp} 不一致;腿数按 metrics gauge 判(套接字可能比连接更晚回收),两读数都照实留档,不静默取一个`,
@@ -581,7 +696,10 @@ export function buildLegCorroboration({ protocol, haConnections, tcpLegs, udpSoc
     }
   }
   return gauge === tcpLegs
-    ? { status: 'agree', note: `metrics gauge=${gauge} 与 netstat TCP(7843/7844 ESTABLISHED)=${tcpLegs} 一致` }
+    ? {
+        status: 'agree',
+        note: `metrics gauge=${gauge} 与 netstat TCP(7843/7844 ESTABLISHED)=${tcpLegs} 一致`,
+      }
     : {
         status: 'disagree',
         note: `metrics gauge=${gauge} 与 netstat TCP 腿数=${tcpLegs} 不一致;腿数按 netstat TCP 判(http2 下 OS 的 ESTABLISHED 是直接事实,metrics 可能滞后),两读数都照实留档,不静默取一个`,
@@ -594,7 +712,11 @@ export function buildLegCorroboration({ protocol, haConnections, tcpLegs, udpSoc
  */
 function legCountVerdict(n, reading, pidText) {
   if (n === 0) {
-    return { verdict: 'breach', reason: `进程在(pid=${pidText})而活着的隧道腿数 = 0(${reading.source})—— 隧道断了`, reading }
+    return {
+      verdict: 'breach',
+      reason: `进程在(pid=${pidText})而活着的隧道腿数 = 0(${reading.source})—— 隧道断了`,
+      reading,
+    }
   }
   if (n === 1) {
     return {
@@ -613,15 +735,39 @@ function legCountVerdict(n, reading, pidText) {
   return { verdict: 'ok', reading }
 }
 
-function judgeLegCount({ processProbe, pids, processPresent, netstatProbe, legs, metricsProbe, haConnections, udpSockets, protocolHint, metricsProtocol }) {
+function judgeLegCount({
+  processProbe,
+  pids,
+  processPresent,
+  netstatProbe,
+  legs,
+  metricsProbe,
+  haConnections,
+  udpSockets,
+  protocolHint,
+  metricsProtocol,
+}) {
   const tcpLegs = legs.length
-  const gauge = haConnections === null || haConnections === undefined ? null : Number.isFinite(Number(haConnections)) ? Number(haConnections) : null
-  const udp = udpSockets === null || udpSockets === undefined ? null : Number.isFinite(Number(udpSockets)) ? Number(udpSockets) : 0
+  const gauge =
+    haConnections === null || haConnections === undefined
+      ? null
+      : Number.isFinite(Number(haConnections))
+        ? Number(haConnections)
+        : null
+  const udp =
+    udpSockets === null || udpSockets === undefined
+      ? null
+      : Number.isFinite(Number(udpSockets))
+        ? Number(udpSockets)
+        : 0
   if (processProbe !== 'ok') {
     return { verdict: 'unjudged', reason: 'tasklist 取 pid 失败,进程存在性未知' }
   }
   if (processPresent === false) {
-    return { verdict: 'unjudged', reason: 'cloudflared 进程不存在 —— 本尺子不判定"服务本该在跑",0 条腿不能记成断流' }
+    return {
+      verdict: 'unjudged',
+      reason: 'cloudflared 进程不存在 —— 本尺子不判定"服务本该在跑",0 条腿不能记成断流',
+    }
   }
   // 旧夹具 / 第三方调用没采 metrics('absent')⇒ 判据保持分流前原样(TCP 腿数),不凭空多一格 unjudged。
   if (metricsProbe === 'absent') {
@@ -647,7 +793,12 @@ function judgeLegCount({ processProbe, pids, processPresent, netstatProbe, legs,
       haConnections: gauge,
       netstatTcpLegs: tcpLegs,
       udpSockets: udp,
-      corroboration: buildLegCorroboration({ protocol, haConnections: gauge, tcpLegs, udpSockets: udp }),
+      corroboration: buildLegCorroboration({
+        protocol,
+        haConnections: gauge,
+        tcpLegs,
+        udpSockets: udp,
+      }),
       pids,
     }
     return legCountVerdict(tcpLegs, reading, pidText)
@@ -668,7 +819,12 @@ function judgeLegCount({ processProbe, pids, processPresent, netstatProbe, legs,
       haConnections: gauge,
       netstatTcpLegs: tcpLegs,
       udpSockets: udp,
-      corroboration: buildLegCorroboration({ protocol, haConnections: gauge, tcpLegs, udpSockets: udp }),
+      corroboration: buildLegCorroboration({
+        protocol,
+        haConnections: gauge,
+        tcpLegs,
+        udpSockets: udp,
+      }),
       pids,
     }
     return legCountVerdict(gauge, reading, pidText)
@@ -678,7 +834,12 @@ function judgeLegCount({ processProbe, pids, processPresent, netstatProbe, legs,
   return {
     verdict: 'unjudged',
     reason: `协议无法判定(metrics 无 quic 指标族 / 服务 ImagePath 无 --protocol / TCP 也无腿可作拓扑证据;${HA_CONNECTIONS_METRIC}=${gauge === null ? '取不到' : gauge})⇒ 腿数不判红也不判绿`,
-    reading: { protocol: 'unknown', haConnections: gauge, netstatTcpLegs: tcpLegs, udpSockets: udp },
+    reading: {
+      protocol: 'unknown',
+      haConnections: gauge,
+      netstatTcpLegs: tcpLegs,
+      udpSockets: udp,
+    },
   }
 }
 
@@ -692,11 +853,40 @@ function judgeLegCount({ processProbe, pids, processPresent, netstatProbe, legs,
  * udpSockets: netstat 里本 pid 的 UDP 去重端口数(quic 旁证,null = 取不到)
  * protocolHint / metricsProtocol: 服务 ImagePath 的 `--protocol` / metrics 的 quic 指标族证据
  */
-export function judge({ processProbe, pids, netshProbe, netshV4Probe = 'absent', netstatProbe, legs, addresses, v4Addresses = new Map(), eventsProbe = 'absent', restarts = null, metricsProbe = 'absent', locations = null, haConnections = null, udpSockets = null, protocolHint = null, metricsProtocol = null, nowMs = Date.now() }) {
+function judge({
+  processProbe,
+  pids,
+  netshProbe,
+  netshV4Probe = 'absent',
+  netstatProbe,
+  legs,
+  addresses,
+  v4Addresses = new Map(),
+  eventsProbe = 'absent',
+  restarts = null,
+  metricsProbe = 'absent',
+  locations = null,
+  haConnections = null,
+  udpSockets = null,
+  protocolHint = null,
+  metricsProtocol = null,
+  nowMs = Date.now(),
+}) {
   const dims = {}
   const processPresent = processProbe === 'ok' ? pids.length > 0 : null
 
-  dims['leg-count'] = judgeLegCount({ processProbe, pids, processPresent, netstatProbe, legs, metricsProbe, haConnections, udpSockets, protocolHint, metricsProtocol })
+  dims['leg-count'] = judgeLegCount({
+    processProbe,
+    pids,
+    processPresent,
+    netstatProbe,
+    legs,
+    metricsProbe,
+    haConnections,
+    udpSockets,
+    protocolHint,
+    metricsProtocol,
+  })
 
   // 第四维:重启账(事件日志 provider=Cloudflared 的生命周期)。为什么值得单立:
   // 15:40 那次重启实测留下约 3 分钟入口中断(监控 15:41 现读到 530),而 10-15 的"21 秒内两次 starting"
@@ -704,12 +894,18 @@ export function judge({ processProbe, pids, netshProbe, netshV4Probe = 'absent',
   if (eventsProbe === 'absent') {
     // 调用方没采这一路(旧夹具/第三方调用)⇒ 整维不产出,不得凭空多出一格 unjudged 把退出码拖成 3
   } else if (eventsProbe === 'failed') {
-    dims['restart-churn'] = { verdict: 'unjudged', reason: 'wevtutil 取事件失败,重启账未知(不是「没有重启」)' }
+    dims['restart-churn'] = {
+      verdict: 'unjudged',
+      reason: 'wevtutil 取事件失败,重启账未知(不是「没有重启」)',
+    }
   } else if (!restarts) {
     dims['restart-churn'] = { verdict: 'unjudged', reason: '没有可用的重启账统计 ⇒ 该维不判定' }
   } else if (restarts.total === 0) {
     // 真 0 与「读不出」必须分家:24h 内一条生命周期事件都没有 = 服务没动过(已判定的好态)。
-    dims['restart-churn'] = { verdict: 'ok', reading: { starts: 0, stops: 0, note: '24h 内 0 条 Cloudflared 事件(已判定的真 0)' } }
+    dims['restart-churn'] = {
+      verdict: 'ok',
+      reading: { starts: 0, stops: 0, note: '24h 内 0 条 Cloudflared 事件(已判定的真 0)' },
+    }
   } else if (restarts.doubleStart || restarts.nonInfo > 0) {
     // 崩溃循环签名(双启过近 / 非信息级事件)是**现行犯**才需要喊人;同一件事在 24h 窗口里躺着的
     // 历史,循环停 8 小时后照原样每 4 小时重寄一封信 —— 那是把恢复掉的状态当报警(机主 2026-10-17
@@ -739,17 +935,28 @@ export function judge({ processProbe, pids, netshProbe, netshV4Probe = 'absent',
       reading: restarts,
     }
   } else {
-    dims['restart-churn'] = { verdict: 'ok', reading: { starts: restarts.starts, stops: restarts.stops, minStartGapMs: restarts.minStartGapMs } }
+    dims['restart-churn'] = {
+      verdict: 'ok',
+      reading: {
+        starts: restarts.starts,
+        stops: restarts.stops,
+        minStartGapMs: restarts.minStartGapMs,
+      },
+    }
   }
 
   const sources = [...new Set(legs.map((l) => l.source))]
-  const legsKnown = processProbe === 'ok' && pids.length > 0 && netstatProbe === 'ok' && legs.length > 0
+  const legsKnown =
+    processProbe === 'ok' && pids.length > 0 && netstatProbe === 'ok' && legs.length > 0
   // quic 结构盲区归因(2026-11-03 方案 A,只修文案):协议判得出 quic 且 TCP 枚举为 0 时,
   // deprecated-source / single-source-point 的失明根因是「Windows UDP 行无远端地址、本地地址
   // 为通配 ⇒ 逐腿源地址物理上不可枚举」(见 parseNetstatUdpSockets 头注),不是"腿已全断/腿数
   // 不足"——同一时刻 metrics gauge 可能正读着 4 条活腿。verdict 仍 unjudged、exit 仍 3、不发信,
   // 判定强度一字未动。
-  const quicBlind = legs.length === 0 && resolveProtocol({ protocolHint, metricsProtocol, haConnections, tcpLegs: legs.length }) === 'quic'
+  const quicBlind =
+    legs.length === 0 &&
+    resolveProtocol({ protocolHint, metricsProtocol, haConnections, tcpLegs: legs.length }) ===
+      'quic'
 
   if (!legsKnown) {
     dims['deprecated-source'] = {
@@ -780,9 +987,16 @@ export function judge({ processProbe, pids, netshProbe, netshV4Probe = 'absent',
         : '腿数不足以评估单点(枚举 <1 条腿 ⇒ 该维不判定)',
     }
   } else if (legs.length >= 2 && sources.length === 1) {
-    dims['single-source-point'] = { verdict: 'warn', reason: `全部 ${legs.length} 条腿共用同一源地址 ${sources[0]}(单点;健康态亦为此形态 ⇒ 只报数不判红,§12e)`, reading: { sources: 1 } }
+    dims['single-source-point'] = {
+      verdict: 'warn',
+      reason: `全部 ${legs.length} 条腿共用同一源地址 ${sources[0]}(单点;健康态亦为此形态 ⇒ 只报数不判红,§12e)`,
+      reading: { sources: 1 },
+    }
   } else {
-    dims['single-source-point'] = { verdict: 'ok', reading: { legs: legs.length, sources: sources.length } }
+    dims['single-source-point'] = {
+      verdict: 'ok',
+      reading: { legs: legs.length, sources: sources.length },
+    }
   }
 
   // 第五维:隧道腿落点 PoP(2026-10-16 立,当天实测立案)。
@@ -795,9 +1009,16 @@ export function judge({ processProbe, pids, netshProbe, netshV4Probe = 'absent',
   if (metricsProbe === 'absent') {
     // 调用方没采这一路(旧夹具/第三方调用)⇒ 整维不产出,不得凭空多出一格 unjudged 把退出码拖成 3
   } else if (metricsProbe === 'failed') {
-    dims['edge-location'] = { verdict: 'unjudged', reason: 'cloudflared metrics 端点取不到(netstat 未枚举到本 pid 的回环监听端口,或 HTTP 失败)⇒ 落点不可测' }
+    dims['edge-location'] = {
+      verdict: 'unjudged',
+      reason:
+        'cloudflared metrics 端点取不到(netstat 未枚举到本 pid 的回环监听端口,或 HTTP 失败)⇒ 落点不可测',
+    }
   } else if (!locations || locations.pops.length === 0) {
-    dims['edge-location'] = { verdict: 'unjudged', reason: 'metrics 里没有 server_locations 读数 ⇒ 落点不判定(不得记成"近")' }
+    dims['edge-location'] = {
+      verdict: 'unjudged',
+      reason: 'metrics 里没有 server_locations 读数 ⇒ 落点不判定(不得记成"近")',
+    }
   } else if (locations.near.length === 0) {
     dims['edge-location'] = {
       verdict: 'warn',
@@ -814,8 +1035,10 @@ export function judge({ processProbe, pids, netshProbe, netshV4Probe = 'absent',
 }
 
 /** 阳性对照:"已知坏"夹具必须被判 deprecated-source=breach,否则判据无牙。 */
-export function positiveControl() {
-  const addresses = new Map([['2408::bad', { kind: '临时', state: '反对', validLifetime: '2d', preferredLifetime: '0s' }]])
+function positiveControl() {
+  const addresses = new Map([
+    ['2408::bad', { kind: '临时', state: '反对', validLifetime: '2d', preferredLifetime: '0s' }],
+  ])
   const dims = judge({
     processProbe: 'ok',
     pids: ['999'],
@@ -836,8 +1059,12 @@ export function positiveControl() {
     netshV4Probe: 'ok',
     netstatProbe: 'ok',
     legs: [{ source: '10.99.99.88', sourcePort: 1, dest: '198.41.192.37', destPort: 7844 }],
-    addresses: new Map([['2408::ok', { kind: '公用', state: '首选项', validLifetime: '2d', preferredLifetime: '1d' }]]),
-    v4Addresses: new Map([['10.0.0.1', { address: '10.0.0.1', state: '', line: 'IP address: 10.0.0.1' }]]),
+    addresses: new Map([
+      ['2408::ok', { kind: '公用', state: '首选项', validLifetime: '2d', preferredLifetime: '1d' }],
+    ]),
+    v4Addresses: new Map([
+      ['10.0.0.1', { address: '10.0.0.1', state: '', line: 'IP address: 10.0.0.1' }],
+    ]),
   })
   // 第三路对照(2026-11-03 立,quic 腿数支的"有牙证明"):真实形态(TCP 0 / UDP 4 / gauge 4)必须 ok;
   // gauge 掉到 1 必须 breach。这条专门防"假红修成假绿":新主源被摘成恒绿时,真掉腿这枚立刻不命中 ⇒ 整轮降未判定。
@@ -881,7 +1108,7 @@ export function positiveControl() {
   }
 }
 
-export function decideExit(dims, controlPassed) {
+function decideExit(dims, controlPassed) {
   const verdicts = Object.values(dims).map((d) => d.verdict)
   if (!controlPassed) return 3
   if (verdicts.includes('breach')) return 1
@@ -891,11 +1118,25 @@ export function decideExit(dims, controlPassed) {
 
 async function collect() {
   const [ps, netsh, netshV4, netstat, ev, sc] = await Promise.all([
-    runCapture(TASKLIST, ['/NH', '/FO', 'CSV', '/FI', 'IMAGENAME eq cloudflared.exe'], TASKLIST_TIMEOUT_MS),
+    runCapture(
+      TASKLIST,
+      ['/NH', '/FO', 'CSV', '/FI', 'IMAGENAME eq cloudflared.exe'],
+      TASKLIST_TIMEOUT_MS,
+    ),
     runCapture(NETSH_BIN, ['interface', 'ipv6', 'show', 'addresses']),
     runCapture(NETSH_BIN, ['interface', 'ipv4', 'show', 'addresses']),
     runCapture(NETSTAT_BIN, ['-ano']),
-    runCapture(WEVTUTIL, ['qe', 'Application', `/q:*[System[Provider[@Name=\'Cloudflared\'] and TimeCreated[timediff(@SystemTime) <= ${RESTART_EVENT_WINDOW_MS}]]]`, '/f:XML', '/c:200'], SPAWN_TIMEOUT_MS),
+    runCapture(
+      WEVTUTIL,
+      [
+        'qe',
+        'Application',
+        `/q:*[System[Provider[@Name=\'Cloudflared\'] and TimeCreated[timediff(@SystemTime) <= ${RESTART_EVENT_WINDOW_MS}]]]`,
+        '/f:XML',
+        '/c:200',
+      ],
+      SPAWN_TIMEOUT_MS,
+    ),
     runCapture(SC_EXE, ['qc', CLOUDFLARED_SERVICE_NAME], SPAWN_TIMEOUT_MS),
   ])
   const processProbe = ps.ok && !ps.killed ? 'ok' : 'failed'
@@ -903,15 +1144,24 @@ async function collect() {
   const netshProbe = netsh.ok && !netsh.killed ? 'ok' : 'failed'
   const netstatProbe = netstat.ok && !netstat.killed ? 'ok' : 'failed'
   const events = parseEventLogXml(ev.stdout || '')
-  const eventsProbe = ev.ok && !ev.killed && events.length > 0 ? 'ok' : events.length === 0 && ev.ok && !ev.killed ? 'empty' : 'failed'
+  const eventsProbe =
+    ev.ok && !ev.killed && events.length > 0
+      ? 'ok'
+      : events.length === 0 && ev.ok && !ev.killed
+        ? 'empty'
+        : 'failed'
   const restarts = eventsProbe === 'failed' ? null : summarizeRestarts(events)
   const addresses = netshProbe === 'ok' ? parseNetshAddresses(netsh.stdout) : new Map()
   // v4 那一路独立结账:'failed'(命令本身挂) / 'blind'(命令成功却一枚地址都没解析出来 —— Loopback
   // 恒有 127.0.0.1,一枚都读不出只能是判据被换了表头吃掉,不是"本机没有 v4 地址") / 'ok'。
   const v4Parsed = netshV4.ok && !netshV4.killed ? parseNetshV4Addresses(netshV4.stdout) : new Map()
-  const netshV4Probe = !netshV4.ok || netshV4.killed ? 'failed' : v4Parsed.size === 0 ? 'blind' : 'ok'
+  const netshV4Probe =
+    !netshV4.ok || netshV4.killed ? 'failed' : v4Parsed.size === 0 ? 'blind' : 'ok'
   const v4Addresses = v4Parsed
-  const { legs, unparseableTcp } = netstatProbe === 'ok' ? parseNetstatLegs(netstat.stdout, pids) : { legs: [], unparseableTcp: [] }
+  const { legs, unparseableTcp } =
+    netstatProbe === 'ok'
+      ? parseNetstatLegs(netstat.stdout, pids)
+      : { legs: [], unparseableTcp: [] }
   // 腿数旁证:本 pid 的 UDP 去重端口数(quic 走 UDP 时这是 netstat 面唯一的形态;仅进证据字段)。
   const udpSockets = netstatProbe === 'ok' ? parseNetstatUdpSockets(netstat.stdout, pids) : null
   // 协议来源之二:服务 ImagePath 的 `--protocol`(启动声明;`auto`/没写 ⇒ 不作证)。
@@ -925,7 +1175,9 @@ async function collect() {
   let metricsProtocol = null
   if (metricsPort !== null) {
     try {
-      const res = await fetch(`http://127.0.0.1:${metricsPort}/metrics`, { signal: AbortSignal.timeout(5000) })
+      const res = await fetch(`http://127.0.0.1:${metricsPort}/metrics`, {
+        signal: AbortSignal.timeout(5000),
+      })
       const text = await res.text()
       locations = classifyEdgeLocations(parseServerLocations(text).current)
       haConnections = parseTunnelHaConnections(text)
@@ -942,21 +1194,54 @@ async function collect() {
     netshV4Probe === 'blind' ? 'netsh ipv4(命令成功但解析不出任何 v4 地址 ⇒ 采集失明)' : null,
     netstatProbe === 'failed' ? `netstat(${netstat.err || '输出异常'})` : null,
     eventsProbe === 'failed' ? `wevtutil(${ev.err || '输出异常或解析不出事件'})` : null,
-    metricsProbe === 'failed' ? `cloudflared-metrics(${metricsPort === null ? '未枚举到本 pid 的回环监听端口' : 'HTTP 失败或超时'})` : null,
+    metricsProbe === 'failed'
+      ? `cloudflared-metrics(${metricsPort === null ? '未枚举到本 pid 的回环监听端口' : 'HTTP 失败或超时'})`
+      : null,
   ].filter(Boolean)
-  return { processProbe, pids, netshProbe, netshV4Probe, netstatProbe, eventsProbe, restarts, eventTotal: events.length, legs, addresses, v4Addresses, unparseableTcp, metricsProbe, locations, metricsPort, haConnections, metricsProtocol, protocolHint, udpSockets, failedNames, evidenceAt: new Date().toISOString() }
+  return {
+    processProbe,
+    pids,
+    netshProbe,
+    netshV4Probe,
+    netstatProbe,
+    eventsProbe,
+    restarts,
+    eventTotal: events.length,
+    legs,
+    addresses,
+    v4Addresses,
+    unparseableTcp,
+    metricsProbe,
+    locations,
+    metricsPort,
+    haConnections,
+    metricsProtocol,
+    protocolHint,
+    udpSockets,
+    failedNames,
+    evidenceAt: new Date().toISOString(),
+  }
 }
 
 function formatHuman(dims, exitCode, evidenceAt, extra) {
   const lines = [`隧道腿健康(只读)取证时刻 ${evidenceAt}`]
   for (const [name, d] of Object.entries(dims)) {
-    const mark = d.verdict === 'ok' ? 'OK' : d.verdict === 'breach' ? 'BREACH' : d.verdict === 'warn' ? 'WARN' : 'UNJUDGED'
+    const mark =
+      d.verdict === 'ok'
+        ? 'OK'
+        : d.verdict === 'breach'
+          ? 'BREACH'
+          : d.verdict === 'warn'
+            ? 'WARN'
+            : 'UNJUDGED'
     let detail = d.reason || ''
     if (d.reading) detail += (detail ? ' ' : '') + JSON.stringify(d.reading)
     lines.push(`  [${mark}] ${name}${detail ? ': ' + detail : ''}`)
   }
-  if (extra && extra.failedNames && extra.failedNames.length > 0) lines.push(`  采集失败源: ${extra.failedNames.join(', ')}`)
-  if (extra && extra.unparseableTcp && extra.unparseableTcp.length > 0) lines.push(`  解析不了的本 pid TCP 行: ${extra.unparseableTcp.length} 条`)
+  if (extra && extra.failedNames && extra.failedNames.length > 0)
+    lines.push(`  采集失败源: ${extra.failedNames.join(', ')}`)
+  if (extra && extra.unparseableTcp && extra.unparseableTcp.length > 0)
+    lines.push(`  解析不了的本 pid TCP 行: ${extra.unparseableTcp.length} 条`)
   lines.push(`  结论 exit=${exitCode}`)
   return lines.join('\n')
 }
@@ -982,7 +1267,11 @@ async function main() {
   const dims = judge(collected)
   const control = positiveControl()
   const exitCode = decideExit(dims, control.passed)
-  if (!control.passed) dims['positive-control'] = { verdict: 'unjudged', reason: '阳性对照不命中 ⇒ 判据无牙,整轮降未判定' }
+  if (!control.passed)
+    dims['positive-control'] = {
+      verdict: 'unjudged',
+      reason: '阳性对照不命中 ⇒ 判据无牙,整轮降未判定',
+    }
   if (argv.includes('--json')) {
     // legs 从 2026-11-03 起 = **判定层实际采信的腿数**(quic 下是 metrics gauge,不再是恒 0 的 TCP 枚举);
     // netstatTcpLegs 另列,保留原始 TCP 计数供核对。
@@ -1007,7 +1296,7 @@ async function main() {
         failedCollectSources: collected.failedNames,
         positiveControl: control.passed ? 'pass' : 'FAIL',
         dims,
-      })
+      }),
     )
   } else {
     console.log(formatHuman(dims, exitCode, collected.evidenceAt, collected))
@@ -1018,13 +1307,14 @@ async function main() {
 function selfTest() {
   let pass = 0
   let total = 0
-  const t = makeThrowingTallyRunner({ onStart: () => total += 1, onPass: () => pass += 1 })
+  const t = makeThrowingTallyRunner({ onStart: () => (total += 1), onPass: () => (pass += 1) })
   const eq = makeLooseEq()
   // 报数格也必须答得出"收信人能干什么"(§5e-1),否则就是只会喊、不会指路的噪声。
   const assertWarnHasExit = (reason) => {
     const s = String(reason || '')
     if (!/跨境段/.test(s)) throw new Error('落点报数必须点名归因是跨境段')
-    if (!/换出口/.test(s) || !/提高边缘缓存/.test(s)) throw new Error('落点报数必须给出可动手的两条路')
+    if (!/换出口/.test(s) || !/提高边缘缓存/.test(s))
+      throw new Error('落点报数必须给出可动手的两条路')
   }
   const addrText = [
     '地址类型   DAD 状态    有效寿命   首选寿命   地址',
@@ -1067,15 +1357,37 @@ function selfTest() {
   t('metrics 腿数解析:只认同名 gauge;读不出 ⇒ null(绝不折成 0)', () => {
     eq(parseTunnelHaConnections(quicMetricsText), 4, 'gauge 4')
     eq(parseTunnelHaConnections(''), null, '空文本')
-    eq(parseTunnelHaConnections('# TYPE cloudflared_tunnel_ha_connections gauge'), null, '只有 HELP/TYPE 行不算读数')
+    eq(
+      parseTunnelHaConnections('# TYPE cloudflared_tunnel_ha_connections gauge'),
+      null,
+      '只有 HELP/TYPE 行不算读数',
+    )
     eq(parseTunnelHaConnections('cloudflared_tunnel_ha_connections NaN'), null, 'NaN 不算读数')
   })
   t('协议判定:quic 指标族 / --protocol / 拓扑三路;auto 不作证', () => {
     eq(detectProtocolFromMetrics(quicMetricsText), 'quic', 'quic_client_* 存在 ⇒ quic')
-    eq(detectProtocolFromMetrics('# TYPE cloudflared_tunnel_ha_connections gauge'), null, '无 quic 族不反证 http2')
-    eq(detectProtocolFromServiceCmdline('BINARY_PATH_NAME : "D:\\cloudflared.exe" --loglevel info tunnel --no-autoupdate run --protocol quic --token-file x'), 'quic', 'ImagePath 空格式')
-    eq(detectProtocolFromServiceCmdline('cloudflared.exe tunnel run --protocol=http2'), 'http2', 'ImagePath 等号式')
-    eq(detectProtocolFromServiceCmdline('cloudflared.exe tunnel run --protocol auto'), null, 'auto 不作证')
+    eq(
+      detectProtocolFromMetrics('# TYPE cloudflared_tunnel_ha_connections gauge'),
+      null,
+      '无 quic 族不反证 http2',
+    )
+    eq(
+      detectProtocolFromServiceCmdline(
+        'BINARY_PATH_NAME : "D:\\cloudflared.exe" --loglevel info tunnel --no-autoupdate run --protocol quic --token-file x',
+      ),
+      'quic',
+      'ImagePath 空格式',
+    )
+    eq(
+      detectProtocolFromServiceCmdline('cloudflared.exe tunnel run --protocol=http2'),
+      'http2',
+      'ImagePath 等号式',
+    )
+    eq(
+      detectProtocolFromServiceCmdline('cloudflared.exe tunnel run --protocol auto'),
+      null,
+      'auto 不作证',
+    )
     eq(resolveProtocol({ tcpLegs: 2 }), 'http2', '有 TCP 腿 ⇒ http2')
     eq(resolveProtocol({ haConnections: 4 }), 'quic', 'TCP 无腿而 gauge 有读数 ⇒ quic')
     eq(resolveProtocol({ protocolHint: 'http2', haConnections: 4 }), 'http2', '配置声明优先于拓扑')
@@ -1092,40 +1404,132 @@ function selfTest() {
     eq(parseNetstatUdpSockets(udpText, []), 0, '没 pid 不算')
   })
   t('leg-count quic 支:gauge 4 ⇒ ok;gauge 1 ⇒ breach;gauge 读不出 ⇒ unjudged', () => {
-    const ok = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [], addresses: new Map(), metricsProbe: 'ok', metricsProtocol: 'quic', protocolHint: 'quic', haConnections: 4, udpSockets: 4 })
+    const ok = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [],
+      addresses: new Map(),
+      metricsProbe: 'ok',
+      metricsProtocol: 'quic',
+      protocolHint: 'quic',
+      haConnections: 4,
+      udpSockets: 4,
+    })
     eq(ok['leg-count'].verdict, 'ok', 'quic 4 条腿')
     eq(ok['leg-count'].reading.legs, 4, '腿数读数')
     eq(ok['leg-count'].reading.corroboration.status, 'agree', 'UDP 旁证一致')
-    const drop = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [], addresses: new Map(), metricsProbe: 'ok', metricsProtocol: 'quic', protocolHint: 'quic', haConnections: 1, udpSockets: 1 })
+    const drop = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [],
+      addresses: new Map(),
+      metricsProbe: 'ok',
+      metricsProtocol: 'quic',
+      protocolHint: 'quic',
+      haConnections: 1,
+      udpSockets: 1,
+    })
     eq(drop['leg-count'].verdict, 'breach', 'gauge 1 = 真掉腿')
-    const blind = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [], addresses: new Map(), metricsProbe: 'failed', metricsProtocol: 'quic', protocolHint: 'quic', haConnections: null, udpSockets: null })
+    const blind = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [],
+      addresses: new Map(),
+      metricsProbe: 'failed',
+      metricsProtocol: 'quic',
+      protocolHint: 'quic',
+      haConnections: null,
+      udpSockets: null,
+    })
     eq(blind['leg-count'].verdict, 'unjudged', 'gauge 读不出 ⇒ 未判定')
     eq(/不判红也不判绿/.test(String(blind['leg-count'].reason)), true, '必须明说方向')
   })
   t('leg-count:进程在而无腿 = breach;进程不在 = unjudged(不并桶)', () => {
-    const d1 = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [], addresses: new Map() })
+    const d1 = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [],
+      addresses: new Map(),
+    })
     eq(d1['leg-count'].verdict, 'breach', '无腿')
-    const d2 = judge({ processProbe: 'ok', pids: [], netshProbe: 'ok', netstatProbe: 'ok', legs: [], addresses: new Map() })
+    const d2 = judge({
+      processProbe: 'ok',
+      pids: [],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [],
+      addresses: new Map(),
+    })
     eq(d2['leg-count'].verdict, 'unjudged', '进程缺席')
-    const d3 = judge({ processProbe: 'failed', pids: [], netshProbe: 'failed', netstatProbe: 'failed', legs: [], addresses: new Map() })
+    const d3 = judge({
+      processProbe: 'failed',
+      pids: [],
+      netshProbe: 'failed',
+      netstatProbe: 'failed',
+      legs: [],
+      addresses: new Map(),
+    })
     eq(d3['leg-count'].verdict, 'unjudged', '探测失败')
   })
   t('deprecated:在用源 0s ⇒ breach;健康 ⇒ ok;查不到 ⇒ unjudged(点名)', () => {
     const addresses = parseNetshAddresses(addrText)
-    const mk = (src) => judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: src, sourcePort: 5, dest: '2606::1', destPort: 7844 }], addresses })
+    const mk = (src) =>
+      judge({
+        processProbe: 'ok',
+        pids: ['1'],
+        netshProbe: 'ok',
+        netstatProbe: 'ok',
+        legs: [{ source: src, sourcePort: 5, dest: '2606::1', destPort: 7844 }],
+        addresses,
+      })
     eq(mk('2408:8234::bb3')['deprecated-source'].verdict, 'breach', '0s 源')
     eq(mk('2408:8234::60a3')['deprecated-source'].verdict, 'ok', '健康源')
     eq(mk('2408:dead::beef')['deprecated-source'].verdict, 'unjudged', '查无此源')
   })
   t('单点:≥2 腿同源 = warn(不是 breach);双源 = ok;0 腿 = unjudged', () => {
     const addresses = parseNetshAddresses(addrText)
-    const one = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }, { source: '2408:8234::60a3', sourcePort: 2, dest: '::', destPort: 7844 }], addresses })
+    const one = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [
+        { source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 },
+        { source: '2408:8234::60a3', sourcePort: 2, dest: '::', destPort: 7844 },
+      ],
+      addresses,
+    })
     eq(one['single-source-point'].verdict, 'warn', '同源')
-    const two = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }, { source: '2408:8234::6d2b', sourcePort: 2, dest: '::', destPort: 7844 }], addresses })
+    const two = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [
+        { source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 },
+        { source: '2408:8234::6d2b', sourcePort: 2, dest: '::', destPort: 7844 },
+      ],
+      addresses,
+    })
     eq(two['single-source-point'].verdict, 'ok', '双源')
   })
   t('netsh 采集失败时 deprecated 维 unjudged,不拿 leg-count 的绿顶账', () => {
-    const d = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'failed', netstatProbe: 'ok', legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }], addresses: new Map() })
+    const d = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'failed',
+      netstatProbe: 'ok',
+      legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }],
+      addresses: new Map(),
+    })
     eq(d['deprecated-source'].verdict, 'unjudged', 'netsh 挂')
     eq(d['leg-count'].verdict, 'ok', '腿数维不受累')
   })
@@ -1154,17 +1558,20 @@ function selfTest() {
     '    InterfaceMetric:                      25',
   ].join('\n')
   const v4In = parseNetshV4Addresses(v4TextZh)
-  t('netsh v4 解析:只认 ASCII 形 `IP…:` 起头的行;中文表头不吃、子网/网关/掩码括号一枚都不收', () => {
-    eq(v4In.size, 2, 'zh 档地址数')
-    eq(v4In.has('192.168.1.37'), true, '在册 v4 源')
-    eq(v4In.has('192.168.1.1'), false, '默认网关不是本机地址')
-    eq(v4In.has('255.255.255.0'), false, '掩码括号里的数字不是地址')
-    const en = parseNetshV4Addresses(v4TextEn)
-    eq(en.size, 1, 'en 档地址数(守护身份 SYSTEM=en-US)')
-    eq(en.has('10.8.9.10'), true, 'en 档在册')
-    eq(parseNetshV4Addresses('').size, 0, '空文本 ⇒ 0 枚(上层落 blind,不判 breach)')
-    eq(isIPv4AddressText('192.168.1.301'), false, '八位组越界不当地址')
-  })
+  t(
+    'netsh v4 解析:只认 ASCII 形 `IP…:` 起头的行;中文表头不吃、子网/网关/掩码括号一枚都不收',
+    () => {
+      eq(v4In.size, 2, 'zh 档地址数')
+      eq(v4In.has('192.168.1.37'), true, '在册 v4 源')
+      eq(v4In.has('192.168.1.1'), false, '默认网关不是本机地址')
+      eq(v4In.has('255.255.255.0'), false, '掩码括号里的数字不是地址')
+      const en = parseNetshV4Addresses(v4TextEn)
+      eq(en.size, 1, 'en 档地址数(守护身份 SYSTEM=en-US)')
+      eq(en.has('10.8.9.10'), true, 'en 档在册')
+      eq(parseNetshV4Addresses('').size, 0, '空文本 ⇒ 0 枚(上层落 blind,不判 breach)')
+      eq(isIPv4AddressText('192.168.1.301'), false, '八位组越界不当地址')
+    },
+  )
   const mkV4 = (src, over = {}) =>
     judge({
       processProbe: 'ok',
@@ -1189,8 +1596,16 @@ function selfTest() {
       eq(d.verdict, 'unjudged', `netshV4Probe=${probe}`)
       eq(/netsh ipv4/.test(String(d.reason)), true, `netshV4Probe=${probe} 必须点名 netsh ipv4`)
     }
-    eq(mkV4('192.168.1.37', { netshV4Probe: 'failed' })['deprecated-source'].verdict, 'unjudged', '采集挂时在册也不给绿')
-    eq(mkV4('192.168.9.99', { netshProbe: 'failed' })['deprecated-source'].verdict, 'unjudged', 'ipv6 那一路未齐 ⇒ 不许判 breach')
+    eq(
+      mkV4('192.168.1.37', { netshV4Probe: 'failed' })['deprecated-source'].verdict,
+      'unjudged',
+      '采集挂时在册也不给绿',
+    )
+    eq(
+      mkV4('192.168.9.99', { netshProbe: 'failed' })['deprecated-source'].verdict,
+      'unjudged',
+      'ipv6 那一路未齐 ⇒ 不许判 breach',
+    )
   })
   t('0.0.0.0 这类未指定源地址 ⇒ unjudged 点名,不许造出"两表皆无"的假 breach', () => {
     eq(mkV4('0.0.0.0')['deprecated-source'].verdict, 'unjudged', '未指定地址')
@@ -1198,7 +1613,14 @@ function selfTest() {
   t('变异自证:同一枚 breach 夹具摘掉新增分支(只喂 v6 表)即翻红 ⇒ breach 确实来自 v4 支', () => {
     const withBoth = mkV4('192.168.9.99')
     eq(withBoth['deprecated-source'].verdict, 'breach', '两表齐 ⇒ breach(分支被摘则本断言翻红)')
-    const v6Only = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: '192.168.9.99', sourcePort: 5, dest: '198.41.192.37', destPort: 7844 }], addresses: parseNetshAddresses(addrText) })
+    const v6Only = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [{ source: '192.168.9.99', sourcePort: 5, dest: '198.41.192.37', destPort: 7844 }],
+      addresses: parseNetshAddresses(addrText),
+    })
     eq(v6Only['deprecated-source'].verdict, 'unjudged', '没采 netsh ipv4 ⇒ 只能未判定')
   })
   const mkMix = (over = {}) =>
@@ -1218,11 +1640,27 @@ function selfTest() {
     })
   t('混合源两族都判到 ⇒ ok,reason 不硬凑(单族形态仍走既有文案)', () => {
     eq(mkMix()['deprecated-source'].verdict, 'ok', 'v6 在册 + v4 在册')
-    const pure6 = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: '2408:8234::bb3', sourcePort: 1, dest: '::', destPort: 7844 }], addresses: parseNetshAddresses(addrText) })
-    eq(/^在用源地址已退化:/.test(String(pure6['deprecated-source'].reason)), true, '纯 v6 夹具文案必须与分流前逐字相同')
+    const pure6 = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [{ source: '2408:8234::bb3', sourcePort: 1, dest: '::', destPort: 7844 }],
+      addresses: parseNetshAddresses(addrText),
+    })
+    eq(
+      /^在用源地址已退化:/.test(String(pure6['deprecated-source'].reason)),
+      true,
+      '纯 v6 夹具文案必须与分流前逐字相同',
+    )
   })
   t('混合源取最坏档并分族点名:v6 健康 + v4 已消失 ⇒ breach', () => {
-    const d = mkMix({ legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '2606::1', destPort: 7844 }, { source: '192.168.9.99', sourcePort: 2, dest: '198.41.192.37', destPort: 7844 }] })['deprecated-source']
+    const d = mkMix({
+      legs: [
+        { source: '2408:8234::60a3', sourcePort: 1, dest: '2606::1', destPort: 7844 },
+        { source: '192.168.9.99', sourcePort: 2, dest: '198.41.192.37', destPort: 7844 },
+      ],
+    })['deprecated-source']
     eq(d.verdict, 'breach', '最坏档')
     eq(/v6族=ok/.test(String(d.reason)), true, 'v6 读数必须单独点名')
     eq(/v4族=breach/.test(String(d.reason)), true, 'v4 读数必须单独点名')
@@ -1231,7 +1669,13 @@ function selfTest() {
     const v6Blind = mkMix({ netshProbe: 'failed' })['deprecated-source']
     eq(v6Blind.verdict, 'unjudged', 'v6 采集挂 ⇒ 整格不得记绿')
     eq(/v4族=ok/.test(String(v6Blind.reason)), true, 'v4 判到了什么要照实写出来')
-    const v4Blind = mkMix({ netshV4Probe: 'failed', legs: [{ source: '2408:8234::bb3', sourcePort: 1, dest: '2606::1', destPort: 7844 }, { source: '192.168.1.37', sourcePort: 2, dest: '198.41.192.37', destPort: 7844 }] })['deprecated-source']
+    const v4Blind = mkMix({
+      netshV4Probe: 'failed',
+      legs: [
+        { source: '2408:8234::bb3', sourcePort: 1, dest: '2606::1', destPort: 7844 },
+        { source: '192.168.1.37', sourcePort: 2, dest: '198.41.192.37', destPort: 7844 },
+      ],
+    })['deprecated-source']
     eq(v4Blind.verdict, 'breach', 'v6 退化是真 breach,不因 v4 未判定而消音')
     eq(/v4族=unjudged/.test(String(v4Blind.reason)), true, 'v4 那一路的失明必须一起点名')
   })
@@ -1240,11 +1684,35 @@ function selfTest() {
   })
   t('退出码映射:breach=1 / 仅warn=0 / 未判定=3 / 对照失手=3', () => {
     const addresses = parseNetshAddresses(addrText)
-    const breach = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: '2408:8234::bb3', sourcePort: 1, dest: '::', destPort: 7844 }], addresses })
+    const breach = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [{ source: '2408:8234::bb3', sourcePort: 1, dest: '::', destPort: 7844 }],
+      addresses,
+    })
     eq(decideExit(breach, true), 1, 'breach')
-    const warn = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }, { source: '2408:8234::60a3', sourcePort: 2, dest: '::', destPort: 7844 }], addresses })
+    const warn = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [
+        { source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 },
+        { source: '2408:8234::60a3', sourcePort: 2, dest: '::', destPort: 7844 },
+      ],
+      addresses,
+    })
     eq(decideExit(warn, true), 0, '仅 warn')
-    const unj = judge({ processProbe: 'failed', pids: [], netshProbe: 'failed', netstatProbe: 'failed', legs: [], addresses: new Map() })
+    const unj = judge({
+      processProbe: 'failed',
+      pids: [],
+      netshProbe: 'failed',
+      netstatProbe: 'failed',
+      legs: [],
+      addresses: new Map(),
+    })
     eq(decideExit(unj, true), 3, '全未判定')
     eq(decideExit(warn, false), 3, '对照失手')
   })
@@ -1257,7 +1725,13 @@ function selfTest() {
   ].join('\n')
   t('metrics 端口:只认本 pid 的回环 LISTENING,别的服务端口不许被当成隧道的', () => {
     eq(parseMetricsListenPort(nsText, ['1484']), 20241, '回环 LISTENING')
-    eq(parseMetricsListenPort('  TCP    192.168.1.37:5000     0.0.0.0:0   LISTENING   1484', ['1484']), null, '非回环不认')
+    eq(
+      parseMetricsListenPort('  TCP    192.168.1.37:5000     0.0.0.0:0   LISTENING   1484', [
+        '1484',
+      ]),
+      null,
+      '非回环不认',
+    )
     eq(parseMetricsListenPort(nsText, ['777']), null, '别的 pid 不认')
   })
   t('server_locations:只收 value=1 的当前落点,0 归到 previous(换 PoP 的痕迹)', () => {
@@ -1272,26 +1746,84 @@ function selfTest() {
     eq(classifyEdgeLocations([]).pops.length, 0, '空 ⇒ 空(交给上层判不可测)')
   })
   t('edge-location:全落境外只报数不判红(§12e,常态形态判红即恒红);取不到 ⇒ unjudged 点名', () => {
-    const far = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }], addresses: parseNetshAddresses(addrText), metricsProbe: 'ok', locations: classifyEdgeLocations(['lax09', 'lax13']) })
+    const far = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }],
+      addresses: parseNetshAddresses(addrText),
+      metricsProbe: 'ok',
+      locations: classifyEdgeLocations(['lax09', 'lax13']),
+    })
     eq(far['edge-location'].verdict, 'warn', '境外落点')
     assertWarnHasExit(far['edge-location'].reason)
-    const nearP = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }], addresses: parseNetshAddresses(addrText), metricsProbe: 'ok', locations: classifyEdgeLocations(['nrt01']) })
+    const nearP = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }],
+      addresses: parseNetshAddresses(addrText),
+      metricsProbe: 'ok',
+      locations: classifyEdgeLocations(['nrt01']),
+    })
     eq(nearP['edge-location'].verdict, 'ok', '亚太落点')
-    const failed = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }], addresses: parseNetshAddresses(addrText), metricsProbe: 'failed' })
+    const failed = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }],
+      addresses: parseNetshAddresses(addrText),
+      metricsProbe: 'failed',
+    })
     eq(failed['edge-location'].verdict, 'unjudged', 'metrics 取不到')
-    eq(/落点不可测/.test(String(failed['edge-location'].reason)), true, 'unjudged 必须点名,不得折成"近"')
-    const empty = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }], addresses: parseNetshAddresses(addrText), metricsProbe: 'ok', locations: classifyEdgeLocations([]) })
+    eq(
+      /落点不可测/.test(String(failed['edge-location'].reason)),
+      true,
+      'unjudged 必须点名,不得折成"近"',
+    )
+    const empty = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }],
+      addresses: parseNetshAddresses(addrText),
+      metricsProbe: 'ok',
+      locations: classifyEdgeLocations([]),
+    })
     eq(empty['edge-location'].verdict, 'unjudged', '无 server_locations 读数')
-    const absent = judge({ processProbe: 'ok', pids: ['1'], netshProbe: 'ok', netstatProbe: 'ok', legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }], addresses: parseNetshAddresses(addrText) })
+    const absent = judge({
+      processProbe: 'ok',
+      pids: ['1'],
+      netshProbe: 'ok',
+      netstatProbe: 'ok',
+      legs: [{ source: '2408:8234::60a3', sourcePort: 1, dest: '::', destPort: 7844 }],
+      addresses: parseNetshAddresses(addrText),
+    })
     eq(absent['edge-location'], undefined, '调用方没采这一路 ⇒ 不得凭空多一格 unjudged 拖 exit 3')
   })
   t('解析失败形态:空文本/乱表头 ⇒ 枚举 0 地址/0 腿,配合 judge 落 unjudged', () => {
     eq(parseNetshAddresses('').size, 0, '空')
     eq(parseNetshAddresses('nothing useful').size, 0, '无地址形态')
     eq(parseNetstatLegs('', ['1']).legs.length, 0, '空 netstat')
-    eq(parseTasklistPids('"cloudflared.exe","42","Console","1","39,780 K"').join(), '42', 'CSV 第二列才是 pid(内存列带千分位逗号,不许乱抓数字)')
-    eq(parseTasklistPids('INFO: No tasks are running which match the specified criteria.').join(), '', '无匹配 ⇒ 空集(进程不在),不吃提示行')
-    eq(parseTasklistPids('"notepad.exe","7","Console","1","1,000 K"').join(), '', '别的映像名不许被算成隧道进程')
+    eq(
+      parseTasklistPids('"cloudflared.exe","42","Console","1","39,780 K"').join(),
+      '42',
+      'CSV 第二列才是 pid(内存列带千分位逗号,不许乱抓数字)',
+    )
+    eq(
+      parseTasklistPids('INFO: No tasks are running which match the specified criteria.').join(),
+      '',
+      '无匹配 ⇒ 空集(进程不在),不吃提示行',
+    )
+    eq(
+      parseTasklistPids('"notepad.exe","7","Console","1","1,000 K"').join(),
+      '',
+      '别的映像名不许被算成隧道进程',
+    )
   })
   console.log(`${pass}/${total} 通过`)
   process.exitCode = pass === total ? 0 : 1

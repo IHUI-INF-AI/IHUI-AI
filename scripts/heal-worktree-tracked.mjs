@@ -98,7 +98,7 @@ import { normalizeDotSlashPath } from './lib/script-utils.mjs'
 import { findReferencersInRev } from './lib/rev-reference-graph.mjs'
 import { resolveWriteLockDir } from './lib/git-dir-boundary.mjs'
 
-export const SKIP_ENV = 'IHUI_SKIP_WORKTREE_HEAL'
+const SKIP_ENV = 'IHUI_SKIP_WORKTREE_HEAL'
 
 /** 本脚本认得的所有旗标(值不在此列 —— 带值的老写法按"不认识"处理)。 */
 const HEAL_KNOWN_FLAGS = new Set([
@@ -192,14 +192,14 @@ const LOCK_TEXT_RE = /index\.lock|Another git process/i
  * 对这一格,"防回滚"的正确防线在**提交时**的活文档闸(工作树 ⊇ HEAD),不在对齐层的祖先判据
  * —— 故本层对它整体绕行,`exempt` / `exemptPaths` 字段逐轮点名,**绝不静默**。
  */
-export const ALIGN_EXEMPT_PATHS = new Set(['PROJECT_PLAN.md'])
+const ALIGN_EXEMPT_PATHS = new Set(['PROJECT_PLAN.md'])
 
 /**
  * 问 git 要锁的真实落点。**不得自己拼 `<root>/.git/index.lock`** —— 本仓真 gitdir 在工作区外
  * (题面那次的报错原文就是 `D:/IHUI-AI-git-repo/index.lock`),linked worktree / `--separate-git-dir`
  * 两种形态拼出来的路径都不存在,那样探到的"absent"是一次假阴性(把有锁读成没锁 = 反过来骗人抢写)。
  */
-export function indexLockPath(repoRoot, g = makeGit(repoRoot)) {
+function indexLockPath(repoRoot, g = makeGit(repoRoot)) {
   let out = ''
   try {
     // 这是路径不是 blob 内容 ⇒ trim 安全(取内容才禁止 trim)
@@ -216,7 +216,7 @@ export function indexLockPath(repoRoot, g = makeGit(repoRoot)) {
  * 锁的现读探针(只读:一次 rev-parse + 一次 lstat,不建不删不抢)。
  * @returns {{state:'absent'|'held-live'|'dangling-suspected'|'undetermined',lockPath:string,ageMs:number,sizeBytes:number,reason:string}}
  */
-export function probeIndexLock(repoRoot, g = makeGit(repoRoot)) {
+function probeIndexLock(repoRoot, g = makeGit(repoRoot)) {
   const p = indexLockPath(repoRoot, g)
   if (!p.ok)
     return { state: 'undetermined', lockPath: '', ageMs: 0, sizeBytes: 0, reason: p.reason }
@@ -284,14 +284,14 @@ function skipFromProbe(probe) {
  * 一次派生失败的归因。四条结论,其中三条是"让路"、一条是"这跟锁无关,照旧抛":
  * **非锁故障绝不伪装成让路** —— 那等于把 exit 2 换成一句"没事",而真故障从此静默。
  */
-export function classifyLockFailure(message, probe) {
+function classifyLockFailure(message, probe) {
   const msg = String(message ?? '')
   if (!LOCK_TEXT_RE.test(msg)) return { kind: 'not-lock', reason: msg.slice(0, 240) }
   return skipFromProbe(probe)
 }
 
 /** 让人类读者知道"跳过之后会发生什么":四种措辞各不同,不得合成一句"本轮没跑"。 */
-export function lockSkipAdvice(kind) {
+function lockSkipAdvice(kind) {
   switch (kind) {
     case 'held':
       return '并行会话正持有索引锁;本层每 2 分钟一轮,锁释放即自动补上,不代删、不自旋抢写(§12 铁律)。'
@@ -311,7 +311,7 @@ export function lockSkipAdvice(kind) {
 }
 
 /** 探针状态 → 建议档位(absent 与"未知"不给建议 —— 它们不是锁故障,不得跟着喊"等锁释放")。 */
-export function adviceKindForState(state) {
+function adviceKindForState(state) {
   if (state === 'held-live') return 'held'
   if (state === 'dangling-suspected') return 'dangling'
   if (state === 'undetermined') return 'undetermined'
@@ -324,7 +324,7 @@ export function adviceKindForState(state) {
  * 同一把锁撞 N 遍);② 真撞上了按 `classifyLockFailure` 归因 —— 非锁文本原样上抛;
  * ③ 只把**写成的**计进 done,延后的逐路径点名(不得把没做的记成做过的)。
  */
-export function writeIndexCacheInfos(g, repoRoot, entries) {
+function writeIndexCacheInfos(g, repoRoot, entries) {
   const done = []
   const deferred = []
   if (!entries.length) return { done, deferred, lockSkip: null }
@@ -359,7 +359,7 @@ export function writeIndexCacheInfos(g, repoRoot, entries) {
  * `spawnSync git ENAMETOOLONG`,自愈层在"工作区滞后最严重"时恰好崩掉 —— 而它正是为这种场景写的)。
  * 150 个一批:按平均 60 字符/路径 ≈ 9KB,远低于 32767 上限。
  */
-export function lsStageChunked(g, paths, chunkSize = 150) {
+function lsStageChunked(g, paths, chunkSize = 150) {
   const lines = []
   const seen = new Set()
   for (let i = 0; i < paths.length; i += chunkSize) {
@@ -729,7 +729,7 @@ export function recentlyClearedStagedIntent(repoRoot) {
  * 判序纪律不变:与 `recentlyClearedStagedIntent` 共用同一次 parse(§0.6 单一真相源),
  * 账取不到 ⇒ 空 Map ⇒ 调用方按"无证据"走原判据,不新增破坏面。
  */
-export function stagedIntentLatestTsByPath(repoRoot) {
+function stagedIntentLatestTsByPath(repoRoot) {
   const out = new Map()
   for (const [p, ev] of latestIntentEventByPath(repoRoot)) {
     if (ev.actionTaken === 'report-only') out.set(p, ev.ts) // 非 report-only ⇒ 该路径已处置,不再保护
@@ -752,7 +752,7 @@ export function intentExpiryTtlHours(env = process.env) {
  * findOrphanedDeletions),没有"到期恢复"这个动作,也就没有"恢复后留痕"。保留导出只为
  * 读取既有账本/既有测试的形状锁;不要把它当成一条在用的恢复通道。
  */
-export function appendIntentExpiryLedger(repoRoot, paths, { ttlHours, headSha = '' } = {}) {
+function appendIntentExpiryLedger(repoRoot, paths, { ttlHours, headSha = '' } = {}) {
   const line = JSON.stringify({
     ts: new Date().toISOString(),
     event: 'staged-intent-expiry-restored',
@@ -927,7 +927,7 @@ export function findOrphanedDeletions(repoRoot, { now = Date.now(), ttlHours = i
  * 恢复只从**索引**取字节(\`checkout-index --force\`:读索引、只写工作树,不碰索引也不碰 HEAD);
  * 有有效删除通知书的不动(与第一层同一条问句),通知书坏档同样不动(§0.3 判不出不是恢复的许可证)。
  */
-export function findStagedAddMissing(repoRoot, { notices = null } = {}) {
+function findStagedAddMissing(repoRoot, { notices = null } = {}) {
   const g = makeGit(repoRoot)
   let st
   try {
@@ -1032,7 +1032,7 @@ export function blobInAncestry(repoRoot, path, blob) {
  * 覆盖前留退路:把工作区现场字节按 UTC 时间戳目录快照一份,返回快照落点。
  * 只给"需要被覆盖的那几个文件"用,故不做全仓扫描;单文件上限由调用方的 maxBytes 保证。
  */
-export function snapshotWorktreeBytes(repoRoot, paths, destDir) {
+function snapshotWorktreeBytes(repoRoot, paths, destDir) {
   if (!paths.length) return []
   const stamp = new Date()
     .toISOString()
@@ -1084,7 +1084,7 @@ const STYLE_TAKE_LINE =
   /^\s*(?:border(?:Top|Bottom)?(?:Left|Right)?Radius|backgroundColor|borderColor|color)\s*:\s*[A-Za-z_$][\w$]*(?:\.[\w$]+)*\s*,?\s*$/
 const MODULE_TAKE_LINE = /^\s*(?:import|export)\b/
 
-export function compositeDriftPaths(
+function compositeDriftPaths(
   repoRoot,
   paths,
   { maxBytes = 512 * 1024, maxFiles = 80, windowLoss = null } = {},
@@ -1255,7 +1255,7 @@ const HOT_LIVE_DOCS = new Set(['PROJECT_PLAN.md', 'AGENTS.md', 'README.md'])
 function subsetCapForPath(rel) {
   return HOT_LIVE_DOCS.has(rel) ? SUBSET_MAX_BYTES_HOT : SUBSET_MAX_BYTES
 }
-export function refreshStaleIndex(repoRoot, { dryRun = false } = {}) {
+function refreshStaleIndex(repoRoot, { dryRun = false } = {}) {
   const g = makeGit(repoRoot)
   // 逻辑写锁守卫(2026-10-12):safe-commit 等 git-lock 消费方在伞下提交时,索引写入窗口实测
   // 30–62 秒 —— 本层不等判据跑完,先把整轮让出去(探针只读;让路原因走既有 lockSkip 通道)。
@@ -1424,7 +1424,7 @@ export function refreshStaleIndex(repoRoot, { dryRun = false } = {}) {
  *    不再只是折进 held 一个总数:`loss` 收集口(第 5 参)逐批点名路径与原因,由
  *    `refreshStaleIndex` 带到 `subsetUndetermined` 输出面(G-742 的"不得把没判写成判过了")。
  */
-export function subsetRefreshable(repoRoot, candidates, idxBlob, headBlob, loss = null) {
+function subsetRefreshable(repoRoot, candidates, idxBlob, headBlob, loss = null) {
   if (!candidates.length) return []
   const specs = []
   const sized = []
@@ -1529,7 +1529,7 @@ function linesAreSubMultiset(a, b) {
  *   ④ 无 MERGE_HEAD(由 `alignDrifts` 入口把关)∧ 索引锁未被他人持有(由 `writeIndexCacheInfos` 把关)。
  * 台账读不到 / 前像对不上 / 取不到 blob ⇒ 逐条点名 `undetermined` 或 `held`,不记绿也不冒红(§0.3)。
  */
-export function alignLandingDebtIndex(repoRoot, { dryRun = false } = {}) {
+function alignLandingDebtIndex(repoRoot, { dryRun = false } = {}) {
   const g = makeGit(repoRoot)
   const out = {
     aligned: 0,
@@ -1639,7 +1639,7 @@ export function alignLandingDebtIndex(repoRoot, { dryRun = false } = {}) {
  * `--align-drift`,旁路孤儿恢复挂在这里等于"HEAD 每被旁路推进一次,下一拍就被补一次"。
  * 恢复层(heal 默认档)刻意**不**调用它 —— 新档只在显式的 --align-drift 下写盘。
  */
-export function alignDrifts(repoRoot, { dryRun = false } = {}) {
+function alignDrifts(repoRoot, { dryRun = false } = {}) {
   const g = makeGit(repoRoot)
   // ── 合并进行中 ⇒ 整轮不写(2026-10-12 立,判据与 probeMergeHead 头注同一案)────────
   // 本轮三层(陈旧索引刷新 / 旁路孤儿恢复 / 幻影漂移对齐)全部假设「相对 HEAD 的差异 =
@@ -2018,7 +2018,7 @@ export function alignDrifts(repoRoot, { dryRun = false } = {}) {
  * 那是 git 原生索引锁,位置由 git 自己定,两者不可混同。
  * @returns {{state:'absent'|'held'|'undetermined',path:string,holder:object|null,ageMs:number,reason:string}}
  */
-export function probeWriteLock(repoRoot, _g = makeGit(repoRoot)) {
+function probeWriteLock(repoRoot, _g = makeGit(repoRoot)) {
   const path = resolveWriteLockDir(repoRoot)
   let st = null
   try {
@@ -2082,7 +2082,7 @@ function skipFromWriteProbe(probe) {
  * 再 existsSync + 读 sha。
  * 失效方向:git 派生失败 ⇒ 按「在」处理(宁可少自愈一轮,不可把合并态当常态写索引)。
  */
-export function probeMergeHead(repoRoot, g = makeGit(repoRoot)) {
+function probeMergeHead(repoRoot, g = makeGit(repoRoot)) {
   try {
     const p = g(['rev-parse', '--git-path', 'MERGE_HEAD']).trim()
     if (!p) return { inProgress: false, sha: '' }
@@ -2118,7 +2118,7 @@ function mergeSkipEntry(mh, layer) {
  * (把只在提交里存在、磁盘上从未有过副本的新文件写回来)。逐路径不整体 reset 的顾虑在这里不适用,
  * 因为前提已经保证索引不含任何人的在飞暂存。
  */
-export function reconcileStaleIndexOrphans(repoRoot, { dryRun = false } = {}) {
+function reconcileStaleIndexOrphans(repoRoot, { dryRun = false } = {}) {
   const g = makeGit(repoRoot)
   try {
     return reconcileStaleIndexOrphansInner(g, repoRoot, dryRun)
@@ -2314,7 +2314,7 @@ function restoreMissingFromHead(g, repoRoot, paths) {
   return { done, deferred, appeared }
 }
 
-export function restoreBypassOrphans(repoRoot, { dryRun = false } = {}) {
+function restoreBypassOrphans(repoRoot, { dryRun = false } = {}) {
   const g = makeGit(repoRoot)
   try {
     return restoreBypassOrphansInner(g, repoRoot, dryRun)
@@ -4332,8 +4332,6 @@ async function main() {
     ? 1
     : 0
 }
-
-export const healTrackedFiles = heal
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 

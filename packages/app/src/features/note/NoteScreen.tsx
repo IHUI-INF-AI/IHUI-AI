@@ -22,7 +22,6 @@ import { PageShell } from '../../components/PageShell'
 import { cardSurface, Button, Dialog, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 笔记管理共享屏(含编辑 Modal)— props 注入式跨端组件 */
-export type { NoteItem, NoteScreenProps }
 
 export function NoteScreen({
   t,

@@ -39,7 +39,7 @@ import {
 } from './cards/types'
 import './task-status-bar.css'
 
-export interface TaskStatusBarProps {
+interface TaskStatusBarProps {
   /** 最后一条 assistant 消息的 aiCards(SSE 事件累积写入;undefined = 尚无卡片数据) */
   cards?: AICardsData
   /** 流式标志(本页 thinking 状态):流式默认展开、结束自动收起 */

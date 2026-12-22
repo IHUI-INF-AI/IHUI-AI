@@ -23,7 +23,7 @@ export const EMPTY_PERSONA: MasterPersonaValue = {
   modelTier: null,
 }
 
-export type ProfileResponse = {
+type ProfileResponse = {
   style?: 'brief' | 'detailed' | null
   proactivity?: 'proactive' | 'passive' | null
   preferredName?: string | null

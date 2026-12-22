@@ -357,7 +357,7 @@ export async function deleteLecturer(id: string): Promise<void> {
 // 统计
 // =============================================================================
 
-export interface LiveStatistics {
+interface LiveStatistics {
   total: number
   living: number
   published: number

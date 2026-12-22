@@ -17,7 +17,7 @@
 import { pathToFileURL } from 'node:url'
 
 /** 一行的前缀:`<rev>:`。抽出来是为了让"换 rev"只有一处要改。 */
-export function grepRowPrefix(rev = 'HEAD') {
+function grepRowPrefix(rev = 'HEAD') {
   return `${rev}:`
 }
 

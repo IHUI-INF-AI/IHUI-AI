@@ -28,7 +28,7 @@ export interface TagCloudItem {
 }
 
 /** 词条覆盖槽(2026-12-06 Web 收编):Web 这页文案在 tags.* 命名空间,移动端在 tagsPage.* */
-export interface TagsScreenLabels {
+interface TagsScreenLabels {
   title?: string
   subtitle?: string
   empty?: string
@@ -37,7 +37,7 @@ export interface TagsScreenLabels {
   usageCount?: (count: number) => string
 }
 
-export interface TagsScreenProps {
+interface TagsScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

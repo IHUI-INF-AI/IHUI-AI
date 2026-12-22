@@ -50,12 +50,12 @@ import { flagArgReader } from './lib/flag-value.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const MANIFEST_PATH = join(ROOT, 'scripts', 'data', 'root-guard-manifest.json')
 /** 清单在 git 路径里的写法(正斜杠,跨面取材用;与 MANIFEST_PATH 同一条路径,不另立一份)。 */
-export const MANIFEST_REL = 'scripts/data/root-guard-manifest.json'
-export const UNLOCK_PATH = join(ROOT, '.ihui-agent', 'state', 'root-guard-unlocks.json')
+const MANIFEST_REL = 'scripts/data/root-guard-manifest.json'
+const UNLOCK_PATH = join(ROOT, '.ihui-agent', 'state', 'root-guard-unlocks.json')
 
-export const EXIT_OK = 0
-export const EXIT_DRIFT = 1
-export const EXIT_UNKNOWN = 2
+const EXIT_OK = 0
+const EXIT_DRIFT = 1
+const EXIT_UNKNOWN = 2
 
 /** 目标清单形状(唯一真源在 manifest 内;此处只写"必须有哪几条",不写哈希)。 */
 export const REQUIRED_TARGET_IDS = ['guardian-runner', 'judgement-libs', 'agents-ironlaw', 'git-guardian']
@@ -73,7 +73,7 @@ const SECTION_START = '## 0. 全局铁律'
 const SECTION_END_PREFIX = '## '
 
 /** 规范化:去 BOM、CRLF→LF、统一为单个结尾换行。哈希只认这一份口径。 */
-export function normalizeText(raw) {
+function normalizeText(raw) {
   let s = String(raw ?? '')
   if (s.charCodeAt(0) === 0xfeff) s = s.slice(1)
   s = s.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
@@ -164,7 +164,7 @@ export function loadManifest(rawText) {
 }
 
 /** 解锁记录:只认「同 id + 同新 hash + 未过期」三条同时成立,否则等于没解锁。 */
-export function activeUnlocks(rawText, now = Date.now()) {
+function activeUnlocks(rawText, now = Date.now()) {
   if (!rawText) return []
   let doc
   try {
@@ -184,7 +184,7 @@ export function activeUnlocks(rawText, now = Date.now()) {
  * 逐条判定。返回 { verdict: 'pass'|'fail'|'unknown', targets:[{id,state,detail}] }。
  * 单条目标读不到 ⇒ 整轮 unknown(取不到不判过)。
  */
-export function checkAll({ manifest, readFile, root, unlocks = [] } = {}) {
+function checkAll({ manifest, readFile, root, unlocks = [] } = {}) {
   const targets = []
   let sawUnknown = false
   for (const t of manifest.targets) {
@@ -225,7 +225,7 @@ export function checkAll({ manifest, readFile, root, unlocks = [] } = {}) {
   return { verdict, targets }
 }
 
-export function exitCodeOf(verdict) {
+function exitCodeOf(verdict) {
   return verdict === 'pass' ? EXIT_OK : verdict === 'fail' ? EXIT_DRIFT : EXIT_UNKNOWN
 }
 
@@ -237,7 +237,7 @@ export function exitCodeOf(verdict) {
  * `chore(auto)` 收编把规则文件写回旧版)。旧输出只给 expected/actual 两个哈希,读的人只能猜,
  * 猜错就多封一次清单 —— 而多封一次清单恰恰是下一次对不上的成因。
  */
-export function faceDiagnosis({ expected, actual, head }) {
+function faceDiagnosis({ expected, actual, head }) {
   if (head === null || head === undefined)
     return 'HEAD 面取不到 ⇒ 差面未判定,不据此给处置建议(§0.3)'
   const headIsExpected = head === expected
@@ -298,7 +298,7 @@ function faceReader(rev) {
  *  ③ rev 形态不对 / 候选面取不到 ⇒ `verdict='unknown'` ⇒ 调用方维持原判,
  *     **绝不把"没判成"读成"放行"**(§0.3),也不因此新增红(§12e)。
  */
-export function checkAgainstRev({
+function checkAgainstRev({
   rev,
   unlocks = [],
   readText = (r) => {
@@ -351,7 +351,7 @@ export function checkAgainstRev({
  * 四档:当前面绿 ⇒ 照常放;当前面红 ∧ 候选面绿 ⇒ 大声放;候选面红/未判定 ⇒ 维持 fail-closed;
  * 当前面本身未判定 ⇒ 绝不借候选面翻绿(§0.3,取不到输入不是"通过"的替代品)。
  */
-export function decideRelease({ currentVerdict, candidate } = {}) {
+function decideRelease({ currentVerdict, candidate } = {}) {
   if (currentVerdict === 'pass') return { release: true, loud: false, reason: '当前面自洽' }
   if (currentVerdict === 'unknown')
     return { release: false, loud: false, reason: '当前面未判定 ⇒ 不借任何他面翻绿' }
@@ -389,7 +389,7 @@ function readOrDie(path, label) {
  * 现在:封被审面;工作树那份若不同,只在返回的 `faceNotes` 里点名(不静默,也不为它封)。
  * 取不到被审面 ⇒ 抛错不写盘(未判定不等于通过,§0.3)。
  */
-export function seal({
+function seal({
   reason,
   manifestPath = MANIFEST_PATH,
   rev = 'HEAD',
@@ -440,7 +440,7 @@ export function seal({
  * 与 seal 同一条理由(§0.4 同面同尺):闸判的是 HEAD 面,解锁记录按 `target.id + sha256` 逐字比对,
  * 若这里绑工作树哈希,滞后的共享工作树会造出"锁放了但仍然红"——同一次事故的另一半。
  */
-export function unlock({
+function unlock({
   targetId,
   reason,
   ttlMin = 120,
@@ -585,7 +585,7 @@ const CLI_VALUE_FLAGS = new Set([
   '--against-remote',
 ])
 /** 纯函数(自检与镜像都问它):返回 `{ ok, unknown, values }`,`values` 是已知值旗标取到的值。 */
-export function parseCliArgs(argv) {
+function parseCliArgs(argv) {
   const unknown = []
   const values = {}
   const list = Array.from(argv ?? [])

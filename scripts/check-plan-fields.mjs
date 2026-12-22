@@ -112,7 +112,7 @@ const hasLease = (line) => claimMarkOf(line)?.form === 'lease'
  * 被审面与基准面走**同一个出口**,否则"签名"在两面各算各的,A3 棘轮就成了第二把尺子。
  * @returns {{conflicts:{key:string,n:number,readings:string[]}[], dup:number}}
  */
-export function conflictGroupsOf(records) {
+function conflictGroupsOf(records) {
   const byKey = new Map()
   for (const rec of records ?? []) {
     if (!rec || typeof rec.key !== 'string' || rec.key === '') continue
@@ -132,7 +132,7 @@ export function conflictGroupsOf(records) {
 }
 
 /** 矛盾组的跨面身份:键 + 去重排序后的投影读数(与记录条数无关,读数才是"矛盾的那件事")。 */
-export const sideSig = (g) => JSON.stringify([g.key, g.readings])
+const sideSig = (g) => JSON.stringify([g.key, g.readings])
 
 /**
  * 侧车记录的**已禁形态**读数(2026-10-26 票②):台账两桶机主禁令(待拍板 F11 / 等条件 F12)
@@ -151,7 +151,7 @@ export function rotReasonsOf(rec) {
 }
 
 /** 腐烂记录的跨面身份:键 + 原因(棘轮按它比"本次新增",与 A3 的 sideSig 同一形状)。 */
-export const rotSigOf = (rec) => {
+const rotSigOf = (rec) => {
   const reasons = rotReasonsOf(rec)
   return reasons.length ? JSON.stringify([rec.key, reasons]) : null
 }

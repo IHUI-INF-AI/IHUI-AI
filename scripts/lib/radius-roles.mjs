@@ -110,7 +110,7 @@ export const ROLE_STEMS = {
 const NON_IDENTITY_PREFIXES = ['z']
 
 /** 名字 → 词元数组(camelCase / PascalCase / kebab / snake / 数字边界都切)。 */
-export function nameTokens(name) {
+function nameTokens(name) {
   return String(name || '')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
@@ -126,7 +126,7 @@ export function headToken(name) {
 }
 
 /** 单个类名 token 剥掉变体与实用类前缀后的语义词元(`bg-card`→card、`z-popover`→null)。 */
-export function semanticTokenOfClassToken(token) {
+function semanticTokenOfClassToken(token) {
   const t = String(token || '').replace(/^[\w[\].-]+:/, '')
   const parts = nameTokens(t)
   if (!parts.length) return null
@@ -171,10 +171,10 @@ export function rolesOfClassList(classText) {
  * 与"档位键 '2xl' 被按字母开头识别漏掉"、"角色表值支 `hero:'2xl'` 不被识别"是同一条教训的
  * 第三个实例:**名字的切分方式不能替名字做语义决定**。
  */
-export const MODAL_TAG_SUFFIXES = ['modal', 'popup', 'dialog', 'drawer', 'sheet', 'overlay', 'mask', 'actionsheet']
+const MODAL_TAG_SUFFIXES = ['modal', 'popup', 'dialog', 'drawer', 'sheet', 'overlay', 'mask', 'actionsheet']
 
 /** 满屏遮罩这一**几何角色**的样式键名(它活在键上,不在标签上)。 */
-export const OVERLAY_KEY_STEMS = ['overlay', 'mask', 'backdrop', 'scrim', 'dimmer']
+const OVERLAY_KEY_STEMS = ['overlay', 'mask', 'backdrop', 'scrim', 'dimmer']
 
 export function isModalTag(tag) {
   const s = String(tag || '').toLowerCase()
@@ -272,7 +272,6 @@ export function classifySurfaces(elements, opts = {}) {
   }
   return { surfaceIdx, surfaceKeys, contestedKeys, cardElements }
 }
-
 
 /**
  * 两份遮罩面(方向不同,各有其用,不得混为一谈):
@@ -498,7 +497,7 @@ export function ownerOfLine(ranges, line) {
   return best
 }
 
-/** px → 档位名列表(同值可能不止一档:`DEFAULT` 与 `lg` 都是 8)。 */export function stepsForPx(table, px) {
+/** px → 档位名列表(同值可能不止一档:`DEFAULT` 与 `lg` 都是 8)。 */function stepsForPx(table, px) {
   return Object.keys(table || {}).filter((k) => !k.startsWith('role:') && table[k] === px)
 }
 
@@ -524,7 +523,7 @@ export function rolesInTable(table) {
 }
 
 /** 表里的档位清单(形态正则按它构造,不抄档名)。 */
-export function stepsInTable(table) {
+function stepsInTable(table) {
   return Object.keys(table || {}).filter((k) => !k.startsWith('role:'))
 }
 
@@ -758,7 +757,7 @@ export function radiusFormsInLine(line, table, consts) {
 }
 
 /** `border-top-left-radius` → `TopLeft`(方向形态必须报得出**是哪个角**,否则四角同档与三角同档读起来一样)。 */
-export function cssDirOf(propName) {
+function cssDirOf(propName) {
   const s = String(propName || '')
   const v = s.includes('-top-') ? 'Top' : s.includes('-bottom-') ? 'Bottom' : ''
   const h = s.includes('-left-') ? 'Left' : s.includes('-right-') ? 'Right' : ''
@@ -774,7 +773,7 @@ export function cssDirOf(propName) {
  *  - **`%` 整条跳过**:百分比是正圆/胶囊几何(守门 11 那一维)。
  * 多值时带 `slot`(CSS 简写位序:0 左上 / 1 右上 / 2 右下 / 3 左下),报告才说得出"哪一角跑偏"。
  */
-export function parseRadiusValueList(text, table, dir, form) {
+function parseRadiusValueList(text, table, dir, form) {
   const out = []
   const toks = String(text)
     // var() 由第 2 组正则负责;整型数字带 `px` 后缀
@@ -807,7 +806,7 @@ function describeOf(table, px) {
 }
 
 /** CSS 简写位序 → 角标(1 值=四角;2 值=上下/左右;3 值=上/左右/下;4 值=四角顺次)。 */
-export function cornerSlotOf(count, idx) {
+function cornerSlotOf(count, idx) {
   if (count === 2) return idx === 0 ? 0 : 2
   if (count === 3) return [0, 1, 2][idx] ?? 0
   return idx % 4
@@ -832,7 +831,7 @@ export const CORNER_NAMES = ['左上', '右上', '右下', '左下']
  * 项目里它就是浮层的类族);bg-card / bg-muted 仍只是背景档,**不**算身份 ——
  * 那正是上一票 5 处 role-conflict 的成因,放宽到它们等于把身份判据整片关掉。
  */
-export const IDENTITY_ROLES = ['tiny', 'control', 'chip', 'card', 'panel', 'popover', 'bubble', 'hero']
+const IDENTITY_ROLES = ['tiny', 'control', 'chip', 'card', 'panel', 'popover', 'bubble', 'hero']
 const ARIA_ROLE_TO_RADIUS = {
   menu: 'popover',
   menuitem: 'control',

@@ -86,7 +86,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskComments, maskCommentsAndStrings } from './lib/code-mask.mjs'
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
+import { Undetermined, selectFace } from './lib/face-reader.mjs'
 import { localDayKey } from './lib/today.mjs'
 
 const GIT_TIMEOUT = 180_000
@@ -133,7 +133,7 @@ const MIRROR_EXEMPT = [
  * @param {string} lineText 该命中的**真实源码行**(anchor 就验在这里)
  * @param {Array} table 豁免表(默认 MIRROR_EXEMPT;自测传构造表)
  */
-export function mirrorExemptFor(hit, path, lineText = '', table = MIRROR_EXEMPT) {
+function mirrorExemptFor(hit, path, lineText = '', table = MIRROR_EXEMPT) {
   for (const e of table) {
     if (e.file !== path) continue
     if (e.line !== hit.line) continue
@@ -240,7 +240,7 @@ function exprEnd(code, from) {
  * @param from,to 待判段落在这份全文里的下标区间(半开)。
  * @returns {{ok: boolean, why: string}} why 只用于报告/自测定位,判据本身只看 ok。
  */
-export function landingVerdict({ src, code, from, to, refsScratch, depth = 0 }) {
+function landingVerdict({ src, code, from, to, refsScratch, depth = 0 }) {
   const text = maskComments(src.slice(from, to))
   if (TEMP_SRC_RE.test(text))
     return {
@@ -252,9 +252,15 @@ export function landingVerdict({ src, code, from, to, refsScratch, depth = 0 }) 
   const inRepo = new RegExp(IN_REPO_SRC).test(text)
   const hasLit = inRepo || SCRATCH_NAME_RE.test(text)
   if (!hasCall && !hasName && !hasLit)
-    return { ok: false, why: '实参里没有任何合规根标记(mkScratch/scratchRoot/TMP_ROOT/FIXTURE_BASE/tmpRoot/.ihui-agent/tmp/ihui-scratch)' }
+    return {
+      ok: false,
+      why: '实参里没有任何合规根标记(mkScratch/scratchRoot/TMP_ROOT/FIXTURE_BASE/tmpRoot/.ihui-agent/tmp/ihui-scratch)',
+    }
   if (hasCall && !refsScratch)
-    return { ok: false, why: '实参里的 mkScratch(/scratchRoot( 认不出出处:本文件没有引用 scratch-dir.mjs' }
+    return {
+      ok: false,
+      why: '实参里的 mkScratch(/scratchRoot( 认不出出处:本文件没有引用 scratch-dir.mjs',
+    }
   if (hasName && depth < RESOLVE_MAX_DEPTH) {
     // 名字合规**不算**合规 —— 必须在本文件里解析到定义,且那个定义自身合规。
     // 解析不出来 / 解析到的定义不合规 ⇒ 判红(方向保守:宁可多报)。
@@ -272,13 +278,16 @@ export function landingVerdict({ src, code, from, to, refsScratch, depth = 0 }) 
     }
     return { ok: true, why: `合规根标识符 ${resolved.join('/')} 在本文件内的定义自身合规` }
   }
-  if (hasCall) return { ok: true, why: '实参落在 mkScratch(/scratchRoot( 基座内(本文件已引用 scratch-dir.mjs)' }
+  if (hasCall)
+    return {
+      ok: true,
+      why: '实参落在 mkScratch(/scratchRoot( 基座内(本文件已引用 scratch-dir.mjs)',
+    }
   if (inRepo) return { ok: true, why: '实参落在仓库树内 .ihui-agent/tmp(§15 的 N1 另一型)' }
   return { ok: true, why: '实参落在 ihui-scratch 夹具根内' }
 }
 
 /** 按字符下标反查行号(遮罩是等长的,所以行号与原文一致 —— 这是用等长遮罩的全部理由)。 */
-
 
 /**
  * 逐处收集命中并反查行号。
@@ -310,7 +319,7 @@ function collect(text, re) {
  * 假阳防线因此不受影响),实参边界用面 A 的括号配平取,内容用同下标切到"抹注释留字符串"面上读
  * —— 两面等长是 code-mask 的硬约束,下标可互换。
  */
-export function scanFixtureText(text, path = '') {
+function scanFixtureText(text, path = '') {
   if (typeof text !== 'string')
     return { hits: [], notices: [], wired: false, undetermined: '输入不是文本' }
   const code = maskCommentsAndStrings(text)
@@ -372,7 +381,8 @@ function inScope(p) {
 export function entryProblem(entry, today) {
   if (!entry || typeof entry !== 'object') return '条目不是对象'
   if (typeof entry.file !== 'string' || !entry.file.trim()) return 'file 缺失/为空'
-  if (typeof entry.reason !== 'string' || !entry.reason.trim()) return 'reason 缺失/为空(裸白名单不算豁免)'
+  if (typeof entry.reason !== 'string' || !entry.reason.trim())
+    return 'reason 缺失/为空(裸白名单不算豁免)'
   if (typeof entry.reviewBy !== 'string' || !ISO_DATE.test(entry.reviewBy))
     return 'reviewBy 缺失或非 ISO 日期'
   if (entry.reviewBy < today) return `已过期(reviewBy=${entry.reviewBy} < ${today})`
@@ -402,7 +412,13 @@ export function applyLedger({ wired, rawHits, entry, today }) {
     return { violations, rawHits, exempted: 0, problem, rot: rawHits.length === 0 }
   }
   if (rawHits.length === 0) return { violations, rawHits, exempted: 0, problem, rot: true }
-  return { violations: [], rawHits, exempted: violations.length + (rawHits.length - violations.length), problem, rot: false }
+  return {
+    violations: [],
+    rawHits,
+    exempted: violations.length + (rawHits.length - violations.length),
+    problem,
+    rot: false,
+  }
 }
 
 /**
@@ -419,7 +435,9 @@ function loadLedger(face) {
   try {
     parsed = JSON.parse(got)
   } catch (e) {
-    throw new Undetermined(`${LEDGER_FILE} 不是合法 JSON:${e.message}(坏台账不得当"无豁免"静默放过)`)
+    throw new Undetermined(
+      `${LEDGER_FILE} 不是合法 JSON:${e.message}(坏台账不得当"无豁免"静默放过)`,
+    )
   }
   const list = Array.isArray(parsed && parsed.exemptions) ? parsed.exemptions : []
   const byPath = new Map()
@@ -433,7 +451,6 @@ function todayIso(now = new Date()) {
 
 const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
-
 /**
  * 纯函数:退出码聚合。次序刻意 ——
  *  ① 一个被审文件都没枚举到 ⇒ 判死(空扫不是"干净",守门 114 同一条);
@@ -442,7 +459,7 @@ const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
  *    被审对象;留着它等于替后来人做出"这一端已被想过"的判断(豁免清单腐烂比没有清单更糟);
  *  ④ 有违规且 --strict ⇒ 1;⑤ 其余 0(默认档对**存量违规永远** 0,这是票面定级不是疏忽)。
  */
-export function decide({ listed, unreadable, violations, rotations, strict }) {
+function decide({ listed, unreadable, violations, rotations, strict }) {
   if (listed === 0) return { code: 2, kind: 'empty-scan' }
   if (unreadable > 0) return { code: 2, kind: 'undetermined' }
   if ((rotations || 0) > 0) return { code: 1, kind: 'ledger-rot' }
@@ -451,7 +468,7 @@ export function decide({ listed, unreadable, violations, rotations, strict }) {
   return { code: 0, kind: 'clean' }
 }
 
-export function formatReport(perFile, verdict, opts = {}) {
+function formatReport(perFile, verdict, opts = {}) {
   const out = []
   const bad = perFile.filter((f) => f.hits.length > 0)
   const totalHits = bad.reduce((a, f) => a + f.hits.length, 0)
@@ -501,7 +518,8 @@ export function formatReport(perFile, verdict, opts = {}) {
     perFile.reduce((a, f) => a + f.notices.filter((n) => n.kind === k).length, 0)
   if (notices > 0) {
     const parts = []
-    if (byKind('N1')) parts.push(`N1 ${byKind('N1')} 处在仓库树内造夹具(§15 的另一型,不在本门红线内)`)
+    if (byKind('N1'))
+      parts.push(`N1 ${byKind('N1')} 处在仓库树内造夹具(§15 的另一型,不在本门红线内)`)
     if (byKind('L1')) parts.push(`L1 ${byKind('L1')} 处落点已在合规根内(认落点判据放行,不是漏判)`)
     if (byKind('M1')) parts.push(`M1 ${byKind('M1')} 处判据自身的镜像断言(MIRROR_EXEMPT 逐行豁免)`)
     out.push(`ℹ 只报数:${notices} 处 —— ${parts.join(';')}。`)
@@ -516,7 +534,9 @@ export function formatReport(perFile, verdict, opts = {}) {
 
 function selfTest() {
   let fails = 0
-  const check = makeSimpleCheckLogger(() => { fails += 1 })
+  const check = makeSimpleCheckLogger(() => {
+    fails += 1
+  })
   const POS = `import { mkdtempSync } from 'node:fs'\nimport os from 'node:os'\nconst d = mkdtempSync(os.tmpdir())\n`
   const r1 = scanFixtureText(POS)
   check(
@@ -596,7 +616,10 @@ function selfTest() {
     entry: { file: 'scripts/x.mjs', reason: '判 TEMP 漂移必须读活 TEMP', reviewBy: '2099-01-01' },
     today: TODAY,
   })
-  check('B 堆带理由 + 未过期 ⇒ 豁免生效(不计违规不记 rot)', bRes.violations.length === 0 && !bRes.rot && !bRes.problem && bRes.exempted > 0)
+  check(
+    'B 堆带理由 + 未过期 ⇒ 豁免生效(不计违规不记 rot)',
+    bRes.violations.length === 0 && !bRes.rot && !bRes.problem && bRes.exempted > 0,
+  )
   // ③ 登记表过期 ⇒ 不再豁免,照计违规 + problem 点名
   const cRes = applyLedger({
     wired: false,
@@ -627,14 +650,18 @@ function selfTest() {
   // ⑤ 已接线文件的 mkdtempSync 不配判红(它在 mkScratch 基座内造子夹具);tmpdir 照计
   const fRes = applyLedger({
     wired: true,
-    rawHits: scanFixtureText(`import { mkScratch } from '../lib/scratch-dir.mjs'\nmkdtempSync(join(base, 'repo-'))\n`).hits,
+    rawHits: scanFixtureText(
+      `import { mkScratch } from '../lib/scratch-dir.mjs'\nmkdtempSync(join(base, 'repo-'))\n`,
+    ).hits,
     entry: null,
     today: TODAY,
   })
   check('已接线文件的 mkdtempSync(基座内子夹具)不计违规', fRes.violations.length === 0)
   const gRes = applyLedger({
     wired: true,
-    rawHits: scanFixtureText(`import { mkScratch } from '../lib/scratch-dir.mjs'\nmkdirSync(join(tmpdir(), 'x'))\n`).hits,
+    rawHits: scanFixtureText(
+      `import { mkScratch } from '../lib/scratch-dir.mjs'\nmkdirSync(join(tmpdir(), 'x'))\n`,
+    ).hits,
     entry: null,
     today: TODAY,
   })
@@ -723,10 +750,9 @@ function selfTest() {
   // ③ **名字合规不等于落点合规**(本判据最容易翻车的一处):
   //    TMP_ROOT 名字对、但它的定义落在 os.tmpdir() 上 ⇒ 必须判红。
   const l1name = scanFixtureText(
-    [
-      "const TMP_ROOT = join(os.tmpdir(), 'x')",
-      "const d = mkdtempSync(join(TMP_ROOT, 'd-'))",
-    ].join('\n') + '\n',
+    ["const TMP_ROOT = join(os.tmpdir(), 'x')", "const d = mkdtempSync(join(TMP_ROOT, 'd-'))"].join(
+      '\n',
+    ) + '\n',
     'scripts/tests/l1-name.mjs',
   )
   check(
@@ -776,18 +802,34 @@ function selfTest() {
   )
   // ⑦ 镜像断言豁免:文件 / 行号 / kind / anchor 四闸,任一不满足即不豁免
   const MIRROR_TABLE = [
-    { file: 'scripts/tests/scratch-dir.test.mjs', line: 2, kind: 'F2', anchor: 'SCRATCH_DIR_NAME', reason: 'r' },
+    {
+      file: 'scripts/tests/scratch-dir.test.mjs',
+      line: 2,
+      kind: 'F2',
+      anchor: 'SCRATCH_DIR_NAME',
+      reason: 'r',
+    },
   ]
   const mHit = { line: 2, kind: 'F2' }
   const mLine = 'const a = join(tmpdir(), SCRATCH_DIR_NAME)'
-  check('镜像断言豁免:四闸全对 ⇒ 覆盖', !!mirrorExemptFor(mHit, 'scripts/tests/scratch-dir.test.mjs', mLine, MIRROR_TABLE))
+  check(
+    '镜像断言豁免:四闸全对 ⇒ 覆盖',
+    !!mirrorExemptFor(mHit, 'scripts/tests/scratch-dir.test.mjs', mLine, MIRROR_TABLE),
+  )
   check(
     '镜像断言豁免:行号不符 ⇒ 不覆盖(那一行新写的 tmpdir( 照样判红)',
-    mirrorExemptFor(mHit, 'scripts/tests/scratch-dir.test.mjs', mLine, [{ ...MIRROR_TABLE[0], line: 99 }]) === null,
+    mirrorExemptFor(mHit, 'scripts/tests/scratch-dir.test.mjs', mLine, [
+      { ...MIRROR_TABLE[0], line: 99 },
+    ]) === null,
   )
   check(
     '镜像断言豁免:该行没有 anchor 字样 ⇒ 不覆盖(名单不得代替判据)',
-    mirrorExemptFor(mHit, 'scripts/tests/scratch-dir.test.mjs', 'const a = join(tmpdir(), TMP_DIR_NAME)', MIRROR_TABLE) === null,
+    mirrorExemptFor(
+      mHit,
+      'scripts/tests/scratch-dir.test.mjs',
+      'const a = join(tmpdir(), TMP_DIR_NAME)',
+      MIRROR_TABLE,
+    ) === null,
   )
   check(
     '镜像断言豁免:文件不符 ⇒ 不覆盖(不得跨文件生效)',
@@ -795,7 +837,12 @@ function selfTest() {
   )
   check(
     '镜像断言豁免:kind 不符 ⇒ 不覆盖(F1 不得借用 F2 的豁免)',
-    mirrorExemptFor({ line: 2, kind: 'F1' }, 'scripts/tests/scratch-dir.test.mjs', mLine, MIRROR_TABLE) === null,
+    mirrorExemptFor(
+      { line: 2, kind: 'F1' },
+      'scripts/tests/scratch-dir.test.mjs',
+      mLine,
+      MIRROR_TABLE,
+    ) === null,
   )
   // M1 豁免命中要报出来(只报数),不得静默消失 —— 静默豁免与漏判在输出里同形。
   // 这里刻意用**真实的 MIRROR_EXEMPT 表** + 垫到真实行号 421 的构造面:
@@ -809,8 +856,10 @@ function selfTest() {
   )
   check(
     'M1 真实表逐行锚定:同一段源码挪一行 ⇒ 豁免失效、判红(行号漂了不许默默继续罩)',
-    scanFixtureText(`const a = 1\nconst linux = join(tmpdir(), SCRATCH_DIR_NAME)\n`, MIRROR_EXEMPT[0].file)
-      .hits.some((h) => h.kind === 'F2'),
+    scanFixtureText(
+      `const a = 1\nconst linux = join(tmpdir(), SCRATCH_DIR_NAME)\n`,
+      MIRROR_EXEMPT[0].file,
+    ).hits.some((h) => h.kind === 'F2'),
   )
   check(
     'MIRROR_EXEMPT 真实条目:有且只有一条,锚在 scratch-dir.test.mjs:421 的镜像断言那一行',
@@ -834,7 +883,7 @@ function selfTest() {
  * 而恒挡的唯一结局是各会话走应急跳门、连带其余全部对账一起作废(§12e)。
  * 反过来:显式 `--files` 通道与全量档都不回退 —— 那两个通道里"零文件"就是尺子失效。
  */
-export function shouldRetreatToHead({ face, scopeCount, hasFilesArg }) {
+function shouldRetreatToHead({ face, scopeCount, hasFilesArg }) {
   if (hasFilesArg) return false
   if (face !== 'staged') return false
   return scopeCount === 0
@@ -925,7 +974,11 @@ function run({ strict, face, json, all, files }) {
       `${JSON.stringify({ face: label, usedFace, retreated, listed: scope.length, unreadable, violations, rotations, exemptionsLoaded: !ledger.absent, verdict, perFile }, null, 2)}\n`,
     )
   } else {
-    for (const l of formatReport(perFile, verdict, { face: label, all, ledgerAbsent: ledger.absent }))
+    for (const l of formatReport(perFile, verdict, {
+      face: label,
+      all,
+      ledgerAbsent: ledger.absent,
+    }))
       console.log(l)
     if (retreated) {
       console.log('ℹ 本次暂存没触及射程 ⇒ 已回退按 HEAD 全量判(不是"无事可做",也不是"无法判定")。')

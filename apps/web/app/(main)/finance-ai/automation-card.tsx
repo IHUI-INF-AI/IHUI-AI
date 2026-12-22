@@ -31,9 +31,9 @@ import {
 } from '@ihui/types'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
-export const AUTOMATION_TARGETS = FINANCE_AUTOMATION_TARGETS
+const AUTOMATION_TARGETS = FINANCE_AUTOMATION_TARGETS
 
-export type AutomationTargetId = FinanceAutomationTargetId
+type AutomationTargetId = FinanceAutomationTargetId
 
 const TARGET_LABEL_KEY: Record<AutomationTargetId, string> = {
   etax_invoice_ledger: 'targetEtaxInvoiceLedger',

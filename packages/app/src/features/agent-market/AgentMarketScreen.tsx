@@ -20,7 +20,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, badgeTextStyle, cardSurface, Button } from '@ihui/ui-native'
 /** Agent 市场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { AgentMarketScreenProps }
 
 export function AgentMarketScreen({
   t,

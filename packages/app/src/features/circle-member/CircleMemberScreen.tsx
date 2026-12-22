@@ -14,7 +14,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, cardSurface, Avatar, Refreshable } from '@ihui/ui-native'
 /** 圈子成员列表/Props 类型 re-export(单一来源 @ihui/types) */
-export type { CircleMemberItem, CircleMemberScreenProps }
 
 const ROLE_KEYS: Record<CircleMemberItem['role'], string> = {
   owner: 'circleMember.owner',

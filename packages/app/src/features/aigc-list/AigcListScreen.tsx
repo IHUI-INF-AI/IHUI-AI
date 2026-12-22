@@ -49,7 +49,7 @@ const FILE_TYPE_ICON = {
 } satisfies Record<AigcFileType, LucideIcon>
 
 /** AIGC 作品列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { AigcCategory, AigcListItem, AigcListScreenProps }
+export type { AigcListItem, AigcListScreenProps }
 
 export function AigcListScreen({
   t,

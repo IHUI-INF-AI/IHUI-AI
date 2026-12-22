@@ -18,7 +18,7 @@
 import { randomBytes } from 'node:crypto'
 import type { FastifyRequest } from 'fastify'
 
-export interface TraceContext {
+interface TraceContext {
   traceId: string // 32 hex
   parentId: string // 16 hex
   version: string // 2 hex(通常 "00")

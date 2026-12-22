@@ -58,9 +58,8 @@ import {
 } from '@ihui/design-tokens'
 
 // 共享类型 UserInfo 已下沉到 @ihui/types,本地 re-export 保持调用方兼容
-export type { UserInfo }
 
-export interface UserInfoCardProps {
+interface UserInfoCardProps {
   userInfo?: UserInfo
   showRechargeBtn?: boolean
   onEdit?: () => void

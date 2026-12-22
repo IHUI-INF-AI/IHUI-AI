@@ -44,7 +44,7 @@ import {
 } from './workspace-tokens'
 import { DOMAINS, resolveDomainSlugForPath, type DomainSlug } from './domain-registry'
 
-export interface FeaturePageShellProps {
+interface FeaturePageShellProps {
   /** 当前页标题(已翻译) */
   title: string
   /** 当前页描述(可选) */

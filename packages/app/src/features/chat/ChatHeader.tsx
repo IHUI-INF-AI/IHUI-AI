@@ -16,7 +16,7 @@ import type { TFunction } from '../../types'
  * 任何图标库、不读路由/存储/分享。RN 与小程序各自传自己的节点,视觉逐字不变。
  */
 
-export interface ChatHeaderNavItem {
+interface ChatHeaderNavItem {
   key: string
   label: string
   /** 端侧图标节点(RN 传图标节点 / 小程序传 Image/LineIcon);不传只渲 label */
@@ -24,7 +24,7 @@ export interface ChatHeaderNavItem {
   onPress?: () => void
 }
 
-export interface ChatHeaderProps {
+interface ChatHeaderProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   title: string
@@ -44,7 +44,7 @@ export interface ChatHeaderProps {
   rightSlot?: ReactNode
 }
 
-export interface ChatCollapsibleCardProps {
+interface ChatCollapsibleCardProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   expanded: boolean
@@ -56,7 +56,7 @@ export interface ChatCollapsibleCardProps {
   body?: ReactNode
 }
 
-export interface ChatCompactionBannerProps {
+interface ChatCompactionBannerProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   before: number

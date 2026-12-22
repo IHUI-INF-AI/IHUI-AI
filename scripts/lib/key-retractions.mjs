@@ -30,17 +30,17 @@ import { isRetiredRecord } from './ledger-retirement.mjs'
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 
 /** 台账路径 —— 全仓唯一一份(§0.6)。 */
-export const RETRACTIONS_PATH = 'scripts/data/miniapp-key-retractions.jsonl'
+const RETRACTIONS_PATH = 'scripts/data/miniapp-key-retractions.jsonl'
 
 /** 一条撤除要成立,evidence 至少要这么多字:短到这个长度基本等于没写出处。 */
-export const MIN_EVIDENCE_CHARS = 20
+const MIN_EVIDENCE_CHARS = 20
 
 /**
  * 一行撤除是否成立。
  * @param {object} r
  * @returns {string|null} null = 成立;否则点名为什么不成立
  */
-export function retractionValidity(r) {
+function retractionValidity(r) {
   if (!r || typeof r !== 'object') return '非对象'
   if (typeof r.page !== 'string' || !r.page) return '缺 page'
   if (typeof r.spec !== 'string' || !r.spec) return '缺 spec'
@@ -76,7 +76,7 @@ export function retractionId({ page, spec, key }) {
  * 解析台账文本。坏行不静默丢:单独归入 bad(§0.3「没判不写成判过」)。
  * @returns {{rows: object[], bad: {raw: string, why: string}[]}}
  */
-export function parseRetractions(text) {
+function parseRetractions(text) {
   const rows = []
   const bad = []
   for (const line of String(text || '').split('\n')) {
@@ -161,7 +161,7 @@ export function indexRetractions(rows, bad = []) {
 }
 
 /** 序列化:一行一 JSON,键序固定。 */
-export function serializeRetractions(rows) {
+function serializeRetractions(rows) {
   return rows
     .map((r) =>
       JSON.stringify({

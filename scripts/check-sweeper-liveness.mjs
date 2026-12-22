@@ -42,7 +42,7 @@
  *   node scripts/check-sweeper-liveness.mjs --self-test
  */
 
-import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -131,7 +131,10 @@ function claimStockOf(headText, nowMs, root = ROOT) {
       try {
         plan = sweep({ skipLines })
       } catch (e) {
-        return { undetermined: true, why: `护栏③ 后重算抛错:${String(e?.message ?? e).slice(0, 120)}` }
+        return {
+          undetermined: true,
+          why: `护栏③ 后重算抛错:${String(e?.message ?? e).slice(0, 120)}`,
+        }
       }
       if (!plan.ok) return { undetermined: true, why: `护栏③ 后重算守恒不过:${plan.why}` }
     }
@@ -150,7 +153,7 @@ function claimStockOf(headText, nowMs, root = ROOT) {
  *  stockOf 一律收**一个 ctx 对象**(不按位置传参)—— 两族签名本就不同(closed 要基线面、
  *  claim 要 nowMs/root),按位置统一传参踩过错位(实测把 4.2MB 基线面当成 nowMs 传进
  *  claimStockOf,C3 守恒不过整族报未判定);对象传参让错位在结构上不可能发生。 */
-export const FAMILIES = [
+const FAMILIES = [
   {
     id: 'closed-stock',
     label: '完成即删清扫',
@@ -187,7 +190,7 @@ export const FAMILIES = [
  * §0.3:不把"没量到"读成"最近跑过"—— 那正是本格要防的那一型(节流台账天天更新=被叫醒过)。
  * @returns {number|null} epoch ms
  */
-export function readTickAt(file) {
+function readTickAt(file) {
   try {
     const j = JSON.parse(readFileSync(file, 'utf8'))
     const t = Date.parse(String(j?.attemptAt ?? '').trim())
@@ -212,7 +215,7 @@ export function readTickAt(file) {
  * tick/main 体的切片与"非注释实调用"判据是**本文件唯一实现**,fanout 镜像测试 import 同一份
  * (`scripts/tests/git-guardian-daemon-audit-fanout.test.mjs` 不再自带副本,§0.6)。
  */
-export const GUARDIAN_REL = path.join('scripts', 'git-guardian.mjs')
+const GUARDIAN_REL = path.join('scripts', 'git-guardian.mjs')
 
 /** 取 startDaemon 里 `const tick = () => {` 之后的正文(判不出 ⇒ 空串,由调用方判未判定)。
  *  边界按缩进收口:配平花括号会被模板字符串/注释里的 `{` 带偏;列 0 非空行即视为 startDaemon 结束。
@@ -221,7 +224,7 @@ export const GUARDIAN_REL = path.join('scripts', 'git-guardian.mjs')
  *  判据只认死字面量 ⇒ 整段切不出(tickBodyOf 返回空串),T1/T3/T4/T7/T8 集体从"锁住"退化成
  *  "判不出"。故 `async` 修饰必须与无修饰等价:**认得形态,不放过删腿**(T5 反证仍由 tick 体内
  *  有无该名决定,与是否 async 无关)。 */
-export function tickBodyOf(source) {
+function tickBodyOf(source) {
   const i = source.indexOf('function startDaemon')
   if (i < 0) return ''
   const m = /const\s+tick\s*=\s*(?:async\s+)?\(\)\s*=>\s*\{/.exec(source.slice(i))
@@ -238,7 +241,7 @@ export function tickBodyOf(source) {
 }
 
 /** 取 main() 正文:从 `async function main()` 到 `function startDaemon`(两段天然相邻)。 */
-export function mainBodyOf(source) {
+function mainBodyOf(source) {
   const i = source.indexOf('async function main()')
   if (i < 0) return ''
   const j = source.indexOf('function startDaemon', i)
@@ -247,12 +250,17 @@ export function mainBodyOf(source) {
 }
 
 /** 非注释行中首次出现 `${name}(` 的字符偏移;找不到 ⇒ -1。注释里出现调用名不算接线。 */
-export function liveCallOffset(body, name) {
+function liveCallOffset(body, name) {
   const lines = String(body).split(/\r?\n/)
   let off = 0
   for (const raw of lines) {
     const t = raw.trim()
-    if (!t.startsWith('//') && !t.startsWith('*') && !t.startsWith('/*') && t.includes(`${name}(`)) {
+    if (
+      !t.startsWith('//') &&
+      !t.startsWith('*') &&
+      !t.startsWith('/*') &&
+      t.includes(`${name}(`)
+    ) {
       return off
     }
     off += raw.length + 1
@@ -261,7 +269,7 @@ export function liveCallOffset(body, name) {
 }
 
 /** 只看非注释行的实调用。 */
-export function hasLiveCall(body, name) {
+function hasLiveCall(body, name) {
   return liveCallOffset(body, name) >= 0
 }
 
@@ -303,14 +311,18 @@ function constValueOf(src, id) {
 
 /** 取表达式里最后一个字符串/模板段(对 join(WORKTREE,'.ihui-agent','state','x.iso') 即文件名)。 */
 function lastPathSegment(expr) {
-  const segs = [...String(expr).matchAll(/'([^'\n]+)'|"([^"\n]+)"|`([^`\n]+)`/g)].map((x) => x[1] ?? x[2] ?? x[3])
+  const segs = [...String(expr).matchAll(/'([^'\n]+)'|"([^"\n]+)"|`([^`\n]+)`/g)].map(
+    (x) => x[1] ?? x[2] ?? x[3],
+  )
   return segs.length ? segs[segs.length - 1] : null
 }
 
 /** 把 tickFile 表达式解析成 state 目录下的文件名(常量→递归;模板串保留 ${…} 由调用方代换)。 */
 function resolveTickFileExpr(src, expr, depth = 0) {
   if (depth > 4 || expr == null) return null
-  const id = String(expr).trim().replace(/[,;\s]+$/, '')
+  const id = String(expr)
+    .trim()
+    .replace(/[,;\s]+$/, '')
   if (/^[A-Z][A-Z0-9_]*$/.test(id)) {
     const t = constValueOf(src, id)
     return t == null ? null : resolveTickFileExpr(src, t, depth + 1)
@@ -321,7 +333,9 @@ function resolveTickFileExpr(src, expr, depth = 0) {
 /** 把 intervalMs 表达式解析成毫秒;解不出 ⇒ null(调用方按 24h 宽限)。 */
 function resolveIntervalExpr(src, expr, depth = 0) {
   if (depth > 4 || expr == null) return null
-  let s = String(expr).trim().replace(/[,;\s]+$/, '')
+  let s = String(expr)
+    .trim()
+    .replace(/[,;\s]+$/, '')
   if (/^[A-Z][A-Z0-9_]*$/.test(s)) {
     const t = constValueOf(src, s)
     return t == null ? null : resolveIntervalExpr(src, t, depth + 1)
@@ -351,13 +365,15 @@ function topLevelFnBodies(src) {
 }
 
 /** 键表:从守护源码现解析 腿→tickFile→intervalMs。只收"被真派发(main 或 tick 非注释调用)且带节流戳"的腿。 */
-export function parseDispatchKeyTable(src, { tickBody, mainBody } = {}) {
+function parseDispatchKeyTable(src, { tickBody, mainBody } = {}) {
   const tick = tickBody ?? tickBodyOf(src)
   const main = mainBody ?? mainBodyOf(src)
   const bodies = topLevelFnBodies(src)
   // 调用点形态二:legThrottle(join(dirname(LOG), 'X.json'), MS, ...) NAME() —— 戳住在调用点。
   const throttle = new Map()
-  for (const m of src.matchAll(/legThrottle\(join\(dirname\(LOG\),\s*'([^']+)'\),\s*([^,]+),[^\n]*?\)\)\s*(\w+)\(\)/g)) {
+  for (const m of src.matchAll(
+    /legThrottle\(join\(dirname\(LOG\),\s*'([^']+)'\),\s*([^,]+),[^\n]*?\)\)\s*(\w+)\(\)/g,
+  )) {
     throttle.set(m[3], { tickFile: m[1], intervalMs: resolveIntervalExpr(src, m[2]) })
   }
   const dispatched = new Set()
@@ -366,7 +382,10 @@ export function parseDispatchKeyTable(src, { tickBody, mainBody } = {}) {
   }
   for (const m of String(src).matchAll(/^import \{([^}]+)\} from[^\n]*$/gm)) {
     for (const n of m[1].split(',')) {
-      const name = n.trim().split(/\s+as\s+/).pop()
+      const name = n
+        .trim()
+        .split(/\s+as\s+/)
+        .pop()
       if (name && (hasLiveCall(tick, name) || hasLiveCall(main, name))) dispatched.add(name)
     }
   }
@@ -384,7 +403,8 @@ export function parseDispatchKeyTable(src, { tickBody, mainBody } = {}) {
         via = '解构默认值'
       }
       const ivm = body.match(/\bintervalMs\s*[:=]/)
-      if (ivm) intervalMs = resolveIntervalExpr(src, valueAfterAssign(body, ivm.index + ivm[0].length - 1))
+      if (ivm)
+        intervalMs = resolveIntervalExpr(src, valueAfterAssign(body, ivm.index + ivm[0].length - 1))
       // 委托形态:return helper('kind', opts) 且 helper 的 tickFile 是 `${kind}` 模板 ⇒ 代换
       if (!tickFile) {
         const del = body.match(/return\s+(\w+)\(\s*'([^']+)'\s*,\s*opts\s*\)/)
@@ -393,14 +413,21 @@ export function parseDispatchKeyTable(src, { tickBody, mainBody } = {}) {
           if (helper) {
             const htfm = helper.match(/\btickFile\s*[:=]/)
             if (htfm) {
-              const seg = resolveTickFileExpr(src, valueAfterAssign(helper, htfm.index + htfm[0].length - 1))
+              const seg = resolveTickFileExpr(
+                src,
+                valueAfterAssign(helper, htfm.index + htfm[0].length - 1),
+              )
               if (seg && seg.includes('${')) {
                 tickFile = seg.replace(/\$\{[^}]*\}/g, del[2])
                 via = '委托 helper 模板代换'
               }
             }
             const hivm = helper.match(/\bintervalMs\s*[:=]/)
-            if (hivm) intervalMs = resolveIntervalExpr(src, valueAfterAssign(helper, hivm.index + hivm[0].length - 1))
+            if (hivm)
+              intervalMs = resolveIntervalExpr(
+                src,
+                valueAfterAssign(helper, hivm.index + hivm[0].length - 1),
+              )
           }
         }
       }
@@ -412,13 +439,20 @@ export function parseDispatchKeyTable(src, { tickBody, mainBody } = {}) {
       if (!body) via = 'legThrottle 调用点(跨模块腿)'
     }
     if (!tickFile) continue
-    rows.push({ leg: name, tickFile, intervalMs, via, onTick: hasLiveCall(tick, name), onMain: hasLiveCall(main, name) })
+    rows.push({
+      leg: name,
+      tickFile,
+      intervalMs,
+      via,
+      onTick: hasLiveCall(tick, name),
+      onMain: hasLiveCall(main, name),
+    })
   }
   return rows
 }
 
 /** 戳文件读数:.iso/.ts 存裸 ISO,*.json 存 {attemptAt};目录用 mtime。取不到 ⇒ null(不猜)。 */
-export function readStampAt(file) {
+function readStampAt(file) {
   try {
     const st = statSyncSafe(file)
     let raw
@@ -443,9 +477,8 @@ export function readStampAt(file) {
   }
 }
 
-
 /** 宽限窗:intervalMs 解析得出 ⇒ max(3×interval, 2h);解析不出 ⇒ 24h。 */
-export function parityThresholdMs(intervalMs) {
+function parityThresholdMs(intervalMs) {
   return Number.isFinite(intervalMs) ? Math.max(3 * intervalMs, 2 * HOUR_MS) : 24 * HOUR_MS
 }
 
@@ -454,16 +487,31 @@ export function parityThresholdMs(intervalMs) {
  * 自检夹具给合成源码与 scratch 目录 —— 判据本体不关心来源。
  * @returns {{state:string, why?:string, detail:string, stock:number|null, rows:object[]}}
  */
-export function dispatchParityMeasure({ src, stateDir, nowMs = Date.now() }) {
+function dispatchParityMeasure({ src, stateDir, nowMs = Date.now() }) {
   if (typeof src !== 'string' || src === '')
-    return { state: 'undetermined', stock: null, rows: [], detail: '守护源码取不到 ⇒ 键表无从解析(§0.3,不记绿也不冒红)' }
+    return {
+      state: 'undetermined',
+      stock: null,
+      rows: [],
+      detail: '守护源码取不到 ⇒ 键表无从解析(§0.3,不记绿也不冒红)',
+    }
   const tick = tickBodyOf(src)
   const main = mainBodyOf(src)
   if (!tick || !main)
-    return { state: 'undetermined', stock: null, rows: [], detail: 'tick/main 体切片判不出(源码形态变了)⇒ 本族未判定' }
+    return {
+      state: 'undetermined',
+      stock: null,
+      rows: [],
+      detail: 'tick/main 体切片判不出(源码形态变了)⇒ 本族未判定',
+    }
   const rows = parseDispatchKeyTable(src, { tickBody: tick, mainBody: main })
   if (rows.length === 0)
-    return { state: 'undetermined', stock: null, rows: [], detail: '键表枚举到 0 条带戳腿 ⇒ 判死(§0.3:枚举 0 个候选不当绿)' }
+    return {
+      state: 'undetermined',
+      stock: null,
+      rows: [],
+      detail: '键表枚举到 0 条带戳腿 ⇒ 判死(§0.3:枚举 0 个候选不当绿)',
+    }
   const off = rows.filter((r) => !r.onTick)
   for (const r of off) {
     const at = r.onMain ? readStampAt(path.join(stateDir, r.tickFile)) : null
@@ -497,7 +545,13 @@ export function dispatchParityMeasure({ src, stateDir, nowMs = Date.now() }) {
   else if (und.length > 0) state = 'undetermined'
   else if (off.length === 0) state = 'idle-clean'
   else state = 'live'
-  const names = (list) => list.map((r) => `${r.leg}(戳 ${r.tickFile}${r.ageMin === undefined ? '' : ` 已 ${r.ageMin} 分钟未动`})`).join('、')
+  const names = (list) =>
+    list
+      .map(
+        (r) =>
+          `${r.leg}(戳 ${r.tickFile}${r.ageMin === undefined ? '' : ` 已 ${r.ageMin} 分钟未动`})`,
+      )
+      .join('、')
   const detail =
     state === 'stalled'
       ? `有戳却不在 tick 面且戳冻结:${names(stalled)}` +
@@ -512,7 +566,7 @@ export function dispatchParityMeasure({ src, stateDir, nowMs = Date.now() }) {
 }
 
 /** 真测量入口:源码与 state 目录都从 root 现读。 */
-export function dispatchParityFamily({ root = ROOT, nowMs = Date.now() } = {}) {
+function dispatchParityFamily({ root = ROOT, nowMs = Date.now() } = {}) {
   let src = null
   try {
     src = readFileSync(path.join(root, GUARDIAN_REL), 'utf8')
@@ -522,14 +576,13 @@ export function dispatchParityFamily({ root = ROOT, nowMs = Date.now() } = {}) {
   return dispatchParityMeasure({ src, stateDir: path.join(root, '.ihui-agent', 'state'), nowMs })
 }
 
-
 /**
  * 摘除留痕台账最后一条的 at(按 kind 过滤;缺 kind 字段的族传 null 即全收)。
  * 文件不在 ⇒ null(= 从未留痕,静默无限久 —— 10-23 形态二正是这一格)。
  * 畸形行跳过;同族多条取最大 at(台账是追加写,但并发下不假设有序)。
  * @returns {number|null} epoch ms
  */
-export function readLedgerAt(file, kind = null) {
+function readLedgerAt(file, kind = null) {
   if (!existsSync(file)) return null
   let last = null
   for (const line of readFileSync(file, 'utf8').split('\n')) {
@@ -559,7 +612,7 @@ export function readLedgerAt(file, kind = null) {
  *          freshMin?:number, silentHours?:number}} o
  * @returns {{state:'live'|'idle-clean'|'stalled'|'undetermined', why:string, detail:string}}
  */
-export function verdictFor({
+function verdictFor({
   tickAt,
   ledgerAt,
   stock,
@@ -571,7 +624,8 @@ export function verdictFor({
     return {
       state: 'undetermined',
       why: 'tick-unavailable',
-      detail: '派发节流台账取不到或 attemptAt 不可解析 ⇒ "派发在动"这一前提无法确认(§0.3,不读成"没在动")',
+      detail:
+        '派发节流台账取不到或 attemptAt 不可解析 ⇒ "派发在动"这一前提无法确认(§0.3,不读成"没在动")',
     }
   if (!Number.isFinite(stock))
     return {
@@ -618,7 +672,7 @@ export function verdictFor({
  * 面取不到 ⇒ 该族存量 undetermined(§0.4:不回落另一个面),由 verdictFor 折成未判定。
  * @returns {{overall:string, families:Array<object>}}
  */
-export function measure({ nowMs = Date.now(), root = ROOT } = {}) {
+function measure({ nowMs = Date.now(), root = ROOT } = {}) {
   let headText = null
   let baseText = null
   try {
@@ -633,10 +687,12 @@ export function measure({ nowMs = Date.now(), root = ROOT } = {}) {
   }
   const stateDir = path.join(root, '.ihui-agent', 'state')
   const par = dispatchParityFamily({ root, nowMs })
-  const worstOffAgeMin = par.rows.filter((r) => r.verdict === 'stalled').reduce(
-    (a, r) => (r.ageMin === undefined ? a : Math.max(a === null ? r.ageMin : a, r.ageMin)),
-    null,
-  )
+  const worstOffAgeMin = par.rows
+    .filter((r) => r.verdict === 'stalled')
+    .reduce(
+      (a, r) => (r.ageMin === undefined ? a : Math.max(a === null ? r.ageMin : a, r.ageMin)),
+      null,
+    )
   const families = FAMILIES.map((fam) => {
     if (fam.parity) {
       return {
@@ -650,11 +706,22 @@ export function measure({ nowMs = Date.now(), root = ROOT } = {}) {
         stock: par.stock === null ? null : par.stock,
         stockNote: `键表 ${par.tableSize ?? 0} 条带戳腿(现解析,非清单)`,
         state: par.state,
-        why: par.state === 'stalled' ? 'off-tick-frozen' : par.why ?? (par.state === 'undetermined' ? 'parity-unmeasured' : 'ok'),
+        why:
+          par.state === 'stalled'
+            ? 'off-tick-frozen'
+            : (par.why ?? (par.state === 'undetermined' ? 'parity-unmeasured' : 'ok')),
         detail: par.detail,
         tickAgeMin: worstOffAgeMin,
         ledgerSilentMin: null,
-        rows: par.rows.filter((r) => !r.onTick).map((r) => ({ leg: r.leg, tickFile: r.tickFile, verdict: r.verdict, ageMin: r.ageMin ?? null, reason: r.reason })),
+        rows: par.rows
+          .filter((r) => !r.onTick)
+          .map((r) => ({
+            leg: r.leg,
+            tickFile: r.tickFile,
+            verdict: r.verdict,
+            ageMin: r.ageMin ?? null,
+            reason: r.reason,
+          })),
       }
     }
     const tickAt = readTickAt(path.join(stateDir, fam.tick))
@@ -679,15 +746,21 @@ export function measure({ nowMs = Date.now(), root = ROOT } = {}) {
       state: v.state,
       why: v.why,
       detail: v.detail,
-      tickAgeMin:
-        tickAt === null ? null : Math.max(0, Math.round((nowMs - tickAt) / MIN_MS)),
+      tickAgeMin: tickAt === null ? null : Math.max(0, Math.round((nowMs - tickAt) / MIN_MS)),
       ledgerSilentMin:
         ledgerAt === null ? null : Math.max(0, Math.round((nowMs - ledgerAt) / MIN_MS)),
     }
   })
   const stalled = families.filter((f) => f.state === 'stalled').length
   const und = families.filter((f) => f.state === 'undetermined').length
-  const overall = stalled > 0 ? 'stalled' : und > 0 ? 'undetermined' : families.every((f) => f.state === 'idle-clean') ? 'idle-clean' : 'live'
+  const overall =
+    stalled > 0
+      ? 'stalled'
+      : und > 0
+        ? 'undetermined'
+        : families.every((f) => f.state === 'idle-clean')
+          ? 'idle-clean'
+          : 'live'
   return { overall, families }
 }
 
@@ -705,15 +778,13 @@ function humanReport({ overall, families }) {
   console.log('📡 清扫背离巡检(前两族判据:派发节流在动 ∧ 留痕静默 > 2h ∧ 可清存量 > 0 ⇒ stalled)')
   for (const f of families) {
     if (f.parity) {
-      const bits = [
-        `state=${f.state}`,
-        `真名单=${f.stock ?? '未判定'} 条`,
-        f.stockNote,
-      ]
+      const bits = [`state=${f.state}`, `真名单=${f.stock ?? '未判定'} 条`, f.stockNote]
       console.log(`  ${ICON[f.state] ?? '·'} ${f.id} ${f.label}: ${bits.join(' · ')}`)
       console.log(`     └ ${f.detail}`)
       for (const r of f.rows ?? []) {
-        console.log(`     · ${r.leg} 戳=${r.tickFile} ⇒ ${r.verdict}${r.ageMin === null ? '' : `(${r.ageMin} 分钟)`} — ${r.reason}`)
+        console.log(
+          `     · ${r.leg} 戳=${r.tickFile} ⇒ ${r.verdict}${r.ageMin === null ? '' : `(${r.ageMin} 分钟)`} — ${r.reason}`,
+        )
       }
       continue
     }
@@ -748,22 +819,26 @@ function selfTest() {
   // ① live:派发新鲜 + 留痕刚写 + 有存量
   t(
     '① 派发在动且留痕刚写 ⇒ live',
-    verdictFor({ tickAt: NOW - min(5), ledgerAt: NOW - min(3), stock: 5, nowMs: NOW }).state === 'live',
+    verdictFor({ tickAt: NOW - min(5), ledgerAt: NOW - min(3), stock: 5, nowMs: NOW }).state ===
+      'live',
   )
   // ② idle-clean:存量 0,留痕再旧也不误报(防"护栏必触发"型狼来了)
   t(
     '② 存量 0 ⇒ idle-clean(留痕静默 10 小时也不点名)',
-    verdictFor({ tickAt: NOW - min(2), ledgerAt: NOW - hr(10), stock: 0, nowMs: NOW }).state === 'idle-clean',
+    verdictFor({ tickAt: NOW - min(2), ledgerAt: NOW - hr(10), stock: 0, nowMs: NOW }).state ===
+      'idle-clean',
   )
   // ③ idle-clean:存量 0 时派发停摆也不是本格的事(前提不成立即无背离可判)
   t(
     '③ 存量 0 且节流陈旧 ⇒ 仍 idle-clean(不是 stalled)',
-    verdictFor({ tickAt: NOW - hr(3), ledgerAt: null, stock: 0, nowMs: NOW }).state === 'idle-clean',
+    verdictFor({ tickAt: NOW - hr(3), ledgerAt: null, stock: 0, nowMs: NOW }).state ===
+      'idle-clean',
   )
   // ④ stalled:派发新鲜 + 有存量 + 留痕静默超阈值(10-22 形态一)
   t(
     '④ 派发在动、留痕静默 3h、可清存量 7 ⇒ stalled',
-    verdictFor({ tickAt: NOW - min(2), ledgerAt: NOW - hr(3), stock: 7, nowMs: NOW }).state === 'stalled',
+    verdictFor({ tickAt: NOW - min(2), ledgerAt: NOW - hr(3), stock: 7, nowMs: NOW }).state ===
+      'stalled',
   )
   // ⑤ stalled:留痕文件从未存在(ledgerAt=null)= 静默无限久(10-23 形态二)
   t(
@@ -773,11 +848,13 @@ function selfTest() {
   // ⑥ 边界:静默恰好在阈值内侧 ⇒ live,外侧 ⇒ stalled(阈值是严格大于)
   t(
     '⑥a 静默 2h-1min ⇒ live(阈值严格大于)',
-    verdictFor({ tickAt: NOW - min(1), ledgerAt: NOW - hr(2) + min(1), stock: 3, nowMs: NOW }).state === 'live',
+    verdictFor({ tickAt: NOW - min(1), ledgerAt: NOW - hr(2) + min(1), stock: 3, nowMs: NOW })
+      .state === 'live',
   )
   t(
     '⑥b 静默 2h+1min ⇒ stalled',
-    verdictFor({ tickAt: NOW - min(1), ledgerAt: NOW - hr(2) - min(1), stock: 3, nowMs: NOW }).state === 'stalled',
+    verdictFor({ tickAt: NOW - min(1), ledgerAt: NOW - hr(2) - min(1), stock: 3, nowMs: NOW })
+      .state === 'stalled',
   )
   // ⑦ tick 取不到 ⇒ 未判定(不读成"派发没在动",也不读成"在动")
   t(
@@ -798,20 +875,26 @@ function selfTest() {
   // ⑨ 存量不可测 ⇒ 未判定(绝不折成 0 放行)
   t(
     '⑨ 存量取不到 ⇒ undetermined(stock-unmeasured)',
-    verdictFor({ tickAt: NOW - min(1), ledgerAt: NOW - min(1), stock: NaN, nowMs: NOW }).state === 'undetermined',
+    verdictFor({ tickAt: NOW - min(1), ledgerAt: NOW - min(1), stock: NaN, nowMs: NOW }).state ===
+      'undetermined',
   )
   // ⑩ 节流戳在未来 10 分钟(时钟偏差)⇒ tickAge 为负仍判"新鲜",走正常判路不误入
   //    dispatch-not-moving;留痕静默 3h + 有存量 ⇒ 结论仍是 stalled(不是不判)。
   t(
     '⑩ 节流戳在未来 10 分钟 ⇒ 仍按新鲜走正常判路(stalled,不误入 dispatch-not-moving)',
-    verdictFor({ tickAt: NOW + min(10), ledgerAt: NOW - hr(3), stock: 5, nowMs: NOW }).state === 'stalled',
+    verdictFor({ tickAt: NOW + min(10), ledgerAt: NOW - hr(3), stock: 5, nowMs: NOW }).state ===
+      'stalled',
   )
 
   // 读数器:scratch 夹具(§26 落点,不碰仓外真台账)
   const dir = mkScratch('sweeper-liveness-')
   try {
     const tickFile = path.join(dir, 'tick.json')
-    writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(NOW - min(4)).toISOString() }), 'utf8')
+    writeFileSync(
+      tickFile,
+      JSON.stringify({ attemptAt: new Date(NOW - min(4)).toISOString() }),
+      'utf8',
+    )
     t('⑪ readTickAt 解析 attemptAt', readTickAt(tickFile) === NOW - min(4))
     writeFileSync(path.join(dir, 'bad.json'), '{oops', 'utf8')
     t('⑫ readTickAt 畸形 JSON ⇒ null(不猜)', readTickAt(path.join(dir, 'bad.json')) === null)
@@ -821,16 +904,34 @@ function selfTest() {
     writeFileSync(
       led,
       [
-        JSON.stringify({ at: new Date(NOW - hr(5)).toISOString(), kind: 'stale-closed-sweep', rowBefore: 'x' }),
+        JSON.stringify({
+          at: new Date(NOW - hr(5)).toISOString(),
+          kind: 'stale-closed-sweep',
+          rowBefore: 'x',
+        }),
         '{畸形行',
-        JSON.stringify({ at: new Date(NOW - min(9)).toISOString(), kind: 'other-kind', rowBefore: 'y' }),
-        JSON.stringify({ at: new Date(NOW - hr(1)).toISOString(), kind: 'stale-closed-sweep', rowBefore: 'z' }),
+        JSON.stringify({
+          at: new Date(NOW - min(9)).toISOString(),
+          kind: 'other-kind',
+          rowBefore: 'y',
+        }),
+        JSON.stringify({
+          at: new Date(NOW - hr(1)).toISOString(),
+          kind: 'stale-closed-sweep',
+          rowBefore: 'z',
+        }),
       ].join('\n') + '\n',
       'utf8',
     )
-    t('⑭ readLedgerAt 按 kind 过滤并取最大 at', readLedgerAt(led, 'stale-closed-sweep') === NOW - hr(1))
+    t(
+      '⑭ readLedgerAt 按 kind 过滤并取最大 at',
+      readLedgerAt(led, 'stale-closed-sweep') === NOW - hr(1),
+    )
     t('⑮ readLedgerAt 不收别族 kind', readLedgerAt(led, 'other-kind') === NOW - min(9))
-    t('⑯ readLedgerAt 文件不在 ⇒ null(从未留痕)', readLedgerAt(path.join(dir, 'nope.jsonl'), null) === null)
+    t(
+      '⑯ readLedgerAt 文件不在 ⇒ null(从未留痕)',
+      readLedgerAt(path.join(dir, 'nope.jsonl'), null) === null,
+    )
 
     // claim 存量: synthetic HEAD 面 + synthetic 工作树副本(护栏③ 两态 + 一态改写)
     const planText = [
@@ -864,11 +965,13 @@ function selfTest() {
     writeFileSync(path.join(rootDir, FILE), planText, 'utf8')
     t(
       '㉑a 接线锁:claim 族走 FAMILIES.stockOf(ctx) ⇒ 存量 1(不因传参错位翻车)',
-      FAMILIES[1].stockOf({ headText: planText, baseText: null, nowMs: NOW, root: rootDir }).stock === 1,
+      FAMILIES[1].stockOf({ headText: planText, baseText: null, nowMs: NOW, root: rootDir })
+        .stock === 1,
     )
     t(
       '㉑b 接线锁:closed 族合成面(无登记行)走 ctx ⇒ 存量 0',
-      FAMILIES[0].stockOf({ headText: planText, baseText: planText, nowMs: NOW, root: ROOT }).stock === 0,
+      FAMILIES[0].stockOf({ headText: planText, baseText: planText, nowMs: NOW, root: ROOT })
+        .stock === 0,
     )
   } finally {
     // 清理失败不得改写自检结论(rmScratch 的 bestEffort 出口,2026-10-04 立)
@@ -928,16 +1031,16 @@ function selfTest() {
     '  }',
     '}',
     'function coveredLeg(opts = {}) {',
-    '  const { now = Date.now(), intervalMs = 30 * 60 * 1000, tickFile = join(WORKTREE, \'.ihui-agent\', \'state\', \'covered-last.json\') } = opts',
+    "  const { now = Date.now(), intervalMs = 30 * 60 * 1000, tickFile = join(WORKTREE, '.ihui-agent', 'state', 'covered-last.json') } = opts",
     '}',
     'function frozenLeg(opts = {}) {',
-    '  const { intervalMs = 30 * 60 * 1000, tickFile = join(WORKTREE, \'.ihui-agent\', \'state\', \'frozen-last.json\') } = opts',
+    "  const { intervalMs = 30 * 60 * 1000, tickFile = join(WORKTREE, '.ihui-agent', 'state', 'frozen-last.json') } = opts",
     '}',
     'function freshLeg(opts = {}) {',
-    '  const { intervalMs = 30 * 60 * 1000, tickFile = join(WORKTREE, \'.ihui-agent\', \'state\', \'fresh-last.json\') } = opts',
+    "  const { intervalMs = 30 * 60 * 1000, tickFile = join(WORKTREE, '.ihui-agent', 'state', 'fresh-last.json') } = opts",
     '}',
     'function missingLeg(opts = {}) {',
-    '  const { intervalMs = 30 * 60 * 1000, tickFile = join(WORKTREE, \'.ihui-agent\', \'state\', \'missing-last.json\') } = opts',
+    "  const { intervalMs = 30 * 60 * 1000, tickFile = join(WORKTREE, '.ihui-agent', 'state', 'missing-last.json') } = opts",
     '}',
     'function throttledLeg(opts = {}) {}',
     'function constThrottleLeg(opts = {}) {',
@@ -952,22 +1055,33 @@ function selfTest() {
   const parDir = path.join(dir, 'state')
   mkdirSync(parDir, { recursive: true })
   const iso = (msAgo) => new Date(NOW - msAgo).toISOString()
-  writeFileSync(path.join(parDir, 'frozen-last.json'), JSON.stringify({ attemptAt: iso(10 * 24 * HOUR_MS) }), 'utf8')
-  writeFileSync(path.join(parDir, 'fresh-last.json'), JSON.stringify({ attemptAt: iso(5 * MIN_MS) }), 'utf8')
+  writeFileSync(
+    path.join(parDir, 'frozen-last.json'),
+    JSON.stringify({ attemptAt: iso(10 * 24 * HOUR_MS) }),
+    'utf8',
+  )
+  writeFileSync(
+    path.join(parDir, 'fresh-last.json'),
+    JSON.stringify({ attemptAt: iso(5 * MIN_MS) }),
+    'utf8',
+  )
   writeFileSync(path.join(parDir, 'aasa-health-tick.ts'), iso(30 * 60 * 1000), 'utf8')
   writeFileSync(path.join(parDir, 'qoder-sync-task-tick.iso'), iso(10 * 24 * HOUR_MS), 'utf8')
   const par = dispatchParityMeasure({ src: FIX, stateDir: parDir, nowMs: NOW })
   t(
     '㉒a 键表解析:解构/常量/legThrottle/委托模板四形态都进表',
-    ['coveredLeg', 'frozenLeg', 'constThrottleLeg', 'throttledLeg', 'delegLeg'].every((n) =>
-      par.rows.some((r) => r.leg === n) || n === 'coveredLeg',
+    ['coveredLeg', 'frozenLeg', 'constThrottleLeg', 'throttledLeg', 'delegLeg'].every(
+      (n) => par.rows.some((r) => r.leg === n) || n === 'coveredLeg',
     ) &&
       par.rows.find((r) => r.leg === 'constThrottleLeg').tickFile === 'aasa-health-tick.ts' &&
       par.rows.find((r) => r.leg === 'constThrottleLeg').intervalMs === 6 * 60 * 60 * 1000 &&
       par.rows.find((r) => r.leg === 'throttledLeg').tickFile === 'throttled-dispatch-last.json' &&
       par.rows.find((r) => r.leg === 'delegLeg').tickFile === 'qoder-sync-task-tick.iso',
   )
-  t('㉒b coveredLeg 在 tick 面 ⇒ 不进真名单', !par.rows.filter((r) => !r.onTick).some((r) => r.leg === 'coveredLeg'))
+  t(
+    '㉒b coveredLeg 在 tick 面 ⇒ 不进真名单',
+    !par.rows.filter((r) => !r.onTick).some((r) => r.leg === 'coveredLeg'),
+  )
   t(
     '㉓ frozenLeg(戳 10 天未动,interval 30min)⇒ stalled 且点名',
     par.state === 'stalled' && /frozenLeg/.test(par.detail),
@@ -984,10 +1098,7 @@ function selfTest() {
     '㉖ constThrottleLeg(戳 30 分钟前,宽限窗 max(3×6h,2h)=18h)⇒ live',
     par.rows.find((r) => r.leg === 'constThrottleLeg' && !r.onTick)?.verdict === 'live',
   )
-  t(
-    '㉗ delegLeg 模板代换出的戳 10 天未动 ⇒ 进 stalled 名单',
-    /delegLeg/.test(par.detail),
-  )
+  t('㉗ delegLeg 模板代换出的戳 10 天未动 ⇒ 进 stalled 名单', /delegLeg/.test(par.detail))
   t(
     '㉘ 真名单为空 ⇒ idle-clean(把 main-only 调用摘掉后重测)',
     (() => {
@@ -1003,7 +1114,11 @@ function selfTest() {
   )
   t(
     '㉙ 枚举到 0 条带戳腿 ⇒ 判死 undetermined(§0.3,不当绿)',
-    dispatchParityMeasure({ src: 'async function main() {\n}\nfunction startDaemon() {\n  const tick = () => {\n    x()\n  }\n}\n', stateDir: parDir, nowMs: NOW }).state === 'undetermined',
+    dispatchParityMeasure({
+      src: 'async function main() {\n}\nfunction startDaemon() {\n  const tick = () => {\n    x()\n  }\n}\n',
+      stateDir: parDir,
+      nowMs: NOW,
+    }).state === 'undetermined',
   )
   t(
     '㉚ 源码取不到 ⇒ undetermined(不记绿)',
@@ -1035,9 +1150,15 @@ function selfTest() {
   t(
     '㉜b 切片:startDaemon 里没有 tick 定义 ⇒ 空串(不拿 main 段充数,失效方向仍是未判定)',
     tickBodyOf(
-      ['async function main() {', '  coveredLeg()', '}', 'function startDaemon() {', '  const t = () => {', '  }', '}'].join(
-        '\n',
-      ),
+      [
+        'async function main() {',
+        '  coveredLeg()',
+        '}',
+        'function startDaemon() {',
+        '  const t = () => {',
+        '  }',
+        '}',
+      ].join('\n'),
     ) === '',
   )
   t(

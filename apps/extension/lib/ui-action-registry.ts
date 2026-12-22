@@ -20,7 +20,7 @@
  * `instanceof HTMLInputElement` 一类平台类型判断 —— 保证 vitest node 环境(自建最小
  * document mock)与真实 sidepanel 行为一致。
  */
-import type { AgentActionErrorCode, AgentActionRequest, ExtUiActionType } from '@ihui/types'
+import type { AgentActionErrorCode, ExtUiActionType } from '@ihui/types'
 import { EXT_UI_ROUTES } from './ext-ui-routes.generated'
 import { PENDING_ROUTE_STORAGE_KEY } from '@ihui/shared/constants'
 
@@ -552,9 +552,5 @@ export async function executeExtUiAction(
 }
 
 // ===== AgentActionRequest → DomActionResult 包装(转发层 glue 用) =====
-
-export function isExtUiRequest(req: AgentActionRequest | null | undefined): boolean {
-  return req?.category === 'ext_ui'
-}
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

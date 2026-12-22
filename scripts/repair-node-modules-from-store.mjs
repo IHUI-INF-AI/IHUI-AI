@@ -30,7 +30,7 @@ import { findRepoRoot } from './lib/install-lock.mjs'
 
 const MAX_SAMPLES = 20
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   const apply = argv.includes('--apply')
   const limitIndex = argv.indexOf('--limit')
   const limit = limitIndex >= 0 ? Number(argv[limitIndex + 1]) || Infinity : Infinity

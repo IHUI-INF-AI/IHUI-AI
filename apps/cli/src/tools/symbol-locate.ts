@@ -214,7 +214,7 @@ function advanceTail(tail: LexTail, ch: string): void {
  * 从 `openIndex` 处的 `{` 开始配对，返回闭括号之后的偏移；-1 表示到文件尾都没闭合。
  * 字符串、注释、模板、正则一律跳过 —— 否则代码里一个 `"}"` 就能把块边界算错。
  */
-export function findClosingBrace(content: string, openIndex: number): number {
+function findClosingBrace(content: string, openIndex: number): number {
   if (content[openIndex] !== '{') return -1;
   let depth = 0;
   const tail: LexTail = { prev: '', word: '', gap: true };

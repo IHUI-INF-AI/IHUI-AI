@@ -12,13 +12,12 @@ import { error } from '../../utils/response.js'
 import {
   createIdParamParser,
   looseIdParamSchema,
-  paginationSchema,
   parsePagination,
 } from '../../utils/request-params.js'
 
-export { paginationSchema, parsePagination }
+export { parsePagination }
 
-export const idParamSchema = looseIdParamSchema
+const idParamSchema = looseIdParamSchema
 
 /** 解析 id 路径参数,失败返回 null 并发送 400 */
 export const parseIdParam = createIdParamParser(idParamSchema)

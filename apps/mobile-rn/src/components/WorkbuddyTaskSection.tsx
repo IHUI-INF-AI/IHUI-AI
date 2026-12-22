@@ -92,10 +92,10 @@ interface WorkbuddyTaskRunResponse {
  * 导出面稳定(用例与页面按 `SweepTone` 称呼它)。七档 = 五结论(on/dry/cron-blocked/tasks-off/
  * not-registered)+ 两未判定态(loading/unknown)。
  */
-export type SweepTone = WbSweepTone
+type SweepTone = WbSweepTone
 
 /** 呈现形态:档位 + 已翻译好的一句话 + 两个附加说明位。 */
-export interface SweepView {
+interface SweepView {
   tone: SweepTone
   text: string
   /** 领奖/上报路径缺一 ⇒ 只上报不领奖,必须单独说明 */

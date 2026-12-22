@@ -12,7 +12,7 @@ import oneLight from 'react-syntax-highlighter/dist/esm/styles/prism/one-light'
  * 此前 AI 代码块（markdown-stream-primitives）与文档代码块（docs/code-block）
  * 各维护一份 stripBackground / 主题常量 / 纯文本语言表，行为容易漂移；统一收口到这里。
  */
-export function stripBackground(
+function stripBackground(
   style: Record<string, CSSProperties>,
 ): Record<string, CSSProperties> {
   const next: Record<string, CSSProperties> = {}

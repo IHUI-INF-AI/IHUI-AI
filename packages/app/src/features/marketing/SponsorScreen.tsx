@@ -21,7 +21,7 @@ import { iconOfMarketing } from './marketing-icons'
 import { createMarketingStyles } from './marketing-styles'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
-export interface SponsorScreenProps {
+interface SponsorScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

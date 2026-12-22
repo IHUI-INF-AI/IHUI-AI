@@ -31,7 +31,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 /** LearnScreen props re-export(单一来源 @ihui/types) */
-export type { LearnCategory, LearnScreenProps }
 
 const CATEGORIES: readonly LearnCategory[] = [
   { id: 'douyin', name: '', icon: Smartphone },

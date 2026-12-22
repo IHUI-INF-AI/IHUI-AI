@@ -81,7 +81,7 @@ export function newestMtime(dir, exts, { maxDepth = 5 } = {}) {
  * 逐包判据(纯函数,夹具可在任意根上跑)。
  * 返回每包 `{pkg, state:'lag'|'ok'|'unjudged', lagMin, entry, note}`。
  */
-export function scanDistFreshness(rootDir, { maxAgeMin = 0 } = {}) {
+function scanDistFreshness(rootDir, { maxAgeMin = 0 } = {}) {
   const out = []
   let pkgs
   try {

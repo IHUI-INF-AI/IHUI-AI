@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 沙箱策略模型 — 遵循统一工程规范。
  *
@@ -51,7 +50,7 @@ export interface SandboxPolicy {
 }
 
 /** 策略违规类型 */
-export type PolicyViolationKind =
+type PolicyViolationKind =
   | 'empty_command'
   | 'command_not_allowed'
   | 'dangerous_command'
@@ -59,12 +58,12 @@ export type PolicyViolationKind =
   | 'path_escape'
   | 'deny_path';
 
-export interface PolicyViolation {
+interface PolicyViolation {
   kind: PolicyViolationKind;
   message: string;
 }
 
-export interface PolicyDecision {
+interface PolicyDecision {
   allowed: boolean;
   violations: PolicyViolation[];
 }
@@ -129,7 +128,7 @@ export const DANGEROUS_SANDBOX_PATTERNS: readonly RegExp[] = [
 ];
 
 /** 网络访问类命令 basename(allowNet=false 时拒绝) */
-export const NETWORK_COMMAND_BASENAMES: readonly string[] = [
+const NETWORK_COMMAND_BASENAMES: readonly string[] = [
   'curl', 'wget', 'nc', 'ncat', 'netcat', 'telnet', 'ssh', 'scp', 'sftp', 'ftp',
   'certutil', 'bitsadmin', 'Invoke-WebRequest', 'Invoke-RestMethod',
 ];
@@ -247,7 +246,7 @@ export function extractCommandName(commandLine: string): string {
 }
 
 /** 从命令行提取类路径 token(含 / 或 \,或以 ~ 开头,或为 . / ..) */
-export function extractPathTokens(commandLine: string): string[] {
+function extractPathTokens(commandLine: string): string[] {
   // 先去引号(防 "C:\x" 伪装)
   const dequoted = commandLine.replace(/["']/g, '');
   return dequoted

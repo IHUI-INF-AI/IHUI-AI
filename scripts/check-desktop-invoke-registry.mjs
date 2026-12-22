@@ -64,7 +64,7 @@ function commandExistsInRust(name) {
   }
 }
 
-export function readRegistryValues() {
+function readRegistryValues() {
   const src = readWorktreeFile(ROOT, REGISTRY)
   const block = src.split('export const DESKTOP_COMMANDS')[1] ?? ''
   const values = []
@@ -75,13 +75,13 @@ export function readRegistryValues() {
 }
 
 /** L07:壳侧 `BRIDGE_COMMANDS` 是握手清单真源,必须与 web 注册表逐名一致。 */
-export function readNativeBridgeCommands() {
+function readNativeBridgeCommands() {
   const src = readWorktreeFile(ROOT, NATIVE_MANIFEST)
   const block = (src.split('pub const BRIDGE_COMMANDS')[1] ?? '').split('];')[0]
   return [...block.matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1])
 }
 
-export function main() {
+function main() {
   const literals = gitGrepLines("invoke\\(\\s*['\"][a-z0-9_]+['\"]", ['apps/web/src']).filter(
     (line) => !line.startsWith(`${REGISTRY}:`),
   )

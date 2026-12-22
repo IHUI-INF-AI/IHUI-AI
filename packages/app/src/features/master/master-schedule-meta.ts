@@ -14,7 +14,7 @@ import { ALWAYS_ON_INTERVAL_MINUTES, firstTriggerConfigValue } from '@ihui/share
 import type { TFunction } from '../../types'
 import { resolveMasterT } from './master-i18n'
 
-export type MasterScheduleKind = 'remind' | 'dispatch'
+type MasterScheduleKind = 'remind' | 'dispatch'
 
 export interface MasterScheduleItem {
   taskId: string
@@ -165,7 +165,7 @@ export function describeScheduleError(
 }
 
 /** ISO 时刻 → 表单认的本机 `YYYY-MM-DD HH:mm`。 */
-export function toLocalInput(iso: string): string {
+function toLocalInput(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   return `${date.getFullYear()}-${padNumber(date.getMonth() + 1)}-${padNumber(date.getDate())} ${padNumber(date.getHours())}:${padNumber(date.getMinutes())}`

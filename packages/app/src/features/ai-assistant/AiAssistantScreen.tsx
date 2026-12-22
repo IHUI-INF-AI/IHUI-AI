@@ -17,7 +17,6 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, Avatar, Button, Refreshable } from '@ihui/ui-native'
 /** AI 助手共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { AiAssistantScreenProps }
 
 function formatNum(n: number, t: AiAssistantScreenProps['t']): string {
   return n >= 10000 ? t('aiAssistant.tenThousandShort', { n: (n / 10000).toFixed(1) }) : `${n}`

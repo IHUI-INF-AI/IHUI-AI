@@ -106,8 +106,6 @@ export function readChain(chainPath) {
 const LOCK_TIMEOUT_MS = 5000
 const LOCK_STALE_MS = 30000
 
-
-
 function releaseLock(lockPath) {
   try {
     const trash = join(dirname(lockPath), '.chain-lock-trash')
@@ -182,7 +180,7 @@ export function resolveChainPath(root, { v1 = join(root, '.ihui-agent', 'state',
  * 打包:把链头 + 已验状态 + 文件清单写成不可变清单,供对外提交。
  * 只写 manifest,不复制原始大文件(由调用方决定哪些要一起交)。
  */
-export function writeManifest(manifestPath, { chain, files = [], meta = {} } = {}) {
+function writeManifest(manifestPath, { chain, files = [], meta = {} } = {}) {
   const verdict = verifyChain(chain)
   const doc = {
     generatedAt: new Date().toISOString(),
@@ -195,5 +193,4 @@ export function writeManifest(manifestPath, { chain, files = [], meta = {} } = {
   return doc
 }
 
-export const __test__ = { canonical, sha256, makeEntry, verifyChain, readChain, appendEvidence, writeManifest }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

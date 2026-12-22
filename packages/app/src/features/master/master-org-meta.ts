@@ -63,13 +63,13 @@ export function definitionIdForAgent(item: MasterAgentSummary): string {
   return item.definitionId ?? ''
 }
 
-export interface MasterOrgRoleGroup {
+interface MasterOrgRoleGroup {
   role: string
   label: string
   items: MasterAgentSummary[]
 }
 
-export interface MasterOrgSourceGroup {
+interface MasterOrgSourceGroup {
   source: string
   label: string
   hint: string
@@ -77,7 +77,7 @@ export interface MasterOrgSourceGroup {
   roles: MasterOrgRoleGroup[]
 }
 
-export interface MasterOrgTree {
+interface MasterOrgTree {
   workers: MasterAgentSummary[]
   total: number
   activeCount: number

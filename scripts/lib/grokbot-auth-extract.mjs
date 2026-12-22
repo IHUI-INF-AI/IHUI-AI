@@ -84,7 +84,7 @@ export function decryptOscryptV10Blob(blobB64, aesKey) {
  * 取不到(文件不存在/结构不符/解密失败)一律 throw 带 code,由主流程回落 daemon 路径。
  * @param {{shellBin?: string}} [inject] 仅供测试注入(DPAPI 子进程替身)
  */
-export function readSandSecretsAccounts(appConfigDir, inject = {}) {
+function readSandSecretsAccounts(appConfigDir, inject = {}) {
   const secretsPath = path.join(appConfigDir, SAND_SECRETS_FILE)
   let text
   try {
@@ -160,7 +160,7 @@ export function readSandSecretsAccounts(appConfigDir, inject = {}) {
 }
 
 /** 候选数据目录:优先 USERPROFILE/HOME,兜底扫本机各用户 profile(IHUI_GROKBOT_SCAN_USERS=0 可关)。 */
-export function candidateGrokbotDirs(env) {
+function candidateGrokbotDirs(env) {
   const e = env ?? process.env
   const bases = []
   if (e.USERPROFILE) bases.push(e.USERPROFILE)
@@ -230,7 +230,7 @@ function readOptionalJson(fp) {
  * 可导入判据(键形 = 2026-10-27 本机实证形状,零字段挑选):
  * credential 与 connection 都须 sandSealedFile:number + data 非空 string。
  */
-export function pickImportableGrokbotAccounts(accounts) {
+function pickImportableGrokbotAccounts(accounts) {
   const valid = []
   let skipped = 0
   for (const a of Array.isArray(accounts) ? accounts : []) {
@@ -250,7 +250,7 @@ export function pickImportableGrokbotAccounts(accounts) {
 }
 
 /** 单账号摘要(零回显):指纹/长度/密封版本/settings 布尔面,data 密文不进 meta。 */
-export function summarizeGrokbotAccount(a, settings = null) {
+function summarizeGrokbotAccount(a, settings = null) {
   const c = a?.credential ?? {}
   const n = a?.connection ?? {}
   const s = settings && typeof settings === 'object' ? settings : {}
@@ -272,117 +272,4 @@ export function summarizeGrokbotAccount(a, settings = null) {
  * 回落路径 = ~/.grokbot daemon 密封串(credential+connection 逐字 JSON)。
  * @param {{grokbotDir?: string, appConfigDir?: string, shellBin?: string}} [opts] 仅供测试注入
  */
-export async function extractGrokbotAccounts(opts = {}) {
-  // —— 主路径:sand-secrets.json(%APPDATA%\Grok Bot)——
-  // 测试封闭性:任一目录注入(opts.appConfigDir/opts.grokbotDir)即禁真实环境扫描。
-  const testMode = Boolean(opts.appConfigDir || opts.grokbotDir)
-  const appDirs = []
-  const e = process.env
-  if (opts.appConfigDir) appDirs.push(opts.appConfigDir)
-  else if (!testMode) {
-    if (e.APPDATA) appDirs.push(path.join(e.APPDATA, APP_CONFIG_DIR_NAME))
-    const usersRoot = path.join(e.SystemDrive ? `${e.SystemDrive}\\` : 'C:\\', 'Users')
-    try {
-      for (const u of fs.readdirSync(usersRoot)) {
-        const p = path.join(usersRoot, u, 'AppData', 'Roaming', APP_CONFIG_DIR_NAME)
-        if (fs.existsSync(p)) appDirs.push(p)
-      }
-    } catch {
-      /* 用户根不可读就只认 APPDATA */
-    }
-  }
-  const sandNotes = []
-  for (const appDir of [...new Set(appDirs)]) {
-    if (!fs.existsSync(appDir)) continue
-    try {
-      const { accounts, notes } = readSandSecretsAccounts(appDir)
-      return {
-        providerCode: 'grokbot',
-        accounts,
-        meta: {
-          sourceDir: appDir,
-          pathKind: 'sand-secrets',
-          count: accounts.length,
-          skipped: 0,
-          notes,
-          sessions: accounts.map((a) => ({
-            source: a.source,
-            accountId: a.accountId,
-            key: a.key,
-            valueLength: a.value.length,
-            valueFingerprint: fingerprintOf(a.value),
-          })),
-        },
-      }
-    } catch (err) {
-      sandNotes.push(`${path.basename(appDir)}: ${err instanceof Error ? err.message : String(err)}`)
-    }
-  }
 
-  // —— 回落路径:~/.grokbot daemon 密封串(行为与 2026-10-27 首版一致)——
-  // 测试封闭性:testMode 时不扫真实用户 profile(候选 = 注入目录或空)。
-  const dirs = opts.grokbotDir
-    ? [opts.grokbotDir]
-    : testMode
-      ? []
-      : candidateGrokbotDirs()
-  if (dirs.length === 0) {
-    throw Object.assign(
-      new Error(
-        '未找到 Grok Bot 凭证(sand-secrets.json 与 ~/.grokbot 均无;' +
-          `sand-secrets 探测注记: ${sandNotes.join(' | ') || '(无候选目录)'});` +
-          '请先在本机安装并登录 Grok Bot 桌面端 ⇒ 未判定',
-      ),
-      { code: 'GROKBOT_NO_SESSION' },
-    )
-  }
-  let lastErr = null
-  for (const dir of dirs) {
-    try {
-      const credential = readSealedJson(path.join(dir, CREDENTIAL_FILE), 'credential')
-      const connection = readSealedJson(path.join(dir, CONNECTION_FILE), 'connection')
-      let settings = null
-      try {
-        settings = readOptionalJson(path.join(dir, SETTINGS_FILE))
-      } catch {
-        settings = null // settings 缺失/损坏不致命,meta 里 hasActiveAccountScope=false 如实呈现
-      }
-      const account = { credential, connection }
-      const { valid, skipped } = pickImportableGrokbotAccounts([account])
-      if (valid.length === 0) {
-        throw Object.assign(
-          new Error(
-            'daemon 凭证/连接 JSON 键形与 2026-10-27 本机实证不符' +
-              '(缺 sandSealedFile:number 或 data:string 非空) ⇒ 未判定',
-          ),
-          { code: 'GROKBOT_NO_SESSION' },
-        )
-      }
-      return {
-        providerCode: 'grokbot',
-        accounts: valid,
-        meta: {
-          sourceDir: dir,
-          count: valid.length,
-          skipped,
-          sessions: valid.map((a) => summarizeGrokbotAccount(a, settings)),
-        },
-      }
-    } catch (e) {
-      lastErr = e
-    }
-  }
-  throw lastErr ?? Object.assign(new Error('未判定'), { code: 'GROKBOT_UNKNOWN' })
-}
-
-export const __test__ = {
-  candidateGrokbotDirs,
-  pickImportableGrokbotAccounts,
-  summarizeGrokbotAccount,
-  readSandSecretsAccounts,
-  decryptOscryptV10Blob,
-  APP_CONFIG_DIR_NAME,
-  CREDENTIAL_FILE,
-  CONNECTION_FILE,
-  SETTINGS_FILE,
-}

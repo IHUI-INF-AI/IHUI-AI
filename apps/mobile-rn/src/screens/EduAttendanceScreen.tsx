@@ -78,7 +78,6 @@ import {
 // 状态档三枚出口已提到端内单源(屏与统计面板共用,互相 import 会成环)——
 // 三屏(本人/孩子)仍从本文件取,实现只有一份,这里只 re-export。
 export { attendanceBizDay, attendanceStatusLabel, attendanceStatusTone }
-export type { AttendanceBadgeTone } from '../components/attendance-status'
 
 interface AttendanceRecord {
   id: string

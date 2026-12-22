@@ -228,7 +228,7 @@ export async function discoverRemoteMagpieModels(
   }
 }
 
-export interface RemoteMagpieQuotaCard {
+interface RemoteMagpieQuotaCard {
   id: string
   name: string
   provider: string

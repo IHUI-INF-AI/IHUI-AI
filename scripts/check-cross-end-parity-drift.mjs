@@ -228,7 +228,7 @@ function docNumbers(md) {
  * 基线时刻取不到 / 台账读不出 / 行内 at 解析不出 ⇒ 返回 0 ⇒ 照旧判红:
  * 不拿"没读到"当豁免(§0.3),也不给"没证据的撤声明"开路(§0.7 豁免必须验过才免)。
  */
-export function notApplicableSince(rows, sinceIso) {
+function notApplicableSince(rows, sinceIso) {
   // 台账 at 只有日精度(2026-10-30),而基线快照是当天凌晨的 ISO 时刻 —— 直接比瞬时会把**当天写的裁决**
   // 判成"早于基线",于是撤假声明永远豁免不掉、哨兵天天报倒退。两边都归一到"日",同日算同期。
   const dayOf = (v) => {
@@ -266,7 +266,7 @@ function countOrNull(items, undetermined) {
  * 取不到键集 ⇒ compared=false(该面本轮不判,不冒红也不记绿,§0.3),由调用方折成"未判定"可追行。
  * @param {{nowGapKeys?:string[]|null, baseGapKeys?:string[]|null, baseCarriedKeys?:string[]|null}} input
  */
-export function judgeJudgedGapFaces({ nowGapKeys, baseGapKeys, baseCarriedKeys }) {
+function judgeJudgedGapFaces({ nowGapKeys, baseGapKeys, baseCarriedKeys }) {
   const clean = (v) =>
     Array.isArray(v) ? [...new Set(v.filter((k) => typeof k === 'string' && k.length > 0))] : null
   const now = clean(nowGapKeys)
@@ -294,7 +294,7 @@ export function judgeJudgedGapFaces({ nowGapKeys, baseGapKeys, baseCarriedKeys }
  * push 面(`--push`)不经过本函数:那里任一维恶化仍然 exit 1,判据一字不放宽。
  * @param {{state?:string, regressions?:object[]}} judged
  */
-export const COMMIT_BEARING_DIMS = new Set([
+const COMMIT_BEARING_DIMS = new Set([
   'mirrored',
   'registryEntries',
   'aligned',
@@ -304,7 +304,7 @@ export const COMMIT_BEARING_DIMS = new Set([
   'judgedGapWebRegression',
 ])
 
-export function commitFaceOf(judged) {
+function commitFaceOf(judged) {
   const state = judged?.state ?? 'undetermined'
   const regressions = Array.isArray(judged?.regressions) ? judged.regressions : []
   if (state !== 'regressed') return { state, regressions, advisories: [] }

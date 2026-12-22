@@ -14,7 +14,7 @@ import { icon } from '@/constants/remote-icons'
 
 export type MaterialTab = 1 | 2 | 3 | 4
 
-export interface MaterialItem {
+interface MaterialItem {
   id: string
   title: string
   thumbnail?: string

@@ -35,7 +35,7 @@ import {
   BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
-export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
+export type { SkillMyPurchaseView }
 
 function formatMoney(cents: number, currency: string): string {
   const symbol = currency === 'CNY' || currency === 'RMB' ? '¥' : `${currency} `

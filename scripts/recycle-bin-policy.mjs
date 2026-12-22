@@ -20,7 +20,7 @@ const NUKE = 1
 
 // 卷 GUID 只认 mountvol 的装入点回显。Win32_Volume 的枚举顺序与键名顺序不同形
 // (2026-10-21 实测:CIM 表把 C/D 读反了两卷),按它写判据就会把策略贴到错的卷上。
-export function parseMountvol(text) {
+function parseMountvol(text) {
   const out = []
   const lines = String(text).split(/\r?\n/)
   let cur = null
@@ -39,12 +39,12 @@ export function parseMountvol(text) {
   return out
 }
 
-export function driveOf(mounts) {
+function driveOf(mounts) {
   const hit = (mounts || []).find((m) => /^[A-Za-z]:\\$/.test(m))
   return hit ? hit[0].toUpperCase() + ':' : null
 }
 
-export function parseRegValues(text) {
+function parseRegValues(text) {
   const vals = {}
   for (const line of String(text).split(/\r?\n/)) {
     const m = /^\s+(\S+)\s+REG_(\w+)\s+(.+?)\s*$/.exec(line)
@@ -63,7 +63,7 @@ function reg(args) {
   }
 }
 
-export function readVolumePolicy(guid) {
+function readVolumePolicy(guid) {
   const r = reg(['query', `${BITBUCKET}\\{${guid}}`])
   if (!r.ok) return { guid, present: false, missingKey: !!r.missing, error: r.ok ? null : r.error }
   const vals = parseRegValues(r.text)
@@ -77,7 +77,7 @@ export function readVolumePolicy(guid) {
   }
 }
 
-export function writeVolumePolicy(guid, value) {
+function writeVolumePolicy(guid, value) {
   const r = reg(['add', `${BITBUCKET}\\{${guid}}`, '/v', 'NukeOnDelete', '/t', 'REG_DWORD', '/d', String(value), '/f'])
   return { ok: r.ok, error: r.ok ? null : r.error }
 }
@@ -101,7 +101,7 @@ const GENIE_CANDIDATES = [
   'C:/Program Files/WorkBuddy/resources/vendor/genie-trash/win32-x64.exe',
 ].filter(Boolean)
 
-export function findGenieTrash() {
+function findGenieTrash() {
   for (const p of GENIE_CANDIDATES) {
     if (existsSync(p)) return { path: p, via: p === process.env.IHUI_GENIE_TRASH ? 'env:IHUI_GENIE_TRASH' : 'candidate' }
   }
@@ -210,7 +210,7 @@ function armExplicitUndo(dirs, tag, secs) {
  * 输出形态变化、或本进程看不到装载卷时,rows 会空;空集上 missing=0 ∧ off=0,按上一版会判
  * ok(2 卷全部在位)那种绿,是自我宣称的健康。
  */
-export function judgeVolumes(rows) {
+function judgeVolumes(rows) {
   if (!Array.isArray(rows) || rows.length === 0) {
     return { status: 'undetermined', code: 2, missing: [], off: [], readFailed: [], why: '枚举到 0 个有盘符的卷 ⇒ 无从判定,不记绿也不冒红' }
   }
@@ -431,5 +431,4 @@ if (isDirectRun) {
   })
 }
 
-export const __test__ = { parseMountvol, driveOf, parseRegValues, readVolumePolicy, writeVolumePolicy, findGenieTrash, judgeVolumes, selfTest, GENIE_CANDIDATES, BITBUCKET, NUKE }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

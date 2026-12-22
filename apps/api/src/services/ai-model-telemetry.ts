@@ -1,12 +1,11 @@
 import { toSafeCount } from '../utils/safe-count.js';
 
-
 const MINUTE_MS = 60_000
 
 /** 少于 20 次/小时的样本不足以评质量,避免"1 次成功=100 分"式的假精度。 */
 const RUNTIME_GRADE_MIN_SAMPLE = 20
 
-export type RuntimeGradeTier = 'excellent' | 'good' | 'fair' | 'poor' | 'insufficient'
+type RuntimeGradeTier = 'excellent' | 'good' | 'fair' | 'poor' | 'insufficient'
 
 /**
  * 运行质量分级(2026-11-26 立)。
@@ -26,14 +25,14 @@ export interface RuntimeGrade {
   sample: number
 }
 
-export interface TelemetrySeriesPoint {
+interface TelemetrySeriesPoint {
   /** 分钟桶起点(epoch ms,UTC 绝对时间;显示时区由调用方决定)。 */
   t: number
   calls: number
   tokens: number
 }
 
-export interface ConfigTelemetry {
+interface ConfigTelemetry {
   calls: number
   tokens: number
   calls5m: number
@@ -42,35 +41,6 @@ export interface ConfigTelemetry {
   p95LatencyMs: number | null
   lastCallAt: string | null
   grade: RuntimeGrade
-}
-
-export interface AiModelTelemetry {
-  generatedAt: string
-  windowMinutes: number
-  realtimeMinutes: number
-  totals: {
-    calls: number
-    tokens: number
-    promptTokens: number
-    completionTokens: number
-    errors: number
-    errorRate: number | null
-    avgLatencyMs: number | null
-    p95LatencyMs: number | null
-    activeConfigs: number
-    unattributedCalls: number
-    unattributedTokens: number
-    attributedRate: number | null
-    grade: RuntimeGrade
-  }
-  realtime: {
-    calls: number
-    tokens: number
-    qps: number
-    tps: number
-  }
-  series: TelemetrySeriesPoint[]
-  byConfig: Record<string, ConfigTelemetry>
 }
 
 /** 窗口起点 = 分钟对齐的 now 往前 (minutes - 1) 分钟,保证恰好 minutes 个桶。 */

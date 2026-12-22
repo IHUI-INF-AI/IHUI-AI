@@ -45,12 +45,12 @@ import {
 } from './markdown-stream-primitives'
 
 /** 代码块复制反馈：沿用 1.5 秒回退，底层剪贴板降级统一走共享钩子。 */
-export function useCopy() {
+function useCopy() {
   return useCopyFeedback(1500)
 }
 
 // 语法高亮错误降级边界:渲染失败时降级到原始 <pre><code>
-export class CodeBlockErrorBoundary extends React.PureComponent<
+class CodeBlockErrorBoundary extends React.PureComponent<
   { fallback: React.ReactNode; children: React.ReactNode },
   { hasError: boolean }
 > {
@@ -71,7 +71,6 @@ export class CodeBlockErrorBoundary extends React.PureComponent<
 }
 
 // 纯文本语言表已收口到 @/lib/code-highlight-style，这里保留原导出名给既有调用方。
-export { PLAIN_TEXT_LANGS }
 
 // G-842(2026-09-29):代码块 header —— 文件图标 + 语言名映射出的示例文件名。
 // 形态对齐上游 ai-elements/code-block.tsx 的「language → 示例文件名映射 + header」结构
@@ -213,7 +212,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
   )
 }
 
-export const CodeBlockImpl = function CodeBlock({
+const CodeBlockImpl = function CodeBlock({
   language,
   code,
   isStreaming,
@@ -630,7 +629,7 @@ export const CodeBlockImpl = function CodeBlock({
 }
 
 // React.memo 包裹:code/language/syntaxStyle 不变时跳过重渲染
-export const CodeBlock = React.memo(CodeBlockImpl)
+const CodeBlock = React.memo(CodeBlockImpl)
 
 /**
  * G-827 代码块横滚壳:非 wrap 档(横滚)时套 OverflowShadow 出方向阴影;

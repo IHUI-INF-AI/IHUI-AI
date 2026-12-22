@@ -22,14 +22,18 @@
  * Usage: node scripts/check-web-tokens-sync.mjs [--quiet|--staged|--worktree|--self-test]
  * Exit: 0=ok, 1=regression, 2=无法判定(两面旗同给 / 被审面取不到 / 枚举到 0 个被审文件)
  * Template: check-rn-global-css-sync.mjs */
-import { extractThemeVarNames, extractVarNames, findTopLevelBlocks } from './lib/design-token-blocks.mjs'
+import {
+  extractThemeVarNames,
+  extractVarNames,
+  findTopLevelBlocks,
+} from './lib/design-token-blocks.mjs'
 import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
-import { faceFromArgvHead as faceFromArgv, faceFromArgvOf } from './lib/scan-utils.mjs'
+import { faceFromArgvHead as faceFromArgv } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这几处易错点各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** 被审文件(仓库相对路径):清单按被审判的那一面枚举,不得摸盘 */
@@ -43,7 +47,6 @@ const quiet = args.includes('--quiet')
  * 纯函数:argv → 判定面(默认 **head**)。导出是为了"默认档不再是磁盘"这一格能被构造面证明,
  * 而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。
  */
-export { faceFromArgv }
 
 const FACE_TXT = {
   head: 'HEAD blob(全量审计)',
@@ -56,7 +59,7 @@ const FACE_TXT = {
  * 枚举到 0 个 ⇒ 抛 `Undetermined` —— 空扫不是"没问题",是"什么都没判",不得记绿。
  * 工作树档也先问跟踪清单再按磁盘读:否则别人未跟踪的临时副本会被当成本仓内容判红。
  */
-export function listAuditedFiles(repoRoot, face) {
+function listAuditedFiles(repoRoot, face) {
   const listed =
     face === 'head'
       ? gitRaw(['ls-tree', '--name-only', 'HEAD', '--', ...AUDITED], repoRoot)
@@ -78,7 +81,7 @@ export function listAuditedFiles(repoRoot, face) {
  * 任一条取不到 ⇒ 抛 `Undetermined`(调用方折成 exit 2),**不回落**到另一个面。
  * root/face 都是入参:镜像测试因此能在临时 git 仓里造"索引≠磁盘"的现场,不依赖真仓瞬时状态。
  */
-export function readFaceInputs(repoRoot, face) {
+function readFaceInputs(repoRoot, face) {
   const rels = listAuditedFiles(repoRoot, face)
   // 两个被审文件缺任何一个都判不了:一份是副本、一份是源头,缺一即"没判"。
   // 必须在这里喊,不许悄悄少扫一个再按"没有违规"记绿,也不许去另一个面借那一份。
@@ -109,40 +112,38 @@ export function readFaceInputs(repoRoot, face) {
   return out
 }
 
-
-
 // --- 判据(与取材面无关的那一半)---
 
 /**
  * 两条 @import 的认形(§22c:镜像测试要造"摘掉某一条"的夹具时,只能引用这里,
  * 不得再抄一条 `@import[^;]*base\.css` —— 两处各写一遍,门换认法而测试照绿就是假绿)。
  */
-export const TOKEN_IMPORT_RE = /@import\s+['"][^'"]*design-tokens\/src\/styles\/tokens\.css['"]/
+const TOKEN_IMPORT_RE = /@import\s+['"][^'"]*design-tokens\/src\/styles\/tokens\.css['"]/
 // base.css 的 @import 由本文件一并守(2026-09-25):原判据在无调度的
 // scripts/check-web-tokens-import.mjs 里 —— 那道判据今天没有任何调度器执行它(门 89 分类:
 // "有判据但零调用"),而 base.css 一旦不再被 @import,web 端拿不到 base 层样式且不报错。
 // 与小程序端对称:apps/miniapp-taro/src/app.css 的 base.css @import 由
 // scripts/check-miniapp-taro-design-tokens.mjs:247 判。刻意不另挂一道新门(§3 零冗余,
 // 两个漂移源必然各自腐烂)。
-export const BASE_IMPORT_RE = /@import\s+['"][^'"]*design-tokens\/src\/styles\/base\.css['"]/
+const BASE_IMPORT_RE = /@import\s+['"][^'"]*design-tokens\/src\/styles\/base\.css['"]/
 
 /**
  * 四条点名的整句话(判据 emit 的就是这一份;自检与镜像测试都按同一份认,不各抄一遍片段)。
  */
-export const MSG_MISSING_TOKENS_IMPORT =
+const MSG_MISSING_TOKENS_IMPORT =
   '[check-web-tokens-sync] REGRESSION: globals.css missing @import tokens.css!'
-export const MSG_MISSING_BASE_IMPORT =
+const MSG_MISSING_BASE_IMPORT =
   '[check-web-tokens-sync] REGRESSION: globals.css missing @import base.css!'
-export const MSG_DUP_THEME_VARS =
+const MSG_DUP_THEME_VARS =
   '[check-web-tokens-sync] REGRESSION: top-level :root/.dark hand-copies tokens.css @theme vars!'
-export const MSG_THEME_VARS_EMPTY = '[check-web-tokens-sync] WARN: tokens.css @theme has no vars'
+const MSG_THEME_VARS_EMPTY = '[check-web-tokens-sync] WARN: tokens.css @theme has no vars'
 
 /**
  * 纯判据。**判据语义与 2026-09-28 取材面收口之前逐字相同**(什么算违规、WARN 不算红、
  * 退出码 0/1 的含义都没动)—— 本票只换取材来源,所以这一段做成纯函数,三面取证都喂它。
  * @returns {{info:string[],errors:string[],exitCode:number,themeVarCount:number}}
  */
-export function judge({ webCss, tokensCss }) {
+function judge({ webCss, tokensCss }) {
   const info = []
   const errors = []
   let exitCode = 0

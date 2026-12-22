@@ -23,7 +23,6 @@ import { PageShell } from '../../components/PageShell'
 import { Loading, OptionChip, Button } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /** AI 多模态对话共享屏 — props 注入式跨端组件(纯 UI,wrapper 保留 API 调用) */
-export type { AIMultimodalScreenProps }
 
 const MODE_KEYS: AiMultimodalMode[] = ['text', 'image', 'audio']
 

@@ -92,7 +92,7 @@ function reportKeepaliveLatency(
  * 保活语义（isAlive / consecutiveFailures / 恢复日志）与改造前逐字一致，
  * 唯一变化是耗时出口从裸墙钟差值换成 elapsed-ms 的单调钟 × 墙钟交叉校验。
  */
-export async function runKeepaliveTick(deps: KeepaliveTickDeps): Promise<void> {
+async function runKeepaliveTick(deps: KeepaliveTickDeps): Promise<void> {
   const { state, execute, recordSqlQuery, log, clocks } = deps
   const stopwatch = startStopwatch(clocks ? { clocks } : {})
   try {

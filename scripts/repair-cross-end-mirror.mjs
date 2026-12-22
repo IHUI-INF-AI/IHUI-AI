@@ -36,7 +36,7 @@
 //   node scripts/repair-cross-end-mirror.mjs --register-landing --root=<dir> --paths=a,b   # 账本申报(测试/应急,不跑主流程)
 //   node scripts/repair-cross-end-mirror.mjs --landing-skips  --root=<dir> --paths=a,b     # 已登记待收编查询(同上)
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { writeFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
@@ -46,16 +46,10 @@ import { insertConfigPage, parseMiniappRoutes } from './gen-miniapp-mirror.mjs'
 import { readVerdicts, writeVerdictRows, VERDICTS_PATH } from './lib/cross-end-verdicts.mjs'
 import { countDivergingLines as divergingLines } from './lib/mirror-divergence.mjs'
 // 写盘申报账本(2026-11-03 立):落点判据/幂等/形状校验全在库内,本文件只调它(§0.6)。
-import {
-  appendLanding,
-  isRowComplete,
-  readLanding,
-  crossEndLandingFor,
-  makeStillLanded,
-} from './lib/cross-end-landing-ledger.mjs'
+import { crossEndLandingFor, makeStillLanded } from './lib/cross-end-landing-ledger.mjs'
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(自拼裸 git 或换 hash-object 参数 = 两侧算法不一致 ⇒ 永远 contested)。
-import { gitRaw } from './lib/face-reader.mjs'
+
 import { makeRootTextReader, makeRootJoiner } from './lib/script-utils.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -79,7 +73,7 @@ const TODAY = new Date().toISOString().slice(0, 10)
  * settleCrossEndLeg('mirror-heal') 点名,且 'mirror-heal' 在册于 CROSS_END_LEGS。
  * 对照证据由 scripts/tests/cross-end-landing-legs.test.mjs 钉(名字必须逐字出现在守护源里)。
  */
-export const CROSS_END_LEG = 'mirror-heal'
+const CROSS_END_LEG = 'mirror-heal'
 
 // ─── 写盘申报账本层(判据全在 lib/cross-end-landing-ledger.mjs,本文件只声明本腿自称名)
 const { worktreeBlobOid, landedOidMap, landedSkips, registerLandings } = crossEndLandingFor({

@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path'
 import { networkInterfaces } from 'node:os'
 import { expiredEntries } from './threat-policy.mjs'
 
-export const RULE_PREFIX = 'IHUI-DENY-ATK-'
+const RULE_PREFIX = 'IHUI-DENY-ATK-'
 
 /** 规则名:只保留数字/字母,便于 netsh 与中文宿主共存(规则名不含中文)。 */
 export function ruleNameFor(ip) {
@@ -70,15 +70,6 @@ export function isElevated() {
   }
 }
 
-export function ruleExists(ip) {
-  try {
-    runNetsh(['show', 'rule', `name=${ruleNameFor(ip)}`])
-    return true
-  } catch {
-    return false
-  }
-}
-
 /** 幂等建规则:先删同名再建,保证 IP/动作与状态一致。 */
 export function addBlockRule(ip) {
   try {
@@ -98,7 +89,7 @@ export function addBlockRule(ip) {
   ])
 }
 
-export function removeBlockRule(ip) {
+function removeBlockRule(ip) {
   try {
     runNetsh(['delete', 'rule', `name=${ruleNameFor(ip)}`])
     return true
@@ -221,5 +212,4 @@ export function unban(state, ip, { dryRun = true, now = Date.now() } = {}) {
   return { existed, entries }
 }
 
-export const __test__ = { ruleNameFor, defaultStatePath, loadState, saveState, applyDecisions, pruneExpired, unban }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

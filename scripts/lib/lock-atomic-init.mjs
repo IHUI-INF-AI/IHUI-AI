@@ -48,7 +48,7 @@ import { makeNonceGenerator } from './script-utils.mjs'
 import { basename, dirname, join } from 'node:path'
 
 /** pending 目录名的固定后缀(`.stale-*` 那一族是抢占现场,两者不得混为一谈)。 */
-export const PENDING_SUFFIX = '.pending'
+const PENDING_SUFFIX = '.pending'
 
 /**
  * rename 撞"目标已存在"时各平台给过的错误码。
@@ -56,7 +56,7 @@ export const PENDING_SUFFIX = '.pending'
  * 上游 `channelRuntime.ts:184-188` 的教训:EPERM 既可能是锁竞争、也可能只是目录权限错误,
  * 拿错误码当"可以接管"的凭据,就是把一次权限故障读成一次抢占授权。
  */
-export const BUSY_RENAME_CODES = Object.freeze(['EPERM', 'EEXIST', 'ENOTEMPTY', 'EISDIR', 'EBUSY'])
+const BUSY_RENAME_CODES = Object.freeze(['EPERM', 'EEXIST', 'ENOTEMPTY', 'EISDIR', 'EBUSY'])
 
 export const defaultNonce = makeNonceGenerator()
 
@@ -286,14 +286,4 @@ export function auditLockInitSource(src, label, { lockDirNames = ['.deploy.lock'
   return problems
 }
 
-export const __test__ = {
-  PENDING_SUFFIX,
-  BUSY_RENAME_CODES,
-  defaultNonce,
-  pendingPathFor,
-  createLockDirectoryAtomically,
-  acquireLockDirectoryOrThrow,
-  LockNotAcquiredError,
-  auditLockInitSource,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

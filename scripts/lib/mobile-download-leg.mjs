@@ -40,7 +40,7 @@ export const MOBILE_DOWNLOAD_LEG_CONFIG_PATH = join(HERE, '..', 'data', 'mobile-
 
 const CONFIG = JSON.parse(readFileSync(MOBILE_DOWNLOAD_LEG_CONFIG_PATH, 'utf8'))
 
-export const DOWNLOAD_URL_ENV_KEYS = ['IHUI_MOBILE_DOWNLOAD_URL', 'NEXT_PUBLIC_DOWNLOAD_APK_URL']
+const DOWNLOAD_URL_ENV_KEYS = ['IHUI_MOBILE_DOWNLOAD_URL', 'NEXT_PUBLIC_DOWNLOAD_APK_URL']
 export const DEFAULT_MOBILE_DOWNLOAD_URL = String(CONFIG.downloadUrl || '').trim()
 export const SITE_LEG_PUBLIC_BASE = String(CONFIG.siteLegPublicBase || '').trim()
 export const SITE_LEG_URL_PREFIX = String(CONFIG.siteLegUrlPrefix || '').trim()
@@ -63,20 +63,19 @@ export const MIN_APK_BYTES = Number(CONFIG.minApkBytes) || 50 * 1024 * 1024
 export const SITE_APK_CERT_SHA256 = normalizeCertDigest(CONFIG.siteApkCertSha256)
 export const SITE_APK_CERT_SHA256_DISPLAY = String(CONFIG.siteApkCertSha256Display || '62:B0:FF:0E…').trim()
 export const PLAY_UPLOAD_KEY_CERT_SHA256 = normalizeCertDigest(CONFIG.playUploadKeyCertSha256)
-export const PLAY_UPLOAD_KEY_CERT_SHA256_DISPLAY = String(CONFIG.playUploadKeyCertSha256Display || '').trim()
+const PLAY_UPLOAD_KEY_CERT_SHA256_DISPLAY = String(CONFIG.playUploadKeyCertSha256Display || '').trim()
 export const PLAY_APP_SIGNING_CERT_SHA256 = normalizeCertDigest(CONFIG.playAppSigningCertSha256)
-export const PLAY_APP_SIGNING_CERT_SHA256_DISPLAY = String(CONFIG.playAppSigningCertSha256Display || '').trim()
+const PLAY_APP_SIGNING_CERT_SHA256_DISPLAY = String(CONFIG.playAppSigningCertSha256Display || '').trim()
 export const PLAY_CERT_MEASURED_AT = String(CONFIG.playCertMeasuredAt || '').trim() || null
 export const PLAY_CERT_SOURCE = String(CONFIG.playCertSource || 'unmeasured').trim()
-export const CN_LEG_OWNER = String(CONFIG.cnLegOwner || '').trim()
-export const CN_LEG_REPO = String(CONFIG.cnLegRepo || '').trim()
-export const CN_LEG_TAG = String(CONFIG.cnLegTag || '').trim()
-export const CN_LEG_URL = String(CONFIG.cnLegUrl || '').trim()
+const CN_LEG_OWNER = String(CONFIG.cnLegOwner || '').trim()
+const CN_LEG_REPO = String(CONFIG.cnLegRepo || '').trim()
+
 /**
  * 官方 Gitee 国内直链的路径前缀(owner/repo/releases/download/)。
  * 登记进 app_versions.download_url 的 Gitee 地址必须落在这一前缀下,避免把任意 Gitee 链接放进库里。
  */
-export const CN_LEG_RELEASE_PATH_PREFIX = CN_LEG_OWNER && CN_LEG_REPO
+const CN_LEG_RELEASE_PATH_PREFIX = CN_LEG_OWNER && CN_LEG_REPO
   ? `/${CN_LEG_OWNER}/${CN_LEG_REPO}/releases/download/`
   : ''
 
@@ -195,7 +194,7 @@ export function judgeDownloadProbe(probe, opts = {}) {
  * @param {{actual?:string|null, expected:string, display?:string}} args
  * @returns {{state:'ok'|'fail', reason:string, actual:string, expected:string}}
  */
-export function judgeCertDigest({ actual, expected, display } = {}) {
+function judgeCertDigest({ actual, expected, display } = {}) {
   const wanted = normalizeCertDigest(expected)
   const label = String(display || '').trim() || wanted
   const got = normalizeCertDigest(actual)

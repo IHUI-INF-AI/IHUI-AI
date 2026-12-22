@@ -41,8 +41,6 @@ import {
 } from './social-insurance-workbench-shared.js'
 import type { EmployeeInput } from './social-insurance-workbench-shared.js'
 
-export * from './social-insurance-workbench-shared.js'
-
 /* ── 职工参保档案 ───────────────────────────────────────────── */
 
 export async function listEmployees(

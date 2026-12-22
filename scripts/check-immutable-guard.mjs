@@ -159,10 +159,10 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 同仓既有惯例：本门自己的应急放行变量（门体自身也读它，手动复跑同样生效）。 */
-export const SELF_SKIP = 'HUSKY_SKIP_IMMUTABLE_GUARD'
+const SELF_SKIP = 'HUSKY_SKIP_IMMUTABLE_GUARD'
 
 /** 豁免留痕（§0.7）：`--record` 时逐条追加，落在 gitignored 的 state 目录。 */
-export const RECORD_REL = '.ihui-agent/state/immutable-guard-exemptions.jsonl'
+const RECORD_REL = '.ihui-agent/state/immutable-guard-exemptions.jsonl'
 
 /**
  * 签发台账（2026-11-04 立）：`--sign-staged` 每签一次就记一行"我为哪个标题、哪批路径、哪句理由签的"。
@@ -172,7 +172,7 @@ export const RECORD_REL = '.ihui-agent/state/immutable-guard-exemptions.jsonl'
  * 有了这行台账，验不过时能直接把"当时签给谁"摊开对照：出路立刻从"补理由"变成"重签一次"。
  * 只存标题/路径/理由/签名（都是本来就写在提交信息里的东西），**绝不存密钥**。
  */
-export const SIG_ISSUE_REL = '.ihui-agent/state/immutable-guard-sig-issues.jsonl'
+const SIG_ISSUE_REL = '.ihui-agent/state/immutable-guard-sig-issues.jsonl'
 
 /** 签发留痕：写失败只回传 null，不影响签发本身（留痕是帮助，不是判定输入）。 */
 function recordSigIssue(root, { subject, paths, reason, sig, base = null, blobs = null }) {
@@ -194,7 +194,7 @@ function recordSigIssue(root, { subject, paths, reason, sig, base = null, blobs 
  * 拿"消息里那条签名"回查签发台账。命中 ⇒ 返回当时钉住的标题与路径集（用于点名成因）；
  * 取不到文件 / 没这条 ⇒ null（**不猜**，也不因此改判：判红就是判红，这里只多给一条可执行的成因线索）。
  */
-export function findSigIssue(root, sigs) {
+function findSigIssue(root, sigs) {
   const want = new Set((Array.isArray(sigs) ? sigs : []).map((s) => String(s).trim()))
   if (want.size === 0) return null
   let text
@@ -238,7 +238,7 @@ export function findSigIssue(root, sigs) {
  *
  * 这是**判别器**，不是判定器：返回值只进报告，不参与 exit code（判红仍是判红）。
  */
-export function decomposeSigMismatch(issued, actual) {
+function decomposeSigMismatch(issued, actual) {
   const iPaths = [...new Set((issued?.paths ?? []).map((p) => normalizeRel(p)))].sort()
   const aPaths = [...new Set((actual?.paths ?? []).map((p) => normalizeRel(p)))].sort()
   const paths = iPaths.length !== aPaths.length || iPaths.some((p, i) => p !== aPaths[i])
@@ -279,7 +279,7 @@ export function decomposeSigMismatch(issued, actual) {
  * 文件不存在 ⇒ `rows=[] / absent=true`（现状=还没有任何追认，这不是"读不到"）；
  * 坏行 ⇒ 进 `problems` 逐条点名，坏行不会被当成"没有追认"静默跳过（§0.7 清单腐烂要可见）。
  */
-export function readAckRows(root, { rev = 'HEAD' } = {}) {
+function readAckRows(root, { rev = 'HEAD' } = {}) {
   let text
   try {
     text = readFaceText(root, 'head', ACK_LEDGER_REL, rev)
@@ -300,7 +300,7 @@ export function readAckRows(root, { rev = 'HEAD' } = {}) {
  * 文件不存在 ⇒ `rows=[] / absent=true`（= 还没有任何具名追认，不是"读不到"）；
  * 坏行 ⇒ 进 `problems` 逐条点名，绝不静默当成"没有追认"。
  */
-export function readAttestRows(root, { rev = 'HEAD' } = {}) {
+function readAttestRows(root, { rev = 'HEAD' } = {}) {
   let text
   try {
     text = readFaceText(root, 'head', ATTEST_LEDGER_REL, rev)
@@ -322,7 +322,7 @@ export function readAttestRows(root, { rev = 'HEAD' } = {}) {
  * 文件不存在 ⇒ `rows=[] / absent=true`（= 还没有任何分离签名，不是"读不到"）；
  * 坏行 ⇒ 进 `problems` 逐条点名，绝不静默当成"没有这条"。
  */
-export function readDetachedRows(root, { rev = 'HEAD' } = {}) {
+function readDetachedRows(root, { rev = 'HEAD' } = {}) {
   let text
   try {
     text = readFaceText(root, 'head', DETACHED_LEDGER_REL, rev)
@@ -339,7 +339,7 @@ export function readDetachedRows(root, { rev = 'HEAD' } = {}) {
 }
 
 /** 该枚的提交日期（`%cs` ⇒ YYYY-MM-DD，与本机时区无关地按 git 记录值取）。取不到 ⇒ null（fail-closed）。 */
-export function commitDateOf(root, rev) {
+function commitDateOf(root, rev) {
   try {
     const s = String(gitRaw(['log', '-1', '--format=%cs', String(rev)], root) ?? '').trim()
     return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null
@@ -385,9 +385,9 @@ function isOnOriginMain(root, sha) {
  * **三个都取不到 ⇒ 密钥不存在 ⇒ 需要验签的一律按 `key-unavailable` 判 unverified（fail-closed）**，
  * 绝不允许"没有钥匙就默认放行"。密钥长度 < MIN_KEY_CHARS 同样按无效处理（短密钥可被暴力猜）。
  */
-export const KEY_ENV = 'IHUI_IMMUTABLE_GUARD_KEY'
-export const KEY_FILE_ENV = 'IHUI_IMMUTABLE_GUARD_KEY_FILE'
-export const KEY_CONFIG = 'ihui.immutableGuardKeyPath'
+const KEY_ENV = 'IHUI_IMMUTABLE_GUARD_KEY'
+const KEY_FILE_ENV = 'IHUI_IMMUTABLE_GUARD_KEY_FILE'
+const KEY_CONFIG = 'ihui.immutableGuardKeyPath'
 
 /**
  * 独立追认密钥（2026-11-04 立，治"作者自认"）：追认用的是**另一把**钥，与提交签名钥分档。
@@ -395,9 +395,9 @@ export const KEY_CONFIG = 'ihui.immutableGuardKeyPath'
  * 所以两把钥指纹相同 ⇒ `ack-self-key` 直接拒，缺钥 ⇒ `ack-key-unavailable` fail-closed。
  * 来源与提交钥同一套三档，但**三项都换名**（避免 CI 只注入一把钥时被静默复用）。
  */
-export const ACK_KEY_ENV = 'IHUI_IMMUTABLE_GUARD_ACK_KEY'
-export const ACK_KEY_FILE_ENV = 'IHUI_IMMUTABLE_GUARD_ACK_KEY_FILE'
-export const ACK_KEY_CONFIG = 'ihui.immutableGuardAckKeyPath'
+const ACK_KEY_ENV = 'IHUI_IMMUTABLE_GUARD_ACK_KEY'
+const ACK_KEY_FILE_ENV = 'IHUI_IMMUTABLE_GUARD_ACK_KEY_FILE'
+const ACK_KEY_CONFIG = 'ihui.immutableGuardAckKeyPath'
 
 /**
  * 密钥句柄:原文**不作为可枚举属性**挂在返回值上(2026-11-05 立)。
@@ -496,17 +496,17 @@ export function resolveAckKey(root, env = process.env) {
  * 多会话分钟级提交（现读 `.ihui-agent/state/` 各留痕）会让真正该判的那枚跟着别人的提交滑走，
  * 挂点存在而输入看不见 = §0.9 的"挂着-but-瞎"。
  */
-export const CURSOR_REL = '.ihui-agent/state/immutable-guard-audit.json'
+const CURSOR_REL = '.ihui-agent/state/immutable-guard-audit.json'
 
 /** 单轮最多判多少枚（区间更长时留下轮并在 `pending` 里报数，不丢）。 */
-export const AUDIT_BATCH_DEFAULT = 50
+const AUDIT_BATCH_DEFAULT = 50
 
 /**
  * 按判定面读单文件正文。取不到返回 null（**不回落**另一个面，§0.4）。
  * `rev` 只作用于 head 档：增量巡检读的是**那枚提交自己**的清单面（§0.4 清单与改动同面同轮）。
  * @returns {string|null}
  */
-export function readFaceText(root, face, rel, rev = 'HEAD') {
+function readFaceText(root, face, rel, rev = 'HEAD') {
   if (!FACES.includes(face))
     throw new Undetermined(`未知判定面 ${String(face)}（只认 ${FACES.join(' / ')}）`)
   if (face === 'worktree') return readWorktreeFile(root, rel)
@@ -606,7 +606,7 @@ function batchFaceChangesOnce(root, list) {
  * （那条今天的失效方向是 false，即 fail-closed，回落不改变判定）。
  * @returns {Set<string>|null}
  */
-export function originMainMembership(root, ref = 'origin/main') {
+function originMainMembership(root, ref = 'origin/main') {
   try {
     const raw = String(gitRaw(['rev-list', String(ref)], root, { maxBuffer: 1 << 28 }))
     const set = new Set(raw.split(/\r?\n/).filter(Boolean))
@@ -656,7 +656,7 @@ export function listFaceChanges(root, face, rev = 'HEAD') {
  *
  * @returns {Array<{status:string,path:string,oldPath?:string}>}
  */
-export function mergeIntroductionChanges(root, sha) {
+function mergeIntroductionChanges(root, sha) {
   let parents
   try {
     parents = String(gitRaw(['rev-list', '--parents', '-n', '1', String(sha)], root))
@@ -702,7 +702,7 @@ export function mergeIntroductionChanges(root, sha) {
  * ⇒ **整批作废返回空表** ⇒ `judgeBatch` 逐枚回落原路径（失效方向与逐枚档一致，§0.3）。
  * @returns {Map<string,Array<{status:string,path:string,oldPath?:string}>>}
  */
-export function batchMergeIntroductions(root, shas) {
+function batchMergeIntroductions(root, shas) {
   const out = new Map()
   const list = (Array.isArray(shas) ? shas : []).filter((s) => FULL_SHA_RE.test(String(s)))
   if (list.length === 0) return out
@@ -779,7 +779,7 @@ function batchMergeIntroductionsOnce(root, list) {
  * base 解析不到 / git 失败 ⇒ null（调用方回落当前面，并在读数里点名，不静默当成"面为空"）。
  * @returns {Array<{path:string,status:string,entry:object}>|null}
  */
-export function stagedHitsAt(root, entries, base, today = todayStr()) {
+function stagedHitsAt(root, entries, base, today = todayStr()) {
   if (!FULL_SHA_RE.test(String(base ?? ''))) return null
   try {
     const changes = parseNameStatusZ(
@@ -798,7 +798,7 @@ export function stagedHitsAt(root, entries, base, today = todayStr()) {
  * 取不到（路径被删 / 新建未入索引 / 旧 base 树里没有）⇒ 空串；空串本身就是"这一格没有内容号"，
  * 不会被当成某个真实 blob。
  */
-export function blobMapFor(root, face, rev, paths) {
+function blobMapFor(root, face, rev, paths) {
   const rels = [
     ...new Set((Array.isArray(paths) ? paths : []).map((p) => normalizeRel(p)).filter(Boolean)),
   ]
@@ -858,7 +858,7 @@ function readHeadMessage(root, rev = 'HEAD') {
  *   push 门给区间基点（origin/main）：被审者无法在自己提交里删掉/推后 `signatureRequiredFrom`
  *   来给自己放行；命中面 entries 仍取被审提交自己的清单（新增登记对当枚即生效）。
  */
-export function runAudit(
+function runAudit(
   root,
   face,
   {
@@ -1105,7 +1105,7 @@ export function runAudit(
 }
 
 /** 豁免留痕：只记"哪一面、哪些命中、理由原文、时刻"，不存整条提交信息（可能含无关内容）。 */
-export function recordExemption(root, result) {
+function recordExemption(root, result) {
   try {
     const rel = RECORD_REL
     const abs = path.join(root, rel)
@@ -1130,7 +1130,7 @@ export function recordExemption(root, result) {
  * 「无签名豁免」绕过台账：迁移窗口内"仅文字理由"的每一次放行都必须留痕（现状是完全静默）。
  * 不存提交信息正文、不存密钥；只记"哪一面/哪枚提交/命中哪些面/理由/签名状态/窗口到期日"。
  */
-export function recordUnsignedExemption(root, result) {
+function recordUnsignedExemption(root, result) {
   try {
     const abs = path.join(root, UNSIGNED_LEDGER_REL)
     mkdirSync(path.dirname(abs), { recursive: true })
@@ -1161,7 +1161,7 @@ export function recordUnsignedExemption(root, result) {
 }
 
 /** 人读输出。判红时逐条点名"哪一面 / 为什么受保护 / 怎么合法改"（票面要求）。 */
-export function formatReport(out) {
+function formatReport(out) {
   const lines = []
   const head = `[immutable-guard face=${out.face}]`
   if (out.exit === 0) {
@@ -1326,7 +1326,7 @@ export function formatReport(out) {
 // ---------------------------------------------------------------------------
 
 /** 游标读不到 / 形状坏 ⇒ 返回 null（调用方按首轮建点，绝不"当成没新提交"记绿）。 */
-export function readCursorText(root) {
+function readCursorText(root) {
   try {
     const doc = JSON.parse(readFileSync(path.join(root, CURSOR_REL), 'utf8'))
     return typeof doc?.cursor === 'string' && /^[a-f0-9]{40}$/.test(doc.cursor.trim())
@@ -1338,7 +1338,7 @@ export function readCursorText(root) {
 }
 
 /** 未判完区间内已判过的提交集合（游标不推进时的"差集"底账；判完即随游标推进清空）。 */
-export function readJudgedShas(root) {
+function readJudgedShas(root) {
   try {
     const doc = JSON.parse(readFileSync(path.join(root, CURSOR_REL), 'utf8'))
     const rows = Array.isArray(doc?.judged) ? doc.judged : []
@@ -1349,7 +1349,7 @@ export function readJudgedShas(root) {
 }
 
 /** 游标写失败不影响本轮判定结论（下轮重判同一批 = 重复判，不 = 漏判），但必须回传原因。 */
-export function writeCursor(root, sha, extra = {}) {
+function writeCursor(root, sha, extra = {}) {
   try {
     const abs = path.join(root, CURSOR_REL)
     mkdirSync(path.dirname(abs), { recursive: true })
@@ -1365,7 +1365,7 @@ export function writeCursor(root, sha, extra = {}) {
 }
 
 /** 游标必须是 HEAD 的祖先，否则（改写史/强推）`since..HEAD` 会漏掉整段真实历史。 */
-export function isAncestor(root, sha, head) {
+function isAncestor(root, sha, head) {
   try {
     gitRaw(['merge-base', '--is-ancestor', sha, head], root)
     return true
@@ -1589,7 +1589,7 @@ function judgeBatch(root, batch, { today = todayStr(), record = false, policyRev
  *   undetermined    至少一枚判不了（HEAD 取不到 / 无父提交 / 清单坏 / 触及却无消息）。
  * 退出码 0 / 1 / 2 = 上述后三档；breach 与 undetermined 同时有 ⇒ 先报 breach（红优先于没判）。
  */
-export function auditNewCommits(
+function auditNewCommits(
   root,
   { limit = AUDIT_BATCH_DEFAULT, today = todayStr(), record = false } = {},
 ) {
@@ -1745,7 +1745,7 @@ export function auditNewCommits(
  * 区间解析失败（`origin/main` 未 fetch / 拼错）⇒ exit 2 **未判定**，不判红也不记绿。
  * 区间为空 ⇒ exit 0 / `empty-range`（真的零输入，明确不冒充"判过且干净"）。
  */
-export function auditRange(
+function auditRange(
   root,
   { range = 'origin/main..HEAD', today = todayStr(), record = false } = {},
 ) {
@@ -1942,7 +1942,7 @@ function safeSubject(root, sha) {
 }
 
 /** 人读输出：判红逐枚点名"哪一面 / 为什么受保护 / 怎么合法改"，与单枚档同一口径。 */
-export function formatAuditReport(out) {
+function formatAuditReport(out) {
   const lines = []
   const head = `[immutable-guard:audit] state=${out.state}`
   const unsigned = Array.isArray(out.unsigned) ? out.unsigned : []
@@ -2122,7 +2122,7 @@ function realGuardJson() {
 }
 
 /** 自检输出行：与仓内 `st/ok` 惯例一致（失败即非 0）。 */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const ok = (name, cond, detail = '') => {
     cases.push({ name, ok: Boolean(cond), detail })
@@ -3980,7 +3980,7 @@ const USAGE = [
  * 签发助手（`--sign-staged`）：只对**点名的 staged 路径**算命中面，避免把别席暂存条目
  * 一起签进 payload（那样审计侧按提交 diff 重算会验不过）。密钥走同一套 `resolveSigningKey`。
  */
-export function signStaged(root, { subject, reason, paths = [], today = todayStr() } = {}) {
+function signStaged(root, { subject, reason, paths = [], today = todayStr() } = {}) {
   if (!subject || !String(subject).trim())
     throw new Error('--subject 必填（必须与最终提交标题一字不差）')
   if (!reason || String(reason).trim() === '') throw new Error('--reason 必填')
@@ -4047,7 +4047,7 @@ export function signStaged(root, { subject, reason, paths = [], today = todayStr
  * 两面取并集（HEAD ⊕ 工作树）：并发未提交的行同样是"在册"证据，只读单面会漏判。
  * 坏行不折成"没有这行"，单独回传（与 parseAckLedger 的诚实口径同形）。
  */
-export function ackLedgerDupGroups(rows, problems = []) {
+function ackLedgerDupGroups(rows, problems = []) {
   const bucket = new Map()
   for (const r of rows || []) {
     if (!r || typeof r !== 'object' || typeof r.sha !== 'string') continue
@@ -4069,7 +4069,7 @@ export function ackLedgerDupGroups(rows, problems = []) {
 }
 
 /** 读台账两面并喂给上面那把尺（两面各自过同一份解析实现，不复算判据）。 */
-export function ackLedgerDupReport(root, { rev = 'HEAD' } = {}) {
+function ackLedgerDupReport(root, { rev = 'HEAD' } = {}) {
   let workText = ''
   try {
     workText = readFileSync(path.join(root, ACK_LEDGER_REL), 'utf8')
@@ -4084,7 +4084,7 @@ export function ackLedgerDupReport(root, { rev = 'HEAD' } = {}) {
   )
 }
 
-export function ackCommit(root, { sha, reason, by, expires, today = todayStr() } = {}) {
+function ackCommit(root, { sha, reason, by, expires, today = todayStr() } = {}) {
   if (!FULL_SHA_RE.test(String(sha ?? '')))
     throw new Error(
       `--ack 必须是 40 位全量 sha（证据指针禁短写）：收到 ${String(sha ?? '').slice(0, 20)}`,
@@ -4199,7 +4199,7 @@ export function ackCommit(root, { sha, reason, by, expires, today = todayStr() }
   return { row, line: line.trimEnd(), paths, keySource: ackKeyRes.source, file: ACK_LEDGER_REL }
 }
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   let opts
   try {
     opts = parseArgv(argv)

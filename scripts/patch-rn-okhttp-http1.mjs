@@ -35,11 +35,11 @@ const MARK = '[IHUI 2026-11-05 okhttp-http1]'
 /** 注入块自身的版本标记:旧块(无此标记)会被整块剥离后重注入,否则升级不了并发上限。 */
 const CAP_MARK = '[IHUI 2026-11-05 okhttp-dispatcher-cap]'
 /** 同域并发上限:与 RN 侧 APK_PARTS_CONCURRENCY=32 对齐(Gitee 32 路实测 ~36MB/s)。 */
-export const OKHTTP_PER_HOST_CAP = 32
+const OKHTTP_PER_HOST_CAP = 32
 const CAP_LINE = `maxRequestsPerHost = ${OKHTTP_PER_HOST_CAP}`
 
 /** 深度优先找 MainApplication.kt(包名随 prebuild 可能变化,不写死 zh/ai/sq)。 */
-export function findMainApplication(root = ANDROID_ROOT) {
+function findMainApplication(root = ANDROID_ROOT) {
   if (!existsSync(root)) return null
   const stack = [root]
   while (stack.length > 0) {
@@ -83,7 +83,7 @@ const BLOCK = `    // ${MARK} 全 App 网络强制 HTTP/1.1(必须先于 loadRea
  * 只认自己的标记,不碰生成物里其它 Kotlin 代码 —— 升级注入内容时必须整块替换,
  * 否则旧块的 `protocols(...)` 会和新块并存,先注册的那个赢。
  */
-export function stripHttp1(source) {
+function stripHttp1(source) {
   const idx = source.indexOf(MARK)
   if (idx < 0) return source
   const lineStart = source.lastIndexOf('\n', idx) + 1
@@ -96,7 +96,7 @@ export function stripHttp1(source) {
 }
 
 /** 纯函数:返回注入后的源码。已是最新块则原样返回(幂等);旧块先剥再注入(可升级并发上限)。 */
-export function injectHttp1(source) {
+function injectHttp1(source) {
   if (source.includes(MARK) && source.includes(CAP_MARK) && source.includes(CAP_LINE)) return source
   let out = stripHttp1(source)
   const missing = IMPORTS.filter((line) => !out.includes(line))

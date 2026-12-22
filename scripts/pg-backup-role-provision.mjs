@@ -93,7 +93,7 @@ export function assertSafeSql(sql) {
 }
 
 /** 标识符:只放行裸标识符,其余按 SQL 规则加双引号(角色名/库名来自 CLI,不能拼裸串)。 */
-export function quoteIdent(name) {
+function quoteIdent(name) {
   const s = String(name ?? '')
   if (/^[A-Za-z_][A-Za-z0-9_$]*$/.test(s)) return s
   return `"${s.replace(/"/g, '""')}"`
@@ -113,7 +113,7 @@ export function redactSql(sql) {
  * 角色行(psql `-t -A -F '|'` 的一行输出)⇒ 结构化;空输出 = 角色不存在。
  * 列序与 ROLE_ROW_SQL 严格一致(改一处两处都得改,镜像测试按顺序断言)。
  */
-export const ROLE_ROW_SQL = (role) =>
+const ROLE_ROW_SQL = (role) =>
   `SELECT rolsuper, rolcanlogin, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls, rolinherit, rolconnlimit ` +
   `FROM pg_roles WHERE rolname = ${quoteLiteral(role)}`
 
@@ -236,7 +236,7 @@ export function planProvisioning(state, opts = {}) {
 // ────────────────────────────── IO 层(默认实现;main 使用) ──────────────────────────────
 
 /** 派生 psql:显式 stdio + windowsHide(§5b 派生进程纪律),`-w` 永不交互等口令(否则会挂死)。 */
-export function defaultExec({ argv, timeoutMs = 30_000 }) {
+function defaultExec({ argv, timeoutMs = 30_000 }) {
   const env = { ...process.env, PGCONNECT_TIMEOUT: '5', PGCLIENTENCODING: 'UTF8' }
   const r = spawnSync(argv[0], argv.slice(1), {
     env,
@@ -263,7 +263,7 @@ export function resolveConnection(env = process.env) {
 }
 
 /** 探针:全部只读 SELECT。角色不存在时不再问成员/库权(那两条对不存在的角色会报错)。 */
-export function probeState(run, { role = ROLE_SPEC.name, db = '' } = {}) {
+function probeState(run, { role = ROLE_SPEC.name, db = '' } = {}) {
   const dbRow = run('SELECT current_database()').stdout.trim()
   const targetDb = db || dbRow
   const row = run(ROLE_ROW_SQL(role)).stdout
@@ -335,7 +335,7 @@ const USAGE = `用法: node scripts/pg-backup-role-provision.mjs [--dry-run|--ap
   默认 dry-run;--apply 才落库(一次 psql=一个隐式事务)。不含任何 DROP/DELETE/REVOKE。`
 
 /** 自检:纯函数面可证的四条 + 两条形状锁,不连库。 */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const push = (name, ok, detail = '') => cases.push({ name, ok, detail })
 
@@ -611,25 +611,4 @@ export function main(argv = [], env = process.env, deps = {}) {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exitCode = main(process.argv.slice(2))
 
-export const __test__ = {
-  main,
-  selfTest,
-  planProvisioning,
-  probeState,
-  convergenceGaps,
-  roleAttributeDiffs,
-  parseRoleRow,
-  parseArgs,
-  resolveConnection,
-  quoteIdent,
-  quoteLiteral,
-  redactSql,
-  assertSafeSql,
-  defaultExec,
-  ROLE_SPEC,
-  ROLE_ROW_SQL,
-  ATTR_DIAL,
-  FORBIDDEN_SQL,
-  USAGE,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

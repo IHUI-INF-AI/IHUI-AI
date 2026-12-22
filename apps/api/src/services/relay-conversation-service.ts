@@ -132,7 +132,7 @@ async function getOrCreateConversation(
 // 2. appendMessage(事务:写消息 + 更新会话统计)
 // =============================================================================
 
-export async function appendMessage(input: AppendMessageInput): Promise<RelayMessage> {
+async function appendMessage(input: AppendMessageInput): Promise<RelayMessage> {
   const {
     conversationDbId,
     role,

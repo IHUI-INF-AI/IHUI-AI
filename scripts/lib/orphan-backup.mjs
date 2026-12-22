@@ -102,7 +102,7 @@ function gitAt(root, args) {
  *
  * @returns {{hit:'lost-commit-tag'|'reachable-history', detail:string}|null}
  */
-export function findTreeAlreadyPresent(root, tree, runner = gitAt) {
+function findTreeAlreadyPresent(root, tree, runner = gitAt) {
   const t = String(tree || '').trim()
   if (!/^[0-9a-f]{40}$/.test(t)) return null
   const tagOut = runner(root, ['for-each-ref', '--format=%(refname)%09%(tree)', 'refs/tags/lost-commit'])

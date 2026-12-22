@@ -35,7 +35,7 @@ const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   md: 'h-4xl px-lg',
 }
 
-export interface ButtonProps extends Omit<ComponentProps<typeof View>, 'onClick'> {
+interface ButtonProps extends Omit<ComponentProps<typeof View>, 'onClick'> {
   variant?: ButtonVariant
   size?: ButtonSize
   loading?: boolean

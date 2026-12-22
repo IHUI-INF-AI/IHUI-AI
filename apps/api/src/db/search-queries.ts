@@ -23,7 +23,7 @@ import { escapeHtmlLite as escapeHtml } from '@ihui/shared/utils/escape-html'
 // 全局搜索
 // =============================================================================
 
-export type SearchType = 'user' | 'project' | 'file' | 'all'
+type SearchType = 'user' | 'project' | 'file' | 'all'
 
 /**
  * 中文分词:对含中文的 query 做 2-gram 滑动窗口分词
@@ -659,7 +659,7 @@ export async function exportAuditLogs(
 // 详细统计
 // =============================================================================
 
-export interface DetailedStats {
+interface DetailedStats {
   userGrowthTrend: { date: string; count: number }[]
   projectDistribution: { status: number; count: number }[]
   fileTypeDistribution: { mimeType: string; count: number }[]

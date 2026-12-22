@@ -64,7 +64,7 @@ import { stripAnsiCodes as stripAnsi } from './lib/script-utils.mjs'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 默认受检端:只有它被**实测证明**会静默削覆盖;扩端须显式 `--end`,或用 `--all-ends` 现读枚举。 */
-export const DEFAULT_ENDS = ['apps/mobile-rn']
+const DEFAULT_ENDS = ['apps/mobile-rn']
 
 /**
  * **全端枚举**(2026-10-20 立,G-29 那一格的器物):"全端"必须是量出来的,不是手敲出来的。
@@ -84,7 +84,7 @@ export const DEFAULT_ENDS = ['apps/mobile-rn']
  * @param {{run?:Function}} deps 注入口(自检用假 `ls-tree` 输出喂,真跑走 face-reader)
  * @returns {{ends:string[], error:string|null}}
  */
-export function listHeadEnds(root = ROOT, { run = gitRaw } = {}) {
+function listHeadEnds(root = ROOT, { run = gitRaw } = {}) {
   let out
   try {
     out = run(['ls-tree', '-r', '--name-only', 'HEAD', '--', 'apps', 'packages'], root)
@@ -108,7 +108,6 @@ const DEFAULT_TIMEOUT_MS = 20 * 60 * 1000
 
 const ANSI_RE = /\u001b\[[0-9;]*[A-Za-z]/g
 
-
 function oneLine(s, max = 220) {
   const t = String(s ?? '').trim()
   return t.length > max ? `${t.slice(0, max)}…` : t
@@ -118,7 +117,7 @@ function oneLine(s, max = 220) {
  * 纯函数:把一份 vitest 输出判成 ok / violation / undetermined。
  * 本门唯一的判据出口,镜像测试与 --self-test 都只认它(不得依赖仓库瞬时状态)。
  */
-export function parseVitestOutput(raw, { exitCode } = {}) {
+function parseVitestOutput(raw, { exitCode } = {}) {
   const text = stripAnsi(raw)
   const lines = text.split(/\r?\n/)
 
@@ -237,11 +236,11 @@ export function parseVitestOutput(raw, { exitCode } = {}) {
  * `resolveEnd` 用它定射程,`--all-ends` 的枚举面也用它 —— 两处各写一遍 `\bvitest\b`
  * 就是两把尺子(§0.6/§22c:枚举侧放宽而判据侧没放宽,漏掉的端会静默不进账)。
  */
-export function hasVitestEntry(testScript) {
+function hasVitestEntry(testScript) {
   return typeof testScript === 'string' && /\bvitest\b/.test(testScript)
 }
 
-export function vitestArgvOf(testScript) {
+function vitestArgvOf(testScript) {
   const segments = String(testScript)
     .split(/&&|\|\||[;|]/)
     .map((s) => s.trim())
@@ -319,7 +318,7 @@ function tokenizeShellWords(s) {
 }
 
 /** 读某端的 test 入口与 vitest 可执行文件绝对路径;任一环节取不到 ⇒ 返回 { reason }(未判定)。 */
-export function resolveEnd(endDir, { root = ROOT } = {}) {
+function resolveEnd(endDir, { root = ROOT } = {}) {
   const pkgPath = join(endDir, 'package.json')
   if (!existsSync(pkgPath)) return { reason: `该目录下没有 package.json:${endDir}` }
   let pkg
@@ -373,7 +372,7 @@ export function resolveEnd(endDir, { root = ROOT } = {}) {
 }
 
 /** 真跑一端:派生纪律见文件头(绝对路径 + windowsHide + timeout)。 */
-export function runEnd(endDir, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+function runEnd(endDir, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   const resolved = resolveEnd(endDir)
   if (resolved.reason)
     return {
@@ -444,7 +443,7 @@ export function runEnd(endDir, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
 }
 
 /** 退出码:判红 1 > 未判定(strict 计红 1 / 默认 2)> 达标 0。 */
-export function decideExit(results, { strict } = {}) {
+function decideExit(results, { strict } = {}) {
   const violated = results.filter((r) => r.verdict === 'violation')
   const undetermined = results.filter((r) => r.verdict === 'undetermined')
   const judged = results.filter((r) => r.verdict === 'ok' || r.verdict === 'violation')
@@ -455,7 +454,7 @@ export function decideExit(results, { strict } = {}) {
   return 0
 }
 
-export function report(results, { strict }) {
+function report(results, { strict }) {
   const out = []
   for (const r of results) {
     out.push(

@@ -119,7 +119,7 @@ function hostOf(url) {
  * 直接当成尺子,池被清空时门会跟着一起瞎。三方行为一致性由
  * `scripts/tests/image-source-pool-parity.test.mjs` 用真模块执行锁住(shared ↔ 镜像 ↔ 本门)。
  */
-export function findOverseasImageUrls(text, lists) {
+function findOverseasImageUrls(text, lists) {
   const imageOnly = lists?.OVERSEAS_IMAGE_ONLY_DOMAINS ?? []
   const siteExt = lists?.OVERSEAS_SITE_DOMAINS_REQUIRING_IMAGE_EXT ?? []
   const urls = text.match(/https?:\/\/[^\s"'`<>)\]]+/g) || []
@@ -212,7 +212,7 @@ function grepCandidates(face) {
 }
 
 /** 从源码文本里取出 `export const NAME: readonly string[] = [...]` 的字符串字面量清单 */
-export function stringArrayLiteral(text, name) {
+function stringArrayLiteral(text, name) {
   const re = new RegExp('export const ' + name + '[^=]*=\\s*\\[([\\s\\S]*?)\\]')
   const m = re.exec(text)
   if (!m) return null
@@ -275,7 +275,7 @@ function parityReds(read) {
 }
 
 /** 判据清单自身的健康度:空清单不是"没有违规",而是"门对该型全盲"(与"枚举到 0 判死"同一条纪律) */
-export function listHealthReds(lists) {
+function listHealthReds(lists) {
   const imageOnly = lists?.OVERSEAS_IMAGE_ONLY_DOMAINS ?? []
   const domestic = lists?.DOMESTIC_IMAGE_POOL ?? []
   const out = []
@@ -289,7 +289,7 @@ export function listHealthReds(lists) {
 }
 
 /** 预筛闭合:被审清单里的每条裸域名必须能在静态超集表里点到(漏一条 = 该域名整片隐身)。 */
-export function prefilterClosureReds(lists) {
+function prefilterClosureReds(lists) {
   const all = [
     ...(lists?.OVERSEAS_IMAGE_ONLY_DOMAINS ?? []),
     ...(lists?.OVERSEAS_SITE_DOMAINS_REQUIRING_IMAGE_EXT ?? []),

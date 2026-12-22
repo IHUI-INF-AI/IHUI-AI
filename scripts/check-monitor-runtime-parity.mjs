@@ -64,8 +64,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // 下限 4→3(2026-10-20):第 4 对的原对象已整体退役 —— 运行副本侧 `D:\DevEnv\monitor\` 实测无该目录、
 // 无服务注册、8816 无监听,仓内侧也随改名换成了 board.ini。判据的输入集缩了,下限跟着缩是如实;
 // 这一格的意义仍是"配对清单别空转",不是"让它变绿"。
-export const MIN_CONFIG_PAIRS = 3
-export const PAIRS = [
+const MIN_CONFIG_PAIRS = 3
+const PAIRS = [
   {
     id: 'alertmanager',
     repoRel: 'monitoring/alertmanager/alertmanager.rendered.yml',
@@ -90,7 +90,7 @@ export const PAIRS = [
 ]
 
 // ── .env 结构键对(值绝不落输出) ──
-export const ENV_PAIRS = [
+const ENV_PAIRS = [
   {
     id: 'ai-service-env',
     repoRel: 'apps/ai-service/.env',
@@ -103,12 +103,12 @@ export const ENV_PAIRS = [
 ]
 
 // 键名撞这些词族 ⇒ 整体剔除(不参与比较、不出现在清单),即便形态命中 *_URL/*_PORT。
-export const SECRET_NAME_RE = /(?:SECRET|TOKEN|PASSWORD|CREDENTIAL|API_?KEY|PRIVATE_KEY)/
+const SECRET_NAME_RE = /(?:SECRET|TOKEN|PASSWORD|CREDENTIAL|API_?KEY|PRIVATE_KEY)/
 
 const MAX_LCS_LINES = 3000 // 单侧超过此线数或乘积超预算 ⇒ 未判定(不静默半比较)
 
 /** 比较前归一化:剔水印结构行、剥零宽、换行统一、行尾空白、首尾空行。返回行数组。 */
-export function normalizeLines(raw) {
+function normalizeLines(raw) {
   const stripped = stripWatermarkStructure(String(raw)).text
   const lines = dropZeroWidth(stripped)
     .split(/\r\n|\r|\n/)
@@ -119,7 +119,7 @@ export function normalizeLines(raw) {
 }
 
 /** LCS 长度(滚动行 DP);超预算返回 null(调用方折成未判定,不回落近似值)。 */
-export function lcsLength(A, B) {
+function lcsLength(A, B) {
   if (A.length > MAX_LCS_LINES || B.length > MAX_LCS_LINES) return null
   if (A.length * B.length > 9_000_000) return null
   const [long, short] = A.length >= B.length ? [A, B] : [B, A]
@@ -136,7 +136,7 @@ export function lcsLength(A, B) {
 }
 
 /** 归一化两侧的 diff 读数。firstDiff 只含行号与方位,不含内容。 */
-export function diffStats(linesA, linesB) {
+function diffStats(linesA, linesB) {
   const lcs = lcsLength(linesA, linesB)
   if (lcs === null) return { undetermined: `行数超出比较预算(单侧 ≤${MAX_LCS_LINES} 行且乘积 ≤9e6),不半比较` }
   const diffCount = linesA.length + linesB.length - 2 * lcs
@@ -156,7 +156,7 @@ function readSide(absPath, label) {
 }
 
 /** 单对配置文件的三态判定。夹具可注入 repoAbs(与 runtimeAbs 同落 scratch),判据不分叉。 */
-export function comparePair(pair, readFn = readSide, repoAbsOverride = null) {
+function comparePair(pair, readFn = readSide, repoAbsOverride = null) {
   const repoAbs = repoAbsOverride ?? join(ROOT, pair.repoRel)
   const a = readFn(repoAbs, '仓内侧')
   const b = readFn(pair.runtimeAbs, '运行副本侧')
@@ -171,7 +171,7 @@ export function comparePair(pair, readFn = readSide, repoAbsOverride = null) {
 }
 
 /** 解析 .env,只挑结构键(COMBO_CHAINS 显式 + *_URL/*_PORT 模式;密钥命名族整体剔除)。 */
-export function selectEnvKeys(raw, { explicitKeys = [], patterns = [] }) {
+function selectEnvKeys(raw, { explicitKeys = [], patterns = [] }) {
   const out = new Map()
   for (const line of String(raw).split(/\r\n|\n/)) {
     const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/.exec(line)
@@ -185,7 +185,7 @@ export function selectEnvKeys(raw, { explicitKeys = [], patterns = [] }) {
 }
 
 /** 单对 .env 的结构键逐键同形判定;输出只含键名与三态,绝不含值。 */
-export function compareEnvPair(ep, readFn = readSide, repoAbsOverride = null) {
+function compareEnvPair(ep, readFn = readSide, repoAbsOverride = null) {
   const repoAbs = repoAbsOverride ?? join(ROOT, ep.repoRel)
   const a = readFn(repoAbs, '仓内侧')
   const b = readFn(ep.runtimeAbs, '运行副本侧')
@@ -207,7 +207,7 @@ export function compareEnvPair(ep, readFn = readSide, repoAbsOverride = null) {
 }
 
 /** 全量对账 ⇒ 报告 + 分桶 + 退出码。同形/差异都算"量到";未判定或空清单 ⇒ 2。 */
-export function runParity(pairs, envPairs, readFn = readSide, overrides = {}) {
+function runParity(pairs, envPairs, readFn = readSide, overrides = {}) {
   const rows = pairs.map((p) => comparePair(p, readFn, overrides[p.id] ?? null))
   const envRows = envPairs.map((e) => compareEnvPair(e, readFn, overrides[e.id] ?? null))
   const bucket = (rs) => ({
@@ -236,7 +236,7 @@ function describePairResult(r) {
   return `差异 ${r.diffCount} 行(归一化口径)—— ${where}`
 }
 
-export function render(report) {
+function render(report) {
   const out = []
   const mark = { same: '=', differ: '≠', undetermined: '?' }
   for (const r of report.pairs) out.push(`${mark[r.state]} [配置] ${r.id}: ${describePairResult(r)}`)

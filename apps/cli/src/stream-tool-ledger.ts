@@ -436,7 +436,7 @@ interface ToolInvokeAuditFact {
 }
 
 /** 一轮上报的请求体形状(不带身份,理由见纪律 2) */
-export interface ToolLedgerAuditIngest {
+interface ToolLedgerAuditIngest {
   version: 1
   turn: number
   streamId: string

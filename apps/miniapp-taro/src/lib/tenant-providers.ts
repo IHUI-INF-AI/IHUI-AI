@@ -24,14 +24,14 @@ import { TENANT_QUERY_KEYS, TENANT_RESERVED_SUBDOMAINS } from '@ihui/shared/auth
 import { BASE_URL } from '@/utils/api-config'
 
 /** 后端返回的租户公开信息(不含任何凭据) */
-export interface TenantPublicInfo {
+interface TenantPublicInfo {
   id: string
   slug: string
   name: string
 }
 
 /** 后端 `providers[]` 单条结构(对齐 apps/api/src/services/tenant-platform-apps.ts) */
-export interface RuntimeProvider {
+interface RuntimeProvider {
   platform: string
   configured: boolean
   enabled: boolean
@@ -48,7 +48,7 @@ export interface TenantProvidersPayload {
 
 const TENANT_PROVIDERS_PATH = '/auth/tenant-providers'
 /** 取数超时:登录页不等它,3s 收不住就按失败走编译期兜底。 */
-export const TENANT_PROVIDERS_TIMEOUT_MS = 3000
+const TENANT_PROVIDERS_TIMEOUT_MS = 3000
 
 /** 子域名保留段(与后端 tenant.ts 同一清单):这些不是租户 slug。 */
 const RESERVED_SUBDOMAINS = new Set<string>(TENANT_RESERVED_SUBDOMAINS)
@@ -83,7 +83,7 @@ function tenantFromParams(params: Record<string, unknown> | null | undefined): s
 }
 
 /** 从 API 基址主机名取子域名租户;IP / 保留段 / 单段主机名一律 null。 */
-export function tenantFromBaseUrl(baseUrl: string | null | undefined): string | null {
+function tenantFromBaseUrl(baseUrl: string | null | undefined): string | null {
   if (!baseUrl) return null
   try {
     const parsed = new URL(baseUrl)
@@ -185,7 +185,7 @@ interface TaroRequestLike {
   fail: (err: { errMsg?: string }) => void
 }
 
-export interface FetchTenantProvidersOptions {
+interface FetchTenantProvidersOptions {
   tenantId?: string | null
   timeoutMs?: number
   /** 测试注入:替换 Taro.request;线上走 Taro.request。 */
@@ -246,7 +246,7 @@ export function fetchTenantProviders(
 let cached: TenantProvidersPayload | null | undefined
 let inflight: Promise<TenantProvidersPayload | null> | null = null
 
-export function getCachedTenantProviders(): TenantProvidersPayload | null {
+function getCachedTenantProviders(): TenantProvidersPayload | null {
   return cached ?? null
 }
 
@@ -296,7 +296,7 @@ function compileFallback(platform: string): { enabled: boolean; appId: string } 
   return { enabled: false, appId: '' }
 }
 
-export interface ResolvedProviderConfig {
+interface ResolvedProviderConfig {
   appId: string
   enabled: boolean
   extra: Record<string, string>

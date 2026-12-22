@@ -97,7 +97,7 @@ export interface SwitchTarget {
   expired: boolean
 }
 
-export interface SwitchPlan {
+interface SwitchPlan {
   targetName: string
   targetPath: string
   /** 切换前当前文件的备份落点 */
@@ -108,7 +108,6 @@ export interface SwitchPlan {
   targetAccountId?: string
   warnings: string[]
 }
-
 
 export const maskPhone = (raw: unknown): string | undefined => {
   const s = typeof raw === 'string' ? raw : ''
@@ -264,7 +263,7 @@ export function planSwitch(paths: SwitchPaths, targetName: string, now = new Dat
   }
 }
 
-export interface SwitchApplyResult {
+interface SwitchApplyResult {
   ok: boolean
   backupPath?: string
   newSha12?: string
@@ -782,7 +781,7 @@ export function resolveClientExe(
 }
 
 /** 拉起客户端(独立进程,不随本脚本退出) */
-export function launchClient(exe: string): { ok: boolean; error?: string } {
+function launchClient(exe: string): { ok: boolean; error?: string } {
   try {
     const child = spawn(exe, [], { detached: true, stdio: 'ignore', windowsHide: false })
     child.unref()

@@ -8,7 +8,6 @@ import { ACCOUNT_POOL_CHAT_SCOPE, ACCOUNT_POOL_ONLY_HEADER, ACCOUNT_POOL_SERVICE
 import { parseNewsEngineConfig } from './news-engine.js';
 import { recordNewsModelCall } from './news-model-telemetry.js';
 
-
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -809,7 +808,7 @@ export async function runNewsSelectBench(limit = 500): Promise<NewsSelectBenchRe
   return { ...result, sampleSource: 'human_feedback' }
 }
 
-export interface NewsSelectBenchModelEntry {
+interface NewsSelectBenchModelEntry {
   model: string
   rank: number
   f1GapFromBest: number
@@ -823,7 +822,7 @@ export interface NewsSelectBenchModelEntry {
   durationMs: number
 }
 
-export interface NewsSelectBenchModelComparison {
+interface NewsSelectBenchModelComparison {
   generatedAt: string
   sampleCount: number
   sampleSource: 'human_feedback' | 'provided'

@@ -32,9 +32,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REGISTRY_REL = 'packages/types/src/permission-mode.ts'
 
 /** 闸1:必须精确等于此串(不含空格、不改大小写)。 */
-export const CONFIRM_STRING = 'PERM-WIRE-BACKFILL-STEP2'
+const CONFIRM_STRING = 'PERM-WIRE-BACKFILL-STEP2'
 /** 闸2:命中任一特征即按生产处理,默认拒绝。 */
-export const PROD_MARKERS = ['aizhs', '8810']
+const PROD_MARKERS = ['aizhs', '8810']
 const IDENT_RE = /^[a-z_][a-z0-9_]*$/
 const DEFAULT_TARGET = Object.freeze({
   table: 'workspace_permissions',
@@ -48,7 +48,7 @@ const DEFAULT_TARGET = Object.freeze({
 // ---------------------------------------------------------------------------
 
 /** 解析 `PERMISSION_MODE_WIRE`(规范 camel → 既有落库 kebab)。 */
-export function parseWireMap(src) {
+function parseWireMap(src) {
   const block = /export const PERMISSION_MODE_WIRE\b[^{]*\{([\s\S]*?)\n\s*\}/.exec(src)
   if (!block) throw new Error('未找到 PERMISSION_MODE_WIRE 对象声明,拒绝凭记忆构造映射')
   const out = {}
@@ -63,7 +63,7 @@ export function parseWireMap(src) {
  * 两侧成员必须与 PERMISSION_MODES / PERMISSION_MODE_WIRE_VALUES 闭合,否则视为注册表漂移直接抛错;
  * from === to 的档位(default / plan)天然无需回填,不进入 SQL。
  */
-export function deriveMapping(src) {
+function deriveMapping(src) {
   const { members } = parseTsRegistry(src)
   const wireValues = parseTsWireValues(src)
   const wire = parseWireMap(src)
@@ -86,7 +86,7 @@ export function deriveMapping(src) {
 }
 
 /** 允许出现在 mode 列里的值(规范档 ∪ 既有 wire 档);其余一律抛错,不做兜底。 */
-export function assertKnownValues(values, mapping) {
+function assertKnownValues(values, mapping) {
   const allowed = new Set([...mapping.members, ...mapping.wireValues])
   const unknown = [...new Set(values)].filter((v) => !allowed.has(v))
   if (unknown.length > 0) {
@@ -104,7 +104,7 @@ export function assertKnownValues(values, mapping) {
 const q = (name) => `"${String(name).replace(/"/g, '""')}"`
 const lit = (v) => `'${String(v).replace(/'/g, "''")}'`
 
-export function normalizeTarget(raw) {
+function normalizeTarget(raw) {
   const given = {}
   for (const [k, v] of Object.entries(raw ?? {})) if (v !== undefined && v !== null) given[k] = v
   const target = { ...DEFAULT_TARGET, ...given }
@@ -117,7 +117,7 @@ export function normalizeTarget(raw) {
 }
 
 /** 逐值影响面估算(连库时取真实计数)。 */
-export function buildCountSql(mapping, target) {
+function buildCountSql(mapping, target) {
   return mapping.pairs
     .map(
       (p) =>
@@ -128,7 +128,7 @@ export function buildCountSql(mapping, target) {
 }
 
 /** 回填 UPDATE:幂等 —— 命中 camel 的行不在 WHERE 内,再跑一次 0 影响。 */
-export function buildUpdateSql(mapping, target) {
+function buildUpdateSql(mapping, target) {
   return mapping.pairs.map(
     (p) =>
       `UPDATE ${q(target.table)} SET ${q(target.column)} = ${lit(p.to)} ` +
@@ -137,7 +137,7 @@ export function buildUpdateSql(mapping, target) {
 }
 
 /** 快照 SELECT:UPDATE 之前导出 (id, 原值)。 */
-export function buildSnapshotSql(target, mapping) {
+function buildSnapshotSql(target, mapping) {
   const froms = mapping.pairs.map((p) => lit(p.from))
   return (
     `SELECT ${q(target.idColumn)} AS id, ${q(target.column)} AS before_value ` +
@@ -146,7 +146,7 @@ export function buildSnapshotSql(target, mapping) {
 }
 
 /** 拼写分布(回填前后各跑一次,得到 kebab/camel 行数对照)。 */
-export function buildDistributionSql(target, mapping) {
+function buildDistributionSql(target, mapping) {
   const all = [...new Set([...mapping.wireValues, ...mapping.members])]
   return (
     `SELECT ${q(target.column)} AS value, count(*) AS rows FROM ${q(target.table)} ` +
@@ -154,12 +154,12 @@ export function buildDistributionSql(target, mapping) {
   )
 }
 
-export function buildDistinctSql(target) {
+function buildDistinctSql(target) {
   return `SELECT DISTINCT ${q(target.column)} AS value FROM ${q(target.table)} ORDER BY 1`
 }
 
 /** 观察窗口度量口径:窗口内**新写入/新改动**的仍是 kebab 的行数(应当为 0)。 */
-export function buildNewKebabWritesSql(target, mapping, sinceIso) {
+function buildNewKebabWritesSql(target, mapping, sinceIso) {
   const froms = mapping.pairs.map((p) => lit(p.from))
   return (
     `SELECT count(*) AS new_kebab_writes FROM ${q(target.table)} ` +
@@ -169,7 +169,7 @@ export function buildNewKebabWritesSql(target, mapping, sinceIso) {
 }
 
 /** 回滚 UPDATE:按快照逐行还原,并用"当前值 = 回填后值"卡住二次覆盖。 */
-export function buildRollbackSql(rows, target) {
+function buildRollbackSql(rows, target) {
   return rows.map(
     (r) =>
       `UPDATE ${q(target.table)} SET ${q(target.column)} = ${lit(r.before)} ` +
@@ -181,7 +181,7 @@ export function buildRollbackSql(rows, target) {
 // 快照 CSV
 // ---------------------------------------------------------------------------
 
-export function formatSnapshotCsv(target, rows, meta) {
+function formatSnapshotCsv(target, rows, meta) {
   const lines = [
     '# perm-wire-backfill snapshot (step2, 第②步回填前导出)',
     `# created=${meta.created}`,
@@ -198,7 +198,7 @@ export function formatSnapshotCsv(target, rows, meta) {
   return `${lines.join('\n')}\n`
 }
 
-export function parseSnapshotCsv(text) {
+function parseSnapshotCsv(text) {
   const lines = String(text)
     .split(/\r?\n/)
     .filter((l) => l.trim() !== '')
@@ -233,7 +233,7 @@ export function parseSnapshotCsv(text) {
 }
 
 /** 回滚前的一致性校验:每行 (before → after) 必须是注册表派生出来的那一族映射。 */
-export function validateRollbackRows(rows, mapping) {
+function validateRollbackRows(rows, mapping) {
   const allowed = new Map(mapping.pairs.map((p) => [p.from, p.to]))
   for (const r of rows) {
     if (allowed.get(r.before) !== r.after) {
@@ -246,7 +246,7 @@ export function validateRollbackRows(rows, mapping) {
 }
 
 /** 快照落点:必须在仓库内 logs/ 或 .ihui-agent/ 下(禁止项目外写文件)。 */
-export function resolveSnapshotPath(repoRoot, snapshotDir, stamp) {
+function resolveSnapshotPath(repoRoot, snapshotDir, stamp) {
   const dir = resolve(repoRoot, snapshotDir ?? join('.ihui-agent', 'tmp', 'perm-wire-backfill'))
   const rel = relative(repoRoot, dir)
   if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
@@ -263,7 +263,7 @@ export function resolveSnapshotPath(repoRoot, snapshotDir, stamp) {
 // 三道闸
 // ---------------------------------------------------------------------------
 
-export function isProdTarget(dsn) {
+function isProdTarget(dsn) {
   const low = String(dsn ?? '').toLowerCase()
   return PROD_MARKERS.some((marker) => low.includes(marker))
 }
@@ -272,7 +272,7 @@ export function isProdTarget(dsn) {
  * @param opts.verifyRanInProcess 本次进程内**确实跑过** --verify(不是只看参数)
  * @param opts.verifyErrors --verify 阶段收集到的错误;非空即闸3 不过
  */
-export function planApplyGates(opts) {
+function planApplyGates(opts) {
   const reasons = []
   if (opts.confirm !== CONFIRM_STRING) {
     reasons.push(`闸1 未通过:--confirm 必须精确等于 ${CONFIRM_STRING}(当前值不参与回显)`)
@@ -300,7 +300,7 @@ export function planApplyGates(opts) {
 }
 
 /** 连接串脱敏:去掉 userinfo 后按"前6 + *** + 后2"输出,任何情况下不落完整串。 */
-export function redactDsn(raw) {
+function redactDsn(raw) {
   if (!raw) return '<未提供>'
   const stripped = String(raw).replace(/^([a-z][a-z0-9+.-]*:\/\/)([^@/]+@)/i, '$1')
   if (stripped.length <= 8) return '*'.repeat(stripped.length)
@@ -359,7 +359,7 @@ function parseArgs(argv) {
  * 离线 verify(永不连库):出 SQL 文本 + 派生映射 + "估算需连库"的诚实标注。
  * 这一步是闸3 的"实际执行序"载体 —— 它是本次进程内真实跑过的一次预检。
  */
-export function runOfflineVerify({ mapping, target, log }) {
+function runOfflineVerify({ mapping, target, log }) {
   const errors = []
   log('-- SQL 文本(将执行) --')
   log(buildCountSql(mapping, target))
@@ -375,7 +375,7 @@ export function runOfflineVerify({ mapping, target, log }) {
 }
 
 /** 连库只读预检:真实逐值计数 + 值域校验 + 观察窗口度量。传入已打开的连接/事务句柄。 */
-export async function inspectReadOnly(sql, { mapping, target, since, log }) {
+async function inspectReadOnly(sql, { mapping, target, since, log }) {
   const errors = []
   log('-- 影响面实测(逐值) --')
   for (const row of rowsOf(await sql.unsafe(buildCountSql(mapping, target)))) {
@@ -403,7 +403,7 @@ export async function inspectReadOnly(sql, { mapping, target, since, log }) {
 }
 
 /** 连库 verify(独立连接,只读)。 */
-export async function runLiveVerify({ mapping, target, dsn, since, log }) {
+async function runLiveVerify({ mapping, target, dsn, since, log }) {
   const sql = await openDb(dsn)
   try {
     const r = await inspectReadOnly(sql, { mapping, target, since, log })
@@ -414,7 +414,7 @@ export async function runLiveVerify({ mapping, target, dsn, since, log }) {
 }
 
 /** 兼容入口:按是否给 dsn 选择离线 / 连库两种形态。 */
-export async function runVerify({ mapping, target, dsn, since, log }) {
+async function runVerify({ mapping, target, dsn, since, log }) {
   if (!dsn) return runOfflineVerify({ mapping, target, log })
   return runLiveVerify({ mapping, target, dsn, since, log })
 }
@@ -428,7 +428,7 @@ function stampNow() {
   return new Date().toISOString().replace(/[-:]/g, '').replace(/\..+$/, '')
 }
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv)
   const log = (...lines) => {
     for (const l of lines) process.stdout.write(`${l}\n`)
@@ -564,7 +564,7 @@ export async function main(argv = process.argv.slice(2)) {
   return 0
 }
 
-export const RUNBOOK = `权限档 kebab → camel 回填 · 执行窗口 runbook(第②步)
+const RUNBOOK = `权限档 kebab → camel 回填 · 执行窗口 runbook(第②步)
 
 顺序(不可颠倒)
   ① 写侧改存 camel(路由/handler 出口全部走 camel) → 部署并确认已生效

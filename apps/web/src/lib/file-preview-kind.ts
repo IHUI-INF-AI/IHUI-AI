@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 全格式预览判型(2026-11-26 立)。
  *
@@ -26,7 +25,7 @@ import {
 
 export { UPLOADABLE_EXTS }
 
-export type PreviewKind =
+type PreviewKind =
   'image' | 'video' | 'audio' | 'pdf' | 'office' | 'delimited' | 'text' | 'three' | 'download'
 
 /** 图片档:从 shared 图片 MIME 档派生,svg/avif 仅渲染。 */
@@ -36,21 +35,9 @@ const IMAGE_EXTS: ReadonlySet<string> = new Set([
   'avif',
 ])
 /** 视频档:全仓唯一“档 → 视频渲染器”判据;能力口径仍以 shared 媒体 MIME 档为准。 */
-export const VIDEO_EXTS: ReadonlySet<string> = new Set([
-  'mp4',
-  'webm',
-  'mov',
-  'm4v',
-  'ogg',
-])
+const VIDEO_EXTS: ReadonlySet<string> = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogg'])
 /** 音频档:全仓唯一“档 → 音频渲染器”判据;ogg 归视频判据,避免双分支。 */
-export const AUDIO_EXTS: ReadonlySet<string> = new Set([
-  'm4a',
-  'mp3',
-  'wav',
-  'aac',
-  'flac',
-])
+const AUDIO_EXTS: ReadonlySet<string> = new Set(['m4a', 'mp3', 'wav', 'aac', 'flac'])
 /** 浏览器内真渲染的 Office 扩展名(OfficePreview 能力边界,全仓唯一一份)。 */
 export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set(['docx', 'xlsx', 'xls', 'pptx'])
 /** 浏览器不解析、交服务端 LibreOffice 转 PDF 的旧版 Office/ODF 扩展名。 */
@@ -69,12 +56,7 @@ const OFFICE_EXTS: ReadonlySet<string> = new Set([
   'epub',
 ])
 /** AI 正文分析 / 转 Markdown / AI 修订三个文档能力面:实现只在 shared `document-capabilities`,这里同源转出 */
-export {
-  AI_ANALYZE_EXTS,
-  MARKDOWN_CONVERT_EXTS,
-  TEXT_REVISION_EXTS,
-  REVISE_EXTS,
-} from '@ihui/shared/utils'
+export { AI_ANALYZE_EXTS, MARKDOWN_CONVERT_EXTS, TEXT_REVISION_EXTS } from '@ihui/shared/utils'
 export function canReviseDocumentName(name: string): boolean {
   const ext = previewExtOf(name)
   return ext.length > 0 && SHARED_REVISE_EXTS.has(ext)

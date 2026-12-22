@@ -23,7 +23,7 @@ import {
 } from '@ihui/database'
 import { AppError } from '../errors/AppError.js'
 
-export interface GrantInput {
+interface GrantInput {
   employeeId: string
   gradeId: string
   effectiveFrom: string

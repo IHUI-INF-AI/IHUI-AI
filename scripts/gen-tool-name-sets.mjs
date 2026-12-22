@@ -62,7 +62,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { maskComments, maskComments as withoutComments } from './lib/code-mask.mjs'
+import { maskComments as withoutComments } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -146,7 +146,7 @@ const sorted = (xs) => [...new Set(xs)].sort()
  * 纯计算:真相源文本 → 生成物对象。**不做 IO 判定**,取不到就抛 Undetermined 点名缺哪一项。
  * @param {{taskStatus: string, toolCategory: string, summaryCard: string}} texts
  */
-export function buildToolNameSets(texts) {
+function buildToolNameSets(texts) {
   const missing = []
   const need = (value, label) => {
     if (value === null || value === undefined) missing.push(label)
@@ -219,7 +219,7 @@ export function buildToolNameSets(texts) {
 }
 
 /** 规范化序列化:对象键递归排序、数组保持原序(顺序有语义的那一项已在 build 时定死)。 */
-export function stableStringify(value, indent = 2) {
+function stableStringify(value, indent = 2) {
   const norm = (v) => {
     if (Array.isArray(v)) return v.map(norm)
     if (v && typeof v === 'object') {
@@ -233,7 +233,7 @@ export function stableStringify(value, indent = 2) {
 }
 
 /** 逐档列出差异(供 --check 的失败信息点名:哪几个成员只在某一侧)。 */
-export function diffToolNameSets(expected, actual) {
+function diffToolNameSets(expected, actual) {
   const diffs = []
   const keys = new Set([...Object.keys(expected), ...Object.keys(actual)])
   for (const k of [...keys].sort()) {
@@ -389,16 +389,4 @@ if (isDirectRun) {
   })
 }
 
-export const __test__ = {
-  ROOT,
-  SOURCES,
-  OUT_REL,
-  setMembers,
-  stringList,
-  stringRecord,
-  withoutComments,
-  readExpected,
-  readActual,
-  Undetermined,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

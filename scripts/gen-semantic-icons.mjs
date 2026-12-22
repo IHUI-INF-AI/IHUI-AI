@@ -76,7 +76,7 @@ function lucidePkgDir() {
 }
 
 /** kebab-case → PascalCase(lucide 官方导出名规则,已逐字节验证)。 */
-export function kebabToPascal(kebab) {
+function kebabToPascal(kebab) {
   return kebab.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join('')
 }
 

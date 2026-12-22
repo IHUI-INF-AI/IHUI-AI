@@ -67,7 +67,7 @@ import { findBraceBlockEnd, findMatchingBracket } from './api-route-registration
  *     使用),旧启发式清单里没有它 ⇒ `del<…>('/api/legacy/…')` 整族被读成 GET(T8 正控现场)。
  * 新增词段必须同笔有真实调用点 + 镜像测试用例("造好没装车 = 没有",§0.9)。
  */
-export const METHOD_VERB_WORDS = new Map([
+const METHOD_VERB_WORDS = new Map([
   ['get', 'GET'],
   ['post', 'POST'],
   ['put', 'PUT'],
@@ -82,7 +82,7 @@ export const METHOD_VERB_WORDS = new Map([
  * `srsPost`/`postJson`/`postQuiet`/`del` 都只有一个动词词段,先后无关;
  * 多动词名(如 `getPostCount`)按最左动词定档并在测试里保持可复现。
  */
-export function methodVerbOfCallName(name) {
+function methodVerbOfCallName(name) {
   if (!name) return null
   const chain = String(name).split('.')
   const last = chain[chain.length - 1] || ''
@@ -113,7 +113,7 @@ function maskedLinesFor(lines) {
  *   ③ 向右配平取收尾行:复用注册面提取器的 `findMatchingBracket`(它自己跳过字符串与注释),
  *      配不平(文件被截断等)⇒ end 停在 idx,不猜。
  */
-export function callExprSpan(lines, idx) {
+function callExprSpan(lines, idx) {
   return callExprSpanWithMasked(lines, idx, maskedLinesFor(lines))
 }
 

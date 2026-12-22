@@ -131,7 +131,7 @@ export interface EduAiListState<T> {
   detailError: string | null
 }
 
-export interface EduAiHubScreenProps {
+interface EduAiHubScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

@@ -145,7 +145,7 @@ export async function batchGenerateCodes(input: BatchGenerateInput): Promise<Red
 // 2. redeemCode — 兑换码兑换(幂等)
 // =============================================================================
 
-export interface RedeemResult {
+interface RedeemResult {
   success: boolean
   tokenAmount?: number
   /** F-719:本次同步计入成本余额的实付面值(分);赠送额度不计入 */

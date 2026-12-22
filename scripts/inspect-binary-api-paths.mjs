@@ -116,7 +116,7 @@ const HELP = `用法:
 `
 
 /** 器物自证:已知构造 ⇒ 已知读数 */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const ok = (name, cond, got) => cases.push({ name, pass: !!cond, got })
 

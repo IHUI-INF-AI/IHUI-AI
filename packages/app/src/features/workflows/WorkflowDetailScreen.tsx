@@ -54,7 +54,7 @@ export interface WorkflowInfoInput {
   triggerType: WfTriggerType
 }
 
-export interface WorkflowDetailScreenProps {
+interface WorkflowDetailScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

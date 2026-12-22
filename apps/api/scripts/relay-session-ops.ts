@@ -341,7 +341,7 @@ export function collectStats(paths: OpsPaths): SessionOpsStats {
   }
 }
 
-export function formatStats(stats: SessionOpsStats): string {
+function formatStats(stats: SessionOpsStats): string {
   const lines: string[] = []
   lines.push('== 会话操作日志统计(只读;零内容回显:只有计数/时刻/路径)==')
   lines.push(`操作日志: ${stats.opsLogFile}`)

@@ -19,7 +19,7 @@ import { normalizeHm } from './normalize.js'
  */
 
 /** 业务时区:与 patrol/automation 调度器同源,不受宿主 TZ 漂移 */
-export const BIZ_TIMEZONE = 'Asia/Shanghai'
+const BIZ_TIMEZONE = 'Asia/Shanghai'
 
 /**
  * 回溯天数(**不含当日**):默认 3 ⇒ 一轮判定 4 个业务日。
@@ -29,21 +29,15 @@ export const BIZ_TIMEZONE = 'Asia/Shanghai'
  *   · 3 天 = 再吃一个跨日/周末缝并留一天余量;
  *   再往上就是拿"从未被判定过的历史"批量造缺勤行,风险大于收益 ⇒ 封顶见 MAX_BACKFILL_DAYS。
  */
-export const DEFAULT_BACKFILL_DAYS = 3
+const DEFAULT_BACKFILL_DAYS = 3
 
 /** 窗口上限(含当日 ⇒ 最多 31 个业务日一起判)。单批 insert 行数 = 在册人数 × 待补日期数。 */
-export const MAX_BACKFILL_DAYS = 30
+const MAX_BACKFILL_DAYS = 30
 
 /** 跑批可选入参;不新开环境变量族,默认值一律落上面的常量。 */
-export interface AbsentRunOptions {
-  /** 回溯天数(不含当日)。非法/越界 ⇒ 经 onWarn 点名后回落默认或封顶,不静默。 */
-  backfillDays?: number
-  /** 越界/非法时的告警注入(调用方传 logger.warn);不传则静默回落。 */
-  onWarn?: (msg: string, ctx?: Record<string, unknown>) => void
-}
 
 /** 待补缺勤对(主体无关) */
-export interface AbsentCandidate {
+interface AbsentCandidate {
   subjectId: string
   scopeId: string
   date: string
@@ -197,10 +191,10 @@ export function absentCandidatePairsForRule(args: {
 }
 
 /** 排课门控三态(语义与失效方向见下)。 */
-export type ScheduleGateState = 'gated' | 'no-schedule' | 'unjudged'
+type ScheduleGateState = 'gated' | 'no-schedule' | 'unjudged'
 
 /** 单个范围的门控判定结果;`state !== 'gated'` 时 `weekdays` 为空集(照旧判,不据此排除)。 */
-export interface ScheduleScopeGate {
+interface ScheduleScopeGate {
   readonly state: ScheduleGateState
   /** `gated` 时 = 该范围有效排课覆盖的星期几(1=周一…7=周日) */
   readonly weekdays: ReadonlySet<number>
@@ -241,7 +235,7 @@ function weekdayColumnOf(raw: unknown): number | null {
   return Number.isInteger(n) && n >= 1 && n <= 7 ? n : null
 }
 
-export interface ScheduleGateSummary {
+interface ScheduleGateSummary {
   gates: Map<string, ScheduleScopeGate>
   /** 答复里出现了不属于本轮候选范围(班级/部门)的行(表可读、但口径对不上 ⇒ 只报数不猜) */
   foreignRows: number
@@ -293,7 +287,7 @@ export function buildScopeScheduleGates(args: {
 }
 
 /** 门控后的到期日;`gatedOut` = 因"当日无课"被剔除的日子(不写记录),`undetermined` = 折不出星期几的日子。 */
-export interface GatedDueDates {
+interface GatedDueDates {
   dates: string[]
   gatedOut: string[]
   undetermined: string[]

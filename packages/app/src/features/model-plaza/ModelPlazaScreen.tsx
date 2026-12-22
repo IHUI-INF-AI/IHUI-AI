@@ -29,7 +29,6 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { badgeBox, badgeTextStyle, cardSurface, Refreshable } from '@ihui/ui-native'
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
 
 /** 类型筛选 tab 列表(label 通过 i18n 注入,共享层不持有翻译) */
 const TYPE_TABS: { id: ModelPlazaTypeFilter; labelKey: string }[] = [

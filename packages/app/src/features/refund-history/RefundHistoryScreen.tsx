@@ -14,7 +14,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 /** 退款历史/Props 类型 re-export(单一来源 @ihui/types) */
-export type { RefundHistoryItem, RefundHistoryScreenProps }
 
 /**
  * 退款历史共享屏 — props 注入式跨端组件

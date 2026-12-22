@@ -36,7 +36,7 @@ export const SCHEDULER_STATE = Object.freeze({
  * 这些码非零但不表示失败;其中 267011(尚未运行)还要结合 schedule 再判一次。
  * 刻意不含 267010(DISABLED)——「已禁用」不是成功,它由 Status 单独判。
  */
-export const BENIGN_RESULTS = Object.freeze([
+const BENIGN_RESULTS = Object.freeze([
   { code: 0, label: '成功' },
   { code: 267009, label: 'SCHED_S_TASK_RUNNING 正在运行' },
   /* 2026-12-01 立:每分钟/高密任务上一实例未结束时,Task Scheduler 会拒绝新实例并留下
@@ -59,14 +59,14 @@ const BENIGN_CODES = new Set(BENIGN_RESULTS.map((r) => r.code))
 export const STALE_FACTOR = 2.5
 
 /** Windows 对「从未运行」填的哨兵时刻(本地时间 1999-11-30 0:00)的可接受容差。 */
-export const NEVER_RUN_YEAR = 1999
+const NEVER_RUN_YEAR = 1999
 
 /**
  * 重复型任务的「静默死亡」判据(2026-11-25 立,第二十二件)。纯函数。
  *
  * 立因是当天亲历的一次:**任务活得看起来完美,其实已经死了。**
  *   新建 `IHUI-Security-Evidence-Intake` 时写了 `<Repetition><Interval>PT2M</Interval>
- *   <Duration>P1D</Duration></Repetition>`,`StartBoundary` 又是当天 00:00 ⇒ 重复窗口 = 
+ *   <Duration>P1D</Duration></Repetition>`,`StartBoundary` 又是当天 00:00 ⇒ 重复窗口 =
  *   `[当天 00:00, 次日 00:00]`。跑到 23:58 之后再也没有下一次,`Next Run Time` 静默退回
  *   **`N/A`**,任务从此不再触发 —— 而 `Last Result` 一直是 0、`Status` 一直是 `Ready`、
  *   `Repeat: Every` 还照样显示 `0 Hour(s), 2 Minute(s)`。
@@ -256,7 +256,7 @@ function isNeverRunStamp(ms) {
  * 解析 schtasks CSV 的时间串(形如 `2026/12/13 3:00:00`,本地时区,不带时区标记)。
  * 只认「年-月-日 时:分(:秒)」骨架;取不到返回 NaN,由调用方决定降级口径。
  */
-export function parseTaskTime(s) {
+function parseTaskTime(s) {
   const m = String(s || '').match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/)
   if (!m) return NaN
   return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime()
@@ -542,15 +542,4 @@ export function remediationForScheduler(result) {
   return out
 }
 
-export const __test__ = {
-  toMs,
-  BENIGN_CODES,
-  NEVER_RUN_YEAR,
-  STALE_FACTOR,
-  isNeverRunStamp,
-  parseDurationDays,
-  judgeRepetition,
-  judgeCadence,
-  MIN_DURATION_DAYS,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

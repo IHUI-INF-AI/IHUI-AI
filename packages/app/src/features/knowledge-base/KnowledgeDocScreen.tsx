@@ -14,7 +14,7 @@ import { cardSurface } from '@ihui/ui-native'
 /**
  * 文档详情(结构对齐 @ihui/api-client KnowledgeDocDetail,wrapper 直接传其值)。
  */
-export interface KnowledgeDocDetailItem {
+interface KnowledgeDocDetailItem {
   id: number
   title: string
   sourceType: string
@@ -27,7 +27,7 @@ export interface KnowledgeDocDetailItem {
 /**
  * 切片预览项(结构对齐 @ihui/api-client KnowledgeChunkPreview)。
  */
-export interface KnowledgeChunkPreviewItem {
+interface KnowledgeChunkPreviewItem {
   id: number
   chunkIndex: number
   content: string
@@ -37,7 +37,7 @@ export interface KnowledgeChunkPreviewItem {
  * KnowledgeDocScreen 知识库文档详情(共享层)props 契约。
  * 平台无关:getKnowledgeDoc / getKnowledgeDocChunks 数据流、路由参数、导航由 wrapper 注入。
  */
-export interface KnowledgeDocScreenProps {
+interface KnowledgeDocScreenProps {
   t: TFunction
   /** 标题(来自路由参数,顶部居中展示) */
   title: string

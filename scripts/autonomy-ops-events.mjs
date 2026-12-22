@@ -26,13 +26,13 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const STATE_FILE = join(ROOT, '.ihui-agent/state/ops-events-state.json')
 const INCIDENT_FILE = join(ROOT, '.ihui-agent/state/ops-incidents.jsonl')
 const NSSM = 'C:/Windows/System32/nssm.exe'
-export const WINDOW_MS = 3 * 60_000
-export const COOLDOWN_MS = 30 * 60_000
+const WINDOW_MS = 3 * 60_000
+const COOLDOWN_MS = 30 * 60_000
 
 const nowIso = (now = Date.now()) => new Date(now).toISOString()
 const clamp = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 
-export function eventKey(e) {
+function eventKey(e) {
   return `${e?.source || 'unknown'}|${e?.key || e?.title || 'event'}`
 }
 
@@ -41,7 +41,7 @@ function result(source, state, events = [], why = '') {
 }
 
 /** NSSM 服务状态；nssm 不在位 = undetermined，不冒充停止。 */
-export function probeService({ service = process.env.IHUI_OPS_SERVICE || 'IHUI-API', nssm = NSSM } = {}) {
+function probeService({ service = process.env.IHUI_OPS_SERVICE || 'IHUI-API', nssm = NSSM } = {}) {
   if (!existsSync(nssm)) return result('service', 'undetermined', [], `nssm 不在位:${nssm}`)
   // 蓝绿口径：IHUI-API 是旧单实例名；真实活跃面是 BLUE/GREEN 之一。
   // 只看 IHUI-API 会把“BLUE 正在服务、旧名已停”误报成故障。
@@ -76,7 +76,7 @@ export function probeService({ service = process.env.IHUI_OPS_SERVICE || 'IHUI-A
 }
 
 /** /api/health 只读探活；网络失败记 fault，证书/代理类 5xx 也按 fault 报。 */
-export async function probeHealth({ url = process.env.IHUI_OPS_HEALTH || 'http://127.0.0.1:8802/api/health', timeoutMs = 8000 } = {}) {
+async function probeHealth({ url = process.env.IHUI_OPS_HEALTH || 'http://127.0.0.1:8802/api/health', timeoutMs = 8000 } = {}) {
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) })
     if (r.ok) return result('health', 'ok', [], `${r.status} ${url}`)
@@ -103,7 +103,7 @@ export async function probeHealth({ url = process.env.IHUI_OPS_HEALTH || 'http:/
 }
 
 /** router 5xx：只读日志尾；没有日志路径 = undetermined，绝不猜。 */
-export function probeRouter5xx({ logPath = process.env.IHUI_ROUTER_LOG || '', threshold = 5, tailLines = 400, freshMs = 10 * 60_000, now = Date.now(), lines: injectedLines = null } = {}) {
+function probeRouter5xx({ logPath = process.env.IHUI_ROUTER_LOG || '', threshold = 5, tailLines = 400, freshMs = 10 * 60_000, now = Date.now(), lines: injectedLines = null } = {}) {
   const candidates = [logPath, 'D:/DevEnv/logs/svc-api-router.log'].filter(Boolean)
   const file = candidates.find((p) => existsSync(p))
   if (!injectedLines && !file) return result('router5xx', 'undetermined', [], `router 日志不可用:${logPath || '(未配置 IHUI_ROUTER_LOG)'}`)
@@ -143,7 +143,7 @@ export function probeRouter5xx({ logPath = process.env.IHUI_ROUTER_LOG || '', th
 }
 
 /** 磁盘/内存阈值；只报低于 10% 的项。 */
-export function probeResource({ diskRoots = ['C:', 'D:'], minFreePct = 10, memFreePct = 10 } = {}) {
+function probeResource({ diskRoots = ['C:', 'D:'], minFreePct = 10, memFreePct = 10 } = {}) {
   const events = []
   const notes = []
   for (const root of diskRoots) {
@@ -179,7 +179,7 @@ export function probeResource({ diskRoots = ['C:', 'D:'], minFreePct = 10, memFr
 }
 
 /** 证书到期：TLS 只读握手；连不上 = undetermined，不当成过期。 */
-export function probeCert({ host = process.env.IHUI_OPS_CERT_HOST || 'aizhs.top', port = 443, minDays = 14, timeoutMs = 8000 } = {}) {
+function probeCert({ host = process.env.IHUI_OPS_CERT_HOST || 'aizhs.top', port = 443, minDays = 14, timeoutMs = 8000 } = {}) {
   return new Promise((resolvePromise) => {
     let done = false
     const finish = (r) => {
@@ -220,7 +220,7 @@ export function probeCert({ host = process.env.IHUI_OPS_CERT_HOST || 'aizhs.top'
   })
 }
 
-export async function collectAll({ probes = {} } = {}) {
+async function collectAll({ probes = {} } = {}) {
   const p = {
     service: probes.service || probeService,
     health: probes.health || probeHealth,
@@ -240,7 +240,7 @@ export async function collectAll({ probes = {} } = {}) {
 }
 
 /** 3 分钟窗口 + 30 分钟冷却；首见只挂 pending，满窗才 emit。 */
-export function debounceEvents({ events = [], state = {}, now = Date.now(), windowMs = WINDOW_MS, cooldownMs = COOLDOWN_MS } = {}) {
+function debounceEvents({ events = [], state = {}, now = Date.now(), windowMs = WINDOW_MS, cooldownMs = COOLDOWN_MS } = {}) {
   const next = { ...state }
   const emit = []
   const pending = []
@@ -266,7 +266,7 @@ export function debounceEvents({ events = [], state = {}, now = Date.now(), wind
 }
 
 /** 机读票行；宽度 ≤400，且不写 PROJECT_PLAN（写台账是 live-doc-edit 的事）。 */
-export function buildTicketLine(event) {
+function buildTicketLine(event) {
   const level = event.severity === 'critical' ? 'P0' : 'P1'
   const title = clamp(`[OPS][${level}] ${event.title}`, 120)
   const detail = clamp(event.detail, 180)
@@ -275,7 +275,7 @@ export function buildTicketLine(event) {
 }
 
 /** L1–L4 自修分级；只出计划，不执行。 */
-export function planRemediation(event) {
+function planRemediation(event) {
   if (event.source === 'service' || event.source === 'health') {
     return { level: 'L1', action: 'restart-or-bluegreen', why: '服务/健康面故障，先重启或蓝绿切换', execute: false }
   }
@@ -324,7 +324,7 @@ export async function rollbackGate({
 }
 
 /** P4-3 每级独立入口；只给计划/入口，不默认执行。 */
-export function remediationEntry(level) {
+function remediationEntry(level) {
   const table = {
     L1: { level: 'L1', entry: 'ops:restart-or-bluegreen', execute: false, why: '重启/蓝绿切换需人工确认' },
     L2: { level: 'L2', entry: 'ops:config-rollback-or-renew', execute: false, why: '配置回滚/续期需人工确认' },
@@ -334,7 +334,7 @@ export function remediationEntry(level) {
   return table[level] || table.L4
 }
 
-export function recordRemediation(event, plan, { file = join(ROOT, '.ihui-agent/state/ops-remediation.jsonl'), at = nowIso() } = {}) {
+function recordRemediation(event, plan, { file = join(ROOT, '.ihui-agent/state/ops-remediation.jsonl'), at = nowIso() } = {}) {
   const entry = remediationEntry(plan?.level)
   const row = {
     at,
@@ -351,7 +351,7 @@ export function recordRemediation(event, plan, { file = join(ROOT, '.ihui-agent/
   return row
 }
 
-export function loadState(file = STATE_FILE) {
+function loadState(file = STATE_FILE) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'))
   } catch {
@@ -359,7 +359,7 @@ export function loadState(file = STATE_FILE) {
   }
 }
 
-export function saveState(state, file = STATE_FILE) {
+function saveState(state, file = STATE_FILE) {
   mkdirSync(dirname(file), { recursive: true })
   const tmp = `${file}.${process.pid}.tmp`
   writeFileSync(tmp, `${JSON.stringify(state, null, 2)}\n`)

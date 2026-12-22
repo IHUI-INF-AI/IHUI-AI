@@ -43,7 +43,7 @@ export const CAPTURE_PS1_DEFAULT = path.resolve(
 )
 
 /** 单条会话的 stderr 摘要(不含任何令牌明文;指纹即哈希)。 */
-export function summarizeSession(s) {
+function summarizeSession(s) {
   const rec = s ?? {}
   return {
     uid: cstr(rec.uid) || '(缺)',
@@ -62,7 +62,7 @@ export function summarizeSession(s) {
  * 校验捕获脚本 stdout 形状并抽出会话数组;形状不对 ⇒ throw(未判定,不猜)。
  * ps1 契约:{ sessions: [{uid, accessToken, refreshToken, expiresAt, …}] }。
  */
-export function parseCaptureOutput(stdout) {
+function parseCaptureOutput(stdout) {
   let parsed
   try {
     parsed = JSON.parse(String(stdout ?? '').trim())
@@ -77,7 +77,7 @@ export function parseCaptureOutput(stdout) {
 }
 
 /** 从捕获会话里挑出可导入条目:uid 与 accessToken 双全才算(ps1 已保证,防御性复核)。 */
-export function pickImportableSessions(sessions) {
+function pickImportableSessions(sessions) {
   const valid = []
   let skipped = 0
   for (const s of Array.isArray(sessions) ? sessions : []) {
@@ -95,7 +95,7 @@ export function pickImportableSessions(sessions) {
  * 会话模板(2026-10-27 立):auth.v1.dat 解出的整份会话去掉凭证/到期字段。
  * 「登录本机」用它 + 池内最新凭证重封 auth.v1.dat;凭证字段只在这里剔除一次。
  */
-export function buildSessionTemplate(rawSession) {
+function buildSessionTemplate(rawSession) {
   if (!rawSession || typeof rawSession !== 'object' || Array.isArray(rawSession)) return null
   const template = JSON.parse(JSON.stringify(rawSession))
   for (const k of ['token', 'accessToken', 'refreshToken', 'expiresAt', 'refreshTokenExpiresAt']) {

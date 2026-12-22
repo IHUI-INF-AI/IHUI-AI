@@ -20,24 +20,22 @@ import type { CarouselItem } from '@ihui/types';
 
 import { rpx, toUnit } from '@/utils/rpx';
 
-
 /// 指示点几何/默认高度不在本文件取数 —— 唯一源是 @ihui/shared/ui/carousel-spec(与 RN 端同档);
 /// 本文件只做 rpx 换算 + 挂 Taro 原语。数字类名(bottom-2/gap-1_5/h-1_5/w-1_5/w-4;小数档写成 CSS 侧的 _d 形态是刻意的 —— 注释里的类名同样进 @source 候选集,会生成永远挂不上的死规则并顶红守门 C8 fractional,勿改回)已撤,
 /// 否则端内既定档就是第二份真相(守门 128 立项量出的 174 处差异档即此型)。
 
 // 共享类型 CarouselItem + 共享 hook useAutoPlay 已下沉到 packages,
 // 消除 mobile-rn / miniapp-taro 两端类型与自动播放逻辑重复。
-export type { CarouselItem }
 
 /** 课程轮播叠加元数据(course variant 专用,与 items 同长,按索引覆盖在轮播图上) */
-export interface CourseMetaItem {
+interface CourseMetaItem {
   title?: string
   price?: number
   isFree?: boolean
   tag?: string
 }
 
-export interface CarouselProps {
+interface CarouselProps {
   items?: CarouselItem[]
   /** 单张 slide 宽度(分页步长)(与 RN 端 itemWidth 同名同义);本端当前渲染整屏 slide,此项预留待接分页 */
   itemWidth?: number

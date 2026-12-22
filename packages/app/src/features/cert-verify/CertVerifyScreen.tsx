@@ -24,7 +24,6 @@ import { TextField } from '../../components/TextField'
 
 import { Button } from '@ihui/ui-native'
 /** 证书验证共享屏 — props 注入式跨端组件 */
-export type { CertVerifyScreenProps }
 
 export function CertVerifyScreen({
   t,

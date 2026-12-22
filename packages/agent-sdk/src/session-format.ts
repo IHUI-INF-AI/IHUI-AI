@@ -13,7 +13,7 @@
  *
  * 迁移是**纯数据变换**:不读文件、不写文件、不看时钟;持久化由调用方决定。
  */
-export * from './session-format-types.js'
+
 import {
   SessionFormatRegistryError,
   isSessionFormatRecord,
@@ -24,7 +24,7 @@ import {
   type SessionFormatRecord,
 } from './session-format-types.js'
 
-export class SessionFormatRegistry {
+class SessionFormatRegistry {
   private readonly codecs = new Map<number, SessionFormatCodec>()
 
   register(codec: SessionFormatCodec): this {
@@ -216,7 +216,7 @@ export class SessionFormatRegistry {
 }
 
 /** 0 = 旧文件(无 formatVersion);1 = 现行格式。 */
-export const SESSION_FORMAT_V0 = 0
+const SESSION_FORMAT_V0 = 0
 export const SESSION_FORMAT_CURRENT_VERSION = 1
 
 function validateSessionShape(value: SessionFormatRecord): string | null {

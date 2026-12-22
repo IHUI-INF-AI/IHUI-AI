@@ -56,18 +56,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import https from 'node:https'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const LEDGER_REL = join('scripts', 'data', 'eo-origin-expectation.json')
+const LEDGER_REL = join('scripts', 'data', 'eo-origin-expectation.json')
 // EdgeOne 开关状态(2026-12-09 立):EO 套餐欠费/被暂停时"源站期望"这件事本身不存在了,
 // 继续按台账判 drift 等于拿一把已拆卸的锁反复报警。此文件是唯一事实源。
-export const EDGE_STATE_REL = join('.ihui-agent', 'state', 'edge-switch-state.json')
+const EDGE_STATE_REL = join('.ihui-agent', 'state', 'edge-switch-state.json')
 // 2026-12-09:EO 源站自愈的实证日志。区域被暂停(欠费/停用)时 repair-eo-origin 每隔 10 分钟
 // 都会在这里落一条 ErrZoneIsAlreadyPaused —— 这就是"源站可写性已不存在"的机器证据,
 // 比依赖某个手工状态文件更可靠(生产侧并没有 edge-switch-state.json)。
-export const EO_HEAL_LOG_REL = join('.ihui-agent', 'state', 'eo-origin-heal.log')
+const EO_HEAL_LOG_REL = join('.ihui-agent', 'state', 'eo-origin-heal.log')
 
 // 至少两个独立厂商(ipify / Fastly-icanhazip / AWS),单家抽风不顶死整格(实测 2026-10-21:
 // api.ipify.org 对本机 ECONNRESET,另两路 311~751ms 一致 ⇒ P2 的"≥2 致"正是为这一型留的)
-export const DEFAULT_PROBE_URLS = [
+const DEFAULT_PROBE_URLS = [
   'https://api.ipify.org',
   'https://ipv4.icanhazip.com',
   'https://checkip.amazonaws.com',
@@ -88,7 +88,7 @@ export function normIp(s) {
 function sameIp(a, b) { return normIp(a) === normIp(b) }
 
 /** P2 交叉验证(纯函数):≥2 路 ok 且给出同一 IPv4 ⇒ 该值;否则 null(取不到,不是"没变")。 */
-export function crossCheck(results) {
+function crossCheck(results) {
   const ips = (results || []).filter((r) => r && r.ok && isIPv4(r.ip)).map((r) => normIp(r.ip))
   const count = new Map()
   for (const ip of ips) count.set(ip, (count.get(ip) || 0) + 1)
@@ -97,7 +97,7 @@ export function crossCheck(results) {
 }
 
 /** 台账解析(纯函数):返回逐行判定材料;文件级坏 ⇒ {fatal};行级坏 ⇒ 该行带 badReason 逐条点名。 */
-export function parseLedger(text, nowMs = Date.now()) {
+function parseLedger(text, nowMs = Date.now()) {
   let doc = null
   try {
     doc = JSON.parse(String(text))
@@ -131,7 +131,7 @@ export function parseLedger(text, nowMs = Date.now()) {
 
 /** P1~P4 的行级裁决(纯函数,currentIp=null 即"出口取不到",逐行落未判定而非冒绿)。
  *  第三位形参只为既有调用点的位置契约保留 —— 过期与否在 parseLedger 那一步已算成 r.expired。 */
-export function judgeRows(rows, currentIp, _nowMs = Date.now()) {
+function judgeRows(rows, currentIp, _nowMs = Date.now()) {
   return (rows || []).map((r) => {
     if (r.badReason) return { ...r, state: 'unjudged', reason: `台账行形状坏:${r.badReason}` }
     if (!r.judge) return { ...r, state: 'registered', reason: '登记不判(judge=false)' }
@@ -144,7 +144,7 @@ export function judgeRows(rows, currentIp, _nowMs = Date.now()) {
 }
 
 /** 聚合(纯函数):红 > 未判定 > 绿;judged 行(非 registered)枚举为 0 ⇒ 判死不记绿(§0.3)。 */
-export function aggregate(verdicts) {
+function aggregate(verdicts) {
   const c = { ok: 0, drift: 0, unjudged: 0, registered: 0 }
   for (const v of verdicts || []) c[v.state] = (c[v.state] || 0) + 1
   const judgedTotal = c.ok + c.drift + c.unjudged
@@ -155,17 +155,17 @@ export function aggregate(verdicts) {
 }
 
 /** 期望值集(结论行用):所有可判且期望可取的行,按字典序 '+' 连接;取不到 ⇒ na。 */
-export function expectedSet(verdicts) {
+function expectedSet(verdicts) {
   const set = (verdicts || []).filter((v) => v.judge && v.expectedIPv4).map((v) => v.expectedIPv4).sort()
   return set.length ? set.join('+') : 'na'
 }
 
 /** 结论行:恒纯 ASCII(§5d 码页坑 —— 守护日志与工单都按这行取值)。 */
-export function machineLine(out) {
+function machineLine(out) {
   return `PROBE-RESULT state=${out.state} current=${out.currentIp || 'na'} expected=${out.expectedSet || 'na'} faces=${(out.verdicts || []).filter((v) => v.state === 'drift' || v.state === 'ok').length} sources_ok=${(out.sources || []).filter((s) => s.ok).length}/${(out.sources || []).length} proxy_env=${out.proxyEnv} simulated=${out.simulated}`
 }
 
-export function renderText(out) {
+function renderText(out) {
   if (out.state === 'skipped') {
     return [
       `判定面:本机公网出口 IPv4 vs EdgeOne 源站期望(${out.ledgerPath})`,
@@ -184,7 +184,7 @@ export function renderText(out) {
 }
 
 /** P1 取源(唯一真网络处,可注入):强制 family:4 + UA;核心 https 不读代理 env ⇒ 直连。 */
-export function fetchEgress(url, timeoutMs = PROBE_TIMEOUT_MS) {
+function fetchEgress(url, timeoutMs = PROBE_TIMEOUT_MS) {
   return new Promise((res) => {
     let done = false
     const finish = (r) => { if (!done) { done = true; res(r) } }
@@ -214,7 +214,7 @@ export function fetchEgress(url, timeoutMs = PROBE_TIMEOUT_MS) {
  *  注意 deliberately 不读链路 mode:mode 是"当前走哪条链"的运营偏好,不是"源站还能不能改"
  *  的机器事实;用它放行会把真正的源站漂移一起放过。
  */
-export function edgeOriginGate(root, readImpl = (p) => readFileSync(p, 'utf8')) {
+function edgeOriginGate(root, readImpl = (p) => readFileSync(p, 'utf8')) {
   const p = join(root, EDGE_STATE_REL)
   let raw
   try { raw = readImpl(p) } catch { return edgeGateFromHealLog(root, readImpl) }
@@ -230,7 +230,7 @@ export function edgeOriginGate(root, readImpl = (p) => readFileSync(p, 'utf8')) 
 /** 第二证据源:自愈日志**最近 30 分钟内**刚落过 ErrZoneIsAlreadyPaused
  *  ⇒ 腾讯云已明确"站点停用,拒绝改源站",判据不适用(否则等于每轮拿一把废锁报红)。
  *  用日志 mtime 做新鲜度闸,避免把历史证据当成现状(站点恢复后能自动回到正常判据)。 */
-export function edgeGateFromHealLog(root, readImpl = (p) => readFileSync(p, 'utf8'), nowMs = Date.now()) {
+function edgeGateFromHealLog(root, readImpl = (p) => readFileSync(p, 'utf8'), nowMs = Date.now()) {
   // 2026-12-09:自愈日志只落在生产签出(D:\DevEnv\ihui-prod\.ihui-agent\state),
   // 仓库根下没有同名文件 —— 只认 root 会把"站点已停用"的实证整个漏掉,判据照旧报红。
   // 这里按 root + 生产根 两处取最新的一份。
@@ -262,7 +262,7 @@ export function edgeGateFromHealLog(root, readImpl = (p) => readFileSync(p, 'utf
   return { applicable: true, reason: '自愈日志未见近期封禁,按台账判' }
 }
 
-export function proxyEnvState(env = process.env) {
+function proxyEnvState(env = process.env) {
   const hit = ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'all_proxy'].filter((k) => env[k])
   return hit.length ? `detected(${hit[0]})` : 'clean'
 }

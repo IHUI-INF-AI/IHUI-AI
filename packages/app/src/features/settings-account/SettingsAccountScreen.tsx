@@ -26,7 +26,6 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import { Button, Loading, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 账号设置共享屏 — props 注入式跨端组件(wrapper 负责 GET/PUT /account) */
-export type { SettingsAccountScreenProps }
 
 export function SettingsAccountScreen({
   t,

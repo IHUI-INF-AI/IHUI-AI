@@ -59,14 +59,14 @@ const PROBE_HOST = '127.0.0.1'
  * 唯一定义处)。取 30 天:口令轮换的通行口径是季度内一次;留痕老化是 90 天(器物的账本),
  * 两者不冲突 —— 90 天是"记录可以删",30 天是"该换了还没换"。可用环境变量覆盖(机器差时不必改码)。
  */
-export const OVERDUE_DAYS = Number(process.env.IHUI_DEV_DB_ROTATION_OVERDUE_DAYS || 30)
+const OVERDUE_DAYS = Number(process.env.IHUI_DEV_DB_ROTATION_OVERDUE_DAYS || 30)
 
 /**
  * 探一个口。`busy` = 连上了(有活服务);`free` = 明确被拒(ECONNREFUSED,本机最典型的"没人听");
  * `timeout`/`unknown` = 判不了(防火墙丢包/非 ECONNREFUSED 的错)⇒ 调用方落未判定,不猜成空闲。
  * @returns {Promise<'busy'|'free'|'timeout'|'unknown'>}
  */
-export function probePort(port, { host = PROBE_HOST, timeoutMs = PROBE_TIMEOUT_MS } = {}) {
+function probePort(port, { host = PROBE_HOST, timeoutMs = PROBE_TIMEOUT_MS } = {}) {
   return new Promise((resolve) => {
     let settled = false
     const sock = connect({ host, port: Number(port) })
@@ -94,7 +94,7 @@ export function probePort(port, { host = PROBE_HOST, timeoutMs = PROBE_TIMEOUT_M
  * 三口并发探活。返回 `{ live, unknown }`:`live` 有监听,`unknown` 判不了。
  * 两条都为空 ⇔ 窗口真空闲 —— 只有这一档才允许落 `due`。
  */
-export async function probeWindow({ ports = SERVICE_PORTS, host = PROBE_HOST, timeoutMs = PROBE_TIMEOUT_MS } = {}) {
+async function probeWindow({ ports = SERVICE_PORTS, host = PROBE_HOST, timeoutMs = PROBE_TIMEOUT_MS } = {}) {
   const rows = await Promise.all(ports.map(async (p) => [p, await probePort(p, { host, timeoutMs })]))
   return {
     live: rows.filter(([, s]) => s === 'busy').map(([p]) => p),
@@ -108,7 +108,7 @@ export async function probeWindow({ ports = SERVICE_PORTS, host = PROBE_HOST, ti
  * 是某天" ⇒ 会凭空判出超期并触发轮换)。
  * @returns {{state:'ok'|'absent'|'unreadable', ts?:number, ageDays?:number, entries?:number, why?:string}}
  */
-export function readLastRotation(file = LEDGER, nowMs = Date.now()) {
+function readLastRotation(file = LEDGER, nowMs = Date.now()) {
   if (!existsSync(file)) return { state: 'absent', why: `留痕不在位(${LEDGER_REL})⇒ 从未成功轮换,超期不可判` }
   let raw
   try {
@@ -138,7 +138,7 @@ export function readLastRotation(file = LEDGER, nowMs = Date.now()) {
  * 判序即安全序:先问"该换了没"(未超期就别管端口);再问"端口判得了吗"(判不了不猜);
  * 最后才问"窗口空不空"。任何一档不确定都往"不触发"走。
  */
-export function decideWindow({ ledger, window: win, nowMs = Date.now(), overdueDays = OVERDUE_DAYS } = {}) {
+function decideWindow({ ledger, window: win, nowMs = Date.now(), overdueDays = OVERDUE_DAYS } = {}) {
   if (!ledger || ledger.state !== 'ok') {
     return { state: 'undetermined', why: `留痕不可判(${ledger?.why ?? '无留痕读数'})⇒ 不触发` }
   }
@@ -177,7 +177,7 @@ export function decideWindow({ ledger, window: win, nowMs = Date.now(), overdueD
  * @param {object} o
  * @param {boolean} [o.trigger] 真派发开关(CLI `--trigger` / env `IHUI_ROTATE_DEV_DB=1`)
  */
-export async function runWindowCheck({
+async function runWindowCheck({
   root = ROOT,
   ports = SERVICE_PORTS,
   ledgerFile = LEDGER,
@@ -289,12 +289,4 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = {
-  probePort,
-  probeWindow,
-  readLastRotation,
-  decideWindow,
-  runWindowCheck,
-  OVERDUE_DAYS,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

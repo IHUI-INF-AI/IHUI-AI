@@ -15,33 +15,9 @@ const LEGACY_STORAGE_KEY = 'agent_config_v1'
 const transport = createAsyncStorageTransport()
 
 // ===== 共享层 re-export(类型 + 常量 + 错误类 + 工厂) =====
-export {
-  AGENT_DEFAULT_BASE_URL,
-  AGENT_DEFAULT_TIMEOUT,
-  AgentApiError,
-  createAgentClient,
-} from '@ihui/api-client'
-export type { AgentClient } from '@ihui/api-client'
-export type {
-  AgentConfig,
-  AgentChatMessage,
-  AgentCreateChatOptions,
-  AgentUsage,
-  AgentChatCreated,
-  AgentChatStatus,
-  AgentChatMessageItem,
-  AgentWorkflowRunResult,
-  AgentStreamChatHandlers,
-} from '@ihui/types'
+export { AGENT_DEFAULT_BASE_URL, AGENT_DEFAULT_TIMEOUT } from '@ihui/api-client'
 
 // 旧名称别名(向后兼容)
-export type { AgentChatMessage as ChatMessage } from '@ihui/types'
-export type { AgentCreateChatOptions as CreateChatOptions } from '@ihui/types'
-export type { AgentChatCreated as ChatCreated } from '@ihui/types'
-export type { AgentChatStatus as ChatStatus } from '@ihui/types'
-export type { AgentChatMessageItem as ChatMessageItem } from '@ihui/types'
-export type { AgentWorkflowRunResult as WorkflowRunResult } from '@ihui/types'
-export type { AgentStreamChatHandlers as StreamChatHandlers } from '@ihui/types'
 
 // ===== 平台特定逻辑(AsyncStorage 持久化,不可下沉) =====
 

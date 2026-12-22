@@ -47,14 +47,14 @@ export const GUARD_MARK = 'IHUI_HOOK_WINDOW_GUARD_BLOCK'
  * `git commit` 只会触发 pre-commit / prepare-commit-msg / commit-msg / post-commit,
  * 但其余文件(pre-push / post-merge / …)原样转发成本为零、漏转风险不对称 —— 全转。
  */
-export function huskyHookNames(repoRoot) {
+function huskyHookNames(repoRoot) {
   const dir = join(repoRoot, '.husky')
   if (!existsSync(dir)) return []
   return readdirSync(dir).filter((f) => f !== 'README.md' && !f.startsWith('.')).sort()
 }
 
 /** 解析声明集 env(`IHUI_DECLARED_FILES`,换行分隔)→ 归一化数组;空/缺省 = 空集。 */
-export function parseExpectedEnv(raw) {
+function parseExpectedEnv(raw) {
   return String(raw ?? '')
     .split('\n')
     .map((s) => norm(s.trim()))
@@ -66,7 +66,7 @@ export function parseExpectedEnv(raw) {
  * 独立成纯函数是为了镜像测试能锁"先转发后复量"与"其余钩子不带复量"两个形状(O43 票面:
  * 漏转一个钩子 = 静默摘钩子,这是本方案最贵的失效方向)。
  */
-export function buildForwardBody({ hook, realHookPath, repoRoot, baselineFile }) {
+function buildForwardBody({ hook, realHookPath, repoRoot, baselineFile }) {
   const real = norm(realHookPath)
   const repo = norm(repoRoot)
   const nodeBin = norm(process.execPath)
@@ -141,7 +141,7 @@ export function buildWrappedHooksDir({ repoRoot, tmpRoot, baselinePaths }) {
  * 取不到(初生仓无 HEAD、索引损坏)一律返回 **false 不据此拦** —— 宁可漏拦一次,
  * 也不让一个读不出的判定面把所有提交钉死(§12e 恒红门禁令)。
  */
-export function indexMatchesHead(repoRoot) {
+function indexMatchesHead(repoRoot) {
   const r = spawnSync(gitBinary(), ['diff', '--cached', '--quiet', 'HEAD', '--'], {
     cwd: repoRoot,
     encoding: 'utf8',
@@ -156,7 +156,7 @@ export function indexMatchesHead(repoRoot) {
  * 基线 = 发令前全量索引快照;expected = env 声明集(本链窗口期对声明路径的 add 放行)。
  * 返回判据原样结果(附 `emptyWrite`:此刻写树是否必然产出空提交);CLI 层负责打印与退出码。
  */
-export function checkHookWindow({ repoRoot, baselineFile, expectedRaw = '' }) {
+function checkHookWindow({ repoRoot, baselineFile, expectedRaw = '' }) {
   const baseline = JSON.parse(readFileSync(baselineFile, 'utf8')).map(norm)
   const current = gitStagedPaths({ root: repoRoot }).map(norm)
   const d = diffForeignIndexEntries({ baseline, current, expected: parseExpectedEnv(expectedRaw) })

@@ -8,7 +8,7 @@ import * as React from 'react'
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
 
-export interface FeatureCardProps {
+interface FeatureCardProps {
   title: string
   description: string
   badge?: string

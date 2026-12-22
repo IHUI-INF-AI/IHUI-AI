@@ -47,8 +47,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, gitRaw, listFaceFiles } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const ROOT = resolve(HERE, '..')
-export const MAP_REL = 'scripts/data/e2e-autofill-map.json'
+const ROOT = resolve(HERE, '..')
+const MAP_REL = 'scripts/data/e2e-autofill-map.json'
 /** 被审面只取这两个包(与票面"只扫描 apps/web、apps/api"一致)。 */
 const FACE_PATHS = ['apps/web', 'apps/api']
 const MAX_LISTED = 15
@@ -64,7 +64,7 @@ const C = {
   reset: '\x1b[0m',
 }
 
-export function normalizeRel(value) {
+function normalizeRel(value) {
   return String(value ?? '')
     .replace(/\\/g, '/')
     .replace(/^\.\//, '')
@@ -112,7 +112,7 @@ export function loadMap(root = ROOT) {
 const segmentsOf = (rel) => normalizeRel(rel).split('/')
 const hasSegment = (rel, list) => segmentsOf(rel).some((s) => list.includes(s))
 
-export function appOf(rel) {
+function appOf(rel) {
   const n = normalizeRel(rel)
   if (n.startsWith('apps/web/')) return 'web'
   if (n.startsWith('apps/api/')) return 'api'
@@ -120,23 +120,23 @@ export function appOf(rel) {
 }
 
 /** node_modules / dist / .next 一类:清单枚举与测试索引都不得穿过。 */
-export function isNoisePath(rel, map) {
+function isNoisePath(rel, map) {
   return hasSegment(rel, map.audit.noiseSegments)
 }
 
-export function isTestFile(rel, map) {
+function isTestFile(rel, map) {
   const n = normalizeRel(rel)
   return map.audit.testSuffixes.some((suffix) => n.endsWith(suffix))
 }
 
-export function isE2eSpec(rel, map) {
+function isE2eSpec(rel, map) {
   const n = normalizeRel(rel)
   if (!isTestFile(n, map)) return false
   return (map.e2eRoots ?? []).some((root) => n.startsWith(`${normalizeRel(root)}/`))
 }
 
 /** 受审源模块:在被审根内、非噪音/非测试目录、非 barrel/类型/框架样板文件。 */
-export function isAuditedSource(rel, map) {
+function isAuditedSource(rel, map) {
   const n = normalizeRel(rel)
   if (!appOf(n)) return false
   if (!map.audit.roots.some((root) => n === root || n.startsWith(`${normalizeRel(root)}/`))) {
@@ -153,7 +153,7 @@ export function isAuditedSource(rel, map) {
 }
 
 /** 第一条命中的配方就是该模块的族(顺序有意义:先具体后兜底)。 */
-export function recipeFor(rel, map) {
+function recipeFor(rel, map) {
   const n = normalizeRel(rel)
   const base = n.split('/').pop()
   for (const recipe of map.recipes) {
@@ -166,7 +166,7 @@ export function recipeFor(rel, map) {
 }
 
 /** Next 路由 key:`app/(main)/admin/users/page.tsx` → `admin-users`(路由组/私有目录不参与)。 */
-export function routeSlugOf(rel) {
+function routeSlugOf(rel) {
   const n = normalizeRel(rel)
   const prefix = 'apps/web/app/'
   const rest = n.startsWith(prefix) ? n.slice(prefix.length) : n
@@ -179,13 +179,13 @@ export function routeSlugOf(rel) {
 }
 
 /** 文件名 stem:去掉扩展名与 test/spec/node-test 后缀。 */
-export function stemOf(rel) {
+function stemOf(rel) {
   const base = normalizeRel(rel).split('/').pop()
   return base.replace(/\.(?:tsx?|jsx?|mjs|cjs)$/, '').replace(/\.(?:node-test|test|spec)$/, '')
 }
 
 /** camelCase 也要拆成 token,否则 `agentPlanApi.ts` 与 `agent-plan-api.test.ts` 永远配不上。 */
-export function tokensOf(value) {
+function tokensOf(value) {
   return String(value ?? '')
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .toLowerCase()
@@ -193,14 +193,14 @@ export function tokensOf(value) {
     .filter(Boolean)
 }
 
-export function moduleKeyOf(rel, map) {
+function moduleKeyOf(rel, map) {
   const n = normalizeRel(rel)
   const recipe = recipeFor(n, map)
   if (!recipe) return null
   return recipe.key === 'route-path' ? routeSlugOf(n) : stemOf(n)
 }
 
-export function suggestedSpecOf(rel, map) {
+function suggestedSpecOf(rel, map) {
   const n = normalizeRel(rel)
   const recipe = recipeFor(n, map)
   if (!recipe) return null
@@ -219,12 +219,12 @@ export function suggestedSpecOf(rel, map) {
     .replace(/\{ext\}/g, ext)
 }
 
-export function caseNameOf(rel, map) {
+function caseNameOf(rel, map) {
   return `${moduleKeyOf(rel, map)} 冒烟`
 }
 
 /** spec 落点只许在 apps/web|apps/api 内的测试文件名 —— 防 emit 被参数带出仓/带进源码。 */
-export function safeSpecPath(rel, map) {
+function safeSpecPath(rel, map) {
   const n = normalizeRel(rel)
   if (!n || n.startsWith('/') || /^[A-Za-z]:/.test(n)) return null
   if (n.split('/').includes('..')) return null
@@ -234,7 +234,7 @@ export function safeSpecPath(rel, map) {
 }
 
 /** 测试索引:只做一次 token 拆解,避免逐模块重复解析。 */
-export function indexTests(testRels, map) {
+function indexTests(testRels, map) {
   const index = []
   for (const rel of testRels) {
     const n = normalizeRel(rel)
@@ -250,7 +250,7 @@ export function indexTests(testRels, map) {
  * 覆盖判据的**唯一实现**:显式映射优先;否则要求 ① 同包 ② 层同族(路由↔e2e / 代码↔单测)
  * ③ 模块 key 的每个 token 都在测试 stem 里。
  */
-export function coversWithIndex(moduleRel, testIndex, map) {
+function coversWithIndex(moduleRel, testIndex, map) {
   const m = normalizeRel(moduleRel)
   const app = appOf(m)
   const recipe = recipeFor(m, map)
@@ -272,7 +272,7 @@ export function coversWithIndex(moduleRel, testIndex, map) {
   return hits
 }
 
-export function testCoversModule(moduleRel, testRel, map) {
+function testCoversModule(moduleRel, testRel, map) {
   const t = normalizeRel(testRel)
   if (!isTestFile(t, map)) return false
   return coversWithIndex(moduleRel, indexTests([t], map), map).includes(t)
@@ -282,7 +282,7 @@ export function testCoversModule(moduleRel, testRel, map) {
  * 棘轮差:新缺口 = 本轮才出现(或本轮前有测试、本轮没了)的未覆盖模块;存量只报数。
  * 构造面即可证明,不依赖 git(镜像测试与 --self-test 都从这里取判据)。
  */
-export function diffGaps({ faceModules, baseModules, faceTests, baseTests, map }) {
+function diffGaps({ faceModules, baseModules, faceTests, baseTests, map }) {
   const faceIndex = indexTests(faceTests, map)
   const baseIndex = indexTests(baseTests, map)
   const baseSet = new Set(baseModules.map(normalizeRel))
@@ -314,7 +314,7 @@ export function diffGaps({ faceModules, baseModules, faceTests, baseTests, map }
 }
 
 /** `--emit` 的取目标判据(纯函数):spec 必须来自本轮缺口清单,同 spec 多模块时必须点名。 */
-export function selectEmitTarget({ specRel, moduleRel, gaps }) {
+function selectEmitTarget({ specRel, moduleRel, gaps }) {
   const spec = normalizeRel(specRel ?? '')
   if (!spec) return { ok: false, reason: '--emit 需要显式的 spec 路径' }
   const hits = (gaps ?? []).filter((g) => g.spec === spec)
@@ -343,7 +343,7 @@ const escapeTs = (value) =>
  * 骨架必须能被现有配置识别(路径由配方保证),且**不立刻制造红**:
  * playwright 用 test.skip、vitest 用 it.todo —— 补真正断言是 AI/人的下一步。
  */
-export function skeletonFor(gap) {
+function skeletonFor(gap) {
   const mod = escapeTs(gap?.module)
   const title = escapeTs(gap?.caseName ?? '冒烟')
   if (gap?.framework === 'playwright') {
@@ -367,7 +367,7 @@ export function skeletonFor(gap) {
 }
 
 /** 写盘唯一出口:`wx` 保证并发/已存在时拒绝覆盖。 */
-export function writeSkeleton(root, specRel, text) {
+function writeSkeleton(root, specRel, text) {
   const abs = join(root, specRel)
   try {
     mkdirSync(dirname(abs), { recursive: true })
@@ -379,7 +379,7 @@ export function writeSkeleton(root, specRel, text) {
   }
 }
 
-export function parseArgs(argv = []) {
+function parseArgs(argv = []) {
   const out = { mode: 'check', face: 'head', spec: null, module: null, write: false, includeStock: false, error: null }
   const modes = new Set()
   for (let i = 0; i < argv.length; i++) {
@@ -472,7 +472,7 @@ e2e-autofill.mjs — E2E/集成测试缺口自动补测器
 `)
 }
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv)
   if (args.error) {
     console.error(`[e2e-autofill] ⏭ 未判定:${args.error} ⇒ 不记绿也不冒红(§0.3)`)
@@ -625,7 +625,7 @@ export async function main(argv = process.argv.slice(2)) {
 }
 
 /** 自检:纯构造面,不派生 git、不读工作树判定面。 */
-export function selfTest() {
+function selfTest() {
   let fails = 0
   let total = 0
   const check = (name, cond, detail = '') => {

@@ -28,7 +28,7 @@ import { getTokens } from '../theme/tokens'
 import { TextField, type TextFieldProps } from './TextField'
 
 import { Button } from '@ihui/ui-native'
-export interface PasswordFieldProps extends Omit<TextFieldProps, 'secureTextEntry' | 'style'> {
+interface PasswordFieldProps extends Omit<TextFieldProps, 'secureTextEntry' | 'style'> {
   /** 密文态按钮的无障碍名称（必填，调用方注入 i18n） */
   showLabel: string
   /** 明文态按钮的无障碍名称（必填，调用方注入 i18n） */

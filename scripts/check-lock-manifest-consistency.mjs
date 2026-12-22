@@ -187,7 +187,7 @@ const GIT_TIMEOUT = 60000
  * 全在 `scripts/lib/face-reader.mjs`;`has` / `listDir` 这两件套共用层刻意不提供(94 要文件
  * 清单、101 要包清单),所以由本门用它给的原语拼出来。
  */
-export function makeFaceReader(face, root) {
+function makeFaceReader(face, root) {
   if (!FACES.includes(face))
     throw new Undetermined(`未知判定面 "${face}"(允许: ${FACES.join(' / ')})`)
   const cache = new Map()
@@ -327,7 +327,7 @@ function unquoteScalar(raw) {
   return s
 }
 
-export function parseWorkspaceGlobs(text) {
+function parseWorkspaceGlobs(text) {
   const lines = String(text).split(/\r?\n/)
   const includes = []
   const excludes = []
@@ -394,7 +394,7 @@ function discoverPackages(reader) {
 const NON_REGISTRY_PROTOCOL =
   /^(workspace:|catalog:|link:|file:|git:|git\+:|github:|gitlab:|https?:)/
 
-export function isRegistryRange(spec) {
+function isRegistryRange(spec) {
   return typeof spec === 'string' && spec !== '' && !NON_REGISTRY_PROTOCOL.test(spec)
 }
 
@@ -415,7 +415,7 @@ export function isRegistryRange(spec) {
  */
 const PARENT_SCOPED_SEP = />(?![=\d*v])/
 
-export function splitOverrideKey(key) {
+function splitOverrideKey(key) {
   const k = String(key)
   if (PARENT_SCOPED_SEP.test(k)) return { name: k, selector: null, parentScoped: true }
   const at = k.indexOf('@', k.startsWith('@') ? 1 : 0)
@@ -429,7 +429,7 @@ export function splitOverrideKey(key) {
  * 认识不了的形态(缩进非 2 / 无冒号 / 值为空 / 值为嵌套 map|list)⇒ Undetermined,
  * 因为 override 表读不全的直接后果是**产出假红**,与本文件 parseLockImporters 同一取向。
  */
-export function parseWorkspaceOverrides(text, sourceLabel = 'pnpm-workspace.yaml') {
+function parseWorkspaceOverrides(text, sourceLabel = 'pnpm-workspace.yaml') {
   const lines = String(text).split(/\r?\n/)
   const start = lines.findIndex((l) => /^overrides:(\s*\{\}\s*(#.*)?|\s*(#.*)?)?$/.test(l))
   if (start === -1) return []
@@ -458,7 +458,7 @@ export function parseWorkspaceOverrides(text, sourceLabel = 'pnpm-workspace.yaml
 }
 
 /** 命中某个依赖名的全部 override 条目(裸名 + 该名字前缀的版本选择器) */
-export function matchOverrideTargets(entries, name) {
+function matchOverrideTargets(entries, name) {
   const out = []
   for (const e of entries) {
     const split = splitOverrideKey(e.key)
@@ -473,7 +473,7 @@ export function matchOverrideTargets(entries, name) {
  * 缩进 2=包路径 / 4=依赖段 / 6=包名 / 8=specifier|version。
  * 任何认识不了的缩进、tab、未知段名一律 Undetermined —— 判据失效必须表现为红,不能表现为绿。
  */
-export function parseLockImporters(text) {
+function parseLockImporters(text) {
   const lines = String(text).split(/\r?\n/)
   if (!lines.some((l) => /^lockfileVersion:/.test(l))) {
     throw new Undetermined("pnpm-lock.yaml 没有 'lockfileVersion:' 行")
@@ -548,7 +548,7 @@ export function parseLockImporters(text) {
  */
 const isUnset = isNilValue
 
-export function compareDeclarations(declaredBySection, lockSections, overrideEntries = []) {
+function compareDeclarations(declaredBySection, lockSections, overrideEntries = []) {
   const violations = []
   const orphans = []
   const overrideExempted = []
@@ -785,7 +785,7 @@ function readPkgJson(reader, rel) {
   }
 }
 
-export function runCheck(root, face = 'worktree') {
+function runCheck(root, face = 'worktree') {
   try {
     const reader = makeFaceReader(face, root)
     const rels = discoverPackages(reader)
@@ -945,7 +945,7 @@ function formatViolation(v) {
  * "什么算不出证"必然漂移,而漂移的表现永远是"某一条路径悄悄放行"(本仓 §"两处算同一件事")。
  * 红(violations)优先于不出证:已判出的违规必须点名,不能被"不出合格证"盖掉。
  */
-export function certRefusal(result, strict) {
+function certRefusal(result, strict) {
   if (!strict) return null
   if (result.violations.length > 0) return null
   const undets = result.undeterminedItems ?? []
@@ -955,7 +955,7 @@ export function certRefusal(result, strict) {
 }
 
 /** 退出码的唯一算式(0 通过 / 1 业务违规 / 2 无法判定或 --strict 拒绝出合格证) */
-export function decideExitCode(result, strict) {
+function decideExitCode(result, strict) {
   if (result.undetermined) return 2
   if (result.violations.length > 0) return 1
   if (certRefusal(result, strict)) return 2
@@ -1065,12 +1065,12 @@ const FIXTURE_GIT_CONFIG = Object.entries({
   'core.autocrlf': 'false',
 }).flatMap(([key, value]) => ['-c', `${key}=${value}`])
 
-export function gitInFixture(dir, args) {
+function gitInFixture(dir, args) {
   return gitRaw([...FIXTURE_GIT_CONFIG, ...args], dir, { timeout: GIT_TIMEOUT })
 }
 
 /** 测试/自检通道:把磁盘夹具变成一个真 git 仓(init + add,可选 commit) */
-export function gitifyFixture(dir, { commit = true } = {}) {
+function gitifyFixture(dir, { commit = true } = {}) {
   gitInFixture(dir, ['init', '-q'])
   gitInFixture(dir, ['add', '-A'])
   if (commit) gitInFixture(dir, ['commit', '-q', '-m', 'gate fixture'])
@@ -1153,7 +1153,7 @@ function wsWithOverrides(overrideLines) {
  * 恰恰要求"少写字段"与"多写字段"两种异形 —— 那种形状只能精确点出来,不得靠改
  * lockFrom 的默认行为去凑(那会把正常夹具一起改掉)。
  */
-export function lockExact(sections) {
+function lockExact(sections) {
   const lines = ["lockfileVersion: '9.0'", '', 'importers:', '', '  .: {}', '', '  apps/web:']
   for (const [section, list] of Object.entries(sections)) {
     if (list.length === 0) continue
@@ -1219,7 +1219,7 @@ const ACCIDENT_DEPS_BLOCK = [
   '        version: 3.10.1',
 ].join('\n')
 
-export function runSelfTest() {
+function runSelfTest() {
   // 用例登记走共用出口(scripts/lib/selftest-registrant.mjs):thunk 在消费循环里**必被调用**,
   // 值形态即算即得 —— 结构上封死"登记侧写 !!ok 而用例传箭头函数 ⇒ 恒真"的老洞(守门 41 同型)。
   // 本门用例全是值形态(登记时已求值),夹具在 finally 里销毁不影响账面。
@@ -2075,7 +2075,7 @@ const FACE_FLAGS = { '--staged': 'staged', '--head': 'head', '--worktree': 'work
  * CLI → 判定面。缺省(全量)判 HEAD,--staged 判索引,--worktree 是人工排查的逃生舱。
  * 同时给两个面旗标 ⇒ 立即 exit 2 报错:静默取其一会让"这次到底判了哪一面"无法从命令里读出。
  */
-export function resolveFace(argv) {
+function resolveFace(argv) {
   const given = Object.entries(FACE_FLAGS).filter(([flag]) => argv.includes(flag))
   if (given.length > 1) {
     throw new Undetermined(`判定面互相冲突: ${given.map(([f]) => f).join(' 与 ')} 只能给一个`)

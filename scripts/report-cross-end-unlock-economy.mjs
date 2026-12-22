@@ -76,7 +76,7 @@ function runPlannerJson() {
   })
 }
 
-export function parsePlan(stdout) {
+function parsePlan(stdout) {
   let plan
   try {
     plan = JSON.parse(String(stdout))
@@ -102,7 +102,7 @@ export function parsePlan(stdout) {
 }
 
 /** 词包可用性:任一份解析不了 ⇒ 未判定(不回落"部分能用",那是拿坏输入冒绿)。 */
-export function resolveMessages(messagesText) {
+function resolveMessages(messagesText) {
   const docs = messagesDocs(messagesText)
   if (docs.length === 0) {
     throw new Undetermined(`词包取不到(${MESSAGES_REL} ⊕ ${SHARED_MESSAGES_REL} 全空)`)
@@ -122,7 +122,7 @@ export function resolveMessages(messagesText) {
  * 单页两口径读数。装配照抄规划器口径(1021-1029 行):作用域键集 = 共享屏 ⊕ 承载壳;
  * 键集为空或词包取不到作用域值 ⇒ 退回整包口径作为该页决策数(不发明第三种口径)。
  */
-export function readPageCopy({ pageText, sharedText, shellText, messagesText, packText }) {
+function readPageCopy({ pageText, sharedText, shellText, messagesText, packText }) {
   const page = maskComments(String(pageText ?? ''))
   const keys = new Set([
     ...screenConsumedKeys(maskComments(String(sharedText ?? ''))),
@@ -143,14 +143,14 @@ export function readPageCopy({ pageText, sharedText, shellText, messagesText, pa
 }
 
 /** 解锁判据:该页 extras 全集 ⊆ 补齐集,一个都不许多(这是坑①的唯一正解)。 */
-export function unlockPagesBySet(rows, fillSet) {
+function unlockPagesBySet(rows, fillSet) {
   return rows
     .filter((r) => Array.isArray(r.extras) && r.extras.every((e) => fillSet.has(e)))
     .map((r) => r.route)
 }
 
 /** 经济账曲线:blockers 按频次降序取前 K,逐 K 算真解锁;同时留「按频次估」的对照。 */
-export function economyCurve(rows, blockers, maxK) {
+function economyCurve(rows, blockers, maxK) {
   if (!Array.isArray(blockers)) throw new Undetermined('规划器 blockers 不是数组,经济账判不了')
   for (const b of blockers) {
     if (!Array.isArray(b) || typeof b[0] !== 'string' || !Number.isFinite(Number(b[1]))) {
@@ -181,7 +181,7 @@ export function economyCurve(rows, blockers, maxK) {
  * 异名承载壳的失真量化:同一页在「规划器选定壳」与「spec 文件名直推壳名」两口径下的读数差。
  * 直推口径下壳文件不存在时,规划器会整页判成 no-shell(连作用域都退化成只剩共享屏键)。
  */
-export function aliasDistortion(row, correct, directRead, directShellExists) {
+function aliasDistortion(row, correct, directRead, directShellExists) {
   const specBase = row.spec
     .split('/')
     .pop()
@@ -205,7 +205,7 @@ export function aliasDistortion(row, correct, directRead, directShellExists) {
 }
 
 /** 主判据:规划器产出 + 三面正文 ⇒ 三段结论。纯内存、零写盘。 */
-export function buildReport({ plan, face, ctx }) {
+function buildReport({ plan, face, ctx }) {
   const rows = plan.rows
   const pages = rows.map((r) => {
     const pageText = ctx.pageTextOf(r)
@@ -301,7 +301,7 @@ export function buildReport({ plan, face, ctx }) {
 const hasToken = (r) => Array.isArray(r.extras) && r.extras.includes(HARDCODED_TEXT_TOKEN)
 
 /** 只读取面输入;取不到一律抛 Undetermined(不在这里做兜底猜测)。 */
-export function loadContext({ plan, face, maxK }) {
+function loadContext({ plan, face, maxK }) {
   let mp
   try {
     mp = cov.collectMiniapp(face)
@@ -351,7 +351,7 @@ export function loadContext({ plan, face, maxK }) {
   }
 }
 
-export function collectPlan({ planJson, face }) {
+function collectPlan({ planJson, face }) {
   if (planJson !== undefined && planJson !== null && planJson !== '') {
     const raw = planJson === '-' ? readStdin() : readFileSync(path.resolve(ROOT, planJson), 'utf8')
     const plan = parsePlan(raw)
@@ -374,7 +374,7 @@ function readStdin() {
 
 /* ---------------------------------------------------------------- CLI 渲染 */
 
-export function renderHuman(rep) {
+function renderHuman(rep) {
   const L = []
   L.push(
     `[report-cross-end-unlock-economy] 面=${rep.face} 对=${rep.summary.pairs} 已承载=${rep.summary.hosted} 手写=${rep.summary.hand}`,
@@ -451,7 +451,7 @@ export function renderHuman(rep) {
   return L.join('\n')
 }
 
-export function conclusionLine(c) {
+function conclusionLine(c) {
   return (
     `${CONCLUSION_KEY} pages=${c.pages} convertible=${c.convertible} copyBlocked=${c.copyBlocked} ` +
     `copyKeyMisaligned=${c.copyKeyMisaligned} copyTrulyMissing=${c.copyTrulyMissing} ` +
@@ -477,7 +477,7 @@ function fixtureRows() {
 }
 
 /** 纯内存夹具自检:不落盘、不起子进程、不读面。成对给正反例。 */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const P = (name, got, want) =>
     cases.push({ name, got, want, pass: JSON.stringify(got) === JSON.stringify(want) })
@@ -723,7 +723,7 @@ export function selfTest() {
 
 /* ---------------------------------------------------------------- main */
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   if (argv.includes('--self-test')) return selfTest()
   const face = argv.includes('--face') ? argv[argv.indexOf('--face') + 1] : 'head'
   const maxK = argv.includes('--max-k') ? Number(argv[argv.indexOf('--max-k') + 1]) : MAX_K_DEFAULT
@@ -765,7 +765,7 @@ export function main(argv = process.argv.slice(2)) {
  * 未判定的对外形态:stdout **绝不出现**结论行键名(不记绿),机器档给 status=undetermined +
  * conclusion=null(不冒红也不冒绿)。reason 只带诊断文本,不带任何账面计数。
  */
-export function undeterminedPayload(e) {
+function undeterminedPayload(e) {
   return { status: 'undetermined', conclusion: null, reason: String(e?.message ?? e) }
 }
 

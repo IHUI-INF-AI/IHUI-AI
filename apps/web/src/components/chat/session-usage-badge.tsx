@@ -52,7 +52,7 @@ interface SessionUsageBadgeProps {
 }
 
 /** D56③ 计费口径:token = 按 Token 计费,per_request = 按次计费 */
-export type BillingMode = 'token' | 'per_request'
+type BillingMode = 'token' | 'per_request'
 
 /** D56④ 企业用量单账(used/quota 均为 token 数,percent 由 used/quota 派生) */
 interface EnterpriseUsageSlice {

@@ -100,16 +100,16 @@ export function dumpNameReFor(db) {
   return new RegExp(`^${escapeRe(db)}_(\\d{8})_(\\d{6})\\.dump$`)
 }
 /** 旁生产者(scripts/backup-pg-local.ps1)的命名:<库名>-<YYYYMMDD>-<HHMMSS>.dump */
-export function dashDumpReFor(db) {
+function dashDumpReFor(db) {
   return new RegExp(`^${altRe(db)}-(\\d{8})-(\\d{6})\\.dump$`)
 }
 /** 旧形态:<库名><-_><YYYYMMDD><-_><HHMMSS>.sql.gz */
-export function sqlGzReFor(db) {
+function sqlGzReFor(db) {
   return new RegExp(`^${altRe(db)}[-_](\\d{8})[-_](\\d{6})\\.sql\\.gz$`)
 }
 
 /** 阈值(写在这里而不是散在判据里,便于"为什么是这个数"被追问) */
-export const THRESHOLDS = Object.freeze({
+const THRESHOLDS = Object.freeze({
   shrinkRatio: 0.5, // 邻日中位数的一半以下 ⇒ 骤缩
   shrinkMinNeighbours: 2,
   shrinkRadius: 3,
@@ -151,12 +151,12 @@ export function classifyFileName(name, databases) {
 }
 
 /** 这个名字长得像备份档(两种扩展名之一)却不属任何被审库 —— 要报名,不能静默丢 */
-export function looksLikeBackupArtifact(name) {
+function looksLikeBackupArtifact(name) {
   return /\.(dump|sql\.gz)$/i.test(String(name || ''))
 }
 
 /** YYYYMMDD ± n 天(UTC 算数,避开夏令时/时区漂移) */
-export function shiftYmd(ymd, n) {
+function shiftYmd(ymd, n) {
   if (!/^\d{8}$/.test(String(ymd))) throw new Error(`日期须为 8 位数字,实得 ${JSON.stringify(ymd)}`)
   const y = +ymd.slice(0, 4), mo = +ymd.slice(4, 6) - 1, d = +ymd.slice(6, 8)
   const t = new Date(Date.UTC(y, mo, d))
@@ -165,7 +165,7 @@ export function shiftYmd(ymd, n) {
 }
 
 /** 预期窗口:含今天,往前 days 天(升序) */
-export function enumerateWindow(todayStr, days) {
+function enumerateWindow(todayStr, days) {
   const n = Math.max(1, Number(days) || THRESHOLDS.defaultDays)
   return Array.from({ length: n }, (_, i) => shiftYmd(todayStr, -(n - 1 - i)))
 }
@@ -174,14 +174,14 @@ export function enumerateWindow(todayStr, days) {
  * 缺席定性 —— 三态里最容易被做错的一格:窗口外没有文件是**保留策略在起作用**,
  * 报成故障就是假警报。今天且还没到过点 + 宽限,也不算缺失,算"未到期"。
  */
-export function absenceKind(ymd, window, todayStr, nowHour, schedHour, grace = THRESHOLDS.scheduleGraceHours) {
+function absenceKind(ymd, window, todayStr, nowHour, schedHour, grace = THRESHOLDS.scheduleGraceHours) {
   if (!window.includes(ymd)) return 'OUT_OF_RETENTION'
   if (ymd === todayStr && nowHour < schedHour + grace) return 'PENDING_TODAY'
   return 'MISSING'
 }
 
 /** 该日代表文件:最新的 complete;没有 complete 就退回时间最晚的那一份(它的三态仍要报) */
-export function pickPrimary(files) {
+function pickPrimary(files) {
   const inFamily = (files || []).filter((f) => f.family === 'dump')
   if (inFamily.length === 0) return null
   const byStamp = [...inFamily].sort((a, b) => (a.stamp < b.stamp ? -1 : a.stamp > b.stamp ? 1 : 0))
@@ -189,7 +189,7 @@ export function pickPrimary(files) {
   return (complete.length ? complete : byStamp).at(-1)
 }
 
-export function medianOf(nums) {
+function medianOf(nums) {
   const v = (nums || []).filter((x) => typeof x === 'number' && Number.isFinite(x)).sort((a, b) => a - b)
   if (v.length === 0) return null
   const mid = v.length >> 1
@@ -200,7 +200,7 @@ export function medianOf(nums) {
  * 邻日中位数骤缩。series = 按日升序的 [{size}]。邻域取半径内、排除自身。
  * 邻数不足 ⇒ 'undetermined'(不冒红也不记绿);拿不到数字同理。
  */
-export function judgeShrink(series, idx, t = THRESHOLDS) {
+function judgeShrink(series, idx, t = THRESHOLDS) {
   const self = series[idx]
   if (!self || typeof self.size !== 'number') return { state: 'undetermined', reason: '代表文件量不到大小' }
   const nb = []
@@ -218,7 +218,7 @@ export function judgeShrink(series, idx, t = THRESHOLDS) {
 }
 
 /** 同日多份:后一份明显比前一份小 ⇒ 疑似失败轮截断(单调增长是常态,故只在"变小"时喊) */
-export function judgeIntraDay(files, t = THRESHOLDS) {
+function judgeIntraDay(files, t = THRESHOLDS) {
   const dumps = (files || []).filter((f) => f.family === 'dump' && typeof f.size === 'number').sort((a, b) => (a.stamp < b.stamp ? -1 : 1))
   const out = []
   for (let i = 1; i < dumps.length; i++) {
@@ -238,23 +238,23 @@ export function judgeIntraDay(files, t = THRESHOLDS) {
  * 返回 early(秒数,落在**计划时刻**之前的那份,02:59:59 即属这一维)/ window([lo,hi] 分钟,报告口径)/
  * seconds(逐份秒数)/ inWindow(逐份 bool)。时间戳读不出的份不算在点(§0.3:没量到 ≠ 通过)。
  */
-export function secOfDay(hms) {
+function secOfDay(hms) {
   const m = /^(\d{2})(\d{2})(\d{2})$/.exec(String(hms ?? ''))
   if (!m) return NaN
   return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3])
 }
 /** 分钟数 → HH:MM(报告须给得出具体时刻,不是裸小时整数);量不到 ⇒ '??:??' */
-export function hhmm(mins) {
+function hhmm(mins) {
   if (typeof mins !== 'number' || Number.isNaN(mins) || mins < 0 || mins > 1439) return '??:??'
   return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
 }
 /** 整分钟口径的分钟数(读不出 ⇒ NaN);边界判据用秒级 secOfDay,这里保留分钟档给报告/旧口径对账 */
-export function minuteOfDay(hms) {
+function minuteOfDay(hms) {
   const s = secOfDay(hms)
   return Number.isNaN(s) ? NaN : Math.floor(s / 60)
 }
 
-export function judgeLanding(files, schedHour, t = THRESHOLDS) {
+function judgeLanding(files, schedHour, t = THRESHOLDS) {
   const dumps = (files || []).filter((f) => f.family === 'dump')
   if (dumps.length === 0) return { state: 'none' }
   const secs = dumps.map((f) => secOfDay(f.hms))
@@ -282,7 +282,7 @@ export function judgeLanding(files, schedHour, t = THRESHOLDS) {
  * 新旧档常常各占一半,众数在平票时全凭排序稳定性决定,报告会在两台服务器版本里随机挑一个当"多数"。
  * 要还原的目标是当下这台库,所以"与最近一日不同"才是有意义的措辞。
  */
-export function judgeVersionDrift(series) {
+function judgeVersionDrift(series) {
   const seen = (series || []).filter((s) => s && s.dbVersion)
   const distinct = [...new Set(seen.map((s) => s.dbVersion))]
   if (distinct.length < 2) return { distinct, drift: false, reference: distinct[0] || null, odd: [] }
@@ -292,7 +292,7 @@ export function judgeVersionDrift(series) {
 }
 
 /** TABLE DATA 条数骤降(相对邻日中位数)——表没少才是"数据在长"的正常形态 */
-export function judgeTableDrift(series, t = THRESHOLDS) {
+function judgeTableDrift(series, t = THRESHOLDS) {
   const out = []
   series.forEach((s, i) => {
     if (typeof s.tableDataCount !== 'number') return
@@ -314,7 +314,7 @@ export function judgeTableDrift(series, t = THRESHOLDS) {
  * `db` 只用于给 finding 打归属标签并在文案里点名(多库汇总时"哪一库坏了"必须看得见);
  * 判据本身不因库而变 —— 传不传 db,同一组文件的结论逐字相同(由镜像测试钉住)。
  */
-export function judgeDay({ ymd, files, window, todayStr, nowHour, schedHour, integrityOnly = false, db = null }) {
+function judgeDay({ ymd, files, window, todayStr, nowHour, schedHour, integrityOnly = false, db = null }) {
   const who = db ? `${db} ` : ''
   const dumps = (files || []).filter((f) => f.family === 'dump')
   const foreign = (files || []).filter((f) => f.family === 'dump-foreign')
@@ -355,7 +355,7 @@ export function judgeDay({ ymd, files, window, todayStr, nowHour, schedHour, int
 }
 
 /** 总结论:undetermined 优先于 broken —— 判不出比"判出问题"更该先被处理,因为它否证的是这把尺子本身 */
-export function decideVerdict(days, extraFindings = []) {
+function decideVerdict(days, extraFindings = []) {
   const all = []
   for (const d of days) all.push(...(d.findings || []))
   all.push(...extraFindings)
@@ -367,7 +367,7 @@ export function decideVerdict(days, extraFindings = []) {
   return { verdict: 'ok', reasons: [], findings: [] }
 }
 
-export function exitCodeFor(verdict, strict) {
+function exitCodeFor(verdict, strict) {
   if (verdict === 'ok') return 0
   if (verdict === 'broken') return 1
   if (verdict === 'degraded') return strict ? 1 : 0
@@ -375,15 +375,15 @@ export function exitCodeFor(verdict, strict) {
 }
 
 /** 备份脚本里的保留天数($retentionDays = N)与计划时刻(-Hour N) */
-export function parseRetention(text) {
+function parseRetention(text) {
   const m = /\$retentionDays\s*=\s*(\d+)/.exec(String(text || ''))
   return m ? Number(m[1]) : null
 }
-export function parseScheduleHour(text) {
+function parseScheduleHour(text) {
   const m = /-Hour\s+(\d+)\b/.exec(String(text || ''))
   return m ? Number(m[1]) : null
 }
-export function parseCloudDir(text) {
+function parseCloudDir(text) {
   const m = /\$cloudDir\s*=\s*["']([^"']+)["']/.exec(String(text || ''))
   return m ? m[1].trim() : null
 }
@@ -394,7 +394,7 @@ export function parseCloudDir(text) {
  * 兜底行推导,取不到就判"未判定",绝不静默按 ihui_dev 收面(收窄审计面正是本工具要防的那一型)。
  * 返回三态:parsed=true / parsed=false + reason(绝不返回"半个清单"冒充完整)。
  */
-export function parseBackupDatabases(text) {
+function parseBackupDatabases(text) {
   const src = String(text || '')
   const line = /\$backupDatabases\s*=\s*@\(([^)]*)\)/i.exec(src)
   if (!line) return { parsed: false, databases: null, reason: '这份 runner 里找不到 $backupDatabases = @(...) 行' }
@@ -435,7 +435,7 @@ export function parseBackupDatabases(text) {
  * mode:NO_FILE(一份都没有 ⇒ 整窗照判,缺席即 MISSING)/ CLAMPED_TO_WINDOW /
  * DERIVED(新库只在它开始产出档之后的日子里被问责)/ AFTER_WINDOW(文件名日期超前 ⇒ 本窗不判缺席)。
  */
-export function deriveStartYmd(seenDays, window) {
+function deriveStartYmd(seenDays, window) {
   const w = [...(window || [])].filter((d) => /^\d{8}$/.test(String(d))).sort()
   if (w.length === 0) return { startYmd: null, startIdx: 0, mode: 'NO_WINDOW', reason: '窗口为空' }
   const first = w[0]
@@ -452,11 +452,11 @@ export function deriveStartYmd(seenDays, window) {
 }
 
 /** 5 字节 magic **前缀**(不是布尔)——报告要把实际字节给人看,与 pg-restore-drill 私有的 readMagic(返回 bool)不是同一计算 */
-export function magicPrefixOf(buf) {
+function magicPrefixOf(buf) {
   return Buffer.isBuffer(buf) && buf.length >= 5 ? buf.toString('latin1', 0, 5) : null
 }
 
-export function parseCliArgs(argv) {
+function parseCliArgs(argv) {
   const flags = new Set(['--json', '--strict', '--self-test', '--help'])
   const seen = (argv || []).filter((a) => String(a).startsWith('-'))
   for (const f of seen) {
@@ -723,7 +723,7 @@ function probeClusterDatabases(pgRestorePath) {
 // ────────────────────────────── 组装 ──────────────────────────────
 
 /** 逐日状态rollup:优先级 MISSING > TRUNCATED > UNDETERMINED > FOREIGN_ONLY > ok-with-truncated > PENDING_TODAY > OUT_OF_RETENTION > ok > PRE_START */
-export const STATUS_RANK = Object.freeze({
+const STATUS_RANK = Object.freeze({
   MISSING: 0,
   TRUNCATED: 1,
   UNDETERMINED: 2,
@@ -737,7 +737,7 @@ export const STATUS_RANK = Object.freeze({
 })
 
 /** 一天里两个库各有各的状态时,取最严重的那个(不得让"另一库 MISSING"被先遍历到的 ok 盖掉) */
-export function worstStatus(statuses) {
+function worstStatus(statuses) {
   const list = (statuses || []).filter(Boolean)
   if (list.length === 0) return 'ok'
   return list.reduce((worst, s) => ((STATUS_RANK[s] ?? 99) < (STATUS_RANK[worst] ?? 99) ? s : worst), list[0])
@@ -965,7 +965,7 @@ function buildReport(opts) {
   }
 }
 
-export function renderHuman(r) {
+function renderHuman(r) {
   const L = []
   if (r.fatal) {
     L.push(`── pg-backup-cadence-audit ──`)

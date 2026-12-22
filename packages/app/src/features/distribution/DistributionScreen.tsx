@@ -7,12 +7,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, Wallet } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
-  DistributionProduct,
   DistributionInfo,
   DistributionScreenProps,
   DistributionOverviewCard,
-  DistributionEarningsTab,
-  DistributionEarningsItem,
   DistributionEarningsCard,
   DistributionServiceFloat,
   DistributionFunctionBlock,
@@ -50,12 +47,8 @@ import {
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 export type {
-  DistributionProduct,
   DistributionInfo,
-  DistributionScreenProps,
   DistributionOverviewCard,
-  DistributionEarningsTab,
-  DistributionEarningsItem,
   DistributionEarningsCard,
   DistributionServiceFloat,
   DistributionFunctionBlock,
@@ -382,10 +375,7 @@ export function DistributionScreen({
               ) : (
                 <>
                   <Text style={styles.qrPlaceholder}>{qrSheet.emptyText ?? ''}</Text>
-                  <InlineAiAsk
-                    prompt={t('distribution.qrPrompt')}
-                    colorScheme={colorScheme}
-                  />
+                  <InlineAiAsk prompt={t('distribution.qrPrompt')} colorScheme={colorScheme} />
                 </>
               )}
             </View>

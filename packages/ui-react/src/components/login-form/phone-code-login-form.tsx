@@ -8,8 +8,6 @@
 import { CodeLoginForm } from './code-login-form'
 import type { LoginApiClient, LoginResult } from './types'
 
-export type { CodeLoginFormProps } from './code-login-form'
-
 export interface PhoneCodeLoginFormProps {
   /** i18n 翻译函数 */
   t: (key: string, params?: Record<string, string | number>) => string

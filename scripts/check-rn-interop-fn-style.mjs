@@ -60,14 +60,6 @@ import { makeFacePathLister } from './lib/scan-utils.mjs'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  catBatch,
-  readWorktreeFile,
-  selectFace,
-  gitRaw,
-  readFace as readFaceShared,
-  listFacePathsFor,
-} from './lib/face-reader.mjs'
 
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { makeCondRecorder } from './lib/selftest-registrant.mjs'
@@ -130,7 +122,7 @@ const FN_STYLE_HELPERS = ['pressFeedback']
  * `cssInterop(X, …)` 写的正则会**恒空**,而恒空会被下面的 null 分支读成"读不到注册表",
  * 于是门一路用内置清单判、报告里只留一句"未对账" —— 这正是"判据失效的表现永远是安静"那一型。
  */
-export function deriveInteropRegistry(sourceText) {
+function deriveInteropRegistry(sourceText) {
   if (typeof sourceText !== 'string') return null
   const names = new Set()
   const RE = /cssInterop\s*\)?\s*\(\s*(?:[A-Za-z_$][\w$]*\.)?([A-Z][\w$]*)\s*,/g
@@ -141,7 +133,7 @@ export function deriveInteropRegistry(sourceText) {
 }
 
 /** 定位 interop 包里的注册文件(pnpm 不 hoist 传递依赖,故三处都要试)。读不到返回 null,不猜。 */
-export function readInteropSource(root) {
+function readInteropSource(root) {
   const cands = [
     join(root, 'node_modules/react-native-css-interop/dist/runtime/components.js'),
     join(root, 'apps/mobile-rn/node_modules/react-native-css-interop/dist/runtime/components.js'),
@@ -174,7 +166,7 @@ export function readInteropSource(root) {
  * 回溯而不是全文配对,是因为这一型的判据只需要"离得最近的那个标签";做完整 JSX 解析
  * 要引 parser(提交链跑不动的量),而漏判方向是"归不到标签 ⇒ 计入未判定",不静默放行。
  */
-export function findFnStyleHits(text, registry) {
+function findFnStyleHits(text, registry) {
   const hits = []
   const undetermined = []
   if (typeof text !== 'string') return { hits, undetermined: [{ reason: '内容取不到' }] }
@@ -215,7 +207,7 @@ function latestJsxTagBefore(codeLines, i) {
  * `style={someOtherHelper(x)}` 都不算。箭头字面量归 F1 管,两档互不重复计。
  * 名单为空/非法 ⇒ 整档落「未判定」,不静默放行(§0.3)。归属与豁免口径与 F1 完全同源。
  */
-export function findHelperFnStyleHits(text, registry, helpers) {
+function findHelperFnStyleHits(text, registry, helpers) {
   const hits = []
   const undetermined = []
   if (typeof text !== 'string') return { hits, undetermined: [{ reason: '内容取不到' }] }
@@ -258,7 +250,7 @@ export function findHelperFnStyleHits(text, registry, helpers) {
  * 判据只在"绑定确实在本文件、且确实是函数"时成立:认不出来源形态 ⇒ 不报(宁漏不误),
  * 对象字面量 / 数组 / `styles.X` / StyleSheet 结果一律放过。归属与行内豁免口径与 F1/F2 同源。
  */
-export function findNamedFnStyleHits(text, registry) {
+function findNamedFnStyleHits(text, registry) {
   const hits = []
   const undetermined = []
   if (typeof text !== 'string') return { hits, undetermined: [{ reason: '内容取不到' }] }
@@ -305,8 +297,7 @@ export function findNamedFnStyleHits(text, registry) {
 
 const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
-
-export function analyze(face) {
+function analyze(face) {
   const interopSrc = readInteropSource(ROOT)
   const derived = deriveInteropSourceSafe(interopSrc)
   const registry = derived ?? new Set(FALLBACK_REGISTRY)

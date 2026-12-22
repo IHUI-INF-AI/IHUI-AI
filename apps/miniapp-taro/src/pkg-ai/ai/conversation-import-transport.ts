@@ -32,7 +32,7 @@ export const PARSE_URL = joinUrl(BASE_URL, '/user/conversation-import/parse')
 export const PARSE_TIMEOUT_MS = 120_000
 
 /** 选中的导出文件(tempFilePath 供上传,name 供后缀白名单与 commit 的 fileName) */
-export interface PickedImportFile {
+interface PickedImportFile {
   path: string
   name: string
   size: number

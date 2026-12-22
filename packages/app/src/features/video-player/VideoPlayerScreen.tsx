@@ -6,7 +6,7 @@ import { useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Check, Heart, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { VideoPlayerProgress, VideoPlayerScreenProps } from '../../types'
+import type { VideoPlayerScreenProps } from '../../types'
 
 import {
   ICON_SIZES,
@@ -28,7 +28,6 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { assertRequiredPort } from '../../host/ports'
 
 import { AppModal, Button, ProgressBar, ShareButton, Tappable, cardSurface } from '@ihui/ui-native'
-export type { VideoPlayerProgress, VideoPlayerScreenProps }
 
 /**
  * 可选缺省端口(2026-11-15 小程序薄壳化)。

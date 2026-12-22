@@ -50,14 +50,21 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { FACE_LABEL, Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  FACE_LABEL,
+  Undetermined,
+  assertRepoRoot,
+  gitRaw,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const SKIP_ENV_NAME = 'HUSKY_SKIP_V362_CONV_MOUNT'
+const SKIP_ENV_NAME = 'HUSKY_SKIP_V362_CONV_MOUNT'
 
 /** 证据面:只认端内生产代码里的装载证据(packages/ 里若将来复用同样算,故一起收)。 */
 const EVIDENCE_ROOTS = ['apps/', 'packages/']
@@ -78,7 +85,7 @@ const SELF_EXEMPT_BASENAMES = ['check-v3-62-conversation-mount.mjs']
  * 逐字判"的用例(T3/T3b/T4)只在 lane='ui' 上成立 —— 服务侧出口的装载证据在 Python 文件里,
  * 拿侧栏文本去判它会**恒红**。分道之后两条腿各自有真源码可判,不得合并成一条宽松判据。
  */
-export const MOUNT_EXITS = [
+const MOUNT_EXITS = [
   {
     lane: 'ui',
     symbol: 'filterConversationsByKeyword',
@@ -136,7 +143,7 @@ export const MOUNT_EXITS = [
  * `foo(` —— 自检 A3 就是拿这个形态把第一版判据咬红的(串里写 `filterConversationsByKeyword(`
  * 会被当成调用点)。两层遮罩方向不同、不得混用:W2 找 import 说明符**必须**看得见字符串。
  */
-export function maskNoise(text, { keepStrings = true, hashLineComments = false } = {}) {
+function maskNoise(text, { keepStrings = true, hashLineComments = false } = {}) {
   const out = []
   let state = 'code' // code | line | block | sq | dq | tpl
   let i = 0
@@ -205,7 +212,7 @@ export function maskNoise(text, { keepStrings = true, hashLineComments = false }
 }
 
 /** 测试面识别:mock/夹具不能当"生产装载"证据。 */
-export function isTestSurface(rel) {
+function isTestSurface(rel) {
   return (
     /(^|\/)(tests?|__tests__|e2e|spec)\//.test(rel) ||
     /\.(test|spec)\.[cm]?[jt]sx?$/.test(rel) ||
@@ -273,18 +280,16 @@ function grepCandidates(root, face, names) {
   return [...new Set(rows)].sort()
 }
 
-
 /** 生产面(非测试、非本门自身)的文件清单。 */
 function productionOnly(files) {
   return files.filter((p) => !isTestSurface(p) && !selfExempt(p))
 }
 
-
 /**
  * 定义行 / 类型位行**不算**调用点 —— 孤儿组件的自身声明不得给自己发合格证。
  * (实测:`export function ChatSearchBar({` 若被算成装载,本门对立项那一型直接失明。)
  */
-export function isDeclarationLine(line, symbol) {
+function isDeclarationLine(line, symbol) {
   const t = line.trim()
   if (!t) return false
   const esc = escapeForRe(symbol)
@@ -310,7 +315,7 @@ export function isDeclarationLine(line, symbol) {
 }
 
 /** 调用/渲染点:必须跟一个 `(`(函数式调用)或以 JSX 开标签出现(组件渲染)。 */
-export function isUseLine(line, symbol) {
+function isUseLine(line, symbol) {
   if (isDeclarationLine(line, symbol)) return false
   const esc = escapeForRe(symbol)
   // JSX 分支的 `(?:[\s/>]|$)` 不是多余的:多行属性写法下开标签就是**行尾**,
@@ -335,7 +340,7 @@ function useLineCount(maskedText, symbol) {
  * 同时产出两档遮蔽(串可见档给 W2/W3 找说明符,抹串档给 W1 找调用点)。
  * 合并前是两轮全仓 grep + 两轮 catBatch,实测单跑 23s —— 对 blocking 门太贵。
  */
-export function collectEvidence(root, face, patterns) {
+function collectEvidence(root, face, patterns) {
   const candidates = grepCandidates(root, face, patterns)
   const texts = readFaceShared(root, candidates, face)
   const loose = new Map()
@@ -359,7 +364,7 @@ export function collectEvidence(root, face, patterns) {
  * W1:每个登记出口符号必须真有**调用/渲染点**(自有定义文件也算 —— 侧栏的过滤helper
  * 就与它同文件被调;定义行本身不算)。
  */
-export function checkMountExits(root, face, ev) {
+function checkMountExits(root, face, ev) {
   const e =
     ev ??
     collectEvidence(
@@ -385,7 +390,7 @@ export function checkMountExits(root, face, ev) {
  * 如实登记该锚点的构造后果:默认档(判 HEAD 面)锚点与被审面同面 ⇒ "新增"位恒为 0,
  * 这一档的实际牙齿在 W0/W1;有牙的是 `--staged`(锚 HEAD、审索引)。
  */
-export function checkSidebarWiring(root, face, ctx) {
+function checkSidebarWiring(root, face, ctx) {
   const now = ctx
     ? { orphans: orphansFromFiles(ctx.sidebarFiles, ctx.ev), files: ctx.sidebarFiles }
     : orphanSidebarFiles(root, face)
@@ -396,7 +401,7 @@ export function checkSidebarWiring(root, face, ctx) {
 }
 
 /** 枚举某面 sidebar/ 的源文件(空面 ⇒ 判死,不记绿)。 */
-export function listSidebarFiles(root, face) {
+function listSidebarFiles(root, face) {
   const files = listFilesUnder(root, face, SIDEBAR_DIR).filter((p) => !isTestSurface(p))
   if (files.length === 0) {
     // 枚举到 0 个 = 判据失效的那一型(目录改名/搬走),绝不表现为 exit 0 的绿
@@ -423,7 +428,7 @@ function orphansFromFiles(files, ev) {
 }
 
 /** 抽出一份文件里所有 import/export-from/动态 import 的说明符尾段(不含扩展名)。 */
-export function importedTails(maskedText) {
+function importedTails(maskedText) {
   const tails = new Set()
   const re = /(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]/g
   for (const m of maskedText.matchAll(re)) {
@@ -470,7 +475,7 @@ function filePresentOnFace(root, face, file) {
  * 这条在**任何面**都有牙(包括默认 HEAD 档):实现被删或被改名而台账还写着它,
  * 是最安静的腐烂 —— W1 会因为"取不到候选内容"判无法判定或直接看不见,只有 W0 能点名。
  */
-export function checkRegistryFreshness(root, face) {
+function checkRegistryFreshness(root, face) {
   const missing = []
   for (const exit of MOUNT_EXITS) {
     if (!filePresentOnFace(root, face, exit.ownFile)) missing.push(exit)
@@ -482,7 +487,7 @@ export function checkRegistryFreshness(root, face) {
  * W3(--strict 才跑):components/ + hooks/ 全量孤儿普查。
  * 一次读满所有源文件、抽出 import 说明符集合,再按"自己的模块名有没有被引用"判。
  */
-export function auditOrphanFiles(root, face) {
+function auditOrphanFiles(root, face) {
   const all = productionOnly(AUDIT_DIRS.flatMap((dir) => listFilesUnder(root, face, dir))).filter(
     (p) => !p.startsWith(SIDEBAR_DIR),
   )
@@ -516,7 +521,7 @@ export function auditOrphanFiles(root, face) {
 
 // ==================== 运行 ====================
 
-export function runCheck({ root, face, strict }) {
+function runCheck({ root, face, strict }) {
   // 先确认"这棵树就是它自称的那仓":--root 指错目录时,门会对着一棵无关的仓报绿/报红
   assertRepoRoot(root, 'V3 #62 侧栏装载对账')
   const lines = []
@@ -640,7 +645,7 @@ function makeFixtureRepo(label, files) {
   return dir
 }
 
-export async function runSelfTest() {
+async function runSelfTest() {
   // 登记侧走全仓唯一共用出口 scripts/lib/selftest-registrant.mjs(thunk 族,消费循环求值)。
   // 旧本地写法 `results.push({ name, pass })` 裸存结论 —— 已由共用出口结构封死,用例调用一字不动。
   const { t: ok, report } = makeRegistrar()
@@ -873,7 +878,9 @@ export async function runSelfTest() {
   // 消费点:求值只发生在这里(共用出口的报告函数)。
   const { pass, fail, cases: results } = report()
   for (const r of results)
-    console.log(`${r.pass ? '✅' : '❌'} ${r.name}${r.got !== 'true' && r.got !== 'false' ? `  [${r.got}]` : ''}`)
+    console.log(
+      `${r.pass ? '✅' : '❌'} ${r.name}${r.got !== 'true' && r.got !== 'false' ? `  [${r.got}]` : ''}`,
+    )
   console.log(`--self-test: ${pass}/${results.length} 通过`)
   return fail === 0 ? 0 : 1
 }

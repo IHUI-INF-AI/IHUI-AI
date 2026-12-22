@@ -51,7 +51,6 @@ import {
 } from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
-export type { ArticleListItem, ArticleListScreenProps }
 
 /** 骨架屏卡片数量(模拟首屏可见区域的文章卡片数) */
 const SKELETON_COUNT = 5

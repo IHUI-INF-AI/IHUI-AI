@@ -6,9 +6,5 @@
  * 判定实现唯一在 @ihui/attendance-core(教育/人事共用);本文件只保留教育路由既有导入路径,
  * 禁止再写第二份判据。契约仍为 judgeStatus(input) → present/late/early/absent。
  */
-export type {
-  AttendanceStatus,
-  AttendanceJudgeInput,
-  AttendanceJudgeResult,
-} from '@ihui/attendance-core'
-export { hmOfLocalDate, judgeStatusDetailed, judgeStatus, __test__ } from '@ihui/attendance-core'
+
+export { hmOfLocalDate, judgeStatus, __test__ } from '@ihui/attendance-core'

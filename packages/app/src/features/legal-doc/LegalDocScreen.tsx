@@ -19,7 +19,7 @@ import { PageShell } from '../../components/PageShell'
 import { cardSurface } from '@ihui/ui-native'
 
 /** 法律文档/Props 类型 re-export(单一来源 @ihui/types) */
-export type { LegalDocSection, LegalDocScreenProps }
+export type { LegalDocSection }
 
 /** 标签组(web legal/supported-regions 的地区/支付/语言 chip 列表承载,Wave1 2026-10-26 扩展)。 */
 export interface LegalDocTagGroup {
@@ -36,7 +36,7 @@ export interface LegalDocTagGroup {
  * - intro:正文前导语卡;groups:标签组卡(sections 可为空数组);
  * - headerless:宿主(如 LegalDocsHubScreen)自绘页头时跳过内部 header,标题降级为文首卡标题。
  */
-export interface LegalDocScreenPropsEx extends Omit<LegalDocScreenProps, 'subtitle' | 'updatedAt'> {
+interface LegalDocScreenPropsEx extends Omit<LegalDocScreenProps, 'subtitle' | 'updatedAt'> {
   subtitle?: string
   updatedAt?: string
   updatedAtText?: string

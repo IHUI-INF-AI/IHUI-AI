@@ -31,7 +31,7 @@ import { batchExecFileSync, gitBinary } from './face-reader.mjs'
 import { parseLsFilesZ as parseLsEntriesZ } from './ls-files-z.js'
 
 /** 仓根由脚本自身位置推导,禁 `process.cwd()` 定根(AGENTS §15)。 */
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 /**
  * 派生 env 分两态(2026-11-04 修):
@@ -41,7 +41,7 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
  *     `GIT_INDEX_FILE`,否则 `update-index` 会直接写进共享索引 —— 绕开"复制→改副本→
  *     rename"整个结构(这条是首版实现里的真错,已由下面的 `stageEnv` 显式构造纠正)。
  */
-export function cleanGitEnv(baseEnv = process.env) {
+function cleanGitEnv(baseEnv = process.env) {
   const e = { ...baseEnv }
   delete e.GIT_INDEX_FILE
   delete e.GIT_DIR

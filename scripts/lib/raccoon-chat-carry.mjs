@@ -41,12 +41,12 @@ import { readJsonFileOrNull } from './script-utils.mjs'
 
 const require = createRequire(import.meta.url)
 
-export const RACCOON_PROFILE_DIR = '.office-raccoon'
-export const RACCOON_LEGACY_DIR = 'office-raccoon'
-export const RACCOON_MARKER = '.raccoon-lab-client.json'
+const RACCOON_PROFILE_DIR = '.office-raccoon'
+const RACCOON_LEGACY_DIR = 'office-raccoon'
+const RACCOON_MARKER = '.raccoon-lab-client.json'
 
 /** 安装面候选：当前机主在 C:\Apps\浣熊；兼容旧 D 盘安装与标准 Program Files */
-export function raccoonInstallCandidates(env = process.env) {
+function raccoonInstallCandidates(env = process.env) {
   return [
     env.ProgramFiles && path.join(env.ProgramFiles, '商汤小浣熊', '商汤小浣熊.exe'),
     env.ProgramFiles && path.join(env.ProgramFiles, 'Raccoon Work', 'Raccoon Work.exe'),
@@ -67,7 +67,7 @@ export function findRaccoonInstall(env = process.env) {
 }
 
 /** profile 根候选：新客户端 ~/.office-raccoon；旧安装 %APPDATA%/office-raccoon */
-export function raccoonProfileCandidates(env = process.env) {
+function raccoonProfileCandidates(env = process.env) {
   const home = String(env.USERPROFILE || env.HOME || '').trim()
   const appData = String(env.APPDATA || '').trim()
   return [
@@ -80,7 +80,7 @@ export function raccoonProfileCandidates(env = process.env) {
  * 正库候选。新客户端固定 user-data/local-chat.sqlite3；旧客户端/迁移期可能落在
  * profile 根或 Chromium 默认 userData，全部列出，找到哪个算哪个，不猜。
  */
-export function raccoonDbCandidates(env = process.env) {
+function raccoonDbCandidates(env = process.env) {
   const roots = raccoonProfileCandidates(env)
   const appData = String(env.APPDATA || '').trim()
   const localAppData = String(env.LOCALAPPDATA || '').trim()
@@ -101,7 +101,7 @@ export function raccoonDbCandidates(env = process.env) {
 }
 
 /** auth.json 候选：新客户端 profile/agent/config；旧客户端 box-agent */
-export function raccoonAuthCandidates(env = process.env) {
+function raccoonAuthCandidates(env = process.env) {
   const roots = raccoonProfileCandidates(env)
   const appData = String(env.APPDATA || '').trim()
   const out = []
@@ -118,7 +118,7 @@ export function raccoonAuthCandidates(env = process.env) {
 const readJson = readJsonFileOrNull
 
 /** 只读 auth.json 的账号身份（不输出 token） */
-export function readRaccoonAccount(env = process.env) {
+function readRaccoonAccount(env = process.env) {
   const file = firstExisting(raccoonAuthCandidates(env))
   if (!file) return { present: false, path: '', subject: '', identity: '' }
   const raw = readJson(file)
@@ -312,10 +312,4 @@ export function probeRaccoon({ env = process.env } = {}) {
   }
 }
 
-export const __test__ = {
-  raccoonInstallCandidates,
-  raccoonProfileCandidates,
-  raccoonDbCandidates,
-  raccoonAuthCandidates,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

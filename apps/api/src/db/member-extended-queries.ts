@@ -3,7 +3,6 @@ import { db } from './index.js';
 import { memberGroups, memberPosts, memberTags, memberTypes, companyTypes, type MemberGroup, type MemberPost, type MemberTag, type MemberType, type CompanyType } from '@ihui/database';
 import { asContainsTerm } from '../utils/like-escape.js';
 
-
 // =============================================================================
 // 会员分组 Groups
 // =============================================================================
@@ -45,7 +44,7 @@ export async function findGroupById(id: string): Promise<MemberGroup | undefined
   return rows[0]
 }
 
-export interface CreateGroupInput {
+interface CreateGroupInput {
   name: string
   description?: string | null
   sort?: number
@@ -93,7 +92,7 @@ export async function deleteGroup(id: string): Promise<MemberGroup | undefined> 
 // 会员岗位 Posts
 // =============================================================================
 
-export interface PostListQuery {
+interface PostListQuery {
   page?: number
   pageSize?: number
   status?: string
@@ -130,7 +129,7 @@ export async function findPostById(id: string): Promise<MemberPost | undefined> 
   return rows[0]
 }
 
-export interface CreatePostInput {
+interface CreatePostInput {
   name: string
   code?: string | null
   sort?: number
@@ -150,7 +149,7 @@ export async function createPost(data: CreatePostInput): Promise<MemberPost | un
   return rows[0]
 }
 
-export interface UpdatePostInput {
+interface UpdatePostInput {
   name?: string
   code?: string | null
   sort?: number
@@ -213,7 +212,7 @@ export async function findTagById(id: string): Promise<MemberTag | undefined> {
   return rows[0]
 }
 
-export interface CreateTagInput {
+interface CreateTagInput {
   name: string
   color?: string | null
   sort?: number
@@ -231,7 +230,7 @@ export async function createTag(data: CreateTagInput): Promise<MemberTag | undef
   return rows[0]
 }
 
-export interface UpdateTagInput {
+interface UpdateTagInput {
   name?: string
   color?: string | null
   sort?: number

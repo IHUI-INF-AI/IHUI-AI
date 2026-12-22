@@ -81,21 +81,19 @@
  * 退出码:0 = 无复活(或如实的空窗口/仅报数);1 = 判红;2 = **无法判定**。
  */
 import { readMarkerFile as readMarker } from './lib/merge-marker.mjs'
-export { readMarker }
+
 import { makeGitRaw } from './lib/scan-utils.mjs'
-import { faceFromArgvHead as faceFromArgv, faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
+import { faceFromArgvHead as faceFromArgv, chooseCommitRange } from './lib/scan-utils.mjs'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   Undetermined,
   assertRepoRoot,
   catBatch,
   catBatchOids,
-  gitRaw,
   readWorktreeFile,
   resolveRemoteHead,
-  selectFace,
 } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { commitExists } from './lib/git-query.mjs'
@@ -131,7 +129,7 @@ const git = makeGitRaw(ROOT, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER }
 
 /** 某提交有几个父。`rev-list --parents` 第一个 token 是提交**自己**,父从 index 1 起
  *  (取 slice(2) 会把第一父当自己 ⇒ 合并被误判成单父 ⇒ 整门恒绿;守门 100 自检第一轮就栽在这)。 */
-export function parentsFromLine(line) {
+function parentsFromLine(line) {
   return String(line || '')
     .trim()
     .split(/\s+/)
@@ -143,7 +141,7 @@ export function parentsFromLine(line) {
  * 窗口内的合并提交(一次 `rev-list --parents` 拿全,不逐枚派生 —— N 次派生是 §5b 记过的 fork 风暴)。
  * @returns {{merges:Array<{sha:string,parents:string[]}>,enumeration:'ok'|'failed',error:string|null}}
  */
-export function listMerges({ range = 'HEAD', window = DEFAULT_WINDOW, cwd = ROOT } = {}) {
+function listMerges({ range = 'HEAD', window = DEFAULT_WINDOW, cwd = ROOT } = {}) {
   try {
     const out = git(['rev-list', '--parents', '-n', String(window), range], cwd)
     const merges = []
@@ -160,13 +158,13 @@ export function listMerges({ range = 'HEAD', window = DEFAULT_WINDOW, cwd = ROOT
 
 /** 一枚多父合并拆成(本侧,对侧)配对:第一父恒为本侧,其余每一父各成一档
  *  (八爪合并逐对判,绝不"只看第二父"而把其余侧的复活放过)。 */
-export function pairsOf(merge) {
+function pairsOf(merge) {
   const ours = merge.parents[0]
   return merge.parents.slice(1).map((theirs) => ({ ours, theirs }))
 }
 
 /** 共同基底:`merge-base --all`;解析不出 ⇒ null 交调用方落未判定(不猜、不冒绿)。 */
-export function basesOf(ours, theirs, cwd = ROOT) {
+function basesOf(ours, theirs, cwd = ROOT) {
   try {
     return git(['merge-base', '--all', ours, theirs], cwd)
       .split(/\r?\n/)
@@ -178,7 +176,7 @@ export function basesOf(ours, theirs, cwd = ROOT) {
 }
 
 /** DR1 起点:本侧相对基底**删掉**的路径集合(一条 diff 同时给出「P ∈ tree(B)」与「P ∉ tree(ours)」)。 */
-export function deletedOnOurs(base, ours, cwd = ROOT) {
+function deletedOnOurs(base, ours, cwd = ROOT) {
   const out = git(['diff', '--diff-filter=D', '--name-only', '-z', `${base}..${ours}`], cwd)
   return out.split('\0').filter(Boolean)
 }
@@ -187,7 +185,7 @@ export function deletedOnOurs(base, ours, cwd = ROOT) {
  * DR2 起点:「对侧有而本侧没有」的路径集合。它同时包含"对侧独有的新增",所以后面还必须过两道闸:
  * 结果树里有它 ∧ 本侧历史上真有一笔删除。少了第二道就是踩进守门 100 的地盘(自检有反例)。
  */
-export function presentOnlyOnTheirs(ours, theirs, cwd = ROOT) {
+function presentOnlyOnTheirs(ours, theirs, cwd = ROOT) {
   const out = git(['diff', '--diff-filter=A', '--name-only', '-z', `${ours}..${theirs}`], cwd)
   return out.split('\0').filter(Boolean)
 }
@@ -391,7 +389,7 @@ export function classifyCandidate(c, { allowByPath, today }) {
  * 发一道红(AGENTS §12e/§12f:恒红门的唯一结局是逼人 `--no-verify`,连带废掉链上全部守门)。
  * 这不是"放松":同一条目的**过期/缺字段**在两个档都判红,所以它不可能变成永久免检。
  */
-export function decide({
+function decide({
   mergeRows,
   allowEntries,
   today,
@@ -464,10 +462,9 @@ export function decide({
  * 而它的价值恰是"上一轮写过、这一轮别重判";改判 HEAD/索引 ⇒ 台账永远为空 ⇒ 每轮重判已入库历史
  * ⇒ 一台恒红门(与守门 100 的 `readMarker` 同一课:三面分歧时取哪一面由**语义**决定)。
  */
-export function markerPath(root) {
+function markerPath(root) {
   return join(root, '.ihui-agent', 'state', 'merge-deletion-resurrection-audited.json')
 }
-export { commitExists }
 
 /**
  * 区间左端(纯函数,三态都能构造证明;联网才能走到的分支不可单测):
@@ -475,10 +472,10 @@ export { commitExists }
  *  残值一旦退化成"整条历史",本门就把已入库事故天天重判 ⇒ 恒红门;所以退路是"有界 + 去重",
  *  既不拿 fatal 当结论,也不干脆不判。
  */
-export const chooseRange = chooseCommitRange
+const chooseRange = chooseCommitRange
 
 /** 默认档口径:优先"未进 origin/main 的合并"。 */
-export function pendingScope(cwd = ROOT) {
+function pendingScope(cwd = ROOT) {
   let remote = ''
   try {
     const r = resolveRemoteHead('main', { root: cwd })
@@ -529,7 +526,7 @@ export function readAllowlist(root, face) {
  * 如实登记:本门判据面对象是**提交图**,`--staged` 改的是台账取面而不是提交图 —— 结论行会印出这一点,
  * 不得让"面=staged"被读成"整条判据都换了面"(把没判写成判过了,是本仓最高频失效型)。
  */
-export function runAudit(cwd = ROOT, face = 'head', opts = {}) {
+function runAudit(cwd = ROOT, face = 'head', opts = {}) {
   const today = opts.today ?? new Date().toISOString().slice(0, 10)
   const scope = opts.scope || pendingScope(cwd)
   const listed = listMerges({ range: scope.range, window: opts.limit ?? DEFAULT_WINDOW, cwd })
@@ -656,7 +653,6 @@ export function runAudit(cwd = ROOT, face = 'head', opts = {}) {
 
 /** 面旗(纯函数,构造面可证)。接 selectFace 只办两件必要的事:① `--staged` 不被静默忽略
  *  (它改台账取面);② 两面旗同给 = 自相矛盾 ⇒ 判死,绝不挑一面做出"看起来判过了"的绿。 */
-export { faceFromArgv }
 
 /**
  * 自检登记出口 —— **唯一**允许写"这条算不算过"的地方。
@@ -667,7 +663,6 @@ export { faceFromArgv }
  */
 import { makeAssert } from './lib/gate-assert.mjs'
 
-export { makeAssert }
 function selfTest() {
   // 夹具落点 = scripts/lib/scratch-dir.mjs 的 mkScratch(AGENTS §26 临时夹具唯一落点):本夹具要
   // 模拟"非 git 目录",落在仓库树内会让 rev-parse 向上逃逸到真仓;os.tmpdir() 在活进程里可能仍

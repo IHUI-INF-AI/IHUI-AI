@@ -38,7 +38,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 取材一律走共用判面层(守门 312 要求新门必接):git 二进制绝对路径、批量读、
 // 缓冲区不足抛错而不静默降级,这些易错点只在 lib/face-reader.mjs 里实现一次。
-import { catBatch, readWorktreeFile, readFaceMap } from './lib/face-reader.mjs'
+import { readFaceMap } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -64,7 +64,7 @@ function readFace(rel, face) {
  * @param {RegExp} name   动作名(带引号,捕获组 1)
  * @returns {string[]|null} 抽不到返回 null(不折成空数组冒充"零项")
  */
-export function extractActions(text, begin, isEnd, name) {
+function extractActions(text, begin, isEnd, name) {
   const lines = text.split(/\r?\n/)
   const start = lines.findIndex((l) => begin.test(l))
   if (start < 0) return null

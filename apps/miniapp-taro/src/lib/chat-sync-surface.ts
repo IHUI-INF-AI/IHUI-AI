@@ -18,8 +18,6 @@ import {
 } from '@ihui/shared/chat'
 import type { ChatSyncMessageSurface, ChatSyncRole } from '@ihui/types'
 
-export type { ChatSyncSurfaceMergePlan, ChatSyncSurfaceUpdate } from '@ihui/shared/chat'
-
 /** 页面行参与判据的最小面(其它展示字段由调用方保留) */
 export interface ChatSyncSurfaceRow extends SharedChatSyncSurfaceRow {
   role: ChatSyncRole

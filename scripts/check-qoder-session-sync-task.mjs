@@ -24,16 +24,15 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 /** 计划任务名(env 可覆盖,便于镜像测试与换名演练) */
-export const DEFAULT_TASK_NAME = 'IHUI-Qoder-Session-Sync'
+const DEFAULT_TASK_NAME = 'IHUI-Qoder-Session-Sync'
 /** 回灌日志落点(与 setup-qoder-session-sync-task.ps1 的默认 LogDir 一致) */
-export const DEFAULT_LOG_PATH = 'D:\\DevEnv\\logs\\qoder-session-sync.log'
+const DEFAULT_LOG_PATH = 'D:\\DevEnv\\logs\\qoder-session-sync.log'
 /** 每轮写入的 ASCII 分隔标记(定位"最后一轮"区段;无时间成分,避免区域格式) */
-export const RUN_MARKER = '=== RUN ==='
+const RUN_MARKER = '=== RUN ==='
 /** 日志新鲜度容差:默认按 3 个周期;周期解析不到时用 30 分钟 */
-export const DEFAULT_STALE_MS = 30 * 60 * 1000
 
 /** 解析计划任务 XML(ASCII 标签,与编码无关;中文描述不参与判读)。 */
-export function parseTaskXml(xml) {
+function parseTaskXml(xml) {
   const text = String(xml ?? '')
   const enabledRaw = /<Enabled>(true|false)<\/Enabled>/i.exec(text)?.[1]
   const intervalRaw = /<Interval>PT(\d+)M<\/Interval>/i.exec(text)?.[1]
@@ -60,7 +59,7 @@ export function parseTaskXml(xml) {
  * 取最后一轮的区段:优先按 RUN_MARKER 切;旧格式(无标记)退到最后 20 行。
  * `hasMarker=false` 时 verdict 只作参考(见 judgeDims 的 legacy 说明)。
  */
-export function splitLastRun(text) {
+function splitLastRun(text) {
   const raw = String(text ?? '')
   const idx = raw.lastIndexOf(RUN_MARKER)
   if (idx >= 0) return { hasMarker: true, segment: raw.slice(idx + RUN_MARKER.length) }
@@ -68,7 +67,7 @@ export function splitLastRun(text) {
 }
 
 /** 段内最后一个可解析的 JSON 汇总行(回灌脚本的 --json 产出)。 */
-export function parseLastJson(segment) {
+function parseLastJson(segment) {
   const lines = String(segment ?? '').split(/\r?\n/)
   for (let i = lines.length - 1; i >= 0; i -= 1) {
     const t = lines[i].trim()
@@ -83,7 +82,7 @@ export function parseLastJson(segment) {
 }
 
 /** 段内是否出现明确的失败标记(捕获失败/写库失败)。 */
-export function hasFailureMark(segment) {
+function hasFailureMark(segment) {
   return /❌|"ok":false|"failed":[1-9]/.test(String(segment ?? ''))
 }
 
@@ -91,7 +90,7 @@ export function hasFailureMark(segment) {
  * 判据主体(纯函数,镜像测试直接调)。入参全部由调用方现读,不做第二份取值。
  * @returns {Record<string,{verdict:'ok'|'breach'|'unjudged',reason?:string,reading?:string}>}
  */
-export function judgeDims({
+function judgeDims({
   taskQuery,
   xml,
   wrapperExists,
@@ -233,7 +232,7 @@ export function judgeDims({
 }
 
 /** 总体三态:breach > unjudged > ok。 */
-export function judgeOverall(dims) {
+function judgeOverall(dims) {
   const values = Object.values(dims ?? {}).map((d) => d?.verdict)
   if (values.includes('breach')) return 'breach'
   if (values.includes('unjudged')) return 'unjudged'
@@ -280,14 +279,14 @@ function readLogSegment(logPath, size) {
 }
 
 /** 取 `--flag value`(命令行优先;取不到返回 null,由上层回落到 env/默认)。 */
-export function argValue(argv, flag) {
+function argValue(argv, flag) {
   const i = argv.indexOf(flag)
   if (i < 0 || i + 1 >= argv.length) return null
   const v = String(argv[i + 1] ?? '').trim()
   return v && !v.startsWith('--') ? v : null
 }
 
-export async function main(argv) {
+async function main(argv) {
   const json = argv.includes('--json')
   // 命令行 > env > 默认:同一把尺子被 qoder / workbuddy 两条腿共用,判据零分叉
   const taskName =

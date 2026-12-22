@@ -85,7 +85,7 @@ import { listCustomRolesByOwner } from './subagents-extended-routes.js'
 
 type UnifiedAgentSource = 'registry' | 'workspace' | 'subagent-role'
 
-export interface UnifiedAgentItem {
+interface UnifiedAgentItem {
   id: string
   source: UnifiedAgentSource
   sourceLabel: string
@@ -140,7 +140,7 @@ interface UnifiedAgentCounts {
   total: number
 }
 
-export interface UnifiedAgentPayload {
+interface UnifiedAgentPayload {
   items: UnifiedAgentItem[]
   counts: UnifiedAgentCounts
 }

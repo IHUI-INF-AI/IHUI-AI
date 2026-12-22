@@ -87,12 +87,12 @@ const SELF_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(SELF_PATH), '..')
 
 /** 票面 JSON 的合法 schema(缺一项即 exit 2,不当通过)。 */
-export const TICKET_FIELDS = ['ticket', 'premises']
+const TICKET_FIELDS = ['ticket', 'premises']
 
 /** 单条前提的合法字段:`claim` 是声明,`probe` 是可重跑命令,`token`/`scope` 是它的可解析面。 */
-export const PREMISE_FIELDS = ['claim', 'probe', 'token']
+const PREMISE_FIELDS = ['claim', 'probe', 'token']
 
-export const CLAIM_KINDS = ['exists', 'absent']
+const CLAIM_KINDS = ['exists', 'absent']
 
 /**
  * 默认作用域 = **产品代码面**(票面那条判据问的是"我方产品代码里有没有等价物/真层在哪")。
@@ -105,14 +105,14 @@ export const CLAIM_KINDS = ['exists', 'absent']
  * 于是门读到了自己 —— 落地后同一命令的读数从 0 变成 12/2/6,正例当场翻绿。
  * **一道判"前提是否腐烂"的门,必须扫被审面而不是扫自己**:自指不是"要排除的例外",是判据的前提条件。
  */
-export const DEFAULT_SCOPE = ['apps', 'packages']
+const DEFAULT_SCOPE = ['apps', 'packages']
 
 /**
  * 强制排除:台账、代理工作区、**以及本门自身与它的镜像测试**。
  * 前两项防"派单者写下的标识自证存在";后一项防"门读到自己的反例素材"(见上)。
  * 无论 `--scope` 传了什么都追加(强制并集,不是覆盖)。
  */
-export const MANDATORY_EXCLUDES = [
+const MANDATORY_EXCLUDES = [
   ':(exclude)PROJECT_PLAN.md',
   ':(exclude).ihui-agent',
   ':(exclude)AGENTS.md',
@@ -135,7 +135,7 @@ export const MANDATORY_EXCLUDES = [
  * 可以在不 spawn git 的前提下被变异验证。方向对称:`exists`/`absent` 两个方向都只在一侧通过,
  * `claim` 不在 CLAIM_KINDS 里 ⇒ 判不出(不是通过)。
  */
-export function judgePremises(premises, readings) {
+function judgePremises(premises, readings) {
   const rows = []
   let rot = 0
   let undetermined = 0
@@ -194,7 +194,7 @@ export function judgePremises(premises, readings) {
  * 只认这一种命令形状 —— `git grep -c -F <token> HEAD -- <scope…>`:它是本仓既有的取证口径,
  * 本门不另造第二套"怎么算一次现读"(与 live-doc-edit.mjs 头注同一条纪律)。
  */
-export function parseProbe(probe) {
+function parseProbe(probe) {
   if (typeof probe !== 'string' || probe.trim() === '')
     return { ok: false, why: 'probe 缺失或不是字符串' }
   const m = probe
@@ -209,14 +209,14 @@ export function parseProbe(probe) {
 }
 
 /** 作用域 ∪ 台账排除项 —— 排除是强制的,调用方传什么都加(见头注"自指陷阱")。 */
-export function effectiveScope(scope) {
+function effectiveScope(scope) {
   const base = Array.isArray(scope) && scope.length > 0 ? scope.slice() : DEFAULT_SCOPE.slice()
   const out = base.filter((s) => !String(s).startsWith(':(exclude)'))
   return [...out, ...MANDATORY_EXCLUDES]
 }
 
 /** 读票面文件 + 判 schema。返回 `{ticket, premises}` 或 `{error}`。 */
-export function loadTicket(file) {
+function loadTicket(file) {
   if (!file) return { error: '缺 --ticket <票面 json 路径>' }
   let raw
   try {
@@ -263,7 +263,7 @@ export function loadTicket(file) {
  * `status` 三态(2026-10-08 起经 gitRaw 层派生,层把退出码带到 Undetermined.status):
  * 0 = 有命中、1 = **0 命中(判 Rotten 的主信号)**、其它 = 判不出。
  */
-export function readFace({ root, premises }) {
+function readFace({ root, premises }) {
   const byToken = new Map()
   for (const p of premises) if (!byToken.has(p.token)) byToken.set(p.token, p)
   const readings = []
@@ -296,7 +296,7 @@ export function readFace({ root, premises }) {
 }
 
 /** `git grep -c` 逐文件输出求和(`HEAD:path:N` 形式;无输出 = 0 命中)。 */
-export function sumHits(stdout) {
+function sumHits(stdout) {
   let total = 0
   for (const line of String(stdout ?? '').split(/\r?\n/)) {
     if (line.trim() === '') continue
@@ -308,7 +308,7 @@ export function sumHits(stdout) {
 }
 
 /** 判据的 CLI 出口:产物落盘 + 红字 + 结构化字段,退出码分档。 */
-export function report(ticket, head, scope, judged, outFile, writeOut) {
+function report(ticket, head, scope, judged, outFile, writeOut) {
   const payload = {
     kind: 'dispatch-premise-check',
     ticket,

@@ -10,7 +10,7 @@ import { Empty } from '@/components/common'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
-export interface PermissionItem {
+interface PermissionItem {
   id: string
   [k: string]: unknown
 }

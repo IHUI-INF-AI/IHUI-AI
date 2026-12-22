@@ -35,7 +35,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KEYS_TARGETS = ['web', 'mobile-rn', 'miniapp-taro', 'extension', 'shared', 'cli', 'api'];
 
 /** 构造预检步骤(纯函数,供 --self-test 断言覆盖范围) */
-export function buildSteps(t) {
+function buildSteps(t) {
   return [
     { label: '全端五语 parity', script: 'check-i18n-parity.mjs', args: [] },
     ...t.map((target) => ({
@@ -63,7 +63,7 @@ export function buildSteps(t) {
 }
 
 /** 生产构建净面必须存在的输入目录;缺一个就未判定,不得回落成"绿" */
-export const REQUIRED_DIRS = [
+const REQUIRED_DIRS = [
   'packages/i18n/messages',
   'apps/web',
   'apps/mobile-rn',

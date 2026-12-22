@@ -44,7 +44,7 @@ function platformLabelKey(platform: string): string {
 }
 
 /** 已知平台档(固定顺序渲染;未在档内的绑定归入「其他」区)。 */
-export const KNOWN_ACCOUNT_PLATFORMS = ['wechat', 'github', 'google'] as const
+const KNOWN_ACCOUNT_PLATFORMS = ['wechat', 'github', 'google'] as const
 
 /** 绑定行(平台注入;时间已格式化为 `createdAtText`)。 */
 export interface ConnectedAccountBinding {
@@ -60,7 +60,7 @@ export function accountPlatformLabel(t: TFunction, platform: string): string {
   return key ? t(key) : platform
 }
 
-export interface ConnectedAccountsScreenProps {
+interface ConnectedAccountsScreenProps {
   t: TFunction
   bindings: ConnectedAccountBinding[]
   loading: boolean
@@ -89,7 +89,7 @@ export interface ConnectedAccountsScreenProps {
   platformLabelOf?: (platform: string) => string
 }
 
-export interface ConnectedAccountsLabels {
+interface ConnectedAccountsLabels {
   title?: string
   subtitle?: string
   refresh?: string

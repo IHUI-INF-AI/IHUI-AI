@@ -120,7 +120,7 @@ export function kidOfKey(key: Uint8Array): string {
 }
 
 /** HKDF 域分离:同一主密钥派生互不通用的子密钥(salt 与 info 同取域标签)。 */
-export function deriveDomainKey(master: Uint8Array, info: string): Uint8Array {
+function deriveDomainKey(master: Uint8Array, info: string): Uint8Array {
   const label = Buffer.from(info, 'utf-8');
   return new Uint8Array(hkdfSync('sha256', master, label, label, VAULT_KEY_BYTES));
 }
@@ -278,7 +278,7 @@ interface DpapiOutcome {
 }
 
 /** PowerShell 候选引擎(命中即缓存)。绝不写死盘符:ProgramFiles/SystemRoot 取自 env。 */
-export function pwshCandidates(): string[] {
+function pwshCandidates(): string[] {
   const out = ['pwsh'];
   const programFiles = process.env.ProgramFiles || process.env['ProgramFiles(x86)'] || '';
   if (programFiles) out.push(path.posix.join(programFiles.replace(/\\/g, '/'), 'PowerShell/7/pwsh.exe'));

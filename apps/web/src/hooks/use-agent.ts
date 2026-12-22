@@ -9,7 +9,7 @@ import * as React from 'react'
 import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { fetchApi } from '@/lib/api'
 
-export interface Agent {
+interface Agent {
   id: string
   name: string
   avatar?: string

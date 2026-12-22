@@ -96,7 +96,7 @@ export function addedLines(diffText) {
  * 不静默丢弃:总数 / 生成块命中数 / 真代码差异数全部显式回传,contentLanded 只在真代码差异为 0 时成立。
  * 入参直接吃 git --name-only 的原始文本,run() 与 executeDeletes() 二次校验共用此函数,零复制实现。
  */
-export function splitStill(aText, bText) {
+function splitStill(aText, bText) {
   const as = new Set(
     String(aText ?? '')
       .split(/\r?\n/)
@@ -249,7 +249,7 @@ async function fetchAllOpenPrs(repoSlug, token) {
 }
 
 /** remote URL → owner/repo。四种实测形态:https://、git@ ssh、ssh://ssh.github.com:443/(带端口,2026-11-16 本机踩坑补)。 */
-export function slugFromUrl(rawUrl) {
+function slugFromUrl(rawUrl) {
   const s = String(rawUrl ?? '')
     .trim()
     .replace(/\/+$/, '')
@@ -308,7 +308,7 @@ function printHelp() {
   )
 }
 
-export async function run(argv = process.argv.slice(2), env = process.env) {
+async function run(argv = process.argv.slice(2), env = process.env) {
   const o = {
     repo: process.cwd(),
     remote: 'origin',
@@ -549,7 +549,7 @@ export async function run(argv = process.argv.slice(2), env = process.env) {
  * dry-run 只报数;--apply 才做二次权威 tip + 二次 open PR + 落地判据重跑 + 单轮上限 + 逐条留痕 + DELETE。
  * 绝不因为「报告里写着可弃」就跳过复验 —— 报告只是候选集,不是授权。
  */
-export async function executeDeletes(cands, o, token, slug, meta = {}) {
+async function executeDeletes(cands, o, token, slug, meta = {}) {
   if (!o.apply) {
     console.log(`[dry-run] 可弃 ${cands.length} 支,未删任何 ref。--apply 才会执行。`)
     return 0

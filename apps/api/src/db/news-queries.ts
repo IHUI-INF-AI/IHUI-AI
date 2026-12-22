@@ -609,7 +609,7 @@ export async function findStoryRelatedArticles(
     .limit(limit)
 }
 
-export interface NewsDeskStats {
+interface NewsDeskStats {
   totalArticles: number
   totalSources: number
   hotTopics: number

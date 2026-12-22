@@ -65,10 +65,10 @@ export const TENANT_RLS_TABLES = Object.freeze([
 ])
 
 /** 每张纳管表应有的策略后缀:`<表>_<suffix>`。 */
-export const REQUIRED_POLICY_SUFFIXES = Object.freeze(['tenant_select', 'tenant_insert', 'tenant_update', 'tenant_delete', 'bypass_rls'])
+const REQUIRED_POLICY_SUFFIXES = Object.freeze(['tenant_select', 'tenant_insert', 'tenant_update', 'tenant_delete', 'bypass_rls'])
 
 /** 允许的会话变量名 —— 这是本票要钉住的契约(不新增名字,不复活已死的 app.tenant_id)。 */
-export const ALLOWED_GUCS = Object.freeze(['app.user_id', 'app.bypass_rls'])
+const ALLOWED_GUCS = Object.freeze(['app.user_id', 'app.bypass_rls'])
 
 /** 策略里禁止出现的形态:管理员旁路靠会话变量 = 串号时会**放大**权限。 */
 const FORBIDDEN_ON_CODE_FACE = [
@@ -80,7 +80,7 @@ const FORBIDDEN_ON_CODE_FACE = [
 ]
 
 /** 剥掉行注释,只留代码面 —— 判据不能把散文当成 SQL(头注释里必须能写"不用 app.tenant_id")。 */
-export function stripLineComments(sql) {
+function stripLineComments(sql) {
   return sql
     .split(/\r?\n/)
     .filter((line) => !line.trimStart().startsWith('--'))
@@ -168,7 +168,7 @@ function parseHelperFunctions(codeSql) {
 const POLICY_RE = /CREATE\s+POLICY\s+"([a-z0-9_]+)"\s+ON\s+(?:public\.)?"([a-z0-9_]+)"/i
 
 /** 把语句面解析成结构化事实,供各条判据复用(同一遍解析,避免两处口径漂)。 */
-export function parsePolicies(codeSql) {
+function parsePolicies(codeSql) {
   /** @type {Array<Record<string, string | boolean | null>>} */
   const policies = []
   for (const stmt of splitStatements(codeSql)) {
@@ -203,7 +203,7 @@ function isShellClause(body) {
  * @param {string} journalJson _journal.json 正文
  * @returns {{problems: string[], notices: string[], facts: Record<string, number>, undetermined: string[]}}
  */
-export function checkTenantRlsMigration(migrationSql, journalJson) {
+function checkTenantRlsMigration(migrationSql, journalJson) {
   /** @type {string[]} */
   const problems = []
   /** @type {string[]} */

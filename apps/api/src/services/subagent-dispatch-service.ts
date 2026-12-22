@@ -259,7 +259,7 @@ const ALL_ROLES: SubagentRole[] = ['researcher', 'coder', 'reviewer', 'architect
  * 槽位释放后按「优先级 → 先来后到」出队。它不占槽位(不计入 isActiveDispatchStatus),
  * 但也不是终态:可被 cancel,重启后由 zset 原样恢复等待。
  */
-export type ExtendedDispatchStatus =
+type ExtendedDispatchStatus =
   DispatchStatus | 'preempted' | 'quota_exceeded' | 'interrupted' | 'queued'
 
 /**
@@ -295,7 +295,7 @@ export function isTerminalDispatchStatus(status: string): boolean {
 }
 
 /** 派单优先级(调度队列排序) */
-export type DispatchPriority = 'low' | 'normal' | 'high' | 'urgent'
+type DispatchPriority = 'low' | 'normal' | 'high' | 'urgent'
 
 /** 优先级 → 数值(zset score,数值越大越优先) */
 const PRIORITY_SCORE: Record<DispatchPriority, number> = {
@@ -306,7 +306,7 @@ const PRIORITY_SCORE: Record<DispatchPriority, number> = {
 }
 
 /** 资源配额(单 agent 级别) */
-export interface QuotaConfig {
+interface QuotaConfig {
   /** 单 agent 超时 ms(默认 300000 = 5 分钟) */
   timeoutMs: number
   /** 单 agent token 上限(默认 50000) */
@@ -316,14 +316,14 @@ export interface QuotaConfig {
 }
 
 /** DAG 节点 */
-export interface DagNode {
+interface DagNode {
   id: string
   agentRole: SubagentRole
   task: string
 }
 
 /** DAG 边 */
-export interface DagEdge {
+interface DagEdge {
   from: string
   to: string
   /** 条件表达式(如 "result.includes('success')"),为空 = 无条件 */
@@ -337,7 +337,7 @@ interface DagConfig {
 }
 
 /** 重试配置 */
-export interface RetryConfig {
+interface RetryConfig {
   /** 最大尝试次数(含首次,1=不重试,最大 3) */
   maxAttempts: number
   /** 重试间隔基数 ms(实际间隔 = delayMs * 2^(attempt-1)) */
@@ -454,7 +454,7 @@ interface WithCommunicationResult {
 }
 
 /** Checkpoint 条目 */
-export interface Checkpoint {
+interface Checkpoint {
   stepId: string
   agentRole: string
   status: 'ok' | 'failed' | 'quota_exceeded'
@@ -480,7 +480,7 @@ interface QueueEntry {
  * retriesUsed` 直接按此消费);API 只做聚合出口,不另立 `{dispatchId, quotas, agents[]}`
  * 这类同名字段不同形状的副本(2026-11-08 契约漂移收敛)。
  */
-export interface QuotaUsage {
+interface QuotaUsage {
   quota: QuotaConfig
   used: {
     elapsedMs: number
@@ -500,7 +500,7 @@ export interface DagVisualization {
 }
 
 /** 扩展拓扑节点(携带 dispatch 状态 + 资源统计 + 仲裁标记) */
-export interface RichTopologyNode extends TopologyNode {
+interface RichTopologyNode extends TopologyNode {
   dispatchStatus?: ExtendedDispatchStatus
   durationMs?: number
   tokenUsage?: number

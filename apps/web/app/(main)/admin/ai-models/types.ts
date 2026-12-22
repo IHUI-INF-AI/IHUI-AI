@@ -37,7 +37,7 @@ export interface ListData {
 
 export type TelemetryWindow = '1h' | '24h' | '7d'
 
-export interface ErrorBreakdown {
+interface ErrorBreakdown {
   auth: number
   rateLimit: number
   server: number
@@ -65,7 +65,7 @@ export interface TestResult {
 }
 
 /** 运行遥测:分钟桶(epoch ms)。 */
-export interface TelemetrySeriesPoint {
+interface TelemetrySeriesPoint {
   t: number
   calls: number
   tokens: number
@@ -180,7 +180,7 @@ export interface RecentAiModelCall {
   traceId: string | null
 }
 
-export interface AccountPoolSummary {
+interface AccountPoolSummary {
   providerCode: string
   total: number
   healthy: number
@@ -197,7 +197,7 @@ export interface AccountPoolSummary {
   lastUsedAt: string | null
 }
 
-export interface ConfigGovernance {
+interface ConfigGovernance {
   id: number
   name: string
   providerCode: string

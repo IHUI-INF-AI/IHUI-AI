@@ -45,8 +45,6 @@ import { Button, Refreshable } from '@ihui/ui-native'
  * 平台特定(导航 / API 调用)由 wrapper 通过 props 注入。
  */
 
-export type { NotificationListItem, NotificationListScreenProps, NotificationType }
-
 export function NotificationListScreen({
   t,
   items,

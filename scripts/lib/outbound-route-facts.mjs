@@ -40,15 +40,15 @@ export const SELF_HOSTS = [
 ]
 export const VERBS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options']
 export const INSTANCE = 'server|app|fastify|instance'
-export const GENERIC_CLIENT_RE = new RegExp(
+const GENERIC_CLIENT_RE = new RegExp(
   `(?:\\bfetch\\s*\\(|\\baxios\\s*\\.\\s*(?:${VERBS.join('|')})\\s*\\(|\\b(?:httpx|aiohttp|requests)\\s*\\.\\s*(?:${VERBS.join('|')}|request)\\s*\\(|\\b(?:client|session|self)\\s*\\.\\s*(?:${VERBS.join('|')}|request)\\s*\\(|\\.request\\s*\\()`,
 )
-export const SELF_URL_RE = new RegExp(
+const SELF_URL_RE = new RegExp(
   `^https?://(?:${SELF_HOSTS.map(escapeRe).join('|')})(?::\\d+)?(?:[/'"\`\\\\]|$)`,
 )
-export const ANY_URL_RE = /^https?:\/\//
-export const API_PATH_RE = /^\/api\/[^\s'"`]*$/
-export const EMPTY_SET = new Set()
+const ANY_URL_RE = /^https?:\/\//
+const API_PATH_RE = /^\/api\/[^\s'"`]*$/
+const EMPTY_SET = new Set()
 
 export function countOf(s, re) {
   return (s.match(re) || []).length
@@ -71,9 +71,6 @@ export function normalizePosix(p) {
  * 漏判只是退回除法旧行为,冒判才会咬人,故只在「前一个有效 token 是运算符/分隔符/关键字」时认定)。
  */
 /** `/` 处若是正则字面量,返回结尾 `/` 下标(字符类/转义跟踪,裸换行=未闭合 ⇒ -1 按除法) */
-
-
-
 
 /**
  * 两套语法各自成对:JS/TS 是 `//` + `/* *​/`,Python 是 `#` + 三引号 docstring。
@@ -266,13 +263,13 @@ export function deriveBaseNames(src, lang) {
 }
 
 /** 同行是否出现某 self base 标识符(`settings.api_service_url` / `config.AI_SERVICE_URL` 这类带前缀写法同视) */
-export function lineHasSelfBase(line, selfNames) {
+function lineHasSelfBase(line, selfNames) {
   for (const tok of selfNames)
     if (new RegExp(`(?:\\b|[.])${escapeRe(tok)}\\b`).test(line)) return tok
   return null
 }
 
-export function sliceBalanced(src, openIdx) {
+function sliceBalanced(src, openIdx) {
   if (openIdx < 0 || src[openIdx] !== '{') return ''
   let depth = 0
   for (let i = openIdx; i < src.length; i++) {
@@ -286,7 +283,7 @@ export function sliceBalanced(src, openIdx) {
 }
 
 /** 按缩进取 Python 函数体 */
-export function slicePyBlock(src, afterHeaderIdx) {
+function slicePyBlock(src, afterHeaderIdx) {
   const headerStart = src.lastIndexOf('\n', afterHeaderIdx) + 1
   const indent = (/^[\t ]*/.exec(src.slice(headerStart)) || [''])[0].length
   const body = []
@@ -301,7 +298,7 @@ export function slicePyBlock(src, afterHeaderIdx) {
   return body.join('\n')
 }
 
-export function pathParamName(params) {
+function pathParamName(params) {
   const m = /\b(path|url_path|urlPath|endpoint)\b/.exec(String(params))
   return m ? m[1] : null
 }
@@ -421,7 +418,7 @@ export function matchDeclared(decl, reg) {
 }
 
 /** 严格版段比较:注册侧的 '*' 要求声明侧同段也是动态段 */
-export function segsMatchStrict(declSegs, regSegs) {
+function segsMatchStrict(declSegs, regSegs) {
   if (declSegs.length !== regSegs.length) return false
   for (let i = 0; i < declSegs.length; i++) {
     const d = declSegs[i]
@@ -438,9 +435,9 @@ export function segsMatchStrict(declSegs, regSegs) {
 
 /* ------------------------------- 声明面 ------------------------------- */
 
-export const TABLE_NAME_RE =
+const TABLE_NAME_RE =
   /(_?[A-Z][A-Z0-9_]*(?:PATHS|ENDPOINTS|URLS|ROUTES)|\b[A-Za-z][\w]*(?:Paths|Endpoints|Urls|Routes))\b/
-export const REG_LINE_RE = new RegExp(
+const REG_LINE_RE = new RegExp(
   `(?:^\\s*@|\\.include_router\\s*\\(|\\.mount\\s*\\(|\\b(?:${INSTANCE})\\.(?:${VERBS.join('|')}|route|all|register)\\s*[<(]|\\bprefix\\s*[:=])`,
 )
 
@@ -494,7 +491,7 @@ export function isTableUsedForEgress(lines, tName, selfNames, wrappers) {
   return false
 }
 
-export function hasWrapperCall(line, wrappers) {
+function hasWrapperCall(line, wrappers) {
   for (const w of wrappers) if (new RegExp(`\\b${escapeRe(w)}\\s*[<(]`).test(line)) return true
   return false
 }
@@ -578,7 +575,7 @@ export function extractDeclarations(files, opts = {}) {
 }
 
 /** 插值段里出现"初值是第三方 URL"的名字 ⇒ 这是打外部厂商,不是本仓出站点 */
-export function hasExternalInterp(whole, externalNames) {
+function hasExternalInterp(whole, externalNames) {
   const interp = whole.match(/\$\{[^}]*\}|\{[^}]*\}/g) || []
   if (!interp.length) return false
   for (const seg of interp) {

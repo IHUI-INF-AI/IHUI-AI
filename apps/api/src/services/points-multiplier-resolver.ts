@@ -31,11 +31,8 @@ import { getActivePointsPromotionForModel } from './points-promotion-resolver.js
 
 /** 覆盖表构造/查找的纯实现住在 points-multiplier.ts,本层只做 IO 与缓存。 */
 export {
-  buildPointsMultiplierOverrideMap,
   lookupPointsMultiplierForProvider,
   lookupPointsMultiplierOverride,
-  normalizePointsModelId,
-  type PointsMultiplierOverrideRow,
 } from './points-multiplier.js'
 
 /** DB 覆盖表缓存时长;后台保存会主动失效,30s 只是兜底上限。 */

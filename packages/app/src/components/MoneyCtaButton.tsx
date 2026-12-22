@@ -28,9 +28,9 @@ import {
 } from '@ihui/design-tokens'
 import { Button, useReduceMotionEnabled } from '@ihui/ui-native'
 
-export type MoneyCtaTone = 'obsidian' | 'gold'
+type MoneyCtaTone = 'obsidian' | 'gold'
 
-export interface MoneyCtaButtonProps {
+interface MoneyCtaButtonProps {
   /** obsidian = 黑金充值主操作;gold = 金色会员/权益主操作 */
   tone: MoneyCtaTone
   title: string

@@ -94,7 +94,7 @@ function parseArgs(argv) {
 }
 
 /** 读取本地 .env 的键值（仅用于取 DATABASE_URL/PORT/JWT_SECRET，不打印内容）。 */
-export function parseDotenv(text) {
+function parseDotenv(text) {
   const out = {}
   for (const raw of String(text ?? '').split(/\r?\n/)) {
     const line = raw.trim()

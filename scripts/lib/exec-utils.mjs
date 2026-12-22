@@ -25,7 +25,7 @@ export function runTrimmedCommand(cmd, allowFailOrOpts = false) {
 }
 
 /** 同步执行文件并捕获 stdout；安全告警类脚本共用（显式三通道、64MB 缓冲）。 */
-export function runCapturedCommand(file, args, { cwd, timeoutMs } = {}) {
+function runCapturedCommand(file, args, { cwd, timeoutMs } = {}) {
   const r = execFileSync(file, args, {
     cwd,
     encoding: 'utf8',
@@ -38,7 +38,7 @@ export function runCapturedCommand(file, args, { cwd, timeoutMs } = {}) {
 }
 
 /** 同步运行 node 参数数组并合并 stdout/stderr 为逐行读数；一次性 QA 脚本共用。 */
-export function runNodeArgs(args, { cwd, timeoutMs = 120000 } = {}) {
+function runNodeArgs(args, { cwd, timeoutMs = 120000 } = {}) {
   const r = spawnSync('node', args, {
     windowsHide: true,
     encoding: 'utf8',

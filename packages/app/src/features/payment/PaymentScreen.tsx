@@ -23,7 +23,7 @@ import { CreditCard } from 'lucide-react-native'
 
 import { cardSurface, Button, OptionChip, Refreshable } from '@ihui/ui-native'
 /** 支付订单状态(字段对齐 mobile-rn PaymentScreen PaymentStatus) */
-export type PaymentOrderStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
+type PaymentOrderStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
 
 /** 支付订单项(平台注入,字段对齐 mobile-rn PaymentScreen PaymentOrder 子集) */
 export interface PaymentOrderItem {
@@ -42,7 +42,7 @@ export interface PaymentOrderItem {
 }
 
 /** PaymentScreen props(注入式:wrapper 保留 API 调用 + 微信支付) */
-export interface PaymentScreenProps {
+interface PaymentScreenProps {
   t: TFunction
   orders: PaymentOrderItem[]
   loading: boolean

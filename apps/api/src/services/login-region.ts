@@ -29,12 +29,12 @@ import { getGeoIpService } from './geoip.js'
 import { isLoopbackOrInternalIp } from '../utils/code-echo-guard.js'
 
 /** 登录呈现地区。值域即 HTTP 契约,前端只认这两个字面量,不再复算「哪个国家算国内」。 */
-export type LoginRegion = 'domestic' | 'overseas'
+type LoginRegion = 'domestic' | 'overseas'
 
 /** 判定来源,用于线上取证(哪一腿真在起作用);'undetermined' = 整链判不出。 */
 type LoginRegionSource = 'cf-ipcountry' | 'geoip' | 'undetermined'
 
-export interface LoginRegionVerdict {
+interface LoginRegionVerdict {
   region: LoginRegion | null
   source: LoginRegionSource
 }

@@ -62,7 +62,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SELF = 'scripts/check-enum-fallback-terminal.mjs'
 
 /** 初始态/可写档:未知值兜到这里 = 把已终态的账放回可写集合(判红)。 */
-export const INITIAL_TIERS = new Set([
+const INITIAL_TIERS = new Set([
   'pending',
   'pending_payment',
   'created',
@@ -90,7 +90,7 @@ export const INITIAL_TIERS = new Set([
 ])
 
 /** 终态/无副作用档:未知值兜到这里不再产生副作用(判绿)。 */
-export const TERMINAL_TIERS = new Set([
+const TERMINAL_TIERS = new Set([
   'completed',
   'complete',
   'finished',
@@ -163,7 +163,7 @@ function skipString(src, i) {
 }
 
 /** 注释→空格、字符串内容→\x00(引号保留),其余原样;与 src 等长。 */
-export function maskSource(src) {
+function maskSource(src) {
   const out = Array.from(src)
   const n = src.length
   let i = 0
@@ -535,7 +535,7 @@ function walk(dir, out) {
   }
 }
 
-export function collectFiles(paths) {
+function collectFiles(paths) {
   const files = []
   for (const p of paths) {
     const abs = resolve(p)
@@ -549,7 +549,7 @@ export function collectFiles(paths) {
  * 路径级过滤(git 面共用):与 walk 同一套规则 —— 隐藏段 / 构建目录 / 测试面 / `.d.ts` 都不进射程。
  * 抽成纯函数是为了让三面扫**同一批文件**:面换了,判据不许跟着换(换面只换"读哪一份内容")。
  */
-export function keepPath(rel) {
+function keepPath(rel) {
   for (const seg of rel.split('/')) {
     if (seg.startsWith('.') || SKIP_DIRS.has(seg)) return false
   }
@@ -684,7 +684,7 @@ const SELF_TEST_CASES = [
   },
 ]
 
-export function runSelfTest(log = console.log) {
+function runSelfTest(log = console.log) {
   let ok = true
   for (const c of SELF_TEST_CASES) {
     const r = scanSource('selftest.ts', c.src)

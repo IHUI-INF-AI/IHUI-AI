@@ -26,7 +26,7 @@ import {
 } from '@ihui/database'
 
 /** 锁实况(与 collab:lock 帧的 holderUserId/acquiredAt 同一形态) */
-export interface CollabLockState {
+interface CollabLockState {
   holderUserId: string
   /** ISO 8601 */
   acquiredAt: string

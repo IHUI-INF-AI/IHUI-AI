@@ -5,7 +5,7 @@
 import type { PlanDocument, PlanStep } from './index'
 
 /** 单步快照(只存对照所需的最小字段) */
-export interface PlanVersionStepSnapshot {
+interface PlanVersionStepSnapshot {
   id: string
   title: string
   description: string
@@ -44,7 +44,7 @@ export interface PlanVersionDiffSummary {
   unchanged: number
 }
 
-export interface PlanVersionDiffResult {
+interface PlanVersionDiffResult {
   fromVersion: number
   toVersion: number
   goalChanged: boolean
@@ -55,7 +55,7 @@ export interface PlanVersionDiffResult {
 
 export const PLAN_VERSION_STORAGE_PREFIX = 'ihui-plan-versions:'
 /** 单计划最多保留轮数,防止本地存储膨胀 */
-export const PLAN_VERSION_MAX_KEPT = 30
+const PLAN_VERSION_MAX_KEPT = 30
 
 export type PlanStructureLike = Pick<PlanDocument, 'goal' | 'scope' | 'constraints' | 'steps'>
 
@@ -93,7 +93,7 @@ export function snapshotPlan(
 }
 
 /** 结构签名:步骤增删改 + 目标/范围/约束变化都会改变签名 */
-export function signatureOf(plan: PlanStructureLike): string {
+function signatureOf(plan: PlanStructureLike): string {
   const normalized = {
     goal: plan.goal,
     scope: plan.scope,

@@ -25,7 +25,7 @@ import { badgeTextStyle, badgeBox, cardSurface, Button, Refreshable } from '@ihu
  */
 
 /** 发布任务展示项(结构对齐 @ihui/api-client PublishTask,wrapper 直接传入) */
-export interface PublishTaskItem {
+interface PublishTaskItem {
   id: number
   userId: string
   title: string
@@ -45,7 +45,7 @@ interface PublishStatsSummary {
   draft?: number
 }
 
-export interface PublishScreenProps {
+interface PublishScreenProps {
   t: TFunction
   tasks: PublishTaskItem[]
   /** 服务端统计(时间窗内全量任务,不受当前 50 条列表限制);null/undefined 时回退列表自算 */

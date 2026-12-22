@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
  * 守门脚本共享工具模块。
@@ -24,7 +23,6 @@
  *   node scripts/guardian-utils.mjs --help   打印帮助
  *   node scripts/guardian-utils.mjs          打印导出列表
  */
-import { execSync } from 'node:child_process'
 
 // === 颜色常量 ===
 const C = {
@@ -40,26 +38,11 @@ const C = {
 // === CLI 参数解析 ===
 
 /** 检查是否传入了 --staged 参数 */
-export function isStaged() {
-  return process.argv.includes('--staged')
-}
 
 /**
  * 解析 --target=xxx 参数(等号形式),返回 target 值或空字符串。
  * 优先解析 --target=xxx,其次解析 --target xxx(空格分隔形式)。
  */
-export function getTarget() {
-  for (const arg of process.argv) {
-    if (arg.startsWith('--target=')) {
-      return arg.slice('--target='.length)
-    }
-  }
-  const idx = process.argv.indexOf('--target')
-  if (idx !== -1 && idx + 1 < process.argv.length) {
-    return process.argv[idx + 1]
-  }
-  return ''
-}
 
 // === Git 操作 ===
 
@@ -67,69 +50,16 @@ export function getTarget() {
  * 获取 staged 文件列表。
  * @returns {string[]} 文件路径数组(相对路径),git 不可用时返回空数组
  */
-export function getStagedFiles() {
-  try {
-    const output = execSync('git diff --cached --name-only', {
-      encoding: 'utf8',
-      cwd: process.cwd(),
-      windowsHide: true,
-      // EBUSY 根治(errno -4082):本机会话里 Node 建子进程 stdin 管道确定性失败。
-      // `git diff` 不吃 stdin ⇒ stdio[0]='ignore'。
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    return output.split('\n').filter(Boolean)
-  } catch {
-    return []
-  }
-}
 
 /**
  * 获取 staged 文件列表(带 diff-filter)。
  * @param {string} filter - git diff-filter 字符串,如 'ACMR'
  * @returns {string[]} 文件路径数组
  */
-export function getStagedFilesFiltered(filter = 'ACMR') {
-  try {
-    const output = execSync(`git diff --cached --name-only --diff-filter=${filter}`, {
-      encoding: 'utf8',
-      cwd: process.cwd(),
-      windowsHide: true,
-      // 同上:`git diff` 不吃 stdin ⇒ stdio[0]='ignore'。
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    return output.split('\n').filter(Boolean)
-  } catch {
-    return []
-  }
-}
 
 // === 颜色输出 ===
 
-export function colorWarn(msg) {
-  console.warn(`${C.yellow}${msg}${C.reset}`)
-}
-
-export function colorError(msg) {
-  console.error(`${C.red}${msg}${C.reset}`)
-}
-
-export function colorSuccess(msg) {
-  console.log(`${C.green}${msg}${C.reset}`)
-}
-
-export function colorInfo(msg) {
-  console.log(`${C.cyan}${msg}${C.reset}`)
-}
-
 // === 退出码 ===
-
-export function exitFail(code = 1) {
-  process.exit(code)
-}
-
-export function exitPass(code = 0) {
-  process.exit(code)
-}
 
 // === Glob 模式过滤 ===
 
@@ -167,10 +97,6 @@ function globToRegex(pattern) {
  * @param {string[]} patterns - glob 模式数组(支持 * 单层和 ** 多层通配符,如 apps/web/ 下所有 .ts)
  * @returns {string[]} 匹配任一模式的文件
  */
-export function filterStagedByPatterns(files, patterns) {
-  const regexes = patterns.map(globToRegex)
-  return files.filter((f) => regexes.some((re) => re.test(f)))
-}
 
 // === Help / 直接运行 ===
 

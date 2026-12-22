@@ -145,7 +145,7 @@ function measure(dir, { maxDepth = 8, budget = 2000 } = {}) {
  *      `countScratchSegments` 这**一份**实现说了算,不在本门另写一遍名字比较)
  *   N2 scratch 根的直接子项出现 SECOND_ORDER_ROOT_NAME(§15b 盘级落点形状跟着夹具走)
  */
-export function scanScratchRoot(root, opts = {}) {
+function scanScratchRoot(root, opts = {}) {
   const maxDepth = Number(opts.maxDepth ?? DEFAULT_MAX_DEPTH)
   const envBudget = process.env.IHUI_SCRATCH_NEST_BUDGET
   const budgetFromEnv =
@@ -261,7 +261,7 @@ export function scanScratchRoot(root, opts = {}) {
  * 最后才在"看完了"的前提上分 ok / drift。
  * 已看到 drift 时不因 truncated 降级 —— 发现就是发现,但"没看完"仍要另行报出。
  */
-export function decide(res) {
+function decide(res) {
   if (!res || !res.rootExists || !res.rootIsDir) return 'undetermined'
   if (res.findings.length > 0) return 'drift'
   if (res.truncated || res.unreadable.length > 0) return 'undetermined'
@@ -274,13 +274,13 @@ export function decide(res) {
  * 「不把 drift/undetermined 折成绿」若只是散文,下一次有人想"顺手改回 0"时就没有东西挡它。
  * 是否阻断由 guardian 的 warn/blocking 档决定(本门注册为 warn,故 1/2 也不会拦提交)。
  */
-export function exitCodeFor(state) {
+function exitCodeFor(state) {
   if (state === 'ok') return 0
   if (state === 'drift') return 1
   return 2
 }
 
-export function formatLines(res, state) {
+function formatLines(res, state) {
   const out = []
   const limits = () => {
     out.push(

@@ -53,7 +53,7 @@ export interface SurfaceNode {
 }
 
 /** 对账差异:只描述"第几条、哪个维度不同",不试图修复 */
-export interface SurfaceDivergence {
+interface SurfaceDivergence {
   index: number
   reason: 'length' | 'role' | 'content' | 'tool-call-id' | 'tool-call-set'
   projected?: ChatMessage
@@ -188,38 +188,4 @@ export function surfaceToMessages(nodes: readonly SurfaceNode[]): ChatMessage[] 
  * 只报第一处差异的定位与维度,不尝试"合并/修复";调用方据此决定是否切主路径。
  * 返回空数组 = 两者逐条一致。
  */
-export function reconcileSurface(
-  projected: readonly SurfaceNode[],
-  live: readonly ChatMessage[],
-): SurfaceDivergence[] {
-  const messages = surfaceToMessages(projected)
-  const divergences: SurfaceDivergence[] = []
-  const common = Math.min(messages.length, live.length)
-  for (let index = 0; index < common; index += 1) {
-    const a = messages[index]
-    const b = live[index]
-    if (a === undefined || b === undefined) continue
-    if (a.role !== b.role) {
-      divergences.push({ index, reason: 'role', projected: a, live: b })
-      return divergences
-    }
-    if (a.content !== b.content) {
-      divergences.push({ index, reason: 'content', projected: a, live: b })
-      return divergences
-    }
-    if ((a.tool_call_id ?? '') !== (b.tool_call_id ?? '')) {
-      divergences.push({ index, reason: 'tool-call-id', projected: a, live: b })
-      return divergences
-    }
-    const aIds = (a.tool_calls ?? []).map((call) => call.id).join('\u0001')
-    const bIds = (b.tool_calls ?? []).map((call) => call.id).join('\u0001')
-    if (aIds !== bIds) {
-      divergences.push({ index, reason: 'tool-call-set', projected: a, live: b })
-      return divergences
-    }
-  }
-  if (messages.length !== live.length) {
-    divergences.push({ index: common, reason: 'length' })
-  }
-  return divergences
-}
+

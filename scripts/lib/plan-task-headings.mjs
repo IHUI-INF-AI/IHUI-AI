@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
- 
 /**
  * PROJECT_PLAN.md「已完成条目标题」的**单一提取实现**(2026-09-26 立,G-206 同族)。
  *
@@ -28,10 +27,10 @@
  */
 
 /** 已完成标记词表:标题里出现其一即承载"已完成"语义。T3 的普查与保护集共用这一份。 */
-export const COMPLETED_MARKERS = ['✅', '已完成']
+const COMPLETED_MARKERS = ['✅', '已完成']
 
 /** §1 条目粒度:只有 ## 与 ### 两级标题是"任务条目"层。h1/h4+/bullet 都不算(但必须报数)。 */
-export const ENTRY_HEADING_RE = /^#{2,3} /
+const ENTRY_HEADING_RE = /^#{2,3} /
 
 /** 行首 ATX 标题级别(1..6);非标题返回 0。 */
 export function headingLevel(line) {
@@ -40,7 +39,7 @@ export function headingLevel(line) {
 }
 
 /** 该标题行携带的已完成标记集(可能同时带 ✅ 与 已完成)。 */
-export function markersInHeading(line) {
+function markersInHeading(line) {
   return COMPLETED_MARKERS.filter((k) => line.includes(k))
 }
 
@@ -67,7 +66,7 @@ export function headingTitle(line) {
 }
 
 /** 条目正文里的完成日期:优先 `(` 后第一个 YYYY-MM-DD,退化到任意第一个(真实形态日期常在 ✅ 前)。 */
-export function extractEntryDate(line) {
+function extractEntryDate(line) {
   const m = /\((\d{4}-\d{2}-\d{2})/.exec(line) || /(\d{4}-\d{2}-\d{2})/.exec(line)
   return m ? m[1] : null
 }

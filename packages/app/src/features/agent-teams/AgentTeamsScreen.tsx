@@ -35,7 +35,7 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Button, cardSurface, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
-export type AgentTeamsDirection = 'out' | 'in' | 'system'
+type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
   id: string

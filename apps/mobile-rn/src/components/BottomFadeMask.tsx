@@ -26,7 +26,7 @@ import { EDGE_FADE_HEIGHT_PX, buildEdgeFadeStops } from '@ihui/shared/ui/bottom-
  * 几何与停点单一源:见 `@ihui/shared/ui/bottom-fade-spec`。
  */
 
-export interface BottomFadeMaskProps {
+interface BottomFadeMaskProps {
   /** 胶囊模式:遮罩底边距屏幕底的距离(px)= 胶囊悬浮量 + 胶囊高(即胶囊顶沿)。传入即贴胶囊四周 */
   offsetFromBottom?: number
   /**

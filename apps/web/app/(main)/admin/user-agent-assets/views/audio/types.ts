@@ -14,11 +14,6 @@ interface UserAgentAudio {
   updateAt: string | null
 }
 
-export interface ListData {
-  list: UserAgentAudio[]
-  total: number
-}
-
 export interface UserAgentAudioForm {
   uuid: string
   audioId: string

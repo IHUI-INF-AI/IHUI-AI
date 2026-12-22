@@ -7,8 +7,6 @@ import type { FormState } from './types'
 
 export const PAGE_SIZE = 10
 
-export const th = 'px-4 py-2.5 font-medium'
-
 export interface FieldConfig {
   key: string
   label: string

@@ -88,7 +88,7 @@ export function extractAbsPathTokens(command) {
  * 真实模板里有 `{promptFile}` 等占位,硬拼 `--version` 会把占位带进去。探针约定是
  * 「用同一入口与同一装载方式、跑一个必然立即返回的参数」,本仓 CLI 的契约是 `--version`。
  */
-export function runSessionSmoke(smokeCommand, repoRoot, opts = {}) {
+function runSessionSmoke(smokeCommand, repoRoot, opts = {}) {
   const timeoutMs = Number.isInteger(opts.timeoutMs) && opts.timeoutMs > 0 ? opts.timeoutMs : 20000
   const command = resolveSessionCommand(smokeCommand, repoRoot)
   if (command === null) {
@@ -319,7 +319,7 @@ export const UNDETERMINED_FAILURE_SIGNS = [
  * 才去扫签名,因为那些码本身只说"没成",没说"为什么没成"。
  * 签名命中而终态已定 ⇒ 收进 `diagnostics` 如实报出,不参与判定。
  */
-export const SESSION_EXIT_MEANINGS = Object.freeze({
+const SESSION_EXIT_MEANINGS = Object.freeze({
   0: 'ok',
   3: 'no-progress',
   130: 'cancelled',
@@ -337,7 +337,7 @@ export const SESSION_EXIT_MEANINGS = Object.freeze({
  * 再加长度上限把射程收在"一行系统报错":长篇正文里恰好以 `'xxx'` 开头的会话失败不被吞掉。
  * @param {string} text 合并后的 stderr(+stdout) 文本
  */
-export const LAUNCH_FAILURE_MAX_TEXT_CHARS = 600
+const LAUNCH_FAILURE_MAX_TEXT_CHARS = 600
 export function isLaunchFailureText(text) {
   const t = String(text ?? '').trim()
   if (!t || t.length > LAUNCH_FAILURE_MAX_TEXT_CHARS) return false
@@ -423,7 +423,7 @@ export function classifySessionFailure({ status, stderr, error, signal = null } 
 
 /** 会冤封好票的几型(被取消也算:它既不是票坏,也不是推进):都不该进票的连败计数。 */
 // 2026-12-13 补 stalled:会话模型端连续不动被看门狗杀掉,属施工级停滞,不是这张票干不动。
-export const NON_TICKET_FAILURE_KINDS = ['environment', 'transport', 'undetermined', 'cancelled', 'stalled']
+const NON_TICKET_FAILURE_KINDS = ['environment', 'transport', 'undetermined', 'cancelled', 'stalled']
 export function isNonTicketFailure(kind) {
   return NON_TICKET_FAILURE_KINDS.includes(kind)
 }

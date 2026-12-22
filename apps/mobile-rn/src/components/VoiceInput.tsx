@@ -37,7 +37,7 @@ import { ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 
-export interface VoiceInputProps extends VoiceInputMinimalProps {
+interface VoiceInputProps extends VoiceInputMinimalProps {
   /** STT 基址(缺省 VOICE_STT_BASE_URL = API_BASE_URL 同源反代;旧值 localhost:8803 已废) */
   aiServiceUrl?: string
   /** 语言提示(默认 zh) */

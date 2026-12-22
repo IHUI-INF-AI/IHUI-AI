@@ -116,7 +116,7 @@ interface LlmUpstreamModelView {
   contextLength?: number | null
 }
 
-export interface ByokProviderOption {
+interface ByokProviderOption {
   code: string
   name: string
   baseUrl: string
@@ -131,7 +131,7 @@ export type ByokVerifyState = 'idle' | 'verifying' | 'success' | 'failed' | 'una
  */
 type LlmPendingKey = string
 
-export interface LlmSettingsScreenProps {
+interface LlmSettingsScreenProps {
   t: (key: string, params?: Record<string, string | number>) => string
   colorScheme?: 'light' | 'dark'
   onBack: () => void

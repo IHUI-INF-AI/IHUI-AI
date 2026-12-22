@@ -42,12 +42,12 @@ const DEFAULT_LIMIT = 20
 const FIELD_SEP = '\x1f'
 const RECORD_SEP = '\x1e'
 
-export const RESULT_TAG = 'LESSON-DRAFT-RESULT'
-export const SELFTEST_TAG = 'LESSON-DRAFT-SELFTEST'
-export const WRITE_BACK = 'immutable-exempt-required'
+const RESULT_TAG = 'LESSON-DRAFT-RESULT'
+const SELFTEST_TAG = 'LESSON-DRAFT-SELFTEST'
+const WRITE_BACK = 'immutable-exempt-required'
 
 /** git 记录格式:**分隔符前置**(见 parseLogOutput 的注释)。 */
-export const LOG_FORMAT = `--format=%x1e%H%x1f%s%x1f%b%x1f`
+const LOG_FORMAT = `--format=%x1e%H%x1f%s%x1f%b%x1f`
 
 const USAGE = [
   '用法:node scripts/lesson-draft.mjs --since <ISO> [--out <file|dir>] [--json] [--limit N]',
@@ -62,7 +62,7 @@ const USAGE = [
  * 分隔符若写在结尾,路径就落进下一 chunk、本条 changedFiles 恒为空、下一条又被路径污染到
  * sha 校验失败而整条丢弃(G-14 接线实测:24h 内明明有提交却永远报 empty-interval)。
  */
-export function parseLogOutput(raw) {
+function parseLogOutput(raw) {
   const records = []
   for (const chunk of String(raw ?? '').split(RECORD_SEP)) {
     const text = chunk.replace(/^\n+/, '')
@@ -87,7 +87,7 @@ export function parseLogOutput(raw) {
 }
 
 /** 参数解析(不抛错、不退出;坏参数以 {error} 返回,由 main 定档)。 */
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const opts = {
     since: '',
     commit: '',
@@ -124,7 +124,7 @@ export function parseArgs(argv) {
 }
 
 /** ISO 单点时刻校验:只接受能解析成确定时刻的写法,相对时间("3 days ago")不接受(不可复现)。 */
-export function isIsoInstant(value) {
+function isIsoInstant(value) {
   const text = cleanInline(value)
   if (!/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(text)) {
     return false
@@ -132,12 +132,12 @@ export function isIsoInstant(value) {
   return Number.isFinite(Date.parse(text))
 }
 
-export function isShaLike(value) {
+function isShaLike(value) {
   return /^[0-9a-f]{4,40}$/i.test(cleanInline(value))
 }
 
 /** 读 git log(只读)。返回 {records} 或抛 Undetermined(取不到面就明确未判定,不回落空集)。 */
-export function readCommits({ since, commit, limit }) {
+function readCommits({ since, commit, limit }) {
   if (commit) {
     // gitRaw 在 utf8 下**直接返回字符串**(不是 {stdout});此前这里多取了一层 `.stdout`,
     // 于是 `--commit` 与 `--since` 两路都恒取到空集、永远报 empty-interval —— 器物造好却
@@ -159,7 +159,7 @@ function yamlQuote(value) {
 }
 
 /** 单条候选稿渲染(frontmatter + 三段式)。 */
-export function renderDraft({ draft, sha, generatedAt }) {
+function renderDraft({ draft, sha, generatedAt }) {
   const fm = [
     '---',
     `title: ${yamlQuote(draft.title)}`,
@@ -195,7 +195,7 @@ export function renderDraft({ draft, sha, generatedAt }) {
   return `${fm}\n${body}`
 }
 
-export function slugify(title) {
+function slugify(title) {
   const ascii = String(title ?? '')
     .toLowerCase()
     .replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-')
@@ -204,15 +204,15 @@ export function slugify(title) {
 }
 
 /** 文件名:有 sha 用 sha7 前缀(可回溯),无 sha(自检夹具)退到序号。 */
-export function draftFileName({ sha, title, index }) {
+function draftFileName({ sha, title, index }) {
   const prefix = sha ? sha.slice(0, 7) : `draft${String(index + 1).padStart(2, '0')}`
   return `${prefix}-${slugify(title)}.md`
 }
 
-export const buildResultLine = makeResultLineBuilder(RESULT_TAG)
+const buildResultLine = makeResultLineBuilder(RESULT_TAG)
 
 /** 把候选稿落盘:单条 ⇒ 该路径当文件;多条 ⇒ 该路径当目录。 */
-export function writeDrafts(drafts, out) {
+function writeDrafts(drafts, out) {
   if (!drafts.length || !out) return { written: [] }
   const asFile = drafts.length === 1 && extname(out) === '.md'
   if (asFile) {

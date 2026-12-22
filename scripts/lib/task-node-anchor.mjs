@@ -27,7 +27,7 @@
  * 只登记**在本机实测见过或上游公开布局**的那几族,不写通用 `/node_modules/`(那是依赖目录,
  * 不是解释器锚点;把它当禁语会让合法形态一律未判定)。
  */
-export const THIRD_PARTY_NODE_DIR_MARKERS = [
+const THIRD_PARTY_NODE_DIR_MARKERS = [
   '/.workbuddy/',
   '/.trae/',
   '/.trae-cn/',
@@ -50,7 +50,7 @@ const normalize = (p) => String(p ?? '').replace(/\\/g, '/').toLowerCase()
 const toNative = (p, platform) => (platform === 'win32' ? p.replace(/[\\/]+/g, '\\') : p)
 
 /** 路径是否落在第三方产品的私有目录里(锚点禁地)。 */
-export function isThirdPartyNodePath(p) {
+function isThirdPartyNodePath(p) {
   const n = normalize(p)
   if (!n) return false
   return THIRD_PARTY_NODE_DIR_MARKERS.some((marker) => n.includes(marker))

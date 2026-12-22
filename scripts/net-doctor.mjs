@@ -64,8 +64,8 @@ import {
   renderText,
 } from './lib/net-doctor-judges.mjs'
 
-export const ROOT = path.resolve(fileURLToPath(import.meta.url), '../..')
-export const REG_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'
+const ROOT = path.resolve(fileURLToPath(import.meta.url), '../..')
+const REG_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'
 const DOMESTIC_SITES = ['https://www.baidu.com', 'https://www.qq.com']
 const OVERSEAS_SITES = ['https://www.google.com', 'https://www.microsoft.com', 'https://github.com']
 function flag(name, dflt) {
@@ -203,7 +203,7 @@ function curlOne(target, proxy, timeoutMs, curlBin) {
   }
 }
 
-export async function collect(opts = {}, deps = {}) {
+async function collect(opts = {}, deps = {}) {
   const timeoutMs = opts.timeoutMs
   const undetermined = []
   const note = (dim, reason) => undetermined.push({ dim, reason })
@@ -440,7 +440,7 @@ export async function collect(opts = {}, deps = {}) {
   }
 }
 
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = (name, cond) => cases.push({ name, pass: cond === true, got: cond })
   t('parseRegQuery 认 0x1 为开', parseRegQuery('ProxyEnable REG_DWORD 0x1').enable === true)

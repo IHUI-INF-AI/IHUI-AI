@@ -34,7 +34,7 @@ import {
 } from '@ihui/types'
 import { formatDateTimeFields } from './format'
 
-export type { MemoryListQuery, MemoryListResponse, MemoryCreateInput, MemoryDeleteResponse }
+export type { MemoryCreateInput }
 
 // === UI 常量 ===
 

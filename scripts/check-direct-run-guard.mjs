@@ -119,13 +119,13 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const SELF = 'scripts/check-direct-run-guard.mjs'
-export const LEDGER_FILE = 'scripts/data/direct-run-guard-exemptions.json'
+const SELF = 'scripts/check-direct-run-guard.mjs'
+const LEDGER_FILE = 'scripts/data/direct-run-guard-exemptions.json'
 /** 射程:`scripts/` 下所有 `.mjs` 工具脚本,但**不含 `scripts/tests/`**(测试是 import 的一方,不是 CLI 入口)。 */
-export const SCOPE_DIR = 'scripts'
-export const TEST_DIR = 'scripts/tests/'
+const SCOPE_DIR = 'scripts'
+const TEST_DIR = 'scripts/tests/'
 /** 超过这个体量不切顶层语句 ⇒ 落"未判定"点名(现读射程内最大约 4 万字符,留一个数量级的余量)。 */
-export const MAX_FILE_CHARS = 512 * 1024
+const MAX_FILE_CHARS = 512 * 1024
 const GIT_TIMEOUT = 120_000
 /** 只报清单/计数时的截断,免得 `--json` 把几百条路径灌进 stdout。 */
 const LIST_CAP = 40
@@ -139,7 +139,7 @@ const C = {
 }
 
 /** 三种入口守卫形态(并集)。名字写给报告读,正则写给判据读。 */
-export const GUARD_FORMS = [
+const GUARD_FORMS = [
   {
     name: 'isDirectRun 标识符',
     re: /(?:^|[^.\w$])isDirectRun\b/,
@@ -155,13 +155,13 @@ export const GUARD_FORMS = [
 ]
 
 /** 顶层裸 main 调用的四种书写形态(§22d 点了前两种,`await`/分号形是本仓现存写法)。 */
-export const BARE_MAIN_RE = /^(?:await\s+|void\s+)?main\s*\(/
+const BARE_MAIN_RE = /^(?:await\s+|void\s+)?main\s*\(/
 /** `main` 定义的两种形态(用来分"无 CLI 入口"与"守卫写全了")。 */
-export const MAIN_DEFINED_RE =
+const MAIN_DEFINED_RE =
   /(?:^|[^.\w$])(?:async\s+)?function\s+main\s*\(|(?:^|[^.\w$])(?:const|let|var)\s+main\s*=/
 const CONTROL_KW = ['if', 'for', 'while', 'do', 'switch', 'try', 'catch', 'finally', 'else']
 
-export function inScope(rel) {
+function inScope(rel) {
   return (
     typeof rel === 'string' &&
     rel.startsWith(SCOPE_DIR + '/') &&
@@ -170,7 +170,7 @@ export function inScope(rel) {
   )
 }
 
-export function guardFormsOf(masked) {
+function guardFormsOf(masked) {
   if (typeof masked !== 'string') return []
   return GUARD_FORMS.filter((f) => f.re.test(masked)).map((f) => f.name)
 }
@@ -188,7 +188,7 @@ export function guardFormsOf(masked) {
  *
  * @returns {{calls:Array<{line:number,text:string}>,error:string|null}}
  */
-export function topLevelMainCalls(src) {
+function topLevelMainCalls(src) {
   const out = { calls: [], error: null }
   if (typeof src !== 'string' || src.length === 0) return out
   const n = src.length
@@ -331,7 +331,7 @@ export function topLevelMainCalls(src) {
  * ⚠ 放宽的只有"能不能切",不是"切出来判什么":注释与字符串在**两档里都被抹平**,
  * 所以"守卫只写在注释/字符串里"在任何一档都不可能被读成放过(--self-test ST8/ST9/ST10 钉住)。
  */
-export const MASK_PROJECTIONS = [
+const MASK_PROJECTIONS = [
   { name: '注释+字符串+正则体', mask: maskCommentsStringsAndRegex },
   { name: '注释+字符串(正则档关)', mask: maskCommentsAndStrings },
 ]
@@ -389,7 +389,7 @@ export function judgeSource(rel, src) {
 }
 
 /** 台账解析(纯函数)。整份坏掉 ⇒ `broken`(exit 2);条目字段不齐 ⇒ 该条判红而不是丢掉。 */
-export function readLedger(raw) {
+function readLedger(raw) {
   if (raw === null || raw === undefined) return { entries: [], absent: true, broken: null }
   let parsed
   try {
@@ -429,7 +429,7 @@ export function readLedger(raw) {
  *  - 台账三红:缺字段/坏日期、过期、腐烂(登记了而本面没有该文件的命中)。
  *  - 台账整份缺席 ⇒ `ledgerAbsent`(按零豁免判并大声报,绝不折成"通过")。
  */
-export function decide({ judged, anchor, ledger, today, face }) {
+function decide({ judged, anchor, ledger, today, face }) {
   const byPath = new Map()
   for (const e of ledger.entries) if (!e.broken) byPath.set(e.path, e)
   const violations = []
@@ -474,7 +474,7 @@ export function decide({ judged, anchor, ledger, today, face }) {
  * 枚举(只用 `gitRaw`,且只做**清单**:不读 blob)。清单与内容同面同轮 ⇒ 见 `readFace`。
  * 索引档用 `ls-files -c`(索引面路径集),HEAD 档用 `ls-tree … HEAD`(HEAD 树路径集)。
  */
-export function listInScope(root, face) {
+function listInScope(root, face) {
   const args =
     face === 'staged'
       ? ['ls-files', '-c', '--', SCOPE_DIR]
@@ -487,7 +487,7 @@ export function listInScope(root, face) {
 }
 
 /** 一轮取材:清单与正文同面(`HEAD:<path>` / `:<path>`),worktree 档走层的磁盘入口。 */
-export function readFace(root, face, files) {
+function readFace(root, face, files) {
   if (face === 'worktree')
     return files.map((rel) => ({ rel, src: readWorktreeFile(root, rel), spec: rel }))
   const pre = face === 'staged' ? ':' : 'HEAD:'
@@ -509,12 +509,12 @@ function readLedgerFromFace(root, face) {
  * 单父面下 `newOccurrences` 的计数恰好等于 `max(0, 结果命中数 − 父命中数)`,
  * 于是有效锚点 = HEAD 命中数,与旧行为一致。
  */
-export function hitKeys(judged) {
+function hitKeys(judged) {
   return (judged && Array.isArray(judged.hits) ? judged.hits : []).map((_, i) => `hit\u0000${i}`)
 }
 
 /** 合并感知锚点:结果读数 − 本次真正新增数(结果面有、每一枚父提交都没有)。 */
-export function anchorFromParents({ result, parents }) {
+function anchorFromParents({ result, parents }) {
   const keys = hitKeys(result)
   const fresh = newOccurrences(keys, (parents || []).map(hitKeys)).length
   return effectiveAnchorCount(keys.length, fresh)
@@ -524,7 +524,7 @@ export function anchorFromParents({ result, parents }) {
  * 一面的完整判定。取不到面(清单/正文/台账任一派生失败)一律**抛** `Undetermined`,
  * 由 `main` 折成 exit 2 —— 不回落另一个面,也不记绿。
  */
-export function analyze({ face = 'head', root = ROOT } = {}) {
+function analyze({ face = 'head', root = ROOT } = {}) {
   const top = assertRepoRoot(root, 'direct-run-guard 的判定根')
   const files = listInScope(top, face)
   const rows = readFace(top, face, files)
@@ -578,7 +578,7 @@ export function analyze({ face = 'head', root = ROOT } = {}) {
  * 空枚举/失明判定(纯函数):射程内没枚举到文件、或枚举到了却一个候选都判不出来,
  * 两种都只能读成"尺子没在工作",不能记绿 ⇒ `dead`。
  */
-export function enumerationVerdict({ listed, candidates }) {
+function enumerationVerdict({ listed, candidates }) {
   if (!Number.isFinite(listed) || listed === 0) return 'dead:射程内枚举到 0 个 .mjs'
   if (!Number.isFinite(candidates) || candidates === 0)
     return `dead:枚举到 ${listed} 个文件却判出 0 个候选`
@@ -592,7 +592,7 @@ export function enumerationVerdict({ listed, candidates }) {
  * `triggers` 只回答"有没有声明 stagedTriggers"(取不到暂存清单时 `guardian-triggers.mjs` 保守判"触及",
  * 而**空清单在那一层当场抛错** —— 所以这一格只认"在不在",不认内容;内容是前缀语义不是正则)。
  */
-export function wiringState(runnerText, script = 'check-direct-run-guard.mjs') {
+function wiringState(runnerText, script = 'check-direct-run-guard.mjs') {
   if (typeof runnerText !== 'string') return { wired: false, reason: 'runner 取不到' }
   const at = runnerText.indexOf(`script: '${script}'`)
   if (at < 0) return { wired: false, reason: '注册块不在 runner 面 ⇒ 未接线' }
@@ -609,7 +609,7 @@ export function wiringState(runnerText, script = 'check-direct-run-guard.mjs') {
 // ───────────────────────────── 自检 ─────────────────────────────
 
 /** 成对构造面:每条判据都同时给"必须命中"与"必须放过"两侧,放宽判据会当场红在一侧。 */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = makeStrictCondCaseCollector(cases)
   const J = judgeSource
@@ -920,7 +920,7 @@ export function selfTest() {
   }
 }
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--self-test')) {
     const r = selfTest()
     for (const c of r.failed)

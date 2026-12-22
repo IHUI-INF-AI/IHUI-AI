@@ -41,7 +41,7 @@ const STATE_FILE = join(STATE_DIR, 'index-unmerged-state.json')
 const DEFAULT_STALE_MIN = Number(process.env.IHUI_INDEX_UNMERGED_STALE_MIN || 15)
 
 /** ls-files -u 原始输出 → 去重路径集合。兼容 -z(NUL 分隔)与默认换行;记录内 mode sha stage\tpath。 */
-export function parseUnmergedPaths(raw) {
+function parseUnmergedPaths(raw) {
   const text = String(raw ?? '')
   const parts = text.includes('\0') ? text.split('\0') : text.split('\n')
   const out = []
@@ -56,7 +56,7 @@ export function parseUnmergedPaths(raw) {
 
 /** 路径集合 → 稳定指纹(先排序:身份必须与枚举序无关,否则同批条目换序即被误判新现场、
  *  firstSeen 永远重置,烂尾到不了 stale 档)。集合一变即新现场。 */
-export function unmergedKey(paths) {
+function unmergedKey(paths) {
   const list = [...(Array.isArray(paths) ? paths : [])].sort()
   return createHash('sha1').update(list.join('\n')).digest('hex').slice(0, 16)
 }
@@ -67,7 +67,7 @@ export function unmergedKey(paths) {
  *   fresh   有条目,且(key 与状态不符 → 视为新现场,重置 firstSeen=now)| 未超龄
  *   stale   同 key 持续且超龄
  */
-export function classifyUnmerged({ paths, state, now, staleMin = DEFAULT_STALE_MIN }) {
+function classifyUnmerged({ paths, state, now, staleMin = DEFAULT_STALE_MIN }) {
   const list = Array.isArray(paths) ? paths : []
   if (list.length === 0) return { overall: 'clean', nextState: null }
   const key = unmergedKey(list)
@@ -113,7 +113,7 @@ function writeState(next, logger) {
   }
 }
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   const asJson = argv.includes('--json')
   const log = (s) => {
     if (!asJson) console.log(s)

@@ -21,7 +21,7 @@ import { defaultBaselinePath, listRepoFiles, readText, redactSnippet, runScanCli
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..', '..')
 
-export const CLIENT_RULES = Object.freeze([
+const CLIENT_RULES = Object.freeze([
   { id: 'tauri-global-api', severity: 'high', re: /"withGlobalTauri"\s*:\s*true/, message: 'Tauri 把全部 API 挂到 window（任何 XSS 都能调原生能力）' },
   { id: 'tauri-csp-missing', severity: 'critical', re: /"csp"\s*:\s*(?:null|"")\s*,?/, message: 'Tauri CSP 被清空（WebView 无脚本来源限制）' },
   { id: 'tauri-csp-eval', severity: 'high', re: /'unsafe-eval'/, message: 'CSP 允许 unsafe-eval（动态代码执行）' },
@@ -84,5 +84,4 @@ function main() {
 const IS_MAIN = process.argv[1] && process.argv[1].endsWith('check-client-hardening.mjs')
 if (IS_MAIN) process.exit(main())
 
-export const __test__ = { CLIENT_RULES }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

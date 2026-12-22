@@ -31,10 +31,6 @@ export function prevPeriod(period: string): string {
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
 }
 
-export function nextPeriodOf(period: string): string {
-  return nextPeriod(period)
-}
-
 /** 期间最后一天(YYYY-MM 的第 N 天),用于系统生成的结转凭证日期 */
 export function lastDayOf(period: string): string {
   assertPeriod(period)

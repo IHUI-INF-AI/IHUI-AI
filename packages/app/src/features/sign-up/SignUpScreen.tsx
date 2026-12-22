@@ -42,13 +42,13 @@ export interface SignUpRowView {
 }
 
 /** 词条覆盖槽(2026-12-06 Web 收编):Web 这页文案在 user.sign-up.*, 移动端在 signUpPage.* */
-export interface SignUpScreenLabels {
+interface SignUpScreenLabels {
   title?: string
   loading?: string
   empty?: string
 }
 
-export interface SignUpScreenProps {
+interface SignUpScreenProps {
   t: TFunction
   colorScheme: AppThemeMode
   onBack: () => void

@@ -15,7 +15,6 @@ import { PageShell } from '../../components/PageShell'
 import { Loading, Refreshable, cardSurface } from '@ihui/ui-native'
 import { formatZhihui } from '@ihui/shared/utils/format'
 /** 积分历史/Props 类型 re-export(单一来源 @ihui/types) */
-export type { PointHistoryItem, PointHistoryScreenProps }
 
 /**
  * 积分历史共享屏 — props 注入式跨端组件

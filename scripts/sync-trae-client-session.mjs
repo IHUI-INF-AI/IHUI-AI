@@ -34,7 +34,7 @@ const API_DIR = path.join(ROOT, 'apps', 'api')
 const SYNC_TS = path.join(API_DIR, 'scripts', 'relay-trae-session-sync.ts')
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-export const parseArgs = parseSyncSessionArgs
+const parseArgs = parseSyncSessionArgs
 
 /**
  * 本机 Trae 客户端此刻在不在跑(2026-10-31 永久保活档配套)。
@@ -58,13 +58,13 @@ export function probeClientActive(env = process.env) {
 }
 
 /** 探测三态 → 心跳时刻(取不到时刻的调用方传 ''/null 即「不写心跳」) */
-export function heartbeatOf(clientActive, nowIso) {
+function heartbeatOf(clientActive, nowIso) {
   if (clientActive === false) return null
   return typeof nowIso === 'string' && nowIso ? nowIso : null
 }
 
 /** 提取结果 → 同步脚本的 stdin 载荷(纯函数,测试锁形状;绝不带凭据以外的东西) */
-export function buildPayload(extracted, heartbeatAt = null) {
+function buildPayload(extracted, heartbeatAt = null) {
   const accounts = (Array.isArray(extracted?.accounts) ? extracted.accounts : []).map((a) => ({
     uid: a.uid,
     token: a.token,
@@ -93,8 +93,6 @@ export function buildPayload(extracted, heartbeatAt = null) {
     ...(heartbeatAt ? { clientActiveAt: heartbeatAt } : {}),
   }
 }
-
-
 
 async function main(argv) {
   const parsed = parseArgs(argv)

@@ -55,7 +55,7 @@ export function subsetMissing(haveRoots, keys, rnPack) {
 }
 
 /** packages/app 桶口:名字 → 特性文件(仓库相对)。星号再导出单独记,遇到就整支入图。 */
-export function buildBarrelMap(readFile, barrelRel = 'packages/app/src/index.ts', readBatch = null, has = null) {
+function buildBarrelMap(readFile, barrelRel = 'packages/app/src/index.ts', readBatch = null, has = null) {
   const ts = loadTypeScript()
   const text = readFile(barrelRel) ?? ''
   const named = new Map()
@@ -118,7 +118,7 @@ export function buildBarrelMap(readFile, barrelRel = 'packages/app/src/index.ts'
  * 从"承载页清单"算出可达文件集与可达键集。
  * carriers = [{rel, text}](小程序端 import 了 @rn-shells/* 或 @ihui/rn-app/* 的那些页)。
  */
-export function carriedKeys({ carriers, readFile: readFileRaw = null, readBatch: readBatchRaw = null, resolveRel, mpSrc = 'apps/miniapp-taro/src', has = null }) {
+function carriedKeys({ carriers, readFile: readFileRaw = null, readBatch: readBatchRaw = null, resolveRel, mpSrc = 'apps/miniapp-taro/src', has = null }) {
   // 注入进来的读取器可能是"门/生成器那把面尺"—— 它们对目录、对特殊文件是**抛错**的
   // (readWorktreeFile 遇 EISDIR 抛 Undetermined)。闭包解析本来就要反复探路,
   // 所以这里统一折算成 null:取不到正文 = 这一支不走,而不是整轮崩。
@@ -218,7 +218,7 @@ export function normalizeRepoRel(rel) {
 }
 
 /** 带扩展名的说明符(如 `../../package.json`)先按字面试,再走扩展名探测。 */
-export function makeResolver(readFile, tsExts = TS_EXTS) {
+function makeResolver(readFile, tsExts = TS_EXTS) {
   return (baseRaw) => {
     const base = normalizeRepoRel(baseRaw)
     if (!base) return null
@@ -235,7 +235,7 @@ export function makeResolver(readFile, tsExts = TS_EXTS) {
  * 立因:闭包里每条相对说明符都走 `makeBatchResolver` 就是每说明符一轮 cat-file,600+ 说明符
  * 仍是 1200+ 进程;一次列全路径则把「探路」从 N 次派生降到 1 次。
  */
-export function makePathSetResolver(has) {
+function makePathSetResolver(has) {
   return (baseRaw) => {
     const base = normalizeRepoRel(baseRaw)
     if (!base) return null
@@ -251,7 +251,7 @@ export function makePathSetResolver(has) {
  * 磁盘面用不上(逐文件读很便宜),git 面必须用它 —— 否则 122 个文件的闭包要起 1000 次 git 进程,
  * 门慢到没人跑就等于没装(§0.9)。
  */
-export function makeBatchResolver(readBatch, tsExts = TS_EXTS) {
+function makeBatchResolver(readBatch, tsExts = TS_EXTS) {
   const memo = new Map()
   return (baseRaw) => {
     const base = normalizeRepoRel(baseRaw)
@@ -361,18 +361,4 @@ export function flattenKeys(obj, pre = '') {
   return out
 }
 
-
-export const __test__ = {
-  extractTKeys,
-  pickByPath,
-  subsetMissing,
-  buildBarrelMap,
-  carriedKeys,
-  carriedKeysFromRepo,
-  makeResolver,
-  makeBatchResolver,
-  decodePackB64,
-  extractStringConst,
-  flattenKeys,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

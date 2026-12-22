@@ -499,7 +499,7 @@ const KINDS = [...new Set(STAGES.map((s) => s.kind))]
 const STAGE_IDS = STAGES.map((s) => s.name)
 
 /** 三档旗标解析;非法形态返回 {usageError}(失效方向 = 多要一次定向说明,不是多放一次跳门) */
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const opts = {
     apply: false,
     dryRun: false,
@@ -540,7 +540,7 @@ export function parseArgs(argv) {
   return opts
 }
 
-export function selectStages(stages, opts) {
+function selectStages(stages, opts) {
   if (!opts.only) return stages
   const set = new Set(opts.only)
   return stages.filter((s) => set.has(s.kind) || set.has(s.name))
@@ -553,7 +553,7 @@ export function selectStages(stages, opts) {
  * 段一条都不预演(文档却写着"只读预演")。现在缺省档真跑各段的零写 argv;只有**结构上拿不出零写档**
  * 的段才跳过,并把原因逐段点名 —— 跳过必须是"这一段没判",不能伪装成"预演过了"(§0.3)。
  */
-export function stageDisposition(stage, opts) {
+function stageDisposition(stage, opts) {
   if (opts.skip.has(stage.name))
     return { state: 'skipped', detail: '--skip 点名跳过(如实标注,不静默)' }
   if (stage.write && !opts.apply && !stage.preview)
@@ -569,7 +569,7 @@ export function stageDisposition(stage, opts) {
  * 只读器物**自己已经打印**的结论字段:数字档 >0 即有待落,数组档非空即有待落,字符串档按 equals 比。
  * 三种结局:pending(自述有活)/ done(自述为 0)/ unjudged(登记了探针却拿不到结论或字段)。
  */
-export function pendingFromBody(stage, conclusion) {
+function pendingFromBody(stage, conclusion) {
   const probe = stage.pendingProbe
   if (!probe) return null
   if (conclusion === null || typeof conclusion !== 'object') {
@@ -620,7 +620,7 @@ function getPath(obj, dotted) {
  * 从 stdout 里取器物自述的 JSON 结论:整段是 JSON 直接解;前面混着日志行则从最后一个
  * 以 `{` 开头的行起向前试解(容忍 `AUTO-REGISTER-PORTAL …` 这类先打印的人读行)。解不出 ⇒ null。
  */
-export function extractConclusion(stdoutText) {
+function extractConclusion(stdoutText) {
   const raw = String(stdoutText ?? '')
   const whole = raw.trim()
   if (whole.startsWith('{') || whole.startsWith('[')) {
@@ -660,7 +660,7 @@ export function extractConclusion(stdoutText) {
  * pending / done / unjudged —— 旧实现在这里无条件 done,把 land-rn 的 2 处待落与 dist 落后
  * 都读成了"判过了"(实测假绿,机主的自动同步链因此看不见缺口)。
  */
-export function classifyStage(stage, { ran, rc, spawnable, preview = false, bodyState = null }) {
+function classifyStage(stage, { ran, rc, spawnable, preview = false, bodyState = null }) {
   if (!ran) return 'skipped'
   if (!spawnable) return 'unjudged' // 不在位/起不动/超时 ⇒ 这一维没判完,不冒充绿也不冒红
   if (rc === 0) {
@@ -681,7 +681,7 @@ export function classifyStage(stage, { ran, rc, spawnable, preview = false, body
  * 整体退出码:red/failed 顶 1(red 是真信号,必须能拦住人);unjudged 顶 2;
  * pending 与 done/skipped 一样不顶码 —— 它是"预演看见了活",不是败,也不是"判过了"。
  */
-export function chainExit(states) {
+function chainExit(states) {
   if (states.includes('red') || states.includes('failed')) return 1
   if (states.includes('unjudged')) return 2
   return 0
@@ -691,7 +691,7 @@ export function chainExit(states) {
  * 单段 argv 装配(唯一实现,runStage 与镜像测试同走这一格,§22c 禁测试复算):
  * 缺省档走该段的零写 preview argv;--apply 档走 base + 写旗。
  */
-export function stageArgv(stage, opts) {
+function stageArgv(stage, opts) {
   if (stage.write && !opts.apply) return [...(stage.preview ?? [])]
   return [...stage.base, ...(stage.write ? (stage.apply ?? []) : [])]
 }
@@ -766,7 +766,7 @@ function runStage(stage, opts, logger) {
  */
 const VERDICT_HINT =
   /(state=|STATE\s|RESULT|verdict|VERDICT|结论|判定|✅|❌|⚠|❓|🔴|无变化|clean|regressed|undetermined)/
-export function summarize(stdoutText) {
+function summarize(stdoutText) {
   const lines = String(stdoutText ?? '')
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -804,7 +804,7 @@ function clip(s) {
  * 真实红因被"无输出"顶掉。这不是措辞问题:级联的全部价值就是让人一眼看见哪一维真分叉,
  * 显示"无输出"等于把"没判"与"判红"折成同一行(§0.3 禁止的形态)。
  */
-export function redReason(rawOut, errText) {
+function redReason(rawOut, errText) {
   const out = String(rawOut ?? '')
   const err = String(errText ?? '').trim()
   if (out.trim().length > 0) return summarize(out)

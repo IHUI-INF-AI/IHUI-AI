@@ -54,7 +54,7 @@ export const PUBLIC_PATHS = new Set<string>([
  * 公开路径前缀(含其下所有子路径)。
  * 资讯频道的详情页、分类页、分享页等都在 `/news/` 之下,统一按公开区处理。
  */
-export const PUBLIC_PATH_PREFIXES = ['/news'] as const
+const PUBLIC_PATH_PREFIXES = ['/news'] as const
 
 /**
  * 挂在公开前缀下、但仍需要登录的编辑/个人页:不得因为前缀公开而被放行。

@@ -166,7 +166,7 @@ function reportResult(response: AgentActionResponse): void {
 
 /* ────────────────────────── WS 消息处理 ────────────────────────── */
 
-export function handleAgentAction(
+function handleAgentAction(
   request: AgentActionRequest,
   assignment?: AgentActionAssignment,
 ): void {

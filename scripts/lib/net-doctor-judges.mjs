@@ -16,8 +16,8 @@ import path from 'node:path'
 export const PROBE_URL = 'http://www.gstatic.com/generate_204'
 
 /** 订阅里混在成员表里的"账户信息条目"不是线路,不能进延迟表也不能进"失联清单"。 */
-export const PSEUDO_MEMBER_RE = /(剩余流量|套餐到期|到期|剩余|流量\s*[:：]|expire|traffic|quota)/i
-export const BUILTIN_POLICIES = new Set(['direct', 'reject', 'pass', 'compatible', 'reject-drop'])
+const PSEUDO_MEMBER_RE = /(剩余流量|套餐到期|到期|剩余|流量\s*[:：]|expire|traffic|quota)/i
+const BUILTIN_POLICIES = new Set(['direct', 'reject', 'pass', 'compatible', 'reject-drop'])
 
 /** 解析 `reg query` 的输出。三态:reg 里根本没有该键 → enable 保持 null(没量到),不等于"关"。 */
 export function parseRegQuery(text) {

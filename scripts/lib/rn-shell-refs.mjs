@@ -13,7 +13,7 @@
  * 刻意放 lib 而不是让两道门互 import:check-rn-compat-coverage 已经 import 覆盖尺,
  * 反向 import 会成环(环里顶层常量在求值期可能还没初始化)。
  */
-export const RN_SHELL_ALIAS_PREFIX = '@rn-shells/'
+
 export const RN_SCREENS_DIR = 'apps/mobile-rn/src/screens'
 
 /** 一页文本里的壳引用名集合(不认 glob、不认别名变体:形态不符就是没引用)。 */
@@ -52,7 +52,7 @@ export function shellExportShapeOf(text) {
  * 一页对某个壳的取用形态(默认 / 具名),用于把"取用方式"和"壳的真导出"对上。
  * 返回 [{name, asDefault}] —— 同一壳被多处取用时逐条列,任一不符即点名。
  */
-export function shellBindingsOf(text) {
+function shellBindingsOf(text) {
   const out = []
   for (const m of String(text ?? '').matchAll(
     /import\s+(?:(\w+)\s*,\s*)?\{([^}]*)\}\s*from\s*['"]@rn-shells\/([A-Za-z0-9_]+)['"]|import\s+(\w+)\s+from\s*['"]@rn-shells\/([A-Za-z0-9_]+)['"]/g,

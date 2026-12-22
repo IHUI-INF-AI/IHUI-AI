@@ -39,25 +39,18 @@
 import { faceFromArgvOf, makePairFaceReader } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 import { maskCommentsAndStrings, scanSpans } from './lib/code-mask.mjs'
 // 复用守门 188 那一份 SQL 字面量抠取(三引号 + 相邻拼接),不在本文件抄第二遍。
 import { extractSqlLiterals } from './check-authorization-column-isolation.mjs'
 // 带值旗标取值判死单源(G-322):本站不再自写 argValue 副本。
 import { requireFlagValue } from './lib/flag-value.mjs'
-import { readFacePairs } from './lib/face-reader.mjs'
+
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120_000 // 守门 80:热路径 git 只读调用不得无界
-export const readFace = makePairFaceReader(GIT_TIMEOUT)
+const readFace = makePairFaceReader(GIT_TIMEOUT)
 const MAX_FILE_CHARS = 900 * 1024
 const LIST_CAP = 60
 const NOTE_O2 = '候选≠结论:被筛掉的是不是"用户可见的失败"要读消费面'
@@ -69,14 +62,14 @@ const C = {
   reset: '\x1b[0m',
 }
 
-export const SCOPE_DIRS = ['apps/api/src/', 'apps/ai-service/app/', 'scripts/']
+const SCOPE_DIRS = ['apps/api/src/', 'apps/ai-service/app/', 'scripts/']
 const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs)$/i,
   PY_EXT = /\.py$/i
 const TEST_PATH_RE = /(^|\/)(__tests__|tests|test)\//,
   TEST_FILE_RE = /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/i
 
 /** 覆盖面自证的排除清单(理由见头注,每条都带实测出处)。 */
-export const OUT_OF_SCOPE = [
+const OUT_OF_SCOPE = [
   { glob: 'packages/database/', why: '现读 json_extract|->>|@> 0 处;命中全是 jsonb(列) 声明' },
   { glob: 'apps/cli/', why: '现读探测形态 0 处' },
   { glob: 'apps/extension/', why: '现读探测形态 0 处' },
@@ -92,7 +85,7 @@ export const OUT_OF_SCOPE = [
 ]
 
 /** 测试面(刻意不看的那一格;判据与夹具字符串住在这一面,守门 131/134 同课)。 */
-export function testFaceOf(rel) {
+function testFaceOf(rel) {
   const p = String(rel || '')
   return (
     TEST_PATH_RE.test(p) || TEST_FILE_RE.test(p) || /(^|\/)test_[^/]+\.(py|ts|js|mjs)$/i.test(p)
@@ -100,7 +93,7 @@ export function testFaceOf(rel) {
 }
 
 /** 射程:`scripts/` 只取**顶层** `.mjs`(lib/tests/data 已按实测排除)。 */
-export function inScope(rel) {
+function inScope(rel) {
   const p = String(rel || '')
   if (testFaceOf(p)) return false
   if (p.startsWith('apps/api/src/')) return CODE_EXT.test(p)
@@ -110,7 +103,7 @@ export function inScope(rel) {
 }
 
 /** 覆盖面自证:含探测形态、既不在射程也不在排除清单也不在测试面的**源码**文件(非源码不算缺口)。 */
-export function coverageGapOf(rel) {
+function coverageGapOf(rel) {
   const p = String(rel || '')
   if (inScope(p) || testFaceOf(p) || OUT_OF_SCOPE.some((e) => p.startsWith(e.glob))) return false
   return CODE_EXT.test(p) || PY_EXT.test(p)
@@ -121,7 +114,7 @@ export function coverageGapOf(rel) {
  * `${llmCallLogs.metadata}` 这种模板插值,正则吃不下 ⇒ 一律经 `leftColumnOf` 回取
  * (漏掉主形态 = 尺子对自己立项那一型失明,守门 102 左向箭头同课)。
  */
-export const PROBE_SHAPES = [
+const PROBE_SHAPES = [
   {
     name: 'sqlite json_extract',
     re: /\bjson_extract\(\s*([\w$]+(?:\.[\w$]+)?)\s*,\s*['"]\$\.([\w.]+)['"]\s*\)/g,
@@ -204,7 +197,7 @@ const ORDER_BY_ID_ITEM = /^(?:`?\w+`?\.)?`?id`?\s*(?:(?:asc|desc)\s*)?(?:nulls\s
 const JS_FILTER_HOST = new Set(['filter', 'find', 'some', 'findIndex'])
 
 /** 等长遮罩:区间内非换行字符换成空格 ⇒ 行列不漂,同一偏移可在两个面之间互查。 */
-export function blankRanges(text, ranges) {
+function blankRanges(text, ranges) {
   if (typeof text !== 'string' || text.length === 0) return text
   const chars = text.split('')
   for (const r of ranges) {
@@ -215,7 +208,7 @@ export function blankRanges(text, ranges) {
 }
 
 /** 投影 A(判据面):剥注释、**保留字符串与模板体**(SQL 住在字符串里,连字符串抹 = 对本型全盲)。 */
-export function judgeFace(src) {
+function judgeFace(src) {
   const ranges = scanSpans(src)
     .filter((s) => s.kind === 'line' || s.kind === 'block')
     .map((s) => [s.start, s.end])
@@ -223,7 +216,7 @@ export function judgeFace(src) {
 }
 
 /** 投影 B(结构面):注释 + 字符串体 + 正则体都抹 ⇒ 括号栈只反映代码结构。 */
-export function structFace(src) {
+function structFace(src) {
   const ranges = scanSpans(src)
     .filter((s) => s.kind === 'regex')
     .map((s) => [s.start, s.end])
@@ -231,7 +224,7 @@ export function structFace(src) {
 }
 
 /** 行号(1 起):两投影等长保换行 ⇒ 与原文一致(不成立时清单点到的行号就是假的)。 */
-export function lineAt(text, idx) {
+function lineAt(text, idx) {
   let n = 1
   for (let i = 0, limit = Math.min(Math.max(0, idx), text.length); i < limit; i++)
     if (text[i] === '\n') n++
@@ -239,7 +232,7 @@ export function lineAt(text, idx) {
 }
 
 /** 由内而外的括号栈(在结构面上走)。`closeAt:-1` = 配不平 ⇒ 调用方必须落未判定,不得猜。 */
-export function framesOf(struct, idx) {
+function framesOf(struct, idx) {
   const out = []
   let cursor = Math.min(idx, struct.length)
   for (let guard = 0; guard < 14 && cursor > 0; guard++) {
@@ -289,7 +282,7 @@ const tagOfSpan = (src, span) =>
     : /([\w$]+)\s*$/.exec(src.slice(Math.max(0, span.start - 40), span.start))?.[1] || ''
 
 /** 从 `->>` / `->` / `@>` 左侧回取列名(允许 `${tbl.col}` / `tbl.col` / `col`)。 */
-export function leftColumnOf(face, arrowIdx) {
+function leftColumnOf(face, arrowIdx) {
   let i = arrowIdx - 1
   while (i >= 0 && /\s/.test(face[i])) i--
   if (i >= 0 && face[i] === '}') {
@@ -318,7 +311,7 @@ function aggregateFilterAt(carrier, pos) {
 }
 
 /** 单元文本里的独立列条件(排除:探测所在列自身、JSON 表达式本身、范围/模糊比较)。 */
-export function columnConditionsIn(unitText, probeCols) {
+function columnConditionsIn(unitText, probeCols) {
   const found = []
   const probeLast = new Set(probeCols.map(lastSegment).filter(Boolean))
   const take = (col, kind, text) => {
@@ -356,7 +349,7 @@ function branchScopedFrom(lines, lineIdx) {
 }
 
 /** 一次探测的位侧判定:终态,或 `{state:'need-unit'}` 交调用方取谓词单元再定档。 */
-export function classifyProbeSite(arg) {
+function classifyProbeSite(arg) {
   const { carrier, carrierKind, tag, hostNames, posInCarrier, collHost, collectionDecl } = arg
   if (carrier) {
     if (aggregateFilterAt(carrier, posInCarrier))
@@ -564,7 +557,7 @@ function pythonSite(shape, m, face, lines, line) {
 }
 
 /** 一个文件的全部判定(纯函数:自检与镜像可直接喂构造面)。 */
-export function judgeSource(rel, src) {
+function judgeSource(rel, src) {
   const out = { rel, sites: [], auxO1: [], auxO2: [], auxUndetermined: [], skipped: null }
   if (typeof src !== 'string')
     return (
@@ -709,7 +702,7 @@ export function judgeSource(rel, src) {
 }
 
 /** O1 展示顺序寄托在 id 上;O2 读面只留成功态。识别不到的形态落 auxUndetermined 点名。 */
-export function measureAux(out, arg) {
+function measureAux(out, arg) {
   const { rel, src, lines, isPy } = arg
   const carriers = []
   if (isPy) {
@@ -838,7 +831,7 @@ function braceBlock(text, start) {
   return { text: text.slice(start), size: text.length - start }
 }
 
-export function tally(judged) {
+function tally(judged) {
   const sites = judged.flatMap((j) => (j.sites || []).map((x) => ({ rel: j.rel, ...x })))
   const n = (s) => sites.filter((x) => x.state === s).length
   const o1 = judged.flatMap((j) => j.auxO1)
@@ -861,7 +854,7 @@ export function tally(judged) {
 }
 
 /** 空枚举/失明判定(纯函数):两种都只能读成"尺子没在工作",不能记绿。 */
-export function enumerationVerdict(arg) {
+function enumerationVerdict(arg) {
   const { listed, withProbe } = arg
   if (!Number.isFinite(listed) || listed === 0) return 'dead:射程内枚举到 0 个文件'
   if (!Number.isFinite(withProbe) || withProbe === 0)
@@ -869,7 +862,7 @@ export function enumerationVerdict(arg) {
   return null
 }
 
-export function exitCodeOf(arg) {
+function exitCodeOf(arg) {
   const { t, dead, strict, coverageGaps } = arg
   if (dead) return 2
   if (t.todo > 0) return 2 // 分类没走完 ⇒ 拒绝出合格证("把没判写成判过了"是本仓最高频失效型)
@@ -886,7 +879,7 @@ const STATE_LABEL = {
   },
   STATE_ORDER = ['hit', 'pass', 'undetermined', 'not-applicable', 'todo']
 
-export function summaryLine(a) {
+function summaryLine(a) {
   const t = a.tally
   const k = (kind) => t.sites.filter((s) => s.kind === kind).length
   const parts = [
@@ -905,7 +898,7 @@ export function summaryLine(a) {
 }
 
 /** 枚举:HEAD 档 `ls-tree -r … HEAD`(不是 ls-files!),索引档 `ls-files -c` —— 清单与内容同面。 */
-export function listInScope(root, face) {
+function listInScope(root, face) {
   const args =
     face === 'staged'
       ? ['ls-files', '-c', '--', ...SCOPE_DIRS]
@@ -917,7 +910,7 @@ export function listInScope(root, face) {
 }
 
 /** 覆盖面自证的枚举:全仓含探测形态的跟踪文件(`-I` 跳二进制)。git grep 无命中退 1 是常态。 */
-export function listProbeBearing(root, face) {
+function listProbeBearing(root, face) {
   const rev = face === 'staged' ? '--cached' : 'HEAD'
   let out
   try {
@@ -936,7 +929,7 @@ export function listProbeBearing(root, face) {
     .filter(Boolean)
 }
 
-export function analyze(arg = {}) {
+function analyze(arg = {}) {
   const { face = 'head', root = ROOT, files = null } = arg
   const top = assertRepoRoot(root, 'redundant-discriminator 的判定根')
   const listed = files ? files.filter(inScope) : listInScope(top, face)
@@ -978,7 +971,7 @@ function auxLine(s) {
   return `      ${s.rel}:${s.line}  [${s.kind}] ${win} —— ${s.text}`
 }
 
-export function printReport(a, arg) {
+function printReport(a, arg) {
   const strict = !!arg.strict
   const label = a.face === 'worktree' ? '工作树(仅人工,不得作为提交门禁)' : a.face
   console.log(`${C.cyan}[redundant-discriminator] 判定面=${label} 根=${a.root}${C.reset}`)
@@ -1029,7 +1022,7 @@ export function printReport(a, arg) {
 const JSON_NOTE =
   '本尺子不判红:命中条数不参与退出码;rc=2 只来自判死/内部漏档/--strict 的未判定或覆盖面未闭合。不适用 = 同一条 JSON 取用在取值/展示位或非 SQL 面。候选 0 不得读成"确信没有"。'
 
-export function jsonReport(a, arg) {
+function jsonReport(a, arg) {
   const strict = !!arg.strict
   const rc = exitCodeOf({ t: a.tally, dead: a.dead, strict, coverageGaps: a.coverageGaps.length })
   const counts = { ...a.tally }
@@ -1054,7 +1047,7 @@ export function jsonReport(a, arg) {
   return JSON.stringify(body, null, 2)
 }
 
-export const FX = {
+const FX = {
   only: `const x = db.select().from(t).where(and(sql\`\${t.metadata}->>'byokMode' = 'true'\`))`,
   type: `const x = db.select().from(t).where(and(eq(t.type, 'report'), sql\`\${t.metadata}->>'byokMode' = 'true'\`))`,
   nn: `const x = db.select().from(t).where(and(isNotNull(t.apiKeyId), sql\`\${t.metadata}->>'byokMode' = 'true'\`))`,
@@ -1081,7 +1074,7 @@ export const FX = {
   multi: `const a = 1\nconst b = sql\`\n  \${t.payload}->>'orderNo' = 'x'\`\n`,
 }
 
-export function selfTest() {
+function selfTest() {
   // 自检登记走唯一共用出口:thunk/值由 report() 统一求值,裸存 cond 的失效型结构封死。
   const { t, report } = makeRegistrar()
   const J = (src, rel = 'a.ts') => judgeSource(rel, src)
@@ -1251,7 +1244,7 @@ export function selfTest() {
 
 const die = (msg) => (console.error(`${C.red}❌ ${msg}${C.reset}`), 2)
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--self-test')) {
     const r = selfTest()
     for (const c of r.failed) console.log(`${C.red}❌ 自检 ${c.name}${C.reset}`)

@@ -84,7 +84,7 @@ import path from 'node:path'
 import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import { selectFace, listFaceFiles, catBatch } from './lib/face-reader.mjs'
+import { listFaceFiles, catBatch } from './lib/face-reader.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '..')
@@ -217,7 +217,7 @@ const SMALL_CHIP_KEY_RE =
  *   key: { ... }                      (StyleSheet.create)
  *   key: (args) => ({ ... })          (共享组件的函数式样式,外壳是 CSSProperties)
  */
-export function extractStyleBlocks(src) {
+function extractStyleBlocks(src) {
   const lines = src.split('\n')
   const blocks = []
   const braceForm = /^\s*([A-Za-z0-9_$]+)\s*:\s*\{\s*(.*)$/
@@ -247,7 +247,7 @@ export function extractStyleBlocks(src) {
  * 既不在 StyleSheet.create 里(extractStyleBlocks 抽不到),也不是单行(R4 那条内联正则也抽不到),
  * 于是 R1 对它全盲。凡 `style={{` 起的对象一律按同一把尺判。
  */
-export function extractInlineStyleObjects(src) {
+function extractInlineStyleObjects(src) {
   const out = []
   const marker = 'style={{'
   let from = 0
@@ -488,7 +488,7 @@ function judgeNestedSurfaces(src, relPath = '') {
   return findings
 }
 
-export function judgeSource(src, relPath = '') {
+function judgeSource(src, relPath = '') {
   const blocking = []
   const warn = []
   const isStub = STUB_PATH_RE.test(relPath)

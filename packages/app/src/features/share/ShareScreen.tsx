@@ -23,7 +23,6 @@ import { TextField } from '../../components/TextField'
 
 import { Button, ShareButton } from '@ihui/ui-native'
 /** 分享共享屏 — props 注入式跨端组件(平台侧 onShare 注入原生 Share API) */
-export type { ShareScreenProps }
 
 export function ShareScreen({
   t,

@@ -147,7 +147,6 @@ export type {
   RuleStats,
   RuleAbTestResult,
   RuleGlobalStats,
-  RuleCandidate,
   RuleAutoGenerateResult,
   RuleResolveConflictsResult,
   RulePredictEffectResult,

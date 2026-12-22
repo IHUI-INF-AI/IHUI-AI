@@ -192,7 +192,7 @@ function analyzeLeases(rows, { nowMs, ttlHours }) {
  *  - 两侧都给不出 ⇒ 用整行预览兜底点名(宁可用不精确锚点并自称不精确,也不能静默丢那一枚:
  *    丢了就是把"这一枚没人点名"写成"没有这一枚",§0.3 同型)。
  */
-export function claimAnchorOf(row) {
+function claimAnchorOf(row) {
   const raw = String(row?.full ?? row?.text ?? '')
   const composite = compositeKeyOf(raw)
   if (composite) return { anchorKind: 'composite', anchor: composite }
@@ -223,7 +223,7 @@ export function claimAnchorOf(row) {
  *  ② 读数分桶与 `analyzeLeases` 自己给出的计数漂开 ⇒ 同一把尺子的两面不同形,读数不作数。
  * @returns {{totals:Object, buckets:Object, undetermined:string[], ttlHours:number, nowIso:string}}
  */
-export function buildClaimAgeReadout(content, { nowMs, ttlHours }) {
+function buildClaimAgeReadout(content, { nowMs, ttlHours }) {
   const { unclaimed, inProgress, completed } = scanTasks(content)
   const { stale, missingHolder, legacyRows, counts } = analyzeLeases(inProgress, { nowMs, ttlHours })
   const staleByLine = new Map(stale.map((v) => [v.line, v]))
@@ -288,7 +288,6 @@ export function buildClaimAgeReadout(content, { nowMs, ttlHours }) {
   }
 }
 
-
 /**
  * 孪生判据的**对照面**读数(纯函数,零副作用;§0.3「枚举到 0 个候选判死不记绿」)。
  *
@@ -310,7 +309,7 @@ export function buildClaimAgeReadout(content, { nowMs, ttlHours }) {
  *  ③ 两把尺子的已勾行数不同 ⇒ 判据面自身分叉。
  * @returns {{doneRows:number, entryRows:number, localDone:number, undetermined:string[]}}
  */
-export function buildTwinsFaceReadout(content) {
+function buildTwinsFaceReadout(content) {
   const rows = parseTaskRows(content)
   const entryRows = rows.length
   const doneRows = rows.filter((r) => r.state === 'done').length
@@ -896,12 +895,12 @@ function findClosedTwins(rows, completed) {
  * 刻意只碰行首那一枚:任何"顺手把所有数字都抹掉"的写法都会把 `web 86 处` 与 `web 99 处` 这种
  * **不同的活**洗成同一条(本仓 T2 型禁令就是防这个)。
  */
-export function keyIdStripped(full) {
+function keyIdStripped(full) {
   const body = bodyOf({ full })
   return squash(body.replace(/^\s*(?:\*\*)?[A-Za-z]{1,3}-?\d{1,}(?:[①-⑳])?[.、:：]?\s*/, ''))
 }
 
-export function splitTwinsByProof(twins) {
+function splitTwinsByProof(twins) {
   const proven = twins.filter((t) => t.via === 'contain' || t.via === 'both' || t.via === 'same-title')
   const suspect = twins.filter((t) => t.via === 'jaccard')
   return { proven, suspect }
@@ -911,7 +910,7 @@ export function splitTwinsByProof(twins) {
  * 从"无人认领"里扣名额 —— **只扣逐字可证那一档**(理由见 `splitTwinsByProof`)。
  * 抽成函数不是为好看:镜像测试要判的是**同一份减法**,而不是在测试里再抄一遍 filter(§22c)。
  */
-export function subtractProvenTwins(unclaimed, proven) {
+function subtractProvenTwins(unclaimed, proven) {
   const lines = new Set(proven.map((t) => t.line))
   return unclaimed.filter((t) => !lines.has(t.line))
 }
@@ -925,7 +924,7 @@ export function subtractProvenTwins(unclaimed, proven) {
  * 重复"去删行,就会把别人的租约删掉,而 §1 明令"门绝不自动摘除任何人的认领"。
  * 所以报名只说"正文骨架逐字相同",并把**整行逐字节**那条真出路(`--fold-identical-open-rows`)点名。
  */
-export const DUP_GROUP_HEADING =
+const DUP_GROUP_HEADING =
   '正文骨架逐字相同的未勾行组(键已剥行首状态与认领/租约标记及空白 ⇒ **不等于整行逐字节相同**,差的那几枚字节常是别人的租约,§1 明令不得代摘;整行逐字节相同的折叠走 `node scripts/plan-tasks-merge.mjs --fold-identical-open-rows`) —— 会把一件事数成多件:'
 
 function findDuplicateGroups(rows) {
@@ -1135,7 +1134,6 @@ const ANCHOR_KIND_NOTE = {
   'title-only': '编号缺位 ⇒ 只按标题点名',
   none: '编号与题面都给不出 ⇒ 按整行前 80 字兜底点名',
 }
-
 
 /**
  * 纯函数夹具自检(绝不含真 PROJECT_PLAN —— 它是多会话共写的活文档,自测行写进去

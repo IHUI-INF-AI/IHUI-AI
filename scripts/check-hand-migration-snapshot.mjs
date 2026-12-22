@@ -77,16 +77,16 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const GATE = 'check-hand-migration-snapshot.mjs'
-export const GATE_ID = '350'
-export const MIGRATIONS_DIR_REL = 'packages/database/drizzle'
-export const JOURNAL_REL = 'meta/_journal.json'
-export const SNAPSHOT_SUBDIR = 'meta'
-export const DEFAULT_BASELINE_REL = 'scripts/data/hand-migration-snapshot-baseline.json'
+const GATE_ID = '350'
+const MIGRATIONS_DIR_REL = 'packages/database/drizzle'
+const JOURNAL_REL = 'meta/_journal.json'
+const SNAPSHOT_SUBDIR = 'meta'
+const DEFAULT_BASELINE_REL = 'scripts/data/hand-migration-snapshot-baseline.json'
 const SCHEMA_VERSION = 1
 const CAT_OPTS = { timeout: 120000, maxBuffer: 1 << 29 }
 
 /** 未判定专用异常:调用方折成 exit 2,不记绿也不冒红(与取材层同义)。 */
-export const Unjudged = Undetermined
+const Unjudged = Undetermined
 
 const IDENT = `("(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)`
 const TABLE_REF_RE = `(${IDENT}(?:\\s*\\.\\s*${IDENT})?)`
@@ -98,7 +98,7 @@ function unquote(s) {
 }
 
 /** 表引用 → { schema:string|null, table:string }。`public.t` / `"public"."t"` / `t` 都吃。 */
-export function parseTableRef(ref) {
+function parseTableRef(ref) {
   const parts = String(ref)
     .split('.')
     .map((p) => unquote(p.trim()))
@@ -343,7 +343,7 @@ function gitDiffNames(args) {
  * DB-09:取「新增/改动」的迁移 .sql 列表。CI 用 `--base <ref>`(PR base / push before);
  * 本地不带 base 时合并 索引面 + 工作树面 + 未跟踪文件,避免新增迁移漏审。
  */
-export function changedMigrationsFromGit({ base = '' } = {}) {
+function changedMigrationsFromGit({ base = '' } = {}) {
   if (base)
     return changedMigrationFiles(
       gitDiffNames(['diff', '--name-only', '--diff-filter=AM', '--no-renames', `${base}...HEAD`]),
@@ -537,7 +537,7 @@ function loadFace({ root, face, fixture }) {
  * 纯函数:用已取到的三份正文跑判据。任何形状坏/空集 ⇒ 抛 Unjudged(不记绿也不冒红)。
  * @returns {{migrations:number, snapshots:number, handWritten:number, violations:Array}}
  */
-export function judgeMigrations({ journalText, sqlTexts, snapshotTexts }) {
+function judgeMigrations({ journalText, sqlTexts, snapshotTexts }) {
   let journal
   try {
     journal = JSON.parse(journalText)
@@ -627,10 +627,10 @@ export function judgeMigrations({ journalText, sqlTexts, snapshotTexts }) {
   }
 }
 
-export const baselineKeyOf = (v) => `${v.tag}|${v.kind}|${v.table}|${v.object}`
+const baselineKeyOf = (v) => `${v.tag}|${v.kind}|${v.table}|${v.object}`
 
 /** 读取基线正文(已由取材层按面取到;null ⇒ 未判定)。 */
-export function parseBaseline(text, label = 'baseline') {
+function parseBaseline(text, label = 'baseline') {
   if (typeof text !== 'string') throw new Unjudged(`基线缺失(未判定):${label}`)
   let parsed
   try {
@@ -645,7 +645,7 @@ export function parseBaseline(text, label = 'baseline') {
 }
 
 /** 基线写入(确定性:排序 + 固定键序 + 末尾换行;无时间戳)。 */
-export function serializeBaseline(violations) {
+function serializeBaseline(violations) {
   const entries = [...new Set(violations.map(baselineKeyOf))].sort()
   const doc = {
     gate: GATE,
@@ -659,7 +659,7 @@ export function serializeBaseline(violations) {
   return `${JSON.stringify(doc, null, 2)}\n`
 }
 
-export function formatStateLine(r) {
+function formatStateLine(r) {
   return (
     `HAND-MIGRATION-SNAPSHOT state=${r.state} migrations=${r.migrations} snapshots=${r.snapshots} ` +
     `noExactSnapshot=${r.handWritten} violations=${r.violations} stock=${r.stock} new=${r.new} ` +
@@ -965,29 +965,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = {
-  GATE,
-  GATE_ID,
-  MIGRATIONS_DIR_REL,
-  JOURNAL_REL,
-  DEFAULT_BASELINE_REL,
-  Unjudged,
-  parseTableRef,
-  maskSql,
-  extractAddedObjects,
-  migrationNumberOf,
-  snapshotIdxOf,
-  resolveSnapshotIdx,
-  snapshotHasObject,
-  judgeMigrations,
-  changedMigrationFiles,
-  strictMissingSnapshotViolations,
-  evaluateStrictChanged,
-  changedMigrationsFromGit,
-  baselineKeyOf,
-  parseBaseline,
-  serializeBaseline,
-  formatStateLine,
-  main,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

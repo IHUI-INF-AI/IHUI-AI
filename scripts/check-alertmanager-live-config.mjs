@@ -81,7 +81,7 @@ function parseFlowOrScalar(v) {
 }
 
 /** 返回解析出的文档;形状坏/有行没被消费 ⇒ throw(调用方折成"未判定",不折绿)。 */
-export function parseYamlSubset(text) {
+function parseYamlSubset(text) {
   const lines = []
   for (const raw of String(text).split(/\r?\n/)) {
     const noC = stripComment(raw)
@@ -160,7 +160,7 @@ function normMatchers(list) {
   return list.map((m) => String(m).replace(/\s+/g, '')).sort()
 }
 const byJson = (a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))
-export function projectConfig(doc) {
+function projectConfig(doc) {
   if (!doc || typeof doc !== 'object' || Object.keys(doc).length === 0) return null
   const route = dimOf(doc, ['route']) || {}
   const subroutes = (route.routes || []).map((r) => ({
@@ -196,10 +196,10 @@ export function projectConfig(doc) {
   }
 }
 
-export const DIM_ORDER = ['global.resolve_timeout', 'route.receiver', 'route.group_by', 'route.group_wait', 'route.group_interval', 'route.repeat_interval', 'route.routes', 'receivers', 'mute_time_intervals', 'inhibit_rules']
+const DIM_ORDER = ['global.resolve_timeout', 'route.receiver', 'route.group_by', 'route.group_wait', 'route.group_interval', 'route.repeat_interval', 'route.routes', 'receivers', 'mute_time_intervals', 'inhibit_rules']
 
 /** 逐维对账。一侧投影整体取不到 ⇒ 全维 undetermined;url 在生效面被掩 ⇒ 该子维不可观测(不比)。 */
-export function compareProjections(tmpl, live) {
+function compareProjections(tmpl, live) {
   const rows = []
   let hasDiff = false, hasUndetermined = false
   for (const name of DIM_ORDER) {
@@ -297,8 +297,8 @@ async function runCli(argv) {
 }
 
 // ── --self-test:夹具成对(同形→0 漂移、改一维→点名该维、缺一块→未判定点名) ──
-export const FIX_TMPL = `global:\n  resolve_timeout: 5m\nroute:\n  receiver: 'default-webhook'\n  group_by: ['alertname', 'service']\n  group_wait: 30s\n  group_interval: 5m\n  repeat_interval: 1d\n  routes:\n    - matchers: ['severity="critical"']\n      receiver: 'default-webhook'\n    - matchers: ['severity="warning"']\n      receiver: 'default-webhook'\n      mute_time_intervals:\n        - nightly-maintenance\nreceivers:\n  - name: 'default-webhook'\n    webhook_configs:\n      - url: 'http://127.0.0.1:9096/alert'\n        send_resolved: true\n        max_alerts: 0\nmute_time_intervals:\n  - name: nightly-maintenance\ninhibit_rules:\n  - source_matchers: ['severity="critical"']\n    target_matchers: ['severity="warning"']\n    equal: ['alertname', 'service']\n`
-export const FIX_LIVE = `global:\n  resolve_timeout: 5m\nroute:\n  receiver: default-webhook\n  group_by:\n  - alertname\n  - service\n  continue: false\n  routes:\n  - receiver: default-webhook\n    matchers:\n    - severity="critical"\n    continue: false\n  - receiver: default-webhook\n    matchers:\n    - severity=\\"warning\\"\n    mute_time_intervals:\n    - nightly-maintenance\n  group_wait: 30s\n  group_interval: 5m\n  repeat_interval: 1d\nreceivers:\n- name: default-webhook\n  labels:\n    name: default-webhook\n  webhook_configs:\n  - send_resolved: true\n    http_config:\n      follow_redirects: true\n    url: <secret>\n    max_alerts: 0\n    timeout: 0s\ninhibit_rules:\n- source_matchers:\n  - severity="critical"\n  target_matchers:\n  - severity="warning"\n  equal:\n  - alertname\n  - service\nmute_time_intervals:\n- name: nightly-maintenance\n`
+const FIX_TMPL = `global:\n  resolve_timeout: 5m\nroute:\n  receiver: 'default-webhook'\n  group_by: ['alertname', 'service']\n  group_wait: 30s\n  group_interval: 5m\n  repeat_interval: 1d\n  routes:\n    - matchers: ['severity="critical"']\n      receiver: 'default-webhook'\n    - matchers: ['severity="warning"']\n      receiver: 'default-webhook'\n      mute_time_intervals:\n        - nightly-maintenance\nreceivers:\n  - name: 'default-webhook'\n    webhook_configs:\n      - url: 'http://127.0.0.1:9096/alert'\n        send_resolved: true\n        max_alerts: 0\nmute_time_intervals:\n  - name: nightly-maintenance\ninhibit_rules:\n  - source_matchers: ['severity="critical"']\n    target_matchers: ['severity="warning"']\n    equal: ['alertname', 'service']\n`
+const FIX_LIVE = `global:\n  resolve_timeout: 5m\nroute:\n  receiver: default-webhook\n  group_by:\n  - alertname\n  - service\n  continue: false\n  routes:\n  - receiver: default-webhook\n    matchers:\n    - severity="critical"\n    continue: false\n  - receiver: default-webhook\n    matchers:\n    - severity=\\"warning\\"\n    mute_time_intervals:\n    - nightly-maintenance\n  group_wait: 30s\n  group_interval: 5m\n  repeat_interval: 1d\nreceivers:\n- name: default-webhook\n  labels:\n    name: default-webhook\n  webhook_configs:\n  - send_resolved: true\n    http_config:\n      follow_redirects: true\n    url: <secret>\n    max_alerts: 0\n    timeout: 0s\ninhibit_rules:\n- source_matchers:\n  - severity="critical"\n  target_matchers:\n  - severity="warning"\n  equal:\n  - alertname\n  - service\nmute_time_intervals:\n- name: nightly-maintenance\n`
 
 function runSelfTest() {
   // 用例登记走共用出口(scripts/lib/selftest-registrant.mjs):thunk 在消费循环里**必被调用**,

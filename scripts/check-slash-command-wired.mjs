@@ -50,23 +50,17 @@ import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { blankStrings, maskComments, scanSpans } from './lib/code-mask.mjs'
 import { skipWhitespace as skipWs } from './lib/script-utils.mjs'
 
 let ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
-export const GATE_LABEL = 'check-slash-command-wired.mjs'
-export const SKIP_ENV = 'HUSKY_SKIP_SLASH_COMMAND_WIRED'
-export const REGISTRY_REL = 'apps/cli/src/commands/slash-registry.ts'
-export const REPL_REL = 'apps/cli/src/commands/repl.ts'
+const GATE_LABEL = 'check-slash-command-wired.mjs'
+const SKIP_ENV = 'HUSKY_SKIP_SLASH_COMMAND_WIRED'
+const REGISTRY_REL = 'apps/cli/src/commands/slash-registry.ts'
+const REPL_REL = 'apps/cli/src/commands/repl.ts'
 /** 被审结构的入口名(不是豁免清单):改名 ⇒ 判"找不到"并 exit 2,绝不猜成"没有命令"。 */
 const REGISTRY_EXPORT = 'SLASH_COMMANDS'
 
@@ -81,7 +75,7 @@ const FACE_LABEL = {
 // ────────────────────────────────────────────────────────────────────────
 
 /** @returns {{registry:string,repl:string,face:string}} 取不到一律抛 Undetermined(调用方折成 exit 2) */
-export function readFaceInputs(repoRoot, face) {
+function readFaceInputs(repoRoot, face) {
   const rels = [REGISTRY_REL, REPL_REL]
   if (face === 'worktree') {
     const out = {}
@@ -109,7 +103,6 @@ export function readFaceInputs(repoRoot, face) {
 // ────────────────────────────────────────────────────────────────────────
 // 位置小工具(masked 与 struct 等长 ⇒ 下标可互换、行号可直接算)
 // ────────────────────────────────────────────────────────────────────────
-
 
 /** 一遍词法,两份投影:masked 面上字符串 span 的索引 + struct 面的花括号深度表。 */
 function prepare(text) {
@@ -164,7 +157,6 @@ function keyTails(p, key, from, to) {
   return out
 }
 
-
 // ────────────────────────────────────────────────────────────────────────
 // W1/W2 的输入:注册表 token(名字 + 别名),从数组字面量里现读
 // ────────────────────────────────────────────────────────────────────────
@@ -174,7 +166,7 @@ function keyTails(p, key, from, to) {
  *   error 非空 ⇒ 调用方判"未判定"。**不得**把空集合读成"一条命令都没注册" —— 那正是
  *   守门 131 的 cssInterop 正则恒空那一型:门对整族失明而一路报绿。
  */
-export function extractRegistryTokens(text) {
+function extractRegistryTokens(text) {
   if (typeof text !== 'string' || text.length === 0)
     return { names: [], aliases: [], error: '注册表内容为空或取不到' }
   const p = prepare(text)
@@ -304,7 +296,7 @@ function collectIfBranches(p, subject, span) {
  * @returns {{branches:{name,line,kind}[],defaultCount:number,subjects:string[],
  *            nestedSwitches:number,error:string|null}}
  */
-export function extractDispatchBranches(text, knownTokens) {
+function extractDispatchBranches(text, knownTokens) {
   const empty = { branches: [], defaultCount: 0, subjects: [], nestedSwitches: 0, error: null }
   if (typeof text !== 'string' || text.length === 0)
     return { ...empty, error: '分派文件内容为空或取不到' }
@@ -355,10 +347,8 @@ export function extractDispatchBranches(text, knownTokens) {
 // 判据(纯函数:red / notice / undetermined 三态绝不并桶)
 // ────────────────────────────────────────────────────────────────────────
 
-export const VERDICT_CODES = ['W1', 'W2', 'W3', 'W4']
-
 /** @param {{strict?:boolean}} opts strict=true 把 W3 从"只报数"升为判红 */
-export function judge({ registry, dispatch, strict = false }) {
+function judge({ registry, dispatch, strict = false }) {
   const red = []
   const notice = []
   const undetermined = []
@@ -441,7 +431,7 @@ export function judge({ registry, dispatch, strict = false }) {
 // 门面
 // ────────────────────────────────────────────────────────────────────────
 
-export function analyze(repoRoot, face, strict = false) {
+function analyze(repoRoot, face, strict = false) {
   let input
   try {
     input = readFaceInputs(repoRoot, face)

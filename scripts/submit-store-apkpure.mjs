@@ -55,14 +55,14 @@ import { loadBundle, resolveArtifact, gateStates, runSelfTest, foldExit } from '
 import { resolveKeyDir, resolveSecretsRoot } from './lib/key-dir.mjs'
 import { parseEnvText } from './check-env-drift.mjs'
 
-export const CHANNELS = Object.freeze({
+const CHANNELS = Object.freeze({
   portal: { kind: 'web-form', url: 'https://developer.apkpure.com/', verified: true, automatable: false, note: '官方开发者控制台(登录墙,无公开 API);公开提交页 https://apkpure.com/submit-apk 也导向这里 ⇒ 机器不可代做' },
   mail: { kind: 'email', to: 'support@apkpure.com', cc: 'business@apkpure.com', verified: true, automatable: true, needs: ['appName', 'packageName', 'packageDownloadUrl(公网可直取 HTTPS)', 'developerContact', 'authorizationStatement'], note: '联系通道(非官方提交入口):--send --execute 经 Resend 投出纯文本提交请求函;What\'s new 官方公开页未列为必填,有则写入、无则省略' },
   api: { kind: 'rest-api', url: null, verified: false, automatable: false, note: '公开面核不到任何 REST 上传端点 ⇒ 本器零调用,不猜 URL' },
 })
 
 /** 邮件消息(纯函数):字段缺 ⇒ 该行为空并计入 gaps,不编造内容。subject/text 分开,便于 API 投递。 */
-export function buildMailMessage({ listing, artifact, downloadUrl, contact, versionNotes }) {
+function buildMailMessage({ listing, artifact, downloadUrl, contact, versionNotes }) {
   const notes = versionNotes ?? listing?.whatsNew ?? null
   const rows = [
     ['App name', listing?.appName ?? listing?.title ?? null],
@@ -84,7 +84,7 @@ export function buildMailMessage({ listing, artifact, downloadUrl, contact, vers
 }
 
 /** 兼容旧调用面:只取 body/gaps/sendable(正文观感与旧版逐字一致)。 */
-export function buildMailBody(args) {
+function buildMailBody(args) {
   const m = buildMailMessage(args)
   return { body: m.body, gaps: m.gaps, sendable: m.sendable }
 }
@@ -95,7 +95,7 @@ export function buildMailBody(args) {
  * (不套品牌告警模板),**发件人显示名不豁免** —— 它同样代表品牌对外形象,见 brandFrom。
  */
 // brand-mail-exempt: 商店提交函件是对外业务邮件(纯文本字段表),非运维告警,不套品牌模板
-export const MAIL_ENDPOINT = 'https://api.resend.com/emails'
+const MAIL_ENDPOINT = 'https://api.resend.com/emails'
 
 /**
  * 品牌显示名。
@@ -112,7 +112,7 @@ const BRAND_FROM_NAME = '智汇AI'
  * 只保留地址段,显示名一律用品牌名 —— 与 email-templates 的 `brandResendFrom` 语义一致。
  * 理由同告警链路:显示名若能由配置决定,同一个品牌就会在收件箱里长出多个名字。
  */
-export function brandFrom(raw) {
+function brandFrom(raw) {
   const s = String(raw ?? '').trim()
   if (s === '') return ''
   const angle = /<([^>]+)>/.exec(s)
@@ -121,13 +121,13 @@ export function brandFrom(raw) {
 }
 
 /** 密钥库缺省 env-file:apps/api/.env(只读;路径经 key-dir 单一候选序,不写死盘符)。 */
-export function defaultMailEnvFile({ env = process.env } = {}) {
+function defaultMailEnvFile({ env = process.env } = {}) {
   const dir = resolveKeyDir('IHUI-AI项目密钥', env)
   return dir ? join(dir, 'apps/api', '.env').replace(/\\/g, '/') : null
 }
 
 /** 密钥库根的单件回退:resend apikey.txt(整份文件就是一枚 re_* 键)。 */
-export function defaultMailKeyFile({ env = process.env } = {}) {
+function defaultMailKeyFile({ env = process.env } = {}) {
   const root = resolveSecretsRoot(env)
   return root ? join(root, 'resend apikey.txt').replace(/\\/g, '/') : null
 }
@@ -193,7 +193,7 @@ export function mailTransportState({ env = process.env, envFile = null, keyFile 
 }
 
 /** 发送判档:未 --send ⇒ 不动;--send 无 --execute ⇒ 只打印计划(零出网)。 */
-export function sendDisposition({ send = false, execute = false } = {}) {
+function sendDisposition({ send = false, execute = false } = {}) {
   if (!send) return null
   return execute ? 'send' : 'plan'
 }
@@ -202,7 +202,7 @@ export function sendDisposition({ send = false, execute = false } = {}) {
  * 经 Resend 官方 API 投出纯文本提交函(无 html 字段)。
  * 回执三档不得并桶:2xx+id=已发;4xx=未发出(原因点名);5xx/抛错=未判定。
  */
-export async function postSubmissionMail({ transport, to = CHANNELS.mail.to, cc = CHANNELS.mail.cc, subject, text, replyTo = null, fetchImpl = fetch, endpoint = MAIL_ENDPOINT } = {}) {
+async function postSubmissionMail({ transport, to = CHANNELS.mail.to, cc = CHANNELS.mail.cc, subject, text, replyTo = null, fetchImpl = fetch, endpoint = MAIL_ENDPOINT } = {}) {
   if (transport?.status !== STATUS.FOUND) return { status: STATUS.MISSING, detail: `发信凭据未到位:${transport?.detail ?? '未探测'} ⇒ 零调用`, id: null }
   if (!subject || !text) return { status: STATUS.MISSING, detail: '主题或正文为空 ⇒ 不发送', id: null }
   const { apiKey, from } = transport.value
@@ -254,7 +254,7 @@ export async function postSubmissionMail({ transport, to = CHANNELS.mail.to, cc 
  * 可达性实测:默认不发(§0.8 与 §12g:派生 git/网络动作都要显式 stdio;这里用 fetch + 显式超时)。
  * 三条 URL 任一给出结构化应答即算通道存在性证据;**超时/证书失败 ⇒ 未判定,绝不读成"通道没了"**。
  */
-export async function probeReachability({ fetchImpl = fetch, urls = [CHANNELS.portal.url], timeoutMs = 15000 } = {}) {
+async function probeReachability({ fetchImpl = fetch, urls = [CHANNELS.portal.url], timeoutMs = 15000 } = {}) {
   const rows = []
   for (const url of urls) {
     if (!url) continue
@@ -272,7 +272,7 @@ export async function probeReachability({ fetchImpl = fetch, urls = [CHANNELS.po
 }
 
 /** 本机是否配了代理腿(只判存在性,不打印凭据;代理带 auth 也不读)。 */
-export function proxyEnvState(env = process.env) {
+function proxyEnvState(env = process.env) {
   const keys = ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'ALL_PROXY', 'all_proxy']
   const set = keys.filter((k) => env[k] && String(env[k]).trim())
   return { status: set.length ? STATUS.FOUND : STATUS.MISSING, detail: set.length ? `代理变量在位:${set.join(',')} ⇒ --probe 可走该腿` : '无代理变量 ⇒ --probe 直连,境外面大概率超时(判未判定,不判通道已关)' }
@@ -293,7 +293,7 @@ function apkpureArtifact() {
   return { status: STATUS.FOUND, detail: `apk=${apk.path} ${apk.bytes}B sha256=${sha256.slice(0, 16)}…`, value: { path: apk.path, bytes: apk.bytes, sha256 } }
 }
 
-export const HELP = `APKPure 提交通道判定器(官方无 REST 上传 API,本器不伪造 POST 通路)
+const HELP = `APKPure 提交通道判定器(官方无 REST 上传 API,本器不伪造 POST 通路)
 用法:
   node scripts/submit-store-apkpure.mjs [--probe] [--json]
   node scripts/submit-store-apkpure.mjs --emit-mail --url <公网直链> [--contact <邮箱>] [--notes <更新说明>]
@@ -314,7 +314,7 @@ export const HELP = `APKPure 提交通道判定器(官方无 REST 上传 API,本
   --help, -h     显示本帮助
 退出码:0 材料齐且通道判定完成 / 1 缺件点名 / 2 未判定`
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const o = { probe: false, emitMail: false, send: false, execute: false, envFile: null, url: null, contact: null, json: false, selfTest: false, help: false, versionNotes: null }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]

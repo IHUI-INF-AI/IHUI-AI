@@ -57,11 +57,10 @@ import { makeOrderSorter, makeRootJoiner } from './lib/script-utils.mjs'
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const R = makeRootJoiner(ROOT)
 
-export { RN_DIR }
-export const MARK = '@gen-rn-shell-scaffold'
-export const MANUAL_REL = 'scripts/data/rn-host-shell-manual.json'
-export const REGISTRY_REL = 'scripts/data/cross-end-screen-registry.json'
-export const BACKUP_ROOT = '.ihui-agent/tmp/rn-shell-scaffold-backup'
+const MARK = '@gen-rn-shell-scaffold'
+const MANUAL_REL = 'scripts/data/rn-host-shell-manual.json'
+const REGISTRY_REL = 'scripts/data/cross-end-screen-registry.json'
+const BACKUP_ROOT = '.ihui-agent/tmp/rn-shell-scaffold-backup'
 
 /** 平台能当场注入的腿 → 生成时写的表达式。表外腿要么走状态骨架,要么落 pending() 占位。 */
 const WIRING = {
@@ -109,7 +108,7 @@ const val = (argv, name, fallback = null) => {
 }
 
 /** 共享屏相对路径 → { component, alias };basename 即导出名(与仓内 272 屏一致)。 */
-export function symbolOf(specRel) {
+function symbolOf(specRel) {
   const component = basename(specRel).replace(/\.tsx$/, '')
   return { component, alias: `Shared${component}` }
 }
@@ -126,7 +125,7 @@ function describeProps({ required, optional }) {
  * @param {string} specRel 共享屏相对路径
  * @param {{required:string[], optional:string[]}} contract
  */
-export function buildScaffold(specRel, { required = [], optional = [] } = {}) {
+function buildScaffold(specRel, { required = [], optional = [] } = {}) {
   const { component, alias } = symbolOf(specRel)
   const source = specRel.split('/features/')[1] ?? specRel
 
@@ -236,7 +235,7 @@ ${jsxLegs.join('\n')}
 }
 
 /** 读台账:只取 entries,坏 JSON 视为取不到输入(不静默当空账本)。 */
-export function loadManualEntries(path = R(MANUAL_REL)) {
+function loadManualEntries(path = R(MANUAL_REL)) {
   if (!existsSync(path)) return { ok: true, entries: [], problem: null }
   try {
     const doc = JSON.parse(readFileSync(path, 'utf8'))
@@ -259,7 +258,7 @@ function loadRegistryRows(path = R(REGISTRY_REL)) {
 }
 
 /** 台账里是否有该屏的判决(屏名或相对路径任一命中即算,与覆盖门同口径)。 */
-export function hasVerdict(specRel, name, manualEntries = []) {
+function hasVerdict(specRel, name, manualEntries = []) {
   return manualEntries.find((e) => e && (e.shared === name || e.shared === specRel)) ?? null
 }
 
@@ -273,7 +272,7 @@ export function hasVerdict(specRel, name, manualEntries = []) {
  * @param {(target:string)=>string|null} p.readTarget 目标壳正文(不存在返回 null)
  * @param {(spec:string)=>string[]} p.importersOf 直接 import 该共享屏的既有 RN 壳(复用即视为有壳)
  */
-export function planRows({
+function planRows({
   shared = [],
   manualEntries = [],
   registryRows = [],
@@ -350,7 +349,7 @@ function stampOf(date = new Date()) {
  * 落盘:只为 status=generate 的行写文件。已存在且非 --force ⇒ 跳过;--force 先备份再覆盖。
  * @returns {{written:string[], skippedExisting:string[], refused:object[], backups:Array<{target:string,backup:string}>}}
  */
-export function applyRows(rows, {
+function applyRows(rows, {
   write = false,
   force = false,
   root = ROOT,
@@ -654,7 +653,7 @@ if (isDirectRun) {
   process.exit(code)
 }
 
-export const __test__ = {
+const __test__ = {
   buildScaffold,
   symbolOf,
   targetPathOf,

@@ -8,7 +8,7 @@ import { useMemo } from 'react'
 import { MessageSquarePlus } from 'lucide-react-native'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { CourseQAListItem, CourseQAListScreenProps } from '../../types'
+import type { CourseQAListScreenProps } from '../../types'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -16,7 +16,6 @@ import { PageShell } from '../../components/PageShell'
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 课程问答列表/Props 类型 re-export(单一来源 @ihui/types) */
-export type { CourseQAListItem, CourseQAListScreenProps }
 
 /**
  * 课程问答列表共享屏 — props 注入式跨端组件

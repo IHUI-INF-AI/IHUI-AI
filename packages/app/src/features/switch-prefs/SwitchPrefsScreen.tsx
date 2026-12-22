@@ -21,7 +21,7 @@ export interface SwitchPrefItem {
   desc?: string
 }
 
-export interface SwitchPrefsScreenProps {
+interface SwitchPrefsScreenProps {
   t: (key: string) => string
   colorScheme?: 'light' | 'dark'
   onBack: () => void

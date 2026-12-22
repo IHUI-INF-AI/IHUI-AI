@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
 /** 受管 .env 面清单（存在才扫；全不存在 ⇒ 调用方必须落未判定，不许当"没设"）。 */
-export const MANAGED_ENV_FACES = Object.freeze([
+const MANAGED_ENV_FACES = Object.freeze([
   'apps/api/.env',
   'apps/api/.env.local',
   '.env',
@@ -48,7 +48,7 @@ export function readManagedEnvText(rel = 'apps/api/.env') {
 }
 
 /** 取一个键的**原始值**（调用方负责脱敏；键不存在 ⇒ null，与"设成空串"区分开）。 */
-export function readManagedEnvValue(key, rel = 'apps/api/.env') {
+function readManagedEnvValue(key, rel = 'apps/api/.env') {
   const text = readManagedEnvText(rel)
   if (text === null) return null
   const m = text.match(new RegExp(`^${key}=(.*)$`, 'm'))
@@ -56,5 +56,4 @@ export function readManagedEnvValue(key, rel = 'apps/api/.env') {
   return m[1].trim()
 }
 
-export const __test__ = { MANAGED_ENV_FACES, readManagedEnvText, readManagedEnvValue, ROOT }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

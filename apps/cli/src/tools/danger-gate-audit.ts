@@ -49,7 +49,7 @@ export function __resetToolApprovalAuditStateForTest(): void {
 }
 
 /** 一条审批决策事实(与 apps/api 服务层 toolApprovalAuditFactSchema 同集)。 */
-export interface ToolApprovalAuditFact {
+interface ToolApprovalAuditFact {
   sessionId: string;
   toolName: string;
   route: DangerGateRoute;

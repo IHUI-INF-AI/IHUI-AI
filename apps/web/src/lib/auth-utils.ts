@@ -13,12 +13,7 @@ import { isSameOriginRelativePath } from '@ihui/shared/auth/sso-core'
 // 2026-09-16 修复 middleware 打包(Edge Runtime):
 // 不能从 barrel @ihui/shared/auth 导入(token-store.ts 会拖入 @ihui/api-client/@ihui/types),
 // 改为直接子路径 @ihui/shared/auth/auth-utils,只拉取纯 JS 函数(token-store 等含 Node 依赖的不进 Edge 束)。
-export {
-  decodeUserFromToken,
-  isAdmin,
-  isAuthenticated,
-  type AuthTokenUser,
-} from '@ihui/shared/auth/auth-utils'
+export { decodeUserFromToken, isAdmin } from '@ihui/shared/auth/auth-utils'
 
 /**
  * 获取 redirect 查询参数。

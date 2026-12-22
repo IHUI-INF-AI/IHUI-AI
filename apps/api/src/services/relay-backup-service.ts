@@ -587,7 +587,7 @@ async function remoteGet(
 // 设置与同步状态（relay_backup_settings 单行 id='default'）
 // =============================================================================
 
-export interface BackupSettingsView {
+interface BackupSettingsView {
   provider: BackupProvider
   config: Record<string, unknown>
   autoBackup: boolean

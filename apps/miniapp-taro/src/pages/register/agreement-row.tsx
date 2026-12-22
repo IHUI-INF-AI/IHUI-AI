@@ -11,7 +11,7 @@ import LineIcon from '@/components/LineIcon'
  * 勾选框 + 「我已阅读并同意 服务条款 和 隐私政策」+ 未勾选时的行内红字。
  * 拆到同目录子模块只是为了 index.tsx 保持在 250 行以内(门会读同目录 ./ 模块)。
  */
-export interface AgreementRowProps {
+interface AgreementRowProps {
   agreed: boolean
   showError: boolean
   onToggle: () => void

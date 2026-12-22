@@ -559,7 +559,7 @@ if (isDirectRun) {
   })
 }
 
-export const __test__ = {
+const __test__ = {
   parseWindow,
   substitute,
   toMatcherValue,

@@ -43,7 +43,7 @@ const LEDGER = join(STATE_DIR, 'endpoint-liveness.jsonl')
 const NOTIFY = join(ROOT, 'apps', 'api', 'scripts', 'notify-deploy-failure.ts')
 
 /** 三个端点。expectStatus 只在「必须精确匹配才算正常」时才写。 */
-export const ENDPOINTS = Object.freeze([
+const ENDPOINTS = Object.freeze([
   { name: 'web-home', url: 'http://127.0.0.1:8801/', timeoutMs: 8_000 },
   { name: 'web-status', url: 'http://127.0.0.1:8801/__bg/status', timeoutMs: 5_000, expectStatus: 200 },
   { name: 'api-root', url: 'http://127.0.0.1:8802/', timeoutMs: 5_000 },

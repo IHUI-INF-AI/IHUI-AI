@@ -37,7 +37,7 @@ import { MasterTaskHierarchy } from './master-tasks-hierarchy'
 import { MasterTasksHeader, MasterTasksStats } from './master-tasks-summary'
 import { SearchInput } from '../../components/SearchInput'
 import { Refreshable } from '@ihui/ui-native'
-export interface MasterTasksScreenProps {
+interface MasterTasksScreenProps {
   t: (key: string, values?: Record<string, unknown>) => string
   colorScheme: 'light' | 'dark'
   runs: MasterRunView[]

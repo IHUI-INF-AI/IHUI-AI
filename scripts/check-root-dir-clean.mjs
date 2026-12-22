@@ -237,7 +237,7 @@ const ALLOWED_FILES = new Set([
  * 有人把它改回实体目录(真在仓里写) ⇒ 这条不成立,照旧判红。
  */
 const SEALED_LINK_TARGETS = ['d:/devenv/temp/', 'd:/devenv/logs/']
-export function isSealedLink(abs) {
+function isSealedLink(abs) {
   try {
     if (!lstatSync(abs).isSymbolicLink()) return false
     // 尾斜杠归一:realpath 返回的目标不带尾斜杠,而前缀带 —— 不补就永远匹配不上(正例恒假)。

@@ -18,8 +18,8 @@
  * 说明:domain 默认 `agent`,既有调用点不用改;新域必须显式传。
  */
 
-export const CHANNEL_KINDS = ['call', 'listen', 'subscribe'] as const
-export type ChannelKind = (typeof CHANNEL_KINDS)[number]
+const CHANNEL_KINDS = ['call', 'listen', 'subscribe'] as const
+type ChannelKind = (typeof CHANNEL_KINDS)[number]
 
 /** 审计行里的错误文案只描述有界形状,不把用户传入的整串写进持久记录。 */
 function describeBoundedJsonValue(json: string): string {
@@ -34,7 +34,7 @@ export type ChannelDomain = (typeof CHANNEL_DOMAINS)[number]
 export const CHANNEL_NAME_PATTERN =
   /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){1,3}$/
 
-export interface ChannelSpec {
+interface ChannelSpec {
   readonly name: string
   readonly kind: ChannelKind
   /** 所属域;省略时按 agent(兼容既有调用点)。 */
@@ -62,7 +62,7 @@ interface ChannelDomainHealth {
   readonly healthy: boolean
 }
 
-export type ChannelRegistryErrorCode =
+type ChannelRegistryErrorCode =
   | 'bad-name'
   | 'bad-kind'
   | 'bad-domain'
@@ -212,7 +212,7 @@ export class ChannelRejected extends Error {
   }
 }
 
-export interface ChannelAuditRecord {
+interface ChannelAuditRecord {
   at: string
   domain: ChannelDomain
   channel: string
@@ -222,7 +222,7 @@ export interface ChannelAuditRecord {
   code?: 'unregistered-channel' | 'acl-denied'
 }
 
-export interface ChannelDispatcherOptions {
+interface ChannelDispatcherOptions {
   /** 审计出口(默认只留内存环)。调用方接日志/DB 时注入。 */
   onAudit?: (record: ChannelAuditRecord) => void
   /** 环形缓冲上限,默认 200。 */

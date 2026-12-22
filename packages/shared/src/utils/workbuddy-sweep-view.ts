@@ -1,6 +1,5 @@
 import { CHECKIN_WB_TASKS_NOT_RUNNING_REASONS, type CheckinSchedulerStatusResponse, type CheckinWbTasksStatus } from '@ihui/types';
 
-
 /** 巡检态档位:五个结论档 + 两个未判定态。颜色/样式按档位映射,文案按 messageKey 映射。 */
 export type WbSweepTone =
   'loading' | 'on' | 'dry' | 'cron-blocked' | 'tasks-off' | 'not-registered' | 'unknown'
@@ -156,13 +155,4 @@ export function composeWbSweepText(
   return decision.detail ? joinWbSweepParts([base, decision.detail]) : base
 }
 
-export const __test__ = {
-  deriveWbSweepView,
-  composeWbSweepText,
-  formatWbIsoMinute,
-  joinWbSweepParts,
-  WB_SWEEP_TONES,
-  WB_SWEEP_NOT_RUNNING_REASONS,
-  WB_SWEEP_DETAIL_SEPARATOR,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

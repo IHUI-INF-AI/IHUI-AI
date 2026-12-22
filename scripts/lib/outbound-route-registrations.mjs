@@ -54,17 +54,17 @@ const OUTBOUND_INSTANCE = new Set(INSTANCE.split('|'))
 
 /* ----------------------------- 注册面:Fastify ----------------------------- */
 
-export const TS_ROUTE_RE = new RegExp(
+const TS_ROUTE_RE = new RegExp(
   `\\b(?:${INSTANCE})\\.(?:${VERBS.join('|')})\\s*(?:<[^()]{0,200}>)?\\s*\\(\\s*['"\`](/[^'"\`]*)['"\`]`,
   'g',
 )
-export const TS_ROUTE_OBJ_RE = /\.route\s*\(\s*\{([\s\S]{0,300}?)\}\s*\)/g
-export const TS_REGISTER_RE = new RegExp(`\\b(?:${INSTANCE})\\.register\\s*\\(`, 'g')
+const TS_ROUTE_OBJ_RE = /\.route\s*\(\s*\{([\s\S]{0,300}?)\}\s*\)/g
+const TS_REGISTER_RE = new RegExp(`\\b(?:${INSTANCE})\\.register\\s*\\(`, 'g')
 /**
  * 只吃**一条** import 语句:子句里不得再出现 `from`,否则一条非相对 import(如 `from 'fastify'`)
  * 会把后面的相对 import 一起吞掉 —— 实测 server.ts 就是这样让整棵 Fastify 挂载图走不动的。
  */
-export const TS_IMPORT_RE = /\bimport\s+((?:(?!\bfrom\b)[\s\S])*?)\s+from\s*['"](\.[^'"]*)['"]/g
+const TS_IMPORT_RE = /\bimport\s+((?:(?!\bfrom\b)[\s\S])*?)\s+from\s*['"](\.[^'"]*)['"]/g
 
 /** TS 单文件解析:路由字面量 + 挂载边(register / 直调) + 相对 import 目标 */
 export function analyzeTsFile(rel, srcRaw) {
@@ -143,7 +143,7 @@ export function analyzeTsFile(rel, srcRaw) {
 }
 
 /** 从 `(` 的下标起做括号配平,返回实参文本 */
-export function readArgs(src, openIdx) {
+function readArgs(src, openIdx) {
   let depth = 0
   for (let i = openIdx; i < src.length; i++) {
     if (src[i] === '(') depth += 1
@@ -344,8 +344,6 @@ export function buildFastifyRegistrations(files) {
   }
 }
 
-export { pickExisting }
-
 /* ---------------- helper 注册形态:工厂调用点 / 模板 / 裸标识符 ---------------- */
 
 /**
@@ -374,7 +372,7 @@ function constStringBinding(src, name) {
  * 已解析的路径实参 ⇒ 具体值数组。三条合法出路:字面量 / 同文件字符串常量 / 模板串(矩阵列 or 常量)。
  * 解不出返回 `{ ok:false, kind, reason }` —— 调用方必须点名,不得静默丢(§0.3)。
  */
-export function bindParsedPathArg(arg, ctx) {
+function bindParsedPathArg(arg, ctx) {
   if (!arg) return { ok: false, kind: 'opaque-path', reason: '没有路径实参' }
   if (arg.kind === 'literal') return { ok: true, values: [arg.value] }
   if (arg.kind === 'bare') {
@@ -396,12 +394,12 @@ export function bindParsedPathArg(arg, ctx) {
 }
 
 /** 实参**文本**(工厂调用点那种)⇒ 同一份判据;两个口子共用 bindParsedPathArg,不写两份 */
-export function bindPathArgText(argText, ctx) {
+function bindPathArgText(argText, ctx) {
   return bindParsedPathArg(parsePathArg(argText), ctx)
 }
 
 /** 调用点符号 ⇒ 工厂定义(本文件函数优先,其次 import 目标文件)。识别判据仍是 `describeFactory`,本层只定位文件 */
-export function findFactoryDef(graphInfos, info, symbol, cache) {
+function findFactoryDef(graphInfos, info, symbol, cache) {
   const key = `${info.rel}#${symbol}`
   if (cache && cache.has(key)) return cache.get(key)
   const tryFile = (file) => {
@@ -538,12 +536,12 @@ export function analyzeHelperForms(info, graphInfos, factoryNames, defCache) {
 
 /* ----------------------------- 注册面:FastAPI ----------------------------- */
 
-export const PY_DECO_RE = new RegExp(`@([\\w.]+)\\.(?:${VERBS.join('|')}|websocket)\\s*\\(\\s*['"]([^'"]*)['"]`, 'g')
-export const PY_APIROUTER_RE = /([A-Za-z_]\w*)\s*=\s*APIRouter\(([^)]*)\)/g
-export const PY_INCLUDE_RE = /\.include_router\(\s*([\w.]+)([^)]*)\)/g
-export const PY_MOUNT_RE = /\.mount\(\s*([^,)]+)/g
+const PY_DECO_RE = new RegExp(`@([\\w.]+)\\.(?:${VERBS.join('|')}|websocket)\\s*\\(\\s*['"]([^'"]*)['"]`, 'g')
+const PY_APIROUTER_RE = /([A-Za-z_]\w*)\s*=\s*APIRouter\(([^)]*)\)/g
+const PY_INCLUDE_RE = /\.include_router\(\s*([\w.]+)([^)]*)\)/g
+const PY_MOUNT_RE = /\.mount\(\s*([^,)]+)/g
 /** 单行 `from X import …`;续行由下面的循环显式接(不在正则里跨行,否则函数体内的局部 import 会被后文吃掉) */
-export const PY_FROM_RE = /^[ \t]*from\s+(\.+[\w.]*|[\w.]+)\s+import\s+(.*)$/
+const PY_FROM_RE = /^[ \t]*from\s+(\.+[\w.]*|[\w.]+)\s+import\s+(.*)$/
 
 /** Python 单文件解析:装饰器 + APIRouter 前缀 + include_router 边 + mount + import 目标 */
 export function analyzePyFile(rel, srcRaw) {
@@ -641,7 +639,7 @@ export function analyzePyFile(rel, srcRaw) {
 }
 
 /** 包/模块 ⇒ 仓内 posix 路径(不含扩展名);解不出的包名(第三方)返回 null */
-export function pyPkgPath(dir, pkg) {
+function pyPkgPath(dir, pkg) {
   if (!pkg) return null
   if (pkg.startsWith('.')) {
     const lead = (pkg.match(/^\.+/) || [''])[0].length - 1
@@ -655,7 +653,7 @@ export function pyPkgPath(dir, pkg) {
   return normalizePosix(`apps/ai-service/${segs.join('/')}`)
 }
 
-export function resolvePyChild(info, child, byFile) {
+function resolvePyChild(info, child, byFile) {
   const parts = String(child).split('.')
   const imp = info.imports.get(parts[0])
   if (parts.length === 1) {
@@ -845,7 +843,7 @@ export function runSelfTest() {
   return results
 }
 
-export function mainSelfTest() {
+function mainSelfTest() {
   const results = runSelfTest()
   let fails = 0
   for (const r of results) {
@@ -867,17 +865,6 @@ const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process
 
 if (isDirectRun && process.argv.includes('--self-test')) {
   process.exitCode = mainSelfTest()
-}
-
-export const __test__ = {
-  analyzeTsFile,
-  analyzePyFile,
-  buildFastifyRegistrations,
-  buildFastApiRegistrations,
-  buildGraphInfos,
-  analyzeHelperForms,
-  mountedFunctionNames,
-  runSelfTest,
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

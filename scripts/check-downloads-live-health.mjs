@@ -40,29 +40,26 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 /** 站点路由窗口:ISR 600s + CDN s-maxage 600s ⇒ 正常最坏 ~20 分钟;超 25 分钟没更新就是真停了 */
-export const STALE_MS = 25 * 60 * 1000
+const STALE_MS = 25 * 60 * 1000
 /** 两臂超时:本机臂快(同机源站),公网臂留足跨境余量 —— 与下载端取数那两层同一口径 */
-export const LOCAL_TIMEOUT_MS = 5000
-export const PUBLIC_TIMEOUT_MS = 15000
-export const RETRY_WAIT_MS = 6000
+const LOCAL_TIMEOUT_MS = 5000
+const PUBLIC_TIMEOUT_MS = 15000
+const RETRY_WAIT_MS = 6000
 
-export function localLegOrigin() {
-  return 'http://127.0.0.1:80'
-}
-export function sourceApiOrigin() {
+function sourceApiOrigin() {
   return 'http://127.0.0.1:8801'
 }
-export function siteHost() {
+function siteHost() {
   const raw = process.env.IHUI_SITE_LEG_HOST
   return typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : 'www.aizhs.top'
 }
-export function publicBase() {
+function publicBase() {
   const raw = process.env.IHUI_DOWNLOADS_URL
   if (typeof raw === 'string' && raw.trim() !== '') return raw.trim()
   return `https://${siteHost()}`
 }
 /** 取数臂:本机源站 → 公网。顺序即优先级(公网臂要过 CDN 与跨境段,慢且会抖)。 */
-export function arms() {
+function arms() {
   return [
     { label: 'source', url: `${sourceApiOrigin()}/downloads.json`, headers: { host: siteHost() }, timeoutMs: LOCAL_TIMEOUT_MS },
     { label: 'public', url: `${publicBase()}/downloads.json`, headers: {}, timeoutMs: PUBLIC_TIMEOUT_MS },
@@ -76,7 +73,7 @@ export function arms() {
  *  - CLI:走 `npm i -g`,没有产物文件 ⇒ 只要版本;
  *  - mobile(RN):与安卓同一个包,只借版本标注,安装包那格属 android-apk。
  */
-export const END_EXPECTATIONS = [
+const END_EXPECTATIONS = [
   { platform: 'desktop', needVersion: true, needAssetBytes: true },
   { platform: 'android-apk', needVersion: true, needAssetBytes: true },
   { platform: 'mobile', needVersion: true, needAssetBytes: false },
@@ -86,9 +83,9 @@ export const END_EXPECTATIONS = [
   { platform: 'wechat-miniapp', needVersion: false, needAssetBytes: true },
 ]
 /** 设计上就没有安装产物的一格:它必须是这个 reason;变成 live 只报名不判红。 */
-export const WEB_REASON = 'web-is-pwa-no-installable-artifact'
+const WEB_REASON = 'web-is-pwa-no-installable-artifact'
 
-export function newestResolvedAtMs(doc) {
+function newestResolvedAtMs(doc) {
   let max = 0
   for (const v of Object.values(doc?.downloads ?? {})) {
     const t = Date.parse(String(v?.resolvedAt ?? '').trim())
@@ -101,7 +98,7 @@ export function newestResolvedAtMs(doc) {
  * 纯判据:给定 payload 读数 + 当下时刻 + 上一轮读数(用于两轮确认),算出结论。
  * @returns {state:'ok'|'red'|'unjudged', findings:[{id,kind,platform,detail,immediate}], readings, at}
  */
-export function judge({ doc, now, prev, retried = false, resolver = null }) {
+function judge({ doc, now, prev, retried = false, resolver = null }) {
   if (doc === null || doc === undefined || typeof doc !== 'object') {
     return { state: 'unjudged', findings: [], readings: [], reason: 'payload 取不到(两臂都无响应或不是 JSON)' }
   }
@@ -180,7 +177,7 @@ export function judge({ doc, now, prev, retried = false, resolver = null }) {
 }
 
 /** 读一次 payload:逐臂问到能答为止;两臂都无响应 ⇒ null(调用方落未判定) */
-export async function readPayload({ fetchImpl = fetch, wait: _wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+async function readPayload({ fetchImpl = fetch, wait: _wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const tried = []
   for (const arm of arms()) {
     try {
@@ -211,7 +208,7 @@ export async function readPayload({ fetchImpl = fetch, wait: _wait = (ms) => new
  * 地域分流解析器的落点:与 payload **同一条臂**、只换路径 —— 站点原点只有一个口径(arms()),
  * 在这里再写一个 https://www.aizhs.top 就等于允许两条腿各自漂到不同站点(§0.6)。
  */
-export function resolverUrl(arm, fileName) {
+function resolverUrl(arm, fileName) {
   const base = String(arm?.url ?? '').replace(/\/downloads\.json.*$/, '')
   return `${base}/dl/desktop?file=${encodeURIComponent(String(fileName ?? ''))}`
 }
@@ -220,7 +217,7 @@ export function resolverUrl(arm, fileName) {
  * 三态:ok(3xx 且带 X-Desktop-Leg 头)/ absent(404|405 = 路由不在这张面上)/ unjudged(其余一律)。
  * 'unjudged' 绝不进 findings —— 把"没量到"报成"坏了"就是给自己造重复告警(§0.3/§5e)。
  */
-export async function probeResolver({ fetchImpl = fetch, arm, fileName } = {}) {
+async function probeResolver({ fetchImpl = fetch, arm, fileName } = {}) {
   if (!arm || !fileName) return { status: 'unjudged', why: '没有可试的臂或资产文件名' }
   try {
     const res = await fetchImpl(resolverUrl(arm, fileName), {
@@ -240,7 +237,7 @@ export async function probeResolver({ fetchImpl = fetch, arm, fileName } = {}) {
 }
 
 /** 从桌面资产直链反解文件名(与分流侧 assetNameFromHref 同形态,gitee 那份要先解百分号) */
-export function desktopAssetName(doc) {
+function desktopAssetName(doc) {
   const href = doc?.downloads?.desktop?.assets?.[0]?.href
   if (typeof href !== 'string' || !href) return ''
   const last = (String(href).split('/').pop() ?? '').split('?')[0]
@@ -252,7 +249,7 @@ export function desktopAssetName(doc) {
 }
 
 /** 主判定:新鲜度先重试一次再判(ISR 的 SWR 会让第一次拿到旧副本) */
-export async function runCheck({ now = Date.now(), fetchImpl = fetch, readImpl = null, wait = (ms) => new Promise((r) => setTimeout(r, ms)), prev = null } = {}) {
+async function runCheck({ now = Date.now(), fetchImpl = fetch, readImpl = null, wait = (ms) => new Promise((r) => setTimeout(r, ms)), prev = null } = {}) {
   const read = readImpl ?? readPayload
   const first = await read({ fetchImpl, wait })
   let { doc, tried } = first
@@ -412,7 +409,7 @@ async function selfTest() {
 }
 
 /** 台账落点(供调度器读上一轮);本器只写自己那一份,不与他人共用。按脚本自身位置推导,不以仓库根为锚点(本器读的是运行台账,不是仓库内容) */
-export const STATE_FILE = fileURLToPath(new URL('../.ihui-agent/state/downloads-live-health-last.json', import.meta.url)).split(path.sep).join('/')
+const STATE_FILE = fileURLToPath(new URL('../.ihui-agent/state/downloads-live-health-last.json', import.meta.url)).split(path.sep).join('/')
 function readPrev() {
   try {
     const o = JSON.parse(readFileSync(STATE_FILE, 'utf8'))
@@ -422,7 +419,7 @@ function readPrev() {
   }
 }
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--self-test')) return selfTest()
   const r = await runCheck({ prev: readPrev() })
   if (argv.includes('--json')) {

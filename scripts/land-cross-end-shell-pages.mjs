@@ -96,7 +96,7 @@ function writePackText(headText, groups, members) {
  * 立意在"结构上":预演清单里每一条的 blob 都等于这个常量,它喂不进 object-space-land 的清单
  * (那要 40 位 oid 或带水印正文),所以"把预演产物当落地产物"这条路从数据形态上就断的。
  */
-export const PREVIEW_SLOT = 'preview-slot(未物化:预演档不取 oid、不注水印)'
+const PREVIEW_SLOT = 'preview-slot(未物化:预演档不取 oid、不注水印)'
 
 /**
  * 接缝走查(四条接缝的算法**只有一份**):HEAD 面 ⊕ 本批行在内存里逐条过一遍。
@@ -195,12 +195,12 @@ const previewOidOf = () => PREVIEW_SLOT
  * 落地档装配(与拆分前逐字节同行为):走查 + 真物化。
  * 预演档不得用它 —— 预演走 `walkSeams` + 纯腿(见 runPages 的档位分叉)。
  */
-export function assembleBlobs(planned, { headOf, watermarkOf }) {
+function assembleBlobs(planned, { headOf, watermarkOf }) {
   return walkSeams(planned, { headOf, stampOf: landingStampOf(watermarkOf), oidOf: hashBytes })
 }
 
 /** 预演档装配:同一条接缝走查,只出「待落枚数 + 点名清单」,一律落预演槽位。 */
-export function previewSeams(planned, { headOf }) {
+function previewSeams(planned, { headOf }) {
   return walkSeams(planned, {
     headOf,
     stampOf: previewStampOf(),
@@ -214,7 +214,7 @@ export function previewSeams(planned, { headOf }) {
  * 做法:装配失败时只摘掉**肇事那一屏**(assembleBlobs 回带的 culprit),其余照落;
  * 被摘的逐条点名,跳过必须可见。上限 8 次 —— 再多说明不是"个别屏"的问题,整批放弃并点名。
  */
-export function buildWithDrops(batch, assemble) {
+function buildWithDrops(batch, assemble) {
   const work = [...batch]
   const dropped = []
   let built = assemble(work)
@@ -379,7 +379,7 @@ function syncParityDoc(deps = {}) {
  *  · 页面本来没缺口而账本取不到结论 ⇒ 整轮降级为未判定(§0.3 不冒绿);
  *  · 页面已 landed/其它态 ⇒ 不被账本的 clean 改回去。
  */
-export function foldDocResult(r, doc) {
+function foldDocResult(r, doc) {
   const out = { ...r, doc: doc.state }
   if (doc.state === 'landed') {
     out.blobs = (typeof out.blobs === 'number' ? out.blobs : 0) + 1
@@ -476,7 +476,7 @@ function syncShellTypes(deps = {}) {
 }
 
 /** 折叠口径与账本腿同型(纯函数,自检直接打它):落了 ⇒ 本轮确实写了东西;pending 只点名;未判定只在原本 clean 时降级。 */
-export function foldShellTypesResult(r, types) {
+function foldShellTypesResult(r, types) {
   const out = { ...r, types: types.state }
   if (types.state === 'landed') {
     out.blobs = (typeof out.blobs === 'number' ? out.blobs : 0) + 1

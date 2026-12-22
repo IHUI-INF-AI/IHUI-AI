@@ -23,7 +23,6 @@ import { TextField } from '../../components/TextField'
 import { AppImage, Button, Tappable, badgeBox, cardSurface, Loading } from '@ihui/ui-native'
 
 /** 圈子帖子详情共享屏 — props 注入式跨端组件(Web /community/circles/posts/[id] 同口径) */
-export type { CirclePostDetailScreenProps }
 
 export function CirclePostDetailScreen({
   t,

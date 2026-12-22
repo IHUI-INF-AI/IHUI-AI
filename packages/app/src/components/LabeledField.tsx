@@ -6,7 +6,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 import { TextField, type TextFieldProps } from './TextField'
 
-export interface LabeledFieldProps extends Omit<TextFieldProps, 'colorScheme' | 'style'> {
+interface LabeledFieldProps extends Omit<TextFieldProps, 'colorScheme' | 'style'> {
   label: string
   colorScheme: AppThemeMode
   /** 外层容器追加样式(如 flex:1) */

@@ -83,29 +83,22 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitBin } from './lib/gitdir.mjs'
 import { makeGitPathList, makeTrackedPaths } from './lib/git-paths.mjs'
-export { gitBin }
+
 import { catBatchBinary } from './lib/face-reader.mjs'
 // 配对判据的唯一实现(见头注"判据住在哪儿")。本文件只 re-export,不再各写一份正则。
 import { findMarkerPairs } from './lib/conflict-marker-triples.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
-export {
-  findMarkerPairs,
-  isPatchFormatPair,
-  PATCH_OPEN,
-  PATCH_CLOSE,
-} from './lib/conflict-marker-triples.mjs'
-
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const SKIP_ENV = 'HUSKY_SKIP_CONFLICT_MARKERS'
+const SKIP_ENV = 'HUSKY_SKIP_CONFLICT_MARKERS'
 /** G2 大文件上限:超过即跳过并计数。 */
-export const MAX_BYTES = 2 * 1024 * 1024
+const MAX_BYTES = 2 * 1024 * 1024
 /** G1 自豁免前缀:本脚本 + 其测试文件(必然含标记字面量)。 */
-export const SELF_EXEMPT_PREFIX = 'check-no-conflict-markers'
+const SELF_EXEMPT_PREFIX = 'check-no-conflict-markers'
 /** 违规清单里每行最多展示的字符数。 */
-export const SNIPPET_CHARS = 60
+const SNIPPET_CHARS = 60
 
 /** 大文件预筛用的字节针(内容判据在共用层,这里只留"要不要把这份内容拿去判"的快速问句)。 */
 const OPEN_NEEDLE = Buffer.from('<<<<<<< ', 'latin1')
@@ -142,7 +135,7 @@ const gitPathList = makeGitPathList(git)
  * G1 自豁免判定:只看文件名前缀(路径可能是 `scripts/x.mjs` 或 `scripts/tests/x.test.mjs`,
  * 也可能带 Windows 反斜杠),不做内容猜测。
  */
-export function isSelfExempt(path) {
+function isSelfExempt(path) {
   const norm = String(path || '').replace(/\\/g, '/')
   const name = norm.slice(norm.lastIndexOf('/') + 1)
   return name.startsWith(SELF_EXEMPT_PREFIX)
@@ -156,7 +149,7 @@ export function isSelfExempt(path) {
  */
 
 /** G3 二进制判定:前 8KB 出现 NUL 字节即视为二进制。 */
-export function looksBinary(buf) {
+function looksBinary(buf) {
   const n = Math.min(buf.length, 8192)
   for (let i = 0; i < n; i += 1) if (buf[i] === 0) return true
   return false
@@ -174,7 +167,7 @@ export function looksBinary(buf) {
  * **先用两次 `buf.includes(needle)` 问"有没有标记线索"(快、零字符串化),没有才按体积跳过;
  * 有标记线索的文件无论多大都必须判**(配对逻辑只跑在标记行上,不是整文件正则)。
  */
-export function judgeBuffer(path, buf, stats) {
+function judgeBuffer(path, buf, stats) {
   if (isSelfExempt(path)) {
     stats.selfExempt += 1
     return []
@@ -211,7 +204,7 @@ export function judgeBuffer(path, buf, stats) {
   return out
 }
 
-export function newStats() {
+function newStats() {
   return {
     judged: 0,
     filesWithViolations: 0,
@@ -235,7 +228,7 @@ function snippet(line) {
 }
 
 /** 违规清单 + 汇总 + 修复指引(三种模式共用一份渲染,避免结论漂移)。 */
-export function render(modeLabel, totalPaths, violations, stats) {
+function render(modeLabel, totalPaths, violations, stats) {
   const lines = [`🔀 冲突标记守门(${modeLabel}):判定 ${stats.judged} 个内容源(候选 ${totalPaths})`]
   // 两型必须分开报数(G-588 验收②的可读面):合成一句"检出 N 对"会把 P4 的孤立标记
   // 伪装成成对齐记,读的人会去找那条并不存在的 >>>>>>> 闭合行。
@@ -302,7 +295,7 @@ export function render(modeLabel, totalPaths, violations, stats) {
  * 标为 unmerged,只按 ACMR 过滤会恰好漏掉本门要拦的那一类)。删除态无内容,不判。
  * `-z` 避免路径转义歧义。
  */
-export function stagedPaths(repoRoot) {
+function stagedPaths(repoRoot) {
   return gitPathList([
     '-C',
     repoRoot,
@@ -324,7 +317,7 @@ function readWorktreeFile(repoRoot, rel) {
   }
 }
 
-export const trackedPaths = makeTrackedPaths(gitPathList)
+const trackedPaths = makeTrackedPaths(gitPathList)
 
 /**
  * rev 模式的候选:先按行首标记针定位含标记的 blob(-I = 跳二进制,-z = `rev\0path\0` 无歧义),
@@ -336,7 +329,7 @@ export const trackedPaths = makeTrackedPaths(gitPathList)
  */
 const REV_CANDIDATE_NEEDLES = ['^<<<<<<< ', '^>>>>>>> ']
 
-export function revCandidatePaths(repoRoot, rev) {
+function revCandidatePaths(repoRoot, rev) {
   const found = new Set()
   const prefix = `${rev}:`
   for (const needle of REV_CANDIDATE_NEEDLES) {
@@ -370,7 +363,7 @@ function readRevBlob(repoRoot, rev, rel) {
 // ══════════════ 审计入口(repoRoot 可注入,供 self-test 用临时仓取证) ══════════════
 
 /** --staged(索引优先)与缺省(全量跟踪文件工作区内容)共用一套流程。 */
-export function audit(repoRoot, { staged = false } = {}) {
+function audit(repoRoot, { staged = false } = {}) {
   const stats = newStats()
   const paths = staged ? stagedPaths(repoRoot) : trackedPaths(repoRoot)
   const violations = []
@@ -401,7 +394,7 @@ export function audit(repoRoot, { staged = false } = {}) {
 }
 
 /** --rev <sha|HEAD>:判某个提交树(事后核验)。 */
-export function auditRev(repoRoot, rev) {
+function auditRev(repoRoot, rev) {
   const stats = newStats()
   const paths = revCandidatePaths(repoRoot, rev)
   const violations = []

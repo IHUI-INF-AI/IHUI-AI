@@ -58,7 +58,6 @@ import {
   catBatch,
   gitRaw,
   readWorktreeFile,
-  selectFace,
 } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
@@ -72,7 +71,7 @@ const MIN_MODE_PIPES = 3
 const EXEMPT_RE = /table-cell-exempt\s*:\s*([^\r\n]*)/
 
 /** 豁免标记的"原因"是否成立:剥掉单元格闭合竖线与注释闭合符、去空白后仍有实义内容 */
-export function hasExemptReason(rawLine) {
+function hasExemptReason(rawLine) {
   const m = EXEMPT_RE.exec(String(rawLine ?? ''))
   if (!m) return false
   let tail = m[1]
@@ -82,7 +81,7 @@ export function hasExemptReason(rawLine) {
 }
 
 /** 未转义竖线计数(`\|` 是单元格的合法内容,不是列分隔符) */
-export function countPipes(line) {
+function countPipes(line) {
   let n = 0
   let esc = false
   for (const ch of String(line ?? '')) {
@@ -104,7 +103,7 @@ export function countPipes(line) {
  * 围栏:行首 ≤3 空格 + ≥3 个反引号或波浪号;闭合须同字符且不少于开栏长度、其后仅空白。
  * 未闭合的围栏开到文件尾(CommonMark 语义)—— 不得半途把示例表放回判据面。
  */
-export function maskMarkdownStructure(text) {
+function maskMarkdownStructure(text) {
   const lines = String(text ?? '').split('\n')
   const out = []
   let fence = null
@@ -160,7 +159,7 @@ export function maskMarkdownStructure(text) {
 }
 
 /** 表格簇 = 遮罩面上连续的"以竖线开头"的行(空白/散文/围栏/注释都会切断它)。 */
-export function findClusters(maskedLines, rawLines) {
+function findClusters(maskedLines, rawLines) {
   const clusters = []
   let cur = null
   maskedLines.forEach((l, idx) => {
@@ -178,7 +177,7 @@ export function findClusters(maskedLines, rawLines) {
 }
 
 /** 主竖线数 = 簇内多数;平票取**较大**者(较大值更可能是被打断前的完整列数)。 */
-export function clusterMode(rows) {
+function clusterMode(rows) {
   const counts = new Map()
   for (const r of rows) counts.set(r.pipes, (counts.get(r.pipes) || 0) + 1)
   let mode = -1
@@ -199,7 +198,7 @@ export function clusterMode(rows) {
  *  - tb:mode≥3 的簇内,竖线数 == mode-1 且不在任何 run 里的行(T-B,只报数)。
  *  - lone:mode≥3 的簇内不成 run 的孤立 2 竖线行(既不判 T-A 也不折进 T-B,单列报数)。
  */
-export function classifyCluster(cluster) {
+function classifyCluster(cluster) {
   const mode = clusterMode(cluster.rows)
   const res = { mode, taRuns: [], tb: [], lone: [] }
   if (mode < MIN_MODE_PIPES) return res
@@ -231,7 +230,7 @@ export function classifyCluster(cluster) {
 }
 
 /** 单文件判据(纯文本进、结构出,不碰 git/磁盘)。sites 只留前 12 处,计数是全量。 */
-export function auditText(text) {
+function auditText(text) {
   const rawLines = String(text ?? '').split('\n')
   const { masked, stats } = maskMarkdownStructure(text)
   const clusters = findClusters(masked, rawLines)
@@ -275,7 +274,7 @@ export function auditText(text) {
  * 缺文件按空基线,坏 JSON **抛** —— 静默当空清单会把别人的额度洗成零容忍恒红门
  * (守门 99 的 allowlist 同课)。
  */
-export function loadBaseline(root = ROOT) {
+function loadBaseline(root = ROOT) {
   const p = join(root, BASELINE_REL)
   let text
   try {
@@ -294,7 +293,7 @@ export function loadBaseline(root = ROOT) {
 }
 
 /** 棘轮归并(TI2):只下调已有键,绝不新增、绝不上调;**其余顶层键原样带走**。 */
-export function mergeBaseline(base, headCounts) {
+function mergeBaseline(base, headCounts) {
   const notes = []
   const ta = { ...((base && base.taCounts) || {}) }
   for (const [file, n] of Object.entries(headCounts)) {
@@ -339,12 +338,7 @@ function readFace(root, face, targets) {
  * 主判据。返回 { exit, face, perFile, reds, undetermined, emptyScan, fixHint, ... }。
  * exit:0 通过(存量只报数)/ 1 棘轮回归(新增 T-A)/ 2 无法判定。
  */
-export function analyze(
-  face,
-  root = ROOT,
-  targets = DEFAULT_TARGETS,
-  { updateBaseline = false } = {},
-) {
+function analyze(face, root = ROOT, targets = DEFAULT_TARGETS, { updateBaseline = false } = {}) {
   const r = {
     gate: 'readme-table-integrity',
     face,
@@ -541,7 +535,9 @@ function gitIn(root, args) {
 
 function selfTest() {
   let okAll = true
-  const ok = makeSimpleCheckLogger(() => { okAll = false })
+  const ok = makeSimpleCheckLogger(() => {
+    okAll = false
+  })
   // —— TI1 有牙(构造面)——
   const a = auditText(FIXTURES.taRun)
   ok(

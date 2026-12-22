@@ -18,7 +18,6 @@ import type { AgentRecentUsedProps } from '@ihui/types'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
 import { Avatar, cardSurface, Tappable } from '@ihui/ui-native'
-export type { AgentHomeItem, AgentRecentUsedProps } from '@ihui/types'
 
 export function AgentRecentUsed({
   items,

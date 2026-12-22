@@ -31,13 +31,13 @@ import {
 } from './contract'
 
 /** 统计端点路径(与本端列表页 `/edu-ai-management/attendance` 同一基址,BASE_URL 已含 /api)。 */
-export const ATTENDANCE_STATS_PATH = '/edu-ai-management/attendance/stats'
+const ATTENDANCE_STATS_PATH = '/edu-ai-management/attendance/stats'
 
 /**
  * 时段粒度:与 web 页的默认档同字面值。后端 z.enum(['daily','weekly','monthly']),
  * 本端只挂 daily —— 页面没有粒度选择器,不自造第二套周期词汇(要加先加控件)。
  */
-export const STATS_PERIOD = 'daily'
+const STATS_PERIOD = 'daily'
 
 /** 趋势窗口天数:端内固定「截至所选业务日的 N 天」,Web 侧那枚区间选择器不在本票射程。 */
 export const TREND_WINDOW_DAYS = 14
@@ -49,19 +49,19 @@ export const OTHER_SEGMENT = 'other'
 export type TrendSegmentKey = AttendanceStatusCode | typeof OTHER_SEGMENT
 
 /** 段序:词表顺序在前,other 恒在末位(读数与色块都按这个顺序排,两处不会各排一遍)。 */
-export const TREND_SEGMENT_ORDER: readonly TrendSegmentKey[] = [
+const TREND_SEGMENT_ORDER: readonly TrendSegmentKey[] = [
   ...ATTENDANCE_STATUS_CODES,
   OTHER_SEGMENT,
 ]
 
 /** GET /attendance/stats 的 statusBreakdown 行(服务端已按 status 聚合过一轮)。 */
-export interface AttendanceStatusCountRow {
+interface AttendanceStatusCountRow {
   status: string
   count: number
 }
 
 /** GET /attendance/stats 的 periodBreakdown 行(服务端已按 (时段, 状态) 聚合过一轮)。 */
-export interface AttendancePeriodCountRow {
+interface AttendancePeriodCountRow {
   period: string
   status: string
   count: number
@@ -91,7 +91,7 @@ interface TrendSegment {
 }
 
 /** 一个时段的读数:分母 total = 该时段有考勤记录的人次(不是班级在册人数)。 */
-export interface AttendanceTrendPoint {
+interface AttendanceTrendPoint {
   /** 时段键(日粒度 = YYYY-MM-DD):服务端下发,客户端只排序不重算 */
   period: string
   /** 非零段,按 TREND_SEGMENT_ORDER 顺序 */
@@ -128,7 +128,7 @@ function bump(bucket: Record<string, number>, status: string, count: number): vo
  * 分母用**调用方给定的 total**:出勤率读数直接取服务端 `stats.attendanceRate`,
  * 若这里再自求一次和,两个分母就可能不同名同值 ⇒ 页面会出现"占比与出勤率对不上"。
  */
-export function buildSegments(
+function buildSegments(
   rows: ReadonlyArray<{ status?: unknown; count?: unknown } | null | undefined>,
   total: number,
 ): TrendSegment[] {
@@ -197,7 +197,7 @@ export function buildTrendSeries(
 }
 
 /** 出勤率算式唯一出口(与后端 stats 逐字同一式:先 ×10000 取整再 ÷100 ⇒ 恒两位小数)。 */
-export function rateOf(present: number, total: number): number {
+function rateOf(present: number, total: number): number {
   const denom = toCount(total)
   return denom > 0 ? Math.round((toCount(present) / denom) * 10000) / 100 : 0
 }
@@ -217,7 +217,7 @@ function presentCountOf(rows: ReadonlyArray<{ status: string; count: number }>):
  *  - **日历上不存在**的合法形状(2026-02-31)⇒ null —— Date.UTC 会静默进位成 03-03,
  *    拿它去请求等于把"这个月没有这天"说成"3 月 3 日有考勤"。
  */
-export function shiftDayKey(date: string, deltaDays: number): string | null {
+function shiftDayKey(date: string, deltaDays: number): string | null {
   if (!DATE_RE.test(date)) return null
   if (!Number.isInteger(deltaDays)) return null
   const [ys, ms, ds] = date.split('-')
@@ -276,7 +276,7 @@ export function firstClassIdOf(
  * stats 响应 → 统计区读数(一次算完,面板只管渲染,不在视图层做算术)。
  * `attendanceRate` 直接用服务端下发值,客户端不重算(两个分母必须同一枚)。
  */
-export interface AttendanceStatsReadout {
+interface AttendanceStatsReadout {
   /** 分母:该窗口内有考勤记录的人次 */
   total: number
   /** 出勤率(%),服务端值原样呈现;取不到 ⇒ null(不拿 0 冒充"没出勤") */

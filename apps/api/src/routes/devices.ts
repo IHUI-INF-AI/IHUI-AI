@@ -72,8 +72,6 @@ const registerDeviceTokenSchema = z.object({
   locale: z.string().max(20).optional(),
 })
 
-export type RegisterDeviceTokenInput = z.infer<typeof registerDeviceTokenSchema>
-
 // =============================================================================
 // 设备路由
 // =============================================================================

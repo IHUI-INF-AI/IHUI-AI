@@ -23,7 +23,7 @@ import type { AppIcon } from '@ihui/types'
 
 import { cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 import { formatCompactCount, formatPriceCny } from '@ihui/shared/utils/format'
-export interface AgentCardProps {
+interface AgentCardProps {
   /** 图标组件(AppIcon)/URL(图片)/emoji 字符串 */
   icon: AppIcon | string
   name: string

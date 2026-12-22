@@ -19,11 +19,6 @@ interface ZhsAgent {
   field1: string | null
 }
 
-export interface ListData {
-  list: ZhsAgent[]
-  total: number
-}
-
 export interface ZhsAgentForm {
   name: string
   consume: string

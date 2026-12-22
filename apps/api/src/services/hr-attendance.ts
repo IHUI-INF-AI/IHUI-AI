@@ -466,7 +466,7 @@ export async function getHrAttendanceRule(departmentId: string) {
   }
 }
 
-export type HrAttendanceRuleDto = NonNullable<Awaited<ReturnType<typeof getHrAttendanceRule>>>
+type HrAttendanceRuleDto = NonNullable<Awaited<ReturnType<typeof getHrAttendanceRule>>>
 
 /** 考勤记录列表(支持员工/部门/单日/区间过滤 + 简单分页)。 */
 export async function listHrAttendanceRecords(params: {

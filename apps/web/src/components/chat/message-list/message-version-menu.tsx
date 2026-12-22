@@ -37,7 +37,7 @@ export interface MessageVersionEntry {
   summary: string
 }
 
-export interface MessageVersionMenuProps {
+interface MessageVersionMenuProps {
   versions: readonly MessageVersionEntry[]
   /** 当前激活版本 id */
   activeId: string

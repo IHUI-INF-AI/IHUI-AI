@@ -21,7 +21,7 @@ import type { WsChatMsg } from './types'
  *  ③ 续期判据取共享层单源 `shouldRefreshNow`(与 web 的 setTimeout 调度、RN/Taro 的周期检查
  *     同一把尺子),不在端内复算 exp(§0.6)。
  */
-export function buildChatWsUrl(token: string | null): string {
+function buildChatWsUrl(token: string | null): string {
   if (typeof window === 'undefined') return ''
   const credential = useAuthStore.getState().token ?? token
   if (!credential) return ''

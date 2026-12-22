@@ -40,7 +40,7 @@ function sanitizePatch<T extends Record<string, unknown>>(patch: T): T {
   return cleaned as T
 }
 
-export type MemoryType = 'short_term' | 'long_term' | 'working' | 'episodic'
+type MemoryType = 'short_term' | 'long_term' | 'working' | 'episodic'
 
 export interface MemoryItem {
   id: string

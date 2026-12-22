@@ -66,7 +66,7 @@ function findTagClose(lines, start) {
  * 但"找闭合"这件事没有真 JSX 词法器就会错(字符串里的 `>`、泛型 `<T>`),所以**不确定就不判** ——
  * 一条会喊错的 blocking 尺子比漏报贵得多(§12e:恒红/误红的唯一结局是人人 `--no-verify`)。
  */
-export function ownAttributeArea(allLines, idx) {
+function ownAttributeArea(allLines, idx) {
   const self = String(allLines[idx] ?? '')
   /**
    * 锚点行**自己就带开标签**时,属性区只取本行 —— 从前这里先向上"猜"祖先标签,猜中谁就把谁的
@@ -108,7 +108,7 @@ export function boxDimsOwn(allLines, idx, consts) {
  * **不改** —— 它宁可宽(把子节点尺寸算进来)也不能漏(头像的 `style={{width,height}}` 常在后面几行)。
  * 需要"只算自己属性区"的判据(C6 胶囊)走 `ownAttributeArea`,那条路要求能确定闭合才下结论。
  */
-export function elementWindow(allLines, idx) {
+function elementWindow(allLines, idx) {
   const myIndent = indentOf(allLines[idx])
   let back = 2
   for (let up = 1; up <= 30 && idx - up >= 0; up++) {
@@ -189,7 +189,7 @@ export function scopeDimTexts(lines, i, anchor = /border(?:-?[A-Za-z-]*)?[Rr]adi
 }
 
 /** 一条长度字面量拆成 `{v, unit}`;拆不出返回 null(表达式、百分比、变量名都不算数值长度)。 */
-export function lengthLiteral(text) {
+function lengthLiteral(text) {
   const m = /^(?:rpx\()?(\d+(?:\.\d+)?)(px|rpx|rem|em)?\)?$/.exec(String(text).trim())
   if (!m) return null
   return { v: Number(m[1]), unit: m[2] || '' }
@@ -201,7 +201,7 @@ export function lengthLiteral(text) {
  * 是不是几何而不是档位取用",同一道物理线各写一遍必然漂移(一处改成 12、另一处留 16,同一个
  * 6px 高的骨架条就会一边判红一边进队列)。要挪就只挪这里。
  */
-export const CAPSULE_MIN_SHORT_PX = 16
+const CAPSULE_MIN_SHORT_PX = 16
 
 /**
  * 半径写成 `<某串> / <数>` 时的几何结论。§4 明令真圆/胶囊一族"优先 `size / 2` 表达式",
@@ -283,19 +283,6 @@ export function classifyRadiusGeometry(lines, i, radiusText, anchor) {
  * 而假方形=把胶囊读成真圆,它比漏报贵:那等于替"已清零"发合格证。
  * 判定要求作用域里所有宽高写成**同一个值**(正方),否则不算证明。
  */
-export function isGeometricCircle(lines, i, radiusText, anchor) {
-  if (halvedSideVerdict(lines, i, radiusText, anchor) === 'circle') return true
-  const r = lengthLiteral(String(radiusText).replace(/^\{\s*|\s*\}$/g, ''))
-  if (!r || r.v <= 0) return false
-  const sides = anchor ? scopeDimTexts(lines, i, anchor) : scopeDimTexts(lines, i)
-  if (sides.length < 2) return false
-  const uniq = new Set(sides)
-  if (uniq.size !== 1) return false
-  const s = lengthLiteral([...uniq][0])
-  if (!s) return false
-  if (s.unit !== r.unit) return false
-  return s.v === r.v * 2
-}
 
 /**
  * `<边长> / 2` 这种**把推导写在源码里**的形态:分子必须与同一作用域的边长逐字同形。
@@ -518,7 +505,7 @@ export function dimsFromText(win, consts) {
  * 那一份求值 —— 半径侧与盒形侧解的是同一个常量,两边各写一遍就必然出现"半径认得、盒形不认"
  * 那种自洽假结论(票㉟ 同一条)。取不到返回 null,由调用方按"没有下限"处理。
  */
-export function minWidthPx(win, consts) {
+function minWidthPx(win, consts) {
   for (const m of String(win || '').matchAll(/\bminWidth\s*[:=]\s*([^,;}\n]+)/g)) {
     const v = constExprPx(m[1], consts)
     if (v !== null && v > 0) return v

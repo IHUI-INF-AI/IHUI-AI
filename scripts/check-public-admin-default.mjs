@@ -40,21 +40,21 @@ import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 明文用片段拼接:本门源文件自身不含该字面量,因此不需要给自己开豁免口子。 */
-export const PUBLIC_ADMIN_PLAINTEXT = 'admin' + '123'
+const PUBLIC_ADMIN_PLAINTEXT = 'admin' + '123'
 
-export const HISTORICAL_MIGRATIONS = [
+const HISTORICAL_MIGRATIONS = [
   'packages/database/drizzle/0067_system_admin.sql',
   'packages/database/drizzle/0071_restore_admin_immutability.sql',
 ]
 
-export const INVALIDATION_MIGRATION =
+const INVALIDATION_MIGRATION =
   'packages/database/drizzle/20261022234000_invalidate_public_admin_password.sql'
 
 /**
  * DB-38 常驻写侧守卫迁移:它必须**知道**历史公开散列才能拒绝写入,
  * 因此是"防线本体",不是可登录口令的落点;与历史种子迁移同档允许。
  */
-export const REPLAY_GUARD_MIGRATION =
+const REPLAY_GUARD_MIGRATION =
   'packages/database/drizzle/20261108160000_admin_password_replay_guard.sql'
 
 /**
@@ -62,7 +62,7 @@ export const REPLAY_GUARD_MIGRATION =
  *  - 两份历史迁移:文件已公开且不可就地改写,删注释不改变"已泄露"事实,只会制造迁移台账漂移;
  *  - 两份历史计划台账:归档记录,不是运行面。
  */
-export const PLAINTEXT_HISTORY_ALLOWANCE = [
+const PLAINTEXT_HISTORY_ALLOWANCE = [
   ...HISTORICAL_MIGRATIONS,
   // 失效迁移的注释必须点名它要失效的是哪个口令;同样是已公开、不可改写的迁移文件。
   INVALIDATION_MIGRATION,
@@ -72,14 +72,14 @@ export const PLAINTEXT_HISTORY_ALLOWANCE = [
   '.ihui-agent/archive/PROJECT_PLAN_ARCHIVE.md',
 ]
 
-export const HARDENED_FIXTURE = 'apps/web/e2e/fixtures.ts'
-export const HARDENED_SEED = 'apps/api/scripts/seed-test-users.ts'
-export const MIGRATION_JOURNAL = 'packages/database/drizzle/meta/_journal.json'
+const HARDENED_FIXTURE = 'apps/web/e2e/fixtures.ts'
+const HARDENED_SEED = 'apps/api/scripts/seed-test-users.ts'
+const MIGRATION_JOURNAL = 'packages/database/drizzle/meta/_journal.json'
 
 const BCRYPT_RE = /\$2[abxy]\$\d{2}\$[./A-Za-z0-9]{53}/g
 
 /** 从 SQL/任意文本枚举 bcrypt 散列(去重,保持首次出现顺序)。 */
-export function extractBcryptHashes(text) {
+function extractBcryptHashes(text) {
   return [...new Set(String(text ?? '').match(BCRYPT_RE) ?? [])]
 }
 
@@ -96,7 +96,7 @@ export function extractBcryptHashes(text) {
  * }} input
  * @returns {string[]} 每条都是可追责的一句话(空数组 = 通过)
  */
-export function judge(input) {
+function judge(input) {
   const {
     plaintextPaths = [],
     hashPaths = [],
@@ -172,7 +172,7 @@ function braceBody(text, openIndex) {
  * getter 取体内每个 return 表达式(取值面就是 return 的值),无 return 时退化为整段体。
  * 返回空数组 = 判据锚点漂了(由 judgeFixture 判红)。
  */
-export function passwordExprs(adminBlock) {
+function passwordExprs(adminBlock) {
   const out = []
   for (const m of adminBlock.matchAll(/\bget\s+password\s*\(\s*\)[^{]*\{/g)) {
     const body = braceBody(adminBlock, m.index + m[0].length - 1)
@@ -187,7 +187,7 @@ export function passwordExprs(adminBlock) {
 }
 
 /** e2e 夹具:管理员口令只允许从环境变量取,且不得出现 ?? / || 字面量回落或字面量掺入。 */
-export function judgeFixture(text) {
+function judgeFixture(text) {
   if (text === null) return [`${HARDENED_FIXTURE} 取不到 ⇒ 无法判定管理员口令是否只从环境变量读取`]
   const findings = []
   const adminBlock = /const ADMIN_USER = \{[\s\S]*?\n\}/.exec(text)?.[0] ?? ''
@@ -222,7 +222,7 @@ export function judgeFixture(text) {
 }
 
 /** seed: e2e 管理员口令只允许 process.env.E2E_ADMIN_PASSWORD。 */
-export function judgeSeed(text) {
+function judgeSeed(text) {
   if (text === null) return [`${HARDENED_SEED} 取不到 ⇒ 无法判定 seed 是否只从环境变量取管理员口令`]
   const findings = []
   if (!/const\s+e2eAdminPassword\s*=\s*process\.env\.E2E_ADMIN_PASSWORD/.test(text)) {
@@ -254,7 +254,6 @@ function grepPaths(face, pattern) {
     .map((l) => l.replace(/^HEAD:/, '').trim())
     .filter(Boolean)
 }
-
 
 /** 读指定面上的一份必需文件;取不到 ⇒ 抛 Undetermined(由调用方折成 exit 2)。 */
 function readRequired(face, rel) {

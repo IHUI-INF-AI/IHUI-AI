@@ -43,13 +43,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const SOURCES = Object.freeze([
+const SOURCES = Object.freeze([
   { name: 'guardian-registry', path: 'scripts/guardian-runner.mjs', kind: 'registry' },
   { name: 'judgement-libs', path: 'scripts/lib/judgement-libs.json', kind: 'libs' },
 ])
 
 /** 差值档默认基线(机器状态件,不进提交链;仓外/state 落点见 §15b) */
-export const DEFAULT_BASELINE = join(ROOT, '.ihui-agent', 'state', 'gate-rot-baseline.json')
+const DEFAULT_BASELINE = join(ROOT, '.ihui-agent', 'state', 'gate-rot-baseline.json')
 
 const SCHEMA_VERSION = 1
 
@@ -132,7 +132,6 @@ export function suggestFix(rot, exists = existsSync) {
   }
   return out
 }
-
 
 /** 采集 + 判定(纯逻辑;读盘注入以便测试)。 */
 export function audit(root = ROOT, readFile = readUtf8File, exists = existsSync) {
@@ -431,19 +430,4 @@ if (isDirectRun) {
   process.exit(main(process.argv.slice(2)))
 }
 
-export const __test__ = {
-  extractRegistryRefs,
-  parseLibRefs,
-  resolveRef,
-  checkRefs,
-  suggestFix,
-  audit,
-  rotKeyOf,
-  ratchetOf,
-  readBaseline,
-  writeBaseline,
-  DEFAULT_BASELINE,
-  SOURCES,
-  RotShapeError,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

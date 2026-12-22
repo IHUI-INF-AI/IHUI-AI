@@ -42,7 +42,7 @@ export interface MasterHealthRow {
   reason: string
 }
 
-export interface MasterHealth {
+interface MasterHealth {
   windowDays: number
   since: string
   generatedAt: string

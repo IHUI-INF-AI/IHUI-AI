@@ -65,13 +65,8 @@ export {
 // 主导航项尺寸常量已迁移到 `@/lib/nav-styles` 共享模块(2026-07-19 立)。
 // 保留本文件重新导出仅为向后兼容外部引用(如 TagsView 旧版可能 import)。
 // 未来新代码请直接 import from '@/lib/nav-styles'。
-export {
-  NAV_ITEM_BASE_CLASS,
-  NAV_ITEM_COLLAPSED_CLASS,
-  NAV_ITEM_EXPANDED_CLASS,
-} from '@/lib/nav-styles'
 
-export { NAV_GROUPS, ALL_NAV_HREFS, FLAT_NAV_ITEMS } from './sidebar/nav-data'
+export { FLAT_NAV_ITEMS } from './sidebar/nav-data'
 
 export { Sidebar }
 export default Sidebar

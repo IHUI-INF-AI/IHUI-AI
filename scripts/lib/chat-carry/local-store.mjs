@@ -25,14 +25,14 @@ import { isSqliteFile } from '../sqlite-file.mjs'
 const require = createRequire(import.meta.url)
 
 /** 账号维度候选列名(单源):命中即需要重绑评估。各平台用词不同,统一在这里认。 */
-export const ACCOUNT_COLUMN_RE =
+const ACCOUNT_COLUMN_RE =
   /^(user_id|userid|uid|account|account_id|accountid|owner|owner_id|owner_user_id|tenant|tenant_id|org_id|team_id|creator_user_id|creator_account_id)$/i
 
 /** 客户端"已归档/已删除"常见列名:只用于算可见数,不参与重绑判据。 */
-export const HIDDEN_COLUMN_RE = /^(deleted_at|deletedAt|time_deleted|archived_at|archivedAt)$/i
+const HIDDEN_COLUMN_RE = /^(deleted_at|deletedAt|time_deleted|archived_at|archivedAt)$/i
 
 /** 候选路径里的 ~ / 环境变量展开(测试零真实目录,可注入 env) */
-export function expandPath(p, env = process.env) {
+function expandPath(p, env = process.env) {
   let s = String(p ?? '').trim()
   if (!s) return ''
   if (s.startsWith('~')) {
@@ -236,34 +236,6 @@ export function probeVscdb(spec = {}) {
 }
 
 /** LevelDB/IndexedDB 目录探针:只报文件面,不解析内容(解析器随客户端版本变,不冒充条数) */
-export function probeLeveldb(spec = {}) {
-  const env = spec.env ?? process.env
-  const dir = pickExisting(spec.candidates, env)
-  const base = {
-    kind: 'leveldb',
-    provider: spec.provider ?? '',
-    located: false,
-    path: '',
-    sessions: null,
-    visible: null,
-    accountScoped: false,
-    notes: [],
-  }
-  if (!dir) return { ...base, notes: ['未找到 LevelDB 目录(该平台可能未安装)'] }
-  let entries = []
-  try {
-    entries = fs.readdirSync(dir).filter((n) => /\.(log|ldb|sst)$/i.test(n))
-  } catch {
-    return { ...base, path: dir, notes: ['目录不可读'] }
-  }
-  return {
-    ...base,
-    located: true,
-    path: dir,
-    entries: entries.length,
-    notes: ['LevelDB 面只核对目录在场;DOM Storage 无账号键(见 CHAT_CARRY 矩阵),条数以客户端为准'],
-  }
-}
 
 /**
  * 会话 id 索引探针(OpenCode drafts.sqlite / Loomy Local Storage+IndexedDB)。
@@ -272,150 +244,7 @@ export function probeLeveldb(spec = {}) {
  * 也不证明正文完整;所以 visible 固定 null,note 明写口径。用于把"只核对目录在场"提升为
  * "至少知道本地有没有会话索引、索引里有多少个 id"。
  */
-export function probeSessionKeys(spec = {}) {
-  const env = spec.env ?? process.env
-  const re = spec.sessionIdRe ?? /ses_[A-Za-z0-9]{26,}/g
-  const files = []
-  for (const c of spec.candidates ?? []) {
-    const raw = typeof c === 'function' ? c(env) : c
-    const p = expandPath(raw, env)
-    if (p && fs.existsSync(p)) files.push(p)
-  }
-  const base = {
-    kind: 'session-index',
-    provider: spec.provider ?? '',
-    located: false,
-    path: '',
-    sessions: null,
-    visible: null,
-    accountScoped: false,
-    notes: [],
-    evidence: 'session-id-index',
-  }
-  if (files.length === 0) return { ...base, notes: ['未找到会话索引(该平台可能未安装/未登录/落点变更)'] }
-
-  const ids = new Set()
-  const sources = []
-  for (const f of files) {
-    let st
-    try {
-      st = fs.statSync(f)
-    } catch {
-      continue
-    }
-    if (st.isDirectory()) {
-      let ents = []
-      try {
-        ents = fs.readdirSync(f)
-      } catch {
-        continue
-      }
-      let used = false
-      for (const n of ents) {
-        if (!/\.(log|ldb|sst)$/i.test(n)) continue
-        try {
-          const text = fs.readFileSync(path.join(f, n), 'latin1')
-          for (const m of text.matchAll(re)) ids.add(m[0])
-          used = true
-        } catch {
-          /* 客户端独占的文件读不到,不把读失败当 0 */
-        }
-      }
-      if (used) sources.push(f)
-      continue
-    }
-    try {
-      if (isSqliteFile(f)) {
-        const { DatabaseSync } = require('node:sqlite')
-        const db = new DatabaseSync(f, { readOnly: true })
-        try {
-          const table = spec.table
-          if (!table) continue
-          const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => String(c.name))
-          const useCols = (spec.valueCols ?? ['key', 'value']).filter((c) => cols.includes(c))
-          if (useCols.length === 0) continue
-          const rows = db
-            .prepare(`SELECT ${useCols.map((c, i) => `${c} AS v${i}`).join(',')} FROM ${table}`)
-            .all()
-          for (const r of rows) {
-            for (const k of Object.keys(r)) {
-              const v = r[k]
-              if (v === null || v === undefined) continue
-              const text = Buffer.isBuffer(v) ? v.toString('latin1') : String(v)
-              for (const m of text.matchAll(re)) ids.add(m[0])
-            }
-          }
-          sources.push(f)
-        } finally {
-          db.close()
-        }
-      } else {
-        const text = fs.readFileSync(f, 'latin1')
-        for (const m of text.matchAll(re)) ids.add(m[0])
-        sources.push(f)
-      }
-    } catch {
-      /* 单个源读失败不影响其它源;但若全部失败,下面按 0 源报未判定 */
-    }
-  }
-  if (sources.length === 0) {
-    return { ...base, path: files[0], notes: ['会话索引存在但读不到(可能被客户端独占),不冒充 0 条'] }
-  }
-  return {
-    ...base,
-    located: true,
-    path: sources[0],
-    sources,
-    sessions: ids.size,
-    visible: null,
-    accountScoped: false,
-    notes: [
-      `本地索引扫描到 ${ids.size} 个唯一会话 id;这不是客户端侧栏可见条数,也不证明正文完整`,
-      spec.note ?? '',
-    ].filter(Boolean),
-  }
-}
 
 /** 按日期/项目分目录的会话文件面探针(codex/opencode 一类):数文件,不解析正文 */
-export function probeJsonl(spec = {}) {
-  const env = spec.env ?? process.env
-  const dir = pickExisting(spec.candidates, env)
-  const ext = String(spec.ext ?? 'jsonl').replace(/^\./, '')
-  const re = new RegExp(`\\.${ext}$`, 'i')
-  const base = {
-    kind: 'files',
-    provider: spec.provider ?? '',
-    located: false,
-    path: '',
-    sessions: null,
-    visible: null,
-    accountScoped: false,
-    notes: [],
-  }
-  if (!dir) return { ...base, notes: ['未找到会话目录(该平台可能未安装)'] }
-  let count = 0
-  const walk = (d, depth) => {
-    if (depth < 0) return
-    let ents
-    try {
-      ents = fs.readdirSync(d, { withFileTypes: true })
-    } catch {
-      return
-    }
-    for (const e of ents) {
-      const p = path.join(d, e.name)
-      if (e.isDirectory()) walk(p, depth - 1)
-      else if (re.test(e.name)) count += 1
-    }
-  }
-  walk(dir, 5)
-  return {
-    ...base,
-    located: true,
-    path: dir,
-    sessions: count,
-    visible: count,
-    notes: [`按 .${ext} 文件数计会话,不解析正文`],
-  }
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

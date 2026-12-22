@@ -66,7 +66,7 @@ function probe(absPath) {
   }
 }
 
-export function scanPaths(root, rels) {
+function scanPaths(root, rels) {
   const zeroed = []
   const unreadable = []
   let checked = 0

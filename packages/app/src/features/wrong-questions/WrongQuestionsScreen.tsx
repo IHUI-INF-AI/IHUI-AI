@@ -53,14 +53,14 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 /** 筛选档(与端点 `isResolved` 查询参数一一对应)。 */
 export type WrongQuestionFilter = 'all' | 'unresolved' | 'resolved'
 
-export const WRONG_QUESTION_FILTERS: readonly WrongQuestionFilter[] = [
+const WRONG_QUESTION_FILTERS: readonly WrongQuestionFilter[] = [
   'all',
   'unresolved',
   'resolved',
 ] as const
 
 /** 顶部统计卡(GET /api/exam/wrong-questions/stats 的 stats 子集)。 */
-export interface WrongQuestionStats {
+interface WrongQuestionStats {
   total: number
   unresolved: number
   resolved: number
@@ -86,7 +86,7 @@ export interface WrongQuestionExplanation {
   text: string
 }
 
-export interface WrongQuestionsScreenProps {
+interface WrongQuestionsScreenProps {
   t: TFunction
   stats: WrongQuestionStats | null
   filter: WrongQuestionFilter
@@ -120,7 +120,7 @@ export interface WrongQuestionsScreenProps {
 }
 
 /** 筛选档 → 文案键(三档一处取词,两端共用)。 */
-export function wrongQuestionFilterLabel(t: TFunction, filter: WrongQuestionFilter): string {
+function wrongQuestionFilterLabel(t: TFunction, filter: WrongQuestionFilter): string {
   if (filter === 'unresolved') return t('wrongQuestions.filterUnresolved')
   if (filter === 'resolved') return t('wrongQuestions.filterResolved')
   return t('wrongQuestions.filterAll')

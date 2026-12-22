@@ -41,7 +41,7 @@
  *   exit 2 = 无法判定(被审面取不到、--self-test 之外的脚本异常、--strict 下有未判定)
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
-import { gitFaceSpec as specOf } from './lib/script-utils.mjs'
+
 import { dirname, join, resolve, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -53,7 +53,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // 唯一**故意**留在磁盘上的是 `dist/`:它是被 .gitignore 忽略的构建产物,仓库里没有对应
 // blob,所以"它陈旧吗"只能判本机。这一维不假装审过 —— 报告里明写 dist 口径是本机,
 // 与"读按设计只存在于部署机的 gitignore 副本"是同一条道理。
-import { catBatch, gitRaw, selectFace, readWorktreeFile, readFaceMap } from './lib/face-reader.mjs'
+import { gitRaw, selectFace, readFaceMap } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 // 遮罩只引这一份实现(守门 131/135 同规:两处实现必漂移)。判"声明内容"必须先剥注释与字符串 ——
 // 注释里出现的 `export interface X {}` 若不剥掉,门会给自己写出的说明判红,甚至给假象发合格证。
@@ -122,7 +122,6 @@ function readFaceContents(face, rels) {
   return readFaceMap(ROOT, face, rels)
 }
 
-
 const C = {
   red: '\x1b[31m',
   green: '\x1b[32m',
@@ -181,8 +180,14 @@ function extractSourceExports(srcText) {
   // export type { ... } [from '...']  — 纯类型 re-export,先标记后排除
   const typeOnlyNames = new Set()
   for (const m of src.matchAll(/export\s+type\s*\{([^}]+)\}\s*(?:from\s*['"][^'"]+['"])?/g)) {
-    for (const name of stripListComments(m[1]).split(',').map((s) => s.trim()).filter(Boolean)) {
-      const final = name.split(/\s+as\s+/).pop().trim()
+    for (const name of stripListComments(m[1])
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)) {
+      const final = name
+        .split(/\s+as\s+/)
+        .pop()
+        .trim()
       if (final) typeOnlyNames.add(final)
     }
   }
@@ -191,10 +196,16 @@ function extractSourceExports(srcText) {
   // 注意:ES2024 inline type 修饰符 `export { type T, value }` 中 `type T` 是纯类型,
   // 编译后被擦除,不应计入 value exports,否则 dist 永远 "缺失" 该 export(false positive)
   for (const m of src.matchAll(/export\s*\{([^}]+)\}\s*(?:from\s*['"][^'"]+['"])?/g)) {
-    for (const name of stripListComments(m[1]).split(',').map((s) => s.trim()).filter(Boolean)) {
+    for (const name of stripListComments(m[1])
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)) {
       // 跳过 inline type 修饰符: `type Foo` / `type { Foo }`
       if (/^type\s+/.test(name)) continue
-      const final = name.split(/\s+as\s+/).pop().trim()
+      const final = name
+        .split(/\s+as\s+/)
+        .pop()
+        .trim()
       if (final && !final.startsWith('//') && !typeOnlyNames.has(final)) {
         names.add(final)
       }
@@ -248,8 +259,14 @@ function extractDistExportsFromText(dist) {
 
   // ESM: export { a, b, c }
   for (const m of dist.matchAll(/export\s*\{([^}]+)\}/g)) {
-    for (const name of stripListComments(m[1]).split(',').map((s) => s.trim()).filter(Boolean)) {
-      const final = name.split(/\s+as\s+/).pop().trim()
+    for (const name of stripListComments(m[1])
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)) {
+      const final = name
+        .split(/\s+as\s+/)
+        .pop()
+        .trim()
       if (final && !final.startsWith('//')) names.add(final)
     }
   }
@@ -295,9 +312,7 @@ function isConsumedFromSource(pkg) {
   if (typeof pkg.main === 'string') entries.push(pkg.main)
   if (typeof pkg.module === 'string') entries.push(pkg.module)
 
-  return entries.some(
-    (v) => v.startsWith('./src/') || v.endsWith('.ts') || v.endsWith('.tsx'),
-  )
+  return entries.some((v) => v.startsWith('./src/') || v.endsWith('.ts') || v.endsWith('.tsx'))
 }
 
 /**
@@ -331,12 +346,12 @@ function findCandidatePackages(face) {
  * 抽出来是为了能用构造面证明判据有牙 —— 真机改名 dist 去验证会打断别人正在跑的 tsc,
  * 而"证明取材面/存在性这类行为"本就该用构造输入,不依赖仓库瞬时状态(守门 103 的教训)。
  */
-export function declaredDistEntries(raw) {
+function declaredDistEntries(raw) {
   return [raw?.main, raw?.types, raw?.module].filter(
     (v) => typeof v === 'string' && /^\.?\/?dist\//.test(v),
   )
 }
-export function pickMissing(declared, exists) {
+function pickMissing(declared, exists) {
   return declared.filter((v) => !exists(v))
 }
 
@@ -361,7 +376,7 @@ const DECL_MEMBER_MODIFIERS = new Set([
 ])
 
 /** 从 openIdx 的 `{` 找配对 `}`(输入已遮罩:字符串/注释里的花括号不存在)。找不到返回 -1。 */
-export function matchBalancedBrace(text, openIdx) {
+function matchBalancedBrace(text, openIdx) {
   let d = 0
   for (let i = openIdx; i < text.length; i++) {
     if (text[i] === '{') d++
@@ -378,7 +393,7 @@ export function matchBalancedBrace(text, openIdx) {
  * 深度 >0 的内容(嵌套对象、参数表、函数体)一律不抓 —— 抓进"字段"会造出跨侧不对称的假落后。
  * 修饰词(readonly/private/get…)先跳过再看下一个标识符,否则 `readonly foo: T` 会记成 "readonly"。
  */
-export function memberNamesOfRegion(text, start, end) {
+function memberNamesOfRegion(text, start, end) {
   const names = new Set()
   let depth = 0
   let lineStart = true
@@ -451,7 +466,7 @@ export function memberNamesOfRegion(text, start, end) {
  * 刻意不判:class/namespace/module 的成员(两侧天然不对称:tsc 把 private 字段降成 `private x;` 无冒号)、
  *          enum 成员(两侧写法不同形)。这些只比**声明名在场性** —— 漏判的方向是保守的,误判红不是。
  */
-export function extractTypeDeclarations(rawText) {
+function extractTypeDeclarations(rawText) {
   const text = maskCommentsAndStrings(String(rawText))
   const decls = new Map() // name -> Set(fields)
   const parseIssues = []
@@ -522,7 +537,7 @@ export function extractTypeDeclarations(rawText) {
       }
       const fields = new Set()
       let d2 = 0
-      for (let i = eq; i < end; ) {
+      for (let i = eq; i < end;) {
         const c = text[i]
         if (c === '{' && d2 === 0) {
           const close = matchBalancedBrace(text, i)
@@ -557,7 +572,7 @@ export function extractTypeDeclarations(rawText) {
 }
 
 /** 把一批文本聚合成"声明名 → 字段并集";内容取不到/解析不出都落 issues(逐条报名,不静默)。 */
-export function aggregateDeclarations(entries) {
+function aggregateDeclarations(entries) {
   const agg = new Map()
   const issues = []
   for (const { label, text } of entries) {
@@ -580,7 +595,7 @@ export function aggregateDeclarations(entries) {
  * 差集:只算"src 有而 dist 没有"(落后方向)。dist 多出的名字是残留/被 tsc 自动递出的内部类型,
  * 单独计数**不判红** —— 把"多余"也算红会命中大量正常构建形态,恒红的代价是各会话跳门(§12e)。
  */
-export function diffDeclarations(srcAgg, distAgg) {
+function diffDeclarations(srcAgg, distAgg) {
   const missingNames = []
   const missingFields = []
   for (const [name, f] of srcAgg) {
@@ -598,15 +613,15 @@ export function diffDeclarations(srcAgg, distAgg) {
 }
 
 /** 落后项的稳定字符串形态 —— 棘轮两侧都用它做集合差("新增"= 被审面有、HEAD 锚没有)。 */
-export function declarationLagItems(diff) {
+function declarationLagItems(diff) {
   const items = new Set(diff.missingNames)
   for (const g of diff.missingFields) for (const f of g.fields) items.add(`${g.name}.${f}`)
   return items
 }
-export function lagScore(items) {
+function lagScore(items) {
   return items.size
 }
-export function subtractLagItems(audited, anchor) {
+function subtractLagItems(audited, anchor) {
   return new Set([...audited].filter((x) => !anchor.has(x)))
 }
 
@@ -615,7 +630,7 @@ export function subtractLagItems(audited, anchor) {
  * 字符串值(含子路径与条件嵌套)。命中 ⇒ 该包消费方经 tsc/node 解析会读到 dist 的 .d.ts ⇒
  * 落后判红有真实受害者;含 `*` 的 pattern 入口无法逐文件核存在性 ⇒ 只要求 dist 里有 .d.ts。
  */
-export function typesPointToDist(raw) {
+function typesPointToDist(raw) {
   const distPaths = []
   const patterns = []
   const push = (v) => {
@@ -641,7 +656,7 @@ export function typesPointToDist(raw) {
 }
 
 /** dist 的 .d.ts 遍历(本机磁盘 —— 仓库里没有 blob,口径见文件头注;跳过 .map 与 node_modules)。 */
-export function listDistDts(pkgRoot) {
+function listDistDts(pkgRoot) {
   const dir = join(pkgRoot, 'dist')
   const out = []
   if (!existsSync(dir)) return out
@@ -704,19 +719,24 @@ function runDeclarationDimension({ face, packages, faceFiles, undetermined }) {
     const unreadableDir = dtsPaths.filter((p) => p.startsWith('__unreadable__:'))
     const realDts = dtsPaths.filter((p) => !p.startsWith('__unreadable__:'))
     const declaredMissing = tp.distPaths.filter((v) => !existsSync(join(pkg.pkgRoot, v)))
-    const cls = tp.declared ? DECL_CLASSIFIED.declared : realDts.length ? DECL_CLASSIFIED.undeclared : DECL_CLASSIFIED.absent
+    const cls = tp.declared
+      ? DECL_CLASSIFIED.declared
+      : realDts.length
+        ? DECL_CLASSIFIED.undeclared
+        : DECL_CLASSIFIED.absent
 
     if (cls === DECL_CLASSIFIED.absent) {
       skipped.push(`${pkg.name}(本机 dist 无 .d.ts,清单也未把声明入口指向 dist ⇒ 无声明面可对)`)
       continue
     }
-    if (cls === DECL_CLASSIFIED.declared && (realDts.length === 0 || declaredMissing.length || unreadableDir.length)) {
+    if (
+      cls === DECL_CLASSIFIED.declared &&
+      (realDts.length === 0 || declaredMissing.length || unreadableDir.length)
+    ) {
       // §7:--staged 档(dist 与本次提交无关是常态)取不到 dist ⇒ **判"无法判定"**,既不冒红也不记绿
       undetermined.push(
         `${pkg.name}[D维] dist 取不到:` +
-          (realDts.length === 0
-            ? ' 本机 dist 下没有任何 .d.ts(未构建/被清理)'
-            : '') +
+          (realDts.length === 0 ? ' 本机 dist 下没有任何 .d.ts(未构建/被清理)' : '') +
           (declaredMissing.length ? `; 声明入口缺失 ${declaredMissing.join(', ')}` : '') +
           (unreadableDir.length ? `; dist 目录读不开` : '') +
           ' —— 无法判定 ≠ 同步',
@@ -799,7 +819,8 @@ function runDeclarationDimension({ face, packages, faceFiles, undetermined }) {
   for (const c of ctx) {
     const { pkg, cls } = c
     const a = audited.get(pkg.dir)
-    const tag = cls === DECL_CLASSIFIED.declared ? '档a(声明入口走 dist)' : '档b(清单不指 dist,只报数)'
+    const tag =
+      cls === DECL_CLASSIFIED.declared ? '档a(声明入口走 dist)' : '档b(清单不指 dist,只报数)'
 
     if (a.items.size === 0 && a.issues.length === 0) {
       rows.push(`✓ ${pkg.name} [${tag}] 声明落后 0 项`)
@@ -852,10 +873,15 @@ function runDeclarationDimension({ face, packages, faceFiles, undetermined }) {
       rows.push(`⚠ ${pkg.name} [${tag}] 锚面取不到 ⇒ 无法判定(被审面落后 ${a.items.size} 项)`)
       continue
     }
-    const headEntries = c.srcRels.map((rel) => ({ label: `HEAD:${rel}`, text: headContents.get(rel) }))
+    const headEntries = c.srcRels.map((rel) => ({
+      label: `HEAD:${rel}`,
+      text: headContents.get(rel),
+    }))
     const headAgg = aggregateDeclarations(headEntries)
     if (headAgg.issues.length) {
-      undetermined.push(`${pkg.name}[D维] 锚面(HEAD)解析判不出(${headAgg.issues.slice(0, 2).join(' | ')})`)
+      undetermined.push(
+        `${pkg.name}[D维] 锚面(HEAD)解析判不出(${headAgg.issues.slice(0, 2).join(' | ')})`,
+      )
       rows.push(`⚠ ${pkg.name} [${tag}] 锚面判不出 ⇒ 无法判定(被审面落后 ${a.items.size} 项)`)
       continue
     }
@@ -869,10 +895,15 @@ function runDeclarationDimension({ face, packages, faceFiles, undetermined }) {
           `${[...newItems].slice(0, 8).join(', ')}${newItems.size > 8 ? ` …另有 ${newItems.size - 8} 项` : ''}`,
         fix: `pnpm --filter ${pkg.name} build`,
       })
-      rows.push(`✗ ${pkg.name} [${tag}] 声明落后 ${a.items.size} 项(其中新增 ${newItems.size})⇒ 判红`)
+      rows.push(
+        `✗ ${pkg.name} [${tag}] 声明落后 ${a.items.size} 项(其中新增 ${newItems.size})⇒ 判红`,
+      )
     } else {
-      if (a.items.size > 0) stockOnly.push({ pkg: pkg.name, total: a.items.size, anchor: anchorItems.size })
-      rows.push(`• ${pkg.name} [${tag}] 声明落后 ${a.items.size} 项 = 全部为该包 HEAD 自身存量 ⇒ 不拦本次(存量属于"这台机的 dist 旧",全量档会判红)`)
+      if (a.items.size > 0)
+        stockOnly.push({ pkg: pkg.name, total: a.items.size, anchor: anchorItems.size })
+      rows.push(
+        `• ${pkg.name} [${tag}] 声明落后 ${a.items.size} 项 = 全部为该包 HEAD 自身存量 ⇒ 不拦本次(存量属于"这台机的 dist 旧",全量档会判红)`,
+      )
     }
   }
 
@@ -903,7 +934,9 @@ function main() {
   try {
     cands = findCandidatePackages(face)
   } catch (e) {
-    console.error(`❌ 无法判定:枚举被审面(${face})失败 —— ${(e?.message || e).toString().slice(0, 160)}`)
+    console.error(
+      `❌ 无法判定:枚举被审面(${face})失败 —— ${(e?.message || e).toString().slice(0, 160)}`,
+    )
     process.exit(2)
   }
 
@@ -911,9 +944,14 @@ function main() {
   // 会造出自洽却基准错位的尺子(守门 101/103 各记过一次)。
   let contents
   try {
-    contents = readFaceContents(face, cands.flatMap((c) => [c.rel, c.srcRel]))
+    contents = readFaceContents(
+      face,
+      cands.flatMap((c) => [c.rel, c.srcRel]),
+    )
   } catch (e) {
-    console.error(`❌ 无法判定:被审面(${face})的内容取不到 —— ${(e?.message || e).toString().slice(0, 160)}`)
+    console.error(
+      `❌ 无法判定:被审面(${face})的内容取不到 —— ${(e?.message || e).toString().slice(0, 160)}`,
+    )
     process.exit(2)
   }
   if (cands.length === 0) {
@@ -981,7 +1019,9 @@ function main() {
         })
         continue
       }
-      ok.push(`${pkg.name} (skip: wildcard re-export${declared.length ? `,已核声明入口 ${declared.length} 个在位` : ''};声明对账见 D 维)`)
+      ok.push(
+        `${pkg.name} (skip: wildcard re-export${declared.length ? `,已核声明入口 ${declared.length} 个在位` : ''};声明对账见 D 维)`,
+      )
       continue
     }
 
@@ -1012,7 +1052,12 @@ function main() {
   }
 
   // ── D 维:声明产物落后对账(内容判据;wildcard 包与"从源码消费"包都在射程内)──
-  const decl = runDeclarationDimension({ face, packages, faceFiles: listFaceFiles(face), undetermined })
+  const decl = runDeclarationDimension({
+    face,
+    packages,
+    faceFiles: listFaceFiles(face),
+    undetermined,
+  })
 
   console.log(`${C.cyan}📦${C.reset} 检测 ${packages.length} 个 packages/* 的 dist 同步状态\n`)
   console.log(
@@ -1027,18 +1072,24 @@ function main() {
     }
   }
 
-  console.log(`\n${C.cyan}🧭${C.reset} D 维·声明对账(内容判据:src 导出声明+接口/对象类型字段 ⊖ dist 同形集合;不用 mtime,git 不存 mtime ⇒ 干净机上会造恒红门):`)
+  console.log(
+    `\n${C.cyan}🧭${C.reset} D 维·声明对账(内容判据:src 导出声明+接口/对象类型字段 ⊖ dist 同形集合;不用 mtime,git 不存 mtime ⇒ 干净机上会造恒红门):`,
+  )
   for (const r of decl.rows) console.log(`  ${r}`)
   for (const s of decl.skipped) console.log(`  · ${s}`)
   if (decl.onlyReported.length) {
-    console.log(`\n${C.yellow}•${C.reset} D 维·档 b 只报数(清单没有任何声明入口走 dist ⇒ 判红只会拦无关提交;重新构建即可消账):`)
+    console.log(
+      `\n${C.yellow}•${C.reset} D 维·档 b 只报数(清单没有任何声明入口走 dist ⇒ 判红只会拦无关提交;重新构建即可消账):`,
+    )
     for (const o of decl.onlyReported) {
       console.log(
         `    ${o.pkg} 落后 ${o.total} 项(例:${o.items.join(', ')}) ${C.dim}修复:${C.reset}${C.yellow}${o.fix}${C.reset}`,
       )
     }
   }
-  console.log(`   dist 多出的声明名(tsc 递出的内部类型/残留,方向不算落后,只计数): ${decl.extrasTotal}`)
+  console.log(
+    `   dist 多出的声明名(tsc 递出的内部类型/残留,方向不算落后,只计数): ${decl.extrasTotal}`,
+  )
 
   const allReds = [...stale, ...decl.reds]
   /**
@@ -1054,7 +1105,12 @@ function main() {
         verdicts: {
           face,
           reds: allReds.map((s) => ({ pkg: s.pkg, fix: s.fix, items: s.items ?? null })),
-          stockOnly: decl.stockOnly.map((s) => ({ pkg: s.pkg, fix: s.fix, items: s.items ?? null, total: s.total })),
+          stockOnly: decl.stockOnly.map((s) => ({
+            pkg: s.pkg,
+            fix: s.fix,
+            items: s.items ?? null,
+            total: s.total,
+          })),
           onlyReported: decl.onlyReported.map((s) => ({ pkg: s.pkg, fix: s.fix, total: s.total })),
           undetermined: undetermined.slice(0, 40),
         },
@@ -1062,7 +1118,9 @@ function main() {
     )
   }
   if (allReds.length > 0) {
-    console.log(`\n${C.red}✗${C.reset} 陈旧 (${allReds.length} 项${decl.reds.length ? ',含 D 维' : ''}):`)
+    console.log(
+      `\n${C.red}✗${C.reset} 陈旧 (${allReds.length} 项${decl.reds.length ? ',含 D 维' : ''}):`,
+    )
     for (const s of allReds) {
       console.log(`  ${C.red}•${C.reset} ${s.pkg}`)
       console.log(`    ${C.dim}问题:${C.reset} ${s.issue}`)
@@ -1081,7 +1139,9 @@ function main() {
    * 与"判红"不同(exit 2 = 本轮没有任何合格证可签,CI/问责用)。
    */
   if (undetermined.length) {
-    console.log(`\n⚠️  未判定 ${undetermined.length} 项(V维取材 + D维 dist/解析)—— 未判定不等于通过:`)
+    console.log(
+      `\n⚠️  未判定 ${undetermined.length} 项(V维取材 + D维 dist/解析)—— 未判定不等于通过:`,
+    )
     for (const u of undetermined.slice(0, 8)) console.log(`   · ${u}`)
     if (undetermined.length > 8) console.log(`   … 另有 ${undetermined.length - 8} 项`)
   }
@@ -1135,12 +1195,15 @@ function runSelfTest() {
   //    §22c 那条"镜像/自检的输入必须取自真实文件形态"在此门的提取式上同样成立。
   {
     const srcWithComment =
-      "export {\n  estimateMessagesTokens,\n  // 两条投影必须同时公开:可见正文投影(不含 reasoning)与估算面投影(含 reasoning)。\n  // 只公开其一,消费方就会去复用另一条 —— 票 G-816015 的成因正是\"估算复用了可见正文投影\"。\n  projectVisibleBody,\n  projectForEstimation,\n} from './token-estimate.js';\n"
+      'export {\n  estimateMessagesTokens,\n  // 两条投影必须同时公开:可见正文投影(不含 reasoning)与估算面投影(含 reasoning)。\n  // 只公开其一,消费方就会去复用另一条 —— 票 G-816015 的成因正是"估算复用了可见正文投影"。\n  projectVisibleBody,\n  projectForEstimation,\n} from \'./token-estimate.js\';\n'
     const s = extractSourceExports(srcWithComment)
     check('S6 注释含半角逗号时,注释后那个真名必须仍被认出(源码侧)', s.has('projectVisibleBody'))
     const distWithComment = srcWithComment.replace(/^  /gm, '')
     const d = extractDistExportsFromText(distWithComment)
-    check('S6b 同一形态在 dist 侧也必须被认出(两侧同形,不因缩进差而互相顶红)', d.has('projectVisibleBody'))
+    check(
+      'S6b 同一形态在 dist 侧也必须被认出(两侧同形,不因缩进差而互相顶红)',
+      d.has('projectVisibleBody'),
+    )
     check(
       'S6c 旧缺陷形状不得复活:整段"注释尾+真名"不得被当成一个名字存进集合',
       [...s].every((n) => /^[A-Za-z_$][\w$]*$/.test(n)) &&
@@ -1149,7 +1212,10 @@ function runSelfTest() {
     // 反向对照 ⇒ 判据没被放宽:真把名字从 dist 去掉时,缺失仍要点名
     const distMissing = distWithComment.replace('projectVisibleBody,', '')
     const diff = [...s].filter((n) => !extractDistExportsFromText(distMissing).has(n))
-    check('S6d 反向:dist 侧真的少了这个名 ⇒ 仍判缺失(剥注释不等于放行)', diff.includes('projectVisibleBody'))
+    check(
+      'S6d 反向:dist 侧真的少了这个名 ⇒ 仍判缺失(剥注释不等于放行)',
+      diff.includes('projectVisibleBody'),
+    )
     check(
       'S6e 别名形态 `export { a as b }` 取的是 b(剥注释这一步不得破坏 as 处理)',
       extractSourceExports('export { a as b } from "./x.js";\n').has('b') &&
@@ -1170,38 +1236,65 @@ function runSelfTest() {
     const dist = mkAgg('export interface Msg { id: string }')
     const diff = diffDeclarations(src.agg, dist.agg)
     const items = declarationLagItems(diff)
-    check('D1 src 有而 dist 无的接口字段 ⇒ 必须被点名(正向)', items.has('Msg.newerField') && items.size === 1)
-    check('D1b 同一形态换成两侧齐备 ⇒ 不得命中(反向对照)', lagScore(declarationLagItems(diffDeclarations(dist.agg, dist.agg))) === 0)
+    check(
+      'D1 src 有而 dist 无的接口字段 ⇒ 必须被点名(正向)',
+      items.has('Msg.newerField') && items.size === 1,
+    )
+    check(
+      'D1b 同一形态换成两侧齐备 ⇒ 不得命中(反向对照)',
+      lagScore(declarationLagItems(diffDeclarations(dist.agg, dist.agg))) === 0,
+    )
   }
   // D2 阳性:src 整个声明缺失
   {
     const src = mkAgg('export interface Ghost { a: string }\nexport type Alias = { b: number }')
     const dist = mkAgg('export interface Unrelated { c: string }')
     const items = declarationLagItems(diffDeclarations(src.agg, dist.agg))
-    check('D2 声明名缺失 ⇒ 点名(名+Alias 字段不误判)', items.has('Ghost') && items.has('Alias') && !items.has('Alias.b'))
+    check(
+      'D2 声明名缺失 ⇒ 点名(名+Alias 字段不误判)',
+      items.has('Ghost') && items.has('Alias') && !items.has('Alias.b'),
+    )
   }
   // D3 注释里的声明不得入账(门不得给自己发合格证,也不得把说明判成违规)
   {
-    const a = mkAgg('// export interface GhostComment { a: string }\n/* export interface BlockGhost { b: 1 } */\nexport const x = 1')
-    check('D3 注释中的 export interface 不得被算作声明', !a.agg.has('GhostComment') && !a.agg.has('BlockGhost'))
+    const a = mkAgg(
+      '// export interface GhostComment { a: string }\n/* export interface BlockGhost { b: 1 } */\nexport const x = 1',
+    )
+    check(
+      'D3 注释中的 export interface 不得被算作声明',
+      !a.agg.has('GhostComment') && !a.agg.has('BlockGhost'),
+    )
   }
   // D4 字符串里的花括号不得打断配对(遮罩方向钉死)
   {
-    const a = mkAgg('export interface S { t: string\n}\nconst noise = "} { export interface StrGhost { a: 1 }"')
+    const a = mkAgg(
+      'export interface S { t: string\n}\nconst noise = "} { export interface StrGhost { a: 1 }"',
+    )
     const items = [...a.agg.keys()]
     check('D4 字符串里的声明形态不得入账', !a.agg.has('StrGhost') && items.includes('S'))
-    check('D4b 解析无问题 ⇒ 不产生"判不出"', a.issues.length === 0 && mkAgg('export interface Broken { a: string').issues.length === 1)
+    check(
+      'D4b 解析无问题 ⇒ 不产生"判不出"',
+      a.issues.length === 0 && mkAgg('export interface Broken { a: string').issues.length === 1,
+    )
   }
   // D5 type 别名 RHS 窗口:后续 const 对象的字段不得被吸入别名(立项实测假阳,见头注)
   {
-    const a = mkAgg("export type Level = 'low' | 'high'\nconst TAB = { low: 1, high: 2 }\nexport interface Tail { z: number }")
-    check('D5 别名 RHS 不吞后续声明字段/不吸 Tail 名', a.agg.get('Level').size === 0 && a.agg.has('Tail') && !a.agg.has('TAB'))
+    const a = mkAgg(
+      "export type Level = 'low' | 'high'\nconst TAB = { low: 1, high: 2 }\nexport interface Tail { z: number }",
+    )
+    check(
+      'D5 别名 RHS 不吞后续声明字段/不吸 Tail 名',
+      a.agg.get('Level').size === 0 && a.agg.has('Tail') && !a.agg.has('TAB'),
+    )
   }
   // D6 名单式 re-export:两侧同形,不得造出假落后;`export {}` 空清单不得产出名
   {
     const src = mkAgg("export { type Foo } from './f'\nexport { bar as renamed } from './b'")
     const dist = mkAgg("export { Foo } from './f.js';\nexport { renamed } from './b.js';")
-    check('D6 re-export 名单两侧对齐 ⇒ 零落后', lagScore(declarationLagItems(diffDeclarations(src.agg, dist.agg))) === 0)
+    check(
+      'D6 re-export 名单两侧对齐 ⇒ 零落后',
+      lagScore(declarationLagItems(diffDeclarations(src.agg, dist.agg))) === 0,
+    )
     check('D6b 空 export {} 不得产出幽灵名', !mkAgg('export {};\n').agg.size)
   }
   // D7 class/namespace 只比名在场;body 不 descent(src 与 d.ts 的 private/成员写法天然不同形)
@@ -1209,19 +1302,40 @@ function runSelfTest() {
     const src = mkAgg('export class C { private secret: string\n  constructor() {} }')
     const dist = mkAgg('export declare class C {\n    private secret;\n    constructor();\n}')
     const d = diffDeclarations(src.agg, dist.agg)
-    check('D7 class 不比成员 ⇒ 不误判(private 两侧写法不同形)', lagScore(declarationLagItems(d)) === 0 && d.missingNames.length === 0)
+    check(
+      'D7 class 不比成员 ⇒ 不误判(private 两侧写法不同形)',
+      lagScore(declarationLagItems(d)) === 0 && d.missingNames.length === 0,
+    )
     const ns1 = mkAgg('export namespace N { export interface M { a: number } }')
-    const ns2 = mkAgg('export declare namespace N {\n    interface M {\n        a: number;\n    }\n}')
-    check('D7b namespace body 两侧同跳 ⇒ 不造跨侧假落后', !ns1.agg.has('M') && !ns2.agg.has('M') && ns1.agg.has('N') && ns2.agg.has('N'))
+    const ns2 = mkAgg(
+      'export declare namespace N {\n    interface M {\n        a: number;\n    }\n}',
+    )
+    check(
+      'D7b namespace body 两侧同跳 ⇒ 不造跨侧假落后',
+      !ns1.agg.has('M') && !ns2.agg.has('M') && ns1.agg.has('N') && ns2.agg.has('N'),
+    )
   }
   // D8 清单分类:types→dist 走 a 档;exports 子路径里的 types 也要认;全 src ⇒ b 档
   {
-    const a = typesPointToDist({ types: './src/index.ts', exports: { './sub': { types: './dist/sub.d.ts' } } })
-    check('D8 exports 子路径的 types 指 dist ⇒ 判为 a 档', a.declared === true && a.distPaths.length === 1)
-    const b = typesPointToDist({ main: './src/index.ts', types: './src/index.ts', exports: { '.': { types: './src/index.ts' } } })
+    const a = typesPointToDist({
+      types: './src/index.ts',
+      exports: { './sub': { types: './dist/sub.d.ts' } },
+    })
+    check(
+      'D8 exports 子路径的 types 指 dist ⇒ 判为 a 档',
+      a.declared === true && a.distPaths.length === 1,
+    )
+    const b = typesPointToDist({
+      main: './src/index.ts',
+      types: './src/index.ts',
+      exports: { '.': { types: './src/index.ts' } },
+    })
     check('D8b 全 src 清单 ⇒ 判为 b 档(不冒充有声明消费方)', b.declared === false)
     const p = typesPointToDist({ exports: { './*': { types: './dist/*.d.ts' } } })
-    check('D8c pattern 入口单列(无法逐文件核存在性)', p.declared && p.patterns.length === 1 && p.distPaths.length === 0)
+    check(
+      'D8c pattern 入口单列(无法逐文件核存在性)',
+      p.declared && p.patterns.length === 1 && p.distPaths.length === 0,
+    )
   }
   // D9 dist 取不到 ⇒ 不得被算作"同步",也不得被算作"落后"(三态第三格)
   check(
@@ -1233,12 +1347,21 @@ function runSelfTest() {
     const src = mkAgg('export interface A { x: 1 }')
     const dist = mkAgg('export interface A { x: 1 }\nexport interface ExtraOnly { y: 2 }')
     const d = diffDeclarations(src.agg, dist.agg)
-    check('D10 dist 残留多出声明 ⇒ 不算落后、extrasNameCount 计数', lagScore(declarationLagItems(d)) === 0 && d.extrasNameCount === 1)
+    check(
+      'D10 dist 残留多出声明 ⇒ 不算落后、extrasNameCount 计数',
+      lagScore(declarationLagItems(d)) === 0 && d.extrasNameCount === 1,
+    )
   }
   // D11 内容取不到 ≠ 没有声明:必须落 issues(把"没判到"写成"判过了"是本仓最高频失效型)
   {
-    const a = aggregateDeclarations([{ label: 'missing.ts', text: null }, { label: 'ok.ts', text: 'export interface K { a: 1 }' }])
-    check('D11 text=null 的文件必须报名为问题项,不得静默跳过', a.issues.length === 1 && a.agg.has('K'))
+    const a = aggregateDeclarations([
+      { label: 'missing.ts', text: null },
+      { label: 'ok.ts', text: 'export interface K { a: 1 }' },
+    ])
+    check(
+      'D11 text=null 的文件必须报名为问题项,不得静默跳过',
+      a.issues.length === 1 && a.agg.has('K'),
+    )
   }
   // D12 棘轮方向:新增项才红;存量项(HEAD 已判出)不得顶红本次无关提交
   {

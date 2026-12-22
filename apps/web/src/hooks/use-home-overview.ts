@@ -10,7 +10,7 @@ import { api } from '@/lib/content'
  * 模型数 / API 端点数 / 智能体数均由后端实时计算,60 秒自动刷新 + 切回窗口立即刷新,
  * 首页各分页不再显示写死的旧数字。
  */
-export interface HomeOverviewStats {
+interface HomeOverviewStats {
   /** 网关公开上架去重后的模型数（接入目录） */
   models: number
   /** 实测通过且运行在正常通道上的对话模型数 */

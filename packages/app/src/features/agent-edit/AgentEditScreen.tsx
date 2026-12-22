@@ -35,7 +35,6 @@ import {
  *
  * 安卓返回键:分类/状态下拉统一走 CategoryMenu(dropdown),其弹层自带 onRequestClose。
  */
-export type { AgentEditScreenProps }
 
 export function AgentEditScreen({
   t,

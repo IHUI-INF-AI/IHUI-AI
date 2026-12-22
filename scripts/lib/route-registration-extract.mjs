@@ -44,7 +44,7 @@ import { pickExistingKey as pickExisting } from './script-utils.mjs'
 export const VERBS = ['get', 'post', 'put', 'patch', 'delete']
 
 export const DEFAULT_ENTRY_TS = 'apps/api/src/server.ts'
-export const DEFAULT_ENTRY_PY = 'apps/ai-service/app/main.py'
+
 export const MODULE_FN = '(module)'
 
 const IDENT = '[A-Za-z0-9_$]+'
@@ -97,16 +97,11 @@ const INSTANCE_USE_SRC = `\\b(${IDENT})\\.(?:register|addHook|decorateReply|deco
 const FASTIFY_FACTORY_SRC =
   `(?:const|let|var)\\s+(${IDENT})\\s*(?::[^=]+)?=\\s*(?:await\\s+)?(?:Fastify|fastify)\\s*\\(`
 
-
 /* ─────────────────────────── 词法小工具 ─────────────────────────── */
 
 export { skipComment, skipQuoted }
 
-
-
-
 /** `/` 处若是正则字面量,返回结尾 `/` 下标(字符类/转义跟踪,裸换行=未闭合 ⇒ -1 按除法) */
-
 
 /**
  * 把正则字面量的**内容**打码成空格(保留定界符/长度/行号)。必须跑在 maskComments **之前**:
@@ -288,7 +283,7 @@ export function parsePathArg(argText) {
 }
 
 /** 归一拼接后的完整路径:压掉重复斜杠、去掉尾斜杠(保留 `:param` / `*` 原形) */
-export function cleanPath(p) {
+function cleanPath(p) {
   const s = String(p || '')
   if (!s) return ''
   const body = s.replace(/\/{2,}/g, '/').replace(/\/+$/, '')
@@ -296,7 +291,7 @@ export function cleanPath(p) {
 }
 
 /** localPath 是否已自带完整 `/api/…` 绝对面(此时不再叠加节点前缀) */
-export function isAbsoluteApiPath(p) {
+function isAbsoluteApiPath(p) {
   return p === '/api' || p.startsWith('/api/')
 }
 
@@ -400,7 +395,7 @@ export function findMatrixLoops(text, matrices) {
 }
 
 /** 扫 [from, at) 得到 at 处所有未闭合 `{` 的行首文本(外层 → 内层) */
-export function openBracePrefixes(text, from, at) {
+function openBracePrefixes(text, from, at) {
   const stack = []
   for (let i = from; i < at; i++) {
     const ch = text[i]
@@ -1051,7 +1046,7 @@ function resolveSymbol(tsInfos, info, symbol) {
  * @param {Map<string,object>} tsInfos rel → analyzeTsFile 结果
  * @param {object} opts {entry, factoryNames, permissiveFallback}
  */
-export function walkFastifyGraph(tsInfos, opts = {}) {
+function walkFastifyGraph(tsInfos, opts = {}) {
   const entry = opts.entry || DEFAULT_ENTRY_TS
   const factoryNames = opts.factoryNames || collectFactoryNames(tsInfos)
   const entries = []

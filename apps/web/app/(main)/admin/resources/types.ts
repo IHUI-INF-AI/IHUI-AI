@@ -10,7 +10,7 @@ export { api, selectClass }
 
 export type { AdminCategory as Category } from '@ihui/types'
 export type Resource = AdminResource
-export type ResourcesData = AdminResourcesData
+type ResourcesData = AdminResourcesData
 
 export const PAGE_SIZE = 10 // admin 列表专用,小于全局 DEFAULT_PAGE_SIZE=20
 

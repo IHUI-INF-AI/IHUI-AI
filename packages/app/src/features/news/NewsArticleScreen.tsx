@@ -24,7 +24,7 @@ import { NewsCover } from './NewsCover'
 
 import { Button, cardSurface } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
-export type { NewsArticleItem, NewsArticleScreenProps }
+export type { NewsArticleItem }
 
 /**
  * 正文段落清洗:后端正文混有 markdown 标题(`## 背景`)与列表标记(`- ` / `1. `),

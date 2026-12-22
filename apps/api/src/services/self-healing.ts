@@ -73,7 +73,7 @@ const INDEX_FRESH_TOLERANCE_MS = 60_000
 /** 新鲜度扫描上限(文件数),防大工作区阻塞 */
 const FRESHNESS_SCAN_LIMIT = 2000
 /** 磁盘默认最低可用空间(MB) */
-export const DEFAULT_MIN_FREE_MB = 1024
+const DEFAULT_MIN_FREE_MB = 1024
 
 /** 依赖探针:node_modules 缺失=error;package.json 比 node_modules 新=warn;非 JS 工作区返回 null */
 export function probeDependency(workspacePath: string): SelfHealIssue | null {
@@ -136,7 +136,7 @@ async function newestMtime(root: string, limit = FRESHNESS_SCAN_LIMIT): Promise<
 }
 
 /** 索引探针:.ihui/codebase-index.json 缺失=warn;索引时间早于最新改动=warn */
-export async function probeIndex(workspacePath: string): Promise<SelfHealIssue | null> {
+async function probeIndex(workspacePath: string): Promise<SelfHealIssue | null> {
   const index = codebaseIndexer.load(workspacePath)
   if (!index) {
     return {

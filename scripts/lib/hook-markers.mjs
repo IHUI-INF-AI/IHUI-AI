@@ -20,9 +20,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-export const HOOK_MARKERS_REL = join('.ihui-agent', 'state', 'hook-logs')
+const HOOK_MARKERS_REL = join('.ihui-agent', 'state', 'hook-logs')
 
-export function hookMarkerDir(root) {
+function hookMarkerDir(root) {
   return resolve(root, HOOK_MARKERS_REL)
 }
 

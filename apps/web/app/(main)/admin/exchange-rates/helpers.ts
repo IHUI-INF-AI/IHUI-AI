@@ -4,8 +4,6 @@
 
 import type { ExchangeRateForm } from './types'
 
-export const th = 'px-4 py-2.5 font-medium'
-
 export { selectClass } from '@/lib/form-styles'
 
 export const EMPTY: ExchangeRateForm = {

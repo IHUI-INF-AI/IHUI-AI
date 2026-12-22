@@ -40,7 +40,7 @@ const USAGE =
 /** 缺失侧的读数文案(docs 版逐字继承;镜像测试按字面量钉它,改文案必须同时改那份断言)。 */
 const MISSING_NOTE = '文件不在位(未交付或仍在写)'
 /** 默认取证面(见文件头注):仓库里的证据目录,**不是**本脚本所在的 scripts/。 */
-export const EVIDENCE_DIR = path.resolve(HERE, '..', 'docs', 'benchmark-evidence', '2026-09')
+const EVIDENCE_DIR = path.resolve(HERE, '..', 'docs', 'benchmark-evidence', '2026-09')
 
 const FILES = {
   ours: 'ours/chat-stream-inventory.md',
@@ -125,7 +125,7 @@ function buildRows(present) {
   return rows
 }
 
-export function buildMatrix(base) {
+function buildMatrix(base) {
   const { sides, status, present } = collectSides(base)
   const oursIn = !!present.find(([k]) => k === 'ours')
   const rows = oursIn ? buildRows(present) : []
@@ -133,14 +133,14 @@ export function buildMatrix(base) {
 }
 
 /** 我方零条目的类别(需人工确认是"无对应物"还是"清单未覆盖")。 */
-export function zeroOursCats(rows) {
+function zeroOursCats(rows) {
   const out = []
   for (const { catName, cell } of rows) if ((cell.ours || []).length === 0) out.push(catName)
   return out
 }
 
 /** 竞品有、我方零条目的类别 —— 这条判序一旦写反,矩阵就会把"我方已覆盖"的类报成差距。 */
-export function rivalOnlyCats(rows, present) {
+function rivalOnlyCats(rows, present) {
   const out = []
   for (const { catName, cell } of rows) {
     const rivals = present.filter(([k]) => k !== 'ours').filter(([k]) => (cell[k] || []).length > 0)
@@ -155,18 +155,18 @@ export function rivalOnlyCats(rows, present) {
 // 与上面关键词粗判那档不同,清单侧**按节号精确归类**(各清单都用 `## N` 同名节,trae 带点号);
 // 帧面无类目列,按帧名粗归(同 CATS 粗判纪律,一条可归多类,未命中单列可见,绝不静默丢弃)。
 // 两态纪律沿用:0 = 该侧清单该节未取证到,不等于该产品没有此能力;本档只归一并排,不下"该不该做"结论。
-export const CLASS_COUNT = 16
-export const OURS_G_DIR = path.resolve(EVIDENCE_DIR, '..', '2026-10')
-export const OURS_G_FILES = [1, 2, 3, 4].map((n) =>
+const CLASS_COUNT = 16
+const OURS_G_DIR = path.resolve(EVIDENCE_DIR, '..', '2026-10')
+const OURS_G_FILES = [1, 2, 3, 4].map((n) =>
   path.join(OURS_G_DIR, `ours-inventory-g${n}.md`),
 )
-export const FRAME_MATRIX_FILE = path.join(EVIDENCE_DIR, 'ours', 'frame-by-end-matrix.md')
-export const RIVAL_FILES = {
+const FRAME_MATRIX_FILE = path.join(EVIDENCE_DIR, 'ours', 'frame-by-end-matrix.md')
+const RIVAL_FILES = {
   qoder: path.join(EVIDENCE_DIR, 'qoder', 'chat-stream-inventory.md'),
   trae: path.join(EVIDENCE_DIR, 'trae', 'chat-stream-inventory.md'),
   codex: path.join(EVIDENCE_DIR, 'codex', 'chat-stream-inventory.md'),
 }
-export const PER_CLASS_DEFAULT_OUT = path.join(OURS_G_DIR, 'per-class-matrix.md')
+const PER_CLASS_DEFAULT_OUT = path.join(OURS_G_DIR, 'per-class-matrix.md')
 
 /**
  * 逐类目档的清单解析:类 = 两级标题 `## N`(N∈1..16,`## 13.` 点号与 `## 13 ` 空格两形都接)。
@@ -178,7 +178,7 @@ export const PER_CLASS_DEFAULT_OUT = path.join(OURS_G_DIR, 'per-class-matrix.md'
  * 代码栅栏(``` 开头)不算条目。
  * 表格纪律:块内首行若紧跟分隔行(`| --- |`)则为表头,不计;分隔行本身不计;无分隔行的孤立表格行按数据计。
  */
-export function parseClassSections(file) {
+function parseClassSections(file) {
   if (!fs.existsSync(file)) return { missing: true, file }
   const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
   const classes = new Map()
@@ -252,7 +252,7 @@ function wasPipeNonBlankBefore(lines, i) {
 }
 
 /** 帧名 → 类 的粗判词表(帧面无类目列,只能按名归;未命中必须单列可见,不许静默丢)。 */
-export const FRAME_CLASS_TOKENS = [
+const FRAME_CLASS_TOKENS = [
   [1, /chunk|message|part|markdown|bubble|block/i],
   [2, /think|reason|thought|secret/i],
   [3, /tool|card/i],
@@ -270,10 +270,10 @@ export const FRAME_CLASS_TOKENS = [
   [15, /model|tier|effort|route/i],
   [16, /memory|rule|skill|knowledge|wiki/i],
 ]
-export function frameClassesOf(name) {
+function frameClassesOf(name) {
   return FRAME_CLASS_TOKENS.filter(([, re]) => re.test(name)).map(([c]) => c)
 }
-export function loadFrameRows(file) {
+function loadFrameRows(file) {
   if (!fs.existsSync(file)) return { missing: true, file }
   const rows = []
   for (const raw of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
@@ -291,7 +291,7 @@ export function loadFrameRows(file) {
  * ① 输入七件(4 清单+帧面+3 竞品)任何一件缺失 → 抛;
  * ② 我方合计条目 0 或任一竞品合计条目 0 → 抛(矩阵两侧都有条目,不得一侧空着下结论)。
  */
-export function buildPerClass(inputs = {}) {
+function buildPerClass(inputs = {}) {
   const oursFiles = inputs.oursFiles ?? OURS_G_FILES
   const frameFile = inputs.frameFile ?? FRAME_MATRIX_FILE
   const rivalFiles = inputs.rivalFiles ?? RIVAL_FILES
@@ -383,7 +383,7 @@ function headStamp() {
  * 溯源水印注入唯一出口(§5c 生成器契约):产物是 git 跟踪文件,受 check-watermark-coverage 约束。
  * 失败一律向上抛 —— 不抛就是"产出一个让门禁必红的文件"而账面报成功。
  */
-export function injectWatermark(outFile) {
+function injectWatermark(outFile) {
   const watermarkScript = path.join(HERE, 'watermark.mjs') // HERE 就是 <root>/scripts
   execFileSync(process.execPath, [watermarkScript, 'inject', outFile], {
     stdio: 'inherit',
@@ -392,7 +392,7 @@ export function injectWatermark(outFile) {
 }
 
 /** 机器产物全文。格式纪律同 frame-by-end-matrix:头注声明"任何一格不得手工改"+ 复现命令。 */
-export function renderPerClassMarkdown(m, stamp = {}) {
+function renderPerClassMarkdown(m, stamp = {}) {
   const L = []
   // 横幅不在这里手抄:.md 的合法注释是 <!-- -->,而本脚本自身是 // 式 → 抄过来必被守门 95 判"未注释包裹";
   // 唯一出口 = runPerClass 写盘后调 scripts/watermark.mjs inject(§5c 生成器契约)。
@@ -479,7 +479,7 @@ export function renderPerClassMarkdown(m, stamp = {}) {
 }
 
 /** --per-class 入口:真语料构建 + 写盘 + 摘要;任何验收失败向上抛(main 转 exit 2)。 */
-export function runPerClass(outFile = PER_CLASS_DEFAULT_OUT) {
+function runPerClass(outFile = PER_CLASS_DEFAULT_OUT) {
   const m = buildPerClass()
   const md = renderPerClassMarkdown(m, { when: new Date().toISOString(), head: headStamp() })
   fs.mkdirSync(path.dirname(outFile), { recursive: true })

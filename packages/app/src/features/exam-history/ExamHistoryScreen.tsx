@@ -20,7 +20,7 @@ import {
 
 import { badgeTextStyle, badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
 /** ExamHistory 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { ExamHistoryItem, ExamHistoryScreenProps }
+export type { ExamHistoryItem }
 
 export function ExamHistoryScreen({
   t,

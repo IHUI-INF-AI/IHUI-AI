@@ -11,11 +11,8 @@
  */
 
 export {
-  DEFAULT_CONTEXT_CAPACITY,
-  PLACEHOLDER_CONTEXT_LENGTH,
   getExactModelContextCapacity,
   getModelContextCapacity,
-  isPlaceholderContextLength,
   normalizeContextLength,
 } from '@ihui/api-client'
 export { formatContextWindow, formatTokenCount } from '@ihui/shared/utils'

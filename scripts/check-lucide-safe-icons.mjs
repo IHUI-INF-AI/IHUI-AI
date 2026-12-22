@@ -50,7 +50,7 @@ const ROOT = resolve(import.meta.dirname, '..')
 const BASELINE = resolve(ROOT, 'scripts/data/lucide-safe-icons-baseline.json')
 
 /** 桶优化下解析为 undefined 的 13 个名字（与 src/components/icons/lucide-safe.tsx 同源） */
-export const DANGEROUS_ICONS = Object.freeze([
+const DANGEROUS_ICONS = Object.freeze([
   'AlertCircle',
   'ArrowUpDown',
   'ArrowUpRight',

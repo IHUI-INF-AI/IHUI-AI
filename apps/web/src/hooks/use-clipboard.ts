@@ -15,7 +15,7 @@ const useBaseClipboard = createUseClipboard({
   writeText: copyTextToClipboard,
 })
 
-export interface UseClipboardReturn extends BaseUseClipboardReturn {
+interface UseClipboardReturn extends BaseUseClipboardReturn {
   /** 兼容别名:复制成功后 2 秒内为 true */
   copied: boolean
 }

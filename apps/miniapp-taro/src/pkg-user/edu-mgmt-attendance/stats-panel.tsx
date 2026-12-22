@@ -45,7 +45,7 @@ const TRACK = 'h-sm w-full overflow-hidden rounded-xs bg-muted'
 /** 条内一段:只交宽度,颜色走 tone 表。 */
 const FILL = 'h-full shrink-0 rounded-xs'
 
-export interface AttendanceStatsPanelProps {
+interface AttendanceStatsPanelProps {
   /** stats 端点原样响应;null = 还没有到货(首帧/失败) */
   payload: AttendanceStatsPayload | null
   /** 取数中:给一条 muted 载入行,不给假读数 */

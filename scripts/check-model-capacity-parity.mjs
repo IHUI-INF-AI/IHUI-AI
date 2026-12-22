@@ -56,7 +56,7 @@
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, selectFace, readContentsOf } from './lib/face-reader.mjs'
+import { Undetermined, selectFace } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeContentsReader } from './lib/scan-utils.mjs'
 import { makeRawOkCasePusher } from './lib/selftest-registrant.mjs'
@@ -64,9 +64,9 @@ import { makeRawOkCasePusher } from './lib/selftest-registrant.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 注册进提交链时(由主会话落)runner 条目应使用的应急跳过名 */
-export const SELF_SKIP = 'HUSKY_SKIP_MODEL_CAPACITY_PARITY'
+const SELF_SKIP = 'HUSKY_SKIP_MODEL_CAPACITY_PARITY'
 
-export const FILES = {
+const FILES = {
   tsCapacity: 'packages/api-client/src/model-context-capacity.ts',
   pyWindow: 'apps/ai-service/app/core/model_context_window.py',
   pyEffort: 'apps/ai-service/app/core/reasoning_effort_pin.py',
@@ -93,7 +93,7 @@ function declAt(src, re, label) {
 }
 
 /** 从 openIdx 处的 `{`/`[` 起做括号配平,返回**不含外层括号**的正文。 */
-export function sliceBalanced(src, openIdx, label) {
+function sliceBalanced(src, openIdx, label) {
   const openCh = src[openIdx]
   const closeCh = openCh === '{' ? '}' : openCh === '[' ? ']' : null
   if (!closeCh) throw new Undetermined(`${label}: 第 ${openIdx} 位不是 { 或 [`)
@@ -116,7 +116,7 @@ export function sliceBalanced(src, openIdx, label) {
  * 表体里 `// === Google ===` 这类分节注释若混进键值正则,会造出两侧都不存在的幽灵条目;
  * 抹不掉的部分由残留检测兜住(残留 ⇒ 判不出)。
  */
-export function stripBodyComments(body, lang) {
+function stripBodyComments(body, lang) {
   const py = lang === 'py'
   let out = ''
   let i = 0
@@ -155,7 +155,7 @@ export function stripBodyComments(body, lang) {
   return out
 }
 
-export function toNumberLit(raw) {
+function toNumberLit(raw) {
   const s = String(raw).replace(/_/g, '')
   return /^\d+$/.test(s) ? Number(s) : null
 }
@@ -164,7 +164,7 @@ const ENTRY_KEY_VAL_RE = /(?:'([^']*)'|"([^"]*)"|([A-Za-z_$][\w$]*))\s*:\s*(-?\d
 const STRING_TOKEN_RE = /'([^']*)'|"([^"]*)"/g
 
 /** 解析 `{ "key": number, bare_key: number, ... }` 形态的表体。 */
-export function parseNumberTable(bodySrc, lang) {
+function parseNumberTable(bodySrc, lang) {
   const stripped = stripBodyComments(bodySrc, lang)
   const entries = new Map()
   const dups = []
@@ -182,7 +182,7 @@ export function parseNumberTable(bodySrc, lang) {
 }
 
 /** 解析 `frozenset({...})` / `['a','b']` / 联合类型等**字符串集合**体。 */
-export function parseStringSet(bodySrc, lang) {
+function parseStringSet(bodySrc, lang) {
   const stripped = stripBodyComments(bodySrc, lang)
   const items = new Set()
   for (const m of stripped.matchAll(STRING_TOKEN_RE)) items.add(m[1] ?? m[2])
@@ -190,7 +190,7 @@ export function parseStringSet(bodySrc, lang) {
   return { items, residual }
 }
 
-export function parseTsCapacity(src) {
+function parseTsCapacity(src) {
   const s = src.replace(/\r\n/g, '\n')
   const defM = declAt(
     s,
@@ -223,7 +223,7 @@ export function parseTsCapacity(src) {
   }
 }
 
-export function parsePyWindow(src) {
+function parsePyWindow(src) {
   const s = src.replace(/\r\n/g, '\n')
   const defM = declAt(
     s,
@@ -245,7 +245,7 @@ export function parsePyWindow(src) {
   }
 }
 
-export function parsePyEfforts(src) {
+function parsePyEfforts(src) {
   const s = src.replace(/\r\n/g, '\n')
   const m = declAt(s, /^[ \t]*known_efforts[ \t]*:[ \t]*frozenset/m, 'Python known_efforts')
   // `{` 只允许出现在声明**同一行** —— 往后越行找括号,会把后面某个方法的 dict 当成档位集
@@ -254,13 +254,15 @@ export function parsePyEfforts(src) {
   const line = s.slice(m.index, lineEnd < 0 ? s.length : lineEnd)
   const braceRel = line.indexOf('{')
   if (braceRel < 0)
-    throw new Undetermined('known_efforts 声明行内解析不到集合字面量的 {(换行书写/非字面量 ⇒ 判不出)')
+    throw new Undetermined(
+      'known_efforts 声明行内解析不到集合字面量的 {(换行书写/非字面量 ⇒ 判不出)',
+    )
   const body = sliceBalanced(s, m.index + braceRel, 'known_efforts')
   const set = parseStringSet(body, 'py')
   return { items: set.items, residual: set.residual }
 }
 
-export function parseTsArraySet(src, name) {
+function parseTsArraySet(src, name) {
   const s = src.replace(/\r\n/g, '\n')
   const m = declAt(
     s,
@@ -272,7 +274,7 @@ export function parseTsArraySet(src, name) {
   return { items: set.items, residual: set.residual }
 }
 
-export function parseTsUnion(src, typeName) {
+function parseTsUnion(src, typeName) {
   const s = src.replace(/\r\n/g, '\n')
   const m = declAt(
     s,
@@ -317,11 +319,18 @@ function diffSets(a, b) {
  * @param {{[path:string]: string|null}} contents 被审面内容(null/'' = 该面取不到)
  * @returns {{drifts:string[], notes:string[], undetermined:string[], tables:object|null}}
  */
-export function decide(contents) {
+function decide(contents) {
   const expected = Object.values(FILES)
-  const missing = expected.filter((k) => typeof contents[k] !== 'string' || contents[k].length === 0)
+  const missing = expected.filter(
+    (k) => typeof contents[k] !== 'string' || contents[k].length === 0,
+  )
   if (missing.length > 0)
-    return { drifts: [], notes: [], undetermined: [`被审面取不到:${missing.join(', ')}`], tables: null }
+    return {
+      drifts: [],
+      notes: [],
+      undetermined: [`被审面取不到:${missing.join(', ')}`],
+      tables: null,
+    }
 
   let tsCap, pyWin, pyEff, tsEff, tsUnion, tsContract
   try {
@@ -347,9 +356,12 @@ export function decide(contents) {
   if (pyEff.items.size === 0) undetermined.push('Python known_efforts 枚举到 0 条 ⇒ 判死')
   if (tsEff.items.size === 0) undetermined.push('TS REASONING_EFFORTS 枚举到 0 条 ⇒ 判死')
   if (tsUnion.items.size === 0) undetermined.push('TS type ReasoningEffort 枚举到 0 条 ⇒ 判死')
-  if (tsContract.items.size === 0) undetermined.push('契约层 type ReasoningEffort 枚举到 0 条 ⇒ 判死')
+  if (tsContract.items.size === 0)
+    undetermined.push('契约层 type ReasoningEffort 枚举到 0 条 ⇒ 判死')
   if (tsCap.residual)
-    undetermined.push(`TS EXACT_CAPACITY 表体有 ${tsCap.residual.length} 字符解析不进键值判据(不猜)`)
+    undetermined.push(
+      `TS EXACT_CAPACITY 表体有 ${tsCap.residual.length} 字符解析不进键值判据(不猜)`,
+    )
   if (pyWin.residual)
     undetermined.push(
       `Python LOW_WINDOW_OVERRIDES 表体有 ${pyWin.residual.length} 字符解析不进键值判据(不猜)`,
@@ -357,7 +369,8 @@ export function decide(contents) {
   if (pyEff.residual) undetermined.push('Python known_efforts 集合体含非字符串项(未判定)')
   if (tsEff.residual) undetermined.push('TS REASONING_EFFORTS 数组含非字符串项(未判定)')
   if (tsUnion.residual) undetermined.push('TS type ReasoningEffort 联合含非字符串成员(未判定)')
-  if (tsContract.residual) undetermined.push('契约层 type ReasoningEffort 联合含非字符串成员(未判定)')
+  if (tsContract.residual)
+    undetermined.push('契约层 type ReasoningEffort 联合含非字符串成员(未判定)')
   if (undetermined.length > 0) return { drifts: [], notes: [], undetermined, tables: null }
 
   const drifts = []
@@ -437,7 +450,9 @@ export function decide(contents) {
   if (pyWin.dups.length > 0) notes.push(`Python 表内重复键(只报数):[${pyWin.dups.join(',')}]`)
   const upper = [...pyWin.entries.keys()].filter((k) => k !== k.toLowerCase())
   if (upper.length > 0)
-    notes.push(`Python 键含大写、运行时(lower 归一查表)永不命中(本门判等值,该型另计):[${upper.join(',')}]`)
+    notes.push(
+      `Python 键含大写、运行时(lower 归一查表)永不命中(本门判等值,该型另计):[${upper.join(',')}]`,
+    )
 
   return {
     drifts,
@@ -465,10 +480,12 @@ export function decide(contents) {
 // ---------------------------------------------------------------------------
 
 // 取材走 lib/face-reader.readContentsOf(单一真相源);本门只声明路径清单与缓冲上限
-export const readContents = makeContentsReader(FILES, { maxBuffer: 1 << 28 })
+const readContents = makeContentsReader(FILES, { maxBuffer: 1 << 28 })
 
-export function runAudit({ root = ROOT, face } = {}) {
-  const sel = face ? { face, error: null } : selectFace({ staged: false, worktree: false, def: 'head' })
+function runAudit({ root = ROOT, face } = {}) {
+  const sel = face
+    ? { face, error: null }
+    : selectFace({ staged: false, worktree: false, def: 'head' })
   if (sel.error) throw new Undetermined(sel.error)
   const contents = readContents(root, sel.face)
   const res = decide(contents)
@@ -527,7 +544,9 @@ function selfTest() {
     t(
       'C2 有牙:同键两侧值不等必点名该键并带出两侧值',
       m.changed &&
-        r.drifts.some((d) => d.startsWith('C2 值不等') && d.includes('deepseek-chat') && d.includes('65000')),
+        r.drifts.some(
+          (d) => d.startsWith('C2 值不等') && d.includes('deepseek-chat') && d.includes('65000'),
+        ),
     )
     const back = D(base)
     t('反向对照:不动两侧 ⇒ 该键不红', !back.drifts.some((d) => d.includes('deepseek-chat')))
@@ -541,7 +560,8 @@ function selfTest() {
     const r = D(withFile(FILES.pyWindow, m.src))
     t(
       'C2 有牙:Python 孤儿条目(TS 无来源)必点名',
-      m.changed && r.drifts.some((d) => d.startsWith('C2 Python 孤儿条目') && d.includes('made-up-model')),
+      m.changed &&
+        r.drifts.some((d) => d.startsWith('C2 Python 孤儿条目') && d.includes('made-up-model')),
     )
   }
   {
@@ -566,7 +586,11 @@ function selfTest() {
   }
   {
     const py = mutate(base[FILES.pyWindow], '"gemma-2-9b-it": 8_192,', '"gemma-2-9b-it": 200_000,')
-    const ts = mutate(base[FILES.tsCapacity], "'gemma-2-9b-it': 8_192,", "'gemma-2-9b-it': 200_000,")
+    const ts = mutate(
+      base[FILES.tsCapacity],
+      "'gemma-2-9b-it': 8_192,",
+      "'gemma-2-9b-it': 200_000,",
+    )
     const r = D({ ...base, [FILES.pyWindow]: py.src, [FILES.tsCapacity]: ts.src })
     t(
       'C4 有牙:两侧同值但该行 ≥ 兜底 ⇒ 恰红一条 C4(不是 C2)',
@@ -597,7 +621,10 @@ function selfTest() {
       '{"max","xhigh","high","medium","low","minimal"}',
     )
     const r2 = D(withFile(FILES.pyEffort, neg.src))
-    t('C5 反向对照:集合换书写顺序 ⇒ 不红(判的是集合不是抄写次序)', neg.changed && r2.drifts.length === 0)
+    t(
+      'C5 反向对照:集合换书写顺序 ⇒ 不红(判的是集合不是抄写次序)',
+      neg.changed && r2.drifts.length === 0,
+    )
   }
   {
     const m = mutate(
@@ -635,7 +662,10 @@ function selfTest() {
           (d) => d.startsWith('C6') && d.includes('仅 cli type ReasoningEffort=[minimal]'),
         ),
     )
-    t('C6 第四落点反向对照:漂开的是契约层 ⇒ C5(py vs cli 数组)不得连带误报', !r.drifts.some((d) => d.startsWith('C5')))
+    t(
+      'C6 第四落点反向对照:漂开的是契约层 ⇒ C5(py vs cli 数组)不得连带误报',
+      !r.drifts.some((d) => d.startsWith('C5')),
+    )
   }
   {
     const m = mutate(
@@ -667,7 +697,10 @@ function selfTest() {
       /LOW_WINDOW_OVERRIDES: dict\[str, int\] = \{[\s\S]*?\n\}/,
       'LOW_WINDOW_OVERRIDES: dict[str, int] = {}',
     )
-    t('枚举到 0 条判死:空表不记绿', D(c).undetermined.some((u) => u.includes('判死')))
+    t(
+      '枚举到 0 条判死:空表不记绿',
+      D(c).undetermined.some((u) => u.includes('判死')),
+    )
   }
   {
     const at = base[FILES.tsCapacity].indexOf("'gpt-4o': 128_000,")
@@ -703,7 +736,9 @@ function selfTest() {
     t(
       '表内重复键按 last-wins 参与比对:C2 以 8000 点名 qwen-max 且 notes 报数',
       m.changed &&
-        r.drifts.some((d) => d.startsWith('C2 值不等') && d.includes('qwen-max') && d.includes('8000')) &&
+        r.drifts.some(
+          (d) => d.startsWith('C2 值不等') && d.includes('qwen-max') && d.includes('8000'),
+        ) &&
         r.notes.some((n) => n.includes('重复键')),
     )
   }

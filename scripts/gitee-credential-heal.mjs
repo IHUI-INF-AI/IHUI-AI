@@ -38,7 +38,7 @@ const CRED_FILE = join(homedir(), '.git-credentials')
 const GITEE_HOST = 'gitee.com'
 
 /** 从 .env 文本里取键值（不做 dotenv 展开，只认最简单的 `KEY=value`）。 */
-export function readEnvToken(envText, key = 'GITEE_TOKEN') {
+function readEnvToken(envText, key = 'GITEE_TOKEN') {
   const line = String(envText || '')
     .split(/\r?\n/)
     .find((l) => new RegExp(`^\\s*${key}\\s*=`).test(l))
@@ -50,7 +50,7 @@ export function readEnvToken(envText, key = 'GITEE_TOKEN') {
 }
 
 /** 把 gitee 行塞进凭据文件内容（纯函数，便于自检）。保留其他主机、去重、强制 LF。 */
-export function upsertGiteeLine(existing, { username, token, host = GITEE_HOST }) {
+function upsertGiteeLine(existing, { username, token, host = GITEE_HOST }) {
   const kept = String(existing || '')
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -72,7 +72,7 @@ function git(args, opts = {}) {
 }
 
 /** 判据：git 自己能不能从 store 里取到 gitee 的密码。取不到就是没好。 */
-export function credentialWorks() {
+function credentialWorks() {
   const r = git(['credential', 'fill'], {
     input: `protocol=https\nhost=${GITEE_HOST}\n\n`,
   })
@@ -84,7 +84,7 @@ export function credentialWorks() {
 }
 
 /** 只对 gitee 做一次真实连通判定，不推任何东西。 */
-export function remoteReachable() {
+function remoteReachable() {
   const r = git(['ls-remote', 'gitee', 'refs/heads/main'], { timeoutMs: 60_000 })
   return { ok: r.status === 0, sha: r.status === 0 ? r.stdout.trim().split(/\s+/)[0] ?? '' : '' }
 }

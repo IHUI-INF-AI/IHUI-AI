@@ -20,7 +20,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
-export type { TopupFailScreenProps }
 
 /**
  * 充值失败共享屏 — 纯 UI 渲染,平台无关

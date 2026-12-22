@@ -32,7 +32,7 @@ function getStorage(): Storage | null {
   }
 }
 
-export function isDoNotTrackEnabled(
+function isDoNotTrackEnabled(
   nav: DoNotTrackNavigator | undefined = typeof navigator !== 'undefined'
     ? (navigator as DoNotTrackNavigator)
     : undefined,

@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 // packages/api-client 源码字节级 UTF-8 完整性守门(2026-07-19 立;2026-10-01 迁判定面,G-467 续票)
 //
 // 背景:2026-07-19 Next.js 16 Turbopack 构建报
@@ -55,7 +54,7 @@ const C = {
 
 // 检测单个 **Buffer** 的字节级 UTF-8 完整性(纯函数,构造面可测)
 // 返回 { violations: Array<{offset, type, bytes}>, totalBytes }
-export function scanBuffer(buf) {
+function scanBuffer(buf) {
   const violations = []
   let i = 0
   while (i < buf.length) {
@@ -148,7 +147,7 @@ function listFaceTs(face, root) {
   return out.split('\n').filter((l) => l.endsWith('.ts'))
 }
 
-export function run({ staged = false, strict = false, repoRoot = ROOT_DEFAULT } = {}) {
+function run({ staged = false, strict = false, repoRoot = ROOT_DEFAULT } = {}) {
   const ROOT = repoRoot
   const picked = selectFace({ staged, worktree: false, def: 'head' })
   if (picked.error) {
@@ -261,8 +260,6 @@ function selfTest() {
   for (const f of fail) console.log(`   ❌ ${f}`)
   return fail.length === 0 ? 0 : 1
 }
-
-export const __test__ = { scanBuffer, run, TARGET_DIR_REL }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {

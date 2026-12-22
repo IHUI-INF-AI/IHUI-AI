@@ -226,7 +226,7 @@ async function queryUsed(): Promise<string[]> {
 }
 
 /** queryUsed 单条记录解析项(平台行格式实测 2026-10-09:号码\t扣费\t短信原文) */
-export interface UsedRecord {
+interface UsedRecord {
   phone: string
   /** 平台扣费金额(原样字符串,如 0.45) */
   fee: string

@@ -20,7 +20,7 @@ export const DEFAULT_WORKTREE_DIR = '.worktrees';
 /** diff 输出最大长度(超过截断,避免撑爆主 agent context) */
 export const MAX_DIFF_LENGTH = 4000;
 
-export interface GitResult {
+interface GitResult {
   ok: boolean;
   /** 退出码(killed/未跑起来为 -1)。`merge-base --is-ancestor` 靠 0/1/其它 三态分辨"并入/未并入/判不出" */
   status: number;

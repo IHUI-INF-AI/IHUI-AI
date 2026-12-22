@@ -31,9 +31,7 @@ import {
 import { toast } from '@/components/common'
 import type { UseChatReturn, ChatActionContext } from './use-chat/types'
 
-export type { UseChatReturn } from './use-chat/types'
-
-export interface UseChatOptions {
+interface UseChatOptions {
   /**
    * 是否在调用方订阅 messages(默认 true,行为不变)。
    * 流式输出每来一个 token 都会换 messages 数组引用;根级大组件(AISidePanel)传 false 后

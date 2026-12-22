@@ -31,15 +31,6 @@ import {
 import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
 export { buildLedgerEmployees, buildLedgerStaff, foldLedgerSchedule } from '@ihui/shared/master'
-export type {
-  LedgerEmployee,
-  LedgerModeBucket,
-  LedgerRoster,
-  LedgerSchedule,
-  LedgerStaff,
-  LedgerSummary,
-  MasterLedger,
-} from '@ihui/shared/master'
 
 const POLL_MS = 60_000
 

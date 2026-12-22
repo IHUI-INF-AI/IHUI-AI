@@ -30,7 +30,7 @@ export interface TokenizedSegment {
   readsFrom: ArgToken[];
 }
 
-export type TokenIssueKind =
+type TokenIssueKind =
   | 'command-substitution'
   | 'process-substitution'
   | 'variable-command'
@@ -44,7 +44,7 @@ export type TokenIssueKind =
   /** F-079:Windows cmd 的 `%VAR%` 展开 —— 不猜展开值,记 issue 让上层 fail closed */
   | 'cmd-variable';
 
-export interface TokenIssue {
+interface TokenIssue {
   kind: TokenIssueKind;
   detail: string;
 }

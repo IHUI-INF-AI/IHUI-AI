@@ -83,7 +83,7 @@ export interface PaperEquityPoint {
   drawdownPct: number
 }
 
-export interface PaperDecisionRecord {
+interface PaperDecisionRecord {
   time: string
   signal: 'buy' | 'sell'
   priceCents: number
@@ -92,7 +92,7 @@ export interface PaperDecisionRecord {
   correct: boolean
 }
 
-export interface PaperDecisionAccuracy {
+interface PaperDecisionAccuracy {
   evaluated: number
   correct: number
   wrong: number
@@ -147,7 +147,7 @@ export interface PaperAnalytics {
   decisionAccuracy?: PaperDecisionAccuracy
 }
 
-export interface PaperLiveTicker {
+interface PaperLiveTicker {
   symbol: string
   name: string
   priceCents: number

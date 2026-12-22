@@ -13,13 +13,13 @@
 import type { ApiResult } from '@ihui/types'
 import { addCarousel, fetchApi, listCarousel, updateCarousel } from '@ihui/api-client'
 
-export interface AdminContentOpOutcome {
+interface AdminContentOpOutcome {
   ok: boolean
   data?: unknown
   message?: string
 }
 
-export interface AdminContentOps {
+interface AdminContentOps {
   listAnnouncements(query?: Record<string, unknown>): Promise<AdminContentOpOutcome>
   createAnnouncement(body: Record<string, unknown>): Promise<AdminContentOpOutcome>
   updateAnnouncement(id: string, body: Record<string, unknown>): Promise<AdminContentOpOutcome>

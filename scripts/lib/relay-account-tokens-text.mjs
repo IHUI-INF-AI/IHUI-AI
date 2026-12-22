@@ -46,7 +46,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(HERE, '..', '..')
 
 /** 名称脱敏单源的源码落点(首选;真正取用走 loadMaskPhone)。 */
-export const SHARED_FORMAT_MOBILE_SRC = path.join(
+const SHARED_FORMAT_MOBILE_SRC = path.join(
   REPO_ROOT,
   'packages',
   'shared',
@@ -56,7 +56,7 @@ export const SHARED_FORMAT_MOBILE_SRC = path.join(
 )
 
 /** 名称脱敏单源的构建产物落点(源码读不到时的回落;点名用)。 */
-export const SHARED_FORMAT_MOBILE_DIST = path.join(
+const SHARED_FORMAT_MOBILE_DIST = path.join(
   REPO_ROOT,
   'packages',
   'shared',
@@ -66,10 +66,10 @@ export const SHARED_FORMAT_MOBILE_DIST = path.join(
 )
 
 /** 指纹长度:与 scripts/lib/*-auth-extract.mjs 的本地 fingerprintOf 同形。 */
-export const FINGERPRINT_LENGTH = 12
+const FINGERPRINT_LENGTH = 12
 
 /** 拿不到脱敏单源时的替代文本(宁可不显示,也不外显未脱敏名称)。 */
-export const NAME_NOT_MASKED_TEXT = '(名称未经单源脱敏,不外显)'
+const NAME_NOT_MASKED_TEXT = '(名称未经单源脱敏,不外显)'
 
 /** 折叠失败原因 ⇒ 人读措辞(唯一一份,调用方不得另抄一段,§0.6)。 */
 export const TOKENS_TEXT_REASON_TEXT = Object.freeze({
@@ -82,7 +82,7 @@ export const TOKENS_TEXT_REASON_TEXT = Object.freeze({
  * @param {string} token
  * @returns {string}
  */
-export function tokenFingerprint(token) {
+function tokenFingerprint(token) {
   return crypto
     .createHash('sha256')
     .update(String(token ?? ''), 'utf8')
@@ -96,7 +96,7 @@ export function tokenFingerprint(token) {
  * @param {string} [namePrefix] 调用方 --name-prefix 原值
  * @returns {string}
  */
-export function autoAccountName(fingerprint, namePrefix = '') {
+function autoAccountName(fingerprint, namePrefix = '') {
   const prefix = String(namePrefix ?? '').trim()
   return prefix ? `${prefix}-token-${fingerprint}` : `token-${fingerprint}`
 }
@@ -201,7 +201,7 @@ export function buildAccountsPayload(entries) {
  * @param {((s:string)=>string)|null} maskPhoneFn 取不到单源时传 null ⇒ 不外显
  * @returns {string}
  */
-export function nameEchoText(entry, maskPhoneFn) {
+function nameEchoText(entry, maskPhoneFn) {
   if (entry.nameSource === 'auto') return entry.name
   if (typeof maskPhoneFn !== 'function') return NAME_NOT_MASKED_TEXT
   const masked = maskPhoneFn(entry.name)

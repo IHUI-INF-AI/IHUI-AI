@@ -50,7 +50,7 @@ import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 const CREDENTIALS_REL = path.join('v2', 'credentials.json')
 
 /** project-key 存储键前缀(值可直连 bigmodel/z.ai 的 paas/v4) */
-export const PROJECT_KEY_PREFIX = 'project-key-location:v1:'
+const PROJECT_KEY_PREFIX = 'project-key-location:v1:'
 
 /** host → region(ZCode 双站;bigmodel.cn 本机实证,z.ai 为文档语义预期) */
 const HOST_REGION = { 'bigmodel.cn': 'cn', 'z.ai': 'global' }
@@ -271,7 +271,7 @@ export function decryptZcodeValue(value, key = deriveCipherKey()) {
 }
 
 /** 整图解密:逐键 decryptZcodeValue;返回 { plainMap, decryptErrors } */
-export function decryptCredentialMap(credMap, key = deriveCipherKey()) {
+function decryptCredentialMap(credMap, key = deriveCipherKey()) {
   const plainMap = {}
   const decryptErrors = []
   for (const [k, v] of Object.entries(credMap)) {
@@ -289,7 +289,7 @@ export function decryptCredentialMap(credMap, key = deriveCipherKey()) {
  * 候选数据根:~/.zcode(本机实证);opts.roots 仅供测试注入。
  * opts.env 供服务身份(LocalSystem)下改指真实用户家目录(os.homedir() 会落到 systemprofile)。
  */
-export function candidateRoots(opts = {}) {
+function candidateRoots(opts = {}) {
   const raw =
     Array.isArray(opts.roots) && opts.roots.length > 0
       ? opts.roots
@@ -302,7 +302,7 @@ export function candidateRoots(opts = {}) {
 }
 
 /** 解析 project-key-location 存储键名 → { host, region };解不动 ⇒ null(未判定,不猜) */
-export function parseProjectKeyStorageKey(storageKey) {
+function parseProjectKeyStorageKey(storageKey) {
   if (!String(storageKey ?? '').startsWith(PROJECT_KEY_PREFIX)) return null
   try {
     const arr = JSON.parse(decodeURIComponent(String(storageKey).slice(PROJECT_KEY_PREFIX.length)))
@@ -316,7 +316,7 @@ export function parseProjectKeyStorageKey(storageKey) {
 }
 
 /** 从整图收集 region 集合(project-key 键名判定;值为空的键不算真键,跳过);一个都没有 ⇒ [](未判定) */
-export function collectRegions(credMap) {
+function collectRegions(credMap) {
   const regions = new Set()
   for (const key of Object.keys(credMap)) {
     if (cstr(credMap[key]) === '') continue
@@ -340,7 +340,7 @@ function firstCstr(credMap, keys) {
 }
 
 /** 可导入判据:oauth access_token / zcodejwttoken / 任一 project key 三者至少其一 */
-export function hasUsableCredential(credMap) {
+function hasUsableCredential(credMap) {
   return (
     firstCstr(credMap, OAUTH_TOKEN_KEYS) !== '' ||
     cstr(credMap['zcodejwttoken']) !== '' ||
@@ -349,7 +349,7 @@ export function hasUsableCredential(credMap) {
 }
 
 /** 单账号摘要(零凭据明文) */
-export function summarizeCredentials(credMap, regions) {
+function summarizeCredentials(credMap, regions) {
   const projectKeys = Object.keys(credMap).filter((k) => k.startsWith(PROJECT_KEY_PREFIX))
   const oauth = firstCstr(credMap, OAUTH_TOKEN_KEYS)
   return {
@@ -368,68 +368,6 @@ export function summarizeCredentials(credMap, regions) {
  * 提取本机 ZCode 会话 → 编排器 payload。任何一步取不到都 throw 带 code,绝不静默返回空。
  * @param {{roots?: string[]}} [opts] 仅供测试注入
  */
-export async function extractZcodeAccounts(opts = {}) {
-  const roots = candidateRoots(opts)
-  if (roots.length === 0) {
-    throw Object.assign(
-      new Error(
-        '未找到 ZCode 数据目录(~/.zcode 不存在);请先在本机 ZCode 桌面端/TUI 走 ' +
-          'BigModel/Z.ai 账号连接登录',
-      ),
-      { code: 'ZCODE_DIR_MISSING' },
-    )
-  }
-  const accounts = []
-  const rootNotes = []
-  for (const root of roots) {
-    const credPath = path.join(root, CREDENTIALS_REL)
-    let credMap
-    try {
-      credMap = JSON.parse(fs.readFileSync(credPath, 'utf8'))
-    } catch (e) {
-      throw Object.assign(
-        new Error(`凭据文件读取失败(${credPath}): ${e instanceof Error ? e.message : String(e)}`),
-        { code: 'ZCODE_CREDENTIALS_UNREADABLE' },
-      )
-    }
-    if (!credMap || typeof credMap !== 'object' || Array.isArray(credMap)) continue
-    rootNotes.push({ root, credentialsPath: credPath, keyCount: Object.keys(credMap).length })
-    // 2026-10-27 起值为 enc:v1: 密文 ⇒ 整图解密为明文(失败键落 '' 并记 decryptErrors,不冒绿)
-    const { plainMap, decryptErrors } = decryptCredentialMap(credMap)
-    rootNotes[rootNotes.length - 1].decryptErrorCount = decryptErrors.length
-    const regions = collectRegions(plainMap)
-    if (!hasUsableCredential(plainMap)) continue
-    // §0.6:值为解密后明文直通;raw 密文整图附 rawCredentials 溯源(零回显纪律仍由编排层保证)
-    accounts.push({
-      ...plainMap,
-      rawCredentials: credMap,
-      // region:单区域 ⇒ 该值;多区域并存 ⇒ 'mixed'(明细看 regions);判不出 ⇒ null 未判定
-      region: regions.length === 1 ? regions[0] : regions.length === 0 ? null : 'mixed',
-      regions,
-      sourceRoot: root,
-      sourcePath: credPath,
-    })
-  }
-  if (accounts.length === 0) {
-    throw Object.assign(
-      new Error(
-        `探到 ${rootNotes.length} 个 ZCode 数据根但 0 个含可用凭据(oauth token / jwt / project key 全缺)` +
-          ' ⇒ 未判定;凭据若是 enc:v2:os 形态,须能从安装目录的 @napi-rs/keyring 读系统钥匙串,' +
-          '客户端装在自定义目录时请设 ZCODE_INSTALL_DIR=<安装根> 后重试',
-      ),
-      { code: 'ZCODE_NO_SESSION' },
-    )
-  }
-  return {
-    providerCode: 'zcode',
-    accounts,
-    meta: {
-      roots: rootNotes,
-      count: accounts.length,
-      sessions: accounts.map((a) => summarizeCredentials(a, a.regions)),
-    },
-  }
-}
 
 export const __test__ = {
   candidateRoots,

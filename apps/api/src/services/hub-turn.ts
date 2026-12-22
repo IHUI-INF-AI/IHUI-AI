@@ -25,7 +25,7 @@ import type { IncomingTrigger } from '@ihui/shared/super-agent'
 
 /** 入口端。与 work_items.channel 的前三档一致(im/cron/github/api 另有来源,不在入口档)。 */
 export const HUB_TURN_CHANNELS = ['web', 'mobile', 'desktop'] as const
-export type HubTurnChannel = (typeof HUB_TURN_CHANNELS)[number]
+type HubTurnChannel = (typeof HUB_TURN_CHANNELS)[number]
 
 /** 单句长度上限。与 /super-agent/triggers 的校验同一口径,避免"入口能进、引擎拒收"。 */
 export const HUB_TURN_TEXT_MAX = 8000
@@ -38,7 +38,7 @@ export function hubTurnThread(ownerUserId: string, turnKey: string): string {
   return `hub-turn:${ownerUserId}:${turnKey}`
 }
 
-export interface HubTurnInput {
+interface HubTurnInput {
   /** 人说的话。首尾空白会去掉,中间原样保留 —— 范围唯一来源,不做改写。 */
   text: string
   /** 从哪个端说进来的。缺省按 web。 */

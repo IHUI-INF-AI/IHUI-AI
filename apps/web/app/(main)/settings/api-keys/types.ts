@@ -10,7 +10,7 @@
  * - ApiKeyPermission:权限点联合类型
  * - CreateApiKeyRequest:创建请求体
  */
-export type { ApiKeyInfo, ApiKeyPermission, CreateApiKeyRequest } from '@ihui/types'
+export type { ApiKeyInfo } from '@ihui/types'
 
 import type { ApiKeyPermission } from '@ihui/types'
 

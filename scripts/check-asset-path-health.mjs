@@ -34,7 +34,7 @@ const REPO_ROOT = resolve(__dirname, '..')
 const jsonOut = process.argv.includes('--json')
 
 /** 受管 env 面:存在才扫,全不存在 = 未判定(不冒绿)。 */
-export const MANAGED_ENVS = [
+const MANAGED_ENVS = [
   '.env',
   'apps/api/.env',
   'apps/api/.env.local',
@@ -46,10 +46,10 @@ export const MANAGED_ENVS = [
 ]
 
 /** 键名必须表达"这是一个文件/目录指针";`*_URL` 不算,`ALIPAY_APP_ID` 这类纯值也不算。 */
-export const PATH_KEY_RE = /(^|_)(PATH|FILE|DIR|CERT|KEYSTORE|KEY)(_|$)/
+const PATH_KEY_RE = /(^|_)(PATH|FILE|DIR|CERT|KEYSTORE|KEY)(_|$)/
 
 /** 值形态:Windows 盘符绝对路径或 POSIX 绝对路径。相对路径依赖 cwd,不判(误报大于收益)。 */
-export function isAbsolutePathValue(raw) {
+function isAbsolutePathValue(raw) {
   const v = String(raw ?? '').trim().replace(/^["']|["']$/g, '')
   if (!v) return false
   if (v.includes('${') || v.includes('$env:')) return false // 占位符,运行期才展开
@@ -58,7 +58,7 @@ export function isAbsolutePathValue(raw) {
 }
 
 /** 解析 .env 文本 -> [{key, value, line}]。注释、空行、`export ` 前缀都要正确处理。 */
-export function parseEnvText(text) {
+function parseEnvText(text) {
   const out = []
   String(text ?? '')
     .split(/\r?\n/)
@@ -115,7 +115,7 @@ export function checkManagedEnvFiles({ repoRoot = REPO_ROOT, envFiles = MANAGED_
  *  D:/BaiduSyncdisk/密钥/... 且文件在位 —— 旧逻辑按 repoRoot/cert 直接判「目录不存在」error=1,
  *  于是每天一封「生产资产断链:0 条路径不可达 / 证书错误 1」的假红。取不到真实目录才回落 unjudged,
  *  既不冒绿也不冒假红。 */
-export function resolveCertDirArgs(repoRoot = REPO_ROOT) {
+function resolveCertDirArgs(repoRoot = REPO_ROOT) {
   if (existsSync(join(repoRoot, 'cert'))) return []
   for (const rel of MANAGED_ENVS) {
     const file = join(repoRoot, rel)
@@ -132,7 +132,7 @@ export function resolveCertDirArgs(repoRoot = REPO_ROOT) {
 }
 
 /** 委托证书到期尺子(单一真相源)。取不到 ⇒ certs.unjudged,不冒绿也不冒红。 */
-export function checkCerts({ repoRoot = REPO_ROOT, runner = null } = {}) {
+function checkCerts({ repoRoot = REPO_ROOT, runner = null } = {}) {
   const script = join(repoRoot, 'scripts', 'cert-expiry-check.mjs')
   if (!existsSync(script)) return { unjudged: '尺子不在位: scripts/cert-expiry-check.mjs' }
   const dirArgs = resolveCertDirArgs(repoRoot)
@@ -158,7 +158,7 @@ export function checkCerts({ repoRoot = REPO_ROOT, runner = null } = {}) {
   }
 }
 
-export function evaluate({ repoRoot = REPO_ROOT, envFiles = MANAGED_ENVS, fs, certRunner } = {}) {
+function evaluate({ repoRoot = REPO_ROOT, envFiles = MANAGED_ENVS, fs, certRunner } = {}) {
   const env = checkManagedEnvFiles({ repoRoot, envFiles, ...(fs ? { fs } : {}) })
   const certs = checkCerts({ repoRoot, runner: certRunner })
   const certUnjudged = Boolean(certs.unjudged)

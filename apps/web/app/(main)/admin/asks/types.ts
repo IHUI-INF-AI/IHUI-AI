@@ -9,7 +9,7 @@ interface AskUser {
   avatar?: string | null
 }
 
-export interface AskCategory {
+interface AskCategory {
   id?: string
   name?: string | null
 }

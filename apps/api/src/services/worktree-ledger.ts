@@ -43,7 +43,7 @@ export function buildWorktreeCmd(args: readonly string[]): string {
   return `git ${args.map((a) => (a.includes(' ') ? `"${a.replace(/"/g, '\\"')}"` : a)).join(' ')}`
 }
 
-export interface WorktreeEntry {
+interface WorktreeEntry {
   path: string
   branch: string | null
   head: string | null

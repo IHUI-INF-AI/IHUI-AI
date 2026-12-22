@@ -26,7 +26,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const LEDGER_REL = 'docs/engineering/visual-signoff/signoff.json'
@@ -42,7 +42,7 @@ const SHA_RE = /^[0-9a-f]{7,40}$/
  * @param {object} ledger
  * @param {{ exists: (abs: string) => boolean, size: (abs: string) => number }} probe
  */
-export function validate(ledger, probe) {
+function validate(ledger, probe) {
   const reds = []
   const readings = { screens: 0, signed: { web: 0, rn: 0, miniapp: 0 }, pending: 0, endMissing: 0 }
   const screens = ledger?.screens ?? []
@@ -130,7 +130,7 @@ export function validate(ledger, probe) {
   return { reds, readings }
 }
 
-export function checkRatchet(readings, baseline) {
+function checkRatchet(readings, baseline) {
   const reds = []
   for (const end of ENDS) {
     const prev = baseline?.signed?.[end]

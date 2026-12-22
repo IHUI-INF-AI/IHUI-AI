@@ -14,23 +14,28 @@
  * 不证明真机 TalkBack/VoiceOver 播报、焦点顺序、焦点陷阱、弹层焦点归还。
  * 退出码:0 通过 / 1 违规 / 2 未判定(目录缺失/扫到 0 文件)。
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { listTsxFiles, readJsxTag, maskComments } from './lib/scan-utils.mjs'
 import { hasReadableContent } from './lib/rn-a11y.mjs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const DEFAULT_DIR = resolve(ROOT, 'packages/app/src/features')
-const TOUCH = new Set(['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback'])
+const TOUCH = new Set([
+  'Pressable',
+  'TouchableOpacity',
+  'TouchableHighlight',
+  'TouchableWithoutFeedback',
+])
 
 const listFiles = listTsxFiles
 
 /**
  * @param {{ dir?: string }} [opts]
  */
-export function checkSharedScreenA11y(opts = {}) {
+function checkSharedScreenA11y(opts = {}) {
   const dir = opts.dir ?? DEFAULT_DIR
   let files
   try {
@@ -47,7 +52,8 @@ export function checkSharedScreenA11y(opts = {}) {
   for (const full of files) {
     const file = full.replace(`${ROOT}/`, '').replace(/\\/g, '/')
     const src = maskComments(readFileSync(full, 'utf8'))
-    const re = /<(Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|TextInput)\b/g
+    const re =
+      /<(Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|TextInput)\b/g
     let m
     while ((m = re.exec(src))) {
       const tagName = m[1]
@@ -64,26 +70,51 @@ export function checkSharedScreenA11y(opts = {}) {
         const hasSpread = /\{\s*\.\.\.rest\s*\}/.test(open.tag)
         const hasPlaceholder = /\bplaceholder\s*=/.test(open.tag)
         if (!hasLabel && !hasSpread && !hasPlaceholder) {
-          violations.push({ file, tag: tagName, line, kind: 'textinput-without-name', snippet: tagLine })
+          violations.push({
+            file,
+            tag: tagName,
+            line,
+            kind: 'textinput-without-name',
+            snippet: tagLine,
+          })
         }
         continue
       }
       touchables += 1
       if (!/\baccessibilityRole\s*=/.test(open.tag)) {
-        violations.push({ file, tag: tagName, line, kind: 'touchable-without-role', snippet: tagLine })
+        violations.push({
+          file,
+          tag: tagName,
+          line,
+          kind: 'touchable-without-role',
+          snippet: tagLine,
+        })
       }
       const explicitLabel = /\baccessibilityLabel\s*=/.test(open.tag)
       const close = src.indexOf(`</${tagName}>`, open.end)
       const readable = explicitLabel || hasReadableContent(src, tagName, open.end, close)
       if (!readable) {
-        violations.push({ file, tag: tagName, line, kind: 'touchable-without-name', snippet: tagLine })
+        violations.push({
+          file,
+          tag: tagName,
+          line,
+          kind: 'touchable-without-name',
+          snippet: tagLine,
+        })
       } else {
         named += 1
       }
     }
   }
 
-  return { ok: violations.length === 0, files: files.length, touchables, textInputs, named, violations }
+  return {
+    ok: violations.length === 0,
+    files: files.length,
+    touchables,
+    textInputs,
+    named,
+    violations,
+  }
 }
 
 function main() {
@@ -100,8 +131,10 @@ function main() {
     console.error(
       `[shared-screen-a11y] ❌ files=${result.files} touchables=${result.touchables} textinputs=${result.textInputs} violations=${result.violations.length} ${JSON.stringify(byKind)}`,
     )
-    for (const v of result.violations.slice(0, 60)) console.error(`  ${v.file}:${v.line} <${v.tag}> ${v.kind} ${v.snippet ?? ''}`)
-    if (result.violations.length > 60) console.error(`  ... 其余 ${result.violations.length - 60} 条加 --verbose 或看 JSON`)
+    for (const v of result.violations.slice(0, 60))
+      console.error(`  ${v.file}:${v.line} <${v.tag}> ${v.kind} ${v.snippet ?? ''}`)
+    if (result.violations.length > 60)
+      console.error(`  ... 其余 ${result.violations.length - 60} 条加 --verbose 或看 JSON`)
     process.exit(1)
   }
   console.log(

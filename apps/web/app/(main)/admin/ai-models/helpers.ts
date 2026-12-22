@@ -4,7 +4,6 @@
 
 import { apiOrThrow as api } from '@/lib/api'
 import type { FormState, ModelRow } from './types'
-export type { ModelRow, ListData, FormState, TestResult } from './types'
 
 export const PAGE_SIZE = 10
 

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { get, del } from './index'
-import type { PageData, PageQuery, FavoriteItem, SubscriptionItem } from '@ihui/api-client'
+import type { PageData, PageQuery } from '@ihui/api-client'
 
 // 向后兼容别名:PaginationQuery → PageQuery(api-client canonical 名)
 type PaginationQuery = PageQuery
@@ -15,11 +15,10 @@ interface PaginatedList<T> extends PageData<T> {
 }
 
 // FavoriteItem / SubscriptionItem 复用 @ihui/api-client(单一来源),本地 re-export 保持外部引用不变
-export type { FavoriteItem, SubscriptionItem }
 
 // FollowingItem 保留本地实现:与 @ihui/api-client FollowUser 字段不一致
 // (nickname/avatar/bio 在本地为可选,api-client 为必填),不可直接替换
-export interface FollowingItem {
+interface FollowingItem {
   id: string
   username: string
   nickname?: string | null

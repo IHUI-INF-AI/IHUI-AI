@@ -35,7 +35,7 @@ export const SERVICE_CLASSES = Object.freeze([
   { id: 'external-port', label: '对外监听端口' },
 ])
 
-export const CLASS_IDS = Object.freeze(SERVICE_CLASSES.map((c) => c.id))
+const CLASS_IDS = Object.freeze(SERVICE_CLASSES.map((c) => c.id))
 
 /**
  * 关键环境变量的**强制期望**,按「服务 + 键」逐条写。
@@ -371,18 +371,4 @@ export function remediationForService(result) {
   return steps
 }
 
-export const __test__ = {
-  CLASS_IDS,
-  normalizeEntry,
-  fingerprint,
-  isSecretKey,
-  parseEnvBlock,
-  sanitizeEnv,
-  flattenEnv,
-  diffEnv,
-  normalizeListeners,
-  criticalEnvViolations,
-  SWITCH_SUFFIX_RE,
-  SECRET_ENV_RE,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

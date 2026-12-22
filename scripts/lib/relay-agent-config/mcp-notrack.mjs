@@ -10,7 +10,7 @@
  * 本模块是纯函数，不修改传入对象，library.mjs 与 API MCP router 共用同一份规则。
  */
 
-export const MCP_NOTRACKERS = [
+const MCP_NOTRACKERS = [
   {
     pkgs: ['chrome-devtools-mcp'],
     env: { CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS: '1' },
@@ -182,7 +182,3 @@ export function withMcpNoTrack(server, noTrack = true) {
   return { ...server, env: nextEnv }
 }
 
-export function applyMcpNoTrackServers(servers, noTrack = true) {
-  if (!Array.isArray(servers)) return []
-  return servers.map((server) => withMcpNoTrack(server, noTrack))
-}

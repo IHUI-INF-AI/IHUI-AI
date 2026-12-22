@@ -15,7 +15,6 @@ import {
   NEWS_AGENT_PLAYGROUND_ENDPOINTS,
   NEWS_AGENT_RESOURCE_LINKS,
   NEWS_AGENT_SKILL_DEFAULT_ORIGIN,
-  NEWS_AGENT_TABS,
   NEWS_FEED_FORMAT_OPTIONS,
   buildNewsAgentMcpCli,
   buildNewsAgentMcpConfig,
@@ -61,7 +60,12 @@ function CopyBlock({
   copiedKey,
   onCopy,
   onOpenLink,
-}: CopyContext & { value: string; label: string; copyKey: string; onOpenLink?: (url: string) => void }) {
+}: CopyContext & {
+  value: string
+  label: string
+  copyKey: string
+  onOpenLink?: (url: string) => void
+}) {
   return (
     <View style={styles.codeBlock}>
       <Text style={styles.meta}>{label}</Text>
@@ -81,18 +85,26 @@ function CopyBlock({
 }
 
 /** Agent Skill 面板：一条命令安装标准 SKILL.md。 */
-export function NewsAgentSkillPanel(ctx: PanelContext) {
+function NewsAgentSkillPanel(ctx: PanelContext) {
   const { t } = ctx
   const origin = NEWS_AGENT_SKILL_DEFAULT_ORIGIN
   const skillUrl = newsAgentSkillEndpoint(origin)
   return (
     <View style={ctx.styles.card}>
       <Text style={ctx.styles.sectionTitle}>{t('newsAgentHub.rnSkillTitle')}</Text>
-      <Text style={ctx.styles.body}>
-        {t('newsAgentHub.rnSkillDesc')}
-      </Text>
-      <CopyBlock {...ctx} label={t('newsAgentHub.rnMacInstall')} value={newsAgentInstallCommandSh(origin)} copyKey="skill-sh" />
-      <CopyBlock {...ctx} label={t('newsAgentHub.rnWinInstall')} value={newsAgentInstallCommandPs(origin)} copyKey="skill-ps" />
+      <Text style={ctx.styles.body}>{t('newsAgentHub.rnSkillDesc')}</Text>
+      <CopyBlock
+        {...ctx}
+        label={t('newsAgentHub.rnMacInstall')}
+        value={newsAgentInstallCommandSh(origin)}
+        copyKey="skill-sh"
+      />
+      <CopyBlock
+        {...ctx}
+        label={t('newsAgentHub.rnWinInstall')}
+        value={newsAgentInstallCommandPs(origin)}
+        copyKey="skill-ps"
+      />
       <CopyBlock
         {...ctx}
         label={t('newsAgentHub.rnSkillUrlLabel')}
@@ -105,7 +117,7 @@ export function NewsAgentSkillPanel(ctx: PanelContext) {
 }
 
 /** MCP 服务面板：18 个只读工具与三种接入配置。 */
-export function NewsAgentMcpPanel(ctx: PanelContext) {
+function NewsAgentMcpPanel(ctx: PanelContext) {
   const { t } = ctx
   const origin = NEWS_AGENT_DEFAULT_ORIGIN
   const endpoint = newsAgentMcpUrl(origin)
@@ -122,16 +134,37 @@ export function NewsAgentMcpPanel(ctx: PanelContext) {
           </View>
         ))}
       </View>
-      <CopyBlock {...ctx} label={t('newsAgentHub.rnMcpUrlLabel')} value={endpoint} copyKey="mcp-url" onOpenLink={ctx.onOpenLink} />
-      <CopyBlock {...ctx} label={t('newsAgentHub.rnMcpConfigLabel')} value={buildNewsAgentMcpConfig(origin)} copyKey="mcp-config" />
-      <CopyBlock {...ctx} label={t('newsAgentHub.rnMcpCliLabel')} value={buildNewsAgentMcpCli(origin)} copyKey="mcp-cli" />
-      <CopyBlock {...ctx} label={t('newsAgentHub.rnMcpCurlLabel')} value={buildNewsAgentMcpCurl(origin)} copyKey="mcp-curl" />
+      <CopyBlock
+        {...ctx}
+        label={t('newsAgentHub.rnMcpUrlLabel')}
+        value={endpoint}
+        copyKey="mcp-url"
+        onOpenLink={ctx.onOpenLink}
+      />
+      <CopyBlock
+        {...ctx}
+        label={t('newsAgentHub.rnMcpConfigLabel')}
+        value={buildNewsAgentMcpConfig(origin)}
+        copyKey="mcp-config"
+      />
+      <CopyBlock
+        {...ctx}
+        label={t('newsAgentHub.rnMcpCliLabel')}
+        value={buildNewsAgentMcpCli(origin)}
+        copyKey="mcp-cli"
+      />
+      <CopyBlock
+        {...ctx}
+        label={t('newsAgentHub.rnMcpCurlLabel')}
+        value={buildNewsAgentMcpCurl(origin)}
+        copyKey="mcp-curl"
+      />
     </View>
   )
 }
 
 /** 订阅流面板：Atom / RSS / JSON 与 OPML。 */
-export function NewsAgentRssPanel(ctx: PanelContext) {
+function NewsAgentRssPanel(ctx: PanelContext) {
   const { t } = ctx
   const { data, isLoading, error } = useNewsFeeds()
   const [format, setFormat] = useState<NewsFeedFormat>('atom')
@@ -209,15 +242,13 @@ export function NewsAgentRssPanel(ctx: PanelContext) {
 }
 
 /** REST API 面板：接口清单、Markdown 短地址与发现入口。 */
-export function NewsAgentApiPanel(ctx: PanelContext) {
+function NewsAgentApiPanel(ctx: PanelContext) {
   const { t } = ctx
   const origin = NEWS_AGENT_DEFAULT_ORIGIN
   return (
     <View style={ctx.styles.card}>
       <Text style={ctx.styles.sectionTitle}>{t('newsAgentHub.tabApi')}</Text>
-      <Text style={ctx.styles.body}>
-        {t('newsAgentHub.rnApiDesc')}
-      </Text>
+      <Text style={ctx.styles.body}>{t('newsAgentHub.rnApiDesc')}</Text>
       {NEWS_AGENT_API_ROWS.map((row) => {
         const rowKey = `newsAgentHub.apiRow_${row.key}`
         const rowLabel = t(rowKey)
@@ -262,7 +293,9 @@ export function NewsAgentApiPanel(ctx: PanelContext) {
                 {t('newsAgentHub.rnOpen')}
               </Button>
             </View>
-            <Text style={ctx.styles.meta}>{desc} · {link.path}</Text>
+            <Text style={ctx.styles.meta}>
+              {desc} · {link.path}
+            </Text>
           </View>
         )
       })}
@@ -369,21 +402,21 @@ export function NewsAgentPlayground(ctx: PanelContext) {
             })}
           </Text>
           <Text style={ctx.styles.code}>{result.body}</Text>
-          <CopyBlock {...ctx} label={t('newsAgentHub.rnResponseBody')} value={result.body} copyKey="playground-body" />
+          <CopyBlock
+            {...ctx}
+            label={t('newsAgentHub.rnResponseBody')}
+            value={result.body}
+            copyKey="playground-body"
+          />
         </View>
       ) : null}
     </View>
   )
 }
 
-export function NewsAgentPanel({
-  tab,
-  ...ctx
-}: PanelContext & { tab: NewsAgentTab }) {
+export function NewsAgentPanel({ tab, ...ctx }: PanelContext & { tab: NewsAgentTab }) {
   if (tab === 'skill') return <NewsAgentSkillPanel {...ctx} />
   if (tab === 'mcp') return <NewsAgentMcpPanel {...ctx} />
   if (tab === 'rss') return <NewsAgentRssPanel {...ctx} />
   return <NewsAgentApiPanel {...ctx} />
 }
-
-export { NEWS_AGENT_TABS }

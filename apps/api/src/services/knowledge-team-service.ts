@@ -129,7 +129,7 @@ function toIso(value: Date): string {
 }
 
 /** 把任意正文规范成可比对摘要:键序稳定,故同一内容两次算出的 digest 必相同 */
-export function summarize(title: string, status: string, content: unknown): ContentSummary {
+function summarize(title: string, status: string, content: unknown): ContentSummary {
   const json = stableStringify(content)
   const digest = createHash('sha256').update(json, 'utf8').digest('hex').slice(0, 16)
   return { title, status, length: json.length, digest }

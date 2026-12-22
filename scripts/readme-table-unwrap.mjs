@@ -30,7 +30,7 @@ import { __test__ as gate } from './check-readme-table-integrity.mjs'
 const { maskMarkdownStructure, findClusters, classifyCluster } = gate
 
 /** 抹掉所有竖线与非空白字符后的字符多重集(纯函数,构造面即可证明) */
-export function lossSignature(text) {
+function lossSignature(text) {
   const map = new Map()
   for (const ch of String(text)) {
     if (ch === '|' || /\s/.test(ch)) continue
@@ -40,7 +40,7 @@ export function lossSignature(text) {
 }
 
 /** 零内容损失判据(任务书指定的那一把尺子:竖线与非空白字符全部抹掉后多重集全等) */
-export function assertNoLoss(before, after) {
+function assertNoLoss(before, after) {
   const a = lossSignature(before)
   const b = lossSignature(after)
   const missing = []
@@ -57,7 +57,7 @@ export function assertNoLoss(before, after) {
 }
 
 /** 写盘闸门:只有 apply 档、有改动、且零损失成立才允许落盘 */
-export function writeAllowed(plan, apply) {
+function writeAllowed(plan, apply) {
   return apply === true && plan.changed === true && plan.lossOk === true
 }
 
@@ -74,7 +74,7 @@ function cellText(rawLine) {
  * 计划一次归并(纯函数):text 进,{ newText, changed, edits, skipped, tbRows, loneRows } 出。
  * edits 每项 = { runLines, hostLine, before, after };skipped 每项带 reason,交人工。
  */
-export function planUnwrap(text) {
+function planUnwrap(text) {
   const rawLines = String(text).split('\n')
   const { masked } = maskMarkdownStructure(text)
   const clusters = findClusters(masked, rawLines)
@@ -137,7 +137,7 @@ export function planUnwrap(text) {
 }
 
 /** 端到端纯出口:给定文本返回 plan + 决策(writeAllowed 已在此套用),CLI 与镜像测试共用一条铰链。 */
-export function unwrapFileText(text, apply) {
+function unwrapFileText(text, apply) {
   const plan = planUnwrap(text)
   return { plan, mayWrite: writeAllowed(plan, apply) }
 }

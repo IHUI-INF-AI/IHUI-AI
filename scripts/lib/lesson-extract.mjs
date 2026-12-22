@@ -63,11 +63,11 @@ const SECTION_BREAK_LABELS = [
 /** 规范句标志:出现这些词才算"规则句",否则只是事实陈述。 */
 const DIRECTIVE_RE = /(禁止|不得|不许|严禁|必须|一律|只许|切勿|杜绝|避免|应当|只能)/
 
-export const RULE_MAX_CHARS = 120
-export const WHY_MAX_CHARS = 240
-export const TITLE_MAX_CHARS = 60
-export const MIN_RULE_CHARS = 8
-export const MIN_WHY_CHARS = 12
+const RULE_MAX_CHARS = 120
+const WHY_MAX_CHARS = 240
+const TITLE_MAX_CHARS = 60
+const MIN_RULE_CHARS = 8
+const MIN_WHY_CHARS = 12
 
 /** 码点长度(CJK 一字算一,不按 UTF-16 代理对算二)。 */
 export function charLen(value) {
@@ -113,7 +113,7 @@ function normalizeLabel(label) {
  *   `根因:…` / `- 根因:…` / `**根因**:…` / `立因(本票):…`
  * 行内出现下一个标签(如 `根因:A。修法:B`)时,在该标签处截断本段。
  */
-export function parseSections(body) {
+function parseSections(body) {
   const lines = String(body ?? '')
     .replace(/\r/g, '')
     .split('\n')
@@ -152,7 +152,7 @@ export function parseSections(body) {
 }
 
 /** 行内标签截断:在 `修法:`/`验证:` 等终结标签处停下。 */
-export function truncateAtNextLabel(text) {
+function truncateAtNextLabel(text) {
   const value = String(text ?? '')
   for (const label of SECTION_BREAK_LABELS) {
     const re = new RegExp(`[\\s;；。]${label}[:：]`)
@@ -163,7 +163,7 @@ export function truncateAtNextLabel(text) {
 }
 
 /** 段落 → 句级候选(按中英文句读切,过滤过短碎片)。 */
-export function splitSentences(text) {
+function splitSentences(text) {
   return collapse(text)
     .split(/(?<=[。;；!?！？])\s*/)
     .map((s) => cleanInline(s))
@@ -186,7 +186,7 @@ const BOUNDARY_RE = /[。;；,，、)）:：]/
  *  2) 只有事实句 ⇒ `避免再犯:<首句>`(derived='wrapped-root-cause',人工一眼看出是包装句);
  *  3) 首句超长且无句读可切 ⇒ 未判定 rule-too-long(不切碎、不凑一句像规则的话)。
  */
-export function buildRule(section) {
+function buildRule(section) {
   const sentences = splitSentences(section?.text ?? '')
   const directive = sentences.find((s) => DIRECTIVE_RE.test(s) && charLen(s) <= RULE_MAX_CHARS)
   if (directive) return { rule: directive, derived: 'verbatim' }
@@ -209,7 +209,7 @@ export function buildRule(section) {
 }
 
 /** 在 ≤max 的窗口内按句读收口;找不到句读 ⇒ 返回空串(调用方据此判未判定)。 */
-export function boundarySlice(text, max) {
+function boundarySlice(text, max) {
   if (charLen(text) <= max) return text
   const chars = Array.from(text).slice(0, max)
   for (let i = chars.length - 1; i >= Math.floor(max / 2); i -= 1) {
@@ -219,7 +219,7 @@ export function boundarySlice(text, max) {
 }
 
 /** 锚点:有 40 位 sha 用 sha(可回溯到对象空间);否则用标题原文(内容锚点,禁行号/短 sha,§1)。 */
-export function buildAnchor({ commitSha, title }) {
+function buildAnchor({ commitSha, title }) {
   const sha = String(commitSha ?? '')
   if (/^[0-9a-f]{40}$/i.test(sha)) return `commit:${sha.toLowerCase()}`
   const t = cleanInline(title)
@@ -227,7 +227,7 @@ export function buildAnchor({ commitSha, title }) {
 }
 
 /** 改动面描述:同目录 / 公共前缀 / 只报枚数(绝不编不存在的路径)。 */
-export function scopeOfFiles(changedFiles) {
+function scopeOfFiles(changedFiles) {
   const files = (changedFiles ?? []).filter((f) => typeof f === 'string' && f.trim())
   if (!files.length) return '同类改动面'
   const dirs = files.map((f) => {
@@ -245,7 +245,7 @@ export function scopeOfFiles(changedFiles) {
   return `${head}(${files.length} 个文件)`
 }
 
-export function buildHowToApply({ changedFiles, redGates }) {
+function buildHowToApply({ changedFiles, redGates }) {
   const scope = scopeOfFiles(changedFiles)
   const gates = (redGates ?? []).map((g) => cleanInline(g)).filter(Boolean)
   const tail = gates.length
@@ -255,7 +255,7 @@ export function buildHowToApply({ changedFiles, redGates }) {
 }
 
 /** 标题:去 conventional 前缀,取首个小句,≤60 字。 */
-export function buildTitle(commitSubject) {
+function buildTitle(commitSubject) {
   const raw = collapse(commitSubject)
   if (!raw) return ''
   const noPrefix = raw.replace(/^[a-z]+(?:\([^)]{0,40}\))?!?:\s*/i, '')
@@ -307,23 +307,4 @@ export function extractLesson(input = {}) {
   }
 }
 
-export const __test__ = {
-  LESSON_LABELS,
-  LABEL_PRIORITY,
-  SECTION_BREAK_LABELS,
-  DIRECTIVE_RE,
-  parseSections,
-  truncateAtNextLabel,
-  splitSentences,
-  pickPrimarySection,
-  buildRule,
-  boundarySlice,
-  buildAnchor,
-  buildTitle,
-  buildHowToApply,
-  scopeOfFiles,
-  cleanInline,
-  charLen,
-  extractLesson,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

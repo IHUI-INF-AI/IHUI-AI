@@ -20,7 +20,7 @@
  * 「删行」不再合法;「标记退休」才合法,且每一条被摘条目都必须有且只有一条退休行。
  */
 
-export const RETIRE_MARKER_KEYS = ['retiredAt', 'retiredReason', 'retiredBy', 'retiredFrom', 'retiredFromSha']
+const RETIRE_MARKER_KEYS = ['retiredAt', 'retiredReason', 'retiredBy', 'retiredFrom', 'retiredFromSha']
 export const RETIRE_REASON_MIN_CHARS = 10
 export const RETIRED_AT_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/
 export const RETIRED_FROM_SHA_RE = /^[0-9a-f]{64}$/

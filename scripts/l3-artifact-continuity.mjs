@@ -17,16 +17,16 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CODE_PATHS = ['scripts', 'apps', 'packages', 'deploy', 'config', 'products', 'protocol']
 const TZ_OFFSET_MS = 8 * 60 * 60 * 1000
 
-export function dayString(ts = Date.now()) {
+function dayString(ts = Date.now()) {
   return new Date(ts + TZ_OFFSET_MS).toISOString().slice(0, 10)
 }
 
-export function addDays(day, n) {
+function addDays(day, n) {
   const d = new Date(`${day}T00:00:00+08:00`)
   return dayString(d.getTime() + n * 86_400_000)
 }
 
-export function findDayCommit(day) {
+function findDayCommit(day) {
   const next = addDays(day, 1)
   const args = [
     'log',
@@ -51,7 +51,7 @@ export function findDayCommit(day) {
   return { commit, date, subject: subject || '' }
 }
 
-export function evaluate({ days = 7, endDay = dayString() } = {}) {
+function evaluate({ days = 7, endDay = dayString() } = {}) {
   const list = []
   for (let i = days - 1; i >= 0; i--) {
     const day = addDays(endDay, -i)

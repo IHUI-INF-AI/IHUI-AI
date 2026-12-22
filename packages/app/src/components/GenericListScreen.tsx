@@ -16,17 +16,14 @@
  * 桌面优先:宽屏(numColumns>1 或宽度≥900)用多列 / 全列;窄屏自动折成单列。
  */
 
-import { useMemo, useState, type ReactNode } from 'react'
-import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { type ReactNode } from 'react'
+import { StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 
-import { EmptyState, ErrorState, ScreenSkeleton } from './ScreenStates'
-import { SearchInput } from './SearchInput'
-import { CategoryMenu } from './category/CategoryMenu'
-import { getTokens, type AppThemeTokens } from '../theme/tokens'
+import { type AppThemeTokens } from '../theme/tokens'
 import type { TFunction } from '../types'
 
-import { cardSurface, Button, Tappable, Refreshable, FadeSlideIn } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 type Scheme = 'light' | 'dark'
 
 function readItemLabel(item: unknown): string {
@@ -40,7 +37,7 @@ function readItemLabel(item: unknown): string {
   return String(item)
 }
 
-export interface GenericListColumn<T> {
+interface GenericListColumn<T> {
   key: string
   title: string
   /** 固定列宽(px);不传按 flex 均分 */
@@ -59,7 +56,7 @@ interface GenericListFilter {
   onChange: (v: string) => void
 }
 
-export interface GenericListAction<T> {
+interface GenericListAction<T> {
   key: string
   label: string
   variant?: 'default' | 'primary' | 'danger'
@@ -67,7 +64,7 @@ export interface GenericListAction<T> {
   onPress: (item: T) => void
 }
 
-export interface GenericListScreenProps<T> {
+interface GenericListScreenProps<T> {
   t: TFunction
   colorScheme?: Scheme
   title: string
@@ -109,291 +106,6 @@ export interface GenericListScreenProps<T> {
   /** 列表底部附加区(汇总条等) */
   footer?: ReactNode
   testID?: string
-}
-
-export function GenericListScreen<T>({
-  t,
-  colorScheme = 'light',
-  title,
-  description,
-  hideHeader = false,
-  toolbar,
-  search,
-  filters,
-  loading = false,
-  refreshing = false,
-  onRefresh,
-  error = null,
-  onRetry,
-  items,
-  rowKey,
-  renderItem,
-  columns,
-  onRowClick,
-  actions,
-  numColumns = 1,
-  emptyText,
-  emptyDesc,
-  emptyActionLabel,
-  onEmptyAction,
-  page,
-  totalPages,
-  onPageChange,
-  footer,
-  testID,
-}: GenericListScreenProps<T>) {
-  const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
-  const { width } = useWindowDimensions()
-  const [expandedKey, setExpandedKey] = useState<string | null>(null)
-
-  // 桌面判定:宽度够才展开多列 / 全列,窄屏一律单列 + 主字段
-  const isWide = width >= 900
-  const cols = isWide ? Math.max(1, numColumns) : 1
-  const tableMode = !!columns && columns.length > 0
-
-  const renderActions = (item: T) => {
-    const visible = (actions ?? []).filter((a) => (a.visible ? a.visible(item) : true))
-    if (!visible.length) return null
-    return (
-      <View style={styles.actionRow}>
-        {visible.map((a) => (
-          <Button
-            key={a.key}
-            accessibilityLabel={a.label}
-            onPress={() => a.onPress(item)}
-            variant={
-              a.variant === 'danger'
-                ? 'destructive'
-                : a.variant === 'primary'
-                  ? 'default'
-                  : 'outline'
-            }
-          >
-            {a.label}
-          </Button>
-        ))}
-      </View>
-    )
-  }
-
-  const renderTableRow = (item: T) => {
-    const key = rowKey(item)
-    const shown = isWide ? columns! : columns!.filter((c, i) => c.primary || i === 0)
-    const canExpand = !isWide && columns!.length > shown.length
-    const expanded = expandedKey === key
-    const detailCols = isWide
-      ? []
-      : columns!.filter((c) => !(c.primary || columns!.indexOf(c) === 0))
-    return (
-      <View style={styles.tableRowWrap}>
-        <Tappable
-          accessibilityRole="button"
-          accessibilityLabel={readItemLabel(item)}
-          feedback={Boolean(onRowClick || canExpand)}
-          onPress={() => {
-            if (onRowClick) onRowClick(item)
-            else if (canExpand) setExpandedKey(expanded ? null : key)
-          }}
-          style={styles.tableRow}
-        >
-          {shown.map((c) => (
-            <View
-              key={c.key}
-              style={[
-                styles.cell,
-                c.width ? { width: c.width } : { flex: 1 },
-                c.align === 'right'
-                  ? styles.cellRight
-                  : c.align === 'center'
-                    ? styles.cellCenter
-                    : null,
-              ]}
-            >
-              {c.render(item)}
-            </View>
-          ))}
-          {!isWide && canExpand ? (
-            <Text style={styles.expandHint}>{expanded ? t('common.hide') : t('common.show')}</Text>
-          ) : null}
-        </Tappable>
-        {expanded && detailCols.length ? (
-          <View style={styles.detailBox}>
-            {detailCols.map((c) => (
-              <View key={c.key} style={styles.detailRow}>
-                <Text style={styles.detailLabel}>{c.title}</Text>
-                <View style={styles.detailValue}>{c.render(item)}</View>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        {actions?.length ? renderActions(item) : null}
-      </View>
-    )
-  }
-
-  const listBody = (
-    <>
-      {error ? (
-        <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
-      ) : loading && items.length === 0 ? (
-        <ScreenSkeleton colorScheme={colorScheme} variant={tableMode ? 'list' : 'card'} count={5} />
-      ) : (
-        <FlatList<T>
-          key={`gl-${cols}`}
-          data={items}
-          numColumns={cols}
-          columnWrapperStyle={cols > 1 ? styles.columnWrapper : undefined}
-          keyExtractor={rowKey}
-          contentContainerStyle={styles.listBody}
-          refreshControl={
-            onRefresh ? <Refreshable refreshing={refreshing} onRefresh={onRefresh} /> : undefined
-          }
-          ListHeaderComponent={
-            tableMode && isWide ? (
-              <View style={styles.headRow}>
-                {columns!.map((c) => (
-                  <View
-                    key={c.key}
-                    style={[
-                      styles.cell,
-                      c.width ? { width: c.width } : { flex: 1 },
-                      c.align === 'right'
-                        ? styles.cellRight
-                        : c.align === 'center'
-                          ? styles.cellCenter
-                          : null,
-                    ]}
-                  >
-                    <Text style={styles.headText}>{c.title}</Text>
-                  </View>
-                ))}
-                {actions?.length ? <View style={styles.headActions} /> : null}
-              </View>
-            ) : null
-          }
-          ListEmptyComponent={
-            !loading ? (
-              <EmptyState
-                title={emptyText ?? t('common.empty')}
-                desc={emptyDesc}
-                actionLabel={emptyActionLabel}
-                onAction={onEmptyAction}
-                colorScheme={colorScheme}
-              />
-            ) : null
-          }
-          ListFooterComponent={footer ? <View>{footer}</View> : null}
-          renderItem={({ item, index }) => (
-            // 入场动效(2026-12-12):只给首屏可见的前 7 项做 stagger,
-            // 长列表滚到后面的行直接到位 —— 全列表都播会让滚动明显掉帧,且用户看不到的部分等于浪费。
-            <FadeSlideIn
-              delay={Math.min(index, 6) * 45}
-              offsetY={8}
-              duration={220}
-              enabled={index < 7}
-            >
-              <View style={cols > 1 ? styles.gridCell : null}>
-                {tableMode ? (
-                  renderTableRow(item)
-                ) : (
-                  <Tappable
-                    accessibilityRole="button"
-                    accessibilityLabel={readItemLabel(item)}
-                    feedback={Boolean(onRowClick)}
-                    onPress={onRowClick ? () => onRowClick(item) : undefined}
-                    style={styles.card}
-                  >
-                    {renderItem ? (
-                      renderItem(item)
-                    ) : (
-                      <Text style={styles.cardTitle}>{String(item)}</Text>
-                    )}
-                    {actions?.length ? renderActions(item) : null}
-                  </Tappable>
-                )}
-              </View>
-            </FadeSlideIn>
-          )}
-        />
-      )}
-    </>
-  )
-
-  return (
-    <View style={styles.container} testID={testID}>
-      {!hideHeader ? (
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text style={styles.title}>{title}</Text>
-            {description ? <Text style={styles.subtitle}>{description}</Text> : null}
-          </View>
-          {toolbar ? <View style={styles.toolbar}>{toolbar}</View> : null}
-        </View>
-      ) : toolbar ? (
-        <View style={styles.header}>{toolbar}</View>
-      ) : null}
-
-      {search ? (
-        <View style={styles.searchRow}>
-          <SearchInput
-            colorScheme={colorScheme}
-            value={search.value}
-            onChangeText={search.onChange}
-            placeholder={search.placeholder ?? t('common.search')}
-            onSubmit={search.onSubmit}
-            voiceEnabled={false}
-          />
-        </View>
-      ) : null}
-
-      {filters?.length ? (
-        // 每根筛选轴一个收起触发器 + 锚定面板,统一走 CategoryMenu;本屏不再自画下拉
-        <View style={styles.filterRow}>
-          {filters.map((f) => (
-            <View key={f.key} style={styles.filterSlot}>
-              <CategoryMenu
-                items={f.options.map((o) => ({ id: o.value, label: o.label }))}
-                selectedId={f.value}
-                onSelect={(id) => f.onChange(id)}
-                colorScheme={colorScheme}
-                triggerA11yLabel={f.label}
-                testID={`generic-filter-${f.key}`}
-              />
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      {listBody}
-
-      {page !== undefined && totalPages !== undefined && totalPages > 1 ? (
-        <View style={styles.pager}>
-          <Button
-            variant="outline"
-            size="mini"
-            accessibilityRole="button"
-            accessibilityLabel={t('common.prevPage')}
-            disabled={page <= 1}
-            onPress={() => onPageChange?.(page - 1)}
-          >
-            <Text style={styles.pageBtnText}>{t('common.prevPage')}</Text>
-          </Button>
-          <Text style={styles.pageInfo}>{t('common.pageOf', { page, total: totalPages })}</Text>
-          <Button
-            variant="outline"
-            size="mini"
-            accessibilityRole="button"
-            accessibilityLabel={t('common.nextPage')}
-            disabled={page >= totalPages}
-            onPress={() => onPageChange?.(page + 1)}
-          >
-            <Text style={styles.pageBtnText}>{t('common.nextPage')}</Text>
-          </Button>
-        </View>
-      ) : null}
-    </View>
-  )
 }
 
 function createStyles(tk: AppThemeTokens) {

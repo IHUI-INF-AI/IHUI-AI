@@ -338,5 +338,4 @@ export {
   getMagpieSignInStatus,
   cancelMagpieSignIn,
   submitMagpieSignInCallback,
-  listMagpieSignInSessions,
 } from './relay-magpie-signin.js'

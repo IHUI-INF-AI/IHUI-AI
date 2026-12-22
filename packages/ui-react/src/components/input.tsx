@@ -160,7 +160,6 @@ export {
   InputShell,
   InputShellProvider,
   useInInputShell,
-  fieldFocusRingClass,
   fieldHeightClass,
   fieldPaddingXClass,
   fieldTextClass,

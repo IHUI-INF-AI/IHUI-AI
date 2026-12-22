@@ -28,7 +28,7 @@ const ROOT = path.resolve(HERE, '..')
 const API_DIR = path.join(ROOT, 'apps', 'api')
 const SYNC_TS = path.join(API_DIR, 'scripts', 'relay-client-session-sync.ts')
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const options = { dryRun: false, json: false, help: false, verify: false, error: null }
   for (const a of argv) {
     if (a === '--dry-run') options.dryRun = true

@@ -20,7 +20,7 @@ import { PageShell } from '../../components/PageShell'
 
 import { AppImage, ProgressBar, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnRadius } from '@ihui/design-tokens'
-export interface MyLessonItem {
+interface MyLessonItem {
   id: string
   lessonId: string
   title: string
@@ -29,7 +29,7 @@ export interface MyLessonItem {
   status: number
 }
 
-export interface MyLessonsScreenProps {
+interface MyLessonsScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

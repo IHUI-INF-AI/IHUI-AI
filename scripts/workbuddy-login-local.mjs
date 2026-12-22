@@ -62,7 +62,7 @@ const COLD_LAUNCH_BUDGET_MS = 25_000
 const COLD_LAUNCH_POLL_MS = 1_000
 const COLD_LAUNCH_VERIFY_WAIT_MS = 3_000
 
-export class WriteError extends Error {
+class WriteError extends Error {
   constructor(message, code = 'write-failed') {
     super(message)
     this.name = 'WriteError'
@@ -70,7 +70,7 @@ export class WriteError extends Error {
   }
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const options = { stdin: false, json: false, dryRun: false, help: false, error: null }
   for (const a of argv) {
     if (a === '--stdin') options.stdin = true
@@ -85,10 +85,8 @@ export function parseArgs(argv) {
   return options
 }
 
-
-
 /** 读取 payload 并做形状/uid 校验(步骤 1-2) */
-export function normalizePayload(raw) {
+function normalizePayload(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new WriteError('stdin 必须是 JSON 对象(未判定)', 'payload-shape')
   }
@@ -174,7 +172,7 @@ function setPathValue(root, segs, value) {
  * lastRefreshTime = now)→ 对每个密封路径取值重封为信封。
  * 凭证两路径的值来自 credentials,不算模板缺值;其余路径不可达或值非 string ⇒ template-shape。
  */
-export function buildSealedTree(payload, { key, keyId, nowMs = Date.now() }) {
+function buildSealedTree(payload, { key, keyId, nowMs = Date.now() }) {
   const tree = JSON.parse(JSON.stringify(payload.template))
   if (!tree || typeof tree !== 'object' || Array.isArray(tree)) {
     throw new WriteError('会话模板顶层不是对象 ⇒ 无法写回', 'template-shape')
@@ -229,7 +227,7 @@ function powershellCandidates(env) {
 }
 
 /** 关闭客户端**之前**用 CIM 按主 pid 取 ExecutablePath(供写后原样拉起);拿不到 ⇒ ''(如实回报) */
-export function queryMainExePath(pid, env = process.env) {
+function queryMainExePath(pid, env = process.env) {
   const num = Number(pid)
   if (!Number.isInteger(num) || num <= 0) return ''
   const script =
@@ -258,7 +256,7 @@ export function queryMainExePath(pid, env = process.env) {
  * DisplayIcon 是权威来源(实测 "外部程序")。只认以 workbuddy.exe
  * 结尾且真实存在的路径(workbuddy-switch 等同名条目被拒)。找不到 ⇒ ''(调用方如实回报)。
  */
-export function resolveWorkbuddyExeFromRegistry(env = process.env) {
+function resolveWorkbuddyExeFromRegistry(env = process.env) {
   const script =
     "$ErrorActionPreference='SilentlyContinue';" +
     '[Console]::OutputEncoding=[Text.Encoding]::UTF8;' +
@@ -291,7 +289,6 @@ export function resolveWorkbuddyExeFromRegistry(env = process.env) {
 
 /** 同步等待:Atomics.wait 不 fork 子进程(同 trae-login-local) */
 
-
 /** 原子写:同目录 tmp + rename;Windows 上 rename 偶发 EPERM/EBUSY ⇒ 退避重试 */
 function atomicWrite(file, text) {
   const dir = path.dirname(file)
@@ -318,7 +315,7 @@ function atomicWrite(file, text) {
 }
 
 /** 写前"未判定"族:参数/环境/进程裁决/写前拒绝 ⇒ 退出码 2(什么都没写过) */
-export const UNDETERMINED_CODES = Object.freeze([
+const UNDETERMINED_CODES = Object.freeze([
   'payload-shape',
   'no-template',
   'no-sealed-paths',
@@ -330,7 +327,7 @@ export const UNDETERMINED_CODES = Object.freeze([
   'template-shape',
 ])
 
-export function exitCodeFor(e) {
+function exitCodeFor(e) {
   const code = e && typeof e.code === 'string' ? e.code : ''
   if (code && UNDETERMINED_CODES.includes(code)) return 2
   if (e && e.name === 'ExtractError') return 2 // inspector/取密钥失败:未写入,环境未判定
@@ -384,7 +381,7 @@ async function coldLaunchAndProbe(deps) {
  * 主编排(步骤 3-11)。进程面/inspector/落盘根一律可经 opts 注入 —— 单测全离线。
  * @param {object} payload normalizePayload 的产物
  */
-export async function applyLoginWb(payload, opts = {}) {
+async function applyLoginWb(payload, opts = {}) {
   const env = opts.env ?? process.env
   const nowMs = Number(opts.nowMs) || Date.now()
   const listMains = opts.listMains ?? listWorkbuddyMainProcesses
@@ -621,7 +618,7 @@ function printSummary(result, json) {
   )
 }
 
-export async function main(argv) {
+async function main(argv) {
   const options = parseArgs(argv)
   if (options.help) {
     process.stdout.write(

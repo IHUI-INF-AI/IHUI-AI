@@ -67,10 +67,6 @@ export function sumCents(values: Array<string | number | null | undefined>): num
 }
 
 /** 四舍五入到分(仅在"除法"等必须产生小数的场景使用;用于税率/比例换算) */
-export function roundCents(numerator: number, denominator: number): number {
-  if (denominator === 0) throw new MoneyError('除数不能为 0')
-  return Math.round(numerator / denominator)
-}
 
 /** 按比例取分:amountCents * rate(单位任意,结果四舍五入到分) */
 

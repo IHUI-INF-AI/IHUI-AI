@@ -41,7 +41,7 @@ const SKIP_RE = /--apply|--commit|--heal|--staged|--write|--install|publish|--re
 const CONCURRENCY = 4
 
 /** 一行的判据读数(纯函数,可被自检直接喂文本)。 */
-export function classify(text) {
+function classify(text) {
   const rows = parseTaskRows(String(text ?? '')).filter((r) => r.state === 'open')
   const v1 = []
   const v2 = []
@@ -72,7 +72,7 @@ function runCmd(cmd) {
   })
 }
 
-export function summary(c, runs) {
+function summary(c, runs) {
   const cmds = runs.flatMap((r) => r.rs || [])
   const judged = cmds.filter((x) => typeof x.rc === 'number')
   const green = judged.filter((x) => x.rc === 0).length

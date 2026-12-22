@@ -95,9 +95,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
  * 镜像 T7(装车成套性)自注册之日起就恒红;运行时真正生效的是 runner 那份。
  * 修法是**声明跟现实对齐**,判据本身一字未动。
  */
-export const SELF_SKIP = 'HUSKY_SKIP_STATUS_VOCABULARY_PARITY'
+const SELF_SKIP = 'HUSKY_SKIP_STATUS_VOCABULARY_PARITY'
 
-export const FILES = {
+const FILES = {
   tsTypes: 'packages/types/src/agent-runtime.ts',
   pyScheduler: 'apps/ai-service/app/services/dag_scheduler.py',
   pyStopReason: 'apps/ai-service/app/core/turn_stop_reason.py',
@@ -107,7 +107,7 @@ export const FILES = {
  * SV4 的输入面(D145①):广告面 / 注册表(执行名单一真相源)/ CLI persona 投影。
  * 这些是**判据输入**,不参与 SV3 的"canonical 排除"(SV3 候选语义保持一字不动)。
  */
-export const SV4_FILES = {
+const SV4_FILES = {
   pyMcp: 'apps/ai-service/app/services/mcp_server.py',
   pyOrchestrator: 'apps/ai-service/app/services/agent_orchestrator.py',
   tsPersonas: 'apps/cli/src/personas/contracts.ts',
@@ -121,7 +121,7 @@ export const SV4_FILES = {
  *  - registryVar        = deferral 注册表(import 期从 _TOOLS 灌的那一份快照);
  *  - surfaces           = 已知的两条模型可见描述产出面(缺一条即本维立项那一型:只修一面)。
  */
-export const SV4_EXPANSION = {
+const SV4_EXPANSION = {
   exitFn: '_dispatch_subagent_description',
   exitMap: '_ADVERTISED_DESCRIPTION_PROVIDERS',
   registryVar: '_DEFERRED_TOOL_SCHEMAS',
@@ -132,7 +132,7 @@ export const SV4_EXPANSION = {
 }
 
 /** 判据引用的 canonical 符号名(改名要两侧同笔改,否则本门判"解析不到声明") */
-export const SYMBOLS = {
+const SYMBOLS = {
   tsArray: 'AGENT_TASK_STATUSES',
   tsUnion: 'AgentTaskStatus',
   transitions: 'ALLOWED_TRANSITIONS',
@@ -149,13 +149,13 @@ export const SYMBOLS = {
 }
 
 /** SV3 的引用豁免:代码面出现其中任一标识符 ⇒ 该文件算"引用同一份"而不是凭空自立一份 */
-export const CANONICAL_REFS = [SYMBOLS.tsArray, SYMBOLS.pyTable, SYMBOLS.tsUnion]
+const CANONICAL_REFS = [SYMBOLS.tsArray, SYMBOLS.pyTable, SYMBOLS.tsUnion]
 
 /**
  * SV5 的引用豁免(与 SV3 的 CANONICAL_REFS 分列:判据按域取 refs,避免跨域互豁 ——
  * 一个文件引了 Kanban canonical 不代表它没抄一份 stop_reason 值域,反之亦然)。
  */
-export const STOP_CANONICAL_REFS = [
+const STOP_CANONICAL_REFS = [
   SYMBOLS.tsStopArray,
   SYMBOLS.tsStopUnion,
   SYMBOLS.pyStopEnum,
@@ -163,7 +163,7 @@ export const STOP_CANONICAL_REFS = [
 ]
 
 /** 一个文件出现 ≥N 个不同成员字面量才算"整表抄了一份"(低于该阈值会把单点判断全数成百地报出来) */
-export const COPY_THRESHOLD = 4
+const COPY_THRESHOLD = 4
 
 /** SV3 扫描面(目录前缀 + 扩展名,二者必须同时是判据的超集 —— 守门 77/102 的"预筛漏形态=门全盲"同型) */
 const SCAN_PREFIXES = ['apps/', 'packages/', 'scripts/']
@@ -177,7 +177,7 @@ const SKIP_RE = /(^|\/)(node_modules|dist|\.next|\.venv|__tests__|tests?|e2e)\//
  * 与守门 79(冲突标记门)/ 102 同一护栏形态。不自豁免的话,门会把自己判成"第二份抄本",
  * 而落地那枚提交恰好是**新增**,棘轮救不了它。
  */
-export const SELF_EXEMPT_RE = /check-agent-status-vocabulary-parity/
+const SELF_EXEMPT_RE = /check-agent-status-vocabulary-parity/
 
 // 取材与遮罩:遮罩实现只有一份(code-mask),本门**不得**留第二份
 
@@ -326,8 +326,8 @@ function parseRecordBody(src, name, label, want) {
   return objectEntries(s, r.startLine, r.endLine, want)
 }
 
-export const parseRecordKeys = (src, name, label) => parseRecordBody(src, name, label, 'key')
-export const parseRecordStringValues = (src, name, label) =>
+const parseRecordKeys = (src, name, label) => parseRecordBody(src, name, label, 'key')
+const parseRecordStringValues = (src, name, label) =>
   parseRecordBody(src, name, label, 'value')
 
 // 判据聚合(纯函数:构造面即可证明三态分流,不必真机改名 —— 守门 103 T12 那一课)
@@ -422,7 +422,7 @@ export function maskPythonCommentFace(src) {
  * 出口",按体判而不是按整文件判 —— 全文匹配会让"另一条面引用了"替这条面顶掉结论)。
  * 返回 null = 解析不到该函数(改名/搬家 ⇒ 调用方按未判定处理,不猜)。
  */
-export function pythonFunctionBody(src, fnName) {
+function pythonFunctionBody(src, fnName) {
   const s = src.replace(/\r\n/g, '\n')
   const lines = s.split('\n')
   const maskedLines = maskPythonComments(s).split('\n')
@@ -465,7 +465,7 @@ export function pythonFunctionBody(src, fnName) {
  * 三态分流:面上根本没有 deferral 注册表的读取 ⇒ note(该面不存在/搬家,不读成判过);
  * 有读取但函数体解析不到 ⇒ 未判定(不猜它引用了谁);引用了出口 ⇒ 该面合规。
  */
-export function sv4ExpansionJudge(mcpFace) {
+function sv4ExpansionJudge(mcpFace) {
   const A = SV4_EXPANSION
   const violations = []
   const badTokens = []
@@ -556,7 +556,7 @@ function advertisedSegments(src, marker) {
 }
 
 /** mcp 面:两条广告语法 —— "可用 agent 名称"清单段,与"子智能体名称(如 X / Y)"括注。 */
-export function advertisedNamesInMcp(src) {
+function advertisedNamesInMcp(src) {
   const names = []
   for (const seg of advertisedSegments(src, '可用 agent 名称')) {
     for (const c of seg.split('、')) {
@@ -575,7 +575,7 @@ export function advertisedNamesInMcp(src) {
 }
 
 /** 注册表(执行名单一真相源):_register_defaults 体内的 name="..." 逐条。 */
-export function registryDefaultNames(src) {
+function registryDefaultNames(src) {
   const s = src.replace(/\r\n/g, '\n')
   const key = 'def _register_defaults'
   const i = s.indexOf(key)
@@ -594,7 +594,7 @@ export function registryDefaultNames(src) {
 }
 
 /** persona 投影:contracts.ts 顶层两空格缩进的键。 */
-export function personaKeys(src) {
+function personaKeys(src) {
   if (!/PERSONAS_CONTRACTS/.test(src))
     return { keys: [], error: '解析不到 PERSONAS_CONTRACTS 导出面(改名/搬家 ⇒ 不记绿)' }
   const keys = [...src.matchAll(/^ {2}([a-z_]+): \{/gm)].map((m) => m[1])
@@ -610,7 +610,7 @@ export function personaKeys(src) {
  * **判定面先遮注释**(评审修复轮 1②):广告文本住在字符串里,所以遮的是 Python 的 `#` 行注释;
  * TS persona 面同理走 maskComments(只遮 JS 注释,代码与字面量逐字保留)。
  */
-export function sv4Judge({ mcp, orchestrator, personas }) {
+function sv4Judge({ mcp, orchestrator, personas }) {
   const violations = []
   const undetermined = []
   const notes = []
@@ -666,7 +666,7 @@ export function sv4Judge({ mcp, orchestrator, personas }) {
 /**
  * @param {{tsTypes?:string|null, pyScheduler?:string|null, candidates?:Array<{path:string,src:string|null}>}} inputs
  */
-export function decide(inputs) {
+function decide(inputs) {
   const undetermined = []
   const ts = inputs[FILES.tsTypes] ?? inputs.tsTypes ?? null
   const py = inputs[FILES.pyScheduler] ?? inputs.pyScheduler ?? null
@@ -988,7 +988,7 @@ function pruneScan(out) {
     )
 }
 
-export function runAudit({ root = ROOT, face } = {}) {
+function runAudit({ root = ROOT, face } = {}) {
   const sel = face
     ? { face, error: null }
     : selectFace({ staged: false, worktree: false, def: 'head' })
@@ -1235,7 +1235,6 @@ class MCPServer:
             )
         return tools
 
-
 def _dispatch_subagent_description():
     return (
         _DISPATCH_SUBAGENT_DESC_CORE
@@ -1244,9 +1243,7 @@ def _dispatch_subagent_description():
         + "。未知名回包带 availableAgents 供自纠。"
     )
 
-
 _ADVERTISED_DESCRIPTION_PROVIDERS = {"dispatch_subagent": _dispatch_subagent_description}
-
 
 def get_full_tool_schema(name):
     entry = _DEFERRED_TOOL_SCHEMAS.get(name)
@@ -1270,13 +1267,10 @@ class MCPServer:
             tools[i] = MCPTool(name=t.name, description=provider(), input_schema=t.input_schema)
         return tools
 
-
 def _dispatch_subagent_description():
     return _DISPATCH_SUBAGENT_DESC_CORE + "可用 agent 名称(注册表现读):" + "、".join(names)
 
-
 _ADVERTISED_DESCRIPTION_PROVIDERS = {"dispatch_subagent": _dispatch_subagent_description}
-
 
 def get_full_tool_schema(name):
     return _DEFERRED_TOOL_SCHEMAS.get(name)
@@ -1294,13 +1288,10 @@ class MCPServer:
             tools[i] = MCPTool(name=t.name, description=provider(), input_schema=t.input_schema)
         return tools
 
-
 def _dispatch_subagent_description():
     return _DISPATCH_SUBAGENT_DESC_CORE + "可用 agent 名称(注册表现读):" + "、".join(names)
 
-
 _ADVERTISED_DESCRIPTION_PROVIDERS = {"dispatch_subagent": _dispatch_subagent_description}
-
 
 def get_full_tool_schema(name):
     \"\"\"返回完整 schema。带 provider 的工具必须在返回时现读同一份
@@ -1347,13 +1338,10 @@ class MCPServer:
             tools[i] = MCPTool(name=t.name, description=provider(), input_schema=t.input_schema)
         return tools
 
-
 def _dispatch_subagent_description():
     return _DISPATCH_SUBAGENT_DESC_CORE + "可用 agent 名称(注册表现读):" + "、".join(names)
 
-
 _ADVERTISED_DESCRIPTION_PROVIDERS = {"dispatch_subagent": _dispatch_subagent_description}
-
 
 def get_full_tool_schema(name):
     entry = _DEFERRED_TOOL_SCHEMAS.get(name)

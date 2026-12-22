@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { Button } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 
-export interface ExamIntroStat {
+interface ExamIntroStat {
   label: string
   value: string
 }
@@ -25,7 +25,7 @@ export interface ExamIntroHistoryRow {
   passed: boolean
 }
 
-export interface ExamIntroScreenProps {
+interface ExamIntroScreenProps {
   backLabel: string
   headerTitle: string
   title: string

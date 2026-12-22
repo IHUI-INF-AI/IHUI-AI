@@ -176,7 +176,7 @@ async function fetchFollow(url, init, timeoutMs) {
  * 探针:先 HEAD;HEAD 被拒/缺长度时改用 `Range: bytes=0-0` 的 GET 取总长。
  * @returns {Promise<{status:number, contentLength:number|null, finalUrl:string, method:string}>}
  */
-export async function probeDownloadUrl(url, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+async function probeDownloadUrl(url, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   const headers = { 'cache-control': 'no-cache' }
   let head
   try {
@@ -358,7 +358,7 @@ function selfTest() {
  * 执行完整门。返回三态退出码,并打印人读/JSON 两种输出。
  * @param {ReturnType<typeof parseArgs>} opts
  */
-export async function runCheck(opts) {
+async function runCheck(opts) {
   const minBytes = opts.minBytes ?? MIN_APK_BYTES
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const resolved = opts.url
@@ -490,5 +490,4 @@ if (isDirectRun) {
   process.exitCode = await main(process.argv.slice(2))
 }
 
-export { main }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

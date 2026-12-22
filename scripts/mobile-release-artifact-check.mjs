@@ -37,8 +37,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readJsonFileOrNull } from './lib/script-utils.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
-export const GATE = 'mobile-release-artifact-check'
-export const BASELINE_REL = 'scripts/data/mobile-release-size-baseline.json'
+const GATE = 'mobile-release-artifact-check'
+const BASELINE_REL = 'scripts/data/mobile-release-size-baseline.json'
 export const WARN_RATIO = 0.15
 export const FAIL_RATIO = 0.30
 /** Android 模板 debug.keystore 的证书 SHA-256(公开指纹,仅用于点名"这是 debug 签名") */
@@ -187,7 +187,7 @@ export function apkCert(apk) {
 }
 
 /** AAB 的 jar 签名 + 证书信息。 */
-export function aabCert(aab) {
+function aabCert(aab) {
   const jarsigner = findJdkTool('jarsigner')
   const v = runCmd(`"${jarsigner}" -verify "${aab}"`)
   if (v.status !== 0) {
@@ -404,5 +404,4 @@ function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exit(main())
 
-export const __test__ = { judgeCert, judgeSize, apkCert, aabCert, expectedReleaseCert, GATE, BASELINE_REL }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

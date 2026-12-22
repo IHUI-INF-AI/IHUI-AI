@@ -80,7 +80,7 @@ const FAMILY_DAYS = positiveIntArgOf(process.argv, '--family-days', 3)
 const BATCH = positiveIntArgOf(process.argv, '--batch', 400)
 
 /** 一次性记号族：只收名字本身就是「临时/备份/快照」的形态。 */
-export const SCRATCH_FAMILY_RE = [
+const SCRATCH_FAMILY_RE = [
   /\.pre-merge\.bak$/i,
   /^fsck-[^\\/]*\.log$/i,
   /^bak-err\d*$/i,
@@ -89,7 +89,7 @@ export const SCRATCH_FAMILY_RE = [
   /^index-snapshot-\d+$/i,
 ]
 
-export function isScratchFamily(name) {
+function isScratchFamily(name) {
   return SCRATCH_FAMILY_RE.some((re) => re.test(String(name || '')))
 }
 
@@ -97,7 +97,7 @@ export function isScratchFamily(name) {
  * 纯判据：把顶层条目分到「迁出 / 保留（带原因）/ 太新」三栏。零 IO，供自检 import。
  * entries: [{ name, mtimeMs, isSymlink, isDir, bytes }]
  */
-export function planScratch(entries, { now = Date.now(), ageDays = 14, familyDays = 3, keepEntries = [] } = {}) {
+function planScratch(entries, { now = Date.now(), ageDays = 14, familyDays = 3, keepEntries = [] } = {}) {
   const ageMs = ageDays * 86400000
   const famMs = familyDays * 86400000
   const toMove = []
@@ -377,5 +377,4 @@ if (isDirectRun) {
   })
 }
 
-export const __test__ = { planScratch, isScratchFamily, SCRATCH_FAMILY_RE, TMP_DIR }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -47,7 +47,7 @@ function getSpeech(): SpeechModule | null {
 /** 系统 TTS 单次上限（过长的回复分句会拖住整轮，截断比卡死好）。 */
 const MAX_SPEAK_CHARS = 4000
 
-export interface TtsPlaybackOptions {
+interface TtsPlaybackOptions {
   /** 正常播完（连续对话据此接回麦克风） */
   onEnded?: () => void
   /** 播报失败/被打断（连续对话同样续听，不把整轮卡死） */
@@ -58,7 +58,7 @@ export interface TtsPlaybackOptions {
   rate?: number
 }
 
-export interface TtsPlayback {
+interface TtsPlayback {
   speakingId: string | null
   speak: (messageId: string, text: string) => Promise<void>
   stop: () => void

@@ -77,14 +77,6 @@ import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-  listFacePathsFor,
-} from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 import {
   deltaParents,
@@ -151,7 +143,7 @@ const DECL_LOOKBACK = 2000
 const DECL_RE = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]{0,400}?)?=/g
 
 /** `s[openIdx]` 必须是 ( [ { 之一;返回配对下标,配不平返回 -1(判不出,不猜)。 */
-export function matchClose(s, openIdx) {
+function matchClose(s, openIdx) {
   const want = { '(': ')', '[': ']', '{': '}' }[s[openIdx]]
   if (!want) return -1
   let depth = 0
@@ -171,7 +163,7 @@ export function matchClose(s, openIdx) {
  * 停在 `;` `,` `}` `)` `]` `?` `:` 与链窗口之外 —— 越过三元/逗号去捡别人的 `.strict()`
  * 就是给违规发合格证(过度消费 ⇒ 假合规,比假违规更贵,因为它静默)。
  */
-export function chainEndOf(s, closeIdx) {
+function chainEndOf(s, closeIdx) {
   let i = closeIdx + 1
   const stop = Math.min(s.length, closeIdx + CHAIN_WINDOW)
   while (i < stop) {
@@ -207,7 +199,7 @@ export function chainEndOf(s, closeIdx) {
 }
 
 /** 链上**最后**一个未知字段表态决定最终形态(后一次调用产出的才是被用的那个 schema)。 */
-export function strictnessOfChain(chainText) {
+function strictnessOfChain(chainText) {
   let last = null
   for (const m of chainText.matchAll(CHAIN_METHOD_RE)) last = m[1]
   if (last === 'strict' || last === 'strictObject') return 'strict'
@@ -218,7 +210,7 @@ export function strictnessOfChain(chainText) {
 }
 
 /** 回溯最近的 `const|let|var NAME …=`(中间不得跨 `;`)⇒ 声明名与声明起点。 */
-export function declOf(masked, occStart) {
+function declOf(masked, occStart) {
   const from = Math.max(0, occStart - DECL_LOOKBACK)
   const before = masked.slice(from, occStart)
   let picked = null
@@ -231,7 +223,7 @@ export function declOf(masked, occStart) {
 }
 
 /** 方向判定的纯出口:入站 / 第三方响应 / 配置 / 出站 / 判不出。 */
-export function classifyDirection(argText) {
+function classifyDirection(argText) {
   const a = (argText || '').trim()
   if (!a) return 'unknown'
   if (CONFIG_RE.test(a)) return 'config'
@@ -246,7 +238,7 @@ export function classifyDirection(argText) {
  * 单文件判定(纯函数,`--self-test` 与镜像测试都喂构造面给它)。
  * 返回四态 + 三张点名清单;不读 git、不碰磁盘。
  */
-export function judgeFile(text) {
+function judgeFile(text) {
   if (typeof text !== 'string') return { unreadable: true }
   const masked = maskCommentsAndStrings(text)
   const rawLines = text.split('\n')
@@ -481,7 +473,7 @@ function siteLinesOf(occ) {
 }
 
 /** 行内豁免只救"本行"或"紧邻上一行(且上一行是纯注释)"—— 写在更上面不算。 */
-export function exemptNear(rawLines, lineNo) {
+function exemptNear(rawLines, lineNo) {
   const at = rawLines[lineNo - 1] || ''
   if (EXEMPT.test(at)) return 'same-line'
   const prev = lineNo > 1 ? rawLines[lineNo - 2] : ''
@@ -492,21 +484,19 @@ export function exemptNear(rawLines, lineNo) {
 // ── 面取材 ─────────────────────────────────────────────────────────────────────
 const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
-export function inScope(p) {
+function inScope(p) {
   if (!SCAN_EXT.test(p) || TEST_NOISE.test(p)) return false
   if (SELF_EXEMPT.includes(p)) return false
   return SCAN_ROOTS.some((d) => p.startsWith(d))
 }
 
-
 /**
  * 暂存档的"无射程内文件 ⇒ 回退全量"判定(纯函数,四路各有正反例):
  * 一次只改文档/语言包的提交结构上不带 .ts,把它判成空扫就是替**每一次**无关提交挡路(§12e)。
  */
-export { shouldRetreatToHead }
 
 /** 退出码判序(纯函数,便于用构造面证明"空扫/取不到 ⇒ 2 优先于 1")。 */
-export function decideExit({
+function decideExit({
   unreadableCount,
   emptyScan,
   redCount,
@@ -537,7 +527,7 @@ function collect(faceName, onlyFiles) {
  * `newOccurrences` 在单父面下的新增数恰为 `max(0, 结果读数 − 父读数)`,
  * 于是非合并提交的有效锚点 = HEAD 读数,与旧行为逐字一致。
  */
-export function countableKeys(judged) {
+function countableKeys(judged) {
   const out = { bareInbound: [], bareSites: [], looseDeclared: [], looseSites: [] }
   if (!judged || judged.unreadable) return out
   for (const dim of Object.keys(out)) {
@@ -550,7 +540,7 @@ export function countableKeys(judged) {
  * 合并感知棘轮锚点:结果读数 − 本次真正新增数。父集 = HEAD ∪ MERGE_HEAD;
  * 非合并提交父集只有 HEAD ⇒ 锚点 = HEAD 读数(旧行为)。判据仍是 `读数 > 锚点`。
  */
-export function inboundAnchors({ result, parents }) {
+function inboundAnchors({ result, parents }) {
   const rk = countableKeys(result)
   const pk = (parents || []).map(countableKeys)
   const out = {}
@@ -566,7 +556,7 @@ export function inboundAnchors({ result, parents }) {
   return out
 }
 
-export function analyze(face, onlyFiles = null, { strict = false } = {}) {
+function analyze(face, onlyFiles = null, { strict = false } = {}) {
   let effFace = face
   let retreatReason = null
   if (
@@ -766,7 +756,9 @@ const bodySchema = z.object({ name: z.string() })`,
 
 function runSelfTest() {
   let okAll = true
-  const ok = makeSimpleCheckLogger(() => { okAll = false })
+  const ok = makeSimpleCheckLogger(() => {
+    okAll = false
+  })
   const c = (name) => judgeFile(FIXTURES[name]).counts
   ok(
     'S1 strict 在位 ⇒ 零违规(实得 bare ' + c('strictInbound').bareInbound + ')',

@@ -168,7 +168,7 @@ async function runStep(task: ComposeTask, step: StepName, reply: FastifyReply): 
 }
 
 /** 仅允许已配置媒体定价行的视频模型；脚本步骤固定用 qwen-plus，禁止客户端拿任意模型名串用。 */
-export const VIDEO_COMPOSE_MODEL_IDS = [
+const VIDEO_COMPOSE_MODEL_IDS = [
   'wan2.5-t2v-plus',
   'wan2.5-t2v-preview',
   'wan2.6-t2v',

@@ -10,11 +10,6 @@
  */
 
 // re-export shared 层的纯函数(跨端通用)
-export {
-  estimateTokens,
-  estimateMessageTokens,
-  estimateConversationTokens,
-} from '@ihui/shared/utils/token-estimate'
 
 import type { ChatMessage } from '@/stores/chat'
 import { DEFAULT_TRIGGER_RATIO } from '@ihui/shared/constants'

@@ -66,7 +66,7 @@ const faceText = (rel) => {
  * 解析壳的导出面:函数名、导出形态(named/default)、是否自包含(签名无必填 props)。
  * 返回 { ok:true, name, exportKind } | { ok:false, why, props? }
  */
-export function parseShellExport(text) {
+function parseShellExport(text) {
   const src = String(text ?? '')
   const named = /export\s+function\s+([A-Z][A-Za-z0-9_]*)\s*\(([^)]{0,400})\)/.exec(src)
   if (named) {
@@ -91,7 +91,7 @@ export function parseShellExport(text) {
 }
 
 /** 生成页面与配置文本(纯函数,供自测)。 */
-export function buildPageFiles({ screenName, route, title, exportKind }) {
+function buildPageFiles({ screenName, route, title, exportKind }) {
   const pageFn = `${screenName.replace(/Screen$/, '')}Page`
   const importLine =
     exportKind === 'default'
@@ -121,7 +121,7 @@ export function buildPageFiles({ screenName, route, title, exportKind }) {
 }
 
 /** 工作树副本是否有"不在 HEAD"的行(他席在飞)。有 ⇒ 绝不整文件回写配置。 */
-export function worktreeDiverges(headText, workText) {
+function worktreeDiverges(headText, workText) {
   const headSet = new Set(String(headText).split('\n').filter((l) => l.trim() !== ''))
   return String(workText)
     .split('\n')

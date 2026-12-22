@@ -15,7 +15,7 @@ import { View, Text } from '@tarojs/components'
  * (plan.tsx 唯一的写动作是 POST /study/plan 新建)。共享屏词表里的「暂停」因此是
  * **结构上不可达的死分支**,已从这里撤除 —— 宁可让还原度门报缺,也不留账面假绿。
  */
-export type PlanStatus = 'active' | 'completed' | 'overdue'
+type PlanStatus = 'active' | 'completed' | 'overdue'
 
 /**
  * GET /study/plan 行 —— 只声明该端点真出的字段。
@@ -42,7 +42,7 @@ export interface PlanItem {
 }
 
 /** 端内 t 的类型(与 i18n provider 的 t 同形,避免子模块重复实现取词) */
-export type TranslateFn = (key: string, params?: Record<string, string | number>) => string
+type TranslateFn = (key: string, params?: Record<string, string | number>) => string
 
 /**
  * 截止日:后端没给就按后端同一窗口推(创建时刻 + 30 天)。

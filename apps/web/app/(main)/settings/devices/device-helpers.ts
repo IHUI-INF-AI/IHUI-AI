@@ -16,7 +16,7 @@ export interface ConversationRow {
 
 /** 任务状态六档(与 RN 侧 DevicesScreen 的状态徽标同源同序;值面由 TASK_STATUS_CLASS 的
  *  Record 键穷举锁住,此数组只作类型源 ⇒ 直接写类型,不留"只用作类型"的值面) */
-export type TaskStatus = 'queued' | 'claimed' | 'running' | 'completed' | 'failed' | 'expired'
+type TaskStatus = 'queued' | 'claimed' | 'running' | 'completed' | 'failed' | 'expired'
 
 /** 任务状态 → 徽标配色(queued/expired 灰、claimed 蓝、running 琥珀、completed 绿、failed 红) */
 export const TASK_STATUS_CLASS: Record<TaskStatus, string> = {

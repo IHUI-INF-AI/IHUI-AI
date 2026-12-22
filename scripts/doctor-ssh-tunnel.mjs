@@ -64,7 +64,7 @@ function expandPath(p) {
  * 返回 { argv, escapes } —— escapes 记录"哪个字符前面有反斜杠",供判据区分"有意的转义空格"
  * 和"被吃掉的路径分隔符"。
  */
-export function splitProxyCommand(raw) {
+function splitProxyCommand(raw) {
   const argv = []
   const escapes = []
   let cur = ''
@@ -106,7 +106,7 @@ const DRIVE_PATH = /^[A-Za-z]:[\\/]/
  * 审计一条 ProxyCommand 取值。
  * 返回 { safe, reason, code, fixed } —— fixed 是建议的规范形态(仅在 unsafe 时给)。
  */
-export function auditProxyCommand(raw) {
+function auditProxyCommand(raw) {
   const value = String(raw == null ? '' : raw)
   const { argv } = splitProxyCommand(value)
 
@@ -135,7 +135,7 @@ export function auditProxyCommand(raw) {
  * 引号内的段原样保留(引号内反斜杠本来就安全,改成斜杠反而多一次无谓改动)。
  * 已被 `\\` 双写的路径也统一落成正斜杠 —— 全仓只留一种规范形态,少一种写法就少一条腐烂路径。
  */
-export function normalizeToForwardSlashes(raw) {
+function normalizeToForwardSlashes(raw) {
   const s = String(raw == null ? '' : raw)
   let out = ''
   let inQuote = ''
@@ -160,7 +160,7 @@ export function normalizeToForwardSlashes(raw) {
  * 解析 ssh_config 文本成 Host 块。保留每行的原始行号与原文,供 --fix 就地替换。
  * 返回 { hosts: [{ patterns, blocks:[{key,value,line,raw}] , startLine }], lines }
  */
-export function parseSshConfig(text) {
+function parseSshConfig(text) {
   const lines = String(text == null ? '' : text).split(/\r?\n/)
   const hosts = []
   let cur = null
@@ -198,7 +198,7 @@ function fileArgsOf(argv) {
 }
 
 /** 从一个 .ps1/.sh 脚本正文里抽出单/双引号包裹的绝对路径,当"前置件"清单。 */
-export function absolutePathsInScript(body) {
+function absolutePathsInScript(body) {
   const found = new Set()
   const re = /['"]([A-Za-z]:[\\/][^'"]*|[A-Za-z]:\\[^'"]*)['"]/g
   let m
@@ -217,7 +217,7 @@ function fileExists(p) {
  * 主审计。纯函数式:只读传入的配置文本与磁盘上的引用件,不写任何东西。
  * opts: { configPath, platform, checkReferents }
  */
-export function auditConfig(text, opts = {}) {
+function auditConfig(text, opts = {}) {
   const platform = opts.platform || process.platform
   const checkReferents = opts.checkReferents !== false
   const { hosts } = parseSshConfig(text)
@@ -316,7 +316,7 @@ export function auditConfig(text, opts = {}) {
 }
 
 /** 把 audit 结果落到磁盘:先备份,再逐行替换,最后复检(复检不过就回退)。 */
-export function applyFixes(configPath, text, fixedLines) {
+function applyFixes(configPath, text, fixedLines) {
   if (!fixedLines.length) return { applied: 0, backup: null, message: '无需修改' }
   const lines = String(text).split(/\r?\n/)
   for (const { line, value } of fixedLines) {

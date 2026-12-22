@@ -44,12 +44,12 @@ export interface AiWorldEditFormState {
 }
 
 /** 分类选项(GET /api/ai-world/categories 行) */
-export interface AiWorldEditCategoryOption {
+interface AiWorldEditCategoryOption {
   id: string
   name: string
 }
 
-export interface AiWorldEditScreenProps {
+interface AiWorldEditScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

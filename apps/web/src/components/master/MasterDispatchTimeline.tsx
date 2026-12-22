@@ -27,7 +27,7 @@ import type { AgentMessage, SubagentDispatch } from '@ihui/shared/subagents'
 import { formatDateTimeFields } from '@/lib/format'
 
 /** 时间轴事件:每一条都能在数据面上找到出处 */
-export interface TimelineEvent {
+interface TimelineEvent {
   id: string
   /** ISO 时刻;缺失或非法的事件不进轴 */
   at: string

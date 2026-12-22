@@ -25,7 +25,7 @@ import {
 /**
  * 列表项(结构对齐 @ihui/api-client KnowledgeDocSummary,wrapper 直接传其值)。
  */
-export interface KnowledgeDocListItem {
+interface KnowledgeDocListItem {
   id: number
   title: string
   sourceType: string
@@ -37,7 +37,7 @@ export interface KnowledgeDocListItem {
  * KnowledgeBaseScreen 知识库文档列表(共享层)props 契约。
  * 平台无关:listKnowledgeDocs / deleteKnowledgeDoc 数据流、Alert 二次确认、导航由 wrapper 注入。
  */
-export interface KnowledgeBaseScreenProps {
+interface KnowledgeBaseScreenProps {
   t: TFunction
   /** 文档列表(归属由后端按登录凭据过滤,wrapper 已拉取) */
   docs: KnowledgeDocListItem[]

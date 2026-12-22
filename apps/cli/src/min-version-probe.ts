@@ -32,7 +32,7 @@ import {
 } from './updater.js';
 import { resolveBaseUrl } from './commands/http-utils.js';
 
-export interface ProbeReport {
+interface ProbeReport {
   endpoint: string;
   currentVersion: string;
   /** false = 没问到 / 形状不认识 ⇒ 无法判定（不是"服务端没要求"）。 */

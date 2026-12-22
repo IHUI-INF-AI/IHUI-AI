@@ -38,19 +38,18 @@
 import { sleepSync } from './lib/script-utils.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { gitBinary } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { landWorktree, newWorktree, dropWorktree } from './worktree-isolate.mjs'
 
-export const ROUNDS_DEFAULT = 20
-export const SESSIONS = ['A', 'B']
-export const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const ROUNDS_DEFAULT = 20
+const SESSIONS = ['A', 'B']
 
 /** 会话自己的路径集合。A 第 1 轮额外带钩子接线 + 执行体(其余轮只改 fix.js)。 */
-export function ownPaths(sid, round) {
+function ownPaths(sid, round) {
   if (sid === 'B') return ['i18n/input.js']
   return round === 1
     ? ['feature/fix.js', 'hooks/pre-commit', 'hooks/check-half-feature.mjs']
@@ -82,7 +81,7 @@ function git(args, root, extra = {}) {
 }
 
 /** 一次性夹具:两组各建一份,几何逐字相同,互不污染。 */
-export function makeFixture(root) {
+function makeFixture(root) {
   const repo = join(root, 'repo')
   mkdirSync(join(repo, 'feature'), { recursive: true })
   mkdirSync(join(repo, 'i18n'), { recursive: true })
@@ -380,7 +379,7 @@ function loadRows(result) {
   return { rows: j.rows || [], fatal: j.fatal || null }
 }
 
-export function summarize(rows, repo) {
+function summarize(rows, repo) {
   const committed = rows.filter((r) => r.rc === 0 && r.sha)
   const carries = committed.filter((r) => r.changedPaths.some((p) => !r.expectedPaths.includes(p)))
   const crosstalk = committed.filter((r) => r.subject !== r.message)
@@ -491,7 +490,7 @@ function printMode(mode, s) {
   }
 }
 
-export async function runStress({ rounds = ROUNDS_DEFAULT, json = false } = {}) {
+async function runStress({ rounds = ROUNDS_DEFAULT, json = false } = {}) {
   const run = Math.random().toString(16).slice(2, 8)
   const scratchRoot = mkScratch(`worktree-isolation-stress-${run}-`)
   const results = {}

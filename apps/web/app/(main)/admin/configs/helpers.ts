@@ -34,9 +34,6 @@ export const EMPTY_FORM: ConfigForm = {
 
 export { selectClass } from '@/lib/form-styles'
 
-export const th = 'px-4 py-2.5 font-medium'
-export { ADMIN_TAB_BASE as tabBase } from '@/lib/admin-tab'
-
 export function normList(d: unknown): Config[] {
   return normalizeList<Config>(d)
 }

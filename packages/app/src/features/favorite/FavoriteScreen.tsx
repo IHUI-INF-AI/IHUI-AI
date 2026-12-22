@@ -22,7 +22,6 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, AppImage, Button, Refreshable, Tappable } from '@ihui/ui-native'
 /** 收藏列表/Props 类型 re-export(单一来源 @ihui/types) */
-export type { FavoriteFilterTab, FavoriteItemRow, FavoriteScreenProps }
 
 const TABS: FavoriteFilterTab[] = [
   'all',

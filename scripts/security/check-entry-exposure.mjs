@@ -28,7 +28,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..', '..')
 
 /** 除 8801 外任何在 WAN 监听的端口都必须被 block 规则覆盖。 */
-export const WAN_FORBIDDEN_PORTS = [
+const WAN_FORBIDDEN_PORTS = [
   '22', '135', '137', '138', '139', '445', '3306', '3389', '5432', '5985', '5986', '6379',
   '8802', '8803', '8804', '8805', '8810', '8811', '8815', '8842', '8843', '8851', '8852',
   '9093', '9096', '9097', '9121', '9182', '9187', '9464', '12000',
@@ -101,7 +101,6 @@ export function auditExposure({ listeners, fw, routerStart, blocklist }) {
  *  2026-11-24 实测教训：把来源收窄成回环+内网，EdgeOne 回源立即 522、登录页挂掉。
  *  所以这一条**不是漏洞,是可用性前提**;风险补偿靠 WAF(enforce) + edge guard(enforce) 两道。
  *  注意判据方向是「必须 Any」—— 收窄了要判红并改回去,反了就是第二次事故。 */
-export const REQUIRED_ALLOW_MUST_BE_ANY = true
 
 function netshShow(name) {
   try {

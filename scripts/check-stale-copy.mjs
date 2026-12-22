@@ -45,7 +45,7 @@ import {
 } from './lib/merge-delta.mjs'
 
 /** 仓库根由脚本自身位置推导(不依赖调用者站在哪个目录 —— 守门 70 的 cwd 恒红那一型)。 */
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 const shSafe = (cmd) => {
   try {
@@ -145,7 +145,7 @@ const RED_FLAG_DELETE = [
  * 纯解析:`--files <路径…>`(落地档)⇒ 路径数组;没给或给空 ⇒ null(⇒ 维持 staged 档)。
  * 只吃紧随其后的非旗 token,遇旗即停(与仓库内其它 CLI 的取法同形)。
  */
-export function filesFaceOf(argv = process.argv) {
+function filesFaceOf(argv = process.argv) {
   const list = Array.isArray(argv) ? argv : []
   const i = list.indexOf('--files')
   if (i < 0) return null
@@ -162,7 +162,7 @@ export function filesFaceOf(argv = process.argv) {
  * 落地档的父集:HEAD 若是合并提交,取它自己的父(结果 blob 等于任一父 ⇒ 归因该父,不判本次)。
  * 非合并/取不到 ⇒ null,退回单父判据。
  */
-export function headMergeParents() {
+function headMergeParents() {
   const line = shSafe(`git rev-list --parents -n 1 HEAD`)
   const parts = String(line || '')
     .trim()
@@ -177,7 +177,7 @@ export function headMergeParents() {
  * 合并未收口 ⇒ [HEAD, MERGE_HEAD...](见 lib/merge-delta.mjs 的 `deltaParents`)。
  * 取不到父提交 = 未判定,抛 Undetermined,绝不折成空集(空集会把上游既有内容记成本次动作)。
  */
-export function stagingParentSet(root = ROOT) {
+function stagingParentSet(root = ROOT) {
   try {
     gitRaw(['rev-parse', '--git-dir'], root, { timeout: 15000 })
   } catch {
@@ -196,7 +196,7 @@ export function stagingParentSet(root = ROOT) {
  *  - modified:结果 blob 必须与**每一枚**父提交都不同(与任一父相同即归因该父);
  *  - removed :结果面没有该件,且**每一枚**父提交都有(缺任一父就不记本次删除)。
  */
-export function attributableToMergeParents({ kind, curOid, parentOids = [] }) {
+function attributableToMergeParents({ kind, curOid, parentOids = [] }) {
   const present = parentOids.filter((o) => o !== null && o !== undefined)
   if (kind === 'removed') {
     if (curOid) return false
@@ -213,7 +213,7 @@ export function attributableToMergeParents({ kind, curOid, parentOids = [] }) {
  * 每一行要么是一条**当场可执行的命令**,要么点名一个**在被审面上存在的文件**。写
  * `<文件路径>` 这类占位是允许的(它不是路径候选,判据会跳过它)。
  */
-export function repairHintLines() {
+function repairHintLines() {
   return [
     '  1. 确为有意删除 → HUSKY_SKIP_STALE_COPY=1 git commit ...(并在 commit message 说明理由)',
     '  2. 确为陈旧副本 → 先按第 3 条复现确认,再 git checkout origin/main -- <文件路径> 还原后重新暂存',
@@ -231,7 +231,7 @@ export function repairHintLines() {
  * `.ihui-agent/tmp/` 整目录被 gitignore(写进那里的一切只存在于某一台机器)。
  * 为什么必须带扩展名:散文里的 `scripts/` 目录名本身不是出路。
  */
-export function printedPathCandidates(lines) {
+function printedPathCandidates(lines) {
   const text = (Array.isArray(lines) ? lines : [lines]).join('\n')
   const re = /(?:scripts|\.ihui-agent\/tmp)\/[A-Za-z0-9_@./-]*\.[A-Za-z][A-Za-z0-9]*/g
   return [...new Set(text.match(re) || [])].sort()
@@ -241,7 +241,7 @@ export function printedPathCandidates(lines) {
  * 出路可兑现性判据(纯函数):`has(path)` 由调用方按**被审面**给,判据本身不知道 HEAD 是什么。
  * 取不到面(派生 git 失败)一律落 `undetermined` —— 那是"没判",不得被读成"出路都在"。
  */
-export function checkExitsResolvable({ lines, has, undetermined = '' } = {}) {
+function checkExitsResolvable({ lines, has, undetermined = '' } = {}) {
   const candidates = printedPathCandidates(lines)
   if (undetermined) return { kind: 'undetermined', candidates, missing: [], why: undetermined }
   if (typeof has !== 'function')
@@ -272,7 +272,7 @@ function headFaceHas(root, candidates) {
  *  ③ 真面判据必须**至少有一个候选**(空候选的"全部可兑现"是一句空话)且当场全可兑现。
  *  ④ 散文/占位/命令名不得被当成出路(假阳比漏报更贵)。
  */
-export function selfTest(root = ROOT) {
+function selfTest(root = ROOT) {
   const out = []
   const t = (name, cond) => {
     out.push(`${cond ? 'PASS' : 'FAIL'} ${name}`)

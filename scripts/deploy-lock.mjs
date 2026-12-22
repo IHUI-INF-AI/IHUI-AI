@@ -1291,7 +1291,7 @@ function release({ mode, token, dir = lockDir() } = {}) {
  *   C. 判活用裸 pid(`process.kill(pid,0)`,零派生),**身份三元组只定期现测**。
  *      把 PowerShell 派生放进每 30s 的轮询,正是 acquire 那侧明令禁止的"把派生搬到不该在的地方"。
  */
-export const HEARTBEAT_DEFAULTS = {
+const HEARTBEAT_DEFAULTS = {
   intervalMs: Number(process.env.IHUI_DEPLOY_LOCK_HEARTBEAT_MS || 30_000),
   maxLifetimeMs: Number(process.env.IHUI_DEPLOY_LOCK_HEARTBEAT_MAX_MS || 12 * 3600_000),
   identityEveryTicks: 10,
@@ -1301,7 +1301,7 @@ export const HEARTBEAT_DEFAULTS = {
  * 单轮心跳的处置判据 —— 纯函数,不碰文件系统也不派生进程,自检直接喂构造面。
  * @returns {{action:'renew'|'stop'|'release', why:string}}
  */
-export function heartbeatAction({
+function heartbeatAction({
   state,
   mode,
   token,
@@ -1456,7 +1456,7 @@ export function lockOwnedBy(token, dir = lockDir()) {
  * 不碰文件系统也不派生进程 ⇒ 自检能把"共存档 / legacy / ownerPid 取不出"三个现场都构造出来,
  * 而不必真起一个常驻进程(镜像测试也直接 import 这一份,禁止在测试里重写"什么算该派")。
  */
-export function heartbeatSpawnPlan({ mode, dir, token, meta, owned } = {}) {
+function heartbeatSpawnPlan({ mode, dir, token, meta, owned } = {}) {
   const dirResolved = resolve(dir ?? lockDir())
   if (!owned)
     return {
@@ -1544,7 +1544,7 @@ function spawnHeartbeat({
  * 和零派生行为,由自检 AH2/AH3 两档钉住。`dev-with-warmup.mjs` 直接 import `acquire`,
  * 根本不走这个出口,所以它那份心跳不受本票影响。
  */
-export async function acquireWithHeartbeatOption(
+async function acquireWithHeartbeatOption(
   {
     mode = 'build',
     timeoutMs = 600_000,
@@ -1674,7 +1674,7 @@ function spawnAndCollectRc({ command, env, spawnFn = spawn, warn = () => {} }) {
  * Linux/CI 兼容:身份探针(PowerShell)拿不到时 writeMeta 整键不写 ⇒ 读侧落
  * `unverifiable` = **维持改动前判据**,不因此判失败(自检/镜像都不为此开绿灯也不开红灯)。
  */
-export async function runUnderLock({
+async function runUnderLock({
   mode = 'build',
   timeoutMs = 600_000,
   staleMs = 600_000,

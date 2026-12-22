@@ -31,7 +31,7 @@ const WEB_NAMESPACE = 'web'
 const ARG_RE = /\{\s*([\w$]+)\s*,\s*([\w$-]+)/gu
 
 /** 抽出一段文案里的所有 ICU 参数位:类型 + 可选 style(含 `::` skeleton) */
-export function scanIcu(text) {
+function scanIcu(text) {
   const found = []
   ARG_RE.lastIndex = 0
   let match
@@ -76,7 +76,7 @@ function listMessageFiles(dir) {
 }
 
 /** 返回违规清单;每项 {namespace, relFile, keyPath, reason} */
-export function evaluateTexts(namespace, relFile, texts) {
+function evaluateTexts(namespace, relFile, texts) {
   const violations = []
   // web 走 next-intl 全量 ICU,只有"该端不支持"这一维对它不适用;其余端受子集解释器约束
   const subsetBound = namespace !== WEB_NAMESPACE
@@ -114,7 +114,7 @@ export function evaluateTexts(namespace, relFile, texts) {
   return violations
 }
 
-export function runScan(messagesDir = MESSAGES_DIR) {
+function runScan(messagesDir = MESSAGES_DIR) {
   const all = []
   let icuKeyCount = 0
   for (const { namespace, file } of listMessageFiles(messagesDir)) {

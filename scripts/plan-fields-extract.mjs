@@ -266,7 +266,7 @@ export function extractFromLine(line, nowIso = new Date().toISOString()) {
  * `dispositionOfV2`(散文 ⊕ 侧车),所以 before 必须用**旧侧车**跑同一个函数,而不是裸散文。
  * 不传 `beforeMap`(空侧车)时 v2 回落散文,与改动前逐字同形 —— 自检 S6 的语料仍原样成立。
  */
-export function batchBucketDrift(lines, map, beforeMap = new Map()) {
+function batchBucketDrift(lines, map, beforeMap = new Map()) {
   const beforeFields = { map: beforeMap, undetermined: false }
   const fields = { map, undetermined: false }
   const out = []
@@ -319,7 +319,7 @@ function existingLines(root) {
  * 就叠一条);同键而语义字段真变了 ⇒ 追加,最新者胜由 `loadFields` 判,本器绝不就地改历史行。
  * 写盘走"临时件 + rename",被拒的批次一个字节都不留在目标文件上。
  */
-export function writeRecords(root, recs) {
+function writeRecords(root, recs) {
   const abs = recordsFile(root)
   const before = existingLines(root)
   const haveSigs = new Map()
@@ -375,7 +375,7 @@ export function writeRecords(root, recs) {
 }
 
 /** 回读记录条数(物理行数,不是去重后的键数 —— 同键多份正是要能看见的形态)。 */
-export function readBackCount(root) {
+function readBackCount(root) {
   return existingLines(root).length
 }
 
@@ -462,7 +462,7 @@ export function writePendingRecords(root, recs) {
  *  3. **畸形行拒绝**:JSON 坏或值域外的行不替它做决定(§0.3)。
  * 输出按各键**首次出现**的位置排序(不乱序,便于 diff 与人工复核)。
  */
-export function dedupeRecords(root = ROOT, { lines = null, map = null } = {}) {
+function dedupeRecords(root = ROOT, { lines = null, map = null } = {}) {
   const raw = lines ?? existingLines(root)
   const parsed = []
   const malformed = []
@@ -557,7 +557,7 @@ const sigOf = (rec) => SEMANTIC_KEYS.map((k) => `${k}=${String(rec?.[k] ?? '')}`
  *    并刷新 updatedAt/updatedBy;不删任何既有字段。
  * 返回 null = 不该动这条记录。
  */
-export function enrichRecord(existing, candidate) {
+function enrichRecord(existing, candidate) {
   // 桶不同一律不覆盖(双向):改桶 = 改派单判定,必须由投影器物按侧车权威重写标头,
   // 不能借"抽取"这一步偷偷完成(三维守恒与门 234 都把这条当红线)。
   if (bucketFromFields(existing) !== bucketFromFields(candidate)) return null
@@ -580,7 +580,7 @@ export function enrichRecord(existing, candidate) {
   return next
 }
 
-export function planFromRows(lines, sideMap) {
+function planFromRows(lines, sideMap) {
   const candidates = []
   for (const line of lines) {
     const rec = extractFromLine(line)
@@ -701,7 +701,7 @@ export function adoptMovesOf(records, rows, sideMap, nowIso = new Date().toISOSt
  * 临时件 + rename,失败目标文件一字节不动;写前重验目标键仍为空(防与抽取写盘竞态造第二读数,
  * 竞态条目进 `raced` 点名而不是硬写)。退场支无需追加 —— 摘行即退场。
  */
-export function applyAdoptMoves(root, moves = [], retires = []) {
+function applyAdoptMoves(root, moves = [], retires = []) {
   const abs = recordsFile(root)
   const before = existingLines(root)
   const fromKeys = new Set([...moves.map((m) => m.fromKey), ...retires.map((m) => m.fromKey)])
@@ -771,8 +771,8 @@ export function applyAdoptMoves(root, moves = [], retires = []) {
  * 出路点名得很清楚:逐条 `--reclassify`(带 why)⇒ 下一轮进射程。
  */
 const SELF_WRITER_STAMPS = new Set([UPDATED_BY, 'plan-fields-extract-adopt'])
-export const RETIRE_SEAT = 'plan-fields-extract'
-export const RETIRE_DROP_KIND = 'sidecar-orphan-retire'
+const RETIRE_SEAT = 'plan-fields-extract'
+const RETIRE_DROP_KIND = 'sidecar-orphan-retire'
 /** 留痕条目的 `file` 面(正斜杠:git/对账侧只认 posix 分隔符,同 `plan-tasks.fieldsSpecRel`)。 */
 const FIELDS_REL_POSIX = FIELDS_REL.split(path.sep).join('/')
 const RETIRE_DROP_NOTE =
@@ -789,7 +789,7 @@ const faceIdentityOf = (rec) =>
  * 物理行 → `[{raw, rec, why}]`(纯函数,零 IO)。畸形行不丢:`rec=null` + 原因,
  * 由调用方逐条点名并**原样留在盘上**(§0.3 不替看不懂的行做决定)。
  */
-export function parsePhysicalLines(lines = []) {
+function parsePhysicalLines(lines = []) {
   const out = []
   for (const raw of lines ?? []) {
     let rec = null
@@ -824,7 +824,7 @@ const MIN_HIT_REF = 20
  *  · **逐项跳过**(`skipped`)给"这一枚声明过期了"用(早于记录最后一次改写 / recordSig 对不上)——
  *    其余声明仍然有效,但被跳过的那枚绝不放行(陈旧声明不记通过)。
  */
-export function validateRetireIntents(items, records) {
+function validateRetireIntents(items, records) {
   const reject = (error) => ({ intents: new Map(), error, skipped: [] })
   if (!Array.isArray(items) || items.length === 0)
     return reject(
@@ -925,7 +925,7 @@ function hitRefsCover(hits, refs) {
  * "没有值可改/编号顶死"的记录放行(自写面、正文命中、同号族),其余前置一条都不绕过。
  * 同号族还要机器自证三件事(见文件头 (i)(ii)(iii)),凭 `sameNumberProof` 之外不额外放宽。
  */
-export function retirePlanOf(
+function retirePlanOf(
   entries,
   rows,
   sideMap,
@@ -1175,7 +1175,7 @@ export function retirePlanOf(
  *
  * @param {object} o io 注入点(镜像测试用):{read, append, mkdir, readSidecar, rename}
  */
-export function applyRetireRecords(
+function applyRetireRecords(
   root = ROOT,
   plan = {},
   {
@@ -1331,7 +1331,7 @@ export function applyRetireRecords(
 }
 
 /** 一次算完:面 → 候选 → 合并侧车 → 漂移。check / dry-run / apply 三处共用同一份,不许两套口径。 */
-export function plan({ root = ROOT, face = 'head' } = {}) {
+function plan({ root = ROOT, face = 'head' } = {}) {
   const a = auditFace(root, face)
   const lines = a.claimableRows.map((r) => r.raw)
   const side = readFieldsFace(root, face)

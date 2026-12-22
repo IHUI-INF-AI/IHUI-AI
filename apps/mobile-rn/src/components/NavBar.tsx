@@ -60,12 +60,12 @@ export interface NavBarAction {
   onPress: () => void
 }
 
-export interface NavBarNotification {
+interface NavBarNotification {
   text: string
   onClose?: () => void
 }
 
-export interface NavBarProps {
+interface NavBarProps {
   title?: string
   subtitle?: string
   onBack?: () => void

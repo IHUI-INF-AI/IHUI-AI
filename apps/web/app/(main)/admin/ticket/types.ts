@@ -5,7 +5,7 @@
 import type { CustomerServicePriority } from '@ihui/types'
 
 export type TicketStatus = 'open' | 'processing' | 'closed' | 'resolved'
-export type TicketPriority = CustomerServicePriority
+type TicketPriority = CustomerServicePriority
 
 export interface Ticket {
   id: string
@@ -32,7 +32,7 @@ export interface TicketReplyBody {
   isAdmin: boolean
 }
 
-export interface TicketReply {
+interface TicketReply {
   id: string
   ticketId: string
   userId: string

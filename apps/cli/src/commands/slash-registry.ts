@@ -15,7 +15,7 @@ import chalk from 'chalk';
 
 import { t } from '../i18n/index.js';
 
-export type SlashCommandCategory = 'basic' | 'session' | 'task' | 'checkpoint' | 'file';
+type SlashCommandCategory = 'basic' | 'session' | 'task' | 'checkpoint' | 'file';
 
 interface SlashCommandMeta {
   name: string;

@@ -12,14 +12,14 @@ import { resolveGitBin } from './lib/gitdir.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const TEMPLATE_REL = 'monitoring/alertmanager/alertmanager.yml.tmpl'
+const TEMPLATE_REL = 'monitoring/alertmanager/alertmanager.yml.tmpl'
 /** 默认渲染产物。不含凭据,但仍不入库:生成物进仓 = 第二份真相(模板改了产物忘重刷不可见)。 */
-export const DEFAULT_OUT_REL = 'monitoring/alertmanager/alertmanager.rendered.yml'
+const DEFAULT_OUT_REL = 'monitoring/alertmanager/alertmanager.rendered.yml'
 
 /** 基础设施告警到人的唯一出口:Alertmanager → 本 bridge → 品牌邮件(notify-deploy-failure.ts)。 */
-export const BRIDGE_URL = 'http://127.0.0.1:9096/alert'
+const BRIDGE_URL = 'http://127.0.0.1:9096/alert'
 /** 收敛后模板里允许存在的**唯一** receiver 名。 */
-export const BRIDGE_RECEIVER = 'default-webhook'
+const BRIDGE_RECEIVER = 'default-webhook'
 
 /** IM 中转旁路的特征:三家国内 IM 群机器人的英文 slug / 官方域名 / 回调路径形态。 */
 const IM_SIGNATURE_RE = /(dingtalk|feishu|wechat|wecom|qyapi\.|oapi\.|open\.feishu)/gi
@@ -29,7 +29,7 @@ const SURFACE_RULE =
   '由守门 81 check-brand-email-channel.mjs 硬拦绕过形态)。AM 原生邮件发无版式纯文本,IM 中转腿属已摘除的第三方推送面 —— 两条都不许回到本配置里。'
 
 /** 极简 dotenv 解析保留原因:仅测试对账 .env.example 时复用;渲染器自身不读任何环境变量。 */
-export function parseDotenv(text) {
+function parseDotenv(text) {
   const out = {}
   for (const rawLine of String(text).split(/\r?\n/)) {
     const line = rawLine.trim()
@@ -49,7 +49,7 @@ export function parseDotenv(text) {
  * 把整行注释(YAML `#` 开头,含缩进)替换成等长空格,行号与列位不变。
  * 结构判据一律跑在剥注释后的正文上:模板头注释要**讲解**被禁的形态,不剥会自我误伤。
  */
-export function blankOutCommentLines(text) {
+function blankOutCommentLines(text) {
   return String(text)
     .split('\n')
     .map((line) => (line.trimStart().startsWith('#') ? ' '.repeat(line.length) : line))
@@ -57,7 +57,7 @@ export function blankOutCommentLines(text) {
 }
 
 /** 正文里出现的所有 ${VAR} 名(整行注释不计)。收敛后合法答案恒为"空"。 */
-export function findPlaceholders(text) {
+function findPlaceholders(text) {
   return [...blankOutCommentLines(text).matchAll(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].map((m) => m[1])
 }
 
@@ -66,7 +66,7 @@ export function findPlaceholders(text) {
  * 依赖本仓模板的固定缩进:routes: 在 2 空格,列表项在 4 空格,项内键在 6 空格。
  * 解析不出来返回 null —— 调用方按"红"处理,绝不静默通过。
  */
-export function parseSubroutes(text) {
+function parseSubroutes(text) {
   const body = blankOutCommentLines(text)
   const routeBlock = /^route:\n((?:[ ]{2}.*\n?)*)/m.exec(body)
   if (!routeBlock) return null
@@ -199,7 +199,7 @@ export function assertBridgeOnlySurface(text) {
  * 否则"讲解某个死键"的注释文字会被当成读取,对账门自己咬自己。
  * 认三种形态:env.X / process.env.X / 'X' 字符串登记(VAR_SPEC sources 一类)。
  */
-export function collectRendererEnvReads(rendererSource) {
+function collectRendererEnvReads(rendererSource) {
   const src = String(rendererSource)
     .split('\n')
     .filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l))
@@ -216,7 +216,7 @@ export function collectRendererEnvReads(rendererSource) {
  *   - staleDeclarations:渲染器不再读、但仍以 AM 邮件通道键前缀占着 .env.example 的键
  *     ⇒ "写了不生效还让人以为生效"。现网合法答案:两个都是空集。任何一侧单改都立即红。
  */
-export function reconcileEnvKeys(rendererSource, envExampleText) {
+function reconcileEnvKeys(rendererSource, envExampleText) {
   const reads = new Set(collectRendererEnvReads(rendererSource))
   const declared = new Set(Object.keys(parseDotenv(envExampleText)))
   const undeclaredReads = [...reads].filter((k) => !declared.has(k))
@@ -225,7 +225,7 @@ export function reconcileEnvKeys(rendererSource, envExampleText) {
 }
 
 /** 输出路径是否被 git 忽略(H2)。git 取不到答案时返回 null,调用方按不安全处理。 */
-export function isGitIgnored(absPath, { cwd = ROOT } = {}) {
+function isGitIgnored(absPath, { cwd = ROOT } = {}) {
   try {
     execFileSync(resolveGitBin(), ['-c', 'safe.directory=*', 'check-ignore', '-q', absPath], {
       cwd,
@@ -245,7 +245,7 @@ export function isGitIgnored(absPath, { cwd = ROOT } = {}) {
  * `git add -f` / .gitignore 被改行两条路径都能把生成物写进版本树,而双份真相必然漂移。
  * 仓库外(如本机运行副本目录)构造上不可能入库,放行。
  */
-export function outputPathSafety(absPath) {
+function outputPathSafety(absPath) {
   const rel = relative(ROOT, absPath)
   if (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))) {
     const ignored = isGitIgnored(absPath)
@@ -255,7 +255,7 @@ export function outputPathSafety(absPath) {
   return 'outside-repo'
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const opts = { out: null, check: false, force: false, help: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -281,7 +281,7 @@ ${SURFACE_RULE}`,
   )
 }
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   let opts
   try {
     opts = parseArgs(argv)

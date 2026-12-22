@@ -40,9 +40,7 @@ import { eq, and, desc, sql } from 'drizzle-orm'
 // 类型定义
 // =============================================================================
 
-export type { InquiryStatus }
-
-export interface ServiceInquiry {
+interface ServiceInquiry {
   id: string
   name: string
   company: string | null

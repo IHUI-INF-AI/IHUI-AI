@@ -44,15 +44,15 @@ import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
-export const DEFAULT_LEDGER_REL = 'scripts/data/cross-end-allowed-diffs.json'
-export const EXPIRING_WINDOW_DAYS = 90
+const DEFAULT_LEDGER_REL = 'scripts/data/cross-end-allowed-diffs.json'
+const EXPIRING_WINDOW_DAYS = 90
 
 /**
  * 按判定面取账本正文。仓库内账本必须经 face-reader:
  * 默认 HEAD blob、`--staged` 索引 blob、`--worktree` 磁盘;取不到抛 Undetermined ⇒ exit 2,不记绿。
  * `--file=<路径>` 是显式外部输入(测试夹具/演练账本),才按盘读 —— 不冒充仓库内容,也不参与面选择。
  */
-export function readLedger(root, { file = null, face = 'head' } = {}) {
+function readLedger(root, { file = null, face = 'head' } = {}) {
   if (file) {
     const abs = resolve(file)
     const text = readWorktreeFile(dirname(abs), basename(abs))
@@ -79,21 +79,21 @@ export function readLedger(root, { file = null, face = 'head' } = {}) {
 }
 
 /** UTC 当日 ISO(与门 128 的到期判据同一口径;不用本地时区,避免跨时区机器读数漂移)。 */
-export function todayISO(now = new Date()) {
+function todayISO(now = new Date()) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
     .toISOString()
     .slice(0, 10)
 }
 
 /** 严格 YYYY-MM-DD + 真实日历日(2027-02-30 这类非法日期不得被字符串比较放行)。 */
-export function isValidISODate(s) {
+function isValidISODate(s) {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
   const d = new Date(`${s}T00:00:00Z`)
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s
 }
 
 /** 两个合法 ISO 日之间的整天数(to - from);非法入参返回 null。 */
-export function daysBetween(fromISO, toISO) {
+function daysBetween(fromISO, toISO) {
   if (!isValidISODate(fromISO) || !isValidISODate(toISO)) return null
   const ms = Date.parse(`${toISO}T00:00:00Z`) - Date.parse(`${fromISO}T00:00:00Z`)
   return Math.round(ms / 86400000)
@@ -103,7 +103,7 @@ export function daysBetween(fromISO, toISO) {
  * 单条裁决。返回值至少含 status / daysLeft / problems:
  * problems 非空且涉及 expires/owner 时一律 expired —— 缺字段不是"免检",是已到期。
  */
-export function classifyEntry(entry, today = todayISO()) {
+function classifyEntry(entry, today = todayISO()) {
   const problems = []
   const ownerMissing = typeof entry?.owner !== 'string' || !entry.owner.trim()
   const expiresMissing = typeof entry?.expires !== 'string' || !entry.expires.trim()
@@ -125,7 +125,7 @@ export function classifyEntry(entry, today = todayISO()) {
  * 判据只消费账本内容,行号只为人能点回去看;找不到(缺 component / 压缩成单行极端形态)给 null,
  * 报告里如实写 "?"。
  */
-export function locateEntryLines(raw, entries) {
+function locateEntryLines(raw, entries) {
   const out = []
   let cursor = 0
   for (const e of entries) {
@@ -147,7 +147,7 @@ export function locateEntryLines(raw, entries) {
 }
 
 /** 全账裁决:records 保持输入顺序(报告逐条点名要用原序)。 */
-export function analyzeLedger(raw, ledger, today = todayISO()) {
+function analyzeLedger(raw, ledger, today = todayISO()) {
   const entries = ledger?.entries
   if (!Array.isArray(entries))
     throw new Error('账本缺少 entries 数组(无法判定,不得按 0 条记绿)')
@@ -168,7 +168,7 @@ export function analyzeLedger(raw, ledger, today = todayISO()) {
   return { today, records, counts: countRecords(records) }
 }
 
-export function countRecords(records) {
+function countRecords(records) {
   const counts = {
     total: records.length,
     active: 0,
@@ -188,7 +188,7 @@ export function countRecords(records) {
 }
 
 /** 退出码唯一出口:expired 必红;expiring 只在非 --gate 档算态。 */
-export function exitCodeFor(counts, { gate = false } = {}) {
+function exitCodeFor(counts, { gate = false } = {}) {
   if (counts.expired > 0) return 1
   if (!gate && counts.expiring > 0) return 1
   return 0

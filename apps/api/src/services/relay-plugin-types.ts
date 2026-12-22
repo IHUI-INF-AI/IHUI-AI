@@ -3,7 +3,7 @@
  * 只放类型、可控拒绝异常、超时与 JSON 小工具，不碰文件系统与插件加载。
  */
 
-export type RelayMiddlewarePluginName = string
+type RelayMiddlewarePluginName = string
 
 /** 调用方 agent 信息（Magpie `ctx.caller`：{agent,name,via}），由入口从请求头解析并沿转发链传递。 */
 export interface RelayMiddlewareCaller {
@@ -128,17 +128,17 @@ export type RelayResponseHook = (
   ctx: RelayMiddlewareResponse,
 ) => void | Partial<RelayMiddlewareResponse> | Promise<void | Partial<RelayMiddlewareResponse>>
 
-export type RelayEventHook = (
+type RelayEventHook = (
   event: Record<string, unknown>,
   meta: RelayMiddlewareEventMeta,
 ) => void | Record<string, unknown> | null | Promise<void | Record<string, unknown> | null>
 
-export type RelayProviderHook = (
+type RelayProviderHook = (
   body: Record<string, unknown>,
   ctx: Record<string, unknown>,
 ) => void | Record<string, unknown> | Promise<void | Record<string, unknown>>
 
-export type RelayAccountHook = (
+type RelayAccountHook = (
   account: Record<string, unknown>,
   ctx: Record<string, unknown>,
 ) => void | { skip?: boolean; [key: string]: unknown } | Promise<void | { skip?: boolean; [key: string]: unknown }>

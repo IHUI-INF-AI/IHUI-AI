@@ -161,7 +161,7 @@ const DRIVE_ROOT = parse(ROOT).root
 export const LEGACY_ROOT = join(DRIVE_ROOT, 'DevEnv')
 export const NEW_ROOT = join(ROOT, '.DevEnv')
 /** 以下六常量 export 供镜像测试作构造面树键(与探测器所问路径逐字同形,§22c 零复制)。 */
-export const C_DRIVE = join(process.env.SystemDrive || 'C:', sep)
+const C_DRIVE = join(process.env.SystemDrive || 'C:', sep)
 export const SESSION_TMP = join(ROOT, '.ihui-agent', 'tmp')
 export const TMP_PROBE = join(DRIVE_ROOT, 'tmp-probe')
 export const GUARDIAN_LOG = join(ROOT, '.ihui-agent', 'state', 'git-guardian.log')
@@ -172,45 +172,45 @@ export const SEAL_SCRIPT = join(ROOT, 'scripts', 'seal-c-root-stray.mjs')
 export const QUIET_MINUTES = 60
 export const GUARDIAN_FRESH_MINUTES = 15
 /** 两探针目录的静默阈值:2026-10-29 起**只作信息面**(见头注判②),不再参与三态。 */
-export const SESSION_IDLE_MINUTES = 30
+const SESSION_IDLE_MINUTES = 30
 /** 判② 进程面:进程表派生超时。取不到 ⇒ undetermined(不猜「没人用」)。 */
-export const PROC_SCAN_TIMEOUT_MS = 20_000
+const PROC_SCAN_TIMEOUT_MS = 20_000
 /** 判② 锁面**单片**枚举预算。2026-10-29 曾读旧根 maxdepth 8 = 36,395 条目;2026-11-04 实测本机
  *  同口径 1,389,790 条目 / *.lock 1,452 个(重解析点 26,049 个跳过),11.6× 预算,全量需 192 秒
  *  —— 预算只是防跑飞护栏,超限按 unjudged 单列。8 层覆盖 backups/git/<repo>/refs/heads/*.lock
  *  这类搬迁会打断的瞬时锁。**自 2026-11-04 起预算按片计**:到片就落游标,下一轮从断点续扫
  *  (见头注「续扫式枚举」),但环未扫完前结论仍是 undetermined。 */
-export const LEGACY_LOCK_SCAN = { maxDepth: 8, entryBudget: 120_000 }
+const LEGACY_LOCK_SCAN = { maxDepth: 8, entryBudget: 120_000 }
 /** 判① 全树**单片**枚举预算:超过即截断 ⇒ 该子项标 unjudged(未见 ≠ 不存在)。2026-11-04 实测
  *  本机旧根全树 2,380,836 条目(重解析点 27,494 个全部跳过、零跟随 ⇒ 非重复计数),11.9× 预算;
  *  不抬高预算:全量走完实测 433 秒,每次 probe 都全量 lstat 属「调阈值消灭超限」。
  *  按片续扫同理:预算不抬,靠游标跨轮把覆盖率攒满。 */
 export const ENUM_BUDGET = 200000
 /** 续扫游标落盘路径(只存「扫到哪 + 已累计读到什么」,不存被扫内容)。 */
-export const SCAN_STATE_FILE = join(ROOT, '.ihui-agent', 'state', 'devenv-migrate-scan.json')
+const SCAN_STATE_FILE = join(ROOT, '.ihui-agent', 'state', 'devenv-migrate-scan.json')
 /** 续扫环的跨度上限 = 静默阈值:环跨超过它 ⇒ 盲区可能掩盖阈值内的写入,只能当进度、不能判静默。 */
-export const SCAN_CYCLE_MAX_SPAN_MINUTES = QUIET_MINUTES
+const SCAN_CYCLE_MAX_SPAN_MINUTES = QUIET_MINUTES
 /** 游标状态版本:形状一改就 +1,旧游标一律作废重开环(不许猜着续)。 */
 export const SCAN_STATE_VERSION = 1
 /** 判① 的「不限深度」用可序列化常量(Infinity 经 JSON 会变 null,续扫就对不上而白重开)。 */
-export const SCAN_DEPTH_UNBOUNDED = 1_000_000
+const SCAN_DEPTH_UNBOUNDED = 1_000_000
 /**
  * 显式登记面(2026-11-04):只登记「为什么它永远读不出」,不登记「允许它占用」。
  * 未登记读不出的行一律保持 fail-closed;登记过期自动回红;条目数与每条 maxRows 双上限防扩张。
  */
-export const EXEMPTIONS_FILE = join(ROOT, 'scripts', 'data', 'devenv-migrate-exemptions.json')
+const EXEMPTIONS_FILE = join(ROOT, 'scripts', 'data', 'devenv-migrate-exemptions.json')
 /**
  * 结构性限制台账(2026-11-04):只登记「结构上判不了」的归属,不登记「现在有人占用」。
  * 与豁免表相反:它**不抑制任何红**——条目齐全只多印一行「谁负责、何时复核」,
  * reviewBy 过期 / 条目非法 ⇒ 反而进 unjudged 点名回红(不许静默续期)。
  */
-export const KNOWN_LIMITS_FILE = join(ROOT, 'scripts', 'data', 'devenv-migrate-known-limits.json')
+const KNOWN_LIMITS_FILE = join(ROOT, 'scripts', 'data', 'devenv-migrate-known-limits.json')
 /** 登记表条目硬上限(超过 = 整表非法 ⇒ 回红),防止把它扩张成万能豁免面。 */
-export const EXEMPTIONS_MAX_ENTRIES = 24
+const EXEMPTIONS_MAX_ENTRIES = 24
 /** reviewBy 最远不得超过登记时刻 +90 天;到点未复核即自动回红,不许静默续期。 */
-export const EXEMPTION_MAX_REVIEW_DAYS = 90
+const EXEMPTION_MAX_REVIEW_DAYS = 90
 /** 依赖清单类 `*.lock`(Cargo/poetry/uv 等):非运行时锁,不当占用证据;其余无 pid 锁仍按占用。 */
-export const DEPENDENCY_LOCK_NAMES = new Set([
+const DEPENDENCY_LOCK_NAMES = new Set([
   'cargo.lock',
   'poetry.lock',
   'uv.lock',
@@ -248,7 +248,7 @@ export const APPLY_REPLACEMENTS = [
 
 /** 判定用只读 io 集;--apply 另需写面(全部经 io 注入,§22c 构造面可证 + 零写盘行为锁)。
  *  2026-10-28 补 export:guardian 巡检臂与镜像测试要拿同一份真实 io,禁另造第二份(§0.6)。 */
-export function defaultIO() {
+function defaultIO() {
   return {
     existsSync,
     lstatSync,
@@ -269,7 +269,7 @@ export function defaultIO() {
  * 只有拿到「上一完整环」基准时才给总轮数与剩余轮数估算,否则如实说「尚无基准」。
  * @param {ReturnType<typeof driveScan>['progress']} p
  */
-export function scanProgressText(p) {
+function scanProgressText(p) {
   const bits = [
     `本轮 ${p.scannedThisRound} 条`,
     `环内累计 ${p.scannedInCycle} 条`,
@@ -289,7 +289,7 @@ export function scanProgressText(p) {
  * 所以必须把空窗长度一并印出来 —— 复用不是「又扫了一遍」,盲区是实打实的空窗。
  * @param {ReturnType<typeof driveScan>['progress']} p
  */
-export function scanReuseText(p) {
+function scanReuseText(p) {
   const span = Number.isFinite(p.cycleSpanMinutes) ? p.cycleSpanMinutes : 0
   const age = Number.isFinite(p.reuseAgeMinutes) ? p.reuseAgeMinutes : 0
   return `复用在环:环起 ${span.toFixed(1)} 分钟前,环结束后 ${age.toFixed(1)} 分钟未复扫(跨度 ≤ 阈值 ${SCAN_CYCLE_MAX_SPAN_MINUTES} 分钟,盲区=该空窗)`
@@ -325,7 +325,7 @@ function newScanCycle(key, root, maxDepth, nowMs, makeAcc, lastComplete) {
  *          makeAcc:Function, onEntry:Function, onLink:(Function|undefined), onUnreadable:(Function|undefined)
  *          }} cfg
  */
-export function driveScan(io, cfg) {
+function driveScan(io, cfg) {
   const { key, root, maxDepth, nowMs, makeAcc, onEntry, onLink, onUnreadable } = cfg
   const budget = Math.max(1, Number(cfg.budget) || 1)
   const prev = cfg.prev
@@ -485,7 +485,7 @@ function persistableScanState(state) {
  * @param {{budget?:number, resume?:{state:object|null, save?:Function, why?:string}}} [opts]
  * @returns {{kind:'absent'|'ok'|'undetermined', quietMinutes:(number|null), truncated:boolean, junctions:number, why:(string|undefined), entries:(number|undefined)}}}
  */
-export function latestWrite(io, dir, now, opts = {}) {
+function latestWrite(io, dir, now, opts = {}) {
   let st
   try {
     st = io.lstatSync(dir)
@@ -588,7 +588,7 @@ export function latestWrite(io, dir, now, opts = {}) {
  * @param {number} now
  * @returns {{state:'alive'|'undetermined', lastIso:(string|null), ageMinutes:(number|null), why:(string|undefined)}}
  */
-export function guardianTickAlive(io, now) {
+function guardianTickAlive(io, now) {
   let text
   try {
     text = io.readFileSync(GUARDIAN_LOG, 'utf8')
@@ -665,7 +665,7 @@ function normPath(p) {
  * @param {string} [root]
  * @returns {boolean}
  */
-export function withinRoot(candidate, root = LEGACY_ROOT) {
+function withinRoot(candidate, root = LEGACY_ROOT) {
   const c = normPath(candidate)
   const r = normPath(root)
   if (!c || !r) return false
@@ -680,7 +680,7 @@ export function withinRoot(candidate, root = LEGACY_ROOT) {
  * @param {string} [root]
  * @returns {boolean}
  */
-export function commandMentionsRoot(cmdline, root = LEGACY_ROOT) {
+function commandMentionsRoot(cmdline, root = LEGACY_ROOT) {
   const text = normPath(cmdline)
   const r = normPath(root)
   if (!text || !r) return false
@@ -696,7 +696,7 @@ export function commandMentionsRoot(cmdline, root = LEGACY_ROOT) {
 /** 进程表取数命令(只在本机 probe 时派生一次;不写盘根、不引凭据)。
  *  2026-11-04 增 Name/SessionId:登记面要按「进程名 + 会话」稳定定位受保护进程
  *  (它们的 CommandLine/ExecutablePath 恒为 null,只有名字与会话可读),禁登记裸 pid。 */
-export const PROCESS_TABLE_PS =
+const PROCESS_TABLE_PS =
   'Get-CimInstance Win32_Process | Select-Object ProcessId,Name,SessionId,CommandLine,ExecutablePath | ConvertTo-Json -Compress'
 
 /**
@@ -709,7 +709,7 @@ export const PROCESS_TABLE_PS =
  * @param {unknown} stdout
  * @returns {Array<{pid:number, name:string, sessionId:(number|null), cmdline:string, exePath:string}>}
  */
-export function parseProcessTable(stdout) {
+function parseProcessTable(stdout) {
   const text = String(stdout === null || stdout === undefined ? '' : stdout).trim()
   if (!text) throw new Error('进程表输出为空')
   let data
@@ -739,7 +739,7 @@ export function parseProcessTable(stdout) {
  * @param {{pwshBin?:string, timeout?:number}} [opts]
  * @returns {Array<{pid:number, cmdline:string, exePath:string}>}
  */
-export function defaultProcessTable(io = defaultIO(), opts = {}) {
+function defaultProcessTable(io = defaultIO(), opts = {}) {
   const pwshBin = opts.pwshBin || process.env.IHUI_PWSH_BIN || 'pwsh'
   const timeout = opts.timeout || PROC_SCAN_TIMEOUT_MS
   const r = io.spawnSync(pwshBin, ['-NoProfile', '-NonInteractive', '-Command', PROCESS_TABLE_PS], {
@@ -762,7 +762,7 @@ export function defaultProcessTable(io = defaultIO(), opts = {}) {
  * @param {unknown} text
  * @returns {number|null}
  */
-export function pidFromLockText(text) {
+function pidFromLockText(text) {
   const t = String(text === null || text === undefined ? '' : text)
   const m = t.match(/"pid"\s*:\s*(\d+)/) || t.match(/\bpid\s*[=:]\s*["']?(\d+)/i) || t.match(/^\s*(\d+)\s*$/)
   if (!m) return null
@@ -771,7 +771,7 @@ export function pidFromLockText(text) {
 }
 
 /** 默认 pid 存活判定。EPERM = 进程在但无权限查询,仍算活(方向:多等一轮)。 */
-export function defaultPidAlive(pid) {
+function defaultPidAlive(pid) {
   try {
     process.kill(pid, 0)
     return true
@@ -824,7 +824,7 @@ function relUnderLegacy(p) {
  * @param {{readFile?:Function, now?:number, path?:string, maxEntries?:number}} [opts]
  * @returns {{kind:'absent'|'ok'|'invalid', entries:Array<Object>, rejected:Array<{identity:string, why:string}>, why:(string|undefined)}}
  */
-export function loadDevenvMigrateExemptions({
+function loadDevenvMigrateExemptions({
   readFile = (p) => readFileSync(p, 'utf8'),
   now = Date.now(),
   path = EXEMPTIONS_FILE,
@@ -953,7 +953,6 @@ export function loadDevenvMigrateKnownLimits({
   return { kind: 'ok', entries, rejected, why: undefined }
 }
 
-
 /**
  * 旧根锁面:有界、不穿重解析点地找 `*.lock`,逐个判持有 pid 是否还活着。
  * 口径:活 pid ⇒ live(占用);pid 读不出 ⇒ live(不确定即视为占用,方向=多等一轮);
@@ -969,7 +968,7 @@ export function loadDevenvMigrateKnownLimits({
  *          resume?:{state:object|null, save?:Function, why?:string}}} [opts]
  * @returns {{kind:'ok'|'undetermined', scanned:number, locks:number, live:Array<{path:string,pid:(number|null),why:string}>, stale:Array<{path:string,pid:number}>, nonRuntime:Array<{path:string,why:string}>, truncated:boolean, unreadable:string[], why:(string|undefined)}}}
  */
-export function scanLegacyLocks(io, root, opts = {}) {
+function scanLegacyLocks(io, root, opts = {}) {
   const maxDepth = opts.maxDepth ?? LEGACY_LOCK_SCAN.maxDepth
   const entryBudget = opts.entryBudget ?? LEGACY_LOCK_SCAN.entryBudget
   const pidAlive = opts.pidAlive ?? defaultPidAlive
@@ -1077,7 +1076,7 @@ export function scanLegacyLocks(io, root, opts = {}) {
  * @param {{listProcesses?:Function, pidAlive?:Function, lockScan?:Object, exemptions?:Object}} [opts]
  * @returns {{state:'idle'|'busy'|'undetermined', reasons:string[], facts:{processes:Object, locks:Object, exemptions:Object, blockedExemptions:string[]}}}
  */
-export function legacyActiveUse(io, opts = {}) {
+function legacyActiveUse(io, opts = {}) {
   const listProcesses = opts.listProcesses || (() => defaultProcessTable(io))
   const pidAlive = opts.pidAlive || defaultPidAlive
   const lockScan = opts.lockScan || {}
@@ -1239,7 +1238,7 @@ export function legacyActiveUse(io, opts = {}) {
  * @param {{activeUse:Object, sessionTmp:Object, tmpProbe:Object}} facts
  * @returns {string[]}
  */
-export function activityNotes(facts) {
+function activityNotes(facts) {
   const a = facts.activeUse
   const p = a.facts.processes
   const l = a.facts.locks
@@ -1309,7 +1308,7 @@ export function activityNotes(facts) {
  * @param {{listProcesses?:Function, pidAlive?:Function, lockScan?:Object, exemptions?:Object, scanStore?:Object}} [activity] 判② 注入面(测试用)
  * @returns {{state:'window'|'pending'|'undetermined', reasons:string[], unjudged:string[], facts:Object}}
  */
-export function probeQuietWindow(io, now = Date.now(), activity = {}) {
+function probeQuietWindow(io, now = Date.now(), activity = {}) {
   const exemptions =
     activity.exemptions && typeof activity.exemptions === 'object'
       ? activity.exemptions
@@ -1465,7 +1464,7 @@ function homeJunctionStates(io) {
  * @param {{lstatSync:Function, readdirSync:Function, readFileSync:Function, readlinkSync:Function}} io
  * @returns {Array<{id:number, title:string, state:'done'|'todo'|'apply-gate', evidence:string}>}
  */
-export function assessSteps(io) {
+function assessSteps(io) {
   const now = Date.now()
   const steps = []
 
@@ -1578,7 +1577,7 @@ export function assessSteps(io) {
  * @param {{state:string, reasons:string[]}} probe
  * @returns {string[]}
  */
-export function planSteps(assessed, probe) {
+function planSteps(assessed, probe) {
   const lines = []
   const unjudged = probe.unjudged && probe.unjudged.length ? `;未判定子项:${probe.unjudged.join(' ; ')}` : ''
   lines.push(`静默窗口:${probe.state}${probe.reasons.length ? `(${probe.reasons.join(' ; ')})` : ''}${unjudged}`)
@@ -1601,7 +1600,7 @@ export function planSteps(assessed, probe) {
  * @param {{state:string, reasons:string[]}} probeResult
  * @returns {{refused:boolean, reason:(string|undefined), rows:Array<{step:number, ok:boolean, note:string}>, verified:boolean}}
  */
-export function applyMigration(io, probeResult) {
+function applyMigration(io, probeResult) {
   if (probeResult.state !== 'window')
     return {
       refused: true,
@@ -1916,18 +1915,18 @@ export const PATROL_INTERVAL_MS = Number(process.env.IHUI_DEVENV_MIGRATE_ARM_INT
  * 仍在 SCAN_CYCLE_MAX_SPAN_MINUTES=60 之内(留两轮滑移余量:15 轮 × 4 分钟 + 末轮 ≈ 57 分钟仍 ≤ 60)。
  * 只动本臂自己的节流,不改守护轮与任何其它巡检项的 tick 文件 ⇒ 其余门节奏不变(见报告「延迟上限」)。
  */
-export const DENSE_PATROL_INTERVAL_MS = Number(
+const DENSE_PATROL_INTERVAL_MS = Number(
   process.env.IHUI_DEVENV_MIGRATE_ARM_DENSE_INTERVAL_MS || 4 * 60 * 1000,
 )
 /** 连续加密上限:到点必须回落原节拍并报警,且**本环不再加密**(环闭合/重开后重新计数),防卡死的环把巡检永久拖进高频。 */
-export const DENSE_MAX_HOLD_MS = Number(process.env.IHUI_DEVENV_MIGRATE_ARM_DENSE_MAX_MS || 2 * 60 * 60 * 1000)
+const DENSE_MAX_HOLD_MS = Number(process.env.IHUI_DEVENV_MIGRATE_ARM_DENSE_MAX_MS || 2 * 60 * 60 * 1000)
 /** 守护计划任务的实际 tick(2 分钟一轮):加密粒度不得低于它,否则算出来的 due 也跑不起来。 */
-export const GUARDIAN_TICK_MS = 2 * 60 * 1000
+const GUARDIAN_TICK_MS = 2 * 60 * 1000
 /** 加密态落盘(只存「从哪一刻开始加密 / 哪一环 / 哪一环已触顶」,不存被扫内容)。 */
-export const ARM_DENSE_STATE = join(ROOT, '.ihui-agent', 'state', 'devenv-migrate-arm-dense.json')
+const ARM_DENSE_STATE = join(ROOT, '.ihui-agent', 'state', 'devenv-migrate-arm-dense.json')
 
 /** 节流判定(纯函数):取不到戳 ⇒ 视为**该跑了**(与 archiveGcArmDue 同一条失效方向)。 */
-export function devenvArmDue(nowMs, tickMs, intervalMs = PATROL_INTERVAL_MS) {
+function devenvArmDue(nowMs, tickMs, intervalMs = PATROL_INTERVAL_MS) {
   if (!Number.isFinite(tickMs)) return true
   return nowMs - tickMs >= intervalMs
 }
@@ -1948,7 +1947,7 @@ const SCAN_FACE_SPECS = [
  *            estimatedRoundsRemaining:(number|null), remainingUnknown:boolean,
  *            cycleStartedAt:(number|null), signature:string, why:string}}
  */
-export function scanCycleFacts(scanStore) {
+function scanCycleFacts(scanStore) {
   const faces = []
   for (const spec of SCAN_FACE_SPECS) {
     let loaded
@@ -2006,7 +2005,7 @@ export function scanCycleFacts(scanStore) {
  * 加密态读取(只读;坏账不致命 —— 当作「未加密」,下一次运行会重写)。
  * @param {{readFile?:Function, path?:string}} [opts]
  */
-export function readArmDenseState({ readFile = (p) => readFileSync(p, 'utf8'), path = ARM_DENSE_STATE } = {}) {
+function readArmDenseState({ readFile = (p) => readFileSync(p, 'utf8'), path = ARM_DENSE_STATE } = {}) {
   const empty = { v: 1, denseStartedAt: null, cycleSignature: null, suppressedFor: null, why: undefined }
   let text
   try {
@@ -2037,7 +2036,7 @@ export function readArmDenseState({ readFile = (p) => readFileSync(p, 'utf8'), p
  * @param {{now:number, tickMs:number, scan:ReturnType<typeof scanCycleFacts>, denseState:object,
  *          baseIntervalMs?:number, denseIntervalMs?:number, maxHoldMs?:number}} cfg
  */
-export function armCadenceDecision(cfg) {
+function armCadenceDecision(cfg) {
   const {
     now,
     tickMs,
@@ -2115,7 +2114,7 @@ export function armCadenceDecision(cfg) {
  * @param {{scan:object, dense:boolean, denseStartedAt:number|null, now:number,
  *          denseIntervalMs?:number, maxHoldMs?:number, reason?:string}} cfg
  */
-export function armDensityText(cfg) {
+function armDensityText(cfg) {
   const {
     scan,
     dense,
@@ -2148,7 +2147,7 @@ export function armDensityText(cfg) {
  * 读到布尔 ⇒ {ok:true, enabled};读不到/坏形 ⇒ {ok:false, why}(未判定,不是「已关」)。
  * 只有明写 enabled=true 才可能动作。
  */
-export function loadDevenvMigrateArm({
+function loadDevenvMigrateArm({
   configPath = ARM_CONFIG,
   readFile = (p) => readFileSync(p, 'utf8'),
   exists = existsSync,
@@ -3034,7 +3033,6 @@ function selfTest() {
       results.every((r) => r.cadence.intervalMs === DENSE_PATROL_INTERVAL_MS)
     )
   })())
-
 
   // ── 形状锁(§22c 先例:re-home 装车锁)──
   const SRC = readFileSync(fileURLToPath(import.meta.url), 'utf8')

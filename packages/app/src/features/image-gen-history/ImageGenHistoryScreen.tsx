@@ -24,7 +24,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { badgeTextStyle, badgeBox, cardSurface, AppImage, Refreshable } from '@ihui/ui-native'
 /** 生图任务状态(对齐 @ihui/api-client AigcTask['status']) */
-export type ImageGenTaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
+type ImageGenTaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
 /**
  * 历史/收藏统一网格渲染项(对应原 RN GridItem):
@@ -32,7 +32,7 @@ export type ImageGenTaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
  * - coverUrl 已由端侧 resolveFileUrl 解析,空串渲染文字占位
  * - timeText 由端侧按当前 locale 预格式化(共享层不做 Intl/时区处理)
  */
-export interface ImageGenHistoryGridItem {
+interface ImageGenHistoryGridItem {
   id: string
   coverUrl: string
   prompt: string
@@ -41,13 +41,13 @@ export interface ImageGenHistoryGridItem {
 }
 
 /** 双 Tab 键:history=生成历史 / favorites=收藏 */
-export type ImageGenHistoryTab = 'history' | 'favorites'
+type ImageGenHistoryTab = 'history' | 'favorites'
 
 /**
  * ImageGenHistoryScreen 图像生成历史/收藏(共享层)props 契约。
  * 平台无关:API(getAigcTasks / fetchApi favorites)、分页、Alert、导航由端侧 wrapper 注入。
  */
-export interface ImageGenHistoryScreenProps {
+interface ImageGenHistoryScreenProps {
   t: TFunction
   /** 当前 Tab(wrapper 切换时清空数据并置 loading) */
   tab: ImageGenHistoryTab

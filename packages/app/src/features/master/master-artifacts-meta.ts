@@ -46,4 +46,4 @@ function formatArtifactTime(iso: string): string {
   }
 }
 
-export { KIND_KEYS, formatArtifactTime, kindLabel }
+export { formatArtifactTime, kindLabel }

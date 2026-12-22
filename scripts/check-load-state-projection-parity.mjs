@@ -86,10 +86,10 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 本门在 runner 条目里注册的应急跳过名(现值以 scripts/guardian-runner.mjs 为准)。 */
-export const SELF_SKIP = 'HUSKY_SKIP_LOAD_STATE_PROJECTION_PARITY'
+const SELF_SKIP = 'HUSKY_SKIP_LOAD_STATE_PROJECTION_PARITY'
 
 /** LV2 的被审模块清单:五族 + 各自的族形(键集判据按族分档,不是按模块逐个写死)。 */
-export const FAMILIES = [
+const FAMILIES = [
   {
     module: 'ab_test_tracker',
     kind: 'singleton',
@@ -128,22 +128,22 @@ export const FAMILIES = [
 ]
 
 /** LV1 的唯一允许文件 + 扫描面(与服务目录同形;见头注「覆盖边界」)。 */
-export const LIFECYCLE_FILE = 'apps/ai-service/app/services/_load_lifecycle.py'
-export const SCAN_PREFIX = 'apps/ai-service/app/services'
-export const SCAN_EXT = '.py'
+const LIFECYCLE_FILE = 'apps/ai-service/app/services/_load_lifecycle.py'
+const SCAN_PREFIX = 'apps/ai-service/app/services'
+const SCAN_EXT = '.py'
 
 /** 四档字面量(判据引用的是**字面量形态**,不是标识符 —— `llm_retry_backoff` 那类参数名不是档位)。 */
-export const TIER_LITERALS = ['never_tried', 'retry_backoff', 'gave_up']
+const TIER_LITERALS = ['never_tried', 'retry_backoff', 'gave_up']
 
 /** LV2 的共享出口锚点(改名必须与被审面同笔,否则判"解析不到" ⇒ 未判定,不猜)。 */
-export const SHARED_EXITS = ['state_label', '_load_state_label']
+const SHARED_EXITS = ['state_label', '_load_state_label']
 
 /**
  * 共享出口的**调用形态**正则。只认 `state_label(` / `_load_state_label(` / `.state_label(`,
  * 不认"名字出现在体内" —— 守门 151 SV4③ 已经吃过这一课:docstring 里逐字写着出口名字
  * 而体内并不接,按"提到"判就完全绿灯。这里进一步只认**括号紧邻**的调用形态。
  */
-export const SHARED_EXIT_CALL_RE = /(?:\bstate_label|_load_state_label|\.\s*state_label)[ \t]*\(/
+const SHARED_EXIT_CALL_RE = /(?:\bstate_label|_load_state_label|\.\s*state_label)[ \t]*\(/
 
 // ── 遮罩层(Python 语义;等长、保留换行,命中可回映射原文行号) ──────────────
 
@@ -160,7 +160,7 @@ export const SHARED_EXIT_CALL_RE = /(?:\bstate_label|_load_state_label|\.\s*stat
  * 词法仍走仓内那台分词器(`maskedSpans`)做普通字符串/注释的区间识别,本函数只补
  * Python 三引号这一档 —— 分词器不许出现第二台。
  */
-export function maskPyNarrative(src) {
+function maskPyNarrative(src) {
   if (typeof src !== 'string') return ''
   const s = src.replace(/\r\n/g, '\n')
   const out = s.split('')
@@ -208,7 +208,7 @@ export function maskPyNarrative(src) {
  * LV1 单文件判定(纯函数):面内出现任一四档**字面量** ⇒ 该文件持有第二份词汇。
  * @returns {{hits: Array<{tier:string,line:number}>}}
  */
-export function judgeTierLiterals(rawSrc) {
+function judgeTierLiterals(rawSrc) {
   const s = rawSrc.replace(/\r\n/g, '\n')
   const face = maskPyNarrative(s)
   const hits = []
@@ -227,7 +227,7 @@ export function judgeTierLiterals(rawSrc) {
  * LV1 聚合(纯函数):持有字面量的文件集必须**恰为** `{_load_lifecycle.py}`。
  * 零命中与多命中都不记绿:零命中说明四档被改名/搬走(本门失明),多命中即散落。
  */
-export function judgeTierScatter(candidates) {
+function judgeTierScatter(candidates) {
   const violations = []
   const holders = []
   for (const c of candidates) {
@@ -256,7 +256,7 @@ export function judgeTierScatter(candidates) {
 // ── LV2:投影键集与共享出口对账 ───────────────────────────────────────────
 
 /** 取某个 Python 函数的函数体(按缩进);解析不到返回 null(改名/搬家 ⇒ 上层判未判定)。 */
-export function pythonFunctionBody(src, fnName) {
+function pythonFunctionBody(src, fnName) {
   const s = src.replace(/\r\n/g, '\n')
   const lines = s.split('\n')
   const head = new RegExp(`^[ \\t]*(?:async[ \\t]+)?def[ \\t]+${fnName}[ \\t]*[(]`)
@@ -294,7 +294,7 @@ function structureFace(src) {
 }
 
 /** `return {...}` 那一段字典的原文;配平不到 ⇒ null(上层判未判定)。 */
-export function returnedDictLiteral(bodySrc) {
+function returnedDictLiteral(bodySrc) {
   const face = structureFace(bodySrc)
   const m = /\breturn[ \t\r\n]*\{/.exec(face)
   if (!m) return null
@@ -321,7 +321,7 @@ export function returnedDictLiteral(bodySrc) {
  * (`loaded` / `allKeysLoaded` 相继消失,而门把"少键"读成"未判定")——
  * 一道门因为读了散文而对自己要判的东西半盲,比不遮更坏。
  */
-export function dictTopKeys(dictSrc) {
+function dictTopKeys(dictSrc) {
   const face = maskPyNarrative(dictSrc)
   const keys = []
   let depth = 0
@@ -375,7 +375,7 @@ export function dictTopKeys(dictSrc) {
  * 找一把被自己抹掉的尺子(实测:真仓五族一律返回 null,五族全落"未判定")。
  * 配平也走同一个遮罩面(串里的 `(` / `,` 不参与计数),取值从**原文**切,内容逐字保留。
  */
-export function dictValueExpr(dictSrc, key) {
+function dictValueExpr(dictSrc, key) {
   const face = maskPyNarrative(dictSrc)
   const km = new RegExp(`(['"])${key}\\1[ \t]*:`).exec(face)
   if (!km) return null
@@ -414,7 +414,7 @@ const IDENT_RE = /[A-Za-z_][A-Za-z0-9_]*/g
  * 三态由返回的 `why` 区分:`call` 合规 / `literal` 硬编码字面量(红) /
  * `unresolved` 追不到底(未判定,不记绿也不冒红)。
  */
-export function resolveSharedExit(bodySrc, expr, opts = {}) {
+function resolveSharedExit(bodySrc, expr, opts = {}) {
   const table = opts.assignments ?? localAssignments(bodySrc)
   const depth = opts.depth ?? 6
   const seen = opts.seen ?? new Set()
@@ -449,7 +449,7 @@ export function resolveSharedExit(bodySrc, expr, opts = {}) {
  * @param {{module:string,kind:string,required:string[]}} fam
  * @param {string} src 被审面原文
  */
-export function judgeModule(fam, src) {
+function judgeModule(fam, src) {
   const violations = []
   const undetermined = []
   const file = `${SCAN_PREFIX}/${fam.module}.py`
@@ -509,7 +509,7 @@ export function judgeModule(fam, src) {
 }
 
 /** LV2 聚合(纯函数):五族逐族判定。 */
-export function judgeFamilies(familyInputs) {
+function judgeFamilies(familyInputs) {
   const violations = []
   const undetermined = []
   const report = []
@@ -560,7 +560,7 @@ function grepCandidates(root, face) {
     .filter((p) => p.length > 0 && p.startsWith(SCAN_PREFIX) && p.endsWith(SCAN_EXT))
 }
 
-export function runAudit({ root = ROOT, face } = {}) {
+function runAudit({ root = ROOT, face } = {}) {
   const sel = face ? { face, error: null } : selectFace({ staged: false, worktree: false, def: 'head' })
   if (sel.error) throw new Undetermined(sel.error)
 
@@ -623,7 +623,6 @@ const T = TIER_LITERALS
 const FIX_SINGLETON_OK = `
 from ._load_lifecycle import state_label as _load_state_label
 
-
 class Svc:
     def __init__(self):
         self._loaded = False
@@ -660,7 +659,6 @@ class Svc:
 `
 const FIX_PERKEY_OK = `
 from ._load_lifecycle import LoadRecord, STATE_NEVER_TRIED, state_label as _load_state_label
-
 
 class Pk:
     def get_status(self) -> dict:

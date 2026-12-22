@@ -19,7 +19,7 @@
 // 靠 rc 判 = 把"假凭证"当真的收下。
 
 /** sha256 十六进制(64 位)。载荷里只承诺这一个值。 */
-export const TSA_PAYLOAD_VERSION = 1
+const TSA_PAYLOAD_VERSION = 1
 
 /** TSA 端点:三个都实测可达;按序尝试,全都失败才判未判定。 */
 export const TSA_ENDPOINTS = [
@@ -121,12 +121,4 @@ export function summarizeVerification(rows) {
   return { state, total: list.length, ok, failed, undetermined, reason: `${ok} 通过 / ${failed} 不过 / ${undetermined} 未判定` }
 }
 
-export const __test__ = {
-  tsaPayloadOf,
-  tsaPayloadBytes,
-  tsaBaseNameOf,
-  parseTsReplyText,
-  judgeVerifyOutput,
-  summarizeVerification,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

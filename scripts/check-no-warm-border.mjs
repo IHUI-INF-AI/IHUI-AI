@@ -135,14 +135,14 @@ const RN_PLUGIN_RE = /^apps\/mobile-rn\/plugins\/.*\.cjs$/
  * 暖色 = 橙 / 琥珀 / 黄:R>G>B 且两级差都够宽。
  * 刻意不判红(G≈B)、粉(B>G)、紫(R<B)、白/灰(差为 0)。
  */
-export function isWarmRgb(r, g, b) {
+function isWarmRgb(r, g, b) {
   if (![r, g, b].every((n) => Number.isFinite(n) && n >= 0 && n <= 255)) return false
   if (r < 90) return false // 太暗的暖色读成深棕,不是"橙色描边"
   return r > g + 25 && g > b + 20
 }
 
 /** #RGB / #RRGGBB / #RRGGBBAA → [r,g,b];解不出返回 null(不猜色)。 */
-export function parseHexRgb(hex) {
+function parseHexRgb(hex) {
   const h = String(hex).replace(/^#/, '')
   if (!/^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(h)) return null
   const s = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.slice(0, 6)
@@ -180,7 +180,7 @@ const TW_FOCUS_VARIANT = /^(?:(?:group|peer)-)?focus(?:-(?:within|visible|group)
  * 按 `:` 切段线性判定。**不得**改回一条带 `(?:…*:)*` 的正则:嵌套量词在长 class 串上灾难性
  * 回溯,实测把全量档从秒级拖到 7 分钟跑不完(判据慢到没人肯跑 = 等同于没有判据)。
  */
-export function warmFocusClassOf(token) {
+function warmFocusClassOf(token) {
   const t = String(token).trim()
   if (!t.includes(':')) return null
   const parts = t.split(':')
@@ -213,7 +213,7 @@ const BARE_WARM_BORDER_CLASS =
  * 两条收窄都是为了不造假阳:只认容器开标签,且向上最多 2 行 —— 再远就是兄弟元素
  * (checkin 页距离 6/12 行那两处暖色徽章实测无关,放宽射程当场误咬)。
  */
-export function scanWarmInputChrome(cleanText) {
+function scanWarmInputChrome(cleanText) {
   const lines = String(cleanText).split('\n')
   const hits = []
   for (let i = 0; i < lines.length; i++) {
@@ -248,7 +248,7 @@ const CSS_FOCUS_PSEUDO_RE = /:focus(?:-within|-visible)?\b/
  * 返回 [[startInclusive, endExclusive), …];区间不含大括号本身。
  * **只对样式文件调用** —— 拿它扫 TS 源码会把每个 `{}` 当 CSS 块,又慢又是误判源。
  */
-export function focusRuleRanges(cleanText) {
+function focusRuleRanges(cleanText) {
   const t = String(cleanText)
   const out = []
   const re = /([^{}]+)\{([^{}]*)\}/g
@@ -267,7 +267,7 @@ export function focusRuleRanges(cleanText) {
  * 而它们的描边若写成暖色,只判聚焦态的 W1-css 结构上看不见 —— 盲区补在判据里,不等出事。
  * 现读存量 0(该审计逐条比过 7 处样式文件常驻暖描边,落点全是会员卡/按钮/色条/投影)。
  */
-export function inputRuleRanges(cleanText) {
+function inputRuleRanges(cleanText) {
   const t = String(cleanText)
   const out = []
   const re = /([^{}]+)\{([^{}]*)\}/g
@@ -294,7 +294,7 @@ function hasFocusSignal(line) {
  * (`border-amber-500/30` + `bg-amber-500/10` + `text-amber-700` 成套),HEAD 面实测 100+ 处,
  * 把它们算成本门缺陷就是 §12e 禁的恒红门,且"改光它们"是重新设计而不是修 bug。
  */
-export function scanWarmBorderText(text, { css = false } = {}) {
+function scanWarmBorderText(text, { css = false } = {}) {
   const clean = maskComments(String(text))
   const hits = []
   if (css) {
@@ -345,12 +345,12 @@ const NATIVE_TEXTFIELD_RE =
  * 而本门必须遮它 —— 修复件 `rn_edit_text_material.xml` 的头注正是要写明"不得再引用
  * `abc_textfield_activated_mtrl_alpha`",不遮注释就等于自己咬自己(横向口径:注释里的举例不算实现)。
  */
-export function maskXmlComments(text) {
+function maskXmlComments(text) {
   return String(text).replace(/<!--[\s\S]*?(?:-->|$)/g, (m) => m.replace(/[^\n]/g, ' '))
 }
 
 /** 对一份 res xml 跑 W2。 */
-export function scanNativeTextfieldText(text) {
+function scanNativeTextfieldText(text) {
   const hits = []
   maskXmlComments(text)
     .split('\n')
@@ -367,7 +367,7 @@ export function scanNativeTextfieldText(text) {
  * 四条腿:① 不得再引用原生 textfield 9-patch;② 必须生成恒透明件;
  * ③ 两个强调色属性必须显式钉;④ 被钉的墨值必须中性,且明暗两档都得在(只写一档 ⇒ 暗档回落系统色)。
  */
-export function auditPluginChromeSource(text) {
+function auditPluginChromeSource(text) {
   const src = String(text)
   const hits = []
   const lineOf = (idx) => {
@@ -439,7 +439,7 @@ export function auditPluginChromeSet(entries) {
  * @param rels 射程内 plugin 路径
  * @param ignoredMap check-ignore -v 解析出的 pathname → 生效规则串
  */
-export function auditPluginTrackable(rels, ignoredMap) {
+function auditPluginTrackable(rels, ignoredMap) {
   const hits = []
   for (const rel of rels) {
     const rule = ignoredMap.get(rel)
@@ -457,7 +457,7 @@ export function auditPluginTrackable(rels, ignoredMap) {
 }
 
 /** 解析 `git check-ignore -v` 输出 → Map<pathname, "source:LINE:pattern">。 */
-export function parseCheckIgnoreLines(out) {
+function parseCheckIgnoreLines(out) {
   const map = new Map()
   for (const line of String(out ?? '').split('\n')) {
     const t = line.trim()
@@ -470,7 +470,7 @@ export function parseCheckIgnoreLines(out) {
 }
 
 /** 解析 values 各限定符档的 colors.xml → Map<name, value>。 */
-export function parseAndroidColorsXml(text) {
+function parseAndroidColorsXml(text) {
   const out = new Map()
   for (const m of String(text).matchAll(/<color\s+name="([^"]+)"\s*>\s*([^<]+?)\s*<\/color>/g)) {
     out.set(m[1], m[2].trim())
@@ -479,7 +479,7 @@ export function parseAndroidColorsXml(text) {
 }
 
 /** 中性(灰阶,含带 alpha 的灰阶/透明)⇒ 可作强调色;含色相 ⇒ 不可。 */
-export function isNeutralArgb(value) {
+function isNeutralArgb(value) {
   const v = String(value).trim()
   if (/^@(?:android:)?color\/transparent$/i.test(v)) return true
   if (/^#[0-9a-fA-F]{8}$/.test(v)) return isNeutralArgb(`#${v.slice(3)}`) // 剥 2 位 alpha('#AARRGGBB'→'#RRGGBB')
@@ -498,7 +498,7 @@ const ACCENT_ATTRS = ['colorAccent', 'colorControlActivated']
  * @param colorsAvailable colors.xml 是否真的取到了;false ⇒ 返回 W3-undetermined 条目(不判绿)
  * @returns 命中数组;文件里没有 *AppTheme* ⇒ null(不在射程)
  */
-export function scanAndroidThemeText(stylesText, colorsMap, colorsAvailable = true) {
+function scanAndroidThemeText(stylesText, colorsMap, colorsAvailable = true) {
   const text = maskXmlComments(stylesText)
   const hits = []
   const styleRe = /<style\b[^>]*?name="([^"]*AppTheme[^"]*)"[^>]*?(?:\/>|>([\s\S]*?)<\/style>)/gi
@@ -553,7 +553,7 @@ export function scanAndroidThemeText(stylesText, colorsMap, colorsAvailable = tr
 }
 
 /** 一份 styles.xml 需要哪些 colors.xml 作为输入(同面预取用)。 */
-export function colorsInputsOf(stylesRel) {
+function colorsInputsOf(stylesRel) {
   const m = /^(apps\/[^/]+\/android\/app\/src\/([^/]+)\/res)\/(values[^/]*)\/styles\.xml$/.exec(stylesRel)
   if (!m) return []
   const [, resRoot] = m
@@ -563,7 +563,7 @@ export function colorsInputsOf(stylesRel) {
 }
 
 /** 豁免台账形状判据:坏 ⇒ error(调用方必须 exit 2,不得当"无豁免"继续)。 */
-export function loadExemptions(raw) {
+function loadExemptions(raw) {
   if (typeof raw !== 'string') return { rows: [], error: '台账读不到' }
   let parsed
   try {
@@ -576,7 +576,7 @@ export function loadExemptions(raw) {
 }
 
 /** 命中所属判据族(W1-css/W1-tw/W1-rn 都算 W1)。 */
-export function ruleFamily(rule) {
+function ruleFamily(rule) {
   return String(rule).startsWith('W1') ? 'W1' : String(rule)
 }
 
@@ -584,7 +584,7 @@ export function ruleFamily(rule) {
  * 套具名到期台账。未到期 ⇒ 摘除;到期 / until 不可解析 ⇒ 回队列并点名(§0.7"验过才免"会到期)。
  * @param hits [{file, rule, ...}]
  */
-export function applyExemptions(hits, rows, now = new Date()) {
+function applyExemptions(hits, rows, now = new Date()) {
   const kept = []
   const expiredOrBroken = []
   for (const h of hits) {
@@ -611,7 +611,7 @@ export function applyExemptions(hits, rows, now = new Date()) {
  * @param current Map<rel, hits[]> 被审面
  * @param headCounts Map<rel, number>
  */
-export function ratchetDiff(current, headCounts) {
+function ratchetDiff(current, headCounts) {
   const out = []
   for (const [rel, hits] of current) {
     const anchor = headCounts.get(rel) ?? 0
@@ -622,7 +622,7 @@ export function ratchetDiff(current, headCounts) {
 
 // ══════════════════════ 面取材 ══════════════════════
 
-export function isInScope(rel) {
+function isInScope(rel) {
   if (RN_PLUGIN_RE.test(rel)) return true
   if (ANDROID_RES_RE.test(rel)) return !ANDROID_EXCLUDE.test(rel)
   return STYLE_EXT.test(rel) && !STYLE_EXCLUDE.test(rel) && STYLE_SCOPES.some((s) => rel.startsWith(`${s}/`))
@@ -636,7 +636,7 @@ export function isInScope(rel) {
  * @param {'head'|'staged'|'worktree'} face
  * @returns {'not-applicable'|'undetermined'}
  */
-export function judgeEmptyScope(face) {
+function judgeEmptyScope(face) {
   return face === 'staged' ? 'not-applicable' : 'undetermined'
 }
 
@@ -730,7 +730,7 @@ const ACCENT_CONTROL_SELECTORS = ["input[type='checkbox']", "input[type='radio']
  *
  * 取不到 base.css ⇒ 未判定(不判绿);缺选择器 / 块内无声明 / 取了暖色 ⇒ 命中。
  */
-export function scanAccentColorRule(text) {
+function scanAccentColorRule(text) {
   if (typeof text !== 'string')
     return [{ line: 1, rule: 'W5-undetermined', text: `${ACCENT_BASE_REL} 取不到 ⇒ 无法判定(不判绿)` }]
   const clean = maskComments(String(text))
@@ -761,7 +761,7 @@ const UNDETERMINED_RE = /^W[35]-undetermined$/
 const WARM_PRESCREEN_RE = /(?:amber|orange|yellow|warning)|#[0-9a-fA-F]{3}|rgba?\(/i
 
 /** 对单个被审件跑三条判据 → hits[](空数组 = 该件干净)。 */
-export function scanOne(rel, text, texts) {
+function scanOne(rel, text, texts) {
   if (typeof text !== 'string') return []
   if (RN_PLUGIN_RE.test(rel)) return [] // 交给集合级 auditPluginChromeSet(见其注释)
   if (STYLE_EXT.test(rel) && !ANDROID_RES_RE.test(rel)) {

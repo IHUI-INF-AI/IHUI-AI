@@ -51,17 +51,9 @@ import { TapTarget, Button } from '@ihui/ui-react'
 // 残余①(聚焦粒度)新增出口 artifactTurnIndex:产物锚点 → 派生 turn 序列下标,
 // 复用 collectArtifactTurns 的结果,不另建第二份映射。
 export {
-  ARTIFACT_KIND_BY_EXT,
   artifactKindOf,
-  artifactTurnIndex,
   assistantTurnOf,
   collectArtifactTurns,
-} from '@ihui/shared/chat/artifact-turn'
-export type {
-  ArtifactKind,
-  TurnArtifact,
-  ArtifactTurnEntry,
-  ArtifactTurnSourceMessage,
 } from '@ihui/shared/chat/artifact-turn'
 
 type IconComponent = React.ComponentType<{ className?: string }>

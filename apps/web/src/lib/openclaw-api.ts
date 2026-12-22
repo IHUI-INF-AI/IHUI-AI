@@ -6,10 +6,9 @@ import { fetchApi } from '@/lib/api';
 
 import { OPENCLAW_PATHS } from '@/config/backend-paths';
 
-
 // ===== OpenclawItem (本地类型,对齐 packages/database/src/schema/openclaw-items.ts) =====
 
-export interface OpenclawItem {
+interface OpenclawItem {
   id: string
   title: string
   content: string | null
@@ -28,13 +27,7 @@ interface OpenclawListResult {
   pageSize: number
 }
 
-
-
 // ===== /api/openclaw 主端点(后端已实现) =====
-
-
-
-
 
 // ===== Memory =====
 

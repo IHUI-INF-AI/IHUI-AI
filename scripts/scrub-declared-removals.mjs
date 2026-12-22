@@ -153,7 +153,7 @@ export function titleFpOf(line) {
  *  一次以上)。主键维是"同一件事"的结构证据,与题面措辞/行尾注记无关。
  *  消费方 = `union-converge` 的 `declaredFamilyCaps`(扣回补候选的**第二把键**)与 `scrub` 维二
  *  (`closed`),两处共用这一份构造出口(§0.6 单一真相源)。 */
-export function buildDeclared(rowTexts) {
+function buildDeclared(rowTexts) {
   const set = new Set()
   const closed = new Map()
   const keyIndex = new Map()
@@ -320,7 +320,7 @@ function declaredInputs(declared) {
 /** 纯函数:算出该剔哪些行(不写盘,便于自检)。`headText` = HEAD 面全文,`declared` = Set 或 `declaredRows()` 返回值。
  *  `archiveCaps`(2026-10-28 立的维五)= 本侧已按 §1「整区逐字移入 archive」处置过、且**处置侧文本里已为
  *  0 份**的正文行集合(`archiveDropCaps` 的返回值,原始行不是 trim 后的)。缺省/空集 ⇒ 四维行为逐字节不变。 */
-export function scrub(text, headText, declared, archiveCaps = null) {
+function scrub(text, headText, declared, archiveCaps = null) {
   const { set: declaredSet, closed, open, dropTitleFps } = declaredInputs(declared)
   const caps =
     archiveCaps instanceof Set
@@ -458,7 +458,7 @@ function viaBucket(v) {
 }
 
 /** `--archive-disposition <file>` 的值(2026-10-28 维五输入);未给 ⇒ null(本维整维不生效)。 */
-export function dispositionArg(argv) {
+function dispositionArg(argv) {
   const i = argv.indexOf('--archive-disposition')
   return i >= 0 ? String(argv[i + 1] ?? '') : null
 }
@@ -472,7 +472,7 @@ export function dispositionArg(argv) {
  * `console.error`。镜像测试 (d2) 捕获的是 stdout ⇒ 读出空串,红语变成"没打印 HEAD 面未判定",与真实
  * 故障(参数移位)隔着两层。判据抽成一个函数,自检与镜像测试都调它,不再在测试里重算(§22c)。
  */
-export function docArg(argv) {
+function docArg(argv) {
   const di = argv.indexOf('--archive-disposition')
   const valueIdx = di >= 0 ? di + 1 : -1
   return argv.find((a, i) => i !== valueIdx && !String(a).startsWith('--')) ?? null

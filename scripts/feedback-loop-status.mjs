@@ -70,13 +70,13 @@ import { identityOf } from './lib/incident-cluster.mjs'
 import { keyOfRow } from './lib/plan-task-index.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { textSummary } from './lib/text-summary.mjs'
-export const textOf = textSummary
+const textOf = textSummary
 import { writeJsonLines as writeLines } from './lib/json-file.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const SCHEMA_VERSION = 1
-export const DEFAULT_SINCE_HOURS = 168
+const DEFAULT_SINCE_HOURS = 168
 
 export const SOURCE_FILES = Object.freeze({
   signals: 'incident-signals.jsonl',
@@ -85,14 +85,7 @@ export const SOURCE_FILES = Object.freeze({
   decisions: 'deploy-decisions.jsonl',
 })
 
-export const DEFAULT_PATHS = Object.freeze({
-  signals: join(ROOT, '.ihui-agent', 'state', SOURCE_FILES.signals),
-  feedback: join(ROOT, '.ihui-agent', 'state', SOURCE_FILES.feedback),
-  dispatch: join(ROOT, '.ihui-agent', 'state', SOURCE_FILES.dispatch),
-  decisions: join(ROOT, '.ihui-agent', SOURCE_FILES.decisions),
-})
-
-export const DEPLOY_ACTIONS = Object.freeze([
+const DEPLOY_ACTIONS = Object.freeze([
   'pass',
   'pass-unproven',
   'pass-entry-broken',
@@ -103,15 +96,15 @@ export const DEPLOY_ACTIONS = Object.freeze([
   'canary-rollback',
   'canary-unproven',
 ])
-export const VERIFIED_ACTIONS = Object.freeze(['pass', 'canary-pass'])
-export const ROLLED_BACK_ACTIONS = Object.freeze(['rollback', 'manual-rollback', 'canary-rollback'])
-export const UNPROVEN_ACTIONS = Object.freeze([
+const VERIFIED_ACTIONS = Object.freeze(['pass', 'canary-pass'])
+const ROLLED_BACK_ACTIONS = Object.freeze(['rollback', 'manual-rollback', 'canary-rollback'])
+const UNPROVEN_ACTIONS = Object.freeze([
   'pass-unproven',
   'pass-entry-broken',
   'canary-unproven',
 ])
 /** auto-evolve 台账里"本轮没派"的记账 action:出现它们不能算作派单证据。 */
-export const NON_DISPATCH_ACTIONS = Object.freeze([
+const NON_DISPATCH_ACTIONS = Object.freeze([
   'no-ticket',
   'no-whitelist-hit',
   'budget-exhausted',
@@ -123,12 +116,12 @@ export const NON_DISPATCH_ACTIONS = Object.freeze([
 
 const FULL_SHA_RE = /^[0-9a-f]{7,40}$/
 
-export class InputError extends Error {}
+class InputError extends Error {}
 
 const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key)
 
 /** 语义槽取值:按候选键优先级取第一个非空值(空串/null/空数组都算没取到)。 */
-export function pickSlot(raw, keys) {
+function pickSlot(raw, keys) {
   if (!isPlainObject(raw)) return null
   for (const key of keys || []) {
     if (!hasOwn(raw, key)) continue
@@ -142,7 +135,7 @@ export function pickSlot(raw, keys) {
 }
 
 /** JSONL 逐行解析:坏行带原始行号与原因;好行不受坏行连坐。 */
-export function readJsonl(path) {
+function readJsonl(path) {
   let text
   try {
     text = readFileSync(path, 'utf8')
@@ -203,7 +196,7 @@ export function readJsonl(path) {
  * 去重口径复用 deploy-outcome-intake 的 mergeDecisionFaces(唯一出口,零复算);--state-dir
  * (夹具/平铺布局)口径不变:只读该目录那一份。
  */
-export function readDecisionsMerged({ root = ROOT, stateDir = null } = {}) {
+function readDecisionsMerged({ root = ROOT, stateDir = null } = {}) {
   if (stateDir) return readJsonl(join(resolve(stateDir), SOURCE_FILES.decisions))
   let faces
   try {
@@ -243,7 +236,7 @@ export function readDecisionsMerged({ root = ROOT, stateDir = null } = {}) {
 }
 
 /** 路径面:默认三本在 .ihui-agent/state/、部署决策在 .ihui-agent/;--state-dir 则四本平铺。 */
-export function resolvePaths({ root = ROOT, stateDir = null } = {}) {
+function resolvePaths({ root = ROOT, stateDir = null } = {}) {
   if (stateDir) {
     const d = resolve(stateDir)
     return {
@@ -294,7 +287,7 @@ export function signalIdentityOf(raw) {
   return { identity: identityOf({ source, kind, route, message }), basis: 'derived', why: '' }
 }
 
-export function normalizeSignal(raw) {
+function normalizeSignal(raw) {
   const id = signalIdentityOf(raw)
   return {
     line: raw.__line ?? null,
@@ -332,7 +325,7 @@ function ticketOf(raw) {
   return { key, face, no }
 }
 
-export function normalizeFeedback(raw, patterns = []) {
+function normalizeFeedback(raw, patterns = []) {
   const ticket = ticketOf(raw)
   const id =
     textOf(
@@ -358,7 +351,7 @@ export function normalizeFeedback(raw, patterns = []) {
   }
 }
 
-export function normalizeDispatch(raw) {
+function normalizeDispatch(raw) {
   const action = textOf(pickSlot(raw, ['action', 'event', 'kind']), 80)
   const mode = textOf(pickSlot(raw, ['mode', 'phase']), 40)
   return {
@@ -373,7 +366,7 @@ export function normalizeDispatch(raw) {
   }
 }
 
-export function normalizeDecision(raw) {
+function normalizeDecision(raw) {
   return {
     line: raw.__line ?? null,
     at: normalizeAt(pickSlot(raw, ['ts', 'at', 'timestamp', 'time'])),
@@ -390,7 +383,7 @@ export function normalizeDecision(raw) {
  * 判成「未部署」。只读(git merge-base --is-ancestor),任何失败一律 false —— 不把「判不了」说成「包含」。
  * 带进程内缓存,同一对 sha 只查一次。可注入 spawn 供测试隔离。
  */
-export function makeAncestorCheck({ root = ROOT, spawn = spawnSync } = {}) {
+function makeAncestorCheck({ root = ROOT, spawn = spawnSync } = {}) {
   const cache = new Map()
   return (ancestorSha, descendantSha) => {
     const a = String(ancestorSha || '').toLowerCase()
@@ -416,7 +409,7 @@ export function makeAncestorCheck({ root = ROOT, spawn = spawnSync } = {}) {
 }
 
 /** git log 取数:只在 --commits 显式给了才调用;失败返回 ok:false(由调用方判未判定)。 */
-export function runGitLog({ root = ROOT, commits = 0, spawn = spawnSync } = {}) {
+function runGitLog({ root = ROOT, commits = 0, spawn = spawnSync } = {}) {
   if (!Number.isInteger(commits) || commits <= 0) {
     return { ok: true, why: '未请求 git', commits: [] }
   }
@@ -478,7 +471,7 @@ function uniqTickets(list) {
  * 票号两侧只允许非字母数字(空格/括号/冒号/行首尾)或边界。
  * 这里只收紧匹配,不放宽任何门槛:命中要求更强,未命中仍按原文判未判定。
  */
-export function mentionsTicketNo(text, no) {
+function mentionsTicketNo(text, no) {
   const s = String(text ?? '')
   const n = String(no ?? '').trim()
   if (!s || !n) return false
@@ -560,7 +553,7 @@ function shortText(s, n = 50) {
  * 单条事故的阶段判定(纯函数):输入已归一的信号/登记/派单/部署行与各源状态。
  * 任何一处拿不准都写入 why 并点名阶段;状态最终由 verified/rolled_back/undetermined 决定。
  */
-export function judgeIncident({
+function judgeIncident({
   identity,
   signals,
   feedback,
@@ -892,7 +885,7 @@ export function judgeIncident({
  * 主报告构建(只读):四源读取三态 → 时间窗 → 按 identity 聚合成事故 → 逐段判定。
  * 纯函数式(可注入 root/stateDir/git),供 CLI、自检与镜像测试共用同一套判据。
  */
-export function buildStatus({
+function buildStatus({
   root = ROOT,
   stateDir = null,
   sinceHours = DEFAULT_SINCE_HOURS,
@@ -1057,7 +1050,7 @@ export function buildStatus({
   }
 }
 
-export function formatSummaryLine(summary) {
+function formatSummaryLine(summary) {
   return `LOOP-STATUS incidents=${summary.incidents} closed=${summary.closed} open=${summary.open} undetermined=${summary.undetermined}`
 }
 
@@ -1069,7 +1062,7 @@ function stateText(s) {
 }
 
 /** 人读表:阶段逐段打点(Y 已达成 / . 未达成 / ? 未判定 / skip 未评估 / - 尚未到达)。 */
-export function renderHuman(report) {
+function renderHuman(report) {
   const out = []
   out.push(
     `FEEDBACK-LOOP status=${report.status} sinceHours=${report.sinceHours} commits=${report.commitsRequested ? report.commits : 'off'}`,
@@ -1116,7 +1109,7 @@ function positiveInt(raw, flag, { allowZero = false } = {}) {
 }
 
 /** 自检:四本台账夹具经 mkScratch 落 §15b scratch 根(不写 os.tmpdir),跑完即清;不碰真实 .ihui-agent。 */
-export function selfTest() {
+function selfTest() {
   const { checks, t } = makeThrowingCaseCollector()
   const boxes = []
   const makeBox = () => {

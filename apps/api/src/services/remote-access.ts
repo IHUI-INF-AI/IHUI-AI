@@ -27,7 +27,7 @@ import {
 
 const REMOTE_TERMINAL_FLAG_KEY = 'remote_terminal'
 
-export interface RemoteAccessState {
+interface RemoteAccessState {
   enabled: boolean
   grantedBy: string | null
   grantedAt: number | null

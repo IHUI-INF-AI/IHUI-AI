@@ -41,7 +41,7 @@ type InsightType =
    */
   | 'analysis_degraded'
 
-export interface Insight {
+interface Insight {
   type: InsightType
   severity: InsightSeverity
   title: string
@@ -49,7 +49,7 @@ export interface Insight {
   suggestion: string
 }
 
-export interface InsightsResult {
+interface InsightsResult {
   generatedAt: string
   insights: Insight[]
   summary: { critical: number; warning: number; info: number }

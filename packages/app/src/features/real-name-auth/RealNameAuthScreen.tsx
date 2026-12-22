@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { RealNameAuthStatus, RealNameAuthItem, RealNameAuthScreenProps } from '../../types'
+import type { RealNameAuthStatus, RealNameAuthScreenProps } from '../../types'
 
 import {
   STROKE_WIDTH,
@@ -23,7 +23,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
 /** 实名认证共享屏 — props 注入式跨端组件 */
-export type { RealNameAuthStatus, RealNameAuthItem, RealNameAuthScreenProps }
 
 const REAL_NAME_STATUS_KEYS: Record<RealNameAuthStatus, string> = {
   unverified: 'realNameAuth.status_unverified',

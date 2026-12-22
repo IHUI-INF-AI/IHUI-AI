@@ -36,7 +36,7 @@ function blank() {
  * 两段的键名同形(`name@version`,可带 peer 括号后缀),同一变体的字段分居两段 ⇒ 必须并档,
  * 只读其中一段会另一半判不出来。非 pnpm-v9 形态(键不是两空格缩进)一律不进档 —— 宁可不豁免。
  */
-export function parseLockPlatformFace(text) {
+function parseLockPlatformFace(text) {
   if (typeof text !== 'string' || text.length === 0) return null
   const face = new Map()
   let current = null
@@ -79,7 +79,7 @@ export function parseLockPlatformFace(text) {
  * `.pnpm` 目录名 → lock 条目键候选。pnpm 把包名的 `/` 编码成 `+`,peer 后缀在目录名里是 `_`、
  * 在 lock 键里是 `(...)`,两种形态都得试;一个候选都对不上 ⇒ 返回空数组(不豁免)。
  */
-export function decodeStoreDirKey(dirName) {
+function decodeStoreDirKey(dirName) {
   if (typeof dirName !== 'string' || dirName.length === 0) return []
   // 版本位的 @ 是「跳过起始 @ 后的第一个 @」—— 用 lastIndexOf 会被 peer 段里的 @ 骗到
   // (实测 `some-pkg@1.2.3_peer@2.0.0` 被切成 name=`some-pkg@1.2.3_peer`,键整个对不上)
@@ -115,7 +115,7 @@ export function hostLibc(platform = process.platform, report = process.report) {
  * 命中返回豁免理由,不命中返回 null。
  * 「os/cpu/libc 三族里只要有一族把本机排除在外」就算平台不匹配;三族全缺 ⇒ 不豁免。
  */
-export function platformMismatchReason(entry, host) {
+function platformMismatchReason(entry, host) {
   if (!entry) return null
   if (!entry.optional) return null
   const { platform, arch, libc } = host
@@ -138,7 +138,7 @@ export function platformMismatchReason(entry, host) {
   return null
 }
 
-export const LOCK_FILE_REL = 'pnpm-lock.yaml'
+const LOCK_FILE_REL = 'pnpm-lock.yaml'
 
 /** 读盘出口:取不到 / 空 / 解析不出任何条目 ⇒ null(调用方必须按「不豁免」继续判红,不静默)。 */
 export function loadLockPlatformFace(rootDir, readFile = readFileSync) {

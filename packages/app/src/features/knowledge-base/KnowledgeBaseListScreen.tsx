@@ -39,7 +39,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { AppImage, badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
-export type { KnowledgeBaseCategoryItem, KnowledgeBaseListItem, KnowledgeBaseListScreenProps }
+export type { KnowledgeBaseCategoryItem, KnowledgeBaseListItem }
 
 /** 首屏骨架卡数量(同 LecturerListScreen 的观感口径) */
 const SKELETON_COUNT = 4

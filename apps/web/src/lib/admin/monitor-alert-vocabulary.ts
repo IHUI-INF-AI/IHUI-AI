@@ -41,7 +41,6 @@ import {
  * (第二份必然漂移,AGENTS §0.6;票据 ③ 的机器判据见 scripts/check-monitor-alert-vocabulary.mjs)。
  */
 export { MONITOR_ALERT_SEVERITIES, MONITOR_ALERT_STATUSES }
-export type { MonitorAlertSeverity, MonitorAlertStatus }
 
 /** 未判定占位文案:读数/取值取不到时显式说出来,不许兜成 0 或空串。 */
 export const UNDETERMINED_LABEL = '未判定'

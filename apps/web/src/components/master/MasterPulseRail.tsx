@@ -23,8 +23,6 @@ import { MasterPulseTiles } from './MasterPulseTiles'
 import { MasterScheduleDialog } from './MasterScheduleDialog'
 import { useMasterPulseRail, type MasterPulseRailProps } from './use-master-pulse-rail'
 
-export type { MasterPulseRailProps }
-
 export function MasterPulseRail({
   onOpen,
   onOpenHealth,

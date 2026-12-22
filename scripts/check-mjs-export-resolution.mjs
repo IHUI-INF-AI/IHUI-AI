@@ -58,7 +58,6 @@ import {
   gitRaw,
   probeFaceSpec,
   readWorktreeFile,
-  selectFace,
 } from './lib/face-reader.mjs'
 import { makeGitRunner } from './lib/script-utils.mjs'
 
@@ -234,7 +233,7 @@ function importsOf(path, text) {
 
 /** 取模块 `export const __test__ = {...}` 的键集(纯,零 IO)。
  * 返回 null = 判不了(没这个导出 / 不是对象字面量 / 含展开 ⇒ 键不全),调用侧按"未判定"处理,不猜。 */
-export function testKeysOf(path, text) {
+function testKeysOf(path, text) {
   let sf
   try {
     sf = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.MJS)
@@ -274,7 +273,7 @@ export function testKeysOf(path, text) {
  *   · 同文件里以参数/变量/函数/类名重声明过该标识符 ⇒ 跳过(无法证明访问的就是模块对象);
  *   · 只查一层属性(`Ns.a`);`Ns.a.b` 的第二层是值属性,本门结构上不知道,不判。
  */
-export function propertyAccessFindings(contents, opts = {}) {
+function propertyAccessFindings(contents, opts = {}) {
   const { onlyPaths = null } = opts
   const findings = []
   const skipped = []
@@ -391,7 +390,7 @@ export function propertyAccessFindings(contents, opts = {}) {
 }
 
 /** 判定核心:纯输入输出,便于夹具取证(§22c:判据只此一份实现)。 */
-export function judge(contents, opts = {}) {
+function judge(contents, opts = {}) {
   const { starDepth = STAR_DEPTH } = opts
   const expCache = new Map()
   const findings = {

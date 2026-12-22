@@ -14,8 +14,6 @@ import { LaserHaloRing } from '@/components/chat/laser-halo-ring'
  * 本文件只**转出**,不再持有数值 —— 阈值此前只有 web 一份,RN/小程序要接同一交互就得各抄一份,
  * 抄一份就会漂(AGENTS §0.6)。转出写法沿用本仓既有先例(见 fold-policy.ts 的类目表转出段)。
  */
-export { JUMP_FAR_THRESHOLD, computeJumpVisibility } from '@ihui/shared/chat/scroll-jump'
-export type { JumpVisibility } from '@ihui/shared/chat/scroll-jump'
 
 interface ScrollJumpButtonsProps {
   isFarFromTop: boolean

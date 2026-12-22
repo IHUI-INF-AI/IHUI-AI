@@ -127,7 +127,7 @@ function getUser(): string | null {
  * - username → <user>
  * 参考行业 Agent 框架的 redact_user_paths 设计。
  */
-export function redactUserPaths(input: string): string {
+function redactUserPaths(input: string): string {
   let result = input;
   const home = getHome();
   if (home && home.length > 3) {

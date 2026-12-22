@@ -15,9 +15,6 @@ import type { PlanStepStatus } from '@ihui/types'
 // 端内不再自写第二份状态表。SubagentEndEvent 的 wire 词汇归并也桥接到同一八态。
 import type { BackgroundTaskState } from '@ihui/shared/chat/element-pack'
 
-export type { ToolCallEvent } from '@ihui/api-client'
-export type { PlanStepStatus } from '@ihui/types'
-
 /** 工具调用状态(前端聚合视图) */
 type ToolCallViewStatus = 'running' | 'done' | 'error'
 
@@ -267,7 +264,7 @@ export interface SteerNoticeView {
 }
 
 /** 单条 assistant 消息的引导条数上限(对齐后端 _STEER_QUEUE_LIMIT / web 端 STEER_NOTICE_MAX_PER_MESSAGE) */
-export const STEER_NOTICE_MAX = 8
+const STEER_NOTICE_MAX = 8
 
 /**
  * steer 帧 → 端内视图。text 为空/纯空白时返回 null(调用方跳过,不渲染空提示)。

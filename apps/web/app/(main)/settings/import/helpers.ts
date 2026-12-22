@@ -16,8 +16,6 @@ import type {
   SourcesData,
 } from './types'
 
-export { api }
-
 /** GET /api/user/cli-import/sources — 支持的导入来源 */
 export function fetchSources() {
   return api<SourcesData>('/api/user/cli-import/sources')

@@ -89,7 +89,7 @@ import { rnSpacing } from '@ihui/design-tokens'
 //   谁在端内同一块里另写同值裸数字,对应那条用例就红。
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
-export type GeometryUnit<U extends string | number> = (px: number) => U
+type GeometryUnit<U extends string | number> = (px: number) => U
 
 /**
  * 默认高度 160:两端现值已同(小程序 prop `height = 160` / RN `DEFAULT_HEIGHT = 160`),

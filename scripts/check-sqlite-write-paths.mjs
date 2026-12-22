@@ -63,7 +63,7 @@ const SKIP_SELF = new Set(['scripts/check-sqlite-write-paths.mjs', 'scripts/test
 // 一处是读外部格式(浏览器 profile),一处是 PG 集成用例的历史输入夹具(用例本身跑 PG)。
 // 豁免必须"验过才免":每轮都核对路径仍在被审面存在,消失即判红(豁免到期)。
 // 除这两条之外,**任何 sqlite 写形态都不再有基线**:一律按"清单外新命中"判红。
-export const NON_STORE_FIXTURES = new Map([
+const NON_STORE_FIXTURES = new Map([
   [
     'apps/ai-service/tests/test_external_browser_profile.py',
     '外部浏览器 profile 夹具:构造/读取别人格式的 sqlite 文件,不是我们的存储',
@@ -75,7 +75,7 @@ export const NON_STORE_FIXTURES = new Map([
 ])
 
 // 命中族:打开/驱动 sqlite 的调用形态。顺序即诊断顺序。
-export const HIT_PATTERNS = [
+const HIT_PATTERNS = [
   { id: 'py-connect', re: /sqlite3\.connect\s*\(/g },
   { id: 'py-aiosqlite', re: /\baiosqlite\b/g },
   { id: 'js-better-sqlite3', re: /better-sqlite3/g },
@@ -84,7 +84,7 @@ export const HIT_PATTERNS = [
 ]
 
 // 豁免标记:不是我们的存储。
-export const ALLOW_MARKERS = ['mode=ro', "mode: 'ro'", 'mode: "ro"', ':memory:']
+const ALLOW_MARKERS = ['mode=ro', "mode: 'ro'", 'mode: "ro"', ':memory:']
 
 const USAGE = [
   '用法: node scripts/check-sqlite-write-paths.mjs [--staged|--worktree|--emit-baseline|--self-test|--parity] [--root <仓库根>]',
@@ -103,7 +103,7 @@ const USAGE = [
  *  ② `--parity` 对账档:同一面同时跑"预筛路径"与"全量路径",计数不等即 exit 1(测试与人工核验用);
  *  ③ `IHUI_SQLITE_GATE_FULL_SCAN=1` 强制走全量路径(排障时用)。
  */
-export const GREP_RE =
+const GREP_RE =
   'sqlite3\\.[[:space:]]*connect|aiosqlite|better-sqlite3|sqlite3\\.Database|new[[:space:]]+Database'
 
 /** 用 `git grep -l` 在**同一个判定面**上捞候选文件(`HEAD` / 索引)。取不到面 ⇒ 抛错交调用方退全量。 */
@@ -134,7 +134,7 @@ function grepCandidates(root, face) {
 }
 
 /** 该行是否命中的唯一判据(供扫描与自检共用)。 */
-export function classifyLine(line) {
+function classifyLine(line) {
   const text = String(line)
   for (const marker of ALLOW_MARKERS) {
     if (text.includes(marker)) return null
@@ -147,7 +147,7 @@ export function classifyLine(line) {
 }
 
 /** 一份文件内容的命中数(按行计,一行多命中记一次)。 */
-export function countHits(content) {
+function countHits(content) {
   let n = 0
   for (const line of String(content).split(/\r?\n/)) {
     if (classifyLine(line) !== null) n += 1
@@ -256,7 +256,7 @@ function targetedSpecs(targets, spec) {
 }
 
 /** 基线 vs 现读 ⇒ 新增集。 */
-export function diffAgainstBaseline(hits, baseline) {
+function diffAgainstBaseline(hits, baseline) {
   const base = baseline?.files ?? {}
   const grown = []
   const fresh = []

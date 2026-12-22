@@ -72,7 +72,7 @@ function git(args, { root = ROOT } = {}) {
 }
 
 /** 0=后代 1=不是后代 null=未判定 */
-export function isAncestor(oldSha, newSha, { root = ROOT } = {}) {
+function isAncestor(oldSha, newSha, { root = ROOT } = {}) {
   if (!oldSha || !newSha) return null
   const r = git(['merge-base', '--is-ancestor', oldSha, newSha], { root })
   if (r === null) {
@@ -90,7 +90,7 @@ export function isAncestor(oldSha, newSha, { root = ROOT } = {}) {
 }
 
 /** 纯判据:给定前像与现像,判"这次位移有没有丢提交" */
-export function judgeRefMove({ prevHead, curHead, ancestor }) {
+function judgeRefMove({ prevHead, curHead, ancestor }) {
   if (!prevHead) return { status: 'no-prior', lost: false }
   if (!curHead) return { status: 'unjudged', lost: null, why: '读不到当前 HEAD' }
   if (prevHead === curHead) return { status: 'still', lost: false }
@@ -116,7 +116,7 @@ function writeState(head) {
  * 归因:这次位移是不是「从旧基线重建」造成的 —— 判据只看结构(新头部是不是旧头部的孩子),
  * 不猜写入者。它给出的是**可追责的事实**(新链的父是谁),不是指控。
  */
-export function attributeMove({ prevHead, curHead, parentOf }) {
+function attributeMove({ prevHead, curHead, parentOf }) {
   if (!prevHead || !curHead) return { staleBase: null, why: '输入不全' }
   const curParent = parentOf(curHead)
   if (!curParent) return { staleBase: null, curParent: null, why: '读不到新头部的父' }
@@ -128,7 +128,7 @@ export function attributeMove({ prevHead, curHead, parentOf }) {
  * 第 74 项:回补前的纯判据 —— 「被丢提交的内容是否已被当前头部覆盖」。
  * 输入 = `git diff --quiet <被丢 sha> <当前头部>` 的退出码;三态,取不到一律未判定(§0.3)。
  */
-export function judgeRestoreEquivalent(diffCode) {
+function judgeRestoreEquivalent(diffCode) {
   if (diffCode === 0) return { kind: 'equivalent', why: '与当前头部之间无文件差 ⇒ 回补不增加任何内容' }
   if (diffCode === 1) return { kind: 'differs', why: null }
   return { kind: 'unjudged', why: `git diff --quiet 退出码=${diffCode === null || diffCode === undefined ? 'null' : diffCode}(判不出内容是否已覆盖)` }

@@ -54,7 +54,7 @@ const WRITE_ALL_RE = /^permissions:\s*write-all\s*$/m
  * 规则(§22c)。只认顶层而放过 job 级是刻意的:job 级声明救不了"下一个新 job 忘了写"
  * 那一型 —— 忘了写的那一枚又退回默认档位;顶层是地板,job 级只能在地板之上继续收窄。
  */
-export function judgePermissionsDeclaration(text) {
+function judgePermissionsDeclaration(text) {
   if (WRITE_ALL_RE.test(text)) {
     return ['permissions: write-all(一次授予整片 scope;写权必须逐条点名)']
   }
@@ -93,7 +93,7 @@ function jobBlocks(text) {
   }))
 }
 
-export function judgeFullGatePreparation(text) {
+function judgeFullGatePreparation(text) {
   const out = []
   for (const job of jobBlocks(text)) {
     const runLines = job.body
@@ -124,7 +124,7 @@ export function judgeFullGatePreparation(text) {
  * 判据只在本文件出现 required 聚合器时生效(其余 workflow 不误伤);找不到 preflight 也算
  * 未判定,不记绿(§0.3):聚合器活着却没有任何 preflight 可收口,说明这一维被整体删掉了。
  */
-export const REQUIRED_AGGREGATOR_JOB = 'lint-typecheck-test'
+const REQUIRED_AGGREGATOR_JOB = 'lint-typecheck-test'
 const PREFLIGHT_KEY_RE = /^preflight-/
 const NON_SUCCESS_ASSERT_RE = /!==\s*'success'/
 
@@ -149,7 +149,7 @@ function parseNeeds(body) {
   return out
 }
 
-export function judgeRequiredAggregatorNeeds(text) {
+function judgeRequiredAggregatorNeeds(text) {
   const jobs = jobBlocks(text)
   const agg = jobs.find((j) => j.key === REQUIRED_AGGREGATOR_JOB)
   if (!agg) return []
@@ -288,7 +288,7 @@ const DERIVED_VERSION_RE = /@(?:\$\{?[A-Za-z_][A-Za-z0-9_]*\}?)/
 const LOCKED_INSTALL_RE =
   /--frozen-lockfile|(?:^|\s)-(?:e|r)\s|(?:^|\s)\.\/|(?:^|\s)\.(?:\s|$)|file:|\.whl\b|requirements[\w.-]*\.txt/
 
-export function judgeInstallPins(text) {
+function judgeInstallPins(text) {
   const out = []
   text.split(/\r?\n/).forEach((line, i) => {
     if (!INSTALL_CMD_RE.test(line)) return
@@ -345,7 +345,7 @@ function stripBuildComments(text) {
  * @param text 构建文件全文
  * @param packageManagerPnpm 根 package.json `packageManager` 里的 pnpm 版本(现读传入,本函数不读盘)
  */
-export function judgeBuildToolPins(text, packageManagerPnpm) {
+function judgeBuildToolPins(text, packageManagerPnpm) {
   const body = stripBuildComments(text)
   const out = []
   for (const m of body.matchAll(BUILD_INSTALL_RE)) {
@@ -404,7 +404,7 @@ function readPackageManagerPnpm() {
  * 除了四档文本夹具,再加一条**摘掉即翻红**的自证:拿本仓真实 workflow 文件,把 permissions
  * 块整体删掉后必须判红;若仍放行,说明这条维根本没在判东西。
  */
-export function selfTest() {
+function selfTest() {
   const body = 'on:\n  push:\n    branches: [main]\njobs:\n  a:\n    runs-on: ubuntu-latest\n'
   const cases = [
     { name: '顶层块放行', text: 'permissions:\n  contents: read\n' + body, want: 0 },
@@ -731,7 +731,6 @@ function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isDirectRun) requireWorktreeFace()
-
 
 if (isDirectRun) {
   main()

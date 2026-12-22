@@ -94,7 +94,7 @@ function normalizeDoubaoCookieBundle(cookies: unknown): Array<{
     )
 }
 
-export function doubaoBundleFingerprint(cookies: unknown): string {
+function doubaoBundleFingerprint(cookies: unknown): string {
   const rows = normalizeDoubaoCookieBundle(cookies)
   if (rows.length === 0) return ''
   return createHash('sha256').update(JSON.stringify(rows)).digest('hex')
@@ -141,7 +141,7 @@ function parseArgs(argv: string[]): {
   return options
 }
 
-export async function runSync(payloadText: string, dryRun: boolean): Promise<DoubaoSyncSummary> {
+async function runSync(payloadText: string, dryRun: boolean): Promise<DoubaoSyncSummary> {
   let payload: {
     accounts?: unknown
     clientActiveAt?: string | null
@@ -351,7 +351,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Dou
   return summary
 }
 
-export async function main(argv: string[]): Promise<number> {
+async function main(argv: string[]): Promise<number> {
   const options = parseArgs(argv)
   if (options.error) {
     process.stderr.write(`❌ ${options.error}\n`)

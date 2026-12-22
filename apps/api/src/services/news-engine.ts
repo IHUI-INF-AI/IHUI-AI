@@ -736,7 +736,7 @@ export async function fetchNewsEngineSourceItems(source: NewsCrawlerSource): Pro
 }
 
 /** 兼容旧调用：按近 7 天产出（或单轮新增量回退）计算建议抓取间隔。 */
-export function computeAdaptiveFetchIntervalMinutes(input: NewsAdaptiveFetchInput): number {
+function computeAdaptiveFetchIntervalMinutes(input: NewsAdaptiveFetchInput): number {
   return computeNewsAdaptiveFetchDecision(input).intervalMinutes
 }
 

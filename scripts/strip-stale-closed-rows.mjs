@@ -160,7 +160,7 @@ const DROP_LEDGER = '.ihui-agent/state/plan-row-drop.jsonl'
  * 而这一型的失效方向按 §12f 永远是安静)。所以:题面只有这一个出口,`SWEEP_SUBJECT_RE` 只能配它,
  * 镜像测试里有一条专门钉"正则必须能解析本器自己生成的题面"。
  */
-export function sweepCommitSubject(removed, held) {
+function sweepCommitSubject(removed, held) {
   return (
     `chore(plan): 自动摘除 ${removed} 条跨枚滞留的已完成登记行(完成即删兜底轮;` +
     `未勾行逐字节守恒,判据 import 守门 check-plan-closed-stock,` +
@@ -169,7 +169,7 @@ export function sweepCommitSubject(removed, held) {
 }
 
 /** 与 `sweepCommitSubject` 配对:从题面读回"这枚提交自称摘了几行";不匹配 ⇒ 不是清扫提交 */
-export const SWEEP_SUBJECT_RE =
+const SWEEP_SUBJECT_RE =
   /^chore\(plan\): 自动摘除 (\d+) 条跨枚滞留的已完成登记行\(完成即删兜底轮/
 
 /** 回捞腿每轮往前扫多少枚提交(本仓清扫节奏实测:500 枚窗口内 36 枚清扫提交,够用且不刷盘) */
@@ -223,7 +223,7 @@ function shaOf(ref) {
  *
  * @returns {{ok:boolean, undetermined?:boolean, why?:string}}
  */
-export function faceDriftVerdict(textAtRead, textNow) {
+function faceDriftVerdict(textAtRead, textNow) {
   if (typeof textAtRead !== 'string' || typeof textNow !== 'string')
     return { ok: false, undetermined: true, why: '面取不到(读时或落地前)' }
   if (textNow !== textAtRead) return { ok: false, why: '底稿面在读取之后被推进' }
@@ -234,7 +234,7 @@ export function faceDriftVerdict(textAtRead, textNow) {
  * 纯函数:从底稿里摘掉指定行号的行,并跑三条守恒。
  * @returns {{ok:boolean, text?:string, removed?:number, why?:string, keptClosed:number}}
  */
-export function buildStripPlan(baseText, staleLines) {
+function buildStripPlan(baseText, staleLines) {
   const lines = String(baseText).split('\n')
   const drop = new Set(staleLines)
   const removed = lines.filter((_, i) => drop.has(i + 1)).length
@@ -344,7 +344,7 @@ export function appendDropLedger(
  *
  * @returns {{closed:string[], unexpected:string[], removed:string[]}}
  */
-export function removedRowsBetween(parentText, landedText) {
+function removedRowsBetween(parentText, landedText) {
   if (typeof parentText !== 'string' || typeof landedText !== 'string')
     return { closed: [], unexpected: [], removed: [] }
   const normEol = (l) => (l.endsWith('\r') ? l.slice(0, -1) : l)
@@ -381,7 +381,7 @@ export function removedRowsBetween(parentText, landedText) {
  * @param {Array<{sha:string,parent?:string,subject:string}>} commits
  * @param {Array<object>} ledgerEntries
  */
-export function findDropLedgerDebt(commits, ledgerEntries, { subjectRe = SWEEP_SUBJECT_RE } = {}) {
+function findDropLedgerDebt(commits, ledgerEntries, { subjectRe = SWEEP_SUBJECT_RE } = {}) {
   const recorded = new Map()
   for (const e of Array.isArray(ledgerEntries) ? ledgerEntries : []) {
     if (!e || typeof e.commit !== 'string' || e.commit === '') continue
@@ -415,7 +415,7 @@ export function findDropLedgerDebt(commits, ledgerEntries, { subjectRe = SWEEP_S
  * 四面判据全部 import 单源(extractTaskFingerprint / bulletTitleKey / keyOfRow,§0.6/§22c),
  * 本器零复算。
  */
-export function buildSubjectPool(lines) {
+function buildSubjectPool(lines) {
   const verbatim = new Set()
   const fps = new Set()
   const keys = new Set()
@@ -452,7 +452,7 @@ export function buildSubjectPool(lines) {
  *          取不到的输入传 null —— 该通道一条也不认(不猜),而不是报错放行。
  * @returns {{paid:Array<{row:string, via:string}>, lost:Array<string>}}
  */
-export function adjudicateUnexpectedOpenRows(
+function adjudicateUnexpectedOpenRows(
   openRows,
   { landedText, headText, ledgerPool, archivePool } = {},
 ) {
@@ -488,7 +488,7 @@ export function adjudicateUnexpectedOpenRows(
  * 「非登记行」那一桶过去不进样本 ⇒ 拒落了却一行都报不出来,看的人无从下手(§0.10:失效方向必须是
  * "多要一次定向说明",绝不能是"多放一次跳门"——报名既不是放行也不是拒落,是把拒落变得可处置)。
  */
-export function undeterminedSample(otherUnexpected = [], lostHere = [], limit = 3) {
+function undeterminedSample(otherUnexpected = [], lostHere = [], limit = 3) {
   return [...otherUnexpected.slice(0, limit), ...lostHere.slice(0, limit)]
 }
 
@@ -524,7 +524,7 @@ export function undeterminedSample(otherUnexpected = [], lostHere = [], limit = 
  *            written:number, pending:number, items:Array, undetermined:Array, short:Array,
  *            harmless:Array, why?:string}}
  */
-export function reconcileDropLedgerDebt({
+function reconcileDropLedgerDebt({
   root = ROOT,
   file = FILE,
   scan = Number(process.env.IHUI_PLAN_DROP_DEBT_SCAN || DEBT_SCAN_DEFAULT),
@@ -761,7 +761,7 @@ export function reconcileDropLedgerDebt({
  * 机读结论行 —— 守护日志按它分档,不靠中文文案猜。
  * 三个读数值(stale / held / stripped)必须同时在场:否则"摘了 0 条"与"根本没判"在日志里同形。
  */
-export function emitResult(state, kv = {}) {
+function emitResult(state, kv = {}) {
   const parts = [`state=${state}`]
   for (const [k, v] of Object.entries(kv)) parts.push(`${k}=${v}`)
   const line = `SWEEP-RESULT ${parts.join(' ')}`
@@ -778,7 +778,7 @@ export function emitResult(state, kv = {}) {
  *      "没有一行会被回捞"而放行删除(那正是把"没判"写成"判过")。
  * @returns {{ok:true, seen:Map, window:object, lossesOf:(text:string)=>Array|null}|{ok:false, why:string}}
  */
-export function buildLineLossRuler({
+function buildLineLossRuler({
   depth = historyDepth(),
   root = ROOT,
   archived = undefined,
@@ -844,7 +844,7 @@ function rowMatchesLoss(row, entry, idOfLine) {
  *            unattributed:Array, text?:string, removed?:number, baseLostCount:number,
  *            freshFirst:number, freshVerify:number}}
  */
-export function partitionStaleByProtection(
+function partitionStaleByProtection(
   headText,
   staleRows,
   lossesOf,
@@ -973,7 +973,7 @@ export function partitionStaleByProtection(
  * `undetermined` 那一档的失效方向是**多要一次定向说明**(exit 2 未判定),
  * 绝不能折成 0(= 把"没判"写成"判过"),也不能折成 3(= 把"没判"写成"全部仍保护")。
  */
-export function sweepOutcome(part, { apply = false } = {}) {
+function sweepOutcome(part, { apply = false } = {}) {
   if (part.undetermined) return { exit: 2, state: 'undetermined' }
   if (!part.ok) return { exit: 1, state: 'refused' }
   if (part.strippable.length === 0) return { exit: 3, state: 'all-held' }
@@ -997,7 +997,7 @@ export function sweepOutcome(part, { apply = false } = {}) {
  * `verdict` 不是 1(含 2 = 无法判定)**一律归因失败** —— 未判定不等于通过(§0.3);
  * 归因成功也**不代表门变绿**:门照旧判红、提交链照旧拦,扫掉的只是"这枚摘除造成的"这句话。
  */
-export function redEvidence(out) {
+function redEvidence(out) {
   return String(out ?? '')
     .split(/\r?\n/)
     .map((l) => l.replace(/\x1b\[[0-9;]*m/g, '').replace(/\s+$/, ''))
@@ -1012,7 +1012,7 @@ export function redEvidence(out) {
 /**
  * @returns {{ok:boolean, preexisting:Array, newArms:Array, why?:string, preVerdict?:number, postVerdict?:number}}
  */
-export function attributePreexistingRed({ pre, post } = {}) {
+function attributePreexistingRed({ pre, post } = {}) {
   if (!pre || !post)
     return { ok: false, preexisting: [], newArms: [], why: '预探或落地后复跑取不到(归因未判定)' }
   if (pre.verdict !== 1 || post.verdict !== 1)

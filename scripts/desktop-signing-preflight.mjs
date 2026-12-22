@@ -63,8 +63,8 @@ const HINTS = {
     '可选:.p8 落盘路径覆盖(不填则 workflow 写到 $RUNNER_TEMP/ihui-asc-api-key.p8,不再是必填 secret)',
 };
 
-export const PLATFORMS = ['windows', 'macos', 'linux'];
-export const SCOPES = ['desktop', 'cli'];
+const PLATFORMS = ['windows', 'macos', 'linux'];
+const SCOPES = ['desktop', 'cli'];
 
 function has(env, name) {
   const v = env[name];
@@ -76,7 +76,7 @@ function has(env, name) {
  * missing 里同一枚 secret 只出现一次,顺序固定(便于与日志对照)。
  * scope=cli 时只要求 Windows 的 SignPath 四件(CLI 不发 updater `.sig`、不涉 Apple 凭据)。
  */
-export function inspectCredentials(platform, env, scope = 'desktop') {
+function inspectCredentials(platform, env, scope = 'desktop') {
   if (!PLATFORMS.includes(platform)) throw new Error(`未知平台: ${platform}`);
   if (!SCOPES.includes(scope)) throw new Error(`未知 scope: ${scope}`);
   const required = [];

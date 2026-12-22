@@ -21,7 +21,7 @@ import { badgeTextStyle, badgeBox, Button, cardSurface, Tappable } from '@ihui/u
 
 import type { TFunction } from '../../types'
 
-export interface VipCardProps {
+interface VipCardProps {
   /** 翻译函数(跨端由调用方注入) */
   t: TFunction
   /** VIP 等级 1-9 */

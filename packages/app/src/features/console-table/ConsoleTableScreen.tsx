@@ -40,7 +40,7 @@ export interface ConsoleRowView {
   badgeTone?: ConsoleBadgeTone
 }
 
-export interface ConsoleTableScreenProps {
+interface ConsoleTableScreenProps {
   t: (key: string, params?: Record<string, string | number>) => string
   colorScheme?: 'light' | 'dark'
   onBack: () => void

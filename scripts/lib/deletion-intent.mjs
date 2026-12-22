@@ -23,7 +23,7 @@ export const INTENTIONAL_DELETE_MARKER = 'intentional-delete:'
 export const ALLOWLIST_FILE = 'scripts/data/deletion-survival-allowlist.json'
 
 /** 台账每条必需的字段 —— 缺任一即"条目字段不齐",不得当空表用(守门 157 同形)。 */
-export const ALLOWLIST_FIELDS = ['path', 'reason', 'reviewBy']
+const ALLOWLIST_FIELDS = ['path', 'reason', 'reviewBy']
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const REASON_MIN = 20

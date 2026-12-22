@@ -77,7 +77,7 @@ import { maskComments, maskCommentsAndStrings } from './code-mask.mjs'
 export const SOURCE_EXTS = Object.freeze(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'])
 
 /** 测试命名约定(按长度降序无所谓:全部各自 endsWith 判定)。 */
-export const TEST_SUFFIXES = Object.freeze([
+const TEST_SUFFIXES = Object.freeze([
   '.test.ts',
   '.test.tsx',
   '.test.js',
@@ -96,14 +96,14 @@ export const TEST_SUFFIXES = Object.freeze([
  * 规则③ 只认的单测族后缀(`*.test.*`)。收集目录里的 `.spec.*` 是 playwright 族
  * (`apps/web/tests/visual/*.spec.ts`,vitest exclude 明确不收),认了就是假绿。
  */
-export const UNIT_TEST_SUFFIXES = Object.freeze(TEST_SUFFIXES.filter((s) => s.startsWith('.test.')))
+const UNIT_TEST_SUFFIXES = Object.freeze(TEST_SUFFIXES.filter((s) => s.startsWith('.test.')))
 
 /**
  * 已知**非源码**形态:静默跳过不是"没判",而是判过"这不是模块"(资源/样式/声明)。
  * 不在本表、也不在 SOURCE_EXTS 的扩展名一律落 undetermined —— 新语言(.vue/.svelte/.mts)
  * 出现时必须让人看见,而不是被当成资源悄悄放过。
  */
-export const KNOWN_NON_SOURCE_EXTS = Object.freeze([
+const KNOWN_NON_SOURCE_EXTS = Object.freeze([
   '.css',
   '.scss',
   '.less',
@@ -137,7 +137,7 @@ export const KNOWN_NON_SOURCE_EXTS = Object.freeze([
 ])
 
 /** 测试/夹具目录段:里面的文件既不判模块,也不当"模块的测试"(由 isTestFile 单独判)。 */
-export const NON_SOURCE_DIR_SEGMENTS = Object.freeze([
+const NON_SOURCE_DIR_SEGMENTS = Object.freeze([
   '__tests__',
   '__mocks__',
   '__fixtures__',
@@ -148,7 +148,7 @@ export const NON_SOURCE_DIR_SEGMENTS = Object.freeze([
 ])
 
 /** 生成物自述标记。命中即 undetermined(`blocks:false`,只点名不判红,§12e)。 */
-export const GENERATED_MARKERS = Object.freeze([
+const GENERATED_MARKERS = Object.freeze([
   { re: /@generated\b/i, label: '@generated' },
   { re: /\bDO NOT EDIT\b/i, label: 'DO NOT EDIT' },
   { re: /\bauto-?generated\b/i, label: 'auto-generated' },
@@ -185,7 +185,7 @@ export function isUnitTestFile(rel) {
  * 不是收集目录形态(含源码里内嵌的 `src/lib/tests/` 这类)返回 null —— 锚定由
  * `collectionTestCovers` 再判,P 必须是模块的 `src|app` 兄弟层。
  */
-export function collectionRootOf(rel) {
+function collectionRootOf(rel) {
   const segs = normalizePath(rel).split('/')
   const idx = segs.findIndex((s) => s === 'tests' || s === 'test')
   return idx > 0 ? segs.slice(0, idx).join('/') : null
@@ -208,7 +208,7 @@ export function testCoreOf(rel) {
  * `__tests__/x*` 的前缀命中必须落在词边界:`x` 命中 `x` / `x.foo` / `x-extra` / `x_extra`,
  * 但**不命中** `xylophone`、也不命中模块 `user.ts` 被 `users.test.ts` 冒充的那一格。
  */
-export function prefixHit(name, stem) {
+function prefixHit(name, stem) {
   if (!stem || !name) return false
   if (name === stem) return true
   if (!name.startsWith(stem)) return false
@@ -238,7 +238,7 @@ function stripSourceExt(rel) {
 }
 
 /** 测试文件里出现过的模块说明符(注释已遮,字符串保留)。 */
-export function importSpecifiersOf(text) {
+function importSpecifiersOf(text) {
   if (typeof text !== 'string' || text === '') return []
   const masked = maskComments(text)
   const out = []
@@ -253,7 +253,7 @@ export function importSpecifiersOf(text) {
  * 把说明符解析成仓库相对路径(未去扩展名);解析不了返回 null。
  * 只认两类:`./… ../…`(相对测试文件)与 `@/…`(→ 同包 `apps/{web,api}/src` 下)。
  */
-export function resolveImportSpecifier(testRel, spec) {
+function resolveImportSpecifier(testRel, spec) {
   const t = normalizePath(testRel)
   const s = String(spec ?? '')
   if (!s) return null
@@ -281,7 +281,7 @@ export function resolveImportSpecifier(testRel, spec) {
  * (`tool-calls-section.classification.test.ts` 独立实现了组件里的判定序,却一行都没 import
  * 组件 —— 组件改了它不会红)。方向仍是"多要一次说明":取不到正文 ⇒ 不认(落回缺口)。
  */
-export function referencesModule(testText, moduleRel, testRel) {
+function referencesModule(testText, moduleRel, testRel) {
   if (typeof testText !== 'string' || testText === '') return false
   const target = stripSourceExt(moduleRel)
   for (const spec of importSpecifiersOf(testText)) {
@@ -319,7 +319,7 @@ const DIRECTIVE_RE = /^[ \t]*['"]use (?:client|server|strict)['"];?[ \t]*$/gm
  *   · `reExportOnly`—— 去掉全部 import / `export … from` / 指令后没有剩余语句 ⇒ 纯转发桶。
  * 注释与字符串都遮(判代码结构的门,§速查区"横向口径"),避免注释里的 `export` 被当真。
  */
-export function analyzeExports(text) {
+function analyzeExports(text) {
   const src = String(text ?? '')
   const masked = maskCommentsAndStrings(src)
   const commented = maskComments(src)
@@ -361,7 +361,7 @@ export function analyzeExports(text) {
  * undetermined,资源文件在读到内容之前就已判过"不是模块"。
  * @returns {{path:string, kind:'module'|'test'|'skipped'|'undetermined', reason:string, blocks:boolean, runtime:boolean}}
  */
-export function classifyFile(entry) {
+function classifyFile(entry) {
   const rel = normalizePath(typeof entry === 'string' ? entry : entry?.path)
   const text = typeof entry === 'string' ? undefined : entry?.text
   const out = (kind, reason, blocks = false, runtime = false) => ({ path: rel, kind, reason, blocks, runtime })
@@ -401,7 +401,7 @@ export function classifyFile(entry) {
  * `P/src` 或 `P/app` 下任意层的 `x.ts` ← `P/tests` 或 `P/test` 下任意层的 `x.test.*`,
  * `x` 精确同名、跨扩展名。
  */
-export function collectionTestCovers(moduleRel, testRel, testText) {
+function collectionTestCovers(moduleRel, testRel, testText) {
   const mod = normalizePath(moduleRel)
   const tst = normalizePath(testRel)
   if (!isUnitTestFile(tst)) return false
@@ -417,7 +417,7 @@ export function collectionTestCovers(moduleRel, testRel, testText) {
  * 与 `collectionRootOf` 的"收集目录切包根"是同一格语义的两条入口,`P` 必须两处一致 —— 否则
  * `apps/api/tests/*.test.ts` 与 `apps/api/src/**\/__tests__/*.test.ts` 会对同一模块给出相反结论。
  */
-export function packageRootOf(rel) {
+function packageRootOf(rel) {
   const segs = normalizePath(rel).split('/')
   const idx = segs.findIndex((s) => s === 'src' || s === 'app')
   return idx > 0 ? segs.slice(0, idx).join('/') : null
@@ -428,7 +428,7 @@ export function packageRootOf(rel) {
  * 只认**紧邻文件名的** `__tests__`(`X/__tests__/sub/x.test.ts` 这类再嵌一层不认,从严)。
  * 非该形态返回 null。
  */
-export function nestedTestsDirOf(rel) {
+function nestedTestsDirOf(rel) {
   const segs = normalizePath(rel).split('/')
   const idx = segs.lastIndexOf('__tests__')
   if (idx <= 0 || idx !== segs.length - 2) return null
@@ -442,7 +442,7 @@ export function nestedTestsDirOf(rel) {
  * 匹配口径:`stem` 相等(不做前缀/词边界放宽) + 测试须落 `.test.{ts,tsx,js,jsx,mjs,cjs}`
  * (`UNIT_TEST_SUFFIXES`) + 模块扩展名族 `SOURCE_EXTS`(由上层分类器负责)。
  */
-export function nestedTestsDirCovers(moduleRel, testRel, testText) {
+function nestedTestsDirCovers(moduleRel, testRel, testText) {
   const mod = normalizePath(moduleRel)
   const tst = normalizePath(testRel)
   if (!isUnitTestFile(tst)) return false
@@ -485,7 +485,7 @@ function getParentTestDir(rel) {
   return dirname(dir)
 }
 
-export function normalizeRoots(roots) {
+function normalizeRoots(roots) {
   if (!Array.isArray(roots)) throw new TypeError('roots 必须是数组')
   const seen = new Set()
   const list = []
@@ -696,7 +696,7 @@ export function diffGaps(face, base) {
  *   · `must-test` —— 其余一律;这是"确实该补测试"的那一档。
  *   · `unknown` —— 取不到正文(与分类器的 undetermined 同向,不记绿)。
  */
-export const FRAMEWORK_ENTRY_BASENAMES = Object.freeze([
+const FRAMEWORK_ENTRY_BASENAMES = Object.freeze([
   'page',
   'layout',
   'loading',
@@ -719,7 +719,7 @@ export const FRAMEWORK_ENTRY_BASENAMES = Object.freeze([
   'viewport',
 ])
 
-export const GAP_TIERS = Object.freeze(['must-test', 'framework-behavior', 'framework-thin', 'data-only', 'unknown'])
+const GAP_TIERS = Object.freeze(['must-test', 'framework-behavior', 'framework-thin', 'data-only', 'unknown'])
 
 const TIER_BEHAVIOR_RE =
   /\b(?:useState|useEffect|useReducer|useMemo|useCallback|useRef|useContext|useLayoutEffect|useSyncExternalStore|useQuery|useMutation|useSWR)\s*\(|\b(?:if|for|while|switch|catch|throw)\s*\(|\bawait\b|\bfetch\s*\(|\bnew\s+[A-Z]|\?[^:]*:/;
@@ -741,7 +741,7 @@ function tierBodyOf(text) {
 }
 
 /** 纯数据表:剩余语句全是 `export const|let|var NAME = <无函数/无分支的表达式>`。 */
-export function isDataOnlyModule(text) {
+function isDataOnlyModule(text) {
   let rest = tierBodyOf(text)
   if (!rest) return false
   // 只按行剔掉类型/接口声明(单行;多行块留下缩进体会让下面的语句循环判负 ⇒ 落 must-test,
@@ -794,7 +794,7 @@ export function isDataOnlyModule(text) {
 }
 
 /** 框架约定入口:文件名命中 Next App Router 约定且位于 `…/app/` 之下。 */
-export function isFrameworkEntry(rel) {
+function isFrameworkEntry(rel) {
   const p = normalizePath(rel)
   const stem = basename(p).replace(/\.[^.]*$/, '')
   if (!FRAMEWORK_ENTRY_BASENAMES.includes(stem)) return false

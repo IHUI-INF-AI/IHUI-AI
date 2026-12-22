@@ -4,7 +4,7 @@
 
 export type LotteryStatus = 'draft' | 'active' | 'finished' | 'cancelled'
 
-export interface LotteryPrize {
+interface LotteryPrize {
   id: string
   name: string
   level: 'first' | 'second' | 'third' | 'normal'

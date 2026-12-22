@@ -45,17 +45,13 @@ export interface AiWorldEntry {
 }
 
 /** 条目分类 chip(feed.categories) */
-export interface AiWorldCategoryOption {
+interface AiWorldCategoryOption {
   id: string
   name: string
   slug: string
 }
 
 /** 通用横向 chip(分类) */
-export interface AiWorldChipOption {
-  key: string
-  label: string
-}
 
 /** AiWorldScreen props(wrapper 注入数据+回调) */
 export interface AiWorldScreenProps {

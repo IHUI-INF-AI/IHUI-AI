@@ -503,10 +503,10 @@ function prevAllowsTagStart(text, i) {
  * 放开上限必须与 `headerSuppressedByRenderProp()` 同笔进:只放上限,该文件当场就多出一处假阳
  * (子屏 `packages/app/src/features/share/ShareScreen.tsx:43-44` 是 `renderHeader` 三元兜底,属正当形态)。
  */
-export const TAG_ATTR_SCAN_LIMIT = 64_000
+const TAG_ATTR_SCAN_LIMIT = 64_000
 
 /** 从 i 处解析一个标签:属性里的 `{}`/`()`/`[]` 计入深度后才认配平的 `>`;不是标签返回 null */
-export function parseTagAt(text, i, strMask) {
+function parseTagAt(text, i, strMask) {
   if (text[i] !== '<' || strMask[i]) return null
   // **闭合标签不受 prevAllowsTagStart 约束**:它天然紧跟文本内容(`A</a>`、`›</span>`),
   // 而那条守卫是为"比较运算符 `a < b` 不是标签"设计的 —— 把它一并套到 `</` 上,后果是
@@ -612,7 +612,7 @@ const BACK_CALL_ON_LINE_RE =
 const LONE_BACK_GLYPH_RE = /(^|[>\s{])\s*([‹←«])\s*(?=[\s<{]|$)/
 
 /** 该子内容是否为「返回」类文案(GA4 判据);返回命中的形态名或 null */
-export function classifyBackLabel(tr, strMask, pos) {
+function classifyBackLabel(tr, strMask, pos) {
   if (BACK_TEXT_LITERAL_RE.test(tr)) return isOutsideString(strMask, pos) ? 'text-literal' : null
   if (BACK_GLYPH_PREFIX_RE.test(tr)) return isOutsideString(strMask, pos) ? 'glyph-plus-text' : null
   // GA8 必须排在 GA5-A 之后:整格逐字 `← 返回` 已由 GA5-A 计,两条共用同一遍遍历不得重复计债。
@@ -623,7 +623,7 @@ export function classifyBackLabel(tr, strMask, pos) {
 }
 
 /** GA5 B 型:逐行找"同一行既有独立返回字形、又有返回类 i18n 调用"(两型分居两个子节点时整格判据全盲) */
-export function findGlyphPlusCallLines(text) {
+function findGlyphPlusCallLines(text) {
   const { code, strMask } = stripCommentsKeepStrings(text)
   const hits = []
   const lines = code.split('\n')
@@ -645,7 +645,7 @@ export function findGlyphPlusCallLines(text) {
 /** GA5 A 型的分类出口:整格「← 返回」归 GA5,整格「返回」归 GA4(两条共用同一遍遍历,不重复计) */
 
 /** 该整格子内容是否为箭头字形(GA1 分类器);返回 { glyph, form } 或 null */
-export function classifyGlyph(tr, strMask, pos) {
+function classifyGlyph(tr, strMask, pos) {
   if (BARE_GLYPH_RE.test(tr)) {
     // 串内的 `›` 不是 JSX 文本子节点(模板字符串里拼的 HTML)
     return isOutsideString(strMask, pos) ? { glyph: tr, form: 'text-child' } : null
@@ -680,7 +680,7 @@ function affordanceEvidence(tag, ancestors) {
  * GA1 与 GA4 **共用这一遍**(两条判据对"可证 affordance"的定义必须同形,各走一遍
  * 会在栈深/祖先窗口上漂移),分类各自在上层做。
  */
-export function walkAffordanceChildren(text, strMask) {
+function walkAffordanceChildren(text, strMask) {
   const out = []
   walkJsxRange(text, strMask, 0, text.length, [], out)
   return out
@@ -737,7 +737,7 @@ function walkJsxRange(text, strMask, from, to, stack, out) {
 }
 
 /** GA1:整格子内容恰为一个箭头字形 */
-export function findGlyphIconChildren(text, strMask) {
+function findGlyphIconChildren(text, strMask) {
   const hits = []
   for (const c of walkAffordanceChildren(text, strMask)) {
     const g = classifyGlyph(c.tr, strMask, c.pos)
@@ -747,7 +747,7 @@ export function findGlyphIconChildren(text, strMask) {
 }
 
 /** GA4:整格子内容恰为「返回」类文案(字面量或 i18n 调用) */
-export function findBackLabelChildren(text, strMask) {
+function findBackLabelChildren(text, strMask) {
   const hits = []
   for (const c of walkAffordanceChildren(text, strMask)) {
     const form = classifyBackLabel(c.tr, strMask, c.pos)
@@ -767,7 +767,7 @@ export function findBackLabelChildren(text, strMask) {
 
 // ── GA2 ───────────────────────────────────────────────────────────────────────────────
 /** 标识符切词:camelCase / kebab / snake → 小写词元(`showMoreText` 与 `show-more-text` 同形) */
-export function wordsOf(name) {
+function wordsOf(name) {
   return name
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .split(/[\s\-_./]+/)
@@ -794,12 +794,12 @@ const ROLE_SUFFIX_WORDS = new Set([
 ])
 const ARROW_WORDS = new Set(['arrow', 'chevron'])
 
-export function isArrowName(name) {
+function isArrowName(name) {
   return wordsOf(name).some((w) => ARROW_WORDS.has(w))
 }
 
 /** 标签名:词元含 more,或 view/show/see 紧跟 all;自身不得是箭头键 */
-export function isLabelName(name) {
+function isLabelName(name) {
   if (isArrowName(name)) return false
   const w = wordsOf(name)
   if (w.includes('more')) return true
@@ -809,7 +809,7 @@ export function isLabelName(name) {
 }
 
 /** 词干:剥掉尾部 arrow/chevron 与角色词,让 `show-more-text` 与 `show-more-arrow` 对上 */
-export function stemOf(name) {
+function stemOf(name) {
   const w = wordsOf(name)
   while (w.length && ARROW_WORDS.has(w[w.length - 1])) w.pop()
   while (w.length > 1 && ROLE_SUFFIX_WORDS.has(w[w.length - 1])) w.pop()
@@ -827,7 +827,7 @@ const CSS_FS_RE = /font-size\s*:\s*([0-9]*\.?[0-9]+)\s*(rpx|px|rem|em|pt)?/
  *  - 对象形态:键 = 样式名,组 = **父对象**(兄弟键同组),值取本层 fontSize
  *  - CSS 形态:组 = 一条规则块(同文件的跨块配对在下面按词干做)
  */
-export function collectFontSizes(blank) {
+function collectFontSizes(blank) {
   const entries = []
   const parents = braceParents(blank)
   for (const m of blank.matchAll(OBJ_GROUP_RE)) {
@@ -870,7 +870,7 @@ export function collectFontSizes(blank) {
  * 配对:同组内按词干相等;组内恰好一个 label × 一个 arrow 时按兄弟键配(任务书点名的形态)。
  * CSS 侧跨块按同词干配。单位不一致 ⇒ 不判、只计 undetermined。
  */
-export function findOpticalMismatch(entries) {
+function findOpticalMismatch(entries) {
   const found = []
   const undetermined = []
   const byGroup = new Map()
@@ -915,7 +915,7 @@ export function findOpticalMismatch(entries) {
 }
 
 // ── 单文件审计(返回结构化条目,不做字符串反解析) ───────────────────────────────────────
-export function auditFile(rel, text) {
+function auditFile(rel, text) {
   const findings = []
   const notes = { exempt: 0, backExempt: 0, undetermined: [], backBlind: [], ga8Blind: [] }
   const sawBack = new Set()
@@ -1153,7 +1153,7 @@ function readOptional(read, rel) {
 }
 
 /** 该页导航栏形态:'custom' | 'native' | null(判不出)。null 只在两处来源都取不到时出现。 */
-export function navStyleOf(read, pageRel) {
+function navStyleOf(read, pageRel) {
   const own = readOptional(read, pageRel.replace(/\.tsx$/, '.config.ts'))
   if (own !== null && CUSTOM_NAV_RE.test(own)) return 'custom'
   const global = readOptional(read, GLOBAL_APP_CONFIG)
@@ -1161,7 +1161,7 @@ export function navStyleOf(read, pageRel) {
   return CUSTOM_NAV_RE.test(global) ? 'custom' : 'native'
 }
 
-export function findChromeDuplicates(readFile, files) {
+function findChromeDuplicates(readFile, files) {
   const out = []
   for (const rel of files) {
     if (!rel.startsWith('apps/miniapp-taro/src/') || !rel.endsWith('.tsx')) continue
@@ -1195,7 +1195,7 @@ export function findChromeDuplicates(readFile, files) {
 }
 
 /** GA6 要读页面 config —— 必须补进取材批次,否则 reader 只认清单内路径,会把"没读"当成"没有" */
-export function withPageConfigs(files) {
+function withPageConfigs(files) {
   const extra = []
   for (const f of files) {
     if (
@@ -1223,7 +1223,7 @@ const HEADER_SHOWN_TRUE_RE = /headerShown\s*:\s*true/
  * 标签属性里是否真有 onBack。`onBack={undefined}` 形态不算 —— NavBar 只在 onBack 存在时
  * 画 ChevronLeft(NavBar.tsx:79 `{onBack ? ... : null}` 实测),传 undefined 等于没画。
  */
-export function tagHasOnBack(attrs) {
+function tagHasOnBack(attrs) {
   const total = (attrs.match(/\bonBack\b/g) || []).length
   if (total === 0) return false
   const undef = (attrs.match(/onBack\s*=\s*\{\s*undefined\s*\}/g) || []).length
@@ -1285,7 +1285,7 @@ function headerRenders(tags, localHeaders) {
  * 实测锚点:`packages/app/src/features/chat-room/ChatRoomScreen.tsx:310-328`
  * (`function Header({ title, onBack, styles })` 里 `TouchableOpacity onPress={onBack}` 包 `<ChevronLeft size={22}>`)。
  */
-export function privateHeaderNames(code) {
+function privateHeaderNames(code) {
   const defs = []
   for (const m of code.matchAll(
     /^[ \t]*(?:export\s+)?(?:default\s+)?(?:function|const)\s+([A-Z][A-Za-z0-9_]*)/gm,
@@ -1334,7 +1334,7 @@ const IMPORT_RE =
   /import\s+(?:type\s+)?([\w$]+|\*\s+as\s+[\w$]+|\{[^}]*\})\s*(?:,[\s\S]{0,400}?)?from\s*['"]([^'"]+)['"]/g
 
 /** 本地名 → { spec(模块说明符), exported(源侧名) }。多行具名导入按 `[^}]*` 吃到闭合。 */
-export function importsOf(code) {
+function importsOf(code) {
   const map = new Map()
   for (const m of code.matchAll(IMPORT_RE)) {
     const clause = m[1].trim()
@@ -1357,7 +1357,7 @@ export function importsOf(code) {
 }
 
 /** barrel 的命名再导出:消费侧可见名 → './rel'。export * 存在时表可能不全 ⇒ 带旗,查不到就判未判定。 */
-export function barrelExportMap(barrelText) {
+function barrelExportMap(barrelText) {
   const map = new Map()
   for (const m of barrelText.matchAll(/export\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g)) {
     for (const raw of m[1].split(',')) {
@@ -1371,7 +1371,7 @@ export function barrelExportMap(barrelText) {
 }
 
 /** 仓内 POSIX 风格的相对路径解算(不经 node:path,避免 Windows 反斜杠把仓库路径打歪) */
-export function resolveRelPath(fromRel, spec) {
+function resolveRelPath(fromRel, spec) {
   const segs = fromRel.split('/').slice(0, -1)
   for (const p of spec.split('/')) {
     if (p === '' || p === '.') continue
@@ -1409,7 +1409,7 @@ function probeExt(base, read) {
  * 在提交链上失明(判不出被洗成没命中,正是本仓"看起来全绿"那一型)。
  * grep 失败 ⇒ 返回 [] —— 效果是 H2 全部计未判定并在报告点名,绝不静默放行。
  */
-export function headerBackFiles(cwd, face) {
+function headerBackFiles(cwd, face) {
   const pat = '<BackChevron|<NavBar'
   const args =
     face === 'head'
@@ -1431,7 +1431,7 @@ export function headerBackFiles(cwd, face) {
  * GA7 主判据(纯函数:与屏文件同一个 readFile,自检直接喂内存 map)。
  * 返回 { findings, undetermined } —— findings 全带 rule:'GA7'。
  */
-export function findRnDoubleHeaders(readFile, files) {
+function findRnDoubleHeaders(readFile, files) {
   const findings = []
   const undetermined = []
   const read = (p) => {
@@ -1564,7 +1564,7 @@ export function findRnDoubleHeaders(readFile, files) {
 }
 
 // ── 扫描(纯函数:自检直接喂内存 reader,不做任何 git 写) ──────────────────────────────
-export function scan(readFile, files, opts = {}) {
+function scan(readFile, files, opts = {}) {
   const v = { s0: [], ga1: [], ga2: [], ga4: [], ga5: [], ga6: [], ga7: [], ga8: [] }
   const notes = {
     totalFiles: files.length,
@@ -1683,7 +1683,7 @@ function computeWiring(cwd, face) {
 }
 
 /** 仓库级扫描:清单 + 预筛 + 同面取材。explicitFiles(按文件自验)时判定宇宙太小 ⇒ 不判 wiring */
-export function scanRepo(root, face, explicitFiles, opts = {}) {
+function scanRepo(root, face, explicitFiles, opts = {}) {
   const all = explicitFiles ? explicitFiles.filter((p) => SRC_RE.test(p)) : surfaceFiles(root, face)
   let files = all
   if (!explicitFiles) {
@@ -1728,7 +1728,7 @@ function countsByFile(result) {
  * 锚点 = 该文件 HEAD 自身的条数;相等或更少 ⇒ 只算存量,更多 ⇒ 新增。
  * 没有锚点(HEAD 里没这个路径)⇒ 锚点按 0,即新文件零容忍。
  */
-export function splitFresh(nowCounts, headCounts) {
+function splitFresh(nowCounts, headCounts) {
   const fresh = []
   let tolerated = 0
   for (const [rel, n] of nowCounts) {

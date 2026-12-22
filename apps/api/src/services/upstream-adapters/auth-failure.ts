@@ -5,7 +5,7 @@ interface AuthFailureOptions {
 }
 
 /** 非 200 HTML 登录墙识别；可附带平台特有登录关键词。 */
-export function looksLikeHtmlLoginPage(
+function looksLikeHtmlLoginPage(
   bodyText: string,
   extraMarkers: readonly string[] = [],
 ): boolean {

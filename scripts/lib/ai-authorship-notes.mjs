@@ -18,9 +18,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(HERE, '..', '..')
 const GIT_BIN = process.env.IHUI_GIT_BIN || 'git'
 
-export const NOTES_NS_BASE = 'refs/notes/ihui-ai'
+const NOTES_NS_BASE = 'refs/notes/ihui-ai'
 export const NOTES_REF_DEFAULT = NOTES_NS_BASE
-export const PAYLOAD_SCHEMA_V = 1
+const PAYLOAD_SCHEMA_V = 1
 
 export function notesRefForNamespace(ns = 'default') {
   if (ns === 'default') return NOTES_REF_DEFAULT
@@ -31,7 +31,7 @@ export function notesRefForNamespace(ns = 'default') {
 const normPath = normalizeDotSlashPath
 const normList = (list) => [...new Set((Array.isArray(list) ? list : []).map(normPath))].sort()
 
-export function hashPaths(paths) {
+function hashPaths(paths) {
   return createHash('sha256').update(normList(paths).join('\n'), 'utf8').digest('hex')
 }
 
@@ -40,7 +40,7 @@ export function dedupeKeyOf({ session, commit, event = 'checkpoint', paths = [] 
   return `${session}:${commit}:${event}:${hashPaths(paths)}`
 }
 
-export function canonicalJson(value) {
+function canonicalJson(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value)
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
   return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(',')}}`
@@ -263,7 +263,7 @@ export function readNote({ repoDir, commit, ref = NOTES_REF_DEFAULT } = {}) {
   return { state: 'undetermined', why: `git notes show 退出形态不认得(rc ${r.status}):${r.stderr.slice(0, 160)}` }
 }
 
-export function writeNote({ repoDir, commit, payload, ref = NOTES_REF_DEFAULT } = {}) {
+function writeNote({ repoDir, commit, payload, ref = NOTES_REF_DEFAULT } = {}) {
   const r = git(repoDir, ['notes', '--ref=' + ref, 'add', '-f', '-m', canonicalJson(payload), commit])
   if (!r.ok) {
     if (r.undetermined) return { state: 'undetermined', why: r.why }

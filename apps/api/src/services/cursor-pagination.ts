@@ -23,13 +23,10 @@
  */
 import {
   CURSOR_KIND,
-  decodeCursor,
-  encodeCursor,
   isCursorToken,
   pageOf,
   readCursorPageRequest,
   type CursorBinding,
-  type CursorDecode,
   type CursorKind,
   type HasMoreRule,
   type PageRequest,
@@ -37,17 +34,9 @@ import {
 import { success, type ApiSuccess } from '../utils/response.js'
 
 // 内核原样透出:调用方只 import 一个入口,不需要知道内核实现在哪个目录。
-export { CURSOR_KIND, decodeCursor, encodeCursor, isCursorToken, pageOf, readCursorPageRequest }
-export type { CursorBinding, CursorDecode, CursorKind, HasMoreRule, PageRequest }
-export {
-  CURSOR_PAGE_FORMAT,
-  CURSOR_PREFIX,
-  PAGE_FORMAT_PARAM,
-  clampLimit,
-  resolveAfter,
-  wantsCursorPageFormat,
-  withNextCursor,
-} from '../utils/cursor-page.js'
+export { isCursorToken }
+
+export { CURSOR_PREFIX } from '../utils/cursor-page.js'
 
 /** 对外列表的唯二分页档位。`max` 是硬上限:游标列表没有 total,填得越深越贵。 */
 export const PAGE_LIMITS = { def: 20, max: 100 } as const

@@ -11,7 +11,7 @@ export { api, selectClass, inputSm, PAGE_SIZE }
 
 export type { AdminCategory as Category } from '@ihui/types'
 export type Article = NewsArticle
-export type ArticlesData = NewsArticlesData
+type ArticlesData = NewsArticlesData
 export type Information = NewsInformation
 export type InfoData = NewsInfoData
 

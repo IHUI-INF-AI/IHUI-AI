@@ -41,7 +41,7 @@ import type {
 import { ChevronLeft, BarChart3, BookOpen, PenLine, Smartphone, Users } from 'lucide-react-native'
 import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 /** 课程分类(对齐 Uniapp learn.vue) */
-export interface CourseCategory {
+interface CourseCategory {
   id: string
   name: string
   icon: AppIcon | string

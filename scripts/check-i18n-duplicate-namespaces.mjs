@@ -47,12 +47,12 @@
  * 跳过:HUSKY_SKIP_I18N_DUP_NS=1
  */
 import { faceFromArgvOf, describeScanError as known, readFaceBig } from './lib/scan-utils.mjs'
-import { readdirSync, statSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层(绝对路径 git / safe.directory / quotepath / windowsHide / maxBuffer /
 // "输出被截断 ⇒ 无法判定"),各门自己写一遍就会各漏一遍 —— 口径同守门 36/124/56/60。
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace, readFaceStrict } from './lib/face-reader.mjs'
+import { gitRaw } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { listJsonFilesDeep as walk } from './lib/json-dir-walk.mjs'
 
@@ -63,7 +63,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const MESSAGES_REL = 'packages/i18n/messages'
 
 /** 纯函数:argv → 判定面。默认 **HEAD blob**;口径与守门 36/56/60/124 逐字同形。 */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
 const FACE_TXT = {
   head: 'HEAD blob(全量审计)',
@@ -78,7 +78,7 @@ const FACE_TXT = {
  *   会拿"HEAD 的清单 × 索引的内容"造出一把自洽却错位的尺子(本仓记过多次)。
  * - 磁盘面:递归 readdir(旧行为,原样保留)。
  */
-export function listJsonRelPaths(root, face, messagesRel = MESSAGES_REL) {
+function listJsonRelPaths(root, face, messagesRel = MESSAGES_REL) {
   if (face === 'worktree') {
     const dir = join(root, messagesRel)
     if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) return null
@@ -100,7 +100,7 @@ export function listJsonRelPaths(root, face, messagesRel = MESSAGES_REL) {
  * 同面同轮读满整份清单:一次 `cat-file --batch`。
  * 任一文件取不到 ⇒ 抛 `Undetermined`(调用方折成 exit 2,**不回落**到磁盘或另一个面)。
  */
-export const readFaceInputs = readFaceBig
+const readFaceInputs = readFaceBig
 
 /**
  * 纯函数:argv → 扫描根。`--root <dir>` 是显式**测试通道**(镜像测试用它把夹具指到临时目录),
@@ -108,7 +108,7 @@ export const readFaceInputs = readFaceBig
  * 变成"其实扫了真仓",正是本文件原来那个 cwd 缺陷的另一种复发形态。
  * 换根**不换判定面**:无论哪个根,读的都是磁盘。
  */
-export function rootFromArgv(argv, def = ROOT) {
+function rootFromArgv(argv, def = ROOT) {
   const rq = requireFlagValue(argv, '--root', { noun: '目录参数' })
   if (rq.present) {
     // G-322:空格形态的取值一律走 scripts/lib/flag-value.mjs 单源 —— 旧副本只挡 `--` 前缀,
@@ -137,7 +137,6 @@ const C = {
  * 「无法判定」是预期结论,一句话足够;**其他异常**必须带栈落地 ——
  * 匿名 exit 2 = 不可诊断(守门 36/93 同型教训:一个编码/权限错误不得伪装成业务结论)。
  */
-
 
 /**
  * 字符级重复键检测。

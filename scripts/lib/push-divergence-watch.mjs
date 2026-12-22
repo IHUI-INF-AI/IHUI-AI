@@ -70,9 +70,9 @@ const envNum = (name, dflt) => {
 }
 
 /** 被盯的分支(本仓单分支纪律 §9b:除 main 外不新建分支 ⇒ 默认只盯 main)。 */
-export const WATCH_BRANCH = String(process.env.IHUI_PUSH_WATCH_BRANCH || 'main').trim() || 'main'
+const WATCH_BRANCH = String(process.env.IHUI_PUSH_WATCH_BRANCH || 'main').trim() || 'main'
 /** 远端名(§16b:仓库只有 origin 一个远端;镜像远端 2026-10-23 已整体弃用)。 */
-export const WATCH_REMOTE =
+const WATCH_REMOTE =
   String(process.env.IHUI_PUSH_WATCH_REMOTE || 'origin').trim() || 'origin'
 
 /**
@@ -85,39 +85,39 @@ export const WATCH_REMOTE =
  *  ③ `PUSH_STATE_STALE_MS`(git-push-guard.mjs:375)= 5 min,与"5 枚"同量级(≈10 分钟节奏)。
  *  ⇒ 定 5;可用 `IHUI_PUSH_WATCH_LOCAL_AHEAD_MIN` 现调(调档不改判据形状)。
  */
-export const LOCAL_AHEAD_BREACH_MIN = envNum('IHUI_PUSH_WATCH_LOCAL_AHEAD_MIN', 5)
+const LOCAL_AHEAD_BREACH_MIN = envNum('IHUI_PUSH_WATCH_LOCAL_AHEAD_MIN', 5)
 /**
  * 纯落后(远端有、本地没有)到人门槛。依据:本仓多会话并发,落后 1-3 枚是常态(别人刚推完),
  * 而 2026-10-26 实测那场停摆里远端领先从 393 涨到 461 —— 门槛要能区分"刚落后一枚"和
  * "部署链已经在看旧代码"。取 50(≈1.5 小时节奏),明显低于事故读数,且出路是一条 ff-only 合并。
  */
-export const REMOTE_AHEAD_BREACH_MIN = envNum('IHUI_PUSH_WATCH_REMOTE_AHEAD_MIN', 50)
+const REMOTE_AHEAD_BREACH_MIN = envNum('IHUI_PUSH_WATCH_REMOTE_AHEAD_MIN', 50)
 /** 真分叉(两侧同时非零)门槛:1 枚即分叉,它不会因为"只有一枚"而变安全(推不出去,也没人会自动合)。 */
-export const BOTH_AHEAD_BREACH_MIN = envNum('IHUI_PUSH_WATCH_BOTH_AHEAD_MIN', 1)
+const BOTH_AHEAD_BREACH_MIN = envNum('IHUI_PUSH_WATCH_BOTH_AHEAD_MIN', 1)
 
 /** 同一分叉重报窗口:默认与守护邮件窗口同值(§5e-1「只按身份去重,禁止每日总量上限」)。 */
-export const BREACH_WINDOW_MS = envNum('IHUI_PUSH_WATCH_WINDOW_MS', NOTIFY_DEFAULT_WINDOW_MS)
+const BREACH_WINDOW_MS = envNum('IHUI_PUSH_WATCH_WINDOW_MS', NOTIFY_DEFAULT_WINDOW_MS)
 /** 上次没送达时的退避(反 spam,不是配额闸:只推迟下一封,永不封死)。 */
-export const BREACH_FAIL_COOLDOWN_MS = envNum(
+const BREACH_FAIL_COOLDOWN_MS = envNum(
   'IHUI_PUSH_WATCH_FAIL_COOLDOWN_MS',
   NOTIFY_DEFAULT_FAIL_COOLDOWN_MS,
 )
 /** 未判定连击门槛:形状抄 `git-guardian.mjs:3839` 的 `CROSS_END_UNDET_HORIZON_MS`(3h ≈ 守护 90 趟)。 */
-export const UNDET_HORIZON_MS = envNum('IHUI_PUSH_WATCH_UNDET_HORIZON_MS', 3 * 60 * 60 * 1000)
+const UNDET_HORIZON_MS = envNum('IHUI_PUSH_WATCH_UNDET_HORIZON_MS', 3 * 60 * 60 * 1000)
 
 /** push-state 里"通道被策略/竞态挡着"这一族:积压不是任何人的疏忽,但出路在机主侧(§5e-1 白名单档)。 */
 const POLICY_BLOCKED_KINDS = new Set(['protected-branch', 'remote-ref-race'])
 
 /** 通道类积压的第一步(自述现读 git-push-guard.mjs:它先现读远端 tip 再推,幂等)。 */
-export const PUSH_GUARD_COMMAND = 'node scripts/git-push-guard.mjs'
+const PUSH_GUARD_COMMAND = 'node scripts/git-push-guard.mjs'
 
 const SHA_RE = /^[0-9a-f]{7,64}$/i
 
 /** `.ihui-agent/state/push-state.json` 的默认落点(§15:根由脚本自身位置推导,不信 cwd)。 */
-export const DEFAULT_PUSH_STATE_FILE = resolve(ROOT, '.ihui-agent', 'state', 'push-state.json')
+const DEFAULT_PUSH_STATE_FILE = resolve(ROOT, '.ihui-agent', 'state', 'push-state.json')
 
 /** push-state 读取(只读;读不到一律返回 null,由分类层记成"证据缺一角",不冒充 failed)。 */
-export function readPushState({ file = DEFAULT_PUSH_STATE_FILE } = {}) {
+function readPushState({ file = DEFAULT_PUSH_STATE_FILE } = {}) {
   try {
     const parsed = JSON.parse(readFileSync(file, 'utf8'))
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
@@ -127,7 +127,7 @@ export function readPushState({ file = DEFAULT_PUSH_STATE_FILE } = {}) {
 }
 
 /** `git rev-list --left-right --count` 的输出 → 左右计数(纯函数;解不出就是解不出,不补 0)。 */
-export function parseRevListCount(raw) {
+function parseRevListCount(raw) {
   const parts = String(raw ?? '')
     .trim()
     .split(/\s+/)
@@ -156,7 +156,7 @@ export function parseRevListCount(raw) {
  *          pushState?:object|null, remoteIsAncestorOfHead?:boolean|null, pidAliveFn?:(pid:number)=>boolean,
  *          now?:number, thresholds?:{local:number, remote:number, both:number}}}
  */
-export function classifyDivergence(input = {}) {
+function classifyDivergence(input = {}) {
   const {
     localHead = '',
     remoteSha = '',
@@ -409,7 +409,7 @@ export function buildAlertIdentity(verdict, { heldFirstMs = null, now = Date.now
  * 「这一轮的 breach 到底寄不寄」—— 纯函数,零 IO:调用方把自己那份 notify-state 传进来
  * (与 `notifyGuardRed` 用的 `{fp,ts,delivered}` 表同形),判据不复制第二份。
  */
-export function shouldReportBreach({
+function shouldReportBreach({
   notifyState = {},
   verdict,
   now = Date.now(),
@@ -442,7 +442,7 @@ function defaultGitRun(args, { root = ROOT } = {}) {
  * 把分类需要的输入取齐(全程只读)。任何一路取不到 ⇒ 记进 `unresolved` 并留 null,
  * 由 classifyDivergence 落 unjudged —— 这里绝不"补一个 0"或"当成没分叉"。
  */
-export function readDivergenceInput({
+function readDivergenceInput({
   root = ROOT,
   run = defaultGitRun,
   pushState = undefined,
@@ -564,5 +564,4 @@ if (isDirectRun) {
   )
 }
 
-export { CONVERGE_COMMAND, PUSH_STATE_FRESH_MS }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

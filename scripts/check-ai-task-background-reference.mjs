@@ -65,7 +65,7 @@ const LIST_OPEN_RE = /\[\s*$|=\s*(?:asyncio\.)?gather\s*\(|await\s+asyncio\.gath
  * 时的新判据,不是第二把同判据的尺(§0.6 只禁同判据重抄)。已知边界:行尾 `# ...create_task(`
  * 型 inline 注释会被放行(宁漏不误伤)——普查现读无此形态。
  */
-export function pyCodeLines(text) {
+function pyCodeLines(text) {
   const lines = text.split(/\r?\n/)
   const out = []
   let inDoc = false
@@ -94,7 +94,7 @@ export function pyCodeLines(text) {
 }
 
 /** W1/W2 单文件判据:返回 {bare:[{line,why}], held:n} —— line 是 1-based 原文行号。 */
-export function scanFile(rel, text, exemptions = [], nowIso = new Date().toISOString()) {
+function scanFile(rel, text, exemptions = [], nowIso = new Date().toISOString()) {
   const bare = []
   let held = 0
   const rawLines = text.split(/\r?\n/)
@@ -140,7 +140,7 @@ export function scanFile(rel, text, exemptions = [], nowIso = new Date().toISOSt
 }
 
 /** 台账完整性(§0.8 验过才免且会到期):marker 不再命中被审面 ⇒ 腐烂点名。 */
-export function findStaleExemptions(exemptions, readFace) {
+function findStaleExemptions(exemptions, readFace) {
   const stale = []
   for (const e of exemptions) {
     if (!e.file || typeof e.marker !== 'string') {
@@ -158,7 +158,7 @@ export function findStaleExemptions(exemptions, readFace) {
 }
 
 /** 判据单源(§0.6):files=[[rel,text]] + exemptions + readFace → 结论对象。 */
-export function evaluate(files, exemptions, readFace, nowIso = new Date().toISOString()) {
+function evaluate(files, exemptions, readFace, nowIso = new Date().toISOString()) {
   const violations = []
   const heldByFile = []
   let py = 0
@@ -182,7 +182,7 @@ export function evaluate(files, exemptions, readFace, nowIso = new Date().toISOS
 }
 
 /** 12 例成对夹具:每条必拒配不得误拒;摘判据即翻红。 */
-export function selfTest() {
+function selfTest() {
   const fails = []
   const check = (name, cond) => {
     if (!cond) fails.push(name)

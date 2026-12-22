@@ -24,7 +24,7 @@ import { Avatar, badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-nati
 import { formatCompactCount, formatPriceCny } from '@ihui/shared/utils/format'
 import type { TFunction } from '../../types'
 
-export interface CourseCardProps {
+interface CourseCardProps {
   /** 翻译函数(跨端由调用方注入) */
   t: TFunction
   /** 封面 URL(缺省渲染课程占位底色 + 图标) */

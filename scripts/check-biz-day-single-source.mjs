@@ -60,7 +60,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SCOPE = 'apps/api/src'
 const SINGLE_SOURCE = 'apps/api/src/utils/biz-day.ts'
 /** 已知的私有日界实现函数名(逐字指纹,不做模糊匹配)。 */
-export const PRIVATE_IMPL_NAMES = [
+const PRIVATE_IMPL_NAMES = [
   'shanghaiDayStartUtc',
   'shanghaiDateString',
   'shanghaiDateKey',
@@ -68,8 +68,8 @@ export const PRIVATE_IMPL_NAMES = [
   'todayIso',
 ]
 /** 私有偏移指纹:自己算 +8h 而不是叫出口要。 */
-export const OFFSET_FINGERPRINT = /Date\.now\(\)\s*\+\s*8\s*\*\s*3600\s*\*\s*1000/
-export const UTC_DAY_KEY_RE = /toISOString\(\)\s*\.\s*slice\(\s*0\s*,\s*10\s*\)/
+const OFFSET_FINGERPRINT = /Date\.now\(\)\s*\+\s*8\s*\*\s*3600\s*\*\s*1000/
+const UTC_DAY_KEY_RE = /toISOString\(\)\s*\.\s*slice\(\s*0\s*,\s*10\s*\)/
 
 /** 遮罩口径全仓唯一(§22c):注释与字符串都不参与"实现指纹"匹配,且保持长度可映射回行号。 */
 function stripNoise(text) {
@@ -78,10 +78,10 @@ function stripNoise(text) {
 
 /** 已知私有日界实现的函数名 —— 单凭名字不判红:委托转发(body 里不再有任何日历算式)是合法形状,
  *  真正的缺陷是"自己又算了一遍"。所以 B1 按**实现**定罪,名字只用来定位函数体。 */
-export const DAY_MATH_RE = /Date\.UTC\(|setUTCDate\(|8\s*\*\s*3600|28_?800_?000|toISOString\(\)\s*\.\s*slice\(\s*0\s*,\s*10\s*\)/
+const DAY_MATH_RE = /Date\.UTC\(|setUTCDate\(|8\s*\*\s*3600|28_?800_?000|toISOString\(\)\s*\.\s*slice\(\s*0\s*,\s*10\s*\)/
 
 /** B1:本文件是否又写了一份日界算法。 */
-export function findPrivateDayBoundaryImpls(code, rel) {
+function findPrivateDayBoundaryImpls(code, rel) {
   if (rel === SINGLE_SOURCE) return []
   const src = stripNoise(code)
   const hits = []
@@ -103,7 +103,7 @@ export function findPrivateDayBoundaryImpls(code, rel) {
 }
 
 /** B2:日键型 UTC 取值(差值棘轮的读数)。 */
-export function findUtcDayKeys(code) {
+function findUtcDayKeys(code) {
   const src = stripNoise(code)
   const out = []
   for (const m of src.matchAll(new RegExp(UTC_DAY_KEY_RE.source, 'g'))) out.push({ at: m.index, dim: 'B2' })
@@ -111,7 +111,7 @@ export function findUtcDayKeys(code) {
 }
 
 /** B3:唯一出口是否真被装车(至少一个非测试文件 import 它)。 */
-export function findImporters(files) {
+function findImporters(files) {
   return files.filter(
     (f) => f.rel !== SINGLE_SOURCE && !/__tests__|\.test\.ts$/.test(f.rel) && /from '.*utils\/biz-day\.js'|from '\.\.?\/biz-day\.js'/.test(f.code),
   )
@@ -182,9 +182,7 @@ function readAnchorContents(paths, anchorRef) {
   }
 }
 
-
-
-export function selfTest() {
+function selfTest() {
   const cases = []
   const ok = makeCasePusher(cases)
   const priv = `function shanghaiDayStartUtc(daysAgo = 0): Date {

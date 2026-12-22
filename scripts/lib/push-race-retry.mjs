@@ -24,7 +24,7 @@
  */
 
 /** 默认重试上限。到顶仍撞同一型 ⇒ 停手报红:那说明有别的东西在持续抢同一枚 ref。 */
-export const RACE_RETRY_MAX = 4
+const RACE_RETRY_MAX = 4
 
 /**
  * @param {object} p
@@ -35,7 +35,7 @@ export const RACE_RETRY_MAX = 4
  * @param {boolean} [p.tipIsAncestorOfLocal] 远端 tip 是否已是本地 HEAD 的祖先
  * @returns {{action:'retry'|'stop',converge:boolean,why:string}}
  */
-export function decideRaceRetry({
+function decideRaceRetry({
   kind,
   attemptNo = 0,
   max = RACE_RETRY_MAX,

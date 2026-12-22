@@ -13,15 +13,13 @@
 import {
   judgeAgentHealth as judgeShared,
   DORMANT_MIN_DAYS,
-  WATCH_MAX_SUCCESS_RATE,
   WATCH_MIN_RUNS_7D,
   type AgentHealthFinding,
   type AgentHealthLevel,
   type JudgeAgentHealthInput,
 } from '@ihui/shared/super-agent/agent-health'
 
-export { DORMANT_MIN_DAYS, WATCH_MAX_SUCCESS_RATE, WATCH_MIN_RUNS_7D }
-export type { AgentHealthLevel, JudgeAgentHealthInput }
+export { DORMANT_MIN_DAYS, WATCH_MIN_RUNS_7D }
 
 export interface AgentHealth extends AgentHealthFinding {
   /** 卡片描边类(选中态优先级更高,由调用方决定) */

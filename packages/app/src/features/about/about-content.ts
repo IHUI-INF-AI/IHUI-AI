@@ -24,7 +24,7 @@ export const ABOUT_DATA_SOURCE = 'static' as const
 /** 无远端接口:null 为真实结论,不是未填 */
 export const ABOUT_CONTENT_ENDPOINT = null
 
-export interface AboutContent {
+interface AboutContent {
   values: readonly AboutFeatureEntry[]
   platforms: readonly AboutFeatureEntry[]
   stats: readonly AboutStatEntry[]

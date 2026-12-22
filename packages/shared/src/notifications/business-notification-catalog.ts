@@ -27,7 +27,7 @@ export const BUSINESS_NOTIFICATION_KINDS = {
   SYSTEM: 'system',
 } as const
 
-export type DeviceTaskEvent = 'completed' | 'failed' | 'approval'
+type DeviceTaskEvent = 'completed' | 'failed' | 'approval'
 type DispatchTaskEvent = 'assigned' | 'completed' | 'failed' | 'approval'
 type SubagentTaskEvent = 'completed' | 'failed'
 

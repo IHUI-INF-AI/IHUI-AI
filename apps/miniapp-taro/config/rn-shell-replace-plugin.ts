@@ -90,7 +90,7 @@ export class RnShellReplacePlugin {
 }
 
 /** 归一:反斜杠→正斜杠、去扩展名、去结尾 `/index`(目录形态与显式 index 写法同解)。 */
-export function normalizeModuleKey(p: string): string {
+function normalizeModuleKey(p: string): string {
   const fwd = p.replace(/\\/g, '/')
   const noExt = fwd.replace(/\.(tsx?|jsx?|mjs|cjs|json)$/i, '')
   return noExt.replace(/\/index$/i, '')

@@ -21,7 +21,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
  */
 const SELECT_OVERLAY_ID = 'form-select'
 
-export interface Option {
+interface Option {
   label: string
   value: string | number
   disabled?: boolean

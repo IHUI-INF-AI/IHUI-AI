@@ -63,7 +63,7 @@ const PERMISSION_EVIDENCE_KEYS = Object.freeze({
  * normal 权限族(安装即得,不要求面向用户的逐条用途说明)。清单按 Android 官方权限保护级别整理;
  * 判"是否需要说明"必须分级,否则 INTERNET / VIBRATE 这类会把每个包都报成违规。
  */
-export const NORMAL_PERMISSIONS = Object.freeze([
+const NORMAL_PERMISSIONS = Object.freeze([
   'android.permission.INTERNET',
   'android.permission.ACCESS_NETWORK_STATE',
   'android.permission.ACCESS_WIFI_STATE',
@@ -79,7 +79,7 @@ export const NORMAL_PERMISSIONS = Object.freeze([
 ])
 
 /** 各家上架的**法定前置**:工信部信管〔2023〕105 号第九条 —— 分发平台不得为未备案 App 提供分发。 */
-export const ICP_FILING_GATE =
+const ICP_FILING_GATE =
   'App 备案(工信部信管〔2023〕105 号第九条:分发平台不得为未备案 App 提供分发;省级通管局约 20 个工作日发备案号)未在册 ⇒ 国内所有商店都无法上架,这是法律级前置,不是材料优化项'
 
 /**
@@ -89,7 +89,7 @@ export const ICP_FILING_GATE =
  *   unverified  找不到官方开发者入口 ⇒ 不接入链路,不写假通路(现无厂家落此档;档位保留给新厂商)
  * 百度系(91 助手/安卓市场)已于 2025-09-27 停服,直接不列。
  */
-export const VENDOR_LIMITS = Object.freeze({
+const VENDOR_LIMITS = Object.freeze({
   google: { label: 'Google Play', briefMax: 80, fullMax: 4000, needsIcpFiling: false, needsCopyright: false, apiMode: 'verified' },
   huawei: { label: '华为 AppGallery', briefMax: 80, fullMax: 8000, needsIcpFiling: true, needsCopyright: true, apiMode: 'verified' },
   xiaomi: { label: '小米应用商店', briefMax: 200, fullMax: 4000, needsIcpFiling: true, needsCopyright: true, apiMode: 'verified' },
@@ -114,7 +114,7 @@ const sha256File = (p) => createHash('sha256').update(readFileSync(p)).digest('h
  * config plugin 在 prebuild 时写进 manifest 的。拿声明面当"包内实际"会假阴性:以为只有配置那几条,
  * 而包里真装着 plugin 注入的额外权限(2026-11-03 首跑就是在这里取空,报成"取不到数组")。
  */
-export function extractManifestPermissions(manifestText) {
+function extractManifestPermissions(manifestText) {
   if (!manifestText) return { status: STATUS.UNJUDGED, perms: [], detail: 'AndroidManifest.xml 取不到(未 prebuild?)⇒ 包内权限面未知,不判对平' }
   // 必须按整条标签读:`tools:node="remove"` 条目里也写着同一个 android:name,
   // 只按 name 抓会把"已被摘除"的权限读成"包内仍在"(2026-11-08 实测 SYSTEM_ALERT_WINDOW 就是这样假红)。
@@ -146,7 +146,7 @@ export function extractManifestPermissions(manifestText) {
  * `extraEvidence` 承载 app.config.js 这类非 JSON 配置面的原文:自定义插件的用途键住在那里
  * (app.json 的插件配置会被 app.config.js 展开,两处都是声明面)。
  */
-export function reconcilePermissions(appJson, privacyText, manifestText, extraEvidence = '') {
+function reconcilePermissions(appJson, privacyText, manifestText, extraEvidence = '') {
   const extracted = extractManifestPermissions(manifestText)
   if (extracted.status === STATUS.UNJUDGED) return { status: STATUS.UNJUDGED, detail: extracted.detail, gaps: [] }
   const perms = [...new Set(extracted.perms)]
@@ -212,13 +212,13 @@ export function reconcilePermissions(appJson, privacyText, manifestText, extraEv
  * 依赖图,manifest / app 级 build.gradle / package.json 三面**结构上都没有它**,
  * 所以它只能判未判定;把它报成"过度声明"是替对方定罪,和当初把 404 HTML 读成"华为没开 API"同型。
  */
-export const SDK_WATCHLIST = Object.freeze([
+const SDK_WATCHLIST = Object.freeze([
   { name: '个推公共库SDK(Gtc)', declared: /个推/, truthFaces: ['manifest', 'appGradle'], inManifest: /getui|gupush|push\.sdk/i, inGradle: /getui|push-?sdk/i, inPkgJson: /getui|@getui/i },
   { name: 'DCloud开发通用工具库', declared: /DCloud|通用工具库/, truthFaces: ['manifest', 'appGradle'], inManifest: /dcloud|uniapp/i, inGradle: /dcloud|uniapp/i, inPkgJson: /dcloud|uniapp/i },
   { name: 'OkHttp框架', declared: /OkHttp/i, truthFaces: [], inManifest: /okhttp/i, inGradle: /okhttp/i, inPkgJson: /okhttp/i },
 ])
 
-export function reconcileSdks({ privacyText, manifestText, gradleText, pkgJsonText }) {
+function reconcileSdks({ privacyText, manifestText, gradleText, pkgJsonText }) {
   if (!privacyText) return { status: STATUS.UNJUDGED, detail: '隐私政策文本取不到 ⇒ 名录无法判', rows: [] }
   const rows = []
   for (const s of SDK_WATCHLIST) {
@@ -249,7 +249,7 @@ export function reconcileSdks({ privacyText, manifestText, gradleText, pkgJsonTe
 }
 
 /** 文案长度对账:只报数与违规项,不截断内容(截断会造出与源不一致的对外文案)。 */
-export function checkListingLimits(limits, listing) {
+function checkListingLimits(limits, listing) {
   if (!limits) return { status: STATUS.UNJUDGED, detail: '该厂商文案长度上限未核实 ⇒ 不判' }
   const rows = []
   for (const [field, cap] of [
@@ -289,7 +289,7 @@ function loadInputs() {
 }
 
 /** listing 文案:一律取自仓内既有事实(名称/主体/隐私生效日/包名),不新造宣传语。 */
-export function buildListing(appJson, meta) {
+function buildListing(appJson, meta) {
   // 名称/包名只从身份真源取;app.json 只是派生面(对账在 main 里做,漂移即拒跑)。
   const title = meta?.identity?.displayName ?? appJson?.name ?? '未在册'
   const pkg = meta?.identity?.applicationId ?? appJson?.android?.package ?? '未在册'
@@ -325,9 +325,9 @@ export function buildListing(appJson, meta) {
  * 但这一格必须参与折叠:needsIcpFiling 的商店在备案号未证时**不许报 ready** ——
  * 否则就是"账面 ready 而法律上发不了",正是本仓反复要防的那一型。
  */
-export const ICP_FILING_LEDGER_REL = 'scripts/data/app-icp-filing.json'
+const ICP_FILING_LEDGER_REL = 'scripts/data/app-icp-filing.json'
 
-export function resolveIcpFiling({ readLedger, env = process.env }) {
+function resolveIcpFiling({ readLedger, env = process.env }) {
   const raw = env.IHUI_APP_ICP_FILING
   if (raw && raw.trim()) return { status: STATUS.FOUND, detail: `备案号来自 env(长度 ${raw.trim().length})`, filing: raw.trim() }
   let text = null
@@ -354,12 +354,12 @@ export function resolveIcpFiling({ readLedger, env = process.env }) {
  * 判据只读 `scripts/data/app-store-credentials.json` 的 legalPrereqs.softwareCopyright(§0.6 单一真相源),
  * 不在这里另抄一份"我们有/没有软著"的散文。
  */
-export const SOFTWARE_COPYRIGHT_GATE =
+const SOFTWARE_COPYRIGHT_GATE =
   '软著(计算机软件著作权登记证书/电子版权证书)未在册 ⇒ vivo 官方明写必传『电子版权证书或版权证明其一』、应用宝审核侧必传软著 ⇒ 接口层面就提交不过去'
 
-export const COPYRIGHT_LEDGER_REL = 'scripts/data/app-store-credentials.json'
+const COPYRIGHT_LEDGER_REL = 'scripts/data/app-store-credentials.json'
 
-export function resolveSoftwareCopyright({ readLedger, env = process.env } = {}) {
+function resolveSoftwareCopyright({ readLedger, env = process.env } = {}) {
   const raw = env.IHUI_SOFTWARE_COPYRIGHT
   if (raw && raw.trim()) return { status: STATUS.FOUND, detail: `软著编号来自 env(长度 ${raw.trim().length})`, certificateNumber: raw.trim() }
   let text = null
@@ -384,7 +384,7 @@ export function resolveSoftwareCopyright({ readLedger, env = process.env } = {})
   return { status: STATUS.UNJUDGED, detail: `软著登记处 statusNow=${st || '(空)'} ⇒ 未判定`, certificateNumber: num || null }
 }
 
-export function buildPlan({ vendors = Object.keys(VENDOR_LIMITS), listing, reconcile, sdks, artifacts, privacyMeta, filing, copyright }) {
+function buildPlan({ vendors = Object.keys(VENDOR_LIMITS), listing, reconcile, sdks, artifacts, privacyMeta, filing, copyright }) {
   const filingStatus = filing?.status ?? STATUS.UNJUDGED
   const copyrightStatus = copyright?.status ?? STATUS.UNJUDGED
   return vendors.map((v) => {

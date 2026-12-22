@@ -5,7 +5,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { ExamResultItem, ExamResultReviewItem, ExamResultScreenProps } from '../../types'
+import type { ExamResultReviewItem, ExamResultScreenProps } from '../../types'
 
 import {
   STROKE_WIDTH,
@@ -24,7 +24,6 @@ import { assertRequiredPort } from '../../host/ports'
 import { ExamResultActions, ExamResultReviewList, ExamResultStats } from './exam-result-sections'
 
 /** ExamResult 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { ExamResultItem, ExamResultScreenProps }
 
 export function ExamResultScreen({
   t,

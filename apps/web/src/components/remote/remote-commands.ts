@@ -46,7 +46,7 @@ interface BuiltinCommand {
   danger?: boolean
 }
 
-export const BUILTIN_COMMANDS: BuiltinCommand[] = [
+const BUILTIN_COMMANDS: BuiltinCommand[] = [
   { id: 'builtin-hostname', labelKey: 'cmdHostname', command: 'hostname' },
   {
     id: 'builtin-disk',

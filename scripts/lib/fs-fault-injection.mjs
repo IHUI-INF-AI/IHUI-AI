@@ -57,7 +57,7 @@ export const FAULTS_ALLOW_ENV = 'ZCODE_E2E_FS_FAULTS_ALLOW'
 /** 首个条件:环境必须自报 test */
 export const FAULTS_ENV_GUARD = 'ZCODE_ENV'
 /** 首个条件的取值 */
-export const FAULTS_ENV_GUARD_VALUE = 'test'
+const FAULTS_ENV_GUARD_VALUE = 'test'
 
 /**
  * 规则闭集。**刻意不做 `Object.keys` 派生、不接受通配前缀** ——
@@ -80,7 +80,6 @@ export const FAULT_OPERATIONS = Object.freeze([
 export const FAULT_ERROR_FIELDS = Object.freeze(['code', 'path', 'syscall', 'zcodeFsFaultId'])
 
 /** 路径比较前统一分隔符(Windows 面:调用方给的可能是 `C:\a\b`,规则里可能是 `C:/a/b`) */
-export { normalizeFaultPath }
 
 function requireNonEmptyString(value, field, index) {
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -115,7 +114,7 @@ function normalizeOperations(value, index) {
  * 一条规则 → 归一形态。**每一条非法都在这里抛**(第 2 条不许漂)。
  * `maxMatches` 缺省 1(见头注);`pathRegex` 在此编译 —— 编译不过的表达式不许活到匹配期。
  */
-export function normalizeFaultRule(rule, index) {
+function normalizeFaultRule(rule, index) {
   const record = { ...(rule ?? {}) }
   const maxMatches = record.maxMatches === undefined ? 1 : record.maxMatches
   if (typeof maxMatches !== 'number' || !Number.isInteger(maxMatches) || maxMatches < 0) {
@@ -174,7 +173,7 @@ export function isFaultInjectionEnabled(env = process.env) {
 }
 
 /** 合成错误:四个可断言字段一个都不能少(少一个,断言就退化成 match 字符串) */
-export function createInjectedFault({ code, id, message, operation, path }) {
+function createInjectedFault({ code, id, message, operation, path }) {
   const error = new Error(message ?? `Injected fs fault ${code} for ${operation}: ${path}`)
   error.code = code
   error.path = path
@@ -247,20 +246,20 @@ let envInjector = null
 let injectedForTests = null
 
 /** 取当前注入器:测试可注入,否则按 env 造一个并缓存 */
-export function getFaultInjector() {
+function getFaultInjector() {
   if (injectedForTests) return injectedForTests
   if (envInjector === null) envInjector = createFaultInjectorFromEnv()
   return envInjector
 }
 
 /** 测试/镜像用例的注入口;传 `null` 交回 env 档 */
-export function setFaultInjectorForTests(injector) {
+function setFaultInjectorForTests(injector) {
   injectedForTests = injector
   envInjector = null
 }
 
 /** 清掉 env 档缓存(改了 env 之后要重取时用) */
-export function resetFaultInjectorCache() {
+function resetFaultInjectorCache() {
   envInjector = null
 }
 
@@ -268,7 +267,7 @@ export function resetFaultInjectorCache() {
  * **注入点**。必须摆在真正做事**之前**(头注第 3 条)。
  * @param {{operation:string, path:string}} input
  */
-export function maybeThrowStorageFsFault(input) {
+function maybeThrowStorageFsFault(input) {
   getFaultInjector().maybeThrow(input)
 }
 

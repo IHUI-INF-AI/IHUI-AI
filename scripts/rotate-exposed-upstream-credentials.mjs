@@ -54,7 +54,7 @@ const API_DIR = join(ROOT, 'apps', 'api')
 const TERMINAL_DECISIONS = new Set(['rotated-dead', 'retired'])
 const KINDS = new Set(['accessToken', 'refreshToken'])
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const o = {
     mode: 'rotate',
     dryRun: false,
@@ -99,12 +99,12 @@ export function parseArgs(argv) {
 }
 
 /** 与号池导入侧同一把尺(scripts/lib/trae-auth-extract.fingerprintOf),不在本文件复写 sha256 截断 */
-export async function sharedFingerprint() {
+async function sharedFingerprint() {
   const m = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'trae-auth-extract.mjs')).href)
   return m.fingerprintOf
 }
 
-export function parseLedger(text) {
+function parseLedger(text) {
   const entries = []
   const rot = []
   let n = 0
@@ -144,7 +144,7 @@ export function parseLedger(text) {
   return { entries, rot, lines: n }
 }
 
-export function readLedger(file) {
+function readLedger(file) {
   if (!existsSync(file)) return { ok: false, why: `暴露清单不存在:${file}`, entries: [], rot: [] }
   let text = ''
   try {
@@ -161,7 +161,7 @@ export function readLedger(file) {
   return { ok: true, ...parsed }
 }
 
-export function readDispositions(file) {
+function readDispositions(file) {
   if (!existsSync(file)) return { rows: [], unreadable: false }
   let text = ''
   try {
@@ -183,7 +183,7 @@ export function readDispositions(file) {
 }
 
 /** 终态 = 同 id ∧ 同 fp 有 rotated-dead / retired 留痕(fp 变了就是新靶,老终态不算) */
-export function isSettled(dispositions, entry) {
+function isSettled(dispositions, entry) {
   return dispositions.some(
     (d) =>
       String(d?.id) === entry.id &&
@@ -196,7 +196,7 @@ export function isSettled(dispositions, entry) {
  * 子进程行 → 输出行的**白名单投影**:只交出这几列,其余键(哪怕子进程多塞了凭据)一律丢弃。
  * canary 探针钉的就是这一格:把假凭据塞进子进程输出的任意键,断言它不出现在任何输出面。
  */
-export const SAFE_ROW_KEYS = Object.freeze([
+const SAFE_ROW_KEYS = Object.freeze([
   'id',
   'provider',
   'kind',
@@ -210,7 +210,7 @@ export const SAFE_ROW_KEYS = Object.freeze([
   'errorKind',
 ])
 
-export function safeRowOut(row) {
+function safeRowOut(row) {
   const out = {}
   for (const k of SAFE_ROW_KEYS) {
     const v = row?.[k]
@@ -220,7 +220,7 @@ export function safeRowOut(row) {
   return out
 }
 
-export function buildRequest(entries, dryRun) {
+function buildRequest(entries, dryRun) {
   return JSON.stringify({
     mode: 'rotate',
     dryRun,
@@ -229,7 +229,7 @@ export function buildRequest(entries, dryRun) {
 }
 
 /** 结论优先级:假轮换 > 换票失败 > 未判定 > 已换死 > 空转(dry-run 另走 preflight) */
-export function judge({ dryRun, rot, spawn, summary }) {
+function judge({ dryRun, rot, spawn, summary }) {
   if (!spawn || !summary)
     return { state: 'undetermined', why: spawn ? '未取到子进程结论行' : '执行器未派生', counts: {} }
   if (summary.aliveSuspect > 0)
@@ -259,7 +259,7 @@ function countsOf(s) {
   }
 }
 
-export function resultLine(v, rot) {
+function resultLine(v, rot) {
   const c = v.counts || {}
   const kv = (k, d = '0') => `${k}=${c[k] ?? d}`
   return `ROTATE-RESULT state=${v.state} rot=${rot ?? 0} ${kv('entries')} ${kv('matched')} ${kv('rotated')} ${kv('dead')} ${kv('alive')} ${kv('absent')} ${kv('unjudged')} ${kv('failed')}${v.why ? ` why=${String(v.why).replace(/\s+/g, '+').slice(0, 80)}` : ''}`
@@ -275,7 +275,7 @@ const CODE_BY_STATE = {
 }
 
 /** 派生 api 侧执行器:tsx 与库内其他回灌腿同一把找法(scripts/lib/tsx-cli.mjs,§0.6 不另立第二条) */
-export function defaultInvoke(requestText, dryRun) {
+function defaultInvoke(requestText, dryRun) {
   const tsx = resolveTsxCli(ROOT)
   if (!tsx)
     return { code: 2, json: null, error: '未找到 tsx(apps/api/node_modules/tsx);先 pnpm install' }
@@ -320,7 +320,7 @@ function appendState(file, rows, logger) {
   }
 }
 
-export async function runOnce(opts = {}) {
+async function runOnce(opts = {}) {
   const {
     ledgerFile = LEDGER_DEFAULT,
     stateFile = STATE_DEFAULT,
@@ -418,7 +418,7 @@ export async function runOnce(opts = {}) {
   return { code: CODE_BY_STATE[v.state] ?? 2, verdict: v, rows, pending: pending.length }
 }
 
-export async function registerEntry(opts, logger = (m) => process.stderr.write(`${m}\n`)) {
+async function registerEntry(opts, logger = (m) => process.stderr.write(`${m}\n`)) {
   const { ledgerFile = LEDGER_DEFAULT, register } = opts
   if (!existsSync(ledgerFile)) {
     logger(`❌ 暴露清单不存在:${ledgerFile} ⇒ 未判定(不新建空清单再往里塞)`)
@@ -480,7 +480,7 @@ export async function registerEntry(opts, logger = (m) => process.stderr.write(`
   return 0
 }
 
-export function retireEntry(opts, logger = (m) => process.stderr.write(`${m}\n`)) {
+function retireEntry(opts, logger = (m) => process.stderr.write(`${m}\n`)) {
   const { stateFile = STATE_DEFAULT, retire } = opts
   const led = readLedger(opts.ledgerFile || LEDGER_DEFAULT)
   const entry = led.entries.find((e) => e.id === retire.id)
@@ -503,7 +503,7 @@ export function retireEntry(opts, logger = (m) => process.stderr.write(`${m}\n`)
   return 0
 }
 
-export function listLedger(opts, logger = (m) => process.stderr.write(`${m}\n`)) {
+function listLedger(opts, logger = (m) => process.stderr.write(`${m}\n`)) {
   const led = readLedger(opts.ledgerFile || LEDGER_DEFAULT)
   if (!led.ok) {
     logger(`❌ ${led.why} ⇒ 未判定`)

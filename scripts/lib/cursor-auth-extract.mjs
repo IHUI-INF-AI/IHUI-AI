@@ -31,7 +31,7 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 
 // DPAPI + v10 解密单一源:复用已实证实现,不抄第二份
-import { readAesKeyFromLocalState } from './codearts-auth-extract.mjs'
+
 import { decryptOscryptV10Blob } from './grokbot-auth-extract.mjs'
 import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 
@@ -43,7 +43,7 @@ const VSCDB_REL = path.join('User', 'globalStorage', 'state.vscdb')
 const LOCAL_STATE = 'Local State'
 
 /** base64url JWT 载荷解码(**不验签**,只取声明);非三段式/非 JSON → null */
-export function decodeJwtClaims(token) {
+function decodeJwtClaims(token) {
   const parts = String(token ?? '').split('.')
   if (parts.length !== 3 || !parts[1]) return null
   try {
@@ -59,7 +59,7 @@ export function decodeJwtClaims(token) {
  * machineId = sha256(小写 MachineGuid)。上游 checksum 只认本机这把值;
  * 取不到即 throw(未判定),绝不编造。
  */
-export function readCursorMachineId(opts = {}) {
+function readCursorMachineId(opts = {}) {
   if (process.platform !== 'win32') {
     throw Object.assign(
       new Error(`当前平台 ${process.platform} 未取证 MachineGuid 读取方式 ⇒ 未判定`),
@@ -73,9 +73,7 @@ export function readCursorMachineId(opts = {}) {
   )
   if (r.error || r.status !== 0) {
     throw Object.assign(
-      new Error(
-        `读取 MachineGuid 失败(${r.error?.message ?? `exit ${r.status}`}) ⇒ 未判定`,
-      ),
+      new Error(`读取 MachineGuid 失败(${r.error?.message ?? `exit ${r.status}`}) ⇒ 未判定`),
       { code: 'CURSOR_MACHINE_ID_FAILED' },
     )
   }
@@ -92,9 +90,12 @@ export function readCursorMachineId(opts = {}) {
  * 只读打开 state.vscdb,取 cursorAuth/accessToken 与 refreshToken 的原始值。
  * 主库打不开(桌面持锁等)退 .backup 兜底;都取不到 ⇒ throw 未判定。
  */
-export function readCursorAuthValues(roamingDir) {
+function readCursorAuthValues(roamingDir) {
   const { DatabaseSync } = require('node:sqlite')
-  const candidates = [path.join(roamingDir, VSCDB_REL), path.join(roamingDir, VSCDB_REL) + '.backup']
+  const candidates = [
+    path.join(roamingDir, VSCDB_REL),
+    path.join(roamingDir, VSCDB_REL) + '.backup',
+  ]
   let lastErr = null
   for (const dbPath of candidates) {
     if (!fs.existsSync(dbPath)) continue
@@ -130,9 +131,10 @@ export function readCursorAuthValues(roamingDir) {
 }
 
 /** 单值解封:`cursor-safe-storage:v1:` + base64(v10 blob) → 明文;无前缀视为旧版明文 */
-export function decryptCursorValue(rawValue, aesKey) {
+function decryptCursorValue(rawValue, aesKey) {
   const raw = cstr(rawValue)
-  if (!raw) throw Object.assign(new Error('Cursor 会话值为空(未判定)'), { code: 'CURSOR_EMPTY_VALUE' })
+  if (!raw)
+    throw Object.assign(new Error('Cursor 会话值为空(未判定)'), { code: 'CURSOR_EMPTY_VALUE' })
   if (!raw.startsWith(TOKEN_PREFIX)) return { value: raw, encrypted: false }
   return {
     value: decryptOscryptV10Blob(raw.slice(TOKEN_PREFIX.length), aesKey),
@@ -141,7 +143,7 @@ export function decryptCursorValue(rawValue, aesKey) {
 }
 
 /** 候选数据目录:优先 $env:APPDATA\Cursor,兜底扫本机各用户 profile(IHUI_CURSOR_SCAN_USERS=0 可关) */
-export function candidateCursorDirs(env) {
+function candidateCursorDirs(env) {
   const e = env ?? process.env
   const bases = []
   if (e.APPDATA) bases.push(e.APPDATA)
@@ -165,7 +167,7 @@ export function candidateCursorDirs(env) {
 }
 
 /** 单账号摘要(零凭据回显):uid/邮箱/到期/指纹/长度/refresh 有无/machineId 指纹 */
-export function summarizeCursorAccount(account) {
+function summarizeCursorAccount(account) {
   const claims = decodeJwtClaims(account.token) ?? {}
   const sub = cstr(claims.sub)
   const exp = typeof claims.exp === 'number' ? new Date(claims.exp * 1000) : null
@@ -188,74 +190,5 @@ export function summarizeCursorAccount(account) {
  * 提取本机 Cursor 会话 → 编排器 payload。任何一步取不到都 throw 带 code,绝不静默返回空。
  * @param {{roamingDir?: string, regBin?: string, shellBin?: string}} [opts] 仅供测试注入
  */
-export async function extractCursorAccounts(opts = {}) {
-  const dirs = opts.roamingDir ? [opts.roamingDir] : candidateCursorDirs()
-  if (dirs.length === 0) {
-    throw Object.assign(
-      new Error(
-        '未找到 Cursor 桌面数据目录(%APPDATA%\\Cursor 及本机各用户 profile 均无);' +
-          '请先在本机登录 Cursor 客户端',
-      ),
-      { code: 'CURSOR_DIR_MISSING' },
-    )
-  }
-  const machineId = readCursorMachineId(opts)
-  let lastErr = null
-  for (const dir of dirs) {
-    try {
-      const { dbPath, values } = readCursorAuthValues(dir)
-      const aesKey = readAesKeyFromLocalState(path.join(dir, LOCAL_STATE), {
-        shellBin: opts.shellBin,
-      })
-      const access = decryptCursorValue(values.get(ACCESS_KEY), aesKey).value
-      const refreshRaw = values.get(REFRESH_KEY)
-      const refreshToken = refreshRaw
-        ? decryptCursorValue(refreshRaw, aesKey).value
-        : ''
-      if (!cstr(access)) {
-        throw Object.assign(new Error('accessToken 解出为空(未判定)'), {
-          code: 'CURSOR_NO_SESSIONS',
-        })
-      }
-      const claims = decodeJwtClaims(access) ?? {}
-      const email = cstr(claims.email)
-      const sub = cstr(claims.sub)
-      // 名称优先级与号池统一名判据一致:email > name;两者都没有时用 `cursor:<sub 尾8>` 兜底,
-      // 让面板里至少能区分是哪个号(不冒充姓名)。
-      const name = cstr(claims.name) || email || (sub ? `cursor:${sub.slice(-8)}` : '')
-      const account = {
-        token: access,
-        refreshToken: refreshToken || null,
-        machineId,
-        ...(email ? { email } : {}),
-        ...(name ? { name } : {}),
-      }
-      return {
-        providerCode: 'cursor',
-        accounts: [account],
-        meta: {
-          sourceFile: dbPath,
-          count: 1,
-          skipped: 0,
-          sessions: [summarizeCursorAccount(account)],
-        },
-      }
-    } catch (e) {
-      lastErr = e
-    }
-  }
-  throw lastErr ?? Object.assign(new Error('未判定'), { code: 'CURSOR_UNKNOWN' })
-}
 
-export const __test__ = {
-  decodeJwtClaims,
-  readCursorMachineId,
-  readCursorAuthValues,
-  decryptCursorValue,
-  candidateCursorDirs,
-  summarizeCursorAccount,
-  TOKEN_PREFIX,
-  ACCESS_KEY,
-  REFRESH_KEY,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

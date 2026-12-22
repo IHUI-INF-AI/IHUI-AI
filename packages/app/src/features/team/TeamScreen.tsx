@@ -11,7 +11,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { ErrorToast } from '../../components/ErrorToast'
 import type {
   TeamMemberStatus,
-  TeamRelation,
   TeamTab,
   TeamStats,
   TeamMember,
@@ -50,15 +49,7 @@ import {
 import { PageShell } from '../../components/PageShell'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
-export type {
-  TeamMemberStatus,
-  TeamRelation,
-  TeamTab,
-  TeamStats,
-  TeamMember,
-  TeamTreeNode,
-  TeamScreenProps,
-}
+export type { TeamStats, TeamMember }
 
 const TAB_KEYS: TeamTab[] = [...TEAM_TABS]
 

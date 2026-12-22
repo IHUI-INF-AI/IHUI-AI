@@ -44,7 +44,7 @@ const ICON_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico
  * 内置预设（只收录端点明确、零付费可用的公开 API）。
  * deepseek 与 Magpie 文档示例一致；其余均为各厂商公开 API 文档中的稳定端点。
  */
-export const IMPORT_PRESETS = Object.freeze({
+const IMPORT_PRESETS = Object.freeze({
   deepseek: {
     id: 'deepseek',
     name: 'DeepSeek',
@@ -394,7 +394,7 @@ function extractParams(input) {
 /**
  * 解析导入链接并返回完整内部描述（含明文 key，仅供服务端确认添加时使用，禁止直接返回给客户端）。
  */
-export function resolveImportLink(input, overrides = {}) {
+function resolveImportLink(input, overrides = {}) {
   const { source, params } = extractParams(input)
   for (const key of params.keys()) {
     if (!ALLOWED_PARAMS.has(key)) fail(`不支持的导入参数：${key}`)

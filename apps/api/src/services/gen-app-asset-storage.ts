@@ -22,7 +22,7 @@ function assetStorageMode(): AssetStorageMode {
   throw new Error(`未知的 GEN_APP_ASSET_STORAGE=${raw}，只支持 local / oss`)
 }
 
-export function assetDir(): string {
+function assetDir(): string {
   return process.env.GEN_APP_ASSET_DIR || path.resolve(process.cwd(), '.data', 'gen-app-assets')
 }
 

@@ -21,7 +21,7 @@ export const FREE_TOKEN_FILTERS: Array<{ value: FreeTokenFilter; labelKey: strin
   { value: 'monthly', labelKey: 'aiNews.freeTokens.filters.monthly' },
 ]
 
-export const FREE_TOKEN_CADENCES: FreeTokenCadence[] = ['once', 'daily', 'weekly', 'monthly']
+const FREE_TOKEN_CADENCES: FreeTokenCadence[] = ['once', 'daily', 'weekly', 'monthly']
 
 export const FREE_TOKEN_CADENCE_LABEL_KEYS: Record<FreeTokenCadence, string> = {
   once: 'aiNews.freeTokens.cadences.once',

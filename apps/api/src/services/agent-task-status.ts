@@ -12,25 +12,12 @@
  *   - routes/admin-extended/agent-task-routes.ts(admin PUT 流转校验)
  */
 export {
-  ALLOWED_TRANSITIONS,
-  LEGACY_STATUS_MAP,
   STATUS_VARIANTS,
   mapStatus,
   isTransitionAllowed,
-  // G-463(2026-10-04):`mapStatus` 对未登记值原样透传(其头注已写明),所以
-  // `ALLOWED_TRANSITIONS[mapStatus(raw)]` 在库里出现六档之外的值时求值为 undefined,
-  // 再 `.includes()` 就是 TypeError ⇒ kanban transition 接口 500。流转合法性一律改走
-  // 这条按**原始状态串**收口的出口,全仓不再有第二处裸下标。
   isTransitionAllowedFromRaw,
-  // 2026-09-28 拍板:不动六档枚举,但被折叠的终态成因要能被看板点名 —— 单一来源仍在 @ihui/types
-  COLLAPSED_TERMINATIONS,
   TERMINATION_LABEL_KEYS,
   terminationOf,
-  type AgentTaskTermination,
-  // 2026-09-28 立:"未识别"档(落在六档之外)的归一与计数 —— api 侧只消费这两条,
-  // 其余同族符号(UNRECOGNIZED_STATUS / i18nLeafKey / isAgentTaskStatus 等)由消费方直接从
-  // @ihui/types 取。这里刻意不预先转出一整面"可能有人用"的清单:未用的 re-export
-  // 就是 knip 意义上的死出口,而出口清单腐烂比缺一行更贵(§12e 同一条理由)。
   statusOrUnrecognized,
   countUnrecognizedTasks,
 } from '@ihui/types'

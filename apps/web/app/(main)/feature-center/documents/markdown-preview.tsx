@@ -10,7 +10,7 @@ import { Check, Copy } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { copyTextToClipboard } from '@/lib/clipboard'
 
-export interface TocItem {
+interface TocItem {
   level: number
   text: string
   id: string
@@ -50,7 +50,7 @@ export function extractToc(content: string): TocItem[] {
 }
 
 // 把 ReactNode 拍平为纯文本(用于代码块复制按钮)
-export function extractText(node: React.ReactNode): string {
+function extractText(node: React.ReactNode): string {
   if (node === null || node === undefined || node === false) return ''
   if (typeof node === 'string') return node
   if (typeof node === 'number') return String(node)

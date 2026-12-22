@@ -41,7 +41,7 @@ function showAt(sha, rel, root) {
 /**
  * 从 srcLines 的 index 处切出一块:该行到下一个 2-3 级标题为止,并剥掉块间空行。
  */
-export function extractBlockAt(srcLines, index) {
+function extractBlockAt(srcLines, index) {
   if (index < 0 || index >= srcLines.length) return null
   let end = index + 1
   while (end < srcLines.length && !/^#{2,3}\s/.test(srcLines[end])) end += 1
@@ -51,17 +51,16 @@ export function extractBlockAt(srcLines, index) {
 }
 
 /** 从 src 里切出以 headingRe 命中的那一行为首的整块(首个命中;兼容旧调用)。 */
-export function extractBlock(srcLines, headingRe) {
+function extractBlock(srcLines, headingRe) {
   const start = srcLines.findIndex((l) => headingRe.test(l))
   return start < 0 ? null : extractBlockAt(srcLines, start)
 }
-
 
 /**
  * 把操作员给的批次名解析成命中列表:标题必须以 `### <name>` 开头(前缀匹配,
  * 名字里的正则元字符一律转义 —— `第二十五批(2026-09-23)` 是合法前缀,不是量词)。
  */
-export function headingMatches(srcLines, name) {
+function headingMatches(srcLines, name) {
   const re = new RegExp('^#{2,3}\\s*' + escapeRe(name))
   return srcLines.map((l, i) => ({ line: l, index: i })).filter((h) => re.test(h.line))
 }
@@ -72,7 +71,7 @@ export function headingMatches(srcLines, name) {
  * 同号。"取首个命中"会静默回捞错批次,所以撞号必须显式失败并要求更长前缀。)
  * 返回 { ok:true, block } | { ok:false, reason:'notfound'|'ambiguous', hits }
  */
-export function resolveBlock(srcLines, name) {
+function resolveBlock(srcLines, name) {
   const hits = headingMatches(srcLines, name)
   if (hits.length === 0) return { ok: false, reason: 'notfound', hits }
   if (hits.length > 1) return { ok: false, reason: 'ambiguous', hits }
@@ -85,7 +84,7 @@ export function resolveBlock(srcLines, name) {
  * - 标题也不在:整块追加到文件末尾(门 71 的 --heal 同款兜底,不猜锚点)。
  * 返回 { out, inserted, appendedTitle },已存在的行永不重复插。
  */
-export function restoreBlock(targetLines, blockLines) {
+function restoreBlock(targetLines, blockLines) {
   const heading = blockLines[0]
   const out = [...targetLines]
   const present = new Set(out)
@@ -106,7 +105,7 @@ export function restoreBlock(targetLines, blockLines) {
  * 断言"纯插入":after 必须是 before 的超序列(原行原文原序一行不少),
  * 且多出来的行数恰等于声称的插入数。不成立即抛 —— 宁可不动目标文档。
  */
-export function assertPureInsertion(before, after, inserted) {
+function assertPureInsertion(before, after, inserted) {
   if (after.length - before.length !== inserted)
     throw new Error(`行数变化 ${after.length - before.length} ≠ 声称插入 ${inserted},拒写`)
   let i = 0

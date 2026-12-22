@@ -31,7 +31,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 /** 仓内所有声明了 exports 的包清单文件(根 package.json 不算包) */
-export function listOfManifests(root = ROOT) {
+function listOfManifests(root = ROOT) {
   const out = []
   for (const dir of ['packages', 'apps']) {
     for (const name of readdirSync(join(root, dir))) {
@@ -48,7 +48,7 @@ export function listOfManifests(root = ROOT) {
 }
 
 /** 纯函数:对一个 exports 表补 default;返回 {表, 补了几条, 点名条目} */
-export function withDefaultConditions(exports) {
+function withDefaultConditions(exports) {
   const added = []
   const out = {}
   for (const [key, value] of Object.entries(exports ?? {})) {
@@ -97,7 +97,6 @@ const argv = process.argv.slice(2)
 const isDirectRun = process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url
 
 if (isDirectRun) requireWorktreeFace()
-
 
 /** 自检:两条对照都要过 —— 缺 default ⇒ 补得出且点名;已带 default/require ⇒ 一字不动 */
 function selfTest() {
@@ -159,5 +158,4 @@ if (isDirectRun) {
   else process.exit(main())
 }
 
-export const __test__ = { withDefaultConditions, listOfManifests }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -107,14 +107,14 @@ const TEST_PATH = /(\.test\.|\.spec\.|[\\/](tests?|__tests__|e2e)[\\/])/
 const MAX_WINDOW_LINES = 12
 
 /** 凭据语义词表(token/secret/…/access_token),用于「名字或声明右侧」判定 */
-export const CRED_SEMANTIC_RE =
+const CRED_SEMANTIC_RE =
   /(access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|api[_-]?key|apikey|token|secret|credential|password|bearer)/i
 /** message 字面量里直接出现的令牌字段名(spec 指定的三个,严格 snake_case) */
-export const CRED_LITERAL_RE = /\b(access_token|refresh_token|id_token)\b/
+const CRED_LITERAL_RE = /\b(access_token|refresh_token|id_token)\b/
 /** 同上带 `g` 标志的一份,用于把命中的令牌名**收全**(只用于生成稳定证据串,不改判据) */
 const CRED_LITERAL_ALL_RE = new RegExp(CRED_LITERAL_RE.source, 'g')
 /** 4xx/5xx 错误响应构造上下文 */
-export const STATUS_CTX_RE = new RegExp(
+const STATUS_CTX_RE = new RegExp(
   [
     String.raw`\.\s*status\s*\(\s*[45]\d{2}\s*\)`,
     String.raw`\berror\s*\(\s*[45]\d{2}\b`,
@@ -129,7 +129,7 @@ const IDENT_RE = /^[A-Za-z_$][\w$]*$/
  * 令牌/授权类上游端点:响应体**本身**就是凭据(RFC 6749 access_token / RFC 8628 device_code)。
  * 只列路径形态,不匹配 `application/json` 之类的媒体类型字面量,避免把请求头判成端点。
  */
-export const TOKEN_ENDPOINT_RE =
+const TOKEN_ENDPOINT_RE =
   /(\/login\/oauth|\/oauth2?\/[a-z_]*token|\/v\d+\/token|\/gettoken|\/get_token|\/tenant_access_token|\/device\/code|\/client_?tokens?|\/access_?token|\/api\/auth\/token|\/sts$|\/credentials\/get)/i
 
 /** 路由注册行:来源链跨越它即视为进入另一个处理器,判定链断开(宁漏不误报)。 */
@@ -152,7 +152,7 @@ const WHOLE_INTERP_RE = /\$\{\s*([A-Za-z_$][\w$]*)\s*(?:\.slice\([^)]*\))?\s*\}/
  * 走 SDK(如阿里云 `client.callApi`、AWS SDK)时 URL 字面量不在文件里,D/E 的来源回溯够不到,
  * 只能靠错误消息自带的端点名/动作名。故 F = 关键词 ∧ 整对象 dump 双条件,单条件一律不判。
  */
-export const CRED_CALL_KEYWORD_RE =
+const CRED_CALL_KEYWORD_RE =
   /(assumeRole|getsessiontoken|sts\.aliyuncs|sts\.tencentcloudapi|sts\.amazonaws|tenant_access_token|client[_-]?token|oauth2?[\/.]|\/login\/oauth|device\/code|access[_-]?token|refresh[_-]?token|id_token|gettoken|session[_-]?token|signature[_-]?token|\/credential)/i
 
 /** "整体倒进 message"的目标名:路径末段是响应体类名字才算,避免把 `${body.Code}` 这类字段投影判成违规。 */
@@ -189,7 +189,7 @@ const FSTRING_RE = /\bf["']/
  * @param {Map<string,Array<{rhs:string,line:number}>>} [decls] 声明表,用于 ② 的变量链
  * @param {number} [usageLine] 窗口起始行(1 基),用于 ② 取"使用点之前最近一次声明"
  */
-export function credEndpointDumpEvidence(text, py = false, decls = null, usageLine = 0) {
+function credEndpointDumpEvidence(text, py = false, decls = null, usageLine = 0) {
   const dumpRe = new RegExp(
     py
       ? String.raw`\bjson\s*\.\s*dumps\s*\(\s*([A-Za-z_][\w.]*)`
@@ -226,7 +226,7 @@ export function credEndpointDumpEvidence(text, py = false, decls = null, usageLi
 }
 
 /** 跳过字符串字面量(含模板插值),返回结束下标(引号之后)。 */
-export function advanceQuoted(src, i) {
+function advanceQuoted(src, i) {
   const quote = src[i]
   let j = i + 1
   while (j < src.length) {
@@ -246,7 +246,7 @@ export function advanceQuoted(src, i) {
 }
 
 /** 从 `${` 之后扫到配对的 `}`(内部再识别字符串)。 */
-export function advanceTemplateExpr(src, i) {
+function advanceTemplateExpr(src, i) {
   let depth = 1
   let j = i
   while (j < src.length && depth > 0) {
@@ -263,7 +263,7 @@ export function advanceTemplateExpr(src, i) {
 }
 
 /** 括号(仅圆括号)净深度:跳过字符串与注释,避免 `${...()}` 干扰。 */
-export function parenDepth(text) {
+function parenDepth(text) {
   let depth = 0
   let i = 0
   while (i < text.length) {
@@ -291,7 +291,7 @@ export function parenDepth(text) {
 }
 
 /** 顶层首个实参(逗号之前),用于取 JSON.stringify 的被序列化对象。 */
-export function firstArgOf(inner) {
+function firstArgOf(inner) {
   let depth = 0
   let i = 0
   while (i < inner.length) {
@@ -316,7 +316,7 @@ export function firstArgOf(inner) {
 const SERIALIZE_SRC = String.raw`JSON\s*\.\s*stringify\s*\(|\bjson\s*\.\s*dumps\s*\(`
 const SERIALIZE_RE = new RegExp(SERIALIZE_SRC)
 
-export function findStringifyArgs(text) {
+function findStringifyArgs(text) {
   const args = []
   const re = new RegExp(SERIALIZE_SRC, 'g')
   let m
@@ -342,7 +342,7 @@ export function findStringifyArgs(text) {
 }
 
 /** 文件内 `const|let|var NAME = RHS` 声明表(名字 → [{ rhs, line }]）。 */
-export function collectDeclarations(src) {
+function collectDeclarations(src) {
   const map = new Map()
   // 第二支是 Python 形态(无 const/let/var 关键字);`(?![=\w])` 排除 `==`/`>=` 等比较与 `x === y`
   const re =
@@ -360,7 +360,7 @@ export function collectDeclarations(src) {
 }
 
 /** 取 usageLine 之前最近一次同名声明(含行号;无则 null)。 */
-export function resolveDeclaredEntry(decls, name, usageLine) {
+function resolveDeclaredEntry(decls, name, usageLine) {
   const list = decls.get(name)
   if (!list || !list.length) return null
   let best = null
@@ -371,12 +371,12 @@ export function resolveDeclaredEntry(decls, name, usageLine) {
 }
 
 /** 取 usageLine 之前最近一次同名声明的右侧文本(无则 null)。 */
-export function resolveDeclaredRhs(decls, name, usageLine) {
+function resolveDeclaredRhs(decls, name, usageLine) {
   return resolveDeclaredEntry(decls, name, usageLine)?.rhs ?? null
 }
 
 /** 单个 stringify 实参是否命中凭据语义(名字 / 声明右侧 / 对象字面量 key)。 */
-export function classifyStringifyArg(arg, decls, usageLine) {
+function classifyStringifyArg(arg, decls, usageLine) {
   const text = arg.replace(/\s+/g, ' ').trim()
   if (CRED_SEMANTIC_RE.test(text)) return true
   if (IDENT_RE.test(text)) {
@@ -391,7 +391,7 @@ export function classifyStringifyArg(arg, decls, usageLine) {
  * 回溯链 `<var> = await <resp>.json()` → `<resp> = await fetch('<url>')`,
  * url 命中 TOKEN_ENDPOINT_RE 即成立;跨越路由注册行或窗口超 40 行则放弃(宁漏不误报)。
  */
-export function tokenEndpointProvenance(decls, lines, arg, usageLine) {
+function tokenEndpointProvenance(decls, lines, arg, usageLine) {
   const name = arg.replace(/\s+/g, ' ').trim()
   if (!IDENT_RE.test(name)) return null
   const jsonEntry = resolveDeclaredEntry(decls, name, usageLine)
@@ -413,7 +413,7 @@ export function tokenEndpointProvenance(decls, lines, arg, usageLine) {
 }
 
 /** 找到所有 4xx/5xx 上下文所在行(排除注释行)。 */
-export function findStatusContexts(lines) {
+function findStatusContexts(lines) {
   return findContexts(lines, STATUS_CTX_RE)
 }
 
@@ -429,12 +429,12 @@ function findContexts(lines, re) {
 }
 
 /** `throw new XxxError(...)` 所在行:service 层的外泄常走这条而非 reply.status()。 */
-export function findThrowContexts(lines) {
+function findThrowContexts(lines) {
   return findContexts(lines, THROW_CTX_RE)
 }
 
 /** 错误构造上下文全集(4xx/5xx 响应 + throw),A–E 五个证据通道统一在这些窗口内求解。 */
-export function findErrorContexts(lines) {
+function findErrorContexts(lines) {
   return [...findStatusContexts(lines), ...findThrowContexts(lines)].sort((a, b) => a - b)
 }
 
@@ -443,7 +443,7 @@ export function findErrorContexts(lines) {
  * 且其来源是令牌端点响应体。用于没有 `JSON.stringify` 的透传写法
  * (`throw new Error(\`... ${text.slice(0, 200)}\`)`,text 来自 `resp.text()`)。
  */
-export function wholeInterpProvenance(decls, lines, text, usageLine, py = false) {
+function wholeInterpProvenance(decls, lines, text, usageLine, py = false) {
   const re = py ? new RegExp(PY_INTERP_RE.source, 'g') : new RegExp(WHOLE_INTERP_RE.source, 'g')
   if (py && !FSTRING_RE.test(text)) return []
   const ids = [...text.matchAll(re)].map((m) => m[1])
@@ -456,7 +456,7 @@ export function wholeInterpProvenance(decls, lines, text, usageLine, py = false)
 }
 
 /** 从上下文行起向后取「同一错误构造表达式」窗口,直到圆括号配平或语句结束。 */
-export function extractWindow(lines, startIndex) {
+function extractWindow(lines, startIndex) {
   const limit = Math.min(lines.length, startIndex + MAX_WINDOW_LINES)
   let text = ''
   for (let i = startIndex; i < limit; i++) {
@@ -490,7 +490,7 @@ function rangesOverlap(a, b) {
  * @param {Set<string>} [exempt] 基线 key 集合(形态 `<路径>::<kind>|<证据>`,不含行号)
  * @returns {{ violations: Array<object>, candidates: Array<object> }}
  */
-export function scanSource(src, file, exempt = new Set()) {
+function scanSource(src, file, exempt = new Set()) {
   const lines = src.split('\n')
   const py = file.endsWith('.py')
   const decls = collectDeclarations(src)
@@ -606,7 +606,7 @@ export function scanSource(src, file, exempt = new Set()) {
 }
 
 /** 命中项按「生产代码 / 测试代码」分桶:测试代码里的凭据字面量属 mock,降为 warn 不计入失败。 */
-export function partitionByTestPath(items) {
+function partitionByTestPath(items) {
   const prod = []
   const test = []
   for (const it of items) (TEST_PATH.test(it.file) ? test : prod).push(it)
@@ -629,10 +629,10 @@ export function partitionByTestPath(items) {
 //   ③ 注释形态:`maskComments` 后的代码面才参与判定(写进注释必须归绿)。
 // 无行内豁免通道:新立豁免族却不进守门 108 的存活期表 = 造一条没人看管的出口
 // (`radius-role-exempt` 那一课),所以这里宁可只留①②③三条**可判**的放过。
-export const AT_WRITE_SRC = String.raw`\b(?:writeFileSync|writeFile)\s*\(`
-export const AT_CRED_KEY_SRC = String.raw`["']?(?:accessToken|refreshToken|client_secret)["']?\s*:`
+const AT_WRITE_SRC = String.raw`\b(?:writeFileSync|writeFile)\s*\(`
+const AT_CRED_KEY_SRC = String.raw`["']?(?:accessToken|refreshToken|client_secret)["']?\s*:`
 /** 信封出口的唯一名单(与 apps/cli/src/tools/mcp-credentials.ts、apps/web/src/lib/local-vault.ts 的导出同名) */
-export const AT_ENVELOPE_OUTLET_SRC = String.raw`\b(?:sealCredentialEnvelope|sealVaultText)\s*\(`
+const AT_ENVELOPE_OUTLET_SRC = String.raw`\b(?:sealCredentialEnvelope|sealVaultText)\s*\(`
 /** 单次写盘调用的实参扫描上限:超过即判"读不出载荷",落未判定而不是猜 */
 const AT_ARG_SCAN_LIMIT = 4000
 
@@ -641,7 +641,7 @@ const AT_CRED_KEY_RE = new RegExp(AT_CRED_KEY_SRC, 'g')
 const AT_ENVELOPE_OUTLET_RE = new RegExp(AT_ENVELOPE_OUTLET_SRC, 'g')
 
 /** 取 `(` 所在下标之后的顶层实参数组(引号感知;扫不过平衡就返回 null,交调用方落未判定)。 */
-export function topLevelArgsOfCall(text, openParenIndex) {
+function topLevelArgsOfCall(text, openParenIndex) {
   if (text[openParenIndex] !== '(') return null
   const limit = Math.min(text.length, openParenIndex + AT_ARG_SCAN_LIMIT)
   const args = []
@@ -686,7 +686,7 @@ function credKeysIn(text) {
  * @param {string} file 仓库相对路径
  * @returns {{violations: Array<object>, undetermined: Array<object>}}
  */
-export function scanAtRest(src, file) {
+function scanAtRest(src, file) {
   if (file.endsWith('.py')) return { violations: [], undetermined: [] } // 未取证的语法面,不冒充覆盖
   const code = maskComments(src)
   AT_ENVELOPE_OUTLET_RE.lastIndex = 0
@@ -763,7 +763,7 @@ function makeAtRecord(file, line, keys, payloadText) {
 }
 
 /** 取 HEAD blob(只给"本次有 AT 命中"的文件调,逐文件、带超时)。 */
-export function readHeadBlob(file) {
+function readHeadBlob(file) {
   try {
     // G-54:裸 git 派生收口到取材层。取**正文**必须走 `catBatch` 而不是 transport `gitRaw` ——
     // 守门 118(check-gate-face-discipline)把 `gitRaw(['show', …])` 仍归 half-wired:管子共用不等于面共用,
@@ -782,7 +782,7 @@ export function readHeadBlob(file) {
  * 只拦"这次改动把未封装的凭据写盘加回来了",不追存量 —— 存量当场判红就是一台与任何提交
  * 都无关的恒红门,唯一结局是逼人 `--no-verify` 连带废掉全部守门(AGENTS §12f 同型)。
  */
-export function applyAtRatchet(atFindings, readFileForAnchor) {
+function applyAtRatchet(atFindings, readFileForAnchor) {
   const byFile = new Map()
   for (const v of atFindings) {
     const list = byFile.get(v.file) || []
@@ -816,7 +816,7 @@ function gitLines(args) {
 }
 
 /** 待扫文件:--staged 走暂存区,否则走 git ls-files;统一限定源码扩展名与扫描根。 */
-export function listCandidatesToScan(staged) {
+function listCandidatesToScan(staged) {
   const files = staged
     ? gitLines(['diff', '--cached', '--name-only', '--diff-filter=ACM'])
     : gitLines(['ls-files'])
@@ -830,7 +830,7 @@ export function listCandidatesToScan(staged) {
 }
 
 /** 读基线(缺文件/坏 JSON 一律按空基线处理,但由调用方给出提示)。 */
-export function readBaselineRaw() {
+function readBaselineRaw() {
   if (!existsSync(BASELINE_PATH)) return { ok: true, exempt: [] }
   try {
     const parsed = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'))
@@ -845,7 +845,7 @@ export function readBaselineRaw() {
   }
 }
 
-export function writeBaseline(keys) {
+function writeBaseline(keys) {
   const payload = {
     _comment:
       '存量豁免清单:key = "<repo相对路径>::<kind>|<凭据证据>"(证据=凭据类 stringify 实参 / via:<声明名> / literal:<令牌名>,已排序去重)。**刻意不含行号**,故调用点上方增删行不会让豁免失效。只减不增;新增条目须说明理由。',
@@ -855,7 +855,7 @@ export function writeBaseline(keys) {
 }
 
 /** 内置判据样例(want: 'violation' | 'candidate' | 'none'),--self-test 与镜像测试共用同一份。 */
-export const SELFTEST_CASES = [
+const SELFTEST_CASES = [
   {
     name: '502 + JSON.stringify(tokenData) → 违规',
     src: 'return reply.status(502).send(error(502, `IMS 令牌失败: ${JSON.stringify(tokenData).slice(0, 400)}`))',
@@ -1008,7 +1008,7 @@ export const SELFTEST_CASES = [
 ]
 
 /** 对单条样例求解类别(violation / candidate / none),供 --self-test 与镜像测试复用。 */
-export function evalCase(src, file = 'selftest.ts') {
+function evalCase(src, file = 'selftest.ts') {
   const r = scanSource(src, file)
   return r.violations.length ? 'violation' : r.candidates.length ? 'candidate' : 'none'
 }
@@ -1017,7 +1017,7 @@ export function evalCase(src, file = 'selftest.ts') {
  * AT 维的成对正反例(每条正例都配一条"只差一点点"的反例 —— 单向证明等于没有证明)。
  * want: 'violation' | 'undetermined' | 'none'
  */
-export const AT_SELFTEST_CASES = [
+const AT_SELFTEST_CASES = [
   {
     name: 'AT 正例:writeFileSync 写出的对象含 accessToken 且同文件无信封出口 → 违规',
     src: "fs.writeFileSync(p, JSON.stringify({ accessToken: tok }), 'utf-8')",
@@ -1067,7 +1067,7 @@ export const AT_SELFTEST_CASES = [
 ]
 
 /** AT 单例求解:violation / undetermined / none(违规优先)。 */
-export function evalAtCase(src, file = 'at-selftest.ts') {
+function evalAtCase(src, file = 'at-selftest.ts') {
   const r = scanAtRest(src, file)
   return r.violations.length ? 'violation' : r.undetermined.length ? 'undetermined' : 'none'
 }

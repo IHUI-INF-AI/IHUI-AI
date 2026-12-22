@@ -39,9 +39,9 @@ import { pathToFileURL } from 'node:url'
 import { sha256Hex as sha256 } from './lib/script-utils.mjs'
 
 /** 2026-11-26 修复版 GIF 的 sha256(唯一放行白名单值;B2 是给「同形但非逐字节」的合法重出留的路) */
-export const WAVE_GIF_SHA256 = '5edadbd982954989a2863042aeb2962e5859d290f5c355809b944cd2e10cc371'
+const WAVE_GIF_SHA256 = '5edadbd982954989a2863042aeb2962e5859d290f5c355809b944cd2e10cc371'
 /** 成品体积下限(wave 两兄弟都在 1MB 量级;坏版 GIF 940,536 字节低于此线) */
-export const MIN_WAVE_BYTES = 900 * 1024
+const MIN_WAVE_BYTES = 900 * 1024
 const REQUIRED_PNG = ['xiaofang.png', 'xiaofang-face.png', 'xiaofang-lost.png']
 
 const isWebp = (buf) => buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP'
@@ -53,7 +53,7 @@ const isGif = (buf) => buf.length > 6 && buf.toString('ascii', 0, 6) === 'GIF89a
  * 不是「透明得好不好看」,后者由 alpha 审计(逐帧解码)负责。
  * @returns {{found:boolean, transparentBlockCount:number}}
  */
-export function gifTransparencyBlocks(buf) {
+function gifTransparencyBlocks(buf) {
   let found = false
   let transparentBlockCount = 0
   for (let i = 0; i + 7 < buf.length; i += 1) {
@@ -71,7 +71,7 @@ export function gifTransparencyBlocks(buf) {
  * @param {string} dir
  * @returns {{code:0|1|2, problems:string[], rows:object[]}}
  */
-export function checkAssets(dir) {
+function checkAssets(dir) {
   const problems = []
   const rows = []
   if (!existsSync(dir)) {
@@ -131,7 +131,7 @@ export function checkAssets(dir) {
 }
 
 /** 从 argv 里取 --root / --json;取不到 --root 时用仓库默认相对路径 */
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const out = { root: null, json: false }
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--json') out.json = true

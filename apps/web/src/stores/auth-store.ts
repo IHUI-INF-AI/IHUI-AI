@@ -127,10 +127,6 @@ export const useWebAuthStore = webSharedAuthStore.useAuthStore
  * token + refreshToken 镜像到本 store 的 zustand 状态,供 React 订阅。
  * 后续若通过 `useWebAuthStore` 写入,会自动同步回 legacy store(无需再次 hydrate)。
  */
-export function hydrateAuth(): void {
-  webSharedAuthStore.hydrate()
-  useWebAuthStore.getState().setReady(true)
-}
 
 /**
  * 登出辅助函数
@@ -141,7 +137,5 @@ export function hydrateAuth(): void {
  *
  * 调用方无需关心三阶段顺序,任一阶段失败不影响本地登出(后端通知已在 onLogout 内部 try/catch)。
  */
-export async function logoutAuth(): Promise<void> {
-  await useWebAuthStore.getState().logout()
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

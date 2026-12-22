@@ -34,7 +34,7 @@ import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
  *  - CODEX_HOME_MISSING  解析不出 Codex 根目录(无 CODEX_HOME/USERPROFILE/HOME)
  */
 /** 解析 Codex 根目录:CODEX_HOME 优先,兜底 %USERPROFILE%\.codex(再兜 $HOME/.codex)。 */
-export function resolveCodexHome(env = process.env) {
+function resolveCodexHome(env = process.env) {
   if (cstr(env.CODEX_HOME)) return path.resolve(cstr(env.CODEX_HOME))
   if (cstr(env.USERPROFILE)) return path.join(cstr(env.USERPROFILE), '.codex')
   if (cstr(env.HOME)) return path.join(cstr(env.HOME), '.codex')
@@ -46,7 +46,7 @@ export function resolveCodexHome(env = process.env) {
  * 只做单键子串匹配(TOML 全量解析引入依赖不值当);注释行不剔除 —— 本值极少写在注释里,
  * 误判 keyring 只会导致多给一条真实出路文案,方向安全。
  */
-export function readCredentialStoreMode(codexHome) {
+function readCredentialStoreMode(codexHome) {
   const tomlPath = path.join(codexHome, 'config.toml')
   if (!fs.existsSync(tomlPath)) return null
   const m = fs.readFileSync(tomlPath, 'utf8').match(/cli_auth_credentials_store\s*=\s*"([^"]+)"/)
@@ -169,9 +169,3 @@ export async function extractCodexAccounts(opts = {}) {
   }
 }
 
-export const __test__ = {
-  resolveCodexHome,
-  readCredentialStoreMode,
-  summarizeSession,
-  fingerprintOf,
-}

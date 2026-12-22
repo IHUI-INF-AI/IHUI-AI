@@ -62,11 +62,11 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 // ────────────────────────────── 纯函数层(自检/镜像测试打这里) ──────────────────────────────
 
-export const DRILL_PREFIX = 'ihui_restore_drill_'
+const DRILL_PREFIX = 'ihui_restore_drill_'
 export const DRILL_NAME_RE = /^ihui_restore_drill_\d{8}$/
 export const DUMP_NAME_RE = /^ihui_dev_(\d{8})_(\d{6})\.dump$/
 /** 现役主库命名(库名 ihui,`.env` DB_NAME 驱动)：<库名>_<YYYYMMDD>_<HHMMSS>.dump —— 与 DUMP_NAME_RE 并认两族 */
-export const MAIN_DUMP_NAME_RE = /^ihui_(\d{8})_(\d{6})\.dump$/
+const MAIN_DUMP_NAME_RE = /^ihui_(\d{8})_(\d{6})\.dump$/
 
 /** Date → YYYYMMDD(本地时区,与备份文件名同源) */
 export function todayYmd(d = new Date()) {
@@ -74,17 +74,17 @@ export function todayYmd(d = new Date()) {
 }
 
 /** 由日期生成演练库名;日期形状不符即抛(禁止拼接出别的形状) */
-export function drillDbName(ymd) {
+function drillDbName(ymd) {
   if (!/^\d{8}$/.test(String(ymd))) throw new Error(`拒生成:日期须为 8 位数字,实得 ${JSON.stringify(ymd)}`)
   return `${DRILL_PREFIX}${ymd}`
 }
 
-export function isDrillDbName(name) {
+function isDrillDbName(name) {
   return typeof name === 'string' && DRILL_NAME_RE.test(name)
 }
 
 /** 一切写命令执行前的最后闸门:名字不符 ⇒ 抛错(调用方立即退出) */
-export function assertDrillTarget(name, op) {
+function assertDrillTarget(name, op) {
   if (!isDrillDbName(name)) {
     throw new Error(`拒执行 [${op}]:目标库名必须逐字符等于 ${DRILL_PREFIX}+8位日期,实得 ${JSON.stringify(name)}`)
   }
@@ -107,7 +107,7 @@ export function classifyDump(i) {
 }
 
 /** 从目录列表选最新 dump(按名字里的日期+时间,不依赖 mtime —— 复制/同步会翻新 mtime) */
-export function resolveLatestDump(names) {
+function resolveLatestDump(names) {
   let best = null
   for (const n of names || []) {
     const m = MAIN_DUMP_NAME_RE.exec(n) || DUMP_NAME_RE.exec(n)
@@ -119,7 +119,7 @@ export function resolveLatestDump(names) {
 }
 
 /** 凭据能力判定:null=没量到(未判定) */
-export function decideOnline(role) {
+function decideOnline(role) {
   if (!role) return { state: 'undetermined', text: '未判定:连不上库或取不到角色属性,无从断言能否在线演练' }
   if (role.rolsuper === true || role.rolcreatedb === true)
     return { state: 'possible', text: `角色可建库(rolcreatedb=${role.rolcreatedb}, rolsuper=${role.rolsuper})` }
@@ -131,7 +131,7 @@ export function decideOnline(role) {
 
 /** CLI 开关白名单解析:未知开关/多档同给/任何位置参数 = 立即判死,不静默掉进默认分支。
  *  位置参数特别禁止 —— 外部传入的库名(哪怕是"看起来无害的第一个参数")不能进本工具的射程。 */
-export function parseCliArgs(argv) {
+function parseCliArgs(argv) {
   const modes = ['--check', '--dry-run', '--apply', '--offline-verify']
   const flags = new Set([...modes, '--json', '--pre-extended'])
   const positional = (argv || []).filter((a) => !String(a).startsWith('-'))
@@ -158,17 +158,17 @@ const STATS_SQL =
 
 /** 逐表精确行数(单条静态 SQL,服务端 query_to_xml 内联执行各表 count(*)):
  *  刻意不把"生成 SQL 再执行"做成两步 —— 两步会让计划步骤与实际执行内容脱节,判据不可审。 */
-export const COUNTS_SQL =
+const COUNTS_SQL =
   "SELECT x.tbl, (xpath('/row/n/text()', x.q))[1]::text::bigint FROM (" +
   "SELECT c.relname AS tbl, query_to_xml(format('SELECT count(*) AS n FROM %I.%I', n.nspname, c.relname), true, false, '') AS q " +
   "FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r') x ORDER BY 1"
 
 /** 只读统计指纹:trim + 换行原样;两侧同查询同法 ⇒ 逐字相等才有意义 */
-export function fingerprint(rawStdout) {
+function fingerprint(rawStdout) {
   if (typeof rawStdout !== 'string') return null
   return rawStdout.replace(/\r/g, '').split('\n').map((l) => l.trim()).filter((l) => l !== '').join('\n')
 }
-export function fingerprintsEqual(a, b) {
+function fingerprintsEqual(a, b) {
   return a === b
 }
 
@@ -179,7 +179,7 @@ export function fingerprintsEqual(a, b) {
  * 注:drop 步骤刻意排在最后且由调用方在"全部核对通过"之后单独派发 ——
  * 行数不一致/统计被扰动时必须**保留演练库**给人取证,所以绝不能混在同一趟盲跑里。
  */
-export function buildPlan(ctx) {
+function buildPlan(ctx) {
   const { bins, conn, dumpPath, targetDb } = ctx
   assertDrillTarget(targetDb, 'buildPlan')
   const psqlBase = [bins.psql, '-w', '-h', conn.host, '-p', String(conn.port), '-U', conn.user]
@@ -221,7 +221,6 @@ export function buildPlan(ctx) {
 }
 
 /** 标识符加引号:演练库名已过 ^[a-z0-9_]+$ 形状校验,加引号只为形态严谨 */
-export { quoteIdent }
 
 /**
  * 执行计划。**allowWrites=false 时任何写步骤到达执行器前即抛** ——
@@ -229,7 +228,7 @@ export { quoteIdent }
  * check(step,out) 返回原因字符串 ⇒ 当步之后立即中止(抛带 aborted/results 的错误),
  * 这是"存在性预检通过才允许 CREATE"这类前置条件的落地形态 —— 没有它,计划会盲跑。
  */
-export function runPlan(plan, { allowWrites, exec, check }) {
+function runPlan(plan, { allowWrites, exec, check }) {
   const results = []
   for (const step of plan) {
     if (step.kind === 'write' && !allowWrites) {
@@ -283,7 +282,7 @@ export function resolveCredential() {
   return { null: true, reason: '专用角色凭据取不到(env 未设且口令文件不存在)—— 刻意不回落到 .env 应用账号:本工具的最小权限边界' }
 }
 
-export function defaultExec(step, { timeoutMs = 30_000, discardStdout = false } = {}) {
+function defaultExec(step, { timeoutMs = 30_000, discardStdout = false } = {}) {
   const [exe, ...args] = step.argv
   const env = { ...process.env, PGCLIENTENCODING: 'UTF8' }
   if (step.password) env.PGPASSWORD = step.password

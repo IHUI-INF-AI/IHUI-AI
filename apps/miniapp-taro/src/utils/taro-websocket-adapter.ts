@@ -33,7 +33,7 @@ import {
 } from './direct-route'
 
 /** 直连 WS 握手超时(ms)—— 与 RN direct-ws 同档 */
-export const DIRECT_WS_HANDSHAKE_TIMEOUT_MS = 2_500
+const DIRECT_WS_HANDSHAKE_TIMEOUT_MS = 2_500
 
 /** 原始 Taro WebSocket 适配器(不做路由改写) */
 function createRawTaroSocket(url: string): WebSocketLike {

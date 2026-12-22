@@ -122,7 +122,7 @@ function parseRange(raw: string, field: Field): { from: number; to: number } {
   return { from: v, to: v };
 }
 
-export interface ParsedCron {
+interface ParsedCron {
   readonly minutes: ReadonlySet<number>;
   readonly hours: ReadonlySet<number>;
   readonly daysOfMonth: ReadonlySet<number>;

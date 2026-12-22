@@ -26,7 +26,7 @@ const STDIO_IDLE_MS = 10 * 60 * 1000
 const REQUEST_TIMEOUT_MS = 30_000
 const TOOLS_CACHE_MS = 60_000
 
-export interface LibraryMcpServer {
+interface LibraryMcpServer {
   name: string
   transport: 'stdio' | 'http'
   command: string

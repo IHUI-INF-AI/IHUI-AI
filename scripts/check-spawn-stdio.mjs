@@ -57,16 +57,23 @@
 
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { existsSync } from 'node:fs'
 
-import { maskInert, scanCallEnd, firstArg, skipQuoted } from './check-no-visible-spawn.mjs'
+import { maskInert, scanCallEnd, skipQuoted } from './check-no-visible-spawn.mjs'
 import { gitRaw, catBatch, readWorktreeFile, Undetermined } from './lib/face-reader.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 const SCAN_ROOTS = ['scripts', 'apps', 'packages']
 const SCAN_EXT = /\.(mjs|cjs|js|ts)$/
-const EXCLUDE_DIR = new Set(['node_modules', 'dist', 'build', 'coverage', '.venv', '__pycache__', '.git'])
+const EXCLUDE_DIR = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  'coverage',
+  '.venv',
+  '__pycache__',
+  '.git',
+])
 
 /** 本门自己的路径(扫描时排除,见 listCandidates 里的理由)。 */
 const SELF = 'scripts/check-spawn-stdio.mjs'
@@ -113,14 +120,14 @@ const SHORTHAND_STDIO = /(?:^|[{,])\s*stdio\s*[,}]/
  * 每条必须写清"哪道判据逐字断言了它",否则这张表会变成"我不想改就往里加"的万能豁免。
  * 形状:{ 文件, 断言出处(测试文件 + 断言语义), 原因 }。
  */
-export const PIPE_REQUIRED = [
+const PIPE_REQUIRED = [
   {
     file: 'scripts/lib/face-reader.mjs',
     why:
       '全仓取材层中央派发出口,6 个调用点全部 `input: Buffer.from(...)`;' +
       '`tests/face-reader.test.mjs` 逐字断言 `stdio[0]` 必须是 pipe(设成 ignore 会让每个 rev 都"取不到"),' +
       ':128 另有"带 input 的派生若仍用 ignore 作 stdin ⇒ git 收到空清单"。' +
-      '且它本体就是 EBUSY 的兜底通道(`e.code===\'EBUSY\'` 时换 `spawnViaTempStdinFile` 重试)。',
+      "且它本体就是 EBUSY 的兜底通道(`e.code==='EBUSY'` 时换 `spawnViaTempStdinFile` 重试)。",
   },
 ]
 
@@ -135,7 +142,7 @@ export const PIPE_REQUIRED = [
  * 形状:{ file, line, fn, why }。`line` 是**内容锚点用于人工核对**，不是判据依赖项
  * （行号在任何一次 append 后都会挪位；门不拿它做匹配，只在报告里点名）。
  */
-export const EXEMPT = [
+const EXEMPT = [
   {
     file: 'scripts/verify-cli-acp-launch.mjs',
     line: 27,
@@ -170,13 +177,13 @@ export const EXEMPT = [
     file: 'apps/cli/src/util/spawn-isolated.ts',
     line: 568,
     fn: 'spawn',
-    why: '通用 helper:`stdio` 由 `options.stdio ?? [\'pipe\',\'pipe\',\'pipe\']` 传入(:562),:654 消费 `options.stdin` 写 child.stdin。',
+    why: "通用 helper:`stdio` 由 `options.stdio ?? ['pipe','pipe','pipe']` 传入(:562),:654 消费 `options.stdin` 写 child.stdin。",
   },
   {
     file: 'apps/cli/tests/plugin-git-guard-g814388.test.ts',
     line: 54,
     fn: 'execFileSync',
-    why: "**判据的反向锚**:`SPAWN_CALL_RE.test(\"execFileSync(gitBin, args, { stdio: 'pipe', … })\")` 证明 not.toMatch 不是恒真式。改它门就失效。",
+    why: '**判据的反向锚**:`SPAWN_CALL_RE.test("execFileSync(gitBin, args, { stdio: \'pipe\', … })")` 证明 not.toMatch 不是恒真式。改它门就失效。',
   },
   {
     file: 'scripts/tests/check-tool-family-registered.test.mjs',
@@ -241,7 +248,7 @@ export const EXEMPT = [
  * 口径:取调用结束后的**同作用域后续文本**(到下一个顶层声明为止),看有没有 `.stdin`。
  * 宁可多放过(判 ok)也不误伤 —— 误伤的代价是功能坏掉,放过的代价只是一次人工判断。
  */
-export function writesStdinAfter(src, callEnd, inner) {
+function writesStdinAfter(src, callEnd, inner) {
   const rest = src.slice(callEnd, callEnd + 3000)
   const stop = rest.search(/\n(?:const|let|var|function|export)\s/)
   const scope = stop === -1 ? rest : rest.slice(0, stop)
@@ -355,7 +362,7 @@ function stdioOf(inner, maskedInner, bindingMap) {
   // (掩码把注释/字符串内容抹成空格,但键名保留 ⇒ 只能按"同下标在原文与掩码里都匹配"来认)。
   const re = /\bstdio\s*:/g
   let rawKey = -1
-  for (let m; (m = re.exec(inner)); ) {
+  for (let m; (m = re.exec(inner));) {
     if (use.slice(m.index, m.index + m[0].length) === m[0]) {
       rawKey = m.index
       break
@@ -487,7 +494,7 @@ function keyLen(inner, at) {
  *
  * 字符串/注释里的括号不参与计数,判据复用 `scanCallEnd` 的同一套跳法。
  */
-export function balanced(src, openParen) {
+function balanced(src, openParen) {
   let depth = 1
   let i = openParen + 1
   while (i < src.length && depth > 0) {
@@ -534,7 +541,7 @@ export function balanced(src, openParen) {
  * 认不到任何 child_process 导入 ⇒ 这文件里所有同名**整体不判**(而不是"全认"——
  * 否则上面三类遮蔽会全部变成误报,而误报的代价是派单去改坏一个能跑的东西)。
  */
-export function importedCallNames(src) {
+function importedCallNames(src) {
   const names = new Set()
   let found = false
   // ESM
@@ -548,7 +555,9 @@ export function importedCallNames(src) {
     }
   }
   // CJS
-  for (const m of src.matchAll(/(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*['"]node:child_process['"]\s*\)/g)) {
+  for (const m of src.matchAll(
+    /(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*['"]node:child_process['"]\s*\)/g,
+  )) {
     found = true
     for (const part of m[1].split(',')) {
       const t = part.trim()
@@ -604,7 +613,7 @@ function bindingStdioMap(src) {
 }
 
 /** 逐个调用点扫描一段源码,返回 [{ 偏移, 函数名, 参数区, 是否吃stdin, stdio形态 }]。 */
-export function scanCalls(src) {
+function scanCalls(src) {
   const mask = maskInert(src)
   const imported = importedCallNames(src)
   const bindingMap = bindingStdioMap(src)
@@ -667,7 +676,7 @@ export function scanCalls(src) {
  *
  * 口径分层,每层都写清理由 —— 判据可以复杂,但**每一层都必须能自证自己为什么放行**。
  */
-export function classify(call, pipeRequired) {
+function classify(call, pipeRequired) {
   if (call.truncated || call.inner === null) return { verdict: 'undetermined' }
   // 第 2 层:吃 stdin ⇒ 放行(它本来就需要 pipe,给 ignore 才是 bug)
   if (call.eats) return { verdict: 'skip-eats-stdin' }
@@ -758,7 +767,11 @@ const BATCH_ARGV_FIXTURE = "['cat-file'," + "'--batch']"
 
 const SELFTEST_PASS = [
   ['不带 stdio ⇒ missing', "const a = execFileSync('git', ['x'])", 'missing'],
-  ["stdio: 'pipe' ⇒ pipe-both", "const a = execFileSync('git', ['x'], { stdio: 'pipe' })", 'pipe-both'],
+  [
+    "stdio: 'pipe' ⇒ pipe-both",
+    "const a = execFileSync('git', ['x'], { stdio: 'pipe' })",
+    'pipe-both',
+  ],
   [
     "stdio: ['pipe','pipe','pipe'] ⇒ pipe-both",
     "const a = spawnSync('git', ['x'], { stdio: ['pipe','pipe','pipe'] })",
@@ -769,15 +782,31 @@ const SELFTEST_PASS = [
     "const a = spawnSync('git', ['x'], { stdio: ['ignore','pipe','pipe'] })",
     'ok',
   ],
-  ['input: ⇒ skip-eats-stdin', "const a = execFileSync('g', ['x'], { input: t })", 'skip-eats-stdin'],
-  ["stdin:'pipe' ⇒ skip-eats-stdin", "const a = spawnSync('g', [], { stdin: 'pipe' })", 'skip-eats-stdin'],
-  ['--stdin ⇒ skip-eats-stdin', "const a = execFileSync('g', ['hash-object','--stdin'], { s: 1 })", 'skip-eats-stdin'],
-  ['--batch ⇒ skip-eats-stdin', `const a = spawnSync('g', ${BATCH_ARGV_FIXTURE}, { s: 1 })`, 'skip-eats-stdin'],
+  [
+    'input: ⇒ skip-eats-stdin',
+    "const a = execFileSync('g', ['x'], { input: t })",
+    'skip-eats-stdin',
+  ],
+  [
+    "stdin:'pipe' ⇒ skip-eats-stdin",
+    "const a = spawnSync('g', [], { stdin: 'pipe' })",
+    'skip-eats-stdin',
+  ],
+  [
+    '--stdin ⇒ skip-eats-stdin',
+    "const a = execFileSync('g', ['hash-object','--stdin'], { s: 1 })",
+    'skip-eats-stdin',
+  ],
+  [
+    '--batch ⇒ skip-eats-stdin',
+    `const a = spawnSync('g', ${BATCH_ARGV_FIXTURE}, { s: 1 })`,
+    'skip-eats-stdin',
+  ],
   ['注释里的命中不算', "// execFileSync('git', ['x'])\nconst a = 1", 'none'],
   ['字符串里的命中不算', "const s = \"execFileSync('git',['x'])\"", 'none'],
-  ['模板字面文本不算', 'const s = `execFileSync(\'g\',[\'x\'])`', 'none'],
+  ['模板字面文本不算', "const s = `execFileSync('g',['x'])`", 'none'],
   ['模板插值里算真代码', "const s = `${execFileSync('git', ['x'])}`", 'missing'],
-  ['成员名不算调用', "const a = obj.execFileSync", 'none'],
+  ['成员名不算调用', 'const a = obj.execFileSync', 'none'],
   ['不成对闭合 ⇒ undetermined', 'const a = execFileSync("git", [', 'undetermined'],
   ['pipeRequired 注册位放行', "const a = execFileSync('g',['x'])", 'skip-pipe-required'],
   // 下面两条钉"stdio 值是变量/三元"这一形态(2026-10-04 实测:上批修好的
@@ -933,7 +962,7 @@ const SELFTEST_PASS = [
     'missing',
   ],
   [
-    '牙:spread 后显式 stdio: \'pipe\' ⇒ 显式赢(pipe-both,不被 spread 洗绿)',
+    "牙:spread 后显式 stdio: 'pipe' ⇒ 显式赢(pipe-both,不被 spread 洗绿)",
     'const spawnOpts = { stdio: ["ignore","pipe","pipe"] }\nconst r = spawnSync("git", ["x"], { ...spawnOpts, stdio: "pipe" })',
     'pipe-both',
   ],
@@ -1016,7 +1045,9 @@ function main() {
     say('❌ 取材未判定(git 问不到候选清单)⇒ 不记为通过。退出码 2')
     process.exit(2)
   }
-  say(`判定面:${face === 'head' ? 'HEAD blob' : face}  扫描面:${SCAN_ROOTS.join('/')}  候选 ${cands.length} 文件`)
+  say(
+    `判定面:${face === 'head' ? 'HEAD blob' : face}  扫描面:${SCAN_ROOTS.join('/')}  候选 ${cands.length} 文件`,
+  )
   if (face === 'staged') {
     say('⚠️ 索引面不判红(工作树/索引常年滞后 HEAD,按它判会自我掩盖)')
   }
@@ -1066,7 +1097,9 @@ function main() {
   if (readFail > 0) say(`⚠️ ${readFail} 处未判定(取材失败或源被截断)—— **未判定 ≠ 通过**`)
 
   if (showAll && !asJson && skipped.length + exempted.length > 0) {
-    say(`── 已放行 ${skipped.length} 处(吃 stdin / 判据要求 pipe)+ 豁免台账 ${exempted.length} 处(逐条实证)──`)
+    say(
+      `── 已放行 ${skipped.length} 处(吃 stdin / 判据要求 pipe)+ 豁免台账 ${exempted.length} 处(逐条实证)──`,
+    )
     const byWhy = {}
     for (const s of [...skipped, ...exempted]) (byWhy[s.why] = byWhy[s.why] || []).push(s)
     for (const [why, list] of Object.entries(byWhy)) {
@@ -1086,7 +1119,15 @@ function main() {
   if (argv.includes('--json')) {
     console.log(
       JSON.stringify(
-        { face, candidates: cands.length, missing, pipeBoth, skippedCount: skipped.length, exempted, readFail },
+        {
+          face,
+          candidates: cands.length,
+          missing,
+          pipeBoth,
+          skippedCount: skipped.length,
+          exempted,
+          readFail,
+        },
         null,
         1,
       ),
@@ -1101,7 +1142,8 @@ function main() {
   if (missing.length > 25) console.log(`   …另 ${missing.length - 25} 处`)
   if (pipeBoth.length > 0) {
     console.log('── 三通道全管道(改值而非加键)──')
-    for (const r of pipeBoth.slice(0, 15)) console.log(`   ${r.file}:${r.line} ${r.fn}() stdio:${r.stdio}`)
+    for (const r of pipeBoth.slice(0, 15))
+      console.log(`   ${r.file}:${r.line} ${r.fn}() stdio:${r.stdio}`)
   }
   console.log('修法:一律只加/改 stdio,不改判据逻辑;吃 stdin 与判据要求 pipe 的走放行,不硬改。')
   process.exit(1)

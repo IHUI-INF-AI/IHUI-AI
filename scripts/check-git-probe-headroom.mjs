@@ -47,20 +47,20 @@ import { gitBinary } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-export const BUDGET_MS = 5000
-export const WARN_MS = 3500
-export const DEFAULT_SAMPLES = 3
-export const PRIME_CMD = 'git update-index --untracked-cache'
-export const PROMTAIL_METRICS_URL = 'http://127.0.0.1:9080/metrics'
+const BUDGET_MS = 5000
+const WARN_MS = 3500
+const DEFAULT_SAMPLES = 3
+const PRIME_CMD = 'git update-index --untracked-cache'
+const PROMTAIL_METRICS_URL = 'http://127.0.0.1:9080/metrics'
 /** 活日志目录:本机是半搬迁态,落点一律问共用出口(与 prune-rotated-nssm-logs 同一条路,§22c) */
-export const LOG_DIR = join(devEnvArtifactRoot('logs'), 'logs')
+const LOG_DIR = join(devEnvArtifactRoot('logs'), 'logs')
 /** 轮转副本形态:组件名后紧跟 nssm 时间戳(活文件名里没有这一段) */
-export const ROTATION_RE = /-nssm(-err)?-20\d{6}T[\d.]+\.log$/
+const ROTATION_RE = /-nssm(-err)?-20\d{6}T[\d.]+\.log$/
 /** 活文件形态:svc-<组件>-nssm.log / svc-<组件>-nssm-err.log */
-export const LIVE_RE = /^svc-[A-Za-z0-9_.-]+-nssm(-err)?\.log$/
+const LIVE_RE = /^svc-[A-Za-z0-9_.-]+-nssm(-err)?\.log$/
 
 /** 与消费者(Qoder)同形态的命令;返回每次墙钟毫秒,跑不成返回 null */
-export function sampleStatusMs(repoRoot, n = DEFAULT_SAMPLES, opts = {}, spawn = spawnSync) {
+function sampleStatusMs(repoRoot, n = DEFAULT_SAMPLES, opts = {}, spawn = spawnSync) {
   const args = opts.uno
     ? ['status', '--porcelain=v1', '-z', '--untracked-files=no']
     : ['status', '--porcelain=v1', '-z', '--untracked-files=all']
@@ -89,7 +89,7 @@ export function sampleStatusMs(repoRoot, n = DEFAULT_SAMPLES, opts = {}, spawn =
  * 取一份 status 的输出面;disableMonitor=true 时把两档缓存一起关掉,得到"全量扫描"的真相面。
  * 两侧同命令同参数,只差缓存 —— 否则对账就是在比两件不同的事。
  */
-export function statusFace(repoRoot, disableMonitor, spawn = spawnSync) {
+function statusFace(repoRoot, disableMonitor, spawn = spawnSync) {
   const pre = disableMonitor
     ? ['-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false']
     : []
@@ -113,7 +113,7 @@ export function statusFace(repoRoot, disableMonitor, spawn = spawnSync) {
  * 索引实际落点(本仓 `.git` 是 gitfile、活 gitdir 在工作树外 ⇒ 绝不能拼 `<repo>/.git/index`)。
  * 一律问 `git rev-parse --git-path index`,取不到就是未判定。
  */
-export function gitIndexPath(repoRoot, spawn = spawnSync) {
+function gitIndexPath(repoRoot, spawn = spawnSync) {
   const r = spawn(gitBinary(), ['rev-parse', '--git-path', 'index'], {
     cwd: repoRoot,
     encoding: 'utf8',
@@ -126,7 +126,7 @@ export function gitIndexPath(repoRoot, spawn = spawnSync) {
 }
 
 /** 布尔型 config 读取:未设置/取不到一律 false 或由调用方按 null 处理,不猜 */
-export function cfgFlag(name, repoRoot, spawn = spawnSync) {
+function cfgFlag(name, repoRoot, spawn = spawnSync) {
   const r = spawn(gitBinary(), ['config', '--get', name], {
     cwd: repoRoot,
     encoding: 'utf8',
@@ -138,7 +138,7 @@ export function cfgFlag(name, repoRoot, spawn = spawnSync) {
 }
 
 /** 配置读取:取不到一律按"未启用"处理,不当成错误(本维据此不判) */
-export function isMonitorEnabled(repoRoot, spawn = spawnSync) {
+function isMonitorEnabled(repoRoot, spawn = spawnSync) {
   const r = spawn(gitBinary(), ['config', '--get', 'core.fsmonitor'], {
     cwd: repoRoot,
     encoding: 'utf8',
@@ -148,7 +148,7 @@ export function isMonitorEnabled(repoRoot, spawn = spawnSync) {
   return (r.stdout || '').trim() === 'true'
 }
 
-export function judgeLatency({ samples, failed, why, warnMs = WARN_MS, budgetMs = BUDGET_MS }) {
+function judgeLatency({ samples, failed, why, warnMs = WARN_MS, budgetMs = BUDGET_MS }) {
   if (failed || !Array.isArray(samples) || samples.length === 0)
     return {
       dim: 'status-latency',
@@ -171,14 +171,14 @@ export function judgeLatency({ samples, failed, why, warnMs = WARN_MS, budgetMs 
 }
 
 /** 从 promtail /metrics 文本里取一个标量 gauge(取不到返回 null,不猜 0) */
-export function parseGauge(text, name) {
+function parseGauge(text, name) {
   if (!text) return null
   const m = String(text).match(new RegExp('^' + name.replace(/[.]/g, '\\.') + '\\s+(\\d+)$', 'm'))
   return m ? Number(m[1]) : null
 }
 
 /** 数活日志文件与轮转副本(枚举到 0 由调用方判未判定,不当"没有") */
-export function countLogFaces(dir, liveRe = LIVE_RE, rotRe = ROTATION_RE) {
+function countLogFaces(dir, liveRe = LIVE_RE, rotRe = ROTATION_RE) {
   let names
   try {
     names = readdirSync(dir)
@@ -190,7 +190,7 @@ export function countLogFaces(dir, liveRe = LIVE_RE, rotRe = ROTATION_RE) {
   return { ok: true, why: '', live, rotations, total: names.length }
 }
 
-export function judgeCollectors({ metricsText, faces, tailers = null, goroutines = null }) {
+function judgeCollectors({ metricsText, faces, tailers = null, goroutines = null }) {
   if (!faces.ok)
     return {
       dim: 'collector-tailers',
@@ -232,7 +232,7 @@ export function judgeCollectors({ metricsText, faces, tailers = null, goroutines
  * 不一致 ⇒ 缓存在对着一份已经不存在的事实说话(事件丢失/token 腐烂),当场 drift 并给关回出口。
  * 未启用 fsmonitor 时本维不判(report):"慢"已由 status-latency 兜住,不该为配置选择再造一枚红。
  */
-export function judgeMonitorTrust({ enabled, monitorOut, fullOut, failed, why }) {
+function judgeMonitorTrust({ enabled, monitorOut, fullOut, failed, why }) {
   if (!enabled)
     return {
       dim: 'monitor-trust',
@@ -279,7 +279,7 @@ export function judgeMonitorTrust({ enabled, monitorOut, fullOut, failed, why })
  * 块格式:`签名(4) + 长度(4) + 负载(长度)`,最后一个块尾对齐 = 文件末 - 20(末 20 字节是索引校验和);
  * 靠这个等式倒着剥,剥不动就停(落在条目区),绝不靠"文件里出现过这四个字节"来判存在。
  */
-export function readIndexExtensions(indexPath) {
+function readIndexExtensions(indexPath) {
   try {
     const b = readFileSync(indexPath)
     if (b.length < 32 || b.subarray(0, 4).toString('latin1') !== 'DIRC')
@@ -322,7 +322,7 @@ export function readIndexExtensions(indexPath) {
  * 第二路读数:直接问 git 自己 —— `git update-index --test-untracked-cache` 退 0 才算缓存真可用。
  * 它要拿 `index.lock`,本机多席位常态争用 ⇒ 拿不到锁 rc≠0 **不是**缓存坏了,一律记「取不到」不记「掉」(§0.3)。
  */
-export function untrackedCacheSelfTest(repoRoot, spawn = spawnSync) {
+function untrackedCacheSelfTest(repoRoot, spawn = spawnSync) {
   const r = spawn(gitBinary(), ['update-index', '--test-untracked-cache'], {
     cwd: repoRoot,
     encoding: 'utf8',
@@ -346,7 +346,7 @@ export function untrackedCacheSelfTest(repoRoot, spawn = spawnSync) {
  * 静默退化比不装更坏:账面写着"已启用 fsmonitor",实际每次都在全量扫。
  * 两路读数(块面 + git 自测)互相不一致时判「未判定」而不是挑一个信。
  */
-export function judgeExtensions({ monitorEnabled, untrackedEnabled, index, selfTest = null, primeCmd = PRIME_CMD }) {
+function judgeExtensions({ monitorEnabled, untrackedEnabled, index, selfTest = null, primeCmd = PRIME_CMD }) {
   if (!monitorEnabled && !untrackedEnabled)
     return { dim: 'accel-live', state: 'report', readout: '两档加速均未启用 ⇒ 无需核(全量扫描由 status-latency 量)', next: '' }
   if (!index.ok) return { dim: 'accel-live', state: 'unjudged', readout: `索引扩展读不到:${index.why}`, next: '先确认 gitdir 可达;取不到不判' }
@@ -385,7 +385,7 @@ export function judgeExtensions({ monitorEnabled, untrackedEnabled, index, selfT
  * 应用侧(Qoder Desktop)自己那份 git 探测日志的根。
  * 落点一律从 env 推(APPDATA / USERPROFILE),不写死盘符(§26);取不到 ⇒ 本维判「未判定」。
  */
-export function appProbeLogRoot(env = process.env) {
+function appProbeLogRoot(env = process.env) {
   const base = env.APPDATA || (env.USERPROFILE ? join(env.USERPROFILE, 'AppData', 'Roaming') : null)
   if (!base) return null
   return join(base, 'com.qodercn.app.stable', 'logs')
@@ -399,7 +399,7 @@ export function appProbeLogRoot(env = process.env) {
  * 所以这一维量的是「应用还卡在不在那个不自愈的态」,不是「git 慢不慢」——两件事必须分开判。
  * fs 三件套走注入,自检可用假目录跑,不碰真日志。
  */
-export function readAppProbeStall({
+function readAppProbeStall({
   root = appProbeLogRoot(),
   nowMs = Date.now(),
   readFile = (p) => readFileSync(p, 'utf8'),
@@ -459,7 +459,7 @@ export function readAppProbeStall({
   }
 }
 
-export function judgeAppStall({ probe, statusMs = null }) {
+function judgeAppStall({ probe, statusMs = null }) {
   const dim = 'app-probe-stall'
   if (!probe || !probe.ok)
     return {
@@ -487,7 +487,7 @@ export function judgeAppStall({ probe, statusMs = null }) {
  * 报告维:把"扫描面变宽"与"整机在等"分开 —— -uno 与默认档同批采样。
  * 刻意不参与定级:比值高低都不是"谁该动手"的判据,只做归因证据。
  */
-export function judgeWalkShare({ oneNo, full }) {
+function judgeWalkShare({ oneNo, full }) {
   if (
     !oneNo ||
     oneNo.failed ||
@@ -509,13 +509,13 @@ export function judgeWalkShare({ oneNo, full }) {
 }
 
 /** 稳定身份:只取类别+各维态+计数,绝不掺时刻/sha/明细(§5e-3、门 224 同族) */
-export function alertIdentity(dims) {
+function alertIdentity(dims) {
   const st = (n) => (dims.find((d) => d.dim === n) || { state: 'missing' }).state
   const s = aggregate(dims).state
   return `git-probe-headroom:${s}:latency=${st('status-latency')}:collectors=${st('collector-tailers')}:trust=${st('monitor-trust')}:accel=${st('accel-live')}:stall=${st('app-probe-stall')}`
 }
 
-export function aggregate(dims) {
+function aggregate(dims) {
   const breach = dims.filter((d) => d.state === 'drift')
   const unjudged = dims.filter((d) => d.state === 'unjudged')
   const state = breach.length ? 'drift' : unjudged.length ? 'unjudged' : 'ok'

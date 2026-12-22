@@ -97,7 +97,7 @@ function nsSet(text) {
 }
 
 /** 从 `@ihui/api-client` 具名导入的符号(花括号可跨行;`type X` 与 `X as Y` 都取左侧真名) */
-export function apiClientSymbols(text) {
+function apiClientSymbols(text) {
   const out = new Set()
   // 花括号体用 `[^}]*` 而不是惰性的 `[\s\S]*?`:后者会从**前面**某条 import 的 `{` 起步,
   // 一路吞到本条的 `}`(首个具名符号因此永远落进含换行的串里被丢弃;实测 EarnCommission
@@ -125,7 +125,7 @@ export function apiClientSymbols(text) {
  * 「页有端点、壳没有」是被封装藏起来的**假缺口**(2026-10-31 实测两枚页面因此被误拒)。
  * 只并"真解析到的那几个符号",解析不到的符号一条都不放宽(失效方向仍是多拒一次)。
  */
-export function apiClientEndpointIndex(files) {
+function apiClientEndpointIndex(files) {
   const index = new Map()
   for (const src of files) {
     const decls = [
@@ -149,7 +149,7 @@ export function apiClientEndpointIndex(files) {
 /**
  * @returns {{verdict:string, page?:string, spec?:string, shell?:string, why?:string, missing?:string[], wxOnly?:string[]}}
  */
-export function judgePage({
+function judgePage({
   route,
   pageText,
   registry,
@@ -278,7 +278,7 @@ export function judgePage({
 }
 
 /** 页文件 → 壳承载形制正文(保留原标记载体行与页名,只换实现) */
-export function renderReusePage({ pageText, route, shellText = '' }) {
+function renderReusePage({ pageText, route, shellText = '' }) {
   const spec = MARK_RE.exec(pageText)[1]
   // 组件名取路由末段,**先去扩展名再消毒**:page.tsx 的消毒前形态是 "exam.tsx",
   // 不先去扩展名就会拼成 ExamtsxPage(现读两枚落地页正是这一型)——名字里带着文件后缀的残骸。
@@ -739,5 +739,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { judgePage, renderReusePage, endpointSet, nsSet, collect }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

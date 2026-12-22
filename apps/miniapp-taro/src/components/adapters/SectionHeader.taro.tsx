@@ -38,7 +38,7 @@ import type { TFunction } from '@ihui/types'
  * i18n 通过 `useTt()`(miniapp-taro 端 I18nContext)注入,fallback 由 TFunction 处理;
  * 也可显式传 `t` 覆盖,未传则用 I18nContext t 函数,再次降级到硬编码中文。
  */
-export interface SectionHeaderProps {
+interface SectionHeaderProps {
   title: string
   subtitle?: string
   moreText?: string

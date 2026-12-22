@@ -82,9 +82,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SKIP_ENV = 'HUSKY_SKIP_FILE_WRITE_SAFETY'
 
 /** 唯一出口(运行时 helper 必须在端内:apps/cli/tsconfig 写死 rootDir=src,且发布包不含 scripts/) */
-export const EXIT_MODULE = 'apps/cli/src/util/atomic-write.ts'
+const EXIT_MODULE = 'apps/cli/src/util/atomic-write.ts'
 /** 已收口的落盘方(本票范围内) */
-export const TOOL_MODULE = 'apps/cli/src/tools/file-edit.ts'
+const TOOL_MODULE = 'apps/cli/src/tools/file-edit.ts'
 /** 扫描面:模型可调用的写盘面 + 会话/检查点/子代理状态面(BUG-0044 扩面) */
 const SCAN_SURFACES = [
   'apps/cli/src/tools',
@@ -109,17 +109,17 @@ const SCAN_DIR = SCAN_SURFACES[0]
 const SCAN_EXTS = ['.ts']
 
 /** 名单:每条都必须在 --self-test 里有"输入取自名单本身"的正向用例(守门 120 的要求) */
-export const BARE_WRITE_APIS = ['writeFileSync', 'appendFileSync']
+const BARE_WRITE_APIS = ['writeFileSync', 'appendFileSync']
 /** 名单:"有写用户工作区资格"的机器证据 —— 端内统一的路径权限闸 */
-export const WORKSPACE_GATE_SYMBOL = 'checkPathWritePermission'
+const WORKSPACE_GATE_SYMBOL = 'checkPathWritePermission'
 /** 名单:出口必须导出的三件(捕获 / 提交 / 冲突类型),缺任一即"半个出口" */
-export const REQUIRED_EXIT_EXPORTS = ['captureWriteBaseline', 'commitAtomicWrite', 'WriteConflictError']
+const REQUIRED_EXIT_EXPORTS = ['captureWriteBaseline', 'commitAtomicWrite', 'WriteConflictError']
 
 /**
  * F 维度(G-815961):故障注入面本体。与 R1/R2/R3 的锚点不同,它**不参与 default 档的 findings**
  * (见头注「为什么不接 blocking」),只在默认档报一行数、并在 `--self-test` 里承重。
  */
-export const FAULT_INJECTION_MODULE = 'scripts/lib/fs-fault-injection.mjs'
+const FAULT_INJECTION_MODULE = 'scripts/lib/fs-fault-injection.mjs'
 
 const SELF_EXEMPT_PREFIX = 'scripts/check-file-write-safety'
 
@@ -128,13 +128,13 @@ function importRegexOf(modulePath) {
   const base = path.basename(modulePath, path.extname(modulePath))
   return new RegExp(`from\\s*['"][^'"]*\\/${base}\\.(?:js|ts)['"]`)
 }
-export const EXIT_IMPORT_RE = importRegexOf(EXIT_MODULE)
+const EXIT_IMPORT_RE = importRegexOf(EXIT_MODULE)
 
 /**
  * 遮注释、**保留字符串**:模块说明符本身就是字符串,连字符串一起抹会让 import 判据永远看不见
  * 自己要找的那一行(守门 118 记过的方向性教训)。
  */
-export function maskComments(src) {
+function maskComments(src) {
   const out = []
   let inBlock = false
   for (const rawLine of String(src).split(/\r?\n/)) {
@@ -165,7 +165,7 @@ export function maskComments(src) {
 }
 
 /** 遮注释 + 遮单引号字符串内容:判"真的调用了某个写盘 API"要用这一档,否则门会在自己的说明里红。 */
-export function maskCommentsAndStrings(src) {
+function maskCommentsAndStrings(src) {
   return maskComments(src).map((line) => {
     let out = ''
     for (let k = 0; k < line.length; k++) {
@@ -188,7 +188,7 @@ export function maskCommentsAndStrings(src) {
 }
 
 /** 单个文件的结构化事实(纯函数,构造面即可证明每一条) */
-export function analyzeFile(rel, text) {
+function analyzeFile(rel, text) {
   const facts = {
     rel,
     present: typeof text === 'string',
@@ -235,7 +235,7 @@ export function analyzeFile(rel, text) {
  * R1:工作区写面的裸写盘。allowed = 该文件 **HEAD 自身**的违规数(棘轮锚点)。
  * 出口模块豁免:它写的是同目录 tmp,不是目标文件 —— 判它等于让门咬自己。
  */
-export function evaluateBareWrites(files, headCounts) {
+function evaluateBareWrites(files, headCounts) {
   const findings = []
   const ratcheted = []
   for (const f of files) {
@@ -251,7 +251,7 @@ export function evaluateBareWrites(files, headCounts) {
 }
 
 /** R2 + R3:出口在位 / 落盘方真用。headWiredAndLanded = 出口与接线**是否已入库**的开关。 */
-export function evaluateWiring({
+function evaluateWiring({
   exitFacts,
   toolFacts,
   headExitPresent,
@@ -330,7 +330,7 @@ export function evaluateWiring({
 }
 
 /** 反假绿:扫描面枚举到 0 个文件 = 判据没跑起来,不是"仓库干净"。 */
-export function assertNonEmptyScan(files, face) {
+function assertNonEmptyScan(files, face) {
   if (!Array.isArray(files) || files.length === 0) {
     throw new Undetermined(`${FACE_LABEL[face] ?? face} 面在 ${SCAN_SURFACES.join(' / ')} 内枚举到 0 个文件 ⇒ 无法判定`)
   }
@@ -411,7 +411,7 @@ function readAnchorWithFallback(root, face, rel) {
   return { text, usedFace, downgraded: usedFace !== face, stagedDeletion }
 }
 
-export function runAudit(root, face) {
+function runAudit(root, face) {
   const files = listToolFiles(root, face)
   assertNonEmptyScan(files, face)
   const contents = readFiles(root, face, files)
@@ -485,7 +485,7 @@ function pickFace(a) {
  * @param {{usedFace?:string, downgraded?:boolean, reason?:string, probe?:()=>object}} [meta]
  * @returns {{present:boolean, undetermined:boolean}}
  */
-export function classifyFaultInjectionFace(text, meta = {}) {
+function classifyFaultInjectionFace(text, meta = {}) {
   if (text === null || text === undefined) {
     return { present: false, undetermined: true }
   }
@@ -505,7 +505,7 @@ export function classifyFaultInjectionFace(text, meta = {}) {
  *   - 取到 ⇒ 报一行"闭集 N 个 / 规则解析可用",但**不改 rc**。
  * 之所以不并进 `total`:它是 warn 起步的新维度(理由见头注),并进去就等于接成 blocking。
  */
-export function collectFaultInjectionFace(root, face) {
+function collectFaultInjectionFace(root, face) {
   const anchor = readAnchorWithFallback(root, face, FAULT_INJECTION_MODULE)
   const usedFace = anchor.usedFace
   // 判据的"能不能用"用**构造面**证明(闭集非空 + 坏规则必抛),不读被审面的任何文本 ——

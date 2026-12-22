@@ -50,7 +50,7 @@ import {
 } from './lib/typecheck-concurrent.mjs'
 
 // §22c:判据必须能被直接审。实现住在 lib/stale-dist.mjs,这里保留同名导出(夹具按名审)。
-export { pickStalePackages }
+
 // G-611 产出侧:本脚本正是 check-typecheck:454 那套"族码 ⇒ 临时失败"集合的**被派生方**。
 // 装之前,POSIX 信号杀走默认动作(无码),消费侧集合判据对它结构上失明;装之后,
 // 可捕获的信号(SIGINT/SIGTERM/SIGPIPE/SIGBREAK)一律产出 128+N,父侧按同一把尺子归因。

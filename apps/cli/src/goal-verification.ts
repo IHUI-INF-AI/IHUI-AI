@@ -66,7 +66,7 @@ export const GOAL_VERIFY_PATH = '/api/agent/goal-verify';
  * 能产出"退出码 / 测试通过数"这类机器结论的工具族。名单与 Python 侧
  * `COMMAND_TOOL_NAMES` 同值 —— 少一个名字,那一型调用就结构上采不到证据。
  */
-export const COMMAND_TOOL_NAMES: readonly string[] = ['run_command', 'shell', 'bash'];
+const COMMAND_TOOL_NAMES: readonly string[] = ['run_command', 'shell', 'bash'];
 
 /** 证据摘录上限(字符)。与 Python `MAX_EXCERPT_CHARS` 同值,超限必须显式标 truncated。 */
 const MAX_EXCERPT_CHARS = 1200;

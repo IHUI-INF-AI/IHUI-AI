@@ -299,7 +299,7 @@ function findMagicPads(code) {
  * @param {string} root   仓库根
  * @param {'head'|'index'|'worktree'} face 取材面
  */
-export function scan(root = ROOT, face = 'head') {
+function scan(root = ROOT, face = 'head') {
   const v = { s1: [], s2: [], s3: [] }
   const notes = {
     unreadable: 0,

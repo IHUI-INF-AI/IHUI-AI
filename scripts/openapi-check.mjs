@@ -156,7 +156,7 @@ function isDynamicSegment(seg) {
  * `CAPABILITY_ROUTE_NOT_IN_SPEC`,制造了假漂移(2026-09-21 实测:39 项里约半数由此而来)。
  * 判据与导出器 `apps/api/scripts/export-openapi.ts` 的 `pathPatternMatches` 保持一致。
  */
-export function pathsPatternMatch(declared, actual) {
+function pathsPatternMatch(declared, actual) {
   const d = String(declared).split('/').filter(Boolean)
   const a = String(actual).split('/').filter(Boolean)
   if (d.length !== a.length) return false
@@ -164,7 +164,7 @@ export function pathsPatternMatch(declared, actual) {
 }
 
 /** 在契约 path key 里找声明路径的落点:优先字面相同,其次同形(参数名不同)匹配。 */
-export function resolveSpecPathKey(declared, specKeys) {
+function resolveSpecPathKey(declared, specKeys) {
   if (specKeys.includes(declared)) return declared
   return specKeys.find((key) => pathsPatternMatch(declared, key))
 }
@@ -193,7 +193,7 @@ function operationHasContract(op) {
   return responseHasSchema(op?.responses)
 }
 
-export function computeCoverage(doc) {
+function computeCoverage(doc) {
   const ops = operationsOf(doc).filter((o) =>
     V1_PREFIXES.some((p) => o.path === p || o.path.startsWith(p)),
   )
@@ -206,7 +206,7 @@ export function computeCoverage(doc) {
 }
 
 /** C 项输入:从能力清单抽出 `METHOD /normalized/path` → { scopes, family, aiServiceOnly } 映射。 */
-export function collectCapabilityRoutes(manifest) {
+function collectCapabilityRoutes(manifest) {
   const map = new Map()
   for (const cap of manifest?.capabilities ?? []) {
     // `host: 'ai-service'` 的条目由 apps/ai-service(FastAPI)注册,不可能出现在 apps/api
@@ -249,7 +249,7 @@ export function collectCapabilityRoutes(manifest) {
  *
  * 同源判据:`apps/api/scripts/export-openapi.ts` 的 `unmatchedRouteIsExpected()`。
  */
-export function declaredRouteIsExpectedAbsent(method) {
+function declaredRouteIsExpectedAbsent(method) {
   return String(method).toLowerCase() === 'ws'
 }
 
@@ -260,7 +260,7 @@ function hasSecurity(op) {
 /**
  * E 项:语义 diff(忽略键序)。返回首批差异描述。
  */
-export function diffDocuments(a, b, limit = 12) {
+function diffDocuments(a, b, limit = 12) {
   const diffs = []
   const walk = (x, y, at) => {
     if (diffs.length >= limit) return
@@ -302,7 +302,7 @@ export function diffDocuments(a, b, limit = 12) {
 
 // ════════════════════════════════ 评估(汇总 A~E) ════════════════════════════════
 
-export function evaluate({ artifactText, artifactError, artifact, capabilities, capabilitiesError, freshArtifact, freshPath, minCoverage }) {
+function evaluate({ artifactText, artifactError, artifact, capabilities, capabilitiesError, freshArtifact, freshPath, minCoverage }) {
   const failures = []
   const warnings = []
   const stats = {
@@ -622,7 +622,7 @@ function getStagedFiles() {
  * 造恒红门,唯一结局是逼人 `--no-verify`、连带废掉全部守门。先把"安静"变成"点名",
  * 等收编/落地两条通道也接上生成器再升档。
  */
-export function coChangeWarning(files) {
+function coChangeWarning(files) {
   const routeInputs = files.filter(
     (f) =>
       f.startsWith(ROUTES_DIR_REL + '/') ||
@@ -640,7 +640,7 @@ export function coChangeWarning(files) {
 }
 
 /** --staged 判定:本轮改动是否与 OpenAPI 契约相关。 */
-export function isContractRelevant(files) {
+function isContractRelevant(files) {
   return files.some(
     (f) =>
       f === ARTIFACT_REL ||
@@ -1066,24 +1066,6 @@ function fixtureHelpers() {
       }
     },
   }
-}
-
-export const __test__ = {
-  evaluate,
-  computeCoverage,
-  collectCapabilityRoutes,
-  declaredRouteIsExpectedAbsent,
-  AI_SERVICE_HOST,
-  diffDocuments,
-  normalizePath,
-  isContractRelevant,
-  operationHasContract,
-  REQUIRED_ENDPOINTS,
-  REQUIRED_SCHEMES,
-  MIN_COVERAGE_PERCENT,
-  SAMPLE_DOC,
-  SAMPLE_CAPABILITIES,
-  fixtureHelpers,
 }
 
 // ─── 入口守护(AGENTS.md §22d):import 时绝不触发 main 副作用 ───

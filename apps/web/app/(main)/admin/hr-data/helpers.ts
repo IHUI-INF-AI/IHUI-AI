@@ -2,13 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { apiOrThrow as api } from '@/lib/api';
-
-import { type HrImportKind } from '@ihui/types';
-
-
-import { formatMoney } from '@ihui/shared/utils/format';
-
 export { bizThisMonthKey as currentMonth } from '@/lib/biz-day'
 
 /** 考勤数据导入(飞书/钉钉/企业微信打卡表)。 */
@@ -26,22 +19,11 @@ export const PAYROLL_PERM = 'hr:payroll:manage'
 
 /** 导入类型(与后端 importKind 一致) */
 
-export type ImportKind = HrImportKind
-
 /** 批次状态 → 语义色。verified 绿(已完成)、rejected 红(作废)、其余灰(待处理)。 */
-
 
 /** 行匹配状态 → 语义色。conflict 必须人工裁决,用 danger 强制视觉提示。 */
 
-
 /** 金额格式化:统一两位小数 + 千分位,避免各页面各写一套。 */
-export function fmtMoney(value: string | number | null | undefined): string {
-  const n = Number(value ?? 0)
-  if (!Number.isFinite(n)) return '0.00'
-  return formatMoney(n)
-}
-
-export { api }
 
 /** 待办严重度 → 语义色。blocker 用 danger 强制提示(不能继续),warn 用 warning。 */
 export type TodoSeverity = 'blocker' | 'warn' | 'info'

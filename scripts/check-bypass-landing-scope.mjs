@@ -65,7 +65,7 @@ const AUDITED_VERSION = 1
 const GIT_TIMEOUT = 120_000
 
 /** 一枚提交的实际改动路径集(diff-tree 对非合并提交 = 对第一父的差;-z 免引号转写) */
-export function pathsOfCommit(root, sha) {
+function pathsOfCommit(root, sha) {
   const out = gitRaw(
     ['diff-tree', '-r', '--root', '--no-commit-id', '--name-only', '--no-renames', '-z', sha],
     root,
@@ -80,7 +80,7 @@ export function pathsOfCommit(root, sha) {
 }
 
 /** 父提交数(>1 = 合并提交,本门不判) */
-export function parentsOf(root, sha) {
+function parentsOf(root, sha) {
   const out = gitRaw(['rev-list', '--parents', '-n', '1', sha], root, {
     timeout: GIT_TIMEOUT,
   }).trim()
@@ -88,7 +88,7 @@ export function parentsOf(root, sha) {
 }
 
 /** 该路径在 sha^ 侧的改写历史(新→旧),带截断标记 */
-export function ancestorCommits(root, sha, path) {
+function ancestorCommits(root, sha, path) {
   const out = gitRaw(
     ['log', '--format=%H', '-n', String(ANC_WINDOW + 1), `${sha}^`, '--', path],
     root,
@@ -112,7 +112,7 @@ function shortErr(e) {
  * 判一枚 bypass 记录。三态绝不并桶:red / reportOnly / undetermined 的计数与样本同源。
  * 记录标识 = landedSha + source(内容锚点);git 取材失败一律落 undetermined,不静默绿。
  */
-export function judgeRecord(root, rec) {
+function judgeRecord(root, rec) {
   const sha = rec.landedSha
   const declared = rec.declaredFiles ?? []
   if (!sha) return { verdict: 'out-of-scope', why: '缺 landedSha' }
@@ -173,7 +173,7 @@ export function judgeRecord(root, rec) {
 }
 
 /** 增量台账读(损坏 ⇒ 按空台账重判,幂等且绝不洗绿;S6) */
-export function loadAudited(root) {
+function loadAudited(root) {
   const p = resolve(root, AUDITED_LEDGER_REL)
   if (!existsSync(p)) return { map: new Map(), state: 'missing' }
   try {
@@ -186,7 +186,7 @@ export function loadAudited(root) {
   }
 }
 
-export function saveAudited(root, map) {
+function saveAudited(root, map) {
   const p = resolve(root, AUDITED_LEDGER_REL)
   writeFileSync(
     p,
@@ -200,7 +200,7 @@ export function saveAudited(root, map) {
  * 全量审计。返回结构化结论;main 负责打印与退出码。
  * journal 不可读 ⇒ { status:'exit2' };其余 ⇒ { status:'ok'|'exit2(--strict)', ... }。
  */
-export function audit(root, { strict = false, now = new Date().toISOString() } = {}) {
+function audit(root, { strict = false, now = new Date().toISOString() } = {}) {
   const ledger = readLedgerRecords(root)
   if (!ledger.ok) {
     // 留痕日志在 .ihui-agent/state/(gitignored):干净检出/CI 结构上不存在 ⇒ 未判定,

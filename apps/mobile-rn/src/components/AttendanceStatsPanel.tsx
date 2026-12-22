@@ -38,7 +38,7 @@ import { cardSurface, ProgressBar } from '@ihui/ui-native'
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
 
-export interface AttendanceStatsPanelProps {
+interface AttendanceStatsPanelProps {
   /** stats 端点原样响应;null = 还没有到货(首帧/失败) */
   payload: AttendanceStatsPayload | null
   /** 取数中:给一条 muted 载入行,不给假读数 */

@@ -106,7 +106,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 import { maskedSpans, maskScriptComments, scanScriptCommentSpans } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -295,7 +295,7 @@ function intMap(src, name) {
 }
 
 /** 驼峰 + 蛇形 + 中划线拆词,并去一个尾 's'(modes→mode、classes→class)。 */
-export function tokensOf(text) {
+function tokensOf(text) {
   const out = new Set()
   for (const piece of String(text ?? '').split(/[^A-Za-z0-9]+/)) {
     for (const w of piece
@@ -325,7 +325,7 @@ export function tokensOf(text) {
  *     在两轴里是**相反两极**,并表即把一个轴的最宽当另一个轴的最窄。因此每条轴各自带
  *     `keyTokens`(它自己的声明名里最具区分度的词)用于把"这一处兜底"归到某条轴上。
  */
-export function deriveUniverse(sources = {}) {
+function deriveUniverse(sources = {}) {
   const evidence = []
   const failures = []
   const text = (rel) => (typeof sources[rel] === 'string' ? sources[rel] : null)
@@ -697,7 +697,7 @@ function maskScriptCommentsGuard(src, lang) {
 
 // ─── 判据 ────────────────────────────────────────────────────────────────────
 /** 一个回落值能不能被本门定性?返回 {kind, why}。 */
-export function classify(expr, slotText, u, keyText = '') {
+function classify(expr, slotText, u, keyText = '') {
   if (!u.ok)
     return { kind: 'undetermined', why: `档名集合推导失败:${u.reason};不得把"没判"写成"判过了"` }
   const body = String(expr ?? '')
@@ -781,7 +781,7 @@ export function classify(expr, slotText, u, keyText = '') {
  *    这一支是本门拒绝的事:`'read'|'write'|'dangerous'` 与 `'high'|'medium'|'low'` 的声明序方向
  *    相反,借序就会把其中一轴判反(AGENTS §12e 同一条:宁可少判,不可把没判写成判过了)。
  */
-export function decideOnAxis(axis, lit) {
+function decideOnAxis(axis, lit) {
   if (axis.wide) {
     if (axis.wide.has(lit))
       return {
@@ -826,7 +826,7 @@ export function decideOnAxis(axis, lit) {
  * 这里刻意"跨轴并查"—— 入队只回答"这个词像不像某条轴的档",
  * **判**宽严时才分轴(见 `classify` 的归轴 + `decideOnAxis`),两件事不得混成一个集合。
  */
-export function anyAxisHasTier(u, lit) {
+function anyAxisHasTier(u, lit) {
   for (const a of u?.axes ?? []) if (a.tiers && a.tiers.has(lit)) return true
   return (
     (u?.wide?.has(lit) || u?.narrow?.has(lit) || u?.classes?.has(lit) || u?.chat?.has(lit)) === true
@@ -904,7 +904,7 @@ function slotTextFor(text, starts, matchStart, extra) {
  * 扫一个文件,返回候选清单(每条带分类)。
  * `u` 是集合推导的结果;`u.ok===false` 时每条都是未判定并带同一条原因。
  */
-export function scanSource(rel, src, u) {
+function scanSource(rel, src, u) {
   const lang = /\.py$/.test(rel) ? 'py' : 'js'
   const noise = buildNoise(src, lang)
   const starts = lineStarts(src)
@@ -1146,7 +1146,7 @@ function pyIndentedBody(after, caseIndent) {
 }
 
 // ─── 判定(把候选折成三态,三态不并桶)──────────────────────────────────────
-export function decide(candidates) {
+function decide(candidates) {
   const red = []
   const green = []
   const undetermined = []
@@ -1158,7 +1158,7 @@ export function decide(candidates) {
   return { red, green, undetermined }
 }
 
-export function analyze({ face, root = ROOT } = {}) {
+function analyze({ face, root = ROOT } = {}) {
   let files
   try {
     files =
@@ -1256,14 +1256,14 @@ export function analyze({ face, root = ROOT } = {}) {
  *  · 其余 ⇒ 0。
  * 三条各有成对自检(ES32),因为"把没判写成判过了"是本仓最高频的失效型。
  */
-export function exitCodeFor({ strict = false, redCount = 0, undeterminedCount = 0 } = {}) {
+function exitCodeFor({ strict = false, redCount = 0, undeterminedCount = 0 } = {}) {
   if (redCount > 0) return strict ? 1 : 0
   if (strict && undeterminedCount > 0) return 2
   return 0
 }
 
 // ─── 自检(成对:必须有牙,且证明牙咬在推导得出的集合上)──────────────────────
-export function selfTest(root = ROOT) {
+function selfTest(root = ROOT) {
   let pass = 0
   let fail = 0
   const t = makeCondRecorder({

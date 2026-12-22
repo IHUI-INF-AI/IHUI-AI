@@ -27,7 +27,7 @@ import { error } from '../utils/response.js'
 const PROXY_TIMEOUT_MS = 30_000
 const FORWARDED_PARAMS = ['code', 'state', 'error', 'error_description'] as const
 
-export const connectorOAuthCallbackProxyRoutes: FastifyPluginAsync = async (server) => {
+const connectorOAuthCallbackProxyRoutes: FastifyPluginAsync = async (server) => {
   server.route({
     method: 'GET',
     url: '/api/callback/connectors/oauth',

@@ -41,13 +41,13 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const ROOT = resolve(HERE, '..')
+const ROOT = resolve(HERE, '..')
 
 /** 对账对象清单。每条都必须指明两侧的真实落点(路径 + 类型名 / 常量名)。 */
-export const MIRROR_PAIRS = [
+const MIRROR_PAIRS = [
   {
     id: 'SendAdmissionReceipt',
     why: 'api-client 为零运行时依赖镜像共享层(见 stream.ts 该类型的注释);2026-11-13 因 ahead 漏字段实测出事故。2026-11-19 门 103 C1 收口把 SSE 解析与事件形状下沉到 api-client/src/stream.ts,镜像落点随之改判(镜像是同一枚符号,只是搬了文件)',
@@ -78,7 +78,7 @@ export const MIRROR_PAIRS = [
 ]
 
 /** 枚举对账对象:两侧同名常量的取值集合必须逐字相等。 */
-export const MIRROR_ENUM_PAIRS = [
+const MIRROR_ENUM_PAIRS = [
   {
     id: 'ADMISSION_DISPOSITIONS',
     why: '四档处置码是回执判据的闭集,两侧漂开会让一档在某侧变成"未知码";常量随门 103 C1 收口落在 stream.ts',
@@ -95,7 +95,7 @@ export const MIRROR_ENUM_PAIRS = [
  *
  * @returns {{name: string, optional: boolean}[] | null} null = 找不到该类型(交给调用方判未判定)
  */
-export function extractFields(source, typeName) {
+function extractFields(source, typeName) {
   const src = String(source ?? '')
   // 形态一:interface X { ... }
   // 形态二:type X = { ... }
@@ -130,7 +130,7 @@ export function extractFields(source, typeName) {
 }
 
 /** 从一个 TS 源码里抽 `export const NAME = ['a','b'] as const` 的取值集合。 */
-export function extractEnumValues(source, constName) {
+function extractEnumValues(source, constName) {
   const src = String(source ?? '')
   const re = new RegExp(`\\b${constName}\\s*=\\s*\\[([\\s\\S]*?)\\]`, 'm')
   const m = src.match(re)
@@ -143,7 +143,7 @@ export function extractEnumValues(source, constName) {
  * 纯判据:比较两份字段表。
  * @returns {string[]} 违规清单(空 = 对账通过)
  */
-export function compareFields(sharedFields, mirrorFields, label = '') {
+function compareFields(sharedFields, mirrorFields, label = '') {
   const errors = []
   const tag = label ? `${label}: ` : ''
   const sMap = new Map(sharedFields.map((f) => [f.name, f.optional]))
@@ -174,7 +174,7 @@ export function compareFields(sharedFields, mirrorFields, label = '') {
 }
 
 /** 纯判据:比较两个枚举取值集合(顺序无关,多重集也要一致)。 */
-export function compareEnums(sharedValues, mirrorValues, label = '') {
+function compareEnums(sharedValues, mirrorValues, label = '') {
   const tag = label ? `${label}: ` : ''
   const s = new Set(sharedValues ?? [])
   const m = new Set(mirrorValues ?? [])
@@ -197,7 +197,7 @@ export function compareEnums(sharedValues, mirrorValues, label = '') {
  *
  * @returns {Map<string, string|null>} 键为传入的相对路径
  */
-export function readSources(files, root = ROOT, face = 'worktree') {
+function readSources(files, root = ROOT, face = 'worktree') {
   const map = new Map()
   if (files.length === 0) return map
   if (face === 'worktree') {
@@ -212,12 +212,12 @@ export function readSources(files, root = ROOT, face = 'worktree') {
 }
 
 /** 读单文件;读不到返回 null(调用方判未判定,不猜)。默认面同 readSources(worktree) */
-export function readSource(file, root = ROOT, face = 'worktree') {
+function readSource(file, root = ROOT, face = 'worktree') {
   return readSources([file], root, face).get(file) ?? null
 }
 
 /** 主判据:返回 { ok, errors, undetermined }。CLI 传显式面,直调/单测缺省按磁盘(原语义) */
-export function inspect(root = ROOT, face = 'worktree') {
+function inspect(root = ROOT, face = 'worktree') {
   const errors = []
   const undetermined = []
 
@@ -288,7 +288,7 @@ export function inspect(root = ROOT, face = 'worktree') {
 }
 
 /** 自检:内存夹具,含反向锁(删字段必须咬住) */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const sharedSrc = `
 export type DemoReceipt = {

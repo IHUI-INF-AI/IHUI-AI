@@ -732,7 +732,7 @@ function holdRows<T>(result: unknown): T[] {
   return (result as { rows?: T[] }).rows ?? (Array.isArray(result) ? (result as T[]) : [])
 }
 
-export interface PointHoldHealth {
+interface PointHoldHealth {
   asOf: string
   /** 当前仍处于 held 的冻结(含已过期但尚未被回收的 stale 行) */
   held: { count: number; points: number; oldestAgeMinutes: number }

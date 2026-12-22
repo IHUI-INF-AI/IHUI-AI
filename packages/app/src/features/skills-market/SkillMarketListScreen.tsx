@@ -31,7 +31,7 @@ import {
 
 import { badgeBox, Button, buttonForeground } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
-export type { SkillMarketEntryView, SkillMarketListScreenProps }
+export type { SkillMarketEntryView }
 
 /** 技能市场标题/卡片图标:语义单一真相源 packages/shared/src/icons/semantic-icons.ts */
 const SkillIcon = semanticIconComponent('skill')

@@ -44,12 +44,12 @@ export interface MemoryDetailRow {
   updatedAtText: string
 }
 
-export interface MemoryDetailSaveInput {
+interface MemoryDetailSaveInput {
   category: string
   text: string
 }
 
-export interface MemoryDetailScreenProps {
+interface MemoryDetailScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

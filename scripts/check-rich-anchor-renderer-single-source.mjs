@@ -79,11 +79,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ts = createRequire(import.meta.url)('typescript')
 
 /** 白名单产地(标签集唯一真相源) */
-export const SHARED_MODULE = 'packages/shared/src/chat/rich-anchors.ts'
+const SHARED_MODULE = 'packages/shared/src/chat/rich-anchors.ts'
 /** 渲染表产地(web 侧唯一渲染器) */
-export const WEB_MODULE = 'apps/web/src/components/chat/rich-anchor-text.tsx'
+const WEB_MODULE = 'apps/web/src/components/chat/rich-anchor-text.tsx'
 /** A2/A3 的扫描根 */
-export const SCAN_ROOT = 'apps/web'
+const SCAN_ROOT = 'apps/web'
 /** 测试面/构建产物排除(生产码才是射程) */
 const TEST_PATH_RE =
   /(^|\/)(__tests__|e2e)\/|\.test\.[cm]?[tj]sx?$|\.spec\.[cm]?[tj]sx?$|(^|\/)\.next/
@@ -91,7 +91,7 @@ const TEST_PATH_RE =
 const ANCHOR_NEEDLE = path.posix.basename(WEB_MODULE).replace(/\.tsx?$/, '')
 
 /** 纯函数:该路径是否属于生产源码射程。 */
-export function isProductionSource(p) {
+function isProductionSource(p) {
   const f = String(p).replace(/\\/g, '/')
   return (f.endsWith('.ts') || f.endsWith('.tsx')) && !TEST_PATH_RE.test(f)
 }
@@ -127,7 +127,7 @@ function propertyName(nameNode) {
 }
 
 /** 解析 `RICH_ANCHOR_TAGS = [...] as const` 的标签数组;找不到声明 ⇒ null(产地失踪,交 A1 判红)。 */
-export function parseTagWhitelist(text, fileName = SHARED_MODULE) {
+function parseTagWhitelist(text, fileName = SHARED_MODULE) {
   const src = loadSource(text, fileName)
   let tags = null
   visit(src, (node) => {
@@ -143,7 +143,7 @@ export function parseTagWhitelist(text, fileName = SHARED_MODULE) {
 }
 
 /** 解析渲染表与运行时守卫声明;返回 {table, guard}(table=null ⇒ 表产地失踪)。 */
-export function parseRendererTable(text, fileName = WEB_MODULE) {
+function parseRendererTable(text, fileName = WEB_MODULE) {
   const src = loadSource(text, fileName)
   let table = null
   let guard = null
@@ -202,7 +202,7 @@ export function parseRendererTable(text, fileName = WEB_MODULE) {
 }
 
 /** A1 裁决(纯函数):白名单集 vs 渲染表键集 + 守卫本体完好性。 */
-export function judgeA1(tags, parsed) {
+function judgeA1(tags, parsed) {
   const out = []
   if (tags === null) {
     out.push({
@@ -269,7 +269,7 @@ export function judgeA1(tags, parsed) {
 }
 
 /** A2 裁决(纯函数):真 AST 找 `x.rich(key, { <白名单标签>: 内联箭头/函数 } )` 的分叉渲染器。 */
-export function findInlineRichRenderers(text, fileName, tagSet) {
+function findInlineRichRenderers(text, fileName, tagSet) {
   const src = loadSource(text, fileName)
   const hits = []
   visit(src, (node) => {
@@ -294,7 +294,7 @@ export function findInlineRichRenderers(text, fileName, tagSet) {
 }
 
 /** A3 裁决素材(纯函数):枚举经 import/export-from 引用载体模块的生产文件(排除载体自身)。 */
-export function findAnchorModuleImporters(items) {
+function findAnchorModuleImporters(items) {
   const importers = []
   for (const it of items) {
     if (it.p === WEB_MODULE) continue
@@ -312,7 +312,6 @@ export function findAnchorModuleImporters(items) {
   }
   return importers
 }
-
 
 /** 清单 + 同轮批量内容;任何一枚取不到 ⇒ Undetermined 点名(绝不回落另一个面、绝不按"剩下的"记绿)。 */
 function collectRound(root, face) {
@@ -358,7 +357,7 @@ function collectRound(root, face) {
 }
 
 /** 全链执行:返回 {status:0|1|2, lines:string[]}。红优先于未判定(失效方向 = 多要一次说明,§0.10)。 */
-export function runAudit({ root = ROOT, face, json = false } = {}) {
+function runAudit({ root = ROOT, face, json = false } = {}) {
   const lines = []
   try {
     const { candidates, texts } = collectRound(root, face)

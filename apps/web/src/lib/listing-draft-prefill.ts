@@ -17,9 +17,7 @@ export {
   buildListingDraftPrefill,
   checkListingDraft,
   draftPriceRangeText,
-  type DraftCheckItem,
   type ListingDraftLike,
-  type ListingDraftPrefill,
 } from '@ihui/shared/master'
 
 export const LISTING_DRAFT_STORAGE_KEY = 'ihui.master.listing-draft-prefill'

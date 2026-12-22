@@ -40,7 +40,7 @@ import { gitRaw } from './lib/face-reader.mjs'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 端清单**现读**得到,不维护手工名单(名单必然腐烂 —— §4 对 RN_ONLY_BRAND_KEYS 记过同一条教训)。 */
-export function discoverEnds(root = ROOT) {
+function discoverEnds(root = ROOT) {
   const out = []
   for (const group of ['apps', 'packages']) {
     const base = join(root, group)
@@ -72,7 +72,7 @@ const TS_ERR_RE = /error TS\d+/
  * 更坏的是**恰好撞上 web 里同名文件而行内容巧合一致** ⇒ 发出一张错路口的合格证。
  * 所以路径归一是调用方的义务,不是第二份归因判据:归因三态仍只由那一份实现裁定。
  */
-export function rebaseErrorPaths(text, rel) {
+function rebaseErrorPaths(text, rel) {
   const prefix = `${rel}/`
   return String(text ?? '')
     .split('\n')
@@ -90,7 +90,7 @@ export function rebaseErrorPaths(text, rel) {
 }
 
 /** tsc 可执行入口:用真仓锁定的那份,不依赖 PATH(服务/CI 下 PATH 不通,§5b 同一条纪律)。 */
-export function tscEntry(root = ROOT) {
+function tscEntry(root = ROOT) {
   const p = join(root, 'node_modules/typescript/bin/tsc')
   return existsSync(p) ? p : null
 }
@@ -108,7 +108,7 @@ export function tscEntry(root = ROOT) {
  * 所以三态归因口径一字不改。`composite: true` 的项目自带增量,再传这两个开关只会多一份缓存文件 ⇒ 跳过。
  * 关掉的口子:`--no-cache` 或 `IHUI_HEAD_TYPECHECK_NO_CACHE=1`(留作对照实验,不做常态出口)。
  */
-export function tscCacheDir(root = ROOT) {
+function tscCacheDir(root = ROOT) {
   return join(root, '.ihui-agent', 'state', 'tsc-cache')
 }
 
@@ -116,7 +116,7 @@ export function tscCacheDir(root = ROOT) {
  * 一端的 tsc 参数表(**纯函数**,便于自检钉住)。
  * @returns {string[]} 依次为 tsc 入口、项目参数、(可选)增量缓存开关
  */
-export function tscArgsFor(root, rel, { cache = true } = {}) {
+function tscArgsFor(root, rel, { cache = true } = {}) {
   const tsc = tscEntry(root)
   const project = join(root, rel, 'tsconfig.json')
   const base = [tsc, '--noEmit', '-p', project]
@@ -137,7 +137,7 @@ export function tscArgsFor(root, rel, { cache = true } = {}) {
  * 子进程环境:tsc 在大端(实测 apps/api)默认堆上限会被顶穿,退出码 134 且解不出 TS 报错形态 ⇒
  * 被判 undetermined,看起来像"没看清",实则是 OOM。加一层堆上限只改进程内存,不改诊断集合。
  */
-export function childEnv(base = process.env) {
+function childEnv(base = process.env) {
   const out = { ...base }
   const cur = String(out.NODE_OPTIONS ?? '').trim()
   if (!/--max-old-space-size=/.test(cur)) out.NODE_OPTIONS = `${cur} --max-old-space-size=8192`.trim()
@@ -150,7 +150,7 @@ export function childEnv(base = process.env) {
  * (module resolution 与 resolveJsonModule 全缺),归因再干净也只能读成"已入库红"。那不是代码红,
  * 是"没跑前置"。这里按 wxt.config.ts 是否存在判定要不要先 prepare,失败只落未判定,不冒充红也不冒充绿。
  */
-export function prepareStepsFor(root, rel, { exists = (p) => existsSync(p) } = {}) {
+function prepareStepsFor(root, rel, { exists = (p) => existsSync(p) } = {}) {
   const steps = []
   const wxtEntry = join(root, rel, 'node_modules', 'wxt', 'bin', 'wxt.mjs')
   if (exists(join(root, rel, 'wxt.config.ts')) && exists(wxtEntry)) {
@@ -169,7 +169,7 @@ export function prepareStepsFor(root, rel, { exists = (p) => existsSync(p) } = {
  * 已另计票)。本装配按 `git show HEAD:<path>` 逐路径取,并带**阳性对照**(S17):
  * 取不到就是取不到,但"真的在 HEAD 里的文件必须取到"这条不成立时,整面结论一律作废而不是冒绿。
  */
-export function makeHeadFaceDeps({ root = ROOT, git = gitRaw } = {}) {
+function makeHeadFaceDeps({ root = ROOT, git = gitRaw } = {}) {
   const linesCache = new Map()
   let dirtySet = null
   let dirtyError = null
@@ -221,7 +221,7 @@ export function makeHeadFaceDeps({ root = ROOT, git = gitRaw } = {}) {
  * 状态词逐字取自归因判据自己的产出(见 parseAttribution 的耦合锁),本文件不重算归因。
  * 交给判据之前先把相对路径补成仓内路径(见 rebaseErrorPaths)—— 判据的 `src/` 前缀只认 web 那一种构建根。
  */
-export function judgeOneEnd({ rel, run, attribution, deps }) {
+function judgeOneEnd({ rel, run, attribution, deps }) {
   if (!run || run.error) return { end: rel, state: 'undetermined', detail: `tsc 派生失败:${run?.error?.message || 'unknown'}`, ms: 0 }
   const text = rebaseErrorPaths(`${run.stdout || ''}\n${run.stderr || ''}`, rel)
   const errs = text.split('\n').filter((l) => TS_ERR_RE.test(l))
@@ -240,7 +240,7 @@ export function judgeOneEnd({ rel, run, attribution, deps }) {
  * 它是耦合锁不是第二份判据:标签漂了本函数返回 undetermined ⇒ 镜像测试立刻红,
  * 而不是悄悄把已入库的红读成没红。优先级刻意是"最坏先认"(同时出现 ⇒ landed)。
  */
-export function parseAttribution(verdict) {
+function parseAttribution(verdict) {
   const v = String(verdict ?? '')
   if (/已入库\s+\d+/.test(v)) return 'landed'
   if (/疑似在飞\s+\d+/.test(v)) return 'in-flight'
@@ -248,7 +248,7 @@ export function parseAttribution(verdict) {
   return 'undetermined'
 }
 
-export function summarize(rows, { budgetMs, spentMs, skipped = [], dirtyCount = 0, requireClean = false } = {}) {
+function summarize(rows, { budgetMs, spentMs, skipped = [], dirtyCount = 0, requireClean = false } = {}) {
   const c = { ok: 0, landed: 0, 'in-flight': 0, undetermined: 0 }
   for (const r of rows) c[r.state] = (c[r.state] ?? 0) + 1
   const judged = rows.length
@@ -270,7 +270,7 @@ export function summarize(rows, { budgetMs, spentMs, skipped = [], dirtyCount = 
 }
 
 /** 主流程:逐端跑,超预算即停并把余下端列为未跑到(不得静默少跑)。 */
-export function runPatrolOnce({ root = ROOT, ends = null, timeoutMs = 240000, budgetMs = 600000, requireClean = false, spawn = spawnSync, cache = process.env.IHUI_HEAD_TYPECHECK_NO_CACHE !== '1' } = {}) {
+function runPatrolOnce({ root = ROOT, ends = null, timeoutMs = 240000, budgetMs = 600000, requireClean = false, spawn = spawnSync, cache = process.env.IHUI_HEAD_TYPECHECK_NO_CACHE !== '1' } = {}) {
   const tsc = tscEntry(root)
   const list = ends && ends.length ? ends : discoverEnds(root)
   const deps = makeHeadFaceDeps({ root })
@@ -338,7 +338,7 @@ export function runPatrolOnce({ root = ROOT, ends = null, timeoutMs = 240000, bu
  * §22c/门 150 那条实测教训:cond 写成箭头函数时 `!!cond` 恒真 ⇒ 断言从未求值而账面记绿。
  * 所以这里**主动**把函数形态记红并写明原因,而不是让它悄悄恒绿;S13 钉这一格有牙。
  */
-export function makeHarness() {
+function makeHarness() {
   const outs = []
   const t = (name, cond) =>
     outs.push([
@@ -348,7 +348,7 @@ export function makeHarness() {
   return { outs, t }
 }
 
-export function selfTest() {
+function selfTest() {
   const { outs, t } = makeHarness()
   const fake = (stdout, status = 2, ms = 12) => ({ stdout, stderr: '', status, ms })
   const deps = { readHeadLine: () => null, isDirty: () => false }

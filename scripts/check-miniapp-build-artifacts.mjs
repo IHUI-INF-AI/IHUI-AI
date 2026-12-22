@@ -46,7 +46,7 @@ function missingPageFiles(dir, relPage) {
  * 纯函数判据:对 distDir 做结构对账,返回 { status, findings, undetermined_reason }。
  * status: 'green' | 'red' | 'undetermined'。findings 逐条带 code(A1–A4)与 detail。
  */
-export function inspectWeappDist(distDir) {
+function inspectWeappDist(distDir) {
   const findings = []
   if (!existsSync(distDir)) {
     return { status: 'undetermined', findings, undetermined_reason: `产物目录不存在: ${distDir}` }
@@ -104,7 +104,7 @@ export function inspectWeappDist(distDir) {
 }
 
 /** 默认对账面 = 仓内 apps/miniapp-taro/dist;是否真的存在由 inspectWeappDist 落 undetermined。 */
-export function defaultDistDir() {
+function defaultDistDir() {
   return join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'apps', 'miniapp-taro', 'dist')
 }
 
@@ -116,7 +116,7 @@ export function defaultDistDir() {
  *
  * @returns {{mode:'self-test'} | {mode:'check', distDir:string|null, error:string|null}}
  */
-export function parseCli(argv) {
+function parseCli(argv) {
   if (argv.includes(SELF_TEST_FLAG)) return { mode: 'self-test' }
   const i = argv.indexOf('--dist')
   if (i < 0) return { mode: 'check', distDir: defaultDistDir(), error: null }
@@ -129,7 +129,7 @@ export function parseCli(argv) {
 }
 
 /** 一次对账 ⇒ { code, lines }(自检据此断言 0/1/2 三档,不必派生进程)。 */
-export function runCli(argv) {
+function runCli(argv) {
   const spec = parseCli(argv)
   if (spec.error) return { code: 2, lines: [`⚠️ 未判定: ${spec.error}`] }
   const r = inspectWeappDist(spec.distDir)
@@ -363,12 +363,4 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = {
-  inspectWeappDist,
-  missingPageFiles,
-  parseCli,
-  runCli,
-  defaultDistDir,
-  SELF_TEST_FLAG,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

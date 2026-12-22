@@ -51,7 +51,7 @@ const GLOBAL_ROOT_NAME = '.minimax-global'
  * opts.roots 仅供测试注入;opts.env 供「登录本机/入池」在服务身份下改指真实用户家目录
  * (IHUI-API 以 LocalSystem 运行时 os.homedir() = systemprofile,真实用户数据在别处)。
  */
-export function candidateRoots(opts = {}) {
+function candidateRoots(opts = {}) {
   const raw = Array.isArray(opts.roots) && opts.roots.length > 0 ? opts.roots : (() => {
     const env = opts.env ?? process.env
     // MINIMAX_DATA_DIR(与 mcode 自身认的变量同名)显式指定数据根:IHUI-API 以 LocalSystem
@@ -69,7 +69,7 @@ export function candidateRoots(opts = {}) {
  * 扫一个数据根下全部区域的会话文件(auth/prod/<区域>/mcode-public/auth.json)。
  * 返回 [{ regionDir, authPath }];目录形不符/无文件 ⇒ [](由上层归为 NO_SESSION)。
  */
-export function discoverAuthFiles(root) {
+function discoverAuthFiles(root) {
   const prodDir = path.join(root, AUTH_REL)
   let regionDirs
   try {
@@ -93,13 +93,13 @@ export function discoverAuthFiles(root) {
 }
 
 /** 从记录键取 region(cn/global);不符键形 ⇒ null(未判定,不猜) */
-export function regionFromRecordKey(recordKey) {
+function regionFromRecordKey(recordKey) {
   const m = RECORD_KEY_RE.exec(String(recordKey ?? ''))
   return m ? m[1] : null
 }
 
 /** 可导入判据:accessToken + refreshToken 双全才算(refresh 是续期命脉,缺一不可) */
-export function pickImportableRecords(records) {
+function pickImportableRecords(records) {
   const valid = []
   let skipped = 0
   for (const rec of Array.isArray(records) ? records : []) {
@@ -113,7 +113,7 @@ export function pickImportableRecords(records) {
 }
 
 /** 单会话 stderr 摘要(零凭据明文;token 只报指纹/长度/布尔) */
-export function summarizeRecord(rec, region, recordKey) {
+function summarizeRecord(rec, region, recordKey) {
   const expires = typeof rec.expiresAtMs === 'number' && Number.isFinite(rec.expiresAtMs)
     ? new Date(rec.expiresAtMs).toISOString()
     : '-'
@@ -133,59 +133,6 @@ export function summarizeRecord(rec, region, recordKey) {
  * 提取本机 MiniMax Code(mcode)会话 → 编排器 payload。任何一步取不到都 throw 带 code,绝不静默返回空。
  * @param {{roots?: string[]}} [opts] 仅供测试注入
  */
-export async function extractMinimaxAccounts(opts = {}) {
-  const roots = candidateRoots(opts)
-  if (roots.length === 0) {
-    throw Object.assign(
-      new Error(
-        '未找到 MiniMax Code 数据目录(~/.minimax 与 ~/.minimax-global 均无);' +
-          '请先在本机执行 mcode login(中国大陆)或 mcode login --region global(国际)登录',
-      ),
-      { code: 'MINIMAX_DIR_MISSING' },
-    )
-  }
-  const accounts = []
-  const rootNotes = []
-  for (const root of roots) {
-    const files = discoverAuthFiles(root)
-    rootNotes.push({ root, authFiles: files.map((f) => f.authPath) })
-    for (const { regionDir, authPath } of files) {
-      let parsed
-      try {
-        parsed = JSON.parse(fs.readFileSync(authPath, 'utf8'))
-      } catch (e) {
-        throw Object.assign(
-          new Error(`会话文件读取失败(${authPath}): ${e instanceof Error ? e.message : String(e)}`),
-          { code: 'MINIMAX_AUTH_UNREADABLE' },
-        )
-      }
-      const records = parsed && typeof parsed === 'object' ? parsed.records : null
-      if (!records || typeof records !== 'object' || Array.isArray(records)) continue
-      for (const [recordKey, rec] of Object.entries(records)) {
-        if (!rec || typeof rec !== 'object') continue
-        // region 三级判定:记录键形(实证) > 目录名 > null 未判定
-        const region = regionFromRecordKey(recordKey) ?? (regionDir === 'cn' || regionDir === 'global' ? regionDir : null)
-        // §0.6 raw 直通:记录逐字保留,仅附 region/recordKey/溯源字段
-        accounts.push({ ...rec, region, recordKey, sourceRoot: root, sourcePath: authPath })
-      }
-    }
-  }
-  const { valid, skipped } = pickImportableRecords(accounts)
-  if (valid.length === 0) {
-    throw Object.assign(
-      new Error(
-        `探到 ${accounts.length} 条 mcode 会话记录但 0 条双全(accessToken/refreshToken) ⇒ 未判定;` +
-          `探测根: ${rootNotes.map((n) => `${n.root}(${n.authFiles.length} 文件)`).join('; ') || '(无)'}`,
-      ),
-      { code: 'MINIMAX_NO_SESSION' },
-    )
-  }
-  return {
-    providerCode: 'minimax',
-    accounts: valid,
-    meta: { roots: rootNotes, count: valid.length, skipped, sessions: valid.map((a) => summarizeRecord(a, a.region, a.recordKey)) },
-  }
-}
 
 /** 可续期登录态(auth-state.json 的 status 取值;出现即代表客户端手里的票还能自己轮换) */
 export const RENEWING_STATUSES = new Set(['authenticated', 'refreshing'])

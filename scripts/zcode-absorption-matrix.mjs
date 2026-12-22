@@ -45,7 +45,7 @@ const STATUS = ['deep', 'windowed', 'unread', 'rejected', 'na']
 const EVIDENCE_RE = /^(.+?):(\d+)(?:-(\d+))?$/
 
 /** 把登记表与文件清单汇成判定;纯函数,不碰磁盘也不碰 git。 */
-export function decide({ files, lineCounts, registry }) {
+function decide({ files, lineCounts, registry }) {
   const errors = []
   const warnings = []
   const slices = Array.isArray(registry?.slices) ? registry.slices : []

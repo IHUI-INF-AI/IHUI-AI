@@ -78,13 +78,13 @@ import { catBatch, readWorktreeFile, Undetermined } from './lib/face-reader.mjs'
 import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 // ROOT 由脚本自身位置推导(§15:共享工作树的 cwd 不可靠)
-export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const EXIT = Object.freeze({ ok: 0, drift: 1, unjudged: 2 })
 
 /** 判据本体:纯函数、零 IO,镜像测试直接 import 同一份(§22c 禁止在测试里复算)。 */
 
 /** R 面:`UPLOAD_MIME_ALIASES_BY_EXT: Record<string, string[]> = { jpg: ['image/jpeg'], ... }` */
-export function parseRegistryMap(text) {
+function parseRegistryMap(text) {
   const block = /\b(?:const|let|var)\s+(?:UPLOAD_MIME_ALIASES_BY_EXT|EXT_MIME_MAP)\b[^{]*\{([\s\S]*?)\n\}/.exec(text)
   if (!block)
     return {
@@ -124,14 +124,14 @@ export function parseRegistryMap(text) {
  * 档族判定:唯一实现。image/video/audio ⇒ 'media';有 major 但非这三族 ⇒ 'doc';
  * major 取不到 ⇒ 'unknown'(不猜,buildBuckets 对 unknown 退回并族判定并点名)。
  */
-export const MEDIA_MAJORS = Object.freeze(['image', 'video', 'audio'])
-export function familyOfExt(major) {
+const MEDIA_MAJORS = Object.freeze(['image', 'video', 'audio'])
+function familyOfExt(major) {
   if (!major) return 'unknown'
   return MEDIA_MAJORS.includes(major) ? 'media' : 'doc'
 }
 
 /** A 面:`const DOCX_MIME = 'application/...'` ⇒ 扩展名优先用 R 面 MIME 反查,落空退前缀启发 */
-export function parseRagMimes(text, mimeToExt) {
+function parseRagMimes(text, mimeToExt) {
   const exts = []
   const unmapped = []
   const re =
@@ -157,7 +157,7 @@ export function parseRagMimes(text, mimeToExt) {
 }
 
 /** P/V 面:Python `NAME: dict[str, str] = { ".txt": "纯文本", ... }`(同一形态,一族一个名) */
-export function parsePyExtensions(text, name = 'SUPPORTED_EXTENSIONS') {
+function parsePyExtensions(text, name = 'SUPPORTED_EXTENSIONS') {
   const block = new RegExp(`^\\s*${name}\\b[^\\n]*\\{([\\s\\S]*?)^\\}`, 'm').exec(text)
   if (!block) return { exts: [], unparseable: [`${name} 块解析不出`] }
   const exts = []
@@ -173,7 +173,7 @@ export function parsePyExtensions(text, name = 'SUPPORTED_EXTENSIONS') {
  *   B = apps/api/src/routes/ai-audio.ts  AUDIO_ALLOWED_EXTS(/audio/upload 真送 ASR)
  *   W = apps/web/src/components/media/FilePreview.tsx GALLERY_VIDEO_EXTENSIONS(<video> 真播)
  */
-export function parseExtStringArray(text, name) {
+function parseExtStringArray(text, name) {
   const block = new RegExp(
     `\\b(?:const|let|var)\\s+${name}\\b[^=\\n]*=\\s*\\[([\\s\\S]*?)\\]`,
   ).exec(text)
@@ -184,7 +184,7 @@ export function parseExtStringArray(text, name) {
 }
 
 /** O 面:`SUPPORTED_EXTS = new Set(['docx', ...])`(具名集常量通用解析) */
-export function parseNamedSet(text, name) {
+function parseNamedSet(text, name) {
   const block = new RegExp(
     `\\b(?:const|let|var)\\s+${name}\\b[^=]*=\\s*new Set\\(\\[([\\s\\S]*?)\\]\\)`,
   ).exec(text)
@@ -195,7 +195,7 @@ export function parseNamedSet(text, name) {
 }
 
 /** K 面:OFFICEISH_EXTS 集 + richPreviewKindOf 的 `normalized === 'pdf'` 判型行 */
-export function parsePreviewKind(text) {
+function parsePreviewKind(text) {
   const office = parseNamedSet(text, 'OFFICEISH_EXTS')
   const exts = [...office.exts]
   for (const m of text.matchAll(/\bnormalized === ['"]([a-z0-9]+)['"]/g)) exts.push(m[1])
@@ -203,7 +203,7 @@ export function parsePreviewKind(text) {
 }
 
 /** U 面:`accept=".pdf,.docx,..."` */
-export function parseAccept(text) {
+function parseAccept(text) {
   const m = /\baccept=["']([^"']+)["']/.exec(text)
   if (!m) return { exts: [], unparseable: ['accept= 属性解析不出'] }
   const exts = m[1]
@@ -214,7 +214,7 @@ export function parseAccept(text) {
 }
 
 /** M 面:`UPLOAD_DOCUMENT_MIME_BY_EXT: Record<string, string> = { pdf: 'application/pdf', ... }` */
-export function parseMimeByExt(text) {
+function parseMimeByExt(text) {
   const block = /\b(?:const|let|var)\s+(?:UPLOAD_DOCUMENT_MIME_BY_EXT|MIME_BY_EXT)\b[^{]*\{([\s\S]*?)\n\}/.exec(text)
   if (!block) return { exts: [], unparseable: ['UPLOAD_DOCUMENT_MIME_BY_EXT 块解析不出'] }
   const exts = []
@@ -226,7 +226,7 @@ export function parseMimeByExt(text) {
 }
 
 /** 通用对象键解析:`const NAME = { m4a: 'audio/mp4', ... }` —— 媒体 MIME 档族用。 */
-export function parseObjectKeys(text, name) {
+function parseObjectKeys(text, name) {
   const block = new RegExp(
     `\\b(?:const|let|var)\\s+${name}\\b[^{]*\\{([\\s\\S]*?)\\n\\}`,
   ).exec(text)
@@ -244,7 +244,7 @@ export function parseObjectKeys(text, name) {
  * family:该面能**接住**哪一族档的下游处理。文档族(doc)=解析/预览/直开;媒体族(media)
  *   =图像/音视频的真处理(喂模型、ASR、播映)。判 ② 时按「档族 ↔ 面族」同族才算接住。
  */
-export const FACES = Object.freeze([
+const FACES = Object.freeze([
   {
     key: 'R',
     role: 'registry',
@@ -336,7 +336,7 @@ function parseFaceByKey(key, text, mimeToExt) {
  * ② 按族判:同族(或面族 any)命中才算接住;只被异族面命中 ⇒ 仍进 ②,并在 hollowReasons
  *   点名"哪些异族面接住了但它不算"。
  */
-export function buildBuckets(registryExts, faceReads, familyOf = null) {
+function buildBuckets(registryExts, faceReads, familyOf = null) {
   const registered = new Set(registryExts)
   const hits = new Map() // ext -> Set(faceKey)
   const facesBroken = []
@@ -389,7 +389,7 @@ export function buildBuckets(registryExts, faceReads, familyOf = null) {
  * 或 reason 短于 10 字 ⇒ malformed,不生效;expires < today ⇒ expired,不生效(回③)。
  * 台账里登了、但本次③不再命中该档 ⇒ stale(清单腐烂),由 verdict 判 drift 不判绿。
  */
-export function applyWaivers(unregistered, entries, today = new Date().toISOString().slice(0, 10)) {
+function applyWaivers(unregistered, entries, today = new Date().toISOString().slice(0, 10)) {
   const list = Array.isArray(entries) ? entries : []
   const set = new Set(unregistered)
   const waived = []
@@ -432,7 +432,7 @@ export function applyWaivers(unregistered, entries, today = new Date().toISOStri
 }
 
 /** 三态裁决:unjudged 顶红优先于 drift(§0.3);绝不并桶。 */
-export function verdict(buckets, registryCount, waiverIssues = {}) {
+function verdict(buckets, registryCount, waiverIssues = {}) {
   if (buckets.facesBroken.length > 0 || registryCount === 0)
     return {
       state: 'unjudged',
@@ -458,7 +458,7 @@ export function verdict(buckets, registryCount, waiverIssues = {}) {
 }
 
 /** 面旗解析:本尺无索引档;--staged 与 --worktree 同给或单独给 --staged ⇒ 未判定(§0.4)。 */
-export function resolveFace(argv) {
+function resolveFace(argv) {
   const flags = ['--staged', '--worktree'].filter((f) => argv.includes(f))
   if (flags.length > 1)
     return { face: null, error: '--staged 与 --worktree 不得同给(两面旗 ⇒ 取材面无定义)' }
@@ -472,7 +472,7 @@ export function resolveFace(argv) {
 }
 
 /** 取材:head 档走统一取材层取 HEAD blob;worktree 档读盘;取不到 ⇒ Undetermined(不猜、不回落)。 */
-export function readFaceText(face, file, root = ROOT) {
+function readFaceText(face, file, root = ROOT) {
   if (face === 'worktree') {
     try {
       return readWorktreeFile(root, file)
@@ -491,9 +491,9 @@ export function readFaceText(face, file, root = ROOT) {
 }
 
 /** 具名豁免台账(唯一读盘上的输入:它是判据自己的配置,不是被审面;读不到 ⇒ 一条也不豁免)。 */
-export const WAIVER_LEDGER_FILE = 'scripts/data/format-parity-waivers.json'
+const WAIVER_LEDGER_FILE = 'scripts/data/format-parity-waivers.json'
 
-export function readWaiverLedger(root = ROOT) {
+function readWaiverLedger(root = ROOT) {
   let raw = null
   try {
     // 走仓内唯一的「取盘上字节」出口 lib/face-reader.mjs,不在本尺另开一条 fs 通道(§0.6)
@@ -514,7 +514,7 @@ export function readWaiverLedger(root = ROOT) {
   }
 }
 
-export function runChecks(face, root = ROOT) {
+function runChecks(face, root = ROOT) {
   let registry
   try {
     registry = parseRegistryMap(readFaceText(face, FACES[0].file, root))
@@ -586,7 +586,7 @@ export function runChecks(face, root = ROOT) {
   }
 }
 
-export function printReport(result) {
+function printReport(result) {
   console.log(
     `FORMAT-PARITY face=${result.face} 登记面=${result.registryCount ?? '取不到'} 档族=${
       result.familyCounts

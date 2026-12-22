@@ -182,7 +182,7 @@ const DIAGNOSTIC_TAIL_MAX_LINE_CHARS = 1000
  * 诊断文本脱敏唯一出口:三类凭据形状替换为 [REDACTED]。
  * 调用方纪律:**先脱敏再限长**(脱敏占位符可能比原文长,限长必须在脱敏之后)。
  */
-export function redactDiagnosticText(text: string): string {
+function redactDiagnosticText(text: string): string {
   let out = String(text ?? '')
   // 顺序即判据:Bearer/Basic 形状必须先于赋值式 —— 否则 'Authorization: Bearer x'
   // 的值会被赋值式吃成 'Bearer',真凭据反而裸奔。
@@ -199,7 +199,7 @@ export function redactDiagnosticText(text: string): string {
  * 诊断尾巴唯一采集口:先脱敏、再取末 20 行、单行限 1000 字符,并带原始行数。
  * 子代理 stderr/stdout 尾巴进 result.output / error 前必须走这里(禁平行采集)。
  */
-export function boundedRedactedTail(
+function boundedRedactedTail(
   stderr: string,
 ): { lines: string[]; lineCount: number } {
   const redacted = redactDiagnosticText(String(stderr ?? ''))

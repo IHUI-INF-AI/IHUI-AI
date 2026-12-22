@@ -1,8 +1,7 @@
-import { createHash } from 'node:crypto';
-import type { AuthSessionKind, AuthSessionStatus } from '@ihui/database';
-import type { ImportAccountInput } from './relay-account-pool-service.js';
-import type { AuthCapability } from './relay-auth-capabilities.js';
-
+import { createHash } from 'node:crypto'
+import type { AuthSessionStatus } from '@ihui/database'
+import type { ImportAccountInput } from './relay-account-pool-service.js'
+import type { AuthCapability } from './relay-auth-capabilities.js'
 
 /** RFC 8628 §3.4 的 grant_type 全名（只认规范形态，不给「同义写法」留空间） */
 export const DEVICE_GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:device_code'
@@ -18,8 +17,8 @@ export const SLOW_DOWN_STEP_S = 5
 export const UPSTREAM_TIMEOUT_MS = 15_000
 
 /** 把手明文形态标签：v0 = device_code（还没换到票）；v1 = 已换到的票（待收尾） */
-export const HANDLE_TAG_DEVICE = 'v0'
-export const HANDLE_TAG_TOKEN = 'v1'
+const HANDLE_TAG_DEVICE = 'v0'
+const HANDLE_TAG_TOKEN = 'v1'
 /** 分隔符取 NUL：device_code / access_token / refresh_token 都不可能含 NUL，比塞 JSON 少一层转义歧义 */
 const HANDLE_SEP = String.fromCharCode(0)
 
@@ -268,7 +267,6 @@ export function buildQrPayload(
   if (!uri || !userCode) return null
   return `${uri}${uri.includes('?') ? '&' : '?'}user_code=${encodeURIComponent(userCode)}`
 }
-export type { AuthSessionKind }
 
 export const __test__ = {
   judgeTokenResponse,

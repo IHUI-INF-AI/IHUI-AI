@@ -398,7 +398,7 @@ const ANONYMOUS_ENTRY_PATHS = new Set<string>([
   '/api/auth/2fa/verify',
 ])
 
-export function isPublicPath(path: string): boolean {
+function isPublicPath(path: string): boolean {
   if (ANONYMOUS_ENTRY_PATHS.has(path)) return true
   return PUBLIC_PATH_PREFIXES.some((p) => path === p || path.startsWith(p))
 }
@@ -744,7 +744,7 @@ interface CoverageStats {
   coveragePercent: number
 }
 
-export function computeCoverage(doc: JsonObject, prefix = '/v1'): CoverageStats {
+function computeCoverage(doc: JsonObject, prefix = '/v1'): CoverageStats {
   const paths = (doc.paths ?? {}) as Record<string, JsonObject>
   let operations = 0
   let withRequestSchema = 0
@@ -788,7 +788,7 @@ function responseHasSchema(responses: unknown): boolean {
 
 // ════════════════════════════════ 主流程 ════════════════════════════════
 
-export interface ExportResult {
+interface ExportResult {
   doc: JsonObject
   coverage: CoverageStats
   security: SecurityInjectionResult

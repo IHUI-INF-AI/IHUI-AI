@@ -24,7 +24,7 @@ export const CHECKBOX_LEAD_RE = /^(\s*[-*]\s\[[ xX]\]\s*)/
 /** 本档写进去的注记体(行首、全角括号包裹、内部无闭括号)。 */
 export const TWIN_NOTE_RE = /^（【归并】重复登记副本·同题不同编号·\d{4}-\d{2}-\d{2}·[^）)]*）/
 /** 注记体 + 复选框前缀一起匹配,替换成捕获组即"只剥本档注记"。 */
-export const TWIN_FOLDED_RE =
+const TWIN_FOLDED_RE =
   /^(\s*[-*]\s\[[ xX]\]\s*)（【归并】重复登记副本·同题不同编号·\d{4}-\d{2}-\d{2}·[^）)]*）/
 /**
  * 行尾沿革(原编号 + 持有行题面),刻意留在 KEY_MAX_OFFSET 窗口之外。

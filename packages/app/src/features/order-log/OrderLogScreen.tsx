@@ -14,7 +14,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 /** 订单日志共享屏 — props 注入式跨端组件 */
-export type { OrderLogItem, OrderLogScreenProps }
 
 export function OrderLogScreen({
   t,

@@ -75,7 +75,7 @@ function resolveChunkFile(id, root, idMap) {
 //    否则同一条列表整段匹配失败,该页永远补不上 —— 这是「我的」页白屏的最后一层根因。
 const DEFERRED_RE = /[A-Za-z_$][A-Za-z0-9_$]*\.O\(0,\[\s*([0-9A-Za-z,\s]*?)\s*\]/
 
-export function patchFile(file, { root = ROOT, idMap } = {}) {
+function patchFile(file, { root = ROOT, idMap } = {}) {
   const src = fs.readFileSync(file, 'utf8')
   if (src.includes(MARK)) return { changed: false, count: 0 }
   const m = src.match(DEFERRED_RE)
@@ -96,7 +96,7 @@ export function patchFile(file, { root = ROOT, idMap } = {}) {
   return { changed: true, count: rels.length }
 }
 
-export function main(root = ROOT) {
+function main(root = ROOT) {
   if (!fs.existsSync(root)) {
     console.error(`❌ 找不到产物目录 ${root}(先跑 taro build --type weapp)`)
     return 2

@@ -253,7 +253,7 @@ function computePlanForCli(now: Date, destArg?: string, gzip?: boolean): BackupP
   )
 }
 
-export function main(argv: string[] = process.argv.slice(2), lockHome = homedir()): number {
+function main(argv: string[] = process.argv.slice(2), lockHome = homedir()): number {
   const apply = argv.includes('--apply')
   const gzip = argv.includes('--gzip')
   const destIdx = argv.indexOf('--dest')

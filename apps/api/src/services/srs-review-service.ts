@@ -19,7 +19,7 @@ import { examWrongQuestion, examQuestions } from '@ihui/database'
 import { sm2Calculate, getDueDateThreshold, type SM2State } from './spaced-repetition.js'
 
 /** 待复习项(匹配 packages/types/src/education.ts SRSReviewItem 形状)。 */
-export interface SRSReviewItem {
+interface SRSReviewItem {
   id: string
   userId: string
   questionId: string
@@ -33,7 +33,7 @@ export interface SRSReviewItem {
 }
 
 /** 复习提交响应(匹配 SRSReviewResponse 形状)。 */
-export interface SRSReviewResponse {
+interface SRSReviewResponse {
   success: boolean
   nextReviewDate: string
   interval: number

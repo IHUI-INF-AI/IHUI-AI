@@ -17,7 +17,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 import { formatZhihui } from '@ihui/shared/utils/format'
 /** 积分记录/Props 类型 re-export(单一来源 @ihui/types) */
-export type { PointsRecordItem, PointsRecordScreenProps, PointsRecordType }
 
 const TABS: PointsRecordType[] = ['all', 'earn', 'spend']
 

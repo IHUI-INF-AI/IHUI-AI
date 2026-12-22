@@ -36,7 +36,7 @@ import { leaseDupGroupsOfRows } from './plan-id-lease.mjs'
 /** 整档替换判定:原档非空行至少这么多行,才启用"删掉过半"启发式(小 fixture 不误伤)。 */
 export const WHOLE_DOC_MIN_NONBLANK = 8
 /** 整档替换判定:原档非空行被删掉**超过**这个比例 ⇒ 视为整档重写,要求 `wholeDocAttestation`。 */
-export const WHOLE_DOC_REPLACEMENT_RATIO = 0.5
+const WHOLE_DOC_REPLACEMENT_RATIO = 0.5
 
 const splitLines = (src) => {
   const text = String(src ?? '')

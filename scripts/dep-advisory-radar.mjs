@@ -59,7 +59,7 @@ export function isFixable(patchedVersions) {
 }
 
 /** 通告补丁范围里的最低版本:`>=4.2.2 <5` → `4.2.2`;`^2.5.4` → `2.5.4`;取不到返回 ''。 */
-export function lowestPatchedVersion(patchedVersions) {
+function lowestPatchedVersion(patchedVersions) {
   const s = asText(patchedVersions)
   if (!s) return ''
   const m = s.match(/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/)
@@ -77,7 +77,7 @@ export function lowestPatchedVersion(patchedVersions) {
  * 读不到(网络/registry 不可用)⇒ 放行,不因采集面故障丢票;
  * 解析不出版本 ⇒ 放行,交票面自己说。失效方向始终朝"少拦一枚"。
  */
-export function filterReachable(
+function filterReachable(
   candidates,
   { spawn = (...a) => spawnSync(...a), cache = new Map(), timeoutMs = 60_000 } = {},
 ) {
@@ -215,12 +215,12 @@ export function buildCandidates(rows) {
   }))
 }
 
-export function fingerprintOf(module, ids) {
+function fingerprintOf(module, ids) {
   return createHash('sha256').update(`${module}|${ids}`).digest('hex').slice(0, 12)
 }
 
 /** 台账(坏行跳过)。 */
-export function readLedger(readFile = (p) => readFileSync(p, 'utf8'), path = DEFAULT_LEDGER) {
+function readLedger(readFile = (p) => readFileSync(p, 'utf8'), path = DEFAULT_LEDGER) {
   try {
     return readFile(path)
       .split(/\r?\n/)
@@ -239,7 +239,7 @@ export function readLedger(readFile = (p) => readFileSync(p, 'utf8'), path = DEF
 }
 
 /** 24h 窗内同模块已报过/派过 ⇒ 不重复。 */
-export function reportedRecently(ledger, module, { now = Date.now() } = {}) {
+function reportedRecently(ledger, module, { now = Date.now() } = {}) {
   const windowMs = WINDOW_HOURS * 3600_000
   return (Array.isArray(ledger) ? ledger : []).some((e) => {
     if (e?.module !== module) return false
@@ -609,23 +609,4 @@ if (isDirectRun) {
   process.exit(main(process.argv.slice(2)))
 }
 
-export const __test__ = {
-  isFixable,
-  lowestPatchedVersion,
-  filterReachable,
-  parseAudit,
-  buildCandidates,
-  fingerprintOf,
-  readLedger,
-  reportedRecently,
-  selectTickets,
-  formatTicketLine,
-  formatSummary,
-  collectAudit,
-  registerTicket,
-  DEFAULT_LEDGER,
-  DEFAULT_MAX_TICKETS,
-  MAX_SUMMARY_LINES,
-  WINDOW_HOURS,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

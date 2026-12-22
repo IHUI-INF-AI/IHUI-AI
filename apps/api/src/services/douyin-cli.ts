@@ -77,13 +77,13 @@ export interface DouyinVideo {
   shareUrl: string | null
 }
 
-export interface DouyinPage {
+interface DouyinPage {
   items: DouyinVideo[]
   nextCursor: number | null
   hasMore: boolean
 }
 
-export interface DouyinLoginTicket {
+interface DouyinLoginTicket {
   status: string
   alreadyLoggedIn: boolean
   qrImagePath: string | null

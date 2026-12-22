@@ -34,7 +34,7 @@
 /** 归因来源(空串 = 现有证据不足以定桶,保持 unknown 而不是猜) */
 export type ErrorAttributionSource = 'provider' | 'runtime' | 'network' | 'tool' | ''
 
-export interface ErrorAttribution {
+interface ErrorAttribution {
   errorSource: ErrorAttributionSource
   /** 低基数失败原因桶(auth_failed / network_error / quota_exhausted / timeout / ...) */
   failureReason: string

@@ -12,7 +12,7 @@ import DrawerComponent from './DrawerComponent'
 import EmptyState from './EmptyState'
 import CategoryBar from './CategoryBar'
 
-export type SkillCategory = 'all' | 'text' | 'image' | 'video' | 'audio'
+type SkillCategory = 'all' | 'text' | 'image' | 'video' | 'audio'
 
 /** 本地视图模型:契约主键是 Agent.agentId,本端沿用 id 承载(对齐 mobile-rn AgentShopItem.id) */
 export type AgentItem = Pick<Agent, 'name'> & {

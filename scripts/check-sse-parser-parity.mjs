@@ -56,14 +56,14 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /**
  * 四份输入 = 本门**全部**取材面,同面同轮读满(见上方"判定面"段)。
  * 相对路径而非绝对:面旗标决定的是"哪一份内容",拼绝对路径等于把磁盘当默认档。
  */
-export const INPUT_RELS = {
+const INPUT_RELS = {
   contract: 'packages/shared/src/sse/contract.ts',
   client: 'packages/api-client/src/client.ts',
   parse: 'packages/shared/src/utils/sse-parse.ts',
@@ -72,7 +72,7 @@ export const INPUT_RELS = {
 const SKIP_ENV = 'HUSKY_SKIP_SSE_PARSER_PARITY'
 
 /** 从 contract.ts 的 SSE_EVENTS 对象取事件名(值为字符串;含连字符与下划线两种写法) */
-export function extractContractEvents(source) {
+function extractContractEvents(source) {
   const start = source.indexOf('export const SSE_EVENTS')
   if (start === -1) return []
   const block = source.slice(
@@ -105,7 +105,7 @@ const PRODUCE_PATTERN = /type:\s*'([a-z][a-z0-9_-]{2,})'/gu
 /** 后端不带 type 字段、靠 payload 形状识别的帧(见 sse-parse 的 compaction / usage 分支) */
 const FIELD_SHAPE_EVENTS = new Set(['compaction', 'usage'])
 
-export function extractHandledEvents(source, contractEvents) {
+function extractHandledEvents(source, contractEvents) {
   const known = new Set(contractEvents)
   const guarded = new Set()
   const produced = new Set()
@@ -133,9 +133,9 @@ export function extractHandledEvents(source, contractEvents) {
  * 证明,而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会(守门 124 T15 同型)。
  * 两个面旗同给由 `selectFace` 判死:两面互斥,取任一都会让另一面成为假绿。
  */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
-export const FACE_TXT = {
+const FACE_TXT = {
   head: 'HEAD blob(全量审计)',
   staged: '索引 blob(本次提交会带走的那一份)',
   worktree: '工作树(人工逃生舱,提交链不走这档)',
@@ -147,7 +147,7 @@ export const FACE_TXT = {
  * 就是替一次拼错的调用发一张合格证(本仓铁律:把没判写成判过了)。这一格只能由构造面证明:
  * 结论行会被人改,函数不会。
  */
-export function faceSpecPrefix(face) {
+function faceSpecPrefix(face) {
   if (face === 'staged') return ':'
   if (face === 'head') return 'HEAD:'
   if (face === 'worktree') return null
@@ -163,7 +163,7 @@ export function faceSpecPrefix(face) {
  * 任一份取不到 ⇒ 抛 `Undetermined` 并**逐条点名**(调用方折成 exit 2);**不回落**另一个面。
  * root/face 都是入参:镜像测试因此能在临时 git 仓里造"索引 ≠ 磁盘 ≠ HEAD"三面互异的现场。
  */
-export function readFaceInputs(repoRoot, face) {
+function readFaceInputs(repoRoot, face) {
   const rels = Object.values(INPUT_RELS)
   const out = {}
   const prefix = faceSpecPrefix(face)
@@ -198,7 +198,7 @@ export function readFaceInputs(repoRoot, face) {
  * 旧写法让 JSON.parse 抛裸异常、栈直接冒到提交链上,现象是"门崩了"而不是"门判不出";
  * 两者后果相同(提交被阻),但账面写的东西不同 —— 前者会让人去查门,后者才知道去补台账。
  */
-export function parseLedger(text) {
+function parseLedger(text) {
   try {
     return JSON.parse(text)
   } catch (e) {
@@ -210,7 +210,7 @@ export function parseLedger(text) {
  * 判据本体(纯函数,四份**文本**进、结论出)。**逐字**沿用收口前的比较逻辑:
  * 三条臂(ratchet / unaccounted / stale)+ "抽不到名字 = 判据失效"一条未动。
  */
-export function analyze({ contractSrc, clientSrc, parseSrc, ledger, face }) {
+function analyze({ contractSrc, clientSrc, parseSrc, ledger, face }) {
   const contractEvents = extractContractEvents(contractSrc)
   const clientHandled = extractHandledEvents(clientSrc, contractEvents)
   const parseHandled = extractHandledEvents(parseSrc, contractEvents)
@@ -285,7 +285,7 @@ export function analyze({ contractSrc, clientSrc, parseSrc, ledger, face }) {
  * 对外入口:按面取输入 → 判据本体。取不到 ⇒ **抛** `Undetermined`(不冒红也不记绿),
  * 由 `main` 折成 exit 2;`--self-test` 与镜像测试也走这一条,证明的是同一条取材路径。
  */
-export function runChecks({ root = ROOT, face = 'head' } = {}) {
+function runChecks({ root = ROOT, face = 'head' } = {}) {
   const inputs = readFaceInputs(root, face)
   return analyze({
     contractSrc: inputs[INPUT_RELS.contract],

@@ -65,7 +65,7 @@ import { applyVerdicts, loadVerdicts } from './lib/rn-color-verdicts.mjs'
 import { makeGitRunner } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const blobOidOf = makeBlobOidOf(ROOT)
+const blobOidOf = makeBlobOidOf(ROOT)
 const SCAN_FACES = ['apps/mobile-rn/src', 'packages/app/src']
 const PKG_IMPORT = '@ihui/design-tokens'
 
@@ -85,7 +85,7 @@ export const LEG_NAME = 'fix-rn-color-literals'
 // 失效方向:账本读不到 ⇒ 回落现行为(照旧全量尝试)+ ledger=unjudged,不判死不退场(§0.3)。
 
 /** 账本相对路径(正斜杠),结论行 landingPath= 键用;真相源 = 库的 ledgerPathFor。 */
-export const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/')
+const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/')
 
 /** 路径在工作树面的当前 blob oid —— 与账本库 currentOidsForFace(worktree) 逐字同一把尺。 */
 
@@ -94,7 +94,7 @@ export const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/'
  * 账本读不到 ⇒ {ok:false}:调用方必须回落现行为并在结论行标 ledger=unjudged。
  * quietMs=0:续跑只看「在册且未漂」,静默期是收编侧的判据,不在这里复算。
  */
-export function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date() } = {}) {
+function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date() } = {}) {
   const r = collectiblePaths(now, { quietMs: 0, face: 'worktree', root })
   if (!r.ok) return { ok: false, reason: r.reason, paths: new Set() }
   return { ok: true, paths: new Set(r.collectible.filter((c) => c.leg === leg).map((c) => c.path)) }
@@ -104,7 +104,7 @@ export function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date() } 
  * 落盘成功后一次批量登记:逐路径**写完盘后实测** oid(绝不取 HEAD 旧值)→ appendLanding。
  * 本体永不抛(账本不可写只如实报 error,§0.3);同轮共用一个 ISO 时刻;空批一个字节都不写。
  */
-export function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new Date().toISOString() } = {}) {
+function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new Date().toISOString() } = {}) {
   if (!paths.length) return { ok: true, landing: 0, deduped: 0, rejected: [] }
   try {
     const list = paths.map((p) => ({ at, leg, path: p, blobOid: blobOidOf(p, { root }) }))
@@ -116,7 +116,7 @@ export function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new D
 }
 
 /** 结论行机读尾段(与三枚 lander 逐字同形,同形锁见 scripts/tests/fix-rn-color-literals-landing.test.mjs)。 */
-export const landingKeys = makeLandingKeys(LEDGER_REL)
+const landingKeys = makeLandingKeys(LEDGER_REL)
 
 const argv = process.argv.slice(2)
 const git = makeGitRunner(gitRaw, ROOT, { maxBuffer: 1 << 28 })
@@ -176,7 +176,7 @@ function sitesOf(rel, src, byNorm) {
 }
 
 /** 把 `rnCssLight` 追加进文件已有的 @ihui/design-tokens 具名 import(实测 45/45 文件已 import 该包)。 */
-export function ensureImport(src, names) {
+function ensureImport(src, names) {
   const re = new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*['"]${PKG_IMPORT.replace('/', '\\/')}['"]`)
   const m = re.exec(src)
   if (!m) return { ok: false, why: '该文件没有 @ihui/design-tokens 的具名 import(不自动新建第二条,交人工)' }
@@ -203,7 +203,7 @@ export function ensureImport(src, names) {
 }
 
 /** 对一枚文件做替换(倒序改,避免偏移失效);任一断言不过 ⇒ 整个文件不落。 */
-export function rewriteFile(src, sites) {
+function rewriteFile(src, sites) {
   const ordered = [...sites].sort((a, b) => b.start - a.start)
   let next = src
   for (const s of ordered) {
@@ -382,7 +382,7 @@ const s = StyleSheet.create({ scrim: { backgroundColor: 'rgba(0,0,0,0.5)' } })
  *
  * @returns {{fresh:Array,stock:number,checked:number,face:string,base:string}}
  */
-export function checkRatchet({ face, changedRels, sites, sitesOfBase }) {
+function checkRatchet({ face, changedRels, sites, sitesOfBase }) {
   const fresh = []
   for (const s of sites) {
     if (s.ambiguous || s.needsTheme) continue
@@ -488,7 +488,7 @@ function runCheck(face) {
  *
  * @returns {{ok:boolean, reason:string|null, writable:string[], held:string[], skipLanded:number}}
  */
-export function ownershipPlan(rels, { root = ROOT, landedSet = new Set() } = {}) {
+function ownershipPlan(rels, { root = ROOT, landedSet = new Set() } = {}) {
   const ownership = ownershipGate({ root })
   const writable = []
   const held = []
@@ -519,7 +519,7 @@ export function ownershipPlan(rels, { root = ROOT, landedSet = new Set() } = {})
  * @returns {{ok:boolean, action:'written'|'stale'|'failed', count?:number, added?:string[],
  *            headCount:number, localCount:number, drifted:boolean, why?:string}}
  */
-export function applyRewriteToWorktree(rel, { root = ROOT, idxForRewrite, headCount = 0 } = {}) {
+function applyRewriteToWorktree(rel, { root = ROOT, idxForRewrite, headCount = 0 } = {}) {
   const p = join(root, rel)
   const src = readFileSync(p, 'utf8')
   // 重新在磁盘那份上算位(工作树可能与 HEAD 有差),不拿 HEAD 的偏移去改盘上字节
@@ -557,7 +557,7 @@ export function applyRewriteToWorktree(rel, { root = ROOT, idxForRewrite, headCo
  * "没活/被归属闸让路/账本读不到(ledger=unjudged)"都不是失败 —— 那些读数在结论行里逐条点名,
  * 不靠退出码冒充(§0.3 的"没判"另有 rc=2 一档,由各取不到输入的 return 承担)。
  */
-export function applyExitCode({ changed = 0, failed = [], landingErr = '' } = {}) {
+function applyExitCode({ changed = 0, failed = [], landingErr = '' } = {}) {
   // 形参保留 = 调用方契约(见上注);"改 0 处"按 2026-11-05 定案不算失败,故不据此判红。
   void changed
   if (Array.isArray(failed) && failed.length > 0) return 1

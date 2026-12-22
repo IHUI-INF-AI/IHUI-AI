@@ -70,14 +70,14 @@ const REPO_ROOT = resolve(HERE, '..')
 const TAG = '[run-ai-service-tests]'
 
 /** 默认被测面:仓内固定的 ai-service 位置(由本脚本自身位置锚定,不依赖 cwd)。 */
-export const DEFAULT_APP_DIR = join(REPO_ROOT, 'apps', 'ai-service')
+const DEFAULT_APP_DIR = join(REPO_ROOT, 'apps', 'ai-service')
 
 /**
  * 单次派生的有界超时(守门 80)。取 30 分钟:全量档本机实测是分钟级
  * (`pyproject.toml` 的 `-n auto` 把 12.4k 用例从 29.5min 压到 ~3min),
  * 留一个数量级的余量,但仍然**有界** —— 有界才是判据,无界是运气。
  */
-export const DEFAULT_TIMEOUT_MS = 1800000
+const DEFAULT_TIMEOUT_MS = 1800000
 
 /**
  * 解析面读取的**尾部**字节数(每条流各取一份)。
@@ -85,10 +85,10 @@ export const DEFAULT_TIMEOUT_MS = 1800000
  * 总量解耦:19204 条用例与 1 条用例花同一份内存,不再有"撑爆缓冲 ⇒ 未判定"这一档。
  * 截断绝不静默 —— 被截掉的字节数随读数打印(§0.3:没判的不许写成判过)。
  */
-export const TAIL_BYTES = 4 * 1024 * 1024
+const TAIL_BYTES = 4 * 1024 * 1024
 
 /** 只认 venv 两臂(Windows / POSIX);刻意不含裸 `python` —— 见文件头注。 */
-export function pythonCandidates(appDir) {
+function pythonCandidates(appDir) {
   return [
     join(appDir, '.venv', 'Scripts', 'python.exe'),
     join(appDir, '.venv', 'bin', 'python'),
@@ -102,7 +102,7 @@ export function pythonCandidates(appDir) {
  * `--python=` 指到不存在的路径 ⇒ 返回 null(未判定),**不回退**默认候选:
  * 显式指定的解释器拿不到,是"判定环境没备好",静默换一份解释器等于偷换被测面。
  */
-export function resolvePython({ appDir = DEFAULT_APP_DIR, pythonOverride = null, exists = existsSync } = {}) {
+function resolvePython({ appDir = DEFAULT_APP_DIR, pythonOverride = null, exists = existsSync } = {}) {
   if (pythonOverride) return exists(pythonOverride) ? pythonOverride : null
   for (const c of pythonCandidates(appDir)) if (exists(c)) return c
   return null
@@ -128,7 +128,7 @@ function toNum(s) {
  *   errors:number,skipped:number,deselected:number,noTestsCollected:boolean,noTestsRan:boolean,
  *   collectionSignals:string[],errorSignals:string[]}}
  */
-export function parsePytestSummary({ stdout = '', stderr = '', tier = 'run' } = {}) {
+function parsePytestSummary({ stdout = '', stderr = '', tier = 'run' } = {}) {
   const text = `${stdout}\n${stderr}`
   const lines = text.split(/\r?\n/)
   const summaryLines = lines.filter((l) => /\bin\s+\d[\d.,]*s\b/.test(l))
@@ -192,7 +192,7 @@ export function parsePytestSummary({ stdout = '', stderr = '', tier = 'run' } = 
  *   collectionSignals:string[],errorSignals:string[],timedOut:boolean,spawnErrorCode:string|null,
  *   timeoutMs:number,appDir:string,python:string|null}} o
  */
-export function judgeTier(o) {
+function judgeTier(o) {
   const {
     tier,
     rc = null,
@@ -290,7 +290,7 @@ export function judgeTier(o) {
 }
 
 /** 纯函数:拼两档的 pytest 参数。`--collect-only` 与实跑各一档,透传参数两档共用。 */
-export function buildPytestArgs({ collectOnly = false, extra = [] } = {}) {
+function buildPytestArgs({ collectOnly = false, extra = [] } = {}) {
   const passthrough = extra.filter((a) => a !== '--collect-only' && a !== '-q' && a !== '--')
   const tiers = [{ tier: 'collect', args: ['--collect-only', '-q', ...passthrough] }]
   if (!collectOnly) tiers.push({ tier: 'run', args: ['-q', ...passthrough] })
@@ -298,7 +298,7 @@ export function buildPytestArgs({ collectOnly = false, extra = [] } = {}) {
 }
 
 /** 纯函数:参数解析。未知参数一律透传给 pytest(`pnpm test -- -k foo` 要能穿透)。 */
-export function parseArgv(argv = []) {
+function parseArgv(argv = []) {
   const opts = {
     collectOnly: false,
     appDir: DEFAULT_APP_DIR,
@@ -323,7 +323,7 @@ export function parseArgv(argv = []) {
  * 返回 `{ text, totalBytes, truncatedBytes }`;尾部切片可能把一个多字节字符劈成半截
  * (落在窗口最前)⇒ 丢掉首位替换字符。
  */
-export function readTail(path, limitBytes, deps = {}) {
+function readTail(path, limitBytes, deps = {}) {
   const _statSync = deps.statSync ?? statSync
   const _openSync = deps.openSync ?? openSync
   const _readSync = deps.readSync ?? readSync
@@ -376,7 +376,7 @@ function spawnPytest({ python, appDir, args, timeoutMs, outPath, errPath, tailBy
   }
 }
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   const opts = parseArgv(argv)
 
   if (!Number.isFinite(opts.timeoutMs) || opts.timeoutMs <= 0) {

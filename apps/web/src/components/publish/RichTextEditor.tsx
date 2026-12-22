@@ -38,7 +38,7 @@ import { cn } from '@/lib/utils'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
 import { toMediaImageUrl } from '@/lib/media-proxy'
 
-export interface RichTextEditorProps {
+interface RichTextEditorProps {
   readonly value: string
   readonly onChange: (value: string) => void
   readonly placeholder?: string

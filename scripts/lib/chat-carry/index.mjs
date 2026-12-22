@@ -39,8 +39,6 @@ import { probeSqlite, probeVscdb } from './local-store.mjs'
 
 const require = createRequire(import.meta.url)
 
-export const CARRY_KINDS = Object.freeze(['rebind', 'local', 'cloud'])
-
 /** 平台能力矩阵(单源)。UI/CLI/切换编排都从这里取,不再各写一份文案。 */
 export const CARRY_MATRIX = Object.freeze({
   trae: {
@@ -121,7 +119,7 @@ export const CARRY_MATRIX = Object.freeze({
 export const POOL_PROVIDERS = Object.freeze(Object.keys(CARRY_MATRIX))
 
 /** 每个平台的存储探针描述(只读;路径全部走 ${ENV}/~ 展开,测试可注入 env) */
-export const STORE_SPECS = Object.freeze({
+const STORE_SPECS = Object.freeze({
   trae: () => ({
     probe: probeVscdb,
     spec: {
@@ -260,12 +258,8 @@ function probeInstalled(provider, env = process.env) {
   return false
 }
 
-export function getMatrix(provider) {
+function getMatrix(provider) {
   return CARRY_MATRIX[provider] ?? null
-}
-
-export function listProviders() {
-  return POOL_PROVIDERS.map((p) => ({ provider: p, ...CARRY_MATRIX[p] }))
 }
 
 /**
@@ -501,5 +495,4 @@ export function auditProviders({ env = process.env } = {}) {
   })
 }
 
-export const __test__ = { STORE_SPECS, CARRY_MATRIX, POOL_PROVIDERS }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

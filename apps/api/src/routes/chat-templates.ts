@@ -90,7 +90,7 @@ export const chatTemplateRoutes: FastifyPluginAsync = async (server) => {
 
 type ChatTemplateStatus = 'published' | 'draft'
 
-export interface ChatTemplateCategory {
+interface ChatTemplateCategory {
   id: string
   name: string
 }

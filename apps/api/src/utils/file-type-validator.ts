@@ -213,7 +213,7 @@ interface ValidationResultErr {
   reason: string
 }
 
-export type ValidationResult = ValidationResultOk | ValidationResultErr
+type ValidationResult = ValidationResultOk | ValidationResultErr
 
 /**
  * 只按「文件头」校验类型：扩展名白名单 + MIME 一致性 + magic number，**不含大小判定**。

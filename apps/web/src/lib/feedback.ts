@@ -31,7 +31,7 @@ export interface FeedbackItem {
   updatedAt?: string
 }
 
-export type IconType = ComponentType<{ className?: string }>
+type IconType = ComponentType<{ className?: string }>
 
 export const TYPE_ICON: Record<FeedbackType, IconType> = {
   bug: Bug,

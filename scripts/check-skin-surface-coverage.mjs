@@ -22,14 +22,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  catBatch,
-  readWorktreeFile,
-  selectFace,
-  Undetermined,
-  readSourceText as readSource,
-} from './lib/face-reader.mjs'
-export { readSource }
+import { readSourceText as readSource } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TOKENS = 'packages/design-tokens/src/styles/tokens.css'

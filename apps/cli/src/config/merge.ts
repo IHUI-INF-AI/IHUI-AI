@@ -14,7 +14,6 @@ import { isRecord as isPlainObject } from '@ihui/shared/utils/record-guard'
  */
 
 /** JSON 兼容值类型(递归定义) */
-export type Json = string | number | boolean | null | Json[] | { [k: string]: Json }
 
 /** 判断是否为 plain object(非 null,非数组) */
 

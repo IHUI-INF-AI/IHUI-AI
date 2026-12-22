@@ -24,13 +24,13 @@ import { ICON_SIZES } from '@ihui/design-tokens'
  * 平台侧只注入取词、取色与本端真实在册出口:`t` / `colorScheme` / `onBack` /
  * `onRegister` / `onOpenPortal` / `entries`。
  */
-export interface AboutEntry {
+interface AboutEntry {
   id: string
   label: string
   onPress: () => void
 }
 
-export interface SharedAboutScreenProps extends AboutScreenProps {
+interface SharedAboutScreenProps extends AboutScreenProps {
   colorScheme?: 'light' | 'dark'
   /** 主 CTA(注册);未给则不渲染该按钮(平台未必有注册屏) */
   onRegister?: () => void

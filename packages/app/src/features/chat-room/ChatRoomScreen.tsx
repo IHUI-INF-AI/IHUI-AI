@@ -36,7 +36,7 @@ import { CloseButton, AppImage, AppModal, Avatar, Tappable } from '@ihui/ui-nati
 // ── 类型定义(强类型,禁用 any;内联定义对齐 MessageChatScreen 模式) ──
 
 /** 媒体消息类型(对齐历史 mediaType 推断) */
-export type ChatRoomMediaType = 'image' | 'audio' | 'video' | 'file' | null
+type ChatRoomMediaType = 'image' | 'audio' | 'video' | 'file' | null
 
 /** 图标按钮组点击来源(对齐历史 handleIconClick(type):camera/album/file/wxfile) */
 export type ChatRoomIconType = 'camera' | 'album' | 'file' | 'wxfile'
@@ -75,7 +75,7 @@ export interface ChatRoomItem {
  * 输入栏经 bottomBar 节点整体注入(RN 端为 BottomActionBar 聊天输入模式,
  * 输入态与发送/附件回调由平台输入栏自行接线),本组件仅负责渲染位置。
  */
-export interface ChatRoomScreenProps {
+interface ChatRoomScreenProps {
   t: TFunction
   /** 'list' 房间列表 | 'chat' 聊天室(路由参数直达聊天时 wrapper 置 'chat') */
   mode: 'list' | 'chat'

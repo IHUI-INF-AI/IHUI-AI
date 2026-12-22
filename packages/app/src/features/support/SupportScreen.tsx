@@ -26,17 +26,17 @@ import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 import { ICON_SIZES } from '@ihui/design-tokens'
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
-export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
-export type SupportTicketPriority = 'low' | 'medium' | 'high' | 'urgent'
+type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
+type SupportTicketPriority = 'low' | 'medium' | 'high' | 'urgent'
 
-export interface SupportCategoryRow {
+interface SupportCategoryRow {
   id: string
   name: string
   slug: string
 }
 
 /** 工单行(形状对齐 @ihui/api-client SupportTicket)。 */
-export interface SupportTicketRow {
+interface SupportTicketRow {
   id: string
   ticketNo: string
   categoryId: string | null
@@ -51,7 +51,7 @@ export interface SupportTicketRow {
   updatedAt: string
 }
 
-export interface SupportTicketCommentRow {
+interface SupportTicketCommentRow {
   id: string
   ticketId: string
   userId: string
@@ -61,7 +61,7 @@ export interface SupportTicketCommentRow {
   createdAt: string
 }
 
-export interface SupportTicketRatingRow {
+interface SupportTicketRatingRow {
   id: string
   rating: number
   comment: string | null
@@ -82,7 +82,7 @@ export interface SupportTicketCreateInput {
   priority: SupportTicketPriority
 }
 
-export interface SupportScreenProps {
+interface SupportScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

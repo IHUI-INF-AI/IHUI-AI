@@ -28,12 +28,12 @@ export {
   SCAN_ITEM_KEY_SOURCES,
   SCAN_ITEM_KEY_FORMAT,
 } from './scan-item-key.js'
-export { loadAutomationsConfig, validateConfig } from './config.js'
-export { redactSecrets, makeAuditLogger } from './redact.js'
+export { loadAutomationsConfig } from './config.js'
+export { redactSecrets } from './redact.js'
 export { createFileLedger } from './ledger.js'
 export { createGitHubClient } from './github-client.js'
 export { createStubExecutor, createAgentExecutor } from './executor.js'
-export { createOrchestrator, buildFixGoal, prTitleFor, branchNameFor } from './orchestrator.js'
+export { createOrchestrator, branchNameFor } from './orchestrator.js'
 
 const TICK_FALLBACK_MS = 300_000
 

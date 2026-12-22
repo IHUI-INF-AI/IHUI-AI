@@ -34,11 +34,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { textSummary } from './lib/text-summary.mjs'
-export const textOf = textSummary
+const textOf = textSummary
 import { hasOwn, isFullSha } from './lib/decision-log.mjs'
 import { writeJsonLines as writeLines } from './lib/json-file.mjs'
-
-export { isFullSha }
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -47,10 +45,10 @@ const MAX_TEXT = 400
 const FULL_SHA_RE = /^[0-9a-f]{40}$/
 const EPOCH_MS_FLOOR = 1e11
 
-export class InputError extends Error {}
+class InputError extends Error {}
 
 /** 语义槽取值:按候选键优先级取第一个非空值(空串/空数组/null 都算没取到)。 */
-export function pickSlot(raw, keys) {
+function pickSlot(raw, keys) {
   for (const key of keys || []) {
     if (!hasOwn(raw, key)) continue
     const v = raw[key]
@@ -84,7 +82,7 @@ export function normalizeAt(v) {
  * 提交指针归一:40 位才可追责(AGENTS §1 禁止短 sha 当证据指针);短 sha / 非十六进制
  * 保留原文并打 `full:false`,让断点能点名"只有短 sha"而不是静默丢失。
  */
-export function normalizeCommit(v) {
+function normalizeCommit(v) {
   const s = textOf(v, 64).toLowerCase()
   if (!s) return null
   if (!/^[0-9a-f]+$/.test(s)) return { sha: s, full: false, why: '非十六进制提交指针' }
@@ -94,7 +92,7 @@ export function normalizeCommit(v) {
 }
 
 /** 门读数:把该源登记的字段原样摊平成 `k=v; k=v`;一个字段都没有 ⇒ null(断点)。 */
-export function gateReadoutOf(raw, keys) {
+function gateReadoutOf(raw, keys) {
   const parts = []
   for (const key of keys || []) {
     if (!hasOwn(raw, key)) continue
@@ -127,7 +125,7 @@ export function extractTicketNo(text, patterns = []) {
  * 一条原始事件 → 决策链节点。`source` 与 `patterns` 显式入参(纯函数,§22c 可构造面证明)。
  * 非对象/数组行返回 null,由调用方计入坏行(不参与结论)。
  */
-export function normalizeRecord(source, raw, patterns = []) {
+function normalizeRecord(source, raw, patterns = []) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const f = source.fields || {}
   const ticketFace = textOf(pickSlot(raw, f.ticketFace))
@@ -148,7 +146,7 @@ export function normalizeRecord(source, raw, patterns = []) {
 }
 
 /** JSONL 逐行解析:空行跳过;坏行计数,不让整本台账作废,也不让坏行进结论。 */
-export function parseJsonl(text) {
+function parseJsonl(text) {
   const records = []
   let totalLines = 0
   let badLines = 0
@@ -205,7 +203,7 @@ export function loadSourcesConfig(sourcesPath = SOURCES_PATH) {
 }
 
 /** 单本源读取:文件缺失/不可读 ⇒ state=undetermined(显式原因),绝不返回"空账本 = 绿"。 */
-export function loadSource(source, { root = ROOT, patterns = [] } = {}) {
+function loadSource(source, { root = ROOT, patterns = [] } = {}) {
   const abs = resolve(root, source.path)
   const base = { id: source.id, label: source.label || source.id, path: abs }
   let text
@@ -235,7 +233,7 @@ export function loadSource(source, { root = ROOT, patterns = [] } = {}) {
 }
 
 /** 时间窗判定的唯一出口;窗口内才参与聚合。 */
-export function inWindow(rec, sinceMs, untilMs) {
+function inWindow(rec, sinceMs, untilMs) {
   if (sinceMs === null && untilMs === null) return true
   if (!rec.at) return false
   const t = Date.parse(rec.at)
@@ -246,7 +244,7 @@ export function inWindow(rec, sinceMs, untilMs) {
 }
 
 /** `--ticket` 的键可以是票号 / 票面片段 / 16 位 ticketKey(三种都按大小写不敏感包含判定)。 */
-export function matchTicket(rec, key) {
+function matchTicket(rec, key) {
   const k = String(key || '')
     .trim()
     .toLowerCase()
@@ -256,7 +254,7 @@ export function matchTicket(rec, key) {
   )
 }
 
-export function parseTimeFlag(raw, flag) {
+function parseTimeFlag(raw, flag) {
   const s = String(raw ?? '').trim()
   if (!s) throw new InputError(`${flag} 需要一个时间值`)
   if (/^\d+$/.test(s)) {
@@ -294,7 +292,7 @@ function sortByAt(records) {
  * 把一组事件串成五环链路,并对每一环缺证据显式点名"链路断在「X」"。
  * 纯函数:输入事件 + 源状态汇总,不碰盘。
  */
-export function buildChain(records, ctx = {}) {
+function buildChain(records, ctx = {}) {
   const rows = sortByAt(records)
   const change = uniqueNonEmpty(rows.map((r) => r.change))
   const why = uniqueNonEmpty(rows.map((r) => r.why))
@@ -378,7 +376,7 @@ export function buildChain(records, ctx = {}) {
  * 主报告构建:读配置 → 逐源读账(未判定三态) → 时间窗过滤 → 按票/提交/窗口聚合。
  * 纯函数式(可注入 root/sourcesPath),供 CLI、自检与镜像测试共用同一套判据。
  */
-export function buildReport({
+function buildReport({
   root = ROOT,
   sourcesPath = SOURCES_PATH,
   ticket = null,
@@ -510,7 +508,7 @@ function listText(list) {
 }
 
 /** 人读报告:机器行前缀 + 逐源三态 + 五环链路 + 「理由来源」+ 断点/接线提示。 */
-export function renderHuman(report) {
+function renderHuman(report) {
   const out = []
   out.push(`DECISION-CHAIN mode=${report.mode} status=${report.status}`)
   out.push(

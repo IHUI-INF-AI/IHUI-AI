@@ -32,7 +32,7 @@ export interface SearchHistoryRowView {
   metaText: string
 }
 
-export interface SearchHistoryScreenProps {
+interface SearchHistoryScreenProps {
   t: TFunction
   colorScheme: AppThemeMode
   onBack: () => void

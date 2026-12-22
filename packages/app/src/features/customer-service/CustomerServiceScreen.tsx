@@ -7,13 +7,12 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/d
 import { useMemo } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { CustomerServiceInfo, CustomerServiceScreenProps } from '../../types'
+import type { CustomerServiceScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Tappable } from '@ihui/ui-native'
 /** 客服共享屏 — props 注入式跨端组件 */
-export type { CustomerServiceInfo, CustomerServiceScreenProps }
 
 export function CustomerServiceScreen({
   t,

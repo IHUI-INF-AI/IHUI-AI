@@ -31,7 +31,7 @@ import { titleFpOf } from '../scrub-declared-removals.mjs'
  * `declaredRows()` 返回值 ⇒ 「声明为删除」那一族的**逐字原文集**。
  * 取的是维三的证据面 `dropTitleRows`(fp → 台账原文)展平,不新读台账、不自建第二份集合。
  */
-export function dropVerbatimSet(declared) {
+function dropVerbatimSet(declared) {
   const out = new Set()
   const map = declared?.dropTitleRows
   if (!(map instanceof Map)) return out

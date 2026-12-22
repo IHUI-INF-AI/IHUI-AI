@@ -70,7 +70,7 @@ function runGit (args) {
 }
 
 /** L1:产物 ⇄ TS 源(逐字节)。 */
-export async function checkArtifactVsSource (face, { artifactText, recomputed }) {
+async function checkArtifactVsSource (face, { artifactText, recomputed }) {
   const drift = artifactText !== recomputed
   return {
     id: 'L1',
@@ -82,7 +82,7 @@ export async function checkArtifactVsSource (face, { artifactText, recomputed })
 }
 
 /** L2:Rust 消费面 include 的正是本件,且反向锁(名单字面量不得作为数据落进门体)。 */
-export function checkRustConsumes (rustText, manifest) {
+function checkRustConsumes (rustText, manifest) {
   const includes = [...rustText.matchAll(/include_str!\s*\(\s*"([^"]+)"\s*\)/g)].map((m) => m[1])
   if (includes.length === 0) return { id: 'L2', ok: false, detail: 'Rust 门体没有 include_str! ⇒ 名单腿仍无人吃' }
   const hits = includes.filter((rel) => {
@@ -105,7 +105,7 @@ export function checkRustConsumes (rustText, manifest) {
 }
 
 /** L3:跨语言行为向量既在件里、也被 Rust 逐值跑过。 */
-export function checkVectors (rustText, manifest) {
+function checkVectors (rustText, manifest) {
   const n = manifest.vectors?.length ?? 0
   if (n === 0) return { id: 'L3', ok: false, detail: '产物行为向量为 0 枚 ⇒ 枚举到空判死,不记绿' }
   if (!/for\s+v\s+in\s+manifest\(\)\.vectors|vectors\.iter\(\)/.test(rustText)) {

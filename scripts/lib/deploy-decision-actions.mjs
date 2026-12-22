@@ -100,7 +100,7 @@ export function assertActionParity() {
 }
 
 /** 该 action 是否属于"部署失败型"(产事故信号)。未登记的 action 一律 false,由调用方另判形状坏。 */
-export function isFailureAction(action) {
+function isFailureAction(action) {
   if (!Object.prototype.hasOwnProperty.call(OUTCOME_SIGNAL_RULES, action)) return false
   return OUTCOME_SIGNAL_RULES[action] !== null
 }
@@ -113,7 +113,7 @@ export function isFailureAction(action) {
 const PS_ACTION_RE = /-Action\s+['"]([a-z][a-z0-9-]*)['"]/gi
 const CLI_ACTION_RE = /--action\s+['"]?([a-z][a-z0-9-]*)['"]?/gi
 
-export function collectDeclaredActions(sourceText) {
+function collectDeclaredActions(sourceText) {
   const found = new Set()
   const text = String(sourceText ?? '')
   for (const re of [PS_ACTION_RE, CLI_ACTION_RE]) {
@@ -129,7 +129,7 @@ export function collectDeclaredActions(sourceText) {
  * 因为那更可能是正则失效或源读不到,不是"部署环一个动作都不发"。
  * @returns {{state:'ok'|'drift'|'unjudged', emitted:string[], undeclared:string[], unmapped:string[], why:string}}
  */
-export function assertEmitterParity(sourceText) {
+function assertEmitterParity(sourceText) {
   const emitted = collectDeclaredActions(sourceText)
   if (emitted.length === 0) {
     return { state: 'unjudged', emitted, undeclared: [], unmapped: [], why: '发射面收割到 0 枚 action ⇒ 未判定,不记绿' }
@@ -148,12 +148,4 @@ export function assertEmitterParity(sourceText) {
   return { state: 'ok', emitted, undeclared, unmapped, why: `发射面 ${emitted.length} 枚 action 全部在闭集且有映射` }
 }
 
-export const __test__ = {
-  DEPLOY_DECISION_ACTIONS,
-  OUTCOME_SIGNAL_RULES,
-  assertActionParity,
-  assertEmitterParity,
-  collectDeclaredActions,
-  isFailureAction,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

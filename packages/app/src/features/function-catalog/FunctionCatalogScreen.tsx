@@ -27,7 +27,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { SearchInput } from '../../components/SearchInput'
 
-export interface FunctionCatalogScreenProps {
+interface FunctionCatalogScreenProps {
   t: TFunction
   colorScheme?: AppThemeMode
   onBack: () => void

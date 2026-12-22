@@ -57,7 +57,7 @@ function readBatchOf(rels) {
   return map
 }
 
-export function resolveSpec(files, from, spec) {
+function resolveSpec(files, from, spec) {
   const base = posix.normalize(posix.join(posix.dirname(from), spec))
   if (files.has(base)) return base
   for (const cand of [`${base}.tsx`, `${base}.ts`, `${base}/index.tsx`, `${base}/index.ts`]) {
@@ -67,11 +67,11 @@ export function resolveSpec(files, from, spec) {
 }
 
 /** 纯函数:闭包源码字节 → 估算产物体积(clamp 到 [MIN, MAX]);单点口径,测试直接打它。 */
-export function estimateFromClosureBytes(bytes, ratio = RATIO) {
+function estimateFromClosureBytes(bytes, ratio = RATIO) {
   return Math.min(MAX_BYTES, Math.max(MIN_BYTES, Math.round(bytes * ratio)))
 }
 
-export function measure({ rootDir = ROOT } = {}) {
+function measure({ rootDir = ROOT } = {}) {
   const files = headFiles()
   if (files.size === 0) return { ok: false, why: 'HEAD 面枚举到 0 个闭包候选文件' }
   const sizes = new Map()
@@ -156,5 +156,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { estimateFromClosureBytes, resolveSpec, measure, RATIO, MIN_BYTES, MAX_BYTES }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

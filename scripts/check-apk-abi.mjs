@@ -36,7 +36,7 @@ import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 
 /** 默认白名单：真机两档（与机主 2026-11-11 拍板、CI 构建参数同源）。 */
-export const DEFAULT_ALLOW = ['arm64-v8a', 'armeabi-v7a']
+const DEFAULT_ALLOW = ['arm64-v8a', 'armeabi-v7a']
 
 /** Android 已知 ABI 名，只认这些，过滤掉 assets/ 等误命中。 */
 const KNOWN_ABIS = new Set([
@@ -48,7 +48,7 @@ const KNOWN_ABIS = new Set([
  * @param {string} listing
  * @returns {string[]}
  */
-export function extractAbis(listing) {
+function extractAbis(listing) {
   if (!listing) return []
   /** @type {Set<string>} */
   const abis = new Set()
@@ -67,7 +67,7 @@ export function extractAbis(listing) {
  * @param {Buffer} buf 整个 ZIP 文件字节
  * @returns {string[]}
  */
-export function parseZipAbis(buf) {
+function parseZipAbis(buf) {
   if (!Buffer.isBuffer(buf) || buf.length < 22) return []
   const EOCD = 0x06054b50
   const CEN = 0x02014b50
@@ -108,7 +108,7 @@ export function parseZipAbis(buf) {
  * @param {string[]} [allow]
  * @returns {{ ok:boolean, allowed:string[], disallowed:string[] }}
  */
-export function validateAbis(abis, allow = DEFAULT_ALLOW) {
+function validateAbis(abis, allow = DEFAULT_ALLOW) {
   const allowSet = new Set(allow)
   const allowed = abis.filter((a) => allowSet.has(a))
   const disallowed = abis.filter((a) => !allowSet.has(a))
@@ -122,7 +122,7 @@ export function validateAbis(abis, allow = DEFAULT_ALLOW) {
  * @param {{ allow?: string[], unzipCmd?: string, useUnzip?: boolean }} [opts]
  * @returns {{ path:string, abis:string[], allowed:string[], disallowed:string[], ok:boolean, error?:string }}
  */
-export function inspectApk(apkPath, opts = {}) {
+function inspectApk(apkPath, opts = {}) {
   const allow = opts.allow || DEFAULT_ALLOW
   if (!existsSync(apkPath)) {
     return { path: apkPath, abis: [], allowed: [], disallowed: [], ok: false, error: '文件不存在' }
@@ -162,7 +162,7 @@ export function inspectApk(apkPath, opts = {}) {
 }
 
 /** 收集目录下全部 .apk / .aab。 */
-export function collectArchives(dir) {
+function collectArchives(dir) {
   if (!existsSync(dir)) return []
   return readdirSync(dir)
     .filter((n) => /\.(apk|aab)$/i.test(n))
@@ -181,7 +181,7 @@ export function collectArchives(dir) {
  * @param {string|undefined} raw
  * @returns {string[]}
  */
-export function parseAllow(raw) {
+function parseAllow(raw) {
   if (!raw) return DEFAULT_ALLOW
   const parts = raw.split(',').map((s) => s.trim()).filter(Boolean)
   return parts.length ? parts : DEFAULT_ALLOW
@@ -441,17 +441,6 @@ function runSelfTest() {
   }
   console.log(`\nself-test: ${cases.length - bad}/${cases.length} 通过`)
   return bad === 0 ? 0 : 1
-}
-
-export const __test__ = {
-  extractAbis,
-  parseZipAbis,
-  validateAbis,
-  inspectApk,
-  collectArchives,
-  parseAllow,
-  DEFAULT_ALLOW,
-  buildTinyZip,
 }
 
 // AGENTS §22d：CLI 直跑与被 import 双形态必须隔离副作用，相对路径经 resolve 归一。

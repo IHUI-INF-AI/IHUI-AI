@@ -28,7 +28,7 @@ interface SetBreakpointsParams {
 
 export type StepType = 'next' | 'stepIn' | 'stepOut'
 
-export interface StoppedInfo {
+interface StoppedInfo {
   reason: string
   threadId?: number
   allThreadsStopped?: boolean
@@ -59,13 +59,6 @@ export interface DebugScope {
   [key: string]: unknown
 }
 
-export interface DebugSessionInfo {
-  sessionId: string
-  language: string
-  status: string
-  [key: string]: unknown
-}
-
 interface LaunchResult {
   sessionId: string
 }
@@ -76,7 +69,7 @@ interface BreakpointsResult {
 interface ContinueResult {
   stopped: StoppedInfo | null
 }
-export interface StepResult {
+interface StepResult {
   stopped: StoppedInfo | null
 }
 interface StackResult {
@@ -140,12 +133,6 @@ export function getStackTrace(sessionId: string): Promise<StackResult> {
 export function getScopes(sessionId: string, frameId: number): Promise<ScopesResult> {
   return apiOrThrow<ScopesResult>(
     `/api/debug/sessions/${encodeURIComponent(sessionId)}/scopes?frameId=${encodeURIComponent(frameId)}`,
-  )
-}
-
-export function getVariables(sessionId: string, frameId: number): Promise<VariablesResult> {
-  return apiOrThrow<VariablesResult>(
-    `/api/debug/sessions/${encodeURIComponent(sessionId)}/variables?frameId=${encodeURIComponent(frameId)}`,
   )
 }
 

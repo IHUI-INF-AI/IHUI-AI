@@ -16,7 +16,7 @@ export { api, selectClass }
 export type { AdminCategory as Category } from '@ihui/types'
 export type Channel = LiveChannel
 export type Lecturer = LiveLecturer
-export type ChannelsData = LiveChannelsData
+type ChannelsData = LiveChannelsData
 export type LiveStatistics = LiveStatsType
 
 export const PAGE_SIZE = 10 // admin 列表专用,小于全局 DEFAULT_PAGE_SIZE=20

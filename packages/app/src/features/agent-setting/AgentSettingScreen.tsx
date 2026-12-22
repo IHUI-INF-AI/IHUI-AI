@@ -22,7 +22,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button, buttonForeground, Switch } from '@ihui/ui-native'
 /** Agent 设置共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
-export type { AgentSettingScreenProps }
 
 export function AgentSettingScreen({
   t,

@@ -34,12 +34,7 @@ import { PageShell } from '../../components/PageShell'
 
 import { AppImage, cardSurface, Tappable } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
-export type {
-  KnowledgeEntryArticle,
-  KnowledgeEntryNavItem,
-  KnowledgeEntryReadingScreenProps,
-  KnowledgeEntryTocItem,
-}
+export type { KnowledgeEntryArticle, KnowledgeEntryNavItem }
 
 /**
  * 从 Markdown 正文里抽目录 —— 与 web `apps/web/src/lib/content.tsx:141` 的 extractToc 同口径:
@@ -48,7 +43,7 @@ export type {
  * RN 不做锚点跳转(无 `<a href="#id">`),所以这里**不产出 slug id**,只留 text + level;
  * web 的 id 只服务于 scroll 定位,搬过来就是死字段。
  */
-export function extractToc(content: string): KnowledgeEntryTocItem[] {
+function extractToc(content: string): KnowledgeEntryTocItem[] {
   const items: KnowledgeEntryTocItem[] = []
   for (const line of content.split('\n')) {
     const m = /^(#{2,3})\s+(.+?)\s*$/.exec(line)
@@ -160,11 +155,7 @@ export function KnowledgeEntryReadingScreen({
     >
       <ScrollView contentContainerStyle={styles.scroll}>
         {article.coverImage ? (
-          <AppImage
-            source={{ uri: article.coverImage }}
-            style={styles.cover}
-            resizeMode="cover"
-          />
+          <AppImage source={{ uri: article.coverImage }} style={styles.cover} resizeMode="cover" />
         ) : null}
         <Text style={styles.title}>{article.title}</Text>
         {article.summary ? <Text style={styles.summary}>{article.summary}</Text> : null}

@@ -29,7 +29,7 @@ import { findRepoRoot } from './lib/install-lock.mjs'
 
 const MAX_SAMPLES = 15
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   const wantJson = argv.includes('--json')
   const wantLinks = argv.includes('--links')
   const strict = argv.includes('--strict')

@@ -54,25 +54,16 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { maskCommentsAndStrings, scanSpans } from './lib/code-mask.mjs'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const SELF_SKIP = 'HUSKY_SKIP_TURN_ORDINAL_LOCK'
-export const SCAN_ROOT = 'apps/api/src/'
+const SELF_SKIP = 'HUSKY_SKIP_TURN_ORDINAL_LOCK'
+const SCAN_ROOT = 'apps/api/src/'
 const GIT_TIMEOUT = 120000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
+const readFace = makeFaceReader(GIT_TIMEOUT)
 
 /**
  * max 聚合的识别形态(本仓三处实测完全同形,宁窄不放宽):
@@ -101,7 +92,7 @@ const PREFIX_WINDOW = 120
  * 与 code-mask 各导出同源一台分词器(scanSpans),只是投影组合不同 —— 判据要读 SQL 模板形态,
  * 这格是既有四个投影都覆盖不了的(blankStrings 连插值一起抹、maskComments 不遮字符串体)。
  */
-export function maskCommentsKeepTemplates(src) {
+function maskCommentsKeepTemplates(src) {
   if (typeof src !== 'string') return ''
   const out = src.split('')
   const blank = (from, to) => {
@@ -121,7 +112,7 @@ export function maskCommentsKeepTemplates(src) {
  * 括号平衡切体树(视图A上扫):字符串/模板/注释已遮 ⇒ 剩下的大括号都是真代码。
  * 不平衡 ⇒ null(调用方折成 undetermined,不猜)。返回按 open 升序的体清单。
  */
-export function buildBodySpans(viewA) {
+function buildBodySpans(viewA) {
   const bodies = []
   const stack = []
   for (let i = 0; i < viewA.length; i++) {
@@ -138,7 +129,7 @@ export function buildBodySpans(viewA) {
 }
 
 /** 最深共同体:同时包含 a、b 两点的体里 open 最大(最内层)的那个;无 ⇒ null。 */
-export function deepestCommonBody(bodies, a, b) {
+function deepestCommonBody(bodies, a, b) {
   const lo = Math.min(a, b)
   const hi = Math.max(a, b)
   let best = null
@@ -153,7 +144,7 @@ export function deepestCommonBody(bodies, a, b) {
  * "是不是语句性块",也用于认 `db.transaction(async (tx) => {` 这种写在**体声明处**的事务
  * (事务包裹即同体串行,票面口径"显式 db.transaction"包含这一形)。
  */
-export function bodyPrefix(viewA, open) {
+function bodyPrefix(viewA, open) {
   const from = Math.max(0, open - PREFIX_WINDOW)
   let text = ''
   for (let i = from; i < open; i++) {
@@ -164,7 +155,7 @@ export function bodyPrefix(viewA, open) {
 }
 
 /** 语句性块判定:前缀含 `=>`/`function`,或最后一个词是块语句关键字。 */
-export function isBlockishBody(prefix) {
+function isBlockishBody(prefix) {
   if (prefix.includes('=>') || prefix.includes('function')) return true
   const words = prefix.match(/[A-Za-z_$][\w$]*/g)
   const last = words && words.length ? words[words.length - 1] : ''
@@ -172,7 +163,7 @@ export function isBlockishBody(prefix) {
 }
 
 /** 锁判定:体内有行锁 `.for(`,或体内/体声明前缀有显式 `db.transaction(`。 */
-export function hasLockInRange(viewA, prefix, body) {
+function hasLockInRange(viewA, prefix, body) {
   if (ROW_LOCK_RE.test(viewA.slice(body.open + 1, body.close))) return true
   if (TX_RE.test(viewA.slice(body.open + 1, body.close))) return true
   return TX_RE.test(prefix)
@@ -182,7 +173,7 @@ export function hasLockInRange(viewA, prefix, body) {
  * 纯判据核心(镜像测试主战场):对一个源文件判"同体分配点是否上锁"。
  * 退出 {maxPoints, insertPoints, pairs, reds, skipped:{noPair, fakeBody}, unbalanced}。
  */
-export function judgeSource(code) {
+function judgeSource(code) {
   const viewB = maskCommentsKeepTemplates(code)
   const viewA = maskCommentsAndStrings(code)
   const maxPoints = [...viewB.matchAll(MAX_AGG_RE)].map((m) => ({
@@ -234,16 +225,15 @@ export function judgeSource(code) {
   return out
 }
 
-export function inScanRoot(p) {
+function inScanRoot(p) {
   return p.startsWith(SCAN_ROOT)
 }
 
 /** 各面的文件清单与 blob 预取(head=ls-tree / staged=ls-files;取材一律 catBatch)。 */
-export const listFace = makeScopedFaceLister(GIT_TIMEOUT, inScanRoot)
-
+const listFace = makeScopedFaceLister(GIT_TIMEOUT, inScanRoot)
 
 /** 汇总判定:--staged 红 ⇒ 1;取不到 ⇒ 2;全量/工作树红只报数 ⇒ 0。 */
-export function decide({ perFile, undetermined, mode }) {
+function decide({ perFile, undetermined, mode }) {
   const reds = []
   const counts = { files: 0, maxPoints: 0, pairs: 0, noPair: 0, fakeBody: 0 }
   for (const [file, r] of perFile) {
@@ -258,7 +248,7 @@ export function decide({ perFile, undetermined, mode }) {
   return { exit, reds, undetermined, mode, counts }
 }
 
-export function analyze(root, face) {
+function analyze(root, face) {
   let effFace = face
   let fellBack = false
   let targets = null
@@ -516,4 +506,4 @@ export const __test__ = {
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-export const lineOf = lineNumberAt
+const lineOf = lineNumberAt

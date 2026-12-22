@@ -122,31 +122,31 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitBin } from './lib/gitdir.mjs'
 import { makeGitPathList, makeTrackedPaths } from './lib/git-paths.mjs'
-export { gitBin }
+
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const SKIP_ENV = 'HUSKY_SKIP_BRAND_MAIL_GUARD'
-export const BASELINE_REL = 'scripts/brand-email-channel-baseline.json'
+const SKIP_ENV = 'HUSKY_SKIP_BRAND_MAIL_GUARD'
+const BASELINE_REL = 'scripts/brand-email-channel-baseline.json'
 /** G1 自豁免前缀:本门脚本与其测试必然含违规字面量(判据正则/夹具),按文件名跳过。 */
-export const SELF_EXEMPT_PREFIX = 'check-brand-email-channel'
+const SELF_EXEMPT_PREFIX = 'check-brand-email-channel'
 /** 违规清单里每行最多展示的字符数。 */
-export const SNIPPET_CHARS = 110
+const SNIPPET_CHARS = 110
 /** R2 "同一发送上下文"窗口:命中行前 12 行 / 后 6 行(实测两处真实形态分别在 -3 / -8 行)。 */
-export const R2_WINDOW_BEFORE = 12
-export const R2_WINDOW_AFTER = 6
+const R2_WINDOW_BEFORE = 12
+const R2_WINDOW_AFTER = 6
 /** R2 端点识别:api.resend.com 之后多远内出现 /emails 算同一端点(host+path 分行形态)。 */
-export const R2_ENDPOINT_WINDOW_CHARS = 140
+const R2_ENDPOINT_WINDOW_CHARS = 140
 /** R3b 样式指纹与邮件版式标记的"同一处"窗口(行):相隔再远就不是同一段手抄版式。 */
-export const R3B_STYLE_WINDOW = 10
+const R3B_STYLE_WINDOW = 10
 /**
  * 品牌出口自身:它就是邮件版式/传输的唯一合法实现,判它"绕过品牌层"是语义倒置。
  * 实测(2026-09-24):纳入 apps/api/scripts/** 后唯一命中就是它的 R2 窗口假阳
  * (端点常量 :36 vs 带 html 的 payload :416-426),故按路径不判 R2/R3,并如实计数。
  */
-export const BRAND_EXIT_REL = 'apps/api/scripts/notify-deploy-failure.ts'
+const BRAND_EXIT_REL = 'apps/api/scripts/notify-deploy-failure.ts'
 /**
  * R4:bridge 出口唯一 URL(基础设施告警到人的唯一落点)。
  * 与 `scripts/render-alertmanager-config.mjs` 导出的同名常量**同源等值** —— 那里是渲染器的
@@ -154,7 +154,7 @@ export const BRAND_EXIT_REL = 'apps/api/scripts/notify-deploy-failure.ts'
  * git 二进制并被 `main()` 拉起文件 IO,把它拖进本门的每次判定既不必要也违反守门 80 的
  * "热路径 git 只读调用"取向。漂移由镜像测试断言两处字面量等值钉死,不靠人眼比对。
  */
-export const BRIDGE_URL = 'http://127.0.0.1:9096/alert'
+const BRIDGE_URL = 'http://127.0.0.1:9096/alert'
 /** R4 只对 Alertmanager 语境的配置类文件生效(见文件头"为什么不全仓扫 yml")。 */
 const AM_CONFIG_EXTS = new Set(['.yml', '.yaml', '.tmpl'])
 
@@ -242,7 +242,7 @@ const gitPathList = makeGitPathList(git)
  * + workflows 根层 *.yml + **Alertmanager 语境的配置类文件**(R4,见 isAlertmanagerSurfacePath)。
  * 2026-09-24 扩面(monitoring/** 与 .cjs/.mts)与同日 R4 扩面(.yml/.yaml/.tmpl 限 AM 语境)的理由见文件头。
  */
-export function isScannedPath(rel) {
+function isScannedPath(rel) {
   const norm = String(rel || '').replace(/\\/g, '/')
   const ext = norm.slice(norm.lastIndexOf('.'))
   if (norm.startsWith('.github/workflows/')) {
@@ -269,7 +269,7 @@ export function isScannedPath(rel) {
  * 对它都不适用;而 R3a「有发信动作却通篇不引用品牌层」会把「只 verify 不发信」的试测
  * 端点判红。R5 判的是 From 身份,与服务层高度相关且误报面最小。
  */
-export function isServiceLayerPath(rel) {
+function isServiceLayerPath(rel) {
   return String(rel || '')
     .replace(/\\/g, '/')
     .startsWith('apps/api/src/services/')
@@ -283,7 +283,7 @@ export function isServiceLayerPath(rel) {
  * receiver 名与 AM 邮件面无关,全仓扫 yml 必产大面积假阳(实测根 docker-compose.yml 的
  * 历史注释里就写着 `dingtalk-webhook/feishu-webhook`)。
  */
-export function isAlertmanagerSurfacePath(rel) {
+function isAlertmanagerSurfacePath(rel) {
   const norm = String(rel || '').replace(/\\/g, '/')
   const base = norm.slice(norm.lastIndexOf('/') + 1)
   const dot = base.lastIndexOf('.')
@@ -293,12 +293,12 @@ export function isAlertmanagerSurfacePath(rel) {
 }
 
 /** 品牌出口自身不判 R2/R3(它**就是**品牌层;见 BRAND_EXIT_REL 注释),但如实计数。 */
-export function isBrandExitScript(rel) {
+function isBrandExitScript(rel) {
   return String(rel || '').replace(/\\/g, '/') === BRAND_EXIT_REL
 }
 
 /** G1 自豁免:本门脚本与其测试文件必然含字面量,按文件名前缀跳过。 */
-export function isSelfExempt(rel) {
+function isSelfExempt(rel) {
   const norm = String(rel || '').replace(/\\/g, '/')
   const name = norm.slice(norm.lastIndexOf('/') + 1)
   return name.startsWith(SELF_EXEMPT_PREFIX)
@@ -321,7 +321,7 @@ function isCommentLine(line, lang) {
 }
 
 /** 豁免标记识别:命中行本身或紧邻上行为 `brand-mail-exempt:` 注释即豁免。 */
-export function isExemptAt(lines, idx) {
+function isExemptAt(lines, idx) {
   if (EXEMPT_RE.test(String(lines[idx] ?? ''))) return true
   if (idx > 0 && EXEMPT_RE.test(String(lines[idx - 1] ?? ''))) return true
   return false
@@ -331,7 +331,7 @@ export function isExemptAt(lines, idx) {
  * R1 前置:PS 单条调用语句抽取器。找到每个 `Send-MailMessage`,按反引号续行把逻辑语句
  * 合并成一条(返回 1 基 startLine / endLine / text),供逐条判 `-BodyAsHtml`。
  */
-export function extractSendMailStatements(lines) {
+function extractSendMailStatements(lines) {
   const out = []
   const lang = 'ps'
   for (let i = 0; i < lines.length; i += 1) {
@@ -356,7 +356,7 @@ export function extractSendMailStatements(lines) {
  * host+path 分行两种形态);只有裸域名(连通性探测/文档提及)不判。
  * 返回 [{ line(1 基), idx }]。
  */
-export function findResendEndpointHits(text) {
+function findResendEndpointHits(text) {
   const hits = []
   const s = String(text ?? '')
   RESEND_HOST_RE.lastIndex = 0
@@ -379,7 +379,7 @@ export function findResendEndpointHits(text) {
  * html 字段。刻意只看窗口 —— 窗口外孤立的 `html`(注释、无关字符串)不构成豁免,
  * 否则任何文件里一句 `// html` 就能赦掉纯文本直发。
  */
-export function sendContextHasHtmlField(lines, hitLineIdx0) {
+function sendContextHasHtmlField(lines, hitLineIdx0) {
   const from = Math.max(0, hitLineIdx0 - R2_WINDOW_BEFORE)
   const to = Math.min(lines.length - 1, hitLineIdx0 + R2_WINDOW_AFTER)
   return HTML_FIELD_RE.test(lines.slice(from, to + 1).join('\n'))
@@ -393,7 +393,7 @@ export function sendContextHasHtmlField(lines, hitLineIdx0) {
  * 只取首个命中(每文件至多一条,与 R3a 同形)。③ 的距离要求就是防误报的关键:
  * 三条守门脚本各自带 `<table`、`border-radius:`、`<td` 夹具,但既不同处也不同在邮件语境。
  */
-export function findLayoutCopyHits(lines, lang = 'js') {
+function findLayoutCopyHits(lines, lang = 'js') {
   const arr = Array.isArray(lines) ? lines : String(lines ?? '').split(/\r?\n/)
   const code = arr.map((l) => (isCommentLine(String(l), lang) ? '' : String(l)))
   if (!code.some((l) => MAIL_CONTEXT_RE.test(l))) return []
@@ -425,7 +425,7 @@ function yamlScalar(raw) {
  * 三条子判据(R4a 原生邮件面 / R4b IM 中转 receiver / R4c 非 bridge 出口)逐行独立命中,
  * 每处命中各一条,便于人一眼定位到**哪一行**要改。
  */
-export function scanAlertmanagerSurface(lines) {
+function scanAlertmanagerSurface(lines) {
   const arr = Array.isArray(lines) ? lines : String(lines ?? '').split(/\r?\n/)
   const hits = []
   let commentLiterals = 0
@@ -484,7 +484,7 @@ export function scanAlertmanagerSurface(lines) {
  * 已品牌化的文件一条不报 —— 这正是「宁漏不误报」的取舍:逐个表达式判定在简写属性
  * (`from,`)与间接赋值(`const from = resolve...`)面前必然失真。
  */
-export function judgeFromIdentity(rel, lines, lang, stats = newStats()) {
+function judgeFromIdentity(rel, lines, lang, stats = newStats()) {
   const violations = []
   const norm = String(rel || '').replace(/\\/g, '/')
   // 只在**代码行**上取证:注释里讲「旧实现曾直连 api.resend.com」的说明不该让整个文件
@@ -517,7 +517,7 @@ export function judgeFromIdentity(rel, lines, lang, stats = newStats()) {
  * 单文件判定(纯函数)。stats 如实累计:judged / selfExempt / brandExitSkipped / exempted /
  * resendNonEmails。返回 violations:[{ path, rule, line, snippet }]。
  */
-export function judgeText(rel, text, stats = newStats()) {
+function judgeText(rel, text, stats = newStats()) {
   const violations = []
   const norm = String(rel || '').replace(/\\/g, '/')
   if (isSelfExempt(norm)) {
@@ -623,7 +623,7 @@ export function judgeText(rel, text, stats = newStats()) {
   return { violations, stats }
 }
 
-export function newStats() {
+function newStats() {
   return {
     judged: 0,
     selfExempt: 0,
@@ -640,7 +640,7 @@ export function newStats() {
 // ══════════════ 基线棘轮(只减不增) ══════════════
 
 /** 基线缺失 → 空基线(照常判定,不静默放行);JSON 损坏 → 抛错由入口转 exit 2。 */
-export function parseBaseline(jsonText) {
+function parseBaseline(jsonText) {
   const parsed = JSON.parse(jsonText)
   const counts = parsed && typeof parsed.counts === 'object' && parsed.counts !== null ? parsed.counts : {}
   const out = {}
@@ -653,7 +653,7 @@ export function parseBaseline(jsonText) {
  * 超出 → 只把超出部分判红(按行号升序,基线额度放行靠前的)。
  * 基线里实发归零的 key → 记入 shrink 提示(提醒下调基线,不判红)。
  */
-export function applyBaseline(violations, baselineCounts, stats) {
+function applyBaseline(violations, baselineCounts, stats) {
   const byKey = new Map()
   for (const v of violations) {
     const key = `${v.path}#${v.rule}`
@@ -689,7 +689,7 @@ const RULE_LABEL = {
   R4: 'R4 告警接收面越界(Alertmanager 原生邮件 / IM 中转 receiver / 非 bridge 出口)',
 }
 
-export function render(modeLabel, totalPaths, fresh, stats) {
+function render(modeLabel, totalPaths, fresh, stats) {
   const lines = [
     `📧 品牌邮件通道对账(${modeLabel}):判定 ${stats.judged} 个在范围文件(候选 ${totalPaths} 个路径)`,
   ]
@@ -739,13 +739,13 @@ export function render(modeLabel, totalPaths, fresh, stats) {
 // ══════════════ 取材(三种模式的候选清单) ══════════════
 
 /** 暂存区路径(A/C/M/R/D/T/U);删除态无内容由 readIndexBlob 兜底返回 null。 */
-export function stagedPaths(repoRoot) {
+function stagedPaths(repoRoot) {
   return gitPathList(['-C', repoRoot, 'diff', '--cached', '--name-only', '--diff-filter=ACMRTUD', '-z'])
     .split('\0')
     .filter(Boolean)
 }
 
-export const trackedPaths = makeTrackedPaths(gitPathList)
+const trackedPaths = makeTrackedPaths(gitPathList)
 
 function readIndexBlob(repoRoot, rel) {
   try {
@@ -781,7 +781,7 @@ function readBaselineCounts(repoRoot) {
  * staged 模式:候选 = 暂存集 ∩ 范围;暂存集为空或取不到 → 退化全量(守门 70 教训,
  * 防"空暂存恒绿")。
  */
-export function audit(repoRoot, { staged = false, baseline } = {}) {
+function audit(repoRoot, { staged = false, baseline } = {}) {
   const stats = newStats()
   const { counts: baseCounts, exists: baselineExists } =
     baseline !== undefined ? { counts: baseline, exists: true } : readBaselineCounts(repoRoot)
@@ -1473,7 +1473,6 @@ async function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isDirectRun) requireWorktreeFace()
-
 
 if (isDirectRun) {
   main()

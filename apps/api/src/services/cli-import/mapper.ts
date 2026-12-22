@@ -8,7 +8,6 @@ import {
   CLI_MULTI_APP_TYPES,
   type CliApiFormat,
   type CliAppType,
-  type CliConfigSource,
   type ImportedProvider,
 } from '@ihui/types'
 
@@ -135,16 +134,5 @@ export function generatePreviewId(): string {
  * 推断源工具版本(用于 cli_provider_imports.source_version)。
  * 这里是占位实现,具体版本号由各 parser 内部从配置文件中读取(如 cc-switch settings 表的 schemaVersion)。
  */
-export function inferSourceVersion(source: CliConfigSource, raw?: unknown): string | undefined {
-  if (!raw) return undefined
-  if (source === 'cc-switch') {
-    const r = raw as { schemaVersion?: number; version?: string }
-    return r.version ?? (r.schemaVersion ? `v3.x (schema ${r.schemaVersion})` : undefined)
-  }
-  if (source === 'codex++') {
-    const r = raw as { appVersion?: string; version?: string }
-    return r.appVersion ?? r.version
-  }
-  return undefined
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

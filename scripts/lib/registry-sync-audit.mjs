@@ -19,18 +19,18 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
-export const REGISTRY_SYNC_INTERVAL_MS = Number(
+const REGISTRY_SYNC_INTERVAL_MS = Number(
   process.env.IHUI_REGISTRY_SYNC_INTERVAL_MS || 30 * 60 * 1000,
 )
-export const REGISTRY_SYNC_TIMEOUT_MS = 95_000 // 尺子内 psql 60s + 进程起停余量(守门 80 同族)
+const REGISTRY_SYNC_TIMEOUT_MS = 95_000 // 尺子内 psql 60s + 进程起停余量(守门 80 同族)
 
 /** 节流纯函数:取不到 tick ⇒ 该跑(与 publicProbeDue 同一条底线)。 */
-export function registrySyncHealthDue(nowMs, tickMs, intervalMs = REGISTRY_SYNC_INTERVAL_MS) {
+function registrySyncHealthDue(nowMs, tickMs, intervalMs = REGISTRY_SYNC_INTERVAL_MS) {
   if (!Number.isFinite(tickMs)) return true
   return nowMs - tickMs >= intervalMs
 }
 
-export function parseSyncHealthVerdict(stdout) {
+function parseSyncHealthVerdict(stdout) {
   const lines = String(stdout ?? '')
     .split(/[\r\n]+/)
     .map((s) => s.trim())

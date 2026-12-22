@@ -41,7 +41,7 @@ function rel(abs) {
 }
 
 /** 窗格通道的三态:自带 ForPane / 被某个带 ForPane 的注册表 import / 没有 */
-export function judgePaneChannel({ ownText, registrySpecs }) {
+function judgePaneChannel({ ownText, registrySpecs }) {
   if (
     /ForPane\s*\(/.test(ownText) ||
     /paneStores|createPaneStore|getChatStoreForPane/.test(ownText)
@@ -51,14 +51,14 @@ export function judgePaneChannel({ ownText, registrySpecs }) {
 }
 
 /** 归属代理:状态形状里有没有按会话/消息的键。这不是判据,是"该不该人读"的分流器 */
-export function judgeOwnership(text) {
+function judgeOwnership(text) {
   const keyed = /byConversation|Record<\s*string\s*,/.test(text) && /conversationId/.test(text)
   const perMsg = /messageId/.test(text)
   if (keyed) return perMsg ? 'conversation+message-keyed' : 'conversation-keyed'
   return 'global'
 }
 
-export function collect({ depth = 4 } = {}) {
+function collect({ depth = 4 } = {}) {
   if (!existsSync(WEB_SRC)) return { ok: false, reason: `取材失败:${WEB_SRC} 不在` }
   const registryOwners = new Map()
   for (const name of readdirSync(path.join(WEB_SRC, 'stores'))) {

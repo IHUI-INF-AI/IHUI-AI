@@ -38,7 +38,7 @@ import {
 import { SIM_THRESHOLD, jaccard, tokenize, stripState } from './live-doc-similarity.mjs'
 import { classifyMarkerTriples } from './conflict-marker-triples.mjs'
 import { subtractSuppressed } from './ledger-move-aware.mjs'
-import { dedupeByFingerprint, dedupeGroups, uniqueNotes, selfIdOf, noteSegments } from './dedupe-ledger.mjs'
+import { dedupeGroups, uniqueNotes, selfIdOf, noteSegments } from './dedupe-ledger.mjs'
 import { extractTaskFingerprint } from '../check-plan-task-duplicates.mjs'
 import { declaredRows, rowStateOf, titleFpOf } from '../scrub-declared-removals.mjs'
 import { archiveDropCaps } from './live-doc-archive-drops.mjs'
@@ -55,7 +55,6 @@ export const counter = (s) => {
   for (const l of s.split('\n')) m.set(l, (m.get(l) || 0) + 1)
   return m
 }
-
 
 /**
  * 一侧相对基底**新增**的行(字符行 multiset),扣掉另一侧对同名基底行的显式删除后,
@@ -149,7 +148,9 @@ export function planStateRegressions(mergedText, sideTexts, accepted = null, not
       // 声明式放行只适用于"并集天然放大"那三维(见函数头注的成因)。放行了也必须把两个数
       // 与理由一起交出去 —— 调用方要把它写进合并提交信息;静默跳过就是拆门。
       if (acceptedDims.has(k)) {
-        out.accepted.push(`${label} 各侧最多 ${worst} → 归并 ${m[k]}(已声明放行:${acceptedDims.get(k)})`)
+        out.accepted.push(
+          `${label} 各侧最多 ${worst} → 归并 ${m[k]}(已声明放行:${acceptedDims.get(k)})`,
+        )
         continue
       }
       out.push(`${label} 各侧最多 ${worst},归并结果 ${m[k]}`)
@@ -163,12 +164,14 @@ export function planStateRegressions(mergedText, sideTexts, accepted = null, not
     (r) => !seenMalformed.has(String(r.raw).trim().slice(0, 90)),
   )
   for (const r of newMal.slice(0, 12)) out.push(`F9b 归并新增畸形登记号 ${malformedLine(r)}`)
-  if (newMal.length > 12) out.push(`F9b … 其余 ${newMal.length - 12} 行畸形号见 --json 的 malformedRows`)
+  if (newMal.length > 12)
+    out.push(`F9b … 其余 ${newMal.length - 12} 行畸形号见 --json 的 malformedRows`)
   // F9:两侧都不撞、归并结果才撞的键
   const seenColl = new Set(sA.flatMap((a) => (a.collisions ?? []).map((g) => g.key)))
   const newColl = (mA.collisions ?? []).filter((g) => !seenColl.has(g.key))
   for (const g of newColl.slice(0, 12)) out.push(`F9 归并新增撞号组 ${f9GroupLine(g)}`)
-  if (newColl.length > 12) out.push(`F9 … 其余 ${newColl.length - 12} 组新增撞号见 --json 的 collisions`)
+  if (newColl.length > 12)
+    out.push(`F9 … 其余 ${newColl.length - 12} 组新增撞号见 --json 的 collisions`)
   /**
    * F5 方向与前四条相反:注记**少**了才坏。这一条正是本会话被咬两次的形状的落地闸 ——
    * 活文档按"每行重数 = max(两侧)"归并时,已落账的行会连同它的注记一起被未落账形态顶掉,
@@ -326,7 +329,7 @@ export function planStateRegressions(mergedText, sideTexts, accepted = null, not
         let pair = ledgerPair
         if (!pair) {
           const fp = extractTaskFingerprint(l)
-          const kept = fp ? keptByFp.get(fp) ?? null : null
+          const kept = fp ? (keptByFp.get(fp) ?? null) : null
           if (kept !== null && kept !== l) pair = { dropped: l, kept }
         }
         /**
@@ -343,7 +346,9 @@ export function planStateRegressions(mergedText, sideTexts, accepted = null, not
                 ? Math.min(rest, ledgerPair.droppedCopies * occ)
                 : rest
             byFold += cap
-            foldCredited.push(`折 ${cap} 份 → 去向行 ${String(att.kept).slice(0, 60)} ← ${l.slice(0, 80)}`)
+            foldCredited.push(
+              `折 ${cap} 份 → 去向行 ${String(att.kept).slice(0, 60)} ← ${l.slice(0, 80)}`,
+            )
             rest -= cap
           } else {
             foldUnattested.push(`${att.status}(${att.reason}):: ${l.slice(0, 60)}`)
@@ -683,7 +688,15 @@ export function markerTripleRecallCaps(oursText, theirsText) {
  * 一道与内容无关的红:`PROJECT_PLAN.md 未存活行:`(冒号后面什么都没有)。这一型是被搬运感知照出来的:
  * 拦掉已归档正文之后,补回的最后一批里第一次出现了空行。
  */
-export function liveDocExpectedCounts(oursText, theirsText, baseText = null, suppress = null, report = null, declaredOverride = null, archivedOverride = null) {
+export function liveDocExpectedCounts(
+  oursText,
+  theirsText,
+  baseText = null,
+  suppress = null,
+  report = null,
+  declaredOverride = null,
+  archivedOverride = null,
+) {
   const co = counter(oursText)
   const ct = subtractSuppressed(counter(theirsText), suppress)
   const cb = baseText === null ? new Map() : counter(baseText)
@@ -974,7 +987,7 @@ export function declaredDropCaps(oursText, declared = null) {
 
 /** 坏行归因用的机械包含判断:编号在原文里必须是**独立出现**的(前后不接字母/数字),
  *  否则 `G-7` 会把 `G-77` 的原文也算命中。这不是判据,只是字符串边界。 */
-export function rawMentionsId(raw, id) {
+function rawMentionsId(raw, id) {
   let i = raw.indexOf(id)
   while (i >= 0) {
     const before = i === 0 ? '' : raw[i - 1]
@@ -1043,13 +1056,17 @@ export function declaredFamilyCaps(oursText, want, declared = null) {
     try {
       d = declaredRows(ROOT)
     } catch (e) {
-      readError = String(e?.message ?? e).split('\n')[0].slice(0, 160)
+      readError = String(e?.message ?? e)
+        .split('\n')[0]
+        .slice(0, 160)
       d = { set: new Set(), dropTitleFps: new Set(), malformedLines: [], filesSeen: 0 }
     }
   }
   const set = d instanceof Set ? d : d?.set instanceof Set ? d.set : new Set()
-  const dropFps = d instanceof Set ? new Set() : d?.dropTitleFps instanceof Set ? d.dropTitleFps : new Set()
-  const malformedLines = d instanceof Set ? [] : Array.isArray(d?.malformedLines) ? d.malformedLines : []
+  const dropFps =
+    d instanceof Set ? new Set() : d?.dropTitleFps instanceof Set ? d.dropTitleFps : new Set()
+  const malformedLines =
+    d instanceof Set ? [] : Array.isArray(d?.malformedLines) ? d.malformedLines : []
   const filesSeen = d instanceof Set ? null : typeof d?.filesSeen === 'number' ? d.filesSeen : null
   // 台账族:指纹优先;解不开主键与指纹的台账行不参与本维(逐字维照常兜它们)。
   // 索引存**原文数组**而不是裸 Set:扣行时要逐条出示凭据(哪条记录),只留一个布尔就答不出。
@@ -1089,7 +1106,8 @@ export function declaredFamilyCaps(oursText, want, declared = null) {
   }
   // C. 整台账读不到的那一档(缺失/抛):只在这一档里把"未判定"铺到全部登记行候选。
   const blind = readError !== null || filesSeen === 0
-  const blindWhy = readError !== null ? `摘除台账现读失败(${readError})` : '摘除台账两份文件都不在位'
+  const blindWhy =
+    readError !== null ? `摘除台账现读失败(${readError})` : '摘除台账两份文件都不在位'
   for (const [l] of want) {
     if (l === '') continue // 空行不参与:与 liveDocExpectedCounts 同一条规矩
     if ((co.get(l) || 0) > 0) continue // 本侧逐字持有 ⇒ 不是补回候选
@@ -1123,7 +1141,10 @@ export function declaredFamilyCaps(oursText, want, declared = null) {
     if (malformedLines.length > 0 && ck) {
       const id = keyOfRow(l)
       if (id && malformedLines.some((raw) => rawMentionsId(raw, id))) {
-        undetermined.set(l, `台账含 ${malformedLines.length} 行不可解且原文独立含编号 ${id} ⇒ 无法排除该族的摘除声明,未判定不回补`)
+        undetermined.set(
+          l,
+          `台账含 ${malformedLines.length} 行不可解且原文独立含编号 ${id} ⇒ 无法排除该族的摘除声明,未判定不回补`,
+        )
       }
     }
   }
@@ -1228,7 +1249,12 @@ export function foldLedgerOf(beforeText, afterText, keptOf = null) {
       // 指纹算不出 ⇒ 无从配对。不猜、不回落"就当它活着"(§0.3):登记 kept:null 交自证侧点名。
       if (fp) kept = keptByFp.get(fp) ?? null
     }
-    pairs.push({ dropped: l, droppedCopies: n, kept, keptCopies: kept === null ? 0 : ca.get(kept) || 0 })
+    pairs.push({
+      dropped: l,
+      droppedCopies: n,
+      kept,
+      keptCopies: kept === null ? 0 : ca.get(kept) || 0,
+    })
   }
   return { foldedAway, foldedIn, pairs }
 }
@@ -1279,7 +1305,11 @@ export function attestFoldPair(pair, m) {
     const sameFp = !!fpDropped && extractTaskFingerprint(kept) === fpDropped
     const sameKey = !!keyDropped && keyOfRow(kept) === keyDropped
     if (!sameFp && !sameKey)
-      return { status: 'lost', kept, reason: '去向行与被折行不是同一件事(指纹与主键都不等)⇒ 这是一次真删除,不是折叠' }
+      return {
+        status: 'lost',
+        kept,
+        reason: '去向行与被折行不是同一件事(指纹与主键都不等)⇒ 这是一次真删除,不是折叠',
+      }
     const lostNotes = uniqueNotes(dropped, kept)
     if (lostNotes)
       return {
@@ -1320,11 +1350,13 @@ export function attestFoldPair(pair, m) {
  */
 export function supersedeProof(declared, dropped, m) {
   const why = String(declared?.why ?? '').trim()
-  if (why === '') return { status: 'lost', kept: null, reason: '声明没写原因(无原因放行 = 没有判据)' }
+  if (why === '')
+    return { status: 'lost', kept: null, reason: '声明没写原因(无原因放行 = 没有判据)' }
   const kept = typeof declared?.kept === 'string' ? declared.kept : ''
   if (kept.trim() === '')
     return { status: 'undetermined', kept: null, reason: '声明没给"该语义现在住在合并稿哪一行"' }
-  if (kept === dropped) return { status: 'lost', kept, reason: '自取代(去向行就是被取代行)⇒ 空调用' }
+  if (kept === dropped)
+    return { status: 'lost', kept, reason: '自取代(去向行就是被取代行)⇒ 空调用' }
   return attestFoldPair({ dropped, kept }, m)
 }
 
@@ -1369,8 +1401,26 @@ export function foldDedupe(text, baseLines = null, oursLines = null, picks = nul
  *
  * 文本形状与拆分前逐字一致:`pre` 就是"未折叠的行 union 产物",`text` 就是"折叠后的产物"。
  */
-export function unionLinesCore(oursText, theirsText, baseText, suppress, dedupeTasks, foldPicks = null, report = null, declaredOverride = null, archivedOverride = null) {
-  const want = liveDocExpectedCounts(oursText, theirsText, baseText, suppress, report, declaredOverride, archivedOverride)
+export function unionLinesCore(
+  oursText,
+  theirsText,
+  baseText,
+  suppress,
+  dedupeTasks,
+  foldPicks = null,
+  report = null,
+  declaredOverride = null,
+  archivedOverride = null,
+) {
+  const want = liveDocExpectedCounts(
+    oursText,
+    theirsText,
+    baseText,
+    suppress,
+    report,
+    declaredOverride,
+    archivedOverride,
+  )
   // 脊柱裁剪:期望表已按改写折叠下调过的行,这里必须真把多出来的份数从本侧脊柱里去掉,
   // 否则"折叠"只存在于断言侧而产出面仍是双份 —— 那等于 F9 判据看不见、落地闸却对着一个不存在的数红。
   const remove = new Map()
@@ -1446,7 +1496,6 @@ export function unionLines(oursText, theirsText, baseText = null, suppress = nul
     opts && Object.prototype.hasOwnProperty.call(opts, 'archived') ? opts.archived : null,
   ).text
 }
-
 
 /** 活文档路径的"因指针有意少带"计数(与 `lostAddedLines` 同一个形状,但那里按两侧抵扣;
  *  活文档走 `verifyUnion` 的 LIVE_DOCS 环,不经过那两个分支 —— 少带必须在**这条路径**上也被点名,

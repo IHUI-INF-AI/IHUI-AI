@@ -55,9 +55,13 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这五处易错点各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined } from './lib/face-reader.mjs'
 import { makeReadFaceInputs } from './lib/face-inputs.mjs'
-export const readFaceInputs = makeReadFaceInputs(inputRels, () => REQUIRED_RELS, () => FACE_TXT)
+export const readFaceInputs = makeReadFaceInputs(
+  inputRels,
+  () => REQUIRED_RELS,
+  () => FACE_TXT,
+)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const LANGS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
@@ -71,7 +75,7 @@ const TARO_BUNDLE_REL = 'apps/miniapp-taro/src/i18n/generated/remote-locales.gen
 const REQUIRED_RELS = [TOOL_DISPLAY_REL, MCP_ACTIVITY_REL, TARO_GEN_SCRIPT_REL, TARO_BUNDLE_REL]
 
 /** 语言包候选:shared × 5 + 各端 × 5(端清单与守门 74 同口径,api 不产界面文案故不在列) */
-export function messageRels(langs = LANGS, ends = END_DIRS) {
+function messageRels(langs = LANGS, ends = END_DIRS) {
   const out = []
   for (const lang of langs) out.push(`packages/i18n/messages/shared/${lang}.json`)
   for (const lang of langs)
@@ -129,7 +133,7 @@ export function mergeMessages(base, override) {
  * 与旧 `readJson(resolve(ROOT, path))` 的 try/catch **同语义**:该面上没有这个路径、或内容不是
  * 合法 JSON ⇒ `{}`(即"这一端没有 override")。两者都按 kind 计数进结论行,绝不静默。
  */
-export function parsePack(text) {
+function parsePack(text) {
   if (text === null || text === undefined) return { pack: {}, why: 'absent' }
   try {
     return { pack: JSON.parse(text), why: null }

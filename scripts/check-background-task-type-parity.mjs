@@ -55,17 +55,17 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const ROOT_DEFAULT = join(fileURLToPath(import.meta.url), '..', '..')
 const args = process.argv.slice(2)
 
-export const PY_EXECUTORS = 'apps/ai-service/app/services/task_executors.py'
-export const PY_BACKGROUND = 'apps/ai-service/app/services/background_tasks.py'
+const PY_EXECUTORS = 'apps/ai-service/app/services/task_executors.py'
+const PY_BACKGROUND = 'apps/ai-service/app/services/background_tasks.py'
 export const PY_MCP = 'apps/ai-service/app/services/mcp_server.py'
-export const PY_DAG_SCHED = 'apps/ai-service/app/services/dag_scheduler.py'
-export const PY_DAG_API = 'apps/ai-service/app/api/dag.py'
+const PY_DAG_SCHED = 'apps/ai-service/app/services/dag_scheduler.py'
+const PY_DAG_API = 'apps/ai-service/app/api/dag.py'
 const INPUTS = [PY_EXECUTORS, PY_BACKGROUND, PY_MCP, PY_DAG_SCHED, PY_DAG_API]
 
 /**
@@ -79,13 +79,13 @@ const INPUTS = [PY_EXECUTORS, PY_BACKGROUND, PY_MCP, PY_DAG_SCHED, PY_DAG_API]
  *   ① 实现面 8 类全部可达(工具面 / DAG 面 / HTTP 面三条入口共用同一分派出口);
  *   ② mcp_server 不再自带白名单字典;③ schema 描述文字改为派生形态。
  */
-export const EXPECTED_UNWIRED_IN_MCP_SERVER = Object.freeze([])
+const EXPECTED_UNWIRED_IN_MCP_SERVER = Object.freeze([])
 
 // ---------------------------------------------------------------------------
 // 遮噪:剥行注释 + 剥三引号串(等长,行号不变);单行字符串原样保留
 // ---------------------------------------------------------------------------
 
-export function maskPyNoise(src) {
+function maskPyNoise(src) {
   const out = src.split('')
   const n = src.length
   let i = 0
@@ -154,7 +154,7 @@ function splitSpecs(src) {
   return marks.map((start, i) => src.slice(start, marks[i + 1] ?? src.length))
 }
 
-export function parseRegistryTypes(rawSrc) {
+function parseRegistryTypes(rawSrc) {
   const src = maskPyNoise(rawSrc)
   const specs = splitSpecs(src)
   const found = []
@@ -178,7 +178,7 @@ export function parseRegistryTypes(rawSrc) {
   }
 }
 
-export function parseAdvertised(rawSrc) {
+function parseAdvertised(rawSrc) {
   const src = maskPyNoise(rawSrc)
   const m = ADVERTISED.exec(src)
   if (m) return { kind: 'own-whitelist', keys: tupleMembers(m[1]) }
@@ -208,7 +208,7 @@ export function parseAdvertised(rawSrc) {
 /** 判据单元:派生出口的调用形态(§22c 由 __test__ 交给镜像测试,禁止测试再抄一份)。 */
 const BG_TASK_TYPES_PROSE_CALL_RE = /\b_bg_task_types_prose\s*\(/
 
-export function parseProseWhitelist(rawMcp) {
+function parseProseWhitelist(rawMcp) {
   const src = maskPyNoise(rawMcp)
   const start = src.indexOf('name="run_in_background"')
   if (start < 0) return { found: false, tokens: [], derived: false, derivesUnproven: false }
@@ -233,7 +233,7 @@ export function parseProseWhitelist(rawMcp) {
   }
 }
 
-export function parseDispatchSurface(rawBg) {
+function parseDispatchSurface(rawBg) {
   const src = maskPyNoise(rawBg)
   return {
     importsRegistry: /from\s+\.task_executors\s+import[\s\S]{0,600}?\bget_spec\b/.test(src),
@@ -244,7 +244,7 @@ export function parseDispatchSurface(rawBg) {
 }
 
 /** 只看 `async def _default_executor` 函数体:Return 字面量里是否还有 echo。 */
-export function parseDagWiring(rawSched, rawApi) {
+function parseDagWiring(rawSched, rawApi) {
   const sched = maskPyNoise(rawSched)
   const api = maskPyNoise(rawApi)
   const fn = /async def _default_executor\([\s\S]*?\n(?=\S)/.exec(sched)
@@ -266,7 +266,7 @@ export function parseDagWiring(rawSched, rawApi) {
 // 判据(纯函数:四个方向都能用构造面证明,不依赖仓库瞬时状态)
 // ---------------------------------------------------------------------------
 
-export function judge(inputs, ledger = EXPECTED_UNWIRED_IN_MCP_SERVER) {
+function judge(inputs, ledger = EXPECTED_UNWIRED_IN_MCP_SERVER) {
   const violations = []
   const notes = []
   const reg = parseRegistryTypes(inputs[PY_EXECUTORS])
@@ -405,9 +405,9 @@ export function judge(inputs, ledger = EXPECTED_UNWIRED_IN_MCP_SERVER) {
 // 取材(面 = HEAD / 索引 / 工作树;同面同轮读满)
 // ---------------------------------------------------------------------------
 
-export const pickFace = faceFromArgvOf
+const pickFace = faceFromArgvOf
 
-export function readInputs(root, face) {
+function readInputs(root, face) {
   const out = {}
   if (face === 'worktree') {
     for (const rel of INPUTS) {
@@ -435,10 +435,10 @@ export function readInputs(root, face) {
 // 构造面夹具(每个判据方向各一对正反例)
 // ---------------------------------------------------------------------------
 
-export const FIXTURE_LEDGER = ['alpha', 'beta']
+const FIXTURE_LEDGER = ['alpha', 'beta']
 
 /** 广告面字面量形态(半接线:handler 自带只有 echo 的白名单)。 */
-export const FIXTURE_MCP_HALF_WIRED = [
+const FIXTURE_MCP_HALF_WIRED = [
   '_BG_TASK_IMPLS: dict[str, Callable[[dict[str, Any]], Awaitable[Any]]] = {',
   '    "echo": _bg_impl_echo,',
   '}',
@@ -460,7 +460,7 @@ export const FIXTURE_MCP_HALF_WIRED = [
  * 派生出口必须真的读那个别名 —— 只挂个像样的函数名不算(见 parseProseWhitelist 的
  * `derivesUnproven`)。
  */
-export const FIXTURE_MCP_DELEGATED = [
+const FIXTURE_MCP_DELEGATED = [
   'def _bg_task_types_prose() -> str:',
   '    from .background_tasks import RUN_IN_BACKGROUND_TASK_TYPES',
   '',
@@ -485,12 +485,12 @@ export const FIXTURE_MCP_DELEGATED = [
 ].join('\n')
 
 /** 派生出口名不副实(fixture 用:函数体写死,没读注册表)。 */
-export const FIXTURE_MCP_FAKE_DERIVED = FIXTURE_MCP_DELEGATED.replace(
+const FIXTURE_MCP_FAKE_DERIVED = FIXTURE_MCP_DELEGATED.replace(
   '    from .background_tasks import RUN_IN_BACKGROUND_TASK_TYPES\n\n    return "/".join(RUN_IN_BACKGROUND_TASK_TYPES)',
   '    return "alpha/beta/echo"',
 )
 
-export function fixtureBase() {
+function fixtureBase() {
   return {
     [PY_EXECUTORS]: [
       'IMPLEMENTED_TASK_TYPES: Final[tuple[str, ...]] = (',
@@ -540,11 +540,11 @@ export function fixtureBase() {
   }
 }
 
-export function fixtureInputs(over = {}) {
+function fixtureInputs(over = {}) {
   return { ...fixtureBase(), ...over }
 }
 
-export function report(out, face) {
+function report(out, face) {
   const lines = []
   lines.push(`后台任务类型对账 · 面=${face}`)
   lines.push(`  实现面 ${out.reg.implemented.length} 类:${out.reg.implemented.join(', ')}`)
@@ -566,7 +566,7 @@ export function report(out, face) {
   return lines.join('\n')
 }
 
-export function buildJson(out, face) {
+function buildJson(out, face) {
   return {
     face,
     implemented: out.reg.implemented,
@@ -807,7 +807,7 @@ function selfTest() {
   return passed === results.length ? 0 : 1
 }
 
-export function main(argv = args) {
+function main(argv = args) {
   if (argv.includes('--self-test')) return selfTest()
   if (process.env.HUSKY_SKIP_BG_TASK_TYPE_PARITY === '1') {
     console.log('跳过 后台任务类型对账(HUSKY_SKIP_BG_TASK_TYPE_PARITY=1)')
@@ -850,7 +850,7 @@ export function main(argv = args) {
   return out.violations.length ? 1 : 0
 }
 
-export const isDirectRun =
+const isDirectRun =
   Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isDirectRun) {

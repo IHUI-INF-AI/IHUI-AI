@@ -38,7 +38,7 @@ export interface AssetSnapshot {
 
 export type AssetCardId = 'accounts' | 'publish' | 'artifacts' | 'knowledge' | 'memory' | 'earnings'
 
-export interface AssetCard {
+interface AssetCard {
   id: AssetCardId
   title: string
   href: string

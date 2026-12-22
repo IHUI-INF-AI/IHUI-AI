@@ -46,7 +46,7 @@ const LISTS = [
   { name: 'severity', symbol: 'MONITOR_ALERT_SEVERITIES' },
 ]
 
-export function parseCanonical(text) {
+function parseCanonical(text) {
   const lists = {}
   for (const { name, symbol } of LISTS) {
     const re = new RegExp(`export const ${symbol}\\s*=\\s*\\[([^\\]]*)\\]`)
@@ -67,7 +67,7 @@ export function parseCanonical(text) {
  * 只有该文件同时出现 **status 词表 ≥1 个取值**(告警域锚点)时,severity 才计入副本。
  * 告警域的真实副本(status+severity 同时出现)照旧全抓。
  */
-export function countVocabularyCopies(text, lists, { tie = { list: 'severity', requires: 'status' } } = {}) {
+function countVocabularyCopies(text, lists, { tie = { list: 'severity', requires: 'status' } } = {}) {
   const s = String(text ?? '')
   const present = {}
   for (const [name, values] of Object.entries(lists)) {
@@ -85,7 +85,7 @@ export function countVocabularyCopies(text, lists, { tie = { list: 'severity', r
   return { copies, hits }
 }
 
-export function isExcludedPath(path) {
+function isExcludedPath(path) {
   const p = String(path).replace(/\\/g, '/')
   if (p === CANONICAL) return true
   if (/(^|\/)(node_modules|dist|build|\.next)\//.test(p)) return true

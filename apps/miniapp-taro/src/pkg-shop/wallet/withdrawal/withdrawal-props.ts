@@ -8,7 +8,7 @@
 import type { WithdrawMethodOption, WithdrawScreenTexts } from '@ihui/types'
 import { createNumberFormatter } from '@ihui/shared/utils/number-format'
 
-export type Tt = (key: string, fallback: string, params?: Record<string, string | number>) => string
+type Tt = (key: string, fallback: string, params?: Record<string, string | number>) => string
 
 const priceFmt = createNumberFormatter('zh-CN', {
   minimumFractionDigits: 2,

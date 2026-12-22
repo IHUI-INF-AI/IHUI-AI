@@ -27,7 +27,7 @@ export function normalizeExamAnswer(value?: string | string[] | null): string {
 }
 
 /** 四格统计的口径与顺序(正确 / 答错 / 未答 / 用时) */
-export interface ExamResultStatsValue {
+interface ExamResultStatsValue {
   correct: number
   wrong: number
   unanswered: number
@@ -42,7 +42,7 @@ export function deriveExamResultStats(item: ExamResultItem): ExamResultStatsValu
   return { correct, wrong, unanswered, duration: item.duration ?? 0 }
 }
 
-export interface ExamResultStatsProps {
+interface ExamResultStatsProps {
   item: ExamResultItem
   t: TFunction
   colorScheme?: 'light' | 'dark'

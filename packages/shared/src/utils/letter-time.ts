@@ -5,7 +5,7 @@
 import { createDateFormatter } from './date-format'
 
 /** 私信时间格式化（zh-CN，MM/DD HH:mm） */
-export const letterTimeFormatter = createDateFormatter('zh-CN', 'monthDayTime')
+const letterTimeFormatter = createDateFormatter('zh-CN', 'monthDayTime')
 
 /** 将后端时间戳格式化为 "08/07 14:30" 风格；非法值返回空字符串 */
 export function formatLetterTime(value: string | null | undefined): string {

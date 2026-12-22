@@ -11,14 +11,13 @@
  */
 
 // re-export shared/format 的通用格式化函数(formatFileSize/formatPrice/formatMoney/formatPhone/formatTokenCount)
-export * from '@ihui/shared/utils/format'
+
 // re-export shared/number-format 的跨端 formatCompactCore(locale 必传版)
-export { formatCompact as formatCompactCore } from '@ihui/shared/utils/number-format'
 
 import { formatCompact as formatCompactCore } from '@ihui/shared/utils/number-format'
 
 /** 获取当前 locale(SSR 安全,web 端专属 DOM 依赖) */
-export function getLocale(): string {
+function getLocale(): string {
   if (typeof document !== 'undefined') {
     return document.documentElement.lang || 'zh-CN'
   }

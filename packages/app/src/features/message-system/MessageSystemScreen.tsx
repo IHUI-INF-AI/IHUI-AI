@@ -14,7 +14,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 /** 系统消息列表/Props 类型 re-export(单一来源 @ihui/types) */
-export type { MessageSystemItem, MessageSystemScreenProps }
 
 /**
  * 系统消息列表共享屏 — props 注入式跨端组件

@@ -4,7 +4,6 @@
 
 import { rnType, rnSpacing } from '@ihui/design-tokens';
 
-
 /**
  * UserInfoCard 用户信息卡的结构与几何单一源(小程序端与 RN 端共用),形状照 back-chevron-spec。
  *
@@ -22,7 +21,7 @@ import { rnType, rnSpacing } from '@ihui/design-tokens';
  */
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
-export type GeometryUnit<U extends string | number> = (px: number) => U
+type GeometryUnit<U extends string | number> = (px: number) => U
 
 /*
  * ── 关于下面每条"取值依据"里出现的类名 ─────────────────────────────
@@ -72,9 +71,7 @@ export const USER_INFO_CARD_SMALL_FONT_PX = rnType.label.size
  *  小程序侧此前有**两枚**徽章各写各的档:等级徽章已引本常量,操盘手标识却写 `px-1`(= 4),
  *  同一角色两个数 ⇒ 现换成等值的 Tailwind 整档 `px-2`(= 8)。上下档两端本就同值 2(`py-0.5`)。 */
 
-
 /** 徽章上下内边距 2:两端现值已同(`py-0.5` / `paddingVertical: 2`)。 */
-
 
 /** 智汇值字号 12:两端现值已同(小程序 `text-xs` / RN 12)。 */
 export const USER_INFO_CARD_TOKEN_FONT_PX = rnType.label.size

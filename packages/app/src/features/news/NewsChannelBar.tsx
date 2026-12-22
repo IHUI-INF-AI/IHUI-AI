@@ -18,7 +18,7 @@ import type { TFunction } from '@ihui/types'
 import { NEWS_CHANNELS, NEWS_CHANNEL_I18N_KEYS, type NewsChannelId } from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-export interface NewsChannelBarProps {
+interface NewsChannelBarProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   active: NewsChannelId

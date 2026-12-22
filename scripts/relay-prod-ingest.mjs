@@ -20,7 +20,7 @@
  * 退出码(现读):0 成功 / 1 上游拒绝或校验失败 / 2 未判定(缺凭据/缺载荷/网络不可达)。
  */
 import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { flagLookupRaw } from './lib/flag-value.mjs'
 
@@ -30,7 +30,7 @@ const ROOT = resolve(HERE, '..')
 const arg = flagLookupRaw(process.argv)
 
 /** 载荷自检:四件套缺一不可(缺了生产侧刷不动票,投递就没意义) */
-export function judgePayload(p) {
+function judgePayload(p) {
   const problems = []
   const acc = p?.accounts?.[0]
   if (!acc) return ['载荷里没有 accounts[0]']
@@ -74,9 +74,7 @@ async function main() {
 
   const jwt = process.env.IHUI_ADMIN_JWT ?? ''
   if (!jwt.trim()) {
-    console.error(
-      '❌ 缺 IHUI_ADMIN_JWT(admin 会话令牌,只从环境变量读,不进 argv/日志)⇒ 未判定',
-    )
+    console.error('❌ 缺 IHUI_ADMIN_JWT(admin 会话令牌,只从环境变量读,不进 argv/日志)⇒ 未判定')
     return 2
   }
   if (dryRun) {
@@ -116,7 +114,9 @@ async function main() {
     console.error('❌ 生产侧未按预期写入(见 reason)⇒ 需人工确认')
     return 1
   }
-  console.log('提示:生产侧是否真能自续,以生产 worker 下轮 sweep 的 last_refresh_at 为准(本器只证投递成功)。')
+  console.log(
+    '提示:生产侧是否真能自续,以生产 worker 下轮 sweep 的 last_refresh_at 为准(本器只证投递成功)。',
+  )
   return 0
 }
 

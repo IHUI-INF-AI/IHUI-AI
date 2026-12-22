@@ -57,12 +57,9 @@ function ensureProperty(text, key, targetLine) {
 }
 
 /** 纯函数:返回把 useLegacyPackaging 设为 true 后的文本(保留旧导出,单测/调用方兼容)。 */
-export function ensureLegacyPackaging(text) {
-  return ensureProperty(text, LEGACY_KEY, LEGACY_LINE)
-}
 
 /** 纯函数:把 APK 所需的全部 gradle.properties 开关一次性对齐。 */
-export function ensureApkPackagingProps(text) {
+function ensureApkPackagingProps(text) {
   return TARGET_LINES.reduce((acc, { key, line }) => ensureProperty(acc, key, line), String(text ?? ''))
 }
 

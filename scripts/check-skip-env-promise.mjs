@@ -112,7 +112,7 @@
  * 退出码:0 = 无新增假承诺;1 = 判红;2 = **无法判定**(含"枚举到 0 个承诺")。
  */
 import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
-export { escapeRe }
+
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -123,7 +123,6 @@ import {
   catBatch,
   gitRaw,
   readWorktreeFile,
-  selectFace,
 } from './lib/face-reader.mjs'
 import { maskComments, maskScriptComments } from './lib/code-mask.mjs'
 
@@ -132,9 +131,9 @@ const GIT_TIMEOUT = 120000
 const GIT_MAX_BUFFER = 256 * 1048576
 
 /** 被审文档面(只有这两份是"给人读的出路")。 */
-export const DOC_FILES = ['AGENTS.md', 'README.md']
+const DOC_FILES = ['AGENTS.md', 'README.md']
 /** 兑现面候选目录。 */
-export const CONSUMER_DIRS = ['scripts', '.husky', 'deploy', 'monitoring', 'packages', 'apps']
+const CONSUMER_DIRS = ['scripts', '.husky', 'deploy', 'monitoring', 'packages', 'apps']
 const HOOK_DIR = '.husky/'
 /** 扩展名 → 方言。 */
 const EXT_DIALECT = new Map([
@@ -153,13 +152,13 @@ const EXCLUDE_RE = /(^|\/)tests\/|\/__tests__\/|\.test\.|\.spec\.|^\.ihui-agent\
  * 预筛 token:必须是**全部读点语法的超集**(见自检 F-PRE)—— 每条语法都要求名字逐字出现,
  * 而每个名字都以它开头 ⇒ 少扫一个文件这件事在结构上不可能发生。
  */
-export const PREFILTER = 'HUSKY_'
-export const NAME_RE = /HUSKY_SKIP_[A-Z0-9_]+/g
+const PREFILTER = 'HUSKY_'
+const NAME_RE = /HUSKY_SKIP_[A-Z0-9_]+/g
 
 /** 句读切分点(见头注"两条刻意不切")。 */
 const CLAUSE_SEP_RE = /[。．.！!？?；;，,|]/
 /** 行内豁免标记:冒号后必须有实际原因,且原因不得由注释闭合符冒充。 */
-export const EXEMPT_RE = /skip-env-promise-exempt:[ \t]*([^\r\n]*)/
+const EXEMPT_RE = /skip-env-promise-exempt:[ \t]*([^\r\n]*)/
 
 /** 出路式措辞(承诺)。 */
 const PROMISE_RE =
@@ -174,7 +173,7 @@ const DENIED_RE =
  * `d` 是生效方言:shell 的 `$NAME` 在 JS 里不算读点(JS 字符串里的 `$HUSKY_SKIP_X` 是给子进程
  * **设置**变量,不是**读**),`$env:` 反之。
  */
-export const READ_GRAMMARS = [
+const READ_GRAMMARS = [
   { via: 'process.env.NAME', d: 'js', src: 'process\\.env\\.%NAME%' },
   { via: 'process.env["NAME"]', d: 'js', src: 'process\\.env\\s*\\[\\s*[\'"]%NAME%[\'"]' },
   { via: "skipEnv: 'NAME'", d: 'js', src: '\\bskipEnv\\s*:\\s*[\'"]%NAME%[\'"]' },
@@ -185,7 +184,7 @@ export const READ_GRAMMARS = [
 ]
 
 /** 具体在前的顺序很重要:`process.env.X` 同时会命中通用的 `env\\.X`。 */
-export function grammarRe(g, name) {
+function grammarRe(g, name) {
   const src = g.src.replace('%NAME%', escapeRe(name))
   return new RegExp(src, g.flags ? `g${g.flags}` : 'g')
 }
@@ -197,7 +196,7 @@ export function grammarRe(g, name) {
  * 变成"整门不判")。
  * @returns {{text:string,start:number,end:number}}
  */
-export function sentenceWindow(line, index) {
+function sentenceWindow(line, index) {
   const s = String(line ?? '')
   const i = Number.isFinite(index)
     ? Math.max(0, Math.min(Math.trunc(index), Math.max(0, s.length - 1)))
@@ -220,7 +219,7 @@ export function sentenceWindow(line, index) {
 }
 
 /** 子句角色:promise / denied / ambiguous(两者都有)/ none(判不出)。denied 优先于 promise。 */
-export function roleOfClause(clause) {
+function roleOfClause(clause) {
   const c = String(clause ?? '')
   const p = PROMISE_RE.test(c)
   const n = DENIED_RE.test(c)
@@ -231,7 +230,7 @@ export function roleOfClause(clause) {
 }
 
 /** 行内豁免:必须带原因,且原因不得只是注释闭合符/标点(裸标记不算通过)。 */
-export function hasExemption(line) {
+function hasExemption(line) {
   const m = EXEMPT_RE.exec(String(line ?? ''))
   if (!m) return { exempt: false, reason: '' }
   const reason = m[1].replace(/[\s*`/;\\).。】\]]+/g, '')
@@ -242,7 +241,7 @@ export function hasExemption(line) {
  * 抽取承诺面出现点。逐行、逐出现点各带一个句子窗口与角色;行号从 1 起(给人定位用)。
  * @returns {Array<{name:string,file:string,line:number,col:number,clause:string,role:string,exempt:boolean,reason:string}>}
  */
-export function extractOccurrences(text, file) {
+function extractOccurrences(text, file) {
   const out = []
   if (typeof text !== 'string') return out
   const lines = text.split(/\r?\n/)
@@ -275,7 +274,7 @@ export function extractOccurrences(text, file) {
  * 优先级 promise > ambiguous > denied > undetermined —— 文档里**任何一处**把它当出路承诺,
  * 那个承诺就必须被兑现;"别处有一句否定"不能替承诺背书(它只是措辞两可)。
  */
-export function classifyName(name, occs) {
+function classifyName(name, occs) {
   const kept = (occs || []).filter((o) => o.name === name && !o.exempt)
   const exempted = (occs || []).filter((o) => o.name === name && o.exempt)
   if (kept.length === 0) {
@@ -292,7 +291,7 @@ export function classifyName(name, occs) {
 }
 
 /** 某路径属于兑现面?含"无扩展名的钩子文件"那一格(依据见头注①)。 */
-export function isConsumerFile(rel) {
+function isConsumerFile(rel) {
   const p = String(rel || '')
   if (!p || EXCLUDE_RE.test(p)) return false
   if (!CONSUMER_DIRS.some((d) => p === d || p.startsWith(`${d}/`))) return false
@@ -305,7 +304,7 @@ export function isConsumerFile(rel) {
 }
 
 /** 路径 → 方言(与 isConsumerFile 同源,不接受第三值)。 */
-export function dialectOf(rel) {
+function dialectOf(rel) {
   const p = String(rel || '')
   const base = p.slice(p.lastIndexOf('/') + 1)
   const dot = base.lastIndexOf('.')
@@ -323,7 +322,7 @@ export function dialectOf(rel) {
  * node shebang 或 `process.env.` ⇒ js;否则维持路径方言。**只可能把"漏认"扳成
  * "认到",不新增任何承诺维度**;sh 钩子(真 shell 语法)不受影响(无 node 痕迹)。
  */
-export function sniffDialect(rel, text) {
+function sniffDialect(rel, text) {
   const base = dialectOf(rel)
   const t = String(text ?? '')
   if (base === 'sh' && (/^\s*#!.*\bnode\b/m.test(t) || /process\.env\./.test(t))) return 'js'
@@ -337,7 +336,7 @@ export function sniffDialect(rel, text) {
  * 未知方言原样返回:兑现面只收三种方言,别的文件根本进不来(见 isConsumerFile)。
  * `d` 可由调用方传入嗅探后的生效方言(见 sniffDialect);缺省按路径判。
  */
-export function maskFace(rel, text, d = dialectOf(rel)) {
+function maskFace(rel, text, d = dialectOf(rel)) {
   if (d === 'js') return maskComments(text)
   if (d === 'sh') return maskScriptComments(text, 'sh')
   if (d === 'ps') return maskScriptComments(text, 'ps')
@@ -357,7 +356,7 @@ const FACE_IDX = new WeakMap()
  * 同一行被多条语法命中只记一条(具体语法在前 ⇒ 归因给最具体的那一条,不虚增计数)。
  * @returns {Array<{rel:string,line:number,via:string}>}
  */
-export function findReads(name, faces) {
+function findReads(name, faces) {
   const hits = []
   const n = String(name || '')
   if (!n) return hits
@@ -446,7 +445,7 @@ export function findReads(name, faces) {
  *          face:string,strict:boolean,baselineFake?:Set<string>|null,
  *          enumeration?:string,enumError?:string}} o
  */
-export function evaluate(o) {
+function evaluate(o) {
   const docs = o.docs || []
   const faces = o.faces || []
   const strict = Boolean(o.strict)
@@ -595,10 +594,10 @@ export function evaluate(o) {
 }
 
 /** 从 argv 选面(交给层的 selectFace,三面口径三门共用)。 */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
 /** 某面下的候选清单(只出路径,**不出正文** —— 正文一律走 catBatch / readWorktreeFile)。 */
-export function listCandidates(face, root = ROOT) {
+function listCandidates(face, root = ROOT) {
   // ⚠️ 选项必须排在模式**之前**:`--cached` 落在模式后面会被当成 revision,git 直接
   //    `fatal: unable to resolve revision: --cached`(AGENTS 记过一次,那一错让整道门恒红)。
   //    rev 反之必须在模式之后 —— `git grep <pattern> <rev> -- <path>` 才是合法语序。
@@ -625,7 +624,7 @@ export function listCandidates(face, root = ROOT) {
 }
 
 /** 某面的正文(清单与正文同面同轮)。null = 该文件在这一面取不到 ⇒ 由 evaluate 落未判定。 */
-export function readFaces(face, files, root = ROOT) {
+function readFaces(face, files, root = ROOT) {
   const faces = []
   const unresolved = []
   if (face === 'worktree') {
@@ -647,7 +646,7 @@ export function readFaces(face, files, root = ROOT) {
 }
 
 /** 一轮完整快照:同一面的清单 + 同一面的正文 + 同一面的文档。 */
-export function snapshot(face, root = ROOT) {
+function snapshot(face, root = ROOT) {
   const cand = listCandidates(face, root)
   const { faces, unresolved } =
     cand.enumeration === 'ok' ? readFaces(face, cand.files, root) : { faces: [], unresolved: [] }
@@ -676,8 +675,6 @@ export function snapshot(face, root = ROOT) {
  * 账面"N/N 通过"量到的只是"这个函数对象存在")。
  */
 import { makeAssert } from './lib/gate-assert.mjs'
-
-export { makeAssert }
 
 const js = (rel, text) => ({ rel, text })
 const DOC = (body) => [{ rel: 'AGENTS.md', text: body }]

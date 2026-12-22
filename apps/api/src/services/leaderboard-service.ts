@@ -33,7 +33,7 @@ interface ListLeaderboardOpts {
 }
 
 /** capabilities 五维能力评分(0-100) */
-export interface Capabilities {
+interface Capabilities {
   coding: number
   math: number
   reasoning: number
@@ -42,7 +42,7 @@ export interface Capabilities {
 }
 
 /** 排行榜条目(capabilities 已 parse 为对象) */
-export interface LeaderboardEntry {
+interface LeaderboardEntry {
   id: string
   modelId: string
   modelName: string
@@ -71,7 +71,7 @@ export interface LeaderboardEntry {
   updatedAt: Date
 }
 
-export interface LeaderboardResult {
+interface LeaderboardResult {
   list: LeaderboardEntry[]
   total: number
   category: string

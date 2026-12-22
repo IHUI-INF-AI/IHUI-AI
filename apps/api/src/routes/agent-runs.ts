@@ -77,7 +77,7 @@ const MAX_INDEXED_RUNS = 1_000
  * 这里保留旧值集并改名，禁止被契约扫描器误当成新账本状态。
  */
 type RedisRunState = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
-export type AgentRunStatus = RedisRunState
+type AgentRunStatus = RedisRunState
 
 export interface AgentRunRecord {
   /** 内部 runId:uuidv4,熵足够,永不作为对外标识外泄。 */

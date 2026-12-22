@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const WORKTREE = join(__dirname, '..', '..')
 
-export const DEFAULT_CONFIG = {
+const DEFAULT_CONFIG = {
   enabled: false,
   localDirs: [],
   remote: 'baidu',
@@ -68,7 +68,7 @@ export function loadConfig(env = process.env) {
   }
 }
 
-export function checkRcloneAvailable(bin = DEFAULT_CONFIG.rcloneBin) {
+function checkRcloneAvailable(bin = DEFAULT_CONFIG.rcloneBin) {
   try {
     execFileSync(bin, ['--version'], { windowsHide: true, timeout: 10000, stdio: 'ignore' })
     return true
@@ -89,7 +89,7 @@ export async function checkAlistReachable(url = DEFAULT_CONFIG.alistUrl) {
   }
 }
 
-export function readSyncStatus(stateFile = DEFAULT_CONFIG.stateFile) {
+function readSyncStatus(stateFile = DEFAULT_CONFIG.stateFile) {
   try {
     return JSON.parse(String(readFileSync(stateFile, 'utf8') || '{}'))
   } catch {

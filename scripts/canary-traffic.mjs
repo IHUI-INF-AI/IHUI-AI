@@ -46,16 +46,14 @@ import { fileURLToPath } from 'node:url'
 import { loadPolicy } from './canary-verdict.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-export const POLICY_PATH = join(ROOT, 'scripts', 'data', 'canary-policy.json')
+const POLICY_PATH = join(ROOT, 'scripts', 'data', 'canary-policy.json')
 
-export const EXIT_OK = 0
-export const EXIT_UNKNOWN = 2
+const EXIT_UNKNOWN = 2
 
 export const OFF_STAGE = 'off'
 export const VERDICTS = ['pass', 'fail', 'unknown']
 
 export class TrafficShapeError extends Error {}
-
 
 /**
  * 稳定分桶:sha256(salt:key) 前 8 字节大端整数取模粒度。

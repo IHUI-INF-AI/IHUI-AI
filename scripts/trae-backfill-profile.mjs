@@ -39,7 +39,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
 const API_DIR = path.join(ROOT, 'apps', 'api')
-export const GET_USER_INFO_URL = 'https://api.trae.cn/cloudide/api/v3/trae/GetUserInfo'
+const GET_USER_INFO_URL = 'https://api.trae.cn/cloudide/api/v3/trae/GetUserInfo'
 const IDE_VERSION = '1.107.1'
 
 const has = (argv, n) => argv.includes(n)
@@ -54,7 +54,7 @@ const arg = (argv, n, d = null) => {
  * 上游给的是 BodyCase,客户端要的是 snake_case + 固定默认值 —— 缺项按本仓既有档位补,
  * **不臆造**:email/organization 上游真没给就留空串(客户端这两个字段不参与登录判定)。
  */
-export function accountFromGetUserInfo(r) {
+function accountFromGetUserInfo(r) {
   const s = (v) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v))
   const region = s(r.Region) || s(r.AIRegion) || 'CN'
   return {
@@ -80,7 +80,7 @@ export function accountFromGetUserInfo(r) {
 }
 
 /** 档案完整性判据(与客户端 `uS()` 的 MARSCODE 分支同口径):storeRegion 为空即视为缺失 */
-export function profileComplete(account) {
+function profileComplete(account) {
   return typeof account?.storeRegion === 'string' && account.storeRegion.trim() !== ''
 }
 
@@ -108,7 +108,7 @@ async function fetchUserInfo(token) {
  * 可复用的自愈核心:给一批池行补档案。返回 `{ repaired, skipped, failed }`。
  * 调用方(切号腿 / CLI)共用这一份实现 —— 不在别处再写一遍"怎么算缺档案"。
  */
-export async function ensureProfiles(rows, deps, { dryRun = false } = {}) {
+async function ensureProfiles(rows, deps, { dryRun = false } = {}) {
   const { decryptField, encryptField, db, aiRelayAccountPool, eq } = deps
   const acctOf = (r) => parseEncryptedSecrets(r, decryptField)?.profile?.account ?? parseEncryptedSecrets(r, decryptField)?.sessionTemplate?.account ?? null
 
@@ -164,7 +164,7 @@ export async function ensureProfiles(rows, deps, { dryRun = false } = {}) {
 
 async function loadDeps() {
   const requireApi = createRequire(path.join(API_DIR, 'package.json'))
-  
+
   try {
     const dotenv = await import(resolveModuleUrl(requireApi, 'dotenv'))
     dotenv.config({ path: path.join(API_DIR, '.env') })

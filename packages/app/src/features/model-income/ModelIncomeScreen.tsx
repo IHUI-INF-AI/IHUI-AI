@@ -23,7 +23,7 @@ import {
   Radio,
 } from '@ihui/ui-native'
 /** ModelIncome 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab }
+export type { ModelIncomeItem, ModelIncomeTab }
 
 const TABS: ModelIncomeTab[] = ['all', 'pending', 'settled']
 

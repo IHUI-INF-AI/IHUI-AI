@@ -105,7 +105,7 @@ export function readAtFace(root, face, rel) {
  * 两面都给不出 ⇒ 抛 `Undetermined` ⇒ 对外 exit 2「无法判定」，
  * 不得把"没读到根清单"混成 `return 2` 的一句模糊话,更不得当成通过。
  */
-export function lifecyclePackageSource(
+function lifecyclePackageSource(
   root,
   read = (face, rel) => readAtFace(root, face, rel),
   face = 'head',
@@ -126,7 +126,7 @@ export function lifecyclePackageSource(
 }
 
 /** 从 package.json 的生命周期钩子里抽出被 `node <file>` 引用的脚本路径(只收仓库内相对路径)。 */
-export function lifecycleScriptRefs(pkg) {
+function lifecycleScriptRefs(pkg) {
   const out = new Set()
   for (const key of LIFECYCLE_KEYS) {
     const cmd = pkg?.scripts?.[key]
@@ -147,7 +147,7 @@ export function lifecycleScriptRefs(pkg) {
  * 解析 Dockerfile 的 COPY 指令。
  * 返回 [{ srcs, dst, line, hasFrom, wildcard }] —— 只认普通 COPY(ADD 在本仓未用于上下文文件)。
  */
-export function parseCopies(content) {
+function parseCopies(content) {
   const out = []
   const raw = content.split(/\r?\n/)
   // 先把反斜杠续行折回一条逻辑行(记下起始行号),否则 `COPY a \` + `  b /` 会被拆成两条残缺指令
@@ -180,7 +180,7 @@ export function parseCopies(content) {
 }
 
 /** A 判据:根上下文 Dockerfile 是否覆盖了钩子引用的每个脚本(并核 D 判据的 .dockerignore 可达性)。 */
-export function checkLifecycleCopies({ content, refs, rel, ignorePatterns = [] }) {
+function checkLifecycleCopies({ content, refs, rel, ignorePatterns = [] }) {
   const violations = []
   const isRootCtx = content
     .split(/\r?\n/)
@@ -239,7 +239,7 @@ export function checkLifecycleCopies({ content, refs, rel, ignorePatterns = [] }
  * 无斜杠模式按上下文根相对路径匹配(故 `*.cjs` 只排除根层 .cjs,不排除 `scripts/x.cjs`)。
  * D 判据只为回答"钩子脚本还在不在构建上下文里",超出这个面的 ignore 语义不实现。
  */
-export function parseDockerignore(text) {
+function parseDockerignore(text) {
   return String(text ?? '')
     .split(/\r?\n/)
     .map((s) => s.trim())
@@ -287,7 +287,7 @@ function ignoreGlobToRegExp(glob) {
 }
 
 /** 给定仓库相对路径与 `.dockerignore` 规则,判断该路径是否会被排除(最后一条命中规则生效)。 */
-export function dockerignored(relPath, patterns = []) {
+function dockerignored(relPath, patterns = []) {
   const file = String(relPath).replace(/\\/g, '/').replace(/^\.\//, '')
   let ignored = false
   for (let raw of patterns) {
@@ -312,7 +312,7 @@ export function dockerignored(relPath, patterns = []) {
 }
 
 /** 取根 `.dockerignore` 的规则(与 A 判据同面:全量=head、--staged=索引)。 */
-export function dockerignorePatterns(root = ROOT, face = 'head') {
+function dockerignorePatterns(root = ROOT, face = 'head') {
   try {
     const text = readAtFace(root, face, '.dockerignore')
     return typeof text === 'string' ? parseDockerignore(text) : []
@@ -325,7 +325,7 @@ export function dockerignorePatterns(root = ROOT, face = 'head') {
  * 从 .github/workflows/*.yml 里抽 `file: → context:` 映射。
  * B 判据必须知道构建上下文才能判"源文件是否存在",没声明上下文的 Dockerfile 一律跳过(宁漏不误报)。
  */
-export function workflowContexts(root) {
+function workflowContexts(root) {
   const map = new Map()
   const files = gitLines(['ls-files', '--', '.github/workflows'])
   for (const wf of files) {
@@ -360,7 +360,7 @@ export function workflowContexts(root) {
  * 并行会话未暂存的删除(实测本仓 `scripts/fix-expo-metro-junction.mjs` 就被本地删了但未暂存,
  * 按工作树判会产出一条与真实构建结果相反的假阳性)。
  */
-export function committedPaths(root = ROOT) {
+function committedPaths(root = ROOT) {
   let files = []
   try {
     files = gitRaw(['ls-tree', '-r', '--name-only', 'HEAD'], root, { timeout: GIT_TIMEOUT })
@@ -386,7 +386,7 @@ export function committedPaths(root = ROOT) {
  * B 判据:COPY 源必须能从**已声明的构建上下文**的提交内容里取到。
  * @param {string} context workflow 里声明的 context('.' = 仓库根)
  */
-export function checkCopySourcesExist({ content, rel, context, committed }) {
+function checkCopySourcesExist({ content, rel, context, committed }) {
   const violations = []
   const prefix = context === '.' ? '' : `${context.replace(/^\.\//, '').replace(/\/+$/, '')}/`
   for (const c of parseCopies(content)) {
@@ -411,7 +411,7 @@ export function checkCopySourcesExist({ content, rel, context, committed }) {
 /**
  * 把 `\` 续行折成一条逻辑行,并记住起始物理行号(报违规要指到 RUN 那一行)。
  */
-export function logicalLines(content) {
+function logicalLines(content) {
   const out = []
   let buf = ''
   let start = 0
@@ -429,7 +429,7 @@ export function logicalLines(content) {
 }
 
 /** 展开一个 `--filter` 表达式为 workspace 包名集合;认不出的形态一律返回 null(宁漏不误报)。 */
-export function expandFilterSpec(spec, graph) {
+function expandFilterSpec(spec, graph) {
   const name = spec.replace(/^['"]|['"]$/g, '')
   if (name.startsWith('!') || name.startsWith('...')) return null // 取反/上游依赖方向,本判据不管
   const depsOnly = name.endsWith('^...')
@@ -463,7 +463,7 @@ export function expandFilterSpec(spec, graph) {
  * 只认"自身带 build 却缺被调用脚本"的包:纯配置/纯类型包(eslint-config、tsconfig)没有 build,
  * 跳过是正确行为,不计违规。
  */
-export function checkPnpmFilterScripts({ content, rel, graph }) {
+function checkPnpmFilterScripts({ content, rel, graph }) {
   const violations = []
   for (const { line, text } of logicalLines(content)) {
     if (!/\bpnpm\b/.test(text) || !/--filter\s+\S+/.test(text)) continue
@@ -507,7 +507,7 @@ export function checkPnpmFilterScripts({ content, rel, graph }) {
  * workspace 包图(读工作树 package.json):name -> { scripts:Set, deps:workspace 依赖名, hasBuild }。
  * 读不到任何包时返回 null,由调用方按"未真正运行"处理(不得静默判绿)。
  */
-export function workspaceGraph(root = ROOT) {
+function workspaceGraph(root = ROOT) {
   const files = gitLines([
     'ls-files',
     '--',
@@ -540,7 +540,7 @@ export function workspaceGraph(root = ROOT) {
   return graph.size ? graph : null
 }
 
-export function scanDockerfile({
+function scanDockerfile({
   rel,
   content,
   rootRefs,
@@ -556,7 +556,7 @@ export function scanDockerfile({
   ]
 }
 
-export const SELFTEST_CASES = [
+const SELFTEST_CASES = [
   {
     name: '根上下文 + 钩子脚本未 COPY → 违规(即 CI 上 build-api/web 的真实故障)',
     dockerfile:
@@ -799,7 +799,7 @@ function listDockerfiles(staged) {
   return base.filter((f) => /(^|\/)Dockerfile([.\-]|$)/i.test(f) && !f.includes('node_modules'))
 }
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--help')) {
     console.log(
       [

@@ -14,7 +14,6 @@ import { PageShell } from '../../components/PageShell'
 import { cardSurface } from '@ihui/ui-native'
 
 /** 课程目录/Props 类型 re-export(单一来源 @ihui/types) */
-export type { CourseCatalogItem, CourseCatalogScreenProps }
 
 /**
  * 课程目录共享屏 — props 注入式跨端组件

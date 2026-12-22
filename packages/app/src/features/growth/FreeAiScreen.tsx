@@ -29,7 +29,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 
-export interface FreeAiScreenProps {
+interface FreeAiScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

@@ -8,8 +8,6 @@ import type { PostForm } from './types'
 export const RESOURCE = '/api/admin/system/posts'
 export const PAGE_SIZE = 15
 
-export const th =
-  'whitespace-nowrap px-4 py-2.5 text-left font-medium text-xs uppercase text-muted-foreground'
 export const inputCls =
   'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 export const textareaCls =

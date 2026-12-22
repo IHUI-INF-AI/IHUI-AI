@@ -74,7 +74,7 @@ async function git(args, cwd = REPO, timeout = 180000) {
 }
 
 /** 读出全部 worktree 条目(porcelain 解析);git 读不到 ⇒ null(未判定) */
-export async function listWorktrees() {
+async function listWorktrees() {
   const r = await git(['worktree', 'list', '--porcelain'], REPO, 180000)
   // 成功但空输出 = 不可信(git 至少会打印主树),一律按"读不到"处理
   if (!r.ok || !r.out) return null
@@ -120,7 +120,7 @@ function primaryGitdirLink() {
 
 const GITDIR_LINK = primaryGitdirLink()
 
-export function classify(w) {
+function classify(w) {
   const p = norm(w.pathWin)
   if (p === norm(REPO)) return { kind: 'main', reason: '仓库主树' }
   if (GITDIR_LINK && p === GITDIR_LINK) {
@@ -176,7 +176,7 @@ function logEvent(obj) {
   }
 }
 
-export async function survey({ size = false } = {}) {
+async function survey({ size = false } = {}) {
   const wts = await listWorktrees()
   if (!wts) return null
   const rows = []
@@ -217,7 +217,6 @@ export async function survey({ size = false } = {}) {
   }
   return rows
 }
-
 
 function printSurvey(rows, { size = false } = {}) {
   const bad = rows.filter((r) => r.kind === 'forbidden')
@@ -448,7 +447,7 @@ async function salvageSmallFiles(w) {
 }
 
 /** 回收一棵违规树:先保活独有提交,再删检出,最后 prune */
-export async function purgeOne(w, { force = false } = {}) {
+async function purgeOne(w, { force = false } = {}) {
   const out = { path: w.pathWin, action: 'skip', ok: false, note: '' }
   if (norm(w.pathWin) === norm(REPO)) {
     out.note = '主树永不删'
@@ -506,7 +505,7 @@ export async function purgeOne(w, { force = false } = {}) {
   return out
 }
 
-export async function purgeAll(rows, { force = false, apply = false } = {}) {
+async function purgeAll(rows, { force = false, apply = false } = {}) {
   const targets = rows.filter((r) => r.kind === 'forbidden' || r.kind === 'clone-shell')
   const results = []
   for (const t of targets) {

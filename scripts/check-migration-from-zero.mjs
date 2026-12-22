@@ -508,7 +508,7 @@ class MigrationCheckAborted extends Error {}
  * env / opts / platform 全部可注入,镜像测试用构造面证明,不赌本机装没装 PG。
  * 全落空时仍按裸 'psql' 续跑(与旧行为同形),真实报错留给 spawn,结论句不再由它背书。
  */
-export function psqlBin(env = process.env, opts = {}) {
+function psqlBin(env = process.env, opts = {}) {
   if ((opts.platform ?? process.platform) === 'win32') {
     const r = locatePsqlClient(env, opts)
     if (r.psql) return r.psql
@@ -573,7 +573,6 @@ function dropTempDatabase(url, password, maintenanceDb, dbName) {
   }
   return true
 }
-
 
 /**
  * 复用 packages/database 的从零库形状守卫(判据单点,不复制):以子进程跑

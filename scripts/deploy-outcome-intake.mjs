@@ -56,7 +56,7 @@ import { makeCheckCollector } from './lib/selftest-registrant.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { appendJsonLines as appendSignals } from './lib/jsonl-append.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { requireFlagValue, intFlag, pathFlag } from './lib/flag-value.mjs'
+import { intFlag, pathFlag } from './lib/flag-value.mjs'
 import { deployDecisionsFaces } from './lib/deploy-decisions-face.mjs'
 // §0.6 单一真相源:action 闭集与其信号映射同生共死,本文件不再自抄清单。
 import { OUTCOME_SIGNAL_RULES, assertActionParity } from './lib/deploy-decision-actions.mjs'
@@ -66,27 +66,27 @@ import { scalarText as asText } from './lib/scalar-text.mjs'
 import { normalizeDimensionList as normalizeDims } from './lib/deploy-dimensions.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-export const DEFAULT_IN = join(ROOT, '.ihui-agent', 'deploy-decisions.jsonl')
-export const DEFAULT_OUT = join(ROOT, '.ihui-agent', 'state', 'incident-signals.jsonl')
+const DEFAULT_IN = join(ROOT, '.ihui-agent', 'deploy-decisions.jsonl')
+const DEFAULT_OUT = join(ROOT, '.ihui-agent', 'state', 'incident-signals.jsonl')
 /** 末行前缀 —— 机器读末行,人不猜。 */
-export const RESULT_PREFIX = 'DEPLOY-INTAKE'
+const RESULT_PREFIX = 'DEPLOY-INTAKE'
 export const DEFAULT_MINUTES = 24 * 60
 const SOURCE = 'deploy_outcome'
 /** 旧演练记录的显式 reason 前缀(2026-10-31 那枚记录早于 `--synthetic` 字段存在)。 */
-export const LEGACY_DRILL_REASON_PREFIX = '联测构造记录'
+const LEGACY_DRILL_REASON_PREFIX = '联测构造记录'
 const DECISION_VERSION = 1
 const MAX_REASON = 200
 const MAX_MESSAGE = 2000
 
 /** 与 deploy-decision.mjs DECISION_ACTIONS 同源(同一张表);null = 不产出信号。 */
-export const OUTCOME_MAP = OUTCOME_SIGNAL_RULES
+const OUTCOME_MAP = OUTCOME_SIGNAL_RULES
 
 const FULL_SHA_RE = /^[0-9a-f]{40}$/i
 /** 7~39 位 hex = 短 sha(守门 117 同族);完整 40 位不在射程内(见 sanitizeShortHex 注释)。 */
 const SHORT_HEX_RE = /(^|[^0-9a-zA-Z_])([0-9a-fA-F]{7,39})(?=$|[^0-9a-zA-Z_])/g
 
 /** 决策台账/契约形状坏 —— 调用方必须落「未判定」,不得当空集处理(§0.3)。 */
-export class IntakeShapeError extends Error {
+class IntakeShapeError extends Error {
   constructor(message) {
     super(message)
     this.name = 'IntakeShapeError'
@@ -104,15 +104,18 @@ function reasonSummary(v) {
  * 完整 40 位 sha 刻意不折叠(`{7,39}` + 前后边界:40 位串任何 39 位子串的下一字符仍是 hex,
  * 故整串永不命中),否则"必须含完整 sha"与本条互相抵消。
  */
-export function sanitizeShortHex(text) {
-  return String(text ?? '').replace(SHORT_HEX_RE, (_m, pre, hex) => `${pre}[sha-redacted:${hex.length}]`)
+function sanitizeShortHex(text) {
+  return String(text ?? '').replace(
+    SHORT_HEX_RE,
+    (_m, pre, hex) => `${pre}[sha-redacted:${hex.length}]`,
+  )
 }
 
 /**
  * 演练/联测记录识别:显式 `synthetic:true` 优先;旧记录按 reason 的显式前缀归位。
  * 只认这两个有据可查的形态 —— 不按 host/pid/时间窗口猜"这大概是演练"。
  */
-export function isSyntheticDecision(raw) {
+function isSyntheticDecision(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false
   if (raw.synthetic === true) return true
   return asText(raw.reason).startsWith(LEGACY_DRILL_REASON_PREFIX)
@@ -127,11 +130,15 @@ export function decisionToSignal(raw, contract = loadContract()) {
     throw new IntakeShapeError('部署决策必须是 JSON 对象')
   }
   if (raw.v !== DECISION_VERSION) {
-    throw new IntakeShapeError(`部署决策 v 必须是 ${DECISION_VERSION}(实得 ${JSON.stringify(raw.v)})`)
+    throw new IntakeShapeError(
+      `部署决策 v 必须是 ${DECISION_VERSION}(实得 ${JSON.stringify(raw.v)})`,
+    )
   }
   const action = asText(raw.action)
   if (!(action in OUTCOME_MAP)) {
-    throw new IntakeShapeError(`action 非法:「${action || '(空)'}」(闭集:${Object.keys(OUTCOME_MAP).join('/')})`)
+    throw new IntakeShapeError(
+      `action 非法:「${action || '(空)'}」(闭集:${Object.keys(OUTCOME_MAP).join('/')})`,
+    )
   }
   // action 形状仍先校验(坏形状照旧落未判定);演练行在映射到告警之前绝缘。
   if (isSyntheticDecision(raw)) return { produce: false, action, synthetic: true }
@@ -257,7 +264,10 @@ export function parseExistingSignals(text) {
       }
       if (obj.source !== SOURCE) return
       if (typeof obj.at !== 'string' || !Number.isFinite(Date.parse(obj.at))) {
-        bad.push({ line: i + 1, reason: `source=${SOURCE} 的行 at 不可解析:${JSON.stringify(obj.at)}` })
+        bad.push({
+          line: i + 1,
+          reason: `source=${SOURCE} 的行 at 不可解析:${JSON.stringify(obj.at)}`,
+        })
         return
       }
       signals.push(obj)
@@ -335,16 +345,16 @@ export function planIntake({ decisions, contract, minutes, existing = [] }) {
 }
 
 /** 追加写(仅追加不改写,与既有台账同形)。0 条时不建目录、不落空文件。 */
-export { appendSignals }
 
 const KNOWN_FLAGS = new Set(['--in', '--out', '--minutes', '--json', '--self-test'])
 
 /** 带值旗标一律走 `requireFlagValue`(G-322):给了旗标却吞掉值 ⇒ 用法错,绝不回落默认。 */
 /** 解析 CLI 参数:未知旗标、吞值、非正整数一律记 usage 错(调用方据此 exit 2)。 */
-export function parseArgs(argv = []) {
+function parseArgs(argv = []) {
   const errors = []
   for (const t of argv) {
-    if (typeof t === 'string' && t.startsWith('-') && !KNOWN_FLAGS.has(t)) errors.push(`未知旗标 ${t}`)
+    if (typeof t === 'string' && t.startsWith('-') && !KNOWN_FLAGS.has(t))
+      errors.push(`未知旗标 ${t}`)
   }
   const input = pathFlag(argv, '--in', errors)
   const out = pathFlag(argv, '--out', errors)
@@ -360,7 +370,7 @@ export function parseArgs(argv = []) {
 }
 
 /** 自检:契约/映射/短 sha/去重/幂等/零信号/未知 action —— 全部走生产判据。 */
-export function runSelfTest() {
+function runSelfTest() {
   const checks = []
   const ok = makeCheckCollector(checks)
   let contract
@@ -371,8 +381,14 @@ export function runSelfTest() {
     ok(`契约可读(${e?.message ?? e})`, false)
     return { ok: false, checks }
   }
-  ok('契约 version>=2 且 source 含 deploy_outcome', contract.version >= 2 && contract.fields.source.enum.includes(SOURCE))
-  ok('契约 owners 登记 deploy_outcome', typeof contract.owners?.[SOURCE] === 'string' && contract.owners[SOURCE] !== '')
+  ok(
+    '契约 version>=2 且 source 含 deploy_outcome',
+    contract.version >= 2 && contract.fields.source.enum.includes(SOURCE),
+  )
+  ok(
+    '契约 owners 登记 deploy_outcome',
+    typeof contract.owners?.[SOURCE] === 'string' && contract.owners[SOURCE] !== '',
+  )
 
   const ts = '2026-10-26T10:00:00.000Z'
   const sha = '0123456789abcdef0123456789abcdef01234567'
@@ -411,22 +427,37 @@ export function runSelfTest() {
       r.signal.route !== `deploy/${action}` ||
       r.signal.source !== SOURCE ||
       !r.signal.message.includes(`action=${action}`)
-    ) mapOk = false
+    )
+      mapOk = false
   }
   ok('十种 action 映射全覆盖(kind/severity/route/message)', mapOk)
   ok('映射表由单一真源派生且与记账闭集逐字同源', assertActionParity().ok, assertActionParity().why)
-  const swap = decisionToSignal(mk({ action: 'swap-fail', reason: 'web 蓝绿切换失败,未切流' }), contract)
+  const swap = decisionToSignal(
+    mk({ action: 'swap-fail', reason: 'web 蓝绿切换失败,未切流' }),
+    contract,
+  )
   ok(
     'swap-fail(切流失败)产 error 告警且 route 独立',
-    swap.produce === true && swap.signal.severity === 'error' && swap.signal.route === 'deploy/swap-fail',
+    swap.produce === true &&
+      swap.signal.severity === 'error' &&
+      swap.signal.route === 'deploy/swap-fail',
   )
 
   const full = decisionToSignal(mk({}), contract).signal
   ok('完整 40 位 sha 保留', full.message.includes(sha) && !full.message.includes('[sha-redacted'))
-  ok('message 带 dims 与 reason 摘要', full.message.includes('dims=web+llm') && full.message.includes('reason='))
+  ok(
+    'message 带 dims 与 reason 摘要',
+    full.message.includes('dims=web+llm') && full.message.includes('reason='),
+  )
 
-  const short = decisionToSignal(mk({ sha: '8486d01d', reason: '回滚到 8486d01d' }), contract).signal
-  ok('短 sha 拒绝(7~39 hex 折占位,不写进 message)', !short.message.includes('8486d01d') && short.message.includes('[sha-redacted:8]'))
+  const short = decisionToSignal(
+    mk({ sha: '8486d01d', reason: '回滚到 8486d01d' }),
+    contract,
+  ).signal
+  ok(
+    '短 sha 拒绝(7~39 hex 折占位,不写进 message)',
+    !short.message.includes('8486d01d') && short.message.includes('[sha-redacted:8]'),
+  )
 
   const secret = decisionToSignal(mk({ reason: 'api_key=sk-live-123456' }), contract).signal
   ok('密钥形状不落 message', !/sk-live-123456/.test(secret.message))
@@ -441,7 +472,11 @@ export function runSelfTest() {
     { line: 1, object: mk({ action: 'rollback', ts: '2026-10-26T10:00:00.000Z' }) },
     { line: 2, object: mk({ action: 'rollback', ts: '2026-10-27T12:00:00.000Z' }) },
   ]
-  ok('超 24h 同身份可再产', planIntake({ decisions: far, contract, minutes: DEFAULT_MINUTES, existing: [] }).signals.length === 2)
+  ok(
+    '超 24h 同身份可再产',
+    planIntake({ decisions: far, contract, minutes: DEFAULT_MINUTES, existing: [] }).signals
+      .length === 2,
+  )
   const d2 = planIntake({ decisions, contract, minutes: DEFAULT_MINUTES, existing: d1.signals })
   ok('追加幂等(--out 已有同身份行计入去重)', d2.signals.length === 0 && d2.skipped === 2)
   // 2026-11-04 实测回归锁:滑窗去重 + 同批替换会让"每跑一次重复追加 2 条信号"成立。
@@ -455,16 +490,39 @@ export function runSelfTest() {
   ]
   const chain = chainTs.map((ts, i) => ({ line: i + 1, object: mk({ action: 'build-fail', ts }) }))
   const c1 = planIntake({ decisions: chain, contract, minutes: DEFAULT_MINUTES, existing: [] })
-  const c2 = planIntake({ decisions: chain, contract, minutes: DEFAULT_MINUTES, existing: c1.signals })
-  const c3 = planIntake({ decisions: chain, contract, minutes: DEFAULT_MINUTES, existing: [...c1.signals, ...c2.signals] })
+  const c2 = planIntake({
+    decisions: chain,
+    contract,
+    minutes: DEFAULT_MINUTES,
+    existing: c1.signals,
+  })
+  const c3 = planIntake({
+    decisions: chain,
+    contract,
+    minutes: DEFAULT_MINUTES,
+    existing: [...c1.signals, ...c2.signals],
+  })
   ok('跨桶链式决策:按固定桶产 3 条(不是被压成 1 条)', c1.signals.length === 3)
   ok('追加幂等(跨桶链式):第二轮 0 新行,绝不重复写盘', c2.signals.length === 0 && c2.skipped === 4)
   ok('追加幂等(跨桶链式):第三轮仍 0 新行(收敛,不是隔轮复发)', c3.signals.length === 0)
 
-  const zero = planIntake({ decisions: [{ line: 1, object: mk({ action: 'pass' }) }], contract, minutes: DEFAULT_MINUTES, existing: [] })
-  ok('0 信号仍是已判定(undetermined=0)', zero.signals.length === 0 && zero.undetermined === 0 && zero.skipped === 1)
+  const zero = planIntake({
+    decisions: [{ line: 1, object: mk({ action: 'pass' }) }],
+    contract,
+    minutes: DEFAULT_MINUTES,
+    existing: [],
+  })
+  ok(
+    '0 信号仍是已判定(undetermined=0)',
+    zero.signals.length === 0 && zero.undetermined === 0 && zero.skipped === 1,
+  )
 
-  const unknown = planIntake({ decisions: [{ line: 1, object: mk({ action: 'auto-heal' }) }], contract, minutes: DEFAULT_MINUTES, existing: [] })
+  const unknown = planIntake({
+    decisions: [{ line: 1, object: mk({ action: 'auto-heal' }) }],
+    contract,
+    minutes: DEFAULT_MINUTES,
+    existing: [],
+  })
   ok('未知 action 落未判定(不猜)', unknown.undetermined === 1 && unknown.signals.length === 0)
 
   // —— 2026-11-04:单行坏不拖垮整趟 + 撕裂行剔除(生产台账断链的成对反向锁)——
@@ -476,8 +534,14 @@ export function runSelfTest() {
     tornParsed.torn.length === 1 && tornParsed.bad.length === 0 && tornParsed.rows.length === 2,
   )
   const midBad = readDecisionText(`${goodLine}\n{broken json}\n${goodLine}\n`)
-  ok('中间行坏 + 有尾换行 ⇒ 是真坏行不是 torn', midBad.bad.length === 1 && midBad.torn.length === 0 && midBad.rows.length === 2)
-  ok('末段无尾换行但 JSON 合法 ⇒ 不误判 torn(绝不丢合法记录)', readDecisionText(goodLine).rows.length === 1 && readDecisionText(goodLine).torn.length === 0)
+  ok(
+    '中间行坏 + 有尾换行 ⇒ 是真坏行不是 torn',
+    midBad.bad.length === 1 && midBad.torn.length === 0 && midBad.rows.length === 2,
+  )
+  ok(
+    '末段无尾换行但 JSON 合法 ⇒ 不误判 torn(绝不丢合法记录)',
+    readDecisionText(goodLine).rows.length === 1 && readDecisionText(goodLine).torn.length === 0,
+  )
   const mixedBad = planIntake({
     decisions: [
       { line: 1, object: mk({ action: 'auto-heal' }) },
@@ -491,15 +555,30 @@ export function runSelfTest() {
     '一行形状坏 + 一行好 ⇒ 好行照常产出(旧实现会整趟零信号)',
     mixedBad.signals.length === 1 && mixedBad.bad.length === 1 && mixedBad.undetermined === 1,
   )
-  ok('swap-fail 与 build-fail 身份不同(切流失败不被构建失败吞掉)', identityOf(decisionToSignal(mk({ action: 'swap-fail' }), contract).signal) !== identityOf(decisionToSignal(mk({ action: 'build-fail' }), contract).signal))
+  ok(
+    'swap-fail 与 build-fail 身份不同(切流失败不被构建失败吞掉)',
+    identityOf(decisionToSignal(mk({ action: 'swap-fail' }), contract).signal) !==
+      identityOf(decisionToSignal(mk({ action: 'build-fail' }), contract).signal),
+  )
 
   // —— B69 演练绝缘(2026-11-02):synthetic 与旧 reason 标记都不得产 error 告警 ——
   const drill = decisionToSignal(mk({ synthetic: true }), contract)
   ok('synthetic 记录不产信号且单列标记', drill.produce === false && drill.synthetic === true)
-  const legacy = decisionToSignal(mk({ reason: `${LEGACY_DRILL_REASON_PREFIX}:本机无生产部署决策账` }), contract)
-  ok('旧演练 reason 前缀按 synthetic 绝缘(不产信号)', legacy.produce === false && legacy.synthetic === true)
+  const legacy = decisionToSignal(
+    mk({ reason: `${LEGACY_DRILL_REASON_PREFIX}:本机无生产部署决策账` }),
+    contract,
+  )
+  ok(
+    '旧演练 reason 前缀按 synthetic 绝缘(不产信号)',
+    legacy.produce === false && legacy.synthetic === true,
+  )
   const real = decisionToSignal(mk({}), contract)
-  ok('反向:同形真实回滚仍产 error 告警', real.produce === true && real.signal.severity === 'error' && real.signal.route === 'deploy/rollback')
+  ok(
+    '反向:同形真实回滚仍产 error 告警',
+    real.produce === true &&
+      real.signal.severity === 'error' &&
+      real.signal.route === 'deploy/rollback',
+  )
   const mixed = planIntake({
     decisions: [
       { line: 1, object: mk({ synthetic: true }) },
@@ -509,22 +588,31 @@ export function runSelfTest() {
     minutes: DEFAULT_MINUTES,
     existing: [],
   })
-  ok('演练计数与正常出口分开(synthetic=1 / skipped=0 / signals=1)', mixed.synthetic === 1 && mixed.skipped === 0 && mixed.signals.length === 1)
+  ok(
+    '演练计数与正常出口分开(synthetic=1 / skipped=0 / signals=1)',
+    mixed.synthetic === 1 && mixed.skipped === 0 && mixed.signals.length === 1,
+  )
 
   // —— B37 多面合并去重(2026-11-11):影子副本同事件同文本 ⇒ 只计一次,独有行不得丢 ——
-  const sharedLine = JSON.stringify(mk({ action: 'canary-rollback', ts: '2026-11-04T09:00:00.000Z' }))
+  const sharedLine = JSON.stringify(
+    mk({ action: 'canary-rollback', ts: '2026-11-04T09:00:00.000Z' }),
+  )
   const onlyProd = JSON.stringify(mk({ action: 'rollback', ts: '2026-11-04T08:00:00.000Z' }))
   const onlyRepo = JSON.stringify(mk({ action: 'build-fail', ts: '2026-11-04T07:00:00.000Z' }))
   const mergedFaces = mergeDecisionFaces([
     { text: `${sharedLine}\n${onlyProd}\n` },
     { text: `${sharedLine}\n${onlyRepo}\n` },
   ])
-  ok('多面合并:同文本行去重只计一次,两面独有行都保留', mergedFaces.rows.length === 3
-    && mergedFaces.rows.filter((r) => JSON.stringify(r.object) === sharedLine).length === 1)
+  ok(
+    '多面合并:同文本行去重只计一次,两面独有行都保留',
+    mergedFaces.rows.length === 3 &&
+      mergedFaces.rows.filter((r) => JSON.stringify(r.object) === sharedLine).length === 1,
+  )
   const mergedDupBad = mergeDecisionFaces([{ text: '{broken\n' }, { text: '{broken\n' }])
   ok('多面合并:同文本坏行同样去重(bad 不双计)', mergedDupBad.bad.length === 1)
 
-  for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
+  for (const c of checks)
+    console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
   const failed = checks.filter((c) => !c.ok)
   console.log(`# deploy-outcome-intake self-test ${checks.length - failed.length}/${checks.length}`)
   return failed.length === 0 ? 0 : 1
@@ -627,7 +715,11 @@ function main(argv) {
     console.log(
       JSON.stringify({
         contract: { version: contract.version, reviewBy: contract.reviewBy },
-        params: { minutes: args.minutes, input: texts.map((t) => t.path).join(' + '), out: outPath },
+        params: {
+          minutes: args.minutes,
+          input: texts.map((t) => t.path).join(' + '),
+          out: outPath,
+        },
         judged: badRows === 0,
         signals: result.signals.length,
         skipped: result.skipped,

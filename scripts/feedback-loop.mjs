@@ -64,7 +64,6 @@ function withinTmp(absPath) {
   )
 }
 
-
 function readJsonl(path) {
   let text
   try {
@@ -85,7 +84,7 @@ function readJsonl(path) {
 }
 
 /** 现读全部源的读数(唯一一次 IO;dry-run 与 emit 档共用,保证清单与内容同轮同面) */
-export function gather({ root = ROOT, spawn = (...a) => spawnSync(...a), now = new Date() } = {}) {
+function gather({ root = ROOT, spawn = (...a) => spawnSync(...a), now = new Date() } = {}) {
   const cfg = loadSources({
     text: (() => {
       try {
@@ -127,7 +126,7 @@ export function gather({ root = ROOT, spawn = (...a) => spawnSync(...a), now = n
 }
 
 /** 从读数集算候选票 + 指标快照(纯计算;dry-run 与快照档共用同一份实现,§0.6) */
-export function adjudicate({ cfg, payloads, registry, now = new Date() }) {
+function adjudicate({ cfg, payloads, registry, now = new Date() }) {
   const undetermined = []
   for (const p of payloads) {
     if (p.why) undetermined.push({ sourceId: p.src.id, why: p.why })
@@ -170,7 +169,7 @@ function loadRegistry({ root, spawn }) {
   return readRegistry(root)
 }
 
-export function run({
+function run({
   argv = [],
   io = console,
   root = ROOT,

@@ -7,7 +7,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Coins } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { POINTS_TASK_TYPES } from '@ihui/types'
-import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../../types'
+import type { TaskCenterScreenProps, TaskCenterTab } from '../../types'
 
 import {
   FONT_WEIGHTS,
@@ -31,7 +31,6 @@ import {
   Refreshable,
 } from '@ihui/ui-native'
 /** 任务中心共享屏 — props 注入式跨端组件 */
-export type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab }
 
 const TABS: TaskCenterTab[] = [...POINTS_TASK_TYPES]
 

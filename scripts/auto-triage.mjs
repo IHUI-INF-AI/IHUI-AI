@@ -98,7 +98,7 @@ const PROBE_TITLE = '[auto-triage 取号族探针·不落台账] 现读哪一族
 /** 一族被拒后最多再试几枚可发族(spawn 一次 live-doc-edit 就是几分钟级,不设无限重试)。 */
 const FAMILY_FALLBACK_MAX_SPAWNS = 3
 
-export class TriageShapeError extends Error {}
+class TriageShapeError extends Error {}
 
 export function loadConfig(readFile = (p) => readFileSync(p, 'utf8')) {
   let g
@@ -162,7 +162,7 @@ export function loadConfig(readFile = (p) => readFileSync(p, 'utf8')) {
 }
 
 /** 聚类档位(单源默认值;caller 不得各自写死 24/2) */
-export function clusteringOf(cfg) {
+function clusteringOf(cfg) {
   return {
     windowHours: cfg?.clustering?.windowHours ?? CLUSTER_WINDOW_HOURS_DEFAULT,
     minOccurrences: cfg?.clustering?.minOccurrences ?? CLUSTER_MIN_OCCURRENCES_DEFAULT,
@@ -170,7 +170,7 @@ export function clusteringOf(cfg) {
 }
 
 /** 发现指纹:同源去重的键(与日期无关,靠台账 24h 窗判新旧) */
-export function fingerprintOf(source, objectText) {
+function fingerprintOf(source, objectText) {
   return createHash('sha256')
     .update(`${source}|${String(objectText)}`)
     .digest('hex')
@@ -202,7 +202,7 @@ export function normalizeSignature(text, maxLen = 240) {
  * records: [{ at, objectText, label?, evidence? }];at 不可解或落在窗外 ⇒ 不计(不猜)。
  * 返回按 count 降序的桶:register(count >= minOccurrences) / observe。
  */
-export function clusterRecords({
+function clusterRecords({
   source,
   records,
   windowHours = CLUSTER_WINDOW_HOURS_DEFAULT,
@@ -246,7 +246,7 @@ export function clusterRecords({
 }
 
 /** 读 JSONL 夹具(坏行跳过;文件读不到由 caller 落未判定) */
-export function readJsonlRows(path, readFile = (p) => readFileSync(p, 'utf8')) {
+function readJsonlRows(path, readFile = (p) => readFileSync(p, 'utf8')) {
   return readFile(path)
     .split(/\r?\n/)
     .filter(Boolean)
@@ -269,7 +269,7 @@ function readAppEnvText() {
 }
 
 /** api_logs 只读查询(单语句;过 psqlSpawn 的只读断言,禁分号) */
-export function buildApiLogsSql(limit = API_LOGS_DEFAULT_LIMIT, minStatus = 500) {
+function buildApiLogsSql(limit = API_LOGS_DEFAULT_LIMIT, minStatus = 500) {
   const n = Number.isInteger(limit) && limit > 0 && limit <= 5000 ? limit : API_LOGS_DEFAULT_LIMIT
   const min = Number.isInteger(minStatus) && minStatus >= 400 && minStatus <= 599 ? minStatus : 500
   return [
@@ -287,7 +287,7 @@ export function buildApiLogsSql(limit = API_LOGS_DEFAULT_LIMIT, minStatus = 500)
 }
 
 /** psql -At 输出 → 记录(at 用 created_at 原文,解析在聚类层做) */
-export function parseApiLogRows(stdout) {
+function parseApiLogRows(stdout) {
   return String(stdout ?? '')
     .split(/\r?\n/)
     .filter(Boolean)
@@ -306,7 +306,7 @@ export function parseApiLogRows(stdout) {
 }
 
 /** 夹具行兼容 DB 列名与驼峰;语义过滤在适配器做(仅 status >= minStatus) */
-export function apiLogRowsFromObjects(rows, minStatus = 500) {
+function apiLogRowsFromObjects(rows, minStatus = 500) {
   const out = []
   for (const r of rows ?? []) {
     const method = String(r?.method ?? '')
@@ -375,14 +375,14 @@ export function readApiLogs({
 }
 
 /** 告警读取地址:配置优先,其次 ALERTMANAGER_URL(与 apps/api/admin-ops-wallboard 同源);皆空 ⇒ 空串 */
-export function grafanaAlertsUrlOf(cfg, env = process.env) {
+function grafanaAlertsUrlOf(cfg, env = process.env) {
   const fromCfg = String(cfg?.grafanaAlerts?.url ?? '').trim()
   if (fromCfg) return fromCfg
   return String(env.ALERTMANAGER_URL ?? '').trim()
 }
 
 /** Alertmanager v2 告警对象 → 聚类记录(纯函数;signature 不含 instance,同缺陷多实例才收敛) */
-export function grafanaAlertRecords(alerts, now = Date.now()) {
+function grafanaAlertRecords(alerts, now = Date.now()) {
   const out = []
   for (const a of alerts ?? []) {
     if (!a || typeof a !== 'object') continue
@@ -452,7 +452,7 @@ export async function readGrafanaAlerts({
  * 反馈只读 SQL(单语句,过 psqlSpawn 的只读断言;禁分号)。
  * 刻意不取 user_id / contact / admin_reply —— 本器把候选写进共享台账,隐私列一律不出库。
  */
-export function buildFeedbacksSql(limit = FEEDBACKS_DEFAULT_LIMIT) {
+function buildFeedbacksSql(limit = FEEDBACKS_DEFAULT_LIMIT) {
   const n = Number.isInteger(limit) && limit > 0 && limit <= 2000 ? limit : FEEDBACKS_DEFAULT_LIMIT
   return [
     'SELECT type,',
@@ -469,7 +469,7 @@ export function buildFeedbacksSql(limit = FEEDBACKS_DEFAULT_LIMIT) {
 }
 
 /** psql raw 行(`|` 分隔)→ 聚类记录;与 JSONL 夹具同形,两条通道产出的记录不可区分。 */
-export function parseFeedbackRows(stdout) {
+function parseFeedbackRows(stdout) {
   const actionable = new Set(['bug', 'feature', 'improvement', 'other'])
   const out = []
   for (const line of String(stdout ?? '')
@@ -494,7 +494,7 @@ export function parseFeedbackRows(stdout) {
  * guardDbDsn 的回环/8810 守卫 + psqlSpawn 只读断言),不另起第二份连接实现(§0.6)。
  * 取不到一律 status:'undetermined' 并点名原因 —— 绝不把"读不到"写成"没有反馈"。
  */
-export function feedbackRowsByQuery(limit = FEEDBACKS_DEFAULT_LIMIT) {
+function feedbackRowsByQuery(limit = FEEDBACKS_DEFAULT_LIMIT) {
   const located = locatePsqlClient()
   if (!located.psql)
     return {
@@ -567,7 +567,7 @@ export function readUserFeedback({
 }
 
 /** 来源一:邮件投递台账 24h 窗 failed 计数(§5e-3 schema 2;读不到 = 未判定) */
-export function readMailFailures(readFile = (p) => readFileSync(p, 'utf8'), now = Date.now()) {
+function readMailFailures(readFile = (p) => readFileSync(p, 'utf8'), now = Date.now()) {
   let rows
   try {
     rows = readFile(MAIL_LEDGER).split(/\r?\n/).filter(Boolean)
@@ -592,7 +592,7 @@ export function readMailFailures(readFile = (p) => readFileSync(p, 'utf8'), now 
 }
 
 /** 来源二:index 烂尾哨兵 --json(子进程现跑;取不到 = 未判定) */
-export function readIndexUnmerged(spawn = (...a) => spawnSync(...a)) {
+function readIndexUnmerged(spawn = (...a) => spawnSync(...a)) {
   const r = spawn(process.execPath, [INDEX_AGE_SCRIPT, '--json'], {
     stdio: ['ignore', 'pipe', 'pipe'],
     cwd: ROOT,
@@ -619,7 +619,7 @@ export function readIndexUnmerged(spawn = (...a) => spawnSync(...a)) {
 }
 
 /** 读本器台账(坏行跳过) */
-export function readTriageLedger(readFile = (p) => readFileSync(p, 'utf8')) {
+function readTriageLedger(readFile = (p) => readFileSync(p, 'utf8')) {
   try {
     return readFile(TRIAGE_LEDGER)
       .split(/\r?\n/)
@@ -656,7 +656,7 @@ const LEDGER_RECORDED_ACTIONS = new Set(['observed', 'skip-dedupe', 'quota-defer
  * (带 family / exhaustions / causeNote 字段,本表拼不出也不该拼),故返回 null。
  *  dryRun ⇒ 一律 null(零副作用档不写任何面)。行对象不含 ts(时刻由 appendLedger 统一盖)。
  */
-export function triageLedgerRowOf(action, { dryRun = false } = {}) {
+function triageLedgerRowOf(action, { dryRun = false } = {}) {
   if (dryRun) return null
   if (!action || typeof action !== 'object') return null
   if (!LEDGER_RECORDED_ACTIONS.has(action.action)) return null
@@ -670,7 +670,7 @@ export function triageLedgerRowOf(action, { dryRun = false } = {}) {
 }
 
 /** 今日已登记数(本器台账现读,配额判据;两面都按本地日切,不用 UTC 串直接比本地串) */
-export function registeredToday(ledger, now = new Date()) {
+function registeredToday(ledger, now = new Date()) {
   const key = localDayKey(now)
   return ledger.filter((e) => {
     if (e.action !== 'registered') return false
@@ -680,7 +680,7 @@ export function registeredToday(ledger, now = new Date()) {
 }
 
 /** 24h 窗同指纹去重 */
-export function recentlyRegistered(ledger, fp, now = Date.now()) {
+function recentlyRegistered(ledger, fp, now = Date.now()) {
   return ledger.some(
     (e) =>
       e.action === 'registered' && e.fingerprint === fp && now - Date.parse(e.ts) < 24 * 3600_000,
@@ -712,7 +712,7 @@ const LEDGER_ACTIONS = new Set([
  * 三条互相矛盾注记的同一块土壤。⇒ 读数同时给出按指纹去重后的大小,行数仍原样保留
  * (轮次是事实,不能被合并掉);无指纹的行单独计数,不混进任何一枚指纹冒充"同一个"。
  */
-export function summarizeTriageLedger(ledger = [], { now = Date.now(), windowHours = 24 } = {}) {
+function summarizeTriageLedger(ledger = [], { now = Date.now(), windowHours = 24 } = {}) {
   const byAction = {}
   const bySource = {}
   const windowByAction = {}
@@ -765,7 +765,7 @@ export function summarizeTriageLedger(ledger = [], { now = Date.now(), windowHou
 }
 
 /** 读数 → 人读行(纯函数;--status 只打印它,不再另拼一句)。 */
-export function renderLedgerSummary(s) {
+function renderLedgerSummary(s) {
   const keys = ['registered', 'register-failed', 'skip-dedupe', 'quota-deferred', 'observed', 'other']
   const fmt = (map) =>
     keys
@@ -813,7 +813,7 @@ export function renderLedgerSummary(s) {
  *  - actions[].action ∈ 'register' | 'observed' | 'quota-deferred' | 'skip-dedupe'
  *  - quotaUsed: 若全部 register 真落库后的当日已登记数(供执行侧对账;dry-run 同口径占额)
  */
-export function planTriageActions({
+function planTriageActions({
   findings = [],
   ledger = [],
   dailyQuota = 0,
@@ -927,7 +927,7 @@ export function probeIdFamily(
  * 底稿取不到 ⇒ { ok:false, undetermined:true } 并点名原因(§0.3:没判绝不写成判过);
  * 全部探完无一族可发 ⇒ { ok:false } 带逐族成因(lib 渲染,本器不拼句子)。
  */
-export function pickIdFamily({
+function pickIdFamily({
   faceText,
   worktreeText = null,
   machineId,
@@ -1086,7 +1086,7 @@ export function pickRegistrationFamily({
  * ⇒ 族字母改由 `pickRegistrationFamily()` 现读:候选字母来自族表唯一真相源,能不能发由第一发号
  *   出口那一份判据当场给,本器仍**一个号都不自算**(手填/自算号在并发仓必撞号,§1 登记铁律不变)。
  */
-export function registerToPlan(
+function registerToPlan(
   { source, fingerprint, title, evidence, family = 'G' },
   spawn = (...a) => spawnSync(...a),
 ) {
@@ -1136,7 +1136,7 @@ export function registerToPlan(
  *  - 其余失败原因(同题查重 / 门禁红 / 面取不到)⇒ 不重试:重试不会变,只会把台账淹了。
  * 返回 { ok, family?, tried:[{family, ok, why}], why? },调用方只负责把读数写进分诊台账。
  */
-export function registerWithFamilyFallback(
+function registerWithFamilyFallback(
   { source, fingerprint, title, evidence },
   pick,
   spawn = (...a) => spawnSync(...a),
@@ -2128,7 +2128,7 @@ const KNOWN_FLAGS = new Set([
 /** 动作旗标:互斥且必给其一(`--dry-run` 只是 `--once` 的修饰档,不算动作)。 */
 const ACTION_FLAGS = new Set(['--once', '--status', '--families', '--self-test', '--help', '-h'])
 
-export function usageText() {
+function usageText() {
   return [
     '用法:node scripts/auto-triage.mjs --once [--dry-run] | --status | --families | --self-test | --help',
     '  --once       真跑一轮分诊(写分诊观测账,必要时经 live-doc-edit 唯一入口登记 PROJECT_PLAN.md)',
@@ -2143,7 +2143,7 @@ export function usageText() {
 }
 
 /** CLI 参数解析:纯函数、零 IO;任何歧义落 errors,由调用方据此拒绝执行。 */
-export function parseArgs(argv = []) {
+function parseArgs(argv = []) {
   const errors = []
   const tokens = Array.isArray(argv) ? argv : []
   for (const t of tokens) {
@@ -2183,7 +2183,7 @@ export function parseArgs(argv = []) {
   }
 }
 
-export async function main(args = []) {
+async function main(args = []) {
   const argv = parseArgs(args)
   if (argv.errors.length > 0) {
     for (const e of argv.errors) console.error(`❌ ${e}`)

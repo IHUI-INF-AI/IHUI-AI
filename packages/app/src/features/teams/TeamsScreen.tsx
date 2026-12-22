@@ -43,7 +43,7 @@ export interface TeamCardItem {
   createdAt: string
 }
 
-export interface TeamsScreenProps {
+interface TeamsScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

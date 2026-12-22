@@ -33,7 +33,8 @@ export function getBridgeBaseUrl(): string {
  * 若将来要支持其他自托管域名,应有意识地同时扩 host_permissions 与本白名单,而不是放开读侧。
  */
 /** @internal 导出仅为回归测试;生产代码请走 initApiBaseUrl。 */
-export function isAllowedApiBaseUrl(raw: string): boolean {  try {
+export function isAllowedApiBaseUrl(raw: string): boolean {
+  try {
     const u = new URL(raw)
     if (u.protocol === 'http:' || u.protocol === 'https:') {
       const h = u.hostname
@@ -72,7 +73,7 @@ export async function initApiBaseUrl(): Promise<void> {
 }
 
 /** @deprecated 使用 getApiBaseUrl() 替代。此常量不会在 initApiBaseUrl() 后更新。 */
-export const API_BASE_URL = DEFAULT_API_BASE_URL
+
 /** @deprecated 使用 getBridgeBaseUrl() 替代。此常量不会在 initApiBaseUrl() 后更新。 */
 
 /**
@@ -92,8 +93,6 @@ export const NOTIFICATION_STATE_REFRESH_EVENT = 'ihui:notification-state-refresh
 export {
   TOKEN_STORAGE_KEY,
   REFRESH_TOKEN_STORAGE_KEY,
-  REFRESH_LEAD_MS,
-  TOKEN_EXPIRED_CODES,
   EXPIRES_IN_STORAGE_KEY,
   REFRESH_ALARM_NAME,
 } from '@ihui/shared/constants'

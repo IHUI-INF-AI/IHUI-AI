@@ -34,16 +34,14 @@ import {
   companyPlanDepartment,
   companyPlanPageCount,
   type CompanyCapability,
-  type CompanyPageLink,
   type CompanyPlanDepartment,
-  type CompanySection,
 } from '@ihui/shared/data/company'
 
 import { DOMAIN_HUB_GROUPS, NAV_GROUPS, flattenNavItems } from '@/components/sidebar/nav-data'
 import type { NavItem } from '@/components/sidebar/types'
 import { UI_ROUTES } from '@/lib/ui-routes.generated'
 
-export type { CompanyCapability, CompanyPageLink, CompanySection }
+export type { CompanyCapability }
 export { COMPANY_PUBLIC_ASSETS } from '@ihui/shared/data/company'
 
 /** 与侧边栏同源的图标类型：只约定 className，避免第二套图标契约。 */
@@ -62,7 +60,7 @@ const ICON_BY_NAME: Record<string, CompanyIcon> = {
   Wallet,
 }
 
-export interface CompanyDepartment extends Omit<CompanyPlanDepartment, 'iconName'> {
+interface CompanyDepartment extends Omit<CompanyPlanDepartment, 'iconName'> {
   icon: CompanyIcon
 }
 

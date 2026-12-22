@@ -48,22 +48,6 @@ export function sourceTypeLabelKey(sourceType: string): string | null {
   return SOURCE_TYPE_LABEL_KEYS[sourceType] ?? null
 }
 
-export function sourceTypeLabel(sourceType: string, labels?: Record<string, string>): string {
-  if (labels) {
-    const key = SOURCE_TYPE_LABEL_KEYS[sourceType]
-    if (key && labels[key]) return labels[key]
-    return sourceType.toUpperCase()
-  }
-  const map: Record<string, string> = {
-    rss: 'RSS',
-    json_list: 'JSON 列表',
-    html_list: '网页列表',
-    html: '网页',
-    api: 'API',
-  }
-  return map[sourceType] ?? sourceType.toUpperCase()
-}
-
 const MATCH_LABEL_KEYS: Record<string, string> = {
   title: 'matchTitle',
   originalTitle: 'matchOriginalTitle',

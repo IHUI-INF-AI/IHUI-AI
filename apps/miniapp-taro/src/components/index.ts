@@ -9,30 +9,16 @@ export type { ModelItem } from './ModelList'
 
 export { default as DrawerComponent } from './DrawerComponent'
 
-export { default as Ranking } from './Ranking'
-export type { RankingItem } from './Ranking'
-
 export { default as FloatBox } from './FloatBox'
 
 export { default as EmptyState } from './EmptyState'
-
-export type { ModelType } from './ModelTypeButton'
-
-export { default as ModelTypeButtonGroup } from './ModelTypeButtonGroup'
-
-export type { AgentInfo } from './AgentListPanel'
 
 export { default as ModelConfigDialog } from './ModelConfigDialog'
 export type { ModelConfig } from './ModelConfigDialog'
 
 export { default as VideoPlayer } from './VideoPlayer'
 
-export { default as VideoInfo } from './VideoInfo'
-
-export { default as VideoTabs } from './VideoTabs'
 export type { VideoTabKey } from './VideoTabs'
-
-export { default as LikeFavoriteShare } from './LikeFavoriteShare'
 
 export { default as Catalog } from './Catalog'
 export type { ChapterItem } from './Catalog'
@@ -56,29 +42,6 @@ export { default as SearchBar } from './SearchBar'
 // ============ P0-2 分销 5 组件 ============
 
 // ============ P0-2 学习系统 12 组件 ============
-export { default as CourseHeader } from './CourseHeader'
-export type { CourseHeaderData } from './CourseHeader'
-
-export { default as LessonListItem } from './LessonListItem'
-
-export { default as ProgressCircle } from './ProgressCircle'
-
-export { default as NoteEditor } from './NoteEditor'
-
-export { default as TeacherCard } from './TeacherCard'
-
-export { default as CourseIntro } from './CourseIntro'
-
-export { default as LessonComplete } from './LessonComplete'
-
-export { default as StudyStats } from './StudyStats'
-
-export { default as CourseRating } from './CourseRating'
-
-export { default as QrCodeShare } from './QrCodeShare'
-
-export { default as LearningStreak } from './LearningStreak'
-export type { StreakDay } from './LearningStreak'
 
 // ============ P0-2 消息系统 8 组件 ============
 // MessageTabs 组件体暂无消费屏,仅 MessageTabItem 类型被消息页使用(组件不转出,防误用半成品)
@@ -92,8 +55,6 @@ export type { PrivateMessageItem } from './PrivateMessageList'
 
 export { default as MessageDetail } from './MessageDetail'
 export type { MessageDetailItem } from './MessageDetail'
-
-export { default as UnreadBadge } from './UnreadBadge'
 
 export { default as MessageActions } from './MessageActions'
 

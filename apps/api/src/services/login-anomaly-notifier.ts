@@ -23,10 +23,9 @@
 
 import { createHash } from 'node:crypto'
 import type { Redis } from 'ioredis'
-import { and, desc, eq, gte } from 'drizzle-orm'
-import { dbRead } from '../db/index.js'
+
 import { createNotification } from '../db/notification-queries.js'
-import { securityLogs, type RelayWebhookEvent } from '@ihui/database'
+import { type RelayWebhookEvent } from '@ihui/database'
 import { sendEmail } from './email-service.js'
 import { renderSecurityLoginEmail } from './email-templates.js'
 import { logger } from '../utils/logger.js'
@@ -214,37 +213,6 @@ export async function notifyLoginAnomaly(rawInput: LoginAnomalyInput): Promise<v
  * 查询用户最近 30 天的异常记录(从 securityLogs 表)。
  * 用于前端"安全中心"页面展示。
  */
-export async function getRecentAnomalies(userId: string): Promise<AnomalyRecord[]> {
-  const since = new Date(Date.now() - RECENT_ANOMALY_DAYS * 24 * 60 * 60 * 1000)
-
-  try {
-    const rows = await dbRead
-      .select({
-        id: securityLogs.id,
-        action: securityLogs.action,
-        ip: securityLogs.ip,
-        userAgent: securityLogs.userAgent,
-        metadata: securityLogs.metadata,
-        createdAt: securityLogs.createdAt,
-      })
-      .from(securityLogs)
-      .where(and(eq(securityLogs.userId, userId), gte(securityLogs.createdAt, since)))
-      .orderBy(desc(securityLogs.createdAt))
-      .limit(200)
-
-    return rows.map((r) => ({
-      id: r.id,
-      action: r.action,
-      ip: r.ip,
-      userAgent: r.userAgent,
-      metadata: r.metadata as Record<string, unknown> | null,
-      createdAt: r.createdAt,
-    }))
-  } catch (e) {
-    logger.warn('login-anomaly: getRecentAnomalies failed', { err: e, userId })
-    return []
-  }
-}
 
 /* -------------------------------------------------------------------------- */
 /* 内部:地理位置                                                                */

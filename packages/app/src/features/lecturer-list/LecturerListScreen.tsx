@@ -49,7 +49,7 @@ export interface LecturerListItem {
 }
 
 /** LecturerListScreen 讲师列表(共享层)props — 数据/回调/t 由 wrapper 注入 */
-export interface LecturerListScreenProps {
+interface LecturerListScreenProps {
   t: TFunction
   items: LecturerListItem[]
   /** 首屏加载中(列表为空时展示居中 Loading) */

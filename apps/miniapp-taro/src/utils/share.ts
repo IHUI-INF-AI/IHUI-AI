@@ -16,7 +16,6 @@ import type { ShareInfo, TimelineShareInfo } from '@ihui/types'
 import { onToast } from '@/host/on-toast'
 
 // ShareInfo / TimelineShareInfo 已下沉到 @ihui/types
-export type { ShareInfo, TimelineShareInfo } from '@ihui/types'
 
 // 2026-07-28 Q-2: 跨端共享的 URL 参数(source/sourceValue/inviteCodeParam)
 // 改用 @ihui/shared/constants SHARE_PARAM,消除本地重复定义。

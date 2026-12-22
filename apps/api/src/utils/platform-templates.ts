@@ -15,7 +15,7 @@
  * 复用 ai-service 的 litellm 调用链路,所以 provider 协议遵循 LiteLLM 约定。
  */
 
-export type ApiFormat = 'openai_chat' | 'anthropic_messages' | 'openai_responses'
+type ApiFormat = 'openai_chat' | 'anthropic_messages' | 'openai_responses'
 
 export interface PlatformTemplate {
   /** 唯一代码(LiteLLM 风格的 provider 前缀) */

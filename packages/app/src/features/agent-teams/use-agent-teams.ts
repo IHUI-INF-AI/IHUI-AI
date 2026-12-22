@@ -77,7 +77,7 @@ export interface AgentTeamsApi {
   listAgents(): Promise<AgentTeamsAgentOption[]>
 }
 
-export type AgentTeamsScreenDataProps = Omit<AgentTeamsScreenProps, 't' | 'colorScheme'>
+type AgentTeamsScreenDataProps = Omit<AgentTeamsScreenProps, 't' | 'colorScheme'>
 
 const TIME_FMT = createDateFormatter('zh-CN', 'hourMinute')
 

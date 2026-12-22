@@ -48,7 +48,7 @@ const UA_FAMILY_CASE = sql<string>`case
   else 'other'
   end`
 
-export interface AudienceSnapshot {
+interface AudienceSnapshot {
   /** 窗口内首次被看见的身份数(新访客) */
   newUv: number
   /** 窗口内活跃、但首现早于窗口的身份数(回访访客) */

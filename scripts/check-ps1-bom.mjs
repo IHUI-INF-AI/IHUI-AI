@@ -191,7 +191,7 @@ function readHead(cwd, rel) {
  * 纯判据:给定两面读数,返回该文件的结论。
  * 抽成纯函数是为了 --self-test 能直接喂用例,不依赖真仓库状态。
  */
-export function classify({ worktreeBom, headBom }) {
+function classify({ worktreeBom, headBom }) {
   if (worktreeBom === null) return 'undetermined'
   if (worktreeBom) return 'ok'
   if (headBom === undefined) return 'new-violation' // 新增件必须带 BOM

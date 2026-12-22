@@ -11,7 +11,7 @@
  */
 
 /** 配置变更记录. */
-export interface ConfigChange {
+interface ConfigChange {
   key: string
   old: unknown
   new: unknown

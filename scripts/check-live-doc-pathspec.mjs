@@ -103,7 +103,6 @@ const ARCHIVE_BUDGET_BYTES = 24 * 1024 * 1024
  */
 const MISSING_CLASSIFY_CAP = 600
 
-
 /**
  * 「三态判据只准有一份」这条锁的**判据本体**(2026-10-08 批次 J 收口,AGENTS §22c)。
  *
@@ -316,7 +315,7 @@ const FACE_PLAN = {
 /**
  * 主判定。`strict` 只改"全量档要不要问责",不改判据本身。
  */
-export function run({ root = REPO_ROOT, face = 'head', strict = false } = {}) {
+function run({ root = REPO_ROOT, face = 'head', strict = false } = {}) {
   const res = {
     face,
     docs: [],
@@ -460,7 +459,7 @@ function report(res, { json }) {
  * (thunk 族,消费循环求值)—— 旧本地登记器对函数形参只能"记假并劝返",共用出口则结构上
  * 封死"函数对象恒真"的老洞:传进来的 thunk 会在消费点被真调用,用例调用一字不动。
  */
-export function selfTest() {
+function selfTest() {
   const { t: reg, report } = makeRegistrar()
   const t = makeSimpleTester(reg)
   const base = [

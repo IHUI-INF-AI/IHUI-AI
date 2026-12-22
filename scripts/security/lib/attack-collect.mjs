@@ -55,7 +55,7 @@ export function readRouterEvents(logPath) {
  * 读火绒日志库的 waf 表。先复制快照(库被 HipsDaemon 独占打开),再只读查询。
  * 返回事件带 detection/path,供报告直接引用原始证据。
  */
-export async function readHuorongEvents(dbPath, { tmpDir = tmpdir() } = {}) {
+async function readHuorongEvents(dbPath, { tmpDir = tmpdir() } = {}) {
   if (!existsSync(dbPath)) {
     return { events: [], unjudged: { source: 'huorong-db', path: dbPath, reason: 'file-not-found' } }
   }

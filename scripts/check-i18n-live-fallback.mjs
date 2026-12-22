@@ -35,13 +35,13 @@ const EXTRA_ROUTES = [
   '/ranking',
   '/business-card/edit',
 ]
-export const DEFAULT_BASE_URL = 'http://127.0.0.1:8801'
+const DEFAULT_BASE_URL = 'http://127.0.0.1:8801'
 const DEFAULT_CONCURRENCY = 24
 const DEFAULT_TIMEOUT_MS = 15000
 const MAX_FAILED = 25
 
 /** 读取五语兜底文案(单一真相源:packages/i18n/messages/shared/*.json 的 common.textUnavailable) */
-export function loadFallbackNeedles(root = ROOT) {
+function loadFallbackNeedles(root = ROOT) {
   const needles = new Set([HARD_FALLBACK])
   const missing = []
   const sharedDir = path.join(root, 'packages', 'i18n', 'messages', 'shared')
@@ -64,7 +64,7 @@ export function loadFallbackNeedles(root = ROOT) {
 }
 
 /** 收集静态路由清单:route-ns-map 去掉通配路由,再补上首页/社区等关键入口 */
-export function collectRoutes(root = ROOT) {
+function collectRoutes(root = ROOT) {
   const mapPath = path.join(root, 'apps', 'web', 'src', 'i18n', 'route-ns-map.json')
   if (!existsSync(mapPath)) return { routes: [], error: `缺少路由词库映射 ${mapPath}` }
   let map
@@ -90,7 +90,7 @@ export function collectRoutes(root = ROOT) {
 }
 
 /** 去掉脚本/样式/注释,只留下页面真实可见文本 */
-export function stripNonVisible(html) {
+function stripNonVisible(html) {
   return String(html ?? '')
     .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
@@ -98,7 +98,7 @@ export function stripNonVisible(html) {
 }
 
 /** 返回页面可见文本中命中的兜底文案 */
-export function findVisibleFallback(html, needles) {
+function findVisibleFallback(html, needles) {
   const visible = stripNonVisible(html)
   return needles.filter((needle) => needle && visible.includes(needle))
 }

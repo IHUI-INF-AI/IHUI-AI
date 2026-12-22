@@ -59,8 +59,8 @@ const ROOT = dirname(HERE)
 const ALLOWLIST_PATH = join(ROOT, 'scripts', 'data', 'ai-empty-state-allowlist.json')
 
 const EMPTY_PATTERNS = ['暂无', '还没有', '空空如也', '没有找到']
-export const WEB_AI_MARKERS = ['AiAssistButton', 'AiDiagnosisCard', 'AiAlert']
-export const RN_AI_MARKERS = [
+const WEB_AI_MARKERS = ['AiAssistButton', 'AiDiagnosisCard', 'AiAlert']
+const RN_AI_MARKERS = [
   'EmptyState',
   'AiAskScope',
   'askAiLabel',
@@ -68,7 +68,7 @@ export const RN_AI_MARKERS = [
   'AiAssistButton',
   'InlineAiAsk',
 ]
-export const MINIAPP_AI_MARKERS = [
+const MINIAPP_AI_MARKERS = [
   'EmptyState',
   'AiAskScope',
   'aiPrompt',
@@ -80,16 +80,16 @@ const EXPLICIT_OFF_RE = /(?:askAiLabel|aiPrompt)\s*=\s*\{\s*false\s*\}/
 const EXEMPT_RE = /ai-entry-exempt:\s*(\S.{7,})/
 
 /** 三端扫描面:同一份判据按路径选标记集,避免 RN/小程序各写一份门。 */
-export const AI_EMPTY_FACES = [
+const AI_EMPTY_FACES = [
   { id: 'web', prefix: 'apps/web/app/(main)/', markers: WEB_AI_MARKERS },
   { id: 'rn', prefix: 'apps/mobile-rn/src/', markers: RN_AI_MARKERS },
   { id: 'rn-shared', prefix: 'packages/app/src/', markers: RN_AI_MARKERS },
   { id: 'miniapp', prefix: 'apps/miniapp-taro/src/', markers: MINIAPP_AI_MARKERS },
 ]
-export function faceOf(path) {
+function faceOf(path) {
   return AI_EMPTY_FACES.find((f) => path.startsWith(f.prefix)) ?? null
 }
-export function markersOf(path) {
+function markersOf(path) {
   return faceOf(path)?.markers ?? AI_MARKERS
 }
 
@@ -117,10 +117,10 @@ function git(args, opts = {}) {
  * 剥掉块注释与行注释:正则无法区分「代码里的空态文案」与「注释里提到的空态词」,
  * 不剥会把 QuickKeyDialog 这类纯注释文件误判成未覆盖。`(^|[^:])` 保护 `https://` 形态。
  */
-export const stripComments = stripJsCommentsKeepUrl
+const stripComments = stripJsCommentsKeepUrl
 
 /** 纯判据:一段源码是否"有空态文案却零 AI 出口"。导出供测试 import,禁复制(§22c)。 */
-export function classifySource(content, markers = AI_MARKERS) {
+function classifySource(content, markers = AI_MARKERS) {
   const raw = String(content ?? '')
   const exempt = raw.match(EXEMPT_RE)
   const code = stripComments(raw)
@@ -133,7 +133,7 @@ export function classifySource(content, markers = AI_MARKERS) {
   return { verdict: 'uncovered' }
 }
 
-export function loadAllowlist() {
+function loadAllowlist() {
   if (!existsSync(ALLOWLIST_PATH)) return { entries: [], missing: true }
   try {
     const parsed = JSON.parse(readFileSync(ALLOWLIST_PATH, 'utf8'))
@@ -144,12 +144,12 @@ export function loadAllowlist() {
   }
 }
 
-export function matchAllowlist(path, entries) {
+function matchAllowlist(path, entries) {
   return entries.find((e) => typeof e?.path === 'string' && path.startsWith(e.path)) ?? null
 }
 
 /** 汇总判定:files = [{path, content}]。返回覆盖报告。 */
-export function auditFiles(files, entries) {
+function auditFiles(files, entries) {
   const uncovered = []
   const covered = []
   const allowlisted = []

@@ -2,14 +2,13 @@ import { eq, and, asc, desc } from 'drizzle-orm';
 import { db } from './index.js';
 import { userChatSkills } from '@ihui/database';
 
-
 /**
  * 用户自定义 AI 对话框技能 queries
  * 业务:AI 对话框 Skill 库统一面板支撑用户 CRUD
  * 关联 API:GET/POST/PATCH/DELETE /api/chat/skills (apps/api/src/routes/chat-skills.ts)
  */
 
-export interface ChatSkillInput {
+interface ChatSkillInput {
   name: string
   category?: string
   scenario?: string

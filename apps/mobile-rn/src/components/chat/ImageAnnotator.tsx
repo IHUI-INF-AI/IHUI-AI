@@ -63,7 +63,7 @@ const PEN_WIDTHS = [rpx(5), rpx(9), rpx(15)] as const
 const PEN_WIDTH_LABELS = ['annot.penThin', 'annot.penMid', 'annot.penThick'] as const
 
 /** 标注坐标:相对画布左上角(画布 = 底图 resizeMode="contain" 的显示盒)的 px 偏移 */
-export interface AnnotationPoint {
+interface AnnotationPoint {
   readonly x: number
   readonly y: number
 }
@@ -92,7 +92,7 @@ interface AnnotationData {
   readonly texts?: readonly AnnotationText[]
 }
 
-export interface ImageAnnotatorProps {
+interface ImageAnnotatorProps {
   /** 编辑器可见性 */
   visible: boolean
   /** 待标注底图(uri:本地截图 / 相册 / 远端图均可) */

@@ -15,7 +15,7 @@ import { logger } from '../utils/logger.js'
 
 export type SearchTable = 'articles' | 'news' | 'resources' | 'asks' | 'all'
 
-export interface SearchOptions {
+interface SearchOptions {
   query: string
   table?: SearchTable
   page?: number
@@ -23,7 +23,7 @@ export interface SearchOptions {
   filters?: Record<string, unknown>
 }
 
-export interface SearchResult {
+interface SearchResult {
   id: string
   table: string
   title: string

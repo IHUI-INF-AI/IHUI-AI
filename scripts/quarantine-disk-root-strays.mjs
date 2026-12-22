@@ -109,10 +109,10 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
 
 /** 默认新鲜窗 24h。"可能在飞"不是洁癖:多会话并行时,刚落盘的目录很可能正被谁写着。 */
-export const DEFAULT_FRESH_HOURS = 24
+const DEFAULT_FRESH_HOURS = 24
 /** 新鲜度浅扫的两条硬闸(规格原文):深度 ≤2、文件数 ≤2000。超限即"没看完",不得当成"看完了"。 */
-export const FRESH_SCAN_MAX_DEPTH = 2
-export const FRESH_SCAN_MAX_FILES = 2000
+const FRESH_SCAN_MAX_DEPTH = 2
+const FRESH_SCAN_MAX_FILES = 2000
 /** 体积走树的上限(只对 wouldMove 候选付这份成本):超限报 sizeComplete:false,不猜。 */
 const SIZE_WALK_MAX_FILES = 100_000
 /** AGENTS.md 的水印横幅恒在文件头 ⇒ 有界读就够,不为一个标记把整份大文件拖进内存。 */
@@ -128,7 +128,7 @@ const PROJECT_NAME_RES = [/^ihui-ai/i, /^ihui-/i, /\.git-backup-/i]
 const CONTENT_MARKER_FILES = ['pnpm-workspace.yaml', 'refs-manifest.json']
 
 /** 只报未动的原因 ⇒ 人读文案。键名是稳定 API(镜像测试与将来台账都认它,不改写)。 */
-export const REASON_TEXT = {
+const REASON_TEXT = {
   reparse: '是 junction/符号链接(重解析点)—— §26 同型教训:不穿透、不移动',
   statFailed: 'lstat 失败,形态判不了 ⇒ 不动',
   mainWorktree: 'porcelain 首条 = git 契约的主工作树(§5b 禁删项)',
@@ -181,7 +181,7 @@ function driveRootOf(p) {
  * 新鲜窗(毫秒)。env `QUARANTINE_FRESH_HOURS` 可调;给个非正数直接抛 —— 一个静默失效的
  * 窗口会让"可能在飞"这一维永远绿,比没有窗口坏。
  */
-export function freshWindowMs(env = process.env) {
+function freshWindowMs(env = process.env) {
   const raw = String(env.QUARANTINE_FRESH_HOURS ?? '').trim()
   if (raw === '') return DEFAULT_FRESH_HOURS * 3_600_000
   const n = Number(raw)
@@ -195,7 +195,7 @@ export function freshWindowMs(env = process.env) {
  * 块切分与 `auditWorktreeRegistry` 同形;这里只做**路径提取**,不做落点判决
  * (那套判决在 sibling 尺子里,本工具问的是另一个问题:"这个盘根条目是不是登记在册")。
  */
-export function parsePorcelain(text) {
+function parsePorcelain(text) {
   const blocks = String(text ?? '')
     .split(/\n\s*\n/)
     .map((b) => b.trim())
@@ -209,7 +209,7 @@ export function parsePorcelain(text) {
 }
 
 /** 名模式命中 ⇒ 返回模式名(取证用);未命中 ⇒ null(出界:不是项目产物,交由 H1 尺子管)。 */
-export function matchesProjectName(name) {
+function matchesProjectName(name) {
   const n = String(name)
   if (n.toLowerCase() === 'ihui-ai') return null // 精确同名 = 主仓本体,条件 4 的活
   for (const re of PROJECT_NAME_RES) if (re.test(n)) return String(re)
@@ -240,7 +240,7 @@ function isFile(p) {
  * 内容标记取证(条件 6 的后半)。`gitdirNorm` 取不到时,gitfile 那一项**不**算确认 ——
  * "指向项目 gitdir"验不了就是没验,不得因为"长得像"就放行。
  */
-export function contentMarkers(entryPath, gitdirNorm) {
+function contentMarkers(entryPath, gitdirNorm) {
   const markers = []
   try {
     const dotGit = join(entryPath, '.git')
@@ -270,7 +270,7 @@ export function contentMarkers(entryPath, gitdirNorm) {
  * 截断或遇不可读子目录都由调用方折成"证不了旧",不折成"旧"。
  * @returns {{newest:number|null, files:number, truncated:boolean, unreadable:string[]}}
  */
-export function newestMtimeScan(entryPath, opts = {}) {
+function newestMtimeScan(entryPath, opts = {}) {
   const maxDepth = opts.maxDepth ?? FRESH_SCAN_MAX_DEPTH
   const maxFiles = opts.maxFiles ?? FRESH_SCAN_MAX_FILES
   const unreadable = []
@@ -312,7 +312,7 @@ export function newestMtimeScan(entryPath, opts = {}) {
 }
 
 /** 递归体积(只对 wouldMove 候选付这份成本)。超上限 ⇒ complete:false,绝不报一个假装完整的数。 */
-export function dirSizeScan(entryPath, opts = {}) {
+function dirSizeScan(entryPath, opts = {}) {
   const maxFiles = opts.maxFiles ?? SIZE_WALK_MAX_FILES
   let bytes = 0
   let files = 0
@@ -351,7 +351,7 @@ export function dirSizeScan(entryPath, opts = {}) {
  * 隔离批次戳:紧凑 UTC 形。**冒号必须去掉** —— Windows 文件名禁 ':',一个建不出来的
  * 批次目录会让将来 --apply 在第一项上就 EINVAL。
  */
-export function quarantineStamp(now = new Date()) {
+function quarantineStamp(now = new Date()) {
   return now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
 }
 
@@ -360,7 +360,7 @@ export function quarantineStamp(now = new Date()) {
  *   `<DevEnv>/Temp/disk-root-quarantine/<UTC戳>/<盘符>/<原名>/`
  * `<盘符>` 只取字母(冒号在 Windows 路径里非法)。恢复命令逐条给出 `move` 回原位。
  */
-export function planQuarantinePath(itemPath, { quarantineRoot, stamp }) {
+function planQuarantinePath(itemPath, { quarantineRoot, stamp }) {
   const drive = driveRootOf(itemPath).replace(/[\\/:]/g, '')
   const name = basename(itemPath)
   const target = join(quarantineRoot, 'Temp', 'disk-root-quarantine', stamp, drive, name)
@@ -376,7 +376,7 @@ export function planQuarantinePath(itemPath, { quarantineRoot, stamp }) {
  * 证明** —— 其中 `DevEnv` / 精确 `IHUI-AI` 两条在名字管道里结构不可达(名模式刻意排除
  * 它们,它们本就该在更早一层出界),但规格要求它们在硬保护集里,分支存在就必须有牙。
  */
-export function hardProtectionReason(name, path, ctx) {
+function hardProtectionReason(name, path, ctx) {
   if (ctx.porcelain && ctx.porcelain.main && samePath(ctx.porcelain.main, path)) return 'mainWorktree'
   if (ctx.gitdirNorm) {
     if (samePath(ctx.gitdirNorm, path)) return 'gitdirProtected'
@@ -397,7 +397,7 @@ export function hardProtectionReason(name, path, ctx) {
  * 次序即优先级(便宜的先判,走树的最后判):reparse → 硬保护 → 登记 worktree → 跨卷 →
  * 派生层 → 可识别 → 新鲜。短路在第一条失败 —— 人读报告要的是"最先拦住它的那条"。
  */
-export function evaluateEntry(entryPath, ctx) {
+function evaluateEntry(entryPath, ctx) {
   const name = basename(entryPath)
   const pattern = matchesProjectName(name)
   if (!pattern) return { status: 'skip', skip: 'outOfScope' }
@@ -645,7 +645,7 @@ export function quarantineScan(opts = {}) {
 // 自检夹具(合成盘根,G-1059131:盘符运行时现取,不赌本机)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = makeThunkCasePusher(cases)
   const eq = (a, b, msg) => {

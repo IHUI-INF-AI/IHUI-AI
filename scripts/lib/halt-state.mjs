@@ -45,7 +45,7 @@ export const DEFAULT_HALT_FILE = join(REPO_ROOT, '.ihui-agent', 'state', 'halt.j
 
 export const HALT_STATES = /** @type {const} */ (['running', 'halted', 'resuming'])
 
-export const HALT_INITIAL_STATE = 'running'
+const HALT_INITIAL_STATE = 'running'
 
 /**
  * 转移表:事件 -> {from, to}。封闭枚举 = 单一真相源。
@@ -62,10 +62,10 @@ export const HALT_TRANSITIONS = Object.freeze({
 export const HALT_EVENTS = Object.freeze(Object.keys(HALT_TRANSITIONS))
 
 /** §0.10:原因与证据都必须足够定向,短句一律拒。 */
-export const MIN_REASON_CHARS = 10
-export const MIN_EVIDENCE_CHARS = 10
+const MIN_REASON_CHARS = 10
+const MIN_EVIDENCE_CHARS = 10
 
-export const HALT_SCHEMA_VERSION = 1
+const HALT_SCHEMA_VERSION = 1
 
 /** 状态文件读不了 / 形状坏 ⇒ 未判定(CLI exit 2),不猜成 running。 */
 export class HaltStateUnjudgedError extends Error {
@@ -87,19 +87,18 @@ export class HaltTransitionError extends Error {
 }
 
 /** 按码点数计长(中文一个字算一字,emoji 不劈成两字)。 */
-export { charCount }
 
-export function isHaltState(value) {
+function isHaltState(value) {
   return HALT_STATES.includes(value)
 }
 
-export function edgeOf(event) {
+function edgeOf(event) {
   return Object.prototype.hasOwnProperty.call(HALT_TRANSITIONS, event)
     ? HALT_TRANSITIONS[event]
     : null
 }
 
-export function isLegalTransition(from, to) {
+function isLegalTransition(from, to) {
   return Object.values(HALT_TRANSITIONS).some((edge) => edge.from === from && edge.to === to)
 }
 
@@ -169,7 +168,7 @@ function makeTransition({ from, to, reason, by, evidence, now }) {
   })
 }
 
-export function emptyHaltDoc() {
+function emptyHaltDoc() {
   return {
     schema: HALT_SCHEMA_VERSION,
     state: HALT_INITIAL_STATE,
@@ -183,7 +182,7 @@ export function emptyHaltDoc() {
  * 解析状态文件正文。任何形状问题一律抛 HaltStateUnjudgedError —— 坏文件不许被读成某个态。
  * 历史里出现"不在转移表内的边"也算坏:说明这份文件不是本状态机写的,或被人手改过。
  */
-export function parseHaltState(rawText) {
+function parseHaltState(rawText) {
   if (typeof rawText !== 'string' || rawText.trim() === '') {
     throw new HaltStateUnjudgedError('停机状态文件为空')
   }

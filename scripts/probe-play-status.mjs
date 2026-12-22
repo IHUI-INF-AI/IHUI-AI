@@ -45,8 +45,6 @@ import { base64UrlJson as b64 } from './lib/script-utils.mjs'
 const V3 = 'https://androidpublisher.googleapis.com/androidpublisher/v3'
 const SCOPE = 'https://www.googleapis.com/auth/androidpublisher'
 
-export const __test__ = { V3, SCOPE, buildPaths, classifyInsertFailure }
-
 /** 端点路径单源:全部从 discovery 抄来,禁止在调用方再拼一份字符串(§22c) */
 function buildPaths(pkg) {
   return {

@@ -229,46 +229,17 @@ export const WIRING_MODE = 'manual'
  * 「声明 commit 而实际被摘线」两个方向都必须能红。若这段判断写在测试里,测试就只能观察到
  * 当前真值(manual + 未接线 = 绿)那一格,另外两格永远没被证明过 —— 那等于没锁。
  */
-export function auditWiring({
-  declared,
-  runnerText,
-  scriptName = 'check-miniapp-css-landing.mjs',
-}) {
-  if (!['manual', 'commit'].includes(declared))
-    return { ok: false, reason: `WIRING_MODE 取值非法:${declared}` }
-  if (typeof runnerText !== 'string')
-    return { ok: false, reason: 'runner 文本取不到,无法判定接线态' }
-  const wired = runnerText.includes(scriptName)
-  if (declared === 'manual' && wired) {
-    return {
-      ok: false,
-      reason: `声明为手动/CI 门,但 runner 里出现了 ${scriptName} —— 被接进提交链而没改声明`,
-    }
-  }
-  if (declared === 'commit' && !wired) {
-    return { ok: false, reason: `声明已接提交链,但 runner 里没有 ${scriptName} —— 本门被静默摘线` }
-  }
-  if (declared === 'commit') {
-    const i = runnerText.indexOf(scriptName)
-    const block = runnerText.slice(Math.max(0, i - 600), i + 600)
-    if (!/skipEnv/.test(block))
-      return {
-        ok: false,
-        reason: '接进提交链的门必须留 skipEnv 应急出口,否则恒红只会逼人 --no-verify',
-      }
-  }
-  return { ok: true, reason: '', wired }
-}
+
 /** 微信小程序主包硬上限(字节)。是决策算术的分母,不是本门可调参数。 */
 const MAIN_PACKAGE_LIMIT = 2 * 1024 * 1024
 const MISSING_SAMPLES = 5
 /** C8 死规则棘轮台账(受版本控制的登记表)。本门只读它,写它由人重定向 `--emit-dead-rule-baseline`。 */
-export const DEAD_RULE_BASELINE_REL = 'scripts/miniapp-css-dead-rule-baseline.json'
+const DEAD_RULE_BASELINE_REL = 'scripts/miniapp-css-dead-rule-baseline.json'
 /**
  * 族名封闭集:分类函数只产这三个。台账里出现第四个键 = 表与现实脱节(判"未判定"而不是拿它当锚点),
  * 因为一个没人产的族会永远"零差异",而它读起来像"这一族已收口"。
  */
-export const DEAD_RULE_FAMILIES = Object.freeze(['fractional', 'prefixed', 'other'])
+const DEAD_RULE_FAMILIES = Object.freeze(['fractional', 'prefixed', 'other'])
 /** 只认 className/class 后紧跟的三种字面量形态;其余写法一律不猜。 */
 const CLASS_ATTR_RE = /(?:className|class)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{`([^`]*)`\})/g
 /**
@@ -305,7 +276,7 @@ const stripComments = stripBlockComments
  * ⚠ 不得把 mangle(mangle(x)) 当不动点用:现表替换只引入 [A-Za-z0-9_] 所以二次应用恰好不变,
  *   但那是这张表现值的巧合,判据不依赖它(将来若加入输出含标点的条目,该假设立刻失效)。
  */
-export const WEAPP_CLASS_MANGLE_TABLE = new Map([
+const WEAPP_CLASS_MANGLE_TABLE = new Map([
   ['[', '_b'],
   [']', '_B'],
   ['/', '_f'],
@@ -330,7 +301,7 @@ export const WEAPP_CLASS_MANGLE_TABLE = new Map([
 /** ASCII 标点全集(用于识别"表外标点");字母/数字/-/_ 不在其内,不是标点。 */
 const ASCII_PUNCT = /[!-/:-@[-`{-~]/
 
-export function weappMangleClassName(name) {
+function weappMangleClassName(name) {
   let out = ''
   for (const ch of String(name)) out += WEAPP_CLASS_MANGLE_TABLE.get(ch) || ch
   return out
@@ -339,7 +310,7 @@ export function weappMangleClassName(name) {
 /** 该名字里出现、且不在转写表内的 ASCII 标点(去重)。空数组 = 该名字可被表完整转写。
  *  `-` 与 `_` 不算:它们构建前后原样(真产物里 `--color-black-50`、`_b` 段都带连字符),
  *  把连字符当"表外标点"会让每个普通类名都误进桶 —— 写第一版时 P53 当场抓到这个。 */
-export function unmappedPunctIn(name) {
+function unmappedPunctIn(name) {
   const out = []
   for (const ch of String(name)) {
     if (/[A-Za-z0-9\-_]/.test(ch) || !ASCII_PUNCT.test(ch) || WEAPP_CLASS_MANGLE_TABLE.has(ch))
@@ -354,7 +325,7 @@ export function unmappedPunctIn(name) {
  * `hover:bg-muted`→bg、`-top-[8rpx]`→top、`text-cta-foreground`→text、`flex`→flex。
  * 族是"整族缺失"那类真信号(立项定位靠的就是项目色档整族)的人读单位。
  */
-export function missFamily(name) {
+function missFamily(name) {
   const s = String(name)
   const base = s.slice(s.lastIndexOf(':') + 1).replace(/^-+/, '')
   const seg = base.split('-')[0]
@@ -364,7 +335,7 @@ export function missFamily(name) {
 /* ───────────────────────── 源码侧:用量与自有类 ───────────────────────── */
 
 /** className 字面量 token。模板串里的 `${}` 段切出来多半不是类名,由 C1 的分母自然滤掉。 */
-export function harvestClassNameTokens(text) {
+function harvestClassNameTokens(text) {
   const tokens = []
   let m
   CLASS_ATTR_RE.lastIndex = 0
@@ -468,7 +439,7 @@ function classNamesIn(selector) {
  * CSS 里"某个类名被定义了哪些声明"。多规则同名时并集。
  * 只吃"选择器规则"节点(含嵌套),at-rule 头部 不参与。
  */
-export function harvestClassDeclarations(cssText) {
+function harvestClassDeclarations(cssText) {
   const map = new Map()
   const { nodes } = ruleNodes(cssText)
   for (const node of nodes) {
@@ -499,11 +470,11 @@ export function harvestClassDeclarations(cssText) {
  */
 const BARE_SINGLE_CLASS =
   /^\.-?(?![0-9])(?:\\.|[A-Za-z0-9_\u00a0-\uffff-])+(?::{1,2}[-\w]+(?:\([^)]*\))?)*$/
-export function isBareUtilitySelector(sel) {
+function isBareUtilitySelector(sel) {
   return BARE_SINGLE_CLASS.test(String(sel).trim())
 }
 
-export function harvestLandedSelectors(cssText) {
+function harvestLandedSelectors(cssText) {
   const names = new Set()
   const { nodes } = ruleNodes(cssText)
   for (const node of nodes) {
@@ -533,7 +504,7 @@ export function harvestLandedSelectors(cssText) {
  * 裸类分支不进这里(由 harvestLandedSelectors 负责)—— 三态各记各的,合计会把漏判藏起来。
  */
 const COMPOUND_LEAD_RE = /^\.-?(?![0-9])(?:\\.|[A-Za-z0-9_-])+/
-export function leadingClassNameOfSelectorPart(part) {
+function leadingClassNameOfSelectorPart(part) {
   const s = String(part).trim()
   const m = s.match(COMPOUND_LEAD_RE)
   if (!m) return null
@@ -541,7 +512,7 @@ export function leadingClassNameOfSelectorPart(part) {
   return unescapeClassName(m[0].slice(1))
 }
 
-export function harvestCompoundLeadNames(cssText) {
+function harvestCompoundLeadNames(cssText) {
   const names = new Set()
   const { nodes } = ruleNodes(cssText)
   for (const node of nodes) {
@@ -586,7 +557,7 @@ function countFilesWithExt(dir, ext) {
  * 会把 weapp 产物整目录换掉(立因当天本机就是这样:取证跑到一半 154 个 wxss 全没了)。
  * 不做这层判别,门会把"h5 的 dist"读成"weapp 产物里 0 条规则",产出与真实改动无关的假红。
  */
-export function classifyDist(distDir) {
+function classifyDist(distDir) {
   if (!existsSync(distDir))
     return { kind: 'absent', reason: `产物目录不存在:${distDir}`, wxssCount: 0 }
   let entries
@@ -647,7 +618,7 @@ export function classifyDist(distDir) {
  * @param {{distNewestMs:number|null,srcNewestMs:number|null,distUnreadable?:number,srcUnreadable?:number}} a
  * @returns {{state:'fresh'|'stale'|'undetermined',reason:string,ageMs:number|null}}
  */
-export function decideArtifactFreshness(a) {
+function decideArtifactFreshness(a) {
   const dist = a && a.distNewestMs
   const src = a && a.srcNewestMs
   if (typeof dist !== 'number' || !Number.isFinite(dist))
@@ -676,7 +647,7 @@ export function decideArtifactFreshness(a) {
 }
 
 /** 目录里最新一个文件的 mtime(不跟随重解析点之外的东西;单文件 stat 失败只计数不静默)。 */
-export function newestMtimeInDir(dir) {
+function newestMtimeInDir(dir) {
   let ms = null
   let file = null
   let unreadable = 0
@@ -700,7 +671,7 @@ export function newestMtimeInDir(dir) {
 }
 
 /** 给定仓库相对路径清单在**磁盘上**的最新 mtime(清单来自被审面,mtime 只能来自工作树)。 */
-export function newestMtimeOfPaths(root, rels) {
+function newestMtimeOfPaths(root, rels) {
   let ms = null
   let file = null
   let unreadable = 0
@@ -743,7 +714,7 @@ export function newestMtimeOfPaths(root, rels) {
  * 判据:`arbitraryDemand > 0 ∧ mangledRuleKinds == 0` ⇒ CSS 腿整条没跑。
  * 刻意不用"产物还剩多少 rem":主题变量本身就带 rem,健康产物也留 29 处,那是假红源。
  */
-export function auditCssLeg({ mangledRuleKinds, arbitraryDemand }) {
+function auditCssLeg({ mangledRuleKinds, arbitraryDemand }) {
   if (typeof mangledRuleKinds !== 'number' || typeof arbitraryDemand !== 'number')
     return { verdict: 'undetermined', reason: 'CSS 腿见证面没量到 ⇒ 不判通过' }
   if (arbitraryDemand > 0 && mangledRuleKinds === 0)
@@ -765,7 +736,7 @@ export function auditCssLeg({ mangledRuleKinds, arbitraryDemand }) {
  *  ⚠ 刻意**不**用"产物里还剩多少 rem"当见证:Tailwind 的主题变量本身就带 rem
  *  (`--text-sm: 0.875rem`),健康产物实测稳定留有 29 处 rem —— 那会把好构建判成坏构建。
  *  rem2rpx 真正的、唯一的必要见证就是"该被改名的类名有没有被改名"。 */
-export function countMangledRuleKinds(landedNames) {
+function countMangledRuleKinds(landedNames) {
   let n = 0
   for (const name of landedNames) if (/_\S/.test(name)) n++
   return n
@@ -782,7 +753,7 @@ export function countMangledRuleKinds(landedNames) {
  * `text-[length:*rpx]` 读成真缺陷(实测 HEAD 面 425 行用到、工作树面 0 行),所以这条必须打印,
  * 不能让人把尺子的错位当成端的债。
  */
-export function countWorktreeDrift(statusText, prefix) {
+function countWorktreeDrift(statusText, prefix) {
   const paths = new Set()
   for (const line of String(statusText || '').split(/\r?\n/)) {
     if (line.length < 4) continue
@@ -803,7 +774,7 @@ export function countWorktreeDrift(statusText, prefix) {
  * 本函数就是把这一型从"未落地"里摘出来 —— 量到的现象是"提示名不在、裸名在",不是"字号没生成"。
  * 判据要覆盖门自己产出的形态:不看这一格,下一个人就会去修一个不存在的生成缺陷。
  */
-export function findCollapsedLengthMisses(missNames, landedSet) {
+function findCollapsedLengthMisses(missNames, landedSet) {
   const out = []
   for (const n of missNames || []) {
     const m = /^(.*?)-\[length:(.+)\]$/.exec(n)
@@ -815,7 +786,7 @@ export function findCollapsedLengthMisses(missNames, landedSet) {
   return out
 }
 
-export function isSpacingScaleCandidate(name) {
+function isSpacingScaleCandidate(name) {
   const bare = name.replace(/^!/, '').replace(/^(?:[a-z]+:)+/, '')
   return /^(?:[pm][xytrbl]?|gap(?:-[xy])?|space-[xy])-(?:\d+(?:\.\d+)?|px)$/.test(bare)
 }
@@ -834,8 +805,8 @@ export function isSpacingScaleCandidate(name) {
  * (组件根本没进 bundle),拿总数当阈值既会恒红也拦不住这一族 —— 它有自己的形状,就该有自己的判据。
  * 口径:demand 超阈值且改名命中 0 ⇒ off;demand 不足 ⇒ undetermined(空扫不记绿)。
  */
-export const SPACING_FAMILY_MIN_DEMAND = 8
-export function auditSpacingFamily({ demandedSpacing, renamedSpacing }) {
+const SPACING_FAMILY_MIN_DEMAND = 8
+function auditSpacingFamily({ demandedSpacing, renamedSpacing }) {
   if (typeof demandedSpacing !== 'number' || typeof renamedSpacing !== 'number')
     return { verdict: 'undetermined', reason: 'spacing 族见证没量到 ⇒ 不判通过' }
   if (demandedSpacing < SPACING_FAMILY_MIN_DEMAND)
@@ -866,7 +837,7 @@ export function auditSpacingFamily({ demandedSpacing, renamedSpacing }) {
 
 /** dist 下全部 wxss 的落地选择器并集(恒判磁盘:HEAD/索引里没有产物)。
  *  landed = 裸类形态;compoundLeads = 复合选择器的首族类名(2026-09-25 补第三态的产物侧输入)。 */
-export function collectLandedFromDist(distDir) {
+function collectLandedFromDist(distDir) {
   const landed = new Set()
   const compoundLeads = new Set()
   const wxss = walkFiles(distDir).filter((p) => p.endsWith('.wxss'))
@@ -903,7 +874,7 @@ export function collectLandedFromDist(distDir) {
  * 这一函数不判对错,只把"运行时到底有什么"量出来给判据用;
  * 一旦 weapp 的 JS/WXML 改名侧被接通(运行时也变成 `_b…_B`),第 2/3 态自然翻成可达,判据不用改。
  */
-export function collectRuntimeFace(distDir) {
+function collectRuntimeFace(distDir) {
   const files = walkFiles(distDir).filter((p) => /\.(js|wxml|wxs)$/.test(p))
   if (files.length === 0)
     throw new Undetermined(`遍历 ${distDir} 一个 js/wxml/wxs 也没读到,运行时类名面判不出`)
@@ -936,7 +907,7 @@ export function collectRuntimeFace(distDir) {
 }
 
 /** 兼容出口:只要 token 维的调用方(镜像测试与旧口径)。取材恒经 `collectRuntimeFace`,不另走一遍。 */
-export function collectRuntimeClassTokens(distDir) {
+function collectRuntimeClassTokens(distDir) {
   const { tokens, files, unreadable } = collectRuntimeFace(distDir)
   return { tokens, files, unreadable }
 }
@@ -956,7 +927,7 @@ export function collectRuntimeClassTokens(distDir) {
  * "全文里没有过任何一个转写名"。判据不依赖这条也成立,但 C5 的判别力靠它(否则 `flex` 这类名字
  * 会让面 2 恒 > 0,空转的腿照样绿)。
  */
-export function findMangledSightings(haystack, names) {
+function findMangledSightings(haystack, names) {
   if (typeof haystack !== 'string')
     throw new Undetermined('运行时全文语料没取到 ⇒ 转写名目击维判不出,不得当"一个都没被看见"')
   const seen = new Set()
@@ -989,7 +960,7 @@ const V4_ONLY_PROPS = [
 ]
 const V3_ONLY_PROPS = ['--tw-bg-opacity', '--tw-text-opacity', '--tw-border-opacity']
 
-export function detectProductTailwindMajor(distDir) {
+function detectProductTailwindMajor(distDir) {
   const wxss = walkFiles(distDir).filter((p) => p.endsWith('.wxss'))
   if (wxss.length === 0)
     throw new Undetermined(`遍历 ${distDir} 一个 .wxss 也没读到,无法判定产物引擎`)
@@ -1020,7 +991,7 @@ export function detectProductTailwindMajor(distDir) {
  * 立因:本端有 7 个分包根长在 `pages/` 里(pages/circle、pages/member、pages/exam …),
  * 按 pkg-* 粗切会把它们错算进主包,把余量直接报成负数(实测差 665,519 B)。
  */
-export function measureMainPackage(distDir) {
+function measureMainPackage(distDir) {
   const appJsonPath = join(distDir, 'app.json')
   if (!existsSync(appJsonPath)) throw new Undetermined(`产物里没有 app.json:${appJsonPath}`)
   let app
@@ -1072,7 +1043,7 @@ export function measureMainPackage(distDir) {
  * `v3`/`v4` 是人工指定的对比档 —— 它照样出数,但 C1 不判红,输出行明写"对比档,只是读数"。
  * 这条口径来自本仓反复付过学费的一条禁令:宁可说"判不出",绝不用自信的语气报一个错的数。
  */
-export function pickReferenceEngine({ productMajor, requested = 'auto' }) {
+function pickReferenceEngine({ productMajor, requested = 'auto' }) {
   if (requested !== 'auto' && requested !== 'v3' && requested !== 'v4')
     return {
       engine: null,
@@ -1103,7 +1074,7 @@ export function pickReferenceEngine({ productMajor, requested = 'auto' }) {
  * 形状判据只能用纯函数 + 构造面证明(§"prove-shape-rulers"),所以面与档的分流全在这里,
  * runCheck 只消费它的结论。
  */
-export function planReferenceFace({ face, engine, explicit = false }) {
+function planReferenceFace({ face, engine, explicit = false }) {
   if (engine === 'v4') return { sameFace: true, judged: true, action: 'build', reason: '' }
   if (engine === 'v3') {
     if (face === 'worktree') return { sameFace: true, judged: true, action: 'build', reason: '' }
@@ -1133,7 +1104,6 @@ function majorOf(version) {
   return `v${String(version || '').split('.')[0]}`
 }
 
-
 /** v4 的入口在 exports['.'] 的 import/default 里(v4 的 main 导出会**主动报错拒绝**被当 postcss 插件用) */
 function esmEntryOf(pkgDir, pkg) {
   const e = pkg.exports && pkg.exports['.']
@@ -1152,7 +1122,7 @@ function esmEntryOf(pkgDir, pkg) {
  * 实测本机:端目录解析到 3.4.19、仓根解析到 4.3.3 —— 只查一个锚点必然拿错引擎,
  * 所以这里按"要哪个大版本"筛,而不是"先解析到谁就用谁"。
  */
-export function resolveTailwindInstall({ root, appDir, wantMajor }) {
+function resolveTailwindInstall({ root, appDir, wantMajor }) {
   const tried = []
   // 真实 weapp 构建由 weapp-tailwindcss 的 @tailwindcss/postcss 引 v4；v4 实体通常落在 apps/web
   // 的依赖位（pnpm 不会把 v4 提升到仓根，仓根的 tailwindcss 是端内 v3）。锚点必须把 apps/web
@@ -1278,7 +1248,7 @@ function storeCandidates(storeDir, scopeName, wantMajor) {
  * 全部候选落空 ⇒ 抛 Undetermined 并列出逐候选失败原因 —— **不得**改拿 v3 凑数,
  * 也不得"退而求其次"用没有 loadModule 的入口跑一份缺 config 的参考层(那正是本次要修的错读数)。
  */
-export async function resolveV4Loaders({ root, appDir, twPkgDir, wantMajor = 'v4' }) {
+async function resolveV4Loaders({ root, appDir, twPkgDir, wantMajor = 'v4' }) {
   const tried = []
   const cands = []
   const pushStore = (dir, label) => {
@@ -1377,7 +1347,7 @@ export async function resolveV4Loaders({ root, appDir, twPkgDir, wantMajor = 'v4
  */
 /** 台账:key = 承载 config/preset 的对象,value = 首次见到时其 plugins 的条数 */
 const classicPluginLedger = new WeakMap()
-export function stripClassicPlugins(module) {
+function stripClassicPlugins(module) {
   let removed = 0
   let preexisting = 0
   const raw = module && typeof module === 'object' && 'module' in module ? module.module : module
@@ -1415,7 +1385,7 @@ export function stripClassicPlugins(module) {
  *    (v4 直出 `px-4` 为 false,而产物里明明有 `.px-4`),拿它当分母等于把缺陷洗成"不在可选集";
  *    ② 显式候选让参考层与源码**同一个面**,消掉本门此前"参考层只能判磁盘、与 HEAD 不同面"的那把漂移尺。
  */
-export async function buildUtilityReferenceV4({ root, appDir, candidates }) {
+async function buildUtilityReferenceV4({ root, appDir, candidates }) {
   if (!Array.isArray(candidates) || candidates.length === 0)
     throw new Undetermined('v4 参考层需要显式候选(源码面 harvest 出的类名),这次给了 0 个 ⇒ 判不出')
   const tw = resolveTailwindInstall({ root, appDir, wantMajor: 'v4' })
@@ -1539,7 +1509,7 @@ export async function buildUtilityReferenceV4({ root, appDir, candidates }) {
  *     拿错版本参考层会整个变形。
  *  3. 跑不起来 ⇒ 抛 Undetermined ⇒ exit 2。**绝不退回"命名文法猜"再假装是同一个指标**。
  */
-export async function buildUtilityReference(appDir) {
+async function buildUtilityReference(appDir) {
   const req = createRequire(join(appDir, 'noop.js'))
   let tailwindPath
   try {
@@ -1622,7 +1592,7 @@ function valuesFor(decls, propRe) {
  *    但这是"顺序对了才没事"那一类,不留证据就没人知道。
  *  - coexist:两侧属性不相交 ⇒ 同名但各管各的,仍是双义债。
  */
-export function classifyDualMeaning(utilDecls, ownDecls) {
+function classifyDualMeaning(utilDecls, ownDecls) {
   const utilColors = valuesFor(utilDecls, /^color\s*:/)
   const ownColors = valuesFor(ownDecls, /^color\s*:/)
   const ownBgs = valuesFor(ownDecls, /^background(-color)?\s*:/)
@@ -1638,7 +1608,7 @@ export function classifyDualMeaning(utilDecls, ownDecls) {
 }
 
 /** 类名的命名空间前缀 = 最后一个连字符之前的部分;只有一段时即整名。 */
-export function namespacePrefix(name) {
+function namespacePrefix(name) {
   const i = name.lastIndexOf('-')
   return i <= 0 ? name : name.slice(0, i)
 }
@@ -1652,7 +1622,7 @@ export function namespacePrefix(name) {
  * `agent-avatar`…)前缀下没有任何 Tailwind 规则,结构上不可能是候选;全算成盲区会报出
  * 1,500+ 条并把真那一条(`text-card`)埋掉 —— 报数报到没人看,等于没报。
  */
-export function findBlindSpots(usedAndOwnClassed, referenceNames) {
+function findBlindSpots(usedAndOwnClassed, referenceNames) {
   const prefixes = new Set([...referenceNames].map(namespacePrefix))
   return [...new Set(usedAndOwnClassed)]
     .filter((n) => !referenceNames.has(n) && prefixes.has(namespacePrefix(n)))
@@ -1665,7 +1635,7 @@ export function findBlindSpots(usedAndOwnClassed, referenceNames) {
  * 而漂移的表现是"C4 与 C5 对同一份产物给出两个不同的转写需求数"—— 那正是本仓反复记的那一型。
  * 隐含性质:`mangle(n) !== n` ⇒ 集内每个名字至少含一个表内标点(见 `findMangledSightings` 头注)。
  */
-export function mangledOnlyNames(usedTokenNames, referenceNames, landedNames) {
+function mangledOnlyNames(usedTokenNames, referenceNames, landedNames) {
   return [...new Set([...usedTokenNames].filter((n) => referenceNames.has(n)))].filter(
     (n) => !landedNames.has(n) && landedNames.has(weappMangleClassName(n)),
   )
@@ -1683,7 +1653,7 @@ export function mangledOnlyNames(usedTokenNames, referenceNames, landedNames) {
  * 转写在它内部做)。调用方把转写名喂进 `sightedNames` 不会报错,只会安静地产出"全都判 dead"——
  * 那条误用由 `--self-test` P64 钉住(它同时也是一条形状锁:sighted 集按源名索引)。
  */
-export function partitionRuntimeReachability(names, runtimeTokens, sightedNames = null) {
+function partitionRuntimeReachability(names, runtimeTokens, sightedNames = null) {
   const byToken = []
   const bySighting = []
   const dead = []
@@ -1710,7 +1680,7 @@ export function partitionRuntimeReachability(names, runtimeTokens, sightedNames 
  * 具体是谁没挂上由 C4 逐条计数 —— 两维职责不互吞,否则 C5 会变成一个"数量阈值门",
  * 而阈值一旦落地,就又会有人为消红去调它。
  */
-export function auditMangleLeg({ demandKinds, sightingKinds, sampleNames = [] }) {
+function auditMangleLeg({ demandKinds, sightingKinds, sampleNames = [] }) {
   if (!Number.isFinite(demandKinds) || !Number.isFinite(sightingKinds))
     return {
       verdict: 'undetermined',
@@ -1790,7 +1760,7 @@ const FRACTIONAL_PREFIXES = new Set([
  *  - `other` —— 其余。现读数全部来自"根本没被编译进产物"的子树,但成因不在形状里,
  *    所以本函数**不**声称它是成因,只归族;成因写在台账 provenance 里。
  */
-export function classifyDeadRuleFamily(name) {
+function classifyDeadRuleFamily(name) {
   if (typeof name !== 'string' || name.length === 0) return 'other'
   if (name.startsWith('!') || name.includes(':')) return 'prefixed'
   const bare = name.startsWith('-') ? name.slice(1) : name
@@ -1804,7 +1774,7 @@ export function classifyDeadRuleFamily(name) {
 }
 
 /** 名字集合 → 逐族计数 + total。total 恒为三者之和(不是"另一个数"),守恒由自检钉住。 */
-export function tallyDeadRuleFamilies(names) {
+function tallyDeadRuleFamilies(names) {
   const out = { fractional: 0, prefixed: 0, other: 0 }
   for (const n of names ?? []) out[classifyDeadRuleFamily(n)] += 1
   return { ...out, total: out.fractional + out.prefixed + out.other }
@@ -1815,7 +1785,7 @@ export function tallyDeadRuleFamilies(names) {
  * `{ok:false, reason}` —— 调用方据此判"未判定",绝不当成"锚点是 0"(那会把每次读数都判成增长,
  * 造一台与仓库无关的恒红门),也绝不当成"没有台账 = 放过"。
  */
-export function parseDeadRuleBaseline(text) {
+function parseDeadRuleBaseline(text) {
   if (typeof text !== 'string' || text.trim() === '')
     return {
       ok: false,
@@ -1857,7 +1827,7 @@ export function parseDeadRuleBaseline(text) {
  *  2. 逐族比,**不合并成总数**:一族降、另一族同幅上涨必须仍判红(净零逃逸是守门 134 记过的通道);
  *  3. 台账没有的族锚点算 0(新增族直接问责);面上归零的族只报"可下调",不自动改账。
  */
-export function auditDeadRuleRatchet({ current, baseline, freshness }) {
+function auditDeadRuleRatchet({ current, baseline, freshness }) {
   if (freshness !== 'fresh')
     return {
       verdict: 'not-judged',
@@ -1923,7 +1893,7 @@ export function auditDeadRuleRatchet({ current, baseline, freshness }) {
  * `growth` 的红**不受 `--min-coverage` 管辖**:它是结构性回归信号,不是覆盖率阈值 ——
  * 与 C3 主包超上限、C5 转写腿空转同一条规矩(否则"观测档"就把回归洗成安静)。
  */
-export function foldDeadRuleRatchet({ ratchet, strict }) {
+function foldDeadRuleRatchet({ ratchet, strict }) {
   const out = { failing: [], undetermined: [], notices: [] }
   if (!ratchet) return out
   if (ratchet.verdict === 'growth') {
@@ -1946,7 +1916,7 @@ export function foldDeadRuleRatchet({ ratchet, strict }) {
  * 台账 JSON 草案(供人重定向落盘)。**只有 C0=fresh 才给草案** —— 从旧产物生成的锚点
  * 会把一把"量了 14 天前包"的尺子的读数冻成常态。
  */
-export function draftDeadRuleBaseline({ current, freshness, face }) {
+function draftDeadRuleBaseline({ current, freshness, face }) {
   if (freshness !== 'fresh')
     return {
       ok: false,
@@ -2002,7 +1972,7 @@ export function draftDeadRuleBaseline({ current, freshness, face }) {
  * 少了它,拼接 class(`.concat(cond?"font-bold border-_blength_c14rpx_B":"")`)会被虚报成死规则。
  * 可达性两档(token 抽取 / 全文目击)**分开计数**,与两态同理:合计会把"抽取器漏一整型"藏起来。
  */
-export function computeCoverage(
+function computeCoverage(
   usedTokenNames,
   referenceNames,
   landedNames,
@@ -2150,7 +2120,7 @@ function prefetchSource(root, face, paths) {
 
 /* ───────────────────────── 主流程 ───────────────────────── */
 
-export async function runCheck(opts) {
+async function runCheck(opts) {
   const root = opts.root
   const { face, error } = selectFace({ staged: opts.staged, worktree: opts.worktree, def: 'head' })
   if (error) return { exit: 2, face: null, undetermined: [error], failing: [], dual: [] }
@@ -2806,7 +2776,7 @@ function report(r, asJson) {
 
 /* ───────────────── --self-test:纯判据成对正反例,零副作用 ───────── */
 
-export function selfTest() {
+function selfTest() {
   const results = []
   const eq = (label, got, want) => {
     const ok = JSON.stringify(got) === JSON.stringify(want)

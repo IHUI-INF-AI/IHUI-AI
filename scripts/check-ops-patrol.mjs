@@ -105,7 +105,7 @@ const REPO = resolve(SELF_DIR, '..')
 const ISO = (ms) => new Date(ms).toISOString()
 
 /** 越阈触发器的档位。写在这里是为了让"为什么是这个数"能被打问。 */
-export const LIMITS = {
+const LIMITS = {
   /**
    * 部署环日志空窗阈值。**25 分钟,不是 10 分钟** —— 2026-09-29 实测:一次 next 构建 5–10 分钟,
    * "构建尝试 1/4 → 2/4" 之间实测安静 9 分 27 秒(08:38:12→08:47:39),而失败链最多 4 试 + 30 分钟冷却。
@@ -206,7 +206,7 @@ function sha(buf) {
  * `byTop: true` 在同一次遍历里顺带按**顶层条目**归集文件数/字节/最后一次动过的时刻,
  * 供红档点名归属(不额外走第二遍树);不带该选项时返回 `top: null`,口径与旧版逐字相同。
  */
-export function measureDir(path, { maxEntries = 120000, byTop = false } = {}) {
+function measureDir(path, { maxEntries = 120000, byTop = false } = {}) {
   if (!existsSync(path)) return null
   let bytes = 0
   let entries = 0
@@ -294,13 +294,13 @@ export function measureDir(path, { maxEntries = 120000, byTop = false } = {}) {
  *
  * 纯函数 + 注入 `env`/`exists`:判据要能在非 Windows runner 上被成对夹具判,而不是靠当次机器态。
  */
-export const SYSTEM32_SUBDIR = 'System32'
+const SYSTEM32_SUBDIR = 'System32'
 
 /**
  * 裸名派生的形状锁材料(§22c 单一出处):门内自检与 §22c 镜像测试都吃这一份。
  * 拆成两份的失效形态是"门改了形状而测试仍绿" —— 那正是本仓记过多次的安静失效。
  */
-export const CALLSITE_SHAPE = {
+const CALLSITE_SHAPE = {
   bareCallRe: /execFileSync\(\s*['"](?:w32tm|tasklist)/,
   resolverCallRe: /resolveSystemExe\(/g,
   resolverCalls: 2,
@@ -308,7 +308,7 @@ export const CALLSITE_SHAPE = {
   viaRe: /取用档=/,
 }
 
-export function systemExePaths(name, env = process.env) {
+function systemExePaths(name, env = process.env) {
   const root = env.SystemRoot || env.windir || env.WINDIR || ''
   const out = []
   if (root) out.push(join(root, SYSTEM32_SUBDIR, name))
@@ -316,7 +316,7 @@ export function systemExePaths(name, env = process.env) {
   return out
 }
 
-export function resolveSystemExe(name, { env = process.env, exists = existsSync } = {}) {
+function resolveSystemExe(name, { env = process.env, exists = existsSync } = {}) {
   const tried = systemExePaths(name, env)
   for (const c of tried) {
     try {
@@ -329,7 +329,7 @@ export function resolveSystemExe(name, { env = process.env, exists = existsSync 
 }
 
 /** 年龄判定三态:量不到 → undetermined;超阈 → finding;否则 ok。 */
-export function ageVerdict(ageMs, maxAgeMinutes) {
+function ageVerdict(ageMs, maxAgeMinutes) {
   if (typeof ageMs !== 'number' || !Number.isFinite(ageMs)) return 'undetermined'
   return ageMs > maxAgeMinutes * 60_000 ? 'finding' : 'ok'
 }
@@ -344,7 +344,7 @@ export function ageVerdict(ageMs, maxAgeMinutes) {
  * `w32tm` 打的是**本地时间**,所以按本地解析(不带 Z),换到非 UTC 时区的机器同样成立。
  * 两种标签都解不出 → null(未判定),不得把"解不出"读成"同步正常"。
  */
-export function parseLastSync(text) {
+function parseLastSync(text) {
   if (!text) return null
   const lines = String(text).split(/\r?\n/)
   const want = /(Last Successful Sync Time|上次成功同步时间)/i
@@ -403,7 +403,7 @@ function rawShapeSample(text, limit = 200) {
  *   - `层次: 0(未指定)` ⇒ 层级 0 表示源不可用;层级 ≥1 才是真被某层源校准过。
  * 量不到任一位 ⇒ 返回 null(调用方按"未判定"处理,**不猜**)。
  */
-export function parseSyncQuality(text) {
+function parseSyncQuality(text) {
   if (!text) return null
   const s = String(text)
   const leap = s.match(/(?:Leap\s+\w+\s*|Leap\s*)\s*[:：]\s*(\d)/i) || s.match(/Leap[^:：]*[:：]\s*(\d)/i)
@@ -465,7 +465,7 @@ function newestMatching(dir, pattern) {
  * 取材说明(守门 118 需要知道):这里比的"文件侧"就是**线上进程自己在读的那个路径**,
  * 不是拿磁盘冒充被审内容 —— 运行事实的输入本来长在磁盘上。
  */
-export async function checkRulesLoaded({ alertsFile, baseUrl = 'http://127.0.0.1:8815' }) {
+async function checkRulesLoaded({ alertsFile, baseUrl = 'http://127.0.0.1:8815' }) {
   if (!existsSync(alertsFile)) return { id: 'P1b', state: 'undetermined', detail: `规则文件取不到:${alertsFile}` }
   let text
   try {
@@ -522,7 +522,7 @@ export async function checkRulesLoaded({ alertsFile, baseUrl = 'http://127.0.0.1
  * 结论串刻意只用标记里记录的 `at`,不用"几分钟前":守护按"身份 + 内容指纹"去重,
  * 每轮变动的文案会每轮生成一封新信 —— 重复告警本身就是缺陷(机主明令)。
  */
-export function checkUndeliveredAlertMarkers({ repoRoot = REPO } = {}) {
+function checkUndeliveredAlertMarkers({ repoRoot = REPO } = {}) {
   const id = 'P8·投递失败标记'
   const dir = join(repoRoot, '.ihui-agent', 'state')
   if (!existsSync(dir)) return { id, state: 'undetermined', detail: `取不到标记目录:${dir}(非本机 / 尚无生产者 ⇒ 未判定,不读成"无未送达")` }
@@ -597,7 +597,7 @@ export function checkUndeliveredAlertMarkers({ repoRoot = REPO } = {}) {
  * 结论串里的时刻只取**上次真探测**那一刻(24h 才变一次),不写"几分钟前" —— 守护按
  * "身份 + 内容指纹"去重,每轮变动的措辞会每轮生成一封新信(重复告警本身就是缺陷)。
  */
-export function parseProbeOutput(text) {
+function parseProbeOutput(text) {
   const lines = String(text ?? '').split(/\r?\n/)
   const channels = {}
   let verdict = null
@@ -616,13 +616,13 @@ export function parseProbeOutput(text) {
 }
 
 /** 节流判定(纯函数):取不到 tick ⇒ 视为"该跑了"(与 publicProbeDue 同一条底线)。 */
-export function mailProbeDue(nowMs, tickMs, intervalMs = LIMITS.mailProbeIntervalHours * 3600_000) {
+function mailProbeDue(nowMs, tickMs, intervalMs = LIMITS.mailProbeIntervalHours * 3600_000) {
   if (!Number.isFinite(tickMs)) return true
   return nowMs - tickMs >= intervalMs
 }
 
 /** 把一份探针结论投成巡检行(纯函数 —— 镜像测试直接喂构造面,不必真联网)。 */
-export function mailProbeRow(probe, { atMs }) {
+function mailProbeRow(probe, { atMs }) {
   const id = 'P9·邮件通道活性'
   // 措辞里**只有绝对时刻**:守护按"身份 + 内容指纹"去重,而指纹吃整条 detail
   // (git-guardian 的 alertFingerprint),所以"距今 X 小时"这种逐轮变动的数字会让
@@ -649,7 +649,7 @@ export function mailProbeRow(probe, { atMs }) {
  * `to` 非空(没有收件人的行构不成"到端证据")。台账取不到 / 形状坏 / 全部过期 ⇒ 返回 null 或
  * `stale:true`,调用方**不升级**(失效方向恒为"维持未判定,多要一次定向说明")。
  */
-export function readResendDeliveryProof({ repoRoot = REPO, now = Date.now(), freshDays = RESEND_PROOF_FRESH_DAYS } = {}) {
+function readResendDeliveryProof({ repoRoot = REPO, now = Date.now(), freshDays = RESEND_PROOF_FRESH_DAYS } = {}) {
   const file = join(repoRoot, '.ihui-agent', 'state', 'mail-send-ledger.jsonl')
   let text
   try {
@@ -684,7 +684,7 @@ export function readResendDeliveryProof({ repoRoot = REPO, now = Date.now(), fre
  * 只在 `resend` 这一格是 `undetermined` 时才动它 —— 已经 `ok`/`fail`/`unconfigured` 的结论
  * 有它自己的来源,台账不去覆盖。证据过期/取不到 ⇒ 原样返回(不做任何"大概可用"的推断)。
  */
-export function withResendEvidence(parsed, { repoRoot = REPO, now = Date.now() } = {}) {
+function withResendEvidence(parsed, { repoRoot = REPO, now = Date.now() } = {}) {
   if (parsed?.channels?.resend?.verdict !== 'undetermined') return parsed
   const proof = readResendDeliveryProof({ repoRoot, now })
   if (!proof || proof.stale) return parsed
@@ -697,7 +697,7 @@ export function withResendEvidence(parsed, { repoRoot = REPO, now = Date.now() }
   return { ...parsed, channels, rc }
 }
 
-export async function checkMailChannelLiveness({
+async function checkMailChannelLiveness({
   now = Date.now(),
   repoRoot = REPO,
   runner = null,
@@ -909,7 +909,7 @@ export async function checkMailChannelLiveness({
  * 这里 anchor 是 `身份 + 内容指纹 + 那一笔的时刻`:换一个新故障 = 新指纹 = 照旧红;
  * 同名同指纹的**复发**是新的一笔(时刻不同)⇒ 上一次裁决不替它免。
  */
-export function loadDebtAcks(file = join(REPO, 'scripts/data/undelivered-debt-acks.json')) {
+function loadDebtAcks(file = join(REPO, 'scripts/data/undelivered-debt-acks.json')) {
   try {
     const parsed = JSON.parse(readFileSync(file, 'utf8'))
     return { entries: Array.isArray(parsed?.entries) ? parsed.entries : [], readError: null }
@@ -929,12 +929,12 @@ function anchorTs(v) {
   return Number.isFinite(p) ? String(p) : ''
 }
 
-export function debtAnchor(name, fp, ts) {
+function debtAnchor(name, fp, ts) {
   return [String(name ?? '').trim(), String(fp ?? '').trim(), anchorTs(ts)].join('|')
 }
 
 /** 一条裁决是否真免掉这笔欠账:身份 + 指纹 + 这一次的时刻逐字对上,四件套齐,且未到期。 */
-export function ackCoversDebt({ ack, name, fp, ts, now }) {
+function ackCoversDebt({ ack, name, fp, ts, now }) {
   if (String(ack?.alert ?? '').trim() !== String(name ?? '')) return false
   if (String(ack?.fp ?? '').trim() !== String(fp ?? '').trim()) return false
   // 一次裁决裁的是**这一次未送达**,不是这个告警名的永久静音:必须逐字对上台账里那一笔的时刻。
@@ -952,7 +952,7 @@ export function ackCoversDebt({ ack, name, fp, ts, now }) {
  * 清偿台账读取口。三态与裁决台账同规矩:文件不在位 = 零注销;坏 JSON = `readError`,
  * 调用方按**零注销**继续问责(方向:宁可多报一条,不得凭坏文件静默洗掉欠账)。
  */
-export function loadDebtSettlements(file) {
+function loadDebtSettlements(file) {
   try {
     const parsed = JSON.parse(readFileSync(file, 'utf8'))
     const list = Array.isArray(parsed?.entries) ? parsed.entries : []
@@ -964,7 +964,7 @@ export function loadDebtSettlements(file) {
 }
 
 /** 清偿台账的锚点(与裁决共用 `debtAnchor` 一份实现:身份 + 指纹 + 那一笔的时刻)。 */
-export function settlementAnchor(row) {
+function settlementAnchor(row) {
   return debtAnchor(row?.alert, row?.fp, Number.isFinite(row?.debtTsMs) ? row.debtTsMs : row?.debtTs)
 }
 
@@ -972,7 +972,7 @@ export function settlementAnchor(row) {
  * 追加一条注销记录(幂等:同锚点只留第一条;写前重读一次并合并,避免与并发巡检轮互相覆盖)。
  * 返回是否真的新增 —— 调用方据此决定"这一轮算不算清偿"。
  */
-export function appendDebtSettlement({ file, entry }) {
+function appendDebtSettlement({ file, entry }) {
   let entries = []
   try {
     const parsed = JSON.parse(readFileSync(file, 'utf8'))
@@ -1006,7 +1006,7 @@ export function appendDebtSettlement({ file, entry }) {
  *   · unknown —— 没登记读取器 / 读数件取不到 / 结论不是 ok / 读数早于欠账 ⇒ 一律不清偿。
  * 未登记身份走 unknown 是刻意的:清偿能力只对"确实有判据读数"的告警开放,不做"人人默认已愈"。
  */
-export function readDebtCondition({ name, repoRoot = REPO, debtTs }) {
+function readDebtCondition({ name, repoRoot = REPO, debtTs }) {
   const reader = DEBT_CONDITION_READERS.find((r) => String(name ?? '').trim() === r.alert)
   if (!reader)
     return { state: 'unknown', basis: '没有登记这条告警的"条件是否已恢复"读数件(不据此清偿)' }
@@ -1045,7 +1045,7 @@ export function readDebtCondition({ name, repoRoot = REPO, debtTs }) {
 /**
  * 读数件文件名(登记表与"登记覆盖"判据共用这一份推导,见 DEBT_CONDITION_FILE_SUFFIX 处的立因)。
  */
-export function debtConditionFileName(kind) {
+function debtConditionFileName(kind) {
   return `${String(kind ?? '')}${DEBT_CONDITION_FILE_SUFFIX}`
 }
 
@@ -1071,7 +1071,7 @@ function debtConditionShape(parsed) {
  *   · `最近产出时刻` 只报名不判红:读数是旧的只让它判不出恢复(fail-safe),不会造成假清偿。
  * 读数件目录整个取不到 / 一个读数产出都没有 ⇒ 未判定(不在别的机器上冒充"已全部登记")。
  */
-export function inspectDebtConditionRegistry({ repoRoot = REPO, registry = DEBT_CONDITION_READERS } = {}) {
+function inspectDebtConditionRegistry({ repoRoot = REPO, registry = DEBT_CONDITION_READERS } = {}) {
   const dir = join(repoRoot, '.ihui-agent', 'state')
   const artifacts = []
   const registrations = []
@@ -1178,7 +1178,7 @@ export function inspectDebtConditionRegistry({ repoRoot = REPO, registry = DEBT_
  * P10 的登记覆盖率尺子(判据本体)。红=有读数产出没人登记,或登记指向的读数件不可消费;
  * 未判定=目录取不到/一个产出都没有。**只有这行能回答"漏登记会不会被抓住"**。
  */
-export function checkDebtConditionRegistry({ repoRoot = REPO, registry = DEBT_CONDITION_READERS } = {}) {
+function checkDebtConditionRegistry({ repoRoot = REPO, registry = DEBT_CONDITION_READERS } = {}) {
   const id = 'P10·登记覆盖'
   const r = inspectDebtConditionRegistry({ repoRoot, registry })
   const listing = r.artifacts.length
@@ -1228,7 +1228,6 @@ export function checkDebtConditionRegistry({ repoRoot = REPO, registry = DEBT_CO
   }
 }
 
-
 /**
  * P10 未送达欠账(2026-10-01 立)。它问的不是"现在有没有挂账标记",而是
  * **"那些被记下过'没寄出去'的告警身份,后来到底有没有到人"** —— 两问不同:
@@ -1249,7 +1248,7 @@ export function checkDebtConditionRegistry({ repoRoot = REPO, registry = DEBT_CO
  * 生产者不写死清单:扫 `.ihui-agent/state/*notify-state*.json`,谁的台账带 delivered 这一维就查谁 ——
  * 新增生产者自动进射程,而"手工登记一份生产者名单"必然腐烂(§4 对 RN_ONLY_BRAND_KEYS 同课)。
  */
-export function checkUndeliveredAlertDebt({
+function checkUndeliveredAlertDebt({
   repoRoot = REPO,
   now = Date.now(),
   graceMs = UNDELIVERED_GRACE_MS,
@@ -1508,7 +1507,7 @@ export function checkUndeliveredAlertDebt({
 import { prodCheckoutRoot, prodDeployLoopLog } from './lib/prod-checkout-root.mjs'
 export { prodCheckoutRoot, prodDeployLoopLog }
 
-export function heartbeatRows({ now, devEnv, databases, execCands = EXEC_CANDIDATES }) {
+function heartbeatRows({ now, devEnv, databases, execCands = EXEC_CANDIDATES }) {
   const rows = []
   const push = (label, path, maxAgeMinutes, note) => {
     let ageMs = null
@@ -1647,7 +1646,7 @@ export function baiduSyncRunning({ env = process.env, exists = existsSync } = {}
  * P1:运行副本是否落后于仓库源。判据委托给既有实现 `sync-prometheus-live-config.mjs --check`,
  * 不在这里重写派生逻辑(两处实现必漂移)。rc=0 且输出里没有"落后"才算一致。
  */
-export function checkPrometheusLive({ apply, runner }) {
+function checkPrometheusLive({ apply, runner }) {
   if (!existsSync(PROM_SYNC_SCRIPT)) {
     return { id: 'P1', state: 'undetermined', detail: '同步器不在位 ⇒ 没判,不读成"一致"' }
   }
@@ -1683,7 +1682,7 @@ export function checkPrometheusLive({ apply, runner }) {
 }
 
 /** P2:Alertmanager 生效副本 ↔ 模板渲染产物逐字节对账。只报哈希与长度,内容含凭据,永不打印。 */
-export function checkAlertmanagerLive({ now, apply, devEnv }) {
+function checkAlertmanagerLive({ now, apply, devEnv }) {
   const live = join(devEnv, 'monitor/alertmanager/alertmanager.yml')
   if (!existsSync(RENDER_SCRIPT)) return { id: 'P2', state: 'undetermined', detail: '渲染器不在位 ⇒ 没判' }
   if (!existsSync(live)) return { id: 'P2', state: 'undetermined', detail: `运行副本取不到:${live}` }
@@ -1736,7 +1735,7 @@ async function reloadEndpoint(url) {
   }
 }
 
-export function checkClock({ now }) {
+function checkClock({ now }) {
   const { text, why, via } = runW32tm()
   if (why) return { id: 'P3', state: 'undetermined', detail: why }
   const at = parseLastSync(text)
@@ -1830,7 +1829,7 @@ function defaultPromtoolRunner(exe, absTestFile) {
  * 取材口径(与 P1/P2 同族):被跑的规则文件与用例文件就是线上 prometheus 直接加载的那份
  * (运行副本 rule_files 指回仓库路径)⇒ 读它们等于读"线上实际生效的规则",不是"按磁盘判被审内容"。
  */
-export function checkPromtoolRules({ devEnv = devEnvRoot(REPO), repoRoot = REPO, runner, promtool } = {}) {
+function checkPromtoolRules({ devEnv = devEnvRoot(REPO), repoRoot = REPO, runner, promtool } = {}) {
   const testsDir = join(repoRoot, 'monitoring', 'prometheus', 'tests')
   let files = []
   try {
@@ -1916,9 +1915,9 @@ function attributionText(m, now) {
  * 是别的工具**正在用**的缓存(Trae 1.45 万、Node 编译缓存 7485、tsx 3701),照做就是毁掉在跑的工具。
  * ⇒ 出路只能指向"标了闲置天数的那几枚",并给本项目自己的夹具出口。
  */
-export const SCRUB_TEMP_FIXTURES_ROUTE = 'node scripts/scrub-temp-fixtures.mjs --apply'
+const SCRUB_TEMP_FIXTURES_ROUTE = 'node scripts/scrub-temp-fixtures.mjs --apply'
 
-export function growthRow(id, m, bytesLimit, entriesLimit, { now = Date.now() } = {}) {
+function growthRow(id, m, bytesLimit, entriesLimit, { now = Date.now() } = {}) {
   const overBytes = m.bytes > bytesLimit
   const overEntries = entriesLimit ? m.entries > entriesLimit : false
   const over = overBytes || overEntries
@@ -1943,7 +1942,7 @@ export function growthRow(id, m, bytesLimit, entriesLimit, { now = Date.now() } 
   }
 }
 
-export function checkGrowth({
+function checkGrowth({
   devEnv,
   logsDir = join(devEnv, 'logs'),
   archivesDir = join(devEnv, 'backups/archives'),
@@ -1987,7 +1986,7 @@ export function checkGrowth({
  * 这里读日志尾部最近一次轮询的收尾退出码(实测版式 `———— 部署轮询结束(exit=1) ————`),
  * 并带出最近一条 FAIL 原文当证据。读不到收尾行 ⇒ 未判定(可能正在构建中),不读成"没问题"。
  */
-export function checkDeployLoopOutcome({
+function checkDeployLoopOutcome({
   logFile = prodDeployLoopLog(),
   tailBytes = 260000,
   readHeadLine = null,
@@ -2041,7 +2040,7 @@ export function checkDeployLoopOutcome({
  * 不在提交链),而"归因判据失明"与"这一轮确实没报错"在报告里长得一模一样 —— 本仓最高频的失效型。
  * 正确形状:把被点名的路径编成 rev 串 `HEAD:<path>` 逐路径问(与 P6 那一段 `catBatch(root, refs)`
  * 同形),取不到也缓存,派生失败单独计一档(那格只能算"没问到",不得冒充"该文件不在 HEAD")。 */
-export function makeBuildAttributionDeps({ root = REPO } = {}) {
+function makeBuildAttributionDeps({ root = REPO } = {}) {
   const texts = new Map()
   const fetchFailed = new Set()
   const headTextOf = (repoPath) => {
@@ -2281,7 +2280,7 @@ function reviewDeadlineMs(reviewBy) {
  * 返回 `{ rows, counts }`:`rows` 是 `{id,state,detail}` 数组(与 patrol 现有条目同格式),
  * 判红与未判定**逐条点名**,live/deferred 收在汇总行里(deferred 按口径只报数)。
  */
-export function scanInertAlertRules({ yamlText, liveNames, ledgerEntries, now = Date.now(), ledgerWhy = null }) {
+function scanInertAlertRules({ yamlText, liveNames, ledgerEntries, now = Date.now(), ledgerWhy = null }) {
   const rules = parseAlertRules(yamlText)
   const names = liveNames instanceof Set ? liveNames : new Set(liveNames || [])
   if (!rules.length) {
@@ -2448,7 +2447,7 @@ async function fetchLiveMetricNames(baseUrl, timeoutMs = 10000) {
  * 台账文件缺失/坏 JSON **不当空表用**:照样按"无台账"判红(fail-closed,判决方向是"多要一次交代"),
  * 但一定把原因写在汇总行里 —— 否则读报告的人会以为"没人登记过这两条"。
  */
-export async function checkInertAlertRules({
+async function checkInertAlertRules({
   alertsFile = join(REPO, 'monitoring/prometheus/alerts.yml'),
   ledgerFile = join(REPO, 'scripts/data/inert-alert-rules.json'),
   baseUrl = 'http://127.0.0.1:8815',
@@ -2495,7 +2494,7 @@ export async function checkInertAlertRules({
  * 更不得当成"没有缺项"记绿 —— 三态不并桶是本文件的立身前提)。
  * 单项 stat 失败只跳过该项:一份被别的进程短暂锁住的文件不该让整维失明。
  */
-export function listDumpFiles(dir) {
+function listDumpFiles(dir) {
   if (!existsSync(dir)) return null
   let names
   try {
@@ -2524,7 +2523,7 @@ export function listDumpFiles(dir) {
  * 全文件比对而非"头一段":只比头 4KB 会在"前缀相同、后段分叉"时产出假绿,
  * 而备份文件的损坏恰恰多在尾部(写一半被截断)。
  */
-export function sha256File(path) {
+function sha256File(path) {
   return new Promise((resolveP, rejectP) => {
     const h = createHash('sha256')
     let bytes = 0
@@ -2547,7 +2546,7 @@ export function sha256File(path) {
  * 10 万次迭代,钥匙文件 `<devEnv>/secrets/backup_encryption_key.txt` 64 位十六进制)。
  * 只流式读→解密→喂哈希,明文不落盘不打印;魔数不符/钥匙缺或坏/尾部校验失败一律 reject,由调用方落"未判定"。
  */
-export function sha256FileDecrypted(encPath, keyFile) {
+function sha256FileDecrypted(encPath, keyFile) {
   return new Promise((resolveP, rejectP) => {
     let fd = null
     try {
@@ -2627,7 +2626,7 @@ const P7_BOUNDARY_NOTE =
  * 判三态,**不碰真备份目录、不跑真机同步**。
  * 返回行数组(三条,ids: P7·覆盖对账 / P7·新鲜度对账 / P7·同哈希),调用方逐条 add 进分档。
  */
-export async function checkBackupReplicaPresence({
+async function checkBackupReplicaPresence({
   now = Date.now(),
   devEnv = devEnvRoot(REPO),
   sourceDir = join(devEnv, 'backups', 'pg'),
@@ -2724,7 +2723,7 @@ export async function checkBackupReplicaPresence({
  *  ③ 派生失败 / 末行解不出 ⇒ undetermined，永不把"问不到"折成 0 或 ok；
  *  ④ 它判的是仓库整体状态 ⇒ 只进巡检档，刻意不进提交链（挂 blocking 就是每台每次被逼跳门）。
  */
-export const HEAD_TYPECHECK_WINDOW_MS = 6 * 3600 * 1000
+const HEAD_TYPECHECK_WINDOW_MS = 6 * 3600 * 1000
 const HEAD_TYPECHECK_LINE_RE = /判定=(\S+) \| 端 (\d+)\(通过 (\d+) \/ 已入库红 (\d+) \/ 疑似在飞 (\d+) \/ 未判定 (\d+)\)/
 
 /**
@@ -2740,7 +2739,7 @@ const HEAD_TYPECHECK_LINE_RE = /判定=(\S+) \| 端 (\d+)\(通过 (\d+) \/ 已�
  * 240 不是拍的：部署构建那 19 分钟会把 CPU 打满，20 个端的 tsc 实测从 ~65s 涨到 >180s，
  * 180 会让 P12 在「部署每 30 分钟一轮、构建占 19 分钟」的常态下长期掉进未判定（=这一维常瞎）。
  */
-export function runHeadTypecheck({ repoRoot, timeoutMs = 240_000 } = {}) {
+function runHeadTypecheck({ repoRoot, timeoutMs = 240_000 } = {}) {
   return execFileSync(process.execPath, [join(repoRoot, 'scripts', 'check-head-typecheck.mjs')], {
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
@@ -2750,7 +2749,7 @@ export function runHeadTypecheck({ repoRoot, timeoutMs = 240_000 } = {}) {
   })
 }
 
-export async function checkHeadTypecheckLanded(opts = {}) {
+async function checkHeadTypecheckLanded(opts = {}) {
   const now = typeof opts.now === 'number' ? opts.now : Date.now()
   const repoRoot = opts.repoRoot ?? REPO
   const windowMs = opts.windowMs ?? HEAD_TYPECHECK_WINDOW_MS
@@ -2894,8 +2893,7 @@ export async function checkHeadTypecheckLanded(opts = {}) {
   return { id: 'P12', state, detail }
 }
 
-
-export async function patrol({ now = Date.now(), apply = false, strict = false, devEnv = devEnvRoot(REPO), ledgerFile = join(REPO, 'scripts/data/ops-patrol-adjudications.json') } = {}) {
+async function patrol({ now = Date.now(), apply = false, strict = false, devEnv = devEnvRoot(REPO), ledgerFile = join(REPO, 'scripts/data/ops-patrol-adjudications.json') } = {}) {
   const amUrl = 'http://127.0.0.1:9093/-/reload'
   const promUrl = 'http://127.0.0.1:8815/-/reload'
   const rows = []
@@ -3037,7 +3035,7 @@ export async function patrol({ now = Date.now(), apply = false, strict = false, 
  *    绝不静默当空台账。静默当空 = 把所有已裁的重新判成红(噪声风暴),而读报告的人会以为"裁决丢了";
  *  - 条目缺四件套任一字段 ⇒ **不生效**(站点照旧红),并在行内点名原因。
  */
-export function loadAdjudications(ledgerFile = join(REPO, 'scripts/data/ops-patrol-adjudications.json')) {
+function loadAdjudications(ledgerFile = join(REPO, 'scripts/data/ops-patrol-adjudications.json')) {
   try {
     const parsed = JSON.parse(readFileSync(ledgerFile, 'utf8'))
     const list = Array.isArray(parsed?.entries) ? parsed.entries : null
@@ -3055,7 +3053,7 @@ export function loadAdjudications(ledgerFile = join(REPO, 'scripts/data/ops-patr
  * 降级**只改两件事**:是否进取红计数(= 是否触发发信)、打印前缀。判据本身、行文本、
  * 到期日都不动 —— 改判据把它改成"只报数"就是造一条永久静音的通道,那是本仓明令禁止的方向。
  */
-export function applyAdjudications({ rows, entries = [], readError = null, now = Date.now() }) {
+function applyAdjudications({ rows, entries = [], readError = null, now = Date.now() }) {
   const ledgerFindings = []
   const rotten = []
   if (readError) {
@@ -3099,7 +3097,7 @@ export function applyAdjudications({ rows, entries = [], readError = null, now =
  * `undetermined` 存原因原文而不是只存计数 —— 盲区说不出为什么瞎,下一轮就还是同一条盲区(§0.3)。
  * 有界:最多 40 条、单条 detail 截 300 字符(这一格每 15 分钟被量一次,不设界等于往盘上堆无限账)。
  */
-export function heartbeatRecord({ at, counts, rc, json = false, findings = [], undetermined = [] } = {}) {
+function heartbeatRecord({ at, counts, rc, json = false, findings = [], undetermined = [] } = {}) {
   const clip = (rows) =>
     (Array.isArray(rows) ? rows : [])
       .slice(0, 40)
@@ -3784,7 +3782,7 @@ function promtoolFixture() {
   }
 }
 
-export async function selfTest() {
+async function selfTest() {
   const cases = []
   const t = (name, cond) => cases.push({ name, pass: (() => { if (typeof cond === 'function') throw new Error(`${name}: cond 是函数 ⇒ 断言从未求值`); return cond === true })() })
   const DAY = 86400000

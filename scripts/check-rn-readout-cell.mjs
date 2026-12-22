@@ -38,15 +38,15 @@ import { createRequire } from 'node:module'
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-export const REPO_ROOT = resolve(__dirname, '..')
+const REPO_ROOT = resolve(__dirname, '..')
 const require = createRequire(import.meta.url)
 const ts = require('typescript')
 const GIT_TIMEOUT = 120_000
 
-export const SCOPE_PREFIXES = ['packages/app/', 'apps/mobile-rn/', 'apps/miniapp-taro/']
+const SCOPE_PREFIXES = ['packages/app/', 'apps/mobile-rn/', 'apps/miniapp-taro/']
 const EXCLUDE = /node_modules|\/dist\/|\.test\.|\.spec\.|__tests__/
 
-export function inScope(p) {
+function inScope(p) {
   const f = p.replace(/\\/g, '/')
   return /\.tsx$/.test(f) && !EXCLUDE.test(f) && SCOPE_PREFIXES.some((s) => f.startsWith(s))
 }
@@ -86,7 +86,7 @@ function boolish(map, key) {
 }
 
 /** 解析一个 .tsx:返回 violations 与 stats。 */
-export function analyze(src) {
+function analyze(src) {
   const sf = ts.createSourceFile('x.tsx', src, ts.ScriptTarget.Latest, true)
   const styles = new Map() // name -> props Map
   // `StyleSheet.create({…} satisfies Foo)` / `as Foo` / 括号包裹 都会让实参不是 ObjectLiteral。
@@ -314,7 +314,7 @@ export function analyze(src) {
   return { violations, triples, unjudged, squeezed, styles: styles.size, jsxNodes }
 }
 
-export function readFace(root, face) {
+function readFace(root, face) {
   // 清单与内容同面同轮(AGENTS §0.4)。上一版三档共用索引清单(ls-files),HEAD 面因此把
   // "已提交但已被删" 的文件也算了进来,而且 staged 档用了不是合法索引语法的 revspec(恒空)。
   // 内容读取全部经 face-reader 的批量入口,本门不自己派生 git 内容动词(门 118)。
@@ -436,5 +436,5 @@ if (isDirectRun) {
     process.exit(2)
   })
 }
-export const __test__ = { REPO_ROOT, SCOPE_PREFIXES, inScope, analyze }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

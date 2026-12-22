@@ -36,27 +36,9 @@ import { ErrorState } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
 
 /** 校验失败原因码 → 中文解释（与 web REASON_TEXT 同源，逐条同值） */
-export const GEN_UI_VERIFY_REASONS: Record<string, string> = {
-  ok: '哈希、签名与导出包结构全部通过',
-  package_invalid: '不是合法的导出包对象',
-  exported_at_invalid: 'exportedAt 字段不合法',
-  total_events_invalid: 'totalEvents 字段不合法',
-  pages_invalid: 'pages 字段不合法',
-  page_invalid: '某个页面缺少 specId / total / events',
-  page_total_mismatch: '某个页面的 total 与 events 条数不一致',
-  total_mismatch: 'totalEvents 与 pages 中的事件总数不一致',
-  hash_mismatch: '按稳定序列化复算的 sha256 与包内 exportHash 不一致',
-  signature_missing: '导出包没有 HMAC 或 Ed25519 签名',
-  hmac_signature_missing: '导出包没有 HMAC 签名',
-  hmac_signature_invalid: 'HMAC 签名不通过',
-  public_signature_missing: '导出包没有 Ed25519 公钥签名',
-  public_key_mismatch: 'publicKeyId 与当前公开公钥不一致',
-  public_signature_invalid: 'Ed25519 公钥签名不通过',
-  structure_invalid: '导出包结构不合法',
-}
 
 /** 离线复核命令（与 web 页面展示的同一条 CLI） */
-export const GEN_UI_OFFLINE_CMD = [
+const GEN_UI_OFFLINE_CMD = [
   'pnpm --filter @ihui/api verify:gen-ui-audit-export \\',
   '  --package export.json \\',
   '  --public-key <ed25519-public.pem>',
@@ -81,12 +63,12 @@ const GEN_UI_VERIFY_REASON_KEYS: Record<string, string> = {
   structure_invalid: 'reasonStructureInvalid',
 }
 
-export interface PickedAuditJson {
+interface PickedAuditJson {
   name: string
   text: string
 }
 
-export interface GenUiAuditVerifyScreenProps {
+interface GenUiAuditVerifyScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void
