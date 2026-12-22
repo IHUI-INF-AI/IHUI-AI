@@ -19538,7 +19538,11 @@
     "favoritesEmpty": "No favorites yet",
     "loginRequiredHistory": "Please sign in to view generation history",
     "loginRequiredFavorites": "Please sign in to view favorite images",
-    "loadFailed": "Failed to load records"
+    "loadFailed": "Failed to load records",
+    "generateFailed": "Generation failed. Please try again later.",
+    "templatesTitle": "Prompt Templates",
+    "templatesSubtitle": "Pick a template to generate an image quickly",
+    "loginRequiredTemplates": "Sign in to view prompt templates"
   },
   "inlineEdit": {
     "closeAriaLabel": "Close editor",
@@ -26682,7 +26686,10 @@
     "message": "Message",
     "noVideoUrlExtracted": "Task is marked as completed, but no video URL was extracted",
     "syncingStatus": "Syncing status...",
-    "loadFailed": "Failed to load"
+    "loadFailed": "Failed to load",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Sign in to view video tasks",
+    "detailLoadFailed": "Failed to load task details"
   },
   "vip": {
     "active": "Active",
@@ -39144,5 +39151,25 @@
     "contractsTitle": "Enterprise contracts",
     "contractsEmpty": "No contracts yet. Contact us to sign an enterprise contract after verification is approved.",
     "signConfirm": "Confirm signing"
+  },
+  "templateGallery": {
+    "checkingAuth": "Checking sign-in status...",
+    "loadFailed": "Failed to load templates",
+    "emptyTemplates": "No templates yet",
+    "clickToUse": "Click to use"
+  },
+  "imageGenGallery": {
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Sign in to view the public gallery",
+    "loadFailed": "Failed to load gallery",
+    "title": "Public Gallery",
+    "subtitle": "Images created by the community",
+    "empty": "No images yet",
+    "anonymous": "Anonymous"
+  },
+  "chatTemplatesPage": {
+    "title": "Chat Templates",
+    "subtitle": "Pick a template to start a conversation quickly",
+    "loginRequired": "Sign in to view chat templates"
   }
 }

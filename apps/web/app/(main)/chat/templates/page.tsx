@@ -5,6 +5,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -19,13 +20,15 @@ interface ChatTemplate extends TemplateGalleryItem {
 
 export default function ChatTemplatesPage() {
   const router = useRouter()
+  const t = useTranslations('chatTemplatesPage')
+  const tc = useTranslations('common')
 
   return (
     <TemplateGalleryPage<ChatTemplate>
-      title="对话模板"
-      description="选择模板快速开始对话"
+      title={t('title')}
+      description={t('subtitle')}
       backHref="/chat"
-      backLabel="返回"
+      backLabel={tc('back')}
       queryKey={['chat', 'templates']}
       fetchData={() => apiOrThrow<TemplateGalleryData<ChatTemplate>>('/api/chat/templates')}
       content={(tpl) => tpl.content}
@@ -33,7 +36,7 @@ export default function ChatTemplatesPage() {
         sessionStorage.setItem('chat-draft', content)
         router.push('/chat')
       }}
-      authMessage="请先登录后查看对话模板"
+      authMessage={t('loginRequired')}
       emptyErrorCode="chat.templates_empty"
     />
   )

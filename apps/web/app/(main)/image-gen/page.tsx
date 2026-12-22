@@ -9,7 +9,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import {
   Loader2,
   ImageIcon,
@@ -26,7 +25,7 @@ import type { ImageGenResult } from '@ihui/types'
 import { Button, Card, CardContent, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 
 import { AiAlert } from '@/components/ai/ai-assist'
-import { PageShell } from '@/components/common'
+import { PageShell, toast } from '@/components/common'
 
 const SIZES = ['1024x1024', '1024x1792', '1792x1024']
 
@@ -40,7 +39,7 @@ export default function ImageGenPage() {
   const genMut = useMutation({
     mutationFn: async () => {
       const res = await generateImage({ prompt: prompt.trim(), size })
-      if (!res.success) throw new Error(res.error || '生成失败')
+      if (!res.success) throw new Error(res.error || t('generateFailed'))
       return res.data
     },
     onSuccess: (data) => {

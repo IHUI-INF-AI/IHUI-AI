@@ -19553,7 +19553,11 @@
     "favoritesEmpty": "暫無收藏",
     "loginRequiredHistory": "請先登入後查看生成歷史",
     "loginRequiredFavorites": "請先登入後查看收藏的圖片",
-    "loadFailed": "紀錄載入失敗"
+    "loadFailed": "紀錄載入失敗",
+    "generateFailed": "生成失敗，請稍後重試",
+    "templatesTitle": "提示詞範本",
+    "templatesSubtitle": "選擇範本快速生成圖片",
+    "loginRequiredTemplates": "請先登入後查看提示詞範本"
   },
   "inlineEdit": {
     "closeAriaLabel": "關閉編輯",
@@ -26697,7 +26701,10 @@
     "message": "消息",
     "noVideoUrlExtracted": "任務標記為完成但未提取到視頻 URL",
     "syncingStatus": "同步狀態中...",
-    "loadFailed": "載入失敗"
+    "loadFailed": "載入失敗",
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看影片任務",
+    "detailLoadFailed": "任務詳情載入失敗"
   },
   "vip": {
     "active": "生效中",
@@ -39159,5 +39166,25 @@
     "contractsTitle": "企業合約",
     "contractsEmpty": "暫無合約；認證通過後可聯繫我們簽署企業合約。",
     "signConfirm": "確認簽署"
+  },
+  "templateGallery": {
+    "checkingAuth": "正在驗證登入狀態...",
+    "loadFailed": "範本載入失敗",
+    "emptyTemplates": "暫無範本",
+    "clickToUse": "點擊使用"
+  },
+  "imageGenGallery": {
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看公開畫廊",
+    "loadFailed": "畫廊載入失敗",
+    "title": "公開畫廊",
+    "subtitle": "社群創作的圖片作品",
+    "empty": "暫無作品",
+    "anonymous": "匿名"
+  },
+  "chatTemplatesPage": {
+    "title": "對話範本",
+    "subtitle": "選擇範本快速開始對話",
+    "loginRequired": "請先登入後查看對話範本"
   }
 }

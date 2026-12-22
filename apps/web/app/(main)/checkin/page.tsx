@@ -21,6 +21,7 @@ import type {
 } from '@ihui/types'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -46,17 +47,35 @@ import { AuthGatePrompt } from '@/components/common'
 import { Container } from '@/components/layout/Container'
 import { WorkbuddyTaskPanel } from '@/components/checkin/WorkbuddyTaskPanel'
 import { CheckinTabs } from './components/checkin-tabs'
-import { AccountDialogs } from './components/account-dialogs'
 import { useCheckinCapture } from './use-checkin-capture'
 import { AccountTable } from './components/account-table'
 import { CheckinToolbar } from './components/checkin-toolbar'
-import { AddAccountDialog } from './components/add-account-dialog'
-import {
-  QoderCaptureDialog,
-  TraeCaptureDialog,
-  WorkbuddyCaptureDialog,
-} from './components/capture-dialogs'
-import { MaintenanceDialog } from './components/maintenance-dialog'
+
+/** 以下弹窗仅在用户点开时加载,签到主列表首屏不再携带捕获/维护/账号编辑弹窗代码。 */
+const AccountDialogs = dynamic(
+  () => import('./components/account-dialogs').then((m) => m.AccountDialogs),
+  { loading: () => null },
+)
+const AddAccountDialog = dynamic(
+  () => import('./components/add-account-dialog').then((m) => m.AddAccountDialog),
+  { loading: () => null },
+)
+const TraeCaptureDialog = dynamic(
+  () => import('./components/capture-dialogs').then((m) => m.TraeCaptureDialog),
+  { loading: () => null },
+)
+const QoderCaptureDialog = dynamic(
+  () => import('./components/capture-dialogs').then((m) => m.QoderCaptureDialog),
+  { loading: () => null },
+)
+const WorkbuddyCaptureDialog = dynamic(
+  () => import('./components/capture-dialogs').then((m) => m.WorkbuddyCaptureDialog),
+  { loading: () => null },
+)
+const MaintenanceDialog = dynamic(
+  () => import('./components/maintenance-dialog').then((m) => m.MaintenanceDialog),
+  { loading: () => null },
+)
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 // 分页步长与上限(records 后端 limit le=200,credits 后端 le=1000)。
@@ -844,55 +863,62 @@ export default function CheckinPage() {
         </>
       )}
 
-      <AddAccountDialog
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        desktop={desktop}
-        groupFilter={groupFilter}
-        onCreated={loadAll}
-        onImported={(count) => setBatchNotice(t('captureImported', { count }))}
-      />
+      {addOpen ? (
+        <AddAccountDialog
+          open={addOpen}
+          onOpenChange={setAddOpen}
+          desktop={desktop}
+          groupFilter={groupFilter}
+          onCreated={loadAll}
+          onImported={(count) => setBatchNotice(t('captureImported', { count }))}
+        />
+      ) : null}
 
-      <AccountDialogs
-        jwt={{
-          open: jwtTarget !== null,
-          text: jwtText,
-          submitting: jwtSubmitting,
-          error: jwtFormError,
-          onTextChange: setJwtText,
-          onClose: () => setJwtTarget(null),
-          onSubmit: () => void submitJwt(),
-        }}
-        group={{
-          open: groupTarget !== null,
-          value: groupValue,
-          submitting: groupSubmitting,
-          error: groupFormError,
-          onValueChange: setGroupValue,
-          onClose: () => setGroupTarget(null),
-          onSubmit: () => void submitGroup(),
-        }}
-        deviceMap={{
-          open: deviceMapTarget !== null,
-          platform: deviceMapTarget?.platform,
-          text: deviceMapEditText,
-          submitting: deviceMapSubmitting,
-          error: deviceMapFormError,
-          onTextChange: setDeviceMapEditText,
-          onClose: () => setDeviceMapTarget(null),
-          onSubmit: () => void submitDeviceMap(),
-        }}
-        remove={{
-          open: deleteTarget !== null,
-          name: deleteTarget?.name ?? '',
-          deleting,
-          onClose: () => setDeleteTarget(null),
-          onConfirm: () => void confirmDelete(),
-        }}
-      />
+      {jwtTarget !== null ||
+      groupTarget !== null ||
+      deviceMapTarget !== null ||
+      deleteTarget !== null ? (
+        <AccountDialogs
+          jwt={{
+            open: jwtTarget !== null,
+            text: jwtText,
+            submitting: jwtSubmitting,
+            error: jwtFormError,
+            onTextChange: setJwtText,
+            onClose: () => setJwtTarget(null),
+            onSubmit: () => void submitJwt(),
+          }}
+          group={{
+            open: groupTarget !== null,
+            value: groupValue,
+            submitting: groupSubmitting,
+            error: groupFormError,
+            onValueChange: setGroupValue,
+            onClose: () => setGroupTarget(null),
+            onSubmit: () => void submitGroup(),
+          }}
+          deviceMap={{
+            open: deviceMapTarget !== null,
+            platform: deviceMapTarget?.platform,
+            text: deviceMapEditText,
+            submitting: deviceMapSubmitting,
+            error: deviceMapFormError,
+            onTextChange: setDeviceMapEditText,
+            onClose: () => setDeviceMapTarget(null),
+            onSubmit: () => void submitDeviceMap(),
+          }}
+          remove={{
+            open: deleteTarget !== null,
+            name: deleteTarget?.name ?? '',
+            deleting,
+            onClose: () => setDeleteTarget(null),
+            onConfirm: () => void confirmDelete(),
+          }}
+        />
+      ) : null}
 
       {/* 本机捕获(桌面端专属):扫描与入库状态仍由页面持有,界面内聚到组件 */}
-      {desktop && (
+      {desktop && captureOpen ? (
         <TraeCaptureDialog
           open={captureOpen}
           onOpenChange={setCaptureOpen}
@@ -906,8 +932,8 @@ export default function CheckinPage() {
           onScan={() => void runCapture()}
           onImport={() => void importCaptured()}
         />
-      )}
-      {desktop && (
+      ) : null}
+      {desktop && qoderCaptureOpen ? (
         <QoderCaptureDialog
           open={qoderCaptureOpen}
           onOpenChange={setQoderCaptureOpen}
@@ -920,8 +946,8 @@ export default function CheckinPage() {
           onScan={() => void runQoderCapture()}
           onImport={() => void importQoderCaptured()}
         />
-      )}
-      {desktop && (
+      ) : null}
+      {desktop && wbCaptureOpen ? (
         <WorkbuddyCaptureDialog
           open={wbCaptureOpen}
           onOpenChange={setWbCaptureOpen}
@@ -944,9 +970,11 @@ export default function CheckinPage() {
           onScan={() => void runWbCapture()}
           onImport={() => void importWbCaptured()}
         />
-      )}
+      ) : null}
       {/* 本机维护对话框(桌面端专属):向导、重置与快照状态由弹窗自管 */}
-      {desktop && <MaintenanceDialog open={maintOpen} onOpenChange={setMaintOpen} />}
+      {desktop && maintOpen ? (
+        <MaintenanceDialog open={maintOpen} onOpenChange={setMaintOpen} />
+      ) : null}
     </Container>
   )
 }

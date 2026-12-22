@@ -9,20 +9,18 @@ import Link from 'next/link'
 import { Check, Sparkles, Rocket, Layers } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
-import {
-  COMPETITORS,
-  countIhuiCovered,
-  type CompetitorConfig,
-} from '@ihui/shared/data/compare-content'
+import type { CompetitorConfig } from '@ihui/shared/data/compare-content'
 import { Cell } from './compare-content/CompareCell'
 
 export function CompareContent({
   competitor,
+  config,
+  yesCount,
 }: {
   competitor: CompetitorConfig['id']
+  config: CompetitorConfig | null
+  yesCount: number
 }): React.JSX.Element {
-  const config = COMPETITORS[competitor]
-
   if (!config) {
     return (
       <main className="mx-auto w-full max-w-6xl px-4 py-4">
@@ -38,7 +36,6 @@ export function CompareContent({
     )
   }
 
-  const yesCount = countIhuiCovered(config.rows)
   const competitorYesCount = config.rows.filter((r) => r.competitor === true).length
   const competitorLimitedCount = config.rows.filter(
     (r) =>

@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Loader2, Video, RefreshCw, ChevronRight, ChevronDown } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -28,12 +29,7 @@ import {
 } from '@ihui/ui-react'
 
 import { VideoTaskStatusBadge } from './status-badge'
-import {
-  VideoTaskRowExpansion,
-  VideoTaskRowLoading,
-  VideoTaskRowError,
-  type VideoTask,
-} from './video-task-row'
+import { VideoTaskRowExpansion, VideoTaskRowLoading, type VideoTask } from './video-task-row'
 
 interface ListData {
   list: VideoTask[]
@@ -50,17 +46,16 @@ interface DetailData {
 export default function VideoTasksPage() {
   const locale = useLocale()
   const t = useTranslations('videoTasksPage')
+  const tc = useTranslations('common')
   // 登录态门:任务列表是当前用户私有数据,未就绪/未登录不发注定 401 的查询(登录态门 campaign)
-  const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   const [expandedId, setExpandedId] = React.useState<number | null>(null)
-
 
   const listQuery = useQuery({
     queryKey: ['jimeng-video-tasks'],
     queryFn: () =>
       apiOrThrow<ListData>('/api/ai/jimeng4/video/tasks?page=1&pageSize=20', {
-        fallbackError: 'Request failed',
+        fallbackError: t('loadFailed'),
       }),
     enabled: allow,
     refetchInterval: (q) => {
@@ -73,7 +68,7 @@ export default function VideoTasksPage() {
     queryKey: ['jimeng-video-task', expandedId],
     queryFn: () =>
       apiOrThrow<DetailData>(`/api/ai/jimeng4/video/tasks/${expandedId}`, {
-        fallbackError: 'Request failed',
+        fallbackError: t('detailLoadFailed'),
       }),
     enabled: expandedId !== null,
     refetchInterval: (q) => {
@@ -104,7 +99,7 @@ export default function VideoTasksPage() {
           variant="outline"
           size="sm"
           onClick={() => listQuery.refetch()}
-          disabled={listQuery.isFetching}
+          disabled={!allow || listQuery.isFetching}
         >
           <RefreshCw className={`mr-1 h-4 w-4 ${listQuery.isFetching ? 'animate-spin' : ''}`} />
           {t('refresh')}
@@ -116,16 +111,27 @@ export default function VideoTasksPage() {
           <CardTitle className="text-base">{t('taskList')}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          {!allow ? (
-            <AuthGatePrompt message={tGate('loginRequired')} />
+          {!ready ? (
+            <div className="empty-state-center">
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              {t('checkingAuth')}
+            </div>
+          ) : !allow ? (
+            <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
           ) : listQuery.isLoading ? (
             <div className="empty-state-center">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               {t('loading')}
             </div>
           ) : listQuery.error ? (
-            <div className="m-4 rounded-md bg-destructive/10 p-3 text-body text-destructive">
-              {(listQuery.error as Error).message}
+            <div className="m-4">
+              <ErrorState
+                dense
+                message={t('loadFailed')}
+                hint={(listQuery.error as Error).message}
+                onRetry={() => void listQuery.refetch()}
+                retryLabel={tc('retry')}
+              />
             </div>
           ) : tasks.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
@@ -176,7 +182,13 @@ export default function VideoTasksPage() {
                             {detailQuery.isFetching && !expandedTask ? (
                               <VideoTaskRowLoading />
                             ) : detailQuery.error ? (
-                              <VideoTaskRowError error={detailQuery.error} />
+                              <ErrorState
+                                dense
+                                message={t('detailLoadFailed')}
+                                hint={(detailQuery.error as Error).message}
+                                onRetry={() => void detailQuery.refetch()}
+                                retryLabel={tc('retry')}
+                              />
                             ) : expandedTask ? (
                               <VideoTaskRowExpansion
                                 task={expandedTask}

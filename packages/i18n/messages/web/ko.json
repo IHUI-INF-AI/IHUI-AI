@@ -19572,7 +19572,11 @@
     "favoritesEmpty": "즐겨찾기가 없습니다",
     "loginRequiredHistory": "생성 기록을 보려면 로그인하세요",
     "loginRequiredFavorites": "즐겨찾기한 이미지를 보려면 로그인하세요",
-    "loadFailed": "기록을 불러오지 못했습니다"
+    "loadFailed": "기록을 불러오지 못했습니다",
+    "generateFailed": "생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    "templatesTitle": "프롬프트 템플릿",
+    "templatesSubtitle": "템플릿을 선택해 이미지를 빠르게 생성하세요",
+    "loginRequiredTemplates": "로그인 후 프롬프트 템플릿을 확인할 수 있습니다"
   },
   "inlineEdit": {
     "closeAriaLabel": "편집기 닫기",
@@ -26506,7 +26510,10 @@
     "message": "메시지",
     "noVideoUrlExtracted": "작업이 완료로 표시되었지만 동영상 URL을 추출하지 못했습니다",
     "syncingStatus": "상태 동기화 중...",
-    "loadFailed": "불러오지 못했습니다"
+    "loadFailed": "불러오지 못했습니다",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequired": "로그인 후 영상 작업을 확인할 수 있습니다",
+    "detailLoadFailed": "작업 상세를 불러오지 못했습니다"
   },
   "vip": {
     "active": "활성",
@@ -39148,5 +39155,25 @@
     "contractsTitle": "기업 계약",
     "contractsEmpty": "계약이 없습니다. 인증 승인 후 문의하시면 기업 계약을 체결할 수 있습니다.",
     "signConfirm": "서명 확인"
+  },
+  "templateGallery": {
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loadFailed": "템플릿을 불러오지 못했습니다",
+    "emptyTemplates": "아직 템플릿이 없습니다",
+    "clickToUse": "클릭하여 사용"
+  },
+  "imageGenGallery": {
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequired": "로그인 후 공개 갤러리를 확인할 수 있습니다",
+    "loadFailed": "갤러리를 불러오지 못했습니다",
+    "title": "공개 갤러리",
+    "subtitle": "커뮤니티에서 만든 이미지 작품",
+    "empty": "아직 작품이 없습니다",
+    "anonymous": "익명"
+  },
+  "chatTemplatesPage": {
+    "title": "대화 템플릿",
+    "subtitle": "템플릿을 선택해 대화를 빠르게 시작하세요",
+    "loginRequired": "로그인 후 대화 템플릿을 확인할 수 있습니다"
   }
 }

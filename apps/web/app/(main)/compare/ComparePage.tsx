@@ -4,6 +4,7 @@
 import * as React from 'react'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { CompareContent } from './CompareContent'
+import { COMPETITORS, countIhuiCovered } from '@ihui/shared/data/compare-content'
 import type { CompetitorConfig } from '@ihui/shared/data/compare-content'
 
 export function ComparePage({
@@ -13,13 +14,13 @@ export function ComparePage({
   competitor: CompetitorConfig['id']
   jsonLd: unknown
 }): React.JSX.Element {
+  // 对比数据只在服务端取当前这一家并随 RSC 下发,客户端不再打包全部竞品数据。
+  const config = COMPETITORS[competitor] ?? null
+  const yesCount = config ? countIhuiCovered(config.rows) : 0
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
-      />
-      <CompareContent competitor={competitor} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
+      <CompareContent competitor={competitor} config={config} yesCount={yesCount} />
     </>
   )
 }

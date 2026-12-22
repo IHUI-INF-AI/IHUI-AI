@@ -144,6 +144,10 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'OMB_DATA_DIR',
     'MAGPIE_OPENMAUSBOT_DB_PATH',
     'HERMES_HOME',
+    'MAGPIE_AGY_DIR',
+    'MAGPIE_AGY_ACP_DIR',
+    'MAGPIE_ANTIGRAVITY_DIR',
+    'MAGPIE_ANTIGRAVITY_INSIDERS_DIR',
     'MAGPIE_ALMA_DATA_DIR',
     'STEP_CODING_AGENT_DIR',
     'STEPCODE_CONFIG_DIR',
@@ -188,6 +192,10 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       openmausbotEnvData: path.join(root, 'openmausbot-env-data'),
       hermesHome: path.join(root, 'hermes-home'),
       hermesLocalAppData: path.join(root, 'hermes-localappdata'),
+      agy: path.join(root, 'agy-data'),
+      agyAcp: path.join(root, 'agy-acp'),
+      antigravity: path.join(root, 'antigravity'),
+      antigravityInsiders: path.join(root, 'antigravity-insiders'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -3778,6 +3786,375 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       const badHermesDb = new almaSqlite.DatabaseSync(path.join(root, 'hermes-bad', 'state.db'))
       badHermesDb.exec('CREATE TABLE unrelated_hermes (x TEXT);')
       badHermesDb.close()
+
+      const agyUri = process.platform === 'win32' ? 'file:///c%3A/work/agy' : 'file:///work/agy'
+      const agUri = process.platform === 'win32' ? 'file:///C:/work/site' : 'file:///work/site'
+      const agyBase = Date.parse('2026-10-25T09:46:59Z')
+      const agyLog = (id: string): string =>
+        path.join(roots.agy!, 'brain', id, '.system_generated', 'logs', 'transcript_full.jsonl')
+      const writeAgyLines = (file: string, lines: unknown[]): void => {
+        mkdirSync(path.dirname(file), { recursive: true })
+        writeFileSync(
+          file,
+          lines.map((line) => (typeof line === 'string' ? line : JSON.stringify(line))).join('\n') +
+            '\n',
+        )
+      }
+      const createAgySummaryDb = (
+        dbPath: string,
+        rows: Array<{
+          id: string
+          title: string
+          preview: string
+          uris: string[]
+          last: string
+          parent?: string
+        }>,
+        oldSchema = false,
+      ): void => {
+        mkdirSync(path.dirname(dbPath), { recursive: true })
+        const db = new almaSqlite.DatabaseSync(dbPath)
+        db.exec(
+          oldSchema
+            ? `CREATE TABLE conversation_summaries (
+                conversation_id TEXT PRIMARY KEY,
+                title TEXT,
+                workspace_uris TEXT,
+                last_modified_time TEXT
+              );`
+            : `CREATE TABLE conversation_summaries (
+                conversation_id TEXT PRIMARY KEY,
+                title TEXT,
+                preview TEXT,
+                workspace_uris TEXT,
+                last_modified_time TEXT,
+                parent_conversation_id TEXT
+              );`,
+        )
+        const insert = oldSchema
+          ? db.prepare(
+              'INSERT INTO conversation_summaries (conversation_id, title, workspace_uris, last_modified_time) VALUES (?, ?, ?, ?)',
+            )
+          : db.prepare(
+              'INSERT INTO conversation_summaries (conversation_id, title, preview, workspace_uris, last_modified_time, parent_conversation_id) VALUES (?, ?, ?, ?, ?, ?)',
+            )
+        for (const row of rows) {
+          if (oldSchema) insert.run(row.id, row.title, JSON.stringify(row.uris), row.last)
+          else
+            insert.run(
+              row.id,
+              row.title,
+              row.preview,
+              JSON.stringify(row.uris),
+              row.last,
+              row.parent ?? '',
+            )
+        }
+        db.close()
+      }
+
+      writeAgyLines(agyLog('agy-main'), [
+        {
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          created_at: new Date(agyBase).toISOString(),
+          content:
+            '<USER_REQUEST>\nread agy.txt\n</USER_REQUEST>\n<ADDITIONAL_METADATA>ignored metadata</ADDITIONAL_METADATA>',
+        },
+        {
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: new Date(agyBase + 1000).toISOString(),
+          thinking: 'private thinking',
+          content: 'I will read it.',
+          tool_calls: [{ name: 'read_file', args: { Path: '/work/agy/a.txt' } }],
+        },
+        {
+          step_index: 2,
+          source: 'MODEL',
+          type: 'GENERIC',
+          created_at: new Date(agyBase + 2000).toISOString(),
+          content:
+            'Created At: 2026-10-25\nCompleted At: 2026-10-25\nShowing lines 1-1 of 1\n1: hi',
+        },
+        {
+          step_index: 3,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: new Date(agyBase + 3000).toISOString(),
+          content: 'Agy stale final',
+        },
+        'not-json',
+        {
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: new Date(agyBase + 4000).toISOString(),
+          content: 'bad missing step',
+        },
+        {
+          step_index: 3,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: new Date(agyBase + 117_000).toISOString(),
+          content: 'Agy final answer rewritten.',
+        },
+        {
+          step_index: 4,
+          source: 'SYSTEM',
+          type: 'SYSTEM_MESSAGE',
+          created_at: new Date(agyBase + 118_000).toISOString(),
+          content: 'SYSTEM_MESSAGE should stay out',
+        },
+      ])
+      writeAgyLines(agyLog('agy-preview'), [
+        {
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          created_at: '2026-10-25T10:00:00Z',
+          content: '<USER_REQUEST>\npreview agy prompt\n</USER_REQUEST>',
+        },
+        {
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-10-25T10:00:01Z',
+          content: 'preview agy answer',
+        },
+      ])
+      writeAgyLines(agyLog('agy-norow'), [
+        {
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          created_at: '2026-10-25T10:05:00Z',
+          content: '<USER_REQUEST>\nfallback agy question\n</USER_REQUEST>',
+        },
+        {
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-10-25T10:05:01Z',
+          content: 'fallback agy answer',
+        },
+      ])
+      writeAgyLines(agyLog('agy-parent'), [
+        {
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          created_at: '2026-10-25T10:10:00Z',
+          content: 'parent agy prompt',
+        },
+        {
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-10-25T10:10:01Z',
+          content: 'parent agy answer',
+        },
+      ])
+      writeAgyLines(agyLog('agy-child'), [
+        {
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          created_at: '2026-10-25T10:11:00Z',
+          content: 'child agy secret prompt',
+        },
+        {
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-10-25T10:11:01Z',
+          content: 'child agy answer',
+        },
+      ])
+      writeAgyLines(agyLog('agy-orphan'), [
+        {
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          created_at: '2026-10-25T10:12:00Z',
+          content: 'orphan agy prompt',
+        },
+        {
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-10-25T10:12:01Z',
+          content: 'orphan agy answer',
+        },
+      ])
+      createAgySummaryDb(path.join(roots.agy!, 'conversation_summaries.db'), [
+        {
+          id: 'agy-main',
+          title: 'Agy named title',
+          preview: 'Preview ignored when named',
+          uris: ['https://example.com/x', agyUri],
+          last: '2026-10-25 09:49:00.074501+00:00',
+        },
+        {
+          id: 'agy-preview',
+          title: '',
+          preview: 'Preview agy title',
+          uris: [],
+          last: '2026-10-25 10:00:05+00:00',
+        },
+        {
+          id: 'agy-parent',
+          title: 'Parent agy',
+          preview: '',
+          uris: [agyUri],
+          last: '2026-10-25 10:10:02+00:00',
+        },
+        {
+          id: 'agy-child',
+          title: 'Child must hide',
+          preview: '',
+          uris: [agyUri],
+          last: '2026-10-25 10:11:02+00:00',
+          parent: 'agy-parent',
+        },
+        {
+          id: 'agy-orphan',
+          title: 'Orphan agy',
+          preview: '',
+          uris: [],
+          last: '2026-10-25 10:12:02+00:00',
+          parent: 'missing-parent',
+        },
+        {
+          id: 'agy-rowonly',
+          title: 'Row only agy',
+          preview: '',
+          uris: [agyUri],
+          last: '2026-10-25 10:15:00+00:00',
+        },
+      ])
+      mkdirSync(path.join(roots.agy!, 'conversations'), { recursive: true })
+      writeFileSync(path.join(roots.agy!, 'conversations', 'agy-rowonly.db'), 'x')
+      writeAgyLines(agyLog('agy-acp-old').replace(roots.agy!, roots.agyAcp!), [
+        {
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          created_at: '2026-10-25T10:20:00Z',
+          content: 'acp agy prompt',
+        },
+        {
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-10-25T10:20:01Z',
+          content: 'acp agy answer',
+        },
+      ])
+      createAgySummaryDb(
+        path.join(roots.agyAcp!, 'conversation_summaries.db'),
+        [
+          {
+            id: 'agy-acp-old',
+            title: 'ACP old schema',
+            preview: '',
+            uris: [agyUri],
+            last: '2026-10-25 10:20:02+00:00',
+          },
+        ],
+        true,
+      )
+
+      const agLog = (id: string, dir = roots.antigravity!): string =>
+        path.join(dir, 'brain', id, '.system_generated', 'logs', 'transcript_full.jsonl')
+      writeAgyLines(agLog('ag-stable'), [
+        {
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          created_at: '2026-11-07T00:12:00Z',
+          content: '<USER_REQUEST>\nFix antigravity login\n</USER_REQUEST>',
+        },
+        {
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-11-07T00:12:01Z',
+          content: 'Checking login.',
+          tool_calls: [{ name: 'read_file', args: { Path: '/work/site/login.ts' } }],
+        },
+        {
+          step_index: 2,
+          source: 'MODEL',
+          type: 'GENERIC',
+          created_at: '2026-11-07T00:12:02Z',
+          content: 'Created At: x\n1: code',
+        },
+        {
+          step_index: 3,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-11-07T00:12:03Z',
+          content: 'Antigravity stable reply',
+        },
+      ])
+      writeAgyLines(agLog('ag-norow'), [
+        {
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          created_at: '2026-11-07T00:20:00Z',
+          content: 'no row antigravity prompt',
+        },
+        {
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-11-07T00:20:01Z',
+          content: 'no row antigravity answer',
+        },
+      ])
+      mkdirSync(path.join(roots.antigravity!, 'conversations'), { recursive: true })
+      writeFileSync(path.join(roots.antigravity!, 'conversations', 'ag-stable.db'), 'x')
+      writeFileSync(path.join(roots.antigravity!, 'conversations', 'ag-norow.db'), 'x')
+      writeFileSync(path.join(roots.antigravity!, 'conversations', 'ag-notranscript.db'), 'x')
+      createAgySummaryDb(path.join(roots.antigravity!, 'conversation_summaries.db'), [
+        {
+          id: 'ag-stable',
+          title: '',
+          preview: 'Preview antigravity title',
+          uris: [agUri],
+          last: '2026-11-07 00:12:46.60116+00:00',
+        },
+      ])
+      writeAgyLines(agLog('ag-stable', roots.antigravityInsiders!), [
+        {
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          created_at: '2026-11-07T00:30:00Z',
+          content: 'insiders antigravity prompt',
+        },
+        {
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-11-07T00:30:01Z',
+          content: 'insiders antigravity answer',
+        },
+      ])
+      mkdirSync(path.join(roots.antigravityInsiders!, 'conversations'), { recursive: true })
+      writeFileSync(path.join(roots.antigravityInsiders!, 'conversations', 'ag-stable.db'), 'x')
+      createAgySummaryDb(path.join(roots.antigravityInsiders!, 'conversation_summaries.db'), [
+        {
+          id: 'ag-stable',
+          title: 'Insiders antigravity',
+          preview: '',
+          uris: [],
+          last: '2026-11-07 00:30:05+00:00',
+        },
+      ])
     }
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
@@ -3812,6 +4189,10 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_LIVEAGENT_SESSIONS_DIR = roots.liveagent
     process.env.OMB_DATA_DIR = roots.openmausbotData
     process.env.HERMES_HOME = roots.hermesHome
+    process.env.MAGPIE_AGY_DIR = roots.agy
+    process.env.MAGPIE_AGY_ACP_DIR = roots.agyAcp
+    process.env.MAGPIE_ANTIGRAVITY_DIR = roots.antigravity
+    process.env.MAGPIE_ANTIGRAVITY_INSIDERS_DIR = roots.antigravityInsiders
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -5553,5 +5934,175 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     expect(restricted.statusCode).toBe(403)
     expect(restricted.json().code).toBe('restricted_key')
     expect(hoisted.recordCalls).toHaveLength(0)
+  })
+  it('支持 Antigravity CLI（agy）与 Antigravity 桌面端的 transcript_full.jsonl、摘要标题与工作目录、子代理过滤及 stable/Insiders 隔离', () => {
+    expect(normalizeSessionAgent('agy')).toBe('agy')
+    expect(normalizeSessionAgent('antigravity-cli')).toBe('agy')
+    expect(() => parseTranscriptByAgent('agy', '', 'transcript.jsonl')).toThrow()
+    expect(normalizeSessionAgent('antigravity')).toBe('antigravity')
+    expect(normalizeSessionAgent('antigravity-app')).toBe('antigravity')
+    expect(() => parseTranscriptByAgent('antigravity', '', 'conversation.db')).toThrow()
+
+    const agyCwd = process.platform === 'win32' ? 'C:\\work\\agy' : '/work/agy'
+    const agyFound = searchLocalSessions({
+      query: 'read agy.txt',
+      agent: 'agy',
+      env: process.env,
+    })
+    expect(agyFound.hits).toHaveLength(1)
+    expect(agyFound.hits[0]!.session).toBe('agy:agy-main')
+    for (const skipped of [
+      'private thinking',
+      'SYSTEM_MESSAGE',
+      'Agy stale final',
+      'child agy secret prompt',
+      'child agy answer',
+    ]) {
+      expect(searchLocalSessions({ query: skipped, agent: 'agy', env: process.env }).hits).toEqual(
+        [],
+      )
+    }
+    const agyMain = readLocalSession({ session: 'agy:agy-main', env: process.env })
+    expect(agyMain.title).toBe('Agy named title')
+    expect(agyMain.cwd).toBe(agyCwd)
+    expect(agyMain.updatedAt).toBe('2026-10-25T09:49:00.074Z')
+    expect(agyMain.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'assistant',
+    ])
+    expect(agyMain.turns.map((turn) => turn.text)).toEqual([
+      'read agy.txt',
+      'I will read it.',
+      '[tool read_file] {"Path":"/work/agy/a.txt"}',
+      '[tool result] Showing lines 1-1 of 1\n1: hi',
+      'Agy final answer rewritten.',
+    ])
+    expect(agyMain.turns[0]!.time).toBe('2026-10-25T09:46:59.000Z')
+    expect(agyMain.turns[4]!.time).toBe('2026-10-25T09:48:56.000Z')
+
+    const agyPreviewHit = searchLocalSessions({
+      query: 'preview agy prompt',
+      agent: 'agy',
+      env: process.env,
+    }).hits[0]!
+    expect(agyPreviewHit.session).toBe('agy:agy-preview')
+    const agyPreview = readLocalSession({ session: agyPreviewHit.session, env: process.env })
+    expect(agyPreview.title).toBe('Preview agy title')
+    expect(agyPreview.cwd).toBeUndefined()
+    expect(agyPreview.updatedAt).toBe('2026-10-25T10:00:05.000Z')
+
+    const agyNoRow = readLocalSession({
+      session: searchLocalSessions({
+        query: 'fallback agy question',
+        agent: 'agy',
+        env: process.env,
+      }).hits[0]!.session,
+      env: process.env,
+    })
+    expect(agyNoRow.title).toBe('fallback agy question')
+    expect(agyNoRow.cwd).toBeUndefined()
+    expect(agyNoRow.updatedAt).toBe('2026-10-25T10:05:01.000Z')
+
+    expect(
+      searchLocalSessions({ query: 'parent agy prompt', agent: 'agy', env: process.env }).hits[0]!
+        .session,
+    ).toBe('agy:agy-parent')
+    expect(readLocalSession({ session: 'agy:agy-parent', env: process.env }).title).toBe(
+      'Parent agy',
+    )
+    expect(readLocalSession({ session: 'agy:agy-orphan', env: process.env }).title).toBe(
+      'Orphan agy',
+    )
+    expect(() => readLocalSession({ session: 'agy:agy-rowonly', env: process.env })).toThrow(
+      'no session',
+    )
+
+    const agyAcpHit = searchLocalSessions({
+      query: 'acp agy prompt',
+      agent: 'agy',
+      env: process.env,
+    }).hits[0]!
+    expect(agyAcpHit.session).toBe('agy:agy-acp-old')
+    const agyAcp = readLocalSession({ session: agyAcpHit.session, env: process.env })
+    expect(agyAcp.title).toBe('ACP old schema')
+    expect(agyAcp.cwd).toBe(agyCwd)
+    expect(agyAcp.updatedAt).toBe('2026-10-25T10:20:02.000Z')
+
+    const agCwd = process.platform === 'win32' ? 'C:\\work\\site' : '/work/site'
+    const agFound = searchLocalSessions({
+      query: 'Fix antigravity login',
+      agent: 'antigravity',
+      env: process.env,
+    })
+    expect(agFound.hits).toHaveLength(1)
+    expect(agFound.hits[0]!.session).toBe('antigravity:ag-stable')
+    const agStable = readLocalSession({ session: 'antigravity:ag-stable', env: process.env })
+    expect(agStable.title).toBe('Preview antigravity title')
+    expect(agStable.cwd).toBe(agCwd)
+    expect(agStable.updatedAt).toBe('2026-11-07T00:12:46.601Z')
+    expect(agStable.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'assistant',
+    ])
+    expect(agStable.turns.map((turn) => turn.text)).toEqual([
+      'Fix antigravity login',
+      'Checking login.',
+      '[tool read_file] {"Path":"/work/site/login.ts"}',
+      '[tool result] 1: code',
+      'Antigravity stable reply',
+    ])
+
+    expect(
+      searchLocalSessions({
+        query: 'Fix antigravity login',
+        agent: 'antigravity',
+        env: process.env,
+      }).hits[0]!.session,
+    ).toBe('antigravity:ag-stable')
+    expect(
+      searchLocalSessions({
+        query: 'no row antigravity prompt',
+        agent: 'antigravity',
+        env: process.env,
+      }).hits[0]!.session,
+    ).toBe('antigravity:ag-norow')
+    const agNoRow = readLocalSession({ session: 'antigravity:ag-norow', env: process.env })
+    expect(agNoRow.title).toBe('no row antigravity prompt')
+    expect(agNoRow.cwd).toBeUndefined()
+    expect(agNoRow.updatedAt).toBe('2026-11-07T00:20:01.000Z')
+    expect(() =>
+      readLocalSession({ session: 'antigravity:ag-notranscript', env: process.env }),
+    ).toThrow('no session')
+
+    const insidersHit = searchLocalSessions({
+      query: 'insiders antigravity prompt',
+      agent: 'antigravity',
+      env: process.env,
+    }).hits[0]!
+    expect(insidersHit.session).toBe('antigravity:insiders-ag-stable')
+    const insiders = readLocalSession({ session: insidersHit.session, env: process.env })
+    expect(insiders.title).toBe('Insiders antigravity')
+    expect(insiders.cwd).toBeUndefined()
+    expect(insiders.updatedAt).toBe('2026-11-07T00:30:05.000Z')
+    expect(
+      searchLocalSessions({
+        query: 'insiders antigravity answer',
+        agent: 'antigravity',
+        env: process.env,
+      }).hits.map((hit) => hit.session),
+    ).toEqual(['antigravity:insiders-ag-stable'])
+    expect(
+      searchLocalSessions({
+        query: 'Antigravity stable reply',
+        agent: 'antigravity',
+        env: process.env,
+      }).hits.map((hit) => hit.session),
+    ).toEqual(['antigravity:ag-stable'])
   })
 })

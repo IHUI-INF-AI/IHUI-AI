@@ -19572,7 +19572,11 @@
     "favoritesEmpty": "お気に入りはありません",
     "loginRequiredHistory": "生成履歴を表示するにはログインしてください",
     "loginRequiredFavorites": "お気に入りの画像を表示するにはログインしてください",
-    "loadFailed": "記録の読み込みに失敗しました"
+    "loadFailed": "記録の読み込みに失敗しました",
+    "generateFailed": "生成に失敗しました。しばらくしてから再度お試しください。",
+    "templatesTitle": "プロンプトテンプレート",
+    "templatesSubtitle": "テンプレートを選んで画像をすばやく生成",
+    "loginRequiredTemplates": "ログインするとプロンプトテンプレートを確認できます"
   },
   "inlineEdit": {
     "closeAriaLabel": "エディタを閉じる",
@@ -26506,7 +26510,10 @@
     "message": "メッセージ",
     "noVideoUrlExtracted": "タスクは完了とマークされましたが、動画 URL を抽出できませんでした",
     "syncingStatus": "ステータス同期中...",
-    "loadFailed": "読み込みに失敗しました"
+    "loadFailed": "読み込みに失敗しました",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequired": "ログインすると動画タスクを確認できます",
+    "detailLoadFailed": "タスク詳細の読み込みに失敗しました"
   },
   "vip": {
     "active": "アクティブ",
@@ -39148,5 +39155,25 @@
     "contractsTitle": "企業契約",
     "contractsEmpty": "契約はありません。認証通過後にご連絡いただければ企業契約を締結できます。",
     "signConfirm": "署名を確認"
+  },
+  "templateGallery": {
+    "checkingAuth": "ログイン状態を確認中...",
+    "loadFailed": "テンプレートの読み込みに失敗しました",
+    "emptyTemplates": "テンプレートはまだありません",
+    "clickToUse": "クリックして使用"
+  },
+  "imageGenGallery": {
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequired": "ログインすると公開ギャラリーを確認できます",
+    "loadFailed": "ギャラリーの読み込みに失敗しました",
+    "title": "公開ギャラリー",
+    "subtitle": "コミュニティで創作された画像作品",
+    "empty": "作品はまだありません",
+    "anonymous": "匿名"
+  },
+  "chatTemplatesPage": {
+    "title": "チャットテンプレート",
+    "subtitle": "テンプレートを選んで会話をすばやく開始",
+    "loginRequired": "ログインするとチャットテンプレートを確認できます"
   }
 }
