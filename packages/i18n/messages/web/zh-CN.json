@@ -902,17 +902,17 @@
       "extensions": "查看扩展管理",
       "site_mode": "切换移动/桌面版",
       "network": "模拟网络条件",
-      "workflow": "运行自动化工作流"
-    ,
-      "session": "导出/导入登录态"}
-  ,
+      "workflow": "运行自动化工作流",
+      "session": "导出/导入登录态"
+    },
     "pageToolsExportSession": "导出登录态",
     "pageToolsImportSession": "导入登录态",
     "sessionExportFailed": "导出登录态失败：{error}",
     "sessionExportSaved": "已导出登录态（{cookies} 个 Cookie、{local} 项本地存储、{session} 项会话存储）到 {path}",
     "sessionImportFailed": "导入登录态失败：{error}",
     "sessionImportPickCancelled": "已取消导入登录态",
-    "sessionImportSaved": "已导入登录态（{cookies} 个 Cookie、{local} 项本地存储、{session} 项会话存储），页面即将刷新"},
+    "sessionImportSaved": "已导入登录态（{cookies} 个 Cookie、{local} 项本地存储、{session} 项会话存储），页面即将刷新"
+  },
   "a11y": {
     "previewLoadFailed": "预览加载失败。",
     "previewRetryAction": "重试",
@@ -15279,29 +15279,6 @@
     "title": "与我们取得联系"
   },
   "contractManager": {
-    "actions": {
-      "cancel": "解约"
-    },
-    "cancelDialog": {
-      "cancelText": "取消",
-      "confirmText": "确认解约",
-      "content": "解约后将不再自动扣款，当前 VIP 权益持续到期满。确认解约？",
-      "title": "解约自动续费"
-    },
-    "chargeStatus": {
-      "failed": "失败",
-      "processing": "处理中",
-      "success": "成功"
-    },
-    "empty": "暂无自动续费签约",
-    "fields": {
-      "chargeStatus": "扣款状态",
-      "lastCharge": "上次扣款",
-      "nextCharge": "下次扣款",
-      "signedAt": "签约时间"
-    },
-    "planName": "连续包月订阅",
-    "title": "签约管理",
     "status": {
       "active": "生效中",
       "pending": "签约中",
@@ -15835,9 +15812,9 @@
     "webhooks": "Webhook",
     "whCreateSuccess": "Webhook 创建成功",
     "relayKeys": {
-        "copyKeyAria": "复制 API 密钥",
-        "copySecretAria": "复制 Secret",
-        "copyCredentialAria": "复制完整接入凭证",
+      "copyKeyAria": "复制 API 密钥",
+      "copySecretAria": "复制 Secret",
+      "copyCredentialAria": "复制完整接入凭证",
       "scopeChat": "对话补全",
       "scopeModels": "模型列表",
       "scopeEmbeddings": "向量",
@@ -16695,21 +16672,7 @@
     "title": "命令放行规则",
     "description": "审批时生成的命令前缀与网络目标放行规则；到期自动过期，可随时撤销",
     "empty": "暂无放行规则",
-    "prefixHeader": "命令前缀",
-    "createdAtHeader": "创建时间",
-    "expiresAtHeader": "过期时间",
-    "neverExpires": "永不过期",
-    "revoke": "撤销",
-    "revokeConfirmTitle": "撤销放行规则？",
-    "revokeConfirmContent": "撤销后，前缀「{prefix}」的命令将重新需要人工审批。",
-    "revokeFailed": "撤销失败，请重试",
-    "loadFailed": "加载放行规则失败",
-    "refresh": "刷新",
-    "scopeAlways": "长期生效",
-    "scopeSession": "本次会话",
-    "sectionCommands": "命令前缀",
-    "sectionNetwork": "网络目标",
-    "revokeConfirmContentNetwork": "撤销后，目标「{target}」的访问将重新需要人工审批。"
+    "revokeConfirmTitle": "撤销放行规则？"
   },
   "editor": {
     "toolApproval": {
@@ -18956,8 +18919,8 @@
       "groupRenamed": "已重命名"
     },
     "diffReview": {
-        "prevFile": "上一个文件",
-        "nextFile": "下一个文件",
+      "prevFile": "上一个文件",
+      "nextFile": "下一个文件",
       "copyGitApply": "复制 git apply",
       "copyGitApplyToast": "git apply 命令已复制到剪贴板",
       "copyGitApplyFailed": "git apply 命令复制失败",
@@ -19439,7 +19402,7 @@
     "emptyInvitees": "暂无已邀请用户"
   },
   "kbArticleForm": {
-      "removeTagAria": "移除标签 {tag}",
+    "removeTagAria": "移除标签 {tag}",
     "articleInfo": "文章信息",
     "cancel": "取消",
     "categoryLabel": "分类",
@@ -21801,27 +21764,7 @@
   },
   "memoryManager": {
     "title": "长期记忆管理",
-    "extract": "归纳本会话",
-    "add": "新增记忆",
-    "subtitle": "跨会话沉淀的用户偏好 / 项目约定 / 踩坑教训，支持 type 与重要度过滤、手动新增、删除与提升重要度。",
-    "type": "类型",
-    "importance": "重要度",
-    "all": "全部",
-    "totalCount": "共 {count} 条",
-    "contentPlaceholder": "输入记忆内容，例如:用户偏好清新简洁的暗色主题",
-    "cancel": "取消",
-    "save": "保存",
-    "needLogin": "请先登录后管理长期记忆(该功能仅对已登录用户开放)",
-    "extractDone": "归纳完成:导入 {imported} 条(新增 {added} / 合并 {merged})",
-    "empty": "暂无长期记忆，可点右上角'归纳本会话'或手动新增",
-    "importanceValue": "重要度 {value}",
-    "boostImportance": "提升重要度",
-    "delete": "删除",
-    "loading": "加载中…",
-    "extractFailed": "归纳失败",
-    "addFailed": "新增失败",
-    "opFailed": "操作失败",
-    "loadFailed": "加载长期记忆失败"
+    "empty": "暂无长期记忆，可点右上角'归纳本会话'或手动新增"
   },
   "computerUse": {
     "title": "浏览器控制驾驶舱",
@@ -22783,12 +22726,6 @@
     "subtitle": "记录学习心得",
     "title": "我的笔记",
     "titleField": "标题"
-  },
-  "notifications": {
-    "daysAgo": "{day} 天前",
-    "hoursAgo": "{hr} 小时前",
-    "justNow": "刚刚",
-    "minutesAgo": "{min} 分钟前"
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "让 AI 接手",
@@ -26233,11 +26170,11 @@
       "showingCount": "已显示 {shown} / 共 {total} 条",
       "refresh": "刷新",
       "backToTop": "回到顶部",
-      "resetFilters": "重置筛选"
-    ,
+      "resetFilters": "重置筛选",
       "searchNoResults": "没有找到匹配的通知",
       "readTitle": "已读动态",
-      "searchPlaceholder": "搜索通知标题或内容"},
+      "searchPlaceholder": "搜索通知标题或内容"
+    },
     "profile": {
       "accountInfo": "账号信息",
       "aiUsage": "AI 用量统计",
@@ -27248,11 +27185,6 @@
     "failed": "失败 {n}",
     "title": "子代理"
   },
-  "chargeStatus": {
-    "success": "成功",
-    "failed": "失败",
-    "processing": "处理中"
-  },
   "commandArg": {
     "goalFixTs": {
       "label": "修复测试",
@@ -27930,7 +27862,6 @@
     "instructor": "讲师",
     "rating": "评分",
     "free": "免费",
-    "enrolled": "已报名",
     "enroll": "报名",
     "pay": "¥{amount} 购买",
     "lessons": "课时",
@@ -28161,12 +28092,6 @@
     "cancelled": "已取消",
     "preempted": "已抢占",
     "quota_exceeded": "配额超限"
-  },
-  "cancelDialog": {
-    "title": "解约自动续费",
-    "content": "解约后将不再自动扣款，当前 VIP 权益持续到期满。确认解约？",
-    "confirmText": "确认解约",
-    "cancelText": "取消"
   },
   "skillLibrary": {
     "title": "技能库"
@@ -28722,7 +28647,6 @@
     "creator": "创建者",
     "uses": "使用次数",
     "rating": "评分",
-    "price": "价格",
     "free": "免费",
     "startChat": "开始对话"
   },
@@ -29026,12 +28950,7 @@
   },
   "knowledgePlanet": {
     "title": "知识星球",
-    "memberCount": "{count} 位成员",
-    "latestNews": "最新资讯",
-    "loading": "加载中...",
-    "loadFailed": "资讯加载失败",
-    "retry": "重试",
-    "empty": "暂无资讯"
+    "retry": "重试"
   },
   "businessLicense": {
     "title": "企业信息",
@@ -30522,7 +30441,7 @@
     "examCountStat": "考试次数: {count}"
   },
   "eduParent": {
-      "backAria": "返回",
+    "backAria": "返回",
     "relationshipFather": "父亲",
     "relationshipMother": "母亲",
     "relationshipGuardian": "监护人",
@@ -31212,8 +31131,8 @@
     "view": "查看"
   },
   "eduStudyPlan": {
-      "prevWeek": "上一周",
-      "nextWeek": "下一周",
+    "prevWeek": "上一周",
+    "nextWeek": "下一周",
     "add": "添加",
     "addFirstItem": "添加第一个条目",
     "addItem": "添加条目",
@@ -31443,12 +31362,6 @@
     "retry": "重试",
     "openExternal": "在外部浏览器打开",
     "idlePlaceholder": "输入网址或点击 AI 消息中的链接以打开"
-  },
-  "conversationDetailMode": {
-    "label": "显示档位",
-    "steps": "步骤",
-    "commands": "命令",
-    "narrative": "叙述"
   },
   "ambientSuggestions": {
     "title": "下一步建议",
@@ -33928,9 +33841,6 @@
     "loginTitle": "登录后发帖",
     "loginHint": "发帖前需要先登录账号"
   },
-  "settingsHub": {
-    "title": "设置中心"
-  },
   "memberSettings": {
     "title": "偏好设置",
     "saving": "保存中…",
@@ -34112,36 +34022,7 @@
     "view": "查看"
   },
   "modelsPricing": {
-    "title": "模型定价",
-    "subtitle": "对话模型按输入/输出 token 计价（元 / 百万 token）；生图按张、生视频按次或按秒、按次对话按上下文长度分档计价。按厂商分组，支持关键词搜索。",
-    "searchPlaceholder": "搜索模型 ID，如 gpt-4、claude-3、deepseek-chat",
-    "loading": "加载中...",
-    "retry": "重新加载",
-    "loadError": "加载模型定价失败",
-    "noMatch": "未找到匹配 “{keyword}” 的模型",
-    "empty": "暂无定价数据",
-    "resultsSummary": "共 {total} 条价目 · 已展示 {shown} 条",
-    "searchSummary": "匹配 “{keyword}” 共 {total} 条 · 已展示 {shown} 条",
-    "loadMore": "加载更多",
-    "shownOfTotal": "已展示 {shown} / 共 {total} 条",
-    "modelCount": "{count} 个模型",
-    "colModel": "模型 ID",
-    "colInput": "输入价",
-    "colOutput": "输出价",
-    "colCurrency": "货币",
-    "colRegion": "区域系数",
-    "modePerCall": "按次",
-    "modePerImage": "按张",
-    "modePerVideo": "按视频",
-    "perCallSuffix": "/ 次",
-    "perImageSuffix": "/ 张",
-    "videoSecond": "秒",
-    "videoTime": "次",
-    "vendorOther": "其他",
-    "vendorQwen": "阿里 Qwen",
-    "vendorDoubao": "字节豆包",
-    "vendorKimi": "月之暗面 Kimi",
-    "vendorZhipu": "智谱"
+    "retry": "重新加载"
   },
   "contextHub": {
     "overviewTitle": "上下文",
