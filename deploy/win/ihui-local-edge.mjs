@@ -3176,6 +3176,12 @@ const PUBLIC_PREWARM_ROUTES = [
   ['/en', false],
   ['/pricing', true],
   ['/news', true],
+  // 下载详情页此前预热的是不存在的 /download/windows(实际平台段是 desktop),
+  // 真正的 /download/desktop 冷回源要等 GitHub 解析 3.5 秒。把已上线的 8 端放到热区，
+  // 并让桌面端紧跟最常用页面，边缘重启/缓存空闲过期后首访也能直接命中内存壳。
+  ['/download/desktop', true],
+  ['/download/android-apk', true],
+  ['/download/ios', true],
   ['/plugins', true],
   ['/agents', true],
   ['/artifacts', true],
@@ -3206,7 +3212,11 @@ const PUBLIC_PREWARM_ROUTES = [
   // 动态公共详情模板最热代表页：启动及周期预热，边缘重启/蓝绿切流后首访不再冷等 SSR。
   ['/tags/ai', false],
   ['/help/how-to-register', false],
-  ['/download/windows', false],
+  ['/download/extension', false],
+  ['/download/cli', false],
+  ['/download/mobile', false],
+  ['/download/wechat-miniapp', false],
+  ['/download/web', false],
 ]
 
 function parseCookieMap(cookieHeader) {
