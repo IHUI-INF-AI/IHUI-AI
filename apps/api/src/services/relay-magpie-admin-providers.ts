@@ -67,6 +67,7 @@ interface MagpieAdminSettings {
   routing?: string
   affinity?: string
   sink?: boolean
+  search?: boolean
   usefirst?: boolean
   noModels?: boolean
   bestInFamily?: boolean
@@ -183,6 +184,8 @@ export interface MagpieProviderView {
   routing?: string
   affinity?: string
   sink: boolean
+  /** 供应商自带 web.run 搜索（search=yes）：`/v1/alpha/search` 原样转发给它，失败回落本仓搜索。 */
+  search: boolean
   usefirst: boolean
   noModels: boolean
   bestInFamily: boolean
@@ -526,6 +529,7 @@ function providerViewOf(snap: ProviderSnapshot): MagpieProviderView {
     routing: admin.routing,
     affinity: admin.affinity,
     sink: Boolean(admin.sink),
+    search: Boolean(admin.search),
     usefirst: Boolean(admin.usefirst),
     noModels: Boolean(admin.noModels),
     bestInFamily: Boolean(admin.bestInFamily),
@@ -705,6 +709,7 @@ export interface MagpieProviderNativeTarget {
   keyPoolId: string | null
   keyName: string
   noModels: boolean
+  search: boolean
   isArk: boolean
   disabledModels: string[]
 }
@@ -846,9 +851,52 @@ export async function getMagpieProviderNativeTarget(
     keyPoolId,
     keyName,
     noModels: Boolean(admin.noModels),
+    search: Boolean(admin.search),
     isArk,
     disabledModels,
   }
+}
+
+/**
+ * `/v1/alpha/search` 的供应商解析：请求 model 可以是 `provider/model`，
+ * 也可以是供应商公开的裸模型名。没有匹配或未启用返回 null。
+ */
+export async function getMagpieAlphaSearchTarget(
+  modelRaw: unknown,
+): Promise<MagpieProviderNativeTarget | null> {
+  const model = typeof modelRaw === 'string' ? modelRaw.trim() : ''
+  if (!model) return null
+  const slash = model.indexOf('/')
+  if (slash > 0) {
+    const prefix = model.slice(0, slash)
+    const state = await listMagpieProvidersState()
+    const hit = state.providers.find(
+      (p) => p.id === prefix && !p.off && p.models.some((m) => m.enabled !== false),
+    )
+    if (hit) {
+      try {
+        return await getMagpieProviderNativeTarget(hit.id)
+      } catch {
+        return null
+      }
+    }
+  }
+  const state = await listMagpieProvidersState()
+  for (const p of state.providers) {
+    if (p.off) continue
+    const hasModel = p.models.some(
+      (m) =>
+        m.enabled !== false &&
+        (m.id === model || m.id === `${p.id}/${model}` || m.upstreamModel === model),
+    )
+    if (!hasModel) continue
+    try {
+      return await getMagpieProviderNativeTarget(p.id)
+    } catch {
+      return null
+    }
+  }
+  return null
 }
 
 interface RemoteMagpieRediscoverResult {
@@ -1189,6 +1237,7 @@ async function saveProvider(body: JsonRecord): Promise<MagpieProvidersState> {
     'routing',
     'affinity',
     'sink',
+    'search',
     'usefirst',
     'noModels',
     'bestInFamily',

@@ -1422,3 +1422,14 @@
   - 测试：新增 `apps/api/tests/relay-magpie-stats.test.ts` 4 条（默认关闭不计数不落盘、开启后匿名聚合与 flush、`shareUsage=false` 只计数不写名称、`DO_NOT_TRACK`/`MAGPIE_NO_STATS` 与损坏/超期文件归一及路径覆盖）；`apps/api/tests/relay-magpie-settings-mcp.test.ts` 更新为 8 项并新增隐私开关写盘/回读/非法值 `isError` 用例。
 - **验证读数**：隔离 Vitest 两文件 **16/16 通过**（统计 4 条 + 设置 MCP 12 条）；隔离 TypeScript 统计服务、设置服务与计费服务均 **0 新增诊断**（设置 MCP 测试文件 2 条为原有 `providers[0]` 可空提示基线）；Prettier 通过。
 - **边界说明**：本批为纯后端本机统计与设置开关，无 Web/RN 页面改动、无页面截图；不发送任何网络请求、不需额外账号或付费服务；默认关闭，只有用户在设置 MCP 显式打开 `privacy.countMe` 后才写 `stats.json`；`shareUsage=false` 时只留每日次数；环境变量强制关闭时不删除原有配置；并发任务若改动计费服务需在本批提交前重新取最新主干底稿并保留其全部既有逻辑。
+
+### 第 296 批（2026-12-23）：provider 级 `search=yes` 与 `/v1/alpha/search` 原样转发 + 失败回落本仓搜索
+
+- **缺口与目标**：上游 Magpie 允许 Key+URL 供应商设置 `search=yes`（Searches），Codex `web.run` 的 `/v1/alpha/search` 原样交给该供应商；失败不结束回合，而是用本仓搜索兜底并在输出开头说明原因。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-admin-providers.ts`：`MagpieAdminSettings` 增加 `search?: boolean`，`MagpieProviderView` 与 `MagpieProviderNativeTarget` 返回 `search`，管理端保存接口接受 `search` 布尔字段；新增 `getMagpieAlphaSearchTarget(model)`，支持 `provider/model` 前缀与供应商公开模型名匹配，只解析已启用且有可用 API Key 的供应商（账号型/远程 Magpie 不参与转发）。
+  - 新增 `apps/api/src/services/relay-magpie-alpha-search.ts`：解析 Codex 搜索请求 `commands.search_query` / `commands.image_query`（兼容顶层字段），`domains` 拼成 `site:`；上游地址挂在供应商 Responses 地址下（`.../responses` 自动收敛，拼 `/alpha/search`）；`search=yes` 时用原请求体 POST 转发，剥离调用方凭据头并按协议重签供应商 Key，2xx 原样返回响应；网络错误或非 2xx 时记录失败原因，以 200 工具输出开头写明 `<供应商>'s web search failed (<原因>); magpie searched in its place.` 并回落本仓搜索；无查询时返回 200 说明只能搜索 `search_query`（打开/点击页面仍由 ChatGPT 后端承担）；非法 JSON/缺 model 返回 400，停用模型返回 403。
+  - 新增 `apps/api/src/routes/v1-magpie-alpha-search.ts` 并在 `apps/api/src/routes/index.ts` 以 `/v1` 前缀注册 `POST /v1/alpha/search`：复用现有 `requireApiKeyAuth` 与 `assertMagpieFullAccess`，本地搜索先试 `searchWithEnabledPluginApis`，无结果/失败再转发 ai-service 既有 `web_search` MCP 工具，不复制第二套搜索实现；原始字节请求体上限 1MB。
+  - 新增 `apps/api/tests/relay-magpie-alpha-search.test.ts` 6 条：查询/域名拼接、上游地址拼装、`search=yes` 原样转发与凭据头剥离、上游 502 回落带原因、`search=no` 不请求供应商、空查询 200 提示与非法请求 400/停用模型 403。
+- **验证读数**：隔离 Vitest **6/6 通过**；隔离 TypeScript 服务/供应商/测试 **0 新增诊断**，新增路由 **0 新增诊断**；Prettier 通过。
+- **边界说明**：纯后端转发与搜索入口，无 Web/RN 页面改动、无页面截图；`search=yes` 可在供应商管理保存接口与供应商视图/MCP 配置里读写，Web 面板单独开关控件未在本批扩展；路由组按成员逐级回退尚未展开（仅解析明确供应商或公开模型）；不调用任何付费搜索 API，本仓兜底复用既有零成本插件搜索与 ai-service 搜索链路。
