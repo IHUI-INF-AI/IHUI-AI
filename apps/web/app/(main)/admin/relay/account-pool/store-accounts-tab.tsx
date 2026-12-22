@@ -1,12 +1,12 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
 
 'use client'
 
 import { Button, Loader2, MonitorDown, Plus, RefreshCw } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { STORE_CATEGORY_LABEL, STORE_PLATFORMS } from '@ihui/shared/constants/store-platforms'
+import { STORE_CATEGORY_LABEL } from '@ihui/shared/constants/store-platforms'
 import type { StoreProbeReport } from '@/lib/tauri-bridge'
 import { type AccountRow } from './account-pool-shared'
 import { StoreAddDialog, StoreProbeDialog } from './components/store-account-dialogs'
@@ -39,89 +39,133 @@ export function StoreAccountsTab(props: StoreAccountsTabProps) {
   } = props
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg bg-card px-4 py-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-body font-medium">
-            <MonitorDown className="h-4 w-4 text-primary" />
+            <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg bg-card px-4 py-3">
 
-            {STORE_CATEGORY_LABEL}
-          </div>
+              <div className="space-y-1">
 
-          <p className="max-w-3xl text-label text-muted-foreground">
-            这里只存各发布平台后台的账号标识与登录入口,不存密码。桌面端用工作区内置浏览器标签打开后台,登录态保存在本机浏览器配置中;打开后每
-            10 分钟自动发起一次同源保活请求并续期登录
-            Cookie。平台侧会话过期、风控或要求重新扫码时仍需人工重登一次。
-          </p>
-        </div>
+                <div className="flex items-center gap-2 text-body font-medium">
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => onStoreAddOpenChange(true)}>
-            <Plus className="h-4 w-4" />
-            新增账号
-          </Button>
+                  <MonitorDown className="h-4 w-4 text-primary" />
 
-          <Button
-            variant="outline"
+                  {STORE_CATEGORY_LABEL}
 
-            onClick={() => {
-              void storeQuery.refetch()
+                </div>
 
-              void storeSessionQuery.refetch()
-            }}
+                <p className="max-w-3xl text-label text-muted-foreground">
 
-            disabled={storeQuery.isFetching}
-          >
-            <RefreshCw className={`h-4 w-4 ${storeQuery.isFetching ? 'animate-spin' : ''}`} />
-            刷新
-          </Button>
-        </div>
-      </div>
+                  这里只存商店开发者后台的账号标识与登录入口,不存密码。桌面端每个账号使用独立的浏览器配置(profile),登录态落本机磁盘;同一平台多个账号互不覆盖,关闭窗口或重启应用后再打开仍是该账号的登录态。注意:旧内置浏览器标签里的登录态不会共享到独立账号窗口,接口分析也只分析独立窗口。窗口打开后会识别平台自己的高频心跳
 
-      <DataTable
-        columns={storeColumns}
+                  GET,每 10 分钟带 Cookie
 
-        data={storeList}
+                  错峰重放一次;识别不到才回退站点根。不采集、不保存请求头值到磁盘。同一平台同时登录多个账号可能被平台互相挤下线,建议按需切换;平台侧会话过期/风控验证仍需重登一次。
 
-        rowKey={(k) => k.id}
+                </p>
 
-        loading={storeQuery.isLoading}
+              </div>
 
-        loadingRows={7}
+              <div className="flex items-center gap-2">
 
-        emptyState={
-          <div className="py-4 text-center">
-            <p className="text-muted-foreground">
-              {STORE_CATEGORY_LABEL}账号还没写入号池(内置 {STORE_PLATFORMS.length} 个平台可一键补齐)
-            </p>
+                <Button variant="outline" onClick={() => onStoreAddOpenChange(true)}>
 
-            <Button
-              className="mt-3"
+                  <Plus className="h-4 w-4" />
 
-              disabled={seedPending}
+                  新增账号
 
-              onClick={onSeed}
-            >
-              {seedPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Plus className="h-4 w-4" />
-              )}
-              写入内置 {STORE_PLATFORMS.length} 个平台
-            </Button>
-          </div>
-        }
-      />
+                </Button>
 
-      <StoreAddDialog open={storeAddOpen} onOpenChange={onStoreAddOpenChange} />
+                <Button
 
-      <StoreProbeDialog
-        probe={storeProbe}
+                  variant="outline"
 
-        onOpenChange={(o) => {
-          if (!o) onStoreProbeChange(null)
-        }}
-      />
+                  onClick={() => {
+
+                    void storeQuery.refetch()
+
+                    void storeSessionQuery.refetch()
+
+                  }}
+
+                  disabled={storeQuery.isFetching}
+
+                >
+
+                  <RefreshCw className={`h-4 w-4 ${storeQuery.isFetching ? 'animate-spin' : ''}`} />
+
+                  刷新
+
+                </Button>
+
+              </div>
+
+            </div>
+
+
+
+            <DataTable
+
+              columns={storeColumns}
+
+              data={storeList}
+
+              rowKey={(k) => k.id}
+
+              loading={storeQuery.isLoading}
+
+              loadingRows={7}
+
+              emptyState={
+
+                <div className="py-4 text-center">
+
+                  <p className="text-muted-foreground">
+
+                    应用上架平台账号还没写入号池(内置 7 个平台可一键补齐)
+
+                  </p>
+
+                  <Button
+
+                    className="mt-3"
+
+                    disabled={seedPending}
+
+                    onClick={onSeed}
+
+                  >
+
+                    {seedPending ? (
+
+                      <Loader2 className="h-4 w-4 animate-spin" />
+
+                    ) : (
+
+                      <Plus className="h-4 w-4" />
+
+                    )}
+
+                    写入内置 7 个平台
+
+                  </Button>
+
+                </div>
+
+              }
+
+            />
+
+            <StoreAddDialog open={storeAddOpen} onOpenChange={onStoreAddOpenChange} />
+
+            <StoreProbeDialog
+
+              probe={storeProbe}
+
+              onOpenChange={(o) => {
+
+                if (!o) onStoreProbeChange(null)
+
+              }}
+
+            />
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

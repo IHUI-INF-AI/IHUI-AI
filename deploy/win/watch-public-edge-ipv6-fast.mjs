@@ -11,7 +11,6 @@ import path from 'node:path'
 import dgram from 'node:dgram'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { sleep } from '../../scripts/lib/script-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(HERE, '..', '..')
@@ -35,6 +34,8 @@ const STUN_SERVERS = [
   ['stun.qq.com', 3478],
 ]
 const IPV4_ECHO_URLS = ['https://ipv4.icanhazip.com', 'https://v4.ident.me', 'https://api.ipify.org']
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function log(message) {
   try {

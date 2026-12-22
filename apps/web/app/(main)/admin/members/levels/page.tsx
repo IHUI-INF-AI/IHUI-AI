@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Crown, Users } from 'lucide-react'
 
-import { adminTabCls as tabCls } from '@/lib/admin-tab'
+import { cn } from '@/lib/utils'
 import { useVipCrud } from './useVipCrud'
 import { VipTable } from './VipTable'
 import { VipFormDialog, VipDeleteDialog } from './VipDialogs'
@@ -72,6 +72,14 @@ export default function VipLevelPage() {
     exportName: t('exportNameUser'),
     enabled: tab === 'user',
   })
+
+  const tabCls = (active: boolean) =>
+    cn(
+      'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+      active
+        ? 'bg-background text-foreground shadow-elevation-sm'
+        : 'text-muted-foreground hover:text-foreground',
+    )
 
   return (
     <AdminPageContainer>

@@ -22,7 +22,6 @@ import { formatMoney } from '@ihui/shared/utils'
 import { fmtYuan } from '../utils/format-yuan'
 import { Button, Input } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
-import { AdminDetailField } from './AdminDetailField'
 import {
   isLegacyActionKind,
   type AdminActionKind,
@@ -221,7 +220,18 @@ function LegacyAdminActionDetail({
   const status = row ? String(row.status ?? '') : ''
   const opinion = row ? String(row.remark || row.follow || row.reason || '') : ''
   const field = (label: string, value: string) => (
-    <AdminDetailField label={label} value={value} colorScheme={colorScheme} />
+    <View key={label} style={styles.field}>
+      <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>{label}</Text>
+      <Text
+        style={{
+          color: tk.text.primary,
+          fontSize: rnType.bodySm.size,
+          lineHeight: rnType.bodySm.lineHeight,
+        }}
+      >
+        {value}
+      </Text>
+    </View>
   )
 
   const reasonInput = (
@@ -654,6 +664,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
   },
   flex1: { flex: 1 },
+  field: { gap: rnSpacing['2xs'] },
   block: { gap: rnSpacing.xs },
   actions: { flexDirection: 'row', gap: rnSpacing.xs },
   recordRow: { gap: rnSpacing['2xs'] },

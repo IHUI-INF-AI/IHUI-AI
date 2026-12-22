@@ -27,9 +27,16 @@ const DURATION_CLASS: Record<number, string> = { 300: 'duration-300' }
 // 2026-09-16:与 dialog.tsx 同款安全降级——SheetTrigger 即 DialogPrimitive.Trigger,
 // 游离(无 Root)时预渲染会抛 "`DialogTrigger` must be used within `Dialog`" 导致整页导出失败,
 // 降级为纯 children 渲染(HTML 一致,不 hydration mismatch)。
-import { Dialog, DialogFooter, InDialogContext, SafeDialogTrigger } from './dialog'
+import { InDialogContext, SafeDialogTrigger } from './dialog'
 
-const Sheet = Dialog
+const Sheet = ({
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Root>) => (
+  <InDialogContext.Provider value={true}>
+    <DialogPrimitive.Root {...props}>{children}</DialogPrimitive.Root>
+  </InDialogContext.Provider>
+)
 const SheetTrigger = SafeDialogTrigger
 const SheetClose = DialogPrimitive.Close
 
@@ -121,7 +128,15 @@ const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 )
 SheetHeader.displayName = 'SheetHeader'
 
-const SheetFooter = (props: React.HTMLAttributes<HTMLDivElement>) => <DialogFooter {...props} />
+const SheetFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      'flex flex-col-reverse gap-2 min-[640px]:flex-row min-[640px]:flex-nowrap min-[640px]:justify-end min-[640px]:gap-2',
+      className,
+    )}
+    {...props}
+  />
+)
 SheetFooter.displayName = 'SheetFooter'
 
 const SheetTitle = React.forwardRef<

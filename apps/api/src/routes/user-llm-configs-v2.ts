@@ -46,11 +46,10 @@
  */
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { eq, and, desc, sql, asc, isNull } from 'drizzle-orm'
+import { eq, and, desc, sql, asc } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { aiModelConfig } from '@ihui/database'
 import { authenticate } from '../plugins/auth.js'
-import { isSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { safeFetch, ensureSafeFetchUrl } from '../utils/ssrf-guard.js'
 import { normalizeModelId } from '@ihui/shared'
@@ -440,78 +439,10 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
       }
     }
 
-    // 管理员专属：附带平台公共通道（owner_uuid IS NULL）的只读概览，
-    // 避免管理员在个人配置页误以为此前在管理后台配置的密钥丢失。
-    let platform:
-      | {
-          total: number
-          enabledCount: number
-          keyedCount: number
-          items: Array<{
-            id: number
-            name: string
-            providerCode: string
-            baseUrl: string
-            apiFormat: string
-            enabled: boolean
-            hasApiKey: boolean
-            lastTestStatus: string | null
-            lastTestedAt: Date | string | null
-            modelCount: number
-          }>
-        }
-      | undefined
-    if (isSystemAdmin(request, { includeInternalChannel: false })) {
-      const platformRows = await db
-        .select({
-          id: aiModelConfig.id,
-          name: aiModelConfig.name,
-          providerCode: aiModelConfig.providerCode,
-          baseUrl: aiModelConfig.baseUrl,
-          apiFormat: aiModelConfig.apiFormat,
-          enabled: aiModelConfig.enabled,
-          hasApiKey: sql<boolean>`${aiModelConfig.apiKeyEnc} IS NOT NULL`,
-          lastTestStatus: aiModelConfig.lastTestStatus,
-          lastTestedAt: aiModelConfig.lastTestedAt,
-        })
-        .from(aiModelConfig)
-        .where(isNull(aiModelConfig.ownerUuid))
-        .orderBy(desc(aiModelConfig.enabled), asc(aiModelConfig.sortOrder), asc(aiModelConfig.id))
-
-      const modelCountByConfig = new Map<number, number>()
-      if (platformRows.length > 0) {
-        try {
-          const countRes = await db.execute(sql`
-            SELECT config_id, count(*)::int AS n
-            FROM ai_model_config_models
-            WHERE config_id IN (SELECT id FROM ai_model_config WHERE owner_uuid IS NULL)
-            GROUP BY config_id
-          `)
-          const countRows = resultRows<{ config_id: number | string; n: number | string }>(countRes)
-          for (const row of countRows) {
-            modelCountByConfig.set(Number(row.config_id), Number(row.n) || 0)
-          }
-        } catch (e) {
-          if (!isSchemaMissingError(e)) throw e
-        }
-      }
-
-      platform = {
-        total: platformRows.length,
-        enabledCount: platformRows.filter((p) => p.enabled).length,
-        keyedCount: platformRows.filter((p) => p.hasApiKey).length,
-        items: platformRows.map((p) => ({
-          ...p,
-          modelCount: modelCountByConfig.get(Number(p.id)) ?? 0,
-        })),
-      }
-    }
-
     return reply.send(
       success({
         groups: Array.from(groupMap.values()),
         total: providers.length,
-        ...(platform ? { platform } : {}),
       }),
     )
   })
@@ -813,9 +744,7 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
           ]
           if (!upstreamError) {
             upstreamError =
-              upstreamModels.length > 0
-                ? '上游未返回可对话模型，已使用平台默认模型'
-                : '上游模型列表为空，已使用平台默认模型'
+              upstreamModels.length > 0 ? '上游未返回可对话模型，已使用平台默认模型' : '上游模型列表为空，已使用平台默认模型'
           }
         } else if (!upstreamError) {
           upstreamError = upstreamModels.length > 0 ? '上游未返回可对话模型' : '上游模型列表为空'
@@ -944,8 +873,7 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
         }
       }
 
-      const finalDefaultModelId =
-        finalRows.find((r) => r.is_default)?.model_id ?? finalRows[0]?.model_id ?? null
+      const finalDefaultModelId = finalRows.find((r) => r.is_default)?.model_id ?? finalRows[0]?.model_id ?? null
       if (finalDefaultModelId || testOk !== null) {
         const providerUpdate: Record<string, unknown> = { updatedAt: new Date() }
         if (finalDefaultModelId) {
@@ -1428,8 +1356,7 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
         if (delRows.length === 0) return { kind: 'missing' as const }
         return { kind: 'deleted' as const }
       })
-      if (outcome.kind === 'missing')
-        return reply.status(404).send(error(404, 'group 不存在或无权限'))
+      if (outcome.kind === 'missing') return reply.status(404).send(error(404, 'group 不存在或无权限'))
       if (outcome.kind === 'in-use') {
         return reply
           .status(409)

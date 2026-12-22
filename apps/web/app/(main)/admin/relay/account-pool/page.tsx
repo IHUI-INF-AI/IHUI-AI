@@ -173,7 +173,7 @@ export default function AdminRelayAccountPoolPage() {
       toast.success(`已补齐 ${d.inserted} 个平台(${d.existing} 个已存在)`)
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
     },
-    onError: (e: Error) => toast.error(e.message || '写入发布平台账号失败'),
+    onError: (e: Error) => toast.error(e.message || '写入应用上架平台账号失败'),
   })
 
   // 同平台多账号:每个账号独立浏览器配置,新增/切换/删除都在独立弹窗与本页表格完成
@@ -631,7 +631,10 @@ export default function AdminRelayAccountPoolPage() {
         storeProfileKey(row),
         `${label} · ${row.name}`,
         {
-          platformCode: platform?.providerCode,
+          // 只有内置种子账号才注入平台登录态:同平台新增的第二账号必须从干净 profile 起步,
+          // 否则会被种成种子账号(切换后显示已登录,实际进的是别人的号)
+          platformCode:
+            platform && row.uid?.trim() === platform.defaultUid ? row.providerCode : undefined,
           apiHosts: platform?.apiHosts,
           keepaliveHint: platform?.keepaliveHint,
         },
@@ -640,8 +643,9 @@ export default function AdminRelayAccountPoolPage() {
         toast.error(err)
         return
       }
-      toast.success(`已打开 ${label} 后台标签`, {
-        description: '登录态保存在本机浏览器配置中,启动桌面端会自动打开并持续保活',
+      toast.success(`已打开 ${label} 独立登录窗`, {
+        description:
+          '该账号使用独立浏览器配置,登录态落盘;关闭窗口/重启应用后再打开仍是此账号的登录态',
       })
       void storeSessionQuery.refetch()
       return
@@ -664,7 +668,7 @@ export default function AdminRelayAccountPoolPage() {
       storeAccountKeepaliveTarget(key),
     ])
     if (!url) {
-      toast.info('该账号的后台标签还没打开,点「打开 / 切换」后登录一次')
+      toast.info('该账号的登录窗还没打开,点「打开 / 切换」后登录一次')
       void storeSessionQuery.refetch()
       return
     }
@@ -720,7 +724,7 @@ export default function AdminRelayAccountPoolPage() {
     if (!report || report.rows.length === 0) {
       toast.info('还没抓到请求', {
         description:
-          '分析只对通过本页「打开 / 切换」打开的后台标签生效;请先打开平台并停留一会儿,等页面加载出自身请求后再分析',
+          '分析只对通过本页「打开 / 切换」打开的独立账号窗口生效;旧内置浏览器标签的登录态不共享。请在独立窗口里登录并停留一会儿,等平台自身轮询几次后再分析',
       })
       return
     }

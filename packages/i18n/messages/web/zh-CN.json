@@ -20121,20 +20121,7 @@
       "protocolOpenaiResponses": "OpenAI Responses",
       "quickShowAll": "展开全部 {count} 个平台",
       "quickShowLess": "收起"
-    ,
-      "platformTitle": "平台公共模型通道",
-      "platformBadge": "管理员可见",
-      "platformSummary": "共 {total} 个通道 · {enabled} 个已启用 · {keyed} 个已保存密钥",
-      "platformManage": "去管理",
-      "platformShowAll": "展开全部 {count} 个",
-      "platformShowLess": "收起",
-      "platformEnabled": "已启用",
-      "platformDisabled": "已停用",
-      "platformKeySaved": "已存密钥",
-      "platformKeyNone": "未存密钥",
-      "platformModels": "{count} 个模型",
-      "emptyPersonalTitle": "你名下还没有个人 API 配置",
-      "emptyPersonalDesc": "平台公共通道已在上方展示；下面可继续添加自己的密钥，平台不收手续费。"}
+    }
   },
   "market": {
     "allCapabilities": "全部能力",

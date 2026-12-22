@@ -31,8 +31,3 @@ export function loadEnvFileKeys(envPath) {
   }
   return env
 }
-
-/** 脱敏展示 API Key:仅保留首尾 4 位,过短统一显示 ***。 */
-export function maskKey(k) {
-  return k.length > 8 ? `${k.slice(0, 4)}...${k.slice(-4)}` : '***'
-}

@@ -97,14 +97,14 @@ export const PROJECT_ALLOWED_SETTINGS_KEYS = [
 /** 校验失败时返回可读原因;通过返回 null。 */
 export type ProjectKeyValidator = (value: unknown) => string | null;
 
-export const isBoolean: ProjectKeyValidator = (v) => (typeof v === 'boolean' ? null : '期望 boolean');
-export const isNonEmptyString: ProjectKeyValidator = (v) =>
+const isBoolean: ProjectKeyValidator = (v) => (typeof v === 'boolean' ? null : '期望 boolean');
+const isNonEmptyString: ProjectKeyValidator = (v) =>
   typeof v === 'string' && v.length > 0 ? null : '期望非空字符串';
 // isHttpUrl 的唯一消费方(providerBaseUrl)已于第 20 批移入安全敏感表,校验器
 // 随之退役;将来新增 URL 型允许键时在此重建。
 const isPositiveInteger: ProjectKeyValidator = (v) =>
   typeof v === 'number' && Number.isInteger(v) && v > 0 ? null : '期望正整数';
-export const isPlainObject: ProjectKeyValidator = (v) =>
+const isPlainObject: ProjectKeyValidator = (v) =>
   typeof v === 'object' && v !== null && !Array.isArray(v) ? null : '期望对象';
 const enumOf =
   (list: readonly string[]): ProjectKeyValidator =>

@@ -8,7 +8,7 @@ import * as React from 'react'
 import { Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { adminTabCls as tabCls } from '@/lib/admin-tab'
+import { cn } from '@/lib/utils'
 
 import { useWithdrawalDetail } from './useWithdrawalDetail'
 import { useWithdrawalFlow } from './useWithdrawalFlow'
@@ -30,6 +30,14 @@ export default function AdminShopWithdrawalsPage() {
   const detail = useWithdrawalDetail(tab === 'detail', t)
   const flow = useWithdrawalFlow(tab === 'flow', t)
   const conflict = useWithdrawalConflicts(tab === 'conflict', t)
+
+  const tabCls = (active: boolean) =>
+    cn(
+      'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+      active
+        ? 'bg-background text-foreground shadow-elevation-sm'
+        : 'text-muted-foreground hover:text-foreground',
+    )
 
   return (
     <AdminPageContainer>

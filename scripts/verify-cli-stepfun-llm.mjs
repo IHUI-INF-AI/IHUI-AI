@@ -13,7 +13,7 @@
  * 验证后自动清理敏感数据,只在 stdout 打印脱敏后的统计。
  */
 
-import { loadEnvFileKeys, maskKey } from './lib/env-file.mjs'
+import { loadEnvFileKeys } from './lib/env-file.mjs'
 import { resolve } from 'node:path'
 
 const repoRoot = resolve(process.cwd(), '..', '..')
@@ -34,6 +34,7 @@ const apiBase =
 const rawModel = env.LITELLM_MODEL ?? 'stepfun/step-3.7-flash'
 const model = rawModel.replace(/^(stepfun|agnes)\//, '')
 
+const maskKey = (k) => (k.length > 8 ? `${k.slice(0, 4)}...${k.slice(-4)}` : '***')
 
 console.log('--- 真实 LLM 联调验证 ---')
 console.log('1. Provider:', provider)

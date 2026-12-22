@@ -5,8 +5,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { adminTabCls as tabCls } from '@/lib/admin-tab'
-import { CATEGORIES, CATEGORY_KEY } from './helpers'
+import { cn } from '@/lib/utils'
+import { CATEGORIES, tabBase, CATEGORY_KEY } from './helpers'
 import type { Category } from './types'
 
 interface Props {
@@ -16,6 +16,13 @@ interface Props {
 
 export function ConfigFilter({ category, setCategory }: Props) {
   const t = useTranslations('admin.configs')
+  const tabCls = (active: boolean) =>
+    cn(
+      tabBase,
+      active
+        ? 'bg-background text-foreground shadow-elevation-sm'
+        : 'text-muted-foreground hover:text-foreground',
+    )
   return (
     <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
       <button onClick={() => setCategory('all')} className={tabCls(category === 'all')}>

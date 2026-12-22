@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 发布平台(应用商店、小程序、浏览器应用商店等开发者后台)注册表 —— 号池「发布平台」分类的单一源。
+ * 应用上架平台(商店开发者后台)注册表 —— 号池「应用上架平台」分类的单一源。
  *
- * 与 `RELAY_PROVIDERS` 刻意分离:平台账号只用于「一键打开后台并保持登录态」,
+ * 与 `RELAY_PROVIDERS` 刻意分离:商店账号只用于「一键打开后台并保持登录态」,
  * 不参与 AI 中转转发、刷新、签到与指标。前后端都从这里取平台码/展示名/登录 URL,
  * 不允许各自再抄一份。
  */
@@ -39,7 +39,7 @@ export interface StorePlatform {
   keepaliveHint?: string
 }
 
-export const STORE_CATEGORY_LABEL = '发布平台'
+export const STORE_CATEGORY_LABEL = '应用上架平台'
 
 const PLATFORMS = [
   {
@@ -113,73 +113,6 @@ const PLATFORMS = [
       'playconsoleapps-pa.clients6.google.com',
     ],
     keepaliveHint: '/console/developers',
-  },
-  {
-    providerCode: 'wechat-mp',
-    label: '微信公众平台',
-    loginUrl: 'https://mp.weixin.qq.com/',
-    defaultName: '智汇AI社区',
-    defaultUid: 'wx27028e276ffdbc5d',
-    apiHosts: ['mp.weixin.qq.com'],
-    keepaliveHint: '/',
-  },
-  {
-    providerCode: 'alipay-open',
-    label: '支付宝开放平台',
-    loginUrl: 'https://open.alipay.com/develop/manage',
-    defaultName: 'AI智汇社',
-    defaultUid: '2021006179680080',
-    loggedOutHosts: ['auth.alipay.com'],
-    apiHosts: ['open.alipay.com', 'auth.alipay.com'],
-    keepaliveHint: '/develop/manage',
-  },
-  {
-    providerCode: 'douyin-open',
-    label: '抖音开放平台',
-    loginUrl: 'https://developer.open-douyin.com/console',
-    defaultName: 'AI智汇社',
-    defaultUid: '李春川',
-    apiHosts: ['developer.open-douyin.com'],
-    keepaliveHint: '/console',
-  },
-  {
-    providerCode: 'baidu-miniapp',
-    label: '百度智能小程序',
-    loginUrl: 'https://smartprogram.baidu.com/developer/applist.html',
-    defaultName: 'AI智汇社',
-    defaultUid: '李春川',
-    loggedOutHosts: ['passport.baidu.com'],
-    apiHosts: ['smartprogram.baidu.com'],
-    keepaliveHint: '/developer/applist.html',
-  },
-  {
-    providerCode: 'kuaishou-open',
-    label: '快手开放平台',
-    loginUrl: 'https://open.kuaishou.com/',
-    defaultName: 'AI智汇社',
-    defaultUid: '李春川',
-    apiHosts: ['open.kuaishou.com'],
-    keepaliveHint: '/',
-  },
-  {
-    providerCode: 'app-store-connect',
-    label: 'App Store Connect',
-    loginUrl: 'https://appstoreconnect.apple.com/',
-    defaultName: '吉林省爱智汇人工智能科技有限公司',
-    defaultUid: '李春川',
-    loggedOutHosts: ['idmsa.apple.com', 'appleid.apple.com'],
-    apiHosts: ['appstoreconnect.apple.com'],
-    keepaliveHint: '/apps',
-  },
-  {
-    providerCode: 'chrome-web-store',
-    label: 'Chrome 应用商店',
-    loginUrl: 'https://chrome.google.com/webstore/devconsole',
-    defaultName: '智汇AI社区',
-    defaultUid: 'ok502319984@gmail.com',
-    loggedOutHosts: ['accounts.google.com'],
-    apiHosts: ['chrome.google.com', 'chromewebstore.google.com'],
-    keepaliveHint: '/webstore/devconsole',
   },
 ] as const
 

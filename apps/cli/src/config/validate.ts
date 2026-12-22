@@ -19,14 +19,13 @@
  */
 
 import type { Settings } from '../commands/settings.js'
-import {
-  PROJECT_KEY_VALIDATORS,
-  isBoolean,
-  isNonEmptyString,
-  isPlainObject,
-  type ProjectKeyValidator,
-} from './layer-policy.js'
+import { PROJECT_KEY_VALIDATORS, type ProjectKeyValidator } from './layer-policy.js'
 
+const isNonEmptyString: ProjectKeyValidator = (v) =>
+  typeof v === 'string' && v.length > 0 ? null : '期望非空字符串'
+const isBoolean: ProjectKeyValidator = (v) => (typeof v === 'boolean' ? null : '期望 boolean')
+const isPlainObject: ProjectKeyValidator = (v) =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? null : '期望对象'
 const isUrlLike: ProjectKeyValidator = (v) =>
   typeof v === 'string' && /^https?:\/\//.test(v) ? null : '期望 http(s):// 开头的 URL'
 const enumOf =

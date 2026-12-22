@@ -17,7 +17,6 @@ import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { fmtYuan } from '../utils/format-yuan'
 import { cardSurface, Button, Input } from '@ihui/ui-native'
-import { AdminDetailField } from './AdminDetailField'
 import {
   ACTION_TITLES,
   actionListEndpointByKind,
@@ -890,6 +889,21 @@ export function AdminApprovalDetail({
           : '退回凭证号（可选，4-64 位）'
       : ''
 
+  const fieldRow = (label: string, value: string) => (
+    <View key={label} style={styles.field}>
+      <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>{label}</Text>
+      <Text
+        style={{
+          color: tk.text.primary,
+          fontSize: rnType.bodySm.size,
+          lineHeight: rnType.bodySm.lineHeight,
+        }}
+      >
+        {value}
+      </Text>
+    </View>
+  )
+
   return (
     <View style={[styles.card, card]}>
       <View style={styles.head}>
@@ -934,14 +948,7 @@ export function AdminApprovalDetail({
               {actionError}
             </Text>
           ) : null}
-          {fields.map((f) => (
-            <AdminDetailField
-              key={f.label}
-              label={f.label}
-              value={f.value}
-              colorScheme={colorScheme}
-            />
-          ))}
+          {fields.map((f) => fieldRow(f.label, f.value))}
           {ops.length > 0 && reasonLabel ? (
             <View style={styles.block}>
               <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
@@ -1020,6 +1027,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
   },
   flex1: { flex: 1 },
+  field: { gap: rnSpacing['2xs'] },
   block: { gap: rnSpacing.xs },
   actions: { flexDirection: 'row', gap: rnSpacing.xs },
   input: {
