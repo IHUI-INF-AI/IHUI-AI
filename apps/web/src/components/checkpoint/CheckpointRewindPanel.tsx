@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
@@ -82,7 +82,7 @@ export default function CheckpointRewindPanel({
       setCheckpoints(data.checkpoints)
       setMessage(t('checkpoint.total', { count: data.total }))
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
       setCheckpoints([])
       // D163:conversation 面板从不触碰工作区文件,检查点服务不可用 ≠ 文件被动过
       // —— 这一事实成立才允许用基准键("工作区未发生变化");否则透传原始错误。
@@ -123,7 +123,7 @@ export default function CheckpointRewindPanel({
         }
         await load()
       } catch (e) {
-        setError(errorMessage(e))
+        setError(toUserFriendlyMessage(e))
         // D163:失败后重取快照比对 —— 比对成立才说"未发生变化",
         // 文件集变了明说"已变化",没有快照只能说"无法确认"。
         const after =

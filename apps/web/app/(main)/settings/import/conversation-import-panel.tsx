@@ -28,7 +28,6 @@
  */
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
@@ -330,7 +329,7 @@ export function ConversationImportPanel() {
           }
         } catch (e) {
           failed += 1
-          failureReasons.push(errorMessage(e))
+          failureReasons.push(toUserFriendlyMessage(e))
         }
         done += 1
         setProgress({ done, total: convs.length })
@@ -348,7 +347,7 @@ export function ConversationImportPanel() {
           }
         } catch (e) {
           failed += 1
-          failureReasons.push(errorMessage(e))
+          failureReasons.push(toUserFriendlyMessage(e))
         }
       }
       return { imported, failed, committedList, failureReasons }
@@ -442,7 +441,7 @@ export function ConversationImportPanel() {
           toast.error(t('toKnowledgeFailed', { error: r.error }))
         }
       } catch (e) {
-        const reason = errorMessage(e)
+        const reason = toUserFriendlyMessage(e)
         setCommitted((prev) =>
           prev.map((c) =>
             c.conversationId === conversationId

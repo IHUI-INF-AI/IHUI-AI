@@ -19,7 +19,7 @@
  *   })
  *   await pay(1000, '充值 10 元') // amountCents 单位:分
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useRef, useState } from 'react'
 import {} from 'react-native'
 import { appAlert } from '../components/BottomPops'
@@ -150,7 +150,7 @@ export function useWechatPayment(options: UseWechatPaymentOptions): UseWechatPay
         // 5. 查询支付状态确认
         await confirmByServer(payRes.data.outTradeNo)
       } catch (err) {
-        const errMsg = errorMessage(err)
+        const errMsg = toUserFriendlyMessage(err)
         if (errMsg === 'WECHAT_NOT_INSTALLED') {
           appAlert('提示', messages?.wechatNotInstalled ?? DEFAULT_MESSAGES.wechatNotInstalled)
         } else if (errMsg === 'WECHAT_NATIVE_UNAVAILABLE') {

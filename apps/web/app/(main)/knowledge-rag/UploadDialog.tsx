@@ -5,7 +5,7 @@
 'use client'
 
 import { unwrapApiResult } from '@/lib/api-result'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -73,7 +73,7 @@ export function UploadDialog({
         reset()
       }, 1200)
     },
-    onError: (e) => setFeedback({ type: 'error', msg: errorMessage(e) }),
+    onError: (e) => setFeedback({ type: 'error', msg: toUserFriendlyMessage(e) }),
   })
 
   const textMut = useMutation({
@@ -97,7 +97,7 @@ export function UploadDialog({
         reset()
       }, 1200)
     },
-    onError: (e) => setFeedback({ type: 'error', msg: errorMessage(e) }),
+    onError: (e) => setFeedback({ type: 'error', msg: toUserFriendlyMessage(e) }),
   })
 
   const pending = fileMut.isPending || textMut.isPending

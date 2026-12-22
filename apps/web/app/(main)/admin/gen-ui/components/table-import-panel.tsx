@@ -6,7 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Loader2, RefreshCw, Table2 } from 'lucide-react'
@@ -94,7 +94,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
         ),
       }
     } catch (e) {
-      return { ok: false as const, error: errorMessage(e) }
+      return { ok: false as const, error: toUserFriendlyMessage(e) }
     }
   }, [detailQuery.data])
 

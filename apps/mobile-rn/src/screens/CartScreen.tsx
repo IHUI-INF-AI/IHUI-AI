@@ -13,7 +13,7 @@
  * 对齐小程序),字段兜底收敛进共享 normalizeCartGoods(与小程序 pkg-shop/cart 同一份)。
  * 结算成功后 navigate PayResult(orderNo) 对齐统一支付结果页。
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -167,7 +167,7 @@ export function CartScreen() {
         appAlert(t('payment.payFailed'))
       }
     } catch (e) {
-      const msg = errorMessage(e)
+      const msg = toUserFriendlyMessage(e)
       if (msg === 'WECHAT_NOT_INSTALLED') appAlert(t('payment.wechatNotInstalled'))
       else if (msg === 'WECHAT_NATIVE_UNAVAILABLE') appAlert(t('payment.nativeUnavailable'))
       else appAlert(t('payment.payFailed'))

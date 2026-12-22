@@ -23,7 +23,7 @@
  * 真要点开弹窗时才拉 —— 挂载后再 load,首屏不等它(见下方 catalog 状态)。
  */
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Sparkles } from 'lucide-react'
@@ -108,7 +108,7 @@ export function ImportAnalysisDialog({
         if (cancelled) return
         setCatalog({
           phase: 'error',
-          message: errorMessage(e),
+          message: toUserFriendlyMessage(e),
         })
       })
     return () => {

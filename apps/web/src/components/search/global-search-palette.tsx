@@ -20,7 +20,7 @@
  *   这种把两种世界糊在一起的话。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -129,7 +129,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
           if (cancelled) return
           setItems([])
           setTotal(0)
-          setError(errorMessage(e))
+          setError(toUserFriendlyMessage(e))
         })
         .finally(() => {
           if (!cancelled) setBusy(false)

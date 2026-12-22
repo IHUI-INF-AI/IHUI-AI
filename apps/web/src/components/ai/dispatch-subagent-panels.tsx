@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, X } from 'lucide-react'
@@ -69,7 +69,7 @@ export function AutoPlanPanel() {
       if (r.data) setResult(r.data)
       toast.success(t('autoPlanDone'))
     } catch (e) {
-      toast.error(t('autoPlanFailed'), { description: errorMessage(e) })
+      toast.error(t('autoPlanFailed'), { description: toUserFriendlyMessage(e) })
     } finally {
       setIsPlanning(false)
     }
@@ -213,7 +213,7 @@ export function CustomRolesPanel() {
       } else toast.error(t('roleDeleteFailed'), { description: r.error })
     } catch (e) {
       toast.error(t('roleDeleteFailed'), {
-        description: errorMessage(e),
+        description: toUserFriendlyMessage(e),
       })
     }
   }
@@ -265,7 +265,7 @@ export function CustomRolesPanel() {
       }
     } catch (e) {
       toast.error(t('roleAutoGenFailed'), {
-        description: errorMessage(e),
+        description: toUserFriendlyMessage(e),
       })
     } finally {
       setIsGenerating(false)
@@ -435,7 +435,7 @@ function CustomRoleForm({
         onDone()
       } else toast.error(t('roleSaveFailed'), { description: r.error })
     } catch (e) {
-      toast.error(t('roleSaveFailed'), { description: errorMessage(e) })
+      toast.error(t('roleSaveFailed'), { description: toUserFriendlyMessage(e) })
     } finally {
       setIsSaving(false)
     }
@@ -552,7 +552,7 @@ export function EvolutionPanel() {
       } else toast.error(t('evolutionAnalyzeFailed'), { description: r.error })
     } catch (e) {
       toast.error(t('evolutionAnalyzeFailed'), {
-        description: errorMessage(e),
+        description: toUserFriendlyMessage(e),
       })
     } finally {
       setAnalyzing(false)
@@ -578,7 +578,7 @@ export function EvolutionPanel() {
       } else toast.error(t('evolutionApplyFailed'), { description: r.error })
     } catch (e) {
       toast.error(t('evolutionApplyFailed'), {
-        description: errorMessage(e),
+        description: toUserFriendlyMessage(e),
       })
     } finally {
       setApplying(false)

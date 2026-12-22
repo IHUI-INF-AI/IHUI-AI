@@ -1,5 +1,5 @@
 /** 停靠浏览器打开浮层时抓取画面快照的依赖。 */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 interface DockOverlaySnapshotOptions {
   capture: () => Promise<{ ok: boolean; screenshot?: string; error?: string; blank?: boolean }>
   wait?: (ms: number) => Promise<void>
@@ -114,7 +114,7 @@ export async function setDockPageVisibleWithRetry(
     try {
       lastError = await setVisible(visible)
     } catch (error) {
-      lastError = errorMessage(error)
+      lastError = toUserFriendlyMessage(error)
     }
     if (!lastError) return null
     if (attempt < maxAttempts - 1) await wait(retryDelayMs)

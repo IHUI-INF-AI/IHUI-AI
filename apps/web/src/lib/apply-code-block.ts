@@ -16,7 +16,7 @@
  * setToolCallApplyStatus,状态由调用方(CodeBlockActionButton)本地管理。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { fetchApi } from '@/lib/api'
 import { executeWorkspaceTool } from '@/lib/workspace-tool-executor'
 import { resolveWorkspaceDirectoryHandle, toRelativeWorkspacePath } from '@/lib/workspace-file-save'
@@ -167,7 +167,7 @@ export async function applyCodeBlockToFile(
     toast.success('已应用到文件', { description: rel })
     return { ok: true, path: rel }
   } catch (e) {
-    const msg = errorMessage(e)
+    const msg = toUserFriendlyMessage(e)
     toast.error('应用失败', { description: msg })
     return { ok: false, error: msg }
   }

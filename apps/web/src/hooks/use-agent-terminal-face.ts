@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
 import {
@@ -81,7 +81,7 @@ export function useAgentTerminalFace(
           return rows[0]?.terminal_id ?? null
         })
       } catch (e) {
-        if (!cancelled) setError(errorMessage(e))
+        if (!cancelled) setError(toUserFriendlyMessage(e))
       } finally {
         inFlight = false
       }
@@ -129,7 +129,7 @@ export function useAgentTerminalFace(
         }
       } catch (e) {
         if (cancelled) return
-        setError(errorMessage(e))
+        setError(toUserFriendlyMessage(e))
       } finally {
         if (!cancelled) setLoading(false)
         inFlight = false

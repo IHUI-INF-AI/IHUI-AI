@@ -11,7 +11,7 @@
  * 导入时一律在导入者名下新建（scope=personal），不覆盖别人的东西。
  */
 import { padNumber } from '@ihui/shared/utils/pad'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { finiteNumberOrUndefined as num } from '@ihui/shared/utils/number-guard'
 
 export const AGENT_PACK_KIND = 'ihui-agent-pack'
@@ -156,7 +156,7 @@ interface AgentPackImportReceipt {
 export async function importAgentPack(
   pack: AgentPack,
   create: (body: Record<string, unknown>) => Promise<unknown>,
-  describeError: (err: unknown) => string = (err) => errorMessage(err),
+  describeError: (err: unknown) => string = (err) => toUserFriendlyMessage(err),
 ): Promise<AgentPackImportReceipt> {
   const items: AgentPackImportReceiptItem[] = []
   for (const agent of pack.agents) {

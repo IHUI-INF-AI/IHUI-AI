@@ -17,7 +17,7 @@
  *  - 所有 actions 返回 { ok: boolean; error?: string } 便于调用方 toast
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { create } from 'zustand'
 import { fetchApi } from '@/lib/api'
 import type { SubagentDispatch, DispatchInput, SwarmTopologyV2 } from '@ihui/shared/subagents'
@@ -73,7 +73,7 @@ export const useSubagentDispatchStore = create<SubagentDispatchState>((set, get)
       void get().refreshTopology()
       return { ok: true }
     } catch (e) {
-      const msg = errorMessage(e)
+      const msg = toUserFriendlyMessage(e)
       return { ok: false, error: msg }
     } finally {
       // 2026-08-21 修复(派单失败后永久卡死):原实现 isCreating: false 只在

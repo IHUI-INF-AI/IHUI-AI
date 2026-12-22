@@ -11,7 +11,7 @@
  * 报工/心跳/派单是 worker 侧通道，面板不造对应按钮。
  */
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
@@ -109,7 +109,7 @@ function actionErrorLabel(error: unknown, t: Translator): string {
       ? (error as { status?: unknown }).status
       : undefined
   if (status === 401 || status === 403) return t('actionAuthFailed')
-  const message = errorMessage(error)
+  const message = toUserFriendlyMessage(error)
   return t('actionFailed', { message })
 }
 

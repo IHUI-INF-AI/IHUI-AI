@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -111,7 +111,7 @@ export default function AdminRelayParamOpsPage() {
       try {
         ops = JSON.parse(form.opsText)
       } catch (e) {
-        throw new Error(t('opsParseFailed', { msg: errorMessage(e) }))
+        throw new Error(t('opsParseFailed', { msg: toUserFriendlyMessage(e) }))
       }
       const payload = {
         name: form.name,
@@ -166,7 +166,7 @@ export default function AdminRelayParamOpsPage() {
       try {
         body = JSON.parse(sampleBody)
       } catch (e) {
-        throw new Error(t('bodyParseFailed', { msg: errorMessage(e) }))
+        throw new Error(t('bodyParseFailed', { msg: toUserFriendlyMessage(e) }))
       }
       const r = await fetchApi<DryRunResult>(
         `/api/admin/relay-param-ops/${encodeURIComponent(dryRunRule.id)}/dry-run`,

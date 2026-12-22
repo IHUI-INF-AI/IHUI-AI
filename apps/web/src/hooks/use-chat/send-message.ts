@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { CANVAS_AI_ACTIVITY_EVENT, CANVAS_AI_REFRESH_EVENT } from '@ihui/shared/canvas/constants'
 import { useChatStore, type ChatMessage, type ChatRole } from '@/stores/chat'
 import type { ChatStore } from '@/stores/chat-pane-context'
@@ -2370,7 +2370,7 @@ export async function regenerateMessage(
     version = { rootId: res.data.rootId, siblingIndex: res.data.nextSiblingIndex }
   } catch (err) {
     toast.error(t('regenerateFailed'), {
-      description: errorMessage(err),
+      description: toUserFriendlyMessage(err),
     })
     return false
   }
@@ -2463,7 +2463,7 @@ export async function editMessageAndRerun(
       })
     } catch (err) {
       toast.error(t('workspaceRollbackFailed'), {
-        description: errorMessage(err),
+        description: toUserFriendlyMessage(err),
       })
       return false
     }
@@ -2481,7 +2481,7 @@ export async function editMessageAndRerun(
     }
   } catch (err) {
     toast.error(t('editRerunFailed'), {
-      description: errorMessage(err),
+      description: toUserFriendlyMessage(err),
     })
     return false
   }
@@ -2535,7 +2535,7 @@ export async function editAiMessageAsVersion(
     return true
   } catch (err) {
     toast.error(t('editFailed'), {
-      description: errorMessage(err),
+      description: toUserFriendlyMessage(err),
     })
     return false
   }
@@ -2592,7 +2592,7 @@ export async function branchMessage(
     return true
   } catch (err) {
     toast.error(t('createBranchFailed'), {
-      description: errorMessage(err),
+      description: toUserFriendlyMessage(err),
     })
     return false
   }

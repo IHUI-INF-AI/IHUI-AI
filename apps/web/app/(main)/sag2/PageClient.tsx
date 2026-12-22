@@ -37,7 +37,7 @@ import {
 } from '@/api/sag2-lexical'
 import { Highlighted } from '@/components/search/highlighted'
 import { Tooltip } from '@/components/feedback'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 
 type Mode = 'quick' | 'deep'
 
@@ -96,7 +96,7 @@ export default function PageClient({
     try {
       setStatus(await sag2Status())
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     }
   }, [])
 
@@ -116,7 +116,7 @@ export default function PageClient({
     try {
       setFolders(await sag2ListFolders())
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     }
   }, [])
 
@@ -136,7 +136,7 @@ export default function PageClient({
     try {
       await action()
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     } finally {
       setBusy(false)
     }

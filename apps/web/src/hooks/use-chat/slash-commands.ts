@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+
 import { toast } from '@/components/common'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
@@ -146,7 +146,7 @@ async function tryHandleAutoTaskSlash(
     lines.push(`\n请在「定时自动化 → 自媒体定时任务」中查看详情,点击"立即触发"可测试运行。`)
     onResult(lines.join('\n'))
   } catch (e: unknown) {
-    onResult(`❌ /auto-task 调用失败: ${errorMessage(e)}`)
+    onResult(`❌ /auto-task 调用失败: ${toUserFriendlyMessage(e)}`)
   }
   return true
 }
@@ -515,7 +515,7 @@ export async function tryHandleBtwSlash(
     })
     toast.info(t('btwNotSaved'))
   } catch (e: unknown) {
-    toast.error(t('btwFailed', { error: errorMessage(e) }))
+    toast.error(t('btwFailed', { error: toUserFriendlyMessage(e) }))
   }
   return true
 }
@@ -703,7 +703,7 @@ export async function tryHandleCommitSlash(
       meta: { sidechat: true },
     })
   } catch (e: unknown) {
-    toast.error(t('commitFailed', { error: errorMessage(e) }))
+    toast.error(t('commitFailed', { error: toUserFriendlyMessage(e) }))
   }
   return true
 }
@@ -757,7 +757,7 @@ async function tryHandleBestOfSlash(
     if (d.rationale) lines.push('', `📌 评审理由: ${d.rationale}`)
     onResult(lines.join('\n'), { bestOfRunId: d.runId })
   } catch (e: unknown) {
-    onResult(`❌ /bestof 调用失败: ${errorMessage(e)}`)
+    onResult(`❌ /bestof 调用失败: ${toUserFriendlyMessage(e)}`)
   }
   return true
 }
@@ -786,7 +786,7 @@ export async function tryHandleSelfMediaSlash(
     })
     onResult(cfg.format(r))
   } catch (e: unknown) {
-    onResult(`❌ ${matched} 调用失败: ${errorMessage(e)}`)
+    onResult(`❌ ${matched} 调用失败: ${toUserFriendlyMessage(e)}`)
   }
   return true
 }

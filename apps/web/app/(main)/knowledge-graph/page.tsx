@@ -16,7 +16,7 @@
  * 极简实现,避免引入 react-flow 等重依赖。后续可替换为 D3 / React Flow。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -114,7 +114,7 @@ export default function KnowledgeGraphPage() {
       })
     },
     onError: (e) => {
-      setFeedback({ type: 'error', msg: errorMessage(e) })
+      setFeedback({ type: 'error', msg: toUserFriendlyMessage(e) })
     },
   })
 
@@ -125,7 +125,7 @@ export default function KnowledgeGraphPage() {
       setFeedback({ type: 'success', msg: t('feedbackClearSuccess') })
     },
     onError: (e) => {
-      setFeedback({ type: 'error', msg: errorMessage(e) })
+      setFeedback({ type: 'error', msg: toUserFriendlyMessage(e) })
     },
   })
 

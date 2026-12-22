@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Sparkles, Loader2 } from 'lucide-react'
 import {
@@ -39,7 +39,7 @@ export function useGeneration<T = unknown>() {
       setResult({ status: 'success', data })
       return data
     } catch (e) {
-      const error = errorMessage(e)
+      const error = toUserFriendlyMessage(e)
       setResult({ status: 'error', error })
       // 2026-08-02 P2 修复：调用方均以 fire-and-forget 方式调用 start(无 await/catch)，
       // re-throw 会产生 UnhandledPromiseRejection；UI 状态已正确设置，无需抛出

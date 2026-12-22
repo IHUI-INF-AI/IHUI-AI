@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -171,7 +171,7 @@ function PersonasContent() {
       const data = await fetchAiJson<PersonaListResponse>('/api/personas')
       setPersonas(data.personas ?? [])
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }
@@ -189,7 +189,7 @@ function PersonasContent() {
       const data = await fetchAiJson<PersonaDetail>(`/api/personas/${encodeURIComponent(name)}`)
       setDetail(data)
     } catch (e) {
-      setDetailError(errorMessage(e))
+      setDetailError(toUserFriendlyMessage(e))
     } finally {
       setDetailLoading(false)
     }

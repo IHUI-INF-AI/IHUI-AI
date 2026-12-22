@@ -6,7 +6,7 @@
 // Variables 行/Watch/断点/调用栈/Console 已拆至同目录子组件。
 
 'use client'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
@@ -61,7 +61,7 @@ export function DebugPanel() {
       if (!cancelled) {
         appendLog({
           level: 'error',
-          text: `[scopes] ${errorMessage(e)}`,
+          text: `[scopes] ${toUserFriendlyMessage(e)}`,
         })
       }
     })
@@ -82,7 +82,7 @@ export function DebugPanel() {
         evaluateExpression(sessionId, expr, currentFrameId ?? undefined)
           .then((r) => [i, r.result] as const)
           .catch(
-            (e: unknown) => [i, `Error: ${errorMessage(e)}`] as const,
+            (e: unknown) => [i, `Error: ${toUserFriendlyMessage(e)}`] as const,
           ),
       ),
     ).then((entries) => {
@@ -151,7 +151,7 @@ export function DebugPanel() {
       if (!cancelled) {
         appendLog({
           level: 'error',
-          text: `[breakpoints] ${errorMessage(e)}`,
+          text: `[breakpoints] ${toUserFriendlyMessage(e)}`,
         })
       }
     })
@@ -196,13 +196,13 @@ export function DebugPanel() {
       const stack = await getStackTrace(sid)
       setStackFrames(stack.stackFrames)
     } catch (e) {
-      appendLog({ level: 'error', text: `[stack] ${errorMessage(e)}` })
+      appendLog({ level: 'error', text: `[stack] ${toUserFriendlyMessage(e)}` })
     }
   }
 
   const onError = (tag: string, e: unknown) => {
     toast.error(t('debug.launchFailed'))
-    appendLog({ level: 'error', text: `[${tag}] ${errorMessage(e)}` })
+    appendLog({ level: 'error', text: `[${tag}] ${toUserFriendlyMessage(e)}` })
   }
 
   const onPlay = async () => {

@@ -22,7 +22,7 @@
  * - loginWithGoogleNative 拿 serverAuthCode 后,调 oauth-redirect.ts 的 callOAuthCallback 换 JWT
  */
 
-import { errorMessage, errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { errorMessageOr, toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { Platform } from 'react-native'
 import { recordOAuthConsent } from '@ihui/api-client'
 import {
@@ -154,7 +154,7 @@ export async function loginWithGoogleNative(): Promise<GoogleNativeResult> {
       },
     }
   } catch (e) {
-    const msg = errorMessage(e)
+    const msg = toUserFriendlyMessage(e)
     // 用户取消:Google SignIn statusCodes.SIGN_IN_CANCELLED
     const cancelledCode = googleSignin.statusCodes?.SIGN_IN_CANCELLED
     if (

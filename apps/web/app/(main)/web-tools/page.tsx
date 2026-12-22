@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage, toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Braces, Copy, Check, ExternalLink, Globe, Link2, FileText, Loader2 } from 'lucide-react'
@@ -111,7 +111,7 @@ export default function WebToolsPage() {
       setElapsed(Math.round(performance.now() - t0))
       if (res.result?.ok === false) setError(toFriendlyOr(res.result.message, t('errorFailed')))
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     } finally {
       setRunning(false)
     }

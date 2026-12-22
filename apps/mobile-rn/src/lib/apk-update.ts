@@ -30,6 +30,7 @@
  * unsupported),差别只在于"就绪"叫 available —— APK 没有静默预下载,"就绪"本身没有内容。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { createListenerSet } from './listener-set'
 import { Platform } from 'react-native'
 import { useSyncExternalStore } from 'react'
@@ -417,7 +418,7 @@ async function runCheck(): Promise<ApkUpdateState> {
     })
     return 'available'
   } catch (e) {
-    patch({ state: 'error', lastError: e instanceof Error ? e.message : String(e) })
+    patch({ state: 'error', lastError: toUserFriendlyMessage(e) })
     return 'error'
   }
 }
@@ -807,7 +808,7 @@ export async function applyApkUpdate(): Promise<ApkUpdateState> {
       patch({
         state: 'error',
         installMode: null,
-        lastError: e instanceof Error ? e.message : String(e),
+        lastError: toUserFriendlyMessage(e),
       })
       return 'error'
     }
@@ -838,7 +839,7 @@ export async function applyApkUpdate(): Promise<ApkUpdateState> {
     patch({
       state: 'error',
       installMode: null,
-      lastError: e instanceof Error ? e.message : String(e),
+      lastError: toUserFriendlyMessage(e),
     })
     return 'error'
   }
@@ -857,7 +858,7 @@ export async function applyApkUpdate(): Promise<ApkUpdateState> {
       patch({
         state: 'error',
         installMode: 'browser',
-        lastError: installError instanceof Error ? installError.message : String(installError),
+        lastError: toUserFriendlyMessage(installError),
       })
       // 最后一道:把本次真正可用的那条直链给浏览器,至少让用户能升级完成(临时文件由系统缓存清理)
       try {
