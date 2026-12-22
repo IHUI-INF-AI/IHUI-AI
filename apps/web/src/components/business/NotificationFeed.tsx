@@ -120,6 +120,7 @@ export function NotificationFeed({
   const qc = useQueryClient()
   const [rowStates, setRowStates] = React.useState<Record<string, RowState>>({})
   const [detailNotice, setDetailNotice] = React.useState<NoticeDetailData | null>(null)
+  const loadMoreRef = React.useRef<HTMLDivElement | null>(null)
 
   // 换分区/换类型/换未读筛选后上一次失败的回显不再有意义(行集已换),整表清掉而不是留着串台。
   React.useEffect(() => {
@@ -208,13 +209,48 @@ export function NotificationFeed({
     }
     return out
   }, [data, unreadOnly])
-  const firstPage = data?.pages?.[0] as ({ total: number; unread?: number } | undefined)
+  const firstPage = data?.pages?.[0] as { total: number; unread?: number } | undefined
   // 「只看未读 + 动态流」的总数以后端 unread 未读计数为准(与标题旁红点同源):
   // 旧版服务可能仍回全量 total,不沿用会让"已显示 20 / 共 364 条"与 361 条未读自相矛盾。
   const total =
     unreadOnly && partition === 'active' && typeof firstPage?.unread === 'number'
       ? firstPage.unread
       : (firstPage?.total ?? rows.length)
+
+  // 滚到底部自动加载下一页:「加载更多」按钮保留作手动兜底与失败重试。
+  // 用捕获阶段的 scroll 事件而不是 IntersectionObserver:外层 main 是内部滚动容器,
+  // 且后台/内嵌浏览器可能冻结渲染帧导致观察器不回调;滚动事件在所有环境都可靠。
+  // 加载失败后停止自动触发,避免错误状态下反复打接口。
+  React.useEffect(() => {
+    const el = loadMoreRef.current
+    if (!el || !hasNextPage || isFetchingNextPage || isFetchNextPageError) return
+    const checkNearBottom = () => {
+      const rect = el.getBoundingClientRect()
+      let top = 0
+      let bottom = window.innerHeight
+      let parent = el.parentElement
+      while (parent) {
+        const style = window.getComputedStyle(parent)
+        if (
+          (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+          parent.scrollHeight > parent.clientHeight
+        ) {
+          const parentRect = parent.getBoundingClientRect()
+          top = Math.max(top, parentRect.top)
+          bottom = Math.min(bottom, parentRect.bottom)
+          break
+        }
+        parent = parent.parentElement
+      }
+      if (rect.top <= bottom + 180 && rect.bottom >= top - 180) void fetchNextPage()
+    }
+    document.addEventListener('scroll', checkNearBottom, true)
+    window.addEventListener('resize', checkNearBottom)
+    return () => {
+      document.removeEventListener('scroll', checkNearBottom, true)
+      window.removeEventListener('resize', checkNearBottom)
+    }
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, rows.length])
 
   /** 点一行 = 看全文(与手机端通知屏同一口径):弹层里给完整正文与复制,同时把未读落成已读。 */
   const openDetail = (n: NotificationRow) => {
@@ -234,11 +270,21 @@ export function NotificationFeed({
   }
 
   const detailDialog = detailNotice ? (
-    <NoticeDetailDialog detail={detailNotice} onClose={() => setDetailNotice(null)} />
+    <NoticeDetailDialog
+      detail={detailNotice}
+      onClose={() => setDetailNotice(null)}
+      onOpenSession={(sessionId) => {
+        setDetailNotice(null)
+        window.location.assign(`/chat?conversationId=${encodeURIComponent(sessionId)}`)
+      }}
+    />
   ) : null
   const footer =
     rows.length > 0 ? (
       <div className="flex flex-col items-center gap-1.5 pb-1 pt-2">
+        {hasNextPage && (
+          <div ref={loadMoreRef} aria-hidden="true" className="pointer-events-none h-px w-full" />
+        )}
         <p className="text-label tabular-nums text-muted-foreground">
           {t('showingCount', { shown: rows.length, total })}
         </p>
@@ -334,12 +380,14 @@ export function NotificationFeed({
         <div className="rounded-lg bg-card p-3">
           <Timeline
             items={rows.map((n) => ({
+              id: n.id,
               title: n.title,
               description: n.content ?? undefined,
               time: relativeTime(n.createdAt, tn),
               icon: TYPE_ICON[n.type] ?? AlertCircle,
               color: n.isRead ? 'var(--muted-foreground)' : 'var(--primary)',
               action: actionOf(n),
+              onClick: () => openDetail(n),
             }))}
           />
         </div>
@@ -358,7 +406,9 @@ export function NotificationFeed({
         key={n.id}
         icon={TYPE_ICON[n.type] ?? AlertCircle}
         iconTone={
-          n.isRead ? 'bg-muted text-muted-foreground' : (TYPE_TONE[n.type] ?? 'bg-primary/10 text-primary')
+          n.isRead
+            ? 'bg-muted text-muted-foreground'
+            : (TYPE_TONE[n.type] ?? 'bg-primary/10 text-primary')
         }
         title={n.title}
         content={n.content ?? undefined}

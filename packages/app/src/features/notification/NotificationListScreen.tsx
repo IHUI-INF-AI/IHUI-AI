@@ -2,8 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, type ReactNode } from 'react'
-import { View, Text, ScrollView, StyleSheet } from 'react-native'
+import { useMemo, useRef, type ReactNode } from 'react'
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  Pressable,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -74,6 +82,7 @@ export function NotificationListScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const cardStyles = useMemo(() => createCardStyles(tk), [tk])
+  const autoLoadAtRef = useRef(0)
   const isArchivedView = partition === 'archived'
   const isTimeline = activeView === 'timeline'
   // 「需要了解」分节只在 active 分区生效:archived 分区的组织维度是"何时收走的",未读只是行属性。
@@ -132,9 +141,16 @@ export function NotificationListScreen({
           <View style={[styles.tlDot, !item.read && styles.tlDotUnread]} />
         </View>
         <View style={styles.tlBody}>
-          <Text style={styles.tlMeta}>{formatNotificationTime(item.createdAt)}</Text>
-          <Text style={styles.tlTitle}>{item.title}</Text>
-          {item.content ? <Text style={styles.tlContent}>{item.content}</Text> : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={item.title}
+            disabled={!onPressItem}
+            onPress={() => onPressItem?.(item)}
+          >
+            <Text style={styles.tlMeta}>{formatNotificationTime(item.createdAt)}</Text>
+            <Text style={styles.tlTitle}>{item.title}</Text>
+            {item.content ? <Text style={styles.tlContent}>{item.content}</Text> : null}
+          </Pressable>
           {st?.text ? (
             <Text
               style={[cardStyles.status, st.tone === 'destructive' && cardStyles.statusDestructive]}
@@ -238,6 +254,17 @@ export function NotificationListScreen({
         style={styles.scroll}
         contentContainerStyle={styles.listBody}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
+        onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+          if (!hasMore || loadingMore || !onLoadMore) return
+          const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent
+          if (!layoutMeasurement || !contentOffset || !contentSize) return
+          if (layoutMeasurement.height + contentOffset.y < contentSize.height - 160) return
+          const now = Date.now()
+          if (now - autoLoadAtRef.current < 800) return
+          autoLoadAtRef.current = now
+          onLoadMore()
+        }}
+        scrollEventThrottle={16}
       >
         {loading && items.length === 0 ? (
           <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />

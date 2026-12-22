@@ -25977,7 +25977,8 @@
       "unavailable": "로드 실패",
       "unreadOnly": "읽지 않은 항목만",
       "loadMore": "더 불러오기",
-      "showingCount": "{shown} / {total}개 표시 중"
+      "showingCount": "{shown} / {total}개 표시 중",
+      "refresh": "새로고침"
     },
     "profile": {
       "accountInfo": "계정 정보",

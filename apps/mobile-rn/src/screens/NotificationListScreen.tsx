@@ -216,6 +216,9 @@ export function NotificationListScreen() {
         onArchive={(item) => void move(item, 'archived')}
         onRestore={(item) => void move(item, 'active')}
         rowStatus={rowStatus}
+        emptyTitle={
+          unreadOnly && partition === 'active' ? t('notificationList.allRead') : undefined
+        }
       />
       <NoticeDetailSheet
         t={t}

@@ -4276,7 +4276,8 @@
       "social": "소셜",
       "system": "시스템"
     },
-    "unreadOnly": "읽지 않은 항목만"
+    "unreadOnly": "읽지 않은 항목만",
+    "allRead": "모두 읽음"
   },
   "orderDetail": {
     "actionFailed": "작업이 실패했습니다. 다시 시도해 주세요",

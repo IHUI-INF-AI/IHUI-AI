@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Archive, Bell, CheckCheck, Loader2 } from 'lucide-react'
+import { Archive, Bell, CheckCheck, Loader2, RefreshCw } from 'lucide-react'
 import { getUnreadCount, markAllNotificationsRead } from '@ihui/api-client'
 import type { NotificationPartition } from '@ihui/types'
 import { Button } from '@ihui/ui-react'
@@ -77,6 +77,7 @@ export default function NotificationsPage() {
   })
 
   const unread = unreadData?.count ?? 0
+  const refreshing = useIsFetching({ queryKey: ['notifications'] }) > 0
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-3 px-4 py-3">
@@ -95,6 +96,16 @@ export default function NotificationsPage() {
         </div>
         {allow && (
           <div className="flex shrink-0 items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void qc.invalidateQueries({ queryKey: ['notifications'] })}
+              disabled={refreshing}
+              aria-label={t('refresh')}
+              className="h-8 w-8 shrink-0 px-0"
+            >
+              <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} />
+            </Button>
             <button
               type="button"
               aria-pressed={unreadOnly}
@@ -135,73 +146,73 @@ export default function NotificationsPage() {
 
       {allow && (
         <div className="flex flex-wrap items-center gap-1.5">
-        {/* D195 分区开关:动态流 ↔ 已归档。归档不是删除,撤销入口必须和入口常驻在同一个门面上。 */}
-        <div className="flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
-          {(['active', 'archived'] as const).map((p) => (
+          {/* D195 分区开关:动态流 ↔ 已归档。归档不是删除,撤销入口必须和入口常驻在同一个门面上。 */}
+          <div className="flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
+            {(['active', 'archived'] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={partition === p}
+                onClick={() => setPartition(p)}
+                className={cn(
+                  'inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
+                  partition === p
+                    ? 'bg-background text-foreground shadow-elevation-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {p === 'archived' && <Archive className="mr-1.5 h-4 w-4 shrink-0" />}
+                <span>{p === 'archived' ? t('archived') : t('viewActive')}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex min-w-80 flex-1 flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-muted/30 p-0.5">
+            {TABS.map((tabItem) => (
+              <button
+                key={tabItem.value}
+                type="button"
+                aria-pressed={tab === tabItem.value}
+                onClick={() => setTab(tabItem.value)}
+                className={cn(
+                  'inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
+                  tab === tabItem.value
+                    ? 'bg-background text-foreground shadow-elevation-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {t(TAB_KEY[tabItem.labelKey] ?? `tab.${tabItem.labelKey}`)}
+              </button>
+            ))}
+          </div>
+          <div className="ml-auto flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
             <button
-              key={p}
               type="button"
-              aria-pressed={partition === p}
-              onClick={() => setPartition(p)}
+              aria-pressed={view === 'list'}
+              onClick={() => setView('list')}
               className={cn(
-                'inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
-                partition === p
+                'inline-flex items-center rounded-md px-2.5 py-1 text-body font-medium transition-colors',
+                view === 'list'
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {p === 'archived' && <Archive className="mr-1.5 h-4 w-4 shrink-0" />}
-              <span>{p === 'archived' ? t('archived') : t('viewActive')}</span>
+              {t('viewList')}
             </button>
-          ))}
-        </div>
-        <div className="flex min-w-80 flex-1 flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-muted/30 p-0.5">
-          {TABS.map((tabItem) => (
             <button
-              key={tabItem.value}
               type="button"
-              aria-pressed={tab === tabItem.value}
-              onClick={() => setTab(tabItem.value)}
+              aria-pressed={view === 'timeline'}
+              onClick={() => setView('timeline')}
               className={cn(
-                'inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
-                tab === tabItem.value
+                'inline-flex items-center rounded-md px-2.5 py-1 text-body font-medium transition-colors',
+                view === 'timeline'
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {t(TAB_KEY[tabItem.labelKey] ?? `tab.${tabItem.labelKey}`)}
+              {t('viewTimeline')}
             </button>
-          ))}
+          </div>
         </div>
-        <div className="ml-auto flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
-          <button
-            type="button"
-            aria-pressed={view === 'list'}
-            onClick={() => setView('list')}
-            className={cn(
-              'inline-flex items-center rounded-md px-2.5 py-1 text-body font-medium transition-colors',
-              view === 'list'
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t('viewList')}
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === 'timeline'}
-            onClick={() => setView('timeline')}
-            className={cn(
-              'inline-flex items-center rounded-md px-2.5 py-1 text-body font-medium transition-colors',
-              view === 'timeline'
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t('viewTimeline')}
-          </button>
-        </div>
-      </div>
       )}
 
       {!allow ? (

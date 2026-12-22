@@ -32,6 +32,11 @@ vi.mock('@ihui/api-client', () => ({
   markNotificationRead: h.markNotificationRead,
 }))
 
+vi.mock('@/components/feature-center/NoticeDetailDialog', () => ({
+  NoticeDetailDialog: ({ detail }: { detail: { title: string } | null }) =>
+    detail ? <div data-testid="notice-detail">{detail.title}</div> : null,
+}))
+
 import { NotificationFeed } from '../NotificationFeed'
 
 afterEach(() => {
@@ -198,6 +203,39 @@ describe('D195 通知归档流', () => {
     await waitFor(() => expect(screen.getByText('第二页-0')).toBeTruthy())
     expect(screen.getAllByText('第一页-0').length).toBe(1)
     expect(screen.queryByText('重复行')).toBeNull()
+  })
+
+  it('⑩ 时间线视图也能点开全文,且未读行同步标已读', async () => {
+    h.getNotifications.mockResolvedValue(page(ROWS))
+    h.markNotificationRead.mockResolvedValue({ success: true, data: {} })
+    renderFeed('active', 'timeline')
+    await waitFor(() => expect(screen.getAllByText('hide').length).toBe(2))
+    fireEvent.click(screen.getByText('系统一'))
+    expect(screen.getByTestId('notice-detail').textContent).toBe('系统一')
+    await waitFor(() => expect(h.markNotificationRead).toHaveBeenCalledWith('n1'))
+  })
+
+  it('⑪ 滚动到底部附近时自动加载下一页', async () => {
+    const p1 = Array.from({ length: 20 }, (_, i) => ({
+      ...ROWS[0],
+      id: `io-1-${i}`,
+      title: `翻页页一-${i}`,
+    }))
+    const p2 = [{ ...ROWS[0], id: 'io-2-0', title: '翻页页二-0' }]
+    h.getNotifications
+      .mockResolvedValueOnce({
+        success: true,
+        data: { list: p1, total: 21, page: 1, pageSize: 20, unread: 21 },
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        data: { list: p2, total: 21, page: 2, pageSize: 20, unread: 21 },
+      })
+    renderFeed('active')
+    await waitFor(() => expect(screen.getAllByText('hide').length).toBe(20))
+    fireEvent.scroll(document)
+    await waitFor(() => expect(h.getNotifications.mock.calls[1]?.[0]).toMatchObject({ page: 2 }))
+    await waitFor(() => expect(screen.getByText('翻页页二-0')).toBeTruthy())
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

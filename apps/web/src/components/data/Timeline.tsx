@@ -6,11 +6,15 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 export interface TimelineItem {
+  /** 列表数据自带的稳定 id;没有时退回标题+序号,避免同标题多条记录 key 冲突。 */
+  id?: string
   title: string
   description?: string
   time?: string
   icon?: React.ComponentType<{ className?: string }>
   color?: string
+  /** 行主体点击回调(通知时间线点击看全文);行尾 action 槽仍保持独立可点。 */
+  onClick?: () => void
   /** D195 行尾操作槽(时间线视图也要能撤销一次状态迁移,不能只在列表视图可达) */
   action?: React.ReactNode
 }
@@ -32,11 +36,12 @@ export function Timeline({ items, mode = 'left', className }: TimelineProps) {
         )}
       />
       <div className="space-y-4">
-        {items.map((item) => {
+        {items.map((item, index) => {
           const Icon = item.icon
+          const clickable = typeof item.onClick === 'function'
           return (
             <div
-              key={item.title}
+              key={item.id ?? `${item.title}-${index}`}
               className={cn('relative flex gap-3', mode === 'right' && 'flex-row-reverse')}
             >
               <div
@@ -47,9 +52,43 @@ export function Timeline({ items, mode = 'left', className }: TimelineProps) {
               >
                 {Icon && <Icon className="h-3 w-3 text-white" />}
               </div>
-              <div className={cn('flex-1 min-w-0 pt-0.5', mode === 'right' && 'text-right')}>
+              <div
+                className={cn(
+                  'flex-1 min-w-0 pt-0.5',
+                  mode === 'right' && 'text-right',
+                  clickable && 'group',
+                )}
+                role={clickable ? 'button' : undefined}
+                tabIndex={clickable ? 0 : undefined}
+                onClick={
+                  clickable
+                    ? (event: React.MouseEvent<HTMLDivElement>) => {
+                        if ((event.target as HTMLElement).closest('button,a')) return
+                        item.onClick?.()
+                      }
+                    : undefined
+                }
+                onKeyDown={
+                  clickable
+                    ? (event: React.KeyboardEvent<HTMLDivElement>) => {
+                        if (event.target !== event.currentTarget) return
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          item.onClick?.()
+                        }
+                      }
+                    : undefined
+                }
+              >
                 <div className="flex items-center gap-2">
-                  <span className="text-body font-medium">{item.title}</span>
+                  <span
+                    className={cn(
+                      'text-body font-medium',
+                      clickable && 'transition-colors group-hover:text-primary',
+                    )}
+                  >
+                    {item.title}
+                  </span>
                   {item.time && (
                     <span className="text-label text-muted-foreground">{item.time}</span>
                   )}

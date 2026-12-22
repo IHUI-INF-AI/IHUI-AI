@@ -26153,7 +26153,8 @@
       "unavailable": "Failed to load",
       "unreadOnly": "Unread only",
       "loadMore": "Load more",
-      "showingCount": "Showing {shown} of {total}"
+      "showingCount": "Showing {shown} of {total}",
+      "refresh": "Refresh"
     },
     "profile": {
       "accountInfo": "Account Info",

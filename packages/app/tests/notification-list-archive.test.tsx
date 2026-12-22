@@ -15,6 +15,10 @@ import { createElement } from 'react'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { render, fireEvent, cleanup, within } from '@testing-library/react'
 
+const h = vi.hoisted(() => ({
+  scrollHandlers: [] as ((event: { nativeEvent: Record<string, unknown> }) => void)[],
+}))
+
 // 图标走通用替身（任意图标名都放行），不再维护白名单：
 // 实现里每新增一个图标都不该让整屏在 render 阶段抛「No "Xxx" export is defined on the mock」。
 vi.mock('lucide-react-native', async () => {
@@ -52,13 +56,20 @@ vi.mock('react-native', async (importOriginal) => {
       p.children as never,
     )
   return {
-
-    ...actual,    useColorScheme: () => 'light',
+    ...actual,
+    useColorScheme: () => 'light',
     View,
     Text,
     Pressable,
     TouchableOpacity: Pressable,
-    ScrollView: (p: Record<string, unknown>) => createElement('div', {}, p.children as never),
+    ScrollView: (p: Record<string, unknown>) => {
+      if (typeof p.onScroll === 'function') {
+        h.scrollHandlers.push(
+          p.onScroll as (event: { nativeEvent: Record<string, unknown> }) => void,
+        )
+      }
+      return createElement('div', { 'data-testid': 'rn-scroll' }, p.children as never)
+    },
     // PageFrame 需要 FlatList 身份判定;本屏用 ScrollView,空桩即可。
     FlatList: () => null,
     RefreshControl: () => createElement('div', { 'data-testid': 'rn-refresh' }),
@@ -196,6 +207,32 @@ describe('D195 共享通知屏 分区与可撤销归档', () => {
     expect(failedStyle.color).toBe(tk.danger.deepText)
     expect(busyStyle.color).toBe(tk.text.secondary)
     expect(failedStyle.color).not.toBe(busyStyle.color)
+  })
+
+  it('⑨ 列表滚到底部附近自动请求下一页,加载中或没有下一页不触发', () => {
+    const onLoadMore = vi.fn()
+    const r = renderScreen({ hasMore: true, loadingMore: false, onLoadMore })
+    const scrollEvent = {
+      nativeEvent: {
+        layoutMeasurement: { height: 600 },
+        contentOffset: { y: 950 },
+        contentSize: { height: 1400 },
+      },
+    }
+    h.scrollHandlers[h.scrollHandlers.length - 1]?.(scrollEvent)
+    expect(onLoadMore).toHaveBeenCalledTimes(1)
+    r.unmount()
+    renderScreen({ hasMore: true, loadingMore: true, onLoadMore })
+    h.scrollHandlers[h.scrollHandlers.length - 1]?.(scrollEvent)
+    expect(onLoadMore).toHaveBeenCalledTimes(1)
+  })
+
+  it('⑩ 时间线视图点通知正文也能打开详情', () => {
+    const onPressItem = vi.fn()
+    const r = renderScreen({ activeView: 'timeline', onPressItem })
+    fireEvent.click(r.oneOf('系统一'))
+    expect(onPressItem).toHaveBeenCalledTimes(1)
+    expect((onPressItem.mock.calls[0] as [NotificationListItem])[0].id).toBe('n1')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4276,7 +4276,8 @@
       "social": "Social",
       "system": "System"
     },
-    "unreadOnly": "Unread only"
+    "unreadOnly": "Unread only",
+    "allRead": "All caught up"
   },
   "orderDetail": {
     "actionFailed": "Action failed, please try again",

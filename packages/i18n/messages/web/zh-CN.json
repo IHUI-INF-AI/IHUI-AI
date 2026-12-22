@@ -26178,7 +26178,8 @@
       "unavailable": "加载失败",
       "unreadOnly": "只看未读",
       "loadMore": "加载更多",
-      "showingCount": "已显示 {shown} / 共 {total} 条"
+      "showingCount": "已显示 {shown} / 共 {total} 条",
+      "refresh": "刷新"
     },
     "profile": {
       "accountInfo": "账号信息",

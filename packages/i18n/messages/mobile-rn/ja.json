@@ -4276,7 +4276,8 @@
       "social": "ソーシャル",
       "system": "システム"
     },
-    "unreadOnly": "未読のみ"
+    "unreadOnly": "未読のみ",
+    "allRead": "すべて既読"
   },
   "orderDetail": {
     "actionFailed": "操作に失敗しました。もう一度お試しください",

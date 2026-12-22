@@ -4276,7 +4276,8 @@
       "social": "互動",
       "system": "系統"
     },
-    "unreadOnly": "只看未讀"
+    "unreadOnly": "只看未讀",
+    "allRead": "全部已讀"
   },
   "orderDetail": {
     "actionFailed": "操作失敗，請重試",
