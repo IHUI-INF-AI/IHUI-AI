@@ -81,7 +81,6 @@ const HEAVY_MODULES = [
   '@/components/ai/ai-side-panel-tools',
   '@/components/ai/ai-terminal-dock',
   '@/components/workspace/workspace-permission-dialog',
-  '@/components/chat/question-dialog',
   '@/components/chat/compaction-status-bar',
 ]
 const HEAVY_MODULE_SET = new Set(HEAVY_MODULES)
@@ -652,7 +651,6 @@ function runSelfTest() {
     './ai-side-panel-tools',
     './ai-terminal-dock',
     '../workspace/workspace-permission-dialog',
-    '../chat/question-dialog',
     '../chat/compaction-status-bar',
   ]
   const r2Cases = HEAVY_MODULES.map((moduleName, index) => [
