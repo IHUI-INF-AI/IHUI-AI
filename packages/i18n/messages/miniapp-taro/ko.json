@@ -8114,7 +8114,20 @@
     },
     "model3d": "3D 모델",
     "structureList": "구조 목록",
-    "fasciaSummary": "근막 사슬 {lines}개 · 근막/힘줄/인대/건막/지지대 {structures}개"
+    "fasciaSummary": "근막 사슬 {lines}개 · 근막/힘줄/인대/건막/지지대 {structures}개",
+    "layer": {
+      "skeletal": "골격",
+      "muscular": "근육",
+      "vascular": "혈관",
+      "nervous": "신경",
+      "lymphatic": "림프",
+      "organs": "내장",
+      "rotateHint": "드래그하여 회전 · 탭하여 선택",
+      "autoRotate": "자동 회전",
+      "stopRotate": "회전 중지",
+      "reset": "초기화",
+      "selected": "선택됨: {name}"
+    }
   },
   "topupSuccess": {
     "title": "충전 결과",

@@ -261,7 +261,7 @@ export async function recordOfficialApi(
   })
 }
 
-export interface OfficialApiCapture {
+interface OfficialApiCapture {
   stop: () => Promise<void>
 }
 

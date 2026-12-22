@@ -5,7 +5,7 @@
 // 类型声明:bin/ihui-lowmem.mjs 是直发 bin,不参与 tsc 编译;测试与调用方按此取形。
 export const LOW_MEMORY_NODE_FLAGS: string[]
 
-export interface LowMemorySpawnResult {
+interface LowMemorySpawnResult {
   status?: number | null
   error?: Error
 }

@@ -17,7 +17,7 @@ import { createClientId } from '@/lib/client-id';
 
 export type MasterAuditTone = 'default' | 'danger' | 'success'
 
-export interface MasterAuditEntry {
+interface MasterAuditEntry {
   id: string
   /** 毫秒时间戳，展示时按本地时区格式化。 */
   at: number

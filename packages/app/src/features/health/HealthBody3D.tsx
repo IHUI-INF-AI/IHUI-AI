@@ -30,6 +30,7 @@ import {
 import type { HealthStyles } from './health-styles'
 
 interface HealthBody3DProps {
+  t: (key: string, values?: Record<string, string | number>) => string
   styles: HealthStyles
   selection: AnatomySelection | null
   briefName: string
@@ -190,7 +191,6 @@ function wireRingPath(ring: BodyRing, yaw: number, pitch: number, mirror = false
 const ORGAN_NODES: Array<{
   key: string
   id: string
-  zh: string
   p: Vec3
   r: number
   color: string
@@ -198,7 +198,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'cerebrum',
     id: 'cerebrum',
-    zh: '大脑',
     p: [0, 1.64, 0.01],
     r: 0.055,
     color: ANATOMY_ORGAN_COLOR.cerebrum,
@@ -206,7 +205,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'cerebellum',
     id: 'cerebellum',
-    zh: '小脑',
     p: [0, 1.57, -0.055],
     r: 0.03,
     color: ANATOMY_ORGAN_COLOR.cerebellum,
@@ -214,7 +212,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'brainstem',
     id: 'brainstem',
-    zh: '脑干',
     p: [0, 1.5, -0.03],
     r: 0.018,
     color: ANATOMY_ORGAN_COLOR.brainstem,
@@ -222,7 +219,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'trachea',
     id: 'trachea',
-    zh: '气管',
     p: [0, 1.4, 0.035],
     r: 0.014,
     color: ANATOMY_ORGAN_COLOR.trachea,
@@ -230,7 +226,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'heart',
     id: 'heart',
-    zh: '心脏',
     p: [0.03, 1.26, 0.035],
     r: 0.05,
     color: ANATOMY_ORGAN_COLOR.heart,
@@ -238,7 +233,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'lung-l',
     id: 'lungs',
-    zh: '肺（左）',
     p: [-0.085, 1.29, 0.01],
     r: 0.065,
     color: ANATOMY_ORGAN_COLOR.lung,
@@ -246,7 +240,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'lung-r',
     id: 'lungs',
-    zh: '肺（右）',
     p: [0.085, 1.29, 0.01],
     r: 0.065,
     color: ANATOMY_ORGAN_COLOR.lung,
@@ -254,7 +247,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'oesophagus',
     id: 'oesophagus',
-    zh: '食管',
     p: [0.008, 1.34, -0.025],
     r: 0.012,
     color: ANATOMY_ORGAN_COLOR.oesophagus,
@@ -262,7 +254,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'liver',
     id: 'liver',
-    zh: '肝脏',
     p: [0.065, 1.16, 0.05],
     r: 0.062,
     color: ANATOMY_ORGAN_COLOR.liver,
@@ -270,7 +261,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'gallbladder',
     id: 'gallbladder',
-    zh: '胆囊',
     p: [0.05, 1.1, 0.07],
     r: 0.022,
     color: ANATOMY_ORGAN_COLOR.gallbladder,
@@ -278,7 +268,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'stomach',
     id: 'stomach',
-    zh: '胃',
     p: [-0.055, 1.13, 0.055],
     r: 0.055,
     color: ANATOMY_ORGAN_COLOR.stomach,
@@ -286,7 +275,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'spleen',
     id: 'spleen',
-    zh: '脾脏',
     p: [-0.1, 1.2, -0.02],
     r: 0.032,
     color: ANATOMY_ORGAN_COLOR.spleen,
@@ -294,7 +282,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'pancreas',
     id: 'pancreas',
-    zh: '胰腺',
     p: [0, 1.09, -0.005],
     r: 0.028,
     color: ANATOMY_ORGAN_COLOR.pancreas,
@@ -302,7 +289,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'kidney-l',
     id: 'kidneys',
-    zh: '肾（左）',
     p: [-0.075, 1.04, -0.05],
     r: 0.032,
     color: ANATOMY_ORGAN_COLOR.kidney,
@@ -310,7 +296,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'kidney-r',
     id: 'kidneys',
-    zh: '肾（右）',
     p: [0.075, 1.04, -0.05],
     r: 0.032,
     color: ANATOMY_ORGAN_COLOR.kidney,
@@ -318,7 +303,6 @@ const ORGAN_NODES: Array<{
   {
     key: 'bladder',
     id: 'bladder',
-    zh: '膀胱',
     p: [0, 0.92, 0.05],
     r: 0.032,
     color: ANATOMY_ORGAN_COLOR.bladder,
@@ -345,7 +329,7 @@ function ellipsePoints(y: number, cx: number, rx: number, rz: number, segments =
 interface SchematicLayer {
   key: string
   id: string
-  label: string
+  labelKey: string
   color: string
   width: number
   paths: Vec3[][]
@@ -356,7 +340,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
   {
     key: 'skeletal',
     id: 'skeletal',
-    label: '骨骼',
+    labelKey: 'health.layer.skeletal',
     color: ANATOMY_SCHEMATIC_COLOR.skeletal,
     width: 3,
     paths: [
@@ -420,7 +404,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
   {
     key: 'muscular',
     id: 'muscular',
-    label: '肌肉',
+    labelKey: 'health.layer.muscular',
     color: ANATOMY_SCHEMATIC_COLOR.muscular,
     width: 6,
     paths: [
@@ -479,7 +463,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
   {
     key: 'arterial',
     id: 'cardiovascular',
-    label: '血管',
+    labelKey: 'health.layer.vascular',
     color: ANATOMY_SCHEMATIC_COLOR.arterial,
     width: 3,
     paths: [
@@ -525,7 +509,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
   {
     key: 'nervous',
     id: 'nervous',
-    label: '神经',
+    labelKey: 'health.layer.nervous',
     color: ANATOMY_SCHEMATIC_COLOR.nervous,
     width: 2,
     paths: [
@@ -567,7 +551,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
   {
     key: 'lymphatic',
     id: 'lymphatic',
-    label: '淋巴',
+    labelKey: 'health.layer.lymphatic',
     color: ANATOMY_SCHEMATIC_COLOR.lymphatic,
     width: 2,
     paths: [
@@ -644,7 +628,7 @@ const local = StyleSheet.create({
   },
 })
 
-export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthBody3DProps) {
+export function HealthBody3D({ t, styles, selection, briefName, onSelect }: HealthBody3DProps) {
   const [rotation, setRotation] = useState({ yaw: 0.14, pitch: 0.04 })
   const rotationRef = useRef(rotation)
   const startRef = useRef(rotation)
@@ -718,19 +702,19 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
     <View style={{ gap: rnSpacing.sm }}>
       <View style={styles.wrap}>
         <OptionChip
-          label="经络"
+          label={t('health.category.meridians')}
           selected={showMeridians}
           onPress={() => setShowMeridians((v) => !v)}
           variant="soft"
         />
         <OptionChip
-          label="筋膜与筋骨"
+          label={t('health.category.fascia')}
           selected={showFascia}
           onPress={() => setShowFascia((v) => !v)}
           variant="soft"
         />
         <OptionChip
-          label="内脏"
+          label={t('health.layer.organs')}
           selected={showOrgans}
           onPress={() => setShowOrgans((v) => !v)}
           variant="soft"
@@ -738,7 +722,7 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
         {SCHEMATIC_LAYERS.map((layer) => (
           <OptionChip
             key={layer.key}
-            label={layer.label}
+            label={t(layer.labelKey)}
             selected={Boolean(schematics[layer.key])}
             onPress={() => setSchematics((prev) => ({ ...prev, [layer.key]: !prev[layer.key] }))}
             variant="soft"
@@ -748,16 +732,16 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
 
       <View style={local.board} {...panResponder.panHandlers}>
         <View style={local.boardHeader}>
-          <Text style={[styles.muted, local.hint]}>拖动旋转 · 点选</Text>
+          <Text style={[styles.muted, local.hint]}>{t('health.layer.rotateHint')}</Text>
           <View style={styles.wrap}>
             <OptionChip
-              label={autoRotate ? '停止旋转' : '自动旋转'}
+              label={autoRotate ? t('health.layer.stopRotate') : t('health.layer.autoRotate')}
               selected={autoRotate}
               onPress={() => setAutoRotate((v) => !v)}
               variant="soft"
             />
             <OptionChip
-              label="重置"
+              label={t('health.layer.reset')}
               onPress={() => {
                 setAutoRotate(false)
                 applyRotation({ yaw: 0.14, pitch: 0.04 })
@@ -928,7 +912,7 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
       </View>
 
       {briefName ? (
-        <Text style={[styles.bodyText, local.selected]}>{`已选：${briefName}`}</Text>
+        <Text style={[styles.bodyText, local.selected]}>{t('health.layer.selected', { name: briefName })}</Text>
       ) : null}
     </View>
   )

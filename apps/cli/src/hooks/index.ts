@@ -912,7 +912,7 @@ function sha256(text: string): string {
  * computeHookContentDigests 的两级说明),但"凭空多出一条钩子"必须让整批重确认 ——
  * 用户当初批准的是那份清单,清单变长不在授权范围内。
  */
-export function digestOfHooksBundle(surface: unknown): string {
+function digestOfHooksBundle(surface: unknown): string {
   return DIGEST_PREFIX + sha256(canonicalizeArgs(surface ?? {}));
 }
 

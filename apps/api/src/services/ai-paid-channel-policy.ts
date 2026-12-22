@@ -17,12 +17,12 @@ import { isFreeProviderModel } from './free-provider-prefixes.js'
 
 export const AI_PAID_CHANNEL_POLICY_KEY = 'ai_paid_channel_policy'
 
-export interface PaidChannelAllowEntry {
+interface PaidChannelAllowEntry {
   providerCode: string
   modelId: string
 }
 
-export interface PaidChannelPolicy {
+interface PaidChannelPolicy {
   allowPaidChannels: boolean
   allowedModels: PaidChannelAllowEntry[]
   note: string

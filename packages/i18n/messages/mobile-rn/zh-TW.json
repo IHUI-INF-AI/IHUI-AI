@@ -3874,6 +3874,20 @@
     "viewAllBenefits": "查看全部權益",
     "success": {
       "notPaid": "訂單未支付,未記錄會員"
+    },
+    "feature": {
+      "aiCopywriting": "AI營銷文案",
+      "aiCopywritingDesc": "智能生成各類營銷文案",
+      "aiDesign": "AI智能設計",
+      "aiDesignDesc": "智能生成圖片和設計",
+      "aiVideo": "AI視頻製作",
+      "aiVideoDesc": "智能生成視頻內容",
+      "aiLive": "AI直播助手",
+      "aiLiveDesc": "智能直播輔助工具",
+      "aiAnalysis": "AI資料分析",
+      "aiAnalysisDesc": "智慧分析各類資料報表",
+      "aiChat": "AI智慧對話",
+      "aiChatDesc": "智慧助手解答各類問題"
     }
   },
   "vipBenefit": {
@@ -10217,7 +10231,20 @@
     },
     "model3d": "3D 模型",
     "structureList": "結構列表",
-    "fasciaSummary": "筋膜鏈 {lines} 條 · 筋膜/肌腱/韌帶/腱膜/支持帶 {structures} 個"
+    "fasciaSummary": "筋膜鏈 {lines} 條 · 筋膜/肌腱/韌帶/腱膜/支持帶 {structures} 個",
+    "layer": {
+      "skeletal": "骨骼",
+      "muscular": "肌肉",
+      "vascular": "血管",
+      "nervous": "神經",
+      "lymphatic": "淋巴",
+      "organs": "內臟",
+      "rotateHint": "拖動旋轉 · 點選",
+      "autoRotate": "自動旋轉",
+      "stopRotate": "停止旋轉",
+      "reset": "重置",
+      "selected": "已選：{name}"
+    }
   },
   "topupSuccess": {
     "title": "儲值結果",

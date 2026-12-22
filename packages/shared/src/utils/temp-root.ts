@@ -94,7 +94,7 @@ function loadNodeFs(): NodeFsLike {
  * 仓根推导：用 import.meta.url 自身位置推导（禁 process.cwd()，共享工作区 cwd 不可靠，
  * AGENTS §15b 铁律）。
  */
-export function getRuntimeTempRoot(): string {
+function getRuntimeTempRoot(): string {
   const repoRoot = repoRootFromMetaUrl(import.meta.url)
   return `${repoRoot}${separatorOf(repoRoot)}${['.DevEnv', 'tmp'].join(separatorOf(repoRoot))}`
 }

@@ -8114,7 +8114,20 @@
     },
     "model3d": "3D 模型",
     "structureList": "結構列表",
-    "fasciaSummary": "筋膜鏈 {lines} 條 · 筋膜/肌腱/韌帶/腱膜/支持帶 {structures} 個"
+    "fasciaSummary": "筋膜鏈 {lines} 條 · 筋膜/肌腱/韌帶/腱膜/支持帶 {structures} 個",
+    "layer": {
+      "skeletal": "骨骼",
+      "muscular": "肌肉",
+      "vascular": "血管",
+      "nervous": "神經",
+      "lymphatic": "淋巴",
+      "organs": "內臟",
+      "rotateHint": "拖動旋轉 · 點選",
+      "autoRotate": "自動旋轉",
+      "stopRotate": "停止旋轉",
+      "reset": "重置",
+      "selected": "已選：{name}"
+    }
   },
   "topupSuccess": {
     "title": "儲值結果",
