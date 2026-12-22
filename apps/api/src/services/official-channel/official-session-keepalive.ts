@@ -645,8 +645,9 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
         durationMs: Date.now() - startedAt,
       }
     }
-    const onLoginPage = /personLogin|\/login(?:[/?#]|$)/i.test(info.url)
-    if (!textLoggedIn && onLoginPage) {
+    // 探活通过但页面仍显示未登录(重启/过期后 SPA 不会自己刷新):无论停在哪个人社页,
+    // 都用号池会话重新进入一次,避免后台票据有效而用户眼前还是“登录”入口。
+    if (!textLoggedIn) {
       const restored = await restoreLatestOfficialSession(
         'hrss',
         session,
