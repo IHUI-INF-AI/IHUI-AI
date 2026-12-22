@@ -318,6 +318,36 @@ function appendPublicFontCss(raw, contentType, url) {
   return Buffer.from(css + '\n/* IHUI_PUBLIC_FONT_FACE_V1 */\n' + publicFontManifest.style + '\n', 'utf8')
 }
 
+// fast.aizhs.top 直连入口的 REST/SSE/WS 已全部强制同源，上游模板自带的 api.aizhs.top
+// preconnect/dns-prefetch 只会白开一条 TLS 连接并抢首屏带宽，边缘在返回前摘掉。
+function isFastDirectHeaders(headers) {
+  return requestHost({ headers }) === 'fast.aizhs.top'
+}
+
+function stripApiOriginHintsHtml(raw) {
+  if (!raw) return raw
+  const isBuf = Buffer.isBuffer(raw)
+  const html = isBuf ? raw.toString('utf8') : String(raw)
+  if (!html.includes('api.aizhs.top')) return raw
+  const out = html.replace(/<link\b[^>]*>/gi, (tag) => {
+    const rel = /\brel=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag)
+    const href = /\bhref=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag)
+    const relVal = String(rel?.[1] ?? rel?.[2] ?? rel?.[3] ?? '').trim().toLowerCase()
+    const hrefVal = String(href?.[1] ?? href?.[2] ?? href?.[3] ?? '').trim()
+    if ((relVal === 'preconnect' || relVal === 'dns-prefetch') && /^https:\/\/api\.aizhs\.top\/?$/i.test(hrefVal)) return ''
+    return tag
+  })
+  if (out === html) return raw
+  return isBuf ? Buffer.from(out, 'utf8') : out
+}
+
+function stripApiOriginHintsLinkHeader(link) {
+  if (!link) return link
+  const parts = String(link).split(/,\s*(?=<)/)
+  const kept = parts.filter((part) => !/^<https:\/\/api\.aizhs\.top\/?>;\s*rel=(?:preconnect|dns-prefetch)\b/i.test(part.trim()))
+  return kept.length === parts.length ? link : kept.join(', ')
+}
+
 function servePublicFont(req, res, started) {
   const pathname = String(req.url || '').split('?')[0]
   const raw = publicFontCache.get(pathname)
@@ -917,6 +947,10 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
             if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
             appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
             retargetFlightLinkHeader(outHeaders, body.toString('utf8'))
+            if (isFastDirectHeaders(req.headers)) {
+              body = stripApiOriginHintsHtml(body)
+              if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
+            }
           }
           delete outHeaders.etag
           delete outHeaders['content-length']
@@ -3231,6 +3265,10 @@ function requestLoginEntry(url, headers) {
               .join(', ')
           }
           if (raw) rewriteXiaofangPreloadLinkHeader(outHeaders)
+          if (isFastDirectHeaders(headers)) {
+            raw = stripApiOriginHintsHtml(raw)
+            if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
+          }
           delete outHeaders['date']
           delete outHeaders['etag']
           delete outHeaders['transfer-encoding']
