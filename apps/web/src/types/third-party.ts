@@ -113,14 +113,6 @@ interface RevocationResponse {
   error_description?: string
 }
 
-// Google One Tap 状态枚举（用 const 对象 + 联合类型，兼容 isolatedModules）
-const GoogleOneTapStatus = {
-  NOT_DISPLAYED: 'not_displayed',
-  SKIPPED: 'skipped',
-  DISMISSED: 'dismissed',
-} as const
-type GoogleOneTapStatus = (typeof GoogleOneTapStatus)[keyof typeof GoogleOneTapStatus]
-
 const GoogleOneTapSkipReason = {
   AUTO_CANCEL: 'auto_cancel',
   USER_CANCEL: 'user_cancel',
