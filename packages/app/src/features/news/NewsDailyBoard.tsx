@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -117,6 +117,8 @@ export function NewsDailyBoard({
   const [period, setPeriod] = useState<string | undefined>(undefined)
   const [copied, setCopied] = useState(false)
   const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({})
+  const scrollRef = useRef<ScrollView>(null)
+  const sectionOffsets = useRef<Record<number, number>>({})
   const { data, isLoading, error } = useNewsReport(kind, period)
   const report = data.report
   const archive = data.archive ?? []
@@ -165,6 +167,10 @@ export function NewsDailyBoard({
     )
   }
 
+  const scrollToSection = (index: number) => {
+    scrollRef.current?.scrollTo({ y: sectionOffsets.current[index] ?? 0, animated: true })
+  }
+
   const handleCopy = async () => {
     if (!report || !onCopyReport) return
     const ok = await onCopyReport(newsReportToMarkdown(report))
@@ -174,7 +180,7 @@ export function NewsDailyBoard({
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
       {header}
       <View style={styles.kindTabs}>
         {KINDS.map((item) => {
@@ -304,6 +310,33 @@ export function NewsDailyBoard({
               <Text style={styles.paragraph}>{report.leadParagraph || report.overview}</Text>
             ) : null}
           </View>
+          {report.sections.length > 1 ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{t('newsDesk.tocTitle')}</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.tocRow}
+              >
+                {report.sections.map((section, sIdx) => (
+                  <Tappable
+                    key={`toc-${sIdx}-${section.label}`}
+                    accessibilityRole="button"
+                    onPress={() => scrollToSection(sIdx)}
+                    style={styles.tocChip}
+                  >
+                    <Text style={styles.tocIndex}>{String(sIdx + 1).padStart(2, '0')}</Text>
+                    <Text style={styles.tocLabel} numberOfLines={1}>
+                      {section.label}
+                    </Text>
+                    <Text style={styles.tocCount}>
+                      {t('newsDesk.sectionItems', { count: section.items.length })}
+                    </Text>
+                  </Tappable>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
           {report.overview && report.overview !== report.leadParagraph ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{t('newsDesk.overview')}</Text>
@@ -319,7 +352,13 @@ export function NewsDailyBoard({
             </View>
           ) : null}
           {report.sections.map((section, sIdx) => (
-            <View key={`s-${sIdx}-${section.label}`} style={styles.section}>
+            <View
+              key={`s-${sIdx}-${section.label}`}
+              style={styles.section}
+              onLayout={(event) => {
+                sectionOffsets.current[sIdx] = event.nativeEvent.layout.y
+              }}
+            >
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionNumber}>{String(sIdx + 1).padStart(2, '0')}</Text>
                 <Text style={styles.sectionTitle}>{section.label}</Text>
@@ -558,6 +597,39 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
+    },
+    tocRow: {
+      flexDirection: 'row',
+      gap: rnSpacing.xs,
+      paddingVertical: rnSpacing['2xs'],
+    },
+    tocChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadiusFor.chip,
+      backgroundColor: tk.surface.muted,
+    },
+    tocIndex: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+      fontVariant: ['tabular-nums'],
+    },
+    tocLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
+    tocCount: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+      fontVariant: ['tabular-nums'],
     },
     sectionHeader: {
       flexDirection: 'row',

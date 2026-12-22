@@ -11551,7 +11551,8 @@
       "readTime": "About {count} min read",
       "firstPartyCount": "{count} first-party releases",
       "firstPartyBadge": "First-party",
-      "sectionItems": "{count} items"
+      "sectionItems": "{count} items",
+      "tocTitle": "In this issue"
     },
     "newsEngine": {
       "title": "Source Radar",
@@ -35976,7 +35977,8 @@
     "readMinutes": "About {count} min read",
     "firstPartyCount": "{count} first-party releases",
     "firstPartyBadge": "First-party",
-    "sectionItems": "{count} items"
+    "sectionItems": "{count} items",
+    "tocTitle": "In this issue"
   },
   "supportNewTicketForm": {
     "errTitleMin": "Title must be at least 2 characters",

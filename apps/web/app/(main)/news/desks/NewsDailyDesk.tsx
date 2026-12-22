@@ -296,6 +296,37 @@ export function NewsDailyDesk({
                 )}
               </header>
 
+              {report.sections.length > 1 && (
+                <nav
+                  className="rounded-2xl bg-card p-4 shadow-elevation-sm"
+                  aria-label={t('newsDaily.tocTitle')}
+                >
+                  <div className="text-caption font-semibold text-muted-foreground">
+                    {t('newsDaily.tocTitle')}
+                  </div>
+                  <ol className="mt-2 grid gap-1 sm:grid-cols-2">
+                    {report.sections.map((section, sectionIndex) => (
+                      <li key={`toc-${sectionIndex}-${section.label}`}>
+                        <a
+                          href={`#daily-section-${sectionIndex + 1}`}
+                          className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-body-sm transition-colors hover:bg-accent"
+                        >
+                          <span className="text-caption font-semibold tabular-nums text-muted-foreground/70">
+                            {String(sectionIndex + 1).padStart(2, '0')}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                            {section.label}
+                          </span>
+                          <span className="text-caption tabular-nums text-muted-foreground">
+                            {t('newsDaily.sectionItems', { count: section.items.length })}
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              )}
+
               {report.overview && (
                 <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
                   <h2 className="mb-3 text-title font-semibold tracking-tight">
@@ -308,7 +339,8 @@ export function NewsDailyDesk({
               {report.sections.map((section, sectionIndex) => (
                 <section
                   key={section.label}
-                  className="rounded-2xl bg-card p-5 shadow-elevation-sm"
+                  id={`daily-section-${sectionIndex + 1}`}
+                  className="scroll-mt-4 rounded-2xl bg-card p-5 shadow-elevation-sm"
                 >
                   <div className="flex items-baseline gap-2">
                     <span className="text-caption font-semibold tabular-nums text-muted-foreground/70">

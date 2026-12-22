@@ -105,6 +105,18 @@ vi.mock('@ihui/shared/hooks/use-news-intelligence', () => ({
                 },
               ],
             },
+            {
+              label: '观点',
+              items: [
+                {
+                  id: 'item-4',
+                  title: '观点报道',
+                  summary: '摘要',
+                  source: { name: 'IT之家' },
+                  links: { aihot: 'https://aihot.news/items/item-4' },
+                },
+              ],
+            },
           ],
           flashes: [],
         },
@@ -154,10 +166,15 @@ describe('NewsDailyDesk 往期归档与原文外链', () => {
   it('展示阅读时长、章节序号、栏目条数、一手发布与可点击的今日看点', () => {
     render(<NewsDailyDesk initialKind="daily" />)
     expect(screen.getByText('约 1 分钟读完')).toBeTruthy()
-    expect(screen.getByText('01')).toBeTruthy()
-    expect(screen.getByText('3 件')).toBeTruthy()
+    expect(screen.getAllByText('01').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('3 件').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText('1 件一手发布')).toBeTruthy()
     expect(screen.getByText('一手')).toBeTruthy()
+    expect(screen.getByText('本期版面')).toBeTruthy()
+    const industryToc = screen.getByRole('link', { name: /行业动态/ })
+    expect(industryToc.getAttribute('href')).toBe('#daily-section-1')
+    const opinionToc = screen.getByRole('link', { name: /观点/ })
+    expect(opinionToc.getAttribute('href')).toBe('#daily-section-2')
     const highlight = screen.getByRole('link', { name: '今日看点报道' })
     expect(highlight.getAttribute('href')).toBe('https://www.ithome.com/1/044/706.htm')
     expect(screen.queryByRole('link', { name: '聚合站看点' })).toBeNull()
