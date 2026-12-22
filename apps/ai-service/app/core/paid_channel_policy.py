@@ -307,6 +307,38 @@ def paid_consent_scope(token: str | None, owner_uuid: str | None) -> Iterator[No
         _PAID_CONSENT_CTX.reset(reset)
 
 
+class PaidConsentContextMiddleware:
+    """纯 ASGI 中间件：把请求头的单次同意票绑定到本次请求的异步上下文。
+
+    注册顺序需位于 JWTAuthMiddleware 内侧（先注册本中间件，再注册 JWT），
+    这样进入本中间件时 ``scope["state"]["user_id"]`` 已被鉴权中间件写入，
+    可校验短票主体；纯 ASGI 形态不会包一层 BaseHTTPMiddleware，避免干扰 SSE 流。
+    """
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+        headers = {
+            key.decode("latin-1").lower(): value.decode("latin-1")
+            for key, value in scope.get("headers") or []
+        }
+        token = headers.get("x-ihui-paid-consent")
+        state = scope.get("state") or {}
+        uid = state.get("user_id")
+        if str(uid) == "system-worker":
+            from .config import settings
+
+            owner = getattr(settings, "system_owner_uuid", None)
+        else:
+            owner = str(uid) if uid else None
+        with paid_consent_scope(token, owner):
+            await self.app(scope, receive, send)
+
+
 def is_model_in_consent(provider_code: str, model: str) -> bool:
     """当前请求上下文里的单次同意票是否覆盖该 provider + model。"""
     allowed = _PAID_CONSENT_CTX.get()

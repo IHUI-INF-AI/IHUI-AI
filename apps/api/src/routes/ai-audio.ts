@@ -31,6 +31,7 @@ import {
 } from '../services/media-billing.js'
 import {
   assertPaidChannelRequestAllowed,
+  isPaidChannelRequestAllowed,
   PaidChannelNotAuthorizedError,
   paidChannelDeniedResponse,
 } from '../services/ai-paid-channel-policy.js'
@@ -683,9 +684,15 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
     const parsed = chatBody.safeParse(request.body)
     const body = parsed.success ? parsed.data : {}
     let userText = body?.text
+    const chatModel = body?.model ?? 'qwen-turbo'
 
-    // 1) 音频输入先做 ASR
+    // 1) 音频输入先做 ASR（平台 DashScope Key 属付费通道，先过管理员授权门）
     if (!userText && (body?.audio_base64 || body?.audio_url)) {
+      if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'paraformer-v2'))) {
+        return reply
+          .status(403)
+          .send(paidChannelDeniedResponse('dashscope', 'paraformer-v2'))
+      }
       const audioRef = body.audio_url ?? `data:audio/wav;base64,${body.audio_base64}`
       const lang = body?.language?.split('-')[0]
       const asrPayload = {
@@ -733,10 +740,13 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       return
     }
 
-    // 2) AI 对话
+    // 2) AI 对话（DashScope 文本模型同样受付费通道授权门约束）
+    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', chatModel))) {
+      return reply.status(403).send(paidChannelDeniedResponse('dashscope', chatModel))
+    }
     const systemMsg = body?.system_prompt ?? '你是一个智能助手,请简洁明了地回答用户的问题.'
     const chatPayload = {
-      model: body?.model ?? 'qwen-turbo',
+      model: chatModel,
       input: {
         messages: [
           { role: 'system', content: systemMsg },
@@ -796,6 +806,9 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
   // ==========================================================================
   server.get('/audio/download', async (request, reply) => {
     if (!requireDsKey(reply)) return
+    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'cosyvoice-v2'))) {
+      return reply.status(403).send(paidChannelDeniedResponse('dashscope', 'cosyvoice-v2'))
+    }
     const { task_id } = taskIdQuery.parse(request.query)
     if (!task_id) {
       reply.status(400).send(error(400, '请提供 task_id'))
@@ -898,6 +911,9 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
     const audioBase64 = buf.toString('base64')
     const { model: qsModel, language } = modelLanguageQuery.parse(request.query)
     const model = qsModel ?? 'paraformer-v2'
+    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', model))) {
+      return reply.status(403).send(paidChannelDeniedResponse('dashscope', model))
+    }
 
     const audioRef = `data:audio/wav;base64,${audioBase64}`
     const parameters: Record<string, unknown> = { sample_rate: 16000 }
@@ -976,6 +992,11 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
   }
   server.post('/speaker/register', { bodyLimit: 34 * 1024 * 1024 }, async (request, reply) => {
     if (!requireDsKey(reply)) return
+    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'speaker-recognition'))) {
+      return reply
+        .status(403)
+        .send(paidChannelDeniedResponse('dashscope', 'speaker-recognition'))
+    }
     if (!(await ensureMediaPointsBalance(request, reply, 'speaker-recognition', 'voiceprint', 1)))
       return
     const parsed = cloneBody.safeParse(request.body)
@@ -1047,6 +1068,11 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
   // 使 zod 校验先于 Fastify 413 生效。
   server.post('/speaker/compare', { bodyLimit: 34 * 1024 * 1024 }, async (request, reply) => {
     if (!requireDsKey(reply)) return
+    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'speaker-recognition'))) {
+      return reply
+        .status(403)
+        .send(paidChannelDeniedResponse('dashscope', 'speaker-recognition'))
+    }
     if (!(await ensureMediaPointsBalance(request, reply, 'speaker-recognition', 'voiceprint', 1)))
       return
     const parsed = cloneBody.safeParse(request.body)
@@ -1106,6 +1132,11 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
   // 9. GET /speaker/list — 声纹组列表
   server.get('/speaker/list', async (request, reply) => {
     if (!requireDsKey(reply)) return
+    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'speaker-recognition'))) {
+      return reply
+        .status(403)
+        .send(paidChannelDeniedResponse('dashscope', 'speaker-recognition'))
+    }
     try {
       const resp = await fetchWithTimeout(
         `${DS_SPEAKER_URL}?action=list`,
@@ -1144,6 +1175,11 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
   // 10. DELETE /speaker/:voiceId — 删除声纹
   server.delete('/speaker/:voiceId', async (request, reply) => {
     if (!requireDsKey(reply)) return
+    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'speaker-recognition'))) {
+      return reply
+        .status(403)
+        .send(paidChannelDeniedResponse('dashscope', 'speaker-recognition'))
+    }
     const { voiceId } = voiceIdParam.parse(request.params)
     if (!voiceId) {
       reply.status(400).send(error(400, '请提供 voiceId'))

@@ -30,6 +30,10 @@ import { requireApiKeyAuth, requireApiKeyQuota } from '../plugins/api-key-auth.j
 import { requireCapabilityRules } from '../utils/capability-guard.js'
 import { success, error } from '../utils/response.js'
 import { recordCall } from '../services/relay-billing-service.js'
+import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+} from '../services/ai-paid-channel-policy.js'
 
 // =============================================================================
 // 常量
@@ -304,6 +308,24 @@ const midjourneyRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request, reply) => {
     if (request.method !== 'POST') return
     return quotaGate.call(server, request, reply)
+  })
+  // 平台 Midjourney-Proxy 属于外部付费出站，提交类动作必须先过管理员授权门。
+  server.addHook('preHandler', async (request, reply) => {
+    if (request.method !== 'POST') return
+    const body =
+      request.body && typeof request.body === 'object'
+        ? (request.body as Record<string, unknown>)
+        : {}
+    const explicitModel = typeof body.model === 'string' ? body.model.trim() : ''
+    const modelId = explicitModel || 'midjourney'
+    const allowed = await isPaidChannelRequestAllowed(
+      { userId: request.apiKey?.userId, headers: request.headers },
+      'midjourney',
+      modelId,
+    )
+    if (!allowed) {
+      return reply.status(403).send(paidChannelDeniedResponse('midjourney', modelId))
+    }
   })
 
   // ===== 1. POST /v1/midjourney/imagine — 文生图提交 =====

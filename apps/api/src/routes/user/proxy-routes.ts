@@ -10,6 +10,11 @@ import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { success, error } from '../../utils/response.js'
 import { ensurePointsBalance, chargePointsForCall } from '../ai-vendors/proxy-llm.js'
 import { recordUsage } from '../ai-vendors/_shared.js'
+import {
+  assertPaidChannelRequestAllowed,
+  PaidChannelNotAuthorizedError,
+  paidChannelDeniedResponse,
+} from '../../services/ai-paid-channel-policy.js'
 
 const VENDOR_BASES: Record<string, { base: string; keyEnv: string; name: string }> = {
   openrouter: {
@@ -59,7 +64,17 @@ async function proxyChatCompletion(
 const proxyRoutes: FastifyPluginAsync = async (server) => {
   server.post('/openrouter-proxy/chat/completions', async (request, reply) => {
     const body = (request.body as Record<string, unknown> | null) ?? {}
-    const model = typeof body.model === 'string' ? body.model : ''
+    const model = typeof body.model === 'string' ? body.model.trim() : ''
+    try {
+      await assertPaidChannelRequestAllowed(request, 'openrouter', model || 'openrouter')
+    } catch (err) {
+      if (err instanceof PaidChannelNotAuthorizedError) {
+        return reply
+          .status(403)
+          .send(paidChannelDeniedResponse('openrouter', model || 'openrouter', err.message))
+      }
+      throw err
+    }
     // F-93:此前直接拿平台 OpenRouter Key 透传,无余额闸、无结算、无超时。
     if (!(await ensurePointsBalance(request, reply, model))) return
     const data = await proxyChatCompletion('openrouter', body, reply)

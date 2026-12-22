@@ -37,6 +37,7 @@ import {
 // P0-20b 参数覆盖系统转发层集成(2026-08-01 立):转发前应用 applyParamOps
 import { applyParamOpsToBody } from '../services/relay-param-ops-config.js'
 import { error } from '../utils/response.js'
+import { paidChannelDeniedResponse } from '../services/ai-paid-channel-policy.js'
 // /v1 网关专用:ai-service 调用注入系统 access token(2026-09-13 修 jwt_auth 401)
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 // 格②(2026-09-26):耗时一律走单调钟出口,落库形态经唯一适配器投影
@@ -400,6 +401,19 @@ async function streamAnthropicMessages(
         headers: {
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
+          ...(
+            (Array.isArray(request.headers['x-ihui-paid-consent'])
+              ? request.headers['x-ihui-paid-consent'][0]
+              : request.headers['x-ihui-paid-consent'])
+              ? {
+                  'x-ihui-paid-consent': (
+                    Array.isArray(request.headers['x-ihui-paid-consent'])
+                      ? request.headers['x-ihui-paid-consent'][0]
+                      : request.headers['x-ihui-paid-consent']
+                  ) as string,
+                }
+              : {}
+          ),
         },
         body: JSON.stringify(opts.openaiBody),
         signal: controller.signal,
@@ -410,6 +424,21 @@ async function streamAnthropicMessages(
 
     if (!resp.ok || !resp.body) {
       const errText = await resp.text().catch(() => '')
+      let paidDenied: { providerCode?: string; modelId?: string; message?: string } | null = null
+      if (resp.status === 403) {
+        try {
+          const parsed = JSON.parse(errText) as Record<string, unknown>
+          if (parsed?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+            paidDenied = {
+              providerCode: typeof parsed.providerCode === 'string' ? parsed.providerCode : undefined,
+              modelId: typeof parsed.modelId === 'string' ? parsed.modelId : undefined,
+              message: typeof parsed.message === 'string' ? parsed.message : undefined,
+            }
+          }
+        } catch {
+          /* 非 JSON 错误体按原逻辑处理 */
+        }
+      }
       // F-296:错误只留内部留底供计费/审计,**不得**塞进 content_block_delta
       // (SDK 会把 `[error] upstream 500: {上游 body / request-id}` 当回答落库,并泄露上游内部地址)。
       // 这里只发 Anthropic 协议级 `event: error`,固定文案不含上游原文。
@@ -417,10 +446,15 @@ async function streamAnthropicMessages(
       raw.write(
         serializeAnthropicSSEEvent({
           type: 'error',
-          error: {
-            type: 'api_error',
-            message: 'Upstream service temporarily unavailable',
-          },
+          error: paidDenied
+            ? {
+                type: 'permission_error',
+                message: paidDenied.message ?? '付费模型尚未获得管理员授权，已拦截',
+              }
+            : {
+                type: 'api_error',
+                message: 'Upstream service temporarily unavailable',
+              },
         } as unknown as Parameters<typeof serializeAnthropicSSEEvent>[0]),
       )
       return
@@ -937,13 +971,48 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         } else {
           resp = await aiServiceSystemFetch('/api/llm/complete', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(
+                (Array.isArray(request.headers['x-ihui-paid-consent'])
+                  ? request.headers['x-ihui-paid-consent'][0]
+                  : request.headers['x-ihui-paid-consent'])
+                  ? {
+                      'x-ihui-paid-consent': (
+                        Array.isArray(request.headers['x-ihui-paid-consent'])
+                          ? request.headers['x-ihui-paid-consent'][0]
+                          : request.headers['x-ihui-paid-consent']
+                      ) as string,
+                    }
+                  : {}
+              ),
+            },
             body: JSON.stringify(modifiedOpenaiBody),
           })
         }
 
         if (!resp.ok) {
-          setMagpieSessionRouteTryFail(routeSession, `http ${resp.status}`)
+          const errText = await resp.text().catch(() => '')
+          let paidDenied: { providerCode?: string; modelId?: string; message?: string } | null = null
+          if (resp.status === 403) {
+            try {
+              const parsed = JSON.parse(errText) as Record<string, unknown>
+              if (parsed?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+                paidDenied = {
+                  providerCode:
+                    typeof parsed.providerCode === 'string' ? parsed.providerCode : undefined,
+                  modelId: typeof parsed.modelId === 'string' ? parsed.modelId : undefined,
+                  message: typeof parsed.message === 'string' ? parsed.message : undefined,
+                }
+              }
+            } catch {
+              /* 非 JSON 错误体按原逻辑处理 */
+            }
+          }
+          setMagpieSessionRouteTryFail(
+            routeSession,
+            paidDenied ? 'PAID_CHANNEL_NOT_AUTHORIZED' : `http ${resp.status}`,
+          )
           completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
           if (apiKey) {
             const latency = persistableLatency(sw.stop())
@@ -958,7 +1027,9 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
               totalTokens: 0,
               latencyMs: latency.latencyMs,
               status: 'error',
-              errorMessage: `AI service unavailable (${resp.status})`,
+              errorMessage: paidDenied
+                ? 'PAID_CHANNEL_NOT_AUTHORIZED'
+                : `AI service unavailable (${resp.status})`,
               metadata: {
                 protocol: 'anthropic-messages',
                 ...magpieUsageMeta,
@@ -966,10 +1037,21 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
                 ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
               },
               mode,
-              providerCode: modelToProviderCode(body.model),
+              providerCode: paidDenied?.providerCode ?? modelToProviderCode(body.model),
               clientIp: request.ip,
               httpStatus: resp.status,
             }).catch(() => {})
+          }
+          if (paidDenied) {
+            return reply
+              .status(403 as 502)
+              .send(
+                paidChannelDeniedResponse(
+                  paidDenied.providerCode ?? modelToProviderCode(body.model),
+                  paidDenied.modelId ?? body.model,
+                  paidDenied.message,
+                ),
+              )
           }
           return reply.status(503).send(error(503, `AI service unavailable (${resp.status})`))
         }

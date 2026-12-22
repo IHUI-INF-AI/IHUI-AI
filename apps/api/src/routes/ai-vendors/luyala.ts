@@ -16,6 +16,10 @@ import { z } from 'zod'
 import { success, error } from '../../utils/response.js'
 import { buildSchema } from '../../utils/swagger.js'
 import { requireAuth, fetchWithTimeout, genId, taskStore, type AsyncTask } from './_shared.js'
+import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+} from '../../services/ai-paid-channel-policy.js'
 
 const LUYALA_BASE_URL = process.env.LUYALA_BASE_URL ?? 'https://api.luyala.com'
 
@@ -83,6 +87,24 @@ const taskIdParam = z.object({ id: z.string().min(1) })
 export const luyalaRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
     if (!(await requireAuth(request, reply))) return
+    const method = request.method.toUpperCase()
+    if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH') return
+    const body =
+      request.body && typeof request.body === 'object'
+        ? (request.body as Record<string, unknown>)
+        : {}
+    const explicitModel = typeof body.model === 'string' ? body.model.trim() : ''
+    const pathOnly = request.url.split('?')[0] ?? ''
+    const action = pathOnly.includes('/voice')
+      ? 'luyala-voice'
+      : pathOnly.includes('/video')
+        ? 'luyala-video'
+        : 'luyala-default'
+    const modelId = explicitModel || action
+    const allowed = await isPaidChannelRequestAllowed(request, 'luyala', modelId)
+    if (!allowed) {
+      return reply.status(403).send(paidChannelDeniedResponse('luyala', modelId))
+    }
   })
 
   // POST /video — 视频生成(异步提交)

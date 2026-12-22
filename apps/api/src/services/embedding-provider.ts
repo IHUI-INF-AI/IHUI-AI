@@ -20,6 +20,7 @@
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { fetchWithinDeadline, isDeadlineAbort } from '../utils/fetch-deadline.js'
+import { assertPaidChannelRequestAllowed } from './ai-paid-channel-policy.js'
 
 export interface EmbeddingProvider {
   /** Provider 标识, 用于日志和 metrics */
@@ -304,6 +305,7 @@ class DashScopeEmbeddingProvider implements EmbeddingProvider {
   constructor(private readonly apiKey: string) {}
 
   async embed(texts: string[], options?: EmbeddingRunOptions): Promise<number[][]> {
+    await assertPaidChannelRequestAllowed({}, 'dashscope', DASHSCOPE_MODEL)
     return embedInBatches(texts, (batch) => this.embedBatch(batch), options)
   }
 
@@ -343,6 +345,7 @@ class OpenAIEmbeddingProvider implements EmbeddingProvider {
   constructor(private readonly apiKey: string) {}
 
   async embed(texts: string[], options?: EmbeddingRunOptions): Promise<number[][]> {
+    await assertPaidChannelRequestAllowed({}, 'openai', OPENAI_MODEL)
     return embedInBatches(texts, (batch) => this.embedBatch(batch), options)
   }
 
@@ -397,6 +400,7 @@ class MinimaxEmbeddingProvider implements EmbeddingProvider {
   ) {}
 
   async embed(texts: string[], options?: EmbeddingRunOptions): Promise<number[][]> {
+    await assertPaidChannelRequestAllowed({}, 'minimax', 'embo-01')
     return embedInBatches(texts, (batch) => this.embedBatch(batch), options)
   }
 

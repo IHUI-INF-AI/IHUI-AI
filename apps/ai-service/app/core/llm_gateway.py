@@ -6234,8 +6234,22 @@ class LLMGateway:
                 return self.embed_local_fallback(text)
 
         try:
+            from .paid_channel_policy import (
+                PaidChannelNotAuthorizedError,
+                assert_paid_model_allowed,
+            )
+
+            provider_code = await _resolve_provider_code(used_model)
+            try:
+                await assert_paid_model_allowed(provider_code, used_model)
+            except PaidChannelNotAuthorizedError:
+                if allow_local_fallback:
+                    return self.embed_local_fallback(text)
+                raise
             response = await litellm.aembedding(model=used_model, input=text)
             vector = cast(list[float], response.data[0]["embedding"])
+        except PaidChannelNotAuthorizedError:
+            raise
         except Exception as error:
             if not allow_local_fallback:
                 raise

@@ -32,6 +32,10 @@ import { error } from '../utils/response.js'
 // P0 第二批次(2026-07-31 立):rerank/moderations 计费集成
 import { recordCall, modelToProviderCode } from '../services/relay-billing-service.js'
 import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+} from '../services/ai-paid-channel-policy.js'
+import {
   extractRetrievalUsage,
   forwardRetrievalViaGateway,
   parseUpstreamErrorBody,
@@ -191,6 +195,8 @@ const v1RerankModerations: FastifyPluginAsync = async (server) => {
       const { model, query, documents, top_n, return_documents } = parsed.data
       const rawBody = { ...(request.body as Record<string, unknown>) }
       const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
+      const consentRaw = request.headers['x-ihui-paid-consent']
+      const paidConsentToken = Array.isArray(consentRaw) ? consentRaw[0] : consentRaw
 
       // 2026-12-21（对标 Magpie）：先走统一网关的 /rerank 渠道路由，厂商响应（Cohere/Jina results
       // 或 Voyage data）原样透传；不支持检索的模型在服务层直接 404。
@@ -200,6 +206,7 @@ const v1RerankModerations: FastifyPluginAsync = async (server) => {
         body: rawBody,
         ...(apiKey?.userId ? { userId: apiKey.userId } : {}),
         ...(apiKey?.id ? { apiKeyId: apiKey.id } : {}),
+        ...(paidConsentToken ? { paidConsentToken } : {}),
       })
       if (gateway.ok) {
         const read = await readRetrievalResponse(gateway.response)
@@ -243,6 +250,16 @@ const v1RerankModerations: FastifyPluginAsync = async (server) => {
         return reply.status(404).send(error(404, gateway.message))
       }
       if (!gateway.notFound) {
+        if (gateway.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+          return reply
+            .status(403)
+            .send(
+              paidChannelDeniedResponse(
+                gateway.providerCode ?? modelToProviderCode(model),
+                gateway.modelId ?? model,
+              ),
+            )
+        }
         if (gateway.retryAfter) reply.header('Retry-After', gateway.retryAfter)
         const raw = parseUpstreamErrorBody(gateway.upstreamError)
         if (raw) {
@@ -258,6 +275,23 @@ const v1RerankModerations: FastifyPluginAsync = async (server) => {
       if (!upstream) {
         // 网关无渠道且未配置旧环境变量：按 Magpie 口径返回 404，而不是笼统 502。
         return reply.status(404).send(error(404, `模型 ${model} 未配置可用的重排渠道`))
+      }
+      const legacyProvider =
+        model.includes('/') && !/^rerank/i.test(model)
+          ? model.slice(0, model.indexOf('/'))
+          : /jina/i.test(model)
+            ? 'jina'
+            : /voyage/i.test(model)
+              ? 'voyage'
+              : 'cohere'
+      if (
+        !(await isPaidChannelRequestAllowed(
+          { userId: request.userId ?? apiKey?.userId, headers: request.headers },
+          legacyProvider,
+          model,
+        ))
+      ) {
+        return reply.status(403).send(paidChannelDeniedResponse(legacyProvider, model))
       }
 
       try {
@@ -367,6 +401,18 @@ const v1RerankModerations: FastifyPluginAsync = async (server) => {
       const upstream = getModerationUpstream()
       if (!upstream) {
         return reply.status(502).send(error(5013, '上游 moderations 渠道未配置'))
+      }
+      if (
+        !(await isPaidChannelRequestAllowed(
+          {
+            userId: request.userId ?? (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey?.userId,
+            headers: request.headers,
+          },
+          'openai',
+          model,
+        ))
+      ) {
+        return reply.status(403).send(paidChannelDeniedResponse('openai', model))
       }
 
       try {

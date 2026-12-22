@@ -9,6 +9,10 @@ import { z } from 'zod'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { requireAdmin } from '../../plugins/require-permission.js'
 import { FALLBACK_VENDORS } from '../../services/ai-vendor-config-service.js'
+import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+} from '../../services/ai-paid-channel-policy.js'
 import { success, error } from '../../utils/response.js'
 import { buildSchema } from '../../utils/swagger.js'
 import {
@@ -879,6 +883,9 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
     async (request, reply) => {
       const body = watermarkImageBody.parse(request.body)
       if (!body.imageUrl) return reply.status(400).send(error(400, 'imageUrl 为必填'))
+      if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'watermark-image'))) {
+        return reply.status(403).send(paidChannelDeniedResponse('dashscope', 'watermark-image'))
+      }
       if (!(await ensureMediaPointsBalance(request, reply, 'watermark-image', 'image', 1))) return
       const data = await callVendor(
         'dashscope',
@@ -925,6 +932,9 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
     async (request, reply) => {
       const body = watermarkVideoBody.parse(request.body)
       if (!body.videoUrl) return reply.status(400).send(error(400, 'videoUrl 为必填'))
+      if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'watermark-video'))) {
+        return reply.status(403).send(paidChannelDeniedResponse('dashscope', 'watermark-video'))
+      }
       if (!(await ensureMediaPointsBalance(request, reply, 'watermark-video', 'video', 5))) return
       const data = await callVendor(
         'dashscope',

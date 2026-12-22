@@ -72,6 +72,40 @@ describe('① 唯一出口的行为契约', () => {
     expect(deriveFailureFromBody('Forbidden', 403).message).toBe('Forbidden')
   })
 
+  it('付费拦截响应保留渠道与模型元信息,顶层与 detail 两种形态都认', () => {
+    const top = deriveFailureFromBody(
+      JSON.stringify({
+        message: '平台付费模型「qwen-plus」尚未获得管理员授权，已拦截',
+        errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+        providerCode: 'dashscope',
+        modelId: 'qwen-plus',
+      }),
+      403,
+    )
+    expect(top).toMatchObject({
+      errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+      providerCode: 'dashscope',
+      modelId: 'qwen-plus',
+    })
+
+    const nested = deriveFailureFromBody(
+      JSON.stringify({
+        detail: {
+          message: '平台付费模型「wanx-v1」尚未获得管理员授权，已拦截',
+          errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+          providerCode: 'dashscope',
+          model_id: 'wanx-v1',
+        },
+      }),
+      403,
+    )
+    expect(nested).toMatchObject({
+      errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+      providerCode: 'dashscope',
+      modelId: 'wanx-v1',
+    })
+  })
+
   // 2026-12-12(门 73):FastAPI 透传族的第三种写法是 `{detail:{code,message}}` —— 结论码住在
   // `detail.code` 而不是 `detail.errorCode`(实测样本 `/api/master/schedule` 的
   // `{detail:{code:'SCHEDULE_QUOTA_REACHED'}}`)。旧实现只认 errorCode ⇒ 端上想给友好文案

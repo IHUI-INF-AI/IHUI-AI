@@ -37,6 +37,42 @@ import { agentChatHistory } from '@ihui/database';
 
 import { sendWsJson as send, touchActivity } from './ws-helpers.js';
 
+import {
+  PaidChannelNotAuthorizedError,
+  assertPaidChannelRequestAllowed,
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+} from '../services/ai-paid-channel-policy.js';
+
+/** WebSocket 允许把单次同意短票放在 query.paid_consent（浏览器 WS 不能自定义请求头）。 */
+function wsPaidRequest(request: FastifyRequest | null, userId: string) {
+  const query = (request?.query as Record<string, unknown> | undefined) ?? {};
+  const candidate =
+    typeof query.paid_consent === 'string'
+      ? query.paid_consent
+      : typeof query.x_ihui_paid_consent === 'string'
+        ? query.x_ihui_paid_consent
+        : '';
+  return {
+    userId,
+    headers: candidate
+      ? { ...(request?.headers ?? {}), 'x-ihui-paid-consent': candidate }
+      : (request?.headers ?? {}),
+  };
+}
+
+/** 付费拦截异常转成 WS 结构化错误字段，便于前端弹确认弹窗。 */
+function paidDeniedFields(e: unknown): Record<string, unknown> {
+  if (e instanceof PaidChannelNotAuthorizedError) {
+    return {
+      errorCode: e.code,
+      providerCode: e.providerCode,
+      modelId: e.modelId,
+    };
+  }
+  return {};
+}
+
 
 /**
  * 积分预检异常统一降级:只打日志、返回 null,由调用方继续走 fail-closed 的 503 分支。
@@ -167,6 +203,13 @@ async function synthesizeTTS(
   if (!dashscopeKey) {
     throw new Error(`TTS 不可用:免费引擎失败(${freeFailureCode ?? 'UNKNOWN'})且 DashScope 未配置`)
   }
+  // 免费引擎失败后兜底到 DashScope 会产生真实付费：必须先过管理员授权门（或本次同意短票），
+  // 未授权直接抛结构化拦截异常，绝不能先出站再补授权。
+  await assertPaidChannelRequestAllowed(
+    wsPaidRequest(ctx.request, ctx.userId),
+    'dashscope',
+    'cosyvoice-v2',
+  )
   const resp = await fetch(DASHSCOPE_TTS, {
     method: 'POST',
     headers: { Authorization: `Bearer ${dashscopeKey}`, 'Content-Type': 'application/json' },
@@ -502,7 +545,12 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
           }
           send(socket, { code: 0, event: 'audio.done', size: audio.length })
         } catch (e) {
-          send(socket, { code: 500, event: 'task.error', message: toUserFriendlyMessage(e) })
+          send(socket, {
+            code: e instanceof PaidChannelNotAuthorizedError ? 403 : 500,
+            event: 'task.error',
+            message: toUserFriendlyMessage(e),
+            ...paidDeniedFields(e),
+          })
         }
       })
     })()
@@ -616,7 +664,12 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             send(socket, { event: 'tts.done', size: audio.length })
           } catch (e) {
             if ((e as Error).name !== 'AbortError') {
-              send(socket, { event: 'error', msg: (e as Error).message })
+              send(
+                socket,
+                e instanceof PaidChannelNotAuthorizedError
+                  ? { code: 403, event: 'error', msg: (e as Error).message, ...paidDeniedFields(e) }
+                  : { event: 'error', msg: (e as Error).message },
+              )
             }
           } finally {
             ttsController = null
@@ -980,7 +1033,16 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
           try {
             const resp = await aiServiceFetchStream(request, '/api/llm/complete/stream', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                ...(wsPaidRequest(request, userId).headers['x-ihui-paid-consent']
+                  ? {
+                      'x-ihui-paid-consent': String(
+                        wsPaidRequest(request, userId).headers['x-ihui-paid-consent'],
+                      ),
+                    }
+                  : {}),
+              },
               body: JSON.stringify({
                 messages: [{ role: 'user', content: prompt }],
                 model,
@@ -996,11 +1058,44 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
                 source: 'llm_chat',
                 referenceId: billingReference,
               })
+              let parsedErr: Record<string, unknown> = {}
+              try {
+                const parsed: unknown = JSON.parse(errText)
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                  parsedErr = parsed as Record<string, unknown>
+                }
+              } catch {
+                /* 非 JSON 错误正文只按状态码返回 */
+              }
+              const errorCode =
+                typeof parsedErr.errorCode === 'string'
+                  ? parsedErr.errorCode
+                  : typeof parsedErr.error_code === 'string'
+                    ? parsedErr.error_code
+                    : ''
+              const providerCode =
+                typeof parsedErr.providerCode === 'string'
+                  ? parsedErr.providerCode
+                  : typeof parsedErr.provider_code === 'string'
+                    ? parsedErr.provider_code
+                    : provider
+              const modelId =
+                typeof parsedErr.modelId === 'string'
+                  ? parsedErr.modelId
+                  : typeof parsedErr.model_id === 'string'
+                    ? parsedErr.model_id
+                    : (model ?? '')
               send(socket, {
                 event: 'capability.error',
                 provider,
-                message: `AI service ${resp.status}`,
-                data: { error: errText.slice(0, 200) },
+                code: resp.status,
+                ...(errorCode ? { errorCode } : {}),
+                ...(errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED' ? { providerCode, modelId } : {}),
+                message:
+                  errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'
+                    ? String(parsedErr.message ?? '平台付费模型尚未获得管理员授权，已拦截')
+                    : `AI service ${resp.status}`,
+                data: { error: errText.slice(0, 500) },
               })
               return
             }
@@ -1264,11 +1359,25 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
           send(socket, { code: 400, event: 'error', message: '缺少 voiceName 或 audioUrl' })
           return
         }
-        const vendor = (msg.vendor as string) ?? 'doubao'
+        const vendor = String(msg.vendor ?? 'doubao').trim().toLowerCase() || 'doubao'
         const taskId = `timbre_${Date.now()}_${userId.slice(0, 8)}`
         // 2026-08-02 P1 安全审计:AI 调用速率限制(防滥用)
         if (!aiCallRateLimiter.allow(userId)) {
           send(socket, { code: 429, event: 'task.error', message: 'AI 调用频率超限,请稍后重试' })
+          return
+        }
+        // 音色克隆会调用外部厂商平台 Key，属于真实付费能力，出站前必须先过管理员授权门。
+        const cloneAllowed = await isPaidChannelRequestAllowed(
+          wsPaidRequest(request, userId),
+          vendor,
+          'voice-clone',
+        )
+        if (!cloneAllowed) {
+          send(socket, {
+            event: 'task.error',
+            taskId,
+            ...paidChannelDeniedResponse(vendor, 'voice-clone'),
+          })
           return
         }
         send(socket, { code: 0, event: 'task.start', taskId })

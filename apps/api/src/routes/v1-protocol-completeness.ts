@@ -33,6 +33,10 @@ import { requireCapabilityRules } from '../utils/capability-guard.js'
 import { recordCall, modelToProviderCode } from '../services/relay-billing-service.js'
 import { error } from '../utils/response.js'
 import { MEDIA_FILE_UPLOAD_BODY_LIMIT } from '../config/body-limits.js'
+import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+} from '../services/ai-paid-channel-policy.js'
 
 // =============================================================================
 // 常量
@@ -577,6 +581,25 @@ const protocolCompletenessGate = requireCapabilityRules([
   { methods: ['GET'], pattern: /^\/v1\/fine_tuning\/jobs/, scope: 'models:read' },
 ])
 
+/** 平台外部付费上游出站前的统一授权校验（管理员白名单或本次同意短票）。 */
+async function ensurePaidAllowed(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  providerCode: string,
+  modelId: string,
+): Promise<boolean> {
+  const allowed = await isPaidChannelRequestAllowed(
+    { userId: request.apiKey?.userId, headers: request.headers },
+    providerCode,
+    modelId,
+  )
+  if (!allowed) {
+    reply.status(403).send(paidChannelDeniedResponse(providerCode, modelId))
+    return false
+  }
+  return true
+}
+
 const v1ProtocolCompletenessRoutes: FastifyPluginAsync = async (server) => {
   // ===== 1. POST /midjourney/describe — 图生 prompt(对接 MJ /mj/submit/describe)=====
   server.post(
@@ -614,6 +637,7 @@ const v1ProtocolCompletenessRoutes: FastifyPluginAsync = async (server) => {
       }
 
       try {
+        if (!(await ensurePaidAllowed(request, reply, 'midjourney', 'midjourney'))) return
         const data = await mjFetch<MjUpstreamSubmitResult>('/mj/submit/describe', {
           method: 'POST',
           body: JSON.stringify(upstreamBody),
@@ -666,6 +690,7 @@ const v1ProtocolCompletenessRoutes: FastifyPluginAsync = async (server) => {
       const upstreamBody = { prompt, botType: bot_type }
 
       try {
+        if (!(await ensurePaidAllowed(request, reply, 'midjourney', 'midjourney'))) return
         const data = await mjFetch<MjUpstreamSubmitResult>('/mj/submit/shorten', {
           method: 'POST',
           body: JSON.stringify(upstreamBody),
@@ -724,6 +749,7 @@ const v1ProtocolCompletenessRoutes: FastifyPluginAsync = async (server) => {
       }
 
       try {
+        if (!(await ensurePaidAllowed(request, reply, 'midjourney', 'midjourney'))) return
         const data = await mjFetch<MjUpstreamSubmitResult>('/mj/submit/blend', {
           method: 'POST',
           body: JSON.stringify(upstreamBody),
@@ -770,6 +796,7 @@ const v1ProtocolCompletenessRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, '音频文件为空'))
       }
       const model = fields.model ?? 'whisper-1'
+      if (!(await ensurePaidAllowed(request, reply, 'openai', model))) return
 
       // 透传 multipart 到上游(保持 OpenAI Whisper API 兼容)
       const form = new FormData()
@@ -866,6 +893,7 @@ const v1ProtocolCompletenessRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, '图片文件为空'))
       }
       const model = fields.model ?? 'dall-e-2'
+      if (!(await ensurePaidAllowed(request, reply, 'openai', model))) return
 
       const form = new FormData()
       const blob = new Blob([new Uint8Array(file.buffer)], { type: file.mimetype })
@@ -958,6 +986,8 @@ const v1ProtocolCompletenessRoutes: FastifyPluginAsync = async (server) => {
           .status(502)
           .send(error(FINE_TUNING_NOT_CONFIGURED_CODE, '上游 fine_tuning 渠道未配置'))
       }
+
+      if (!(await ensurePaidAllowed(request, reply, 'openai', model))) return
 
       const upstreamBody: Record<string, unknown> = { training_file, model }
       if (validation_file) upstreamBody.validation_file = validation_file
@@ -1056,6 +1086,7 @@ const v1ProtocolCompletenessRoutes: FastifyPluginAsync = async (server) => {
           .send(error(FINE_TUNING_NOT_CONFIGURED_CODE, '上游 fine_tuning 渠道未配置'))
       }
 
+      if (!(await ensurePaidAllowed(request, reply, 'openai', 'fine-tuning'))) return
       const qs = new URLSearchParams({ limit: String(limit) })
       if (after) qs.set('after', after)
 
@@ -1130,6 +1161,7 @@ const v1ProtocolCompletenessRoutes: FastifyPluginAsync = async (server) => {
       }
 
       try {
+        if (!(await ensurePaidAllowed(request, reply, 'openai', 'fine-tuning'))) return
         const resp = await fetch(
           `${upstream.baseUrl}/v1/fine_tuning/jobs/${encodeURIComponent(id)}`,
           { headers: { Authorization: `Bearer ${upstream.apiKey}` } },
@@ -1201,6 +1233,7 @@ const v1ProtocolCompletenessRoutes: FastifyPluginAsync = async (server) => {
       }
 
       try {
+        if (!(await ensurePaidAllowed(request, reply, 'openai', 'fine-tuning'))) return
         const resp = await fetch(
           `${upstream.baseUrl}/v1/fine_tuning/jobs/${encodeURIComponent(id)}/cancel`,
           {
@@ -1276,6 +1309,7 @@ const v1ProtocolCompletenessRoutes: FastifyPluginAsync = async (server) => {
           .send(error(FINE_TUNING_NOT_CONFIGURED_CODE, '上游 fine_tuning 渠道未配置'))
       }
 
+      if (!(await ensurePaidAllowed(request, reply, 'openai', 'fine-tuning'))) return
       const qs = new URLSearchParams({ limit: String(limit) })
       if (after) qs.set('after', after)
 

@@ -13,6 +13,10 @@ import { sql } from 'drizzle-orm'
 import { success, error } from '../../utils/response.js'
 import { buildSchema } from '../../utils/swagger.js'
 import { verifyAccessToken } from '@ihui/auth'
+import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+} from '../../services/ai-paid-channel-policy.js'
 import { db } from '../../db/index.js'
 import { resolveAiCost, recordAiCost } from '../../plugins/ai-cost.js'
 import { resolveDefaultChatModel } from '../../utils/retired-providers.js'
@@ -560,6 +564,32 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
             const key = process.env.BAILIAN_API_KEY ?? process.env.DASHSCOPE_API_KEY
             if (!key) {
               socket.send(JSON.stringify({ event: 'error', message: 'API Key 未配置' }))
+              return
+            }
+            // 百炼应用走平台 DashScope Key 出站，升级阶段的统一硬闸会跳过 WebSocket，
+            // 这里在真正发请求前按「渠道 + 模型」补同一道管理员授权校验。
+            const consentFromQuery =
+              typeof (request.query as Record<string, unknown> | undefined)?.paid_consent ===
+              'string'
+                ? String((request.query as Record<string, unknown>).paid_consent)
+                : ''
+            const allowed = await isPaidChannelRequestAllowed(
+              {
+                userId,
+                headers: consentFromQuery
+                  ? { ...request.headers, 'x-ihui-paid-consent': consentFromQuery }
+                  : request.headers,
+              },
+              'dashscope',
+              'bailian-app',
+            )
+            if (!allowed) {
+              socket.send(
+                JSON.stringify({
+                  event: 'error',
+                  ...paidChannelDeniedResponse('dashscope', 'bailian-app'),
+                }),
+              )
               return
             }
             const input: Record<string, unknown> = { prompt: req.prompt }

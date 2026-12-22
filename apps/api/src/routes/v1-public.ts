@@ -90,7 +90,15 @@ import {
   type PipedStreamStats,
   type RelayForwardAttempt,
 } from '../services/relay-upstream-forwarder.js'
-import { isAutomationFreeModel } from '../services/ai-paid-channel-policy.js'
+import {
+  isAutomationFreeModel,
+  paidChannelDeniedResponse,
+} from '../services/ai-paid-channel-policy.js'
+
+function paidConsentHeaderOf(request: FastifyRequest): string | undefined {
+  const raw = request.headers['x-ihui-paid-consent']
+  return Array.isArray(raw) ? raw[0] : raw
+}
 import {
   mapForwardFailureToHttp,
   type ForwardFailureHttp,
@@ -101,7 +109,6 @@ import { recordUsage } from '../services/channel-quota-service.js'
 import { recordChannelResult, type SelectedChannelKey } from '../services/relay-channel-router.js'
 // pi 插件 Provider 目录（2026-12-20，对标 Magpie 插件 Provider）：/v1/models 附带 pi/<provider>/<model>
 import { listPiGatewayModels } from '../services/relay-pi-plugin-service.js'
-import { buildCodexModelCatalog } from '../services/relay-codex-catalog.js'
 // /v1 网关专用:ai-service 调用注入系统 access token(2026-09-13 修 jwt_auth 401)
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import {
@@ -157,10 +164,7 @@ import {
 // P0-20b 参数覆盖系统转发层集成(2026-08-01 立):转发前应用 applyParamOps
 import { applyParamOpsToBody } from '../services/relay-param-ops-config.js'
 import { callerFromHeaders, routeSessionOf } from '../utils/relay-caller-context.js'
-import {
-  completeMagpieSessionRoute,
-  setMagpieSessionRouteTryTierServed,
-} from '../services/relay-magpie-route-state.js'
+import { completeMagpieSessionRoute } from '../services/relay-magpie-route-state.js'
 import { explainModelAvailability } from '../services/model-availability-explain.js'
 import {
   detectRetrievalKind,
@@ -1405,6 +1409,7 @@ async function streamChatCompletion(
       if (repetitionPenalty !== undefined) baseBody.repetition_penalty = repetitionPenalty
       if (logitBias !== undefined) baseBody.logit_bias = logitBias
       const channelParamOps = await applyParamOpsToBody(baseBody, { model })
+      const paidConsentToken = paidConsentHeaderOf(request)
       const fwdRequest: Parameters<typeof forwardToChannel>[0] = {
         model,
         messages,
@@ -1432,6 +1437,7 @@ async function streamChatCompletion(
         logitBias,
         userId,
         affinityKey: opts.affinityKey,
+        ...(paidConsentToken ? { paidConsentToken } : {}),
         routeSession: opts.routeSession,
         routeCallerId: opts.routeCallerId,
         egressRegion: opts.egressRegion ?? null,
@@ -1596,9 +1602,6 @@ async function streamChatCompletion(
               ? null
               : `${fwd.channel.providerCode}/${fwd.channel.upstreamModel || model}`,
           })
-          if (stats.tierServed) {
-            setMagpieSessionRouteTryTierServed(opts.routeSession, stats.tierServed)
-          }
           void recordCall({
             apiKeyId: opts.apiKeyId,
             userId: opts.userId,
@@ -2947,6 +2950,9 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             repetitionPenalty: repetition_penalty,
             logitBias: logit_bias,
             userId: apiKey?.userId,
+            ...(paidConsentHeaderOf(request)
+              ? { paidConsentToken: paidConsentHeaderOf(request) }
+              : {}),
             ...(callerFromHeaders(request.headers)
               ? { caller: callerFromHeaders(request.headers) }
               : {}),
@@ -3070,9 +3076,18 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             const denied = (await resp.clone().json()) as {
               errorCode?: string
               message?: string
+              providerCode?: string
+              modelId?: string
             }
             if (denied?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
-              return reply.status(403).send(error(403, denied.message || '平台付费通道未授权'))
+              return reply
+                .status(403)
+                .send(
+                  paidChannelDeniedResponse(
+                    denied.providerCode ?? 'unknown',
+                    denied.modelId ?? model,
+                  ),
+                )
             }
           } catch {
             // 非 JSON 错误体走既有失败路径
@@ -3369,9 +3384,6 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           ? `${usedChannel.providerCode}/${usedChannel.upstreamModel || billingModel}`
           : null,
       })
-      if (nonStreamTierServed) {
-        setMagpieSessionRouteTryTierServed(routeSessionOf(request.headers), nonStreamTierServed)
-      }
       if (privacySession && firstChoice) {
         firstChoice.message = privacySession.unmaskValue(
           firstChoice.message,
@@ -3598,51 +3610,6 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         (item) => typeof item.id === 'string' && !existingIds.has(item.id),
       )
       return reply.send({ ...body, data: [...(body.data ?? []), ...appended] })
-    },
-  )
-
-  // ===== 5b. GET /codex/models — 模型目录的 Codex 形状(2026-12-22,第 255 批) =====
-  // Magpie 参考 GET /v1/codex/models:供 Codex 的 model_catalog_url 读取,
-  // 只含当前 key 可见且可用的对话模型,形状与 scripts/ops/sync-codex-catalog.py 对齐。
-  server.get(
-    '/codex/models',
-    {
-      schema: {
-        description: 'Codex 模型目录(model_catalog_json 形状,复用 /v1/models 取数口径)',
-        tags: ['Models'],
-        response: {
-          200: {
-            type: 'object',
-            properties: {
-              models: {
-                type: 'array',
-                items: { type: 'object', additionalProperties: true },
-              },
-            },
-            required: ['models'],
-          },
-          401: errorResponseSchema,
-        },
-      },
-      preHandler: [requireApiKeyAuth, requireCapability('models:read'), requireApiKeyQuota()],
-    },
-    async (request, reply) => {
-      const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
-      const { body } = await fetchModels(apiKey?.userId, false, 'chat')
-      const piModels = await listPiGatewayModels()
-      const entries: unknown[] = [...(body.data ?? [])]
-      const existingIds = new Set(
-        (body.data ?? [])
-          .map((item) => item.id)
-          .filter((id): id is string => typeof id === 'string'),
-      )
-      for (const item of piModels) {
-        if (typeof item.id === 'string' && !existingIds.has(item.id)) entries.push(item)
-      }
-      const { catalog, leftOut } = buildCodexModelCatalog(entries)
-      reply.header('X-Model-Source', 'catalog')
-      if (leftOut > 0) reply.header('X-Magpie-Left-Out', String(leftOut))
-      return reply.send(catalog)
     },
   )
 

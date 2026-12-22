@@ -38,6 +38,7 @@ import {
 } from '../plugins/api-key-auth.js'
 import { checkKeyIpAcl } from '../services/key-rate-window-service.js'
 import { checkQuota, recordCall } from '../services/relay-billing-service.js'
+import { isPaidChannelRequestAllowed } from '../services/ai-paid-channel-policy.js'
 
 // ===========================================================================
 // 类型定义 — OpenAI Realtime API 事件结构(参考官方文档)
@@ -352,6 +353,8 @@ const CLOSE_CODE = {
   UPSTREAM_NOT_CONFIGURED: 5014,
   /** 上游 WebSocket 连接失败。 */
   UPSTREAM_CONNECTION_FAILED: 1011,
+  /** 平台付费模型未获得管理员授权。 */
+  PAID_CHANNEL_NOT_AUTHORIZED: 4403,
 } as const
 
 // ===========================================================================
@@ -881,6 +884,32 @@ async function handleRealtimeConnection(socket: WebSocket, request: FastifyReque
   if (!upstreamBase || !upstreamKey) {
     sendErrorEvent(socket, '5014', '上游 realtime 渠道未配置')
     safeClose(socket, CLOSE_CODE.UPSTREAM_NOT_CONFIGURED, 'Upstream realtime not configured')
+    return
+  }
+
+  // 平台付费通道硬闸：UPSTREAM_REALTIME_KEY 属于外部付费上游，WebSocket 入口同样
+  // 必须按「渠道 + 模型」通过管理员白名单或本次请求的同意短票校验后才能出站。
+  const consentFromQuery =
+    typeof (request.query as Record<string, unknown> | undefined)?.paid_consent === 'string'
+      ? String((request.query as Record<string, unknown>).paid_consent)
+      : ''
+  const paidAllowed = await isPaidChannelRequestAllowed(
+    {
+      userId,
+      headers: consentFromQuery
+        ? { ...request.headers, 'x-ihui-paid-consent': consentFromQuery }
+        : request.headers,
+    },
+    provider,
+    model.trim().toLowerCase(),
+  )
+  if (!paidAllowed) {
+    sendErrorEvent(
+      socket,
+      '403',
+      `平台付费模型「${model.trim().toLowerCase()}」尚未获得管理员授权，已拦截`,
+    )
+    safeClose(socket, CLOSE_CODE.PAID_CHANNEL_NOT_AUTHORIZED, 'paid channel not authorized')
     return
   }
 

@@ -37,6 +37,11 @@ import {
   type RefreshFailureKind,
 } from '@ihui/shared/auth/auto-login-policy'
 import { isSessionLoggedOut } from '@/lib/session-marker'
+import {
+  openPaidConsentFromError,
+  takePaidConsentToken,
+  useAiPaidConsentDialogStore,
+} from '@/stores/ai-paid-consent-dialog'
 
 /**
  * /auth/refresh 的显式超时(2026-10-12 立,根治"生产 PG 退化时 web 端干等 18s+")。
@@ -305,11 +310,67 @@ type WebFetchOptions = RequestInit & {
   params?: Record<string, string | number | boolean | undefined | null>
 }
 
+/**
+ * 运行时付费模型统一兜底（2026-12-22）：任意经 fetchApi 发出的请求被授权门
+ * 以 403 PAID_CHANNEL_NOT_AUTHORIZED 拦截时，弹出确认与模型选择弹窗；用户在
+ * 弹窗里同意后取票并自动重试本次请求一次，避免每个页面各自手写一套拦截逻辑。
+ * 用户取消/超时则原样返回 403 结果，由调用方按原错误路径提示。
+ */
+async function retryAfterPaidConsent<T>(
+  url: string,
+  options: WebFetchOptions,
+  result: ApiResult<T>,
+): Promise<ApiResult<T>> {
+  if (typeof window === 'undefined') return result
+  const failed = result as ApiResult<T> & {
+    providerCode?: string
+    modelId?: string
+    errorCode?: string
+  }
+  const modelId = failed.modelId ?? ''
+  const opened = openPaidConsentFromError(
+    failed.errorCode,
+    { providerCode: failed.providerCode, modelId },
+    result.success ? undefined : result.error,
+  )
+  if (!opened) return result
+  const token = await new Promise<string | undefined>((resolve) => {
+    let settled = false
+    let unsubscribe: (() => void) | null = null
+    const finish = (value?: string) => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
+      unsubscribe?.()
+      resolve(value)
+    }
+    const timer = window.setTimeout(() => finish(undefined), 180_000)
+    const check = () => {
+      if (!useAiPaidConsentDialogStore.getState().request) {
+        finish(modelId ? takePaidConsentToken(modelId) : undefined)
+      }
+    }
+    unsubscribe = useAiPaidConsentDialogStore.subscribe(check)
+    check()
+  })
+  if (!token) return result
+  const headers = new Headers(options.headers)
+  headers.set('x-ihui-paid-consent', token)
+  return fetchApiShared<T>(url, { ...options, headers })
+}
+
 export async function fetchApi<T>(
   url: string,
   options: WebFetchOptions = {},
 ): Promise<ApiResult<T>> {
-  const result = await fetchApiShared<T>(url, options)
+  let result = await fetchApiShared<T>(url, options)
+  if (
+    !result.success &&
+    result.status === 403 &&
+    result.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'
+  ) {
+    result = await retryAfterPaidConsent(url, options, result)
+  }
   if (!result.success && result.status === 401) {
     requestLoginDialogForUnauthorized((options.method ?? 'GET').toUpperCase(), url)
   }

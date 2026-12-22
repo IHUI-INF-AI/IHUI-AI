@@ -24,6 +24,7 @@ import { releasePointsHold, reservePointsUsage } from './points-service.js'
 import { AppError } from '../errors/AppError.js'
 import { degradedMode, getBulkhead } from '../plugins/resilience-extended.js'
 import { logger } from '../utils/logger.js'
+import { assertPaidChannelRequestAllowed } from './ai-paid-channel-policy.js'
 
 interface StockAnalysisRequest {
   symbol: string
@@ -33,7 +34,7 @@ interface StockAnalysisRequest {
   userId?: string
 }
 
-interface StockAnalysisResult {
+export interface StockAnalysisResult {
   symbol: string
   analysis: string
   conversationId: string
@@ -43,7 +44,7 @@ interface StockAnalysisResult {
   mock?: boolean
 }
 
-interface TokenBalance {
+export interface TokenBalance {
   /** 永久积分(充值/兑换/奖励,不随日界变化) */
   permanent: number
   /** 今日赠送剩余(当天有效) */
@@ -88,6 +89,8 @@ async function callStockAIModel(
   question: string,
 ): Promise<{ content: string; tokensUsed: number }> {
   const cfg = getStockAIConfig()
+  // STOCK_API_KEY 指向外部 OpenAI 兼容模型，默认拒绝出站，仅管理员白名单授权可用。
+  await assertPaidChannelRequestAllowed({}, 'openai', cfg.modelId)
   const userMessage = `股票代码：${symbol}\n问题：${question}`
 
   const controller = new AbortController()

@@ -10186,7 +10186,7 @@ class EmbeddingsRequest(BaseModel):
 
 
 @router.post("/llm/embeddings", response_model=None)
-async def create_embeddings(req: EmbeddingsRequest) -> dict[str, Any] | JSONResponse:
+async def create_embeddings(req: EmbeddingsRequest, request: Request) -> dict[str, Any] | JSONResponse:
     """生成文本嵌入向量(OpenAI 兼容格式)。
 
     返回格式:
@@ -10224,11 +10224,37 @@ async def create_embeddings(req: EmbeddingsRequest) -> dict[str, Any] | JSONResp
     # 非 stub 模式:直接调 litellm.aembedding(批量,含真实 usage)
     import litellm
 
+    from ..core.paid_channel_policy import (
+        PaidChannelNotAuthorizedError,
+        assert_paid_model_allowed,
+        paid_consent_scope,
+    )
+
+    provider_code = await llm_gateway._resolve_provider_code(used_model)
+    owner_uuid = _resolve_owner_uuid(request)
     kwargs: dict[str, Any] = {}
     if req.dimensions is not None:
         kwargs["dimensions"] = req.dimensions
     try:
-        response = await litellm.aembedding(model=used_model, input=texts, **kwargs)
+        with paid_consent_scope(request.headers.get("x-ihui-paid-consent"), owner_uuid):
+            await assert_paid_model_allowed(provider_code, used_model)
+            response = await litellm.aembedding(model=used_model, input=texts, **kwargs)
+    except PaidChannelNotAuthorizedError as exc:
+        logger.warning(
+            "embedding paid policy blocked: model=%s provider=%s",
+            used_model,
+            exc.provider_code,
+        )
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "errorCode": exc.code,
+                "message": str(exc),
+                "model": used_model,
+                "modelId": used_model,
+                "providerCode": exc.provider_code,
+            },
+        )
     except Exception as e:
         logger.exception("Embedding generation failed: model=%s", used_model)
         return JSONResponse(

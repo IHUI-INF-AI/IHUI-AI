@@ -62,6 +62,17 @@ async def generate_recap_handoff(
         history = f"{history}\n\n交接目的:{purpose}"
     prompt = build_recap_prompt(history)
     try:
+        from app.core import llm_gateway
+        from app.core.paid_channel_policy import (
+            PaidChannelNotAuthorizedError,
+            assert_paid_model_allowed,
+        )
+
+        provider_code = await llm_gateway._resolve_provider_code(settings.litellm_model)
+        try:
+            await assert_paid_model_allowed(provider_code, settings.litellm_model)
+        except PaidChannelNotAuthorizedError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
         resp = await asyncio.wait_for(
             litellm.acompletion(
                 model=settings.litellm_model,
@@ -70,6 +81,8 @@ async def generate_recap_handoff(
             ),
             timeout=_RECAP_TIMEOUT_S,
         )
+    except HTTPException:
+        raise
     except TimeoutError:
         raise HTTPException(status_code=504, detail="recap generation timed out") from None
     except Exception as exc:  # noqa: BLE001 - litellm 异常族不稳定,统一按上游失败兜底

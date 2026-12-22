@@ -33,6 +33,7 @@ interface RetrievalGatewayInput {
   body: Record<string, unknown>
   userId?: string
   apiKeyId?: string
+  paidConsentToken?: string
   caller?: RelayMiddlewareCaller
   signal?: AbortSignal
 }
@@ -57,6 +58,9 @@ type RetrievalGatewayResult =
       retryAfter?: string
       upstreamStatus?: number
       upstreamError?: string
+      errorCode?: string
+      providerCode?: string
+      modelId?: string
     }
 
 interface RetrievalUsage {
@@ -147,6 +151,7 @@ export async function forwardRetrievalViaGateway(
     bodyOverride: { ...input.body },
     ...(input.userId ? { userId: input.userId } : {}),
     ...(input.apiKeyId ? { affinityKey: input.apiKeyId } : {}),
+    ...(input.paidConsentToken ? { paidConsentToken: input.paidConsentToken } : {}),
     ...(hint ? { providerCodeHint: hint } : {}),
     ...(input.caller ? { caller: input.caller } : {}),
     ...(input.signal ? { signal: input.signal } : {}),
@@ -183,6 +188,18 @@ export async function forwardRetrievalViaGateway(
   }
 
   const up = result.lastHttpStatus
+  if (result.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+    return {
+      ok: false,
+      status: 403,
+      code: 403,
+      message: result.reason,
+      errorCode: result.errorCode,
+      ...(result.providerCode ? { providerCode: result.providerCode } : {}),
+      modelId: result.modelId || input.model,
+      ...(up ? { upstreamStatus: up } : {}),
+    }
+  }
   const status =
     up === 429 ? 429 : up && up >= 400 && up < 500 && up !== 401 && up !== 403 ? up : 502
   return {

@@ -105,6 +105,10 @@ export const wsRelayChat: FastifyPluginAsync = async (server) => {
         dropEarlySink()
         return
       }
+      const queryConsentToken =
+        typeof (request.query as { paid_consent?: unknown }).paid_consent === 'string'
+          ? String((request.query as { paid_consent?: unknown }).paid_consent)
+          : ''
 
       if (!connLimiter.acquire(userId)) {
         dropEarlySink()
@@ -190,6 +194,10 @@ export const wsRelayChat: FastifyPluginAsync = async (server) => {
             messages: frame.messages as Array<{ role: string; content?: unknown }>,
             stream,
             userId,
+            paidConsentToken:
+              (typeof frame.paid_consent === 'string' && frame.paid_consent.trim()) ||
+              queryConsentToken ||
+              undefined,
             affinityKey,
             signal: controller.signal,
             temperature: typeof frame.temperature === 'number' ? frame.temperature : undefined,
@@ -219,6 +227,10 @@ export const wsRelayChat: FastifyPluginAsync = async (server) => {
               id,
               message: result.reason,
               status: result.lastHttpStatus,
+              ...(result.errorCode ? { errorCode: result.errorCode } : {}),
+              ...(result.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'
+                ? { providerCode: result.providerCode, modelId: result.modelId }
+                : {}),
             })
             return
           }

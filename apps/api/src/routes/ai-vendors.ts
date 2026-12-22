@@ -70,6 +70,16 @@ export const aiVendorV2Routes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
     if (request.headers.upgrade === 'websocket') return
     if (!(await requireAuth(request, reply))) return
+    // v2 是独立注册的同级插件，必须复用与主插件同一份付费通道硬闸，
+    // 否则 /api/ai/v2/* 会成为无授权出站的后门。
+    const target = resolveVendorRoutePaidTarget(request)
+    if (!target) return
+    const allowed = await isPaidChannelRequestAllowed(request, target.providerCode, target.modelId)
+    if (!allowed) {
+      return reply
+        .status(403)
+        .send(paidChannelDeniedResponse(target.providerCode, target.modelId))
+    }
   })
   await server.register(llmVendorV2Routes)
 }

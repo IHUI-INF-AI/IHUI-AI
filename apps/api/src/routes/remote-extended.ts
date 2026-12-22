@@ -11,6 +11,10 @@ import { authenticate } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { users, zhihuiValueAccounts, userVips, agents } from '@ihui/database'
 import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
+import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+} from '../services/ai-paid-channel-policy.js'
 
 // =============================================================================
 // Zod schemas
@@ -294,6 +298,18 @@ export const remoteExtendedRoutes: FastifyPluginAsync = async (server) => {
               reason: '未配置腾讯云密钥（TENCENT_SECRET_ID / TENCENT_SECRET_KEY）',
             }),
           )
+        }
+
+        // 平台腾讯云密钥调用外部付费 ASR 前，同样按「渠道 + 模型」过管理员授权门。
+        const paidAllowed = await isPaidChannelRequestAllowed(
+          { userId: request.userId, headers: request.headers },
+          'tencent',
+          model?.trim() || 'tencent-asr',
+        )
+        if (!paidAllowed) {
+          return reply
+            .status(403)
+            .send(paidChannelDeniedResponse('tencent', model?.trim() || 'tencent-asr'))
         }
 
         // 调用腾讯云 ASR 一句话识别 API

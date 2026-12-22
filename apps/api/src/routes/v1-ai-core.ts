@@ -81,12 +81,34 @@ import {
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import { isUuidString } from '../utils/uuid.js'
 import { recordCall, modelToProviderCode } from '../services/relay-billing-service.js'
+import { paidChannelDeniedResponse } from '../services/ai-paid-channel-policy.js'
 import {
   extractRetrievalUsage,
   forwardRetrievalViaGateway,
   parseUpstreamErrorBody,
   readRetrievalResponse,
 } from '../services/relay-retrieval-service.js'
+
+function paidConsentHeaderOf(headers: Record<string, string | string[] | undefined>): string | undefined {
+  const raw = headers['x-ihui-paid-consent']
+  return Array.isArray(raw) ? raw[0] : raw
+}
+
+function paidDeniedFromText(
+  text: string,
+): { providerCode?: string; modelId?: string; message?: string } | null {
+  try {
+    const parsed = JSON.parse(text) as Record<string, unknown>
+    if (parsed?.errorCode !== 'PAID_CHANNEL_NOT_AUTHORIZED') return null
+    return {
+      providerCode: typeof parsed.providerCode === 'string' ? parsed.providerCode : undefined,
+      modelId: typeof parsed.modelId === 'string' ? parsed.modelId : undefined,
+      message: typeof parsed.message === 'string' ? parsed.message : undefined,
+    }
+  } catch {
+    return null
+  }
+}
 
 /**
  * F-191(2026-11-08):系统 token 转发的 AI 调用此前只限流、不记账。
@@ -465,6 +487,8 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
       const { model, input, dimensions } = parsed.data
       const rawBody = { ...(request.body as Record<string, unknown>) }
       const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
+      const consentRaw = request.headers['x-ihui-paid-consent']
+      const paidConsentToken = Array.isArray(consentRaw) ? consentRaw[0] : consentRaw
 
       // 2026-12-21（对标 Magpie）：先走统一网关的 /embeddings 渠道路由，厂商响应原样透传。
       const gateway = await forwardRetrievalViaGateway({
@@ -473,6 +497,7 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
         body: rawBody,
         ...(apiKey?.userId ? { userId: apiKey.userId } : {}),
         ...(apiKey?.id ? { apiKeyId: apiKey.id } : {}),
+        ...(paidConsentToken ? { paidConsentToken } : {}),
       })
       if (gateway.ok) {
         const read = await readRetrievalResponse(gateway.response)
@@ -515,6 +540,16 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(404).send(error(404, gateway.message))
       }
       if (!gateway.notFound) {
+        if (gateway.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+          return reply
+            .status(403)
+            .send(
+              paidChannelDeniedResponse(
+                gateway.providerCode ?? modelToProviderCode(model),
+                gateway.modelId ?? model,
+              ),
+            )
+        }
         if (gateway.retryAfter) reply.header('Retry-After', gateway.retryAfter)
         const status = gateway.status as
           400 | 401 | 403 | 404 | 405 | 408 | 409 | 413 | 415 | 422 | 429 | 500 | 502 | 503 | 504
@@ -539,6 +574,28 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
         })
         if (!resp.ok) {
           const txt = await resp.text().catch(() => '')
+          if (resp.status === 403) {
+            try {
+              const denied = JSON.parse(txt) as {
+                errorCode?: string
+                providerCode?: string
+                modelId?: string
+                message?: string
+              }
+              if (denied?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+                return reply
+                  .status(403)
+                  .send(
+                    paidChannelDeniedResponse(
+                      denied.providerCode ?? modelToProviderCode(model),
+                      denied.modelId ?? model,
+                    ),
+                  )
+              }
+            } catch {
+              // 非结构化错误体走既有失败路径
+            }
+          }
           return reply
             .status(503)
             .send(
@@ -638,9 +695,29 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
       const body: Record<string, unknown> = { model, image, prompt }
       if (maxTokens !== undefined) body.max_tokens = maxTokens
       try {
-        const resp = await aiServiceSystemFetch('/api/llm/vision', jsonInit(body))
+        const consent = paidConsentHeaderOf(request.headers)
+        const init = jsonInit(body)
+        const resp = await aiServiceSystemFetch('/api/llm/vision', {
+          ...init,
+          headers: {
+            ...(init.headers as Record<string, string> | undefined),
+            ...(consent ? { 'x-ihui-paid-consent': consent } : {}),
+          },
+        })
         if (!resp.ok) {
           const txt = await resp.text().catch(() => '')
+          const paidDenied = resp.status === 403 ? paidDeniedFromText(txt) : null
+          if (paidDenied) {
+            return reply
+              .status(403 as 502)
+              .send(
+                paidChannelDeniedResponse(
+                  paidDenied.providerCode ?? modelToProviderCode(model),
+                  paidDenied.modelId ?? model,
+                  paidDenied.message,
+                ),
+              )
+          }
           return reply
             .status(503)
             .send(error(503, `AI service unavailable (${resp.status}): ${txt.slice(0, 200)}`))
@@ -740,9 +817,29 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
       const body: Record<string, unknown> = { messages }
       if (presetId) body.preset_name = presetId
       try {
-        const resp = await aiServiceSystemFetch('/api/llm/moa-complete', jsonInit(body))
+        const consent = paidConsentHeaderOf(request.headers)
+        const init = jsonInit(body)
+        const resp = await aiServiceSystemFetch('/api/llm/moa-complete', {
+          ...init,
+          headers: {
+            ...(init.headers as Record<string, string> | undefined),
+            ...(consent ? { 'x-ihui-paid-consent': consent } : {}),
+          },
+        })
         if (!resp.ok) {
           const txt = await resp.text().catch(() => '')
+          const paidDenied = resp.status === 403 ? paidDeniedFromText(txt) : null
+          if (paidDenied) {
+            return reply
+              .status(403 as 502)
+              .send(
+                paidChannelDeniedResponse(
+                  paidDenied.providerCode ?? 'moa',
+                  paidDenied.modelId ?? presetId ?? 'moa',
+                  paidDenied.message,
+                ),
+              )
+          }
           return reply
             .status(503)
             .send(error(503, `AI service unavailable (${resp.status}): ${txt.slice(0, 200)}`))

@@ -34,6 +34,7 @@ import {
   settleLlmPointsUsage,
 } from '../services/ai-points-billing.js'
 import { releasePointsHold } from '../services/points-service.js'
+import { paidChannelDeniedResponse } from '../services/ai-paid-channel-policy.js'
 import { estimateTokens } from '../services/context-manager-service.js'
 
 type GcType = 'text' | 'image' | 'audio' | 'video'
@@ -247,6 +248,9 @@ async function proxyLlmWithPoints(
       headers: {
         'Content-Type': 'application/json',
         Authorization: request.headers.authorization ?? '',
+        ...(typeof request.headers['x-ihui-paid-consent'] === 'string'
+          ? { 'x-ihui-paid-consent': request.headers['x-ihui-paid-consent'] }
+          : {}),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(60_000),
@@ -254,15 +258,24 @@ async function proxyLlmWithPoints(
     const data = (await resp.json().catch(() => ({}))) as {
       content?: string
       model?: string
+      errorCode?: string
+      providerCode?: string
+      modelId?: string
+      message?: string
+      error?: string
       usage?: {
         prompt_tokens?: number
         completion_tokens?: number
         total_tokens?: number
       }
-      error?: string
     }
     if (!resp.ok) {
       await releasePointsHold({ userId, source, referenceId })
+      if (resp.status === 403 && data.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+        return reply
+          .status(403)
+          .send(paidChannelDeniedResponse(data.providerCode ?? 'unknown', data.modelId ?? model))
+      }
       const code = resp.status === 401 ? 401 : 502
       return reply.status(code).send(error(code, `ai-service 调用失败: ${resp.status}`))
     }
@@ -319,13 +332,31 @@ async function proxyToAiService(
       headers: {
         'Content-Type': 'application/json',
         Authorization: request.headers.authorization ?? '',
+        ...(typeof request.headers['x-ihui-paid-consent'] === 'string'
+          ? { 'x-ihui-paid-consent': request.headers['x-ihui-paid-consent'] }
+          : {}),
       },
       body: JSON.stringify(body),
       // F-472:上游无响应时按时收口(超时后由 catch 统一转 502)
       signal: AbortSignal.timeout(20_000),
     })
-    const data = (await resp.json().catch(() => ({}))) as unknown
+    const data = (await resp.json().catch(() => ({}))) as {
+      errorCode?: string
+      providerCode?: string
+      modelId?: string
+      message?: string
+    } & Record<string, unknown>
     if (!resp.ok) {
+      if (resp.status === 403 && data.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+        return reply
+          .status(403)
+          .send(
+            paidChannelDeniedResponse(
+              data.providerCode ?? 'unknown',
+              data.modelId ?? String(data.model ?? ''),
+            ),
+          )
+      }
       const code = resp.status === 401 ? 401 : 502
       return reply.status(code).send(error(code, `ai-service 调用失败: ${resp.status}`))
     }

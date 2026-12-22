@@ -17,6 +17,10 @@ import { success, error } from '../utils/response.js'
 import { requireAuth, callVendor, recordUsage } from './ai-vendors/_shared.js'
 // F-514:平台 DashScope 密钥调用必须与 proxy-llm 同口径,过钱包闸并按 usage 扣分
 import { ensurePointsBalance, chargePointsForCall } from './ai-vendors/proxy-llm.js'
+import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+} from '../services/ai-paid-channel-policy.js'
 
 const chatSchema = z.object({
   messages: z.array(z.unknown()).min(1).max(100),
@@ -84,6 +88,9 @@ export const legacyLangchainRoutes: FastifyPluginAsync = async (server) => {
         .send(error(400, '兼容接口暂不支持 stream,请使用 /api/chat/agent/stream'))
     }
     const model = body.model ?? 'qwen-plus'
+    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', model))) {
+      return reply.status(403).send(paidChannelDeniedResponse('dashscope', model))
+    }
     if (!(await ensurePointsBalance(request, reply, model))) return
     const data = await callVendor(
       'dashscope',
@@ -109,6 +116,9 @@ export const legacyLangchainRoutes: FastifyPluginAsync = async (server) => {
     const body = agentSchema.parse(request.body)
     // 智能体应用无独立 model 字段时以 agent id 作为计费档位标识(未命中关键词即 1x)
     const billingModel = body.model ?? body.agent ?? 'dashscope-agent'
+    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', billingModel))) {
+      return reply.status(403).send(paidChannelDeniedResponse('dashscope', billingModel))
+    }
     if (!(await ensurePointsBalance(request, reply, billingModel))) return
     const data = await callVendor(
       'dashscope',

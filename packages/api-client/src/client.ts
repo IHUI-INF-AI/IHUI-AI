@@ -877,9 +877,11 @@ function normalizeUrl(url: string, useStreamBase = false, baseOverride?: string 
 export function deriveFailureFromBody(
   text: string,
   status: number,
-): { message: string; errorCode?: string } {
+): { message: string; errorCode?: string; providerCode?: string; modelId?: string } {
   let message = text.trim() || `请求失败（${status}）`
   let errorCode: string | undefined
+  let providerCode: string | undefined
+  let modelId: string | undefined
   let parsed: Record<string, unknown> | undefined
   try {
     const raw: unknown = JSON.parse(text)
@@ -921,6 +923,24 @@ export function deriveFailureFromBody(
     if (typeof parsed.errorCode === 'string') errorCode = parsed.errorCode
     else if (nestedErrorCode) errorCode = nestedErrorCode
     else if (nestedCode) errorCode = nestedCode
+    // 付费通道拦截需要保留「渠道 + 模型」元信息,供 Web/RN 弹窗精确回显本次必需模型;
+    // 顶层与 FastAPI detail 两种错误体形态都认,非字符串/空白值不采信。
+    const pickString = (...values: unknown[]): string | undefined => {
+      for (const value of values) {
+        if (typeof value === 'string' && value.trim()) return value
+      }
+      return undefined
+    }
+    const topProviderCode = pickString(parsed.providerCode, parsed.provider_code)
+    const detailProviderCode = detailObject
+      ? pickString(detailObject.providerCode, detailObject.provider_code)
+      : undefined
+    providerCode = topProviderCode ?? detailProviderCode
+    const topModelId = pickString(parsed.modelId, parsed.model_id, parsed.model)
+    const detailModelId = detailObject
+      ? pickString(detailObject.modelId, detailObject.model_id, detailObject.model)
+      : undefined
+    modelId = topModelId ?? detailModelId
   }
   // 2026-12-18:非 JSON 原文是 HTML/XML 网关错误页(Cloudflare 530/1033、nginx 50x 默认页)
   // 时,绝不能把整页源码当 message 上屏(www /news 事故整屏显示 Cloudflare 报错 HTML);
@@ -939,7 +959,7 @@ export function deriveFailureFromBody(
   if (status === 429 && isChallengeSignal(errorCode, message)) {
     return { message: '请求过于频繁,请稍后再试', errorCode: 'challenge_required' }
   }
-  return { message, errorCode }
+  return { message, errorCode, providerCode, modelId }
 }
 
 /**
@@ -1084,6 +1104,8 @@ async function fetchOnce<T>(
     const derived = deriveFailureFromBody(text, response.status)
     const message = derived.message
     const errorCode = derived.errorCode
+    const providerCode = derived.providerCode
+    const modelId = derived.modelId
     const retryAfterHeader = response.headers.get('retry-after')
     const retryAfter = retryAfterHeader ? Number(retryAfterHeader) : undefined
     const retryAfterValue = retryAfter && Number.isFinite(retryAfter) ? retryAfter : undefined
@@ -1093,10 +1115,14 @@ async function fetchOnce<T>(
       const err = new Error(message) as Error & {
         status: number
         errorCode?: string
+        providerCode?: string
+        modelId?: string
         retryAfter?: number
       }
       err.status = response.status
       if (errorCode) err.errorCode = errorCode
+      if (providerCode) err.providerCode = providerCode
+      if (modelId) err.modelId = modelId
       if (retryAfterValue !== undefined) err.retryAfter = retryAfterValue
       throw err
     }
@@ -1117,6 +1143,8 @@ async function fetchOnce<T>(
       error: message,
       status: failureStatus,
       errorCode,
+      ...(providerCode ? { providerCode } : {}),
+      ...(modelId ? { modelId } : {}),
       retryAfter: retryAfterValue,
     }
   }
@@ -1784,6 +1812,8 @@ async function fetchAiServiceJsonOnce<T>(
         error: derived.message,
         status: response.status,
         errorCode: derived.errorCode,
+        ...(derived.providerCode ? { providerCode: derived.providerCode } : {}),
+        ...(derived.modelId ? { modelId: derived.modelId } : {}),
       }
     }
 
@@ -2291,6 +2321,12 @@ export async function runResumableSSEStream(opts: ResumableSSEStreamOptions): Pr
         ;(err as Error & { code: number }).code = resp.status
         if (derived.errorCode) {
           ;(err as Error & { errorCode: string }).errorCode = derived.errorCode
+        }
+        if (derived.providerCode) {
+          ;(err as Error & { providerCode: string }).providerCode = derived.providerCode
+        }
+        if (derived.modelId) {
+          ;(err as Error & { modelId: string }).modelId = derived.modelId
         }
         // getSSEErrorInfo 会从文本里回捞 `[（(]\d{3}[)）]`,文本自带状态码时不再追加。
         if (!/[（(]\d{3}[)）]/.test(err.message)) {

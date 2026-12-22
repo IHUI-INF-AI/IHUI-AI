@@ -85,7 +85,6 @@ import {
   type RelayMiddlewareCaller,
 } from './relay-plugin-middleware.js'
 import { forwardToPiProvider } from './relay-pi-provider-forward.js'
-import { normalizeServedServiceTier } from './relay-fast-mode.js'
 import { isPaidChannelCandidateAllowed, loadPaidChannelPolicy } from './ai-paid-channel-policy.js'
 import { verifyPaidChannelConsentToken } from './ai-paid-channel-consent-token.js'
 
@@ -671,12 +670,8 @@ async function callRoutingClassifierModel(args: {
   }
 }
 
-function routeTriesOf(
-  attempts: RelayForwardAttempt[] | undefined,
-  tier?: string,
-): MagpieRouteTry[] {
+function routeTriesOf(attempts: RelayForwardAttempt[] | undefined): MagpieRouteTry[] {
   const rows = (attempts ?? []).filter((a) => a.status !== 'skipped')
-  const sentTier = typeof tier === 'string' ? tier.trim() : ''
   return rows.map((a, i) => ({
     provider: a.provider_code,
     model: a.model,
@@ -684,7 +679,6 @@ function routeTriesOf(
     ...(a.status === 'failed'
       ? { fail: a.error || (a.http_status ? `http ${a.http_status}` : 'failed') }
       : {}),
-    ...(sentTier ? { tier: sentTier } : {}),
   }))
 }
 
@@ -705,7 +699,7 @@ export async function forwardToChannel(
   const recordSessionRoute = (result: ForwardResult) => {
     if (!req.routeSession) return
     const ok = result?.ok ? result : null
-    const tries = routeTriesOf(result?.attempts, req.serviceTier)
+    const tries = routeTriesOf(result?.attempts)
     const model = ok
       ? `${ok.channel.providerCode}/${ok.channel.upstreamModel || req.model}`
       : tries.length > 0
@@ -865,28 +859,6 @@ async function forwardToChannelInner(
   const endpoint = req.endpoint ?? 'chat'
   // 检索端点（embedding/rerank）不走账号池，也不记录「回退 ai-service」噪声日志。
   const retrievalEndpoint = endpoint === 'embeddings' || endpoint === 'rerank'
-  // 个人号池专用（2026-12-22，教育 AI 批改「只用本人的个人号池算力」）：
-  // poolScope='personal' 的请求只允许选发起用户名下的个人号池账号 —— 不进入渠道 key 池
-  // （渠道是平台成本，不是用户个人算力），账号池没有可用号/模型时也不回退 ai-service（防回环），
-  // 而是把原因如实返回给上层。
-  if (req.poolScope === 'personal') {
-    const poolOnly = await forwardToAccountPool(req, rawModel).catch((err) => {
-      logger.warn('[relay-upstream-forwarder] 个人号池转发异常', {
-        model: rawModel,
-        error: err instanceof Error ? err.message : String(err),
-      })
-      return null
-    })
-    if (poolOnly) {
-      if (poolOnly.ok) rememberPromptText(poolOnly.response, req)
-      return poolOnly
-    }
-    return {
-      ok: false,
-      reason: '个人号池没有可用账号或该模型未在个人号池中启用，请先在个人号池添加可用账号后再试',
-      lastHttpStatus: 503,
-    }
-  }
   let candidates: SelectedChannelKey[]
   try {
     candidates = await selectChannelCandidates(
@@ -916,7 +888,7 @@ async function forwardToChannelInner(
   // 后续仍可走免费账号池；若免费路径也不可用则显式 403 并点名渠道/模型。
   let policyBlockedCount = 0
   let blockedProviderCode: string | undefined
-  if (!retrievalEndpoint && candidates.length > 0) {
+  if (candidates.length > 0) {
     const policy = await loadPaidChannelPolicy()
     const filtered: typeof candidates = []
     for (const candidate of candidates) {
@@ -1074,7 +1046,19 @@ async function forwardToChannelInner(
     return { poolResult, poolThrew }
   }
   if (candidates.length === 0) {
-    if (retrievalEndpoint) return null
+    if (retrievalEndpoint) {
+      if (policyBlockedCount > 0) {
+        return {
+          ok: false,
+          reason: `平台付费通道未授权：模型「${rawModel}」未在管理员指定名单内，已拦截`,
+          lastHttpStatus: 403,
+          errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+          providerCode: blockedProviderCode,
+          modelId: rawModel,
+        }
+      }
+      return null
+    }
     // 渠道未配置该模型 → 回落到第三方 AI IDE 账号池;仍无结果则照旧回退 ai-service(向后兼容)
     const { poolResult, middlewareRejected } = await attemptAccountPool(
       'no_key_pool_candidates',
@@ -1606,8 +1590,6 @@ export interface PipedStreamStats {
   sawFinish: boolean
   /** 上游最后一帧给出的 finish_reason（原词，如 stop/tool_calls/end_turn）；没给为 null。 */
   upstreamStop: string | null
-  /** 上游回复报告的实际服务档位（service_tier，已忽略空值/auto/default）；未报告为 null。 */
-  tierServed: string | null
   /**
    * 最近一帧的 `id`（2026-10-23 加）。
    * verbatim 转发的帧带的是上游 id，而收尾的 usage/stop 帧由本服务生成——
@@ -1744,7 +1726,6 @@ export async function pipeChannelStream(
     httpStatus: upstream.status,
     sawFinish: false,
     upstreamStop: null,
-    tierServed: null,
     lastFrameId: null,
     upstreamCredits: null,
     upstreamCostUsd: null,
@@ -1842,8 +1823,6 @@ export async function pipeChannelStream(
     if (stats.ttftMs === null) stats.ttftMs = Date.now() - startedAt
     // 记住上游帧 id，供调用方造收尾帧时复用它（同一条流只应有一个 id）
     if (typeof json['id'] === 'string' && json['id']) stats.lastFrameId = json['id']
-    const servedTier = normalizeServedServiceTier(json['service_tier'] ?? json['serviceTier'])
-    if (servedTier) stats.tierServed = servedTier
     const choices = json['choices'] as Array<Record<string, unknown>> | undefined
     // 上游已给结束帧**且该帧确实被转发**⇒ 记下来，调用方收尾不再补（否则出现两个 finish）。
     // textMode 不转发原始行（由调用方按 text chunk 重发），故那里不算——收尾仍须补结束帧。

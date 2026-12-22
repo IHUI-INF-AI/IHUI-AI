@@ -184,6 +184,13 @@ export async function aiServiceFetch(
       headers['x-ihui-client-ip'] = edgeIp
       headers['x-ihui-edge-verified'] = '1'
     }
+    // 付费通道单次同意短票随用户请求透传到 ai-service；未授权时由 Python 侧
+    // paid_channel_policy 统一拦截，避免中间层丢失短票导致已同意的调用仍被拒。
+    const paidConsent = request.headers['x-ihui-paid-consent']
+    const paidConsentValue = Array.isArray(paidConsent) ? paidConsent[0] : paidConsent
+    if (paidConsentValue && !headers['x-ihui-paid-consent']) {
+      headers['x-ihui-paid-consent'] = paidConsentValue
+    }
   }
   return fetchWithDeadline(
     path,

@@ -56,11 +56,17 @@ import { normalizeServedServiceTier, resolveFastModePlan } from '../services/rel
 // 直连 ai-service —— 号池里的模型在 ai-service 侧全部 422,表现为「Codex 里选中就 502」。
 // 渠道路由与 /v1/chat/completions 同源,拿非流式 JSON 再按 Responses SSE 分帧回放。
 import { forwardToChannel } from '../services/relay-upstream-forwarder.js'
+import { paidChannelDeniedResponse } from '../services/ai-paid-channel-policy.js'
 import {
   downgradeCustomTools,
   restoreCustomToolCalls,
   type CustomToolCallOutput,
 } from '../services/apply-patch-bridge.js'
+
+function paidConsentHeaderOf(headers: Record<string, string | string[] | undefined>): string | undefined {
+  const raw = headers['x-ihui-paid-consent']
+  return Array.isArray(raw) ? raw[0] : raw
+}
 import { error } from '../utils/response.js'
 // /v1 网关专用:ai-service 调用注入系统 access token(2026-09-13 修 jwt_auth 401)
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
@@ -734,6 +740,9 @@ async function streamResponses(
           bodyOverride: { ...relayBody, model: opts.model, stream: false },
           userId: opts.userId,
           affinityKey: opts.apiKeyId,
+          ...(paidConsentHeaderOf(request.headers)
+            ? { paidConsentToken: paidConsentHeaderOf(request.headers) }
+            : {}),
           ...(callerFromHeaders(request.headers)
             ? { caller: callerFromHeaders(request.headers) }
             : {}),
@@ -787,6 +796,9 @@ async function streamResponses(
         headers: {
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
+          ...(paidConsentHeaderOf(request.headers)
+            ? { 'x-ihui-paid-consent': paidConsentHeaderOf(request.headers)! }
+            : {}),
         },
         body: JSON.stringify(opts.openaiBody),
         signal: controller.signal,
@@ -796,6 +808,23 @@ async function streamResponses(
 
       if (!resp.ok || !resp.body) {
         const errText = await resp.text().catch(() => '')
+        let paidDenied:
+          | { providerCode?: string; modelId?: string; message?: string }
+          | null = null
+        if (resp.status === 403) {
+          try {
+            const parsed = JSON.parse(errText) as Record<string, unknown>
+            if (parsed?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+              paidDenied = {
+                providerCode: typeof parsed.providerCode === 'string' ? parsed.providerCode : undefined,
+                modelId: typeof parsed.modelId === 'string' ? parsed.modelId : undefined,
+                message: typeof parsed.message === 'string' ? parsed.message : undefined,
+              }
+            }
+          } catch {
+            /* 非 JSON 错误体按原逻辑处理 */
+          }
+        }
         // F-296:上游错误只留内部留底,**不得**塞进 output_text.delta(SDK 会当回答落库,
         // 且泄露上游 body / request-id)。这里只发 `response.failed`(status:"failed" +
         // error.code/message),固定文案不含上游原文;也不再补 response.completed 冒充正常收尾。
@@ -811,10 +840,17 @@ async function streamResponses(
             status: 'failed',
             model: opts.model,
             output: [],
-            error: {
-              code: 'upstream_error',
-              message: 'Upstream service temporarily unavailable',
-            },
+            error: paidDenied
+              ? {
+                  code: 'PAID_CHANNEL_NOT_AUTHORIZED',
+                  message: paidDenied.message ?? '付费模型尚未获得管理员授权，已拦截',
+                  providerCode: paidDenied.providerCode ?? 'unknown',
+                  modelId: paidDenied.modelId ?? opts.model,
+                }
+              : {
+                  code: 'upstream_error',
+                  message: 'Upstream service temporarily unavailable',
+                },
           },
         })
         return
@@ -1510,6 +1546,9 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
               bodyOverride: { ...relayBody, model, stream: false },
               userId: apiKey?.userId,
               affinityKey: apiKey?.id,
+              ...(paidConsentHeaderOf(request.headers)
+                ? { paidConsentToken: paidConsentHeaderOf(request.headers) }
+                : {}),
               ...(callerFromHeaders(request.headers)
                 ? { caller: callerFromHeaders(request.headers) }
                 : {}),
@@ -1579,6 +1618,9 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                   bodyOverride: { ...relayBody, model, stream: true },
                   userId: apiKey?.userId,
                   affinityKey: apiKey?.id,
+                  ...(paidConsentHeaderOf(request.headers)
+                    ? { paidConsentToken: paidConsentHeaderOf(request.headers) }
+                    : {}),
                   ...(callerFromHeaders(request.headers)
                     ? { caller: callerFromHeaders(request.headers) }
                     : {}),
@@ -1612,11 +1654,35 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
         if (!data) {
           const resp = await aiServiceSystemFetch('/api/llm/complete', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(paidConsentHeaderOf(request.headers)
+                ? { 'x-ihui-paid-consent': paidConsentHeaderOf(request.headers)! }
+                : {}),
+            },
             body: JSON.stringify(modifiedOpenaiBody),
           })
 
           if (!resp.ok) {
+            const errText = await resp.text().catch(() => '')
+            let paidDenied:
+              | { providerCode?: string; modelId?: string; message?: string }
+              | null = null
+            if (resp.status === 403) {
+              try {
+                const parsed = JSON.parse(errText) as Record<string, unknown>
+                if (parsed?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+                  paidDenied = {
+                    providerCode:
+                      typeof parsed.providerCode === 'string' ? parsed.providerCode : undefined,
+                    modelId: typeof parsed.modelId === 'string' ? parsed.modelId : undefined,
+                    message: typeof parsed.message === 'string' ? parsed.message : undefined,
+                  }
+                }
+              } catch {
+                /* 非 JSON 错误体按原逻辑处理 */
+              }
+            }
             completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
             if (apiKey) {
               const latency = persistableLatency(sw.stop())
@@ -1631,17 +1697,30 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                 totalTokens: 0,
                 latencyMs: latency.latencyMs,
                 status: 'error',
-                errorMessage: `AI service unavailable (${resp.status})`,
+                errorMessage: paidDenied
+                  ? 'PAID_CHANNEL_NOT_AUTHORIZED'
+                  : `AI service unavailable (${resp.status})`,
                 metadata: {
                   protocol: 'responses',
                   ...magpieUsageMeta,
                   latencyTrusted: latency.latencyTrusted,
                   ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
                 },
-                providerCode: modelToProviderCode(model),
+                providerCode: paidDenied?.providerCode ?? modelToProviderCode(model),
                 clientIp: request.ip,
                 httpStatus: resp.status,
               }).catch(() => {})
+            }
+            if (paidDenied) {
+              return reply
+                .status(403)
+                .send(
+                  paidChannelDeniedResponse(
+                    paidDenied.providerCode ?? modelToProviderCode(model),
+                    paidDenied.modelId ?? model,
+                    paidDenied.message,
+                  ),
+                )
             }
             // 任务约束 8:上游错误返回 502
             return reply.status(502).send(error(502, `AI service unavailable (${resp.status})`))

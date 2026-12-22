@@ -65,7 +65,7 @@ export function paidChannelDeniedResponse(
   }
 }
 
-interface PaidChannelCatalogEntry {
+export interface PaidChannelCatalogEntry {
   id: number
   name: string
   providerCode: string
@@ -73,7 +73,7 @@ interface PaidChannelCatalogEntry {
 }
 
 /** 平台直连（不走 ai_model_configs）但会产生真实付费的模型清单。 */
-function platformDirectPaidChannels(): PaidChannelCatalogEntry[] {
+export function platformDirectPaidChannels(): PaidChannelCatalogEntry[] {
   const channels: PaidChannelCatalogEntry[] = []
   if (process.env.TENCENT_SECRET_ID && process.env.TENCENT_SECRET_KEY) {
     channels.push({
@@ -81,6 +81,58 @@ function platformDirectPaidChannels(): PaidChannelCatalogEntry[] {
       name: '腾讯混元 3D（平台直连）',
       providerCode: 'tencent',
       models: [{ modelId: 'hunyuan3d', displayName: '混元 3D 模型生成' }],
+    })
+  }
+  if (process.env.DASHSCOPE_API_KEY) {
+    channels.push({
+      id: -2,
+      name: '通义千问 / 万相（平台直连）',
+      providerCode: 'dashscope',
+      models: [
+        { modelId: 'paraformer-v2', displayName: '语音识别' },
+        { modelId: 'cosyvoice-v2', displayName: '语音合成' },
+        { modelId: 'speaker-recognition', displayName: '说话人识别' },
+        { modelId: 'watermark-image', displayName: '图片水印' },
+        { modelId: 'watermark-video', displayName: '视频水印' },
+        { modelId: 'qwen-turbo', displayName: '通义千问 Turbo' },
+        { modelId: 'text-embedding-v3', displayName: '文本向量' },
+        { modelId: 'wanx-v1', displayName: '通义万相生图' },
+        { modelId: 'wanx-image-edit', displayName: '通义万相图片编辑' },
+        { modelId: 'wan2.5-t2v-plus', displayName: '通义万相视频生成' },
+      ],
+    })
+  }
+  if (process.env.OPENAI_API_KEY) {
+    channels.push({
+      id: -3,
+      name: 'OpenAI（平台直连）',
+      providerCode: 'openai',
+      models: [
+        { modelId: 'omni-moderation-latest', displayName: '内容审核' },
+        { modelId: 'text-embedding-3-small', displayName: '文本向量' },
+        { modelId: 'whisper-1', displayName: '语音转写' },
+        { modelId: 'tts-1', displayName: '语音合成' },
+        { modelId: 'dall-e-2', displayName: '图片生成' },
+      ],
+    })
+  }
+  if (process.env.LUYALA_API_KEY) {
+    channels.push({
+      id: -4,
+      name: '鹿芽视频（平台直连）',
+      providerCode: 'luyala',
+      models: [
+        { modelId: 'luyala-video', displayName: '视频生成' },
+        { modelId: 'luyala-voice', displayName: '语音合成' },
+      ],
+    })
+  }
+  if (process.env.MIDJOURNEY_PROXY_API_KEY && process.env.MIDJOURNEY_PROXY_BASE) {
+    channels.push({
+      id: -5,
+      name: 'Midjourney（平台直连）',
+      providerCode: 'midjourney',
+      models: [{ modelId: 'midjourney', displayName: 'Midjourney 图片生成' }],
     })
   }
   return channels
@@ -363,7 +415,7 @@ export async function assertPaidChannelRequestAllowed(
   )
 }
 
-interface PaidRouteRequestLike {
+export interface PaidRouteRequestLike {
   method?: string
   url?: string
   params?: unknown

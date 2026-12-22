@@ -1375,6 +1375,12 @@ def create_app() -> FastAPI:
     # CORS 的 add_middleware 调用已移到本函数末尾(见 setup_rate_limit_middleware 之后),
     # 那里有完整说明:必须最后注册才能处于最外层,给 401/429/500 等短路响应补 CORS 头。
 
+    # 付费通道单次同意上下文中转（先于 JWTAuthMiddleware 注册 ⇒ 处于其内层，
+    # 能读到已鉴权写入的 scope["state"]["user_id"]；纯 ASGI 不干扰 SSE）。
+    from app.core.paid_channel_policy import PaidConsentContextMiddleware
+
+    app.add_middleware(PaidConsentContextMiddleware)
+
     # JWT 认证中间件（与 apps/api 共享 JWT_SECRET，SSO 跨服务认证）
     app.add_middleware(JWTAuthMiddleware)
 

@@ -46,6 +46,7 @@ import type {
   FastifyRequest,
   preHandlerAsyncHookHandler,
 } from 'fastify'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { z } from 'zod'
 import type {
   V1AudioVoicesResponse,
@@ -76,6 +77,7 @@ import { logger } from '../utils/logger.js'
 import { forwardToChannel, type SelectedChannelKey } from '../services/relay-upstream-forwarder.js'
 import { callerFromHeaders } from '../utils/relay-caller-context.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
+import { paidChannelDeniedResponse } from '../services/ai-paid-channel-policy.js'
 
 // =============================================================================
 // 常量
@@ -319,6 +321,9 @@ async function refundFailedTask(
 // Zod schemas
 // =============================================================================
 
+// 把当前请求的一次性付费同意票透传给内部 /api/ai/* 调用（不改变内部鉴权主体）。
+const paidConsentStore = new AsyncLocalStorage<string | undefined>()
+
 const audioSpeechSchema = z.object({
   model: z.string().min(1),
   input: z.string().min(1),
@@ -475,6 +480,9 @@ interface InternalResult {
   isBinary: boolean
   buffer: Buffer | null
   contentType: string
+  errorCode?: string
+  providerCode?: string
+  modelId?: string
 }
 
 /** 调用内部 /api/* 路由,自动附加内部 JWT Bearer。 */
@@ -488,6 +496,8 @@ async function callInternal(
   headers.set('Authorization', `Bearer ${token}`)
   // 声明本单由 v1 现金计费统一结算，代理侧不再重复扣智汇值（只认该显式头，不认 JWT 里的 familyId）。
   headers.set('X-Ihui-Billing-Origin', 'v1-cash')
+  const paidConsentToken = paidConsentStore.getStore()
+  if (paidConsentToken) headers.set('x-ihui-paid-consent', paidConsentToken)
   const resp = await fetch(`${INTERNAL_BASE}${path}`, { ...init, headers })
   const contentType = resp.headers.get('content-type') ?? ''
 
@@ -527,15 +537,52 @@ async function callInternal(
         contentType,
       }
     }
+    const errJson = json as {
+      message?: string
+      errorCode?: string
+      providerCode?: string
+      modelId?: string
+    }
     return {
       ok: false,
       status: resp.status,
       code,
-      message: (json as { message?: string }).message ?? '',
+      message: errJson.message ?? '',
       data: null,
       isBinary: false,
       buffer: null,
       contentType,
+      ...(typeof errJson.errorCode === 'string' ? { errorCode: errJson.errorCode } : {}),
+      ...(typeof errJson.providerCode === 'string' ? { providerCode: errJson.providerCode } : {}),
+      ...(typeof errJson.modelId === 'string' ? { modelId: errJson.modelId } : {}),
+    }
+  }
+
+  // ai-service 等内部 403 结构化错误(无 code 包装)
+  if (json && !resp.ok && typeof json === 'object') {
+    const errJson = json as {
+      message?: string
+      errorCode?: string
+      providerCode?: string
+      modelId?: string
+      model?: string
+    }
+    if (typeof errJson.errorCode === 'string') {
+      return {
+        ok: false,
+        status: resp.status,
+        code: resp.status,
+        message: errJson.message ?? '',
+        data: null,
+        isBinary: false,
+        buffer: null,
+        contentType,
+        errorCode: errJson.errorCode,
+        ...(typeof errJson.providerCode === 'string' ? { providerCode: errJson.providerCode } : {}),
+        ...((typeof errJson.modelId === 'string' ? errJson.modelId : errJson.model) !== undefined
+          ? { modelId: (errJson.modelId ?? errJson.model) as string }
+          : {}),
+      }
     }
   }
 
@@ -570,6 +617,17 @@ async function forwardInternal(
       return reply.send(result.buffer)
     }
     if (!result.ok) {
+      if (result.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+        return reply
+          .status(403)
+          .send(
+            paidChannelDeniedResponse(
+              result.providerCode ?? 'unknown',
+              result.modelId ?? 'unknown',
+              result.message,
+            ),
+          )
+      }
       const httpStatus = result.status >= 400 && result.status < 600 ? result.status : 502
       return reply
         .status(httpStatus)
@@ -1063,6 +1121,10 @@ export function extractSyncImages(vendor: string | undefined, payload: unknown):
 // =============================================================================
 
 const v1MultimodalRoutes: FastifyPluginAsync = async (server) => {
+  server.addHook('onRequest', (request, _reply, done) => {
+    const raw = request.headers['x-ihui-paid-consent']
+    paidConsentStore.run(Array.isArray(raw) ? raw[0] : raw, done)
+  })
   // 捕获 Redis 客户端供异步图片任务存储使用(为 null 时落到进程内 Map 降级)。
   imageTaskRedis = server.redis
   // ===== 1. GET /audio/voices — 音色列表 =====
@@ -1625,12 +1687,15 @@ const v1MultimodalRoutes: FastifyPluginAsync = async (server) => {
         if (size !== undefined) relayBody.size = size
         if (parsed.data.quality !== undefined) relayBody.quality = parsed.data.quality
         if (parsed.data.style !== undefined) relayBody.style = parsed.data.style
+        const consentRaw = request.headers['x-ihui-paid-consent']
+        const paidConsentToken = Array.isArray(consentRaw) ? consentRaw[0] : consentRaw
         const fwd = await forwardToChannel({
           model,
           endpoint: 'images',
           stream: false,
           bodyOverride: relayBody,
           userId,
+          ...(paidConsentToken ? { paidConsentToken } : {}),
           affinityKey: apiKeyOf(request)?.id,
           ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
         })
@@ -1681,6 +1746,17 @@ const v1MultimodalRoutes: FastifyPluginAsync = async (server) => {
       // 1. 提交生成任务(可能直接返回 images,也可能返回 taskId)
       const result = await callInternal(path, jsonInit(body), userId)
       if (!result.ok) {
+        if (result.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+          return reply
+            .status(403 as 502)
+            .send(
+              paidChannelDeniedResponse(
+                result.providerCode ?? 'unknown',
+                result.modelId ?? model,
+                result.message,
+              ),
+            )
+        }
         const httpStatus = result.status >= 400 && result.status < 600 ? result.status : 502
         return reply
           .status(httpStatus as 200 | 202 | 400 | 401 | 500 | 502 | 503)

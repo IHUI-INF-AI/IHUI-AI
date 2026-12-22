@@ -56,6 +56,23 @@ function requireKey(envName: string, serviceName: string, reply: FastifyReply): 
   return key
 }
 
+/** WebSocket 无法带自定义请求头，允许把单次同意短票放在 query.paid_consent 里。 */
+function wsPaidConsentRequest(request: FastifyRequest, userId: string) {
+  const query = (request.query as Record<string, unknown> | undefined) ?? {}
+  const candidate =
+    typeof query.paid_consent === 'string'
+      ? query.paid_consent
+      : typeof query.x_ihui_paid_consent === 'string'
+        ? query.x_ihui_paid_consent
+        : ''
+  return {
+    userId,
+    headers: candidate
+      ? { ...request.headers, 'x-ihui-paid-consent': candidate }
+      : request.headers,
+  }
+}
+
 /** WebSocket 鉴权:从 token 验证并返回 userId,失败时调用 onFail 并返回 null。 */
 async function wsAuth(
   token: string | undefined,
@@ -708,6 +725,26 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
             body = { model, messages: [{ role: 'user', content: raw }], stream: true }
           }
 
+          // 只有平台 Key 才受付费授权门约束；调用方自带 api_key 是 BYOK，不花平台的钱。
+          if (!api_key) {
+            const targetModel = typeof body.model === 'string' ? body.model.trim() : model
+            const allowed = await isPaidChannelRequestAllowed(
+              wsPaidConsentRequest(request, userId),
+              'deepseek',
+              targetModel,
+            )
+            if (!allowed) {
+              socket.send(
+                JSON.stringify({
+                  type: 'error',
+                  error: paidChannelDeniedResponse('deepseek', targetModel),
+                  data: paidChannelDeniedResponse('deepseek', targetModel),
+                }),
+              )
+              return
+            }
+          }
+
           // WS 这一腿此前**完全没有期限也没有中止**:裸 fetch + socket.on('close') 只记一个
           // 断连指标 ⇒ 客户端早已离开的会话仍在逐块读上游(既继续烧 token,也占着连接)。
           // 与 streamSSE 同一纪律:deadline + 连接关闭中止 + finally 归还 reader。
@@ -1080,6 +1117,23 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
         }
         const userId = await wsAuth(token, (c, r) => socket.close(c, r))
         if (!userId) return
+        if (!api_key) {
+          const allowed = await isPaidChannelRequestAllowed(
+            wsPaidConsentRequest(request, userId),
+            'dashscope',
+            model,
+          )
+          if (!allowed) {
+            socket.send(
+              JSON.stringify({
+                type: 'error',
+                error: paidChannelDeniedResponse('dashscope', model),
+              }),
+            )
+            socket.close(4403, 'paid channel not authorized')
+            return
+          }
+        }
 
         const wsUrl = `wss://dashscope.aliyuncs.com/api-ws/v1/realtime/?model=${encodeURIComponent(model)}`
         const upstream = new WebSocket(wsUrl, { headers: { Authorization: `Bearer ${key}` } })
@@ -1173,6 +1227,23 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
         }
         const userId = await wsAuth(token, (c, r) => socket.close(c, r))
         if (!userId) return
+        if (!api_key) {
+          const allowed = await isPaidChannelRequestAllowed(
+            wsPaidConsentRequest(request, userId),
+            'doubao',
+            model,
+          )
+          if (!allowed) {
+            socket.send(
+              JSON.stringify({
+                type: 'error',
+                error: paidChannelDeniedResponse('doubao', model),
+              }),
+            )
+            socket.close(4403, 'paid channel not authorized')
+            return
+          }
+        }
 
         const wsUrl = `wss://ark.cn-beijing.volces.com/api/v3/realtime?model=${encodeURIComponent(model)}`
         const upstream = new WebSocket(wsUrl, { headers: { Authorization: `Bearer ${key}` } })
@@ -1253,6 +1324,23 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
         }
         const userId = await wsAuth(token, (c, r) => socket.close(c, r))
         if (!userId) return
+        if (!api_key) {
+          const allowed = await isPaidChannelRequestAllowed(
+            wsPaidConsentRequest(request, userId),
+            'zhipu',
+            model,
+          )
+          if (!allowed) {
+            socket.send(
+              JSON.stringify({
+                type: 'error',
+                error: paidChannelDeniedResponse('zhipu', model),
+              }),
+            )
+            socket.close(4403, 'paid channel not authorized')
+            return
+          }
+        }
 
         const wsUrl = 'wss://open.bigmodel.cn/api/paas/v4/chat/completions'
         const upstream = new WebSocket(wsUrl, {
