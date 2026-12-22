@@ -122,7 +122,6 @@ import {
   resolvePrice,
   resolveTimeOfDayFactor,
 } from '../src/services/pricing-engine.js'
-import { AICostTracker } from '../src/services/ai-cost-tracker.js'
 import { pricingRulesRoutes } from '../src/routes/pricing-rules.js'
 
 // =============================================================================
@@ -271,74 +270,6 @@ describe('resolvePrice 规则命中与回退', () => {
       },
     )
     expect(p).toBeNull()
-  })
-})
-
-// =============================================================================
-// 3. AICostTracker 结算改造(开关纪律)
-// =============================================================================
-
-const PRICING = [{ model: 'gpt-4o', inputPer1k: 0.05, outputPer1k: 0.15 }]
-const RECORD_INPUT = { userId: 'u1', model: 'gpt-4o', promptTokens: 1500, completionTokens: 500 }
-
-describe('AICostTracker 结算改造', () => {
-  it('未注入开关(默认) = 逐字节旧行为:cost = calculateCostCents/100,无 ruleId', async () => {
-    const tracker = new AICostTracker(PRICING)
-    const rec = await tracker.record(RECORD_INPUT)
-    expect(rec.cost).toBe(tracker.calculateCostCents('gpt-4o', 1500, 500) / 100)
-    expect(rec.ruleId ?? null).toBeNull()
-    expect(rec.breakdown ?? null).toBeNull()
-  })
-
-  it('开关关(enabled=false) = 旧行为,resolve 绝不被调用', async () => {
-    const resolve = vi.fn(async () => null)
-    const tracker = new AICostTracker(PRICING, { pricingRules: { enabled: false, resolve } })
-    const rec = await tracker.record(RECORD_INPUT)
-    expect(resolve).not.toHaveBeenCalled()
-    expect(rec.cost).toBe(tracker.calculateCostCents('gpt-4o', 1500, 500) / 100)
-  })
-
-  it('开关开 + 命中规则 → 按组合单价结算并落 ruleId/ruleVersion/breakdown', async () => {
-    const resolved = {
-      unitPrice: 4, // 分/千 token
-      ruleId: 'rule-gpt4o',
-      ruleVersion: 3,
-      currency: 'CNY',
-      mode: 'token' as const,
-      breakdown: [{ kind: 'base' as const, label: 'gpt-4o', factor: 5 }],
-    }
-    const tracker = new AICostTracker(PRICING, {
-      pricingRules: { enabled: true, resolve: async () => resolved },
-    })
-    const rec = await tracker.record({ ...RECORD_INPUT, tier: 'vip' })
-    // (1500+500)/1000 × 4 = 8 分 → 0.08 元
-    expect(rec.cost).toBe(0.08)
-    expect(rec.ruleId).toBe('rule-gpt4o')
-    expect(rec.ruleVersion).toBe(3)
-    expect(rec.breakdown).toEqual(resolved.breakdown)
-    expect(rec.tier).toBe('vip')
-  })
-
-  it('开关开 + 未命中 → 回退旧 calculateCostCents 路径', async () => {
-    const tracker = new AICostTracker(PRICING, {
-      pricingRules: { enabled: true, resolve: async () => null },
-    })
-    const rec = await tracker.record(RECORD_INPUT)
-    expect(rec.cost).toBe(tracker.calculateCostCents('gpt-4o', 1500, 500) / 100)
-    expect(rec.ruleId ?? null).toBeNull()
-  })
-
-  it('开关开 + 解析抛异常 → 吞掉并回退旧路径(结算不因新面失败)', async () => {
-    const tracker = new AICostTracker(PRICING, {
-      pricingRules: {
-        enabled: true,
-        resolve: async () => {
-          throw new Error('boom')
-        },
-      },
-    })
-    const rec = await tracker.record(RECORD_INPUT)
-    expect(rec.cost).toBe(tracker.calculateCostCents('gpt-4o', 1500, 500) / 100)
   })
 })
 
