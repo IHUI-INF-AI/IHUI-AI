@@ -35,6 +35,7 @@ import {
 } from './_shared.js'
 import { ensurePointsBalance, chargePointsForCall } from './proxy-llm.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import { requireAdmin } from '../../plugins/require-permission.js'
 import { MEDIA_BASE64_BODY_LIMIT, MEDIA_FILE_UPLOAD_BODY_LIMIT } from '../../config/body-limits.js'
 
 // ============ Leonardo 官方参数(prompt/modelId/negative_prompt/init_image 等) ============
@@ -621,12 +622,12 @@ export const extendedMediaVendorRoutes3: FastifyPluginAsync = async (server) => 
   server.post(
     '/azure-speech/tts',
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireAdmin],
       schema: buildSchema({
         summary: 'Azure Speech 文本转语音',
         description:
           '代理调用 https://{region}.tts.speech.microsoft.com/cognitiveservices/v1(SSML 官方协议,' +
-          'region 必填如 eastus;voice 缺省 zh-CN-XiaoxiaoNeural);返回 base64 data URL 音频',
+          'region 必填如 eastus;voice 缺省 zh-CN-XiaoxiaoNeural);返回 base64 data URL 音频(低层调试面，仅管理员可用)',
         tags: ['AI', 'AzureSpeech', '音频'],
         body: azureSpeechTtsBody,
       }),

@@ -28,6 +28,11 @@ import { z } from 'zod'
 import { success, error } from '../utils/response.js'
 import { authenticate } from '../plugins/auth.js'
 import { generateTrackingId } from '../utils/crypto-random.js'
+import {
+  chargeMediaPoints,
+  ensureMediaPointsBalance,
+  releaseMediaPointsHold,
+} from '../services/media-billing.js'
 
 const PREFIX = '/tencent/hunyuan3d'
 
@@ -194,6 +199,16 @@ export const tencentHunyuan3dRoutes: FastifyPluginAsync = async (server) => {
       if (parsed.data.user_uuid !== request.userId) {
         return reply.status(403).send(error(403, 'user_uuid 与当前登录身份不一致'))
       }
+      const hasTencentConfig = Boolean(
+        process.env.TENCENT_SECRET_ID && process.env.TENCENT_SECRET_KEY,
+      )
+      // v1 /v1/3d/generations 用 familyId=apikey-* 的内部 JWT 转发，现金侧已由 v1 计费，
+      // 这里不再扣智汇值，避免同一单双钱包重复扣费；普通登录用户直调则按次扣智汇值。
+      const billedByV1 = request.jwtPayload?.familyId?.startsWith('apikey-') === true
+      if (hasTencentConfig && !billedByV1) {
+        if (!(await ensureMediaPointsBalance(request, reply, 'hunyuan3d', 'video_compose', 1)))
+          return
+      }
       // F-276:写入前先按 TTL 淘汰过期任务,防 activeJobs 无界增长
       pruneActiveJobs()
       // 2026-07-21 安全审计加固:用 CSPRNG 替换 Math.random 生成任务 ID
@@ -228,11 +243,6 @@ export const tencentHunyuan3dRoutes: FastifyPluginAsync = async (server) => {
         // 持久化失败时, 任务仍以 stub JobId 存在(降级, 不阻塞)
         persistedTaskId = null
       }
-
-      // 检查腾讯云配置, 配置时真实调用, 否则 stub
-      const hasTencentConfig = Boolean(
-        process.env.TENCENT_SECRET_ID && process.env.TENCENT_SECRET_KEY,
-      )
 
       // 真实调用腾讯云 SubmitHunyuanTo3DJob (TC3-HMAC-SHA256 签名)
       // 失败时降级到 stub JobId, 不阻塞端点
@@ -304,10 +314,14 @@ export const tencentHunyuan3dRoutes: FastifyPluginAsync = async (server) => {
       // 禁止降级 stub 仍返 200 —— 否则上层 /v1/3d/generations 把失败当成功受理并漏损
       if (hasTencentConfig && !tencentResponse?.JobId) {
         activeJobs.delete(jobIdStub)
+        if (!billedByV1) await releaseMediaPointsHold(request)
         const reason = tencentResponse?.ErrorMsg ? `: ${tencentResponse.ErrorMsg}` : ''
         return reply
           .status(502)
           .send(error(502, `腾讯混元 3D SubmitHunyuanTo3DJob 调用失败(未返回 JobId)${reason}`))
+      }
+      if (hasTencentConfig && !billedByV1) {
+        await chargeMediaPoints(request, 'hunyuan3d', 'video_compose', 1, `hunyuan3d:${finalJobId}`)
       }
 
       const message = hasTencentConfig
@@ -335,6 +349,7 @@ export const tencentHunyuan3dRoutes: FastifyPluginAsync = async (server) => {
         }),
       )
     } catch (e) {
+      await releaseMediaPointsHold(request).catch(() => undefined)
       return reply.status(500).send(error(500, (e as Error).message))
     }
   })

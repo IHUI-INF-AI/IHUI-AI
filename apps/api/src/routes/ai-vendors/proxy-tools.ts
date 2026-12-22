@@ -46,6 +46,7 @@ import {
 } from './_shared.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import { ADMIN_ROLE_ID, requireAdmin } from '../../plugins/require-permission.js'
 import { upstreamApiUrl } from '../../lib/upstream-config.js'
 
 // 即梦视频官方参数(火山引擎 CVSync2AsyncSubmitTask:req_key/seed/video_quality/duration/aspect_ratio/i2v_align 等)
@@ -145,6 +146,12 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
     if (request.headers.upgrade === 'websocket') return
     if (!(await requireAuth(request, reply))) return
+    // Agent / Bailian 走平台 Key 且无按模型计价能力，只允许管理员调用，避免任意登录用户白嫖。
+    const routeUrl = request.routeOptions?.url ?? ''
+    if (routeUrl.startsWith('/agent') || routeUrl.startsWith('/bailian')) {
+      await requireAdmin(request, reply)
+      if (reply.sent) return
+    }
   })
 
   // ==========================================================================
@@ -524,7 +531,12 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
       void (async () => {
         let userId: string
         try {
-          userId = (await verifyAccessToken(token)).userId
+          const payload = await verifyAccessToken(token)
+          if ((payload.roleId ?? 0) < ADMIN_ROLE_ID) {
+            socket.close(4003, '该调试通道仅管理员可用')
+            return
+          }
+          userId = payload.userId
         } catch {
           socket.close(4003, 'token 无效')
           return

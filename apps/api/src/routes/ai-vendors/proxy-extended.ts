@@ -42,7 +42,11 @@ import {
   type UsageStat,
 } from './_shared.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
-import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import {
+  chargeMediaPoints,
+  ensureMediaPointsBalance,
+  releaseMediaPointsHold,
+} from '../../services/media-billing.js'
 import { UPSTREAM_API_BASE } from '../../lib/upstream-config.js'
 
 const hunyuan3dSubmitBody = z.object({
@@ -157,15 +161,18 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
           60_000,
         )
         const data = (await resp.json().catch(() => ({}))) as Record<string, unknown>
-        if (!resp.ok)
+        if (!resp.ok) {
+          await releaseMediaPointsHold(request)
           return reply
             .status(502)
             .send(
               error(502, `腾讯云调用失败: ${resp.status} ${JSON.stringify(data).slice(0, 500)}`),
             )
+        }
         const respData = (data.Response ?? {}) as Record<string, unknown>
         const jobId = respData.JobId as string | undefined
-        if (!jobId)
+        if (!jobId) {
+          await releaseMediaPointsHold(request)
           return reply
             .status(502)
             .send(
@@ -174,6 +181,7 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
                 `提交任务失败: ${(respData.Error as Record<string, unknown>)?.Message ?? '未知错误'}`,
               ),
             )
+        }
         const task = createTask(request.userId!, 'tencent', 'hunyuan3d', { jobId })
         tencentActiveJobs.set(jobId, {
           userId: request.userId,
@@ -186,6 +194,7 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
         await chargeMediaPoints(request, 'hunyuan3d', 'video_compose', 1, `hunyuan3d:${request.id}`)
         return reply.send(success({ JobId: jobId, taskId: task.taskId }))
       } catch (e) {
+        await releaseMediaPointsHold(request)
         const msg = (e as Error).name === 'AbortError' ? '请求超时' : (e as Error).message
         return reply.status(502).send(error(502, `腾讯云调用异常: ${msg}`))
       }
@@ -329,6 +338,7 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
         req_key: 'jimeng_t2i_v40',
         prompt: body.prompt,
         return_url: true,
+        force_single: true,
       }
       if (body.width) submitBody.width = body.width
       if (body.height) submitBody.height = body.height
@@ -346,15 +356,20 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
           120_000,
         )
         const data = (await resp.json().catch(() => ({}))) as Record<string, unknown>
-        if (!resp.ok)
+        if (!resp.ok) {
+          await releaseMediaPointsHold(request)
           return reply
             .status(502)
             .send(
               error(502, `火山引擎调用失败: ${resp.status} ${JSON.stringify(data).slice(0, 500)}`),
             )
+        }
         const dataBlock = data.data as Record<string, unknown> | undefined
         const taskId = dataBlock?.task_id as string | undefined
-        if (!taskId) return reply.status(502).send(error(502, '未返回 task_id'))
+        if (!taskId) {
+          await releaseMediaPointsHold(request)
+          return reply.status(502).send(error(502, '未返回 task_id'))
+        }
         const final = await pollVolcengineTask(
           keys.key,
           keys.secret,
@@ -362,7 +377,10 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
           taskId,
           reply,
         )
-        if (!final) return
+        if (!final) {
+          await releaseMediaPointsHold(request)
+          return
+        }
         const finalData = final.data as Record<string, unknown> | undefined
         const imageUrls: string[] = Array.isArray(finalData?.image_urls)
           ? (finalData!.image_urls as string[])
@@ -372,11 +390,12 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
           request,
           'jimeng_t2i_v40',
           'image',
-          1,
+          Math.max(1, imageUrls.length),
           `volcengine-jimeng-image:${request.id}`,
         )
         return reply.send(success({ image_urls: imageUrls, request_id: data.request_id }))
       } catch (e) {
+        await releaseMediaPointsHold(request)
         const msg = (e as Error).name === 'AbortError' ? '请求超时' : (e as Error).message
         return reply.status(502).send(error(502, `火山引擎调用异常: ${msg}`))
       }
@@ -413,7 +432,10 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
           120_000,
         )
         const data = await resp.json().catch(() => ({}))
-        if (!resp.ok) return reply.status(502).send(error(502, `火山引擎调用失败: ${resp.status}`))
+        if (!resp.ok) {
+          await releaseMediaPointsHold(request)
+          return reply.status(502).send(error(502, `火山引擎调用失败: ${resp.status}`))
+        }
         recordUsage(request.userId!, 'volcengine')
         await chargeMediaPoints(
           request,
@@ -424,6 +446,7 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
         )
         return reply.send(success(data))
       } catch (e) {
+        await releaseMediaPointsHold(request)
         return reply.status(502).send(error(502, `火山引擎调用异常: ${(e as Error).message}`))
       }
     },
@@ -472,12 +495,21 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
           120_000,
         )
         const data = (await resp.json().catch(() => ({}))) as Record<string, unknown>
-        if (!resp.ok) return reply.status(502).send(error(502, `火山引擎调用失败: ${resp.status}`))
+        if (!resp.ok) {
+          await releaseMediaPointsHold(request)
+          return reply.status(502).send(error(502, `火山引擎调用失败: ${resp.status}`))
+        }
         const dataBlock = data.data as Record<string, unknown> | undefined
         const taskId = dataBlock?.task_id as string | undefined
-        if (!taskId) return reply.status(502).send(error(502, '未返回 task_id'))
+        if (!taskId) {
+          await releaseMediaPointsHold(request)
+          return reply.status(502).send(error(502, '未返回 task_id'))
+        }
         const final = await pollVolcengineTask(keys.key, keys.secret, reqKey, taskId, reply)
-        if (!final) return
+        if (!final) {
+          await releaseMediaPointsHold(request)
+          return
+        }
         const finalData = final.data as Record<string, unknown> | undefined
         recordUsage(request.userId!, 'volcengine')
         await chargeMediaPoints(
@@ -491,6 +523,7 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
           success({ video_url: finalData?.video_url ?? '', request_id: data.request_id }),
         )
       } catch (e) {
+        await releaseMediaPointsHold(request)
         const msg = (e as Error).name === 'AbortError' ? '请求超时' : (e as Error).message
         return reply.status(502).send(error(502, `火山引擎调用异常: ${msg}`))
       }
@@ -526,10 +559,12 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
         ))
       )
         return
+      const submitBody =
+        body.req_key.startsWith('jimeng_t2i') ? { ...body, force_single: true } : body
       try {
         const signed = volcengineSign(
           { Action: 'CVProcess', Version: '2022-08-31' },
-          body,
+          submitBody,
           keys.key,
           keys.secret,
         )
@@ -539,7 +574,10 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
           120_000,
         )
         const data = await resp.json().catch(() => ({}))
-        if (!resp.ok) return reply.status(502).send(error(502, `火山引擎调用失败: ${resp.status}`))
+        if (!resp.ok) {
+          await releaseMediaPointsHold(request)
+          return reply.status(502).send(error(502, `火山引擎调用失败: ${resp.status}`))
+        }
         recordUsage(request.userId!, 'volcengine')
         await chargeMediaPoints(
           request,
@@ -550,6 +588,7 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
         )
         return reply.send(success(data))
       } catch (e) {
+        await releaseMediaPointsHold(request)
         return reply.status(502).send(error(502, `火山引擎调用异常: ${(e as Error).message}`))
       }
     },
@@ -616,9 +655,10 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/proxy',
     {
+      preHandler: requireAdmin,
       schema: buildSchema({
         summary: '通用厂商代理转发',
-        description: '按 vendor 与 endpoint 透传 POST 请求到对应厂商接口',
+        description: '按 vendor 与 endpoint 透传 POST 请求到对应厂商接口(通用透传无法按模型计价，仅管理员可用)',
         tags: ['AI'],
         body: proxyBody,
       }),
@@ -853,7 +893,10 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
           }),
         },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       recordUsage(request.userId!, 'dashscope')
       await chargeMediaPoints(
         request,
@@ -895,7 +938,10 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
           }),
         },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       recordUsage(request.userId!, 'dashscope')
       await chargeMediaPoints(
         request,

@@ -29,6 +29,11 @@ vi.mock('../../plugins/auth.js', () => ({
   checkAuth: vi.fn(async () => true),
   authenticate: vi.fn(async () => undefined),
 }))
+// 调试类直连端点已收归管理员面；本测试只验证 vendors 数量上限逻辑，管理员闸门直接放行。
+vi.mock('../../plugins/require-permission.js', () => ({
+  requireAdmin: vi.fn(async () => true),
+  ADMIN_ROLE_ID: 1,
+}))
 
 import { chatModelRoutes } from '../chat-models.js'
 

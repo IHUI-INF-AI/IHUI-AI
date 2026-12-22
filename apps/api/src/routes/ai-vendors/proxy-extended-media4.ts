@@ -30,6 +30,7 @@ import {
 } from './_shared.js'
 import { MEDIA_BASE64_BODY_LIMIT, MEDIA_FILE_UPLOAD_BODY_LIMIT } from '../../config/body-limits.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import { requireAdmin } from '../../plugins/require-permission.js'
 
 // ============ AssemblyAI 官方转写参数(audio_url/speech_model/language_code 等) ============
 const assemblyaiBody = z.object({
@@ -98,13 +99,15 @@ function replicateBilling(body: {
   model?: string
   version?: string
   input?: Record<string, unknown>
-}): { category: 'image' | 'video' | 'audio'; units: number } | null {
+}): { category: 'image' | 'video' | 'audio'; units: number } {
   const modelId = `${body.model ?? ''} ${body.version ?? ''}`.toLowerCase()
+  // 平台 Key 下不存在“免费档”：文本模型也兜底占用 image 定价行校验，
+  // 未配置对应定价行一律 503，防止用 messages/文本模型绕过媒体计费白嫖 Replicate。
   if (/(llama|mistral|gemini|claude|gpt|deepseek|qwen|phi|text|embedding|rerank)/.test(modelId)) {
-    return null
+    return { category: 'image', units: 1 }
   }
   const input = body.input ?? {}
-  if ('messages' in input) return null
+  if ('messages' in input) return { category: 'image', units: 1 }
   if ('video' in input || 'duration' in input || 'fps' in input || 'num_frames' in input) {
     return { category: 'video', units: 5 }
   }
@@ -283,12 +286,12 @@ export const extendedMediaVendorRoutes4: FastifyPluginAsync = async (server) => 
   server.post(
     '/jina/rerank',
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireAdmin],
       schema: buildSchema({
         summary: 'Jina Rerank 重排序',
         description:
           '代理调用 https://api.jina.ai/v1/rerank(官方全参数,query+documents 重排打分,' +
-          'model 缺省 jina-reranker-v2-base-multilingual);同步返回按相关性排序的结果',
+          'model 缺省 jina-reranker-v2-base-multilingual);同步返回按相关性排序的结果(低层调试面，仅管理员可用)',
         tags: ['AI', 'Jina', '向量'],
         body: jinaRerankBody,
       }),

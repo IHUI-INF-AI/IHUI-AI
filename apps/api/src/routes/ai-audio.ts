@@ -24,7 +24,11 @@ import { UPLOAD_AUDIO_EXTS } from '@ihui/shared/utils/upload-policy'
 import { success, error } from '../utils/response.js'
 import { fetchWithinDeadline, isDeadlineAbort } from '../utils/fetch-deadline.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
-import { chargeMediaPoints, ensureMediaPointsBalance } from '../services/media-billing.js'
+import {
+  chargeMediaPoints,
+  ensureMediaPointsBalance,
+  releaseMediaPointsHold,
+} from '../services/media-billing.js'
 
 // ============================================================================
 // 通用工具
@@ -330,6 +334,12 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       return
     }
     if (!requireDsKey(reply)) return
+    // 官方 CosyVoice-v2 按字符计费 2 元/万字符（汉字计 2 字符）：500 字上限成本约 20 分，
+    // 对应 60 分/次定价仍保留 3 倍毛利；免费 edge-tts 通道不受此限制。
+    if (body.text.length > 500) {
+      reply.status(400).send(error(400, '付费语音合成文本最多 500 字，请缩短后重试'))
+      return
+    }
     if (!(await ensureMediaPointsBalance(request, reply, 'cosyvoice-v2', 'audio', 1))) return
     const parameters: Record<string, unknown> = { text_type: 'PlainText' }
     if (body.rate) parameters.rate = body.rate
@@ -363,6 +373,7 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       // JSON 响应(可能为异步任务或错误)。G-815411:!resp.ok 在读 body 之前判;
       // 成功分支的 abort 不再被折叠成空结果(读失败必须响,不得伪装成空数据)。
       if (!resp.ok) {
+        await releaseMediaPointsHold(request)
         const data = await resp.json().catch(() => ({}))
         const msg = (data as { message?: string }).message ?? `TTS 请求失败 ${resp.status}`
         reply.status(502).send(error(502, `语音合成失败: ${msg}`))
@@ -375,8 +386,10 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
         reply.send(success({ task_id: output.task_id, status: output.task_status ?? 'PENDING' }))
         return
       }
+      await releaseMediaPointsHold(request)
       reply.status(502).send(error(502, '语音合成未返回音频数据'))
     } catch (e) {
+      await releaseMediaPointsHold(request)
       logOutboundFailure(request, e)
       const msg =
         (e as Error).name === 'AbortError' ? '语音合成超时,请缩短文本后重试' : (e as Error).message

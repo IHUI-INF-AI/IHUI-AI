@@ -35,6 +35,7 @@ vi.mock('../src/services/media-billing.js', () => ({
     await mocks.spendPoints(request.userId, 30, 'ai_call', '视频编排扣分', request.id)
     return 30
   }),
+  releaseMediaPointsHold: vi.fn(async () => undefined),
 }))
 vi.mock('../src/routes/ai-vendors/_shared.js', () => ({
   requireAuth: vi.fn(async () => true),

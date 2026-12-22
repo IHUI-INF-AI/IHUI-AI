@@ -2102,12 +2102,16 @@ const v1MultimodalRoutes: FastifyPluginAsync = async (server) => {
         return result
       })
       if (submittedTaskId) {
+        // Agnes 视频上游固定输出 5 秒（且顶层 duration 已被 resolveVideoVendorRoute 剥离，
+        // 上游不认该参数），计费必须按实际 5 秒而不是客户端传入值或默认 1 秒：
+        // 省略 duration 时按 1 秒收 54 分 < 5 秒成本 90 分，会每单倒亏；传大值则会多收用户。
+        const agnesVideo = (vendor ?? '').trim().toLowerCase() === 'agnes'
         chargeMultimodal(request, {
           model,
           callType: 'video',
           // videoUnit='second' 时按秒计价(units=duration);='call' 时按次(单位数恒 1,
           // calculateCost 内部对 per_video+call 会忽略 units,这里传 duration 无副作用)
-          units: duration && duration > 0 ? duration : 1,
+          units: agnesVideo ? 5 : duration && duration > 0 ? duration : 1,
           prompt,
           taskId: submittedTaskId,
         })

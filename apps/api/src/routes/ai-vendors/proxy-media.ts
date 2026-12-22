@@ -34,6 +34,7 @@ import {
   releaseMediaPointsHold,
 } from '../../services/media-billing.js'
 import { bareMediaModelId } from '@ihui/shared'
+import { requireAdmin } from '../../plugins/require-permission.js'
 
 // Suno 音乐生成:官方完整参数(custom_mode/instrumental/style/title/seed 等)
 const sunoGenerateBody = z.object({
@@ -173,9 +174,10 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/suno/lyrics',
     {
+      preHandler: requireAdmin,
       schema: buildSchema({
         summary: 'Suno 歌词生成',
-        description: '代理调用 Suno v1/lyrics/generations 接口生成歌词',
+        description: '代理调用 Suno v1/lyrics/generations 接口生成歌词(低层调试面，仅管理员可用)',
         tags: ['AI', 'Suno'],
         body: promptOnlyBody,
       }),

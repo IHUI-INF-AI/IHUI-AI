@@ -8,6 +8,7 @@ import { eq, and, desc, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { success, error } from '../utils/response.js'
 import { authenticate } from '../plugins/auth.js'
+import { requireAdmin } from '../plugins/require-permission.js'
 import { users, zhihuiValueAccounts, userVips, agents } from '@ihui/database'
 import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
 
@@ -267,6 +268,8 @@ export const remoteExtendedRoutes: FastifyPluginAsync = async (server) => {
     { bodyLimit: MEDIA_BASE64_BODY_LIMIT },
     async (request, reply) => {
       await authenticate(request)
+      await requireAdmin(request, reply)
+      if (reply.sent) return
       const parsed = asrSchema.safeParse(request.body)
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))

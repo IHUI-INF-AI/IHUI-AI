@@ -24,6 +24,12 @@ import { wsUpgradeRequiresCredential } from '../plugins/ws-helpers.js'
 import { z } from 'zod'
 import { SignJWT } from 'jose'
 import { checkAuth } from '../plugins/auth.js'
+import { requireAdmin } from '../plugins/require-permission.js'
+import {
+  chargeMediaPoints,
+  ensureMediaPointsBalance,
+  releaseMediaPointsHold,
+} from '../services/media-billing.js'
 import { verifyAccessToken } from '@ihui/auth'
 import { success, error } from '../utils/response.js'
 import { degradedMode, getBulkhead } from '../plugins/resilience-extended.js'
@@ -564,6 +570,13 @@ const DOUBAO_KEY = () => process.env.DOUBAO_API_KEY ?? ''
 // ============================================================================
 
 export const chatModelRoutes: FastifyPluginAsync = async (server) => {
+  // 本文件内 DeepSeek/Qwen/Zhipu/Agent/Multi 等直连端点均使用平台 Key 且无按量计费，
+  // 统一收归管理员调试面；可灵三条生成路由保留普通用户使用，由下方 media-billing 计费。
+  server.addHook('preHandler', async (request, reply) => {
+    const url = request.routeOptions?.url ?? ''
+    if (url.startsWith('/kling/') || url.includes('/api/chat/kling/')) return
+    await requireAdmin(request, reply)
+  })
   const taskIdParam = z.object({ taskId: z.string() })
   const vendorParam = z.object({ vendor: z.string() })
   const chatIdParam = z.object({ chatId: z.coerce.number().int() })
@@ -773,8 +786,14 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
       }
       if (negative_prompt) payload.negative_prompt = negative_prompt
       if (camera_control) payload.camera_control = camera_control
+      const units = Math.max(1, Number(duration) || 5)
+      if (!(await ensureMediaPointsBalance(request, reply, model_name, 'video', units))) return
       const data = await klingCall(KLING_T2V, payload, reply)
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
+      await chargeMediaPoints(request, model_name, 'video', units, request.id)
       return reply.send(success(data))
     },
   )
@@ -803,8 +822,14 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
       const payload: Record<string, unknown> = { model_name, image, duration, mode, cfg_scale }
       if (prompt) payload.prompt = prompt
       if (negative_prompt) payload.negative_prompt = negative_prompt
+      const units = Math.max(1, Number(duration) || 5)
+      if (!(await ensureMediaPointsBalance(request, reply, model_name, 'video', units))) return
       const data = await klingCall(KLING_I2V, payload, reply)
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
+      await chargeMediaPoints(request, model_name, 'video', units, request.id)
       return reply.send(success(data))
     },
   )
@@ -827,8 +852,13 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
       } = parsed.data
       const payload: Record<string, unknown> = { model_name, prompt, n, aspect_ratio }
       if (negative_prompt) payload.negative_prompt = negative_prompt
+      if (!(await ensureMediaPointsBalance(request, reply, model_name, 'image', n))) return
       const data = await klingCall(KLING_T2I, payload, reply)
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
+      await chargeMediaPoints(request, model_name, 'image', n, request.id)
       return reply.send(success(data))
     },
   )

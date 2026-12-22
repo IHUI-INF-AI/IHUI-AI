@@ -27,6 +27,11 @@ vi.mock('../src/plugins/auth.js', () => ({
 }))
 
 vi.mock('../src/db/index.js', () => ({ db: {}, dbRead: {}, dbClient: {} }))
+// 历史端点属于管理员调试面；本测试只验证容量与模型名校验，管理员闸门直接放行。
+vi.mock('../src/plugins/require-permission.js', () => ({
+  requireAdmin: vi.fn(async () => true),
+  ADMIN_ROLE_ID: 1,
+}))
 
 import { chatModelRoutes, MAX_HISTORY_PER_USER } from '../src/routes/chat-models.js'
 

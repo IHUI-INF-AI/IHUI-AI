@@ -30,7 +30,11 @@ import {
 } from './_shared.js'
 import { ensurePointsBalance, chargePointsForCall } from './proxy-llm.js'
 import { ensurePointsAvailable } from '../../services/points-guard.js'
-import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import {
+  chargeMediaPoints,
+  ensureMediaPointsBalance,
+  releaseMediaPointsHold,
+} from '../../services/media-billing.js'
 import { MEDIA_FILE_UPLOAD_BODY_LIMIT, MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
 
 /** 各厂商能力矩阵(接通上游真实存在的端点,避免死端点) */
@@ -380,27 +384,37 @@ export const openaiCompatVendorRoutes: FastifyPluginAsync = async (server) => {
       )
         return
       const key = requireVendorKey('openai', reply)
-      if (!key) return
-      const resp = await fetchWithTimeout(
-        `${VENDORS.openai!.baseUrl}/audio/speech`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${key}`,
+      if (!key) {
+        await releaseMediaPointsHold(request)
+        return
+      }
+      let resp: Response
+      try {
+        resp = await fetchWithTimeout(
+          `${VENDORS.openai!.baseUrl}/audio/speech`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${key}`,
+            },
+            body: JSON.stringify({
+              model: body.model ?? 'gpt-4o-mini-tts',
+              input: body.input,
+              voice: body.voice ?? 'alloy',
+              ...(body.instructions ? { instructions: body.instructions } : {}),
+              ...(body.response_format ? { response_format: body.response_format } : {}),
+              ...(body.speed !== undefined ? { speed: body.speed } : {}),
+            }),
           },
-          body: JSON.stringify({
-            model: body.model ?? 'gpt-4o-mini-tts',
-            input: body.input,
-            voice: body.voice ?? 'alloy',
-            ...(body.instructions ? { instructions: body.instructions } : {}),
-            ...(body.response_format ? { response_format: body.response_format } : {}),
-            ...(body.speed !== undefined ? { speed: body.speed } : {}),
-          }),
-        },
-        120_000,
-      )
+          120_000,
+        )
+      } catch (err) {
+        await releaseMediaPointsHold(request)
+        throw err
+      }
       if (!resp.ok) {
+        await releaseMediaPointsHold(request)
         const errData = await resp.json().catch(() => ({}))
         return reply
           .status(502)
@@ -451,10 +465,22 @@ export const openaiCompatVendorRoutes: FastifyPluginAsync = async (server) => {
       if (!(await ensureMediaPointsBalance(request, reply, body.model ?? 'whisper-1', 'audio', 1)))
         return
       const key = requireVendorKey('openai', reply)
-      if (!key) return
+      if (!key) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       const file = await request.file()
-      if (!file) return reply.status(400).send(error(400, '缺少音频文件(字段名 file)'))
+      if (!file) {
+        await releaseMediaPointsHold(request)
+        return reply.status(400).send(error(400, '缺少音频文件(字段名 file)'))
+      }
       const buffer = await file.toBuffer()
+      // Whisper 官方按分钟计费($0.006/min≈4.32 分/分钟)：60 分/次覆盖 3MB 以内常见音频，
+      // 超限直接拒绝并释放预扣，避免长音频只收一次固定价造成倒挂。
+      if (buffer.length > 3 * 1024 * 1024) {
+        await releaseMediaPointsHold(request)
+        return reply.status(400).send(error(400, '语音转写音频文件最大 3MB，请压缩或分段后重试'))
+      }
       const form = new FormData()
       form.append(
         'file',
@@ -479,6 +505,7 @@ export const openaiCompatVendorRoutes: FastifyPluginAsync = async (server) => {
           120_000,
         )
         if (!resp.ok) {
+          await releaseMediaPointsHold(request)
           const errData = await resp.json().catch(() => ({}))
           return reply
             .status(502)
@@ -497,6 +524,7 @@ export const openaiCompatVendorRoutes: FastifyPluginAsync = async (server) => {
         await chargeMediaPoints(request, body.model ?? 'whisper-1', 'audio', 1, request.id)
         return reply.send(success(data))
       } catch (e) {
+        await releaseMediaPointsHold(request)
         const msg = (e as Error).name === 'AbortError' ? '请求超时' : (e as Error).message
         return reply.status(502).send(error(502, `OpenAI 调用异常: ${msg}`))
       }

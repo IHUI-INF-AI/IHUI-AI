@@ -34,8 +34,45 @@ import {
   readMaxCompletionTokens,
 } from '../../services/ai-points-billing.js'
 import { recordAiCost } from '../../plugins/ai-cost.js'
-import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import {
+  chargeMediaPoints as chargeMediaPointsRaw,
+  ensureMediaPointsBalance as ensureMediaPointsBalanceRaw,
+  releaseMediaPointsHold,
+} from '../../services/media-billing.js'
+import { requireAdmin } from '../../plugins/require-permission.js'
+
+/**
+ * v1 网关转发使用 familyId=apikey-* 的内部短期 JWT；该请求的现金侧计费由 v1
+ * （/v1/* 的 chargeMultimodal / recordCall）统一承担，这里不再重复扣智汇值，
+ * 避免同一单“积分钱包 + API Key 现金”双重扣费；普通登录用户的 JWT familyId 不是 apikey-*。
+ */
+function isV1InternalBilling(request: FastifyRequest): boolean {
+  return request.jwtPayload?.familyId?.startsWith('apikey-') === true
+}
+
+async function ensureMediaPointsBalance(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  modelId: string,
+  category: 'image' | 'video' | 'audio' | 'voiceprint' | 'video_compose',
+  units = 1,
+): Promise<boolean> {
+  if (isV1InternalBilling(request)) return true
+  return ensureMediaPointsBalanceRaw(request, reply, modelId, category, units)
+}
+
+async function chargeMediaPoints(
+  request: FastifyRequest,
+  modelId: string,
+  category: 'image' | 'video' | 'audio' | 'voiceprint' | 'video_compose',
+  units: number,
+  referenceId: string,
+): Promise<number> {
+  if (isV1InternalBilling(request)) return 0
+  return chargeMediaPointsRaw(request, modelId, category, units, referenceId)
+}
 import { generateSwiftApiImage } from '../../services/swiftapi-image.js'
+import { PaidChannelNotAuthorizedError } from '../../services/ai-paid-channel-policy.js'
 import { bareMediaModelId } from '@ihui/shared'
 import { MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
 
@@ -80,6 +117,29 @@ function ratioFromSize(size: string): string {
   const h = Number(m[2])
   const g = gcd(w, h) || 1
   return `${w / g}:${h / g}`
+}
+
+/** 视频分辨率档位折算成计费秒当量（480P=1、720P=2、1080P=4，覆盖官方分档价差）。 */
+function videoResolutionFactor(raw: unknown, fallback: number): number {
+  if (typeof raw !== 'string' || !raw.trim()) return fallback
+  const v = raw.toLowerCase()
+  if (v.includes('4k')) return 6
+  if (v.includes('1080')) return 4
+  if (v.includes('720')) return 2
+  if (v.includes('480')) return 1
+  return fallback
+}
+
+/** 视频时长：非正/非法时回落到上游默认秒数，保证按秒计费不按 1 秒漏收。 */
+function videoDurationSeconds(raw: unknown, fallback: number): number {
+  const n = typeof raw === 'number' ? raw : Number(raw)
+  if (!Number.isFinite(n) || n <= 0) return fallback
+  return Math.max(1, Math.ceil(n))
+}
+
+/** 从 parameters 自由对象里读取同名参数（不信任客户端传参形状）。 */
+function nestedParameter(body: { parameters?: Record<string, unknown> }, key: string): unknown {
+  return body.parameters?.[key]
 }
 
 // Dashscope 图片编辑:qwen-image-edit/wanx 官方完整参数
@@ -211,6 +271,7 @@ export async function ensurePointsBalance(
   reply: FastifyReply,
   modelId: string,
 ): Promise<boolean> {
+  if (isV1InternalBilling(request)) return true
   const estimatedPromptTokens = estimatePromptTokens(request.body)
   return ensureLlmPointsBalance(
     request,
@@ -233,6 +294,7 @@ export async function chargePointsForCall(
   data: unknown,
   referenceId: string,
 ): Promise<void> {
+  if (isV1InternalBilling(request)) return
   const userId = request.userId
   if (!userId) return
   const usage = extractTokenUsage(data)
@@ -358,15 +420,25 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       const body = imageBody.parse(request.body)
+      const billingModel = bareMediaModelId(body.model ?? '') || 'wanx-v1'
+      const billingUnits = body.n ?? 1
+      if (
+        !(await ensureMediaPointsBalance(request, reply, billingModel, 'image', billingUnits))
+      )
+        return
       const data = await callVendor(
         'dashscope',
         'https://dashscope.aliyuncs.com/api/v1/services/aigc/text2image/image-synthesis',
         reply,
         { method: 'POST', body: JSON.stringify(body) },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       const task = createTask(request.userId!, 'dashscope', 'image', data)
       recordUsage(request.userId!, 'dashscope')
+      await chargeMediaPoints(request, billingModel, 'image', billingUnits, task.taskId)
       return reply.send(success({ taskId: task.taskId, status: task.status, raw: data }))
     },
   )
@@ -421,16 +493,27 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
       const billingUnits = body.n ?? 1
       if (!(await ensureMediaPointsBalance(request, reply, bareModel, 'image', billingUnits)))
         return
+      const holdActive = !isV1InternalBilling(request)
       let raw: unknown
       try {
+        const consentHeader = request.headers['x-ihui-paid-consent']
+        const consentToken = Array.isArray(consentHeader) ? consentHeader[0] : consentHeader
         raw = await generateSwiftApiImage({
           model: bareModel,
           prompt,
           size: body.size,
           ratio: body.ratio,
           n: billingUnits,
+          userId: request.userId,
+          consentToken: typeof consentToken === 'string' ? consentToken : undefined,
         })
       } catch (e) {
+        if (holdActive) await releaseMediaPointsHold(request)
+        if (e instanceof PaidChannelNotAuthorizedError) {
+          return reply
+            .status(403)
+            .send(error(403, e.message, 'PAID_CHANNEL_NOT_AUTHORIZED'))
+        }
         const msg = e instanceof Error ? e.message : '智汇AI 生图失败'
         return reply.status(502).send(error(502, msg.slice(0, 300)))
       }
@@ -524,9 +607,15 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       const body = dashscopeImageEditBody.parse(request.body)
+      const billingModel = bareMediaModelId(body.model ?? '') || 'qwen-image-edit'
+      const billingUnits = body.n ?? 1
+      if (
+        !(await ensureMediaPointsBalance(request, reply, billingModel, 'image', billingUnits))
+      )
+        return
       // 官方 multimodal-generation 格式:model + input + parameters
       const payload = {
-        model: body.model ?? 'qwen-image-edit',
+        model: billingModel,
         input: {
           prompt: body.prompt ?? '',
           ...(body.imageUrl ? { image_url: body.imageUrl } : {}),
@@ -546,8 +635,12 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
         reply,
         { method: 'POST', body: JSON.stringify(payload) },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       recordUsage(request.userId!, 'dashscope')
+      await chargeMediaPoints(request, billingModel, 'image', billingUnits, request.id)
       return reply.send(success(data))
     },
   )
@@ -555,9 +648,10 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/dashscope/tts',
     {
+      preHandler: requireAdmin,
       schema: buildSchema({
         summary: '通义千问语音合成',
-        description: '代理调用 Dashscope text-to-audio 接口进行文本转语音',
+        description: '代理调用 Dashscope text-to-audio 接口进行文本转语音(低层调试面，仅管理员可用)',
         tags: ['AI', 'Dashscope'],
         body: ttsBody,
       }),
@@ -595,10 +689,11 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/dashscope/asr',
     {
+      preHandler: requireAdmin,
       bodyLimit: MEDIA_BASE64_BODY_LIMIT,
       schema: buildSchema({
         summary: '通义千问语音识别',
-        description: '代理调用 Dashscope audio/asr/transcription 接口进行语音转写',
+        description: '代理调用 Dashscope audio/asr/transcription 接口进行语音转写(低层调试面，仅管理员可用)',
         tags: ['AI', 'Dashscope'],
         body: asrBody,
       }),
@@ -664,9 +759,26 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       const body = promptModelBody.parse(request.body)
+      const billingModel = bareMediaModelId(body.model ?? '') || 'wan2.5-t2v-plus'
+      const duration = videoDurationSeconds(
+        body.duration ?? nestedParameter(body, 'duration'),
+        5,
+      )
+      const resolution =
+        body.resolution ?? nestedParameter(body, 'resolution') ?? body.size
+      const defaultFactor = billingModel.startsWith('wanx2.1') ? 1 : 2
+      // wanx2.1 官方 480P/720P 同价，不随分辨率翻倍；其余模型按 480P=1/720P=2/1080P=4 折算。
+      const factor = billingModel.startsWith('wanx2.1')
+        ? 1
+        : videoResolutionFactor(resolution, defaultFactor)
+      const billingUnits = Math.max(1, Math.ceil(duration * factor))
+      if (
+        !(await ensureMediaPointsBalance(request, reply, billingModel, 'video', billingUnits))
+      )
+        return
       // 官方 wanx video-synthesis 格式:model + input{prompt,img_url,negative_prompt} + parameters
       const payload = {
-        model: body.model ?? 'wan2.5-t2v-plus',
+        model: billingModel,
         input: {
           prompt: body.prompt ?? '',
           ...(body.imageUrl ? { img_url: body.imageUrl } : {}),
@@ -691,9 +803,13 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
         reply,
         { method: 'POST', body: JSON.stringify(payload) },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       const task = createTask(request.userId!, 'dashscope', 'video', data)
       recordUsage(request.userId!, 'dashscope')
+      await chargeMediaPoints(request, billingModel, 'video', billingUnits, task.taskId)
       return reply.send(success({ taskId: task.taskId, status: task.status, raw: data }))
     },
   )
@@ -701,9 +817,10 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/dashscope/embedding',
     {
+      preHandler: requireAdmin,
       schema: buildSchema({
         summary: '通义千问文本向量化',
-        description: '代理调用 Dashscope 兼容模式 /embeddings 接口生成文本向量',
+        description: '代理调用 Dashscope 兼容模式 /embeddings 接口生成文本向量(低层调试面，仅管理员可用)',
         tags: ['AI', 'Dashscope'],
         body: textModelBody,
       }),
@@ -743,9 +860,11 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       const body = multimodalBody.parse(request.body)
+      const model = bareMediaModelId(body.model ?? '') || 'qwen-vl-max'
+      if (!(await ensurePointsBalance(request, reply, model))) return
       // 官方 multimodal-generation 格式:model + input.messages + parameters(采样参数)
       const payload = {
-        model: body.model ?? 'qwen-vl-max',
+        model,
         input: { messages: body.messages ?? [] },
         parameters: {
           ...(body.top_k !== undefined ? { top_k: body.top_k } : {}),
@@ -771,6 +890,7 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
       )
       if (data === null) return
       recordUsage(request.userId!, 'dashscope')
+      await chargePointsForCall(request, model, data, request.id)
       return reply.send(success(data))
     },
   )
@@ -778,10 +898,11 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/dashscope/agent',
     {
+      preHandler: requireAdmin,
       bodyLimit: MEDIA_BASE64_BODY_LIMIT,
       schema: buildSchema({
         summary: '通义千问智能体调用',
-        description: '代理调用 Dashscope agents/generation 接口进行智能体调用',
+        description: '代理调用 Dashscope agents/generation 接口进行智能体调用(低层调试面，仅管理员可用)',
         tags: ['AI', 'Dashscope'],
         body: dashscopeAgentBody,
       }),
@@ -855,14 +976,25 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       const body = imageBody.parse(request.body)
+      const billingModel =
+        bareMediaModelId(body.model ?? '') || 'doubao-seedream-3-0-t2i-250415'
+      const billingUnits = body.n ?? 1
+      if (
+        !(await ensureMediaPointsBalance(request, reply, billingModel, 'image', billingUnits))
+      )
+        return
       const data = await callVendor(
         'doubao',
         'https://ark.cn-beijing.volces.com/api/v3/images/generations',
         reply,
-        { method: 'POST', body: JSON.stringify(body) },
+        { method: 'POST', body: JSON.stringify({ ...body, model: billingModel }) },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       recordUsage(request.userId!, 'doubao')
+      await chargeMediaPoints(request, billingModel, 'image', billingUnits, request.id)
       return reply.send(success(data))
     },
   )
@@ -883,6 +1015,7 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
       if (!body.prompt || !body.image) {
         return reply.status(400).send(error(400, 'prompt 和 image 为必填'))
       }
+      if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
       const payload = {
         model: body.model ?? 'doubao-seededit-3-0-i2i',
         prompt: body.prompt,
@@ -900,8 +1033,12 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
         reply,
         { method: 'POST', body: JSON.stringify(payload) },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       recordUsage(request.userId!, 'doubao')
+      await chargeMediaPoints(request, 'image-edit', 'image', 1, request.id)
       return reply.send(success(data))
     },
   )
@@ -909,9 +1046,10 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/doubao/tts',
     {
+      preHandler: requireAdmin,
       schema: buildSchema({
         summary: '豆包语音合成',
-        description: '代理调用 Doubao openspeech text-to-speech 接口',
+        description: '代理调用 Doubao openspeech text-to-speech 接口(低层调试面，仅管理员可用)',
         tags: ['AI', 'Doubao'],
         body: ttsBody,
       }),
@@ -963,10 +1101,11 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/doubao/asr',
     {
+      preHandler: requireAdmin,
       bodyLimit: MEDIA_BASE64_BODY_LIMIT,
       schema: buildSchema({
         summary: '豆包语音识别',
-        description: '代理调用 Doubao openspeech asr 接口进行语音转写',
+        description: '代理调用 Doubao openspeech asr 接口进行语音转写(低层调试面，仅管理员可用)',
         tags: ['AI', 'Doubao'],
         body: asrBody,
       }),
@@ -1034,6 +1173,20 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       const body = promptModelBody.parse(request.body)
+      const billingModel =
+        bareMediaModelId(body.model ?? '') || 'doubao-seedance-2-0'
+      const duration = videoDurationSeconds(
+        body.duration ?? nestedParameter(body, 'duration'),
+        5,
+      )
+      const billingUnits = Math.max(
+        1,
+        Math.ceil(duration * videoResolutionFactor(body.resolution, 1)),
+      )
+      if (
+        !(await ensureMediaPointsBalance(request, reply, billingModel, 'video', billingUnits))
+      )
+        return
       // 官方方舟 contents/generations/tasks 格式:model + content[](seedance 指令式参数嵌入 prompt)
       const imageSource = body.imageUrl ?? body.image
       const directives = [
@@ -1048,7 +1201,7 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
         ? `${body.prompt ?? ''} ${directives.join(' ')}`
         : (body.prompt ?? '')
       const payload = {
-        model: body.model ?? 'doubao-seedance-2-0',
+        model: billingModel,
         content: [
           { type: 'text', text: textPart },
           ...(imageSource ? [{ type: 'image_url', image_url: { url: imageSource } }] : []),
@@ -1060,9 +1213,13 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
         reply,
         { method: 'POST', body: JSON.stringify(payload) },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       const task = createTask(request.userId!, 'doubao', 'video', data)
       recordUsage(request.userId!, 'doubao')
+      await chargeMediaPoints(request, billingModel, 'video', billingUnits, task.taskId)
       return reply.send(success({ taskId: task.taskId, status: task.status, raw: data }))
     },
   )
@@ -1070,9 +1227,10 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/doubao/embedding',
     {
+      preHandler: requireAdmin,
       schema: buildSchema({
         summary: '豆包文本向量化',
-        description: '代理调用 Doubao(火山方舟)/embeddings 接口生成文本向量',
+        description: '代理调用 Doubao(火山方舟)/embeddings 接口生成文本向量(低层调试面，仅管理员可用)',
         tags: ['AI', 'Doubao'],
         body: textModelBody,
       }),
@@ -1112,9 +1270,11 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       const body = multimodalBody.parse(request.body)
+      const model = bareMediaModelId(body.model ?? '') || 'doubao-vision-pro'
+      if (!(await ensurePointsBalance(request, reply, model))) return
       // 官方方舟 chat/completions 为 OpenAI 协议:只透传协议内字段,不含 Dashscope 私有 parameters
       const payload = {
-        model: body.model,
+        model,
         messages: body.messages,
         ...(body.stream !== undefined ? { stream: body.stream } : {}),
         ...(body.temperature !== undefined ? { temperature: body.temperature } : {}),
@@ -1131,6 +1291,7 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
       )
       if (data === null) return
       recordUsage(request.userId!, 'doubao')
+      await chargePointsForCall(request, model, data, request.id)
       return reply.send(success(data))
     },
   )
@@ -1192,9 +1353,12 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       const body = imageBody.parse(request.body)
-      const model = body.model ?? 'imagen-3.0-generate-002'
+      const model = bareMediaModelId(body.model ?? '') || 'imagen-3.0-generate-002'
+      const billingUnits = body.n ?? 1
+      if (!(await ensureMediaPointsBalance(request, reply, model, 'image', billingUnits)))
+        return
       // 官方 imagen predict 格式:instances + parameters(sampleCount/aspectRatio)
-      const parameters: Record<string, unknown> = { sampleCount: body.n ?? 1 }
+      const parameters: Record<string, unknown> = { sampleCount: billingUnits }
       if (body.size) parameters.aspectRatio = ratioFromSize(body.size)
       const data = await callVendor(
         'gemini',
@@ -1208,8 +1372,12 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
           }),
         },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       recordUsage(request.userId!, 'gemini')
+      await chargeMediaPoints(request, model, 'image', billingUnits, request.id)
       return reply.send(success(data))
     },
   )
@@ -1217,9 +1385,10 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/gemini/tts',
     {
+      preHandler: requireAdmin,
       schema: buildSchema({
         summary: 'Gemini 语音合成',
-        description: '代理调用 Google Text-to-Speech text:synthesize 接口',
+        description: '代理调用 Google Text-to-Speech text:synthesize 接口(低层调试面，仅管理员可用)',
         tags: ['AI', 'Gemini'],
         body: ttsBody,
       }),
@@ -1261,10 +1430,11 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/gemini/asr',
     {
+      preHandler: requireAdmin,
       bodyLimit: MEDIA_BASE64_BODY_LIMIT,
       schema: buildSchema({
         summary: 'Gemini 语音识别',
-        description: '代理调用 Google Cloud Speech-to-Text speech:recognize 接口',
+        description: '代理调用 Google Cloud Speech-to-Text speech:recognize 接口(低层调试面，仅管理员可用)',
         tags: ['AI', 'Gemini'],
         body: asrBody,
       }),
@@ -1336,7 +1506,17 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       const body = promptModelBody.parse(request.body)
-      const model = body.model ?? 'veo-3.1-generate-preview'
+      const model = bareMediaModelId(body.model ?? '') || 'veo-3.1-generate-preview'
+      const duration = videoDurationSeconds(
+        body.duration ?? nestedParameter(body, 'durationSeconds'),
+        8,
+      )
+      const sampleCount = Math.max(1, Math.ceil(Number(body.n ?? 1) || 1))
+      const resRaw = String(body.resolution ?? nestedParameter(body, 'resolution') ?? '').toLowerCase()
+      const resFactor = resRaw.includes('4k') ? 1.5 : 1
+      const billingUnits = Math.max(1, Math.ceil(duration * sampleCount * resFactor))
+      if (!(await ensureMediaPointsBalance(request, reply, model, 'video', billingUnits)))
+        return
       // 官方 veo predictLongRunning 格式:instances(prompt/image) + parameters(sampleCount/aspectRatio/durationSeconds 等)
       const imageSource = body.imageUrl ?? body.image
       const instance: Record<string, unknown> = { prompt: body.prompt ?? '' }
@@ -1368,9 +1548,13 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
           }),
         },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       const task = createTask(request.userId!, 'gemini', 'video', data)
       recordUsage(request.userId!, 'gemini')
+      await chargeMediaPoints(request, model, 'video', billingUnits, task.taskId)
       return reply.send(success({ taskId: task.taskId, status: task.status, raw: data }))
     },
   )
@@ -1378,9 +1562,10 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/gemini/embedding',
     {
+      preHandler: requireAdmin,
       schema: buildSchema({
         summary: 'Gemini 文本向量化',
-        description: '代理调用 Gemini embedContent 接口生成文本向量(默认 text-embedding-004)',
+        description: '代理调用 Gemini embedContent 接口生成文本向量(默认 text-embedding-004)(低层调试面，仅管理员可用)',
         tags: ['AI', 'Gemini'],
         body: textModelBody,
       }),
@@ -1500,14 +1685,24 @@ export const llmVendorV2Routes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       const body = imageBody.parse(request.body)
+      const billingModel = bareMediaModelId(body.model ?? '') || 'wanx-v1'
+      const billingUnits = body.n ?? 1
+      if (
+        !(await ensureMediaPointsBalance(request, reply, billingModel, 'image', billingUnits))
+      )
+        return
       const data = await newCallVendor(
         'dashscope',
         { method: 'POST', endpoint: '/api/v1/services/aigc/text2image/image-synthesis', body },
         reply,
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       const task = createTask(request.userId!, 'dashscope', 'image', data)
       recordUsage(request.userId!, 'dashscope')
+      await chargeMediaPoints(request, billingModel, 'image', billingUnits, task.taskId)
       return reply.send(success({ taskId: task.taskId, status: task.status, raw: data }))
     },
   )
@@ -1515,9 +1710,10 @@ export const llmVendorV2Routes: FastifyPluginAsync = async (server) => {
   server.post(
     '/v2/dashscope/tts',
     {
+      preHandler: requireAdmin,
       schema: buildSchema({
         summary: '[V2] 通义千问语音合成',
-        description: 'V2 新签名样板:代理调用 Dashscope text-to-audio 接口',
+        description: 'V2 新签名样板:代理调用 Dashscope text-to-audio 接口(低层调试面，仅管理员可用)',
         tags: ['AI', 'V2'],
         body: ttsBody,
       }),
@@ -1554,10 +1750,11 @@ export const llmVendorV2Routes: FastifyPluginAsync = async (server) => {
   server.post(
     '/v2/dashscope/asr',
     {
+      preHandler: requireAdmin,
       bodyLimit: MEDIA_BASE64_BODY_LIMIT,
       schema: buildSchema({
         summary: '[V2] 通义千问语音识别',
-        description: 'V2 新签名样板:代理调用 Dashscope audio/asr/transcription 接口',
+        description: 'V2 新签名样板:代理调用 Dashscope audio/asr/transcription 接口(低层调试面，仅管理员可用)',
         tags: ['AI', 'V2'],
         body: asrBody,
       }),

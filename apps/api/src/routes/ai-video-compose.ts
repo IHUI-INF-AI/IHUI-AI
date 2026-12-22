@@ -18,7 +18,7 @@ import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { success, error } from '../utils/response.js'
 import { requireAuth, callVendor, recordUsage, genId } from './ai-vendors/_shared.js'
-import { chargeMediaPoints, ensureMediaPointsBalance } from '../services/media-billing.js'
+import { chargeMediaPoints, ensureMediaPointsBalance, releaseMediaPointsHold } from '../services/media-billing.js'
 
 type StepName = EduVideoComposeStep
 type StepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -101,7 +101,7 @@ async function runStep(task: ComposeTask, step: StepName, reply: FastifyReply): 
         {
           method: 'POST',
           body: JSON.stringify({
-            model: task.model ?? 'qwen-plus',
+            model: 'qwen-plus',
             messages: [
               { role: 'system', content: '你是视频脚本编剧,根据用户需求输出一段分镜脚本' },
               { role: 'user', content: task.prompt },
@@ -167,9 +167,18 @@ async function runStep(task: ComposeTask, step: StepName, reply: FastifyReply): 
   }
 }
 
+/** 仅允许已配置媒体定价行的视频模型；脚本步骤固定用 qwen-plus，禁止客户端拿任意模型名串用。 */
+export const VIDEO_COMPOSE_MODEL_IDS = [
+  'wan2.5-t2v-plus',
+  'wan2.5-t2v-preview',
+  'wan2.6-t2v',
+  'wanx2.1-t2v-turbo',
+  'wanx2.1-t2v-plus',
+] as const
+
 const createSchema = z.object({
   prompt: z.string().min(1),
-  model: z.string().optional(),
+  model: z.enum(VIDEO_COMPOSE_MODEL_IDS).optional(),
 })
 
 const idParam = z.object({ id: z.string().min(1) })
@@ -205,6 +214,7 @@ export const aiVideoComposeRoutes: FastifyPluginAsync = async (server) => {
       if (!ok) {
         task.status = 'failed'
         task.updatedAt = Date.now()
+        await releaseMediaPointsHold(request)
         // F-105:callVendor 失败时已 send 过 502,原实现再 send 一次会触发 Fastify 二次回包。
         if (!reply.sent) {
           return reply.status(502).send(error(502, task.steps[step].error ?? '视频编排失败'))
@@ -234,10 +244,19 @@ export const aiVideoComposeRoutes: FastifyPluginAsync = async (server) => {
     if (!(await ensureMediaPointsBalance(request, reply, 'video-compose', 'video_compose', 1)))
       return
     const task = taskStore.get(id)
-    if (!task) return reply.status(404).send(error(404, '任务不存在'))
-    if (task.userId !== request.userId) return reply.status(403).send(error(403, '无权操作该任务'))
+    if (!task) {
+      await releaseMediaPointsHold(request)
+      return reply.status(404).send(error(404, '任务不存在'))
+    }
+    if (task.userId !== request.userId) {
+      await releaseMediaPointsHold(request)
+      return reply.status(403).send(error(403, '无权操作该任务'))
+    }
     const startIdx = STEP_ORDER.indexOf(body.step)
-    if (startIdx < 0) return reply.status(400).send(error(400, '无效的步骤名'))
+    if (startIdx < 0) {
+      await releaseMediaPointsHold(request)
+      return reply.status(400).send(error(400, '无效的步骤名'))
+    }
     task.status = 'running'
     task.updatedAt = Date.now()
     for (const step of STEP_ORDER.slice(startIdx)) {
@@ -245,6 +264,7 @@ export const aiVideoComposeRoutes: FastifyPluginAsync = async (server) => {
       if (!ok) {
         task.status = 'failed'
         task.updatedAt = Date.now()
+        await releaseMediaPointsHold(request)
         if (!reply.sent) {
           return reply.status(502).send(error(502, task.steps[step].error ?? '视频编排失败'))
         }
