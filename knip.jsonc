@@ -267,7 +267,7 @@
       //     退化成单端,属于静默失去一条判据面,与本轮「消除盲区」反向,故一并恢复并登记。
       // 到期复核:若将来 avatar/tooltip 的跨端一致性判据改为消费 spec 的运行时断言(而非读源码),
       // 这两个壳可以真正下线,届时删本条。
-      "ignore": ["src/components/Avatar.tsx", "src/components/Tooltip.tsx"],
+      "ignore": ["src/components/Tooltip.tsx"],
       // BEGIN:knip-taro-entries(由 scripts/gen-knip-taro-entries.mjs 生成,禁止手改)
       // rn-compat 构建别名:键集与 apps/miniapp-taro/config/index.ts 逐项相等
       // (自检 scripts/tests/knip-taro-alias-parity.test.mjs;alias 增减而此处不跟上即判红)。
@@ -823,7 +823,6 @@
         "src/components/ScrollJumpButton.tsx",
         "src/pages/distribution/company/company-constants.ts",
         "src/pkg-about/about/aboutSections.ts",
-        "src/components/Tabs.tsx",
         // 2026-10-26(Knip 棘轮 files 超基线,归因席 s27-knip 逐条现读后登记,分两族):
         // 族① 14 枚页面 = Taro `app.config.ts` 的 pages/subPackages 按**字符串路径**装载,
         // knip 静态 import 面看不见(与上面 2026-10-20/10-25 两批同族)。逐条核过登记面:
