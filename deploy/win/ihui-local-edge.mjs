@@ -2371,8 +2371,8 @@ const LOGIN_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_STALE_MS |
 const LOGIN_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_REFRESH_MS || Math.max(10000, Math.floor(LOGIN_CACHE_TTL_MS / 2)))
 const loginCache = new Map()
 const loginInflight = new Map()
-// 首页 / 登录页 / 公开页（各语言×币种桶）共用此池；公开页扩容后热点桶更多，上限提到 192 并按命中刷新 LRU。
-const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 480)
+// 公开页扩容后预热桶约 450 个；上限留足余量，防止 LRU 把刚预热完的热门公开页挤掉。
+const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 720)
 
 // R36（2026-12-19）：蓝绿切流后旧构建的边缘内存缓存必须立即失效。
 // 之前边缘进程启动时读一次 HTML 缓存与 bundle manifest，切到新构建后仍把旧 HTML/旧 flight
@@ -2560,7 +2560,17 @@ function edgeManifestStampNow() {
   } catch { return '' }
 }
 function edgeManifestsContentKeyNow() {
-  return `${jsBundleManifest?.build || ''}|${jsBundleManifest?.builtAt || ''}|${cssBundleManifest?.build || ''}|${cssBundleManifest?.builtAt || ''}`
+  // 只按内容哈希判断是否清缓存：同代码重构建/蓝绿切流仅 build/builtAt 变化时保留已预热 HTML，
+  // 避免每次部署都清空几百个公开页缓存再重新冷预热。
+  try {
+    const stable = JSON.stringify([
+      jsBundleManifest ? { ...jsBundleManifest, build: '', builtAt: '' } : null,
+      cssBundleManifest ? { ...cssBundleManifest, build: '', builtAt: '' } : null,
+    ])
+    return crypto.createHash('sha1').update(stable).digest('hex')
+  } catch {
+    return `${jsBundleManifest?.core || ''}|${cssBundleManifest?.routes ? Object.keys(cssBundleManifest.routes).length : ''}|${jsBundleManifest?.coreChunks?.length || 0}`
+  }
 }
 function edgeBundledManifestsReady() {
   return Boolean(
@@ -3180,7 +3190,79 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/news/articles/hot',
   '/lecturers',
   '/traders',
+  // 公开页与 sitemap 内容详情页统一进静态公开名单（含 /compare/*、/use-cases/*、/docs/* 与本地化用例页），
+  // 否则这些页面访问后虽能进前缀缓存，但边缘重启/部署清缓存后首访仍要直连 Next SSR 0.3~4 秒。
   '/hospital',
+  '/compare/ihui-vs-dify',
+  '/compare/ihui-vs-fastgpt',
+  '/compare/ihui-vs-openai-agent',
+  '/compare/ihui-vs-langchain',
+  '/compare/ihui-vs-copilot-studio',
+  '/compare/ihui-vs-manus',
+  '/compare/ihui-vs-devin',
+  '/compare/ihui-vs-autogen',
+  '/compare/ihui-vs-crewai',
+  '/compare/ihui-vs-llamaindex',
+  '/compare/ihui-vs-flowise',
+  '/compare/ihui-vs-typebot',
+  '/compare/ihui-vs-ernie',
+  '/compare/ihui-vs-qwen-platform',
+  '/compare/ihui-vs-kimi-platform',
+  '/compare/ihui-vs-doubao',
+  '/compare/ihui-vs-deepseek-platform',
+  '/compare/ihui-vs-zhipu',
+  '/compare/ihui-vs-spark',
+  '/compare/ihui-vs-minimax',
+  '/compare/ihui-vs-zapier-ai',
+  '/compare/ihui-vs-make',
+  '/compare/ihui-vs-relevance-ai',
+  '/compare/ihui-vs-stack-ai',
+  '/compare/ihui-vs-wordware',
+  '/compare/ihui-vs-voiceflow',
+  '/compare/ihui-vs-claude-code',
+  '/compare/ihui-vs-cursor',
+  '/compare/ihui-vs-github-copilot',
+  '/compare/ihui-vs-windsurf',
+  '/compare/ihui-vs-bolt-new',
+  '/compare/ihui-vs-replit-agent',
+  '/compare/ihui-vs-lovable',
+  '/compare/ihui-vs-v0-dev',
+  '/use-cases/customer-support',
+  '/use-cases/knowledge-base',
+  '/use-cases/code-assistant',
+  '/use-cases/content-generation',
+  '/use-cases/sales',
+  '/use-cases/hr-recruiting',
+  '/use-cases/market-analysis',
+  '/use-cases/product-analysis',
+  '/use-cases/it-ops',
+  '/use-cases/data-analysis',
+  '/use-cases/ai-translation',
+  '/use-cases/ai-research',
+  '/use-cases/ai-marketing',
+  '/use-cases/ai-edu',
+  '/use-cases/ai-design',
+  '/en/use-cases/ai-design',
+  '/ja/use-cases/ai-design',
+  '/ko/use-cases/ai-design',
+  '/zh-TW/use-cases/ai-design',
+  '/docs/quickstart',
+  '/docs/self-host',
+  '/docs/rag',
+  '/docs/mcp',
+  '/docs/api',
+  '/docs/agent',
+  '/docs/models',
+  '/docs/workflow',
+  '/docs/team',
+  '/docs/manual',
+  '/docs/manual/getting-started',
+  '/docs/manual/account',
+  '/docs/manual/billing',
+  '/docs/manual/knowledge-base',
+  '/docs/manual/agent',
+  '/docs/manual/ai-chat',
+  '/docs/manual/faq',
 ]
 const PUBLIC_PAGE_ROUTES = new Map([
   ['/en', '/en'],
@@ -4296,8 +4378,12 @@ function requestLoginEntry(url, headers, opts = {}) {
 function refreshLogin(key, headers, opts = {}) {
   // 每次回源前先探测构建签名：公开页预热/后台刷新在切流瞬间也能立刻改用新构建，不把旧构建结果写回缓存。
   syncActiveWebBuild()
+  const lowPriority = Boolean(opts.lowPriority)
   const existing = loginInflight.get(key)
-  if (existing) return existing
+  if (existing) {
+    // 只允许同优先级或前台优先合并；前台请求绝不等低优先级预热在慢队列里排队（会放大成秒级首访）。
+    if (!existing.lowPriority || lowPriority) return existing.promise
+  }
   const promise = (async () => {
     for (let attempt = 0; ; attempt++) {
       const epoch = loginCacheEpoch
@@ -4310,9 +4396,10 @@ function refreshLogin(key, headers, opts = {}) {
       if (attempt >= 2) return result
     }
   })().finally(() => {
-    if (loginInflight.get(key) === promise) loginInflight.delete(key)
+    if (loginInflight.get(key) === inflight) loginInflight.delete(key)
   })
-  loginInflight.set(key, promise)
+  const inflight = { promise, lowPriority }
+  loginInflight.set(key, inflight)
   return promise
 }
 
@@ -4568,6 +4655,7 @@ function prewarmPublicPages() {
       }
     }
   }
+  const prewarmStartedAt = Date.now()
   publicPrewarmPromise = (async () => {
     try {
       const hotRoutes = await discoverHotDynamicPrewarmRoutes()
@@ -4597,6 +4685,7 @@ function prewarmPublicPages() {
       }
     }
     await Promise.all(Array.from({ length: 4 }, worker))
+    console.log(`${new Date().toISOString()} prewarm public done ${keys.length} keys ${Date.now() - prewarmStartedAt}ms`)
   })().finally(() => { publicPrewarmPromise = null })
   return publicPrewarmPromise
 }
@@ -4673,7 +4762,7 @@ function prewarmAppShells() {
 // 与登录态无关；在边缘缓存成 br/gzip 变体后，公开页之间切页、弹窗缺词自愈都不再每次回源 Next。
 const I18N_CACHE_TTL_MS = 600000
 const I18N_CACHE_STALE_MS = 1800000
-const I18N_CACHE_MAX_ENTRIES = 160
+const I18N_CACHE_MAX_ENTRIES = 360
 const i18nCache = new Map()
 const i18nInflight = new Map()
 
@@ -5827,12 +5916,14 @@ function startHeavyWarmIfIdle() {
   const p = (async () => {
     // 公开页/词库预热与静态资源预热可能持续数十秒，单独在背景跑；
     // 不占用每 30s 的首页/登录页刷新节拍，避免首页 60s TTL 过期后在两轮长预热之间反复落 STALE。
+    // 顺序很关键：必须先把公开页铺满，再跑 i18n/静态，最后才跑 9 页 × 7 桶串行 SSR 的工作台壳预热。
+    // 之前四路并发时，工作台壳 63 发串行 SSR 会占满 Next，公开页预热被挤到 1 分钟后仍未轮到，首访继续秒级。
     const apis = prewarmPublicApis()
-    const publics = Promise.all([prewarmPublicPages(), prewarmI18n(), prewarmAppShells()])
+    await prewarmPublicPages().catch(() => {})
+    await Promise.all([prewarmI18n(), prewarmStatic()]).catch(() => {})
     await prewarmStatic().catch(() => {})
-    await publics
-    await prewarmStatic().catch(() => {})
-    await apis
+    await prewarmAppShells().catch(() => {})
+    await apis.catch(() => {})
   })().catch(() => {}).finally(() => {
     if (heavyWarmPromise === p) heavyWarmPromise = null
   })
