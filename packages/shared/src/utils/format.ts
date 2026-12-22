@@ -133,8 +133,8 @@ const BINARY_CONTEXT_K = new Set([8, 16, 32, 64, 128, 192, 256, 384, 512, 768])
  * 不能直接用 `formatTokenCount`:262144 按十进制会写成 262.1K,而官方叫 256K;
  * 但 256000 这类十进制档又必须写成 256K。因此只有落在官方二进制档上才按 1024 换算。
  */
-export function formatContextWindow(tokens: number): string {
-  if (!Number.isFinite(tokens) || tokens <= 0) return '—'
+export function formatContextWindow(tokens: number | null | undefined): string {
+  if (typeof tokens !== 'number' || !Number.isFinite(tokens) || tokens <= 0) return '—'
   if (tokens >= 1_000_000) {
     const millions = Math.floor((tokens / 1_000_000) * 10) / 10
     return `${millions.toFixed(1).replace(/\.0$/, '')}M`
