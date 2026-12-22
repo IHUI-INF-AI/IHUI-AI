@@ -761,7 +761,7 @@ export function buildOtlpTracePayload(
         if (attempt.providerCode || record.providerCode) {
           attrs.push(kv('gen_ai.provider.name', attempt.providerCode || record.providerCode || ''))
         }
-        if (attempt.accountRef) attrs.push(kv('magpie.gateway_key.name', attempt.accountRef))
+        if (attempt.accountRef) attrs.push(kv('magpie.attempt.account_ref', attempt.accountRef))
         if (attempt.errorMessage) attrs.push(kv('error.message', attempt.errorMessage))
         if (typeof attempt.httpStatus === 'number') {
           attrs.push(kv('http.response.status_code', attempt.httpStatus))

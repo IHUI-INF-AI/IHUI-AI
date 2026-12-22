@@ -663,3 +663,10 @@
 - **实现**：`relay-account-forwarder.ts` 的 `forwardToAccountPool` 维护 `attempts`：适配器缺失、插件 onAccount 跳过、账号级/全局并发闸挡下记 `skipped`；插件拒绝与真实上游失败记 `failed`（带 HTTP 状态、耗时、错误摘要）；成功记 `success`（带 HTTP 状态与耗时）。账号标识用 `sha256(id:providerCode)` 前 12 位生成 `acct-…` 匿名 ref。忙碌重选递归通过 `priorAttempts` 保留此前候选历史；成功与各类失败返回都带 `attempts`，由 `forwardToChannel` 并入上层 `routeForwardAttempts` 并透传进 OTLP 父子 span 瀑布。
 - **验证读数**：`relay-account-forwarder.test.ts` 51 条中 50 条通过，1 条既有「账号级并发闸第 4 个立即失败」用例受既有忙碌重试等待影响（非本批改动引入）；目标文件 ESLint 0 错 0 告警。
 - **边界说明**：并发闸用例与既有忙碌重试语义冲突未在本批处理；非流式/账号池/Anthropic 原生事件仍未产出 `first_text_ms` / `first_reasoning_ms`；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 222 批（2026-12-22）：修正尝试子 span 账号属性命名冲突
+
+- **参考范围**：Magpie OTLP 属性白名单——`magpie.gateway_key.name` 只表示调用方网关 Key 名称，服务商账号名/引用不得混用该属性。
+- **实现**：`relay-otel-export-service.ts` 生成尝试子 span 时，把账号匿名引用从错误的 `magpie.gateway_key.name` 改为独立属性 `magpie.attempt.account_ref`，避免把账号池 `acct-…` 引用误标成网关 Key 名称，也不再覆盖同一 span 上真正的 Key 名称语义。
+- **验证读数**：`relay-otel-export-service.test.ts` 15 条通过；2 文件 ESLint 0 错 0 告警。
+- **边界说明**：`gateway_key_name` 仍依赖计费 metadata 透传；非流式/账号池/Anthropic 原生事件仍未产出 `first_text_ms` / `first_reasoning_ms`；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
