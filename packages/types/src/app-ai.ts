@@ -649,18 +649,24 @@ export type AiCareerQuestionType = 'choice' | 'input' | 'textarea' | 'score'
 
 /** 单选题选项(label 与 value 同文案,对齐原项目 selectOption(field, value)) */
 export interface AiCareerChoiceOption {
-  label: string
+  /** 兼容旧调用方的中文文案；新数据走 labelKey 由界面按语言取词条。 */
+  label?: string
+  labelKey?: string
   value: string
 }
 
 /** 问卷题目定义 */
 export interface AiCareerQuestion {
   key: AiCareerFieldKey
-  title: string
+  /** 兼容旧调用方的中文标题；新数据走 titleKey 由界面按语言取词条。 */
+  title?: string
+  titleKey?: string
   required: boolean
   type: AiCareerQuestionType
   options?: AiCareerChoiceOption[]
+  /** 兼容旧调用方的中文占位；新数据走 placeholderKey。 */
   placeholder?: string
+  placeholderKey?: string
   maxLength?: number
   section: AiCareerSection
 }

@@ -78,7 +78,7 @@ export default function AiCareerScreen() {
     // 提交问卷并请求 AI 学业建议；成功后保留正文，供报告区展示与导出。
     const missing = AI_CAREER_REQUIRED_FIELDS.find((item) => !formData[item.field])
     if (missing) {
-      const message = t('career.fillField', { name: missing.name })
+      const message = t('career.fillField', { name: t(missing.nameKey) })
       setError(message)
       appAlert(t('common.error'), message, [{ text: t('common.ok') }])
       return

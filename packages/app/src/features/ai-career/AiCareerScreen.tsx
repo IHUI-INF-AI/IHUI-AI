@@ -78,7 +78,7 @@ export function AiCareerScreen({
           <View key={q.key} style={styles.questionCard}>
             <Text style={styles.questionTitle}>
               {q.required ? <Text style={styles.required}>* </Text> : null}
-              {q.title}
+              {q.titleKey ? t(q.titleKey) : q.title}
             </Text>
 
             {(q.type === 'choice' || q.type === 'score') && (
@@ -92,7 +92,7 @@ export function AiCareerScreen({
                         key={opt.value}
                         selected={active}
                         inactiveSurface="muted"
-                        label={opt.label}
+                        label={opt.labelKey ? t(opt.labelKey) : (opt.label ?? '')}
                         onPress={() => onSelectOption(q.key, opt.value)}
                         style={styles.scoreChip}
                         textStyle={styles.scoreChipText}
@@ -105,7 +105,7 @@ export function AiCareerScreen({
                       key={opt.value}
                       selected={active}
                       inactiveSurface="transparent"
-                      label={opt.label}
+                      label={opt.labelKey ? t(opt.labelKey) : (opt.label ?? '')}
                       onPress={() => onSelectOption(q.key, opt.value)}
                       style={styles.optionChip}
                       textStyle={styles.optionChipText}
@@ -121,7 +121,7 @@ export function AiCareerScreen({
                 style={q.type === 'textarea' ? styles.textareaInput : styles.inputField}
                 value={formData[q.key]}
                 onChangeText={(value) => onInputChange(q.key, value)}
-                placeholder={q.placeholder}
+                placeholder={q.placeholderKey ? t(q.placeholderKey) : q.placeholder}
                 placeholderTextColor={tk.text.secondary}
                 maxLength={q.maxLength}
                 multiline={q.type === 'textarea'}
