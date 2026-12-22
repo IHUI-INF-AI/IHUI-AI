@@ -27,6 +27,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { findProjectRoot } from '../../runs/manifest.js';
+import { isFiniteNumber } from '../../util/finite-number.js';
 import { observeProcessAlive } from '../../util/parent-bound.js';
 // 2026-11-23 立(B4-03):形态判据单源(此前这里的 `--import tsx` 拼法只此一份,parent-bound 没有)。
 import { canImportTsx, planSelfRunner, stripTypesSupported } from '../../util/run-mode.js';
@@ -58,9 +59,14 @@ function parseRunnerPayload(raw: string): RunnerPayload | null {
   }
   if (typeof parsed !== 'object' || parsed === null) return null;
   const p = parsed as Record<string, unknown>;
-  const numOk = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
   const strOk = (v: unknown): v is string => typeof v === 'string' && v !== '';
-  if (p.v !== 1 || !numOk(p.parentPid) || !numOk(p.idleMs) || !numOk(p.maxLifetimeMs)) return null;
+  if (
+    p.v !== 1 ||
+    !isFiniteNumber(p.parentPid) ||
+    !isFiniteNumber(p.idleMs) ||
+    !isFiniteNumber(p.maxLifetimeMs)
+  )
+    return null;
   if (!strOk(p.readyFile) || !strOk(p.startDir)) return null;
   return p as unknown as RunnerPayload;
 }

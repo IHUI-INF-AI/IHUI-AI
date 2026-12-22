@@ -6,8 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
-import { tabBase } from './helpers'
+import { adminTabCls as tabCls } from '@/lib/admin-tab'
 
 interface Props {
   group: 'all' | string
@@ -27,13 +26,6 @@ export function EduSettingsFilter({
   onAddGroup,
 }: Props) {
   const t = useTranslations('admin.eduSettings')
-  const tabCls = (active: boolean) =>
-    cn(
-      tabBase,
-      active
-        ? 'bg-background text-foreground shadow-elevation-sm'
-        : 'text-muted-foreground hover:text-foreground',
-    )
   return (
     <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/30 p-1">
       <button onClick={() => setGroup('all')} className={tabCls(group === 'all')}>
