@@ -6,7 +6,7 @@
 
 import { Loader2 } from 'lucide-react'
 
-import { RichTextEditor } from '@/components/editor/RichTextEditor'
+import { LazyRichTextEditor } from '@/components/editor/LazyRichTextEditor'
 import { DatePicker } from '@/components/form/DatePicker'
 import {
   Dialog,
@@ -154,7 +154,7 @@ export function NewsInfoDialog(props: Props) {
           </div>
           <div className="space-y-2">
             <Label>内容</Label>
-            <RichTextEditor
+            <LazyRichTextEditor
               ariaLabel="内容"
               value={infoForm.content}
               onChange={(html) => setInfoForm({ ...infoForm, content: html })}

@@ -80,16 +80,20 @@ describe('富文本编辑器唯一入口守卫', () => {
     expect(read('src/components/publish/RichTextEditor.tsx')).not.toContain('rounded-none border-0')
   })
 
-  it('三个后台表单已切到统一延迟加载封装', () => {
+  it('六个表单入口已切到统一延迟加载封装', () => {
     for (const file of [
+      'app/(main)/admin/edu/course/CourseDialog.tsx',
       'app/(main)/admin/edu/learn/LearnDialog.tsx',
+      'app/(main)/admin/edu/learn/recorded/RecordedDialog.tsx',
       'app/(main)/admin/live/ChannelFormDialog.tsx',
+      'app/(main)/admin/news/NewsInfoDialog.tsx',
       'app/(main)/resources/edit/ResourceForm.tsx',
     ]) {
       const code = read(file)
       expect(code).toContain("from '@/components/editor/LazyRichTextEditor'")
       expect(code).toContain('<LazyRichTextEditor')
       expect(code).not.toContain('TiptapRichText')
+      expect(code).not.toContain("from '@/components/editor/RichTextEditor'")
     }
   })
 })
