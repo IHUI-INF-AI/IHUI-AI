@@ -467,6 +467,9 @@ export function applyPoolProviderPreference(
   rawModel: string,
   providers: ResolvedPoolProvider[],
 ): ResolvedPoolProvider[] {
+  // 本地桌面客户端可显式按 `<平台>/<模型>` 选定直连平台（例如让 p049 走纯 OpenAI 透传渠道），
+  // 不影响默认行为：未设置开关时仍按 DeepSeek V4.1 Flash 跨平台偏好优先豆包免费通道。
+  if (process.env.IHUI_POOL_PROVIDER_PREFERENCE === 'off') return providers
   const preference = poolProviderPreferenceForModel(rawModel)
   if (!preference) return providers
   const next = providers.map((row) => ({ ...row }))

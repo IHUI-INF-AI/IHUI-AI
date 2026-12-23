@@ -29,6 +29,9 @@ import { registerAllRelayAdapters } from '../src/services/upstream-adapters/inde
 registerAllRelayAdapters()
 
 const PORT = Number(process.env.POOL_GATEWAY_PORT ?? 8813)
+// 本地 WorkBuddy / 桌面客户端通道：显式指定号池归属用户，才能选中该用户的个人号
+// （豆包免费通道 / WorkBuddy 等），而不是只落到公开运营池。未配置时保持旧匿名行为。
+const OWNER_USER_ID = process.env.POOL_GATEWAY_OWNER_USER_ID?.trim() ?? ''
 
 // 全局并发闸：桥的 SDK worker 扛不住多路同时开工（2026-12-04 实测 4 路并发
 // 直接把桥打成 exit 1，请求全 fetch failed）。串行化到 1 之后稳定，但总管之外
@@ -80,6 +83,7 @@ const server = http.createServer(async (req, res) => {
     json(res, 200, {
       object: 'list',
       data: [
+        { id: 'doubao/person-deepseek-v4-1-flash-261017', object: 'model', owned_by: 'doubao-pool' },
         { id: 'trae/deepseek-v4.1-flash-1214', object: 'model', owned_by: 'trae-pool' },
         { id: 'qoder/qmodel_latest', object: 'model', owned_by: 'qoder-pool' },
         { id: 'qoder/qmodel_38max', object: 'model', owned_by: 'qoder-pool' },
@@ -159,6 +163,7 @@ const server = http.createServer(async (req, res) => {
           model,
           messages: outboundBody.messages as Array<{ role: string; content?: unknown }>,
           stream,
+          ...(OWNER_USER_ID ? { userId: OWNER_USER_ID } : {}),
           temperature: outboundBody.temperature as number | undefined,
           maxTokens: outboundBody.max_tokens as number | undefined,
           topP: outboundBody.top_p as number | undefined,
