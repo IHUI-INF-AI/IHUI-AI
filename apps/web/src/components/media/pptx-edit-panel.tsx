@@ -5,7 +5,21 @@
 'use client'
 
 import * as React from 'react'
-import { FileText, Loader2, RotateCcw, Save, Table2, X } from 'lucide-react'
+import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  FileText,
+  Italic,
+  Loader2,
+  RotateCcw,
+  Save,
+  Table2,
+  Underline,
+  X,
+} from 'lucide-react'
 import { Button, Textarea } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
@@ -19,10 +33,46 @@ import {
   type PptxEditableTextBlock,
   type PptxPatchReason,
   type PptxTableCellEdit,
+  type PptxTextAlign,
   type PptxTextEdit,
+  type PptxTextStyle,
+  type PptxTextStyleState,
 } from '@/lib/pptx-revision'
 
 const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+const FONT_SIZE_OPTIONS = [12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 54, 60, 72]
+const ALIGN_OPTIONS: readonly { readonly value: PptxTextAlign; readonly label: string }[] = [
+  { value: 'left', label: '左对齐' },
+  { value: 'center', label: '居中对齐' },
+  { value: 'right', label: '右对齐' },
+  { value: 'justify', label: '两端对齐' },
+]
+
+function safeHexColor(value: string): string {
+  return /^#[0-9a-fA-F]{6}$/.test(value) ? value.toLowerCase() : '#111827'
+}
+
+function toggleButtonClass(active: boolean): string {
+  return active ? 'h-7 w-7 p-0 bg-primary/10 text-foreground' : 'h-7 w-7 p-0'
+}
+
+function alignIconOf(align: PptxTextAlign) {
+  if (align === 'center') return <AlignCenter className="h-3.5 w-3.5" />
+  if (align === 'right') return <AlignRight className="h-3.5 w-3.5" />
+  if (align === 'justify') return <AlignJustify className="h-3.5 w-3.5" />
+  return <AlignLeft className="h-3.5 w-3.5" />
+}
+
+function stylePatchOf(base: PptxTextStyleState, next: PptxTextStyleState): PptxTextStyle | null {
+  const patch: { -readonly [K in keyof PptxTextStyle]?: PptxTextStyle[K] } = {}
+  if (next.fontSizePt !== base.fontSizePt) patch.fontSizePt = next.fontSizePt
+  if (next.bold !== base.bold) patch.bold = next.bold
+  if (next.italic !== base.italic) patch.italic = next.italic
+  if (next.underline !== base.underline) patch.underline = next.underline
+  if (next.color !== base.color) patch.color = next.color
+  if (next.align !== base.align) patch.align = next.align
+  return Object.keys(patch).length > 0 ? patch : null
+}
 
 interface PptxEditPanelProps {
   readonly file: Blob
@@ -66,13 +116,14 @@ function patchReasonText(reason: PptxPatchReason | undefined): string {
 }
 
 /**
- * 统一办公系统的演示文稿编辑面板：按幻灯片修改文本框与表格单元格内容并写回 .pptx，
- * 保留原文件的图片、版式与文本样式，导出为编辑稿而不覆盖原文件。
+ * 统一办公系统的演示文稿编辑面板：按幻灯片修改文本框内容、文字样式与表格单元格内容并写回 .pptx，
+ * 保留原文件的图片、版式与未改动的文字样式，导出为编辑稿而不覆盖原文件。
  */
 export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelProps) {
   const [seed, setSeed] = React.useState<PptxEditorSeed | null>(null)
   const [originalBytes, setOriginalBytes] = React.useState<ArrayBuffer | null>(null)
   const [drafts, setDrafts] = React.useState<Record<string, string>>({})
+  const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
   const [activeSlide, setActiveSlide] = React.useState<number>(1)
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
@@ -85,6 +136,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setSeed(null)
     setOriginalBytes(null)
     setDrafts({})
+    setStyleDrafts({})
     void file
       .arrayBuffer()
       .then(async (buffer) => {
@@ -119,7 +171,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     let count = 0
     for (const slide of seed.slides) {
       for (const block of slide.blocks) {
-        if ((drafts[block.id] ?? block.text) !== block.text) count += 1
+        const textChanged = (drafts[block.id] ?? block.text) !== block.text
+        const styleDraft = styleDrafts[block.id]
+        const styleChanged = styleDraft ? stylePatchOf(block.style, styleDraft) !== null : false
+        if (textChanged || styleChanged) count += 1
       }
       for (const table of slide.tables) {
         for (const cell of table.cells) {
@@ -128,14 +183,26 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       }
     }
     return count
-  }, [drafts, seed])
+  }, [drafts, seed, styleDrafts])
 
   const setDraft = (id: string, text: string) => {
     setDrafts((prev) => ({ ...prev, [id]: text }))
   }
 
+  const setBlockStyle = (block: PptxEditableTextBlock, patch: Partial<PptxTextStyleState>) => {
+    setStyleDrafts((prev) => {
+      const base = prev[block.id] ?? block.style
+      return { ...prev, [block.id]: { ...base, ...patch } }
+    })
+  }
+
   const resetBlock = (block: PptxEditableTextBlock) => {
     setDrafts((prev) => {
+      const next = { ...prev }
+      delete next[block.id]
+      return next
+    })
+    setStyleDrafts((prev) => {
       const next = { ...prev }
       delete next[block.id]
       return next
@@ -157,11 +224,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     for (const slide of seed.slides) {
       for (const block of slide.blocks) {
         const text = drafts[block.id] ?? block.text
-        if (text !== block.text) {
+        const styleDraft = styleDrafts[block.id]
+        const stylePatch = styleDraft ? stylePatchOf(block.style, styleDraft) : null
+        if (text !== block.text || stylePatch) {
           textEdits.push({
             slideIndex: block.slideIndex,
             sourceIndex: block.sourceIndex,
             text,
+            ...(stylePatch ? { style: stylePatch } : {}),
           })
         }
       }
@@ -213,7 +283,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           <span className="font-medium text-foreground">编辑演示文稿</span>
           <span className="mx-1.5">·</span>
           <span>
-            按幻灯片修改文本框与表格内容，保存后导出为 PPT
+            按幻灯片修改文本框内容与样式、表格内容，保存后导出为 PPT
             编辑稿，原文件不被覆盖；图片与版式保持不变。
           </span>
           {changedCount > 0 ? (
@@ -262,7 +332,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               <div className="flex flex-col gap-1">
                 {seed?.slides.map((slide) => {
                   const modified =
-                    slide.blocks.some((block) => (drafts[block.id] ?? block.text) !== block.text) ||
+                    slide.blocks.some((block) => {
+                      const styleDraft = styleDrafts[block.id]
+                      return (
+                        (drafts[block.id] ?? block.text) !== block.text ||
+                        (styleDraft ? stylePatchOf(block.style, styleDraft) !== null : false)
+                      )
+                    }) ||
                     slide.tables.some((table) =>
                       table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text),
                     )
@@ -338,8 +414,16 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                     <>
                       {active.blocks.map((block) => {
                         const current = drafts[block.id] ?? block.text
-                        const modified = current !== block.text
+                        const style = styleDrafts[block.id] ?? block.style
+                        const styleModified = stylePatchOf(block.style, style) !== null
+                        const modified = current !== block.text || styleModified
                         const lines = Math.min(12, Math.max(2, current.split('\n').length + 1))
+                        const sizeValue = Number.isInteger(style.fontSizePt)
+                          ? style.fontSizePt
+                          : Math.round(style.fontSizePt * 10) / 10
+                        const sizeOptions = FONT_SIZE_OPTIONS.includes(sizeValue)
+                          ? FONT_SIZE_OPTIONS
+                          : [...FONT_SIZE_OPTIONS, sizeValue].sort((a, b) => a - b)
                         return (
                           <div
                             key={block.id}
@@ -372,6 +456,96 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   恢复原文
                                 </Button>
                               ) : null}
+                            </div>
+                            <div className="mb-1.5 flex flex-wrap items-center gap-1">
+                              <select
+                                value={sizeValue}
+                                onChange={(event) =>
+                                  setBlockStyle(block, { fontSizePt: Number(event.target.value) })
+                                }
+                                aria-label={`${block.name} 字号`}
+                                title="字号"
+                                data-testid={`pptx-edit-fontsize-${block.slideIndex}-${block.sourceIndex}`}
+                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                              >
+                                {sizeOptions.map((size) => (
+                                  <option key={size} value={size}>
+                                    {size} 号
+                                  </option>
+                                ))}
+                              </select>
+                              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setBlockStyle(block, { bold: !style.bold })}
+                                aria-label={`${block.name} 加粗`}
+                                aria-pressed={style.bold}
+                                title="加粗"
+                                data-testid={`pptx-edit-bold-${block.slideIndex}-${block.sourceIndex}`}
+                                className={toggleButtonClass(style.bold)}
+                              >
+                                <Bold className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setBlockStyle(block, { italic: !style.italic })}
+                                aria-label={`${block.name} 斜体`}
+                                aria-pressed={style.italic}
+                                title="斜体"
+                                data-testid={`pptx-edit-italic-${block.slideIndex}-${block.sourceIndex}`}
+                                className={toggleButtonClass(style.italic)}
+                              >
+                                <Italic className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() =>
+                                  setBlockStyle(block, { underline: !style.underline })
+                                }
+                                aria-label={`${block.name} 下划线`}
+                                aria-pressed={style.underline}
+                                title="下划线"
+                                data-testid={`pptx-edit-underline-${block.slideIndex}-${block.sourceIndex}`}
+                                className={toggleButtonClass(style.underline)}
+                              >
+                                <Underline className="h-3.5 w-3.5" />
+                              </Button>
+                              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                              {ALIGN_OPTIONS.map((item) => (
+                                <Button
+                                  key={item.value}
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setBlockStyle(block, { align: item.value })}
+                                  aria-label={`${block.name} ${item.label}`}
+                                  aria-pressed={style.align === item.value}
+                                  title={item.label}
+                                  data-testid={`pptx-edit-align-${item.value}-${block.slideIndex}-${block.sourceIndex}`}
+                                  className={toggleButtonClass(style.align === item.value)}
+                                >
+                                  {alignIconOf(item.value)}
+                                </Button>
+                              ))}
+                              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                              <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
+                                <input
+                                  type="color"
+                                  value={safeHexColor(style.color)}
+                                  onChange={(event) =>
+                                    setBlockStyle(block, {
+                                      color: event.target.value.toUpperCase(),
+                                    })
+                                  }
+                                  aria-label={`${block.name} 文字颜色`}
+                                  title="文字颜色"
+                                  data-testid={`pptx-edit-color-${block.slideIndex}-${block.sourceIndex}`}
+                                  className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+                                />
+                                字色
+                              </label>
                             </div>
                             <Textarea
                               value={current}

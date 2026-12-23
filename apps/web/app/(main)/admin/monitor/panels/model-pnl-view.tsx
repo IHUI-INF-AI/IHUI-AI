@@ -417,6 +417,9 @@ function PnlTrendChart({
   ).sort((a, b) => b - a)
   const profitTone = profitCents >= 0 ? 'text-success-text' : 'text-danger-text'
   const profitPoints = pointsOf((p) => p.profitCents)
+  const profitPath = trend
+    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(i)} ${yOf(p.profitCents)}`)
+    .join(' ')
   const zeroY = yOf(0)
   const lastIdx = trend.length - 1
   const lastPoint = lastIdx >= 0 ? trend[lastIdx] : undefined
@@ -537,6 +540,13 @@ function PnlTrendChart({
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+        {trend.length > 1 ? (
+          <g className={cn('quant-live-flow-tracer', profitTone)} aria-hidden="true">
+            <animateMotion path={profitPath} dur="6.4s" repeatCount="indefinite" />
+            <circle r={7} fill="currentColor" fillOpacity={0.16} />
+            <circle r={2.3} fill="#fff" stroke="currentColor" strokeWidth={1.4} />
+          </g>
+        ) : null}
         <g className={profitTone}>
           <polyline
             points={profitPoints}
@@ -731,7 +741,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <h1 className="truncate text-size-strong font-bold leading-tight text-foreground">
               模型成本利润实时监控
             </h1>
-            <p className="hidden truncate text-size-badge text-muted-foreground lg:block">
+            <p className="hidden truncate text-size-badge text-muted-foreground min-[480px]:block">
               基于生产调用记录实时汇总 · 实收 / 成本 / 毛利 · 5 秒刷新
             </p>
           </div>

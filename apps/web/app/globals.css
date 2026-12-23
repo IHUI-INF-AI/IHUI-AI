@@ -4680,6 +4680,39 @@ main[data-workspace-has-frame] {
 .quant-live-icon-orb-live .quant-live-icon-halo {
   animation: quant-live-icon-breathe 3.8s ease-in-out infinite alternate;
 }
+@keyframes quant-live-icon-ripple {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+.quant-live-icon-ripple {
+  border-color: color-mix(in srgb, currentColor 36%, transparent);
+  animation: quant-live-icon-ripple 3.8s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes quant-live-flow-glow {
+  0% {
+    opacity: 0.68;
+    filter: drop-shadow(0 0 2px currentColor);
+  }
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 5px currentColor);
+  }
+}
+.quant-live-flow-tracer {
+  animation: quant-live-flow-glow 2.8s ease-in-out infinite alternate;
+  pointer-events: none;
+}
 @keyframes quant-live-icon-breathe {
   0% {
     opacity: 0.32;
@@ -4795,11 +4828,17 @@ main[data-workspace-has-frame] {
   .quant-live-icon-halo,
   .quant-live-icon-orbit,
   .quant-live-icon-spark,
+  .quant-live-icon-ripple,
+  .quant-live-flow-tracer,
   .quant-live-orbit,
   .quant-live-orbit-rev,
   .quant-live-ring,
   .quant-live-agent-scan {
     animation: none !important;
+  }
+  .quant-live-icon-ripple,
+  .quant-live-flow-tracer {
+    display: none !important;
   }
 }
 

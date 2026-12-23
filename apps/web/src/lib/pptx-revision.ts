@@ -21,6 +21,26 @@ export type PptxPatchReason =
   | 'cell-missing'
   | 'xml-failed'
 
+export type PptxTextAlign = 'left' | 'center' | 'right' | 'justify'
+
+export interface PptxTextStyle {
+  readonly fontSizePt?: number
+  readonly bold?: boolean
+  readonly italic?: boolean
+  readonly underline?: boolean
+  readonly color?: string
+  readonly align?: PptxTextAlign
+}
+
+export interface PptxTextStyleState {
+  readonly fontSizePt: number
+  readonly bold: boolean
+  readonly italic: boolean
+  readonly underline: boolean
+  readonly color: string
+  readonly align: PptxTextAlign
+}
+
 export interface PptxEditableTextBlock {
   readonly id: string
   readonly slideIndex: number
@@ -28,6 +48,7 @@ export interface PptxEditableTextBlock {
   readonly name: string
   readonly text: string
   readonly paragraphCount: number
+  readonly style: PptxTextStyleState
 }
 
 export interface PptxEditableTableCell {
@@ -71,6 +92,8 @@ export interface PptxTextEdit {
   readonly slideIndex: number
   readonly sourceIndex: number
   readonly text: string
+  /** 仅写回用户改动过的样式字段；不传时保留原有字体与对齐。 */
+  readonly style?: PptxTextStyle
 }
 
 export interface PptxTableCellEdit {
@@ -90,6 +113,105 @@ export interface PptxPatchResult {
   readonly bytes?: Uint8Array
   readonly changed: number
   readonly reason?: PptxPatchReason
+}
+
+function blockStyle(shape: PptxTextShape): PptxTextStyleState {
+  const firstParagraph = shape.paragraphs[0]
+  const firstRun = firstParagraph?.runs[0]
+  return {
+    fontSizePt: firstRun?.sizePt ?? 18,
+    bold: firstRun?.bold ?? false,
+    italic: firstRun?.italic ?? false,
+    underline: firstRun?.underline ?? false,
+    color: firstRun?.color ?? '#111827',
+    align: firstParagraph?.align ?? 'left',
+  }
+}
+
+/** 把用户的样式改动写到段落对齐与每个文本 run 上,未改的字段保持原样。 */
+function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): void {
+  const paragraphs = Array.from(txBody.children).filter((el) => el.localName === 'p')
+  const fontSize =
+    typeof style.fontSizePt === 'number' && Number.isFinite(style.fontSizePt)
+      ? Math.max(1, Math.min(400, style.fontSizePt))
+      : null
+  const color =
+    typeof style.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(style.color)
+      ? style.color.slice(1).toUpperCase()
+      : null
+  const align =
+    style.align === 'center'
+      ? 'ctr'
+      : style.align === 'right'
+        ? 'r'
+        : style.align === 'justify'
+          ? 'just'
+          : style.align === 'left'
+            ? 'l'
+            : null
+
+  for (const paragraph of paragraphs) {
+    if (align) {
+      let pPr = Array.from(paragraph.children).find((el) => el.localName === 'pPr')
+      if (!pPr) {
+        pPr = doc.createElementNS(A_NS, 'a:pPr')
+        paragraph.insertBefore(pPr, paragraph.firstChild)
+      }
+      pPr.setAttribute('algn', align)
+    }
+    for (const run of Array.from(paragraph.children)) {
+      if (run.localName !== 'r') continue
+      let rPr = Array.from(run.children).find((el) => el.localName === 'rPr')
+      if (!rPr) {
+        rPr = doc.createElementNS(A_NS, 'a:rPr')
+        run.insertBefore(rPr, run.firstChild)
+      }
+      if (fontSize !== null) rPr.setAttribute('sz', String(Math.round(fontSize * 100)))
+      if (typeof style.bold === 'boolean') rPr.setAttribute('b', style.bold ? '1' : '0')
+      if (typeof style.italic === 'boolean') rPr.setAttribute('i', style.italic ? '1' : '0')
+      if (typeof style.underline === 'boolean') {
+        rPr.setAttribute('u', style.underline ? 'sng' : 'none')
+      }
+      if (color) {
+        for (const child of Array.from(rPr.children)) {
+          if (
+            child.localName === 'solidFill' ||
+            child.localName === 'gradFill' ||
+            child.localName === 'noFill' ||
+            child.localName === 'pattFill' ||
+            child.localName === 'blipFill' ||
+            child.localName === 'grpFill'
+          ) {
+            rPr.removeChild(child)
+          }
+        }
+        const solidFill = doc.createElementNS(A_NS, 'a:solidFill')
+        const srgbClr = doc.createElementNS(A_NS, 'a:srgbClr')
+        srgbClr.setAttribute('val', color)
+        solidFill.appendChild(srgbClr)
+        const laterNames = new Set([
+          'effectLst',
+          'effectDag',
+          'highlight',
+          'uLnTx',
+          'uLn',
+          'uFillTx',
+          'uFill',
+          'latin',
+          'ea',
+          'cs',
+          'sym',
+          'hlinkClick',
+          'hlinkMouseOver',
+          'rtl',
+          'extLst',
+        ])
+        const before = Array.from(rPr.children).find((el) => laterNames.has(el.localName))
+        if (before) rPr.insertBefore(solidFill, before)
+        else rPr.appendChild(solidFill)
+      }
+    }
+  }
 }
 
 function shapeText(shape: PptxTextShape): string {
@@ -223,6 +345,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           name: shape.name?.trim() || `文本 ${textOrdinal}`,
           text: shapeText(shape),
           paragraphCount: shape.paragraphs.length,
+          style: blockStyle(shape),
         })
         continue
       }
@@ -344,6 +467,7 @@ export async function patchPptxEdits(
         const txBody = directChildren(sp, 'txBody')[0]
         if (!txBody) return { changed: 0, reason: 'xml-failed' }
         rewriteParagraphTexts(doc, txBody, edit.text)
+        if (edit.style) applyTextStyle(doc, txBody, edit.style)
       }
     }
 
