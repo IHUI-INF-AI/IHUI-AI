@@ -6,7 +6,7 @@
  * 本批支持静态页面版本、辅助文件、项目数据 db、内嵌页面运行时（db/user/permissions/artifact/assets）与资产；usemagpie.ai 分享与其他页面能力不在本部署内，如实拒绝/说明。
  */
 import { statSync } from 'node:fs'
-import { extname, isAbsolute } from 'node:path'
+import { extname, isAbsolute, resolve } from 'node:path'
 import {
   isMcpRecord,
   negotiateMcpProtocolVersion,
@@ -25,6 +25,9 @@ import {
   parseArtifactRef,
   publishArtifact,
   readArtifact,
+  setArtifactMeta,
+  type ArtifactFileEdit,
+  type ArtifactMetaPatch,
   type ArtifactPublishFile,
   type ArtifactPublishInput,
 } from './relay-magpie-artifacts.js'
@@ -134,6 +137,38 @@ export const ARTIFACTS_MCP_TOOLS = [
           type: 'integer',
           minimum: 1,
           description: 'The version this publish was built on; refuses to overwrite a newer one',
+        },
+        edits: {
+          type: 'array',
+          description:
+            'Targeted search-and-replace edits [{path?, old_str, new_str, replace_all?}] on an existing artifact, without resending the whole page',
+          items: { type: 'object' },
+        },
+        root: {
+          type: 'string',
+          description:
+            'Base folder for relative file_path and files paths (defaults to the working folder)',
+        },
+        force: {
+          type: 'boolean',
+          description: 'Bypass the version lock and publish over a newer version',
+        },
+        overwrite_unread: {
+          type: 'boolean',
+          description: 'Bypass the unread-version check and publish over a newer version',
+        },
+        icon: {
+          type: 'string',
+          description: 'Short icon keyword or emoji (at most 32 characters; pass "" to clear)',
+        },
+        session_context: {
+          type: 'string',
+          description:
+            'Cross-session memo kept on the artifact (up to 8192 bytes; pass "" to clear)',
+        },
+        pin: {
+          type: 'boolean',
+          description: 'Pin or unpin the artifact',
         },
       },
       additionalProperties: false,
@@ -317,6 +352,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
+  'publish_artifact updates can pass edits [{path?, old_str, new_str, replace_all?}] (up to 100 targeted replacements against the latest page/files without resending the page), force/overwrite_unread to bypass version locks, root as the base folder for relative file_path/files paths, and icon/session_context/pin for artifact-level metadata. Passing an existing id with only metadata fields (icon, session_context, pin, title, description) updates metadata without creating a version; empty strings clear icon/session_context.',
   'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, network, paste, comments, downloads, files, mcp, dictation, tts, sample, embed, reads, trace, endpoints, server, session, call, desktop and ui (notifications is accepted as a declared but unserved capability and resolves null); window.claude also carries non-enumerable claude.hot for hot-reload state handoff across version updates (snapshot/ready/accept/restart, data and scroll/focus restoration); the agent/owner can also read and write `db` data through artifact_data.',
   'Offline bundled libraries (served from this gateway, no internet required): /a/_libs/chart.js (Chart / MagpieChart), /a/_libs/grid.js (MagpieGrid), /a/_libs/grid.css, /a/_libs/mermaid.js (mermaid / MagpieMermaid), /a/_libs/marked.js (safe marked / MagpieMarked), /a/_libs/fonts.css with /a/_libs/inter.woff2, dm-sans.woff2 and space-grotesk.woff2, plus /a/_libs/manifest.json (and any extra files placed in the artifacts _libs directory).',
   'Built-in Artifact Types Ecosystem: publish_artifact accepts type "docs", "slides", "design", "sheets", "data", "whiteboard" or "3d" for a new artifact to seed an interactive offline starter app with recommended capabilities and offline libs/fonts; artifact_guide accepts {"type": "<id>" | "all"} (or capabilities ["types"]) to inspect their manifests.',
@@ -431,6 +467,43 @@ function parseFiles(raw: unknown): ArtifactPublishInput['files'] | undefined {
   return out
 }
 
+function parseBool(args: Record<string, unknown>, key: string): boolean | undefined {
+  const v = args[key]
+  if (v === undefined || v === null) return undefined
+  if (typeof v !== 'boolean') throw new ArtifactError('bad_request', `${key} must be a boolean`)
+  return v
+}
+
+function parseEdits(raw: unknown): ArtifactFileEdit[] {
+  if (raw === undefined || raw === null) return []
+  if (!Array.isArray(raw)) throw new ArtifactError('bad_request', 'edits must be an array')
+  if (raw.length > 100) throw new ArtifactError('bad_request', 'at most 100 edits per call')
+  return raw.map((item, i) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new ArtifactError('bad_request', `edit ${i} must be an object`)
+    }
+    const o = item as Record<string, unknown>
+    if (typeof o.old_str !== 'string' || o.old_str === '') {
+      throw new ArtifactError('bad_request', `edit ${i}: old_str cannot be empty`)
+    }
+    if (typeof o.new_str !== 'string') {
+      throw new ArtifactError('bad_request', `edit ${i}: new_str must be a string`)
+    }
+    if (o.path !== undefined && typeof o.path !== 'string') {
+      throw new ArtifactError('bad_request', `edit ${i}: path must be a string`)
+    }
+    if (o.replace_all !== undefined && typeof o.replace_all !== 'boolean') {
+      throw new ArtifactError('bad_request', `edit ${i}: replace_all must be a boolean`)
+    }
+    return {
+      ...(typeof o.path === 'string' ? { path: o.path } : {}),
+      oldStr: o.old_str,
+      newStr: o.new_str,
+      ...(o.replace_all !== undefined ? { replaceAll: o.replace_all } : {}),
+    }
+  })
+}
+
 function parseCapabilities(raw: unknown): Record<string, unknown> | undefined {
   if (raw === undefined) return undefined
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -502,25 +575,109 @@ export async function callArtifactsMcpTool(
   }
 }
 
+function callerWithRoot(args: Record<string, unknown>, caller: ArtifactsCaller): ArtifactsCaller {
+  const raw = str(args, 'root').trim()
+  if (!raw) return caller
+  let dir: string
+  if (isAbsolute(raw)) dir = raw
+  else if (caller.dir && isAbsolute(caller.dir)) dir = resolve(caller.dir, raw)
+  else
+    throw new ArtifactError(
+      'bad_request',
+      `${raw}: give an absolute path; the working folder isn't known here`,
+    )
+  let st
+  try {
+    st = statSync(dir)
+  } catch (e) {
+    throw new ArtifactError('bad_request', `root: ${e instanceof Error ? e.message : String(e)}`)
+  }
+  if (!st.isDirectory()) throw new ArtifactError('bad_request', `root: ${dir} is not a directory`)
+  return { ...caller, dir }
+}
+
 async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller) {
+  const effectiveCaller = callerWithRoot(args, caller)
+  const edits = parseEdits(args.edits)
+  const hasHtml = args.html !== undefined && args.html !== null
+  const filePathArg = str(args, 'file_path')
+  const hasFilePath = filePathArg.trim() !== ''
+  const hasFiles =
+    args.files !== undefined &&
+    args.files !== null &&
+    typeof args.files === 'object' &&
+    !Array.isArray(args.files) &&
+    Object.keys(args.files as Record<string, unknown>).length > 0
+  const hasCaps = args.capabilities !== undefined && args.capabilities !== null
+  const labelArg = str(args, 'label')
+  const hasLabel = labelArg.trim() !== ''
+  const titleArg = str(args, 'title')
+  const descArg = str(args, 'description')
+  const iconProvided = args.icon !== undefined && args.icon !== null
+  const sessionProvided = args.session_context !== undefined && args.session_context !== null
+  const pinned = parseBool(args, 'pin')
+  const force = parseBool(args, 'force')
+  const overwriteUnread = parseBool(args, 'overwrite_unread')
+  const hasExistingId = str(args, 'id').trim() !== ''
+
+  if (
+    hasExistingId &&
+    edits.length === 0 &&
+    !hasHtml &&
+    !hasFilePath &&
+    !hasFiles &&
+    !hasCaps &&
+    !hasLabel &&
+    (iconProvided || sessionProvided || pinned !== undefined || titleArg !== '' || descArg !== '')
+  ) {
+    const patch: ArtifactMetaPatch = {
+      ...(titleArg !== '' ? { title: titleArg } : {}),
+      ...(descArg !== '' ? { description: descArg } : {}),
+      ...(iconProvided ? { icon: str(args, 'icon') } : {}),
+      ...(sessionProvided ? { sessionContext: str(args, 'session_context') } : {}),
+      ...(pinned !== undefined ? { pinned } : {}),
+    }
+    const meta = await setArtifactMeta(str(args, 'id'), patch)
+    const url = artifactPageUrl(meta.id, 0)
+    const ver = meta.versions[meta.versions.length - 1]
+    const tail = [...(meta.pinned ? ['pinned'] : []), ...(meta.icon ? [`icon ${meta.icon}`] : [])]
+    return textResult(
+      `Updated metadata for "${meta.title}": ${url}\nid: ${meta.id}, version ${ver?.n ?? 0}${tail.length ? `, ${tail.join(', ')}` : ''}.`,
+      {
+        id: meta.id,
+        url,
+        version: ver?.n ?? 0,
+        title: meta.title,
+        metadataOnly: true,
+        ...(meta.icon ? { icon: meta.icon } : {}),
+        ...(meta.pinned ? { pinned: true } : {}),
+        ...(meta.sessionContext ? { sessionContext: meta.sessionContext } : {}),
+      },
+    )
+  }
+
   const input: ArtifactPublishInput = {
-    ...(args.file_path !== undefined ? { filePath: str(args, 'file_path') } : {}),
-    ...(args.html !== undefined ? { html: str(args, 'html') } : {}),
-    ...(args.title !== undefined ? { title: str(args, 'title') } : {}),
-    ...(args.description !== undefined ? { description: str(args, 'description') } : {}),
+    ...(args.file_path !== undefined ? { filePath: filePathArg } : {}),
+    ...(hasHtml ? { html: str(args, 'html') } : {}),
+    ...(args.title !== undefined ? { title: titleArg } : {}),
+    ...(args.description !== undefined ? { description: descArg } : {}),
     ...(args.id !== undefined ? { id: str(args, 'id') } : {}),
-    ...(args.label !== undefined ? { label: str(args, 'label') } : {}),
+    ...(args.label !== undefined ? { label: labelArg } : {}),
     ...(args.files !== undefined ? { files: parseFiles(args.files) } : {}),
     ...(args.capabilities !== undefined
       ? { capabilities: parseCapabilities(args.capabilities) }
       : {}),
+    ...(edits.length > 0 ? { edits } : {}),
+    ...(iconProvided ? { icon: str(args, 'icon') } : {}),
+    ...(sessionProvided ? { sessionContext: str(args, 'session_context') } : {}),
+    ...(pinned !== undefined ? { pinned } : {}),
+    ...(force ? { force: true } : {}),
+    ...(overwriteUnread ? { overwriteUnread: true } : {}),
   }
   const version = optInt(args, 'version')
   if (version !== undefined) input.version = version
   const typeArg = str(args, 'type').trim()
-  const hasExistingId = str(args, 'id').trim() !== ''
-  const hasFilePath = str(args, 'file_path').trim() !== ''
-  if (typeArg && !hasExistingId && !hasFilePath && args.html === undefined) {
+  if (typeArg && !hasExistingId && !hasFilePath && !hasHtml && edits.length === 0) {
     const at = artifactTypeByID(typeArg)
     if (!at) {
       throw new ArtifactError(
@@ -528,17 +685,15 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
         `unknown artifact type ${JSON.stringify(typeArg)} (available: ${artifactTypeIDs().join(', ')})`,
       )
     }
-    const title = str(args, 'title')
-    const desc = str(args, 'description')
-    const finalTitle = title.trim() === '' ? at.name : title
-    const finalDesc = desc.trim() === '' ? at.description : desc
+    const finalTitle = titleArg.trim() === '' ? at.name : titleArg
+    const finalDesc = descArg.trim() === '' ? at.description : descArg
     input.title = finalTitle
     input.description = finalDesc
     input.html = renderTypeStarter(at, finalTitle, finalDesc)
-    input.icon = at.icon
+    if (input.icon === undefined) input.icon = at.icon
     input.capabilities = { ...typeCapabilities(at), ...(input.capabilities ?? {}) }
   }
-  const { meta, version: ver } = await publishArtifact(input, caller)
+  const { meta, version: ver } = await publishArtifact(input, effectiveCaller)
   const url = artifactPageUrl(meta.id, 0)
   const filesLine = ver.files.length
     ? `\nfiles: ${ver.files.map((f) => `${f.path} (${f.size} bytes)`).join(', ')}`
@@ -547,6 +702,9 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     `Published "${meta.title}" (v${ver.n}): ${url}`,
     ...(ver.label ? [`label: ${ver.label}`] : []),
     ...(meta.description ? [`description: ${meta.description}`] : []),
+    ...(meta.icon ? [`icon: ${meta.icon}`] : []),
+    ...(meta.pinned ? ['pinned'] : []),
+    ...(meta.sessionContext ? [`session_context: ${meta.sessionContext}`] : []),
     ...(ver.capabilities
       ? [`capabilities: ${Object.keys(ver.capabilities).join(', ') || '(none)'}`]
       : []),
@@ -559,6 +717,9 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     version: ver.n,
     title: meta.title,
     ...(ver.label ? { label: ver.label } : {}),
+    ...(meta.icon ? { icon: meta.icon } : {}),
+    ...(meta.pinned ? { pinned: true } : {}),
+    ...(meta.sessionContext ? { sessionContext: meta.sessionContext } : {}),
     files: ver.files,
     ...(ver.capabilities ? { capabilities: ver.capabilities } : {}),
   })
@@ -644,6 +805,9 @@ async function runRead(args: Record<string, unknown>) {
     `# ${r.artifact.title}`,
     `id: ${r.artifact.id}`,
     ...(r.artifact.description ? [`description: ${r.artifact.description}`] : []),
+    ...(r.artifact.icon ? [`icon: ${r.artifact.icon}`] : []),
+    ...(r.artifact.pinned ? ['pinned: true'] : []),
+    ...(r.artifact.sessionContext ? [`session_context: ${r.artifact.sessionContext}`] : []),
     `version: ${r.version.n} of ${r.artifact.versions.length} (${r.version.time})${r.version.label ? ` — ${r.version.label}` : ''}`,
     `address: ${url}`,
     `capabilities: ${r.version.capabilities ? Object.keys(r.version.capabilities).join(', ') || '(none)' : '(none)'}`,
