@@ -153,7 +153,7 @@ export default function UserArticlesScreen() {
                 onPress={() => navigation.navigate('ArticleDetail', { id: a.id })}
               >
                 {a.coverImage ? (
-                  <AppImage source={{ uri: a.coverImage }} style={styles.cover} />
+                  <AppImage source={{ uri: resolveContentCoverUrl(a.coverImage) ?? a.coverImage }} style={styles.cover} />
                 ) : null}
                 <View style={styles.cardMain}>
                   <View style={styles.titleRow}>

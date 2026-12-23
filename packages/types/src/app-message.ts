@@ -108,6 +108,8 @@ export interface MessageCenterScreenProps {
 export interface MessageDirectItem {
   memberId: string
   nickname: string
+  /** 对方头像地址(可选;缺省显示姓名首字头像) */
+  avatarUrl?: string
   lastMessage: string
   lastMessageTime: string
   unreadCount: number
