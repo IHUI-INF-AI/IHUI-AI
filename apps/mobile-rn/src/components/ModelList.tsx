@@ -413,7 +413,7 @@ function PickerRow({
     return key
   })()
   return (
-    <View style={[styles.pickerRowWrap, selected ? styles.pickerRowSelected : null]}>
+    <>
       {item.platformHeader ? (
         <View style={styles.platformHeader}>
           <BrandIcon
@@ -427,7 +427,8 @@ function PickerRow({
           <Text style={styles.platformHeaderCount}>· {item.platformHeader.count}</Text>
         </View>
       ) : null}
-      <View style={styles.pickerRow}>
+      <View style={[styles.pickerRowWrap, selected ? styles.pickerRowSelected : null]}>
+        <View style={styles.pickerRow}>
         <Tappable
           style={styles.pickerMain}
           onPress={onPress}
@@ -447,7 +448,7 @@ function PickerRow({
             <item.icon size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
           )}
           <View style={styles.pickerNameWrap}>
-            <Text style={styles.pickerName} numberOfLines={1}>
+            <Text style={styles.pickerName} numberOfLines={2}>
               {item.name}
             </Text>
             {selected ? (
@@ -553,7 +554,8 @@ function PickerRow({
           {item.healthError ? <FieldError message={item.healthError} /> : null}
         </View>
       ) : null}
-    </View>
+      </View>
+    </>
   )
 }
 
