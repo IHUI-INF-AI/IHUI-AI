@@ -660,7 +660,21 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       expect(match).not.toBeNull()
       const visitor = match![1]!
 
-      // 被邀请模式下未获批准的访客不能打开分享页
+      // 被邀请模式下未获批准的访客不能打开分享页；浏览器访问得到可提交申请的页面
+      const landing = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/`,
+        headers: {
+          accept: 'text/html',
+          cookie: `magpie_visitor_${shareId}=${visitor}`,
+        },
+      })
+      expect(landing.statusCode).toBe(403)
+      expect(landing.headers['content-type']).toContain('text/html')
+      expect(landing.headers['content-security-policy']).toContain("script-src 'nonce-")
+      expect(landing.body).toContain('Request access')
+      expect(landing.body).toContain(`/api/shares/`)
+      expect(landing.body).not.toContain('ACL')
       const before = await server.inject({
         method: 'GET',
         url: `/s/${shareId}/`,
