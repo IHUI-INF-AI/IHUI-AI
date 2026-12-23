@@ -436,7 +436,10 @@ export function createSendMessage(
     // D117 工具型斜杠命令拦截(2026-09-27 立,遵循统一工程规范):
     // - 纯前端动作或直调 REST,不走 LLM chat 流,不创建会话
     // - /status 以 sidechat 消息回显;/diff 打开会话改动总览弹窗
-    if (!isRegenerate && (await tryHandleToolSlash(text, t, chatStore))) {
+    if (
+      !isRegenerate &&
+      (await tryHandleToolSlash(text, t, chatStore, (href) => router.push(href)))
+    ) {
       sendInFlightRef.current = false
       return true
     }

@@ -24,7 +24,11 @@ import { useBestOfStore } from '@/stores/best-of'
 import type { SlashCommandData, SlashCommandResult } from './types'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
 import { collectSessionFileChanges } from '@ihui/shared/chat/session-file-changes'
-import { getModelContextCapacity, formatTokenCount, formatContextWindow } from '@/lib/model-context-capacity'
+import {
+  getModelContextCapacity,
+  formatTokenCount,
+  formatContextWindow,
+} from '@/lib/model-context-capacity'
 import { runManualCompact } from './manual-compact'
 import { useSessionDiffStore } from '@/stores/session-diff'
 
@@ -856,6 +860,7 @@ export async function tryHandleToolSlash(
   // 窗格里 /diff 收集的是该窗格的消息、/status 读的是该窗格的用量、/compact 守卫与
   // 重拉写回都落在该窗格,不再串到根单例。
   chatStore: ChatStore = useChatStore,
+  navigate?: (href: string) => void,
 ): Promise<boolean> {
   const trimmed = text.trim()
   const m = /^\/(diff|status|model|mcp|compact)\b\s*$/.exec(trimmed)
@@ -921,9 +926,8 @@ export async function tryHandleToolSlash(
   }
 
   if (cmd === 'mcp') {
-    if (typeof window !== 'undefined') {
-      window.location.assign('/mcp-store')
-    }
+    if (navigate) navigate('/mcp-store')
+    else if (typeof window !== 'undefined') window.location.assign('/mcp-store')
     return true
   }
 

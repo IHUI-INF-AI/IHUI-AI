@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import * as React from 'react'
+import Link from 'next/link'
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type { ChatMessage } from '@/stores/chat'
@@ -32,21 +33,20 @@ function MasterDefinitionLinkImpl({
   if (!target) return null
   return (
     <div className="mt-2">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => {
-          if (window.location.pathname.startsWith('/master')) {
-            window.dispatchEvent(
-              new CustomEvent('master:open-definition', { detail: { id: target.id } }),
-            )
-            return
-          }
-          // 不在总管页时没有抽屉可接管,同页跳到智能体库,由 ?edit= 打开。
-          window.location.assign(`/master?edit=${encodeURIComponent(target.id)}`)
-        }}
-      >
-        {t('openFullConfig')}
+      <Button variant="outline" size="sm" asChild>
+        <Link
+          href={`/master?edit=${encodeURIComponent(target.id)}`}
+          onClick={(event) => {
+            if (window.location.pathname.startsWith('/master')) {
+              event.preventDefault()
+              window.dispatchEvent(
+                new CustomEvent('master:open-definition', { detail: { id: target.id } }),
+              )
+            }
+          }}
+        >
+          {t('openFullConfig')}
+        </Link>
       </Button>
     </div>
   )

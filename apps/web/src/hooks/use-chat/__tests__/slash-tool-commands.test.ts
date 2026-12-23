@@ -110,6 +110,14 @@ describe('tryHandleToolSlash — D117 工具型命令分发', () => {
     window.removeEventListener('ihui:model-selector:open', spy)
   })
 
+  it('/mcp:交给调用方的站内路由跳转，不再整页刷新', async () => {
+    const navigate = vi.fn()
+    await expect(
+      tryHandleToolSlash('/mcp', t, { getState: () => storeState } as never, navigate),
+    ).resolves.toBe(true)
+    expect(navigate).toHaveBeenCalledWith('/mcp-store')
+  })
+
   it('/compact:委托 runManualCompact(带 conversationId)', async () => {
     await expect(tryHandleToolSlash('/compact', t)).resolves.toBe(true)
     // 第三参是调用方传入的窗格 store(票60 步序四,发送链窗格寻址后新增),
