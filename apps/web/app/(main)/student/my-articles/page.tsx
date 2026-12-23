@@ -119,7 +119,18 @@ export default function MyArticlesPage() {
           retryLabel={tc('retry')}
         />
       ) : list.length === 0 ? (
-        <Empty icon={Newspaper} title={t('empty')} />
+        <Empty
+          icon={Newspaper}
+          title={t('empty')}
+          action={
+            <Button size="sm" asChild>
+              <Link href="/news/articles/edit">
+                <Edit className="h-4 w-4" />
+                {ta('create')}
+              </Link>
+            </Button>
+          }
+        />
       ) : (
         <>
           <div className="space-y-3">
