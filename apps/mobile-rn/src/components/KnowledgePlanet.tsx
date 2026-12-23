@@ -27,6 +27,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { MoreLink, SegmentedTabs, scaleText } from '@ihui/rn-app'
 import Empty from './common/Empty'
 import { formatRelativeTime } from '@ihui/shared'
@@ -165,7 +166,11 @@ export function KnowledgePlanet({
           <View style={[styles.cardFace, styles.card, pressed ? styles.cardPressed : null]}>
             <View style={styles.cardTop}>
               {item.cover ? (
-                <AppImage source={{ uri: item.cover }} style={styles.cover} resizeMode="cover" />
+                <AppImage
+                  source={{ uri: resolveContentCoverUrl(item.cover) ?? item.cover }}
+                  style={styles.cover}
+                  resizeMode="cover"
+                />
               ) : null}
               <View style={[styles.content, item.cover ? styles.contentGap : null]}>
                 <Text style={styles.title} numberOfLines={2}>

@@ -7,24 +7,26 @@ import JSZip from 'jszip'
 /** 测试夹具:生成最小可解析 docx(zip + word/document.xml),用于段落写回断言。 */
 export async function makeDocx(
   paragraphs: string[],
-  options: { textbox?: boolean; stylePerParagraph?: boolean } = {},
+  options: { textbox?: boolean; stylePerParagraph?: boolean; rawParagraphs?: string[] } = {},
 ): Promise<Uint8Array> {
   const escape = (value: string) =>
     value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-  const body = paragraphs
-    .map((text, index) => {
-      const pPr = options.stylePerParagraph
-        ? `<w:pPr><w:pStyle w:val="Heading${index + 1}"/></w:pPr>`
-        : ''
-      const textbox = options.textbox
-        ? `<w:r><w:txbxContent><w:p><w:r><w:t>文本框内容</w:t></w:r></w:p></w:txbxContent></w:r>`
-        : ''
-      return `<w:p>${pPr}${textbox}<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${escape(
-        text,
-      )}</w:t></w:r></w:p>`
-    })
-    .join('')
+  const body = options.rawParagraphs
+    ? options.rawParagraphs.join('')
+    : paragraphs
+        .map((text, index) => {
+          const pPr = options.stylePerParagraph
+            ? `<w:pPr><w:pStyle w:val="Heading${index + 1}"/></w:pPr>`
+            : ''
+          const textbox = options.textbox
+            ? `<w:r><w:txbxContent><w:p><w:r><w:t>文本框内容</w:t></w:r></w:p></w:txbxContent></w:r>`
+            : ''
+          return `<w:p>${pPr}${textbox}<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${escape(
+            text,
+          )}</w:t></w:r></w:p>`
+        })
+        .join('')
 
   const xml = [
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',

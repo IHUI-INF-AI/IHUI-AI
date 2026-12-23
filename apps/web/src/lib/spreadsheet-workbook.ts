@@ -1,0 +1,856 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import type * as XlsxTypes from 'xlsx'
+import { loadXlsx, xlsxColumnRef } from '@/components/media/office-preview-helpers'
+import { isSpreadsheetEditExt } from './file-preview-kind'
+import { classifyCellInput, type XlsxCellInput } from './xlsx-revision'
+import type { SpreadsheetPrintInput } from './spreadsheet-print'
+
+export type SpreadsheetEditExt = 'xlsx' | 'xls' | 'csv' | 'tsv' | 'ods'
+
+export interface SpreadsheetCellStyle {
+  readonly bold?: boolean
+  readonly italic?: boolean
+  readonly underline?: boolean
+  readonly fontSize?: number
+  readonly fontFamily?: string
+  readonly color?: string
+  readonly fill?: string
+  readonly align?: 'left' | 'center' | 'right'
+  readonly vertical?: 'top' | 'center' | 'bottom'
+  readonly wrap?: boolean
+  readonly numFmt?: string
+}
+
+export interface SpreadsheetSheetModel {
+  readonly id: string
+  readonly name: string
+  readonly originalName?: string
+  readonly rows: readonly (readonly string[])[]
+  readonly raws: readonly (readonly string[])[]
+  readonly startRow: number
+  readonly startCol: number
+  readonly styles: Readonly<Record<string, SpreadsheetCellStyle>>
+  readonly merges: readonly string[]
+  readonly colWidths: Readonly<Record<number, number>>
+  readonly rowHeights: Readonly<Record<number, number>>
+  readonly truncated: boolean
+}
+
+export const SPREADSHEET_MAX_EDIT_ROWS = 300
+export const SPREADSHEET_MAX_EDIT_COLS = 50
+export const SPREADSHEET_MIN_ROWS = 12
+export const SPREADSHEET_MIN_COLS = 6
+
+let nextSheetIdCounter = 1
+export function nextSheetId(): string {
+  const id = `sheet-${nextSheetIdCounter}`
+  nextSheetIdCounter += 1
+  return id
+}
+
+export function spreadsheetExtOf(name: string): SpreadsheetEditExt {
+  const dot = name.lastIndexOf('.')
+  const ext = dot >= 0 ? name.slice(dot + 1).toLowerCase() : ''
+  return isSpreadsheetEditExt(ext) ? ext : 'xlsx'
+}
+
+export function spreadsheetMimeOf(ext: SpreadsheetEditExt): string {
+  switch (ext) {
+    case 'xls':
+      return 'application/vnd.ms-excel'
+    case 'csv':
+      return 'text/csv;charset=utf-8'
+    case 'tsv':
+      return 'text/tab-separated-values;charset=utf-8'
+    case 'ods':
+      return 'application/vnd.oasis.opendocument.spreadsheet'
+    default:
+      return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  }
+}
+
+export function editedSpreadsheetName(name: string, ext: SpreadsheetEditExt): string {
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? `${name.slice(0, dot)}-编辑稿.${ext}` : `${name}-编辑稿.${ext}`
+}
+
+export function supportsSpreadsheetStyles(ext: SpreadsheetEditExt): boolean {
+  return ext === 'xlsx'
+}
+
+export function supportsSpreadsheetSheets(ext: SpreadsheetEditExt): boolean {
+  return ext !== 'csv' && ext !== 'tsv'
+}
+
+export function supportsSpreadsheetMerges(ext: SpreadsheetEditExt): boolean {
+  return ext !== 'csv' && ext !== 'tsv'
+}
+
+function decodeDelimitedText(bytes: Uint8Array): string {
+  const utf8 = new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '')
+  if (!utf8.includes('\uFFFD')) return utf8
+  try {
+    return new TextDecoder('gb18030').decode(bytes).replace(/^\uFEFF/, '')
+  } catch {
+    return utf8
+  }
+}
+
+export type SpreadsheetXlsxModule = typeof XlsxTypes
+
+export async function readSpreadsheetWorkbook(
+  bytes: Uint8Array,
+  ext: SpreadsheetEditExt,
+): Promise<XlsxTypes.WorkBook> {
+  const mod = await loadXlsx()
+  if (ext === 'csv' || ext === 'tsv') {
+    return mod.read(decodeDelimitedText(bytes), {
+      type: 'string',
+      FS: ext === 'tsv' ? '\t' : ',',
+      raw: true,
+    } as XlsxTypes.ParsingOptions)
+  }
+  if (ext === 'xlsx' || ext === 'ods') {
+    const isZip =
+      bytes.length >= 4 &&
+      bytes[0] === 0x50 &&
+      bytes[1] === 0x4b &&
+      bytes[2] === 0x03 &&
+      bytes[3] === 0x04
+    if (!isZip) throw new Error('invalid-spreadsheet')
+  } else if (ext === 'xls') {
+    const ole2 = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]
+    const isOle2 = bytes.length >= 8 && ole2.every((value, index) => bytes[index] === value)
+    if (!isOle2) throw new Error('invalid-spreadsheet')
+  }
+  return mod.read(bytes, { type: 'array', cellStyles: true, cellDates: true })
+}
+
+function normalizeHexColor(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  const raw = value.trim().replace(/^#/, '')
+  if (/^[0-9a-f]{6}$/i.test(raw)) return `#${raw.toUpperCase()}`
+  if (/^[0-9a-f]{8}$/i.test(raw)) return `#${raw.slice(-6).toUpperCase()}`
+  return undefined
+}
+
+function styleFromSheetCell(cell: XlsxTypes.CellObject | undefined): SpreadsheetCellStyle | null {
+  if (!cell) return null
+  const raw = cell.s as
+    | {
+        font?: {
+          bold?: boolean
+          italic?: boolean
+          underline?: boolean
+          sz?: number
+          name?: string
+          color?: { rgb?: string }
+        }
+        fill?: { fgColor?: { rgb?: string }; patternType?: string }
+        alignment?: {
+          horizontal?: string
+          vertical?: string
+          wrapText?: boolean
+        }
+        patternType?: string
+        fgColor?: { rgb?: string }
+      }
+    | undefined
+  const style: Record<string, unknown> = {}
+  const font = raw?.font
+  if (font?.bold) style.bold = true
+  if (font?.italic) style.italic = true
+  if (font?.underline) style.underline = true
+  if (typeof font?.sz === 'number' && font.sz > 0) style.fontSize = font.sz
+  if (font?.name) style.fontFamily = font.name
+  const fontColor = normalizeHexColor(font?.color?.rgb)
+  if (fontColor) style.color = fontColor
+  const flatPattern = raw?.patternType
+  const nestedPattern = raw?.fill?.patternType
+  if ((nestedPattern ?? flatPattern) !== 'none' && (nestedPattern ?? flatPattern) !== 'gray125') {
+    const fill = normalizeHexColor(raw?.fill?.fgColor?.rgb ?? raw?.fgColor?.rgb)
+    if (fill) style.fill = fill
+  }
+  const horizontal = raw?.alignment?.horizontal
+  if (horizontal === 'left' || horizontal === 'center' || horizontal === 'right') {
+    style.align = horizontal
+  }
+  const vertical = raw?.alignment?.vertical
+  if (vertical === 'top' || vertical === 'center' || vertical === 'bottom') {
+    style.vertical = vertical
+  }
+  if (raw?.alignment?.wrapText) style.wrap = true
+  if (typeof cell.z === 'string' && cell.z.trim().length > 0 && cell.z !== 'General') {
+    style.numFmt = cell.z
+  }
+  return Object.keys(style).length > 0 ? (style as unknown as SpreadsheetCellStyle) : null
+}
+
+function decodeXml(value: string): string {
+  return value
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+}
+
+function xmlAttr(tag: string, name: string): string | undefined {
+  const match = new RegExp(`\\b${name}="([^"]*)"`).exec(tag)
+  return match ? decodeXml(match[1]!) : undefined
+}
+
+function xmlContainer(xml: string, tag: string): string | null {
+  const re = new RegExp(`<${tag}\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/${tag}>)`)
+  const match = re.exec(xml)
+  if (!match) return null
+  const token = match[0]
+  const gt = token.indexOf('>')
+  if (token[gt - 1] === '/') return ''
+  return token.slice(gt + 1, token.length - `</${tag}>`.length)
+}
+
+function xmlChildTokens(inner: string, tag: string): string[] {
+  const re = new RegExp(`<${tag}\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/${tag}>)`, 'g')
+  return [...inner.matchAll(re)].map((match) => match[0])
+}
+
+function xmlOnOff(token: string, tag: string): boolean {
+  const match = new RegExp(`<${tag}\\b[^>]*?\\/?>`).exec(token)
+  if (!match) return false
+  const value = xmlAttr(match[0], 'val')
+  return value !== '0' && value !== 'false' && value !== 'none'
+}
+
+function xmlColorRgb(token: string | undefined): string | undefined {
+  if (!token) return undefined
+  const rgb = xmlAttr(token, 'rgb')
+  return normalizeHexColor(rgb)
+}
+
+function parseFontToken(token: string): SpreadsheetCellStyle {
+  const style: Record<string, unknown> = {}
+  if (xmlOnOff(token, 'b')) style.bold = true
+  if (xmlOnOff(token, 'i')) style.italic = true
+  if (xmlOnOff(token, 'u')) style.underline = true
+  const szTag = /<sz\b[^>]*?\/?>/.exec(token)?.[0]
+  const sz = Number(szTag ? xmlAttr(szTag, 'val') : NaN)
+  if (Number.isFinite(sz) && sz > 0) style.fontSize = sz
+  const nameTag = /<name\b[^>]*?\/?>/.exec(token)?.[0]
+  const name = nameTag ? xmlAttr(nameTag, 'val') : undefined
+  if (name) style.fontFamily = name
+  const colorTag = /<color\b[^>]*?\/?>/.exec(token)?.[0]
+  const color = xmlColorRgb(colorTag)
+  if (color) style.color = color
+  return style as SpreadsheetCellStyle
+}
+
+function parseFillToken(token: string): string | undefined {
+  const patternTag = /<patternFill\b[^>]*?\/?>/.exec(token)?.[0]
+  if (!patternTag) return undefined
+  const patternType = xmlAttr(patternTag, 'patternType')
+  if (!patternType || patternType === 'none' || patternType === 'gray125') return undefined
+  const fgTag = /<fgColor\b[^>]*?\/?>/.exec(token)?.[0]
+  return xmlColorRgb(fgTag)
+}
+
+const BUILTIN_NUM_FMT: Readonly<Record<number, string>> = {
+  1: '0',
+  2: '0.00',
+  3: '#,##0',
+  4: '#,##0.00',
+  9: '0%',
+  10: '0.00%',
+  14: 'yyyy-mm-dd',
+  15: 'yyyy-mm-dd',
+  16: 'yyyy-mm-dd',
+  17: 'yyyy-mm-dd',
+  22: 'yyyy-mm-dd',
+  49: '@',
+}
+
+function parseXlsxStylesXml(stylesXml: string): SpreadsheetCellStyle[] {
+  const numFmts = new Map<number, string>()
+  const numFmtsInner = xmlContainer(stylesXml, 'numFmts')
+  if (numFmtsInner) {
+    for (const token of xmlChildTokens(numFmtsInner, 'numFmt')) {
+      const id = Number(xmlAttr(token, 'numFmtId') ?? NaN)
+      const code = xmlAttr(token, 'formatCode')
+      if (Number.isFinite(id) && code) numFmts.set(id, code)
+    }
+  }
+  const fontsInner = xmlContainer(stylesXml, 'fonts') ?? ''
+  const fillsInner = xmlContainer(stylesXml, 'fills') ?? ''
+  const xfsInner = xmlContainer(stylesXml, 'cellXfs') ?? ''
+  const fonts = xmlChildTokens(fontsInner, 'font').map(parseFontToken)
+  const fills = xmlChildTokens(fillsInner, 'fill').map(parseFillToken)
+  const xfs = xmlChildTokens(xfsInner, 'xf')
+  return xfs.map((xfToken) => {
+    const style: Record<string, unknown> = {}
+    const openMatch = /^<xf\b([^>]*?)\/?>/.exec(xfToken)?.[0] ?? ''
+    const fontId = Number(xmlAttr(openMatch, 'fontId') ?? '0')
+    const fillId = Number(xmlAttr(openMatch, 'fillId') ?? '0')
+    const numFmtId = Number(xmlAttr(openMatch, 'numFmtId') ?? '0')
+    const font = fonts[fontId]
+    if (font) Object.assign(style, font)
+    const fill = fills[fillId]
+    if (fill) style.fill = fill
+    const alignmentTag = /<alignment\b[^>]*?\/?>/.exec(xfToken)?.[0]
+    if (alignmentTag) {
+      const horizontal = xmlAttr(alignmentTag, 'horizontal')
+      if (horizontal === 'left' || horizontal === 'center' || horizontal === 'right') {
+        style.align = horizontal
+      }
+      const vertical = xmlAttr(alignmentTag, 'vertical')
+      if (vertical === 'top' || vertical === 'center' || vertical === 'bottom') {
+        style.vertical = vertical
+      }
+      const wrap = xmlAttr(alignmentTag, 'wrapText')
+      if (wrap === '1' || wrap === 'true') style.wrap = true
+    }
+    if (Number.isFinite(numFmtId) && numFmtId > 0) {
+      const code = numFmts.get(numFmtId) ?? BUILTIN_NUM_FMT[numFmtId]
+      if (code && code !== 'General') style.numFmt = code
+    }
+    return style as SpreadsheetCellStyle
+  })
+}
+
+function normalizeZipPath(path: string): string {
+  const parts: string[] = []
+  for (const part of path.replace(/\\/g, '/').split('/')) {
+    if (!part || part === '.') continue
+    if (part === '..') {
+      parts.pop()
+      continue
+    }
+    parts.push(part)
+  }
+  return parts.join('/')
+}
+
+function parseWorkbookSheetPaths(workbookXml: string, relsXml: string): Map<string, string> {
+  const targets = new Map<string, string>()
+  for (const match of relsXml.matchAll(/<Relationship\b[^>]*?\/?>/g)) {
+    const tag = match[0]
+    const id = xmlAttr(tag, 'Id')
+    const target = xmlAttr(tag, 'Target')
+    if (!id || !target) continue
+    targets.set(
+      id,
+      target.startsWith('/')
+        ? normalizeZipPath(target.replace(/^\/+/, ''))
+        : normalizeZipPath(`xl/${target}`),
+    )
+  }
+  const result = new Map<string, string>()
+  for (const match of workbookXml.matchAll(/<sheet\b[^>]*?\/?>/g)) {
+    const tag = match[0]
+    const name = xmlAttr(tag, 'name')
+    const rid = xmlAttr(tag, 'r:id')
+    if (!name || !rid) continue
+    const path = targets.get(rid)
+    if (path) result.set(name, path)
+  }
+  return result
+}
+
+async function readXlsxStylesBySheet(
+  bytes: Uint8Array,
+): Promise<Map<string, Record<string, SpreadsheetCellStyle>> | null> {
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    const zip = await JSZipImpl.loadAsync(bytes)
+    const workbookEntry = zip.file('xl/workbook.xml')
+    const relsEntry = zip.file('xl/_rels/workbook.xml.rels')
+    const stylesEntry = zip.file('xl/styles.xml')
+    if (!workbookEntry || !relsEntry || !stylesEntry) return null
+    const [workbookXml, relsXml, stylesXml] = await Promise.all([
+      workbookEntry.async('string'),
+      relsEntry.async('string'),
+      stylesEntry.async('string'),
+    ])
+    const styles = parseXlsxStylesXml(stylesXml)
+    if (styles.length === 0) return null
+    const paths = parseWorkbookSheetPaths(workbookXml, relsXml)
+    const result = new Map<string, Record<string, SpreadsheetCellStyle>>()
+    for (const [sheetName, path] of paths) {
+      const entry = zip.file(path)
+      if (!entry) continue
+      const sheetXml = await entry.async('string')
+      const byRef: Record<string, SpreadsheetCellStyle> = {}
+      for (const match of sheetXml.matchAll(/<c\b([^>]*?)\/?>/g)) {
+        const attrs = match[1] ?? ''
+        const ref = xmlAttr(`<c ${attrs}>`, 'r')
+        const styleAttr = xmlAttr(`<c ${attrs}>`, 's')
+        if (!ref || !styleAttr) continue
+        const index = Number(styleAttr)
+        if (!Number.isFinite(index) || index <= 0) continue
+        const style = styles[index]
+        if (style && Object.keys(style).length > 0) {
+          byRef[ref.toUpperCase()] = style
+        }
+      }
+      result.set(sheetName, byRef)
+    }
+    return result
+  } catch {
+    return null
+  }
+}
+
+function cellRawText(
+  cell: { f?: string; v?: unknown; w?: string; t?: string } | undefined,
+  display: string,
+): string {
+  if (!cell) return ''
+  if (cell.f) return `=${cell.f}`
+  if (cell.v instanceof Date) return display
+  if (typeof cell.v === 'string' || typeof cell.v === 'number' || typeof cell.v === 'boolean') {
+    return String(cell.v)
+  }
+  return display
+}
+
+function mergeRefOfRange(range: XlsxTypes.Range): string | null {
+  if (range.s.r === range.e.r && range.s.c === range.e.c) return null
+  const start = `${xlsxColumnRef(range.s.c)}${range.s.r + 1}`
+  const end = `${xlsxColumnRef(range.e.c)}${range.e.r + 1}`
+  return `${start}:${end}`
+}
+
+function columnWidthPx(
+  col: { wpx?: number; wch?: number; width?: number } | undefined,
+): number | undefined {
+  if (!col) return undefined
+  if (typeof col.wpx === 'number' && col.wpx > 0) return Math.round(col.wpx)
+  if (typeof col.wch === 'number' && col.wch > 0) return Math.round(col.wch * 8)
+  if (typeof col.width === 'number' && col.width > 0) return Math.round(col.width * 7)
+  return undefined
+}
+
+function rowHeightPx(row: { hpx?: number; hpt?: number } | undefined): number | undefined {
+  if (!row) return undefined
+  if (typeof row.hpt === 'number' && row.hpt > 0) return Math.round((row.hpt * 96) / 72)
+  if (typeof row.hpx === 'number' && row.hpx > 0) return Math.round(row.hpx)
+  return undefined
+}
+
+/** 把 SheetJS 工作簿转成统一编辑模型：所有格式共用这套行列、样式、合并与宽度表示。 */
+export function buildSpreadsheetSheets(
+  book: XlsxTypes.WorkBook,
+  mod: SpreadsheetXlsxModule,
+): SpreadsheetSheetModel[] {
+  const sheets: SpreadsheetSheetModel[] = []
+  for (const sheetName of book.SheetNames) {
+    const ws = book.Sheets[sheetName]
+    const rangeRef = ws?.['!ref'] ?? 'A1:A1'
+    const range = mod.utils.decode_range(rangeRef)
+    const displayRows = ws
+      ? (mod.utils.sheet_to_json(ws, {
+          header: 1,
+          defval: '',
+          raw: false,
+          blankrows: true,
+          dateNF: 'yyyy-mm-dd',
+        }) as unknown as string[][])
+      : []
+    const rangeRows = range.e.r - range.s.r + 1
+    const rangeCols = range.e.c - range.s.c + 1
+    const widest = displayRows.reduce((max, row) => Math.max(max, row.length), 0)
+    const fullRows = Math.max(rangeRows, displayRows.length)
+    const fullCols = Math.max(rangeCols, widest)
+    const rowCount = Math.min(SPREADSHEET_MAX_EDIT_ROWS, Math.max(SPREADSHEET_MIN_ROWS, fullRows))
+    const colCount = Math.min(SPREADSHEET_MAX_EDIT_COLS, Math.max(SPREADSHEET_MIN_COLS, fullCols))
+    const rows: string[][] = []
+    const raws: string[][] = []
+    const styles: Record<string, SpreadsheetCellStyle> = {}
+    for (let r = 0; r < rowCount; r += 1) {
+      const displayRow: string[] = []
+      const rawRow: string[] = []
+      for (let c = 0; c < colCount; c += 1) {
+        const absRow = range.s.r + r
+        const absCol = range.s.c + c
+        const ref = `${xlsxColumnRef(absCol)}${absRow + 1}`
+        const text = String(displayRows[r]?.[c] ?? '')
+        const cell = ws?.[ref] as
+          { f?: string; v?: unknown; w?: string; t?: string; s?: unknown; z?: string } | undefined
+        displayRow.push(text)
+        rawRow.push(cellRawText(cell, text))
+        const style = styleFromSheetCell(cell as XlsxTypes.CellObject | undefined)
+        if (style) styles[ref] = style
+      }
+      rows.push(displayRow)
+      raws.push(rawRow)
+    }
+    const merges = (ws?.['!merges'] ?? [])
+      .map(mergeRefOfRange)
+      .filter((ref): ref is string => Boolean(ref))
+    const colWidths: Record<number, number> = {}
+    const cols = ws?.['!cols']
+    if (cols) {
+      for (let c = 0; c < colCount; c += 1) {
+        const width = columnWidthPx(cols[range.s.c + c])
+        if (width) colWidths[range.s.c + c] = width
+      }
+    }
+    const rowHeights: Record<number, number> = {}
+    const rowInfo = ws?.['!rows']
+    if (rowInfo) {
+      for (let r = 0; r < rowCount; r += 1) {
+        const height = rowHeightPx(rowInfo[range.s.r + r])
+        if (height) rowHeights[range.s.r + r + 1] = height
+      }
+    }
+    sheets.push({
+      id: nextSheetId(),
+      name: sheetName,
+      originalName: sheetName,
+      rows,
+      raws,
+      startRow: range.s.r,
+      startCol: range.s.c,
+      styles,
+      merges,
+      colWidths,
+      rowHeights,
+      truncated: fullRows > SPREADSHEET_MAX_EDIT_ROWS || fullCols > SPREADSHEET_MAX_EDIT_COLS,
+    })
+  }
+  return sheets
+}
+
+/** 读取表格并生成编辑/打印共用的模型；xlsx 额外解析完整样式表（字重、字号、颜色、对齐等）。 */
+export async function readSpreadsheetModel(
+  bytes: Uint8Array,
+  ext: SpreadsheetEditExt,
+): Promise<{ book: XlsxTypes.WorkBook; sheets: SpreadsheetSheetModel[] }> {
+  const mod = await loadXlsx()
+  const book = await readSpreadsheetWorkbook(bytes, ext)
+  let sheets = buildSpreadsheetSheets(book, mod)
+  if (ext === 'xlsx') {
+    const stylesBySheet = await readXlsxStylesBySheet(bytes)
+    if (stylesBySheet) {
+      sheets = sheets.map((sheet) => {
+        const styles = stylesBySheet.get(sheet.name)
+        return styles ? { ...sheet, styles } : sheet
+      })
+    }
+  }
+  return { book, sheets }
+}
+
+export function createBlankSpreadsheetSheet(name: string): SpreadsheetSheetModel {
+  const rows = Array.from({ length: SPREADSHEET_MIN_ROWS }, () =>
+    new Array<string>(SPREADSHEET_MIN_COLS).fill(''),
+  )
+  const raws = Array.from({ length: SPREADSHEET_MIN_ROWS }, () =>
+    new Array<string>(SPREADSHEET_MIN_COLS).fill(''),
+  )
+  return {
+    id: nextSheetId(),
+    name,
+    rows,
+    raws,
+    startRow: 0,
+    startCol: 0,
+    styles: {},
+    merges: [],
+    colWidths: {},
+    rowHeights: {},
+    truncated: false,
+  }
+}
+
+export function parseCellRefAbs(ref: string): { row: number; col: number } | null {
+  const match = /^([A-Z]{1,3})([1-9]\d*)$/.exec(ref.trim().toUpperCase())
+  if (!match) return null
+  let col = 0
+  for (const char of match[1]!) col = col * 26 + (char.charCodeAt(0) - 64)
+  col -= 1
+  const row = Number(match[2])
+  if (!Number.isFinite(row) || row < 1 || col < 0) return null
+  return { row, col }
+}
+
+export function cellRefAt(
+  sheet: SpreadsheetSheetModel,
+  rowIndex: number,
+  colIndex: number,
+): string {
+  return `${xlsxColumnRef(sheet.startCol + colIndex)}${sheet.startRow + rowIndex + 1}`
+}
+
+export function buildGridMergeMaps(
+  merges: readonly string[],
+  startRow: number,
+  startCol: number,
+  rowCount: number,
+  colCount: number,
+): {
+  readonly starts: ReadonlyMap<string, { rowSpan: number; colSpan: number }>
+  readonly covered: ReadonlySet<string>
+} {
+  const starts = new Map<string, { rowSpan: number; colSpan: number }>()
+  const covered = new Set<string>()
+  for (const ref of merges) {
+    const [a, b] = ref.split(':')
+    const start = a ? parseCellRefAbs(a) : null
+    const end = b ? parseCellRefAbs(b) : null
+    if (!start || !end) continue
+    const r1 = Math.min(start.row, end.row) - 1
+    const r2 = Math.max(start.row, end.row) - 1
+    const c1 = Math.min(start.col, end.col)
+    const c2 = Math.max(start.col, end.col)
+    for (let r = r1; r <= r2; r += 1) {
+      for (let c = c1; c <= c2; c += 1) {
+        const relR = r - startRow
+        const relC = c - startCol
+        if (relR < 0 || relR >= rowCount || relC < 0 || relC >= colCount) continue
+        const key = `${relR}:${relC}`
+        if (r === r1 && c === c1) {
+          starts.set(key, {
+            rowSpan: Math.min(rowCount - relR, r2 - r1 + 1),
+            colSpan: Math.min(colCount - relC, c2 - c1 + 1),
+          })
+        } else {
+          covered.add(key)
+        }
+      }
+    }
+  }
+  return { starts, covered }
+}
+
+export function styleToCss(
+  style: SpreadsheetCellStyle | undefined,
+  forPrint = false,
+): Record<string, string | number> {
+  if (!style) return {}
+  const css: Record<string, string | number> = {}
+  if (style.bold) css.fontWeight = 700
+  if (style.italic) css.fontStyle = 'italic'
+  if (style.underline) css.textDecoration = 'underline'
+  if (style.fontSize)
+    css.fontSize = forPrint ? `${style.fontSize}pt` : `${Math.round(style.fontSize * 1.333)}px`
+  if (style.fontFamily) css.fontFamily = style.fontFamily
+  if (style.color) css.color = style.color
+  if (style.fill) css.backgroundColor = style.fill
+  if (style.align) css.textAlign = style.align
+  if (style.vertical) css.verticalAlign = style.vertical
+  if (style.wrap) {
+    css.whiteSpace = 'pre-wrap'
+    css.wordBreak = 'break-word'
+  }
+  return css
+}
+
+export function formatNumberForStyle(raw: string, style: SpreadsheetCellStyle | undefined): string {
+  const value = raw.trim()
+  if (!value || value.startsWith("'")) return value.startsWith("'") ? value.slice(1) : raw
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric) || !style?.numFmt) return raw
+  const fmt = style.numFmt
+  if (fmt === '@') return raw
+  if (fmt.includes('%')) {
+    const decimals = /0\.(0+)%/.exec(fmt)?.[1]?.length ?? 0
+    return `${(numeric * 100).toFixed(decimals)}%`
+  }
+  if (fmt.includes('¥') || fmt.includes('￥')) {
+    const decimals = /0\.(0+)/.exec(fmt)?.[1]?.length ?? 2
+    return `¥${numeric.toLocaleString('zh-CN', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    })}`
+  }
+  if (fmt.includes('#,##0')) {
+    const decimals = /0\.(0+)/.exec(fmt)?.[1]?.length ?? 0
+    return numeric.toLocaleString('zh-CN', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    })
+  }
+  if (/0\.(0+)/.test(fmt)) {
+    const decimals = /0\.(0+)/.exec(fmt)?.[1]?.length ?? 2
+    return numeric.toFixed(decimals)
+  }
+  return raw
+}
+
+export function displayValueFromRaw(raw: string, style?: SpreadsheetCellStyle): string {
+  const input = classifyCellInput(raw)
+  if (input.kind === 'empty') return ''
+  if (input.kind === 'formula') return `=${input.value}`
+  if (input.kind === 'number') return formatNumberForStyle(String(input.value), style)
+  if (input.kind === 'boolean') return input.value ? 'TRUE' : 'FALSE'
+  return formatNumberForStyle(input.value, style)
+}
+
+export interface SheetJsCellPatch {
+  readonly sheet: string
+  readonly ref: string
+  readonly input: XlsxCellInput
+}
+
+export interface SheetJsStructurePatch {
+  readonly rename: ReadonlyArray<{ readonly from: string; readonly to: string }>
+  readonly add: readonly string[]
+  readonly delete: readonly string[]
+}
+
+export interface SheetJsPatchPayload {
+  readonly structure: SheetJsStructurePatch
+  readonly cells: readonly SheetJsCellPatch[]
+  readonly merges: ReadonlyArray<{ readonly sheet: string; readonly merges: readonly string[] }>
+}
+
+/** 非 xlsx 格式（xls / ods）走表格库读写：保留原工作簿结构，只落改动的单元格、合并与工作表。 */
+export async function patchSheetJsWorkbook(
+  bytes: Uint8Array,
+  ext: 'xls' | 'ods',
+  payload: SheetJsPatchPayload,
+): Promise<Uint8Array | null> {
+  const mod = await loadXlsx()
+  let book: XlsxTypes.WorkBook
+  try {
+    book = await readSpreadsheetWorkbook(bytes, ext)
+  } catch {
+    return null
+  }
+
+  const { structure, cells, merges } = payload
+  const deleteSet = new Set(structure.delete)
+  const renameMap = new Map(structure.rename.map((item) => [item.from, item.to]))
+  const nextSheets: Record<string, XlsxTypes.WorkSheet> = {}
+  const nextNames: string[] = []
+  for (const oldName of book.SheetNames) {
+    if (deleteSet.has(oldName)) continue
+    const nextName = renameMap.get(oldName) ?? oldName
+    nextNames.push(nextName)
+    nextSheets[nextName] = book.Sheets[oldName]!
+  }
+  for (const name of structure.add) {
+    if (nextSheets[name]) continue
+    nextNames.push(name)
+    nextSheets[name] = mod.utils.aoa_to_sheet([['']])
+  }
+  book.SheetNames = nextNames
+  book.Sheets = nextSheets
+
+  for (const edit of cells) {
+    const ws = book.Sheets[edit.sheet]
+    if (!ws) return null
+    const ref = edit.ref.toUpperCase()
+    const info = parseCellRefAbs(ref)
+    if (!info) return null
+    const previous = ws[ref] as XlsxTypes.CellObject | undefined
+    const keepStyle = previous?.s
+    let nextCell: XlsxTypes.CellObject
+    switch (edit.input.kind) {
+      case 'empty':
+        delete ws[ref]
+        nextCell = undefined as unknown as XlsxTypes.CellObject
+        break
+      case 'string':
+        nextCell = { t: 's', v: edit.input.value }
+        break
+      case 'number':
+        nextCell = { t: 'n', v: edit.input.value }
+        break
+      case 'boolean':
+        nextCell = { t: 'b', v: edit.input.value }
+        break
+      case 'formula':
+        nextCell = { t: 'n', f: edit.input.value, v: 0 }
+        break
+    }
+    if (edit.input.kind !== 'empty') {
+      if (keepStyle) nextCell.s = keepStyle
+      ws[ref] = nextCell
+    }
+    const range = mod.utils.decode_range(ws['!ref'] ?? 'A1')
+    range.s.r = Math.min(range.s.r, info.row - 1)
+    range.s.c = Math.min(range.s.c, info.col)
+    range.e.r = Math.max(range.e.r, info.row - 1)
+    range.e.c = Math.max(range.e.c, info.col)
+    ws['!ref'] = mod.utils.encode_range(range)
+  }
+
+  for (const item of merges) {
+    const ws = book.Sheets[item.sheet]
+    if (!ws) return null
+    ws['!merges'] = item.merges.map((ref) => mod.utils.decode_range(ref))
+  }
+
+  try {
+    const output = mod.write(book, {
+      type: 'array',
+      bookType: ext === 'xls' ? 'biff8' : 'ods',
+    })
+    return new Uint8Array(output)
+  } catch {
+    return null
+  }
+}
+
+/** 导出 CSV/TSV 前裁掉编辑网格补齐的末尾空行空列，保留用户实际填写的区域。 */
+export function trimDelimitedRows(
+  rows: readonly (readonly string[])[],
+): readonly (readonly string[])[] {
+  let lastRow = -1
+  let lastCol = -1
+  rows.forEach((row, rowIndex) => {
+    row.forEach((value, colIndex) => {
+      if (value === '') return
+      lastRow = Math.max(lastRow, rowIndex)
+      lastCol = Math.max(lastCol, colIndex)
+    })
+  })
+  if (lastRow < 0 || lastCol < 0) return []
+  return rows.slice(0, lastRow + 1).map((row) => row.slice(0, lastCol + 1))
+}
+
+export function serializeDelimitedRows(
+  rows: readonly (readonly string[])[],
+  delimiter: ',' | '\t',
+): Uint8Array {
+  const escapeCell = (value: string): string => {
+    if (
+      value.includes(delimiter) ||
+      value.includes('"') ||
+      value.includes('\n') ||
+      value.includes('\r')
+    ) {
+      return `"${value.replace(/"/g, '""')}"`
+    }
+    return value
+  }
+  const text = rows.map((row) => row.map(escapeCell).join(delimiter)).join('\r\n')
+  return new TextEncoder().encode(`\uFEFF${text}`)
+}
+
+/** 把编辑模型转成打印输入，编辑面板与查看器打印入口共用同一份转换。 */
+export function buildSpreadsheetPrintInput(
+  title: string,
+  sheets: readonly SpreadsheetSheetModel[],
+  activeSheetName?: string,
+): SpreadsheetPrintInput {
+  return {
+    title,
+    activeSheetName: activeSheetName ?? sheets[0]?.name ?? '',
+    sheets: sheets.map((sheet) => ({
+      name: sheet.name,
+      rows: sheet.rows,
+      startRow: sheet.startRow,
+      startCol: sheet.startCol,
+      merges: sheet.merges,
+      styles: sheet.styles,
+      colWidths: sheet.colWidths,
+      rowHeights: sheet.rowHeights,
+    })),
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

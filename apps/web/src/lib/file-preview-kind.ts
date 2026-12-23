@@ -49,6 +49,26 @@ export const OFFICE_CONVERT_EXTS: ReadonlySet<string> = new Set([
   'ods',
   'rtf',
 ])
+/** 统一办公链可在线编辑的表格扩展名：xlsx 走 XML 写回，xls/ods 走表格库写回，csv/tsv 按分隔文本编辑导出。 */
+export const SPREADSHEET_EDIT_EXTS: ReadonlySet<string> = new Set([
+  'xlsx',
+  'xls',
+  'csv',
+  'tsv',
+  'ods',
+])
+export function isSpreadsheetEditExt(ext: string): ext is 'xlsx' | 'xls' | 'csv' | 'tsv' | 'ods' {
+  return SPREADSHEET_EDIT_EXTS.has(ext.replace(/^\./, '').toLowerCase())
+}
+/** 统一办公打印支持的格式：PDF + 浏览器真渲染 Office + 服务端转 PDF 的旧格式 Office。 */
+export const PRINTABLE_EXTS: ReadonlySet<string> = new Set([
+  'pdf',
+  ...OFFICE_RENDER_EXTS,
+  ...OFFICE_CONVERT_EXTS,
+])
+export function isPrintableExt(ext: string): boolean {
+  return PRINTABLE_EXTS.has(ext.replace(/^\./, '').toLowerCase())
+}
 /** Office 族 = 真渲染 + 服务端转换 + 只给"不支持"卡的 epub。 */
 const OFFICE_EXTS: ReadonlySet<string> = new Set([
   ...OFFICE_RENDER_EXTS,

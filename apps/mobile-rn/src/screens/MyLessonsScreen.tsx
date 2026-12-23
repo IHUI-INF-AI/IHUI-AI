@@ -11,6 +11,7 @@ import { MyLessonsScreen as SharedMyLessonsScreen } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -40,7 +41,12 @@ export function MyLessonsScreen() {
         setError(t('studentPage.fetchFailed'))
         return
       }
-      setItems(res.data.list ?? [])
+      setItems(
+        (res.data.list ?? []).map((row) => ({
+          ...row,
+          coverImage: resolveContentCoverUrl(row.coverImage) ?? row.coverImage,
+        })),
+      )
       setTotal(res.data.total ?? 0)
     } catch {
       setError(t('studentPage.fetchFailed'))

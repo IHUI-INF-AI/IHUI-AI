@@ -28,6 +28,7 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 const COURSES_PAGE_SIZE = 12
 const ORDERS_PAGE_SIZE = 10
@@ -76,7 +77,10 @@ function EduShopScreen() {
           `/api/edu/courses?page=${page}&pageSize=${COURSES_PAGE_SIZE}`,
         )
         if (!res.success) throw new Error(res.error || 'load failed')
-        const list = res.data?.list ?? []
+        const list = (res.data?.list ?? []).map((row) => ({
+          ...row,
+          coverImage: resolveContentCoverUrl(row.coverImage) ?? row.coverImage,
+        }))
         setCourses((prev) => (append ? [...prev, ...list] : list))
         setCoursesTotal(res.data?.total ?? list.length)
       } catch (e) {

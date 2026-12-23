@@ -1,0 +1,182 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+import * as XLSX from 'xlsx'
+import {
+  buildGridMergeMaps,
+  displayValueFromRaw,
+  editedSpreadsheetName,
+  patchSheetJsWorkbook,
+  readSpreadsheetModel,
+  serializeDelimitedRows,
+  trimDelimitedRows,
+  spreadsheetMimeOf,
+} from '../spreadsheet-workbook'
+import { patchXlsxCellStyles, patchXlsxMerges } from '../xlsx-revision'
+
+function writeXlsx(book: XLSX.WorkBook): Uint8Array {
+  return new Uint8Array(XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
+}
+
+describe('多格式表格读取模型', () => {
+  it('xlsx 读取值、公式、样式、合并与工作表', async () => {
+    const book = XLSX.utils.book_new()
+    const grades = XLSX.utils.aoa_to_sheet([
+      ['姓名', '分数', '备注'],
+      ['张三', 90, ''],
+      ['李四', 85, ''],
+    ])
+    grades['C2'] = { t: 'n', f: 'B2+5', v: 95 }
+    XLSX.utils.book_append_sheet(book, grades, '成绩')
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['说明']]), '说明')
+    const styled = await patchXlsxCellStyles(writeXlsx(book), [
+      {
+        sheet: '成绩',
+        ref: 'A1',
+        patch: { bold: true, fill: '#FFF2CC', align: 'center', numFmt: '@' },
+      },
+    ])
+    const merged = await patchXlsxMerges(styled.bytes!, [{ sheet: '成绩', merges: ['A1:C1'] }])
+    const { sheets } = await readSpreadsheetModel(merged.bytes!, 'xlsx')
+    expect(sheets.map((sheet) => sheet.name)).toEqual(['成绩', '说明'])
+    const gradeSheet = sheets[0]!
+    expect(gradeSheet.rows[0]?.[0]).toBe('姓名')
+    expect(gradeSheet.raws[1]?.[1]).toBe('90')
+    expect(gradeSheet.raws[1]?.[2]).toBe('=B2+5')
+    expect(gradeSheet.styles['A1']).toMatchObject({
+      bold: true,
+      fill: '#FFF2CC',
+      align: 'center',
+      numFmt: '@',
+    })
+    expect(gradeSheet.styles['A2']).toBeUndefined()
+    expect(gradeSheet.merges).toEqual(['A1:C1'])
+    expect(gradeSheet.startRow).toBe(0)
+    expect(gradeSheet.startCol).toBe(0)
+  })
+
+  it('忽略只覆盖单个单元格的退化合并区域，避免合并写回失败', async () => {
+    const book = XLSX.utils.book_new()
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ['项目', '金额'],
+      ['办公', 1],
+    ])
+    sheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 0 } }]
+    XLSX.utils.book_append_sheet(book, sheet, '预算')
+    const base = writeXlsx(book)
+    const loaded = await readSpreadsheetModel(base, 'xlsx')
+    expect(loaded.sheets[0]?.merges).toEqual([])
+    const patched = await patchXlsxMerges(base, [{ sheet: '预算', merges: ['A3:B3'] }])
+    expect(patched.bytes).toBeTruthy()
+    const next = await readSpreadsheetModel(patched.bytes!, 'xlsx')
+    expect(next.sheets[0]?.merges).toEqual(['A3:B3'])
+  })
+
+  it('csv 支持 UTF-8 BOM、引号转义与中文内容；保存时按分隔符规范输出', async () => {
+    const csv = new TextEncoder().encode(
+      '\uFEFF姓名,分数,备注\r\n张三,90,"含,逗号"\r\n李四,85,"带""引号"""\r\n',
+    )
+    const { sheets } = await readSpreadsheetModel(csv, 'csv')
+    const first = sheets[0]!
+    expect(first.rows[0]?.slice(0, 3)).toEqual(['姓名', '分数', '备注'])
+    expect(first.rows[1]?.slice(0, 3)).toEqual(['张三', '90', '含,逗号'])
+    expect(first.rows[2]?.[2]).toBe('带"引号"')
+
+    const output = serializeDelimitedRows(
+      [
+        ['a', 'b,c', 'd"e'],
+        ['x\ny', 'z', ''],
+      ],
+      ',',
+    )
+    expect(Array.from(output.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf])
+    const text = new TextDecoder().decode(output)
+    expect(text).toBe('a,"b,c","d""e"\r\n"x\ny",z,')
+    expect(
+      trimDelimitedRows([
+        ['姓名', '分数', '', '', '', ''],
+        ['张三', '90', '', '', '', ''],
+        ['', '', '', '', '', ''],
+      ]),
+    ).toEqual([
+      ['姓名', '分数'],
+      ['张三', '90'],
+    ])
+  })
+
+  it('tsv 按制表符解析', async () => {
+    const tsv = new TextEncoder().encode('名称\t数量\n苹果\t3\n')
+    const { sheets } = await readSpreadsheetModel(tsv, 'tsv')
+    expect(sheets[0]?.rows[0]?.slice(0, 2)).toEqual(['名称', '数量'])
+    expect(sheets[0]?.rows[1]?.slice(0, 2)).toEqual(['苹果', '3'])
+  })
+
+  it('xls 与 ods 支持改值、新增/改名工作表与合并，并按原格式写回', async () => {
+    for (const ext of ['xls', 'ods'] as const) {
+      const book = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(
+        book,
+        XLSX.utils.aoa_to_sheet([
+          ['名称', '数量'],
+          ['苹果', 3],
+        ]),
+        '明细',
+      )
+      const base = new Uint8Array(
+        XLSX.write(book, {
+          type: 'array',
+          bookType: ext === 'xls' ? 'biff8' : 'ods',
+        }) as ArrayBuffer,
+      )
+      const loaded = await readSpreadsheetModel(base, ext)
+      expect(loaded.sheets[0]?.name).toBe('明细')
+      expect(loaded.sheets[0]?.rows[0]?.slice(0, 2)).toEqual(['名称', '数量'])
+
+      const updated = await patchSheetJsWorkbook(base, ext, {
+        structure: { rename: [{ from: '明细', to: '清单' }], add: ['汇总'], delete: [] },
+        cells: [
+          { sheet: '清单', ref: 'B2', input: { kind: 'number', value: 12 } },
+          { sheet: '汇总', ref: 'A1', input: { kind: 'string', value: '合计' } },
+        ],
+        merges: [{ sheet: '清单', merges: ['A1:B1'] }],
+      })
+      expect(updated, `${ext} 应写出字节`).toBeTruthy()
+
+      const next = await readSpreadsheetModel(updated!, ext)
+      expect(next.sheets.map((sheet) => sheet.name)).toEqual(['清单', '汇总'])
+      const list = next.sheets.find((sheet) => sheet.name === '清单')!
+      expect(list.raws[1]?.[1]).toBe('12')
+      expect(list.rows[0]?.[0]).toBe('名称')
+      expect(list.merges).toEqual(['A1:B1'])
+      const summary = next.sheets.find((sheet) => sheet.name === '汇总')!
+      expect(summary.raws[0]?.[0]).toBe('合计')
+    }
+  })
+
+  it('损坏字节写回返回空，不让坏数据覆盖用户文件', async () => {
+    const broken = await patchSheetJsWorkbook(new Uint8Array([1, 2, 3]), 'xls', {
+      structure: { rename: [], add: [], delete: [] },
+      cells: [],
+      merges: [],
+    })
+    expect(broken).toBeNull()
+  })
+
+  it('辅助函数：合并映射、显示格式化、文件名与 MIME', () => {
+    const maps = buildGridMergeMaps(['B2:C3'], 0, 0, 10, 10)
+    expect(maps.starts.get('1:1')).toEqual({ rowSpan: 2, colSpan: 2 })
+    expect(maps.covered.has('1:2')).toBe(true)
+    expect(maps.covered.has('2:1')).toBe(true)
+    expect(maps.covered.has('0:0')).toBe(false)
+
+    expect(displayValueFromRaw('0.5', { numFmt: '0.00%' })).toBe('50.00%')
+    expect(displayValueFromRaw('1234.5', { numFmt: '¥#,##0.00' })).toBe('¥1,234.50')
+    expect(displayValueFromRaw('=SUM(A1:A2)')).toBe('=SUM(A1:A2)')
+    expect(editedSpreadsheetName('预算.xlsx', 'xlsx')).toBe('预算-编辑稿.xlsx')
+    expect(editedSpreadsheetName('数据.csv', 'csv')).toBe('数据-编辑稿.csv')
+    expect(spreadsheetMimeOf('ods')).toContain('opendocument.spreadsheet')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
