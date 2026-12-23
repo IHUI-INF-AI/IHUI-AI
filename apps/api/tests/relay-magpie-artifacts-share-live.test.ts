@@ -731,6 +731,38 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
       })
       expect(after.statusCode).toBe(403)
+
+      // 上游别名 /requests，以及主人拒绝：申请变 denied 且 ACL 被移除。
+      const again = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/requests`,
+        headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
+        payload: { name: '访客甲' },
+      })
+      expect(again.statusCode).toBe(200)
+      expect(JSON.parse(again.body)).toMatchObject({ ok: true, request: { status: 'pending' } })
+      await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', invite_visitor: visitor, invite_role: 'view' },
+        caller,
+      )
+      const denied = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', deny_visitor: visitor },
+        caller,
+      )
+      const deniedState = denied.structuredContent as {
+        acl: Array<{ subject: string }>
+        requests: Array<{ visitor: string; status: string }>
+      }
+      expect(deniedState.acl.some((entry) => entry.subject === visitor)).toBe(false)
+      expect(deniedState.requests.find((r) => r.visitor === visitor)?.status).toBe('denied')
+      const deniedPage = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/`,
+        headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
+      })
+      expect(deniedPage.statusCode).toBe(403)
     } finally {
       await server.close()
     }
