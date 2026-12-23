@@ -449,7 +449,7 @@ export default function UserLlmConfigsPage() {
               <PackagePlus className="h-4 w-4 shrink-0" />
               {tV2('bulk.title')}
             </button>
-            <a
+            <Link
               role="menuitem"
               href="/settings/import"
               onClick={() => setMoreOpen(false)}
@@ -457,7 +457,7 @@ export default function UserLlmConfigsPage() {
             >
               <Upload className="h-4 w-4 shrink-0" />
               {t('importCliConfig')}
-            </a>
+            </Link>
           </PortalPanel>
           <PortalPanel
             open={guideOpen}

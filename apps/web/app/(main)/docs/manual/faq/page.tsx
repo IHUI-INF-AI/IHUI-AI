@@ -329,18 +329,18 @@ export default function ManualFaqPage() {
           恭喜!你已读完智汇 AI 使用说明手册全部 7 章。 现在你已掌握从注册到进阶的全部操作。
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-          <a
+          <Link
             href="/docs/manual"
             className="rounded-lg bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
           >
             返回手册首页
-          </a>
-          <a
+          </Link>
+          <Link
             href="/docs"
             className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             浏览开发者文档
-          </a>
+          </Link>
         </div>
       </section>
 

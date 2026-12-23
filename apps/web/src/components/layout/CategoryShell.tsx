@@ -11,7 +11,7 @@
  * 适用场景:多子页面模块(settings/user/developer/models/docs 等),左侧分组导航 + 右侧内容区
  *
  * 视觉系统(2026-11-16 起与域入口页 DomainHub 同一套语言,共享 workspace-tokens.ts):
- *   - 页头条升级为浅渐变头卡(HERO_SURFACE + 柔光 + 主色图标砖),与 /domains/* 域头卡同族;
+ *   - 页头条升级为浅渐变头卡(HERO_SURFACE + 柔光 + 主色图标砖),与各域首页头卡同族;
  *   - 侧栏整体收进边框容器,分组标题「主色圆点 + SECTION_TITLE」与 hub 分组头同式;
  *   - 导航项图标统一 16×16(ICON_GLYPH)、圆角 lg、text-body 字号 —— 域卡片怎么排,这里就怎么排;
  *   - 激活态仍走品牌 CTA 同源令牌(bg-cta + text-cta-foreground,AGENTS.md §4),不引新色;
@@ -112,7 +112,7 @@ interface CategoryShellProps {
 /**
  * 模块页样式令牌(2026-11-16 立)
  *
- * 与 DomainHub.HUB_TOKENS 同纪律:共享档位(图标几何 / 头卡表面 / 标题 / 分组头)一律
+ * 与 FeaturePageShell.SHELL_TOKENS 同纪律:共享档位(图标几何 / 头卡表面 / 标题 / 分组头)一律
  * 引用 workspace-tokens.ts 的单一真相源,本表只保留 shell 特有的组合与紧凑变体。
  */
 export const SHELL_TOKENS = {
@@ -281,7 +281,7 @@ export function CategoryShell({
 
   return (
     <div className={cn(SHELL_TOKENS.root, className)}>
-      {/* 页头卡(shrink-0 固定;表面语言与 /domains/* 域头卡同源) */}
+      {/* 页头卡(shrink-0 固定;表面语言与各域首页头卡同源) */}
       {!hideHead && (
         <div className={SHELL_TOKENS.head}>
           <div className={SHELL_TOKENS.headCard}>

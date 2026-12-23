@@ -52,7 +52,11 @@ function SidebarChatHistoryFallback() {
   const tChatHistory = useTranslations('chatHistory')
   const tAiChat = useTranslations('aiChat')
   return (
-    <div role="region" aria-label={tChatHistory('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
+    <div
+      role="region"
+      aria-label={tChatHistory('title')}
+      className="mb-1 w-full rounded-lg bg-card p-1.5"
+    >
       <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
         <span>{tAiChat('history')}</span>
       </div>
@@ -332,7 +336,7 @@ const Sidebar = React.memo(function Sidebar({
   // 变量名同步改为 filterNav —— 保留 filterByRole 会让读代码的人以为只过滤了角色。
   const filterNav = useNavVisibilityFilter()
 
-  // 管理组已收敛为单入口 /domains/admin(2026-11-16):后台动态路由改由域入口页
+  // 管理组已收敛为单入口 /admin(2026-11-16):后台动态路由改由域入口页
   // 运行期追加渲染,侧边栏不再拉取/合并,避免单入口下又平铺出 80 项。
   // 收藏解析用全量可见项(含域清单):域收敛后 /models、/learn 等不在 NAV_GROUPS,
   // 只查 visibleGroups 会让已收藏项静默消失(2026-11-16 修复)。
@@ -348,7 +352,7 @@ const Sidebar = React.memo(function Sidebar({
     [filterNav],
   )
 
-const PINNED_SECONDARY_LABELS = new Set(['aiGroupLabel', 'eduGroup', 'contentGroup'])
+  const PINNED_SECONDARY_LABELS = new Set(['aiGroupLabel', 'eduGroup', 'contentGroup'])
   const visibleGroups = React.useMemo(() => {
     return NAV_GROUPS.map((g) => ({ ...g, items: filterNav(g.items) })).filter(
       (g) => g.items.length > 0,
@@ -374,16 +378,12 @@ const PINNED_SECONDARY_LABELS = new Set(['aiGroupLabel', 'eduGroup', 'contentGro
   // 数据面 NAV_GROUPS 不动,只调整渲染分组。
   const primaryGroups = React.useMemo(
     () =>
-      visibleGroups.filter(
-        (g) => g.label === 'mainNav' || PINNED_SECONDARY_LABELS.has(g.label),
-      ),
+      visibleGroups.filter((g) => g.label === 'mainNav' || PINNED_SECONDARY_LABELS.has(g.label)),
     [visibleGroups],
   )
   const secondaryGroups = React.useMemo(
     () =>
-      visibleGroups.filter(
-        (g) => g.label !== 'mainNav' && !PINNED_SECONDARY_LABELS.has(g.label),
-      ),
+      visibleGroups.filter((g) => g.label !== 'mainNav' && !PINNED_SECONDARY_LABELS.has(g.label)),
     [visibleGroups],
   )
   const secondaryActive = React.useMemo(

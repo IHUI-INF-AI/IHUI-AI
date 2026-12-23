@@ -4,6 +4,7 @@
 
 'use client'
 
+import Link from 'next/link'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -842,12 +843,12 @@ export default function RelayKeysPage() {
             <div className="space-y-1.5 rounded-md bg-primary/5 p-2.5">
               <p className="text-label font-medium">{t('oneClickSetupLabel')}</p>
               <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
-              <a
+              <Link
                 href="/docs/manual/developer-access#other-clients"
                 className="inline-block text-label text-primary hover:underline"
               >
                 {t('manualSetupLink')}
-              </a>
+              </Link>
             </div>
             {/* 2026-12-05 新增:测试连接自检——用当前完整凭证请求平台模型列表,
                 一次验证「凭证有效 + 网络可达 + 余额就绪」,客户不用来回问客服 */}

@@ -6,6 +6,7 @@
 
 'use client'
 
+import Link from 'next/link'
 import * as React from 'react'
 import { ArrowLeft, CircleAlert, Compass, LayoutGrid } from 'lucide-react'
 
@@ -199,13 +200,13 @@ export function AppNotFound({ message = '应用不存在或还没有发布' }: {
         <h1 className="text-heading font-semibold text-slate-900">打不开这个应用</h1>
         <p className="font-[weight:inherit] mt-1 max-w-md text-body text-slate-500">{message}</p>
       </div>
-      <a
+      <Link
         href="/app-square"
         className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-body font-medium text-white"
       >
         <ArrowLeft className="h-4 w-4" />
         去生成应用广场
-      </a>
+      </Link>
     </div>
   )
 }

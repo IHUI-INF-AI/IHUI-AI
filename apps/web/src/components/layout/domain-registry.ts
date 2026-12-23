@@ -28,13 +28,13 @@ import type { NavItem } from '@/components/sidebar/types'
 /**
  * 域元数据注册表(2026-11-16 立,「子功能页统一外壳」地基)
  *
- * 作用:子功能页(从 /domains/<slug> 卡片点进去的内容页)套 FeaturePageShell 时,
+ * 作用:子功能页(从各域首页入口卡片点进去的内容页)套 FeaturePageShell 时,
  * 借此把「当前页属于哪个域」解析出来,自动生成:
  *   - 面包屑「域入口」一段(返回各域主功能页,域入口中间页已下线);
  *   - 域图标 / 域名。
  *
  * 取材纪律(§0.6 单一真相源):域名 i18n 命名空间、域图标、域入口 href、域条目清单
- * **全部复用域入口页(/domains/<slug>)已经在用的同一份定义**,本表只做"把八域组装成
+ * **全部复用各域首页/导航已经在用的同一份定义**,本表只做"把八域组装成
  * 可检索结构"这一件新事,不另抄任何清单 / 图标 —— 域入口页改哪,这里跟哪。
  *
  * 域名取词:各域入口页大标题用的是 <slug>Hub.title(如 eduHub.title)。FeaturePageShell
@@ -42,7 +42,7 @@ import type { NavItem } from '@/components/sidebar/types'
  * —— next-intl 要求命名空间静态发射,故不能在这里用变量拼键。
  */
 interface DomainMeta {
-  /** 域 slug(= /domains/<slug> 的一段) */
+  /** 域 slug(与域命名空间一一对应) */
   slug: string
   /** 域入口页 href */
   href: string
