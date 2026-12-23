@@ -182,3 +182,49 @@ def test_maybe_alert_skips_repeat_decrypt_error(monkeypatch):
     asyncio.run(session_keeper._maybe_alert(conn, row, "凭证无法解密", kind=session_keeper._KIND_DECRYPT))
     assert len(calls) == 1
     assert len(conn.executed) == 1
+
+
+def test_cookie_refresh_failure_backoff_and_degrade_threshold():
+    """单次刷新失败不降级；连续 3 次才降级告警，成功后归零。"""
+    assert session_keeper._cookie_refresh_decision(0, True) == (0, False)
+    assert session_keeper._cookie_refresh_decision(2, True) == (0, False)
+    assert session_keeper._cookie_refresh_decision(0, False) == (1, False)
+    assert session_keeper._cookie_refresh_decision(1, False) == (2, False)
+    assert session_keeper._cookie_refresh_decision(2, False) == (3, True)
+    assert session_keeper._cookie_refresh_decision(3, False) == (4, True)
+
+
+def test_maybe_alert_preserves_failure_kind(monkeypatch):
+    """告警条目必须带上真实失败类型(不能所有告警都伪装成 expired)。"""
+    seen: list[dict] = []
+
+    async def fake_publish(alerts):
+        seen.extend(alerts)
+
+    from app.services.keepalive import alerts as keepalive_alerts
+    monkeypatch.setattr(keepalive_alerts, "publish_inapp_alerts", fake_publish)
+
+    class FakeConn:
+        async def execute(self, sql, *args):
+            return None
+
+    row = {
+        "id": 9, "user_id": "u1", "platform": "weibo", "display_name": "微博",
+        "consecutive_failures": 1, "last_alert_at": None,
+    }
+    asyncio.run(
+        session_keeper._maybe_alert(
+            FakeConn(), row, "cookie 刷新连续失败", kind=session_keeper._KIND_COOKIE_REFRESH
+        )
+    )
+    assert seen and seen[0]["kind"] == session_keeper._KIND_COOKIE_REFRESH
+
+
+def test_runtime_diagnostics_exposes_keepalive_dependencies():
+    diag = session_keeper.runtime_diagnostics()
+    assert set(diag) >= {
+        "keySource", "keyFingerprint", "keyRingSize",
+        "browserPath", "scanProfileDir", "cloudLoginProfileReady",
+    }
+    snap = session_keeper.snapshot()
+    assert "keySource" in snap and "cloudLoginProfileReady" in snap
