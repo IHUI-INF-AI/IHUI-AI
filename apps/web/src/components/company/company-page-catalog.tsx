@@ -48,7 +48,7 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
     <div className="space-y-6">
       {groups.map((group) => {
         const isExpanded = Boolean(expanded[group.dept.id])
-        const limit = q || isExpanded ? group.items.length : PAGE_LIMIT
+        const limit = query || isExpanded ? group.items.length : PAGE_LIMIT
         const visible = group.items.slice(0, limit)
         const rest = group.items.length - visible.length
         return (
