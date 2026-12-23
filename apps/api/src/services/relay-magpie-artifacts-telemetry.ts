@@ -1,11 +1,17 @@
 /**
- * Magpie Artifacts 页面运行时遥测缓冲区（2026-12-23 第 373 批）。
+ * Magpie Artifacts 页面运行时遥测缓冲区（2026-12-23 第 373 批；2026-12-24 第 403 批持久化）。
  *
  * 对标上游 internal/gateway/artifacts_telemetry.go：
  * - POST /a/<ref>/_api/telemetry 接收页面未捕获异常/未处理 Promise/能力错误；
- * - 进程内环形缓冲：单制品最多 50 条、最多 500 个制品，每分钟每制品最多 60 次；
+ * - 单制品最多 50 条、最多 500 个制品，每分钟每制品最多 60 次；
+ * - 事件写入 <artifact>/telemetry.json（原子替换），进程重启或多进程读取仍可见；
  * - 供 artifact_check(verify) 的 runtime_telemetry 字段读取。
  */
+import { randomBytes } from 'node:crypto'
+import { promises as fs, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { artifactFolder } from './relay-magpie-artifacts.js'
+
 export interface ArtifactTelemetryEvent {
   kind: 'error' | 'unhandledrejection' | 'capability'
   message: string
@@ -24,26 +30,70 @@ export const ARTIFACT_TELEMETRY_RATE_PER_MIN = 60
 const telemetryBuf = new Map<string, ArtifactTelemetryEvent[]>()
 const telemetryRate = new Map<string, number[]>()
 
-export function recordArtifactTelemetry(id: string, ev: ArtifactTelemetryEvent): void {
+export function artifactTelemetryPath(id: string, env: NodeJS.ProcessEnv = process.env): string {
+  return join(artifactFolder(id, env), 'telemetry.json')
+}
+
+function readPersistedTelemetry(id: string): ArtifactTelemetryEvent[] {
+  try {
+    const raw = readFileSync(artifactTelemetryPath(id), 'utf8')
+    const parsed = JSON.parse(raw) as { events?: unknown }
+    if (!Array.isArray(parsed.events)) return []
+    return parsed.events
+      .filter((ev): ev is ArtifactTelemetryEvent => {
+        if (!ev || typeof ev !== 'object') return false
+        const item = ev as Record<string, unknown>
+        return typeof item.message === 'string' && typeof item.at === 'string'
+      })
+      .slice(-ARTIFACT_TELEMETRY_PER_ART)
+  } catch {
+    return []
+  }
+}
+
+async function persistTelemetry(id: string, events: ArtifactTelemetryEvent[]): Promise<void> {
+  const path = artifactTelemetryPath(id)
+  const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+  try {
+    await fs.writeFile(tmp, JSON.stringify({ version: 1, events }, null, 2), {
+      encoding: 'utf8',
+      mode: 0o600,
+    })
+    await fs.rename(tmp, path)
+  } catch {
+    await fs.rm(tmp, { force: true }).catch(() => undefined)
+  }
+}
+
+export async function recordArtifactTelemetry(
+  id: string,
+  ev: ArtifactTelemetryEvent,
+): Promise<void> {
   if (!telemetryBuf.has(id) && telemetryBuf.size >= ARTIFACT_TELEMETRY_MAX_ARTS) {
     const first = telemetryBuf.keys().next()
     if (!first.done) telemetryBuf.delete(first.value)
   }
-  const list = [...(telemetryBuf.get(id) ?? []), ev]
-  telemetryBuf.set(
-    id,
+  const existing = telemetryBuf.get(id) ?? readPersistedTelemetry(id)
+  const list = [...existing, ev]
+  const next =
     list.length > ARTIFACT_TELEMETRY_PER_ART
       ? list.slice(list.length - ARTIFACT_TELEMETRY_PER_ART)
-      : list,
-  )
+      : list
+  telemetryBuf.set(id, next)
+  await persistTelemetry(id, next)
 }
 
 export function recentArtifactTelemetry(id: string, version: number): ArtifactTelemetryEvent[] {
-  const all = telemetryBuf.get(id)
-  if (!all || all.length === 0) return []
-  return all.filter(
-    (ev) => !(version > 0 && ev.version !== undefined && ev.version > 0 && ev.version !== version),
-  )
+  const byKey = new Map<string, ArtifactTelemetryEvent>()
+  for (const ev of [...readPersistedTelemetry(id), ...(telemetryBuf.get(id) ?? [])]) {
+    if (version > 0 && ev.version !== undefined && ev.version > 0 && ev.version !== version)
+      continue
+    const key = `${ev.at}\0${ev.kind}\0${ev.message}\0${ev.source ?? ''}`
+    if (!byKey.has(key)) byKey.set(key, ev)
+  }
+  return [...byKey.values()]
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .slice(-ARTIFACT_TELEMETRY_PER_ART)
 }
 
 export function artifactTelemetryRateAllow(id: string, now = Date.now()): boolean {
@@ -58,7 +108,7 @@ export function artifactTelemetryRateAllow(id: string, now = Date.now()): boolea
   return true
 }
 
-/** 测试隔离：清空内存缓冲与限流计数。 */
+/** 测试隔离：清空内存缓冲与限流计数（磁盘事件用于模拟进程重启后的读取）。 */
 export function resetArtifactTelemetryForTests(): void {
   telemetryBuf.clear()
   telemetryRate.clear()

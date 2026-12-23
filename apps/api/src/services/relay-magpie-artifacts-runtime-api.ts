@@ -257,7 +257,7 @@ async function handleArtifactTelemetry(
   const col = typeof body.col === 'number' && body.col > 0 ? Math.floor(body.col) : 0
   const payloadVer = typeof body.version === 'number' ? Math.floor(body.version) : 0
   const version = payloadVer > 0 ? payloadVer : ref.version
-  recordArtifactTelemetry(ref.id, {
+  await recordArtifactTelemetry(ref.id, {
     kind,
     message,
     ...(source ? { source } : {}),

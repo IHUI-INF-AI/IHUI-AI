@@ -2628,3 +2628,14 @@
 - **验证读数**：share-live **11/11 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接使用现有申请路由、`artifactFolder` 与分享记录文件，不新增实现。
 - **边界说明**：其余未完成项（邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 展示、真实截图验收、生产部署）保持不变。
+
+### 第 403 批（2026-12-24）：页面运行时遥测持久化到制品目录
+
+- **缺口与目标**：页面上报的运行时遥测此前只存在进程内存，进程重启或多进程检查时读不到历史事件。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-telemetry.ts`：新增 `artifactTelemetryPath`（`<artifact>/telemetry.json`），`recordArtifactTelemetry` 改为异步并在写入内存后以临时文件+原子重命名落盘（成功 0600；失败静默清理临时文件，不影响页面请求）；新进程内存为空时先读盘历史再追加以保留最多 50 条；`recentArtifactTelemetry` 合并磁盘与内存事件、去重按键 `at+kind+message+source`、按时间升序返回并按版本过滤。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts`：遥测接口 `await recordArtifactTelemetry`，确保响应返回前已落盘。
+  - `apps/api/tests/relay-magpie-artifacts-check.test.ts`：上报后断言 `telemetry.json` 存在；`resetArtifactTelemetryForTests` 清空内存模拟重启，断言 `recentArtifactTelemetry` 与 `artifact_check v1` 仍读回 2 条事件。
+- **验证读数**：check 测试文件 **4/4 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：沿用现有遥测模型/上限与 `artifactFolder`，不新增存储引擎或第二套检查逻辑。
+- **边界说明**：每分钟 60 次限流仍为进程内计数；邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 展示、真实截图验收与生产部署仍未完成。
