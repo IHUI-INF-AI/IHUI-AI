@@ -10,7 +10,6 @@
   "conversationImport": {
     "failedCountLabel": "失败",
     "pageTitle": "外部会话导入",
-    "desc": "将 Claude Code / Codex / Cursor / Aider / 微信等外部工具的会话记录导入为平台会话",
     "sourcesTitle": "选择会话来源",
     "sourceClaudeCode": "Claude Code",
     "sourceClaudeCodeHint": "导出文件:.jsonl / .json",
@@ -72,6 +71,7 @@
     "analysisEstimate": "预计约 {tokens} 词元 · 难度 {difficulty}",
     "analysisPickFirst": "请先选择一个场景",
     "analysisSubmit": "发起分析",
+    "desc": "将 Claude Code / Codex / Cursor / Aider / 微信等外部工具的会话记录导入为平台会话",
     "parse": "解析文件"
   },
   "search": {
@@ -205,19 +205,9 @@
     }
   },
   "course": {
-    "teacher": "讲师",
     "list": {
       "search": "搜索"
     },
-    "ratingLabels": [
-      "",
-      "很差",
-      "较差",
-      "一般",
-      "不错",
-      "很好"
-    ],
-    "intro": "课程介绍",
     "free": "免费",
     "paid": "付费",
     "studentCount": "{count} 人学过",
@@ -396,15 +386,9 @@
     "recentEmpty": "还没有使用记录，去挑一个智能体吧",
     "recentHint": "最近用过"
   },
-  "action": {
-    "like": "点赞",
-    "favorite": "收藏",
-    "share": "分享"
-  },
   "agent": {
     "title": "智能体",
     "empty": "暂无智能体",
-    "uses": "次",
     "createTitle": "创建智能体",
     "fieldName": "名称",
     "fieldCategory": "分类",
@@ -668,8 +652,7 @@
       "refreshSuccess": "刷新成功",
       "searchPlaceholder": "搜索对话历史",
       "startNew": "开始新对话",
-      "unpinFailed": "取消置顶失败,请重试",
-      "title": "会话历史"
+      "unpinFailed": "取消置顶失败,请重试"
     },
     "image": {
       "download": "下载",
@@ -1119,15 +1102,8 @@
     }
   },
   "coursePlanet": {
-    "tabAll": "全部",
-    "tabFree": "免费",
-    "tabPaid": "付费",
     "free": "免费",
     "title": "课程星球",
-    "retry": "重试",
-    "hot": "热门课程",
-    "beginner": "新手推荐",
-    "selected": "精选课程",
     "empty": "暂无课程",
     "course": "课程",
     "loadFailed": "加载失败",
@@ -1316,9 +1292,6 @@
     "ctaPrimary": "免费注册",
     "ctaSecondary": "查看文档",
     "ctaTitle": "30 分钟开始你的 AI 之旅",
-    "heroBadge": "关于智汇 AI",
-    "heroSubtitle": "智汇 AI(IHUI AI)是开源的全栈 AI 操作系统，把智能体设计、知识库、多模型调度、跨端协作和团队运营装进同一个平台。",
-    "heroTitle": "一码六端，一站 AI",
     "numbersTitle": "数字见证",
     "platformAgentsDesc": "可视化拖拽搭建 AI 智能体,200+ 模板，插件/MCP 工具，一键发布到任意端。",
     "platformAgentsTitle": "智能体市场与编排",
@@ -1760,9 +1733,7 @@
     "categorySubtitle": "最新动态与公告",
     "categoryTotal": "共 {total} 篇",
     "categoryPublishedAt": "发布于 {date}",
-    "categoryViewCount": "{count} 次浏览",
-    "prev": "上一页",
-    "next": "下一页"
+    "categoryViewCount": "{count} 次浏览"
   },
   "plaza": {
     "setNeed": {
@@ -2011,7 +1982,6 @@
     "memberFree": "会员免费",
     "buyNow": "立即购买",
     "paymentMethod": "支付方式",
-    "confirmPay": "确认支付 ¥{price}",
     "alipay": "支付宝",
     "balance": "余额",
     "cancel": "您已取消支付",
@@ -2329,7 +2299,6 @@
       "referral": "推荐奖励"
     },
     "privileges": "会员权益",
-    "subscribe": "立即开通",
     "privilege": {
       "title": "会员权益",
       "upgrade": "立即升级",
@@ -2431,7 +2400,6 @@
     "currentLevel": "当前等级",
     "levelsTitle": "会员等级",
     "empty": "暂无会员等级信息",
-    "currentBadge": "当前等级",
     "duration": "{days} 天",
     "permanentOnce": "一次购买，永久有效",
     "benefitsCount": "{count} 项专属权益",
@@ -2719,9 +2687,6 @@
   },
   "communityRecentAgents": {
     "text1": "最近使用"
-  },
-  "VipBenefitsPopup": {
-    "rich12": "1.限时消费<span style=\"font-weight: bold;color: #FF0000;\">588</span>开通会员,获赠<span style=\"font-weight: bold;color: #FF0000;\">588</span>点成长值,达到<span style=\"font-weight: bold;color: #FF0000;\">1级:算法萌芽</span>"
   },
   "ModelConfigDialog": {
     "d1": "龙小夏",
@@ -3209,7 +3174,6 @@
       "faq": "常见问题"
     },
     "knowledgePlanet": "知识星球",
-    "agentPlanProgress": "计划进度",
     "dramaStudio": "短剧剧本",
     "fundData": "基金行情",
     "publish": {
@@ -3333,8 +3297,7 @@
     "empty": "还没有配置服务商",
     "emptyDesc": "点击右上角向导，4 步配置接口密钥",
     "enabled": "已启用",
-    "disabled": "已停用",
-    "loginRequired": "登录后管理模型供应商与密钥"
+    "disabled": "已停用"
   },
   "byok": {
     "fab": "快速配置",
@@ -4563,8 +4526,6 @@
     "coursesToolsResources": "工具与资源",
     "coursesUniversity": "开设高校",
     "loadFailed": "加载失败",
-    "next": "下一页",
-    "page": "第 {page} / {total} 页",
     "policyEffectiveDate": "生效日期",
     "policyEmpty": "暂无政策",
     "policyGoals": "目标",
@@ -4577,7 +4538,6 @@
     "policySourceUrl": "来源链接",
     "policySummary": "摘要",
     "policyTargetGroup": "适用对象",
-    "prev": "上一页",
     "title": "AI 教育",
     "viewDetail": "查看详情",
     "videoCreateBtn": "开始编排",
@@ -4829,13 +4789,7 @@
     "unitKb": "KB",
     "splitDesc": "按页码范围将一个 PDF 拆分为多个文件",
     "splitUploadLabel": "点击选择一个 PDF 文件",
-    "modeLabel": "拆分模式",
-    "modeRange": "按范围",
-    "modeEvery": "每页",
-    "modeBookmarks": "按书签",
     "rangesLabel": "页码范围(用逗号分隔，例如 1-3,5,7-10)",
-    "everyLabel": "每份页数",
-    "bookmarksHint": "将按 PDF 内置书签(一级)自动拆分为多个文件。",
     "splitSubmit": "拆分",
     "splitting": "拆分中...",
     "wmDesc": "为 PDF 添加文字水印，自定义文本、位置、颜色与旋转角度",
@@ -4867,7 +4821,6 @@
   },
   "toolsPage": {
     "title": "工具中心",
-    "subtitle": "浏览并使用平台提供的各类工具",
     "empty": "暂无工具",
     "refresh": "刷新"
   },
@@ -4898,8 +4851,6 @@
     "completedAt": "完成时间",
     "viewInstance": "查看详情",
     "errorLabel": "错误信息",
-    "prev": "上一页",
-    "next": "下一页",
     "instanceTitle": "工作流实例",
     "tasks": "任务",
     "noTasks": "暂无任务",
@@ -5124,10 +5075,7 @@
     "allTags": "全部标签",
     "empty": "暂无技能",
     "emptyHint": "换个关键词或标签试试",
-    "prevPage": "上一页",
-    "nextPage": "下一页",
     "count": "共 {count} 个技能",
-    "pageIndicator": "第 {page}/{total} 页",
     "title": "自进化技能市场",
     "subtitle": "浏览与安装社区技能",
     "myPurchases": "我的购买",
@@ -5236,7 +5184,6 @@
     "subtitle": "查看云托管智能体的历次运行记录与详细输出",
     "refresh": "刷新",
     "empty": "暂无运行记录",
-    "loading": "加载中…",
     "back": "返回",
     "detailTitle": "运行详情",
     "runId": "运行编号",
@@ -5310,7 +5257,6 @@
     "instructor": "讲师",
     "rating": "评分",
     "free": "免费",
-    "enroll": "立即报名",
     "pay": "支付 ¥{amount}",
     "lessons": "课程目录",
     "completed": "已学完",
@@ -5804,23 +5750,6 @@
     "colCheckIn": "签到",
     "colCheckOut": "签退"
   },
-  "level": {
-    "0": "新手",
-    "1": "青铜",
-    "2": "白银",
-    "3": "黄金",
-    "4": "铂金",
-    "5": "钻石",
-    "6": "王者",
-    "distance": "距"
-  },
-  "TagInput": {
-    "p1": "输入标签后按回车添加",
-    "p2": "已达上限"
-  },
-  "VipUpgradeToast": {
-    "p1": "升级会员，解锁更多专属权益"
-  },
   "eduAi": {
     "groups": {
       "title": "我的群组",
@@ -6080,7 +6009,6 @@
     "catPrivate": "私域运营",
     "catContent": "内容创作",
     "catData": "数据分析",
-    "catAll": "全部",
     "tipText": "智汇AI 云教育/短视频  欢迎所有AI相关视频上传分享",
     "myCollections": "我的合集",
     "officialAuthor": "智汇社区-官方",
@@ -6093,16 +6021,7 @@
     "emptyModels": "暂无模型",
     "latestCourses": "最新课程",
     "viewMoreCourses": "查看更多课程",
-    "publishVideo": "发布视频",
-    "askAi": "问 AI",
-    "askAiPrompt": "学习视频列表是空的，帮我推荐适合我的学习视频或者告诉我怎么上传视频。",
-    "closeSearch": "关闭搜索",
-    "search": "搜索",
-    "retry": "重试",
-    "emptyVideos": "暂无学习视频",
-    "noMore": "没有更多了",
-    "loadingMore": "加载更多...",
-    "loadFailed": "加载失败,请下拉刷新重试"
+    "publishVideo": "发布视频"
   },
   "memoryDetail": {
     "title": "记忆详情",
@@ -6139,16 +6058,7 @@
     "customize": "定制名片",
     "shareWechat": "微信好友",
     "shareMoments": "朋友圈",
-    "title": "我的名片",
-    "customFail": "名片定制失败，请重试",
-    "delete": "删除",
-    "deleteConfirm": "确定删除这张名片吗？",
-    "deleteFail": "删除失败",
-    "loadFailBody": "加载失败",
-    "submitFail": "名片提交失败",
-    "unnamed": "未命名",
-    "updated": "名片已更新",
-    "uploadFail": "名片图片上传失败"
+    "title": "我的名片"
   },
   "learnMap": {
     "title": "学习地图",
@@ -6228,9 +6138,6 @@
     "sectionItems": "{count} 条",
     "readMinutes": "约 {count} 分钟读完"
   },
-  "error": {
-    "network": "网络错误，请稍后重试"
-  },
   "aiNews": {
     "newsStories": {
       "title": "AI 事件库",
@@ -6251,8 +6158,6 @@
       "loadingAria": "事件库加载中",
       "retry": "重试",
       "first": "首页",
-      "prev": "上一页",
-      "next": "下一页",
       "last": "末页",
       "sourceCount": "{count} 家信源",
       "reportCount": "{count} 篇报道",
@@ -7099,8 +7004,7 @@
     "students": "{count} 人学过",
     "allCourses": "全部课程",
     "searchPlaceholder": "搜索课程",
-    "emptyCourses": "暂无课程",
-    "nextPage": "下一页"
+    "emptyCourses": "暂无课程"
   },
   "learnScreen": {
     "pageTitle": "学习",
@@ -7602,13 +7506,6 @@
     "followed": "已关注",
     "followAdd": "+ 关注"
   },
-  "banner": {
-    "carouselLabel": "轮播图",
-    "carouselItemLabel": "轮播图 {index}"
-  },
-  "account": {
-    "loginRequired": "请先登录后注销账号"
-  },
   "CourseHeader": {
     "text1": "付费项目"
   },
@@ -7656,7 +7553,6 @@
   "circlePostDetail": {
     "title": "帖子详情",
     "commentRequired": "评论内容不能为空",
-    "back": "返回圈子",
     "loadFailed": "帖子加载失败",
     "comments": "评论",
     "commentsEmpty": "还没有评论，来说两句",
@@ -7666,14 +7562,6 @@
     "liked": "已点赞",
     "deletePost": "删除帖子",
     "deleteComment": "删除",
-    "confirmDeletePost": "删除后不可恢复，确定删除这篇帖子吗？",
-    "loginTitle": "登录后查看帖子详情",
-    "loginHint": "点赞、评论与查看评论需要登录",
-    "postDeleted": "帖子已删除",
-    "commentSuccess": "评论已发表",
-    "author": "作者",
-    "views": "{count} 次浏览",
-    "likes": "{count} 赞",
-    "replies": "{count} 评论"
+    "confirmDeletePost": "删除后不可恢复，确定删除这篇帖子吗？"
   }
 }

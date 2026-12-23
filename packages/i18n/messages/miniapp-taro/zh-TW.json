@@ -10,7 +10,6 @@
   "conversationImport": {
     "failedCountLabel": "失敗",
     "pageTitle": "匯入對話",
-    "desc": "將 Claude Code / Codex / Cursor / Aider / 微信等外部工具的對話紀錄匯入本平臺",
     "sourcesTitle": "選擇對話來源",
     "sourceClaudeCode": "Claude Code",
     "sourceClaudeCodeHint": "匯出檔案:.jsonl / .json",
@@ -23,7 +22,6 @@
     "sourceWechat": "微信聊天記錄",
     "sourceWechatHint": "匯出檔案:.zip 壓縮檔 / .txt 純文字",
     "pickFile": "從微信對話中選擇匯出檔案",
-    "parse": "解析",
     "uploadHint": "支援文字匯出格式(zip 壓縮檔 / txt 純文字),單一檔案不超過 20MB",
     "fileSelected": "已選擇:{name}",
     "parsing": "處理中...",
@@ -72,7 +70,9 @@
     "analysisPendingVar": "（待補充：{name}）",
     "analysisEstimate": "預計約 {tokens} tokens · 難度 {difficulty}",
     "analysisPickFirst": "請先選擇一個場景",
-    "analysisSubmit": "發起分析"
+    "analysisSubmit": "發起分析",
+    "desc": "將 Claude Code / Codex / Cursor / Aider / 微信等外部工具的對話紀錄匯入本平臺",
+    "parse": "解析"
   },
   "search": {
     "placeholder": "搜尋課程、講師、內容",
@@ -205,19 +205,9 @@
     }
   },
   "course": {
-    "teacher": "講師",
     "list": {
       "search": "搜尋"
     },
-    "ratingLabels": [
-      "",
-      "很差",
-      "較差",
-      "一般",
-      "不錯",
-      "很好"
-    ],
-    "intro": "課程介紹",
     "free": "免費",
     "paid": "付費",
     "studentCount": "{count} 人學過",
@@ -396,15 +386,9 @@
     "recentEmpty": "還沒有使用記錄，去挑一個智能體吧",
     "recentHint": "最近用過"
   },
-  "action": {
-    "like": "點讚",
-    "favorite": "收藏",
-    "share": "分享"
-  },
   "agent": {
     "title": "智慧體",
     "empty": "暫無智慧體",
-    "uses": "次",
     "createTitle": "創建智能體",
     "fieldName": "名稱",
     "fieldCategory": "分類",
@@ -527,9 +511,6 @@
       "credit_card": "刷卡",
       "other": "其他"
     }
-  },
-  "error": {
-    "network": "網路錯誤"
   },
   "network": {
     "offline": "網路已斷開,部分功能無法使用",
@@ -671,8 +652,7 @@
       "refreshSuccess": "重新整理成功",
       "searchPlaceholder": "搜尋對話歷史",
       "startNew": "開始新對話",
-      "unpinFailed": "取消置頂失敗,請重試",
-      "title": "會話歷史"
+      "unpinFailed": "取消置頂失敗,請重試"
     },
     "image": {
       "download": "下載",
@@ -1122,15 +1102,8 @@
     }
   },
   "coursePlanet": {
-    "tabAll": "全部",
-    "tabFree": "免費",
-    "tabPaid": "付費",
     "free": "免費",
     "title": "課程星球",
-    "retry": "重試",
-    "hot": "熱門課程",
-    "beginner": "新手推薦",
-    "selected": "精選課程",
     "empty": "暫無課程",
     "course": "課程",
     "loadFailed": "載入失敗",
@@ -1319,9 +1292,6 @@
     "ctaPrimary": "免費注冊",
     "ctaSecondary": "查看文檔",
     "ctaTitle": "30 分鐘開始你的 AI 之旅",
-    "heroBadge": "關於智匯 AI",
-    "heroSubtitle": "智匯 AI(IHUI AI)是開源的全棧 AI 操作系統,把 Agent 設計、知識庫、多模型調度、跨端協作和團隊運營裝進同一個平臺。",
-    "heroTitle": "一碼六端,一站 AI",
     "numbersTitle": "數字見證",
     "platformAgentsDesc": "可視化拖拽搭建 AI Agent,200+ 模板,插件/MCP 工具,一鍵發布到任意端。",
     "platformAgentsTitle": "Agent 市場與編排",
@@ -1763,9 +1733,7 @@
     "categorySubtitle": "最新動態與公告",
     "categoryTotal": "共 {total} 篇",
     "categoryPublishedAt": "發佈於 {date}",
-    "categoryViewCount": "{count} 次瀏覽",
-    "prev": "上一頁",
-    "next": "下一頁"
+    "categoryViewCount": "{count} 次瀏覽"
   },
   "plaza": {
     "setNeed": {
@@ -2014,7 +1982,6 @@
     "memberFree": "會員免費",
     "buyNow": "立即購買",
     "paymentMethod": "支付方式",
-    "confirmPay": "確認支付 ¥{price}",
     "alipay": "支付寶",
     "balance": "餘額",
     "cancel": "您已取消支付",
@@ -2332,7 +2299,6 @@
       "referral": "推薦獎勵"
     },
     "privileges": "會員權益",
-    "subscribe": "立即開通",
     "privilege": {
       "title": "會員權益",
       "upgrade": "立即升級",
@@ -2434,7 +2400,6 @@
     "currentLevel": "目前等級",
     "levelsTitle": "會員等級",
     "empty": "暫無會員等級資訊",
-    "currentBadge": "目前等級",
     "duration": "{days} 天",
     "permanentOnce": "一次購買，永久有效",
     "benefitsCount": "{count} 項專屬權益",
@@ -2722,9 +2687,6 @@
   },
   "communityRecentAgents": {
     "text1": "最近使用"
-  },
-  "VipBenefitsPopup": {
-    "rich12": "1.限時消費<span style=\"font-weight: bold;color: #FF0000;\">588</span>開通會員,獲贈<span style=\"font-weight: bold;color: #FF0000;\">588</span>點成長值,達到<span style=\"font-weight: bold;color: #FF0000;\">1級:演算法萌芽</span>"
   },
   "ModelConfigDialog": {
     "d1": "龍小夏",
@@ -3188,7 +3150,6 @@
     }
   },
   "webViewPortal": {
-    "agentPlanProgress": "計劃進度",
     "pluginMarket": "插件市場",
     "dramaStudio": "短劇劇本",
     "voices": "語音資源",
@@ -3336,8 +3297,7 @@
     "empty": "還沒有配置服務商",
     "emptyDesc": "點擊右上角嚮導,4 步配置 API Key",
     "enabled": "已啟用",
-    "disabled": "已停用",
-    "loginRequired": "登入後管理模型供應商與密鑰"
+    "disabled": "已停用"
   },
   "byok": {
     "fab": "快速配置",
@@ -4563,8 +4523,6 @@
     "coursesToolsResources": "工具與資源",
     "coursesUniversity": "開設高校",
     "loadFailed": "加載失敗",
-    "next": "下一頁",
-    "page": "第 {page} / {total} 頁",
     "policyEffectiveDate": "生效日期",
     "policyEmpty": "暫無政策",
     "policyGoals": "目標",
@@ -4577,7 +4535,6 @@
     "policySourceUrl": "來源鏈接",
     "policySummary": "摘要",
     "policyTargetGroup": "適用對象",
-    "prev": "上一頁",
     "title": "AI 教育",
     "viewDetail": "查看詳情",
     "videoCreateBtn": "開始編排",
@@ -4829,13 +4786,7 @@
     "unitKb": "KB",
     "splitDesc": "按頁碼範圍將一個 PDF 拆分為多個檔案",
     "splitUploadLabel": "點選選擇一個 PDF 檔案",
-    "modeLabel": "拆分模式",
-    "modeRange": "按範圍",
-    "modeEvery": "每頁",
-    "modeBookmarks": "按書籤",
     "rangesLabel": "頁碼範圍(以逗號分隔,例如 1-3,5,7-10)",
-    "everyLabel": "每份頁數",
-    "bookmarksHint": "將按 PDF 內建書籤(一級)自動拆分為多個檔案。",
     "splitSubmit": "拆分",
     "splitting": "拆分中...",
     "wmDesc": "為 PDF 新增文字浮水印,自訂文字、位置、顏色與旋轉角度",
@@ -4867,7 +4818,6 @@
   },
   "toolsPage": {
     "title": "工具中心",
-    "subtitle": "瀏覽並使用平臺提供的各類工具",
     "empty": "暫無工具",
     "refresh": "重新整理"
   },
@@ -4898,8 +4848,6 @@
     "completedAt": "完成時間",
     "viewInstance": "查看詳情",
     "errorLabel": "錯誤資訊",
-    "prev": "上一頁",
-    "next": "下一頁",
     "instanceTitle": "工作流實例",
     "tasks": "任務",
     "noTasks": "尚無任務",
@@ -5124,10 +5072,7 @@
     "allTags": "全部標籤",
     "empty": "暫無技能",
     "emptyHint": "換個關鍵詞或標籤試試",
-    "prevPage": "上一頁",
-    "nextPage": "下一頁",
     "count": "共 {count} 個技能",
-    "pageIndicator": "第 {page}/{total} 頁",
     "title": "自進化技能市場",
     "subtitle": "瀏覽與安裝社區技能",
     "myPurchases": "我的購買",
@@ -5236,7 +5181,6 @@
     "subtitle": "查看雲託管 Agent 的歷次運行記錄與詳細輸出",
     "refresh": "重新整理",
     "empty": "暫無運行記錄",
-    "loading": "載入中…",
     "back": "返回",
     "detailTitle": "運行詳情",
     "runId": "運行 ID",
@@ -5310,7 +5254,6 @@
     "instructor": "講師",
     "rating": "評分",
     "free": "免費",
-    "enroll": "立即報名",
     "pay": "支付 ¥{amount}",
     "lessons": "課程目錄",
     "completed": "已學完",
@@ -5804,23 +5747,6 @@
     "colCheckIn": "簽到",
     "colCheckOut": "簽退"
   },
-  "level": {
-    "0": "新手",
-    "1": "青銅",
-    "2": "白銀",
-    "3": "黃金",
-    "4": "鉑金",
-    "5": "鑽石",
-    "6": "王者",
-    "distance": "距"
-  },
-  "TagInput": {
-    "p1": "輸入標籤後按 Enter 新增",
-    "p2": "已達上限"
-  },
-  "VipUpgradeToast": {
-    "p1": "升級會員，解鎖更多專屬權益"
-  },
   "eduAi": {
     "groups": {
       "title": "我的群組",
@@ -6083,7 +6009,6 @@
     "catPrivate": "私域運營",
     "catContent": "內容創作",
     "catData": "數據分析",
-    "catAll": "全部",
     "tipText": "智匯AI 雲教育/短影音  歡迎所有AI相關影片上傳分享",
     "myCollections": "我的合集",
     "officialAuthor": "智匯社區-官方",
@@ -6096,16 +6021,7 @@
     "emptyModels": "暫無模型",
     "latestCourses": "最新課程",
     "viewMoreCourses": "查看更多課程",
-    "publishVideo": "發布影片",
-    "askAi": "問 AI",
-    "askAiPrompt": "學習影片列表是空的，幫我推薦適合我的學習影片或者告訴我怎麼上傳影片。",
-    "closeSearch": "關閉搜尋",
-    "search": "搜尋",
-    "retry": "重試",
-    "emptyVideos": "暫無學習影片",
-    "noMore": "沒有更多了",
-    "loadingMore": "載入更多...",
-    "loadFailed": "載入失敗，請下拉重新整理重試"
+    "publishVideo": "發布影片"
   },
   "memoryDetail": {
     "title": "記憶詳情",
@@ -6140,17 +6056,8 @@
     "saveAlbum": "儲存相簿",
     "editCard": "編輯名片",
     "customize": "客製名片",
-    "delete": "刪除",
-    "unnamed": "未命名",
-    "loadFailBody": "載入失敗",
     "shareWechat": "微信好友",
     "shareMoments": "朋友圈",
-    "uploadFail": "名片圖片上傳失敗",
-    "updated": "名片已更新",
-    "submitFail": "名片提交失敗",
-    "customFail": "名片定製失敗，請重試",
-    "deleteConfirm": "確定刪除這張名片嗎？",
-    "deleteFail": "刪除失敗",
     "title": "我的名片"
   },
   "learnMap": {
@@ -6251,8 +6158,6 @@
       "loadingAria": "事件庫載入中",
       "retry": "重試",
       "first": "首頁",
-      "prev": "上一頁",
-      "next": "下一頁",
       "last": "末頁",
       "sourceCount": "{count} 家信源",
       "reportCount": "{count} 篇報導",
@@ -7099,8 +7004,7 @@
     "students": "{count} 人學過",
     "allCourses": "全部課程",
     "searchPlaceholder": "搜尋課程",
-    "emptyCourses": "暫無課程",
-    "nextPage": "下一頁"
+    "emptyCourses": "暫無課程"
   },
   "learnScreen": {
     "pageTitle": "學習",
@@ -7602,13 +7506,6 @@
     "followed": "已追蹤",
     "followAdd": "+ 追蹤"
   },
-  "banner": {
-    "carouselLabel": "輪播圖",
-    "carouselItemLabel": "輪播圖 {index}"
-  },
-  "account": {
-    "loginRequired": "請先登入後註銷帳號"
-  },
   "CourseHeader": {
     "text1": "付費項目"
   },
@@ -7656,7 +7553,6 @@
   "circlePostDetail": {
     "title": "貼文詳情",
     "commentRequired": "評論內容不能為空",
-    "back": "返回圈子",
     "loadFailed": "貼文載入失敗",
     "comments": "留言",
     "commentsEmpty": "還沒有留言，來說兩句",
@@ -7666,14 +7562,6 @@
     "liked": "已按讚",
     "deletePost": "刪除貼文",
     "deleteComment": "刪除",
-    "confirmDeletePost": "刪除後不可復原，確定刪除這篇貼文嗎？",
-    "loginTitle": "登入後查看貼文詳情",
-    "loginHint": "按讚、留言與查看留言需要登入",
-    "postDeleted": "貼文已刪除",
-    "commentSuccess": "留言已發表",
-    "author": "作者",
-    "views": "{count} 次瀏覽",
-    "likes": "{count} 讚",
-    "replies": "{count} 留言"
+    "confirmDeletePost": "刪除後不可復原，確定刪除這篇貼文嗎？"
   }
 }
