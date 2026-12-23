@@ -8,9 +8,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Star, Folder, FileText, Loader2, MessageSquare, Globe, Cpu } from 'lucide-react'
+import { Star, Folder, FileText, Loader2, MessageSquare, Globe, Cpu, Newspaper } from 'lucide-react'
 
 import { listFavorites, deleteFavorite } from '@ihui/api-client'
 import { TapTarget } from '@ihui/ui-react'
@@ -23,9 +24,9 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 import { createDateFormatter, formatWithDateFormatterOrRaw } from '@/lib/date-format'
 
-type FavoriteTab = 'all' | 'project' | 'file' | 'doc' | 'post' | 'comment' | 'aiworld' | 'agent'
+type FavoriteTab = 'all' | 'project' | 'file' | 'doc' | 'post' | 'comment' | 'aiworld' | 'agent' | 'news'
 
-const TABS: FavoriteTab[] = ['all', 'project', 'file', 'doc', 'post', 'comment', 'aiworld', 'agent']
+const TABS: FavoriteTab[] = ['all', 'project', 'file', 'doc', 'post', 'comment', 'aiworld', 'agent', 'news']
 
 const TAB_KEY: Record<string, string> = {
   all: 'tabs.all',
@@ -36,6 +37,11 @@ const TAB_KEY: Record<string, string> = {
   comment: 'tabs.comment',
   aiworld: 'tabs.aiworld',
   agent: 'tabs.agent',
+  news: 'tabs.news',
+  // 通用收藏里还可能存在旧类型(课程/直播/文章):不单独设筛选项,但类型标签要显示中文而非「其他」。
+  course: 'tabs.course',
+  live: 'tabs.live',
+  article: 'tabs.article',
 }
 
 const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -46,7 +52,19 @@ const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   comment: MessageSquare,
   aiworld: Globe,
   agent: Cpu,
+  news: Newspaper,
 }
+
+/**
+ * 会话/图片/名片/AI 世界四类收藏各有独立数据源与页面,不在本页八类通用收藏里;
+ * 入口收口前先在这里给直达链接,免得用户到「我的收藏」看不到就以为丢了。
+ */
+const OTHER_COLLECTION_LINKS = [
+  { href: '/chat/favorites', labelKey: 'otherChat' },
+  { href: '/image-gen/favorites', labelKey: 'otherImage' },
+  { href: '/business-card/favorites', labelKey: 'otherCard' },
+  { href: '/news/ai-world/favorites', labelKey: 'otherAiWorld' },
+] as const
 
 interface Favorite {
   id: string
@@ -65,7 +83,7 @@ function favoriteHref(item: Favorite): string | null {
     case 'aiworld':
       return `/news/ai-world/${item.resourceId}`
     case 'agent':
-      return item.resourceId === 'zhihui-ai-assistant' ? '/chat' : `/agents/${item.resourceId}`
+      return item.resourceId === 'zhihui-ai-assistant' ? '/' : `/agents/${item.resourceId}`
     case 'course':
       return `/edu/courses/${item.resourceId}/learn`
     case 'live':
@@ -157,6 +175,19 @@ export default function FavoritesPage() {
         ))}
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
+        <span>{t('moreTitle')}</span>
+        {OTHER_COLLECTION_LINKS.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className="font-[weight:inherit] bg-muted text-muted-foreground hover:text-foreground rounded px-2 py-0.5 text-label"
+          >
+            {t(link.labelKey)}
+          </Link>
+        ))}
+      </div>
+
       {!ready ? (
         <div className="py-10 text-center text-muted-foreground">
           <Loader2 className="inline h-4 w-4 animate-spin" />
@@ -203,7 +234,15 @@ export default function FavoritesPage() {
                 className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/30"
               >
                 {href ? (
-                  <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
+                  <Link
+                    href={href}
+                    onClick={
+                      item.resourceType === 'agent' && item.resourceId === 'zhihui-ai-assistant'
+                        ? () => useAiPanelStore.getState().openPanel()
+                        : undefined
+                    }
+                    className="flex min-w-0 flex-1 items-center gap-3"
+                  >
                     {main}
                   </Link>
                 ) : (

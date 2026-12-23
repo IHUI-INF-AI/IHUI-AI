@@ -4,12 +4,20 @@
 
 'use client'
 
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { ShieldX, ArrowLeft, Home } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
 import { PageShell } from '@/components/common'
 
 export default function UnauthorizedPage() {
+  const router = useRouter()
+  const goBack = () => {
+    // 直接打开无权限页时没有站内上一页，退回首页而不是离开站点。
+    if (typeof window !== 'undefined' && window.history.length > 1) router.back()
+    else router.push('/')
+  }
   return (
     <PageShell adminSurface padded={false} back={false}>
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -23,15 +31,15 @@ export default function UnauthorizedPage() {
             </p>
           </div>
           <div className="flex items-center justify-center gap-3">
-            <Button variant="outline" onClick={() => window.history.back()}>
+            <Button variant="outline" onClick={goBack}>
               <ArrowLeft className="h-4 w-4" />
               返回上一页
             </Button>
             <Button asChild>
-              <a href="/admin">
+              <Link href="/admin">
                 <Home className="h-4 w-4" />
                 返回首页
-              </a>
+              </Link>
             </Button>
           </div>
         </div>

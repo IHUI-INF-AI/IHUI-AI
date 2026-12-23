@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
 import { handoffToAi } from '@/lib/ai-assist-core'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import {
   TemplateGalleryPage,
   type TemplateGalleryData,
@@ -28,8 +29,9 @@ export default function ChatTemplatesPage() {
     <TemplateGalleryPage<ChatTemplate>
       title={t('title')}
       description={t('subtitle')}
-      backHref="/chat"
+      backHref="/"
       backLabel={tc('back')}
+      onBack={() => useAiPanelStore.getState().openPanel()}
       queryKey={['chat', 'templates']}
       fetchData={() => apiOrThrow<TemplateGalleryData<ChatTemplate>>('/api/chat/templates')}
       content={(tpl) => tpl.content}
