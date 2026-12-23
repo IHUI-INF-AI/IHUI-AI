@@ -2744,6 +2744,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       try { Object.defineProperty(Navigator.prototype, key, { get: function () { return value; }, configurable: true }); }
       catch (e) { try { Object.defineProperty(navigator, key, { get: function () { return value; }, configurable: true }); } catch (e2) {} }
     };
+    if (info) defBrand('appVersion', ua.replace(/^Mozilla\//, ''));
+    defBrand('appName', 'Netscape');
+    defBrand('appCodeName', 'Mozilla');
+    defBrand('product', 'Gecko');
     defBrand('vendor', brandVendor);
     defBrand('vendorSub', '');
     defBrand('productSub', productSub);
@@ -4262,6 +4266,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         else if (/Linux/i.test(ua)) plat = 'Linux x86_64';
       }
       if (plat) def('platform', plat);
+      if (typeof WORKER_UA === 'string' && WORKER_UA) {
+        def('appVersion', WORKER_UA.replace(/^Mozilla\//, ''));
+        def('appName', 'Netscape');
+        def('appCodeName', 'Mozilla');
+        def('product', 'Gecko');
+      }
       if (typeof WORKER_LANG === 'string' && WORKER_LANG) {
         def('language', WORKER_LANG);
         if (Array.isArray(WORKER_LANGS)) def('languages', Object.freeze(WORKER_LANGS.slice()));
@@ -16034,6 +16044,7 @@ mod tests {
         assert!(net_js.contains("def('saveData', false)"));
         assert!(net_js.contains("Navigator.prototype, 'connection'"));
         assert!(net_js.contains("WORKER_CONN"));
+        assert!(net_js.contains("def('appVersion', WORKER_UA.replace"));
         assert!(net_js.contains("effectiveType: WORKER_CONN.effectiveType"));
         assert!(net_js.contains("\"effectiveType\":\"3g\""));
         assert!(net_js.contains("\"rtt\":300"));
