@@ -15,6 +15,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Loading } from '@ihui/ui-native'
+import { wrapSandboxHtml } from '../lib/sandbox-html'
 /**
  * 产物预览屏(html_report / slides 的 html 导出体)—— 对齐 web 的「在线看产物」
  * 语义。渲染直接用导出端点的自包含 HTML 体(出口前有 sha256 复验),不走
@@ -29,7 +30,8 @@ export function ArtifactPreviewScreen() {
     params: RootStackParamList['ArtifactPreview']
   }>()
   const navigation = useNavigation()
-  const { artifactId, name } = route.params
+  const { artifactId, name, html: rawHtml } = route.params
+  const sandboxed = rawHtml !== undefined
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const [html, setHtml] = useState<string | null>(null)
@@ -37,13 +39,17 @@ export function ArtifactPreviewScreen() {
 
   const load = useCallback(async () => {
     setError(false)
+    if (rawHtml !== undefined) {
+      setHtml(wrapSandboxHtml(rawHtml))
+      return
+    }
     setHtml(null)
     try {
       setHtml(await getArtifactDownload(artifactId, 'html'))
     } catch {
       setError(true)
     }
-  }, [artifactId])
+  }, [artifactId, rawHtml])
 
   useEffect(() => {
     void load()
@@ -69,7 +75,15 @@ export function ArtifactPreviewScreen() {
       ) : (
         <WebView
           source={{ html }}
-          originWhitelist={['*']}
+          originWhitelist={sandboxed ? ['about:blank'] : ['*']}
+          javaScriptEnabled={!sandboxed}
+          domStorageEnabled={!sandboxed}
+          onShouldStartLoadWithRequest={(req) =>
+            !sandboxed ||
+            req.url === 'about:blank' ||
+            req.url.startsWith('about:blank#') ||
+            req.url.startsWith('data:text/html')
+          }
           style={{ flex: 1, backgroundColor: tokens.surface.bg }}
           // resolvedTheme 只作重渲依赖:主题切换时 WebView 底色跟 tokens 走
           key={resolvedTheme}

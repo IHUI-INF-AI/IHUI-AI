@@ -17269,7 +17269,12 @@
       "save": "保存",
       "userId": "ユーザーID",
       "success": "成功",
-      "subtitle": "ユーザーグループの作成・管理"
+      "subtitle": "ユーザーグループの作成・管理",
+      "removeMember": "削除",
+      "noMembers": "メンバーはまだいません",
+      "memberLoadFailed": "メンバーの読み込みに失敗しました",
+      "loadingMembers": "メンバーを読み込み中...",
+      "retry": "再試行"
     },
     "letters": {
       "delete": "削除",

@@ -17269,7 +17269,12 @@
       "save": "저장",
       "userId": "사용자 ID",
       "success": "성공",
-      "subtitle": "사용자 그룹 생성 및 관리"
+      "subtitle": "사용자 그룹 생성 및 관리",
+      "removeMember": "삭제",
+      "noMembers": "아직 멤버가 없습니다",
+      "memberLoadFailed": "멤버를 불러오지 못했습니다",
+      "loadingMembers": "멤버 불러오는 중...",
+      "retry": "다시 시도"
     },
     "letters": {
       "delete": "삭제",

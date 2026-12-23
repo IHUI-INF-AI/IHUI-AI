@@ -32,7 +32,7 @@ export interface CartItemView {
   selected: boolean
 }
 
-interface CartScreenProps {
+export interface CartScreenProps {
   t: (key: string) => string
   colorScheme?: 'light' | 'dark'
   items: readonly CartItemView[]

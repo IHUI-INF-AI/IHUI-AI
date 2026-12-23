@@ -397,6 +397,8 @@ export function updateConversation(
     systemPrompt?: string
     metadata?: unknown
     pinned?: boolean
+    /** 会话备注:写入 metadata.remark,仅本人可见 */
+    remark?: string | null
   },
 ) {
   return fetchApi<{ conversation: ConversationDetail }>(

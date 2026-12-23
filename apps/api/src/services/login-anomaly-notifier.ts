@@ -33,6 +33,7 @@ import { notifyRelayEvent } from './webhook-relay-notifier.js'
 import { getGeoIpService } from './geoip.js'
 import { isLoopbackOrInternalIp } from '../utils/code-echo-guard.js'
 import { ipRegionKey } from '../utils/ip-region.js'
+import { USER_PREFERENCE_GROUPS, findUserPreferences } from '../db/user-preferences-queries.js'
 
 /* -------------------------------------------------------------------------- */
 /* 类型                                                                        */
@@ -140,6 +141,20 @@ export function configureLoginAnomalyNotifier(redis: Redis | null): void {
  * 异步执行,失败 try-catch + logger.warn,不阻塞登录流程。
  */
 export async function notifyLoginAnomaly(rawInput: LoginAnomalyInput): Promise<void> {
+  // 用户显式关闭「登录提醒」时不再发送任何通道的通知;未配置默认开启,保持原有告警行为。
+  try {
+    const { list } = await findUserPreferences(rawInput.userId, USER_PREFERENCE_GROUPS.security)
+    const row = list.find((item) => item.key === 'loginAlert')
+    if (row?.value === '0') {
+      logger.debug('login-anomaly: skipped (user disabled loginAlert)', { userId: rawInput.userId })
+      return
+    }
+  } catch (err) {
+    logger.warn('login-anomaly: failed to read loginAlert preference, fallback to enabled', {
+      userId: rawInput.userId,
+      err,
+    })
+  }
   // 0. 补登录地点(仅文案增强:查不到/超时都不影响告警本身)
   const input = await withLocation(rawInput)
   const { userId, eventType } = input

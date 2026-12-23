@@ -1413,7 +1413,12 @@
     "noFolders": "暂无分组",
     "handoffToDevice": "跨设备继续",
     "handoffNeedConversation": "先打开一个已有对话，才能接力到其他设备",
-    "handoffFailed": "接力链接生成失败，请稍后再试"
+    "handoffFailed": "接力链接生成失败，请稍后再试",
+    "editConversation": "编辑会话",
+    "titleLabel": "会话名称",
+    "remark": "备注",
+    "remarkPlaceholder": "添加备注，方便后续查找（仅本人可见）",
+    "saveFailed": "保存失败，请稍后重试"
   },
   "error": {
     "network": "网络错误，请稍后重试"
@@ -1980,7 +1985,8 @@
     "loadFailed": "加载失败",
     "total": "合计",
     "selectAll": "全选",
-    "checkoutConfirm": "请确认所选商品，将通过微信支付完成付款"
+    "checkoutConfirm": "请确认所选商品，将通过微信支付完成付款",
+    "saveFailed": "保存购物车失败，请重试"
   },
   "carte": {
     "title": "智汇社社群",
@@ -3119,7 +3125,8 @@
     "saveFailed": "保存失败",
     "addMember": "添加成员",
     "memberAdded": "成员已添加",
-    "memberAddFailed": "添加成员失败"
+    "memberAddFailed": "添加成员失败",
+    "memberRemoveFailed": "移出成员失败"
   },
   "userFans": {
     "title": "我的粉丝",
@@ -3722,9 +3729,11 @@
     "loginAlert": "登录提醒",
     "desc": "管理账号安全相关的开关",
     "loadFailed": "加载安全设置失败",
-    "readOnlyHint": "本页只展示当前状态，不提供修改入口。两步验证请在「安全中心」开启或关闭",
+    "readOnlyHint": "本页展示账号安全状态；登录提醒可直接开关，两步验证请在「安全中心」开启或关闭",
     "stateOn": "已开启",
-    "stateOff": "未开启"
+    "stateOff": "未开启",
+    "loginAlertDesc": "登录异常时通过站内信、邮件等渠道提醒本人；关闭后停止发送",
+    "updateFailed": "保存失败，请稍后重试"
   },
   "settingsAccount": {
     "title": "账号管理",
@@ -4717,7 +4726,8 @@
     "commentPlaceholder": "写下你的评价（可选）",
     "ratingLoginHint": "登录后可评分",
     "importBtn": "导入",
-    "exportError": "导出失败"
+    "exportError": "导出失败",
+    "previewHtml": "预览渲染效果"
   },
   "memory": {
     "detail": "详情",
@@ -7903,7 +7913,10 @@
       "deleteTitle": "删除群组",
       "confirmDelete": "确定删除该群组吗？删除后不可恢复。",
       "error": "操作失败，请重试",
-      "groupNameRequired": "请输入群组名称"
+      "groupNameRequired": "请输入群组名称",
+      "removeMember": "移出成员",
+      "noMembers": "暂无成员",
+      "memberLoadFailed": "成员加载失败"
     },
     "stt": {
       "error": "转写失败"

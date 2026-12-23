@@ -57,6 +57,49 @@ export async function selectGoods(query: SelectGoodsQuery = {}): Promise<ApiResu
   return fetchApi<CartGoodsPage>(`/goods/select${buildQs(query)}`)
 }
 
+/** 购物车持久化条目(存库内容,只含商品 ID / 数量 / 勾选态) */
+export interface CartStoredItem {
+  productId: string
+  quantity: number
+  selected: boolean
+}
+
+/** 购物车接口返回的完整商品行 */
+export interface PersistedCartItem extends CartGoodsView {
+  productId: string
+  selected: boolean
+  type?: string
+  tokenAmount?: number
+  billingPeriod?: string
+  isRecurring?: boolean
+}
+
+/** 购物车响应:initialized=false 表示该用户从未保存过购物车(首次可铺入默认商品) */
+export interface CartPayload {
+  list: PersistedCartItem[]
+  initialized: boolean
+  totalCount: number
+  totalPrice: number
+}
+
+/** 读取当前用户持久化购物车 — GET /goods/cart */
+export async function getCart(): Promise<ApiResult<CartPayload>> {
+  return fetchApi<CartPayload>('/goods/cart')
+}
+
+/** 整体保存购物车 — PUT /goods/cart */
+export async function saveCart(items: readonly CartStoredItem[]): Promise<ApiResult<CartPayload>> {
+  return fetchApi<CartPayload>('/goods/cart', {
+    method: 'PUT',
+    body: JSON.stringify({ items }),
+  })
+}
+
+/** 清空购物车 — DELETE /goods/cart */
+export async function clearCart(): Promise<ApiResult<CartPayload>> {
+  return fetchApi<CartPayload>('/goods/cart', { method: 'DELETE' })
+}
+
 /** 后端记录 → 展示适配(兜底规则对齐 miniapp pages/cart/index:title/name/productName、coverUrl/image/img/pic、price/amount、quantity/num/count) */
 export function normalizeCartGoods(item: CartGoods, fallbackTitle = ''): CartGoodsView {
   return {

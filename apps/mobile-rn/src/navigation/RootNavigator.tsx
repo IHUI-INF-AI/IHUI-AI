@@ -809,7 +809,7 @@ export type RootStackParamList = {
   MyLessons: undefined
   MyResources: undefined
   Artifacts: undefined
-  ArtifactPreview: { artifactId: string; name: string }
+  ArtifactPreview: { artifactId: string; name: string; html?: string }
   CloudRun: undefined
   OfflineRecords: undefined
   Tools: undefined

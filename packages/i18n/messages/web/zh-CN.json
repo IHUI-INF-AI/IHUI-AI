@@ -17260,7 +17260,12 @@
       "save": "保存",
       "userId": "用户 ID",
       "success": "操作成功",
-      "subtitle": "创建和管理你的用户群组"
+      "subtitle": "创建和管理你的用户群组",
+      "removeMember": "移出成员",
+      "noMembers": "暂无成员",
+      "memberLoadFailed": "成员加载失败",
+      "loadingMembers": "加载成员中...",
+      "retry": "重试"
     },
     "letters": {
       "delete": "删除",

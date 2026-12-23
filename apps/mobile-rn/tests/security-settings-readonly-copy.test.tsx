@@ -156,7 +156,7 @@ describe('安全设置屏只读提示:不得对用户说"后端不支持修改"'
     expect(legacy).not.toContain(entryOf('zh-CN'))
   })
 
-  it('③ 只读形态零枚假开关,且读数逐行如实(正向对照:撤掉 readOnly 四枚开关真上屏)', async () => {
+  it('③ 仅登录提醒可写(一枚真实开关),其余三项保持只读读数(正向对照:可写行四枚开关真上屏)', async () => {
     api.fetchApi.mockResolvedValue(ok(SETTINGS))
     const { container } = render(createElement(RnSecuritySettingsShell))
     await waitFor(() => expect(screen.getByText(zh('securitySettings.title'))).toBeTruthy())
@@ -164,10 +164,10 @@ describe('安全设置屏只读提示:不得对用户说"后端不支持修改"'
     // 共享屏的开关走 @ihui/ui-native 自绘件:Pressable accessibilityRole="switch"
     // + accessibilityState={{checked}},渲染成 [role="switch"](不再是 input[type=checkbox],
     // 那是 RN 原生 Switch 的 DOM 形态 —— 2026-12-11 收编到共享件后语义更准)。
-    // 本屏不传 onToggle 时必须是 0 枚。
-    expect(container.querySelectorAll('[role="switch"]')).toHaveLength(0)
+    // 仅 loginAlert 接真实 PUT 写端点 ⇒ 恰好一枚开关;其余只读行不给假开关。
+    expect(container.querySelectorAll('[role="switch"]')).toHaveLength(1)
     expect(screen.getAllByText(zh('securitySettings.stateOn'))).toHaveLength(2)
-    expect(screen.getAllByText(zh('securitySettings.stateOff'))).toHaveLength(2)
+    expect(screen.getAllByText(zh('securitySettings.stateOff'))).toHaveLength(1)
 
     cleanup()
     const control = render(
