@@ -13,7 +13,6 @@
  *
  * 迁移是**纯数据变换**:不读文件、不写文件、不看时钟;持久化由调用方决定。
  */
-export * from './session-format-types.js'
 import {
   SessionFormatRegistryError,
   isSessionFormatRecord,
