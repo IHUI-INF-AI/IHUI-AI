@@ -1149,6 +1149,7 @@ function errorSummary(breakdown: LiveConnectivityBreakdown): string {
 
 function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['series'] }) {
   const maxCalls = Math.max(1, ...series.map((p) => p.calls))
+  const lastActiveIndex = series.reduce((last, p, idx) => (p.calls > 0 ? idx : last), -1)
   const tickIdx = new Set<number>()
   if (series.length > 0) {
     tickIdx.add(0)
@@ -1172,8 +1173,12 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
       </div>
       <div className="flex h-32 items-stretch gap-2">
         <div className="flex w-full flex-col">
-          <div className="flex flex-1 items-end gap-1 rounded-md border border-line-container/70 bg-muted/20 px-2 pt-2">
-            {series.map((p) => {
+          <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md border border-line-container/70 bg-muted/20 px-2 pt-2">
+            <span
+              aria-hidden="true"
+              className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.6s]"
+            />
+            {series.map((p, i) => {
               const callsHeight = p.calls > 0 ? Math.max(4, (p.calls / maxCalls) * 100) : 0
               const errorHeight = p.calls > 0 ? (p.errors / p.calls) * 100 : 0
               return (
@@ -1183,12 +1188,18 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
                   data-tooltip={`${p.bucket}：调用 ${p.calls} 次，失败 ${p.errors} 次，错误率 ${fmtPct(p.errorRate)}`}
                 >
                   <div
-                    className="relative w-full rounded-t bg-info/35"
+                    className="relative w-full rounded-t bg-gradient-to-t from-info/20 to-info/55 transition-[filter] duration-200 hover:brightness-110"
                     style={{ height: `${callsHeight}%` }}
                   >
+                    {i === lastActiveIndex ? (
+                      <span
+                        aria-hidden="true"
+                        className="quant-live-blip absolute -top-1.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-info"
+                      />
+                    ) : null}
                     {p.errors > 0 ? (
                       <div
-                        className="absolute bottom-0 w-full rounded-t bg-destructive/75"
+                        className="absolute bottom-0 w-full rounded-t bg-gradient-to-t from-destructive/65 to-destructive/85"
                         style={{ height: `${errorHeight}%` }}
                       />
                     ) : null}
@@ -1202,7 +1213,10 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
               tickIdx.has(i) ? (
                 <span
                   key={`${p.bucket}-${i}`}
-                  className="absolute -translate-x-1/2 whitespace-nowrap tabular-nums"
+                  className={cn(
+                    'absolute -translate-x-1/2 whitespace-nowrap tabular-nums',
+                    i === series.length - 1 && 'font-medium text-info-text',
+                  )}
                   style={{
                     left: series.length <= 1 ? '50%' : `${((i + 0.5) / series.length) * 100}%`,
                   }}
@@ -1220,6 +1234,7 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
 
 function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['realtimeSeries'] }) {
   const maxTokens = Math.max(1, ...series.map((p) => p.tokens))
+  const lastActiveIndex = series.reduce((last, p, idx) => (p.tokens > 0 ? idx : last), -1)
   const totals = series.reduce(
     (acc, p) => ({
       calls: acc.calls + p.calls,
@@ -1252,8 +1267,12 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
         </div>
       ) : (
         <div className="flex h-28 flex-col">
-          <div className="flex flex-1 items-end gap-1 rounded-md border border-line-container/70 bg-muted/20 px-2 pt-2">
-            {series.map((p) => {
+          <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md border border-line-container/70 bg-muted/20 px-2 pt-2">
+            <span
+              aria-hidden="true"
+              className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.2s]"
+            />
+            {series.map((p, i) => {
               const height = p.tokens > 0 ? Math.max(4, (p.tokens / maxTokens) * 100) : 0
               return (
                 <div
@@ -1263,11 +1282,20 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
                 >
                   <div
                     className={cn(
-                      'w-full rounded-t',
-                      p.errors > 0 ? 'bg-destructive/45' : 'bg-info/35',
+                      'relative w-full rounded-t transition-[filter] duration-200 hover:brightness-110',
+                      p.errors > 0
+                        ? 'bg-gradient-to-t from-destructive/35 to-destructive/70'
+                        : 'bg-gradient-to-t from-info/20 to-info/55',
                     )}
                     style={{ height: `${height}%` }}
-                  />
+                  >
+                    {i === lastActiveIndex ? (
+                      <span
+                        aria-hidden="true"
+                        className="quant-live-blip absolute -top-1.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-info"
+                      />
+                    ) : null}
+                  </div>
                 </div>
               )
             })}
@@ -1277,7 +1305,10 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
               tickIdx.has(i) ? (
                 <span
                   key={`${p.bucket}-${i}`}
-                  className="absolute -translate-x-1/2 whitespace-nowrap tabular-nums"
+                  className={cn(
+                    'absolute -translate-x-1/2 whitespace-nowrap tabular-nums',
+                    i === series.length - 1 && 'font-medium text-info-text',
+                  )}
                   style={{
                     left: series.length <= 1 ? '50%' : `${((i + 0.5) / series.length) * 100}%`,
                   }}
@@ -1813,7 +1844,18 @@ export function ConnectivityAnalysisPanel({
                             </td>
                             <td className="w-[150px] max-w-[170px] px-2 py-1.5 align-top">
                               <div className="flex flex-wrap items-center gap-1 text-size-badge">
-                                <span className={cn('inline-flex rounded px-1.5 py-0.5', test.cls)}>
+                                <span
+                                  className={cn(
+                                    'inline-flex items-center gap-1 rounded px-1.5 py-0.5',
+                                    test.cls,
+                                  )}
+                                >
+                                  {r.testStatus === 'FAIL' ? (
+                                    <span
+                                      aria-hidden="true"
+                                      className="quant-live-blip h-1.5 w-1.5 rounded-full bg-danger-text"
+                                    />
+                                  ) : null}
                                   {test.label}
                                 </span>
                                 <span className="text-muted-foreground">
