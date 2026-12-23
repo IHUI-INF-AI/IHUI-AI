@@ -503,6 +503,109 @@ describe('Word 表格编辑写回', () => {
     expect((xml.match(/<w:tr>/g) ?? []).length).toBe(4)
   })
 
+  it('提取并写回表格单元格对齐、加粗与底纹', async () => {
+    const bytes = await makeTableDocx()
+    const initial = await extractDocxEditorSeed(bytes)
+    expect(initial.tables[0]!.cellStyles).toEqual([
+      [null, null, null],
+      [null, null, null],
+      [null, null, null],
+    ])
+    const rows = initial.tables[0]!.rows.map((row) => [...row])
+    const patched = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          cellStyles: [
+            [
+              { align: 'center', bold: true, shade: 'E8EEF7' },
+              { align: 'center', bold: true, shade: 'E8EEF7' },
+              { align: 'center', bold: true, shade: 'E8EEF7' },
+            ],
+            [null, null, { align: 'right' }],
+            [{ bold: true, shade: 'FEF3C7' }, null, { align: 'right', bold: true }],
+          ],
+        },
+      ],
+    })
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedTables).toBe(1)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect((xml.match(/<w:jc w:val="center"\/>/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:jc w:val="right"\/>/g) ?? []).length).toBe(2)
+    expect((xml.match(/w:fill="E8EEF7"/g) ?? []).length).toBe(3)
+    expect((xml.match(/w:fill="FEF3C7"/g) ?? []).length).toBe(1)
+    expect((xml.match(/<w:b\/>/g) ?? []).length).toBe(5)
+    expect(xml).toContain('w:tblBorders')
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.tables[0]!.rows).toEqual(rows)
+    expect(seed.tables[0]!.cellStyles).toEqual([
+      [
+        { align: 'center', bold: true, shade: 'E8EEF7' },
+        { align: 'center', bold: true, shade: 'E8EEF7' },
+        { align: 'center', bold: true, shade: 'E8EEF7' },
+      ],
+      [null, null, { align: 'right' }],
+      [{ bold: true, shade: 'FEF3C7' }, null, { align: 'right', bold: true }],
+    ])
+  })
+
+  it('清除单元格底纹与加粗并改回左对齐时只影响目标单元格', async () => {
+    const bytes = await makeTableDocx()
+    const rows = [
+      ['项目', '数量', '金额'],
+      ['办公桌', '2', '800'],
+      ['办公椅', '4', '600'],
+    ]
+    const styled = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          cellStyles: [
+            [
+              { align: 'center', bold: true, shade: 'E8EEF7' },
+              { align: 'center', bold: true, shade: 'E8EEF7' },
+              { align: 'center', bold: true, shade: 'E8EEF7' },
+            ],
+            [null, null, { align: 'right' }],
+            [{ bold: true, shade: 'FEF3C7' }, null, { align: 'right', bold: true }],
+          ],
+        },
+      ],
+    })
+    const cleared = await patchDocxTables(styled.bytes!, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          cellStyles: [
+            [{ align: 'left', bold: false, shade: null }, null, null],
+            [null, null, null],
+            [null, null, null],
+          ],
+        },
+      ],
+    })
+    expect(cleared.bytes).toBeTruthy()
+    expect(cleared.changedTables).toBe(1)
+    const xml = await readDocumentXml(cleared.bytes!)
+    expect((xml.match(/<w:jc w:val="center"\/>/g) ?? []).length).toBe(2)
+    expect((xml.match(/<w:jc w:val="left"\/>/g) ?? []).length).toBe(1)
+    expect((xml.match(/<w:jc w:val="right"\/>/g) ?? []).length).toBe(2)
+    expect((xml.match(/w:fill="E8EEF7"/g) ?? []).length).toBe(2)
+    expect((xml.match(/w:fill="FEF3C7"/g) ?? []).length).toBe(1)
+    expect((xml.match(/<w:b\/>/g) ?? []).length).toBe(4)
+    const seed = await extractDocxEditorSeed(cleared.bytes!)
+    expect(seed.tables[0]!.cellStyles[0]![0]).toEqual({ align: 'left' })
+    expect(seed.tables[0]!.cellStyles[0]![1]).toEqual({
+      align: 'center',
+      bold: true,
+      shade: 'E8EEF7',
+    })
+  })
+
   it('表格索引对不上或结构非法时拒绝写回', async () => {
     const bytes = await makeTableDocx()
     const missing = await patchDocxTables(bytes, {
@@ -530,6 +633,39 @@ describe('Word 表格编辑写回', () => {
     })
     expect(outOfRangeCol.bytes).toBeNull()
     expect(outOfRangeCol.reason).toBe('table-invalid')
+    const badAlign = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows: [['a']],
+          cellStyles: [[{ align: 'justify' as never }]],
+        },
+      ],
+    })
+    expect(badAlign.bytes).toBeNull()
+    expect(badAlign.reason).toBe('table-invalid')
+    const badShade = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows: [['a']],
+          cellStyles: [[{ shade: 'red' }]],
+        },
+      ],
+    })
+    expect(badShade.bytes).toBeNull()
+    expect(badShade.reason).toBe('table-invalid')
+    const badStyleShape = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows: [['a']],
+          cellStyles: [[null, null]],
+        },
+      ],
+    })
+    expect(badStyleShape.bytes).toBeNull()
+    expect(badStyleShape.reason).toBe('table-invalid')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

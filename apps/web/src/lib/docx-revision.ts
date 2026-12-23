@@ -53,6 +53,15 @@ interface DocxPatchResult {
   changedTables?: number
 }
 
+export type DocxTableCellAlign = 'left' | 'center' | 'right'
+
+export interface DocxTableCellStyle {
+  readonly align?: DocxTableCellAlign
+  readonly bold?: boolean
+  /** 六位十六进制底纹色；null 表示清除底纹，undefined 表示不改动。 */
+  readonly shade?: string | null
+}
+
 export interface DocxEditableTable {
   /** 在 document.xml 全部顶层 `<w:tbl>` 中的顺序号。 */
   readonly sourceIndex: number
@@ -60,6 +69,8 @@ export interface DocxEditableTable {
   readonly colCount: number
   /** 按行、列排列的单元格文本；已按最大列数补齐为矩形。 */
   readonly rows: readonly (readonly string[])[]
+  /** 按行、列排列的单元格格式；无显式格式的单元格为 null。 */
+  readonly cellStyles: readonly (readonly (DocxTableCellStyle | null)[])[]
 }
 
 export interface DocxTableEdit {
@@ -70,6 +81,8 @@ export interface DocxTableEdit {
   readonly rowOrigins?: readonly (number | null)[]
   /** 每列来自原表的列号；null 表示新增列。不传时按原表顺序映射，兼容旧调用。 */
   readonly colOrigins?: readonly (number | null)[]
+  /** 按保存后的行、列位置给出的单元格格式；不传时保留原单元格已有格式。 */
+  readonly cellStyles?: readonly (readonly (DocxTableCellStyle | null | undefined)[] | undefined)[]
 }
 
 export interface DocxTablePatch {
@@ -870,18 +883,71 @@ function docxCellText(cellXml: string): string {
     .trim()
 }
 
+function docxCellAlignOf(cellXml: string): DocxTableCellAlign | undefined {
+  const paragraph = /<w:p(?:\s+[^>]*)?(?:\/>|>[\s\S]*?<\/w:p>)/.exec(cellXml)?.[0] ?? ''
+  const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(paragraph)?.[0] ?? ''
+  const value = /<w:jc\b[^>]*w:val="([^"]+)"/.exec(pPr)?.[1]?.toLowerCase()
+  if (value === 'center') return 'center'
+  if (value === 'right' || value === 'end') return 'right'
+  if (value === 'left' || value === 'start') return 'left'
+  return undefined
+}
+
+function docxCellBoldOf(cellXml: string): boolean | undefined {
+  const scrubbed = stripNestedDocxTables(cellXml)
+  const runs = scrubbed.match(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g) ?? []
+  let sawTextRun = false
+  let allBold = true
+  for (const run of runs) {
+    if (!/<w:t(?:\s[^>]*)?>/.test(run)) continue
+    sawTextRun = true
+    const rPr = /<w:rPr>[\s\S]*?<\/w:rPr>/.exec(run)?.[0] ?? ''
+    const b = /<w:b(?:\s+[^>]*)?\/>/.exec(rPr)
+    const bold = !!b && !/w:val="(?:0|false|off)"/i.test(b[0])
+    if (!bold) {
+      allBold = false
+      break
+    }
+  }
+  return sawTextRun && allBold ? true : undefined
+}
+
+function docxCellShadeOf(cellXml: string): string | undefined {
+  const tcPr = /<w:tcPr>[\s\S]*?<\/w:tcPr>/.exec(cellXml)?.[0] ?? cellXml
+  const shd = /<w:shd\b[^>]*\/>/.exec(tcPr)?.[0] ?? ''
+  const fill = /w:fill="([0-9A-Fa-f]{6})"/.exec(shd)?.[1]?.toUpperCase()
+  if (!fill || fill === 'FFFFFF') return undefined
+  return fill
+}
+
+function docxCellStyleOf(cellXml: string): DocxTableCellStyle | null {
+  const style: { align?: DocxTableCellAlign; bold?: boolean; shade?: string } = {}
+  const align = docxCellAlignOf(cellXml)
+  const bold = docxCellBoldOf(cellXml)
+  const shade = docxCellShadeOf(cellXml)
+  if (align) style.align = align
+  if (bold) style.bold = bold
+  if (shade) style.shade = shade
+  return Object.keys(style).length > 0 ? style : null
+}
+
 function extractDocxTables(xml: string): DocxEditableTable[] {
   const tables: DocxEditableTable[] = []
   for (const table of parseDocxTableNodes(xml)) {
     if (table.rows.length === 0) continue
     const rawRows = table.rows.map((row) => row.cells.map((cell) => docxCellText(cell.xml)))
+    const rawStyles = table.rows.map((row) => row.cells.map((cell) => docxCellStyleOf(cell.xml)))
     const colCount = Math.max(1, ...rawRows.map((row) => row.length))
     const rows = rawRows.map((row) => Array.from({ length: colCount }, (_, col) => row[col] ?? ''))
+    const cellStyles = rawStyles.map((row) =>
+      Array.from({ length: colCount }, (_, col) => row[col] ?? null),
+    )
     tables.push({
       sourceIndex: tables.length,
       rowCount: rows.length,
       colCount,
       rows,
+      cellStyles,
     })
   }
   return tables
@@ -912,10 +978,63 @@ function setDocxCellText(cellXml: string, text: string): string {
   return `${open}${tcPr}${paragraph}</w:tc>`
 }
 
-function updateDocxTableGrid(
-  prefix: string,
-  colOrigins: readonly (number | null)[],
-): string {
+function setDocxParagraphAlign(paragraphXml: string, align: DocxTableCellAlign): string {
+  if (/^<w:p(?:\s+[^>]*)?\/>$/.test(paragraphXml)) {
+    const open = paragraphXml.replace(/\/>$/, '>')
+    return `${open}<w:pPr><w:jc w:val="${align}"/></w:pPr></w:p>`
+  }
+  const openMatch = /^<w:p(?:\s+[^>]*)?>/.exec(paragraphXml)
+  if (!openMatch) return paragraphXml
+  const pPrMatch = /<w:pPr>([\s\S]*?)<\/w:pPr>/.exec(paragraphXml)
+  const inner = pPrMatch ? removeWordTag(pPrMatch[1]!, 'jc') : ''
+  const nextPPr = `<w:pPr>${inner}<w:jc w:val="${align}"/></w:pPr>`
+  if (pPrMatch) return paragraphXml.replace(pPrMatch[0], nextPPr)
+  return `${openMatch[0]}${nextPPr}${paragraphXml.slice(openMatch[0].length)}`
+}
+
+function applyDocxCellBold(cellXml: string, bold: boolean): string {
+  return cellXml.replace(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g, (run) => {
+    const rPrMatch = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)
+    if (rPrMatch) {
+      const nextRPr = applyMark(rPrMatch[1]!, 'b', bold)
+      const nextXml = nextRPr ? `<w:rPr>${nextRPr}</w:rPr>` : ''
+      return run.replace(rPrMatch[0], nextXml)
+    }
+    if (!bold) return run
+    const openMatch = /^<w:r(?:\s+[^>]*)?>/.exec(run)
+    if (!openMatch) return run
+    return `${openMatch[0]}<w:rPr><w:b/></w:rPr>${run.slice(openMatch[0].length)}`
+  })
+}
+
+function applyDocxCellShade(cellXml: string, shade: string | null): string {
+  const openMatch = /^<w:tc(?:\s+[^>]*)?>/.exec(cellXml)
+  if (!openMatch) return cellXml
+  const tcPrMatch = /<w:tcPr>([\s\S]*?)<\/w:tcPr>/.exec(cellXml)
+  const base = tcPrMatch ? removeWordTag(tcPrMatch[1]!, 'shd') : ''
+  const nextInner =
+    shade === null
+      ? base
+      : `${base}<w:shd w:val="clear" w:color="auto" w:fill="${shade.toUpperCase()}"/>`
+  const nextPr = nextInner ? `<w:tcPr>${nextInner}</w:tcPr>` : ''
+  if (tcPrMatch) return cellXml.replace(tcPrMatch[0], nextPr)
+  if (!nextPr) return cellXml
+  return `${openMatch[0]}${nextPr}${cellXml.slice(openMatch[0].length)}`
+}
+
+function applyDocxCellStyle(cellXml: string, style: DocxTableCellStyle): string {
+  let next = cellXml
+  if (style.align) {
+    next = next.replace(/<w:p(?:\s+[^>]*)?(?:\/>|>[\s\S]*?<\/w:p>)/g, (paragraph) =>
+      setDocxParagraphAlign(paragraph, style.align!),
+    )
+  }
+  if (style.bold !== undefined) next = applyDocxCellBold(next, style.bold)
+  if (style.shade !== undefined) next = applyDocxCellShade(next, style.shade)
+  return next
+}
+
+function updateDocxTableGrid(prefix: string, colOrigins: readonly (number | null)[]): string {
   const gridMatch = /<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/.exec(prefix)
   if (!gridMatch) return prefix
   const current: string[] = gridMatch[1]!.match(/<w:gridCol\b[^>]*\/>/g) ?? []
@@ -995,6 +1114,7 @@ function transformDocxTableXml(
   targetRows: readonly (readonly string[])[],
   rowOriginsInput?: readonly (number | null)[],
   colOriginsInput?: readonly (number | null)[],
+  cellStyles?: readonly (readonly (DocxTableCellStyle | null | undefined)[] | undefined)[],
 ): string | null {
   const openMatch = /^<w:tbl(?:\s[^>]*)?>/.exec(tableXml)
   const closeIndex = tableXml.lastIndexOf('</w:tbl>')
@@ -1013,13 +1133,12 @@ function transformDocxTableXml(
     Array.from({ length: targetRowCount }, (_, index) => (index < nodes.length ? index : null))
   const colOrigins =
     colOriginsInput ??
-    Array.from({ length: targetCols }, (_, index) =>
-      index < originalMaxCols ? index : null,
-    )
+    Array.from({ length: targetCols }, (_, index) => (index < originalMaxCols ? index : null))
   if (rowOrigins.length !== targetRowCount || colOrigins.length !== targetCols) return null
   if (
     rowOrigins.some(
-      (origin) => origin !== null && (!Number.isInteger(origin) || origin < 0 || origin >= nodes.length),
+      (origin) =>
+        origin !== null && (!Number.isInteger(origin) || origin < 0 || origin >= nodes.length),
     )
   ) {
     return null
@@ -1056,18 +1175,18 @@ function transformDocxTableXml(
       for (let col = 0; col < targetCols; col += 1) {
         const colOrigin = colOrigins[col]!
         const targetText = targetRow[col] ?? ''
+        const style = cellStyles?.[rowIndex]?.[col] ?? null
+        let nextCell: string
         if (colOrigin !== null && colOrigin < row.cells.length) {
           const cell = row.cells[colOrigin]!
-          const nextCell =
-            targetText === docxCellText(cell.xml)
-              ? cell.xml
-              : setDocxCellText(cell.xml, targetText)
-          cells.push(nextCell)
+          nextCell =
+            targetText === docxCellText(cell.xml) ? cell.xml : setDocxCellText(cell.xml, targetText)
         } else {
           const templateXml = templateCellXmlForColumn(row.cells, colOrigins, col)
           if (!templateXml) return null
-          cells.push(setDocxCellText(templateXml, targetText))
+          nextCell = setDocxCellText(templateXml, targetText)
         }
+        cells.push(style ? applyDocxCellStyle(nextCell, style) : nextCell)
       }
       rebuiltRows.push(`${rowPrefix}${cells.join('')}${rowSuffix}`)
       continue
@@ -1083,7 +1202,9 @@ function transformDocxTableXml(
     for (let col = 0; col < targetCols; col += 1) {
       const templateXml = templateCellXmlForColumn(templateRow.cells, colOrigins, col)
       if (!templateXml) return null
-      cells.push(setDocxCellText(templateXml, targetRow[col] ?? ''))
+      const style = cellStyles?.[rowIndex]?.[col] ?? null
+      const nextCell = setDocxCellText(templateXml, targetRow[col] ?? '')
+      cells.push(style ? applyDocxCellStyle(nextCell, style) : nextCell)
     }
     rebuiltRows.push(`${rowPrefix}${cells.join('')}${rowSuffix}`)
   }
@@ -1103,6 +1224,40 @@ function validTableOrigins(
     (origin) =>
       origin === null || (typeof origin === 'number' && Number.isInteger(origin) && origin >= 0),
   )
+}
+
+function validTableCellStyles(
+  styles: readonly (readonly (DocxTableCellStyle | null | undefined)[] | undefined)[] | undefined,
+  rowCount: number,
+  colCount: number,
+): boolean {
+  if (styles === undefined) return true
+  if (!Array.isArray(styles) || styles.length !== rowCount) return false
+  return styles.every((row) => {
+    if (row === undefined) return true
+    if (!Array.isArray(row) || row.length !== colCount) return false
+    return row.every((style) => {
+      if (style === null || style === undefined) return true
+      if (typeof style !== 'object' || Array.isArray(style)) return false
+      if (
+        style.align !== undefined &&
+        style.align !== 'left' &&
+        style.align !== 'center' &&
+        style.align !== 'right'
+      ) {
+        return false
+      }
+      if (style.bold !== undefined && typeof style.bold !== 'boolean') return false
+      if (
+        style.shade !== undefined &&
+        style.shade !== null &&
+        (typeof style.shade !== 'string' || !/^[0-9A-Fa-f]{6}$/.test(style.shade))
+      ) {
+        return false
+      }
+      return true
+    })
+  })
 }
 
 /** 仅改写 Word 文档中的表格（单元格内容与任意位置行/列增删），其他正文结构原样保留。 */
@@ -1152,7 +1307,13 @@ export async function patchDocxTables(
     ) {
       return { bytes: null, reason: 'table-invalid' }
     }
-    if (!validTableOrigins(edit.rowOrigins, rows.length) || !validTableOrigins(edit.colOrigins, cols)) {
+    if (
+      !validTableOrigins(edit.rowOrigins, rows.length) ||
+      !validTableOrigins(edit.colOrigins, cols)
+    ) {
+      return { bytes: null, reason: 'table-invalid' }
+    }
+    if (!validTableCellStyles(edit.cellStyles, rows.length, cols)) {
       return { bytes: null, reason: 'table-invalid' }
     }
   }
@@ -1168,6 +1329,7 @@ export async function patchDocxTables(
       edit.rows,
       edit.rowOrigins,
       edit.colOrigins,
+      edit.cellStyles,
     )
     if (nextTable === null) return { bytes: null, reason: 'table-invalid' }
     if (nextTable === tableXml) continue

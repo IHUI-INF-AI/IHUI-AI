@@ -21,10 +21,21 @@ import {
   type DocxImageSizeEdit,
   type DocxNewImage,
   type DocxPatchReason,
+  type DocxTableCellAlign,
+  type DocxTableCellStyle,
   type DocxTablePatch,
 } from '@/lib/docx-revision'
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+const TABLE_SHADE_OPTIONS = [
+  { value: '', label: '无底纹' },
+  { value: 'E8EEF7', label: '浅蓝' },
+  { value: 'DCFCE7', label: '浅绿' },
+  { value: 'FEF3C7', label: '浅黄' },
+  { value: 'FEE2E2', label: '浅红' },
+  { value: 'F3F4F6', label: '浅灰' },
+] as const
 
 /** WPS 式字数统计：中文按字、英文与数字按词计。 */
 function countWords(html: string): { words: number; chars: number } {
@@ -101,10 +112,63 @@ function sameTableRows(
   )
 }
 
+function cloneTableCellStyle(
+  style: DocxTableCellStyle | null | undefined,
+): DocxTableCellStyle | null {
+  if (!style) return null
+  const next: { align?: DocxTableCellAlign; bold?: boolean; shade?: string | null } = {}
+  if (style.align !== undefined) next.align = style.align
+  if (style.bold !== undefined) next.bold = style.bold
+  if (style.shade !== undefined) next.shade = style.shade
+  return Object.keys(next).length > 0 ? next : null
+}
+
+function normalizeTableCellStyle(style: {
+  align?: DocxTableCellAlign
+  bold?: boolean
+  shade?: string | null
+}): DocxTableCellStyle | null {
+  const next: { align?: DocxTableCellAlign; bold?: boolean; shade?: string | null } = {}
+  if (style.align !== undefined) next.align = style.align
+  if (style.bold !== undefined) next.bold = style.bold
+  if (style.shade !== undefined) next.shade = style.shade
+  return Object.keys(next).length > 0 ? next : null
+}
+
+function cloneTableCellStyles(
+  styles: readonly (readonly (DocxTableCellStyle | null | undefined)[])[],
+): (DocxTableCellStyle | null)[][] {
+  return styles.map((row) => row.map((style) => cloneTableCellStyle(style)))
+}
+
+function sameTableCellStyle(
+  left: DocxTableCellStyle | null | undefined,
+  right: DocxTableCellStyle | null | undefined,
+): boolean {
+  return (
+    (left?.align ?? undefined) === (right?.align ?? undefined) &&
+    (left?.bold ?? undefined) === (right?.bold ?? undefined) &&
+    (left?.shade ?? undefined) === (right?.shade ?? undefined)
+  )
+}
+
+function sameTableCellStyles(
+  left: readonly (readonly (DocxTableCellStyle | null | undefined)[])[],
+  right: readonly (readonly (DocxTableCellStyle | null | undefined)[])[],
+): boolean {
+  if (left.length !== right.length) return false
+  return left.every(
+    (row, index) =>
+      row.length === right[index]!.length &&
+      row.every((style, col) => sameTableCellStyle(style, right[index]![col])),
+  )
+}
+
 interface UiTableDraft {
   rows: string[][]
   rowOrigins: (number | null)[]
   colOrigins: (number | null)[]
+  cellStyles: (DocxTableCellStyle | null)[][]
 }
 
 function initialTableDraft(table: DocxEditableTable): UiTableDraft {
@@ -112,6 +176,11 @@ function initialTableDraft(table: DocxEditableTable): UiTableDraft {
     rows: table.rows.map((row) => [...row]),
     rowOrigins: table.rows.map((_, index) => index),
     colOrigins: Array.from({ length: table.colCount }, (_, index) => index),
+    cellStyles: Array.from({ length: table.rowCount }, (_, row) =>
+      Array.from({ length: table.colCount }, (_, col) =>
+        cloneTableCellStyle(table.cellStyles[row]?.[col]),
+      ),
+    ),
   }
 }
 
@@ -135,6 +204,11 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   const [images, setImages] = React.useState<UiDocImage[]>([])
   const [tables, setTables] = React.useState<readonly DocxEditableTable[]>([])
   const [tableDrafts, setTableDrafts] = React.useState<Record<number, UiTableDraft>>({})
+  const [activeTableCell, setActiveTableCell] = React.useState<{
+    tableIndex: number
+    rowIndex: number
+    colIndex: number
+  } | null>(null)
   const [originalImageSources, setOriginalImageSources] = React.useState<number[]>([])
   const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
   const [imageSizeDrafts, setImageSizeDrafts] = React.useState<
@@ -157,6 +231,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     setImages([])
     setTables([])
     setTableDrafts({})
+    setActiveTableCell(null)
     setOriginalImageSources([])
     setImageDrafts({})
     setImageSizeDrafts({})
@@ -320,6 +395,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           rows: draft.rows.map((row) => [...row]),
           rowOrigins: [...draft.rowOrigins],
           colOrigins: [...draft.colOrigins],
+          cellStyles: cloneTableCellStyles(draft.cellStyles),
         }
       : initialTableDraft(table)
   }
@@ -335,6 +411,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             rows: existing.rows.map((row) => [...row]),
             rowOrigins: [...existing.rowOrigins],
             colOrigins: [...existing.colOrigins],
+            cellStyles: cloneTableCellStyles(existing.cellStyles),
           }
         : initialTableDraft(table)
       return { ...prev, [table.sourceIndex]: updater(base) }
@@ -343,7 +420,15 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
 
   const tableRowsOf = (table: DocxEditableTable): string[][] => tableDraftOf(table).rows
 
+  const tableCellStylesOf = (table: DocxEditableTable): (DocxTableCellStyle | null)[][] =>
+    tableDraftOf(table).cellStyles
+
+  const clearActiveCellOfTable = (table: DocxEditableTable) => {
+    setActiveTableCell((prev) => (prev && prev.tableIndex === table.sourceIndex ? null : prev))
+  }
+
   const resetTable = (table: DocxEditableTable) => {
+    clearActiveCellOfTable(table)
     setTableDrafts((prev) => {
       if (!(table.sourceIndex in prev)) return prev
       const next = { ...prev }
@@ -366,30 +451,112 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }))
   }
 
+  const updateTableCellStyle = (
+    table: DocxEditableTable,
+    rowIndex: number,
+    colIndex: number,
+    updater: (style: DocxTableCellStyle | null) => DocxTableCellStyle | null,
+  ) => {
+    updateTableDraft(table, (draft) => ({
+      ...draft,
+      cellStyles: draft.cellStyles.map((row, r) =>
+        r === rowIndex
+          ? row.map((style, c) => (c === colIndex ? updater(cloneTableCellStyle(style)) : style))
+          : row,
+      ),
+    }))
+  }
+
+  const setTableCellAlign = (
+    table: DocxEditableTable,
+    rowIndex: number,
+    colIndex: number,
+    align: DocxTableCellAlign,
+  ) => {
+    updateTableCellStyle(table, rowIndex, colIndex, (style) =>
+      normalizeTableCellStyle({ ...(style ?? {}), align }),
+    )
+  }
+
+  const toggleTableCellBold = (table: DocxEditableTable, rowIndex: number, colIndex: number) => {
+    updateTableCellStyle(table, rowIndex, colIndex, (style) =>
+      normalizeTableCellStyle({ ...(style ?? {}), bold: style?.bold !== true }),
+    )
+  }
+
+  const setTableCellShade = (
+    table: DocxEditableTable,
+    rowIndex: number,
+    colIndex: number,
+    shade: string,
+  ) => {
+    updateTableCellStyle(table, rowIndex, colIndex, (style) => {
+      if (!shade) {
+        if (!style?.shade) return style
+        return normalizeTableCellStyle({ ...style, shade: null })
+      }
+      return normalizeTableCellStyle({ ...(style ?? {}), shade })
+    })
+  }
+
   const insertTableRowAt = (table: DocxEditableTable, insertIndex: number) => {
+    clearActiveCellOfTable(table)
     updateTableDraft(table, (draft) => {
       if (draft.rows.length >= 200) return draft
       const colCount = draft.rows[0]?.length ?? 0
+      const index = Math.max(0, Math.min(insertIndex, draft.rows.length))
       const rows = [...draft.rows]
       rows.splice(
-        Math.max(0, Math.min(insertIndex, rows.length)),
+        index,
         0,
         Array.from({ length: colCount }, () => ''),
       )
       const rowOrigins = [...draft.rowOrigins]
-      rowOrigins.splice(Math.max(0, Math.min(insertIndex, rowOrigins.length)), 0, null)
-      return { ...draft, rows, rowOrigins }
+      rowOrigins.splice(index, 0, null)
+      let templateNewIndex = -1
+      for (
+        let distance = 1;
+        index - distance >= 0 || index + distance < rowOrigins.length;
+        distance += 1
+      ) {
+        const after = index + distance
+        if (after < rowOrigins.length && rowOrigins[after] !== null) {
+          templateNewIndex = after
+          break
+        }
+        const before = index - distance
+        if (before >= 0 && rowOrigins[before] !== null) {
+          templateNewIndex = before
+          break
+        }
+      }
+      const oldTemplateIndex = templateNewIndex > index ? templateNewIndex - 1 : templateNewIndex
+      const templateStyles = oldTemplateIndex >= 0 ? draft.cellStyles[oldTemplateIndex] : undefined
+      const newStyles = templateStyles
+        ? templateStyles.map((style) => cloneTableCellStyle(style))
+        : Array.from({ length: colCount }, () => null)
+      const cellStyles = [...draft.cellStyles]
+      cellStyles.splice(index, 0, newStyles)
+      return { ...draft, rows, rowOrigins, cellStyles }
     })
   }
 
   const addTableRow = (table: DocxEditableTable) => {
+    clearActiveCellOfTable(table)
     updateTableDraft(table, (draft) => {
       if (draft.rows.length >= 200) return draft
       const colCount = draft.rows[0]?.length ?? 0
+      const lastStyles = draft.cellStyles[draft.cellStyles.length - 1]
       return {
         ...draft,
         rows: [...draft.rows, Array.from({ length: colCount }, () => '')],
         rowOrigins: [...draft.rowOrigins, null],
+        cellStyles: [
+          ...draft.cellStyles,
+          lastStyles
+            ? lastStyles.map((style) => cloneTableCellStyle(style))
+            : Array.from({ length: colCount }, () => null),
+        ],
       }
     })
   }
@@ -403,28 +570,33 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   }
 
   const removeTableRow = (table: DocxEditableTable) => {
+    clearActiveCellOfTable(table)
     updateTableDraft(table, (draft) => {
       if (draft.rows.length <= 1) return draft
       return {
         ...draft,
         rows: draft.rows.slice(0, -1),
         rowOrigins: draft.rowOrigins.slice(0, -1),
+        cellStyles: draft.cellStyles.slice(0, -1),
       }
     })
   }
 
   const removeTableRowAt = (table: DocxEditableTable, rowIndex: number) => {
+    clearActiveCellOfTable(table)
     updateTableDraft(table, (draft) => {
       if (draft.rows.length <= 1) return draft
       return {
         ...draft,
         rows: draft.rows.filter((_, index) => index !== rowIndex),
         rowOrigins: draft.rowOrigins.filter((_, index) => index !== rowIndex),
+        cellStyles: draft.cellStyles.filter((_, index) => index !== rowIndex),
       }
     })
   }
 
   const insertTableColumnAt = (table: DocxEditableTable, insertIndex: number) => {
+    clearActiveCellOfTable(table)
     updateTableDraft(table, (draft) => {
       const colCount = draft.rows[0]?.length ?? 0
       if (colCount >= 100) return draft
@@ -436,11 +608,36 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       })
       const colOrigins = [...draft.colOrigins]
       colOrigins.splice(index, 0, null)
-      return { ...draft, rows, colOrigins }
+      let templateNewCol = -1
+      for (
+        let distance = 1;
+        index - distance >= 0 || index + distance < colOrigins.length;
+        distance += 1
+      ) {
+        const before = index - distance
+        if (before >= 0 && colOrigins[before] !== null) {
+          templateNewCol = before
+          break
+        }
+        const after = index + distance
+        if (after < colOrigins.length && colOrigins[after] !== null) {
+          templateNewCol = after
+          break
+        }
+      }
+      const oldTemplateCol = templateNewCol > index ? templateNewCol - 1 : templateNewCol
+      const cellStyles = draft.cellStyles.map((rowStyles) => {
+        const nextStyles = [...rowStyles]
+        const templateStyle = oldTemplateCol >= 0 ? rowStyles[oldTemplateCol] : null
+        nextStyles.splice(index, 0, cloneTableCellStyle(templateStyle))
+        return nextStyles
+      })
+      return { ...draft, rows, colOrigins, cellStyles }
     })
   }
 
   const addTableColumn = (table: DocxEditableTable) => {
+    clearActiveCellOfTable(table)
     updateTableDraft(table, (draft) => {
       const colCount = draft.rows[0]?.length ?? 0
       if (colCount >= 100) return draft
@@ -448,6 +645,10 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         ...draft,
         rows: draft.rows.map((row) => [...row, '']),
         colOrigins: [...draft.colOrigins, null],
+        cellStyles: draft.cellStyles.map((rowStyles) => [
+          ...rowStyles,
+          cloneTableCellStyle(rowStyles[rowStyles.length - 1]),
+        ]),
       }
     })
   }
@@ -461,6 +662,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   }
 
   const removeTableColumn = (table: DocxEditableTable) => {
+    clearActiveCellOfTable(table)
     updateTableDraft(table, (draft) => {
       const colCount = draft.rows[0]?.length ?? 0
       if (colCount <= 1) return draft
@@ -468,11 +670,13 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         ...draft,
         rows: draft.rows.map((row) => row.slice(0, -1)),
         colOrigins: draft.colOrigins.slice(0, -1),
+        cellStyles: draft.cellStyles.map((rowStyles) => rowStyles.slice(0, -1)),
       }
     })
   }
 
   const removeTableColumnAt = (table: DocxEditableTable, colIndex: number) => {
+    clearActiveCellOfTable(table)
     updateTableDraft(table, (draft) => {
       const colCount = draft.rows[0]?.length ?? 0
       if (colCount <= 1) return draft
@@ -480,6 +684,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         ...draft,
         rows: draft.rows.map((row) => row.filter((_, index) => index !== colIndex)),
         colOrigins: draft.colOrigins.filter((_, index) => index !== colIndex),
+        cellStyles: draft.cellStyles.map((rowStyles) =>
+          rowStyles.filter((_, index) => index !== colIndex),
+        ),
       }
     })
   }
@@ -493,7 +700,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         return (
           !sameTableRows(draft.rows, table.rows) ||
           !sameTableOrigins(draft.rowOrigins, initial.rowOrigins) ||
-          !sameTableOrigins(draft.colOrigins, initial.colOrigins)
+          !sameTableOrigins(draft.colOrigins, initial.colOrigins) ||
+          !sameTableCellStyles(draft.cellStyles, initial.cellStyles)
         )
       }),
     [tableDrafts, tables],
@@ -557,6 +765,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   rows: draft.rows,
                   rowOrigins: draft.rowOrigins,
                   colOrigins: draft.colOrigins,
+                  cellStyles: draft.cellStyles,
                 }
               }),
             }
@@ -595,7 +804,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           <span className="font-medium text-foreground">编辑文档</span>
           <span className="mx-1.5">·</span>
           <span>
-            支持字体、字号、文字颜色、背景高亮、标题、加粗、斜体、下划线、删除线、列表、引用、对齐、行距、段前段后间距、首行缩进、图片插入/替换/删除/尺寸调整、表格单元格编辑与任意位置增删行列、撤销重做；保存后导出为
+            支持字体、字号、文字颜色、背景高亮、标题、加粗、斜体、下划线、删除线、列表、引用、对齐、行距、段前段后间距、首行缩进、图片插入/替换/删除/尺寸调整、表格单元格编辑与对齐/加粗/底纹设置、任意位置增删行列、撤销重做；保存后导出为
             Word 编辑稿，原文件不被覆盖。
           </span>
           <span className="ml-2 tabular-nums text-foreground" data-testid="doc-edit-word-count">
@@ -654,15 +863,29 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                     ) : null}
                   </div>
                   <span className="text-size-badge text-muted-foreground">
-                    可编辑单元格内容，按行、列位置插入或删除
+                    可编辑内容与对齐、加粗、底纹，按行、列位置增删
                   </span>
                 </div>
                 <div className="space-y-3">
                   {tables.map((table, tableIndex) => {
                     const rows = tableRowsOf(table)
+                    const cellStyles = tableCellStylesOf(table)
                     const rowCount = rows.length
                     const colCount = rows[0]?.length ?? 0
                     const modified = modifiedTables.includes(table)
+                    const activeHere = activeTableCell?.tableIndex === table.sourceIndex
+                    const activeStyle = activeHere
+                      ? (cellStyles[activeTableCell.rowIndex]?.[activeTableCell.colIndex] ?? null)
+                      : null
+                    const activeShade = activeStyle?.shade ?? ''
+                    const shadeOptions: readonly { value: string; label: string }[] =
+                      activeShade &&
+                      !TABLE_SHADE_OPTIONS.some((option) => option.value === activeShade)
+                        ? [
+                            ...TABLE_SHADE_OPTIONS,
+                            { value: activeShade, label: `自定义 ${activeShade}` },
+                          ]
+                        : TABLE_SHADE_OPTIONS
                     return (
                       <div
                         key={table.sourceIndex}
@@ -738,6 +961,96 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                             </Button>
                           </div>
                         </div>
+                        <div
+                          className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/20 px-2 py-1.5 text-size-badge"
+                          data-testid={`doc-edit-table-style-bar-${table.sourceIndex}`}
+                        >
+                          {activeHere && activeTableCell ? (
+                            <>
+                              <span className="shrink-0 text-muted-foreground">
+                                已选第 {activeTableCell.rowIndex + 1} 行第{' '}
+                                {activeTableCell.colIndex + 1} 列
+                              </span>
+                              <span className="flex items-center gap-0.5">
+                                {(['left', 'center', 'right'] as const).map((align) => {
+                                  const active = activeStyle?.align === align
+                                  return (
+                                    <button
+                                      key={align}
+                                      type="button"
+                                      onClick={() =>
+                                        setTableCellAlign(
+                                          table,
+                                          activeTableCell.rowIndex,
+                                          activeTableCell.colIndex,
+                                          align,
+                                        )
+                                      }
+                                      aria-pressed={active}
+                                      data-testid={`doc-edit-table-cell-align-${align}-${table.sourceIndex}`}
+                                      className={
+                                        active
+                                          ? 'rounded bg-primary/10 px-1.5 py-0.5 font-medium text-foreground'
+                                          : 'rounded px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
+                                      }
+                                    >
+                                      {align === 'left'
+                                        ? '左对齐'
+                                        : align === 'center'
+                                          ? '居中'
+                                          : '右对齐'}
+                                    </button>
+                                  )
+                                })}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleTableCellBold(
+                                    table,
+                                    activeTableCell.rowIndex,
+                                    activeTableCell.colIndex,
+                                  )
+                                }
+                                aria-pressed={activeStyle?.bold === true}
+                                data-testid={`doc-edit-table-cell-bold-${table.sourceIndex}`}
+                                className={
+                                  activeStyle?.bold === true
+                                    ? 'rounded bg-primary/10 px-1.5 py-0.5 font-semibold text-foreground'
+                                    : 'rounded px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
+                                }
+                              >
+                                加粗
+                              </button>
+                              <label className="flex items-center gap-1 text-muted-foreground">
+                                底纹
+                                <select
+                                  value={activeShade}
+                                  onChange={(event) =>
+                                    setTableCellShade(
+                                      table,
+                                      activeTableCell.rowIndex,
+                                      activeTableCell.colIndex,
+                                      event.target.value,
+                                    )
+                                  }
+                                  data-testid={`doc-edit-table-cell-shade-${table.sourceIndex}`}
+                                  className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                >
+                                  {shadeOptions.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            </>
+                          ) : (
+                            <span className="text-muted-foreground">
+                              点击单元格后，可设置对齐、加粗与底纹
+                            </span>
+                          )}
+                        </div>
                         <div className="overflow-x-auto">
                           <table className="w-full border-collapse text-label">
                             <thead>
@@ -750,9 +1063,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                     <div className="flex items-center justify-center gap-1 whitespace-nowrap">
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          insertTableColumn(table, colIndex, 'left')
-                                        }
+                                        onClick={() => insertTableColumn(table, colIndex, 'left')}
                                         disabled={colCount >= 100}
                                         aria-label={`在第 ${colIndex + 1} 列左侧插入列`}
                                         title={`在第 ${colIndex + 1} 列左侧插入列`}
@@ -763,9 +1074,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          insertTableColumn(table, colIndex, 'right')
-                                        }
+                                        onClick={() => insertTableColumn(table, colIndex, 'right')}
                                         disabled={colCount >= 100}
                                         aria-label={`在第 ${colIndex + 1} 列右侧插入列`}
                                         title={`在第 ${colIndex + 1} 列右侧插入列`}
@@ -776,9 +1085,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          removeTableColumnAt(table, colIndex)
-                                        }
+                                        onClick={() => removeTableColumnAt(table, colIndex)}
                                         disabled={colCount <= 1}
                                         aria-label={`删除第 ${colIndex + 1} 列`}
                                         title={`删除第 ${colIndex + 1} 列`}
@@ -798,35 +1105,59 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                             <tbody>
                               {rows.map((row, rowIndex) => (
                                 <tr key={rowIndex}>
-                                  {row.map((cell, colIndex) => (
-                                    <td
-                                      key={colIndex}
-                                      className="border border-border p-0 align-top"
-                                    >
-                                      <textarea
-                                        value={cell}
-                                        rows={1}
-                                        onChange={(event) =>
-                                          updateTableCell(
-                                            table,
-                                            rowIndex,
-                                            colIndex,
-                                            event.target.value,
-                                          )
+                                  {row.map((cell, colIndex) => {
+                                    const cellStyle = cellStyles[rowIndex]?.[colIndex] ?? null
+                                    return (
+                                      <td
+                                        key={colIndex}
+                                        className="border border-border p-0 align-top"
+                                        style={
+                                          cellStyle?.shade
+                                            ? { backgroundColor: `#${cellStyle.shade}` }
+                                            : undefined
                                         }
-                                        aria-label={`表格 ${tableIndex + 1} 第 ${rowIndex + 1} 行第 ${colIndex + 1} 列`}
-                                        data-testid={`doc-edit-table-cell-${table.sourceIndex}-${rowIndex}-${colIndex}`}
-                                        className="block min-h-8 w-full min-w-[96px] resize-y bg-transparent px-2 py-1 text-label text-foreground outline-none focus:bg-muted/40"
-                                      />
-                                    </td>
-                                  ))}
+                                      >
+                                        <textarea
+                                          value={cell}
+                                          rows={1}
+                                          onFocus={() =>
+                                            setActiveTableCell({
+                                              tableIndex: table.sourceIndex,
+                                              rowIndex,
+                                              colIndex,
+                                            })
+                                          }
+                                          onClick={() =>
+                                            setActiveTableCell({
+                                              tableIndex: table.sourceIndex,
+                                              rowIndex,
+                                              colIndex,
+                                            })
+                                          }
+                                          onChange={(event) =>
+                                            updateTableCell(
+                                              table,
+                                              rowIndex,
+                                              colIndex,
+                                              event.target.value,
+                                            )
+                                          }
+                                          aria-label={`表格 ${tableIndex + 1} 第 ${rowIndex + 1} 行第 ${colIndex + 1} 列`}
+                                          data-testid={`doc-edit-table-cell-${table.sourceIndex}-${rowIndex}-${colIndex}`}
+                                          style={{
+                                            textAlign: cellStyle?.align ?? undefined,
+                                            fontWeight: cellStyle?.bold ? 700 : undefined,
+                                          }}
+                                          className="block min-h-8 w-full min-w-[96px] resize-y bg-transparent px-2 py-1 text-label text-foreground outline-none focus:bg-muted/40"
+                                        />
+                                      </td>
+                                    )
+                                  })}
                                   <td className="border border-border bg-muted/20 p-1 align-middle">
                                     <div className="flex items-center gap-1 whitespace-nowrap">
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          insertTableRow(table, rowIndex, 'above')
-                                        }
+                                        onClick={() => insertTableRow(table, rowIndex, 'above')}
                                         disabled={rowCount >= 200}
                                         aria-label={`在第 ${rowIndex + 1} 行上方插入行`}
                                         title={`在第 ${rowIndex + 1} 行上方插入行`}
@@ -837,9 +1168,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          insertTableRow(table, rowIndex, 'below')
-                                        }
+                                        onClick={() => insertTableRow(table, rowIndex, 'below')}
                                         disabled={rowCount >= 200}
                                         aria-label={`在第 ${rowIndex + 1} 行下方插入行`}
                                         title={`在第 ${rowIndex + 1} 行下方插入行`}
@@ -850,9 +1179,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          removeTableRowAt(table, rowIndex)
-                                        }
+                                        onClick={() => removeTableRowAt(table, rowIndex)}
                                         disabled={rowCount <= 1}
                                         aria-label={`删除第 ${rowIndex + 1} 行`}
                                         title={`删除第 ${rowIndex + 1} 行`}
