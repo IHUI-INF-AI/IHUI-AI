@@ -55,7 +55,17 @@ describe('API 静态素材地址单一出口', () => {
       resolveWebAssetUrl('/images/content-covers/ai-01.jpg'),
     )
     expect(resolveContentCoverUrl('/images/content-covers/ai-01.jpg')).not.toContain('/api/')
+    // 智能体头像 / 品牌 Logo 等静态资源同样位于 Web 站点根目录
+    expect(resolveContentCoverUrl('/agents/agent/example.webp')).toBe(
+      resolveWebAssetUrl('/agents/agent/example.webp'),
+    )
+    expect(resolveContentCoverUrl('/brands/openai.svg')).toBe(
+      resolveWebAssetUrl('/brands/openai.svg'),
+    )
     expect(resolveContentCoverUrl('/uploads/a.webp')).toBe(resolveApiAssetUrl('/uploads/a.webp'))
+    expect(resolveContentCoverUrl('/api/files/a.webp')).toBe(
+      resolveApiAssetUrl('/api/files/a.webp'),
+    )
     expect(resolveContentCoverUrl('https://cdn.example.com/a.jpg')).toBe(
       'https://cdn.example.com/a.jpg',
     )
