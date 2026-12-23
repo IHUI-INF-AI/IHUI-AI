@@ -60,7 +60,7 @@ describe('侧边栏简洁模式:可见项计量', () => {
     expect(simplified).toBe(14)
   })
 
-  it('AI 域清单四档全隐藏后收掉 28 项(收敛没让档位判据失效)', () => {
+  it('AI 域清单四档全隐藏后收掉 27 项(收敛没让档位判据失效)', () => {
     // 30 = 网关后台 5(/models 的 relayOps 子项:channels/trajectory/prompts/eval + available-channels;
     //        2026-12-07 十二个假数据页 308 到真实现后,原本 14 枚 relayOps 子项只剩这 5 枚)
     //      + 高级 AI 工具 16(15 子项 + 父项 /memory,含 2026-12-03 新增 /forge)
@@ -83,11 +83,11 @@ describe('侧边栏简洁模式:可见项计量', () => {
     const simplified = flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length
     // 〔2026-12-23〕/personas 收口管理员可见,普通用户 role 过滤后 54→53;
     // 〔2026-12-23 页面治理〕摘除旧 /agent-canvas(experimental 档)→ 52。
-    expect(full).toBe(52)
+    expect(full).toBe(54)
     // 〔2026-12-23〕/personas 先被 role 过滤,不再计入档位差集:29→28;
     // 〔2026-12-23 页面治理〕摘除旧 /agent-canvas → 27。
     expect(full - simplified).toBe(27)
-    expect(simplified).toBe(25)
+    expect(simplified).toBe(27)
   })
 
   it('个人域清单不受档位影响(全是用户自己的东西,一个都没标档)', () => {

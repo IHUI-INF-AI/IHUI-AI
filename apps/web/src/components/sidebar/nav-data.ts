@@ -377,6 +377,13 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
   { href: '/publish/history', labelKey: 'publishPlatform', icon: Send, quick: true },
   // 技术博客(2026-07-27 新增,docs/blog 10 篇技术文章对外曝光用)
   { href: '/news/blog', labelKey: 'blog', icon: BookOpen },
+  // 2026-12-23 页面治理(无站内入口页补登记):/carte、/newsletter、/products、/services、/sponsor
+  // 此前仅在 /company/capabilities 能力目录可搜到,统一挂进内容域入口页;仅补入口,页面与 URL 一个不改。
+  { href: '/carte', labelKey: 'carte', icon: Ticket },
+  { href: '/newsletter', labelKey: 'newsletter', icon: Mail },
+  { href: '/products', labelKey: 'products', icon: ShoppingBag },
+  { href: '/services', labelKey: 'services', icon: Server },
+  { href: '/sponsor', labelKey: 'sponsor', icon: Star },
 ]
 
 /**
