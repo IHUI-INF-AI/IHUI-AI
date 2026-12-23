@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdtempSync, promises as fs, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, promises as fs, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Fastify from 'fastify'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import { deleteArtifact, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
-import { listCommentThreads } from '../src/services/relay-magpie-artifacts-comments.js'
+import {
+  listCommentThreads,
+  startCommentThread,
+} from '../src/services/relay-magpie-artifacts-comments.js'
 import {
   ARTIFACT_RUNTIME_JS,
   artifactPageToken,
@@ -16,10 +19,12 @@ import {
   artifactSendState,
   commentAgentInfo,
   opencodeText,
+  publisherSessionFor,
   resetArtifactSend,
   saidLine,
   sendAgentOf,
   sendPrompt,
+  sendThreadToAgent,
   setArtifactSendAdapters,
   type AgentRunInput,
   type AgentRunner,
@@ -33,6 +38,7 @@ beforeEach(() => {
   prevDir = process.env.RELAY_MAGPIE_ARTIFACTS_DIR
   process.env.RELAY_MAGPIE_ARTIFACTS_DIR = join(root, 'artifacts')
   resetArtifactSend()
+  setArtifactSendAdapters({ sessions: () => [] })
 })
 
 afterEach(() => {
@@ -382,5 +388,132 @@ describe('Magpie Artifacts send to agent', () => {
     } finally {
       await app.close()
     }
+  })
+
+  it('resumes the publisher session and falls back when dsh or agy rejects it', async () => {
+    const all = new Set(['claude', 'codex', 'opencode', 'pi', 'dsh', 'agy'])
+    const calls: AgentRunInput[] = []
+    const now = new Date().toISOString()
+    let sessionHits: Record<string, Array<{ id: string; cwd?: string; time?: string }>> = {}
+    let dshCalls = 0
+    let agyCalls = 0
+    let agySettingsSeen = ''
+    let agySettingsPath = ''
+    setArtifactSendAdapters({
+      look: (ag) => (all.has(ag) ? `/bin/${ag}` : ''),
+      sessions: (q) => sessionHits[q.agent] ?? [],
+      run: (async (input: AgentRunInput) => {
+        calls.push(input)
+        if (input.agent === 'claude') {
+          return { stdout: JSON.stringify({ result: 'claude resumed ok' }), stderr: '', code: 0 }
+        }
+        if (input.agent === 'dsh') {
+          dshCalls++
+          if (dshCalls === 1)
+            return { stdout: '', stderr: 'dsh: session "dsh-sess" busy\n', code: 1 }
+          return { stdout: 'dsh new ok\n', stderr: '', code: 0 }
+        }
+        if (input.agent === 'agy') {
+          agyCalls++
+          const si = input.args.indexOf('--settings')
+          agySettingsPath = input.args[si + 1] ?? ''
+          agySettingsSeen = readFileSync(agySettingsPath, 'utf8')
+          if (agyCalls === 1) {
+            return {
+              stdout:
+                JSON.stringify({
+                  event: 'result',
+                  result: { status: 'ERROR', error: 'conversation "agy-conv" not found' },
+                }) + '\n',
+              stderr: '',
+              code: 0,
+            }
+          }
+          return {
+            stdout:
+              JSON.stringify({
+                event: 'result',
+                result: { status: 'SUCCESS', response: 'agy new ok' },
+              }) + '\n',
+            stderr: '',
+            code: 0,
+          }
+        }
+        return { stdout: '', stderr: 'unexpected agent', code: 1 }
+      }) as AgentRunner,
+    })
+
+    const runAndWait = async (id: string, tid: string, agent: 'claude' | 'dsh' | 'agy') => {
+      await sendThreadToAgent(id, tid, agent, process.env)
+      await waitFor(async () => {
+        const ts = await listCommentThreads(id)
+        return ts.find((t) => t.id === tid)?.run?.state === 'done'
+      })
+      return (await listCommentThreads(id)).find((t) => t.id === tid)!
+    }
+
+    const pubClaude = await publishArtifact(
+      {
+        html: '<!doctype html><html><body>claude page</body></html>',
+        capabilities: { comments: {} },
+      },
+      { agent: 'claude-cli', dir: root },
+    )
+    expect(publisherSessionFor(pubClaude.meta, 'claude')).toEqual({ id: '' })
+    sessionHits = { claude: [{ id: 'claude-sess', cwd: join(root, 'other'), time: now }] }
+    expect(publisherSessionFor(pubClaude.meta, 'claude')).toEqual({ id: '' })
+    sessionHits = { claude: [{ id: 'claude-sess', cwd: root, time: now }] }
+    expect(publisherSessionFor(pubClaude.meta, 'claude')).toEqual({ id: 'claude-sess', cwd: root })
+    expect(publisherSessionFor(pubClaude.meta, 'codex')).toEqual({ id: '' })
+    const claudeThread = await startCommentThread(
+      pubClaude.meta.id,
+      { text: 'resume me', sent: true },
+      process.env,
+    )
+    const claudeDone = await runAndWait(pubClaude.meta.id, claudeThread.id, 'claude')
+    const claudeCall = calls.find((c) => c.agent === 'claude')!
+    expect(claudeCall.cwd).toBe(root)
+    expect(claudeCall.args).toContain('--resume')
+    expect(claudeCall.args).toContain('claude-sess')
+    expect(claudeDone.comments.at(-1)?.text).toBe('claude resumed ok')
+
+    const pubDsh = await publishArtifact(
+      { html: '<!doctype html><html><body>dsh page</body></html>', capabilities: { comments: {} } },
+      { agent: 'dsh-mcp-client', dir: root },
+    )
+    sessionHits = { dsh: [{ id: 'dsh-sess', cwd: root, time: now }] }
+    const dshThread = await startCommentThread(
+      pubDsh.meta.id,
+      { text: 'dsh me', sent: true },
+      process.env,
+    )
+    const dshDone = await runAndWait(pubDsh.meta.id, dshThread.id, 'dsh')
+    const dshArgs = calls.filter((c) => c.agent === 'dsh').map((c) => c.args)
+    expect(dshArgs[0]).toEqual(['--profile', 'headless', '--session-id', 'dsh-sess'])
+    expect(dshArgs[1]).toEqual(['--profile', 'headless'])
+    expect(dshDone.comments.at(-1)?.text).toBe('dsh new ok')
+
+    const pubAgy = await publishArtifact(
+      { html: '<!doctype html><html><body>agy page</body></html>', capabilities: { comments: {} } },
+      { agent: 'antigravity-client', dir: root },
+    )
+    sessionHits = { agy: [{ id: 'agy-conv', cwd: root, time: now }] }
+    const agyThread = await startCommentThread(
+      pubAgy.meta.id,
+      { text: 'agy me', sent: true },
+      process.env,
+    )
+    const agyDone = await runAndWait(pubAgy.meta.id, agyThread.id, 'agy')
+    const agyArgs = calls.filter((c) => c.agent === 'agy').map((c) => c.args)
+    expect(agyArgs[0]).toContain('--conversation')
+    expect(agyArgs[0]).toContain('agy-conv')
+    expect(agyArgs[1]).not.toContain('--conversation')
+    const settings = JSON.parse(agySettingsSeen) as {
+      permissions: { allow: string[] }
+    }
+    expect(settings.permissions.allow).toContain('write_file(*)')
+    expect(settings.permissions.allow).toContain('mcp(magpie/publish_artifact)')
+    expect(existsSync(agySettingsPath)).toBe(false)
+    expect(agyDone.comments.at(-1)?.text).toBe('agy new ok')
   })
 })
