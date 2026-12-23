@@ -1,0 +1,117 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+# 隧道快速看门常驻任务（IHUI-Tunnel-FastGuard）安装 / 卸载脚本 —— 幂等，可重复运行
+# 作用：以 SYSTEM 开机启动并常驻运行 deploy/win/tunnel-fast-guard.ps1（每 10 秒直读四个连接器
+# 的 metrics /ready，连续 30 秒异常即重启对应计划任务），把隧道故障恢复时间从分钟级压到约半分钟。
+# 用法：
+#   pwsh -File deploy/win/install-tunnel-fast-guard.ps1
+#   pwsh -File deploy/win/install-tunnel-fast-guard.ps1 -Uninstall
+param(
+  [string]$TaskName = 'IHUI-Tunnel-FastGuard',
+  [string]$ScriptPath = (Join-Path $PSScriptRoot 'tunnel-fast-guard.ps1'),
+  [string]$PwshPath = 'C:\Program Files\PowerShell\7\pwsh.exe',
+  [int]$IntervalSec = 10,
+  [int]$FailThreshold = 3,
+  [int]$CooldownSec = 180,
+  [int]$ReadyWaitSec = 12,
+  [switch]$Uninstall
+)
+
+$ErrorActionPreference = 'Stop'
+
+if ($Uninstall) {
+  & schtasks.exe /End /TN $TaskName 2>$null | Out-Null
+  Start-Sleep -Seconds 2
+  $out = & schtasks.exe /Delete /TN $TaskName /F 2>&1
+  $out | ForEach-Object { Write-Output ([string]$_) }
+  Write-Output ("UNINSTALL_RC=" + $LASTEXITCODE)
+  exit $LASTEXITCODE
+}
+
+foreach ($p in @($ScriptPath, $PwshPath)) {
+  if (-not (Test-Path -LiteralPath $p)) { throw "缺少必要文件: $p" }
+}
+
+$arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $ScriptPath + '" -IntervalSec ' + $IntervalSec + ' -FailThreshold ' + $FailThreshold + ' -CooldownSec ' + $CooldownSec
+$xml = @"
+<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Author>服务器\Administrator</Author>
+    <Description>IHUI 隧道快速看门常驻任务：每 10 秒直读四个 cloudflared 连接器 metrics /ready，连续异常约 30 秒即重启对应任务，缩短整组掉线恢复时间。</Description>
+    <URI>\$TaskName</URI>
+  </RegistrationInfo>
+  <Principals>
+    <Principal id="Author">
+      <UserId>S-1-5-18</UserId>
+      <RunLevel>HighestAvailable</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <RestartOnFailure>
+      <Count>3</Count>
+      <Interval>PT1M</Interval>
+    </RestartOnFailure>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <IdleSettings>
+      <Duration>PT10M</Duration>
+      <WaitTimeout>PT1H</WaitTimeout>
+      <StopOnIdleEnd>false</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+  </Settings>
+  <Triggers>
+    <BootTrigger>
+      <Enabled>true</Enabled>
+    </BootTrigger>
+  </Triggers>
+  <Actions Context="Author">
+    <Exec>
+      <Command>$([System.Security.SecurityElement]::Escape($PwshPath))</Command>
+      <Arguments>$([System.Security.SecurityElement]::Escape($arguments))</Arguments>
+    </Exec>
+  </Actions>
+</Task>
+"@
+
+$tmp = Join-Path $env:TEMP ('ihui-fast-guard-' + [guid]::NewGuid().ToString('N') + '.xml')
+[IO.File]::WriteAllText($tmp, $xml, [Text.Encoding]::Unicode)
+Write-Output ("安装常驻任务 " + $TaskName + "（每 " + $IntervalSec + "s 探测，连续 " + $FailThreshold + " 次异常重启，冷却 " + $CooldownSec + "s）")
+& schtasks.exe /End /TN $TaskName 2>$null | Out-Null
+Start-Sleep -Seconds 2
+$createOut = & schtasks.exe /Create /TN $TaskName /XML $tmp /F 2>&1
+Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+$createOut | ForEach-Object { Write-Output ([string]$_) }
+if ($LASTEXITCODE -ne 0) {
+  Write-Output ("CREATE_RC=" + $LASTEXITCODE)
+  exit $LASTEXITCODE
+}
+$logPath = 'C:\DevEnv\ihui-prod\logs\tunnel-fast-guard.log'
+$prevLines = if (Test-Path -LiteralPath $logPath) { @(Get-Content -LiteralPath $logPath -ErrorAction SilentlyContinue).Count } else { 0 }
+& schtasks.exe /Run /TN $TaskName 2>&1 | ForEach-Object { Write-Output ([string]$_) }
+
+$alive = $false
+$deadline = (Get-Date).AddSeconds($ReadyWaitSec)
+while ((Get-Date) -lt $deadline) {
+  Start-Sleep -Seconds 2
+  if (Test-Path -LiteralPath $logPath) {
+    $all = @(Get-Content -LiteralPath $logPath -ErrorAction SilentlyContinue)
+    if ($all.Count -gt $prevLines) {
+      $fresh = @($all | Select-Object -Skip $prevLines) -join "`n"
+      if ($fresh -match 'fast-guard started') { $alive = $true; break }
+    }
+  }
+}
+Write-Output ("FASTGUARD_STARTED=" + $(if ($alive) { '1' } else { '0' }))
+if ($alive) {
+  Write-Output 'RESULT=OK'
+  exit 0
+}
+Write-Output 'RESULT=NOT_STARTED'
+exit 1

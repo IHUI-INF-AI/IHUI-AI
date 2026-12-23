@@ -30,6 +30,7 @@ import {
   rememberPrinter,
   submitLocalPrintJob,
   type LocalPrinter,
+  type PrintDuplex,
 } from '@/lib/office-print'
 import {
   buildImagePrintHtml,
@@ -95,6 +96,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   const [paper, setPaper] = React.useState<PrintPaper>('A4')
   const [orientation, setOrientation] = React.useState<PrintOrientation>('portrait')
   const [copies, setCopies] = React.useState(1)
+  const [duplex, setDuplex] = React.useState<PrintDuplex>('simplex')
   const [sheetOptions, setSheetOptions] = React.useState<SpreadsheetPrintOptions>(
     DEFAULT_SPREADSHEET_PRINT_OPTIONS,
   )
@@ -129,6 +131,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     if (!open || !source) return
     orientationTouchedRef.current = false
     setCopies(1)
+    setDuplex('simplex')
     setBusy(null)
     setPrinterError(null)
     if (source.kind === 'spreadsheet') {
@@ -160,6 +163,10 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   const currentPrinter = printers.find((item) => item.name === selectedPrinter) ?? null
   const localReady =
     printersSupported && !!currentPrinter && currentPrinter.isValid && !currentPrinter.workOffline
+  const duplexSupported = Boolean(currentPrinter?.canDuplex)
+  React.useEffect(() => {
+    if (!duplexSupported) setDuplex('simplex')
+  }, [duplexSupported])
   const title = source ? kindTitle(source.kind) : '打印'
   const fileName = source?.fileName ?? ''
 
@@ -229,6 +236,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
         paper,
         orientation: effectiveOrientation,
         copies: safeCopies,
+        duplex: duplexSupported ? duplex : 'simplex',
         pages: result.pages.map((page) => page.dataUrl),
       })
       rememberPrinter(currentPrinter.name)
@@ -402,6 +410,21 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 }}
                 data-testid="office-print-copies"
               />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-muted-foreground">双面打印</span>
+              <NativeSelect
+                className={SELECT_CLASS}
+                value={duplexSupported ? duplex : 'simplex'}
+                disabled={busyAny || !duplexSupported}
+                title={duplexSupported ? '选择单面或双面打印' : '当前打印机不支持自动双面打印'}
+                onChange={(event) => setDuplex(event.target.value as PrintDuplex)}
+                data-testid="office-print-duplex"
+              >
+                <option value="simplex">单面</option>
+                <option value="vertical">双面·长边翻转</option>
+                <option value="horizontal">双面·短边翻转</option>
+              </NativeSelect>
             </label>
           </div>
 

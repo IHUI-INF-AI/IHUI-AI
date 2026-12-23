@@ -19,6 +19,7 @@ const printJobSchema = z.object({
   paper: z.enum(['A4', 'A3', 'Letter']).default('A4'),
   orientation: z.enum(['portrait', 'landscape']).default('portrait'),
   copies: z.number().int().min(1).max(99).default(1),
+  duplex: z.enum(['simplex', 'vertical', 'horizontal']).default('simplex'),
   pages: z.array(z.string().min(16)).min(1, '没有可打印的页面').max(60, '一次最多打印 60 页'),
   dryRun: z.boolean().optional(),
 })
@@ -79,6 +80,7 @@ export const officePrintRoutes: FastifyPluginAsync = async (server) => {
             printer: target.name,
             pages: result.pages,
             copies: parsed.data.copies,
+            duplex: parsed.data.duplex,
             dryRun: result.dryRun,
           },
           '[office-print] 已提交打印任务',
@@ -88,6 +90,7 @@ export const officePrintRoutes: FastifyPluginAsync = async (server) => {
           printer: target.name,
           pages: result.pages,
           copies: parsed.data.copies,
+          duplex: parsed.data.duplex,
           dryRun: result.dryRun,
         })
       } catch (err) {

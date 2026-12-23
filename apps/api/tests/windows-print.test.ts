@@ -7,6 +7,7 @@ import {
   isLocalPrintRequest,
   isLoopbackAddress,
   isVirtualPrinterName,
+  normalizePrintDuplex,
   printerStatusLabel,
 } from '../src/services/windows-print.js'
 
@@ -34,6 +35,14 @@ describe('本机打印服务判据', () => {
     expect(printerStatusLabel('3')).toBe('空闲')
     expect(printerStatusLabel('7')).toBe('离线')
     expect(printerStatusLabel('')).toBe('未知')
+  })
+
+  it('双面打印模式仅接受单面与长边/短边翻转，非法值回落单面', () => {
+    expect(normalizePrintDuplex('vertical')).toBe('vertical')
+    expect(normalizePrintDuplex('horizontal')).toBe('horizontal')
+    expect(normalizePrintDuplex('simplex')).toBe('simplex')
+    expect(normalizePrintDuplex('duplex')).toBe('simplex')
+    expect(normalizePrintDuplex(undefined)).toBe('simplex')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

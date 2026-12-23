@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Handle, NodeResizer, Position, useStore, type Node, type NodeProps } from '@xyflow/react'
 import {
   AppWindow,
@@ -100,6 +101,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   data,
   selected,
 }: NodeProps<CanvasFlowNode>) {
+  const t = useTranslations('canvasUi')
   const { store, beginEdit, endEdit } = useCanvasWorkbench()
   // 只订阅「是否达到放大阈值」这个布尔值:平移画布时不再每帧重渲染 28 张节点卡片。
   const liveZoom = useStore((state) => isCanvasNodeLive(false, state.transform[2]))
@@ -108,15 +110,15 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   const aiActive = Boolean(data.aiActive)
   const aiGenerating = String(node.data?.status ?? '') === 'generating'
   const aiBadge = typeof data.aiBadge === 'string' && data.aiBadge.trim() ? data.aiBadge.trim() : null
-  const aiBadgeText = aiBadge ?? (aiGenerating ? 'AI 生成中' : 'AI 操作中')
-  const aiBadgeBusy = aiBadgeText.includes('中')
+  const aiBadgeBusy = aiGenerating || (aiBadge ? aiBadge.includes('中') : true)
+  const aiBadgeText = aiBadge ?? (aiGenerating ? t('aiGenerating') : t('aiOperating'))
   const aiBadgeAria = aiBadgeBusy
     ? aiGenerating
-      ? 'AI 正在生成此节点'
-      : 'AI 正在操作此节点'
+      ? t('aiGeneratingNode')
+      : t('aiOperatingNode')
     : aiBadgeText.includes('失败')
-      ? 'AI 生成此节点失败'
-      : 'AI 刚完成了此节点的操作'
+      ? t('aiFailedNode')
+      : t('aiDoneNode')
   const spec = getCanvasNodeSpec(node.type)
   const isAiPanel = node.type.startsWith('ai-panel:')
   const isMedia = MEDIA_TYPES.has(node.type)
@@ -150,7 +152,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           type="target"
           position={Position.Left}
           style={{ top: handleTop(index, inputPorts.length) }}
-          aria-label={`${port.label}输入(${port.dataType})`}
+          aria-label={t('portInput', { label: port.label, type: port.dataType })}
           className="!h-3 !w-3 !min-h-0 !min-w-0 !rounded-xs !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
         />
       ))}
@@ -181,14 +183,14 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           </span>
           <span className="min-w-0 flex-1 truncate text-label font-medium">{node.title}</span>
           {accent && (
-            <Tooltip content={`强调色:${accent}`}>
+            <Tooltip content={t('accentLabel', { color: accent })}>
               <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', ACCENT_DOT_CLASS[accent])} />
             </Tooltip>
           )}
           {node.locked && (
-            <Tooltip content={'节点已锁定'}>
+            <Tooltip content={t('nodeLocked')}>
               <span
-                aria-label="节点已锁定"
+                aria-label={t('nodeLocked')}
                 className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs bg-muted text-muted-foreground"
               >
                 <Lock className="h-2.5 w-2.5" />
@@ -234,7 +236,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           type="source"
           position={Position.Right}
           style={{ top: handleTop(index, outputPorts.length) }}
-          aria-label={`${port.label}输出(${port.dataType})`}
+          aria-label={t('portOutput', { label: port.label, type: port.dataType })}
           className="!h-3 !w-3 !min-h-0 !min-w-0 !rounded-xs !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
         />
       ))}

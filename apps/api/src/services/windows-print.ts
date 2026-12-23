@@ -12,6 +12,11 @@ const execFileAsync = promisify(execFile)
 
 export type PrintPaper = 'A4' | 'A3' | 'Letter'
 export type PrintOrientation = 'portrait' | 'landscape'
+export type PrintDuplex = 'simplex' | 'vertical' | 'horizontal'
+
+export function normalizePrintDuplex(value: unknown): PrintDuplex {
+  return value === 'vertical' || value === 'horizontal' ? value : 'simplex'
+}
 
 export interface LocalPrinter {
   readonly name: string
@@ -23,6 +28,7 @@ export interface LocalPrinter {
   readonly isValid: boolean
   readonly isVirtual: boolean
   readonly workOffline: boolean
+  readonly canDuplex: boolean
   readonly paperSizes: readonly string[]
 }
 
@@ -37,6 +43,8 @@ export interface PrintImagesJob {
   readonly paper: PrintPaper
   readonly orientation: PrintOrientation
   readonly copies: number
+  /** 单面或双面（长边/短边翻转）；未传按单面处理。 */
+  readonly duplex?: PrintDuplex
   /** data:image/(jpeg|png);base64,... 或纯 base64 的页面图；按页序打印。 */
   readonly pages: readonly string[]
   /** 仅校验打印机和页面图可读，不真正送入打印队列；用于验收。 */
@@ -52,7 +60,9 @@ foreach ($p in (Get-CimInstance Win32_Printer)) {
   $doc = New-Object System.Drawing.Printing.PrintDocument
   $doc.PrinterSettings.PrinterName = [string]$p.Name
   $papers = @()
+  $canDuplex = $false
   if ($doc.PrinterSettings.IsValid) {
+    $canDuplex = [bool]$doc.PrinterSettings.CanDuplex
     foreach ($s in $doc.PrinterSettings.PaperSizes) {
       if ($s.PaperName -in @('A4', 'A3', 'Letter')) { $papers += $s.PaperName }
     }
@@ -65,6 +75,7 @@ foreach ($p in (Get-CimInstance Win32_Printer)) {
     isDefault = [bool]$p.Default
     isValid = [bool]$doc.PrinterSettings.IsValid
     workOffline = [bool]$p.WorkOffline
+    canDuplex = [bool]$canDuplex
     paperSizes = @($papers | Select-Object -Unique)
   }
 }
@@ -84,7 +95,7 @@ using System.IO;
 
 public static class IhuiPrintBridge
 {
-    public static string PrintPages(string printerName, string documentName, string paperName, bool landscape, int copies, string[] files, bool dryRun)
+    public static string PrintPages(string printerName, string documentName, string paperName, bool landscape, int copies, string duplexMode, string[] files, bool dryRun)
     {
         if (string.IsNullOrWhiteSpace(printerName)) throw new ArgumentException("缺少打印机名称");
         if (files == null || files.Length == 0) throw new ArgumentException("缺少待打印页面");
@@ -102,6 +113,18 @@ public static class IhuiPrintBridge
         {
             doc.PrinterSettings.PrinterName = printerName;
             if (!doc.PrinterSettings.IsValid) throw new InvalidOperationException("打印机不可用或未连接");
+
+            string normalizedDuplex = (duplexMode ?? "").Trim().ToLowerInvariant();
+            if (normalizedDuplex == "vertical" || normalizedDuplex == "horizontal")
+            {
+                if (!doc.PrinterSettings.CanDuplex) throw new InvalidOperationException("所选打印机不支持自动双面打印");
+                doc.PrinterSettings.Duplex = normalizedDuplex == "vertical" ? Duplex.Vertical : Duplex.Horizontal;
+            }
+            else if (normalizedDuplex == "simplex" && doc.PrinterSettings.CanDuplex)
+            {
+                doc.PrinterSettings.Duplex = Duplex.Simplex;
+            }
+
             if (dryRun)
             {
                 return "OK:" + files.Length.ToString();
@@ -160,8 +183,9 @@ $pages = @($job.pages | ForEach-Object { [string]$_ })
 $copies = 1
 if ($null -ne $job.copies) { $copies = [int]$job.copies }
 $landscape = ([string]$job.orientation -eq 'landscape')
+$duplex = [string]$job.duplex
 $dryRun = ($null -ne $job.dryRun -and [bool]$job.dryRun)
-$result = [IhuiPrintBridge]::PrintPages([string]$job.printer, [string]$job.documentName, [string]$job.paper, $landscape, $copies, [string[]]$pages, $dryRun)
+$result = [IhuiPrintBridge]::PrintPages([string]$job.printer, [string]$job.documentName, [string]$job.paper, $landscape, $copies, $duplex, [string[]]$pages, $dryRun)
 Write-Output $result
 `
 
@@ -274,6 +298,7 @@ function parsePrinterJson(stdout: string): LocalPrinter[] {
         isValid: Boolean(item.isValid),
         isVirtual: isVirtualPrinterName(name),
         workOffline: Boolean(item.workOffline),
+        canDuplex: Boolean(item.canDuplex),
         paperSizes,
       }
     })
@@ -327,6 +352,7 @@ export async function printImagePages(
         paper: job.paper,
         orientation: job.orientation,
         copies,
+        duplex: normalizePrintDuplex(job.duplex),
         pages: pageFiles,
         dryRun: Boolean(job.dryRun),
       }),

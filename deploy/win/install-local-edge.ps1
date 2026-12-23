@@ -165,6 +165,8 @@ $ErrorActionPreference = 'Continue'
 & $nssm set $ServiceName AppRestartDelay 2000
 & $nssm set $ServiceName AppStopMethodConsole 45000
 & $nssm set $ServiceName Start SERVICE_AUTO_START
+# 2026-12-24：主源本机边缘保持 HIGH 优先级，机器满负载/并发构建时仍优先响应 443 转发
+& $nssm set $ServiceName AppPriority HIGH_PRIORITY_CLASS
 # 2026-12-24：443 改由常驻转发器 IHUI-EDGE-FRONT 持有；本机加速器监听内部端口 1443（转发器主源）。
 & $nssm set $ServiceName AppEnvironmentExtra "IHUI_LOCAL_EDGE_PORT=1443"
 # 2026-12-21: 不再设置对 IHUI-WEB-ROUTER 的服务依赖。Windows 会在 router 重启时级联停掉

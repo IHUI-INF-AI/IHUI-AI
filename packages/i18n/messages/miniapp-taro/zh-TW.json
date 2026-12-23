@@ -226,7 +226,9 @@
     "progress": "學習進度",
     "progressLessons": "已學 {completed}/{total} 節",
     "completed": "已學完",
-    "complete": "標記學完"
+    "complete": "標記學完",
+    "lessonUnit": "節",
+    "studentUnit": "人學習"
   },
   "live": {
     "replay": "回放",
@@ -361,7 +363,8 @@
     "methodBank": "銀行卡",
     "permanent": "永久餘額",
     "dailyCredit": "今日贈送",
-    "balanceAfter": "變動後餘額"
+    "balanceAfter": "變動後餘額",
+    "processingAmount": "處理中金額"
   },
   "community": {
     "posts": "貼文",
@@ -3821,7 +3824,14 @@
     "promptFallback": "未命名作品",
     "create": "生成",
     "tabHistory": "生成歷史",
-    "tabFavorites": "我的收藏"
+    "tabFavorites": "我的收藏",
+    "promptRequired": "請輸入畫面描述",
+    "genFailed": "生成失敗，請重試",
+    "promptPlaceholder": "描述你想生成的畫面…",
+    "generating": "生成中…",
+    "generate": "開始生成",
+    "saving": "儲存中…",
+    "saveToAlbum": "儲存到相簿"
   },
   "imageGenTemplates": {
     "title": "提示詞範本",
@@ -5966,7 +5976,21 @@
     "title": "提示詞庫"
   },
   "purchase": {
-    "title": "購買"
+    "title": "購買",
+    "amountRange": "請輸入 1–50000 之間的整數金額",
+    "topupDescription": "儲值智匯值",
+    "mockPaid": "已提交儲值（目前未設定真實付款管道）",
+    "channelUnavailable": "付款參數缺失，請稍後重試",
+    "topupSuccess": "儲值成功",
+    "subtitle": "儲值智匯值，用於訂閱、算力與各項 AI 服務",
+    "amount": "儲值金額（元）",
+    "payMethod": "付款方式",
+    "wechat": "微信支付",
+    "alipay": "支付寶",
+    "topupNote": "儲值即時入帳；如遇付款成功未入帳，請稍候重新整理或聯絡客服。",
+    "paying": "付款中…",
+    "goTopup": "立即儲值",
+    "subscribeEntry": "開通開發者訂閱"
   },
   "slashCmd": {
     "paletteTitle": "斜線命令",
@@ -7584,5 +7608,81 @@
   },
   "account": {
     "loginRequired": "請先登入後註銷帳號"
+  },
+  "refundPolicy": {
+    "listApply": "申請退款",
+    "listEmpty": "暫無退款記錄",
+    "listLoading": "加載中...",
+    "listReason": "原因: {reason}",
+    "listSubtitle": "查看退款記錄並申請退款",
+    "listTitle": "退款管理",
+    "listStatusPending": "處理中",
+    "listStatusApproved": "已核准",
+    "listStatusRejected": "已拒絕",
+    "listStatusCompleted": "已完成",
+    "title": "退款與發票說明",
+    "intro": "這份說明長期有效，適用於本站所有會員、智匯值包與代做服務。有爭議時以本頁為準。",
+    "sec1": "一、會員與智匯值包",
+    "s1b1": "付款後 7 天內、且智匯值一次都沒用過：可申請全額退款，原路退回。",
+    "s1b2": "已使用部分智匯值：按已消耗智匯值對應的零售價扣除後，退回剩餘部分；扣除金額不超過實付金額。",
+    "s1b3": "超過 7 天：不再支援退款，但可以申請把剩餘智匯值折算到下一次續費。",
+    "s1b4": "續費訂單與首單同口徑；折扣金額不單獨退，按實付金額計算。",
+    "sec2": "二、內容代做與操盤手服務",
+    "s2b1": "尚未開始交付：可全額退款，不扣手續費。",
+    "s2b2": "已開始交付：按已完成的交付項（腳本條數、封面張數等）折算，剩餘部分可退。",
+    "s2b3": "操盤手年付含 12 次週診斷：已使用的診斷按單次價格扣除，其餘可退。",
+    "sec3": "三、企業版",
+    "s3b1": "企業版按合約執行；合約未約定退款條款時，參照本頁第一條與第二條。",
+    "s3b2": "免費企業診斷不收費，也不產生任何退款義務。",
+    "sec4": "四、私有化部署授權",
+    "s4b1": "授權期為一年；部署尚未開始的可全額退款，已開始的按已完成部署進度折算。",
+    "s4b2": "授權到期不續費，可繼續使用已部署版本；後續版本更新與技術支援隨授權一併停止。",
+    "invoice": "發票",
+    "invB1": "支援開立增值稅電子普通發票，金額為實付金額。",
+    "invB2": "需要提供：發票抬頭、納稅人識別號、接收信箱。",
+    "invB3": "申請後 3 個工作日內開出；跨月訂單也可以補開。",
+    "invB4": "退款成功的訂單，對應發票同步作廢或紅衝。",
+    "contactBefore": "退款或發票申請，寄信到",
+    "contactAfter": "，寫明訂單號與訴求即可。我們按郵件到達時間排序處理，不要求您打電話。",
+    "footerBefore": "本頁與",
+    "agreementLink": "使用者協議",
+    "footerAfter": "配套閱讀；兩者衝突時，以對您更有利的一條為準。",
+    "disclaimer": "本頁以簡體中文版為準；其他語言譯文僅供參考。"
+  },
+  "CourseHeader": {
+    "text1": "付費項目"
+  },
+  "vipService": {
+    "points": "含智匯值",
+    "buyHint": "如需購買，可在「儲值」或「會員中心」完成。",
+    "goRecharge": "去儲值",
+    "goVip": "會員中心",
+    "requiredHint": "請先填寫公司/團隊名稱、聯絡人和聯絡方式",
+    "seatsInvalid": "席次數量請填正整數",
+    "submitted": "已收到，我們會盡快聯絡您",
+    "submitFailed": "送出失敗，請稍後重試",
+    "enterpriseLead": "告訴我們團隊規模和需求，顧問會按席次給出企業版方案。",
+    "company": "公司 / 團隊名稱",
+    "companyPlaceholder": "請輸入公司或團隊名稱",
+    "contact": "聯絡人",
+    "contactPlaceholder": "怎麼稱呼您",
+    "way": "聯絡方式",
+    "wayPlaceholder": "手機號碼或工作信箱",
+    "seats": "席次數量",
+    "seatsPlaceholder": "選填，例如 20",
+    "needs": "需求說明",
+    "needsPlaceholder": "選填，例如使用情境、希望上線的時間",
+    "submit": "送出諮詢",
+    "licenseLink": "授權與使用範圍說明"
+  },
+  "withdrawalRecords": {
+    "loadFailed": "提現記錄載入失敗",
+    "loading": "正在載入提現記錄…",
+    "totalWithdrawn": "累計提現",
+    "count": "記錄數",
+    "empty": "還沒有提現記錄",
+    "apply": "申請",
+    "fee": "手續費",
+    "processedAt": "處理於"
   }
 }

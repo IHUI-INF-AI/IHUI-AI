@@ -2872,3 +2872,13 @@
 - **验证读数**：`relay-magpie-artifacts-svg-sanitize.test.ts`、`relay-magpie-artifacts-runtime.test.ts` 最终 **2 文件 10/10 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：仍在既有 `sanitizeSvg` 导出函数与上传链路原地加固，没有新增清理模块、依赖或第二套上传入口；只遵守上游规则表与错误边界。
 - **边界说明**：清理器保持上游“畸形 XML 整体拒绝”的口径，不再宽松放行不闭合标签；未知命名实体按字面文本转义保留，不解析外部实体；`artifact_repl` 等依赖无头浏览器的历史红线项不变。
+
+### 第 425 批（2026-12-24）：资产上传校验补齐 CheckAsset 边界
+
+- **缺口与目标**：对照上游 `artifact_assets.go` 的 `CheckAsset`，第 424 批之后仍有三处边界未对齐：带参数的 Content-Type（如 `text/css; charset=utf-8`）被静默剥参数放行；文本资产未校验是否为合法 UTF-8；CSS/JS 资产以 `<` 标记开头或夹带 NUL 字节仍能上传。本批原地补齐。
+- **实现**：
+  - `relay-magpie-artifacts-runtime.ts`：`normalizeAssetType` 对带 `;` 参数的类型明确报 `unsupported_type`/415（提示必须精确类型、不带参数），无参数类型仍按原白名单接受；`uploadArtifactAsset` 对 `text/*`、`application/json`、`application/javascript` 用 `TextDecoder('utf-8',{fatal:true})` 校验，非法 UTF-8 报 `invalid_request`/400；对 `text/css`、`text/javascript`、`application/javascript` 额外拒绝以标记开头（`looksLikeMarkup`）和含 NUL 字节，报 `unsupported_type`/415；二进制资产的“不得以标记开头”检查保留。
+  - 新增 `tests/relay-magpie-artifacts-asset-check.test.ts`（4 例）：覆盖带参数类型拒绝与精确类型放行、文本/JSON 非法 UTF-8 拒绝、CSS/JS 标记伪装与 NUL 拒绝及正常 JS 放行、二进制资产仍拒绝标记与 Markdown 允许标记样文本。
+- **验证读数**：`relay-magpie-artifacts-asset-check.test.ts`、`relay-magpie-artifacts-svg-sanitize.test.ts`、`relay-magpie-artifacts-runtime.test.ts`、`relay-magpie-artifacts-share.test.ts` 合计 **4 文件 20/20 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：只在既有 `normalizeAssetType` 与 `uploadArtifactAsset` 原地加校验，复用既有 `looksLikeMarkup`、`ARTIFACT_MAX_SCRIPT_ASSET` 等常量与错误类型，未新增依赖或第二套上传入口。
+- **边界说明**：上游白名单没有、本仓为兼容历史已存在的音视频/字体类型保持不变；UTF-8 校验只读不改字节；其余历史未完成项不变。

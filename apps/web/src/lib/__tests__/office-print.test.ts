@@ -16,6 +16,7 @@ function printer(partial: Partial<LocalPrinter> & { name: string }): LocalPrinte
     isValid: true,
     isVirtual: false,
     workOffline: false,
+    canDuplex: false,
     paperSizes: ['A4'],
     ...partial,
   }

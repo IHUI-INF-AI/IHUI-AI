@@ -73,6 +73,11 @@ test('回归锁：本机加速器已迁到 1443，守望/部署脚本不再把 4
   assert.ok(deploy.includes("$edgeFrontSvcName = 'IHUI-EDGE-FRONT'"))
   const installer = readFileSync(join(ROOT, 'deploy/win/install-edge-front.ps1'), 'utf8')
   assert.ok(installer.includes('IHUI_EDGE_FRONT_LISTEN=127.0.0.1:443,::1:443'))
+  assert.ok(installer.includes('AppPriority HIGH_PRIORITY_CLASS'), '入口转发器服务必须设 HIGH 优先级，满负载时优先响应')
+  const localIns = readFileSync(join(ROOT, 'deploy/win/install-local-edge.ps1'), 'utf8')
+  assert.ok(localIns.includes('AppPriority HIGH_PRIORITY_CLASS'), '主源本机边缘服务必须设 HIGH 优先级')
+  const pubIns = readFileSync(join(ROOT, 'deploy/win/install-public-edge.ps1'), 'utf8')
+  assert.ok(pubIns.includes('AppPriority HIGH_PRIORITY_CLASS'), '备源公网边缘服务必须设 HIGH 优先级')
 })
 
 test('parseHostPort：支持 IPv4、::1 与 [::1] 写法，坏输入返回 null', () => {

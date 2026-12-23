@@ -226,7 +226,9 @@
     "progress": "진도",
     "progressLessons": "{completed}/{total}강 수강 완료",
     "completed": "수강 완료",
-    "complete": "수강 완료로 표시"
+    "complete": "수강 완료로 표시",
+    "lessonUnit": "레슨",
+    "studentUnit": "명 수강"
   },
   "live": {
     "replay": "다시보기",
@@ -361,7 +363,8 @@
     "methodBank": "은행 카드",
     "permanent": "영구 잔액",
     "dailyCredit": "오늘 지급",
-    "balanceAfter": "변동 후 잔액"
+    "balanceAfter": "변동 후 잔액",
+    "processingAmount": "처리 중 금액"
   },
   "community": {
     "posts": "게시물",
@@ -3821,7 +3824,14 @@
     "promptFallback": "제목 없음",
     "create": "생성",
     "tabHistory": "생성 기록",
-    "tabFavorites": "즐겨찾기"
+    "tabFavorites": "즐겨찾기",
+    "promptRequired": "프롬프트를 입력하세요",
+    "genFailed": "생성 실패, 다시 시도하세요",
+    "promptPlaceholder": "생성하고 싶은 이미지를 설명…",
+    "generating": "생성 중…",
+    "generate": "생성 시작",
+    "saving": "저장 중…",
+    "saveToAlbum": "앨범에 저장"
   },
   "imageGenTemplates": {
     "title": "프롬프트 템플릿",
@@ -5966,7 +5976,21 @@
     "title": "프롬프트 라이브러리"
   },
   "purchase": {
-    "title": "구매"
+    "title": "구매",
+    "amountRange": "1~50000 사이의 정수 금액을 입력하세요",
+    "topupDescription": "크레딧 충전",
+    "mockPaid": "충전이 접수되었습니다(현재 실제 결제 채널이 설정되지 않음)",
+    "channelUnavailable": "결제 파라미터가 누락되었습니다. 잠시 후 다시 시도하세요.",
+    "topupSuccess": "충전 성공",
+    "subtitle": "구독, 컴퓨팅 및 각종 AI 서비스에 사용할 크레딧을 충전하세요",
+    "amount": "충전 금액(위안)",
+    "payMethod": "결제 수단",
+    "wechat": "위챗페이",
+    "alipay": "알리페이",
+    "topupNote": "충전은 즉시 반영됩니다. 결제 성공 후 반영되지 않으면 잠시 후 새로고침하거나 고객센터에 문의하세요.",
+    "paying": "결제 중…",
+    "goTopup": "지금 충전",
+    "subscribeEntry": "개발자 구독 시작"
   },
   "slashCmd": {
     "paletteTitle": "슬래시 명령",
@@ -7584,5 +7608,81 @@
   },
   "account": {
     "loginRequired": "계정을 삭제하려면 로그인하세요"
+  },
+  "refundPolicy": {
+    "listApply": "환불 신청",
+    "listEmpty": "환불 기록이 없습니다",
+    "listLoading": "로딩 중...",
+    "listReason": "사유: {reason}",
+    "listSubtitle": "환불 기록 조회 및 신청",
+    "listTitle": "환불 관리",
+    "listStatusPending": "대기 중",
+    "listStatusApproved": "승인됨",
+    "listStatusRejected": "거절됨",
+    "listStatusCompleted": "완료됨",
+    "title": "환불 및 인보이스 안내",
+    "intro": "본 정책은 본 사이트의 모든 멤버십, 크레딧 팩, 대행 서비스에 적용됩니다. 분쟁 시 본 페이지가 우선합니다.",
+    "sec1": "1. 멤버십 및 크레딧 팩",
+    "s1b1": "결제 후 7일 이내이며 크레딧을 전혀 사용하지 않은 경우: 전액 환불(원결제 수단으로 환불).",
+    "s1b2": "크레딧 일부 사용: 사용한 크레딧의 정가를 공제한 나머지를 환불합니다. 공제액은 결제 금액을 초과하지 않습니다.",
+    "s1b3": "7일 경과: 환불은 불가하지만 남은 크레딧을 다음 갱신에 적용할 수 있습니다.",
+    "s1b4": "갱신 주문도 첫 결제와 동일한 기준을 적용합니다. 할인 금액은 별도 환불되지 않으며 실결제 금액 기준으로 계산합니다.",
+    "sec2": "2. 콘텐츠 대행 및 트레이더 서비스",
+    "s2b1": "아직 작업 시작 전: 수수료 없이 전액 환불.",
+    "s2b2": "작업 시작 후: 완료된 산출물(스크립트 편수, 커버 장수 등)로 정산하고 나머지를 환불합니다.",
+    "s2b3": "트레이더 연간 플랜에는 주간 진단 12회가 포함됩니다. 사용한 진단은 단가로 공제하고 나머지를 환불합니다.",
+    "sec3": "3. 엔터프라이즈",
+    "s3b1": "엔터프라이즈는 계약을 따릅니다. 계약에 환불 조항이 없으면 본 페이지 1·2항을 적용합니다.",
+    "s3b2": "무료 기업 진단은 무료이며 어떤 환불 의무도 발생하지 않습니다.",
+    "sec4": "4. 프라이빗 배포 라이선스",
+    "s4b1": "라이선스 기간은 1년입니다. 배포 시작 전에는 전액 환불, 시작 후에는 완료된 진행률에 따라 비례 환불됩니다.",
+    "s4b2": "갱신하지 않으면 배포된 버전은 계속 사용할 수 있으나 이후 업데이트와 기술 지원은 종료됩니다.",
+    "invoice": "인보이스",
+    "invB1": "부가세 전자 일반 인보이스를 발행할 수 있습니다(금액은 실결제액).",
+    "invB2": "필요 정보: 인보이스 명의, 납세자 번호, 수신 이메일.",
+    "invB3": "신청 후 영업일 3일 이내 발행됩니다. 지난달 주문도 재발행할 수 있습니다.",
+    "invB4": "환불된 주문의 인보이스는 동시에 무효 처리되거나 수정 발행됩니다.",
+    "contactBefore": "환불 또는 인보이스 신청은 이메일로",
+    "contactAfter": " 로 주문 번호와 요청 사항을 보내주세요. 도착 순서대로 처리하며 전화는 필요하지 않습니다.",
+    "footerBefore": "본 페이지는",
+    "agreementLink": "이용약관",
+    "footerAfter": " 와 함께 읽어 주세요. 충돌 시 고객에게 유리한 조항이 우선합니다.",
+    "disclaimer": "본 페이지는 중국어 간체 원문이 정본이며, 다른 언어 번역은 참고용입니다."
+  },
+  "CourseHeader": {
+    "text1": "유료 콘텐츠"
+  },
+  "vipService": {
+    "points": "포함 크레딧",
+    "buyHint": "구매는 「충전」 또는 「멤버십 센터」에서 완료할 수 있습니다.",
+    "goRecharge": "충전",
+    "goVip": "멤버십",
+    "requiredHint": "회사/팀명, 담당자, 연락처를 먼저 입력하세요",
+    "seatsInvalid": "좌석 수는 양의 정수로 입력하세요",
+    "submitted": "접수되었습니다. 곧 연락드리겠습니다.",
+    "submitFailed": "제출 실패, 잠시 후 다시 시도하세요",
+    "enterpriseLead": "팀 규모와 요구 사항을 알려주시면 담당자가 좌석 수에 맞춘 엔터프라이즈 플랜을 제안해 드립니다.",
+    "company": "회사 / 팀명",
+    "companyPlaceholder": "회사 또는 팀명을 입력하세요",
+    "contact": "담당자",
+    "contactPlaceholder": "어떻게 불러드릴까요?",
+    "way": "연락처",
+    "wayPlaceholder": "휴대폰 번호 또는 업무 이메일",
+    "seats": "좌석 수",
+    "seatsPlaceholder": "선택, 예: 20",
+    "needs": "요구 사항",
+    "needsPlaceholder": "선택, 예: 사용 시나리오, 희망 도입 시기",
+    "submit": "문의 제출",
+    "licenseLink": "라이선스 및 사용 범위 안내"
+  },
+  "withdrawalRecords": {
+    "loadFailed": "출금 기록을 불러오지 못했습니다",
+    "loading": "출금 기록을 불러오는 중…",
+    "totalWithdrawn": "누적 출금",
+    "count": "기록 수",
+    "empty": "아직 출금 기록이 없습니다",
+    "apply": "신청",
+    "fee": "수수료",
+    "processedAt": "처리 시각"
   }
 }

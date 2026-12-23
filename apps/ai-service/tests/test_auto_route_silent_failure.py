@@ -43,7 +43,8 @@ from app.services.model_availability import model_availability
 from app.services.model_router import TaskComplexity
 
 # 真实 app/data/default_models.json 里稳定存在的条目(前缀决定 tier:flash→1 / glm-4-plus→10)
-CHEAP_HEAD = "stepfun/step-3.7-flash"  # 运维预设首选 ⇒ 同时也是既有 fallback
+# 2026-12-24:stepfun 已永久退役,旧夹具把退役档当首选已不符合现网;改用当前默认兜底主力 gemini flash。
+CHEAP_HEAD = "gemini/gemini-3.8-flash"  # 运维预设首选 ⇒ 同时也是既有 fallback
 CHEAP_OTHER = "agnes/agnes-2.5-flash"  # 预设兜底(同 tier;用于区分 chosen 与 fallback)
 PREMIUM = "glm-4-plus"  # tier 10 ⇒ premium_pool 唯一成员 ⇒ plan.premium_top
 FREE = "@cf/zai-org/glm-4.7-flash"  # _AUTO_FREE_PREFIXES 命中 ⇒ free_pool

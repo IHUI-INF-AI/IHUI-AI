@@ -10,6 +10,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { existsSync, promises as fs } from 'node:fs'
 import { join } from 'node:path'
+import { TextDecoder } from 'node:util'
 import { artifactsDir } from './relay-magpie-artifacts.js'
 
 export const ARTIFACT_MAX_API_BODY = 1 << 20
@@ -263,8 +264,17 @@ export async function verifyArtifactShellToken(
 }
 
 function normalizeAssetType(raw: string): string {
-  const t = String(raw).split(';')[0]!.trim().toLowerCase()
+  const original = String(raw).trim()
+  const t = original.toLowerCase()
   if (!ASSET_TYPES.has(t)) {
+    const semi = t.indexOf(';')
+    if (semi >= 0 && ASSET_TYPES.has(t.slice(0, semi).trim())) {
+      throw new ArtifactRuntimeError(
+        'unsupported_type',
+        `content type is ${JSON.stringify(original.slice(0, semi).trim())} exactly, with no parameters`,
+        415,
+      )
+    }
     throw new ArtifactRuntimeError(
       'unsupported_type',
       `content type ${JSON.stringify(raw)} is not supported`,
@@ -652,7 +662,37 @@ export async function uploadArtifactAsset(
       413,
     )
   }
-  const textual = contentType.startsWith('text/') || contentType === 'application/javascript'
+  const textual =
+    contentType.startsWith('text/') ||
+    contentType === 'application/json' ||
+    contentType === 'application/javascript'
+  if (textual) {
+    try {
+      new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    } catch {
+      throw new ArtifactRuntimeError(
+        'invalid_request',
+        'a text file is UTF-8: re-encode it before uploading',
+        400,
+      )
+    }
+  }
+  const codeAsset =
+    contentType === 'text/css' ||
+    contentType === 'text/javascript' ||
+    contentType === 'application/javascript'
+  if (codeAsset) {
+    if (looksLikeMarkup(bytes)) {
+      throw new ArtifactRuntimeError(
+        'unsupported_type',
+        'a stylesheet or script does not start with markup',
+        415,
+      )
+    }
+    if (bytes.includes(0)) {
+      throw new ArtifactRuntimeError('unsupported_type', 'a stylesheet or script is text', 415)
+    }
+  }
   if (!textual && contentType !== 'image/svg+xml' && looksLikeMarkup(bytes)) {
     throw new ArtifactRuntimeError(
       'unsupported_type',

@@ -7,6 +7,8 @@
 import { apiOrThrow, fetchApi } from './api'
 import type { PrintOrientation, PrintPaper } from './print-pages'
 
+export type PrintDuplex = 'simplex' | 'vertical' | 'horizontal'
+
 export interface LocalPrinter {
   readonly name: string
   readonly driver: string
@@ -17,6 +19,7 @@ export interface LocalPrinter {
   readonly isValid: boolean
   readonly isVirtual: boolean
   readonly workOffline: boolean
+  readonly canDuplex: boolean
   readonly paperSizes: readonly string[]
 }
 
@@ -31,6 +34,7 @@ export interface LocalPrintJobPayload {
   readonly paper: PrintPaper
   readonly orientation: PrintOrientation
   readonly copies: number
+  readonly duplex?: PrintDuplex
   readonly pages: readonly string[]
 }
 
@@ -39,6 +43,7 @@ export interface LocalPrintResult {
   readonly printer: string
   readonly pages: number
   readonly copies: number
+  readonly duplex?: PrintDuplex
 }
 
 const PRINTER_STORAGE_KEY = 'ihui.office.print.printer'

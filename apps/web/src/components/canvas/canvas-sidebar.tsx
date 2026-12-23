@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Layers, Plus, Search, Sparkles, Workflow, X } from 'lucide-react'
 import { Button, Input, TapTarget } from '@ihui/ui-react'
@@ -36,6 +37,7 @@ export function CanvasSidebar({
   onAddNode,
   onClose,
 }: CanvasSidebarProps) {
+  const t = useTranslations('canvasUi')
   const [query, setQuery] = React.useState('')
   const groups = React.useMemo(() => {
     const keyword = query.trim().toLowerCase()
@@ -60,13 +62,13 @@ export function CanvasSidebar({
       <div className="flex shrink-0 items-center justify-between px-3 py-2">
         <span className="flex items-center gap-1.5 text-label font-medium">
           <Layers className="h-3.5 w-3.5" />
-          无限画布
+          {t('sidebarTitle')}
         </span>
         <Button
           type="button"
           size="icon-sm"
           variant="icon-muted"
-          aria-label="收起侧栏"
+          aria-label={t('collapseSidebar')}
           onClick={onClose}
         >
           <X className="h-4 w-4" />
@@ -77,11 +79,11 @@ export function CanvasSidebar({
         <div className="grid grid-cols-2 gap-1.5">
           <Button type="button" size="sm" onClick={onCreateStarter}>
             <Plus className="h-3.5 w-3.5" />
-            <span>新画布</span>
+            <span>{t('newCanvas')}</span>
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={onCreateWorkflow}>
             <Workflow className="h-3.5 w-3.5" />
-            <span>工作流画布</span>
+            <span>{t('workflowCanvas')}</span>
           </Button>
           <Button
             type="button"
@@ -91,15 +93,15 @@ export function CanvasSidebar({
             onClick={onCreateAiBoard}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>AI 面板画布</span>
+            <span>{t('aiBoardCanvas')}</span>
           </Button>
         </div>
         <label className="relative block">
           <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
-            aria-label="搜索节点物料"
-            placeholder="搜索节点：条件、文档、数据、终端…"
+            aria-label={t('searchMaterialsAria')}
+            placeholder={t('searchMaterialsPlaceholder')}
             onChange={(e) => setQuery(e.target.value)}
             className="h-8 pl-7 text-size-caption"
           />
@@ -108,7 +110,7 @@ export function CanvasSidebar({
 
       {projects.length > 0 && (
         <div className="shrink-0 bg-muted/10 px-2 py-2">
-          <div className="px-1 pb-1 text-size-caption text-muted-foreground">我的画布</div>
+          <div className="px-1 pb-1 text-size-caption text-muted-foreground">{t('myCanvases')}</div>
           <div className="max-h-36 space-y-0.5 overflow-y-auto">
             {projects.map((project) => {
               const active = project.id === currentProjectId
@@ -125,14 +127,14 @@ export function CanvasSidebar({
                   >
                     <div className="truncate text-label">{project.title}</div>
                     <div className="text-size-caption text-muted-foreground">
-                      {project.nodeCount} 节点 · v{project.version}
+                      {t('projectMeta', { count: project.nodeCount, version: project.version })}
                     </div>
                   </TapTarget>
                   <RowDeleteButton
                     type="button"
                     size="icon-sm"
                     variant="icon-muted"
-                    aria-label={`删除画布 ${project.title}`}
+                    aria-label={t('deleteCanvas', { title: project.title })}
                     onClick={() => onDeleteProject(project.id)}
                     tone="default"
                     iconClassName="h-3.5 w-3.5"
@@ -147,7 +149,7 @@ export function CanvasSidebar({
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5">
         {groups.length === 0 ? (
           <p className="py-6 text-center text-size-caption text-muted-foreground">
-            没有匹配的节点物料
+            {t('noMaterials')}
           </p>
         ) : (
           groups.map(({ group, specs }) => (
@@ -156,7 +158,7 @@ export function CanvasSidebar({
                 <span className="text-size-caption text-muted-foreground">{group}</span>
                 {group === '对话' && (
                   <Button type="button" size="2xs" variant="outline" onClick={onImportAiPanels}>
-                    全部导入
+                    {t('importAll')}
                   </Button>
                 )}
               </div>

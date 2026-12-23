@@ -148,6 +148,8 @@ if (-not $existingFront) {
 & $nssm set $FrontService AppRestartDelay 2000 | Out-Null
 & $nssm set $FrontService AppStopMethodConsole 5000 | Out-Null
 & $nssm set $FrontService Start SERVICE_AUTO_START | Out-Null
+# 2026-12-24：并发构建/多会话把 CPU 打满时，443 入口转发器必须优先拿到调度，避免蓝绿切换瞬间也被饿死（保持 HIGH）
+& $nssm set $FrontService AppPriority HIGH_PRIORITY_CLASS | Out-Null
 
 # ── ③ 切换顺序（把 443 空窗压到最短）：
 #    停旧转发器 → 发 sc stop 本机边缘（它 server.close 后立刻释放 443，但可能还要排空在飞请求）→
