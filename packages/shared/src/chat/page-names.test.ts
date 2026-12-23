@@ -20,7 +20,7 @@ describe('pageNameFromPath', () => {
 
   it('带查询串与尾斜杠不影响命中', () => {
     expect(pageNameFromPath('/orders/?page=2')).toBe('订单')
-    expect(pageNameFromPath('/assets/withdraw#top')).toBe('提现')
+    expect(pageNameFromPath('/assets/recharge#top')).toBe('资产')
   })
 
   it('最长前缀命中:更深子页继承父页名', () => {
@@ -47,6 +47,14 @@ describe('pageNameFromPath', () => {
     // 2026-12-11:/admin/post 是岗位管理,不是论坛帖子;旧值会让 AI 把人事页叫成帖子页。
     expect(PAGE_NAMES['/admin/post']).toBe('岗位管理')
     expect(PAGE_NAMES['/finance-accounting']).toBe('财务账套')
+  })
+
+  it('侧栏/页面标题改名后页名字典同步更新', () => {
+    expect(PAGE_NAMES['/workspace']).toBe('工作空间')
+    expect(PAGE_NAMES['/newsletter']).toBe('订阅周报')
+    expect(PAGE_NAMES['/products']).toBe('数字产品')
+    expect(PAGE_NAMES['/services']).toBe('专业服务')
+    expect(PAGE_NAMES['/sponsor']).toBe('赞助支持')
   })
 
   it('字典无重复值污染(纯提示语不得当页名)', () => {
