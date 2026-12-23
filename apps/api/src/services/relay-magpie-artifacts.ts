@@ -99,6 +99,7 @@ export interface ArtifactMeta {
   id: string
   title: string
   description?: string
+  icon?: string
   created: string
   updated: string
   versions: ArtifactVersion[]
@@ -121,6 +122,7 @@ export interface ArtifactPublishInput {
   capabilities?: Record<string, unknown>
   label?: string
   version?: number
+  icon?: string
 }
 
 export interface ArtifactCaller {
@@ -818,6 +820,7 @@ export async function publishArtifact(
   if (Array.from(label).length > ARTIFACT_MAX_LABEL) {
     throw new ArtifactError('bad_label', `label is over ${ARTIFACT_MAX_LABEL} characters`)
   }
+  const iconArg = (input.icon ?? '').trim()
   if (input.html !== undefined && input.filePath !== undefined) {
     throw new ArtifactError('bad_request', 'pass html or file_path, not both')
   }
@@ -993,6 +996,7 @@ export async function publishArtifact(
                 : existing.description
                   ? { description: existing.description }
                   : {}),
+              ...(iconArg ? { icon: iconArg } : existing.icon ? { icon: existing.icon } : {}),
               updated: now,
               versions: [...existing.versions, version],
             }
@@ -1000,6 +1004,7 @@ export async function publishArtifact(
               id,
               title,
               ...(descArg ? { description: descArg } : {}),
+              ...(iconArg ? { icon: iconArg } : {}),
               created: now,
               updated: now,
               versions: [version],
