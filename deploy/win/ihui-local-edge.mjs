@@ -2601,8 +2601,9 @@ function runPrewarmPageJob(fn, epoch) {
   return acquirePrewarmPageSlot().then(async () => {
     try {
       // 排队等槽位的工人也要在拿到槽位后重新看访客空闲闸，不能在真实请求期间把队列继续打出去。
+      // 真实访客刚发起 HTML 请求后的 800ms 内继续暂停后台同步改写/压缩，避免占用事件循环把命中页拖出秒级尾延迟。
       if (epoch !== undefined) {
-        while (epoch === prewarmEpoch && Date.now() < prewarmQuietUntil) {
+        while (epoch === prewarmEpoch && (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800)) {
           await new Promise((r) => setTimeout(r, 80))
         }
         if (epoch !== prewarmEpoch) return null
@@ -4955,7 +4956,7 @@ function prewarmKeyList(keys, label) {
     while (cursor < keys.length) {
       const key = keys[cursor++]
       if (loginEntryFreshEnough(key)) continue
-      while (Date.now() < prewarmQuietUntil) {
+      while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800) {
         await new Promise((r) => setTimeout(r, 80))
       }
       await refreshLogin(key, prewarmHeadersForKey(key))
