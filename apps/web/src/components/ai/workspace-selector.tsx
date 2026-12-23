@@ -42,61 +42,8 @@ import { LocalFolderPicker } from '@/components/workspace/local-folder-picker'
  * 仍从 localStorage 恢复 → AI 读不到工作区文件内容(此前静默失败,用户无感知)。
  */
 let handleLossWarned = false
-function warnHandleLossOnce(name: string): void {
-  if (isTauri() || handleLossWarned) return
-  // handle 仍存在(同一会话内重新授权过)则不提示
-  if (getBrowserWorkspaceHandle(name)) return
-  handleLossWarned = true
-  toast.warning('工作区目录授权已失效', {
-    description: `「${name}」的浏览器目录授权在刷新后丢失,AI 暂无法读取其文件内容。请点「添加工作区」用系统选择器重新选择一次该目录。`,
-    duration: 8000,
-  })
-}
-
-/** 浏览器句柄型工作区:句柄已持久化但需要用户手势重新授权时的提示(每次页面加载最多一次) */
 let browserPermissionWarned = false
-function warnBrowserPermissionOnce(name: string): void {
-  if (isTauri() || browserPermissionWarned) return
-  browserPermissionWarned = true
-  toast.warning('工作区目录授权需要重新确认', {
-    description: `「${name}」的目录授权在刷新后需要重新选择一次该目录,AI 才能继续读写文件。请点「添加工作区」重新选择同一目录。`,
-    duration: 8000,
-  })
-}
-
-/**
- * 点击工作区按钮时在用户手势内恢复目录授权。
- * 刷新后 queryPermission 常为 'prompt',而 requestPermission 只在手势窗口内可用;
- * 触发器点击/菜单选择正是这个窗口,因此不要求用户重新走一遍选目录。
- */
-function ensureHandlePermission(name: string): void {
-  if (isTauri() || !isBrowserHandleWorkspaceKey(name)) return
-  void (async () => {
-    const perm = await requestBrowserWorkspacePermission(name)
-    if (perm === 'granted') {
-      browserPermissionWarned = false
-      return
-    }
-    warnBrowserPermissionOnce(name)
-  })()
-}
-
-/** 桌面薄壳加载线上站点 + 云端引擎:本地文件工具必然不可用,绑定后明确提示一次 */
 let remoteShellCloudWarned = false
-function warnRemoteShellCloudOnce(): void {
-  if (remoteShellCloudWarned || !isTauri() || !isRemoteWindow()) return
-  const leg = resolveEffectiveEngineLeg(getGlobalEngineMode(), {
-    isTauri: true,
-    isRemoteWindow: true,
-  })
-  if (leg !== 'cloud') return
-  remoteShellCloudWarned = true
-  toast.warning('本地文件工具当前不可用', {
-    description:
-      '当前桌面端加载的是线上站点且引擎为「云端」,服务器读不到本机磁盘。请在 设置→偏好→执行引擎 切到「本地」并启动本机服务,或改用浏览器选择目录。',
-    duration: 10000,
-  })
-}
 
 /** AI 面板顶部"工作区选择器"(参考 主流 AI IDE 顶部 project selector 设计)
  *
@@ -112,6 +59,68 @@ function warnRemoteShellCloudOnce(): void {
 export function WorkspaceSelector() {
   const t = useTranslations('aiChat')
   const tw = useTranslations('workspace')
+
+  /** 浏览器句柄型工作区:句柄已持久化但需要用户手势重新授权时的提示(每次页面加载最多一次) */
+  const warnBrowserPermissionOnce = React.useCallback(
+    (name: string) => {
+      if (isTauri() || browserPermissionWarned) return
+      browserPermissionWarned = true
+      toast.warning(tw('workspacePermissionTitle'), {
+        description: tw('workspacePermissionDescription', { name }),
+        duration: 8000,
+      })
+    },
+    [tw],
+  )
+
+  const warnHandleLossOnce = React.useCallback(
+    (name: string) => {
+      if (isTauri() || handleLossWarned) return
+      // handle 仍存在(同一会话内重新授权过)则不提示
+      if (getBrowserWorkspaceHandle(name)) return
+      handleLossWarned = true
+      toast.warning(tw('workspaceHandleLostTitle'), {
+        description: tw('workspaceHandleLostDescription', { name }),
+        duration: 8000,
+      })
+    },
+    [tw],
+  )
+
+  /**
+   * 点击工作区按钮时在用户手势内恢复目录授权。
+   * 刷新后 queryPermission 常为 'prompt',而 requestPermission 只在手势窗口内可用;
+   * 触发器点击/菜单选择正是这个窗口,因此不要求用户重新走一遍选目录。
+   */
+  const ensureHandlePermission = React.useCallback(
+    (name: string) => {
+      if (isTauri() || !isBrowserHandleWorkspaceKey(name)) return
+      void (async () => {
+        const perm = await requestBrowserWorkspacePermission(name)
+        if (perm === 'granted') {
+          browserPermissionWarned = false
+          return
+        }
+        warnBrowserPermissionOnce(name)
+      })()
+    },
+    [warnBrowserPermissionOnce],
+  )
+
+  /** 桌面薄壳加载线上站点 + 云端引擎:本地文件工具必然不可用,绑定后明确提示一次 */
+  const warnRemoteShellCloudOnce = React.useCallback(() => {
+    if (remoteShellCloudWarned || !isTauri() || !isRemoteWindow()) return
+    const leg = resolveEffectiveEngineLeg(getGlobalEngineMode(), {
+      isTauri: true,
+      isRemoteWindow: true,
+    })
+    if (leg !== 'cloud') return
+    remoteShellCloudWarned = true
+    toast.warning(tw('workspaceRemoteTitle'), {
+      description: tw('workspaceRemoteDescription'),
+      duration: 10000,
+    })
+  }, [tw])
 
   const activeWorkspace = useAiPanelStore((s) => s.activeWorkspace)
   const setActiveWorkspace = useAiPanelStore((s) => s.setActiveWorkspace)
@@ -189,7 +198,7 @@ export function WorkspaceSelector() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [warnBrowserPermissionOnce])
 
   // 拉取最近打开的工作区列表(menuOpen 时启用,避免面板打开就请求)
   const { data: recentData, isLoading: recentLoading } = useQuery({

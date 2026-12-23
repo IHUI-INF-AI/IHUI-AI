@@ -14662,7 +14662,9 @@
     "promotionEndsAt": "{time} 结束",
     "autoSendReviewPrompt": "请处理这条 AI 预审结论。",
     "conversationFallbackTitle": "会话",
-    "voiceCodeBlockOmitted": "代码块略。"
+    "voiceCodeBlockOmitted": "代码块略。",
+    "contextMenuAria": "消息操作菜单",
+    "contextMenuEmpty": "无可用操作"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
@@ -27767,7 +27769,13 @@
     },
     "title": "工作空间",
     "uploadFailed": "上传失败",
-    "uploadedAt": "上传时间"
+    "uploadedAt": "上传时间",
+    "workspaceHandleLostTitle": "工作区目录授权已失效",
+    "workspaceHandleLostDescription": "「{name}」的浏览器目录授权在刷新后丢失,AI 暂无法读取其文件内容。请点「添加工作区」用系统选择器重新选择一次该目录。",
+    "workspacePermissionTitle": "工作区目录授权需要重新确认",
+    "workspacePermissionDescription": "「{name}」的目录授权在刷新后需要重新选择一次该目录,AI 才能继续读写文件。请点「添加工作区」重新选择同一目录。",
+    "workspaceRemoteTitle": "本地文件工具当前不可用",
+    "workspaceRemoteDescription": "当前桌面端加载的是线上站点且引擎为「云端」,服务器读不到本机磁盘。请在 设置→偏好→执行引擎 切到「本地」并启动本机服务,或改用浏览器选择目录。"
   },
   "kanban": {
     "newTask": "新建任务",

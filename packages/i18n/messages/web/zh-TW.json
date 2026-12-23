@@ -14652,7 +14652,9 @@
     "promotionEndsAt": "{time} 結束",
     "autoSendReviewPrompt": "請處理這條 AI 預審結論。",
     "conversationFallbackTitle": "會話",
-    "voiceCodeBlockOmitted": "程式碼區塊省略。"
+    "voiceCodeBlockOmitted": "程式碼區塊省略。",
+    "contextMenuAria": "訊息操作選單",
+    "contextMenuEmpty": "沒有可用的操作"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",
@@ -27757,7 +27759,13 @@
     },
     "title": "工作空間",
     "uploadFailed": "上傳失敗",
-    "uploadedAt": "上傳時間"
+    "uploadedAt": "上傳時間",
+    "workspaceHandleLostTitle": "工作區目錄授權已失效",
+    "workspaceHandleLostDescription": "「{name}」的瀏覽器目錄授權在重新整理後遺失，AI 暫時無法讀取其檔案內容。請點「新增工作區」用系統選擇器重新選擇一次該目錄。",
+    "workspacePermissionTitle": "工作區目錄授權需要重新確認",
+    "workspacePermissionDescription": "「{name}」的目錄授權在重新整理後需要重新選擇一次該目錄，AI 才能繼續讀寫檔案。請點「新增工作區」重新選擇同一目錄。",
+    "workspaceRemoteTitle": "本機檔案工具目前無法使用",
+    "workspaceRemoteDescription": "目前桌面端載入的是線上站點且引擎為「雲端」，伺服器讀不到本機磁碟。請在 設定→偏好→執行引擎 切到「本機」並啟動本機服務，或改用瀏覽器選擇目錄。"
   },
   "kanban": {
     "newTask": "新增任務",

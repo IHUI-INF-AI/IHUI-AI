@@ -203,7 +203,7 @@ export const MessageContextMenu = React.memo(function MessageContextMenu({
     <div
       ref={menuRef}
       role="menu"
-      aria-label="消息操作菜单"
+      aria-label={t('contextMenuAria')}
       data-testid={testId ?? 'message-context-menu'}
       className={cn(
         'fixed z-popover min-w-[180px] max-w-[260px] rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md',
@@ -218,7 +218,7 @@ export const MessageContextMenu = React.memo(function MessageContextMenu({
       {items.length === 0 ? (
         <div className="flex items-center gap-1.5 px-2 py-1.5 text-size-caption text-muted-foreground/60">
           <Check className="h-3 w-3" aria-hidden />
-          无可用操作
+          {t('contextMenuEmpty')}
         </div>
       ) : (
         <div className="space-y-0.5" role="group">

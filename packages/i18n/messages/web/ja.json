@@ -14682,7 +14682,9 @@
     "promotionEndsAt": "{time} 終了",
     "autoSendReviewPrompt": "この AI 事前レビューの結果を処理してください。",
     "conversationFallbackTitle": "会話",
-    "voiceCodeBlockOmitted": "コードブロックは省略しました。"
+    "voiceCodeBlockOmitted": "コードブロックは省略しました。",
+    "contextMenuAria": "メッセージ操作メニュー",
+    "contextMenuEmpty": "利用できる操作はありません"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
@@ -27566,7 +27568,13 @@
     },
     "title": "ワークスペース",
     "uploadFailed": "アップロード",
-    "uploadedAt": "アップロードみ"
+    "uploadedAt": "アップロードみ",
+    "workspaceHandleLostTitle": "ワークスペースフォルダの権限が失効しました",
+    "workspaceHandleLostDescription": "「{name}」のブラウザフォルダ権限が更新後に失われたため、AI はファイル内容を読み取れません。「ワークスペースを追加」を押し、システムの選択画面からこのフォルダをもう一度選択してください。",
+    "workspacePermissionTitle": "ワークスペースフォルダの権限確認が必要です",
+    "workspacePermissionDescription": "更新後、「{name}」のフォルダ権限を選び直す必要があります。AI がファイルを読み書きできるように、「ワークスペースを追加」を押して同じフォルダを選び直してください。",
+    "workspaceRemoteTitle": "ローカルファイルツールは現在使用できません",
+    "workspaceRemoteDescription": "このデスクトップ版はオンラインサイトを読み込み、エンジンが「クラウド」になっているため、サーバーからローカルディスクを参照できません。「設定→環境設定→実行エンジン」で「ローカル」に切り替えてローカルサービスを起動するか、ブラウザのフォルダ選択をご利用ください。"
   },
   "kanban": {
     "newTask": "新規タスク",
