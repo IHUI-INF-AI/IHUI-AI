@@ -7582,8 +7582,10 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   const defaultDynamicItems = allDynamicStaged.filter((item) => !coreDynamicSet.has(item[0]) && isDefaultDynamic(item))
   const preferredDynamicSet = new Set([...coreDynamicItems, ...defaultDynamicItems].map(([descriptor]) => descriptor))
   const dynamicPriorityOrdered = [...coreDynamicItems, ...defaultDynamicItems, ...allDynamicStaged.filter(([descriptor]) => !preferredDynamicSet.has(descriptor))]
+  // 不设默认上限：全部动态应用外壳语言/币种桶都随切流前预水合一起生成，
+  // 避免外语或显式币种桶首访时在现场做整页变换再次出现秒级延迟。
   const dynamicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_DYNAMIC_MAX || 0)
-  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : preferredDynamicSet.size
+  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : allDynamicStaged.length
   const dynamicItems = dynamicPriorityOrdered.slice(0, dynamicPrehydrateMax)
   const preparedPublic = new Map()
   const preparedDynamic = new Map()
