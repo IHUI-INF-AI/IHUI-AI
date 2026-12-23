@@ -189,6 +189,17 @@ export function LivePulse({ busy = false }: { busy?: boolean }) {
   )
 }
 
+/** 实时监听信号：三根呼吸信号柱（复用 quant-live-signal），表示监控处于活跃采样状态。 */
+function LiveSignalMeter({ className }: { className?: string }) {
+  return (
+    <span aria-hidden="true" className={cn('quant-live-signal', className)}>
+      <span className="quant-live-signal-bar" />
+      <span className="quant-live-signal-bar" />
+      <span className="quant-live-signal-bar" />
+    </span>
+  )
+}
+
 /** 模型筛选：按空格拆分关键词，要求每个词命中模型名、展示名或渠道之一。 */
 export function matchesModelQuery(query: string, parts: Array<string | null | undefined>): boolean {
   const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
@@ -657,10 +668,17 @@ export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) 
       </div>
       {open && insights.length > 0 ? (
         <div className="grid gap-1.5 border-t border-line-container p-2 md:grid-cols-2">
-          {insights.map((item) => {
+          {insights.map((item, idx) => {
             const style = LEVEL_STYLE[item.level]
             return (
-              <div key={item.id} className={cn('rounded-md border px-2.5 py-2', style.box)}>
+              <div
+                key={item.id}
+                className={cn('quant-live-log-in rounded-md border px-2.5 py-2', style.box)}
+                style={{
+                  animationDelay: `${Math.min(idx, 5) * 40}ms`,
+                  animationFillMode: 'backwards',
+                }}
+              >
                 <div className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
                   <MonitorTechIcon
                     tone={
@@ -1140,6 +1158,15 @@ const ERROR_KIND_LABEL: Array<{ key: keyof LiveConnectivityBreakdown; label: str
   { key: 'other', label: '其他' },
 ]
 
+const ERROR_KIND_TONE: Record<keyof LiveConnectivityBreakdown, string> = {
+  auth: 'bg-warning/75',
+  rateLimit: 'bg-info/70',
+  server: 'bg-destructive/70',
+  timeout: 'bg-warning/45',
+  client: 'bg-info/40',
+  other: 'bg-muted-foreground/35',
+}
+
 function errorSummary(breakdown: LiveConnectivityBreakdown): string {
   const parts = ERROR_KIND_LABEL.filter(({ key }) => breakdown[key] > 0).map(
     ({ key, label }) => `${label} ${breakdown[key]}`,
@@ -1262,8 +1289,51 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
         </span>
       </div>
       {totals.calls === 0 && totals.tokens === 0 ? (
-        <div className="rounded-md border border-line-container/70 bg-muted/20 px-3 py-5 text-center text-size-badge text-muted-foreground">
-          最近 30 分钟暂无业务调用吞吐，发起调用后每 5 秒自动刷新
+        <div className="relative flex h-28 flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-line-container/70 bg-muted/20 px-3">
+          <span
+            aria-hidden="true"
+            className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.2s]"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-4 top-1/2 h-px -translate-y-1/2 overflow-hidden"
+          >
+            <svg
+              viewBox="0 0 200 2"
+              preserveAspectRatio="none"
+              className="h-0.5 w-full text-info/50"
+            >
+              <line
+                x1="0"
+                y1="1"
+                x2="200"
+                y2="1"
+                stroke="currentColor"
+                strokeWidth="0.7"
+                strokeDasharray="2 5"
+                opacity="0.45"
+              />
+              <line
+                x1="0"
+                y1="1"
+                x2="200"
+                y2="1"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeDasharray="18 182"
+                className="quant-live-dash"
+              />
+            </svg>
+          </span>
+          <span className="relative inline-flex items-center gap-1.5 rounded-full border border-line-container bg-shell-panel/85 px-2 py-0.5 text-size-badge text-muted-foreground">
+            <LivePulse />
+            <span className="font-medium text-foreground">监听中</span>
+            <span className="text-muted-foreground/70">·</span>
+            <span>每 5 秒刷新</span>
+          </span>
+          <span className="relative text-size-badge text-muted-foreground">
+            最近 30 分钟暂无业务调用吞吐，发起调用后自动绘制实时柱图
+          </span>
         </div>
       ) : (
         <div className="flex h-28 flex-col">
@@ -1334,6 +1404,7 @@ export function ConnectivityAnalysisPanel({
   const last1hSuccess = s.last1h.errorRate === null ? null : 1 - s.last1h.errorRate
   const grade = s.grade
   const seriesMaxCalls = Math.max(0, ...connectivity.series.map((p) => p.calls))
+  const totalErrors = ERROR_KIND_LABEL.reduce((sum, { key }) => sum + s.errorBreakdown[key], 0)
   const [query, setQuery] = React.useState('')
   const [scope, setScope] = React.useState<'all' | 'degraded' | 'error' | 'probe_fail'>('all')
   const [showAll, setShowAll] = React.useState(false)
@@ -1391,9 +1462,13 @@ export function ConnectivityAnalysisPanel({
         >
           <Info className="h-3.5 w-3.5" />
         </span>
+        <span className="inline-flex items-center gap-1 rounded-full border border-info/20 bg-info/[0.06] px-1.5 py-px text-size-badge text-info-text">
+          <LiveSignalMeter />
+          <span>实时监测</span>
+        </span>
         <span
           className={cn(
-            'inline-flex rounded px-1.5 py-0.5 text-size-badge',
+            'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-size-badge',
             grade.tier === 'poor' || grade.tier === 'fair'
               ? 'bg-warning/10 text-warning-text'
               : grade.tier === 'insufficient'
@@ -1402,6 +1477,12 @@ export function ConnectivityAnalysisPanel({
           )}
           title={`综合评级样本 ${grade.sample} 次`}
         >
+          {grade.tier === 'poor' || grade.tier === 'fair' ? (
+            <span
+              aria-hidden="true"
+              className="quant-live-blip h-1.5 w-1.5 rounded-full bg-warning-text"
+            />
+          ) : null}
           综合评级：{GRADE_LABEL[grade.tier]}
           {grade.score !== null ? `（${grade.score} 分）` : ''}
         </span>
@@ -1461,12 +1542,13 @@ export function ConnectivityAnalysisPanel({
           </div>
         </div>
         <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
-          {realtimeActive ? (
-            <span
-              aria-hidden="true"
-              className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.06] to-transparent [animation-duration:5s]"
-            />
-          ) : null}
+          <span
+            aria-hidden="true"
+            className={cn(
+              'quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent to-transparent [animation-duration:5s]',
+              realtimeActive ? 'via-info/[0.08] opacity-100' : 'via-info/[0.04] opacity-70',
+            )}
+          />
           <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
             <MonitorTechIcon tone="info" size="xs">
               <Gauge />
@@ -1598,14 +1680,35 @@ export function ConnectivityAnalysisPanel({
       </div>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-b border-line-container px-3 py-1.5 text-size-badge">
         <span className="text-muted-foreground">错误分类</span>
+        <span
+          aria-hidden="true"
+          className="relative flex h-1.5 w-16 shrink-0 items-stretch gap-px overflow-hidden rounded-full bg-muted/60 min-[520px]:w-20"
+        >
+          {totalErrors > 0
+            ? ERROR_KIND_LABEL.filter(({ key }) => s.errorBreakdown[key] > 0).map(({ key }) => (
+                <span
+                  key={key}
+                  className={cn('h-full', ERROR_KIND_TONE[key])}
+                  style={{ width: `${(s.errorBreakdown[key] / totalErrors) * 100}%` }}
+                />
+              ))
+            : null}
+          <span className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-foreground/25 to-transparent [animation-duration:4.8s]" />
+        </span>
         {ERROR_KIND_LABEL.map(({ key, label }) => (
           <span
             key={key}
             className={cn(
-              'inline-flex items-center gap-1',
+              'inline-flex items-center gap-1 whitespace-nowrap',
               s.errorBreakdown[key] > 0 ? 'text-warning-text' : 'text-muted-foreground',
             )}
           >
+            {s.errorBreakdown[key] > 0 ? (
+              <span
+                aria-hidden="true"
+                className={cn('h-1.5 w-1.5 rounded-full', ERROR_KIND_TONE[key])}
+              />
+            ) : null}
             {label} <span className="tabular-nums">{s.errorBreakdown[key]}</span>
           </span>
         ))}
