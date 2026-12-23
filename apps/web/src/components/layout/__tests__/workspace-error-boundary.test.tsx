@@ -5,6 +5,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) =>
+    (({
+      title: '这个页面暂时没有正常显示',
+      hint: '页面内容遇到了异常，侧栏、顶栏和 AI 助手不受影响。可以重试或刷新页面，也可以把问题交给 AI 助手排查。',
+      retry: '重试',
+      refresh: '刷新页面',
+      askAi: '让 AI 排查',
+      aiHandedOff: '已转交 AI 排查',
+    } as Record<string, string>)[key] ?? key),
+}))
+
 const chatSetState = vi.hoisted(() => vi.fn())
 const openAiPanel = vi.hoisted(() => vi.fn())
 

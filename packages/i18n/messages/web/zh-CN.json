@@ -15457,7 +15457,8 @@
     "noResults": "未找到结果",
     "copyCode": "复制代码",
     "copied": "已复制",
-    "copy": "复制"
+    "copy": "复制",
+    "backToTop": "回到顶部"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -19620,7 +19621,10 @@
       "terminal": "终端",
       "unpin": "取消置顶",
       "pin": "置顶窗口",
-      "commandPalette": "搜索全部功能"
+      "commandPalette": "搜索全部功能",
+      "shortcutNavigate": "↑↓←→ 导航",
+      "shortcutConfirm": "↵ 确认",
+      "shortcutClose": "Esc 关闭"
     },
     "viewSwitcher": {
       "groupSettings": "设置",
@@ -39403,5 +39407,13 @@
     "sources": "{count} 家来源",
     "participants": "{count} 人参与",
     "viewOriginal": "查看原文"
+  },
+  "workspaceError": {
+    "title": "这个页面暂时没有正常显示",
+    "hint": "页面内容遇到了异常，侧栏、顶栏和 AI 助手不受影响。可以重试或刷新页面，也可以把问题交给 AI 助手排查。",
+    "retry": "重试",
+    "refresh": "刷新页面",
+    "askAi": "让 AI 排查",
+    "aiHandedOff": "已转交 AI 排查"
   }
 }

@@ -15432,7 +15432,8 @@
     "noResults": "No results found",
     "copyCode": "Copy code",
     "copied": "Copied",
-    "copy": "Copy"
+    "copy": "Copy",
+    "backToTop": "Back to top"
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -19595,7 +19596,10 @@
       "settings": "Settings",
       "terminal": "Terminal",
       "unpin": "Unpin",
-      "pin": "Pin Window"
+      "pin": "Pin Window",
+      "shortcutNavigate": "↑↓←→ Navigate",
+      "shortcutConfirm": "↵ Select",
+      "shortcutClose": "Esc Close"
     },
     "viewSwitcher": {
       "groupSettings": "Settings",
@@ -39388,5 +39392,13 @@
     "sources": "{count} sources",
     "participants": "{count} participants",
     "viewOriginal": "View original"
+  },
+  "workspaceError": {
+    "title": "This page didn’t load properly",
+    "hint": "Something went wrong with this page. The sidebar, top bar, and AI assistant are still available. You can retry or refresh the page, or ask the AI assistant to troubleshoot the issue.",
+    "retry": "Retry",
+    "refresh": "Refresh page",
+    "askAi": "Ask AI to troubleshoot",
+    "aiHandedOff": "Handed off to AI"
   }
 }

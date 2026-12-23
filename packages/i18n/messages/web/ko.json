@@ -15466,7 +15466,8 @@
     "noResults": "결과를 찾을 수 없습니다",
     "copyCode": "코드 복사",
     "copied": "복사됨",
-    "copy": "복사"
+    "copy": "복사",
+    "backToTop": "맨 위로"
   },
   "contactPage": {
     "addressTitle": "회사 주소",
@@ -19577,7 +19578,10 @@
       "terminal": "터미널",
       "unpin": "고정 해제",
       "pin": "창 고정",
-      "commandPalette": "모든 기능 검색"
+      "commandPalette": "모든 기능 검색",
+      "shortcutNavigate": "↑↓←→ 이동",
+      "shortcutConfirm": "↵ 선택",
+      "shortcutClose": "Esc 닫기"
     },
     "viewSwitcher": {
       "groupSettings": "설정",
@@ -39392,5 +39396,13 @@
     "sources": "출처 {count}곳",
     "participants": "참여자 {count}명",
     "viewOriginal": "원문 보기"
+  },
+  "workspaceError": {
+    "title": "이 페이지를 지금 표시할 수 없습니다",
+    "hint": "페이지 콘텐츠에 문제가 발생했습니다. 사이드바, 상단 바, AI 어시스턴트는 계속 사용할 수 있습니다. 다시 시도하거나 페이지를 새로고침하거나 AI 어시스턴트에게 문제 해결을 요청할 수 있습니다.",
+    "retry": "다시 시도",
+    "refresh": "페이지 새로고침",
+    "askAi": "AI에 조사 요청",
+    "aiHandedOff": "AI에 전달됨"
   }
 }

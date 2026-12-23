@@ -15447,7 +15447,8 @@
     "noResults": "找不到結果",
     "copyCode": "複製程式碼",
     "copied": "已複製",
-    "copy": "複製"
+    "copy": "複製",
+    "backToTop": "回到頂部"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -19610,7 +19611,10 @@
       "terminal": "終端",
       "unpin": "取消置頂",
       "pin": "置頂視窗",
-      "commandPalette": "搜尋全部功能"
+      "commandPalette": "搜尋全部功能",
+      "shortcutNavigate": "↑↓←→ 導覽",
+      "shortcutConfirm": "↵ 確認",
+      "shortcutClose": "Esc 關閉"
     },
     "viewSwitcher": {
       "groupSettings": "設置",
@@ -39403,5 +39407,13 @@
     "sources": "{count} 家來源",
     "participants": "{count} 人參與",
     "viewOriginal": "查看原文"
+  },
+  "workspaceError": {
+    "title": "這個頁面暫時沒有正常顯示",
+    "hint": "頁面內容遇到了異常，側欄、頂欄和 AI 助手不受影響。可以重試或重新整理頁面，也可以把問題交給 AI 助手排查。",
+    "retry": "重試",
+    "refresh": "重新整理頁面",
+    "askAi": "讓 AI 排查",
+    "aiHandedOff": "已轉交 AI 排查"
   }
 }
