@@ -1727,3 +1727,17 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-tts.test.ts`（2 条）：覆盖外壳 HTML/脚本/运行时接线、成功返回 mp3 且正文去 Markdown/英语语音映射、缺令牌与页面令牌/空文本/非法 voice/非法 language/未声明版本拒绝、上游不可用映射 503、Markdown 清理与语音映射单测、每分钟 60 行限流窗口。
 - **验证读数**：隔离 Vitest 共 **55/55 通过**（12 个测试文件）；隔离 TypeScript 新增目标文件 **0 诊断**（`TOTAL_DIAGS 26 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）；VM 运行时语法与基础能力门用例通过。
 - **边界说明**：无 Web/RN 管理页改动、无页面截图；真实浏览器音频播放/edge-tts 实网朗读未实拍验证；朗读语言映射采用按语言选择 edge-tts 白名单声音（而非忽略语言参数）；`sample` 页面能力与评论 `send/stop` 代理队列仍在后续批次；不写生产库、不外发网络。
+
+### 第 321 批（2026-12-23）：Artifacts `sample` 模型抽样全链路（页面令牌接口 + 网关号池转发 + 运行时 SDK）
+
+- **缺口与目标**：`sample` 此前只在版本能力中登记、运行时 `use("sample")` 返回 null，页面无法让用户自己的模型密钥/号池替页面回答、跑本地工具或多模态看图。本批按上游 `artifacts_sample.go` / `runtime.js` 契约接通页面抽样。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-sample-api.ts`：POST `/a/<ref>/_api/sample` 使用页面令牌 + 版本声明 `sample` 鉴权（`openRuntime(..., ['sample'])`，不是外壳令牌）；body 上限 48 MiB、文本 256 KiB、最多 8 张 JPEG/PNG/WebP/GIF（单张解码后 ≤5 MiB，需版本声明 `sample.images`）、最多 32 个工具（名称/描述 1 KB/inputSchema 4 KB）；轮次首尾必须 user、同角色合并、空文本拒绝；`sampleFraming` / JSON / Tools 三段系统提示与上游一致。
+  - 复用 `relay-upstream-forwarder.ts` 的 `forwardToChannel`（endpoint `chat`、`stream:false`、`maxTokens:16000`、`toolChoice:none` 最后一轮、`responseFormat`、`reasoningEffort`、caller `artifacts/artifacts`）走本仓现有渠道/号池/路由，不直连厂商、不外发页面头；模型候选优先读 `RELAY_MAGPIE_SAMPLE_MODELS`（逗号分隔，`+images` 标多模态），未配置时回落到既有 `listModelCatalog()`，按 quick/default/complex 正则与打分选模，失败自动换下一候选（最多 3 个），全部无模型返回 `sampling_disabled`，有图无模型 `images_unavailable`，上游 429 额度错误映射 `rate_limited` + `usage_limit`。
+  - 响应按上游 NDJSON 契约输出 `{"text"}` + `{"end":{stop,truncated,tier,model?,content?,cached?}}`；`finish_reason` 映射 `end_turn/max_tokens/tool_use/refusal`，OpenAI `tool_calls` 还原为 `tool_use` 内容块；无工具普通调用可缓存（sha256 规范化请求，默认 5 分钟、`gcTime` 最长 24 小时、最多 256 条、`cache.off/refresh` 生效，拒绝/截断/非法 JSON 不入缓存）；每制品每分钟 60 轮、同时 2 轮、等待 6 轮（超出 `rate_limited`）。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts`：分发 `call === 'sample'`；修改 `apps/api/src/routes/magpie-artifacts-page.ts`：`/a/:ref/_api/:call` bodyLimit 提高至 48 MiB。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `sample` 能力与 `window.claude.use("sample")`，提供 `sample(input,opts)`、`sample.json(...)`、`sample.limits()`；支持字符串或 `{role,content}` 多轮、`modelTier/model/effort/fast/webSearch/onText/AbortSignal/cache`、本地工具多轮执行（最多 8 轮、单工具 150 秒超时、结果 32 KB 限制、抛错转 `Error:`）、图片经 canvas 缩至约 1.2 MP（>5 MiB 拒绝）、工具与缓存互斥校验、NDJSON 流解析、`refused/empty_completion/invalid_json/cancelled/upstream_error` 错误对象；`served.sample` 按 `caps.sample` 暴露。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`artifact_guide` 的 `sample` 说明更新为已实现接口、限额与 SDK 能力。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-sample.test.ts`（3 条）：覆盖页面令牌成功抽样/系统提示/调用渠道参数/缓存命中与 refresh/外壳令牌拒绝/非法轮次与超长文本/`images_unavailable`；覆盖工具调用还原 `tool_use`、图片 data URL、`responseFormat/reasoningEffort/toolChoice:none`、429 `usage_limit` 与截断标记；覆盖轮次合并/分层选模/JSON 探测/每分钟 60 轮/2 并发 + 6 排队。
+- **验证读数**：隔离 Vitest 共 **58/58 通过**（13 个测试文件）；隔离 TypeScript 新增目标文件 **0 诊断**（`TOTAL_DIAGS 32 MY_DIAGS 0`）；Prettier 通过；外壳与运行时脚本 `node --check` 通过（`SHELL_JS_OK`）。
+- **边界说明**：无 Web/RN 管理页改动、无页面截图；`forwardToChannel` 本批以非流式一次取回整段答案后按 NDJSON 写出（非逐 token 真流式），页面侧 `onText` 仍按整段回调；运行时图片缩放依赖浏览器 canvas/createImageBitmap；真实浏览器页面抽样与实网号池调用未实拍验证；评论 `send/stop` 代理队列仍在后续批次；不写生产库、不外发网络。
