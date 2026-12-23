@@ -22,9 +22,13 @@
 - `route_live()` 是基于当前注册模型(由 from_catalog 构建时即实时)的便捷路由入口。
 """
 
+import json
 import logging
+import os
 from dataclasses import dataclass, field
 from enum import Enum
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -49,6 +53,10 @@ class ModelCapability:
     output_price: float   # 美元/1M tokens
     supports_tools: bool = True
     supports_vision: bool = False
+    # 离线评测台账里的工具调用成功率（BFCL 多轮 200 题）；None=无实测证据，
+    # 只在 has_tools=True 时参与排序，避免把无证据模型误当成 0 分。
+    tool_success_rate: float | None = None
+    tool_success_graded: int = 0
 
 @dataclass
 class RoutingDecision:
@@ -79,6 +87,11 @@ class ModelRouter:
         )
         logger.info("model_router_selected", model=decision.selected_model)  # gpt-4o(复杂任务)
     """
+
+    # 离线工具调用台账（scripts/model_route_ledger.py 产物）：只读本地文件、零网络。
+    TOOL_EVIDENCE_TASK = "bfcl-v4-multi-turn-200"
+    TOOL_EVIDENCE_PRIOR_RATE = 0.5
+    TOOL_EVIDENCE_PRIOR_GRADED = 20.0
 
     # 默认模型库(可扩展)
     DEFAULT_MODELS: list[ModelCapability] = [
@@ -222,12 +235,21 @@ class ModelRouter:
                 budget_exceeded=best_exceeded,
             )
 
-        # 排序:优先本地(免费)→ 速度(如果 prefer_speed)→ 价格 → 推理能力
-        def sort_key(m: ModelCapability) -> tuple[int, int, float]:
+        # 排序:优先本地(免费)→ 工具实测成功率(仅 has_tools 且有证据时)→ 速度(如果 prefer_speed)→ 价格
+        # 无证据候选使用 0.5 收缩先验，和实测结果同尺度比较；预算截断仍在排序之后。
+        use_tool_evidence = has_tools and any(
+            m.tool_success_rate is not None and m.tool_success_graded > 0
+            for m in candidates
+        )
+
+        def sort_key(m: ModelCapability) -> tuple[int, float, int, float]:
             cost_score = 0 if m.input_price == 0 else 1  # 本地优先
+            evidence_score = (
+                -self._empirical_tool_score(m) if use_tool_evidence else 0.0
+            )
             speed_score = -m.speed_tps if req["prefer_speed"] else 0  # 速度优先时取负(越大越前)
             price_score = m.input_price
-            return (cost_score, speed_score, price_score)
+            return (cost_score, evidence_score, speed_score, price_score)
 
         candidates.sort(key=sort_key)
 
@@ -275,6 +297,81 @@ class ModelRouter:
     def _estimate_cost(model: ModelCapability, token_count: int) -> float:
         """单次请求成本估算(输出按 0.5×输入量计,与本模块既有口径一致)。"""
         return (token_count * model.input_price + token_count * 0.5 * model.output_price) / 1_000_000
+
+    @classmethod
+    def _empirical_tool_score(cls, model: ModelCapability) -> float:
+        """把有限样本实测成功率向 0.5 先验收缩，避免 1/1 偶然读数压过 157/200。"""
+        rate = model.tool_success_rate
+        graded = model.tool_success_graded
+        if rate is None or graded <= 0:
+            return cls.TOOL_EVIDENCE_PRIOR_RATE
+        prior_n = cls.TOOL_EVIDENCE_PRIOR_GRADED
+        return (rate * graded + cls.TOOL_EVIDENCE_PRIOR_RATE * prior_n) / (graded + prior_n)
+
+    @classmethod
+    def _tool_evidence_path(cls) -> Path | None:
+        """定位离线路由台账：显式 env 优先，否则取 fc-bench/bfcl-data 最新一份。"""
+        raw = os.environ.get("LLM_MODEL_ROUTE_LEDGER_PATH", "").strip()
+        if raw:
+            path = Path(raw)
+            return path if path.exists() else None
+        results_dir = Path(__file__).resolve().parents[4] / "fc-bench" / "bfcl-data"
+        files = list(results_dir.glob("model-route-ledger-*.json"))
+        if not files:
+            return None
+        try:
+            return max(files, key=lambda p: p.stat().st_mtime)
+        except OSError:
+            return None
+
+    @staticmethod
+    @lru_cache(maxsize=8)
+    def _read_tool_rates_cached(path_str: str, mtime_ns: int) -> dict[str, tuple[float, int]]:
+        """读一份已汇总台账 JSON（结构由 scripts/model_route_ledger.py 生成并测试）。"""
+        del mtime_ns  # 仅用于失效缓存
+        data = json.loads(Path(path_str).read_text(encoding="utf-8"))
+        if not isinstance(data, list):
+            return {}
+        best: dict[str, tuple[float, int]] = {}
+        best_order: dict[str, tuple[int, float]] = {}
+        for row in data:
+            if not isinstance(row, dict):
+                continue
+            if row.get("task") != ModelRouter.TOOL_EVIDENCE_TASK:
+                continue
+            if row.get("status") != "判定":
+                continue
+            model = str(row.get("model") or "").strip()
+            if not model:
+                continue
+            try:
+                rate = float(row.get("rate"))
+                graded = int(row.get("graded") or 0)
+            except (TypeError, ValueError):
+                continue
+            if not (0.0 <= rate <= 1.0) or graded <= 0:
+                continue
+            order = (graded, float(row.get("mtime") or 0.0))
+            if model not in best or order > best_order[model]:
+                best[model] = (rate, graded)
+                best_order[model] = order
+        return best
+
+    @classmethod
+    def _load_tool_rates(cls) -> dict[str, tuple[float, int]]:
+        """加载工具调用实测证据；台账缺失/损坏/开关关闭一律降级为空表。"""
+        if os.environ.get("LLM_MODEL_ROUTE_LEDGER_ENABLED", "true").strip().lower() not in (
+            "on", "1", "true", "yes",
+        ):
+            return {}
+        path = cls._tool_evidence_path()
+        if path is None:
+            return {}
+        try:
+            return dict(cls._read_tool_rates_cached(str(path.resolve()), path.stat().st_mtime_ns))
+        except Exception as e:  # noqa: BLE001 - 台账问题绝不能阻塞生产路由
+            logger.warning("[ModelRouter] 读取离线路由台账失败，按无证据处理: %s", e)
+            return {}
 
     def get_model_info(self, model_id: str) -> ModelCapability | None:
         """获取模型信息。"""
@@ -349,7 +446,16 @@ class ModelRouter:
                 return cls()
 
             # 4. 映射为 ModelCapability 实例(cost 等无数据字段用默认值)
-            capabilities = [c for m in routable if (c := cls._to_capability(m)) is not None]
+            # 工具调用实测证据来自本地台账；无匹配条目则保持 tool_success_rate=None。
+            tool_rates = cls._load_tool_rates()
+            capabilities: list[ModelCapability] = []
+            for m in routable:
+                rate, graded = tool_rates.get(str(m.get("id") or ""), (None, 0))
+                c = cls._to_capability(
+                    m, tool_success_rate=rate, tool_success_graded=graded
+                )
+                if c is not None:
+                    capabilities.append(c)
             if not capabilities:
                 logger.warning("[ModelRouter.from_catalog] 能力映射后为空,降级到 DEFAULT_MODELS")
                 return cls()
@@ -396,7 +502,12 @@ class ModelRouter:
         return category in ("chat", "vision") and tier == "latest"
 
     @staticmethod
-    def _to_capability(m: dict[str, Any]) -> ModelCapability | None:
+    def _to_capability(
+        m: dict[str, Any],
+        *,
+        tool_success_rate: float | None = None,
+        tool_success_graded: int = 0,
+    ) -> ModelCapability | None:
         """模型 dict → ModelCapability 实例。
 
         字段映射:
@@ -438,6 +549,8 @@ class ModelRouter:
                 output_price=0.0,   # 目录无输出价格数据
                 supports_tools=supports_tools,
                 supports_vision=supports_vision,
+                tool_success_rate=tool_success_rate,
+                tool_success_graded=tool_success_graded,
             )
         except (TypeError, ValueError) as e:
             # 脏数据(字段类型异常)跳过该模型,不影响其余模型

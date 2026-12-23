@@ -65,14 +65,14 @@
 
 ### P3 零成本路由台账与基线登记
 - 使用 `apps/ai-service/scripts/model_route_ledger.py` 现读全部本地跑批结果生成 `fc-bench/bfcl-data/model-route-ledger-20261223.md/.json`；新读数 `doubao/person-glm-5-4` BFCL 200 题 157/200（78.5%）已登记，旧 `glm-5.4` 134/200 行保留为历史对照。
-- 零付费路由台账只读本地 JSON、不发网络请求、不产生费用；在线路由继续复用现有 `model_router` / 账号池网关，没有引入第二套路由实现。
+- 在线路由已接入台账（`apps/ai-service/app/services/model_router.py`）：`ModelRouter.from_catalog` 读取最新一份 `model-route-ledger-*.json`（可用 `LLM_MODEL_ROUTE_LEDGER_PATH` 指定），只取 `bfcl-v4-multi-turn-200` 的「判定」读数，按 `(rate*graded + 0.5*20)/(graded+20)` 做贝叶斯收缩后，仅在 `has_tools=True` 的工具任务里参与同成本档排序；免费/本地优先与无证据保序不变，`LLM_MODEL_ROUTE_LEDGER_ENABLED=false` 可一键回退，台账缺失/损坏自动降级为空表不影响请求。新增 `tests/test_model_router_ledger.py` 6 个测试，路由相关 47 passed；在线路由继续复用现有 `model_router` / 账号池网关，没有引入第二套路由实现。
 
 ## 四、还差在哪（客观差距与未完成边界）
 
 1. **模型决策纪律仍是最大差距**：43 道未全过题全部落在状态/回执不匹配，集中在依赖顺序、遗漏中途动作、把“查询到信息”当成“完成任务”。框架能提醒与收敛，但不能替模型做每一次语义决策；继续提升需要更强模型或更多训练/提示闭环。
 2. **官方全量单轮 3641 题尚未跑完**：目前完成 13 类 × 10 题扩样（裸模型 macro 0.8308、IHUI 工具调用契约 macro 0.8538，infra 0）、13 类冒烟与 3 次重复小样本，证明评测链可用；全量受账号池吞吐与时长限制（按限速约 90 分钟），未冒充全量成绩；单轮脚本新增的 3 次网络/模型调用重试与 Java/JS 字面量适配已有离线单测（`test_agentloop_bfcl_single_bench.py` 3 passed）。
 3. **Memory 三后端已完成 customer 全量 30 题（83.3% / 90.0% / 90.0%），剩余差距集中在严格词面判分与个别检索/快照遗漏**：kv 25/30、vector 27/30、rec_sum 27/30，失败全部是答案未命中（`agentic:answer_not_found`）。剩余失败主要有三类：① 严格词面判分——模型依据用户原话回答 `corner dents`、`latte-art contest`、`digital artwork`，而官方标准答案是单数/无连字符短语 `corner dent`、`art contest`、`digital art`，即使语义正确也被判错；② kv 快照仍漏掉 `corner dents` 与 `impromptu` 两处细节（vector/rec_sum 已覆盖），kv case 13 的 `39` 价格和 case 29 的信任品牌也未进入快照；③ kv case 14 模型异常用中文拒绝作答。另需如实说明：当前本地 MemoryBackend 仍是零成本替身，kv 的 `key_search` 直接返回 key+value（官方只返回 key 排名），vector 用 BM25+ 词法排序代替官方 all-MiniLM-L6-v2 向量嵌入；已完成 Memory 五场景全量 155 题，合计 kv 120/155（77.4%）、vector 131/155（84.5%）、rec_sum 143/155（92.3%）；分场景差异明显（kv finance 64.0%、student 72.0%，rec_sum student 94.0%、notetaker 96.0%），说明 kv 后端与复杂检索仍是弱项；由于本地替身口径与官方嵌入/检索实现不同，仍不能把该成绩直接等同于官方 Memory 全场景排名。
-4. **在线路由仍不读取离线台账**：台账已能服务人工/脚本选型；自动在线路由读取台账并动态切换属于下一阶段治理，本轮未改生产路由，避免在缺少回归验证时引入风险。
+4. **在线路由已接台账，但当前可用候选与台账模型重叠有限**：`ModelRouter` 已按工具任务实测率做收缩排序，缺失/损坏自动降级、开关可回退并有 6 个单测 + 原有路由 41 个单测通过（合计 47 passed）；不过当前 `default_models.json` 里的 103 个模型与台账里的实测模型大多不同名（台账多是 `doubao/…`、`workbuddy/…` 等账号池路由），因此现阶段对线上默认目录的直接重排影响有限，需要后续把更多默认候选纳入离线评测或建立明确别名表，才能形成真实流量收益。
 
 ## 五、结果文件索引
 
