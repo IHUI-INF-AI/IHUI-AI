@@ -15459,7 +15459,10 @@
     "copied": "已复制",
     "copy": "复制",
     "backToTop": "回到顶部",
-    "pageLoading": "页面加载中"
+    "pageLoading": "页面加载中",
+    "indexAll": "全站索引",
+    "indexCompany": "公司能力库",
+    "indexSwitchAria": "页面索引切换"
   },
   "contactPage": {
     "addressTitle": "公司地址",

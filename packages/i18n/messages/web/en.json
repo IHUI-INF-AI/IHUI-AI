@@ -15434,7 +15434,10 @@
     "copied": "Copied",
     "copy": "Copy",
     "backToTop": "Back to top",
-    "pageLoading": "Loading page"
+    "pageLoading": "Loading page",
+    "indexAll": "Site Index",
+    "indexCompany": "Company Capabilities",
+    "indexSwitchAria": "Switch page index"
   },
   "contactPage": {
     "addressTitle": "Company address",

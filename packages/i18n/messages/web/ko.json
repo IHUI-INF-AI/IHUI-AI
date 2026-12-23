@@ -15468,7 +15468,10 @@
     "copied": "복사됨",
     "copy": "복사",
     "backToTop": "맨 위로",
-    "pageLoading": "페이지 로딩 중"
+    "pageLoading": "페이지 로딩 중",
+    "indexAll": "사이트 인덱스",
+    "indexCompany": "회사 역량 라이브러리",
+    "indexSwitchAria": "페이지 인덱스 전환"
   },
   "contactPage": {
     "addressTitle": "회사 주소",

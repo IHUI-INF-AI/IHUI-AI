@@ -15449,7 +15449,10 @@
     "copied": "已複製",
     "copy": "複製",
     "backToTop": "回到頂部",
-    "pageLoading": "頁面載入中"
+    "pageLoading": "頁面載入中",
+    "indexAll": "全站索引",
+    "indexCompany": "公司能力庫",
+    "indexSwitchAria": "頁面索引切換"
   },
   "contactPage": {
     "addressTitle": "公司地址",
