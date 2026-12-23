@@ -241,9 +241,22 @@ async def _record_event(
     )
 
 
-async def _maybe_alert(conn: asyncpg.Connection, row: asyncpg.Record, message: str) -> None:
-    """同一账号 24h 内只喊一次,避免每轮探活都往站内信堆同一条。"""
+async def _maybe_alert(
+    conn: asyncpg.Connection,
+    row: asyncpg.Record,
+    message: str,
+    *,
+    kind: str = _KIND_EXPIRED,
+) -> None:
+    """同一账号 24h 内只喊一次,避免每轮探活都往站内信堆同一条。
+
+    凭证解密失败是永久性配置问题(旧密钥轮换/密文损坏),重新录入前每轮
+    探活必然重复失败 —— 已经喊过一次就不再重复推送,避免重启/每日探活
+    把同一批旧账号逐条刷成微信告警。其它可恢复故障仍按 24h 窗口去重。
+    """
     last = row["last_alert_at"]
+    if kind == _KIND_DECRYPT and last is not None:
+        return
     if last and (_utc_now() - last) < timedelta(hours=24):
         return
     from app.services.keepalive.alerts import publish_inapp_alerts
@@ -415,7 +428,7 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
                 conn, row, kind=_KIND_DECRYPT, message=msg, status=STATUS_REAUTH_REQUIRED,
                 interval=interval, duration=duration, retryable=False,
             )
-            await _maybe_alert(conn, row, msg)
+            await _maybe_alert(conn, row, msg, kind=_KIND_DECRYPT)
             return ProbeResult(account_id, row["platform"], row["display_name"] or "",
                                False, _KIND_DECRYPT, msg, STATUS_REAUTH_REQUIRED, duration)
 

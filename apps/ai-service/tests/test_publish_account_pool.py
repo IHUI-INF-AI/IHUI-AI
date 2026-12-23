@@ -151,3 +151,34 @@ def test_api_platform_skips_cookie_refresh():
     assert "无需刷新" in msg
     assert ms == 0
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+def test_maybe_alert_skips_repeat_decrypt_error(monkeypatch):
+    """凭证解密失败是永久性问题：已告警过的账号重跑/重启后不再重复推送。"""
+    calls = []
+
+    async def fake_publish(alerts):
+        calls.append(alerts)
+
+    from app.services.keepalive import alerts as keepalive_alerts
+    monkeypatch.setattr(keepalive_alerts, "publish_inapp_alerts", fake_publish)
+
+    class FakeConn:
+        def __init__(self):
+            self.executed = []
+
+        async def execute(self, sql, *args):
+            self.executed.append(sql)
+
+    row = {
+        "id": 22, "user_id": "u1", "platform": "youtube", "display_name": "YouTube",
+        "consecutive_failures": 1, "last_alert_at": datetime.now(UTC) - timedelta(days=3),
+    }
+    conn = FakeConn()
+    asyncio.run(session_keeper._maybe_alert(conn, row, "凭证无法解密", kind=session_keeper._KIND_DECRYPT))
+    assert calls == []
+    assert conn.executed == []
+
+    row["last_alert_at"] = None
+    asyncio.run(session_keeper._maybe_alert(conn, row, "凭证无法解密", kind=session_keeper._KIND_DECRYPT))
+    assert len(calls) == 1
+    assert len(conn.executed) == 1
