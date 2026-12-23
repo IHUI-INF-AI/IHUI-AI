@@ -31,8 +31,8 @@ import { tokens } from '../theme/active-tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { NavBar } from '../components/NavBar'
-import Empty from '../components/common/Empty'
-import { SearchInput, SegmentedTabs } from '@ihui/rn-app'
+import { EmptyState, SearchInput, SegmentedTabs } from '@ihui/rn-app'
+import { PackageOpen } from 'lucide-react-native'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -302,7 +302,7 @@ export default function DevEnterScreen() {
         onEndReached={list.loadMore}
         ListEmptyComponent={
           list.loading ? null : (
-            <Empty text={keyword ? t('devEnter.emptyNoMatch') : t('devEnter.emptyAgents')} />
+            <EmptyState icon={PackageOpen} title={keyword ? t('devEnter.emptyNoMatch') : t('devEnter.emptyAgents')} />
           )
         }
         ListFooterComponent={

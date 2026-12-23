@@ -178,6 +178,7 @@ desktop_computer 安全内核
 - **密码输入框检测**:`desktop_uia::focused_is_password()` 在独立 MTA 线程调 `IUIAutomation::GetFocusedElement().CurrentIsPassword()`,任意应用里焦点落在密码框即拒绝截屏。
 - **自定义排除**:环境变量 `IHUI_DESKTOP_PRIVACY_APPS`(进程名)与 `IHUI_DESKTOP_PRIVACY_TITLES`(标题关键词),支持中英文逗号、分号、换行分隔。
 - **HUD 表现**:`outcome=blocked` 时优先显示具体原因(例如「隐私应用已拦截截屏」「密码输入框已拦截截屏」);`?preview=privacy` 供真实浏览器外观验收。
+- **动作注入同样拦截**:见 8.9,隐私应用/隐私标题/密码输入框前不仅不能截屏,也不能注入键鼠、文本或剪贴板。
 
 ### 8.2 多步口令链(平台独占:Windows 桌面端)
 
@@ -240,7 +241,17 @@ desktop_computer 安全内核
 
 - **参数**:`desktop_act`(单步与 `steps` 每步)可选 `expectWindow` 字符串,最长 80 字、不能为空;只对变更动作生效,只读观察与 `overlay_annotate` 忽略该参数。
 - **判定**:`current_target_window()` 取当前真正要操作的外部前台窗口(标题 + 应用名);若前台是协作条本进程,则回落到记住的上一个外部窗口标题。`window_matches_expectation` 忽略大小写,窗口标题或应用名包含期望文本即放行,否则返回 `WINDOW_MISMATCH`(计入 `blocked` 与时间线,不弹确认、不注入键鼠、不消耗物理接管基线)。
-- **HUD 与界面**:HUD 人话原因「窗口跟预期不一致，已停手」;`?preview=mismatch` 供真实浏览器验收拦截态。MCP `desktop_act` schema 单步与 `steps` 都暴露 `expectWindow`。
+- **等窗口出现**:`waitWindowMs`(可选整数 0–5000,必须与 `expectWindow` 同用)允许在首次不匹配后每 120ms 复查一次,直到目标窗口出现或超时;等待期间 HUD 显示「正在操作电脑 / 等“记事本”窗口出现」,急停或人工接管会立即中止等待并记 `USER_TAKEOVER`;超时仍不匹配返回 `WINDOW_MISMATCH` 并把等待毫秒数写进错误信息。`waitWindowMs` 只省去固定 `delayMs`,不放宽任何安全门。
+- **HUD 与界面**:HUD 人话原因「窗口跟预期不一致，已停手」;`?preview=mismatch` 展示拦截态,`?preview=wait` 展示等窗口态。MCP `desktop_act` schema 单步与 `steps` 都暴露 `expectWindow` 与 `waitWindowMs`。
+
+### 8.9 隐私窗口动作注入拦截(平台独占:Windows 桌面端)
+
+`desktop_privacy.rs` 的隐私判定从「截屏前拒绝抓屏」扩展到「键鼠/文本/剪贴板注入前拒绝动手」,模型参数同样无法关闭,防止截屏被挡后改用盲打/盲点绕过。
+
+- **覆盖动作**:`mouse_move`、`mouse_click`、`mouse_scroll`、`keyboard_type`、`keyboard_press`、`keyboard_hotkey`、`clipboard_set`,以及本地快捷动作 `click_index`/`click_label`;`launch_app`/窗口管理/只读观察与 `overlay_annotate` 不在其列,仍可执行。
+- **复用同一判定**:`desktop_privacy::active_input_shield_reason()` 复用 `shield_kind`/`matched_app`/`matched_title` 与 `desktop_uia::focused_is_password()`,命中进程名、标题关键词或焦点密码框即返回 `PRIVACY_SHIELDED`;`shield_reason_for`(截屏)与 `input_shield_reason_for`(动作)共享同一判定,只区分人话文案「已拦截截屏」/「已拦截操作」。
+- **拦截位置**:`execute_action` 在 `begin_action()` 之后、`expectWindow`/重复守卫/循环守卫/模式确认之前执行,命中即记录 `blocked` + 时间线,不弹确认、不注入任何输入;通用兜底文案改为「隐私保护，已停手」。
+- **HUD**:`?preview=privacy-action` 展示「没有执行 / 隐私应用已拦截操作 / 1Password」态。
 
 ## 9. 验证
 

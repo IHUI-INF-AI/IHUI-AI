@@ -41,7 +41,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
-import Empty from './common/Empty'
+import { EmptyState } from '@ihui/rn-app'
 
 /** 单个 Agent 条目(对齐 Uniapp AgentListItem 核心字段) */
 export interface AgentListItem {
@@ -238,7 +238,7 @@ export default function AgentList({
           {!hasMore && items.length > 0 ? (
             <Text style={styles.noMoreText}>{t('order.noMore')}</Text>
           ) : null}
-          {items.length === 0 && !isLoading ? <Empty bare text={emptyText} /> : null}
+          {items.length === 0 && !isLoading ? <EmptyState bare title={emptyText} /> : null}
         </ScrollView>
       </View>
     </Animated.View>

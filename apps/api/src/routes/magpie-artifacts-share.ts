@@ -26,8 +26,10 @@ import {
   sharedPageRuntimeConfig,
 } from '../services/relay-magpie-artifacts-share-live.js'
 import {
+  createShareAccessRequest,
   readShareBundle,
   resolveSharedArtifact,
+  shareAclRole,
   shareInviteTokenValid,
   shareInviteUsableForView,
   type ArtifactShareRecord,
@@ -80,7 +82,11 @@ function inviteGate(
 ): boolean | FastifyReply {
   if (share.access !== 'invited') return true
   const token = requestInviteToken(request, share.id)
-  const viewOk = shareInviteUsableForView(share, token) || shareInviteTokenValid(share, token)
+  const visitor = cookieValue(request, `magpie_visitor_${share.id}`)
+  const viewOk =
+    shareInviteUsableForView(share, token) ||
+    shareInviteTokenValid(share, token) ||
+    Boolean(shareAclRole(share, visitor))
   if (!viewOk) {
     return textReply(reply, 403, 'this shared artifact needs an invite link')
   }
@@ -195,6 +201,43 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
+  const handleAccessRequest = async (request: FastifyRequest, reply: FastifyReply) => {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const visitor = ensureShareVisitor(request, reply, shareId)
+    const body = (request.body ?? {}) as { name?: unknown; note?: unknown }
+    try {
+      const access = await createShareAccessRequest(
+        shareId,
+        visitor,
+        typeof body.name === 'string' ? body.name : '',
+        typeof body.note === 'string' ? body.note : '',
+      )
+      return reply
+        .status(200)
+        .header('Content-Type', 'application/json; charset=utf-8')
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Cache-Control', 'no-store')
+        .send(
+          JSON.stringify({
+            ok: true,
+            request: {
+              id: access.id,
+              status: access.status,
+              created: access.created,
+            },
+          }),
+        )
+    } catch (e) {
+      if (e instanceof ArtifactError) {
+        const status = e.code === 'not_found' ? 404 : e.code === 'too_many_requests' ? 429 : 400
+        return textReply(reply, status, e.message, true)
+      }
+      return textReply(reply, 500, e instanceof Error ? e.message : String(e), true)
+    }
+  }
+  for (const path of ['/api/shares/:shareId/access-request', '/api/shares/:shareId/requests']) {
+    server.post(path, { bodyLimit: 16 << 10 }, handleAccessRequest)
+  }
   server.post('/api/shares/:shareId/rt/_api/:call', { bodyLimit: 2 << 20 }, handleShareRuntimePost)
   server.get('/api/shares/:shareId/rt/_api/events', serveShareEvents)
   server.get('/api/shares/:shareId/rt/_api/server/events', serveShareServerEvents)

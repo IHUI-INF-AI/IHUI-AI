@@ -619,4 +619,152 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
     expect(stopped.isError).not.toBe(true)
     expect(closes).toContainEqual({ code: 4003, reason: 'sharing stopped' })
   })
+
+  it('accepts visitor access requests and grants the ACL role to that visitor', async () => {
+    const { server } = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><html><head><title>ACL</title></head><body><h1>acl</h1></body></html>',
+          capabilities: { db: {} },
+        },
+        caller,
+      )
+      const id = pub.meta.id
+      await artifactData(id, 'set', { path: 'items/a', data: { n: 1 } })
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const invited = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', access: 'invited' },
+        caller,
+      )
+      expect(invited.isError).not.toBe(true)
+
+      const asked = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/access-request`,
+        payload: { name: '访客甲', note: '请批准编辑' },
+      })
+      expect(asked.statusCode).toBe(200)
+      const askedJson = JSON.parse(asked.body) as {
+        ok: boolean
+        request: { status: string; id: string }
+      }
+      expect(askedJson.ok).toBe(true)
+      expect(askedJson.request.status).toBe('pending')
+      const rawCookie = asked.headers['set-cookie']
+      const cookieStr = Array.isArray(rawCookie) ? rawCookie.join('; ') : String(rawCookie ?? '')
+      const match = new RegExp(`magpie_visitor_${shareId}=([^;]+)`).exec(cookieStr)
+      expect(match).not.toBeNull()
+      const visitor = match![1]!
+
+      // 被邀请模式下未获批准的访客不能打开分享页
+      const before = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/`,
+        headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
+      })
+      expect(before.statusCode).toBe(403)
+
+      const access = await callArtifactsMcpTool('share_artifact', { id, action: 'access' }, caller)
+      const accessState = access.structuredContent as {
+        acl: Array<{ subject: string; role: string }>
+        requests: Array<{ id: string; visitor: string; status: string; name: string }>
+      }
+      expect(accessState.requests).toContainEqual(
+        expect.objectContaining({
+          visitor,
+          status: 'pending',
+          name: '访客甲',
+        }),
+      )
+
+      const approved = await callArtifactsMcpTool(
+        'share_artifact',
+        {
+          id,
+          action: 'set_access',
+          invite_visitor: visitor,
+          invite_role: 'edit',
+        },
+        caller,
+      )
+      const approvedState = approved.structuredContent as {
+        acl: Array<{ subject: string; role: string }>
+        requests: Array<{ visitor: string; status: string }>
+      }
+      expect(approvedState.acl).toContainEqual(
+        expect.objectContaining({ subject: visitor, role: 'edit' }),
+      )
+      expect(approvedState.requests.find((r) => r.visitor === visitor)?.status).toBe('approved')
+
+      const page = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/`,
+        headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
+      })
+      expect(page.statusCode).toBe(200)
+      const cfg = runtimeConfigOf(page.body)
+      expect(cfg.viewer).toMatchObject({ canEdit: true, guest: true })
+      const token = String(cfg.token)
+      const written = await dbCall(server, shareId, token, {
+        op: 'set',
+        path: 'items/a',
+        data: { n: 9 },
+      })
+      expect(written.status).toBe(200)
+
+      const removed = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', remove: visitor },
+        caller,
+      )
+      const removedState = removed.structuredContent as {
+        acl: Array<{ subject: string }>
+      }
+      expect(removedState.acl.some((entry) => entry.subject === visitor)).toBe(false)
+      const after = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/`,
+        headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
+      })
+      expect(after.statusCode).toBe(403)
+
+      // 上游别名 /requests，以及主人拒绝：申请变 denied 且 ACL 被移除。
+      const again = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/requests`,
+        headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
+        payload: { name: '访客甲' },
+      })
+      expect(again.statusCode).toBe(200)
+      expect(JSON.parse(again.body)).toMatchObject({ ok: true, request: { status: 'pending' } })
+      await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', invite_visitor: visitor, invite_role: 'view' },
+        caller,
+      )
+      const denied = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', deny_visitor: visitor },
+        caller,
+      )
+      const deniedState = denied.structuredContent as {
+        acl: Array<{ subject: string }>
+        requests: Array<{ visitor: string; status: string }>
+      }
+      expect(deniedState.acl.some((entry) => entry.subject === visitor)).toBe(false)
+      expect(deniedState.requests.find((r) => r.visitor === visitor)?.status).toBe('denied')
+      const deniedPage = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/`,
+        headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
+      })
+      expect(deniedPage.statusCode).toBe(403)
+    } finally {
+      await server.close()
+    }
+  })
 })
