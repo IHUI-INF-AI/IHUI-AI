@@ -148,5 +148,6 @@ describe('页面标签名语义回归(不再指向提示语/报错文案)', () =
     expect(resolvePathDynamicLabel('/status')).toBe('系统状态')
     expect(resolvePathLabelSpec('/student/notes')).toEqual({ ns: 'nav', key: 'eduNotes' })
     expect(resolvePathLabelSpec('/student/offline-records')).toEqual({ ns: 'offlineRecords', key: 'title' })
+    expect(resolvePathLabelSpec('/tools/pdf/watermark')).toEqual({ ns: 'pdfWatermarkPage', key: 'title' })
   })
 })

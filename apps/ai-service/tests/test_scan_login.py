@@ -300,15 +300,25 @@ def test_qr_element_selectors_cover_qq_ptlogin_img():
 
 
 def test_qq_login_url_live_and_scan_plan():
-    """企鹅号:/userAuth/login 已 404(实测),换 /userAuth/index;扫码计划 =
-    点 QQ登录 tab → 点协议层"同意"(a.layui-layer-btn0),顺序计划形态。"""
+    """企鹅号:2026-12-23 新登录页微信优先,先勾协议再点微信登录方式卡;
+    会话 cookie 兼容微信体系(omtoken/omaccesstoken/userid)与旧 QQ 体系(p_skey/ptcz)。"""
     qq = PLATFORM_SCAN_CONFIG["qq"]
     assert qq["login_url"] == "https://om.qq.com/userAuth/index"
+    assert qq.get("prefer_wechat") is True
     plans = qq.get("scan_tab_selectors")
     assert plans and isinstance(plans[0], (tuple, list)), f"qq 缺顺序点击计划: {plans!r}"
     joined = " ".join(plans[0])
-    assert "QQ登录" in joined, "计划必须点 QQ登录 tab(与 p_skey/ptcz 同源)"
-    assert "layui-layer-btn0" in joined, "计划必须点协议层同意按钮"
+    assert "微信登录" in joined, "计划必须点微信登录方式卡(用户要求微信优先)"
+    assert "同意并继续" in joined, "计划必须确认服务协议弹层"
+    for name in ("omtoken", "omaccesstoken", "userid", "p_skey", "ptcz"):
+        assert name in qq["success_cookies"], f"企鹅号成功 cookie 缺少 {name}"
+
+
+def test_tmtmedia_prefers_wechat_entry():
+    """钛媒体登录页有微信第三方登录入口 a.sns-btn.wechat,按微信优先配置。"""
+    tm = PLATFORM_SCAN_CONFIG["tmtmedia"]
+    assert tm.get("prefer_wechat") is True
+    assert "a.sns-btn.wechat" in tuple(tm.get("scan_tab_selectors") or ())
 
 
 def test_sohu_login_url_live_and_scan_plan():
