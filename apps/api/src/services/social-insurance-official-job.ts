@@ -39,7 +39,7 @@ import {
   type OfficialJobResultState,
 } from './official-channel/official-portal-ledger.js'
 import { readOfficialApiCatalog } from './official-channel/official-api-catalog.js'
-import { listTaxSessions } from './tax-session-vault.js'
+import { classifyTaxPoolSessionSignal, listTaxSessions } from './tax-session-vault.js'
 import {
   ensureOfficialChannelTarget,
   listOfficialSessions,
@@ -534,6 +534,8 @@ interface OfficialChannelSession {
   message: string
   /** 本次是否用自动保存的网厅会话恢复了登录态 */
   restoredFromSavedSession?: boolean
+  /** 会话由服务端号池托管，状态来自号池而非当前打开的页面 */
+  poolManaged?: boolean
 }
 
 async function findOfficialChannelTargetOrRestore(
@@ -676,6 +678,26 @@ export async function probeOfficialSession() {
       message: '医保官方会话已由号池接管并自动续期，无需保持官方页面打开',
     }
   }
+  if (!channels.tax.loggedIn) {
+    const taxSignal = classifyTaxPoolSessionSignal(taxSessions)
+    if (taxSignal === 'healthy') {
+      channels.tax = {
+        ...channels.tax,
+        available: true,
+        loggedIn: true,
+        poolManaged: true,
+        message: '税局官方会话已由号池接管并自动续期，无需保持官方页面打开',
+      }
+    } else if (taxSignal === 'reauth_required') {
+      channels.tax = {
+        ...channels.tax,
+        available: false,
+        loggedIn: false,
+        poolManaged: true,
+        message: '税局号池会话已失效，需重新完成一次登录后才能恢复自动续期',
+      }
+    }
+  }
   const tax = channels.tax
   const savedCounts = Object.fromEntries(
     OFFICIAL_CHANNELS.map((channel) => [
@@ -696,11 +718,13 @@ export async function probeOfficialSession() {
     available: tax.available,
     url: tax.url,
     title: tax.title,
-    message: tax.available
-      ? tax.loggedIn === false
-        ? '已打开官方税务页面，当前还未登录，请先完成登录'
-        : '已检测到官方税务页面'
-      : tax.message,
+    message: tax.poolManaged
+      ? tax.message
+      : tax.available
+        ? tax.loggedIn === false
+          ? '已打开官方税务页面，当前还未登录，请先完成登录'
+          : '已检测到官方税务页面'
+        : tax.message,
     channels,
     savedSessions: savedCounts,
     discoveredApis: apiCounts,

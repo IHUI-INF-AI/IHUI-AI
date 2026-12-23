@@ -177,15 +177,9 @@ def main():
         con.text_factory = bytes
         cols = {r[1] for r in con.execute("PRAGMA table_info(cookies)").fetchall()}
         has_ss = "samesite" in cols
-        extra = []
-        if has_ss:
-            extra.append("samesite")
-        for optional in ("creation_utc", "last_update_utc", "top_frame_site_key"):
-            if optional in cols:
-                extra.append(optional)
         query = (
             "SELECT host_key,name,encrypted_value,path,is_secure,is_httponly,expires_utc"
-            + "".join(f",{c}" for c in extra)
+            + (",samesite" if has_ss else "")
             + " FROM cookies"
         )
         rows = con.execute(query).fetchall()
@@ -203,10 +197,8 @@ def main():
         if not root:
             continue
         matched = []
-        dedup = {}
         for raw in rows:
             host_b, name_b, enc, path_b, secure, http_only, exp_utc = raw[:7]
-            vals = dict(zip(extra, raw[7:]))
             host = host_b.decode("utf-8", "replace")
             host_clean = host.lstrip(".").lower()
             if not (host_clean == root or host_clean.endswith("." + root)):
@@ -230,22 +222,8 @@ def main():
                 exp = int(exp_utc / 1000000 - 11644473600)
                 if exp > 0:
                     rec["expires"] = exp
-            ss = vals.get("samesite")
-            if has_ss and isinstance(ss, (int, bytes)) and ss in (1, 2):
-                rec["sameSite"] = "Lax" if ss == 1 else "Strict"
-            # 登录瞬间浏览器库里可能同时残留旧、新两枚同三元组会话票；只保留最新创建的一枚，
-            # 否则补种时后写覆盖先写，会把刚扫码拿到的新票顶回旧票。
-            create_utc = vals.get("creation_utc") or 0
-            update_utc = vals.get("last_update_utc") or 0
-            top_frame = vals.get("top_frame_site_key") or b""
-            if isinstance(top_frame, bytes):
-                top_frame = top_frame.decode("utf-8", "replace")
-            key3 = (host.lower(), name, rec["path"], str(top_frame))
-            freshness = (int(create_utc or 0), int(update_utc or 0))
-            prev = dedup.get(key3)
-            if prev is None or freshness >= prev[0]:
-                dedup[key3] = (freshness, rec)
-        for _fresh, rec in sorted(dedup.values(), key=lambda x: x[0]):
+            if has_ss and len(raw) > 7 and raw[7] in (1, 2):
+                rec["sameSite"] = "Lax" if raw[7] == 1 else "Strict"
             matched.append(rec)
         if matched:
             by_platform[code] = {"cookieDomain": root, "cookies": matched, "savedAt": now}

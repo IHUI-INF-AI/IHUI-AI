@@ -46,39 +46,6 @@ static SEEDED_TABS: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 
 /// 已完成种子注入的后台保活窗口 label。
 static SEEDED_WINDOWS: Mutex<Vec<String>> = Mutex::new(Vec::new());
-/// 每个后台保活窗已注入种子的次数（用于首轮失败后最多重试两次）。
-static SEED_ATTEMPTS: Mutex<Vec<(String, u8)>> = Mutex::new(Vec::new());
-
-fn seed_attempts(label: &str) -> u8 {
-    SEED_ATTEMPTS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .iter()
-        .find(|(l, _)| l == label)
-        .map(|(_, n)| *n)
-        .unwrap_or(0)
-}
-
-fn bump_seed_attempts(label: &str) -> u8 {
-    let mut guard = SEED_ATTEMPTS.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((_, n)) = guard.iter_mut().find(|(l, _)| l == label) {
-        *n = n.saturating_add(1);
-        *n
-    } else {
-        guard.push((label.to_string(), 1));
-        1
-    }
-}
-
-/// 同一时刻只允许一个页面加载任务改写后台保活窗（注入/重试/回写互斥），
-/// 避免多个 page-load 回调并发把登录页的半截 Cookie 当成有效种子写回。
-static SEED_WINDOW_BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-struct SeedBusyGuard;
-impl Drop for SeedBusyGuard {
-    fn drop(&mut self) {
-        SEED_WINDOW_BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
-    }
-}
 
 /// 记下「这个标签属于哪个平台」。同一平台重开时先摘旧 id,避免僵尸映射。
 fn remember_store_tab(id: u64, platform_code: &str) {
@@ -174,28 +141,6 @@ fn store_platform_cookies(
     let key = format!("{}__{}", platform_code, fnv1a_base36(default_uid));
     app.get_webview_window(&window_label(&key))
         .and_then(|w| w.jar_cookies().ok())
-}
-
-/// 登录/鉴权页不能当成「登录态」回写种子：页面若停在 auth 子域或 login 路径，
-/// 此时 Cookie 罐里是服务端刚发的一次性登录页门票，覆盖原种子会让保活窗永远回登录页。
-fn is_login_page_url(url: &tauri::Url) -> bool {
-    let host = url.host_str().unwrap_or("").to_ascii_lowercase();
-    let path = url.path().to_ascii_lowercase();
-    host.starts_with("auth.")
-        || host.starts_with("passport.")
-        || path.contains("/login")
-        || path.contains("login.htm")
-}
-
-/// 页面标题同样兜底判断登录页：平台入口被前端脚本重定向到登录页时，URL/标题在
-/// 同一次加载里可能先后变化，不能只看地址栏，否则会把失败态 Cookie 当成登录态覆写种子。
-fn is_login_page_title(title: &str) -> bool {
-    let t = title.trim().to_lowercase();
-    t.is_empty()
-        || t.contains("登录")
-        || t.contains("扫码")
-        || t.contains("login")
-        || t.contains("sign in")
 }
 
 /// 商店平台登录页允许主机(与 packages/shared/src/constants/store-platforms.ts 对齐)。
@@ -403,62 +348,11 @@ impl CookieJar for WebviewWindow {
     fn jar_delete_cookie(&self, cookie: Cookie<'static>) -> tauri::Result<()> {
         self.delete_cookie(cookie)
     }
-    fn jar_set_cookie_domain(&self, cookie: Cookie<'_>, domain_attr: &str) -> tauri::Result<()> {
-        #[cfg(windows)]
-        {
-            let expires = if let Some(ma) = cookie.max_age() {
-                Some((tauri::webview::cookie::time::OffsetDateTime::now_utc() + ma).unix_timestamp())
-            } else {
-                cookie.expires_datetime().map(|dt| dt.unix_timestamp())
-            };
-            let ok = native_window_cookie_op(
-                self,
-                cookie.name(),
-                cookie.value(),
-                domain_attr,
-                cookie.path().unwrap_or("/"),
-                expires,
-                cookie.http_only(),
-                cookie.secure(),
-                cookie.same_site(),
-                false,
-            );
-            if ok {
-                return Ok(());
-            }
-        }
-        self.set_cookie(cookie)
-    }
-    fn jar_delete_cookie_domain(
-        &self,
-        cookie: Cookie<'static>,
-        domain_attr: &str,
-    ) -> tauri::Result<()> {
-        #[cfg(windows)]
-        {
-            let ok = native_window_cookie_op(
-                self,
-                cookie.name(),
-                cookie.value(),
-                domain_attr,
-                cookie.path().unwrap_or("/"),
-                None,
-                None,
-                None,
-                None,
-                true,
-            );
-            if ok {
-                return Ok(());
-            }
-        }
-        self.delete_cookie(cookie)
-    }
-    }
+}
 
 #[cfg(windows)]
-fn native_cookie_op_with<F>(
-    deliver: F,
+fn native_webview_cookie_op(
+    wv: &tauri::webview::Webview,
     name: &str,
     value: &str,
     domain_attr: &str,
@@ -468,25 +362,21 @@ fn native_cookie_op_with<F>(
     secure: Option<bool>,
     same_site: Option<SameSite>,
     delete: bool,
-) -> bool
-where
-    F: FnOnce(Box<dyn FnOnce(tauri::webview::PlatformWebview) + Send>) -> tauri::Result<()>,
-{
+) -> bool {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         COREWEBVIEW2_COOKIE_SAME_SITE_KIND_LAX, COREWEBVIEW2_COOKIE_SAME_SITE_KIND_NONE,
         COREWEBVIEW2_COOKIE_SAME_SITE_KIND_STRICT, ICoreWebView2_2,
     };
     use windows_core::{Interface, HSTRING};
-    // 从工作线程调用 with_webview 只是把闭包投递给主线程事件循环，不会等它执行完；
-    // 必须自己用通道等原生调用真正结束，否则会误判失败并回落到 wry 的 host-only 写入，
-    // 同时晚到的原生 AddOrUpdateCookie 又和回落写入互相踩踏。
-    let (tx, rx) = std::sync::mpsc::channel::<bool>();
+    let ok = Arc::new(AtomicBool::new(false));
+    let ok_cb = ok.clone();
     let name_h = HSTRING::from(name.to_string());
     let value_h = HSTRING::from(value.to_string());
     let domain_h = HSTRING::from(domain_attr.to_string());
     let path_h = HSTRING::from(path.to_string());
-    let domain_log = domain_attr.to_string();
-    let cb: Box<dyn FnOnce(tauri::webview::PlatformWebview) + Send> = Box::new(move |pw| {
+    let delivered = wv.with_webview(move |pw| {
         let run = || -> windows_core::Result<()> {
             let controller = pw.controller();
             let core = unsafe { controller.CoreWebView2()? };
@@ -517,73 +407,11 @@ where
             unsafe { mgr.AddOrUpdateCookie(&c)? };
             Ok(())
         };
-        let ok = match run() {
-            Ok(()) => true,
-            Err(e) => {
-                log::warn!("[store-browser] 原生 Cookie 操作失败(删除={delete},域名={domain_log}): {e}");
-                false
-            }
-        };
-        let _ = tx.send(ok);
+        if run().is_ok() {
+            ok_cb.store(true, Ordering::SeqCst);
+        }
     });
-    if deliver(cb).is_err() {
-        return false;
-    }
-    rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap_or(false)
-}
-
-#[cfg(windows)]
-fn native_webview_cookie_op(
-    wv: &tauri::webview::Webview,
-    name: &str,
-    value: &str,
-    domain_attr: &str,
-    path: &str,
-    expires: Option<i64>,
-    http_only: Option<bool>,
-    secure: Option<bool>,
-    same_site: Option<SameSite>,
-    delete: bool,
-) -> bool {
-    native_cookie_op_with(
-        |cb| wv.with_webview(cb),
-        name,
-        value,
-        domain_attr,
-        path,
-        expires,
-        http_only,
-        secure,
-        same_site,
-        delete,
-    )
-}
-
-#[cfg(windows)]
-fn native_window_cookie_op(
-    wv: &WebviewWindow,
-    name: &str,
-    value: &str,
-    domain_attr: &str,
-    path: &str,
-    expires: Option<i64>,
-    http_only: Option<bool>,
-    secure: Option<bool>,
-    same_site: Option<SameSite>,
-    delete: bool,
-) -> bool {
-    native_cookie_op_with(
-        |cb| wv.with_webview(cb),
-        name,
-        value,
-        domain_attr,
-        path,
-        expires,
-        http_only,
-        secure,
-        same_site,
-        delete,
-    )
+    delivered.is_ok() && ok.load(Ordering::SeqCst)
 }
 
 impl CookieJar for tauri::webview::Webview {
@@ -715,42 +543,37 @@ fn seed_native_cookies_with_policy<W: CookieJar>(
             )
         })
         .collect();
-    // 覆盖式补种：逐条删除本站域内旧 Cookie（同时删 host-only 与前导点两种形态）。
-    // 不能用 WebView2 的 DeleteAllCookies：它异步执行且没有完成回调，紧接着写入的新票
-    // 会被晚到的清空动作一起删掉，表现成「注入 117/117 后仍回登录页」。
+    // 覆盖式补种：先删掉 chinatax 域内全部旧 Cookie（含同名但不同 domain/path 的
+    // 旧 host-only 票、过期 WAF 一次性票），防止新旧两枚同名票同时发出时旧票排前。
+    // 仅在实测当前未登录/令牌失效后调用，随后的 reload 会从税局重新拿一份 WAF 校验票。
     if overwrite {
         let mut removed = 0usize;
         for c in &raw_existing {
             let d = c.domain().unwrap_or("").trim_start_matches('.').to_ascii_lowercase();
-            if !d.is_empty() && (d == domain || d.ends_with(&format!(".{domain}"))) {
-                let _ = win.jar_delete_cookie_domain(c.clone(), &format!(".{d}"));
-                let _ = win.jar_delete_cookie_domain(c.clone(), &d);
-                removed += 1;
+            if d == domain || d.ends_with(&format!(".{domain}")) {
+                // cookie crate 的 domain() 会剥掉前导点，WebView2 里 `.chinatax.gov.cn`
+                // 是跨子域网 Cookie；按剥点后的 host-only 去删根本删不中，还会留下
+                // 同名旧票和新票并存。根域票两种形态（domain / host-only）一起清。
+                if d == "chinatax.gov.cn" {
+                    if win
+                        .jar_delete_cookie_domain(c.clone(), ".chinatax.gov.cn")
+                        .is_ok()
+                    {
+                        removed += 1;
+                    }
+                    if win
+                        .jar_delete_cookie_domain(c.clone(), "chinatax.gov.cn")
+                        .is_ok()
+                    {
+                        removed += 1;
+                    }
+                } else if win.jar_delete_cookie_domain(c.clone(), &d).is_ok() {
+                    removed += 1;
+                }
             }
         }
         if removed > 0 {
-            // WebView2 的 DeleteCookie 是异步落库的：不等它完成就写新票，晚到的删除会把
-            // 刚写入的新票一起抹掉（实测重启后总是回登录页）。轮询 Cookie 罐确认清干净再种。
-            let deadline = std::time::Instant::now() + Duration::from_millis(2000);
-            let mut left = 0usize;
-            while std::time::Instant::now() < deadline {
-                left = win
-                    .jar_cookies()
-                    .unwrap_or_default()
-                    .iter()
-                    .filter(|c| {
-                        let d = c.domain().unwrap_or("").trim_start_matches('.').to_ascii_lowercase();
-                        !d.is_empty() && (d == domain || d.ends_with(&format!(".{domain}")))
-                    })
-                    .count();
-                if left == 0 {
-                    break;
-                }
-                std::thread::sleep(Duration::from_millis(80));
-            }
-            log::info!(
-                "[store-browser] 旧会话票清理 {removed} 枚，残留 {left} 枚，准备覆盖为种子快照"
-            );
+            log::info!("[store-browser] 税局旧会话票清理 {removed} 枚，准备覆盖为号池新快照");
         }
     }
     let ttl = tauri::webview::cookie::time::Duration::days(30);
@@ -1001,107 +824,69 @@ fn dump_store_sessions(app: &AppHandle) -> usize {
     }
     let mut written = 0usize;
     for p in STORE_AUTO_OPEN {
-        if SEED_WINDOW_BUSY.load(std::sync::atomic::Ordering::SeqCst) {
-            log::info!(
-                "[store-browser] 后台保活窗 {} 正在注入/补登，跳过本次种子回写",
-                p.provider_code
-            );
-            continue;
-        }
-        let key = format!("{}__{}", p.provider_code, fnv1a_base36(p.default_uid));
-        let Some(win) = app.get_webview_window(&window_label(&key)) else {
-            continue;
-        };
-        let login_url = win
-            .url()
-            .map(|u| is_login_page_url(&u))
-            .unwrap_or(true);
-        let login_title = win
-            .title()
-            .map(|t| is_login_page_title(&t))
-            .unwrap_or(true);
-        if login_url || login_title {
-            log::info!(
-                "[store-browser] 后台保活窗 {} 当前停在登录/鉴权页，跳过种子回写",
-                p.provider_code
-            );
-            continue;
-        }
         // Cookie 罐二选一:内置浏览器的标签页(默认形态)优先,其次是旧形态的独立窗口。
         // 下面统一按「本平台自己的域」过滤,别把第三方埋点 Cookie 抄进密钥库。
         let Some(cookies) = store_platform_cookies(app, p.provider_code, p.default_uid) else {
             continue;
         };
-        // 登录页脚本可能先把网址/标题改回入口页再落票；票数太少时绝不回写覆盖种子。
-        if p.provider_code == "alipay-open" && cookies.len() < 20 {
-            log::info!(
-                "[store-browser] 后台保活窗 {} Cookie 仅 {} 枚，疑似尚未完成登录，跳过种子回写",
-                p.provider_code,
-                cookies.len()
-            );
-            continue;
-        }
         let domain = platform_domain(p);
-        let mut seen: std::collections::HashSet<(String, String, String)> =
-            std::collections::HashSet::new();
-        let mut arr: Vec<serde_json::Value> = Vec::new();
-        for c in &cookies {
-            let d = c.domain().unwrap_or("").trim_start_matches('.').to_ascii_lowercase();
-            if d.is_empty()
-                || domain.is_empty()
-                || !(d == domain || d.ends_with(&format!(".{domain}")) || domain.ends_with(&format!(".{d}")))
-            {
-                continue;
-            }
-            if let Some(Expiration::DateTime(dt)) = c.expires() {
-                if dt.unix_timestamp() <= now {
-                    continue;
+        let arr: Vec<serde_json::Value> = cookies
+            .iter()
+            .filter(|c| {
+                let d = c.domain().unwrap_or("").trim_start_matches('.').to_ascii_lowercase();
+                !d.is_empty()
+                    && !domain.is_empty()
+                    && (d == domain || d.ends_with(&format!(".{domain}")) || domain.ends_with(&format!(".{d}")))
+            })
+            .map(|c| {
+                let mut obj = serde_json::Map::new();
+                obj.insert(
+                    "name".to_string(),
+                    serde_json::Value::String(c.name().to_string()),
+                );
+                obj.insert(
+                    "value".to_string(),
+                    serde_json::Value::String(c.value().to_string()),
+                );
+                if let Some(raw_d) = c.domain() {
+                    let d = raw_d
+                        .trim_start_matches('.')
+                        .to_ascii_lowercase();
+                    let name = c.name().to_string();
+                    let path = c.path().unwrap_or("/").to_string();
+                    let keep_dot = !name.starts_with("__Host-")
+                        && (d == domain
+                            || dotted_keys.contains(&(name, d.clone(), path)));
+                    let stored = if keep_dot { format!(".{d}") } else { d };
+                    obj.insert("domain".to_string(), serde_json::Value::String(stored));
                 }
-            }
-            let name = c.name().to_string();
-            let path = c.path().unwrap_or("/").to_string();
-            // jar_cookies 可能同时列出根域的 host-only 与 Domain 两枚同名票；统一归一成
-            // 一个持久化键，避免回写种子出现重复条目，下次覆盖注入时新旧值互相顶掉。
-            let stored = if !name.starts_with("__Host-")
-                && dotted_keys.contains(&(name.clone(), d.clone(), path.clone()))
-            {
-                format!(".{d}")
-            } else {
-                d.clone()
-            };
-            if !seen.insert((name.clone(), stored.clone(), path.clone())) {
-                continue;
-            }
-            let mut obj = serde_json::Map::new();
-            obj.insert("name".to_string(), serde_json::Value::String(name));
-            obj.insert(
-                "value".to_string(),
-                serde_json::Value::String(c.value().to_string()),
-            );
-            obj.insert("domain".to_string(), serde_json::Value::String(stored));
-            obj.insert("path".to_string(), serde_json::Value::String(path));
-            if c.http_only().unwrap_or(false) {
-                obj.insert("httpOnly".to_string(), serde_json::Value::Bool(true));
-            }
-            if let Some(ss) = c.same_site() {
-                let label = match ss {
-                    SameSite::Strict => "Strict",
-                    SameSite::Lax => "Lax",
-                    SameSite::None => "None",
-                };
-                obj.insert(
-                    "sameSite".to_string(),
-                    serde_json::Value::String(label.to_string()),
-                );
-            }
-            if let Some(Expiration::DateTime(dt)) = c.expires() {
-                obj.insert(
-                    "expires".to_string(),
-                    serde_json::Value::Number(dt.unix_timestamp().into()),
-                );
-            }
-            arr.push(serde_json::Value::Object(obj));
-        }
+                if let Some(p) = c.path() {
+                    obj.insert("path".to_string(), serde_json::Value::String(p.to_string()));
+                }
+                if c.http_only().unwrap_or(false) {
+                    obj.insert("httpOnly".to_string(), serde_json::Value::Bool(true));
+                }
+                // SameSite 必须原样带走: 商店后台大量跨站 XHR,丢成 Lax 会让票发不出去
+                if let Some(ss) = c.same_site() {
+                    let label = match ss {
+                        SameSite::Strict => "Strict",
+                        SameSite::Lax => "Lax",
+                        SameSite::None => "None",
+                    };
+                    obj.insert(
+                        "sameSite".to_string(),
+                        serde_json::Value::String(label.to_string()),
+                    );
+                }
+                if let Some(Expiration::DateTime(dt)) = c.expires() {
+                    obj.insert(
+                        "expires".to_string(),
+                        serde_json::Value::Number(dt.unix_timestamp().into()),
+                    );
+                }
+                serde_json::Value::Object(obj)
+            })
+            .collect();
         if arr.is_empty() {
             continue;
         }
@@ -2086,12 +1871,6 @@ fn open_store_window(
     let platform_code = key.split("__").next().unwrap_or("").to_string();
     let app_load = app.clone();
     let label_load = label.clone();
-    // 首次建档（还没有独立登录态）时可由环境变量临时把保活窗亮出来，
-    // 让用户在桌面端自己的隔离资料目录里扫码一次，之后恢复隐藏保活。
-    let show_login = std::env::var("IHUI_STORE_LOGIN_VISIBLE")
-        .ok()
-        .as_deref()
-        == Some("1");
     let builder = WebviewWindowBuilder::new(
         app,
         label.as_str(),
@@ -2099,11 +1878,11 @@ fn open_store_window(
     )
     .title(title)
     .inner_size(1280.0, 860.0)
-    .visible(show_login)
-    .skip_taskbar(!show_login)
-    .focused(show_login)
-    .decorations(show_login)
-    .shadow(show_login)
+    .visible(false)
+    .skip_taskbar(true)
+    .focused(false)
+    .decorations(false)
+    .shadow(false)
     .data_directory(profile_dir)
     .initialization_script(&page_script)
     .on_page_load(move |_win, payload| {
@@ -2118,17 +1897,6 @@ fn open_store_window(
             let Some(win) = app_handle.get_webview_window(&win_label) else {
                 return;
             };
-            // about:blank 之类的过渡页不参与注入/回写，避免和正在进行的重导航抢跑。
-            let Some(page_url) = win.url().ok() else {
-                return;
-            };
-            if !matches!(page_url.scheme(), "http" | "https") {
-                return;
-            }
-            if SEED_WINDOW_BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
-                return;
-            }
-            let _busy_guard = SeedBusyGuard;
             // CookieManager 必须等文档就绪后再调用（同停靠标签的种子注入时序）。
             let first = {
                 let mut guard = SEEDED_WINDOWS
@@ -2146,43 +1914,32 @@ fn open_store_window(
                     .iter()
                     .find(|p| p.provider_code == code.as_str())
                 {
-                    bump_seed_attempts(&win_label);
-                    let _ = inject_seed_for_window(&win, p, "首次");
-                }
-                return;
-            }
-            // 给平台前端重定向留出落定时间：入口页可能先以 200 返回，再被脚本跳去
-            // auth 登录页；过早回写会把刚拿到的一次性登录页票写成「登录态种子」。
-            std::thread::sleep(Duration::from_millis(4000));
-            // 仍停在登录/鉴权页时，说明首轮注入后请求发出过早或登录页改写了票；
-            // 用磁盘上的有效种子再清一次并重试，绝不把失败态回写覆盖种子。
-            let still_login = win
-                .url()
-                .map(|u| is_login_page_url(&u))
-                .unwrap_or(true)
-                || win
-                    .title()
-                    .map(|t| is_login_page_title(&t))
-                    .unwrap_or(true);
-            if still_login && seed_attempts(&win_label) < 3 {
-                if let Some(p) = STORE_AUTO_OPEN
-                    .iter()
-                    .find(|p| p.provider_code == code.as_str())
-                {
-                    let attempt = bump_seed_attempts(&win_label);
-                    log::info!(
-                        "[store-browser] 后台保活窗 {} 仍在登录页，进行第 {} 次自动补登(当前 {} / 标题 {})",
-                        code,
-                        attempt,
-                        win.url().map(|u| u.to_string()).unwrap_or_default(),
-                        win.title().unwrap_or_default()
-                    );
-                    if inject_seed_for_window(&win, p, "补登") {
-                        return;
+                    if let Some(seed) = load_session_seed(&p.provider_code) {
+                        let domain = platform_domain(p);
+                        let want = seed
+                            .get("cookies")
+                            .and_then(|v| v.as_array())
+                            .map(|a| a.len())
+                            .unwrap_or(0);
+                        let before = win.jar_cookies().map(|c| c.len()).unwrap_or(0);
+                        let (applied, skipped) = seed_native_cookies(&win, &domain, &seed);
+                        let after = win.jar_cookies().map(|c| c.len()).unwrap_or(0);
+                        log::info!(
+                            "[store-browser] 后台保活窗 {} 注入 {}/{} 枚(已有 {} 跳过),Cookie 罐 {} -> {}",
+                            p.provider_code,
+                            applied,
+                            want,
+                            skipped,
+                            before,
+                            after
+                        );
+                        if applied > 0 && after > before {
+                            let _ = win.reload();
+                            return;
+                        }
                     }
                 }
             }
-            drop(_busy_guard);
             let written = dump_store_sessions(&app_handle);
             if written > 0 {
                 log::info!(
@@ -2198,75 +1955,6 @@ fn open_store_window(
         .map_err(|e| format!("创建后台保活窗失败: {e}"))?;
     log::info!("[store-browser] 后台保活窗已创建(隐藏): {label}");
     Ok(())
-}
-
-/// 把一个平台的种子写入后台保活窗并带回平台入口：先离开登录页停写，
-/// 清掉旧票、覆盖注入，等 CookieManager 异步写入落定后再导航。
-fn inject_seed_for_window(win: &WebviewWindow, p: &AutoOpenPlatform, reason: &str) -> bool {
-    let Some(seed) = load_session_seed(&p.provider_code) else {
-        return false;
-    };
-    let domain = platform_domain(p);
-    let want = seed
-        .get("cookies")
-        .and_then(|v| v.as_array())
-        .map(|a| a.len())
-        .unwrap_or(0);
-    if let Ok(blank) = "about:blank".parse::<tauri::Url>() {
-        let _ = win.navigate(blank);
-        std::thread::sleep(Duration::from_millis(600));
-    }
-    let before = win.jar_cookies().map(|c| c.len()).unwrap_or(0);
-    let (applied, skipped) = seed_native_cookies_with_policy(win, &domain, &seed, true);
-    let after = win.jar_cookies().map(|c| c.len()).unwrap_or(0);
-    log::info!(
-        "[store-browser] 后台保活窗 {} {}覆盖注入 {}/{} 枚(跳过 {}),Cookie 罐 {} -> {}",
-        p.provider_code,
-        reason,
-        applied,
-        want,
-        skipped,
-        before,
-        after
-    );
-    if applied == 0 {
-        return false;
-    }
-    // CookieManager 写入是异步的；给网络服务少量落定时间，否则首个请求仍可能带着旧票。
-    let nav_wait_ms = std::env::var("IHUI_STORE_NAV_WAIT_MS")
-        .ok()
-        .and_then(|v| v.parse::<u64>().ok())
-        .unwrap_or(800);
-    std::thread::sleep(Duration::from_millis(nav_wait_ms));
-    let diag: Vec<String> = win
-        .jar_cookies()
-        .unwrap_or_default()
-        .iter()
-        .filter(|c| c.name() == "ALIPAYJSESSIONID" || c.name() == "auth_jwt")
-        .map(|c| {
-            format!(
-                "{}|{}|{}|len{}",
-                c.name(),
-                c.domain().unwrap_or(""),
-                c.path().unwrap_or(""),
-                c.value().len()
-            )
-        })
-        .collect();
-    log::info!(
-        "[store-browser] 后台保活窗 {} 导航前关键票诊断: {:?}",
-        p.provider_code,
-        diag
-    );
-    match p.login_url.parse::<tauri::Url>() {
-        Ok(target) => {
-            let _ = win.navigate(target);
-        }
-        Err(_) => {
-            let _ = win.reload();
-        }
-    }
-    true
 }
 
 /// 按本机已有登录态种子补建后台保活窗；必须在主线程调用。

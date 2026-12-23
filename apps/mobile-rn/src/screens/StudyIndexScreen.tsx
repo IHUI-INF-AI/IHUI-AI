@@ -29,7 +29,6 @@ import {
   HeaderIconButton,
 } from '@ihui/rn-app'
 import { tokens as tk } from '../theme/active-tokens'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useTheme } from '../context/ThemeContext'
@@ -138,16 +137,7 @@ export function StudyIndexScreen() {
     description: '',
     isFree: !m.input_price,
   }))
-  const sharedItems = useMemo(
-    () =>
-      list.items.map((item) => ({
-        ...item,
-        cover: resolveContentCoverUrl(item.cover),
-        avatar: resolveContentCoverUrl(item.avatar),
-      })),
-    [list.items],
-  )
-  const previewItems = sharedItems.slice(0, 3)
+  const previewItems = list.items.slice(0, 3)
   const trackCategories = useMemo(
     () =>
       TRACK_CATEGORIES.map((cat) => ({
@@ -186,9 +176,7 @@ export function StudyIndexScreen() {
               <HeaderIconButton
                 icon={showSearch ? X : Search}
                 onPress={() => setShowSearch((v) => !v)}
-                accessibilityLabel={
-                  showSearch ? t('studyIndex.closeSearch') : t('studyIndex.search')
-                }
+                accessibilityLabel={showSearch ? t('studyIndex.closeSearch') : t('studyIndex.search')}
                 colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
               />
             </View>
@@ -203,7 +191,7 @@ export function StudyIndexScreen() {
             autoSendPrompt: t('studyIndex.askAiPrompt'),
           })
         }
-        items={sharedItems}
+        items={list.items}
         refreshing={list.refreshing}
         loadingMore={list.loadingMore}
         error={list.error}

@@ -89,6 +89,20 @@ export interface TaxSessionView {
   updatedAt: string
 }
 
+export type TaxPoolSessionSignal = 'healthy' | 'reauth_required' | null
+
+/** 把税局号池多账号状态收敛成界面提示口径：有健康账号优先，否则全部失效才算需重新登录 */
+export function classifyTaxPoolSessionSignal(
+  views: Array<Pick<TaxSessionView, 'sessionState' | 'hasToken'>>,
+): TaxPoolSessionSignal {
+  const accounts = views.filter((item) => item.hasToken)
+  if (accounts.some((item) => item.sessionState === 'healthy')) return 'healthy'
+  if (accounts.length > 0 && accounts.every((item) => item.sessionState === 'reauth_required')) {
+    return 'reauth_required'
+  }
+  return null
+}
+
 function maskLogin(name: string | undefined | null): string | null {
   if (!name) return null
   const s = String(name)
@@ -472,6 +486,7 @@ export async function probeTaxCredentials(
   // 两次都确认业务会话失效后，不直接判死刑：只要统一身份认证 SSO 还活着，
   // 服务端自动走 OAuth2 授权码回调换一枚新的电子税务局业务票，无需验证码/本地电脑。
   let recoveredCreds: TaxCredentials | null = null
+  let ssoUnavailable = false
   if (!biz.ok && biz.reason === 'session_invalid') {
     const recovery = await recoverEtaxSessionViaSso(creds)
     if (recovery.recovered && recovery.updatedCreds) {
@@ -483,6 +498,10 @@ export async function probeTaxCredentials(
         biz = verified
         recoveredCreds = recovery.updatedCreds
       }
+    } else if (!recovery.ssoAlive) {
+      // 统一认证主会话也失效时，服务端已无法自行换发新业务票；提示必须真实，
+      // 不能再宣称后台能自动复活，否则界面长期误导为“再等等就好”。
+      ssoUnavailable = true
     }
   }
   if (biz.ok) {
@@ -528,7 +547,9 @@ export async function probeTaxCredentials(
     result = {
       ok: false,
       state: 'reauth_required',
-      reason: '税种核定接口提示业务会话失效，后台持续自动重试并经统一认证自动复活',
+      reason: ssoUnavailable
+        ? '税种核定接口提示业务会话失效，统一身份认证主会话也已过期，需要重新完成一次登录后再恢复自动续期'
+        : '税种核定接口提示业务会话失效，后台持续自动重试并经统一认证自动复活',
       ...(biz.status === undefined ? {} : { status: biz.status }),
     }
   } else if (biz.reason === 'gateway_blocked') {

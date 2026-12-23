@@ -13,7 +13,6 @@ vi.mock('@ihui/rn-app', () => ({
 }))
 
 import { buildChatRoomWsUrl, mapChatRoom, mapChatRoomMessage } from '../chat-room'
-import { resolveApiAssetUrl } from '../api-asset-url'
 
 describe('聊天室真实接口数据映射', () => {
   it('房间列表只映射有效房间，空 roomId 直接丢弃', () => {
@@ -31,10 +30,7 @@ describe('聊天室真实接口数据映射', () => {
 
   it('消息按发送人区分自己与对方，并保留系统消息和媒体类型', () => {
     expect(
-      mapChatRoomMessage(
-        { id: 'm1', type: 'text', from: 'u1', text: '你好', ts: 1700000000000 },
-        'u1',
-      ),
+      mapChatRoomMessage({ id: 'm1', type: 'text', from: 'u1', text: '你好', ts: 1700000000000 }, 'u1'),
     ).toMatchObject({
       id: 'm1',
       type: 'user',
@@ -43,24 +39,12 @@ describe('聊天室真实接口数据映射', () => {
       isTemp: false,
     })
     expect(
-      mapChatRoomMessage(
-        { id: 'm2', type: 'image', from: 'u2', url: 'https://x/a.png', ts: 1 },
-        'u1',
-      ),
+      mapChatRoomMessage({ id: 'm2', type: 'image', from: 'u2', url: 'https://x/a.png', ts: 1 }, 'u1'),
     ).toMatchObject({
       type: 'seller',
       messageType: 2,
       mediaType: 'image',
       mediaUrl: 'https://x/a.png',
-    })
-    expect(
-      mapChatRoomMessage(
-        { id: 'm2b', type: 'image', from: 'u2', url: '/uploads/room/a.png', ts: 1 },
-        'u1',
-      ),
-    ).toMatchObject({
-      mediaType: 'image',
-      mediaUrl: resolveApiAssetUrl('/uploads/room/a.png'),
     })
     expect(
       mapChatRoomMessage({ id: 'm3', type: 'system', from: 'u1', text: '房间已创建', ts: 1 }, 'u1'),
