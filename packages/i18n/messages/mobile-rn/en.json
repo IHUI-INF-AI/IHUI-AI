@@ -152,7 +152,7 @@
     "grantRuleConfirmContent": "The command \"{prefix}…\" matches a high-risk operation. Once allowed, similar commands will skip approval for 90 days — you assume the risk of use."
   },
   "nav": {
-    "profile": "Profile",
+    "profile": "Me",
     "agents": "Agents",
     "courses": "Courses"
   },
@@ -1153,9 +1153,7 @@
       "triggerValueCustom": "Custom",
       "clearParam": "Reset {name}",
       "useModelDefault": "Use model default"
-    },
-    "modelPromoCount": "{count} limited-time offers active",
-    "modelPromoEndsAt": "ends"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -2307,7 +2305,12 @@
     "tab_doc": "Docs",
     "tab_comment": "Comments",
     "tab_aiworld": "AI World",
-    "tab_agent": "Agents"
+    "tab_agent": "Agents",
+    "tab_news": "News",
+    "otherTitle": "Other favorites",
+    "otherImage": "Image favorites",
+    "otherCard": "Business card favorites",
+    "otherAiWorld": "AI World favorites"
   },
   "follow": {
     "title": "Following & Followers",
@@ -4439,7 +4442,9 @@
       "system": "System"
     },
     "conversationFallback": "Chat",
-    "searchPh": "Search chats, contacts, services"
+    "searchPh": "Search chats, contacts, services",
+    "aiConversations": "AI Chats",
+    "aiConversationsEmpty": "No AI chats yet"
   },
   "messageDirect": {
     "empty": "No direct messages",
