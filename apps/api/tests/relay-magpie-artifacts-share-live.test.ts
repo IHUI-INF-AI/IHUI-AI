@@ -821,4 +821,36 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       await server.close()
     }
   })
+
+  it('answers access requests as approved on an anyone share without queueing them', async () => {
+    const { server } = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><title>Open</title><p>open</p>',
+          capabilities: { db: {} },
+        },
+        caller,
+      )
+      const id = pub.meta.id
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const asked = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/access-request`,
+        payload: { name: '公开访客' },
+      })
+      expect(asked.statusCode).toBe(200)
+      expect(JSON.parse(asked.body)).toMatchObject({
+        ok: true,
+        request: { status: 'approved' },
+      })
+      const access = await callArtifactsMcpTool('share_artifact', { id, action: 'access' }, caller)
+      const state = access.structuredContent as { requests: unknown[] }
+      expect(state.requests).toHaveLength(0)
+    } finally {
+      await server.close()
+    }
+  })
 })

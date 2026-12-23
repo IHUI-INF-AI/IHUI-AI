@@ -2556,3 +2556,12 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条在第二次批准后打开 db SSE 流，调用 `deny_visitor` 后断言流 3 秒内结束。
 - **验证读数**：share-live **8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：任一 ACL/角色/邀请链接变化会关闭所有已打开的分享连接（访客重连后按新权限判定），尚未按访客粒度只断开被撤销者；邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 395 批（2026-12-24）：公开分享申请即批准与申请记录保留最新 500 条
+
+- **缺口与目标**：公开（anyone）分享本身无需审批，但访客提交访问申请时仍会生成 pending 记录并占用待审批名额；同时上游限制每个分享保留最新 500 条申请，我方仅限制 pending 100 条、总记录无上限。本批对齐这两条语义。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-share.ts`：`createShareAccessRequest` 在 `record.access !== 'invited'` 时直接返回 `status: 'approved'` 且不落盘、不写入申请列表；邀请模式下新增申请后若记录超过 500 条，按 `created` 升序保留最新 500 条。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 9 条测试，公开分享提交申请返回 approved，且主人 `access` 查询 `requests` 长度为 0。
+- **验证读数**：share-live **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：尚未实现按来源地址 20 次/小时限流；最新 500 条裁剪未单独用 501 条夹具覆盖（逻辑为时间排序截尾）；邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。

@@ -406,6 +406,16 @@ export async function createShareAccessRequest(
       throw new ArtifactError('not_found', 'there is no such shared artifact')
     }
     const existing = record.requests.find((r) => r.visitor === vid)
+    if (record.access !== 'invited') {
+      return {
+        id: existing?.id ?? `open-${vid.slice(0, 8)}`,
+        visitor: vid,
+        name: cleanName,
+        ...(cleanNote ? { note: cleanNote } : {}),
+        status: 'approved',
+        created: existing?.created ?? Date.now(),
+      }
+    }
     const aclEntry = record.acl.find((entry) => entry.subject === vid)
     if (aclEntry) {
       if (existing) {
@@ -447,6 +457,12 @@ export async function createShareAccessRequest(
       created: now,
     }
     record.requests.push(request)
+    if (record.requests.length > 500) {
+      record.requests = record.requests
+        .slice()
+        .sort((a, b) => a.created - b.created)
+        .slice(-500)
+    }
     await writeShareRecord(artifactId, record, env)
     return request
   })
