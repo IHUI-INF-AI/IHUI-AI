@@ -827,6 +827,50 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
     },
   ].filter((item) => item.count > 0)
   const issueSummary = `风险检查：亏损 ${s.lossModels} · 毛利偏低 ${s.lowMarginModels} · 缺成本 ${s.missingCostModels} · 未公开渠道 ${s.internalModels} · 单价待补 ${s.unpricedModels} · 倍率偏差 ${s.mismatchModels}`
+  const statusGroups = [
+    {
+      key: 'healthy',
+      label: '健康 / 空间充足',
+      tone: 'bg-success/65',
+      count: analysis.rows.filter((r) => r.status === 'healthy' || r.status === 'high_margin')
+        .length,
+    },
+    {
+      key: 'low',
+      label: '毛利偏低',
+      tone: 'bg-warning/70',
+      count: analysis.rows.filter((r) => r.status === 'low_margin').length,
+    },
+    {
+      key: 'missing',
+      label: '缺成本 / 单价待补',
+      tone: 'bg-warning/40',
+      count: analysis.rows.filter((r) => r.status === 'unknown_cost' || r.status === 'unpriced')
+        .length,
+    },
+    {
+      key: 'loss',
+      label: '亏损',
+      tone: 'bg-destructive/75',
+      count: analysis.rows.filter((r) => r.status === 'loss').length,
+    },
+    {
+      key: 'review',
+      label: '待核对',
+      tone: 'bg-info/55',
+      count: analysis.rows.filter((r) => r.status === 'unconfigured').length,
+    },
+    {
+      key: 'quiet',
+      label: '免费 / 未公开',
+      tone: 'bg-muted-foreground/35',
+      count: analysis.rows.filter((r) => r.status === 'free' || r.status === 'internal').length,
+    },
+  ].filter((group) => group.count > 0)
+  const statusGroupTotal = Math.max(
+    1,
+    statusGroups.reduce((sum, group) => sum + group.count, 0),
+  )
   return (
     <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
       <MonitorBeam delay="-2.2s" />
@@ -857,7 +901,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-container bg-muted/20 px-3 py-1.5">
+      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-container bg-muted/20 px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <InlineStat label="公开模型" value={`${analysis.publicModels}`} />
           <InlineStat label="活跃模型" value={`${analysis.analyzedModels}`} />
@@ -908,6 +952,19 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
             ))}
           </div>
         ) : null}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 flex h-0.5 overflow-hidden bg-muted/40"
+        >
+          {statusGroups.map((group) => (
+            <span
+              key={group.key}
+              className={cn('h-full transition-[width] duration-700', group.tone)}
+              style={{ width: `${(group.count / statusGroupTotal) * 100}%` }}
+            />
+          ))}
+          <span className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-foreground/25 to-transparent [animation-duration:5s]" />
+        </span>
       </div>
 
       {analysis.rows.length === 0 ? (
@@ -980,7 +1037,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                         <tr
                           key={r.model}
                           className={cn(
-                            'border-t border-line-container/70 hover:bg-muted/30',
+                            'border-t border-line-container/70 transition-colors duration-200 hover:bg-muted/30',
                             r.multiplierMismatch && 'bg-warning/[0.04]',
                           )}
                         >
@@ -1078,10 +1135,16 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                           <td className="px-2 py-1.5 align-top">
                             <span
                               className={cn(
-                                'inline-flex rounded px-1.5 py-0.5 text-size-badge',
+                                'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-size-badge',
                                 status.cls,
                               )}
                             >
+                              {r.status === 'loss' ? (
+                                <span
+                                  aria-hidden="true"
+                                  className="quant-live-blip h-1 w-1 rounded-full bg-danger-text"
+                                />
+                              ) : null}
                               {status.label}
                             </span>
                             {r.multiplierMismatch ? (
@@ -1516,6 +1579,11 @@ export function ConnectivityAnalysisPanel({
         ? 'bg-warning/70'
         : 'bg-info/55'
   const realtimeActive = s.realtime5m.calls > 0 || s.realtime5m.tokens > 0
+  const tokenPrompt = Math.max(0, s.promptTokens)
+  const tokenCompletion = Math.max(0, s.completionTokens)
+  const tokenSplitTotal = tokenPrompt + tokenCompletion
+  const tokenPromptPct = tokenSplitTotal > 0 ? (tokenPrompt / tokenSplitTotal) * 100 : 50
+  const tokenCompletionPct = 100 - tokenPromptPct
   return (
     <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
       <MonitorBeam delay="-4.1s" />
@@ -1717,6 +1785,23 @@ export function ConnectivityAnalysisPanel({
               tone={s.errorModels > 0 ? 'warn' : 'default'}
             />
           </div>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 flex h-0.5 overflow-hidden bg-muted/50"
+          >
+            <span
+              className="h-full bg-info/55 transition-[width] duration-700"
+              style={{ width: `${tokenPromptPct}%` }}
+            />
+            <span
+              className="relative h-full bg-success/65 transition-[width] duration-700"
+              style={{ width: `${tokenCompletionPct}%` }}
+            >
+              {tokenSplitTotal > 0 ? (
+                <span className="quant-live-blip absolute right-0 top-1/2 h-1 w-1 -translate-y-1/2 translate-x-1/2 rounded-full bg-success-text" />
+              ) : null}
+            </span>
+          </span>
         </div>
         <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
@@ -1989,7 +2074,7 @@ export function ConnectivityAnalysisPanel({
                         <React.Fragment key={rowKey}>
                           <tr
                             className={cn(
-                              'border-t border-line-container/70 hover:bg-muted/30',
+                              'border-t border-line-container/70 transition-colors duration-200 hover:bg-muted/30',
                               r.degraded && 'bg-destructive/[0.04]',
                             )}
                           >
