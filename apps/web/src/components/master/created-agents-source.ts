@@ -18,6 +18,7 @@ import type { UnifiedAgentItem, UnifiedAgentPayload } from './master-types'
 import type { AgentDefinitionView } from './created-agents-card-meta'
 import { useAgentCatalog } from './created-agents-catalog'
 import { useSmartPoll } from './master-poll'
+import { nextUpdatedAt } from '@/lib/polling-snapshot-store'
 
 export interface BulkActionReceiptItem {
   id: string
@@ -227,12 +228,7 @@ export function useCreatedAgentsSource() {
         }
         setError('')
         const now = new Date()
-        setUpdatedAt((prev) => {
-          if (!prev || !same) return now
-          return Math.floor(prev.getTime() / 60_000) === Math.floor(now.getTime() / 60_000)
-            ? prev
-            : now
-        })
+        setUpdatedAt((prev) => nextUpdatedAt(prev, !same, now))
       } catch (err) {
         setError(describeMasterError(err, loadFailedText))
       } finally {

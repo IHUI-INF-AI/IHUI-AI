@@ -475,10 +475,18 @@ class TaskScheduler:
             return {"ok": True, "tasks": [], "stub": True}
         tasks: list[dict[str, Any]] = []
         if self._redis is not None:
+            # 2026-12-23 性能：旧写法每扫到一个 key 就单独 hgetall 一次（N 个任务 = N+1 次往返），
+            # 任务一多列表接口就要好几秒。改成先收齐 key、再用 pipeline 一次批量取回，往返固定 1 次。
+            keys: list[str] = []
             async for key in self._redis.scan_iter(match=_REDIS_KEY_PREFIX + "*"):
-                raw = await cast(Awaitable[dict[str, str]], self._redis.hgetall(key))
-                if raw:
-                    tasks.append(self._decode_task(raw))
+                keys.append(key)
+            if keys:
+                pipe = self._redis.pipeline()
+                for key in keys:
+                    pipe.hgetall(key)
+                for raw in await pipe.execute():
+                    if raw:
+                        tasks.append(self._decode_task(raw))
         else:
             tasks = list(self._memory_fallback.values())
         if owner_user_id is not None:

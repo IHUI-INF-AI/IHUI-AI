@@ -29,6 +29,15 @@ interface PollingSnapshotStore<T> {
 }
 
 /**
+ * 轮询「最近更新时间」节流（2026-12-23 性能）：数据变了立刻换新时间；数据一字未变时
+ * 同一分钟内沿用旧值、跨分钟才推进一次，避免每拍 `new Date()` 把整块面板白白重渲染。
+ */
+export function nextUpdatedAt(prev: Date | null, changed: boolean, now: Date = new Date()): Date | null {
+  if (!prev || changed) return now
+  return Math.floor(prev.getTime() / 60_000) === Math.floor(now.getTime() / 60_000) ? prev : now
+}
+
+/**
  * 模块级共享轮询快照存储（总管体检/运行三态等共用）。
  *
  * 一份轮询、多订阅者共享同一快照：页面隐藏时停表，窗口聚焦或重新可见时立即补拍；

@@ -8,11 +8,12 @@
  */
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
 import { fetchAiServiceJson } from '@ihui/api-client'
 
+import { nextUpdatedAt } from '@/lib/polling-snapshot-store'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { describeMasterError } from './master-error-text'
 import { api, type ConversationArtifact } from './conversation-artifacts-meta'
@@ -29,10 +30,15 @@ export function useConversationArtifacts() {
   const [error, setError] = useState('')
   const [previewError, setPreviewError] = useState('')
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+  /** 2026-12-23 性能：5 秒轮询内容一字未变时不换数组引用、不刷更新时间，免整块面板空转重渲染。 */
+  const itemsKeyRef = useRef('')
+  const runCountRef = useRef(0)
 
   const load = useCallback(
     async (silent = false) => {
       if (!masterSessionId) {
+        itemsKeyRef.current = ''
+        runCountRef.current = 0
         setItems([])
         setRunCount(0)
         setError('')
@@ -46,10 +52,19 @@ export function useConversationArtifacts() {
           total?: number
           run_count?: number
         }>(`/api/master/artifacts?sessionId=${encodeURIComponent(masterSessionId)}`)
-        setItems(result.items ?? [])
-        setRunCount(result.run_count ?? 0)
+        const nextItems = result.items ?? []
+        const nextCount = result.run_count ?? 0
+        const key = JSON.stringify(nextItems)
+        const same = key === itemsKeyRef.current && nextCount === runCountRef.current
+        if (!same) {
+          itemsKeyRef.current = key
+          runCountRef.current = nextCount
+          setItems(nextItems)
+          setRunCount(nextCount)
+        }
         setError('')
-        setUpdatedAt(new Date())
+        const now = new Date()
+        setUpdatedAt((prev) => nextUpdatedAt(prev, !same, now))
       } catch (err) {
         setError(describeMasterError(err, loadFailedText))
       } finally {

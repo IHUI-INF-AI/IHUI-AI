@@ -49,6 +49,9 @@ export function useMasterTasksFeed() {
   const colorScheme = useDocumentColorScheme()
   const hiddenRef = useRef<Set<string>>(new Set())
   const controlRef = useRef<HTMLDetailsElement>(null)
+  /** 2026-12-23 性能：5 秒轮询内容没变就不换 runs / hierarchy 引用，免整页空转重渲染。 */
+  const runsKeyRef = useRef('')
+  const hierarchyKeyRef = useRef('')
 
   useEffect(() => {
     hiddenRef.current = readHidden()
@@ -63,11 +66,16 @@ export function useMasterTasksFeed() {
       const mapped = (result.items ?? [])
         .map((row) => toMasterRunView(row as Parameters<typeof toMasterRunView>[0]))
         .filter((run) => !isMasterTaskNoise(run) && !hiddenRef.current.has(run.id))
-      setRuns(mapped)
+      const runsKey = JSON.stringify(mapped)
+      if (runsKey !== runsKeyRef.current) {
+        runsKeyRef.current = runsKey
+        setRuns(mapped)
+      }
       setError(null)
 
       const parent = latestHierarchyParent(mapped)
       if (!parent) {
+        hierarchyKeyRef.current = ''
         setHierarchy(null)
       } else {
         const children = hierarchyChildrenOf(mapped, parent)
@@ -77,7 +85,12 @@ export function useMasterTasksFeed() {
             return { run, steps: result2.steps, stepsError: result2.error }
           }),
         )
-        setHierarchy({ parent, children: loaded })
+        const nextHierarchy = { parent, children: loaded }
+        const hierarchyKey = JSON.stringify(nextHierarchy)
+        if (hierarchyKey !== hierarchyKeyRef.current) {
+          hierarchyKeyRef.current = hierarchyKey
+          setHierarchy(nextHierarchy)
+        }
       }
     } catch (err) {
       setError(describeMasterError(err, tRef.current('loadFailed')))
