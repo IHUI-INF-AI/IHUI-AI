@@ -5,6 +5,8 @@
 /**
  * 目录覆盖总数条:所有数字直接取接口 totals,前端不二次汇总、不补假数。
  */
+import { useTranslations } from 'next-intl'
+
 import { Badge } from '@/components/data'
 
 import type { CoverageCatalog, CoverageStateCounts } from './types'
@@ -17,29 +19,41 @@ interface SummaryItem {
   state: keyof CoverageStateCounts | null
 }
 
+const STATE_LABEL_KEYS = {
+  available: 'stateAvailable',
+  permission_denied: 'statePermissionDenied',
+  need_user_token: 'stateNeedUserToken',
+  need_admin: 'stateNeedAdmin',
+  unsupported: 'stateUnsupported',
+  error: 'stateError',
+  unprobed: 'stateUnprobed',
+  unjudged: 'stateUnjudged',
+} as const
+
 /** 顶部展示的分桶(与任务口径一致;error/unjudged 不在总数条单列) */
-const SUMMARY_BUCKETS: { state: keyof CoverageStateCounts; label: string }[] = [
-  { state: 'available', label: '可用' },
-  { state: 'permission_denied', label: '权限不足' },
-  { state: 'need_user_token', label: '需用户授权' },
-  { state: 'need_admin', label: '需管理员' },
-  { state: 'unsupported', label: '不支持' },
-  { state: 'unprobed', label: '未探测' },
+const SUMMARY_BUCKETS: (keyof CoverageStateCounts)[] = [
+  'available',
+  'permission_denied',
+  'need_user_token',
+  'need_admin',
+  'unsupported',
+  'unprobed',
 ]
 
 export function CoverageProbeSummary({ catalog }: { catalog: CoverageCatalog }) {
+  const t = useTranslations('coveragePanel')
   const { totals } = catalog
   // 事件/回调条目单独计数,不计入 totals.apis;旧进程缺 events 字段时容错为 0
   const eventCount = catalog.events?.count ?? catalog.events?.items?.length ?? 0
   const items: SummaryItem[] = [
-    { key: 'apis', label: '目录总数', value: totals.apis, state: null },
+    { key: 'apis', label: t('summaryApiTotal'), value: totals.apis, state: null },
     ...SUMMARY_BUCKETS.map((bucket) => ({
-      key: bucket.state,
-      label: COVERAGE_STATE_META[bucket.state].label,
-      value: totals[bucket.state],
-      state: bucket.state,
+      key: bucket,
+      label: t(STATE_LABEL_KEYS[bucket]),
+      value: totals[bucket],
+      state: bucket,
     })),
-    { key: 'events', label: '事件', value: eventCount, state: null },
+    { key: 'events', label: t('summaryEvents'), value: eventCount, state: null },
   ]
 
   return (
