@@ -15466,7 +15466,8 @@
     "noResults": "結果が見つかりません",
     "copyCode": "コードをコピー",
     "copied": "コピーしました",
-    "copy": "コピー"
+    "copy": "コピー",
+    "backToTop": "トップへ戻る"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -19577,7 +19578,10 @@
       "terminal": "ターミナル",
       "unpin": "ピン留め解除",
       "pin": "ウィンドウを最前面に固定",
-      "commandPalette": "すべての機能を検索"
+      "commandPalette": "すべての機能を検索",
+      "shortcutNavigate": "↑↓←→ 移動",
+      "shortcutConfirm": "↵ 確定",
+      "shortcutClose": "Esc 閉じる"
     },
     "viewSwitcher": {
       "groupSettings": "設定",
@@ -39392,5 +39396,13 @@
     "sources": "{count} 社の情報源",
     "participants": "{count} 人が参加",
     "viewOriginal": "原文を見る"
+  },
+  "workspaceError": {
+    "title": "このページは現在正しく表示されていません",
+    "hint": "ページの内容で問題が発生しました。サイドバー、トップバー、AI アシスタントは引き続き利用できます。再試行またはページを更新するか、AI アシスタントに問題の調査を依頼できます。",
+    "retry": "再試行",
+    "refresh": "ページを更新",
+    "askAi": "AI に調査を依頼",
+    "aiHandedOff": "AI に引き継ぎ済み"
   }
 }

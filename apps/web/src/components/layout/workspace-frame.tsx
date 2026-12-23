@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -123,6 +124,7 @@ export function WorkspaceScrollArea({
   showBackToTop?: boolean
 }) {
   const pathname = usePathname()
+    const t = useTranslations('common')
   const getKey = React.useCallback(
     () =>
       buildWorkspaceScrollKey({
@@ -228,8 +230,8 @@ export function WorkspaceScrollArea({
         <button
           type="button"
           data-workspace-back-to-top=""
-          aria-label="回到顶部"
-          title="回到顶部"
+          aria-label={t('backToTop')}
+          title={t('backToTop')}
           onClick={handleBackToTop}
           className="bg-background/95 text-foreground border-line-container hover:bg-background absolute right-4 bottom-4 z-10 flex h-9 w-9 items-center justify-center rounded-md border shadow-sm backdrop-blur transition-colors"
         >

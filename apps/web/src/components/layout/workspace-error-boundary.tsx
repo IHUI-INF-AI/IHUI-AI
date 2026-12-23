@@ -8,6 +8,7 @@ import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Bot } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 
@@ -57,6 +58,44 @@ export function handoffWorkspaceErrorToAi(input: {
   })
   useChatStore.setState({ draftInput: prompt, draftAutoSend: true })
   useAiPanelStore.getState().openPanel()
+}
+
+
+/** 错误兜底 UI 单独作为函数组件, 以便使用 next-intl 翻译(类组件 render 不能调用 Hook)。 */
+function WorkspaceErrorFallback({
+  aiHandedOff,
+  onRetry,
+  onAskAi,
+}: {
+  aiHandedOff: boolean
+  onRetry: () => void
+  onAskAi: () => void
+}) {
+  const t = useTranslations('workspaceError')
+  return (
+    <div
+      data-workspace-error-fallback=""
+      className="flex min-h-0 flex-1 flex-col items-center justify-center p-6"
+    >
+      <ErrorState
+        message={t('title')}
+        hint={t('hint')}
+        onRetry={onRetry}
+        retryLabel={t('retry')}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => window.location.reload()}>
+              {t('refresh')}
+            </Button>
+            <Button data-workspace-error-ai="" onClick={onAskAi} disabled={aiHandedOff}>
+              <Bot className="h-4 w-4" />
+              {aiHandedOff ? t('aiHandedOff') : t('askAi')}
+            </Button>
+          </>
+        }
+      />
+    </div>
+  )
 }
 
 /**
@@ -123,31 +162,11 @@ export class WorkspaceErrorBoundary extends React.Component<
   render() {
     if (!this.state.hasError) return this.props.children
     return (
-      <div
-        data-workspace-error-fallback=""
-        className="flex min-h-0 flex-1 flex-col items-center justify-center p-6"
-      >
-        <ErrorState
-          message="这个页面暂时没有正常显示"
-          hint="页面内容遇到了异常，侧栏、顶栏和 AI 助手不受影响。可以重试或刷新页面，也可以把问题交给 AI 助手排查。"
-          onRetry={this.retry}
-          actions={
-            <>
-              <Button variant="outline" onClick={() => window.location.reload()}>
-                刷新页面
-              </Button>
-              <Button
-                data-workspace-error-ai=""
-                onClick={this.askAi}
-                disabled={this.state.aiHandedOff}
-              >
-                <Bot className="h-4 w-4" />
-                {this.state.aiHandedOff ? '已转交 AI 排查' : '让 AI 排查'}
-              </Button>
-            </>
-          }
-        />
-      </div>
+      <WorkspaceErrorFallback
+        aiHandedOff={this.state.aiHandedOff}
+        onRetry={this.retry}
+        onAskAi={this.askAi}
+      />
     )
   }
 }
