@@ -12,9 +12,11 @@ P1-6 修复(2026-08-06):key 增加 user_id 前缀 —— 原 key=`memory:{sessio
 配置 redis_url 后优先使用 Redis 持久化,连接失败或未安装 redis 包时降级为内存。
 """
 
+import asyncio
 import json
 import logging
 import time
+import weakref
 from datetime import UTC, datetime
 from typing import Any, cast
 
@@ -35,24 +37,50 @@ class MemoryStore:
     def __init__(self) -> None:
         self._store: dict[str, list[dict[str, Any]]] = {}
         self._redis: Any = None
+        self._redis_loop: Any = None
+        # 后台线程（news_scheduler / session_keeper 等）用 asyncio.run 另起事件循环，
+        # 不能复用主循环的 redis 连接池，否则报 Future attached to a different loop。
+        self._loop_redises: weakref.WeakKeyDictionary[Any, Any] = weakref.WeakKeyDictionary()
         self._use_redis = bool(settings.redis_url) and aioredis is not None
         # 短期会话上下文只保留最近一段,避免 Redis list / 进程内存无界增长。
         self.max_messages = max(1, int(settings.memory_session_max_messages or 500))
         self.ttl_seconds = int(settings.memory_session_ttl_seconds or 0)
 
     async def _get_redis(self) -> Any:
-        """获取 Redis 客户端,连接失败时降级为内存模式。"""
-        if self._redis is None and self._use_redis:
-            try:
-                # protocol=2 强制 RESP2:redis-py 8.x 默认 RESP3(HELLO 3 协商),
-                # 老 Redis/Memurai 4.x 不支持会 unknown command HELLO(同 im_bridge)
-                self._redis = aioredis.from_url(settings.redis_url, decode_responses=True, protocol=2, socket_connect_timeout=2)
-                await self._redis.ping()
-            except Exception as e:
-                logger.warning("memory._get_redis 失败: %s", e, exc_info=True)
+        """获取当前事件循环专属的 Redis 客户端（2026-12-23 修跨循环复用）。"""
+        if not self._use_redis:
+            return None
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        if loop is None:
+            return self._redis
+        if self._redis is not None and (
+            self._redis_loop is None or self._redis_loop is loop
+        ):
+            return self._redis
+        cached = self._loop_redises.get(loop)
+        if cached is not None:
+            return cached
+        try:
+            # protocol=2 强制 RESP2:redis-py 8.x 默认 RESP3(HELLO 3 协商),
+            # 老 Redis/Memurai 4.x 不支持会 unknown command HELLO(同 im_bridge)
+            client = aioredis.from_url(
+                settings.redis_url, decode_responses=True, protocol=2, socket_connect_timeout=2
+            )
+            await client.ping()
+        except Exception as e:
+            logger.warning("memory._get_redis 失败: %s", e, exc_info=True)
+            if self._redis is None:
                 self._use_redis = False
-                self._redis = None
-        return self._redis
+            return None
+        if self._redis is None:
+            self._redis = client
+            self._redis_loop = loop
+        else:
+            self._loop_redises[loop] = client
+        return client
 
     @staticmethod
     def scope_user_id(session_id: str | None, user_id: str | None) -> str | None:
