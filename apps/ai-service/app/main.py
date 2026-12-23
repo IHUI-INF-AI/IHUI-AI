@@ -686,6 +686,29 @@ async def lifespan(app: FastAPI) -> Any:
             "triggerOnError": ["timeout", "overloaded", "rate_limited", "llm_error"],
         },
     )
+    # OpenRouter `:free` 与全账号共享每日 1000 次额度(失败也计),额度耗尽时
+    # 整族 429。它们不进入 auto(见 llm_gateway._is_auto_route_excluded),但用户
+    # 显式选中时必须在首次失败后自动降级,不能把失败直接抛给用户。
+    for _or_free_model in (
+        "openrouter/nemotron-3.5-lightning:free",
+        "openrouter/recursive/flint-v1.1:free",
+        "openrouter/~recursive/flint-latest:free",
+        "openrouter/liquid/lfm-3-1.7b:free",
+        "openrouter/nvidia/nemotron-3.5-super-vl:free",
+        "openrouter/nvidia/nemotron-3.5-lightning:free",
+        "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    ):
+        fallback_router.configure(
+            _or_free_model,
+            {
+                "fallbacks": [
+                    "workbuddy/deepseek-v4-flash",
+                    "ihui_relay/raccoon/sn-sensenova-6-8-flash-lite",
+                    "ihui_relay/raccoon/sn-qwen4-max",
+                ],
+                "triggerOnError": ["timeout", "overloaded", "rate_limited", "llm_error"],
+            },
+        )
     # workbuddy 快档双腿互备(均为巡检实测 200、低延迟档)。
     fallback_router.configure(
         "workbuddy/deepseek-v4-flash",

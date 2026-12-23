@@ -1388,8 +1388,8 @@ def _assemble_auto_candidates(
     premium_pool: list[dict[str, Any]] = []  # tier 10-30
     for m in available:
         mid = m["id"]
-        # 显式排除本部署不可用的 gpt-4o(openai 无额度 + agnes 无通道)
-        if mid in _AUTO_ROUTE_EXCLUDED:
+        # 显式排除本部署不可用的 gpt-4o 与共享日额度不可控的 OpenRouter 免费档
+        if _is_auto_route_excluded(mid):
             continue
         if any(mid.startswith(p) or mid.startswith(p.rstrip("/"))
                for p in _AUTO_FREE_PREFIXES):
@@ -1417,7 +1417,9 @@ def _assemble_auto_candidates(
     # 默认优先使用运维预设的可靠模型(settings.litellm_model),避免 auto 路由误选
     # 不可达 / 未配置 key 的社区免费 provider(opencode_zen/llm7/pollinations/aihorde/@cf 等,
     # 本部署均不在 LLM_PROVIDERS 配置,选中即 MODEL_NOT_CONFIGURED)。免费模型仍可在 UI 手动选择。
-    candidates.extend(default_chain)
+    candidates.extend(
+        m for m in default_chain if not _is_auto_route_excluded(m)
+    )
     candidates.extend(free_pool)
     candidates.extend(x["id"] for x in sorted(cheap_pool, key=lambda x: x["tier"])[:5])
     # 高级模型保留 1 个作为最后兜底(用于前面 cheap/free 全部失败的极端场景)
@@ -1445,6 +1447,33 @@ def _assemble_auto_candidates(
 # 新注册用户默认链被 auto-route 重排选中后首条消息直接报错),从 auto 候选集排除;
 # 显式指定仍可走(手工选择行为不变)。
 _AUTO_ROUTE_EXCLUDED = ("gpt-4o", "openai/gpt-4o", "llm7/gpt-oss:20b")
+
+
+def _is_auto_route_excluded(model_id: str | None) -> bool:
+    """auto 路由排除判据。
+
+    OpenRouter `:free` 与付费档共用账号每日 1000 次免费额度(失败也计),
+    会随用量耗尽后整族 429,不适合作为自动路由候选;显式选择仍走
+    FallbackRouter 兜底。静态排除口径与运行期 model_availability 的
+    额度降级互补,保证 "自动" 不会把默认流量导向额度不可控的免费档。
+    """
+    mid = str(model_id or "")
+    if mid in _AUTO_ROUTE_EXCLUDED:
+        return True
+    return mid.startswith("openrouter/") and mid.endswith(":free")
+
+
+def _auto_fallback_model() -> str:
+    """auto 路由全池不可用时的兜底:跳过被排除的 OpenRouter 免费档。"""
+    for m in _default_model_chain():
+        if m and not _is_auto_route_excluded(m):
+            return m
+    from .default_model import _LAST_RESORT_CHAIN
+
+    for m in _LAST_RESORT_CHAIN:
+        if m and not _is_auto_route_excluded(m):
+            return m
+    return "pollinations/openai-fast"
 
 # 失败可转移错误码(2026-11-26 立):auto / 首选模型出问题时,只要还没吐字,
 # 就交给 FallbackRouter 换下一个 —— 不再只认 LLM_ERROR。
@@ -1650,7 +1679,7 @@ async def _resolve_auto_model(
 
     行为日志:返回前 logger.info 记录「auto → X」便于审计,生产环境可观测路由决策。
     """
-    fallback = _default_model_chain()[0]
+    fallback = _auto_fallback_model()
     try:
         # 延迟导入避免循环(llm_gateway ↔ model_availability)
         from ..services.model_availability import model_availability

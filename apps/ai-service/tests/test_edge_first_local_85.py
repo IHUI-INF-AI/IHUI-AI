@@ -11,7 +11,7 @@
 
 from __future__ import annotations
 
-from app.core.llm_gateway import _assemble_auto_candidates
+from app.core.llm_gateway import _assemble_auto_candidates, _is_auto_route_excluded
 
 
 def _m(mid: str) -> dict:
@@ -80,4 +80,26 @@ def test_empty_available_yields_empty_plan():
     plan = _assemble_auto_candidates([], edge_first_local=True, default_chain=DEFAULT_CHAIN)
     assert plan.candidates == DEFAULT_CHAIN
     assert plan.local_pool == [] and plan.premium_top == "" and plan.relaxed == []
+
+
+def test_openrouter_free_models_never_enter_auto_candidates():
+    """OpenRouter `:free` 共享每日 1000 次额度(已实测耗尽),不能进 auto。
+
+    即便它出现在 available 或 default_chain 里,也必须被统一剔除;
+    显式手动选择不受影响(由 FallbackRouter 兜底)。
+    """
+    free_models = [
+        "openrouter/nemotron-3.5-lightning:free",
+        "openrouter/liquid/lfm-3-1.7b:free",
+        "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    ]
+    plan = _assemble_auto_candidates(
+        [_m(mid) for mid in free_models] + [_m("agnes/agnes-2.5-flash")],
+        edge_first_local=False,
+        default_chain=free_models + ["agnes/agnes-2.5-flash"],
+    )
+    assert all(_is_auto_route_excluded(mid) for mid in free_models)
+    assert all(mid not in plan.candidates for mid in free_models)
+    assert all(mid not in plan.relaxed for mid in free_models)
+    assert plan.candidates[0] == "agnes/agnes-2.5-flash"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
