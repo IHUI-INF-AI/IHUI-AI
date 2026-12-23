@@ -1776,3 +1776,12 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：VM 运行时用例新增 `pins` 消息坐标计算断言（`#hero` 0.25/0.5 → 50/50，缺失元素 `null`，非法项过滤）与 `reveal` 调用 `scrollIntoView` 断言；外壳脚本断言新增 `pinsEl`、`d.t==="placed"`、`t:"reveal"`、`fmtRel`。
 - **验证读数**：隔离 Vitest 共 **61/61 通过**（14 个测试文件）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 33 MY_DIAGS 0`）；Prettier 与 `SHELL_JS_OK` 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无真实浏览器页面截图（图钉坐标与渲染仅做 VM 运行时用例、脚本语法与字符串断言）；图钉位置跟随依赖页面滚动/resize 事件，若页面把内容放进内部滚动容器且非 window 捕获路径可能不触发；图钉当前只做圆形数字与点击定位，未做 hover 预览、拖拽或边缘收拢动效；评论图片、评论编辑、`customAnchors` 页面自定义锚点、发布者会话恢复、房间跨进程广播仍在后续批次；不写生产库、不外发网络。
+
+### 第 325 批（2026-12-23）：Artifacts 评论发送恢复发布者会话（复用本地会话扫描 + 六代理续接/回退 + agy 权限设置）
+
+- **缺口与目标**：第 322 批发送队列始终新开代理会话，无法续接发布该页面的原始会话，也不会在 dsh/agy 拒绝旧会话时回退。本批复用现有 `relay-magpie-session-content.ts` 的本地会话搜索实现发布者会话定位，并按上游 `artifacts_send.go` 接通六个代理的续接参数与回退。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-send.ts`：新增 `PublisherSessionHit`/`PublisherSessionQuery`/`AgentSessionLookup` 适配与 `publisherSessionFor`——仅当发送代理与发布者映射一致时，调用注入的扫描器（默认 `searchLocalSessions`，按 `claude-code/codex/opencode/pi/dsh/agy` 映射，最近 30 天、含制品 id、发布时间 ±10 分钟、同目录）取最新命中；同目录比较兼容 Windows 大小写。`runDir` 改为会话目录/发布目录必须真实可写目录，否则回落 `.runs/<id>`；新增 `AGY_SEND_ALLOW` 与 `agySettingsFile`（合并用户 `~/.gemini/antigravity-cli/settings.json` 的 permissions.allow，补齐 `write_file(*)`、`mcp(magpie-artifacts/*)` 与五个 artifacts 工具的 hub/直连规则，写临时 `magpie-settings.json`，运行结束清理）。命令接线：claude 追加 `--resume <sid>`；codex 为 `exec resume <sid> ...`；opencode 追加 `--session <sid>`；pi 追加 `--session <sid>`；dsh 追加 `--session-id <sid>`，若 stderr 含 `dsh: session "<sid>"` 则去掉会话参数重试一次；agy 以 `--settings <临时文件>` 启动，先 `--conversation <sid>`，结果为 `conversation "<sid>" not found` 时新开会话。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-send.test.ts`：新增用例覆盖 `publisherSessionFor` 无命中/目录不符/跨代理为空、claude 恢复参数与目录、dsh 拒绝旧会话后回退新会话、agy 合并 settings 允许规则（含 `write_file(*)`、`mcp(magpie/publish_artifact)`）并在运行结束删除临时设置、旧会话不存在时新开 conversation；原有用例与 `relay-magpie-artifacts-comments.test.ts` 注入空会话扫描器避免真实扫描。
+- **验证读数**：隔离 Vitest 共 **62/62 通过**（14 个测试文件）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：本批无 Web/RN 管理页改动、无页面截图；默认会话扫描直接复用现有会话内容服务，依赖其解析格式与 30 天/文件数扫描上限，真实本机 CLI 会话恢复未实跑；agy 设置只写临时合并文件，不修改用户原始 settings.json；评论图片、dsh 会话分组与 fork 继承、房间跨进程、Key 级 MCP 路由等仍在后续批次；不写生产库、不外发网络。
