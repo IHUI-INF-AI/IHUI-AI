@@ -484,6 +484,40 @@ def _java_literal(
     return str(value)
 
 
+def _coerce_calls_for_scoring(
+    item: dict[str, Any], calls: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """判分前复用生产入参纠偏器（不复制实现）：让工具 schema 里的旧式类型名
+    （float/dict/tuple/String 等）和弱模型字符串化标量按生产口径无歧义转换，
+    判分仍交给官方 ast_checker。"""
+    ai_root = ROOT / "apps" / "ai-service"
+    if str(ai_root) not in sys.path:
+        sys.path.insert(0, str(ai_root))
+    try:
+        from app.services.tool_schema import coerce_tool_arguments
+    except Exception:  # pragma: no cover - 判分脚本独立可用时优雅退化为原值
+        return calls
+    functions = {
+        str(fn.get("name")): fn
+        for fn in (item.get("function") or [])
+        if isinstance(fn, dict) and fn.get("name")
+    }
+    out: list[dict[str, Any]] = []
+    for call in calls or []:
+        if not isinstance(call, dict):
+            out.append(call)
+            continue
+        new_call: dict[str, Any] = {}
+        for name, args in call.items():
+            params = (functions.get(name) or {}).get("parameters") or {}
+            if isinstance(args, dict) and isinstance(params, dict):
+                new_call[name] = coerce_tool_arguments(params, args)
+            else:
+                new_call[name] = args
+        out.append(new_call)
+    return out
+
+
 def _adapt_calls_for_checker(
     category: str,
     functions: list[dict[str, Any]],
@@ -603,7 +637,11 @@ async def _score_one(
         verdict = {"valid": False, "error_type": "infra:llm_error", "error": error}
     else:
         verdict = score_case(
-            category, item, answer, model_output, model_name=model_name
+            category,
+            item,
+            answer,
+            _coerce_calls_for_scoring(item, model_output),
+            model_name=model_name,
         )
     return {
         "id": item.get("id"),

@@ -52,7 +52,8 @@
   var previewCommand = /(?:\?|&)preview=command(?:&|$)/.test(window.location.search);
   var previewPrivacy = /(?:\?|&)preview=privacy(?:&|$)/.test(window.location.search);
   var previewRollback = /(?:\?|&)preview=rollback(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewPrivacy || previewRollback || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewLoop = /(?:\?|&)preview=loop(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewPrivacy || previewRollback || previewLoop || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
 
   function bridgeInvoke(cmd, args) {
@@ -314,6 +315,25 @@
   });
 
   if (previewMode) {
+    if (previewLoop) {
+      applySnapshot({
+        voiceState: 'idle',
+        volume: 0,
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: true,
+          stopped: false,
+          userTaken: false,
+          lastAction: '点击鼠标',
+          lastOutcome: 'blocked',
+          lastReason: '动作重复太多次，已拦下',
+          inFlight: false,
+          focusWindow: '记事本'
+        }
+      });
+      return;
+    }
     if (previewRollback) {
       applySnapshot({
         voiceState: 'idle',

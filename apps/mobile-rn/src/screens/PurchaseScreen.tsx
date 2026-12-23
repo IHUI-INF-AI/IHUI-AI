@@ -18,10 +18,11 @@ import {
   type TopupPayMethod,
 } from '@ihui/shared/utils/topup'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Loading, Button, OptionChip } from '@ihui/ui-native'
+import { cardSurface, Button, OptionChip } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
+import BlockLoading from '../components/common/Loading'
 import QRCode from 'react-native-qrcode-svg'
 import { fetchApi, getTokenBalance } from '@ihui/api-client'
 import { formatZhihui } from '@ihui/shared/utils/format'
@@ -324,7 +325,7 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
 
         {tab === 'subscribe' ? (
           subLoading ? (
-            <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
+            <BlockLoading />
           ) : subFailed ? (
             <ErrorState
               message={t('purchase.loadFailed')}
@@ -533,12 +534,6 @@ function makeStyles() {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
-    stateBox: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['5xl'],
-    },
     card: {
       ...cardSurface(tokens),
       padding: rnSpacing['md-loose'],

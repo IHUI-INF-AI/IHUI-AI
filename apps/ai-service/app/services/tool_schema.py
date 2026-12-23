@@ -198,6 +198,23 @@ def _walk(node: Any) -> None:
             _walk(value)
 
 
+def _canonical_type_name(type_name: Any) -> Any:
+    """兼容非标准/旧式工具 schema 的类型名（BFCL 与部分 Python 风格工具使用
+    ``dict`` / ``float`` / ``tuple`` / ``String`` 等写法）。标准 JSON Schema
+    名称原样返回；未知类型不猜，保持原值交给后续校验。"""
+    if not isinstance(type_name, str):
+        return type_name
+    return {
+        "string": "string", "str": "string",
+        "integer": "integer", "int": "integer", "long": "integer",
+        "number": "number", "float": "float", "double": "float",
+        "boolean": "boolean", "bool": "boolean",
+        "object": "object", "dict": "object", "hashmap": "object",
+        "array": "array", "list": "array", "tuple": "array", "arraylist": "array",
+        "null": "null",
+    }.get(type_name.strip().lower(), type_name)
+
+
 def _declares_string(spec: Any) -> bool:
     """schema 是否声明了 string 类型(含 anyOf/oneOf 分支)。
 
@@ -206,15 +223,18 @@ def _declares_string(spec: Any) -> bool:
     """
     if not isinstance(spec, dict):
         return False
-    declared = spec.get("type")
+    declared = _canonical_type_name(spec.get("type"))
     if declared == "string":
         return True
-    if isinstance(declared, list) and "string" in declared:
+    if isinstance(declared, list) and "string" in {
+        _canonical_type_name(item) for item in declared
+    }:
         return True
     for key in ("anyOf", "oneOf"):
         branches = spec.get(key)
         if isinstance(branches, list) and any(
-            isinstance(branch, dict) and branch.get("type") == "string"
+            isinstance(branch, dict)
+            and _canonical_type_name(branch.get("type")) == "string"
             for branch in branches
         ):
             return True
@@ -331,13 +351,13 @@ def _strictify(node: Any) -> bool:
         node["additionalProperties"] = False
         return True
 
-    node_type = node.get("type")
+    node_type = _canonical_type_name(node.get("type"))
     if node_type == "array":
         items = node.get("items")
         if isinstance(items, dict):
             return _strictify(items)
         return True
-    if node_type in ("string", "integer", "number", "boolean", "null"):
+    if node_type in ("string", "integer", "number", "float", "boolean", "null"):
         return True
     for key in ("anyOf", "oneOf"):
         branches = node.get(key)
@@ -399,7 +419,7 @@ def _coerce_value(spec: Any, value: Any) -> Any:
 
     declared = spec.get("type")
     types = declared if isinstance(declared, list) else [declared]
-    types = [t for t in types if isinstance(t, str)]
+    types = [_canonical_type_name(t) for t in types if isinstance(t, str)]
     if not types:
         return value
 
@@ -425,6 +445,7 @@ _SENTINEL = object()
 
 
 def _try_cast(type_name: str, value: Any, spec: dict[str, Any]) -> Any:
+    type_name = _canonical_type_name(type_name)
     # 2026-12-09 补:模型把标量写成单元素数组(["姓名"] / [120000])时,按声明类型拆到
     # 首元素再试一次。schema 已声明标量,长度 1 的包裹属无歧义写法;声明为 array 的
     # 参数不受影响(它在前面的 _matches_type 分支已命中,走不到这里)。
@@ -446,7 +467,7 @@ def _try_cast(type_name: str, value: Any, spec: dict[str, Any]) -> Any:
                 if number.is_integer():
                     return int(number)
         return _SENTINEL
-    if type_name == "number":
+    if type_name in ("number", "float"):
         if isinstance(value, bool):
             return _SENTINEL
         if isinstance(value, (int, float)):
@@ -506,13 +527,15 @@ def _try_cast(type_name: str, value: Any, spec: dict[str, Any]) -> Any:
 
 
 def _matches_type(spec: dict[str, Any], value: Any) -> bool:
-    type_name = spec.get("type")
+    type_name = _canonical_type_name(spec.get("type"))
     if type_name == "string":
         return isinstance(value, str)
     if type_name == "integer":
         return isinstance(value, int) and not isinstance(value, bool)
     if type_name == "number":
         return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if type_name == "float":
+        return isinstance(value, float) and not isinstance(value, bool)
     if type_name == "boolean":
         return isinstance(value, bool)
     if type_name == "object":
@@ -617,6 +640,7 @@ def _example_value_for_spec(name: str, spec: Any) -> Any:
     declared = spec.get("type")
     if isinstance(declared, list):
         declared = next((t for t in declared if t != "null"), None)
+    declared = _canonical_type_name(declared)
     lowered = name.lower()
     if declared == "string":
         if "month" in lowered:
@@ -637,6 +661,8 @@ def _example_value_for_spec(name: str, spec: Any) -> Any:
     if declared == "integer":
         return 1
     if declared == "number":
+        return 1.0
+    if declared == "float":
         return 1.0
     if declared == "boolean":
         return True

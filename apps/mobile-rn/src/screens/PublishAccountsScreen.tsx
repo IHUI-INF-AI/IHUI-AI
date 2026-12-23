@@ -19,7 +19,7 @@
  * 不搬 web 的批量导入 / 批量验证 / 分组管理(移动端低频)。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { ErrorState, ErrorToast } from '@ihui/rn-app'
+import { EmptyState, ErrorState, ErrorToast } from '@ihui/rn-app'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -39,6 +39,7 @@ import {
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
+import BlockLoading from '../components/common/Loading'
 import { BottomPops, appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -335,7 +336,7 @@ export default function PublishAccountsScreen() {
         <Text style={styles.subtitle}>{t('publishAccounts.subtitle')}</Text>
 
         {loading ? (
-          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
+          <BlockLoading />
         ) : failed ? (
           <ErrorState
             dense
@@ -345,11 +346,13 @@ export default function PublishAccountsScreen() {
             colorScheme={resolvedTheme}
           />
         ) : accounts.length === 0 ? (
-          <View style={styles.stateBox}>
-            <AlertCircle size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
-            <Text style={styles.muted}>{t('publishAccounts.empty')}</Text>
-            <Text style={styles.hint}>{t('publishAccounts.emptyHint')}</Text>
-          </View>
+          <EmptyState
+            icon={AlertCircle}
+            title={t('publishAccounts.empty')}
+            desc={t('publishAccounts.emptyHint')}
+            colorScheme={resolvedTheme}
+            askAiLabel={false}
+          />
         ) : (
           accounts.map((a) => (
             <Tappable
@@ -501,12 +504,6 @@ function makeStyles() {
     pillOn: { backgroundColor: tokens.success.light },
     pillText: { fontSize: rnType.badge.size, color: tokens.text.secondary },
     pillTextOn: { color: tokens.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
-    stateBox: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['5xl'],
-    },
     muted: {
       fontSize: rnType.bodySm.size,
       color: tokens.text.secondary,

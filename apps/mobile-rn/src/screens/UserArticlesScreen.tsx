@@ -3,17 +3,15 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ErrorState, ListPager } from '@ihui/rn-app'
+import { ErrorState, ListPager, EmptyState } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   badgeBox,
   cardSurface,
   buttonForeground,
   AppImage,
-  Loading,
   Tappable,
   badgeTextStyle,
-  Button,
   BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -30,6 +28,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
+import BlockLoading from '../components/common/Loading'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { usePageNavigator } from '../hooks/use-page-navigator'
@@ -129,7 +128,7 @@ export default function UserArticlesScreen() {
 
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
-          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
+          <BlockLoading />
         ) : failed ? (
           <ErrorState
             dense
@@ -139,10 +138,13 @@ export default function UserArticlesScreen() {
             colorScheme={resolvedTheme}
           />
         ) : rows.length === 0 ? (
-          <View style={styles.stateBox}>
-            <FileText size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
-            <Text style={styles.muted}>{t('userArticles.empty')}</Text>
-          </View>
+          <EmptyState
+            icon={FileText}
+            title={t('userArticles.empty')}
+            colorScheme={resolvedTheme}
+            dense
+            askAiLabel={false}
+          />
         ) : (
           <>
             <Text style={styles.total}>{t('userArticles.total', { total })}</Text>
@@ -216,13 +218,6 @@ function makeStyles() {
       gap: rnSpacing.sm,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    stateBox: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['5xl'],
-    },
-    muted: { fontSize: rnType.label.size, color: tokens.text.secondary },
     total: {
       fontSize: rnType.label.size,
       color: tokens.text.medium,

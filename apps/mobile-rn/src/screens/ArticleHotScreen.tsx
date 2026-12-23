@@ -3,12 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ErrorState } from '@ihui/rn-app'
+import { EmptyState, ErrorState } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, AppImage, Loading, Tappable, Refreshable, Button } from '@ihui/ui-native'
+import { cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Eye, Flame, Newspaper } from 'lucide-react-native'
+import BlockLoading from '../components/common/Loading'
 import { getNews } from '@ihui/api-client'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
@@ -93,10 +94,7 @@ export default function ArticleHotScreen() {
       </NavChrome>
 
       {loading ? (
-        <View style={styles.stateBox}>
-          <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
-          <Text style={styles.muted}>{t('articleHot.loading')}</Text>
-        </View>
+        <BlockLoading text={t('articleHot.loading')} />
       ) : error ? (
         <View style={styles.body}>
           <ErrorState
@@ -107,18 +105,14 @@ export default function ArticleHotScreen() {
           />
         </View>
       ) : items.length === 0 ? (
-        <View style={styles.stateBox}>
-          <Flame size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
-          <Text style={styles.muted}>{t('articleHot.empty')}</Text>
-          <Button
-            variant="outline"
-            size="sm"
-            style={styles.retryBtn}
-            onPress={() => void load(true)}
-          >
-            <Text style={styles.retryText}>{t('articleHot.refresh')}</Text>
-          </Button>
-        </View>
+        <EmptyState
+          icon={Flame}
+          title={t('articleHot.empty')}
+          actionLabel={t('articleHot.refresh')}
+          onAction={() => void load(true)}
+          colorScheme={resolvedTheme}
+          askAiLabel={false}
+        />
       ) : (
         <ScrollView
           contentContainerStyle={styles.body}
@@ -187,22 +181,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     color: tokens.text.medium,
     marginBottom: rnSpacing['2xs'],
-  },
-  stateBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rnSpacing['sm-loose'],
-    padding: rnSpacing['2xl'],
-  },
-  muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, textAlign: 'center' },
-  retryBtn: {
-    alignSelf: 'flex-start',
-  },
-  retryText: {
-    fontSize: rnType.label.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
   },
   row: {
     ...cardSurface(tokens),

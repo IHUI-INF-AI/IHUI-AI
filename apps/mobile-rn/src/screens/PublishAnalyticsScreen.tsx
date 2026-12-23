@@ -17,14 +17,15 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Button, cardSurface, Loading, ProgressBar } from '@ihui/ui-native'
+import { cardSurface, ProgressBar } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BarChart3 } from 'lucide-react-native'
+import BlockLoading from '../components/common/Loading'
 import { fetchApi } from '@ihui/api-client'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import { CategoryMenu, ErrorToast } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState, ErrorState } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -142,20 +143,23 @@ export default function PublishAnalyticsScreen() {
         <Text style={styles.subtitle}>{t('publishAnalytics.subtitle')}</Text>
 
         {loading ? (
-          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
+          <BlockLoading />
         ) : failed ? (
-          <View style={styles.stateBox}>
-            <ErrorToast message={t('publishAnalytics.loadFailed')} />
-            <Button variant="ghost" size="sm" onPress={() => void load(period)}>
-              <Text style={styles.retry}>{t('common.retry')}</Text>
-            </Button>
-          </View>
+          <ErrorState
+            dense
+            message={t('publishAnalytics.loadFailed')}
+            onRetry={() => void load(period)}
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : !hasData ? (
-          <View style={styles.stateBox}>
-            <BarChart3 size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
-            <Text style={styles.muted}>{t('publishAnalytics.empty')}</Text>
-            <Text style={styles.hint}>{t('publishAnalytics.emptyHint')}</Text>
-          </View>
+          <EmptyState
+            icon={BarChart3}
+            title={t('publishAnalytics.empty')}
+            desc={t('publishAnalytics.emptyHint')}
+            colorScheme={resolvedTheme}
+            askAiLabel={false}
+          />
         ) : (
           <>
             <View style={styles.statGrid}>
@@ -280,22 +284,10 @@ function makeStyles() {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
-    stateBox: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['5xl'],
-    },
-    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     hint: {
       fontSize: rnType.caption.size,
       color: tokens.text.medium,
       lineHeight: rnType.label.lineHeight,
-    },
-    retry: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
     },
     // 2026-11-25(C9):statGrid 卡片间距统一 cardGap 12(rnSpacing.md),原 8 与其它统计栅格不同档
     statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },

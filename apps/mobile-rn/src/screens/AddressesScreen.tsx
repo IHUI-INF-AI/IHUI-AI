@@ -11,7 +11,6 @@ import {
   Button,
   buttonForeground,
   Checkbox,
-  Loading,
   Tappable,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -25,8 +24,9 @@ import {
   updateAddress,
 } from '@ihui/api-client'
 import { ICON_SIZES, rnSpacingFor, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { TextField, ErrorToast } from '@ihui/rn-app'
+import { TextField, EmptyState, ErrorState } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
+import BlockLoading from '../components/common/Loading'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
@@ -283,19 +283,22 @@ export default function AddressesScreen() {
             </Button>
 
             {loading ? (
-              <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
+              <BlockLoading />
             ) : failed ? (
-              <View style={styles.stateBox}>
-                <ErrorToast message={t('addresses.loadFailed')} />
-                <Button variant="ghost" size="sm" onPress={() => void load()}>
-                  {t('common.retry')}
-                </Button>
-              </View>
+              <ErrorState
+                dense
+                message={t('addresses.loadFailed')}
+                onRetry={() => void load()}
+                retryLabel={t('common.retry')}
+                colorScheme={resolvedTheme}
+              />
             ) : list.length === 0 ? (
-              <View style={styles.stateBox}>
-                <MapPin size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
-                <Text style={styles.muted}>{t('addresses.empty')}</Text>
-              </View>
+              <EmptyState
+                icon={MapPin}
+                title={t('addresses.empty')}
+                colorScheme={resolvedTheme}
+                askAiLabel={false}
+              />
             ) : (
               list.map((a) => (
                 <View key={a.id} style={styles.card}>
@@ -380,13 +383,6 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tokens, 'primary'),
     },
-    stateBox: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['4xl'],
-    },
-    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     itemHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     itemName: {
       fontSize: rnType.strong.size,

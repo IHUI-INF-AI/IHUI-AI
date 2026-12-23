@@ -2973,6 +2973,65 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   };
   try { patch(window.WebGLRenderingContext && WebGLRenderingContext.prototype); } catch (e) {}
   try { patch(window.WebGL2RenderingContext && WebGL2RenderingContext.prototype); } catch (e) {}
+  try {
+    const ep = window.HTMLCanvasElement && HTMLCanvasElement.prototype;
+    if (ep && !ep.__ihuiWebglExportNoisePatched) {
+      try { Object.defineProperty(ep, '__ihuiWebglExportNoisePatched', { value: true, configurable: true }); } catch (e) {}
+      const nativeToDataURL = ep.toDataURL;
+      const nativeToBlob = ep.toBlob;
+      const clonePerturbed = function (canvas) {
+        try {
+          const w = canvas.width, h = canvas.height;
+          if (!w || !h) return null;
+          const clone = document.createElement('canvas');
+          clone.width = w; clone.height = h;
+          const ctx = clone.getContext('2d');
+          if (!ctx) return null;
+          ctx.drawImage(canvas, 0, 0);
+          const img = ctx.getImageData(0, 0, w, h);
+          perturb(img.data);
+          ctx.putImageData(img, 0, 0);
+          return clone;
+        } catch (e) { return null; }
+      };
+      if (typeof nativeToDataURL === 'function') {
+        ep.toDataURL = function () {
+          const clone = clonePerturbed(this);
+          if (!clone) return nativeToDataURL.apply(this, arguments);
+          return nativeToDataURL.apply(clone, arguments);
+        };
+      }
+      if (typeof nativeToBlob === 'function') {
+        ep.toBlob = function () {
+          const clone = clonePerturbed(this);
+          if (!clone) return nativeToBlob.apply(this, arguments);
+          return nativeToBlob.apply(clone, arguments);
+        };
+      }
+    }
+    const ocp = window.OffscreenCanvas && OffscreenCanvas.prototype;
+    if (ocp && typeof ocp.convertToBlob === 'function' && !ocp.__ihuiWebglExportNoisePatched) {
+      try { Object.defineProperty(ocp, '__ihuiWebglExportNoisePatched', { value: true, configurable: true }); } catch (e) {}
+      const nativeConvert = ocp.convertToBlob;
+      ocp.convertToBlob = function () {
+        try {
+          const w = this.width, h = this.height;
+          if (w && h) {
+            const tmp = new OffscreenCanvas(w, h);
+            const ctx = tmp.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(this, 0, 0);
+              const img = ctx.getImageData(0, 0, w, h);
+              perturb(img.data);
+              ctx.putImageData(img, 0, 0);
+              return nativeConvert.apply(tmp, arguments);
+            }
+          }
+        } catch (e) {}
+        return nativeConvert.apply(this, arguments);
+      };
+    }
+  } catch (e) {}
 })();
 "#
         .replace("__SEED__", &seed.to_string());
@@ -4698,6 +4757,30 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     };
     try { if (typeof WebGLRenderingContext !== 'undefined') patchGL(WebGLRenderingContext.prototype); } catch (e) {}
     try { if (typeof WebGL2RenderingContext !== 'undefined') patchGL(WebGL2RenderingContext.prototype); } catch (e) {}
+    try {
+      const ocp = typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype;
+      if (ocp && typeof ocp.convertToBlob === 'function' && !ocp.__ihuiWorkerWebglExportPatched) {
+        try { Object.defineProperty(ocp, '__ihuiWorkerWebglExportPatched', { value: true, configurable: true }); } catch (e) {}
+        const nativeConvert = ocp.convertToBlob;
+        ocp.convertToBlob = function () {
+          try {
+            const w = this.width, h = this.height;
+            if (w && h) {
+              const tmp = new OffscreenCanvas(w, h);
+              const ctx = tmp.getContext('2d');
+              if (ctx) {
+                ctx.drawImage(this, 0, 0);
+                const img = ctx.getImageData(0, 0, w, h);
+                perturbPixels(img.data);
+                ctx.putImageData(img, 0, 0);
+                return nativeConvert.apply(tmp, arguments);
+              }
+            }
+          } catch (e) {}
+          return nativeConvert.apply(this, arguments);
+        };
+      }
+    } catch (e) {}
   }
   if (WGL_VENDOR !== null || WGL_RENDERER !== null) {
     const ALLOWED_EXT = [
@@ -15982,6 +16065,8 @@ mod tests {
         assert!(js.contains("perturbBuffer"));
         assert!(js.contains("__ihuiWebglNoisePatched"));
         assert!(js.contains("readPixels"));
+        assert!(js.contains("__ihuiWebglExportNoisePatched"));
+        assert!(js.contains("__ihuiWorkerWebglExportPatched"));
         assert!(js.contains("__ihuiClientRectsNoisePatched"));
         assert!(js.contains("getBoundingClientRect"));
         assert!(js.contains("getClientRects"));
