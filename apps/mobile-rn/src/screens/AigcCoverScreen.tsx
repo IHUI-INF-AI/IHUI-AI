@@ -17,6 +17,7 @@ import {
   type AigcCoverOption,
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type AigcCoverRouteParamList = {
@@ -45,7 +46,7 @@ function mapTaskToCover(task: AigcTask, tr: (key: string) => string): AigcCoverO
   if (!r.url) return null
   return {
     id: task.taskId,
-    url: r.url,
+    url: resolveContentCoverUrl(r.url) ?? r.url,
     source: r.source || 'work',
     label: r.label || tr('aigcCover.labelDefault'),
   }

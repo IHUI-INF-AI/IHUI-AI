@@ -6861,15 +6861,20 @@ async function persistStagedHtmlSnapshot(bucket) {
     }
     if (!bodies.length) return false
     const tmp = `${STAGED_SNAPSHOT_FILE}.tmp-${process.pid}`
-    const handle = await fsp.open(tmp, 'w')
     try {
-      await handle.writeFile(STAGED_SNAPSHOT_MAGIC, 'utf8')
-      await handle.writeFile(`${JSON.stringify(header)}\n`, 'utf8')
-      for (const body of bodies) await handle.write(body)
-    } finally {
-      await handle.close().catch(() => {})
+      const handle = await fsp.open(tmp, 'w')
+      try {
+        await handle.writeFile(STAGED_SNAPSHOT_MAGIC, 'utf8')
+        await handle.writeFile(`${JSON.stringify(header)}\n`, 'utf8')
+        for (const body of bodies) await handle.write(body)
+      } finally {
+        await handle.close().catch(() => {})
+      }
+      await fsp.rename(tmp, STAGED_SNAPSHOT_FILE)
+    } catch (err) {
+      await fsp.rm(tmp, { force: true }).catch(() => {})
+      throw err
     }
-    await fsp.rename(tmp, STAGED_SNAPSHOT_FILE)
     const bytes = bodies.reduce((sum, body) => sum + body.length, 0)
     console.log(`${new Date().toISOString()} staged snapshot saved ${header.public.length} public + ${header.dynamic.length} app-shell ${bytes} bytes for ${bucket.revision.slice(0, 10)}`)
     return true
@@ -6885,6 +6890,7 @@ async function persistStagedHtmlSnapshot(bucket) {
   return task
 }
 function restoreStagedSnapshotForActiveBuild() {
+  const restoredStartedAt = Date.now()
   const revision = webBuildRevision(activeWebBuildSignature)
   if (!revision) return 0
   let buf
@@ -6920,7 +6926,7 @@ function restoreStagedSnapshotForActiveBuild() {
   }
   if (!entries.size && !dynamicEntries.size) return 0
   adoptedStagedHtml = { revision, entries, dynamicEntries, restoredFromDisk: true }
-  console.log(`${new Date().toISOString()} restored staged snapshot ${entries.size} public + ${dynamicEntries.size} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes)`)
+  console.log(`${new Date().toISOString()} restored staged snapshot ${entries.size} public + ${dynamicEntries.size} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes ${Date.now() - restoredStartedAt}ms)`)
   return entries.size + dynamicEntries.size
 }
 async function storeStagedInactiveEntry(sha, kind, key, url, status, headers, raw) {

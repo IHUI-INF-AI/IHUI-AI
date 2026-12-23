@@ -19,6 +19,7 @@ import {
 } from '@ihui/rn-app'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useI18n } from '../i18n'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useHostPorts } from '../host/use-host-ports'
 
 type Nav = NativeStackNavigationProp<RootStackParamList>
@@ -196,7 +197,10 @@ export default function AigcPublishScreen() {
     <SharedAigcPublishScreen
       t={t}
       workType={workType}
-      files={files}
+      files={files.map((file) => ({
+        ...file,
+        url: resolveContentCoverUrl(file.url) ?? file.url,
+      }))}
       textContent={textContent}
       title={title}
       description={description}

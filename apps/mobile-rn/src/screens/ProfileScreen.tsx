@@ -1512,7 +1512,9 @@ function ProfileContentSection(): React.JSX.Element {
               id: conv.id,
               title,
               time,
-              videoUrl: meta.videoUrl ?? '',
+              videoUrl: meta.videoUrl
+                ? (resolveContentCoverUrl(meta.videoUrl) ?? meta.videoUrl)
+                : '',
               posterUrl: meta.posterUrl ? resolveContentCoverUrl(meta.posterUrl) : undefined,
               width: meta.width,
               height: meta.height,
@@ -1522,7 +1524,9 @@ function ProfileContentSection(): React.JSX.Element {
               id: conv.id,
               title,
               time,
-              audioUrl: meta.audioUrl ?? '',
+              audioUrl: meta.audioUrl
+                ? (resolveContentCoverUrl(meta.audioUrl) ?? meta.audioUrl)
+                : '',
             })
           } else {
             // text tab(含 contentType 缺失 fallback)

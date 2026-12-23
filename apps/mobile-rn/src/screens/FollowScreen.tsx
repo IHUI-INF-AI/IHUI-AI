@@ -11,6 +11,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getFans, getFollowing } from '@ihui/api-client'
 import { FollowScreen as SharedFollowScreen } from '@ihui/rn-app'
 import type { FollowTab, FollowUserItem } from '@ihui/types'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { unfollowUser } from '../api/social'
 import { usePaginatedList, useRefreshOnFocus } from '../hooks'
 import { useI18n } from '../i18n'
@@ -61,7 +62,20 @@ export function FollowScreen() {
       const apiFn = tab === 'following' ? getFollowing : getFans
       const res = await apiFn(query)
       if (res.success) {
-        return { success: true as const, data: res.data }
+        const data = res.data
+        if (!data) return { success: true as const, data: res.data }
+        return {
+          success: true as const,
+          data: {
+            ...data,
+            list: (data.list ?? []).map((item) => ({
+              ...item,
+              avatar: item.avatar
+                ? (resolveContentCoverUrl(item.avatar) ?? item.avatar)
+                : item.avatar,
+            })),
+          },
+        }
       }
       return { success: false as const, error: res.error || uniappT('follow.loadFailed') }
     },

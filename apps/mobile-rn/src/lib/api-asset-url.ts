@@ -27,7 +27,7 @@
  */
 import { joinUrl } from '@ihui/shared/utils/image-helpers'
 import { DEFAULT_AGENT_AVATAR_PATH } from '@ihui/shared/constants'
-import { API_BASE_URL } from './config'
+import { API_BASE_URL, WEB_BASE_URL } from './config'
 import { directAssetBase } from './direct-transport'
 import { resolveWebAssetUrl } from './web-asset-url'
 
@@ -55,6 +55,29 @@ export function resolveContentCoverUrl(path?: string | null): string | undefined
   const raw = path?.trim()
   if (!raw) return undefined
   if (/^\/?(?:uploads|api)\//.test(raw)) return resolveApiAssetUrl(raw)
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const parsed = new URL(raw)
+      const webOrigins = new Set<string>()
+      try {
+        webOrigins.add(new URL(WEB_BASE_URL).origin)
+      } catch {
+        // 非法配置不参与旧地址纠偏
+      }
+      try {
+        const directBase = directAssetBase(WEB_BASE_URL)
+        if (directBase) webOrigins.add(new URL(directBase).origin)
+      } catch {
+        // 直连底座不可用时只按主站 origin 判断
+      }
+      // 历史代码曾把 /uploads 上传图拼到 Web 底座，这里统一纠偏回 API 底座
+      if (webOrigins.has(parsed.origin) && parsed.pathname.startsWith('/uploads/')) {
+        return resolveApiAssetUrl(`${parsed.pathname}${parsed.search}${parsed.hash}`)
+      }
+    } catch {
+      // 非合法 URL 继续按资源路径透传
+    }
+  }
   return resolveWebAssetUrl(raw)
 }
 

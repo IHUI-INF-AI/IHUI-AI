@@ -10,6 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getComments, getLikeCounts, getPlazaDetail } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { PostDetailScreen as SharedPostDetailScreen, type PostDetailItem } from '@ihui/rn-app'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useI18n } from '../i18n'
 import { useRefreshOnFocus } from '../hooks'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -17,6 +18,21 @@ import { useHostPorts } from '../host/use-host-ports'
 
 type Route = RouteProp<RootStackParamList, 'PostDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+function normalizePostImgs(imgs: PostDetailItem['imgs']): PostDetailItem['imgs'] {
+  if (typeof imgs === 'string') {
+    return imgs
+      .split(',')
+      .map((url) => url.trim())
+      .filter(Boolean)
+      .map((url) => resolveContentCoverUrl(url) ?? url)
+      .join(',')
+  }
+  if (Array.isArray(imgs)) {
+    return imgs.map((url) => resolveContentCoverUrl(url) ?? url)
+  }
+  return imgs
+}
 
 export function PostDetailScreen() {
   const { resolvedTheme } = useTheme()
@@ -68,7 +84,7 @@ export function PostDetailScreen() {
           comments,
           status: item.status,
           taskStatus: item.taskStatus,
-          imgs: item.imgs,
+          imgs: normalizePostImgs(item.imgs),
           types: item.types,
           categories: item.categories,
           lowestPrice: item.lowestPrice,
