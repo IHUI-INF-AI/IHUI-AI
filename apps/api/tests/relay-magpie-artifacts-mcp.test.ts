@@ -282,7 +282,7 @@ describe('artifact refs, paths and store', () => {
 })
 
 describe('artifacts MCP tools', () => {
-  it('exposes endpoint, card, eight tools and dispatch config', () => {
+  it('exposes endpoint, card, nine tools and dispatch config', () => {
     expect(ARTIFACTS_MCP_ENDPOINT).toBe('/mcp/magpie/artifacts')
     expect(ARTIFACTS_MCP_TOOLS.map((t) => t.name)).toEqual([
       'publish_artifact',
@@ -291,6 +291,7 @@ describe('artifacts MCP tools', () => {
       'list_artifacts',
       'open_artifact',
       'artifact_data',
+      'artifact_endpoints',
       'share_artifact',
       'delete_artifact',
     ])
@@ -299,7 +300,7 @@ describe('artifacts MCP tools', () => {
       tools: unknown[]
     }
     expect(card.transport.endpoint).toBe('/mcp/magpie/artifacts')
-    expect(card.tools).toHaveLength(8)
+    expect(card.tools).toHaveLength(9)
     const cfg = buildMagpieArtifactsMcpDispatchConfig()
     const init = cfg.buildInitializeResult!({ protocolVersion: '2025-03-26' }) as {
       serverInfo: { name: string }
@@ -370,7 +371,7 @@ describe('artifacts MCP tools', () => {
     const dbOnly = await callArtifactsMcpTool('artifact_guide', { capabilities: ['db'] }, caller)
     expect(textOf(dbOnly)).toContain('artifact_data actions')
     expect(textOf(dbOnly)).not.toContain('## Other declared')
-    expect(textOf(guide)).toContain('dictation, tts, sample, embed, reads and trace')
+    expect(textOf(guide)).toContain('dictation, tts, sample, embed, reads, trace and endpoints')
     expect(textOf(guide)).toContain('room, network')
     const guideExpectations: Record<string, string> = {
       user: 'owner viewer',
@@ -390,6 +391,7 @@ describe('artifacts MCP tools', () => {
       embed: 'render(element',
       reads: 'source(alias)',
       trace: 'shows(target',
+      endpoints: 'openapi()',
     }
     for (const [capability, expected] of Object.entries(guideExpectations)) {
       const one = await callArtifactsMcpTool(

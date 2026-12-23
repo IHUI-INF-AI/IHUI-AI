@@ -28,6 +28,11 @@ import {
   type ArtifactPublishFile,
   type ArtifactPublishInput,
 } from './relay-magpie-artifacts.js'
+import {
+  endpointConfigOfVersion,
+  invokeArtifactEndpoint,
+  runEndpointScript,
+} from './relay-magpie-artifacts-endpoints.js'
 
 export const ARTIFACTS_MCP_ENDPOINT = '/mcp/magpie/artifacts'
 export const ARTIFACTS_MCP_SERVER_NAME = 'ihui-magpie-artifacts'
@@ -228,6 +233,45 @@ export const ARTIFACTS_MCP_TOOLS = [
     },
   },
   {
+    name: 'artifact_endpoints',
+    title: 'Artifact endpoints',
+    description:
+      'Reads the OpenAPI endpoints an artifact declared, calls one of them, or runs an ad-hoc script against the artifact db. Endpoint handlers run in an isolated sandbox with db access.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: refSchema,
+        action: {
+          type: 'string',
+          enum: ['get_endpoints', 'call_endpoint', 'run_script'],
+        },
+        version: {
+          type: 'integer',
+          minimum: 1,
+          description: 'An earlier version; left out, the newest',
+        },
+        method: {
+          type: 'string',
+          description: 'For call_endpoint: GET (default), POST, PUT, PATCH or DELETE',
+        },
+        path: { type: 'string', description: 'For call_endpoint: the declared endpoint path' },
+        query: {
+          type: 'object',
+          additionalProperties: { type: 'string' },
+          description: 'For call_endpoint: query string entries',
+        },
+        body: { description: 'For call_endpoint: JSON request body (not for GET)' },
+        code: {
+          type: 'string',
+          description: 'For run_script: JavaScript with db helpers in scope',
+        },
+        args: { description: 'For run_script: optional JSON value exposed as args' },
+      },
+      required: ['id', 'action'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'share_artifact',
     title: 'Share artifact',
     description:
@@ -257,7 +301,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
-  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, network, paste, comments, downloads, files, mcp, dictation, tts, sample, embed, reads and trace; the agent/owner can also read and write `db` data through artifact_data.',
+  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, network, paste, comments, downloads, files, mcp, dictation, tts, sample, embed, reads, trace and endpoints; the agent/owner can also read and write `db` data through artifact_data.',
   '',
   '## db',
   '- Declare: {"db": {}} on publish_artifact (or keep it from the previous version).',
@@ -292,6 +336,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '- embed: declare {"embed": {"pins": [{"id"?, "uuid"?, "path": "/a/.../" ...}], "frames"?: [...]}} (pins up to 100 entries with a non-empty path; frames up to 100 non-empty strings). window.claude.use("embed") exposes list(), render(element, target) -> controller (status, onStatus, onMessage, onKey, update, remove; iframe with sandbox allow-scripts/allow-forms/allow-modals/allow-popups and cyclic nesting protection up to depth 4), input(), onInput(fn), fit(height), emit(data). Declaring embed also defines the `<artifact-embed src="...">` custom element for direct embeds or pinned shadow-root templates.',
   '- reads: declare {"reads": {"sources": {"inventory": "<artifact-id-or-url>"}}} or {"reads": {"aliases": ["<artifact-id-or-url>", ...]}} (up to 32 aliases in total; sources maps non-empty alias names to non-empty artifact ids or /a/ URLs up to 2048 chars). window.claude.use("reads").source(alias) returns a frozen, read-only ref set: doc(path) and collection(path) with get()/onSnapshot()/where()/orderBy()/limit(); snapshots expose docs/size/empty/docChanges, and live updates use GET /a/<id>/_api/reads/events (SSE) with the page token and alias. Calls go to POST /a/<id>/_api/reads (get/query only, never mutates; set/update/delete are refused invalid_argument); undeclared aliases, missing targets or targets without db are refused not_granted/unavailable. Only the owner viewer on this computer can read; direct tab opens return null.',
   '- trace: declare {"trace": {}}; window.claude.use("trace") is the declarative data/UI tracing helper: shows(target, field) / from(src, field) / writes(dst, field) / with(extra) build TraceNode chains (valueOf/toJSON/on(element) attach data-path, data-field and current-field data-trace-* attributes when documentElement has data-inspecting); on(el) attaches a fresh node; canvas(el, info) records inspect metadata; inspecting() reports data-inspecting; onInspect(fn) subscribes to changes via MutationObserver. Nodes resolve refs/fields up to 200 entries and mark overflow as "<n> more".',
+  '- endpoints: declare {"endpoints": {"openapi": "3.1.0", "info": {"title": "...", "version": "1.0.0"}, "paths": {"/items/{id}": {"get": {}}}, "entry": "_endpoints.js"?}} (up to 200 paths; entry optional and defaults to _endpoints.js / endpoints.js / server/endpoints.js / api/endpoints.js). window.claude.use("endpoints") exposes openapi() and fetch(path, {method, query, body, signal}) -> Response, calling POST /a/<id>/_api/endpoints with the page token. The handler runs in an isolated sandbox (15s timeout, script <= 1 MiB, console logs <= 32 KiB) with req {method, path, params, query?, body?, viewer} and ctx {db: {get, set, update, delete, query}, artifact, env}; export default a function or {fetch}, or a map keyed by "METHOD /path", returning {status?, headers?, body?}. GET carries no body; query has at most 32 string entries; body JSON <= 64 KiB; undeclared method+path is refused invalid_request; Set-Cookie headers are stripped. The agent can also use artifact_endpoints (get_endpoints / call_endpoint / run_script).',
   '',
   'Publishing supporting files: pass files as {"app.js": "path/or/{text}/{base64}", "old.png": null} to remove on update. Paths are relative, forward slashes, no .., not index.html, not _api/.',
 ].join('\n')
@@ -415,6 +460,7 @@ export async function callArtifactsMcpTool(
     if (toolName === 'list_artifacts') return await runList(args)
     if (toolName === 'open_artifact') return await runOpen(args)
     if (toolName === 'artifact_data') return await runData(args)
+    if (toolName === 'artifact_endpoints') return await runEndpoints(args)
     if (toolName === 'share_artifact') {
       const ref = refOf(str(args, 'id'))
       const url = artifactPageUrl(ref.id, 0)
@@ -609,6 +655,54 @@ async function runData(args: Record<string, unknown>) {
   return textResult(
     JSON.stringify(result, null, 2),
     isList ? { action, result } : { action, result: result as Record<string, unknown> },
+  )
+}
+
+async function runEndpoints(args: Record<string, unknown>) {
+  const idArg = str(args, 'id')
+  const action = str(args, 'action').trim()
+  const ref = refOf(idArg)
+  const wanted = optInt(args, 'version') ?? ref.version
+  const r = await readArtifact(idArg, wanted ? { version: wanted } : {})
+  const id = r.artifact.id
+  const version = r.version.n
+  if (action === 'get_endpoints') {
+    const cfg = endpointConfigOfVersion(r.version)
+    const spec = {
+      openapi: cfg.openapi,
+      info: cfg.info,
+      paths: cfg.paths,
+      ...(cfg.entry ? { entry: cfg.entry } : {}),
+    }
+    return textResult(JSON.stringify(spec, null, 2), { id, version, ...spec })
+  }
+  if (action === 'call_endpoint') {
+    const query =
+      args.query && typeof args.query === 'object' && !Array.isArray(args.query)
+        ? (args.query as Record<string, string>)
+        : undefined
+    const res = await invokeArtifactEndpoint(id, version, {
+      method: args.method !== undefined ? str(args, 'method') : 'GET',
+      path: str(args, 'path'),
+      ...(query !== undefined ? { query } : {}),
+      ...(args.body !== undefined ? { body: args.body } : {}),
+    })
+    return textResult(JSON.stringify(res, null, 2), {
+      id,
+      version,
+      status: res.status,
+      ...(res.headers ? { headers: res.headers } : {}),
+      body: res.body,
+    })
+  }
+  if (action === 'run_script') {
+    const out = await runEndpointScript(id, version, str(args, 'code'), args.args)
+    const text = JSON.stringify(out, null, 2)
+    return textResult(text, { id, version, ...out }, Boolean(out.error))
+  }
+  throw new ArtifactError(
+    'bad_action',
+    `artifact_endpoints action must be one of get_endpoints, call_endpoint, run_script`,
   )
 }
 
