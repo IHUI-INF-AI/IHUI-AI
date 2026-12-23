@@ -2610,3 +2610,12 @@
 - **验证读数**：share-live 与 mcp 共 **19/19 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用现有 `setShareAccess` 分享锁、ACL 结构、`requireRole` 校验与权限变更事件，不新建独立存储或第二套申请状态机。
 - **边界说明**：按申请 ID 的裁决只通过 MCP/所有者侧开放；匿名站点仍只允许提交申请，不能自行审批。邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 展示、真实截图验收与生产部署仍未完成。
+
+### 第 401 批（2026-12-24）：接入申请按 ID 的拒绝路径与再申请回归测试
+
+- **缺口与目标**：第 400 批已支持按申请 ID 同意/拒绝，但测试只覆盖了同意路径；需要钉住按 ID 拒绝、被拒后再次申请、默认只读角色与申请姓名标签。
+- **实现**：
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条在访客被拒后经 `/api/shares/<id>/requests` 复用访客 Cookie 再申请，断言返回同一申请 ID 且状态回到 `pending`；按申请 ID `decision:"approve"`（不传角色）断言 ACL 为 `{ subject: visitor, role: "view", label: "访客甲" }`、申请状态 `approved`；再按同一申请 ID `decision:"deny"` 断言 ACL 移除、状态 `denied`。
+- **验证读数**：share-live **10/10 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：全部调用第 400 批的 `setShareAccess` 按 ID 裁决与现有申请接口，无新增实现。
+- **边界说明**：邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 展示、真实截图验收与生产部署仍未完成；未写生产库、未外发网络。
