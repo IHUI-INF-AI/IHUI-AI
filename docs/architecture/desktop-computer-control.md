@@ -169,6 +169,16 @@ desktop_computer 安全内核
 - **安全**:删除/清空/格式化/关机/重启/付款/转账/密码/验证码/私钥/提交/发送/终端/命令行/控制面板等危险关键词直接返回未匹配,交回模型与确认流;解析结果不拼 shell 命令。
 - **IPC 与界面**:`desktop_quick_command_parse(text)` 只解析;`desktop_quick_command_execute(text)` 仅本地 `desktop-hud.json` 能力放行,remote `default.json` 不授权。HUD 胶囊新增「口令」按钮,点开切换为单行输入框(Enter 执行、Esc 收起、未匹配在占位文案提示),执行结果复用 HUD 状态轮询显示;`?preview=command` 供真实浏览器外观验收。
 
+### 8.1 截屏隐私屏蔽(平台独占:Windows 桌面端)
+
+`desktop_privacy.rs` 给 `screenshot_screen` 加端侧硬闸门:每次截屏前现读外部前台窗口的进程名、标题与键盘焦点,命中任一条件就返回 `PRIVACY_SHIELDED` 并拒绝抓屏,模型没有任何关闭或降级参数。
+
+- **内置应用黑名单**:1Password、Bitwarden、KeePass/KeePassXC、LastPass、Dashlane、NordPass、Keeper、Enpass、RoboForm、Proton Pass、Authenticator 以及 Windows 凭据/安全提示宿主(`credentialuibroker`、`logonui`、`securityhealthhost` 等),按进程基名小写比较。
+- **内置标题关键词**:密码管理器/密码库/凭据管理器/credential manager/password manager、各品牌名、authenticator/身份验证器、两步验证/双重验证、恢复代码/recovery codes。
+- **密码输入框检测**:`desktop_uia::focused_is_password()` 在独立 MTA 线程调 `IUIAutomation::GetFocusedElement().CurrentIsPassword()`,任意应用里焦点落在密码框即拒绝截屏。
+- **自定义排除**:环境变量 `IHUI_DESKTOP_PRIVACY_APPS`(进程名)与 `IHUI_DESKTOP_PRIVACY_TITLES`(标题关键词),支持中英文逗号、分号、换行分隔。
+- **HUD 表现**:`outcome=blocked` 时优先显示具体原因(例如「隐私应用已拦截截屏」「密码输入框已拦截截屏」);`?preview=privacy` 供真实浏览器外观验收。
+
 ## 9. 验证
 
 ```powershell
@@ -178,6 +188,7 @@ cargo test --lib desktop_hud_window
 cargo test --lib desktop_cursor_overlay
 cargo test --lib desktop_quick_commands
 cargo test --lib desktop_uia
+cargo test --lib desktop_privacy
 
 # HUD 脚本语法检查
 node --check apps/desktop/src-tauri/shell/desktop-hud.js

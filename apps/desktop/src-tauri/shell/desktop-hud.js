@@ -49,7 +49,8 @@
   var smoothLevel = 0;
   var rafTick = 0;
   var previewCommand = /(?:\?|&)preview=command(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewPrivacy = /(?:\?|&)preview=privacy(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewPrivacy || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
 
   function bridgeInvoke(cmd, args) {
@@ -115,7 +116,14 @@
           return { label: '已取消', sub: lastAction ? withFocus(computer, '未执行：' + lastAction) : reason || '你取消了这一步，没有执行' };
         }
         if (outcome === 'blocked') {
-          return { label: '没有执行', sub: lastAction ? withFocus(computer, '未执行：' + lastAction) : reason || '当前模式不代操作' };
+          return {
+            label: '没有执行',
+            sub: reason
+              ? (reason.length > 16 ? withFocus(computer, reason) : reason)
+              : lastAction
+                ? withFocus(computer, '未执行：' + lastAction)
+                : '当前模式不代操作'
+          };
         }
         if (outcome === 'failed') {
           return { label: '操作没成功', sub: reason || lastAction || '这一步没做成，可以让我再试一次' };
@@ -303,6 +311,25 @@
   });
 
   if (previewMode) {
+    if (previewPrivacy) {
+      applySnapshot({
+        voiceState: 'idle',
+        volume: 0,
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: true,
+          stopped: false,
+          userTaken: false,
+          lastAction: '截取屏幕',
+          lastOutcome: 'blocked',
+          lastReason: '隐私应用已拦截截屏',
+          inFlight: false,
+          focusWindow: '1Password'
+        }
+      });
+      return;
+    }
     if (previewCommand) {
       applySnapshot({
         voiceState: 'idle',

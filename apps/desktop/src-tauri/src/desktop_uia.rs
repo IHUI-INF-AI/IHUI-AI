@@ -191,6 +191,33 @@ pub fn elements_for_window(hwnd: isize, limit: usize) -> Result<Vec<UiElement>, 
         .map_err(|_| "控件树读取线程异常退出".to_string())?
 }
 
+/// 当前键盘焦点是否在密码输入框(任意应用都适用)。只用于截屏隐私屏蔽,读不到按 false 处理。
+pub fn focused_is_password() -> bool {
+    let join = std::thread::Builder::new()
+        .name("ihui-uia-password".to_string())
+        .spawn(|| -> bool {
+            unsafe {
+                let init = CoInitializeEx(None, COINIT_MULTITHREADED);
+                let initialized = init.is_ok();
+                let result = (|| {
+                    let automation: IUIAutomation =
+                        CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).ok()?;
+                    let focused = automation.GetFocusedElement().ok()?;
+                    let flag = focused.CurrentIsPassword().ok()?;
+                    Some(flag.as_bool())
+                })()
+                .unwrap_or(false);
+                if initialized {
+                    CoUninitialize();
+                }
+                result
+            }
+        });
+    join.ok()
+        .and_then(|handle| handle.join().ok())
+        .unwrap_or(false)
+}
+
 fn normalized_label(raw: &str) -> String {
     raw.chars()
         .filter(|c| !c.is_whitespace() && !matches!(c, '（' | '）' | '(' | ')' | '：' | ':' | '，' | ',' | '。' | '.'))

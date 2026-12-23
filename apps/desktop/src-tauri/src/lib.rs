@@ -59,6 +59,8 @@ mod desktop_annotation_overlay;
 mod desktop_quick_commands;
 // 2026-12-23 立:Windows UI Automation 控件定位(给「点标签/点第 N 个控件」读真实控件树)。
 mod desktop_uia;
+// 2026-12-23 立:截屏隐私屏蔽(密码管理器/指定应用/密码输入框)。
+mod desktop_privacy;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
 // 的帧/任务条/检查点/phase;与 embedded_browser 的本地浏览器小窗分属两条产品线)。
 mod browser_pip_window;
