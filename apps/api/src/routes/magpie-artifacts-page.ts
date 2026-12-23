@@ -186,6 +186,9 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         file.stream.destroy()
         const nonce = randomBytes(16).toString('base64')
         const token = await artifactShellToken(ref.id)
+        const hasFiles =
+          Object.prototype.hasOwnProperty.call(file.version.capabilities ?? {}, 'files') &&
+          typeof file.version.filesDir === 'string'
         const html = artifactShellHtml(
           {
             id: ref.id,
@@ -200,6 +203,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
               file.version.capabilities ?? {},
               'comments',
             ),
+            ...(hasFiles ? { files: file.version.filesDir! } : {}),
           },
           nonce,
         )
