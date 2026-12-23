@@ -1476,16 +1476,16 @@ export function ConnectivityAnalysisPanel({
                               r.degraded && 'bg-destructive/[0.04]',
                             )}
                           >
-                            <td className="max-w-[230px] px-2 py-1.5 align-top">
-                              <div className="flex items-center gap-1">
+                            <td className="w-[190px] max-w-[230px] px-2 py-1.5 align-top">
+                              <div className="flex items-start gap-1">
                                 <span
-                                  className="truncate font-mono text-size-caption text-foreground"
+                                  className="line-clamp-2 break-all font-mono text-size-caption leading-tight text-foreground"
                                   title={r.model}
                                 >
                                   {r.model}
                                 </span>
                                 {r.degraded ? (
-                                  <WifiOff className="h-3 w-3 shrink-0 text-danger-text" />
+                                  <WifiOff className="mt-0.5 h-3 w-3 shrink-0 text-danger-text" />
                                 ) : null}
                               </div>
                               <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
@@ -1514,35 +1514,36 @@ export function ConnectivityAnalysisPanel({
                                 </span>
                               </div>
                             </td>
-                            <td className="px-2 py-1.5 text-right align-top tabular-nums">
+                            <td className="w-[118px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
                               <div>{r.calls} 次</div>
-                              <div className="flex flex-wrap items-center justify-end gap-x-1 text-size-badge">
-                                <span className={rowSuccessTone}>成功 {fmtPct(rowSuccess)}</span>
-                                <span className="text-muted-foreground">·</span>
-                                <span className={rowErrorTone}>
-                                  错误 {fmtPct(r.errorRate)}（{r.errors}）
-                                </span>
+                              <div className={cn('text-size-badge', rowSuccessTone)}>
+                                成功 {fmtPct(rowSuccess)}
+                              </div>
+                              <div className={cn('text-size-badge', rowErrorTone)}>
+                                错误 {fmtPct(r.errorRate)}（{r.errors}）
                               </div>
                             </td>
                             <td
-                              className="px-2 py-1.5 text-right align-top tabular-nums"
+                              className="w-[126px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums"
                               data-tooltip={`输入 ${r.promptTokens.toLocaleString('zh-CN')} Token · 输出 ${r.completionTokens.toLocaleString('zh-CN')} Token · 最近 5 分钟 ${r.fiveMinVolume.toLocaleString('zh-CN')} Token`}
                             >
                               <div>{fmtTokenCount(r.tokens)} Token</div>
                               <div className="text-size-badge text-muted-foreground">
-                                近 5 分钟 TPS {fmtRate(r.tps5m)}
+                                5 分钟 TPS {fmtRate(r.tps5m)}
                               </div>
                             </td>
-                            <td className="whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
-                              <div>平均 {fmtLatency(r.avgLatencyMs)}</div>
+                            <td className="w-[188px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
+                              <div>
+                                平均 {fmtLatency(r.avgLatencyMs)} · 95% {fmtLatency(r.p95LatencyMs)}
+                              </div>
                               <div className="whitespace-nowrap text-size-badge text-muted-foreground">
-                                95% {fmtLatency(r.p95LatencyMs)} · 生成{' '}
+                                生成{' '}
                                 {r.generationTps === null
                                   ? '—'
                                   : `${fmtRate(r.generationTps, 1)} Token/秒`}
                               </div>
                             </td>
-                            <td className="max-w-[180px] px-2 py-1.5 align-top">
+                            <td className="w-[160px] max-w-[180px] px-2 py-1.5 align-top">
                               <div className="flex flex-wrap items-center gap-1 text-size-badge">
                                 <span className={cn('inline-flex rounded px-1.5 py-0.5', test.cls)}>
                                   {test.label}
