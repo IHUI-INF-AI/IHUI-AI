@@ -1875,3 +1875,14 @@
   - 修改 `apps/api/tests/relay-magpie-key-mcp.test.ts`：补仅 MCP Key 识别（哨兵、权限标记、普通白名单/空值）与错误体字段断言。
 - **验证读数**：隔离 Vitest `relay-magpie-key-mcp.test.ts` **9/9 通过**、`relay-magpie-gateway-keys-mcp.test.ts` **2/2 通过**；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无页面截图；`/mcp/<name>` 远程代理路由本仓不存在，不新建代理；只对带 model 的模型请求生效，MCP 自有路由仍按既有 Key 白名单放行；不写生产库、不外发网络。
+
+### 第 335 批（2026-12-23）：`/v1/alpha/search` 支持路由组 `group/<slug>` 逐级回退
+
+- **缺口与目标**：`/v1/alpha/search` 此前只按 `provider/model` 或裸模型名解析单家供应商，请求 `group/<slug>` 时直接落到本仓搜索，无法吃到路由组里多家供应商的原生搜索。本批复用已有路由组解析与请求排序能力，把组内成员按本次策略展开成候选列表，供应商搜索失败时逐级换下一个成员，全部不可用才回落本仓搜索；不新建第二套组解析、不新增存储。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-admin-providers.ts`：原单模型解析逻辑下沉为内部 `getMagpieAlphaSearchTargetSingle`；新增导出 `getMagpieAlphaSearchTargets(modelRaw)`，识别 `group/<slug>` 后复用 `relay-routing-group.ts` 的 `parseRoutingGroupModel`、`resolveRoutingGroup`、`planRoutingGroupForRequest` 取本次请求的有序成员（含 manual 只用首个、动态策略排序等既有语义），按成员模型去重并解析供应商目标；`getMagpieAlphaSearchTarget` 保留为取候选首项，兼容既有调用。
+  - 修改 `apps/api/src/services/relay-magpie-alpha-search.ts`：`executeAlphaSearch` 输入新增可选 `targets` 候选列表（保留单 `target` 兼容）；逐个候选尝试，跳过未开启搜索或已停用模型，成功即原样返回上游响应，失败则记录该供应商失败原因并继续下一候选，全部失败后用本仓搜索兜底，工具输出逐条列出失败原因，`failureReason` 汇总保留。
+  - 修改 `apps/api/src/routes/v1-magpie-alpha-search.ts`：路由改用 `getMagpieAlphaSearchTargets` 解析候选并传入 `targets`；没有候选仍走本仓搜索。
+  - 修改 `apps/api/tests/relay-magpie-alpha-search.test.ts`：新增路由组多候选用例（首个失败第二个成功返回上游、跳过未开启搜索成员、全部失败回落本仓并带全部失败原因、空候选列表直接本仓搜索）。
+- **验证读数**：隔离 Vitest `relay-magpie-alpha-search.test.ts` **9/9 通过**；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：本批无 Web/RN 管理页改动、无页面截图；复用既有路由组服务与 alpha search 转发链路，未新建组解析或搜索存储；不写生产库、不外发网络。

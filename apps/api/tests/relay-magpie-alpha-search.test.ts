@@ -172,4 +172,115 @@ describe('Magpie /v1/alpha/search 搜索转发与兜底', () => {
     })
     expect(disabled).toMatchObject({ kind: 'invalid', status: 403 })
   })
+
+  it('路由组候选按顺序逐级回退，前一个失败后一个成功即返回上游结果', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response('first exploded', { status: 502, statusText: 'Bad Gateway' }),
+      )
+      .mockResolvedValueOnce(
+        new Response('{"output":"second provider result"}', {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ) as unknown as typeof fetch
+    const searchLocal = vi.fn(async () => 'local should not run')
+    const outcome = await executeAlphaSearch({
+      rawBody: bodyOf({
+        model: 'group/search',
+        commands: { search_query: [{ q: 'today ai news' }] },
+      }),
+      targets: [
+        target({
+          providerId: 'first',
+          providerName: 'First',
+          baseUrl: 'https://first.example.com/v1',
+        }),
+        target({
+          providerId: 'second',
+          providerName: 'Second',
+          baseUrl: 'https://second.example.com/v1',
+        }),
+      ],
+      searchLocal,
+      fetchImpl,
+    })
+    expect(outcome).toMatchObject({ kind: 'upstream', providerId: 'second', status: 200 })
+    if (outcome.kind !== 'upstream') return
+    expect(JSON.parse(outcome.body.toString('utf8')).output).toBe('second provider result')
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    const urls = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls.map(
+      (call) => call[0],
+    )
+    expect(urls).toEqual([
+      'https://first.example.com/v1/alpha/search',
+      'https://second.example.com/v1/alpha/search',
+    ])
+    expect(searchLocal).not.toHaveBeenCalled()
+  })
+
+  it('路由组候选跳过未开启搜索的成员；全部失败才回落本仓搜索并带全部失败原因', async () => {
+    const rawBody = bodyOf({
+      model: 'group/search',
+      commands: { search_query: [{ q: 'fallback check' }] },
+    })
+    const skippedFetch = vi.fn(async () => new Response('never', { status: 200 }))
+    const skipped = await executeAlphaSearch({
+      rawBody,
+      targets: [
+        target({ providerId: 'nosearch', providerName: 'NoSearch', search: false }),
+        target({ providerId: 'searcher', providerName: 'Searcher' }),
+      ],
+      searchLocal: async () => 'unused',
+      fetchImpl: skippedFetch as unknown as typeof fetch,
+    })
+    expect(skipped.kind).toBe('upstream')
+    expect(skippedFetch).toHaveBeenCalledTimes(1)
+
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('boom one', { status: 500, statusText: 'Error' }))
+      .mockResolvedValueOnce(new Response('boom two', { status: 503, statusText: 'Unavailable' }))
+      .mockResolvedValueOnce(
+        new Response('should not reach', { status: 200 }),
+      ) as unknown as typeof fetch
+    const searchLocal = vi.fn(async (q: string) => `found ${q}`)
+    const outcome = await executeAlphaSearch({
+      rawBody,
+      targets: [
+        target({ providerId: 'first', providerName: 'First' }),
+        target({ providerId: 'second', providerName: 'Second' }),
+        target({ providerId: 'off', providerName: 'Off', search: false }),
+      ],
+      searchLocal,
+      fetchImpl,
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    expect(outcome.kind).toBe('local')
+    if (outcome.kind !== 'local') return
+    expect(outcome.output).toContain("First's web search failed (500 Error: boom one)")
+    expect(outcome.output).toContain("Second's web search failed (503 Unavailable: boom two)")
+    expect(outcome.output).toContain('found fallback check')
+    expect(outcome.failureReason).toContain('boom one')
+    expect(outcome.failureReason).toContain('boom two')
+    expect(searchLocal).toHaveBeenCalledWith('fallback check')
+  })
+
+  it('空的路由组候选列表等同没有候选，直接走本仓搜索', async () => {
+    const fetchImpl = vi.fn() as unknown as typeof fetch
+    const searchLocal = vi.fn(async (q: string) => `local:${q}`)
+    const outcome = await executeAlphaSearch({
+      rawBody: bodyOf({
+        model: 'group/missing',
+        commands: { search_query: [{ q: 'x' }] },
+      }),
+      targets: [],
+      searchLocal,
+      fetchImpl,
+    })
+    expect(outcome.kind).toBe('local')
+    expect(searchLocal).toHaveBeenCalledWith('x')
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
 })
