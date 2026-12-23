@@ -11,6 +11,7 @@ interface ArtifactEvent {
   paths?: string[]
   version?: number
   deleted?: boolean
+  shareStopped?: boolean
   comments?: boolean
 }
 
@@ -60,4 +61,9 @@ export function emitArtifactDeleted(id: string): void {
 /** 评论线程发生变化：外壳事件流据此重读评论列表。 */
 export function emitArtifactComments(id: string): void {
   emitArtifactEvent(id, { comments: true })
+}
+
+/** 分享被取消：分享页 SSE 等已打开的访客连接据此收尾。 */
+export function emitArtifactShareStopped(id: string): void {
+  emitArtifactEvent(id, { shareStopped: true })
 }

@@ -21,9 +21,9 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { cardSurface, Button, buttonForeground, Loading, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Refreshable } from '@ihui/ui-native'
 /** 新建团队表单(对齐 web page.tsx 的 name/slug/description 三字段)。 */
 export interface TeamCreateForm {
   name: string
@@ -184,10 +184,7 @@ export function TeamsScreen({
       <ErrorToast message={error} />
 
       {loading && teams.length === 0 ? (
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-          <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
-        </View>
+        <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
       ) : (
         <FlatList<TeamCardItem>
           key={`teams-cols-${numColumns}`}
@@ -310,17 +307,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
-    },
-    center: {
-      alignItems: 'center',
-      paddingVertical: rnSpacing['3xl'],
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-    },
-    emptyText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.medium,
     },
     /* 空态:对齐 web 原版虚线框 + 32px 图标 + 14px 文(2026-12-07 逐像素收尾) */
     emptyBox: {

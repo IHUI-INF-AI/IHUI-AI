@@ -2974,6 +2974,19 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   try { patch(window.WebGLRenderingContext && WebGLRenderingContext.prototype); } catch (e) {}
   try { patch(window.WebGL2RenderingContext && WebGL2RenderingContext.prototype); } catch (e) {}
   try {
+    const glCanvases = new WeakSet();
+    const markGetContext = function (proto) {
+      if (!proto || typeof proto.getContext !== 'function' || proto.__ihuiWebglExportMarked) return;
+      try { Object.defineProperty(proto, '__ihuiWebglExportMarked', { value: true, configurable: true }); } catch (e) {}
+      const orig = proto.getContext;
+      proto.getContext = function (type) {
+        const ctx = orig.apply(this, arguments);
+        try { if (typeof type === 'string' && /^webgl/i.test(type) && ctx) glCanvases.add(this); } catch (e) {}
+        return ctx;
+      };
+    };
+    markGetContext(window.HTMLCanvasElement && HTMLCanvasElement.prototype);
+    markGetContext(window.OffscreenCanvas && OffscreenCanvas.prototype);
     const ep = window.HTMLCanvasElement && HTMLCanvasElement.prototype;
     if (ep && !ep.__ihuiWebglExportNoisePatched) {
       try { Object.defineProperty(ep, '__ihuiWebglExportNoisePatched', { value: true, configurable: true }); } catch (e) {}
@@ -2996,6 +3009,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       };
       if (typeof nativeToDataURL === 'function') {
         ep.toDataURL = function () {
+          if (!glCanvases.has(this)) return nativeToDataURL.apply(this, arguments);
           const clone = clonePerturbed(this);
           if (!clone) return nativeToDataURL.apply(this, arguments);
           return nativeToDataURL.apply(clone, arguments);
@@ -3003,6 +3017,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       }
       if (typeof nativeToBlob === 'function') {
         ep.toBlob = function () {
+          if (!glCanvases.has(this)) return nativeToBlob.apply(this, arguments);
           const clone = clonePerturbed(this);
           if (!clone) return nativeToBlob.apply(this, arguments);
           return nativeToBlob.apply(clone, arguments);
@@ -3014,6 +3029,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       try { Object.defineProperty(ocp, '__ihuiWebglExportNoisePatched', { value: true, configurable: true }); } catch (e) {}
       const nativeConvert = ocp.convertToBlob;
       ocp.convertToBlob = function () {
+        if (!glCanvases.has(this)) return nativeConvert.apply(this, arguments);
         try {
           const w = this.width, h = this.height;
           if (w && h) {
@@ -4758,11 +4774,24 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     try { if (typeof WebGLRenderingContext !== 'undefined') patchGL(WebGLRenderingContext.prototype); } catch (e) {}
     try { if (typeof WebGL2RenderingContext !== 'undefined') patchGL(WebGL2RenderingContext.prototype); } catch (e) {}
     try {
+      const wGlCanvases = new WeakSet();
+      const wMark = function (proto) {
+        if (!proto || typeof proto.getContext !== 'function' || proto.__ihuiWorkerWebglExportMarked) return;
+        try { Object.defineProperty(proto, '__ihuiWorkerWebglExportMarked', { value: true, configurable: true }); } catch (e) {}
+        const orig = proto.getContext;
+        proto.getContext = function (type) {
+          const ctx = orig.apply(this, arguments);
+          try { if (typeof type === 'string' && /^webgl/i.test(type) && ctx) wGlCanvases.add(this); } catch (e) {}
+          return ctx;
+        };
+      };
       const ocp = typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype;
+      wMark(ocp);
       if (ocp && typeof ocp.convertToBlob === 'function' && !ocp.__ihuiWorkerWebglExportPatched) {
         try { Object.defineProperty(ocp, '__ihuiWorkerWebglExportPatched', { value: true, configurable: true }); } catch (e) {}
         const nativeConvert = ocp.convertToBlob;
         ocp.convertToBlob = function () {
+          if (!wGlCanvases.has(this)) return nativeConvert.apply(this, arguments);
           try {
             const w = this.width, h = this.height;
             if (w && h) {
@@ -16066,6 +16095,8 @@ mod tests {
         assert!(js.contains("__ihuiWebglNoisePatched"));
         assert!(js.contains("readPixels"));
         assert!(js.contains("__ihuiWebglExportNoisePatched"));
+        assert!(js.contains("__ihuiWebglExportMarked"));
+        assert!(js.contains("__ihuiWorkerWebglExportMarked"));
         assert!(js.contains("__ihuiWorkerWebglExportPatched"));
         assert!(js.contains("__ihuiClientRectsNoisePatched"));
         assert!(js.contains("getBoundingClientRect"));

@@ -10,7 +10,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnSpacing,
@@ -20,7 +19,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { PageShell } from '../../components/PageShell'
-import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
 
 import {
@@ -29,7 +28,6 @@ import {
   cardSurface,
   Button,
   buttonForeground,
-  Loading,
   Refreshable,
 } from '@ihui/ui-native'
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
@@ -190,10 +188,7 @@ export function TeamWorkspaceScreen({
   if (loading && !team) {
     return (
       <PageShell style={styles.container} header={header}>
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-          <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
-        </View>
+        <ScreenSkeleton variant="list" count={5} colorScheme={colorScheme} />
       </PageShell>
     )
   }

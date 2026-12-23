@@ -5,11 +5,11 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { ErrorState } from '../../components/ScreenStates'
+import { rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Loading, Switch } from '@ihui/ui-native'
+import { cardSurface, Switch } from '@ihui/ui-native'
 /**
  * 通用开关偏好屏 —— 开关型设置页(developer/notifications、developer/settings、
  * settings/preferences 等)的规模化杠杆:键值开关列表驱动,薄壳只配 items 与 GET/PUT。
@@ -61,9 +61,7 @@ export function SwitchPrefsScreen({
     >
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
-          <View style={styles.center}>
-            <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
-          </View>
+          <ScreenSkeleton variant="list" count={5} colorScheme={colorScheme} />
         ) : error ? (
           <ErrorState
             message={error}
@@ -97,7 +95,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
-    center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
