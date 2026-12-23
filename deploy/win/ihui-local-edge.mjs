@@ -2593,9 +2593,18 @@ function releasePrewarmPageSlot() {
   if (next && prewarmPageActive <= PREWARM_PAGE_MAX_INFLIGHT) next()
   else prewarmPageActive = Math.max(0, prewarmPageActive - 1)
 }
-function runPrewarmPageJob(fn) {
+function runPrewarmPageJob(fn, epoch) {
   return acquirePrewarmPageSlot().then(async () => {
-    try { return await fn() } finally { releasePrewarmPageSlot() }
+    try {
+      // 排队等槽位的工人也要在拿到槽位后重新看访客空闲闸，不能在真实请求期间把队列继续打出去。
+      if (epoch !== undefined) {
+        while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 600) {
+          await new Promise((r) => setTimeout(r, 80))
+        }
+        if (epoch !== prewarmEpoch) return null
+      }
+      return await fn()
+    } finally { releasePrewarmPageSlot() }
   })
 }
 function markUserHtmlRequest(req) {
@@ -5162,13 +5171,10 @@ function prewarmPublicPages() {
     let cursor = 0
     const worker = async (workerIndex) => {
       while (cursor < selectedKeys.length && epoch === prewarmEpoch) {
-        // 访客优先但不清零进度：有人访问时暂停 3 路预热、保留 1 路低优先级持续推进，
-        // 避免持续浏览/监控请求把长尾页面的首轮预热无限期饿死，用户点进未预热页又吃冷 SSR。
-        while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 600) await new Promise((r) => setTimeout(r, 80))
-        if (epoch !== prewarmEpoch) break
+        // 访客优先但不清零进度：有人访问时暂停预热、让路，空下来再继续推进。
         const key = selectedKeys[cursor++]
-        await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true })).then((result) => {
-          prewarmEntryFlightEncodings(result.entry)
+        await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }), epoch).then((result) => {
+          if (result && result.entry) prewarmEntryFlightEncodings(result.entry)
           return result
         }).catch((err) => {
           if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
@@ -5326,10 +5332,9 @@ function prewarmAppShellCoreFirst() {
   let cursor = 0
   const worker = async () => {
     while (cursor < routes.length && epoch === prewarmEpoch) {
-      while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 600) await new Promise((r) => setTimeout(r, 80))
-      if (epoch !== prewarmEpoch) break
       const route = routes[cursor++]
-      await runPrewarmPageJob(() => requestInternalAppShellPrewarm(route, bucket)).catch(() => {})
+      await runPrewarmPageJob(() => requestInternalAppShellPrewarm(route, bucket), epoch).catch(() => {})
+      if (epoch !== prewarmEpoch) break
     }
   }
   const p = Promise.all(Array.from({ length: 4 }, worker)).then(() => {
@@ -5382,10 +5387,9 @@ function prewarmAppShells() {
   let cursor = 0
   const worker = async () => {
     while (cursor < queue.length && epoch === prewarmEpoch) {
-      while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 600) await new Promise((r) => setTimeout(r, 80))
-      if (epoch !== prewarmEpoch) break
       const item = queue[cursor++]
-      await runPrewarmPageJob(() => requestInternalAppShellPrewarm(item.route, item.bucket))
+      await runPrewarmPageJob(() => requestInternalAppShellPrewarm(item.route, item.bucket), epoch)
+      if (epoch !== prewarmEpoch) break
     }
   }
   const p = (async () => {
