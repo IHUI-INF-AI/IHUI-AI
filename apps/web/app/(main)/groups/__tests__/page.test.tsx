@@ -3,42 +3,20 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 群组页 × 共享屏装配钉桩(2026-12-07)。
- *
- * 钉四件事:
- *  ① 渲染体交给 `@ihui/rn-app/pilot` 的 GroupsScreen；
- *  ② Group 行按屏契约映射（description/ownerId 的 null 兜底）；
- *  ③ 四个动作真打到 /api/groups 的正确方法上；
- *  ④ onConfirm 走本端 confirmDialog，不弹原生窗。
+ * 群组页（Web 原生页面）回归：
+ *  ① 拉取 /api/groups 后渲染群组卡片与成员数；
+ *  ② 删除前走本端确认框，确认后真发 DELETE /api/groups/:id。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import React from 'react'
-import { render, act, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import GroupsPage from '../page'
 
-interface CapturedProps {
-  t: (key: string) => string
-  groups: { id: string; name: string; description?: string | null; memberCount: number }[]
-  loading: boolean
-  error?: string | null
-  currentUserId?: string | null
-  formatDate: (iso: string) => string
-  onRefresh?: () => void | Promise<void>
-  onCreate: (v: { name: string; description: string }) => Promise<void>
-  onUpdate: (id: string, v: { name: string; description: string }) => Promise<void>
-  onDelete: (id: string) => Promise<void>
-  onAddMember: (id: string, userId: string) => Promise<void>
-  onConfirm: (o: { title: string; message: string }) => Promise<boolean>
-  colorScheme?: 'light' | 'dark'
-}
-
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
   calls: [] as { url: string; method: string }[],
-  confirmArgs: [] as { title?: string; content?: React.ReactNode }[],
-  confirmAnswer: true,
+  confirmCalls: [] as { title?: string }[],
 }))
 
 vi.mock('next-intl', () => ({
@@ -46,108 +24,74 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'zh-CN',
 }))
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+}))
+
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
 vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: true, ready: true }) }))
-vi.mock('@/stores/auth', () => ({
-  useAuthStore: (sel: (s: { user?: { id: string } }) => unknown) => sel({ user: { id: 'u1' } }),
-}))
 
 vi.mock('@/lib/api', () => ({
   apiOrThrow: (url: string, init?: RequestInit) => {
     mocks.calls.push({ url, method: init?.method ?? 'GET' })
     if (url === '/api/groups') {
       return Promise.resolve({
-        list: [{ id: 'g1', name: '甲组', type: 'team', description: null, ownerId: null, memberCount: 3, status: 'active', createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }],
+        list: [
+          {
+            id: 'g1',
+            name: '甲组',
+            type: 'team',
+            description: null,
+            ownerId: null,
+            memberCount: 3,
+            status: 'active',
+            createdAt: '2026-12-01T00:00:00Z',
+            updatedAt: '2026-12-01T00:00:00Z',
+          },
+        ],
       })
     }
-    return Promise.resolve({ ok: true, group: {} })
+    return Promise.resolve({ ok: true })
   },
 }))
 
 vi.mock('@/components/feedback', () => ({
-  confirmDialog: (args: { title?: string; content?: React.ReactNode }) => {
-    mocks.confirmArgs.push(args)
-    return Promise.resolve(mocks.confirmAnswer)
+  confirmDialog: (args: { title?: string }) => {
+    mocks.confirmCalls.push(args)
+    return Promise.resolve(true)
   },
+  Alert: ({ description }: { description?: React.ReactNode }) =>
+    React.createElement('div', { role: 'alert' }, description),
 }))
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  GroupsScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'groups-screen' })
-  },
-}))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 GroupsScreen —— 共享屏被绕开了')
-  return mocks.captured
-}
-
-function makeWrapper() {
+function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  function Wrapper({ children }: { children: React.ReactNode }) {
-    return React.createElement(QueryClientProvider, { client: qc }, children)
-  }
-  return Wrapper
+  return render(
+    React.createElement(QueryClientProvider, { client: qc }, React.createElement(GroupsPage)),
+  )
 }
 
 beforeEach(() => {
-  mocks.captured = null
   mocks.calls.length = 0
-  mocks.confirmArgs.length = 0
-  mocks.confirmAnswer = true
+  mocks.confirmCalls.length = 0
   cleanup()
 })
 
-describe('群组页 × GroupsScreen 装配', () => {
-  it('渲染体交给共享屏，Group 行按契约映射且 null 字段兜底', async () => {
-    render(React.createElement(GroupsPage), { wrapper: makeWrapper() })
-    await waitFor(() => {
-      expect(lastProps().groups).toHaveLength(1)
-    })
-    const row = lastProps().groups[0]!
-    expect(row.name).toBe('甲组')
-    expect(row.description).toBeNull()
-    expect(lastProps().currentUserId).toBe('u1')
-    expect(lastProps().colorScheme).toBe('light')
+describe('群组原生页面', () => {
+  it('加载列表后显示群组名称与成员数', async () => {
+    renderPage()
+    expect(await screen.findByText('甲组')).toBeTruthy()
+    expect(screen.getByText(/members.*3/)).toBeTruthy()
   })
 
-  it('四个动作打到 /api/groups 的正确方法上', async () => {
-    render(React.createElement(GroupsPage), { wrapper: makeWrapper() })
+  it('删除先弹本端确认框，确认后调用 DELETE 接口', async () => {
+    renderPage()
+    await screen.findByText('甲组')
+    fireEvent.click(screen.getByRole('button', { name: /delete/ }))
     await waitFor(() => {
-      expect(lastProps().groups).toHaveLength(1)
+      expect(mocks.calls).toContainEqual({ url: '/api/groups/g1', method: 'DELETE' })
     })
-
-    await act(async () => {
-      await lastProps().onCreate({ name: '乙组', description: '' })
-      await lastProps().onUpdate('g1', { name: '甲组改', description: 'x' })
-      await lastProps().onDelete('g1')
-      await lastProps().onAddMember('g1', 'u2')
-    })
-
-    expect(mocks.calls).toEqual(
-      expect.arrayContaining([
-        { url: '/api/groups', method: 'POST' },
-        { url: '/api/groups/g1', method: 'PATCH' },
-        { url: '/api/groups/g1', method: 'DELETE' },
-        { url: '/api/groups/g1/members', method: 'POST' },
-      ]),
-    )
-  })
-
-  it('onConfirm 走本端 confirmDialog 而不是原生窗', async () => {
-    render(React.createElement(GroupsPage), { wrapper: makeWrapper() })
-    await waitFor(() => {
-      expect(lastProps().groups).toHaveLength(1)
-    })
-
-    let answer = false
-    await act(async () => {
-      answer = await lastProps().onConfirm({ title: '确认删除', message: '不可撤销' })
-    })
-    expect(answer).toBe(true)
-    expect(mocks.confirmArgs[0]?.title).toBe('确认删除')
-    expect(mocks.confirmArgs[0]?.content).toBe('不可撤销')
+    expect(mocks.confirmCalls[0]?.title).toBe('confirmDelete')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

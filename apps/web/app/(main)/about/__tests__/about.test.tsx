@@ -3,118 +3,58 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 关于页 × 共享屏装配钉桩(2026-12-06)。
- *
- * 钉三件事:
- *  ① 渲染体交给 `@ihui/rn-app/pilot` 的 AboutScreen,标题走 titleText 槽(Web 词包无 menu.about);
- *  ② Web 没有的三块(合规入口表 / 版本行 / 页脚)一律不注入 —— 共享屏 entries 空即整块不渲染;
- *  ③ 两个 CTA 真跳本端路由,onToast 真接到本端提示通道。
+ * 关于页（Web 原生页面）回归：
+ *  ① 页面输出 AboutPage 结构化数据；
+ *  ② 正文各分区按共享常量渲染，不再走移动端共享屏；
+ *  ③ 两个主 CTA 指向注册与开发者入口。
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import React from 'react'
-import { render, act } from '@testing-library/react'
-
-import AboutPage from '../page'
-
-interface CapturedProps {
-  t: (key: string) => string
-  titleText?: string
-  appVersion?: string
-  copyrightText?: string
-  entries?: { id: string; label: string }[]
-  onBack: () => void
-  onNavigate: (target: string) => void
-  onToast: (message: string, options?: { kind?: 'success' | 'error' | 'info' }) => void
-  onRegister?: () => void
-  onOpenPortal?: () => void
-  colorScheme?: 'light' | 'dark'
-}
-
-const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
-  pushes: [] as string[],
-  toasts: [] as string[],
-  backs: 0,
-}))
+import { render, screen, cleanup } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: (p: string) => mocks.pushes.push(p),
-    back: () => {
-      mocks.backs += 1
-    },
-  }),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }),
 }))
 
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
 
-vi.mock('@/hooks/use-toast', () => ({
-  useToast: () => ({
-    success: (m: string) => mocks.toasts.push(`success:${m}`),
-    error: (m: string) => mocks.toasts.push(`error:${m}`),
-    info: (m: string) => mocks.toasts.push(`info:${m}`),
-  }),
-}))
+import AboutPage from '../page'
+import { ABOUT_STATS, ABOUT_VALUES, ABOUT_PLATFORMS } from '@ihui/shared/constants'
 
-vi.mock('@/lib/seo/json-ld', () => ({ jsonLdHtml: () => '' }))
+afterEach(cleanup)
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  AboutScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'about-screen' })
-  },
-}))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 AboutScreen —— 共享屏被绕开了')
-  return mocks.captured
-}
-
-beforeEach(() => {
-  mocks.captured = null
-  mocks.pushes.length = 0
-  mocks.toasts.length = 0
-  mocks.backs = 0
-})
-
-describe('关于页 × AboutScreen 装配', () => {
-  it('渲染体交给共享屏,标题走 titleText 槽', () => {
-    const { getByTestId } = render(React.createElement(AboutPage))
-    expect(getByTestId('about-screen')).toBeTruthy()
-    const props = lastProps()
-    expect(props.titleText).toBe('title')
-    expect(props.colorScheme).toBe('light')
-    expect(typeof props.onNavigate).toBe('function')
+describe('关于页原生页面', () => {
+  it('输出结构化数据并渲染关于我们的首屏与故事', () => {
+    const { container } = render(React.createElement(AboutPage))
+    const jsonLd = container.querySelector('script[type="application/ld+json"]')
+    expect(jsonLd?.textContent).toContain('AboutPage')
+    expect(screen.getByTestId('about-hero')).toBeTruthy()
+    expect(screen.getByText('about.heroTitle')).toBeTruthy()
+    expect(screen.getByText('about.storyTitle')).toBeTruthy()
   })
 
-  it('Web 没有的三块不注入:合规入口表 / 版本行 / 页脚', () => {
+  it('共享常量中的价值、平台与数字分区全部渲染', () => {
     render(React.createElement(AboutPage))
-    const props = lastProps()
-    expect(props.entries).toBeUndefined()
-    expect(props.appVersion).toBeUndefined()
-    expect(props.copyrightText).toBeUndefined()
+    for (const item of [...ABOUT_VALUES, ...ABOUT_PLATFORMS]) {
+      expect(screen.getByText(item.titleKey)).toBeTruthy()
+    }
+    for (const stat of ABOUT_STATS) {
+      expect(screen.getByText(stat.valueKey)).toBeTruthy()
+    }
   })
 
-  it('两个 CTA 真跳路由,onToast 真接到本端提示通道', async () => {
+  it('两个 CTA 指向注册页与开发者入口', () => {
     render(React.createElement(AboutPage))
-    await act(async () => {
-      lastProps().onRegister?.()
-    })
-    await act(async () => {
-      lastProps().onOpenPortal?.()
-    })
-    expect(mocks.pushes).toEqual(['/sso/register', '/developer'])
-
-    await act(async () => {
-      lastProps().onToast('保存成功')
-      lastProps().onToast('保存失败', { kind: 'error' })
-      lastProps().onToast('提示', { kind: 'info' })
-    })
-    expect(mocks.toasts).toEqual(['success:保存成功', 'error:保存失败', 'info:提示'])
+    expect(screen.getByRole('link', { name: 'about.ctaPrimary' }).getAttribute('href')).toBe(
+      '/sso/register',
+    )
+    expect(screen.getByRole('link', { name: 'about.ctaSecondary' }).getAttribute('href')).toBe(
+      '/developer',
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
