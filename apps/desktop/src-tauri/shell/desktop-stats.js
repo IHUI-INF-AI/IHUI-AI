@@ -33,6 +33,26 @@
     ]
   };
 
+  var PREVIEW_MODEL_USAGE = {
+    sinceMs: Date.now() - 42 * 60 * 1000,
+    calls: 6,
+    promptTokens: 18420,
+    completionTokens: 3210,
+    totalTokens: 21630,
+    reasoningTokens: 640,
+    reasoningReportedCalls: 4,
+    avgDurationMs: 2380,
+    p95DurationMs: 5120,
+    durationSamples: 6,
+    avgFirstTokenMs: 640,
+    p95FirstTokenMs: 1180,
+    firstTokenSamples: 6,
+    costUsd: 0.0186,
+    costReportedCalls: 2,
+    costMissingCalls: 4,
+    lastModel: 'deepseek-v4-flash'
+  };
+
   function byId(id) { return document.getElementById(id); }
 
   function formatMs(ms) {
@@ -61,7 +81,8 @@
     else el.className = 'rate-low';
   }
 
-  function render(metrics) {
+  function render(metrics, modelUsage) {
+    renderModelUsage(modelUsage);
     var data = metrics && typeof metrics === 'object' ? metrics : {};
     var actions = Array.isArray(data.actions) ? data.actions.slice() : [];
     var total = Number(data.total) || 0;
@@ -145,6 +166,43 @@
     });
   }
 
+  function formatTokens(value) {
+    var n = Math.max(0, Math.round(Number(value) || 0));
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function formatCost(value, reportedCalls) {
+    if (!reportedCalls) return '—';
+    var n = Number(value);
+    if (!isFinite(n)) return '—';
+    if (n === 0) return '$0';
+    if (n < 0.0001) return '< $0.0001';
+    return '$' + n.toFixed(n < 1 ? 4 : 2);
+  }
+
+  function renderModelUsage(usage) {
+    var data = usage && typeof usage === 'object' ? usage : {};
+    var calls = Number(data.calls) || 0;
+    var reported = Number(data.costReportedCalls) || 0;
+    var missing = Number(data.costMissingCalls) || 0;
+    byId('model-calls').textContent = formatTokens(calls);
+    byId('model-tokens').textContent = formatTokens(data.promptTokens) + ' / ' + formatTokens(data.completionTokens);
+    var firstSamples = Number(data.firstTokenSamples) || 0;
+    var durationSamples = Number(data.durationSamples) || 0;
+    var firstText = firstSamples ? formatMs(data.avgFirstTokenMs) : '—';
+    var totalText = durationSamples ? formatMs(data.avgDurationMs) : '—';
+    byId('model-latency').textContent = firstText + ' · ' + totalText;
+    byId('model-cost').textContent = formatCost(data.costUsd, reported);
+    var note = byId('model-note');
+    if (!calls) {
+      note.textContent = '等待对话上报';
+    } else {
+      note.textContent = (data.lastModel ? '最近 ' + data.lastModel + ' · ' : '') +
+        '成本已报 ' + reported + ' 次 / 缺报 ' + missing + ' 次';
+    }
+    byId('model-empty').hidden = calls > 0;
+  }
+
   function setLive(online, label) {
     byId('live-label').textContent = label;
     byId('live-dot').style.background = online ? '#3ee0a1' : '#ffc857';
@@ -160,7 +218,7 @@
     internals.invoke('desktop_hud_status').then(function (status) {
       var computer = (status && status.computer) || {};
       setLive(true, '实时刷新');
-      render(computer.metrics || {});
+      render(computer.metrics || {}, computer.modelUsage || {});
     }).catch(function () {
       setLive(false, '连接中断，稍后重试');
     });
@@ -168,7 +226,7 @@
 
   if (previewMode) {
     setLive(true, '预览数据');
-    render(PREVIEW_METRICS);
+    render(PREVIEW_METRICS, PREVIEW_MODEL_USAGE);
   } else {
     poll();
     window.setInterval(poll, 1000);

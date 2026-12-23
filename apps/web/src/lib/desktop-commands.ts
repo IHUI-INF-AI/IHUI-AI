@@ -23,6 +23,8 @@ export const DESKTOP_COMMANDS = {
   setDesktopBadge: 'set_desktop_badge',
   /** 同步实时语音状态/音量到桌面协作条 HUD(owner: desktop-hud-voice) */
   desktopHudVoiceUpdate: 'desktop_hud_voice_update',
+  /** 上报一条真实模型用量到桌面统计看板(owner: desktop-hud-usage) */
+  desktopHudModelUsageUpdate: 'desktop_hud_model_usage_update',
   /** 通知桌面协作条 HUD 语音会话结束(owner: desktop-hud-voice) */
   desktopHudVoiceClose: 'desktop_hud_voice_close',
   /** 打开浏览器画中画窗口(owner: tauri-bridge) */
@@ -83,13 +85,11 @@ export const DESKTOP_COMMANDS = {
   defaultBrowserRegister: 'default_browser_register',
   /** 打开系统「默认应用」设置页让用户手动确认(owner: tauri-bridge) */
   defaultBrowserOpenSettings: 'default_browser_open_settings',
-  /** 读取本次经系统文件关联打开、已由桌面壳登记白名单的本地文件(owner: desktop-open-file) */
-  readOpenedLocalFile: 'read_opened_local_file',
 } as const
 
 export type DesktopCommand = (typeof DESKTOP_COMMANDS)[keyof typeof DESKTOP_COMMANDS]
 /** 通道名必须是注册表里的值,调用点写变量时用这个类型收口。 */
-
+export type DesktopCommandName = keyof typeof DESKTOP_COMMANDS
 /** 注册表里的全部 snake_case 命令值(握手比对与 CI 双向校验都读它,别再另抄一份)。 */
 export const DESKTOP_COMMAND_VALUES = Object.values(DESKTOP_COMMANDS) as DesktopCommand[]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

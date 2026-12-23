@@ -65,6 +65,8 @@ fn main() {
             "embedded_browser_dock_containers",
             "embedded_browser_dock_container_create",
             "embedded_browser_dock_container_rename",
+            "embedded_browser_dock_container_update",
+            "embedded_browser_dock_proxy_check",
             "embedded_browser_dock_container_select",
             "embedded_browser_dock_container_delete",
             "embedded_browser_dock_switch_tab",
@@ -99,6 +101,7 @@ fn main() {
             "embedded_browser_dock_clear_site_data",
             "embedded_browser_dock_clear_origin_data",
             "embedded_browser_dock_network_conditions",
+            "embedded_browser_dock_emulate",
             "embedded_browser_dock_clear_autofill",
             "embedded_browser_dock_saved_data_list",
             "embedded_browser_dock_saved_password_reveal",
@@ -171,6 +174,7 @@ fn main() {
             "computer_control_resume",
             "computer_control_stop",
             "desktop_hud_voice_update",
+            "desktop_hud_model_usage_update",
             "desktop_hud_voice_close",
             "desktop_hud_status",
             "desktop_hud_action",
@@ -196,9 +200,6 @@ fn main() {
             "set_desktop_badge",
             "take_pending_deep_links",
             "take_pending_tray_actions",
-            // 2026-12-23:系统文件关联双击 → 主窗统一办公系统打开;仅允许读取本次
-            // 桌面壳登记白名单内的文件(与 capabilities/default.json 同批登记)。
-            "read_opened_local_file",
             "checkin_detect_trae_dir",
             "checkin_capture_jwts",
             "checkin_capture_qoder",
@@ -206,18 +207,12 @@ fn main() {
             // 2026-10-16 内嵌浏览器改版:外部 Chrome 的 open_in_chrome/close_in_chrome 已删除
             // (三处调用点全部改走内嵌浏览器),登录窗开/关统一用 embedded_browser_*。
             "checkin_workbuddy_web_login_probe",
-            // 2026-12-22 第 240 批:Trae 网页登录探针(与 capabilities/default.json
-            // allow-checkin-trae-web-login-probe 同批登记;F-047:两处缺一即失效)。
-            "checkin_trae_web_login_probe",
             // F-060:粘贴 Cookie 探测命令此前从未进过本表(远程页解析不到授权条目,
             // 与 probe 同批补齐;F-047 教训:本表与 default.json 的 allow-* 两处缺一即失效)
             "checkin_workbuddy_web_login_probe_cookie",
             // F-060:jar 探测路径的入库命令(与 capabilities/default.json 的
             // allow-checkin-workbuddy-web-import 同批登记,F-047 教训:两处缺一即失效)
             "checkin_workbuddy_web_import",
-            // 2026-12-22 第 241 批(F-060 收口):Magpie 登录面板/号池一键重登直投入池
-            // (与 default.json 的 allow-magpie-browser-login-import 同批登记)。
-            "magpie_browser_login_import",
             "checkin_reset_device_ids",
             "checkin_get_public_ip",
             "checkin_one_click_reset",

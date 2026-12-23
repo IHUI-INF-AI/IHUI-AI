@@ -177,8 +177,8 @@ fn stats_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
     Some(dir)
 }
 
-/// 打开(或激活)本地桌面操作统计窗口:只读 `desktop_hud_status().computer.metrics`,
-/// 不暴露新的远程 IPC 面,平台独占 Windows 桌面端。
+/// 打开(或激活)本地桌面操作统计窗口:只读 `desktop_hud_status().computer.metrics` 与
+/// `computer.modelUsage`,不暴露新的远程 IPC 面,平台独占 Windows 桌面端。
 fn open_stats_window(app: &AppHandle) -> Result<(), String> {
     if let Some(win) = app.get_webview_window(STATS_WINDOW_LABEL) {
         let _ = win.unminimize();
@@ -192,8 +192,8 @@ fn open_stats_window(app: &AppHandle) -> Result<(), String> {
         WebviewUrl::App("desktop-stats.html".into()),
     )
     .title("IHUI 桌面操作统计")
-    .inner_size(780.0, 620.0)
-    .min_inner_size(660.0, 520.0)
+    .inner_size(780.0, 760.0)
+    .min_inner_size(660.0, 560.0)
     .resizable(true)
     .focused(true)
     .center();
@@ -448,6 +448,48 @@ pub fn desktop_hud_voice_update(
         hide_hud_window(&app);
     }
     Ok(current_snapshot())
+}
+
+/// 供 Web 对话层在收到后端真实 usage 帧时上报模型用量(只收数值与模型名,不落盘)。
+/// 统计窗口只读 `desktop_hud_status().computer.modelUsage`;这里不改变 HUD 显隐。
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub fn desktop_hud_model_usage_update(
+    prompt: f64,
+    completion: f64,
+    total: Option<f64>,
+    reasoning: Option<f64>,
+    duration: Option<f64>,
+    first: Option<f64>,
+    cost: Option<f64>,
+    model: Option<String>,
+) -> Result<Value, String> {
+    fn tokens(raw: f64) -> u64 {
+        if raw.is_finite() && raw > 0.0 {
+            raw.round().min(1_000_000_000_000.0) as u64
+        } else {
+            0
+        }
+    }
+    fn millis(raw: Option<f64>) -> Option<u64> {
+        raw.filter(|v| v.is_finite() && *v >= 0.0)
+            .map(|v| v.round().min(86_400_000.0) as u64)
+    }
+    let total_tokens = total.filter(|v| v.is_finite() && *v > 0.0).map(tokens);
+    let reasoning_tokens = reasoning.filter(|v| v.is_finite() && *v >= 0.0).map(tokens);
+    let cost_usd = cost
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .map(|v| v.min(1_000_000.0));
+    Ok(crate::desktop_computer::record_model_usage(
+        tokens(prompt),
+        tokens(completion),
+        total_tokens,
+        reasoning_tokens,
+        millis(duration),
+        millis(first),
+        cost_usd,
+        model.as_deref(),
+    ))
 }
 
 /// 实时语音会话关闭(用户点关闭浮层/组件卸载/停止)。电脑控制仍在进行或处于接管/急停时保留 HUD。

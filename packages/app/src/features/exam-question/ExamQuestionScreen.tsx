@@ -16,16 +16,14 @@ import type { ExamQuestionItem,
   TFunction } from '../../types'
 
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
-  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { Button, Input, Tappable, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
+import { Button, Input, OptionChip, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
@@ -160,16 +158,25 @@ export function ExamQuestionScreen({
             {[true, false].map((value) => {
               const active = typeof raw === 'boolean' && raw === value
               return (
-                <Tappable
-                  accessibilityRole="button"
+                <OptionChip
                   key={String(value)}
-                  style={[styles.judgmentOption, active && styles.optionSelected]}
+                  role="button"
+                  selected={active}
+                  variant="outline"
+                  palette={{
+                    activeBg: tk.success.light,
+                    activeBorder: tk.line.selected,
+                    activeText: tk.success.deepText,
+                    activeWeight: FONT_WEIGHTS.medium,
+                    inactiveBg: 'transparent',
+                    inactiveBorder: tk.line.container,
+                    inactiveText: tk.text.medium,
+                  }}
+                  style={styles.judgmentOption}
+                  textStyle={styles.optionText}
+                  label={value ? t('examQuestion.judgmentTrue') : t('examQuestion.judgmentFalse')}
                   onPress={() => onAnswer?.(q.id, value)}
-                >
-                  <Text style={[styles.judgmentText, active && styles.optionTextSelected]}>
-                    {value ? t('examQuestion.judgmentTrue') : t('examQuestion.judgmentFalse')}
-                  </Text>
-                </Tappable>
+                />
               )
             })}
           </View>
@@ -177,16 +184,25 @@ export function ExamQuestionScreen({
           q.options.map((opt, idx) => {
             const active = selected.includes(idx)
             return (
-              <Tappable
-                accessibilityRole="button"
+              <OptionChip
                 key={idx}
-                style={[styles.option, active && styles.optionSelected]}
+                role="button"
+                selected={active}
+                variant="outline"
+                palette={{
+                  activeBg: tk.success.light,
+                  activeBorder: tk.line.selected,
+                  activeText: tk.success.deepText,
+                  activeWeight: FONT_WEIGHTS.medium,
+                  inactiveBg: 'transparent',
+                  inactiveBorder: tk.line.container,
+                  inactiveText: tk.text.medium,
+                }}
+                style={styles.option}
+                textStyle={styles.optionText}
+                label={`${String.fromCharCode(65 + idx)}. ${opt}`}
                 onPress={() => onToggleOption(q.id, idx, q.type === 'multi')}
-              >
-                <Text style={[styles.optionText, active && styles.optionTextSelected]}>
-                  {String.fromCharCode(65 + idx)}. {opt}
-                </Text>
-              </Tappable>
+              />
             )
           })
         )}
@@ -291,34 +307,21 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.lg,
     },
     option: {
+      alignSelf: 'stretch',
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.panel,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       marginBottom: rnSpacing.sm,
     },
-    optionSelected: { borderColor: tk.line.selected, backgroundColor: tk.success.light },
     optionText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
-      color: tk.text.medium,
     },
-    optionTextSelected: { color: tk.success.deepText, fontWeight: FONT_WEIGHTS.medium },
 inputMultiline: { minHeight: 132 },
     // 聚焦反馈:只换描边色,不碰几何(门 212 RN 档禁几何键)
 judgmentRow: { flexDirection: 'row', gap: rnSpacing.sm },
     judgmentOption: {
       flex: 1,
+      justifyContent: 'center',
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadiusFor.panel,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      alignItems: 'center',
-    },
-    judgmentText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.text.medium,
     },
     actionRow: {
       flexDirection: 'row',

@@ -22,6 +22,7 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "resolve_close_choice",
     "set_desktop_badge",
     "desktop_hud_voice_update",
+    "desktop_hud_model_usage_update",
     "desktop_hud_voice_close",
     "open_browser_pip_window",
     "close_browser_pip_window",
@@ -56,8 +57,6 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "default_browser_status",
     "default_browser_register",
     "default_browser_open_settings",
-    // 2026-12-23:文件关联双击 → 主窗统一办公系统打开(白名单由桌面壳登记)。
-    "read_opened_local_file",
 ];
 
 #[derive(Debug, Serialize)]
@@ -107,9 +106,7 @@ mod tests {
         // 2026-12-13:清单并集到 28 项(补 embedded_browser_dock_repair 与 set_home_wallpaper_mode)。
         // 2026-12-15:并到 31 项(补 default_browser_status/register/open_settings ——
         // 「设为默认浏览器」从托盘菜单迁到设置页,需要 web 侧能直接调这三条)。
-        // 2026-12-23:并到 32 项(补 read_opened_local_file —— 系统文件关联双击 → 主窗统一办公系统打开)。
-        // 2026-12-23:并到 34 项(补 desktop_hud_voice_update / desktop_hud_voice_close —— 桌面协作条 HUD 语音态同步与关闭)。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "b9ff80db");
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "b3bfa561");
     }
 
     #[test]

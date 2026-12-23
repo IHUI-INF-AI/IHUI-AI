@@ -35,7 +35,7 @@ import {
 } from './plan-version-core'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, OptionChip, Tappable } from '@ihui/ui-native'
+import { Button, OptionChip } from '@ihui/ui-native'
 interface PlanDetailScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
@@ -727,11 +727,16 @@ export function PlanDetailScreen({
                     <Text style={styles.stepDesc}>{step.description}</Text>
                   ) : null}
                   <View style={styles.stepBadges}>
-                    <Tappable
-                      style={[styles.badge, { backgroundColor: statusPalette.bg }]}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('planPage.stepStatusLabel')}
+                    <OptionChip
+                      role="button"
+                      selected={false}
+                      variant="soft"
+                      bordered={false}
                       disabled={viewingHistory}
+                      accessibilityLabel={t('planPage.stepStatusLabel')}
+                      palette={{ inactiveBg: statusPalette.bg, inactiveText: statusPalette.fg }}
+                      textStyle={styles.badgeText}
+                      label={t(STEP_STATUS_LABEL_KEYS[step.status])}
                       onPress={() =>
                         onStepStatusChange(
                           step.id,
@@ -741,16 +746,17 @@ export function PlanDetailScreen({
                           ),
                         )
                       }
-                    >
-                      <Text style={[styles.badgeText, { color: statusPalette.fg }]}>
-                        {t(STEP_STATUS_LABEL_KEYS[step.status])}
-                      </Text>
-                    </Tappable>
-                    <Tappable
-                      style={[styles.badge, { backgroundColor: priorityPalette.bg }]}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('planPage.stepPriorityLabel')}
+                    />
+                    <OptionChip
+                      role="button"
+                      selected={false}
+                      variant="soft"
+                      bordered={false}
                       disabled={viewingHistory}
+                      accessibilityLabel={t('planPage.stepPriorityLabel')}
+                      palette={{ inactiveBg: priorityPalette.bg, inactiveText: priorityPalette.fg }}
+                      textStyle={styles.badgeText}
+                      label={t(PRIORITY_LABEL_KEYS[step.priority])}
                       onPress={() =>
                         onStepPriorityChange(
                           step.id,
@@ -760,11 +766,7 @@ export function PlanDetailScreen({
                           ),
                         )
                       }
-                    >
-                      <Text style={[styles.badgeText, { color: priorityPalette.fg }]}>
-                        {t(PRIORITY_LABEL_KEYS[step.priority])}
-                      </Text>
-                    </Tappable>
+                    />
                     {step.estimatedMinutes !== undefined && step.estimatedMinutes > 0 ? (
                       <Text style={styles.metaText}>
                         {t('planPage.estimatedMinutes', { minutes: step.estimatedMinutes })}

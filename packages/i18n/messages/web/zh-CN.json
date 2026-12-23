@@ -10013,7 +10013,9 @@
         "phaseLabel": "阶段",
         "roundLabel": "轮次",
         "toolLabel": "工具"
-      }
+      },
+      "progressEmpty": "暂无执行进度，运行 Agent 后在此查看",
+      "finalReply": "最终回复"
     },
     "permissionConfirm": {
       "allow": "允许",
@@ -14512,7 +14514,8 @@
     "contextLimitLabel": "上下文窗口",
     "contextLimitAuto": "自动",
     "contextLimitUnsupported": "当前模型未声明上下文窗口，无法选择档位。",
-    "contextLimitOutside": "上次选择的档位超过当前模型上限，已按自动处理。"
+    "contextLimitOutside": "上次选择的档位超过当前模型上限，已按自动处理。",
+    "inlineHtmlPreviewTitle": "内联 HTML 预览"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
@@ -15457,7 +15460,18 @@
     "noResults": "未找到结果",
     "copyCode": "复制代码",
     "copied": "已复制",
-    "copy": "复制"
+    "copy": "复制",
+    "backToTop": "回到顶部",
+    "pageLoading": "页面加载中",
+    "indexAll": "全站索引",
+    "indexCompany": "公司能力库",
+    "indexSwitchAria": "页面索引切换",
+    "searchAllCount": "全部 {count} 条",
+    "searchEmptyHint": "输入关键词，按 Enter 搜索",
+    "searchNoMatch": "没有找到「{query}」· 按 Enter 直接搜索",
+    "searchPanelHintNav": "↑↓ 选择 · Enter 搜索 · Esc 关闭",
+    "searchPanelHintSubmit": "Enter 搜索 · Esc 关闭",
+    "searchPopular": "热门搜索"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -17240,7 +17254,9 @@
       "searchHistory": "搜索历史",
       "subtitle": "管理你的个人数据：导出、转移与擦除",
       "title": "数据权利",
-      "userInfo": "账户信息"
+      "userInfo": "账户信息",
+      "exportFailed": "数据导出失败",
+      "portabilityFailed": "数据可携带性请求失败"
     },
     "groups": {
       "title": "我的群组",
@@ -19620,7 +19636,10 @@
       "terminal": "终端",
       "unpin": "取消置顶",
       "pin": "置顶窗口",
-      "commandPalette": "搜索全部功能"
+      "commandPalette": "搜索全部功能",
+      "shortcutNavigate": "↑↓←→ 导航",
+      "shortcutConfirm": "↵ 确认",
+      "shortcutClose": "Esc 关闭"
     },
     "viewSwitcher": {
       "groupSettings": "设置",
@@ -19703,7 +19722,8 @@
     "reject": "放弃",
     "accept": "应用",
     "hintSubmit": "提交",
-    "hintCancel": "取消"
+    "hintCancel": "取消",
+    "dialogAriaLabel": "行内编辑"
   },
   "inquiry": {
     "errors": {
@@ -22500,7 +22520,7 @@
     "adminBackupJobs": "备份作业",
     "developerErrorCodes": "API 错误码",
     "developerBenefits": "权益中心",
-    "invoices": "发票管理",
+    "invoices": "账单与发票",
     "purchase": "购买 API",
     "availableChannels": "可用渠道",
     "agentTeams": "智能体团队",
@@ -23009,7 +23029,102 @@
     "healthGroup": "AI 健康",
     "developerSubscription": "开发者订阅",
     "asksNav": "问答",
-    "circlesNav": "圈子"
+    "circlesNav": "圈子",
+    "adminNavSystemOperationLogs": "操作日志",
+    "adminNavSystemLoginLogs": "登录日志",
+    "adminNavOnlineUsers": "在线用户",
+    "adminNavAnnouncements": "公告管理",
+    "adminNavAgreements": "协议管理",
+    "adminNavConfigs": "系统配置",
+    "adminNavTheme": "主题外观",
+    "adminNavMenu": "菜单管理",
+    "adminNavI18nDashboard": "多语言看板",
+    "adminNavI18nDashboardCompare": "多语言对比",
+    "adminNavOssConfig": "对象存储配置",
+    "adminNavOss": "存储管理",
+    "adminNavSchedule": "定时任务",
+    "adminNavToolGen": "代码生成器",
+    "adminNavSiteMap": "全站页面索引",
+    "adminNavArticles": "文章管理",
+    "adminNavComments": "评论管理",
+    "adminNavCommentLogs": "评论日志",
+    "adminNavVideoLogs": "视频日志",
+    "adminNavAsks": "问答管理",
+    "adminNavEduCourse": "课程管理",
+    "adminNavEduExam": "试卷审核",
+    "adminNavEduExamQuestions": "题库管理",
+    "adminNavLiveCategories": "直播审核",
+    "adminNavSensitiveWord": "敏感词",
+    "adminNavFeedbacks": "用户反馈",
+    "adminNavGenAppsReports": "广场举报",
+    "adminNavDemandAudit": "需求审核",
+    "adminNavShopWithdrawals": "提现管理",
+    "adminNavFiatAccount": "真钱账户",
+    "adminNavInvoicesApplications": "发票申请",
+    "adminNavInvoicesTitles": "发票抬头管理",
+    "adminNavTax": "税务管理",
+    "adminNavExchangeRates": "汇率管理",
+    "adminNavUserMargin": "用户毛利",
+    "adminNavFinanceAccounting": "财务账套",
+    "adminNavHrAttendance": "人事考勤",
+    "adminNavHrApproval": "请假审批",
+    "adminNavHrData": "人事数据中心",
+    "adminNavHrLifecycle": "人事生命周期",
+    "adminNavSocialInsurance": "社保医保",
+    "adminNavPost": "岗位管理",
+    "adminNavAgentsCategories": "智能体分类",
+    "adminNavAgentRules": "智能体规则",
+    "adminNavAgentsExamine": "智能体审核",
+    "adminNavAiModels": "大模型配置",
+    "adminNavAiSkills": "技能管理",
+    "adminNavAiMetrics": "AI 指标",
+    "adminNavAiFeed": "AI 资讯采集",
+    "adminNavAiWorldSites": "AI 世界站点",
+    "adminNavRelayAccountPool": "账号池",
+    "adminNavRelayAuthSessions": "授权会话",
+    "adminNavRelayTasks": "号池任务中心",
+    "adminNavChannelQuota": "渠道配额",
+    "adminNavTopupConfig": "充值配置",
+    "adminNavWechatHub": "微信智联",
+    "adminNavGenUi": "生成式 UI 管理台",
+    "adminNavLottery": "抽奖活动",
+    "adminNavCarousel": "轮播图管理",
+    "adminNavSigninRule": "签到规则",
+    "adminNavDistribution": "分销中心",
+    "adminNavMemberGroups": "会员分组",
+    "adminNavPointsMall": "智汇值商城",
+    "adminNavPromotionRule": "促销规则",
+    "adminNavSearchHotWords": "搜索热词",
+    "adminNavVipEnterpriseLeads": "VIP 企业线索",
+    "adminNavVipFunnel": "VIP 漏斗",
+    "adminNavMonetization": "变现配置",
+    "adminNavLiveLecturers": "讲师管理",
+    "adminNavEdu": "教育中心",
+    "adminNavEduLearn": "学习地图",
+    "adminNavEduCertificate": "证书管理",
+    "adminNavEduAnswerOnline": "在线答题",
+    "adminNavEduExamCategories": "考试分类",
+    "adminNavEduExamRecords": "答题记录",
+    "adminNavEduClassSchedule": "课表排课",
+    "adminNavEduStudent": "学员管理",
+    "adminNavEduFinance": "教育财务",
+    "adminNavBiDashboard": "分析中心",
+    "adminNavBehaviorAnalytics": "行为分析",
+    "adminNavUserStat": "用户统计",
+    "adminNavRevenueStat": "营收统计",
+    "adminNavDownloads": "下载统计",
+    "adminNavMonitorPanels": "监控中心",
+    "adminNavCustomerService": "在线客服",
+    "adminNavTicket": "工单管理",
+    "adminNavTicketReply": "工单回复",
+    "adminNavPrivateLetters": "私信管理",
+    "adminNavCircles": "圈子管理",
+    "adminNavCirclesDynamics": "圈子动态",
+    "adminNavNewsCategories": "资讯分类",
+    "adminNavResourcesTags": "资源标签",
+    "adminNavResourcesProducts": "产品管理",
+    "adminNavMenuPermission": "菜单权限",
+    "adminNavBackendHealth": "健康检查"
   },
   "news": {
     "allCategories": "全部分类",
@@ -23272,7 +23387,14 @@
       "unknown": "未知"
     },
     "title": "编排中枢",
-    "unavailable": "编排中枢不可用"
+    "unavailable": "编排中枢不可用",
+    "relativeTime": {
+      "justNow": "刚刚",
+      "secondsAgo": "{n}秒前",
+      "minutesAgo": "{n}分钟前",
+      "hoursAgo": "{n}小时前",
+      "daysAgo": "{n}天前"
+    }
   },
   "orders": {
     "amount": "金额",
@@ -25000,7 +25122,7 @@
     "billingPageInfo": "第 {page}/{totalPages} 页",
     "billingPrev": "上一页",
     "billingStatus": "状态",
-    "billingTitle": "账单管理",
+    "billingTitle": "账单与发票",
     "billingTotal": "共 {count} 条",
     "cacheCleanButton": "清理缓存",
     "cacheCleanDesc": "清理 WebView2 缓存以释放磁盘空间(清理后建议重启应用)",
@@ -25616,7 +25738,8 @@
     "dataExportLoginRequired": "请先登录后导出个人数据",
     "billing": {
       "loginRequired": "登录后查看计费规则、用量与发票记录"
-    }
+    },
+    "operationFailedRetry": "操作失败，请稍后重试"
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",
@@ -37181,7 +37304,8 @@
     "fieldRobotMode": "机器人接收模式（STREAM/HTTP）",
     "sourceTenant": "本租户独立应用",
     "sourcePlatformEnv": "平台环境凭据（仅默认租户）",
-    "sourceNone": "未配置"
+    "sourceNone": "未配置",
+    "entryDesc": "飞书/钉钉/企微/微信自建应用按租户隔离，终端成员扫码接入"
   },
   "registryPage": {
     "all": "全部",
@@ -39308,5 +39432,13 @@
     "sources": "{count} 家来源",
     "participants": "{count} 人参与",
     "viewOriginal": "查看原文"
+  },
+  "workspaceError": {
+    "title": "这个页面暂时没有正常显示",
+    "hint": "页面内容遇到了异常，侧栏、顶栏和 AI 助手不受影响。可以重试或刷新页面，也可以把问题交给 AI 助手排查。",
+    "retry": "重试",
+    "refresh": "刷新页面",
+    "askAi": "让 AI 排查",
+    "aiHandedOff": "已转交 AI 排查"
   }
 }

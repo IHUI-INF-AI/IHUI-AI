@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Circle, ChevronDown } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
@@ -50,13 +51,14 @@ const STEP_META: Record<
 /* 时长格式化统一走 @/lib/format 的 formatMs(2026-12-15 收口,本文件不再自带副本)。 */
 
 export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
+  const t = useTranslations('ai.pane')
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set())
 
   if (steps.length === 0) {
     return (
       <div className="rounded-xl bg-card p-3">
         <p className="py-6 text-center text-body text-muted-foreground">
-          暂无执行进度,运行 Agent 后在此查看
+          {t('progressEmpty')}
         </p>
       </div>
     )

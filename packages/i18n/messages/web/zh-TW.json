@@ -10013,7 +10013,9 @@
         "phaseLabel": "階段",
         "roundLabel": "輪次",
         "toolLabel": "工具"
-      }
+      },
+      "progressEmpty": "暫無執行進度，執行 Agent 後可在此查看",
+      "finalReply": "最終回覆"
     },
     "permissionConfirm": {
       "allow": "允許",
@@ -14502,7 +14504,8 @@
     "contextLimitLabel": "上下文視窗",
     "contextLimitAuto": "自動",
     "contextLimitUnsupported": "目前模型未宣告上下文視窗，無法選擇檔位。",
-    "contextLimitOutside": "上次選擇的檔位超過目前模型上限，已按自動處理。"
+    "contextLimitOutside": "上次選擇的檔位超過目前模型上限，已按自動處理。",
+    "inlineHtmlPreviewTitle": "內嵌 HTML 預覽"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",
@@ -15447,7 +15450,18 @@
     "noResults": "找不到結果",
     "copyCode": "複製程式碼",
     "copied": "已複製",
-    "copy": "複製"
+    "copy": "複製",
+    "backToTop": "回到頂部",
+    "pageLoading": "頁面載入中",
+    "indexAll": "全站索引",
+    "indexCompany": "公司能力庫",
+    "indexSwitchAria": "頁面索引切換",
+    "searchAllCount": "全部 {count} 筆",
+    "searchEmptyHint": "輸入關鍵字，按 Enter 搜尋",
+    "searchNoMatch": "找不到「{query}」· 按 Enter 直接搜尋",
+    "searchPanelHintNav": "↑↓ 選擇 · Enter 搜尋 · Esc 關閉",
+    "searchPanelHintSubmit": "Enter 搜尋 · Esc 關閉",
+    "searchPopular": "熱門搜尋"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -17230,7 +17244,9 @@
       "searchHistory": "搜索歷史",
       "subtitle": "管理你的個人數據：導出、轉移與擦除",
       "title": "數據權利",
-      "userInfo": "賬戶信息"
+      "userInfo": "賬戶信息",
+      "exportFailed": "匯出資料失敗",
+      "portabilityFailed": "資料可攜性請求失敗"
     },
     "groups": {
       "title": "我的群組",
@@ -19610,7 +19626,10 @@
       "terminal": "終端",
       "unpin": "取消置頂",
       "pin": "置頂視窗",
-      "commandPalette": "搜尋全部功能"
+      "commandPalette": "搜尋全部功能",
+      "shortcutNavigate": "↑↓←→ 導覽",
+      "shortcutConfirm": "↵ 確認",
+      "shortcutClose": "Esc 關閉"
     },
     "viewSwitcher": {
       "groupSettings": "設置",
@@ -19693,7 +19712,8 @@
     "reject": "放棄",
     "accept": "應用",
     "hintSubmit": "提交",
-    "hintCancel": "取消"
+    "hintCancel": "取消",
+    "dialogAriaLabel": "行內編輯"
   },
   "inquiry": {
     "errors": {
@@ -22490,7 +22510,7 @@
     "adminBackupJobs": "備份作業",
     "developerErrorCodes": "API 錯誤碼",
     "developerBenefits": "權益中心",
-    "invoices": "發票管理",
+    "invoices": "帳單與發票",
     "purchase": "購買 API",
     "availableChannels": "可用渠道",
     "agentTeams": "智慧代理團隊",
@@ -22999,7 +23019,102 @@
     "healthGroup": "AI 健康",
     "developerSubscription": "開發者訂閱",
     "asksNav": "問答",
-    "circlesNav": "圈子"
+    "circlesNav": "圈子",
+    "adminNavSystemOperationLogs": "操作日誌",
+    "adminNavSystemLoginLogs": "登入日誌",
+    "adminNavOnlineUsers": "線上使用者",
+    "adminNavAnnouncements": "公告管理",
+    "adminNavAgreements": "協議管理",
+    "adminNavConfigs": "系統設定",
+    "adminNavTheme": "主題外觀",
+    "adminNavMenu": "選單管理",
+    "adminNavI18nDashboard": "多語言看板",
+    "adminNavI18nDashboardCompare": "多語言對比",
+    "adminNavOssConfig": "物件儲存設定",
+    "adminNavOss": "儲存管理",
+    "adminNavSchedule": "排程任務",
+    "adminNavToolGen": "程式碼產生器",
+    "adminNavSiteMap": "全站頁面索引",
+    "adminNavArticles": "文章管理",
+    "adminNavComments": "留言管理",
+    "adminNavCommentLogs": "留言日誌",
+    "adminNavVideoLogs": "影片日誌",
+    "adminNavAsks": "問答管理",
+    "adminNavEduCourse": "課程管理",
+    "adminNavEduExam": "試卷審核",
+    "adminNavEduExamQuestions": "題庫管理",
+    "adminNavLiveCategories": "直播審核",
+    "adminNavSensitiveWord": "敏感詞",
+    "adminNavFeedbacks": "使用者回饋",
+    "adminNavGenAppsReports": "廣場檢舉",
+    "adminNavDemandAudit": "需求審核",
+    "adminNavShopWithdrawals": "提領管理",
+    "adminNavFiatAccount": "現金帳戶",
+    "adminNavInvoicesApplications": "發票申請",
+    "adminNavInvoicesTitles": "發票抬頭管理",
+    "adminNavTax": "稅務管理",
+    "adminNavExchangeRates": "匯率管理",
+    "adminNavUserMargin": "使用者毛利",
+    "adminNavFinanceAccounting": "財務帳套",
+    "adminNavHrAttendance": "人事考勤",
+    "adminNavHrApproval": "請假審批",
+    "adminNavHrData": "人事資料中心",
+    "adminNavHrLifecycle": "人事生命週期",
+    "adminNavSocialInsurance": "社保醫保",
+    "adminNavPost": "職務管理",
+    "adminNavAgentsCategories": "智慧體分類",
+    "adminNavAgentRules": "智慧體規則",
+    "adminNavAgentsExamine": "智慧體審核",
+    "adminNavAiModels": "大模型設定",
+    "adminNavAiSkills": "技能管理",
+    "adminNavAiMetrics": "AI 指標",
+    "adminNavAiFeed": "AI 資訊採集",
+    "adminNavAiWorldSites": "AI 世界站點",
+    "adminNavRelayAccountPool": "帳號池",
+    "adminNavRelayAuthSessions": "授權工作階段",
+    "adminNavRelayTasks": "號池任務中心",
+    "adminNavChannelQuota": "渠道配額",
+    "adminNavTopupConfig": "儲值設定",
+    "adminNavWechatHub": "微信智聯",
+    "adminNavGenUi": "生成式 UI 管理台",
+    "adminNavLottery": "抽獎活動",
+    "adminNavCarousel": "輪播圖管理",
+    "adminNavSigninRule": "簽到規則",
+    "adminNavDistribution": "分銷中心",
+    "adminNavMemberGroups": "會員分組",
+    "adminNavPointsMall": "智匯值商城",
+    "adminNavPromotionRule": "促銷規則",
+    "adminNavSearchHotWords": "搜尋熱詞",
+    "adminNavVipEnterpriseLeads": "VIP 企業線索",
+    "adminNavVipFunnel": "VIP 漏斗",
+    "adminNavMonetization": "變現設定",
+    "adminNavLiveLecturers": "講師管理",
+    "adminNavEdu": "教育中心",
+    "adminNavEduLearn": "學習地圖",
+    "adminNavEduCertificate": "證書管理",
+    "adminNavEduAnswerOnline": "線上答題",
+    "adminNavEduExamCategories": "考試分類",
+    "adminNavEduExamRecords": "答題記錄",
+    "adminNavEduClassSchedule": "課表排程",
+    "adminNavEduStudent": "學員管理",
+    "adminNavEduFinance": "教育財務",
+    "adminNavBiDashboard": "分析中心",
+    "adminNavBehaviorAnalytics": "行為分析",
+    "adminNavUserStat": "使用者統計",
+    "adminNavRevenueStat": "營收統計",
+    "adminNavDownloads": "下載統計",
+    "adminNavMonitorPanels": "監控中心",
+    "adminNavCustomerService": "線上客服",
+    "adminNavTicket": "工單管理",
+    "adminNavTicketReply": "工單回覆",
+    "adminNavPrivateLetters": "私訊管理",
+    "adminNavCircles": "社群管理",
+    "adminNavCirclesDynamics": "社群動態",
+    "adminNavNewsCategories": "資訊分類",
+    "adminNavResourcesTags": "資源標籤",
+    "adminNavResourcesProducts": "產品管理",
+    "adminNavMenuPermission": "選單權限",
+    "adminNavBackendHealth": "健康檢查"
   },
   "news": {
     "allCategories": "全部分類",
@@ -23262,7 +23377,14 @@
       "unknown": "未知"
     },
     "title": "編排中樞",
-    "unavailable": "編排中樞不可用"
+    "unavailable": "編排中樞不可用",
+    "relativeTime": {
+      "justNow": "剛剛",
+      "secondsAgo": "{n}秒前",
+      "minutesAgo": "{n}分鐘前",
+      "hoursAgo": "{n}小時前",
+      "daysAgo": "{n}天前"
+    }
   },
   "orders": {
     "amount": "金額",
@@ -24990,7 +25112,7 @@
     "billingPageInfo": "第 {page}/{totalPages} 頁",
     "billingPrev": "上一頁",
     "billingStatus": "狀態",
-    "billingTitle": "賬單管理",
+    "billingTitle": "帳單與發票",
     "billingTotal": "共 {count} 條",
     "cacheCleanButton": "清理緩存",
     "cacheCleanDesc": "清理 WebView2 緩存以釋放磁盤空間(清理後建議重啟應用)",
@@ -25606,7 +25728,8 @@
     "dataExportLoginRequired": "請先登入後匯出個人資料",
     "billing": {
       "loginRequired": "登入後查看計費規則、用量與發票記錄"
-    }
+    },
+    "operationFailedRetry": "操作失敗，請稍後重試"
   },
   "shareContentPage": {
     "aiGenerated": "智匯 AI 生成",
@@ -37181,7 +37304,8 @@
     "fieldRobotMode": "機器人接收模式（STREAM/HTTP）",
     "sourceTenant": "本租戶獨立應用",
     "sourcePlatformEnv": "平臺環境憑證（僅預設租戶）",
-    "sourceNone": "未設定"
+    "sourceNone": "未設定",
+    "entryDesc": "飛書/釘釘/企業微信/微信自建應用依租戶隔離，終端成員掃碼接入"
   },
   "registryPage": {
     "all": "全部",
@@ -39308,5 +39432,13 @@
     "sources": "{count} 家來源",
     "participants": "{count} 人參與",
     "viewOriginal": "查看原文"
+  },
+  "workspaceError": {
+    "title": "這個頁面暫時沒有正常顯示",
+    "hint": "頁面內容遇到了異常，側欄、頂欄和 AI 助手不受影響。可以重試或重新整理頁面，也可以把問題交給 AI 助手排查。",
+    "retry": "重試",
+    "refresh": "重新整理頁面",
+    "askAi": "讓 AI 排查",
+    "aiHandedOff": "已轉交 AI 排查"
   }
 }

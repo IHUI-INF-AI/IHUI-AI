@@ -323,6 +323,7 @@ import {
   Input,
   KeyboardAware,
   log,
+  OptionChip,
   Tappable,
   openExternal,
   ShareGlyph,
@@ -557,9 +558,18 @@ function QuestionDock(props: {
               {sub.options.map((opt) => {
                 const checked = draft.selectedIds.includes(opt.id)
                 return (
-                  <Tappable
+                  <OptionChip
                     key={opt.id}
                     disabled={disabled}
+                    selected={checked}
+                    role="button"
+                    variant="outline"
+                    palette={{
+                      activeBg: tokens.surface.muted,
+                      activeBorder: tokens.line.selected,
+                      inactiveBg: 'transparent',
+                      inactiveBorder: tokens.line.container,
+                    }}
                     onPress={() =>
                       onChangeDraft(sub.id, (prev) => ({
                         ...prev,
@@ -570,24 +580,25 @@ function QuestionDock(props: {
                         ),
                       }))
                     }
-                    style={[styles.questionOption, checked && styles.questionOptionOn]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: checked, disabled }}
-                  >
-                    <View style={styles.questionOptionRow}>
-                      <Text style={styles.questionOptionText}>{opt.label}</Text>
-                      {recommendedId === opt.id ? (
-                        <View style={styles.questionBadge}>
-                          <Text style={styles.questionBadgeText}>
-                            {t('chat.question.recommended')}
-                          </Text>
+                    style={styles.questionOption}
+                    label={
+                      <View style={styles.questionOptionBody}>
+                        <View style={styles.questionOptionRow}>
+                          <Text style={styles.questionOptionText}>{opt.label}</Text>
+                          {recommendedId === opt.id ? (
+                            <View style={styles.questionBadge}>
+                              <Text style={styles.questionBadgeText}>
+                                {t('chat.question.recommended')}
+                              </Text>
+                            </View>
+                          ) : null}
                         </View>
-                      ) : null}
-                    </View>
-                    {opt.description ? (
-                      <Text style={styles.questionOptionDesc}>{opt.description}</Text>
-                    ) : null}
-                  </Tappable>
+                        {opt.description ? (
+                          <Text style={styles.questionOptionDesc}>{opt.description}</Text>
+                        ) : null}
+                      </View>
+                    }
+                  />
                 )
               })}
               {sub.options.length > 1 ? (
@@ -4913,13 +4924,10 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
   },
   questionOption: {
+    alignSelf: 'stretch',
     paddingVertical: rnSpacing.xs,
-    paddingHorizontal: rnSpacing.xs,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.container,
   },
-  questionOptionOn: { borderColor: tokens.line.selected, backgroundColor: tokens.surface.muted },
+  questionOptionBody: { flex: 1 },
   questionActions: { flexDirection: 'row', gap: rnSpacing.xs, marginTop: rnSpacing['2xs'] },
   questionSubmitText: {
     color: tokens.brand.ctaForeground,

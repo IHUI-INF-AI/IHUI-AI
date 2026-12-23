@@ -62,6 +62,7 @@ export function ContextReferencePanel({
 }: ContextReferencePanelProps) {
   const t = useTranslations('chat')
   const td = useTranslations('docs.projectFiles')
+  const ta = useTranslations('a11y')
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set())
 
   return (
@@ -140,7 +141,7 @@ export function ContextReferencePanel({
                           size="icon-3xs"
                           className="shrink-0 text-destructive hover:text-destructive/80"
                           onClick={() => onRetry(ref.id)}
-                          aria-label={t('attachRetry', { defaultValue: '重试上传' })}
+                          aria-label={t('attachRetry')}
                           variant="icon-muted"
                         >
                           <RotateCw />
@@ -150,16 +151,12 @@ export function ContextReferencePanel({
                   )}
                   {ref.uploadState === 'terminal' && (
                     <Tooltip
-                      content={t('attachRetryExhausted', {
-                        defaultValue: '重试次数已达上限,请删除后重新添加',
-                      })}
+                      content={t('attachRetryExhausted')}
                     >
                       <span className="shrink-0">
                         <TriangleAlert
                           className="h-3.5 w-3.5 text-destructive/60"
-                          aria-label={t('attachRetryExhausted', {
-                            defaultValue: '重试次数已达上限',
-                          })}
+                          aria-label={t('attachRetryExhausted')}
                         />
                       </span>
                     </Tooltip>
@@ -205,7 +202,7 @@ export function ContextReferencePanel({
                   {onRemove && (
                     <Button
                       size="icon-3xs"
-                      aria-label="关闭"
+                      aria-label={ta('close')}
                       className="shrink-0 text-muted-foreground hover:text-destructive"
                       onClick={() => onRemove(ref.id)}
                       variant="icon-muted"

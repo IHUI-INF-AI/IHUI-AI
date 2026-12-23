@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { rnSpacingFor, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, cardSurface, openExternal, Tappable } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, Button, cardSurface, openExternal, Tappable } from '@ihui/ui-native'
 import type { NewsArticleItem, NewsStoryContextView, TFunction } from '@ihui/types'
 import { newsTopicLabel } from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -50,14 +50,16 @@ export function NewsArticleInsightPanel({
           </View>
         ) : null}
         {article.sourceUrl ? (
-          <Tappable
+          <Button
+            variant="tertiary"
+            size="mini"
+            style={styles.originLink}
             onPress={() => {
               if (article.sourceUrl) void openExternal(article.sourceUrl)
             }}
-            style={styles.originLink}
           >
             <Text style={styles.originLinkText}>{t('newsDesk.readOriginal')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
       </View>
       {article.recommendReason ? (
@@ -119,14 +121,15 @@ export function NewsStoryTracePanel({
             </Text>
           </Tappable>
           {item.sourceUrl ? (
-            <Tappable
+            <Button
+              variant="tertiary"
+              size="mini"
               onPress={() => {
                 if (item.sourceUrl) void openExternal(item.sourceUrl)
               }}
-              style={styles.coverageLink}
             >
               <Text style={styles.originLinkText}>{t('newsDesk.readOriginal')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       ))}
@@ -166,10 +169,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     originLink: {
       marginLeft: 'auto',
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.muted,
     },
     originLinkText: {
       fontSize: rnType.caption.size,
@@ -250,10 +249,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
-    },
-    coverageLink: {
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
     },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }

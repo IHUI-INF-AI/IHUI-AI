@@ -296,9 +296,10 @@ __all__ = [
 
 
 # ---------------------------------------------------------------------------
-# 计划复核（2026-12-23 立）：BFCL v4 对照中，对 125 条调用数量/并行匹配/漏可选参数
-# 失分题复核修复 49 条；对 80 条 irrelevance 误调以空 calls 清空修复 15 条。默认 OFF，
-# 只有显式开启才多一次独立模型请求；异常/超时/不可解析一律保持原调用（fail-open）。
+# 计划复核（2026-12-23 立）：生产版只复核模型已发出的 calls（空 calls 直接跳过）。
+# 实测 83 条有调用失分题修复 15 条、100 条正常样本回退 1 条；v1 实验的 49/125
+# 中 32 条来自对零调用题补调用，40 条正常零调用回答误加 2 条，故不开放空 calls。
+# 默认 OFF，只有显式开启才多一次独立模型请求；异常/超时/不可解析一律 fail-open。
 # ---------------------------------------------------------------------------
 
 PlanReviewDecision = Literal["KEEP", "REVISE", "SKIPPED", "ERROR"]
@@ -448,14 +449,19 @@ async def review_tool_plan(
     enabled: bool | None = None,
     timeout_s: float | None = None,
     max_tools: int | None = None,
+    allow_empty: bool = False,
 ) -> PlanReviewResult:
-    """对已提出的整批 tool calls 做一次完整计划复核；只读、异常 fail-open。"""
+    """对整批 tool calls 做一次完整计划复核；只读、异常 fail-open。
+
+    常规路径 `allow_empty=False` 对空 calls 直接跳过；只有证据补步后仍零调用的
+    任务型目标才显式传 `allow_empty=True`，复用同一提示词与解析器补出调用。
+    """
     started = time.monotonic()
 
     def _latency() -> float:
         return round((time.monotonic() - started) * 1000.0, 3)
 
-    if not calls:
+    if not calls and not allow_empty:
         return PlanReviewResult(False, "SKIPPED", reason="no_calls")
     if enabled is None:
         enabled = is_tool_plan_review_enabled()

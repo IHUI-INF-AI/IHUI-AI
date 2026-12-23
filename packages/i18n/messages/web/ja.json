@@ -10043,7 +10043,9 @@
         "phaseLabel": "フェーズ",
         "roundLabel": "ラウンド",
         "toolLabel": "ツール"
-      }
+      },
+      "progressEmpty": "実行状況はまだありません。Agent を実行するとここに表示されます",
+      "finalReply": "最終回答"
     },
     "permissionConfirm": {
       "allow": "許可",
@@ -14532,7 +14534,8 @@
     "contextLimitLabel": "コンテキストウィンドウ",
     "contextLimitAuto": "自動",
     "contextLimitUnsupported": "このモデルはコンテキストウィンドウを宣言していないため、段階を選択できません。",
-    "contextLimitOutside": "前回選択した段階がこのモデルの上限を超えているため、自動に戻しました。"
+    "contextLimitOutside": "前回選択した段階がこのモデルの上限を超えているため、自動に戻しました。",
+    "inlineHtmlPreviewTitle": "インライン HTML プレビュー"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
@@ -15466,7 +15469,18 @@
     "noResults": "結果が見つかりません",
     "copyCode": "コードをコピー",
     "copied": "コピーしました",
-    "copy": "コピー"
+    "copy": "コピー",
+    "backToTop": "トップへ戻る",
+    "pageLoading": "ページを読み込み中",
+    "indexAll": "サイト索引",
+    "indexCompany": "会社能力ライブラリ",
+    "indexSwitchAria": "ページ索引の切り替え",
+    "searchAllCount": "すべて {count} 件",
+    "searchEmptyHint": "キーワードを入力して Enter で検索",
+    "searchNoMatch": "「{query}」が見つかりません · Enter でそのまま検索",
+    "searchPanelHintNav": "↑↓ 選択 · Enter 検索 · Esc 閉じる",
+    "searchPanelHintSubmit": "Enter 検索 · Esc 閉じる",
+    "searchPopular": "人気の検索"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -17249,7 +17263,9 @@
       "searchHistory": "検索履歴",
       "subtitle": "個人データの管理：エクスポート・転送・消去",
       "title": "データ権利",
-      "userInfo": "プロフィール"
+      "userInfo": "プロフィール",
+      "exportFailed": "データのエクスポートに失敗しました",
+      "portabilityFailed": "データポータビリティのリクエストに失敗しました"
     },
     "groups": {
       "title": "マイグループ",
@@ -19577,7 +19593,10 @@
       "terminal": "ターミナル",
       "unpin": "ピン留め解除",
       "pin": "ウィンドウを最前面に固定",
-      "commandPalette": "すべての機能を検索"
+      "commandPalette": "すべての機能を検索",
+      "shortcutNavigate": "↑↓←→ 移動",
+      "shortcutConfirm": "↵ 確定",
+      "shortcutClose": "Esc 閉じる"
     },
     "viewSwitcher": {
       "groupSettings": "設定",
@@ -19712,7 +19731,8 @@
     "reject": "破棄",
     "accept": "適用",
     "hintSubmit": "送信",
-    "hintCancel": "キャンセル"
+    "hintCancel": "キャンセル",
+    "dialogAriaLabel": "インライン編集"
   },
   "inquiry": {
     "errors": {
@@ -22297,7 +22317,7 @@
     "adminBackupJobs": "バックアップ",
     "developerErrorCodes": "API エラーコード",
     "developerBenefits": "API 特典",
-    "invoices": "請求書管理",
+    "invoices": "請求と請求書",
     "purchase": "API 購入",
     "availableChannels": "利用可能なチャネル",
     "agentTeams": "エージェントチーム",
@@ -22808,7 +22828,102 @@
     "healthGroup": "AI ヘルス",
     "marketNavAria": "マーケットナビゲーション",
     "asksNav": "Q&A",
-    "circlesNav": "サークル"
+    "circlesNav": "サークル",
+    "adminNavSystemOperationLogs": "操作ログ",
+    "adminNavSystemLoginLogs": "ログインログ",
+    "adminNavOnlineUsers": "オンラインユーザー",
+    "adminNavAnnouncements": "お知らせ管理",
+    "adminNavAgreements": "規約管理",
+    "adminNavConfigs": "システム設定",
+    "adminNavTheme": "テーマ外観",
+    "adminNavMenu": "メニュー管理",
+    "adminNavI18nDashboard": "多言語ダッシュボード",
+    "adminNavI18nDashboardCompare": "多言語比較",
+    "adminNavOssConfig": "オブジェクトストレージ設定",
+    "adminNavOss": "ストレージ管理",
+    "adminNavSchedule": "定期タスク",
+    "adminNavToolGen": "コードジェネレーター",
+    "adminNavSiteMap": "サイトページ一覧",
+    "adminNavArticles": "記事管理",
+    "adminNavComments": "コメント管理",
+    "adminNavCommentLogs": "コメントログ",
+    "adminNavVideoLogs": "動画ログ",
+    "adminNavAsks": "質問管理",
+    "adminNavEduCourse": "コース管理",
+    "adminNavEduExam": "試験問題審査",
+    "adminNavEduExamQuestions": "問題バンク管理",
+    "adminNavLiveCategories": "ライブ審査",
+    "adminNavSensitiveWord": "センシティブワード",
+    "adminNavFeedbacks": "ユーザーフィードバック",
+    "adminNavGenAppsReports": "広場通報",
+    "adminNavDemandAudit": "要望審査",
+    "adminNavShopWithdrawals": "出金管理",
+    "adminNavFiatAccount": "法定通貨口座",
+    "adminNavInvoicesApplications": "請求書申請",
+    "adminNavInvoicesTitles": "請求書宛先管理",
+    "adminNavTax": "税務管理",
+    "adminNavExchangeRates": "為替レート管理",
+    "adminNavUserMargin": "ユーザー粗利",
+    "adminNavFinanceAccounting": "会計帳簿",
+    "adminNavHrAttendance": "人事勤怠",
+    "adminNavHrApproval": "休暇申請",
+    "adminNavHrData": "人事データセンター",
+    "adminNavHrLifecycle": "従業員ライフサイクル",
+    "adminNavSocialInsurance": "社会保険",
+    "adminNavPost": "職種管理",
+    "adminNavAgentsCategories": "エージェント分類",
+    "adminNavAgentRules": "エージェントルール",
+    "adminNavAgentsExamine": "エージェント審査",
+    "adminNavAiModels": "大規模モデル設定",
+    "adminNavAiSkills": "スキル管理",
+    "adminNavAiMetrics": "AI 指標",
+    "adminNavAiFeed": "AI ニュース収集",
+    "adminNavAiWorldSites": "AI 世界サイト",
+    "adminNavRelayAccountPool": "アカウントプール",
+    "adminNavRelayAuthSessions": "認可セッション",
+    "adminNavRelayTasks": "プールタスクセンター",
+    "adminNavChannelQuota": "チャネル割り当て",
+    "adminNavTopupConfig": "チャージ設定",
+    "adminNavWechatHub": "WeChatハブ",
+    "adminNavGenUi": "生成 UI 管理コンソール",
+    "adminNavLottery": "抽選イベント",
+    "adminNavCarousel": "カルーセル管理",
+    "adminNavSigninRule": "チェックインルール",
+    "adminNavDistribution": "ディストリビューションセンター",
+    "adminNavMemberGroups": "会員グループ",
+    "adminNavPointsMall": "ポイントモール",
+    "adminNavPromotionRule": "キャンペーンルール",
+    "adminNavSearchHotWords": "検索キーワード",
+    "adminNavVipEnterpriseLeads": "VIP企業リード",
+    "adminNavVipFunnel": "VIPファネル",
+    "adminNavMonetization": "収益化設定",
+    "adminNavLiveLecturers": "講師管理",
+    "adminNavEdu": "教育センター",
+    "adminNavEduLearn": "学習マップ",
+    "adminNavEduCertificate": "証明書管理",
+    "adminNavEduAnswerOnline": "オンライン解答",
+    "adminNavEduExamCategories": "試験分類",
+    "adminNavEduExamRecords": "解答履歴",
+    "adminNavEduClassSchedule": "時間割作成",
+    "adminNavEduStudent": "受講生管理",
+    "adminNavEduFinance": "教育財務",
+    "adminNavBiDashboard": "分析センター",
+    "adminNavBehaviorAnalytics": "行動分析",
+    "adminNavUserStat": "ユーザー統計",
+    "adminNavRevenueStat": "売上統計",
+    "adminNavDownloads": "ダウンロード統計",
+    "adminNavMonitorPanels": "監視センター",
+    "adminNavCustomerService": "オンラインサポート",
+    "adminNavTicket": "チケット管理",
+    "adminNavTicketReply": "チケット返信",
+    "adminNavPrivateLetters": "ダイレクトメッセージ管理",
+    "adminNavCircles": "コミュニティ管理",
+    "adminNavCirclesDynamics": "コミュニティ投稿",
+    "adminNavNewsCategories": "ニュース分類",
+    "adminNavResourcesTags": "リソースタグ",
+    "adminNavResourcesProducts": "商品管理",
+    "adminNavMenuPermission": "メニュー権限",
+    "adminNavBackendHealth": "ヘルスチェック"
   },
   "news": {
     "allCategories": "All categories",
@@ -23071,7 +23186,14 @@
       "unknown": "不明"
     },
     "title": "オーケストレーションハブ",
-    "unavailable": "オーケストレーションハブ利用不可"
+    "unavailable": "オーケストレーションハブ利用不可",
+    "relativeTime": {
+      "justNow": "たった今",
+      "secondsAgo": "{n}秒前",
+      "minutesAgo": "{n}分前",
+      "hoursAgo": "{n}時間前",
+      "daysAgo": "{n}日前"
+    }
   },
   "orders": {
     "amount": "金額",
@@ -24799,7 +24921,7 @@
     "billingPageInfo": "{page}/{totalPages} ページ",
     "billingPrev": "前へ",
     "billingStatus": "ステータス",
-    "billingTitle": "請求管理",
+    "billingTitle": "請求と請求書",
     "billingTotal": "全 {count} 件",
     "cacheCleanButton": "キャッシュをクリア",
     "cacheCleanDesc": "WebView2 キャッシュをクリアしてディスク容量を解放(クリア後アプリの再起動を推奨)",
@@ -25415,7 +25537,8 @@
     "dataExportLoginRequired": "個人データをエクスポートするにはログインしてください",
     "billing": {
       "loginRequired": "ログインすると料金ルール、利用量、請求書を確認できます"
-    }
+    },
+    "operationFailedRetry": "操作に失敗しました。後でもう一度お試しください。"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 生成",
@@ -37419,7 +37542,8 @@
     "fieldRobotMode": "ロボット受信モード(STREAM/HTTP)",
     "sourceTenant": "このテナントの独自のアプリケーション",
     "sourcePlatformEnv": "プラットフォーム環境の認証情報 (デフォルトのテナントのみ)",
-    "sourceNone": "未設定"
+    "sourceNone": "未設定",
+    "entryDesc": "Feishu、DingTalk、WeCom、WeChat の自社アプリをテナントごとに分離し、メンバーは QR コードで参加します。"
   },
   "registryPage": {
     "all": "全て",
@@ -39297,5 +39421,13 @@
     "sources": "{count} 社の情報源",
     "participants": "{count} 人が参加",
     "viewOriginal": "原文を見る"
+  },
+  "workspaceError": {
+    "title": "このページは現在正しく表示されていません",
+    "hint": "ページの内容で問題が発生しました。サイドバー、トップバー、AI アシスタントは引き続き利用できます。再試行またはページを更新するか、AI アシスタントに問題の調査を依頼できます。",
+    "retry": "再試行",
+    "refresh": "ページを更新",
+    "askAi": "AI に調査を依頼",
+    "aiHandedOff": "AI に引き継ぎ済み"
   }
 }

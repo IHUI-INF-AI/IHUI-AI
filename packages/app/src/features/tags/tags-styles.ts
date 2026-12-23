@@ -113,14 +113,6 @@ export function createTagsStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
     },
     popularRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-    popularChip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.chip,
-    },
     popularChipText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

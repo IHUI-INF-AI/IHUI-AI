@@ -103,7 +103,7 @@ const flightLiveCache = new Map()
 const FLIGHT_I18N_PREFIX = '/__edge/i18n/'
 const FLIGHT_I18N_RE = /^i18n-[0-9a-f]{12}\.js$/
 const flightI18nAssetCache = new Map()
-const FLIGHT_I18N_CACHE_MAX_ENTRIES = 320
+const FLIGHT_I18N_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_I18N_CACHE_MAX_ENTRIES || 12000)
 const FLIGHT_I18N_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_I18N_BR_QUALITY || 6)
 const FLIGHT_I18N_MIN_SPLIT_OVERLAP = 30
 let flightI18nCoreKeys = null
@@ -1229,47 +1229,326 @@ function hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, cb) {
   })()
 }
 
+function registerWorkerPrehydratedAssets(msg) {
+  if (!msg) return
+  if (msg.flightName && msg.flightRaw) {
+    const name = String(msg.flightName)
+    if (name && !flightLiveCache.has(name)) {
+      const raw = Buffer.from(msg.flightRaw.buffer, msg.flightRaw.byteOffset, msg.flightRaw.byteLength)
+      flightLiveCache.set(name, { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() })
+      pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
+    }
+  }
+  for (const item of Array.isArray(msg.i18nAssets) ? msg.i18nAssets : []) {
+    if (!item || !item.name || !item.raw) continue
+    const name = String(item.name)
+    if (!FLIGHT_I18N_RE.test(name) || flightI18nAssetCache.has(name)) continue
+    const raw = Buffer.from(item.raw.buffer, item.raw.byteOffset, item.raw.byteLength)
+    const entry = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
+    flightI18nAssetCache.set(name, entry)
+    ensureFlightI18nEncoding(entry, 'br').catch(() => {})
+  }
+}
+
+function deriveAutoCnyHtmlFromExplicitCny(htmlText) {
+  return String(htmlText || '')
+    .replaceAll('data-currency="CNY"', 'data-currency="auto"')
+    .replaceAll('\\"data-currency\\":\\"CNY\\"', '\\"data-currency\\":\\"auto\\"')
+    .replaceAll('\\"initialCurrency\\":\\"CNY\\"', '\\"initialCurrency\\":\\"auto\\"')
+}
+
+function fetchPrehydrateDynamicHtmlRaw(route, lang, cookie) {
+  return new Promise((resolve, reject) => {
+    const headers = {
+      host: HOST,
+      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'accept-language': lang || 'zh-CN',
+      'accept-encoding': 'identity',
+      'user-agent': 'ihui-edge-prewarm/1',
+      'x-ihui-edge-prewarm': '1',
+      'x-forwarded-host': HOST,
+      'x-forwarded-proto': 'https',
+    }
+    if (cookie) headers.cookie = cookie
+    const candidates = webUpstreamCandidates()
+    let done = false
+    const finish = (err, value) => {
+      if (done) return
+      done = true
+      if (err) reject(err)
+      else resolve(value)
+    }
+    const attempt = (idx) => {
+      if (done) return
+      if (idx >= candidates.length) { finish(new Error('no dynamic prehydrate upstream')); return }
+      const port = candidates[idx]
+      let moved = false
+      const retryNext = () => {
+        if (moved || done) return false
+        moved = true
+        attempt(idx + 1)
+        return true
+      }
+      let upstream
+      try {
+        upstream = http.request({
+          host: UPSTREAM_HOST,
+          port,
+          method: 'GET',
+          path: route,
+          headers,
+          timeout: WEB_DIRECT_TIMEOUT_MS,
+        }, (up) => {
+          const chunks = []
+          let total = 0
+          let overflow = false
+          up.on('data', (chunk) => {
+            total += chunk.length
+            if (total <= 16 * 1024 * 1024) chunks.push(chunk)
+            else { overflow = true; chunks.length = 0 }
+          })
+          up.on('error', (err) => { if (!retryNext()) finish(err) })
+          up.on('end', () => {
+            if (done) return
+            const status = up.statusCode || 502
+            if (retryableWebStatus(status) && retryNext()) return
+            if (status !== 200 || overflow) {
+              finish(new Error(`dynamic prehydrate upstream status=${status}${overflow ? ' too-large' : ''}`))
+              return
+            }
+            finish(null, { status, headers: responseHeaders(up), body: Buffer.concat(chunks) })
+          })
+        })
+      } catch (err) {
+        if (!retryNext()) finish(err)
+        return
+      }
+      upstream.on('timeout', () => upstream.destroy(new Error('dynamic prehydrate upstream timeout')))
+      upstream.on('error', (err) => { if (!retryNext()) finish(err) })
+      upstream.end()
+    }
+    attempt(0)
+  })
+}
+
 function hydrateStagedDynamicHtmlEntries() {
   if (stagedDynamicHydratePromise) return stagedDynamicHydratePromise
   const adopted = adoptedStagedHtml
-  if (!adopted || !adopted.dynamicEntries || adopted.dynamicEntries.size === 0) return Promise.resolve()
+  if (!adopted) return Promise.resolve()
+  const stagedDynamicEntries = adopted.dynamicEntries || new Map()
+  const knownRoutes = adopted.dynamicRoutes instanceof Set ? adopted.dynamicRoutes : new Set()
+  if (stagedDynamicEntries.size === 0 && knownRoutes.size === 0) return Promise.resolve()
   const revision = adopted.revision
-  const items = []
-  for (const [descriptor, staged] of adopted.dynamicEntries) {
-    const route = String(staged.url || '')
+  const coreRoutes = new Set(APP_SHELL_CORE_ROUTES)
+  const tasks = []
+  const seenDescriptors = new Set()
+  const routeSet = new Set(knownRoutes)
+  for (const [descriptor, staged] of stagedDynamicEntries) {
+    const route = String(staged && staged.url || '')
     if (!route.startsWith('/')) continue
-    const syntheticReq = {
-      method: 'GET',
-      url: route,
-      headers: {
-        host: HOST,
-        accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'accept-language': 'zh-CN,zh;q=0.9',
-        'x-ihui-edge-prewarm': '1',
-      },
-    }
-    if (dynamicStagedDescriptorForReq(syntheticReq) !== descriptor) continue
-    items.push({ descriptor, staged, syntheticReq, route })
+    routeSet.add(route)
+    const bucket = APP_SHELL_PREWARM_BUCKETS.find((b) =>
+      dynamicStagedDescriptor(HOST, route, b.lang, b.cookie || '') === descriptor)
+    if (!bucket) continue
+    seenDescriptors.add(descriptor)
+    const isDefault = !bucket.cookie && String(bucket.lang || '').startsWith('zh-CN')
+    const isCore = coreRoutes.has(route.split('?')[0])
+    tasks.push({
+      descriptor, staged, route, lang: bucket.lang, cookie: bucket.cookie || '',
+      cacheKey: `${revision}\n${descriptor}`,
+      priority: (isDefault ? 0 : 2) + (isCore ? 0 : 1),
+    })
   }
-  let cursor = 0
-  const worker = async () => {
-    while (cursor < items.length) {
-      if (!adoptedStagedHtml || adoptedStagedHtml !== adopted || webBuildRevision(activeWebBuildSignature) !== revision) return
-      await waitForVisitorIdleWindow()
-      const item = items[cursor++]
-      if (!adopted.dynamicEntries.has(item.descriptor)) continue
-      const cacheKey = dynamicHtmlCacheKey(item.syntheticReq)
-      if (!cacheKey) { adopted.dynamicEntries.delete(item.descriptor); continue }
-      if (readDynamicHtmlCache(cacheKey)) { adopted.dynamicEntries.delete(item.descriptor); continue }
-      const bundleKey = resolveBundleRouteKey(item.route.split('?')[0]) || item.route.split('?')[0]
-      await new Promise((resolve) => {
-        hydrateDynamicHtmlTransformed(item.syntheticReq, bundleKey, cacheKey, item.staged, () => resolve())
+  // 旧暂存快照可能只含部分语言/币种桶。按当前桶表补齐缺桶：只回源一次「英文显式 CNY」，
+  // 英文界面+中文浏览器头的自动 CNY 桶由同一份原文精确派生（仅 data-currency/initialCurrency 由显式改 auto）。
+  const missingFetchCache = new Map()
+  for (const route of routeSet) {
+    const isCore = coreRoutes.has(route.split('?')[0])
+    for (const bucket of APP_SHELL_PREWARM_BUCKETS) {
+      const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
+      if (seenDescriptors.has(descriptor)) continue
+      const cacheKey = `${revision}\n${descriptor}`
+      const cached = dynamicHtmlCache.get(cacheKey)
+      if (cached && Number.isFinite(cached.expiresAt) && cached.expiresAt > Date.now() + 1000) continue
+      const isDefault = !bucket.cookie && String(bucket.lang || '').startsWith('zh-CN')
+      const deriveAutoCny = bucket.cookie === 'locale=en' && !String(bucket.lang || '').startsWith('en')
+      const fetchBucket = deriveAutoCny
+        ? { cookie: 'locale=en; ihui-display-currency=CNY', lang: 'en-US,en;q=0.9' }
+        : bucket
+      const fetchDescriptor = dynamicStagedDescriptor(HOST, route, fetchBucket.lang, fetchBucket.cookie || '')
+      tasks.push({
+        descriptor, staged: null, route, lang: bucket.lang, cookie: bucket.cookie || '',
+        cacheKey, priority: (isDefault ? 0 : 2) + (isCore ? 0 : 1),
+        missing: true,
+        fetchDescriptor,
+        fetchLang: fetchBucket.lang,
+        fetchCookie: fetchBucket.cookie || '',
+        deriveAutoCny,
       })
     }
   }
+  if (!tasks.length) return Promise.resolve()
+  tasks.sort((a, b) => a.priority - b.priority)
+  const defaultWorkers = Math.max(2, Math.min(12, (typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length) - 4))
+  const workerRaw = Number(process.env.IHUI_LOCAL_EDGE_HYDRATE_WORKERS || 0)
+  const workerCount = workerRaw > 0 ? Math.floor(workerRaw) : defaultWorkers
+  const startedAt = Date.now()
   const p = (async () => {
-    // 单并发让路：切流后后台水合与真实访客共用主线程，避免两条外壳变换同时占满压缩线程把首访拖到几百毫秒。
-    await Promise.all([worker()])
+    if (workerCount <= 0) return
+    const poolSize = Math.min(workerCount, tasks.length)
+    await new Promise((resolve) => {
+      const workers = []
+      const pending = new Map()
+      let next = 0
+      let completed = 0
+      let ok = 0
+      let fail = 0
+      let settled = false
+      const finish = () => {
+        if (settled) return
+        settled = true
+        for (const w of workers) {
+          try { w.postMessage({ type: 'shutdown' }) } catch {}
+          try { w.terminate().catch(() => {}) } catch {}
+        }
+        resolve()
+      }
+      const stale = () => adoptedStagedHtml !== adopted || webBuildRevision(activeWebBuildSignature) !== revision
+      const missingFetchActive = { count: 0 }
+      const missingFetchWaiters = []
+      const withFetchSlot = async (fn) => {
+        if (missingFetchActive.count >= 4) {
+          await new Promise((resolve) => missingFetchWaiters.push(resolve))
+        }
+        missingFetchActive.count += 1
+        try { return await fn() } finally {
+          missingFetchActive.count -= 1
+          const nextWaiter = missingFetchWaiters.shift()
+          if (nextWaiter) nextWaiter()
+        }
+      }
+      const fetchMissingRawOnce = (task) => {
+        let p = missingFetchCache.get(task.fetchDescriptor)
+        if (!p) {
+          p = withFetchSlot(() => fetchPrehydrateDynamicHtmlRaw(task.route, task.fetchLang, task.fetchCookie))
+            .catch((err) => {
+              missingFetchCache.delete(task.fetchDescriptor)
+              throw err
+            })
+          missingFetchCache.set(task.fetchDescriptor, p)
+        }
+        return p
+      }
+      const feed = async (w) => {
+        if (settled) return
+        if (stale() || next >= tasks.length) {
+          if (next >= tasks.length && pending.size === 0) finish()
+          return
+        }
+        const task = tasks[next]
+        const id = next++
+        pending.set(id, task)
+        try {
+          let status = 200
+          let headers = {}
+          let bodyBuf = null
+          let plain = false
+          let deriveAutoCny = false
+          if (task.staged) {
+            bodyBuf = task.staged.body
+            status = task.staged.status || 200
+            headers = task.staged.headers || {}
+          } else {
+            const fetched = await fetchMissingRawOnce(task)
+            if (settled) return
+            if (stale()) { pending.delete(id); finish(); return }
+            bodyBuf = fetched.body
+            status = fetched.status
+            headers = fetched.headers
+            plain = true
+            deriveAutoCny = Boolean(task.deriveAutoCny)
+          }
+          const bodyCopy = new Uint8Array(bodyBuf)
+          w.postMessage({
+            type: 'task', id, route: task.route, lang: task.lang, cookie: task.cookie,
+            status, headers, body: bodyCopy, plain, deriveAutoCny,
+          }, [bodyCopy.buffer])
+        } catch (err) {
+          if (settled) return
+          pending.delete(id)
+          fail += 1
+          completed += 1
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+            console.log(`${new Date().toISOString()} staged dynamic hydrate prepare failed ${task && task.route}: ${err && err.message}`)
+          }
+          if (completed >= tasks.length) finish()
+          else feed(w)
+          if (completed % 100 === 0) {
+            console.log(`${new Date().toISOString()} hydrated staged dynamic progress ${completed}/${tasks.length} ok=${ok} fail=${fail} ${Date.now() - startedAt}ms`)
+          }
+        }
+      }
+      const manifestOverrideData = {
+        jsBundleManifest: activeJsBundleManifest(),
+        cssBundleManifest: cssBundleManifest,
+        jsBundleCoreChunks: activeJsBundleCoreChunks(),
+      }
+      for (let i = 0; i < poolSize; i += 1) {
+        let w
+        try {
+          w = new Worker(new URL(import.meta.url), {
+            workerData: { ihuiPrehydrateWorker: true, host: HOST, manifestOverrideData },
+          })
+        } catch (err) {
+          fail += Math.max(0, tasks.length - completed)
+          break
+        }
+        workers.push(w)
+        w.on('message', (msg) => {
+          if (settled || !msg) return
+          if (msg.type === 'ready') { feed(w); return }
+          if (msg.type !== 'result') return
+          const task = pending.get(msg.id)
+          pending.delete(msg.id)
+          completed += 1
+          if (msg.error) {
+            fail += 1
+            if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+              console.log(`${new Date().toISOString()} staged dynamic hydrate failed ${task && task.route}: ${msg.error}`)
+            }
+          } else if (msg.skip || !msg.body) {
+            fail += 1
+          } else if (task) {
+            try {
+              registerWorkerPrehydratedAssets(msg)
+              const body = Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength)
+              storeDynamicHtmlCache(task.cacheKey, msg.status, msg.headers, body, msg.compressible, msg.rewrote)
+              adopted.dynamicEntries.delete(task.descriptor)
+              ok += 1
+            } catch (err) {
+              fail += 1
+            }
+          }
+          if (stale()) { finish(); return }
+          if (completed >= tasks.length) finish()
+          else feed(w)
+          if (completed % 100 === 0) {
+            console.log(`${new Date().toISOString()} hydrated staged dynamic progress ${completed}/${tasks.length} ok=${ok} fail=${fail} ${Date.now() - startedAt}ms`)
+          }
+        })
+        w.on('error', (err) => {
+          if (settled) return
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+            console.log(`${new Date().toISOString()} staged dynamic hydrate worker error: ${err && err.message}`)
+          }
+          fail += 1
+          finish()
+        })
+      }
+      if (!workers.length) finish()
+    })
+    const remaining = adoptedStagedHtml === adopted ? adopted.dynamicEntries.size : 0
+    console.log(`${new Date().toISOString()} hydrated staged dynamic app-shell ok=${ok}/${tasks.length} remaining=${remaining} ${Date.now() - startedAt}ms workers=${poolSize}`)
   })().catch(() => {}).finally(() => {
     if (stagedDynamicHydratePromise === p) stagedDynamicHydratePromise = null
   })
@@ -2945,8 +3224,19 @@ function syncActiveWebBuild(force = false) {
   // 把原本 50 秒的切流冷窗压到接近 0；备色预热没跑到/失败的页面仍走常规回源。
   const nextRevision = webBuildRevision(next)
   const stagedForNext = stagedInactiveHtmlByRevision.get(nextRevision)
+  const dynamicRoutesForNext = new Set()
+  if (stagedForNext) {
+    for (const d of (stagedForNext.dynamicEntries || new Map()).keys()) {
+      const route = String(d).split('\n')[1] || ''
+      if (route.startsWith('/')) dynamicRoutesForNext.add(route)
+    }
+    for (const d of (stagedForNext.preparedDynamic || new Map()).keys()) {
+      const route = String(d).split('\n')[1] || ''
+      if (route.startsWith('/')) dynamicRoutesForNext.add(route)
+    }
+  }
   adoptedStagedHtml = stagedForNext
-    ? { revision: nextRevision, entries: stagedForNext.entries, dynamicEntries: stagedForNext.dynamicEntries || new Map() }
+    ? { revision: nextRevision, entries: stagedForNext.entries, dynamicEntries: stagedForNext.dynamicEntries || new Map(), dynamicRoutes: dynamicRoutesForNext }
     : null
   stagedDynamicHydratePromise = null
   let adoptedPreparedPublic = 0
@@ -2980,7 +3270,7 @@ function syncActiveWebBuild(force = false) {
   for (const rev of [...stagedInactiveHtmlByRevision.keys()]) stagedInactiveHtmlByRevision.delete(rev)
   if (adoptedStagedHtml) {
     console.log(`${new Date().toISOString()} adopted staged inactive HTML ${adoptedStagedHtml.entries.size} public + ${adoptedStagedHtml.dynamicEntries.size} app-shell routes for ${next} (prehydrated ${adoptedPreparedPublic} public + ${adoptedPreparedDynamic} app-shell)`)
-    if (adoptedStagedHtml.dynamicEntries.size) {
+    if (adoptedStagedHtml.dynamicEntries.size || (adoptedStagedHtml.dynamicRoutes && adoptedStagedHtml.dynamicRoutes.size)) {
       setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 5).unref?.()
     }
   }
@@ -4031,6 +4321,23 @@ function deriveCurrencyTargetForBase(key) {
   return { key: `${prefix}${locale}|${target}|zh|${hostTag || HOST.toLowerCase()}`, target }
 }
 
+// 显式币种桶按需派生：从同一路径/locale 的 auto 基桶出发，回落映射与 deriveCurrencyTargetForBase 严格互逆。
+function explicitCurrencyBaseKey(key) {
+  let prefix
+  if (isHomeCacheKey(key)) prefix = HOME_CACHE_PREFIX
+  else if (isLoginCacheKey(key)) prefix = LOGIN_CACHE_PREFIX
+  else {
+    const publicEntry = publicPageRouteOfKey(key)
+    if (!publicEntry) return null
+    prefix = `${PUBLIC_PAGE_CACHE_PREFIX}${publicEntry.path}|`
+  }
+  const [locale, currency, lang, hostTag] = variantSuffixOfKey(key).split('|')
+  if (currency !== 'CNY' && currency !== 'USD') return null
+  // 显式币种桶不按 Accept-Language 分语言（固定 lang=zh），只能从同币种对应的 auto 浏览器语言基桶派生。
+  const baseLang = currency === 'USD' ? 'en' : 'zh'
+  return { key: `${prefix}${locale}|auto|${baseLang}|${hostTag || HOST.toLowerCase()}`, target: currency }
+}
+
 function countOccurrences(haystack, needle) {
   if (!needle) return 0
   let count = 0
@@ -4182,7 +4489,7 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
   // 压缩让出事件循环期间可能已经切流并清空缓存：旧构建结果绝不写回。
   if (entryEpoch !== loginCacheEpoch) return
   activateLoginEntry(key, entry)
-  const derived = opts.lowPriority ? null : deriveCurrencyTargetForBase(key)
+  const derived = opts.lowPriority && !opts.deriveCurrency ? null : deriveCurrencyTargetForBase(key)
   if (derived) {
     restoreFlightAssetRef(entry)
     const derivedRaw = await runTransformStage(() => deriveCurrencyHtml(entry.raw, derived.target), Boolean(opts.lowPriority))
@@ -4196,6 +4503,58 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
         .catch(() => {})
     }
   }
+}
+
+let derivedCurrencyBackfillPromise = null
+// 快照恢复的 auto 币种条目不会经过 storeLoginEntry，需主动用同一套 deriveCurrencyHtml 补齐显式币种桶；
+// 核心工作页与顶部页优先，全部走既有预热并发闸，真实访客访问时自动让路。
+function backfillDerivedCurrencyEntriesFromCache() {
+  if (derivedCurrencyBackfillPromise) return derivedCurrencyBackfillPromise
+  const epoch = prewarmEpoch
+  const priorityRoutes = new Set([...APP_SHELL_CORE_ROUTES, ...PREWARM_TOP_ROUTES, '/', '/login'])
+  const plans = []
+  const plannedTargets = new Set()
+  for (const [key, entry] of loginCache) {
+    if (!entry || !Buffer.isBuffer(entry.raw)) continue
+    const derived = deriveCurrencyTargetForBase(key)
+    if (!derived || loginCache.has(derived.key) || plannedTargets.has(derived.key)) continue
+    plannedTargets.add(derived.key)
+    const publicEntry = publicPageRouteOfKey(key)
+    const route = publicEntry ? publicEntry.path : key.startsWith(HOME_CACHE_PREFIX) ? '/' : '/login'
+    plans.push({ key, entry, derived, priority: route === '/apps' ? 0 : priorityRoutes.has(route) ? 1 : 2 })
+  }
+  // 不再给语言/币种桶设上限：所有公开页的显式币种桶都在后台全量预铺，避免长尾首访现场整页派生占主线程。
+  plans.sort((a, b) => a.priority - b.priority)
+  if (!plans.length) return Promise.resolve()
+  const startedAt = Date.now()
+  let cursor = 0
+  let derivedCount = 0
+  const worker = async () => {
+    while (cursor < plans.length && epoch === prewarmEpoch) {
+      const plan = plans[cursor++]
+      if (loginCache.has(plan.derived.key)) continue
+      await runPrewarmPageJob(async () => {
+        if (loginCache.has(plan.derived.key)) return
+        restoreFlightAssetRef(plan.entry)
+        const derivedRaw = await runTransformStage(() => deriveCurrencyHtml(plan.entry.raw, plan.derived.target), true)
+        if (!derivedRaw) return
+        const derivedHeaders = { ...plan.entry.headers }
+        retargetFlightLinkHeader(derivedHeaders, derivedRaw)
+        delete derivedHeaders['content-length']
+        delete derivedHeaders['date']
+        delete derivedHeaders['etag']
+        await storeLoginEntry(plan.derived.key, { status: plan.entry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() }, loginCacheEpoch, { lowPriority: true })
+        derivedCount += 1
+      }, epoch).catch(() => {})
+    }
+  }
+  const p = Promise.all([worker(), worker()]).then(() => {
+    if (epoch === prewarmEpoch) console.log(`${new Date().toISOString()} backfilled derived currency entries ${derivedCount}/${plans.length} ${Date.now() - startedAt}ms`)
+  }).catch(() => {}).finally(() => {
+    if (derivedCurrencyBackfillPromise === p) derivedCurrencyBackfillPromise = null
+  })
+  derivedCurrencyBackfillPromise = p
+  return p
 }
 
 function loginFetchHeaders(req) {
@@ -4926,6 +5285,37 @@ function serveLogin(req, res, key, started) {
     refreshLogin(key, prewarmHeadersForKey(key)).catch(() => {})
     return
   }
+  // 显式币种桶缺失但同路径的 auto 基桶在内存中：直接按现有 deriveCurrencyHtml 派生并压缩落缓存，
+  // 首访不再回源 SSR（实测冷回源 1.3 秒），其余长尾显式币种页也走这条按需路径。
+  const derivedBase = explicitCurrencyBaseKey(key)
+  const derivedBaseEntry = derivedBase ? loginCache.get(derivedBase.key) : null
+  if (derivedBase && derivedBaseEntry && Buffer.isBuffer(derivedBaseEntry.raw) && (derivedBaseEntry.staleUntil || 0) > now) {
+    ;(async () => {
+      try {
+        restoreFlightAssetRef(derivedBaseEntry)
+        const derivedRaw = deriveCurrencyHtml(derivedBaseEntry.raw, derivedBase.target)
+        if (derivedRaw) {
+          const derivedHeaders = { ...derivedBaseEntry.headers }
+          retargetFlightLinkHeader(derivedHeaders, derivedRaw)
+          delete derivedHeaders['content-length']
+          delete derivedHeaders['date']
+          delete derivedHeaders['etag']
+          await storeLoginEntry(key, { status: derivedBaseEntry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() }, loginCacheEpoch, { lowPriority: true })
+          const derivedEntry = loginCache.get(key)
+          if (derivedEntry) {
+            sendLoginEntry(req, res, derivedEntry, 'DERIVED-HIT', started)
+            return
+          }
+        }
+      } catch {}
+      serveLoginMissFromUpstream(req, res, key, started)
+    })()
+    return
+  }
+  serveLoginMissFromUpstream(req, res, key, started)
+}
+
+function serveLoginMissFromUpstream(req, res, key, started) {
   // 冷桶（如首次访问的外语/外币）回源可能要等数秒：直接按请求路由/语言发本路由精确的 JS/CSS/字体 103，
   // 不再借用同路由其他 locale 的缓存头（它们的字体子集与 flight 哈希不同，预载错误资源会白下并发且漏掉正确资源）。
   // 内部预热请求不是访客流量，不能反过来触发访客空闲闸把预热自己卡成每轮 600ms。
@@ -5149,13 +5539,14 @@ function prewarmPublicPages() {
   }
   // 常驻缓存内已有可用副本时不再每轮全量重渲染：清空后的首轮补齐全部缺失项，
   // 之后每轮只刷新核心入口 + 最老的 64 个陈旧项，其余过期页由访客访问时先秒回旧壳再后台刷新。
-  const priorityRoutes = new Set([...PREWARM_TOP_ROUTES, '/', '/login', '/news', '/vip', '/all', '/download/desktop'])
+  const priorityRoutes = new Set([...PREWARM_TOP_ROUTES, '/', '/login', '/news', '/vip', '/all', '/download/desktop', ...APP_SHELL_CORE_ROUTES])
   const isPriorityKey = (key) => {
     const publicEntry = publicPageRouteOfKey(key)
     const route = publicEntry ? publicEntry.path : requestPathForKey(key)
     return priorityRoutes.has(route) || route.startsWith('/download/')
   }
-  const selectedKeys = []
+  const prioritySelected = []
+  const normalSelected = []
   const staleCandidates = []
   let addedKeys = 0
   for (const key of allKeys) {
@@ -5165,9 +5556,12 @@ function prewarmPublicPages() {
     const priorityFresh = existing && existing.expiresAt > now + Math.floor(PUBLIC_CACHE_TTL_MS * 0.5)
     if (!alive || (isPriorityKey(key) && !priorityFresh)) {
       if (!alive) addedKeys += 1
-      selectedKeys.push(key)
+      if (isPriorityKey(key)) prioritySelected.push(key)
+      else normalSelected.push(key)
     } else if (existing.expiresAt <= now) staleCandidates.push({ key, expiresAt: existing.expiresAt })
   }
+  // 核心工作页（含 /apps）的缺失变体排在最前，避免长尾路由把高频首访拖到队列末尾。
+  const selectedKeys = [...prioritySelected, ...normalSelected]
   staleCandidates.sort((a, b) => a.expiresAt - b.expiresAt)
   const refreshSlice = Math.max(0, Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_PREWARM_REFRESH_SLICE || 64) || 0)
   for (const item of staleCandidates.slice(0, refreshSlice)) selectedKeys.push(item.key)
@@ -5193,7 +5587,7 @@ function prewarmPublicPages() {
     let cursor = 0
     const failedKeys = []
     const runOne = async (key) => {
-      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }), epoch).catch((err) => {
+      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: true }), epoch).catch((err) => {
         if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
         return null
       })
@@ -5228,6 +5622,8 @@ function prewarmPublicPages() {
       return
     }
     console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms fail=${failedKeys.length}`)
+    // 预热期间派生任务异步压缩落缓存，收尾后再扫一遍缺桶，确保所有显式币种桶都已就绪。
+    if (epoch === prewarmEpoch) setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 3000).unref?.()
     // 运行期新增公开页后只走带最小间隔的节拍器，禁止绕过节流直接重建数百 MB 快照把公网请求拖到秒级。
     if (addedKeys > 0) schedulePreparedSnapshotPersist()
   })().finally(() => { if (publicPrewarmPromise === p) publicPrewarmPromise = null })
@@ -6761,9 +7157,8 @@ function prewarmNotFoundRoute() {
 }
 function startHeavyWarmIfIdle() {
   if (heavyWarmPromise) return heavyWarmPromise
-  // 重启已恢复完整快照时跳过重型后台预热：快照覆盖全部热公开页与应用外壳，缺失的个别页/接口按需回源即可，
-  // 避免启动后数十秒的同步扫描/水合与压缩抢占主线程，让首批真实访客稳定毫秒命中。
-  if (restoredPreparedForActiveBuild) return null
+  // 快照恢复后仍要做增量补齐：现网快照只覆盖基础桶，旧逻辑整段跳过重型预热会让显式币种/缺桶首访持续冷回源。
+  // 预热队列只挑缺失/陈旧项并通过访客空闲闸让路，不会重扫已有新鲜缓存。
   const now = Date.now()
   if (now - lastHeavyWarmKickAt < HEAVY_WARM_MIN_INTERVAL_MS) return null
   lastHeavyWarmKickAt = now
@@ -6911,12 +7306,9 @@ function inactiveStagedPublicVariantPlans(route, plan) {
     seen.add(key)
     plans.push({ kind: 'public', key, headers: prewarmHeadersForKey(key) })
   }
-  // 无 locale Cookie 的英文浏览器（最常见）由 htmlVariantSuffix 归到 zh-CN|auto|en；
-  // 此前只补了带 locale=en Cookie 的 en|auto|en，导致切流瞬间英文下载页/FAQ/定价/资讯全部穿透缓存。
-  add('zh-CN|auto|en')
-  // 每种界面语言只保留浏览器最常见的语言头组合：en→en，其余→zh，避免同一份译文重复 SSR。
-  for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
-    add(`${locale}|auto|${locale === 'en' ? 'en' : 'zh'}`)
+  // 5 种界面语言 × 中英文浏览器语言头全部 10 个 auto 桶都进切流快照，重启/切流瞬间任何语言组合都直接命中。
+  for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
+    for (const lang of ['zh', 'en']) add(`${locale}|auto|${lang}`)
   }
   return plans
 }
@@ -6935,6 +7327,7 @@ const PREPARED_SNAPSHOT_MAGIC = 'IHUIPREP2\n'
 let stagedSnapshotWritePromise = null
 let preparedSnapshotWritePromise = null
 let lastPreparedSnapshotSavedAt = 0
+let lastPreparedSnapshotPublicCount = 0
 let preparedSnapshotDirtyCount = 0
 let preparedSnapshotPersistTimer = null
 let preparedSnapshotSuppressDirty = false
@@ -7025,14 +7418,16 @@ function restoreStagedSnapshotForActiveBuild() {
     entries.set(item.key, { key: item.key, url: item.url, status: Number(item.status) || 200, headers: item.headers || {}, body })
   }
   const dynamicEntries = new Map()
+  const dynamicRoutes = new Set()
   for (const item of Array.isArray(header.dynamic) ? header.dynamic : []) {
     if (!item || !item.descriptor) return 0
     const body = readBody(item)
     if (!body) return 0
     dynamicEntries.set(item.descriptor, { key: item.key || '', url: item.url, status: Number(item.status) || 200, headers: item.headers || {}, body })
+    if (String(item.url || '').startsWith('/')) dynamicRoutes.add(String(item.url))
   }
   if (!entries.size && !dynamicEntries.size) return 0
-  adoptedStagedHtml = { revision, entries, dynamicEntries, restoredFromDisk: true }
+  adoptedStagedHtml = { revision, entries, dynamicEntries, dynamicRoutes, restoredFromDisk: true }
   console.log(`${new Date().toISOString()} restored staged snapshot ${entries.size} public + ${dynamicEntries.size} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes ${Date.now() - restoredStartedAt}ms)`)
   return entries.size + dynamicEntries.size
 }
@@ -7137,6 +7532,7 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
       }
       await fsp.rename(tmp, PREPARED_SNAPSHOT_FILE)
       lastPreparedSnapshotSavedAt = Date.now()
+      lastPreparedSnapshotPublicCount = header.public.length
     } catch (err) {
       await fsp.rm(tmp, { force: true }).catch(() => {})
       throw err
@@ -7230,15 +7626,27 @@ function restorePreparedSnapshotForActiveBuild() {
   const current = preparedManifestIdentity()
   if (!current.jsBuild || !current.jsBuiltAt) return 0
   let snapshot
-  try { snapshot = readPreparedSnapshotFileSync() } catch { return 0 }
-  if (!snapshot) return 0
+  try { snapshot = readPreparedSnapshotFileSync() } catch (err) {
+    console.log(`${new Date().toISOString()} prepared snapshot read failed: ${err && err.message}`)
+    return 0
+  }
+  if (!snapshot) {
+    console.log(`${new Date().toISOString()} prepared snapshot unreadable or corrupt`)
+    return 0
+  }
   const header = snapshot.header
   const blobs = snapshot.blobs
   const totalBytes = snapshot.totalBytes
-  if (!header || header.v !== 2 || header.revision !== revision) return 0
+  if (!header || header.v !== 2 || header.revision !== revision) {
+    console.log(`${new Date().toISOString()} prepared snapshot mismatch revision snapshot=${header && header.revision} active=${revision}`)
+    return 0
+  }
   const saved = header.manifest || {}
   if (saved.jsBuild !== current.jsBuild || saved.jsBuiltAt !== current.jsBuiltAt ||
-      saved.cssBuild !== current.cssBuild || saved.cssBuiltAt !== current.cssBuiltAt) return 0
+      saved.cssBuild !== current.cssBuild || saved.cssBuiltAt !== current.cssBuiltAt) {
+    console.log(`${new Date().toISOString()} prepared snapshot manifest mismatch saved=${JSON.stringify(saved)} active=${JSON.stringify(current)}`)
+    return 0
+  }
   for (const item of Array.isArray(header.i18n) ? header.i18n : []) {
     if (!item || !item.name) continue
     const raw = blobs[item.rawRef]
@@ -7293,6 +7701,9 @@ function restorePreparedSnapshotForActiveBuild() {
     if (!item || !item.descriptor) continue
     const body = blobs[item.bodyRef]
     if (!body) continue
+    // 旧版工作线程产物可能只写了外置 Flight 路径却没把对应脚本体回传主线程；
+    // 这种条目命中后会请求不到 flight 资产而停在骨架屏，直接跳过让它改由暂存原始 HTML 重新水合。
+    if (item.flightName && !(item.flightKey && flightAssets.has(item.flightKey))) continue
     const cacheKey = `${revision}\n${item.descriptor}`
     const entry = {
       status: Number(item.status) || 200,
@@ -7316,6 +7727,16 @@ function restorePreparedSnapshotForActiveBuild() {
   }
   preparedSnapshotSuppressDirty = false
   preparedSnapshotDirtyCount = 0
+  // 准备快照已提供全部缓存条目，无需再加载数百 MB 的原始暂存快照；但从动态描述符保留全部路由清单，
+  // 旧版快照若漏了语言/币种桶，启动后仍能自动补齐缺失动态外壳。
+  const preparedDynamicRoutes = new Set()
+  for (const item of Array.isArray(header.dynamic) ? header.dynamic : []) {
+    const route = String(item && item.descriptor || '').split('\n')[1] || ''
+    if (route.startsWith('/')) preparedDynamicRoutes.add(route)
+  }
+  if (preparedDynamicRoutes.size && (!adoptedStagedHtml || adoptedStagedHtml.revision !== revision)) {
+    adoptedStagedHtml = { revision, entries: new Map(), dynamicEntries: new Map(), dynamicRoutes: preparedDynamicRoutes, restoredFromDisk: false }
+  }
   while (dynamicHtmlCache.size > DYNAMIC_HTML_CACHE_MAX_ENTRIES) {
     const oldest = dynamicHtmlCache.keys().next().value
     if (oldest === undefined) break
@@ -7324,12 +7745,20 @@ function restorePreparedSnapshotForActiveBuild() {
   if (!restoredPublic && !restoredDynamic) return 0
   // 刚恢复出来的快照就是最新可用状态：记一次落盘冷却，避免重启后预热补几个键又立刻重写数百 MB。
   lastPreparedSnapshotSavedAt = Date.now()
+  lastPreparedSnapshotPublicCount = restoredPublic
   console.log(`${new Date().toISOString()} restored prepared snapshot ${restoredPublic} public + ${restoredDynamic} app-shell routes for ${revision.slice(0, 10)} (${totalBytes} bytes ${Date.now() - startedAt}ms)`)
   return restoredPublic + restoredDynamic
 }
 // 预热完成后把当前活跃构建的水合缓存写回快照：即使不走蓝绿部署，后续进程重启也能直接接管最新缓存。
 function persistActivePreparedSnapshot() {
-  if (inactiveTargetWarmPromise) return Promise.resolve(false)
+  if (inactiveTargetWarmPromise || heavyWarmPromise || restoredPublicHydratePromise || stagedDynamicHydratePromise ||
+      publicPrewarmPromise || derivedCurrencyBackfillPromise || appShellPrewarmPromise || appShellCorePrimePromise) {
+    return Promise.resolve(false)
+  }
+  const adopted = adoptedStagedHtml
+  if (adopted && ((adopted.entries && adopted.entries.size) || (adopted.dynamicEntries && adopted.dynamicEntries.size))) {
+    return Promise.resolve(false)
+  }
   const revision = webBuildRevision(activeWebBuildSignature)
   if (!revision) return Promise.resolve(false)
   const manifest = preparedManifestIdentity()
@@ -7368,7 +7797,8 @@ function armPreparedSnapshotPersistTimer(delayMs) {
     const remain = lastPreparedSnapshotSavedAt
       ? PREPARED_SNAPSHOT_MIN_INTERVAL_MS - (Date.now() - lastPreparedSnapshotSavedAt)
       : 0
-    if (remain > 0) {
+    const grewMuch = loginCache.size >= lastPreparedSnapshotPublicCount + 100
+    if (remain > 0 && !grewMuch) {
       if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(remain)
       return
     }
@@ -7407,7 +7837,7 @@ function hydrateRestoredPublicEntries() {
     while (cursor < keys.length && epoch === prewarmEpoch) {
       const key = keys[cursor++]
       if (adoptedStagedHtml !== adopted || !adopted.entries.has(key)) continue
-      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }), epoch).catch(() => null)
+      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: true }), epoch).catch(() => null)
       if (result && result.entry) {
         try { prewarmEntryFlightEncodings(result.entry) } catch {}
       }
@@ -7415,6 +7845,7 @@ function hydrateRestoredPublicEntries() {
   }
   const p = Promise.all([worker(), worker()]).catch(() => {}).finally(() => {
     if (restoredPublicHydratePromise === p) restoredPublicHydratePromise = null
+    if (epoch === prewarmEpoch) setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 1500).unref?.()
   })
   restoredPublicHydratePromise = p
   return p
@@ -7621,6 +8052,25 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
         if (isCancelled()) return
         preparedPublic.set(key, entry)
         report()
+        // 显式币种桶直接由刚预水合好的 auto 基页在本地派生并压好，不再额外打一遍上游 SSR；
+        // 全部语言/币种提前进快照，切流与重启后首访无需现场整页改写。
+        const derived = deriveCurrencyTargetForBase(key)
+        if (derived && !preparedPublic.has(derived.key)) {
+          restoreFlightAssetRef(entry)
+          const derivedRaw = deriveCurrencyHtml(entry.raw, derived.target)
+          if (derivedRaw) {
+            const derivedHeaders = { ...entry.headers }
+            retargetFlightLinkHeader(derivedHeaders, derivedRaw)
+            delete derivedHeaders['content-length']
+            delete derivedHeaders['date']
+            delete derivedHeaders['etag']
+            if (isCancelled()) return
+            const derivedEntry = await finalizeLoginEntry(derived.key, { status: entry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() })
+            if (isCancelled()) return
+            preparedPublic.set(derived.key, derivedEntry)
+            report()
+          }
+        }
       } catch (err) {
         if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
           console.log(`${new Date().toISOString()} staged prehydrate public failed ${key}: ${err && err.message}`)
@@ -7718,6 +8168,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
                 }
               } else if (!msg.skip && msg.body) {
                 try {
+                  registerWorkerPrehydratedAssets(msg)
                   const body = Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength)
                   const entry = finalizeDynamicHtmlCacheEntry(msg.status, msg.headers, body, msg.compressible, msg.rewrote)
                   if (entry) {
@@ -8588,8 +9039,8 @@ function createInternalServer() {
 
 async function runPrehydrateWorker() {
   const job = workerData || {}
-  const manifestOverride = loadStagedPrepManifestOverride(job.targetColor, job.sha)
-  if (!manifestOverride) throw new Error(`prebuild manifests missing for ${job.targetColor}:${String(job.sha || '').slice(0, 10)}`)
+  const manifestOverride = job.manifestOverrideData || loadStagedPrepManifestOverride(job.targetColor, job.sha)
+  if (!manifestOverride) throw new Error(`prebuild manifests missing for ${job.targetColor || job.color || 'active'}:${String(job.sha || '').slice(0, 10)}`)
   jsBundleManifest = manifestOverride.jsBundleManifest
   cssBundleManifest = manifestOverride.cssBundleManifest
   jsBundleCoreChunks = manifestOverride.jsBundleCoreChunks
@@ -8606,7 +9057,12 @@ async function runPrehydrateWorker() {
     }
     if (msg.type !== 'task') return
     try {
-      const raw = await brotliDecompressAsync(Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength))
+      flightLiveCache.clear()
+      flightI18nAssetCache.clear()
+      let raw = msg.plain
+        ? Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength)
+        : await brotliDecompressAsync(Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength))
+      if (msg.deriveAutoCny) raw = Buffer.from(deriveAutoCnyHtmlFromExplicitCny(raw.toString('utf8')), 'utf8')
       const syntheticReq = {
         method: 'GET',
         url: msg.route,
@@ -8634,6 +9090,30 @@ async function runPrehydrateWorker() {
         return
       }
       const bodyOut = new Uint8Array(built.body)
+      const htmlText = built.body.toString('utf8')
+      let flightName = ''
+      let flightRaw = null
+      const flightPath = flightAssetPathOfHtml(htmlText)
+      if (flightPath.startsWith(FLIGHT_LIVE_PREFIX)) {
+        const name = flightPath.slice(FLIGHT_LIVE_PREFIX.length)
+        const asset = flightLiveCache.get(name)
+        if (asset && Buffer.isBuffer(asset.raw)) {
+          flightName = name
+          flightRaw = new Uint8Array(asset.raw)
+        }
+      }
+      const i18nAssets = []
+      const seenI18n = new Set()
+      for (const m of htmlText.matchAll(/\/__edge\/i18n\/(i18n-[0-9a-f]{12}\.js)/g)) {
+        const name = m[1]
+        if (seenI18n.has(name)) continue
+        seenI18n.add(name)
+        const asset = flightI18nAssetCache.get(name)
+        if (asset && Buffer.isBuffer(asset.raw)) i18nAssets.push({ name, raw: new Uint8Array(asset.raw) })
+      }
+      const transfers = [bodyOut.buffer]
+      if (flightRaw) transfers.push(flightRaw.buffer)
+      for (const item of i18nAssets) transfers.push(item.raw.buffer)
       parentPort.postMessage({
         type: 'result',
         id: msg.id,
@@ -8642,7 +9122,10 @@ async function runPrehydrateWorker() {
         compressible: built.compressible,
         rewrote: built.rewrote,
         body: bodyOut,
-      }, [bodyOut.buffer])
+        flightName,
+        flightRaw,
+        i18nAssets,
+      }, transfers)
     } catch (err) {
       parentPort.postMessage({ type: 'result', id: msg.id, error: String(err && err.message || err) })
     }
@@ -8667,15 +9150,32 @@ reloadEdgeManifestsForBuild()
 try {
   let restoredStaged = 0
   let restoredPrepared = 0
-  try { restoredStaged = restoreStagedSnapshotForActiveBuild() } catch {}
-  try { restoredPrepared = restorePreparedSnapshotForActiveBuild() } catch {}
+  try { restoredPrepared = restorePreparedSnapshotForActiveBuild() } catch (err) {
+    console.log(`${new Date().toISOString()} restore prepared snapshot failed: ${err && err.stack || err}`)
+  }
+  // 准备快照就绪时不再加载原始暂存快照（两份合计超 1.5GB，启动峰值会把准备快照读取挤失败）；
+  // 只有准备快照缺失或明显不完整时才回退暂存快照。
+  if (!restoredPrepared || (loginCache.size < 500 && dynamicHtmlCache.size < 1000)) {
+    try { restoredStaged = restoreStagedSnapshotForActiveBuild() } catch (err) {
+      console.log(`${new Date().toISOString()} restore staged snapshot failed: ${err && err.stack || err}`)
+    }
+  }
   if (restoredPrepared > 0) restoredPreparedForActiveBuild = true
   if (restoredStaged || restoredPrepared) {
     // 恢复快照后先留 2.5 秒静默窗：任何首访都能先走毫秒级命中，之后再让后台补热缺失桶。
     prewarmQuietUntil = Date.now() + 2500
   }
-  if (restoredStaged && adoptedStagedHtml && adoptedStagedHtml.entries.size) {
+  if (adoptedStagedHtml && adoptedStagedHtml.entries && adoptedStagedHtml.entries.size) {
     setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
+  }
+  if (adoptedStagedHtml && (
+    (adoptedStagedHtml.dynamicEntries && adoptedStagedHtml.dynamicEntries.size) ||
+    (adoptedStagedHtml.dynamicRoutes && adoptedStagedHtml.dynamicRoutes.size)
+  )) {
+    setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 1500).unref?.()
+  }
+  if (restoredStaged || restoredPrepared) {
+    setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 1800).unref?.()
   }
 } catch {}
 try {

@@ -146,3 +146,186 @@ def test_desktop_act_activate_window_routes_single_and_steps(monkeypatch) -> Non
     assert calls[2] == ("computer", "keyboard_type", {"text": "你好", "expectWindow": "记事本"})
     assert single["ok"] and single["requestedAction"] == "activate_window"
     assert plan["ok"] and plan["completedSteps"] == 2
+
+
+def test_desktop_observe_include_windows_forwarding(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        if action == "screenshot_screen":
+            return {"ok": True, "result": {"data": {"width": 100, "height": 100}}}
+        return {
+            "ok": True,
+            "result": {
+                "data": {
+                    "title": "记事本",
+                    "openWindows": [
+                        {"title": "记事本", "appName": "notepad", "windowId": "101"},
+                        {"title": "计算器", "appName": "calc", "windowId": "202"},
+                    ],
+                    "openWindowsCount": 2,
+                    "openWindowsTruncated": False,
+                }
+            },
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    result = asyncio.run(
+        mcp_server._tool_desktop_observe({"includeWindows": True, "maxWidth": 800})
+    )
+    assert calls[0] == ("computer", "screenshot_screen", {"maxWidth": 800})
+    assert calls[1] == ("computer", "active_window", {"includeWindows": True})
+    assert result["activeWindow"]["openWindows"][1]["appName"] == "calc"
+    assert result["activeWindow"]["openWindowsCount"] == 2
+
+
+def test_desktop_observe_keeps_window_list_when_screenshot_shielded(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        if action == "screenshot_screen":
+            return {"ok": False, "error": "隐私保护，已拦下这次截屏", "errorCode": "PRIVACY_SHIELDED"}
+        return {
+            "ok": True,
+            "result": {
+                "data": {
+                    "title": "1Password",
+                    "openWindows": [{"title": "1Password", "appName": "1Password", "windowId": "9"}],
+                    "openWindowsCount": 1,
+                }
+            },
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    result = asyncio.run(mcp_server._tool_desktop_observe({"includeWindows": True}))
+    assert result["ok"] is False and result["errorCode"] == "PRIVACY_SHIELDED"
+    assert result["activeWindow"]["title"] == "1Password"
+    assert calls[1] == ("computer", "active_window", {"includeWindows": True})
+
+
+def test_desktop_act_routes_window_management_actions(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"windowAction": action}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    for action in ("minimize_window", "maximize_window", "close_window", "show_desktop"):
+        result = asyncio.run(
+            mcp_server._tool_desktop_act(
+                {"action": action, "expectWindow": "记事本" if action != "show_desktop" else "桌面"}
+            )
+        )
+        assert result["ok"] and result["requestedAction"] == action
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"steps": [{"action": "minimize_window", "delayMs": 150}, {"action": "show_desktop"}]}
+        )
+    )
+    assert plan["ok"] and plan["completedSteps"] == 2
+    assert [c[1] for c in calls] == [
+        "minimize_window",
+        "maximize_window",
+        "close_window",
+        "show_desktop",
+        "minimize_window",
+        "show_desktop",
+    ]
+    assert calls[2][2] == {"expectWindow": "记事本"}
+    assert calls[4][2] == {}
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    single = props["action"]["enum"]
+    steps = props["steps"]["items"]["properties"]["action"]["enum"]
+    for action in ("minimize_window", "maximize_window", "close_window", "show_desktop"):
+        assert action in single and action in steps
+
+
+def test_desktop_act_routes_mouse_drag_and_schema(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"dragged": True}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    single = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"action": "mouse_drag", "x": 100, "y": 200, "toX": 500, "toY": 200, "durationMs": 600}
+        )
+    )
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {
+                "steps": [
+                    {
+                        "action": "mouse_drag",
+                        "x": 1,
+                        "y": 2,
+                        "toX": 3,
+                        "toY": 4,
+                        "button": "right",
+                        "delayMs": 100,
+                    }
+                ]
+            }
+        )
+    )
+    assert calls[0] == (
+        "computer",
+        "mouse_drag",
+        {"x": 100, "y": 200, "toX": 500, "toY": 200, "durationMs": 600},
+    )
+    assert calls[1] == (
+        "computer",
+        "mouse_drag",
+        {"x": 1, "y": 2, "toX": 3, "toY": 4, "button": "right"},
+    )
+    assert single["ok"] and single["requestedAction"] == "mouse_drag"
+    assert plan["ok"] and plan["completedSteps"] == 1
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    assert {"toX", "toY", "durationMs"} <= set(props)
+    assert "mouse_drag" in props["action"]["enum"]
+    step_props = props["steps"]["items"]["properties"]
+    assert {"toX", "toY", "durationMs"} <= set(step_props)
+    assert "mouse_drag" in step_props["action"]["enum"]
+
+
+def test_desktop_act_exposes_click_count_and_relative_move(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"done": True}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    asyncio.run(
+        mcp_server._tool_desktop_act({"action": "mouse_click", "x": 10, "y": 20, "count": 3})
+    )
+    asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"steps": [{"action": "mouse_move", "x": -40, "y": 25, "absolute": False}]}
+        )
+    )
+    assert calls[0] == ("computer", "mouse_click", {"x": 10, "y": 20, "count": 3})
+    assert calls[1] == ("computer", "mouse_move", {"x": -40, "y": 25, "absolute": False})
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    step_props = props["steps"]["items"]["properties"]
+    for holder in (props, step_props):
+        assert holder["count"]["minimum"] == 1 and holder["count"]["maximum"] == 10
+        assert holder["absolute"]["type"] == "boolean"

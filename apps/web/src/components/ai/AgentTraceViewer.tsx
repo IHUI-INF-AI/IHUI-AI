@@ -249,7 +249,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
       {/* 最终回复 */}
       {trace.final_response && (
         <div className="rounded-lg bg-card p-3">
-          <p className="mb-1 text-label font-medium text-muted-foreground">最终回复</p>
+          <p className="mb-1 text-label font-medium text-muted-foreground">{t('finalReply')}</p>
           <p className="whitespace-pre-wrap break-words text-body">{trace.final_response}</p>
         </div>
       )}

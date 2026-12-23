@@ -49,7 +49,7 @@ const merged = Object.fromEntries(
 
 const navOf = (loc: Locale): NavDict => merged[loc].nav ?? {}
 
-/** ADMIN_NAV 的 admin 路由(href 以 /admin 开头;仓库另有非 admin 路径也在此表里) */
+/** 后台导航的 admin 路由(href 以 /admin 开头;仓库另有非 admin 路径也在此表里) */
 const adminPaths = [
   '/admin',
   '/admin/users',
@@ -104,7 +104,7 @@ describe('admin 路由的 TagsView 标题(2026-10-19 回归)', () => {
   it('④ 抽样断言:关键 admin 路由显示中文而非英文', () => {
     expect(navOf('zh-CN')[resolvePathLabelSpec('/admin/users')!.key]).toBe('用户')
     expect(navOf('zh-CN')[resolvePathLabelSpec('/admin/orders')!.key]).toBe('订单')
-    expect(navOf('zh-CN')[resolvePathLabelSpec('/admin/system/login-logs')!.key]).toBe('系统登录日志')
+    expect(navOf('zh-CN')[resolvePathLabelSpec('/admin/system/login-logs')!.key]).toBe('登录日志')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

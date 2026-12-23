@@ -2,12 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useChatStore, type ChatMessage, type ChatRole } from '@/stores/chat'
+import { reportDesktopModelUsage } from '@/lib/desktop-hud-usage'
 import type { ChatStore } from '@/stores/chat-pane-context'
 import { useAuthStore } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
-import { openPaidConsentFromError, takePaidConsentToken } from '@/stores/ai-paid-consent-dialog'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { getSamplingParams } from '@/stores/sampling-params'
 import { getAppearanceConfig } from '@/stores/appearance-settings'
@@ -24,7 +23,6 @@ import {
 import {
   streamChat,
   formatSSEError,
-  getSSEErrorInfo,
   postToolResult,
   getMessages,
   type ToolDelegateEvent,
@@ -38,7 +36,6 @@ import {
 import { logger } from '@/lib/logger'
 // G-248/G-916415 R1 web 腿:帧级 traceId 的错误上报消费点(与 send-message.ts 对称)
 import { buildStreamErrorReport, reportStreamError } from './stream-error-report'
-import { writeAdmissionMeta } from './admission-meta'
 import { getModelContextCapacity } from '@/lib/model-context-capacity'
 import { resolveEffectiveContextLimit } from '@ihui/shared/utils/context-window-tiers'
 import { isContextAtCompactionThreshold } from '@/lib/token-estimate'
@@ -109,7 +106,6 @@ import {
 } from './question-response'
 import { applyQuestionResolvedEvent, parseQuestionResolvedPayload } from './question-resolved'
 import { persistQuestionSafe } from './persistence'
-import { createClientId } from '@/lib/client-id'
 
 export function createSendAnswer(
   ctx: ChatActionContext,
@@ -245,7 +241,7 @@ export function createSendAnswer(
     })
     /** 把准入态落到消息 meta(唯一写点;值等价时 store 侧等价即不写,见其注释)。 */
     const flushAdmission = (): void => {
-      writeAdmissionMeta(chatStore, assistantId, admission)
+      chatStore.getState().updateMessageMeta(assistantId, admission.metaPatch())
     }
     flushAdmission()
     /**
@@ -282,7 +278,6 @@ export function createSendAnswer(
     try {
       // P1-7(2026-09-13 立):续答同样应用会话级高级参数(与 sendMessage 对称)
       const samplingParams = getSamplingParams(store.conversationId)
-      // 2026-12-23:续答与首答同一口径,用户选的上下文档位优先
       const answerContextLimit = resolveEffectiveContextLimit(
         samplingParams.contextLimit,
         getModelContextCapacity(effectiveModel),
@@ -300,7 +295,6 @@ export function createSendAnswer(
         'history=',
         history.length,
       )
-
       // 2026-11-15(外观设置):追问应答与首答同一份风格指令,避免多轮语气不一致。
       const mergedSystemPrompt = [
         samplingParams.systemPrompt,
@@ -310,14 +304,12 @@ export function createSendAnswer(
         .filter((s): s is string => !!s)
         .join('\n\n')
 
-      const paidConsent = takePaidConsentToken(effectiveModel)
       const streamOpts: StreamChatOptions & {
         onQuestionResolved?: (frame: unknown) => void
       } = {
         model: effectiveModel,
         // 2026-12-03:续答与首答同上行通道,auto 恒走平台;用户当前选中的号池行继续走号池腿。
         channel: effectiveModel === 'auto' ? 'platform' : store.currentModelChannel,
-        ...(paidConsent ? { paidChannelConsent: paidConsent } : {}),
         messages: history,
         path: '/ai/chat/answer',
         // P1-7:采样参数透传(undefined = 模型默认)
@@ -390,7 +382,7 @@ export function createSendAnswer(
             const hasLocalAssistant =
               lastLocal && lastLocal.role === 'assistant' && lastLocal.id === assistantId
             const converted: ChatMessage[] = compressedMessages.map((m) => ({
-              id: createClientId(),
+              id: crypto.randomUUID(),
               role: m.role,
               content: m.content,
               createdAt: Date.now(),
@@ -505,8 +497,12 @@ export function createSendAnswer(
             allowMultiple: q.allowMultiple,
             ...(ext.header ? { header: ext.header } : {}),
             ...(ext.expiresAt !== undefined ? { expiresAt: ext.expiresAt } : {}),
-            ...(ext.recommendedOptionId ? { recommendedOptionId: ext.recommendedOptionId } : {}),
-            ...(ext.recommendedReason ? { recommendedReason: ext.recommendedReason } : {}),
+            ...(ext.recommendedOptionId
+              ? { recommendedOptionId: ext.recommendedOptionId }
+              : {}),
+            ...(ext.recommendedReason
+              ? { recommendedReason: ext.recommendedReason }
+              : {}),
             ...(ext.questions?.length ? { questions: ext.questions } : {}),
             assistantMessageId: assistantId,
           })
@@ -520,8 +516,12 @@ export function createSendAnswer(
               allowMultiple: q.allowMultiple,
               ...(ext.header ? { header: ext.header } : {}),
               ...(ext.expiresAt !== undefined ? { expiresAt: ext.expiresAt } : {}),
-              ...(ext.recommendedOptionId ? { recommendedOptionId: ext.recommendedOptionId } : {}),
-              ...(ext.recommendedReason ? { recommendedReason: ext.recommendedReason } : {}),
+              ...(ext.recommendedOptionId
+                ? { recommendedOptionId: ext.recommendedOptionId }
+                : {}),
+              ...(ext.recommendedReason
+                ? { recommendedReason: ext.recommendedReason }
+                : {}),
               ...(ext.questions?.length ? { questions: ext.questions } : {}),
             })
           }
@@ -539,6 +539,8 @@ export function createSendAnswer(
           chatStore.getState().updateMessageMeta(assistantId, { usage })
           // D1 消息级计量(2026-09-19 立):写入 store.usageByMessageId,驱动消息底部徽章行。
           createUsageHandler(assistantId)(usage)
+          // 桌面端:把后端真实 usage 转发到桌面统计看板(仅数值,浏览器环境 no-op)。
+          void reportDesktopModelUsage(usage)
         },
         onDelta: (delta) => {
           if (!firstContentTokenReceived) {
@@ -730,7 +732,6 @@ export function createSendAnswer(
           agentBatcher.flushAll()
           const formatted = formatSSEError(errMsg, info)
           const ec = info?.errorCode
-          openPaidConsentFromError(ec, info, errMsg, assistantId)
           const quotaNotice = localizeQuotaExhausted(ec, t)
           const rawNote =
             formatted.severity === 'auth'
@@ -778,7 +779,6 @@ export function createSendAnswer(
       } else {
         const formatted = formatSSEError(err)
         const ec = formatted.errorCode
-        openPaidConsentFromError(ec, getSSEErrorInfo(err), formatted.rawMessage, assistantId)
         const quotaNotice = localizeQuotaExhausted(ec, t)
         const presented = announceStreamError({
           errorCode: ec,
@@ -891,7 +891,7 @@ export function createSubmitQuestionResponse(
 
     // 网络/5xx:先给重试提示,再保留一次旧链路回退(旧链路自身有"流式中不重入"守卫,
     // 阻塞流仍挂着时不会并发开第二轮;此时只能等用户主动停止后再重试)
-    toast.error(t('question.responseFailed'), { description: toUserFriendlyMessage(outcome) })
+    toast.error(t('question.responseFailed'), { description: outcome.message })
     await legacy()
     // 旧链路也没接管(阻塞流仍挂着,被 sendAnswer 的流式守卫拦下)→ 卡片保住输入态,
     // 抛回给内联卡显示"可重试"提示;若旧链路已开新一轮,卡片已随流移除,无需再抛。

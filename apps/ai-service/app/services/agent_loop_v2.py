@@ -7826,6 +7826,40 @@ class AgentLoopV2:
         )
         return any(re.search(p, text, re.IGNORECASE) for p in patterns)
 
+    def _evidence_gap_goal_profile(self) -> tuple[bool, bool] | None:
+        """任务型证据补步目标判据:返回 (task_like, dev_like),不适用返回 None。"""
+        goal = self._run_goal.strip()
+        if not goal:
+            return None
+        # 2026-12-18 幻觉集 live 实测：目标里出现“不用调用任何工具/别去查系统/
+        # 直接心算/只是闲聊”时，动作动词表仍会命中“调用/查/算”，旧逻辑把闲聊和
+        # 心算题误判成任务型并注入“请先调用 tool_search”的补步提示，模型只好去调
+        # knowledge_lookup / web_search / list_files 等凑数，32 条幻觉集里 15 条
+        # 挂在这里（c01-c04 / b06 / b24）。用户已明确禁止工具时必须直接放行。
+        if self._goal_explicitly_forbids_tools(goal):
+            return None
+        from .tool_search import has_action_intent  # 局部导入：避免模块顶层循环依赖
+
+        dev_like = bool(
+            re.search(
+                r"文件|代码|项目|模块|脚本|测试|目录|仓库|配置|函数|接口|"
+                r"\.py\b|\.ts\b|\.tsx\b|\.js\b|\.json\b|\.md\b",
+                goal,
+            )
+        )
+        task_like = (
+            is_write_intent_goal(goal)
+            or is_multi_action_goal(goal)
+            or dev_like
+            # 业务动作维度(2026-12-07):旧判据只认开发类词,"查欠费名单""算这个月
+            # 工资"这类业务任务零工具收尾时守卫根本不触发(执行层 60 条实测
+            # iters=1 直接文字收尾),补一族动作动词,与 tool_search 同一张表。
+            or has_action_intent(goal)
+        )
+        if not task_like:
+            return None
+        return task_like, dev_like
+
     def _maybe_evidence_gap_nudge(
         self, iteration: int, tools_schema: list[dict[str, Any]] | None
     ) -> str | None:
@@ -7849,39 +7883,13 @@ class AgentLoopV2:
             "disabled",
         }:
             return None
-        goal = self._run_goal.strip()
-        if not goal:
-            return None
-        # 2026-12-18 幻觉集 live 实测：目标里出现“不用调用任何工具/别去查系统/
-        # 直接心算/只是闲聊”时，动作动词表仍会命中“调用/查/算”，旧逻辑把闲聊和
-        # 心算题误判成任务型并注入“请先调用 tool_search”的补步提示，模型只好去调
-        # knowledge_lookup / web_search / list_files 等凑数，32 条幻觉集里 15 条
-        # 挂在这里（c01-c04 / b06 / b24）。用户已明确禁止工具时必须直接放行。
-        if self._goal_explicitly_forbids_tools(goal):
-            return None
         names = tool_names_of(tools_schema)
         if not names:
             return None
-        from .tool_search import has_action_intent  # 局部导入：避免模块顶层循环依赖
-
-        dev_like = bool(
-            re.search(
-                r"文件|代码|项目|模块|脚本|测试|目录|仓库|配置|函数|接口|"
-                r"\.py\b|\.ts\b|\.tsx\b|\.js\b|\.json\b|\.md\b",
-                goal,
-            )
-        )
-        task_like = (
-            is_write_intent_goal(goal)
-            or is_multi_action_goal(goal)
-            or dev_like
-            # 业务动作维度(2026-12-07):旧判据只认开发类词,"查欠费名单""算这个月
-            # 工资"这类业务任务零工具收尾时守卫根本不触发(执行层 60 条实测
-            # iters=1 直接文字收尾),补一族动作动词,与 tool_search 同一张表。
-            or has_action_intent(goal)
-        )
-        if not task_like:
+        profile = self._evidence_gap_goal_profile()
+        if profile is None:
             return None
+        _, dev_like = profile
         if self._executed_tool_signatures:
             return None
         root_hint = ""
@@ -12097,6 +12105,20 @@ class AgentLoopV2:
                         )
                 if (
                     not tool_calls_raw
+                    and content
+                    and self._evidence_gap_nudges >= 1
+                ):
+                    _zero_review_calls = await self._zero_call_plan_review(tools_schema)
+                    if _zero_review_calls:
+                        tool_calls_raw = _plan_calls_as_raw(_zero_review_calls)
+                        content = ""
+                        _seg_content_parts = []
+                        logger.info(
+                            "零调用计划复核补出 %d 条调用(证据补步后仍无动作)",
+                            len(_zero_review_calls),
+                        )
+                if (
+                    not tool_calls_raw
                     and not content
                     and self._empty_reply_recoveries >= MAX_EMPTY_REPLY_RECOVERIES
                 ):
@@ -14365,6 +14387,61 @@ class AgentLoopV2:
         except Exception as exc:  # noqa: BLE001 - 复核通道异常必须放行正常调用
             logger.warning("相关性确认闸异常，fail-open 放行: %s", exc)
             return None
+
+    async def _zero_call_plan_review(
+        self, tools_schema: list[dict[str, Any]] | None
+    ) -> list[ToolCall]:
+        """证据补步后仍零调用时，对任务型目标做一次空提案计划复核（默认 off）。
+
+        只在 `TOOL_PLAN_REVIEW_ENABLED=1` 且已有一次证据补步仍未产出工具动作时
+        进入；是否任务型复用 `_evidence_gap_goal_profile` 同一判据，避免对普通
+        闲聊误加调用。异常/超时/空修订一律返回空列表（fail-open 保持原回复）。
+        """
+        try:
+            from .tool_relevance_gate import (
+                is_tool_plan_review_enabled,
+                review_tool_plan,
+            )
+
+            if not is_tool_plan_review_enabled():
+                return []
+            if self._evidence_gap_nudges < 1 or self._executed_tool_signatures:
+                return []
+            if not tool_names_of(tools_schema or []):
+                return []
+            if self._evidence_gap_goal_profile() is None:
+                return []
+            user_text = _last_user_text(self._messages or [])
+            if not user_text.strip():
+                return []
+            tools = list(self._tools.values())
+            if not tools:
+                return []
+            result = await review_tool_plan(
+                user_text, tools, [], allow_empty=True
+            )
+            if (
+                not result.checked
+                or result.decision != "REVISE"
+                or not result.calls
+            ):
+                return []
+            reviewed: list[ToolCall] = []
+            for call in result.calls:
+                name = next(iter(call.keys()), "")
+                args = call.get(name)
+                reviewed.append(
+                    ToolCall(
+                        id=f"call_{uuid.uuid4().hex[:8]}",
+                        name=name,
+                        args=args if isinstance(args, dict) else {},
+                    )
+                )
+            logger.info("零调用计划复核补出调用: %d 条", len(reviewed))
+            return reviewed
+        except Exception as exc:  # noqa: BLE001 - 复核异常必须保持原回复
+            logger.warning("零调用计划复核异常，fail-open 保持原回复: %s", exc)
+            return []
 
     async def _tool_plan_review(self, tool_calls: list[ToolCall]) -> list[ToolCall]:
         """工具调用整批计划复核（默认 off，fail-open 保持原调用）。

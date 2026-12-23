@@ -4,53 +4,66 @@
 
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { usePathname } from 'next/navigation'
 import { Settings2 } from 'lucide-react'
 import { CategoryShell, type CategoryNavGroup } from '@/components/layout'
 import { NAV_GROUPS } from './helpers'
 
-/** 设置中心各子页的标签名(与侧栏菜单同一套叫法),未列出的段回落为「设置」。 */
-const SETTINGS_PAGE_LABELS: Record<string, string> = {
-  'account-deletion': '账号注销',
-  activity: '活动记录',
-  'agent-security': '智能体安全',
-  'api-keys': '接口密钥',
-  appearance: '外观',
-  authorizations: '授权管理',
-  billing: '账单',
-  'connected-accounts': '关联账号',
-  'data-export': '数据导出',
-  'data-rights': '数据权利',
-  devices: '登录设备',
-  gateway: '网关',
-  'icp-record': '备案信息',
-  import: '数据导入',
-  llm: '模型设置',
-  'login-security': '登录安全',
-  'model-record': '模型记录',
-  notifications: '通知',
-  preferences: '偏好',
-  privacy: '隐私',
-  'security-log': '安全日志',
-  'tenant-apps': '租户应用',
+/** 设置中心各子页标题词条(与侧栏菜单同一套翻译键),未列出的段回落为「设置」。 */
+const SETTINGS_PAGE_TITLE_KEYS: Record<string, string> = {
+  'account-deletion': 'accountDeletionTitle',
+  'agent-security': 'agentSecurityTitle',
+  'api-keys': 'apiKeysNavTitle',
+  authorizations: 'authorizationsTitle',
+  billing: 'billingTitle',
+  'connected-accounts': 'connectedAccountsTitle',
+  'data-export': 'dataExportTitle',
+  'data-rights': 'dataRightsTitle',
+  devices: 'devices.navTitle',
+  gateway: 'gateway.navLabel',
+  'icp-record': 'icpRecordTitle',
+  import: 'cliImportTitle',
+  llm: 'llmConfigsTitle',
+  'login-security': 'loginSecurityTitle',
+  'model-record': 'modelRecordTitle',
+  notifications: 'notificationsTitle',
+  preferences: 'preferencesTitle',
+  privacy: 'privacyTitle',
+  'security-log': 'securityLogTitle',
 }
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations('settings')
+  const tTenantApps = useTranslations('tenantApps')
   const pathname = usePathname()
+  const ownsTitleRef = useRef(false)
+
+  const segment = pathname.replace(/^\/settings\/?/, '').split('/')[0] ?? ''
+  const titleKey = SETTINGS_PAGE_TITLE_KEYS[segment]
+  const pageTitle =
+    segment === ''
+      ? t('title')
+      : segment === 'tenant-apps'
+        ? tTenantApps('title')
+        : titleKey
+          ? t(titleKey)
+          : t('title')
 
   // 2026-12-07 标签标题收敛:本布局是客户端组件(不能导出 metadata),/settings 下 22 页原先
   // 全部继承 (main) 的默认标题「工作区 — AI 对话 / Agent / RAG / 内容创作」,与设置中心无关。
   // 这里按二级路由落准确标题;设置页不进 sitemap、不被索引,故无须为拆 server/client 动结构。
   useEffect(() => {
     // 页面自带 metadata 时 Next 已写好标题,这里不能覆盖(设置中心当前 0 页,留作护栏)。
-    if (!document.title.startsWith('工作区')) return
-    const seg = pathname.replace(/^\/settings\/?/, '').split('/')[0] ?? ''
-    const label = SETTINGS_PAGE_LABELS[seg]
-    document.title = label ? `${label} · 设置 | IHUI AI` : '设置 | IHUI AI'
-  }, [pathname])
+    // 本布局一旦接管过标题,之后切换语言/子页时即使标题已不是「工作区」也要继续刷新。
+    if (!ownsTitleRef.current && !document.title.startsWith('工作区')) return
+    document.title =
+      segment && pageTitle !== t('title')
+        ? `${pageTitle} · ${t('title')} | IHUI AI`
+        : `${t('title')} | IHUI AI`
+    ownsTitleRef.current = true
+  }, [segment, pageTitle, t])
 
   // 2026-12-06:子页统一单 H1。正文自带主题 <h1> 的页面,容器标题降级为 <p>;
   // 只有正文没有主题标题的页面,才继续由容器标题充当该页唯一 H1。
@@ -80,7 +93,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
   return (
     <CategoryShell
-      title={t('title')}
+      title={shellOwnsHeading ? pageTitle : t('title')}
       description={t('subtitle')}
       icon={Settings2}
       navGroups={navGroups}

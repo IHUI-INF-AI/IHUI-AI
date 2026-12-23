@@ -6,6 +6,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => (key === 'backToTop' ? '回到顶部' : key),
+}))
+
 const nav = vi.hoisted(() => ({ path: '/assets' }))
 
 vi.mock('next/navigation', () => ({

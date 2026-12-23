@@ -18,7 +18,7 @@ import {
 } from './tags-styles'
 import { PageShell } from '../../components/PageShell'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
 export interface TagCloudItem {
   id: string
   slug: string
@@ -187,16 +187,22 @@ export function TagsScreen({
                 {list.slice(0, POPULAR_LIMIT).map((tag, i) => {
                   const color = tagChipColorAt(i)
                   return (
-                    <Tappable
+                    <OptionChip
                       key={tag.id}
-                      accessibilityRole="button"
+                      role="button"
+                      selected={false}
+                      variant="soft"
+                      bordered={false}
+                      palette={{ inactiveBg: withAlpha(color, 0.12), inactiveText: color }}
                       accessibilityLabel={`${tag.name} · ${L.usageCount(tag.usageCount)}`}
                       onPress={() => onTagPress(tag.slug)}
-                      style={[styles.popularChip, { backgroundColor: withAlpha(color, 0.12) }]}
-                    >
-                      <Text style={[styles.popularChipText, { color }]}>{tag.name}</Text>
-                      <Text style={[styles.popularChipCount, { color }]}>{tag.usageCount}</Text>
-                    </Tappable>
+                      label={
+                        <>
+                          <Text style={[styles.popularChipText, { color }]}>{tag.name}</Text>
+                          <Text style={[styles.popularChipCount, { color }]}>{tag.usageCount}</Text>
+                        </>
+                      }
+                    />
                   )
                 })}
               </View>

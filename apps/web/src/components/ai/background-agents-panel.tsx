@@ -122,6 +122,7 @@ export function BackgroundAgentsPanel({
   const t = useTranslations('ai.backgroundAgents')
   // D64 ④:八态标题/hint/动作文案走判定层契约键(elementPack.backgroundTask.*)
   const tb = useTranslations('ai.pane.elementPack.backgroundTask')
+  const ta = useTranslations('a11y')
   // SSR 安全:首帧按未授权渲染,挂载后再读真实权限,避免 hydration 不一致
   const [permission, setPermission] = React.useState<DesktopPermission>('unsupported')
   React.useEffect(() => setPermission(getDesktopPermission()), [])
@@ -210,7 +211,7 @@ export function BackgroundAgentsPanel({
             </Tooltip>
           )}
           <Button
-            aria-label="刷新"
+            aria-label={ta('refresh')}
             variant="ghost"
             size="icon"
             onClick={onRefresh}
@@ -219,7 +220,7 @@ export function BackgroundAgentsPanel({
             <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
           </Button>
           {closable && (
-            <Button aria-label="关闭" variant="ghost" size="icon" onClick={onClose}>
+            <Button aria-label={ta('close')} variant="ghost" size="icon" onClick={onClose}>
               <X className="h-3.5 w-3.5" />
             </Button>
           )}

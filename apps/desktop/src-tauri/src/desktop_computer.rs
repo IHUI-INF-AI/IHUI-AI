@@ -90,8 +90,8 @@ pub const DESKTOP_SESSION_ACTIONS: &[&str] = &[
     "session_stop",
 ];
 
-/// 本地快捷命令专用原生动作(2026-12-23 立):不进 Web/MCP 的 10 动作清单,
-/// 只由桌面 HUD 本地窗口的 `desktop_quick_command_execute` 调用,仍走同一套安全内核。
+/// 本地快捷命令与桌面扩展原生动作(2026-12-23 立):不进 Web/MCP 的 10 动作清单,
+/// 由本地快捷命令或 MCP `desktop_act` 直接调用,仍走同一套安全内核。
 pub const DESKTOP_QUICK_ACTIONS: &[&str] = &[
     "launch_app",
     "activate_window",
@@ -101,6 +101,7 @@ pub const DESKTOP_QUICK_ACTIONS: &[&str] = &[
     "minimize_window",
     "maximize_window",
     "show_desktop",
+    "mouse_drag",
 ];
 
 const MAX_TEXT_CHARS: usize = 10_000;
@@ -313,6 +314,7 @@ fn action_label(action: &str) -> &'static str {
         "minimize_window" => "最小化窗口",
         "maximize_window" => "最大化窗口",
         "show_desktop" => "显示桌面",
+        "mouse_drag" => "拖拽鼠标",
         _ => "其他桌面动作",
     }
 }
@@ -340,6 +342,168 @@ fn metrics_json_from(metrics: &HashMap<String, ActionMetric>, started_ms: u64) -
         "maxMs": overall.max_ms,
         "actions": rows,
     })
+}
+
+/// 真实模型调用用量(来自后端回复流收尾处上报的 usage,不估算、不补零)。
+/// 只保留汇总与最近 256 条耗时样本,不落盘、不外传会话内容;成本缺报时保持 None。
+#[derive(Debug, Clone)]
+struct ModelUsageStats {
+    calls: u64,
+    prompt_tokens: u64,
+    completion_tokens: u64,
+    total_tokens: u64,
+    reasoning_tokens: u64,
+    reasoning_reported_calls: u64,
+    duration_total_ms: u64,
+    duration_samples: Vec<u64>,
+    first_token_total_ms: u64,
+    first_token_samples: Vec<u64>,
+    cost_total_usd: f64,
+    cost_reported_calls: u64,
+    cost_missing_calls: u64,
+    last_model: String,
+    started_ms: u64,
+}
+
+impl Default for ModelUsageStats {
+    fn default() -> Self {
+        Self {
+            calls: 0,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            total_tokens: 0,
+            reasoning_tokens: 0,
+            reasoning_reported_calls: 0,
+            duration_total_ms: 0,
+            duration_samples: Vec::new(),
+            first_token_total_ms: 0,
+            first_token_samples: Vec::new(),
+            cost_total_usd: 0.0,
+            cost_reported_calls: 0,
+            cost_missing_calls: 0,
+            last_model: String::new(),
+            started_ms: 0,
+        }
+    }
+}
+
+impl ModelUsageStats {
+    fn push_sample(samples: &mut Vec<u64>, value: u64) {
+        if samples.len() >= METRIC_SAMPLE_CAP {
+            samples.remove(0);
+        }
+        samples.push(value);
+    }
+
+    fn record(
+        &mut self,
+        prompt_tokens: u64,
+        completion_tokens: u64,
+        total_tokens: Option<u64>,
+        reasoning_tokens: Option<u64>,
+        duration_ms: Option<u64>,
+        first_token_ms: Option<u64>,
+        cost_usd: Option<f64>,
+        model: Option<&str>,
+        now: u64,
+    ) {
+        if self.started_ms == 0 {
+            self.started_ms = now;
+        }
+        self.calls = self.calls.saturating_add(1);
+        self.prompt_tokens = self.prompt_tokens.saturating_add(prompt_tokens);
+        self.completion_tokens = self.completion_tokens.saturating_add(completion_tokens);
+        let total = total_tokens.unwrap_or_else(|| prompt_tokens.saturating_add(completion_tokens));
+        self.total_tokens = self.total_tokens.saturating_add(total);
+        if let Some(reasoning) = reasoning_tokens {
+            self.reasoning_tokens = self.reasoning_tokens.saturating_add(reasoning);
+            self.reasoning_reported_calls = self.reasoning_reported_calls.saturating_add(1);
+        }
+        if let Some(duration) = duration_ms {
+            self.duration_total_ms = self.duration_total_ms.saturating_add(duration);
+            Self::push_sample(&mut self.duration_samples, duration);
+        }
+        if let Some(first) = first_token_ms {
+            self.first_token_total_ms = self.first_token_total_ms.saturating_add(first);
+            Self::push_sample(&mut self.first_token_samples, first);
+        }
+        if let Some(cost) = cost_usd.filter(|c| c.is_finite() && *c >= 0.0) {
+            self.cost_total_usd += cost;
+            self.cost_reported_calls = self.cost_reported_calls.saturating_add(1);
+        } else {
+            self.cost_missing_calls = self.cost_missing_calls.saturating_add(1);
+        }
+        if let Some(name) = model.map(str::trim).filter(|name| !name.is_empty()) {
+            self.last_model = name.chars().take(64).collect();
+        }
+    }
+
+    fn avg(samples: &[u64]) -> u64 {
+        if samples.is_empty() {
+            0
+        } else {
+            ((samples.iter().sum::<u64>() as f64) / (samples.len() as f64)).round() as u64
+        }
+    }
+
+    fn to_json(&self) -> Value {
+        let cost_usd = if self.cost_reported_calls > 0 {
+            json!((self.cost_total_usd * 1_000_000.0).round() / 1_000_000.0)
+        } else {
+            Value::Null
+        };
+        json!({
+            "sinceMs": self.started_ms,
+            "calls": self.calls,
+            "promptTokens": self.prompt_tokens,
+            "completionTokens": self.completion_tokens,
+            "totalTokens": self.total_tokens,
+            "reasoningTokens": self.reasoning_tokens,
+            "reasoningReportedCalls": self.reasoning_reported_calls,
+            "avgDurationMs": Self::avg(&self.duration_samples),
+            "p95DurationMs": percentile_ms(&self.duration_samples, 95),
+            "durationSamples": self.duration_samples.len(),
+            "avgFirstTokenMs": Self::avg(&self.first_token_samples),
+            "p95FirstTokenMs": percentile_ms(&self.first_token_samples, 95),
+            "firstTokenSamples": self.first_token_samples.len(),
+            "costUsd": cost_usd,
+            "costReportedCalls": self.cost_reported_calls,
+            "costMissingCalls": self.cost_missing_calls,
+            "lastModel": self.last_model,
+        })
+    }
+}
+
+/// 记录一条真实模型用量(由 Web 对话层在收到后端 usage 帧时调用,仅接受数值与模型名)。
+#[allow(clippy::too_many_arguments)]
+pub fn record_model_usage(
+    prompt_tokens: u64,
+    completion_tokens: u64,
+    total_tokens: Option<u64>,
+    reasoning_tokens: Option<u64>,
+    duration_ms: Option<u64>,
+    first_token_ms: Option<u64>,
+    cost_usd: Option<f64>,
+    model: Option<&str>,
+) -> Value {
+    let mut st = match state().lock() {
+        Ok(guard) => guard,
+        Err(_) => return json!({ "ok": false, "error": "state lock poisoned" }),
+    };
+    let now = now_ms();
+    st.model_usage.record(
+        prompt_tokens,
+        completion_tokens,
+        total_tokens,
+        reasoning_tokens,
+        duration_ms,
+        first_token_ms,
+        cost_usd,
+        model,
+        now,
+    );
+    let snapshot = st.model_usage.to_json();
+    json!({ "ok": true, "modelUsage": snapshot })
 }
 
 #[derive(Default)]
@@ -408,6 +572,8 @@ struct RuntimeState {
     /// 桌面动作延迟与结果统计(按动作名累计,给 HUD/本地统计窗口展示)。
     metrics: HashMap<String, ActionMetric>,
     metrics_started_ms: u64,
+    /// 真实模型调用用量(输入/输出 token、首字与总耗时、可选成本),来自后端 usage 上报。
+    model_usage: ModelUsageStats,
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
@@ -637,6 +803,7 @@ pub fn status_json() -> Value {
             "repeatCount": st.loop_guard.count,
         },
         "metrics": metrics_json_from(&st.metrics, st.metrics_started_ms),
+        "modelUsage": st.model_usage.to_json(),
     })
 }
 
@@ -1200,7 +1367,12 @@ fn timeline_target(action: &str, params: &Value) -> Option<String> {
         "mouse_move" => {
             let x = params.get("x").and_then(Value::as_f64)?;
             let y = params.get("y").and_then(Value::as_f64)?;
-            Some(format!("坐标 ({:.0}, {:.0})", x, y))
+            let absolute = params.get("absolute").and_then(Value::as_bool).unwrap_or(true);
+            if absolute {
+                Some(format!("坐标 ({:.0}, {:.0})", x, y))
+            } else {
+                Some(format!("相对移动 ({:.0}, {:.0})", x, y))
+            }
         }
         "mouse_click" => {
             let x = params.get("x").and_then(Value::as_f64)?;
@@ -1572,6 +1744,16 @@ fn wait_control_ms(action: &str, params: &Value) -> Result<u64, ComputerError> {
     }
 }
 
+fn drag_duration_ms(params: &Value) -> Result<u64, ComputerError> {
+    match params.get("durationMs") {
+        None | Some(Value::Null) => Ok(350),
+        Some(value) => value
+            .as_u64()
+            .filter(|ms| (100..=3000).contains(ms))
+            .ok_or_else(|| ComputerError::invalid("durationMs 必须是 100-3000 的整数毫秒")),
+    }
+}
+
 fn is_read_only(action: &str) -> bool {
     matches!(action, "screenshot_screen" | "active_window" | "clipboard_get")
 }
@@ -1589,6 +1771,7 @@ fn needs_input_privacy_guard(action: &str) -> bool {
             | "clipboard_set"
             | "click_index"
             | "click_label"
+            | "mouse_drag"
     )
 }
 
@@ -1634,6 +1817,18 @@ async fn execute_read_only(action: &str, params: &Value) -> Result<Value, Comput
                 .map_err(ComputerError::execution)?;
             let mut value = serde_json::to_value(value)
                 .map_err(|e| ComputerError::execution(format!("序列化活动窗口失败: {e}")))?;
+            if params
+                .get("includeWindows")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+            {
+                let listing = open_windows_payload(&visible_top_level_windows());
+                if let (Some(obj), Some(extra)) = (value.as_object_mut(), listing.as_object()) {
+                    for (key, item) in extra {
+                        obj.insert(key.clone(), item.clone());
+                    }
+                }
+            }
             if params
                 .get("includeControls")
                 .and_then(Value::as_bool)
@@ -1723,6 +1918,15 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 .clamp(1, 10) as u32;
             click_pointer(x, y, button, count)?;
             crate::desktop_cursor_overlay::pulse("click", x, y);
+        }
+        "mouse_drag" => {
+            let monitors = crate::remote::capture::list_monitors();
+            let from = resolve_point(params, &monitors)?;
+            let to = resolve_named_point(params, &monitors, "toX", "toY")?;
+            let button = params.get("button").and_then(Value::as_str).unwrap_or("left");
+            let duration_ms = drag_duration_ms(params)?;
+            drag_pointer(from, to, button, duration_ms)?;
+            crate::desktop_cursor_overlay::pulse("move", to.0, to.1);
         }
         "mouse_scroll" => {
             // 单位是滚轮格(与 MCP schema / 页面桥 enigo 一致),原生侧再换算成 SendInput 的 120 倍。
@@ -2180,6 +2384,29 @@ fn visible_top_level_windows() -> Vec<WindowCandidate> {
     out
 }
 
+const OPEN_WINDOWS_LIMIT: usize = 40;
+
+/// 把可见顶层窗口列表整理成模型可读的回执:最多 40 个,并给出总数与是否截断。
+fn open_windows_payload(windows: &[WindowCandidate]) -> Value {
+    let count = windows.len();
+    let items: Vec<Value> = windows
+        .iter()
+        .take(OPEN_WINDOWS_LIMIT)
+        .map(|window| {
+            json!({
+                "title": clipped(&window.title, 80),
+                "appName": window.app_name,
+                "windowId": window.hwnd.to_string(),
+            })
+        })
+        .collect();
+    json!({
+        "openWindows": items,
+        "openWindowsCount": count,
+        "openWindowsTruncated": count > OPEN_WINDOWS_LIMIT,
+    })
+}
+
 /// 把目标窗口带到前台;最小化先还原,SetForegroundWindow 被系统前台锁拦住时
 /// 用 AttachThreadInput 临时挂到当前前台/目标窗口线程再试一次。
 fn bring_window_to_front(raw: isize) -> bool {
@@ -2423,8 +2650,17 @@ fn resolve_point(
     params: &Value,
     monitors: &[MonitorDescriptor],
 ) -> Result<(f64, f64), ComputerError> {
-    let x = number(params, "x")?;
-    let y = number(params, "y")?;
+    resolve_named_point(params, monitors, "x", "y")
+}
+
+fn resolve_named_point(
+    params: &Value,
+    monitors: &[MonitorDescriptor],
+    x_key: &str,
+    y_key: &str,
+) -> Result<(f64, f64), ComputerError> {
+    let x = number(params, x_key)?;
+    let y = number(params, y_key)?;
     let display_index = params
         .get("displayIndex")
         .and_then(Value::as_u64)
@@ -2556,13 +2792,17 @@ fn move_pointer_relative(dx: i32, dy: i32) -> Result<(), ComputerError> {
     send_batch(&[mouse_input(MOUSEEVENTF_MOVE, dx, dy, 0)])
 }
 
+fn mouse_button_flags(button: &str) -> Result<(MOUSE_EVENT_FLAGS, MOUSE_EVENT_FLAGS), ComputerError> {
+    match button {
+        "left" => Ok((MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)),
+        "right" => Ok((MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP)),
+        "middle" => Ok((MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP)),
+        other => Err(ComputerError::invalid(format!("Unknown button: {other}"))),
+    }
+}
+
 fn click_pointer(x: f64, y: f64, button: &str, count: u32) -> Result<(), ComputerError> {
-    let (low, up) = match button {
-        "left" => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
-        "right" => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
-        "middle" => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
-        other => return Err(ComputerError::invalid(format!("Unknown button: {other}"))),
-    };
+    let (low, up) = mouse_button_flags(button)?;
     let (nx, ny) = normalized_abs(x, y);
     let move_flags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
     let mut events = Vec::with_capacity(1 + count as usize * 2);
@@ -2578,6 +2818,42 @@ fn click_pointer(x: f64, y: f64, button: &str, count: u32) -> Result<(), Compute
         return Err(err.with_recovery("操作没成功，已松开鼠标"));
     }
     Ok(())
+}
+
+/// 真实鼠标拖拽:移到起点 → 按下指定键 → 按 16ms 步进平滑移动到终点 → 松开。
+/// 任一步失败都会补发一次抬起,避免鼠标键粘住。
+fn drag_pointer(
+    from: (f64, f64),
+    to: (f64, f64),
+    button: &str,
+    duration_ms: u64,
+) -> Result<(), ComputerError> {
+    let (down, up) = mouse_button_flags(button)?;
+    let (sx, sy) = normalized_abs(from.0, from.1);
+    let move_flags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+    send_batch(&[mouse_input(move_flags, sx, sy, 0)])?;
+    std::thread::sleep(Duration::from_millis(20));
+    if let Err(err) = send_batch(&[mouse_input(down, 0, 0, 0)]) {
+        let _ = send_batch(&[mouse_input(up, 0, 0, 0)]);
+        return Err(err.with_recovery("操作没成功，已松开鼠标"));
+    }
+    let steps = ((duration_ms + 15) / 16).clamp(2, 188);
+    let result = (|| -> Result<(), ComputerError> {
+        for step in 1..=steps {
+            let t = step as f64 / steps as f64;
+            let x = from.0 + (to.0 - from.0) * t;
+            let y = from.1 + (to.1 - from.1) * t;
+            let (nx, ny) = normalized_abs(x, y);
+            send_batch(&[mouse_input(move_flags, nx, ny, 0)])?;
+            std::thread::sleep(Duration::from_millis(16));
+        }
+        Ok(())
+    })();
+    let release = send_batch(&[mouse_input(up, 0, 0, 0)]);
+    match (result, release) {
+        (Ok(()), Ok(())) => Ok(()),
+        (Err(err), _) | (Ok(()), Err(err)) => Err(err.with_recovery("操作没成功，已松开鼠标")),
+    }
 }
 
 /// 滚轮一格对应 SendInput 的 120;竖向正数向上、负数向下,横向正数向右、负数向左。
@@ -2890,11 +3166,15 @@ fn describe_action(action: &str, params: &Value) -> String {
         "screenshot_screen" => "截取屏幕".to_string(),
         "active_window" => "查看当前活动窗口".to_string(),
         "clipboard_get" => "读取剪贴板".to_string(),
-        "mouse_move" => format!(
-            "移动鼠标到 ({}, {})",
-            params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
-            params.get("y").and_then(Value::as_f64).unwrap_or(0.0)
-        ),
+        "mouse_move" => {
+            let x = params.get("x").and_then(Value::as_f64).unwrap_or(0.0);
+            let y = params.get("y").and_then(Value::as_f64).unwrap_or(0.0);
+            if params.get("absolute").and_then(Value::as_bool).unwrap_or(true) {
+                format!("移动鼠标到 ({}, {})", x, y)
+            } else {
+                format!("相对移动鼠标 ({}, {})", x, y)
+            }
+        }
         "mouse_click" => {
             let button = match params.get("button").and_then(Value::as_str).unwrap_or("left") {
                 "left" => "左键",
@@ -2941,6 +3221,13 @@ fn describe_action(action: &str, params: &Value) -> String {
                     .collect::<Vec<_>>()
                     .join("+"))
                 .unwrap_or_default()
+        ),
+        "mouse_drag" => format!(
+            "拖拽鼠标 从 ({},{}) 到 ({},{})",
+            params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
+            params.get("y").and_then(Value::as_f64).unwrap_or(0.0),
+            params.get("toX").and_then(Value::as_f64).unwrap_or(0.0),
+            params.get("toY").and_then(Value::as_f64).unwrap_or(0.0),
         ),
         "mouse_scroll" => {
             let dy = params.get("deltaY").and_then(Value::as_i64).unwrap_or(0);
@@ -3532,6 +3819,18 @@ mod tests {
             &json!({ "x": 10, "y": 20, "button": "right", "count": 2 })
         )
         .contains("右键 点击 2 次"));
+        assert_eq!(
+            describe_action("mouse_move", &json!({ "x": 12, "y": -8, "absolute": false })),
+            "相对移动鼠标 (12, -8)"
+        );
+        assert_eq!(
+            timeline_target("mouse_move", &json!({ "x": 12, "y": -8, "absolute": false })).as_deref(),
+            Some("相对移动 (12, -8)")
+        );
+        assert_eq!(
+            describe_action("mouse_move", &json!({ "x": 12, "y": 8 })),
+            "移动鼠标到 (12, 8)"
+        );
     }
 
     #[test]
@@ -3823,6 +4122,47 @@ mod tests {
     }
 
     #[test]
+    fn 拖拽参数时长范围按钮映射与安全归类() {
+        assert_eq!(drag_duration_ms(&json!({})).unwrap(), 350);
+        assert_eq!(drag_duration_ms(&json!({"durationMs": 100})).unwrap(), 100);
+        assert_eq!(drag_duration_ms(&json!({"durationMs": 3000})).unwrap(), 3000);
+        assert!(drag_duration_ms(&json!({"durationMs": 99})).is_err());
+        assert!(drag_duration_ms(&json!({"durationMs": 3001})).is_err());
+        assert!(drag_duration_ms(&json!({"durationMs": "500"})).is_err());
+        assert!(mouse_button_flags("left").is_ok());
+        assert!(mouse_button_flags("right").is_ok());
+        assert!(mouse_button_flags("middle").is_ok());
+        assert!(mouse_button_flags("side").is_err());
+        assert!(is_quick_action("mouse_drag"));
+        assert!(needs_input_privacy_guard("mouse_drag"));
+        assert_eq!(action_label("mouse_drag"), "拖拽鼠标");
+        let summary = describe_action("mouse_drag", &json!({"x": 10, "y": 20, "toX": 30, "toY": 40}));
+        assert!(summary.contains("拖拽鼠标") && summary.contains("30,40"));
+    }
+
+    #[test]
+    fn 观察窗口列表最多四十个并带总数() {
+        let windows: Vec<WindowCandidate> = (0..45)
+            .map(|i| WindowCandidate {
+                hwnd: i + 1,
+                title: format!("窗口{i}"),
+                app_name: "notepad".into(),
+            })
+            .collect();
+        let listing = open_windows_payload(&windows);
+        assert_eq!(listing["openWindows"].as_array().unwrap().len(), OPEN_WINDOWS_LIMIT);
+        assert_eq!(listing["openWindowsCount"], 45);
+        assert_eq!(listing["openWindowsTruncated"], true);
+        assert_eq!(listing["openWindows"][0]["title"], "窗口0");
+        assert_eq!(listing["openWindows"][0]["appName"], "notepad");
+        assert_eq!(listing["openWindows"][0]["windowId"], "1");
+        let small = open_windows_payload(&windows[..2]);
+        assert_eq!(small["openWindows"].as_array().unwrap().len(), 2);
+        assert_eq!(small["openWindowsCount"], 2);
+        assert_eq!(small["openWindowsTruncated"], false);
+    }
+
+    #[test]
     fn 切换窗口匹配标题完全优先并支持应用名() {
         let windows = vec![
             WindowCandidate { hwnd: 1, title: "草稿 - 记事本".into(), app_name: "notepad".into() },
@@ -4100,5 +4440,61 @@ mod tests {
         assert_eq!(percentile_ms(&[], 95), 0);
         assert_eq!(percentile_ms(&[42], 95), 42);
         assert_eq!(percentile_ms(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95), 10);
+    }
+
+    #[test]
+    fn 模型用量汇总真实字段且缺报成本保持空() {
+        let mut stats = ModelUsageStats::default();
+        let empty = stats.to_json();
+        assert_eq!(empty["calls"], 0);
+        assert_eq!(empty["totalTokens"], 0);
+        assert_eq!(empty["avgDurationMs"], 0);
+        assert!(empty["costUsd"].is_null());
+        assert_eq!(empty["lastModel"], "");
+
+        stats.record(
+            120,
+            30,
+            None,
+            Some(12),
+            Some(800),
+            Some(200),
+            None,
+            Some(" deepseek-v4-flash "),
+            10_000,
+        );
+        stats.record(
+            200,
+            50,
+            Some(260),
+            None,
+            Some(1200),
+            None,
+            Some(0.0012),
+            Some("qwen3.5:4b"),
+            11_000,
+        );
+        let value = stats.to_json();
+        assert_eq!(value["sinceMs"], 10_000);
+        assert_eq!(value["calls"], 2);
+        assert_eq!(value["promptTokens"], 320);
+        assert_eq!(value["completionTokens"], 80);
+        assert_eq!(value["totalTokens"], 150 + 260);
+        assert_eq!(value["reasoningTokens"], 12);
+        assert_eq!(value["reasoningReportedCalls"], 1);
+        assert_eq!(value["avgDurationMs"], 1000);
+        assert_eq!(value["p95DurationMs"], 1200);
+        assert_eq!(value["durationSamples"], 2);
+        assert_eq!(value["avgFirstTokenMs"], 200);
+        assert_eq!(value["firstTokenSamples"], 1);
+        assert_eq!(value["costReportedCalls"], 1);
+        assert_eq!(value["costMissingCalls"], 1);
+        assert_eq!(value["costUsd"], 0.0012);
+        assert_eq!(value["lastModel"], "qwen3.5:4b");
+
+        let mut only_missing = ModelUsageStats::default();
+        only_missing.record(1, 1, Some(2), None, None, None, Some(f64::NAN), None, 1);
+        assert!(only_missing.to_json()["costUsd"].is_null());
+        assert_eq!(only_missing.to_json()["costMissingCalls"], 1);
     }
 }

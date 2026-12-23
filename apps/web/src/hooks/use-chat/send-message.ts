@@ -2,13 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
-import { CANVAS_AI_ACTIVITY_EVENT, CANVAS_AI_REFRESH_EVENT } from '@ihui/shared/canvas/constants'
 import { useChatStore, type ChatMessage, type ChatRole } from '@/stores/chat'
+import { CANVAS_AI_ACTIVITY_EVENT, CANVAS_AI_REFRESH_EVENT } from '@ihui/shared/canvas/constants'
 import type { ChatStore } from '@/stores/chat-pane-context'
 import { useAuthStore } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
-import { openPaidConsentFromError, takePaidConsentToken } from '@/stores/ai-paid-consent-dialog'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useLanguageStore } from '@/stores/language'
 // D152(2026-09-29 立):goal_updated 下行帧的落点。本 store 自本票起是**本地缓存**,
@@ -23,7 +21,6 @@ import { toast } from '@/components/common'
 import {
   streamChat,
   formatSSEError,
-  getSSEErrorInfo,
   postToolResult,
   getMessages,
   createConversation,
@@ -50,7 +47,7 @@ import {
 } from '@ihui/api-client'
 // V3 #58(2026-09-26 立):审批请求桥接到全局 ToolApprovalDialog(channel 标记让
 // 弹窗把决策回传到主聊天流端点,而非 agent 任务流端点 —— 两套注册表互不相通)
-import { dispatchToolApprovalRequest } from '@/components/ai/tool-approval-helpers'
+import { dispatchToolApprovalRequest } from '@/components/ai/tool-approval-dialog'
 // D131:主对话流连接状态位的信号出口(仅异常态上屏;由 onReconnect 置位、运行结束清账)
 import {
   clearStreamConnection,
@@ -65,6 +62,7 @@ import { expandContextTokens } from '@/lib/context-token-expander'
 // 2026-11-24 立(craft deep 榨取竞品 powerSaveBlocker):长任务期间持有系统不休眠。
 // owner 引用计数在 lib/wake-lock 内,这里只按 assistantId 挂载 acquire/release。
 import { acquireWakeLock, releaseWakeLock } from '@/lib/wake-lock'
+import { reportDesktopModelUsage } from '@/lib/desktop-hud-usage'
 // P3 #30(2026-09-16 立):diff 评审意见 → agent 上下文注入
 import { appendDiffComments } from '@/lib/diff-comments'
 import { emitAgentHook } from '@/stores/agent-hooks'
@@ -219,8 +217,6 @@ import {
   createSendAdmissionTracker,
 } from '@ihui/shared/chat'
 import type { ChatActionContext } from './types'
-import { createClientId } from '@/lib/client-id'
-import { writeAdmissionMeta } from './admission-meta'
 
 // =============================================================================
 // CustomEvent 触发面的注册(票60 步序三,2026-10-18 实例化)
@@ -436,10 +432,7 @@ export function createSendMessage(
     // D117 工具型斜杠命令拦截(2026-09-27 立,遵循统一工程规范):
     // - 纯前端动作或直调 REST,不走 LLM chat 流,不创建会话
     // - /status 以 sidechat 消息回显;/diff 打开会话改动总览弹窗
-    if (
-      !isRegenerate &&
-      (await tryHandleToolSlash(text, t, chatStore, (href) => router.push(href)))
-    ) {
+    if (!isRegenerate && (await tryHandleToolSlash(text, t, chatStore))) {
       sendInFlightRef.current = false
       return true
     }
@@ -830,7 +823,7 @@ export function createSendMessage(
     // 没有 siblingIndex 伴随,判族只认 siblingIndex 非 null(见 message-version-family.ts)。
     let assistantId: string
     if (version) {
-      assistantId = createClientId()
+      assistantId = crypto.randomUUID()
       store.mergeVersionMessage(
         {
           id: assistantId,
@@ -1040,7 +1033,11 @@ export function createSendMessage(
       inputId: createInputId(),
       messageId: assistantId,
     })
-    writeAdmissionMeta(chatStore, assistantId, admission)
+    /** 把准入态落到消息 meta(唯一写点;值等价时 store 侧等价即不写,与 send-answer 同一姿势)。 */
+    const flushAdmission = (): void => {
+      chatStore.getState().updateMessageMeta(assistantId, admission.metaPatch())
+    }
+    flushAdmission()
     /**
      * 主发送链与续答链共用 `presentStreamError`(lib/stream-error-view)。
      * 命名码走目录标题;未收录码只用 formatSSEError 的兜底句。不再另写一套中文。
@@ -1144,8 +1141,6 @@ export function createSendMessage(
       // 2026-11-08 立:额外的 `onQuestionResolved` 是 web 侧对 `question-resolved` 结算帧的
       // 前向兼容入口 —— 当前 api-client 的 StreamChatOptions 尚无该回调(帧由 window 事件桥落地),
       // 这里先按同一签名声明,api-client 补解析后无需再改本文件。
-      // 用户在付费授权弹窗同意后签发的一次性短票：只随本轮重试发送。
-      const paidConsent = takePaidConsentToken(effectiveModel)
       const streamOpts: StreamChatOptions & {
         onQuestionResolved?: (frame: unknown) => void
       } = {
@@ -1153,8 +1148,6 @@ export function createSendMessage(
         // 通道显式声明:平台行也发 platform,服务端才不用按 id 反查号池,
         // 避免平台/号池同 id 时被旧客户端语义误判。auto 恒走平台自动路由。
         channel: effectiveModel === 'auto' ? 'platform' : requestChannel,
-        // 用户在付费授权弹窗同意后签发的一次性短票：只随本轮重试发送。
-        ...(paidConsent ? { paidChannelConsent: paidConsent } : {}),
         ...(requestPoolScope ? { poolScope: requestPoolScope } : {}),
         // W25:#Rule 展开后的文本发给 LLM(重新生成模式:用户消息已在 store/历史中,直接作为完整上下文发送,不重复追加)
         messages: isRegenerate ? history : [...history, { role: 'user', content: llmText }],
@@ -1170,7 +1163,7 @@ export function createSendMessage(
           turnHadReceipt = true
           // 流尾才证明服务端把这一轮跑完了。错误帧之后的 done 不得把失败洗成已收下。
           if (!serverClosedWithError && admission.noteEvidence('done').changed) {
-            writeAdmissionMeta(chatStore, assistantId, admission)
+            flushAdmission()
             // 空正文也照样落用户消息:助手回调随后落库,用户消息必须已经在它前面。
             void persistUserOnce()
           }
@@ -1218,7 +1211,7 @@ export function createSendMessage(
         // Qoder 第 9 项:准入回执回调(api-client 分派后喂入;两格为并行会话固定接口,见桥类型注)。
         onSendAdmissionReceipt: (receipt) => {
           if (admission.accept(receipt).changed) {
-            writeAdmissionMeta(chatStore, assistantId, admission)
+            flushAdmission()
             // 服务端明确 accepted/queued ⇒ 本轮已被收下,用户消息先落库再等助手回调。
             if (admissionCountsAsAccepted(admission.phase)) void persistUserOnce()
           }
@@ -1291,7 +1284,7 @@ export function createSendMessage(
             const hasLocalAssistant =
               lastLocal && lastLocal.role === 'assistant' && lastLocal.id === assistantId
             const converted: ChatMessage[] = compressedMessages.map((m) => ({
-              id: createClientId(),
+              id: crypto.randomUUID(),
               role: m.role,
               content: m.content,
               createdAt: Date.now(),
@@ -1462,6 +1455,8 @@ export function createSendMessage(
           // 载荷即 api-client UsageEvent(扁平契约):messageId/timing/costUsd 缺失(null)时
           // createUsageHandler 兜底(回退 assistantId / 0 / null)。
           createUsageHandler(assistantId, chatStore)(usage)
+          // 桌面端:把后端真实 usage 转发到桌面统计看板(仅数值,浏览器环境 no-op)。
+          void reportDesktopModelUsage(usage)
           // P3 #43:实际 tokens 到达,供「实际 vs 预估」对比条展示
           if (usage.totalTokens > 0) {
             useCostGuardStore.getState().setActualTokens(usage.totalTokens)
@@ -1477,8 +1472,7 @@ export function createSendMessage(
             void persistUserOnce()
           }
           // Qoder 第 9 项:任意正文增量 = 上游已在产出(隐式证据,与 send-answer 同谱)。
-          if (admission.noteEvidence('delta').changed)
-            writeAdmissionMeta(chatStore, assistantId, admission)
+          if (admission.noteEvidence('delta').changed) flushAdmission()
           contentBatcher.batch(delta)
         },
         onAgentDelta: (_agentId, delta) => {
@@ -1497,8 +1491,7 @@ export function createSendMessage(
             // 保留 timeout60s(防止 reasoning 模型长时间只产 reasoning 不产 content)。
             clearTimeout(timeout15sId)
             // 推理增量 = 上游已在执行这一轮(与正文增量同一档证据)。
-            if (admission.noteEvidence('delta').changed)
-              writeAdmissionMeta(chatStore, assistantId, admission)
+            if (admission.noteEvidence('delta').changed) flushAdmission()
             // 推理先到、正文还没到:用户消息同样要抢在助手回调之前落库。
             void persistUserOnce()
           }
@@ -1514,43 +1507,11 @@ export function createSendMessage(
             firstContentTokenReceived = true
             clearTimeout(timeout15sId)
             clearTimeout(timeout60sId)
-            if (admission.noteEvidence('delta').changed)
-              writeAdmissionMeta(chatStore, assistantId, admission)
+            if (admission.noteEvidence('delta').changed) flushAdmission()
             // 工具先于正文到达:同样先把用户消息落库。
             void persistUserOnce()
           }
           createToolCallHandler(assistantId, chatStore)(event)
-          // 付费媒体工具被授权门拦截时，同样弹模型选择确认框；同意后重试本轮，
-          // 短票会随请求头带到 ai-service 的工具执行层。
-          if (event.type === 'tool-result' && event.result && typeof event.result === 'object') {
-            const result = event.result as Record<string, unknown>
-            if (result.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
-              const providerCode =
-                typeof result.providerCode === 'string'
-                  ? result.providerCode
-                  : typeof result.provider === 'string'
-                    ? result.provider
-                    : undefined
-              const modelId =
-                typeof result.modelId === 'string'
-                  ? result.modelId
-                  : typeof result.model === 'string'
-                    ? result.model
-                    : undefined
-              const message =
-                typeof result.message === 'string'
-                  ? result.message
-                  : typeof result.error === 'string'
-                    ? result.error
-                    : undefined
-              openPaidConsentFromError(
-                'PAID_CHANNEL_NOT_AUTHORIZED',
-                { providerCode, modelId },
-                message,
-                assistantId,
-              )
-            }
-          }
           // 画布 AI 实时可见:工具一开始就通知画布宿主进入 0.4 秒级同步并展示「AI 正在做什么」,
           // 工具结束立刻拉取最终结果;不再等整轮对话结束才刷新一次。
           if (event.toolName.includes('canvas_ops') && typeof window !== 'undefined') {
@@ -2045,8 +2006,6 @@ export function createSendMessage(
           // 服务端已经用错误帧回过话:留下错误卡,不要在收尾时当成「没送到」撤回。
           serverClosedWithError = true
           const ec = info?.errorCode
-          // 平台付费通道拦截：弹确认与模型选择弹窗；同意后自动重试这一轮。
-          openPaidConsentFromError(ec, info, errMsg, assistantId)
           const quotaNotice = localizeQuotaExhausted(ec, t)
           const rawNote =
             formatted.severity === 'auth'
@@ -2100,7 +2059,6 @@ export function createSendMessage(
       } else {
         const formatted = formatSSEError(err)
         const ec = formatted.errorCode
-        openPaidConsentFromError(ec, getSSEErrorInfo(err), formatted.rawMessage, assistantId)
         const rawNote = ec ? `[${ec}] ${formatted.rawMessage}` : formatted.rawMessage
         const quotaNotice = localizeQuotaExhausted(ec, t)
         if (formatted.severity === 'network') {
@@ -2145,7 +2103,7 @@ export function createSendMessage(
             ? 'aborted'
             : 'failed',
       )
-      if (settled.changed) writeAdmissionMeta(chatStore, assistantId, admission)
+      if (settled.changed) flushAdmission()
       // 错误帧不算「收下」。只有 admitted/queued 才落库、才允许调用方清空输入框。
       const turnAccepted = admissionCountsAsAccepted(settled.phase) && !serverClosedWithError
       if (turnAccepted && !isRegenerate) {
@@ -2373,7 +2331,7 @@ export async function regenerateMessage(
     version = { rootId: res.data.rootId, siblingIndex: res.data.nextSiblingIndex }
   } catch (err) {
     toast.error(t('regenerateFailed'), {
-      description: toUserFriendlyMessage(err),
+      description: err instanceof Error ? err.message : String(err),
     })
     return false
   }
@@ -2466,7 +2424,7 @@ export async function editMessageAndRerun(
       })
     } catch (err) {
       toast.error(t('workspaceRollbackFailed'), {
-        description: toUserFriendlyMessage(err),
+        description: err instanceof Error ? err.message : String(err),
       })
       return false
     }
@@ -2484,7 +2442,7 @@ export async function editMessageAndRerun(
     }
   } catch (err) {
     toast.error(t('editRerunFailed'), {
-      description: toUserFriendlyMessage(err),
+      description: err instanceof Error ? err.message : String(err),
     })
     return false
   }
@@ -2538,7 +2496,7 @@ export async function editAiMessageAsVersion(
     return true
   } catch (err) {
     toast.error(t('editFailed'), {
-      description: toUserFriendlyMessage(err),
+      description: err instanceof Error ? err.message : String(err),
     })
     return false
   }
@@ -2595,7 +2553,7 @@ export async function branchMessage(
     return true
   } catch (err) {
     toast.error(t('createBranchFailed'), {
-      description: toUserFriendlyMessage(err),
+      description: err instanceof Error ? err.message : String(err),
     })
     return false
   }

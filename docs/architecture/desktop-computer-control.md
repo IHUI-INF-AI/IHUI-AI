@@ -97,7 +97,7 @@ desktop_computer 安全内核
 - **自动收起**:语音结束当下若电脑仍在操作活跃窗口内,先保留 HUD;`desktop_hud_window` 的后台半秒巡检在活跃窗口结束且没有急停/接管/等待确认时自动隐藏,不会把一条静止的「待命」胶囊长期留在桌面上。手动点「收起」或从托盘/按钮「显示」后不触发自动隐藏,下一次语音活跃态照常自动弹出。**非语音入口**(文本对话等)触发电脑操作时也会经 `notify_computer_activity` 自动弹出 HUD,不抢焦点,并同样在操作活跃窗口结束后自动收起。
 - **实时字幕**:`desktop_hud_voice_update` 可选 `caption` 字段携带当前一句(聆听/思考时是用户说的,回答时是 AI 正在答的),Rust 侧折叠空白并截断 120 字,空闲/关闭时清空;HUD 在状态副标题里以「你说：… / 我说：…」单行省略展示,不改变胶囊尺寸。
 - **最近动作、结果与待确认**:`desktop_computer::status_json()` 新增 `lastAction`(最近一次动作中文摘要,如「在 (935, 479) 左键 点击」「滚动鼠标 竖向 -3 格」;动作真正开始前就先写入,执行/截屏期间 HUD 即显示当前这一步并清掉上一笔结果)、`lastOutcome`(`ok` 成功 / `blocked` 被仅指引或预演模式挡下 / `declined` 李总在本机确认框取消 / `timed_out` 确认框 20 秒无人操作自动取消 / `failed` 执行失败)、`lastReason`(未成功时的一句话原因,错误码统一翻成人话,不暴露内部细节)、`pendingAction`(正在等待本机确认框批准的动作摘要,确认框关闭/超时即清空)、`pendingSecondsLeft`(距确认框自动取消还剩多少秒,向上取整)与 `inFlight`(当前动作是否仍在执行;结束后转 `false`,让 HUD 分清“正在操作”与“刚做完”)与 `focusWindow`(动作开始/被挡下时前台窗口的简短标签:优先窗口标题、没有标题时用应用名,去控制字符并截断 24 字;只在本地 HUD 显示,不写入操作时间线,避免把文档标题带进导出记录);`active` 窗口外或恢复后自动清空。HUD 的「正在操作电脑」态按结果分别显示:`ok` 且 `inFlight=false` 显示「已完成 / 动作」并停下行进声纹,`ok` 且仍在执行显示「正在操作电脑 / 动作」,`blocked` 显示「没有执行 / 未执行：…」,`declined` 显示「已取消 / 未执行：…」,`timed_out` 显示「没等到确认 / 未执行：…」,`failed` 显示「操作没成功 / 原因」,不再用上一笔成功动作冒充当前状态;有 `focusWindow` 时副标题以「窗口 · 动作/待确认：…」标出在哪里操作;同时按结果切换主题色(`failed` 红、`declined`/`timed_out` 琥珀、`blocked` 中性灰、`ok` 保持蓝色)并停掉完成后的流动声纹;「等你确认」态标题显示剩余秒数(如「等你确认 18 秒」),副标题优先显示「待确认：…」。被模式挡下或取消的动作不计入成功动作,仅作短暂结果反馈并继续受急停/重试安全门约束。
-- **IPC 窄桥**:`desktop_hud_voice_update(state, volume, caption?)`、`desktop_hud_voice_close`、`desktop_hud_status`、`desktop_hud_action(action=stop|resume|hide|show|timeline)`;远程能力表只放行前两条语音同步命令,急停/恢复/收起/打开操作记录仅本地 HUD 能力可调。
+- **IPC 窄桥**:`desktop_hud_voice_update(state, volume, caption?)`、`desktop_hud_model_usage_update(...)`、`desktop_hud_voice_close`、`desktop_hud_status`、`desktop_hud_action(action=stop|resume|hide|show|timeline)`;远程能力表只放行语音同步、模型用量与关闭三条窄桥,急停/恢复/收起/打开操作记录仅本地 HUD 能力可调。
 - **Web 接线**:`apps/web/src/lib/desktop-hud-voice.ts` 动态加载 Tauri invoke,非 Tauri 环境静默 no-op;`use-realtime-voice.ts` 在状态/音量/当前一句字幕变化时同步、停止/卸载时关闭,不另建第二套语音状态机。
 - **演示取证**:仅 `IHUI_DESKTOP_HUD_DEMO=1` 时启动模拟循环,生产不设变量不启动。
 
@@ -306,6 +306,50 @@ desktop_computer 安全内核
 - **回执与安全门**:成功返回 `{activated, appName, windowId, foreground:true}`,并刷新记住的外部前台窗口供后续动作与 `expectWindow` 使用;仍走总开关、白名单、隐私输入拦截、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档模式和本机确认,错误码归 `blocked`。
 - **预览**:HUD 新增 `?preview=activate` 展示「待命 / 切到窗口“记事本”」。
 
+### 8.16 观察时列出已打开窗口 includeWindows(平台独占:Windows 桌面端)
+
+`desktop_observe` 与 `active_window` 新增可选布尔参数 `includeWindows`(默认 false),让模型在调用 `activate_window` 前先知道桌面上有哪些可见窗口,不用猜标题。
+
+- **复用枚举**:直接复用 8.15 的 `visible_top_level_windows()`,只列可见、有标题、非本进程的顶层窗口,不另写第二套窗口遍历。
+- **回执结构**:在 `activeWindow` 对象上附加 `openWindows` 数组(`{title, appName, windowId}`,标题截断到 80 字)、`openWindowsCount` 总数与 `openWindowsTruncated` 是否超过 40 个;最多返回前 40 个窗口,避免上下文被长列表占满。
+- **只读与边界**:只返回窗口标题、应用名与句柄,不读窗口内容、不截屏、不注入输入;仍受总开关和急停/接管状态约束,但作为只读观察不弹本机确认。MCP `desktop_observe` 不会把 `includeWindows` 传给截屏动作,只在 `active_window` 上透传。
+- **截屏被隐私屏蔽时仍给窗口信息**:即使截屏因隐私保护失败(`PRIVACY_SHIELDED`),`desktop_observe` 仍会继续请求 `active_window` 并附上 `activeWindow`(含 `includeWindows` 列表),模型能知道当前或可切换的窗口,但看不到屏幕内容和控件列表。
+
+### 8.17 模型窗口管理 close_window / minimize_window / maximize_window / show_desktop(平台独占:Windows 桌面端)
+
+`desktop_act` 单步与 `steps` 小计划开放四个已有本地快捷动作,补齐"切窗口—最小化/最大化—关闭—回到桌面"的窗口管理闭环。
+
+- **复用实现**:直接复用 `desktop_computer.rs` 的 `window_control`(关闭/最小化/最大化,作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程外部前台窗口)与 `show_desktop`(发送 `Win+D`),不新增第二套窗口操作代码。
+- **入参与回执**:四个动作都不需要额外参数;成功返回 `{windowAction: 动作名}`。没有可操作外部窗口时返回 `NO_FOREGROUND_WINDOW`(当前没有可操作的前台窗口)。
+- **安全门**:仍走总开关、白名单、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档模式和隐私输入拦截;`close_window` 命中危险动作,默认模式下也必须由李总在本机确认框批准,模型不能自批;`show_desktop` 只发送系统显示桌面组合键,不改文件或剪贴板。
+- **建议用法**:窗口管理动作前先 `desktop_observe(includeWindows)` 确认目标,或用 `expectWindow` 绑定当前窗口;切到别的窗口可用 `activate_window`,再执行 `minimize_window` / `maximize_window` / `close_window`。
+
+### 8.18 模型拖拽 mouse_drag(平台独占:Windows 桌面端)
+
+`desktop_act` 单步与 `steps` 小计划新增原生扩展动作 `mouse_drag`,补上拖选文字、拖动滚动条、拖放文件/窗口等只有按下—移动—松开才能完成的交互。
+
+- **入参**:起点沿用 `x`/`y`(支持 `displayIndex` 局部坐标),终点为 `toX`/`toY`(与起点同一坐标系);`button` 支持 `left`/`right`/`middle`(默认 `left`);`durationMs` 可选 100–3000 毫秒(默认 350),越大移动越慢。
+- **执行方式**:复用现有 `normalized_abs` 与 `mouse_input`,移到起点 → 按下 → 每约 16ms 平滑移动一步 → 松开;起点到终点的坐标都会按虚拟桌面范围校验并拒绝越界。
+- **失败安全**:任一步发送失败都会补发一次抬起事件,回执「操作没成功，已松开鼠标」,避免鼠标键粘住;仍经过总开关、白名单、隐私输入拦截、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档模式与本机确认。
+- **不复用旧契约**:作为原生扩展动作放进 `DESKTOP_QUICK_ACTIONS`,不改变 Web/MCP 的 10 动作基础清单 `COMPUTER_ACTIONS`;由 MCP `desktop_act` 直接开放给模型。
+
+### 8.19 点击连点与鼠标相对移动 count / absolute(平台独占:Windows 桌面端)
+
+`desktop_act` 单步与 `steps` 小计划补齐两个端侧早已支持的鼠标参数,模型不用再靠重复步骤模拟双击或先查屏幕坐标再微调指针。
+
+- **`mouse_click.count`**:1–10 的连点次数(默认 1;2 即双击、3 即三击);端侧已有 `clamp(1, 10)` 保护,时间线也会显示“点击 2 次”。
+- **`mouse_move.absolute`**:默认 `true` 按绝对坐标 `x`/`y` 移动;传 `false` 时 `x`/`y` 变为相对当前位置的横纵位移(正右正下、负左负上),时间线显示“相对移动 (dx, dy)”。带 `displayIndex` 时只对绝对移动有意义。
+- **复用实现**:端侧 `execute_mutating` 早已支持 `count` 与 `absolute`,本次只开放 MCP schema、时间线描述与单测,不新增第二套鼠标输入代码,也不改变 `COMPUTER_ACTIONS` 十动作契约。
+
+### 8.20 模型真实 token/延迟/成本统计(平台独占:Windows 桌面端)
+
+桌面统计窗口不再只统计本机动作,新增「模型调用（真实上报）」区块:只吃后端回复流收尾处 `usage` 帧的真实数值,不估算、不补零。
+
+- **数据来源**:Web 对话层 `send-message.ts` / `send-answer.ts` 的 `onUsage` 回调调用 `reportDesktopModelUsage` → Tauri 窄桥命令 `desktop_hud_model_usage_update`,转发 `promptTokens`/`completionTokens`/`totalTokens`/`reasoningTokens`/`timing.firstTokenMs`/`timing.durationMs`/`costUsd`/`model`;普通浏览器 no-op,旧桌面壳无该命令时静默降级,不影响对话链路。
+- **汇总口径**:Rust 侧 `ModelUsageStats` 只在内存累计(进程启动起),保留最近 256 条首字与总耗时样本计算平均/P95;`totalTokens` 缺报时用输入+输出兜底;成本三态:`costUsd` 为 null 时保持 `costUsd:null` 并计缺报次数,不把没上报当作 0 元。
+- **展示**:统计窗口(780×760)在结果分布下方显示调用次数、输入/输出 token、平均首字/平均总耗时、累计成本(上报值)与最近模型;`desktop-stats.html?preview=1` 带静态样例可独立验版。远端桥暴露面预算 33→34,仅增这一条数值命令,不扩文件/键鼠等高危面。
+- **验证**:Rust 单测覆盖汇总/缺报成本/样本上限;Web `desktop-hud-usage.test.ts` 覆盖原样转发与无效 token 不发送;真实预览截图 `desktop-stats-model-usage.png`。
+
 ## 9. 验证
 
 ```powershell
@@ -326,8 +370,8 @@ node --check apps/desktop/src-tauri/shell/desktop-stats.js
 # 桌面小计划 steps 单测(MCP 层)
 apps/ai-service/.venv/Scripts/python.exe -m pytest apps/ai-service/tests/test_desktop_plan_steps.py -q -p no:cacheprovider
 
-# Web 语音接线单测
-pnpm --dir apps/web exec vitest run src/hooks/__tests__/use-realtime-voice.test.ts src/components/chat/__tests__/realtime-voice-portal.test.tsx
+# Web 语音接线与模型用量桥单测
+pnpm --dir apps/web exec vitest run src/hooks/__tests__/use-realtime-voice.test.ts src/components/chat/__tests__/realtime-voice-portal.test.tsx src/lib/__tests__/desktop-hud-usage.test.ts
 
 # API 择端测试
 pnpm --dir apps/api exec vitest run tests/agent-control-ui.test.ts

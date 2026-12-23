@@ -110,12 +110,6 @@ export function createNewsAnswerCardStyles(tk: AppThemeTokens) {
       padding: rnSpacing.sm,
       backgroundColor: tk.surface.muted,
     },
-    followUpChip: {
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      backgroundColor: tk.surface.muted,
-    },
     followUpText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

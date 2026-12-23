@@ -10013,7 +10013,9 @@
         "phaseLabel": "Phase",
         "roundLabel": "Round",
         "toolLabel": "Tool"
-      }
+      },
+      "progressEmpty": "No progress yet. Run an Agent to see steps here",
+      "finalReply": "Final reply"
     },
     "permissionConfirm": {
       "allow": "Allow",
@@ -14502,7 +14504,8 @@
     "contextLimitLabel": "Context window",
     "contextLimitAuto": "Auto",
     "contextLimitUnsupported": "This model does not declare a context window, so tiers are unavailable.",
-    "contextLimitOutside": "The previously selected tier exceeds this model's limit; using Auto instead."
+    "contextLimitOutside": "The previously selected tier exceeds this model's limit; using Auto instead.",
+    "inlineHtmlPreviewTitle": "Inline HTML preview"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",
@@ -15432,7 +15435,18 @@
     "noResults": "No results found",
     "copyCode": "Copy code",
     "copied": "Copied",
-    "copy": "Copy"
+    "copy": "Copy",
+    "backToTop": "Back to top",
+    "pageLoading": "Loading page",
+    "indexAll": "Site Index",
+    "indexCompany": "Company Capabilities",
+    "indexSwitchAria": "Switch page index",
+    "searchAllCount": "All {count}",
+    "searchEmptyHint": "Type a keyword and press Enter to search",
+    "searchNoMatch": "No results for “{query}” · Press Enter to search directly",
+    "searchPanelHintNav": "↑↓ to select · Enter to search · Esc to close",
+    "searchPanelHintSubmit": "Enter to search · Esc to close",
+    "searchPopular": "Popular searches"
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -17215,7 +17229,9 @@
       "searchHistory": "Search history",
       "subtitle": "Manage your personal data: export, portability and erasure",
       "title": "Data Rights",
-      "userInfo": "Profile"
+      "userInfo": "Profile",
+      "exportFailed": "Failed to export data",
+      "portabilityFailed": "Portability request failed"
     },
     "groups": {
       "title": "My Groups",
@@ -19595,7 +19611,10 @@
       "settings": "Settings",
       "terminal": "Terminal",
       "unpin": "Unpin",
-      "pin": "Pin Window"
+      "pin": "Pin Window",
+      "shortcutNavigate": "↑↓←→ Navigate",
+      "shortcutConfirm": "↵ Select",
+      "shortcutClose": "Esc Close"
     },
     "viewSwitcher": {
       "groupSettings": "Settings",
@@ -19678,7 +19697,8 @@
     "reject": "Discard",
     "accept": "Apply",
     "hintSubmit": "Submit",
-    "hintCancel": "Cancel"
+    "hintCancel": "Cancel",
+    "dialogAriaLabel": "Inline edit"
   },
   "inquiry": {
     "errors": {
@@ -22475,7 +22495,7 @@
     "adminBackupJobs": "Backup jobs",
     "developerErrorCodes": "API error codes",
     "developerBenefits": "API Benefits",
-    "invoices": "Invoices",
+    "invoices": "Billing & Invoices",
     "purchase": "Buy API",
     "availableChannels": "Available channels",
     "agentTeams": "Agent Teams",
@@ -22984,7 +23004,102 @@
     "healthGroup": "AI Health",
     "marketNavAria": "Market Navigation",
     "asksNav": "Q&A",
-    "circlesNav": "Circles"
+    "circlesNav": "Circles",
+    "adminNavSystemOperationLogs": "Operation logs",
+    "adminNavSystemLoginLogs": "Login logs",
+    "adminNavOnlineUsers": "Online users",
+    "adminNavAnnouncements": "Announcements",
+    "adminNavAgreements": "Agreements",
+    "adminNavConfigs": "System settings",
+    "adminNavTheme": "Theme appearance",
+    "adminNavMenu": "Menu management",
+    "adminNavI18nDashboard": "Localization dashboard",
+    "adminNavI18nDashboardCompare": "Localization comparison",
+    "adminNavOssConfig": "Object storage settings",
+    "adminNavOss": "Storage management",
+    "adminNavSchedule": "Scheduled tasks",
+    "adminNavToolGen": "Code generator",
+    "adminNavSiteMap": "Site page index",
+    "adminNavArticles": "Articles",
+    "adminNavComments": "Comments",
+    "adminNavCommentLogs": "Comment logs",
+    "adminNavVideoLogs": "Video logs",
+    "adminNavAsks": "Q&A management",
+    "adminNavEduCourse": "Courses",
+    "adminNavEduExam": "Exam paper review",
+    "adminNavEduExamQuestions": "Question bank",
+    "adminNavLiveCategories": "Live stream review",
+    "adminNavSensitiveWord": "Sensitive words",
+    "adminNavFeedbacks": "User feedback",
+    "adminNavGenAppsReports": "Community reports",
+    "adminNavDemandAudit": "Demand review",
+    "adminNavShopWithdrawals": "Withdrawals",
+    "adminNavFiatAccount": "Fiat accounts",
+    "adminNavInvoicesApplications": "Invoice applications",
+    "adminNavInvoicesTitles": "Invoice titles",
+    "adminNavTax": "Tax management",
+    "adminNavExchangeRates": "Exchange rates",
+    "adminNavUserMargin": "User margin",
+    "adminNavFinanceAccounting": "Accounting books",
+    "adminNavHrAttendance": "HR attendance",
+    "adminNavHrApproval": "Leave approval",
+    "adminNavHrData": "HR data center",
+    "adminNavHrLifecycle": "Employee lifecycle",
+    "adminNavSocialInsurance": "Social insurance",
+    "adminNavPost": "Positions",
+    "adminNavAgentsCategories": "Agent categories",
+    "adminNavAgentRules": "Agent rules",
+    "adminNavAgentsExamine": "Agent review",
+    "adminNavAiModels": "Model configuration",
+    "adminNavAiSkills": "Skill management",
+    "adminNavAiMetrics": "AI metrics",
+    "adminNavAiFeed": "AI news collection",
+    "adminNavAiWorldSites": "AI world sites",
+    "adminNavRelayAccountPool": "Account pool",
+    "adminNavRelayAuthSessions": "Auth sessions",
+    "adminNavRelayTasks": "Pool task center",
+    "adminNavChannelQuota": "Channel quota",
+    "adminNavTopupConfig": "Top-up settings",
+    "adminNavWechatHub": "WeChat hub",
+    "adminNavGenUi": "Generative UI console",
+    "adminNavLottery": "Lotteries",
+    "adminNavCarousel": "Carousel banners",
+    "adminNavSigninRule": "Check-in rules",
+    "adminNavDistribution": "Distribution center",
+    "adminNavMemberGroups": "Member groups",
+    "adminNavPointsMall": "Points mall",
+    "adminNavPromotionRule": "Promotion rules",
+    "adminNavSearchHotWords": "Hot searches",
+    "adminNavVipEnterpriseLeads": "VIP enterprise leads",
+    "adminNavVipFunnel": "VIP funnel",
+    "adminNavMonetization": "Monetization settings",
+    "adminNavLiveLecturers": "Lecturers",
+    "adminNavEdu": "Education center",
+    "adminNavEduLearn": "Learning map",
+    "adminNavEduCertificate": "Certificates",
+    "adminNavEduAnswerOnline": "Online quizzes",
+    "adminNavEduExamCategories": "Exam categories",
+    "adminNavEduExamRecords": "Quiz records",
+    "adminNavEduClassSchedule": "Class scheduling",
+    "adminNavEduStudent": "Students",
+    "adminNavEduFinance": "Education finance",
+    "adminNavBiDashboard": "Analytics center",
+    "adminNavBehaviorAnalytics": "Behavior analytics",
+    "adminNavUserStat": "User stats",
+    "adminNavRevenueStat": "Revenue stats",
+    "adminNavDownloads": "Download stats",
+    "adminNavMonitorPanels": "Monitoring center",
+    "adminNavCustomerService": "Online support",
+    "adminNavTicket": "Tickets",
+    "adminNavTicketReply": "Ticket replies",
+    "adminNavPrivateLetters": "Direct messages",
+    "adminNavCircles": "Communities",
+    "adminNavCirclesDynamics": "Community posts",
+    "adminNavNewsCategories": "News categories",
+    "adminNavResourcesTags": "Resource tags",
+    "adminNavResourcesProducts": "Products",
+    "adminNavMenuPermission": "Menu permissions",
+    "adminNavBackendHealth": "Health checks"
   },
   "news": {
     "allCategories": "All Categories",
@@ -23247,7 +23362,14 @@
       "unknown": "Unknown"
     },
     "title": "Orchestration Hub",
-    "unavailable": "Orchestration hub unavailable"
+    "unavailable": "Orchestration hub unavailable",
+    "relativeTime": {
+      "justNow": "Just now",
+      "secondsAgo": "{n}s ago",
+      "minutesAgo": "{n}m ago",
+      "hoursAgo": "{n}h ago",
+      "daysAgo": "{n}d ago"
+    }
   },
   "orders": {
     "amount": "Amount",
@@ -24975,7 +25097,7 @@
     "billingPageInfo": "Page {page}/{totalPages}",
     "billingPrev": "Previous",
     "billingStatus": "Status",
-    "billingTitle": "Billing Management",
+    "billingTitle": "Billing & Invoices",
     "billingTotal": "{count} total",
     "cacheCleanButton": "Clear Cache",
     "cacheCleanDesc": "Clear WebView2 cache to free up disk space (restart recommended after cleanup)",
@@ -25591,7 +25713,8 @@
     "dataExportLoginRequired": "Please sign in to export your personal data",
     "billing": {
       "loginRequired": "Sign in to view billing rules, usage, and invoices"
-    }
+    },
+    "operationFailedRetry": "Operation failed. Please try again later."
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",
@@ -37415,7 +37538,8 @@
     "fieldRobotMode": "Robot receive mode (STREAM/HTTP)",
     "sourceTenant": "Independent application of this tenant",
     "sourcePlatformEnv": "Platform environment credentials (default tenant only)",
-    "sourceNone": "Not configured"
+    "sourceNone": "Not configured",
+    "entryDesc": "Bring your own Feishu, DingTalk, WeCom, and WeChat apps per tenant, with QR onboarding for members."
   },
   "registryPage": {
     "all": "all",
@@ -39293,5 +39417,13 @@
     "sources": "{count} sources",
     "participants": "{count} participants",
     "viewOriginal": "View original"
+  },
+  "workspaceError": {
+    "title": "This page didn’t load properly",
+    "hint": "Something went wrong with this page. The sidebar, top bar, and AI assistant are still available. You can retry or refresh the page, or ask the AI assistant to troubleshoot the issue.",
+    "retry": "Retry",
+    "refresh": "Refresh page",
+    "askAi": "Ask AI to troubleshoot",
+    "aiHandedOff": "Handed off to AI"
   }
 }
