@@ -103,6 +103,8 @@ export interface ArtifactShareRecord extends ShareAccessState {
   ownerLinks?: Array<{ hash: string; exp: number }>
   /** 已退出登录而被撤销的设备密钥标识（最多保留 500 个）。 */
   revokedDevices?: string[]
+  /** 访问申请来源网络记录（仅存地址哈希，同一网络每小时最多 20 次，跨进程持久化）。 */
+  accessRequestNetSends?: Array<{ ipHash: string; at: number }>
 }
 
 interface ShareIndex {
@@ -268,6 +270,18 @@ async function readShareRecord(
     ...(Array.isArray(parsed.ownerLinks) ? { ownerLinks: parsed.ownerLinks } : {}),
     ...(Array.isArray(parsed.revokedDevices)
       ? { revokedDevices: parsed.revokedDevices.filter((v: unknown) => typeof v === 'string') }
+      : {}),
+    ...(Array.isArray(parsed.accessRequestNetSends)
+      ? {
+          accessRequestNetSends: parsed.accessRequestNetSends.filter(
+            (entry: unknown): entry is { ipHash: string; at: number } =>
+              Boolean(entry) &&
+              typeof entry === 'object' &&
+              typeof (entry as { ipHash?: unknown }).ipHash === 'string' &&
+              /^[0-9a-f]{64}$/.test((entry as { ipHash: string }).ipHash) &&
+              typeof (entry as { at?: unknown }).at === 'number',
+          ),
+        }
       : {}),
   }
 }
@@ -435,12 +449,17 @@ export async function getShareAccess(
 }
 
 /** 访客申请访问：按 visitor id 去重；已在 ACL 中直接返回 approved，否则落 pending 等主人审批。 */
+export const ACCESS_REQUEST_NET_SENDS_PER_HOUR = 20
+const ACCESS_REQUEST_NET_WINDOW_MS = 3600_000
+const ACCESS_REQUEST_NET_LOG_LIMIT = 1000
+
 export async function createShareAccessRequest(
   shareId: string,
   visitor: string,
   name: string,
   note = '',
   env: NodeJS.ProcessEnv = process.env,
+  options: { ip?: string; now?: number } = {},
 ): Promise<ShareAccessRequest> {
   const vid = visitor.trim()
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(vid)) {
@@ -457,15 +476,31 @@ export async function createShareAccessRequest(
     if (!record || record.id !== shareId) {
       throw new ArtifactError('not_found', 'there is no such shared artifact')
     }
+    const now = options.now ?? Date.now()
+    const ipHash = createHash('sha256')
+      .update(String(options.ip ?? 'unknown').trim() || 'unknown')
+      .digest('hex')
+    const netSends = (record.accessRequestNetSends ?? []).filter(
+      (entry) => now - entry.at < ACCESS_REQUEST_NET_WINDOW_MS,
+    )
+    if (
+      netSends.filter((entry) => entry.ipHash === ipHash).length >=
+      ACCESS_REQUEST_NET_SENDS_PER_HOUR
+    ) {
+      throw new ArtifactError('too_many_requests', 'too many access requests from this address')
+    }
+    netSends.push({ ipHash, at: now })
+    record.accessRequestNetSends = netSends.slice(-ACCESS_REQUEST_NET_LOG_LIMIT)
     const existing = record.requests.find((r) => r.visitor === vid)
     if (record.access !== 'invited') {
+      await writeShareRecord(artifactId, record, env)
       return {
         id: existing?.id ?? `open-${vid.slice(0, 8)}`,
         visitor: vid,
         name: cleanName,
         ...(cleanNote ? { note: cleanNote } : {}),
         status: 'approved',
-        created: existing?.created ?? Date.now(),
+        created: existing?.created ?? now,
       }
     }
     const aclEntry = record.acl.find((entry) => entry.subject === vid)
@@ -475,13 +510,14 @@ export async function createShareAccessRequest(
         await writeShareRecord(artifactId, record, env)
         return existing
       }
+      await writeShareRecord(artifactId, record, env)
       return {
         id: `acl-${vid.slice(0, 8)}`,
         visitor: vid,
         name: cleanName,
         ...(cleanNote ? { note: cleanNote } : {}),
         status: 'approved',
-        created: Date.now(),
+        created: now,
       }
     }
     const pendingCount = record.requests.filter((r) => r.status === 'pending').length
@@ -491,7 +527,6 @@ export async function createShareAccessRequest(
         'this share has too many pending access requests',
       )
     }
-    const now = Date.now()
     if (existing) {
       existing.name = cleanName
       if (cleanNote) existing.note = cleanNote
