@@ -456,6 +456,7 @@ pub fn is_known_error_code(code: &str) -> bool {
             | "CONFIRM_TIMEOUT"
             | "DUPLICATE_ACTION"
             | "LOOP_DETECTED"
+            | "WINDOW_MISMATCH"
             | "COMPUTER_CONTROL_REQUIRED"
             | "GUIDE_ONLY"
             | "DRY_RUN"
@@ -795,6 +796,45 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
 
     let started = Instant::now();
     begin_action()?;
+    let expect_window = if is_read_only(action) {
+        None
+    } else {
+        match expect_window_text(params) {
+            Ok(value) => value,
+            Err(err) => {
+                let summary = describe_action(action, params);
+                let reason = failure_reason(err.code);
+                record_action_state(&summary, "blocked", reason);
+                record_timeline(action, params, started, "blocked", Some(err.code), Some(reason));
+                return Err(err);
+            }
+        }
+    };
+    if let Some(expected) = expect_window.as_deref() {
+        let (title, app_name) = current_target_window();
+        if !window_matches_expectation(&title, &app_name, expected) {
+            let summary = describe_action(action, params);
+            let reason = failure_reason("WINDOW_MISMATCH");
+            let current = focus_label_from(&title, &app_name);
+            record_action_state(&summary, "blocked", reason);
+            record_timeline(
+                action,
+                params,
+                started,
+                "blocked",
+                Some("WINDOW_MISMATCH"),
+                Some(reason),
+            );
+            return Err(ComputerError::new(
+                "WINDOW_MISMATCH",
+                format!(
+                    "动作已拦下:{reason}。期望窗口包含“{}”，当前窗口“{}”",
+                    clipped(expected, 20),
+                    if current.is_empty() { "未知" } else { &current }
+                ),
+            ));
+        }
+    }
     if !is_read_only(action) && is_duplicate_mutating(action, params, now_ms()) {
         let summary = describe_action(action, params);
         let reason = "同一个动作刚刚已经做过，已忽略这次重复调用";
@@ -977,7 +1017,7 @@ fn finish_read_only(action: &str, params: &Value) {
 fn outcome_for_error(code: &str) -> &'static str {
     match code {
         "USER_DECLINED" => "declined",
-        "GUIDE_ONLY" | "DRY_RUN" | "DUPLICATE_ACTION" | "LOOP_DETECTED" | "PRIVACY_SHIELDED" => {
+        "GUIDE_ONLY" | "DRY_RUN" | "DUPLICATE_ACTION" | "LOOP_DETECTED" | "WINDOW_MISMATCH" | "PRIVACY_SHIELDED" => {
             "blocked"
         }
         _ => "failed",
@@ -996,6 +1036,7 @@ pub(crate) fn failure_reason(code: &str) -> &'static str {
         "USER_DECLINED" => "这一步没有获得确认，已取消",
         "DUPLICATE_ACTION" => "同一个动作刚做过，已忽略这次重复调用",
     "LOOP_DETECTED" => "动作重复太多次，已拦下",
+    "WINDOW_MISMATCH" => "窗口跟预期不一致，已停手",
         "ELEMENT_NOT_FOUND" => "当前窗口里没找到这个可点控件",
         "APP_NOT_FOUND" => "没找到这个应用，换个准确的名字试试",
         "NO_FOREGROUND_WINDOW" => "当前没有可操作的前台窗口",
@@ -1240,9 +1281,10 @@ pub(crate) fn window_title_text(hwnd: windows::Win32::Foundation::HWND) -> Strin
     String::from_utf16_lossy(&buf[..written.max(0) as usize])
 }
 
-fn current_focus_label() -> String {
+/// 当前真正要操作的外部窗口(标题, 应用名)。用户在 HUD 口令条里时前台是本进程,
+/// 回落到刚才记住的外部前台窗口标题,避免把协作条自己当目标。
+fn current_target_window() -> (String, String) {
     let fg = unsafe { GetForegroundWindow() };
-    // 用户在 HUD 本地口令条里输入时,前台是协作条自己;这时显示刚才那个外部应用的名字。
     if is_own_process_window(fg) {
         let remembered = LAST_EXTERNAL_FOREGROUND.load(Ordering::Relaxed);
         if remembered != 0 {
@@ -1250,14 +1292,54 @@ fn current_focus_label() -> String {
                 remembered as *mut core::ffi::c_void,
             ));
             if !title.is_empty() {
-                return focus_label_from(&title, "");
+                return (title, String::new());
             }
         }
     }
     match crate::active_window_impl::get() {
-        Ok(info) => focus_label_from(&info.title, &info.app_name),
-        Err(_) => String::new(),
+        Ok(info) => (info.title, info.app_name),
+        Err(_) => (String::new(), String::new()),
     }
+}
+
+fn current_focus_label() -> String {
+    let (title, app) = current_target_window();
+    focus_label_from(&title, &app)
+}
+
+fn expect_window_text(params: &Value) -> Result<Option<String>, ComputerError> {
+    match params.get("expectWindow") {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(raw)) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                return Err(ComputerError::new(
+                    "PARAM_INVALID",
+                    "expectWindow 不能为空字符串",
+                ));
+            }
+            if trimmed.chars().count() > 80 {
+                return Err(ComputerError::new(
+                    "PARAM_INVALID",
+                    "expectWindow 最长 80 个字符",
+                ));
+            }
+            Ok(Some(trimmed.to_string()))
+        }
+        Some(_) => Err(ComputerError::new(
+            "PARAM_INVALID",
+            "expectWindow 必须是字符串",
+        )),
+    }
+}
+
+/// 期望窗口匹配:忽略大小写,只要窗口标题或应用名包含期望文本就算匹配。
+fn window_matches_expectation(title: &str, app_name: &str, expected: &str) -> bool {
+    let needle = expected.trim().to_lowercase();
+    if needle.is_empty() {
+        return false;
+    }
+    title.to_lowercase().contains(&needle) || app_name.to_lowercase().contains(&needle)
 }
 
 fn is_read_only(action: &str) -> bool {
@@ -3090,6 +3172,32 @@ mod tests {
         assert!(is_known_error_code("LOOP_DETECTED"));
         assert_eq!(outcome_for_error("LOOP_DETECTED"), "blocked");
         assert_eq!(failure_reason("LOOP_DETECTED"), "动作重复太多次，已拦下");
+    }
+
+    #[test]
+    fn 窗口前置守卫_标题或应用名忽略大小写包含_参数非法明确拒绝() {
+        assert!(window_matches_expectation("无标题 - 记事本", "notepad", "记事本"));
+        assert!(window_matches_expectation("无标题 - Notepad", "notepad", "NOTEPAD"));
+        assert!(window_matches_expectation("报告.docx - Word", "WINWORD", "word"));
+        assert!(!window_matches_expectation("无标题 - 记事本", "notepad", "excel"));
+        assert!(!window_matches_expectation("", "", ""));
+        assert!(!window_matches_expectation("任意窗口", "app", "   "));
+
+        assert_eq!(expect_window_text(&json!({})).unwrap(), None);
+        assert_eq!(expect_window_text(&json!({"expectWindow": null})).unwrap(), None);
+        assert_eq!(
+            expect_window_text(&json!({"expectWindow": "  记事本  "})).unwrap().as_deref(),
+            Some("记事本")
+        );
+        let empty = expect_window_text(&json!({"expectWindow": "  "})).unwrap_err();
+        assert_eq!(empty.code, "PARAM_INVALID");
+        let wrong_type = expect_window_text(&json!({"expectWindow": 123})).unwrap_err();
+        assert_eq!(wrong_type.code, "PARAM_INVALID");
+        let too_long = expect_window_text(&json!({"expectWindow": "窗".repeat(81)})).unwrap_err();
+        assert_eq!(too_long.code, "PARAM_INVALID");
+        assert!(is_known_error_code("WINDOW_MISMATCH"));
+        assert_eq!(outcome_for_error("WINDOW_MISMATCH"), "blocked");
+        assert_eq!(failure_reason("WINDOW_MISMATCH"), "窗口跟预期不一致，已停手");
     }
 
     #[test]
