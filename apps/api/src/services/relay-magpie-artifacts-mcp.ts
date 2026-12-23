@@ -5,6 +5,7 @@
  * artifact_data / share_artifact / delete_artifact。存储与数据面复用 relay-magpie-artifacts。
  * 本批支持静态页面版本、辅助文件、项目数据 db、内嵌页面运行时（db/user/permissions/artifact/assets）与资产；usemagpie.ai 分享与其他页面能力不在本部署内，如实拒绝/说明。
  */
+import { createHash } from 'node:crypto'
 import { lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import {
@@ -20,6 +21,7 @@ import {
   ArtifactError,
   artifactData,
   artifactPageUrl,
+  artifactsDir,
   cleanArtifactPath,
   deleteArtifact,
   listArtifactMetas,
@@ -348,7 +350,7 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'list_artifacts',
     title: 'List artifacts',
     description:
-      'Lists the artifacts on this computer, most recently updated first, with titles, addresses and versions. Use it to find an artifact to update or open again.',
+      'Lists the artifacts on this computer, most recently updated first, with titles, addresses and versions. With scope "files" or "assets" and an id, lists the files or /_blob/ assets of that artifact; without an id, filters artifacts that have supporting files or assets. Use it to find an artifact to update or open again.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -358,10 +360,14 @@ export const ARTIFACTS_MCP_TOOLS = [
         },
         scope: {
           type: 'string',
-          enum: ['all', 'mine', 'shared', 'pinned', 'files', 'assets'],
+          enum: ['all', 'mine', 'shared', 'public', 'pinned', 'files', 'assets'],
           default: 'all',
           description:
-            'all (default), mine, shared, pinned, files (has page files), or assets (has uploaded /_blob/ assets)',
+            'all (default), mine, shared/public, pinned, files (with id: files of that artifact), or assets (with id: assets of that artifact)',
+        },
+        id: {
+          type: 'string',
+          description: 'Artifact id/URL to inspect when scope is files or assets',
         },
         cursor: { type: 'string', description: 'Opaque cursor from a previous page nextCursor' },
         limit: { type: 'integer', minimum: 1, maximum: 200, default: 25 },
@@ -1447,13 +1453,63 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
   )
 }
 
+async function listOneArtifactFiles(idArg: string) {
+  const ref = refOf(idArg)
+  const meta = await readArtifactMeta(ref.id)
+  const n = ref.version || meta.versions[meta.versions.length - 1]!.n
+  const version = meta.versions.find((v) => v.n === n)
+  if (!version) throw new ArtifactError('not_found', `artifact ${ref.id} has no version ${n}`)
+  const vdir = join(artifactsDir(), ref.id, `v${n}`)
+  const entries = ['index.html', ...version.files.map((f) => f.path)].map((path) => {
+    let sizeBytes = 0
+    let sha256 = ''
+    try {
+      const buf = readFileSync(join(vdir, ...path.split('/')))
+      sizeBytes = buf.length
+      sha256 = createHash('sha256').update(buf).digest('hex')
+    } catch {
+      // 文件缺失时保留零值与空摘要，和上游按存在与否取大小一致
+    }
+    return { path, sizeBytes, sha256 }
+  })
+  const out = { id: ref.id, version: n, files: entries }
+  return textResult(JSON.stringify(out, null, 2), out)
+}
+
+async function listOneArtifactAssets(idArg: string, offset: number, limit: number) {
+  const ref = refOf(idArg)
+  await readArtifactMeta(ref.id)
+  const listed = await listArtifactAssets(ref.id)
+  const page = listed.assets.slice(offset, offset + limit)
+  const next = offset + limit < listed.assets.length ? String(offset + limit) : undefined
+  const out = {
+    id: ref.id,
+    assets: page.map((as) => ({
+      id: as.id,
+      url: `/_blob/${as.id}`,
+      contentType: as.contentType,
+      sizeBytes: as.size,
+      createdAt: as.created,
+    })),
+    usage: {
+      files: listed.usage.count,
+      bytes: listed.usage.bytes,
+      maxFiles: listed.usage.limit,
+      maxBytes: listed.usage.bytesLimit,
+    },
+    ...(next ? { next_cursor: next, nextCursor: next } : {}),
+  }
+  return textResult(JSON.stringify(out, null, 2), out)
+}
+
 async function runList(args: Record<string, unknown>) {
   const query = str(args, 'query').trim().toLowerCase()
-  const scope = str(args, 'scope').trim().toLowerCase() || 'all'
+  const scopeRaw = str(args, 'scope').trim().toLowerCase() || 'all'
+  const scope = scopeRaw === 'public' ? 'shared' : scopeRaw
   if (!['all', 'mine', 'shared', 'pinned', 'files', 'assets'].includes(scope)) {
     throw new ArtifactError(
       'bad_request',
-      'scope must be one of all, mine, shared, pinned, files, assets',
+      'scope must be one of all, mine, public, pinned, files, assets',
     )
   }
   let limit = optInt(args, 'limit') ?? 25
@@ -1462,19 +1518,26 @@ async function runList(args: Record<string, unknown>) {
   let offset = 0
   const cursor = str(args, 'cursor').trim()
   if (cursor) {
-    try {
-      const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as {
-        o?: unknown
+    if (/^\d+$/.test(cursor)) {
+      offset = Number(cursor)
+    } else {
+      try {
+        const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as {
+          o?: unknown
+        }
+        if (typeof parsed.o === 'number' && Number.isInteger(parsed.o) && parsed.o >= 0) {
+          offset = parsed.o
+        } else {
+          throw new Error('bad offset')
+        }
+      } catch {
+        throw new ArtifactError('bad_request', 'cursor is not a valid list cursor')
       }
-      if (typeof parsed.o === 'number' && Number.isInteger(parsed.o) && parsed.o >= 0) {
-        offset = parsed.o
-      } else {
-        throw new Error('bad offset')
-      }
-    } catch {
-      throw new ArtifactError('bad_request', 'cursor is not a valid list cursor')
     }
   }
+  const idArg = str(args, 'id').trim()
+  if (idArg && scope === 'files') return await listOneArtifactFiles(idArg)
+  if (idArg && scope === 'assets') return await listOneArtifactAssets(idArg, offset, limit)
   const { artifacts, broken } = await listArtifactMetas()
   const words = query.split(/\s+/).filter(Boolean)
   const matched = artifacts.filter((m) => {

@@ -2822,3 +2822,16 @@
 - **验证读数**：`relay-magpie-artifacts-read-paths.test.ts`、`relay-magpie-artifacts-assets-mcp.test.ts`、`relay-magpie-artifacts-mcp.test.ts` 合计 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `resolveArtifactOutDir`、`assertOutFileConfined`、`readArtifact`、`readArtifactAsset`、`cleanArtifactPath` 与 `ArtifactError`；把原有 `writeOutDataDocs` 的独占写盘抽成 `writeOutFile` 供数据导出与文件读取共用，未新增存储或路径模块。
 - **边界说明**：`paths` 批量读取走既有 `readArtifact`，单文件仍受 `ARTIFACT_MAX_FILE` 上限约束；`out_dir` 仍受第 416 批工作目录/临时目录边界约束，隐藏名与符号链接目标不写；与上游相同，`paths` 存在且非空时优先于 `path`；`asset_id` 分支不读版本文件；其余历史未完成项不变。
+
+### 第 420 批（2026-12-24）：`list_artifacts` 按单个制品列出文件/资产详情与 `public` 别名
+
+- **缺口与目标**：对标上游 `artifacts_mcp.go` 的 `artifactList`：上游 `list_artifacts` 支持 `scope: "public"` 作为分享态过滤，且 `scope: "files"` / `"assets"` 要求带 `id`，分别返回该制品的页面与辅助文件清单（含 `sizeBytes`、`sha256`）和资产分页清单（含 `url`、`contentType`、`sizeBytes`、`createdAt`、`usage`、`next_cursor`）。本仓此前只支持不带 `id` 的聚合过滤，缺少单制品文件/资产详情与 `public` 别名。
+- **实现**：
+  - `relay-magpie-artifacts-mcp.ts`：`list_artifacts` 入参新增 `id`，`scope` 枚举新增 `public`（内部归一为 `shared`），描述同步更新。
+  - 新增 `listOneArtifactFiles`：解析 `id` 后可带版本，读出 `index.html` 与当前版本全部辅助文件，逐个计算字节数并用 SHA-256 生成十六进制摘要，返回 `{id, version, files:[{path,sizeBytes,sha256}]}`；制品或版本不存在时报 `not_found`。
+  - 新增 `listOneArtifactAssets`：确认制品存在后按 `limit`/`cursor` 分页返回 `{id, assets:[{id,url,contentType,sizeBytes,createdAt}], usage:{files,bytes,maxFiles,maxBytes}, next_cursor}`，游标与上游一致使用数字字符串。
+  - 游标解析兼容纯数字字符串与原有 base64url JSON 两种格式；不带 `id` 的 `scope: files/assets` 继续保留原有“筛选有文件/资产的制品”行为，避免破坏既有调用方。
+  - 新增 `tests/relay-magpie-artifacts-list-detail.test.ts`（2 例）：校验工具声明、单制品文件大小与 SHA-256、资产分页与 `usage` 字段、缺失制品报错、`public` 与 `shared` 等价过滤。
+- **验证读数**：`relay-magpie-artifacts-list-detail.test.ts`、`relay-magpie-artifacts-mcp.test.ts`、`relay-magpie-artifacts-read-paths.test.ts` 合计 **15/15 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `parseArtifactRef`、`readArtifactMeta`、`artifactsDir`、`listArtifactAssets` 与 `ArtifactError`，在原 `runList` 入口原地扩展分支与游标格式，未新增列表服务。
+- **边界说明**：单制品文件清单不分页（与上游一致），资产清单按 `limit` 分页；`public` 过滤沿用本仓 `sharedArtifact` 判定；不带 `id` 的 `files`/`assets` 仍为聚合筛选，与上游“必须带 id”存在有意保留的向后兼容差异；其余历史未完成项不变。
