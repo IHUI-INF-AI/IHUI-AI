@@ -67,7 +67,7 @@ export function isSystemAdmin(request: FastifyRequest, policy: AdminChannelPolic
 
 /** 仅人用 JWT 通道的系统管理员判定（不含 internal service token 通道）。 */
 export function isJwtSystemAdmin(request: FastifyRequest): boolean {
-  return isJwtSystemAdmin(request)
+  return isSystemAdmin(request, { includeInternalChannel: false })
 }
 
 /**
