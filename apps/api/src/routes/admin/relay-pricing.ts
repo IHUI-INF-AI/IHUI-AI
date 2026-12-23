@@ -35,7 +35,16 @@ import {
   getPricingSuggestions,
 } from '../../services/price-history-service.js'
 import { invalidatePointsPromotions } from '../../services/points-promotion-resolver.js'
-import { getLiveProfitReport, type LiveProfitWindow } from '../../services/model-pricing-admin.js'
+import {
+  getLiveProfitReport,
+  resolveLiveProfitRange,
+  type LiveProfitWindow,
+} from '../../services/model-pricing-admin.js'
+import {
+  buildMonitorInsights,
+  collectModelMultiplierAnalysis,
+} from '../../services/model-live-analysis.js'
+import { collectLiveModelConnectivity } from '../../services/ai-model-telemetry-v2.js'
 import {
   MAX_PROMOTION_DISCOUNT_MULTIPLIER,
   MIN_PROMOTION_DISCOUNT_MULTIPLIER,
@@ -120,17 +129,29 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
       const q = request.query as Record<string, string | undefined>
       const raw = q['window']
       if (raw !== undefined && raw !== 'today' && raw !== '24h' && raw !== '7d') {
-        return reply
-          .status(400)
-          .send(error(400, 'window 仅支持 today/24h/7d', 'VALIDATION_FAILED'))
+        return reply.status(400).send(error(400, 'window 仅支持 today/24h/7d', 'VALIDATION_FAILED'))
       }
       const window: LiveProfitWindow = raw === '24h' || raw === '7d' ? raw : 'today'
       const rawLimit = q['limit'] ? Number(q['limit']) : undefined
-      const data = await getLiveProfitReport({
-        window,
-        limit: Number.isFinite(rawLimit) ? rawLimit : undefined,
+      const range = resolveLiveProfitRange(window)
+      const [profit, connectivity] = await Promise.all([
+        getLiveProfitReport({
+          window,
+          limit: Number.isFinite(rawLimit) ? rawLimit : undefined,
+          until: range.until,
+        }),
+        collectLiveModelConnectivity(range),
+      ])
+      const multiplierAnalysis = await collectModelMultiplierAnalysis({
+        range,
+        rows: profit.rows,
       })
-      return reply.send(success(data))
+      const insights = buildMonitorInsights({
+        profit,
+        multiplier: multiplierAnalysis,
+        connectivity,
+      })
+      return reply.send(success({ ...profit, multiplierAnalysis, connectivity, insights }))
     },
   )
 

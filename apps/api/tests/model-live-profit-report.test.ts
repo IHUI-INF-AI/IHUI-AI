@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const executeMock = vi.fn()
@@ -51,6 +55,8 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
           revenue_cents: '40',
           costed_revenue_cents: '40',
           cost_cents: '45',
+          avg_multiplier: '1.2',
+          multiplier_calls: 1,
         },
         {
           source: 'media',
@@ -87,6 +93,28 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
           revenue_cents: '0',
           costed_revenue_cents: '0',
           cost_cents: '7',
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          relay_calls: 2,
+          relay_revenue_calls: 1,
+          relay_revenue_cents: '50',
+          relay_costed_revenue_cents: '40',
+          relay_cost_cents: '10',
+          gateway_calls: 0,
+          gateway_costed_calls: 0,
+          gateway_cost_cents: '0',
+          media_calls: 1,
+          media_revenue_calls: 1,
+          media_revenue_cents: '10',
+          media_costed_revenue_cents: '10',
+          media_cost_cents: '5',
+          consumer_rev_calls: 0,
+          consumer_revenue_cents: '0',
+          consumer_cost_calls: 0,
+          consumer_costed_calls: 0,
+          consumer_cost_cents: '0',
         },
       ])
 
@@ -130,6 +158,20 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     const lossRow = report.rows.find((r) => r.model === 'relay-loss')
     expect(lossRow?.profitCents).toBe(-5)
     expect(lossRow?.margin).toBeCloseTo(-5 / 40, 6)
+    expect(lossRow?.observedMultiplier).toBeCloseTo(1.2, 6)
+    expect(lossRow?.multiplierCalls).toBe(1)
+    expect(report.comparison).toMatchObject({
+      revenueCents: 60,
+      costCents: 15,
+      profitCents: 35,
+      revenueCalls: 2,
+      revenueDeltaCents: 120,
+      costDeltaCents: 35,
+      profitDeltaCents: 25,
+      callsDelta: 2,
+    })
+    expect(report.comparison.revenueDeltaPct).toBeCloseTo(2, 6)
+    expect(report.comparison.profitDeltaPct).toBeCloseTo(25 / 35, 6)
 
     const trendZero = report.trend.find((p) => p.bucket === '00:00')
     expect(trendZero).toMatchObject({
@@ -141,9 +183,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     })
     expect(report.trend.length).toBeGreaterThan(1)
 
-    const sqlText = executeMock.mock.calls
-      .map(([arg]) => JSON.stringify(arg))
-      .join('\n')
+    const sqlText = executeMock.mock.calls.map(([arg]) => JSON.stringify(arg)).join('\n')
     expect(sqlText).toContain('ai-service.llm_gateway')
     expect(sqlText).toContain('zhihui_value_transactions')
     expect(sqlText).toContain("request_type not like 'media_%'")
@@ -154,6 +194,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
       .mockResolvedValueOnce([{}])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{}])
     const report = await getLiveProfitReport({
       window: 'bad' as never,
     })
@@ -163,5 +204,8 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     expect(report.summary.revenueCostCoverage).toBe(0)
     expect(report.rows).toEqual([])
     expect(report.trend.length).toBeGreaterThan(0)
+    expect(report.comparison.revenueDeltaPct).toBeNull()
+    expect(report.comparison.profitDeltaCents).toBe(0)
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

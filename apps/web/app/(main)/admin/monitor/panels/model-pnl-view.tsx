@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -31,6 +31,15 @@ import { unwrapApiResult } from '@/lib/api-result'
 import { Button, SelectableChip } from '@ihui/ui-react'
 import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
+import {
+  ConnectivityAnalysisPanel,
+  InsightsPanel,
+  MultiplierAnalysisPanel,
+  type LiveConnectivityReport,
+  type LiveMonitorInsight,
+  type LiveMultiplierAnalysis,
+  type LiveProfitComparison,
+} from './model-monitor-extra'
 
 const fmtYuan = (cents: number) => {
   if (!cents || Number.isNaN(cents)) return '¥0.00'
@@ -48,6 +57,15 @@ const fmtYuan = (cents: number) => {
   return `¥${formatPrice(cents)}`
 }
 const fmtPct = (v: number) => `${(v * 100).toFixed(1)}%`
+const fmtComparePct = (v: number | null) => {
+  if (v === null || !Number.isFinite(v)) return '上期无可比基数'
+  const pct = v * 100
+  const abs = Math.abs(pct)
+  const digits = abs >= 99.9 && abs < 100 ? 2 : 1
+  return `较上期 ${pct >= 0 ? '+' : ''}${pct.toFixed(digits)}%`
+}
+const fmtCompareYuan = (cents: number) =>
+  `较上期 ${cents >= 0 ? '+' : '-'}${fmtYuan(Math.abs(cents))}`
 
 type LiveWindow = 'today' | '24h' | '7d'
 
@@ -107,6 +125,10 @@ interface LiveProfitReport {
     consumerUnknownCostCalls: number
     negativeModels: number
   }
+  comparison: LiveProfitComparison
+  multiplierAnalysis: LiveMultiplierAnalysis
+  connectivity: LiveConnectivityReport
+  insights: LiveMonitorInsight[]
   rows: LiveProfitModelRow[]
   trend: LiveProfitTrendPoint[]
 }
@@ -163,7 +185,13 @@ function KpiCard(props: {
   )
 }
 
-function PnlTrendChart({ trend, profitCents }: { trend: LiveProfitTrendPoint[]; profitCents: number }) {
+function PnlTrendChart({
+  trend,
+  profitCents,
+}: {
+  trend: LiveProfitTrendPoint[]
+  profitCents: number
+}) {
   const width = 960
   const height = 240
   const padTop = 14
@@ -180,8 +208,7 @@ function PnlTrendChart({ trend, profitCents }: { trend: LiveProfitTrendPoint[]; 
   const span = maxV - minV || 1
   const xOf = (i: number) =>
     trend.length <= 1 ? width / 2 : padX + (i * (width - padX * 2)) / (trend.length - 1)
-  const yOf = (v: number) =>
-    padTop + ((maxV - v) / span) * (height - padTop - padBottom)
+  const yOf = (v: number) => padTop + ((maxV - v) / span) * (height - padTop - padBottom)
   const pointsOf = (pick: (p: LiveProfitTrendPoint) => number) =>
     trend.map((p, i) => `${xOf(i)},${yOf(pick(p))}`).join(' ')
   const tickIdx = new Set<number>()
@@ -210,9 +237,7 @@ function PnlTrendChart({ trend, profitCents }: { trend: LiveProfitTrendPoint[]; 
             {l.label}
           </span>
         ))}
-        <span className="ml-auto tabular-nums">
-          区间毛利 {fmtYuan(profitCents)}
-        </span>
+        <span className="ml-auto tabular-nums">区间毛利 {fmtYuan(profitCents)}</span>
       </div>
       {/* 轻量 SVG 折线:零第三方图表依赖,随大屏 5s 轮询重绘 */}
       <svg
@@ -221,8 +246,23 @@ function PnlTrendChart({ trend, profitCents }: { trend: LiveProfitTrendPoint[]; 
         role="img"
         aria-label="模型实收、成本、毛利与平台网关成本趋势"
       >
-        <line x1={padX} x2={width - padX} y1={padTop} y2={padTop} className="stroke-current text-line-container" strokeWidth={1} />
-        <line x1={padX} x2={width - padX} y1={zeroY} y2={zeroY} className="stroke-current text-line-container" strokeWidth={1} strokeDasharray="4 4" />
+        <line
+          x1={padX}
+          x2={width - padX}
+          y1={padTop}
+          y2={padTop}
+          className="stroke-current text-line-container"
+          strokeWidth={1}
+        />
+        <line
+          x1={padX}
+          x2={width - padX}
+          y1={zeroY}
+          y2={zeroY}
+          className="stroke-current text-line-container"
+          strokeWidth={1}
+          strokeDasharray="4 4"
+        />
         {minV < 0 ? (
           <line
             x1={padX}
@@ -293,7 +333,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   const query = useQuery({
     queryKey: ['admin-model-pnl', win],
     queryFn: async () => {
-      const r = await fetchApi<LiveProfitReport>(`/api/admin/ai-pricing/live?window=${win}`)
+      const r = await fetchApi<LiveProfitReport>(
+        `/api/admin/ai-pricing/live?window=${win}&limit=100`,
+      )
       return unwrapApiResult(r)
     },
     refetchInterval: 5_000,
@@ -301,6 +343,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   })
   const data = query.data
   const s = data?.summary
+  const cmp = data?.comparison
   const negative = s ? s.profitCents < 0 : false
   const coverageTone: 'ok' | 'warn' | 'bad' =
     !s || s.revenueCents <= 0
@@ -367,9 +410,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
         {query.isError ? (
           <div className="flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-2 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-            <span>
-              实时利润数据加载失败：{toFriendlyOr(query.error, '请稍后重试')}
-            </span>
+            <span>实时利润数据加载失败：{toFriendlyOr(query.error, '请稍后重试')}</span>
             <Button
               variant="bare"
               type="button"
@@ -391,21 +432,21 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               <KpiCard
                 label="对外实收"
                 value={fmtYuan(s.revenueCents)}
-                hint={`${s.revenueCalls} 次计费调用`}
+                hint={`${s.revenueCalls} 次计费调用${cmp ? ` · ${fmtComparePct(cmp.revenueDeltaPct)}` : ''}`}
                 icon={<Wallet className="h-3.5 w-3.5" />}
                 tone="default"
               />
               <KpiCard
                 label="已留痕成本"
                 value={fmtYuan(s.costCents)}
-                hint={`有收入 ${s.revenueCalls} 次 · 已留痕 ${s.revenueCostedCalls} 次`}
+                hint={`有收入 ${s.revenueCalls} 次 · 已留痕 ${s.revenueCostedCalls} 次${cmp ? ` · ${fmtCompareYuan(cmp.costDeltaCents)}` : ''}`}
                 icon={<Coins className="h-3.5 w-3.5" />}
                 tone="warn"
               />
               <KpiCard
                 label="对外毛利"
                 value={fmtYuan(s.profitCents)}
-                hint={`毛利率 ${fmtPct(s.margin)} · 负毛利模型 ${s.negativeModels} 个`}
+                hint={`毛利率 ${fmtPct(s.margin)}${cmp ? ` · ${fmtCompareYuan(cmp.profitDeltaCents)}` : ''} · 负毛利模型 ${s.negativeModels} 个`}
                 icon={<TrendingUp className="h-3.5 w-3.5" />}
                 tone={negative ? 'bad' : 'ok'}
               />
@@ -451,7 +492,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   实收对应的调用缺成本价，未计入毛利（不会把未知成本当零成本虚增利润）。
                 </span>
                 <Link
-                  href="/admin/model-pricing/console"
+                  href="/admin/relay/models"
                   className="ml-auto inline-flex items-center gap-1 rounded-md border border-warning/40 px-2 py-0.5 text-size-badge hover:bg-warning/20"
                 >
                   去补成本价 <ArrowUpRight className="h-3 w-3" />
@@ -459,17 +500,21 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               </div>
             ) : null}
 
+            <InsightsPanel insights={data.insights} />
+
             <div className="rounded-lg border border-line-container bg-shell-panel p-3">
               <div className="mb-1 flex items-center justify-between gap-2">
-                <h2 className="text-label font-medium text-foreground">
-                  实收 / 成本 / 毛利趋势
-                </h2>
+                <h2 className="text-label font-medium text-foreground">实收 / 成本 / 毛利趋势</h2>
                 <span className="text-size-badge text-muted-foreground">
                   {data.window === '7d' ? '按天' : '按小时'} · 实时计算
                 </span>
               </div>
               <PnlTrendChart trend={data.trend} profitCents={s.profitCents} />
             </div>
+
+            <MultiplierAnalysisPanel analysis={data.multiplierAnalysis} />
+
+            <ConnectivityAnalysisPanel connectivity={data.connectivity} />
 
             <div className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
               <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-2">
@@ -523,7 +568,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                 {SOURCE_LABEL[r.source]}
                               </span>
                             </td>
-                            <td className="max-w-[320px] truncate px-3 py-2 font-mono text-size-caption" title={r.model}>
+                            <td
+                              className="max-w-[320px] truncate px-3 py-2 font-mono text-size-caption"
+                              title={r.model}
+                            >
                               {r.model}
                             </td>
                             <td className="px-3 py-2 text-right tabular-nums">{r.calls}</td>
@@ -572,20 +620,14 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                             </td>
                             <td className="px-3 py-2 text-right tabular-nums">
                               {isGateway ? (
-                                <span
-                                  className={cn(
-                                    r.costCoverage < 1 && 'text-warning-text',
-                                  )}
-                                >
+                                <span className={cn(r.costCoverage < 1 && 'text-warning-text')}>
                                   {fmtPct(r.costCoverage)}
                                 </span>
                               ) : r.revenueCents <= 0 ? (
                                 <span className="text-muted-foreground">—</span>
                               ) : (
                                 <span
-                                  className={cn(
-                                    r.revenueCostCoverage < 1 && 'text-warning-text',
-                                  )}
+                                  className={cn(r.revenueCostCoverage < 1 && 'text-warning-text')}
                                 >
                                   {fmtPct(r.revenueCostCoverage)}
                                 </span>
@@ -605,9 +647,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               平台自用统计平台网关上游成本，单列为成本中心，不参与毛利；
               媒体生成统计图像、视频等媒体生成记录，实收按实际扣除的智汇值计、成本按落账采购成本计；
               消费端 AI 单列展示用户 AI 消耗的智汇值与对应成本，重复成本自动去重，
-              不混入对外毛利合计。
-              成本未知的调用只计收入、不计毛利，缺口在收入成本覆盖率中明示
-              （零收入自用调用不拉低收入成本覆盖率）。
+              不混入对外毛利合计。 成本未知的调用只计收入、不计毛利，缺口在收入成本覆盖率中明示
+              （零收入自用调用不拉低收入成本覆盖率）。 模型倍率按「配置倍率 ×
+              分时倍率」计算当前有效倍率，并用公开配置的成本价与挂牌价估算挂牌毛利率；
+              积分活动只影响消费端积分倍率，不混入中转倍率。连通性只统计真实业务调用并排除测试调用，
+              错误分类、延迟分位与质量评级沿用模型遥测同一套口径。
             </p>
           </>
         ) : null}
@@ -615,3 +659,4 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

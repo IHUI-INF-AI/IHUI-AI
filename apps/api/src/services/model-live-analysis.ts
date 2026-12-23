@@ -1,0 +1,857 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 模型经营动态分析(2026-12-22 立,成本利润实时监控扩展):
+ * 1. 模型倍率分析 —— 复用计费同源的倍率解析(网关倍率、分时倍率、积分倍率/活动),
+ *    结合公开配置成本与挂牌价估算挂牌毛利率并给出调价建议;不反推成本、不把活动折扣
+ *    混进中转倍率(活动只影响积分倍率)。
+ * 2. 动态诊断 —— 汇总利润环比、成本覆盖、倍率异常、连通性劣化等结论,每条都带真实
+ *    数字证据与可跳转的处理入口,不做无依据的情绪化提示。
+ */
+import { and, eq, isNull } from 'drizzle-orm'
+import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
+import { dbRead } from '../db/index.js'
+import { logger } from '../utils/logger.js'
+import {
+  nonNegativeNumber,
+  pickModelConfigRow,
+  pricingLookupKey,
+  resolveRelayPriceMultiplier,
+  selectModelConfigRow,
+} from './relay-pricing-consistency.js'
+import { listPeakPricingRules, resolvePeakMultiplier } from './peak-pricing-service.js'
+import { getEffectivePointsMultiplierDetail } from './points-multiplier-resolver.js'
+import { getActivePointsPromotions } from './points-promotion-resolver.js'
+import { toPublicPointsPromotion } from './points-promotion.js'
+import type { PublicPointsPromotion } from './points-promotion.js'
+import type { getLiveProfitReport, LiveProfitRange } from './model-pricing-admin.js'
+
+type LiveProfitReport = Awaited<ReturnType<typeof getLiveProfitReport>>
+type LiveProfitModelRow = LiveProfitReport['rows'][number]
+import type { LiveConnectivityReport } from './ai-model-telemetry-v2.js'
+
+const TARGET_MARGIN_PCT = 30
+const TARGET_MARGIN = TARGET_MARGIN_PCT / 100
+
+export type LiveMultiplierStatus =
+  | 'healthy'
+  | 'high_margin'
+  | 'low_margin'
+  | 'loss'
+  | 'unknown_cost'
+  | 'free'
+  | 'internal'
+  | 'unconfigured'
+
+export interface LiveMultiplierRow {
+  model: string
+  displayName: string | null
+  providerCode: string | null
+  isPublic: boolean
+  calls: number
+  revenueCents: number
+  actualMargin: number | null
+  configuredMultiplier: number | null
+  peakMultiplier: number
+  peakRuleName: string | null
+  effectiveRelayMultiplier: number | null
+  observedMultiplier: number | null
+  multiplierCalls: number
+  multiplierMismatch: boolean
+  inputPricePer1k: number | null
+  outputPricePer1k: number | null
+  costInputPricePer1k: number | null
+  costOutputPricePer1k: number | null
+  estimatedMargin: number | null
+  pointsBaseMultiplier: number | null
+  pointsMultiplier: number | null
+  pointsPromotion: PublicPointsPromotion | null
+  status: LiveMultiplierStatus
+  suggestedMultiplier: number | null
+  suggestionAction: 'hold' | 'raise' | 'lower' | 'review'
+  suggestionText: string
+}
+
+export interface LiveMultiplierAnalysis {
+  generatedAt: string
+  window: LiveProfitRange['window']
+  publicModels: number
+  analyzedModels: number
+  averageConfiguredMultiplier: number | null
+  averageEffectiveMultiplier: number | null
+  peakRuleCount: number
+  activePeakRuleCount: number
+  activePromotions: PublicPointsPromotion[]
+  summary: {
+    healthyModels: number
+    highMarginModels: number
+    lowMarginModels: number
+    lossModels: number
+    missingCostModels: number
+    freeModels: number
+    internalModels: number
+    unconfiguredModels: number
+    mismatchModels: number
+    observedCalls: number
+  }
+  rows: LiveMultiplierRow[]
+}
+
+export interface LiveMonitorInsight {
+  id: string
+  level: 'good' | 'info' | 'warn' | 'bad'
+  category: 'profit' | 'pricing' | 'connectivity'
+  title: string
+  detail: string
+  suggestion: string
+  link?: string
+}
+
+interface ConfigRow {
+  id: number
+  configId: number
+  providerCode: string
+  modelId: string
+  displayName: string | null
+  inputPricePer1k: number | string | null
+  outputPricePer1k: number | string | null
+  costInputPricePer1k: number | string | null
+  costOutputPricePer1k: number | string | null
+  relayPriceMultiplier: number | string | null
+  pointsMultiplier: number | string | null
+  isRelayPublic: boolean | null
+  enabled: boolean | null
+}
+
+type PeakInfo = { multiplier: number; ruleName: string | null }
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+function ceil2(value: number): number {
+  return Math.ceil(value * 100) / 100
+}
+
+function configKeysOf(modelId: string, providerCode?: string | null): string[] {
+  const raw = String(modelId ?? '').trim()
+  if (!raw) return []
+  const keys = new Set<string>()
+  keys.add(raw.toLowerCase())
+  keys.add(pricingLookupKey(raw))
+  if (providerCode) {
+    keys.add(`${providerCode.toLowerCase()}/${raw.toLowerCase()}`)
+    keys.add(pricingLookupKey(`${providerCode}/${raw}`))
+  }
+  const slash = raw.indexOf('/')
+  if (slash >= 0) {
+    const tail = raw.slice(slash + 1)
+    keys.add(tail.toLowerCase())
+    keys.add(pricingLookupKey(tail))
+  }
+  return [...keys].filter(Boolean)
+}
+
+function findConfigGroup(
+  model: string,
+  configByKey: Map<string, ConfigRow[]>,
+): ConfigRow[] | undefined {
+  for (const key of configKeysOf(model)) {
+    const rows = configByKey.get(key)
+    if (rows && rows.length > 0) return rows
+  }
+  return undefined
+}
+
+export interface MultiplierVerdictInput {
+  model: string
+  config?: {
+    modelId?: string | null
+    inputPricePer1k?: number | string | null
+    outputPricePer1k?: number | string | null
+    costInputPricePer1k?: number | string | null
+    costOutputPricePer1k?: number | string | null
+    relayPriceMultiplier?: number | string | null
+  } | null
+  peakMultiplier?: number
+  peakRuleName?: string | null
+  observedMultiplier?: number | null
+  multiplierCalls?: number
+  /** 只有产生实收的调用才校验实测倍率偏差,零收入内部/免费调用不算偏差 */
+  revenueCents?: number
+}
+
+export interface MultiplierVerdict {
+  configuredMultiplier: number | null
+  effectiveRelayMultiplier: number | null
+  estimatedMargin: number | null
+  status: LiveMultiplierStatus
+  suggestedMultiplier: number | null
+  suggestionAction: LiveMultiplierRow['suggestionAction']
+  suggestionText: string
+  multiplierMismatch: boolean
+}
+
+/**
+ * 倍率判定的纯函数(无 IO,单测直接覆盖):
+ * 挂牌毛利率 = 1 - 成本单价合计 / (挂牌单价合计 × 当前有效倍率)。
+ * 有效倍率 = 网关倍率 × 分时倍率;缺成本必须判为 unknown_cost,绝不能当 0 成本虚增毛利。
+ */
+export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): MultiplierVerdict {
+  const peak =
+    Number.isFinite(input.peakMultiplier) && (input.peakMultiplier ?? 0) > 0
+      ? Number(input.peakMultiplier)
+      : 1
+  const peakName = input.peakRuleName ?? null
+  const configured = input.config
+    ? resolveRelayPriceMultiplier(input.config.relayPriceMultiplier)
+    : null
+  const effective = configured === null ? null : configured * peak
+  const priceIn = Math.max(0, nonNegativeNumber(input.config?.inputPricePer1k) ?? 0)
+  const priceOut = Math.max(0, nonNegativeNumber(input.config?.outputPricePer1k) ?? 0)
+  const priceSum = priceIn + priceOut
+  const costIn = nonNegativeNumber(input.config?.costInputPricePer1k)
+  const costOut = nonNegativeNumber(input.config?.costOutputPricePer1k)
+  const costKnown = costIn !== null && costOut !== null && (costIn > 0 || costOut > 0)
+  const costSum = (costIn ?? 0) + (costOut ?? 0)
+  const observed = input.observedMultiplier ?? null
+  const observedCalls = input.multiplierCalls ?? 0
+  const multiplierMismatch =
+    observed !== null &&
+    observedCalls >= 3 &&
+    effective !== null &&
+    (input.revenueCents === undefined || input.revenueCents > 0) &&
+    Math.abs(observed - effective) > 0.1
+
+  if (configured === null || effective === null) {
+    return {
+      configuredMultiplier: null,
+      effectiveRelayMultiplier: null,
+      estimatedMargin: null,
+      status: 'unconfigured',
+      suggestedMultiplier: null,
+      suggestionAction: 'review',
+      suggestionText: '公开配置中未找到该模型，请核对模型目录与计费配置',
+      multiplierMismatch,
+    }
+  }
+
+  if (priceSum <= 0) {
+    if (costKnown && costSum > 0) {
+      return {
+        configuredMultiplier: configured,
+        effectiveRelayMultiplier: effective,
+        estimatedMargin: null,
+        status: 'loss',
+        suggestedMultiplier: configured,
+        suggestionAction: 'raise',
+        suggestionText: '挂牌价为零但存在采购成本，当前无收入；需补充售价或下线',
+        multiplierMismatch,
+      }
+    }
+    return {
+      configuredMultiplier: configured,
+      effectiveRelayMultiplier: effective,
+      estimatedMargin: 1,
+      status: 'free',
+      suggestedMultiplier: configured,
+      suggestionAction: 'hold',
+      suggestionText: '免费模型，保持零价与当前倍率即可',
+      multiplierMismatch,
+    }
+  }
+
+  if (!costKnown) {
+    return {
+      configuredMultiplier: configured,
+      effectiveRelayMultiplier: effective,
+      estimatedMargin: null,
+      status: 'unknown_cost',
+      suggestedMultiplier: null,
+      suggestionAction: 'review',
+      suggestionText: '配置缺少采购成本价，无法判断倍率是否保本；请先补齐成本价',
+      multiplierMismatch,
+    }
+  }
+
+  const estimatedMargin = 1 - costSum / (priceSum * effective)
+  const requiredEffective = costSum / (priceSum * (1 - TARGET_MARGIN))
+  const requiredConfigured = peak > 0 ? requiredEffective / peak : requiredEffective
+  const peakNote =
+    peak !== 1 ? `（分时${peakName ? `「${peakName}」` : ''} ×${peak.toFixed(2)}）` : ''
+
+  if (estimatedMargin < -0.001) {
+    const suggested = ceil2(Math.max(configured + 0.2, requiredConfigured))
+    return {
+      configuredMultiplier: configured,
+      effectiveRelayMultiplier: effective,
+      estimatedMargin,
+      status: 'loss',
+      suggestedMultiplier: suggested,
+      suggestionAction: 'raise',
+      suggestionText: `按当前倍率每 100 元挂牌收入亏 ${Math.abs(estimatedMargin * 100).toFixed(1)} 元；建议提高到 ×${suggested.toFixed(2)}${peakNote}，保住 ${TARGET_MARGIN_PCT}% 毛利`,
+      multiplierMismatch,
+    }
+  }
+
+  if (estimatedMargin < 0.1) {
+    const suggested = ceil2(Math.max(configured + 0.2, requiredConfigured))
+    return {
+      configuredMultiplier: configured,
+      effectiveRelayMultiplier: effective,
+      estimatedMargin,
+      status: 'low_margin',
+      suggestedMultiplier: suggested,
+      suggestionAction: 'raise',
+      suggestionText: `挂牌毛利率仅 ${(estimatedMargin * 100).toFixed(1)}%，低于 10% 安全线；建议提高到 ×${suggested.toFixed(2)}${peakNote}，保住 ${TARGET_MARGIN_PCT}% 毛利`,
+      multiplierMismatch,
+    }
+  }
+
+  if (estimatedMargin > 0.5) {
+    const candidate = round2(Math.max(requiredConfigured, configured - 0.1))
+    if (candidate < configured - 0.01) {
+      return {
+        configuredMultiplier: configured,
+        effectiveRelayMultiplier: effective,
+        estimatedMargin,
+        status: 'high_margin',
+        suggestedMultiplier: candidate,
+        suggestionAction: 'lower',
+        suggestionText: `挂牌毛利率 ${(estimatedMargin * 100).toFixed(1)}%，空间充足；可评估下调到 ×${candidate.toFixed(2)}${peakNote}，仍保留约 ${TARGET_MARGIN_PCT}% 以上毛利`,
+        multiplierMismatch,
+      }
+    }
+    return {
+      configuredMultiplier: configured,
+      effectiveRelayMultiplier: effective,
+      estimatedMargin,
+      status: 'high_margin',
+      suggestedMultiplier: configured,
+      suggestionAction: 'hold',
+      suggestionText: `挂牌毛利率 ${(estimatedMargin * 100).toFixed(1)}%，已接近 ${TARGET_MARGIN_PCT}% 保底线，维持当前倍率`,
+      multiplierMismatch,
+    }
+  }
+
+  return {
+    configuredMultiplier: configured,
+    effectiveRelayMultiplier: effective,
+    estimatedMargin,
+    status: 'healthy',
+    suggestedMultiplier: configured,
+    suggestionAction: 'hold',
+    suggestionText: `挂牌毛利率 ${(estimatedMargin * 100).toFixed(1)}%，处于健康区间，维持当前倍率`,
+    multiplierMismatch,
+  }
+}
+
+async function loadPublicConfigGroups(): Promise<{
+  configByKey: Map<string, ConfigRow[]>
+  groups: ConfigRow[][]
+}> {
+  const rows = (await dbRead
+    .select({
+      id: aiModelConfigModels.id,
+      configId: aiModelConfigModels.configId,
+      providerCode: aiModelConfig.providerCode,
+      modelId: aiModelConfigModels.modelId,
+      displayName: aiModelConfigModels.displayName,
+      inputPricePer1k: aiModelConfigModels.inputPricePer1k,
+      outputPricePer1k: aiModelConfigModels.outputPricePer1k,
+      costInputPricePer1k: aiModelConfigModels.costInputPricePer1k,
+      costOutputPricePer1k: aiModelConfigModels.costOutputPricePer1k,
+      relayPriceMultiplier: aiModelConfigModels.relayPriceMultiplier,
+      pointsMultiplier: aiModelConfigModels.pointsMultiplier,
+      isRelayPublic: aiModelConfigModels.isRelayPublic,
+      enabled: aiModelConfigModels.enabled,
+    })
+    .from(aiModelConfigModels)
+    .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+    .where(
+      and(
+        isNull(aiModelConfig.ownerUuid),
+        eq(aiModelConfig.enabled, true),
+        eq(aiModelConfigModels.enabled, true),
+      ),
+    )) as ConfigRow[]
+
+  const configByKey = new Map<string, ConfigRow[]>()
+  const groupMap = new Map<string, ConfigRow[]>()
+  for (const row of rows) {
+    const groupKey = pricingLookupKey(row.modelId) || row.modelId.trim().toLowerCase()
+    if (!groupKey) continue
+    const list = groupMap.get(groupKey) ?? []
+    list.push(row)
+    groupMap.set(groupKey, list)
+    for (const key of configKeysOf(row.modelId, row.providerCode)) {
+      const bucket = configByKey.get(key) ?? []
+      if (!bucket.includes(row)) bucket.push(row)
+      configByKey.set(key, bucket)
+    }
+  }
+  return { configByKey, groups: [...groupMap.values()] }
+}
+
+function statusRank(status: LiveMultiplierStatus): number {
+  switch (status) {
+    case 'loss':
+      return 0
+    case 'low_margin':
+      return 1
+    case 'unknown_cost':
+      return 2
+    case 'unconfigured':
+      return 3
+    case 'internal':
+      return 4
+    case 'high_margin':
+      return 5
+    case 'healthy':
+      return 6
+    case 'free':
+    default:
+      return 7
+  }
+}
+
+function sortGroupRank(row: LiveMultiplierRow): number {
+  if (row.status === 'unconfigured') return 3
+  if (!row.isPublic) return 2
+  return row.revenueCents > 0 ? 0 : 1
+}
+
+export async function collectModelMultiplierAnalysis(args: {
+  range: LiveProfitRange
+  rows: LiveProfitModelRow[]
+}): Promise<LiveMultiplierAnalysis> {
+  const { range, rows } = args
+  const relayRows = rows.filter((r) => r.source === 'relay' && r.calls > 0)
+  const { configByKey, groups } = await loadPublicConfigGroups()
+
+  let peakRules: Array<{ enabled: boolean }> = []
+  try {
+    peakRules = await listPeakPricingRules()
+  } catch {
+    logger.warn('[model-live-analysis] 读取分时倍率规则失败，按无规则处理')
+  }
+  const activePeakRuleCount = peakRules.filter((r) => r.enabled).length
+
+  let activePromotions: PublicPointsPromotion[] = []
+  try {
+    const promos = await getActivePointsPromotions()
+    activePromotions = promos.map((p) => toPublicPointsPromotion(p))
+  } catch {
+    logger.warn('[model-live-analysis] 读取积分活动失败')
+  }
+
+  const peakCache = new Map<string, PeakInfo>()
+  const resultRows: LiveMultiplierRow[] = []
+  for (const row of relayRows) {
+    const group = findConfigGroup(row.model, configByKey)
+    const selected = group ? pickModelConfigRow(group) : undefined
+    const selectedCost = group ? selectModelConfigRow(group) : undefined
+    const isPublic = selected?.isRelayPublic === true
+    const providerCode = selected?.providerCode ?? null
+    const configModelId = selected?.modelId ?? row.model
+    const displayName = selected?.displayName ?? null
+
+    let peak: PeakInfo = peakCache.get(configModelId) ?? { multiplier: 1, ruleName: null }
+    try {
+      const resolved = await resolvePeakMultiplier(configModelId, range.until)
+      peak = { multiplier: resolved.multiplier, ruleName: resolved.ruleName }
+      peakCache.set(configModelId, peak)
+    } catch {
+      peak = { multiplier: 1, ruleName: null }
+    }
+
+    let pointsBase: number | null = null
+    let pointsEffective: number | null = null
+    let pointsPromotion: PublicPointsPromotion | null = null
+    try {
+      const detail = await getEffectivePointsMultiplierDetail(
+        configModelId,
+        displayName,
+        undefined,
+        providerCode || null,
+      )
+      pointsBase = detail.baseMultiplier
+      pointsEffective = detail.multiplier
+      pointsPromotion = detail.promotion
+    } catch {
+      // 积分倍率缺失不影响中转倍率判断,保持 null 展示为待补
+    }
+
+    const verdict = evaluateMultiplierVerdict({
+      model: row.model,
+      config: selected
+        ? {
+            modelId: selected.modelId,
+            inputPricePer1k: selected.inputPricePer1k,
+            outputPricePer1k: selected.outputPricePer1k,
+            costInputPricePer1k: selectedCost?.costInputPricePer1k ?? null,
+            costOutputPricePer1k: selectedCost?.costOutputPricePer1k ?? null,
+            relayPriceMultiplier: selected.relayPriceMultiplier,
+          }
+        : null,
+      peakMultiplier: peak.multiplier,
+      peakRuleName: peak.ruleName,
+      observedMultiplier: row.observedMultiplier,
+      multiplierCalls: row.multiplierCalls,
+      revenueCents: row.revenueCents,
+    })
+
+    const hasConfig = Boolean(selected)
+    const status: LiveMultiplierStatus = hasConfig && !isPublic ? 'internal' : verdict.status
+    const suggestionAction: LiveMultiplierRow['suggestionAction'] =
+      status === 'internal' ? 'review' : verdict.suggestionAction
+    const suggestionText =
+      status === 'internal'
+        ? row.revenueCents > 0
+          ? '该模型未在公开目录上架但已产生实收，请立即核对目录上架状态与计费配置'
+          : '该模型未公开上架且当前无实收，倍率仅作内部渠道核算参考'
+        : verdict.suggestionText
+
+    resultRows.push({
+      model: row.model,
+      displayName,
+      providerCode,
+      isPublic,
+      calls: row.calls,
+      revenueCents: row.revenueCents,
+      actualMargin: row.margin,
+      configuredMultiplier: verdict.configuredMultiplier,
+      peakMultiplier: peak.multiplier,
+      peakRuleName: peak.ruleName,
+      effectiveRelayMultiplier: verdict.effectiveRelayMultiplier,
+      observedMultiplier: row.observedMultiplier,
+      multiplierCalls: row.multiplierCalls,
+      multiplierMismatch: status === 'internal' ? false : verdict.multiplierMismatch,
+      inputPricePer1k: nonNegativeNumber(selected?.inputPricePer1k),
+      outputPricePer1k: nonNegativeNumber(selected?.outputPricePer1k),
+      costInputPricePer1k: nonNegativeNumber(selectedCost?.costInputPricePer1k),
+      costOutputPricePer1k: nonNegativeNumber(selectedCost?.costOutputPricePer1k),
+      estimatedMargin: verdict.estimatedMargin,
+      pointsBaseMultiplier: pointsBase,
+      pointsMultiplier: pointsEffective,
+      pointsPromotion,
+      status,
+      suggestedMultiplier: status === 'internal' ? null : verdict.suggestedMultiplier,
+      suggestionAction,
+      suggestionText,
+    })
+  }
+
+  resultRows.sort((a, b) => {
+    const groupRank = sortGroupRank(a) - sortGroupRank(b)
+    if (groupRank !== 0) return groupRank
+    const rank = statusRank(a.status) - statusRank(b.status)
+    if (rank !== 0) return rank
+    if (a.multiplierMismatch !== b.multiplierMismatch) return a.multiplierMismatch ? -1 : 1
+    if (b.calls !== a.calls) return b.calls - a.calls
+    return b.revenueCents - a.revenueCents
+  })
+
+  const configuredList = resultRows
+    .map((r) => r.configuredMultiplier)
+    .filter((v): v is number => v !== null)
+  const effectiveList = resultRows
+    .map((r) => r.effectiveRelayMultiplier)
+    .filter((v): v is number => v !== null)
+  const avg = (list: number[]): number | null =>
+    list.length > 0 ? round2(list.reduce((sum, v) => sum + v, 0) / list.length) : null
+
+  const countStatus = (status: LiveMultiplierStatus) =>
+    resultRows.filter((r) => r.status === status).length
+  const publicGroups = groups.filter((rows) => rows.some((r) => r.isRelayPublic === true)).length
+
+  return {
+    generatedAt: range.untilIso,
+    window: range.window,
+    publicModels: publicGroups,
+    analyzedModels: resultRows.length,
+    averageConfiguredMultiplier: avg(configuredList),
+    averageEffectiveMultiplier: avg(effectiveList),
+    peakRuleCount: peakRules.length,
+    activePeakRuleCount,
+    activePromotions,
+    summary: {
+      healthyModels: countStatus('healthy'),
+      highMarginModels: countStatus('high_margin'),
+      lowMarginModels: countStatus('low_margin'),
+      lossModels: countStatus('loss'),
+      missingCostModels: countStatus('unknown_cost'),
+      freeModels: countStatus('free'),
+      internalModels: countStatus('internal'),
+      unconfiguredModels: countStatus('unconfigured'),
+      mismatchModels: resultRows.filter((r) => r.multiplierMismatch).length,
+      observedCalls: resultRows.reduce((sum, r) => sum + r.multiplierCalls, 0),
+    },
+    rows: resultRows,
+  }
+}
+
+function fmtYuanCents(cents: number): string {
+  const yuan = cents / 100
+  if (Math.abs(yuan) < 1) {
+    const text = yuan
+      .toFixed(6)
+      .replace(/(\.\d*?[1-9])0+$/, '$1')
+      .replace(/\.0+$/, '')
+    return `¥${text}`
+  }
+  return `¥${yuan.toFixed(2)}`
+}
+
+function fmtPctValue(ratio: number | null): string {
+  if (ratio === null || !Number.isFinite(ratio)) return '—'
+  return `${(ratio * 100).toFixed(1)}%`
+}
+
+function fmtSignedPct(ratio: number | null): string {
+  if (ratio === null || !Number.isFinite(ratio)) return '上期无可比基数'
+  const pct = ratio * 100
+  const abs = Math.abs(pct)
+  const digits = abs >= 99.9 && abs < 100 ? 2 : 1
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(digits)}%`
+}
+
+/**
+ * 把三块实时数据合成经营者能直接读的动态诊断:
+ * 只陈述真实数字、点名具体模型与处理入口,不输出无依据的判断。
+ */
+export function buildMonitorInsights(input: {
+  profit: LiveProfitReport
+  multiplier: LiveMultiplierAnalysis
+  connectivity: LiveConnectivityReport
+}): LiveMonitorInsight[] {
+  const { profit, multiplier, connectivity } = input
+  const s = profit.summary
+  const c = profit.comparison
+  const m = multiplier.summary
+  const conn = connectivity.summary
+  const insights: LiveMonitorInsight[] = []
+
+  if (c.revenueDeltaPct !== null || c.profitDeltaCents !== 0 || c.revenueCents > 0) {
+    const up = c.profitDeltaCents >= 0
+    insights.push({
+      id: 'profit-comparison',
+      level: s.profitCents < 0 ? 'bad' : up ? 'good' : 'warn',
+      category: 'profit',
+      title: `实收较上期 ${fmtSignedPct(c.revenueDeltaPct)}，毛利 ${c.profitDeltaCents >= 0 ? '增加' : '减少'} ${fmtYuanCents(Math.abs(c.profitDeltaCents))}`,
+      detail: `本期实收 ${fmtYuanCents(s.revenueCents)}（${s.revenueCalls} 次计费调用），上期 ${fmtYuanCents(c.revenueCents)}；本期已留痕成本 ${fmtYuanCents(s.costCents)}（较上期 ${c.costDeltaCents >= 0 ? '+' : '-'}${fmtYuanCents(Math.abs(c.costDeltaCents))}）；本期毛利率 ${fmtPctValue(s.margin)}，上期 ${fmtPctValue(c.margin)}。`,
+      suggestion: '结合下方趋势图与模型明细定位实收/成本变化来源。',
+    })
+  } else if (s.revenueCents > 0) {
+    insights.push({
+      id: 'profit-start',
+      level: 'info',
+      category: 'profit',
+      title: `本周期实收 ${fmtYuanCents(s.revenueCents)}，上期暂无经营实收`,
+      detail: `本期 ${s.revenueCalls} 次计费调用，已留痕成本 ${fmtYuanCents(s.costCents)}，对外毛利 ${fmtYuanCents(s.profitCents)}（毛利率 ${fmtPctValue(s.margin)}）。`,
+      suggestion: '继续观察下一周期环比变化。',
+    })
+  }
+
+  if (s.revenueCents > 0 && s.revenueCostCoverage < 0.95) {
+    insights.push({
+      id: 'cost-coverage',
+      level: s.revenueCostCoverage < 0.7 ? 'bad' : 'warn',
+      category: 'profit',
+      title: `收入成本覆盖率 ${fmtPctValue(s.revenueCostCoverage)}，${fmtYuanCents(s.gapRevenueCents)} 实收缺成本留痕`,
+      detail: `缺口收入对应的 ${Math.max(0, s.revenueCalls - s.revenueCostedCalls)} 次计费调用没有成本价，按口径只计收入、不计毛利，当前毛利未包含这部分成本。`,
+      suggestion: '先补齐缺成本模型的采购成本价，再判断真实毛利。',
+      link: '/admin/relay/models',
+    })
+  }
+
+  if (s.negativeModels > 0) {
+    const negativeLoss = profit.rows
+      .filter((r) => r.source !== 'gateway' && r.profitCents !== null && r.profitCents < 0)
+      .reduce((sum, r) => sum + (r.profitCents ?? 0), 0)
+    insights.push({
+      id: 'negative-models',
+      level: 'bad',
+      category: 'profit',
+      title: `${s.negativeModels} 个模型出现负毛利，合计 ${fmtYuanCents(negativeLoss)}`,
+      detail: `负毛利来自已留痕成本高于实收的调用；单个模型明细见下方“模型成本与利润明细”表。`,
+      suggestion: '优先核对负毛利模型的挂牌价、倍率与采购成本，必要时调整倍率或下线渠道。',
+      link: '/admin/relay/models',
+    })
+  }
+
+  if (m.lossModels > 0 || m.lowMarginModels > 0) {
+    const worst = multiplier.rows.find((r) => r.status === 'loss' || r.status === 'low_margin')
+    insights.push({
+      id: 'multiplier-low-margin',
+      level: m.lossModels > 0 ? 'bad' : 'warn',
+      category: 'pricing',
+      title: `${m.lossModels} 个模型倍率低于成本线，${m.lowMarginModels} 个模型挂牌毛利率低于 10%`,
+      detail: worst
+        ? `以 ${worst.model} 为例：挂牌毛利率 ${fmtPctValue(worst.estimatedMargin)}，${worst.suggestionText}。`
+        : '当前有模型按挂牌价与配置倍率估算毛利偏低。',
+      suggestion: '在模型倍率分析表按“亏损/偏低”排序处理，调整后观察窗口实测毛利是否同步改善。',
+      link: '/admin/relay/models',
+    })
+  }
+
+  if (m.missingCostModels > 0) {
+    insights.push({
+      id: 'multiplier-missing-cost',
+      level: 'warn',
+      category: 'pricing',
+      title: `${m.missingCostModels} 个计费模型缺采购成本价，倍率无法判断保本线`,
+      detail:
+        '这些模型有挂牌售价但配置成本为空或为 0，无法计算挂牌毛利率，也不会被当成零成本模型。',
+      suggestion: '补齐成本价后，倍率分析与实时毛利会自动纳入计算。',
+      link: '/admin/relay/models',
+    })
+  }
+
+  if (m.mismatchModels > 0) {
+    const example = multiplier.rows.find((r) => r.multiplierMismatch)
+    insights.push({
+      id: 'multiplier-mismatch',
+      level: 'warn',
+      category: 'pricing',
+      title: `${m.mismatchModels} 个模型窗口实测倍率与当前配置偏差超过 0.1`,
+      detail: example
+        ? `例如 ${example.model}：配置有效倍率 ×${(example.effectiveRelayMultiplier ?? 0).toFixed(2)}，窗口 ${example.multiplierCalls} 次调用实测均值 ×${(example.observedMultiplier ?? 0).toFixed(2)}；可能来自用户分组、阶梯、长上下文或历史调价。`
+        : '窗口内调用日志记录的平均倍率与当前配置不一致。',
+      suggestion: '核对该模型用户分组/阶梯倍率与近期调价记录，确认偏差是否符合预期。',
+      link: '/admin/relay/logs',
+    })
+  }
+
+  if (multiplier.activePromotions.length > 0) {
+    const promo = multiplier.activePromotions[0]!
+    const end = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date(promo.endsAt))
+    insights.push({
+      id: 'points-promotion',
+      level: 'info',
+      category: 'pricing',
+      title: `积分活动「${promo.name}」生效中（${promo.discountLabel}，至 ${end}）`,
+      detail: `活动只作用于消费端积分倍率，不改变中转接口倍率；当前有 ${multiplier.rows.filter((r) => r.pointsPromotion).length} 个活跃计费模型命中活动。`,
+      suggestion: '核对积分活动毛利率，活动结束后倍率会自动恢复日常基准。',
+      link: '/admin/relay/models',
+    })
+  } else if (multiplier.activePeakRuleCount === 0) {
+    insights.push({
+      id: 'peak-pricing-empty',
+      level: 'info',
+      category: 'pricing',
+      title: '当前没有生效的分时倍率规则',
+      detail: `公开模型基础倍率均值 ${multiplier.averageConfiguredMultiplier === null ? '—' : `×${multiplier.averageConfiguredMultiplier.toFixed(2)}`}，所有模型暂按基础倍率计费。`,
+      suggestion: '如需高峰/低谷差异化定价，可在分时倍率页配置后实时生效。',
+      link: '/admin/relay/peak-pricing',
+    })
+  }
+
+  if (m.internalModels > 0) {
+    const internalRows = multiplier.rows.filter((r) => r.status === 'internal')
+    const withRevenue = internalRows.filter((r) => r.revenueCents > 0)
+    const totalRevenue = withRevenue.reduce((sum, r) => sum + r.revenueCents, 0)
+    if (withRevenue.length > 0) {
+      insights.push({
+        id: 'multiplier-internal-revenue',
+        level: 'bad',
+        category: 'pricing',
+        title: `${withRevenue.length} 个未公开上架模型产生实收，合计 ${fmtYuanCents(totalRevenue)}`,
+        detail: `涉及模型：${withRevenue
+          .slice(0, 3)
+          .map((r) => r.model)
+          .join(
+            '、',
+          )}${withRevenue.length > 3 ? ' 等' : ''}；这些模型未在公开目录上架，但窗口内已对外计费，需核对目录状态与计费口径。`,
+        suggestion: '核对模型上架状态与用户可见目录，确认是内部渠道调用还是漏上架。',
+        link: '/admin/relay/models',
+      })
+    } else {
+      insights.push({
+        id: 'multiplier-internal-only',
+        level: 'info',
+        category: 'pricing',
+        title: `${internalRows.length} 个未公开上架模型有内部调用，当前无实收`,
+        detail: `调用集中在 ${internalRows
+          .slice(0, 3)
+          .map((r) => r.model)
+          .join(
+            '、',
+          )}${internalRows.length > 3 ? ' 等' : ''}；倍率仅按内部渠道核算，不计入公开模型挂牌毛利统计。`,
+        suggestion: '如这些模型需要对外售卖，请先在模型目录上架并复核倍率。',
+      })
+    }
+  }
+
+  if (conn.degradedModels > 0) {
+    const degraded = connectivity.rows.find((r) => r.degraded)
+    insights.push({
+      id: 'connectivity-degraded',
+      level: 'bad',
+      category: 'connectivity',
+      title: `${conn.degradedModels} 个模型连通性异常（错误率超过 20%）`,
+      detail: degraded
+        ? `最需关注 ${degraded.model}（${degraded.source === 'gateway' ? '平台自用' : '中转计费'}）：${degraded.calls} 次调用中失败 ${degraded.errors} 次，错误率 ${fmtPctValue(degraded.errorRate)}${degraded.lastError ? `；最近错误：${degraded.lastError.slice(0, 80)}` : ''}。`
+        : '有模型在窗口内错误率偏高。',
+      suggestion: '按连通性明细核对错误分类与最近错误，优先处理限流、鉴权、服务端 5xx 或超时问题。',
+      link: '/admin/relay/channels',
+    })
+  }
+
+  if (
+    conn.last1h.calls >= 3 &&
+    conn.last1h.errorRate !== null &&
+    conn.errorRateDelta !== null &&
+    conn.errorRateDelta >= 0.1
+  ) {
+    insights.push({
+      id: 'connectivity-recent-spike',
+      level: conn.last1h.errorRate >= 0.3 ? 'bad' : 'warn',
+      category: 'connectivity',
+      title: `最近 1 小时错误率 ${fmtPctValue(conn.last1h.errorRate)}，较前 1 小时上升 ${(conn.errorRateDelta * 100).toFixed(1)} 个百分点`,
+      detail: `最近 1 小时 ${conn.last1h.calls} 次调用中失败 ${conn.last1h.errors} 次；前 1 小时 ${conn.previous1h.calls} 次调用失败 ${conn.previous1h.errors} 次；最近 5 分钟 ${conn.realtime5m.calls} 次调用失败 ${conn.realtime5m.errors} 次。`,
+      suggestion: '查看模型连通性明细中的最近错误与上游通道状态，必要时临时切换可用渠道。',
+      link: '/admin/relay/logs',
+    })
+  }
+
+  if (
+    conn.testSummary.totalModels > 0 &&
+    (conn.testSummary.fail > 0 || conn.testSummary.never > 0)
+  ) {
+    insights.push({
+      id: 'connectivity-probe-status',
+      level: conn.testSummary.fail > 0 ? 'warn' : 'info',
+      category: 'connectivity',
+      title: `公开模型探测：${conn.testSummary.pass} 个通过，${conn.testSummary.fail} 个失败，${conn.testSummary.never} 个未测`,
+      detail:
+        '探测状态来自模型配置最近一次连通性测试结果，未测模型没有历史探测记录；调用日志里的实时成功率见下方连通性明细。',
+      suggestion: '优先复测失败模型，确认上游通道与凭证有效后再放量。',
+      link: '/admin/ai-models',
+    })
+  }
+
+  if (connectivity.summary.calls === 0) {
+    insights.push({
+      id: 'connectivity-empty',
+      level: 'info',
+      category: 'connectivity',
+      title: '当前窗口暂无模型调用遥测',
+      detail: '切换时间窗口或等待新调用产生后，连通性面板会自动刷新成功率与延迟。',
+      suggestion: '保持页面开启即可每 5 秒自动更新。',
+    })
+  }
+
+  const rank = { bad: 0, warn: 1, good: 2, info: 3 } as const
+  return insights.sort((a, b) => rank[a.level] - rank[b.level]).slice(0, 10)
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

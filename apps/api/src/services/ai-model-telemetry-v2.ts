@@ -14,13 +14,14 @@
  * - 10 秒进程内缓存,避免多个管理员同时打开时反复扫 llm_call_logs。
  */
 import { toFiniteNumberOrNull as toNullableNumber } from '@ihui/shared/utils/number-guard'
-import { and, desc, eq, gte, lte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm'
 import { aiModelConfig, aiModelConfigModels, llmCallLogs } from '@ihui/database'
 import { dbRead } from '../db/index.js'
 import { toSafeCount } from '../utils/safe-count.js'
 import { redactCredentialText } from '../utils/redact-credential-text.js'
 import { gradeRuntime, perSecond, ratio, type RuntimeGrade } from './ai-model-telemetry.js'
 import { toIso } from '../utils/iso-date.js'
+import type { LiveProfitRange } from './model-pricing-admin.js'
 
 type TelemetryWindow = '1h' | '24h' | '7d'
 
@@ -783,5 +784,398 @@ export async function collectRecentAiModelCalls(
     errorMessage: sanitizeTelemetryErrorMessage(row.errorMessage),
     traceId: row.traceId,
   }))
+}
+
+// =============================================================================
+// 实时模型连通性分析(2026-12-22 立,供成本利润监控同屏展示)
+// 复用同一套错误分类(errorCounts)、延迟分位(latencyAgg)、质量分级(gradeRuntime)
+// 与调用日志非测试过滤,不在页面侧另算第二套口径。
+// =============================================================================
+
+const LIVE_CONNECTIVITY_GATEWAY_WRITER = 'ai-service.llm_gateway'
+type LiveConnectivityTestStatus = 'PASS' | 'FAIL' | 'never'
+
+function normalizeTestStatus(raw: unknown): LiveConnectivityTestStatus {
+  const text = String(raw ?? '')
+    .trim()
+    .toUpperCase()
+  if (text === 'PASS' || text === 'OK' || text === 'SUCCESS') return 'PASS'
+  if (text === 'FAIL' || text === 'FAILED' || text === 'ERROR') return 'FAIL'
+  return 'never'
+}
+
+function testStatusPriority(status: LiveConnectivityTestStatus): number {
+  return status === 'PASS' ? 3 : status === 'FAIL' ? 2 : 1
+}
+
+function mergeTestInfo(
+  map: Map<string, { status: LiveConnectivityTestStatus; lastTestedAt: string | null }>,
+  key: string,
+  status: LiveConnectivityTestStatus,
+  testedAt: string | null,
+): void {
+  if (!key) return
+  const previous = map.get(key)
+  if (!previous) {
+    map.set(key, { status, lastTestedAt: testedAt })
+    return
+  }
+  const prevTime = previous.lastTestedAt ? Date.parse(previous.lastTestedAt) : 0
+  const nextTime = testedAt ? Date.parse(testedAt) : 0
+  const latestTime = Math.max(
+    Number.isFinite(prevTime) ? prevTime : 0,
+    Number.isFinite(nextTime) ? nextTime : 0,
+  )
+  const latestIso =
+    latestTime > 0 ? new Date(latestTime).toISOString() : (previous.lastTestedAt ?? testedAt)
+  const statusWinner =
+    testStatusPriority(status) > testStatusPriority(previous.status) ? status : previous.status
+  map.set(key, { status: statusWinner, lastTestedAt: latestIso })
+}
+
+export interface LiveConnectivityRow {
+  model: string
+  displayName: string | null
+  providerCode: string | null
+  source: 'relay' | 'gateway'
+  calls: number
+  successCalls: number
+  errors: number
+  errorRate: number | null
+  retryableErrors: number
+  errorBreakdown: ErrorBreakdown
+  avgLatencyMs: number | null
+  p95LatencyMs: number | null
+  ttftP95Ms: number | null
+  callShare: number
+  lastCallAt: string | null
+  lastHttpStatus: number | null
+  lastError: string | null
+  testStatus: LiveConnectivityTestStatus
+  lastTestedAt: string | null
+  grade: RuntimeGrade
+  degraded: boolean
+}
+
+export interface LiveConnectivityReport {
+  generatedAt: string
+  window: LiveProfitRange['window']
+  since: string
+  until: string
+  summary: {
+    calls: number
+    successCalls: number
+    errors: number
+    errorRate: number | null
+    retryableErrors: number
+    avgLatencyMs: number | null
+    p95LatencyMs: number | null
+    ttftP95Ms: number | null
+    errorBreakdown: ErrorBreakdown
+    activeModels: number
+    degradedModels: number
+    errorModels: number
+    realtime5m: { calls: number; errors: number; errorRate: number | null }
+    last1h: { calls: number; errors: number; errorRate: number | null }
+    previous1h: { calls: number; errors: number; errorRate: number | null }
+    errorRateDelta: number | null
+    testSummary: {
+      totalModels: number
+      pass: number
+      fail: number
+      never: number
+      lastTestedAt: string | null
+    }
+    grade: RuntimeGrade
+  }
+  series: Array<{
+    bucket: string
+    calls: number
+    errors: number
+    errorRate: number | null
+  }>
+  rows: LiveConnectivityRow[]
+}
+
+export async function collectLiveModelConnectivity(
+  range: LiveProfitRange,
+): Promise<LiveConnectivityReport> {
+  const since = range.since
+  const until = range.until
+  const baseWhere = and(
+    gte(llmCallLogs.createdAt, since),
+    lte(llmCallLogs.createdAt, until),
+    nonTestCall,
+  )
+  const sourceExpr = sql<string>`case when ${llmCallLogs.metadata} ->> 'writer' = ${LIVE_CONNECTIVITY_GATEWAY_WRITER} then 'gateway' else 'relay' end`
+  const bucketExpr = sql<string>`to_char(date_trunc(${range.bucketTrunc}, ${llmCallLogs.createdAt} at time zone 'Asia/Shanghai'), ${range.bucketFmt})`
+
+  const fiveMinIso = new Date(until.getTime() - 5 * 60_000).toISOString()
+  const oneHourIso = new Date(until.getTime() - 3600_000).toISOString()
+  const twoHourIso = new Date(until.getTime() - 2 * 3600_000).toISOString()
+
+  const [overallRes, aggRes, seriesRes, recentErrorRes, cfgRes, realtimeRes] = await Promise.all([
+    dbRead
+      .select({
+        calls: sql<number>`count(*)::int`,
+        successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
+        ...errorCounts,
+        ...latencyAgg,
+      })
+      .from(llmCallLogs)
+      .where(baseWhere),
+    dbRead
+      .select({
+        model: llmCallLogs.model,
+        providerCode: sql<string | null>`max(${llmCallLogs.providerCode})`,
+        source: sourceExpr,
+        calls: sql<number>`count(*)::int`,
+        successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
+        ...errorCounts,
+        ...latencyAgg,
+        lastCallAt: sql<Date | string | null>`max(${llmCallLogs.createdAt})`,
+      })
+      .from(llmCallLogs)
+      .where(baseWhere)
+      // 按选择列位置分组,避免同一表达式重复绑定参数导致 Postgres 认为不是同一表达式
+      .groupBy(sql`1`, sql`3`),
+    dbRead
+      .select({
+        bucket: bucketExpr,
+        source: sourceExpr,
+        calls: sql<number>`count(*)::int`,
+        errors: sql<number>`count(*) filter (where ${errorCondition})::int`,
+      })
+      .from(llmCallLogs)
+      .where(baseWhere)
+      .groupBy(sql`1`, sql`2`),
+    dbRead
+      .select({
+        model: llmCallLogs.model,
+        source: sourceExpr,
+        httpStatus: llmCallLogs.httpStatus,
+        errorMessage: llmCallLogs.errorMessage,
+        createdAt: llmCallLogs.createdAt,
+      })
+      .from(llmCallLogs)
+      .where(and(baseWhere, eq(llmCallLogs.status, 'error')))
+      .orderBy(desc(llmCallLogs.createdAt))
+      .limit(2000),
+    dbRead
+      .select({
+        modelId: aiModelConfigModels.modelId,
+        displayName: aiModelConfigModels.displayName,
+        providerCode: aiModelConfig.providerCode,
+        isRelayPublic: aiModelConfigModels.isRelayPublic,
+        enabled: aiModelConfigModels.enabled,
+        lastTestStatus: aiModelConfigModels.lastTestStatus,
+        lastTestedAt: aiModelConfigModels.lastTestedAt,
+      })
+      .from(aiModelConfigModels)
+      .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+      .where(and(isNull(aiModelConfig.ownerUuid), eq(aiModelConfig.enabled, true))),
+    dbRead
+      .select({
+        calls5m: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${fiveMinIso}::timestamptz)::int`,
+        errors5m: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${fiveMinIso}::timestamptz and ${errorCondition})::int`,
+        calls1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${oneHourIso}::timestamptz)::int`,
+        errors1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${oneHourIso}::timestamptz and ${errorCondition})::int`,
+        callsPrev1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${twoHourIso}::timestamptz and ${llmCallLogs.createdAt} < ${oneHourIso}::timestamptz)::int`,
+        errorsPrev1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${twoHourIso}::timestamptz and ${llmCallLogs.createdAt} < ${oneHourIso}::timestamptz and ${errorCondition})::int`,
+      })
+      .from(llmCallLogs)
+      .where(
+        and(
+          gte(llmCallLogs.createdAt, new Date(twoHourIso)),
+          lte(llmCallLogs.createdAt, until),
+          nonTestCall,
+        ),
+      ),
+  ])
+
+  const testByModel = new Map<
+    string,
+    { status: LiveConnectivityTestStatus; lastTestedAt: string | null }
+  >()
+  const publicTestByModel = new Map<
+    string,
+    { status: LiveConnectivityTestStatus; lastTestedAt: string | null }
+  >()
+  const displayByModel = new Map<
+    string,
+    { displayName: string | null; providerCode: string | null }
+  >()
+  const configuredIds = new Set<string>()
+  for (const cfg of cfgRes) {
+    const modelId = String(cfg.modelId ?? '').trim()
+    if (!modelId) continue
+    configuredIds.add(modelId)
+    const baseKey = modelId.toLowerCase()
+    const testStatus = normalizeTestStatus(cfg.lastTestStatus)
+    const testedAt = toIso(cfg.lastTestedAt)
+    mergeTestInfo(testByModel, baseKey, testStatus, testedAt)
+    if (cfg.providerCode) {
+      mergeTestInfo(
+        testByModel,
+        `${cfg.providerCode.toLowerCase()}/${baseKey}`,
+        testStatus,
+        testedAt,
+      )
+    }
+    if (!displayByModel.has(baseKey)) {
+      displayByModel.set(baseKey, {
+        displayName: cfg.displayName ?? null,
+        providerCode: cfg.providerCode ?? null,
+      })
+    }
+    if (cfg.isRelayPublic && cfg.enabled) {
+      mergeTestInfo(publicTestByModel, baseKey, testStatus, testedAt)
+    }
+  }
+
+  const recentErrorMap = new Map<string, { httpStatus: number | null; message: string | null }>()
+  for (const row of recentErrorRes) {
+    const source = String((row as { source?: string }).source ?? 'relay')
+    const key = `${source}:${String(row.model ?? 'unknown')}`
+    if (recentErrorMap.has(key)) continue
+    recentErrorMap.set(key, {
+      httpStatus: row.httpStatus ?? null,
+      message: sanitizeTelemetryErrorMessage(row.errorMessage),
+    })
+  }
+
+  const totalAggCalls = aggRes.reduce((sum, row) => sum + toSafeCount(row.calls), 0)
+  const mappedRows: LiveConnectivityRow[] = aggRes.map((row) => {
+    const model = String(row.model ?? 'unknown')
+    const source = row.source === 'gateway' ? 'gateway' : 'relay'
+    const calls = toSafeCount(row.calls)
+    const successCalls = toSafeCount(row.successCalls)
+    const errors = toSafeCount(row.errors)
+    const p95LatencyMs = round0(toNullableNumber(row.p95LatencyMs))
+    const errorRate = ratio(errors, calls)
+    const grade = gradeRuntime({ calls, errors, p95LatencyMs })
+    const resolvedKey = resolveTelemetryAttributionKey(
+      model,
+      String(row.providerCode ?? ''),
+      configuredIds,
+    ).toLowerCase()
+    const fallbackKey = model.toLowerCase()
+    const tailKey = model.includes('/') ? model.slice(model.lastIndexOf('/') + 1).toLowerCase() : ''
+    const testInfo =
+      testByModel.get(resolvedKey) ??
+      testByModel.get(fallbackKey) ??
+      (tailKey ? testByModel.get(tailKey) : undefined)
+    const displayInfo =
+      displayByModel.get(resolvedKey) ??
+      displayByModel.get(fallbackKey) ??
+      (tailKey ? displayByModel.get(tailKey) : undefined)
+    const recentError = recentErrorMap.get(`${source}:${model}`)
+    return {
+      model,
+      displayName: displayInfo?.displayName ?? null,
+      providerCode: row.providerCode ?? displayInfo?.providerCode ?? null,
+      source,
+      calls,
+      successCalls,
+      errors,
+      errorRate,
+      retryableErrors: toSafeCount(row.retryableErrors),
+      errorBreakdown: asBreakdown(row),
+      avgLatencyMs: round0(toNullableNumber(row.avgLatencyMs)),
+      p95LatencyMs,
+      ttftP95Ms: round0(toNullableNumber(row.ttftP95Ms)),
+      callShare: totalAggCalls > 0 ? calls / totalAggCalls : 0,
+      lastCallAt: toIso(row.lastCallAt),
+      lastHttpStatus: recentError?.httpStatus ?? null,
+      lastError: recentError?.message ?? null,
+      testStatus: testInfo?.status ?? 'never',
+      lastTestedAt: testInfo?.lastTestedAt ?? null,
+      grade,
+      degraded: calls >= 3 && ((errorRate ?? 0) >= 0.2 || grade.tier === 'poor'),
+    }
+  })
+  mappedRows.sort((a, b) => {
+    if (a.degraded !== b.degraded) return a.degraded ? -1 : 1
+    if (b.errors !== a.errors) return b.errors - a.errors
+    if (b.calls !== a.calls) return b.calls - a.calls
+    return a.model.localeCompare(b.model)
+  })
+
+  const overall = overallRes[0]
+  const totalCalls = toSafeCount(overall?.calls)
+  const totalErrors = toSafeCount(overall?.errors)
+  const p95LatencyMs = round0(toNullableNumber(overall?.p95LatencyMs))
+  const totalGrade = gradeRuntime({ calls: totalCalls, errors: totalErrors, p95LatencyMs })
+
+  const seriesMap = new Map<string, { calls: number; errors: number }>()
+  for (const row of seriesRes) {
+    const label = String(row.bucket ?? '')
+    if (!label) continue
+    const acc = seriesMap.get(label) ?? { calls: 0, errors: 0 }
+    acc.calls += toSafeCount(row.calls)
+    acc.errors += toSafeCount(row.errors)
+    seriesMap.set(label, acc)
+  }
+  const series = range.bucketLabels.map((bucket) => {
+    const acc = seriesMap.get(bucket)
+    const calls = acc?.calls ?? 0
+    const errors = acc?.errors ?? 0
+    return { bucket, calls, errors, errorRate: ratio(errors, calls) }
+  })
+
+  const rt = realtimeRes[0]
+  const calls5m = toSafeCount(rt?.calls5m)
+  const errors5m = toSafeCount(rt?.errors5m)
+  const calls1h = toSafeCount(rt?.calls1h)
+  const errors1h = toSafeCount(rt?.errors1h)
+  const callsPrev1h = toSafeCount(rt?.callsPrev1h)
+  const errorsPrev1h = toSafeCount(rt?.errorsPrev1h)
+  const last1hRate = ratio(errors1h, calls1h)
+  const prev1hRate = ratio(errorsPrev1h, callsPrev1h)
+
+  const activeModels = new Set(mappedRows.map((r) => r.model)).size
+  const degradedModels = new Set(mappedRows.filter((r) => r.degraded).map((r) => r.model)).size
+  const errorModels = new Set(mappedRows.filter((r) => r.errors > 0).map((r) => r.model)).size
+  const testStatuses = [...publicTestByModel.values()].map((v) => v.status)
+  const latestTestedAt =
+    [...publicTestByModel.values()]
+      .map((v) => v.lastTestedAt)
+      .filter((v): v is string => Boolean(v))
+      .sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null
+
+  return {
+    generatedAt: until.toISOString(),
+    window: range.window,
+    since: range.sinceIso,
+    until: range.untilIso,
+    summary: {
+      calls: totalCalls,
+      successCalls: toSafeCount(overall?.successCalls),
+      errors: totalErrors,
+      errorRate: ratio(totalErrors, totalCalls),
+      retryableErrors: toSafeCount(overall?.retryableErrors),
+      avgLatencyMs: round0(toNullableNumber(overall?.avgLatencyMs)),
+      p95LatencyMs,
+      ttftP95Ms: round0(toNullableNumber(overall?.ttftP95Ms)),
+      errorBreakdown: asBreakdown(overall ?? {}),
+      activeModels,
+      degradedModels,
+      errorModels,
+      realtime5m: { calls: calls5m, errors: errors5m, errorRate: ratio(errors5m, calls5m) },
+      last1h: { calls: calls1h, errors: errors1h, errorRate: last1hRate },
+      previous1h: { calls: callsPrev1h, errors: errorsPrev1h, errorRate: prev1hRate },
+      errorRateDelta: last1hRate !== null && prev1hRate !== null ? last1hRate - prev1hRate : null,
+      testSummary: {
+        totalModels: publicTestByModel.size,
+        pass: testStatuses.filter((status) => status === 'PASS').length,
+        fail: testStatuses.filter((status) => status === 'FAIL').length,
+        never: testStatuses.filter((status) => status === 'never').length,
+        lastTestedAt: latestTestedAt,
+      },
+      grade: totalGrade,
+    },
+    series,
+    rows: mappedRows.slice(0, 40),
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
