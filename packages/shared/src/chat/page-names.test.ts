@@ -96,6 +96,7 @@ describe('pageNameFromPath', () => {
 
   it('页面名与页面实际标题对齐(第三批)', () => {
     expect(PAGE_NAMES['/news/blog']).toBe('技术博客')
+    expect(PAGE_NAMES['/news/articles']).toBe('AI 技术文章')
     expect(PAGE_NAMES['/comments']).toBe('我的评论')
     expect(PAGE_NAMES['/edu-ai/certification']).toBe('教师 AI 认证')
     expect(PAGE_NAMES['/community/asks']).toBe('社区问答')
