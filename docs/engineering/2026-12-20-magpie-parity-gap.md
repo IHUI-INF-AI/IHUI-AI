@@ -1766,3 +1766,13 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：VM 运行时用例升级为新 SDK 契约（归一化 `can`、`canSendToClaude`、`sendToClaude` 非法文本/线程发送、`openComposer({element})` 锚点与标签、`onSendToClaude` 收到请求并回 `send-answer`、注销后回未处理），并断言外壳脚本/HTML 含代理菜单与发送控件；`relay-magpie-artifacts-send.test.ts` 增加外壳 HTML 透传 `composerOnly`/`customAnchors` 断言。
 - **验证读数**：隔离 Vitest 共 **61/61 通过**（14 个测试文件；其中 `relay-magpie-file-lock` 并发偶发超时一次，单跑全量复验 61/61）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 33 MY_DIAGS 0`）；Prettier 与 `SHELL_JS_OK` 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无真实浏览器页面截图（外壳交互仅做脚本语法、字符串断言与 VM 运行时用例验证，未做完整 DOM 端到端点击）；卡内回复框未加 `Cmd+Enter` 快捷键（仅全局 composer 支持）；`onSendToClaude` 的 reply 以状态栏文本展示、不写入评论；`send-ask` 页面应答等待上限 15 秒；评论图片、相对时间、完整 pin 跟随、`customAnchors` 页面自定义锚点、发布者会话恢复与房间跨进程仍在后续批次；不写生产库、不外发网络。
+
+### 第 324 批（2026-12-23）：Artifacts 评论页面锚点图钉（Pin 浮层 + 跟随定位 + 相对时间）
+
+- **缺口与目标**：外壳评论区此前只显示线程卡，页面上看不到锚点位置，滚动/缩放后也无法跟随；时间文案全是绝对时间。本批按上游 `runtime.js` / `docs-subsystems-artifacts.md` 的 pin 协议补齐运行时坐标上报、外壳图钉浮层、点击定位与相对时间。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `pinsList`、`findEl`、`placePins`、`revealEl`；消息处理新增 `pins`（最多 500 条、校验 id/path/x/y 并夹到 0~1）与 `reveal`（`scrollIntoView` 平滑居中）；`placePins` 在 `requestAnimationFrame`（无则 `setTimeout`）里按元素矩形计算每个图钉的视口坐标，回传 `{source:"magpie-page",t:"placed",map}`，缺失/零尺寸元素记 `null`；监听 `window` 的 `scroll`（捕获）与 `resize` 自动重算；`labelOf` 增加 `alt` 与标签名兜底。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：iframe 外包 `#stage` 并新增覆盖式 `#pins` 浮层（`pointer-events:none`，图钉按钮可点，22px 圆形、白描边、主色底）；新增 `pushPins`（只推未解决且带锚点的线程，最多 500 条）、`drawPins`（按 `placed` 坐标绘制并夹在舞台边缘 12px 内）、`focusThread`（点图钉展开评论面板、滚动并高亮对应线程卡 1.6 秒、向页面发 `reveal`）；接收页面 `placed` 消息重绘；`renderThreads` 结束与 iframe `load` 后重新推送 pins；新增 `fmtRel` 相对时间（just now / Nm ago / Nh ago / Nd ago / 本地日期，7 天前回落日期），版本菜单、线程元信息和评论文本改用相对时间，`title` 保留完整绝对时间。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：VM 运行时用例新增 `pins` 消息坐标计算断言（`#hero` 0.25/0.5 → 50/50，缺失元素 `null`，非法项过滤）与 `reveal` 调用 `scrollIntoView` 断言；外壳脚本断言新增 `pinsEl`、`d.t==="placed"`、`t:"reveal"`、`fmtRel`。
+- **验证读数**：隔离 Vitest 共 **61/61 通过**（14 个测试文件）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 33 MY_DIAGS 0`）；Prettier 与 `SHELL_JS_OK` 通过。
+- **边界说明**：本批无 Web/RN 管理页改动、无真实浏览器页面截图（图钉坐标与渲染仅做 VM 运行时用例、脚本语法与字符串断言）；图钉位置跟随依赖页面滚动/resize 事件，若页面把内容放进内部滚动容器且非 window 捕获路径可能不触发；图钉当前只做圆形数字与点击定位，未做 hover 预览、拖拽或边缘收拢动效；评论图片、评论编辑、`customAnchors` 页面自定义锚点、发布者会话恢复、房间跨进程广播仍在后续批次；不写生产库、不外发网络。

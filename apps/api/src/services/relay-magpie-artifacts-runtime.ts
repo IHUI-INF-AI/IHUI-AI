@@ -553,7 +553,21 @@ function anchorFor(el,x,y){
   return freeze(a);
 }
 var commentSeq=0,pendingComments=new Map(),commentMode=false;
-var sendAskers=[],askingSend={},sendAskSeq=0;
+var sendAskers=[],askingSend={},sendAskSeq=0,pinsList=[],pinsQueued=false;
+function findEl(path){try{return path&&typeof document.querySelector==="function"?document.querySelector(path):null}catch(_){return null}}
+function placePins(){
+  if(pinsQueued)return;pinsQueued=true;
+  var run=function(){
+    pinsQueued=false;var map={};
+    pinsList.forEach(function(p){
+      var el=findEl(p.path),r=el&&el.getBoundingClientRect?el.getBoundingClientRect():null;
+      map[p.id]=r&&(r.width||r.height)?{x:r.left+p.x*r.width,y:r.top+p.y*r.height}:null;
+    });
+    if(window.parent&&window.parent!==window){try{window.parent.postMessage({source:"magpie-page",t:"placed",map:map},"*")}catch(_){}}
+  };
+  if(typeof requestAnimationFrame==="function")requestAnimationFrame(run);else setTimeout(run,16);
+}
+function revealEl(path){var el=findEl(path);if(el&&el.scrollIntoView)try{el.scrollIntoView({block:"center",behavior:"smooth"})}catch(_){}}
 function shellRequest(op,payload){
   var parent=window.parent&&window.parent!==window?window.parent:null;
   if(!parent)return Promise.reject(commentErr("consent_required","this page isn't in the viewer shell; comments need the shell to write"));
@@ -588,10 +602,15 @@ function onWindowMessage(e){
     return;
   }
   if(d.t==="comment-mode"){commentMode=!!d.on;return}
+  if(d.t==="pins"){
+    pinsList=Array.isArray(d.list)?d.list.slice(0,500).filter(function(p){return p&&typeof p==="object"&&typeof p.id==="string"&&typeof p.path==="string"&&typeof p.x==="number"&&typeof p.y==="number"}).map(function(p){return {id:p.id,path:p.path,x:clamp01(p.x),y:clamp01(p.y)}}):[];
+    placePins();return;
+  }
+  if(d.t==="reveal"){revealEl(typeof d.path==="string"?d.path:"");return}
   if(d.t==="dictation"){onDictMsg(d);return}
   if(d.t==="tts"){onTtsMsg(d);return}
 }
-if(typeof window.addEventListener==="function")window.addEventListener("message",onWindowMessage);
+if(typeof window.addEventListener==="function"){window.addEventListener("message",onWindowMessage);window.addEventListener("scroll",placePins,true);window.addEventListener("resize",placePins)}
 function onPickClick(e){
   if(!commentMode)return;
   var target=e.target;
@@ -615,7 +634,7 @@ function commentTextError(s){
 }
 function checkAnchorObj(a){return !!(a&&typeof a==="object"&&typeof a.path==="string"&&a.path&&typeof a.x==="number"&&typeof a.y==="number")}
 function labelOf(el){
-  var s="";try{s=String(el.getAttribute("aria-label")||el.getAttribute("title")||el.textContent||"")}catch(_){}
+  var s="";try{s=String(el.getAttribute("aria-label")||el.getAttribute("alt")||el.getAttribute("title")||el.textContent||el.tagName||"")}catch(_){}
   return s.replace(/\s+/g," ").trim().slice(0,80);
 }
 function normRect(r){
