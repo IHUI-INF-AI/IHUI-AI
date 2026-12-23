@@ -151,14 +151,14 @@ describe('useCodeBlockRun — 执行 API 调用与结果归一化', () => {
     expect(result.current.result?.output).toBe('boom')
   })
 
-  it('未绑定工作区 → status=error 且提示工作区', async () => {
+  it('未绑定工作区 → status=error 且提示未绑定工作区文案', async () => {
     wsState.workspacePath = ''
     const { result } = renderHook(() => useCodeBlockRun())
     await act(async () => {
       await result.current.run({ language: 'python', code: 'print(1)' })
     })
     expect(result.current.result?.status).toBe('error')
-    expect(result.current.result?.output).toContain('工作区')
+    expect(result.current.result?.output).toBe('noWorkspace')
     // 未绑定工作区时不应发起执行请求
     expect(mockExecuteSandbox).toHaveBeenCalledTimes(0)
     wsState.workspacePath = '/tmp/ws'

@@ -10050,7 +10050,11 @@
       "batchLabel": "배치 {index}",
       "batchProgressAria": "배치 진행률 {progress}%",
       "batchRunning": "·{count}개 실행 중",
-      "batchFailed": "·{count}개 실패"
+      "batchFailed": "·{count}개 실패",
+      "timelineRolledBack": "롤백됨",
+      "timelineRollback": "롤백",
+      "timelineRollbackFailed": "롤백 실패",
+      "timelineRejectedOverwrite": "· 덮어쓰기 거부됨"
     },
     "permissionConfirm": {
       "allow": "허용",
@@ -10458,7 +10462,10 @@
       "workspace": "워크스페이스",
       "localServers": "로컬 서비스",
       "noLocalServers": "실행 중인 로컬 서비스가 없습니다",
-      "refreshLocalServers": "로컬 서비스 새로고침"
+      "refreshLocalServers": "로컬 서비스 새로고침",
+      "gitAddFail": "변경 사항 스테이징 실패",
+      "gitCommitFail": "커밋 생성 실패",
+      "gitPushFail": "변경 사항 푸시 실패"
     },
     "envInfoButton": "환경 정보",
     "expandConversation": "대화 펼치기",
@@ -10715,7 +10722,31 @@
       "createFailed": "새 작업 생성 실패, 재시도하세요",
       "handoffUnavailable": "인계 문서 생성 기능이 아직 제공되지 않아 인계 내용을 생성할 수 없습니다"
     },
-    "earlier": "이전"
+    "earlier": "이전",
+    "promptTemplatesEmpty": "아직 템플릿이 없습니다",
+    "routinesTitle": "루틴",
+    "routinesEmpty": "아직 루틴이 없습니다",
+    "run": "실행",
+    "taskList": {
+      "title": "작업 목록",
+      "empty": "아직 작업이 없습니다",
+      "statusTodo": "할 일",
+      "statusInProgress": "진행 중",
+      "statusDone": "완료",
+      "statusBlocked": "차단됨",
+      "priorityLow": "낮음",
+      "priorityMedium": "보통",
+      "priorityHigh": "높음"
+    },
+    "loadingInfiniteCanvas": "캔버스 불러오는 중…",
+    "floatTitleAria": "대화 창 제목 표시줄: Alt 키와 방향키로 창 이동",
+    "backToChat": "대화로 돌아가기",
+    "infiniteCanvas": "무한 캔버스",
+    "codeBlockRun": {
+      "unsupported": "현재 언어는 아직 실행할 수 없습니다",
+      "noWorkspace": "작업 공간을 연결해야 코드 블록을 실행할 수 있습니다",
+      "requestFailed": "실행 요청 실패"
+    }
   },
   "aiCost": {
     "budgetAlerts": "예산 경고",

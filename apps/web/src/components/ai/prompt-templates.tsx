@@ -10,6 +10,7 @@ import { SHARED_QUICK_ACTION_BORDER_CLASS } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { Button } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 
 interface Template {
   id: string
@@ -39,8 +40,9 @@ export function PromptTemplates({
   onSelect,
   variant = 'popover',
 }: PromptTemplatesProps) {
+  const t = useTranslations('aiChat')
   if (templates.length === 0) {
-    return <p className="py-6 text-center text-body text-muted-foreground">暂无模板</p>
+    return <p className="py-6 text-center text-body text-muted-foreground">{t('promptTemplatesEmpty')}</p>
   }
 
   if (variant === 'chips') {

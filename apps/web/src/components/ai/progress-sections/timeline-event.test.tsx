@@ -17,7 +17,20 @@ vi.mock('next-intl', async () => {
   const webMod = (await import('@ihui/i18n/messages/web/zh-CN.json')) as unknown as {
     default?: Record<string, unknown>
   }
-  const webRoot = (webMod.default ?? (webMod as unknown as Record<string, unknown>)).aiProgress
+  const webAll = webMod.default ?? (webMod as unknown as Record<string, unknown>)
+  const webRoot = webAll.aiProgress
+  const resolveNs = (ns?: string): unknown => {
+    if (!ns) return root
+    let cur: unknown = webAll
+    for (const seg of ns.split('.')) {
+      if (cur && typeof cur === 'object' && seg in (cur as Record<string, unknown>)) {
+        cur = (cur as Record<string, unknown>)[seg]
+      } else {
+        return root
+      }
+    }
+    return cur
+  }
   const lookupIn = (base: unknown, key: string): string => {
     let cur: unknown = base
     for (const seg of key.split('.')) {
@@ -31,7 +44,7 @@ vi.mock('next-intl', async () => {
   }
   return {
     useTranslations: (ns?: string) => (key: string, values?: Record<string, string | number>) => {
-      const base = ns === 'aiProgress' ? webRoot : root
+      const base = resolveNs(ns)
       const text = lookupIn(base, key)
       return values ? formatIcu(text, values, { locale: 'zh-CN' }) : text
     },

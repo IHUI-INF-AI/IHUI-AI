@@ -7,6 +7,7 @@
 import { User } from 'lucide-react'
 
 import { Checkbox } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 interface TaskItem {
@@ -35,21 +36,29 @@ const PRIORITY_CLS: Record<NonNullable<TaskItem['priority']>, string> = {
   high: 'bg-destructive/10 text-destructive',
 }
 
-const PRIORITY_LABEL: Record<NonNullable<TaskItem['priority']>, string> = {
-  low: '低',
-  medium: '中',
-  high: '高',
+const PRIORITY_LABEL_KEY: Record<NonNullable<TaskItem['priority']>, string> = {
+  low: 'priorityLow',
+  medium: 'priorityMedium',
+  high: 'priorityHigh',
+}
+
+const STATUS_LABEL_KEY: Record<TaskItem['status'], string> = {
+  todo: 'statusTodo',
+  'in-progress': 'statusInProgress',
+  done: 'statusDone',
+  blocked: 'statusBlocked',
 }
 
 export function TaskListPanel({ tasks, onToggle }: TaskListPanelProps) {
+  const t = useTranslations('aiChat.taskList')
   return (
     <div className="rounded-xl bg-card">
       <div className="bg-muted/40 px-4 py-2.5">
-        <h3 className="section-title-sm">任务清单</h3>
+        <h3 className="section-title-sm">{t('title')}</h3>
       </div>
       <ul className="space-y-1">
         {tasks.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">暂无任务</p>
+          <p className="py-8 text-center text-body text-muted-foreground">{t('empty')}</p>
         ) : (
           tasks.map((task) => {
             const isDone = task.status === 'done'
@@ -71,7 +80,7 @@ export function TaskListPanel({ tasks, onToggle }: TaskListPanelProps) {
                   </p>
                   <div className="mt-0.5 flex items-center gap-2 text-label">
                     <span className={cn('font-medium', STATUS_CLS[task.status])}>
-                      {task.status}
+                      {t(STATUS_LABEL_KEY[task.status] as Parameters<typeof t>[0])}
                     </span>
                     {task.assignee && (
                       <span className="flex items-center gap-0.5 text-muted-foreground">
@@ -88,7 +97,7 @@ export function TaskListPanel({ tasks, onToggle }: TaskListPanelProps) {
                       PRIORITY_CLS[task.priority],
                     )}
                   >
-                    {PRIORITY_LABEL[task.priority]}
+                    {t(PRIORITY_LABEL_KEY[task.priority] as Parameters<typeof t>[0])}
                   </span>
                 )}
               </li>
