@@ -6,6 +6,7 @@
 
 import { MessagesSquare, Loader2, ArrowRight } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import type { AgentMessage } from '@ihui/shared/subagents/index'
 import { formatDateTimeFields } from '@/lib/format'
 
@@ -17,12 +18,12 @@ const MESSAGE_TYPE_BADGE: Record<AgentMessage['messageType'], string> = {
   result: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
 }
 
-const MESSAGE_TYPE_LABEL: Record<AgentMessage['messageType'], string> = {
-  task: '任务',
-  review: '评审',
-  critique: '批评',
-  vote: '投票',
-  result: '结果',
+const MESSAGE_TYPE_KEY: Record<AgentMessage['messageType'], string> = {
+  task: 'messageTypeTask',
+  review: 'messageTypeReview',
+  critique: 'messageTypeCritique',
+  vote: 'messageTypeVote',
+  result: 'messageTypeResult',
 }
 
 interface AgentMessageListProps {
@@ -31,6 +32,7 @@ interface AgentMessageListProps {
 }
 
 export function AgentMessageList({ messages, isLoading }: AgentMessageListProps) {
+  const t = useTranslations('subagentsPage')
   const list = messages ?? []
 
   return (
@@ -38,18 +40,18 @@ export function AgentMessageList({ messages, isLoading }: AgentMessageListProps)
       <CardHeader className="p-3">
         <CardTitle className="font-[weight:inherit] flex items-center gap-2 text-body">
           <MessagesSquare className="h-4 w-4 text-muted-foreground" />
-          Agent 间消息
+          {t('interAgentMessages')}
         </CardTitle>
       </CardHeader>
       <CardContent className="min-[640px]:p-3 p-3 pt-0">
         {isLoading ? (
           <div className="flex items-center justify-center py-6 text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            加载中...
+            {t('loading')}
           </div>
         ) : list.length === 0 ? (
           <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
-            暂无消息
+            {t('noMessages')}
           </p>
         ) : (
           <ul className="space-y-2">
@@ -62,7 +64,7 @@ export function AgentMessageList({ messages, isLoading }: AgentMessageListProps)
                   <span
                     className={`ml-auto rounded px-1.5 py-0.5 text-size-badge font-medium ${MESSAGE_TYPE_BADGE[msg.messageType]}`}
                   >
-                    {MESSAGE_TYPE_LABEL[msg.messageType]}
+                    {t(MESSAGE_TYPE_KEY[msg.messageType])}
                   </span>
                   <span className="tabular-nums">
                     {formatDateTimeFields(

@@ -22454,7 +22454,8 @@
     "activityTitle": "活動流",
     "none": "無",
     "statsLoadFailed": "用量統計載入失敗",
-    "refreshRetryHint": "點擊重新整理重試"
+    "refreshRetryHint": "點擊重新整理重試",
+    "dispatchStatsLoadFailed": "統計資料載入失敗"
   },
   "checkin": {
     "title": "簽到助手",
@@ -32323,7 +32324,17 @@
     "clearAriaLabel": "清空搜尋"
   },
   "statusPage": {
-    "incidentsUnavailable": "最近 30 天的事件資料暫時取不到"
+    "incidentsUnavailable": "最近 30 天的事件資料暫時取不到",
+    "operational": "正常運行",
+    "degraded": "效能降級",
+    "outage": "服務中斷",
+    "modelsAvailability": "模型可用性 ({count})",
+    "noPublicModels": "暫無公開模型",
+    "errorRate": "錯誤率",
+    "recentIncident": "最近事件",
+    "loading": "載入中…",
+    "loadFailedRetry": "載入失敗，可重試",
+    "expandAllRemaining": "展開全部（還有 {count} 個）"
   },
   "hrHub": {
     "title": "人事部",
@@ -37582,7 +37593,17 @@
     "loading": "載入中...",
     "activeLoadFailed": "活躍派單載入失敗",
     "noActive": "無活躍派單",
-    "queueLoadFailed": "任務佇列載入失敗"
+    "queueLoadFailed": "任務佇列載入失敗",
+    "statsTotal": "總派單",
+    "statsActive": "活躍中",
+    "messageTypeTask": "任務",
+    "messageTypeReview": "評審",
+    "messageTypeCritique": "批評",
+    "messageTypeVote": "投票",
+    "messageTypeResult": "結果",
+    "interAgentMessages": "Agent 間訊息",
+    "noMessages": "暫無訊息",
+    "dagEmpty": "無 DAG 設定"
   },
   "finGap": {
     "yearEndDone": "年結已完成",

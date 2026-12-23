@@ -22439,7 +22439,8 @@
     "activityTitle": "Activity feed",
     "none": "None",
     "statsLoadFailed": "Failed to load usage stats",
-    "refreshRetryHint": "Click refresh to retry"
+    "refreshRetryHint": "Click refresh to retry",
+    "dispatchStatsLoadFailed": "Failed to load statistics"
   },
   "checkin": {
     "title": "Check-in Assistant",
@@ -32308,7 +32309,17 @@
     "clearAriaLabel": "Clear search"
   },
   "statusPage": {
-    "incidentsUnavailable": "Incident data for the last 30 days is temporarily unavailable"
+    "incidentsUnavailable": "Incident data for the last 30 days is temporarily unavailable",
+    "operational": "Operational",
+    "degraded": "Degraded",
+    "outage": "Outage",
+    "modelsAvailability": "Model availability ({count})",
+    "noPublicModels": "No public models yet",
+    "errorRate": "Error rate",
+    "recentIncident": "Last incident",
+    "loading": "Loading…",
+    "loadFailedRetry": "Failed to load. You can retry.",
+    "expandAllRemaining": "Show all ({count} more)"
   },
   "hrHub": {
     "title": "HR",
@@ -37816,7 +37827,17 @@
     "loading": "loading...",
     "activeLoadFailed": "Active dispatch failed to load",
     "noActive": "No active orders",
-    "queueLoadFailed": "Task queue loading failed"
+    "queueLoadFailed": "Task queue loading failed",
+    "statsTotal": "Total dispatches",
+    "statsActive": "Active",
+    "messageTypeTask": "Task",
+    "messageTypeReview": "Review",
+    "messageTypeCritique": "Critique",
+    "messageTypeVote": "Vote",
+    "messageTypeResult": "Result",
+    "interAgentMessages": "Messages between agents",
+    "noMessages": "No messages yet",
+    "dagEmpty": "No DAG configuration"
   },
   "finGap": {
     "yearEndDone": "Year-end completed",

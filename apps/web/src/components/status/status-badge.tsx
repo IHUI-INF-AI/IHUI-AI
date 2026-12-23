@@ -2,6 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+'use client'
+
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 /**
@@ -17,17 +20,18 @@ const STATUS_STYLES: Record<ServiceStatus, string> = {
   outage: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
 }
 
-const STATUS_LABELS: Record<ServiceStatus, string> = {
-  operational: '正常运行',
-  degraded: '性能降级',
-  outage: '服务中断',
+const STATUS_LABEL_KEY: Record<ServiceStatus, string> = {
+  operational: 'operational',
+  degraded: 'degraded',
+  outage: 'outage',
 }
 
-/** 服务状态徽标(纯展示,无 hooks,不需要 'use client')。 */
+/** 服务状态徽标。 */
 export function StatusBadge({ status }: { status: ServiceStatus }) {
+  const t = useTranslations('statusPage')
   return (
     <span className={cn('rounded-md px-2 py-0.5 text-label font-medium', STATUS_STYLES[status])}>
-      {STATUS_LABELS[status]}
+      {t(STATUS_LABEL_KEY[status])}
     </span>
   )
 }
