@@ -1406,13 +1406,13 @@ export function ConnectivityAnalysisPanel({
         </div>
         <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
+            <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-size-badge font-medium text-foreground">
               <MonitorTechIcon tone="info" size="xs">
                 <Cpu />
               </MonitorTechIcon>
               <span>Token 与生成</span>
             </div>
-            <span className="text-size-badge tabular-nums text-muted-foreground">
+            <span className="min-w-0 flex-1 text-right text-size-badge leading-tight tabular-nums text-muted-foreground">
               平均生成{' '}
               {s.avgGenerationTps === null ? '—' : `${fmtRate(s.avgGenerationTps, 1)} Token/秒`}
             </span>
