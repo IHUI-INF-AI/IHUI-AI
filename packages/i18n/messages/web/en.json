@@ -31766,10 +31766,10 @@
   },
   "knowledgeBase": {
     "backToList": "Back to list",
-    "metaTitle": "Knowledge Base — Enterprise RAG Knowledge Management | IHUI AI",
-    "metaDescription": "IHUI AI knowledge base: connect 30+ data sources, hybrid retrieval (vector + BM25 + knowledge graph), citation tracing and fine-grained permission control. Turn scattered documents into a conversable AI knowledge brain for your enterprise.",
-    "metaOgTitle": "Enterprise Knowledge Base RAG — IHUI AI",
-    "metaOgDescription": "30+ data sources + hybrid retrieval + citation tracing + permission control",
+    "metaTitle": "Knowledge Base Management — Articles and Categories | IHUI AI",
+    "metaDescription": "IHUI AI knowledge base management: browse by category, search, create and maintain knowledge base articles so team FAQs and experience stay easy to find.",
+    "metaOgTitle": "Knowledge Base Management — IHUI AI",
+    "metaOgDescription": "Browse, search and manage knowledge articles",
     "list": {
       "title": "Knowledge Base Management",
       "subtitle": "Browse, search and manage knowledge base articles",

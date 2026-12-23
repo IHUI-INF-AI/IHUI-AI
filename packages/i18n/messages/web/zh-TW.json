@@ -31781,10 +31781,10 @@
   },
   "knowledgeBase": {
     "backToList": "返回列表",
-    "metaTitle": "知識庫 — 企業 RAG 知識管理系統 | 智匯 AI",
-    "metaDescription": "智匯 AI 知識庫:支持 30+ 數據源接入,混合檢索(向量 + BM25 + 知識圖譜),引用追溯,細粒度權限管控。幫企業把散落文檔變成可對話的 AI 知識大腦。",
-    "metaOgTitle": "企業知識庫 RAG — 智匯 AI",
-    "metaOgDescription": "30+ 數據源 + 混合檢索 + 引用追溯 + 權限管控",
+    "metaTitle": "知識庫管理 — 知識庫文章與分類管理 | 智匯 AI",
+    "metaDescription": "智匯 AI 知識庫文章管理：支援按分類瀏覽、搜尋、建立與維護知識庫文章，把團隊常見問題與經驗沉澱成隨時可查的內容。",
+    "metaOgTitle": "知識庫文章管理 — 智匯 AI",
+    "metaOgDescription": "文章分類瀏覽、搜尋與管理，沉澱團隊知識",
     "list": {
       "title": "知識庫管理",
       "subtitle": "瀏覽、搜索與管理知識庫文章",

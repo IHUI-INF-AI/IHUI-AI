@@ -31791,10 +31791,10 @@
   },
   "knowledgeBase": {
     "backToList": "返回列表",
-    "metaTitle": "知识库 — 企业 RAG 知识管理系统 | 智汇 AI",
-    "metaDescription": "智汇 AI 知识库:支持 30+ 数据源接入，混合检索(向量 + BM25 + 知识图谱),引用追溯，细粒度权限管控。帮企业把散落文档变成可对话的 AI 知识大脑。",
-    "metaOgTitle": "企业知识库 RAG — 智汇 AI",
-    "metaOgDescription": "30+ 数据源 + 混合检索 + 引用追溯 + 权限管控",
+    "metaTitle": "知识库管理 — 知识库文章与分类管理 | 智汇 AI",
+    "metaDescription": "智汇 AI 知识库文章管理：支持按分类浏览、搜索、创建与维护知识库文章，把团队常见问题与经验沉淀成随时可查的内容。",
+    "metaOgTitle": "知识库文章管理 — 智汇 AI",
+    "metaOgDescription": "文章分类浏览、搜索与管理，沉淀团队知识",
     "list": {
       "title": "知识库管理",
       "subtitle": "浏览、搜索与管理知识库文章",

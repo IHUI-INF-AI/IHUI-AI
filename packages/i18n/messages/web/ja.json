@@ -31590,10 +31590,10 @@
   },
   "knowledgeBase": {
     "backToList": "一覧に戻る",
-    "metaTitle": "ナレッジベース — 企業 RAG 知識管理システム | IHUI AI",
-    "metaDescription": "IHUI AI ナレッジベース:30 以上のデータソース接続、ハイブリッド検索(ベクトル + BM25 + 知識グラフ)、引用の追跡、細粒度の権限管理に対応。散在するドキュメントを対話できる AI 知識脳に変えます。",
-    "metaOgTitle": "企業ナレッジベース RAG — IHUI AI",
-    "metaOgDescription": "30 以上のデータソース + ハイブリッド検索 + 引用追跡 + 権限制御",
+    "metaTitle": "ナレッジベース管理 — 記事とカテゴリの管理 | IHUI AI",
+    "metaDescription": "IHUI AI ナレッジベース管理：カテゴリ別の閲覧、検索、記事の作成・管理により、チームのよくある質問や経験をすぐに参照できる形で蓄積します。",
+    "metaOgTitle": "ナレッジベース記事管理 — IHUI AI",
+    "metaOgDescription": "記事のカテゴリ閲覧・検索・管理でチームの知識を蓄積",
     "list": {
       "title": "ナレッジベース管理",
       "subtitle": "ナレッジベースの記事を閲覧・検索・管理",
