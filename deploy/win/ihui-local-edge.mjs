@@ -763,6 +763,24 @@ function dynamicHtmlCacheKey(req) {
   return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}`
 }
 
+// 备色暂存的动态应用外壳以「主机+路径+语言桶+匿名偏好」为键（不含构建前缀），切流后新构建
+// 生成的 dynamicHtmlCache 键只多最前面的构建身份，可直接对应命中。
+function dynamicStagedDescriptor(host, url, acceptLanguage, cookie) {
+  const normalizedHost = String(host || '').trim().toLowerCase().split(':')[0]
+  return `${normalizedHost}\n${String(url || '')}\n${dynamicHtmlLanguageBucket(acceptLanguage)}\n${dynamicHtmlCacheCookieKey(cookie)}`
+}
+
+function dynamicStagedDescriptorForReq(req) {
+  return dynamicStagedDescriptor(requestHost(req), req.url, req.headers['accept-language'], req.headers.cookie)
+}
+
+function takeAdoptedStagedDynamicHtml(req) {
+  if (!adoptedStagedHtml || !adoptedStagedHtml.dynamicEntries) return null
+  const revision = webBuildRevision(activeWebBuildSignature)
+  if (adoptedStagedHtml.revision !== revision) return null
+  return adoptedStagedHtml.dynamicEntries.get(dynamicStagedDescriptorForReq(req)) || null
+}
+
 function dynamicHtmlFlightOf(entry) {
   if (!entry.flightAsset || !entry.flightName) return
   if (!flightLiveCache.has(entry.flightName)) {
@@ -1055,6 +1073,40 @@ function retryableWebStatus(status) {
   return status === 502 || status === 503 || status === 504
 }
 
+async function transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, rawBody, opts = {}) {
+  const lowPriority = opts.lowPriority !== undefined
+    ? Boolean(opts.lowPriority)
+    : Boolean(req.headers['x-ihui-edge-prewarm'])
+  let body = rawBody
+  const ct = String(outHeaders['content-type'] || '')
+  const compressible = /^text\/html/i.test(ct) && !outHeaders['content-encoding']
+  let rewrote = false
+  if (compressible && status === 200) {
+    body = await runTransformStage(() => shrinkAppPageMessagesHtml(injectDirectRouteBootHtml(body), bundleKey), lowPriority)
+    const next = await runTransformStage(() => rewriteBundleScriptsHtml(body, bundleKey), lowPriority)
+    if (next !== body) { body = next; rewrote = true }
+    const fonted = await runTransformStage(() => rewritePublicFontsHtml(body, bundleKey, ''), lowPriority)
+    if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
+    const cssRewritten = await runTransformStage(() => rewriteCssBundleHtml(body, String(req.url || '').split('?')[0] || '/'), lowPriority)
+    if (Buffer.isBuffer(cssRewritten) && !cssRewritten.equals(body)) body = cssRewritten
+    const flighted = await runTransformStage(() => externalizeFlightHtml(body, true, bundleKey), lowPriority)
+    if (flighted !== body) { body = flighted; rewrote = true }
+    await runTransformStage(() => {
+      if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
+      appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
+      retargetFlightLinkHeader(outHeaders, body.toString('utf8'))
+      if (isFastDirectHeaders(req.headers)) {
+        body = stripApiOriginHintsHtml(body)
+        if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
+      }
+      return body
+    }, lowPriority)
+  }
+  delete outHeaders.etag
+  delete outHeaders['content-length']
+  return { status, outHeaders, body, compressible, rewrote }
+}
+
 function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
   const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
   const candidates = webUpstreamCandidates()
@@ -1096,53 +1148,20 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
             finish({ error: new Error('upstream html too large'), tooLarge: true })
             return
           }
-          let body = Buffer.concat(chunks)
-          const ct = String(outHeaders['content-type'] || '')
-          const compressible = /^text\/html/i.test(ct) && !outHeaders['content-encoding']
-          let rewrote = false
+          let built
           try {
-            if (compressible && status === 200) {
-              const lowPriority = Boolean(req.headers['x-ihui-edge-prewarm'])
-              // 这串大页改写（677KB 原页裁词/外置 flight）单次同步执行可达 1 秒以上；
-              // 必须与公开页一样走全局改写调度分段让出事件循环，否则一发热页/预热转换会把
-              // 所有毫秒级 HIT 请求一起卡住，真实冷页请求也排不进来。
-              body = await runTransformStage(() => shrinkAppPageMessagesHtml(injectDirectRouteBootHtml(body), bundleKey), lowPriority)
-              const next = await runTransformStage(() => rewriteBundleScriptsHtml(body, bundleKey), lowPriority)
-              if (next !== body) { body = next; rewrote = true }
-              const fonted = await runTransformStage(() => rewritePublicFontsHtml(body, bundleKey, ''), lowPriority)
-              if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
-              // 动态工作页同样走 CSS 合并包：字体改写标记 data-ihui-public-font 已就位，
-              // 链接列表与清单完全一致时才替换，避免未匹配页面被误改样式。
-              const cssRewritten = await runTransformStage(() => rewriteCssBundleHtml(body, String(req.url || '').split('?')[0] || '/'), lowPriority)
-              if (Buffer.isBuffer(cssRewritten) && !cssRewritten.equals(body)) body = cssRewritten
-              // R45：登录后应用页的内联 self.__next_f 数据脚本约 379KB，是页面 HTML Br 后 137-144KB 的主体。
-              // 外置到内容哈希 URL 后 HTML 本体只剩 ~20KB，解析不再被内联数据卡住，flight 独立缓存且可复用。
-              const flighted = await runTransformStage(() => externalizeFlightHtml(body, true, bundleKey), lowPriority)
-              if (flighted !== body) { body = flighted; rewrote = true }
-              await runTransformStage(() => {
-                if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
-                appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
-                retargetFlightLinkHeader(outHeaders, body.toString('utf8'))
-                if (isFastDirectHeaders(req.headers)) {
-                  body = stripApiOriginHintsHtml(body)
-                  if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
-                }
-                return body
-              }, lowPriority)
-            }
+            built = await transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, Buffer.concat(chunks))
           } catch (err) {
             finish({ error: err })
             return
           }
           if (done) return
-          delete outHeaders.etag
-          delete outHeaders['content-length']
           let stored = null
-          if (cacheKey && status === 200 && compressible) {
-            storeDynamicHtmlCache(cacheKey, status, outHeaders, body, compressible, rewrote)
+          if (cacheKey && status === 200 && built.compressible) {
+            storeDynamicHtmlCache(cacheKey, status, built.outHeaders, built.body, built.compressible, built.rewrote)
             stored = dynamicHtmlCache.get(cacheKey) || null
           }
-          finish({ status, outHeaders, body, compressible, rewrote, stored })
+          finish({ ...built, stored })
         })
       },
     )
@@ -1151,6 +1170,97 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
     upstream.end()
   }
   attempt(0)
+}
+
+function hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, cb) {
+  const adopted = adoptedStagedHtml
+  const revision = adopted && adopted.revision
+  const lowPriority = Boolean(req.headers['x-ihui-edge-prewarm'])
+  let settled = false
+  const finishOnce = (result) => {
+    if (settled) return
+    settled = true
+    cb(result)
+  }
+  const dropStaged = () => {
+    if (adopted && adoptedStagedHtml === adopted && adopted.dynamicEntries && staged.key) {
+      adopted.dynamicEntries.delete(staged.key)
+    }
+  }
+  ;(async () => {
+    try {
+      const raw = await new Promise((resolve, reject) => {
+        zlib.brotliDecompress(staged.body, (err, buf) => (err ? reject(err) : resolve(buf)))
+      })
+      const status = Number(staged.status) || 200
+      const outHeaders = applyAltSvc({ ...(staged.headers || {}) })
+      const built = await transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, raw, { lowPriority })
+      if (webBuildRevision(activeWebBuildSignature) !== revision) {
+        dropStaged()
+        fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishOnce)
+        return
+      }
+      let stored = null
+      if (cacheKey && built.status === 200 && built.compressible) {
+        storeDynamicHtmlCache(cacheKey, built.status, built.outHeaders, built.body, built.compressible, built.rewrote)
+        stored = dynamicHtmlCache.get(cacheKey) || null
+      }
+      dropStaged()
+      finishOnce({ ...built, stored })
+    } catch (err) {
+      dropStaged()
+      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+        console.log(`${new Date().toISOString()} staged dynamic hydrate failed ${req.url}: ${err && err.message}`)
+      }
+      fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishOnce)
+    }
+  })()
+}
+
+function hydrateStagedDynamicHtmlEntries() {
+  if (stagedDynamicHydratePromise) return stagedDynamicHydratePromise
+  const adopted = adoptedStagedHtml
+  if (!adopted || !adopted.dynamicEntries || adopted.dynamicEntries.size === 0) return Promise.resolve()
+  const revision = adopted.revision
+  const items = []
+  for (const [descriptor, staged] of adopted.dynamicEntries) {
+    const route = String(staged.url || '')
+    if (!route.startsWith('/')) continue
+    const syntheticReq = {
+      method: 'GET',
+      url: route,
+      headers: {
+        host: HOST,
+        accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'accept-language': 'zh-CN,zh;q=0.9',
+        'x-ihui-edge-prewarm': '1',
+      },
+    }
+    if (dynamicStagedDescriptorForReq(syntheticReq) !== descriptor) continue
+    items.push({ descriptor, staged, syntheticReq, route })
+  }
+  let cursor = 0
+  const worker = async () => {
+    while (cursor < items.length) {
+      if (!adoptedStagedHtml || adoptedStagedHtml !== adopted || webBuildRevision(activeWebBuildSignature) !== revision) return
+      const item = items[cursor++]
+      if (!adopted.dynamicEntries.has(item.descriptor)) continue
+      const cacheKey = dynamicHtmlCacheKey(item.syntheticReq)
+      if (!cacheKey) { adopted.dynamicEntries.delete(item.descriptor); continue }
+      if (readDynamicHtmlCache(cacheKey)) { adopted.dynamicEntries.delete(item.descriptor); continue }
+      const bundleKey = resolveBundleRouteKey(item.route.split('?')[0]) || item.route.split('?')[0]
+      await new Promise((resolve) => {
+        hydrateDynamicHtmlTransformed(item.syntheticReq, bundleKey, cacheKey, item.staged, () => resolve())
+      })
+    }
+  }
+  const p = (async () => {
+    await Promise.all([worker(), worker()])
+  })().catch(() => {}).finally(() => {
+    if (stagedDynamicHydratePromise === p) stagedDynamicHydratePromise = null
+  })
+  stagedDynamicHydratePromise = p
+  return p
 }
 
 function refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, entry) {
@@ -1276,11 +1386,16 @@ function serveDynamicBundleHtml(req, res, started, match) {
     }
     const waiters = []
     dynamicHtmlInflight.set(cacheKey, waiters)
-    fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => {
+    const finishInflight = (result) => {
       if (dynamicHtmlInflight.get(cacheKey) === waiters) dynamicHtmlInflight.delete(cacheKey)
       sendResult(req, res, started, result)
       for (const waiter of waiters) sendResult(waiter.req, waiter.res, waiter.started, result)
-    })
+    }
+    // 切流前备色实例已渲染好应用外壳：切流后首个请求直接水合暂存原始 HTML 入内存缓存，
+    // 不必让真实访客或应用壳预热再吃一次 0.3~1.8 秒的新进程 SSR。
+    const staged = takeAdoptedStagedDynamicHtml(req)
+    if (staged) hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, finishInflight)
+    else fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishInflight)
     return
   }
   fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => sendResult(req, res, started, result))
@@ -2414,9 +2529,11 @@ const LOGIN_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_STALE_MS |
 const LOGIN_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_REFRESH_MS || Math.max(10000, Math.floor(LOGIN_CACHE_TTL_MS / 2)))
 const loginCache = new Map()
 const loginInflight = new Map()
-// 蓝绿切流前备色实例已渲染过的原始 HTML，按构建 SHA 暂存；切流后边缘直接复用，避免重新冷 SSR。
+// 切流前备色实例已渲染过的原始 HTML，按构建 SHA 暂存；切流后边缘直接复用，避免重新冷 SSR。
+// entries 存公开页/首页/登录页，dynamicEntries 存登录后应用外壳（dynamicHtmlCache）。
 const stagedInactiveHtmlByRevision = new Map()
 let adoptedStagedHtml = null
+let stagedDynamicHydratePromise = null
 // 公开页扩容后预热桶约 450 个；上限留足余量，防止 LRU 把刚预热完的热门公开页挤掉。
 const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 1200)
 
@@ -2791,10 +2908,16 @@ function syncActiveWebBuild(force = false) {
   // 把原本 50 秒的切流冷窗压到接近 0；备色预热没跑到/失败的页面仍走常规回源。
   const nextRevision = webBuildRevision(next)
   const stagedForNext = stagedInactiveHtmlByRevision.get(nextRevision)
-  adoptedStagedHtml = stagedForNext ? { revision: nextRevision, entries: stagedForNext.entries } : null
+  adoptedStagedHtml = stagedForNext
+    ? { revision: nextRevision, entries: stagedForNext.entries, dynamicEntries: stagedForNext.dynamicEntries || new Map() }
+    : null
+  stagedDynamicHydratePromise = null
   for (const rev of [...stagedInactiveHtmlByRevision.keys()]) stagedInactiveHtmlByRevision.delete(rev)
   if (adoptedStagedHtml) {
-    console.log(`${new Date().toISOString()} adopted staged inactive HTML ${adoptedStagedHtml.entries.size} routes for ${next}`)
+    console.log(`${new Date().toISOString()} adopted staged inactive HTML ${adoptedStagedHtml.entries.size} public + ${adoptedStagedHtml.dynamicEntries.size} app-shell routes for ${next}`)
+    if (adoptedStagedHtml.dynamicEntries.size) {
+      setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 5).unref?.()
+    }
   }
   // 切流后立即用新构建清单重新预热核心页与公开页缓存，避免清空后等下一次清单变化才回温。
   try {
@@ -6459,13 +6582,25 @@ const INACTIVE_TARGET_WARM_INTERVAL_MS = 2000
 // 切流前留给目标色预热的窗口实测只有 14~20 秒；4 路只能暖 84~141 条，排在后面的对比/用例/社区页
 // 切流后首访还要新进程现编译路由，实测 1.7~2.7 秒。20 核机器上提高到 8 路并优先公开内容页，
 // 让切流前把公开导航真的会点到的内容路由全部编译好。
-const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 8) || 8)
+const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 10) || 10)
 const INACTIVE_TARGET_CORE_PUBLIC_ROUTES = [
   '/', '/login', '/pricing', '/news', '/models', '/docs', '/use-cases', '/compare', '/community', '/members',
   '/all', '/vip', '/download/desktop', '/download/android-apk', '/models/pricing', '/status',
   '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register',
   '/m/master', '/master-float', '/company-float',
 ]
+// 登录后高频应用外壳（默认中文匿名桶）：切流前同样让备色实例渲染好并暂存原始 HTML，
+// 切流后边缘直接水合进 dynamicHtmlCache，避免 /dashboard、/sso/login 等首位访客再等 0.3~1.8 秒 SSR。
+const INACTIVE_TARGET_APP_SHELL_CORE_ROUTES = [
+  '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
+  '/agent-workbench', '/agent-canvas', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
+  '/models/pricing', '/sso/login', '/sso/register',
+  '/chat/history', '/chat/settings', '/assets/bank-cards', '/assets/recharge/fail', '/assets/recharge/success',
+  '/user/profile', '/settings/billing', '/settings/account-deletion', '/settings/api-keys',
+  '/orders', '/subscriptions', '/notifications', '/favorites', '/memory', '/developer/relay', '/developer/relay/keys',
+  '/community/asks/edit', '/knowledge-base/edit', '/news/free-tokens', '/news/weekly',
+]
+const INACTIVE_APP_SHELL_STAGE_SET = new Set(INACTIVE_TARGET_APP_SHELL_CORE_ROUTES)
 let inactiveTargetWarmPromise = null
 let inactiveTargetWarmLastCheckAt = 0
 let inactiveTargetWarmSeenKey = ''
@@ -6495,6 +6630,8 @@ function inactiveTargetWarmRoutes() {
     ordered.push(route)
   }
   for (const route of INACTIVE_TARGET_CORE_PUBLIC_ROUTES) push(route)
+  // 高频应用外壳紧跟核心公开页，切流前 14~20 秒窗口内先保它们被渲染并暂存，长尾内容页排后。
+  for (const route of INACTIVE_TARGET_APP_SHELL_CORE_ROUTES) push(route)
   const contentPriority = (route) => /^(\/docs\/|\/compare\/|\/use-cases\/|\/community\/(asks|circles)$|\/members$)/.test(route)
   for (const route of PUBLIC_EXTRA_STATIC_ROUTES) {
     if (contentPriority(route)) push(route)
@@ -6510,36 +6647,66 @@ function inactiveTargetWarmRoutes() {
 }
 const STAGED_INACTIVE_HTML_MAX_ROUTES = 600
 const STAGED_INACTIVE_HTML_MAX_BYTES = 2 * 1024 * 1024
-function inactiveStagedCacheKey(route) {
-  if (route === '/') return `${HOME_CACHE_PREFIX}zh-CN|auto|zh|${PREWARM_HOST_TAG}`
-  if (route === '/login' || route === '/login?') return `${LOGIN_CACHE_PREFIX}zh-CN|auto|zh|${PREWARM_HOST_TAG}`
-  const publicRoute = publicPageRouteForUrl(route)
-  if (publicRoute) return `${PUBLIC_PAGE_CACHE_PREFIX}${publicRoute}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
-  const dynamicPublic = publicDynamicCachePath(route)
-  if (dynamicPublic) return `${PUBLIC_PAGE_CACHE_PREFIX}${dynamicPublic.path}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
-  return ''
+function inactiveStagedPlan(route) {
+  let publicKey = ''
+  if (route === '/') publicKey = `${HOME_CACHE_PREFIX}zh-CN|auto|zh|${PREWARM_HOST_TAG}`
+  else if (route === '/login' || route === '/login?') publicKey = `${LOGIN_CACHE_PREFIX}zh-CN|auto|zh|${PREWARM_HOST_TAG}`
+  else {
+    const publicRoute = publicPageRouteForUrl(route)
+    if (publicRoute) publicKey = `${PUBLIC_PAGE_CACHE_PREFIX}${publicRoute}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
+    else {
+      const dynamicPublic = publicDynamicCachePath(route)
+      if (dynamicPublic) publicKey = `${PUBLIC_PAGE_CACHE_PREFIX}${dynamicPublic.path}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
+    }
+  }
+  if (publicKey) return { kind: 'public', key: publicKey, headers: prewarmHeadersForKey(publicKey) }
+  if (INACTIVE_APP_SHELL_STAGE_SET.has(route)) {
+    return {
+      kind: 'dynamic',
+      key: dynamicStagedDescriptor(HOST, route, 'zh-CN,zh;q=0.9', ''),
+      headers: prewarmHeaders(route),
+    }
+  }
+  return null
 }
 function stagedBucketForBuild(sha) {
   let bucket = stagedInactiveHtmlByRevision.get(sha)
   if (bucket) return bucket
-  bucket = { revision: sha, entries: new Map() }
+  bucket = { revision: sha, entries: new Map(), dynamicEntries: new Map() }
   stagedInactiveHtmlByRevision.set(sha, bucket)
   while (stagedInactiveHtmlByRevision.size > 3) {
     stagedInactiveHtmlByRevision.delete(stagedInactiveHtmlByRevision.keys().next().value)
   }
   return bucket
 }
-async function storeStagedInactiveHtml(sha, key, url, status, headers, raw) {
+async function storeStagedInactiveEntry(sha, kind, key, url, status, headers, raw) {
   if (!key || !raw || status !== 200) return
   if (raw.length > STAGED_INACTIVE_HTML_MAX_BYTES) return
   if (!/^text\/html/i.test(String(headers['content-type'] || ''))) return
   if (headers['set-cookie'] || headers['content-encoding']) return
   const bucket = adoptedStagedHtml && adoptedStagedHtml.revision === sha ? adoptedStagedHtml : stagedBucketForBuild(sha)
-  if (bucket.entries.size >= STAGED_INACTIVE_HTML_MAX_ROUTES && !bucket.entries.has(key)) return
+  const entries = kind === 'dynamic' ? bucket.dynamicEntries : bucket.entries
+  if (!entries) return
+  const total = bucket.entries.size + bucket.dynamicEntries.size
+  if (total >= STAGED_INACTIVE_HTML_MAX_ROUTES && !entries.has(key)) return
+  const cleanHeaders = {}
+  for (const [name, value] of Object.entries(headers || {})) {
+    if (!HOP_BY_HOP.includes(name.toLowerCase())) cleanHeaders[name] = value
+  }
+  delete cleanHeaders['content-encoding']
+  delete cleanHeaders['content-length']
+  delete cleanHeaders.etag
+  delete cleanHeaders.date
   const body = await new Promise((resolve, reject) => {
     zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 3 } }, (err, out) => (err ? reject(err) : resolve(out)))
   })
-  bucket.entries.set(key, { url, status, headers: { ...headers }, body })
+  entries.set(key, { key, url, status, headers: cleanHeaders, body })
+}
+function storeStagedInactiveHtml(sha, key, url, status, headers, raw) {
+  return storeStagedInactiveEntry(sha, 'public', key, url, status, headers, raw)
+}
+function storeStagedInactiveDynamicHtml(sha, key, url, status, headers, raw) {
+  return storeStagedInactiveEntry(sha, 'dynamic', key, url, status, headers, raw)
 }
 function requestInactiveTargetRoute(port, route, opts = {}) {
   const capture = Boolean(opts.capture)
@@ -6625,8 +6792,8 @@ function prewarmInactiveWebTarget() {
     const worker = async () => {
       while (cursor < routes.length && activeWebColor === startActive) {
         const route = routes[cursor++]
-        const stageKey = inactiveStagedCacheKey(route)
-        const requestOpts = stageKey ? { capture: true, headers: prewarmHeadersForKey(stageKey) } : {}
+        const stagePlan = inactiveStagedPlan(route)
+        const requestOpts = stagePlan ? { capture: true, headers: stagePlan.headers } : {}
         let result = { reachable: false, ok: false }
         // 目标色实例可能刚被部署脚本拉起还在监听前：同一路由每 300ms 重试，直到连上或换槽（最多约 20 秒）。
         for (let attempt = 0; attempt < 60 && activeWebColor === startActive; attempt++) {
@@ -6637,8 +6804,14 @@ function prewarmInactiveWebTarget() {
         if (activeWebColor !== startActive) break
         if (result.ok) {
           ok += 1
-          if (stageKey && result.raw) {
-            try { await storeStagedInactiveHtml(sha, stageKey, route, result.status, result.headers, result.raw) } catch {}
+          if (stagePlan && result.raw) {
+            try {
+              if (stagePlan.kind === 'dynamic') {
+                await storeStagedInactiveDynamicHtml(sha, stagePlan.key, route, result.status, result.headers, result.raw)
+              } else {
+                await storeStagedInactiveHtml(sha, stagePlan.key, route, result.status, result.headers, result.raw)
+              }
+            } catch {}
           }
         } else {
           fail += 1
@@ -6646,8 +6819,11 @@ function prewarmInactiveWebTarget() {
       }
     }
     await Promise.all(Array.from({ length: INACTIVE_TARGET_WARM_CONCURRENCY }, worker))
-    const stagedCount = stagedInactiveHtmlByRevision.get(sha)?.entries.size || 0
-    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} staged=${stagedCount} stopped=${activeWebColor !== startActive} ${Date.now() - startedAt}ms`)
+    const bucket = stagedInactiveHtmlByRevision.get(sha)
+    const stagedCount = bucket ? bucket.entries.size + bucket.dynamicEntries.size : 0
+    const adoptedCount = adoptedStagedHtml && adoptedStagedHtml.revision === sha
+      ? adoptedStagedHtml.entries.size + adoptedStagedHtml.dynamicEntries.size : 0
+    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} staged=${stagedCount} adopted=${adoptedCount} stopped=${activeWebColor !== startActive} ${Date.now() - startedAt}ms`)
   })().catch(() => {}).finally(() => {
     if (inactiveTargetWarmPromise === promise) inactiveTargetWarmPromise = null
   })
