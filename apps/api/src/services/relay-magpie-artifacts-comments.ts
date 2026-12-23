@@ -411,6 +411,25 @@ export async function editCommentThread(
   })
 }
 
+export async function moveCommentThread(
+  id: string,
+  tid: string,
+  anchorInput: unknown,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ShellThread> {
+  if (!anchorInput || typeof anchorInput !== 'object' || Array.isArray(anchorInput)) {
+    throw new CommentError('invalid', 'an anchor is an object')
+  }
+  return changeThreads(id, env, (threads) => {
+    const i = threadIndex(threads, tid)
+    const current = threads[i]!
+    const anchor = checkCommentAnchor({ ...(current.anchor ?? {}), ...anchorInput })
+    if (!anchor) throw new CommentError('invalid', 'an anchor is an object')
+    const next: ShellThread = { ...current, anchor }
+    return { threads: threads.map((t, n) => (n === i ? next : t)), result: next }
+  })
+}
+
 export async function deleteCommentThread(
   id: string,
   tid: string,
