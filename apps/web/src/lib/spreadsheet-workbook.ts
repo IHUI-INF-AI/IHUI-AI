@@ -38,6 +38,9 @@ export interface SpreadsheetSheetModel {
   readonly merges: readonly string[]
   readonly colWidths: Readonly<Record<number, number>>
   readonly rowHeights: Readonly<Record<number, number>>
+  /** 冻结行数（从首行起算）与冻结列数（从首列起算），仅 xlsx 持久化。 */
+  readonly frozenRows?: number
+  readonly frozenCols?: number
   readonly truncated: boolean
 }
 
@@ -437,6 +440,39 @@ async function readXlsxStylesBySheet(
   }
 }
 
+async function readXlsxFrozenBySheet(
+  bytes: Uint8Array,
+): Promise<Map<string, { rows: number; cols: number }> | null> {
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    const zip = await JSZipImpl.loadAsync(bytes)
+    const workbookEntry = zip.file('xl/workbook.xml')
+    const relsEntry = zip.file('xl/_rels/workbook.xml.rels')
+    if (!workbookEntry || !relsEntry) return null
+    const [workbookXml, relsXml] = await Promise.all([
+      workbookEntry.async('string'),
+      relsEntry.async('string'),
+    ])
+    const paths = parseWorkbookSheetPaths(workbookXml, relsXml)
+    const result = new Map<string, { rows: number; cols: number }>()
+    for (const [sheetName, path] of paths) {
+      const entry = zip.file(path)
+      if (!entry) continue
+      const sheetXml = await entry.async('string')
+      const paneMatch = /<pane\b[^>]*?\/?>/.exec(sheetXml)
+      if (!paneMatch) continue
+      const state = xmlAttr(paneMatch[0], 'state')
+      if (state !== 'frozen' && state !== 'frozenSplit') continue
+      const rows = Math.max(0, Math.floor(Number(xmlAttr(paneMatch[0], 'ySplit') ?? '0') || 0))
+      const cols = Math.max(0, Math.floor(Number(xmlAttr(paneMatch[0], 'xSplit') ?? '0') || 0))
+      if (rows > 0 || cols > 0) result.set(sheetName, { rows, cols })
+    }
+    return result
+  } catch {
+    return null
+  }
+}
+
 function cellRawText(
   cell: { f?: string; v?: unknown; w?: string; t?: string } | undefined,
   display: string,
@@ -567,11 +603,20 @@ export async function readSpreadsheetModel(
   const book = await readSpreadsheetWorkbook(bytes, ext)
   let sheets = buildSpreadsheetSheets(book, mod)
   if (ext === 'xlsx') {
-    const stylesBySheet = await readXlsxStylesBySheet(bytes)
-    if (stylesBySheet) {
+    const [stylesBySheet, frozenBySheet] = await Promise.all([
+      readXlsxStylesBySheet(bytes),
+      readXlsxFrozenBySheet(bytes),
+    ])
+    if (stylesBySheet || frozenBySheet) {
       sheets = sheets.map((sheet) => {
-        const styles = stylesBySheet.get(sheet.name)
-        return styles ? { ...sheet, styles } : sheet
+        const styles = stylesBySheet?.get(sheet.name)
+        const frozen = frozenBySheet?.get(sheet.name)
+        if (!styles && !frozen) return sheet
+        return {
+          ...sheet,
+          ...(styles ? { styles } : {}),
+          ...(frozen ? { frozenRows: frozen.rows, frozenCols: frozen.cols } : {}),
+        }
       })
     }
   }
