@@ -14,34 +14,32 @@ import {
 } from '../src/services/official-channel/medical-gateway-crypto.js'
 
 describe('medical gateway crypto', () => {
-  it('构造与官方前端一致的 SM4+SM2 刷新信封', () => {
+  it('构造官方刷新网关接受的裸 SM4+SM2 刷新信封', () => {
     const built = buildMedicalRefreshBody('refresh-token-for-test', 1797913629000)
     const parsed = JSON.parse(built.body) as {
-      data: {
-        appCode: string
-        version: string
-        timestamp: number
-        encType: string
-        signType: string
-        signData: string
-        encData: string
-      }
+      data?: unknown
+      appCode: string
+      version: string
+      timestamp: number
+      encType: string
+      signType: string
+      signData: string
+      encData: string
     }
-    expect(parsed.data).toMatchObject({
+    expect(parsed.data).toBeUndefined()
+    expect(parsed).toMatchObject({
       appCode: 'c2bc4c0e9c0b4a08836600c862fa2103',
       version: '1.0.0',
       timestamp: 1797913629,
       encType: 'SM4',
       signType: 'SM2',
     })
-    expect(parsed.data.encData).toMatch(/^[0-9A-F]+$/)
-    expect(Buffer.from(parsed.data.signData, 'base64')).toHaveLength(64)
-    expect(Buffer.from(parsed.data.signData, 'base64').toString('hex')).not.toBe('0'.repeat(128))
-    expect(verifyMedicalSm2SignatureBase64(built.signString, parsed.data.signData)).toBe(true)
-    expect(verifyMedicalSm2SignatureBase64(`${built.signString}x`, parsed.data.signData)).toBe(
-      false,
-    )
-    expect(decryptMedicalEncryptedPayload(parsed.data.encData)).toEqual({
+    expect(parsed.encData).toMatch(/^[0-9A-F]+$/)
+    expect(Buffer.from(parsed.signData, 'base64')).toHaveLength(64)
+    expect(Buffer.from(parsed.signData, 'base64').toString('hex')).not.toBe('0'.repeat(128))
+    expect(verifyMedicalSm2SignatureBase64(built.signString, parsed.signData)).toBe(true)
+    expect(verifyMedicalSm2SignatureBase64(`${built.signString}x`, parsed.signData)).toBe(false)
+    expect(decryptMedicalEncryptedPayload(parsed.encData)).toEqual({
       refreshToken: 'refresh-token-for-test',
     })
   })
