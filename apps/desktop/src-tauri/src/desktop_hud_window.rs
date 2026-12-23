@@ -1,0 +1,459 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌​‌‍‍​​‌‌‌​‌‍‍‌​‌​​​​​‌‍‍​‌​‌​​​‌​‍‌​‌‌​‌‌‌‍‍‌‌​‌​‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍​​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍‌​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌​​‌‌‍‍​​‌​‌‌‌​‍​​‌‌‌​​​‍‍​‌‌​‌​​​‍​‌‌​‌‌‌‌‍‍​‌‌​​​​​‍‍‌​‌‌​‌‌‌‍‌​‌​​​​‍‍​‌​‌​​‌​‍‍‌​‌‌‌‌​‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‌​​​‌‌‌​‍‍‌​​​​​‌‍‍​‌​​‌‌‌​‍‍‌​‌​​‌​​‍‍​​‌​‌‌​‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+//! 桌面协作条 HUD —— 2026-12-23 立(Skydive 类实时电脑操作的产品界面层)。
+//!
+//! 定位:AI 在操作电脑或和用户语音对话时,屏幕顶部居中出现一条液态玻璃胶囊。
+//! 它只负责「让用户随时知道 AI 在干什么、随时一步停下」,不承载业务逻辑:
+//!   · 状态来源:Rust 侧 `HudState`(语音态/音量,由 Web 实时语音 hook 经 IPC 同步)+
+//!     `desktop_computer::status_json()`(急停/接管/操作中/模式)。
+//!   · 页面是本地静态资源 `shell/desktop-hud.html + desktop-hud.js`,不经过线上 Web 页面路由,
+//!     因此不增加「一个 Web 页面对应一张 RN 原生屏」的跨端页面债务;属于平台独占:Windows 桌面端。
+//!   · 窗口复用 `browser_pip_window` 的「置顶、不进任务栏、不抢焦点」窗口样式助手,
+//!     不另写一套 Win32 扩展样式。
+//!   · Windows 下用 `WDA_EXCLUDEFROMCAPTURE` 把 HUD 从截屏/录屏里排除,避免 WGC 截图把
+//!     模型自己的协作条截进画面里,造成「AI 看见自己」的递归噪声。
+
+use std::{
+    sync::{LazyLock, Mutex},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+use serde_json::{json, Value};
+use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
+
+/// HUD 窗口 label(能力文件 `capabilities/desktop-hud.json` 按此授权)。
+pub const HUD_WINDOW_LABEL: &str = "desktop-hud";
+/// 胶囊外框尺寸(逻辑像素);内容区与胶囊一致,透明圆角由页面自己裁。
+const HUD_WIDTH: f64 = 448.0;
+const HUD_HEIGHT: f64 = 72.0;
+/// 距离显示器顶部的呼吸距离(逻辑像素)。
+const HUD_TOP_MARGIN: f64 = 14.0;
+/// 允许的语音状态,与 `apps/web/src/hooks/use-realtime-voice.ts` 的 RealtimeVoiceState 逐字一致。
+pub const VOICE_STATES: &[&str] = &[
+    "idle",
+    "connecting",
+    "listening",
+    "thinking",
+    "speaking",
+    "error",
+];
+
+#[derive(Clone)]
+struct HudState {
+    voice_state: String,
+    volume: f32,
+    /// 用户点过关闭:本段语音会话不再自动弹出,直到下一次从空闲进入活跃态。
+    dismissed: bool,
+}
+
+impl Default for HudState {
+    fn default() -> Self {
+        Self {
+            voice_state: "idle".to_string(),
+            volume: 0.0,
+            dismissed: false,
+        }
+    }
+}
+
+static HUD_STATE: LazyLock<Mutex<HudState>> = LazyLock::new(|| Mutex::new(HudState::default()));
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn normalize_voice_state(raw: &str) -> Option<&'static str> {
+    let trimmed = raw.trim().to_ascii_lowercase();
+    VOICE_STATES
+        .iter()
+        .copied()
+        .find(|candidate| *candidate == trimmed)
+}
+
+fn clamp_volume(raw: f32) -> f32 {
+    if raw.is_finite() {
+        raw.clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
+/// 计算 HUD 的物理坐标/逻辑坐标:目标显示器顶部水平居中。
+/// 抽成纯函数便于单测负坐标副屏、缩放与过窄显示器边界。
+fn hud_position_for(
+    mon_x: i32,
+    mon_y: i32,
+    mon_w: u32,
+    mon_h: u32,
+    scale: f64,
+    win_w: f64,
+    win_h: f64,
+    top_margin: f64,
+) -> (i32, i32, f64, f64) {
+    let scale = if scale.is_finite() && scale > 0.0 {
+        scale
+    } else {
+        1.0
+    };
+    let win_w_phys = (win_w * scale).round() as i32;
+    let win_h_phys = (win_h * scale).round() as i32;
+    let margin_phys = (top_margin * scale).round() as i32;
+    let gap_x = ((mon_w as i32).saturating_sub(win_w_phys) / 2).max(0);
+    let gap_y = ((mon_h as i32).saturating_sub(win_h_phys) / 2).max(0).min(margin_phys);
+    let px = mon_x.saturating_add(gap_x);
+    let py = mon_y.saturating_add(gap_y);
+    (px, py, px as f64 / scale, py as f64 / scale)
+}
+
+fn current_snapshot() -> Value {
+    let st = match HUD_STATE.lock() {
+        Ok(guard) => guard.clone(),
+        Err(_) => HudState::default(),
+    };
+    json!({
+        "ok": true,
+        "voiceState": st.voice_state,
+        "volume": st.volume,
+        "dismissed": st.dismissed,
+        "computer": crate::desktop_computer::status_json(),
+        "updatedAtMs": now_ms(),
+    })
+}
+
+fn computer_busy_or_paused() -> bool {
+    let status = crate::desktop_computer::status_json();
+    status.get("active").and_then(Value::as_bool).unwrap_or(false)
+        || status.get("stopped").and_then(Value::as_bool).unwrap_or(false)
+        || status.get("userTaken").and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// HUD 专用 WebView2 profile。
+///
+/// 立因(真机实测):同一进程里 wry 每次建窗都会调用 CreateCoreWebView2EnvironmentWithOptions,
+/// 默认用户数据目录已被主窗占用时,新窗直接失败 0x8007139F("组或资源的状态不是执行请求操作的正确状态")。
+/// 主窗与画中画各有独立 profile,这里沿用同一策略给 HUD 单独一份,所有 HUD 窗口共用
+/// 同一套 options,不与主窗/画中画抢目录。
+const HUD_PROFILE_DIR: &str = "desktop-hud-profile";
+
+fn hud_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
+    let dir = app.path().app_local_data_dir().ok()?.join(HUD_PROFILE_DIR);
+    std::fs::create_dir_all(&dir).ok()?;
+    Some(dir)
+}
+
+/// 把 HUD 从截屏/录屏里排除(WDA_EXCLUDEFROMCAPTURE,Win10 2004+)。
+#[cfg(target_os = "windows")]
+fn exclude_from_capture(win: &tauri::WebviewWindow) -> Result<(), String> {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE,
+    };
+    let hwnd = win
+        .hwnd()
+        .map_err(|e| format!("读取 HUD 窗口句柄失败: {e}"))?;
+    unsafe { SetWindowDisplayAffinity(HWND(hwnd.0), WDA_EXCLUDEFROMCAPTURE) }
+        .map_err(|e| format!("设置 HUD 防截屏属性失败: {e}"))
+}
+
+#[cfg(not(target_os = "windows"))]
+fn exclude_from_capture(_win: &tauri::WebviewWindow) -> Result<(), String> {
+    Ok(())
+}
+
+fn place_window_on_monitor(app: &AppHandle, win: &tauri::WebviewWindow) {
+    let monitor = app
+        .get_webview_window("main")
+        .and_then(|main| main.current_monitor().ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten());
+    let (px, py) = match monitor {
+        Some(monitor) => {
+            let scale = monitor.scale_factor();
+            let pos = *monitor.position();
+            let size = *monitor.size();
+            let (px, py, _, _) = hud_position_for(
+                pos.x,
+                pos.y,
+                size.width,
+                size.height,
+                scale,
+                HUD_WIDTH,
+                HUD_HEIGHT,
+                HUD_TOP_MARGIN,
+            );
+            (px, py)
+        }
+        None => (80, 24),
+    };
+    let _ = win.set_position(PhysicalPosition::new(px, py));
+}
+
+fn show_existing_hud(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
+        let _ = crate::browser_pip_window::apply_pip_window_styles(&win);
+        let _ = crate::browser_pip_window::show_pip_window_without_activating(&win);
+        place_window_on_monitor(app, &win);
+    }
+}
+
+/// 确保 HUD 窗口存在并显示(不抢焦点)。每次语音活跃态进入时调用。
+fn ensure_hud_window(app: &AppHandle) {
+    if app.get_webview_window(HUD_WINDOW_LABEL).is_some() {
+        show_existing_hud(app);
+        return;
+    }
+    let build_app = app.clone();
+    // WebView2 必须在 UI 线程建窗;run_on_main_thread 只排队不阻塞调用方。
+    let _ = app.run_on_main_thread(move || {
+        if build_app.get_webview_window(HUD_WINDOW_LABEL).is_some() {
+            show_existing_hud(&build_app);
+            return;
+        }
+        #[cfg(target_os = "windows")]
+        let previous_foreground =
+            unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() };
+
+        let mut builder = WebviewWindowBuilder::new(
+            &build_app,
+            HUD_WINDOW_LABEL,
+            WebviewUrl::App("desktop-hud.html".into()),
+        )
+        .title("IHUI 协作条")
+        .inner_size(HUD_WIDTH, HUD_HEIGHT)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .focused(false)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false);
+
+        if let Some(dir) = hud_profile_dir(&build_app) {
+            builder = builder.data_directory(dir);
+        } else {
+            log::warn!("[desktop-hud] 取 HUD profile 目录失败,回退默认目录");
+        }
+
+        // 仅测试/取证:设置 IHUI_HUD_DEBUG_PORT 时给 HUD 单独开 CDP 口,生产不设即无行为。
+        if let Ok(port) = std::env::var("IHUI_HUD_DEBUG_PORT") {
+            if !port.is_empty() && port.chars().all(|c| c.is_ascii_digit()) {
+                builder = builder.additional_browser_args(&format!(
+                    "--remote-debugging-port={port}"
+                ));
+            }
+        }
+
+        match builder.build() {
+            Ok(win) => {
+                let _ = crate::browser_pip_window::apply_pip_window_styles(&win);
+                let _ = crate::browser_pip_window::show_pip_window_without_activating(&win);
+                place_window_on_monitor(&build_app, &win);
+                if let Err(error) = exclude_from_capture(&win) {
+                    log::warn!("[desktop-hud] {error}");
+                }
+                #[cfg(target_os = "windows")]
+                if !previous_foreground.0.is_null() {
+                    // SAFETY: 句柄来自建窗前的前台窗口,只做一次前台还原。
+                    unsafe {
+                        let _ = windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow(
+                            previous_foreground,
+                        );
+                    }
+                }
+                log::info!("[desktop-hud] 协作条窗口已创建");
+            }
+            Err(error) => log::error!("[desktop-hud] 创建协作条窗口失败: {error}"),
+        }
+    });
+}
+
+fn hide_hud_window(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
+        let _ = win.hide();
+    }
+}
+
+fn mark_dismissed() {
+    if let Ok(mut st) = HUD_STATE.lock() {
+        st.dismissed = true;
+    }
+}
+
+/// 供 Web 实时语音 hook 同步状态与音量(10Hz)。
+/// 首次进入活跃态会自动显示 HUD;idle 且电脑控制也不活跃时自动收起。
+#[tauri::command]
+pub fn desktop_hud_voice_update(
+    app: AppHandle,
+    state: String,
+    volume: f32,
+) -> Result<Value, String> {
+    let normalized = normalize_voice_state(&state)
+        .ok_or_else(|| format!("不支持的语音状态: {state}"))?;
+    let volume = clamp_volume(volume);
+    let (should_show, should_hide) = {
+        let mut st = HUD_STATE
+            .lock()
+            .map_err(|_| "HUD 状态锁异常".to_string())?;
+        let was_inactive = st.voice_state == "idle";
+        let becoming_active = normalized != "idle";
+        if becoming_active && was_inactive {
+            st.dismissed = false;
+        }
+        st.voice_state = normalized.to_string();
+        st.volume = volume;
+        if normalized == "idle" {
+            st.dismissed = false;
+            (false, !computer_busy_or_paused())
+        } else {
+            (!st.dismissed, false)
+        }
+    };
+    if should_show {
+        ensure_hud_window(&app);
+    }
+    if should_hide {
+        hide_hud_window(&app);
+    }
+    Ok(current_snapshot())
+}
+
+/// 实时语音会话关闭(用户点关闭浮层/组件卸载/停止)。电脑控制仍在进行或处于接管/急停时保留 HUD。
+#[tauri::command]
+pub fn desktop_hud_voice_close(app: AppHandle) -> Result<Value, String> {
+    let should_hide = {
+        let mut st = HUD_STATE
+            .lock()
+            .map_err(|_| "HUD 状态锁异常".to_string())?;
+        st.voice_state = "idle".to_string();
+        st.volume = 0.0;
+        st.dismissed = false;
+        !computer_busy_or_paused()
+    };
+    if should_hide {
+        hide_hud_window(&app);
+    }
+    Ok(current_snapshot())
+}
+
+/// HUD 页面轮询(约 10Hz):语音态/音量 + 电脑控制安全态。
+#[tauri::command]
+pub fn desktop_hud_status() -> Value {
+    current_snapshot()
+}
+
+/// HUD 按钮动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)。
+#[tauri::command]
+pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, String> {
+    match action.trim().to_ascii_lowercase().as_str() {
+        "stop" => {
+            crate::desktop_computer::stop();
+        }
+        "resume" => {
+            crate::desktop_computer::resume();
+            let voice_idle = match HUD_STATE.lock() {
+                Ok(mut st) => {
+                    st.dismissed = false;
+                    st.voice_state == "idle"
+                }
+                Err(_) => false,
+            };
+            // 语音已结束、电脑也没有在操作时,恢复后不应把一条静止的条子留在桌面上。
+            if voice_idle && !computer_busy_or_paused() {
+                hide_hud_window(&app);
+            }
+        }
+        "hide" => {
+            mark_dismissed();
+            hide_hud_window(&app);
+        }
+        "show" => {
+            if let Ok(mut st) = HUD_STATE.lock() {
+                st.dismissed = false;
+            }
+            ensure_hud_window(&app);
+        }
+        other => return Err(format!("不支持的 HUD 动作: {other}")),
+    }
+    Ok(current_snapshot())
+}
+
+/// 本地取证/开发演示:设置 `IHUI_DESKTOP_HUD_DEMO=1` 时自动显示 HUD 并循环
+/// 聆听→思考→说话,用于在真机上截取 HUD 的真实画面。生产不设该变量即完全不启动。
+pub fn spawn_demo_if_requested(app: AppHandle) {
+    if std::env::var("IHUI_DESKTOP_HUD_DEMO").as_deref() != Ok("1") {
+        return;
+    }
+    let _ = std::thread::Builder::new()
+        .name("ihui-hud-demo".to_string())
+        .spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(1200));
+            let mut tick: u32 = 0;
+            loop {
+                let phase = (tick / 30) % 4;
+                let (state, volume) = match phase {
+                    0 => ("listening", 0.32 + 0.28 * ((tick as f32) * 0.35).sin().abs()),
+                    1 => ("thinking", 0.12),
+                    2 => ("speaking", 0.38 + 0.42 * ((tick as f32) * 0.42).sin().abs()),
+                    _ => ("listening", 0.24 + 0.2 * ((tick as f32) * 0.25).sin().abs()),
+                };
+                let _ = desktop_hud_voice_update(app.clone(), state.to_string(), volume);
+                tick = tick.wrapping_add(1);
+                std::thread::sleep(std::time::Duration::from_millis(80));
+            }
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_exact_voice_states_and_rejects_unknown() {
+        for state in VOICE_STATES {
+            assert_eq!(normalize_voice_state(state), Some(*state));
+        }
+        assert_eq!(normalize_voice_state(" Listening "), Some("listening"));
+        assert_eq!(normalize_voice_state("busy"), None);
+        assert_eq!(normalize_voice_state(""), None);
+    }
+
+    #[test]
+    fn clamps_volume_into_unit_range() {
+        assert_eq!(clamp_volume(-1.0), 0.0);
+        assert_eq!(clamp_volume(2.5), 1.0);
+        assert_eq!(clamp_volume(f32::NAN), 0.0);
+        assert!((clamp_volume(0.42) - 0.42).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn centers_hud_on_top_of_primary_monitor_at_1x() {
+        let (px, py, lx, ly) = hud_position_for(0, 0, 1920, 1080, 1.0, 448.0, 72.0, 14.0);
+        assert_eq!(px, (1920 - 448) / 2);
+        assert_eq!(py, 14);
+        assert_eq!(lx, px as f64);
+        assert_eq!(ly, 14.0);
+    }
+
+    #[test]
+    fn centers_hud_on_scaled_negative_offset_monitor() {
+        // 左侧副屏:原点 -1920,125% 缩放;448*1.25=560 物理像素,居中后物理 x=-1240。
+        let (px, py, lx, ly) = hud_position_for(-1920, 0, 1920, 1080, 1.25, 448.0, 72.0, 14.0);
+        assert_eq!(px, -1920 + (1920 - 560) / 2);
+        assert_eq!(py, 18);
+        assert!((lx - (px as f64 / 1.25)).abs() < 0.001);
+        assert!((ly - 14.4).abs() < 0.001);
+    }
+
+    #[test]
+    fn stays_on_screen_when_monitor_narrower_than_hud() {
+        let (px, py, _, _) = hud_position_for(100, 50, 320, 200, 1.0, 448.0, 72.0, 14.0);
+        assert_eq!(px, 100);
+        assert_eq!(py, 64);
+    }
+}

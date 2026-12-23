@@ -1,0 +1,248 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌​‌‍‍​​‌‌‌​‌‍‍‌​‌​​​​​‌‍‍​‌​‌​​​‌​‍‌​‌‌​‌‌‌‍‌‌​‌​‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍​‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍​​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍‌​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌​​‌‌‍‍​​‌​‌‌‌​‍​​‌‌‌​​​‍‍​‌‌​‌​​​‍​‌‌​‌‌‌‌‍‌‌​​​​​‍‍‌​‌‌​‌‌‌‍‌​‌​​​​‍‍​‌​‌​​‌​‍‍​​‌‌‌‌​‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‌​​​‌‌‌​‍‍‌​​​​​‌‍‍‌​​‌‌‌​‍‍‌​‌‌​‌​​‍‍‌​‌‌‌​‍‍​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍‌​‌‌​​‌​​‍​​‌​‌​‍​​‌‌​‌‌​⁠
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IHUI 协作条</title>
+  <style>
+    :root {
+      --accent: #59b7ff;
+      --accent-soft: rgba(89, 183, 255, 0.22);
+      --accent-strong: #d8efff;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      color: #f4f7fb;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body { display: flex; align-items: center; justify-content: center; padding: 8px; }
+    .hud {
+      width: 432px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 10px 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background:
+        linear-gradient(180deg, rgba(42, 46, 56, 0.86) 0%, rgba(20, 23, 30, 0.92) 100%);
+      box-shadow:
+        0 14px 38px rgba(0, 0, 0, 0.42),
+        0 2px 6px rgba(0, 0, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(22px) saturate(1.45);
+      -webkit-backdrop-filter: blur(22px) saturate(1.45);
+      transition: border-color 180ms ease, box-shadow 240ms ease;
+      -webkit-app-region: drag;
+    }
+    .hud[data-phase="listening"] {
+      --accent: #3ee0a1;
+      --accent-soft: rgba(62, 224, 161, 0.2);
+      --accent-strong: #d6fff0;
+    }
+    .hud[data-phase="thinking"] {
+      --accent: #59b7ff;
+      --accent-soft: rgba(89, 183, 255, 0.2);
+      --accent-strong: #d8efff;
+    }
+    .hud[data-phase="speaking"] {
+      --accent: #9b8cff;
+      --accent-soft: rgba(155, 140, 255, 0.22);
+      --accent-strong: #e9e4ff;
+    }
+    .hud[data-phase="working"] {
+      --accent: #6da8ff;
+      --accent-soft: rgba(109, 168, 255, 0.22);
+      --accent-strong: #dceaff;
+    }
+    .hud[data-phase="awaiting"] {
+      --accent: #ffc857;
+      --accent-soft: rgba(255, 200, 87, 0.22);
+      --accent-strong: #fff1cc;
+    }
+    .hud[data-phase="takeover"],
+    .hud[data-phase="stopped"],
+    .hud[data-phase="error"] {
+      --accent: #ff7373;
+      --accent-soft: rgba(255, 115, 115, 0.2);
+      --accent-strong: #ffe1e1;
+    }
+    .hud[data-phase="idle"] {
+      --accent: #9aa4b2;
+      --accent-soft: rgba(154, 164, 178, 0.16);
+      --accent-strong: #e4e8ee;
+    }
+    .orb {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 42%),
+        radial-gradient(circle at 68% 78%, var(--accent) 0%, rgba(20, 24, 32, 0.2) 74%),
+        linear-gradient(145deg, rgba(60, 68, 84, 0.95), rgba(18, 20, 26, 0.98));
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 18px var(--accent-soft);
+      transition: box-shadow 160ms ease;
+    }
+    .orb-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      opacity: 0.35;
+      transform: scale(0.92);
+      transition: opacity 160ms ease;
+    }
+    .orb-core {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--accent-strong);
+      box-shadow: 0 0 12px var(--accent);
+      transition: transform 120ms ease, background 160ms ease;
+    }
+    .status-copy {
+      min-width: 0;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      line-height: 1.2;
+    }
+    .title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .state-label {
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mode-chip {
+      flex: 0 0 auto;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      white-space: nowrap;
+    }
+    .mode-chip[hidden] { display: none; }
+    .state-sub {
+      font-size: 11px;
+      color: rgba(226, 233, 244, 0.66);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wave {
+      flex: 0 0 62px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      opacity: 0.95;
+    }
+    .bar {
+      width: 3px;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--accent-strong), var(--accent));
+      transform-origin: center;
+      transition: height 90ms linear, opacity 120ms linear;
+      opacity: 0.85;
+    }
+    .actions {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      -webkit-app-region: no-drag;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      -webkit-app-region: no-drag;
+    }
+    .btn-resume {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 650;
+      color: #0e1116;
+      background: linear-gradient(180deg, #ffffff, #dce3ee);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+    .btn-resume:hover { filter: brightness(1.04); }
+    .btn-resume:active { transform: scale(0.96); }
+    .btn-resume[hidden] { display: none; }
+    .btn-stop, .btn-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(240, 245, 252, 0.9);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+    }
+    .btn-stop:hover { background: rgba(255, 115, 115, 0.24); color: #ffe3e3; }
+    .btn-close:hover { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
+    .btn-stop:active, .btn-close:active { transform: scale(0.94); }
+    .btn-stop[hidden] { display: none; }
+    .btn-stop svg, .btn-close svg { width: 14px; height: 14px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="hud" id="hud" data-phase="idle" data-tauri-drag-region>
+    <div class="orb" id="orb" aria-hidden="true">
+      <span class="orb-ring" id="orb-ring"></span>
+      <span class="orb-core" id="orb-core"></span>
+    </div>
+    <div class="status-copy" data-tauri-drag-region>
+      <div class="title-row">
+        <span class="state-label" id="state-label">待命</span>
+        <span class="mode-chip" id="mode-chip" hidden>标准</span>
+      </div>
+      <span class="state-sub" id="state-sub">说说你想让我做什么</span>
+    </div>
+    <div class="wave" id="wave" aria-hidden="true"></div>
+    <div class="actions">
+      <button class="btn-resume" id="btn-resume" type="button" aria-label="恢复 AI 操作" hidden>恢复</button>
+      <button class="btn-stop" id="btn-stop" type="button" aria-label="立即急停" title="立即急停">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="2" /></svg>
+      </button>
+      <button class="btn-close" id="btn-close" type="button" aria-label="收起协作条" title="收起协作条">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+      </button>
+    </div>
+  </div>
+  <script src="desktop-hud.js"></script>
+</body>
+</html>

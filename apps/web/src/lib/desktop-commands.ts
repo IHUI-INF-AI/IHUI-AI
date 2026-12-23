@@ -21,6 +21,10 @@ export const DESKTOP_COMMANDS = {
   resolveCloseChoice: 'resolve_close_choice',
   /** 设置任务栏/托盘未读徽标(owner: desktop-prefs-bridge) */
   setDesktopBadge: 'set_desktop_badge',
+  /** 同步实时语音状态/音量到桌面协作条 HUD(owner: desktop-hud-voice) */
+  desktopHudVoiceUpdate: 'desktop_hud_voice_update',
+  /** 通知桌面协作条 HUD 语音会话结束(owner: desktop-hud-voice) */
+  desktopHudVoiceClose: 'desktop_hud_voice_close',
   /** 打开浏览器画中画窗口(owner: tauri-bridge) */
   openBrowserPipWindow: 'open_browser_pip_window',
   /** 关闭浏览器画中画窗口(owner: tauri-bridge) */
