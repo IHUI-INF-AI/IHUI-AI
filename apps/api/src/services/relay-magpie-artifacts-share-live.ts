@@ -446,7 +446,7 @@ export async function serveShareServerEvents(
     }
     unsubscribe = watchServerSeq(share.artifactId, (seq) => send({ seq }), `share:${shareId}`)
     unsubscribeGone = subscribeArtifactEvents(share.artifactId, (event) => {
-      if (!event.deleted) return
+      if (!event.deleted && !event.shareStopped) return
       cleanup()
     })
     beat = setInterval(() => {
@@ -513,7 +513,7 @@ export async function serveShareEvents(
       else send({})
     })
     const unsubscribeGone = subscribeArtifactEvents(share.artifactId, (event) => {
-      if (!event.deleted || closed) return
+      if ((!event.deleted && !event.shareStopped) || closed) return
       cleanup()
       try {
         raw.end()
