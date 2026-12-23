@@ -25,7 +25,7 @@ export interface BannerRow {
 }
 
 const LEGACY_BANNER_HREFS: Record<string, string> = {
-  '/recharge': '/wallet/recharge',
+  '/recharge': '/purchase?tab=topup',
   '/activity/sd': '/activities',
   '/course/agent': '/learn',
 }

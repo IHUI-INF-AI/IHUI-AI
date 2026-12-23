@@ -20,12 +20,6 @@ interface AdminWorkspaceTab {
   labelKey: string
 }
 
-/** 定价工作台:总览、治理、价目维护共用一套入口,避免三套页面各挂各的。 */
-const PRICING_TABS: AdminWorkspaceTab[] = [
-  { href: '/admin/model-pricing', labelKey: 'modelPricing' },
-  { href: '/admin/model-pricing-console', labelKey: 'modelPricingConsole' },
-  { href: '/admin/ai-pricing', labelKey: 'aiPricing' },
-]
 
 /** 分析中心:经营总览、访问统计、访问趋势、统计快照统一入口。 */
 const ANALYTICS_TABS: AdminWorkspaceTab[] = [
@@ -344,7 +338,6 @@ const THEME_TABS: AdminWorkspaceTab[] = [
 ]
 
 const WORKSPACES: AdminWorkspaceTab[][] = [
-  PRICING_TABS,
   ANALYTICS_TABS,
   USER_CENTER_TABS,
   HEALTH_TABS,
