@@ -21,6 +21,13 @@ import {
 import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
+
+/** 头像地址先按文件底座补全，再统一纠偏历史误拼到 Web 底座的 /uploads 地址 */
+function resolveAvatarUrl(path: string): string {
+  const resolved = resolveFileUrl(path)
+  return resolveContentCoverUrl(resolved) ?? resolved
+}
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -92,7 +99,7 @@ export function ProfileEditScreen() {
       setNickname(res.data.nickname ?? '')
       setBio(res.data.bio ?? '')
       setGender((res.data.gender ?? 0) as Gender)
-      setAvatar(res.data.avatar ? resolveFileUrl(res.data.avatar) : null)
+      setAvatar(res.data.avatar ? resolveAvatarUrl(res.data.avatar) : null)
     } else {
       setError(apiFailureToText(res, uniappT('profileEdit.loadFailed')))
     }
@@ -174,7 +181,7 @@ export function ProfileEditScreen() {
       })
       setAvatarUploading(false)
       if (uploaded.success) {
-        setAvatar(resolveFileUrl(uploaded.data.path))
+        setAvatar(resolveAvatarUrl(uploaded.data.path))
       } else {
         setAvatar(previousAvatar)
         setAvatarToastError(apiFailureToText(uploaded, uniappT('profileEdit.avatarUploadFailed')))
@@ -191,7 +198,7 @@ export function ProfileEditScreen() {
     }
     setAvatarError('')
     setAvatarToastError('')
-    setAvatar(url)
+    setAvatar(resolveAvatarUrl(url))
   }
 
   const onPreviewAvatar = () => {
