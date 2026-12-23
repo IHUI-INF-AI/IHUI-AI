@@ -135,7 +135,7 @@ def test_missing_env_uses_stable_default_master_model(
     assert tier_mod.resolve_master_model("auto") == tier_mod.DEFAULT_MASTER_CHAT_MODEL
     assert (
         tier_mod.DEFAULT_MASTER_CHAT_MODEL
-        == "doubao/person-glm-5-4"
+        == "doubao/person-deepseek-v4-1-flash-261017"
     )
 
 
@@ -146,28 +146,30 @@ def test_legacy_weak_env_model_is_migrated_but_explicit_still_wins(
     legacy = "account-pool:gemini/gemini-flash-lite-latest"
     assert (
         tier_mod.resolve_master_model("auto", env_model=legacy)
-        == "doubao/person-glm-5-4"
+        == "doubao/person-deepseek-v4-1-flash-261017"
     )
     assert tier_mod.resolve_master_model("auto", explicit=legacy, env_model=legacy) == legacy
 
 
 def test_master_fallback_chain_is_ordered_and_deduped() -> None:
-    chain = tier_mod.master_fallback_models("doubao/person-glm-5-4")
-    assert chain[0] == "doubao/person-kimi-k3-1-pro-261111"
-    assert chain[1] == "openrouter/nvidia/nemotron-3.5-lightning:free"
-    assert chain[2] == "doubao/person-qwen3-8-flash"
-    assert chain[3] == "openrouter/recursive/flint-v1.1:free"
-    assert chain[4] == "doubao/person-qwen4-max"
-    assert chain[5] == "openrouter/liquid/lfm-3-1.7b:free"
-    assert chain[6] == "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
-    assert "doubao/person-glm-5-4" not in chain
+    chain = tier_mod.master_fallback_models("doubao/person-deepseek-v4-1-flash-261017")
+    assert chain[0] == "workbuddy/hy4flash-free"
+    assert chain[1] == "doubao/person-kimi-k3-1-pro-261111"
+    assert chain[2] == "doubao/person-glm-5-4"
+    assert chain[3] == "openrouter/nvidia/nemotron-3.5-lightning:free"
+    assert chain[4] == "doubao/person-qwen3-8-flash"
+    assert chain[5] == "openrouter/recursive/flint-v1.1:free"
+    assert chain[6] == "doubao/person-qwen4-max"
+    assert "doubao/person-deepseek-v4-1-flash-261017" not in chain
     assert len(chain) == len(set(chain))
     # 主模型落到其它候选时，降级链仍优先回到默认档。
     other = tier_mod.master_fallback_models("doubao/person-qwen3-8-flash")
-    assert other[0] == "doubao/person-glm-5-4"
+    assert other[0] == "doubao/person-deepseek-v4-1-flash-261017"
     # 主模型带强制账号池前缀时，也不重复放同款裸名候选。
-    prefixed = tier_mod.master_fallback_models("account-pool:doubao/person-glm-5-4")
-    assert "doubao/person-glm-5-4" not in prefixed
+    prefixed = tier_mod.master_fallback_models(
+        "account-pool:doubao/person-deepseek-v4-1-flash-261017"
+    )
+    assert "doubao/person-deepseek-v4-1-flash-261017" not in prefixed
     # 用户显式点名模型：不追加降级链。
     assert (
         tier_mod.master_fallback_models(
@@ -188,25 +190,25 @@ def test_master_model_plan_demotes_cooling_primary_and_recovers() -> None:
     tier_mod._MODEL_COOLDOWN_UNTIL.clear()
     try:
         tier_mod.mark_master_model_unhealthy(
-            "doubao/person-glm-5-4",
+            "doubao/person-deepseek-v4-1-flash-261017",
             cooldown_s=60,
         )
         primary, rest = tier_mod.master_model_plan(
-            "doubao/person-glm-5-4"
+            "doubao/person-deepseek-v4-1-flash-261017"
         )
-        assert primary == "doubao/person-kimi-k3-1-pro-261111"
-        assert rest[-1] == "doubao/person-glm-5-4"
-        assert "doubao/person-kimi-k3-1-pro-261111" not in rest
+        assert primary == "workbuddy/hy4flash-free"
+        assert rest[-1] == "doubao/person-deepseek-v4-1-flash-261017"
+        assert "workbuddy/hy4flash-free" not in rest
         tier_mod.mark_master_model_healthy(
-            "doubao/person-glm-5-4"
+            "doubao/person-deepseek-v4-1-flash-261017"
         )
         assert not tier_mod.is_master_model_cooling(
-            "doubao/person-glm-5-4"
+            "doubao/person-deepseek-v4-1-flash-261017"
         )
         primary_again, _ = tier_mod.master_model_plan(
-            "doubao/person-glm-5-4"
+            "doubao/person-deepseek-v4-1-flash-261017"
         )
-        assert primary_again == "doubao/person-glm-5-4"
+        assert primary_again == "doubao/person-deepseek-v4-1-flash-261017"
     finally:
         tier_mod._MODEL_COOLDOWN_UNTIL.clear()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
