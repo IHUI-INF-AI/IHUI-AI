@@ -31,6 +31,11 @@ import {
   normalizeStoredModelKind,
   type StoredModelKind,
 } from './relay-decision-models.js'
+import {
+  parseRoutingGroupModel,
+  planRoutingGroupForRequest,
+  resolveRoutingGroup,
+} from './relay-routing-group.js'
 
 type ConfigRow = typeof aiModelConfig.$inferSelect
 type ModelRow = typeof aiModelConfigModels.$inferSelect
@@ -857,11 +862,7 @@ export async function getMagpieProviderNativeTarget(
   }
 }
 
-/**
- * `/v1/alpha/search` 的供应商解析：请求 model 可以是 `provider/model`，
- * 也可以是供应商公开的裸模型名。没有匹配或未启用返回 null。
- */
-export async function getMagpieAlphaSearchTarget(
+async function getMagpieAlphaSearchTargetSingle(
   modelRaw: unknown,
 ): Promise<MagpieProviderNativeTarget | null> {
   const model = typeof modelRaw === 'string' ? modelRaw.trim() : ''
@@ -897,6 +898,48 @@ export async function getMagpieAlphaSearchTarget(
     }
   }
   return null
+}
+
+/**
+ * `/v1/alpha/search` 的候选供应商解析，按尝试顺序返回：
+ * - `group/<slug>`：复用路由组服务解析成员，按本次请求策略（manual/动态/order/rotate/weight）
+ *   排序后逐个成员解析供应商，供搜索逐级失败回退；
+ * - 其他模型名：保持单候选语义（`provider/model` 或供应商公开的裸模型名）。
+ */
+export async function getMagpieAlphaSearchTargets(
+  modelRaw: unknown,
+): Promise<MagpieProviderNativeTarget[]> {
+  const model = typeof modelRaw === 'string' ? modelRaw.trim() : ''
+  if (!model) return []
+  const slug = parseRoutingGroupModel(model)
+  if (!slug) {
+    const single = await getMagpieAlphaSearchTargetSingle(model)
+    return single ? [single] : []
+  }
+  const group = await resolveRoutingGroup(slug)
+  if (!group) return []
+  const members = await planRoutingGroupForRequest(group)
+  const seen = new Set<string>()
+  const targets: MagpieProviderNativeTarget[] = []
+  for (const member of members) {
+    const memberModel = member.model.trim()
+    if (!memberModel || seen.has(memberModel)) continue
+    seen.add(memberModel)
+    const target = await getMagpieAlphaSearchTargetSingle(memberModel)
+    if (target) targets.push(target)
+  }
+  return targets
+}
+
+/**
+ * `/v1/alpha/search` 的供应商解析：请求 model 可以是 `provider/model`、
+ * 供应商公开的裸模型名或路由组 `group/<slug>`。没有匹配或未启用返回 null。
+ */
+export async function getMagpieAlphaSearchTarget(
+  modelRaw: unknown,
+): Promise<MagpieProviderNativeTarget | null> {
+  const targets = await getMagpieAlphaSearchTargets(modelRaw)
+  return targets[0] ?? null
 }
 
 interface RemoteMagpieRediscoverResult {

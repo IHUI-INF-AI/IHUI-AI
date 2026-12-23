@@ -37,7 +37,13 @@ import {
   SHEET_ANIM_DURATION_MS,
   SHEET_CONTENT_GAP_PX,
   SHEET_PADDING_PX,
+  SHEET_RADIUS_TIER,
 } from '@ihui/shared/ui/sheet-spec'
+
+/** 圆角档 → RN 数值:与 Web 端 RADIUS_CLASS 同法,档位唯一源取 sheet-spec 的 SHEET_RADIUS_TIER。 */
+const SHEET_RADIUS_BY_TIER: Record<typeof SHEET_RADIUS_TIER, number> = {
+  xl: rnRadiusFor.panel,
+}
 
 // 平台专属项(不下沉 sheet-spec,逐条登记):拖拽手柄 / RN Modal 通道为 RN 专属;
 // 面板几何、圆角、内距、间距、字号一律走 design-tokens 数值(不走 className,见渲染处注释)。
@@ -424,8 +430,8 @@ export function Sheet({
             right: 0,
             overflow: 'hidden',
             backgroundColor: tk.surface.card,
-            borderTopLeftRadius: rnRadiusFor.panel,
-            borderTopRightRadius: rnRadiusFor.panel,
+            borderTopLeftRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
+            borderTopRightRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
             borderWidth: 1,
             borderColor: tk.line.container,
             paddingBottom: bottomInset,
@@ -498,19 +504,19 @@ export function Sheet({
                   padding: floating ? SHEET_FLOAT_PADDING_PX : SHEET_PADDING_PX,
                   ...(floating
                     ? {
-                        borderTopLeftRadius: rnRadiusFor.panel,
-                        borderTopRightRadius: rnRadiusFor.panel,
-                        borderBottomLeftRadius: rnRadiusFor.panel,
-                        borderBottomRightRadius: rnRadiusFor.panel,
+                        borderTopLeftRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
+                        borderTopRightRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
+                        borderBottomLeftRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
+                        borderBottomRightRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
                       }
                     : side === 'bottom'
                       ? {
-                          borderTopLeftRadius: rnRadiusFor.panel,
-                          borderTopRightRadius: rnRadiusFor.panel,
+                          borderTopLeftRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
+                          borderTopRightRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
                         }
                       : {
-                          borderBottomLeftRadius: rnRadiusFor.panel,
-                          borderBottomRightRadius: rnRadiusFor.panel,
+                          borderBottomLeftRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
+                          borderBottomRightRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
                         }),
                   flexDirection: 'column',
                   gap: contentGap ? SHEET_CONTENT_GAP_PX : 0,

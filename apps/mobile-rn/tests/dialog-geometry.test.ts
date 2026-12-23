@@ -565,8 +565,8 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
   })
 
   it('内容滚动容器可收缩,否则父级 maxHeight 封不住超长内容', () => {
-    expect(SHEET).toContain('className="shrink"')
-    expect(SHEET).toContain('ScrollView')
+    // 2026-12-23 Sheet 改 RN StyleSheet:原 className="shrink" 等价落成滚动容器的 flexShrink: 1
+    expect(SHEET).toMatch(/<ScrollView[\s\S]{0,240}flexShrink:\s*1/)
   })
 
   it('高度档与 hook 从包入口导出,packages/app 不必再走深路径', () => {
@@ -676,8 +676,8 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     const SHEET = readShared('ui-native/src/sheet.tsx')
     expect(SHEET).toContain('contentGap?: boolean')
     expect(SHEET).toContain('contentGap = true')
-    expect(SHEET).toContain('contentGap && CONTENT_GAP_CLASS')
-    expect(SHEET).toContain("contentGap ? 'gap-md' : undefined")
+    // 2026-12-23 Sheet 改 RN StyleSheet:gap-md 类换成 sheet-spec 的 SHEET_CONTENT_GAP_PX 数值
+    expect(SHEET).toMatch(/contentGap\s*\?\s*\{\s*gap:\s*SHEET_CONTENT_GAP_PX\s*\}\s*:\s*undefined/)
   })
 
   it('团队页日期选择收进页头 CategoryMenu:自绘遮罩与贴底面版两段退场', () => {

@@ -29,6 +29,7 @@ import { useI18n } from '../i18n'
 import { Bot, ChevronDown, ChevronUp, Lock, type LucideIcon } from 'lucide-react-native'
 import { BrandIcon } from './brand-icon'
 import type { ModelCapabilities, ModelTier, ModelUsageCategory } from '@ihui/types'
+import type { ModelPickerPromotion } from '@ihui/shared/chat/model-picker'
 import { resolveVendorLabel } from '@ihui/shared/model-vendor'
 import { formatContextWindow } from '@ihui/shared/utils/format'
 import {
@@ -103,6 +104,10 @@ export interface ModelListItem {
   vendor?: string
   /** 扣费倍率(智汇值):0=免费,其余直接显示 Nx(Web ModelTierTags 同口径) */
   pointsMultiplier?: number
+  /** 日常基准倍率(活动生效时下发,用于划线日常价) */
+  basePointsMultiplier?: number
+  /** 当前生效的限时活动(顶部活动条 + 行内活动价/折扣标签) */
+  promotion?: ModelPickerPromotion
   /** 通道归属:platform=平台目录,pool=个人/运营号池 */
   channel?: 'platform' | 'pool'
   poolScope?: 'personal' | 'ops'
@@ -248,7 +253,8 @@ function Row({
           ? t('common.free')
           : `${Number.isInteger(item.pointsMultiplier) ? String(item.pointsMultiplier) : item.pointsMultiplier.toFixed(2)}x`
         : null
-  const isFree = typeof item.pointsMultiplier === 'number' ? item.pointsMultiplier === 0 : item.isFree
+  const isFree =
+    typeof item.pointsMultiplier === 'number' ? item.pointsMultiplier === 0 : item.isFree
 
   return (
     <Animated.View style={{ opacity, transform: [{ translateY }] }}>
@@ -336,6 +342,14 @@ function PickerRow({
         ? t('chat.modelFree')
         : `${formatPickerPrice(item.pointsMultiplier)}x`
       : null
+  const basePriceText =
+    item.promotion &&
+    typeof item.basePointsMultiplier === 'number' &&
+    typeof item.pointsMultiplier === 'number' &&
+    item.basePointsMultiplier > item.pointsMultiplier &&
+    item.pointsMultiplier !== 0
+      ? `${formatPickerPrice(item.basePointsMultiplier)}x`
+      : null
   const caps: string[] = []
   if (item.capabilities?.tools === true) caps.push(t('chat.capTools'))
   if (item.contextLength && item.contextLength > 0) {
@@ -392,7 +406,11 @@ function PickerRow({
           accessibilityLabel={item.name}
         >
           {item.vendor ? (
-            <BrandIcon vendor={item.vendor} size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
+            <BrandIcon
+              vendor={item.vendor}
+              size={ICON_SIZES['2xl']}
+              color={tokens.text.secondary}
+            />
           ) : typeof item.icon === 'string' ? (
             <Text style={styles.iconEmoji}>{item.icon}</Text>
           ) : (
@@ -405,6 +423,11 @@ function PickerRow({
             {selected ? (
               <View style={styles.currentBadge}>
                 <Text style={styles.currentBadgeText}>{t('chat.modelSelected')}</Text>
+              </View>
+            ) : null}
+            {item.promotion ? (
+              <View style={styles.promoBadge}>
+                <Text style={styles.promoBadgeText}>{item.promotion.discountLabel}</Text>
               </View>
             ) : null}
           </View>
@@ -426,14 +449,20 @@ function PickerRow({
             />
           ) : null}
           {priceText !== null ? (
-            <Text
-              style={[
-                styles.pickerPrice,
-                item.pointsMultiplier === 0 ? styles.pickerPriceFree : null,
-              ]}
-            >
-              {priceText}
-            </Text>
+            <View style={styles.pickerPriceGroup}>
+              {basePriceText !== null ? (
+                <Text style={styles.pickerPriceBase}>{basePriceText}</Text>
+              ) : null}
+              <Text
+                style={[
+                  styles.pickerPrice,
+                  item.pointsMultiplier === 0 ? styles.pickerPriceFree : null,
+                  basePriceText !== null ? styles.pickerPricePromo : null,
+                ]}
+              >
+                {priceText}
+              </Text>
+            </View>
           ) : null}
         </Tappable>
         <Tappable
@@ -724,7 +753,7 @@ const styles = StyleSheet.create({
   sectionCount: {
     minWidth: 20,
     paddingHorizontal: rnSpacing.xs,
-    paddingVertical: 2,
+    paddingVertical: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
@@ -902,6 +931,15 @@ const styles = StyleSheet.create({
     ...badgeTextStyle,
     color: tokens.aiInputGlow.DEFAULT,
   },
+  promoBadge: {
+    ...badgeBox,
+    backgroundColor: tokens.warning.amberLight,
+    alignSelf: 'center',
+  },
+  promoBadgeText: {
+    ...badgeTextStyle,
+    color: tokens.warning.amberText,
+  },
   tagBadge: {
     ...badgeBox,
     backgroundColor: tokens.surface.muted,
@@ -924,8 +962,24 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.secondary,
   },
+  pickerPriceGroup: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: rnSpacing['2xs'],
+  },
+  pickerPriceBase: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.secondary,
+    textDecorationLine: 'line-through',
+    opacity: 0.7,
+  },
   pickerPriceFree: {
     color: tokens.success.DEFAULT,
+  },
+  pickerPricePromo: {
+    color: tokens.warning.amberText,
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   detailBtn: {
     width: 36,

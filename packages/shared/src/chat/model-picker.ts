@@ -40,6 +40,16 @@ import {
 export type ModelChannel = 'platform' | 'pool'
 export type ModelPoolScope = 'personal' | 'ops'
 
+/** 限时活动元数据(与 api-client `PointsPromotionInfo` 同形,供跨端展示活动条/活动价) */
+export interface ModelPickerPromotion {
+  id: string
+  name: string
+  discountMultiplier: number
+  discountLabel: string
+  startsAt: string
+  endsAt: string
+}
+
 /** 选择器展示名需要的最小字段集合(Web ModelOption 与 RN ModelPickerItem 均满足) */
 export interface PickerModelLabelCandidate {
   value: string
@@ -93,8 +103,7 @@ function isRawModelCode(value: string): boolean {
   return /[-_/]/.test(value) || /[a-z]/.test(value)
 }
 
-const TRAILING_DATE_STAMP_RE =
-  /[-_](?:\d{8}|\d{6}|(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))$/
+const TRAILING_DATE_STAMP_RE = /[-_](?:\d{8}|\d{6}|(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))$/
 
 export function prettifyModelCode(code: string): string {
   const raw = code.trim().replace(TRAILING_DATE_STAMP_RE, '')
@@ -179,7 +188,9 @@ export function filterByCapabilities<T extends PickerModelLabelCandidate>(
 const OLD_GEN_LABEL_RE = /上一代|旧代|老版/i
 
 /** 选择器可选项:legacy / 中间件 / 无真实生成通道的媒体档一律不展示 */
-export function splitByTier<T extends PickerModelLabelCandidate>(options: T[]): {
+export function splitByTier<T extends PickerModelLabelCandidate>(
+  options: T[],
+): {
   primary: T[]
   archived: T[]
 } {
@@ -276,6 +287,10 @@ export interface ModelPickerRouteInput {
   health_reason?: string
   health_error?: string
   points_multiplier?: number
+  /** 日常基准倍率(仅活动生效时下发;用于划线日常价) */
+  base_points_multiplier?: number
+  /** 当前生效的限时活动 */
+  promotion?: ModelPickerPromotion
   inputPricePerMillion?: number
   outputPricePerMillion?: number
   context_length?: number
@@ -294,6 +309,8 @@ export interface ModelPickerCatalogModel {
   route_count?: number
   account_count?: number
   points_multiplier?: number
+  base_points_multiplier?: number
+  promotion?: ModelPickerPromotion
   input_price?: number
   category?: string
   model_tier?: string
@@ -324,6 +341,8 @@ export interface ModelPickerOption extends PickerModelLabelCandidate {
   tier: ModelTier
   family?: string
   pointsMultiplier?: number
+  basePointsMultiplier?: number
+  promotion?: ModelPickerPromotion
   locked?: boolean
   verified?: boolean
   healthReason?: string
@@ -391,6 +410,8 @@ export function buildModelPickerOptions(
               health_reason: m.health_reason,
               health_error: m.health_error,
               points_multiplier: m.points_multiplier,
+              base_points_multiplier: m.base_points_multiplier,
+              promotion: m.promotion,
               inputPricePerMillion: m.inputPricePerMillion,
               outputPricePerMillion: m.outputPricePerMillion,
               context_length: m.context_length,
@@ -417,6 +438,8 @@ export function buildModelPickerOptions(
           : typeof m.points_multiplier === 'number'
             ? m.points_multiplier
             : inferPointsMultiplierFromRules(route.id)
+      const basePointsMultiplier = route.base_points_multiplier ?? m.base_points_multiplier
+      const promotion = route.promotion ?? m.promotion
       const healthReason = route.health_reason ?? m.health_reason
       const healthError = route.health_error ?? m.health_error
       const category = normalizeCategory(m.category)
@@ -436,6 +459,8 @@ export function buildModelPickerOptions(
         classifyReason: m.classify_reason,
         capabilities: m.capabilities,
         pointsMultiplier,
+        ...(typeof basePointsMultiplier === 'number' ? { basePointsMultiplier } : {}),
+        ...(promotion ? { promotion } : {}),
         locked: pointsMultiplier > 30,
         verified: healthStatus === 'healthy',
         ...(healthReason ? { healthReason } : {}),
@@ -472,9 +497,7 @@ export function buildModelPickerOptions(
     const preferred = [...list].sort(
       (a, b) => selectionRank(a, scope) - selectionRank(b, scope),
     )[0]!
-    const orderedRoutes = [...list].sort(
-      (a, b) => routeRank(a, scope) - routeRank(b, scope),
-    )
+    const orderedRoutes = [...list].sort((a, b) => routeRank(a, scope) - routeRank(b, scope))
     const poolRoutes = list.filter((opt) => opt.channel === 'pool')
     const bareModels = new Map<string, string>()
     for (const opt of poolRoutes) {

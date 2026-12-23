@@ -1153,7 +1153,9 @@
       "triggerValueCustom": "自定义",
       "clearParam": "重置{name}",
       "useModelDefault": "使用模型默认值"
-    }
+    },
+    "modelPromoCount": "{count} 项限时活动进行中",
+    "modelPromoEndsAt": "结束"
   },
   "settings": {
     "title": "设置",
