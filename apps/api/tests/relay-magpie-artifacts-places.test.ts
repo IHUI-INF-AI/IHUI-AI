@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import {
@@ -145,5 +145,50 @@ describe('artifact_data out_dir through MCP', () => {
     expect(refused.content?.[0]?.text).toContain('out_dir is a folder in')
     expect(existsSync(outside)).toBe(false)
     expect(dirname(outside)).toBe(homedir())
+  })
+
+  it('keeps identical out files readable and refuses overwriting changed contents', async () => {
+    const pub = await publishArtifact(
+      { html: '<title>Overwrite</title><p>hi</p>', capabilities: { db: {} } },
+      { dir: work },
+    )
+    const id = pub.meta.id
+    const caller = { dir: work }
+    await callArtifactsMcpTool(
+      'artifact_data',
+      { id, action: 'set', path: 'notes/a', data: { x: 1 } },
+      caller,
+    )
+    const first = await callArtifactsMcpTool(
+      'artifact_data',
+      { id, action: 'get', path: 'notes/a', out_dir: 'export' },
+      caller,
+    )
+    expect(first.isError).not.toBe(true)
+    const again = await callArtifactsMcpTool(
+      'artifact_data',
+      { id, action: 'get', path: 'notes/a', out_dir: 'export' },
+      caller,
+    )
+    expect(again.isError).not.toBe(true)
+    const file = join(work, 'export', 'notes', 'a.json')
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ version: 1 })
+
+    await callArtifactsMcpTool(
+      'artifact_data',
+      { id, action: 'set', path: 'notes/a', data: { x: 2 } },
+      caller,
+    )
+    const changed = await callArtifactsMcpTool(
+      'artifact_data',
+      { id, action: 'get', path: 'notes/a', out_dir: 'export' },
+      caller,
+    )
+    expect(changed.isError).toBe(true)
+    expect(changed.content?.[0]?.text).toContain("isn't written over")
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
+      version: 1,
+      data: { x: 1 },
+    })
   })
 })

@@ -1439,8 +1439,30 @@ function writeOutDataDocs(outDir: string, docs: Array<{ path: string; doc: unkno
     const name = outDocFilename(item.path)
     assertOutFileConfined(outDir, name)
     const dst = join(outDir, ...name.split('/'))
+    const body = JSON.stringify(item.doc, null, 2)
     mkdirSync(dirname(dst), { recursive: true })
-    writeFileSync(dst, JSON.stringify(item.doc, null, 2), 'utf8')
+    try {
+      writeFileSync(dst, body, { encoding: 'utf8', flag: 'wx' })
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code
+      if (code === 'EEXIST') {
+        let existing = ''
+        try {
+          existing = readFileSync(dst, 'utf8')
+        } catch {
+          // 读不到内容按已存在处理
+        }
+        if (existing === body) {
+          written.push(dst)
+          continue
+        }
+        throw new ArtifactError(
+          'bad_out_dir',
+          `${dst} is already there, and isn't written over. Pass another out_dir, or remove it first`,
+        )
+      }
+      throw e
+    }
     written.push(dst)
   }
   return written

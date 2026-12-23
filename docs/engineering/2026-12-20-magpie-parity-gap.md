@@ -2799,3 +2799,13 @@
 - **验证读数**：`relay-magpie-artifacts-sample.test.ts` 与 `relay-magpie-artifacts-call.test.ts` 合计 **5/5 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：沿用第 415 批遥测限流的文件锁 + 原子写盘模式，复用 `relay-magpie-file-lock.ts` 的 `acquireFileLock` 与 `artifactFolder` 目录解析，在原限流函数原地改异步，未新增限流模块。
 - **边界说明**：同时 2 轮、排队 6 轮的并发槽位 `slots` 仍是单进程内存（跨进程并发槽位共享需要租约/心跳，不在本批范围）；被限流拒绝的请求不写入时间戳；直接调用限流函数的测试需使用合法制品 id；其余历史未完成项不变。
+
+### 第 418 批（2026-12-24）：`out_dir` 导出文件防覆盖保护
+
+- **缺口与目标**：对标上游 `artifacts_places.go` 的 `artifactOut.write`：目标文件已存在且内容不同时不覆盖，内容完全相同则直接视为已写好并返回路径。第 416 批只收口路径边界，`writeOutDataDocs` 仍用普通 `writeFileSync` 直接覆盖同名文件。
+- **实现**：
+  - `relay-magpie-artifacts-mcp.ts`：`writeOutDataDocs` 写盘改为 `flag: 'wx'` 独占创建；遇到 `EEXIST` 时读取已有内容，与本次序列化结果逐字相同则视为成功返回该路径，不同则抛出 `ArtifactError('bad_out_dir', "<目标> is already there, and isn't written over...")`，原有文件保持不变。
+  - 扩展 `tests/relay-magpie-artifacts-places.test.ts`：新增第 9 例，先 `get` 导出到 `export` 两次均成功，再修改文档后导出到同一目录被拒绝且磁盘上原文件仍是旧版本数据。
+- **验证读数**：`relay-magpie-artifacts-places.test.ts` 与 `relay-magpie-artifacts-data-ext.test.ts` 合计 **13/13 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：原地修改既有 `writeOutDataDocs` 和 `assertOutFileConfined`，复用 `ArtifactError('bad_out_dir')` 错误通道与既有的目录解析逻辑，未新增写盘工具。
+- **边界说明**：`get`/`list`/`query` 文档导出均按同一规则拒绝覆盖不同内容；导出的 JSON 内容包含文档版本等字段，因此同一 `out_dir` 想导出更新后的文档需换目录或先删除旧文件；其余历史未完成项不变。
