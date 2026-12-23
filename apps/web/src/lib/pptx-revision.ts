@@ -9,6 +9,11 @@ import {
   type PptxVisualDeck,
   type PptxVisualSlide,
 } from '@/components/media/pptx-visual-parser'
+import {
+  OFFICE_IMAGE_REL_TYPE,
+  parseOfficeImageDataUrl,
+  type ParsedOfficeImage,
+} from './office-image'
 
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 const P_NS = 'http://schemas.openxmlformats.org/presentationml/2006/main'
@@ -379,91 +384,10 @@ function applyTextBoxGeometry(
   return null
 }
 
-const IMAGE_REL_TYPE = `${R_NS}/image`
+const IMAGE_REL_TYPE = OFFICE_IMAGE_REL_TYPE
 
-interface ParsedPptxImage {
-  readonly ext: 'png' | 'jpeg' | 'gif'
-  readonly mime: string
-  readonly bytes: Uint8Array
-  readonly width: number
-  readonly height: number
-}
-
-function decodeBase64Bytes(base64: string): Uint8Array | null {
-  try {
-    const binary = atob(base64)
-    const bytes = new Uint8Array(binary.length)
-    for (let index = 0; index < binary.length; index += 1) {
-      bytes[index] = binary.charCodeAt(index)
-    }
-    return bytes
-  } catch {
-    return null
-  }
-}
-
-function imageDimensionsOf(
-  bytes: Uint8Array,
-  mime: string,
-): { width: number; height: number } | null {
-  if (mime === 'image/png') {
-    if (bytes.length < 24 || bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4e) {
-      return null
-    }
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-    const width = view.getUint32(16, false)
-    const height = view.getUint32(20, false)
-    return width > 0 && height > 0 ? { width, height } : null
-  }
-  if (mime === 'image/gif') {
-    if (bytes.length < 10 || bytes[0] !== 0x47 || bytes[1] !== 0x49 || bytes[2] !== 0x46) {
-      return null
-    }
-    const width = bytes[6]! | (bytes[7]! << 8)
-    const height = bytes[8]! | (bytes[9]! << 8)
-    return width > 0 && height > 0 ? { width, height } : null
-  }
-  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null
-  let offset = 2
-  while (offset + 3 < bytes.length) {
-    if (bytes[offset] !== 0xff) {
-      offset += 1
-      continue
-    }
-    const marker = bytes[offset + 1]!
-    offset += 2
-    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue
-    if (marker === 0xd9 || marker === 0xda || offset + 1 >= bytes.length) break
-    const segmentLength = (bytes[offset]! << 8) | bytes[offset + 1]!
-    const isSof =
-      (marker >= 0xc0 && marker <= 0xc3) ||
-      (marker >= 0xc5 && marker <= 0xc7) ||
-      (marker >= 0xc9 && marker <= 0xcb) ||
-      (marker >= 0xcd && marker <= 0xcf)
-    if (isSof && offset + 7 <= bytes.length) {
-      const height = (bytes[offset + 3]! << 8) | bytes[offset + 4]!
-      const width = (bytes[offset + 5]! << 8) | bytes[offset + 6]!
-      return width > 0 && height > 0 ? { width, height } : null
-    }
-    if (segmentLength < 2) break
-    offset += segmentLength
-  }
-  return null
-}
-
-function parsePptxImageDataUrl(dataUrl: string): ParsedPptxImage | null {
-  const match = /^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i.exec(dataUrl.trim())
-  if (!match) return null
-  const rawMime = (match[1] ?? '').toLowerCase()
-  const mime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime
-  const ext = mime === 'image/png' ? 'png' : mime === 'image/jpeg' ? 'jpeg' : mime === 'image/gif' ? 'gif' : null
-  if (!ext) return null
-  const bytes = decodeBase64Bytes(match[2] ?? '')
-  if (!bytes || bytes.length === 0) return null
-  const dimensions = imageDimensionsOf(bytes, mime)
-  if (!dimensions) return null
-  return { ext, mime, bytes, width: dimensions.width, height: dimensions.height }
-}
+type ParsedPptxImage = ParsedOfficeImage
+const parsePptxImageDataUrl = parseOfficeImageDataUrl
 
 function imageBoxFromAspect(
   imageAspect: number,

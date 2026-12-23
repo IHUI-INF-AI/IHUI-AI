@@ -3,8 +3,16 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
+import JSZip from 'jszip'
 import { patchDocxParagraphTexts } from '../docx-revision'
-import { countParagraphs, makeDocx, readDocumentXml } from './fixtures/make-docx'
+import {
+  countParagraphs,
+  FIXTURE_PNG_A_URL,
+  FIXTURE_PNG_B_URL,
+  makeDocx,
+  makeImageDocx,
+  readDocumentXml,
+} from './fixtures/make-docx'
 
 /**
  * docx 段落写回单测(2026-11-28 立)。
@@ -187,6 +195,120 @@ describe('docx 字符与段落格式写回', () => {
     expect(xml).toContain('w:fill="FFFF00"')
     expect(xml).toContain('格式')
     expect(xml).toContain('测试')
+  })
+})
+
+describe('docx 图片编辑写回', () => {
+  it('提取正文内嵌图片的名称、尺寸与 data URL', async () => {
+    const { extractDocxEditorSeed } = await import('../docx-revision')
+    const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.reason).toBeUndefined()
+    expect(seed.paragraphs).toEqual(['第一段', '第二段'])
+    expect(seed.images).toHaveLength(1)
+    expect(seed.images[0]).toMatchObject({
+      sourceIndex: 0,
+      name: '原有图片',
+      src: FIXTURE_PNG_A_URL,
+      widthCm: 10,
+      heightCm: 5,
+    })
+  })
+
+  it('替换图片、调整尺寸并插入新图片，写回 media、关系与 Content_Types', async () => {
+    const { extractDocxEditorSeed, parseEditorHtmlToParagraphs, patchDocxRichParagraphs } =
+      await import('../docx-revision')
+    const bytes = await makeImageDocx({
+      paragraphs: ['第一段', '第二段'],
+      includeContentTypeDefault: false,
+    })
+    const seed = await extractDocxEditorSeed(bytes)
+    const patched = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      parseEditorHtmlToParagraphs(seed.html),
+      {
+        imageEdits: [{ sourceIndex: 0, dataUrl: FIXTURE_PNG_B_URL }],
+        imageSizeEdits: [{ sourceIndex: 0, widthCm: 12, heightCm: 6 }],
+        addedImages: [{ name: '新增图片', dataUrl: FIXTURE_PNG_A_URL, widthCm: 8, heightCm: 4 }],
+      },
+    )
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedImages).toBe(3)
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('cx="4320000" cy="2160000"')
+    expect(xml).toContain('name="新增图片"')
+    expect((xml.match(/<w:drawing\b/g) ?? []).length).toBe(2)
+    expect(xml).toContain('<w:t xml:space="preserve">第一段</w:t>')
+    expect(xml).toContain('<w:t xml:space="preserve">第二段</w:t>')
+    const rels = await zip.file('word/_rels/document.xml.rels')!.async('string')
+    expect(rels).toContain('Id="rId2"')
+    expect(rels).toContain('Id="rId3"')
+    expect(rels).toContain('Target="media/image2.png"')
+    expect(rels).toContain('Target="media/image3.png"')
+    expect(zip.file('word/media/image2.png')).toBeTruthy()
+    expect(zip.file('word/media/image3.png')).toBeTruthy()
+    const contentTypes = await zip.file('[Content_Types].xml')!.async('string')
+    expect((contentTypes.match(/Extension="png"/g) ?? []).length).toBe(1)
+    expect(contentTypes.indexOf('Extension="png"')).toBeLessThan(contentTypes.indexOf('<Override'))
+  })
+
+  it('删除图片会移除 drawing 与空的图片 run', async () => {
+    const { patchDocxImages } = await import('../docx-revision')
+    const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
+    const patched = await patchDocxImages(bytes, { deletedImageSources: [0] })
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedImages).toBe(1)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).not.toContain('<w:drawing')
+    expect(xml).not.toContain('原有图片')
+    expect(xml).toContain('第一段')
+    expect(xml).toContain('第二段')
+  })
+
+  it('改写带图段落文字时保留段落里的原有图片', async () => {
+    const { extractDocxEditorSeed, parseEditorHtmlToParagraphs, patchDocxRichParagraphs } =
+      await import('../docx-revision')
+    const bytes = await makeImageDocx({
+      paragraphs: ['带图文字', '第二段'],
+      embedImageInParagraph: true,
+    })
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs('<p>改后文字</p><p>第二段</p>')
+    const patched = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), paragraphs)
+    expect(patched.bytes).toBeTruthy()
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).toContain('改后文字')
+    expect(xml).not.toContain('带图文字')
+    expect(xml).toContain('<w:drawing')
+    expect(xml).toContain('r:embed="rId1"')
+  })
+
+  it('图片数据非法或原图不存在时拒绝写回', async () => {
+    const { patchDocxImages } = await import('../docx-revision')
+    const bytes = await makeImageDocx()
+    const invalid = await patchDocxImages(bytes, {
+      imageEdits: [{ sourceIndex: 0, dataUrl: 'data:image/png;base64,AAAA' }],
+    })
+    expect(invalid.bytes).toBeNull()
+    expect(invalid.reason).toBe('image-invalid')
+
+    const missing = await patchDocxImages(bytes, { deletedImageSources: [9] })
+    expect(missing.bytes).toBeNull()
+    expect(missing.reason).toBe('image-missing')
+
+    const conflict = await patchDocxImages(bytes, {
+      deletedImageSources: [0],
+      imageEdits: [{ sourceIndex: 0, dataUrl: FIXTURE_PNG_B_URL }],
+    })
+    expect(conflict.bytes).toBeNull()
+    expect(conflict.reason).toBe('image-missing')
+  })
+
+  it('按图片真实宽高比给出默认插图尺寸', async () => {
+    const { defaultDocxImageSize } = await import('../docx-revision')
+    expect(defaultDocxImageSize(FIXTURE_PNG_A_URL)).toEqual({ widthCm: 12, heightCm: 12 })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

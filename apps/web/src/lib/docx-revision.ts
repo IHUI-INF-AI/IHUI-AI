@@ -19,6 +19,11 @@ import { escapeHtml } from '@ihui/shared/utils/escape-html'
 import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import type JSZip from 'jszip'
 import { computeHunkDiff } from './hunk-diff'
+import {
+  OFFICE_IMAGE_REL_TYPE,
+  parseOfficeImageDataUrl,
+  type ParsedOfficeImage,
+} from './office-image'
 
 export type DocxPatchReason =
   | 'not-docx'
@@ -27,6 +32,9 @@ export type DocxPatchReason =
   | 'textbox-unsupported'
   | 'layout-mismatch'
   | 'empty-document'
+  | 'image-invalid'
+  | 'image-missing'
+  | 'xml-failed'
 
 interface DocxPatchResult {
   bytes: Uint8Array | null
@@ -37,6 +45,43 @@ interface DocxPatchResult {
   insertedParagraphs?: number
   /** 删除段落数 */
   deletedParagraphs?: number
+  /** 改写、替换、删除或新增的图片操作数 */
+  changedImages?: number
+}
+
+export interface DocxEditableImage {
+  /** 在 document.xml 全部 `<w:drawing>` 中的顺序号。 */
+  readonly sourceIndex: number
+  readonly name: string
+  /** data URL（PNG / JPEG / GIF）。 */
+  readonly src: string
+  readonly widthCm: number
+  readonly heightCm: number
+}
+
+export interface DocxImageEdit {
+  readonly sourceIndex: number
+  readonly dataUrl: string
+}
+
+export interface DocxImageSizeEdit {
+  readonly sourceIndex: number
+  readonly widthCm: number
+  readonly heightCm: number
+}
+
+export interface DocxNewImage {
+  readonly name?: string
+  readonly dataUrl: string
+  readonly widthCm?: number
+  readonly heightCm?: number
+}
+
+export interface DocxImagePatch {
+  readonly imageEdits?: readonly DocxImageEdit[]
+  readonly imageSizeEdits?: readonly DocxImageSizeEdit[]
+  readonly deletedImageSources?: readonly number[]
+  readonly addedImages?: readonly DocxNewImage[]
 }
 
 interface ParagraphNode {
@@ -143,6 +188,528 @@ async function loadDocumentXml(
     return { zip, xml }
   } catch {
     return { reason: 'zip-failed' }
+  }
+}
+
+const DOCX_DRAWING_RE_SOURCE = '<w:drawing(?:\\s[^>]*)?>[\\s\\S]*?<\\/w:drawing>'
+const DOCX_EMU_PER_CM = 360000
+
+interface DocxDrawingMatch {
+  readonly sourceIndex: number
+  readonly start: number
+  readonly end: number
+  readonly xml: string
+}
+
+function docxDrawingMatches(xml: string): DocxDrawingMatch[] {
+  return Array.from(xml.matchAll(new RegExp(DOCX_DRAWING_RE_SOURCE, 'g'))).map((match, index) => ({
+    sourceIndex: index,
+    start: match.index ?? 0,
+    end: (match.index ?? 0) + match[0].length,
+    xml: match[0],
+  }))
+}
+
+function xmlAttr(tag: string, name: string): string | undefined {
+  const match = new RegExp(`\\b${name}="([^"]*)"`).exec(tag)
+  return match?.[1] !== undefined ? decodeHtmlEntities(match[1]) : undefined
+}
+
+function docxMediaInfo(path: string): { readonly mime: string } | null {
+  const ext = path.toLowerCase().split('.').pop() ?? ''
+  if (ext === 'png') return { mime: 'image/png' }
+  if (ext === 'jpg' || ext === 'jpeg') return { mime: 'image/jpeg' }
+  if (ext === 'gif') return { mime: 'image/gif' }
+  return null
+}
+
+function normalizeDocxMediaTarget(target: string): string {
+  const cleaned = target.replace(/\\/g, '/').trim()
+  if (cleaned.startsWith('/')) return cleaned.replace(/^\/+/, '')
+  const parts = ['word']
+  for (const segment of cleaned.split('/')) {
+    if (!segment || segment === '.') continue
+    if (segment === '..') parts.pop()
+    else parts.push(segment)
+  }
+  return parts.join('/')
+}
+
+async function readDocxImageRelationships(zip: JSZip): Promise<Map<string, string>> {
+  const relsEntry = zip.file('word/_rels/document.xml.rels')
+  const result = new Map<string, string>()
+  if (!relsEntry) return result
+  let relsXml = ''
+  try {
+    relsXml = await relsEntry.async('string')
+  } catch {
+    return result
+  }
+  for (const match of relsXml.matchAll(/<Relationship\b[^>]*>/g)) {
+    const tag = match[0]
+    const type = xmlAttr(tag, 'Type') ?? ''
+    if (!type.endsWith('/image')) continue
+    const id = xmlAttr(tag, 'Id')
+    const target = xmlAttr(tag, 'Target')
+    if (id && target) result.set(id, normalizeDocxMediaTarget(target))
+  }
+  return result
+}
+
+async function extractDocxImages(zip: JSZip, xml: string): Promise<DocxEditableImage[]> {
+  const relationships = await readDocxImageRelationships(zip)
+  const images: DocxEditableImage[] = []
+  for (const drawing of docxDrawingMatches(xml)) {
+    const blipTag = /<a:blip\b[^>]*>/.exec(drawing.xml)?.[0]
+    const rid = blipTag ? xmlAttr(blipTag, 'r:embed') : undefined
+    if (!rid) continue
+    const path = relationships.get(rid)
+    if (!path) continue
+    const media = docxMediaInfo(path)
+    if (!media) continue
+    const entry = zip.file(path)
+    if (!entry) continue
+    let base64 = ''
+    try {
+      base64 = await entry.async('base64')
+    } catch {
+      continue
+    }
+    if (!base64) continue
+    const docPrTag = /<wp:docPr\b[^>]*>/.exec(drawing.xml)?.[0]
+    const name =
+      (docPrTag ? xmlAttr(docPrTag, 'name') : undefined) || `图片 ${images.length + 1}`
+    const extentTag =
+      /<wp:extent\b[^>]*>/.exec(drawing.xml)?.[0] ??
+      /<a:ext\b[^>]*>/.exec(drawing.xml)?.[0]
+    const cx = Number(extentTag ? xmlAttr(extentTag, 'cx') : NaN)
+    const cy = Number(extentTag ? xmlAttr(extentTag, 'cy') : NaN)
+    const widthCm = Number.isFinite(cx) && cx > 0 ? Math.round((cx / DOCX_EMU_PER_CM) * 100) / 100 : 10
+    const heightCm =
+      Number.isFinite(cy) && cy > 0 ? Math.round((cy / DOCX_EMU_PER_CM) * 100) / 100 : 7.5
+    images.push({
+      sourceIndex: drawing.sourceIndex,
+      name,
+      src: `data:${media.mime};base64,${base64}`,
+      widthCm,
+      heightCm,
+    })
+  }
+  return images
+}
+
+function clampDocxImageCm(value: number): number | null {
+  if (!Number.isFinite(value)) return null
+  const clamped = Math.min(100, Math.max(0.2, value))
+  return Math.round(clamped * 100) / 100
+}
+
+/** 按图片真实宽高比给出 Word 插图默认尺寸（宽 12cm，过高时按 18cm 等比缩放）。 */
+export function defaultDocxImageSize(dataUrl: string): {
+  readonly widthCm: number
+  readonly heightCm: number
+} {
+  const parsed = parseOfficeImageDataUrl(dataUrl)
+  const aspect = parsed && parsed.height > 0 ? parsed.width / parsed.height : 1
+  let widthCm = 12
+  let heightCm = widthCm / aspect
+  if (heightCm > 18) {
+    heightCm = 18
+    widthCm = heightCm * aspect
+  }
+  return {
+    widthCm: clampDocxImageCm(widthCm) ?? 12,
+    heightCm: clampDocxImageCm(heightCm) ?? 9,
+  }
+}
+
+function nextDocxMediaNumber(zip: JSZip): number {
+  let max = 0
+  zip.forEach((path) => {
+    const match = /^word\/media\/image(\d+)\./i.exec(path)
+    if (match?.[1]) max = Math.max(max, Number(match[1]))
+  })
+  return max + 1
+}
+
+function storeDocxImageAsset(
+  zip: JSZip,
+  state: { nextMediaNumber: number; defaults: Map<string, string> },
+  image: ParsedOfficeImage,
+): string {
+  let path = ''
+  do {
+    path = `word/media/image${state.nextMediaNumber++}.${image.ext}`
+  } while (zip.file(path))
+  zip.file(path, image.bytes)
+  state.defaults.set(image.ext, image.mime)
+  return path
+}
+
+function addDocxImageRelationship(
+  raw: string | undefined,
+  mediaPath: string,
+): { readonly xml: string; readonly rid: string } | null {
+  const source =
+    raw ??
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
+  const usedIds = new Set<string>()
+  let max = 0
+  for (const match of source.matchAll(/<Relationship\b[^>]*>/g)) {
+    const id = xmlAttr(match[0], 'Id') ?? ''
+    if (id) usedIds.add(id)
+    const numeric = /^rId(\d+)$/.exec(id)
+    if (numeric?.[1]) max = Math.max(max, Number(numeric[1]))
+  }
+  let next = max + 1
+  while (usedIds.has(`rId${next}`)) next += 1
+  const rid = `rId${next}`
+  const closeIndex = source.lastIndexOf('</Relationships>')
+  if (closeIndex < 0) return null
+  const target = mediaPath.startsWith('word/') ? mediaPath.slice(5) : mediaPath
+  const relationship = `<Relationship Id="${rid}" Type="${OFFICE_IMAGE_REL_TYPE}" Target="${escapeXmlAttr(target)}"/>`
+  return {
+    xml: `${source.slice(0, closeIndex)}${relationship}${source.slice(closeIndex)}`,
+    rid,
+  }
+}
+
+async function applyDocxImageContentTypes(
+  zip: JSZip,
+  defaults: ReadonlyMap<string, string>,
+): Promise<boolean> {
+  if (defaults.size === 0) return true
+  const entry = zip.file('[Content_Types].xml')
+  if (!entry) return false
+  let xml = ''
+  try {
+    xml = await entry.async('string')
+  } catch {
+    return false
+  }
+  let changed = false
+  for (const [ext, mime] of defaults) {
+    const existing = new RegExp(`<Default\\b[^>]*\\bExtension="${ext}"`, 'i').test(xml)
+    if (existing) continue
+    const tag = `<Default Extension="${ext}" ContentType="${mime}"/>`
+    const overrideIndex = xml.search(/<Override\b/)
+    const closeIndex = xml.lastIndexOf('</Types>')
+    const insertAt = overrideIndex >= 0 ? overrideIndex : closeIndex
+    if (insertAt < 0) return false
+    xml = `${xml.slice(0, insertAt)}${tag}${xml.slice(insertAt)}`
+    changed = true
+  }
+  if (changed) zip.file('[Content_Types].xml', xml)
+  return true
+}
+
+function insertTagAttribute(tag: string, name: string, value: string): string {
+  if (tag.endsWith('/>')) return `${tag.slice(0, -2)} ${name}="${value}"/>`
+  return `${tag.slice(0, -1)} ${name}="${value}">`
+}
+
+function setCxCyAttributes(tag: string, cx: number, cy: number): string {
+  let next = tag
+  next = /\bcx="[^"]*"/.test(next)
+    ? next.replace(/\bcx="[^"]*"/, `cx="${cx}"`)
+    : insertTagAttribute(next, 'cx', String(cx))
+  next = /\bcy="[^"]*"/.test(next)
+    ? next.replace(/\bcy="[^"]*"/, `cy="${cy}"`)
+    : insertTagAttribute(next, 'cy', String(cy))
+  return next
+}
+
+function applyDocxImageSizeToDrawing(
+  drawingXml: string,
+  size: { readonly widthCm: number; readonly heightCm: number },
+): string {
+  const cx = Math.max(1, Math.round(size.widthCm * DOCX_EMU_PER_CM))
+  const cy = Math.max(1, Math.round(size.heightCm * DOCX_EMU_PER_CM))
+  return drawingXml
+    .replace(/<wp:extent\b[^>]*>/g, (tag) => setCxCyAttributes(tag, cx, cy))
+    .replace(/<a:ext\b[^>]*>/g, (tag) => setCxCyAttributes(tag, cx, cy))
+}
+
+function replaceDocxBlipEmbed(drawingXml: string, rid: string): string | null {
+  const blipRe = /<a:blip\b[^>]*>/
+  const blipTag = blipRe.exec(drawingXml)?.[0]
+  if (!blipTag) return null
+  const nextTag = /\br:embed="[^"]*"/.test(blipTag)
+    ? blipTag.replace(/\br:embed="[^"]*"/, `r:embed="${rid}"`)
+    : insertTagAttribute(blipTag, 'r:embed', rid)
+  return drawingXml.replace(blipRe, nextTag)
+}
+
+function findEnclosingRunStart(xml: string, start: number): number {
+  let index = xml.lastIndexOf('<w:r', start)
+  while (index >= 0) {
+    const next = xml[index + 4]
+    if (next === '>' || next === ' ' || next === '\t' || next === '\n' || next === '\r') {
+      return index
+    }
+    index = xml.lastIndexOf('<w:r', index - 1)
+  }
+  return -1
+}
+
+function docxDrawingRemovalRange(
+  xml: string,
+  start: number,
+  end: number,
+): { readonly start: number; readonly end: number } {
+  const runStart = findEnclosingRunStart(xml, start)
+  if (runStart >= 0) {
+    const openEnd = xml.indexOf('>', runStart)
+    const runClose = xml.indexOf('</w:r>', end)
+    if (openEnd >= 0 && openEnd < start && runClose >= 0) {
+      const runEnd = runClose + '</w:r>'.length
+      const rest = xml
+        .slice(runStart, runEnd)
+        .replace(/^<w:r(?:\s+[^>]*)?>/, '')
+        .replace(/<\/w:r>$/, '')
+        .replace(/<w:rPr>[\s\S]*?<\/w:rPr>|<w:rPr\/>/g, '')
+        .replace(new RegExp(DOCX_DRAWING_RE_SOURCE, 'g'), '')
+        .trim()
+      if (rest === '') return { start: runStart, end: runEnd }
+    }
+  }
+  return { start, end }
+}
+
+function docxDrawingIdentity(xml: string): {
+  readonly maxId: number
+  readonly names: Set<string>
+} {
+  let maxId = 0
+  const names = new Set<string>()
+  for (const match of xml.matchAll(/<(?:wp:docPr|pic:cNvPr)\b[^>]*>/g)) {
+    const tag = match[0]
+    const id = Number.parseInt(xmlAttr(tag, 'id') ?? '', 10)
+    if (Number.isFinite(id)) maxId = Math.max(maxId, id)
+    const name = xmlAttr(tag, 'name')
+    if (name) names.add(name)
+  }
+  return { maxId, names }
+}
+
+function nextDocxImageName(names: ReadonlySet<string>): string {
+  let ordinal = 1
+  while (names.has(`图片 ${ordinal}`)) ordinal += 1
+  return `图片 ${ordinal}`
+}
+
+function buildDocxImageParagraphXml(
+  rid: string,
+  docPrId: number,
+  name: string,
+  size: { readonly widthCm: number; readonly heightCm: number },
+): string {
+  const cx = Math.max(1, Math.round(size.widthCm * DOCX_EMU_PER_CM))
+  const cy = Math.max(1, Math.round(size.heightCm * DOCX_EMU_PER_CM))
+  const safeName = escapeXmlAttr(name)
+  return (
+    `<w:p><w:r><w:drawing>` +
+    `<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0">` +
+    `<wp:extent cx="${cx}" cy="${cy}"/>` +
+    `<wp:effectExtent l="0" t="0" r="0" b="0"/>` +
+    `<wp:docPr id="${docPrId}" name="${safeName}"/>` +
+    `<wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>` +
+    `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
+    `<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+    `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+    `<pic:nvPicPr><pic:cNvPr id="${docPrId}" name="${safeName}"/><pic:cNvPicPr/></pic:nvPicPr>` +
+    `<pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+    `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
+    `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`
+  )
+}
+
+/** 仅改写 Word 文档中的图片（替换、尺寸、删除、插入），段落文字原样保留。 */
+export async function patchDocxImages(
+  data: Uint8Array,
+  patch: DocxImagePatch,
+): Promise<DocxPatchResult> {
+  const loaded = await loadDocumentXml(data)
+  if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
+  return applyDocxImagePatch(loaded.zip, loaded.xml, patch, data)
+}
+
+async function applyDocxImagePatch(
+  zip: JSZip,
+  xml: string,
+  patch: DocxImagePatch,
+  originalData: Uint8Array,
+): Promise<DocxPatchResult> {
+  const rawEdits = patch.imageEdits ?? []
+  const rawSizes = patch.imageSizeEdits ?? []
+  const deleted = new Set(patch.deletedImageSources ?? [])
+  const rawAdds = patch.addedImages ?? []
+  const opCount = rawEdits.length + rawSizes.length + deleted.size + rawAdds.length
+  if (opCount === 0) {
+    return {
+      bytes: originalData,
+      changedImages: 0,
+      replacedParagraphs: 0,
+      insertedParagraphs: 0,
+      deletedParagraphs: 0,
+    }
+  }
+
+  const drawings = docxDrawingMatches(xml)
+  const hasPicture = (sourceIndex: number): boolean => {
+    const drawing = drawings[sourceIndex]
+    if (!drawing) return false
+    const blipTag = /<a:blip\b[^>]*>/.exec(drawing.xml)?.[0]
+    return !!blipTag && !!xmlAttr(blipTag, 'r:embed')
+  }
+  for (const sourceIndex of deleted) {
+    if (!Number.isInteger(sourceIndex) || !hasPicture(sourceIndex)) {
+      return { bytes: null, reason: 'image-missing' }
+    }
+  }
+  for (const edit of rawEdits) {
+    if (!Number.isInteger(edit.sourceIndex) || !hasPicture(edit.sourceIndex)) {
+      return { bytes: null, reason: 'image-missing' }
+    }
+    if (deleted.has(edit.sourceIndex)) return { bytes: null, reason: 'image-missing' }
+  }
+  for (const edit of rawSizes) {
+    if (!Number.isInteger(edit.sourceIndex) || !hasPicture(edit.sourceIndex)) {
+      return { bytes: null, reason: 'image-missing' }
+    }
+    if (deleted.has(edit.sourceIndex)) return { bytes: null, reason: 'image-missing' }
+  }
+
+  const parsedEdits = new Map<number, ParsedOfficeImage>()
+  for (const edit of rawEdits) {
+    const parsed = parseOfficeImageDataUrl(edit.dataUrl)
+    if (!parsed) return { bytes: null, reason: 'image-invalid' }
+    parsedEdits.set(edit.sourceIndex, parsed)
+  }
+  const sizeEdits = new Map<number, { readonly widthCm: number; readonly heightCm: number }>()
+  for (const edit of rawSizes) {
+    const widthCm = clampDocxImageCm(edit.widthCm)
+    const heightCm = clampDocxImageCm(edit.heightCm)
+    if (widthCm === null || heightCm === null) return { bytes: null, reason: 'image-invalid' }
+    sizeEdits.set(edit.sourceIndex, { widthCm, heightCm })
+  }
+  const parsedAdds: Array<{
+    readonly parsed: ParsedOfficeImage
+    readonly name?: string
+    readonly size: { readonly widthCm: number; readonly heightCm: number }
+  }> = []
+  for (const item of rawAdds) {
+    const parsed = parseOfficeImageDataUrl(item.dataUrl)
+    if (!parsed) return { bytes: null, reason: 'image-invalid' }
+    const fallback = defaultDocxImageSize(item.dataUrl)
+    const widthCm = clampDocxImageCm(item.widthCm ?? fallback.widthCm)
+    const heightCm = clampDocxImageCm(item.heightCm ?? fallback.heightCm)
+    if (widthCm === null || heightCm === null) return { bytes: null, reason: 'image-invalid' }
+    parsedAdds.push({ parsed, name: item.name, size: { widthCm, heightCm } })
+  }
+
+  let relsXml: string | undefined
+  try {
+    relsXml = await zip.file('word/_rels/document.xml.rels')?.async('string')
+  } catch {
+    relsXml = undefined
+  }
+  let relsChanged = false
+  const state = { nextMediaNumber: nextDocxMediaNumber(zip), defaults: new Map<string, string>() }
+  const storeAndRelate = (parsed: ParsedOfficeImage): string | null => {
+    const mediaPath = storeDocxImageAsset(zip, state, parsed)
+    const relation = addDocxImageRelationship(relsXml, mediaPath)
+    if (!relation) return null
+    relsXml = relation.xml
+    relsChanged = true
+    return relation.rid
+  }
+
+  const editRids = new Map<number, string>()
+  for (const [sourceIndex, parsed] of parsedEdits) {
+    const rid = storeAndRelate(parsed)
+    if (!rid) return { bytes: null, reason: 'xml-failed' }
+    editRids.set(sourceIndex, rid)
+  }
+  const addedPrepared: Array<{
+    readonly rid: string
+    readonly name?: string
+    readonly size: { readonly widthCm: number; readonly heightCm: number }
+  }> = []
+  for (const item of parsedAdds) {
+    const rid = storeAndRelate(item.parsed)
+    if (!rid) return { bytes: null, reason: 'xml-failed' }
+    addedPrepared.push({ rid, name: item.name, size: item.size })
+  }
+
+  interface SpanEdit {
+    readonly start: number
+    readonly end: number
+    readonly replacement: string
+  }
+  const spanEdits: SpanEdit[] = []
+  for (const drawing of drawings) {
+    if (deleted.has(drawing.sourceIndex)) {
+      const range = docxDrawingRemovalRange(xml, drawing.start, drawing.end)
+      spanEdits.push({ ...range, replacement: '' })
+      continue
+    }
+    const rid = editRids.get(drawing.sourceIndex)
+    const size = sizeEdits.get(drawing.sourceIndex)
+    if (!rid && !size) continue
+    let next = drawing.xml
+    if (rid) {
+      const replaced = replaceDocxBlipEmbed(next, rid)
+      if (!replaced) return { bytes: null, reason: 'xml-failed' }
+      next = replaced
+    }
+    if (size) next = applyDocxImageSizeToDrawing(next, size)
+    spanEdits.push({ start: drawing.start, end: drawing.end, replacement: next })
+  }
+  spanEdits.sort((a, b) => b.start - a.start)
+  let nextXml = xml
+  for (const span of spanEdits) {
+    nextXml = `${nextXml.slice(0, span.start)}${span.replacement}${nextXml.slice(span.end)}`
+  }
+
+  if (addedPrepared.length > 0) {
+    const bodyClose = nextXml.lastIndexOf('</w:body>')
+    if (bodyClose < 0) return { bytes: null, reason: 'xml-failed' }
+    const sectPr = nextXml.lastIndexOf('<w:sectPr', bodyClose)
+    const insertAt = sectPr >= 0 ? sectPr : bodyClose
+    const identity = docxDrawingIdentity(nextXml)
+    let nextId = identity.maxId
+    const names = new Set(identity.names)
+    const paragraphsXml = addedPrepared
+      .map((item) => {
+        nextId += 1
+        const requested = item.name?.trim()
+        const name = requested && !names.has(requested) ? requested : nextDocxImageName(names)
+        names.add(name)
+        return buildDocxImageParagraphXml(item.rid, nextId, name, item.size)
+      })
+      .join('')
+    nextXml = `${nextXml.slice(0, insertAt)}${paragraphsXml}${nextXml.slice(insertAt)}`
+  }
+
+  try {
+    zip.file('word/document.xml', nextXml)
+    if (relsChanged && relsXml !== undefined) {
+      zip.file('word/_rels/document.xml.rels', relsXml)
+    }
+    if (!(await applyDocxImageContentTypes(zip, state.defaults))) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return {
+      bytes,
+      changedImages: opCount,
+      replacedParagraphs: 0,
+      insertedParagraphs: 0,
+      deletedParagraphs: 0,
+    }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
   }
 }
 
@@ -509,16 +1076,21 @@ function runHtml(runXml: string): string {
 export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   readonly html: string
   readonly paragraphs: string[]
+  readonly images: readonly DocxEditableImage[]
   readonly reason?: DocxPatchReason
 }> {
   const loaded = await loadDocumentXml(data)
-  if ('reason' in loaded) return { html: '', paragraphs: [], reason: loaded.reason }
-  const { xml } = loaded
+  if ('reason' in loaded) return { html: '', paragraphs: [], images: [], reason: loaded.reason }
+  const { zip, xml } = loaded
   if (xml.includes('<w:txbxContent')) {
-    return { html: '', paragraphs: [], reason: 'textbox-unsupported' }
+    return { html: '', paragraphs: [], images: [], reason: 'textbox-unsupported' }
   }
   const nodes = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
-  if (nodes.length === 0) return { html: '', paragraphs: [], reason: 'empty-document' }
+  const images = await extractDocxImages(zip, xml)
+  if (nodes.length === 0) {
+    if (images.length > 0) return { html: '', paragraphs: [], images }
+    return { html: '', paragraphs: [], images, reason: 'empty-document' }
+  }
 
   const paragraphs = nodes.map((node) => node.text)
   const html = nodes
@@ -566,7 +1138,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
       return `<${tag}${style}>${inner}</${tag}>`
     })
     .join('')
-  return { html, paragraphs }
+  return { html, paragraphs, images }
 }
 
 function styleMarkValue(el: Element, style: CSSStyleDeclaration): boolean | undefined {
@@ -934,7 +1506,10 @@ function buildRichParagraphXml(templateXml: string, paragraph: DocxEditorParagra
     .join('')
 
   const open = /^<w:p(?:\s+[^>]*)?>/.exec(templateXml)?.[0] ?? '<w:p>'
-  return `${open}${pPr}${runXml}</w:p>`
+  const preservedDrawings = (templateXml.match(new RegExp(DOCX_DRAWING_RE_SOURCE, 'g')) ?? [])
+    .map((drawing) => `<w:r>${drawing}</w:r>`)
+    .join('')
+  return `${open}${pPr}${runXml}${preservedDrawings}</w:p>`
 }
 
 /** 用编辑器里的富文本段落写回原 docx（保留原段落样式与结构，只改被编辑的段落）。 */
@@ -942,19 +1517,42 @@ export async function patchDocxRichParagraphs(
   data: Uint8Array,
   originalText: string,
   paragraphs: readonly DocxEditorParagraph[],
+  imagePatch?: DocxImagePatch,
 ): Promise<DocxPatchResult> {
+  let working = data
+  let changedImages = 0
+  if (imagePatch) {
+    const imageResult = await patchDocxImages(data, imagePatch)
+    if (!imageResult.bytes) return imageResult
+    working = imageResult.bytes
+    changedImages = imageResult.changedImages ?? 0
+  }
   const nonEmpty = paragraphs.filter((paragraph) => paragraph.text.trim().length > 0)
+  if (nonEmptyLines(originalText).length === 0) {
+    if (changedImages > 0) {
+      return {
+        bytes: working,
+        changedImages,
+        replacedParagraphs: 0,
+        insertedParagraphs: 0,
+        deletedParagraphs: 0,
+      }
+    }
+    return { bytes: null, reason: 'empty-document' }
+  }
   const seed = await extractDocxEditorSeed(data)
   const baseline = seed.reason
     ? []
     : parseEditorHtmlToParagraphs(seed.html).filter((p) => p.text.trim().length > 0)
-  return patchDocxParagraphItems(data, originalText, nonEmpty, buildRichParagraphXml, {
+  const result = await patchDocxParagraphItems(working, originalText, nonEmpty, buildRichParagraphXml, {
     rebuildEqual: (oldIndex, item) => {
       const before = baseline[oldIndex]
       if (!before) return false
       return JSON.stringify(before) !== JSON.stringify(item)
     },
   })
+  if (!result.bytes) return result
+  return { ...result, changedImages }
 }
 
 /** 该段落是否属于某个 hunk 的删除区间。 */

@@ -1176,6 +1176,10 @@ function errorSummary(breakdown: LiveConnectivityBreakdown): string {
 
 function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['series'] }) {
   const maxCalls = Math.max(1, ...series.map((p) => p.calls))
+  const peakBucket = series.reduce(
+    (best, p) => (p.calls > best.calls ? p : best),
+    series[0] ?? { bucket: '—', calls: 0, errors: 0, errorRate: null },
+  )
   const lastActiveIndex = series.reduce((last, p, idx) => (p.calls > 0 ? idx : last), -1)
   const tickIdx = new Set<number>()
   if (series.length > 0) {
@@ -1196,7 +1200,10 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
         <span className="inline-flex items-center gap-1">
           <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" /> 失败调用
         </span>
-        <span className="ml-auto">悬停柱子可看单桶调用与失败次数</span>
+        <span className="ml-auto">
+          峰值 <span className="font-medium tabular-nums text-foreground">{peakBucket.calls}</span>{' '}
+          次{peakBucket.bucket !== '—' ? ` · ${peakBucket.bucket}` : ''} · 悬停柱子看单桶明细
+        </span>
       </div>
       <div className="flex h-32 items-stretch gap-2">
         <div className="flex w-full flex-col">
@@ -1394,6 +1401,49 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
   )
 }
 
+/** 近 30 分钟每分钟 Token 轨迹：卡片内常驻微柱条 + 扫描光带，无调用时保留监听基线。 */
+function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realtimeSeries'] }) {
+  const maxTokens = Math.max(1, ...series.map((p) => p.tokens))
+  const totalTokens = series.reduce((sum, p) => sum + p.tokens, 0)
+  return (
+    <div
+      role="img"
+      aria-label={`近 30 分钟每分钟 Token 吞吐轨迹，合计 ${fmtTokenCount(totalTokens)} Token`}
+      title="近 30 分钟每分钟 Token 吞吐轨迹 · 每 5 秒随数据刷新"
+      className="relative mt-2 h-2.5 overflow-hidden rounded-sm"
+    >
+      <div className="flex h-full items-end gap-[2px]">
+        {series.length > 0 ? (
+          series.map((p) => {
+            const height =
+              p.tokens > 0 ? Math.max(18, Math.round((p.tokens / maxTokens) * 100)) : 10
+            return (
+              <span
+                key={p.bucket}
+                className={cn(
+                  'min-w-0 flex-1 rounded-t-[1px] transition-[height] duration-500',
+                  p.errors > 0
+                    ? 'bg-gradient-to-t from-destructive/35 to-destructive/75'
+                    : p.tokens > 0
+                      ? 'bg-gradient-to-t from-info/30 to-info/80'
+                      : 'bg-info/20',
+                )}
+                style={{ height: `${height}%` }}
+              />
+            )
+          })
+        ) : (
+          <span className="h-[10%] w-full rounded-sm bg-info/20" />
+        )}
+      </div>
+      <span
+        aria-hidden="true"
+        className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/30 to-transparent [animation-duration:4.4s]"
+      />
+    </div>
+  )
+}
+
 export function ConnectivityAnalysisPanel({
   connectivity,
 }: {
@@ -1435,6 +1485,18 @@ export function ConnectivityAnalysisPanel({
         : successRate >= 0.8
           ? 'text-warning-text'
           : 'text-danger-text'
+  const successRailTone =
+    successRate === null
+      ? 'bg-muted-foreground/25'
+      : successRate >= 0.95
+        ? 'bg-success/70'
+        : successRate >= 0.8
+          ? 'bg-warning/70'
+          : 'bg-destructive/70'
+  const last1hErrorWidth = Math.max(
+    0,
+    Math.min(100, Math.round((s.last1h.errorRate ?? 0) * 1000) / 10),
+  )
   const errorTone =
     (s.errorRate ?? 0) > 0.1
       ? 'text-danger-text'
@@ -1447,6 +1509,12 @@ export function ConnectivityAnalysisPanel({
       : (s.last1h.errorRate ?? 0) > 0.02
         ? 'text-warning-text'
         : 'text-foreground'
+  const last1hRailTone =
+    last1hTone === 'text-danger-text'
+      ? 'bg-destructive/70'
+      : last1hTone === 'text-warning-text'
+        ? 'bg-warning/70'
+        : 'bg-info/55'
   const realtimeActive = s.realtime5m.calls > 0 || s.realtime5m.tokens > 0
   return (
     <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
@@ -1540,6 +1608,29 @@ export function ConnectivityAnalysisPanel({
             <InlineStat label="95% 延迟" value={fmtLatency(s.p95LatencyMs)} />
             <InlineStat label="首字延迟 95%" value={fmtLatency(s.ttftP95Ms)} />
           </div>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-muted/50"
+          >
+            <span
+              className={cn(
+                'relative block h-full rounded-r-full transition-[width] duration-700',
+                successRailTone,
+              )}
+              style={{
+                width: `${Math.max(0, Math.min(100, (successRate ?? 0) * 100))}%`,
+              }}
+            >
+              {successRate !== null ? (
+                <span
+                  className={cn(
+                    'quant-live-blip absolute right-0 top-1/2 h-1 w-1 -translate-y-1/2 translate-x-1/2 rounded-full',
+                    successRailTone,
+                  )}
+                />
+              ) : null}
+            </span>
+          </span>
         </div>
         <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <span
@@ -1588,6 +1679,7 @@ export function ConnectivityAnalysisPanel({
               <span className="text-size-badge text-muted-foreground">近 5 分钟无调用</span>
             ) : null}
           </div>
+          <RealtimePulseStrip series={connectivity.realtimeSeries ?? []} />
         </div>
         <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <div className="flex items-center justify-between gap-2">
@@ -1676,6 +1768,27 @@ export function ConnectivityAnalysisPanel({
             />
             <InlineStat label="最近探测" value={fmtTime(s.testSummary.lastTestedAt)} tone="muted" />
           </div>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-muted/50"
+          >
+            <span
+              className={cn(
+                'relative block h-full rounded-r-full transition-[width] duration-700',
+                last1hRailTone,
+              )}
+              style={{ width: `${last1hErrorWidth}%` }}
+            >
+              {s.last1h.errorRate !== null && last1hErrorWidth > 0 ? (
+                <span
+                  className={cn(
+                    'quant-live-blip absolute right-0 top-1/2 h-1 w-1 -translate-y-1/2 translate-x-1/2 rounded-full',
+                    last1hRailTone,
+                  )}
+                />
+              ) : null}
+            </span>
+          </span>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-b border-line-container px-3 py-1.5 text-size-badge">
@@ -1997,7 +2110,7 @@ export function ConnectivityAnalysisPanel({
                             </td>
                           </tr>
                           {expanded ? (
-                            <tr className="border-t border-line-container/40 bg-muted/15">
+                            <tr className="quant-live-log-in border-t border-line-container/40 bg-muted/15">
                               <td colSpan={6} className="px-3 py-2">
                                 <div className="grid gap-x-4 gap-y-1 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
                                   <InlineStat label="调用占比" value={fmtPct(r.callShare)} />
@@ -2013,10 +2126,37 @@ export function ConnectivityAnalysisPanel({
                                     label="最近 5 分钟"
                                     value={`${fmtTokenCount(r.fiveMinVolume)} Token（TPS ${fmtRate(r.tps5m)}）`}
                                   />
-                                  <InlineStat
-                                    label="错误分类"
-                                    value={errorSummary(r.errorBreakdown)}
-                                  />
+                                  <div className="min-w-0 text-size-badge">
+                                    <span className="text-muted-foreground">错误分类</span>
+                                    {r.errors > 0 ? (
+                                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                        <span
+                                          aria-hidden="true"
+                                          className="relative flex h-1.5 w-14 shrink-0 items-stretch gap-px overflow-hidden rounded-full bg-muted/60"
+                                        >
+                                          {ERROR_KIND_LABEL.filter(
+                                            ({ key }) => r.errorBreakdown[key] > 0,
+                                          ).map(({ key }) => (
+                                            <span
+                                              key={key}
+                                              className={cn('h-full', ERROR_KIND_TONE[key])}
+                                              style={{
+                                                width: `${(r.errorBreakdown[key] / Math.max(1, r.errors)) * 100}%`,
+                                              }}
+                                            />
+                                          ))}
+                                          <span className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-foreground/25 to-transparent [animation-duration:4.8s]" />
+                                        </span>
+                                        <span className="break-words font-medium tabular-nums text-foreground">
+                                          {errorSummary(r.errorBreakdown)}
+                                        </span>
+                                      </div>
+                                    ) : (
+                                      <div className="mt-0.5 font-medium text-muted-foreground">
+                                        无错误
+                                      </div>
+                                    )}
+                                  </div>
                                   <InlineStat label="最近调用" value={fmtTime(r.lastCallAt)} />
                                   <span className="col-span-full text-size-badge">
                                     <span className="text-muted-foreground">最近错误：</span>

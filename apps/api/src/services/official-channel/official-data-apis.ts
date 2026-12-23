@@ -506,6 +506,31 @@ export const OFFICIAL_DATA_APIS: readonly OfficialDataApiDef[] = [
     params: [],
     staticPayload: {},
   },
+  {
+    key: 'tax.tax-profiles',
+    channel: 'tax',
+    title: '税局税种核定信息',
+    description: '当前登录企业的税种核定与征收项目认定明细，由服务端复用税局号池直接获取',
+    method: 'POST',
+    path: '/xxbg/api/ztxxbg/ysbsfzxxbg/v1/initView',
+    readOnly: true,
+    params: [],
+    staticPayload: {},
+  },
+  {
+    key: 'tax.filing-history',
+    channel: 'tax',
+    title: '税局申报历史',
+    description: '按所属期范围查询当前登录企业的已申报信息，只读不代申报',
+    method: 'POST',
+    path: '/sbzx/api/ggsfsb/gzsb/v1/listSbxx',
+    readOnly: true,
+    params: [
+      { name: 'fromYmd', label: '开始日期', type: 'string', defaultDaysOffset: -365, description: '按 YYYY-MM-DD 传入，默认一年前' },
+      { name: 'toYmd', label: '结束日期', type: 'string', defaultDaysOffset: 0, description: '按 YYYY-MM-DD 传入，默认今天' },
+    ],
+    staticPayload: {},
+  },
 ]
 
 export function findOfficialDataApiDef(key: string): OfficialDataApiDef | null {

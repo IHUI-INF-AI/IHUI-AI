@@ -56,6 +56,102 @@ export async function readDocumentXml(bytes: Uint8Array): Promise<string> {
   return entry.async('string')
 }
 
+export const FIXTURE_PNG_A_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+export const FIXTURE_PNG_B_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+export const FIXTURE_PNG_A_URL = `data:image/png;base64,${FIXTURE_PNG_A_BASE64}`
+export const FIXTURE_PNG_B_URL = `data:image/png;base64,${FIXTURE_PNG_B_BASE64}`
+
+export interface ImageDocxOptions {
+  readonly paragraphs?: string[]
+  readonly imageName?: string
+  readonly imageDocPrId?: number
+  readonly widthEmu?: number
+  readonly heightEmu?: number
+  /** 把图片 run 放进首个文字段落，而不是独立成段。 */
+  readonly embedImageInParagraph?: boolean
+  readonly includeContentTypeDefault?: boolean
+}
+
+/** 生成带一张内嵌 PNG 图片的最小 docx，用于图片提取、替换、删除与尺寸写回测试。 */
+export async function makeImageDocx(options: ImageDocxOptions = {}): Promise<Uint8Array> {
+  const escape = (value: string) =>
+    value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const paragraphs = options.paragraphs ?? ['第一段', '第二段']
+  const name = options.imageName ?? '原有图片'
+  const docPrId = options.imageDocPrId ?? 1
+  const widthEmu = options.widthEmu ?? 3600000
+  const heightEmu = options.heightEmu ?? 1800000
+  const textParagraph = (text: string) =>
+    `<w:p><w:r><w:t xml:space="preserve">${escape(text)}</w:t></w:r></w:p>`
+  const imageRun =
+    `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">` +
+    `<wp:extent cx="${widthEmu}" cy="${heightEmu}"/>` +
+    `<wp:effectExtent l="0" t="0" r="0" b="0"/>` +
+    `<wp:docPr id="${docPrId}" name="${escape(name)}"/>` +
+    `<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>` +
+    `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+    `<pic:pic><pic:nvPicPr><pic:cNvPr id="${docPrId}" name="${escape(name)}"/><pic:cNvPicPr/></pic:nvPicPr>` +
+    `<pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+    `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${widthEmu}" cy="${heightEmu}"/></a:xfrm>` +
+    `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>` +
+    `</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`
+
+  const body: string[] = []
+  if (options.embedImageInParagraph) {
+    const first = paragraphs[0] ?? ''
+    body.push(
+      `<w:p><w:r><w:t xml:space="preserve">${escape(first)}</w:t></w:r>${imageRun}</w:p>`,
+    )
+    for (const text of paragraphs.slice(1)) body.push(textParagraph(text))
+  } else if (paragraphs.length > 0) {
+    body.push(textParagraph(paragraphs[0]!))
+    body.push(`<w:p>${imageRun}</w:p>`)
+    for (const text of paragraphs.slice(1)) body.push(textParagraph(text))
+  } else {
+    body.push(`<w:p>${imageRun}</w:p>`)
+  }
+
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"',
+    ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',
+    ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"',
+    ' xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"',
+    ' xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>',
+    body.join(''),
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr>',
+    '</w:body></w:document>',
+  ].join('')
+  const pngDefault = options.includeContentTypeDefault
+    ? '<Default Extension="png" ContentType="image/png"/>'
+    : ''
+  const zip = new JSZip()
+  zip.file(
+    '[Content_Types].xml',
+    '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      `<Default Extension="xml" ContentType="application/xml"/>${pngDefault}` +
+      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+      '</Types>',
+  )
+  zip.file(
+    '_rels/.rels',
+    '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+      '</Relationships>',
+  )
+  zip.file('word/document.xml', xml)
+  zip.file(
+    'word/_rels/document.xml.rels',
+    '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>' +
+      '</Relationships>',
+  )
+  zip.file('word/media/image1.png', FIXTURE_PNG_A_BASE64, { base64: true })
+  return zip.generateAsync({ type: 'uint8array' })
+}
+
 export function countParagraphs(xml: string): number {
   return (xml.match(/<w:p(?:\s|>)/g) ?? []).length
 }
