@@ -44,6 +44,8 @@ pub const VOICE_STATES: &[&str] = &[
 struct HudState {
     voice_state: String,
     volume: f32,
+    /// 当前一句实时字幕:听时是用户刚说的,想/说时是用户这句或 AI 正在答的,最多 120 字。
+    caption: String,
     /// 用户点过关闭:本段语音会话不再自动弹出,直到下一次从空闲进入活跃态。
     dismissed: bool,
 }
@@ -53,6 +55,7 @@ impl Default for HudState {
         Self {
             voice_state: "idle".to_string(),
             volume: 0.0,
+            caption: String::new(),
             dismissed: false,
         }
     }
@@ -81,6 +84,12 @@ fn clamp_volume(raw: f32) -> f32 {
     } else {
         0.0
     }
+}
+
+/// 字幕归一:折叠换行/连续空白,按字符截断到 120 字,避免长回复把 448px 胶囊撑爆或拖慢 IPC。
+fn normalize_caption(raw: &str) -> String {
+    let collapsed = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    collapsed.chars().take(120).collect()
 }
 
 /// 计算 HUD 的物理坐标/逻辑坐标:目标显示器顶部水平居中。
@@ -119,6 +128,7 @@ fn current_snapshot() -> Value {
         "ok": true,
         "voiceState": st.voice_state,
         "volume": st.volume,
+        "caption": st.caption,
         "dismissed": st.dismissed,
         "computer": crate::desktop_computer::status_json(),
         "updatedAtMs": now_ms(),
@@ -293,10 +303,12 @@ pub fn desktop_hud_voice_update(
     app: AppHandle,
     state: String,
     volume: f32,
+    caption: Option<String>,
 ) -> Result<Value, String> {
     let normalized = normalize_voice_state(&state)
         .ok_or_else(|| format!("不支持的语音状态: {state}"))?;
     let volume = clamp_volume(volume);
+    let caption = caption.map(|c| normalize_caption(&c)).unwrap_or_default();
     let (should_show, should_hide) = {
         let mut st = HUD_STATE
             .lock()
@@ -308,6 +320,7 @@ pub fn desktop_hud_voice_update(
         }
         st.voice_state = normalized.to_string();
         st.volume = volume;
+        st.caption = if normalized == "idle" { String::new() } else { caption };
         if normalized == "idle" {
             st.dismissed = false;
             (false, !computer_busy_or_paused())
@@ -333,6 +346,7 @@ pub fn desktop_hud_voice_close(app: AppHandle) -> Result<Value, String> {
             .map_err(|_| "HUD 状态锁异常".to_string())?;
         st.voice_state = "idle".to_string();
         st.volume = 0.0;
+        st.caption.clear();
         st.dismissed = false;
         !computer_busy_or_paused()
     };
@@ -397,13 +411,30 @@ pub fn spawn_demo_if_requested(app: AppHandle) {
             let mut tick: u32 = 0;
             loop {
                 let phase = (tick / 30) % 4;
-                let (state, volume) = match phase {
-                    0 => ("listening", 0.32 + 0.28 * ((tick as f32) * 0.35).sin().abs()),
-                    1 => ("thinking", 0.12),
-                    2 => ("speaking", 0.38 + 0.42 * ((tick as f32) * 0.42).sin().abs()),
-                    _ => ("listening", 0.24 + 0.2 * ((tick as f32) * 0.25).sin().abs()),
+                let (state, volume, caption) = match phase {
+                    0 => (
+                        "listening",
+                        0.32 + 0.28 * ((tick as f32) * 0.35).sin().abs(),
+                        "帮我把这个页面的摘要整理一下",
+                    ),
+                    1 => ("thinking", 0.12, "帮我把这个页面的摘要整理一下"),
+                    2 => (
+                        "speaking",
+                        0.38 + 0.42 * ((tick as f32) * 0.42).sin().abs(),
+                        "好的，我先看页面正文，再给你三条要点",
+                    ),
+                    _ => (
+                        "listening",
+                        0.24 + 0.2 * ((tick as f32) * 0.25).sin().abs(),
+                        "继续",
+                    ),
                 };
-                let _ = desktop_hud_voice_update(app.clone(), state.to_string(), volume);
+                let _ = desktop_hud_voice_update(
+                    app.clone(),
+                    state.to_string(),
+                    volume,
+                    Some(caption.to_string()),
+                );
                 tick = tick.wrapping_add(1);
                 std::thread::sleep(std::time::Duration::from_millis(80));
             }
@@ -430,6 +461,14 @@ mod tests {
         assert_eq!(clamp_volume(2.5), 1.0);
         assert_eq!(clamp_volume(f32::NAN), 0.0);
         assert!((clamp_volume(0.42) - 0.42).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn normalizes_hud_caption_whitespace_and_length() {
+        assert_eq!(normalize_caption("  你说\n  我听着  "), "你说 我听着");
+        let long = "字".repeat(200);
+        assert_eq!(normalize_caption(&long).chars().count(), 120);
+        assert_eq!(normalize_caption("   "), "");
     }
 
     #[test]

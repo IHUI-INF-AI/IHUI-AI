@@ -73,6 +73,7 @@
   function copyFor(snap, phase) {
     var computer = (snap && snap.computer) || {};
     var voice = (snap && snap.voiceState) || 'idle';
+    var caption = typeof (snap && snap.caption) === 'string' ? snap.caption.trim() : '';
     var modeText = MODE_LABELS[computer.mode] || '标准';
     var voiceActive = !!VOICE_ACTIVE[voice];
     switch (phase) {
@@ -93,11 +94,11 @@
       case 'connecting':
         return { label: '正在接通', sub: '正在把声音接上…' };
       case 'listening':
-        return { label: '我在听', sub: '直接说，说完我接着办' };
+        return { label: '我在听', sub: caption ? '你说：' + caption : '直接说，说完我接着办' };
       case 'thinking':
-        return { label: '我在想', sub: '听到了，正在组织下一步' };
+        return { label: '我在想', sub: caption ? '你说：' + caption : '听到了，正在组织下一步' };
       case 'speaking':
-        return { label: '我在回答', sub: '随时插话打断我' };
+        return { label: '我在回答', sub: caption ? '我说：' + caption : '随时插话打断我' };
       case 'error':
         return { label: '语音出了点问题', sub: '检查一下麦克风或网络' };
       default:
@@ -192,10 +193,10 @@
   if (previewMode) {
     // 仅浏览器外观调试用;真实桌面窗口走 Tauri IPC,不读这段。
     var demoPhases = [
-      { voiceState: 'listening', volume: 0.52, computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
-      { voiceState: 'speaking', volume: 0.78, computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
-      { voiceState: 'listening', volume: 0.2, computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false } },
-      { voiceState: 'listening', volume: 0.1, computer: { enabled: true, mode: 'standard', active: false, stopped: true, userTaken: false } }
+      { voiceState: 'listening', volume: 0.52, caption: '帮我把这个页面的摘要整理一下', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
+      { voiceState: 'speaking', volume: 0.78, caption: '好的，我先看页面正文，再给你三条要点', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
+      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false } },
+      { voiceState: 'listening', volume: 0.1, caption: '停', computer: { enabled: true, mode: 'standard', active: false, stopped: true, userTaken: false } }
     ];
     var demoIndex = 0;
     applySnapshot(demoPhases[0]);

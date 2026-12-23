@@ -490,14 +490,15 @@ export function useRealtimeVoice(
     [ensureCaptureCtx],
   )
 
-  // 桌面端协作条:与语音状态/实时音量同源同步,不另建第二套状态机。
+  // 桌面端协作条:与语音状态/实时音量同源同步,不另建第二套状态机;字幕取当前说话方那一句。
+  const hudCaption = state === 'speaking' ? speakingText || reply : transcript
   React.useEffect(() => {
     if (state === 'idle') {
       void closeDesktopHudVoice()
       return
     }
-    void syncDesktopHudVoice(state, volume)
-  }, [state, volume])
+    void syncDesktopHudVoice(state, volume, hudCaption)
+  }, [state, volume, hudCaption])
 
   React.useEffect(() => {
     return () => {
