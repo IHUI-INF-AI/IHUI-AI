@@ -19,6 +19,7 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { copyText } from '../lib/clipboard-copy'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /**
  * DeveloperScreen 开发者空间页(mobile-rn 端薄壳)
@@ -161,7 +162,7 @@ export default function DeveloperScreen() {
       <SharedDeveloperScreen
         t={t}
         colorScheme={resolvedTheme}
-        avatarUrl={user?.avatar ?? ''}
+        avatarUrl={resolveContentCoverUrl(user?.avatar) ?? ''}
         displayName={user?.nickname ?? user?.username ?? t('devSpace.notLoggedIn')}
         subscribed={Boolean(devData?.subscription)}
         info={info}

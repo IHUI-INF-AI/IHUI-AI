@@ -36,6 +36,7 @@ import { useRefreshOnFocus } from '../hooks'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { isWeChatInstalled, openWeChatPayment } from '../lib/wechat-pay'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -61,10 +62,14 @@ export function CartScreen() {
       if (res.success) {
         const rawList = res.data?.list ?? []
         setItems(
-          rawList.map((item: CartGoods) => ({
-            ...normalizeCartGoods(item, t('cart.product')),
-            selected: true,
-          })),
+          rawList.map((item: CartGoods) => {
+            const normalized = normalizeCartGoods(item, t('cart.product'))
+            return {
+              ...normalized,
+              coverUrl: resolveContentCoverUrl(normalized.coverUrl) ?? '',
+              selected: true,
+            }
+          }),
         )
       } else {
         setError(true)

@@ -21,6 +21,7 @@ import { formatOrderTime } from '../utils/order-time'
 import { useWechatPayment } from '../hooks/useWechatPayment'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { resolveOrderTitle } from '../utils/order-title'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -93,7 +94,7 @@ export function OrderScreen() {
           id: o.id,
           orderNo: o.orderNo,
           title: resolveOrderTitle(o),
-          image: o.image ?? undefined,
+          image: resolveContentCoverUrl(o.image),
           // payAmount 是 numeric(10,2),Drizzle 回来是**字符串**;共享屏按 `item.amount.toFixed(2)`
           // 渲染 ⇒ 只要账号下有一枚订单,首帧就抛 TypeError 整页白屏。web 侧一律 Number(...) 取值。
           // 但 `Number(null)` = 0、`Number(undefined)` = NaN:前者把"没有金额"显示成「¥0.00」

@@ -32,6 +32,7 @@ import { useI18n, t as tStatic } from '../i18n'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadius, rnRadiusFor, rnTokens } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import BottomPops from './BottomPops'
 import {
   LOGIN_POPUP_AVATAR_BOX_PX,
@@ -256,7 +257,7 @@ export function LoginPopUp({
   const showAgreementRow = onAgreeChange !== undefined
 
   // 资料包 → 展示字段(与小程序端同一 userInfo 槽位)
-  const resolvedAvatarUrl = userInfo?.avatar
+  const resolvedAvatarUrl = resolveContentCoverUrl(userInfo?.avatar)
   const resolvedNickname = userInfo?.nickname
   const resolvedRole: LoginPopUpRole =
     userInfo?.isVip === 1 ? (userInfo?.identityTypy === 1 ? 'trader' : 'vip') : 'normal'

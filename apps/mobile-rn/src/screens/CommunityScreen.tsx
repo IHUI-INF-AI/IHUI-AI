@@ -171,7 +171,7 @@ export function CommunityScreen() {
             return {
               id,
               name: row.name || '',
-              icon: row.icon || row.url || undefined,
+              icon: resolveContentCoverUrl(row.icon || row.url || undefined) || undefined,
             }
           })
           .filter((row) => row.name)

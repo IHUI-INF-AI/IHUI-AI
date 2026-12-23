@@ -5170,25 +5170,43 @@ function prewarmPublicPages() {
       if (hotKeys.length) selectedKeys.splice(hotPriorityPrefix, 0, ...hotKeys)
     } catch {}
     let cursor = 0
-    const worker = async (workerIndex) => {
-      while (cursor < selectedKeys.length && epoch === prewarmEpoch) {
-        // 访客优先但不清零进度：有人访问时暂停预热、让路，空下来再继续推进。
-        const key = selectedKeys[cursor++]
-        await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }), epoch).then((result) => {
-          if (result && result.entry) prewarmEntryFlightEncodings(result.entry)
-          return result
-        }).catch((err) => {
-          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
-        })
+    const failedKeys = []
+    const runOne = async (key) => {
+      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }), epoch).catch((err) => {
+        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
+        return null
+      })
+      if (result && result.entry) {
+        prewarmEntryFlightEncodings(result.entry)
+        return true
       }
+      return false
     }
     // 预热工人共用 PREWARM_PAGE_MAX_INFLIGHT 路上游并发闸，且真实访客出现后 600ms 内全部暂停让路。
-    await Promise.all(Array.from({ length: 4 }, (_, i) => worker(i)))
+    const worker = async () => {
+      while (cursor < selectedKeys.length && epoch === prewarmEpoch) {
+        const key = selectedKeys[cursor++]
+        if (!(await runOne(key)) && epoch === prewarmEpoch) failedKeys.push(key)
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, () => worker()))
+    // 冷启动并发预热时偶发单页上游抖动失败；失败页再补两轮，避免把手册等冷页留给首位访客现场 SSR。
+    for (let round = 0; round < 2 && failedKeys.length && epoch === prewarmEpoch; round++) {
+      const retry = failedKeys.splice(0, failedKeys.length)
+      let retryCursor = 0
+      const retryWorker = async () => {
+        while (retryCursor < retry.length && epoch === prewarmEpoch) {
+          const key = retry[retryCursor++]
+          if (!(await runOne(key)) && epoch === prewarmEpoch) failedKeys.push(key)
+        }
+      }
+      await Promise.all([retryWorker(), retryWorker()])
+    }
     if (epoch !== prewarmEpoch) {
       console.log(`${new Date().toISOString()} prewarm public superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${selectedKeys.length} keys`)
       return
     }
-    console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms`)
+    console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms fail=${failedKeys.length}`)
   })().finally(() => { if (publicPrewarmPromise === p) publicPrewarmPromise = null })
   publicPrewarmPromise = p
   return p
@@ -7198,7 +7216,14 @@ const DESKTOP_LEG_REDIRECT_MAX_ENTRIES = 96
 const desktopLegRedirectCache = new Map()
 const desktopLegRedirectInflight = new Map()
 const DESKTOP_COUNTRY_HEADERS = ['cf-ipcountry', 'x-forwarded-ip-country', 'x-ip-country', 'x-edge-country', 'ip-country']
-const DESKTOP_LEG_PREWARM_PATHS = ['/dl/desktop', '/dl/desktop?file=update']
+const DESKTOP_LEG_PREWARM_PATHS = [
+  '/dl/desktop',
+  '/dl/desktop?file=update',
+  '/dl/desktop?file=AI_0.1.84_x64-setup.exe',
+  '/dl/desktop?file=AI_0.1.84_universal.dmg',
+  '/dl/desktop?file=AI_0.1.84_amd64.AppImage',
+  '/dl/desktop?file=AI_0.1.84_amd64.deb',
+]
 
 function desktopLegRedirectKeyValue(rawUrl, geo, host, proto) {
   const qIdx = rawUrl.indexOf('?')

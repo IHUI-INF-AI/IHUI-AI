@@ -27,6 +27,7 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 
 import { useShare } from '../share/share-service'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type ShareLandingRoute = RouteProp<RootStackParamList, 'ShareLanding'>
 
@@ -34,12 +35,12 @@ type ShareLandingRoute = RouteProp<RootStackParamList, 'ShareLanding'>
 function toShareLandingContent(record: ShareContent): ShareLandingContent {
   return {
     modelName: record.modelName,
-    modelIcon: record.modelIcon,
+    modelIcon: resolveContentCoverUrl(record.modelIcon) ?? '',
     question: record.question,
     answer: record.answer ?? {},
     tokenCost: record.tokenCost,
     createdAt: record.createdAt,
-    userAvatar: record.userAvatar,
+    userAvatar: resolveContentCoverUrl(record.userAvatar) ?? null,
     userName: record.userName,
   }
 }
@@ -99,7 +100,9 @@ export function ShareLandingScreen() {
         onRetry={() => {
           void load()
         }}
-        onPreviewImage={(images, index) => setPreview({ images, index })}
+        onPreviewImage={(images, index) =>
+          setPreview({ images: images.map((u) => resolveContentCoverUrl(u) ?? u), index })
+        }
         onRegenerate={() => {
           if (agentId) navigation.navigate('AgentDetail', { id: agentId })
           else navigation.navigate('Chat', {})
@@ -107,7 +110,11 @@ export function ShareLandingScreen() {
         onShareFriend={onShareFriend}
         colorScheme={resolvedTheme}
         renderVideo={(video) => (
-          <VideoPlayer url={video.url} poster={video.cover} autoplay={false} />
+          <VideoPlayer
+            url={video.url}
+            poster={resolveContentCoverUrl(video.cover)}
+            autoplay={false}
+          />
         )}
       />
       <ImagePreviewModal
