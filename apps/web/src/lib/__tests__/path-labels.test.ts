@@ -43,12 +43,12 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     expect(resolvePathLabelSpec('/en')).toEqual({ ns: 'nav', key: 'home' })
   })
 
-  it('/en/agents 剥离后命中 nav.market(主导航把 /agents 定义为 AI应用)', () => {
-    expect(resolvePathLabelSpec('/en/agents')).toEqual({ ns: 'nav', key: 'market' })
+  it('/en/agents 剥离后命中 nav.aiApps(主导航把 /agents 定义为 AI应用)', () => {
+    expect(resolvePathLabelSpec('/en/agents')).toEqual({ ns: 'nav', key: 'aiApps' })
   })
 
-  it('/en/models 剥离后命中 nav.models(侧边栏 FLAT_NAV_ITEMS 自动注册)', () => {
-    expect(resolvePathLabelSpec('/en/models')).toEqual({ ns: 'nav', key: 'models' })
+  it('/en/models 剥离后命中 nav.aiGroupLabel(侧边栏 FLAT_NAV_ITEMS 自动注册)', () => {
+    expect(resolvePathLabelSpec('/en/models')).toEqual({ ns: 'nav', key: 'aiGroupLabel' })
   })
 
   it('/en/pricing 剥离后命中 nav.membershipPricing(与侧边栏同源)', () => {
@@ -108,11 +108,9 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     })
   })
 
-  it('/admin/ai-skills 精确命中 adminAiSkills.skillName(现有命名空间新 key)', () => {
-    expect(resolvePathLabelSpec('/admin/ai-skills')).toEqual({
-      ns: 'adminAiSkills',
-      key: 'skillName',
-    })
+  it('/admin/ai-skills 精确命中后台导航条目(文案由 dynamicLabel 覆盖为技能管理)', () => {
+    expect(resolvePathLabelSpec('/admin/ai-skills')).toEqual({ ns: 'nav', key: 'dashboard' })
+    expect(resolvePathDynamicLabel('/admin/ai-skills')).toBe('技能管理')
   })
 
   it('/download/desktop 命中 download.title(下载平台动态页)', () => {
@@ -126,9 +124,9 @@ describe('resolvePathDynamicLabel 后台标签栏错名回归', () => {
     expect(resolvePathDynamicLabel('/admin/point/rules')).toBe('积分规则')
     expect(resolvePathDynamicLabel('/admin/resources/categories')).toBe('资源分类管理')
     expect(resolvePathDynamicLabel('/admin/distribution/orders')).toBe('分销订单')
-    expect(resolvePathDynamicLabel('/admin/i18n-dashboard/compare')).toBe('语言对比')
+    expect(resolvePathDynamicLabel('/admin/i18n-dashboard/compare')).toBe('多语言对比')
     expect(resolvePathDynamicLabel('/admin/edu/class/members')).toBe('班级成员')
-    expect(resolvePathDynamicLabel('/admin/edu/learn/live')).toBe('直播学习')
+    expect(resolvePathDynamicLabel('/admin/edu/certificate')).toBe('证书管理')
     expect(resolvePathDynamicLabel('/admin/schedule/logs')).toBe('任务日志')
   })
 })
