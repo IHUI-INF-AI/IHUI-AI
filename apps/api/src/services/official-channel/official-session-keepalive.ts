@@ -43,6 +43,7 @@ import {
   bestMedicalTokenCookie,
   ensureOfficialChannelTarget,
   hashOfficialToken,
+  listOfficialSessionPayloads,
   loadLatestOfficialSessionPayload,
   medicalTokenKindOf,
   restoreLatestOfficialSession,
@@ -1016,7 +1017,8 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   const payload = await loadLatestOfficialSessionPayload('hrss')
   const targets = await findChannelTargets('hrss')
   if (targets.length === 0) {
-    if (!payload) {
+    const payloads = await listOfficialSessionPayloads('hrss')
+    if (payloads.length === 0) {
       return {
         channel: 'hrss',
         action: 'skipped',
@@ -1025,27 +1027,34 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
         durationMs: Date.now() - startedAt,
       }
     }
-    // 没有打开的人社页面时，直接由服务端按官方国密协议发认证请求，不再依赖浏览器页面保活。
-    const probed = await probeHrssServerSession(payload)
-    if (probed.ok) {
-      const updated = applyHrssSetCookies(payload, probed.setCookies)
-      const saved = await saveOfficialSessionPayload(updated)
-      return {
-        channel: 'hrss',
-        action: 'probed',
-        ok: true,
-        code: probed.code,
-        message: HRSS_KEEPALIVE_SUCCESS_MESSAGE,
-        saved: !!saved,
-        durationMs: Date.now() - startedAt,
+    // 没有打开的人社页面时，直接由服务端按官方国密协议逐个探测号池账号，
+    // 最近一次失效但其他已保存账号仍有效时自动切换并置顶，避免整渠道误判掉线。
+    let lastResult: Awaited<ReturnType<typeof probeHrssServerSession>> | null = null
+    for (const candidate of payloads) {
+      const probed = await probeHrssServerSession(candidate)
+      lastResult = probed
+      if (probed.ok) {
+        const updated = applyHrssSetCookies(candidate, probed.setCookies)
+        updated.lastRefreshedAt = new Date().toISOString()
+        const saved = await saveOfficialSessionPayload(updated)
+        return {
+          channel: 'hrss',
+          action: 'probed',
+          ok: true,
+          code: probed.code,
+          message: HRSS_KEEPALIVE_SUCCESS_MESSAGE,
+          saved: !!saved,
+          durationMs: Date.now() - startedAt,
+        }
       }
     }
+    const probed = lastResult
     return {
       channel: 'hrss',
-      action: probed.status === 'expired' ? 'expired' : 'error',
+      action: probed?.status === 'expired' ? 'expired' : 'error',
       ok: false,
-      code: probed.code,
-      message: probed.message || '人社服务端探活未通过',
+      code: probed?.code,
+      message: probed?.message || '人社服务端探活未通过',
       durationMs: Date.now() - startedAt,
     }
   }
