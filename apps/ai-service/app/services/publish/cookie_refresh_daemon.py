@@ -332,8 +332,10 @@ class CookieRefreshDaemon:
                     timezone_id="Asia/Shanghai",
                     user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
                 )
-                # 注入已有 cookies(把 dict 转 Playwright cookie 格式)
-                cookies_list = CookieRefreshDaemon._build_cookies(credentials, login_url)
+                # 注入已有 cookies(优先复用 cookie_session 的 __cookie_jar__ 完整域/路径解析)
+                cookies_list = CookieRefreshDaemon._build_playwright_cookies(
+                    platform, credentials, login_url
+                )
                 if cookies_list:
                     context.add_cookies(cookies_list)
                 page = context.new_page()
@@ -343,18 +345,83 @@ class CookieRefreshDaemon:
                     # 检查 cookie 是否仍存在(保活成功标志),并收集平台最终下发的值
                     final_cookies = context.cookies()
                     final_names = {c["name"] for c in final_cookies}
-                    final_values = {c["name"]: c["value"] for c in final_cookies}
                     target = cfg["success_cookies"][0]
-                    updated = {
-                        name: final_values[name]
-                        for name in credentials
-                        if name in final_values and final_values[name]
-                    }
+                    updated = CookieRefreshDaemon._merge_rotated_cookies(
+                        credentials, final_cookies
+                    )
                     return target in final_names, updated
                 finally:
                     context.close()
             finally:
                 browser.close()
+
+    @staticmethod
+    def _build_playwright_cookies(
+        platform: str, credentials: dict[str, Any], url: str
+    ) -> list[Any]:
+        """注入浏览器用的 cookie 列表:有 __cookie_jar__ 时走 cookie_session 单源解析,
+        保住 domain/path/httpOnly/expires/__Host- 语义;无 jar 才回落到扁平字典按 url 补域。"""
+        try:
+            from app.services.publish.cookie_session import build_cookie_list
+
+            jar_cookies = build_cookie_list(platform, credentials)
+            if jar_cookies:
+                return jar_cookies
+        except Exception as e:  # noqa: BLE001 — 解析失败回落旧路径,不阻断保活
+            logger.warning("[cookie_daemon] cookie_session 解析失败,回落扁平注入: %s", e)
+        return CookieRefreshDaemon._build_cookies(credentials, url)
+
+    @staticmethod
+    def _merge_rotated_cookies(
+        credentials: dict[str, Any], final_cookies: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """把浏览器最终持有的 cookie 合并回凭证(含 __cookie_jar__ 轮换值/过期时间)。"""
+        final_by_name: dict[str, list[dict[str, Any]]] = {}
+        for c in final_cookies:
+            name = str(c.get("name") or "")
+            value = c.get("value")
+            if name and value not in (None, ""):
+                final_by_name.setdefault(name, []).append(c)
+
+        updated: dict[str, Any] = {}
+        for name, old in credentials.items():
+            if name == "__cookie_jar__" or not isinstance(old, str) or not old:
+                continue
+            candidates = final_by_name.get(str(name))
+            if candidates:
+                updated[name] = str(candidates[0]["value"])
+
+        jar = credentials.get("__cookie_jar__")
+        if isinstance(jar, list):
+            new_jar: list[Any] = []
+            changed = False
+            for entry in jar:
+                if not isinstance(entry, dict):
+                    new_jar.append(entry)
+                    continue
+                copy = dict(entry)
+                name = str(entry.get("name") or "")
+                domain = str(entry.get("domain") or "").lstrip(".").lower()
+                candidates = final_by_name.get(name, [])
+                exact = [
+                    c for c in candidates
+                    if str(c.get("domain") or "").lstrip(".").lower() == domain
+                ]
+                matched = (exact or candidates or [None])[0]
+                if matched is not None:
+                    new_value = str(matched.get("value") or "")
+                    if new_value and copy.get("value") != new_value:
+                        copy["value"] = new_value
+                        changed = True
+                    expires = matched.get("expires")
+                    if isinstance(expires, (int, float)) and expires > 0:
+                        if float(copy.get("expires") or 0) != float(expires):
+                            copy["expires"] = expires
+                            changed = True
+                new_jar.append(copy)
+            if changed:
+                updated["__cookie_jar__"] = new_jar
+        return updated
 
     @staticmethod
     def _build_cookies(credentials: dict[str, Any], url: str) -> list[SetCookieParam]:

@@ -605,6 +605,49 @@ class TestBuildCookies:
         assert result[0]["sameSite"] == "Lax"
 
 
+class TestJarCookieRefreshSupport:
+    """__cookie_jar__ 账号的注入与轮换回写(复用 cookie_session 单源解析)。"""
+
+    def test_build_playwright_cookies_prefers_jar_domains(self) -> None:
+        creds = {
+            "__cookie_jar__": [
+                {"name": "SUB", "value": "v1", "domain": ".weibo.com", "path": "/"},
+                {"name": "XSRF", "value": "x1", "domain": ".passport.weibo.com", "path": "/"},
+            ],
+            "SUB": "v1",
+        }
+        cookies = CookieRefreshDaemon._build_playwright_cookies(
+            "weibo", creds, "https://weibo.com/"
+        )
+        domains = {c["name"]: c["domain"] for c in cookies}
+        assert domains == {"SUB": ".weibo.com", "XSRF": ".passport.weibo.com"}
+
+    def test_merge_rotated_cookies_updates_jar_value_and_expires(self) -> None:
+        old_jar = [
+            {"name": "SUB", "value": "old", "domain": ".weibo.com", "path": "/", "expires": 100},
+            {"name": "STAY", "value": "same", "domain": ".weibo.com", "path": "/"},
+        ]
+        creds = {"__cookie_jar__": old_jar, "SUB": "old", "STAY": "same"}
+        final = [
+            {"name": "SUB", "value": "new", "domain": ".weibo.com", "expires": 200},
+            {"name": "STAY", "value": "same", "domain": ".weibo.com"},
+        ]
+        updated = CookieRefreshDaemon._merge_rotated_cookies(creds, final)
+        changed = {k: v for k, v in updated.items() if creds.get(k) != v}
+        assert changed["SUB"] == "new"
+        assert "STAY" not in changed
+        new_jar = changed["__cookie_jar__"]
+        assert new_jar[0]["value"] == "new"
+        assert new_jar[0]["expires"] == 200
+        assert new_jar[1]["value"] == "same"
+
+    def test_merge_rotated_cookies_no_rotation_returns_empty(self) -> None:
+        creds = {"__cookie_jar__": [{"name": "SUB", "value": "v", "domain": ".weibo.com"}], "SUB": "v"}
+        final = [{"name": "SUB", "value": "v", "domain": ".weibo.com"}]
+        updated = CookieRefreshDaemon._merge_rotated_cookies(creds, final)
+        assert {k: v for k, v in updated.items() if creds.get(k) != v} == {}
+
+
 # =============================================================================
 # 11. get_refresh_stats
 # =============================================================================
