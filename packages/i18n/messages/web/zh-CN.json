@@ -7994,7 +7994,8 @@
     "plan": "执行计划",
     "stop": "停止",
     "title": "Agent 执行",
-    "unknownTool": "未知"
+    "unknownTool": "未知",
+    "executeFailed": "执行失败"
   },
   "agentCanvas": {
     "title": "智能体画布"
@@ -12503,7 +12504,8 @@
       "copyFailed": "复制失败",
       "copyOne": "复制该帧"
     },
-    "worldsAdopted": "已采纳该分支回复"
+    "worldsAdopted": "已采纳该分支回复",
+    "executeFailed": "执行失败"
   },
   "agentHooks": {
     "description": "Agent Hooks 事件系统:9 类事件可配置动作(记录日志/界面提示/系统通知),工具事件支持按工具名过滤",
@@ -22275,7 +22277,9 @@
     "durationMs": "耗时(ms)",
     "topologyTitle": "协作拓扑",
     "activityTitle": "活动流",
-    "none": "无"
+    "none": "无",
+    "statsLoadFailed": "用量统计加载失败",
+    "refreshRetryHint": "点击刷新重试"
   },
   "checkin": {
     "title": "签到助手",
