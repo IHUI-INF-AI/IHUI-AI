@@ -519,6 +519,7 @@ function renderThreads(){
       row.appendChild(sendA);
     }
     var res=el("button","",t.resolved?"Reopen":"Resolve");res.type="button";
+    reply.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();if(e.shiftKey&&sendA)sendA.click();else send.click()}});
     res.addEventListener("click",function(){api("resolve",{tid:t.id,resolved:!t.resolved}).then(load).catch(function(e){setStatus(e.message||String(e))})});
     row.appendChild(res);
     var del=el("button","","Delete");del.type="button";
