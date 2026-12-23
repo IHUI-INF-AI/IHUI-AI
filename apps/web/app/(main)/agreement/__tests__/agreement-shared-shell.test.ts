@@ -2,8 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 阳性证明:web agreement/[type] 单一路由页已退成共享屏壳;阴性对照:把共享屏入口换回 inline Card/SafeHtml
-// 或删掉视图模型映射,下列断言立即转红。2026-12-17 起 /agreement 总览切换页已并入 /agreement/[type]，
+// 阳性证明:web agreement/[type] 单一路由页已收口为 Web 原生页(禁止回退 RN 共享屏),
+// 正文走 Card 原生渲染 + 视图模型纯函数映射;删掉取数或视图模型接线下列断言立即转红。
+// 2026-12-17 起 /agreement 总览切换页已并入 /agreement/[type]，
 // 旧总览页不得回潮。
 //
 // 说明:真实像素/截图基线无法在当前离线 node_modules 状态下起 Next 开发服务器(详见交付报告),
@@ -32,32 +33,28 @@ describe('web agreement 共享屏壳 · 结构接线', () => {
     expect(typeRoute).toContain('AGREEMENT_ROUTE_TYPES.map')
   })
 
-  it('类型页只经 @ihui/rn-app/pilot 消费共享 AgreementScreen', () => {
-    expect(typePage).toContain("from '@ihui/rn-app/pilot'")
-    expect(typePage).toContain('AgreementScreen')
-    // 只允许 pilot 入口,禁止绕到包根或子路径(会把 249 屏编译闭包拉进 web 路由)
-    expect(
-      typePage.match(/@ihui\/rn-app\/[a-zA-Z0-9-]+/g)?.every((m) => m === '@ihui/rn-app/pilot'),
-    ).toBe(true)
+  it('类型页为 Web 原生实现，不再引入 RN 共享屏', () => {
+    expect(typePage).not.toContain('@ihui/rn-app')
+    expect(typePage).toContain("from '@ihui/ui-react'")
+    expect(typePage).toContain('PageShell')
+    expect(typePage).toContain('htmlToBlocks')
   })
 
-  it('类型页不再持有页内协议渲染(Card/SafeHtml/prose/Loader2/元信息图标)', () => {
+  it('类型页用原生 Card 渲染正文与元信息，不再内联 HTML', () => {
     expect(typePage).not.toContain('SafeHtml')
     expect(typePage).not.toContain('prose prose-sm')
-    expect(typePage).not.toContain('Loader2')
-    expect(typePage).not.toContain('Calendar')
-    expect(typePage).not.toContain('CardContent')
-    expect(typePage).not.toContain('CardHeader')
-    expect(typePage).not.toContain('CardTitle')
-    expect(typePage).not.toContain('FileText')
+    expect(typePage).toContain('CardContent')
+    expect(typePage).toContain('Loader2')
+    expect(typePage).toContain('Calendar')
+    expect(typePage).toContain('Tag')
   })
 
-  it('[type] 页保留取数与三条注入:视图模型 / loading / 回退标题', () => {
+  it('[type] 页保留取数与三条注入:视图模型 / 加载态 / 回退标题', () => {
     expect(typePage).toContain('toAgreementContentView(data)')
-    expect(typePage).toContain('loading={isLoading}')
-    expect(typePage).toContain('fallbackTitle={agreementFallbackTitle(apiType, rawType)}')
-    // 改造前该页返回是 <Link href="/">,onBack 目标必须保持 '/'
-    expect(typePage).toContain("router.push('/')")
+    expect(typePage).toContain('if (isLoading)')
+    expect(typePage).toContain('agreementFallbackTitle(apiType, rawType)')
+    // 返回入口改由 PageShell 兜底回首页，保持原有目标 '/'
+    expect(typePage).toContain('backFallbackHref="/"')
     expect(typePage).not.toContain('BackButton')
   })
 
