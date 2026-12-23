@@ -4928,7 +4928,7 @@ function prewarmPublicPages() {
         })
       }
     }
-    // 空闲时 4 路并行尽快铺满；真实访客一出现就收窄到 1 路，不让首访排在预热长队后面。
+    // 预热工人共用 PREWARM_PAGE_MAX_INFLIGHT 路上游并发闸，且真实访客出现后 600ms 内全部暂停让路。
     await Promise.all(Array.from({ length: 4 }, (_, i) => worker(i)))
     if (epoch !== prewarmEpoch) {
       console.log(`${new Date().toISOString()} prewarm public superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${selectedKeys.length} keys`)
@@ -6391,14 +6391,17 @@ function startHeavyWarmIfIdle() {
     // 全站公开页/应用外壳/词库/静态预热只由对外公网边缘实例（带内网预热端口的 8443 实例）承担；
     // 本机备用边缘实例不再把同一批 SSR 重复打一遍，冷启动直接省掉一半上游竞争。
     if (INTERNAL_HTTP_PORT > 0) {
-      // 公开页与应用外壳并行铺：两边的首屏核心页都在各自队列最前，冷启动时同时抢到上游。
-      const apis = prewarmPublicApis()
+      // 切流后先把轻量公开页铺满边缘缓存，再铺登录后应用外壳（单页 SSR 重得多）：
+      // 之前两批并行抢同一台单线程 Next，应用外壳重渲染会把首个访客的冷页拖到 1 秒以上；
+      // 公开页先铺完，真实用户访问公开页直接命中内存缓存，不再受后续应用外壳回源影响。
+      const apis = prewarmPublicApis().catch(() => {})
       const publicPages = prewarmPublicPages().catch(() => {})
+      await publicPages
       const appShells = prewarmAppShells().catch(() => {})
-      await Promise.all([publicPages, appShells])
+      await appShells
       await Promise.all([prewarmI18n(), prewarmStatic()]).catch(() => {})
       await prewarmStatic().catch(() => {})
-      await apis.catch(() => {})
+      await apis
     }
   })().catch(() => {}).finally(() => {
     if (heavyWarmPromise === p) heavyWarmPromise = null
