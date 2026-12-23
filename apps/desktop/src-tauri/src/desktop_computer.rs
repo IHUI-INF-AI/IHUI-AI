@@ -1,0 +1,1290 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+//! 桌面电脑控制内核(2026-12-23 立)。
+//!
+//! 定位:把 AI 的 `computer_*` 工具从“页面桥调用 enigo”升级为“原生桥 + 安全内核执行”:
+//! - 动作清单单一真相源 `COMPUTER_ACTIONS`(与 Web `use-agent-control.ts`、
+//!   ai-service `mcp_server.py` 三处对账,守门 `check-desktop-computer-actions-parity.mjs`);
+//! - 输入走 Win32 `SendInput` 并带自有 `dwExtraInfo` 标记,与远程控制 `remote/input.rs`
+//!   的人类 enigo 注入区分开;
+//! - 屏幕取证复用 `remote/capture.rs` 的 WGC 采集,GPU 纹理经 staging texture 读回编码 PNG;
+//! - 物理接管:`GetLastInputInfo` 检测到 AI 动作间隙有人动鼠标/键盘即转 `USER_TAKEOVER`,
+//!   必须用户显式恢复,不自动抢方向盘;
+//! - 连按两次 Esc 急停(`GetAsyncKeyState` 轮询,不占全局快捷键,不抢前台焦点);
+//! - 四档模式 `guide / dry_run / step_confirm / standard`(环境变量
+//!   `IHUI_DESKTOP_COMPUTER_MODE`,默认 `standard`);发送/删除/付款/密码/提交等敏感文本与
+//!   危险组合键在 standard 下也强制弹本机原生确认框,拒绝合成输入/模型自批;
+//! - 总开关沿用 `IHUI_DESKTOP_COMPUTER_CONTROL=1`(默认关,未开时不上报任何动作,
+//!   避免 API 把指令投进黑洞)。
+//!
+//! 本模块不另起第二套浏览器动作:网页内仍走 `embedded_browser_agent.rs`。
+
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Mutex, OnceLock,
+};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use base64::Engine as _;
+use serde_json::{json, Value};
+use tauri::{AppHandle, Emitter};
+use windows::core::PCWSTR;
+use windows::Win32::Graphics::Direct3D11::{
+    ID3D11Texture2D, D3D11_CPU_ACCESS_READ, D3D11_MAP_READ, D3D11_TEXTURE2D_DESC,
+    D3D11_USAGE_STAGING,
+};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, GetLastInputInfo, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE,
+    KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
+    LASTINPUTINFO, MOUSEINPUT, MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN,
+    MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE,
+    MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL,
+    VIRTUAL_KEY, VK_ESCAPE,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumThreadWindows, GetSystemMetrics, MessageBoxW, PostMessageW, IDNO, IDYES, MB_DEFBUTTON2,
+    MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
+    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, WM_CLOSE,
+};
+
+use crate::remote::capture::ScreenCapture;
+
+/// AI 注入输入的统一签名(`dwExtraInfo`),便于后续物理接管钩子识别“这是自己人”。
+/// 十六进制 "IHUI"。
+pub const AI_INPUT_MARKER: usize = 0x4948_5549;
+
+/// 原生桥上报给 API 的动作清单(单一真相源)。
+/// 与 `apps/web/src/hooks/use-agent-control.ts` 的 `COMPUTER_ACTIONS` 和
+/// `apps/ai-service/app/services/mcp_server.py` 的 computer_* 工具逐字一致。
+pub const COMPUTER_ACTIONS: &[&str] = &[
+    "screenshot_screen",
+    "mouse_move",
+    "mouse_click",
+    "keyboard_type",
+    "mouse_scroll",
+    "keyboard_press",
+    "keyboard_hotkey",
+    "active_window",
+    "clipboard_get",
+    "clipboard_set",
+];
+
+const MAX_TEXT_CHARS: usize = 10_000;
+const MAX_KEY_COUNT: usize = 10;
+const CONFIRM_TIMEOUT: Duration = Duration::from_secs(20);
+const GUARD_TICK_MS: u64 = 40;
+const DOUBLE_ESC_WINDOW: Duration = Duration::from_millis(700);
+const ACTIVITY_ARM_WINDOW: Duration = Duration::from_secs(30);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ControlMode {
+    Guide,
+    DryRun,
+    StepConfirm,
+    Standard,
+}
+
+impl ControlMode {
+    fn from_env() -> Self {
+        match std::env::var("IHUI_DESKTOP_COMPUTER_MODE")
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "guide" | "guidance" => Self::Guide,
+            "dry_run" | "dryrun" => Self::DryRun,
+            "step_confirm" | "step" => Self::StepConfirm,
+            _ => Self::Standard,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Guide => "guide",
+            Self::DryRun => "dry_run",
+            Self::StepConfirm => "step_confirm",
+            Self::Standard => "standard",
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ComputerError {
+    pub code: &'static str,
+    pub message: String,
+}
+
+impl ComputerError {
+    fn new(code: &'static str, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+        }
+    }
+
+    fn execution(message: impl Into<String>) -> Self {
+        Self::new("EXECUTION_FAILED", message)
+    }
+
+    fn invalid(message: impl Into<String>) -> Self {
+        Self::new("PARAM_INVALID", message)
+    }
+}
+
+#[derive(Default)]
+struct RuntimeState {
+    stopped: bool,
+    user_taken: bool,
+    last_ai_input_tick: u32,
+    last_activity_ms: u64,
+}
+
+static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
+static GUARD_STARTED: AtomicBool = AtomicBool::new(false);
+/// AI 正在注入事件时为 true:双击 Esc 守护忽略 AI 自己按下的 Esc,避免误急停。
+static IN_ACTION: AtomicBool = AtomicBool::new(false);
+
+fn state() -> &'static Mutex<RuntimeState> {
+    STATE.get_or_init(|| Mutex::new(RuntimeState::default()))
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn mode() -> ControlMode {
+    ControlMode::from_env()
+}
+
+/// 仅当总开关打开时上报动作;否则上报空数组,API 不会把 computer 指令投给本实例。
+pub fn reported_actions() -> Vec<&'static str> {
+    if crate::computer_control_enabled() {
+        COMPUTER_ACTIONS.to_vec()
+    } else {
+        Vec::new()
+    }
+}
+
+/// 原生桥回执允许透传的结构化错误码(与 Web 侧 computer 错误码语义对齐)。
+pub fn is_known_error_code(code: &str) -> bool {
+    matches!(
+        code,
+        "USER_TAKEOVER"
+            | "AWAITING_USER"
+            | "USER_DECLINED"
+            | "COMPUTER_CONTROL_REQUIRED"
+            | "GUIDE_ONLY"
+            | "DRY_RUN"
+            | "PARAM_INVALID"
+            | "UNSUPPORTED_ACTION"
+            | "EXECUTION_FAILED"
+    )
+}
+
+/// 启动双击 Esc 急停守护(幂等)。只在 `IHUI_DESKTOP_COMPUTER_CONTROL=1` 时工作。
+pub fn spawn_guard(app: AppHandle) {
+    if GUARD_STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::Builder::new()
+        .name("ihui-computer-guard".to_string())
+        .spawn(move || {
+            let mut prev_down = false;
+            let mut last_press: Option<Instant> = None;
+            loop {
+                std::thread::sleep(Duration::from_millis(GUARD_TICK_MS));
+                if !crate::computer_control_enabled() {
+                    continue;
+                }
+                if IN_ACTION.load(Ordering::SeqCst) {
+                    prev_down = false;
+                    continue;
+                }
+                let down = unsafe { GetAsyncKeyState(VK_ESCAPE.0 as i32) & i16::MIN != 0 };
+                if down && !prev_down {
+                    let armed = {
+                        let st = match state().lock() {
+                            Ok(g) => g,
+                            Err(_) => continue,
+                        };
+                        st.last_activity_ms > 0
+                            && now_ms().saturating_sub(st.last_activity_ms)
+                                <= ACTIVITY_ARM_WINDOW.as_millis() as u64
+                    };
+                    if armed {
+                        if let Some(t) = last_press {
+                            if t.elapsed() <= DOUBLE_ESC_WINDOW {
+                                if let Ok(mut st) = state().lock() {
+                                    st.stopped = true;
+                                }
+                                last_press = None;
+                                let _ = app.emit(
+                                    "desktop-computer-state",
+                                    json!({ "state": "stopped", "reason": "double_escape" }),
+                                );
+                            }
+                        } else {
+                            last_press = Some(Instant::now());
+                        }
+                    }
+                } else if !down && prev_down {
+                    // 仅记按下沿,不因长按重复触发。
+                }
+                prev_down = down;
+            }
+        })
+        .ok();
+}
+
+/// 当前状态 JSON(设置页/HUD 轮询或事件恢复用)。
+pub fn status_json() -> Value {
+    let st = match state().lock() {
+        Ok(g) => g,
+        Err(_) => return json!({ "ok": false, "error": "state lock poisoned" }),
+    };
+    json!({
+        "ok": true,
+        "enabled": crate::computer_control_enabled(),
+        "mode": mode().as_str(),
+        "stopped": st.stopped,
+        "userTaken": st.user_taken,
+        "active": st.last_activity_ms > 0
+            && now_ms().saturating_sub(st.last_activity_ms) <= ACTIVITY_ARM_WINDOW.as_millis() as u64,
+        "actions": COMPUTER_ACTIONS,
+    })
+}
+
+/// 用户显式恢复:清除急停与接管态,下一次动作重新建立输入基线。
+pub fn resume() -> Value {
+    if let Ok(mut st) = state().lock() {
+        st.stopped = false;
+        st.user_taken = false;
+        st.last_ai_input_tick = 0;
+        st.last_activity_ms = 0;
+    }
+    let _ = status_json();
+    status_json()
+}
+
+/// 用户显式急停。
+pub fn stop() -> Value {
+    if let Ok(mut st) = state().lock() {
+        st.stopped = true;
+    }
+    status_json()
+}
+
+
+/// 主入口:执行一条 computer 动作。
+pub async fn execute_action(action: &str, params: &Value) -> Result<Value, ComputerError> {
+    if !crate::computer_control_enabled() {
+        return Err(ComputerError::new(
+            "COMPUTER_CONTROL_REQUIRED",
+            "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
+        ));
+    }
+    if !COMPUTER_ACTIONS.contains(&action) {
+        return Err(ComputerError::new(
+            "UNSUPPORTED_ACTION",
+            format!("Unsupported action: {action}"),
+        ));
+    }
+
+    begin_action()?;
+
+    if is_read_only(action) {
+        let result = execute_read_only(action, params).await?;
+        finish_read_only(action);
+        return Ok(result);
+    }
+
+    let summary = describe_action(action, params);
+    let danger = is_dangerous(action, params);
+    let current_mode = mode();
+    match current_mode {
+        ControlMode::Guide => {
+            return Err(ComputerError::new(
+                "GUIDE_ONLY",
+                format!("当前是仅指引模式,不代操作。请李总自己执行:{summary}"),
+            ));
+        }
+        ControlMode::DryRun => {
+            return Err(ComputerError::new(
+                "DRY_RUN",
+                format!("预演模式:未实际执行 {summary}"),
+            ));
+        }
+        ControlMode::StepConfirm => {
+            if !confirm_local(&summary, danger).await {
+                return Err(ComputerError::new(
+                    "USER_DECLINED",
+                    "李总未确认该动作,已取消(模型不能代批)",
+                ));
+            }
+        }
+        ControlMode::Standard => {
+            if danger && !confirm_local(&summary, true).await {
+                return Err(ComputerError::new(
+                    "USER_DECLINED",
+                    "该动作可能发送/删除/付款或修改凭据,李总未确认,已取消",
+                ));
+            }
+        }
+    }
+
+    IN_ACTION.store(true, Ordering::SeqCst);
+    let result = execute_mutating(action, params).await;
+    IN_ACTION.store(false, Ordering::SeqCst);
+    // 即使本次注入中途失败/被拒,也重记输入基线,避免把自己的事件误判成人类接管。
+    finish_mutating(action);
+    result
+}
+
+fn begin_action() -> Result<(), ComputerError> {
+    let tick = last_input_tick();
+    let mut st = state().lock().map_err(|_| ComputerError::execution("state lock poisoned"))?;
+    st.last_activity_ms = now_ms();
+    if st.stopped {
+        return Err(ComputerError::new(
+            "USER_TAKEOVER",
+            "已急停(连按 Esc)。请李总明确说“继续”或点恢复后再操作",
+        ));
+    }
+    if st.user_taken {
+        return Err(ComputerError::new(
+            "USER_TAKEOVER",
+            "检测到李总接管了鼠标/键盘,AI 已暂停;请点恢复或明确说“继续”",
+        ));
+    }
+    if st.last_ai_input_tick != 0 {
+        let delta = tick.wrapping_sub(st.last_ai_input_tick);
+        if delta > 60 && delta < 0x8000_0000 {
+            st.user_taken = true;
+            return Err(ComputerError::new(
+                "USER_TAKEOVER",
+                "检测到物理输入(鼠标/键盘)接管,AI 已暂停;请点恢复或明确说“继续”",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn finish_read_only(_action: &str) {
+    if let Ok(mut st) = state().lock() {
+        st.last_activity_ms = now_ms();
+    }
+}
+
+fn finish_mutating(_action: &str) {
+    // 等系统把本次 SendInput 计入 GetLastInputInfo 的 15.6ms tick,再记基线,
+    // 避免把自己的注入误判成“人类接管”。
+    std::thread::sleep(Duration::from_millis(55));
+    let tick = last_input_tick();
+    if let Ok(mut st) = state().lock() {
+        st.last_ai_input_tick = tick;
+        st.last_activity_ms = now_ms();
+    }
+}
+
+fn is_read_only(action: &str) -> bool {
+    matches!(action, "screenshot_screen" | "active_window" | "clipboard_get")
+}
+
+async fn execute_read_only(action: &str, params: &Value) -> Result<Value, ComputerError> {
+    match action {
+        "screenshot_screen" => {
+            let display_index = params
+                .get("displayIndex")
+                .and_then(Value::as_u64)
+                .map(|v| v as usize);
+            let region = params.get("region").and_then(Value::as_array).and_then(|arr| {
+                if arr.len() < 4 {
+                    return None;
+                }
+                Some((
+                    arr[0].as_f64().unwrap_or(-1.0),
+                    arr[1].as_f64().unwrap_or(-1.0),
+                    arr[2].as_f64().unwrap_or(-1.0),
+                    arr[3].as_f64().unwrap_or(-1.0),
+                ))
+            });
+            let png_b64 = tokio::task::spawn_blocking(move || capture_png(display_index, region))
+                .await
+                .map_err(|e| ComputerError::execution(format!("截屏任务失败: {e}")))??;
+            Ok(json!({ "screenshot": png_b64 }))
+        }
+        "active_window" => {
+            let value = crate::active_window()
+                .map_err(ComputerError::execution)?;
+            serde_json::to_value(value)
+                .map_err(|e| ComputerError::execution(format!("序列化活动窗口失败: {e}")))
+        }
+        "clipboard_get" => {
+            let format = params.get("format").and_then(Value::as_str).map(str::to_string);
+            let result = crate::clipboard_get(format)
+                .await
+                .map_err(ComputerError::execution)?;
+            serde_json::to_value(result)
+                .map_err(|e| ComputerError::execution(format!("序列化剪贴板失败: {e}")))
+        }
+        _ => Err(ComputerError::new("UNSUPPORTED_ACTION", action)),
+    }
+}
+
+async fn execute_mutating(action: &str, params: &Value) -> Result<Value, ComputerError> {
+    match action {
+        "mouse_move" => {
+            let x = number(params, "x")?;
+            let y = number(params, "y")?;
+            let absolute = params.get("absolute").and_then(Value::as_bool).unwrap_or(true);
+            if absolute {
+                validate_point(x, y)?;
+                move_pointer(x, y)?;
+            } else {
+                move_pointer_relative(x.round() as i32, y.round() as i32)?;
+            }
+        }
+        "mouse_click" => {
+            let x = number(params, "x")?;
+            let y = number(params, "y")?;
+            validate_point(x, y)?;
+            let button = params.get("button").and_then(Value::as_str).unwrap_or("left");
+            let count = params
+                .get("count")
+                .and_then(Value::as_u64)
+                .unwrap_or(1)
+                .clamp(1, 10) as u32;
+            click_pointer(x, y, button, count)?;
+        }
+        "mouse_scroll" => {
+            let delta = params.get("deltaY").and_then(Value::as_i64).unwrap_or(0);
+            if delta == 0 {
+                return Err(ComputerError::invalid("deltaY 不能为 0"));
+            }
+            let delta = delta.clamp(-10_000, 10_000) as i32;
+            if let (Some(x), Some(y)) = (
+                params.get("x").and_then(Value::as_f64),
+                params.get("y").and_then(Value::as_f64),
+            ) {
+                validate_point(x, y)?;
+                move_pointer(x, y)?;
+            }
+            scroll_pointer(delta)?;
+        }
+        "keyboard_type" => {
+            let text = params
+                .get("text")
+                .and_then(Value::as_str)
+                .ok_or_else(|| ComputerError::invalid("text 必填"))?;
+            if text.chars().count() > MAX_TEXT_CHARS {
+                return Err(ComputerError::invalid(format!(
+                    "text too long: max {MAX_TEXT_CHARS} chars"
+                )));
+            }
+            let delay = params
+                .get("delay")
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+                .min(100);
+            type_text(text, delay)?;
+        }
+        "keyboard_press" => {
+            let key = params
+                .get("key")
+                .and_then(Value::as_str)
+                .ok_or_else(|| ComputerError::invalid("key 必填"))?;
+            let trimmed = key.trim();
+            if trimmed.is_empty() {
+                return Err(ComputerError::invalid("key 不能为空"));
+            }
+            if trimmed.contains('+') {
+                let parts = normalize_keys(trimmed.split('+').map(str::to_string).collect());
+                press_combo(&parts)?;
+            } else {
+                let (vk, extended) = parse_vk(trimmed)?;
+                send_key_events(&[KeyEvent::Tap(vk, extended)])?;
+            }
+        }
+        "keyboard_hotkey" => {
+            let raw: Vec<String> = params
+                .get("keys")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default();
+            let keys = normalize_keys(raw);
+            if keys.is_empty() {
+                return Err(ComputerError::invalid("keys 不能为空"));
+            }
+            if keys.len() > MAX_KEY_COUNT {
+                return Err(ComputerError::invalid(format!(
+                    "too many keys: max {MAX_KEY_COUNT}"
+                )));
+            }
+            press_combo(&keys)?;
+        }
+        "clipboard_set" => {
+            let content = params
+                .get("content")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let format = params.get("format").and_then(Value::as_str).map(str::to_string);
+            let value = crate::clipboard_set(content, format)
+                .await
+                .map_err(ComputerError::execution)?;
+            return serde_json::to_value(value)
+                .map_err(|e| ComputerError::execution(format!("序列化剪贴板失败: {e}")));
+        }
+        _ => return Err(ComputerError::new("UNSUPPORTED_ACTION", action)),
+    }
+    Ok(json!({ "ok": true }))
+}
+
+fn number(params: &Value, key: &str) -> Result<f64, ComputerError> {
+    let v = params
+        .get(key)
+        .and_then(Value::as_f64)
+        .ok_or_else(|| ComputerError::invalid(format!("{key} 必须是数字")))?;
+    if !v.is_finite() {
+        return Err(ComputerError::invalid(format!("{key} 必须是有限数字")));
+    }
+    Ok(v)
+}
+
+#[derive(Clone, Copy, Debug)]
+enum KeyEvent {
+    Tap(u16, bool),
+    Down(u16, bool),
+    Up(u16, bool),
+}
+
+struct VirtualScreen {
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+}
+
+fn virtual_screen() -> VirtualScreen {
+    let x = unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) };
+    let y = unsafe { GetSystemMetrics(SM_YVIRTUALSCREEN) };
+    let w = unsafe { GetSystemMetrics(SM_CXVIRTUALSCREEN) };
+    let h = unsafe { GetSystemMetrics(SM_CYVIRTUALSCREEN) };
+    VirtualScreen {
+        x,
+        y,
+        w: w.max(1),
+        h: h.max(1),
+    }
+}
+
+fn validate_point(x: f64, y: f64) -> Result<(), ComputerError> {
+    let vs = virtual_screen();
+    let xi = x.round() as i64;
+    let yi = y.round() as i64;
+    let min_x = vs.x as i64;
+    let min_y = vs.y as i64;
+    let max_x = vs.x as i64 + vs.w as i64 - 1;
+    let max_y = vs.y as i64 + vs.h as i64 - 1;
+    if xi < min_x || xi > max_x || yi < min_y || yi > max_y {
+        return Err(ComputerError::invalid(format!(
+            "坐标 ({xi},{yi}) 超出当前桌面范围 [{min_x}..{max_x}, {min_y}..{max_y}]"
+        )));
+    }
+    Ok(())
+}
+
+fn mouse_input(flags: MOUSE_EVENT_FLAGS, dx: i32, dy: i32, mouse_data: u32) -> INPUT {
+    INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 {
+            mi: MOUSEINPUT {
+                dx,
+                dy,
+                mouseData: mouse_data,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: AI_INPUT_MARKER,
+            },
+        },
+    }
+}
+
+fn key_input(vk: u16, extended: bool, up: bool) -> INPUT {
+    let mut flags = KEYBD_EVENT_FLAGS(0);
+    if extended {
+        flags |= KEYEVENTF_EXTENDEDKEY;
+    }
+    if up {
+        flags |= KEYEVENTF_KEYUP;
+    }
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(vk),
+                wScan: 0,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: AI_INPUT_MARKER,
+            },
+        },
+    }
+}
+
+fn unicode_input(code_unit: u16, up: bool) -> INPUT {
+    let mut flags = KEYEVENTF_UNICODE;
+    if up {
+        flags |= KEYEVENTF_KEYUP;
+    }
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(0),
+                wScan: code_unit,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: AI_INPUT_MARKER,
+            },
+        },
+    }
+}
+
+fn send_batch(inputs: &[INPUT]) -> Result<(), ComputerError> {
+    if inputs.is_empty() {
+        return Ok(());
+    }
+    let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize != inputs.len() {
+        return Err(ComputerError::execution(format!(
+            "SendInput 被系统拒绝(仅接受 {sent}/{} 个事件;可能处于锁屏/安全桌面或权限不足)",
+            inputs.len()
+        )));
+    }
+    Ok(())
+}
+
+fn normalized_abs(x: f64, y: f64) -> (i32, i32) {
+    let vs = virtual_screen();
+    let nx = ((x - vs.x as f64) * 65535.0 / (vs.w as f64 - 1.0).max(1.0)).round() as i32;
+    let ny = ((y - vs.y as f64) * 65535.0 / (vs.h as f64 - 1.0).max(1.0)).round() as i32;
+    (nx.clamp(0, 65535), ny.clamp(0, 65535))
+}
+
+fn move_pointer(x: f64, y: f64) -> Result<(), ComputerError> {
+    let (nx, ny) = normalized_abs(x, y);
+    let flags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+    send_batch(&[mouse_input(flags, nx, ny, 0)])
+}
+
+fn move_pointer_relative(dx: i32, dy: i32) -> Result<(), ComputerError> {
+    send_batch(&[mouse_input(MOUSEEVENTF_MOVE, dx, dy, 0)])
+}
+
+fn click_pointer(x: f64, y: f64, button: &str, count: u32) -> Result<(), ComputerError> {
+    let (low, up) = match button {
+        "left" => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
+        "right" => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
+        "middle" => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
+        other => return Err(ComputerError::invalid(format!("Unknown button: {other}"))),
+    };
+    let (nx, ny) = normalized_abs(x, y);
+    let move_flags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+    let mut events = Vec::with_capacity(1 + count as usize * 2);
+    events.push(mouse_input(move_flags, nx, ny, 0));
+    for _ in 0..count {
+        events.push(mouse_input(low, 0, 0, 0));
+        events.push(mouse_input(up, 0, 0, 0));
+        std::thread::sleep(Duration::from_millis(18));
+    }
+    send_batch(&events)
+}
+
+fn scroll_pointer(delta_y: i32) -> Result<(), ComputerError> {
+    // 一个滚轮刻度=120;模型传正数向上、负数向下。
+    let wheel = delta_y.saturating_mul(120);
+    send_batch(&[mouse_input(MOUSEEVENTF_WHEEL, 0, 0, wheel as u32)])
+}
+
+fn send_key_events(events: &[KeyEvent]) -> Result<(), ComputerError> {
+    let mut inputs = Vec::with_capacity(events.len() * 2);
+    for ev in events {
+        match *ev {
+            KeyEvent::Tap(vk, ext) => {
+                inputs.push(key_input(vk, ext, false));
+                inputs.push(key_input(vk, ext, true));
+            }
+            KeyEvent::Down(vk, ext) => inputs.push(key_input(vk, ext, false)),
+            KeyEvent::Up(vk, ext) => inputs.push(key_input(vk, ext, true)),
+        }
+    }
+    send_batch(&inputs)
+}
+
+fn normalize_keys(raw: Vec<String>) -> Vec<String> {
+    let mut keys = Vec::new();
+    for item in raw {
+        let trimmed = item.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if trimmed.contains('+') {
+            for part in trimmed.split('+') {
+                let p = part.trim();
+                if !p.is_empty() {
+                    keys.push(p.to_string());
+                }
+            }
+        } else {
+            keys.push(trimmed.to_string());
+        }
+    }
+    keys
+}
+
+fn press_combo(keys: &[String]) -> Result<(), ComputerError> {
+    let mut parsed: Vec<(u16, bool)> = Vec::with_capacity(keys.len());
+    for key in keys {
+        parsed.push(parse_vk(key)?);
+    }
+    let mut events = Vec::with_capacity(parsed.len() * 2);
+    for (vk, ext) in &parsed {
+        events.push(KeyEvent::Down(*vk, *ext));
+    }
+    for (vk, ext) in parsed.iter().rev() {
+        events.push(KeyEvent::Up(*vk, *ext));
+    }
+    send_key_events(&events)
+}
+
+fn is_stopped() -> bool {
+    state()
+        .lock()
+        .map(|st| st.stopped || st.user_taken)
+        .unwrap_or(true)
+}
+
+fn type_text(text: &str, delay_ms: u64) -> Result<(), ComputerError> {
+    let units: Vec<u16> = text.encode_utf16().collect();
+    if delay_ms > 0 {
+        for unit in units {
+            if is_stopped() {
+                return Err(ComputerError::new(
+                    "USER_TAKEOVER",
+                    "输入过程中收到急停/接管信号,已中止剩余字符",
+                ));
+            }
+            send_batch(&[unicode_input(unit, false), unicode_input(unit, true)])?;
+            std::thread::sleep(Duration::from_millis(delay_ms));
+        }
+        return Ok(());
+    }
+    for chunk in units.chunks(256) {
+        if is_stopped() {
+            return Err(ComputerError::new(
+                "USER_TAKEOVER",
+                "输入过程中收到急停/接管信号,已中止剩余字符",
+            ));
+        }
+        let mut events = Vec::with_capacity(chunk.len() * 2);
+        for &unit in chunk {
+            events.push(unicode_input(unit, false));
+            events.push(unicode_input(unit, true));
+        }
+        send_batch(&events)?;
+        std::thread::sleep(Duration::from_millis(4));
+    }
+    Ok(())
+}
+
+/// 键名解析为虚拟键码 + 是否扩展键。大小写不敏感,兼容常见别名与符号。
+fn parse_vk(key: &str) -> Result<(u16, bool), ComputerError> {
+    let k = key.trim().to_ascii_lowercase();
+    let simple = |vk: u16| Ok((vk, false));
+    let ext = |vk: u16| Ok((vk, true));
+    match k.as_str() {
+        "enter" | "return" => simple(0x0D),
+        "tab" => simple(0x09),
+        "escape" | "esc" => simple(0x1B),
+        "space" | "spacebar" => simple(0x20),
+        "backspace" | "back" => simple(0x08),
+        "delete" | "del" => ext(0x2E),
+        "insert" | "ins" => ext(0x2D),
+        "control" | "ctrl" => simple(0x11),
+        "shift" => simple(0x10),
+        "alt" | "option" => simple(0x12),
+        "meta" | "super" | "win" | "windows" | "command" | "cmd" => ext(0x5B),
+        "home" => ext(0x24),
+        "end" => ext(0x23),
+        "pageup" | "prior" => ext(0x21),
+        "pagedown" | "next" => ext(0x22),
+        "arrowup" | "up" => ext(0x26),
+        "arrowdown" | "down" => ext(0x28),
+        "arrowleft" | "left" => ext(0x25),
+        "arrowright" | "right" => ext(0x27),
+        "capslock" => simple(0x14),
+        "contextmenu" => ext(0x5D),
+        "printscreen" | "print" => ext(0x2C),
+        "pause" => simple(0x13),
+        "numlock" => ext(0x90),
+        _ => {
+            if let Some(rest) = k.strip_prefix('f') {
+                if let Ok(n) = rest.parse::<u16>() {
+                    if (1..=24).contains(&n) {
+                        return simple(0x70 + n - 1);
+                    }
+                }
+            }
+            let chars: Vec<char> = key.trim().chars().collect();
+            if chars.len() == 1 {
+                let c = chars[0];
+                if c.is_ascii_alphanumeric() {
+                    return simple(c.to_ascii_uppercase() as u16);
+                }
+                let vk = match c {
+                    ' ' => 0x20,
+                    '-' => 0xBD,
+                    '=' => 0xBB,
+                    '[' => 0xDB,
+                    ']' => 0xDD,
+                    '\\' => 0xDC,
+                    ';' => 0xBA,
+                    '\'' => 0xDE,
+                    ',' => 0xBC,
+                    '.' => 0xBE,
+                    '/' => 0xBF,
+                    '`' => 0xC0,
+                    _ => return Err(ComputerError::invalid(format!("Unknown key: {key}"))),
+                };
+                return simple(vk);
+            }
+            Err(ComputerError::invalid(format!("Unknown key: {key}")))
+        }
+    }
+}
+
+fn last_input_tick() -> u32 {
+    let mut info = LASTINPUTINFO {
+        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    let ok = unsafe { GetLastInputInfo(&mut info) };
+    if ok.as_bool() {
+        info.dwTime
+    } else {
+        0
+    }
+}
+
+fn is_dangerous(action: &str, params: &Value) -> bool {
+    match action {
+        "keyboard_type" => params
+            .get("text")
+            .and_then(Value::as_str)
+            .map(is_sensitive_text)
+            .unwrap_or(false),
+        "keyboard_press" => params
+            .get("key")
+            .and_then(Value::as_str)
+            .map(|k| {
+                let parts = normalize_keys(k.split('+').map(str::to_string).collect());
+                is_dangerous_combo(&parts)
+            })
+            .unwrap_or(false),
+        "keyboard_hotkey" => {
+            let parts: Vec<String> = params
+                .get("keys")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default();
+            is_dangerous_combo(&normalize_keys(parts))
+        }
+        "clipboard_set" => params
+            .get("format")
+            .and_then(Value::as_str)
+            .map(|f| f == "image")
+            .unwrap_or(false),
+        _ => false,
+    }
+}
+
+/// 敏感文本检测(发送/删除/付款/改配置/凭据类)。命中后 standard 模式也必须人工确认。
+pub fn is_sensitive_text(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    const EN: &[&str] = &[
+        "delete",
+        "remove file",
+        "rm -rf",
+        "format ",
+        "shutdown",
+        "restart",
+        "uninstall",
+        "pay now",
+        "payment",
+        "purchase",
+        "buy now",
+        "transfer",
+        "wire ",
+        "send",
+        "submit",
+        "confirm payment",
+        "password",
+        "passwd",
+        "private key",
+        "seed phrase",
+        "recovery code",
+        "logout",
+        "sign out",
+    ];
+    const ZH: &[&str] = &[
+        "删除", "删掉", "清空", "格式化", "卸载", "关机", "重启", "注销", "退出登录",
+        "付款", "支付", "转账", "汇款", "购买", "下单", "发送", "提交", "确认支付",
+        "密码", "验证码", "私钥", "助记词", "恢复码", "银行卡", "身份证号",
+    ];
+    EN.iter().any(|w| lower.contains(w)) || ZH.iter().any(|w| text.contains(w))
+}
+
+/// 危险组合键:Win+L/R/D/E、Alt+F4、Ctrl+Shift+Esc、单按 Delete/Backspace? 
+/// Backspace 只删字符不列危险;Delete 在文件管理器可能删文件,也要求确认。
+pub fn is_dangerous_combo(keys: &[String]) -> bool {
+    if keys.is_empty() {
+        return false;
+    }
+    let norm: Vec<String> = keys.iter().map(|k| k.trim().to_ascii_lowercase()).collect();
+    let has = |name: &str| norm.iter().any(|k| k == name);
+    let meta = has("meta") || has("super") || has("win") || has("windows") || has("command") || has("cmd");
+    let alt = has("alt") || has("option");
+    let ctrl = has("control") || has("ctrl");
+    let shift = has("shift");
+    if meta && (has("l") || has("r") || has("d") || has("e") || has("x")) {
+        return true;
+    }
+    if alt && has("f4") {
+        return true;
+    }
+    if ctrl && shift && (has("escape") || has("esc")) {
+        return true;
+    }
+    if norm.len() == 1 && (has("delete") || has("del")) {
+        return true;
+    }
+    false
+}
+
+fn describe_action(action: &str, params: &Value) -> String {
+    match action {
+        "mouse_move" => format!(
+            "移动鼠标到 ({}, {})",
+            params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
+            params.get("y").and_then(Value::as_f64).unwrap_or(0.0)
+        ),
+        "mouse_click" => format!(
+            "在 ({}, {}) {} 点击 {} 次",
+            params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
+            params.get("y").and_then(Value::as_f64).unwrap_or(0.0),
+            params.get("button").and_then(Value::as_str).unwrap_or("left"),
+            params.get("count").and_then(Value::as_u64).unwrap_or(1)
+        ),
+        "keyboard_type" => {
+            let text = params.get("text").and_then(Value::as_str).unwrap_or("");
+            let preview: String = text.chars().take(80).collect();
+            let more = if text.chars().count() > 80 { "…" } else { "" };
+            format!("输入文本“{preview}{more}”")
+        }
+        "keyboard_press" => format!(
+            "按键 {}",
+            params.get("key").and_then(Value::as_str).unwrap_or("")
+        ),
+        "keyboard_hotkey" => format!(
+            "按组合键 {}",
+            params
+                .get("keys")
+                .and_then(Value::as_array)
+                .map(|a| a
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join("+"))
+                .unwrap_or_default()
+        ),
+        "mouse_scroll" => format!(
+            "滚动鼠标 {}",
+            params.get("deltaY").and_then(Value::as_i64).unwrap_or(0)
+        ),
+        "clipboard_set" => "写入系统剪贴板".to_string(),
+        other => other.to_string(),
+    }
+}
+
+fn wide(text: &str) -> Vec<u16> {
+    text.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+unsafe extern "system" fn close_dialog_proc(
+    hwnd: windows::Win32::Foundation::HWND,
+    lparam: windows::Win32::Foundation::LPARAM,
+) -> windows::core::BOOL {
+    let _ = PostMessageW(
+        Some(hwnd),
+        WM_CLOSE,
+        windows::Win32::Foundation::WPARAM(0),
+        lparam,
+    );
+    true.into()
+}
+
+/// 本机原生确认框(20 秒超时自动关窗)。只能由真实桌面用户用鼠标/键盘确认,
+/// MCP/模型/合成输入无法直接批准。返回 true=用户点了“是”。
+async fn confirm_local(summary: &str, dangerous: bool) -> bool {
+    let title = if dangerous {
+        "IHUI AI 安全确认(高风险动作)"
+    } else {
+        "IHUI AI 确认"
+    };
+    let body = format!(
+        "AI 请求在您的电脑上执行:\n\n{summary}\n\n{}\n\n点“是”允许本次操作,点“否”取消(20 秒内未确认自动取消)。",
+        if dangerous {
+            "该动作可能发送内容、删除数据、付款或修改凭据,请务必核对。"
+        } else {
+            "请确认是否允许本次操作。"
+        }
+    );
+    let title_w = wide(title);
+    let body_w = wide(&body);
+    let (tx, rx) = tokio::sync::oneshot::channel::<u32>();
+    let (done_tx, done_rx) = tokio::sync::oneshot::channel::<bool>();
+    std::thread::Builder::new()
+        .name("ihui-confirm-dialog".to_string())
+        .spawn(move || {
+            let thread_id = unsafe { windows::Win32::System::Threading::GetCurrentThreadId() };
+            let _ = tx.send(thread_id);
+            let result = unsafe {
+                MessageBoxW(
+                    None,
+                    PCWSTR(body_w.as_ptr()),
+                    PCWSTR(title_w.as_ptr()),
+                    MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND,
+                )
+            };
+            let _ = done_tx.send(result == IDYES);
+        })
+        .ok();
+
+    let Ok(thread_id) = rx.await else {
+        return false;
+    };
+    match tokio::time::timeout(CONFIRM_TIMEOUT, done_rx).await {
+        Ok(Ok(approved)) => approved,
+        _ => {
+            // 超时:向确认框线程的窗口发 WM_CLOSE,避免对话框长期悬挂;结果一律拒绝。
+            unsafe {
+                let _ = EnumThreadWindows(
+                    thread_id,
+                    Some(close_dialog_proc),
+                    windows::Win32::Foundation::LPARAM(0),
+                );
+            }
+            false
+        }
+    }
+}
+
+/// WGC 抓屏 → staging texture 读回 → 按需裁剪 → PNG base64。
+fn capture_png(
+    display_index: Option<usize>,
+    region: Option<(f64, f64, f64, f64)>,
+) -> Result<String, ComputerError> {
+    let capture = ScreenCapture::new(display_index).map_err(ComputerError::execution)?;
+    let deadline = Instant::now() + Duration::from_millis(1800);
+    let mut frame = None;
+    let mut first_seen = false;
+    while Instant::now() < deadline {
+        if let Some(f) = capture.try_next_frame() {
+            if first_seen {
+                frame = Some(f);
+                break;
+            }
+            // 第一帧偶发全黑/未就绪,丢掉等下一帧。
+            first_seen = true;
+            drop(f);
+        }
+        std::thread::sleep(Duration::from_millis(16));
+    }
+    let frame = frame.ok_or_else(|| ComputerError::execution("WGC 在 1.8 秒内没有采到可用画面"))?;
+    let texture = frame.texture();
+    let mut desc = D3D11_TEXTURE2D_DESC::default();
+    unsafe { texture.GetDesc(&mut desc) };
+    if desc.Width == 0 || desc.Height == 0 {
+        return Err(ComputerError::execution("采集纹理尺寸为 0"));
+    }
+    let mut staging_desc = desc;
+    staging_desc.Usage = D3D11_USAGE_STAGING;
+    staging_desc.BindFlags = 0;
+    staging_desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ.0 as u32;
+    staging_desc.MiscFlags = 0;
+    let mut staging: Option<ID3D11Texture2D> = None;
+    unsafe {
+        capture
+            .device()
+            .CreateTexture2D(&staging_desc, None, Some(&mut staging))
+            .map_err(|e| ComputerError::execution(format!("创建读回纹理失败: {e}")))?;
+    }
+    let staging = staging.ok_or_else(|| ComputerError::execution("读回纹理为空"))?;
+    unsafe {
+        capture.context().CopyResource(&staging, texture);
+    }
+    let mut mapped = windows::Win32::Graphics::Direct3D11::D3D11_MAPPED_SUBRESOURCE::default();
+    unsafe {
+        capture
+            .context()
+            .Map(&staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
+            .map_err(|e| ComputerError::execution(format!("映射读回纹理失败: {e}")))?;
+    }
+    let width = desc.Width;
+    let height = desc.Height;
+    let mut bgra = vec![0u8; (width as usize) * (height as usize) * 4];
+    unsafe {
+        let src = mapped.pData as *const u8;
+        for y in 0..height as usize {
+            let src_row = src.add(y * mapped.RowPitch as usize);
+            let dst_row = bgra.as_mut_ptr().add(y * width as usize * 4);
+            std::ptr::copy_nonoverlapping(src_row, dst_row, width as usize * 4);
+        }
+        capture.context().Unmap(&staging, 0);
+    }
+    drop(frame);
+
+    let (cx, cy, cw, ch) = match region {
+        Some((rx, ry, rw, rh)) => {
+            if rx < 0.0 || ry < 0.0 || rw <= 0.0 || rh <= 0.0 {
+                return Err(ComputerError::invalid(format!(
+                    "region 必须为屏幕内非负坐标且宽高为正,got [{rx}, {ry}, {rw}, {rh}]"
+                )));
+            }
+            let x0 = rx.floor() as u32;
+            let y0 = ry.floor() as u32;
+            let x1 = (rx + rw).ceil() as u32;
+            let y1 = (ry + rh).ceil() as u32;
+            if x1 > width || y1 > height {
+                return Err(ComputerError::invalid(format!(
+                    "region [{rx}, {ry}, {rw}, {rh}] 超出当前屏幕 {width}x{height}"
+                )));
+            }
+            (x0, y0, (x1 - x0).max(1), (y1 - y0).max(1))
+        }
+        None => (0, 0, width, height),
+    };
+    let mut rgba = vec![0u8; (cw as usize) * (ch as usize) * 4];
+    for y in 0..ch as usize {
+        for x in 0..cw as usize {
+            let si = ((cy as usize + y) * width as usize + (cx as usize + x)) * 4;
+            let di = (y * cw as usize + x) * 4;
+            rgba[di] = bgra[si + 2];
+            rgba[di + 1] = bgra[si + 1];
+            rgba[di + 2] = bgra[si];
+            rgba[di + 3] = 255;
+        }
+    }
+    let img = image::RgbaImage::from_raw(cw, ch, rgba)
+        .ok_or_else(|| ComputerError::execution("构造截图图像失败"))?;
+    let mut buf = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgba8(img)
+        .write_to(&mut buf, image::ImageFormat::Png)
+        .map_err(|e| ComputerError::execution(format!("编码 PNG 失败: {e}")))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(buf.into_inner()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 动作清单与页面桥一致() {
+        assert_eq!(COMPUTER_ACTIONS.len(), 10);
+        for name in [
+            "screenshot_screen",
+            "mouse_move",
+            "mouse_click",
+            "keyboard_type",
+            "mouse_scroll",
+            "keyboard_press",
+            "keyboard_hotkey",
+            "active_window",
+            "clipboard_get",
+            "clipboard_set",
+        ] {
+            assert!(COMPUTER_ACTIONS.contains(&name), "缺动作 {name}");
+        }
+    }
+
+    #[test]
+    fn 敏感文本识别_中英文都拦() {
+        assert!(is_sensitive_text("请帮我删除这个文件"));
+        assert!(is_sensitive_text("confirm payment now"));
+        assert!(is_sensitive_text("输入密码: abc123"));
+        assert!(is_sensitive_text("send it to bob"));
+        assert!(!is_sensitive_text("你好,帮我看看今天天气"));
+        assert!(!is_sensitive_text("hello world, summarize this page"));
+    }
+
+    #[test]
+    fn 危险组合键识别() {
+        let k = |arr: &[&str]| normalize_keys(arr.iter().map(|s| s.to_string()).collect());
+        assert!(is_dangerous_combo(&k(&["Win", "L"])));
+        assert!(is_dangerous_combo(&k(&["Alt", "F4"])));
+        assert!(is_dangerous_combo(&k(&["Ctrl", "Shift", "Esc"])));
+        assert!(is_dangerous_combo(&k(&["Delete"])));
+        assert!(!is_dangerous_combo(&k(&["Ctrl", "C"])));
+        assert!(!is_dangerous_combo(&k(&["Enter"])));
+    }
+
+    #[test]
+    fn 键名解析覆盖常用键与符号() {
+        assert_eq!(parse_vk("Enter").unwrap(), (0x0D, false));
+        assert_eq!(parse_vk("esc").unwrap(), (0x1B, false));
+        assert_eq!(parse_vk("a").unwrap(), (0x41, false));
+        assert_eq!(parse_vk("F12").unwrap(), (0x7B, false));
+        assert_eq!(parse_vk("Delete").unwrap(), (0x2E, true));
+        assert!(parse_vk("NotAKey").is_err());
+    }
+
+    #[test]
+    fn 组合键拆分兼容单字符串() {
+        let keys = normalize_keys(vec!["Ctrl+Shift+A".to_string()]);
+        assert_eq!(keys, vec!["Ctrl", "Shift", "A"]);
+    }
+
+    #[test]
+    fn 动作描述不泄露超长文本() {
+        let params = json!({ "text": "a".repeat(200) });
+        let desc = describe_action("keyboard_type", &params);
+        assert!(desc.chars().count() < 110);
+        assert!(desc.contains('…'));
+    }
+
+    #[test]
+    fn 只读动作判定() {
+        assert!(is_read_only("screenshot_screen"));
+        assert!(is_read_only("active_window"));
+        assert!(is_read_only("clipboard_get"));
+        assert!(!is_read_only("mouse_click"));
+        assert!(!is_read_only("clipboard_set"));
+    }
+}

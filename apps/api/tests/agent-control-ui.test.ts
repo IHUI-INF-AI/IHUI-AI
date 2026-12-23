@@ -1014,6 +1014,8 @@ describe('agent-control ui category — /api/agent-control/*', () => {
         endpoint: 'desktop',
         instanceId: 'seed-desktop',
         desktopBrowserActions: ['state', 'navigate'],
+        // 2026-12-23:computer 族也按申报逐项过滤,桌面候选必须同时申报。
+        computerActions: ['mouse_click'],
       },
       { endpoint: 'web', instanceId: 'seed-web' },
       { endpoint: 'rn', instanceId: 'seed-rn' },
@@ -1155,6 +1157,63 @@ describe('agent-control ui category — /api/agent-control/*', () => {
     expect(__test__.findEndpointByCategory('desktop_browser', USER_A)?.capability.instanceId).toBe(
       'desktop-page-uuid',
     )
+  })
+
+  it('㉗b computer 双桥在线时同样原生优先,并按动作逐项剔除未申报的端', async () => {
+    const actions = [
+      'screenshot_screen',
+      'mouse_move',
+      'mouse_click',
+      'keyboard_type',
+      'mouse_scroll',
+      'keyboard_press',
+      'keyboard_hotkey',
+      'active_window',
+      'clipboard_get',
+      'clipboard_set',
+    ]
+    await reportCapability(
+      { endpoint: 'desktop', instanceId: 'desktop-page-pc', computerActions: actions },
+      USER_A,
+    )
+    await reportCapability(
+      { endpoint: 'desktop', instanceId: 'desktop-native-pc', computerActions: actions },
+      USER_A,
+    )
+    expect(
+      __test__.findEndpointByCategory('computer', USER_A, undefined, 'mouse_click')?.capability
+        .instanceId,
+    ).toBe('desktop-native-pc')
+
+    // 页面桥更晚心跳也不能把 computer 指令抢回去。
+    await reportCapability(
+      { endpoint: 'desktop', instanceId: 'desktop-page-pc', computerActions: actions },
+      USER_A,
+    )
+    expect(
+      __test__.findEndpointByCategory('computer', USER_A, undefined, 'mouse_click')?.capability
+        .instanceId,
+    ).toBe('desktop-native-pc')
+
+    // 原生桥未申报某动作时,该动作应跳过原生桥回落页面桥,不能投进黑洞。
+    await reportCapability(
+      { endpoint: 'desktop', instanceId: 'desktop-native-pc', computerActions: ['mouse_click'] },
+      USER_A,
+    )
+    expect(
+      __test__.findEndpointByCategory('computer', USER_A, undefined, 'keyboard_type')?.capability
+        .instanceId,
+    ).toBe('desktop-page-pc')
+
+    // 原生桥没开总开关(computerActions 为空)⇒ 直接跳过,不占优先位。
+    await reportCapability(
+      { endpoint: 'desktop', instanceId: 'desktop-native-pc', computerActions: [] },
+      USER_A,
+    )
+    expect(
+      __test__.findEndpointByCategory('computer', USER_A, undefined, 'mouse_click')?.capability
+        .instanceId,
+    ).toBe('desktop-page-pc')
   })
 
   it('㉘ 旧版桌面壳(只报 15 个动作)不能被投递 handoff/resume,但仍能接基础动作', async () => {

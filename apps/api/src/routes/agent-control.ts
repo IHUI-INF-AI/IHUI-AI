@@ -241,6 +241,13 @@ function endpointSupportsCategory(
     // 而调用方传进来的是请求里的自由字符串(可能是端根本不认识的值)。
     return action ? (actions as readonly string[]).includes(action) : true
   }
+  if (category === 'computer') {
+    // 2026-12-23:与 desktop_browser 同口径逐项匹配。原生桥在电脑控制总开关
+    // 未开时主动上报空数组,旧壳/未升级端也不会被误投进黑洞。
+    const actions = ep.capability.computerActions
+    if (!actions || actions.length === 0) return false
+    return action ? (actions as readonly string[]).includes(action) : true
+  }
   return true
 }
 
@@ -297,7 +304,7 @@ function findEndpointByCategory(
   if (candidates.length === 0) return null
 
   const newestSeen = Math.max(...candidates.map((ep) => ep.lastSeen))
-  if (category === 'desktop_browser') {
+  if (category === 'desktop_browser' || category === 'computer') {
     const freshestNative = candidates
       .filter(
         (ep) =>

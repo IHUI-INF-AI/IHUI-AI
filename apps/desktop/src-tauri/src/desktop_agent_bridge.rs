@@ -216,7 +216,8 @@ async fn capability_report(app: &AppHandle) -> Result<Value, String> {
         "instanceId": instance_id(),
         "browserActions": [],
         "desktopBrowserActions": AGENT_ACTIONS,
-        "computerActions": [],
+        // 2026-12-23:原生桥接管桌面电脑控制(总开关未开时上报空数组)。
+        "computerActions": crate::desktop_computer::reported_actions(),
         "reportedAt": now_millis().to_string(),
         "version": env!("CARGO_PKG_VERSION"),
     });
@@ -335,9 +336,10 @@ fn extract_action(payload: &[u8]) -> Option<(Value, Value, Option<Value>)> {
 }
 
 async fn handle_action(app: &AppHandle, request: &Value, assignment: Option<&Value>) {
-    if request.get("category").and_then(Value::as_str) != Some("desktop_browser") {
-        return;
-    }
+    let category = match request.get("category").and_then(Value::as_str) {
+        Some(c) if c == "desktop_browser" || c == "computer" => c,
+        _ => return,
+    };
     let request_id = request
         .get("requestId")
         .and_then(Value::as_str)
@@ -371,29 +373,51 @@ async fn handle_action(app: &AppHandle, request: &Value, assignment: Option<&Val
         }
     };
     let started = Instant::now();
-    let result = crate::embedded_browser_agent::embedded_browser_agent(
-        app.clone(),
-        action.clone(),
-        Some(params),
-    )
-    .await;
-    let duration = started.elapsed().as_millis() as u64;
-    let (success, data, error, code) = match result {
-        Ok(data) => {
-            let ok = data.get("ok").and_then(Value::as_bool) != Some(false);
-            if ok {
-                (true, Some(data), None::<String>, None::<String>)
-            } else {
-                let msg = data
-                    .get("error")
-                    .and_then(Value::as_str)
-                    .unwrap_or("内置浏览器动作失败")
-                    .to_string();
-                (false, Some(data), Some(msg), Some("EXECUTION_FAILED".to_string()))
+    let (success, data, error, code): (
+        bool,
+        Option<Value>,
+        Option<String>,
+        Option<String>,
+    ) = match category {
+        "desktop_browser" => {
+            let result = crate::embedded_browser_agent::embedded_browser_agent(
+                app.clone(),
+                action.clone(),
+                Some(params),
+            )
+            .await;
+            match result {
+                Ok(data) => {
+                    let ok = data.get("ok").and_then(Value::as_bool) != Some(false);
+                    if ok {
+                        (true, Some(data), None, None)
+                    } else {
+                        let msg = data
+                            .get("error")
+                            .and_then(Value::as_str)
+                            .unwrap_or("内置浏览器动作失败")
+                            .to_string();
+                        (false, Some(data), Some(msg), Some("EXECUTION_FAILED".to_string()))
+                    }
+                }
+                Err(e) => (false, None, Some(e), Some("EXECUTION_FAILED".to_string())),
             }
         }
-        Err(e) => (false, None, Some(e), Some("EXECUTION_FAILED".to_string())),
+        "computer" => match crate::desktop_computer::execute_action(&action, &params).await {
+            Ok(data) => (true, Some(data), None, None),
+            Err(e) => {
+                let raw = e.code;
+                let code = if crate::desktop_computer::is_known_error_code(raw) {
+                    raw.to_string()
+                } else {
+                    "EXECUTION_FAILED".to_string()
+                };
+                (false, None, Some(e.message), Some(code))
+            }
+        },
+        _ => unreachable!(),
     };
+    let duration = started.elapsed().as_millis() as u64;
     let mut body = json!({
         "requestId": request_id,
         "success": success,
@@ -536,7 +560,7 @@ async fn ws_loop_once(app: &AppHandle, seen: &mut HashSet<String>, assignment_to
         }
     };
     log::info!(
-        "[desktop-agent-native] WS 已连接 HTTP {},等待 desktop_browser 指令",
+        "[desktop-agent-native] WS 已连接 HTTP {},等待 desktop_browser / computer 指令",
         resp.status()
     );
 

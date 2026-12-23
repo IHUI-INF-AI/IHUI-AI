@@ -1,0 +1,103 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# 桌面电脑控制(原生安全内核)
+
+> 平台独占:**Windows 桌面端**。
+> 2026-12-23 立。Web / RN 只共享动作契约与语音状态契约,不承载桌面执行逻辑。
+
+## 1. 定位
+
+AI 通过已有的 `computer_*` MCP 工具(见 `apps/ai-service/app/services/mcp_server.py`)向桌面端下发键鼠/截屏指令。此前由 Tauri 页面桥(`apps/web/src/hooks/use-agent-control.ts`)调用 enigo 执行;2026-12-23 起由 Rust 原生桥(`apps/desktop/src-tauri/src/desktop_agent_bridge.rs`)接管:
+
+```
+ai-service computer_* 工具
+        ↓ POST /api/agent-control/execute(category=computer, action, params)
+apps/api 择端(逐动作匹配 + 原生桥优先)
+        ↓ WS agent.action
+桌面端原生桥 desktop_agent_bridge
+        ↓ category=computer
+desktop_computer 安全内核
+        ├─ 总开关 / 四档模式 / 物理接管 / 双击 Esc 急停 / 本机确认框
+        ├─ Win32 SendInput(带 AI dwExtraInfo 标记)
+        ├─ WGC 截屏(remote::capture::ScreenCapture → staging → PNG)
+        └─ 既有 Tauri active_window / clipboard_get / clipboard_set
+```
+
+网页内动作仍走 `embedded_browser_agent.rs` 的 65 个 DOM 动作;桌面外部应用走本内核。同一总控两个执行器,不另起第二套浏览器动作。
+
+## 2. 动作契约(单一真相源)
+
+`COMPUTER_ACTIONS` 在三个执行面逐字一致,由 `scripts/check-desktop-computer-actions-parity.mjs` 守门:
+
+| 动作 | 类型 | 说明 |
+| --- | --- | --- |
+| `screenshot_screen` | 只读 | WGC 截屏,支持 `displayIndex` 与 `region`,返回 `{ screenshot: base64-png }` |
+| `active_window` | 只读 | 复用既有 Tauri `active_window` 命令 |
+| `clipboard_get` | 只读 | 复用既有 `clipboard_get`(读取仍受总开关保护) |
+| `mouse_move` | 变更 | `SendInput` 绝对/相对移动 |
+| `mouse_click` | 变更 | 左/右/中键,1–10 次点击 |
+| `mouse_scroll` | 变更 | `deltaY` 正数向上、负数向下,一格 = 120 |
+| `keyboard_type` | 变更 | Unicode `KEYEVENTF_UNICODE` 逐字符输入,支持中文与 emoji |
+| `keyboard_press` | 变更 | 单键或 `Ctrl+C` 这种组合字符串 |
+| `keyboard_hotkey` | 变更 | 组合键数组,顺序按下、逆序释放 |
+| `clipboard_set` | 变更 | 复用既有 `clipboard_set` |
+
+`computer_keyboard_press` 也兼容组合字符串(原来只认单键),`keyboard_hotkey` 支持 `"Ctrl+Shift+A"` 单字符串拆分。
+
+## 3. 安全内核
+
+- **总开关**:沿用 `IHUI_DESKTOP_COMPUTER_CONTROL=1`(默认关)。未开时原生桥上报 `computerActions: []`,API 不会把指令投给本实例;所有动作返回 `COMPUTER_CONTROL_REQUIRED`。
+- **四档模式**:环境变量 `IHUI_DESKTOP_COMPUTER_MODE`,默认 `standard`。
+  - `guide`:只允许截屏/活动窗口/读剪贴板,变更动作返回 `GUIDE_ONLY` 并给出指引,不代操作。
+  - `dry_run`:只读放行,变更动作返回 `DRY_RUN`,不执行。
+  - `step_confirm`:每个变更动作都弹本机原生确认框。
+  - `standard`:普通动作直接执行;敏感文本/危险组合键仍强制本机确认。
+- **敏感文本**:`keyboard_type` 命中发送/删除/清空/格式化/付款/支付/转账/发送/提交/密码/验证码/私钥/助记词/银行卡等中英文关键词时,必须本机确认。
+- **危险组合键**:`Win+L/R/D/E/X`、`Alt+F4`、`Ctrl+Shift+Esc`、单按 `Delete` 必须本机确认。
+- **本机确认框**:`MessageBoxW` 原生模态框(置顶、默认按钮“否”、20 秒超时自动 `WM_CLOSE`)。只能由真实桌面用户点击;模型、MCP、合成输入不能代批。
+- **物理接管**:用 `GetLastInputInfo` 在两次 AI 动作之间检测真实鼠标/键盘输入;一旦发现即转 `USER_TAKEOVER`,后续动作全部拒绝,必须用户显式恢复。AI 自己的 `SendInput` 带统一 `dwExtraInfo` 标记(`AI_INPUT_MARKER = 0x49485549`),动作收尾等 55ms 记录基线,避免误判。
+- **双击 Esc 急停**:守护线程 `GetAsyncKeyState(VK_ESCAPE)` 检测 700ms 内连按两次 Esc;仅在 30 秒内有 AI 活动时生效,不乱停正常应用。触发后置 `stopped` 并向前端广播 `desktop-computer-state`。
+- **控制命令**:`computer_control_status`、`computer_control_resume`、`computer_control_stop`(Tauri IPC)。
+
+## 4. 错误码与回执
+
+原生桥把 `desktop_computer` 的结构化错误码原样回执(白名单见 `is_known_error_code`):
+
+`USER_TAKEOVER` · `AWAITING_USER` · `USER_DECLINED` · `COMPUTER_CONTROL_REQUIRED` · `GUIDE_ONLY` · `DRY_RUN` · `PARAM_INVALID` · `UNSUPPORTED_ACTION` · `EXECUTION_FAILED`
+
+其余错误一律收敛为 `EXECUTION_FAILED`,不泄漏内部实现细节。
+
+## 5. 择端规则
+
+`apps/api/src/routes/agent-control.ts`:
+
+- `category=computer` 与 `desktop_browser` 一样逐动作校验申报清单,旧壳/未开总开关不会收到指令。
+- 双桥(原生 + 页面)同时在线时,90 秒优先窗口内优先 Rust 原生桥;原生桥失联超过窗口才回落页面桥,不会钉死死 socket。
+
+## 6. 机制来源与 clean-room 声明
+
+本模块**没有复制**任何上游源码,仅吸收以下开源项目的机制思想:
+
+- **DeskDive**(<https://github.com/lymvista/DeskDive>,Apache-2.0 OR MIT):四档执行模式、单一控制权、物理输入接管、危险动作本机确认、AI 输入标记区分自身注入、无进展/重复守卫的启发。
+- **Freefall**(<https://github.com/walidboulanouar/freefall>,MIT):流式一行一动作、每步过安全门、双击 Esc 急停的范式启发(本仓仅先落地执行侧安全内核,规划侧仍走 IHUI 自有网关)。
+- **Opensky**(<https://github.com/saadkamal/opensky>,MIT):仅在确有损失时询问、Stop 一步可达的产品原则启发。
+
+全部 Rust / TypeScript / 脚本代码由本仓基于既有 `operator.rs`、`remote/capture.rs`、`embedded_browser_agent.rs` 独立实现。登记见 `config/third-party-provenance/mechanisms.json`。
+
+## 7. 验证
+
+```powershell
+# Rust 单测(需先加载 MSVC 环境)
+cargo test --lib desktop_computer
+
+# API 择端测试
+pnpm --dir apps/api exec vitest run tests/agent-control-ui.test.ts
+
+# 三端动作契约守门
+node scripts/check-desktop-computer-actions-parity.mjs
+```
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
