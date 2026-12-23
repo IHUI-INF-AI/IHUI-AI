@@ -116,23 +116,47 @@ describe('Magpie Artifacts embed capability', () => {
   it('accepts validated embed declarations and wires the runtime element', async () => {
     const pub = await publishArtifact({
       html: '<!doctype html><title>Embed</title><p>x</p>',
-      capabilities: { embed: { pins: [{ id: 'pin1', path: '/a/embed/' }], frames: ['/a/frame/'] } },
+      capabilities: {
+        embed: {
+          pins: [
+            { uuid: '11111111-1111-4111-8111-111111111111', path: '_dep/0/' },
+            { id: 'pin2', path: '_dep/1/', module: true },
+          ],
+          frames: true,
+          child: { note: 'kept' },
+        },
+      },
     })
     expect(pub.version.capabilities).toEqual({
-      embed: { pins: [{ id: 'pin1', path: '/a/embed/' }], frames: ['/a/frame/'] },
+      embed: {
+        pins: [
+          { uuid: '11111111-1111-4111-8111-111111111111', path: '_dep/0/' },
+          { id: 'pin2', path: '_dep/1/', module: true },
+        ],
+        frames: true,
+        child: { note: 'kept' },
+      },
     })
-    await expect(
-      publishArtifact({
-        html: '<!doctype html><title>Bad</title>',
-        capabilities: { embed: { pins: [{ path: '' }] } },
-      }),
-    ).rejects.toMatchObject({ code: 'bad_capabilities' })
-    await expect(
-      publishArtifact({
-        html: '<!doctype html><title>Bad</title>',
-        capabilities: { embed: { frames: [1] } },
-      }),
-    ).rejects.toMatchObject({ code: 'bad_capabilities' })
+    const bad: Array<Record<string, unknown>> = [
+      { pins: [{ path: '' }] },
+      { pins: [{ id: 'pin1', path: '/absolute/' }] },
+      { pins: [{ id: 'pin1', path: '_dep/../escape/' }] },
+      { pins: [{ id: 'pin1', path: '_dep\\0\\' }] },
+      { pins: [{ path: '_dep/0/' }] },
+      { pins: [{ uuid: 42, path: '_dep/0/' }] },
+      { pins: Array.from({ length: 33 }, (_, i) => ({ id: `p${i}`, path: `_dep/${i}/` })) },
+      { frames: ['/a/frame/'] },
+      { frames: [1] },
+      { frames: 'yes' },
+    ]
+    for (const embed of bad) {
+      await expect(
+        publishArtifact({
+          html: '<!doctype html><title>Bad</title>',
+          capabilities: { embed },
+        }),
+      ).rejects.toMatchObject({ code: 'bad_capabilities' })
+    }
     expect(ARTIFACT_RUNTIME_JS).toContain('embed:embed')
     expect(ARTIFACT_RUNTIME_JS).toContain('customElements.define("artifact-embed"')
     expect(ARTIFACT_RUNTIME_JS).toContain('__frame_embed_emit')
@@ -146,7 +170,7 @@ describe('Magpie Artifacts embed capability', () => {
       },
     }
     const { win, listeners, frames } = runRuntime(
-      { embed: { pins: [{ id: 'pin1', path: '/a/pin-page/', title: 'Pin' }] } },
+      { embed: { pins: [{ id: 'pin1', path: '_dep/pin1/', title: 'Pin' }], frames: true } },
       parent,
     )
     const claude = win.claude as {
@@ -163,7 +187,7 @@ describe('Magpie Artifacts embed capability', () => {
     expect(embed).toBeTruthy()
     const pins = await embed!.list()
     expect(pins).toHaveLength(1)
-    expect(pins[0]).toMatchObject({ id: 'pin1', path: '/a/pin-page/', title: 'Pin' })
+    expect(pins[0]).toMatchObject({ id: 'pin1', path: '_dep/pin1/', title: 'Pin' })
     expect(embed!.input()).toBeNull()
     const offInput = embed!.onInput(() => {})
     expect(typeof offInput).toBe('function')

@@ -582,37 +582,49 @@ function validateCapabilities(
     }
     if (key === 'embed') {
       const cfg = val as Record<string, unknown>
-      if (cfg.pins !== undefined) {
-        if (
-          !Array.isArray(cfg.pins) ||
-          cfg.pins.length > 100 ||
-          cfg.pins.some(
-            (p) =>
-              !p ||
-              typeof p !== 'object' ||
-              Array.isArray(p) ||
-              typeof (p as Record<string, unknown>).path !== 'string' ||
-              !String((p as Record<string, unknown>).path).trim() ||
-              String((p as Record<string, unknown>).path).length > 2048,
-          )
-        ) {
+      if (cfg.pins !== undefined && cfg.pins !== null) {
+        if (!Array.isArray(cfg.pins) || cfg.pins.length > 32) {
           throw new ArtifactError(
             'bad_capabilities',
-            'embed.pins must be an array of at most 100 objects with a non-empty path up to 2048 characters',
+            'it is {}, {"frames": true}, or {"pins": [{"uuid": "...", "path": "_dep/0/"}]} with at most 32 pins',
           )
+        }
+        for (const [i, pin] of cfg.pins.entries()) {
+          const p = pin as Record<string, unknown> | null
+          if (!p || typeof p !== 'object' || Array.isArray(p)) {
+            throw new ArtifactError('bad_capabilities', `pin ${i} needs a uuid or id`)
+          }
+          if (p.uuid !== undefined && p.uuid !== null && typeof p.uuid !== 'string') {
+            throw new ArtifactError('bad_capabilities', `pin ${i} has an invalid uuid`)
+          }
+          if (p.id !== undefined && p.id !== null && typeof p.id !== 'string') {
+            throw new ArtifactError('bad_capabilities', `pin ${i} has an invalid id`)
+          }
+          const uuid = typeof p.uuid === 'string' ? p.uuid : ''
+          const id = typeof p.id === 'string' ? p.id : ''
+          if (!uuid && !id) {
+            throw new ArtifactError('bad_capabilities', `pin ${i} needs a uuid or id`)
+          }
+          if (p.module !== undefined && p.module !== null && typeof p.module !== 'boolean') {
+            throw new ArtifactError('bad_capabilities', `pin ${i} has an invalid module flag`)
+          }
+          const path = p.path
+          if (
+            typeof path !== 'string' ||
+            path === '' ||
+            path.includes('..') ||
+            path.startsWith('/') ||
+            path.includes('\\')
+          ) {
+            throw new ArtifactError('bad_capabilities', `pin ${i} has an invalid relative path`)
+          }
         }
       }
-      if (cfg.frames !== undefined) {
-        if (
-          !Array.isArray(cfg.frames) ||
-          cfg.frames.length > 100 ||
-          cfg.frames.some((f) => typeof f !== 'string' || !f.trim() || f.length > 2048)
-        ) {
-          throw new ArtifactError(
-            'bad_capabilities',
-            'embed.frames must be an array of at most 100 non-empty strings up to 2048 characters',
-          )
-        }
+      if (cfg.frames !== undefined && cfg.frames !== null && typeof cfg.frames !== 'boolean') {
+        throw new ArtifactError(
+          'bad_capabilities',
+          'embed.frames must be a boolean, e.g. {"frames": true}',
+        )
       }
     }
     out[key] = val as Record<string, unknown>
