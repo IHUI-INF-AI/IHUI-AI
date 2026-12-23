@@ -33,6 +33,7 @@
   var btnResume = document.getElementById('btn-resume');
   var btnClose = document.getElementById('btn-close');
   var btnTimeline = document.getElementById('btn-timeline');
+  var btnStats = document.getElementById('btn-stats');
   var btnCommand = document.getElementById('btn-command');
   var commandInput = document.getElementById('command-input');
 
@@ -295,6 +296,7 @@
   btnResume.addEventListener('click', function () { fireAction('resume'); });
   btnClose.addEventListener('click', function () { fireAction('hide'); });
   btnTimeline.addEventListener('click', function () { fireAction('timeline'); });
+  btnStats.addEventListener('click', function () { fireAction('stats'); });
   btnCommand.addEventListener('click', function () {
     var open = hud.dataset.command !== 'open';
     setCommandOpen(open);

@@ -54,7 +54,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SW_SHOWNORMAL, WM_CLOSE,
 };
 
-use crate::remote::capture::{MonitorDescriptor, ScreenCapture};
+use crate::remote::capture::MonitorDescriptor;
+use crate::remote::capture::ScreenCapture;
 
 /// AI 注入输入的统一签名(`dwExtraInfo`),便于后续物理接管钩子识别“这是自己人”。
 /// 十六进制 "IHUI"。
@@ -182,6 +183,150 @@ impl ComputerError {
     }
 }
 
+const METRIC_SAMPLE_CAP: usize = 256;
+
+/// 单个桌面动作的延迟与结果统计。进程运行期累计,样本只保留最近 256 条用于 P95。
+#[derive(Debug, Clone, Default)]
+struct ActionMetric {
+    total: u32,
+    ok: u32,
+    blocked: u32,
+    declined: u32,
+    timed_out: u32,
+    failed: u32,
+    total_ms: u64,
+    max_ms: u64,
+    samples: Vec<u64>,
+}
+
+impl ActionMetric {
+    fn record(&mut self, outcome: &str, elapsed_ms: u64) {
+        self.total = self.total.saturating_add(1);
+        match outcome {
+            "ok" => self.ok = self.ok.saturating_add(1),
+            "blocked" => self.blocked = self.blocked.saturating_add(1),
+            "declined" => self.declined = self.declined.saturating_add(1),
+            "timed_out" | "timedOut" => self.timed_out = self.timed_out.saturating_add(1),
+            _ => self.failed = self.failed.saturating_add(1),
+        }
+        self.total_ms = self.total_ms.saturating_add(elapsed_ms);
+        self.max_ms = self.max_ms.max(elapsed_ms);
+        if self.samples.len() >= METRIC_SAMPLE_CAP {
+            self.samples.remove(0);
+        }
+        self.samples.push(elapsed_ms);
+    }
+
+    fn merge(&mut self, other: &ActionMetric) {
+        self.total = self.total.saturating_add(other.total);
+        self.ok = self.ok.saturating_add(other.ok);
+        self.blocked = self.blocked.saturating_add(other.blocked);
+        self.declined = self.declined.saturating_add(other.declined);
+        self.timed_out = self.timed_out.saturating_add(other.timed_out);
+        self.failed = self.failed.saturating_add(other.failed);
+        self.total_ms = self.total_ms.saturating_add(other.total_ms);
+        self.max_ms = self.max_ms.max(other.max_ms);
+        let take = METRIC_SAMPLE_CAP.saturating_sub(self.samples.len()).min(other.samples.len());
+        self.samples.extend_from_slice(&other.samples[..take]);
+    }
+
+    fn avg_ms(&self) -> u64 {
+        if self.total == 0 {
+            0
+        } else {
+            ((self.total_ms as f64) / (self.total as f64)).round() as u64
+        }
+    }
+
+    fn p95_ms(&self) -> u64 {
+        percentile_ms(&self.samples, 95)
+    }
+
+    fn success_rate(&self) -> f64 {
+        if self.total == 0 {
+            0.0
+        } else {
+            ((self.ok as f64) * 1000.0 / (self.total as f64)).round() / 10.0
+        }
+    }
+
+    fn to_json(&self, action: &str) -> Value {
+        json!({
+            "action": action,
+            "label": action_label(action),
+            "total": self.total,
+            "ok": self.ok,
+            "blocked": self.blocked,
+            "declined": self.declined,
+            "timedOut": self.timed_out,
+            "failed": self.failed,
+            "successRate": self.success_rate(),
+            "avgMs": self.avg_ms(),
+            "p95Ms": self.p95_ms(),
+            "maxMs": self.max_ms,
+        })
+    }
+}
+
+fn percentile_ms(samples: &[u64], percent: u32) -> u64 {
+    if samples.is_empty() {
+        return 0;
+    }
+    let mut sorted = samples.to_vec();
+    sorted.sort_unstable();
+    let rank = ((sorted.len() as f64) * (percent.min(100) as f64) / 100.0).ceil() as usize;
+    sorted[rank.saturating_sub(1).min(sorted.len() - 1)]
+}
+
+fn action_label(action: &str) -> &'static str {
+    match action {
+        "screenshot_screen" => "截屏",
+        "mouse_move" => "移动鼠标",
+        "mouse_click" => "点击鼠标",
+        "keyboard_type" => "输入文字",
+        "mouse_scroll" => "滚动滚轮",
+        "keyboard_press" => "按键",
+        "keyboard_hotkey" => "组合键",
+        "active_window" => "读取前台窗口",
+        "clipboard_get" => "读剪贴板",
+        "clipboard_set" => "写剪贴板",
+        "overlay_annotate" => "屏幕标注",
+        "launch_app" => "打开应用",
+        "click_index" => "点第 N 个控件",
+        "click_label" => "按标签点控件",
+        "close_window" => "关闭窗口",
+        "minimize_window" => "最小化窗口",
+        "maximize_window" => "最大化窗口",
+        "show_desktop" => "显示桌面",
+        _ => "其他桌面动作",
+    }
+}
+
+fn metrics_json_from(metrics: &HashMap<String, ActionMetric>, started_ms: u64) -> Value {
+    let mut overall = ActionMetric::default();
+    let mut rows: Vec<Value> = Vec::with_capacity(metrics.len());
+    let mut entries: Vec<(&String, &ActionMetric)> = metrics.iter().collect();
+    entries.sort_by(|a, b| b.1.total.cmp(&a.1.total).then_with(|| a.0.cmp(b.0)));
+    for (action, metric) in entries {
+        overall.merge(metric);
+        rows.push(metric.to_json(action));
+    }
+    json!({
+        "sinceMs": started_ms,
+        "total": overall.total,
+        "ok": overall.ok,
+        "blocked": overall.blocked,
+        "declined": overall.declined,
+        "timedOut": overall.timed_out,
+        "failed": overall.failed,
+        "successRate": overall.success_rate(),
+        "avgMs": overall.avg_ms(),
+        "p95Ms": overall.p95_ms(),
+        "maxMs": overall.max_ms,
+        "actions": rows,
+    })
+}
+
 #[derive(Default)]
 struct RuntimeState {
     stopped: bool,
@@ -205,6 +350,9 @@ struct RuntimeState {
     /// 最近一次成功的变更动作摘要(动作名 + 参数),用于短时间重复动作守卫。
     last_success_digest: String,
     last_success_at_ms: u64,
+    /// 桌面动作延迟与结果统计(按动作名累计,给 HUD/本地统计窗口展示)。
+    metrics: HashMap<String, ActionMetric>,
+    metrics_started_ms: u64,
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
@@ -406,6 +554,7 @@ pub fn status_json() -> Value {
         "actions": COMPUTER_ACTIONS,
         "sessionActions": DESKTOP_SESSION_ACTIONS,
         "quickActions": DESKTOP_QUICK_ACTIONS,
+        "metrics": metrics_json_from(&st.metrics, st.metrics_started_ms),
     })
 }
 
@@ -516,7 +665,7 @@ pub async fn execute_session_action(action: &str, params: &Value) -> Result<Valu
             match crate::desktop_annotation_overlay::annotate(params) {
                 Ok(data) => {
                     record_action_state(&summary, "ok", "");
-                    record_timeline("overlay_annotate", params, started, true, None, None);
+                    record_timeline("overlay_annotate", params, started, "ok", None, None);
                     Ok(data)
                 }
                 Err(message) => {
@@ -525,7 +674,7 @@ pub async fn execute_session_action(action: &str, params: &Value) -> Result<Valu
                         "overlay_annotate",
                         params,
                         started,
-                        false,
+                        "failed",
                         Some("EXECUTION_FAILED"),
                         Some("标注没画出来"),
                     );
@@ -607,7 +756,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             action,
             params,
             started,
-            false,
+            "blocked",
             Some("DUPLICATE_ACTION"),
             Some(reason),
         );
@@ -627,15 +776,16 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         match &result {
             Ok(_) => {
                 finish_read_only(action, params);
-                record_timeline(action, params, started, true, None, None);
+                record_timeline(action, params, started, "ok", None, None);
             }
             Err(err) => {
+                let outcome = outcome_for_error(err.code);
                 record_action_state(&summary, "failed", failure_reason(err.code));
                 record_timeline(
                     action,
                     params,
                     started,
-                    false,
+                    outcome,
                     Some(err.code),
                     Some(failure_reason(err.code)),
                 );
@@ -651,7 +801,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         ControlMode::Guide => {
             let reason = "当前是仅指引模式，不代操作";
             record_action_state(&summary, "blocked", reason);
-            record_timeline(action, params, started, false, Some("GUIDE_ONLY"), Some(reason));
+            record_timeline(action, params, started, "blocked", Some("GUIDE_ONLY"), Some(reason));
             return Err(ComputerError::new(
                 "GUIDE_ONLY",
                 format!("当前是仅指引模式,不代操作。请李总自己执行:{summary}"),
@@ -660,7 +810,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         ControlMode::DryRun => {
             let reason = "当前是预演模式，没有真正动手";
             record_action_state(&summary, "blocked", reason);
-            record_timeline(action, params, started, false, Some("DRY_RUN"), Some(reason));
+            record_timeline(action, params, started, "blocked", Some("DRY_RUN"), Some(reason));
             return Err(ComputerError::new(
                 "DRY_RUN",
                 format!("预演模式:未实际执行 {summary}"),
@@ -671,7 +821,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             if answer != ConfirmAnswer::Approved {
                 let reason = confirm_cancel_reason(answer);
                 record_action_state(&summary, confirm_outcome(answer), reason);
-                record_timeline(action, params, started, false, Some("USER_DECLINED"), Some(reason));
+                record_timeline(action, params, started, confirm_outcome(answer), Some("USER_DECLINED"), Some(reason));
                 return Err(ComputerError::new(
                     "USER_DECLINED",
                     "李总未确认该动作,已取消(模型不能代批)",
@@ -687,7 +837,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             if answer != ConfirmAnswer::Approved {
                 let reason = confirm_cancel_reason(answer);
                 record_action_state(&summary, confirm_outcome(answer), reason);
-                record_timeline(action, params, started, false, Some("USER_DECLINED"), Some(reason));
+                record_timeline(action, params, started, confirm_outcome(answer), Some("USER_DECLINED"), Some(reason));
                 return Err(ComputerError::new(
                     "USER_DECLINED",
                     "该动作可能发送/删除/付款或修改凭据,李总未确认,已取消",
@@ -707,12 +857,12 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
     // 即使本次注入中途失败/被拒,也重记输入基线,避免把自己的事件误判成人类接管。
     finish_mutating(action, params, &summary, outcome, &reason);
     match &result {
-        Ok(_) => record_timeline(action, params, started, true, None, None),
+        Ok(_) => record_timeline(action, params, started, outcome, None, None),
         Err(err) => record_timeline(
             action,
             params,
             started,
-            false,
+            outcome,
             Some(err.code),
             Some(&reason),
         ),
@@ -878,22 +1028,36 @@ fn timeline_target(action: &str, params: &Value) -> Option<String> {
     }
 }
 
+fn record_metric(action: &str, outcome: &str, elapsed_ms: u64) {
+    if let Ok(mut st) = state().lock() {
+        if st.metrics_started_ms == 0 {
+            st.metrics_started_ms = now_ms().saturating_sub(elapsed_ms);
+        }
+        st.metrics
+            .entry(action.to_string())
+            .or_default()
+            .record(outcome, elapsed_ms);
+    }
+}
+
 /// 把桌面动作同步记进已有的 AI 操作时间线(与浏览器动作同一份 60 条上限与落盘文件),
-/// 这样现有「AI 操作记录」弹层/导出/失败筛选无需另建第二套审计 UI。
+/// 同时累计延迟/成功率统计,让 HUD 统计窗口和现有「AI 操作记录」共用同一笔事实。
 fn record_timeline(
     action: &str,
     params: &Value,
     started: Instant,
-    ok: bool,
+    outcome: &str,
     code: Option<&str>,
     error: Option<&str>,
 ) {
+    let elapsed_ms = started.elapsed().as_millis() as u64;
+    record_metric(action, outcome, elapsed_ms);
     let name = format!("computer_{action}");
     crate::embedded_browser_agent_tools::record_action_with_target(
         &name,
         timeline_target(action, params),
-        ok,
-        started.elapsed().as_millis() as u64,
+        outcome == "ok",
+        elapsed_ms,
         code,
         error,
     );
@@ -2933,5 +3097,62 @@ mod tests {
         let merged = attach_meta(json!({"screenshot": "abc", "width": 800}), &meta);
         assert_eq!(merged["screenshot"], "abc");
         assert_eq!(merged["displayIndex"], 1);
+    }
+
+    #[test]
+    fn 动作统计累计结果_均值_p95_成功率与排序() {
+        let mut screenshot = ActionMetric::default();
+        for ms in [10u64, 20, 30, 40, 1000] {
+            screenshot.record("ok", ms);
+        }
+        screenshot.record("failed", 100);
+        let mut click = ActionMetric::default();
+        click.record("blocked", 5);
+        click.record("declined", 6);
+        click.record("timed_out", 7);
+        let mut metrics = HashMap::new();
+        metrics.insert("screenshot_screen".to_string(), screenshot);
+        metrics.insert("mouse_click".to_string(), click);
+
+        let value = metrics_json_from(&metrics, 1234);
+        assert_eq!(value["sinceMs"], 1234);
+        assert_eq!(value["total"], 9);
+        assert_eq!(value["ok"], 5);
+        assert_eq!(value["blocked"], 1);
+        assert_eq!(value["declined"], 1);
+        assert_eq!(value["timedOut"], 1);
+        assert_eq!(value["failed"], 1);
+        assert_eq!(value["avgMs"], 135);
+        assert_eq!(value["p95Ms"], 1000);
+        assert_eq!(value["maxMs"], 1000);
+        assert_eq!(value["successRate"], 55.6);
+        let rows = value["actions"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["action"], "screenshot_screen");
+        assert_eq!(rows[0]["label"], "截屏");
+        assert_eq!(rows[0]["avgMs"], 200);
+        assert_eq!(rows[0]["p95Ms"], 1000);
+        assert_eq!(rows[0]["successRate"], 83.3);
+        assert_eq!(rows[1]["action"], "mouse_click");
+        assert_eq!(rows[1]["label"], "点击鼠标");
+        assert_eq!(rows[1]["blocked"], 1);
+        assert_eq!(rows[1]["timedOut"], 1);
+        assert_eq!(rows[1]["successRate"], 0.0);
+        assert_eq!(metrics_json_from(&HashMap::new(), 0)["total"], 0);
+    }
+
+    #[test]
+    fn 动作统计样本只保留最近二百五十六条且空样本为零() {
+        let mut metric = ActionMetric::default();
+        for ms in 1..=300u64 {
+            metric.record("ok", ms);
+        }
+        assert_eq!(metric.total, 300);
+        assert_eq!(metric.samples.len(), METRIC_SAMPLE_CAP);
+        assert_eq!(metric.samples.first().copied(), Some(45));
+        assert_eq!(metric.samples.last().copied(), Some(300));
+        assert_eq!(percentile_ms(&[], 95), 0);
+        assert_eq!(percentile_ms(&[42], 95), 42);
+        assert_eq!(percentile_ms(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95), 10);
     }
 }

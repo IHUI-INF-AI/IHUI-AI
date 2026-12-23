@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-stats",
+  "description": "桌面操作统计本地窗口能力:只读 desktop_hud_status 获取电脑控制状态与延迟/成功率统计,不开放远程 origin。",
+  "windows": ["desktop-stats"],
+  "local": true,
+  "permissions": [
+    "core:default",
+    "allow-desktop-hud-status"
+  ]
+}

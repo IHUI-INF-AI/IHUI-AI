@@ -206,6 +206,16 @@ desktop_computer 安全内核
 - **按显示器局部坐标操作**:`mouse_move`/`mouse_click`/`mouse_scroll` 可带 `displayIndex`,此时 `x/y` 按该显示器内局部像素解释并自动换算为虚拟桌面坐标,越界返回 `PARAM_INVALID`;不填时保持原虚拟桌面坐标语义。`desktop_act` MCP schema 已同步该参数。
 - **测试**:覆盖默认选主屏与序号越界、局部坐标换算与越界拒绝、虚拟桌面并集推导、截屏元数据/裁剪原点、DPI 百分比换算。
 
+### 8.5 动作延迟与成功率统计看板(平台独占:Windows 桌面端)
+
+`desktop_computer.rs` 在动作收尾的统一出口 `record_timeline` 处同步累计本机统计,`status_json().metrics` 对外提供只读快照;HUD 统计按钮打开独立本地窗口。
+
+- **口径**:每个经安全内核处理的桌面动作(含只读、变更、`overlay_annotate`)按结果归入 `ok` / `blocked`(安全门/模式/重复守卫拦下) / `declined`(用户取消) / `timed_out`(确认超时) / `failed`;成功率 = `ok / total`,拦截、取消、超时都计入分母,不粉饰。统计自本次桌面端启动起累计。
+- **延迟指标**:记录每类动作 `total_ms`/`max_ms`,并保留最近最多 256 条耗时样本计算 `avgMs` 与 `p95Ms`(样本按升序取 `ceil(n*0.95)` 分位);整体指标由各动作样本合并计算,不另存第二份。
+- **数据结构**:`ActionMetric` + `percentile_ms` + 动作中文名 `action_label` + `metrics_json_from`,输出 `{sinceMs,total,ok,blocked,declined,timedOut,failed,successRate,avgMs,p95Ms,maxMs,actions[]}`,动作按次数降序、同次数按动作名排序。
+- **界面与数据源**:`shell/desktop-stats.html/.js` 轮询复用既有 `desktop_hud_status` 的 `computer.metrics`,不新增远程 IPC;`capabilities/desktop-stats.json` 只对本地 `desktop-stats` 窗口放行 `desktop-hud-status`;HUD 新增统计图标按钮(`fireAction('stats')`),由 `desktop_hud_window::open_stats_window` 创建/聚焦独立 profile 窗口。`?preview=1` 用静态样例验收布局。全程本机计算,不调用模型、不产生费用。
+- **边界**:只统计桌面电脑控制动作,不包含浏览器工具与模型 token 费用;后续若需要模型成本应另接真实计费数据,不得用估算冒充。
+
 ## 9. 验证
 
 ```powershell
@@ -221,6 +231,7 @@ cargo test --lib remote::capture
 # HUD 脚本语法检查
 node --check apps/desktop/src-tauri/shell/desktop-hud.js
 node --check apps/desktop/src-tauri/shell/desktop-annotation.js
+node --check apps/desktop/src-tauri/shell/desktop-stats.js
 
 # Web 语音接线单测
 pnpm --dir apps/web exec vitest run src/hooks/__tests__/use-realtime-voice.test.ts src/components/chat/__tests__/realtime-voice-portal.test.tsx
