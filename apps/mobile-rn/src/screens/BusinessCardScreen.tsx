@@ -29,6 +29,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { resolveStoredFileUrl } from '../lib/api-asset-url'
 
 import { useShare } from '../share/share-service'
+import QRCode from 'react-native-qrcode-svg'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type BusinessCardRoute = RouteProp<RootStackParamList, 'BusinessCard'>
 
@@ -331,6 +332,10 @@ function BusinessCardDetail({ userId }: { userId: string }) {
       onShareWechat={onShareWechat}
       onShareMoments={onShareMoments}
       onRetry={reload}
+      qrValue={card?.id ? buildSiteShareUrl(`/business-card/share/${card.id}`) : ''}
+      renderQr={(value) => (
+        <QRCode value={value} size={112} color="#000000" backgroundColor="#ffffff" />
+      )}
       colorScheme={resolvedTheme}
     />
   )
