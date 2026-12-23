@@ -1334,13 +1334,16 @@ function fetchPrehydrateDynamicHtmlRaw(route, lang, cookie) {
 function hydrateStagedDynamicHtmlEntries() {
   if (stagedDynamicHydratePromise) return stagedDynamicHydratePromise
   const adopted = adoptedStagedHtml
-  if (!adopted || !adopted.dynamicEntries || adopted.dynamicEntries.size === 0) return Promise.resolve()
+  if (!adopted) return Promise.resolve()
+  const stagedDynamicEntries = adopted.dynamicEntries || new Map()
+  const knownRoutes = adopted.dynamicRoutes instanceof Set ? adopted.dynamicRoutes : new Set()
+  if (stagedDynamicEntries.size === 0 && knownRoutes.size === 0) return Promise.resolve()
   const revision = adopted.revision
   const coreRoutes = new Set(APP_SHELL_CORE_ROUTES)
   const tasks = []
   const seenDescriptors = new Set()
-  const routeSet = new Set()
-  for (const [descriptor, staged] of adopted.dynamicEntries) {
+  const routeSet = new Set(knownRoutes)
+  for (const [descriptor, staged] of stagedDynamicEntries) {
     const route = String(staged && staged.url || '')
     if (!route.startsWith('/')) continue
     routeSet.add(route)
@@ -3221,8 +3224,19 @@ function syncActiveWebBuild(force = false) {
   // 把原本 50 秒的切流冷窗压到接近 0；备色预热没跑到/失败的页面仍走常规回源。
   const nextRevision = webBuildRevision(next)
   const stagedForNext = stagedInactiveHtmlByRevision.get(nextRevision)
+  const dynamicRoutesForNext = new Set()
+  if (stagedForNext) {
+    for (const d of (stagedForNext.dynamicEntries || new Map()).keys()) {
+      const route = String(d).split('\n')[1] || ''
+      if (route.startsWith('/')) dynamicRoutesForNext.add(route)
+    }
+    for (const d of (stagedForNext.preparedDynamic || new Map()).keys()) {
+      const route = String(d).split('\n')[1] || ''
+      if (route.startsWith('/')) dynamicRoutesForNext.add(route)
+    }
+  }
   adoptedStagedHtml = stagedForNext
-    ? { revision: nextRevision, entries: stagedForNext.entries, dynamicEntries: stagedForNext.dynamicEntries || new Map() }
+    ? { revision: nextRevision, entries: stagedForNext.entries, dynamicEntries: stagedForNext.dynamicEntries || new Map(), dynamicRoutes: dynamicRoutesForNext }
     : null
   stagedDynamicHydratePromise = null
   let adoptedPreparedPublic = 0
@@ -3256,7 +3270,7 @@ function syncActiveWebBuild(force = false) {
   for (const rev of [...stagedInactiveHtmlByRevision.keys()]) stagedInactiveHtmlByRevision.delete(rev)
   if (adoptedStagedHtml) {
     console.log(`${new Date().toISOString()} adopted staged inactive HTML ${adoptedStagedHtml.entries.size} public + ${adoptedStagedHtml.dynamicEntries.size} app-shell routes for ${next} (prehydrated ${adoptedPreparedPublic} public + ${adoptedPreparedDynamic} app-shell)`)
-    if (adoptedStagedHtml.dynamicEntries.size) {
+    if (adoptedStagedHtml.dynamicEntries.size || (adoptedStagedHtml.dynamicRoutes && adoptedStagedHtml.dynamicRoutes.size)) {
       setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 5).unref?.()
     }
   }
@@ -7406,14 +7420,16 @@ function restoreStagedSnapshotForActiveBuild() {
     entries.set(item.key, { key: item.key, url: item.url, status: Number(item.status) || 200, headers: item.headers || {}, body })
   }
   const dynamicEntries = new Map()
+  const dynamicRoutes = new Set()
   for (const item of Array.isArray(header.dynamic) ? header.dynamic : []) {
     if (!item || !item.descriptor) return 0
     const body = readBody(item)
     if (!body) return 0
     dynamicEntries.set(item.descriptor, { key: item.key || '', url: item.url, status: Number(item.status) || 200, headers: item.headers || {}, body })
+    if (String(item.url || '').startsWith('/')) dynamicRoutes.add(String(item.url))
   }
   if (!entries.size && !dynamicEntries.size) return 0
-  adoptedStagedHtml = { revision, entries, dynamicEntries, restoredFromDisk: true }
+  adoptedStagedHtml = { revision, entries, dynamicEntries, dynamicRoutes, restoredFromDisk: true }
   console.log(`${new Date().toISOString()} restored staged snapshot ${entries.size} public + ${dynamicEntries.size} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes ${Date.now() - restoredStartedAt}ms)`)
   return entries.size + dynamicEntries.size
 }
@@ -9094,7 +9110,10 @@ try {
   if (restoredStaged && adoptedStagedHtml && adoptedStagedHtml.entries.size) {
     setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
   }
-  if (restoredStaged && adoptedStagedHtml && adoptedStagedHtml.dynamicEntries && adoptedStagedHtml.dynamicEntries.size) {
+  if (restoredStaged && adoptedStagedHtml && (
+    (adoptedStagedHtml.dynamicEntries && adoptedStagedHtml.dynamicEntries.size) ||
+    (adoptedStagedHtml.dynamicRoutes && adoptedStagedHtml.dynamicRoutes.size)
+  )) {
     setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 1500).unref?.()
   }
   if (restoredStaged || restoredPrepared) {
