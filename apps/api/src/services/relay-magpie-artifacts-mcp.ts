@@ -5,7 +5,7 @@
  * artifact_data / share_artifact / delete_artifact。存储与数据面复用 relay-magpie-artifacts。
  * 本批支持静态页面版本、辅助文件、项目数据 db、内嵌页面运行时（db/user/permissions/artifact/assets）与资产；usemagpie.ai 分享与其他页面能力不在本部署内，如实拒绝/说明。
  */
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import {
   isMcpRecord,
@@ -27,6 +27,7 @@ import {
   readArtifact,
   readArtifactMeta,
   resolveArtifactLocalPath,
+  resolveArtifactOutDir,
   setArtifactMeta,
   type ArtifactFileEdit,
   type ArtifactMetaPatch,
@@ -1408,10 +1409,35 @@ function outDocFilename(path: string): string {
   return ('/' + clean).replace(/\/\./g, '/_.').slice(1) + '.json'
 }
 
+function assertOutFileConfined(outDir: string, name: string): void {
+  const parts = name.split('/')
+  for (const part of parts) {
+    if (!part || part === '.' || part === '..' || part.includes('\\') || part.startsWith('.')) {
+      throw new ArtifactError('bad_out_dir', `${JSON.stringify(name)} isn't a safe file name`)
+    }
+  }
+  let at = outDir
+  for (const part of parts) {
+    at = join(at, part)
+    try {
+      if (lstatSync(at).isSymbolicLink()) {
+        throw new ArtifactError(
+          'bad_out_dir',
+          `${at} is a symbolic link; nothing is written through it`,
+        )
+      }
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') continue
+      throw e
+    }
+  }
+}
+
 function writeOutDataDocs(outDir: string, docs: Array<{ path: string; doc: unknown }>): string[] {
   const written: string[] = []
   for (const item of docs) {
     const name = outDocFilename(item.path)
+    assertOutFileConfined(outDir, name)
     const dst = join(outDir, ...name.split('/'))
     mkdirSync(dirname(dst), { recursive: true })
     writeFileSync(dst, JSON.stringify(item.doc, null, 2), 'utf8')
@@ -1532,7 +1558,7 @@ async function runData(args: Record<string, unknown>, caller: ArtifactsCaller = 
         .trim()
         .replace(/^\/+|\/+$/g, '')
       if (docPath) {
-        const outDir = resolveArtifactLocalPath(outDirRaw, caller.dir)
+        const outDir = resolveArtifactOutDir(outDirRaw, caller.dir)
         const baked = outDoc(docPath, result)
         const written = writeOutDataDocs(outDir, [{ path: docPath, doc: baked }])
         const outResult = { written, version: baked.version }
@@ -1547,7 +1573,7 @@ async function runData(args: Record<string, unknown>, caller: ArtifactsCaller = 
           ? ((result as { documents?: unknown }).documents as unknown[] | undefined)
           : undefined
       if (p && Array.isArray(rows)) {
-        const outDir = resolveArtifactLocalPath(outDirRaw, caller.dir)
+        const outDir = resolveArtifactOutDir(outDirRaw, caller.dir)
         const docs = rows.map((row) => {
           const id = String((row as { id?: unknown }).id ?? '')
           return { path: `${p}/${id}`, doc: outDoc(`${p}/${id}`, row) }
@@ -1563,7 +1589,7 @@ async function runData(args: Record<string, unknown>, caller: ArtifactsCaller = 
         .trim()
         .replace(/^\/+|\/+$/g, '')
       if (p && Array.isArray(result)) {
-        const outDir = resolveArtifactLocalPath(outDirRaw, caller.dir)
+        const outDir = resolveArtifactOutDir(outDirRaw, caller.dir)
         const docs = result.map((row) => {
           const id = String((row as { id?: unknown }).id ?? '')
           return { path: `${p}/${id}`, doc: outDoc(`${p}/${id}`, row) }

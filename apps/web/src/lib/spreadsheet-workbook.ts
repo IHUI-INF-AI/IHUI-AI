@@ -6,6 +6,7 @@ import type * as XlsxTypes from 'xlsx'
 import { loadXlsx, xlsxColumnRef } from '@/components/media/office-preview-helpers'
 import { isSpreadsheetEditExt } from './file-preview-kind'
 import { classifyCellInput, type XlsxCellInput } from './xlsx-revision'
+import type { XlsxBorderLineStyle, XlsxBorderSide, XlsxBorderSides } from './xlsx-revision'
 import type { SpreadsheetPrintInput } from './spreadsheet-print'
 
 export type SpreadsheetEditExt = 'xlsx' | 'xls' | 'csv' | 'tsv' | 'ods'
@@ -22,6 +23,7 @@ export interface SpreadsheetCellStyle {
   readonly vertical?: 'top' | 'center' | 'bottom'
   readonly wrap?: boolean
   readonly numFmt?: string
+  readonly borders?: XlsxBorderSides
 }
 
 export interface SpreadsheetSheetModel {
@@ -257,6 +259,34 @@ function parseFillToken(token: string): string | undefined {
   return xmlColorRgb(fgTag)
 }
 
+function borderLineStyleOf(raw: string): XlsxBorderLineStyle {
+  if (raw === 'medium') return 'medium'
+  if (raw === 'thick') return 'thick'
+  if (raw === 'double') return 'double'
+  if (raw === 'dotted') return 'dotted'
+  if (raw !== 'thin' && raw !== 'hair') return 'dashed'
+  return 'thin'
+}
+
+function parseBorderSideToken(token: string | undefined): XlsxBorderSide | undefined {
+  if (!token) return undefined
+  const open = /^<\w+\b([^>]*?)\/?>/.exec(token.trim())?.[0] ?? ''
+  const style = xmlAttr(open, 'style')
+  if (!style || style === 'none') return undefined
+  const colorTag = /<color\b[^>]*?\/?>/.exec(token)?.[0]
+  return { style: borderLineStyleOf(style), color: xmlColorRgb(colorTag) ?? '#000000' }
+}
+
+function parseBorderToken(token: string): XlsxBorderSides | undefined {
+  const sides: Record<string, XlsxBorderSide> = {}
+  for (const edge of ['top', 'right', 'bottom', 'left'] as const) {
+    const child = xmlChildTokens(token, edge)[0]
+    const side = parseBorderSideToken(child)
+    if (side) sides[edge] = side
+  }
+  return Object.keys(sides).length > 0 ? (sides as XlsxBorderSides) : undefined
+}
+
 const BUILTIN_NUM_FMT: Readonly<Record<number, string>> = {
   1: '0',
   2: '0.00',
@@ -284,20 +314,25 @@ function parseXlsxStylesXml(stylesXml: string): SpreadsheetCellStyle[] {
   }
   const fontsInner = xmlContainer(stylesXml, 'fonts') ?? ''
   const fillsInner = xmlContainer(stylesXml, 'fills') ?? ''
+  const bordersInner = xmlContainer(stylesXml, 'borders') ?? ''
   const xfsInner = xmlContainer(stylesXml, 'cellXfs') ?? ''
   const fonts = xmlChildTokens(fontsInner, 'font').map(parseFontToken)
   const fills = xmlChildTokens(fillsInner, 'fill').map(parseFillToken)
+  const borders = xmlChildTokens(bordersInner, 'border').map(parseBorderToken)
   const xfs = xmlChildTokens(xfsInner, 'xf')
   return xfs.map((xfToken) => {
     const style: Record<string, unknown> = {}
     const openMatch = /^<xf\b([^>]*?)\/?>/.exec(xfToken)?.[0] ?? ''
     const fontId = Number(xmlAttr(openMatch, 'fontId') ?? '0')
     const fillId = Number(xmlAttr(openMatch, 'fillId') ?? '0')
+    const borderId = Number(xmlAttr(openMatch, 'borderId') ?? '0')
     const numFmtId = Number(xmlAttr(openMatch, 'numFmtId') ?? '0')
     const font = fonts[fontId]
     if (font) Object.assign(style, font)
     const fill = fills[fillId]
     if (fill) style.fill = fill
+    const border = borders[borderId]
+    if (border) style.borders = border
     const alignmentTag = /<alignment\b[^>]*?\/?>/.exec(xfToken)?.[0]
     if (alignmentTag) {
       const horizontal = xmlAttr(alignmentTag, 'horizontal')
@@ -625,6 +660,20 @@ export function buildGridMergeMaps(
   return { starts, covered }
 }
 
+const BORDER_CSS: Readonly<Record<XlsxBorderLineStyle, string>> = {
+  thin: '1px solid',
+  medium: '2px solid',
+  thick: '3px solid',
+  dashed: '1px dashed',
+  dotted: '1px dotted',
+  double: '3px double',
+}
+
+function cssBorderOf(side: XlsxBorderSide): string {
+  const color = /^#[0-9a-f]{6}$/i.test(side.color) ? side.color : '#000000'
+  return `${BORDER_CSS[side.style] ?? BORDER_CSS.thin} ${color}`
+}
+
 export function styleToCss(
   style: SpreadsheetCellStyle | undefined,
   forPrint = false,
@@ -645,6 +694,10 @@ export function styleToCss(
     css.whiteSpace = 'pre-wrap'
     css.wordBreak = 'break-word'
   }
+  if (style.borders?.top) css.borderTop = cssBorderOf(style.borders.top)
+  if (style.borders?.right) css.borderRight = cssBorderOf(style.borders.right)
+  if (style.borders?.bottom) css.borderBottom = cssBorderOf(style.borders.bottom)
+  if (style.borders?.left) css.borderLeft = cssBorderOf(style.borders.left)
   return css
 }
 

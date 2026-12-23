@@ -11,6 +11,7 @@ import {
   patchSheetJsWorkbook,
   readSpreadsheetModel,
   serializeDelimitedRows,
+  styleToCss,
   trimDelimitedRows,
   spreadsheetMimeOf,
 } from '../spreadsheet-workbook'
@@ -55,6 +56,34 @@ describe('多格式表格读取模型', () => {
     expect(gradeSheet.merges).toEqual(['A1:C1'])
     expect(gradeSheet.startRow).toBe(0)
     expect(gradeSheet.startCol).toBe(0)
+    expect(styleToCss(undefined)).toEqual({})
+  })
+
+  it('单元格边框同时进入屏幕预览与打印样式', async () => {
+    const book = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['项目', '金额']]), '预算')
+    const styled = await patchXlsxCellStyles(writeXlsx(book), [
+      {
+        sheet: '预算',
+        ref: 'A1',
+        patch: {
+          borders: {
+            top: { style: 'thin', color: '#FF0000' },
+            bottom: { style: 'medium', color: '#00AA00' },
+            left: { style: 'dashed', color: '#0000FF' },
+            right: { style: 'double', color: '#112233' },
+          },
+        },
+      },
+    ])
+    const { sheets } = await readSpreadsheetModel(styled.bytes!, 'xlsx')
+    const css = styleToCss(sheets[0]?.styles['A1'])
+    expect(css.borderTop).toBe('1px solid #FF0000')
+    expect(css.borderBottom).toBe('2px solid #00AA00')
+    expect(css.borderLeft).toBe('1px dashed #0000FF')
+    expect(css.borderRight).toBe('3px double #112233')
+    expect(styleToCss(sheets[0]?.styles['A1'], true).borderTop).toBe('1px solid #FF0000')
+    expect(styleToCss(sheets[0]?.styles['B1'])).toEqual({})
   })
 
   it('忽略只覆盖单个单元格的退化合并区域，避免合并写回失败', async () => {

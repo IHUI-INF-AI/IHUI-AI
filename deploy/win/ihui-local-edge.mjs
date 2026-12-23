@@ -3851,7 +3851,6 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/community/plaza',
   '/community/asks',
   '/community/circles',
-  '/members',
   '/ranking',
   '/products',
   '/developers',
@@ -3868,7 +3867,6 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/apps',
   '/news/articles/hot',
   '/ai-generation',
-  '/agent-kanban',
   '/agent-runtime',
   '/agent-workbench',
   '/news/ai-news',
@@ -5568,33 +5566,13 @@ function prewarmPublicPages() {
   const prewarmStartedAt = Date.now()
   const epoch = prewarmEpoch
   const p = (async () => {
-    try {
-      const hotRoutes = await discoverHotDynamicPrewarmRoutes()
-      const hotKeys = []
-      for (const route of hotRoutes) {
-        for (const variant of publicVariants) {
-          const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variant}|${PREWARM_HOST_TAG}`
-          if (!allKeys.includes(key) && !hotKeys.includes(key) && !loginEntryFreshEnough(key, now)) hotKeys.push(key)
-        }
-      }
-      // 今日头条、热门故事与热门标签置顶：访客最常点进的动态详情页优先铺壳。
-      const hotPriorityPrefix = downloadRoutes.length * publicVariants.length
-      if (hotKeys.length) {
-        addedKeys += hotKeys.length
-        selectedKeys.splice(hotPriorityPrefix, 0, ...hotKeys)
-      }
-    } catch {}
     let cursor = 0
     const failedKeys = []
+    const failedReasons = new Map()
     const runOne = async (key) => {
-      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: true }), epoch).catch((err) => {
-        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
-        return null
-      })
-      if (result && result.entry) {
-        prewarmEntryFlightEncodings(result.entry)
-        return true
-      }
+      const outcome = await prewarmLoginKeyWithDerive(key, epoch)
+      if (outcome.ok) return true
+      failedReasons.set(key, outcome.reason)
       return false
     }
     // 预热工人共用 PREWARM_PAGE_MAX_INFLIGHT 路上游并发闸，且真实访客出现后 600ms 内全部暂停让路。
@@ -5622,12 +5600,100 @@ function prewarmPublicPages() {
       return
     }
     console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms fail=${failedKeys.length}`)
+    if (failedKeys.length) {
+      console.log(`${new Date().toISOString()} prewarm public failed sample ${failedKeys.slice(0, 8).map((key) => `${key} => ${failedReasons.get(key) || 'unknown'}`).join(' | ')}`)
+    }
     // 预热期间派生任务异步压缩落缓存，收尾后再扫一遍缺桶，确保所有显式币种桶都已就绪。
     if (epoch === prewarmEpoch) setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 3000).unref?.()
     // 运行期新增公开页后只走带最小间隔的节拍器，禁止绕过节流直接重建数百 MB 快照把公网请求拖到秒级。
     if (addedKeys > 0) schedulePreparedSnapshotPersist()
   })().finally(() => { if (publicPrewarmPromise === p) publicPrewarmPromise = null })
   publicPrewarmPromise = p
+  return p
+}
+// 预热单桶的统一入口：返回明确原因，避免失败只看到 fail 数量却查不到根因。
+async function prewarmLoginKeyWithDerive(key, epoch) {
+  let result
+  try {
+    result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: true }), epoch)
+  } catch (err) {
+    return { ok: false, reason: (err && err.message) || 'error' }
+  }
+  if (result && result.entry) {
+    try { prewarmEntryFlightEncodings(result.entry) } catch {}
+    return { ok: true }
+  }
+  if (!result) return { ok: false, reason: 'epoch-changed-or-null' }
+  return { ok: false, reason: `upstream-status=${result.status || 0} cacheable=${Boolean(result.cacheable)}` }
+}
+let hotDynamicPrewarmPromise = null
+let lastHotDynamicPrewarmAt = 0
+const HOT_DYNAMIC_PREWARM_INTERVAL_MS = 15000
+// 今日头条、热门故事、热门分类/标签/文章等动态详情页随内容更新，无法写死在名单里：
+// 定时从本机公开 API 重新发现，只补缺失或临近过期的语言/币种桶，让刚上榜的详情页在访客点击前就有可命中壳。
+// 旧实现把热门页塞进 8 分钟一次的全量公开页预热里，新上榜文章在下一轮前一直冷回源（实测首访 250~700ms），
+// 失败后也没有后续补热机会；这里独立 15 秒节拍、失败自动重试，并优先铺默认中文桶。
+function prewarmHotDynamicPages(opts = {}) {
+  if (!(LOGIN_CACHE_TTL_MS > 0) || !(PUBLIC_CACHE_TTL_MS > 0)) return Promise.resolve()
+  if (hotDynamicPrewarmPromise) return hotDynamicPrewarmPromise
+  const now = Date.now()
+  if (!opts.force && now - lastHotDynamicPrewarmAt < HOT_DYNAMIC_PREWARM_INTERVAL_MS) return Promise.resolve()
+  lastHotDynamicPrewarmAt = now
+  const epoch = prewarmEpoch
+  const p = (async () => {
+    let routes = []
+    try { routes = await discoverHotDynamicPrewarmRoutes() } catch {}
+    if (!routes.length || epoch !== prewarmEpoch) return
+    const variants = []
+    for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
+      for (const lang of ['zh', 'en']) variants.push(`${locale}|auto|${lang}`)
+    }
+    variants.sort((a, b) => (a === 'zh-CN|auto|zh' ? -1 : b === 'zh-CN|auto|zh' ? 1 : 0))
+    const keys = []
+    const freshUntil = Date.now() + Math.max(15000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.25))
+    // 先给每条热门路由铺默认中文桶（访客最常用），再铺其余外语/英文桶，避免新上榜文章排在长尾桶后面。
+    for (const variant of variants) {
+      for (const route of routes) {
+        const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variant}|${PREWARM_HOST_TAG}`
+        const existing = loginCache.get(key)
+        if (existing && existing.expiresAt > freshUntil) continue
+        keys.push(key)
+      }
+    }
+    if (!keys.length) return
+    const startedAt = Date.now()
+    const failures = new Map()
+    let cursor = 0
+    const runOne = async (key) => {
+      const outcome = await prewarmLoginKeyWithDerive(key, epoch)
+      if (outcome.ok) failures.delete(key)
+      else failures.set(key, outcome.reason)
+      return outcome.ok
+    }
+    const worker = async () => {
+      while (cursor < keys.length && epoch === prewarmEpoch) await runOne(keys[cursor++])
+    }
+    await Promise.all(Array.from({ length: 4 }, () => worker()))
+    for (let round = 0; round < 2 && failures.size && epoch === prewarmEpoch; round++) {
+      const retry = [...failures.keys()]
+      failures.clear()
+      let retryCursor = 0
+      const retryWorker = async () => {
+        while (retryCursor < retry.length && epoch === prewarmEpoch) await runOne(retry[retryCursor++])
+      }
+      await Promise.all(Array.from({ length: 4 }, () => retryWorker()))
+    }
+    if (epoch !== prewarmEpoch) return
+    console.log(`${new Date().toISOString()} prewarm hot dynamic done ${routes.length} routes ${keys.length - failures.size}/${keys.length} ok fail=${failures.size} ${Date.now() - startedAt}ms`)
+    if (failures.size) {
+      console.log(`${new Date().toISOString()} prewarm hot dynamic failed sample ${[...failures.entries()].slice(0, 8).map(([key, reason]) => `${key} => ${reason}`).join(' | ')}`)
+    }
+  })().catch((err) => {
+    console.log(`${new Date().toISOString()} prewarm hot dynamic error ${(err && err.message) || err}`)
+  }).finally(() => {
+    if (hotDynamicPrewarmPromise === p) hotDynamicPrewarmPromise = null
+  })
+  hotDynamicPrewarmPromise = p
   return p
 }
 // 登录后核心工作页与高频应用页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
@@ -7172,8 +7238,12 @@ function startHeavyWarmIfIdle() {
       // 再铺公开页长尾（241条已随部署预水合落盘）；真实访客空闲闸生效时都让路给访客。
       prewarmDesktopLegRedirectPaths(DESKTOP_LEG_PREWARM_PATHS).catch(() => {})
       const apis = prewarmPublicApis().catch(() => {})
-      // 先补齐所有公开页（访客首屏与长尾页面），再做耗时的登录后应用外壳预热；否则应用外壳会把公开页拖延二十多分钟。
-      await prewarmPublicPages().catch(() => {})
+      // 先补齐所有公开页（访客首屏与长尾页面）与随内容变化的热门详情页；
+      // 热门详情页独立成 15 秒节拍并在失败后自动重试，不再等 8 分钟一轮的全量公开页预热。
+      await Promise.all([
+        prewarmPublicPages().catch(() => {}),
+        prewarmHotDynamicPages({ force: true }).catch(() => {}),
+      ])
       prewarmDesktopLegRedirectsFromCache().catch(() => {})
       const coreShells = prewarmAppShellCoreFirst().catch(() => {})
       await coreShells
@@ -7330,7 +7400,9 @@ let lastPreparedSnapshotSavedAt = 0
 let lastPreparedSnapshotPublicCount = 0
 let preparedSnapshotDirtyCount = 0
 let preparedSnapshotPersistTimer = null
+let preparedSnapshotPersistDueAt = 0
 let preparedSnapshotSuppressDirty = false
+const PREPARED_SNAPSHOT_GROW_DELTA = 64
 
 function stagedBucketForBuild(sha) {
   let bucket = stagedInactiveHtmlByRevision.get(sha)
@@ -7780,7 +7852,18 @@ function persistActivePreparedSnapshot() {
 function schedulePreparedSnapshotPersist() {
   // 固定节拍落盘：持续预热/访客流量会让 dirty 每几百毫秒递增一次，旧写法每次都 clearTimeout
   // 把 5 秒定时器无限向后推，整轮预热期间快照永远写不出去；已在排队时不再重置定时器。
-  if (preparedSnapshotPersistTimer) return
+  // 但如果先前因 24 小时冷却把定时器挂到了很久以后，而缓存条目已新增一批（例如新上榜的热门详情页 20 桶），
+  // 必须把长定时器换成 5 秒节拍，否则这批新条目要等到明天才随快照落盘，重启后又得重新回源。
+  if (preparedSnapshotPersistTimer) {
+    const grewMuch = loginCache.size >= lastPreparedSnapshotPublicCount + PREPARED_SNAPSHOT_GROW_DELTA
+    if (grewMuch && preparedSnapshotPersistDueAt - Date.now() > 5000) {
+      clearTimeout(preparedSnapshotPersistTimer)
+      preparedSnapshotPersistTimer = null
+      preparedSnapshotPersistDueAt = 0
+    } else {
+      return
+    }
+  }
   armPreparedSnapshotPersistTimer(5000)
 }
 // 运行期不再每 5 分钟重建数百 MB 快照：序列化数千条目会触发大堆 GC 与磁盘写，实测把公网命中页拖出 2~5 秒停顿。
@@ -7788,8 +7871,11 @@ function schedulePreparedSnapshotPersist() {
   const PREPARED_SNAPSHOT_MIN_INTERVAL_MS = 24 * 60 * 60 * 1000
 function armPreparedSnapshotPersistTimer(delayMs) {
   if (preparedSnapshotPersistTimer) return
+  const waitMs = Math.max(1000, delayMs)
+  preparedSnapshotPersistDueAt = Date.now() + waitMs
   preparedSnapshotPersistTimer = setTimeout(() => {
     preparedSnapshotPersistTimer = null
+    preparedSnapshotPersistDueAt = 0
     if (preparedSnapshotWritePromise || inactiveTargetWarmPromise) {
       if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(5000)
       return
@@ -7797,7 +7883,7 @@ function armPreparedSnapshotPersistTimer(delayMs) {
     const remain = lastPreparedSnapshotSavedAt
       ? PREPARED_SNAPSHOT_MIN_INTERVAL_MS - (Date.now() - lastPreparedSnapshotSavedAt)
       : 0
-    const grewMuch = loginCache.size >= lastPreparedSnapshotPublicCount + 100
+    const grewMuch = loginCache.size >= lastPreparedSnapshotPublicCount + PREPARED_SNAPSHOT_GROW_DELTA
     if (remain > 0 && !grewMuch) {
       if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(remain)
       return
@@ -7816,7 +7902,7 @@ function armPreparedSnapshotPersistTimer(delayMs) {
       preparedSnapshotDirtyCount += pending
       if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(5000)
     })
-  }, Math.max(1000, delayMs))
+  }, waitMs)
   preparedSnapshotPersistTimer.unref?.()
 }
 // 动态外壳/公开页新增到一定量后，空闲 5 秒自动把最新缓存写回预水合快照，重启后无需重新回源补齐。
@@ -9223,6 +9309,8 @@ if (LOGIN_CACHE_TTL_MS > 0) {
   prewarmDesktopLegRedirectPaths(DESKTOP_LEG_PREWARM_PATHS).catch(() => {})
   warmAll()
   setInterval(warmAll, refreshEvery).unref?.()
+  // 热门动态详情页独立补热节拍：内容榜单几分钟一变，不等 8 分钟一轮的公开页全量预热。
+  if (INTERNAL_HTTP_PORT > 0) setInterval(() => { prewarmHotDynamicPages().catch(() => {}) }, HOT_DYNAMIC_PREWARM_INTERVAL_MS).unref?.()
   // 公开 JSON 独立短节拍刷新:不被长耗时的静态资源/公开页预热拖住,避免 60 秒 TTL 过期后掉到 STALE。
   const apiWarmEvery = Math.max(5000, Math.min(15000, refreshEvery))
   setInterval(() => { prewarmPublicApis().catch(() => {}) }, apiWarmEvery).unref?.()

@@ -18,7 +18,6 @@ import {
   MAX_SCALE,
   clamp,
   buildFlowNodes,
-  KIND_LABEL,
   flowNodeExcerpt,
 } from './chat-flow-canvas-model'
 import type {
@@ -28,6 +27,15 @@ import type {
   FlowBuildCache,
 } from './chat-flow-canvas-model'
 import { FlowNodeCard } from './chat-flow-node-card'
+
+const KIND_KEY: Record<FlowNode['kind'], string> = {
+  user: 'flow.kindUser',
+  reasoning: 'flow.kindReasoning',
+  tool: 'flow.kindTool',
+  output: 'flow.kindOutput',
+  pending: 'flow.kindPending',
+  error: 'flow.kindError',
+}
 
 export { splitFlowContentBlocks, buildFlowNodes } from './chat-flow-canvas-model'
 export type { ChatFlowCanvasProps, FlowBuildCache } from './chat-flow-canvas-model'
@@ -503,7 +511,7 @@ export function ChatFlowCanvas({
           <p className="max-w-[260px] text-size-caption leading-relaxed text-muted-foreground">
             {isLoading
               ? (loadingLabel ?? t('loading'))
-              : '在下方输入框输入指令，AI 输出会以一个个节点框在这张无限画布上向下流式生成。'}
+              : t('flow.compactHint')}
           </p>
         </div>
       )
@@ -537,7 +545,7 @@ export function ChatFlowCanvas({
       data-flow-visible-count={visibleNodes.length}
       tabIndex={0}
       role="application"
-      aria-label="对话无限画布"
+      aria-label={t('flow.canvasAria')}
       onKeyDown={handleKeyDown}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -583,7 +591,7 @@ export function ChatFlowCanvas({
                   onLoadMoreHistory()
                 }}
               >
-                {loadingMoreHistory ? '加载历史中…' : '加载更早的对话'}
+                {loadingMoreHistory ? t('flow.loadHistoryLoading') : t('flow.loadEarlier')}
               </Button>
             </div>
           )}
@@ -596,7 +604,7 @@ export function ChatFlowCanvas({
                 variant="outline"
                 onClick={() => setVisibleFloor((prev) => Math.max(0, prev - FLOW_VISIBLE_STEP))}
               >
-                {`显示更早的 ${Math.min(hiddenNodeCount, FLOW_VISIBLE_STEP)} 个框（还有 ${hiddenNodeCount} 个）`}
+                {t('flow.showEarlier', { show: Math.min(hiddenNodeCount, FLOW_VISIBLE_STEP), total: hiddenNodeCount })}
               </Button>
             </div>
           )}
@@ -625,7 +633,7 @@ export function ChatFlowCanvas({
             <div className="flex justify-center pb-1">
               <span className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-card px-2.5 py-1 text-size-caption text-muted-foreground shadow-elevation-sm">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-                流式输出中，新内容会继续落成下方的框
+                {t('flow.streamingHint')}
               </span>
             </div>
           )}
@@ -638,26 +646,26 @@ export function ChatFlowCanvas({
           data-flow-no-pan
         >
           {!compact && (
-            <span className="text-size-caption font-medium text-foreground">无限画布</span>
+            <span className="text-size-caption font-medium text-foreground">{t('flow.canvasTitle')}</span>
           )}
           <span className="text-size-badge tabular-nums text-muted-foreground">
-            {nodes.length} 个框
+            {t('flow.nodeCount', { count: nodes.length })}
           </span>
           {isStreaming && (
             <span className="inline-flex items-center gap-1 text-size-badge text-primary">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-              实时流式
+              {t('flow.liveStreaming')}
             </span>
           )}
           <Button
             type="button"
             size="2xs"
             variant={outlineOpen ? 'default' : 'ghost'}
-            aria-label="节点目录"
+            aria-label={t('flow.outlineAria')}
             aria-expanded={outlineOpen}
             onClick={() => setOutlineOpen((open) => !open)}
           >
-            目录
+            {t('flow.outlineShort')}
           </Button>
         </div>
         <div
@@ -669,9 +677,9 @@ export function ChatFlowCanvas({
             size="2xs"
             variant="ghost"
             onClick={() => zoomBy(1 / 1.2)}
-            aria-label="缩小画布"
+            aria-label={t('flow.zoomOutAria')}
           >
-            缩小
+            {t('flow.zoomOut')}
           </Button>
           <Button
             type="button"
@@ -679,7 +687,7 @@ export function ChatFlowCanvas({
             variant="ghost"
             className="min-w-10 tabular-nums"
             onClick={resetZoom}
-            aria-label="重置缩放为百分之百"
+            aria-label={t('flow.resetZoomAria')}
           >
             {Math.round(transform.scale * 100)}%
           </Button>
@@ -688,12 +696,12 @@ export function ChatFlowCanvas({
             size="2xs"
             variant="ghost"
             onClick={() => zoomBy(1.2)}
-            aria-label="放大画布"
+            aria-label={t('flow.zoomInAria')}
           >
-            放大
+            {t('flow.zoomIn')}
           </Button>
           <Button type="button" size="2xs" variant="outline" onClick={fitView}>
-            适应
+            {t('flow.fit')}
           </Button>
         </div>
       </div>
@@ -704,9 +712,9 @@ export function ChatFlowCanvas({
           data-flow-no-pan
         >
           <div className="flex items-center justify-between gap-2 border-b border-line-divider px-2.5 py-1.5">
-            <span className="text-size-caption font-medium text-foreground">节点目录</span>
+            <span className="text-size-caption font-medium text-foreground">{t('flow.outlineTitle')}</span>
             <span className="text-size-badge tabular-nums text-muted-foreground">
-              共 {nodes.length} 个框
+              {t('flow.outlineTotal', { count: nodes.length })}
             </span>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-1">
@@ -717,14 +725,14 @@ export function ChatFlowCanvas({
                   size="2xs"
                   variant="ghost"
                   className="min-w-0 flex-1 justify-start overflow-hidden text-left"
-                  aria-label={`跳转到第 ${index + 1} 个框：${KIND_LABEL[node.kind]} ${flowNodeExcerpt(node)}`}
+                  aria-label={t('flow.jumpToAria', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
                   onClick={() => {
                     setOutlineOpen(false)
                     jumpToNode(node.id)
                   }}
                 >
                   <span className="min-w-0 truncate">
-                    {`${index + 1}. [${KIND_LABEL[node.kind]}] ${flowNodeExcerpt(node)}`}
+                    {t('flow.outlineItem', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
                   </span>
                 </Button>
               </div>
@@ -745,7 +753,7 @@ export function ChatFlowCanvas({
             className="pointer-events-auto rounded-md shadow-elevation-md"
             onClick={resumeFollow}
           >
-            回到最新输出
+            {t('flow.backToLatest')}
           </Button>
         </div>
       )}
