@@ -7918,6 +7918,7 @@ function handle(req, res) {
   // R61：裸 /chat 是旧的"首页"入口，服务端直接 307 回真正的项目首页 /，避免先下载
   // 整套工作台 JS 才由客户端 useEffect 跳转（教育总览误显 + 首屏卡顿）。只放行
   // 带 handoff/conversationId/turn 的会话深链，深链仍由 ChatPage 同步会话。
+  // 带 open-ai=1 回首页：由根布局 ChatLaunchListener 展开 AI 面板并清理参数。
   if (req.method === 'GET' || req.method === 'HEAD') {
     const chatReqUrl = String(req.url || '')
     const chatQIdx = chatReqUrl.indexOf('?')
@@ -7927,7 +7928,7 @@ function handle(req, res) {
       const chatDeepLink = chatParams.has('handoff') || chatParams.has('conversationId') || chatParams.has('turn')
       if (!chatDeepLink) {
         res.writeHead(307, {
-          location: '/',
+          location: '/?open-ai=1',
           'cache-control': 'no-store',
           'x-ihui-edge-redirect': 'bare-chat-home',
         })

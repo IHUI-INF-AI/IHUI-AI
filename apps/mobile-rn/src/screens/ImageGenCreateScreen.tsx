@@ -23,6 +23,13 @@ import { PageShell, TextField } from '@ihui/rn-app'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 import { ensureAlbumPermission } from '../lib/album-permission'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
+
+/** 生成结果地址先按文件底座补全，再统一纠偏历史误拼到 Web 底座的 /uploads 地址 */
+function resolveGeneratedImageUrl(path: string): string {
+  const resolved = resolveFileUrl(path)
+  return resolveContentCoverUrl(resolved) ?? resolved
+}
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 const SIZES: ReadonlyArray<{ value: string; labelKey: string }> = [
@@ -84,7 +91,7 @@ export function ImageGenCreateScreen() {
       const filename = `imagegen_${Date.now()}.png`
       const destFile = new FileSystem.File(FileSystem.Paths.cache, filename)
       const downloaded = await FileSystem.File.downloadFileAsync(
-        resolveFileUrl(result.imageUrl),
+        resolveGeneratedImageUrl(result.imageUrl),
         destFile,
         {
           idempotent: true,
@@ -152,7 +159,7 @@ export function ImageGenCreateScreen() {
           {result?.imageUrl ? (
             <View className="mt-4">
               <AppImage
-                source={{ uri: resolveFileUrl(result.imageUrl) }}
+                source={{ uri: resolveGeneratedImageUrl(result.imageUrl) }}
                 style={{ width: '100%', aspectRatio: 1, borderRadius: rnRadiusFor.card }}
                 resizeMode="cover"
               />

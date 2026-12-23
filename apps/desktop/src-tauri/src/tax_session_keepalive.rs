@@ -38,13 +38,11 @@ const TAX_KEEPALIVE_INTERVAL: Duration = Duration::from_secs(8 * 60);
 const TAX_DOMAIN: &str = "chinatax.gov.cn";
 const ETAX_HOST_MARK: &str = "etax.jilin.chinatax.gov.cn";
 pub(crate) const TAX_LOGIN_URL: &str = "https://etax.jilin.chinatax.gov.cn:8443/loginb/";
-/// 统一认证授权入口：必须用顶层浏览器导航才能绕过电子税务局页面 CSP（default-src 'self'），
-/// 真正执行认证平台前端校验并刷新主会话；隐藏 iframe / 跨源 fetch 会被 CSP 直接拦掉。
-/// 直接走门户主站（mhzx）的 OAuth2 授权地址：主会话有效时官方 302 带 code 回调电子税务局，
-/// 自动换新业务票；主会话失效时落到统一认证登录页，也仍会真实刷新一次主会话活动。
-const TAX_SSO_AUTHORIZE_URL: &str = "https://tpass.jilin.chinatax.gov.cn:8443/api/v1.0/auth/oauth2/login";
-const TAX_SSO_CLIENT_ID: &str = "weadc9f99bf545dabaf46dwc6b249fp5";
-const TAX_SSO_REDIRECT_URI: &str = "https://etax.jilin.chinatax.gov.cn:8443/mhzx/api/mh/tpass/code";
+/// 电子税务局自己的统一认证单点登录桥接入口：由官方生成并保存 OAuth2 state，
+/// 再 302 到统一认证授权页；主会话有效时带 code 回到官方回调，完成换票并续上主会话。
+/// 不能由我们手工拼随机 state 直跳 tpass 授权页，否则官方回调校验 state 可能不认。
+const TAX_SSO_BRIDGE_URL: &str = "https://etax.jilin.chinatax.gov.cn:8443/mhzx/api/mh/tpass/ssoLogin";
+const TAX_SSO_BRIDGE_REQUEST_PATH: &str = "/mhsy/index";
 /// 每 3 轮 8 分钟心跳（24 分钟）让隐藏保活窗回访一次统一认证主入口，再返回电子税务局。
 const TAX_SSO_BOUNCE_TICKS: u32 = 3;
 /// 在统一认证主入口停留的时间：等页面脚本完成会话校验与 Cookie 刷新，再回电子税务局。
@@ -63,18 +61,11 @@ pub(crate) fn is_etax_url(url: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// 生成带一次性 state 的门户主站 OAuth2 授权地址，供隐藏保活窗顶层回访用。
+/// 生成电子税务局官方单点登录桥接地址，供隐藏保活窗顶层回访用。
 fn tax_sso_bounce_url() -> Option<Url> {
-    let mut url = Url::parse(TAX_SSO_AUTHORIZE_URL).ok()?;
-    let state = format!(
-        "{:x}",
-        SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_nanos()
-    );
+    let mut url = Url::parse(TAX_SSO_BRIDGE_URL).ok()?;
     url.query_pairs_mut()
-        .append_pair("redirect_uri", TAX_SSO_REDIRECT_URI)
-        .append_pair("client_id", TAX_SSO_CLIENT_ID)
-        .append_pair("response_type", "code")
-        .append_pair("state", &state);
+        .append_pair("requestPath", TAX_SSO_BRIDGE_REQUEST_PATH);
     Some(url)
 }
 /// 隐藏保活窗（不进标签栏、不可见、不占任务栏）：只做同源心跳与 Cookie 续期，
@@ -582,7 +573,7 @@ fn tick(app: &AppHandle, bounce_sso: bool) {
                     match tax_sso_bounce_url() {
                         Some(authorize) => {
                             let _ = wv.navigate(authorize);
-                            log::info!("[tax-session] 隐藏保活窗顶层回访统一认证授权入口，刷新主会话并自动换票");
+                            log::info!("[tax-session] 隐藏保活窗顶层回访官方单点登录桥接入口，由官方生成 state 刷新主会话并换票");
                             let app_k = app.clone();
                             tauri::async_runtime::spawn(async move {
                                 tokio::time::sleep(TAX_SSO_BOUNCE_DWELL).await;
@@ -1043,20 +1034,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sso_bounce_url_targets_tpass_oauth_and_etax_callback() {
-        let url = tax_sso_bounce_url().expect("应能生成统一认证授权地址");
-        assert_eq!(url.host_str(), Some("tpass.jilin.chinatax.gov.cn"));
-        assert_eq!(url.path(), "/api/v1.0/auth/oauth2/login");
+    fn sso_bounce_url_targets_official_etax_sso_bridge() {
+        let url = tax_sso_bounce_url().expect("应能生成官方单点登录桥接地址");
+        assert_eq!(url.host_str(), Some("etax.jilin.chinatax.gov.cn"));
+        assert_eq!(url.path(), "/mhzx/api/mh/tpass/ssoLogin");
         let query: HashMap<String, String> = url.query_pairs().into_owned().collect();
         assert_eq!(
-            query.get("redirect_uri").map(String::as_str),
-            Some(TAX_SSO_REDIRECT_URI)
+            query.get("requestPath").map(String::as_str),
+            Some("/mhsy/index")
         );
-        assert_eq!(
-            query.get("client_id").map(String::as_str),
-            Some(TAX_SSO_CLIENT_ID)
-        );
-        assert_eq!(query.get("response_type").map(String::as_str), Some("code"));
-        assert!(query.get("state").map(|s| !s.is_empty()).unwrap_or(false));
     }
 }
