@@ -2870,7 +2870,7 @@ let prewarmQuietUntil = 0
 // Next 是单进程渲染，之前公开 4 路 + 应用壳 4 路同时打进去，队列里常年排着 8 发冷 SSR，
 // 真实访客点进尚未预热的页面要排在 8 发后面，实测被拖到 1.6~3.7 秒；限到 2 路后
 // 访客最多只需等 1~2 发，同时 4 路工人仍在闸外排队，空闲吞吐不靠单进程硬堆并发。
-const PREWARM_PAGE_MAX_INFLIGHT = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_PREWARM_PAGE_CONCURRENCY || 2) || 2)
+const PREWARM_PAGE_MAX_INFLIGHT = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_PREWARM_PAGE_CONCURRENCY || 4) || 4)
 let prewarmPageActive = 0
 const prewarmPageWaiters = []
 function acquirePrewarmPageSlot() {
@@ -5844,7 +5844,7 @@ function prewarmLongTailPublicPages(opts = {}) {
         } catch { fail++ }
       }
     }
-    await Promise.all(Array.from({ length: 2 }, () => worker()))
+    await Promise.all(Array.from({ length: 4 }, () => worker()))
     if (epoch !== prewarmEpoch) return
     console.log(`${new Date().toISOString()} prewarm longtail public done ${routes.length} routes ${ok}/${keys.length} ok fail=${fail} ${Date.now() - startedAt}ms`)
   })().catch((err) => {
@@ -7843,9 +7843,7 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
       throw err
     }
   })().catch((err) => {
-    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-      console.log(`${new Date().toISOString()} prepared snapshot save failed: ${err && err.message}`)
-    }
+    console.log(`${new Date().toISOString()} prepared snapshot save failed: ${err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : err}`)
     return false
   }).finally(() => {
     if (preparedSnapshotWritePromise === task) preparedSnapshotWritePromise = null
@@ -8070,11 +8068,10 @@ function restorePreparedSnapshotForActiveBuild() {
 }
 // 预热完成后把当前活跃构建的水合缓存写回快照：即使不走蓝绿部署，后续进程重启也能直接接管最新缓存。
 function persistActivePreparedSnapshot() {
-  if (inactiveTargetWarmPromise || heavyWarmPromise || restoredPublicHydratePromise || stagedDynamicHydratePromise ||
-      publicPrewarmPromise || derivedCurrencyBackfillPromise || appShellPrewarmPromise || appShellCorePrimePromise ||
-      hotDynamicPrewarmPromise) {
-    return Promise.resolve(false)
-  }
+  // 运行期只让切流前备色预热独占落盘；长尾/热门/外壳等后台预热不应把快照永久卡住，
+  // 否则任一预热承诺未清空时新增数千条目永远进不了快照，重启后又得从零回源。
+  // 写入期间缓存继续服务，已落盘的条目是完整子集，下一轮落盘会自动补齐新增项。
+  if (inactiveTargetWarmPromise) return Promise.resolve(false)
   const adopted = adoptedStagedHtml
   if (adopted && ((adopted.entries && adopted.entries.size) || (adopted.dynamicEntries && adopted.dynamicEntries.size))) {
     return Promise.resolve(false)
@@ -9085,6 +9082,15 @@ function handle(req, res) {
           publicCacheEntries: loginCache.size,
           dynamicCacheEntries: dynamicHtmlCache.size,
           heavyWarmRunning: Boolean(heavyWarmPromise),
+          longTailPrewarmRunning: Boolean(longTailPrewarmPromise),
+          inactiveWarmRunning: Boolean(inactiveTargetWarmPromise),
+          hotDynamicWarmRunning: Boolean(hotDynamicPrewarmPromise),
+          appShellWarmRunning: Boolean(appShellPrewarmPromise),
+          derivedBackfillRunning: Boolean(derivedCurrencyBackfillPromise),
+          preparedSnapshotDirtyCount,
+          preparedSnapshotTimerArmed: Boolean(preparedSnapshotPersistTimer),
+          preparedSnapshotWriting: Boolean(preparedSnapshotWritePromise),
+          lastPreparedSnapshotSavedAt,
         },
       }))
       return
