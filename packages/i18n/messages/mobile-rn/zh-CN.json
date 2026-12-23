@@ -4439,7 +4439,9 @@
       "system": "系统"
     },
     "conversationFallback": "对话",
-    "searchPh": "搜索聊天记录/联系人/服务号"
+    "searchPh": "搜索聊天记录/联系人/服务号",
+    "aiConversations": "AI 对话",
+    "aiConversationsEmpty": "暂无 AI 对话"
   },
   "messageDirect": {
     "empty": "暂无私信",

@@ -4439,7 +4439,9 @@
       "system": "시스템"
     },
     "conversationFallback": "대화",
-    "searchPh": "대화·연락처 검색"
+    "searchPh": "대화·연락처 검색",
+    "aiConversations": "AI 대화",
+    "aiConversationsEmpty": "AI 대화가 없습니다"
   },
   "messageDirect": {
     "empty": "쪽지가 없습니다",
