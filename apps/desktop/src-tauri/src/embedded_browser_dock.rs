@@ -3249,11 +3249,31 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     Object.keys(vals).forEach(function (k) { def(obj, k, vals[k]); });
     return obj;
   };
+  const decorateDevice = function (device) {
+    if (!device) return makeFakeDevice();
+    try {
+      def(device, 'features', buildFeatures());
+      def(device, 'limits', buildLimits());
+    } catch (e) {}
+    return device;
+  };
   const decorateAdapter = function (adapter) {
     if (!adapter) return makeFakeAdapter();
+    try { def(adapter, 'features', buildFeatures()); } catch (e) {}
+    try { def(adapter, 'limits', buildLimits()); } catch (e) {}
     try {
-      def(adapter, 'features', buildFeatures());
-      def(adapter, 'limits', buildLimits());
+      if (!adapter.__ihuiGpuAdapterDecorated) {
+        try { Object.defineProperty(adapter, '__ihuiGpuAdapterDecorated', { value: true, configurable: true }); } catch (e) {}
+        const origDevice = adapter.requestDevice;
+        if (typeof origDevice === 'function') {
+          const wrappedDevice = function () {
+            let pending;
+            try { pending = origDevice.apply(this, arguments); } catch (e) { return Promise.reject(e); }
+            return Promise.resolve(pending).then(decorateDevice);
+          };
+          def(adapter, 'requestDevice', wrappedDevice);
+        }
+      }
     } catch (e) {}
     return adapter;
   };
@@ -3346,6 +3366,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       };
       wrapAdapterGetter('features', buildFeatures);
       wrapAdapterGetter('limits', buildLimits);
+      const DP = window.GPUDevice && GPUDevice.prototype;
+      if (DP) {
+        ['features', 'limits'].forEach(function (key) {
+          try {
+            const d = Object.getOwnPropertyDescriptor(DP, key);
+            if (d && d.configurable === false) return;
+            const build = key === 'features' ? buildFeatures : buildLimits;
+            Object.defineProperty(DP, key, {
+              configurable: true,
+              enumerable: d ? d.enumerable : true,
+              get: function () { return build(); },
+            });
+          } catch (e) {}
+        });
+      }
       if (P && typeof P.requestAdapterInfo === 'function') {
         P.requestAdapterInfo = function () {
           const self = this;
@@ -14912,6 +14947,9 @@ mod tests {
         assert!(gpu_js.contains("wrapAdapterGetter('features', buildFeatures)"));
         assert!(gpu_js.contains("wrapAdapterGetter('limits', buildLimits)"));
         assert!(gpu_js.contains("decorateAdapter"));
+        assert!(gpu_js.contains("decorateDevice"));
+        assert!(gpu_js.contains("GPUDevice && GPUDevice.prototype"));
+        assert!(gpu_js.contains("origDevice"));
         assert!(gpu_js.contains("maxTextureDimension1D: 16384"));
         assert!(gpu_js.contains("maxComputeInvocationsPerWorkgroup: 1024"));
         let mut gpu_off = default_container();
