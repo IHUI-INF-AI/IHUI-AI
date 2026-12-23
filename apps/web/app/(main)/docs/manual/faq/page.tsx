@@ -266,8 +266,8 @@ export default function ManualFaqPage() {
               工作时间:9:00-22:00,通常 2 小时内回复
             </p>
           </a>
-          <a
-            href="https://www.aizhs.top/community"
+          <Link
+            href="/community"
             className="rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"
           >
             <p className="flex items-center section-title-sm">
@@ -280,7 +280,7 @@ export default function ManualFaqPage() {
             <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
               用户互助 + 官方答疑 + 功能建议
             </p>
-          </a>
+          </Link>
           <Link
             href="/"
             className="rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"

@@ -285,9 +285,9 @@ export default function QuickstartPage() {
                 <h3 className="section-title">注册账号</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   访问{' '}
-                  <a href="https://www.aizhs.top/sso/register" className="text-primary underline">
+                  <Link href="/sso/register" className="text-primary underline">
                     https://www.aizhs.top/sso/register
-                  </a>
+                  </Link>
                   ,使用邮箱或 GitHub/Google/微信 登录,无需信用卡;注册后每天赠送 100 智汇值(价值 1
                   元,当天有效)。
                 </p>
@@ -311,9 +311,9 @@ export default function QuickstartPage() {
                 <h3 className="section-title">浏览 Agent 市场</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   打开{' '}
-                  <a href="https://www.aizhs.top/agents" className="text-primary underline">
+                  <Link href="/agents" className="text-primary underline">
                     Agent 市场
-                  </a>
+                  </Link>
                   ,从 200+ 模板中选择一个适合你场景的 Agent:
                 </p>
                 <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
@@ -340,9 +340,9 @@ export default function QuickstartPage() {
                 <h3 className="section-title">配置 AI 模型</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   在{' '}
-                  <a href="https://www.aizhs.top/models" className="text-primary underline">
+                  <Link href="/models" className="text-primary underline">
                     模型管理
-                  </a>
+                  </Link>
                   页面选择 AI 模型,支持 100+ 主流模型:
                 </p>
                 <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
@@ -482,9 +482,9 @@ open http://localhost:8801`}
             <p className="font-[weight:inherit] mt-3 text-label text-muted-foreground">
               <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
               推荐配置 4 核 / 8GB / 50GB SSD。Kubernetes 高可用部署见{' '}
-              <a href="https://www.aizhs.top/docs/self-host" className="text-primary underline">
+              <Link href="/docs/self-host" className="text-primary underline">
                 自托管部署指南
-              </a>
+              </Link>
               。
             </p>
           </div>
@@ -498,30 +498,30 @@ open http://localhost:8801`}
           上手后,深入探索智汇 AI 的更多能力。
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <a
-            href="https://www.aizhs.top/agents"
+          <Link
+            href="/agents"
             className="rounded-lg bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
           >
             浏览 Agent 市场
-          </a>
-          <a
-            href="https://www.aizhs.top/docs/api"
+          </Link>
+          <Link
+            href="/docs/api"
             className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             API 文档
-          </a>
-          <a
-            href="https://www.aizhs.top/docs/mcp"
+          </Link>
+          <Link
+            href="/docs/mcp"
             className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             MCP 工具集成
-          </a>
-          <a
-            href="https://www.aizhs.top/pricing"
+          </Link>
+          <Link
+            href="/pricing"
             className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             查看定价
-          </a>
+          </Link>
         </div>
       </section>
     </main>

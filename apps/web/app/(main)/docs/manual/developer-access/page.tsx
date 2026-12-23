@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { Lightbulb, ShieldCheck, Terminal } from 'lucide-react'
 import { ManualNav, chapters } from '../_manual-nav'
 import { ClientConfigGenerator } from './client-config-generator'
@@ -58,12 +59,9 @@ export default function ManualDeveloperAccessPage() {
           <ol className="ml-4 list-decimal space-y-2 text-muted-foreground">
             <li>
               在浏览器打开{' '}
-              <a
-                href="https://www.aizhs.top/developer/relay/keys"
-                className="text-primary underline"
-              >
+              <Link href="/developer/relay/keys" className="text-primary underline">
                 https://www.aizhs.top/developer/relay/keys
-              </a>
+              </Link>
               （登录后：左侧栏「开发者中心 → API Key 管理」）
             </li>
             <li>点右上角「新建 Key」，填写名称（例如：我的电脑），点「创建」</li>
@@ -269,10 +267,7 @@ export default function ManualDeveloperAccessPage() {
         </div>
       </section>
 
-      <ManualNav
-        prev={chapters['07']}
-        topic={{ href: '/docs/api', labelKey: 'navApi' }}
-      />
+      <ManualNav prev={chapters['07']} topic={{ href: '/docs/api', labelKey: 'navApi' }} />
     </main>
   )
 }

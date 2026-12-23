@@ -104,9 +104,9 @@ export default function AgentDocsPage() {
           <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 text-body text-muted-foreground">
             <li>
               进入{' '}
-              <a href="https://www.aizhs.top/agent-workbench" className="text-primary underline">
+              <Link href="/agent-workbench" className="text-primary underline">
                 Agent 工作台
-              </a>
+              </Link>
               ,点击「新建 Agent」
             </li>
             <li>填写基本信息:名称、头像、描述、分类</li>

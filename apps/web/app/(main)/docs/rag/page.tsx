@@ -179,9 +179,9 @@ export default function RagDocsPage() {
           <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 text-body text-muted-foreground">
             <li>
               访问{' '}
-              <a href="https://www.aizhs.top/knowledge-base" className="text-primary underline">
+              <Link href="/knowledge-base" className="text-primary underline">
                 知识库页面
-              </a>
+              </Link>
               ,点击"新建知识库"
             </li>
             <li>填写名称、描述,选择嵌入模型(默认 bge-m3)</li>

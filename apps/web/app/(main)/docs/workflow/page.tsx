@@ -248,9 +248,9 @@ export default function WorkflowDocsPage() {
           <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 text-body text-muted-foreground">
             <li>
               访问{' '}
-              <a href="https://www.aizhs.top/workflows" className="text-primary underline">
+              <Link href="/workflows" className="text-primary underline">
                 工作流页面
-              </a>
+              </Link>
               ,点击"新建工作流"
             </li>
             <li>

@@ -278,9 +278,9 @@ export default function DocsIndexPage() {
       <div className="rounded-lg bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
         <p className="font-[weight:inherit] text-body text-muted-foreground">
           文档未覆盖到的问题?{' '}
-          <a href="https://www.aizhs.top/faq" className="text-primary underline">
+          <Link href="/faq" className="text-primary underline">
             查看 FAQ
-          </a>
+          </Link>
           {' 或 '}
           <a href="mailto:lizong@aizhs.top" className="text-primary underline">
             联系技术支持
