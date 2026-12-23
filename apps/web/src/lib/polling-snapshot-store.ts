@@ -20,6 +20,8 @@ interface PollingSnapshotStoreOptions<T extends { guest?: boolean; settled?: boo
   failure: () => T
   /** 拉取并校验快照；取不到时抛错，由本层统一走失败退避 */
   fetchSnapshot: () => Promise<T>
+  /** 自定义「内容相同」判据（默认整份 JSON 比较）；响应带每次都变的时间戳等服务端戳记时用 */
+  equal?: (prev: T, next: T) => boolean
 }
 
 interface PollingSnapshotStore<T> {
@@ -75,7 +77,9 @@ export function createPollingSnapshotStore<T extends { guest?: boolean; settled?
   function publish(next: T): void {
     let same = false
     try {
-      same = JSON.stringify(next) === JSON.stringify(snapshot)
+      same = options.equal
+        ? options.equal(snapshot, next)
+        : JSON.stringify(next) === JSON.stringify(snapshot)
     } catch {
       same = false
     }

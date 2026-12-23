@@ -72,6 +72,10 @@ const healthStore = createPollingSnapshotStore<MasterHealth>({
   initial: EMPTY,
   guest: () => ({ ...EMPTY, settled: true, guest: true }),
   failure: () => ({ ...EMPTY, settled: true }),
+  // 2026-12-23 性能：服务端每次都会带新的 generatedAt（生成时刻），但业务内容一字未变；
+  // 不把它排除，内容比对永远判"变了"，60 秒一轮的白重渲染照旧。
+  equal: (prev, next) =>
+    JSON.stringify({ ...prev, generatedAt: '' }) === JSON.stringify({ ...next, generatedAt: '' }),
   async fetchSnapshot() {
     const body = await fetchApi<Omit<MasterHealth, 'unavailable' | 'settled'>>(
       '/api/agent-registry/runs/health?days=7',
