@@ -110,6 +110,15 @@ desktop_computer 安全内核
 - **零 IPC 面**:不新增 Tauri 命令、权限或远程能力,网页/模型无法直接触发;AppHandle 未初始化(单测)时脉冲为静默空操作。
 - **取证**:`file:///C:/IHUI-AI/apps/desktop/src-tauri/shell/desktop-cursor.html?preview=click` 可本地预览。
 
+### 7.2 动作写入已有「AI 操作记录」时间线
+
+桌面电脑控制不另建审计界面,直接复用 `embedded_browser_agent_tools` 的 AI 操作时间线(60 条上限、落盘文件、现有 `DockAiTimelineModal` 的搜索/时间筛选/失败筛选/导出全部自动生效):
+
+- **单一真相源**:`record_action` 抽出 `record_action_with_target`,浏览器动作照旧走 `safe_target`,桌面动作走 `desktop_computer::timeline_target`;两者写同一份时间线、同一套序号与落盘实现。
+- **动作名**:统一加 `computer_` 前缀(`computer_mouse_click`、`computer_keyboard_type` 等 10 个),五语词条补在 `packages/i18n/messages/web/{zh-CN,zh-TW,en,ja,ko}.json` 的 `aiAction` 段。
+- **目标摘要与隐私**:只记屏幕编号、坐标与鼠标键、滚轮格数、按键/组合键名;`keyboard_type` 的输入文本、`clipboard_set` 的剪贴板内容、`clipboard_get` 的读取内容一律不记,失败原因只写统一人话文案,不泄漏内部报错。
+- **成功与未执行都留痕**:只读成功、变更成功、被仅指引/预演模式挡下(`GUIDE_ONLY`/`DRY_RUN`)、本机确认框取消(`USER_DECLINED`)、执行失败(`EXECUTION_FAILED` 等)都会写入,失败条目在现有弹层里自然落入「失败」筛选。
+
 ## 8. 本地快捷命令解析器
 
 `desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层,当前只做**解析**(无副作用),执行仍由 `desktop_computer::execute_action` 统一过安全门:
