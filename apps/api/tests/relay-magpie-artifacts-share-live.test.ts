@@ -249,7 +249,16 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
               ].join('\n'),
             },
             '_server.js': {
-              text: 'export default { reduce(st) { return st }, compute(st) { return { keys: Object.keys(st).length } } }',
+              text: [
+                'export default {',
+                '  async reduce(st) {',
+                "    const row = await db.get('items/a')",
+                "    await db.set('items/server-note', { seen: row && row.source ? row.source : null })",
+                '    return st',
+                '  },',
+                '  compute(st) { return { keys: Object.keys(st).length } },',
+                '}',
+              ].join('\n'),
             },
           },
         },
@@ -349,6 +358,10 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       })
       expect(pushed.status).toBe(200)
       expect(pushed.json).toMatchObject({ seq: 1, state: { title: 'shared write' } })
+      // reducer 里的 db 读写分享副本，不碰作者数据。
+      const shareReducerDb = await rtCall2('db', { op: 'get', path: 'items/server-note' })
+      expect(shareReducerDb.json).toMatchObject({ doc: { data: { seen: 'endpoint' } } })
+      await expect(artifactData(id, 'get', { path: 'items/server-note' })).rejects.toThrow()
 
       // server 状态同样隔离：作者制品的快照与写入不受分享访客影响，反之亦然。
       expect(await getServerState(id, 1)).toMatchObject({ seq: 0, state: {} })
@@ -356,6 +369,9 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         { kind: 'set', key: 'title', value: 'owner' },
       ])
       expect(ownerPush).toMatchObject({ seq: 1, state: { title: 'owner' } })
+      expect(await artifactData(id, 'get', { path: 'items/server-note' })).toMatchObject({
+        seen: 'owner',
+      })
       const shareStill = await rtCall2('server', { op: 'get' })
       expect(shareStill.json).toMatchObject({ seq: 1, state: { title: 'shared write' } })
 
