@@ -221,7 +221,7 @@ export interface LiveConnectivityRow {
   tokens: number
   promptTokens: number
   completionTokens: number
-  tokens5m: number
+  fiveMinVolume: number
   tps5m: number
   generationTps: number | null
   errorBreakdown: LiveConnectivityBreakdown
@@ -1299,7 +1299,7 @@ export function ConnectivityAnalysisPanel({
                         </td>
                         <td
                           className="px-3 py-2 text-right tabular-nums"
-                          data-tooltip={`输入 ${r.promptTokens.toLocaleString('zh-CN')} Token · 输出 ${r.completionTokens.toLocaleString('zh-CN')} Token · 最近 5 分钟 ${r.tokens5m.toLocaleString('zh-CN')} Token`}
+                          data-tooltip={`输入 ${r.promptTokens.toLocaleString('zh-CN')} Token · 输出 ${r.completionTokens.toLocaleString('zh-CN')} Token · 最近 5 分钟 ${r.fiveMinVolume.toLocaleString('zh-CN')} Token`}
                         >
                           <div>{fmtTokenCount(r.tokens)} Token</div>
                           <div className="text-size-badge text-muted-foreground">
