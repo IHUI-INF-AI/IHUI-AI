@@ -17,6 +17,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -39,7 +40,8 @@ function imageUrlOf(content: string | null): string | null {
   const raw = content?.trim()
   if (!raw) return null
   if (/^https?:\/\//i.test(raw) || raw.startsWith('/uploads/') || raw.startsWith('/files/')) {
-    return resolveFileUrl(raw)
+    const resolved = resolveFileUrl(raw)
+    return resolveContentCoverUrl(resolved) ?? resolved
   }
   return null
 }
