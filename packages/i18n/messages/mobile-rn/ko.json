@@ -3754,8 +3754,6 @@
     "publishTimeLabel": "게시일: ",
     "myAgents": "내 에이전트",
     "searchPh": "에이전트 이름 검색",
-    "aiConversations": "AI 대화",
-    "aiConversationsEmpty": "AI 대화가 없습니다",
     "searchBtn": "검색",
     "emptyNoMatch": "일치하는 에이전트가 없습니다",
     "emptyAgents": "에이전트 없음",
@@ -4441,7 +4439,9 @@
       "system": "시스템"
     },
     "conversationFallback": "대화",
-    "searchPh": "대화·연락처 검색"
+    "searchPh": "대화·연락처 검색",
+    "aiConversations": "AI 대화",
+    "aiConversationsEmpty": "AI 대화가 없습니다"
   },
   "messageDirect": {
     "empty": "쪽지가 없습니다",

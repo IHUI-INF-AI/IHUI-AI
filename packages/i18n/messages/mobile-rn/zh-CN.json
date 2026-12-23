@@ -3754,8 +3754,6 @@
     "publishTimeLabel": "上架时间：",
     "myAgents": "我的智能体",
     "searchPh": "搜索智能体名称",
-    "aiConversations": "AI 对话",
-    "aiConversationsEmpty": "暂无 AI 对话",
     "searchBtn": "搜索",
     "emptyNoMatch": "未找到匹配的智能体",
     "emptyAgents": "暂无智能体",
@@ -4441,7 +4439,9 @@
       "system": "系统"
     },
     "conversationFallback": "对话",
-    "searchPh": "搜索聊天记录/联系人/服务号"
+    "searchPh": "搜索聊天记录/联系人/服务号",
+    "aiConversations": "AI 对话",
+    "aiConversationsEmpty": "暂无 AI 对话"
   },
   "messageDirect": {
     "empty": "暂无私信",
