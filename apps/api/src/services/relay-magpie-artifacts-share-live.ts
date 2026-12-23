@@ -194,6 +194,10 @@ export async function handleShareRuntimePost(
       const writable = shareRoleCanWrite(
         shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`)),
       )
+      const endpointDataScope = {
+        ...shareDataStoreScope(share.artifactId, shareId),
+        readOnly: !writable,
+      }
       const res = await invokeArtifactEndpoint(
         share.artifactId,
         share.version,
@@ -211,6 +215,7 @@ export async function handleShareRuntimePost(
           level: writable ? 'interact' : 'view',
           isOwner: false,
         },
+        endpointDataScope,
       )
       return reply
         .header('Content-Type', 'application/json; charset=utf-8')

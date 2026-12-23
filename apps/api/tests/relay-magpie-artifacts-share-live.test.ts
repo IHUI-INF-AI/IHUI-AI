@@ -222,12 +222,31 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         {
           html: '<!doctype html><title>Live API</title><p>api</p>',
           capabilities: {
-            endpoints: { paths: { '/who': { get: {} } } },
+            db: {},
+            endpoints: {
+              paths: {
+                '/who': { get: {} },
+                '/db-read': { get: {} },
+                '/db-write': { post: {} },
+              },
+            },
             server: { scope: 'shared-demo' },
           },
           files: {
             '_endpoints.js': {
-              text: 'export default async function (req, ctx) { return { status: 200, body: { viewer: req.viewer, envKeys: Object.keys(ctx.env) } }; }',
+              text: [
+                'export default async function (req, ctx) {',
+                "  if (req.path === '/db-read') {",
+                "    const row = await ctx.db.get('items/a')",
+                '    return { status: 200, body: { row } }',
+                '  }',
+                "  if (req.path === '/db-write') {",
+                "    await ctx.db.set('items/a', { source: 'endpoint' })",
+                '    return { status: 200, body: { ok: true } }',
+                '  }',
+                '  return { status: 200, body: { viewer: req.viewer, envKeys: Object.keys(ctx.env) } }',
+                '}',
+              ].join('\n'),
             },
             '_server.js': {
               text: 'export default { reduce(st) { return st }, compute(st) { return { keys: Object.keys(st).length } } }',
@@ -237,6 +256,7 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         caller,
       )
       const id = pub.meta.id
+      await artifactData(id, 'set', { path: 'items/a', data: { source: 'owner' } })
       const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
       const shareId = (shared.structuredContent as { shareId: string }).shareId
       const page = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
@@ -262,6 +282,21 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       expect(whoView.json).toMatchObject({
         status: 200,
         body: { viewer: { id: expect.stringMatching(/^v-/), level: 'view', isOwner: false } },
+      })
+
+      // 分享端点里的 ctx.db 读写的是分享副本（种子来自作者快照），不是作者原数据。
+      const endpointRead = await rtCall('endpoints', { method: 'GET', path: '/db-read' })
+      expect(endpointRead.status).toBe(200)
+      expect(endpointRead.json).toMatchObject({
+        body: { row: { id: 'a', source: 'owner' } },
+      })
+      const endpointWriteDenied = await rtCall('endpoints', {
+        method: 'POST',
+        path: '/db-write',
+      })
+      expect(endpointWriteDenied.status).not.toBe(200)
+      expect(await artifactData(id, 'get', { path: 'items/a' })).toMatchObject({
+        source: 'owner',
       })
 
       const pushDenied = await rtCall('server', {
@@ -297,6 +332,16 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       expect(whoInteract.json).toMatchObject({
         body: { viewer: { level: 'interact', isOwner: false }, envKeys: [] },
       })
+
+      const endpointWrite = await rtCall2('endpoints', { method: 'POST', path: '/db-write' })
+      expect(endpointWrite.status).toBe(200)
+      expect(endpointWrite.json).toMatchObject({ status: 200, body: { ok: true } })
+      expect(await artifactData(id, 'get', { path: 'items/a' })).toMatchObject({
+        source: 'owner',
+      })
+      const shareDb = await rtCall2('db', { op: 'get', path: 'items/a' })
+      expect(shareDb.status).toBe(200)
+      expect(shareDb.json).toMatchObject({ doc: { data: { source: 'endpoint' } } })
 
       const pushed = await rtCall2('server', {
         op: 'push',
