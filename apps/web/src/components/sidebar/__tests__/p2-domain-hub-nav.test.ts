@@ -42,7 +42,8 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
     //      (2026-12-15 教育去重:/edu/dashboard、/edu/exam 两个门删除,37→35)
     //      (2026-12-17 零入口孤儿页补登记:教育域 +2(家长绑定/学习专题) 35→37,交易域 +1(佣金计划) 19→20)
     //      (2026-12-23 页面治理:移除教育域误挂的通用工作台 /dashboard(总览),教育域 37→36)
-    expect(EDU_HUB_ITEMS.length).toBe(36)
+    //      (2026-12-23 页面治理:定时任务管理 /schedule 由教育域归位 AI 域,教育域 36→35)
+    expect(EDU_HUB_ITEMS.length).toBe(35)
     expect(CONTENT_HUB_ITEMS.length).toBe(26)
     // 〔2026-12-22〕交易域退役两条重复入口(实跑 18)
     expect(TRADE_HUB_ITEMS.length).toBe(18)
@@ -120,6 +121,7 @@ describe('isHrefActive 根路径精确匹配', () => {
     expect(isHrefActive('/learn', '/edu-ai/policy')).toBe(true)
     expect(isHrefActive('/learn', '/learn')).toBe(true)
     expect(isHrefActive('/learn', '/dashboard')).toBe(false)
+    expect(isHrefActive('/learn', '/schedule')).toBe(false)
     // 内容:顶层单页 + /messages 子项
     expect(isHrefActive('/community/plaza', '/community/plaza')).toBe(true)
     expect(isHrefActive('/community/plaza', '/news')).toBe(true)
@@ -157,6 +159,7 @@ describe('isHrefActive 根路径精确匹配', () => {
     expect(resolveDomainSlugForPath('/admin/users')).toBe('admin')
     expect(resolveDomainSlugForPath('/edu/attendance')).toBe('edu')
     expect(resolveDomainSlugForPath('/dashboard')).not.toBe('edu')
+    expect(resolveDomainSlugForPath('/schedule')).toBe('ai')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

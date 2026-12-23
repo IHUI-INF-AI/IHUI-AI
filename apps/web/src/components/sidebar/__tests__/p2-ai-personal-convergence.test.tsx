@@ -140,6 +140,7 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/registry',
   '/repo-wiki',
   '/sag2',
+  '/schedule',
   '/skills/market/purchases',
   '/spec',
   '/subagents',
@@ -255,13 +256,14 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // (2026-11-16 收敛时误挂进 AI 清单且未计入快照),移出后 AI_HUB_ITEMS 顶层仍 15 项。
     // 〔2026-12-17〕零入口孤儿页补登记:AI 域 +11,顶层 15→26;个人域 +5,顶层 6→11。
     // 〔2026-12-23〕/models/openclaw 接入 AI 域(此前全站零入口)+1 顶层 → 27;
-    // 〔2026-12-23 页面治理〕摘除旧 `/agent-canvas` 兼容跳转项(画布入口在 AI 面板内)→ 26。
-    expect(AI_HUB_ITEMS).toHaveLength(28)
+    // 〔2026-12-23 页面治理〕摘除旧 `/agent-canvas` 兼容跳转项(画布入口在 AI 面板内)→ 26;
+    // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域 → 27。
+    expect(AI_HUB_ITEMS).toHaveLength(29)
     // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,顶层 5→6;本次补登记 +5 → 11。
     expect(PERSONAL_HUB_ITEMS).toHaveLength(11)
   })
 
-  it('② href 多重集逐字守恒(AI 53 条 / 个人 26 条,不丢项不造新)', () => {
+  it('② href 多重集逐字守恒(AI 54 条 / 个人 26 条,不丢项不造新)', () => {
     expect(
       flattenNavItems(AI_HUB_ITEMS)
         .map((i) => i.href)
@@ -336,11 +338,13 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 档位项已被藏),〔2026-12-07〕原 14 随 /models/overview 下线 -1
     // 〔2026-12-17〕零入口补登记 11 项均未标档 → 13+11=24;〔页面治理〕/context-compaction 并入
     // 上下文压缩页(-1 档位项)、/knowledge-planet 补进知识库子菜单(+1 未标档项) → 55/25；〔2026-12-22〕知识星球三端真删(-1)→ 54/24。
-    // 〔2026-12-23〕/models/openclaw 接入 AI 域(未标档,四档全藏时仍可见)→ 25。
-    expect(flattenNavItems(allHidden)).toHaveLength(27)
+    // 〔2026-12-23〕/models/openclaw 接入 AI 域(未标档,四档全藏时仍可见)→ 26。
+    // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域(未标档)→ 27。
+    expect(flattenNavItems(allHidden)).toHaveLength(28)
     // 正向对照:不藏时普通用户 52 项全在(管理员 53,多 /personas) —— 否则上面的 not.toContain 会因为"项压根不在"而空过
     // 〔2026-12-23 页面治理〕摘除旧 /agent-canvas(experimental 档)→ 53→52。
-    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(54)
+    // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域 → 54→55。
+    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(55)
     // role 层:管理员比普通用户只多出 /personas(内部角色契约页仅管理员可见)
     const adminAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, true, ['*:*:*'], []))
     const normalAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))

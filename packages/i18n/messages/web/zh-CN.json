@@ -24789,7 +24789,7 @@
     "searchTask": "搜索任务",
     "subtitle": "查看定时任务和执行日志",
     "taskList": "任务列表",
-    "title": "排课任务",
+    "title": "任务调度",
     "total": "共 {total} 个"
   },
   "search": {
