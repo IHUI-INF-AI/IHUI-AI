@@ -5238,7 +5238,7 @@ function prewarmPublicPages() {
 }
 // 登录后核心工作页与高频应用页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
 // 必须回源 Next SSR，本机实测单页 0.3~1.8 秒；它们的 SSR 结果只依赖 URL/匿名偏好，和公开页一样可共享。
-// 名单覆盖清单内全部顶层静态页与高频二级应用页；每 4 分钟并发预热默认中文桶，核心页另补其余 6 个语言/币种桶，
+// 名单覆盖清单内全部顶层静态页与高频二级应用页；每 4 分钟并发预热默认中文桶，核心页另补其余 10 个语言/币种桶，
 // 避免只有 9 个核心页常驻、其余页面 6 分钟后集体过期重新吃秒级冷回源。
 const APP_SHELL_CORE_ROUTES = [
   '/dashboard',
@@ -5251,7 +5251,6 @@ const APP_SHELL_CORE_ROUTES = [
   '/agent-workbench',
   '/agent-canvas',
   // 登录前后都常被直接打开的高频应用页，也补齐多语言/币种桶。
-  '/chat',
   '/models/pricing',
   '/search',
   '/image-gen',
@@ -5391,7 +5390,7 @@ function prewarmAppShellCoreFirst() {
   if (appShellCorePrimeSignature === activeWebBuildSignature) return Promise.resolve()
   appShellCorePrimeSignature = activeWebBuildSignature
   const routes = APP_SHELL_CORE_ROUTES.filter((route) => {
-    if (route === '/' || route === '/login') return false
+    if (route === '/' || route === '/login' || route === '/chat') return false
     if (publicPageRouteForUrl(route) || publicDynamicCachePath(route)) return false
     if (jsBundleManifest && !resolveBundleRouteKey(route)) return false
     return true
@@ -5432,7 +5431,7 @@ function prewarmAppShells() {
   const buckets = APP_SHELL_PREWARM_BUCKETS
   const coreSet = new Set(APP_SHELL_CORE_ROUTES)
   const routes = APP_SHELL_PREWARM_ROUTES.filter((route) => {
-    if (route === '/' || route === '/login') return false
+    if (route === '/' || route === '/login' || route === '/chat') return false
     if (publicPageRouteForUrl(route) || publicDynamicCachePath(route)) return false
     if (jsBundleManifest && !resolveBundleRouteKey(route)) return false
     return true
