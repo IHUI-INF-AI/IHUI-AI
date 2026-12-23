@@ -1015,6 +1015,84 @@ function normalizeGridRow(row: readonly string[] | undefined, colCount: number):
   return Array.from({ length: colCount }, (_, index) => row?.[index] ?? '')
 }
 
+function shiftFormulaReferences(
+  formula: string,
+  rowShift?: GridShift | null,
+  colShift?: GridShift | null,
+): string {
+  if (!formula.trim().startsWith('=')) return formula
+  let result = ''
+  let index = 0
+  while (index < formula.length) {
+    const char = formula[index]!
+    if (char === '"') {
+      let cursor = index + 1
+      while (cursor < formula.length) {
+        if (formula[cursor] === '"') {
+          if (formula[cursor + 1] === '"') {
+            cursor += 2
+            continue
+          }
+          cursor += 1
+          break
+        }
+        cursor += 1
+      }
+      result += formula.slice(index, cursor)
+      index = cursor
+      continue
+    }
+    const previous = formula[index - 1] ?? ''
+    if (/[A-Za-z$]/.test(char) && !/[A-Za-z0-9_$]/.test(previous)) {
+      const match = /^(\$?)([A-Za-z]{1,3})(\$?)([1-9]\d*)/.exec(formula.slice(index))
+      const nextChar = match ? (formula[index + match[0].length] ?? '') : ''
+      if (match && nextChar !== '(' && !/[A-Za-z0-9_]/.test(nextChar)) {
+        let row = Number(match[4])
+        let col = 0
+        for (const letter of match[2]!.toUpperCase()) col = col * 26 + (letter.charCodeAt(0) - 64)
+        col -= 1
+        let deleted = false
+        if (rowShift && !match[3]) {
+          if (rowShift.mode === 'insert') {
+            if (row >= rowShift.index) row += 1
+          } else if (row === rowShift.index) {
+            deleted = true
+          } else if (row > rowShift.index) {
+            row -= 1
+          }
+        }
+        if (!deleted && colShift && !match[1]) {
+          if (colShift.mode === 'insert') {
+            if (col >= colShift.index) col += 1
+          } else if (col === colShift.index) {
+            deleted = true
+          } else if (col > colShift.index) {
+            col -= 1
+          }
+        }
+        result += deleted ? '#REF!' : `${match[1]}${xlsxColumnRef(col)}${match[3]}${row}`
+        index += match[0].length
+        continue
+      }
+    }
+    result += char
+    index += 1
+  }
+  return result
+}
+
+function shiftFormulaRaws(
+  raws: readonly (readonly string[])[],
+  rowShift?: GridShift | null,
+  colShift?: GridShift | null,
+): string[][] {
+  return raws.map((row) =>
+    row.map((raw) =>
+      raw.trim().startsWith('=') ? shiftFormulaReferences(raw, rowShift, colShift) : raw,
+    ),
+  )
+}
+
 /** 在选中行上方插入一行：数据、样式、合并、行高整体下移，避免丢失原有格式。 */
 export function insertSpreadsheetRow(
   sheet: SpreadsheetSheetModel,
@@ -1025,10 +1103,11 @@ export function insertSpreadsheetRow(
   if (sheet.rows.length >= SPREADSHEET_MAX_EDIT_ROWS) return null
   const blank = (): string[] => new Array<string>(colCount).fill('')
   const rowShift: GridShift = { axis: 'row', mode: 'insert', index: sheet.startRow + rowIndex + 1 }
+  const shiftedRaws = [...sheet.raws.slice(0, rowIndex), blank(), ...sheet.raws.slice(rowIndex)]
   return {
     ...sheet,
     rows: [...sheet.rows.slice(0, rowIndex), blank(), ...sheet.rows.slice(rowIndex)],
-    raws: [...sheet.raws.slice(0, rowIndex), blank(), ...sheet.raws.slice(rowIndex)],
+    raws: shiftFormulaRaws(shiftedRaws, rowShift),
     styles: shiftGridStyles(sheet.styles, rowShift),
     merges: shiftGridMerges(sheet.merges, rowShift),
     rowHeights: shiftGridSizes(sheet.rowHeights, rowShift),
@@ -1044,10 +1123,11 @@ export function deleteSpreadsheetRow(
   const colCount = Math.max(1, sheet.rows[0]?.length ?? 0)
   const rowShift: GridShift = { axis: 'row', mode: 'delete', index: sheet.startRow + rowIndex + 1 }
   const blank = (): string[] => new Array<string>(colCount).fill('')
+  const shiftedRaws = [...sheet.raws.slice(0, rowIndex), ...sheet.raws.slice(rowIndex + 1), blank()]
   return {
     ...sheet,
     rows: [...sheet.rows.slice(0, rowIndex), ...sheet.rows.slice(rowIndex + 1), blank()],
-    raws: [...sheet.raws.slice(0, rowIndex), ...sheet.raws.slice(rowIndex + 1), blank()],
+    raws: shiftFormulaRaws(shiftedRaws, rowShift),
     styles: shiftGridStyles(sheet.styles, rowShift),
     merges: shiftGridMerges(sheet.merges, rowShift),
     rowHeights: shiftGridSizes(sheet.rowHeights, rowShift),
@@ -1072,7 +1152,7 @@ export function insertSpreadsheetColumn(
   return {
     ...sheet,
     rows: reshape(sheet.rows),
-    raws: reshape(sheet.raws),
+    raws: shiftFormulaRaws(reshape(sheet.raws), null, colShift),
     styles: shiftGridStyles(sheet.styles, null, colShift),
     merges: shiftGridMerges(sheet.merges, null, colShift),
     colWidths: shiftGridSizes(sheet.colWidths, colShift),
@@ -1097,7 +1177,7 @@ export function deleteSpreadsheetColumn(
   return {
     ...sheet,
     rows: reshape(sheet.rows),
-    raws: reshape(sheet.raws),
+    raws: shiftFormulaRaws(reshape(sheet.raws), null, colShift),
     styles: shiftGridStyles(sheet.styles, null, colShift),
     merges: shiftGridMerges(sheet.merges, null, colShift),
     colWidths: shiftGridSizes(sheet.colWidths, colShift),
