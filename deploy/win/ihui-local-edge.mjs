@@ -583,9 +583,33 @@ function rewriteBundleScriptsHtml(raw, routePath) {
 // 只把首屏 <script src=/_next/static/chunks/*.js> 换成 head → 本页 extra → tail 三个合并包
 // （HTML 其余字节原样保留，不动词库/flight/字体），再由边缘按客户端 Accept-Encoding 压缩下发。
 // 脚本集合与 manifest 清单对不上（例如登录态额外注入 chunk）时原样回退上游内容，不会把页面改坏。
+// Next afterFiles 重写把多个资讯子视图都映射到 /news/ai-news?desk=…，URL 保持独立但复用同一页面组件与分片；
+// 这些地址不会出现在页面构建清单里，边缘必须按别名借用 /news/ai-news 的分片与 HTML 瘦身/缓存能力。
+const BUNDLE_ROUTE_ALIAS_TARGET = '/news/ai-news'
+const BUNDLE_ROUTE_ALIASES = new Map([
+  ['/news/hot', BUNDLE_ROUTE_ALIAS_TARGET],
+  ['/news/stories', BUNDLE_ROUTE_ALIAS_TARGET],
+  ['/news/topics', BUNDLE_ROUTE_ALIAS_TARGET],
+  ['/news/daily', BUNDLE_ROUTE_ALIAS_TARGET],
+  ['/news/free-tokens', BUNDLE_ROUTE_ALIAS_TARGET],
+  ['/news/weekly', BUNDLE_ROUTE_ALIAS_TARGET],
+  ['/news/monthly', BUNDLE_ROUTE_ALIAS_TARGET],
+  ['/news/subscriptions', BUNDLE_ROUTE_ALIAS_TARGET],
+  ['/news/sources', BUNDLE_ROUTE_ALIAS_TARGET],
+  ['/news/leaderboard', BUNDLE_ROUTE_ALIAS_TARGET],
+  ['/news/reset', BUNDLE_ROUTE_ALIAS_TARGET],
+  ['/news/agent', BUNDLE_ROUTE_ALIAS_TARGET],
+])
+const BUNDLE_ROUTE_ALIAS_PATTERNS = [
+  /^\/news\/(?:daily|weekly|monthly)\/[A-Za-z0-9_-]+$/,
+  /^\/news\/models\/[A-Za-z0-9_-]+$/,
+]
 function resolveBundleRouteKey(pathname) {
   if (!jsBundleManifest || !jsBundleManifest.routes) return null
   if (Object.prototype.hasOwnProperty.call(jsBundleManifest.routes, pathname)) return pathname
+  const alias = BUNDLE_ROUTE_ALIASES.get(pathname)
+  if (alias && Object.prototype.hasOwnProperty.call(jsBundleManifest.routes, alias)) return alias
+  if (BUNDLE_ROUTE_ALIAS_PATTERNS.some((re) => re.test(pathname)) && Object.prototype.hasOwnProperty.call(jsBundleManifest.routes, BUNDLE_ROUTE_ALIAS_TARGET)) return BUNDLE_ROUTE_ALIAS_TARGET
   const resolvers = jsBundleManifest.patternResolvers
   if (Array.isArray(resolvers)) {
     for (const item of resolvers) {
@@ -4794,6 +4818,9 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   '/member/exam/record', '/member/exam/sign-up',
   '/news/ai-world/create', '/news/ai-world/favorites', '/news/articles/edit',
   '/skills/market/earnings', '/skills/market/purchases',
+  // 资讯子视图重写别名（Next 内部重写到 /news/ai-news?desk=…）：不在页面清单里但都是真实导航链接，同样前置预热。
+  '/news/free-tokens', '/news/weekly', '/news/monthly',
+  '/news/subscriptions', '/news/sources', '/news/reset', '/news/agent',
   '/a2a', '/about', '/account-pool', '/activities', '/agent-kanban', '/agent-plan', '/agent-runtime',
   '/agent-timeline', '/agents', '/ai-career', '/ai-generation', '/ai-skills', '/all', '/app-permissions',
   '/app-square', '/artifacts', '/automations', '/available-channels', '/business-card', '/business-license',
@@ -6125,6 +6152,9 @@ const INACTIVE_TARGET_PRIORITY_ROUTES = [
   '/member/exam/record', '/member/exam/sign-up',
   '/news/ai-world/create', '/news/ai-world/favorites', '/news/articles/edit',
   '/skills/market/earnings', '/skills/market/purchases',
+  // 资讯子视图重写别名（Next 内部重写到 /news/ai-news?desk=…）：不在页面清单里但都是真实导航链接，同样前置预热。
+  '/news/free-tokens', '/news/weekly', '/news/monthly',
+  '/news/subscriptions', '/news/sources', '/news/reset', '/news/agent',
 ]
 function inactiveTargetWarmRoutes() {
   const ordered = []
