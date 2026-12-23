@@ -475,6 +475,22 @@ function validateCapabilities(
       }
       continue
     }
+    if (key === 'artifact' || key === 'self') {
+      const cfg = val as Record<string, unknown>
+      const bad =
+        (cfg.publish !== undefined && typeof cfg.publish !== 'boolean') ||
+        (cfg.search !== undefined && typeof cfg.search !== 'boolean') ||
+        (cfg.kind !== undefined &&
+          (typeof cfg.kind !== 'string' ||
+            cfg.kind.length > 64 ||
+            /[\x00-\x1f\x7f]/.test(cfg.kind)))
+      if (bad) {
+        throw new ArtifactError(
+          'bad_capabilities',
+          'it is {}, {"publish": false}, or {"search": true} (kind is a short plain name up to 64 chars)',
+        )
+      }
+    }
     if (key === 'network') {
       const origins = (val as Record<string, unknown>).origins
       if (

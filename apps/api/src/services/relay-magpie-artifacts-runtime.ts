@@ -624,6 +624,7 @@ function installDeviceShims(){
 }
 function declared(name){var c=C.caps&&C.caps[name];return c&&typeof c==="object"?c:null}
 var mayPublish=[declared("artifact"),declared("self")].every(function(c){return !c||c.publish!==false});
+var maySearch=[declared("artifact"),declared("self")].some(function(c){return !!c&&c.search===true});
 var version=C.version||0;
 function blob64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var s=String(r.result||"");res(s.slice(s.indexOf(",")+1))};r.onerror=function(){rej(r.error||new Error("read failed"))};r.readAsDataURL(blob)})}
 function fileEntry(v){
@@ -645,7 +646,7 @@ function publish(what){
     return post("publish",{t:C.token,base:version,files:files});
   }).then(function(j){version=Math.max(version,+j.version||version);var out={version:j.version};if(j.changed)out.changed=j.changed;if(j.shas)out.shas=j.shas;return freeze(out)});
 }
-var artifact=freeze({
+var artifactNS={
   publish:publish,
   edit:function(){return Promise.reject(mkErr("ArtifactError","not_granted","a page here changes itself with publish"))},
   sync:function(fn){if(!mayPublish)return Promise.reject(mkErr("ArtifactError","not_granted","the artifact declares publish: false"));return Promise.resolve().then(function(){return typeof fn==="function"?fn():undefined}).then(function(){if(document.querySelector("artifact-sync,[artifact-sync]"))throw mkErr("ArtifactError","invalid_content","artifact-sync saves nothing; publish the page instead")})},
@@ -654,7 +655,32 @@ var artifact=freeze({
     if(!list.length)return Promise.resolve(freeze({}));
     return post("meta",{t:C.token,refs:list}).then(function(j){var out={},got=(j&&j.artifacts)||{};list.forEach(function(r){var e=got[r]||{};out[r]=freeze({id:String(e.id||""),title:String(e.title||""),type:typeof e.type==="string"?e.type:null})});return freeze(out)});
   }
-});
+};
+if(maySearch){
+  artifactNS.search=function(query,opts){
+    var o=opts&&typeof opts==="object"?opts:{};
+    var type=o.type===""||o.type==null?undefined:o.type;
+    var cursor=o.cursor===""||o.cursor==null?undefined:o.cursor;
+    var fallback=freeze(cursor!==undefined?{entries:freeze([]),cursor:cursor}:{entries:freeze([])});
+    if(typeof query!=="string"||query.length>100)return Promise.resolve(freeze({entries:freeze([])}));
+    if((type!==undefined&&typeof type!=="string")||(cursor!==undefined&&typeof cursor!=="string"))return Promise.resolve(freeze({entries:freeze([])}));
+    var body={t:C.token,query:query};
+    if(type!==undefined)body.type=type;
+    if(cursor!==undefined)body.cursor=cursor;
+    return post("search",body).then(function(j){
+      var list=Array.isArray(j&&j.entries)?j.entries:[];
+      var entries=[];
+      for(var i=0;i<list.length;i++){
+        var e=list[i];
+        if(e&&typeof e.id==="string"&&e.id)entries.push(freeze({id:e.id,title:typeof e.title==="string"?e.title:"",type:typeof e.type==="string"&&e.type?e.type:null}));
+      }
+      var out={entries:freeze(entries)};
+      if(typeof j.cursor==="string"&&j.cursor)out.cursor=j.cursor;
+      return freeze(out);
+    },function(){return fallback});
+  };
+}
+var artifact=freeze(artifactNS);
 if(C.caps&&(C.caps.artifact||C.caps.self)){try{var acss=document.createElement("style");acss.textContent="artifact-sync,artifact-local{display:contents}";(document.head||document.documentElement).appendChild(acss)}catch(_){}connect()}
 var assets=freeze({
   upload:function(blob,opts){
