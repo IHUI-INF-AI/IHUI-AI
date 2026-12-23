@@ -1425,6 +1425,69 @@ const AUTOMATION_SHIM_JS: &str = r#"(function () {
 })();
 "#;
 
+/// 桌面 Chromium 宿主对象补齐：WebView2 清理掉 `chrome.webview` 后通常只剩空壳，
+/// 按真实 Chrome 页面补齐 `chrome.app` / `chrome.csi` / `chrome.loadTimes` / `chrome.runtime`
+/// 的常见接口，避免被 `Object.keys(window.chrome)` 或 `chrome.runtime` 检测识别为 WebView/自动化环境；
+/// 非 Chromium UA 直接跳过（由 UA 品牌补丁移除 window.chrome）。
+const CHROME_OBJECT_SHIM_JS: &str = r#"(function () {
+  try {
+    if (window.__ihuiChromeShimPatched) return;
+    const ua = String((navigator && navigator.userAgent) || '');
+    if (!/Chrome\/|Chromium\/|Edg\//.test(ua)) return;
+    Object.defineProperty(window, '__ihuiChromeShimPatched', { value: true, configurable: true });
+  } catch (e) { return; }
+  const def = function (obj, key, value) {
+    try { Object.defineProperty(obj, key, { value: value, writable: true, enumerable: true, configurable: true }); } catch (e) {}
+  };
+  try {
+    let c = window.chrome;
+    if (!c || (typeof c !== 'object' && typeof c !== 'function')) {
+      c = {};
+      Object.defineProperty(window, 'chrome', { value: c, writable: true, enumerable: true, configurable: true });
+    }
+    if (!c.app) {
+      const app = {};
+      const installState = {}; def(installState, 'DISABLED', 'disabled'); def(installState, 'INSTALLED', 'installed'); def(installState, 'NOT_INSTALLED', 'not_installed');
+      const runningState = {}; def(runningState, 'CANNOT_RUN', 'cannot_run'); def(runningState, 'READY_TO_RUN', 'ready_to_run'); def(runningState, 'RUNNING', 'running');
+      def(app, 'InstallState', installState);
+      def(app, 'RunningState', runningState);
+      def(app, 'isInstalled', false);
+      def(app, 'getDetails', function getDetails() { return null; });
+      def(app, 'getIsInstalled', function getIsInstalled() { return false; });
+      def(c, 'app', app);
+    }
+    def(c, 'csi', function csi() {
+      let ns = 0;
+      try { ns = (performance.timing && performance.timing.navigationStart) || (Date.now() - 1); } catch (e) { ns = Date.now() - 1; }
+      const now = Date.now();
+      return { onloadT: ns + 120, startE: ns + 20, pageT: Math.max(1, now - ns), tran: 15, navigationStart: ns };
+    });
+    def(c, 'loadTimes', function loadTimes() {
+      const now = Date.now() / 1000;
+      let ns = now - 0.2;
+      try { if (performance.timing && performance.timing.navigationStart) ns = performance.timing.navigationStart / 1000; } catch (e) {}
+      return {
+        requestTime: ns, startLoadTime: ns + 0.01, commitLoadTime: ns + 0.04, finishDocumentLoadTime: ns + 0.12,
+        finishLoadTime: ns + 0.15, firstPaintTime: ns + 0.09, firstPaintAfterLoadTime: 0,
+        navigationType: 'Other', wasFetchedViaSpdy: true, wasNpnNegotiated: true,
+        npnNegotiatedProtocol: 'h2', wasAlternateProtocolAvailable: false, connectionInfo: 'h2',
+      };
+    });
+    if (!c.runtime) {
+      const runtime = {};
+      def(runtime, 'OnInstalledReason', { CHROME_UPDATE: 'chrome_update', INSTALL: 'install', SHARED_MODULE_UPDATE: 'shared_module_update', UPDATE: 'update' });
+      def(runtime, 'PlatformArch', { ARM: 'arm', ARM64: 'arm64', MIPS: 'mips', MIPS64: 'mips64', X86_32: 'x86-32', X86_64: 'x86-64' });
+      def(runtime, 'PlatformOs', { ANDROID: 'android', CROS: 'cros', LINUX: 'linux', MAC: 'mac', OPENBSD: 'openbsd', WIN: 'win' });
+      def(runtime, 'getManifest', function getManifest() { return {}; });
+      def(runtime, 'getURL', function getURL(path) { return String(path == null ? '' : path); });
+      def(runtime, 'connect', function connect() { return null; });
+      def(runtime, 'sendMessage', function sendMessage() { return undefined; });
+      def(c, 'runtime', runtime);
+    }
+  } catch (e) {}
+})();
+"#;
+
 /// 跨域 iframe / OOPIF 无法继承 CDP 的时区覆盖：文档创建前注入同一时区补丁，
 /// 顶层文档检测到原生时区已等于目标时区时直接跳过，避免影响已由 CDP 校正的宿主行为。
 /// 占位符：__TZ_GLOBAL__ = window/self，__TZ__ = 目标 IANA 时区 JSON，__TZ_LOCALE__ = 语言 JSON。
@@ -2155,6 +2218,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     js.push_str(NATIVE_MASK_SETUP_JS);
     js.push_str("\ntry {\n");
     js.push_str(AUTOMATION_SHIM_JS);
+    js.push_str(CHROME_OBJECT_SHIM_JS);
     if let Some(locale) = locale {
         let normalized = locale.replace('_', "-");
         let langs = locale_language_list(&normalized);
@@ -17894,6 +17958,21 @@ mod tests {
         assert!(js.contains("f === 'update'"));
         assert!(js.contains("f === 'scripting'"));
         assert!(js.contains("def('webdriver', false)"));
+    }
+
+    #[test]
+    fn container_fingerprint_chrome_object_shim() {
+        let mut spec = default_container();
+        spec.canvas_noise = Some(true);
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("__ihuiChromeShimPatched"));
+        assert!(js.contains("if (!c.app)"));
+        assert!(js.contains("def(c, 'csi', function csi()"));
+        assert!(js.contains("def(c, 'loadTimes', function loadTimes()"));
+        assert!(js.contains("if (!c.runtime)"));
+        assert!(js.contains("function getManifest() { return {}; }"));
+        assert!(js.contains("function sendMessage() { return undefined; }"));
+        assert!(js.contains("if (!/Chrome\\/|Chromium\\/|Edg\\//.test(ua)) return;"));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
