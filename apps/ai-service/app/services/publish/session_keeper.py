@@ -73,6 +73,8 @@ _KIND_NETWORK = "network"
 _KIND_ERROR = "error"
 _KIND_DECRYPT = "decrypt_error"
 _KIND_CONFIG = "config_error"
+_KIND_COOKIE_REFRESH = "cookie_refresh_failed"
+_COOKIE_REFRESH_DEGRADE_AFTER = 3
 
 _LOGIN_MARKERS = (
     "login", "signin", "sign_in", "sign-in", "sso", "passport",
@@ -146,6 +148,7 @@ async def ensure_tables(conn: asyncpg.Connection | None = None) -> None:
                 last_ok_at TIMESTAMPTZ,
                 next_probe_at TIMESTAMPTZ,
                 consecutive_failures INTEGER NOT NULL DEFAULT 0,
+                cookie_refresh_failures INTEGER NOT NULL DEFAULT 0,
                 last_error TEXT,
                 last_error_kind VARCHAR(24),
                 expires_at TIMESTAMPTZ,
@@ -157,6 +160,10 @@ async def ensure_tables(conn: asyncpg.Connection | None = None) -> None:
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )
             """
+        )
+        await conn.execute(
+            "ALTER TABLE publish_session_state "
+            "ADD COLUMN IF NOT EXISTS cookie_refresh_failures INTEGER NOT NULL DEFAULT 0"
         )
         await conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_publish_session_next ON publish_session_state(next_probe_at)"
@@ -268,7 +275,7 @@ async def _maybe_alert(
             "source": "publish_session",
             "platform": row["platform"],
             "display": row["display_name"] or "",
-            "kind": _KIND_EXPIRED,
+            "kind": kind,
             "message": message,
             "consecutive_failures": int(row["consecutive_failures"] or 0),
         }]
@@ -373,6 +380,19 @@ async def _refresh_session(
         return False, f"{type(e).__name__}: {str(e)[:200]}", 0
 
 
+def _cookie_refresh_decision(failures_before: int, refreshed: bool) -> tuple[int, bool]:
+    """Cookie 刷新结果 → (连续失败次数, 是否降级)。
+
+    单次浏览器抖动不应把有效登录态打成失败（探活已用真登录态校验兜底），
+    但连续多次刷新失败意味着“看着在线、发布可能用旧 Cookie”，必须转为可见的
+    degraded 并告警，不能一直假绿。
+    """
+    if refreshed:
+        return 0, False
+    failures = max(0, int(failures_before or 0)) + 1
+    return failures, failures >= _COOKIE_REFRESH_DEGRADE_AFTER
+
+
 async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
     """单个账号体检。所有异常都收敛成状态,不向上抛 —— 守护进程不能因一个号崩。
 
@@ -385,7 +405,7 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
             """
             SELECT a.id, a.user_id, a.platform, a.display_name, a.status, a.credentials_enc,
                    s.status AS session_status, s.next_probe_at, s.consecutive_failures,
-                   s.probe_interval_minutes, s.last_alert_at
+                   s.cookie_refresh_failures, s.probe_interval_minutes, s.last_alert_at
             FROM publish_accounts a
             LEFT JOIN publish_session_state s ON s.account_id = a.id
             WHERE a.id = $1
@@ -488,28 +508,66 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
                 account_id, row["platform"], adapter, timeout=timeout + 30
             )
             duration += refresh_ms
+            refresh_failures, refresh_degraded = _cookie_refresh_decision(
+                int(row["cookie_refresh_failures"] or 0), refreshed
+            )
+            expires = _parse_expiry(message)
             if not refreshed:
                 await _record_event(
                     conn, account_id=account_id, user_id=row["user_id"], platform=row["platform"],
-                    ok=False, kind=_KIND_NETWORK, message=f"cookie 刷新失败: {refresh_msg}",
-                    detail={"duration_ms": refresh_ms, "verified": True},
+                    ok=False, kind=_KIND_COOKIE_REFRESH if refresh_degraded else _KIND_NETWORK,
+                    message=f"cookie 刷新失败: {refresh_msg}",
+                    detail={
+                        "duration_ms": refresh_ms,
+                        "verified": True,
+                        "cookie_refresh_failures": refresh_failures,
+                    },
                 )
                 logger.warning(
-                    "[session-keeper] account=%s 登录态有效但 cookie 刷新失败: %s",
-                    account_id, refresh_msg,
+                    "[session-keeper] account=%s 登录态有效但 cookie 刷新失败(连续 %s 次): %s",
+                    account_id, refresh_failures, refresh_msg,
                 )
-            expires = _parse_expiry(message)
+            if refresh_degraded:
+                msg = f"{message}(cookie 刷新连续失败 {refresh_failures} 次:{refresh_msg})"
+                last_error = f"cookie 刷新连续失败 {refresh_failures} 次: {refresh_msg}"
+                await conn.execute(
+                    """
+                    UPDATE publish_session_state
+                    SET status='degraded', last_probe_at=NOW(), cookie_refresh_failures=$2,
+                        last_error=$3, last_error_kind=$4, next_probe_at=$5,
+                        last_duration_ms=$6, probe_interval_minutes=$7, updated_at=NOW()
+                    WHERE account_id=$1
+                    """,
+                    account_id, refresh_failures, last_error[:2000], _KIND_COOKIE_REFRESH,
+                    _next_probe(5, 0.0), duration, interval,
+                )
+                await conn.execute(
+                    "UPDATE publish_accounts SET last_verify_msg=$2, updated_at=NOW() WHERE id=$1",
+                    account_id, f"OK: {msg}"[:500],
+                )
+                await _maybe_alert(
+                    conn, row,
+                    f"登录态仍有效但 Cookie 刷新连续失败 {refresh_failures} 次: {refresh_msg}",
+                    kind=_KIND_COOKIE_REFRESH,
+                )
+                return ProbeResult(account_id, row["platform"], row["display_name"] or "",
+                                   False, _KIND_COOKIE_REFRESH, msg, STATUS_DEGRADED, duration)
             msg = message if refreshed else f"{message}(cookie 刷新失败:{refresh_msg})"
+            next_probe = (
+                _next_probe(interval, config()["jitter"]) if refreshed
+                else _next_probe(15, config()["jitter"])
+            )
             await conn.execute(
                 """
                 UPDATE publish_session_state
                 SET status='healthy', last_probe_at=NOW(), last_ok_at=NOW(), next_probe_at=$2,
-                    consecutive_failures=0, last_error=NULL, last_error_kind=NULL,
+                    consecutive_failures=0, cookie_refresh_failures=$6,
+                    last_error=NULL, last_error_kind=NULL,
                     expires_at=COALESCE($3, expires_at), reauth_task_id=NULL, reauth_started_at=NULL,
                     last_duration_ms=$4, probe_interval_minutes=$5, updated_at=NOW()
                 WHERE account_id=$1
                 """,
-                account_id, _next_probe(interval, config()["jitter"]), expires, duration, interval,
+                account_id, next_probe, expires, duration, interval, refresh_failures,
             )
             await conn.execute(
                 "UPDATE publish_accounts SET last_verified_at=NOW(), last_verify_msg=$2, updated_at=NOW() WHERE id=$1",
@@ -518,7 +576,11 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
             await _record_event(
                 conn, account_id=account_id, user_id=row["user_id"], platform=row["platform"],
                 ok=True, kind=_KIND_OK, message=msg,
-                detail={"duration_ms": duration, "cookie_refreshed": refreshed},
+                detail={
+                    "duration_ms": duration,
+                    "cookie_refreshed": refreshed,
+                    "cookie_refresh_failures": refresh_failures,
+                },
             )
             return ProbeResult(account_id, row["platform"], row["display_name"] or "",
                                True, _KIND_OK, msg, STATUS_HEALTHY, duration)
@@ -773,9 +835,13 @@ async def tick_once(*, limit: int = 30) -> dict[str, Any]:
 async def _loop() -> None:
     global _LAST_TICK_AT, _LAST_ERROR
     cfg = config()
+    diag = runtime_diagnostics()
     logger.info(
-        "[session-keeper] 启动: tick=%ss interval=%smin concurrency=%s timeout=%ss",
+        "[session-keeper] 启动: tick=%ss interval=%smin concurrency=%s timeout=%ss "
+        "主密钥来源=%s 指纹=%s 解密环=%s 把 浏览器=%s 扫码档目录=%s 云端登录档=%s",
         cfg["tick_seconds"], cfg["interval_minutes"], cfg["concurrency"], cfg["timeout_seconds"],
+        diag["keySource"], diag["keyFingerprint"], diag["keyRingSize"], diag["browserPath"],
+        diag["scanProfileDir"], diag["cloudLoginProfileReady"],
     )
     while not _STOP.is_set():
         try:
@@ -833,9 +899,43 @@ async def stop() -> None:
     _STOP.set()
 
 
+def runtime_diagnostics() -> dict[str, Any]:
+    """运行时自检:把“密钥/浏览器/扫码档/云端登录档”四条保活依赖摆到明面。
+
+    这些项任何一条静默缺失都会重演“看着在线、其实保活没跑”的事故；snapshot()
+    与启动日志都读这一份，排障时无需猜环境。
+    """
+    out: dict[str, Any] = {
+        "keySource": "",
+        "keyFingerprint": "",
+        "keyRingSize": 0,
+        "browserPath": None,
+        "scanProfileDir": "",
+        "cloudLoginProfileReady": bool((os.getenv("DATABASE_URL") or "").strip()),
+    }
+    try:
+        from app.services.publish import credentials_crypto
+        out["keySource"] = credentials_crypto.key_source()
+        out["keyFingerprint"] = credentials_crypto.key_fingerprint()
+        out["keyRingSize"] = credentials_crypto.key_ring_size()
+    except Exception as e:  # noqa: BLE001 —— 自检失败只报状态，不让接口/守护崩
+        out["keySource"] = f"error:{type(e).__name__}"
+    try:
+        from app.services.browser_hub import _find_chromium_executable
+        out["browserPath"] = _find_chromium_executable()
+    except Exception as e:  # noqa: BLE001
+        out["browserPath"] = f"error:{type(e).__name__}"
+    try:
+        from app.services.scan_login import _platform_profile_dir
+        out["scanProfileDir"] = str(_platform_profile_dir("default").parent)
+    except Exception as e:  # noqa: BLE001
+        out["scanProfileDir"] = f"error:{type(e).__name__}"
+    return out
+
+
 def snapshot() -> dict[str, Any]:
     cfg = config()
-    return {
+    data: dict[str, Any] = {
         "enabled": cfg["enabled"],
         "active": _ACTIVE,
         "tickSeconds": cfg["tick_seconds"],
@@ -845,4 +945,6 @@ def snapshot() -> dict[str, Any]:
         "lastTickAt": _LAST_TICK_AT.isoformat() if _LAST_TICK_AT else None,
         "lastError": _LAST_ERROR,
     }
+    data.update(runtime_diagnostics())
+    return data
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

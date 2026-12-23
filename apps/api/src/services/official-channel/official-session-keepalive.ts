@@ -66,6 +66,8 @@ interface OfficialKeepaliveRunResult {
 
 let lastRun: OfficialKeepaliveRunResult | null = null
 let medicalServerRefreshCooldownUntilMs = 0
+/** 刷新成功但号池写盘暂时失败时暂存的新票据，下一轮优先续写并继续用新票据刷新 */
+let pendingMedicalPayload: OfficialSessionPayload | null = null
 const MEDICAL_REFRESH_PROTOCOL_COOLDOWN_MS = 10 * 60_000
 const MEDICAL_REFRESH_PROTOCOL_ERROR_CODES = new Set(['decrypt-error', 'bad-response', 'no-token'])
 
@@ -352,8 +354,22 @@ async function persistMedicalRefreshedPayload(
     await new Promise((resolve) => setTimeout(resolve, 150))
     meta = await saveOfficialSessionPayload(nextPayload).catch(() => null)
   }
-  // 即使号池临时写盘失败也把新票据带回给浏览器同步，避免已轮换的旧刷新票据被官方作废后彻底丢会话
-  return { saved: Boolean(meta), payload: nextPayload }
+  // 即使号池临时写盘失败也把新票据留在内存并交给浏览器同步，避免已轮换的旧刷新票据被官方作废后彻底丢会话
+  const saved = Boolean(meta)
+  pendingMedicalPayload = saved ? null : nextPayload
+  return { saved, payload: nextPayload }
+}
+
+async function currentMedicalPayload(): Promise<OfficialSessionPayload | null> {
+  if (pendingMedicalPayload) {
+    const meta = await saveOfficialSessionPayload(pendingMedicalPayload).catch(() => null)
+    if (meta) {
+      pendingMedicalPayload = null
+    } else {
+      return pendingMedicalPayload
+    }
+  }
+  return loadLatestOfficialSessionPayload('medical')
 }
 
 /** 轮询官方页面直到已登录，必要时自动点“进入个人网厅”（页面脚本加载有快有慢，不能只等固定 4.5 秒） */
@@ -550,7 +566,7 @@ async function tryMedicalPageFallback(
 
 async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   const startedAt = Date.now()
-  const payload = await loadLatestOfficialSessionPayload('medical')
+  const payload = await currentMedicalPayload()
   const targets = await findChannelTargets('medical')
   if (targets.length === 0) {
     const server = await tryServerMedicalRefresh(payload, startedAt)

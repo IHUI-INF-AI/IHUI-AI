@@ -12,6 +12,8 @@ import {
 import {
   buildMagpieMailboxMcpServerCard,
   callerFromMailboxHeaders,
+  mailboxProgressFrame,
+  mailboxProgressToken,
   runMagpieMailboxTool,
 } from '../src/services/relay-magpie-mailbox-mcp.js'
 
@@ -148,5 +150,35 @@ describe('Magpie mailbox MCP helpers', () => {
       folder: '/work/repo',
     })
     expect(callerFromMailboxHeaders({ 'x-magpie-cwd': '/bad\npath' })).toEqual({})
+  })
+
+  it('detects SSE progress tokens and formats notifications/progress heartbeat frames', () => {
+    const call = {
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'tools/call',
+      params: { name: 'wait', arguments: {}, _meta: { progressToken: 'wait-1' } },
+    }
+    expect(mailboxProgressToken({ accept: 'text/event-stream, application/json' }, call)).toBe(
+      'wait-1',
+    )
+    expect(mailboxProgressToken({ accept: ['text/event-stream'] }, call)).toBe('wait-1')
+    expect(mailboxProgressToken({ accept: 'application/json' }, call)).toBeNull()
+    expect(
+      mailboxProgressToken(
+        { accept: 'text/event-stream' },
+        { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      ),
+    ).toBeNull()
+    expect(
+      mailboxProgressToken({ accept: 'text/event-stream' }, { ...call, params: { name: 'wait' } }),
+    ).toBeNull()
+    const frame = mailboxProgressFrame(7, 2)
+    expect(frame.startsWith('event: message\ndata: ')).toBe(true)
+    expect(JSON.parse(frame.split('data: ')[1]!)).toEqual({
+      jsonrpc: '2.0',
+      method: 'notifications/progress',
+      params: { progressToken: 7, progress: 2, message: 'waiting for mailbox messages' },
+    })
   })
 })

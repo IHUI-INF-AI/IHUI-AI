@@ -3,43 +3,25 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 标签广场 × 共享屏装配钉桩(2026-12-06)。
- *
- * 钉三件事:
- *  ① 渲染体交给 `@ihui/rn-app/pilot` 的 TagsScreen,标签数据原样传入;
- *  ② 词条归属分裂由 labels 覆盖槽解决 —— 六个键全部注入,usageCount 是带参函数而非成品串;
- *  ③ 点标签跳 /tags/:slug,重试真调 refetch。
+ * 标签广场（Web 原生页面）回归：
+ *  ① 标签按 /tags/:slug 链接渲染，热门标签展示使用次数；
+ *  ② 加载 / 空态 / 错误态三态齐全，错误态提供重试按钮并真调用 refetch。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, act, cleanup } from '@testing-library/react'
+import { render, fireEvent, cleanup, screen } from '@testing-library/react'
 
 import TagsPage from '../page'
 
-interface CapturedProps {
-  t: (key: string) => string
-  tags?: { id: string; slug: string; name: string; usageCount: number }[]
-  loading?: boolean
-  error?: string | null
-  onTagPress: (slug: string) => void
-  onRefresh?: () => void
-  onBack: () => void
-  colorScheme?: 'light' | 'dark'
-  labels?: {
-    title?: string
-    subtitle?: string
-    empty?: string
-    popular?: string
-    refresh?: string
-    usageCount?: (count: number) => string
-  }
+interface QueryState {
+  data: { id: string; slug: string; name: string; usageCount: number }[] | undefined
+  isLoading: boolean
+  error: Error | null
+  refetch: ReturnType<typeof vi.fn>
 }
 
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
-  pushes: [] as string[],
-  refetches: 0,
-  errored: false,
+  query: null as unknown as QueryState,
 }))
 
 vi.mock('next-intl', () => ({
@@ -47,97 +29,57 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: (p: string) => mocks.pushes.push(p),
-    back: vi.fn(),
-  }),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }))
 
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
 
-vi.mock('@/lib/api', () => ({
-  apiOrThrow: () =>
-    Promise.resolve({
-      tags: [
-        { id: 't1', slug: 'ai', name: 'AI', usageCount: 42 },
-        { id: 't2', slug: 'rag', name: 'RAG', usageCount: 7 },
-      ],
-    }),
-}))
-
 vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({
-    data: [
-      { id: 't1', slug: 'ai', name: 'AI', usageCount: 42 },
-      { id: 't2', slug: 'rag', name: 'RAG', usageCount: 7 },
-    ],
-    isLoading: false,
-    error: mocks.errored ? new Error('boom') : null,
-    refetch: () => {
-      mocks.refetches += 1
-    },
-  }),
+  useQuery: () => mocks.query,
 }))
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  TagsScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'tags-screen' })
-  },
-}))
+const TAGS = [
+  { id: 't1', slug: 'ai', name: 'AI', usageCount: 42 },
+  { id: 't2', slug: 'rag', name: 'RAG', usageCount: 7 },
+]
 
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 TagsScreen —— 共享屏被绕开了')
-  return mocks.captured
-}
+beforeEach(() => {
+  mocks.query = { data: TAGS, isLoading: false, error: null, refetch: vi.fn() }
+})
 
 afterEach(cleanup)
 
-beforeEach(() => {
-  mocks.captured = null
-  mocks.pushes.length = 0
-  mocks.refetches = 0
-  mocks.errored = false
-})
-
-describe('标签广场 × TagsScreen 装配', () => {
-  it('渲染体交给共享屏,标签数据原样传入', () => {
-    const { getByTestId } = render(React.createElement(TagsPage))
-    expect(getByTestId('tags-screen')).toBeTruthy()
-    const props = lastProps()
-    expect(props.tags?.map((x) => x.slug)).toEqual(['ai', 'rag'])
-    expect(props.loading).toBe(false)
-    expect(props.colorScheme).toBe('light')
+describe('标签广场原生页面', () => {
+  it('标签与热门标签都链接到详情页并展示使用次数', () => {
+    const { container } = render(React.createElement(TagsPage))
+    const links = Array.from(container.querySelectorAll('a[href^="/tags/"]'))
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/tags/ai',
+      '/tags/rag',
+      '/tags/ai',
+      '/tags/rag',
+    ])
+    expect(screen.getByText('popular')).toBeTruthy()
+    expect(screen.getByText('42')).toBeTruthy()
   })
 
-  it('六个词条槽全部注入,usageCount 是带参函数', () => {
-    render(React.createElement(TagsPage))
-    const labels = lastProps().labels
-    expect(labels?.title).toBe('title')
-    expect(labels?.subtitle).toBe('subtitle')
-    expect(labels?.empty).toBe('empty')
-    expect(labels?.popular).toBe('popular')
-    expect(labels?.refresh).toBe('retry')
-    expect(typeof labels?.usageCount).toBe('function')
-    expect(labels?.usageCount?.(42)).toBe('usageCount')
-  })
-
-  it('点标签跳详情,重试真调 refetch,错误原文透传', async () => {
-    render(React.createElement(TagsPage))
-    await act(async () => {
-      lastProps().onTagPress('ai')
-    })
-    expect(mocks.pushes).toEqual(['/tags/ai'])
-
-    act(() => {
-      lastProps().onRefresh?.()
-    })
-    expect(mocks.refetches).toBe(1)
+  it('加载中显示加载态，空数据展示空态文案', () => {
+    mocks.query = { ...mocks.query, data: undefined, isLoading: true }
+    const { rerender } = render(React.createElement(TagsPage))
+    expect(screen.getByText('loading')).toBeTruthy()
 
     cleanup()
-    mocks.errored = true
+    mocks.query = { ...mocks.query, data: [], isLoading: false }
     render(React.createElement(TagsPage))
-    expect(lastProps().error).toBe('boom')
+    expect(screen.getByText('empty')).toBeTruthy()
+  })
+
+  it('加载失败显示重试按钮，点击会重新请求', () => {
+    mocks.query = { ...mocks.query, data: undefined, error: new Error('boom') }
+    render(React.createElement(TagsPage))
+    const retry = screen.getByRole('button', { name: 'retry' })
+    fireEvent.click(retry)
+    expect(mocks.query.refetch).toHaveBeenCalledTimes(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

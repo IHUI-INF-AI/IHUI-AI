@@ -18,6 +18,8 @@ import {
   MAGPIE_MAILBOX_ENDPOINT,
   MAGPIE_MAILBOX_SERVER_NAME,
   callerFromMailboxHeaders,
+  mailboxProgressFrame,
+  mailboxProgressToken,
 } from '../services/relay-magpie-mailbox-mcp.js'
 import { applyKeyMcpPolicyToConfig, keyMcpServerGate } from '../services/relay-magpie-key-mcp.js'
 import { dispatchMcpPayload } from '../utils/mcp-streamable.js'
@@ -138,6 +140,64 @@ const magpieMailboxMcpRoutes: FastifyPluginAsync = async (server) => {
         }).catch(() => {})
         throw e
       }
+    }
+    const progressToken = mailboxProgressToken(
+      (request.headers ?? {}) as Record<string, unknown>,
+      request.body,
+    )
+    if (progressToken !== null) {
+      reply.hijack()
+      const raw = reply.raw
+      raw.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      })
+      let closed = false
+      let progress = 0
+      let timer: NodeJS.Timeout | null = null
+      const cleanup = () => {
+        if (timer) {
+          clearInterval(timer)
+          timer = null
+        }
+        request.raw.off('close', onClose)
+      }
+      const onClose = () => {
+        closed = true
+        cleanup()
+      }
+      request.raw.on('close', onClose)
+      const intervalMs = Math.min(
+        60_000,
+        Math.max(50, Number(process.env.MAGPIE_MAILBOX_PROGRESS_MS) || 5000),
+      )
+      timer = setInterval(() => {
+        if (closed) return
+        progress += 1
+        try {
+          raw.write(mailboxProgressFrame(progressToken, progress))
+        } catch {
+          closed = true
+          cleanup()
+        }
+      }, intervalMs)
+      timer.unref?.()
+      try {
+        const { status, body } = await dispatchMcpPayload(request.body, cfg)
+        if (!closed) {
+          if (status === 202) raw.end()
+          else {
+            raw.write(`event: message\ndata: ${JSON.stringify(body)}\n\n`)
+            raw.end()
+          }
+        }
+      } finally {
+        cleanup()
+      }
+      return
     }
     const { status, body } = await dispatchMcpPayload(request.body, cfg)
     reply.header('Cache-Control', 'no-store')
