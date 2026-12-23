@@ -48,6 +48,7 @@ export const ARTIFACT_CAPABILITIES = [
   'mcp',
   'files',
   'room',
+  'network',
   'permissions',
 ] as const
 
@@ -424,6 +425,20 @@ function validateCapabilities(
         )
       }
       continue
+    }
+    if (key === 'network') {
+      const origins = (val as Record<string, unknown>).origins
+      if (
+        origins !== undefined &&
+        (!Array.isArray(origins) ||
+          origins.length > 100 ||
+          origins.some((o) => typeof o !== 'string' || !o.trim() || o.length > 2048))
+      ) {
+        throw new ArtifactError(
+          'bad_capabilities',
+          'network.origins must be an array of at most 100 non-empty strings up to 2048 characters',
+        )
+      }
     }
     out[key] = val as Record<string, unknown>
   }
