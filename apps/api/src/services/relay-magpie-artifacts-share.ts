@@ -9,7 +9,11 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 import { existsSync, promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { acquireFileLock, FileLockError } from './relay-magpie-file-lock.js'
-import { ensureSharedDataSeed, removeShareStore } from './relay-magpie-artifacts-share-store.js'
+import {
+  ensureSharedDataSeed,
+  removeShareStore,
+  takeBackShareStore,
+} from './relay-magpie-artifacts-share-store.js'
 import { artifactPageToken } from './relay-magpie-artifacts-runtime.js'
 import {
   emitArtifactShareAccessChanged,
@@ -397,6 +401,7 @@ export async function unshareArtifact(
       delete index.shares[old.id]
       await writeIndex(index, env)
     }
+    if (old.data) await takeBackShareStore(id, old.id, env)
     await removeShareStore(id, old.id, env)
     emitArtifactShareStopped(id)
     return { removed: true, id, previous: old }

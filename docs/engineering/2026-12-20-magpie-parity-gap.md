@@ -2722,3 +2722,14 @@
 - **验证读数**：account/email/device/live/owner 五个测试文件 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有部署页密钥 HMAC（`artifactPageToken`）、分享锁、ACL 邮箱哈希匹配与 Cookie 解析，未引入外部账号系统。
 - **边界说明**：全局账号 Cookie 为无状态签名令牌，退出仅清浏览器 Cookie 并撤销当前设备运行令牌；已签发到其他设备的账号令牌不单独撤销。`artifact_repl`、Web/RN 展示、真实截图验收与生产部署仍未完成。
+
+### 第 411 批（2026-12-24）：取消分享时取回访客写入的分享副本数据
+
+- **缺口与目标**：上游 `RestoreDocs` 在停止分享时把分享副本的数据库整体取回作者制品；此前 `unshareArtifact` 直接删除 `share-store`，访客在分享期间写入的数据会丢失。
+- **实现**：
+  - `relay-magpie-artifacts-share-store.ts`：新增 `takeBackShareStore`，读取分享副本 `share-store/<shareId>/data.json`，校验 `docs`/`collections` 结构后整体写回作者 `data.json`（临时文件+重命名，权限 0600）；`rev` 取分享副本与本地较大值，只增不减；副本数据损坏时抛错且不覆盖本地。
+  - `relay-magpie-artifacts-share.ts`：`unshareArtifact` 在清理副本前，若分享记录 `data:true` 则先执行 `takeBackShareStore`，失败则中止取消分享并保留双方数据。
+  - `tests/relay-magpie-artifacts-share-live.test.ts`：停止分享后追加断言，访客通过分享端点写入的 `items/a`（endpoint）与 reducer 写入的 `items/server-note`（endpoint）都回到作者制品，且 `share-store` 仍被清理。
+- **验证读数**：share-live **11/11 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `shareStoreFolder`/`artifactFolder` 与数据文件协议，未新增第二套数据库。
+- **边界说明**：只处理声明 db 的分享副本；server 状态与上传文件仍按既有隔离方式在 `share-store` 清理，不回写作者 server 状态。其余历史未完成项不变。
