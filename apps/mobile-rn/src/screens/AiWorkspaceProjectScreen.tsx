@@ -80,6 +80,33 @@ interface ConvertPayload {
   fileName?: string | null
 }
 
+/** 任务列表回包：GET /api/workspace/agent/tasks → { tasks: Record<string, RawTask> } */
+interface RawTask {
+  taskId?: string | null
+  goal?: string | null
+  status?: string | null
+  model?: string | null
+}
+
+interface TasksPayload {
+  tasks?: Record<string, RawTask> | null
+}
+
+type WorkspaceTaskItem = {
+  id: string
+  title: string
+  status?: string | null
+  priority?: string | null
+  assignee?: string | null
+}
+
+const TASK_STATUS_TEXT: Record<string, string> = {
+  running: '进行中',
+  completed: '已完成',
+  failed: '失败',
+  canceled: '已取消',
+}
+
 function toStr(value: string | number | null | undefined): string {
   return value === undefined || value === null ? '' : String(value)
 }
@@ -157,8 +184,8 @@ function normalizeFiles(raw: RawFile[] | null | undefined): AiWorkspaceFile[] {
  * - `DELETE /api/workspace/files/:id`          → 软删除，`{ deleted }`
  * - `POST /api/files/:id/convert-markdown`     → `{ markdown, fileName }`，失败 422 + 具体原因
  *
- * 成员 / 任务无后端端点：web 那两张卡是 `helpers.ts` 的 `AI_MOCK`。宿主不传 ⇒ 共享屏渲染空态，
- * 不搬 mock、不编数据（见 @ihui/types/ai-workspace.ts 头注）。
+ * 成员 / 任务：任务读取 `GET /api/workspace/agent/tasks`（与 Web 项目详情 AI 面板同一数据源），
+ * 不搬 mock、不编数据；成员无后端端点时为空数组，由共享屏渲染空态。
  */
 export function AiWorkspaceProjectScreen() {
   const { t } = useI18n()
@@ -170,6 +197,7 @@ export function AiWorkspaceProjectScreen() {
   const [project, setProject] = useState<AiWorkspaceProject | null>(null)
   const [members, setMembers] = useState<AiWorkspaceMember[]>([])
   const [files, setFiles] = useState<AiWorkspaceFile[]>([])
+  const [tasks, setTasks] = useState<WorkspaceTaskItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filesLoading, setFilesLoading] = useState(true)
@@ -236,10 +264,39 @@ export function AiWorkspaceProjectScreen() {
     }
   }, [id, t])
 
+  const loadTasks = useCallback(async () => {
+    try {
+      const res = await fetchApi<TasksPayload>('/api/workspace/agent/tasks')
+      if (!res.success || !res.data?.tasks) {
+        setTasks([])
+        return
+      }
+      const rows: WorkspaceTaskItem[] = []
+      for (const [key, raw] of Object.entries(res.data.tasks)) {
+        if (!raw || typeof raw !== 'object') continue
+        const id = toStr(raw.taskId) || key
+        const title = typeof raw.goal === 'string' ? raw.goal.trim() : ''
+        if (!id || !title) continue
+        const rawStatus = typeof raw.status === 'string' ? raw.status : ''
+        rows.push({
+          id,
+          title,
+          status: rawStatus ? (TASK_STATUS_TEXT[rawStatus] ?? rawStatus) : null,
+          priority: null,
+          assignee: null,
+        })
+      }
+      setTasks(rows)
+    } catch {
+      setTasks([])
+    }
+  }, [])
+
   useEffect(() => {
     void loadProject()
     void loadFiles()
-  }, [loadFiles, loadProject])
+    void loadTasks()
+  }, [loadFiles, loadProject, loadTasks])
 
   /** 上传一枚已选文件；成功返回新文件 id（计划第三步失败时据此回滚删除） */
   const uploadAsset = useCallback(
@@ -428,8 +485,7 @@ export function AiWorkspaceProjectScreen() {
       t={t}
       project={project}
       members={members}
-      // 任务无后端端点（web 是 mock）⇒ 不传，屏上走空态
-      tasks={[]}
+      tasks={tasks}
       files={files}
       loading={loading}
       error={error}
