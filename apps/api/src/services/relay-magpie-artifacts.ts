@@ -471,6 +471,12 @@ function validateCapabilities(
         )
       }
     }
+    if (key === 'room') {
+      const cfg = val as Record<string, unknown>
+      if (cfg.followView !== undefined && typeof cfg.followView !== 'boolean') {
+        throw new ArtifactError('bad_capabilities', 'room.followView must be true or false')
+      }
+    }
     if (key === 'reads') {
       const cfg = val as Record<string, unknown>
       let count = 0

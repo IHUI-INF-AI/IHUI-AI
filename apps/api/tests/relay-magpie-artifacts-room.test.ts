@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,6 +12,7 @@ import {
   ARTIFACT_RUNTIME_JS,
   artifactPageToken,
 } from '../src/services/relay-magpie-artifacts-runtime.js'
+import { artifactShellHtml } from '../src/services/relay-magpie-artifacts-shell.js'
 import { ArtifactRoomHub, ROOM_MAX_ROOMS } from '../src/services/relay-magpie-artifacts-room.js'
 
 let root = ''
@@ -161,6 +162,30 @@ async function waitFrame(frames: Frame[], pred: (f: Frame) => boolean, ms = 1500
 }
 
 describe('Magpie Artifacts room runtime shim', () => {
+  it('validates room.followView and ships the shell follow bar', async () => {
+    await expect(
+      publishArtifact({
+        html: '<!doctype html><html><body>follow</body></html>',
+        capabilities: { room: { followView: 'yes' } },
+      }),
+    ).rejects.toMatchObject({ code: 'bad_capabilities' })
+    const html = artifactShellHtml(
+      {
+        id: 'x',
+        version: 1,
+        pinned: false,
+        api: '/a/x',
+        base: '/a/',
+        home: '/a/x/',
+        token: 't',
+        title: 'x',
+      },
+      'n',
+    )
+    expect(html).toContain('id="followBar"')
+    expect(html).toContain('room-follow-stop')
+  })
+
   it('connects to _api/live, joins named rooms, emits and receives messages; events url uses _api/events', async () => {
     expect(ARTIFACT_RUNTIME_JS).toContain('C.api+"/_api/events?t="')
     const sockets: Array<{
@@ -270,6 +295,194 @@ describe('Magpie Artifacts room runtime shim', () => {
       }),
     })
     expect(heard[0]).toMatchObject({ peer: 'p1', topic: 'chat', data: { n: 1 }, sameTab: true })
+  })
+
+  it('follows another viewer through lobby presence, scrolls to their path and stops on trusted input', async () => {
+    const sockets: Array<{
+      readyState: number
+      sent: Frame[]
+      onopen?: () => void
+      onmessage?: (e: { data: string }) => void
+      send: (d: string) => void
+    }> = []
+    class FakeWS {
+      readyState = 0
+      sent: Frame[] = []
+      onopen?: () => void
+      onmessage?: (e: { data: string }) => void
+      constructor() {
+        sockets.push(this as never)
+      }
+      send(d: string) {
+        this.sent.push(JSON.parse(d) as Frame)
+      }
+    }
+    const listeners: Record<string, Array<(e: unknown) => void>> = {}
+    const posted: Frame[] = []
+    const parent = { postMessage: (m: Frame) => posted.push(m) }
+    const scrollBy = vi.fn()
+    const scrollTo = vi.fn()
+    const scrollIntoView = vi.fn()
+    const make = (tag: string, children: Array<Record<string, unknown>> = []) => {
+      const n: Record<string, unknown> = {
+        nodeType: 1,
+        tagName: tag.toUpperCase(),
+        children,
+        parentElement: null,
+        previousElementSibling: null,
+        scrollIntoView,
+        getBoundingClientRect: () => ({ top: 100, height: 40 }),
+      }
+      children.forEach((c, i) => {
+        c.parentElement = n
+        c.previousElementSibling = i ? children[i - 1] : null
+      })
+      return n
+    }
+    const p1 = make('p')
+    const p2 = make('p')
+    const section = make('section', [p1, p2])
+    const div = make('div')
+    const body = make('body', [div, section])
+    const head = make('head')
+    const html = make('html', [head, body])
+    const doc = {
+      documentElement: html,
+      body,
+      scrollingElement: { scrollTop: 50, scrollHeight: 1000, clientHeight: 500, scrollTo },
+      elementFromPoint: () => p2,
+      addEventListener: () => {},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      createElement: () => make('div'),
+    }
+    const win: Record<string, unknown> = {
+      innerWidth: 1000,
+      innerHeight: 800,
+      parent,
+      scrollBy,
+      addEventListener: (t: string, fn: (e: unknown) => void) => {
+        ;(listeners[t] ||= []).push(fn)
+      },
+      __MAGPIE_ARTIFACT__: {
+        api: '/a/roomid',
+        token: 'tok',
+        caps: { room: { followView: true } },
+        version: 1,
+        pinned: false,
+        home: '/a/roomid/',
+        viewer: { id: 'owner', name: 'Owner', owner: true, guest: false },
+      },
+    }
+    const ctx = {
+      window: win,
+      document: doc,
+      WebSocket: FakeWS,
+      location: { protocol: 'http:', host: '127.0.0.1:8802' },
+      setTimeout,
+      clearTimeout,
+      Promise,
+      Map,
+      Set,
+      JSON,
+      Object,
+      Error,
+      TypeError,
+      String,
+      Array,
+      Math,
+    }
+    runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+    const claude = win.claude as {
+      use: (name: string) => Promise<{
+        follow?: (fn?: (peer: Frame | null) => void) => () => void
+        followControls: () => Promise<string>
+      }>
+    }
+    const roomP = claude.use('room')
+    await Promise.resolve()
+    await Promise.resolve()
+    const room = await roomP
+    expect(typeof room.follow).toBe('function')
+    expect(typeof room.followControls).toBe('function')
+    await expect(room.followControls()).resolves.toBe('host')
+    expect(() => room!.follow!(42 as never)).toThrowError(TypeError)
+    const ws = sockets[0]!
+    ws.readyState = 1
+    ws.onopen?.()
+    ws.onmessage?.({ data: JSON.stringify({ t: 'joined', room: '', peers: [] }) })
+    ws.onmessage?.({
+      data: JSON.stringify({
+        t: 'joined',
+        room: '',
+        peers: [
+          { peer: 'me', presence: {}, sameTab: true, isMe: true },
+          { peer: 'p1', by: null, presence: { name: 'Bob', color: '#123' }, sameTab: false },
+        ],
+      }),
+    })
+    const notices: Array<Frame | null> = []
+    const noticed = room.follow!((p) => notices.push(p))
+    const followFrame = () =>
+      ws.sent
+        .filter((m) => m.t === 'presence' && m.room === '')
+        .map((m) => ((m.patch as Frame).follow as Frame | null) || null)
+        .at(-1)
+    expect(followFrame()).toMatchObject({ doc: expect.any(String) })
+    expect(posted.some((m) => m.t === 'room-peers' && Array.isArray(m.peers))).toBe(true)
+
+    ws.onmessage?.({
+      data: JSON.stringify({
+        t: 'peer',
+        room: '',
+        peer: {
+          peer: 'p1',
+          by: null,
+          sameTab: false,
+          presence: { name: 'Bob', follow: { doc: 'd1', of: 'p2' } },
+        },
+      }),
+    })
+    await new Promise((r) => setTimeout(r, 260))
+    expect(followFrame()).toMatchObject({
+      doc: expect.any(String),
+      at: expect.stringContaining('p:nth-of-type(2)'),
+      y: expect.any(Number),
+      s: expect.any(Number),
+    })
+
+    for (const fn of listeners.message || []) {
+      fn({ source: parent, data: { magpie: 'artifact-shell', t: 'room-follow', peer: 'p1' } })
+    }
+    ws.onmessage?.({
+      data: JSON.stringify({
+        t: 'peer',
+        room: '',
+        peer: {
+          peer: 'p1',
+          by: null,
+          sameTab: false,
+          presence: {
+            name: 'Bob',
+            follow: {
+              doc: 'd1',
+              at: 'body:nth-of-type(1)>section:nth-of-type(1)>p:nth-of-type(2)',
+              y: 0.5,
+            },
+          },
+        },
+      }),
+    })
+    await new Promise((r) => setTimeout(r, 260))
+    expect(notices.some((p) => p && p.peer === 'p1')).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalled()
+    expect(scrollBy).toHaveBeenCalled()
+
+    for (const fn of listeners.wheel || []) fn({ isTrusted: true })
+    await new Promise((r) => setTimeout(r, 10))
+    expect(followFrame()).not.toHaveProperty('of')
+    noticed()
   })
 })
 

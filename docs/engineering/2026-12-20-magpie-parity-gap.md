@@ -2169,3 +2169,14 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-session.test.ts` 2 条：声明校验/持久化/线程校验/历史窗口；HTTP + 后台模型轮次（mock forwardToChannel）+ stop 取消 + SSE 实时更新 + 运行时 shim（FakeEventSource 过滤/发送/停止）；同步更新 `relay-magpie-artifacts-mcp.test.ts` 指南断言。
 - **验证读数**：隔离 Vitest 全部相关测试文件 **26 个 87/87 通过**（含新增 session 2 条）；隔离 TypeScript `[api] TOTAL_DIAGS 34 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：非流式模型回答（统一 forwardToChannel `stream:false` 完成后一次写入消息，不逐 token 推送中间文本）；会话队列在后台复用 `acquireArtifactSampleSlot` 等待，send 请求本身立即返回；无 Web/RN 管理页改动、无真实浏览器截图（需真实页面声明 session 后验收）；`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；未写生产库、未外发网络。
+
+### 第 360 批（2026-12-23）：Artifacts room 跟随（followView）与查看器跟随栏
+
+- **缺口与目标**：上游 `room.follow(fn)` 仅在 `capabilities.room.followView === true` 时提供：页面把自己的滚动位置作为 `follow` presence 广播；当看到别的标签在跟随某人时，把当前视口中心的 DOM 路径/纵向比例/滚动比例写进 presence；被跟随者的位置变化经回调通知；用户受信任的滚轮/点击/按键立即停止跟随；查看器外壳有跟随栏显示同房间其他观看者并向页面发送 `room-follow` / `room-follow-stop`。本批复用现有 `Room`/大厅 presence 与外壳消息通道实现，不新建 WebSocket 或第二套房间系统。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`room` 能力新增 `followView` 布尔声明校验（非布尔即 `bad_capabilities`）。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `followPath`/`followFind`（`tag:nth-of-type(n)` 元素路径与反查）、`makeRoomFollow()`（200ms 轮询被跟随 peer、presence 变化回调、按 `fl.at`/`fl.y` 或 `fl.s` 吸顶滚动、连续 11 次目标缺失或对方也进入跟随态/已重新被跟随停止、`isTrusted` 的 `wheel`/`pointerdown`/`keydown` 停止）、`followCmd` 处理外壳下发的 `room-follow`/`room-follow-stop`；`room.follow` 仅在 `room.followView === true` 挂载；`room.followControls()` 在已框入外壳且声明 followView 时返回 `"host"`，否则 `"none"`（撤销/无效令牌时按 `dead` 拒绝）；`sync` 向父窗口发送 `room-peers`（退出跟随或卸载回调时发空列表收起外壳栏），通过 `lobby().presence({follow})` 广播，跟随对象清空时传 `null` 走现有 presence 删除分支。
+  - `apps/api/src/services/relay-magpie-artifacts-shell.ts`：新增 `#followBar`（`role=region`、`#pinhover` 旁），显示去重后最多 12 位同房间观看者（名字清洗、颜色仅接受 `#hex`，不注入 HTML）；点击按钮向页面发送 `room-follow`/`room-follow-stop`；消息监听接入 `room-peers`；iframe 重载时清空跟随栏。
+  - `apps/api/tests/relay-magpie-artifacts-room.test.ts`：新增 2 条测试：① `room.followView` 类型校验与外壳 HTML 含跟随栏/停止命令；② VM 双 peer 端到端——未声明 `followView` 时 `follow` 不挂载由既有用例覆盖，此处验证 `followControls() === "host"`、非法回调抛 `TypeError`、广播 `follow.doc`、他人开始跟随时写入 `at/y/s`、外壳 `room-follow` 命令选中目标后回调触发并 `scrollIntoView`/`scrollBy`、受信任 `wheel` 立即清掉 `follow.of`、清理消息发送。
+- **验证读数**：`relay-magpie-artifacts-room.test.ts` **9/9 通过**；全部相关 Vitest 26 文件并发跑 **88/89**（唯一失败为既有 `relay-magpie-artifacts-send.test.ts` 并发时序抖动，单文件重跑 4/4 通过）；隔离 TypeScript `[api] TOTAL_DIAGS 34 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：路径使用我们自己的 `tag:nth-of-type(n)` 结构，不解析上游可能携带的旧路径（未知路径安全回落为不滚动）；跟随以 200ms 轮询大厅快照，不做逐帧平滑；`room.sendToClaudeSession` 仍为桩（当前页内 Agent 发送走评论 `sendToClaude` 现有通道），`call`、`desktop`、设备权限 shim 仍留后续批次；无真实浏览器截图（需两个真实同房间标签页验收）；未写生产库、未外发网络。
