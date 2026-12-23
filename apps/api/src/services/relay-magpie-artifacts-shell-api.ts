@@ -14,6 +14,7 @@ import {
   editCommentThread,
   getCommentThread,
   listCommentThreads,
+  moveCommentThread,
   replyCommentThread,
   resolveCommentThread,
   startCommentThread,
@@ -192,7 +193,8 @@ export async function handleArtifactComments(
           op === 'reply' ||
           op === 'resolve' ||
           op === 'delete' ||
-          op === 'edit'
+          op === 'edit' ||
+          op === 'anchor'
         ) {
           throw new CommentError(
             'consent_required',
@@ -287,6 +289,16 @@ export async function handleArtifactComments(
         body.resolved !== false,
       )
       return jsonReply(reply, 200, { thread })
+    }
+    if (op === 'anchor') {
+      const tid = str(body.tid) || str(body.thread)
+      const thread = await getCommentThread(resolved.id, tid)
+      const patch =
+        body.anchor && typeof body.anchor === 'object'
+          ? body.anchor
+          : { ...(thread.anchor ?? {}), x: body.x, y: body.y }
+      const moved = await moveCommentThread(resolved.id, tid, patch)
+      return jsonReply(reply, 200, { thread: moved })
     }
     if (op === 'edit') {
       const tid = str(body.tid) || str(body.thread)

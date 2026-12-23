@@ -10,6 +10,7 @@ import {
   MAX_THREADS,
   editCommentThread,
   listCommentThreads,
+  moveCommentThread,
   replyCommentThread,
   resolveCommentThread,
   startCommentThread,
@@ -680,5 +681,29 @@ describe('Magpie Artifacts comment edit', () => {
     ).rejects.toMatchObject({ code: 'not_granted' })
     expect(ARTIFACT_SHELL_JS).toContain('"edit",{tid:t.id,cid:c.id,text:ta.value}')
     expect(ARTIFACT_SHELL_JS).toContain('c.edited?" · edited"')
+  })
+})
+
+describe('Magpie Artifacts pin drag reposition', () => {
+  it('moves a thread anchor by clamping coordinates and preserving its path', async () => {
+    const pub = await publishArtifact({
+      html: '<!doctype html><html><body>pins</body></html>',
+      capabilities: { comments: {} },
+    })
+    const id = pub.meta.id
+    const thread = await startCommentThread(id, {
+      text: 'pin note',
+      anchor: { path: '#hero', name: 'Hero', x: 0.2, y: 0.3 },
+    })
+    const moved = await moveCommentThread(id, thread.id, { x: 1.4, y: -0.2 })
+    expect(moved.anchor).toEqual({ path: '#hero', name: 'Hero', x: 1, y: 0 })
+    const listed = await listCommentThreads(id)
+    expect(listed[0]!.anchor).toEqual(moved.anchor)
+    await expect(moveCommentThread(id, thread.id, null)).rejects.toMatchObject({ code: 'invalid' })
+    await expect(moveCommentThread(id, 'missing', { x: 0.5, y: 0.5 })).rejects.toMatchObject({
+      code: 'not_found',
+    })
+    expect(ARTIFACT_SHELL_JS).toContain('"anchor",{tid:t.id,anchor:')
+    expect(ARTIFACT_SHELL_JS).toContain('b.addEventListener("pointerdown"')
   })
 })

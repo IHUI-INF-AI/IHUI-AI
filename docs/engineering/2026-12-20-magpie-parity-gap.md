@@ -1834,3 +1834,14 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：新增编辑用例（文本更新、`edited` 标记落盘可读、空文本与不存在的评论报错、代理回复拒绝编辑），并补外壳脚本断言。
 - **验证读数**：隔离 Vitest **64/64 通过**（14 个测试文件）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；`SHELL_JS_OK`、Prettier 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无页面截图；复用既有评论文件与 `edited` 字段，不新增存储、不新增第二套接口；不写生产库、不外发网络。
+
+### 第 331 批（2026-12-23）：Artifacts 图钉拖拽重定位（复用已有 anchor 存储与校验）
+
+- **缺口与目标**：外壳评论图钉此前只能点击定位线程，位置写死在创建时的 `anchor.x/y`，无法调整；本批在已有图钉按钮与线程 `anchor` 字段上原地补拖拽重定位，不新增第二套坐标存储。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-comments.ts`：新增 `moveCommentThread(id,tid,anchor)`，复用 `checkCommentAnchor` 校验与 `changeThreads` 文件锁写入；把新坐标与线程原 anchor 合并后规范化（保留 `path`/`name`，坐标夹到 0~1）。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell-api.ts`：外壳评论接口新增 `op:"anchor"`，页面令牌同样受 `consent_required` 写门禁；支持传完整 anchor 或只传 x/y 由服务端合并。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：图钉按钮绑定 pointerdown/move/up 拖拽（指针捕获、超过 3px 判定拖拽、松手后把像素坐标换算成 0~1 并调用 `api("anchor",{tid,anchor})` 刷新）；拖拽后抑制误触发的点击；CSS 加 `cursor:grab`/`touch-action:none`。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：新增图钉移动用例（坐标越界夹取、保留原 path/name、落盘可读、非法输入与不存在线程报错），并补外壳脚本断言。
+- **验证读数**：隔离 Vitest **65/65 通过**（14 个测试文件）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；`SHELL_JS_OK`、Prettier 通过。
+- **边界说明**：本批无 Web/RN 管理页改动、无页面截图；坐标仍存线程原有 `anchor` 字段，不新增表或文件；拖拽仅外壳内图钉调整，页面内锚点文本选择未改动；不写生产库、不外发网络。
