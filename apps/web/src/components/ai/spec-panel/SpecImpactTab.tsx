@@ -30,7 +30,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
           ) : (
             <AlertTriangle className="h-3 w-3" />
           )}
-          <span>{p.impactLoading ? '分析中' : '分析影响'}</span>
+          <span>{p.impactLoading ? t('impactAnalyzing') : t('impactAnalyze')}</span>
         </Button>
       </div>
       <Textarea
@@ -43,7 +43,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
       {p.impactResult && (
         <div className="max-h-[45vh] space-y-2 overflow-auto rounded-md bg-background p-2">
           <div className="flex items-center gap-2">
-            <span className="text-label text-muted-foreground">风险评分:</span>
+            <span className="text-label text-muted-foreground">{t('riskScoreLabel')}</span>
             <span
               className={cn(
                 'rounded px-2 py-0.5 text-label font-bold',
@@ -65,7 +65,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
           )}
           <div>
             <p className="text-label font-medium text-foreground">
-              受影响文件 ({p.impactResult.affectedFiles.length})
+              {t('affectedFiles', { count: p.impactResult.affectedFiles.length })}
             </p>
             <div className="mt-1 flex flex-wrap gap-1">
               {p.impactResult.affectedFiles.slice(0, 20).map((f, i) => (
@@ -85,7 +85,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
           </div>
           <div>
             <p className="text-label font-medium text-foreground">
-              受影响测试 ({p.impactResult.affectedTests.length})
+              {t('affectedTests', { count: p.impactResult.affectedTests.length })}
             </p>
             <div className="mt-1 flex flex-wrap gap-1">
               {p.impactResult.affectedTests.slice(0, 10).map((f, i) => (
@@ -105,7 +105,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
           </div>
           <div>
             <p className="text-label font-medium text-foreground">
-              下游 spec ({p.impactResult.downstreamSpecs.length})
+              {t('downstreamSpecs', { count: p.impactResult.downstreamSpecs.length })}
             </p>
             <div className="mt-1 flex flex-wrap gap-1">
               {p.impactResult.downstreamSpecs.map((f, i) => (
@@ -120,7 +120,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
           </div>
           {p.impactResult.recommendations.length > 0 && (
             <div>
-              <p className="text-label font-medium text-foreground">建议措施</p>
+              <p className="text-label font-medium text-foreground">{t('recommendations')}</p>
               <ul className="mt-1 space-y-0.5">
                 {p.impactResult.recommendations.map((r, i) => (
                   <li key={i} className="text-label text-muted-foreground">
@@ -132,15 +132,13 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
           )}
           {p.impactResult.llmAnalysis?.error && (
             <p className="text-size-badge text-amber-600 dark:text-amber-400">
-              LLM 不可用({p.impactResult.llmAnalysis.error}),仅展示静态扫描结果
+              {t('impactLlmUnavailable', { error: p.impactResult.llmAnalysis.error })}
             </p>
           )}
         </div>
       )}
       {!p.impactResult && !p.impactLoading && (
-        <p className="text-label text-muted-foreground p-2">
-          填写拟修改内容后点击「分析影响」,LLM + 静态扫描预测影响范围 + 风险评分
-        </p>
+        <p className="text-label text-muted-foreground p-2">{t('impactEmptyHint')}</p>
       )}
     </div>
   )

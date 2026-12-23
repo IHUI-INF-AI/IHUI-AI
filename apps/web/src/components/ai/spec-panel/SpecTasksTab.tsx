@@ -10,6 +10,7 @@ import { PRIORITY_BADGE } from './constants'
 import { Button } from '@ihui/ui-react'
 
 export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
+  const { t } = p
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -29,7 +30,7 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
           ) : (
             <ListTree className="h-3 w-3" />
           )}
-          <span>{p.tasksLoading ? '拆分中' : '拆分任务'}</span>
+          <span>{p.tasksLoading ? t('splitting') : t('splitTasks')}</span>
         </Button>
         {p.tasksResult?.tasks.length ? (
           <Button
@@ -40,11 +41,11 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
             size="xs"
           >
             <Download className="h-3 w-3" />
-            <span>导出到 PROJECT_PLAN</span>
+            <span>{t('exportToPlan')}</span>
           </Button>
         ) : null}
         {p.tasksResult?.fallback && (
-          <span className="text-label text-amber-600 dark:text-amber-400">降级模式</span>
+          <span className="text-label text-amber-600 dark:text-amber-400">{t('fallbackMode')}</span>
         )}
       </div>
       {p.tasksResult?.tasks.length ? (
@@ -72,9 +73,7 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
           ))}
         </div>
       ) : (
-        <p className="text-label text-muted-foreground p-2">
-          点击「拆分任务」从 spec 章节自动生成任务列表
-        </p>
+        <p className="text-label text-muted-foreground p-2">{t('tasksEmptyHint')}</p>
       )}
     </div>
   )

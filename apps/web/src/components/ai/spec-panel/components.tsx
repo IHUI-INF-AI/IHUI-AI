@@ -26,10 +26,10 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
   const { t } = p
   return (
     <div className="flex items-center gap-2">
-      <span className="text-label text-muted-foreground">范围</span>
+      <span className="text-label text-muted-foreground">{t('scopeLabel')}</span>
       <div
         role="group"
-        aria-label="spec 生成范围"
+        aria-label={t('scopeAriaLabel')}
         className="flex items-center rounded-md overflow-hidden"
       >
         {SCOPE_OPTIONS.map((opt, idx) => {
@@ -62,9 +62,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
           value={p.scopePath}
           onChange={(e) => p.setScopePath(e.target.value)}
           placeholder={
-            p.scopeType === 'file'
-              ? '相对路径,如 apps/api/src/server.ts'
-              : '相对路径,如 apps/api/src'
+            p.scopeType === 'file' ? t('scopeFilePlaceholder') : t('scopeDirPlaceholder')
           }
           className="h-7 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
         />
@@ -87,7 +85,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
         ) : (
           <Sparkles className="h-3 w-3" />
         )}
-        <span>{p.loading ? '生成中' : '生成'}</span>
+        <span>{p.loading ? t('generating') : t('generateAction')}</span>
       </Button>
     </div>
   )
@@ -97,11 +95,11 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
   const { t } = p
   return (
     <div className="mt-2 flex items-center gap-2 text-label text-muted-foreground">
-      <span>文件 {p.result!.stats.files}</span>
-      <span>符号 {p.result!.stats.symbols}</span>
-      <span>API {p.result!.stats.endpoints}</span>
-      <span>模型 {p.result!.stats.schemas}</span>
-      <span>耗时 {p.result!.durationMs}ms</span>
+      <span>{t('fileStat', { count: p.result!.stats.files })}</span>
+      <span>{t('symbolStat', { count: p.result!.stats.symbols })}</span>
+      <span>{t('apiStat', { count: p.result!.stats.endpoints })}</span>
+      <span>{t('modelStat', { count: p.result!.stats.schemas })}</span>
+      <span>{t('durationStat', { ms: p.result!.durationMs })}</span>
       {/* 历史版本下拉 */}
       {p.history.length > 0 && (
         <div className="flex items-center gap-1">
@@ -112,7 +110,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
               onChange={(e) => void p.handleLoadVersion(e.target.value)}
               className="h-6 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
             >
-              <option value="latest">最新</option>
+              <option value="latest">{t('latest')}</option>
               {p.history.map((h) => (
                 <option key={h.timestamp} value={h.timestamp}>
                   {h.timestamp}
@@ -141,7 +139,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
             ) : (
               <GitCompare className="h-3 w-3" />
             )}
-            <span>对比当前</span>
+            <span>{t('compareCurrent')}</span>
           </Button>
         </span>
       </Tooltip>
@@ -153,7 +151,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
         className="ml-auto flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60"
       >
         <Download className="h-3 w-3" />
-        <span>导出</span>
+        <span>{t('exportAction')}</span>
       </Button>
     </div>
   )
@@ -231,7 +229,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
   return (
     <div className="mt-3 flex items-center gap-2 pt-2">
       <Eye className="h-3 w-3 text-muted-foreground" />
-      <span className="text-label text-muted-foreground">文件监听</span>
+      <span className="text-label text-muted-foreground">{t('watchLabel')}</span>
       <Button
         size="2xs"
         variant="bare"
@@ -244,7 +242,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         )}
       >
         <Play className="h-3 w-3" />
-        <span>启动</span>
+        <span>{t('startAction')}</span>
       </Button>
       <Button
         size="2xs"
@@ -255,12 +253,12 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-line-container bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
       >
         <EyeOff className="h-3 w-3" />
-        <span>刷新</span>
+        <span>{t('refresh')}</span>
       </Button>
       {p.watchStatus?.watchers.length ? (
         <div className="flex flex-wrap items-center gap-1">
           {p.watchStatus.watchers.map((w) => (
-            <Tooltip key={w.watchId} content={`监听路径: ${w.watchPath}\n启动时间: ${w.startedAt}`}>
+            <Tooltip key={w.watchId} content={t('watchTooltip', { path: w.watchPath, started: w.startedAt })}>
               <span className="flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5 text-size-badge text-muted-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
                 <span>{w.watchId.slice(0, 8)}</span>
@@ -279,7 +277,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
           ))}
         </div>
       ) : (
-        <span className="text-size-badge text-muted-foreground">无活跃监听</span>
+        <span className="text-size-badge text-muted-foreground">{t('noActiveWatch')}</span>
       )}
     </div>
   )

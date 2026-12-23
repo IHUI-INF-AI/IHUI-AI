@@ -31,7 +31,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
             onChange={(e) => p.setBranchBaseVersion(e.target.value)}
             className="h-7 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
           >
-            <option value="latest">最新</option>
+            <option value="latest">{t('latest')}</option>
             {p.history.map((h) => (
               <option key={h.timestamp} value={h.timestamp}>
                 {h.timestamp}
@@ -55,7 +55,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           ) : (
             <GitBranch className="h-3 w-3" />
           )}
-          <span>创建分支</span>
+          <span>{t('createBranch')}</span>
         </Button>
         <Button
           variant="outline"
@@ -65,7 +65,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           size="xs"
         >
           <History className="h-3 w-3" />
-          <span>刷新</span>
+          <span>{t('refresh')}</span>
         </Button>
       </div>
 
@@ -153,7 +153,9 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                   </span>
                 </Tooltip>
                 <span className="text-size-badge text-muted-foreground">
-                  base: {b.baseVersion === 'latest' ? '最新' : b.baseVersion.slice(0, 8)}
+                  {t('basePrefix', {
+                    version: b.baseVersion === 'latest' ? t('latest') : b.baseVersion.slice(0, 8),
+                  })}
                 </span>
                 <div className="ml-auto flex items-center gap-1">
                   <Tooltip content={t('mergeToMain')}>
@@ -166,7 +168,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                         className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
                       >
                         <GitMerge className="h-3 w-3" />
-                        <span>合并</span>
+                        <span>{t('mergeBranch')}</span>
                       </Button>
                     </span>
                   </Tooltip>
@@ -180,7 +182,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                         className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
                       >
                         <GitCompare className="h-3 w-3" />
-                        <span>对比</span>
+                        <span>{t('compareBranch')}</span>
                       </Button>
                     </span>
                   </Tooltip>
@@ -194,7 +196,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                         className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-red-600 hover:bg-red-500/10 disabled:opacity-60"
                       >
                         <Square className="h-3 w-3" />
-                        <span>废弃</span>
+                        <span>{t('abandonAction')}</span>
                       </Button>
                     </span>
                   </Tooltip>
@@ -204,16 +206,14 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           ))}
         </div>
       ) : (
-        <p className="text-label text-muted-foreground p-2">
-          点击「创建分支」从当前 spec 派生新分支,支持 3-way merge + LLM 冲突解决
-        </p>
+        <p className="text-label text-muted-foreground p-2">{t('branchEmptyHint')}</p>
       )}
 
       {/* 合并冲突提示 */}
       {p.mergeConflicts && p.mergeConflicts.length > 0 && (
         <div className="rounded-md bg-amber-500/5 p-2">
           <p className="text-label font-medium text-amber-700 dark:text-amber-400">
-            合并冲突({p.mergeConflicts.length} 处,已用 LLM 自动解决)
+            {t('mergeConflictsSummary', { count: p.mergeConflicts.length })}
           </p>
           <ul className="mt-1 space-y-0.5">
             {p.mergeConflicts.slice(0, 10).map((c, i) => (

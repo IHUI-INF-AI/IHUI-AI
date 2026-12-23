@@ -14,7 +14,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <span className="text-label text-muted-foreground">当前状态:</span>
+        <span className="text-label text-muted-foreground">{t('currentStatusLabel')}</span>
         <span
           className={cn(
             'rounded-md px-2 py-0.5 text-label font-medium',
@@ -38,7 +38,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
             ) : (
               <CheckCircle className="h-3 w-3" />
             )}
-            <span>提交评审</span>
+            <span>{t('submitReview')}</span>
           </Button>
         )}
         {p.currentStatus === 'pending_review' && (
@@ -56,7 +56,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
               ) : (
                 <CheckCircle className="h-3 w-3" />
               )}
-              <span>通过</span>
+              <span>{t('approve')}</span>
             </Button>
             <Button
               size="xs"
@@ -67,7 +67,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
               className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md px-3 text-label font-medium disabled:opacity-60"
             >
               <Square className="h-3 w-3" />
-              <span>拒绝</span>
+              <span>{t('reject')}</span>
             </Button>
             <Input
               type="text"
@@ -79,9 +79,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
           </>
         )}
         {(p.currentStatus === 'approved' || p.currentStatus === 'rejected') && (
-          <p className="text-label text-muted-foreground">
-            评审已结束,如需重新评审请先修改 spec 并重新生成
-          </p>
+          <p className="text-label text-muted-foreground">{t('reviewClosedHint')}</p>
         )}
       </div>
     </div>

@@ -26191,7 +26191,11 @@
     "watchLabel": "File watch",
     "startAction": "Start",
     "watchTooltip": "Watch path: {path}\nStarted at: {started}",
-    "noActiveWatch": "No active watches"
+    "noActiveWatch": "No active watches",
+    "generating": "Generating…",
+    "apiStat": "APIs {count}",
+    "diffEmptyHint": "Click \"Compare current\" to generate a diff",
+    "commitShort": "Commit: {sha}"
   },
   "sso": {
     "alreadyLoggedIn": "Already signed in",

@@ -6,14 +6,19 @@ import { describe, expect, it } from 'vitest'
 import * as XLSX from 'xlsx'
 import {
   buildGridMergeMaps,
+  deleteSpreadsheetColumn,
+  deleteSpreadsheetRow,
   displayValueFromRaw,
   editedSpreadsheetName,
+  insertSpreadsheetColumn,
+  insertSpreadsheetRow,
   patchSheetJsWorkbook,
   readSpreadsheetModel,
   serializeDelimitedRows,
   styleToCss,
   trimDelimitedRows,
   spreadsheetMimeOf,
+  type SpreadsheetSheetModel,
 } from '../spreadsheet-workbook'
 import { patchXlsxCellStyles, patchXlsxMerges } from '../xlsx-revision'
 
@@ -57,6 +62,72 @@ describe('多格式表格读取模型', () => {
     expect(gradeSheet.startRow).toBe(0)
     expect(gradeSheet.startCol).toBe(0)
     expect(styleToCss(undefined)).toEqual({})
+  })
+
+  it('插入与删除行列时数据、样式、合并、行高列宽整体平移', () => {
+    const base: SpreadsheetSheetModel = {
+      id: 'sheet-1',
+      name: '预算',
+      rows: [
+        ['项目', '金额', '备注'],
+        ['办公', '100', '含税'],
+        ['差旅', '200', '不含税'],
+      ],
+      raws: [
+        ['项目', '金额', '备注'],
+        ['办公', '100', '含税'],
+        ['差旅', '200', '不含税'],
+      ],
+      startRow: 0,
+      startCol: 0,
+      styles: {
+        A1: { bold: true },
+        B2: { fill: '#FFF2CC' },
+        C3: { italic: true },
+      },
+      merges: ['A1:B1', 'B2:C3'],
+      colWidths: { 0: 120, 1: 100, 2: 80 },
+      rowHeights: { 1: 40, 2: 50, 3: 60 },
+      truncated: false,
+    }
+
+    const insertedRow = insertSpreadsheetRow(base, 0)!
+    expect(insertedRow.rows.length).toBe(4)
+    expect(insertedRow.rows[0]).toEqual(['', '', ''])
+    expect(insertedRow.rows[1]).toEqual(['项目', '金额', '备注'])
+    expect(insertedRow.styles).toEqual({
+      A2: { bold: true },
+      B3: { fill: '#FFF2CC' },
+      C4: { italic: true },
+    })
+    expect(insertedRow.merges).toEqual(['A2:B2', 'B3:C4'])
+    expect(insertedRow.rowHeights).toEqual({ 2: 40, 3: 50, 4: 60 })
+    expect(insertedRow.colWidths).toEqual(base.colWidths)
+
+    const deletedRow = deleteSpreadsheetRow(base, 0)!
+    expect(deletedRow.rows.length).toBe(3)
+    expect(deletedRow.rows[0]).toEqual(['办公', '100', '含税'])
+    expect(deletedRow.rows[1]).toEqual(['差旅', '200', '不含税'])
+    expect(deletedRow.rows[2]).toEqual(['', '', ''])
+    expect(deletedRow.styles).toEqual({ B1: { fill: '#FFF2CC' }, C2: { italic: true } })
+    expect(deletedRow.merges).toEqual(['B1:C2'])
+    expect(deletedRow.rowHeights).toEqual({ 1: 50, 2: 60 })
+
+    const insertedCol = insertSpreadsheetColumn(base, 1)!
+    expect(insertedCol.rows[0]).toEqual(['项目', '', '金额', '备注'])
+    expect(insertedCol.styles).toEqual({
+      A1: { bold: true },
+      C2: { fill: '#FFF2CC' },
+      D3: { italic: true },
+    })
+    expect(insertedCol.merges).toEqual(['A1:C1', 'C2:D3'])
+    expect(insertedCol.colWidths).toEqual({ 0: 120, 2: 100, 3: 80 })
+
+    const deletedCol = deleteSpreadsheetColumn(base, 1)!
+    expect(deletedCol.rows[0]).toEqual(['项目', '备注', ''])
+    expect(deletedCol.styles).toEqual({ A1: { bold: true }, B3: { italic: true } })
+    expect(deletedCol.merges).toEqual(['B2:B3'])
+    expect(deletedCol.colWidths).toEqual({ 0: 120, 1: 80 })
   })
 
   it('单元格边框同时进入屏幕预览与打印样式', async () => {

@@ -51,8 +51,12 @@ import {
   buildSpreadsheetPrintInput,
   cellRefAt,
   createBlankSpreadsheetSheet,
+  deleteSpreadsheetColumn,
+  deleteSpreadsheetRow,
   displayValueFromRaw,
   editedSpreadsheetName,
+  insertSpreadsheetColumn,
+  insertSpreadsheetRow,
   parseCellRefAbs,
   patchSheetJsWorkbook,
   readSpreadsheetModel,
@@ -1097,6 +1101,116 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     }))
   }, [mutate, resetEditSession])
 
+  const insertRowAtSelection = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    const point = selectionRef.current?.anchor
+    if (!sheet || !point) {
+      toast.error('请先选择要插入行的位置。')
+      return
+    }
+    if (sheet.truncated) {
+      toast.error('当前表格超出在线编辑范围，无法插入行。')
+      return
+    }
+    const next = insertSpreadsheetRow(sheet, point.row)
+    if (!next) {
+      toast.error(`最多支持编辑前 ${SPREADSHEET_MAX_EDIT_ROWS} 行。`)
+      return
+    }
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) => (item.id === sheet.id ? next : item)),
+    }))
+    const nextSelection = { anchor: point, focus: point }
+    selectionRef.current = nextSelection
+    setSelection(nextSelection)
+  }, [mutate, resetEditSession])
+
+  const deleteRowAtSelection = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    const point = selectionRef.current?.anchor
+    if (!sheet || !point) {
+      toast.error('请先选择要删除的行。')
+      return
+    }
+    if (sheet.truncated) {
+      toast.error('当前表格超出在线编辑范围，无法删除行。')
+      return
+    }
+    const next = deleteSpreadsheetRow(sheet, point.row)
+    if (!next) {
+      toast.error('至少需要保留一行。')
+      return
+    }
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) => (item.id === sheet.id ? next : item)),
+    }))
+    const col = Math.min(point.col, Math.max(0, (next.rows[0]?.length ?? 1) - 1))
+    const nextSelection = {
+      anchor: { row: Math.min(point.row, next.rows.length - 1), col },
+      focus: { row: Math.min(point.row, next.rows.length - 1), col },
+    }
+    selectionRef.current = nextSelection
+    setSelection(nextSelection)
+  }, [mutate, resetEditSession])
+
+  const insertColumnAtSelection = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    const point = selectionRef.current?.anchor
+    if (!sheet || !point) {
+      toast.error('请先选择要插入列的位置。')
+      return
+    }
+    if (sheet.truncated) {
+      toast.error('当前表格超出在线编辑范围，无法插入列。')
+      return
+    }
+    const next = insertSpreadsheetColumn(sheet, point.col)
+    if (!next) {
+      toast.error(`最多支持编辑前 ${SPREADSHEET_MAX_EDIT_COLS} 列。`)
+      return
+    }
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) => (item.id === sheet.id ? next : item)),
+    }))
+    const nextSelection = { anchor: point, focus: point }
+    selectionRef.current = nextSelection
+    setSelection(nextSelection)
+  }, [mutate, resetEditSession])
+
+  const deleteColumnAtSelection = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    const point = selectionRef.current?.anchor
+    if (!sheet || !point) {
+      toast.error('请先选择要删除的列。')
+      return
+    }
+    if (sheet.truncated) {
+      toast.error('当前表格超出在线编辑范围，无法删除列。')
+      return
+    }
+    const next = deleteSpreadsheetColumn(sheet, point.col)
+    if (!next) {
+      toast.error('至少需要保留一列。')
+      return
+    }
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) => (item.id === sheet.id ? next : item)),
+    }))
+    const col = Math.min(point.col, Math.max(0, (next.rows[0]?.length ?? 1) - 1))
+    const row = Math.min(point.row, next.rows.length - 1)
+    const nextSelection = { anchor: { row, col }, focus: { row, col } }
+    selectionRef.current = nextSelection
+    setSelection(nextSelection)
+  }, [mutate, resetEditSession])
+
   const applyStylePatchFromSelection = React.useCallback(
     (patch: XlsxStylePatch) => applyStyle(patch),
     [applyStyle],
@@ -2003,6 +2117,25 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <WrapText className="h-3.5 w-3.5" />
             </ToolButton>
             <NativeSelect
+              title="垂直对齐"
+              aria-label="垂直对齐"
+              value={currentStyle?.vertical ?? ''}
+              disabled={!stylesSupported || !activeSheet}
+              onChange={(event) => {
+                const value = event.target.value
+                applyStylePatchFromSelection({
+                  vertical: value ? (value as 'top' | 'center' | 'bottom') : null,
+                })
+              }}
+              className="h-7 max-w-[88px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              data-testid="xlsx-edit-vertical-align"
+            >
+              <option value="">垂直</option>
+              <option value="top">顶端</option>
+              <option value="center">居中</option>
+              <option value="bottom">底端</option>
+            </NativeSelect>
+            <NativeSelect
               title="数字格式"
               aria-label="数字格式"
               value={numFmtValue}
@@ -2052,6 +2185,38 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             <ToolButton title="新增一列" onClick={addColumn} disabled={!activeSheet}>
               <Plus className="h-3.5 w-3.5" />
               一列
+            </ToolButton>
+            <ToolButton
+              title="在选中行上方插入一行"
+              onClick={insertRowAtSelection}
+              disabled={!activeSheet || activeSheet.truncated}
+              testId="xlsx-edit-insert-row"
+            >
+              插行
+            </ToolButton>
+            <ToolButton
+              title="删除选中行"
+              onClick={deleteRowAtSelection}
+              disabled={!activeSheet || activeSheet.truncated}
+              testId="xlsx-edit-delete-row"
+            >
+              删行
+            </ToolButton>
+            <ToolButton
+              title="在选中列左侧插入一列"
+              onClick={insertColumnAtSelection}
+              disabled={!activeSheet || activeSheet.truncated}
+              testId="xlsx-edit-insert-col"
+            >
+              插列
+            </ToolButton>
+            <ToolButton
+              title="删除选中列"
+              onClick={deleteColumnAtSelection}
+              disabled={!activeSheet || activeSheet.truncated}
+              testId="xlsx-edit-delete-col"
+            >
+              删列
             </ToolButton>
             {!stylesSupported ? (
               <span className="ml-1 text-size-badge text-muted-foreground">
