@@ -37,12 +37,17 @@ import { apiError, parseBody, runtimeDoc, strField } from './relay-magpie-artifa
 import {
   resolveSharedArtifact,
   shareAclRole,
+  shareCommentsOn,
   shareInviteRole,
   shareInviteTokenValid,
   shareInviteUsableForView,
   shareVisitorIsOwner,
   type ArtifactShareRecord,
 } from './relay-magpie-artifacts-share.js'
+import {
+  handleShareComments,
+  shareRoleCanComment,
+} from './relay-magpie-artifacts-share-comments.js'
 import { shareDataStoreScope, shareServerStoreScope } from './relay-magpie-artifacts-share-store.js'
 
 const VISITOR_RE = /^[A-Za-z0-9_-]{16,64}$/
@@ -177,6 +182,43 @@ export async function verifyShareRuntimeToken(
   return visitorId
 }
 
+/** 链接评论专用令牌：与页面运行时令牌分域签名，页面运行时拿不到评论写权限。 */
+export async function shareCommentToken(
+  shareId: string,
+  visitorId: string,
+  deviceId?: string,
+): Promise<string> {
+  if (deviceId) {
+    const sig = await artifactPageToken(`share-comments\0${shareId}\0${visitorId}\0${deviceId}`)
+    return `${visitorId}.${deviceId}.${sig}`
+  }
+  const sig = await artifactPageToken(`share-comments\0${shareId}\0${visitorId}`)
+  return `${visitorId}.${sig}`
+}
+
+export async function verifyShareCommentToken(
+  shareId: string,
+  token: string,
+): Promise<string | null> {
+  const parts = token.split('.')
+  if (parts.length !== 3 && parts.length !== 2) return null
+  const [visitorId, maybeDevice, maybeSig] = parts
+  const deviceId = parts.length === 3 ? maybeDevice : undefined
+  const sig = parts.length === 3 ? maybeSig : maybeDevice
+  if (!visitorId || !sig || !VISITOR_RE.test(visitorId)) return null
+  if (deviceId && !VISITOR_RE.test(deviceId)) return null
+  const scope = deviceId
+    ? `share-comments\0${shareId}\0${visitorId}\0${deviceId}`
+    : `share-comments\0${shareId}\0${visitorId}`
+  const expect = await artifactPageToken(scope)
+  const a = Buffer.from(expect, 'utf8')
+  const b = Buffer.from(sig, 'utf8')
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
+  const share = await resolveSharedArtifact(shareId)
+  if (!share || (deviceId && share.revokedDevices?.includes(deviceId))) return null
+  return visitorId
+}
+
 function shareVersionOf(
   share: ArtifactShareRecord,
   meta: ArtifactMeta,
@@ -201,6 +243,9 @@ export async function sharedPageRuntimeConfig(
   if (declared.server) caps.server = declared.server
   const asked = share.requests.find((r) => r.visitor === visitorId)
   const owner = shareVisitorIsOwner(share, visitorId)
+  const role = shareWriterRole(share, inviteToken, visitorId)
+  const comments = shareCommentsOn(share)
+  const canComment = comments && (owner || shareRoleCanComment(role))
   return {
     api: `/api/shares/${share.id}/rt`,
     token: await shareRuntimeToken(share.id, visitorId, deviceId),
@@ -213,8 +258,13 @@ export async function sharedPageRuntimeConfig(
       name: owner ? 'Owner' : (asked?.name ?? ''),
       owner,
       guest: !owner && !share.visitorEmails?.[visitorId],
-      canEdit: owner || shareRoleCanWrite(shareWriterRole(share, inviteToken, visitorId)),
+      canEdit: owner || shareRoleCanWrite(role),
+      canComment,
+      role: owner ? 'owner' : role,
     },
+    ...(comments
+      ? { comments: true, commentToken: await shareCommentToken(share.id, visitorId, deviceId) }
+      : { comments: false }),
   }
 }
 
@@ -244,6 +294,68 @@ async function loadLiveShare(
   return { share, meta }
 }
 
+/** 链接评论 HTTP 入口：只认评论专用令牌，拒绝跨站 Origin，开关关闭时一律 403 comments_off。 */
+export async function handleShareCommentsPost(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<unknown> {
+  try {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const origin = String(request.headers.origin ?? '').trim()
+    if (origin) {
+      let originHost = ''
+      try {
+        originHost = new URL(origin).host
+      } catch {
+        originHost = ''
+      }
+      if (!originHost || originHost !== String(request.headers.host ?? '')) {
+        throw new ArtifactRuntimeError(
+          'not_permitted',
+          "comments are written on the link's page",
+          403,
+        )
+      }
+    }
+    const body = parseBody(request)
+    const visitorId = await verifyShareCommentToken(shareId, strField(body.t))
+    if (!visitorId) {
+      throw new ArtifactRuntimeError('expired', 'the session ended; open the page again', 401)
+    }
+    const share = await resolveSharedArtifact(shareId)
+    if (!share) throw new ArtifactRuntimeError('revoked', 'this shared artifact is gone', 404)
+    assertLiveShareAccess(share, request, visitorId)
+    const owner = shareVisitorIsOwner(share, visitorId)
+    const role = owner
+      ? 'owner'
+      : shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`), visitorId)
+    const on = shareCommentsOn(share)
+    const asked = share.requests.find((r) => r.visitor === visitorId)
+    const out = await handleShareComments(
+      share,
+      {
+        id: `v-${visitorId}`,
+        name: owner ? 'Owner' : (asked?.name ?? ''),
+        owner,
+        role,
+        version: share.version,
+        artifactVersion: 0,
+        on,
+        agent: false,
+      },
+      body,
+      { ip: request.ip },
+    )
+    return reply
+      .header('Content-Type', 'application/json; charset=utf-8')
+      .header('Cache-Control', 'no-store')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(JSON.stringify(out))
+  } catch (e) {
+    return apiError(reply, e)
+  }
+}
+
 export async function handleShareRuntimePost(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -252,6 +364,7 @@ export async function handleShareRuntimePost(
     const params = request.params as { shareId?: string; call?: string }
     const shareId = String(params.shareId ?? '')
     const call = String(params.call ?? '')
+    if (call === 'comments') return await handleShareCommentsPost(request, reply)
     if (call !== 'db' && call !== 'endpoints' && call !== 'server') {
       throw new ArtifactRuntimeError('not_found', 'no such shared runtime call', 404)
     }

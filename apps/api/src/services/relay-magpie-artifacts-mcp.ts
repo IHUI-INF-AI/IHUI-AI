@@ -1997,6 +1997,7 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
       ...(str(args, 'decision').trim() ? { decision: str(args, 'decision').trim() } : {}),
       ...(str(args, 'invite_role').trim() ? { inviteRole: str(args, 'invite_role').trim() } : {}),
       ...(str(args, 'remove').trim() ? { remove: str(args, 'remove').trim() } : {}),
+      ...(typeof args.comments === 'boolean' ? { comments: args.comments } : {}),
     }
     const state = await setShareAccess(ref.id, patch)
     const out = { id: ref.id, ...state }

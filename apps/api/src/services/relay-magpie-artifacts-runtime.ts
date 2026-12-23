@@ -192,8 +192,18 @@ export interface ArtifactRuntimeConfig {
   version: number
   pinned: boolean
   home: string
-  viewer: { id: string; name: string; owner: boolean; guest: boolean; canEdit?: boolean }
+  viewer: {
+    id: string
+    name: string
+    owner: boolean
+    guest: boolean
+    canEdit?: boolean
+    canComment?: boolean
+    role?: string
+  }
   theme?: string
+  comments?: boolean
+  commentToken?: string
 }
 
 export class ArtifactRuntimeError extends Error {

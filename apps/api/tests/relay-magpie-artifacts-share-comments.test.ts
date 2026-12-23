@@ -1,0 +1,381 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import Fastify from 'fastify'
+import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
+import { publishArtifact } from '../src/services/relay-magpie-artifacts.js'
+import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
+
+let root = ''
+let work = ''
+let prevDir: string | undefined
+let prevPublic: string | undefined
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'magpie-artifacts-share-comments-'))
+  work = join(root, 'work')
+  mkdirSync(work, { recursive: true })
+  prevDir = process.env.RELAY_MAGPIE_ARTIFACTS_DIR
+  prevPublic = process.env.RELAY_MAGPIE_PUBLIC_URL
+  process.env.RELAY_MAGPIE_ARTIFACTS_DIR = join(root, 'artifacts')
+})
+
+afterEach(() => {
+  if (prevDir === undefined) delete process.env.RELAY_MAGPIE_ARTIFACTS_DIR
+  else process.env.RELAY_MAGPIE_ARTIFACTS_DIR = prevDir
+  if (prevPublic === undefined) delete process.env.RELAY_MAGPIE_PUBLIC_URL
+  else process.env.RELAY_MAGPIE_PUBLIC_URL = prevPublic
+  rmSync(root, { recursive: true, force: true })
+})
+
+async function newServer() {
+  const server = Fastify()
+  await server.register(magpieArtifactsPageRoutes)
+  await server.listen({ host: '127.0.0.1', port: 0 })
+  const addr = server.addresses()[0] as { port: number }
+  process.env.RELAY_MAGPIE_PUBLIC_URL = `http://127.0.0.1:${addr.port}`
+  return server
+}
+
+function runtimeConfigOf(html: string): Record<string, unknown> {
+  const m = /window\.__MAGPIE_ARTIFACT__=(\{.*?\});<\/script>/.exec(html)
+  if (!m) throw new Error('runtime config missing')
+  return JSON.parse(m[1]!) as Record<string, unknown>
+}
+
+function cookieJar(setCookie: unknown, extra = ''): string {
+  const parts = Array.isArray(setCookie) ? setCookie.map(String) : [String(setCookie ?? '')]
+  const jar = new Map<string, string>()
+  for (const line of extra.split(';')) {
+    const m = /^\s*([^=]+)=([^;]+)/.exec(line)
+    if (m) jar.set(m[1]!.trim(), m[2]!.trim())
+  }
+  for (const line of parts) {
+    const m = /^(magpie_(?:visitor|device)_[^=]+)=([^;]+)/.exec(line)
+    if (m) jar.set(m[1]!, m[2]!)
+  }
+  return [...jar].map(([k, v]) => `${k}=${v}`).join('; ')
+}
+
+async function pageConfig(server: ReturnType<typeof Fastify>, shareId: string, cookie = '') {
+  const page = await server.inject({
+    method: 'GET',
+    url: `/s/${shareId}/`,
+    headers: { accept: 'text/html', ...(cookie ? { cookie } : {}) },
+  })
+  expect(page.statusCode).toBe(200)
+  const nextCookie = cookieJar(page.headers['set-cookie'], cookie)
+  const cfg = runtimeConfigOf(page.body) as {
+    token: string
+    commentToken?: string
+    comments?: boolean
+    version: number
+    viewer: { canComment?: boolean; canEdit?: boolean; owner?: boolean }
+  }
+  return { cfg, cookie: nextCookie }
+}
+
+async function commentCall(
+  server: ReturnType<typeof Fastify>,
+  shareId: string,
+  body: Record<string, unknown>,
+  headers: Record<string, string> = {},
+) {
+  return server.inject({
+    method: 'POST',
+    url: `/api/shares/${shareId}/rt/comments`,
+    headers: { 'content-type': 'text/plain', ...headers },
+    payload: JSON.stringify(body),
+  })
+}
+
+describe('shared link comments (batch 429)', () => {
+  it('supports comments flag, tokens, create/reply/resolve/delete/purge and boundaries', async () => {
+    const server = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        { html: '<!doctype html><title>Comments</title><p>Hello comments</p>' },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+
+      const initial = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'access' },
+        caller,
+      )
+      expect((initial.structuredContent as { comments: boolean }).comments).toBe(false)
+
+      const enabled = await callArtifactsMcpTool(
+        'share_artifact',
+        {
+          id: pub.meta.id,
+          action: 'set_access',
+          comments: true,
+          default_role: 'comment',
+        },
+        caller,
+      )
+      expect(enabled.isError).not.toBe(true)
+      expect((enabled.structuredContent as { comments: boolean }).comments).toBe(true)
+
+      const first = await pageConfig(server, shareId)
+      expect(first.cfg.comments).toBe(true)
+      expect(first.cfg.viewer.canComment).toBe(true)
+      expect(typeof first.cfg.commentToken).toBe('string')
+      expect(first.cfg.commentToken).not.toBe(first.cfg.token)
+
+      const token = first.cfg.commentToken!
+      const empty = await commentCall(server, shareId, { t: token, op: 'list' })
+      expect(empty.statusCode).toBe(200)
+      expect(JSON.parse(empty.body)).toEqual({ seq: 0, on: true, threads: [] })
+
+      const created = await commentCall(server, shareId, {
+        t: token,
+        op: 'create',
+        version: first.cfg.version,
+        text: '  Hello\r\nworld  ',
+        anchor: { path: 'body > p:nth-of-type(1)', x: 0.5, y: 0.25, w: 0.2, h: 0.1 },
+        label: '  Heading  ',
+        quote: '  quoted  ',
+      })
+      expect(created.statusCode).toBe(200)
+      const made = JSON.parse(created.body) as {
+        id: string
+        threadId: string
+        thread: {
+          id: string
+          authorId: string
+          here: boolean
+          version: number
+          comments: Array<{ text: string }>
+          anchor: Record<string, unknown>
+          label: string
+          quote: string
+        }
+      }
+      expect(made.id).toMatch(/^[a-z2-7]{32}$/)
+      expect(made.thread.id).toBe(made.id)
+      expect(made.threadId).toBe(made.id)
+      expect(made.thread.comments[0]!.text).toBe('Hello\nworld')
+      expect(made.thread.here).toBe(true)
+      expect(made.thread.version).toBe(0)
+      expect(made.thread.comments).toHaveLength(1)
+      expect(made.thread.anchor).toMatchObject({ path: 'body > p:nth-of-type(1)', x: 0.5, y: 0.25 })
+      expect(made.thread.label).toBe('Heading')
+      expect(made.thread.quote).toBe('quoted')
+
+      const same = await commentCall(server, shareId, { t: token, op: 'list', seq: 1 })
+      expect(JSON.parse(same.body)).toEqual({ seq: 1, on: true, same: true })
+
+      const replied = await commentCall(server, shareId, {
+        t: token,
+        op: 'reply',
+        thread: made.id,
+        text: 'a reply',
+      })
+      expect(replied.statusCode).toBe(200)
+      const reply = JSON.parse(replied.body) as {
+        id: string
+        threadId: string
+        reply: { id: string; text: string }
+      }
+      expect(reply.threadId).toBe(made.id)
+      expect(reply.reply.text).toBe('a reply')
+
+      const listed = await commentCall(server, shareId, { t: token, op: 'list' })
+      const threads = JSON.parse(listed.body) as {
+        seq: number
+        threads: Array<{ comments: unknown[] }>
+      }
+      expect(threads.seq).toBe(2)
+      expect(threads.threads[0]!.comments).toHaveLength(2)
+
+      const missingThread = await commentCall(server, shareId, {
+        t: token,
+        op: 'reply',
+        thread: 'nope',
+        text: 'x',
+      })
+      expect(missingThread.statusCode).toBe(404)
+      expect(JSON.parse(missingThread.body)).toMatchObject({ error: { code: 'not_found' } })
+
+      const blank = await commentCall(server, shareId, { t: token, op: 'create', text: '  ' })
+      expect(blank.statusCode).toBe(400)
+      expect(JSON.parse(blank.body)).toMatchObject({ error: { code: 'invalid_argument' } })
+
+      const stale = await commentCall(server, shareId, {
+        t: token,
+        op: 'create',
+        text: 'old page',
+        version: 999,
+      })
+      expect(stale.statusCode).toBe(409)
+      expect(JSON.parse(stale.body)).toMatchObject({ error: { code: 'changed' } })
+
+      const badAnchor = await commentCall(server, shareId, {
+        t: token,
+        op: 'create',
+        text: 'bad spot',
+        anchor: { path: 'body', x: 2, y: 0.5 },
+      })
+      expect(badAnchor.statusCode).toBe(400)
+      expect(JSON.parse(badAnchor.body).error.message).toContain('anchor')
+
+      const crossOrigin = await commentCall(
+        server,
+        shareId,
+        { t: token, op: 'list' },
+        { origin: 'https://evil.example' },
+      )
+      expect(crossOrigin.statusCode).toBe(403)
+      expect(JSON.parse(crossOrigin.body)).toMatchObject({ error: { code: 'not_permitted' } })
+
+      const wrongToken = await commentCall(server, shareId, { t: first.cfg.token, op: 'list' })
+      expect(wrongToken.statusCode).toBe(401)
+      expect(JSON.parse(wrongToken.body)).toMatchObject({ error: { code: 'expired' } })
+
+      await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'set_access', default_role: 'view' },
+        caller,
+      )
+      const viewer = await pageConfig(server, shareId)
+      expect(viewer.cfg.comments).toBe(true)
+      expect(viewer.cfg.viewer.canComment).toBe(false)
+      const viewerToken = viewer.cfg.commentToken!
+      const deniedCreate = await commentCall(server, shareId, {
+        t: viewerToken,
+        op: 'create',
+        text: 'cannot write',
+      })
+      expect(deniedCreate.statusCode).toBe(403)
+      expect(JSON.parse(deniedCreate.body)).toMatchObject({ error: { code: 'not_permitted' } })
+      const deniedResolve = await commentCall(server, shareId, {
+        t: viewerToken,
+        op: 'resolve',
+        thread: made.id,
+        resolved: true,
+      })
+      expect(deniedResolve.statusCode).toBe(403)
+      expect(JSON.parse(deniedResolve.body).error.message).toContain('only the author or owner')
+
+      await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'set_access', default_role: 'comment' },
+        caller,
+      )
+      const second = await pageConfig(server, shareId)
+      expect(second.cfg.viewer.canComment).toBe(true)
+      const secondComment = await commentCall(server, shareId, {
+        t: second.cfg.commentToken!,
+        op: 'create',
+        text: 'second visitor thread',
+      })
+      expect(secondComment.statusCode).toBe(200)
+      const secondMade = JSON.parse(secondComment.body) as {
+        id: string
+        thread: { authorId: string }
+      }
+
+      const ownerLink = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'owner_link' },
+        caller,
+      )
+      const ownerUrl = (ownerLink.structuredContent as { url: string }).url
+      const ownerCode = decodeURIComponent(ownerUrl.split('#owner=')[1]!)
+      const exchanged = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/owner`,
+        headers: { 'content-type': 'application/json' },
+        payload: JSON.stringify({ code: ownerCode }),
+      })
+      expect(exchanged.statusCode).toBe(200)
+      const ownerCookie = cookieJar(exchanged.headers['set-cookie'])
+      const owner = await pageConfig(server, shareId, ownerCookie)
+      expect(owner.cfg.viewer.owner).toBe(true)
+      expect(owner.cfg.viewer.canComment).toBe(true)
+      const ownerToken = owner.cfg.commentToken!
+
+      const resolved = await commentCall(server, shareId, {
+        t: ownerToken,
+        op: 'resolve',
+        thread: made.id,
+        resolved: true,
+      })
+      expect(resolved.statusCode).toBe(200)
+      expect(JSON.parse(resolved.body)).toEqual({ resolved: true })
+      const afterResolve = await commentCall(server, shareId, { t: ownerToken, op: 'list' })
+      const resolvedThread = (
+        JSON.parse(afterResolve.body) as {
+          threads: Array<{ id: string; resolved: boolean }>
+        }
+      ).threads.find((t) => t.id === made.id)
+      expect(resolvedThread?.resolved).toBe(true)
+
+      const deletedReply = await commentCall(server, shareId, {
+        t: ownerToken,
+        op: 'delete',
+        thread: reply.id,
+      })
+      expect(deletedReply.statusCode).toBe(200)
+      expect(JSON.parse(deletedReply.body)).toEqual({ deleted: true })
+      const afterDelete = await commentCall(server, shareId, { t: ownerToken, op: 'list' })
+      const survived = (
+        JSON.parse(afterDelete.body) as {
+          threads: Array<{ id: string; comments: unknown[] }>
+        }
+      ).threads.find((t) => t.id === made.id)
+      expect(survived?.comments).toHaveLength(1)
+
+      const selfPurge = await commentCall(server, shareId, {
+        t: ownerToken,
+        op: 'purge',
+        author: `v-${/magpie_visitor_[^=]+=([^;]+)/.exec(ownerCookie)![1]!}`,
+      })
+      expect(selfPurge.statusCode).toBe(400)
+      expect(JSON.parse(selfPurge.body)).toMatchObject({ error: { code: 'invalid_argument' } })
+
+      const purged = await commentCall(server, shareId, {
+        t: ownerToken,
+        op: 'purge',
+        author: secondMade.thread.authorId,
+      })
+      expect(purged.statusCode).toBe(200)
+      expect(JSON.parse(purged.body)).toEqual({ deleted: 1 })
+      const afterPurge = await commentCall(server, shareId, { t: ownerToken, op: 'list' })
+      const remain = (
+        JSON.parse(afterPurge.body) as {
+          threads: Array<{ id: string }>
+        }
+      ).threads
+      expect(remain.some((t) => t.id === secondMade.id)).toBe(false)
+      expect(remain.some((t) => t.id === made.id)).toBe(true)
+
+      const unknown = await commentCall(server, shareId, { t: ownerToken, op: 'nope' })
+      expect(unknown.statusCode).toBe(400)
+      expect(JSON.parse(unknown.body).error.message).toBe('unknown comments op')
+
+      const off = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'set_access', comments: false },
+        caller,
+      )
+      expect((off.structuredContent as { comments: boolean }).comments).toBe(false)
+      const offList = await commentCall(server, shareId, { t: ownerToken, op: 'list' })
+      expect(offList.statusCode).toBe(403)
+      expect(JSON.parse(offList.body)).toMatchObject({ error: { code: 'comments_off' } })
+
+      const offPage = await pageConfig(server, shareId, ownerCookie)
+      expect(offPage.cfg.comments).toBe(false)
+      expect(offPage.cfg.commentToken).toBeUndefined()
+      expect(offPage.cfg.viewer.canComment).toBe(false)
+    } finally {
+      await server.close()
+    }
+  })
+})

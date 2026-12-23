@@ -2916,3 +2916,16 @@
 - **验证读数**：`relay-magpie-artifacts-sample-slots.test.ts`、`relay-magpie-artifacts-sample.test.ts`、`relay-magpie-artifacts-call.test.ts` 合计 **3 文件 8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 44 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：沿用既有 `acquireFileLock`（文件锁）、`artifactsDir` 路径解析、`ArtifactSampleError` 错误契约与 `sample-api` 对外导出名；只替换槽位存储实现，没有改动 HTTP 入口或模型转发链路。
 - **边界说明**：租约按 PID + 30 秒过期回收，不依赖跨主机时钟严格同步；等待/运行上限仍为 2/6，多进程共享同一份文件但各自只轮询本进程的等待者；`sample` 每分钟 60 轮限流仍走第 426 批的共享限流文件，两者互不替代。
+
+### 第 429 批（2026-12-24）：链接评论（Comments on a link）存储、令牌、接口与管理开关
+
+- **缺口与目标**：上游分享链接支持「链接评论」：店主可单独开关评论，评论区使用与页面运行时分开的短令牌，评论按制品版本标记当前位置，支持楼中回复、解决/删除、按访客清除，并带 1000 条/分享、200 条/访客、每地址每小时 300 次写入的边界。此前本仓分享没有 `comments` 状态、评论令牌、评论接口与评论存储。本批打通服务端完整链路。
+- **实现**：
+  - 新增 `relay-magpie-artifacts-share-comments.ts`：评论持久化到制品目录 `share-comments.json`（文件锁 + 原子替换，多进程共享）；实现 `list`（`seq` 递增与相同 `seq` 返回 `same:true`、`here` 按当前版本或制品版本判定）、`create`/`reply`（32 位小写 base32 评论 ID、2000 字清洗与换行保留、去掉零宽/控制字符、访客名清洗、锚点路径 UTF-8 ≤1024 字节且 x/y 与可选 w/h 限定 0–1、标题 80 字与引文 512 字截断）、`resolve`、`delete`（删根线程连同回复，删回复仅删该条）、`purge`（仅管理员按访客 ID 清除其全部评论与回复）；实现 1000 条/分享、200 条/访客、每小时每地址 300 次写入限制；错误码与文案对齐上游 `not_permitted`、`invalid_argument`、`not_found`、`changed`、`limit_reached`、`rate_limited`、`comments_off`。
+  - `relay-magpie-artifacts-share.ts`：分享记录新增可选 `comments` 布尔与 `shareCommentsOn()` 兼容旧记录（未设置时受邀分享默认可评论，与上游旧链接规则一致）；`readShareRecord` 读取该字段；`shareArtifactLatest` 在分享刷新时固化旧开关；`ShareAccessState` 返回 `comments`；`setShareAccess` 与 MCP `share_artifact` 的 `set_access` 支持布尔 `comments`，非布尔报 400 `comments must be true or false`。
+  - `relay-magpie-artifacts-share-live.ts`：新增 `shareCommentToken` / `verifyShareCommentToken`（与页面运行时令牌分域 `share-comments` 签名，运行时令牌不能调评论）；`sharedPageRuntimeConfig` 返回 `comments`、开启时返回 `commentToken`、`viewer.canComment` 与 `viewer.role`；新增 `handleShareCommentsPost`：拒绝跨站 `Origin`（403 `not_permitted`）、评论令牌失效 401 `expired`、评论关闭 403 `comments_off`；支持 `POST /api/shares/:shareId/rt/comments` 与 `/rt/_api/comments` 两个入口。
+  - `relay-magpie-artifacts-runtime.ts`：运行时配置类型补充 `comments`、`commentToken` 与 `viewer.canComment/role` 可选字段。
+  - 新增 `tests/relay-magpie-artifacts-share-comments.test.ts`：覆盖开关读写与关闭后 403、评论令牌与页面令牌分离、跨站 Origin 拒绝、创建/回复/列表 `same`/解决/删除/管理员按访客清除、空文本、过期版本、非法锚点、只读角色被拒、访客不能替他人操作、店主自清除被拒等边界。
+- **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share.test.ts`、`relay-magpie-artifacts-share-live.test.ts`、`relay-magpie-artifacts-share-owner.test.ts` 合计 **4 文件 20/20 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 46 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有分享记录与访问控制（`shareVisitorIsOwner`、`shareWriterRole`、`shareAclRole`）、`artifactPageToken` 令牌签名、`acquireFileLock` 文件锁、`ArtifactRuntimeError` 与 `apiError` 错误映射、现有分享运行时路由；只新增评论数据文件与评论处理模块，未另起第二套分享或鉴权。
+- **边界说明**：评论实时广播（写入后向持评论令牌的在线页面推送 `{t:"comments",...}`）尚未接入现有房间 WebSocket；上游「链接下线前按 `?comments=<seq>` 防漏拷贝」的 `sealed` 宽限与 `seq` 冲突处理未实现；当前离线页面壳没有独立评论区 UI（`commentToken` 与 `comments` 已通过运行时配置暴露）；评论令牌写入路径当前没有上游「页面 agent 令牌在评论关闭时仍可读写」的通道，关闭后统一 403；`purge` 的访客 ID 为本仓评论输出的 `v-<visitorId>`。
