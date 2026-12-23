@@ -4523,10 +4523,8 @@ function backfillDerivedCurrencyEntriesFromCache() {
     const route = publicEntry ? publicEntry.path : key.startsWith(HOME_CACHE_PREFIX) ? '/' : '/login'
     plans.push({ key, entry, derived, priority: route === '/apps' ? 0 : priorityRoutes.has(route) ? 1 : 2 })
   }
-  // 高频核心页的显式币种桶预先在后台铺好；其余长尾页由请求时的按需精确派生即时补齐，避免启动即把数 GB 页面复制进内存。
-  const rankedPlans = plans.filter((plan) => plan.priority <= 1).sort((a, b) => a.priority - b.priority)
-  plans.length = 0
-  plans.push(...rankedPlans)
+  // 不再给语言/币种桶设上限：所有公开页的显式币种桶都在后台全量预铺，避免长尾首访现场整页派生占主线程。
+  plans.sort((a, b) => a.priority - b.priority)
   if (!plans.length) return Promise.resolve()
   const startedAt = Date.now()
   let cursor = 0
@@ -5589,7 +5587,7 @@ function prewarmPublicPages() {
     let cursor = 0
     const failedKeys = []
     const runOne = async (key) => {
-      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: isPriorityKey(key) }), epoch).catch((err) => {
+      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: true }), epoch).catch((err) => {
         if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
         return null
       })
@@ -5624,6 +5622,8 @@ function prewarmPublicPages() {
       return
     }
     console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms fail=${failedKeys.length}`)
+    // 预热期间派生任务异步压缩落缓存，收尾后再扫一遍缺桶，确保所有显式币种桶都已就绪。
+    if (epoch === prewarmEpoch) setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 3000).unref?.()
     // 运行期新增公开页后只走带最小间隔的节拍器，禁止绕过节流直接重建数百 MB 快照把公网请求拖到秒级。
     if (addedKeys > 0) schedulePreparedSnapshotPersist()
   })().finally(() => { if (publicPrewarmPromise === p) publicPrewarmPromise = null })
@@ -7306,12 +7306,9 @@ function inactiveStagedPublicVariantPlans(route, plan) {
     seen.add(key)
     plans.push({ kind: 'public', key, headers: prewarmHeadersForKey(key) })
   }
-  // 无 locale Cookie 的英文浏览器（最常见）由 htmlVariantSuffix 归到 zh-CN|auto|en；
-  // 此前只补了带 locale=en Cookie 的 en|auto|en，导致切流瞬间英文下载页/FAQ/定价/资讯全部穿透缓存。
-  add('zh-CN|auto|en')
-  // 每种界面语言只保留浏览器最常见的语言头组合：en→en，其余→zh，避免同一份译文重复 SSR。
-  for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
-    add(`${locale}|auto|${locale === 'en' ? 'en' : 'zh'}`)
+  // 5 种界面语言 × 中英文浏览器语言头全部 10 个 auto 桶都进切流快照，重启/切流瞬间任何语言组合都直接命中。
+  for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
+    for (const lang of ['zh', 'en']) add(`${locale}|auto|${lang}`)
   }
   return plans
 }
@@ -8021,6 +8018,25 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
         if (isCancelled()) return
         preparedPublic.set(key, entry)
         report()
+        // 显式币种桶直接由刚预水合好的 auto 基页在本地派生并压好，不再额外打一遍上游 SSR；
+        // 全部语言/币种提前进快照，切流与重启后首访无需现场整页改写。
+        const derived = deriveCurrencyTargetForBase(key)
+        if (derived && !preparedPublic.has(derived.key)) {
+          restoreFlightAssetRef(entry)
+          const derivedRaw = deriveCurrencyHtml(entry.raw, derived.target)
+          if (derivedRaw) {
+            const derivedHeaders = { ...entry.headers }
+            retargetFlightLinkHeader(derivedHeaders, derivedRaw)
+            delete derivedHeaders['content-length']
+            delete derivedHeaders['date']
+            delete derivedHeaders['etag']
+            if (isCancelled()) return
+            const derivedEntry = await finalizeLoginEntry(derived.key, { status: entry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() })
+            if (isCancelled()) return
+            preparedPublic.set(derived.key, derivedEntry)
+            report()
+          }
+        }
       } catch (err) {
         if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
           console.log(`${new Date().toISOString()} staged prehydrate public failed ${key}: ${err && err.message}`)
