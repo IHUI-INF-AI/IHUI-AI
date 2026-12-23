@@ -2495,3 +2495,15 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 7 条测试，用 `shareRuntimeToken` 构造访客 token 与假 socket 接入 `attachSharedRoomSocket`，调用 `share_artifact stop` 后断言收到 4003 `sharing stopped`。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **7/7 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：分享取消后仅主动断开房间 socket，不会广播给分享访客页面的其他独立打开连接（其 SSE 已由第 386 批收尾）；邮箱 ACL、`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 389 批（2026-12-23）：访客访问申请与 ACL 按访客生效
+
+- **缺口与目标**：已有 `ShareAclEntry`/`ShareAccessRequest` 数据结构与 `setShareAccess`，但访客无法提交 access request，ACL 也没有真正参与分享页与运行时的访问/写权限校验，上游 `ShareAccessPatch.InviteVisitor` 未承接。本批把申请、审批、生效串成闭环。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-share.ts`：新增 `createShareAccessRequest(shareId, visitor, name, note)`，按 visitor 去重、已在 ACL 直接返回 approved、pending 上限 100 超限抛 `too_many_requests`；`ShareAccessPatch` 增加 `inviteVisitor`；`setShareAccess` 支持 `inviteVisitor` 写入 ACL 并把该访客的申请标为 approved；新增 `shareAclRole(record, visitorId)`；`remove` 保留大小写精确匹配（修复访客 id 含大写无法移除）。
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：`shareWriterRole(share, inviteToken, visitorId?)` 按「邀请链接角色 → ACL 访客角色 → defaultRole」取权；页面配置与运行时 db/endpoints/server 写权限都带 visitorId 判定。
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：新增 `POST /api/shares/:shareId/access-request`（`ensureShareVisitor` 发访客 Cookie，`name` 必填，`note` 可选，返回申请 id/status/created；不存在 404、超限 429）；邀请模式 `inviteGate` 放行 ACL 内访客。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`share_artifact` 的 `set_access` 增加 `invite_visitor` 参数，透传 `inviteVisitor`。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 8 条，覆盖未批准访客 403、提交申请、访问列表看到 pending、`set_access invite_visitor` 批准后 ACL 写入且申请变 approved、分享页放行且 `canEdit:true`、访客可写 db、移除后再次 403。
+- **验证读数**：share-live 与 mcp 两文件 **17/17 通过**（share-live 8 条、mcp 9 条）；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：ACL 当前按匿名 visitor id（Cookie）授予角色，尚未接入邮箱登录身份验证；访客申请暂无邮件通知与 Web 端申请表单入口；`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
