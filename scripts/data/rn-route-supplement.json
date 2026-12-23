@@ -2,6 +2,12 @@
   "comment": "RN 独有屏的「RN 路由名 → 小程序镜像页」补充声明,由 scripts/gen-rn-compat.mjs 生成 route-map.generated.ts 时并入第三桶。为什么另立一张表:跨端登记表(scripts/data/cross-end-screen-registry.json)按定义只收「shared 在 packages/app/src/index.ts 有同名导出」的三元组,RN 独有屏(共享层还没这一族屏)永远进不去;而这类路由在小程序端确实有镜像页,不补上就是壳化后「点了不动」的入口(navigation 垫片拿不到路径只 console.warn)。声明不构成证据:导航器里该 route 必须真的挂在声明的 rn 文件上、小程序页必须真的在盘上,任一条对不上则该条被拒并逐条打印,不入表、不冒绿。新增条目请先确认真实同物再登记,不要为了消缺口编一条。",
   "entries": [
     {
+      "route": "ArtifactPreview",
+      "rn": "apps/mobile-rn/src/screens/ArtifactPreviewScreen.tsx",
+      "miniapp": "pkg-mirror3/artifact-preview/index",
+      "why": "产物预览页（html_report / slides / AI 技能 HTML 结果共用）。RN 导航器挂 ArtifactPreview，AI 技能详情点击「预览渲染效果」携带 html 参数跳转；小程序薄壳直接 @rn-shells/ArtifactPreviewScreen 承载同名 RN 壳，超长 html 经内存通道传递，缺这条映射会导致小程序内预览按钮点击不执行。"
+    },
+    {
       "route": "WebView",
       "rn": "apps/mobile-rn/src/screens/WebViewScreen.tsx",
       "miniapp": "pages/webview/index",

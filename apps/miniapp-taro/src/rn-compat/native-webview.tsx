@@ -13,7 +13,7 @@
  * `pages/webview/index` 那条真通道;要在这里"实现"只能造假 props,反而把差异藏起来。
  * ⇒ 本文件给的是**最小可见替代**:显示链接 + 点击复制,并点名真出路。
  */
-import { Text, View } from '@tarojs/components'
+import { RichText, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type { JSX } from 'react'
 import { onToast } from '@/host/on-toast'
@@ -35,12 +35,22 @@ export default function WebView({
   source,
   style,
 }: {
-  source?: { uri?: string }
+  source?: { uri?: string; html?: string }
   style?: unknown
   [k: string]: unknown
 }): JSX.Element {
   const tt = useTt()
+  const html = source?.html ?? ''
   const uri = source?.uri ?? ''
+  if (html) {
+    // 沙箱 HTML（AI 技能结果/产物预览）无外链可开，小程序端用原生富文本承载正文，
+    // 不再落到「(无链接)」空白页；脚本与远程资源已在来源侧被沙箱剥离。
+    return (
+      <View style={{ ...(style as object), padding: 12, overflow: 'auto' }}>
+        <RichText nodes={html} />
+      </View>
+    )
+  }
   if (!warned) {
     warned = true
     console.warn(

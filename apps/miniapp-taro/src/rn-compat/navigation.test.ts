@@ -90,6 +90,15 @@ describe('buildRoutePath', () => {
     expect(readCarrierParams(token)).toEqual({ item, list })
   })
 
+  it('超长字符串改走内存通道,不把完整 HTML 塞进 URL', () => {
+    const html = '<!doctype html>' + '<p>内容</p>'.repeat(200)
+    const url = buildRoutePath(ROUTE_NAME, { name: '技能结果', html })!
+    const query = new URLSearchParams(url.split('?')[1] ?? '')
+    expect(query.get('html')).toBeNull()
+    expect(query.get('name')).toBe('技能结果')
+    expect(readCarrierParams(query.get('$rp'))).toEqual({ html })
+  })
+
   it('readCarrierParams:未知/空/非字符串令牌 ⇒ null(参数不完整由调用方降级)', () => {
     expect(readCarrierParams(undefined)).toBeNull()
     expect(readCarrierParams(null)).toBeNull()
