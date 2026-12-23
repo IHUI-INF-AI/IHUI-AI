@@ -521,4 +521,59 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       await server.close()
     }
   })
+
+  it('ends shared db and server SSE streams when sharing is stopped', async () => {
+    const { server, base } = await newServer()
+    try {
+      const caller = { dir: work }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><title>Stop SSE</title><p>stop</p>',
+          capabilities: { db: {}, server: { scope: 'stop-demo' } },
+        },
+        caller,
+      )
+      const id = pub.meta.id
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const page = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      const token = String(runtimeConfigOf(page.body).token)
+      const openSse = async (path: string, marker: string) => {
+        const res = await fetch(
+          `${base}/api/shares/${shareId}/rt/_api/${path}?t=${encodeURIComponent(token)}`,
+        )
+        expect(res.status).toBe(200)
+        const reader = res.body!.getReader()
+        const dec = new TextDecoder()
+        let acc = ''
+        const start = Date.now()
+        while (!acc.includes(marker)) {
+          if (Date.now() - start > 3000) throw new Error(`SSE timeout waiting ${marker}: ${acc}`)
+          const { value, done } = await reader.read()
+          if (done) break
+          acc += dec.decode(value, { stream: true })
+        }
+        expect(acc).toContain(marker)
+        return reader
+      }
+      const serverReader = await openSse('server/events', '"seq"')
+      const dbReader = await openSse('events', ': connected')
+      const stopped = await callArtifactsMcpTool('share_artifact', { id, stop: true }, caller)
+      expect(stopped.isError).not.toBe(true)
+      for (const reader of [serverReader, dbReader]) {
+        let ended = false
+        const deadline = Date.now() + 3000
+        while (Date.now() < deadline) {
+          const { done } = await reader.read()
+          if (done) {
+            ended = true
+            break
+          }
+        }
+        expect(ended).toBe(true)
+      }
+    } finally {
+      await server.close()
+    }
+  })
 })
