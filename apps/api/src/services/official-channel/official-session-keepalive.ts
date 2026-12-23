@@ -19,6 +19,15 @@ import { join } from 'node:path'
 
 import { CdpSession, listAllCdpTargets, type CdpTarget } from './cdp-client.js'
 import { buildMedicalRefreshBody, unwrapMedicalRefreshResponse } from './medical-gateway-crypto.js'
+import {
+  MEDICAL_COOKIE_DOMAIN_RE,
+  MEDICAL_FETCH_UA,
+  MEDICAL_GATEWAY_ORIGIN,
+  MEDICAL_GATEWAY_SUCCESS_CODES,
+  buildMedicalServerCookieAuth,
+  decodeMedicalCookieToken,
+  shouldRetryMedicalGatewayEnvelope,
+} from './medical-gateway-session.js'
 import { prepareHrssPageInfo, probeHrssInPage } from './official-page-guard.js'
 import { isOfficialChannelUrl, type OfficialChannel } from './official-domains.js'
 import { classifyOfficialLogin } from './profile-hints.js'
@@ -138,8 +147,6 @@ export function extractMedicalRefreshTokens(body: unknown): MedicalRefreshTokens
   return { accessToken, refreshToken }
 }
 
-const MEDICAL_SUCCESS_CODES = new Set(['0', '200', '0000', '000000'])
-
 /** 官方改为通过 Set-Cookie 下发新票据时，从响应头里兜底提取(兼容 Cookie 名改版) */
 export function extractMedicalRefreshTokensFromSetCookie(
   setCookies: string[],
@@ -217,10 +224,10 @@ export function isMedicalRefreshSuccess(body: unknown): boolean {
   if (data && hasMedicalErrorFields(data)) return false
   if (record.success === true) return true
   const code = textOf(record.code).trim()
-  if (MEDICAL_SUCCESS_CODES.has(code)) return true
+  if (MEDICAL_GATEWAY_SUCCESS_CODES.has(code)) return true
   if (!data) return false
   if (data.success === true) return true
-  return MEDICAL_SUCCESS_CODES.has(textOf(data.code).trim())
+  return MEDICAL_GATEWAY_SUCCESS_CODES.has(textOf(data.code).trim())
 }
 
 /** 判断人社探活响应是否成功(getH5Url.do 认证通过时 resultData.code=1,过期时为 0) */
@@ -236,7 +243,7 @@ export function isHrssProbeSuccess(body: unknown): boolean {
   }
   if (record.success === true) return true
   const code = textOf(record.code).trim()
-  return code === '1' || MEDICAL_SUCCESS_CODES.has(code)
+  return code === '1' || MEDICAL_GATEWAY_SUCCESS_CODES.has(code)
 }
 
 interface PageInfo {
@@ -253,15 +260,10 @@ async function readPageInfo(session: CdpSession, timeoutMs = 8000): Promise<Page
   return { url: info?.url ?? '', title: info?.title ?? '', text: info?.text ?? '' }
 }
 
-const MEDICAL_REFRESH_ORIGIN = 'https://wt.hs.ybj.jl.gov.cn:18443'
-const MEDICAL_COOKIE_DOMAIN_RE = /(?:^|\.)ybj\.jl\.gov\.cn$/i
 const MEDICAL_DISCOVERY_INTERVAL_MS = 10 * 60_000
 let preferredMedicalRefreshPath = MEDICAL_REFRESH_PATH
 let discoveredMedicalRefreshPaths: string[] = []
 let lastMedicalRefreshDiscoveryAtMs = 0
-
-const MEDICAL_FETCH_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0'
 
 /** 从官方前端脚本里提取可能的刷新接口路径，用于接口路径改版后的自动发现 */
 export function extractMedicalRefreshPathsFromText(text: string): string[] {
@@ -281,7 +283,8 @@ export function extractMedicalRefreshPathsFromText(text: string): string[] {
   const pattern = /["'`](\/[A-Za-z0-9/_\-.?=&%:]{2,240}refresh[A-Za-z0-9/_\-.?=&%:]{0,120})["'`]/gi
   let match: RegExpExecArray | null
   while ((match = pattern.exec(text))) {
-    const pathname = match[1].split(/[?#]/)[0].replace(/\/{2,}/g, '/')
+    const refreshPath = match[1] ?? ''
+    const pathname = (refreshPath.split(/[?#]/)[0] ?? '').replace(/\/{2,}/g, '/')
     if (!pathname.startsWith('/') || !/refresh/i.test(pathname)) continue
     if (/\.(?:js|css|map|png|jpe?g|gif|svg|ico|woff2?)$/i.test(pathname)) continue
     let score = 1
@@ -310,8 +313,8 @@ async function discoverMedicalRefreshPathsFromPage(): Promise<string[]> {
   lastMedicalRefreshDiscoveryAtMs = now
   try {
     const pageUrls = [
-      `${MEDICAL_REFRESH_ORIGIN}/hallEnter/`,
-      `${MEDICAL_REFRESH_ORIGIN}/hallPersonal/`,
+      `${MEDICAL_GATEWAY_ORIGIN}/hallEnter/`,
+      `${MEDICAL_GATEWAY_ORIGIN}/hallPersonal/`,
     ]
     const pages = await Promise.all(
       pageUrls.map((pageUrl) =>
@@ -374,35 +377,16 @@ interface MedicalServerRefreshResult {
   tokens?: MedicalRefreshTokens
 }
 
-/** 医保 Cookie 里的 accessToken 带 URL 编码,官方刷新接口要求解码后的原始票据 */
-export function decodeMedicalCookieToken(value: string): string {
-  if (!value || !value.includes('%')) return value
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
-}
+export { decodeMedicalCookieToken } from './medical-gateway-session.js'
 
 /** 直接用号池里的刷新票据调医保官方刷新接口,不依赖内置浏览器页面在前台 */
 async function refreshMedicalServerSide(
   payload: OfficialSessionPayload,
 ): Promise<MedicalServerRefreshResult> {
-  const refreshCookie = bestMedicalTokenCookie(payload.cookies, 'refresh', (cookie) =>
-    MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain),
-  )
-  const accessCookie = bestMedicalTokenCookie(payload.cookies, 'access', (cookie) =>
-    MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain),
-  )
-  const refreshToken = decodeMedicalCookieToken(refreshCookie?.value ?? '')
+  const { refreshToken, accessToken, cookieHeader } = buildMedicalServerCookieAuth(payload)
   if (!refreshToken) {
     return { ok: false, code: 'missing-token', message: '号池医保会话缺少刷新票据' }
   }
-  const accessToken = decodeMedicalCookieToken(accessCookie?.value ?? '')
-  const cookieHeader = payload.cookies
-    .filter((cookie) => MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain))
-    .map((cookie) => `${cookie.name}=${cookie.value}`)
-    .join('; ')
   const attempt = async (
     pathname: string,
     wrapInData: boolean,
@@ -418,7 +402,7 @@ async function refreshMedicalServerSide(
       }
     }
     try {
-      const response = await fetch(`${MEDICAL_REFRESH_ORIGIN}${pathname}`, {
+      const response = await fetch(`${MEDICAL_GATEWAY_ORIGIN}${pathname}`, {
         method: 'POST',
         signal: AbortSignal.timeout(15000),
         headers: {
@@ -427,8 +411,8 @@ async function refreshMedicalServerSide(
           ...(accessToken ? { accessToken } : {}),
           ...(cookieHeader ? { Cookie: cookieHeader } : {}),
           encryptFlag: 'true',
-          Origin: MEDICAL_REFRESH_ORIGIN,
-          Referer: `${MEDICAL_REFRESH_ORIGIN}/hallEnter/`,
+          Origin: MEDICAL_GATEWAY_ORIGIN,
+          Referer: `${MEDICAL_GATEWAY_ORIGIN}/hallEnter/`,
           'User-Agent': MEDICAL_FETCH_UA,
         },
         body: requestBody,
@@ -557,10 +541,7 @@ async function refreshMedicalServerSide(
 export function shouldRetryMedicalRefreshWithWrappedEnvelope(
   result: MedicalServerRefreshResult,
 ): boolean {
-  if (result.ok) return false
-  if (result.code === 'decrypt-error' || result.code === 'bad-response') return true
-  if (result.code === '-1') return true
-  return /调用目标服务异常|目标服务异常|网关异常/.test(result.message ?? '')
+  return shouldRetryMedicalGatewayEnvelope(result)
 }
 
 async function persistMedicalRefreshedPayload(

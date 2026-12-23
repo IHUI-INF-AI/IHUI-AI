@@ -12,16 +12,13 @@
  *     否则退回页面内同源 fetch(浏览器自动携带登录 Cookie)。
  * 只允许访问当前渠道官方域名内的相对路径,不接受外部地址。
  */
-import {
-  CdpSession,
-  findOfficialTarget,
-  type CdpTarget,
-} from './cdp-client.js'
+import { CdpSession, findOfficialTarget, type CdpTarget } from './cdp-client.js'
 import {
   OFFICIAL_CHANNEL_LABELS,
   isOfficialChannelUrl,
   type OfficialChannel,
 } from './official-domains.js'
+import { hasMedicalServerSession, invokeMedicalServerApi } from './medical-server-api.js'
 
 type OfficialApiHttpMethod = 'GET' | 'POST'
 
@@ -40,7 +37,7 @@ export interface OfficialApiCallResult {
   channel: OfficialChannel
   path: string
   method: OfficialApiHttpMethod
-  transport: 'page-axios' | 'page-fetch' | 'none'
+  transport: 'page-axios' | 'page-fetch' | 'server-fetch' | 'none'
   status?: number
   code?: string | number
   message?: string
@@ -378,6 +375,29 @@ export async function invokeOfficialApiRaw(
     )
   }
   if (!target) {
+    if (input.channel === 'medical' && method === 'POST') {
+      const serverResult = await invokeMedicalServerApi({
+        path,
+        payload: input.payload ?? {},
+        timeoutMs,
+        startedAt,
+      })
+      if (serverResult) {
+        return {
+          ok: serverResult.ok,
+          channel: 'medical',
+          path,
+          method,
+          transport: serverResult.transport,
+          status: serverResult.status,
+          code: serverResult.code,
+          message: serverResult.message,
+          data: serverResult.body === undefined ? undefined : unwrapData(serverResult.body),
+          body: serverResult.body,
+          durationMs: serverResult.durationMs,
+        }
+      }
+    }
     return makeFailure(
       input,
       startedAt,
@@ -436,11 +456,7 @@ export async function invokeOfficialApiRaw(
       durationMs: Date.now() - startedAt,
     }
   } catch (err) {
-    return makeFailure(
-      input,
-      startedAt,
-      (err as Error).message || '官方页面调用失败',
-    )
+    return makeFailure(input, startedAt, (err as Error).message || '官方页面调用失败')
   } finally {
     session?.close()
   }
@@ -454,6 +470,9 @@ export async function officialApiBridgeStatus(): Promise<Record<OfficialChannel,
       () => null,
     )
     result[channel] = Boolean(target)
+  }
+  if (!result.medical) {
+    result.medical = await hasMedicalServerSession().catch(() => false)
   }
   return result
 }
