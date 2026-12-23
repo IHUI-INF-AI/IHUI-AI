@@ -7994,7 +7994,8 @@
     "plan": "Execution Plan",
     "stop": "Stop",
     "title": "Agent Runtime",
-    "unknownTool": "unknown"
+    "unknownTool": "unknown",
+    "executeFailed": "Execution failed"
   },
   "agentCanvas": {
     "title": "Agent Canvas"
@@ -12503,7 +12504,8 @@
       "copyFailed": "Copy failed",
       "copyOne": "Copy this frame"
     },
-    "worldsAdopted": "Branch reply adopted"
+    "worldsAdopted": "Branch reply adopted",
+    "executeFailed": "Execution failed"
   },
   "agentHooks": {
     "description": "Agent Hooks event system: 9 event types with configurable actions (log/toast/system notification); tool events support filtering by tool name",
@@ -22250,7 +22252,9 @@
     "durationMs": "Duration (ms)",
     "topologyTitle": "Swarm topology",
     "activityTitle": "Activity feed",
-    "none": "None"
+    "none": "None",
+    "statsLoadFailed": "Failed to load usage stats",
+    "refreshRetryHint": "Click refresh to retry"
   },
   "checkin": {
     "title": "Check-in Assistant",
