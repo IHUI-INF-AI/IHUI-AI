@@ -2486,6 +2486,14 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     defBrand('vendor', brandVendor);
     defBrand('vendorSub', '');
     defBrand('productSub', productSub);
+    if (isFirefox) {
+      const oscpu = /Windows/i.test(ua) ? 'Windows NT 10.0; Win64; x64'
+        : /Macintosh|Mac OS X/i.test(ua) ? 'Intel Mac OS X 10.15'
+        : /Android/i.test(ua) ? 'Linux armv8l'
+        : /Linux/i.test(ua) ? 'Linux x86_64' : '';
+      defBrand('oscpu', oscpu);
+      defBrand('buildID', '20240701000000');
+    }
     try { Object.defineProperty(window, '__ihuiUaBrandPatched', { value: true, configurable: true }); } catch (e) {}
   } catch (e) {}
   if (!info || !/Chrome\/|Chromium\/|Edg\//.test(ua)) {
@@ -15185,6 +15193,8 @@ mod tests {
         assert!(js.contains("getHighEntropyValues"));
         assert!(js.contains("__ihuiUaBrandPatched"));
         assert!(js.contains("productSub"));
+        assert!(js.contains("oscpu"));
+        assert!(js.contains("buildID"));
         assert!(js.contains("platformVersion"));
         assert!(!js.contains("delete window.RTCPeerConnection"));
 
