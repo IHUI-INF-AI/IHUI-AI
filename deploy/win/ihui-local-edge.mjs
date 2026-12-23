@@ -6770,8 +6770,8 @@ function startHeavyWarmIfIdle() {
       const coreShells = prewarmAppShellCoreFirst().catch(() => {})
       await coreShells
       await prewarmAppShells().catch(() => {})
-      await Promise.all([prewarmI18n(), prewarmStatic()]).catch(() => {})
-      await prewarmStatic().catch(() => {})
+      // 多语言消息与静态资源改按需回源入缓存：此前重启后全量扫描数百页 HTML 再批量高质压缩，
+      // 实测占用主线程/线程池数十秒，把真实首访拖到 2~7 秒；HTML 快照已覆盖热页，不再周期性全量重扫。
       await apis
     }
   })().catch(() => {}).finally(() => {
