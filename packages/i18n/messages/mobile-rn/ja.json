@@ -4450,7 +4450,9 @@
       "system": "システム"
     },
     "conversationFallback": "会話",
-    "searchPh": "チャット/連絡先を検索"
+    "searchPh": "チャット/連絡先を検索",
+    "aiConversations": "AI 会話",
+    "aiConversationsEmpty": "AI 会話はまだありません"
   },
   "messageDirect": {
     "empty": "ダイレクトメッセージなし",

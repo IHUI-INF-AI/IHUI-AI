@@ -1,0 +1,387 @@
+/**
+ * 自托管分享页运行时（2026-12-23 第 378 批）。
+ *
+ * 对标上游 Live sharing 中的 db / user / room：分享页注入 window.claude 运行时，
+ * 访客身份由 HttpOnly Cookie 绑定并签发 HMAC 运行令牌；db 读写直接复用
+ * relay-magpie-artifacts.ts 的 artifactData 存储与事件总线，房间复用
+ * relay-magpie-artifacts-room.ts 的 ArtifactRoomHub，不另建第二套数据或房间实现。
+ * 写权限按 share.defaultRole 判定（view 只读，interact 及以上可写）。
+ */
+import { randomBytes, timingSafeEqual } from 'node:crypto'
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import {
+  ArtifactError,
+  artifactData,
+  readArtifactDataRev,
+  readArtifactMeta,
+  type ArtifactMeta,
+} from './relay-magpie-artifacts.js'
+import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
+import { artifactRoomHub, type ArtifactRoomSocket } from './relay-magpie-artifacts-room.js'
+import {
+  ArtifactRuntimeError,
+  artifactPageToken,
+  verifyArtifactPageToken,
+  type ArtifactRuntimeConfig,
+} from './relay-magpie-artifacts-runtime.js'
+import { apiError, parseBody, runtimeDoc, strField } from './relay-magpie-artifacts-runtime-api.js'
+import { resolveSharedArtifact, type ArtifactShareRecord } from './relay-magpie-artifacts-share.js'
+
+const VISITOR_RE = /^[A-Za-z0-9_-]{16,64}$/
+const WRITE_ROLES = new Set(['interact', 'edit', 'admin', 'owner'])
+
+export function shareRoleCanWrite(role: string): boolean {
+  return WRITE_ROLES.has(role)
+}
+
+function visitorCookieName(shareId: string): string {
+  return `magpie_visitor_${shareId}`
+}
+
+function readCookie(request: FastifyRequest, name: string): string {
+  const raw = String(request.headers.cookie ?? '')
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=')
+    if (idx < 0) continue
+    if (part.slice(0, idx).trim() === name) return decodeURIComponent(part.slice(idx + 1).trim())
+  }
+  return ''
+}
+
+export function appendSetCookie(reply: FastifyReply, cookie: string): void {
+  const existing = reply.getHeader('set-cookie')
+  const list = Array.isArray(existing) ? existing.map(String) : existing ? [String(existing)] : []
+  list.push(cookie)
+  reply.header('Set-Cookie', list)
+}
+
+/** 读取或创建本分享页的访客 Cookie，并返回稳定的访客 id。 */
+export function ensureShareVisitor(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  shareId: string,
+): string {
+  const current = readCookie(request, visitorCookieName(shareId))
+  if (VISITOR_RE.test(current)) return current
+  const id = randomBytes(18).toString('base64url')
+  appendSetCookie(
+    reply,
+    `${visitorCookieName(shareId)}=${id}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`,
+  )
+  return id
+}
+
+export async function shareRuntimeToken(shareId: string, visitorId: string): Promise<string> {
+  const sig = await artifactPageToken(`share-rt\0${shareId}\0${visitorId}`)
+  return `${visitorId}.${sig}`
+}
+
+export async function verifyShareRuntimeToken(
+  shareId: string,
+  token: string,
+): Promise<string | null> {
+  const dot = token.indexOf('.')
+  if (dot <= 0 || dot === token.length - 1) return null
+  const visitorId = token.slice(0, dot)
+  const sig = token.slice(dot + 1)
+  if (!VISITOR_RE.test(visitorId)) return null
+  const expect = await artifactPageToken(`share-rt\0${shareId}\0${visitorId}`)
+  const a = Buffer.from(expect, 'utf8')
+  const b = Buffer.from(sig, 'utf8')
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
+  return visitorId
+}
+
+function shareVersionOf(
+  share: ArtifactShareRecord,
+  meta: ArtifactMeta,
+): ArtifactMeta['versions'][number] | null {
+  return meta.versions.find((v) => v.n === share.version) ?? null
+}
+
+/** 分享页 window.claude 配置：只暴露 db / room，user 恒由运行时提供且按访客身份返回非 owner。 */
+export async function sharedPageRuntimeConfig(
+  share: ArtifactShareRecord,
+  meta: ArtifactMeta,
+  visitorId: string,
+): Promise<ArtifactRuntimeConfig> {
+  const version = shareVersionOf(share, meta) ?? meta.versions[meta.versions.length - 1]
+  const declared = version?.capabilities ?? {}
+  const caps: Record<string, unknown> = {}
+  if (declared.db) caps.db = declared.db
+  if (declared.room) caps.room = declared.room
+  return {
+    api: `/api/shares/${share.id}/rt`,
+    token: await shareRuntimeToken(share.id, visitorId),
+    caps,
+    version: version?.n ?? share.version,
+    pinned: false,
+    home: `/s/${share.id}/`,
+    viewer: {
+      id: `v-${visitorId}`,
+      name: '',
+      owner: false,
+      guest: true,
+      canEdit: shareRoleCanWrite(share.defaultRole),
+    },
+  }
+}
+
+async function loadLiveShare(
+  shareId: string,
+  capability: 'db' | 'room',
+): Promise<{ share: ArtifactShareRecord; meta: ArtifactMeta }> {
+  const share = await resolveSharedArtifact(shareId)
+  if (!share) throw new ArtifactRuntimeError('revoked', 'this shared artifact is gone', 404)
+  let meta: ArtifactMeta
+  try {
+    meta = await readArtifactMeta(share.artifactId)
+  } catch {
+    throw new ArtifactRuntimeError('revoked', 'this shared artifact is gone', 404)
+  }
+  const version = shareVersionOf(share, meta) ?? meta.versions[meta.versions.length - 1]
+  if (
+    !version?.capabilities ||
+    !Object.prototype.hasOwnProperty.call(version.capabilities, capability)
+  ) {
+    throw new ArtifactRuntimeError(
+      'not_granted',
+      `this shared page doesn't declare ${capability}`,
+      403,
+    )
+  }
+  return { share, meta }
+}
+
+export async function handleShareRuntimePost(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<unknown> {
+  try {
+    const params = request.params as { shareId?: string; call?: string }
+    const shareId = String(params.shareId ?? '')
+    const call = String(params.call ?? '')
+    if (call !== 'db') {
+      throw new ArtifactRuntimeError('not_found', 'no such shared runtime call', 404)
+    }
+    const body = parseBody(request)
+    const visitorId = await verifyShareRuntimeToken(shareId, strField(body.t))
+    if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
+    const { share } = await loadLiveShare(shareId, 'db')
+    const op = strField(body.op)
+    const writable = shareRoleCanWrite(share.defaultRole)
+    const writeOps = new Set(['set', 'update', 'delete', 'acquire'])
+    if (writeOps.has(op) && !writable) {
+      throw new ArtifactRuntimeError(
+        'not_granted',
+        'this share gives visitors view access only',
+        403,
+      )
+    }
+    const id = share.artifactId
+    let out: unknown = {}
+    const docMeta: Record<string, { version?: number; updated?: number }> = {}
+    if (op === 'get' || op === 'query') {
+      const info = (await artifactData(id, 'meta')) as {
+        docs?: Record<string, { version?: number; updated?: number }>
+      }
+      Object.assign(docMeta, info.docs ?? {})
+    }
+    if (op === 'get') {
+      const path = strField(body.path)
+      try {
+        const res = (await artifactData(id, 'get', { path })) as Record<string, unknown>
+        out = { doc: runtimeDoc(res, path, docMeta[path]) }
+      } catch (e) {
+        if (e instanceof ArtifactError && e.code === 'not_found') out = { doc: null }
+        else throw e
+      }
+    } else if (op === 'query') {
+      const collection = strField(body.collection)
+      const where = Array.isArray(body.where) ? body.where : []
+      const orderBy = strField(body.orderBy)
+      const desc = body.desc === true
+      const limitRaw = Number(body.limit ?? 0)
+      const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 1000) : 100
+      const rows = (await artifactData(id, 'query', {
+        path: collection,
+        where,
+        order_by: orderBy,
+        desc,
+        limit,
+      })) as Array<{ id: string } & Record<string, unknown>>
+      out = {
+        docs: rows.map((row) =>
+          runtimeDoc(row, `${collection}/${row.id}`, docMeta[`${collection}/${row.id}`]),
+        ),
+      }
+    } else if (op === 'acquire') {
+      out = await artifactData(id, 'acquire', {
+        path: strField(body.path),
+        holder: body.holder,
+        ttlMs: body.ttlMs,
+        data: body.data,
+      })
+    } else if (op === 'set' || op === 'update' || op === 'delete') {
+      await artifactData(id, op, {
+        path: strField(body.path),
+        data: body.data as Record<string, unknown>,
+      })
+      out = {}
+    } else {
+      throw new ArtifactRuntimeError(
+        'capability_removed',
+        `${JSON.stringify(op)} isn't a store call`,
+        400,
+      )
+    }
+    return reply
+      .header('Content-Type', 'application/json; charset=utf-8')
+      .header('Cache-Control', 'no-store')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(JSON.stringify(out))
+  } catch (e) {
+    return apiError(reply, e)
+  }
+}
+
+/** 分享页 db 事件流（SSE），复用与制品页相同的订阅与数据版本轮询。 */
+export async function serveShareEvents(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  try {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const query = request.query as { t?: string }
+    const visitorId = await verifyShareRuntimeToken(shareId, strField(query.t))
+    if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
+    const { share } = await loadLiveShare(shareId, 'db')
+    reply.hijack()
+    const raw = reply.raw
+    raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'X-Content-Type-Options': 'nosniff',
+    })
+    raw.write(': connected\n\n')
+    let closed = false
+    const send = (event: unknown) => {
+      if (closed) return
+      try {
+        raw.write(`data: ${JSON.stringify(event)}\n\n`)
+      } catch {
+        closed = true
+      }
+    }
+    const unsubscribe = subscribeArtifactEvents(share.artifactId, (event) => {
+      if (event.version !== undefined) return
+      if (event.deleted) {
+        send({})
+        closed = true
+        try {
+          raw.end()
+        } catch {
+          // 已断开
+        }
+        return
+      }
+      if (event.paths) send({ paths: event.paths })
+      else send({})
+    })
+    let rev = await readArtifactDataRev(share.artifactId)
+    const poll = setInterval(() => {
+      if (closed) return
+      void readArtifactDataRev(share.artifactId)
+        .then((next) => {
+          if (closed || next === rev) return
+          rev = next
+          send({})
+        })
+        .catch(() => {})
+    }, 2000)
+    const beat = setInterval(() => {
+      if (closed) return
+      try {
+        raw.write(': ping\n\n')
+      } catch {
+        closed = true
+      }
+    }, 15000)
+    const cleanup = () => {
+      if (closed) return
+      closed = true
+      clearInterval(poll)
+      clearInterval(beat)
+      unsubscribe()
+    }
+    request.raw.on('close', cleanup)
+    reply.raw.on('close', cleanup)
+    raw.on('error', cleanup)
+  } catch (e) {
+    apiError(reply, e)
+  }
+}
+
+/** 分享页房间 WebSocket：访客接入同一 ArtifactRoomHub 并标记 guest。 */
+export async function attachSharedRoomSocket(
+  socket: ArtifactRoomSocket,
+  request: FastifyRequest,
+): Promise<void> {
+  const params = (request.params ?? {}) as { shareId?: string }
+  const query = (request.query ?? {}) as { t?: string }
+  const shareId = String(params.shareId ?? '')
+  let visitorId: string | null = null
+  let share: ArtifactShareRecord | null = null
+  try {
+    visitorId = await verifyShareRuntimeToken(shareId, String(query.t ?? ''))
+    if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
+    const live = await loadLiveShare(shareId, 'room')
+    share = live.share
+  } catch (e) {
+    const code =
+      e && typeof e === 'object' && 'code' in e ? String((e as { code: unknown }).code) : 'error'
+    const message = e instanceof Error ? e.message : 'shared room refused'
+    try {
+      socket.send(JSON.stringify({ t: 'error', code, message }))
+      socket.close(code === 'not_granted' ? 4403 : 4404, message.slice(0, 120))
+    } catch {
+      // 已断开
+    }
+    return
+  }
+  const hub = artifactRoomHub()
+  const conn = hub.connect(
+    (payload) => socket.send(JSON.stringify(payload)),
+    null,
+    `v-${visitorId}`,
+    share!.artifactId,
+    true,
+  )
+  let closed = false
+  let unsubscribe = () => {}
+  const cleanup = () => {
+    if (closed) return
+    closed = true
+    unsubscribe()
+    hub.disconnect(conn)
+  }
+  unsubscribe = subscribeArtifactEvents(share!.artifactId, (event) => {
+    if (!event.deleted) return
+    cleanup()
+    try {
+      socket.close(4001, 'artifact deleted')
+    } catch {
+      // 已断开
+    }
+  })
+  socket.on('message', (raw) => {
+    if (closed) return
+    if (typeof raw === 'string') hub.handleRaw(conn, raw)
+    else if (raw instanceof Buffer) hub.handleRaw(conn, raw)
+    else if (raw && typeof raw === 'object' && 'toString' in raw) hub.handleRaw(conn, String(raw))
+  })
+  socket.on('close', cleanup)
+  socket.on('error', cleanup)
+}
