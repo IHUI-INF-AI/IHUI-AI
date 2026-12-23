@@ -84,6 +84,17 @@ describe('pageNameFromPath', () => {
     expect(PAGE_NAMES['/a2a']).toBe('智能体互联')
   })
 
+  it('页面名与页面实际标题对齐(第二批)', () => {
+    expect(PAGE_NAMES['/pricing']).toBe('价格方案')
+    expect(PAGE_NAMES['/members']).toBe('会员管理')
+    expect(PAGE_NAMES['/purchase']).toBe('购买 API')
+    expect(PAGE_NAMES['/vip']).toBe('VIP 会员')
+    expect(PAGE_NAMES['/knowledge-rag']).toBe('检索知识库')
+    expect(PAGE_NAMES['/spec']).toBe('规格模式')
+    expect(PAGE_NAMES['/plan']).toBe('计划模式')
+    expect(PAGE_NAMES['/rules']).toBe('规则管理')
+  })
+
   it('字典无重复值污染(纯提示语不得当页名)', () => {
     const forbidden =
       /[?？]$|^(加载失败|操作失败|确认删除|请选择|暂无|提交|保存|确定|取消|失败|成功)$/
