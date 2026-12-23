@@ -45,7 +45,7 @@ const RealtimeVoiceDialog = dynamic(
 
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
 
-export interface WebMasterComposerProps {
+interface WebMasterComposerProps {
   placeholder: string
   isStreaming: boolean
   onSend: (

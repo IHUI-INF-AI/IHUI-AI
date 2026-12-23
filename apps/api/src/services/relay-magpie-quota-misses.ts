@@ -18,7 +18,7 @@ export interface QuotaMiss {
   held?: string
 }
 
-export interface QuotaMissAccountInput {
+interface QuotaMissAccountInput {
   /** 与配额历史相同的账号键：`<providerId>|<user小写>`。 */
   key: string
   /** 平台账号快照原始对象，仅读取可选错误/时间/健康字段。 */
@@ -27,9 +27,9 @@ export interface QuotaMissAccountInput {
   lastReadingAtMs?: number | null
 }
 
-export const QUOTA_MISS_HELD_MS = 10 * 60 * 1000
-export const QUOTA_MISS_JOIN_MS = 60 * 60 * 1000
-export const QUOTA_MISS_SAVE_MS = 5 * 60 * 1000
+const QUOTA_MISS_HELD_MS = 10 * 60 * 1000
+const QUOTA_MISS_JOIN_MS = 60 * 60 * 1000
+const QUOTA_MISS_SAVE_MS = 5 * 60 * 1000
 export const QUOTA_MISS_MAX = 400
 export const QUOTA_MISS_WHY_RUNES = 300
 

@@ -89,14 +89,14 @@ function toCourseListItems(items: Course[]): CourseTabScreenProps['courses'] {
   }))
 }
 
-export interface CourseScreenViewProps {
+interface CourseScreenViewProps {
   /** RN tab 页常驻底部导航;小程序作为普通页承载时传 false,避免与端内原生 tabBar 重影 */
   showTabBar?: boolean
   /** 端内 `?keyword=` 深链的初始搜索词(教师主页/Banner 用);RN 导航不传,默认空 */
   initialKeyword?: string
 }
 
-export function CourseScreenView({
+function CourseScreenView({
   showTabBar = true,
   initialKeyword = '',
 }: CourseScreenViewProps) {

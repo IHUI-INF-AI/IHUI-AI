@@ -33,10 +33,10 @@ import {
 
 export const MEMORY_MCP_ENDPOINT = '/mcp/magpie/memory'
 export const MEMORY_MCP_SERVER_NAME = 'ihui-magpie-memory'
-export const MEMORY_MCP_SERVER_TITLE = 'Magpie Memory'
-export const MEMORY_MCP_SERVER_VERSION = '1.0.0'
+const MEMORY_MCP_SERVER_TITLE = 'Magpie Memory'
+const MEMORY_MCP_SERVER_VERSION = '1.0.0'
 
-export interface MemoryCallerHeaders {
+interface MemoryCallerHeaders {
   'x-magpie-mcp-client'?: string | string[]
   'x-magpie-cwd'?: string | string[]
   'x-magpie-memory-project-key'?: string | string[]
@@ -44,7 +44,7 @@ export interface MemoryCallerHeaders {
   'x-magpie-memory-project-root'?: string | string[]
 }
 
-export interface MemoryCaller {
+interface MemoryCaller {
   agent: string
   agentFrom: string
   dir: string
@@ -124,7 +124,7 @@ function isDirectory(path: string): boolean {
 }
 
 /** 让请求处理方在 initialize 时记住会话名；路由层可选调用。 */
-export const memorySessionAgents = new Map<string, string>()
+const memorySessionAgents = new Map<string, string>()
 export function rememberMemorySessionAgent(sessionId: string, clientName: string): void {
   const id = sessionId.trim()
   const agent = normalizeMemoryAgent(clientName)

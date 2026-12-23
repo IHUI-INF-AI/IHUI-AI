@@ -40,7 +40,7 @@ import {
 import { attachArtifactRoomSocket } from '../services/relay-magpie-artifacts-room.js'
 import { serveArtifactShellEvents } from '../services/relay-magpie-artifacts-shell-api.js'
 
-export const ARTIFACT_PAGE_CSP = [
+const ARTIFACT_PAGE_CSP = [
   'sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads',
   "default-src 'self' data: blob: https:",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",

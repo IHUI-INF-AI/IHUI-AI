@@ -32,7 +32,7 @@ import {
   type LocalSessionAdapter,
 } from './relay-magpie-local-sessions.js'
 
-export const SUPPORTED_SESSION_AGENTS = [
+const SUPPORTED_SESSION_AGENTS = [
   'claude-code',
   'codex',
   'pi',
@@ -64,7 +64,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'dsh',
   'grok-build',
 ] as const
-export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
+type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
 
 const MAX_SESSION_FILE_BYTES = 32 * 1024 * 1024
 const MAX_FILES_PER_AGENT = 200
@@ -75,7 +75,7 @@ const MAX_READ_CHARS = 200_000
 const MIN_READ_CHARS = 1_000
 const TURN_CUT_CHARS = 8_000
 
-export interface SessionTurn {
+interface SessionTurn {
   role: 'user' | 'assistant' | 'tool'
   text: string
   time?: string
@@ -91,7 +91,7 @@ export interface SessionTurn {
   }
 }
 
-export interface LocalTranscript {
+interface LocalTranscript {
   agent: SupportedSessionAgent
   id: string
   path: string
@@ -102,7 +102,7 @@ export interface LocalTranscript {
   turns: SessionTurn[]
 }
 
-export interface SearchLocalSessionsOptions {
+interface SearchLocalSessionsOptions {
   query: string
   agent?: string
   days?: number
@@ -114,7 +114,7 @@ export interface SearchLocalSessionsOptions {
   maxScanBytes?: number
 }
 
-export interface SessionSearchHit {
+interface SessionSearchHit {
   session: string
   agent: SupportedSessionAgent
   id: string
@@ -126,7 +126,7 @@ export interface SessionSearchHit {
   turnIndex: number
 }
 
-export interface SessionSearchResult {
+interface SessionSearchResult {
   query: string
   terms: string[]
   agent?: SupportedSessionAgent
@@ -136,7 +136,7 @@ export interface SessionSearchResult {
   truncated: boolean
 }
 
-export interface ReadLocalSessionOptions {
+interface ReadLocalSessionOptions {
   session: string
   find?: string
   from?: number | string
@@ -148,7 +148,7 @@ export interface ReadLocalSessionOptions {
   maxFilesPerAgent?: number
 }
 
-export interface SessionReadResult {
+interface SessionReadResult {
   session: string
   agent: SupportedSessionAgent
   id: string
@@ -1157,7 +1157,7 @@ function droidMessageText(value: unknown): string {
   return parts.join('\n').trim()
 }
 
-export function parseDroidTranscript(
+function parseDroidTranscript(
   content: string,
   filePath: string,
   mtimeMs = Date.now(),
@@ -5112,7 +5112,7 @@ function clineContentTurns(
   return turns
 }
 
-export function parseClineTranscript(
+function parseClineTranscript(
   content: string,
   filePath: string,
   mtimeMs = Date.now(),
@@ -5225,7 +5225,7 @@ function grokFormatArguments(raw: unknown): string {
   return safeJson(raw, 10_000)
 }
 
-export function parseGrokTranscript(
+function parseGrokTranscript(
   content: string,
   filePath: string,
   mtimeMs = Date.now(),
@@ -5386,7 +5386,7 @@ function kimiIndexedWorkDir(filePath: string, sessionId: string): string {
   return ''
 }
 
-export function parseKimiTranscript(
+function parseKimiTranscript(
   content: string,
   filePath: string,
   mtimeMs = Date.now(),
@@ -5607,7 +5607,7 @@ function workBuddyOutputText(value: unknown): string {
   return ''
 }
 
-export function parseWorkBuddyTranscript(
+function parseWorkBuddyTranscript(
   content: string,
   filePath: string,
   mtimeMs = Date.now(),
@@ -7736,7 +7736,7 @@ function parseReadChars(value: unknown): number {
   return Math.min(Math.max(Math.floor(n), MIN_READ_CHARS), MAX_READ_CHARS)
 }
 
-export function findLocalTranscript(
+function findLocalTranscript(
   session: string,
   options: {
     env?: NodeJS.ProcessEnv

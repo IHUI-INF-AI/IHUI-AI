@@ -750,7 +750,7 @@ const REPLAYABLE_AUDIO_EXT_RE = /\.(?:m4a|mp3|wav|aac|ogg|opus)(?:$|\?)/i
  * 整段留在 text 里,对方看到的是纯文本。收不成唯一 audio 段就返回 null,
  * 调用方不得把这段原文当文本消息发出。
  */
-export function voiceBubbleContent(url: string, durationSec: number): string | null {
+function voiceBubbleContent(url: string, durationSec: number): string | null {
   const playUrl = replayableAudioUrl(url)
   if (!playUrl) return null
   const sec = voiceDurationSec(durationSec)

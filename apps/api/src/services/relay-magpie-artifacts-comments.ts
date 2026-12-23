@@ -15,23 +15,23 @@ import { acquireFileLock } from './relay-magpie-file-lock.js'
 import { artifactFolder, artifactsDir, readArtifactMeta } from './relay-magpie-artifacts.js'
 import { emitArtifactComments } from './relay-magpie-artifacts-events.js'
 
-export const COMMENTS_NAME = 'comments.json'
-export const MAX_COMMENT_TEXT = 4096
+const COMMENTS_NAME = 'comments.json'
+const MAX_COMMENT_TEXT = 4096
 export const MAX_THREADS = 500
-export const MAX_REPLIES = 200
+const MAX_REPLIES = 200
 const MAX_THREAD_LABEL = 128
 const MAX_DETAIL = 512
 const MAX_QUOTE = 512
 const MAX_ANCHOR = 1024
 
-export interface ShellAnchor {
+interface ShellAnchor {
   path?: string
   x: number
   y: number
   name?: string
 }
 
-export interface ShellComment {
+interface ShellComment {
   id: string
   author: string
   agent?: string
@@ -42,7 +42,7 @@ export interface ShellComment {
   sent?: boolean
 }
 
-export interface ShellRun {
+interface ShellRun {
   agent: string
   state: 'working' | 'done' | 'failed'
   error?: string
@@ -50,7 +50,7 @@ export interface ShellRun {
   version?: number
 }
 
-export interface ShellThread {
+interface ShellThread {
   id: string
   anchor?: ShellAnchor
   label?: string
@@ -64,7 +64,7 @@ export interface ShellThread {
   run?: ShellRun
 }
 
-export type CommentErrorCode =
+type CommentErrorCode =
   'invalid' | 'not_found' | 'not_granted' | 'consent_required' | 'upstream_error'
 
 export class CommentError extends Error {
@@ -90,7 +90,7 @@ function newId(prefix: string): string {
 }
 
 /** 评论正文规则：非空、不超过 4096 字节、仅换行与制表符控制字符。 */
-export function checkCommentText(input: unknown): string {
+function checkCommentText(input: unknown): string {
   if (typeof input !== 'string') {
     throw new CommentError('invalid', 'a comment has text')
   }
@@ -127,7 +127,7 @@ function plainLine(input: unknown, most: number): string | undefined {
 }
 
 /** 锚点：path 或 name 二选一，x/y 截到 0..1，不允许控制与不可见字符。 */
-export function checkCommentAnchor(raw: unknown): ShellAnchor | undefined {
+function checkCommentAnchor(raw: unknown): ShellAnchor | undefined {
   if (raw === undefined || raw === null) return undefined
   if (typeof raw !== 'object' || Array.isArray(raw)) {
     throw new CommentError('invalid', 'an anchor is an object')
@@ -239,7 +239,7 @@ function threadIndex(threads: ShellThread[], tid: string): number {
   return i
 }
 
-export interface StartThreadInput {
+interface StartThreadInput {
   anchor?: unknown
   label?: unknown
   detail?: unknown
@@ -296,7 +296,7 @@ export async function startCommentThread(
   })
 }
 
-export interface ReplyCommentInput {
+interface ReplyCommentInput {
   author?: string
   agent?: string
   text: unknown

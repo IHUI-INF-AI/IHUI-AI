@@ -71,7 +71,7 @@ export function fetchTemplates(): Promise<FetchTemplatesResult> {
   })
 }
 
-export interface CreateConfigInput {
+interface CreateConfigInput {
   templateCode: string
   name: string
   apiKey: string
@@ -90,7 +90,7 @@ export function createConfig(input: CreateConfigInput) {
   })
 }
 
-export interface UpdateConfigInput {
+interface UpdateConfigInput {
   name?: string
   /** G-644 三态:undefined=未触碰;null=显式清除服务端已存的凭据;''=沿用(发送空串不改变现值)。 */
   apiKey?: string | null

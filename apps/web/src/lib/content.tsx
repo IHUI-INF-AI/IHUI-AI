@@ -11,7 +11,7 @@ import { apiOrThrow } from '@/lib/api'
 export { apiOrThrow as api }
 
 // ---------------- Announcements ----------------
-export type AnnouncementType = 'info' | 'warning' | 'maintenance' | 'update'
+type AnnouncementType = 'info' | 'warning' | 'maintenance' | 'update'
 
 export interface Announcement {
   id: string
@@ -93,7 +93,7 @@ export interface DocSummary {
   updatedAt: string
 }
 
-export interface Doc extends DocSummary {
+interface Doc extends DocSummary {
   content: string
   viewCount?: number
 }
@@ -106,7 +106,7 @@ export interface DocDetail {
 
 // ---------------- Markdown helpers ----------------
 // 使用 Unicode 属性转义 \p{L}\p{N} 保留中日韩字符,避免 CJK 标题锚点退化为空。
-export interface TocItem {
+interface TocItem {
   id: string
   text: string
   level: number

@@ -27,7 +27,7 @@ import { createAppControlToolSelector } from '@ihui/shared/utils/app-control-int
  * `control_autonomy.filter_unauthorized_page_tools`,查不到即摘,fail-closed)。
  * 双条件里第 ① 条就是这张清单;第 ② 条在服务端兜,客户端不复制判定。
  */
-export const BROWSER_PAGE_CONTROL_TOOLS = [
+const BROWSER_PAGE_CONTROL_TOOLS = [
   'browser_page_snapshot',
   'browser_page_click',
   'browser_page_type',
@@ -126,7 +126,7 @@ export const AGENT_TOOLS = [
  * 仅 realIntegrated=true 的插件有真实 MCP 工具映射;'model' 接入类和
  * 仅 prompt 意图类无映射,不参与 mergeAgentTools(避免污染 AGENT_TOOLS)。
  */
-export const PLUGIN_ID_TO_TOOLS: Record<string, readonly string[]> = {
+const PLUGIN_ID_TO_TOOLS: Record<string, readonly string[]> = {
   // /start 八卡直接把能力工具名写进 selectedTools：这里做名字自映射，
   // 否则 mergeAgentTools 只认插件 id，会让卡片点了却把工具静默丢掉。
   prepare_publish_draft: ['prepare_publish_draft'],
@@ -532,7 +532,7 @@ const DOC_REVISE_NOUN_RE =
 const DOC_REVISE_VERB_RE =
   /修订|修改|改写|润色|校对|纠错|重写|改一版|帮我改|调整.*(措辞|表述|条款|语气)|优化.*(措辞|表述|语气)|revis|polish|rewrite|proofread|edit this document/i
 
-export const DOC_REVISE_TOOLS = ['web_ui_describe', 'web_ui_invoke'] as const
+const DOC_REVISE_TOOLS = ['web_ui_describe', 'web_ui_invoke'] as const
 
 export function docReviseToolsFor(content: string): string[] {
   if (!content) return []

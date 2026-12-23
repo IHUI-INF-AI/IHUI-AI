@@ -11,11 +11,11 @@ import { randomBytes } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import { dirname } from 'node:path'
 
-export interface FileLockHandle {
+interface FileLockHandle {
   release: () => Promise<void>
 }
 
-export interface FileLockOptions {
+interface FileLockOptions {
   timeoutMs?: number
   staleMs?: number
   retryMs?: number

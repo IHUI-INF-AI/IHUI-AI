@@ -21,7 +21,7 @@ import { badgeBox, badgeTextStyle, Button, cardSurface } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 
-export interface ContextLimitAxisProps {
+interface ContextLimitAxisProps {
   /** 用户显式选择的上下文档位(token);undefined = 自动跟随模型容量 */
   value?: number
   /** 当前模型的最大上下文容量(token) */

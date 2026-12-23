@@ -7,7 +7,7 @@
  * - {} 表示其他进程写入了 data.json，页面全部重读。
  * 跨进程变化由 SSE 路由每 2 秒比对 data.json 的 rev 发现，不依赖本进程内存。
  */
-export interface ArtifactEvent {
+interface ArtifactEvent {
   paths?: string[]
   version?: number
   deleted?: boolean
@@ -31,7 +31,7 @@ export function subscribeArtifactEvents(id: string, listener: Listener): () => v
   }
 }
 
-export function emitArtifactEvent(id: string, event: ArtifactEvent): void {
+function emitArtifactEvent(id: string, event: ArtifactEvent): void {
   const set = listeners.get(id)
   if (!set) return
   for (const listener of [...set]) {

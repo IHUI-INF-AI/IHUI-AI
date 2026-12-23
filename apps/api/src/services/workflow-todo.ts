@@ -22,7 +22,7 @@ import { AppError } from '../errors/AppError.js'
  *      只由 `markStaleTodos` 显式处理(避免"流程跑挂了一半导致待办被误清")。
  */
 
-export type TodoSeverity = 'blocker' | 'warn' | 'info'
+type TodoSeverity = 'blocker' | 'warn' | 'info'
 type TodoStatus = 'open' | 'resolved' | 'ignored'
 
 /** 上报一条待办(幂等) */

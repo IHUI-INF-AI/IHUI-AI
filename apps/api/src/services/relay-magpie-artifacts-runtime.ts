@@ -13,11 +13,11 @@ import { join } from 'node:path'
 import { artifactsDir } from './relay-magpie-artifacts.js'
 
 export const ARTIFACT_MAX_API_BODY = 1 << 20
-export const ARTIFACT_MAX_ASSET = 20 << 20
-export const ARTIFACT_MAX_SCRIPT_ASSET = 16 << 20
-export const ARTIFACT_MAX_SVG_ASSET = 2 << 20
-export const ARTIFACT_MAX_ASSETS = 1000
-export const ARTIFACT_MAX_ASSETS_BYTES = 1 << 30
+const ARTIFACT_MAX_ASSET = 20 << 20
+const ARTIFACT_MAX_SCRIPT_ASSET = 16 << 20
+const ARTIFACT_MAX_SVG_ASSET = 2 << 20
+const ARTIFACT_MAX_ASSETS = 1000
+const ARTIFACT_MAX_ASSETS_BYTES = 1 << 30
 
 const ASSET_TYPES = new Set([
   'image/png',
@@ -40,7 +40,7 @@ const ASSET_TYPES = new Set([
   'application/pdf',
 ])
 
-export interface ArtifactAsset {
+interface ArtifactAsset {
   id: string
   size: number
   contentType: string
@@ -131,7 +131,7 @@ export async function verifyArtifactShellToken(
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
-export function normalizeAssetType(raw: string): string {
+function normalizeAssetType(raw: string): string {
   const t = String(raw).split(';')[0]!.trim().toLowerCase()
   if (!ASSET_TYPES.has(t)) {
     throw new ArtifactRuntimeError(

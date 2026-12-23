@@ -35,7 +35,7 @@ export function pickPricingRowForCallType<T extends { billingMode?: string | nul
   return rows.find((row) => preferredModes.includes(row.billingMode ?? 'token')) ?? rows[0]
 }
 
-export interface ModelConfigPricingRow {
+interface ModelConfigPricingRow {
   id: number | string
   inputPricePer1k?: number | string | null
   outputPricePer1k?: number | string | null
@@ -133,7 +133,7 @@ export function selectModelConfigRow(
   }
 }
 
-export interface TokenBasePricingRow {
+interface TokenBasePricingRow {
   billingMode?: string | null
   inputTokenPrice?: number | string | null
   outputTokenPrice?: number | string | null

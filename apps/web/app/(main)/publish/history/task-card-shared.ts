@@ -4,7 +4,7 @@
 
 /** 发布历史任务卡的共享类型与状态样式（主卡与展开详情共用，避免重复定义）。 */
 
-export interface Target {
+interface Target {
   readonly platform: string
   readonly accountId?: number
   readonly status?: string
@@ -14,7 +14,7 @@ export interface Target {
 }
 
 /** 单平台真实执行结果(GET /tasks 列表 platforms 字段) */
-export interface PlatformResult {
+interface PlatformResult {
   readonly platform: string
   readonly success: boolean
   readonly publishedUrl?: string | null

@@ -8,7 +8,7 @@
 
 export const RESPONSES_WS_MAX_FRAME_BYTES = 2 * 1024 * 1024
 
-export interface ResponsesWsErrorEvent {
+interface ResponsesWsErrorEvent {
   type: 'error'
   status: number
   error: {
@@ -18,7 +18,7 @@ export interface ResponsesWsErrorEvent {
   }
 }
 
-export type ResponsesWsBuildResult =
+type ResponsesWsBuildResult =
   { ok: true; payload: Record<string, unknown> } | { ok: false; error: ResponsesWsErrorEvent }
 
 const FORWARD_HEADERS = new Set([

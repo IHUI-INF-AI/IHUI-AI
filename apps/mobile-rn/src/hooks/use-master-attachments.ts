@@ -20,7 +20,7 @@ import * as DocumentPicker from '../platform/document-picker'
 import { useI18n } from '../i18n'
 import { masterAttachmentText as mat } from '../components/chat/master-attachment-text'
 
-export type MasterAttachmentState = 'uploading' | 'ready' | 'error'
+type MasterAttachmentState = 'uploading' | 'ready' | 'error'
 
 export interface MasterAttachmentItem {
   id: string
@@ -33,7 +33,7 @@ export interface MasterAttachmentItem {
   retryCount: number
 }
 
-export interface UseMasterAttachmentsResult {
+interface UseMasterAttachmentsResult {
   items: MasterAttachmentItem[]
   /** 附件是否都上传完（有上传中或失败项时不允许发送，与 Web canSendReferences 同口径） */
   canSend: boolean

@@ -26,10 +26,10 @@ import {
 
 export const MAGPIE_MAILBOX_ENDPOINT = '/mcp/magpie/mailbox'
 export const MAGPIE_MAILBOX_SERVER_NAME = 'ihui-magpie-mailbox'
-export const MAGPIE_MAILBOX_SERVER_TITLE = 'IHUI AI 本机 Agent 信箱'
+const MAGPIE_MAILBOX_SERVER_TITLE = 'IHUI AI 本机 Agent 信箱'
 const SERVER_VERSION = '1.0.0'
 
-export interface MailboxCaller {
+interface MailboxCaller {
   agent?: string
   folder?: string
 }
@@ -45,7 +45,7 @@ const cursorSchema = {
 }
 const limitSchema = { type: 'integer', minimum: 1, maximum: 200, default: 50 }
 
-export const MAGPIE_MAILBOX_MCP_TOOLS: readonly StreamableMcpToolDefinition[] = [
+const MAGPIE_MAILBOX_MCP_TOOLS: readonly StreamableMcpToolDefinition[] = [
   {
     name: 'list_channels',
     title: '列出频道',

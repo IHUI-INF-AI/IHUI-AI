@@ -32,15 +32,15 @@ import {
 
 export const ARTIFACTS_MCP_ENDPOINT = '/mcp/magpie/artifacts'
 export const ARTIFACTS_MCP_SERVER_NAME = 'ihui-magpie-artifacts'
-export const ARTIFACTS_MCP_SERVER_TITLE = 'Magpie Artifacts'
-export const ARTIFACTS_MCP_SERVER_VERSION = '1.0.0'
+const ARTIFACTS_MCP_SERVER_TITLE = 'Magpie Artifacts'
+const ARTIFACTS_MCP_SERVER_VERSION = '1.0.0'
 
-export interface ArtifactsCaller {
+interface ArtifactsCaller {
   dir?: string
   agent?: string
 }
 
-export interface ArtifactsCallerHeaders {
+interface ArtifactsCallerHeaders {
   'x-magpie-mcp-client'?: string | string[]
   'x-magpie-cwd'?: string | string[]
 }
@@ -254,7 +254,7 @@ export const ARTIFACTS_MCP_TOOLS = [
   },
 ] as unknown as readonly StreamableMcpToolDefinition[]
 
-export const ARTIFACT_GUIDE_TEXT = [
+const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
