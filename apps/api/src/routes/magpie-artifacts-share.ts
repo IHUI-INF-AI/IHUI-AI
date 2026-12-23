@@ -7,9 +7,23 @@
  */
 import { promises as fs } from 'node:fs'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
-import { ArtifactError } from '../services/relay-magpie-artifacts.js'
-import { artifactContentType, openArtifactFile } from '../services/relay-magpie-artifacts.js'
-import { openArtifactAsset } from '../services/relay-magpie-artifacts-runtime.js'
+import {
+  ArtifactError,
+  artifactContentType,
+  openArtifactFile,
+  readArtifactMeta,
+} from '../services/relay-magpie-artifacts.js'
+import {
+  injectArtifactRuntime,
+  openArtifactAsset,
+} from '../services/relay-magpie-artifacts-runtime.js'
+import {
+  attachSharedRoomSocket,
+  ensureShareVisitor,
+  handleShareRuntimePost,
+  serveShareEvents,
+  sharedPageRuntimeConfig,
+} from '../services/relay-magpie-artifacts-share-live.js'
 import {
   readShareBundle,
   resolveSharedArtifact,
@@ -121,9 +135,14 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         file.filePath.endsWith('.html') ||
         file.filePath.endsWith('.htm') ||
         file.filePath === 'index.html'
-      const body = isHtml
-        ? Buffer.from(rewriteSharedHtml(bytes.toString('utf8'), share.id), 'utf8')
-        : bytes
+      let body = bytes
+      if (isHtml) {
+        let html = rewriteSharedHtml(bytes.toString('utf8'), share.id)
+        const meta = await readArtifactMeta(share.artifactId)
+        const visitorId = ensureShareVisitor(request, reply, share.id)
+        html = injectArtifactRuntime(html, await sharedPageRuntimeConfig(share, meta, visitorId))
+        body = Buffer.from(html, 'utf8')
+      }
       return reply
         .status(200)
         .header('Content-Type', artifactContentType(file.filePath))
@@ -166,6 +185,18 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
       return textReply(reply, 404, 'no such asset in this shared artifact')
     }
   })
+
+  server.post('/api/shares/:shareId/rt/_api/:call', { bodyLimit: 2 << 20 }, handleShareRuntimePost)
+  server.get('/api/shares/:shareId/rt/_api/events', serveShareEvents)
+  if (server.websocketServer) {
+    server.get(
+      '/api/shares/:shareId/rt/_api/live',
+      { websocket: true },
+      (socket: unknown, request: unknown) => {
+        void attachSharedRoomSocket(socket as never, request as never)
+      },
+    )
+  }
 
   server.get('/api/shares/:shareId/bundle', async (request, reply) => {
     const shareId = String((request.params as { shareId?: string }).shareId ?? '')

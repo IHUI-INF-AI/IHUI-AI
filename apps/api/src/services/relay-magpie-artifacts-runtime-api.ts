@@ -93,7 +93,7 @@ function loopbackRequest(request: FastifyRequest): boolean {
   return h === 'localhost' || h === '127.0.0.1' || h === '::1'
 }
 
-function apiError(reply: FastifyReply, e: unknown) {
+export function apiError(reply: FastifyReply, e: unknown) {
   let status = 500
   let code = 'unavailable'
   let message = 'artifact runtime failed'
@@ -167,7 +167,7 @@ function bodyBuffer(request: FastifyRequest): Buffer {
   return Buffer.alloc(0)
 }
 
-function parseBody(request: FastifyRequest): Record<string, unknown> {
+export function parseBody(request: FastifyRequest): Record<string, unknown> {
   const raw = bodyBuffer(request)
   if (raw.length > ARTIFACT_MAX_API_BODY) {
     throw new ArtifactRuntimeError('invalid_argument', 'a call is at most 1 MiB', 413)
@@ -188,7 +188,7 @@ function parseBody(request: FastifyRequest): Record<string, unknown> {
   }
 }
 
-function strField(v: unknown): string {
+export function strField(v: unknown): string {
   return typeof v === 'string' ? v : ''
 }
 
@@ -267,7 +267,7 @@ async function handleArtifactTelemetry(
   return reply.status(200).send(JSON.stringify({ recorded: true }))
 }
 
-function runtimeDoc(
+export function runtimeDoc(
   row: Record<string, unknown>,
   path: string,
   meta?: { version?: number; updated?: number },
