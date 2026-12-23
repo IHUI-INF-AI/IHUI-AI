@@ -2050,3 +2050,16 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-network.test.ts` 2 条：发布校验接受合法 origins/空声明并拒绝字符串、混入非字符串、空字符串；VM 运行时验证 `use("network").origins()` 返回冻结副本、改不动且重复调用一致，未声明时 resolve `null`。`relay-magpie-artifacts-mcp.test.ts` 增加 `network` 按能力查询断言。
 - **验证读数**：隔离 Vitest `relay-magpie-artifacts-network.test.ts` **2/2 通过**、`relay-magpie-artifacts-mcp.test.ts` **8/8 通过**、`relay-magpie-own-mcp.test.ts` **5/5 通过**、`relay-magpie-artifacts-runtime.test.ts` **5/5 通过**（合计 **20/20**）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：本批只提供声明与查询契约（页面 CSP 既有 `connect-src 'self' http: https:` 不变），不新增代理转发或服务端网络白名单执行；无 Web/RN 管理页改动、无真实页面截图；`comments.customAnchors`、`paste`、`room.sendToClaudeSession` 等更大缺口仍不在本批范围；不写生产库、未外发网络。
+
+### 第 350 批（2026-12-23）：Artifacts paste 能力补齐（声明白名单 + 运行时 paste.read() + 外壳剪贴板同意与读取）
+
+- **缺口与目标**：上游运行时提供 `window.claude.use("paste").read()`，让制品在查看器内由用户点击触发后读取剪贴板文本与首张图片；我方发布能力白名单、运行时与外壳此前均没有 `paste`，声明会被 `bad_capabilities` 拒绝，页面也无法读取剪贴板。本批在既有能力白名单、校验器、运行时能力表与外壳消息通道上原地扩展，不新建剪贴板服务或第二套授权存储。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`ARTIFACT_CAPABILITIES` 增加 `paste`。
+  - `apps/api/src/routes/magpie-artifacts-page.ts`：读取版本声明后，若 `capsRaw` 含自有 `paste` 键，则向外壳配置注入 `paste: true`。
+  - `apps/api/src/services/relay-magpie-artifacts-shell.ts`：`ArtifactShellConfig` 增加可选 `paste`；外壳新增 `#pg` 同意弹窗（“Let this page read your clipboard?”，Allow / Don't allow）与 `magpie.artifact.<id>.paste` 持久化（allow/deny，拒绝后 3 秒冷却）；消息入口增加 `t==="paste-read"` 调用 `pasteOp`，先校验声明与同意，再检查 `navigator.userActivation.isActive`（需查看器内点击触发），通过 `navigator.clipboard.read()` 读取 `text/plain` 与首个 `image/*`（`arrayBuffer` 转 `{bytes,type}`），失败或不支持时回落 `readText()`；无内容回 `empty`，`NotAllowedError` 映射 `not_granted`，其余回 `unavailable`，结果通过 `t:"paste-done"` 回传。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：`onWindowMessage` 增加 `paste-done` 分支；新增按请求号配对的 `paste.read()`：无父窗口或未声明时 `use("paste")` 为 `null`，调用时向父窗口发 `{source:"magpie-page",t:"paste-read",req}`，130 秒超时，解析 `{text?, image? (Blob), imageAlt?（截 250 字符）}`，错误映射为 `PasteError`；`served`/`impls` 加入 `paste`。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：Artifacts 指南首段与能力说明增加 `paste`（声明形态、点击激活要求、外壳一次同意、文本/图片读取与错误码、直接打开或未声明返回 null）。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-paste.test.ts` 3 条：发布校验接受 `{"paste":{}}` 且外壳模板含同意弹窗与消息接线；VM 运行时验证请求/回包配对、文本/图片/`imageAlt` 截断与错误映射；未声明或直接打开返回 `null`。`relay-magpie-artifacts-mcp.test.ts` 增加 `paste` 按能力查询断言。
+- **验证读数**：隔离 Vitest 相关 8 个测试文件 **41/41 通过**（paste 3、mcp 8、own-mcp 5、runtime 5、comments 9、room 7、theme 2、network 2）；外壳脚本抽取后 `node --check` 通过（57020 字符）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。同时为运行时 `applyTheme` 补 `typeof document==="undefined"` 防护，修复无 DOM 的 room 运行时夹具在加载运行时即抛 `document is not defined` 的存量问题。
+- **边界说明**：本批补齐 Artifacts 查看器内剪贴板读取契约与授权交互，无 Web/RN 管理页改动、无真实浏览器截图验收（剪贴板需真实查看器点击，单测覆盖协议/状态机/错误边界）；剪贴板内容仅从父窗口外壳读取并按请求号回传，未新增服务端存储；`comments.customAnchors`/`comments.ui`、`room.sendToClaudeSession`、`reads/embed/ui/trace/session/endpoints/server/call/desktop` 与 `permissions` 完整实现等更大缺口不在本批范围；不写生产库、未外发网络。

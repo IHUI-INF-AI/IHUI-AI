@@ -379,6 +379,7 @@ describe('artifacts MCP tools', () => {
       permissions: 'state()/request()',
       room: 'join(roomName)',
       network: 'origins()',
+      paste: 'window.claude.use("paste").read()',
       comments: 'openComposer()',
       downloads: 'save({filename',
       files: 'list({path',

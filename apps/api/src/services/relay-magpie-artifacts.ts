@@ -49,6 +49,7 @@ export const ARTIFACT_CAPABILITIES = [
   'files',
   'room',
   'network',
+  'paste',
   'permissions',
 ] as const
 
