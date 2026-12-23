@@ -8077,6 +8077,8 @@
       "defaultSummary": "Default",
       "nameLabel": "What should I call you? (leave empty for default)",
       "namePlaceholder": "e.g. Mr. Li",
+      "displayNameLabel": "Assistant display name",
+      "displayNamePlaceholder": "e.g. Xiao Zhi (leave empty for default)",
       "footnote": "Only changes how I talk; fixed persona, tools and approval rules are unaffected.",
       "reset": "Reset to default",
       "saving": "Saving…",

@@ -8077,6 +8077,8 @@
       "defaultSummary": "默认",
       "nameLabel": "怎么称呼你（留空按默认）",
       "namePlaceholder": "例如：李总",
+      "displayNameLabel": "助手显示名称",
+      "displayNamePlaceholder": "例如：小智（留空按默认）",
       "footnote": "只改说话方式；固定人格、工具面和审批纪律不受影响。",
       "reset": "恢复默认",
       "saving": "保存中…",

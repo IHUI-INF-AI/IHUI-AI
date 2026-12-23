@@ -8077,6 +8077,8 @@
       "defaultSummary": "기본",
       "nameLabel": "어떻게 불러드릴까요? (비우면 기본)",
       "namePlaceholder": "예: 이 사장님",
+      "displayNameLabel": "어시스턴트 표시 이름",
+      "displayNamePlaceholder": "예: 샤오즈 (비우면 기본)",
       "footnote": "말투만 바뀝니다. 고정 페르소나, 도구, 승인 규칙은 영향받지 않습니다.",
       "reset": "기본으로 복원",
       "saving": "저장 중…",
