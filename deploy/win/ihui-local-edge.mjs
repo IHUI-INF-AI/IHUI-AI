@@ -14,6 +14,7 @@ import http from 'node:http'
 import http2 from 'node:http2'
 import https from 'node:https'
 import os from 'node:os'
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
@@ -7634,59 +7635,171 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   await Promise.all(publicWorkers)
   if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
 
-  const dynamicWorker = async (cursorRef) => {
-    while (cursorRef.i < dynamicItems.length) {
-      if (isCancelled()) return
-      await waitForVisitorIdle()
-      if (isCancelled()) return
-      const [descriptor, staged] = dynamicItems[cursorRef.i++]
-      const route = String(staged && staged.url || '')
-      if (!route.startsWith('/')) continue
-      try {
-        const bucket = APP_SHELL_PREWARM_BUCKETS.find((b) =>
-          dynamicStagedDescriptor(HOST, route, b.lang, b.cookie || '') === descriptor)
-        if (!bucket) continue
-        const syntheticReq = {
-          method: 'GET',
-          url: route,
-          headers: {
-            host: HOST,
-            accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'accept-language': bucket.lang,
-            'x-ihui-edge-prewarm': '1',
-            ...(bucket.cookie ? { cookie: bucket.cookie } : {}),
-          },
+  const dynamicTasks = []
+  for (const [descriptor, staged] of dynamicItems) {
+    const route = String(staged && staged.url || '')
+    if (!route.startsWith('/')) continue
+    const bucket = APP_SHELL_PREWARM_BUCKETS.find((b) =>
+      dynamicStagedDescriptor(HOST, route, b.lang, b.cookie || '') === descriptor)
+    if (!bucket) continue
+    dynamicTasks.push({ descriptor, staged, route, lang: bucket.lang, cookie: bucket.cookie || '' })
+  }
+  const defaultDynamicWorkers = Math.max(2, Math.min(12, (typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length) - 4))
+  const dynamicWorkerRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_WORKERS || 0)
+  const dynamicWorkerCount = dynamicWorkerRaw > 0 ? Math.floor(dynamicWorkerRaw) : defaultDynamicWorkers
+  let dynamicPoolHandled = false
+  if (dynamicTasks.length > 0 && dynamicWorkerCount > 0) {
+    try {
+      // 动态外壳多语言/币种桶是单线程 CPU 密集整页变换；用多个工作线程并行利用多核，
+      // 把全量预水合从单核串行压进切流等待窗，主线程继续优先服务线上访客。
+      const poolSize = Math.min(dynamicWorkerCount, dynamicTasks.length)
+      await new Promise((resolve, reject) => {
+        const workers = []
+        const pending = new Map()
+        let next = 0
+        let completed = 0
+        let settled = false
+        const cleanup = () => {
+          for (const w of workers) {
+            try { w.postMessage({ type: 'shutdown' }) } catch {}
+            try { w.terminate().catch(() => {}) } catch {}
+          }
         }
-        const raw = await brotliDecompressAsync(staged.body)
-        if (isCancelled()) return
-        const routePath = route.split('?')[0]
-        const bundleKey = resolveBundleRouteKey(routePath, manifestOverride.jsBundleManifest) || routePath
-        const outHeaders = applyAltSvc({ ...(staged.headers || {}) })
-        const built = await transformDynamicHtmlResponse(
-          syntheticReq,
-          bundleKey,
-          Number(staged.status) || 200,
-          outHeaders,
-          raw,
-          { lowPriority: true, manifestOverride },
-        )
-        if (isCancelled()) return
-        if (!built || built.status !== 200 || !built.compressible) continue
-        const entry = finalizeDynamicHtmlCacheEntry(built.status, built.outHeaders, built.body, built.compressible, built.rewrote)
-        if (!entry) continue
-        preparedDynamic.set(descriptor, entry)
-        report()
-      } catch (err) {
-        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-          console.log(`${new Date().toISOString()} staged prehydrate dynamic failed ${route}: ${err && err.message}`)
+        const finish = () => {
+          if (settled) return
+          settled = true
+          cleanup()
+          resolve()
         }
-      }
-      await new Promise((r) => setImmediate(r))
+        const fail = (err) => {
+          if (settled) return
+          settled = true
+          cleanup()
+          reject(err)
+        }
+        const feed = (w) => {
+          if (settled) return
+          if (isCancelled()) { finish(); return }
+          if (next >= dynamicTasks.length) return
+          const task = dynamicTasks[next]
+          const id = next++
+          pending.set(id, task)
+          try {
+            const bodyCopy = new Uint8Array(task.staged.body)
+            w.postMessage({
+              type: 'task', id, route: task.route, lang: task.lang, cookie: task.cookie,
+              status: task.staged.status || 200, headers: task.staged.headers || {}, body: bodyCopy,
+            }, [bodyCopy.buffer])
+          } catch (err) {
+            pending.delete(id)
+            fail(err)
+          }
+        }
+        for (let i = 0; i < poolSize; i += 1) {
+          let w
+          try {
+            w = new Worker(new URL(import.meta.url), {
+              workerData: { ihuiPrehydrateWorker: true, targetColor, sha, host: HOST },
+            })
+          } catch (err) { fail(err); return }
+          workers.push(w)
+          w.on('message', (msg) => {
+            if (settled) return
+            if (!msg) return
+            if (msg.type === 'ready') { feed(w); return }
+            if (msg.type !== 'result') return
+            const task = pending.get(msg.id)
+            pending.delete(msg.id)
+            completed += 1
+            if (task) {
+              if (msg.error) {
+                if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+                  console.log(`${new Date().toISOString()} staged prehydrate dynamic failed ${task.route}: ${msg.error}`)
+                }
+              } else if (!msg.skip && msg.body) {
+                try {
+                  const body = Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength)
+                  const entry = finalizeDynamicHtmlCacheEntry(msg.status, msg.headers, body, msg.compressible, msg.rewrote)
+                  if (entry) {
+                    preparedDynamic.set(task.descriptor, entry)
+                    report()
+                  }
+                } catch (err) {
+                  if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+                    console.log(`${new Date().toISOString()} staged prehydrate dynamic finalize failed ${task.route}: ${err && err.message}`)
+                  }
+                }
+              }
+            }
+            if (isCancelled() || completed >= dynamicTasks.length) finish()
+            else feed(w)
+          })
+          w.on('error', (err) => fail(err))
+          w.on('exit', (code) => {
+            if (!settled && code !== 0) fail(new Error(`prehydrate worker exited ${code}`))
+          })
+        }
+      })
+      dynamicPoolHandled = true
+    } catch (err) {
+      console.log(`${new Date().toISOString()} staged prehydrate worker pool failed, fallback sequential: ${err && err.message}`)
     }
   }
-  const dynamicCursor = { i: 0 }
-  const dynamicWorkers = Array.from({ length: Math.min(2, Math.max(1, dynamicItems.length)) }, () => dynamicWorker(dynamicCursor))
-  await Promise.all(dynamicWorkers)
+  if (!dynamicPoolHandled) {
+    const dynamicWorker = async (cursorRef) => {
+      while (cursorRef.i < dynamicItems.length) {
+        if (isCancelled()) return
+        await waitForVisitorIdle()
+        if (isCancelled()) return
+        const [descriptor, staged] = dynamicItems[cursorRef.i++]
+        const route = String(staged && staged.url || '')
+        if (!route.startsWith('/')) continue
+        try {
+          const bucket = APP_SHELL_PREWARM_BUCKETS.find((b) =>
+            dynamicStagedDescriptor(HOST, route, b.lang, b.cookie || '') === descriptor)
+          if (!bucket) continue
+          const syntheticReq = {
+            method: 'GET',
+            url: route,
+            headers: {
+              host: HOST,
+              accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+              'accept-language': bucket.lang,
+              'x-ihui-edge-prewarm': '1',
+              ...(bucket.cookie ? { cookie: bucket.cookie } : {}),
+            },
+          }
+          const raw = await brotliDecompressAsync(staged.body)
+          if (isCancelled()) return
+          const routePath = route.split('?')[0]
+          const bundleKey = resolveBundleRouteKey(routePath, manifestOverride.jsBundleManifest) || routePath
+          const outHeaders = applyAltSvc({ ...(staged.headers || {}) })
+          const built = await transformDynamicHtmlResponse(
+            syntheticReq,
+            bundleKey,
+            Number(staged.status) || 200,
+            outHeaders,
+            raw,
+            { lowPriority: true, manifestOverride },
+          )
+          if (isCancelled()) return
+          if (!built || built.status !== 200 || !built.compressible) continue
+          const entry = finalizeDynamicHtmlCacheEntry(built.status, built.outHeaders, built.body, built.compressible, built.rewrote)
+          if (!entry) continue
+          preparedDynamic.set(descriptor, entry)
+          report()
+        } catch (err) {
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+            console.log(`${new Date().toISOString()} staged prehydrate dynamic failed ${route}: ${err && err.message}`)
+          }
+        }
+        await new Promise((r) => setImmediate(r))
+      }
+    }
+    const dynamicCursor = { i: 0 }
+    const dynamicWorkers = Array.from({ length: Math.min(2, Math.max(1, dynamicItems.length)) }, () => dynamicWorker(dynamicCursor))
+    await Promise.all(dynamicWorkers)
+  }
   if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
   bucket.preparedPublic = preparedPublic
   bucket.preparedDynamic = preparedDynamic
@@ -8473,6 +8586,73 @@ function createInternalServer() {
   return server
 }
 
+async function runPrehydrateWorker() {
+  const job = workerData || {}
+  const manifestOverride = loadStagedPrepManifestOverride(job.targetColor, job.sha)
+  if (!manifestOverride) throw new Error(`prebuild manifests missing for ${job.targetColor}:${String(job.sha || '').slice(0, 10)}`)
+  publicFontManifest = loadPublicFontManifest()
+  try {
+    loadPublicI18nKeys()
+    loadPublicKeyMasks()
+    for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) loadPublicShellExtras(locale)
+  } catch {}
+  parentPort.on('message', async (msg) => {
+    if (!msg || msg.type === 'shutdown') {
+      try { parentPort.close() } catch {}
+      return
+    }
+    if (msg.type !== 'task') return
+    try {
+      const raw = await brotliDecompressAsync(Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength))
+      const syntheticReq = {
+        method: 'GET',
+        url: msg.route,
+        headers: {
+          host: job.host || HOST,
+          accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'accept-language': msg.lang || 'zh-CN',
+          'x-ihui-edge-prewarm': '1',
+          ...(msg.cookie ? { cookie: msg.cookie } : {}),
+        },
+      }
+      const routePath = String(msg.route).split('?')[0]
+      const bundleKey = resolveBundleRouteKey(routePath, manifestOverride.jsBundleManifest) || routePath
+      const outHeaders = applyAltSvc({ ...(msg.headers || {}) })
+      const built = await transformDynamicHtmlResponse(
+        syntheticReq,
+        bundleKey,
+        Number(msg.status) || 200,
+        outHeaders,
+        raw,
+        { lowPriority: true, manifestOverride },
+      )
+      if (!built || built.status !== 200 || !built.compressible || !Buffer.isBuffer(built.body)) {
+        parentPort.postMessage({ type: 'result', id: msg.id, skip: true })
+        return
+      }
+      const bodyOut = new Uint8Array(built.body)
+      parentPort.postMessage({
+        type: 'result',
+        id: msg.id,
+        status: built.status,
+        headers: built.outHeaders,
+        compressible: built.compressible,
+        rewrote: built.rewrote,
+        body: bodyOut,
+      }, [bodyOut.buffer])
+    } catch (err) {
+      parentPort.postMessage({ type: 'result', id: msg.id, error: String(err && err.message || err) })
+    }
+  })
+  parentPort.postMessage({ type: 'ready' })
+}
+
+if (!isMainThread && workerData && workerData.ihuiPrehydrateWorker) {
+  runPrehydrateWorker().catch((err) => {
+    console.error(`${new Date().toISOString()} prehydrate worker fatal: ${err && err.stack || err}`)
+    process.exit(1)
+  })
+} else {
 jsBundleManifest = loadJsBundleManifest()
 if (jsBundleManifest) console.log(`IHUI edge js bundles loaded: core=${jsBundleManifest.core} files=${jsBundleCache.size}`)
 cssBundleManifest = loadCssBundleManifest()
@@ -8548,4 +8728,5 @@ if (LOGIN_CACHE_TTL_MS > 0) {
 // 重建落盘/蓝绿切流后 0.5 秒内完成进程内热切换与重新预热，无需重启服务（实测热加载等待减少约 1.5 秒）。
 setInterval(() => { try { syncActiveWebBuild(true) } catch {} }, 500).unref?.()
 setInterval(() => { try { prewarmInactiveWebTarget() } catch {} }, INACTIVE_TARGET_WARM_INTERVAL_MS).unref?.()
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
