@@ -26,6 +26,7 @@ import {
   isLoggedInOfficialPage,
 } from '../services/official-channel/portal-reader.js'
 import {
+  bestMedicalTokenCookie,
   loadLatestOfficialSessionPayload,
   saveOfficialSessionFromTarget,
   shouldRejectStaleBrowserSave,
@@ -101,12 +102,8 @@ async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionAutosave
               session.evaluate<number>('performance.timeOrigin', 3000).catch(() => 0),
               session.getAllCookies().catch(() => []),
             ])
-            const incoming =
-              browserCookies.find((cookie) => cookie.name === 'service-mall-refreshtoken')?.value ??
-              ''
-            const vault =
-              latest.cookies.find((cookie) => cookie.name === 'service-mall-refreshtoken')?.value ??
-              ''
+            const incoming = bestMedicalTokenCookie(browserCookies, 'refresh')?.value ?? ''
+            const vault = bestMedicalTokenCookie(latest.cookies, 'refresh')?.value ?? ''
             if (
               shouldRejectStaleBrowserSave({
                 pageTimeOriginMs: Number(pageOrigin) || 0,

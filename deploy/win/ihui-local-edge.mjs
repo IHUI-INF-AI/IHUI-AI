@@ -17,7 +17,7 @@ import os from 'node:os'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
-import { readFileSync, statSync, promises as fsp } from 'node:fs'
+import { readFileSync, statSync, writeFileSync, promises as fsp } from 'node:fs'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -6600,7 +6600,14 @@ const INACTIVE_TARGET_APP_SHELL_CORE_ROUTES = [
   '/orders', '/subscriptions', '/notifications', '/favorites', '/memory', '/developer/relay', '/developer/relay/keys',
   '/community/asks/edit', '/knowledge-base/edit', '/news/free-tokens', '/news/weekly',
 ]
-const INACTIVE_APP_SHELL_STAGE_SET = new Set(INACTIVE_TARGET_APP_SHELL_CORE_ROUTES)
+const INACTIVE_APP_SHELL_STAGE_SET = new Set([...INACTIVE_TARGET_APP_SHELL_CORE_ROUTES, ...APP_SHELL_PREWARM_ROUTES])
+// 切流前置闸等待备色预热完成的进度文件：切流前把 492 条路由都在备色渲染/暂存完，
+// 切流后所有公开页与应用外壳都从暂存水合，不再出现首批访客吃新进程冷 SSR 的秒级窗口。
+const INACTIVE_PREWARM_STATE_FILE = process.env.IHUI_LOCAL_EDGE_INACTIVE_PREWARM_STATE ||
+  resolve(ACTIVE_WEB_BG_FILE, '..', 'edge-inactive-prewarm.json')
+function writeInactivePrewarmState(state) {
+  try { writeFileSync(INACTIVE_PREWARM_STATE_FILE, JSON.stringify(state)) } catch {}
+}
 let inactiveTargetWarmPromise = null
 let inactiveTargetWarmLastCheckAt = 0
 let inactiveTargetWarmSeenKey = ''
@@ -6784,6 +6791,18 @@ function prewarmInactiveWebTarget() {
   const startActive = active
   const routes = inactiveTargetWarmRoutes()
   const startedAt = Date.now()
+  const prewarmState = {
+    color: targetColor,
+    sha,
+    total: routes.length,
+    ok: 0,
+    fail: 0,
+    completed: false,
+    stopped: false,
+    startedAt,
+    updatedAt: startedAt,
+  }
+  writeInactivePrewarmState(prewarmState)
   stagedBucketForBuild(sha)
   const promise = (async () => {
     let cursor = 0
@@ -6804,6 +6823,12 @@ function prewarmInactiveWebTarget() {
         if (activeWebColor !== startActive) break
         if (result.ok) {
           ok += 1
+          if (ok % 16 === 0) {
+            prewarmState.ok = ok
+            prewarmState.fail = fail
+            prewarmState.updatedAt = Date.now()
+            writeInactivePrewarmState(prewarmState)
+          }
           if (stagePlan && result.raw) {
             try {
               if (stagePlan.kind === 'dynamic') {
@@ -6823,8 +6848,22 @@ function prewarmInactiveWebTarget() {
     const stagedCount = bucket ? bucket.entries.size + bucket.dynamicEntries.size : 0
     const adoptedCount = adoptedStagedHtml && adoptedStagedHtml.revision === sha
       ? adoptedStagedHtml.entries.size + adoptedStagedHtml.dynamicEntries.size : 0
-    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} staged=${stagedCount} adopted=${adoptedCount} stopped=${activeWebColor !== startActive} ${Date.now() - startedAt}ms`)
-  })().catch(() => {}).finally(() => {
+    const stopped = activeWebColor !== startActive
+    prewarmState.ok = ok
+    prewarmState.fail = fail
+    prewarmState.stopped = stopped
+    prewarmState.completed = !stopped
+    prewarmState.staged = stagedCount + adoptedCount
+    prewarmState.finishedAt = Date.now()
+    prewarmState.updatedAt = prewarmState.finishedAt
+    writeInactivePrewarmState(prewarmState)
+    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} staged=${stagedCount} adopted=${adoptedCount} stopped=${stopped} ${Date.now() - startedAt}ms`)
+  })().catch(() => {
+    prewarmState.completed = false
+    prewarmState.stopped = true
+    prewarmState.updatedAt = Date.now()
+    writeInactivePrewarmState(prewarmState)
+  }).finally(() => {
     if (inactiveTargetWarmPromise === promise) inactiveTargetWarmPromise = null
   })
   inactiveTargetWarmPromise = promise
@@ -6839,6 +6878,131 @@ function warmAll() {
   prewarmNotFoundRoute().catch(() => {})
   core.finally(() => { startHeavyWarmIfIdle() })
   return core
+}
+
+// 桌面安装包下载分流入口：上游每次都要读 live feed 并做 Gitee 字节等值探测（实测 250~1200ms）。
+// 本机边缘按「路径+查询+国家头+主机」在内存里缓存 302，既保留上游按地域分流语义，也不把不同国家混用。
+const DESKTOP_LEG_REDIRECT_PATH = '/dl/desktop'
+const DESKTOP_LEG_REDIRECT_TTL_MS = Math.max(1000, Number(process.env.IHUI_LOCAL_EDGE_DESKTOP_REDIRECT_MS || 300000) || 300000)
+const DESKTOP_LEG_REDIRECT_MAX_ENTRIES = 96
+const desktopLegRedirectCache = new Map()
+const desktopLegRedirectInflight = new Map()
+const DESKTOP_COUNTRY_HEADERS = ['cf-ipcountry', 'x-forwarded-ip-country', 'x-ip-country', 'x-edge-country', 'ip-country']
+
+function desktopLegRedirectCacheKey(req) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return ''
+  const rawUrl = String(req.url || '')
+  const qIdx = rawUrl.indexOf('?')
+  const pathname = qIdx >= 0 ? rawUrl.slice(0, qIdx) : rawUrl
+  if (pathname !== DESKTOP_LEG_REDIRECT_PATH && pathname !== `${DESKTOP_LEG_REDIRECT_PATH}/`) return ''
+  const geo = DESKTOP_COUNTRY_HEADERS
+    .map((name) => String(req.headers[name] || '').trim().toUpperCase())
+    .join('|')
+  return `${pathname}${qIdx >= 0 ? rawUrl.slice(qIdx) : ''}|${geo}|${requestHost(req)}|${req.headers['x-forwarded-proto'] || 'https'}`
+}
+
+function sendDesktopLegRedirect(res, entry, cacheState) {
+  const headers = applyAltSvc({
+    location: entry.location,
+    'cache-control': 'private, no-store',
+    'x-ihui-edge-cache': cacheState,
+    'content-length': '0',
+  })
+  if (entry.leg) headers['x-desktop-leg'] = entry.leg
+  res.writeHead(entry.status, headers)
+  res.end()
+}
+
+function fetchDesktopLegRedirectEntry(req, cacheKey) {
+  const reqPath = req.url
+  const method = req.method
+  const headers = upstreamHeaders(req)
+  const candidates = [...webColorCandidates(), UPSTREAM_PORT]
+  const tryPort = (idx) => new Promise((resolve) => {
+    const upstream = http.request(
+      {
+        host: UPSTREAM_HOST,
+        port: candidates[idx],
+        method,
+        path: reqPath,
+        headers,
+        timeout: WEB_DIRECT_TIMEOUT_MS || 8000,
+      },
+      (up) => {
+        const status = up.statusCode || 502
+        const location = String(up.headers.location || '')
+        if (status >= 300 && status < 400 && location) {
+          const entry = {
+            status,
+            location,
+            leg: String(up.headers['x-desktop-leg'] || ''),
+            expiresAt: Date.now() + DESKTOP_LEG_REDIRECT_TTL_MS,
+          }
+          up.resume()
+          resolve(entry)
+          return
+        }
+        up.resume()
+        if (retryableWebStatus(status) && idx < candidates.length - 1) {
+          resolve(tryPort(idx + 1))
+          return
+        }
+        resolve(null)
+      },
+    )
+    upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
+    upstream.on('error', () => {
+      if (idx < candidates.length - 1) resolve(tryPort(idx + 1))
+      else resolve(null)
+    })
+    upstream.end()
+  })
+  return tryPort(0)
+}
+
+function serveDesktopLegRedirect(req, res, started, cacheKey) {
+  const now = Date.now()
+  const hit = desktopLegRedirectCache.get(cacheKey)
+  if (hit && hit.expiresAt > now) {
+    sendDesktopLegRedirect(res, hit, 'REDIRECT-HIT')
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+      console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${hit.status} ${Date.now() - started}ms redirect-hit`)
+    }
+    return
+  }
+  if (hit) desktopLegRedirectCache.delete(cacheKey)
+  let pending = desktopLegRedirectInflight.get(cacheKey)
+  const joined = Boolean(pending)
+  if (!pending) {
+    pending = fetchDesktopLegRedirectEntry(req, cacheKey)
+      .then((entry) => {
+        if (entry) {
+          desktopLegRedirectCache.set(cacheKey, entry)
+          while (desktopLegRedirectCache.size > DESKTOP_LEG_REDIRECT_MAX_ENTRIES) {
+            const oldest = desktopLegRedirectCache.keys().next().value
+            if (oldest === undefined) break
+            desktopLegRedirectCache.delete(oldest)
+          }
+        }
+        return entry
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (desktopLegRedirectInflight.get(cacheKey) === pending) desktopLegRedirectInflight.delete(cacheKey)
+      })
+    desktopLegRedirectInflight.set(cacheKey, pending)
+  }
+  pending.then((entry) => {
+    if (res.headersSent || res.writableEnded || res.destroyed) return
+    if (!entry) {
+      proxyToUpstreamCandidates(req, res, started, webUpstreamCandidates())
+      return
+    }
+    sendDesktopLegRedirect(res, entry, joined ? 'REDIRECT-HIT' : 'REDIRECT-MISS')
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+      console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${entry.status} ${Date.now() - started}ms redirect-miss`)
+    }
+  })
 }
 
 function handle(req, res) {
@@ -6872,6 +7036,11 @@ function handle(req, res) {
         return
       }
     }
+  }
+  const desktopLegKey = desktopLegRedirectCacheKey(req)
+  if (desktopLegKey) {
+    serveDesktopLegRedirect(req, res, started, desktopLegKey)
+    return
   }
   if (isDirectDownloadPath(req.url)) {
     serveEdgeApkDownload(req, res, {

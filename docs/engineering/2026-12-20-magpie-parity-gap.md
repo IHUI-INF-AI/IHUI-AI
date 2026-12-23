@@ -1906,3 +1906,13 @@
   - 新增 `apps/api/tests/relay-magpie-memory-semantic.test.ts`：4 条用例覆盖环回地址白名单、未配置/外网配置禁用与 OpenAI 响应按 index 对齐、语义重排且 scope 过滤仍生效、嵌入抛错与畸形向量时回落原词频分。
 - **验证读数**：隔离 Vitest `relay-magpie-memory-semantic.test.ts` **4/4 通过**；隔离 TypeScript 目标文件 **0 诊断**（`[api] TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本批为后端检索能力，无 Web/RN 页面改动、无页面截图；不新建向量库、不改记忆文件结构，仅复用现有嵌入抽象与词频检索；默认未配置环回嵌入地址时行为与改动前一致，零付费不外发网络；不写生产库。
+
+### 第 338 批（2026-12-23）：供应商自带搜索开关独立动作 + 剩余台账校准
+
+- **缺口与目标**：网关管理 API 只有保存供应商时能顺带写 `search` 字段，缺少单独的开关动作，调用方想切换 `search=yes` 必须回传整份供应商配置；同时第 326 批剩余的「房间跨进程广播」「Agent 版本检测」等项经复核已在主线落地，属于台账陈旧。本批补齐独立搜索开关动作，并把已落地项从剩余清单中剔除，避免后续重复开发。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-admin-providers.ts`：新增导出 `resolveProviderSearchSetting(body, current)`（显式 `search` 优先，其次 `enabled`，都没传则取反当前值）；`setProviderSetting` 动作联合类型与分支新增 `search`，写回既有 `magpieAdmin.search` 字段；`handleMagpieProviderAction` 的 `route/affinity/sink/usefirst` 分发组加入 `search`，复用既有 `POST /v1/magpie/admin/provider/:action` 路由，不新增端点、不改存储。
+  - 新增 `apps/api/tests/relay-magpie-provider-search-toggle.test.ts`：覆盖显式 `search`、`enabled` 回退与无参取反三种输入。
+  - 台账校准（现读主线代码）：① 房间跨进程/跨机广播已在 `relay-magpie-artifacts-room.ts` 以 `busFile` + `<制品目录>/room-bus.jsonl` 落地并接共享 Hub，不再列为缺口；② Coding Agent 版本检测与在线更新已由 `apps/api/src/routes/admin/relay-agent-config.ts` 的 `cli/list`、`cli/running`、`cli/:id/update` 与 Web `agent-cli-update-panel.tsx` 承载，不再列为缺口；③ 第 326 批剩余的 mailbox SSE 心跳、`gateway_key_mcp_only`、路由组 alpha search 回退、memory 向量语义与 stdio 桥均已由第 330–337 批完成，移出剩余清单。
+- **验证读数**：隔离 Vitest `relay-magpie-provider-search-toggle.test.ts` **1/1 通过**；隔离 TypeScript 目标文件 **0 诊断**（`[api] TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：本批为网关管理动作，无 Web/RN 页面改动、无页面截图；前端面板开关仍属后续批次；`/mcp/<name>` 远程代理路由本仓不存在，不新建代理；不写生产库、不外发网络。
