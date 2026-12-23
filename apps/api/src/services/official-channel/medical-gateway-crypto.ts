@@ -270,16 +270,32 @@ export function buildMedicalGatewayBody(
 export function buildMedicalRefreshBody(
   refreshToken: string,
   nowMs = Date.now(),
+  options: { wrapInData?: boolean } = {},
 ): { body: string; timestamp: number; signString: string } {
-  return buildMedicalGatewayBody({ refreshToken }, nowMs, { wrapInData: false })
+  return buildMedicalGatewayBody({ refreshToken }, nowMs, {
+    wrapInData: options.wrapInData === true,
+  })
 }
 
-/** 官方响应若为 SM4 信封，把 data 解出来后替换回原响应供统一提取票据 */
+/** 官方响应若为 SM4 信封，把 data 解出来后替换回原响应供统一提取票据（支持多层嵌套信封） */
 export function unwrapMedicalRefreshResponse(body: unknown): unknown {
-  const record = asRecord(body)
-  if (!record) return body
-  const encrypted = asRecord(record.data)
-  if (!encrypted || typeof encrypted.encData !== 'string' || !encrypted.encData) return body
-  const decrypted = decryptMedicalEncryptedPayload(encrypted.encData)
-  return { ...record, data: decrypted }
+  let current = body
+  for (let depth = 0; depth < 4; depth += 1) {
+    const record = asRecord(current)
+    if (!record) return current
+    const nested = asRecord(record.data)
+    const encrypted =
+      nested && typeof nested.encData === 'string' && nested.encData
+        ? nested
+        : typeof record.encData === 'string' && record.encData
+          ? record
+          : null
+    if (!encrypted) return current
+    const decrypted = decryptMedicalEncryptedPayload(encrypted.encData as string)
+    const decryptedRecord = asRecord(decrypted)
+    current = decryptedRecord
+      ? { ...record, ...decryptedRecord, data: decryptedRecord }
+      : { ...record, data: decrypted }
+  }
+  return current
 }

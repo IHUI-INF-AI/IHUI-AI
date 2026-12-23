@@ -2422,8 +2422,9 @@ let loginCacheEpoch = 0
 // 预热世代号：每次切构建/清 HTML 缓存都递增；旧世代的后台预热工人处理完手头这一发就立即退出，
 // 绝不和新世代并发抢同一个 Next 单进程 SSR（否则叠两三轮会把每条路由拖到数秒）。
 let prewarmEpoch = 0
-// 最近一次真实访客请求时间（内网预热端口的自发请求不算）：预热工人看到访客刚来过就暂停，
-// 避免把十几发 SSR 排在前面让用户的冷首访等出秒级；空闲后自动续跑。
+// 最近一次真实访客「冷页面回源」时间（仅缓存未命中时记录；命中页、静态资源与健康探针不算）：
+// 预热工人看到访客正在等冷回源就让出并发，避免把十几发 SSR 排在前面把首访拖成秒级；
+// 平时全速预热，不再被健康探针/正常浏览的命中请求长期压成单路。
 let lastUserRequestAt = 0
 // 最近一次活跃色切换时间：换槽后旧色标记的 mtime 必然早于它，避免把刚下线的旧构建当新目标再预热 50 秒。
 let lastActiveWebColorChangeAt = 0
@@ -4596,6 +4597,7 @@ function serveLogin(req, res, key, started) {
   }
   // 冷桶（如首次访问的外语/外币）回源可能要等数秒：直接按请求路由/语言发本路由精确的 JS/CSS/字体 103，
   // 不再借用同路由其他 locale 的缓存头（它们的字体子集与 flight 哈希不同，预载错误资源会白下并发且漏掉正确资源）。
+  lastUserRequestAt = Date.now()
   const earlyBundleKey = earlyHintsBundleKeyForCacheKey(key)
   if (earlyBundleKey) sendBundleEarlyHints(req, res, earlyBundleKey)
   refreshLogin(key, isHomeCacheKey(key) || isLoginCacheKey(key) || isPublicPageCacheKey(key) ? fetchHeadersForKey(req, key) : loginFetchHeaders(req))
@@ -6476,7 +6478,6 @@ function warmAll() {
 
 function handle(req, res) {
   const started = Date.now()
-  if (!req.headers['x-ihui-edge-prewarm'] && req.socket && req.socket.localPort !== INTERNAL_HTTP_PORT) lastUserRequestAt = started
   // R36：每个请求入口都做节流构建探测（含绕过缓存的查询串页面与分片请求），
   // 绝不把旧构建 manifest 的 core chunk 桩发给新构建页面。
   syncActiveWebBuild()

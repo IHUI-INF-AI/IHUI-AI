@@ -1,26 +1,30 @@
 /**
  * Magpie Artifacts 页面房间（2026-12-23 第 307 批，对标 internal/gateway/artifacts_room.go）。
  *
- * 同源页面标签页之间的实时房间：大厅 `""` 与命名房间；只做内存广播，不落盘。
+ * 同源页面标签页之间的实时房间：大厅 `""` 与命名房间；内存广播 + 可选跨进程文件事件总线
+ * （同机多进程共用 `<制品目录>/room-bus.jsonl`，多机共享同一制品目录/挂载盘时同样生效）。
  * 协议：客户端发 {t: join|leave|emit|presence, room, ref, topic, data, patch}；
  * 服务端发 hi / joined / peer / gone / msg / error。同一页的标签页都视为主人（isMe=true），
  * 用 sameTab 区分当前连接；每页最多 16 个房间、每房间 200 个连接；数据与在线状态 ≤4096 字节且 ≤8 层；
  * 单条消息 ≤64KiB；emit 限速约每秒 40 条、突发 80 条；连接断开自动退出所有房间并广播 gone。
  */
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { openRuntime } from './relay-magpie-artifacts-runtime-api.js'
 import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
+import { artifactsDir } from './relay-magpie-artifacts.js'
 
 export const ROOM_MAX_ROOMS = 16
-const ROOM_MAX_PEERS = 200
-const ROOM_MAX_DATA_BYTES = 4096
-const ROOM_MAX_DEPTH = 8
-const ROOM_MAX_MESSAGE_BYTES = 64 * 1024
-const ROOM_RATE_PER_SEC = 40
-const ROOM_RATE_BURST = 80
-const ROOM_NAME_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/
-const ROOM_TOPIC_RE = /^[a-z][a-z0-9_.-]{0,47}$/
+export const ROOM_MAX_PEERS = 200
+export const ROOM_MAX_DATA_BYTES = 4096
+export const ROOM_MAX_DEPTH = 8
+export const ROOM_MAX_MESSAGE_BYTES = 64 * 1024
+export const ROOM_RATE_PER_SEC = 40
+export const ROOM_RATE_BURST = 80
+export const ROOM_NAME_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/
+export const ROOM_TOPIC_RE = /^[a-z][a-z0-9_.-]{0,47}$/
 
-interface ArtifactRoomPeer {
+export interface ArtifactRoomPeer {
   peer: string
   by: string | null
   kind: 'viewer'
@@ -30,13 +34,14 @@ interface ArtifactRoomPeer {
   guest: boolean
 }
 
-interface ArtifactRoomSender {
+export interface ArtifactRoomSender {
   send: (payload: Record<string, unknown>) => void
 }
 
-interface ArtifactRoomConnection {
+export interface ArtifactRoomConnection {
   id: string
   by: string | null
+  artifact: string
   rooms: Set<string>
   tokens: number
   lastRefill: number
@@ -46,7 +51,34 @@ interface ArtifactRoomConnection {
 }
 
 interface RoomEntry {
+  artifact: string
+  name: string
   peers: Map<string, ArtifactRoomConnection>
+}
+
+interface RoomBusEvent {
+  o: string
+  k: 'peer' | 'msg' | 'presence' | 'gone'
+  a: string
+  r: string
+  peer?: ArtifactRoomPeer
+  peerId?: string
+  topic?: string
+  data?: unknown
+  from?: Record<string, unknown>
+}
+
+export interface ArtifactRoomHubOptions {
+  /** 跨进程事件总线文件；null/缺省表示只用进程内广播（单元测试直接 new 不落盘）。 */
+  busFile?: string | null
+  pollMs?: number
+  origin?: string
+}
+
+const BUS_MAX_BYTES = 2 * 1024 * 1024
+
+function roomKey(artifact: string, name: string): string {
+  return artifact + '\u0000' + name
 }
 
 function jsonBytes(v: unknown): number {
@@ -83,15 +115,135 @@ function presenceClone(v: Record<string, unknown>): Record<string, unknown> {
 
 export class ArtifactRoomHub {
   private rooms = new Map<string, RoomEntry>()
+  private remote = new Map<string, Map<string, ArtifactRoomPeer>>()
+  private busFile: string | null
+  private busOrigin: string
+  private busOffset = 0
+  private busTimer: ReturnType<typeof setInterval> | null = null
+  private busDirReady = false
+
+  constructor(opts: ArtifactRoomHubOptions = {}) {
+    this.busFile = opts.busFile ?? null
+    this.busOrigin = opts.origin ?? `p-${process.pid}-${Math.random().toString(36).slice(2, 10)}`
+    if (this.busFile) {
+      try {
+        this.busOffset = existsSync(this.busFile) ? statSync(this.busFile).size : 0
+      } catch {
+        this.busOffset = 0
+      }
+      const pollMs = Math.max(5, Math.floor(opts.pollMs ?? 100))
+      this.busTimer = setInterval(() => this.pollBus(), pollMs)
+      this.busTimer.unref?.()
+    }
+  }
+
+  close(): void {
+    if (this.busTimer) clearInterval(this.busTimer)
+    this.busTimer = null
+  }
+
+  private emitBus(ev: Omit<RoomBusEvent, 'o'>): void {
+    if (!this.busFile) return
+    try {
+      if (!this.busDirReady) {
+        mkdirSync(dirname(this.busFile), { recursive: true })
+        this.busDirReady = true
+      }
+      const line = JSON.stringify({ o: this.busOrigin, ...ev }) + '\n'
+      if (Buffer.byteLength(line, 'utf8') > ROOM_MAX_MESSAGE_BYTES + 4096) return
+      appendFileSync(this.busFile, line)
+    } catch {
+      // 总线写失败不回滚本进程广播
+    }
+  }
+
+  private pollBus(): void {
+    if (!this.busFile) return
+    let buf: Buffer
+    try {
+      const size = statSync(this.busFile).size
+      if (size <= this.busOffset) {
+        if (size < this.busOffset) this.busOffset = size
+        return
+      }
+      if (size > BUS_MAX_BYTES) {
+        this.busOffset = Math.max(this.busOffset, size - 256 * 1024)
+      }
+      buf = readFileSync(this.busFile)
+    } catch {
+      return
+    }
+    const start = Math.min(this.busOffset, buf.length)
+    const end = buf.lastIndexOf(0x0a) + 1
+    if (end <= start) return
+    this.busOffset = end
+    const lines = buf.subarray(start, end).toString('utf8').split('\n')
+    for (const line of lines) {
+      if (!line) continue
+      let ev: RoomBusEvent
+      try {
+        const parsed = JSON.parse(line) as RoomBusEvent
+        if (!parsed || typeof parsed !== 'object' || parsed.o === this.busOrigin) continue
+        if (typeof parsed.o !== 'string' || typeof parsed.a !== 'string') continue
+        if (typeof parsed.r !== 'string') continue
+        ev = parsed
+      } catch {
+        continue
+      }
+      this.applyBus(ev)
+    }
+  }
+
+  private remoteMap(key: string): Map<string, ArtifactRoomPeer> {
+    let m = this.remote.get(key)
+    if (!m) {
+      m = new Map()
+      this.remote.set(key, m)
+    }
+    return m
+  }
+
+  private applyBus(ev: RoomBusEvent): void {
+    const key = roomKey(ev.a, ev.r)
+    const room = this.rooms.get(key)
+    if (ev.k === 'peer' && ev.peer && typeof ev.peer.peer === 'string') {
+      this.remoteMap(key).set(ev.peer.peer, ev.peer)
+      if (room) this.broadcast(key, { t: 'peer', room: ev.r, peer: ev.peer })
+      return
+    }
+    if (ev.k === 'presence' && typeof ev.peerId === 'string' && ev.peer) {
+      this.remoteMap(key).set(ev.peerId, ev.peer)
+      if (room) this.broadcast(key, { t: 'peer', room: ev.r, peer: ev.peer })
+      return
+    }
+    if (ev.k === 'msg' && room && typeof ev.topic === 'string') {
+      const from =
+        ev.from && typeof ev.from === 'object' ? { ...ev.from, sameTab: false } : undefined
+      this.broadcast(key, {
+        t: 'msg',
+        room: ev.r,
+        topic: ev.topic,
+        ...(ev.data !== undefined ? { data: ev.data } : {}),
+        ...(from ? { from } : {}),
+      })
+      return
+    }
+    if (ev.k === 'gone' && typeof ev.peerId === 'string') {
+      this.remoteMap(key).delete(ev.peerId)
+      if (room) this.broadcast(key, { t: 'gone', room: ev.r, peer: ev.peerId })
+    }
+  }
 
   connect(
     send: ArtifactRoomSender['send'],
     by: string | null,
     id?: string,
+    artifact = '',
   ): ArtifactRoomConnection {
     const conn: ArtifactRoomConnection = {
       id: id ?? `p-${Math.random().toString(36).slice(2, 12)}`,
       by,
+      artifact,
       rooms: new Set(),
       tokens: ROOM_RATE_BURST,
       lastRefill: Date.now(),
@@ -145,8 +297,8 @@ export class ArtifactRoomHub {
     })
   }
 
-  private broadcast(roomName: string, payload: Record<string, unknown>, except?: string): void {
-    const room = this.rooms.get(roomName)
+  private broadcast(roomKeyName: string, payload: Record<string, unknown>, except?: string): void {
+    const room = this.rooms.get(roomKeyName)
     if (!room) return
     for (const peer of room.peers.values()) {
       if (except && peer.id === except) continue
@@ -158,19 +310,28 @@ export class ArtifactRoomHub {
     }
   }
 
-  private peerList(roomName: string, self: ArtifactRoomConnection): ArtifactRoomPeer[] {
-    const room = this.rooms.get(roomName)
+  private peerList(roomKeyName: string, self: ArtifactRoomConnection): ArtifactRoomPeer[] {
+    const room = this.rooms.get(roomKeyName)
     if (!room) return []
     const out: ArtifactRoomPeer[] = []
     for (const conn of room.peers.values()) {
-      const presence = presenceClone(this.presenceMap(conn).get(roomName) ?? {})
+      const presence = presenceClone(this.presenceMap(conn).get(roomKeyName) ?? {})
       out.push({
         peer: conn.id,
         by: conn.by,
         kind: 'viewer',
         presence,
         sameTab: conn.id === self.id,
-        isMe: true,
+        isMe: conn.artifact === self.artifact,
+        guest: false,
+      })
+    }
+    for (const peer of this.remoteMap(roomKeyName).values()) {
+      out.push({
+        ...peer,
+        kind: 'viewer',
+        presence: presenceClone(peer.presence || {}),
+        sameTab: false,
         guest: false,
       })
     }
@@ -206,10 +367,11 @@ export class ArtifactRoomHub {
         )
         return
       }
-      let room = this.rooms.get(roomName)
+      const key = roomKey(conn.artifact, roomName)
+      let room = this.rooms.get(key)
       if (!room) {
-        room = { peers: new Map() }
-        this.rooms.set(roomName, room)
+        room = { artifact: conn.artifact, name: roomName, peers: new Map() }
+        this.rooms.set(key, room)
       }
       if (!room.peers.has(conn.id)) {
         if (conn.rooms.size >= ROOM_MAX_ROOMS) {
@@ -221,13 +383,13 @@ export class ArtifactRoomHub {
           )
           return
         }
-        if (room.peers.size >= ROOM_MAX_PEERS) {
+        if (room.peers.size + this.remoteMap(key).size >= ROOM_MAX_PEERS) {
           this.sendError(conn, 'limit_reached', 'this room already has 200 pages', ref)
           return
         }
         room.peers.set(conn.id, conn)
-        conn.rooms.add(roomName)
-        this.presenceMap(conn).set(roomName, {})
+        conn.rooms.add(key)
+        this.presenceMap(conn).set(key, {})
         const selfPeer: ArtifactRoomPeer = {
           peer: conn.id,
           by: conn.by,
@@ -237,24 +399,26 @@ export class ArtifactRoomHub {
           isMe: true,
           guest: false,
         }
-        this.broadcast(roomName, { t: 'peer', room: roomName, peer: selfPeer }, conn.id)
+        this.broadcast(key, { t: 'peer', room: roomName, peer: selfPeer }, conn.id)
+        this.emitBus({ k: 'peer', a: conn.artifact, r: roomName, peer: selfPeer })
       }
       conn.send({
         t: 'joined',
         ...(ref !== undefined ? { ref } : {}),
         room: roomName,
-        peers: this.peerList(roomName, conn),
+        peers: this.peerList(key, conn),
       })
       return
     }
     if (t === 'leave') {
       const roomName = typeof msg.room === 'string' ? msg.room : ''
-      this.leaveRoom(conn, roomName)
+      this.leaveRoom(conn, roomKey(conn.artifact, roomName))
       return
     }
     if (t === 'emit') {
       const roomName = typeof msg.room === 'string' ? msg.room : ''
-      if (!conn.rooms.has(roomName)) {
+      const key = roomKey(conn.artifact, roomName)
+      if (!conn.rooms.has(key)) {
         this.sendError(conn, 'invalid_argument', `join room ${JSON.stringify(roomName)} first`, ref)
         return
       }
@@ -297,26 +461,42 @@ export class ArtifactRoomHub {
       }
       conn.rateTold = false
       conn.tokens -= 1
-      const from = this.peerOf(conn, conn, roomName)
-      const room = this.rooms.get(roomName)
+      const from = this.peerOf(conn, conn, key)
+      const room = this.rooms.get(key)
+      const baseMsg = {
+        t: 'msg',
+        room: roomName,
+        topic,
+        ...(data !== undefined ? { data } : {}),
+      }
       for (const peer of room?.peers.values() ?? []) {
         try {
           peer.send({
-            t: 'msg',
-            room: roomName,
-            topic,
-            ...(data !== undefined ? { data } : {}),
-            from: { ...from, presence: presenceClone(from.presence), sameTab: peer.id === conn.id },
+            ...baseMsg,
+            from: {
+              ...from,
+              presence: presenceClone(from.presence),
+              sameTab: peer.id === conn.id,
+            },
           })
         } catch {
           // 单个连接发送异常不影响其他人
         }
       }
+      this.emitBus({
+        k: 'msg',
+        a: conn.artifact,
+        r: roomName,
+        topic,
+        ...(data !== undefined ? { data } : {}),
+        from: { ...from, presence: presenceClone(from.presence), sameTab: false },
+      })
       return
     }
     if (t === 'presence') {
       const roomName = typeof msg.room === 'string' ? msg.room : ''
-      if (!conn.rooms.has(roomName)) {
+      const key = roomKey(conn.artifact, roomName)
+      if (!conn.rooms.has(key)) {
         this.sendError(conn, 'invalid_argument', `join room ${JSON.stringify(roomName)} first`, ref)
         return
       }
@@ -326,7 +506,7 @@ export class ArtifactRoomHub {
         return
       }
       const map = this.presenceMap(conn)
-      const merged = presenceClone(map.get(roomName) ?? {})
+      const merged = presenceClone(map.get(key) ?? {})
       for (const [k, v] of Object.entries(patch as Record<string, unknown>)) {
         if (v === null) {
           delete merged[k]
@@ -361,54 +541,62 @@ export class ArtifactRoomHub {
         )
         return
       }
-      map.set(roomName, merged)
-      if (!conn.presenceTimers.has(roomName)) {
+      map.set(key, merged)
+      if (!conn.presenceTimers.has(key)) {
         const timer = setTimeout(() => {
-          conn.presenceTimers.delete(roomName)
-          if (conn.rooms.has(roomName)) this.broadcastPresence(conn, roomName)
+          conn.presenceTimers.delete(key)
+          if (conn.rooms.has(key)) this.broadcastPresence(conn, key, roomName)
         }, 33)
         timer.unref?.()
-        conn.presenceTimers.set(roomName, timer)
+        conn.presenceTimers.set(key, timer)
       }
       return
     }
     this.sendError(conn, 'invalid_argument', `unknown room message type ${JSON.stringify(t)}`, ref)
   }
 
-  /** 在线状态最多约每 33ms 广播一次，取窗口内最后一次合并结果。 */
-  private broadcastPresence(conn: ArtifactRoomConnection, roomName: string): void {
-    const merged = presenceClone(this.presenceMap(conn).get(roomName) ?? {})
-    const room = this.rooms.get(roomName)
-    for (const peer of room?.peers.values() ?? []) {
+  /** 在线状态最多约每 33ms 广播一次，取窗口内最后一次合并结果；同时写入跨进程总线。 */
+  private broadcastPresence(conn: ArtifactRoomConnection, key: string, roomName: string): void {
+    const merged = presenceClone(this.presenceMap(conn).get(key) ?? {})
+    const room = this.rooms.get(key)
+    const peer: ArtifactRoomPeer = {
+      ...this.peerOf(conn, conn, key),
+      presence: presenceClone(merged),
+      sameTab: false,
+    }
+    for (const to of room?.peers.values() ?? []) {
       try {
-        peer.send({
+        to.send({
           t: 'peer',
           room: roomName,
-          peer: {
-            ...this.peerOf(conn, peer, roomName),
-            presence: presenceClone(merged),
-          },
+          peer: { ...this.peerOf(conn, to, key), presence: presenceClone(merged) },
         })
       } catch {
         // 单个连接发送异常不影响其他人
       }
     }
+    this.emitBus({ k: 'presence', a: conn.artifact, r: roomName, peerId: conn.id, peer })
   }
 
-  private leaveRoom(conn: ArtifactRoomConnection, roomName: string): void {
-    if (!conn.rooms.has(roomName)) return
-    conn.rooms.delete(roomName)
-    const pending = conn.presenceTimers.get(roomName)
+  private leaveRoom(conn: ArtifactRoomConnection, key: string): void {
+    if (!conn.rooms.has(key)) return
+    conn.rooms.delete(key)
+    const pending = conn.presenceTimers.get(key)
     if (pending) {
       clearTimeout(pending)
-      conn.presenceTimers.delete(roomName)
+      conn.presenceTimers.delete(key)
     }
-    this.presenceMap(conn).delete(roomName)
-    const room = this.rooms.get(roomName)
+    this.presenceMap(conn).delete(key)
+    const room = this.rooms.get(key)
     if (room) {
       room.peers.delete(conn.id)
-      if (room.peers.size === 0) this.rooms.delete(roomName)
-      else this.broadcast(roomName, { t: 'gone', room: roomName, peer: conn.id })
+      if (room.peers.size === 0) {
+        this.rooms.delete(key)
+        this.remote.delete(key)
+      } else {
+        this.broadcast(key, { t: 'gone', room: room.name, peer: conn.id })
+      }
+      this.emitBus({ k: 'gone', a: conn.artifact, r: room.name, peerId: conn.id })
     }
     if (conn.rooms.size === 0) this.store.delete(conn.id)
   }
@@ -416,27 +604,34 @@ export class ArtifactRoomHub {
   disconnect(conn: ArtifactRoomConnection): void {
     for (const timer of conn.presenceTimers.values()) clearTimeout(timer)
     conn.presenceTimers.clear()
-    for (const roomName of [...conn.rooms]) this.leaveRoom(conn, roomName)
+    for (const key of [...conn.rooms]) this.leaveRoom(conn, key)
     this.store.delete(conn.id)
   }
 
   roomPeers(roomName: string): ArtifactRoomPeer[] {
-    const room = this.rooms.get(roomName)
+    const key = roomKey('', roomName)
+    const room = this.rooms.get(key)
     if (!room) return []
     const self = room.peers.values().next().value as ArtifactRoomConnection | undefined
-    return self ? this.peerList(roomName, self) : []
+    return self ? this.peerList(key, self) : []
   }
 }
 
 let sharedHub: ArtifactRoomHub | null = null
 
-/** 进程内单例：所有 /a/<id>/_api/live 连接共享同一批房间。 */
-function artifactRoomHub(): ArtifactRoomHub {
-  if (!sharedHub) sharedHub = new ArtifactRoomHub()
+/** 进程内单例：所有 /a/<id>/_api/live 连接共享同一批房间，并通过制品目录下的总线跨进程广播。 */
+export function artifactRoomHub(): ArtifactRoomHub {
+  if (!sharedHub) {
+    try {
+      sharedHub = new ArtifactRoomHub({ busFile: join(artifactsDir(), 'room-bus.jsonl') })
+    } catch {
+      sharedHub = new ArtifactRoomHub()
+    }
+  }
   return sharedHub
 }
 
-interface ArtifactRoomSocket {
+export interface ArtifactRoomSocket {
   send: (data: string) => void
   close: (code?: number, reason?: string) => void
   on: (event: string, listener: (...args: unknown[]) => void) => void
@@ -478,6 +673,8 @@ export async function attachArtifactRoomSocket(
   const conn = hub.connect(
     (payload) => socket.send(JSON.stringify(payload)),
     opened.capabilities.user ? 'owner' : null,
+    undefined,
+    opened.id,
   )
   let closed = false
   let unsubscribe = () => {}
