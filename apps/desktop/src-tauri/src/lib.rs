@@ -2201,6 +2201,11 @@ mod active_window_impl {
         }
     }
 
+    /// 给桌面电脑控制按窗口 PID 复用同一套进程映像名提取。
+    pub fn process_name_of(pid: u32) -> String {
+        process_name(pid).unwrap_or_default()
+    }
+
     /// 通过进程映像路径提取可执行文件名(去 .exe 后缀)。
     fn process_name(pid: u32) -> Result<String, String> {
         unsafe {
@@ -2231,6 +2236,16 @@ mod active_window_impl {
     pub fn get() -> Result<super::WindowInfo, String> {
         Err("active_window only implemented on Windows".to_string())
     }
+}
+
+#[cfg(windows)]
+pub(crate) fn process_name_for_pid(pid: u32) -> String {
+    active_window_impl::process_name_of(pid)
+}
+
+#[cfg(not(windows))]
+pub(crate) fn process_name_for_pid(_pid: u32) -> String {
+    String::new()
 }
 
 /// 返回当前前台窗口(标题/进程/句柄)

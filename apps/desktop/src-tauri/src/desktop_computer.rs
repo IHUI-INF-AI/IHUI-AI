@@ -31,7 +31,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use base64::Engine as _;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter};
-use windows::core::PCWSTR;
+use windows::core::{PCWSTR, BOOL};
+use windows::Win32::Foundation::{HWND, LPARAM};
 use windows::Win32::Graphics::Direct3D11::{
     ID3D11Texture2D, D3D11_CPU_ACCESS_READ, D3D11_MAP_READ, D3D11_TEXTURE2D_DESC,
     D3D11_USAGE_STAGING,
@@ -44,15 +45,17 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK,
     MOUSEEVENTF_WHEEL, VIRTUAL_KEY, VK_ESCAPE,
 };
-use windows::Win32::System::Threading::GetCurrentProcessId;
+use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentProcessId, GetCurrentThreadId};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumThreadWindows, GetForegroundWindow, GetSystemMetrics, GetWindowTextLengthW, GetWindowTextW,
-    GetWindowThreadProcessId, MessageBoxW, PostMessageW, ShowWindow, IDNO, IDYES, MB_DEFBUTTON2,
-    MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, SM_CXVIRTUALSCREEN,
+    BringWindowToTop, EnumThreadWindows, EnumWindows, GetForegroundWindow, GetSystemMetrics,
+    GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
+    MessageBoxW, PostMessageW, SetForegroundWindow, ShowWindow, IDNO, IDYES,
+    MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, SM_CXVIRTUALSCREEN,
     SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SW_MAXIMIZE, SW_MINIMIZE,
-    SW_SHOWNORMAL, WM_CLOSE,
+    SW_RESTORE, SW_SHOWNORMAL, WM_CLOSE,
 };
+use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 
 use crate::remote::capture::MonitorDescriptor;
 use crate::remote::capture::ScreenCapture;
@@ -91,6 +94,7 @@ pub const DESKTOP_SESSION_ACTIONS: &[&str] = &[
 /// 只由桌面 HUD 本地窗口的 `desktop_quick_command_execute` 调用,仍走同一套安全内核。
 pub const DESKTOP_QUICK_ACTIONS: &[&str] = &[
     "launch_app",
+    "activate_window",
     "click_index",
     "click_label",
     "close_window",
@@ -302,6 +306,7 @@ fn action_label(action: &str) -> &'static str {
         "clipboard_set" => "写剪贴板",
         "overlay_annotate" => "屏幕标注",
         "launch_app" => "打开应用",
+        "activate_window" => "切到窗口",
         "click_index" => "点第 N 个控件",
         "click_label" => "按标签点控件",
         "close_window" => "关闭窗口",
@@ -485,6 +490,8 @@ pub fn is_known_error_code(code: &str) -> bool {
             | "DUPLICATE_ACTION"
             | "LOOP_DETECTED"
             | "WINDOW_MISMATCH"
+            | "WINDOW_NOT_FOUND"
+            | "WINDOW_ACTIVATE_FAILED"
             | "COMPUTER_CONTROL_REQUIRED"
             | "GUIDE_ONLY"
             | "DRY_RUN"
@@ -1145,7 +1152,7 @@ fn finish_read_only(action: &str, params: &Value) {
 fn outcome_for_error(code: &str) -> &'static str {
     match code {
         "USER_DECLINED" => "declined",
-        "GUIDE_ONLY" | "DRY_RUN" | "DUPLICATE_ACTION" | "LOOP_DETECTED" | "WINDOW_MISMATCH" | "PRIVACY_SHIELDED" => {
+        "GUIDE_ONLY" | "DRY_RUN" | "DUPLICATE_ACTION" | "LOOP_DETECTED" | "WINDOW_MISMATCH" | "WINDOW_NOT_FOUND" | "WINDOW_ACTIVATE_FAILED" | "PRIVACY_SHIELDED" => {
             "blocked"
         }
         _ => "failed",
@@ -1165,6 +1172,8 @@ pub(crate) fn failure_reason(code: &str) -> &'static str {
         "DUPLICATE_ACTION" => "同一个动作刚做过，已忽略这次重复调用",
     "LOOP_DETECTED" => "动作重复太多次，已拦下",
     "WINDOW_MISMATCH" => "窗口跟预期不一致，已停手",
+        "WINDOW_NOT_FOUND" => "没找到要切换的窗口",
+        "WINDOW_ACTIVATE_FAILED" => "窗口没切到前台，已停手",
         "ELEMENT_NOT_FOUND" => "当前窗口里没找到这个可点控件",
         "APP_NOT_FOUND" => "没找到这个应用，换个准确的名字试试",
         "NO_FOREGROUND_WINDOW" => "当前没有可操作的前台窗口",
@@ -1873,6 +1882,48 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 }
             return Ok(json!({ "launched": name, "target": target, "windowReady": window_ready }));
         }
+        "activate_window" => {
+            let needle = params
+                .get("window")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|value| !value.is_empty() && value.chars().count() <= 60)
+                .ok_or_else(|| ComputerError::invalid("window 必填且不超过 60 字"))?
+                .to_string();
+            let windows = visible_top_level_windows();
+            let target = best_window_match(&windows, &needle)
+                .cloned()
+                .ok_or_else(|| {
+                    ComputerError::new(
+                        "WINDOW_NOT_FOUND",
+                        format!("没找到标题或应用名包含“{needle}”的可见窗口"),
+                    )
+                })?;
+            let _ = bring_window_to_front(target.hwnd);
+            let deadline = Instant::now() + Duration::from_millis(800);
+            loop {
+                if unsafe { GetForegroundWindow() }.0 as isize == target.hwnd {
+                    break;
+                }
+                if Instant::now() >= deadline {
+                    return Err(ComputerError::new(
+                        "WINDOW_ACTIVATE_FAILED",
+                        format!(
+                            "没能把“{}”切到前台，可能被系统前台锁拦住",
+                            clipped(&target.title, 24)
+                        ),
+                    ));
+                }
+                tokio::time::sleep(Duration::from_millis(40)).await;
+            }
+            remember_external_foreground();
+            return Ok(json!({
+                "activated": target.title,
+                "appName": target.app_name,
+                "windowId": target.hwnd.to_string(),
+                "foreground": true,
+            }));
+        }
         "click_index" => {
             let index = params
                 .get("index")
@@ -2042,6 +2093,129 @@ async fn resolve_uia_elements() -> Result<Vec<crate::desktop_uia::UiElement>, Co
         .await
         .map_err(|e| ComputerError::execution(format!("控件定位任务失败: {e}")))?
         .map_err(|message| ComputerError::new("ELEMENT_NOT_FOUND", message))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct WindowCandidate {
+    hwnd: isize,
+    title: String,
+    app_name: String,
+}
+
+fn normalized_window_query(raw: &str) -> String {
+    raw.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// 选最匹配的可见顶层窗口:标题完全匹配 > 应用名完全匹配 > 标题包含 > 应用名包含;
+/// 同档优先标题更短、再按枚举顺序稳定取第一个。
+fn best_window_match<'a>(windows: &'a [WindowCandidate], needle: &str) -> Option<&'a WindowCandidate> {
+    let needle = normalized_window_query(needle);
+    if needle.is_empty() {
+        return None;
+    }
+    let mut best: Option<(&WindowCandidate, u8, usize)> = None;
+    for window in windows {
+        let title = normalized_window_query(&window.title);
+        let app_name = normalized_window_query(&window.app_name);
+        let rank = if title == needle {
+            Some(0u8)
+        } else if app_name == needle {
+            Some(1u8)
+        } else if title.contains(&needle) {
+            Some(2u8)
+        } else if !app_name.is_empty() && app_name.contains(&needle) {
+            Some(3u8)
+        } else {
+            None
+        };
+        let Some(rank) = rank else { continue };
+        let title_len = window.title.chars().count();
+        let better = match best {
+            None => true,
+            Some((_, best_rank, best_len)) => rank < best_rank || (rank == best_rank && title_len < best_len),
+        };
+        if better {
+            best = Some((window, rank, title_len));
+        }
+    }
+    best.map(|(window, _, _)| window)
+}
+
+unsafe extern "system" fn collect_visible_window(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    let out = &mut *(lparam.0 as *mut Vec<WindowCandidate>);
+    if hwnd.0.is_null() || is_own_process_window(hwnd) || !IsWindowVisible(hwnd).as_bool() {
+        return BOOL(1);
+    }
+    let title = window_title_text(hwnd);
+    let title = title.trim();
+    if title.is_empty() {
+        return BOOL(1);
+    }
+    let mut pid: u32 = 0;
+    GetWindowThreadProcessId(hwnd, Some(&mut pid));
+    let app_name = if pid != 0 {
+        crate::process_name_for_pid(pid)
+    } else {
+        String::new()
+    };
+    out.push(WindowCandidate {
+        hwnd: hwnd.0 as isize,
+        title: title.to_string(),
+        app_name,
+    });
+    BOOL(1)
+}
+
+fn visible_top_level_windows() -> Vec<WindowCandidate> {
+    let mut out: Vec<WindowCandidate> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(
+            Some(collect_visible_window),
+            LPARAM(&mut out as *mut Vec<WindowCandidate> as isize),
+        );
+    }
+    out
+}
+
+/// 把目标窗口带到前台;最小化先还原,SetForegroundWindow 被系统前台锁拦住时
+/// 用 AttachThreadInput 临时挂到当前前台/目标窗口线程再试一次。
+fn bring_window_to_front(raw: isize) -> bool {
+    let hwnd = HWND(raw as *mut core::ffi::c_void);
+    unsafe {
+        if IsIconic(hwnd).as_bool() {
+            let _ = ShowWindow(hwnd, SW_RESTORE);
+        }
+        let _ = SetForegroundWindow(hwnd);
+        if GetForegroundWindow().0 as isize == raw {
+            return true;
+        }
+        let fg = GetForegroundWindow();
+        let mut fg_pid: u32 = 0;
+        let mut target_pid: u32 = 0;
+        let fg_thread = GetWindowThreadProcessId(fg, Some(&mut fg_pid));
+        let target_thread = GetWindowThreadProcessId(hwnd, Some(&mut target_pid));
+        let current_thread = GetCurrentThreadId();
+        let attached_fg = fg_thread != 0
+            && fg_thread != current_thread
+            && AttachThreadInput(current_thread, fg_thread, true).as_bool();
+        let attached_target = target_thread != 0
+            && target_thread != current_thread
+            && AttachThreadInput(current_thread, target_thread, true).as_bool();
+        let _ = ShowWindow(hwnd, SW_RESTORE);
+        let _ = BringWindowToTop(hwnd);
+        let _ = SetForegroundWindow(hwnd);
+        let _ = SetFocus(Some(hwnd));
+        if attached_target {
+            let _ = AttachThreadInput(current_thread, target_thread, false);
+        }
+        if attached_fg {
+            let _ = AttachThreadInput(current_thread, fg_thread, false);
+        }
+        GetForegroundWindow().0 as isize == raw
+    }
 }
 
 /// 本地口令「打开应用」的白名单映射;`strict` 为真时只允许内置 5 个安全应用(MCP 入口用)。
@@ -2781,6 +2955,13 @@ fn describe_action(action: &str, params: &Value) -> String {
         "launch_app" => format!(
             "打开应用 {}",
             params.get("name").and_then(Value::as_str).unwrap_or("")
+        ),
+        "activate_window" => format!(
+            "切到窗口“{}”",
+            params
+                .get("window")
+                .and_then(Value::as_str)
+                .unwrap_or("")
         ),
         "click_index" => {
             let index = params.get("index").and_then(Value::as_u64).unwrap_or(0);
@@ -3639,6 +3820,23 @@ mod tests {
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": 5001})).is_err());
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": 100.5})).is_err());
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": "500"})).is_err());
+    }
+
+    #[test]
+    fn 切换窗口匹配标题完全优先并支持应用名() {
+        let windows = vec![
+            WindowCandidate { hwnd: 1, title: "草稿 - 记事本".into(), app_name: "notepad".into() },
+            WindowCandidate { hwnd: 2, title: "记事本".into(), app_name: "notepad".into() },
+            WindowCandidate { hwnd: 3, title: "页面 - Microsoft Edge".into(), app_name: "msedge".into() },
+            WindowCandidate { hwnd: 4, title: "计算器".into(), app_name: "calc".into() },
+        ];
+        assert_eq!(best_window_match(&windows, "记事本").unwrap().hwnd, 2);
+        assert_eq!(best_window_match(&windows, "notepad").unwrap().hwnd, 2);
+        assert_eq!(best_window_match(&windows, "note").unwrap().hwnd, 2);
+        assert_eq!(best_window_match(&windows, "EDGE").unwrap().hwnd, 3);
+        assert_eq!(best_window_match(&windows, "算器").unwrap().hwnd, 4);
+        assert!(best_window_match(&windows, "不存在的窗口").is_none());
+        assert!(best_window_match(&windows, "   ").is_none());
     }
 
     #[test]

@@ -67,7 +67,7 @@ desktop_computer 安全内核
 
 原生桥把 `desktop_computer` 的结构化错误码原样回执(白名单见 `is_known_error_code`):
 
-`USER_TAKEOVER` · `AWAITING_USER` · `USER_DECLINED` · `COMPUTER_CONTROL_REQUIRED` · `GUIDE_ONLY` · `DRY_RUN` · `DUPLICATE_ACTION` · `LOOP_DETECTED` · `WINDOW_MISMATCH` · `PARAM_INVALID` · `UNSUPPORTED_ACTION` · `EXECUTION_FAILED`
+`USER_TAKEOVER` · `AWAITING_USER` · `USER_DECLINED` · `COMPUTER_CONTROL_REQUIRED` · `GUIDE_ONLY` · `DRY_RUN` · `DUPLICATE_ACTION` · `LOOP_DETECTED` · `WINDOW_MISMATCH` · `WINDOW_NOT_FOUND` · `WINDOW_ACTIVATE_FAILED` · `ELEMENT_NOT_FOUND` · `PARAM_INVALID` · `UNSUPPORTED_ACTION` · `EXECUTION_FAILED`
 
 其余错误一律收敛为 `EXECUTION_FAILED`,不泄漏内部实现细节。
 
@@ -294,6 +294,17 @@ desktop_computer 安全内核
 - **白名单**:只允许 记事本/notepad、计算器/calc、画图/mspaint、资源管理器/explorer、浏览器/edge/msedge;其他名称返回 `PARAM_INVALID`,不会调用系统打开任意程序。
 - **服务端强制**:MCP 转发 `launch_app` 时由服务端强制写入 `strictApp: true` 并由原生侧再校验一次,模型传 `strictApp:false` 会被覆盖,不能绕过;本地快捷命令入口保持原有行为不受影响。
 - **打开后等窗口**:沿用 8.2 的实现,`ShellExecuteW` 后最多等 2500ms 直到前台切到新外部窗口,回执 `windowReady` 表示是否就绪;下一步可配 `expectWindow` + `waitWindowMs` 或 `waitControlMs` 继续操作。
+
+### 8.15 模型切换到指定窗口 activate_window(平台独占:Windows 桌面端)
+
+`desktop_act` 单步与 `steps` 小计划开放 `activate_window`,解决此前只能观察/操作当前前台窗口、无法把已打开的其他窗口切到前台的问题。
+
+- **入参**:`window` 必填,可见窗口标题或应用名(忽略大小写),去空白后不超过 60 字;超限或缺失返回 `PARAM_INVALID`。
+- **候选枚举**:只枚举可见、有标题、且不属于本进程的顶层窗口,进程名复用 `lib.rs` 的 `process_name_for_pid`(不另写一套进程查询)。
+- **匹配优先级**:标题完全匹配 > 应用名完全匹配 > 标题包含 > 应用名包含,同一档取标题最短的窗口;找不到返回 `WINDOW_NOT_FOUND`,不动任何窗口。
+- **切前台**:最小化窗口先 `SW_RESTORE`;直接 `SetForegroundWindow` 不成功时,复用当前前台与目标窗口线程输入做 `AttachThreadInput`,再 `BringWindowToTop` / `SetForegroundWindow` / `SetFocus`,最后分离线程输入;800ms 内每 40ms 复查 `GetForegroundWindow`,仍未切到目标返回 `WINDOW_ACTIVATE_FAILED`。
+- **回执与安全门**:成功返回 `{activated, appName, windowId, foreground:true}`,并刷新记住的外部前台窗口供后续动作与 `expectWindow` 使用;仍走总开关、白名单、隐私输入拦截、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档模式和本机确认,错误码归 `blocked`。
+- **预览**:HUD 新增 `?preview=activate` 展示「待命 / 切到窗口“记事本”」。
 
 ## 9. 验证
 

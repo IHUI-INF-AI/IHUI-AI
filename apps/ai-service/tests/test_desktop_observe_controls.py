@@ -116,3 +116,33 @@ def test_desktop_act_launch_app_forces_strict_whitelist(monkeypatch) -> None:
     assert calls[2] == ("computer", "keyboard_type", {"text": "1"})
     assert single["ok"] and single["requestedAction"] == "launch_app"
     assert plan["ok"] and plan["completedSteps"] == 2
+
+
+def test_desktop_act_activate_window_routes_single_and_steps(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"activated": arguments.get("window"), "foreground": True}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    single = asyncio.run(
+        mcp_server._tool_desktop_act({"action": "activate_window", "window": "记事本"})
+    )
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {
+                "steps": [
+                    {"action": "activate_window", "window": "notepad", "delayMs": 200},
+                    {"action": "keyboard_type", "text": "你好", "expectWindow": "记事本"},
+                ]
+            }
+        )
+    )
+    assert calls[0] == ("computer", "activate_window", {"window": "记事本"})
+    assert calls[1] == ("computer", "activate_window", {"window": "notepad"})
+    assert calls[2] == ("computer", "keyboard_type", {"text": "你好", "expectWindow": "记事本"})
+    assert single["ok"] and single["requestedAction"] == "activate_window"
+    assert plan["ok"] and plan["completedSteps"] == 2

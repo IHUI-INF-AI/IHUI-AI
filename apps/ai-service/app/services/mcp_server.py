@@ -8757,6 +8757,7 @@ _DESKTOP_ACT_ALLOWED_ACTIONS = frozenset(
         "mouse_move",
         "mouse_click",
         "launch_app",
+        "activate_window",
         "click_label",
         "click_index",
         "keyboard_type",
@@ -18333,15 +18334,15 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="desktop_act",
-        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(打开安全白名单应用/点击/按控件标签或序号点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认;可用 expectWindow 限定前台窗口,不匹配就不动手;可配 waitWindowMs(≤5000)等窗口出现再动手。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
+        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(打开安全白名单应用/切到指定窗口/点击/按控件标签或序号点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认;可用 expectWindow 限定前台窗口,不匹配就不动手;可配 waitWindowMs(≤5000)等窗口出现再动手。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
         input_schema={
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string",
-                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动、mouse_click 点击、launch_app 打开白名单应用、click_label 按控件标签点击、click_index 按控件序号点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
+                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动、mouse_click 点击、launch_app 打开白名单应用、activate_window 切到指定窗口、click_label 按控件标签点击、click_index 按控件序号点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
                     "enum": [
-                        "screenshot_screen", "mouse_move", "mouse_click", "launch_app", "click_label", "click_index", "keyboard_type",
+                        "screenshot_screen", "mouse_move", "mouse_click", "launch_app", "activate_window", "click_label", "click_index", "keyboard_type",
                         "mouse_scroll", "keyboard_press", "keyboard_hotkey", "active_window",
                         "clipboard_get", "clipboard_set", "overlay_annotate",
                         "session_status", "session_resume", "session_stop",
@@ -18359,7 +18360,7 @@ _TOOLS: list[MCPTool] = [
                                 "type": "string",
                                 "description": "这一步的桌面动作",
                                 "enum": [
-                                    "screenshot_screen", "mouse_move", "mouse_click", "launch_app", "click_label", "click_index", "keyboard_type",
+                                    "screenshot_screen", "mouse_move", "mouse_click", "launch_app", "activate_window", "click_label", "click_index", "keyboard_type",
                                     "mouse_scroll", "keyboard_press", "keyboard_hotkey", "active_window",
                                     "clipboard_get", "clipboard_set", "overlay_annotate",
                                     "session_status", "session_resume", "session_stop",
@@ -18380,6 +18381,7 @@ _TOOLS: list[MCPTool] = [
                             "waitWindowMs": {"type": "integer", "minimum": 0, "maximum": 5000, "description": "可选,须与 expectWindow 同用:最多等多少毫秒让目标窗口出现,每 120ms 检查一次;超时仍不匹配返回 WINDOW_MISMATCH"},
                             "waitControlMs": {"type": "integer", "minimum": 0, "maximum": 5000, "description": "可选,仅 click_label/click_index 用:最多等多少毫秒让目标控件出现,每 120ms 复查一次;超时仍返回 ELEMENT_NOT_FOUND"},
                             "name": {"type": "string", "description": "仅 launch_app 用:白名单应用名(记事本/notepad、计算器/calc、画图/mspaint、资源管理器/explorer、浏览器/edge/msedge),其他名称会被拒绝"},
+                            "window": {"type": "string", "description": "仅 activate_window 用:要切到前台的可见窗口标题或应用名(如“记事本”“notepad”),最多 60 字;优先标题完全匹配,没有就找标题或应用名包含它的窗口"},
                             "includeControls": {"type": "boolean", "description": "仅 active_window 用:同时列出当前前台窗口可点控件,默认 false"},
                             "label": {"type": "string", "description": "仅 click_label 用:要点击的控件标签(可见文字),最多 24 字;优先完全匹配再前缀/包含"},
                             "index": {"type": "integer", "minimum": 1, "maximum": 99, "description": "仅 click_index 用:desktop_observe(includeControls) 返回的控件序号(从 1 开始)"},
@@ -18403,6 +18405,7 @@ _TOOLS: list[MCPTool] = [
                 "content": {"type": "string", "description": "剪贴板写入内容"},
                 "includeControls": {"type": "boolean", "description": "仅 active_window 用:同时列出当前前台窗口可点控件(标签/类型/中心坐标),默认 false"},
                 "name": {"type": "string", "description": "仅 launch_app 用:白名单应用名(记事本/notepad、计算器/calc、画图/mspaint、资源管理器/explorer、浏览器/edge/msedge),其他名称会被拒绝"},
+                "window": {"type": "string", "description": "仅 activate_window 用:要切到前台的可见窗口标题或应用名(如“记事本”“notepad”),最多 60 字;优先标题完全匹配,没有就找标题或应用名包含它的窗口"},
                 "label": {"type": "string", "description": "仅 click_label 用:要点击的控件标签(可见文字),最多 24 字;优先完全匹配再前缀/包含"},
                 "index": {"type": "integer", "minimum": 1, "maximum": 99, "description": "仅 click_index 用:desktop_observe(includeControls) 返回的控件序号(从 1 开始)"},
                 "double": {"type": "boolean", "description": "仅 click_index 用:是否双击,默认 false"},
