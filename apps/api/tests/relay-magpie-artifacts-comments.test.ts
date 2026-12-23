@@ -705,5 +705,11 @@ describe('Magpie Artifacts pin drag reposition', () => {
     })
     expect(ARTIFACT_SHELL_JS).toContain('"anchor",{tid:t.id,anchor:')
     expect(ARTIFACT_SHELL_JS).toContain('b.addEventListener("pointerdown"')
+    expect(ARTIFACT_SHELL_JS).toContain('showPinHover')
+    expect(ARTIFACT_SHELL_JS).toContain('b.addEventListener("mouseenter"')
+    expect(ARTIFACT_SHELL_JS).toContain('left+hw>vw-8')
+    expect(artifactShellHtml({ id: 'a', title: 't', html: 'x' } as never, 'n')).toContain(
+      'id="pinhover"',
+    )
   })
 })
