@@ -348,6 +348,7 @@ const Sidebar = React.memo(function Sidebar({
     [filterNav],
   )
 
+const PINNED_SECONDARY_LABELS = new Set(['aiGroupLabel', 'eduGroup', 'contentGroup'])
   const visibleGroups = React.useMemo(() => {
     return NAV_GROUPS.map((g) => ({ ...g, items: filterNav(g.items) })).filter(
       (g) => g.items.length > 0,
@@ -368,12 +369,21 @@ const Sidebar = React.memo(function Sidebar({
   // 其余域入口收进「更多」。
   // 展开后 9 条全在;当前路由命中隐藏组时自动展开,正在用的入口不会被藏。
   // 分组数据面(NAV_GROUPS)不动,这里只改渲染顺序与收纳,避免动到其他消费方与快照。
+  // 2026-12-23 侧栏可达性:AI 域、教育、内容三个高频域入口此前和其余域一起收在「更多」里,
+  // 进 /models、/learn、/community/plaza 要先点开「更多」。现改为常驻一级,其余低频域仍收「更多」。
+  // 数据面 NAV_GROUPS 不动,只调整渲染分组。
   const primaryGroups = React.useMemo(
-    () => visibleGroups.filter((g) => g.label === 'mainNav'),
+    () =>
+      visibleGroups.filter(
+        (g) => g.label === 'mainNav' || PINNED_SECONDARY_LABELS.has(g.label),
+      ),
     [visibleGroups],
   )
   const secondaryGroups = React.useMemo(
-    () => visibleGroups.filter((g) => g.label !== 'mainNav'),
+    () =>
+      visibleGroups.filter(
+        (g) => g.label !== 'mainNav' && !PINNED_SECONDARY_LABELS.has(g.label),
+      ),
     [visibleGroups],
   )
   const secondaryActive = React.useMemo(
