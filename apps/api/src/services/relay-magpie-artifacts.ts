@@ -53,6 +53,7 @@ export const ARTIFACT_CAPABILITIES = [
   'permissions',
   'embed',
   'reads',
+  'trace',
 ] as const
 
 interface ArtifactFileEntry {
