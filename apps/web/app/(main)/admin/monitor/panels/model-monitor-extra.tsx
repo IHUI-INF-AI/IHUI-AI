@@ -218,6 +218,12 @@ export interface LiveConnectivityRow {
   errors: number
   errorRate: number | null
   retryableErrors: number
+  tokens: number
+  promptTokens: number
+  completionTokens: number
+  tokens5m: number
+  tps5m: number
+  generationTps: number | null
   errorBreakdown: LiveConnectivityBreakdown
   avgLatencyMs: number | null
   p95LatencyMs: number | null
@@ -247,6 +253,10 @@ export interface LiveConnectivityReport {
     errors: number
     errorRate: number | null
     retryableErrors: number
+    tokens: number
+    promptTokens: number
+    completionTokens: number
+    avgGenerationTps: number | null
     avgLatencyMs: number | null
     p95LatencyMs: number | null
     ttftP95Ms: number | null
@@ -254,8 +264,16 @@ export interface LiveConnectivityReport {
     activeModels: number
     degradedModels: number
     errorModels: number
-    realtime5m: { calls: number; errors: number; errorRate: number | null }
-    last1h: { calls: number; errors: number; errorRate: number | null }
+    realtime5m: {
+      calls: number
+      errors: number
+      errorRate: number | null
+      tokens: number
+      qps: number
+      rpm: number
+      tps: number
+    }
+    last1h: { calls: number; errors: number; errorRate: number | null; tokens: number }
     previous1h: { calls: number; errors: number; errorRate: number | null }
     errorRateDelta: number | null
     testSummary: {
@@ -272,6 +290,15 @@ export interface LiveConnectivityReport {
     }
   }
   series: Array<{ bucket: string; calls: number; errors: number; errorRate: number | null }>
+  realtimeSeries: Array<{
+    bucket: string
+    calls: number
+    errors: number
+    errorRate: number | null
+    tokens: number
+    qps: number
+    tps: number
+  }>
   rows: LiveConnectivityRow[]
 }
 
@@ -302,6 +329,19 @@ function fmtLatency(ms: number | null): string {
   if (ms === null || !Number.isFinite(ms)) return '—'
   if (ms >= 1000) return `${(ms / 1000).toFixed(2)} 秒`
   return `${Math.round(ms)} 毫秒`
+}
+
+function fmtTokenCount(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '0'
+  if (value >= 100_000_000) return `${(value / 100_000_000).toFixed(2)} 亿`
+  if (value >= 10_000) return `${(value / 10_000).toFixed(2)} 万`
+  return Math.round(value).toLocaleString('zh-CN')
+}
+
+function fmtRate(value: number, digits = 2): string {
+  if (!Number.isFinite(value)) return '—'
+  if (value > 0 && value < 0.01) return '<0.01'
+  return value.toFixed(digits)
 }
 
 function fmtTime(iso: string | null | undefined): string {
@@ -826,7 +866,7 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
                 <div
                   key={p.bucket}
                   className="flex h-full flex-1 items-end"
-                  title={`${p.bucket}：调用 ${p.calls} 次，失败 ${p.errors} 次，错误率 ${fmtPct(p.errorRate)}`}
+                  data-tooltip={`${p.bucket}：调用 ${p.calls} 次，失败 ${p.errors} 次，错误率 ${fmtPct(p.errorRate)}`}
                 >
                   <div
                     className="relative w-full rounded-t bg-info/35"
@@ -864,6 +904,81 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
   )
 }
 
+function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['realtimeSeries'] }) {
+  const maxTokens = Math.max(1, ...series.map((p) => p.tokens))
+  const totals = series.reduce(
+    (acc, p) => ({
+      calls: acc.calls + p.calls,
+      errors: acc.errors + p.errors,
+      tokens: acc.tokens + p.tokens,
+    }),
+    { calls: 0, errors: 0, tokens: 0 },
+  )
+  const tickIdx = new Set([0, 7, 14, 21, series.length - 1])
+  return (
+    <div>
+      <div className="mb-1.5 text-size-badge font-medium text-foreground">
+        实时吞吐趋势（最近 30 分钟）
+      </div>
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-size-badge text-muted-foreground">
+        <span className="inline-flex items-center gap-1">
+          <span className="inline-block h-2 w-2 rounded-sm bg-info/40" /> 每分钟 Token 吞吐
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" /> 该分钟有失败调用
+        </span>
+        <span className="ml-auto">
+          最近 30 分钟：调用 {totals.calls} 次 · 失败 {totals.errors} 次 · Token{' '}
+          {fmtTokenCount(totals.tokens)}
+        </span>
+      </div>
+      {totals.calls === 0 && totals.tokens === 0 ? (
+        <div className="rounded-md border border-line-container/70 bg-muted/20 px-3 py-5 text-center text-size-badge text-muted-foreground">
+          最近 30 分钟暂无业务调用吞吐，发起调用后每 5 秒自动刷新
+        </div>
+      ) : (
+        <div className="flex h-28 flex-col">
+          <div className="flex flex-1 items-end gap-1 rounded-md border border-line-container/70 bg-muted/20 px-2 pt-2">
+            {series.map((p) => {
+              const height = p.tokens > 0 ? Math.max(4, (p.tokens / maxTokens) * 100) : 0
+              return (
+                <div
+                  key={p.bucket}
+                  className="flex h-full flex-1 items-end"
+                  data-tooltip={`${p.bucket}：调用 ${p.calls} 次，失败 ${p.errors} 次，错误率 ${fmtPct(p.errorRate)}，Token ${p.tokens.toLocaleString('zh-CN')}，QPS ${fmtRate(p.qps)}，TPS ${fmtRate(p.tps)}`}
+                >
+                  <div
+                    className={cn(
+                      'w-full rounded-t',
+                      p.errors > 0 ? 'bg-destructive/45' : 'bg-info/35',
+                    )}
+                    style={{ height: `${height}%` }}
+                  />
+                </div>
+              )
+            })}
+          </div>
+          <div className="relative mt-1 h-4 text-size-badge text-muted-foreground">
+            {series.map((p, i) =>
+              tickIdx.has(i) ? (
+                <span
+                  key={`${p.bucket}-${i}`}
+                  className="absolute -translate-x-1/2 whitespace-nowrap tabular-nums"
+                  style={{
+                    left: series.length <= 1 ? '50%' : `${((i + 0.5) / series.length) * 100}%`,
+                  }}
+                >
+                  {p.bucket}
+                </span>
+              ) : null,
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function ConnectivityAnalysisPanel({
   connectivity,
 }: {
@@ -896,7 +1011,7 @@ export function ConnectivityAnalysisPanel({
             <Wifi className="h-4 w-4 text-info-text" />
             <h2 className="text-label font-medium text-foreground">模型连通性动态分析</h2>
             <span className="text-size-badge text-muted-foreground">
-              实时成功率 / 错误分类 / 延迟 / 最近探测
+              实时吞吐 QPS / RPM / TPS · 成功率 / 错误分类 / 延迟 / 最近探测
             </span>
             <span
               className={cn(
@@ -915,7 +1030,8 @@ export function ConnectivityAnalysisPanel({
           </div>
           <p className="mt-0.5 text-size-badge text-muted-foreground">
             只统计真实业务调用（已排除测试调用）；错误率超过 20% 且样本不少于 3
-            次的模型标为异常；探测状态来自模型配置最近一次连通性测试。
+            次的模型标为异常；QPS / RPM / TPS 取最近 5 分钟均值，生成速度按成功调用的输出 Token
+            ÷（总耗时 − 首字耗时）估算；探测状态来自模型配置最近一次连通性测试。
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5 text-size-badge">
@@ -937,6 +1053,19 @@ export function ConnectivityAnalysisPanel({
       <div className="space-y-3 border-b border-line-container px-3 py-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <SummaryChip label="窗口调用" value={`${s.calls} 次`} />
+          <SummaryChip
+            label="窗口 Token"
+            value={`${fmtTokenCount(s.tokens)}（入 ${fmtTokenCount(s.promptTokens)} / 出 ${fmtTokenCount(s.completionTokens)}）`}
+          />
+          <SummaryChip
+            label="平均生成速度"
+            value={
+              s.avgGenerationTps === null
+                ? '暂无有效样本'
+                : `${fmtRate(s.avgGenerationTps, 1)} Token/秒`
+            }
+            tone={s.avgGenerationTps === null ? 'muted' : 'default'}
+          />
           <SummaryChip
             label="成功率"
             value={fmtPct(successRate)}
@@ -985,9 +1114,19 @@ export function ConnectivityAnalysisPanel({
             tone={s.errorRateDelta !== null && s.errorRateDelta >= 0.1 ? 'warn' : 'muted'}
           />
           <SummaryChip
+            label="最近 5 分钟吞吐"
+            value={`QPS ${fmtRate(s.realtime5m.qps)} · RPM ${fmtRate(s.realtime5m.rpm, 1)} · TPS ${fmtRate(s.realtime5m.tps)}`}
+            tone={s.realtime5m.qps > 0 ? 'default' : 'muted'}
+          />
+          <SummaryChip
             label="最近 5 分钟"
-            value={`${s.realtime5m.calls} 次 / 失败 ${s.realtime5m.errors} 次`}
+            value={`${s.realtime5m.calls} 次 / 失败 ${s.realtime5m.errors} 次 · Token ${fmtTokenCount(s.realtime5m.tokens)}`}
             tone={s.realtime5m.errors > 0 ? 'warn' : 'muted'}
+          />
+          <SummaryChip
+            label="最近 1 小时 Token"
+            value={`${fmtTokenCount(s.last1h.tokens)}（${s.last1h.calls} 次调用）`}
+            tone="muted"
           />
           <SummaryChip label="前 1 小时调用" value={`${s.previous1h.calls} 次`} tone="muted" />
           <SummaryChip
@@ -1028,10 +1167,11 @@ export function ConnectivityAnalysisPanel({
         {seriesMaxCalls > 0 ? (
           <ConnectivityTrendChart series={connectivity.series} />
         ) : (
-          <div className="rounded-md border border-line-container px-3 py-6 text-center text-size-caption text-muted-foreground">
+          <div className="rounded-md border border-line-container px-3 py-4 text-center text-size-caption text-muted-foreground">
             当前窗口暂无调用遥测；发起业务调用后每 5 秒自动刷新趋势。
           </div>
         )}
+        <RealtimeThroughputChart series={connectivity.realtimeSeries ?? []} />
       </div>
 
       {connectivity.rows.length === 0 ? (
@@ -1082,15 +1222,17 @@ export function ConnectivityAnalysisPanel({
             </div>
           ) : (
             <div className="max-h-[520px] overflow-auto">
-              <table className="w-full min-w-[1280px] text-left text-label">
+              <table className="w-full min-w-[1480px] text-left text-label">
                 <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2 font-normal">来源</th>
                     <th className="px-3 py-2 font-normal">模型</th>
                     <th className="px-3 py-2 text-right font-normal">调用 / 占比</th>
+                    <th className="px-3 py-2 text-right font-normal">Token / 近 5 分钟 TPS</th>
                     <th className="px-3 py-2 text-right font-normal">成功率 / 错误率</th>
                     <th className="px-3 py-2 font-normal">错误分类</th>
                     <th className="px-3 py-2 text-right font-normal">平均 / 95% 延迟</th>
+                    <th className="px-3 py-2 text-right font-normal">平均生成速度</th>
                     <th className="px-3 py-2 text-right font-normal">首字延迟 95%</th>
                     <th className="px-3 py-2 font-normal">最近探测</th>
                     <th className="px-3 py-2 font-normal">最近错误</th>
@@ -1155,6 +1297,15 @@ export function ConnectivityAnalysisPanel({
                             占比 {fmtPct(r.callShare)}
                           </div>
                         </td>
+                        <td
+                          className="px-3 py-2 text-right tabular-nums"
+                          data-tooltip={`输入 ${r.promptTokens.toLocaleString('zh-CN')} Token · 输出 ${r.completionTokens.toLocaleString('zh-CN')} Token · 最近 5 分钟 ${r.tokens5m.toLocaleString('zh-CN')} Token`}
+                        >
+                          <div>{fmtTokenCount(r.tokens)} Token</div>
+                          <div className="text-size-badge text-muted-foreground">
+                            近 5 分钟 TPS {fmtRate(r.tps5m)}
+                          </div>
+                        </td>
                         <td className="px-3 py-2 text-right tabular-nums">
                           <div className={cn(r.degraded && 'font-medium text-danger-text')}>
                             成功 {fmtPct(r.errorRate === null ? null : 1 - r.errorRate)}
@@ -1173,6 +1324,18 @@ export function ConnectivityAnalysisPanel({
                           <div className="text-size-badge text-muted-foreground">
                             95% {fmtLatency(r.p95LatencyMs)}
                           </div>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {r.generationTps === null ? (
+                            <span className="text-muted-foreground">—</span>
+                          ) : (
+                            <div>
+                              {fmtRate(r.generationTps, 1)}{' '}
+                              <span className="text-size-badge text-muted-foreground">
+                                Token/秒
+                              </span>
+                            </div>
+                          )}
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">
                           {fmtLatency(r.ttftP95Ms)}
