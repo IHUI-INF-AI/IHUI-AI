@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { ImagePlus, Loader2, RotateCcw, Save, Trash2, X } from 'lucide-react'
+import { ImagePlus, Loader2, RotateCcw, Save, Table2, Trash2, X } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
@@ -16,10 +16,12 @@ import {
   extractDocxEditorSeed,
   parseEditorHtmlToParagraphs,
   patchDocxRichParagraphs,
+  type DocxEditableTable,
   type DocxImagePatch,
   type DocxImageSizeEdit,
   type DocxNewImage,
   type DocxPatchReason,
+  type DocxTablePatch,
 } from '@/lib/docx-revision'
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -70,6 +72,10 @@ function reasonText(reason: DocxPatchReason | undefined): string {
       return '图片数据无法识别，请选择 PNG、JPG 或 GIF 图片。'
     case 'image-missing':
       return '文档图片位置与原文件对不上，请重新打开文件后再试。'
+    case 'table-invalid':
+      return '表格结构无法识别，暂时无法写回。'
+    case 'table-missing':
+      return '文档表格位置与原文件对不上，请重新打开文件后再试。'
     case 'not-docx':
     case 'no-document':
     case 'zip-failed':
@@ -84,6 +90,17 @@ function imageTestKey(image: UiDocImage): string {
   return image.added ? image.id.replace(':', '-') : String(image.sourceIndex)
 }
 
+function sameTableRows(
+  left: readonly (readonly string[])[],
+  right: readonly (readonly string[])[],
+): boolean {
+  if (left.length !== right.length) return false
+  return left.every(
+    (row, index) =>
+      row.length === right[index]!.length && row.every((cell, col) => cell === right[index]![col]),
+  )
+}
+
 /**
  * 统一办公系统的文档编辑面板：
  * 复用现成富文本工具栏（加粗/标题/列表/对齐/撤销重做等）+ 既有 docx 段落写回引擎，
@@ -95,6 +112,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   const [originalBytes, setOriginalBytes] = React.useState<Uint8Array | null>(null)
   const [originalText, setOriginalText] = React.useState('')
   const [images, setImages] = React.useState<UiDocImage[]>([])
+  const [tables, setTables] = React.useState<readonly DocxEditableTable[]>([])
+  const [tableDrafts, setTableDrafts] = React.useState<Record<number, string[][]>>({})
   const [originalImageSources, setOriginalImageSources] = React.useState<number[]>([])
   const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
   const [imageSizeDrafts, setImageSizeDrafts] = React.useState<
@@ -115,6 +134,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     setOriginalBytes(null)
     setOriginalText('')
     setImages([])
+    setTables([])
+    setTableDrafts({})
     setOriginalImageSources([])
     setImageDrafts({})
     setImageSizeDrafts({})
@@ -145,6 +166,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           })),
         )
         setOriginalImageSources(seed.images.map((image) => image.sourceIndex))
+        setTables(seed.tables)
       })
       .catch(() => {
         if (!cancelled) setLoadError('读取 Word 文件失败。')
@@ -256,8 +278,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
 
   const imageChanges = React.useMemo(() => {
     let count = originalImageSources.filter(
-      (sourceIndex) =>
-        !images.some((image) => !image.added && image.sourceIndex === sourceIndex),
+      (sourceIndex) => !images.some((image) => !image.added && image.sourceIndex === sourceIndex),
     ).length
     for (const image of images) {
       if (image.added) {
@@ -271,13 +292,76 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     return count
   }, [imageDrafts, imageSizeDrafts, images, originalImageSources])
 
+  const tableRowsOf = (table: DocxEditableTable): string[][] =>
+    tableDrafts[table.sourceIndex]?.map((row) => [...row]) ?? table.rows.map((row) => [...row])
+
+  const updateTableRows = (table: DocxEditableTable, updater: (rows: string[][]) => string[][]) => {
+    setTableDrafts((prev) => {
+      const base =
+        prev[table.sourceIndex]?.map((row) => [...row]) ?? table.rows.map((row) => [...row])
+      return { ...prev, [table.sourceIndex]: updater(base) }
+    })
+  }
+
+  const resetTable = (table: DocxEditableTable) => {
+    setTableDrafts((prev) => {
+      if (!(table.sourceIndex in prev)) return prev
+      const next = { ...prev }
+      delete next[table.sourceIndex]
+      return next
+    })
+  }
+
+  const updateTableCell = (
+    table: DocxEditableTable,
+    rowIndex: number,
+    colIndex: number,
+    value: string,
+  ) => {
+    updateTableRows(table, (rows) =>
+      rows.map((row, r) =>
+        r === rowIndex ? row.map((cell, c) => (c === colIndex ? value : cell)) : row,
+      ),
+    )
+  }
+
+  const addTableRow = (table: DocxEditableTable) => {
+    updateTableRows(table, (rows) => [
+      ...rows,
+      Array.from({ length: rows[0]?.length ?? 0 }, () => ''),
+    ])
+  }
+
+  const addTableColumn = (table: DocxEditableTable) => {
+    updateTableRows(table, (rows) => rows.map((row) => [...row, '']))
+  }
+
+  const removeTableRow = (table: DocxEditableTable) => {
+    updateTableRows(table, (rows) => (rows.length > 1 ? rows.slice(0, -1) : rows))
+  }
+
+  const removeTableColumn = (table: DocxEditableTable) => {
+    updateTableRows(table, (rows) =>
+      (rows[0]?.length ?? 0) > 1 ? rows.map((row) => row.slice(0, -1)) : rows,
+    )
+  }
+
+  const modifiedTables = React.useMemo(
+    () =>
+      tables.filter((table) => {
+        const draft = tableDrafts[table.sourceIndex]
+        return !!draft && !sameTableRows(draft, table.rows)
+      }),
+    [tableDrafts, tables],
+  )
+
   const save = async () => {
     if (!originalBytes || saving) return
     setSaving(true)
     try {
       const currentHtml = editorRef.current?.getHTML() ?? html
       const paragraphs = parseEditorHtmlToParagraphs(currentHtml)
-      if (paragraphs.length === 0 && imageChanges === 0) {
+      if (paragraphs.length === 0 && imageChanges === 0 && modifiedTables.length === 0) {
         toast.error('文档内容为空，无法保存。')
         return
       }
@@ -305,8 +389,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         }
       }
       const deletedImageSources = originalImageSources.filter(
-        (sourceIndex) =>
-          !images.some((image) => !image.added && image.sourceIndex === sourceIndex),
+        (sourceIndex) => !images.some((image) => !image.added && image.sourceIndex === sourceIndex),
       )
       const imagePatch: DocxImagePatch = {
         ...(imageEdits.length > 0 ? { imageEdits } : {}),
@@ -315,13 +398,26 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         ...(addedImages.length > 0 ? { addedImages } : {}),
       }
       const hasImagePatch =
-        imageEdits.length + imageSizeEdits.length + deletedImageSources.length + addedImages.length >
+        imageEdits.length +
+          imageSizeEdits.length +
+          deletedImageSources.length +
+          addedImages.length >
         0
+      const tablePatch: DocxTablePatch | undefined =
+        modifiedTables.length > 0
+          ? {
+              tables: modifiedTables.map((table) => ({
+                tableIndex: table.sourceIndex,
+                rows: tableDrafts[table.sourceIndex] ?? table.rows,
+              })),
+            }
+          : undefined
       const result = await patchDocxRichParagraphs(
         originalBytes,
         originalText,
         paragraphs,
         hasImagePatch ? imagePatch : undefined,
+        tablePatch,
       )
       if (!result.bytes) {
         toast.error(reasonText(result.reason))
@@ -350,7 +446,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           <span className="font-medium text-foreground">编辑文档</span>
           <span className="mx-1.5">·</span>
           <span>
-            支持字体、字号、文字颜色、背景高亮、标题、加粗、斜体、下划线、删除线、列表、引用、对齐、行距、段前段后间距、首行缩进、图片插入/替换/删除/尺寸调整、撤销重做；保存后导出为
+            支持字体、字号、文字颜色、背景高亮、标题、加粗、斜体、下划线、删除线、列表、引用、对齐、行距、段前段后间距、首行缩进、图片插入/替换/删除/尺寸调整、表格单元格编辑与增删行列、撤销重做；保存后导出为
             Word 编辑稿，原文件不被覆盖。
           </span>
           <span className="ml-2 tabular-nums text-foreground" data-testid="doc-edit-word-count">
@@ -387,6 +483,149 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           </div>
         ) : (
           <div className="mx-auto w-full max-w-4xl">
+            {tables.length > 0 ? (
+              <div
+                className="mb-4 rounded-lg border border-border bg-background p-3"
+                data-testid="doc-edit-tables"
+              >
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-label">
+                    <Table2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="font-medium text-foreground">文档表格</span>
+                    <span className="text-size-badge text-muted-foreground">
+                      {tables.length} 张
+                    </span>
+                    {modifiedTables.length > 0 ? (
+                      <span
+                        className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
+                        data-testid="doc-edit-table-changes"
+                      >
+                        已修改 {modifiedTables.length} 张
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="text-size-badge text-muted-foreground">
+                    可编辑单元格内容，添加或删除行、列
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {tables.map((table, tableIndex) => {
+                    const rows = tableRowsOf(table)
+                    const rowCount = rows.length
+                    const colCount = rows[0]?.length ?? 0
+                    const modified = modifiedTables.includes(table)
+                    return (
+                      <div
+                        key={table.sourceIndex}
+                        data-testid={`doc-edit-table-${table.sourceIndex}`}
+                        className="rounded-lg border border-border bg-background p-3"
+                      >
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-2 text-label">
+                            <span className="font-medium text-foreground">
+                              表格 {tableIndex + 1}
+                            </span>
+                            <span className="text-size-badge text-muted-foreground">
+                              {rowCount} 行 × {colCount} 列
+                            </span>
+                            {modified ? (
+                              <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                已修改
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="flex shrink-0 flex-wrap items-center gap-1">
+                            {modified ? (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => resetTable(table)}
+                                data-testid={`doc-edit-table-reset-${table.sourceIndex}`}
+                                className="h-7 gap-1"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                恢复表格
+                              </Button>
+                            ) : null}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => addTableRow(table)}
+                              data-testid={`doc-edit-table-add-row-${table.sourceIndex}`}
+                              className="h-7"
+                            >
+                              添加行
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => addTableColumn(table)}
+                              data-testid={`doc-edit-table-add-col-${table.sourceIndex}`}
+                              className="h-7"
+                            >
+                              添加列
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeTableRow(table)}
+                              disabled={rowCount <= 1}
+                              data-testid={`doc-edit-table-delete-row-${table.sourceIndex}`}
+                              className="h-7"
+                            >
+                              删除末行
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeTableColumn(table)}
+                              disabled={colCount <= 1}
+                              data-testid={`doc-edit-table-delete-col-${table.sourceIndex}`}
+                              className="h-7"
+                            >
+                              删除末列
+                            </Button>
+                          </div>
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full border-collapse text-label">
+                            <tbody>
+                              {rows.map((row, rowIndex) => (
+                                <tr key={rowIndex}>
+                                  {row.map((cell, colIndex) => (
+                                    <td
+                                      key={colIndex}
+                                      className="border border-border p-0 align-top"
+                                    >
+                                      <textarea
+                                        value={cell}
+                                        rows={1}
+                                        onChange={(event) =>
+                                          updateTableCell(
+                                            table,
+                                            rowIndex,
+                                            colIndex,
+                                            event.target.value,
+                                          )
+                                        }
+                                        aria-label={`表格 ${tableIndex + 1} 第 ${rowIndex + 1} 行第 ${colIndex + 1} 列`}
+                                        data-testid={`doc-edit-table-cell-${table.sourceIndex}-${rowIndex}-${colIndex}`}
+                                        className="block min-h-8 w-full min-w-[96px] resize-y bg-transparent px-2 py-1 text-label text-foreground outline-none focus:bg-muted/40"
+                                      />
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : null}
+
             <div
               className="mb-4 rounded-lg border border-border bg-background p-3"
               data-testid="doc-edit-images"

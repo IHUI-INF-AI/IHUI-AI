@@ -34,6 +34,8 @@ export type DocxPatchReason =
   | 'empty-document'
   | 'image-invalid'
   | 'image-missing'
+  | 'table-invalid'
+  | 'table-missing'
   | 'xml-failed'
 
 interface DocxPatchResult {
@@ -47,6 +49,27 @@ interface DocxPatchResult {
   deletedParagraphs?: number
   /** 改写、替换、删除或新增的图片操作数 */
   changedImages?: number
+  /** 改写、增删行/列或调整结构的表格数 */
+  changedTables?: number
+}
+
+export interface DocxEditableTable {
+  /** 在 document.xml 全部顶层 `<w:tbl>` 中的顺序号。 */
+  readonly sourceIndex: number
+  readonly rowCount: number
+  readonly colCount: number
+  /** 按行、列排列的单元格文本；已按最大列数补齐为矩形。 */
+  readonly rows: readonly (readonly string[])[]
+}
+
+export interface DocxTableEdit {
+  /** 要改写的那张表（sourceIndex），rows 为保存后的完整表格内容。 */
+  readonly tableIndex: number
+  readonly rows: readonly (readonly string[])[]
+}
+
+export interface DocxTablePatch {
+  readonly tables?: readonly DocxTableEdit[]
 }
 
 export interface DocxEditableImage {
@@ -277,14 +300,13 @@ async function extractDocxImages(zip: JSZip, xml: string): Promise<DocxEditableI
     }
     if (!base64) continue
     const docPrTag = /<wp:docPr\b[^>]*>/.exec(drawing.xml)?.[0]
-    const name =
-      (docPrTag ? xmlAttr(docPrTag, 'name') : undefined) || `图片 ${images.length + 1}`
+    const name = (docPrTag ? xmlAttr(docPrTag, 'name') : undefined) || `图片 ${images.length + 1}`
     const extentTag =
-      /<wp:extent\b[^>]*>/.exec(drawing.xml)?.[0] ??
-      /<a:ext\b[^>]*>/.exec(drawing.xml)?.[0]
+      /<wp:extent\b[^>]*>/.exec(drawing.xml)?.[0] ?? /<a:ext\b[^>]*>/.exec(drawing.xml)?.[0]
     const cx = Number(extentTag ? xmlAttr(extentTag, 'cx') : NaN)
     const cy = Number(extentTag ? xmlAttr(extentTag, 'cy') : NaN)
-    const widthCm = Number.isFinite(cx) && cx > 0 ? Math.round((cx / DOCX_EMU_PER_CM) * 100) / 100 : 10
+    const widthCm =
+      Number.isFinite(cx) && cx > 0 ? Math.round((cx / DOCX_EMU_PER_CM) * 100) / 100 : 10
     const heightCm =
       Number.isFinite(cy) && cy > 0 ? Math.round((cy / DOCX_EMU_PER_CM) * 100) / 100 : 7.5
     images.push({
@@ -713,6 +735,344 @@ async function applyDocxImagePatch(
   }
 }
 
+interface XmlRegion {
+  readonly start: number
+  readonly end: number
+}
+
+function documentTableRegions(xml: string): XmlRegion[] {
+  const tokenRe = /<(\/?)(w:tbl)\b[^>]*?(\/?)>/g
+  const regions: XmlRegion[] = []
+  let depth = 0
+  let start = -1
+  let match: RegExpExecArray | null
+  while ((match = tokenRe.exec(xml)) !== null) {
+    const closing = match[1] === '/'
+    const selfClosing = match[3] === '/'
+    if (closing) {
+      depth -= 1
+      if (depth === 0 && start >= 0) {
+        regions.push({ start, end: match.index + match[0].length })
+        start = -1
+      }
+    } else if (!selfClosing) {
+      if (depth === 0) start = match.index
+      depth += 1
+    }
+  }
+  return regions
+}
+
+function findChildRegions(
+  xml: string,
+  rootTag: 'w:tbl' | 'w:tr',
+  childTag: 'w:tr' | 'w:tc',
+): XmlRegion[] {
+  const openMatch = new RegExp(`^<${rootTag}(?:\\s[^>]*)?>`).exec(xml)
+  if (!openMatch) return []
+  const closeIndex = xml.lastIndexOf(`</${rootTag}>`)
+  if (closeIndex < 0 || closeIndex <= openMatch[0].length) return []
+  const innerStart = openMatch[0].length
+  const inner = xml.slice(innerStart, closeIndex)
+  const tokenRe = /<(\/?)(w:tbl|w:tr|w:tc)\b[^>]*?(\/?)>/g
+  const regions: XmlRegion[] = []
+  let nestedTableDepth = 0
+  let childStart = -1
+  let match: RegExpExecArray | null
+  while ((match = tokenRe.exec(inner)) !== null) {
+    const closing = match[1] === '/'
+    const tag = match[2]
+    const selfClosing = match[3] === '/'
+    if (tag === 'w:tbl') {
+      if (closing) nestedTableDepth = Math.max(0, nestedTableDepth - 1)
+      else if (!selfClosing) nestedTableDepth += 1
+      continue
+    }
+    if (nestedTableDepth > 0 || tag !== childTag) continue
+    if (closing) {
+      if (childStart >= 0) {
+        regions.push({
+          start: innerStart + childStart,
+          end: innerStart + match.index + match[0].length,
+        })
+        childStart = -1
+      }
+    } else if (!selfClosing && childStart < 0) {
+      childStart = match.index
+    }
+  }
+  return regions
+}
+
+interface DocxRowNode {
+  readonly start: number
+  readonly end: number
+  readonly xml: string
+  readonly cells: readonly (XmlRegion & { readonly xml: string })[]
+}
+
+interface DocxTableNode {
+  readonly start: number
+  readonly end: number
+  readonly xml: string
+  readonly rows: readonly DocxRowNode[]
+}
+
+function parseDocxRowNodes(rowXml: string, base: number): DocxRowNode[] {
+  const rowRegions = findChildRegions(rowXml, 'w:tbl', 'w:tr')
+  return rowRegions.map((rowRegion) => {
+    const inner = rowXml.slice(rowRegion.start, rowRegion.end)
+    const cells = findChildRegions(inner, 'w:tr', 'w:tc').map((cellRegion) => ({
+      ...cellRegion,
+      xml: inner.slice(cellRegion.start, cellRegion.end),
+    }))
+    return {
+      start: base + rowRegion.start,
+      end: base + rowRegion.end,
+      xml: inner,
+      cells,
+    }
+  })
+}
+
+function parseDocxTableNodes(xml: string): DocxTableNode[] {
+  return documentTableRegions(xml).map((region) => {
+    const tableXml = xml.slice(region.start, region.end)
+    return {
+      start: region.start,
+      end: region.end,
+      xml: tableXml,
+      rows: parseDocxRowNodes(tableXml, region.start),
+    }
+  })
+}
+
+function stripNestedDocxTables(cellXml: string): string {
+  const regions = documentTableRegions(cellXml)
+  if (regions.length === 0) return cellXml
+  let next = cellXml
+  for (const region of [...regions].reverse()) {
+    next = `${next.slice(0, region.start)}${next.slice(region.end)}`
+  }
+  return next
+}
+
+function docxCellText(cellXml: string): string {
+  const scrubbed = stripNestedDocxTables(cellXml)
+  const paragraphs = scrubbed.match(/<w:p(?:\s+[^>]*)?(?:\/>|>[\s\S]*?<\/w:p>)/g) ?? []
+  return paragraphs
+    .map((paragraph) => paragraphText(paragraph))
+    .join('\n')
+    .trim()
+}
+
+function extractDocxTables(xml: string): DocxEditableTable[] {
+  const tables: DocxEditableTable[] = []
+  for (const table of parseDocxTableNodes(xml)) {
+    if (table.rows.length === 0) continue
+    const rawRows = table.rows.map((row) => row.cells.map((cell) => docxCellText(cell.xml)))
+    const colCount = Math.max(1, ...rawRows.map((row) => row.length))
+    const rows = rawRows.map((row) => Array.from({ length: colCount }, (_, col) => row[col] ?? ''))
+    tables.push({
+      sourceIndex: tables.length,
+      rowCount: rows.length,
+      colCount,
+      rows,
+    })
+  }
+  return tables
+}
+
+function buildDocxCellParagraphXml(templateXml: string, text: string): string {
+  const open = /^<w:p(?:\s+[^>]*)?>/.exec(templateXml)?.[0] ?? '<w:p>'
+  const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(templateXml)?.[0] ?? ''
+  const firstRun = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(templateXml)?.[0] ?? ''
+  const rPr = /<w:rPr>[\s\S]*?<\/w:rPr>/.exec(firstRun)?.[0] ?? ''
+  const normalized = text.replace(/\r\n?/g, '\n')
+  if (!normalized) return `${open}${pPr}</w:p>`
+  const pieces = normalized
+    .split('\n')
+    .map((line) => `<w:t xml:space="preserve">${escapeHtml(line)}</w:t>`)
+    .join('<w:br/>')
+  return `${open}${pPr}<w:r>${rPr}${pieces}</w:r></w:p>`
+}
+
+function setDocxCellText(cellXml: string, text: string): string {
+  const open = /^<w:tc(?:\s+[^>]*)?>/.exec(cellXml)?.[0] ?? '<w:tc>'
+  const tcPr = /<w:tcPr>[\s\S]*?<\/w:tcPr>/.exec(cellXml)?.[0] ?? ''
+  const paragraphs = cellXml.match(/<w:p(?:\s+[^>]*)?(?:\/>|>[\s\S]*?<\/w:p>)/g) ?? []
+  const template = paragraphs[0]
+  const paragraph = template
+    ? buildDocxCellParagraphXml(template, text)
+    : buildDocxCellParagraphXml('<w:p></w:p>', text)
+  return `${open}${tcPr}${paragraph}</w:tc>`
+}
+
+function updateDocxTableGrid(prefix: string, targetCols: number): string {
+  const gridMatch = /<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/.exec(prefix)
+  if (!gridMatch) return prefix
+  const current: string[] = gridMatch[1]!.match(/<w:gridCol\b[^>]*\/>/g) ?? []
+  if (current.length === 0) return prefix
+  let next: string[] = [...current]
+  while (next.length < targetCols) next.push(next[next.length - 1] ?? '<w:gridCol w:w="2400"/>')
+  if (next.length > targetCols) next = next.slice(0, targetCols)
+  const rebuilt = `<w:tblGrid>${next.join('')}</w:tblGrid>`
+  return `${prefix.slice(0, gridMatch.index)}${rebuilt}${prefix.slice(gridMatch.index + gridMatch[0].length)}`
+}
+
+function transformDocxTableXml(
+  tableXml: string,
+  targetRows: readonly (readonly string[])[],
+): string | null {
+  const openMatch = /^<w:tbl(?:\s[^>]*)?>/.exec(tableXml)
+  const closeIndex = tableXml.lastIndexOf('</w:tbl>')
+  if (!openMatch || closeIndex < 0) return null
+  const nodes = parseDocxRowNodes(tableXml, 0)
+  if (nodes.length === 0) return null
+  const targetRowCount = targetRows.length
+  const targetCols = targetRows[0]?.length ?? 0
+  if (targetRowCount === 0 || targetCols === 0) return null
+  if (targetRows.some((row) => row.length !== targetCols)) return null
+
+  const firstRow = nodes[0]!
+  const lastRow = nodes[nodes.length - 1]!
+  const prefix = updateDocxTableGrid(
+    tableXml.slice(openMatch[0].length, firstRow.start),
+    targetCols,
+  )
+  const suffix = tableXml.slice(lastRow.end, closeIndex)
+  const keptCount = Math.min(nodes.length, targetRowCount)
+  const rebuiltRows: string[] = []
+  let lastRowCells: string[] = []
+
+  for (let rowIndex = 0; rowIndex < keptCount; rowIndex += 1) {
+    const row = nodes[rowIndex]!
+    if (row.cells.length === 0) return null
+    const firstCell = row.cells[0]!
+    const lastCell = row.cells[row.cells.length - 1]!
+    let cells = row.cells.map((cell) => cell.xml)
+    if (cells.length > targetCols) cells = cells.slice(0, targetCols)
+    const cellTemplate = row.cells[row.cells.length - 1]!.xml
+    while (cells.length < targetCols) cells.push(cellTemplate)
+    for (let col = 0; col < targetCols; col += 1) {
+      const targetText = targetRows[rowIndex]![col] ?? ''
+      const hadCell = col < row.cells.length
+      const originalText = hadCell ? docxCellText(row.cells[col]!.xml) : ''
+      if (!hadCell || targetText !== originalText) {
+        cells[col] = setDocxCellText(cells[col]!, targetText)
+      }
+    }
+    lastRowCells = cells
+    const rowPrefix = row.xml.slice(0, firstCell.start)
+    const rowSuffix = row.xml.slice(lastCell.end)
+    rebuiltRows.push(`${rowPrefix}${cells.join('')}${rowSuffix}`)
+  }
+
+  if (targetRowCount > keptCount) {
+    const templateRow = nodes[keptCount - 1]!
+    const firstCell = templateRow.cells[0]
+    const lastCell = templateRow.cells[templateRow.cells.length - 1]
+    if (!firstCell || !lastCell || lastRowCells.length === 0) return null
+    const rowPrefix = templateRow.xml.slice(0, firstCell.start)
+    const rowSuffix = templateRow.xml.slice(lastCell.end)
+    for (let rowIndex = keptCount; rowIndex < targetRowCount; rowIndex += 1) {
+      const cells = lastRowCells.map((cellXml, col) =>
+        setDocxCellText(cellXml, targetRows[rowIndex]![col] ?? ''),
+      )
+      rebuiltRows.push(`${rowPrefix}${cells.join('')}${rowSuffix}`)
+    }
+  }
+
+  const next =
+    tableXml.slice(0, openMatch[0].length) + prefix + rebuiltRows.join('') + suffix + '</w:tbl>'
+  return next
+}
+
+/** 仅改写 Word 文档中的表格（单元格内容与行/列增删），其他正文结构原样保留。 */
+export async function patchDocxTables(
+  data: Uint8Array,
+  patch: DocxTablePatch,
+): Promise<DocxPatchResult> {
+  const edits = patch.tables ?? []
+  if (edits.length === 0) {
+    return {
+      bytes: data,
+      changedTables: 0,
+      replacedParagraphs: 0,
+      insertedParagraphs: 0,
+      deletedParagraphs: 0,
+    }
+  }
+  const loaded = await loadDocumentXml(data)
+  if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
+  const { zip, xml } = loaded
+  const regions = documentTableRegions(xml)
+  const seen = new Set<number>()
+  for (const edit of edits) {
+    if (
+      !Number.isInteger(edit.tableIndex) ||
+      edit.tableIndex < 0 ||
+      edit.tableIndex >= regions.length ||
+      seen.has(edit.tableIndex)
+    ) {
+      return { bytes: null, reason: 'table-missing' }
+    }
+    seen.add(edit.tableIndex)
+    const rows = edit.rows
+    if (!Array.isArray(rows) || rows.length === 0 || rows.length > 200) {
+      return { bytes: null, reason: 'table-invalid' }
+    }
+    const cols = rows[0]?.length ?? 0
+    if (
+      cols === 0 ||
+      cols > 100 ||
+      rows.some(
+        (row) =>
+          !Array.isArray(row) ||
+          row.length !== cols ||
+          row.some((cell) => typeof cell !== 'string'),
+      )
+    ) {
+      return { bytes: null, reason: 'table-invalid' }
+    }
+  }
+
+  let nextXml = xml
+  let changedTables = 0
+  const sorted = [...edits].sort((a, b) => b.tableIndex - a.tableIndex)
+  for (const edit of sorted) {
+    const region = regions[edit.tableIndex]!
+    const tableXml = nextXml.slice(region.start, region.end)
+    const nextTable = transformDocxTableXml(tableXml, edit.rows)
+    if (nextTable === null) return { bytes: null, reason: 'table-invalid' }
+    if (nextTable === tableXml) continue
+    nextXml = `${nextXml.slice(0, region.start)}${nextTable}${nextXml.slice(region.end)}`
+    changedTables += 1
+  }
+  if (changedTables === 0) {
+    return {
+      bytes: data,
+      changedTables: 0,
+      replacedParagraphs: 0,
+      insertedParagraphs: 0,
+      deletedParagraphs: 0,
+    }
+  }
+  try {
+    zip.file('word/document.xml', nextXml)
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return {
+      bytes,
+      changedTables,
+      replacedParagraphs: 0,
+      insertedParagraphs: 0,
+      deletedParagraphs: 0,
+    }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
 interface ParagraphBuilderItem {
   readonly text: string
 }
@@ -1077,19 +1437,23 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   readonly html: string
   readonly paragraphs: string[]
   readonly images: readonly DocxEditableImage[]
+  readonly tables: readonly DocxEditableTable[]
   readonly reason?: DocxPatchReason
 }> {
   const loaded = await loadDocumentXml(data)
-  if ('reason' in loaded) return { html: '', paragraphs: [], images: [], reason: loaded.reason }
+  if ('reason' in loaded) {
+    return { html: '', paragraphs: [], images: [], tables: [], reason: loaded.reason }
+  }
   const { zip, xml } = loaded
   if (xml.includes('<w:txbxContent')) {
-    return { html: '', paragraphs: [], images: [], reason: 'textbox-unsupported' }
+    return { html: '', paragraphs: [], images: [], tables: [], reason: 'textbox-unsupported' }
   }
   const nodes = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
   const images = await extractDocxImages(zip, xml)
+  const tables = extractDocxTables(xml)
   if (nodes.length === 0) {
-    if (images.length > 0) return { html: '', paragraphs: [], images }
-    return { html: '', paragraphs: [], images, reason: 'empty-document' }
+    if (images.length > 0 || tables.length > 0) return { html: '', paragraphs: [], images, tables }
+    return { html: '', paragraphs: [], images, tables, reason: 'empty-document' }
   }
 
   const paragraphs = nodes.map((node) => node.text)
@@ -1138,7 +1502,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
       return `<${tag}${style}>${inner}</${tag}>`
     })
     .join('')
-  return { html, paragraphs, images }
+  return { html, paragraphs, images, tables }
 }
 
 function styleMarkValue(el: Element, style: CSSStyleDeclaration): boolean | undefined {
@@ -1518,24 +1882,39 @@ export async function patchDocxRichParagraphs(
   originalText: string,
   paragraphs: readonly DocxEditorParagraph[],
   imagePatch?: DocxImagePatch,
+  tablePatch?: DocxTablePatch,
 ): Promise<DocxPatchResult> {
   let working = data
   let changedImages = 0
+  let changedTables = 0
   if (imagePatch) {
     const imageResult = await patchDocxImages(data, imagePatch)
     if (!imageResult.bytes) return imageResult
     working = imageResult.bytes
     changedImages = imageResult.changedImages ?? 0
   }
+  const tableCount = tablePatch?.tables?.length ?? 0
+  const applyTables = async (bytes: Uint8Array): Promise<DocxPatchResult | null> => {
+    if (!tablePatch || tableCount === 0) return { bytes }
+    const tableResult = await patchDocxTables(bytes, tablePatch)
+    if (!tableResult.bytes) return tableResult
+    changedTables = tableResult.changedTables ?? 0
+    return { bytes: tableResult.bytes }
+  }
   const nonEmpty = paragraphs.filter((paragraph) => paragraph.text.trim().length > 0)
   if (nonEmptyLines(originalText).length === 0) {
-    if (changedImages > 0) {
-      return {
-        bytes: working,
-        changedImages,
-        replacedParagraphs: 0,
-        insertedParagraphs: 0,
-        deletedParagraphs: 0,
+    if (changedImages > 0 || tableCount > 0) {
+      const tableResult = await applyTables(working)
+      if (!tableResult?.bytes) return tableResult ?? { bytes: null, reason: 'table-invalid' }
+      if (changedImages > 0 || changedTables > 0) {
+        return {
+          bytes: tableResult.bytes,
+          changedImages,
+          changedTables,
+          replacedParagraphs: 0,
+          insertedParagraphs: 0,
+          deletedParagraphs: 0,
+        }
       }
     }
     return { bytes: null, reason: 'empty-document' }
@@ -1544,15 +1923,23 @@ export async function patchDocxRichParagraphs(
   const baseline = seed.reason
     ? []
     : parseEditorHtmlToParagraphs(seed.html).filter((p) => p.text.trim().length > 0)
-  const result = await patchDocxParagraphItems(working, originalText, nonEmpty, buildRichParagraphXml, {
-    rebuildEqual: (oldIndex, item) => {
-      const before = baseline[oldIndex]
-      if (!before) return false
-      return JSON.stringify(before) !== JSON.stringify(item)
+  const result = await patchDocxParagraphItems(
+    working,
+    originalText,
+    nonEmpty,
+    buildRichParagraphXml,
+    {
+      rebuildEqual: (oldIndex, item) => {
+        const before = baseline[oldIndex]
+        if (!before) return false
+        return JSON.stringify(before) !== JSON.stringify(item)
+      },
     },
-  })
+  )
   if (!result.bytes) return result
-  return { ...result, changedImages }
+  const tableResult = await applyTables(result.bytes)
+  if (!tableResult?.bytes) return tableResult ?? { bytes: null, reason: 'table-invalid' }
+  return { ...result, bytes: tableResult.bytes, changedImages, changedTables }
 }
 
 /** 该段落是否属于某个 hunk 的删除区间。 */

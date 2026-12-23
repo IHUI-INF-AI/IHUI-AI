@@ -38,6 +38,7 @@ import {
   FIXTURE_PNG_B_BASE64,
   FIXTURE_PNG_B_URL,
   makeImageDocx,
+  makeTableDocx,
 } from '@/lib/__tests__/fixtures/make-docx'
 
 function pngFile(base64: string, name: string): File {
@@ -147,6 +148,92 @@ describe('DocEditPanel 文档图片编辑', () => {
     expect(xml).not.toContain('<w:drawing')
     expect(xml).toContain('第一段')
     expect(xml).toContain('第二段')
+  })
+})
+
+describe('DocEditPanel 文档表格编辑', () => {
+  it('支持修改单元格、添加行与列并写回编辑稿', async () => {
+    const bytes = await makeTableDocx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="表格文档.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-table-0')
+    expect(screen.getByText('3 行 × 3 列')).toBeTruthy()
+    expect((screen.getByTestId('doc-edit-table-cell-0-1-1') as HTMLTextAreaElement).value).toBe('2')
+
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-1-1'), { target: { value: '3' } })
+    expect(screen.getByText('已修改 1 张')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('doc-edit-table-add-row-0'))
+    await screen.findByTestId('doc-edit-table-cell-0-3-0')
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-3-0'), {
+      target: { value: '打印纸' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-3-1'), { target: { value: '10' } })
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-3-2'), { target: { value: '50' } })
+
+    fireEvent.click(screen.getByTestId('doc-edit-table-add-col-0'))
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-0-3'), {
+      target: { value: '备注' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-3-3'), {
+      target: { value: '新增' },
+    })
+    expect(screen.getByText('4 行 × 4 列')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]?.name).toBe('表格文档-编辑稿.docx')
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect((xml.match(/<w:tr>/g) ?? []).length).toBe(4)
+    expect((xml.match(/<w:tc>/g) ?? []).length).toBe(16)
+    expect((xml.match(/<w:gridCol\b/g) ?? []).length).toBe(4)
+    expect(xml).toContain('打印纸')
+    expect(xml).toContain('备注')
+    expect(xml).toContain('新增')
+    expect(xml).toContain('办公用品采购表')
+  })
+
+  it('支持删除末尾行、列以及恢复表格原样', async () => {
+    const bytes = await makeTableDocx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="删减表格.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-table-0')
+    fireEvent.click(screen.getByTestId('doc-edit-table-delete-row-0'))
+    fireEvent.click(screen.getByTestId('doc-edit-table-delete-col-0'))
+    expect(screen.getByText('2 行 × 2 列')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('doc-edit-table-reset-0'))
+    expect(screen.getByText('3 行 × 3 列')).toBeTruthy()
+    expect(screen.queryByText('已修改 1 张')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('doc-edit-table-delete-row-0'))
+    fireEvent.click(screen.getByTestId('doc-edit-table-delete-col-0'))
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect((xml.match(/<w:tr>/g) ?? []).length).toBe(2)
+    expect((xml.match(/<w:tc>/g) ?? []).length).toBe(4)
+    expect((xml.match(/<w:gridCol\b/g) ?? []).length).toBe(2)
+    expect(xml).not.toContain('办公椅')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
