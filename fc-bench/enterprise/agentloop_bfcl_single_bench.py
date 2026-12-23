@@ -491,10 +491,18 @@ def _coerce_calls_for_scoring(
     （float/dict/tuple/String 等）和弱模型字符串化标量按生产口径无歧义转换，
     判分仍交给官方 ast_checker。"""
     ai_root = ROOT / "apps" / "ai-service"
-    if str(ai_root) not in sys.path:
-        sys.path.insert(0, str(ai_root))
     try:
-        from app.services.tool_schema import coerce_tool_arguments
+        # 只加载叶子模块，避免触发 app.services.__init__ 的重依赖初始化
+        # （CLI 直跑时该包初始化可能在当前环境静默提前退出）。
+        import importlib.util
+
+        schema_path = ai_root / "app" / "services" / "tool_schema.py"
+        spec = importlib.util.spec_from_file_location("_ihui_tool_schema_reuse", schema_path)
+        if spec is None or spec.loader is None:
+            return calls
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        coerce_tool_arguments = module.coerce_tool_arguments
     except Exception:  # pragma: no cover - 判分脚本独立可用时优雅退化为原值
         return calls
     functions = {
