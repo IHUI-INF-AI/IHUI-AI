@@ -3357,6 +3357,10 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/company/departments/tech',
   '/company/departments/ops',
   '/company/departments/cs',
+  // 手机总管入口与桌面悬浮窗/公司嵌入页：均为客户端水合薄壳，匿名 GET 返回 550~680KB 未瘦身 HTML，实测 37~158ms。
+  '/m/master',
+  '/master-float',
+  '/company-float',
   // 博客文章详情：列表页 15 篇全部前置预热，避免点进文章冷等 SSR（高负载实测秒级）。
   '/news/blog/176-models-unified-dispatch',
   '/news/blog/8-ends-same-source-architecture',
@@ -3478,6 +3482,10 @@ const PUBLIC_PREWARM_ROUTES = [
   ['/en/models', false],
   ['/en/pricing', false],
   ['/en/docs', false],
+  // 手机总管直达入口与桌面悬浮窗优先铺壳，不让移动端首屏等整轮长尾预热。
+  ['/m/master', false],
+  ['/master-float', false],
+  ['/company-float', false],
   ['/vip', true],
   ['/tags', true],
   ['/help', true],
@@ -6305,6 +6313,7 @@ const INACTIVE_TARGET_PRIORITY_ROUTES = [
   '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
   '/agent-workbench', '/agent-canvas', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
   '/status', '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register', '/models/pricing',
+  '/m/master', '/master-float', '/company-float',
   '/assets/recharge/fail', '/assets/recharge/success',
   '/community/asks/edit', '/community/circles/post', '/community/plaza/new',
   '/developer/relay/benefits', '/developer/relay/keys', '/developer/relay/usage',
