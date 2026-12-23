@@ -110,9 +110,9 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     })
   })
 
-  it('/admin/ai-skills 精确命中后台导航条目(文案由 dynamicLabel 覆盖为技能管理)', () => {
-    expect(resolvePathLabelSpec('/admin/ai-skills')).toEqual({ ns: 'nav', key: 'dashboard' })
-    expect(resolvePathDynamicLabel('/admin/ai-skills')).toBe('技能管理')
+  it('/admin/ai-skills 精确命中后台导航条目(走五语言词条 adminNavAiSkills)', () => {
+    expect(resolvePathLabelSpec('/admin/ai-skills')).toEqual({ ns: 'nav', key: 'adminNavAiSkills' })
+    expect(resolvePathDynamicLabel('/admin/ai-skills')).toBeNull()
   })
 
   it('/download/desktop 命中 download.title(下载平台动态页)', () => {
@@ -140,10 +140,21 @@ describe('resolvePathDynamicLabel 后台标签栏错名回归', () => {
     expect(resolvePathDynamicLabel('/admin/point/rules')).toBe('积分规则')
     expect(resolvePathDynamicLabel('/admin/resources/categories')).toBe('资源分类管理')
     expect(resolvePathDynamicLabel('/admin/distribution/orders')).toBe('分销订单')
-    expect(resolvePathDynamicLabel('/admin/i18n-dashboard/compare')).toBe('多语言对比')
     expect(resolvePathDynamicLabel('/admin/edu/class/members')).toBe('班级成员')
-    expect(resolvePathDynamicLabel('/admin/edu/certificate')).toBe('证书管理')
     expect(resolvePathDynamicLabel('/admin/schedule/logs')).toBe('任务日志')
+  })
+
+  it('后台分组条目改走多语言词条, 不再依赖硬编码 dynamicLabel', () => {
+    expect(resolvePathDynamicLabel('/admin/i18n-dashboard/compare')).toBeNull()
+    expect(resolvePathLabelSpec('/admin/i18n-dashboard/compare')).toEqual({
+      ns: 'nav',
+      key: 'adminNavI18nDashboardCompare',
+    })
+    expect(resolvePathDynamicLabel('/admin/edu/certificate')).toBeNull()
+    expect(resolvePathLabelSpec('/admin/edu/certificate')).toEqual({
+      ns: 'nav',
+      key: 'adminNavEduCertificate',
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
