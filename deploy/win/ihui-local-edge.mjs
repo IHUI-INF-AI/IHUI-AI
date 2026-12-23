@@ -5364,6 +5364,16 @@ function requestInternalAppShellPrewarm(route, bucket) {
     req.end()
   })
 }
+function dynamicShellFreshEnough(route, bucket, now = Date.now()) {
+  const buildKey = activeWebBuildSignature
+    ? (webBuildRevision(activeWebBuildSignature) || activeWebBuildSignature)
+    : String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
+  if (!buildKey) return false
+  const key = `${buildKey}\n${dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')}`
+  const entry = dynamicHtmlCache.get(key)
+  if (!entry || !Number.isFinite(entry.expiresAt)) return false
+  return entry.expiresAt > now + Math.max(1000, Math.floor(DYNAMIC_HTML_CACHE_TTL_MS * 0.25))
+}
 // 边缘重启后应用壳全量预热排在公开页长队列后面（约 60 秒）；先把登录后最常去的核心工作页铺进缓存，
 // 避免重启后第一分钟内访客打开 /dashboard 等页面还要现场 SSR。
 function prewarmAppShellCoreFirst() {
@@ -5384,6 +5394,7 @@ function prewarmAppShellCoreFirst() {
   const worker = async () => {
     while (cursor < routes.length && epoch === prewarmEpoch) {
       const route = routes[cursor++]
+      if (dynamicShellFreshEnough(route, bucket)) continue
       await runPrewarmPageJob(() => requestInternalAppShellPrewarm(route, bucket), epoch).catch(() => {})
       if (epoch !== prewarmEpoch) break
     }
@@ -5431,6 +5442,7 @@ function prewarmAppShells() {
   const worker = async () => {
     while (cursor < queue.length && epoch === prewarmEpoch) {
       const item = queue[cursor++]
+      if (dynamicShellFreshEnough(item.route, item.bucket)) continue
       await runPrewarmPageJob(() => requestInternalAppShellPrewarm(item.route, item.bucket), epoch)
       if (epoch !== prewarmEpoch) break
     }
