@@ -1493,12 +1493,6 @@ export function ConnectivityAnalysisPanel({
         : successRate >= 0.8
           ? 'bg-warning/70'
           : 'bg-destructive/70'
-  const last1hRailTone =
-    last1hTone === 'text-danger-text'
-      ? 'bg-destructive/70'
-      : last1hTone === 'text-warning-text'
-        ? 'bg-warning/70'
-        : 'bg-info/55'
   const last1hErrorWidth = Math.max(
     0,
     Math.min(100, Math.round((s.last1h.errorRate ?? 0) * 1000) / 10),
@@ -1515,6 +1509,12 @@ export function ConnectivityAnalysisPanel({
       : (s.last1h.errorRate ?? 0) > 0.02
         ? 'text-warning-text'
         : 'text-foreground'
+  const last1hRailTone =
+    last1hTone === 'text-danger-text'
+      ? 'bg-destructive/70'
+      : last1hTone === 'text-warning-text'
+        ? 'bg-warning/70'
+        : 'bg-info/55'
   const realtimeActive = s.realtime5m.calls > 0 || s.realtime5m.tokens > 0
   return (
     <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
