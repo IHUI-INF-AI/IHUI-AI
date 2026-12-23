@@ -1154,16 +1154,15 @@ async function patchPptxDeck(
     relsDoc.documentElement.appendChild(rel)
   }
   let notesMasterRelId: string | null = null
-  if (createdNotesMasterPath) {
+  const createdPath: string | null = createdNotesMasterPath
+  if (createdPath) {
     notesMasterRelId = allocateRid()
     const rel = relsDoc.createElementNS(REL_NS, 'Relationship')
     rel.setAttribute('Id', notesMasterRelId)
     rel.setAttribute('Type', NOTES_MASTER_REL_TYPE)
     rel.setAttribute(
       'Target',
-      createdNotesMasterPath.startsWith('ppt/')
-        ? createdNotesMasterPath.slice(4)
-        : createdNotesMasterPath,
+      createdPath.startsWith('ppt/') ? createdPath.slice(4) : createdPath,
     )
     relsDoc.documentElement.appendChild(rel)
   }
