@@ -476,6 +476,74 @@ describe('xlsx 行列尺寸写回', () => {
     ])
     expect(badRow.reason).toBe('invalid-cell')
   })
+
+  it('冻结窗格写入、读取、局部尺寸修改保留与清除', async () => {
+    const frozen = await patchXlsxSheetSizes(makeWorkbook(), [
+      { sheet: '成绩', colWidths: {}, rowHeights: {}, frozenRows: 1, frozenCols: 1 },
+    ])
+    expect(frozen.bytes).toBeTruthy()
+    const frozenXml = await readSheetXml(frozen.bytes!)
+    expect(frozenXml).toContain('state="frozen"')
+    expect(frozenXml).toContain('xSplit="1"')
+    expect(frozenXml).toContain('ySplit="1"')
+    const frozenModel = await readSpreadsheetModel(frozen.bytes!, 'xlsx')
+    const frozenSheet = frozenModel.sheets.find((sheet) => sheet.name === '成绩')
+    expect(frozenSheet?.frozenRows).toBe(1)
+    expect(frozenSheet?.frozenCols).toBe(1)
+
+    const resized = await patchXlsxSheetSizes(frozen.bytes!, [
+      { sheet: '成绩', colWidths: { 0: 140 }, rowHeights: {} },
+    ])
+    expect(resized.bytes).toBeTruthy()
+    const resizedModel = await readSpreadsheetModel(resized.bytes!, 'xlsx')
+    const resizedSheet = resizedModel.sheets.find((sheet) => sheet.name === '成绩')
+    expect(resizedSheet?.frozenRows).toBe(1)
+    expect(resizedSheet?.frozenCols).toBe(1)
+    expect(resizedSheet?.colWidths[0]).toBe(140)
+
+    const cleared = await patchXlsxSheetSizes(frozen.bytes!, [
+      { sheet: '成绩', colWidths: {}, rowHeights: {}, frozenRows: 0, frozenCols: 0 },
+    ])
+    expect(cleared.bytes).toBeTruthy()
+    const clearedXml = await readSheetXml(cleared.bytes!)
+    expect(clearedXml).not.toContain('<pane')
+    const clearedModel = await readSpreadsheetModel(cleared.bytes!, 'xlsx')
+    const clearedSheet = clearedModel.sheets.find((sheet) => sheet.name === '成绩')
+    expect(clearedSheet?.frozenRows ?? 0).toBe(0)
+    expect(clearedSheet?.frozenCols ?? 0).toBe(0)
+  })
+
+  it('自动筛选范围写入、读取、尺寸修改保留、关闭与非法值拒绝', async () => {
+    const filtered = await patchXlsxSheetSizes(makeWorkbook(), [
+      { sheet: '成绩', colWidths: {}, rowHeights: {}, autoFilter: 'a1:c3' },
+    ])
+    expect(filtered.bytes).toBeTruthy()
+    const filteredXml = await readSheetXml(filtered.bytes!)
+    expect(filteredXml).toContain('<autoFilter ref="A1:C3"/>')
+    const filteredModel = await readSpreadsheetModel(filtered.bytes!, 'xlsx')
+    expect(filteredModel.sheets.find((sheet) => sheet.name === '成绩')?.autoFilter).toBe('A1:C3')
+
+    const resized = await patchXlsxSheetSizes(filtered.bytes!, [
+      { sheet: '成绩', colWidths: { 0: 150 }, rowHeights: {} },
+    ])
+    expect(resized.bytes).toBeTruthy()
+    const resizedModel = await readSpreadsheetModel(resized.bytes!, 'xlsx')
+    expect(resizedModel.sheets.find((sheet) => sheet.name === '成绩')?.autoFilter).toBe('A1:C3')
+
+    const cleared = await patchXlsxSheetSizes(filtered.bytes!, [
+      { sheet: '成绩', colWidths: {}, rowHeights: {}, autoFilter: null },
+    ])
+    expect(cleared.bytes).toBeTruthy()
+    expect(await readSheetXml(cleared.bytes!)).not.toContain('<autoFilter')
+    const clearedModel = await readSpreadsheetModel(cleared.bytes!, 'xlsx')
+    expect(clearedModel.sheets.find((sheet) => sheet.name === '成绩')?.autoFilter).toBeUndefined()
+
+    const invalid = await patchXlsxSheetSizes(makeWorkbook(), [
+      { sheet: '成绩', colWidths: {}, rowHeights: {}, autoFilter: 'bad ref' },
+    ])
+    expect(invalid.bytes).toBeNull()
+    expect(invalid.reason).toBe('invalid-cell')
+  })
 })
 
 describe('classifyCellInput', () => {

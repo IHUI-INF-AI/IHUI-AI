@@ -702,9 +702,9 @@ async def lifespan(app: FastAPI) -> Any:
             _or_free_model,
             {
                 "fallbacks": [
-                    "workbuddy/deepseek-v4-flash",
-                    "ihui_relay/raccoon/sn-sensenova-6-8-flash-lite",
-                    "ihui_relay/raccoon/sn-qwen4-max",
+                    "doubao/person-deepseek-v4-1-flash-261017",
+                    "workbuddy/hy4flash-free",
+                    "pollinations/openai-fast",
                 ],
                 "triggerOnError": ["timeout", "overloaded", "rate_limited", "llm_error"],
             },

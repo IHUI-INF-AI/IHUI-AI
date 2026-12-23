@@ -6577,11 +6577,13 @@ class FallbackRouter:
         # 一旦 429/超时/退役就整体失败。口径:在线 API 模型为主,ollama 只在测试与
         # 用户自配本地模型时使用,绝不进默认链/兜底链。configure()/set_default_fallbacks()
         # 均可覆盖本默认;置空表即关闭。
-        # 2026-12-12:raccoon 从出厂默认链摘下 —— 该族 200109 封禁窗口以小时计
-        # (上游判"非官方客户端"),挂在第一顺位会让每次故障转移先空撞一次;
-        # 用户显式请求 raccoon/* 时仍走账号池(不受本链影响)。
+        # 2026-12-24:原默认兜底只有 workbuddy/deepseek-v4-flash,WorkBuddy 号池耗尽(402)
+        # 时等于没有兜底;改走已验证可用的豆包免费池 → WorkBuddy 免费档 → Pollinations,
+        # 与 default_model._LAST_RESORT_CHAIN 同口径,均零采购成本且互不共享额度。
         self._default_fallbacks: list[str] = [
-            "workbuddy/deepseek-v4-flash",
+            "doubao/person-deepseek-v4-1-flash-261017",
+            "workbuddy/hy4flash-free",
+            "pollinations/openai-fast",
         ]
         # 2026-12-04 立:号池强模型降级链。千问4(Qwen4-Max)全线失败(额度耗尽/上游 5xx/
         # 桥断)时,同一号池里的 MiniMax-M4 兜底 —— 同一套凭据、同一条网关,不需要任何

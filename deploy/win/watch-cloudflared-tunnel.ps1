@@ -73,41 +73,58 @@ function Get-CurlCode([string[]]$CurlArgs, [int]$MaxSec) {
 function Get-ProbeCode([string]$u, [int]$MaxSec) {
   return Get-CurlCode @($u) $MaxSec
 }
-function Resolve-PublicIp([string]$hostName) {
+function Resolve-PublicIps([string]$hostName) {
+  $ips = New-Object System.Collections.Generic.List[string]
   foreach ($srv in @('1.1.1.1', '223.5.5.5', '8.8.8.8')) {
     try {
       $rows = Resolve-DnsName -Name $hostName -Type A -Server $srv -DnsOnly -ErrorAction Stop 2>$null
-      $ip = $rows | Where-Object { $_.QueryType -eq 'A' -and $_.IPAddress -match '^\d{1,3}(\.\d{1,3}){3}$' } | Select-Object -First 1 -ExpandProperty IPAddress
-      if ($ip) { return [string]$ip }
+      foreach ($r in ($rows | Where-Object { $_.QueryType -eq 'A' -and $_.IPAddress })) { [void]$ips.Add([string]$r.IPAddress) }
     } catch {}
+    try {
+      $rows = Resolve-DnsName -Name $hostName -Type AAAA -Server $srv -DnsOnly -ErrorAction Stop 2>$null
+      foreach ($r in ($rows | Where-Object { $_.QueryType -eq 'AAAA' -and $_.IPAddress })) { [void]$ips.Add([string]$r.IPAddress) }
+    } catch {}
+    if ($ips.Count -gt 0) { break }
   }
-  return ''
+  return @($ips | Where-Object { $_ -and $_ -ne '127.0.0.1' -and $_ -ne '::1' } | Select-Object -Unique -First 4)
 }
 # 本机 hosts 把 *.aizhs.top 指向 127.0.0.1（本机直连边缘）。直接 curl 公网域名只会打到本机边缘，
 # 永远看不到 Cloudflare 隧道真实状态（2026-12-24 发现：隧道整组掉线、readyConnections=0 时旧探针仍报 200）。
-# 公网探针必须用外部 DNS 解析真实 Cloudflare 边缘 IP，再 --resolve 强制走公网边缘。
+# 公网探针必须用外部 DNS 解析真实 Cloudflare 边缘 IP，再 --resolve 强制走公网边缘；
+# IPv4 与 IPv6 地址都试，任一边缘地址回 200 即算公网可用（跨境 IPv4 抖动时 IPv6 路径仍可承载）。
 function Get-PublicProbeCode([string]$u, [int]$MaxSec) {
   try {
     $uri = [uri]$u
     $hostName = $uri.Host
     $port = if ($uri.Port -gt 0) { $uri.Port } else { 443 }
-    $ip = Resolve-PublicIp $hostName
-    if (-not $ip) { return @{ code = '000'; note = 'dns-fail' } }
-    if ($ip -eq '127.0.0.1' -or $ip -eq '::1') { return @{ code = '000'; note = 'dns-local' } }
-    $code = Get-CurlCode @('--resolve', ('{0}:{1}:{2}' -f $hostName, $port, $ip), $u) $MaxSec
-    return @{ code = $code; note = $ip }
+    $ips = @(Resolve-PublicIps $hostName)
+    if ($ips.Count -eq 0) { return @{ code = '000'; note = 'dns-fail' } }
+    $firstBad = $null
+    foreach ($ip in $ips) {
+      $isV6 = ([string]$ip) -match ':'
+      $resolveTo = if ($isV6) { '[' + $ip + ']' } else { [string]$ip }
+      $curlArgs = @()
+      if ($isV6) { $curlArgs += '-6' }
+      $curlArgs += @('--resolve', ('{0}:{1}:{2}' -f $hostName, $port, $resolveTo), $u)
+      $code = Get-CurlCode $curlArgs $MaxSec
+      if ($code -eq '200') { return @{ code = '200'; note = $ip } }
+      if (-not $firstBad) { $firstBad = @{ code = $code; note = $ip } }
+    }
+    return $firstBad
   } catch {
     return @{ code = '000'; note = 'bad-url' }
   }
 }
 function Test-CloudflareEdgeTcp {
-  $c = $null
-  try {
-    $c = New-Object System.Net.Sockets.TcpClient
-    $t = $c.ConnectAsync('198.41.192.7', 7844)
-    if ($t.Wait(3000) -and $c.Connected) { return $true }
-    return $false
-  } catch { return $false } finally { if ($c) { $c.Dispose() } }
+  foreach ($edgeIp in @('198.41.192.7', '2606:4700:a0::5')) {
+    $c = $null
+    try {
+      $c = New-Object System.Net.Sockets.TcpClient
+      $t = $c.ConnectAsync($edgeIp, 7844)
+      if ($t.Wait(3000) -and $c.Connected) { return $true }
+    } catch {} finally { if ($c) { $c.Dispose() } }
+  }
+  return $false
 }
 function Get-TunnelHealth {
   $parts = New-Object System.Collections.Generic.List[string]

@@ -38,6 +38,11 @@ export interface SpreadsheetSheetModel {
   readonly merges: readonly string[]
   readonly colWidths: Readonly<Record<number, number>>
   readonly rowHeights: Readonly<Record<number, number>>
+  /** 冻结行数（从首行起算）与冻结列数（从首列起算），仅 xlsx 持久化。 */
+  readonly frozenRows?: number
+  readonly frozenCols?: number
+  /** 自动筛选区域（如 A1:D10），仅 xlsx 持久化。 */
+  readonly autoFilter?: string
   readonly truncated: boolean
 }
 
@@ -437,6 +442,65 @@ async function readXlsxStylesBySheet(
   }
 }
 
+interface XlsxSheetFeatures {
+  readonly rows: number
+  readonly cols: number
+  readonly autoFilter?: string
+}
+
+function normalizeAutoFilterRef(raw: string | undefined): string | undefined {
+  const value = raw?.trim().toUpperCase()
+  if (!value) return undefined
+  return /^[A-Z]{1,3}\d+(?::[A-Z]{1,3}\d+)?$/.test(value) ? value : undefined
+}
+
+async function readXlsxSheetFeaturesBySheet(
+  bytes: Uint8Array,
+): Promise<Map<string, XlsxSheetFeatures> | null> {
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    const zip = await JSZipImpl.loadAsync(bytes)
+    const workbookEntry = zip.file('xl/workbook.xml')
+    const relsEntry = zip.file('xl/_rels/workbook.xml.rels')
+    if (!workbookEntry || !relsEntry) return null
+    const [workbookXml, relsXml] = await Promise.all([
+      workbookEntry.async('string'),
+      relsEntry.async('string'),
+    ])
+    const paths = parseWorkbookSheetPaths(workbookXml, relsXml)
+    const result = new Map<string, XlsxSheetFeatures>()
+    for (const [sheetName, path] of paths) {
+      const entry = zip.file(path)
+      if (!entry) continue
+      const sheetXml = await entry.async('string')
+      let rows = 0
+      let cols = 0
+      const paneMatch = /<pane\b[^>]*?\/?>/.exec(sheetXml)
+      if (paneMatch) {
+        const state = xmlAttr(paneMatch[0], 'state')
+        if (state === 'frozen' || state === 'frozenSplit') {
+          rows = Math.max(0, Math.floor(Number(xmlAttr(paneMatch[0], 'ySplit') ?? '0') || 0))
+          cols = Math.max(0, Math.floor(Number(xmlAttr(paneMatch[0], 'xSplit') ?? '0') || 0))
+        }
+      }
+      const autoFilterMatch = /<autoFilter\b[^>]*?\/?>/.exec(sheetXml)
+      const autoFilter = normalizeAutoFilterRef(
+        autoFilterMatch ? xmlAttr(autoFilterMatch[0], 'ref') : undefined,
+      )
+      if (rows > 0 || cols > 0 || autoFilter) {
+        result.set(sheetName, {
+          rows,
+          cols,
+          ...(autoFilter ? { autoFilter } : {}),
+        })
+      }
+    }
+    return result
+  } catch {
+    return null
+  }
+}
+
 function cellRawText(
   cell: { f?: string; v?: unknown; w?: string; t?: string } | undefined,
   display: string,
@@ -567,15 +631,64 @@ export async function readSpreadsheetModel(
   const book = await readSpreadsheetWorkbook(bytes, ext)
   let sheets = buildSpreadsheetSheets(book, mod)
   if (ext === 'xlsx') {
-    const stylesBySheet = await readXlsxStylesBySheet(bytes)
-    if (stylesBySheet) {
+    const [stylesBySheet, featuresBySheet] = await Promise.all([
+      readXlsxStylesBySheet(bytes),
+      readXlsxSheetFeaturesBySheet(bytes),
+    ])
+    if (stylesBySheet || featuresBySheet) {
       sheets = sheets.map((sheet) => {
-        const styles = stylesBySheet.get(sheet.name)
-        return styles ? { ...sheet, styles } : sheet
+        const styles = stylesBySheet?.get(sheet.name)
+        const features = featuresBySheet?.get(sheet.name)
+        if (!styles && !features) return sheet
+        const frozen =
+          features && (features.rows > 0 || features.cols > 0)
+            ? { frozenRows: features.rows, frozenCols: features.cols }
+            : {}
+        return {
+          ...sheet,
+          ...(styles ? { styles } : {}),
+          ...frozen,
+          ...(features?.autoFilter ? { autoFilter: features.autoFilter } : {}),
+        }
       })
     }
   }
   return { book, sheets }
+}
+
+/** 按当前内容计算自动筛选区域：首行为表头，至少包含一行数据。 */
+export function spreadsheetAutoFilterRange(sheet: SpreadsheetSheetModel): string | null {
+  let lastRow = -1
+  let lastCol = -1
+  for (let r = 0; r < sheet.raws.length; r += 1) {
+    const row = sheet.raws[r] ?? []
+    for (let c = 0; c < row.length; c += 1) {
+      if (String(row[c] ?? '').trim().length > 0) {
+        lastRow = Math.max(lastRow, r)
+        lastCol = Math.max(lastCol, c)
+      }
+    }
+  }
+  if (lastRow < 1 || lastCol < 0) return null
+  return `A1:${xlsxColumnRef(sheet.startCol + lastCol)}${sheet.startRow + lastRow + 1}`
+}
+
+/** 根据列值筛选条件返回可见行的原始下标（表头首行始终保留）。 */
+export function filterSpreadsheetRowIndexes(
+  sheet: SpreadsheetSheetModel,
+  criteria: Readonly<Record<number, readonly string[]>>,
+): number[] {
+  const active = Object.entries(criteria)
+    .map(([key, values]) => [Number(key), new Set(values)] as const)
+    .filter(([col, values]) => Number.isInteger(col) && col >= 0 && values.size > 0)
+  if (active.length === 0) return sheet.rows.map((_, index) => index)
+  return sheet.rows
+    .map((_, index) => index)
+    .filter(
+      (rowIndex) =>
+        rowIndex === 0 ||
+        active.every(([col, allowed]) => allowed.has(String(sheet.rows[rowIndex]?.[col] ?? ''))),
+    )
 }
 
 export function createBlankSpreadsheetSheet(name: string): SpreadsheetSheetModel {

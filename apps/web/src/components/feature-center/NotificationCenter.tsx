@@ -64,6 +64,7 @@ export function NotificationCenter({
 }: NotificationCenterProps) {
   const t = useTranslations('nav')
   const tm = useTranslations('messageDetail')
+  const tn = useTranslations('notifications')
   const unreadCount = items.filter((n) => !n.read).length
 
   const decisionTypeLabel = (type: string) => {
@@ -79,7 +80,7 @@ export function NotificationCenter({
       <div className="flex items-center justify-between px-4 py-3 pr-12">
         <div className="flex items-center gap-2">
           <Bell className="h-4 w-4 text-primary" />
-          <span className="section-title-sm">通知中心</span>
+          <span className="section-title-sm">{tn('centerTitle')}</span>
           {unreadCount > 0 && (
             <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1.5 text-size-caption font-medium leading-none tabular-nums text-muted-foreground">
               {unreadCount}
@@ -90,7 +91,7 @@ export function NotificationCenter({
           {onMarkAllRead && unreadCount > 0 && (
             <Button variant="ghost" size="sm" className="text-label" onClick={onMarkAllRead}>
               <CheckCheck className="mr-1 h-3.5 w-3.5" />
-              全部已读
+              {tn('markAllRead')}
             </Button>
           )}
           {onDeleteAll && items.length > 0 && (
@@ -104,7 +105,7 @@ export function NotificationCenter({
             </RowDeleteButton>
           )}
           {onClose && (
-            <Button aria-label="关闭通知中心" variant="ghost" size="sm" onClick={onClose}>
+            <Button aria-label={tn('closeAria')} variant="ghost" size="sm" onClick={onClose}>
               <X className="h-4 w-4" />
             </Button>
           )}

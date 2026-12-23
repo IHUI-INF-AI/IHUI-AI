@@ -2862,3 +2862,13 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts`、`relay-magpie-artifacts-mcp.test.ts`、`relay-magpie-own-mcp.test.ts` 合计 **3 文件 20/20 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接复用既有 `deleteArtifact` 与 `publishArtifact`，只在导入失败分支增加回滚调用，未新建清理逻辑。
 - **边界说明**：回滚只删除本次新生成的导入副本，不影响来源分享和作者制品；若清理自身失败，保留原始资产复制错误信息；其余历史未完成项不变。
+
+### 第 424 批（2026-12-24）：SVG 资产清理升级为严格 XML 逐标签净化
+
+- **缺口与目标**：对标上游 `SanitizeSVG`（`internal/artifact/svg.go`），此前 `sanitizeSvg` 只用几条正则替换：未闭合 `<script>`、命名空间标签（如 `<svg:script>`）、`<iframe>/<object>/<animate>`、HTML 实体或数字实体混淆的 `javascript:`、`vbscript:`、外部 `<use>`、`url(data:)` 和属性内块状标签都能绕过；伪造的畸形 XML 也会被原样保存。本批改为严格 XML 解析后逐标签重建。
+- **实现**：
+  - `relay-magpie-artifacts-runtime.ts`：`sanitizeSvg` 原地重写为逐 token XML 清理器。要求单个 `<svg>` 根、标签正确配对且属性值必须带引号；注释、处理指令、DOCTYPE 和 CDATA 标记丢弃（CDATA 内容按文本转义保留）；`script`/`foreignObject`/`style`/`link`/动画族/`iframe`/`embed`/`object`/`audio`/`video`/`handler`/`listener`/`meta`/`base` 连同内部整段删除；所有 `on*` 属性、归一化空白控制字符后的 `javascript:`/`vbscript:`、`href`/`src` 的 `data:`、外部 `<use href>`、任意属性里的 `url(data:)` 一律删除；属性与文本按 XML 重新转义，C0 非法控制字符替换为空格；畸形、未闭合、多根或非 `<svg>` 根报 `invalid_request`/400。
+  - 新增 `tests/relay-magpie-artifacts-svg-sanitize.test.ts`（5 例）：覆盖正常 SVG 保留与注释/转义、数字实体/命名实体/控制符混淆的协议与事件属性剥离、危险元素整段删除、文本与 CDATA 转义、畸形 XML/未闭合/多根/非 SVG 根拒绝。
+- **验证读数**：`relay-magpie-artifacts-svg-sanitize.test.ts`、`relay-magpie-artifacts-runtime.test.ts` 最终 **2 文件 10/10 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：仍在既有 `sanitizeSvg` 导出函数与上传链路原地加固，没有新增清理模块、依赖或第二套上传入口；只遵守上游规则表与错误边界。
+- **边界说明**：清理器保持上游“畸形 XML 整体拒绝”的口径，不再宽松放行不闭合标签；未知命名实体按字面文本转义保留，不解析外部实体；`artifact_repl` 等依赖无头浏览器的历史红线项不变。

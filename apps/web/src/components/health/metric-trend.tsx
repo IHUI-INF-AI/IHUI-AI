@@ -7,6 +7,7 @@
 // 健康板块 · 单指标趋势折线图（纯 SVG，无第三方图表依赖）。
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { HEALTH_METRIC_BY_KEY, type HealthMetricKey, type HealthRecord } from '@ihui/shared/health'
 
 interface MetricTrendProps {
@@ -20,6 +21,7 @@ const PAD_X = 14
 const PAD_Y = 16
 
 export function MetricTrend({ metric, records }: MetricTrendProps) {
+  const t = useTranslations('healthPage')
   const def = HEALTH_METRIC_BY_KEY[metric]
   const points = React.useMemo(
     () =>
@@ -93,7 +95,7 @@ export function MetricTrend({ metric, records }: MetricTrendProps) {
         </span>
         <span>
           {points.length}
-          {def.unit ? ` 条 · ${def.unit}` : ' 条'}
+          {def.unit ? ` ${t('rowsUnit')} · ${def.unit}` : ` ${t('rowsUnit')}`}
         </span>
         <span>
           {layout.max}
