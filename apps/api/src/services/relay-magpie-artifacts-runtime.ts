@@ -274,22 +274,290 @@ function normalizeAssetType(raw: string): string {
   return t
 }
 
+const SVG_DROPPED_ELEMENTS = new Set([
+  'script',
+  'foreignobject',
+  'style',
+  'link',
+  'animate',
+  'animatemotion',
+  'animatetransform',
+  'animatecolor',
+  'set',
+  'discard',
+  'iframe',
+  'embed',
+  'object',
+  'audio',
+  'video',
+  'handler',
+  'listener',
+  'meta',
+  'base',
+])
+
+const SVG_NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  colon: ':',
+  tab: '\t',
+  newline: '\n',
+}
+
+function decodeSvgEntities(raw: string): string {
+  return raw.replace(
+    /&(#[xX][0-9A-Fa-f]+|#[0-9]+|[A-Za-z][A-Za-z0-9]+);/g,
+    (whole, ent: string) => {
+      if (ent.startsWith('#')) {
+        const hex = ent[1] === 'x' || ent[1] === 'X'
+        const code = Number.parseInt(ent.slice(hex ? 2 : 1), hex ? 16 : 10)
+        if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff) return '\uFFFD'
+        try {
+          return String.fromCodePoint(code)
+        } catch {
+          return '\uFFFD'
+        }
+      }
+      return SVG_NAMED_ENTITIES[ent.toLowerCase()] ?? whole
+    },
+  )
+}
+
+function escapeSvgText(raw: string): string {
+  return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+function escapeSvgAttr(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+/** XML 不允许的 C0 控制字符（Tab/LF/CR 除外）统一换成空格，避免写回后变成非法文档。 */
+function stripSvgControls(raw: string): string {
+  return raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+}
+
+function svgLocalName(name: string): string {
+  const idx = name.indexOf(':')
+  return (idx >= 0 ? name.slice(idx + 1) : name).toLowerCase()
+}
+
+function svgAttrDropped(elementLocal: string, rawName: string, value: string): boolean {
+  const local = svgLocalName(rawName)
+  if (local.startsWith('on')) return true
+  let normalized = ''
+  for (const ch of value.toLowerCase()) {
+    const code = ch.charCodeAt(0)
+    // 浏览器会把空白/控制字符从 javascript: 等协议里吞掉，判前先按同样口径归一。
+    if (code <= 0x20 || code === 0x7f) continue
+    normalized += ch
+  }
+  if (normalized.includes('javascript:') || normalized.includes('vbscript:')) return true
+  if (local === 'href' || local === 'src') {
+    if (normalized.startsWith('data:')) return true
+    if (elementLocal === 'use' && !normalized.startsWith('#')) return true
+  }
+  if (
+    normalized.includes('url(data:') ||
+    normalized.includes("url('data:") ||
+    normalized.includes('url("data:')
+  ) {
+    return true
+  }
+  return false
+}
+
+function readSvgName(src: string, start: number): { name: string; next: number } | null {
+  let i = start
+  while (i < src.length) {
+    const ch = src[i]!
+    if (
+      ch === ' ' ||
+      ch === '\t' ||
+      ch === '\n' ||
+      ch === '\r' ||
+      ch === '/' ||
+      ch === '>' ||
+      ch === '=' ||
+      ch === '<' ||
+      ch === '"' ||
+      ch === "'" ||
+      ch === '&'
+    ) {
+      break
+    }
+    i++
+  }
+  if (i === start) return null
+  return { name: src.slice(start, i), next: i }
+}
+
+function skipSvgWs(src: string, start: number): number {
+  let i = start
+  while (i < src.length && /\s/.test(src[i]!)) i++
+  return i
+}
+
+/**
+ * 按上游 SanitizeSVG 的规则做严格 XML 清理：只允许单个 <svg> 根、标签必须闭合配对；
+ * script/foreignObject/style/动画/嵌入元素连同内部整段删除；事件属性、javascript:/
+ * vbscript:/data: 协议、外部 <use>、url(data:) 一律删除；注释、处理指令和 DOCTYPE 丢弃。
+ */
 export function sanitizeSvg(input: Buffer): Buffer {
-  let svg = input.toString('utf8')
-  svg = svg
-    .replace(/<script\b[\s\S]*?<\/script\s*>/gi, '')
-    .replace(/<foreignObject\b[\s\S]*?<\/foreignObject\s*>/gi, '')
-    .replace(/<style\b[\s\S]*?<\/style\s*>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/\s(href|xlink:href|src)\s*=\s*("|')\s*(?:javascript:|data:)[\s\S]*?\2/gi, '')
-  if (!/<svg[\s>]/i.test(svg)) {
+  let src = input.toString('utf8')
+  if (src.charCodeAt(0) === 0xfeff) src = src.slice(1)
+  const fail = (detail: string): never => {
     throw new ArtifactRuntimeError(
       'invalid_request',
-      'an SVG asset must contain an <svg> root',
+      `the SVG isn't well-formed XML: ${detail}`,
       400,
     )
   }
-  return Buffer.from(svg, 'utf8')
+  const out: string[] = []
+  const open: string[] = []
+  let skip = 0
+  let roots = 0
+  let i = 0
+  while (i < src.length) {
+    if (src[i] !== '<') {
+      const next = src.indexOf('<', i)
+      const end = next < 0 ? src.length : next
+      const raw = src.slice(i, end)
+      if (skip === 0 && open.length > 0)
+        out.push(escapeSvgText(stripSvgControls(decodeSvgEntities(raw))))
+      i = end
+      continue
+    }
+    if (src.startsWith('<!--', i)) {
+      const end = src.indexOf('-->', i + 4)
+      if (end < 0) fail('unterminated comment')
+      i = end + 3
+      continue
+    }
+    if (src.startsWith('<?', i)) {
+      const end = src.indexOf('?>', i + 2)
+      if (end < 0) fail('unterminated processing instruction')
+      i = end + 2
+      continue
+    }
+    if (src.startsWith('<![CDATA[', i)) {
+      const end = src.indexOf(']]>', i + 9)
+      if (end < 0) fail('unterminated CDATA section')
+      if (skip === 0 && open.length > 0) {
+        out.push(escapeSvgText(stripSvgControls(src.slice(i + 9, end))))
+      }
+      i = end + 3
+      continue
+    }
+    if (src.startsWith('<!', i)) {
+      let j = i + 2
+      let bracket = 0
+      let quote = ''
+      for (; j < src.length; j++) {
+        const ch = src[j]!
+        if (quote) {
+          if (ch === quote) quote = ''
+          continue
+        }
+        if (ch === '"' || ch === "'") quote = ch
+        else if (ch === '[') bracket++
+        else if (ch === ']') bracket = Math.max(0, bracket - 1)
+        else if (ch === '>' && bracket === 0) break
+      }
+      if (j >= src.length) fail('unterminated directive')
+      i = j + 1
+      continue
+    }
+    if (src.startsWith('</', i)) {
+      let j = skipSvgWs(src, i + 2)
+      const parsed = readSvgName(src, j)
+      if (!parsed) fail('expected a closing tag name')
+      const name = parsed!.name
+      j = skipSvgWs(src, parsed!.next)
+      if (src[j] !== '>') fail(`malformed closing tag </${name}>`)
+      if (skip > 0) {
+        skip--
+        i = j + 1
+        continue
+      }
+      const top = open.pop()
+      if (!top || top !== name) fail(`</${name}> closes nothing open`)
+      out.push(`</${name}>`)
+      i = j + 1
+      continue
+    }
+    let j = i + 1
+    const parsed = readSvgName(src, j)
+    if (!parsed) fail('expected an element name')
+    const name = parsed!.name
+    j = parsed!.next
+    const attrs: Array<[string, string]> = []
+    let selfClosing = false
+    for (;;) {
+      j = skipSvgWs(src, j)
+      if (src[j] === '>') {
+        j++
+        break
+      }
+      if (src.startsWith('/>', j)) {
+        selfClosing = true
+        j += 2
+        break
+      }
+      if (j >= src.length) fail(`unterminated start tag <${name}>`)
+      const attr = readSvgName(src, j)
+      if (!attr) fail(`malformed attribute in <${name}>`)
+      j = skipSvgWs(src, attr!.next)
+      if (src[j] !== '=') fail(`attribute ${attr!.name} has no value`)
+      j = skipSvgWs(src, j + 1)
+      const quote = src[j]
+      if (quote !== '"' && quote !== "'") fail(`attribute ${attr!.name} is not quoted`)
+      const closeQuote = quote === "'" ? "'" : '"'
+      const valueStart = j + 1
+      const valueEnd = src.indexOf(closeQuote, valueStart)
+      if (valueEnd < 0) fail(`unterminated value for ${attr!.name}`)
+      const rawValue = src.slice(valueStart, valueEnd)
+      if (rawValue.includes('<')) fail(`attribute ${attr!.name} contains <`)
+      attrs.push([attr!.name, decodeSvgEntities(rawValue)])
+      j = valueEnd + 1
+    }
+    const local = svgLocalName(name)
+    if (skip > 0) {
+      if (!selfClosing) skip++
+      i = j
+      continue
+    }
+    if (open.length === 0) {
+      roots++
+      if (roots > 1 || local !== 'svg') fail('an SVG asset is one <svg> document')
+    }
+    if (SVG_DROPPED_ELEMENTS.has(local)) {
+      if (!selfClosing) skip = 1
+      i = j
+      continue
+    }
+    let tag = `<${name}`
+    for (const [attrName, attrValue] of attrs) {
+      if (svgAttrDropped(local, attrName, attrValue)) continue
+      tag += ` ${attrName}="${escapeSvgAttr(stripSvgControls(attrValue))}"`
+    }
+    if (selfClosing) {
+      out.push(`${tag}/>`)
+    } else {
+      out.push(`${tag}>`)
+      open.push(name)
+    }
+    i = j
+  }
+  if (roots === 0) fail('an SVG asset is one <svg> document')
+  if (open.length > 0 || skip > 0) fail('the SVG ends with elements still open')
+  return Buffer.from(out.join(''), 'utf8')
 }
 
 function looksLikeMarkup(buf: Buffer): boolean {
