@@ -13,7 +13,13 @@ import {
   isHrssProbeSuccess,
   isMedicalRefreshSuccess,
   isOfficialSessionKeepaliveLockActive,
+  shouldRetryMedicalRefreshWithWrappedEnvelope,
 } from '../src/services/official-channel/official-session-keepalive.js'
+import {
+  buildMedicalRefreshBody,
+  encryptMedicalPayload,
+  unwrapMedicalRefreshResponse,
+} from '../src/services/official-channel/medical-gateway-crypto.js'
 import {
   hashOfficialToken,
   shouldRejectStaleBrowserSave,
@@ -91,6 +97,55 @@ describe('官方网厅会话保活解析', () => {
       else process.env.IHUI_OFFICIAL_SESSION_DIR = previous
       await rm(dir, { recursive: true, force: true })
     }
+  })
+
+  it('刷新请求默认用裸信封，并保留外层 data 包裹的重试变体', () => {
+    const bare = JSON.parse(buildMedicalRefreshBody('refresh-token', 1_700_000_000_000).body)
+    expect(bare.encData).toBeTruthy()
+    expect(bare.data).toBeUndefined()
+    const wrapped = JSON.parse(
+      buildMedicalRefreshBody('refresh-token', 1_700_000_000_000, { wrapInData: true }).body,
+    )
+    expect(wrapped.data?.encData).toBeTruthy()
+    expect(wrapped.encData).toBeUndefined()
+  })
+
+  it('只在明确的协议或网关异常时切换到外层 data 信封重试，登录过期不重复消耗票据', () => {
+    expect(
+      shouldRetryMedicalRefreshWithWrappedEnvelope({
+        ok: false,
+        code: '-1',
+        message: '调用目标服务异常',
+      }),
+    ).toBe(true)
+    expect(
+      shouldRetryMedicalRefreshWithWrappedEnvelope({
+        ok: false,
+        code: 'decrypt-error',
+        message: '医保刷新响应解密失败',
+      }),
+    ).toBe(true)
+    expect(
+      shouldRetryMedicalRefreshWithWrappedEnvelope({
+        ok: false,
+        code: '163396',
+        message: '登录已过期',
+      }),
+    ).toBe(false)
+    expect(shouldRetryMedicalRefreshWithWrappedEnvelope({ ok: true })).toBe(false)
+  })
+
+  it('兼容多层加密信封并提取刷新后的新票据', () => {
+    const inner = encryptMedicalPayload({
+      code: 0,
+      data: { accessToken: 'next-access', refreshToken: 'next-refresh' },
+    })
+    const unwrapped = unwrapMedicalRefreshResponse({ code: 0, data: { encData: inner } })
+    expect(unwrapped).toMatchObject({ code: 0 })
+    expect(extractMedicalRefreshTokens(unwrapped)).toEqual({
+      accessToken: 'next-access',
+      refreshToken: 'next-refresh',
+    })
   })
 
   it('服务端换票后旧页面还没同步时，拒绝自动入池用旧刷新票据覆盖号池', () => {
