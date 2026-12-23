@@ -263,15 +263,16 @@ test('⑦c 部署失败轮不占额度:连败零扣账,只留 failDay 痕迹', (
   assert.ok(legacy.breaches.some((b) => /近 60 分钟 60 次 ≥ 上限 5/.test(b)))
 })
 
-test('⑦e 生产配置锁:部署不设次数额度、失败轮豁免,只保留 24h 墙钟上限', () => {
+test('⑦e 生产配置锁:部署不设次数额度与墙钟上限,失败轮豁免只记账', () => {
   const caps = cb.loadCaps(
     readFileSync(join(import.meta.dirname, '..', 'data', 'cost-caps.json'), 'utf8'),
   )
   const deploy = caps.kinds.deploy
   assert.equal('perHour' in deploy, false, '部署不得再配每小时次数额度')
   assert.equal('perDay' in deploy, false, '部署不得再配 24 小时次数额度')
+  assert.equal('minutesPerDay' in deploy, false, '部署不得再配 24 小时墙钟上限(2026-12-23 机主指令)')
+  assert.equal(deploy.unlimited, true, '部署必须显式不限并继续只记账')
   assert.equal(deploy.exemptFailedRounds, true, '部署失败轮必须不占额度')
-  assert.equal(deploy.minutesPerDay, 480, '仍须保留 24h 部署墙钟上限防失控')
   assert.equal(deploy.failChargeCapMinutes, 10, '失败轮台账留痕口径保持可读')
   assert.notEqual(
     caps.kinds.session.exemptFailedRounds,
