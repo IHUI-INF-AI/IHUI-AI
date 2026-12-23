@@ -77,6 +77,19 @@ class TestRefreshResult:
 class TestRefreshStats:
     """RefreshStats 保活统计。"""
 
+    def test_visit_url_prefers_authenticated_home_over_login_page(self) -> None:
+        """有已登录后台入口时保活应访问后台首页,不能去访问登录页。"""
+        url = CookieRefreshDaemon._visit_url(
+            "oschina", "https://www.oschina.net/home/login"
+        )
+        assert url == "https://my.oschina.net/"
+
+    def test_visit_url_falls_back_to_login_url_without_home(self) -> None:
+        assert (
+            CookieRefreshDaemon._visit_url("unknown_platform", "https://example.com/login")
+            == "https://example.com/login"
+        )
+
     def test_default_values(self) -> None:
         """默认全零 + last_run_at=None + running=False。"""
         s = RefreshStats()

@@ -338,12 +338,26 @@ class CookieRefreshDaemon:
             )
 
     @staticmethod
+    def _visit_url(platform: str, login_url: str) -> str:
+        """保活访问地址:有已登录后台入口的平台访问后台(与 cookie_session 同源),
+        不访问登录页;无后台入口的平台保留原登录地址兜底。"""
+        from app.services.publish.cookie_session import COOKIE_HOME_URLS
+
+        return COOKIE_HOME_URLS.get(platform) or login_url
+
+    @staticmethod
     def _visit_and_check(platform: str, login_url: str, credentials: dict[str, Any]) -> tuple[bool, dict[str, str]]:
-        """同步版保活:注入 cookies 访问平台首页,返回(目标 cookie 是否仍存在, 平台最终下发的 cookie 值)。"""
+        """同步版保活:注入 cookies 访问平台首页/后台,返回(登录态是否仍有效, 平台最终下发的 cookie 值)。"""
         from playwright.sync_api import sync_playwright
 
+        from app.services.publish.cookie_session import (
+            COOKIE_HOME_URLS,
+            LOGIN_BODY_MARKERS,
+            _login_redirect,
+        )
         from app.services.scan_login import PLATFORM_SCAN_CONFIG, _find_chromium_executable
         cfg = PLATFORM_SCAN_CONFIG[platform]
+        visit_url = CookieRefreshDaemon._visit_url(platform, login_url)
         with sync_playwright() as p:
             chromium_path = _find_chromium_executable()
             browser = p.chromium.launch(
@@ -360,22 +374,34 @@ class CookieRefreshDaemon:
                 )
                 # 注入已有 cookies(优先复用 cookie_session 的 __cookie_jar__ 完整域/路径解析)
                 cookies_list = CookieRefreshDaemon._build_playwright_cookies(
-                    platform, credentials, login_url
+                    platform, credentials, visit_url
                 )
                 if cookies_list:
                     context.add_cookies(cookies_list)
                 page = context.new_page()
                 try:
-                    page.goto(login_url, wait_until="domcontentloaded", timeout=30000)
+                    page.goto(visit_url, wait_until="domcontentloaded", timeout=30000)
                     page.wait_for_timeout(_VISIT_WAIT_SECONDS * 1000)
-                    # 检查 cookie 是否仍存在(保活成功标志),并收集平台最终下发的值
+                    # 检查登录态是否仍有效,并收集平台最终下发的值。
+                    # 有真实后台入口的平台按"是否被踢回登录页/露出登录层"判定
+                    # (与 cookie_session.verify_cookie_session 同一口径),不再只认
+                    # 可能随平台改名的目标 cookie;无后台入口的平台保留 cookie 名兜底。
                     final_cookies = context.cookies()
                     final_names = {c["name"] for c in final_cookies}
                     target = cfg["success_cookies"][0]
                     updated = CookieRefreshDaemon._merge_rotated_cookies(
                         credentials, final_cookies
                     )
-                    return target in final_names, updated
+                    if platform in COOKIE_HOME_URLS:
+                        alive = not _login_redirect(platform, page.url)
+                        if alive:
+                            markers = LOGIN_BODY_MARKERS.get(platform, ())
+                            if markers:
+                                body = page.inner_text("body")
+                                alive = not any(marker in body for marker in markers)
+                    else:
+                        alive = target in final_names
+                    return alive, updated
                 finally:
                     context.close()
             finally:

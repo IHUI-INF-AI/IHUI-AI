@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
 import { parsePptx, parsePptxVisual } from '@/components/media/pptx-visual-parser'
-import { extractPptxEditorSeed, patchPptxText } from '../pptx-revision'
+import { extractPptxEditorSeed, patchPptxEdits, patchPptxText } from '../pptx-revision'
 
 function textShapeXml(id: number, name: string, text: string, size = 2000): string {
   return `<p:sp>
@@ -23,6 +23,54 @@ function slideXml(shapes: string): string {
     xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
     <p:cSld><p:spTree>${shapes}</p:spTree></p:cSld>
   </p:sld>`
+}
+
+function tableCellXml(text: string, attrs = 'lang="zh-CN" sz="1400"'): string {
+  return `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr ${attrs}/><a:t>${text}</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc>`
+}
+
+function tableXml(): string {
+  return `<p:graphicFrame>
+    <p:nvGraphicFramePr><p:cNvPr id="9" name="销售表"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>
+    <p:xfrm><a:off x="1000000" y="2400000"/><a:ext cx="6000000" cy="2000000"/></p:xfrm>
+    <a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">
+      <a:tbl>
+        <a:tblPr firstRow="1"/>
+        <a:tblGrid><a:gridCol w="3000000"/><a:gridCol w="3000000"/></a:tblGrid>
+        <a:tr h="1000000">
+          ${tableCellXml('季度', 'lang="zh-CN" sz="1400" b="1"')}
+          ${tableCellXml('销售额', 'lang="zh-CN" sz="1400" b="1"')}
+        </a:tr>
+        <a:tr h="1000000">
+          ${tableCellXml('一季度')}
+          ${tableCellXml('1200', 'lang="zh-CN" sz="1100" i="1"')}
+        </a:tr>
+      </a:tbl>
+    </a:graphicData></a:graphic>
+  </p:graphicFrame>`
+}
+
+async function makeTablePptx(): Promise<ArrayBuffer> {
+  const zip = new JSZip()
+  zip.file(
+    'ppt/presentation.xml',
+    `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst>
+      <p:sldSz cx="12192000" cy="6858000"/>
+    </p:presentation>`,
+  )
+  zip.file(
+    'ppt/_rels/presentation.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
+    </Relationships>`,
+  )
+  zip.file(
+    'ppt/slides/slide1.xml',
+    slideXml(`${textShapeXml(2, '标题 1', '销售概览', 3200)}${tableXml()}`),
+  )
+  return zip.generateAsync({ type: 'arraybuffer' })
 }
 
 async function makePptx(): Promise<ArrayBuffer> {
@@ -106,6 +154,66 @@ describe('pptx-revision', () => {
     expect(missing.bytes).toBeUndefined()
     const broken = await extractPptxEditorSeed(new ArrayBuffer(8))
     expect(broken.reason).toBe('zip-failed')
+  })
+
+  it('提取表格行列与单元格段落文本，和文本框一起进入编辑种子', async () => {
+    const seed = await extractPptxEditorSeed(await makeTablePptx())
+    expect(seed.reason).toBeUndefined()
+    expect(seed.slides).toHaveLength(1)
+    expect(seed.slides[0]?.blocks[0]?.text).toBe('销售概览')
+    const table = seed.slides[0]?.tables[0]
+    expect(table?.name).toBe('销售表')
+    expect(table?.rowCount).toBe(2)
+    expect(table?.colCount).toBe(2)
+    expect(table?.cells.map((cell) => cell.text)).toEqual(['季度', '销售额', '一季度', '1200'])
+    expect(table?.cells[3]?.name).toBe('第 2 行第 2 列')
+    expect(seed.slides[0]?.otherShapeCount).toBe(0)
+  })
+
+  it('同一页同时写回文本框与表格单元格，保留单元格字体样式且其他单元格不变', async () => {
+    const original = await makeTablePptx()
+    const result = await patchPptxEdits(original, {
+      textEdits: [{ slideIndex: 1, sourceIndex: 0, text: '销售概览（修订）' }],
+      cellEdits: [{ slideIndex: 1, sourceIndex: 0, row: 1, col: 1, text: '二季度\n2400' }],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(2)
+
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const table = deck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(table?.kind).toBe('table')
+    if (table?.kind !== 'table') return
+    expect(table.cellTexts?.[0]).toEqual(['季度', '销售额'])
+    expect(table.cellTexts?.[1]).toEqual(['一季度', '二季度\n2400'])
+    const heading = deck.slides[0]?.shapes.find((shape) => shape.kind === 'text')
+    expect(heading?.kind === 'text' && heading.paragraphs[0]?.runs[0]?.text).toBe(
+      '销售概览（修订）',
+    )
+
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('sz="1100"')
+    expect(slideXml).toContain('i="1"')
+    expect(slideXml).toContain('二季度')
+    expect(slideXml).toContain('2400')
+    expect(slideXml).toContain('一季度')
+  })
+
+  it('表格消失或单元格越界时返回可读原因', async () => {
+    const original = await makeTablePptx()
+    const noTable = await patchPptxEdits(original, {
+      cellEdits: [{ slideIndex: 1, sourceIndex: 5, row: 0, col: 0, text: '不存在' }],
+    })
+    expect(noTable.reason).toBe('table-missing')
+    expect(noTable.bytes).toBeUndefined()
+    const noRow = await patchPptxEdits(original, {
+      cellEdits: [{ slideIndex: 1, sourceIndex: 0, row: 9, col: 0, text: '不存在' }],
+    })
+    expect(noRow.reason).toBe('cell-missing')
+    const noCol = await patchPptxEdits(original, {
+      cellEdits: [{ slideIndex: 1, sourceIndex: 0, row: 0, col: 9, text: '不存在' }],
+    })
+    expect(noCol.reason).toBe('cell-missing')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

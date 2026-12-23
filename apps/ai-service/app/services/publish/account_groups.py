@@ -428,10 +428,13 @@ async def publish_to_group(group_id: str, body: GroupPublish, request: Request) 
                 continue
             try:
                 credentials = decrypt(row["credentials_enc"])
-                adapter = get_adapter(row["platform"])
-                if adapter is None:
+                native_adapter = get_adapter(row["platform"])
+                if native_adapter is None:
                     results.append({"account_id": aid, "platform": row["platform"], "success": False, "error": "未找到适配器"})
                     continue
+                # 与单发/体检共用 get_web_fallback:开源中国等只存网页 cookie 的账号
+                # 原生 API 适配器缺 access_token,必须切到同源网页发布器。
+                adapter = get_web_fallback(row["platform"], native_adapter, credentials) or native_adapter
                 # 行 id 必须注入:否则身份键退到"凭证首个值哈希"，每次保活/轮换就换一张脸
                 # （反风控联动的真因，唯一出口见 anti_risk/account_identity.py；2026-09-27 实测
                 # 画像目录里还在长 `*_legacy-*`，就是这类没注入的路径产生的）。

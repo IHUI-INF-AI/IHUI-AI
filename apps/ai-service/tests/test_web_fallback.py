@@ -53,4 +53,34 @@ def test_video_platform_gets_douyin_web_publisher() -> None:
 
 def test_video_platform_without_cookie_stays_none() -> None:
     assert get_web_fallback("douyin", None, {"access_token": "t"}) is None
+
+
+def test_oschina_cookie_only_gets_web_fallback() -> None:
+    """开源中国只存网页 cookie(无 access_token)时,发布与体检必须同源切网页发布器。"""
+    from app.services.publish.adapters.oschina import OschinaAdapter
+    from app.services.publish.oschina_web import OSChinaWebAdapter
+
+    fallback = get_web_fallback(
+        "oschina",
+        OschinaAdapter(),
+        {"BEC": "x", "sl-session": "y"},
+    )
+    assert isinstance(fallback, OSChinaWebAdapter)
+
+
+def test_session_keeper_adapter_matches_publish_fallback() -> None:
+    """session_keeper 选适配器必须复用 get_web_fallback,不能只看原生 API 适配器。"""
+    from app.services.publish.adapters.oschina import OschinaAdapter
+    from app.services.publish.oschina_web import OSChinaWebAdapter
+    from app.services.publish.session_keeper import _resolve_account_adapter
+
+    cookie_adapter = _resolve_account_adapter(
+        "oschina", {"BEC": "x", "sl-session": "y"}
+    )
+    assert isinstance(cookie_adapter, OSChinaWebAdapter)
+
+    token_adapter = _resolve_account_adapter(
+        "oschina", {"access_token": "t"}
+    )
+    assert isinstance(token_adapter, OschinaAdapter)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
