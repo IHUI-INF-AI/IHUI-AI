@@ -426,6 +426,69 @@ class MinimaxEmbeddingProvider implements EmbeddingProvider {
 }
 
 // =============================================================================
+// 本地环回 OpenAI 兼容嵌入（专供 Magpie 记忆语义检索）
+// =============================================================================
+
+/** 只接受本机环回地址，确保记忆语义检索不会指向外部付费接口。 */
+export function isLoopbackEmbeddingUrl(raw: string): boolean {
+  try {
+    const url = new URL(raw.trim())
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
+    return (
+      url.hostname === 'localhost' ||
+      url.hostname === '127.0.0.1' ||
+      url.hostname === '[::1]' ||
+      url.hostname === '::1'
+    )
+  } catch {
+    return false
+  }
+}
+
+class LoopbackOpenAiEmbeddingProvider implements EmbeddingProvider {
+  readonly name = 'loopback'
+
+  constructor(
+    private readonly endpoint: string,
+    private readonly model: string,
+    private readonly apiKey?: string,
+  ) {}
+
+  async embed(texts: string[], options?: EmbeddingRunOptions): Promise<number[][]> {
+    return embedInBatches(texts, (batch) => this.embedBatch(batch), options)
+  }
+
+  private async embedBatch(texts: string[]): Promise<number[][]> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (this.apiKey) headers.Authorization = `Bearer ${this.apiKey}`
+    const resp = await fetchEmbedding(this.name, this.endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ model: this.model, input: texts }),
+    })
+    if (!resp.ok) throw new Error(`loopback embedding HTTP ${resp.status}`)
+    const data = (await resp.json()) as { data?: UpstreamEmbeddingItem[] }
+    const items = data.data ?? []
+    return alignEmbeddingBatch(this.name, items, texts.length).map((e) => e.embedding ?? [])
+  }
+}
+
+/**
+ * Magpie 记忆语义检索的可选本地嵌入器：仅当 `MAGPIE_MEMORY_EMBED_URL` 配了本机
+ * 环回地址（如本机 Ollama/vLLM 的 OpenAI 兼容 `/v1/embeddings`）时启用；
+ * 未配置、非环回或运行时失败一律返回 null/抛错，由记忆检索回落到既有词频打分。
+ */
+export function getMemorySemanticEmbeddingProvider(
+  env: NodeJS.ProcessEnv = process.env,
+): EmbeddingProvider | null {
+  const endpoint = (env.MAGPIE_MEMORY_EMBED_URL ?? '').trim()
+  if (!endpoint || !isLoopbackEmbeddingUrl(endpoint)) return null
+  const model = (env.MAGPIE_MEMORY_EMBED_MODEL ?? '').trim() || 'nomic-embed-text'
+  const apiKey = (env.MAGPIE_MEMORY_EMBED_KEY ?? '').trim() || undefined
+  return new LoopbackOpenAiEmbeddingProvider(endpoint, model, apiKey)
+}
+
+// =============================================================================
 // 工厂
 // =============================================================================
 
