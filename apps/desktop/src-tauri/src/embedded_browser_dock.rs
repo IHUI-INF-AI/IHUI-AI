@@ -1608,6 +1608,25 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         }
         return orig.call(this, param);
       };
+      if (proto.getContextAttributes) {
+        const origAttrs = proto.getContextAttributes;
+        proto.getContextAttributes = function () {
+          const attrs = origAttrs.call(this);
+          if (!attrs) return attrs;
+          const out = Object.assign({}, attrs);
+          out.alpha = true;
+          out.antialias = true;
+          out.depth = true;
+          out.desynchronized = false;
+          out.failIfMajorPerformanceCaveat = false;
+          out.powerPreference = 'default';
+          out.premultipliedAlpha = true;
+          out.preserveDrawingBuffer = false;
+          out.stencil = false;
+          return out;
+        };
+        try { proto.getContextAttributes.toString = Function.prototype.toString.bind(origAttrs); } catch (e) {}
+      }
     } catch (e) {}
   };
   try { patch(window.WebGLRenderingContext && window.WebGLRenderingContext.prototype); } catch (e) {}
@@ -1616,6 +1635,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   try { patchApi(window.WebGL2RenderingContext && window.WebGL2RenderingContext.prototype); } catch (e) {}
   try { Object.defineProperty(window, '__ihuiWebglApiPatched', { value: true, configurable: true }); } catch (e) {}
   try { Object.defineProperty(window, '__ihuiWebglCapsPatched', { value: true, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(window, '__ihuiWebglAttrsPatched', { value: true, configurable: true }); } catch (e) {}
 })();
 "#
         .replace("__VENDOR__", &vendor_json)
@@ -14712,6 +14732,9 @@ mod tests {
         assert!(js.contains("0x9246"));
         assert!(js.contains("__ihuiWebglCapsPatched"));
         assert!(js.contains("__ihuiWebglApiPatched"));
+        assert!(js.contains("__ihuiWebglAttrsPatched"));
+        assert!(js.contains("getContextAttributes"));
+        assert!(js.contains("powerPreference"));
         assert!(js.contains("getSupportedExtensions"));
         assert!(js.contains("WEBGL_debug_shaders") == false);
         assert!(js.contains("getShaderPrecisionFormat"));
