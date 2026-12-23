@@ -677,7 +677,7 @@ function respond(id,ok,value){
   var m={magpie:"artifact-shell",t:"comments-response",id:id,ok:ok};if(ok)m.result=value;else m.error=value;
   frame.contentWindow.postMessage(m,"*");
 }
-var dict={active:false,stream:null,rec:null,timer:null,gen:0,lang:"",send:Promise.resolve(),dwait:null,req:0};
+var dict={active:false,stream:null,rec:null,timer:null,gen:0,flushGen:-1,lang:"",send:Promise.resolve(),dwait:null,req:0,guessTimer:null,vadTimer:null,voiced:false,startedAt:0,silenceAt:0,mime:"",analyser:null,abuf:null,actx:null,msrc:null};
 function dictKV(){return "magpie.artifact."+(S.id||"")+".dictation"}
 function dconsent(){try{return localStorage.getItem(dictKV())||"prompt"}catch(_){return "prompt"}}
 function dictPost(m){if(!frame.contentWindow)return;m.magpie="artifact-shell";m.t="dictation";frame.contentWindow.postMessage(m,"*")}
@@ -697,32 +697,76 @@ document.getElementById("dgAllow").onclick=function(){finishDictConsent(true)};
 document.getElementById("dgDeny").onclick=function(){finishDictConsent(false)};
 document.getElementById("dictStop").onclick=function(){dictStop("viewer_stopped","")};
 function dictPickType(){var c=["audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus","audio/mp4"];for(var i=0;i<c.length;i++){if(window.MediaRecorder&&MediaRecorder.isTypeSupported(c[i]))return c[i]}return ""}
+function dictFetchPiece(blob,lang){
+  return fetch(S.api+"/_api/dictation",{method:"POST",headers:{"Content-Type":blob.type||"audio/webm","X-Magpie-Token":S.token||"","X-Magpie-Version":String(S.version||""),"X-Magpie-Language":lang||""},body:blob,cache:"no-store"}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw (j.error||{code:"unavailable",message:"dictation failed"});return j||{}})});
+}
 function dictSendPiece(blob,lang,gen){
-  return fetch(S.api+"/_api/dictation",{method:"POST",headers:{"Content-Type":blob.type||"audio/webm","X-Magpie-Token":S.token||"","X-Magpie-Version":String(S.version||""),"X-Magpie-Language":lang||""},body:blob,cache:"no-store"}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw (j.error||{code:"unavailable",message:"dictation failed"});if(gen===dict.gen&&j.text)dictPost({req:dict.req,event:"final",text:j.text});return j})});
+  return dictFetchPiece(blob,lang).then(function(j){if((gen===dict.gen||gen===dict.flushGen)&&j.text)dictPost({req:dict.req,event:"final",text:j.text});return j});
+}
+function dictSendGuess(blob,lang,gen){
+  return dictFetchPiece(blob,lang).then(function(j){if(dict.active&&gen===dict.gen&&j.text)dictPost({req:dict.req,event:"partial",text:j.text});return j});
+}
+function dictDropAudio(){
+  if(dict.msrc){try{dict.msrc.disconnect()}catch(_){}dict.msrc=null}
+  dict.analyser=null;dict.abuf=null;
 }
 function dictStartRec(gen){
   if(!dict.active||gen!==dict.gen)return;
   var mt=dictPickType(),rec;try{rec=mt?new MediaRecorder(dict.stream,{mimeType:mt}):new MediaRecorder(dict.stream)}catch(e){dictStop("unavailable","this browser cannot record audio");return}
-  dict.rec=rec;var chunks=[];
+  dict.rec=rec;var chunks=[];dict.voiced=false;dict.startedAt=Date.now();dict.silenceAt=0;dict.mime=(rec.mimeType||mt||"audio/webm").split(";")[0];
+  var guessing=false;
   rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
   rec.onstop=function(){
-    var type=(rec.mimeType||mt||"audio/webm").split(";")[0],blob=new Blob(chunks,{type:type});
-    if(blob.size)dict.send=dict.send.then(function(){return dictSendPiece(blob,dict.lang,gen)}).catch(function(){});
-    if(dict.active&&gen===dict.gen){dictStartRec(gen);dict.timer=setTimeout(function(){if(dict.rec&&dict.rec.state==="recording")dict.rec.stop()},2500)}
+    if(dict.rec===rec)dict.rec=null;
+    if(dict.guessTimer){clearInterval(dict.guessTimer);dict.guessTimer=null}
+    if(dict.vadTimer){clearInterval(dict.vadTimer);dict.vadTimer=null}
+    if(dict.timer){clearTimeout(dict.timer);dict.timer=null}
+    dictDropAudio();
+    var voiced=dict.voiced;
+    if(voiced&&chunks.length){var blob=new Blob(chunks,{type:dict.mime});dict.send=dict.send.then(function(){return dictSendPiece(blob,dict.lang,gen)}).catch(function(){})}
+    if(dict.active&&gen===dict.gen)dictStartRec(gen);
   };
-  rec.start();dict.timer=setTimeout(function(){if(dict.rec&&dict.rec.state==="recording")dict.rec.stop()},2500);
+  rec.start(500);
+  dict.guessTimer=setInterval(function(){
+    if(!dict.active||gen!==dict.gen||dict.rec!==rec||guessing||!chunks.length)return;
+    guessing=true;var blob=new Blob(chunks.slice(),{type:dict.mime});
+    dictSendGuess(blob,dict.lang,gen).then(function(){guessing=false},function(){guessing=false});
+  },1200);
+  var analyser=null,buf=null;
+  try{var AC=window.AudioContext||window.webkitAudioContext;if(AC&&dict.stream){dict.actx=dict.actx||new AC();dict.msrc=dict.actx.createMediaStreamSource(dict.stream);analyser=dict.actx.createAnalyser();analyser.fftSize=1024;dict.msrc.connect(analyser);buf=new Uint8Array(analyser.fftSize);dict.analyser=analyser;dict.abuf=buf}}catch(_){analyser=null;dictDropAudio()}
+  if(analyser&&buf){
+    dict.vadTimer=setInterval(function(){
+      if(!dict.active||gen!==dict.gen||dict.rec!==rec||!dict.abuf||!dict.analyser)return;
+      dict.analyser.getByteTimeDomainData(dict.abuf);
+      var sum=0;for(var i=0;i<dict.abuf.length;i++){var v=(dict.abuf[i]-128)/128;sum+=v*v}
+      var rms=Math.sqrt(sum/dict.abuf.length),now=Date.now();
+      if(rms>0.025){dict.voiced=true;dict.silenceAt=0}else if(dict.voiced&&!dict.silenceAt){dict.silenceAt=now}
+      var tooLong=now-dict.startedAt>=6000,silent=dict.silenceAt&&now-dict.silenceAt>=900,idle=!dict.voiced&&now-dict.startedAt>=8000;
+      if(((tooLong&&dict.voiced)||silent||idle)&&rec.state==="recording")rec.stop();
+    },250);
+  }else{
+    dict.timer=setTimeout(function(){if(dict.rec===rec&&rec.state==="recording")rec.stop()},2500);
+  }
 }
 function dictStop(reason,msg){
-  if(!dict.active)return;dict.active=false;dict.gen++;
+  if(!dict.active)return;dict.flushGen=dict.gen;dict.active=false;dict.gen++;
   if(dict.timer){clearTimeout(dict.timer);dict.timer=null}
+  if(dict.guessTimer){clearInterval(dict.guessTimer);dict.guessTimer=null}
+  if(dict.vadTimer){clearInterval(dict.vadTimer);dict.vadTimer=null}
   var rec=dict.rec;dict.rec=null;
   var finish=function(){
+    dictDropAudio();
+    if(dict.actx){try{dict.actx.close()}catch(_){}dict.actx=null}
     if(dict.stream){try{dict.stream.getTracks().forEach(function(t){t.stop()})}catch(_){}dict.stream=null}
     document.getElementById("dictbar").hidden=true;
     var done=function(){dictPost({req:dict.req,event:"idle",reason:reason||"viewer_stopped",message:msg||""})};
     dict.send.then(done,done);
   };
-  if(rec&&rec.state!=="inactive"){try{rec.stop()}catch(_){}setTimeout(finish,0)}else finish();
+  if(rec&&rec.state!=="inactive"){
+    var orig=rec.onstop,once=false;
+    rec.onstop=function(){if(once)return;once=true;try{orig&&orig()}catch(_){}finish()};
+    try{rec.stop()}catch(_){if(!once){once=true;try{orig&&orig()}catch(__){}finish()}}
+  }else finish();
 }
 function handleDictation(d){
   if(!S.dictation){dictPost({req:d.req,event:"idle",reason:"not_granted",message:"this version of the page doesn't declare dictation"});return}
@@ -733,7 +777,7 @@ function handleDictation(d){
   askDictConsent().then(function(){
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){dictPost({req:d.req,event:"idle",reason:"unavailable",message:"this browser cannot record audio"});return}
     return navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
-      dict.active=true;dict.gen++;dict.req=d.req;dict.lang=lang;dict.stream=st;dict.send=Promise.resolve();
+      dict.active=true;dict.gen++;dict.flushGen=-1;dict.req=d.req;dict.lang=lang;dict.stream=st;dict.send=Promise.resolve();
       document.getElementById("dictbar").hidden=false;dictPost({req:d.req,event:"state",state:"listening"});dictStartRec(dict.gen);
     },function(e){dictPost({req:d.req,event:"idle",reason:"not_granted",message:"microphone access was refused: "+(e&&e.message||e)})});
   },function(e){dictPost({req:d.req,event:"idle",reason:(e&&e.code)||"not_granted",message:(e&&e.message)||"the viewer didn't allow dictation"})});
