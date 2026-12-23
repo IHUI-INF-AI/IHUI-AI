@@ -2110,8 +2110,15 @@ async function arrangeProviders(body: JsonRecord): Promise<MagpieProvidersState>
   return listMagpieProvidersState()
 }
 
+/** 解析供应商「自带搜索」开关的目标值：显式 search/enabled 优先，否则在现有值上取反。 */
+export function resolveProviderSearchSetting(body: JsonRecord, current: boolean): boolean {
+  if (body.search !== undefined) return Boolean(body.search)
+  if (body.enabled !== undefined) return Boolean(body.enabled)
+  return !current
+}
+
 async function setProviderSetting(
-  action: 'route' | 'affinity' | 'sink' | 'usefirst',
+  action: 'route' | 'affinity' | 'sink' | 'usefirst' | 'search',
   body: JsonRecord,
 ): Promise<MagpieProvidersState> {
   const { snap } = await snapshotForId(providerIdOf(body))
@@ -2138,6 +2145,14 @@ async function setProviderSetting(
           : !readAdminSettings(snap.config.extraConfig).sink
     await patchProviderAdmin(snap.config.id, (admin) => {
       admin.sink = sink
+    })
+  } else if (action === 'search') {
+    const search = resolveProviderSearchSetting(
+      body,
+      Boolean(readAdminSettings(snap.config.extraConfig).search),
+    )
+    await patchProviderAdmin(snap.config.id, (admin) => {
+      admin.search = search
     })
   } else {
     const first =
@@ -2514,6 +2529,7 @@ export async function handleMagpieProviderAction(
     case 'affinity':
     case 'sink':
     case 'usefirst':
+    case 'search':
       return setProviderSetting(action, body)
     case 'test':
       return testProvider(body)
