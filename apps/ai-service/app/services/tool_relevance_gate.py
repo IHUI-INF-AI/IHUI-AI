@@ -273,14 +273,230 @@ async def verify_tool_calls_relevant(
 
 __all__ = [
     "GATE_SYSTEM_PROMPT",
+    "PLAN_REVIEW_SYSTEM_PROMPT",
+    "PlanReviewDecision",
+    "PlanReviewResult",
     "RelevanceDecision",
     "RelevanceGateResult",
     "RelevanceJudge",
     "build_gate_messages",
+    "build_plan_review_messages",
     "gate_timeout_s",
+    "is_tool_plan_review_enabled",
     "is_tool_relevance_gate_enabled",
     "lexical_coverage",
     "parse_gate_response",
+    "parse_plan_review_response",
+    "plan_review_max_tools",
+    "plan_review_timeout_s",
+    "review_tool_plan",
     "trigger_coverage_threshold",
     "verify_tool_calls_relevant",
 ]
+
+
+# ---------------------------------------------------------------------------
+# 计划复核（2026-12-23 立）：BFCL v4 对照中，对 125 条调用数量/并行匹配/漏可选参数
+# 失分题复核修复 49 条；对 80 条 irrelevance 误调以空 calls 清空修复 15 条。默认 OFF，
+# 只有显式开启才多一次独立模型请求；异常/超时/不可解析一律保持原调用（fail-open）。
+# ---------------------------------------------------------------------------
+
+PlanReviewDecision = Literal["KEEP", "REVISE", "SKIPPED", "ERROR"]
+
+PLAN_REVIEW_SYSTEM_PROMPT: Final[str] = (
+    "You are a strict tool-call plan reviewer. Given user_request, available_tools "
+    "(OpenAI function schemas), and proposed_calls, audit whether the proposal exactly "
+    "fulfills the request.\nCheck:\n"
+    "1. Coverage: every requested action has a call; if the request asks for multiple "
+    "actions or items, provide one call per action/item.\n"
+    "2. Restraint: do not include calls for unsupported, irrelevant, or already-satisfied "
+    'actions. If no tool should be called, return {"decision":"REVISE","calls":[]}.\n'
+    "3. Parameters: fill every required parameter; include an optional parameter only when "
+    "the user explicitly supplied a value; use exact function names and exact schema "
+    "enum/constant values; keep plain JSON values matching the schema types.\n"
+    'If the proposal is already correct, return {"decision":"KEEP"}. Otherwise return '
+    '{"decision":"REVISE","calls":[{"name":"fn","arguments":{...}}]} with the complete '
+    "corrected call list (empty list when no call is needed). Reply JSON only."
+)
+
+_PLAN_REVIEW_TOOL_DESCRIPTION_LIMIT: Final[int] = 600
+
+
+@dataclass(frozen=True)
+class PlanReviewResult:
+    """一次计划复核的结果；`decision=REVISE` 时 `calls` 是完整修订调用列表。"""
+
+    checked: bool
+    decision: PlanReviewDecision
+    calls: tuple[dict[str, Any], ...] | None = None
+    reason: str = ""
+    latency_ms: float = 0.0
+
+
+def is_tool_plan_review_enabled() -> bool:
+    return os.environ.get("TOOL_PLAN_REVIEW_ENABLED", "off").strip().lower() in {
+        "on",
+        "1",
+        "true",
+        "yes",
+    }
+
+
+def plan_review_timeout_s() -> float:
+    raw = os.environ.get("TOOL_PLAN_REVIEW_TIMEOUT_S", "20").strip()
+    try:
+        return max(0.2, min(float(raw), 60.0))
+    except ValueError:
+        return 20.0
+
+
+def plan_review_max_tools() -> int:
+    raw = os.environ.get("TOOL_PLAN_REVIEW_MAX_TOOLS", "60").strip()
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return 60
+
+
+def _plan_tool_entry(tool: Any) -> dict[str, Any]:
+    return {
+        "name": str(_field(tool, "name", "")),
+        "description": str(_field(tool, "description", ""))[
+            :_PLAN_REVIEW_TOOL_DESCRIPTION_LIMIT
+        ],
+        "parameters": _tool_parameters(tool),
+    }
+
+
+def build_plan_review_messages(
+    user_request: str,
+    tools: Sequence[Any],
+    calls: Sequence[dict[str, Any]],
+) -> list[dict[str, str]]:
+    entries = [
+        _plan_tool_entry(tool)
+        for tool in tools
+        if str(_field(tool, "name", "")).strip()
+    ]
+    proposed = [
+        {str(name): args if isinstance(args, dict) else {}}
+        for call in calls
+        if isinstance(call, dict)
+        for name, args in call.items()
+    ]
+    payload = {
+        "user_request": (user_request or "")[:_USER_REQUEST_LIMIT],
+        "available_tools": entries,
+        "proposed_calls": proposed,
+    }
+    return [
+        {"role": "system", "content": PLAN_REVIEW_SYSTEM_PROMPT},
+        {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+    ]
+
+
+def parse_plan_review_response(
+    content: str,
+    allowed_names: set[str],
+) -> tuple[PlanReviewDecision, list[dict[str, Any]] | None, str]:
+    """解析计划复核回复；任何不合法项整条撤回到 ERROR（调用方保持原调用）。"""
+    text = (content or "").strip()
+    if not text:
+        return "ERROR", None, "empty_response"
+    if text.startswith("```"):
+        text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    try:
+        parsed = json.loads(text)
+    except (TypeError, ValueError):
+        parsed = None
+    if not isinstance(parsed, dict):
+        return "ERROR", None, "unparsed_response"
+    decision = str(parsed.get("decision") or "").strip().upper()
+    if decision == "KEEP":
+        return "KEEP", None, ""
+    if decision != "REVISE":
+        return "ERROR", None, "unparsed_response"
+    raw_calls = parsed.get("calls")
+    if not isinstance(raw_calls, list):
+        return "ERROR", None, "missing_calls"
+    revised: list[dict[str, Any]] = []
+    for item in raw_calls:
+        if not isinstance(item, dict):
+            return "ERROR", None, "invalid_call_item"
+        name = item.get("name")
+        args = item.get("arguments", item.get("args", {}))
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except (TypeError, ValueError):
+                return "ERROR", None, "invalid_arguments_json"
+        if not isinstance(name, str) or name not in allowed_names:
+            return "ERROR", None, "unknown_function"
+        if not isinstance(args, dict):
+            return "ERROR", None, "invalid_arguments"
+        revised.append({name: args})
+    return "REVISE", revised, ""
+
+
+async def review_tool_plan(
+    user_request: str,
+    tools: Sequence[Any],
+    calls: Sequence[dict[str, Any]],
+    *,
+    judge: RelevanceJudge | None = None,
+    enabled: bool | None = None,
+    timeout_s: float | None = None,
+    max_tools: int | None = None,
+) -> PlanReviewResult:
+    """对已提出的整批 tool calls 做一次完整计划复核；只读、异常 fail-open。"""
+    started = time.monotonic()
+
+    def _latency() -> float:
+        return round((time.monotonic() - started) * 1000.0, 3)
+
+    if not calls:
+        return PlanReviewResult(False, "SKIPPED", reason="no_calls")
+    if enabled is None:
+        enabled = is_tool_plan_review_enabled()
+    if not enabled:
+        return PlanReviewResult(False, "SKIPPED", reason="disabled")
+    tool_entries = [
+        _plan_tool_entry(tool)
+        for tool in tools
+        if str(_field(tool, "name", "")).strip()
+    ]
+    if not tool_entries:
+        return PlanReviewResult(False, "SKIPPED", reason="no_tools")
+    limit_tools = plan_review_max_tools() if max_tools is None else max(1, int(max_tools))
+    if len(tool_entries) > limit_tools:
+        return PlanReviewResult(
+            False, "SKIPPED", reason=f"too_many_tools={len(tool_entries)}>{limit_tools}"
+        )
+    messages = build_plan_review_messages(user_request, tools, calls)
+    call = judge if judge is not None else default_guardian_judge
+    limit = plan_review_timeout_s() if timeout_s is None else max(0.2, float(timeout_s))
+    try:
+        resp = await asyncio.wait_for(call(messages), timeout=limit)
+    except TimeoutError:
+        logger.warning("plan review 超时(%.1fs)，fail-open 保持原调用", limit)
+        return PlanReviewResult(False, "ERROR", reason="timeout", latency_ms=_latency())
+    except Exception as exc:  # noqa: BLE001 - 复核通道异常不能改变正常调用
+        logger.warning("plan review 复核通道不可用，fail-open 保持原调用: %s", exc)
+        return PlanReviewResult(
+            False, "ERROR", reason=f"{type(exc).__name__}: {exc}", latency_ms=_latency()
+        )
+    allowed = {entry["name"] for entry in tool_entries}
+    decision, revised, reason = parse_plan_review_response(
+        getattr(resp, "content", ""), allowed
+    )
+    if decision == "ERROR":
+        logger.warning("plan review 响应不可解析，fail-open 保持原调用: %s", reason)
+        return PlanReviewResult(False, "ERROR", reason=reason, latency_ms=_latency())
+    return PlanReviewResult(
+        True,
+        decision,
+        calls=tuple(revised) if revised is not None else None,
+        reason=reason,
+        latency_ms=_latency(),
+    )

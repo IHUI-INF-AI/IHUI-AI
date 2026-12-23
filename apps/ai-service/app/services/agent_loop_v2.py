@@ -12736,6 +12736,32 @@ class AgentLoopV2:
                 tool_calls = self._maybe_explicit_plan_calls(
                     i, tool_calls, tools_schema
                 )
+                _before_plan_review = len(tool_calls)
+                tool_calls = await self._tool_plan_review(tool_calls)
+                if _before_plan_review > 0 and not tool_calls:
+                    logger.info(
+                        "工具计划复核清空全部调用:原 %d 条 → 0 条,转纯文本收尾(iteration=%d)",
+                        _before_plan_review,
+                        i,
+                    )
+                    iteration.tool_calls = []
+                    iteration.end_time = datetime.now(UTC).isoformat()
+                    iteration.duration_ms = (
+                        (datetime.now(UTC) - iter_start).total_seconds() * 1000
+                    )
+                    iterations.append(iteration)
+                    self._suppress_tools_for_turn = True
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                "系统复核认为本轮请求不需要调用工具。请不要再调用任何工具，"
+                                "直接用文本向用户给出最终答复；如果确实需要调用工具，"
+                                "请检查工具名与参数后另行提出。"
+                            ),
+                        }
+                    )
+                    continue
                 if len(tool_calls) != _before_trim:
                     logger.info(
                         "写后只读收尾:丢弃 %d 个尾部只读调用(iteration=%d)",
@@ -14339,6 +14365,67 @@ class AgentLoopV2:
         except Exception as exc:  # noqa: BLE001 - 复核通道异常必须放行正常调用
             logger.warning("相关性确认闸异常，fail-open 放行: %s", exc)
             return None
+
+    async def _tool_plan_review(self, tool_calls: list[ToolCall]) -> list[ToolCall]:
+        """工具调用整批计划复核（默认 off，fail-open 保持原调用）。
+
+        BFCL v4 单轮对照中，独立复核模型对调用数量/并行匹配/漏可选参数失分题
+        可修复 49/125，对 irrelevance 误调用可用空 calls 清空 15/80；复核只在
+        `TOOL_PLAN_REVIEW_ENABLED=1` 时额外发一次独立模型请求，超时/异常/解析
+        失败一律保持原调用，工具数超过 `TOOL_PLAN_REVIEW_MAX_TOOLS` 时跳过。
+        """
+        try:
+            from .tool_relevance_gate import (
+                is_tool_plan_review_enabled,
+                review_tool_plan,
+            )
+
+            if not is_tool_plan_review_enabled() or not tool_calls:
+                return tool_calls
+            messages = self._messages or []
+            user_text = _last_user_text(messages)
+            if not user_text.strip():
+                return tool_calls
+            tools = list(self._tools.values())
+            proposed = [
+                {tc.name: tc.args if isinstance(tc.args, dict) else {}}
+                for tc in tool_calls
+            ]
+            result = await review_tool_plan(user_text, tools, proposed)
+            if (
+                not result.checked
+                or result.decision != "REVISE"
+                or result.calls is None
+            ):
+                return tool_calls
+            if not result.calls:
+                logger.info("工具计划复核清空全部调用: %d 条", len(tool_calls))
+                return []
+            revised: list[ToolCall] = []
+            for idx, call in enumerate(result.calls):
+                name = next(iter(call.keys()), "")
+                args = call.get(name)
+                old = tool_calls[idx] if idx < len(tool_calls) else None
+                revised.append(
+                    ToolCall(
+                        id=(
+                            old.id
+                            if old is not None
+                            else f"call_{uuid.uuid4().hex[:8]}"
+                        ),
+                        name=name,
+                        args=args if isinstance(args, dict) else {},
+                    )
+                )
+            logger.info(
+                "工具计划复核修订调用: %d 条 → %d 条",
+                len(tool_calls),
+                len(revised),
+            )
+            return revised
+        except Exception as exc:  # noqa: BLE001 - 复核异常必须保持原调用
+            logger.warning("工具计划复核异常，fail-open 保持原调用: %s", exc)
+            return tool_calls
 
     async def _resolve_exec_policy_approval(
         self,
