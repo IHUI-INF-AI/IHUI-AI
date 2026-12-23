@@ -1153,7 +1153,9 @@
       "triggerValueCustom": "사용자 지정",
       "clearParam": "{name} 초기화",
       "useModelDefault": "모델 기본값 사용"
-    }
+    },
+    "modelPromoCount": "{count}개 한정 혜택 진행 중",
+    "modelPromoEndsAt": "종료"
   },
   "settings": {
     "title": "설정",
@@ -2305,12 +2307,7 @@
     "tab_doc": "문서",
     "tab_comment": "댓글",
     "tab_aiworld": "AI 월드",
-    "tab_agent": "에이전트",
-    "tab_news": "뉴스",
-    "otherTitle": "다른 유형의 즐겨찾기",
-    "otherImage": "이미지 즐겨찾기",
-    "otherCard": "명함 즐겨찾기",
-    "otherAiWorld": "AI 월드 즐겨찾기"
+    "tab_agent": "에이전트"
   },
   "follow": {
     "title": "팔로우 및 팔로워",
@@ -3757,6 +3754,8 @@
     "publishTimeLabel": "게시일: ",
     "myAgents": "내 에이전트",
     "searchPh": "에이전트 이름 검색",
+    "aiConversations": "AI 대화",
+    "aiConversationsEmpty": "AI 대화가 없습니다",
     "searchBtn": "검색",
     "emptyNoMatch": "일치하는 에이전트가 없습니다",
     "emptyAgents": "에이전트 없음",
@@ -4442,9 +4441,7 @@
       "system": "시스템"
     },
     "conversationFallback": "대화",
-    "searchPh": "대화·연락처 검색",
-    "aiConversations": "AI 대화",
-    "aiConversationsEmpty": "AI 대화가 없습니다"
+    "searchPh": "대화·연락처 검색"
   },
   "messageDirect": {
     "empty": "쪽지가 없습니다",

@@ -152,7 +152,7 @@
     "grantRuleConfirmContent": "コマンド「{prefix}…」は高リスク操作に該当します。許可すると 90 日間は類似コマンドで再度確認されません。使用に伴うリスクはご自身の責任となります。"
   },
   "nav": {
-    "profile": "マイ",
+    "profile": "マイページ",
     "agents": "エージェント",
     "courses": "コース"
   },
@@ -1153,7 +1153,9 @@
       "triggerValueCustom": "カスタム",
       "clearParam": "{name}をリセット",
       "useModelDefault": "モデルのデフォルトを使用"
-    }
+    },
+    "modelPromoCount": "{count} 件の期間限定キャンペーン開催中",
+    "modelPromoEndsAt": "終了"
   },
   "settings": {
     "title": "設定",
@@ -1851,7 +1853,7 @@
     "statOpensource": "100%",
     "statOpensourceDesc": "コアオープンソース",
     "ctaTitle": "30分で AI の旅を始めよう",
-    "ctaDesc": "登録で毎日 100 クレジットを獲得、全モデル無料体験、クレジットカード不要。",
+    "ctaDesc": "登録で 1,000 クレジットを獲得、全モデル無料体験、クレジットカート不要。",
     "ctaPrimary": "無料登録",
     "ctaSecondary": "ドキュメントを見る",
     "complianceTitle": "法務・コンプライアンス",
@@ -2305,12 +2307,7 @@
     "tab_doc": "ドキュメント",
     "tab_comment": "コメント",
     "tab_aiworld": "AIワールド",
-    "tab_agent": "エージェント",
-    "tab_news": "ニュース",
-    "otherTitle": "その他のお気に入り",
-    "otherImage": "画像のお気に入り",
-    "otherCard": "名刺のお気に入り",
-    "otherAiWorld": "AI ワールドのお気に入り"
+    "tab_agent": "エージェント"
   },
   "follow": {
     "title": "フォローとフォロワー",
@@ -3102,7 +3099,7 @@
       "historyConsecutive": "{days} 日連続",
       "consecutiveDays": "{days}サインイン",
       "history": "チェックイン履歴",
-      "empty": "コンテンツはまだありません。お楽しみに"
+      "empty": "コンテンツはまだありません。おしみに"
     },
     "ruleLink": "ポイントルール",
     "txTitle": "ポイント履歴",
@@ -3757,6 +3754,8 @@
     "publishTimeLabel": "公開日：",
     "myAgents": "マイエージェント",
     "searchPh": "エージェント名を検索",
+    "aiConversations": "AI 会話",
+    "aiConversationsEmpty": "AI 会話はまだありません",
     "searchBtn": "検索",
     "emptyNoMatch": "一致するエージェントはありません",
     "emptyAgents": "エージェントがありません",
@@ -4442,9 +4441,7 @@
       "system": "システム"
     },
     "conversationFallback": "会話",
-    "searchPh": "チャット/連絡先を検索",
-    "aiConversations": "AI 会話",
-    "aiConversationsEmpty": "AI 会話はまだありません"
+    "searchPh": "チャット/連絡先を検索"
   },
   "messageDirect": {
     "empty": "ダイレクトメッセージなし",
@@ -7656,7 +7653,7 @@
   },
   "invitationsPage": {
     "title": "APIテスト",
-    "subtitle": "友人を招待して双方に報酬",
+    "subtitle": "のなドキュメントとAPIリファレンス",
     "generate": "招待コード生成",
     "myCodes": "マイコード",
     "invitees": "みユーザー",
@@ -7695,7 +7692,7 @@
   },
   "searchHistoryPage": {
     "title": "検索履歴",
-    "subtitle": "最近の検索履歴",
+    "subtitle": "のなドキュメントとAPIリファレンス",
     "clearAll": "クリアて",
     "empty": "検索履歴はありません",
     "resultCount": "検索結果 {count} 件",
@@ -7770,7 +7767,7 @@
     "title": "会話",
     "newConversation": "新規会話",
     "searchPlaceholder": "キーワードを入力...",
-    "empty": "コンテンツはまだありません。お楽しみに",
+    "empty": "コンテンツはまだありません。おしみに",
     "searchNoResult": "結果なし",
     "retry": "再試行",
     "openWebWorkbench": "デスクトップワークベンチを開く"

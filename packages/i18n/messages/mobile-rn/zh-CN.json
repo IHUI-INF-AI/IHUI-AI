@@ -1153,7 +1153,9 @@
       "triggerValueCustom": "自定义",
       "clearParam": "重置{name}",
       "useModelDefault": "使用模型默认值"
-    }
+    },
+    "modelPromoCount": "{count} 项限时活动进行中",
+    "modelPromoEndsAt": "结束"
   },
   "settings": {
     "title": "设置",
@@ -2305,12 +2307,7 @@
     "tab_doc": "文档",
     "tab_comment": "评论",
     "tab_aiworld": "AI世界",
-    "tab_agent": "智能体",
-    "tab_news": "资讯",
-    "otherTitle": "其他类型的收藏",
-    "otherImage": "图片收藏",
-    "otherCard": "名片收藏",
-    "otherAiWorld": "AI 世界收藏"
+    "tab_agent": "智能体"
   },
   "follow": {
     "title": "关注与粉丝",
@@ -3757,6 +3754,8 @@
     "publishTimeLabel": "上架时间：",
     "myAgents": "我的智能体",
     "searchPh": "搜索智能体名称",
+    "aiConversations": "AI 对话",
+    "aiConversationsEmpty": "暂无 AI 对话",
     "searchBtn": "搜索",
     "emptyNoMatch": "未找到匹配的智能体",
     "emptyAgents": "暂无智能体",
@@ -4442,9 +4441,7 @@
       "system": "系统"
     },
     "conversationFallback": "对话",
-    "searchPh": "搜索聊天记录/联系人/服务号",
-    "aiConversations": "AI 对话",
-    "aiConversationsEmpty": "暂无 AI 对话"
+    "searchPh": "搜索聊天记录/联系人/服务号"
   },
   "messageDirect": {
     "empty": "暂无私信",
