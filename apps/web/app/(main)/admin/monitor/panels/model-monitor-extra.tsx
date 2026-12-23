@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
   Coins,
   Info,
   Wifi,
@@ -84,7 +85,7 @@ export function TableFilterBar({
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
         placeholder={placeholder}
-        wrapperClassName="w-52"
+        wrapperClassName="w-40 sm:w-48"
       />
       {children}
       <span className="ml-auto text-size-badge tabular-nums text-muted-foreground">
@@ -391,38 +392,65 @@ const CATEGORY_LABEL: Record<LiveMonitorInsight['category'], string> = {
 }
 
 export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) {
+  const [open, setOpen] = React.useState(false)
+  const counts = {
+    bad: insights.filter((item) => item.level === 'bad').length,
+    warn: insights.filter((item) => item.level === 'warn').length,
+    info: insights.filter((item) => item.level === 'info').length,
+    good: insights.filter((item) => item.level === 'good').length,
+  }
+  const countItems = [
+    { key: 'bad' as const, label: '需处理', cls: 'text-danger-text' },
+    { key: 'warn' as const, label: '需关注', cls: 'text-warning-text' },
+    { key: 'info' as const, label: '提示', cls: 'text-muted-foreground' },
+  ].filter((item) => counts[item.key] > 0)
   return (
-    <section className="rounded-lg border border-line-container bg-shell-panel p-3">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Activity className="h-4 w-4 text-info-text" />
+    <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
+      <div className="flex items-center gap-2 px-3 py-2">
+        <Activity className="h-3.5 w-3.5 shrink-0 text-info-text" />
         <h2 className="text-label font-medium text-foreground">实时动态诊断</h2>
-        <span className="text-size-badge text-muted-foreground">
-          基于当前窗口真实调用与配置计算 · 5 秒刷新
-        </span>
+        {insights.length === 0 ? (
+          <span className="text-size-badge text-muted-foreground">当前窗口平稳，暂无异常</span>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-size-badge">
+            {countItems.map((item) => (
+              <span key={item.key} className={cn('tabular-nums', item.cls)}>
+                {item.label} {counts[item.key]}
+              </span>
+            ))}
+          </div>
+        )}
+        {insights.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            {open ? '收起' : `展开 ${insights.length} 条`}
+            <ChevronDown className={cn('h-3 w-3 transition-transform', open && 'rotate-180')} />
+          </button>
+        ) : null}
       </div>
-      {insights.length === 0 ? (
-        <div className="rounded-md border border-line-container px-3 py-4 text-center text-size-caption text-muted-foreground">
-          当前窗口数据平稳，暂无需要处理的异常。
-        </div>
-      ) : (
-        <div className="grid gap-2 md:grid-cols-2">
+      {open && insights.length > 0 ? (
+        <div className="grid gap-1.5 border-t border-line-container p-2 md:grid-cols-2">
           {insights.map((item) => {
             const style = LEVEL_STYLE[item.level]
             return (
-              <div key={item.id} className={cn('rounded-md border p-2.5', style.box)}>
+              <div key={item.id} className={cn('rounded-md border px-2.5 py-2', style.box)}>
                 <div className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
                   {style.icon}
                   <span>{style.label}</span>
                   <span className="text-muted-foreground/60">·</span>
                   <span>{CATEGORY_LABEL[item.category]}</span>
                 </div>
-                <div className="mt-1 text-size-caption font-medium leading-snug text-foreground">
+                <div className="mt-0.5 text-size-caption font-medium leading-snug text-foreground">
                   {item.title}
                 </div>
-                <p className="mt-1 text-size-badge leading-relaxed text-muted-foreground">
+                <p className="mt-0.5 text-size-badge leading-relaxed text-muted-foreground">
                   {item.detail}
                 </p>
-                <div className="mt-1.5 flex items-start justify-between gap-2 text-size-badge">
+                <div className="mt-1 flex items-start justify-between gap-2 text-size-badge">
                   <span className="leading-relaxed text-muted-foreground">{item.suggestion}</span>
                   {item.link ? (
                     <Link
@@ -437,7 +465,7 @@ export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) 
             )
           })}
         </div>
-      )}
+      ) : null}
     </section>
   )
 }
@@ -462,28 +490,23 @@ const ACTION_LABEL: Record<LiveMultiplierRow['suggestionAction'], { label: strin
     review: { label: '需核对', cls: 'text-danger-text' },
   }
 
-function SummaryChip(props: {
+function InlineStat(props: {
   label: string
   value: string
   tone?: 'default' | 'warn' | 'bad' | 'muted'
 }) {
   const toneCls =
     props.tone === 'bad'
-      ? 'border-destructive/30 text-danger-text'
+      ? 'text-danger-text'
       : props.tone === 'warn'
-        ? 'border-warning/30 text-warning-text'
+        ? 'text-warning-text'
         : props.tone === 'muted'
-          ? 'border-line-container text-muted-foreground'
-          : 'border-line-container text-foreground'
+          ? 'text-muted-foreground'
+          : 'text-foreground'
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-size-badge',
-        toneCls,
-      )}
-    >
+    <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-size-badge">
       <span className="text-muted-foreground">{props.label}</span>
-      <span className="font-medium tabular-nums">{props.value}</span>
+      <span className={cn('font-medium tabular-nums', toneCls)}>{props.value}</span>
     </span>
   )
 }
@@ -504,6 +527,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
   const s = analysis.summary
   const [query, setQuery] = React.useState('')
   const [scope, setScope] = React.useState<'all' | 'attention' | 'lower'>('all')
+  const [showAll, setShowAll] = React.useState(false)
   const attentionCount = analysis.rows.filter(needsMultiplierAttention).length
   const lowerCount = analysis.rows.filter((r) => r.suggestionAction === 'lower').length
   const visibleRows = analysis.rows.filter((r) => {
@@ -512,84 +536,83 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
     if (scope === 'lower') return r.suggestionAction === 'lower'
     return true
   })
+  React.useEffect(() => {
+    setShowAll(false)
+  }, [query, scope])
+  const displayedRows = showAll ? visibleRows : visibleRows.slice(0, 6)
   return (
     <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
-      <div className="flex flex-wrap items-start gap-2 border-b border-line-container px-3 py-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Coins className="h-4 w-4 text-info-text" />
-            <h2 className="text-label font-medium text-foreground">模型倍率动态分析</h2>
-            <span className="text-size-badge text-muted-foreground">
-              挂牌倍率 × 分时倍率 / 窗口实测倍率 / 积分倍率
-            </span>
-          </div>
-          <p className="mt-0.5 text-size-badge text-muted-foreground">
-            挂牌毛利率按「1 − 成本单价合计 ÷（挂牌单价合计 ×
-            当前有效倍率）」估算；积分活动只影响积分倍率，不改变中转接口倍率。
-          </p>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-1.5 text-size-badge">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
+        <Coins className="h-3.5 w-3.5 shrink-0 text-info-text" />
+        <h2 className="text-label font-medium text-foreground">模型倍率动态分析</h2>
+        <span
+          className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          data-tooltip="挂牌毛利率按「1 − 成本单价合计 ÷（挂牌单价合计 × 当前有效倍率）」估算；积分活动只影响积分倍率，不改变中转接口倍率。"
+        >
+          <Info className="h-3.5 w-3.5" />
+        </span>
+        <div className="ml-auto flex flex-wrap items-center gap-1 text-size-badge">
           <Link
             href="/admin/relay/models"
-            className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             模型倍率管理 <ArrowUpRight className="h-3 w-3" />
           </Link>
           <Link
             href="/admin/relay/peak-pricing"
-            className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             分时倍率 <ArrowUpRight className="h-3 w-3" />
           </Link>
         </div>
       </div>
 
-      <div className="space-y-2 border-b border-line-container px-3 py-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <SummaryChip label="公开启用模型" value={`${analysis.publicModels}`} />
-          <SummaryChip label="窗口活跃模型" value={`${analysis.analyzedModels}`} />
-          <SummaryChip label="平均配置倍率" value={fmtMult(analysis.averageConfiguredMultiplier)} />
-          <SummaryChip label="平均有效倍率" value={fmtMult(analysis.averageEffectiveMultiplier)} />
-          <SummaryChip
+      <div className="border-b border-line-container bg-muted/20 px-3 py-1.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <InlineStat label="公开模型" value={`${analysis.publicModels}`} />
+          <InlineStat label="活跃模型" value={`${analysis.analyzedModels}`} />
+          <InlineStat label="平均配置" value={fmtMult(analysis.averageConfiguredMultiplier)} />
+          <InlineStat label="平均有效" value={fmtMult(analysis.averageEffectiveMultiplier)} />
+          <InlineStat
             label="亏损"
             value={`${s.lossModels}`}
             tone={s.lossModels > 0 ? 'bad' : 'default'}
           />
-          <SummaryChip
+          <InlineStat
             label="毛利偏低"
             value={`${s.lowMarginModels}`}
             tone={s.lowMarginModels > 0 ? 'warn' : 'default'}
           />
-          <SummaryChip
+          <InlineStat
             label="缺成本"
             value={`${s.missingCostModels}`}
             tone={s.missingCostModels > 0 ? 'warn' : 'default'}
           />
           {s.internalModels > 0 ? (
-            <SummaryChip label="未公开渠道" value={`${s.internalModels}`} tone="muted" />
+            <InlineStat label="未公开渠道" value={`${s.internalModels}`} tone="muted" />
           ) : null}
           {s.unpricedModels > 0 ? (
-            <SummaryChip label="单价待补" value={`${s.unpricedModels}`} tone="warn" />
+            <InlineStat label="单价待补" value={`${s.unpricedModels}`} tone="warn" />
           ) : null}
-          <SummaryChip
+          <InlineStat
             label="倍率偏差"
             value={`${s.mismatchModels}`}
             tone={s.mismatchModels > 0 ? 'warn' : 'default'}
           />
-          <SummaryChip
+          <InlineStat
             label="分时规则"
             value={`${analysis.activePeakRuleCount} 生效 / 共 ${analysis.peakRuleCount}`}
             tone={analysis.activePeakRuleCount > 0 ? 'default' : 'muted'}
           />
         </div>
         {analysis.activePromotions.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
             {analysis.activePromotions.map((promo) => (
               <div
                 key={promo.id}
-                className="flex flex-wrap items-center gap-1.5 rounded-md border border-info/30 bg-info/[0.06] px-2 py-1 text-size-badge text-info-text"
+                className="flex flex-wrap items-center gap-1 rounded border border-info/30 bg-info/[0.06] px-1.5 py-0.5 text-size-badge text-info-text"
               >
-                <Info className="h-3.5 w-3.5 shrink-0" />
+                <Info className="h-3 w-3 shrink-0" />
                 <span>
                   积分活动「{promo.name}」生效中：{promo.discountLabel}（至 {fmtTime(promo.endsAt)}
                   ）；仅作用于消费端积分倍率，不改变中转接口倍率；本窗口{' '}
@@ -599,11 +622,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
               </div>
             ))}
           </div>
-        ) : (
-          <div className="text-size-badge text-muted-foreground">
-            当前没有生效中的积分限时活动。
-          </div>
-        )}
+        ) : null}
       </div>
 
       {analysis.rows.length === 0 ? (
@@ -643,158 +662,177 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
               没有符合当前筛选条件的模型
             </div>
           ) : (
-            <div className="max-h-[520px] overflow-auto">
-              <table className="w-full min-w-[1240px] text-left text-label">
-                <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2 font-normal">模型</th>
-                    <th className="px-3 py-2 text-right font-normal">调用 / 实收</th>
-                    <th className="px-3 py-2 text-right font-normal" title="配置倍率 × 分时倍率">
-                      配置 / 有效倍率
-                    </th>
-                    <th className="px-3 py-2 text-right font-normal">窗口实测倍率</th>
-                    <th className="px-3 py-2 text-right font-normal">挂牌毛利率</th>
-                    <th className="px-3 py-2 font-normal">状态</th>
-                    <th className="px-3 py-2 font-normal">积分倍率</th>
-                    <th className="px-3 py-2 font-normal">建议</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleRows.map((r) => {
-                    const status = MULTIPLIER_STATUS[r.status]
-                    const action = ACTION_LABEL[r.suggestionAction]
-                    const marginTone =
-                      r.estimatedMargin === null
-                        ? 'text-muted-foreground'
-                        : r.estimatedMargin < 0
-                          ? 'text-danger-text'
-                          : r.estimatedMargin < 0.1
-                            ? 'text-warning-text'
-                            : 'text-foreground'
-                    const observedDiff =
-                      r.observedMultiplier !== null && r.effectiveRelayMultiplier !== null
-                        ? r.observedMultiplier - r.effectiveRelayMultiplier
-                        : null
-                    return (
-                      <tr
-                        key={r.model}
-                        className={cn(
-                          'border-t border-line-container/70 hover:bg-muted/30',
-                          r.multiplierMismatch && 'bg-warning/[0.04]',
-                        )}
-                      >
-                        <td className="max-w-[300px] px-3 py-2">
-                          <div className="truncate font-mono text-size-caption" title={r.model}>
-                            {r.model}
-                          </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
-                            {r.displayName ? (
-                              <span className="truncate">{r.displayName}</span>
-                            ) : null}
-                            {r.providerCode ? (
-                              <span className="rounded bg-muted px-1 py-0.5">{r.providerCode}</span>
-                            ) : null}
-                            {r.configuredMultiplier !== null && !r.isPublic ? (
-                              <span className="rounded bg-muted px-1 py-0.5">未公开渠道</span>
-                            ) : null}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          <div>{r.calls} 次</div>
-                          <div className="text-size-badge text-muted-foreground">
-                            {fmtYuan(r.revenueCents)}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          <div>{fmtMult(r.configuredMultiplier)}</div>
-                          <div className="text-size-badge text-muted-foreground">
-                            有效 {fmtMult(r.effectiveRelayMultiplier)}
-                            {r.peakMultiplier !== 1 ? ` · 分时×${r.peakMultiplier.toFixed(2)}` : ''}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {r.observedMultiplier !== null ? (
-                            <>
-                              <div
-                                className={cn(
-                                  r.multiplierMismatch && 'font-medium text-warning-text',
-                                )}
-                              >
-                                {fmtMult(r.observedMultiplier)}
-                              </div>
-                              <div className="text-size-badge text-muted-foreground">
-                                {r.multiplierCalls} 次留痕
-                                {r.multiplierMismatch && observedDiff !== null
-                                  ? ` · 偏差 ${observedDiff >= 0 ? '+' : ''}${observedDiff.toFixed(2)}`
-                                  : ''}
-                              </div>
-                            </>
-                          ) : (
-                            <span className="text-muted-foreground">无留痕</span>
+            <>
+              <div className="max-h-[420px] overflow-auto">
+                <table className="w-full min-w-[960px] text-left text-label">
+                  <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
+                    <tr>
+                      <th className="px-2 py-1.5 font-normal">模型</th>
+                      <th className="px-2 py-1.5 text-right font-normal">调用 / 实收</th>
+                      <th className="px-2 py-1.5 text-right font-normal">配置 → 有效 / 实测</th>
+                      <th className="px-2 py-1.5 text-right font-normal">毛利率（挂牌 / 实际）</th>
+                      <th className="px-2 py-1.5 font-normal">状态</th>
+                      <th className="px-2 py-1.5 font-normal">建议</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {displayedRows.map((r) => {
+                      const status = MULTIPLIER_STATUS[r.status]
+                      const action = ACTION_LABEL[r.suggestionAction]
+                      const marginTone =
+                        r.estimatedMargin === null
+                          ? 'text-muted-foreground'
+                          : r.estimatedMargin < 0
+                            ? 'text-danger-text'
+                            : r.estimatedMargin < 0.1
+                              ? 'text-warning-text'
+                              : 'text-foreground'
+                      const observedDiff =
+                        r.observedMultiplier !== null && r.effectiveRelayMultiplier !== null
+                          ? r.observedMultiplier - r.effectiveRelayMultiplier
+                          : null
+                      return (
+                        <tr
+                          key={r.model}
+                          className={cn(
+                            'border-t border-line-container/70 hover:bg-muted/30',
+                            r.multiplierMismatch && 'bg-warning/[0.04]',
                           )}
-                        </td>
-                        <td className={cn('px-3 py-2 text-right tabular-nums', marginTone)}>
-                          <div>
-                            {r.estimatedMargin === null ? '无法估算' : fmtPct(r.estimatedMargin)}
-                          </div>
-                          <div className="text-size-badge text-muted-foreground">
-                            实际 {r.actualMargin === null ? '—' : fmtPct(r.actualMargin)}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2">
-                          <span
+                        >
+                          <td className="max-w-[300px] px-2 py-1.5 align-top">
+                            <div className="truncate font-mono text-size-caption" title={r.model}>
+                              {r.model}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
+                              {r.displayName ? (
+                                <span className="truncate">{r.displayName}</span>
+                              ) : null}
+                              {r.providerCode ? (
+                                <span className="rounded bg-muted px-1 py-0.5">
+                                  {r.providerCode}
+                                </span>
+                              ) : null}
+                              {r.configuredMultiplier !== null && !r.isPublic ? (
+                                <span className="rounded bg-muted px-1 py-0.5">未公开渠道</span>
+                              ) : null}
+                              {r.pointsMultiplier !== null ? (
+                                <span
+                                  className="rounded bg-info/10 px-1 py-0.5 text-info-text"
+                                  title={
+                                    r.pointsPromotion
+                                      ? `${r.pointsPromotion.name} · ${r.pointsPromotion.discountLabel}`
+                                      : undefined
+                                  }
+                                >
+                                  积分{' '}
+                                  {r.pointsBaseMultiplier !== null &&
+                                  r.pointsBaseMultiplier !== r.pointsMultiplier
+                                    ? `${fmtMult(r.pointsBaseMultiplier)} → ${fmtMult(r.pointsMultiplier)}`
+                                    : fmtMult(r.pointsMultiplier)}
+                                  {r.pointsPromotion ? ` · ${r.pointsPromotion.discountLabel}` : ''}
+                                </span>
+                              ) : null}
+                            </div>
+                          </td>
+                          <td className="px-2 py-1.5 text-right align-top tabular-nums">
+                            <div>{r.calls} 次</div>
+                            <div className="text-size-badge text-muted-foreground">
+                              {fmtYuan(r.revenueCents)}
+                            </div>
+                          </td>
+                          <td className="px-2 py-1.5 text-right align-top tabular-nums">
+                            <div>
+                              {fmtMult(r.configuredMultiplier)}{' '}
+                              <span className="text-muted-foreground">→</span>{' '}
+                              {fmtMult(r.effectiveRelayMultiplier)}
+                            </div>
+                            <div className="text-size-badge text-muted-foreground">
+                              {r.peakMultiplier !== 1
+                                ? `分时×${r.peakMultiplier.toFixed(2)} · `
+                                : ''}
+                              {r.observedMultiplier !== null ? (
+                                <span
+                                  className={cn(
+                                    r.multiplierMismatch && 'font-medium text-warning-text',
+                                  )}
+                                >
+                                  实测 {fmtMult(r.observedMultiplier)}（{r.multiplierCalls} 次留痕
+                                  {r.multiplierMismatch && observedDiff !== null
+                                    ? ` · 偏差 ${observedDiff >= 0 ? '+' : ''}${observedDiff.toFixed(2)}`
+                                    : ''}
+                                  ）
+                                </span>
+                              ) : (
+                                '实测无留痕'
+                              )}
+                            </div>
+                          </td>
+                          <td
                             className={cn(
-                              'inline-flex rounded px-1.5 py-0.5 text-size-badge',
-                              status.cls,
+                              'px-2 py-1.5 text-right align-top tabular-nums',
+                              marginTone,
                             )}
                           >
-                            {status.label}
-                          </span>
-                          {r.multiplierMismatch ? (
-                            <div className="mt-1 text-size-badge text-warning-text">实测偏差</div>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-2 text-size-caption">
-                          {r.pointsMultiplier === null ? (
-                            <span className="text-muted-foreground">—</span>
-                          ) : (
-                            <>
-                              <div className="tabular-nums">
-                                {r.pointsBaseMultiplier !== null &&
-                                r.pointsBaseMultiplier !== r.pointsMultiplier
-                                  ? `${fmtMult(r.pointsBaseMultiplier)} → ${fmtMult(r.pointsMultiplier)}`
-                                  : fmtMult(r.pointsMultiplier)}
+                            <div>
+                              挂牌{' '}
+                              {r.estimatedMargin === null ? '无法估算' : fmtPct(r.estimatedMargin)}
+                            </div>
+                            <div className="text-size-badge text-muted-foreground">
+                              实际 {r.actualMargin === null ? '—' : fmtPct(r.actualMargin)}
+                            </div>
+                          </td>
+                          <td className="px-2 py-1.5 align-top">
+                            <span
+                              className={cn(
+                                'inline-flex rounded px-1.5 py-0.5 text-size-badge',
+                                status.cls,
+                              )}
+                            >
+                              {status.label}
+                            </span>
+                            {r.multiplierMismatch ? (
+                              <div className="mt-0.5 text-size-badge text-warning-text">
+                                实测偏差
                               </div>
-                              {r.pointsPromotion ? (
-                                <div className="text-size-badge text-info-text">
-                                  {r.pointsPromotion.name} · {r.pointsPromotion.discountLabel}
-                                </div>
-                              ) : null}
-                            </>
-                          )}
-                        </td>
-                        <td className="max-w-[360px] px-3 py-2">
-                          <div className={cn('text-size-badge font-medium', action.cls)}>
-                            {action.label}
-                            {r.suggestedMultiplier !== null &&
-                            r.configuredMultiplier !== null &&
-                            Math.abs(r.suggestedMultiplier - r.configuredMultiplier) > 0.001
-                              ? ` · 建议倍率 ${fmtMult(r.suggestedMultiplier)}`
-                              : ''}
-                          </div>
-                          <div
-                            className="mt-0.5 text-size-badge leading-relaxed text-muted-foreground"
-                            title={r.suggestionText}
-                          >
-                            {r.suggestionText}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                            ) : null}
+                          </td>
+                          <td className="max-w-[300px] px-2 py-1.5 align-top">
+                            <div className={cn('text-size-badge font-medium', action.cls)}>
+                              {action.label}
+                              {r.suggestedMultiplier !== null &&
+                              r.configuredMultiplier !== null &&
+                              Math.abs(r.suggestedMultiplier - r.configuredMultiplier) > 0.001
+                                ? ` · 建议 ${fmtMult(r.suggestedMultiplier)}`
+                                : ''}
+                            </div>
+                            <div
+                              className="mt-0.5 line-clamp-1 text-size-badge text-muted-foreground"
+                              title={r.suggestionText}
+                            >
+                              {r.suggestionText}
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {visibleRows.length > 6 ? (
+                <div className="flex justify-center border-t border-line-container/70 py-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowAll((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {showAll ? '收起列表' : `展开全部 ${visibleRows.length} 条`}
+                    <ChevronDown
+                      className={cn('h-3 w-3 transition-transform', showAll && 'rotate-180')}
+                    />
+                  </button>
+                </div>
+              ) : null}
+            </>
           )}
         </>
       )}
@@ -991,6 +1029,10 @@ export function ConnectivityAnalysisPanel({
   const seriesMaxCalls = Math.max(0, ...connectivity.series.map((p) => p.calls))
   const [query, setQuery] = React.useState('')
   const [scope, setScope] = React.useState<'all' | 'degraded' | 'error' | 'probe_fail'>('all')
+  const [showAll, setShowAll] = React.useState(false)
+  const [expandedRow, setExpandedRow] = React.useState<string | null>(null)
+  const [trendOpen, setTrendOpen] = React.useState(false)
+  const [chartMode, setChartMode] = React.useState<'realtime' | 'window'>('realtime')
   const degradedCount = connectivity.rows.filter((r) => r.degraded).length
   const errorCount = connectivity.rows.filter((r) => r.errors > 0).length
   const probeFailCount = connectivity.rows.filter((r) => r.testStatus === 'FAIL').length
@@ -1003,175 +1045,255 @@ export function ConnectivityAnalysisPanel({
     if (scope === 'probe_fail') return r.testStatus === 'FAIL'
     return true
   })
+  React.useEffect(() => {
+    setShowAll(false)
+  }, [query, scope])
+  const displayedRows = showAll ? visibleRows : visibleRows.slice(0, 6)
   return (
     <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
-      <div className="flex flex-wrap items-start gap-2 border-b border-line-container px-3 py-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Wifi className="h-4 w-4 text-info-text" />
-            <h2 className="text-label font-medium text-foreground">模型连通性动态分析</h2>
-            <span className="text-size-badge text-muted-foreground">
-              实时吞吐 QPS / RPM / TPS · 成功率 / 错误分类 / 延迟 / 最近探测
-            </span>
-            <span
-              className={cn(
-                'inline-flex rounded px-1.5 py-0.5 text-size-badge',
-                grade.tier === 'poor' || grade.tier === 'fair'
-                  ? 'bg-warning/10 text-warning-text'
-                  : grade.tier === 'insufficient'
-                    ? 'bg-muted text-muted-foreground'
-                    : 'bg-success/10 text-success-text',
-              )}
-              title={`综合评级样本 ${grade.sample} 次`}
-            >
-              综合评级：{GRADE_LABEL[grade.tier]}
-              {grade.score !== null ? `（${grade.score} 分）` : ''}
-            </span>
-          </div>
-          <p className="mt-0.5 text-size-badge text-muted-foreground">
-            只统计真实业务调用（已排除测试调用）；错误率超过 20% 且样本不少于 3
-            次的模型标为异常；QPS / RPM / TPS 取最近 5 分钟均值，生成速度按成功调用的输出 Token
-            ÷（总耗时 − 首字耗时）估算；探测状态来自模型配置最近一次连通性测试。
-          </p>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-1.5 text-size-badge">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
+        <Wifi className="h-3.5 w-3.5 shrink-0 text-info-text" />
+        <h2 className="text-label font-medium text-foreground">模型连通性动态分析</h2>
+        <span
+          className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          data-tooltip="只统计真实业务调用（已排除测试调用）；错误率超过 20% 且样本不少于 3 次的模型标为异常；QPS / RPM / TPS 取最近 5 分钟均值；生成速度按成功调用的输出 Token ÷（总耗时 − 首字耗时）估算；探测状态来自模型配置最近一次连通性测试。"
+        >
+          <Info className="h-3.5 w-3.5" />
+        </span>
+        <span
+          className={cn(
+            'inline-flex rounded px-1.5 py-0.5 text-size-badge',
+            grade.tier === 'poor' || grade.tier === 'fair'
+              ? 'bg-warning/10 text-warning-text'
+              : grade.tier === 'insufficient'
+                ? 'bg-muted text-muted-foreground'
+                : 'bg-success/10 text-success-text',
+          )}
+          title={`综合评级样本 ${grade.sample} 次`}
+        >
+          综合评级：{GRADE_LABEL[grade.tier]}
+          {grade.score !== null ? `（${grade.score} 分）` : ''}
+        </span>
+        <div className="ml-auto flex flex-wrap items-center gap-1 text-size-badge">
           <Link
             href="/admin/relay/logs"
-            className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             调用日志 <ArrowUpRight className="h-3 w-3" />
           </Link>
           <Link
             href="/admin/ai-models"
-            className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             模型探测 <ArrowUpRight className="h-3 w-3" />
           </Link>
         </div>
       </div>
 
-      <div className="space-y-3 border-b border-line-container px-3 py-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <SummaryChip label="窗口调用" value={`${s.calls} 次`} />
-          <SummaryChip
-            label="窗口 Token"
-            value={`${fmtTokenCount(s.tokens)}（入 ${fmtTokenCount(s.promptTokens)} / 出 ${fmtTokenCount(s.completionTokens)}）`}
-          />
-          <SummaryChip
-            label="平均生成速度"
-            value={
-              s.avgGenerationTps === null
-                ? '暂无有效样本'
-                : `${fmtRate(s.avgGenerationTps, 1)} Token/秒`
-            }
-            tone={s.avgGenerationTps === null ? 'muted' : 'default'}
-          />
-          <SummaryChip
-            label="成功率"
-            value={fmtPct(successRate)}
-            tone={successRate !== null && successRate >= 0.95 ? 'default' : 'warn'}
-          />
-          <SummaryChip
-            label="错误率"
-            value={fmtPct(s.errorRate)}
-            tone={(s.errorRate ?? 0) > 0.1 ? 'bad' : (s.errorRate ?? 0) > 0.02 ? 'warn' : 'default'}
-          />
-          <SummaryChip label="平均延迟" value={fmtLatency(s.avgLatencyMs)} />
-          <SummaryChip label="95% 延迟" value={fmtLatency(s.p95LatencyMs)} />
-          <SummaryChip label="首字延迟 95%" value={fmtLatency(s.ttftP95Ms)} />
-          <SummaryChip label="活跃模型" value={`${s.activeModels}`} />
-          <SummaryChip
-            label="异常模型"
-            value={`${s.degradedModels}`}
-            tone={s.degradedModels > 0 ? 'bad' : 'default'}
-          />
-          <SummaryChip
-            label="有错误模型"
-            value={`${s.errorModels}`}
-            tone={s.errorModels > 0 ? 'warn' : 'default'}
-          />
+      <div className="grid gap-px border-b border-line-container bg-line-container/60 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+        <div className="bg-shell-panel px-3 py-2">
+          <div className="mb-1 text-size-badge font-medium text-foreground">窗口质量</div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <InlineStat label="调用" value={`${s.calls} 次`} />
+            <InlineStat
+              label="成功率"
+              value={fmtPct(successRate)}
+              tone={successRate !== null && successRate >= 0.95 ? 'default' : 'warn'}
+            />
+            <InlineStat
+              label="错误率"
+              value={fmtPct(s.errorRate)}
+              tone={
+                (s.errorRate ?? 0) > 0.1 ? 'bad' : (s.errorRate ?? 0) > 0.02 ? 'warn' : 'default'
+              }
+            />
+            <InlineStat label="平均延迟" value={fmtLatency(s.avgLatencyMs)} />
+            <InlineStat label="95% 延迟" value={fmtLatency(s.p95LatencyMs)} />
+            <InlineStat label="首字延迟 95%" value={fmtLatency(s.ttftP95Ms)} />
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <SummaryChip
-            label="最近 1 小时错误率"
-            value={`${fmtPct(s.last1h.errorRate)}（成功 ${fmtPct(last1hSuccess)}）`}
-            tone={
-              (s.last1h.errorRate ?? 0) > 0.1
-                ? 'bad'
-                : (s.last1h.errorRate ?? 0) > 0.02
-                  ? 'warn'
-                  : 'default'
-            }
-          />
-          <SummaryChip
-            label="较前 1 小时"
-            value={
-              s.errorRateDelta === null
-                ? '无可比基数'
-                : `${s.errorRateDelta >= 0 ? '+' : ''}${(s.errorRateDelta * 100).toFixed(1)} 个百分点`
-            }
-            tone={s.errorRateDelta !== null && s.errorRateDelta >= 0.1 ? 'warn' : 'muted'}
-          />
-          <SummaryChip
-            label="最近 5 分钟吞吐"
-            value={`QPS ${fmtRate(s.realtime5m.qps)} · RPM ${fmtRate(s.realtime5m.rpm, 1)} · TPS ${fmtRate(s.realtime5m.tps)}`}
-            tone={s.realtime5m.qps > 0 ? 'default' : 'muted'}
-          />
-          <SummaryChip
-            label="最近 5 分钟"
-            value={`${s.realtime5m.calls} 次 / 失败 ${s.realtime5m.errors} 次 · Token ${fmtTokenCount(s.realtime5m.tokens)}`}
-            tone={s.realtime5m.errors > 0 ? 'warn' : 'muted'}
-          />
-          <SummaryChip
-            label="最近 1 小时 Token"
-            value={`${fmtTokenCount(s.last1h.tokens)}（${s.last1h.calls} 次调用）`}
-            tone="muted"
-          />
-          <SummaryChip label="前 1 小时调用" value={`${s.previous1h.calls} 次`} tone="muted" />
-          <SummaryChip
-            label="公开模型探测"
-            value={`通过 ${s.testSummary.pass} · 失败 ${s.testSummary.fail} · 未测 ${s.testSummary.never}`}
-            tone={s.testSummary.fail > 0 ? 'warn' : 'default'}
-          />
-          <SummaryChip
-            label="最近探测时间"
-            value={fmtTime(s.testSummary.lastTestedAt)}
-            tone="muted"
-          />
+        <div className="bg-shell-panel px-3 py-2">
+          <div className="mb-1 text-size-badge font-medium text-foreground">
+            实时吞吐（近 5 分钟）
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <InlineStat
+              label="QPS"
+              value={fmtRate(s.realtime5m.qps)}
+              tone={s.realtime5m.qps > 0 ? 'default' : 'muted'}
+            />
+            <InlineStat
+              label="RPM"
+              value={fmtRate(s.realtime5m.rpm, 1)}
+              tone={s.realtime5m.rpm > 0 ? 'default' : 'muted'}
+            />
+            <InlineStat
+              label="TPS"
+              value={fmtRate(s.realtime5m.tps)}
+              tone={s.realtime5m.tps > 0 ? 'default' : 'muted'}
+            />
+            <InlineStat label="调用" value={`${s.realtime5m.calls} 次`} />
+            <InlineStat
+              label="失败"
+              value={`${s.realtime5m.errors} 次`}
+              tone={s.realtime5m.errors > 0 ? 'warn' : 'muted'}
+            />
+            <InlineStat
+              label="Token"
+              value={fmtTokenCount(s.realtime5m.tokens)}
+              tone={s.realtime5m.tokens > 0 ? 'default' : 'muted'}
+            />
+          </div>
         </div>
+        <div className="bg-shell-panel px-3 py-2">
+          <div className="mb-1 text-size-badge font-medium text-foreground">Token 与生成</div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <InlineStat
+              label="窗口 Token"
+              value={`${fmtTokenCount(s.tokens)}（入 ${fmtTokenCount(s.promptTokens)} / 出 ${fmtTokenCount(s.completionTokens)}）`}
+            />
+            <InlineStat
+              label="平均生成速度"
+              value={
+                s.avgGenerationTps === null
+                  ? '暂无有效样本'
+                  : `${fmtRate(s.avgGenerationTps, 1)} Token/秒`
+              }
+              tone={s.avgGenerationTps === null ? 'muted' : 'default'}
+            />
+            <InlineStat label="活跃模型" value={`${s.activeModels}`} />
+            <InlineStat
+              label="异常模型"
+              value={`${s.degradedModels}`}
+              tone={s.degradedModels > 0 ? 'bad' : 'default'}
+            />
+            <InlineStat
+              label="有错误模型"
+              value={`${s.errorModels}`}
+              tone={s.errorModels > 0 ? 'warn' : 'default'}
+            />
+          </div>
+        </div>
+        <div className="bg-shell-panel px-3 py-2">
+          <div className="mb-1 text-size-badge font-medium text-foreground">近况与探测</div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <InlineStat
+              label="近 1 小时错误率"
+              value={`${fmtPct(s.last1h.errorRate)}（成功 ${fmtPct(last1hSuccess)}）`}
+              tone={
+                (s.last1h.errorRate ?? 0) > 0.1
+                  ? 'bad'
+                  : (s.last1h.errorRate ?? 0) > 0.02
+                    ? 'warn'
+                    : 'default'
+              }
+            />
+            <InlineStat
+              label="较前 1 小时"
+              value={
+                s.errorRateDelta === null
+                  ? '无可比基数'
+                  : `${s.errorRateDelta >= 0 ? '+' : ''}${(s.errorRateDelta * 100).toFixed(1)} 个百分点`
+              }
+              tone={s.errorRateDelta !== null && s.errorRateDelta >= 0.1 ? 'warn' : 'muted'}
+            />
+            <InlineStat
+              label="近 1 小时 Token"
+              value={`${fmtTokenCount(s.last1h.tokens)}（${s.last1h.calls} 次调用）`}
+              tone="muted"
+            />
+            <InlineStat label="前 1 小时" value={`${s.previous1h.calls} 次`} tone="muted" />
+            <InlineStat
+              label="公开探测"
+              value={`通过 ${s.testSummary.pass} · 失败 ${s.testSummary.fail} · 未测 ${s.testSummary.never}`}
+              tone={s.testSummary.fail > 0 ? 'warn' : 'default'}
+            />
+            <InlineStat label="最近探测" value={fmtTime(s.testSummary.lastTestedAt)} tone="muted" />
+          </div>
+        </div>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-size-badge">
-          <span className="text-muted-foreground">错误分类：</span>
-          {ERROR_KIND_LABEL.map(({ key, label }) => (
-            <span
-              key={key}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-b border-line-container px-3 py-1.5 text-size-badge">
+        <span className="text-muted-foreground">错误分类</span>
+        {ERROR_KIND_LABEL.map(({ key, label }) => (
+          <span
+            key={key}
+            className={cn(
+              'inline-flex items-center gap-1',
+              s.errorBreakdown[key] > 0 ? 'text-warning-text' : 'text-muted-foreground',
+            )}
+          >
+            {label} <span className="tabular-nums">{s.errorBreakdown[key]}</span>
+          </span>
+        ))}
+        {s.retryableErrors > 0 ? (
+          <span className="ml-auto text-muted-foreground">
+            可重试 <span className="tabular-nums text-foreground">{s.retryableErrors}</span> 次
+          </span>
+        ) : null}
+      </div>
+
+      <div className="border-b border-line-container px-3 py-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTrendOpen((v) => !v)}
+            aria-expanded={trendOpen}
+            className="inline-flex items-center gap-1.5 text-label font-medium text-foreground"
+          >
+            <ChevronDown
               className={cn(
-                'inline-flex items-center gap-1 rounded border px-1.5 py-0.5',
-                s.errorBreakdown[key] > 0
-                  ? 'border-warning/30 text-warning-text'
-                  : 'border-line-container text-muted-foreground',
+                'h-3.5 w-3.5 text-muted-foreground transition-transform',
+                trendOpen && 'rotate-180',
               )}
-            >
-              {label} <span className="tabular-nums">{s.errorBreakdown[key]}</span>
-            </span>
-          ))}
-          {s.retryableErrors > 0 ? (
-            <span className="ml-1 text-muted-foreground">
-              可重试错误 <span className="tabular-nums text-foreground">{s.retryableErrors}</span>{' '}
-              次
-            </span>
+            />
+            趋势图表
+          </button>
+          <span className="hidden text-size-badge text-muted-foreground sm:inline">
+            最近 30 分钟实时吞吐 · 窗口调用趋势
+          </span>
+          {trendOpen ? (
+            <div className="ml-auto inline-flex rounded-md border border-line-container bg-muted/30 p-0.5 text-size-badge">
+              <button
+                type="button"
+                onClick={() => setChartMode('realtime')}
+                className={cn(
+                  'rounded px-2 py-0.5 transition-colors',
+                  chartMode === 'realtime'
+                    ? 'bg-shell-panel text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                实时吞吐 30 分钟
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartMode('window')}
+                className={cn(
+                  'rounded px-2 py-0.5 transition-colors',
+                  chartMode === 'window'
+                    ? 'bg-shell-panel text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                窗口调用趋势
+              </button>
+            </div>
           ) : null}
         </div>
-
-        {seriesMaxCalls > 0 ? (
-          <ConnectivityTrendChart series={connectivity.series} />
-        ) : (
-          <div className="rounded-md border border-line-container px-3 py-4 text-center text-size-caption text-muted-foreground">
-            当前窗口暂无调用遥测；发起业务调用后每 5 秒自动刷新趋势。
+        {trendOpen ? (
+          <div className="mt-2 rounded-md border border-line-container/70 bg-muted/10 p-2">
+            {chartMode === 'realtime' ? (
+              <RealtimeThroughputChart series={connectivity.realtimeSeries ?? []} />
+            ) : seriesMaxCalls > 0 ? (
+              <ConnectivityTrendChart series={connectivity.series} />
+            ) : (
+              <div className="rounded-md border border-line-container px-3 py-4 text-center text-size-caption text-muted-foreground">
+                当前窗口暂无调用遥测；发起业务调用后每 5 秒自动刷新趋势。
+              </div>
+            )}
           </div>
-        )}
-        <RealtimeThroughputChart series={connectivity.realtimeSeries ?? []} />
+        ) : null}
       </div>
 
       {connectivity.rows.length === 0 ? (
@@ -1180,10 +1302,6 @@ export function ConnectivityAnalysisPanel({
         </div>
       ) : (
         <>
-          <div className="border-t border-line-container px-3 py-1.5 text-size-badge text-muted-foreground">
-            按异常优先排序，展示前 {connectivity.rows.length} 条来源记录（窗口共 {s.activeModels}{' '}
-            个活跃模型，异常 {s.degradedModels} 条）
-          </div>
           <TableFilterBar
             query={query}
             onQueryChange={setQuery}
@@ -1191,6 +1309,9 @@ export function ConnectivityAnalysisPanel({
             shown={visibleRows.length}
             total={connectivity.rows.length}
           >
+            <span className="hidden text-size-badge text-muted-foreground lg:inline">
+              按异常优先
+            </span>
             <TableFilterChip
               active={scope === 'all'}
               label="全部"
@@ -1221,160 +1342,199 @@ export function ConnectivityAnalysisPanel({
               没有符合当前筛选条件的模型
             </div>
           ) : (
-            <div className="max-h-[520px] overflow-auto">
-              <table className="w-full min-w-[1480px] text-left text-label">
-                <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2 font-normal">来源</th>
-                    <th className="px-3 py-2 font-normal">模型</th>
-                    <th className="px-3 py-2 text-right font-normal">调用 / 占比</th>
-                    <th className="px-3 py-2 text-right font-normal">Token / 近 5 分钟 TPS</th>
-                    <th className="px-3 py-2 text-right font-normal">成功率 / 错误率</th>
-                    <th className="px-3 py-2 font-normal">错误分类</th>
-                    <th className="px-3 py-2 text-right font-normal">平均 / 95% 延迟</th>
-                    <th className="px-3 py-2 text-right font-normal">平均生成速度</th>
-                    <th className="px-3 py-2 text-right font-normal">首字延迟 95%</th>
-                    <th className="px-3 py-2 font-normal">最近探测</th>
-                    <th className="px-3 py-2 font-normal">最近错误</th>
-                    <th className="px-3 py-2 font-normal">最近调用</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleRows.map((r) => {
-                    const test = TEST_STATUS_LABEL[r.testStatus]
-                    const gradeTone =
-                      r.grade.tier === 'poor'
-                        ? 'bg-destructive/10 text-danger-text'
-                        : r.grade.tier === 'fair'
-                          ? 'bg-warning/10 text-warning-text'
-                          : r.grade.tier === 'insufficient'
-                            ? 'bg-muted text-muted-foreground'
-                            : 'bg-success/10 text-success-text'
-                    return (
-                      <tr
-                        key={`${r.source}:${r.model}`}
-                        className={cn(
-                          'border-t border-line-container/70 hover:bg-muted/30',
-                          r.degraded && 'bg-destructive/[0.04]',
-                        )}
-                      >
-                        <td className="px-3 py-2">
-                          <span
+            <>
+              <div className="max-h-[420px] overflow-auto">
+                <table className="w-full min-w-[920px] text-left text-label">
+                  <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
+                    <tr>
+                      <th className="px-2 py-1.5 font-normal">模型 / 来源</th>
+                      <th className="px-2 py-1.5 text-right font-normal">调用 / 成功率</th>
+                      <th className="px-2 py-1.5 text-right font-normal">Token / 吞吐</th>
+                      <th className="px-2 py-1.5 text-right font-normal">延迟 / 生成速度</th>
+                      <th className="px-2 py-1.5 font-normal">探测 / 最近错误</th>
+                      <th className="w-8 px-1 py-1.5 font-normal" aria-label="详情" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {displayedRows.map((r) => {
+                      const test = TEST_STATUS_LABEL[r.testStatus]
+                      const gradeTone =
+                        r.grade.tier === 'poor'
+                          ? 'bg-destructive/10 text-danger-text'
+                          : r.grade.tier === 'fair'
+                            ? 'bg-warning/10 text-warning-text'
+                            : r.grade.tier === 'insufficient'
+                              ? 'bg-muted text-muted-foreground'
+                              : 'bg-success/10 text-success-text'
+                      const rowKey = `${r.source}:${r.model}`
+                      const expanded = expandedRow === rowKey
+                      return (
+                        <React.Fragment key={rowKey}>
+                          <tr
                             className={cn(
-                              'inline-flex rounded px-1.5 py-0.5 text-size-badge',
-                              r.source === 'relay'
-                                ? 'bg-info/10 text-info-text'
-                                : 'bg-muted text-muted-foreground',
+                              'border-t border-line-container/70 hover:bg-muted/30',
+                              r.degraded && 'bg-destructive/[0.04]',
                             )}
                           >
-                            {r.source === 'relay' ? '中转计费' : '平台自用'}
-                          </span>
-                        </td>
-                        <td className="max-w-[280px] px-3 py-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate font-mono text-size-caption" title={r.model}>
-                              {r.model}
-                            </span>
-                            {r.degraded ? (
-                              <WifiOff className="h-3.5 w-3.5 shrink-0 text-danger-text" />
-                            ) : null}
-                          </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
-                            {r.displayName ? (
-                              <span className="truncate">{r.displayName}</span>
-                            ) : null}
-                            {r.providerCode ? (
-                              <span className="rounded bg-muted px-1 py-0.5">{r.providerCode}</span>
-                            ) : null}
-                            <span className={cn('rounded px-1 py-0.5', gradeTone)}>
-                              {GRADE_LABEL[r.grade.tier]}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          <div>{r.calls} 次</div>
-                          <div className="text-size-badge text-muted-foreground">
-                            占比 {fmtPct(r.callShare)}
-                          </div>
-                        </td>
-                        <td
-                          className="px-3 py-2 text-right tabular-nums"
-                          data-tooltip={`输入 ${r.promptTokens.toLocaleString('zh-CN')} Token · 输出 ${r.completionTokens.toLocaleString('zh-CN')} Token · 最近 5 分钟 ${r.fiveMinVolume.toLocaleString('zh-CN')} Token`}
-                        >
-                          <div>{fmtTokenCount(r.tokens)} Token</div>
-                          <div className="text-size-badge text-muted-foreground">
-                            近 5 分钟 TPS {fmtRate(r.tps5m)}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          <div className={cn(r.degraded && 'font-medium text-danger-text')}>
-                            成功 {fmtPct(r.errorRate === null ? null : 1 - r.errorRate)}
-                          </div>
-                          <div className="text-size-badge text-muted-foreground">
-                            错误 {fmtPct(r.errorRate)}（{r.errors} 次）
-                          </div>
-                        </td>
-                        <td className="max-w-[190px] px-3 py-2 text-size-badge text-muted-foreground">
-                          <span className="line-clamp-2" title={errorSummary(r.errorBreakdown)}>
-                            {errorSummary(r.errorBreakdown)}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          <div>{fmtLatency(r.avgLatencyMs)}</div>
-                          <div className="text-size-badge text-muted-foreground">
-                            95% {fmtLatency(r.p95LatencyMs)}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {r.generationTps === null ? (
-                            <span className="text-muted-foreground">—</span>
-                          ) : (
-                            <div>
-                              {fmtRate(r.generationTps, 1)}{' '}
-                              <span className="text-size-badge text-muted-foreground">
-                                Token/秒
-                              </span>
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {fmtLatency(r.ttftP95Ms)}
-                        </td>
-                        <td className="px-3 py-2">
-                          <span
-                            className={cn(
-                              'inline-flex rounded px-1.5 py-0.5 text-size-badge',
-                              test.cls,
-                            )}
-                          >
-                            {test.label}
-                          </span>
-                          <div className="mt-0.5 text-size-badge text-muted-foreground">
-                            {r.lastTestedAt ? fmtTime(r.lastTestedAt) : '无记录'}
-                          </div>
-                        </td>
-                        <td className="max-w-[300px] px-3 py-2 text-size-badge">
-                          {r.lastError ? (
-                            <span
-                              className="line-clamp-2 text-muted-foreground"
-                              title={`${r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}${r.lastError}`}
+                            <td className="max-w-[300px] px-2 py-1.5 align-top">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={cn(
+                                    'inline-flex shrink-0 rounded px-1 py-0.5 text-size-badge',
+                                    r.source === 'relay'
+                                      ? 'bg-info/10 text-info-text'
+                                      : 'bg-muted text-muted-foreground',
+                                  )}
+                                >
+                                  {r.source === 'relay' ? '中转计费' : '平台自用'}
+                                </span>
+                                <span
+                                  className="truncate font-mono text-size-caption"
+                                  title={r.model}
+                                >
+                                  {r.model}
+                                </span>
+                                {r.degraded ? (
+                                  <WifiOff className="h-3 w-3 shrink-0 text-danger-text" />
+                                ) : null}
+                              </div>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
+                                {r.displayName ? (
+                                  <span className="truncate">{r.displayName}</span>
+                                ) : null}
+                                {r.providerCode ? (
+                                  <span className="rounded bg-muted px-1 py-0.5">
+                                    {r.providerCode}
+                                  </span>
+                                ) : null}
+                                <span className={cn('rounded px-1 py-0.5', gradeTone)}>
+                                  {GRADE_LABEL[r.grade.tier]}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-2 py-1.5 text-right align-top tabular-nums">
+                              <div>{r.calls} 次</div>
+                              <div
+                                className={cn(
+                                  'text-size-badge text-muted-foreground',
+                                  r.degraded && 'font-medium text-danger-text',
+                                )}
+                              >
+                                成功 {fmtPct(r.errorRate === null ? null : 1 - r.errorRate)} · 错误{' '}
+                                {fmtPct(r.errorRate)}（{r.errors}）
+                              </div>
+                            </td>
+                            <td
+                              className="px-2 py-1.5 text-right align-top tabular-nums"
+                              data-tooltip={`输入 ${r.promptTokens.toLocaleString('zh-CN')} Token · 输出 ${r.completionTokens.toLocaleString('zh-CN')} Token · 最近 5 分钟 ${r.fiveMinVolume.toLocaleString('zh-CN')} Token`}
                             >
-                              {r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}
-                              {r.lastError}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-size-badge tabular-nums text-muted-foreground">
-                          {fmtTime(r.lastCallAt)}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                              <div>{fmtTokenCount(r.tokens)} Token</div>
+                              <div className="text-size-badge text-muted-foreground">
+                                近 5 分钟 TPS {fmtRate(r.tps5m)}
+                              </div>
+                            </td>
+                            <td className="px-2 py-1.5 text-right align-top tabular-nums">
+                              <div>平均 {fmtLatency(r.avgLatencyMs)}</div>
+                              <div className="text-size-badge text-muted-foreground">
+                                95% {fmtLatency(r.p95LatencyMs)} · 生成{' '}
+                                {r.generationTps === null
+                                  ? '—'
+                                  : `${fmtRate(r.generationTps, 1)} Token/秒`}
+                              </div>
+                            </td>
+                            <td className="max-w-[240px] px-2 py-1.5 align-top">
+                              <div className="flex flex-wrap items-center gap-1 text-size-badge">
+                                <span className={cn('inline-flex rounded px-1.5 py-0.5', test.cls)}>
+                                  {test.label}
+                                </span>
+                                <span className="text-muted-foreground">
+                                  {r.lastTestedAt ? fmtTime(r.lastTestedAt) : '无记录'}
+                                </span>
+                              </div>
+                              {r.lastError ? (
+                                <div
+                                  className="mt-0.5 line-clamp-1 text-size-badge text-muted-foreground"
+                                  title={`${r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}${r.lastError}`}
+                                >
+                                  {r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}
+                                  {r.lastError}
+                                </div>
+                              ) : (
+                                <div className="mt-0.5 text-size-badge text-muted-foreground">
+                                  无错误
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-1 py-1 align-top">
+                              <button
+                                type="button"
+                                onClick={() => setExpandedRow(expanded ? null : rowKey)}
+                                aria-expanded={expanded}
+                                aria-label={expanded ? '收起模型详情' : '展开模型详情'}
+                                className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              >
+                                <ChevronDown
+                                  className={cn(
+                                    'h-3.5 w-3.5 transition-transform',
+                                    expanded && 'rotate-180',
+                                  )}
+                                />
+                              </button>
+                            </td>
+                          </tr>
+                          {expanded ? (
+                            <tr className="border-t border-line-container/40 bg-muted/15">
+                              <td colSpan={6} className="px-3 py-2">
+                                <div className="grid gap-x-4 gap-y-1 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
+                                  <InlineStat label="调用占比" value={fmtPct(r.callShare)} />
+                                  <InlineStat
+                                    label="首字延迟 95%"
+                                    value={fmtLatency(r.ttftP95Ms)}
+                                  />
+                                  <InlineStat
+                                    label="窗口 Token"
+                                    value={`入 ${fmtTokenCount(r.promptTokens)} / 出 ${fmtTokenCount(r.completionTokens)}`}
+                                  />
+                                  <InlineStat
+                                    label="最近 5 分钟"
+                                    value={`${fmtTokenCount(r.fiveMinVolume)} Token（TPS ${fmtRate(r.tps5m)}）`}
+                                  />
+                                  <InlineStat
+                                    label="错误分类"
+                                    value={errorSummary(r.errorBreakdown)}
+                                  />
+                                  <InlineStat label="最近调用" value={fmtTime(r.lastCallAt)} />
+                                  <span className="col-span-full text-size-badge">
+                                    <span className="text-muted-foreground">最近错误：</span>
+                                    {r.lastError
+                                      ? `${r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}${r.lastError}`
+                                      : '无'}
+                                  </span>
+                                </div>
+                              </td>
+                            </tr>
+                          ) : null}
+                        </React.Fragment>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {visibleRows.length > 6 ? (
+                <div className="flex justify-center border-t border-line-container/70 py-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowAll((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {showAll ? '收起列表' : `展开全部 ${visibleRows.length} 条`}
+                    <ChevronDown
+                      className={cn('h-3 w-3 transition-transform', showAll && 'rotate-180')}
+                    />
+                  </button>
+                </div>
+              ) : null}
+            </>
           )}
         </>
       )}

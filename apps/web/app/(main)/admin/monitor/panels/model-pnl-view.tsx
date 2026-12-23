@@ -16,6 +16,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowUpRight,
+  ChevronDown,
   Coins,
   Image as ImageIcon,
   Loader2,
@@ -220,15 +221,52 @@ function KpiCard(props: {
           ? 'text-danger-text'
           : 'text-foreground'
   return (
-    <div className="rounded-lg border border-line-container bg-shell-panel p-3">
+    <div className="min-w-0 bg-shell-panel px-3 py-2.5">
       <div className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
-        {props.icon}
-        <span>{props.label}</span>
+        <span className="shrink-0 [&>svg]:h-3 [&>svg]:w-3">{props.icon}</span>
+        <span className="truncate">{props.label}</span>
       </div>
-      <div className={cn('mt-2 truncate text-2xl font-bold tabular-nums', toneCls)}>
+      <div
+        className={cn('mt-1 truncate text-xl font-semibold leading-tight tabular-nums', toneCls)}
+      >
         {props.value}
       </div>
-      <div className="mt-1 truncate text-size-badge text-muted-foreground">{props.hint}</div>
+      <div className="mt-0.5 truncate text-size-badge text-muted-foreground" title={props.hint}>
+        {props.hint}
+      </div>
+    </div>
+  )
+}
+
+function SecondaryMetric(props: {
+  label: string
+  value: string
+  hint: string
+  icon: React.ReactNode
+  tone?: 'default' | 'ok' | 'warn' | 'bad'
+}) {
+  const toneCls =
+    props.tone === 'ok'
+      ? 'text-success-text'
+      : props.tone === 'warn'
+        ? 'text-warning-text'
+        : props.tone === 'bad'
+          ? 'text-danger-text'
+          : 'text-foreground'
+  return (
+    <div className="min-w-0 bg-shell-panel px-3 py-2">
+      <div className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
+        <span className="shrink-0 [&>svg]:h-3 [&>svg]:w-3">{props.icon}</span>
+        <span className="truncate">{props.label}</span>
+      </div>
+      <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5">
+        <span className={cn('shrink-0 text-label font-semibold tabular-nums', toneCls)}>
+          {props.value}
+        </span>
+        <span className="min-w-0 truncate text-size-badge text-muted-foreground" title={props.hint}>
+          {props.hint}
+        </span>
+      </div>
     </div>
   )
 }
@@ -375,6 +413,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   const [rowScope, setRowScope] = React.useState<
     'all' | 'attention' | 'relay' | 'gateway' | 'media'
   >('all')
+  const [trendOpen, setTrendOpen] = React.useState(false)
+  const [costRowsExpanded, setCostRowsExpanded] = React.useState(false)
   React.useEffect(() => {
     const fromUrl = readWindowFromLocation()
     if (fromUrl) setWin(fromUrl)
@@ -427,30 +467,34 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
     if (rowScope === 'all') return true
     return r.source === rowScope
   })
+  React.useEffect(() => {
+    setCostRowsExpanded(false)
+  }, [rowQuery, rowScope])
+  const displayedCostRows = costRowsExpanded ? visibleCostRows : visibleCostRows.slice(0, 6)
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-line-container bg-shell-panel px-4 py-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-info/10">
-            <Activity className="h-4 w-4 text-info-text" />
+      <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-line-container bg-shell-panel px-3 py-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-info/10">
+            <Activity className="h-3.5 w-3.5 text-info-text" />
           </div>
           <div className="min-w-0">
             <h1 className="truncate text-size-strong font-bold leading-tight text-foreground">
               模型成本利润实时监控
             </h1>
-            <p className="truncate text-size-badge text-muted-foreground">
+            <p className="hidden truncate text-size-badge text-muted-foreground lg:block">
               基于生产调用记录实时汇总 · 实收 / 成本 / 毛利 · 5 秒刷新
             </p>
           </div>
         </div>
 
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+        <div className="ml-auto flex flex-wrap items-center gap-1">
           {WINDOWS.map((w) => (
             <SelectableChip
               key={w.key}
               size="sm"
-              className="text-label"
+              className="text-size-caption"
               selected={win === w.key}
               onClick={() => changeWindow(w.key)}
             >
@@ -458,7 +502,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             </SelectableChip>
           ))}
           <span
-            className="ml-1 inline-flex items-center gap-1 text-size-badge text-muted-foreground tabular-nums"
+            className="ml-0.5 inline-flex items-center gap-1 text-size-badge text-muted-foreground tabular-nums"
             data-tooltip={
               data
                 ? `统计区间：${fmtDateTime(data.since)} 至 ${fmtDateTime(data.until)}（北京时间）`
@@ -478,7 +522,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             size="sm"
             type="button"
             onClick={() => void query.refetch()}
-            className="gap-1 px-2 text-label text-muted-foreground"
+            className="gap-1 px-1.5 text-size-caption text-muted-foreground"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', query.isFetching && 'animate-spin')} />
             刷新
@@ -487,9 +531,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-[1600px] space-y-4 p-4">
+      <div className="mx-auto w-full max-w-[1600px] space-y-2.5 p-3">
         {query.isError ? (
-          <div className="flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-2 text-size-caption text-danger-text">
+          <div className="flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-1.5 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>实时利润数据加载失败：{toFriendlyOr(query.error, '请稍后重试')}</span>
             <Button
@@ -504,70 +548,74 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
         ) : null}
 
         {query.isLoading && !data ? (
-          <div className="flex items-center gap-2 rounded-lg border border-line-container bg-shell-panel p-6 text-label text-muted-foreground">
+          <div className="flex items-center gap-2 rounded-lg border border-line-container bg-shell-panel p-4 text-label text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> 正在计算实时成本与利润…
           </div>
         ) : data && s ? (
           <>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-              <KpiCard
-                label="对外实收"
-                value={fmtYuan(s.revenueCents)}
-                hint={`${s.revenueCalls} 次计费调用${cmp ? ` · ${fmtComparePct(cmp.revenueDeltaPct)}` : ''}`}
-                icon={<Wallet className="h-3.5 w-3.5" />}
-                tone="default"
-              />
-              <KpiCard
-                label="已留痕成本"
-                value={fmtYuan(s.costCents)}
-                hint={`有收入 ${s.revenueCalls} 次 · 已留痕 ${s.revenueCostedCalls} 次${cmp ? ` · ${fmtCompareYuan(cmp.costDeltaCents)}` : ''}`}
-                icon={<Coins className="h-3.5 w-3.5" />}
-                tone="warn"
-              />
-              <KpiCard
-                label="对外毛利"
-                value={fmtYuan(s.profitCents)}
-                hint={`毛利率 ${fmtPct(s.margin)}${cmp ? ` · ${fmtCompareYuan(cmp.profitDeltaCents)}` : ''} · 负毛利模型 ${s.negativeModels} 个`}
-                icon={<TrendingUp className="h-3.5 w-3.5" />}
-                tone={negative ? 'bad' : 'ok'}
-              />
-              <KpiCard
-                label="收入成本覆盖率"
-                value={s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage)}
-                hint={
-                  s.gapRevenueCents > 0
-                    ? `缺口收入 ${fmtYuan(s.gapRevenueCents)} 未计毛利`
-                    : '全部实收均有成本留痕'
-                }
-                icon={<AlertTriangle className="h-3.5 w-3.5" />}
-                tone={coverageTone}
-              />
-              <KpiCard
-                label="平台网关上游成本"
-                value={fmtYuan(s.gatewayCostCents)}
-                hint={`${s.gatewayCalls} 次自用调用 · 已留痕 ${s.gatewayCostedCalls} 次${s.gatewayUnknownCostCalls > 0 ? ` · ${s.gatewayUnknownCostCalls} 次待补` : ''}`}
-                icon={<Server className="h-3.5 w-3.5" />}
-                tone={s.gatewayUnknownCostCalls > 0 ? 'warn' : 'default'}
-              />
-              <KpiCard
-                label="媒体生成毛利"
-                value={fmtYuan(s.mediaProfitCents)}
-                hint={`实收 ${fmtYuan(s.mediaRevenueCents)} / 成本 ${fmtYuan(s.mediaCostCents)} · ${s.mediaCalls} 次`}
-                icon={<ImageIcon className="h-3.5 w-3.5" />}
-                tone={s.mediaProfitCents < 0 ? 'bad' : 'ok'}
-              />
-              <KpiCard
-                label="消费端 AI 积分毛利"
-                value={fmtYuan(s.consumerProfitCents)}
-                hint={`消耗 ${fmtYuan(s.consumerRevenueCents)} / 成本 ${fmtYuan(s.consumerCostCents)} · ${s.consumerCalls} 次${s.consumerUnknownCostCalls > 0 ? ` · ${s.consumerUnknownCostCalls} 笔成本未知` : ''}`}
-                icon={<MessageSquare className="h-3.5 w-3.5" />}
-                tone={s.consumerProfitCents < 0 ? 'bad' : 'ok'}
-              />
+            <div className="overflow-hidden rounded-lg border border-line-container bg-line-container/70">
+              <div className="grid gap-px [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]">
+                <KpiCard
+                  label="对外实收"
+                  value={fmtYuan(s.revenueCents)}
+                  hint={`${s.revenueCalls} 次计费调用${cmp ? ` · ${fmtComparePct(cmp.revenueDeltaPct)}` : ''}`}
+                  icon={<Wallet className="h-3.5 w-3.5" />}
+                  tone="default"
+                />
+                <KpiCard
+                  label="已留痕成本"
+                  value={fmtYuan(s.costCents)}
+                  hint={`有收入 ${s.revenueCalls} 次 · 已留痕 ${s.revenueCostedCalls} 次${cmp ? ` · ${fmtCompareYuan(cmp.costDeltaCents)}` : ''}`}
+                  icon={<Coins className="h-3.5 w-3.5" />}
+                  tone="warn"
+                />
+                <KpiCard
+                  label="对外毛利"
+                  value={fmtYuan(s.profitCents)}
+                  hint={`毛利率 ${fmtPct(s.margin)}${cmp ? ` · ${fmtCompareYuan(cmp.profitDeltaCents)}` : ''} · 负毛利模型 ${s.negativeModels} 个`}
+                  icon={<TrendingUp className="h-3.5 w-3.5" />}
+                  tone={negative ? 'bad' : 'ok'}
+                />
+                <KpiCard
+                  label="收入成本覆盖率"
+                  value={s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage)}
+                  hint={
+                    s.gapRevenueCents > 0
+                      ? `缺口收入 ${fmtYuan(s.gapRevenueCents)} 未计毛利`
+                      : '全部实收均有成本留痕'
+                  }
+                  icon={<AlertTriangle className="h-3.5 w-3.5" />}
+                  tone={coverageTone}
+                />
+              </div>
+              <div className="mt-px grid gap-px [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]">
+                <SecondaryMetric
+                  label="平台网关上游成本"
+                  value={fmtYuan(s.gatewayCostCents)}
+                  hint={`${s.gatewayCalls} 次自用 · 已留痕 ${s.gatewayCostedCalls} 次${s.gatewayUnknownCostCalls > 0 ? ` · ${s.gatewayUnknownCostCalls} 次待补` : ''}`}
+                  icon={<Server className="h-3.5 w-3.5" />}
+                  tone={s.gatewayUnknownCostCalls > 0 ? 'warn' : 'default'}
+                />
+                <SecondaryMetric
+                  label="媒体生成毛利"
+                  value={fmtYuan(s.mediaProfitCents)}
+                  hint={`实收 ${fmtYuan(s.mediaRevenueCents)} / 成本 ${fmtYuan(s.mediaCostCents)} · ${s.mediaCalls} 次`}
+                  icon={<ImageIcon className="h-3.5 w-3.5" />}
+                  tone={s.mediaProfitCents < 0 ? 'bad' : 'ok'}
+                />
+                <SecondaryMetric
+                  label="消费端 AI 积分毛利"
+                  value={fmtYuan(s.consumerProfitCents)}
+                  hint={`消耗 ${fmtYuan(s.consumerRevenueCents)} / 成本 ${fmtYuan(s.consumerCostCents)} · ${s.consumerCalls} 次${s.consumerUnknownCostCalls > 0 ? ` · ${s.consumerUnknownCostCalls} 笔成本未知` : ''}`}
+                  icon={<MessageSquare className="h-3.5 w-3.5" />}
+                  tone={s.consumerProfitCents < 0 ? 'bad' : 'ok'}
+                />
+              </div>
             </div>
 
             {s.revenueCents > 0 && s.revenueCostCoverage < 1 ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-size-caption text-warning-text">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   收入成本覆盖率 {fmtPct(s.revenueCostCoverage)}：有 {fmtYuan(s.gapRevenueCents)}{' '}
                   实收对应的调用缺成本价，未计入毛利（不会把未知成本当零成本虚增利润）。
@@ -583,14 +631,34 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
             <InsightsPanel insights={data.insights} />
 
-            <div className="rounded-lg border border-line-container bg-shell-panel p-3">
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <h2 className="text-label font-medium text-foreground">实收 / 成本 / 毛利趋势</h2>
-                <span className="text-size-badge text-muted-foreground">
+            <div className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
+              <button
+                type="button"
+                onClick={() => setTrendOpen((v) => !v)}
+                aria-expanded={trendOpen}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/20"
+              >
+                <ChevronDown
+                  className={cn(
+                    'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform',
+                    trendOpen && 'rotate-180',
+                  )}
+                />
+                <span className="text-label font-medium text-foreground">
+                  实收 / 成本 / 毛利趋势
+                </span>
+                <span className="hidden text-size-badge text-muted-foreground sm:inline">
                   {data.window === '7d' ? '按天' : '按小时'} · 实时计算
                 </span>
-              </div>
-              <PnlTrendChart trend={data.trend} profitCents={s.profitCents} />
+                <span className="ml-auto shrink-0 text-size-badge tabular-nums text-muted-foreground">
+                  区间毛利 {fmtYuan(s.profitCents)}
+                </span>
+              </button>
+              {trendOpen ? (
+                <div className="border-t border-line-container px-3 pb-2 pt-2">
+                  <PnlTrendChart trend={data.trend} profitCents={s.profitCents} />
+                </div>
+              ) : null}
             </div>
 
             <MultiplierAnalysisPanel analysis={data.multiplierAnalysis} />
@@ -598,10 +666,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <ConnectivityAnalysisPanel connectivity={data.connectivity} />
 
             <div className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
-              <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-2">
+              <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
                 <h2 className="text-label font-medium text-foreground">模型成本与利润明细</h2>
                 <span className="text-size-badge text-muted-foreground">
-                  对外调用与平台自用成本分账展示 · 共 {data.rows.length} 个模型
+                  对外调用与平台自用成本分账 · 共 {data.rows.length} 个模型
                 </span>
               </div>
               {data.rows.length === 0 ? (
@@ -655,133 +723,172 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                       没有符合当前筛选条件的模型
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[860px] text-left text-label">
-                        <thead className="bg-muted/50 text-size-badge text-muted-foreground">
-                          <tr>
-                            <th className="px-3 py-2 font-normal">来源</th>
-                            <th className="px-3 py-2 font-normal">模型</th>
-                            <th className="px-3 py-2 text-right font-normal">调用</th>
-                            <th className="px-3 py-2 text-right font-normal">实收</th>
-                            <th className="px-3 py-2 text-right font-normal">成本</th>
-                            <th className="px-3 py-2 text-right font-normal">毛利</th>
-                            <th className="px-3 py-2 text-right font-normal">毛利率</th>
-                            <th className="px-3 py-2 text-right font-normal">成本覆盖</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {visibleCostRows.map((r) => {
-                            const isGateway = r.source === 'gateway'
-                            const isLoss = isLossRow(r)
-                            const costUnknown = isCostUnknownRow(r)
-                            return (
-                              <tr
-                                key={`${r.source}:${r.model}`}
-                                className="border-t border-line-container/70 hover:bg-muted/30"
-                              >
-                                <td className="px-3 py-2">
-                                  <span
-                                    className={cn(
-                                      'inline-flex rounded px-1.5 py-0.5 text-size-badge',
-                                      r.source === 'relay'
-                                        ? 'bg-info/10 text-info-text'
-                                        : r.source === 'media'
-                                          ? 'bg-success/10 text-success-text'
-                                          : 'bg-muted text-muted-foreground',
-                                    )}
-                                  >
-                                    {SOURCE_LABEL[r.source]}
-                                  </span>
-                                </td>
-                                <td
-                                  className="max-w-[320px] truncate px-3 py-2 font-mono text-size-caption"
-                                  title={r.model}
+                    <>
+                      <div className="max-h-[420px] overflow-auto">
+                        <table className="w-full min-w-[860px] text-left text-label">
+                          <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
+                            <tr>
+                              <th className="px-2 py-1.5 font-normal">来源</th>
+                              <th className="px-2 py-1.5 font-normal">模型</th>
+                              <th className="px-2 py-1.5 text-right font-normal">调用</th>
+                              <th className="px-2 py-1.5 text-right font-normal">实收</th>
+                              <th className="px-2 py-1.5 text-right font-normal">成本</th>
+                              <th className="px-2 py-1.5 text-right font-normal">毛利</th>
+                              <th className="px-2 py-1.5 text-right font-normal">毛利率</th>
+                              <th className="px-2 py-1.5 text-right font-normal">成本覆盖</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {displayedCostRows.map((r) => {
+                              const isGateway = r.source === 'gateway'
+                              const isLoss = isLossRow(r)
+                              const costUnknown = isCostUnknownRow(r)
+                              return (
+                                <tr
+                                  key={`${r.source}:${r.model}`}
+                                  className="border-t border-line-container/70 hover:bg-muted/30"
                                 >
-                                  {r.model}
-                                </td>
-                                <td className="px-3 py-2 text-right tabular-nums">{r.calls}</td>
-                                <td className="px-3 py-2 text-right tabular-nums">
-                                  {isGateway ? '—' : fmtYuan(r.revenueCents)}
-                                </td>
-                                <td
-                                  className={cn(
-                                    'px-3 py-2 text-right tabular-nums',
-                                    costUnknown && 'text-warning-text',
-                                  )}
-                                  title={
-                                    costUnknown
-                                      ? isGateway
-                                        ? '缺上游成本留痕，未计入平台成本合计'
-                                        : '缺成本价，未计入毛利'
-                                      : undefined
-                                  }
-                                >
-                                  {costUnknown ? '待补' : fmtYuan(r.costCents)}
-                                </td>
-                                <td
-                                  className={cn(
-                                    'px-3 py-2 text-right tabular-nums',
-                                    isLoss && 'text-danger-text',
-                                    isGateway && 'text-muted-foreground',
-                                    costUnknown && 'text-warning-text',
-                                  )}
-                                >
-                                  {isGateway
-                                    ? '成本中心'
-                                    : costUnknown
-                                      ? '未计'
-                                      : fmtYuan(r.profitCents ?? 0)}
-                                </td>
-                                <td
-                                  className={cn(
-                                    'px-3 py-2 text-right tabular-nums',
-                                    isLoss && 'text-danger-text',
-                                    costUnknown && 'text-muted-foreground',
-                                  )}
-                                >
-                                  {isGateway || costUnknown || r.margin === null
-                                    ? '—'
-                                    : fmtPct(r.margin)}
-                                </td>
-                                <td className="px-3 py-2 text-right tabular-nums">
-                                  {isGateway ? (
-                                    <span className={cn(r.costCoverage < 1 && 'text-warning-text')}>
-                                      {fmtPct(r.costCoverage)}
-                                    </span>
-                                  ) : r.revenueCents <= 0 ? (
-                                    <span className="text-muted-foreground">—</span>
-                                  ) : (
+                                  <td className="px-2 py-1.5">
                                     <span
                                       className={cn(
-                                        r.revenueCostCoverage < 1 && 'text-warning-text',
+                                        'inline-flex rounded px-1.5 py-0.5 text-size-badge',
+                                        r.source === 'relay'
+                                          ? 'bg-info/10 text-info-text'
+                                          : r.source === 'media'
+                                            ? 'bg-success/10 text-success-text'
+                                            : 'bg-muted text-muted-foreground',
                                       )}
                                     >
-                                      {fmtPct(r.revenueCostCoverage)}
+                                      {SOURCE_LABEL[r.source]}
                                     </span>
-                                  )}
-                                </td>
-                              </tr>
-                            )
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                                  </td>
+                                  <td
+                                    className="max-w-[320px] truncate px-2 py-1.5 font-mono text-size-caption"
+                                    title={r.model}
+                                  >
+                                    {r.model}
+                                  </td>
+                                  <td className="px-2 py-1.5 text-right tabular-nums">{r.calls}</td>
+                                  <td className="px-2 py-1.5 text-right tabular-nums">
+                                    {isGateway ? '—' : fmtYuan(r.revenueCents)}
+                                  </td>
+                                  <td
+                                    className={cn(
+                                      'px-2 py-1.5 text-right tabular-nums',
+                                      costUnknown && 'text-warning-text',
+                                    )}
+                                    title={
+                                      costUnknown
+                                        ? isGateway
+                                          ? '缺上游成本留痕，未计入平台成本合计'
+                                          : '缺成本价，未计入毛利'
+                                        : undefined
+                                    }
+                                  >
+                                    {costUnknown ? '待补' : fmtYuan(r.costCents)}
+                                  </td>
+                                  <td
+                                    className={cn(
+                                      'px-2 py-1.5 text-right tabular-nums',
+                                      isLoss && 'text-danger-text',
+                                      isGateway && 'text-muted-foreground',
+                                      costUnknown && 'text-warning-text',
+                                    )}
+                                  >
+                                    {isGateway
+                                      ? '成本中心'
+                                      : costUnknown
+                                        ? '未计'
+                                        : fmtYuan(r.profitCents ?? 0)}
+                                  </td>
+                                  <td
+                                    className={cn(
+                                      'px-2 py-1.5 text-right tabular-nums',
+                                      isLoss && 'text-danger-text',
+                                      costUnknown && 'text-muted-foreground',
+                                    )}
+                                  >
+                                    {isGateway || costUnknown || r.margin === null
+                                      ? '—'
+                                      : fmtPct(r.margin)}
+                                  </td>
+                                  <td className="px-2 py-1.5 text-right tabular-nums">
+                                    {isGateway ? (
+                                      <span
+                                        className={cn(r.costCoverage < 1 && 'text-warning-text')}
+                                      >
+                                        {fmtPct(r.costCoverage)}
+                                      </span>
+                                    ) : r.revenueCents <= 0 ? (
+                                      <span className="text-muted-foreground">—</span>
+                                    ) : (
+                                      <span
+                                        className={cn(
+                                          r.revenueCostCoverage < 1 && 'text-warning-text',
+                                        )}
+                                      >
+                                        {fmtPct(r.revenueCostCoverage)}
+                                      </span>
+                                    )}
+                                  </td>
+                                </tr>
+                              )
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                      {visibleCostRows.length > 6 ? (
+                        <div className="flex justify-center border-t border-line-container/70 py-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setCostRowsExpanded((v) => !v)}
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          >
+                            {costRowsExpanded
+                              ? '收起明细'
+                              : `展开全部 ${visibleCostRows.length} 条`}
+                            <ChevronDown
+                              className={cn(
+                                'h-3 w-3 transition-transform',
+                                costRowsExpanded && 'rotate-180',
+                              )}
+                            />
+                          </button>
+                        </div>
+                      ) : null}
+                    </>
                   )}
                 </>
               )}
             </div>
 
-            <p className="text-size-badge leading-relaxed text-muted-foreground">
-              口径说明：中转计费统计模型中转成功调用，实收为对客扣费，成本为上游采购成本；
-              平台自用统计平台网关上游成本，单列为成本中心，不参与毛利；
-              媒体生成统计图像、视频等媒体生成记录，实收按实际扣除的智汇值计、成本按落账采购成本计；
-              消费端 AI 单列展示用户 AI 消耗的智汇值与对应成本，重复成本自动去重，
-              不混入对外毛利合计。 成本未知的调用只计收入、不计毛利，缺口在收入成本覆盖率中明示
-              （零收入自用调用不拉低收入成本覆盖率）。 模型倍率按「配置倍率 ×
-              分时倍率」计算当前有效倍率，并用公开配置的成本价与挂牌价估算挂牌毛利率；
-              积分活动只影响消费端积分倍率，不混入中转倍率。连通性只统计真实业务调用并排除测试调用，
-              错误分类、延迟分位与质量评级沿用模型遥测同一套口径。
-            </p>
+            <details className="group rounded-lg border border-line-container bg-shell-panel px-3 py-2">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-size-badge text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
+                指标口径说明
+              </summary>
+              <div className="mt-2 space-y-1.5 border-t border-line-container/70 pt-2 text-size-badge leading-relaxed text-muted-foreground">
+                <p>
+                  成本利润：中转计费统计模型中转成功调用，实收为对客扣费，成本为上游采购成本；
+                  平台自用统计平台网关上游成本，单列为成本中心，不参与毛利；
+                  媒体生成统计图像、视频等媒体生成记录，实收按实际扣除的智汇值计、成本按落账采购成本计；
+                  消费端 AI 单列展示用户 AI 消耗的智汇值与对应成本，重复成本自动去重，
+                  不混入对外毛利合计。成本未知的调用只计收入、不计毛利，缺口在收入成本覆盖率中明示
+                  （零收入自用调用不拉低收入成本覆盖率）。
+                </p>
+                <p>
+                  模型倍率：按「配置倍率 × 分时倍率」计算当前有效倍率；挂牌毛利率按「1 −
+                  成本单价合计 ÷（挂牌单价合计 ×
+                  当前有效倍率）」估算；积分活动只影响消费端积分倍率，不改变中转接口倍率。
+                </p>
+                <p>
+                  连通性：只统计真实业务调用（已排除测试调用）；错误率超过 20% 且样本不少于 3
+                  次的模型标为异常；QPS / RPM / TPS 取最近 5 分钟均值，生成速度按成功调用的输出
+                  Token ÷（总耗时 − 首字耗时）估算；探测状态来自模型配置最近一次连通性测试。
+                  错误分类、延迟分位与质量评级沿用模型遥测同一套口径。
+                </p>
+              </div>
+            </details>
           </>
         ) : null}
       </div>
