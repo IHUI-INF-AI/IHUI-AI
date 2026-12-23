@@ -2545,3 +2545,14 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条在 ACL 移除后用旧 token 调 db 断言 403 `not_granted`；第 4 条受邀访客读 db 改为携带邀请 Cookie（验证运行时确实按邀请 Cookie 放行）。
 - **验证读数**：share-live **8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：权限收紧基于每次请求现读分享记录，已打开的 SSE/房间不会主动断开（仅后续请求被拒）；尚未实现邮箱身份；`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 394 批（2026-12-24）：分享权限变化主动收尾已打开的 SSE 与房间
+
+- **缺口与目标**：第 393 批只拒绝后续请求，已打开的分享 SSE 与房间 WebSocket 不会因访问模式/ACL 变化或邀请链接撤销而断开。本批复用现有制品事件总线广播 `shareAccessChanged`，让已打开的访客连接主动收尾。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-events.ts`：`ArtifactEvent` 增加 `shareAccessChanged`；新增 `emitArtifactShareAccessChanged(id)`。
+  - `apps/api/src/services/relay-magpie-artifacts-share.ts`：`setShareAccess` 写盘后与 `revokeShareInviteLink` 撤销后广播 `emitArtifactShareAccessChanged(id)`。
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：分享 db/server SSE 遇 `shareAccessChanged` 调用 `cleanup()` 并结束响应；房间 WebSocket 以 4403 `access changed` 关闭并 cleanup。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条在第二次批准后打开 db SSE 流，调用 `deny_visitor` 后断言流 3 秒内结束。
+- **验证读数**：share-live **8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：任一 ACL/角色/邀请链接变化会关闭所有已打开的分享连接（访客重连后按新权限判定），尚未按访客粒度只断开被撤销者；邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。

@@ -155,6 +155,10 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://account.cnblogs.com/signin",
         "success_cookies": [".CNBlogsCookie", "CnblogsAdministrator"],
         "success_url_pattern": r"account\.cnblogs\.com/|cnblogs\.com/mvc/news.aspx",
+        # 2026-12-23 实测:登录页「第三方登录」第一项就是微信图标按钮,
+        # 点击后新开微信扫码页(wechat-mp),按用户要求微信优先。
+        "prefer_wechat": True,
+        "scan_tab_selectors": ('button:has(img[src*="oauth/WeChat.png"])',),
     },
     "segmentfault": {
         "name": "思否",
@@ -295,6 +299,13 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://haokan.baidu.com",
         "success_cookies": ["BDUSS", "STOKEN"],  # 2026-09-15:剔除 BAIDUID 统计 cookie
         "success_url_pattern": r"haokan\.baidu\.com/(u|creator)",
+        # 2026-12-23 实测:首页点「登录」弹层底部第三方登录有微信入口
+        # (a.phoenix-btn-item[data-title="weixin"]),点击后新开 open.weixin.qq.com 微信码。
+        "prefer_wechat": True,
+        "scan_tab_selectors": (
+            ("[class*=\"top-rightinfo-unlogin\"]", 'a.phoenix-btn-item[data-title="weixin"]'),
+        ),
+        "qr_image_selectors": ("img.js_qrcode_img",),
     },
     # ===== 第四批:SEO/GEO 高权重平台(2026-08-01 扩展)=====
     "baidu_zhidao": {
@@ -332,6 +343,13 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://36kr.com/signin",
         "success_cookies": ["kr_user_id", "kr_security_id"],
         "success_url_pattern": r"36kr\.com/user/|36kr\.com/newsflashes",
+        # 2026-12-23 实测:/signin 正文是空页壳,登录入口在顶部「登录」弹层里;
+        # 弹层底部「其他登录方式」第一项 .entries .wechat 打开微信授权弹窗。
+        "prefer_wechat": True,
+        "scan_tab_selectors": (
+            (".kr-header-content .user-login .text", ".kr-passport .entries .wechat"),
+        ),
+        "qr_image_selectors": ("img.js_qrcode_img",),
     },
     "huxiu": {
         "name": "虎嗅网",
@@ -360,6 +378,11 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://www.lofter.com/login",
         "success_cookies": ["LOFTER_PERSISTENT"],
         "success_url_pattern": r"lofter\.com/assign|lofter\.com/home",
+        # 2026-12-23 实测:登录页底部有微信图标链接 open.weixin.qq.com,点击后
+        # 整页跳转微信授权页(img.js_qrcode_img),按用户要求优先微信登录。
+        "prefer_wechat": True,
+        "scan_tab_selectors": ('a[href*="open.weixin.qq.com"]',),
+        "qr_image_selectors": ("img.js_qrcode_img",),
     },
     "zhihu_daily": {
         "name": "知乎日报",
@@ -2927,8 +2950,16 @@ def _entry_plan(
         for plan in plans:
             steps = list(plan) if isinstance(plan, (list, tuple)) else [plan]
             clicked: list[str] = []
-            for sel in steps:
+            for step_idx, sel in enumerate(steps):
                 sel_s = str(sel)
+                # 多步入口(先点「登录」开弹层 → 再点弹层里的微信入口)中,弹层/DOM
+                # 需要一点时间渲染;旧逻辑点完第一步立刻判下一步不可见就放弃,导致
+                # 好看视频这类平台退回默认 App 码。这里仅在已成功点过前一步时等待
+                # 下一步出现(最多 2s),单步入口完全不受影响。
+                if step_idx > 0 and clicked:
+                    next_deadline = time.monotonic() + 2.0
+                    while not _sel_clickable_now(page, sel_s) and time.monotonic() < next_deadline:
+                        page.wait_for_timeout(120)
                 if not _sel_clickable_now(page, sel_s):
                     continue
                 if _click_selector_any_page(context, sel_s):

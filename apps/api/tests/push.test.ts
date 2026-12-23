@@ -28,6 +28,10 @@ vi.mock('../src/db/index.js', () => ({
 // 夹具按 SDB-47 后的真实契约:stub 分支不再返回成功
 vi.mock('../src/services/push-provider.js', () => ({
   detectPushProvider: vi.fn(() => 'stub'),
+  isHuaweiPushConfigured: vi.fn(() =>
+    Boolean(process.env.HUAWEI_PUSH_APP_ID && process.env.HUAWEI_PUSH_APP_SECRET),
+  ),
+  isHuaweiHarmonyPushConfigured: vi.fn(() => false),
   sendPushBatch: vi
     .fn()
     .mockResolvedValue([{ provider: 'stub', success: false, error: 'push_not_configured' }]),
@@ -66,6 +70,24 @@ describe('push routes', () => {
     expect(body.data.provider).toBe('stub')
     // Expo 托管腿按 token 形态分流，不占 provider 名，但要能被读到（否则误判"无通道"）
     expect(body.data.expo).toBe(true)
+    expect(body.data.vendor.huawei).toBe(false)
+  })
+
+  it('GET /api/push/provider 按真实服务端凭据上报华为通道是否可用', async () => {
+    const prevId = process.env.HUAWEI_PUSH_APP_ID
+    const prevSecret = process.env.HUAWEI_PUSH_APP_SECRET
+    process.env.HUAWEI_PUSH_APP_ID = 'test-app-id'
+    process.env.HUAWEI_PUSH_APP_SECRET = 'test-secret'
+    try {
+      const res = await server.inject({ method: 'GET', url: '/api/push/provider' })
+      expect(res.statusCode).toBe(200)
+      expect(JSON.parse(res.body).data.vendor.huawei).toBe(true)
+    } finally {
+      if (prevId === undefined) delete process.env.HUAWEI_PUSH_APP_ID
+      else process.env.HUAWEI_PUSH_APP_ID = prevId
+      if (prevSecret === undefined) delete process.env.HUAWEI_PUSH_APP_SECRET
+      else process.env.HUAWEI_PUSH_APP_SECRET = prevSecret
+    }
   })
 
   it('POST /api/push/devices/register 未登录返回 401', async () => {

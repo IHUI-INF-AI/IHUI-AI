@@ -12,6 +12,7 @@ interface ArtifactEvent {
   version?: number
   deleted?: boolean
   shareStopped?: boolean
+  shareAccessChanged?: boolean
   comments?: boolean
 }
 
@@ -66,4 +67,9 @@ export function emitArtifactComments(id: string): void {
 /** 分享被取消：分享页 SSE 等已打开的访客连接据此收尾。 */
 export function emitArtifactShareStopped(id: string): void {
   emitArtifactEvent(id, { shareStopped: true })
+}
+
+/** 分享访问权限变化（ACL/访问模式/邀请链接撤销）：已打开的访客 SSE、房间据此重新校验并收尾。 */
+export function emitArtifactShareAccessChanged(id: string): void {
+  emitArtifactEvent(id, { shareAccessChanged: true })
 }

@@ -630,7 +630,7 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
   })
 
   it('accepts visitor access requests and grants the ACL role to that visitor', async () => {
-    const { server } = await newServer()
+    const { server, base } = await newServer()
     try {
       const caller = { dir: work, agent: 'claude' }
       const pub = await publishArtifact(
@@ -775,6 +775,21 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         { id, action: 'set_access', invite_visitor: visitor, invite_role: 'view' },
         caller,
       )
+      const stream = await fetch(
+        `${base}/api/shares/${shareId}/rt/_api/events?t=${encodeURIComponent(token)}`,
+      )
+      expect(stream.status).toBe(200)
+      const streamReader = stream.body!.getReader()
+      const streamDec = new TextDecoder()
+      let acc = ''
+      const first = Date.now()
+      while (!acc.includes(': connected')) {
+        if (Date.now() - first > 3000) throw new Error('SSE timeout waiting for connected')
+        const { value, done } = await streamReader.read()
+        if (done) break
+        acc += streamDec.decode(value, { stream: true })
+      }
+      expect(acc).toContain(': connected')
       const denied = await callArtifactsMcpTool(
         'share_artifact',
         { id, action: 'set_access', deny_visitor: visitor },
@@ -786,6 +801,16 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       }
       expect(deniedState.acl.some((entry) => entry.subject === visitor)).toBe(false)
       expect(deniedState.requests.find((r) => r.visitor === visitor)?.status).toBe('denied')
+      let streamEnded = false
+      const streamDeadline = Date.now() + 3000
+      while (Date.now() < streamDeadline) {
+        const { done } = await streamReader.read()
+        if (done) {
+          streamEnded = true
+          break
+        }
+      }
+      expect(streamEnded).toBe(true)
       const deniedPage = await server.inject({
         method: 'GET',
         url: `/s/${shareId}/`,

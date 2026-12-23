@@ -10,7 +10,10 @@ import { existsSync, promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { acquireFileLock, FileLockError } from './relay-magpie-file-lock.js'
 import { ensureSharedDataSeed, removeShareStore } from './relay-magpie-artifacts-share-store.js'
-import { emitArtifactShareStopped } from './relay-magpie-artifacts-events.js'
+import {
+  emitArtifactShareAccessChanged,
+  emitArtifactShareStopped,
+} from './relay-magpie-artifacts-events.js'
 import {
   ArtifactError,
   artifactUrlBase,
@@ -538,6 +541,7 @@ export async function setShareAccess(
       )
     }
     await writeShareRecord(id, record, env)
+    emitArtifactShareAccessChanged(id)
     return publicAccessState(record)
   })
 }
@@ -599,7 +603,10 @@ export async function revokeShareInviteLink(
     const before = record.links.length
     record.links = record.links.filter((link) => link.id !== wanted && link.token !== wanted)
     const revoked = record.links.length !== before
-    if (revoked) await writeShareRecord(id, record, env)
+    if (revoked) {
+      await writeShareRecord(id, record, env)
+      emitArtifactShareAccessChanged(id)
+    }
     return { revoked }
   })
 }
