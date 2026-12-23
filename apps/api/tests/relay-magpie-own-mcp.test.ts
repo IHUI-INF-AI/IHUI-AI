@@ -47,6 +47,7 @@ describe('Magpie own MCP list', () => {
         'publish_artifact',
         'artifact_guide',
         'read_artifact',
+        'artifact_check',
         'list_artifacts',
         'open_artifact',
         'artifact_data',

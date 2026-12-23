@@ -484,6 +484,25 @@ export const ARTIFACT_RUNTIME_JS = String.raw`(function(){
 if(window.claude&&window.claude.use)return;
 var C=window.__MAGPIE_ARTIFACT__||{};
 var themeSet=false;
+function sendTelemetry(kind,message,more){
+  try{
+    if(!C.api||!C.token)return;
+    var d={t:C.token,kind:kind,message:String(message==null?"":message).slice(0,1000)};
+    if(C.version)d.version=C.version;
+    if(more)for(var k in more)if(Object.prototype.hasOwnProperty.call(more,k)&&more[k]!==undefined&&more[k]!==""&&more[k]!==0)d[k]=more[k];
+    fetch(C.api+"/_api/telemetry",{method:"POST",body:JSON.stringify(d),headers:{"Content-Type":"text/plain"},keepalive:true}).catch(function(){});
+  }catch(e){}
+}
+if(typeof window!=="undefined"&&window.addEventListener){
+  window.addEventListener("error",function(ev){
+    if(ev&&ev.target&&ev.target!==window)return;
+    sendTelemetry("error",(ev&&ev.message)||"uncaught error",{source:(ev&&ev.filename)||"",line:(ev&&ev.lineno)||0,col:(ev&&ev.colno)||0});
+  });
+  window.addEventListener("unhandledrejection",function(ev){
+    var r=ev&&ev.reason;var m=r&&r.message?r.message:String(r==null?"unhandled rejection":r);
+    sendTelemetry("unhandledrejection",m,{source:(r&&r.code?String(r.code):"")});
+  });
+}
 function applyTheme(t){
   if(typeof document==="undefined")return;
   var root=document.documentElement;if(!root)return;
@@ -499,7 +518,7 @@ function post(what,body){
   return fetch(C.api+"/_api/"+what,{method:"POST",body:text,headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){
     return r.text().then(function(t){try{return JSON.parse(t)}catch(e){return {error:{code:"unavailable",message:"magpie answered "+r.status}}}});
   },function(e){throw mkErr("DbError","unavailable","magpie can't be reached: "+e.message)}).then(function(j){
-    if(j&&j.error)throw mkErr("DbError",j.error.code||"unavailable",j.error.message,j.error);
+    if(j&&j.error){sendTelemetry("capability",j.error.message||j.error.code,{source:j.error.code||""});throw mkErr("DbError",j.error.code||"unavailable",j.error.message,j.error)}
     return j;
   });
 }

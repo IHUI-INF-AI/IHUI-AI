@@ -282,12 +282,13 @@ describe('artifact refs, paths and store', () => {
 })
 
 describe('artifacts MCP tools', () => {
-  it('exposes endpoint, card, nine tools and dispatch config', () => {
+  it('exposes endpoint, card, ten tools and dispatch config', () => {
     expect(ARTIFACTS_MCP_ENDPOINT).toBe('/mcp/magpie/artifacts')
     expect(ARTIFACTS_MCP_TOOLS.map((t) => t.name)).toEqual([
       'publish_artifact',
       'artifact_guide',
       'read_artifact',
+      'artifact_check',
       'list_artifacts',
       'open_artifact',
       'artifact_data',
@@ -300,7 +301,7 @@ describe('artifacts MCP tools', () => {
       tools: unknown[]
     }
     expect(card.transport.endpoint).toBe('/mcp/magpie/artifacts')
-    expect(card.tools).toHaveLength(9)
+    expect(card.tools).toHaveLength(10)
     const cfg = buildMagpieArtifactsMcpDispatchConfig()
     const init = cfg.buildInitializeResult!({ protocolVersion: '2025-03-26' }) as {
       serverInfo: { name: string }
