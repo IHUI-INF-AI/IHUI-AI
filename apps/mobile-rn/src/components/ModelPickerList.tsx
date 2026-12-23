@@ -284,16 +284,12 @@ export default function ModelPickerList({
       </>
     ) : null
 
-  const listHeader =
-    promoBanner || topRows ? (
-      <>
-        {promoBanner}
-        {topRows}
-      </>
-    ) : null
+  // 与 Web 同顺序:活动提示条位于弹层最顶部(来源档切换与推理/上下文滑轨之前)
+  const listHeader = topRows || null
 
   return (
     <View style={[styles.root, surfaceTone === 'card' ? styles.rootCard : null, style]}>
+      {promoBanner}
       {topContent}
       <ModelList
         style={styles.list}
