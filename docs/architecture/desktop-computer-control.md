@@ -270,6 +270,14 @@ desktop_computer 安全内核
 - **隐私同源**:列控件前先走 `desktop_privacy::active_input_shield_reason()`;命中隐私应用/隐私标题/密码输入框时不返回控件,只在 `controlsError` 写人话原因,和截屏屏蔽共用同一套判定。
 - **无副作用**:仍属只读观察,不触发急停/接管之外的任何输入;`desktop_observe` 把 `includeControls` 只转给 `active_window` 不传给截屏。
 
+### 8.12 模型按控件标签/序号点击(平台独占:Windows 桌面端)
+
+`desktop_act` 单步与 `steps` 小计划都开放 `click_label` 和 `click_index`,与 `desktop_observe(includeControls:true)` 返回的控件列表配合:模型不必猜坐标,按标签或序号就能点击。
+
+- **参数**:`click_label` 传 `label`(控件可见文字,最多 24 字,匹配顺序为完全匹配→前缀→包含→同类取最短);`click_index` 传 `index`(1-99,对应观察列表从 1 开始的序号)和可选 `double`(是否双击)。
+- **安全门同源**:两条动作直接复用已有的本地口令执行实现 `execute_action`,照样经过急停/人工接管、`expectWindow`/`waitWindowMs`、重复与循环守卫、隐私输入拦截、四档控制模式与本机确认,没有另开绕过通道。
+- **范围**:仅桌面 MCP `desktop_act` 白名单与 schema 开放;三处 `computer_*` 工具动作清单不变,`scripts/check-desktop-computer-actions-parity.mjs` 仍为 10 个。
+
 ## 9. 验证
 
 ```powershell

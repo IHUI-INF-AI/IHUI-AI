@@ -52,3 +52,40 @@ def test_desktop_observe_default_does_not_request_controls(monkeypatch) -> None:
     assert calls[1] == ("computer", "active_window", {})
     assert "includeControls" not in calls[0][2]
     assert result["activeWindow"]["title"] == "记事本"
+
+
+def test_desktop_act_routes_control_clicks(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"clicked": arguments.get("label") or f"#{arguments.get('index')}"}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    label_result = asyncio.run(
+        mcp_server._tool_desktop_act({"action": "click_label", "label": "确定", "expectWindow": "记事本"})
+    )
+    index_result = asyncio.run(
+        mcp_server._tool_desktop_act({"action": "click_index", "index": 2, "double": True})
+    )
+    assert calls[0] == ("computer", "click_label", {"label": "确定", "expectWindow": "记事本"})
+    assert calls[1] == ("computer", "click_index", {"index": 2, "double": True})
+    assert label_result["ok"] and label_result["requestedAction"] == "click_label"
+    assert index_result["ok"] and index_result["requestedAction"] == "click_index"
+
+
+def test_desktop_plan_accepts_control_click_steps() -> None:
+    from app.services.mcp_server import _validate_desktop_plan
+
+    plan, err = _validate_desktop_plan(
+        [
+            {"action": "click_label", "label": "确定", "expectWindow": "记事本"},
+            {"action": "click_index", "index": 1},
+        ]
+    )
+    assert err == ""
+    assert [item["action"] for item in plan] == ["click_label", "click_index"]
+    assert plan[0]["args"] == {"label": "确定", "expectWindow": "记事本"}
+    assert plan[1]["args"] == {"index": 1}
