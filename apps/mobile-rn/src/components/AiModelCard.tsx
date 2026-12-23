@@ -39,8 +39,17 @@ import {
   type LucideIcon,
 } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
-import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, ShareButton, Tappable } from '@ihui/ui-native'
+import {
+  badgeTextStyle,
+  badgeBox,
+  cardSurface,
+  AppImage,
+  Button,
+  ShareButton,
+  Tappable,
+} from '@ihui/ui-native'
 import type { AiModelData, AiModelUserType } from '@ihui/types'
 import { useI18n, t as tStatic } from '../i18n'
 
@@ -160,7 +169,10 @@ export default function AiModelCard({
       <View style={styles.header}>
         <View style={styles.iconWrap}>
           {data.icon ? (
-            <AppImage source={{ uri: data.icon }} style={styles.icon} />
+            <AppImage
+              source={{ uri: resolveContentCoverUrl(data.icon) ?? data.icon }}
+              style={styles.icon}
+            />
           ) : (
             <Text style={styles.iconFallback}>{(data.name || 'A').slice(0, 1)}</Text>
           )}
