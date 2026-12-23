@@ -357,6 +357,14 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://www.zhihu.com/signin",
         "success_cookies": ["z_c0"],  # 2026-09-15:剔除 d_c0 登录前游客 cookie
         "success_url_pattern": r"daily\.zhihu\.com/account|^https?://(www\.)?zhihu\.com/?($|#|\?)|/people/|/follow",
+        # 2026-12-23:复用知乎登录页,同步沿用知乎的微信优先入口与码链接捕获。
+        "prefer_wechat": True,
+        "scan_tab_selectors": ("button.Login-socialButton:has(svg.ZDI--Wechat24)",),
+        "qr_capture": {
+            "url_substring": "api/v3/account/api/login/qrcode",
+            "store_key": "zhihu_link",
+            "field_paths": ("link", "data.link"),
+        },
     },
     "people": {
         "name": "人民网",
