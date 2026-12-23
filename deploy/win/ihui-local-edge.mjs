@@ -107,13 +107,15 @@ const FLIGHT_I18N_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_I18N_BR_QU
 const FLIGHT_I18N_MIN_SPLIT_OVERLAP = 30
 let flightI18nCoreKeys = null
 const flightI18nCoreByLocale = new Map()
-// R47/R48：应用页动态 HTML 短缓存。R48 实测确认 SSR 外壳只依赖 URL、语言、展示币种与汇率快照，
+// R47/R48：应用页动态 HTML 外壳缓存。R48 实测确认 SSR 外壳只依赖 URL、语言、展示币种与汇率快照，
 // 不读取登录态（用户资料由浏览器端拉取），因此登录与未登录访客可安全共享同一份页面壳；
-// 缓存键只保留这几个匿名偏好，不再把无关 cookie 与登录 cookie 算进去，30→60 秒内命中直接跳过回源。
-const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MS || 60000)
+// 缓存键只保留这几个匿名偏好，不再把无关 cookie 与登录 cookie 算进去。缓存键已含活跃构建签名，切流/重建自动换桶，
+// 因此匿名外壳可安全常驻 1 小时（另留 30 分钟陈旧兜底）；4 分钟预热命中新鲜壳直接返回内存体，
+// 不再每轮重渲染 200+ 页面把边缘和上游拖慢。
+const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MS || 3600000)
 // R50：60 秒新鲜期过后再保留 5 分钟陈旧窗口。期间第一个访客先立刻拿到旧匿名外壳（不排队冷回源），
 // 同一时刻只由一个后台请求刷新缓存；刷新成功换新，失败则继续用旧壳直到窗口结束，避免回源抖动直接卡住页面。
-const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 300000)
+const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 1800000)
 const DYNAMIC_HTML_REFRESH_RETRY_MS = 5000
 // 外壳经 flight 外置后原始体仅 ~100KB，扩容到 384 个槽位，覆盖全部顶层与高频应用页默认桶及核心页多语言/币种桶，
 // 避免预热桶互相挤掉或被真实访客条目淘汰。
@@ -2371,7 +2373,7 @@ const LOGIN_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_REFRESH_
 const loginCache = new Map()
 const loginInflight = new Map()
 // 公开页扩容后预热桶约 450 个；上限留足余量，防止 LRU 把刚预热完的热门公开页挤掉。
-const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 720)
+const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 1200)
 
 // R36（2026-12-19）：蓝绿切流后旧构建的边缘内存缓存必须立即失效。
 // 之前边缘进程启动时读一次 HTML 缓存与 bundle manifest，切到新构建后仍把旧 HTML/旧 flight
@@ -3747,7 +3749,7 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
     }
     loginCache.delete(victim || loginCache.keys().next().value)
   }
-  const derived = deriveCurrencyTargetForBase(key)
+  const derived = opts.lowPriority ? null : deriveCurrencyTargetForBase(key)
   if (derived) {
     restoreFlightAssetRef(entry)
     const derivedRaw = await runTransformStage(() => deriveCurrencyHtml(entry.raw, derived.target), Boolean(opts.lowPriority))
@@ -4630,48 +4632,65 @@ function prewarmPublicPages() {
   const now = Date.now()
   if (now - lastPublicPrewarmAt < Math.max(60000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.8))) return Promise.resolve()
   lastPublicPrewarmAt = now
-  const keys = []
+  const allKeys = []
   const downloadRoutes = PUBLIC_PREWARM_ROUTES.map(([route]) => route).filter((route) => route.startsWith('/download/'))
   const otherRoutes = PUBLIC_PREWARM_ROUTES.map(([route]) => route).filter((route) => !route.startsWith('/download/'))
   // 下载详情页最怕冷回源（desktop 要等远端解析）：manifest 热重建清空 HTML 缓存或边缘重启后，
-  // 4 个并发工人第一波先把 8 个平台的中/英文桶全部铺回内存，首访直接命中。
+  // 并发工人第一波先把 8 个平台的中/英文桶全部铺回内存，首访直接命中。
   for (const route of downloadRoutes) {
-    keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
-    keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+    allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
+    allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
   }
   // R39：再按语言优先级铺满其余路由的中文/英文桶，最后补顶栏多语言桶；
   // 冷启动后 /news、/pricing 等常用页不再排在 100 多个外语桶之后。
-  for (const route of otherRoutes) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
-  for (const route of otherRoutes) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+  for (const route of otherRoutes) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
+  for (const route of otherRoutes) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
   for (const route of otherRoutes) {
     const baseRoute = route.split('?')[0]
     if (PREWARM_TOP_ROUTES.has(baseRoute)) {
       for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
-        for (const lang of ['zh', 'en']) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`)
+        for (const lang of ['zh', 'en']) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`)
       }
     }
   }
+  // 常驻缓存内已有可用副本时不再每轮全量重渲染：清空后的首轮补齐全部缺失项，
+  // 之后每轮只刷新核心入口 + 最老的 64 个陈旧项，其余过期页由访客访问时先秒回旧壳再后台刷新。
+  const priorityRoutes = new Set([...PREWARM_TOP_ROUTES, '/', '/login', '/news', '/vip', '/all', '/download/desktop'])
+  const isPriorityKey = (key) => {
+    const publicEntry = publicPageRouteOfKey(key)
+    const route = publicEntry ? publicEntry.path : requestPathForKey(key)
+    return priorityRoutes.has(route) || route.startsWith('/download/')
+  }
+  const selectedKeys = []
+  const staleCandidates = []
+  for (const key of allKeys) {
+    const existing = loginCache.get(key)
+    const alive = existing && existing.staleUntil > now
+    if (!alive || isPriorityKey(key)) selectedKeys.push(key)
+    else if (existing.expiresAt <= now) staleCandidates.push({ key, expiresAt: existing.expiresAt })
+  }
+  staleCandidates.sort((a, b) => a.expiresAt - b.expiresAt)
+  const refreshSlice = Math.max(0, Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_PREWARM_REFRESH_SLICE || 64) || 0)
+  for (const item of staleCandidates.slice(0, refreshSlice)) selectedKeys.push(item.key)
   const prewarmStartedAt = Date.now()
   publicPrewarmPromise = (async () => {
     try {
       const hotRoutes = await discoverHotDynamicPrewarmRoutes()
-      const hotZh = []
-      const hotEn = []
+      const hotKeys = []
       for (const route of hotRoutes) {
-        for (const [lang, bucket] of [['zh', hotZh], ['en', hotEn]]) {
+        for (const lang of ['zh', 'en']) {
           const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|${lang}|${PREWARM_HOST_TAG}`
-          if (!keys.includes(key) && !hotZh.includes(key) && !hotEn.includes(key)) bucket.push(key)
+          if (!allKeys.includes(key) && !hotKeys.includes(key)) hotKeys.push(key)
         }
       }
-      // 热门动态页紧跟下载详情页之后（真实下载页 8 端 × 中/英文桶最优先）；
-      // 边缘重启/切流时 4 个并发预热工人下一批就拉今日头条、热门故事与热门标签，首访不再冷等 SSR。
+      // 今日头条、热门故事与热门标签置顶：访客最常点进的动态详情页优先铺壳。
       const hotPriorityPrefix = downloadRoutes.length * 2
-      if (hotZh.length || hotEn.length) keys.splice(hotPriorityPrefix, 0, ...hotZh, ...hotEn)
+      if (hotKeys.length) selectedKeys.splice(hotPriorityPrefix, 0, ...hotKeys)
     } catch {}
     let cursor = 0
     const worker = async () => {
-      while (cursor < keys.length) {
-        const key = keys[cursor++]
+      while (cursor < selectedKeys.length) {
+        const key = selectedKeys[cursor++]
         await refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }).then((result) => {
           prewarmEntryFlightEncodings(result.entry)
           return result
@@ -4680,12 +4699,11 @@ function prewarmPublicPages() {
         })
       }
     }
-    await Promise.all(Array.from({ length: 4 }, worker))
-    console.log(`${new Date().toISOString()} prewarm public done ${keys.length} keys ${Date.now() - prewarmStartedAt}ms`)
+    await Promise.all(Array.from({ length: 6 }, worker))
+    console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms`)
   })().finally(() => { publicPrewarmPromise = null })
   return publicPrewarmPromise
 }
-
 // 登录后核心工作页与高频应用页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
 // 必须回源 Next SSR，本机实测单页 0.3~1.8 秒；它们的 SSR 结果只依赖 URL/匿名偏好，和公开页一样可共享。
 // 名单覆盖清单内全部顶层静态页与高频二级应用页；每 4 分钟并发预热默认中文桶，核心页另补其余 6 个语言/币种桶，
