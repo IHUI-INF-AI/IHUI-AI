@@ -128,13 +128,16 @@
     if (!snap || typeof snap !== 'object') return;
     snapshot = snap;
     var phase = derivePhase(snap);
+    var computer = snap.computer || {};
     currentPhase = phase;
     hud.dataset.phase = phase;
+    hud.dataset.outcome = phase === 'working' && typeof computer.lastOutcome === 'string'
+      ? computer.lastOutcome
+      : '';
     var text = copyFor(snap, phase);
     stateLabel.textContent = text.label;
     stateSub.textContent = text.sub;
 
-    var computer = snap.computer || {};
     if (computer.enabled && MODE_LABELS[computer.mode]) {
       modeChip.hidden = false;
       modeChip.textContent = MODE_LABELS[computer.mode];
@@ -153,15 +156,21 @@
     return false;
   }
 
+  function isSettledOutcome(snap) {
+    if (!snap || !snap.computer) return false;
+    var outcome = snap.computer.lastOutcome;
+    return outcome === 'failed' || outcome === 'declined' || outcome === 'blocked';
+  }
+
   function animateLevel() {
     var target = 0;
     if (snapshot) {
       var voice = snapshot.voiceState || 'idle';
       var volume = typeof snapshot.volume === 'number' ? snapshot.volume : 0;
       if (currentPhase === 'listening' || currentPhase === 'speaking') target = Math.max(0.08, volume);
-      else if (currentPhase === 'working' || currentPhase === 'thinking') target = 0.34 + 0.18 * Math.sin(rafTick * 0.08);
+      else if (currentPhase === 'thinking' || (currentPhase === 'working' && !isSettledOutcome(snapshot))) target = 0.34 + 0.18 * Math.sin(rafTick * 0.08);
       else if (currentPhase === 'connecting' || currentPhase === 'awaiting') target = 0.26;
-      else if (currentPhase === 'stopped' || currentPhase === 'takeover' || currentPhase === 'error') target = 0.16;
+      else if (currentPhase === 'stopped' || currentPhase === 'takeover' || currentPhase === 'error' || isSettledOutcome(snapshot)) target = 0.16;
     }
     smoothLevel += (target - smoothLevel) * 0.22;
     if (smoothLevel < 0.001) smoothLevel = 0;
@@ -170,7 +179,7 @@
   function renderWave() {
     rafTick += 1;
     animateLevel();
-    var animateTravel = currentPhase === 'working' || currentPhase === 'thinking' || currentPhase === 'connecting';
+    var animateTravel = (currentPhase === 'working' && !isSettledOutcome(snapshot)) || currentPhase === 'thinking' || currentPhase === 'connecting';
     for (var i = 0; i < bars.length; i += 1) {
       var weight = BAR_WEIGHTS[i];
       var travel = animateTravel ? 0.55 + 0.45 * Math.abs(Math.sin(rafTick * 0.09 + i * 0.72)) : 1;

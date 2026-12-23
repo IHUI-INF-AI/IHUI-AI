@@ -534,6 +534,9 @@ pub(crate) fn ensure_started(app: &AppHandle) {
                 std::thread::sleep(Duration::from_secs(20));
             }
         }
+        // 启动后立刻走一次顶层授权回访：若桌面端关闭期间统一认证主票仍有效，
+        // 第一时间换新业务票并把主会话活动续上，不等第一个 24 分钟周期。
+        tick(&app, true);
         let mut last_tick = Instant::now();
         let mut ticks_since_sso_bounce = 0u32;
         loop {

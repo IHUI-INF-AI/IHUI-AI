@@ -67,6 +67,21 @@
       --accent-soft: rgba(109, 168, 255, 0.22);
       --accent-strong: #dceaff;
     }
+    .hud[data-phase="working"][data-outcome="failed"] {
+      --accent: #ff7373;
+      --accent-soft: rgba(255, 115, 115, 0.2);
+      --accent-strong: #ffe1e1;
+    }
+    .hud[data-phase="working"][data-outcome="declined"] {
+      --accent: #ffc857;
+      --accent-soft: rgba(255, 200, 87, 0.22);
+      --accent-strong: #fff1cc;
+    }
+    .hud[data-phase="working"][data-outcome="blocked"] {
+      --accent: #9aa4b2;
+      --accent-soft: rgba(154, 164, 178, 0.16);
+      --accent-strong: #e4e8ee;
+    }
     .hud[data-phase="awaiting"] {
       --accent: #ffc857;
       --accent-soft: rgba(255, 200, 87, 0.22);
