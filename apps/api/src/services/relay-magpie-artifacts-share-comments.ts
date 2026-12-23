@@ -10,6 +10,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { artifactFolder } from './relay-magpie-artifacts.js'
+import { emitShareComments } from './relay-magpie-artifacts-events.js'
 import { acquireFileLock } from './relay-magpie-file-lock.js'
 import { ArtifactRuntimeError } from './relay-magpie-artifacts-runtime.js'
 import type { ArtifactShareRecord } from './relay-magpie-artifacts-share.js'
@@ -361,6 +362,7 @@ export async function handleShareComments(
       const said = parent
         ? { id: parent, reply: commentOf(row, viewer) }
         : { thread: threadOf(row, viewer) }
+      emitShareComments(share.id, said)
       return { ...said, id: row.id, threadId: parent || row.id }
     }
     if (op === 'resolve' || op === 'delete') {
@@ -376,11 +378,13 @@ export async function handleShareComments(
         row.resolved = Boolean(body.resolved)
         state.seq += 1
         await save()
+        emitShareComments(share.id, { id: tid, resolved: row.resolved })
         return { resolved: row.resolved }
       }
       state.rows = state.rows.filter((entry) => entry.id !== tid && entry.parent !== tid)
       state.seq += 1
       await save()
+      emitShareComments(share.id, { gone: tid })
       return { deleted: true }
     }
     if (op === 'purge') {
@@ -396,6 +400,7 @@ export async function handleShareComments(
       const deleted = had - state.rows.length
       if (deleted) state.seq += 1
       await save()
+      if (deleted) emitShareComments(share.id, { purged: who })
       return { deleted }
     }
     fail(400, 'invalid_argument', 'unknown comments op')

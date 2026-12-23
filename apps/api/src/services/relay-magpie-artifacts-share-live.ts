@@ -694,7 +694,7 @@ export async function serveShareEvents(
       }
     }
     const unsubscribe = subscribeArtifactEvents(`share:${shareId}`, (event) => {
-      if (event.version !== undefined) return
+      if (event.version !== undefined || event.shareComments) return
       if (event.deleted) {
         send({})
         closed = true
@@ -766,6 +766,99 @@ export async function serveShareEvents(
 }
 
 /** 分享页房间 WebSocket：访客接入同一 ArtifactRoomHub 并标记 guest。 */
+/** 分享链接评论事件流（SSE）：只认评论令牌，推送评论增量与开关变化。 */
+export async function serveShareCommentEvents(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  try {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const query = request.query as { t?: string }
+    const visitorId = await verifyShareCommentToken(shareId, strField(query.t))
+    if (!visitorId) {
+      throw new ArtifactRuntimeError('expired', 'the session ended; open the page again', 401)
+    }
+    const share = await resolveSharedArtifact(shareId)
+    if (!share) throw new ArtifactRuntimeError('revoked', 'this shared artifact is gone', 404)
+    assertLiveShareAccess(share, request, visitorId)
+    if (!shareCommentsOn(share)) {
+      throw new ArtifactRuntimeError('comments_off', "this page doesn't take comments", 403)
+    }
+    reply.hijack()
+    const raw = reply.raw
+    raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'X-Content-Type-Options': 'nosniff',
+    })
+    raw.write(': connected\n\n')
+    let closed = false
+    let unsubscribeShare = () => {}
+    let unsubscribeLife = () => {}
+    const send = (event: unknown) => {
+      if (closed) return
+      try {
+        raw.write(`data: ${JSON.stringify(event)}\n\n`)
+      } catch {
+        end()
+      }
+    }
+    const cleanup = () => {
+      if (closed) return
+      closed = true
+      clearInterval(beat)
+      unsubscribeShare()
+      unsubscribeLife()
+      try {
+        raw.end()
+      } catch {
+        // 已断开
+      }
+    }
+    const end = () => cleanup()
+    unsubscribeShare = subscribeArtifactEvents(`share:${shareId}`, (event) => {
+      if (closed || !event.shareComments) return
+      send({ t: 'comments', ...event.shareComments })
+    })
+    unsubscribeLife = subscribeArtifactEvents(share.artifactId, (event) => {
+      if (closed) return
+      if (event.deleted || event.shareStopped) {
+        cleanup()
+        return
+      }
+      if (!event.shareAccessChanged) return
+      void resolveSharedArtifact(shareId)
+        .then((cur) => {
+          if (closed) return
+          if (!cur || !visitorMayAccess(cur, request, visitorId)) {
+            cleanup()
+            return
+          }
+          if (!shareCommentsOn(cur)) {
+            send({ t: 'comments', on: false })
+            cleanup()
+          }
+        })
+        .catch(() => cleanup())
+    })
+    const beat = setInterval(() => {
+      if (closed) return
+      try {
+        raw.write(': ping\n\n')
+      } catch {
+        cleanup()
+      }
+    }, 15000)
+    request.raw.on('close', cleanup)
+    reply.raw.on('close', cleanup)
+    raw.on('error', cleanup)
+  } catch (e) {
+    apiError(reply, e)
+  }
+}
+
 export async function attachSharedRoomSocket(
   socket: ArtifactRoomSocket,
   request: FastifyRequest,

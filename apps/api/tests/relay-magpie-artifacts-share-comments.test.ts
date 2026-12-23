@@ -378,4 +378,83 @@ describe('shared link comments (batch 429)', () => {
       await server.close()
     }
   })
+
+  it('streams comment changes over SSE and ends when comments are turned off', async () => {
+    const server = await newServer()
+    const abort = new AbortController()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        { html: '<!doctype html><title>Live comments</title><p>live</p>' },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      await callArtifactsMcpTool(
+        'share_artifact',
+        {
+          id: pub.meta.id,
+          action: 'set_access',
+          comments: true,
+          default_role: 'comment',
+        },
+        caller,
+      )
+      const page = await pageConfig(server, shareId)
+      const token = page.cfg.commentToken!
+      const base = process.env.RELAY_MAGPIE_PUBLIC_URL!
+      const res = await fetch(
+        `${base}/api/shares/${shareId}/rt/comments/events?t=${encodeURIComponent(token)}`,
+        { signal: abort.signal },
+      )
+      expect(res.status).toBe(200)
+      const reader = res.body!.getReader()
+      const decoder = new TextDecoder()
+      let acc = ''
+      const waitFor = async (marker: string) => {
+        const deadline = Date.now() + 3000
+        while (!acc.includes(marker)) {
+          const left = deadline - Date.now()
+          if (left <= 0) throw new Error(`comments SSE timeout waiting ${marker}: ${acc}`)
+          const timeout = new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error(`comments SSE timeout: ${acc}`)), left),
+          )
+          const chunk = await Promise.race([reader.read(), timeout])
+          if (chunk.done) throw new Error(`comments SSE ended early: ${acc}`)
+          acc += decoder.decode(chunk.value, { stream: true })
+        }
+      }
+      await waitFor(': connected')
+
+      const created = await commentCall(server, shareId, {
+        t: token,
+        op: 'create',
+        text: 'live comment text',
+      })
+      expect(created.statusCode).toBe(200)
+      const made = JSON.parse(created.body) as { id: string }
+      await waitFor('"t":"comments"')
+      expect(acc).toContain('live comment text')
+
+      const resolved = await commentCall(server, shareId, {
+        t: token,
+        op: 'resolve',
+        thread: made.id,
+        resolved: true,
+      })
+      expect(resolved.statusCode).toBe(200)
+      await waitFor('"resolved":true')
+
+      const off = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'set_access', comments: false },
+        caller,
+      )
+      expect((off.structuredContent as { comments: boolean }).comments).toBe(false)
+      await waitFor('"on":false')
+    } finally {
+      abort.abort()
+      await server.close()
+    }
+  })
 })
