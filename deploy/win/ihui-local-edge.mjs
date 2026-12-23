@@ -6211,7 +6211,44 @@ const PUBLIC_API_PREWARM_URLS = [
   '/api/feature-center/stats',
   '/api/feature-center/documents',
 ]
+// 上游明确 no-store 的公开只读接口不能替它缓存，但冷连接/查询计划首次要 1.3 秒；
+// 后台定时轻量访问只用来保活数据库连接和查询缓存，响应仍然每次实时回源、绝不落边缘缓存。
+const PUBLIC_WARM_ONLY_PATHS = [
+  '/api/relay/channels/public',
+  '/api/free-tokens/offers',
+  '/api/ai-world/categories',
+  '/api/ai-world/newss',
+]
+let lastPublicWarmOnlyAt = 0
+let publicWarmOnlyInflight = false
+function warmUncachedPublicApis() {
+  const now = Date.now()
+  if (publicWarmOnlyInflight || now - lastPublicWarmOnlyAt < 10000) return
+  lastPublicWarmOnlyAt = now
+  publicWarmOnlyInflight = true
+  const headers = {
+    host: HOST,
+    accept: 'application/json',
+    'accept-encoding': 'identity',
+    'accept-language': 'zh-CN,zh;q=0.9',
+    'user-agent': 'ihui-edge-warm-only/1',
+    'x-forwarded-host': HOST,
+    'x-forwarded-proto': 'https',
+    'x-real-ip': '127.0.0.1',
+    'x-forwarded-for': '127.0.0.1',
+  }
+  Promise.all(PUBLIC_WARM_ONLY_PATHS.map((url) => new Promise((resolve) => {
+    const req = http.request(
+      { host: UPSTREAM_HOST, port: upstreamPortFor(url), method: 'GET', path: url, headers, timeout: 8000 },
+      (res) => { res.resume(); res.on('end', resolve); res.on('error', resolve) },
+    )
+    req.on('timeout', () => { req.destroy(); resolve() })
+    req.on('error', resolve)
+    req.end()
+  }))).finally(() => { publicWarmOnlyInflight = false })
+}
 function prewarmPublicApis() {
+  warmUncachedPublicApis()
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
   if (apiPrewarmPromise) return apiPrewarmPromise
   const now = Date.now()

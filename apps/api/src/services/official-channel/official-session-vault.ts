@@ -62,6 +62,10 @@ export interface OfficialSessionPayload {
   accountKey: string
   capturedAt: string
   expiresAt: string | null
+  /** 服务端刷新换票成功的时间；用于阻止旧页面 Cookie 回写覆盖新票据 */
+  lastRefreshedAt?: string | null
+  /** 已被续期轮换掉的旧刷新票据摘要，防止旧页面在同步失败后把旧票覆盖回号池 */
+  supersededRefreshTokenHashes?: string[]
   cookies: OfficialSessionCookie[]
   storages: OfficialOriginStorage[]
 }
@@ -163,6 +167,37 @@ function isExpired(expiresAt: string | null): boolean {
   if (!expiresAt) return false
   const time = Date.parse(expiresAt)
   return Number.isFinite(time) && time <= Date.now()
+}
+
+export function hashOfficialToken(value: string): string {
+  return createHash('sha256').update(value).digest('hex').slice(0, 32)
+}
+
+/**
+ * 服务端刷新换票后，如果浏览器同步失败，页面里仍是旧刷新票据。
+ * 此时自动入池若拿旧页面覆盖号池，会把刚续期的新票据弄丢；用旧票摘要与页面加载时间共同判定陈旧写入。
+ */
+export function shouldRejectStaleBrowserSave(input: {
+  pageTimeOriginMs: number
+  refreshedAt?: string | null
+  incomingRefreshToken: string
+  vaultRefreshToken: string
+  supersededRefreshTokenHashes?: string[]
+}): boolean {
+  if (
+    input.incomingRefreshToken &&
+    input.supersededRefreshTokenHashes?.includes(hashOfficialToken(input.incomingRefreshToken))
+  ) {
+    return true
+  }
+  const refreshedMs = input.refreshedAt ? Date.parse(input.refreshedAt) : NaN
+  if (!Number.isFinite(refreshedMs)) return false
+  if (!input.incomingRefreshToken || !input.vaultRefreshToken) return false
+  if (input.incomingRefreshToken === input.vaultRefreshToken) return false
+  if (!Number.isFinite(input.pageTimeOriginMs) || input.pageTimeOriginMs <= 0) {
+    return Date.now() - refreshedMs < 15 * 60_000
+  }
+  return input.pageTimeOriginMs < refreshedMs
 }
 
 async function readVaultFile(filePath: string): Promise<VaultFile> {
@@ -290,9 +325,14 @@ export async function saveOfficialSessionFromTarget(
     const nowIso = new Date().toISOString()
     const filePath = join(vaultDir(), `${channel}-${hashKey(accountKey)}.json`)
     let capturedAt = nowIso
+    let preservedRefreshedAt: string | null = null
+    let preservedSupersededHashes: string[] = []
     try {
       const previousFile = await readVaultFile(filePath)
       const previous = decryptJSON(previousFile.payload) as Partial<OfficialSessionPayload>
+      preservedSupersededHashes = (previous.supersededRefreshTokenHashes ?? [])
+        .filter((item): item is string => typeof item === 'string' && item.length > 0)
+        .slice(-8)
       const previousCookies = (previous.cookies ?? [])
         .map((cookie) => `${cookie.domain}|${cookie.path}|${cookie.name}|${cookie.value}`)
         .sort()
@@ -304,6 +344,17 @@ export async function saveOfficialSessionFromTarget(
       // 反复巡检到同一份登录态时不改写首次登录时间,保证多账号号池仍按真实登录先后排序
       if (sameCookies && sameStorage && typeof previous.capturedAt === 'string') {
         capturedAt = previous.capturedAt
+      }
+      // 只要刷新票据仍是同一枚，就保留刷新时间，供后续判断旧页面是否会覆盖新票据
+      const tokenName = channel === 'medical' ? 'service-mall-refreshtoken' : ''
+      const previousToken = tokenName
+        ? ((previous.cookies ?? []).find((cookie) => cookie.name === tokenName)?.value ?? '')
+        : ''
+      const currentToken = tokenName
+        ? (cookies.find((cookie) => cookie.name === tokenName)?.value ?? '')
+        : ''
+      if (previousToken && currentToken && previousToken === currentToken) {
+        preservedRefreshedAt = previous.lastRefreshedAt ?? null
       }
     } catch {
       // 首次保存或旧文件损坏时按本次时间记录
@@ -324,6 +375,8 @@ export async function saveOfficialSessionFromTarget(
       accountKey,
       capturedAt,
       expiresAt,
+      lastRefreshedAt: preservedRefreshedAt,
+      supersededRefreshTokenHashes: preservedSupersededHashes,
       cookies,
       storages,
     }
