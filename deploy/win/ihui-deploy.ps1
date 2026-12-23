@@ -5691,6 +5691,10 @@ Ok "根护栏通过(闸面=HEAD=$((& git -C $Root rev-parse --short HEAD 2>$null
 # web/api 未知、缓存预热全失败。部署进程以 SYSTEM 身份运行,每轮在健康门禁前检查并
 # 拉起停止的本机加速器,避免"部署显示成功但本机入口 443 已死"静默故障。
 $leSvcName = 'IHUI-LOCAL-EDGE'
+# 2026-12-24：443 由常驻四层转发器 IHUI-EDGE-FRONT 持有（不随边缘代码重启）；本机加速器迁到内部端口
+# 1443 当主源，公网边缘 IHUI-PUBLIC-EDGE(192.168.1.37:8443) 当备源，边缘重启期间转发器自动切活源。
+$leSvcPort = 1443
+$edgeFrontSvcName = 'IHUI-EDGE-FRONT'
 # 2026-12-21 根治级联停摆:该服务曾依赖 IHUI-WEB-ROUTER,router 重启/停止时 Windows 会连带把
 # 443 入口一起停掉 ⇒ 健康门禁/缓存预热全部 unknown。通过 SCM API 解除依赖(改写注册表 SCM 内存
 # 不刷新),随后重启一次服务让新配置生效,后续停 router 不再误伤 443。
@@ -5737,6 +5741,27 @@ public static class IhuiSvcCfg {
         Log "本机加速器解除对 IHUI-WEB-ROUTER 的级联依赖(scmApi=$leDepCleared)⇒ 重启一次使配置生效"
     }
 } catch { Log "WARN 读取本机加速器服务依赖失败:$($_.Exception.Message)" }
+# 2026-12-24：入口转发器 IHUI-EDGE-FRONT 是 443 的唯一持有者，停了就立刻拉起（只拉起服务，不改配置）。
+$efSvc = Get-Service -Name $edgeFrontSvcName -ErrorAction SilentlyContinue
+if ($efSvc -and $efSvc.Status -ne 'Running') {
+    Log "入口转发器 $edgeFrontSvcName 当前状态=$($efSvc.Status) ⇒ 部署进程自愈拉起"
+    for ($efTry = 1; $efTry -le 2; $efTry++) {
+        try {
+            Start-Service -Name $edgeFrontSvcName -ErrorAction Stop
+            $efDeadline = (Get-Date).AddSeconds(10)
+            $efOk = $false
+            while ((Get-Date) -lt $efDeadline) {
+                Start-Sleep -Milliseconds 400
+                $efNow = Get-Service -Name $edgeFrontSvcName -ErrorAction SilentlyContinue
+                $efListen = Get-NetTCPConnection -LocalPort 443 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($efNow -and $efNow.Status -eq 'Running' -and $efListen) { $efOk = $true; break }
+            }
+            if ($efOk) { Ok "入口转发器 $edgeFrontSvcName 已就绪(Running 且 443 已监听)"; break }
+            Log "WARN 入口转发器自愈第 $efTry 次未就绪"
+        } catch { Log "WARN 入口转发器自愈第 $efTry 次异常:$($_.Exception.Message)" }
+        Start-Sleep -Seconds 1
+    }
+}
 $leSvc = Get-Service -Name $leSvcName -ErrorAction SilentlyContinue
 if ($leSvc -and ($leSvc.Status -ne 'Running' -or $leDepCleared)) {
     Log "本机加速器 $leSvcName 当前状态=$($leSvc.Status) 依赖已解除=$leDepCleared ⇒ 部署进程自愈拉起"
@@ -5763,13 +5788,13 @@ if ($leSvc -and ($leSvc.Status -ne 'Running' -or $leDepCleared)) {
                 Start-Sleep -Milliseconds 400
                 $leNow = (Get-Service -Name $leSvcName -ErrorAction SilentlyContinue).Status
                 if ($leNow -ne 'Running') { break }
-                $leListen = Get-NetTCPConnection -LocalPort 443 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+                $leListen = Get-NetTCPConnection -LocalPort $leSvcPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
                 if ($leListen) { break }
             }
             $leNow = (Get-Service -Name $leSvcName -ErrorAction SilentlyContinue).Status
-            $leListen = Get-NetTCPConnection -LocalPort 443 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+            $leListen = Get-NetTCPConnection -LocalPort $leSvcPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($leNow -eq 'Running' -and $leListen) {
-                Ok "本机加速器 $leSvcName 已自愈(Running 且 443 已监听)"
+                Ok "本机加速器 $leSvcName 已自愈(Running 且 $leSvcPort 已监听)"
                 break
             }
             Log "WARN 本机加速器自愈第 $leTry 次未就绪 status=$leNow listen=$([bool]$leListen)"
@@ -6601,15 +6626,32 @@ if (-not $dryrun) {
                 $lePostOk = $false
                 while ((Get-Date) -lt $lePostDeadline) {
                     $lePostNow = Get-Service -Name 'IHUI-LOCAL-EDGE' -ErrorAction SilentlyContinue
-                    $lePostListen = @(Get-NetTCPConnection -State Listen -LocalPort 443 -ErrorAction SilentlyContinue)
+                    $lePostListen = @(Get-NetTCPConnection -State Listen -LocalPort $leSvcPort -ErrorAction SilentlyContinue)
                     if ($lePostNow -and $lePostNow.Status -eq 'Running' -and $lePostListen.Count -gt 0) { $lePostOk = $true; break }
                     Start-Sleep -Milliseconds 500
                 }
-                if ($lePostOk) { Ok "本机加速器 IHUI-LOCAL-EDGE 已恢复(Running 且 443 已监听)"; break }
+                if ($lePostOk) { Ok "本机加速器 IHUI-LOCAL-EDGE 已恢复(Running 且 $leSvcPort 已监听)"; break }
                 Log "WARN  本机加速器恢复后未就绪(第 $lePostTry/2 次)"
             } catch { Log "WARN  本机加速器恢复异常(第 $lePostTry/2 次):$($_.Exception.Message)" }
             Start-Sleep -Milliseconds 800
         }
+    }
+    # 2026-12-24：443 常驻转发器 IHUI-EDGE-FRONT 兜底复核（它停了 443 直接失联）
+    $efAfter = Get-Service -Name 'IHUI-EDGE-FRONT' -ErrorAction SilentlyContinue
+    if ($efAfter -and $efAfter.Status -ne 'Running') {
+        Log "入口层刷新后 IHUI-EDGE-FRONT=$($efAfter.Status) ⇒ 重新拉起(443 常驻转发器)"
+        try {
+            Start-Service -Name 'IHUI-EDGE-FRONT' -ErrorAction Stop
+            $efPostDeadline = (Get-Date).AddSeconds(10)
+            $efPostOk = $false
+            while ((Get-Date) -lt $efPostDeadline) {
+                $efPostNow = Get-Service -Name 'IHUI-EDGE-FRONT' -ErrorAction SilentlyContinue
+                $efPostListen = @(Get-NetTCPConnection -State Listen -LocalPort 443 -ErrorAction SilentlyContinue)
+                if ($efPostNow -and $efPostNow.Status -eq 'Running' -and $efPostListen.Count -gt 0) { $efPostOk = $true; break }
+                Start-Sleep -Milliseconds 500
+            }
+            if ($efPostOk) { Ok "入口转发器 IHUI-EDGE-FRONT 已就绪(Running 且 443 已监听)" } else { Log "WARN  入口转发器启动后未就绪" }
+        } catch { Log "WARN  入口转发器拉起异常:$($_.Exception.Message)" }
     }
 }
 
