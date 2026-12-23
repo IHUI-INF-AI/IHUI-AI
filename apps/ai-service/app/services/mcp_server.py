@@ -8794,10 +8794,119 @@ async def _tool_desktop_observe(arguments: dict[str, Any]) -> dict[str, Any]:
     return shot
 
 
+_DESKTOP_PLAN_MAX_STEPS = 8
+_DESKTOP_PLAN_MAX_STEP_DELAY_MS = 3000
+_DESKTOP_PLAN_MAX_TOTAL_DELAY_MS = 10000
+
+
+def _validate_desktop_plan(raw_steps: Any) -> tuple[list[dict[str, Any]], str]:
+    """校验一小串桌面步骤:全有或全无,任何一步不合法整单拒绝,不执行半截。"""
+    if not isinstance(raw_steps, list) or not raw_steps:
+        return [], "steps 必须是非空数组"
+    if len(raw_steps) > _DESKTOP_PLAN_MAX_STEPS:
+        return [], f"steps 最多 {_DESKTOP_PLAN_MAX_STEPS} 步"
+    normalized: list[dict[str, Any]] = []
+    total_delay = 0
+    for index, raw in enumerate(raw_steps, 1):
+        if not isinstance(raw, dict):
+            return [], f"第 {index} 步必须是对象"
+        step = dict(raw)
+        if "steps" in step:
+            return [], f"第 {index} 步不支持嵌套 steps"
+        action = str(step.pop("action", "") or "").strip()
+        if action not in _DESKTOP_ACT_ALLOWED_ACTIONS:
+            return [], f"第 {index} 步动作不支持: {action or '(空)'}"
+        raw_delay = step.pop("delayMs", 0)
+        if raw_delay is None:
+            raw_delay = 0
+        if isinstance(raw_delay, bool) or not isinstance(raw_delay, (int, float)) or int(raw_delay) != raw_delay:
+            return [], f"第 {index} 步 delayMs 必须是整数毫秒"
+        delay = int(raw_delay)
+        if delay < 0 or delay > _DESKTOP_PLAN_MAX_STEP_DELAY_MS:
+            return [], f"第 {index} 步 delayMs 必须在 0-{_DESKTOP_PLAN_MAX_STEP_DELAY_MS} 之间"
+        total_delay += delay
+        if total_delay > _DESKTOP_PLAN_MAX_TOTAL_DELAY_MS:
+            return [], f"整串步骤的 delayMs 合计不能超过 {_DESKTOP_PLAN_MAX_TOTAL_DELAY_MS}"
+        normalized.append({"action": action, "args": step, "delayMs": delay})
+    return normalized, ""
+
+
+async def _tool_desktop_run_steps(raw_steps: Any) -> dict[str, Any]:
+    """Freefall 式一小串步骤:逐条复用 desktop_act 转发,每步重新过安全门,失败即停。"""
+    plan, error = _validate_desktop_plan(raw_steps)
+    if error:
+        return {
+            "tool": "desktop_act",
+            "ok": False,
+            "mode": "steps",
+            "error": error,
+            "errorCode": "PARAM_INVALID",
+            "totalSteps": len(raw_steps) if isinstance(raw_steps, list) else 0,
+            "completedSteps": 0,
+            "partial": False,
+            "steps": [],
+        }
+    executed: list[dict[str, Any]] = []
+    for index, item in enumerate(plan):
+        action = item["action"]
+        result = await _tool_desktop_act({"action": action, **item["args"]})
+        ok = bool(result.get("ok"))
+        entry: dict[str, Any] = {"index": index + 1, "action": action, "ok": ok}
+        if ok:
+            if "result" in result:
+                entry["result"] = result.get("result")
+            executed.append(entry)
+            if index < len(plan) - 1 and item["delayMs"] > 0:
+                await asyncio.sleep(item["delayMs"] / 1000.0)
+            continue
+        entry["error"] = result.get("error") or f"第 {index + 1} 步执行失败"
+        entry["errorCode"] = result.get("errorCode") or "EXECUTION_FAILED"
+        executed.append(entry)
+        return {
+            "tool": "desktop_act",
+            "ok": False,
+            "mode": "steps",
+            "totalSteps": len(plan),
+            "completedSteps": index,
+            "partial": index > 0,
+            "failedStep": index + 1,
+            "failedAction": action,
+            "error": entry["error"],
+            "errorCode": entry["errorCode"],
+            "steps": executed,
+        }
+    return {
+        "tool": "desktop_act",
+        "ok": True,
+        "mode": "steps",
+        "totalSteps": len(plan),
+        "completedSteps": len(plan),
+        "partial": False,
+        "steps": executed,
+    }
+
+
 async def _tool_desktop_act(arguments: dict[str, Any]) -> dict[str, Any]:
-    """按白名单转发一条桌面动作;未知动作直接拒绝,不转发给端侧。"""
+    """按白名单转发一条桌面动作或一小串步骤;未知动作直接拒绝,不转发给端侧。"""
     args = dict(arguments or {})
-    action = str(args.pop("action", "") or "").strip()
+    has_steps = "steps" in args
+    action = str(args.get("action", "") or "").strip()
+    if has_steps:
+        if action:
+            return {
+                "tool": "desktop_act",
+                "ok": False,
+                "error": "action 与 steps 只能给一个:单步传 action,多步计划传 steps",
+                "errorCode": "PARAM_INVALID",
+            }
+        return await _tool_desktop_run_steps(args.get("steps"))
+    if not action:
+        return {
+            "tool": "desktop_act",
+            "ok": False,
+            "error": "缺少 action 或 steps",
+            "errorCode": "PARAM_INVALID",
+        }
     if action not in _DESKTOP_ACT_ALLOWED_ACTIONS:
         return {
             "tool": "desktop_act",
@@ -8806,12 +8915,11 @@ async def _tool_desktop_act(arguments: dict[str, Any]) -> dict[str, Any]:
             "error": f"不支持的桌面动作: {action or '(空)'}",
             "errorCode": "UNSUPPORTED_ACTION",
         }
-    result = await _tool_agent_control("computer", action, args)
+    step_args = {k: v for k, v in args.items() if k != "action"}
+    result = await _tool_agent_control("computer", action, step_args)
     result["tool"] = "desktop_act"
     result["requestedAction"] = action
     return result
-
-
 def _make_desktop_session_handler(action: str) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
     async def handler(arguments: dict[str, Any]) -> dict[str, Any]:
         result = await _tool_agent_control("computer", action, dict(arguments or {}))
@@ -18213,19 +18321,52 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="desktop_act",
-        description="在电脑上执行一步操作(点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。何时用:操作桌面应用;不要用:操作网页页面(用 browser_* 动作)",
+        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
         input_schema={
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string",
-                    "description": "桌面动作:screenshot_screen 截屏、mouse_move 移动、mouse_click 点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制",
+                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动、mouse_click 点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
                     "enum": [
                         "screenshot_screen", "mouse_move", "mouse_click", "keyboard_type",
                         "mouse_scroll", "keyboard_press", "keyboard_hotkey", "active_window",
                         "clipboard_get", "clipboard_set", "overlay_annotate",
                         "session_status", "session_resume", "session_stop",
                     ],
+                },
+                "steps": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "description": "最多 8 步的桌面小计划:每步是带 action 的对象,可带该动作参数与 delayMs(该步成功后等待 0-3000ms 再走下一步,整单等待合计最多 10000ms);任一步失败立即停,不补跑后续步骤",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "action": {
+                                "type": "string",
+                                "description": "这一步的桌面动作",
+                                "enum": [
+                                    "screenshot_screen", "mouse_move", "mouse_click", "keyboard_type",
+                                    "mouse_scroll", "keyboard_press", "keyboard_hotkey", "active_window",
+                                    "clipboard_get", "clipboard_set", "overlay_annotate",
+                                    "session_status", "session_resume", "session_stop",
+                                ],
+                            },
+                            "delayMs": {"type": "integer", "minimum": 0, "maximum": 3000, "description": "这一步成功后的等待毫秒,最后一步忽略"},
+                            "displayIndex": {"type": "integer", "description": "显示器序号,配合 x/y 使用局部坐标"},
+                            "x": {"type": "number", "description": "屏幕横坐标(物理像素)"},
+                            "y": {"type": "number", "description": "屏幕纵坐标(物理像素)"},
+                            "text": {"type": "string", "description": "输入文字"},
+                            "button": {"type": "string", "description": "鼠标按键:left/right/middle"},
+                            "deltaX": {"type": "number", "description": "横向滚动格数"},
+                            "deltaY": {"type": "number", "description": "纵向滚动格数"},
+                            "key": {"type": "string", "description": "按键名,如 Enter、Esc、Tab"},
+                            "keys": {"type": "array", "items": {"type": "string"}, "description": "组合键列表,如 Ctrl+C"},
+                            "content": {"type": "string", "description": "剪贴板写入内容或标注文字等"},
+                        },
+                        "required": ["action"],
+                    },
                 },
                 "displayIndex": {
                     "type": "integer",
@@ -18241,7 +18382,7 @@ _TOOLS: list[MCPTool] = [
                 "keys": {"type": "array", "items": {"type": "string"}, "description": "组合键列表,如 Ctrl+C"},
                 "content": {"type": "string", "description": "剪贴板写入内容"},
             },
-            "required": ["action"],
+            "anyOf": [{"required": ["action"]}, {"required": ["steps"]}],
         },
     ),
     MCPTool(

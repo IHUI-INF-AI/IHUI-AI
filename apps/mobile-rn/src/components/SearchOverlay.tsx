@@ -34,7 +34,8 @@ import { useI18n, getValueByPath, messages } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useSearchHistory } from '../hooks/use-search-history'
-import { badgeBox, Button, cardSurface, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, Button, cardSurface, Tappable } from '@ihui/ui-native'
+import BlockLoading from './common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 /** 联想段条数上限(对齐 web slice(0, 8)) */
@@ -269,12 +270,7 @@ export const SearchOverlay = memo(function SearchOverlay({
               {value.trim()}
             </Text>
           </View>
-          {loading ? (
-            <View style={styles.stateBox}>
-              <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
-              <Text style={styles.stateText}>{t('common.loading')}</Text>
-            </View>
-          ) : null}
+          {loading ? <BlockLoading text={t('common.loading')} /> : null}
           {!loading && error ? <ErrorToast message={error} /> : null}
           {!loading && !error && results.length === 0 ? (
             <EmptyState
@@ -382,18 +378,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: rnSpacing['xs-loose'],
     paddingBottom: rnSpacing.xs,
-  },
-  stateBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xl'],
-  },
-  stateText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    color: tokens.text.secondary,
   },
   card: {
     // 外层裸 Pressable 只承接点击与无障碍语义,盒子(底色/圆角/内距/按压态)整体落在 face

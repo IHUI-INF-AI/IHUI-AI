@@ -2465,3 +2465,14 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 5 条测试，实时监听 `/api/shares/:shareId/rt/_api/server/events?t=...`，收到初始 `seq` 后调用 `deleteArtifact(id)`，断言流在 3 秒内结束。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **5/5 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：仅原制品删除会收尾，取消分享（unshare）本身仍未主动向已订阅的分享 SSE 推送关闭；邮箱 ACL、`sample`/`reads` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 386 批（2026-12-23）：取消分享时通知并收尾访客 SSE 连接
+
+- **缺口与目标**：第 385 批让分享 SSE 在原制品删除时收尾，但取消分享（unshare/stop）后副本存储与分享记录已删除，已打开的分享 db/server SSE 仍保持连接。本批复用 `relay-magpie-artifacts-events.ts` 的制品事件总线与 `unshareArtifact`，新增 `shareStopped` 事件并在取消分享时广播。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-events.ts`：`ArtifactEvent` 增加可选 `shareStopped`；新增 `emitArtifactShareStopped(id)` 广播 `{shareStopped:true}`。
+  - `apps/api/src/services/relay-magpie-artifacts-share.ts`：`unshareArtifact` 在移除分享副本后调用 `emitArtifactShareStopped(id)`。
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：分享 server SSE 的 `unsubscribeGone` 监听 `deleted || shareStopped` 调用 `cleanup()`；分享 db SSE 的同一回调也接受 `shareStopped` 并执行 `cleanup()`。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 6 条测试，同时打开分享 db SSE 与 server SSE，调用 `share_artifact stop` 后断言两条流都在 3 秒内结束。
+- **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **6/6 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：仅取消分享与原制品删除会收尾 SSE；分享已打开的房间 WebSocket 在取消分享时仍未主动断开；邮箱 ACL、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
