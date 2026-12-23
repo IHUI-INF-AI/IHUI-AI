@@ -83,6 +83,7 @@ export interface ShareAccessPatch {
   access?: string
   defaultRole?: string
   inviteEmail?: string
+  inviteVisitor?: string
   inviteRole?: string
   remove?: string
 }
@@ -377,6 +378,82 @@ export async function getShareAccess(
   return publicAccessState(share)
 }
 
+/** 访客申请访问：按 visitor id 去重；已在 ACL 中直接返回 approved，否则落 pending 等主人审批。 */
+export async function createShareAccessRequest(
+  shareId: string,
+  visitor: string,
+  name: string,
+  note = '',
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ShareAccessRequest> {
+  const vid = visitor.trim()
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(vid)) {
+    throw new ArtifactError('bad_request', 'visitor id is not valid')
+  }
+  const cleanName = name.trim().slice(0, 80)
+  const cleanNote = note.trim().slice(0, 500)
+  if (!cleanName) throw new ArtifactError('bad_request', 'name is required')
+  return withShareLock(env, async () => {
+    const index = await readIndex(env)
+    const artifactId = index.shares[shareId]
+    if (!artifactId) throw new ArtifactError('not_found', 'there is no such shared artifact')
+    const record = await readShareRecord(artifactId, env)
+    if (!record || record.id !== shareId) {
+      throw new ArtifactError('not_found', 'there is no such shared artifact')
+    }
+    const existing = record.requests.find((r) => r.visitor === vid)
+    const aclEntry = record.acl.find((entry) => entry.subject === vid)
+    if (aclEntry) {
+      if (existing) {
+        existing.status = 'approved'
+        await writeShareRecord(artifactId, record, env)
+        return existing
+      }
+      return {
+        id: `acl-${vid.slice(0, 8)}`,
+        visitor: vid,
+        name: cleanName,
+        ...(cleanNote ? { note: cleanNote } : {}),
+        status: 'approved',
+        created: Date.now(),
+      }
+    }
+    const pendingCount = record.requests.filter((r) => r.status === 'pending').length
+    if (!existing && pendingCount >= 100) {
+      throw new ArtifactError(
+        'too_many_requests',
+        'this share has too many pending access requests',
+      )
+    }
+    const now = Date.now()
+    if (existing) {
+      existing.name = cleanName
+      if (cleanNote) existing.note = cleanNote
+      else delete existing.note
+      existing.status = 'pending'
+      await writeShareRecord(artifactId, record, env)
+      return existing
+    }
+    const request: ShareAccessRequest = {
+      id: randomBytes(9).toString('hex'),
+      visitor: vid,
+      name: cleanName,
+      ...(cleanNote ? { note: cleanNote } : {}),
+      status: 'pending',
+      created: now,
+    }
+    record.requests.push(request)
+    await writeShareRecord(artifactId, record, env)
+    return request
+  })
+}
+
+/** ACL 中某个访客（按 visitor id）被授予的角色。 */
+export function shareAclRole(record: ArtifactShareRecord, visitor: string): ShareRole | null {
+  if (!visitor) return null
+  return record.acl.find((entry) => entry.subject === visitor)?.role ?? null
+}
+
 function requireRole(raw: unknown, fallback: ShareRole, field: string): ShareRole {
   if (raw === undefined || raw === null || raw === '') return fallback
   if (!isShareRole(raw)) {
@@ -418,9 +495,28 @@ export async function setShareAccess(
         record.acl.push({ subject: email, role, label: email, created: Date.now() })
       }
     }
-    const remove = typeof patch.remove === 'string' ? patch.remove.trim().toLowerCase() : ''
+    const visitor = typeof patch.inviteVisitor === 'string' ? patch.inviteVisitor.trim() : ''
+    if (visitor) {
+      if (!/^[A-Za-z0-9_-]{16,64}$/.test(visitor)) {
+        throw new ArtifactError('bad_request', 'invite_visitor is not a valid visitor id')
+      }
+      const role = requireRole(patch.inviteRole, 'view', 'invite_role')
+      const existing = record.acl.find((entry) => entry.subject === visitor)
+      if (existing) {
+        existing.role = role
+      } else {
+        record.acl.push({ subject: visitor, role, label: visitor, created: Date.now() })
+      }
+      for (const req of record.requests) {
+        if (req.visitor === visitor) req.status = 'approved'
+      }
+    }
+    const remove = typeof patch.remove === 'string' ? patch.remove.trim() : ''
     if (remove) {
-      record.acl = record.acl.filter((entry) => entry.subject.toLowerCase() !== remove)
+      const lower = remove.toLowerCase()
+      record.acl = record.acl.filter(
+        (entry) => entry.subject !== remove && entry.subject.toLowerCase() !== lower,
+      )
     }
     await writeShareRecord(id, record, env)
     return publicAccessState(record)
