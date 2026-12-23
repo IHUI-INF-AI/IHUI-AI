@@ -41,7 +41,7 @@ function mapLive(live: Live): LiveDetailItem {
     isLive: live.isLive,
     lecturerName: live.lecturerName ?? undefined,
     viewCount: live.viewCount,
-    playUrl: live.playUrl,
+    playUrl: live.playUrl ? (resolveContentCoverUrl(live.playUrl) ?? live.playUrl) : live.playUrl,
     intro: live.intro,
     startTime: live.startTime,
     coverUrl: resolveContentCoverUrl(live.coverImage),
