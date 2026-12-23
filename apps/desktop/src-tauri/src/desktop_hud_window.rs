@@ -16,8 +16,11 @@
 //!     模型自己的协作条截进画面里,造成「AI 看见自己」的递归噪声。
 
 use std::{
-    sync::{LazyLock, Mutex},
-    time::{SystemTime, UNIX_EPOCH},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        LazyLock, Mutex,
+    },
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use serde_json::{json, Value};
@@ -48,6 +51,8 @@ struct HudState {
     caption: String,
     /// 用户点过关闭:本段语音会话不再自动弹出,直到下一次从空闲进入活跃态。
     dismissed: bool,
+    /// 语音已结束、但电脑控制还在活跃窗口内:等活跃窗口结束且仍空闲时由后台定时自动收起 HUD。
+    auto_hide_when_idle: bool,
 }
 
 impl Default for HudState {
@@ -57,11 +62,18 @@ impl Default for HudState {
             volume: 0.0,
             caption: String::new(),
             dismissed: false,
+            auto_hide_when_idle: false,
         }
     }
 }
 
 static HUD_STATE: LazyLock<Mutex<HudState>> = LazyLock::new(|| Mutex::new(HudState::default()));
+static HUD_IDLE_REAPER_STARTED: AtomicBool = AtomicBool::new(false);
+
+/// 语音已结束且之前因电脑仍在操作而保留 HUD,等操作活跃窗口结束且没有急停/接管/等待确认时再自动收起。
+fn should_auto_hide_hud(voice_state: &str, auto_hide_when_idle: bool, busy_or_paused: bool) -> bool {
+    voice_state == "idle" && auto_hide_when_idle && !busy_or_paused
+}
 
 fn now_ms() -> u64 {
     SystemTime::now()
@@ -211,8 +223,46 @@ fn show_existing_hud(app: &AppHandle) {
     }
 }
 
+/// 后台半秒巡检:处理「语音结束了但当时电脑还在操作,后来操作活跃窗口也结束了」的 HUD 收尾。
+/// 只走线程一次、不加独立 Tauri 命令/定时器服务;不满足条件时静默空转。
+fn ensure_hud_idle_reaper(app: &AppHandle) {
+    if HUD_IDLE_REAPER_STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    let spawned = std::thread::Builder::new()
+        .name("ihui-hud-idle-hide".to_string())
+        .spawn(move || loop {
+            std::thread::sleep(Duration::from_millis(500));
+            let pending = match HUD_STATE.lock() {
+                Ok(st) => st.voice_state == "idle" && st.auto_hide_when_idle,
+                Err(_) => false,
+            };
+            if !pending || computer_busy_or_paused() {
+                continue;
+            }
+            let should_hide = match HUD_STATE.lock() {
+                Ok(mut st) => {
+                    let hide = should_auto_hide_hud(&st.voice_state, st.auto_hide_when_idle, false);
+                    if hide {
+                        st.auto_hide_when_idle = false;
+                    }
+                    hide
+                }
+                Err(_) => false,
+            };
+            if should_hide {
+                hide_hud_window(&app);
+            }
+        });
+    if spawned.is_err() {
+        HUD_IDLE_REAPER_STARTED.store(false, Ordering::SeqCst);
+    }
+}
+
 /// 确保 HUD 窗口存在并显示(不抢焦点)。每次语音活跃态进入时调用。
 fn ensure_hud_window(app: &AppHandle) {
+    ensure_hud_idle_reaper(app);
     if app.get_webview_window(HUD_WINDOW_LABEL).is_some() {
         show_existing_hud(app);
         return;
@@ -293,6 +343,7 @@ fn hide_hud_window(app: &AppHandle) {
 fn mark_dismissed() {
     if let Ok(mut st) = HUD_STATE.lock() {
         st.dismissed = true;
+        st.auto_hide_when_idle = false;
     }
 }
 
@@ -323,8 +374,11 @@ pub fn desktop_hud_voice_update(
         st.caption = if normalized == "idle" { String::new() } else { caption };
         if normalized == "idle" {
             st.dismissed = false;
-            (false, !computer_busy_or_paused())
+            let busy = computer_busy_or_paused();
+            st.auto_hide_when_idle = busy;
+            (false, !busy)
         } else {
+            st.auto_hide_when_idle = false;
             (!st.dismissed, false)
         }
     };
@@ -348,7 +402,9 @@ pub fn desktop_hud_voice_close(app: AppHandle) -> Result<Value, String> {
         st.volume = 0.0;
         st.caption.clear();
         st.dismissed = false;
-        !computer_busy_or_paused()
+        let busy = computer_busy_or_paused();
+        st.auto_hide_when_idle = busy;
+        !busy
     };
     if should_hide {
         hide_hud_window(&app);
@@ -374,6 +430,7 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
             let voice_idle = match HUD_STATE.lock() {
                 Ok(mut st) => {
                     st.dismissed = false;
+                    st.auto_hide_when_idle = false;
                     st.voice_state == "idle"
                 }
                 Err(_) => false,
@@ -390,6 +447,7 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
         "show" => {
             if let Ok(mut st) = HUD_STATE.lock() {
                 st.dismissed = false;
+                st.auto_hide_when_idle = false;
             }
             ensure_hud_window(&app);
         }
@@ -488,6 +546,14 @@ mod tests {
         assert_eq!(py, 18);
         assert!((lx - (px as f64 / 1.25)).abs() < 0.001);
         assert!((ly - 14.4).abs() < 0.001);
+    }
+
+    #[test]
+    fn auto_hides_after_voice_ended_and_computer_idle() {
+        assert!(should_auto_hide_hud("idle", true, false));
+        assert!(!should_auto_hide_hud("idle", true, true));
+        assert!(!should_auto_hide_hud("idle", false, false));
+        assert!(!should_auto_hide_hud("listening", true, false));
     }
 
     #[test]
