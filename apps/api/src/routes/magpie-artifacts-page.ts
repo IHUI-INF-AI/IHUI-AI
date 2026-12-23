@@ -190,6 +190,10 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         const hasFiles =
           Object.prototype.hasOwnProperty.call(file.version.capabilities ?? {}, 'files') &&
           typeof file.version.filesDir === 'string'
+        const hasDictation = Object.prototype.hasOwnProperty.call(
+          file.version.capabilities ?? {},
+          'dictation',
+        )
         const mcpManifest = readArtifactMcpManifest(file.version.capabilities)
         const html = artifactShellHtml(
           {
@@ -207,6 +211,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
             ),
             ...(hasFiles ? { files: file.version.filesDir! } : {}),
             ...(mcpManifest ? { mcp: mcpManifest } : {}),
+            ...(hasDictation ? { dictation: true } : {}),
           },
           nonce,
         )
