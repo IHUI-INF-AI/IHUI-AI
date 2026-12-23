@@ -1915,6 +1915,8 @@
     "publishedCount": "Published",
     "pendingCount": "Pending",
     "conversations": "Conversations",
+    "aiConversations": "AI Chats",
+    "aiConversationsEmpty": "No AI chats yet",
     "messages": "Messages",
     "tokens": "Tokens Used",
     "avgRating": "Avg. Rating",

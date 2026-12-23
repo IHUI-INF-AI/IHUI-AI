@@ -6395,7 +6395,11 @@ if ($webBg) {
     $webBgSw = [Diagnostics.Stopwatch]::StartNew()
     $webSwitchSeen = $false
     $lastBgHb = Get-Date
-    while (-not $webBgProc.HasExited -and $webBgSw.Elapsed.TotalSeconds -lt 420) {
+    # 外层等待必须覆盖切流前置闸内部上界(1900s)+目标色启动健康检查与切流收尾:
+    # 旧值 420s 会抢在备色全量预热/预水合(约 15~18 分钟)完成前杀掉编排器,
+    # 导致每轮都在预热中途失败、目标色预热被下一轮构建打断,永远切不了流。
+    $webBgWaitMaxSec = 2400
+    while (-not $webBgProc.HasExited -and $webBgSw.Elapsed.TotalSeconds -lt $webBgWaitMaxSec) {
         Start-Sleep -Milliseconds 250
         if (-not $webSwitchSeen) {
             try {
@@ -6453,7 +6457,7 @@ if ($webBg) {
     }
     if (-not $webBgProc.HasExited) {
         try { $webBgProc.Kill($true) } catch {}
-        Log "WARN  web 蓝绿编排器 420s 未退出,已终止"
+        Log "WARN  web 蓝绿编排器 ${webBgWaitMaxSec}s 未退出,已终止"
     } else {
         $null = $webBgProc.WaitForExit(5000)
     }

@@ -40,6 +40,7 @@ for (const [src, dest] of assets) {
 // Artifacts 离线捆绑库/字体（/a/_libs/*）与 marked 安全补丁随构建复制到 dist。
 const assetDirs = [
   ['src/services/relay-magpie-artifacts-libs', 'dist/services/relay-magpie-artifacts-libs'],
+  ['src/services/relay-magpie-artifacts-types', 'dist/services/relay-magpie-artifacts-types'],
 ]
 
 for (const [src, dest] of assetDirs) {

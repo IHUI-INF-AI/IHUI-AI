@@ -1915,6 +1915,8 @@
     "publishedCount": "公開済み",
     "pendingCount": "審査待ち",
     "conversations": "会話数",
+    "aiConversations": "AI チャット",
+    "aiConversationsEmpty": "AI チャットはありません",
     "messages": "メッセージ数",
     "tokens": "トークン消費",
     "avgRating": "平均評価",

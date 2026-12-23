@@ -1915,6 +1915,8 @@
     "publishedCount": "已发布数",
     "pendingCount": "待审核数",
     "conversations": "对话数",
+    "aiConversations": "AI 对话",
+    "aiConversationsEmpty": "暂无 AI 对话",
     "messages": "消息数",
     "tokens": "词元消耗",
     "avgRating": "平均评分",

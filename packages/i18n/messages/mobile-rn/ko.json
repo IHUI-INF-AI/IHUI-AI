@@ -1915,6 +1915,8 @@
     "publishedCount": "게시됨",
     "pendingCount": "심사 대기",
     "conversations": "대화 수",
+    "aiConversations": "AI 대화",
+    "aiConversationsEmpty": "AI 대화가 없습니다",
     "messages": "메시지 수",
     "tokens": "Token 소비",
     "avgRating": "평균 평가",
