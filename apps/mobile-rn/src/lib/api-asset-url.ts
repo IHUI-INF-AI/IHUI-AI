@@ -41,17 +41,19 @@ export function resolveApiAssetUrl(path: string): string {
 }
 
 /**
- * 内容封面路径解析（资讯、话题、课程、文章、资源等）。
+ * 内容封面 / 头像等站内素材路径解析（资讯、话题、课程、文章、资源、智能体等）。
  *
- * 内容封面有两种合法来源：种子/回填的站内静态图 `/images/...`（由 Web 站点根直出），
- * 以及后台上传的 `/uploads/...`（由 API 底座直出）。两者底座不同，不能用同一个 helper。
+ * 素材有两类来源：
+ * - 后台上传的 `/uploads/...`（以及 `/api/...` 接口地址）由 API 底座直出；
+ * - 种子/回填的站内静态图（`/images/...`、`/agents/...`、`/brands/...` 等）位于 Web
+ *   站点根目录，由 Web 底座直出。两者底座不同，不能用同一个前缀规则。
  */
 export function resolveContentCoverUrl(path: string): string
 export function resolveContentCoverUrl(path?: string | null): string | undefined
 export function resolveContentCoverUrl(path?: string | null): string | undefined {
   const raw = path?.trim()
   if (!raw) return undefined
-  if (/^\/(?:images|assets)\//.test(raw)) return resolveWebAssetUrl(raw)
-  return resolveApiAssetUrl(raw)
+  if (/^\/?(?:uploads|api)\//.test(raw)) return resolveApiAssetUrl(raw)
+  return resolveWebAssetUrl(raw)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

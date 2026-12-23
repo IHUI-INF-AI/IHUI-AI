@@ -33,18 +33,11 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type Route = RouteProp<RootStackParamList, 'AiWorldDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-
-/** 详情接口返回 /brands/... 相对封面;原生渲染前补成绝对 URL */
-function toAbsoluteAssetUrl(raw: string | null | undefined): string | null {
-  if (!raw) return null
-  if (/^https?:\/\//i.test(raw)) return raw
-  return `${WEB_BASE_URL.replace(/\/+$/, '')}/${raw.replace(/^\/+/, '')}`
-}
 
 export function AiWorldDetailScreen() {
   const { t } = useI18n()
@@ -143,7 +136,8 @@ export function AiWorldDetailScreen() {
       title: world.title,
       summary: world.summary ?? null,
       content: world.content,
-      coverImage: toAbsoluteAssetUrl(resolveAiWorldCover(world.coverImage, world.kind, world.id)),
+      coverImage:
+        resolveContentCoverUrl(resolveAiWorldCover(world.coverImage, world.kind, world.id)) ?? null,
       categoryName: world.categoryId
         ? (categories.find((c) => c.id === world.categoryId)?.name ?? null)
         : null,
