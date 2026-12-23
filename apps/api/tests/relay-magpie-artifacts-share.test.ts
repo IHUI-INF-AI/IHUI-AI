@@ -8,6 +8,7 @@ import { publishArtifact, readArtifactMeta } from '../src/services/relay-magpie-
 import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
 import {
   listArtifactAssets,
+  readArtifactAsset,
   uploadArtifactAsset,
 } from '../src/services/relay-magpie-artifacts-runtime.js'
 import {
@@ -281,12 +282,20 @@ describe('self-hosted share site, bundles and import', () => {
         version: number
         capabilities: Record<string, unknown>
         files: Array<{ path: string; contentBase64: string }>
+        assets: Array<{ id: string; contentType: string; contentBase64: string }>
       }
       expect(bundle.title).toBe('Shop')
       expect(bundle.description).toBe('demo share')
       expect(bundle.version).toBe(2)
       expect(bundle.capabilities).toEqual({ db: {}, comments: {} })
       expect(bundle.files.map((f) => f.path).sort()).toEqual(['app.js', 'index.html'])
+      expect(bundle.assets).toMatchObject([
+        {
+          id: assetId,
+          contentType: 'image/png',
+          contentBase64: Buffer.from([1, 2, 3, 4]).toString('base64'),
+        },
+      ])
 
       const imported = await callArtifactsMcpTool(
         'share_artifact',
@@ -305,6 +314,10 @@ describe('self-hosted share site, bundles and import', () => {
       expect(importedMeta.description).toBe('demo share')
       expect(importedMeta.versions[0]!.files.map((f) => f.path)).toEqual(['app.js'])
       expect(importedMeta.versions[0]!.capabilities).toEqual({ db: {}, comments: {} })
+      const copiedAsset = await readArtifactAsset(importedOut.id, assetId)
+      expect(copiedAsset.asset.id).toBe(assetId)
+      expect(copiedAsset.asset.contentType).toBe('image/png')
+      expect([...copiedAsset.bytes]).toEqual([1, 2, 3, 4])
 
       const missingUrl = await callArtifactsMcpTool('share_artifact', { action: 'import' }, caller)
       expect(missingUrl.isError).toBe(true)
@@ -358,8 +371,11 @@ describe('self-hosted share site, bundles and import', () => {
         url: `/s/${shareId}/?invite=${encodeURIComponent(token)}`,
       })
       expect(opened.statusCode).toBe(200)
-      const cookie = String(opened.headers['set-cookie'] ?? '').split(';')[0]!
-      expect(cookie).toContain(`magpie_share_${shareId}=`)
+      const setCookies = opened.headers['set-cookie']
+      const cookie = (Array.isArray(setCookies) ? setCookies : [String(setCookies ?? '')])
+        .map((v) => String(v).split(';')[0]!)
+        .find((v) => v.startsWith(`magpie_share_${shareId}=`))
+      expect(cookie).toBeTruthy()
 
       const fileWithCookie = await server.inject({
         method: 'GET',
