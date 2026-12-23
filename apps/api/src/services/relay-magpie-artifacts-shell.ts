@@ -77,7 +77,7 @@ function applyShellTheme(th){
   themePost();
 }
 if(themeSel){themeSel.value=curTheme;themeSel.addEventListener("change",function(){applyShellTheme(themeSel.value)})}
-var agents=[],pickedAgent="",sendSeq=0,sendAsks={},placed={},threadEls={},composerPending=[];
+var agents=[],pickedAgent="",sendSeq=0,sendAsks={},placed={},threadEls={},composerPending=[],caReg=null,caPlaced={},caMoveSeq=0,caMoveWait={};
 var dlg=document.getElementById("dlg"),dlgTitle=document.getElementById("dlgTitle"),dlgMeta=document.getElementById("dlgMeta"),dlgSave=document.getElementById("dlgSave"),dlgCancel=document.getElementById("dlgCancel");
 var dlgPending=null,dlgShown=0,dlgTimer=null;
 function fmtBytes(n){if(n<1024)return n+" B";if(n<1048576)return (n/1024).toFixed(1)+" KB";return (n/1048576).toFixed(1)+" MB"}
@@ -345,7 +345,7 @@ function load(){
     if(has(stored))pickedAgent=stored;
     else if(!has(pickedAgent))pickedAgent=has(def)?def:((agents[0]&&agents[0].id)||"");
     renderAgents();
-    if(versions.length)latest=versions[0].n;renderVersions();renderThreads();setStatus("");
+    if(versions.length)latest=versions[0].n;renderVersions();renderThreads();caSendThreads();setStatus("");
   }).catch(function(e){setStatus(e.message||String(e))});
 }
 function agentName(id){for(var i=0;i<agents.length;i++)if(agents[i].id===id)return agents[i].name;return id||"agent"}
@@ -358,7 +358,7 @@ function renderAgents(){
   sendAgent.hidden=!agents.length;
   sendAgent.textContent=agents.length?"Send to "+agentName(pickedAgent):"";
 }
-function closeComposer(){composing=null;composer.hidden=true;composerText.value="";composerPending.length=0;renderImageStrip(composerImgs,composerPending)}
+function closeComposer(){composing=null;composer.hidden=true;composerText.value="";composerPending.length=0;renderImageStrip(composerImgs,composerPending);if(caReg)caPost({t:"ca-composing",on:false})}
 function rejectPendingPage(code,message){
   if(!composing||!composing.sendPageId)return;
   var pid=composing.sendPageId;composing.sendPageId=null;
@@ -400,7 +400,7 @@ function openComposer(data){
   composer.hidden=false;composerLabel.textContent=composing.threadId?"Reply to comment":(composing.label||composing.quote||"Comment on the page");
   composerText.value=data&&typeof data.text==="string"?data.text:"";
   composerPending.length=0;renderImageStrip(composerImgs,composerPending);
-  renderAgents();composerText.focus();
+  renderAgents();composerText.focus();if(caReg)caPost({t:"ca-composing",on:true});
 }
 function askPageSend(p){
   if(!frame.contentWindow)return Promise.resolve({handled:false});
@@ -468,6 +468,36 @@ function sendComment(kind,text,ctx,agentId,onDone){
     },failed);
   });
 }
+function caPost(m){
+  if(!frame.contentWindow)return;
+  m.magpie="artifact-shell";
+  try{frame.contentWindow.postMessage(m,"*")}catch(e){}
+}
+function caThreadAnchor(t){return t.anchor?(t.anchor.name||t.anchor.path||""):""}
+function caSendThreads(){
+  if(!caReg||!S.customAnchors)return;
+  var list=threads.map(function(t){return {id:t.id,anchor:caThreadAnchor(t),resolved:!!t.resolved,active:false}});
+  caPost({t:"ca-threads",threads:list});
+  if(caReg.claude)threads.forEach(function(t){
+    if(!t.run)return;
+    caPost({t:"ca-claude",info:{id:t.id,state:t.run.state==="waiting"?"queued":t.run.state,canOpen:true,canStop:t.run.state==="working"||t.run.state==="waiting"}});
+  });
+}
+function caMoveAnchor(tid,x,y,t,rect,vw,vh){
+  var n=++caMoveSeq;
+  return new Promise(function(res){
+    var timer=setTimeout(function(){delete caMoveWait[n];res({refused:true})},15000);
+    caMoveWait[n]={resolve:function(d){clearTimeout(timer);res(d)},timer:timer};
+    caPost({t:"ca-move",n:n,id:tid,x:x,y:y});
+  }).then(function(r){
+    if(!r||r.refused||typeof r.anchor!=="string"){drawPins();return}
+    var anchor={path:t.anchor&&t.anchor.path?t.anchor.path:"",name:r.anchor,x:0.5,y:0.5};
+    if(typeof r.label==="string")anchor.label=r.label;
+    if(typeof r.detail==="string")anchor.detail=r.detail;
+    t.anchor=Object.assign({},t.anchor,anchor);
+    return api("anchor",{tid:t.id,anchor:anchor}).then(load).catch(function(err){setStatus(err.message||String(err))});
+  });
+}
 function pushPins(){
   if(!frame.contentWindow)return;
   var list=threads.filter(function(t){return !t.resolved&&t.anchor&&t.anchor.path}).slice(0,500).map(function(t){return {id:t.id,path:t.anchor.path,x:t.anchor.x,y:t.anchor.y}});
@@ -481,7 +511,8 @@ function focusThread(tid,revealPath){
     card.classList.add("flash");
     setTimeout(function(){card.classList.remove("flash")},1600);
   }
-  if(revealPath&&frame.contentWindow){try{frame.contentWindow.postMessage({magpie:"artifact-shell",t:"reveal",path:revealPath},"*")}catch(e){}}
+  if(caReg)caPost({t:"ca-reveal",id:tid});
+  else if(revealPath&&frame.contentWindow){try{frame.contentWindow.postMessage({magpie:"artifact-shell",t:"reveal",path:revealPath},"*")}catch(e){}}
 }
 function hidePinHover(){if(hoverEl)hoverEl.hidden=true}
 function showPinHover(t,i,x,y,vw,vh){
@@ -501,10 +532,11 @@ function drawPins(){
   if(!pinsEl)return;
   hidePinHover();
   pinsEl.textContent="";
-  var open=threads.filter(function(t){return !t.resolved&&t.anchor&&t.anchor.path});
+  var open=threads.filter(function(t){return !t.resolved&&t.anchor&&(t.anchor.path||t.anchor.name)});
   var vw=frame.clientWidth||0,vh=frame.clientHeight||0;
   open.forEach(function(t,i){
-    var p=placed[t.id];if(!p||typeof p.x!=="number"||typeof p.y!=="number"||isNaN(p.x)||isNaN(p.y))return;
+    if(caReg&&!mode&&!caReg.pinsOutsideMode)return;
+    var p=(caReg&&caPlaced[t.id])||placed[t.id];if(!p||typeof p.x!=="number"||typeof p.y!=="number"||isNaN(p.x)||isNaN(p.y))return;
     var x=Math.min(Math.max(12,p.x),Math.max(12,vw-12));
     var y=Math.min(Math.max(12,p.y),Math.max(12,vh-12));
     var b=document.createElement("button");b.type="button";b.textContent=String(i+1);
@@ -528,6 +560,7 @@ function drawPins(){
         b.removeEventListener("pointermove",mv);b.removeEventListener("pointerup",up);b.removeEventListener("pointercancel",cancel);
         try{b.releasePointerCapture(ev.pointerId)}catch(_){}
         if(!save||!drag.moved)return;
+        if(caReg&&caReg.move){caMoveAnchor(t.id,Math.min(Math.max(0,ev.clientX-rect.left),Math.max(0,vw)),Math.min(Math.max(0,ev.clientY-rect.top),Math.max(0,vh)),t);return}
         var nx=Math.min(Math.max(0,(ev.clientX-rect.left)/Math.max(1,vw)),1);
         var ny=Math.min(Math.max(0,(ev.clientY-rect.top)/Math.max(1,vh)),1);
         t.anchor.x=nx;t.anchor.y=ny;placed[t.id]={x:nx*vw,y:ny*vh};
@@ -904,6 +937,20 @@ window.addEventListener("message",function(e){
   if(d.t==="dictation"){handleDictation(d);return}
   if(d.t==="tts"){handleTts(d);return}
   if(d.t==="paste-read"){pasteOp(d);return}
+  if(d.t==="ca-reg"){
+    if(!S.customAnchors){caReg=null;caPlaced={};drawPins();return}
+    if(d.on){caReg={claude:!!d.claude,drafts:!!d.drafts,posted:!!d.posted,move:!!d.move,hotkey:!!d.hotkey,pinsOutsideMode:!!d.pinsOutsideMode,ui:!!d.ui};caSendThreads()}
+    else{caReg=null;caPlaced={}}
+    drawPins();return;
+  }
+  if(d.t==="ca-placed"){caPlaced=(d.map&&typeof d.map==="object")?d.map:{};drawPins();return}
+  if(d.t==="ca-compose"){openComposer({anchor:d.anchor,label:d.label,detail:d.detail});if(d.req)caPost({t:"composed",req:d.req,opened:true});return}
+  if(d.t==="ca-open"){focusThread(d.id);return}
+  if(d.t==="ca-enter"){setMode(true);return}
+  if(d.t==="ca-exit"){setMode(false);return}
+  if(d.t==="ca-claude-open"){focusThread(d.id);return}
+  if(d.t==="ca-claude-stop"){api("stop",{tid:d.id,page:true}).then(load).catch(function(){});return}
+  if(d.t==="ca-moved"){var mw=caMoveWait[d.n];if(!mw)return;delete caMoveWait[d.n];clearTimeout(mw.timer);mw.resolve(d);return}
   if(d.t==="save"){askSave(d);return}
   if(d.t==="pick"){
     openComposer({anchor:d.anchor,label:d.label,detail:d.detail,quote:d.quote});setMode(false);return;
@@ -934,6 +981,7 @@ function syncFrame(){
   if(frame.getAttribute("src")!==frameSrc())frame.setAttribute("src",frameSrc());
 }
 frame.addEventListener("load",function(){
+  caReg=null;caPlaced={};
   if(mode&&frame.contentWindow)frame.contentWindow.postMessage({magpie:"artifact-shell",t:"comment-mode",on:true},"*");
   pushPins();
   themePost();
