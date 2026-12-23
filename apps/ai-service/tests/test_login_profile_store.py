@@ -183,6 +183,17 @@ def test_build_credentials_from_profile_cookies_keeps_platform_only():
     assert isinstance(jar, list) and len(jar) == 1 and jar[0]["name"] == "z_c0"
 
 
+def test_build_credentials_from_profile_cookies_drops_expired():
+    cookies = [
+        {"name": "z_c0", "value": "live", "domain": ".zhihu.com", "expires": -1},
+        {"name": "expired", "value": "dead", "domain": ".zhihu.com", "expires": 1},
+    ]
+    creds = login_profile_store.build_credentials_from_profile_cookies("zhihu", cookies)
+    assert creds is not None
+    assert "expired" not in creds
+    assert all(item.get("name") != "expired" for item in creds.get("__cookie_jar__", []))
+
+
 def test_build_credentials_from_profile_cookies_empty_or_unknown_returns_none():
     assert login_profile_store.build_credentials_from_profile_cookies("zhihu", []) is None
     assert login_profile_store.build_credentials_from_profile_cookies(
