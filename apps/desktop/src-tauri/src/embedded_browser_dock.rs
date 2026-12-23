@@ -4191,7 +4191,13 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         || spec.cpu_cores.is_some()
         || spec.device_memory.is_some()
         || connection_type.is_some();
-    if canvas_noise || text_metrics_noise || webgl_noise || worker_has_nav_fp {
+    if canvas_noise
+        || text_metrics_noise
+        || webgl_noise
+        || worker_has_nav_fp
+        || vendor.is_some()
+        || renderer.is_some()
+    {
         let worker_cpu_json = spec
             .cpu_cores
             .map(|v| v.to_string())
@@ -4221,6 +4227,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             }
             None => ("null".to_string(), "null".to_string()),
         };
+        let worker_vendor_json = serde_json::to_string(&vendor).unwrap_or_else(|_| "null".to_string());
+        let worker_renderer_json =
+            serde_json::to_string(&renderer).unwrap_or_else(|_| "null".to_string());
         let worker_conn_json = match connection_type {
             Some(net) => {
                 let (rtt, downlink, save_data) = connection_type_metrics(net);
@@ -4242,6 +4251,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const WORKER_PLATFORM = __WPLATFORM__, WORKER_UA = __WUA__;
   const WORKER_LANG = __WLANG__, WORKER_LANGS = __WLANGS__;
   const WORKER_CONN = __WCONN__;
+  const WGL_VENDOR = __WVENDOR__, WGL_RENDERER = __WRENDERER__;
   try {
     const wn = self.navigator;
     if (wn) {
@@ -4465,6 +4475,97 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     try { if (typeof WebGLRenderingContext !== 'undefined') patchGL(WebGLRenderingContext.prototype); } catch (e) {}
     try { if (typeof WebGL2RenderingContext !== 'undefined') patchGL(WebGL2RenderingContext.prototype); } catch (e) {}
   }
+  if (WGL_VENDOR !== null || WGL_RENDERER !== null) {
+    const ALLOWED_EXT = [
+      'ANGLE_instanced_arrays', 'EXT_blend_minmax', 'EXT_clip_control', 'EXT_color_buffer_float',
+      'EXT_color_buffer_half_float', 'EXT_conservative_depth', 'EXT_depth_clamp', 'EXT_disjoint_timer_query',
+      'EXT_disjoint_timer_query_webgl2', 'EXT_float_blend', 'EXT_frag_depth', 'EXT_polygon_offset_clamp',
+      'EXT_render_snorm', 'EXT_sRGB', 'EXT_shader_texture_lod', 'EXT_texture_compression_bptc',
+      'EXT_texture_compression_rgtc', 'EXT_texture_filter_anisotropic', 'EXT_texture_mirror_clamp_to_edge',
+      'EXT_texture_norm16', 'KHR_parallel_shader_compile', 'OES_draw_buffers_indexed', 'OES_element_index_uint',
+      'OES_fbo_render_mipmap', 'OES_sample_variables', 'OES_standard_derivatives', 'OES_texture_float',
+      'OES_texture_float_linear', 'OES_texture_half_float', 'OES_texture_half_float_linear',
+      'OES_vertex_array_object', 'WEBGL_blend_func_extended', 'WEBGL_clip_cull_distance',
+      'WEBGL_color_buffer_float', 'WEBGL_compressed_texture_astc', 'WEBGL_compressed_texture_etc',
+      'WEBGL_compressed_texture_etc1', 'WEBGL_compressed_texture_s3tc', 'WEBGL_compressed_texture_s3tc_srgb',
+      'WEBGL_debug_renderer_info', 'WEBGL_depth_texture', 'WEBGL_draw_buffers', 'WEBGL_lose_context',
+      'WEBGL_multi_draw', 'WEBGL_polygon_mode', 'WEBGL_provoking_vertex', 'WEBGL_stencil_texturing',
+    ];
+    const ALLOWED_SET = {};
+    for (let i = 0; i < ALLOWED_EXT.length; i++) ALLOWED_SET[ALLOWED_EXT[i]] = true;
+    const PRECISION = { 0x8DF2: [127, 127, 23], 0x8DF1: [15, 15, 10], 0x8DF0: [15, 15, 10], 0x8DF5: [31, 31, 0], 0x8DF4: [15, 15, 0], 0x8DF3: [15, 15, 0] };
+    const caps = (function () {
+      const t = String(WGL_RENDERER || '') + ' ' + String(WGL_VENDOR || '');
+      if (/swiftshader|llvmpipe|software|basic render|microsoft basic/i.test(t)) {
+        return { size: 8192, viewport: 16384, tex: 16, vtex: 16, ctex: 32, attrib: 16, vu: 4095, fu: 1024, vary: 30, samples: 4, point: 1024, aniso: 4 };
+      }
+      if (/apple|\bm1\b|\bm2\b|\bm3\b|metal/i.test(t)) {
+        return { size: 16384, viewport: 16384, tex: 16, vtex: 16, ctex: 32, attrib: 16, vu: 1024, fu: 1024, vary: 31, samples: 4, point: 511, aniso: 16 };
+      }
+      return { size: 16384, viewport: 32767, tex: 16, vtex: 16, ctex: 32, attrib: 16, vu: 4095, fu: 1024, vary: 30, samples: 8, point: 1024, aniso: 16 };
+    })();
+    const isGL2 = function (ctx) { return typeof WebGL2RenderingContext === 'function' && ctx instanceof WebGL2RenderingContext; };
+    const patchWgl = function (proto) {
+      if (!proto || !proto.getParameter || proto.__ihuiWorkerGlVendorPatched) return;
+      try { Object.defineProperty(proto, '__ihuiWorkerGlVendorPatched', { value: true, configurable: true }); } catch (e) {}
+      const orig = proto.getParameter;
+      proto.getParameter = function (param) {
+        if (WGL_VENDOR !== null && (param === 0x9245 || param === 0x1F00)) return WGL_VENDOR;
+        if (WGL_RENDERER !== null && (param === 0x9246 || param === 0x1F01)) return WGL_RENDERER;
+        if (WGL_RENDERER !== null) {
+          switch (param) {
+            case 0x0D33: case 0x851C: case 0x84E8: return caps.size;
+            case 0x0D3A: return new Int32Array([caps.viewport, caps.viewport]);
+            case 0x8872: return caps.tex;
+            case 0x8B4C: return caps.vtex;
+            case 0x8B4D: return caps.ctex;
+            case 0x8869: return caps.attrib;
+            case 0x8DFB: return caps.vu;
+            case 0x8DFD: return caps.fu;
+            case 0x8DFC: return caps.vary;
+            case 0x8D57: return isGL2(this) ? caps.samples : orig.call(this, param);
+            case 0x846E: return new Float32Array([1, 1]);
+            case 0x846D: return new Float32Array([1, caps.point]);
+            case 0x84FF: { const cur = orig.call(this, param); if (cur !== null && cur !== undefined) return caps.aniso; break; }
+          }
+        }
+        return orig.call(this, param);
+      };
+      if (proto.getExtension) {
+        const origGet = proto.getExtension;
+        proto.getExtension = function (name) {
+          if (typeof name === 'string' && !ALLOWED_SET[name]) return null;
+          return origGet.call(this, name);
+        };
+      }
+      if (proto.getSupportedExtensions) {
+        const origList = proto.getSupportedExtensions;
+        proto.getSupportedExtensions = function () {
+          const list = origList.call(this);
+          if (!Array.isArray(list)) return list;
+          return list.filter(function (name) { return !!ALLOWED_SET[name]; });
+        };
+      }
+      if (proto.getShaderPrecisionFormat) {
+        const origPrec = proto.getShaderPrecisionFormat;
+        proto.getShaderPrecisionFormat = function (shaderType, precisionType) {
+          const p = PRECISION[precisionType];
+          if ((shaderType === 0x8B31 || shaderType === 0x8B30) && p) return { rangeMin: p[0], rangeMax: p[1], precision: p[2] };
+          return origPrec.call(this, shaderType, precisionType);
+        };
+      }
+      if (proto.getContextAttributes) {
+        const origAttrs = proto.getContextAttributes;
+        proto.getContextAttributes = function () {
+          const attrs = origAttrs.call(this);
+          if (!attrs) return attrs;
+          return Object.assign({}, attrs, { alpha: true, antialias: true, depth: true, desynchronized: false, failIfMajorPerformanceCaveat: false, powerPreference: 'default', premultipliedAlpha: true, preserveDrawingBuffer: false, stencil: false });
+        };
+      }
+    };
+    try { if (typeof WebGLRenderingContext !== 'undefined') patchWgl(WebGLRenderingContext.prototype); } catch (e) {}
+    try { if (typeof WebGL2RenderingContext !== 'undefined') patchWgl(WebGL2RenderingContext.prototype); } catch (e) {}
+  }
   try {
     const NativeWorker = self.Worker;
     if (typeof NativeWorker === 'function' && !self.__ihuiNestedWorkerPatched) {
@@ -4531,7 +4632,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__WUA__", &worker_ua_json)
             .replace("__WLANG__", &worker_lang_json)
             .replace("__WLANGS__", &worker_langs_json)
-            .replace("__WCONN__", &worker_conn_json);
+            .replace("__WCONN__", &worker_conn_json)
+            .replace("__WVENDOR__", &worker_vendor_json)
+            .replace("__WRENDERER__", &worker_renderer_json);
         let prelude_json =
             serde_json::to_string(&worker_prelude).unwrap_or_else(|_| "\"\"".to_string());
         let worker_wrap = r#"(function () {
@@ -15906,6 +16009,10 @@ mod tests {
         assert!(gpu_js.contains("origDevice"));
         assert!(gpu_js.contains("maxTextureDimension1D: 16384"));
         assert!(gpu_js.contains("maxComputeInvocationsPerWorkgroup: 1024"));
+        assert!(gpu_js.contains("__ihuiWorkerGlVendorPatched"));
+        assert!(gpu_js.contains("WGL_VENDOR"));
+        assert!(!gpu_js.contains("__WVENDOR__"));
+        assert!(!gpu_js.contains("__WRENDERER__"));
         let mut gpu_off = default_container();
         gpu_off.webgpu_profile = Some("disabled".to_string());
         let gpu_off_js = container_fingerprint_script(&gpu_off).unwrap();

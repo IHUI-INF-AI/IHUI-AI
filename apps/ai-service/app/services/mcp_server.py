@@ -982,6 +982,9 @@ _ADMIN_ONLY_TOOLS: set[str] = {
     "computer_keyboard_type", "computer_mouse_scroll", "computer_keyboard_press",
     "computer_keyboard_hotkey", "computer_active_window",
     "computer_clipboard_get", "computer_clipboard_set",
+    # 2026-12-23 立:桌面协作条六个工具(观察/动作/屏幕标注/会话状态/恢复/急停),同为控制电脑入口
+    "desktop_observe", "desktop_act", "overlay_annotate",
+    "session_status", "session_resume", "session_stop",
     # 2026-07-24 安全加固:screenshot_url 是 SSRF 入口(Playwright 访问任意 URL),
     # 即使有 _validate_url_ssrf 校验,仍限定 admin 调用,defense-in-depth
     "screenshot_url",
@@ -8741,6 +8744,79 @@ def _make_agent_control_handler(category: str, action: str) -> Callable[[dict[st
 
     async def handler(arguments: dict[str, Any]) -> dict[str, Any]:
         return await _tool_agent_control(category, action, arguments)
+
+    return handler
+
+
+# 桌面协作条六个工具(2026-12-23 立)。底层全部复用现有 agent_control 的 computer 分类:
+# desktop_observe 组合截图+前台窗口、desktop_act 白名单转发、后四个转发原生会话动作,
+# 不另建第二套桌面指令通道。高危名单见 agent_loop_v2(desktop_observe/session_status 只读豁免)。
+_DESKTOP_ACT_ALLOWED_ACTIONS = frozenset(
+    {
+        "screenshot_screen",
+        "mouse_move",
+        "mouse_click",
+        "keyboard_type",
+        "mouse_scroll",
+        "keyboard_press",
+        "keyboard_hotkey",
+        "active_window",
+        "clipboard_get",
+        "clipboard_set",
+        "overlay_annotate",
+        "session_status",
+        "session_resume",
+        "session_stop",
+    }
+)
+
+
+async def _tool_desktop_observe(arguments: dict[str, Any]) -> dict[str, Any]:
+    """看屏幕 + 读前台窗口:只读观察,一次调用给齐定位所需的两类信息。"""
+    args = dict(arguments or {})
+    include_window = args.pop("includeWindow", True)
+    timeout = args.get("timeout")
+    shot_args = {k: v for k, v in args.items() if k != "includeWindow"}
+    shot = await _tool_agent_control("computer", "screenshot_screen", shot_args)
+    shot["tool"] = "desktop_observe"
+    if include_window and shot.get("ok"):
+        win_args: dict[str, Any] = {}
+        if timeout is not None:
+            win_args["timeout"] = timeout
+        win = await _tool_agent_control("computer", "active_window", win_args)
+        if win.get("ok"):
+            inner = win.get("result")
+            shot["activeWindow"] = (
+                inner.get("data", inner) if isinstance(inner, dict) else inner
+            )
+        else:
+            shot["activeWindowError"] = win.get("error") or "读取前台窗口失败"
+    return shot
+
+
+async def _tool_desktop_act(arguments: dict[str, Any]) -> dict[str, Any]:
+    """按白名单转发一条桌面动作;未知动作直接拒绝,不转发给端侧。"""
+    args = dict(arguments or {})
+    action = str(args.pop("action", "") or "").strip()
+    if action not in _DESKTOP_ACT_ALLOWED_ACTIONS:
+        return {
+            "tool": "desktop_act",
+            "ok": False,
+            "action": action,
+            "error": f"不支持的桌面动作: {action or '(空)'}",
+            "errorCode": "UNSUPPORTED_ACTION",
+        }
+    result = await _tool_agent_control("computer", action, args)
+    result["tool"] = "desktop_act"
+    result["requestedAction"] = action
+    return result
+
+
+def _make_desktop_session_handler(action: str) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
+    async def handler(arguments: dict[str, Any]) -> dict[str, Any]:
+        result = await _tool_agent_control("computer", action, dict(arguments or {}))
+        result["tool"] = action
+        return result
 
     return handler
 
@@ -18119,6 +18195,83 @@ _TOOLS: list[MCPTool] = [
             "required": ["content"],
         },
     ),
+    # ===== 桌面协作条六个工具(2026-12-23 立:Skydive 类桌面 AI 操控的统一入口) =====
+    MCPTool(
+        name="desktop_observe",
+        description="看电脑当前屏幕并读前台窗口。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "displayIndex": {"type": "integer", "description": "显示器序号,从 0 开始;不填看主屏"},
+                "region": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "只看屏幕局部 [x, y, 宽, 高]"},
+                "includeWindow": {"type": "boolean", "description": "同时返回前台窗口信息,默认 true", "default": True},
+                "timeout": {"type": "integer", "description": "超时毫秒,默认 30000"},
+            },
+        },
+    ),
+    MCPTool(
+        name="desktop_act",
+        description="在电脑上执行一步操作(点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。何时用:操作桌面应用;不要用:操作网页页面(用 browser_* 动作)",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "description": "桌面动作:screenshot_screen 截屏、mouse_move 移动、mouse_click 点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制",
+                    "enum": [
+                        "screenshot_screen", "mouse_move", "mouse_click", "keyboard_type",
+                        "mouse_scroll", "keyboard_press", "keyboard_hotkey", "active_window",
+                        "clipboard_get", "clipboard_set", "overlay_annotate",
+                        "session_status", "session_resume", "session_stop",
+                    ],
+                },
+                "x": {"type": "number", "description": "屏幕横坐标(物理像素)"},
+                "y": {"type": "number", "description": "屏幕纵坐标(物理像素)"},
+                "text": {"type": "string", "description": "输入文字"},
+                "button": {"type": "string", "description": "鼠标按键:left/right/middle"},
+                "deltaX": {"type": "number", "description": "横向滚动格数"},
+                "deltaY": {"type": "number", "description": "纵向滚动格数"},
+                "key": {"type": "string", "description": "按键名,如 Enter、Esc、Tab"},
+                "keys": {"type": "array", "items": {"type": "string"}, "description": "组合键列表,如 Ctrl+C"},
+                "content": {"type": "string", "description": "剪贴板写入内容"},
+            },
+            "required": ["action"],
+        },
+    ),
+    MCPTool(
+        name="overlay_annotate",
+        description="在真实屏幕上画框/箭头/高亮/文字标注,告诉用户 AI 指的是哪里。何时用:指导用户点击或强调目标;不要用:只截屏(用 desktop_observe)",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "kind": {"type": "string", "description": "标注类型:box 画框、spotlight 高亮、arrow 箭头、label 文字", "enum": ["box", "spotlight", "arrow", "label"], "default": "box"},
+                "x": {"type": "number", "description": "起点横坐标(屏幕物理像素)"},
+                "y": {"type": "number", "description": "起点纵坐标(屏幕物理像素)"},
+                "width": {"type": "number", "description": "画框/高亮宽度"},
+                "height": {"type": "number", "description": "画框/高亮高度"},
+                "toX": {"type": "number", "description": "箭头终点横坐标"},
+                "toY": {"type": "number", "description": "箭头终点纵坐标"},
+                "label": {"type": "string", "description": "标注文字,最长 60 字"},
+                "durationMs": {"type": "integer", "description": "显示多久毫秒,默认 2600,范围 800-8000"},
+            },
+            "required": ["kind", "x", "y"],
+        },
+    ),
+    MCPTool(
+        name="session_status",
+        description="查看电脑操作会话状态(模式/是否急停/是否被用户接管/正在做什么)。何时用:不确定 AI 还能不能继续操作电脑时",
+        input_schema={"type": "object", "properties": {}},
+    ),
+    MCPTool(
+        name="session_resume",
+        description="继续被暂停的电脑操作会话;急停或用户接管后会弹本机确认框,必须用户本机点“是”才恢复",
+        input_schema={"type": "object", "properties": {}},
+    ),
+    MCPTool(
+        name="session_stop",
+        description="立刻急停电脑操作会话,停止后续桌面动作并停下 HUD 流动",
+        input_schema={"type": "object", "properties": {}},
+    ),
     # ===== 自动化任务配置工具(2026-07-22 新增)=====
     MCPTool(
         name="configure_automation_task",
@@ -22281,6 +22434,13 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "computer_active_window": _make_agent_control_handler("computer", "active_window"),
     "computer_clipboard_get": _make_agent_control_handler("computer", "clipboard_get"),
     "computer_clipboard_set": _make_agent_control_handler("computer", "clipboard_set"),
+    # ===== 桌面协作条六个工具(2026-12-23 立)=====
+    "desktop_observe": _tool_desktop_observe,
+    "desktop_act": _tool_desktop_act,
+    "overlay_annotate": _make_desktop_session_handler("overlay_annotate"),
+    "session_status": _make_desktop_session_handler("session_status"),
+    "session_resume": _make_desktop_session_handler("session_resume"),
+    "session_stop": _make_desktop_session_handler("session_stop"),
     # ===== 自动化任务配置(2026-07-22 新增)=====
     "configure_automation_task": _tool_configure_automation_task,
     # ===== 截图工具(2026-07-22 新增,WorkPanel iframe 降级)=====

@@ -403,18 +403,27 @@ async fn handle_action(app: &AppHandle, request: &Value, assignment: Option<&Val
                 Err(e) => (false, None, Some(e), Some("EXECUTION_FAILED".to_string())),
             }
         }
-        "computer" => match crate::desktop_computer::execute_action(&action, &params).await {
-            Ok(data) => (true, Some(data), None, None),
-            Err(e) => {
-                let raw = e.code;
-                let code = if crate::desktop_computer::is_known_error_code(raw) {
-                    raw.to_string()
-                } else {
-                    "EXECUTION_FAILED".to_string()
-                };
-                (false, None, Some(e.message), Some(code))
+        "computer" => {
+            let result = if crate::desktop_computer::DESKTOP_SESSION_ACTIONS
+                .contains(&action.as_str())
+            {
+                crate::desktop_computer::execute_session_action(&action, &params).await
+            } else {
+                crate::desktop_computer::execute_action(&action, &params).await
+            };
+            match result {
+                Ok(data) => (true, Some(data), None, None),
+                Err(e) => {
+                    let raw = e.code;
+                    let code = if crate::desktop_computer::is_known_error_code(raw) {
+                        raw.to_string()
+                    } else {
+                        "EXECUTION_FAILED".to_string()
+                    };
+                    (false, None, Some(e.message), Some(code))
+                }
             }
-        },
+        }
         _ => unreachable!(),
     };
     let duration = started.elapsed().as_millis() as u64;

@@ -71,6 +71,16 @@ pub const COMPUTER_ACTIONS: &[&str] = &[
     "clipboard_set",
 ];
 
+/// 原生侧专用会话动作(2026-12-23 立):不进 Web 端 10 动作清单,由原生桥与 MCP
+/// `desktop_observe/desktop_act/overlay_annotate/session_*` 六个桌面工具调用。
+/// 保持与 Web 页面桥兼容(旧壳收到未知动作会返回 UNSUPPORTED_ACTION,故不放进 COMPUTER_ACTIONS)。
+pub const DESKTOP_SESSION_ACTIONS: &[&str] = &[
+    "overlay_annotate",
+    "session_status",
+    "session_resume",
+    "session_stop",
+];
+
 const MAX_TEXT_CHARS: usize = 10_000;
 const MAX_KEY_COUNT: usize = 10;
 const CONFIRM_TIMEOUT: Duration = Duration::from_secs(20);
@@ -196,7 +206,9 @@ fn mode() -> ControlMode {
 /// 仅当总开关打开时上报动作;否则上报空数组,API 不会把 computer 指令投给本实例。
 pub fn reported_actions() -> Vec<&'static str> {
     if crate::computer_control_enabled() {
-        COMPUTER_ACTIONS.to_vec()
+        let mut actions = COMPUTER_ACTIONS.to_vec();
+        actions.extend_from_slice(DESKTOP_SESSION_ACTIONS);
+        actions
     } else {
         Vec::new()
     }
@@ -209,6 +221,7 @@ pub fn is_known_error_code(code: &str) -> bool {
         "USER_TAKEOVER"
             | "AWAITING_USER"
             | "USER_DECLINED"
+            | "CONFIRM_TIMEOUT"
             | "COMPUTER_CONTROL_REQUIRED"
             | "GUIDE_ONLY"
             | "DRY_RUN"
@@ -309,6 +322,7 @@ pub fn status_json() -> Value {
         "inFlight": active && st.in_flight,
         "focusWindow": if active { st.focus_window.clone() } else { String::new() },
         "actions": COMPUTER_ACTIONS,
+        "sessionActions": DESKTOP_SESSION_ACTIONS,
     })
 }
 
@@ -343,6 +357,123 @@ pub fn stop() -> Value {
         st.stopped = true;
     }
     status_json()
+}
+
+
+/// 原生侧专用会话动作入口(2026-12-23 立):屏幕标注与会话状态/急停/恢复。
+/// 只由原生桥的 computer 分类在动作命中 `DESKTOP_SESSION_ACTIONS` 时调用;
+/// 屏幕标注在 guide(只指不点)档也允许,因为它不注入任何键鼠输入。
+pub async fn execute_session_action(action: &str, params: &Value) -> Result<Value, ComputerError> {
+    if !crate::computer_control_enabled() {
+        return Err(ComputerError::new(
+            "COMPUTER_CONTROL_REQUIRED",
+            "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
+        ));
+    }
+    if !DESKTOP_SESSION_ACTIONS.contains(&action) {
+        return Err(ComputerError::new(
+            "UNSUPPORTED_ACTION",
+            format!("Unsupported session action: {action}"),
+        ));
+    }
+    match action {
+        "session_status" => Ok(status_json()),
+        "session_stop" => {
+            let out = stop();
+            if let Some(app) = APP_HANDLE.get() {
+                crate::desktop_hud_window::notify_computer_activity(app);
+            }
+            Ok(out)
+        }
+        "session_resume" => {
+            let (stopped, user_taken) = state()
+                .lock()
+                .map(|st| (st.stopped, st.user_taken))
+                .unwrap_or((false, false));
+            if stopped || user_taken {
+                // 模型/远程入口恢复会话必须由本机用户点“是”,不能让模型自行清掉急停或接管态。
+                let summary = "继续刚才暂停的电脑操作";
+                match confirm_local(summary, false).await {
+                    ConfirmAnswer::Approved => {}
+                    ConfirmAnswer::Declined => {
+                        return Err(ComputerError::new(
+                            "USER_DECLINED",
+                            confirm_cancel_reason(ConfirmAnswer::Declined),
+                        ))
+                    }
+                    ConfirmAnswer::TimedOut => {
+                        return Err(ComputerError::new(
+                            "CONFIRM_TIMEOUT",
+                            confirm_cancel_reason(ConfirmAnswer::TimedOut),
+                        ))
+                    }
+                }
+            }
+            Ok(resume())
+        }
+        "overlay_annotate" => {
+            let blocked = state()
+                .lock()
+                .map(|st| st.stopped || st.user_taken)
+                .unwrap_or(false);
+            if blocked {
+                return Err(ComputerError::new(
+                    "USER_TAKEOVER",
+                    "你已接管或急停了电脑，我先停下",
+                ));
+            }
+            let started = Instant::now();
+            let summary = annotation_summary(params);
+            mark_action_running(&summary);
+            if let Some(app) = APP_HANDLE.get() {
+                crate::desktop_hud_window::notify_computer_activity(app);
+            }
+            match crate::desktop_annotation_overlay::annotate(params) {
+                Ok(data) => {
+                    record_action_state(&summary, "ok", "");
+                    record_timeline("overlay_annotate", params, started, true, None, None);
+                    Ok(data)
+                }
+                Err(message) => {
+                    record_action_state(&summary, "failed", "标注没画出来");
+                    record_timeline(
+                        "overlay_annotate",
+                        params,
+                        started,
+                        false,
+                        Some("EXECUTION_FAILED"),
+                        Some("标注没画出来"),
+                    );
+                    Err(ComputerError::execution(message))
+                }
+            }
+        }
+        _ => Err(ComputerError::new(
+            "UNSUPPORTED_ACTION",
+            format!("Unsupported session action: {action}"),
+        )),
+    }
+}
+
+fn annotation_summary(params: &Value) -> String {
+    let kind = params
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or("box")
+        .trim()
+        .to_ascii_lowercase();
+    let verb = match kind.as_str() {
+        "arrow" => "画箭头",
+        "spotlight" => "高亮目标",
+        "label" => "加文字标注",
+        _ => "画框标出目标",
+    };
+    let label = params.get("label").and_then(Value::as_str).map(str::trim).unwrap_or("");
+    if label.is_empty() {
+        format!("在屏幕上{verb}")
+    } else {
+        format!("在屏幕上{verb}：{}", clipped(label, 24))
+    }
 }
 
 
@@ -1817,5 +1948,25 @@ mod tests {
         assert!(is_read_only("clipboard_get"));
         assert!(!is_read_only("mouse_click"));
         assert!(!is_read_only("clipboard_set"));
+    }
+
+    #[test]
+    fn 会话动作清单独立于网页十动作且摘要准确() {
+        assert_eq!(DESKTOP_SESSION_ACTIONS.len(), 4);
+        for action in DESKTOP_SESSION_ACTIONS {
+            assert!(!COMPUTER_ACTIONS.contains(action));
+            assert!(!is_read_only(action));
+        }
+        let st = status_json();
+        assert_eq!(st["actions"].as_array().map(Vec::len), Some(10));
+        assert_eq!(st["sessionActions"].as_array().map(Vec::len), Some(4));
+        assert_eq!(
+            annotation_summary(&json!({"kind":"arrow","label":"下一步点这里"})),
+            "在屏幕上画箭头：下一步点这里"
+        );
+        assert_eq!(
+            annotation_summary(&json!({"kind":"box"})),
+            "在屏幕上画框标出目标"
+        );
     }
 }

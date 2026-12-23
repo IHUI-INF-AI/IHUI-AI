@@ -1078,6 +1078,97 @@ async def test_master_artifact_delivery_steers_repeated_read_tools_to_create_art
 
 
 @pytest.mark.asyncio
+async def test_master_artifact_delivery_forces_create_artifact_when_model_only_replies_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """模型拿到工具回执后只用文字总结、不肯调 create_artifact 时，强制再要一次工具调用把它收回交付物。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    calls: list[dict] = []
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        return {"ok": True, "data": {"items": [{"name": "office", "count": 8}]}}
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append({"tool_choice": kwargs.get("tool_choice")})
+        seq = len(calls)
+        if seq == 1:
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                        "name": "tool_pack",
+                        "arguments": json.dumps({"action": "list"}),
+                    },
+                }],
+            }
+        if seq == 2:
+            # 拿到回执后被带偏：只回一段文字，不调 create_artifact
+            return {
+                "content": "已按实际工具回执为你整理结果：总管工具包共 15 个……",
+                "model": "stub",
+                "stub": True,
+            }
+        if seq == 3:
+            assert kwargs.get("tool_choice") == "required"
+            assert any(
+                m.get("role") == "user" and "create_artifact" in str(m.get("content"))
+                for m in messages
+            )
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": "call_2",
+                    "type": "function",
+                    "function": {
+                        "name": "create_artifact",
+                        "arguments": json.dumps({
+                            "kind": "sheet",
+                            "title": "总管办公工具包",
+                            "content": json.dumps(
+                                {
+                                    "columns": ["工具包", "数量", "用途"],
+                                    "rows": [["office", 8, "办公"]],
+                                },
+                                ensure_ascii=False,
+                            ),
+                            "message_id": "master-output",
+                        }, ensure_ascii=False),
+                    },
+                }],
+            }
+        return {
+            "content": "已生成表格交付物《总管办公工具包》。",
+            "model": "stub",
+            "stub": True,
+        }
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="请先实际调用工具包看看有哪些分类，再基于回执生成一份 sheet 交付物，标题叫「总管办公工具包」。",
+        session_id="artifact-text-retry-session",
+        allowed_tools=["tool_pack", "create_artifact"],
+        skip_intent=True,
+        max_iterations=6,
+        strict_tool_use=True,
+    )
+    assert [tc.tool for tc in result.tool_calls] == ["tool_pack", "create_artifact"]
+    assert result.tool_calls[-1].ok is True
+    assert "已生成表格交付物" in result.final_response
+
+
+@pytest.mark.asyncio
 async def test_master_precheck_delete_auto_runs_precheck_after_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

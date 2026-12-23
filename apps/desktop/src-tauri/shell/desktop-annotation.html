@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IHUI 屏幕标注</title>
+    <style>
+      html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        user-select: none;
+        font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+      }
+      #layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      .ann-box, .ann-spot {
+        position: absolute;
+        box-sizing: border-box;
+        border-radius: 10px;
+        border: 2px solid #38bdf8;
+        background: rgba(56, 189, 248, 0.12);
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.24), 0 0 22px rgba(56, 189, 248, 0.38);
+        animation: ann-in 0.18s ease-out both, ann-pulse 1.1s ease-in-out infinite;
+      }
+      .ann-spot {
+        border-radius: 999px;
+        border-color: #fbbf24;
+        background: rgba(251, 191, 36, 0.10);
+        box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.28), 0 0 26px rgba(251, 191, 36, 0.42);
+      }
+      .ann-label {
+        position: absolute;
+        display: inline-block;
+        max-width: 360px;
+        padding: 4px 9px;
+        border-radius: 8px;
+        background: rgba(15, 23, 42, 0.92);
+        color: #f8fafc;
+        font-size: 13px;
+        line-height: 1.35;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        border: 1px solid rgba(56, 189, 248, 0.7);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+        animation: ann-in 0.18s ease-out both;
+      }
+      .ann-dot {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        margin: -7px 0 0 -7px;
+        border-radius: 999px;
+        background: #38bdf8;
+        box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.24), 0 0 18px rgba(56, 189, 248, 0.5);
+        animation: ann-pulse 1.1s ease-in-out infinite;
+      }
+      svg.ann-arrow {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        animation: ann-in 0.18s ease-out both;
+      }
+      svg.ann-arrow line {
+        stroke: #38bdf8;
+        stroke-width: 3;
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.75));
+      }
+      svg.ann-arrow polygon {
+        fill: #38bdf8;
+        filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.75));
+      }
+      @keyframes ann-in {
+        from { opacity: 0; transform: scale(0.96); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes ann-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.72; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="layer"></div>
+    <script src="desktop-annotation.js"></script>
+  </body>
+</html>
