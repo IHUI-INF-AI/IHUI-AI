@@ -51,6 +51,7 @@ export const ARTIFACT_CAPABILITIES = [
   'network',
   'paste',
   'permissions',
+  'embed',
 ] as const
 
 interface ArtifactFileEntry {
@@ -439,6 +440,41 @@ function validateCapabilities(
           'bad_capabilities',
           'network.origins must be an array of at most 100 non-empty strings up to 2048 characters',
         )
+      }
+    }
+    if (key === 'embed') {
+      const cfg = val as Record<string, unknown>
+      if (cfg.pins !== undefined) {
+        if (
+          !Array.isArray(cfg.pins) ||
+          cfg.pins.length > 100 ||
+          cfg.pins.some(
+            (p) =>
+              !p ||
+              typeof p !== 'object' ||
+              Array.isArray(p) ||
+              typeof (p as Record<string, unknown>).path !== 'string' ||
+              !String((p as Record<string, unknown>).path).trim() ||
+              String((p as Record<string, unknown>).path).length > 2048,
+          )
+        ) {
+          throw new ArtifactError(
+            'bad_capabilities',
+            'embed.pins must be an array of at most 100 objects with a non-empty path up to 2048 characters',
+          )
+        }
+      }
+      if (cfg.frames !== undefined) {
+        if (
+          !Array.isArray(cfg.frames) ||
+          cfg.frames.length > 100 ||
+          cfg.frames.some((f) => typeof f !== 'string' || !f.trim() || f.length > 2048)
+        ) {
+          throw new ArtifactError(
+            'bad_capabilities',
+            'embed.frames must be an array of at most 100 non-empty strings up to 2048 characters',
+          )
+        }
       }
     }
     out[key] = val as Record<string, unknown>
