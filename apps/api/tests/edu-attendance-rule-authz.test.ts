@@ -335,7 +335,7 @@ vi.mock('../src/db/usercenter-queries.js', async (importOriginal) => {
 import eduAiManagementRoutes from '../src/routes/edu-ai-management.js'
 // §22c:判据零复制 —— 三处都 import 生产单源,测试侧不写第二份阈值表/投影表/判定表。
 import { normalizeHm } from '../src/services/edu-schedule-conflict.js'
-import { __test__ as ruleJudge } from '../src/services/edu-attendance-rule.js'
+import { __test__ as ruleJudge } from '@ihui/attendance-core'
 import {
   toAttendanceRuleDto,
   type AttendanceRuleRow,

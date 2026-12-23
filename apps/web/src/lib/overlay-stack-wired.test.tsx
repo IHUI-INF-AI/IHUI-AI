@@ -46,7 +46,8 @@ vi.mock('@/components/feedback', () => ({
 import { SlashCommandPalette } from '@/components/ai/slash-command-palette'
 import { UnifiedSuggestionPanel } from '@/components/chat/unified-suggestion-panel'
 import { TerminalHistorySearch } from '@/components/ide/terminal-panel/TerminalHistorySearch'
-import { __resetOverlayStack, getOverlayStack, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { __resetOverlayStack, getOverlayStack } from '@ihui/ui-react'
 
 const HISTORY_ID = 'terminal-history-search'
 const PANEL_ID = 'unified-suggestion-panel'

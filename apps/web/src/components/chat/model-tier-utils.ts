@@ -24,7 +24,6 @@ export {
   formatModelDisplayLabel,
   groupByCategory,
   idProbeKeys,
-  sameModelId,
   sortByCategoryOrder,
   splitByTier,
 } from '@ihui/shared/chat/model-picker'

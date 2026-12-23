@@ -25,7 +25,8 @@ import {
   saveSession,
   sessionContentToken,
 } from '../src/sessions/state-store.js';
-import type { SessionMessage, SessionState } from '../src/sessions/types.js';
+import type { SessionState } from '../src/sessions/types.js';
+import type { SessionMessage } from '@ihui/types';
 
 /** rename 注入面:置为错误码即让本次 rename 失败(③ 用),未置时走真实实现。 */
 type RenameFailGlobal = { __f034RenameFailCode?: string };

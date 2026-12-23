@@ -14,9 +14,7 @@
 export {
   STATUS_VARIANTS,
   mapStatus,
-  isTransitionAllowed,
   isTransitionAllowedFromRaw,
-  TERMINATION_LABEL_KEYS,
   terminationOf,
   statusOrUnrecognized,
   countUnrecognizedTasks,

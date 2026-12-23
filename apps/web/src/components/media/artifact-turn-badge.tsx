@@ -50,11 +50,7 @@ import { TapTarget, Button } from '@ihui/ui-react'
 // 派生层 re-export(共享层单一真相源;含 from 的 re-export 形态,§3 允许)。
 // 残余①(聚焦粒度)新增出口 artifactTurnIndex:产物锚点 → 派生 turn 序列下标,
 // 复用 collectArtifactTurns 的结果,不另建第二份映射。
-export {
-  artifactKindOf,
-  assistantTurnOf,
-  collectArtifactTurns,
-} from '@ihui/shared/chat/artifact-turn'
+export { assistantTurnOf } from '@ihui/shared/chat/artifact-turn'
 
 type IconComponent = React.ComponentType<{ className?: string }>
 

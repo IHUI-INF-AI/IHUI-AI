@@ -31,7 +31,7 @@ import {
   openDispatchMessagesStream,
 } from '@/lib/subagents-api'
 import { MasterDispatchInspector } from '../MasterDispatchInspector'
-import { __resetOverlayStack } from '@/lib/overlay-stack'
+import { __resetOverlayStack } from '@ihui/ui-react'
 
 /** DAG 图用 @xyflow/react，jsdom 里需要尺量能力；本测试只钉数据接线，图体渲染交给组件自身测试。 */
 vi.mock('@/components/subagents/DagGraph', () => ({

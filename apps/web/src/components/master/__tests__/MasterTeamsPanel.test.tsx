@@ -53,11 +53,10 @@ import {
   markTeamInboxRead,
   removeAgentTeamMember,
   sendTeamMessage,
-  type AgentTeam,
   type AgentTeamInboxEntry,
   type AgentTeamMember,
-  type AgentTeamView,
 } from '@/lib/agent-team'
+import type { AgentTeam, AgentTeamView } from '@ihui/shared/agent-teams'
 import { masterApi } from '@/components/master/master-api'
 import { MasterTeamsPanel } from '../MasterTeamsPanel'
 

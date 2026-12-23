@@ -12,21 +12,8 @@
  * 跨语言等值不在此判(那是 scripts/check-doom-loop-parity.mjs 的职责)。
  */
 import { describe, expect, it } from 'vitest'
-import {
-  createFailureStreakTracker,
-  planDoomAlertResponse,
-  DoomLoopSignatureDetector,
-  DOOM_ALERT_ROUNDS_TO_TERMINATE,
-  DOOM_LOOP_COOLDOWN_MS,
-  DOOM_LOOP_HASH_ALGORITHM,
-  DOOM_LOOP_REPEAT_THRESHOLD,
-  DOOM_LOOP_STATES,
-  DOOM_LOOP_STRATEGY_ACTIONS,
-  DOOM_LOOP_WINDOW_SIZE,
-  ERROR_SIGNATURE_MAX_LEN,
-  FAILURE_STREAK_STRATEGY_THRESHOLD,
-  STUCK_CONSECUTIVE_THRESHOLD,
-} from '../src/doom-loop-detector.js'
+import { createFailureStreakTracker, planDoomAlertResponse, DoomLoopSignatureDetector, DOOM_ALERT_ROUNDS_TO_TERMINATE, STUCK_CONSECUTIVE_THRESHOLD } from '../src/doom-loop-detector.js'
+import { DOOM_LOOP_COOLDOWN_MS, DOOM_LOOP_HASH_ALGORITHM, DOOM_LOOP_REPEAT_THRESHOLD, DOOM_LOOP_STATES, DOOM_LOOP_STRATEGY_ACTIONS, DOOM_LOOP_WINDOW_SIZE, ERROR_SIGNATURE_MAX_LEN, FAILURE_STREAK_STRATEGY_THRESHOLD } from '@ihui/shared/utils/doom-loop-detector'
 
 describe('V3#54 共享层策略数字经 CLI 入口透传', () => {
   it('票面值:窗口 10 / 重复 3 / 冷却 0 / 报警 2 轮终止 / stuck 3 / 失败连击 3 / 签名 120', () => {

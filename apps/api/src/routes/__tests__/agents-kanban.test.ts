@@ -263,13 +263,11 @@ vi.mock('../../services/workspace-lock-heartbeat.js', () => ({
 import { agentsKanbanRoutes } from '../agents-kanban.js'
 import {
   mapStatus,
-  isTransitionAllowed,
   isTransitionAllowedFromRaw,
   STATUS_VARIANTS,
   terminationOf,
-  TERMINATION_LABEL_KEYS,
 } from '../../services/agent-task-status.js'
-import { AGENT_TASK_STATUSES } from '@ihui/types'
+import { isTransitionAllowed, TERMINATION_LABEL_KEYS, AGENT_TASK_STATUSES } from '@ihui/types'
 
 // ─────────────────────────────────────────────────────────────
 // 测试数据

@@ -33,7 +33,8 @@ vi.mock('next-intl', async () => {
 
 import { okEnvelope } from './envelope-response'
 import { MasterReportInbox } from '../MasterReportInbox'
-import { __resetOverlayStack, isTopOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { isTopOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { __resetOverlayStack } from '@ihui/ui-react'
 
 afterEach(() => {
   cleanup()

@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { UnifiedAgentItem } from '@/components/master/master-types'
-import { buildLedgerEmployees, buildLedgerStaff, foldLedgerSchedule } from '../use-master-ledger'
+import { buildLedgerEmployees, buildLedgerStaff, foldLedgerSchedule } from '@ihui/shared/master'
 
 function item(over: Partial<UnifiedAgentItem>): UnifiedAgentItem {
   return {

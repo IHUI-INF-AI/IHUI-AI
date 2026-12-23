@@ -113,11 +113,8 @@ vi.mock('@ihui/shared/chat/workspace-tool-executor', () => ({
 }))
 
 import ChatPage from '../entrypoints/sidepanel/pages/ChatPage'
-import {
-  resolveRoundModel,
-  shouldTerminateForModelSwitch,
-  terminateActiveStream,
-} from '../src/lib/model-switch'
+import { shouldTerminateForModelSwitch, terminateActiveStream } from '../src/lib/model-switch'
+import { resolveRoundModel } from '@ihui/shared/chat/model-switch'
 
 const MODEL_A = 'ihui-test-model-a'
 const MODEL_B = 'ihui-test-model-b'

@@ -29,18 +29,10 @@ import {
 
 // 阈值/动作/状态/纯决策函数从共享层透传出去,调用方(commands/agent.ts)只认这一个入口。
 export {
-  DOOM_LOOP_COOLDOWN_MS,
-  DOOM_LOOP_HASH_ALGORITHM,
-  DOOM_LOOP_STATES,
-  DOOM_LOOP_STRATEGY_ACTIONS,
-  DOOM_LOOP_WINDOW_SIZE,
-  DOOM_LOOP_REPEAT_THRESHOLD,
   DOOM_ALERT_ROUNDS_TO_TERMINATE,
   STUCK_CONSECUTIVE_THRESHOLD,
-  FAILURE_STREAK_STRATEGY_THRESHOLD,
-  ERROR_SIGNATURE_MAX_LEN,
   createFailureStreakTracker,
-  planDoomAlertResponse,
+  planDoomAlertResponse
 } from '@ihui/shared/utils/doom-loop-detector'
 
 export interface DoomLoopAlert {

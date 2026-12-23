@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { __test__ as ruleTest } from '../src/services/edu-attendance-rule.js'
+import { __test__ as ruleTest } from '@ihui/attendance-core'
 import { __test__ as conflictTest } from '../src/services/edu-schedule-conflict.js'
 
 const { judgeStatus, judgeStatusDetailed, hmOfLocalDate } = ruleTest

@@ -293,7 +293,7 @@ vi.mock('../src/db/usercenter-queries.js', async (importOriginal) => {
 })
 
 import eduAiManagementRoutes, { __test__ as routeTest } from '../src/routes/edu-ai-management.js'
-import { __test__ as ruleTest } from '../src/services/edu-attendance-rule.js'
+import { __test__ as ruleTest } from '@ihui/attendance-core'
 
 const PREFIX = '/api/edu-ai-management'
 const ROUTE_FILE = fileURLToPath(new URL('../src/routes/edu-ai-management.ts', import.meta.url))

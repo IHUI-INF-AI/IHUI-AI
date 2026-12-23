@@ -32,7 +32,7 @@ import { tokens } from '../../theme/active-tokens'
 
 import { ICON_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 // 记录模型与纯逻辑的**唯一真相源**在 shared;此处转出只为让既有 importer 不必改路径。
-export { appendNotice, NOTICE_LOG_CAP, type ChatNotice } from '@ihui/shared/chat/notice-log'
+export { appendNotice, type ChatNotice } from '@ihui/shared/chat/notice-log'
 
 // success/error/warning 语义走全端真相源(不再两端各用旧别名 X/AlertTriangle);
 // info 真相源无对应语义 key,保留 Info。

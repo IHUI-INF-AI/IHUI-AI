@@ -24,7 +24,8 @@ vi.mock('next-intl', async () => {
 })
 
 import { MasterAgentEditor } from '../MasterAgentEditor'
-import { __resetOverlayStack, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { __resetOverlayStack } from '@ihui/ui-react'
 
 afterEach(() => {
   cleanup()

@@ -26,7 +26,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { buildEnvelope, isEnvelopeContent } from '../src/tools/result-envelope/index.js';
-import { reclaimStaleToolResults, type ChatMessage, type ReclaimOptions } from '../src/context.js';
+import { type ChatMessage } from '../src/context.js';
+import { reclaimStaleToolResults, type ReclaimOptions } from '@ihui/context-compaction';
 
 /** 与 reclaim 白名单同族、体积达标的普通正文(对照组用) */
 function plainBody(lines: number): string {

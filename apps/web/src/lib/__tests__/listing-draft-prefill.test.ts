@@ -5,14 +5,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   LISTING_DRAFT_STORAGE_KEY,
-  buildListingDraftPrefill,
   checkListingDraft,
   clearListingDraftPrefill,
-  draftPriceRangeText,
   readListingDraftPrefill,
   saveListingDraftPrefill,
-  type ListingDraftLike,
 } from '../listing-draft-prefill'
+import {
+  buildListingDraftPrefill,
+  draftPriceRangeText,
+  type ListingDraftLike,
+} from '@ihui/shared/master'
 
 const FULL_DRAFT: ListingDraftLike = {
   title: '口播稿代写助手',

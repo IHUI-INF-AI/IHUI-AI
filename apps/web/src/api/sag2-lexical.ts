@@ -28,12 +28,8 @@ import type {
 import { apiOrThrow } from '@/lib/api'
 
 export type {
-  Sag2DocumentOutcome,
   Sag2FolderList,
   Sag2FuseResult,
-  Sag2RemoveOutcome,
-  Sag2ResultRow,
-  Sag2RetrieveOptions,
   Sag2RetrieveResult,
   Sag2SearchItem,
   Sag2SearchResult,

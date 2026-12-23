@@ -24,7 +24,8 @@ vi.mock('next-intl', async () => {
 })
 import type { MasterRunView } from '@ihui/shared'
 
-import { __resetOverlayStack, getOverlayStack, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { __resetOverlayStack, getOverlayStack } from '@ihui/ui-react'
 import { RunDetailDialog, SHARED_RUN_DETAIL_OVERLAY_ID } from '../shared-master-tasks-run-detail'
 
 /**

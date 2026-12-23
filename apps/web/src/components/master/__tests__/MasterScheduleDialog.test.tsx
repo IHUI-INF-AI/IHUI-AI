@@ -33,7 +33,8 @@ vi.mock('next-intl', async () => {
 })
 
 import { MasterScheduleDialog } from '@/components/master/MasterScheduleDialog'
-import { __resetOverlayStack, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { __resetOverlayStack } from '@ihui/ui-react'
 
 afterEach(() => {
   cleanup()

@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { compressContextV2, type ChatMessage, type CompactionSampler } from '../src/compaction-v2.js';
-import { RECLAIM_PLACEHOLDER } from '../src/context.js';
+import { RECLAIM_PLACEHOLDER } from '@ihui/context-compaction';
 
 /** ~10 tokens/句,拼体积用 */
 function filler(times: number): string {

@@ -13,15 +13,17 @@ import {
   sag2Retrieve,
   sag2Search,
   sag2Status,
-  type Sag2DocumentOutcome,
   type Sag2FuseResult,
-  type Sag2RemoveOutcome,
-  type Sag2ResultRow,
-  type Sag2RetrieveOptions,
   type Sag2RetrieveResult,
   type Sag2SearchResult,
   type Sag2Status,
 } from './sag2-lexical'
+import type {
+  Sag2DocumentOutcome,
+  Sag2RemoveOutcome,
+  Sag2ResultRow,
+  Sag2RetrieveOptions,
+} from '@ihui/api-client/endpoints/sag2-lexical'
 
 vi.mock('@/lib/api', () => ({ apiOrThrow: vi.fn() }))
 

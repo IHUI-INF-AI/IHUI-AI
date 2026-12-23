@@ -5,7 +5,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
-import { useDebounce, useDebouncedCallback, useDebouncedSearch } from '../use-debounce'
+import { useDebounce, useDebouncedSearch } from '../use-debounce'
+import { useDebouncedCallback } from '@ihui/shared/hooks/use-debounce'
 
 describe('useDebounce', () => {
   beforeEach(() => vi.useFakeTimers())

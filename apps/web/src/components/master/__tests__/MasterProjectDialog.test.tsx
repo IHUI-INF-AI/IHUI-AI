@@ -13,7 +13,7 @@ const { masterApiMock, openLoginMock } = vi.hoisted(() => ({
 vi.mock('../master-api', () => ({ masterApi: masterApiMock }))
 vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: openLoginMock }))
 
-import { __resetOverlayStack } from '@/lib/overlay-stack'
+import { __resetOverlayStack } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { MasterProjectDialog } from '../MasterProjectDialog'

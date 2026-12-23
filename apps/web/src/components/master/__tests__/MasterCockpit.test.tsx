@@ -135,7 +135,8 @@ vi.mock('@/hooks/use-master-pending-count', () => ({
 }))
 
 import { useAiPanelStore } from '@/stores/ai-panel'
-import { __resetOverlayStack, pushOverlay } from '@/lib/overlay-stack'
+import { pushOverlay } from '@/lib/overlay-stack'
+import { __resetOverlayStack } from '@ihui/ui-react'
 import { resetPendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { MasterCockpit } from '../MasterCockpit'
 import {

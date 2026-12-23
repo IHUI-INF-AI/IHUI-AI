@@ -13,7 +13,8 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { idProbeKeys, sameModelId } from '../model-tier-utils'
+import { idProbeKeys } from '../model-tier-utils'
+import { sameModelId } from '@ihui/shared/chat/model-picker'
 
 describe('idProbeKeys / sameModelId', () => {
   it('平台前缀 + 上游自带 @ 的号池 id,与台账键判为同一模型', () => {

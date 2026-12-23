@@ -12,7 +12,8 @@ import {
   useAppearanceStore,
   VERBOSITY_PRESETS,
 } from '../appearance-settings'
-import { buildAiStyleDirective, parseBannedWords, parseGlossary } from '@/lib/ai-style-directive'
+import { buildAiStyleDirective } from '@/lib/ai-style-directive'
+import { parseBannedWords, parseGlossary } from '@ihui/shared/chat'
 
 beforeEach(() => {
   useAppearanceStore.getState().resetAll()

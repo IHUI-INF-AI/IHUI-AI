@@ -7,13 +7,13 @@ import { describe, expect, it } from 'vitest'
 import {
   COMPANY_DEPARTMENTS,
   COMPANY_PUBLIC_ASSETS,
-  COMPANY_REGISTERED_PAGES,
   COMPANY_ROUTE_TOTAL,
   COMPANY_TOTAL_CAPABILITIES,
   COMPANY_TOTAL_PAGES,
   companyCapabilityCount,
   companyPageCount,
 } from '@/data/company/departments'
+import { COMPANY_PLAN_REGISTERED_PAGES as COMPANY_REGISTERED_PAGES } from '@ihui/shared/data/company'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
 import { UI_ROUTES } from '@/lib/ui-routes.generated'
 

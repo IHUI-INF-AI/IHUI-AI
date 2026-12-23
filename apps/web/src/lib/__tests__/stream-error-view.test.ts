@@ -15,15 +15,15 @@ import { describe, expect, it } from 'vitest'
 
 import {
   __test__,
-  actionText,
-  admissionPhaseText,
-  assertLabelCoverage,
-  buildStreamErrorView,
   planStreamErrorToast,
   presentStreamError,
   type StreamErrorLabelSet,
 } from '@/lib/stream-error-view'
 import {
+  actionText,
+  admissionPhaseText,
+  assertLabelCoverage,
+  buildStreamErrorView,
   ADMISSION_PHASES,
   STREAM_ERROR_ACTIONS,
   type AdmissionPhase,

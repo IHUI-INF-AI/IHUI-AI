@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest'
-import { PERSONALITY_PRESETS } from '../personality-presets'
+import { PERSONALITY_PRESETS } from '@ihui/shared/chat/personality-presets'
 import { useSamplingParamsStore } from '@/stores/sampling-params'
 
 /** 复刻 panel 内 activePreset 判定逻辑(与 sampling-params-panel.tsx 保持同型) */

@@ -18,7 +18,6 @@ export {
   isTestDefinition,
   hasHan,
   stripInternalIds,
-  masterStageText,
   masterAgentSlug,
   isPausableRunMode,
 } from '@ihui/shared'

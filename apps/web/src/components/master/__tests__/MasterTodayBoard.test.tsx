@@ -39,7 +39,8 @@ const authState = vi.hoisted(() => ({ loggedIn: true }))
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { refreshMasterPendingCount, useMasterPendingCount } from '@/hooks/use-master-pending-count'
-import { MasterTodayBoard, countTodaySchedules } from '../MasterTodayBoard'
+import { MasterTodayBoard } from '../MasterTodayBoard'
+import { countTodaySchedules } from '@ihui/shared'
 
 function envelopeResponse(payload: unknown): Response {
   const body = JSON.stringify(payload)

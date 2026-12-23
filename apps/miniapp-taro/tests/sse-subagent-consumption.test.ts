@@ -28,7 +28,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // 端内解析入口(re-export @ihui/shared/utils/sse-parse)——与 tests/sse-parse.test.ts 同一 import 面
-import { parseSSEChunk } from '../src/utils/sse-parse'
+import { parseSSEChunk } from '@ihui/shared/utils/sse-parse'
 
 // 5 语言 JSON 直接 import(与 tests/i18n-icu-antipattern.test.tsx 同一路径面)
 import msgsZhCN from '@ihui/i18n/messages/miniapp-taro/zh-CN.json'

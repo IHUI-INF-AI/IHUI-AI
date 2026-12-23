@@ -40,9 +40,7 @@ vi.mock('next-intl', () => ({
 }))
 
 import {
-  artifactKindOf,
   assertOfficeExtAlignment,
-  collectArtifactTurns,
   ArtifactTurnBadge,
   ArtifactKindBadge,
   ArtifactTurnNav,
@@ -51,6 +49,7 @@ import {
   SCROLL_TO_MESSAGE_EVENT,
   FOCUS_ARTIFACT_EVENT,
 } from '../artifact-turn-badge'
+import { artifactKindOf, collectArtifactTurns } from '@ihui/shared/chat/artifact-turn'
 import { OFFICE_CONVERT_EXTS, OFFICE_RENDER_EXTS } from '@/lib/file-preview-kind'
 
 afterEach(cleanup)

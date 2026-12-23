@@ -17,7 +17,8 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { hmOfLocalDate, judgeStatus } from '../src/services/edu-attendance-rule.js'
+import { judgeStatus } from '../src/services/edu-attendance-rule.js'
+import { hmOfLocalDate } from '@ihui/attendance-core'
 
 describe('hmOfLocalDate:墙钟恒为 Asia/Shanghai,与宿主 TZ 无关', () => {
   it('上海 09:10(UTC 01:10)⇒ 09:10;旧实现跑在 UTC 下是 01:10', () => {

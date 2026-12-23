@@ -14,13 +14,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
+import { appendNotice, NoticeLog, type ChatNotice } from '../src/components/chat/NoticeLog'
 import {
-  appendNotice,
-  NoticeLog,
   NOTICE_LOG_CAP,
-  type ChatNotice,
-} from '../src/components/chat/NoticeLog'
-import {
   clearNoticeLog,
   loadNoticeLog,
   noticeLogStorageKey,

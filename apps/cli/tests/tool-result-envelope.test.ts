@@ -41,7 +41,7 @@ import {
   READ_STATE_OVERSIZED_HINT,
 } from '../src/tools/result-envelope/index.js';
 import { compressContextV2, type ChatMessage, type CompactionSampler } from '../src/compaction-v2.js';
-import { RECLAIM_PLACEHOLDER } from '../src/context.js';
+import { RECLAIM_PLACEHOLDER } from '@ihui/context-compaction';
 
 const REPO_ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..');
 const FIXTURE_ROOT = path.join(REPO_ROOT, '.ihui-agent', 'tmp');

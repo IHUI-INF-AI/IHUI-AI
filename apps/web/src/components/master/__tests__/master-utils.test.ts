@@ -7,10 +7,10 @@ import { describe, expect, it } from 'vitest'
 import {
   advanceReportWatermark,
   formatMasterWait,
-  masterStageText,
   pickFinishedRunsSince,
   readReportWatermark,
 } from '../master-utils'
+import { masterStageText } from '@ihui/shared'
 import type { MasterRunView } from '../master-types'
 
 describe('masterStageText', () => {

@@ -35,7 +35,7 @@ import {
   buildEnvelope,
   ReadStateTracker,
 } from '../src/tools/result-envelope/index.js';
-import { reclaimStaleToolResults } from '../src/context.js';
+import { reclaimStaleToolResults } from '@ihui/context-compaction';
 
 const REPO_ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..');
 const FIXTURE_ROOT = path.join(REPO_ROOT, '.ihui-agent', 'tmp');

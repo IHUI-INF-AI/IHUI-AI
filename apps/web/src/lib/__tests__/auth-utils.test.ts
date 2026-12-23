@@ -4,7 +4,8 @@
 
 import { describe, it, expect } from 'vitest'
 import type { NextRequest } from 'next/server'
-import { decodeUserFromToken, isAdmin, getRedirectPath } from '../auth-utils'
+import { isAdmin, getRedirectPath } from '../auth-utils'
+import { decodeUserFromToken } from '@ihui/shared/auth/auth-utils'
 
 /** 构造 JWT token(不验签,仅测 payload 解析) */
 function makeJwt(payload: object): string {

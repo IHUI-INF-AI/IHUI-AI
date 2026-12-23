@@ -24,7 +24,8 @@ vi.mock('next-intl', async () => {
 })
 
 import { MasterIdentityHeader } from '../MasterIdentityHeader'
-import { __resetOverlayStack, isTopOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { isTopOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { __resetOverlayStack } from '@ihui/ui-react'
 
 afterEach(() => {
   cleanup()

@@ -8,9 +8,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 // 真 Radix Dialog(happy-dom 下 Radix Content/Portal 可正常挂载),验证
 // ui-react Dialog 家族内建注册与自绘层的互斥 —— 不 mock @ihui/ui-react。
-import { Dialog, DialogContent, DialogTitle } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  __resetOverlayStack,
+  getOverlayStack,
+} from '@ihui/ui-react'
 
-import { __resetOverlayStack, getOverlayStack } from './overlay-stack'
 import { isTopOverlay, popOverlay, pushOverlay } from './overlay-stack'
 
 /**
@@ -291,7 +296,9 @@ function RerenderProbeHost(props: { log: (layer: string) => void }) {
       <button type="button" onClick={() => setDialogOpen(false)}>
         close-dialog
       </button>
-      <button type="button" onClick={() => setBump((n) => n + 1)}>bump</button>
+      <button type="button" onClick={() => setBump((n) => n + 1)}>
+        bump
+      </button>
       <DialogLayer open={dialogOpen} log={props.log} onClose={() => setDialogOpen(false)} />
     </div>
   )

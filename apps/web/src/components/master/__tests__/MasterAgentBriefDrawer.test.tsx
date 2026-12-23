@@ -24,7 +24,7 @@ vi.mock('next-intl', async () => {
   }
 })
 
-import { __resetOverlayStack } from '@/lib/overlay-stack'
+import { __resetOverlayStack } from '@ihui/ui-react'
 import { MasterAgentBriefDrawer } from '../MasterAgentBriefDrawer'
 import type { CreatedAgentsCtx } from '../created-agents-data'
 import type { UnifiedAgentItem } from '../master-types'
