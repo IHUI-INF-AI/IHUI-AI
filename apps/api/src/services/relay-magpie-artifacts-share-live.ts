@@ -38,6 +38,8 @@ import {
   resolveSharedArtifact,
   shareAclRole,
   shareInviteRole,
+  shareInviteTokenValid,
+  shareInviteUsableForView,
   type ArtifactShareRecord,
 } from './relay-magpie-artifacts-share.js'
 import { shareDataStoreScope, shareServerStoreScope } from './relay-magpie-artifacts-share-store.js'
@@ -63,6 +65,22 @@ function readCookie(request: FastifyRequest, name: string): string {
   return ''
 }
 
+function assertLiveShareAccess(
+  share: ArtifactShareRecord,
+  request: FastifyRequest,
+  visitorId: string,
+): void {
+  if (share.access !== 'invited') return
+  const invite = readCookie(request, `magpie_share_${share.id}`)
+  if (
+    shareInviteUsableForView(share, invite) ||
+    shareInviteTokenValid(share, invite) ||
+    shareAclRole(share, visitorId)
+  ) {
+    return
+  }
+  throw new ArtifactRuntimeError('not_granted', 'this share no longer lets this visitor in', 403)
+}
 export function appendSetCookie(reply: FastifyReply, cookie: string): void {
   const existing = reply.getHeader('set-cookie')
   const list = Array.isArray(existing) ? existing.map(String) : existing ? [String(existing)] : []
@@ -197,6 +215,7 @@ export async function handleShareRuntimePost(
     if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
     if (call === 'endpoints') {
       const { share } = await loadLiveShare(shareId, 'endpoints')
+      assertLiveShareAccess(share, request, visitorId)
       const writable = shareRoleCanWrite(
         shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`), visitorId),
       )
@@ -231,6 +250,7 @@ export async function handleShareRuntimePost(
     }
     if (call === 'server') {
       const { share } = await loadLiveShare(shareId, 'server')
+      assertLiveShareAccess(share, request, visitorId)
       const serverScope = shareServerStoreScope(share.artifactId, shareId)
       const writable = shareRoleCanWrite(
         shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`), visitorId),
@@ -303,6 +323,7 @@ export async function handleShareRuntimePost(
         .send(JSON.stringify(out))
     }
     const { share } = await loadLiveShare(shareId, 'db')
+    assertLiveShareAccess(share, request, visitorId)
     const dataScope = shareDataStoreScope(share.artifactId, shareId)
     const op = strField(body.op)
     const writable = shareRoleCanWrite(
@@ -415,6 +436,7 @@ export async function serveShareServerEvents(
     const visitorId = await verifyShareRuntimeToken(shareId, strField(query.t))
     if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
     const { share } = await loadLiveShare(shareId, 'server')
+    assertLiveShareAccess(share, request, visitorId)
     const serverScope = shareServerStoreScope(share.artifactId, shareId)
     reply.hijack()
     const raw = reply.raw
@@ -483,6 +505,7 @@ export async function serveShareEvents(
     const visitorId = await verifyShareRuntimeToken(shareId, strField(query.t))
     if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
     const { share } = await loadLiveShare(shareId, 'db')
+    assertLiveShareAccess(share, request, visitorId)
     const dataScope = shareDataStoreScope(share.artifactId, shareId)
     reply.hijack()
     const raw = reply.raw
@@ -577,6 +600,7 @@ export async function attachSharedRoomSocket(
     if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
     const live = await loadLiveShare(shareId, 'room')
     share = live.share
+    assertLiveShareAccess(share, request, visitorId)
   } catch (e) {
     const code =
       e && typeof e === 'object' && 'code' in e ? String((e as { code: unknown }).code) : 'error'
