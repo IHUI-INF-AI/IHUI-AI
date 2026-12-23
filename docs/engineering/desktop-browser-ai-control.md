@@ -300,7 +300,7 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   `readPixels` 输出字节及 WebGL 画布导出 `HTMLCanvasElement.toDataURL` / `toBlob` / `OffscreenCanvas.convertToBlob`(主页面与 Worker,仅对实际创建过 WebGL 上下文的画布生效,普通 2D 画布不误伤)注入同类确定性微扰,开启元素测量噪声保护后对 `Element` / `Range` 的
   `getBoundingClientRect` 与 `getClientRects` 注入约 ±0.0001px 的确定性微扰(不影响点击与布局计算);配置了自定义 UA 或系统平台时同步覆盖
   `navigator.platform` 与 `navigator.userAgentData`(含 `brands` / `mobile` / `platform` 及
-  `getHighEntropyValues` 返回的 platformVersion / architecture / bitness / fullVersionList / formFactors(移动端 UA 返回 ['Mobile'],桌面 UA 返回 ['Desktop']),
+  `getHighEntropyValues(hints)` 强制 1 个参数(不传参数抛 TypeError "1 argument required, but only 0 present.",与真实 Chromium 一致)并按请求的 hints 列表仅返回对应高熵字段(platformVersion / architecture / bitness / fullVersionList / formFactors(移动端 UA 返回 ['Mobile'],桌面 UA 返回 ['Desktop']) 等,未请求的高熵字段不返回,与真实 Chromium 一致;主页面与 Worker 同口径),
   并按 UA 自动推导系统与浏览器品牌,同步 `navigator.vendor` / `vendorSub` / `productSub` 品牌指纹(Firefox UA 额外补齐 `oscpu` 与 `buildID`),非 Chromium UA 则隐藏 `userAgentData` 与 `window.chrome`(保留内部私有宿主消息通道));开启「禁用 WebRTC」后
   移除 `RTCPeerConnection` / `webkitRTCPeerConnection` 防止真实 IP 经 WebRTC 泄漏;设备与外设指纹通过同一
   文档创建前脚本覆盖 `navigator.maxTouchPoints`(大于 0 时同时补齐 `ontouchstart/ontouchmove/ontouchend/ontouchcancel` 事件处理器与 `TouchEvent` 兜底,并让 `matchMedia` 的 `pointer/any-pointer/hover/any-hover` 与触摸点和桌面/移动 UA 保持一致)、`navigator.doNotTrack`、`navigator.plugins`/`mimeTypes`

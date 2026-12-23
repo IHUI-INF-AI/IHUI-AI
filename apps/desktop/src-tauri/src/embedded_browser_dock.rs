@@ -3184,11 +3184,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     ? [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Microsoft Edge', version: major }]
     : [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Google Chrome', version: major }];
   const mobile = /Mobile|Android|iPhone|iPad/i.test(ua);
-  const high = function () {
-    return Promise.resolve({
-      brands: brands.slice(),
-      mobile: mobile,
-      platform: info.os,
+  const high = function (hints) {
+    if (arguments.length === 0) throw new TypeError("Failed to execute 'getHighEntropyValues' on 'NavigatorUAData': 1 argument required, but only 0 present.");
+    const out = { brands: brands.slice(), mobile: mobile, platform: info.os };
+    const vals = {
       platformVersion: info.ver,
       architecture: info.arch,
       model: '',
@@ -3197,7 +3196,13 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       bitness: '64',
       wow64: false,
       formFactors: mobile ? ['Mobile'] : ['Desktop'],
-    });
+    };
+    const list = hints && typeof hints.length === 'number' ? Array.prototype.slice.call(hints) : [];
+    for (let i = 0; i < list.length; i++) {
+      const k = String(list[i]);
+      if (Object.prototype.hasOwnProperty.call(vals, k)) out[k] = vals[k];
+    }
+    return Promise.resolve(out);
   };
   const uaData = { brands: brands.slice(), mobile: mobile, platform: info.os, getHighEntropyValues: high, toJSON: function () { return { brands: brands.slice(), mobile: mobile, platform: info.os }; } };
   try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return uaData; }, configurable: true }); }
@@ -4530,13 +4535,20 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             : /Android/i.test(plat) ? { os: 'Android', ver: '14.0.0', arch: 'arm' }
             : /Linux/i.test(plat) ? { os: 'Linux', ver: '6.8.0', arch: 'x86' }
             : { os: '', ver: '', arch: '' };
-          const high = function () {
-            return Promise.resolve({
-              brands: brands.slice(), mobile: mobile, platform: osInfo.os,
+          const high = function (hints) {
+            if (arguments.length === 0) throw new TypeError("Failed to execute 'getHighEntropyValues' on 'NavigatorUAData': 1 argument required, but only 0 present.");
+            const out = { brands: brands.slice(), mobile: mobile, platform: osInfo.os };
+            const vals = {
               platformVersion: osInfo.ver, architecture: osInfo.arch, model: '',
               uaFullVersion: full, fullVersionList: brands.map(function (b) { return { brand: b.brand, version: full }; }),
               bitness: '64', wow64: false, formFactors: mobile ? ['Mobile'] : ['Desktop'],
-            });
+            };
+            const list = hints && typeof hints.length === 'number' ? Array.prototype.slice.call(hints) : [];
+            for (let i = 0; i < list.length; i++) {
+              const k = String(list[i]);
+              if (Object.prototype.hasOwnProperty.call(vals, k)) out[k] = vals[k];
+            }
+            return Promise.resolve(out);
           };
           def('userAgentData', {
             brands: brands.slice(), mobile: mobile, platform: osInfo.os,
@@ -16572,6 +16584,8 @@ mod tests {
         assert!(js.contains("oscpu"));
         assert!(js.contains("buildID"));
         assert!(js.contains("platformVersion"));
+        assert!(js.contains("vals[k]"));
+        assert!(js.contains("Object.prototype.hasOwnProperty.call(vals, k)"));
         assert!(!js.contains("delete window.RTCPeerConnection"));
 
         let mut ua_only = default_container();
