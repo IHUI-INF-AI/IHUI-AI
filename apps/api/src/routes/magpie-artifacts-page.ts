@@ -388,7 +388,7 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
   server.get('/a/:ref/_api/app-sw.js', (request, reply) => serveArtifactPwa(request, reply, 'sw'))
   server.post(
     '/a/:ref/_api/:call',
-    { bodyLimit: Math.max(ARTIFACT_MAX_API_BODY * 2, 24 << 20) },
+    { bodyLimit: Math.max(ARTIFACT_MAX_API_BODY * 2, 48 << 20) },
     handleArtifactRuntimePost,
   )
   server.get(`${ARTIFACT_PAGE_PATH}*`, serveArtifact)

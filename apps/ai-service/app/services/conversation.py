@@ -2266,6 +2266,8 @@ class ConversationService:
         on_token: Callable[[str], Awaitable[None]] | None = None,
         strict_tool_use: bool = False,
         fallback_models: list[str] | None = None,
+        allow_auto_fallback: bool = True,
+        persist_user_message: bool = True,
     ) -> ConversationResult:
         """完整对话流程:intent → tool select → LLM → tool exec → response。
 
@@ -2291,6 +2293,14 @@ class ConversationService:
                 追加一次提醒并把下一轮 tool_choice 锁为 required（每轮对话最多一次）。
             fallback_models: 总管主模型调用异常/空回包时的显式降级候选（按序尝试）。
                 只替换 LLM 调用，不重放已执行的工具；为空时保持原有切 auto 路由行为。
+            allow_auto_fallback: 主模型失败且没传 fallback_models 时，是否仍回落
+                `auto` 并启用网关内置 FallbackRouter。默认 True（历史行为）；ImBridge
+                等外层已有显式候选链的调用方传 False：失败立即返回 error，交外层换
+                下一个候选，避免在网关里串行白试一堆无关模型（2026-12-23 修复
+                ClawBot 总管 30s 外层超时拖穿）。
+            persist_user_message: 是否把本轮用户消息写入会话记忆。默认 True；
+                ImBridge 外层按候选链重试同一句话时仅首个候选写一次（2026-12-23 修），
+                避免失败重试把同一条用户消息重复写进历史。
 
         Returns:
             ConversationResult 包含完整 trace + 最终回复。
@@ -2355,6 +2365,7 @@ class ConversationService:
             """主对话模型调用：有总管降级链时逐级换模型；无链保持原切 auto 路由行为。"""
             nonlocal active_model
             chain_enabled = bool(fallback_models)
+            skip_gateway_fallback = chain_enabled or not allow_auto_fallback
             chain_deadline = (
                 min(model_chain_deadline, deadline_override)
                 if chain_enabled and deadline_override is not None
@@ -2412,6 +2423,11 @@ class ConversationService:
                     str(m).strip() for m in (fallback_models or []) if str(m).strip()
                 ]
                 if not chain:
+                    if not allow_auto_fallback:
+                        return {
+                            "error": True,
+                            "error_message": "主模型调用失败（外层显式候选链接手）",
+                        }
                     active_model = "auto"
                     return await _call_auto()
                 last: dict[str, Any] = {}
@@ -2530,14 +2546,17 @@ class ConversationService:
             primary_budget_limited = False
             attempt_timeout = _model_attempt_timeout_seconds()
             try:
-                if chain_enabled:
-                    remaining = chain_deadline - time.monotonic()
-                    if remaining <= 1.0:
-                        raise TimeoutError("总管模型总预算已用尽")
-                    primary_budget_limited = remaining < attempt_timeout - 0.01
-                    # 外层已有总管显式降级链，必须关掉 llm_gateway 内置 FallbackRouter，
-                    # 否则一个坏模型会先在网关里按默认链串行试遍无关模型（实测白烧几十秒），
-                    # 再回到本层重复降级，240 秒外层超时必被拖穿。
+                if skip_gateway_fallback:
+                    attempt_timeout = _model_attempt_timeout_seconds()
+                    if chain_enabled:
+                        remaining = chain_deadline - time.monotonic()
+                        if remaining <= 1.0:
+                            raise TimeoutError("总管模型总预算已用尽")
+                        primary_budget_limited = remaining < attempt_timeout - 0.01
+                        attempt_timeout = min(attempt_timeout, remaining)
+                    # 外层已有总管显式降级链（或调用方显式禁用 auto 兜底），必须关掉
+                    # llm_gateway 内置 FallbackRouter，否则一个坏模型会先在网关里按默认链
+                    # 串行试遍无关模型（实测白烧几十秒），再回到本层重复降级。
                     result = await asyncio.wait_for(
                         llm_gateway.complete(
                             call_messages,
@@ -2545,7 +2564,7 @@ class ConversationService:
                             _skip_fallback=True,
                             **call_kwargs,
                         ),
-                        timeout=min(attempt_timeout, remaining),
+                        timeout=attempt_timeout,
                     )
                 else:
                     # 2026-12-21 实测:显式点选模型时 chain_enabled=False,此前这里裸等
@@ -2637,11 +2656,12 @@ class ConversationService:
         interrupted = False
 
         try:
-            # 1. 写入用户消息到记忆
-            try:
-                await memory_store.add(sid, "user", user_input, user_id=memory_user_id)
-            except Exception as e:
-                logger.warning("memory_store.add user 消息失败: %s", e)
+            # 1. 写入用户消息到记忆（外层候选链重试时仅首个候选写一次）
+            if persist_user_message:
+                try:
+                    await memory_store.add(sid, "user", user_input, user_id=memory_user_id)
+                except Exception as e:
+                    logger.warning("memory_store.add user 消息失败: %s", e)
 
             # 2. 意图分类
             # skip_intent:工具面已由调用方固定时,这次独立 LLM 往返回答不进任何分支 ⇒ 不跑。
@@ -3494,16 +3514,22 @@ class ConversationService:
             # 写失败时也不回退置位:那次失败已由上面的 warning 暴露,不该由"半截回答"
             # 支路用中断标注补一条形状不同的记录 —— 把完整回答标成中断是新的事实错误。
             assistant_written = True
-            try:
-                await memory_store.add(
-                    sid,
-                    "assistant",
-                    final_response,
-                    metadata=_tool_calls_metadata(tool_calls),
-                    user_id=memory_user_id,
-                )
-            except Exception as e:
-                logger.warning("memory_store.add assistant 响应失败: %s", e)
+            # 2026-12-23 修：模型失败文案不是助手说过的话，不能写进会话历史。
+            # 旧实现把 `[LLM 调用失败] ... 429` 原样落库，下一轮模型读到后继续
+            # 复述“受调用限流”，把一次上游抖动放大成持续性的假故障。
+            if final_response.strip() and not final_response.lstrip().startswith(
+                ("[LLM 调用失败]", "[LLM 摘要失败]", "[对话编排失败]")
+            ):
+                try:
+                    await memory_store.add(
+                        sid,
+                        "assistant",
+                        final_response,
+                        metadata=_tool_calls_metadata(tool_calls),
+                        user_id=memory_user_id,
+                    )
+                except Exception as e:
+                    logger.warning("memory_store.add assistant 响应失败: %s", e)
             # 6.1 媒体产物记忆延续(2026-09-09 全模态深度适配):
             # 把本轮成功媒体工具的 task_id/媒体 URL/文本摘录压成一条摘要写入
             # 记忆(assistant role,history 读取可见)→ 下一轮取件/续作能接上下文。

@@ -3357,16 +3357,6 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/company/departments/tech',
   '/company/departments/ops',
   '/company/departments/cs',
-  // 模型详情页（Next 内部重写 /news/models/:id）：冷 SSR 实测 106~188ms，热榜高频模型提前预热，首访直接命中。
-  '/news/models/gemini-omni-flash',
-  '/news/models/claude-fable-5',
-  '/news/models/claude-opus-4-6-thinking',
-  '/news/models/gpt-image-2-medium',
-  '/news/models/gpt-5-6-sol-xhigh',
-  '/news/models/dreamina-seedance-2-0-720p',
-  '/news/models/text-embedding-3-large',
-  '/news/models/eleven-multilingual-v2',
-  '/news/models/claude-fable-5-high',
 ]
 const PUBLIC_PAGE_ROUTES = new Map([
   ['/en', '/en'],
