@@ -2573,8 +2573,178 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
       }
     });
   })();
-var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace),endpoints:!!(C.caps&&C.caps.endpoints)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace,endpoints:endpoints};
+// -- server (contract 0.2.110) ------------------------------------------
+  var srvErr=function(code,msg){var e=new Error(msg||code);e.name="ServerError";e.code=code;return e};
+  var server=(function(){
+    var API=C.api+"/_api/server";
+    var KEY="magpie.srv."+((C&&C.id)||"local")+".unsent";
+    var seq=0,state={},computed={},texts={},files={},journal=[],unsent=[];
+    try{var raw=localStorage.getItem(KEY);if(raw){var arr=JSON.parse(raw);if(Array.isArray(arr))unsent=arr;}}catch(e){}
+    var stateFns=[],computedFns=[],textFns={},journalFns=[],unsentFns=[],syncQ=null,es=null;
+    function emit(fns,v){fns.slice().forEach(function(fn){try{fn(v)}catch(e){}})}
+    function emitText(key,val){var set=textFns[key];if(!set)return;set.slice().forEach(function(fn){try{fn(val)}catch(e){}})}
+    function copy(o){try{return JSON.parse(JSON.stringify(o))}catch(e){return o}}
+    function persistUnsent(){try{if(unsent.length)localStorage.setItem(KEY,JSON.stringify(unsent));else localStorage.removeItem(KEY)}catch(e){}emit(unsentFns,unsent.length)}
+    function post(body){
+      if(typeof fetch!=="function")return Promise.reject(srvErr("unavailable","this browser has no fetch"));
+      body.t=C.token;
+      return fetch(API,{method:"POST",body:JSON.stringify(body),headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){
+        return r.json().catch(function(){return {error:{code:"upstream_error",message:"status "+r.status}}}).then(function(j){
+          if(j&&j.error)throw srvErr(j.error.code||"unavailable",j.error.message||"server error");
+          return j;
+        });
+      },function(e){throw srvErr("upstream_error",(e&&e.message)||"server unreachable")});
+    }
+    function applySnap(j){
+      if(!j||typeof j!=="object")return;
+      if(typeof j.seq==="number"&&j.seq>=seq)seq=j.seq;
+      if(j.state&&typeof j.state==="object"&&!Array.isArray(j.state))state=j.state;
+      if(j.computed&&typeof j.computed==="object"&&!Array.isArray(j.computed))computed=j.computed;
+      if(j.texts&&typeof j.texts==="object"&&!Array.isArray(j.texts)){
+        var oldTexts=texts;texts=j.texts;
+        Object.keys(texts).forEach(function(k){if(oldTexts[k]!==texts[k])emitText(k,texts[k])});
+        Object.keys(oldTexts).forEach(function(k){if(!Object.prototype.hasOwnProperty.call(texts,k))emitText(k,"")});
+      }
+      if(j.files&&typeof j.files==="object"&&!Array.isArray(j.files))files=j.files;
+      if(Array.isArray(j.journal)){
+        var incoming=j.journal;
+        if(incoming.length){
+          incoming.forEach(function(op){
+            if(op&&typeof op.seq==="number"&&op.seq>0){
+              for(var i=0;i<journal.length;i++)if(journal[i]&&journal[i].seq===op.seq)return;
+            }
+            journal.push(op);emit(journalFns,op);
+          });
+          if(journal.length>5000)journal=journal.slice(-5000);
+        }
+      }
+      emit(stateFns,state);emit(computedFns,computed);
+    }
+    function ensureSSE(){
+      if(es||typeof EventSource!=="function")return;
+      try{
+        es=new EventSource(API+"/events?t="+encodeURIComponent(C.token));
+        es.onmessage=function(ev){var m;try{m=JSON.parse(String(ev.data))}catch(_){return}if(m&&typeof m.seq==="number"&&m.seq>seq)doSync().catch(function(){})};
+        es.onerror=function(){};
+      }catch(e){es=null}
+    }
+    function refused(err){return !!err&&(err.code==="limit_reached"||err.code==="quota_exceeded"||err.code==="invalid_argument")}
+    function nextBatch(){
+      var batch=[],bytes=0;
+      for(var i=0;i<unsent.length&&batch.length<200;i++){
+        var op=unsent[i],s=0;
+        try{s=JSON.stringify(op).length}catch(e){s=0}
+        if(batch.length&&bytes+s>900000)break;
+        batch.push(op);bytes+=s;
+      }
+      return batch;
+    }
+    function dropOps(ops){
+      var ids={};ops.forEach(function(op){if(op&&op.id)ids[op.id]=1});
+      unsent=unsent.filter(function(op){return !(op&&op.id&&ids[op.id])});
+    }
+    function step(batch,lastErr){
+      return post({op:"push",sinceSeq:seq,ops:batch}).then(function(j){
+        dropOps(batch);applySnap(j);persistUnsent();
+        if(unsent.length)return step(nextBatch(),lastErr);
+        if(lastErr)throw lastErr;
+        return state;
+      },function(err){
+        if(refused(err)){
+          if(batch.length>1)return step(batch.slice(0,batch.length>>1),err);
+          var bad=batch[0]&&batch[0].id;unsent=unsent.filter(function(op){return !bad||!op||op.id!==bad});
+          persistUnsent();
+          if(unsent.length)return step(nextBatch(),err);
+          throw err;
+        }
+        throw err;
+      });
+    }
+    function doSync(){
+      if(syncQ)return syncQ;
+      if(!unsent.length){
+        syncQ=post({op:"get",sinceSeq:seq}).then(function(j){applySnap(j);return state}).finally(function(){syncQ=null});
+        return syncQ;
+      }
+      var batch=nextBatch();
+      syncQ=step(batch,null).then(function(r){syncQ=null;return r},function(e){syncQ=null;throw e});
+      return syncQ;
+    }
+    function makeId(){return "op_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8)}
+    function optimistic(op){
+      if(!op||typeof op!=="object")return;
+      var kind=op.kind||"set";
+      if(kind==="set"){if(typeof op.key==="string"&&op.key)state[op.key]=op.value}
+      else if(kind==="delete"){if(typeof op.key==="string"&&op.key)delete state[op.key]}
+      else if(kind==="merge"&&op.value&&typeof op.value==="object"&&!Array.isArray(op.value)){
+        Object.keys(op.value).forEach(function(k){if(op.value[k]===null||op.value[k]===undefined)delete state[k];else state[k]=op.value[k]});
+      }else if(kind==="text"&&typeof op.key==="string"&&op.key){
+        var cur=texts[op.key]||"",t=op.textOp||{};
+        if(t.set!==undefined)cur=String(t.set);
+        else{
+          var ch=Array.from(cur),idx=Math.min(Math.max(Number(t.index)||0,0),ch.length),del=Math.min(Math.max(Number(t.delete)||0,0),ch.length-idx);
+          cur=ch.slice(0,idx).join("")+String(t.insert||"")+ch.slice(idx+del).join("");
+        }
+        texts[op.key]=cur;emitText(op.key,cur);
+      }
+    }
+    function enqueue(raw){
+      if(!raw||typeof raw!=="object"||Array.isArray(raw))return Promise.reject(srvErr("invalid_argument","op must be an object"));
+      var op=copy(raw);
+      if(!op.id)op.id=makeId();
+      optimistic(op);
+      unsent.push(op);persistUnsent();
+      return doSync();
+    }
+    function sub(fns,fn){if(typeof fn!=="function")return function(){};fns.push(fn);return function(){var i=fns.indexOf(fn);if(i>=0)fns.splice(i,1)}}
+    function textSub(key,fn){if(typeof fn!=="function")return function(){};var k=String(key);(textFns[k]=textFns[k]||[]).push(fn);return function(){var s=textFns[k];if(!s)return;var i=s.indexOf(fn);if(i>=0)s.splice(i,1);if(!s.length)delete textFns[k]}}
+    var api=freeze({
+      scope:(C.caps&&C.caps.server&&typeof C.caps.server.scope==="string"&&C.caps.server.scope)||"artifact",
+      sync:function(){return doSync()},
+      state:function(){return state},
+      onState:function(fn){return sub(stateFns,fn)},
+      journal:freeze({
+        append:function(op){return enqueue(op)},
+        list:function(since){var n=Number(since)||0;return journal.filter(function(op){return (op.seq||0)>n})},
+        onAppend:function(fn){return sub(journalFns,fn)}
+      }),
+      unsent:freeze({
+        list:function(){return unsent.slice()},
+        count:function(){return unsent.length},
+        flush:function(){return doSync()},
+        onChange:function(fn){return sub(unsentFns,fn)}
+      }),
+      computed:freeze({
+        get:function(key){return computed[key]},
+        all:function(){return computed},
+        onChange:function(fn){return sub(computedFns,fn)}
+      }),
+      text:freeze({
+        get:function(key){return texts[key]||""},
+        set:function(key,val){return enqueue({kind:"text",key:String(key),textOp:{set:String(val)}})},
+        splice:function(key,index,del,insert){return enqueue({kind:"text",key:String(key),textOp:{index:Number(index)||0,delete:Number(del)||0,insert:insert===undefined?"":String(insert)}})},
+        onChange:function(key,fn){return textSub(key,fn)}
+      }),
+      files:freeze({
+        list:function(){return Object.keys(files).sort().map(function(k){return files[k]})},
+        put:function(name,text,contentType){
+          var body={op:"file_put",name:String(name),text:String(text)};
+          if(contentType!==undefined)body.contentType=String(contentType);
+          return post(body).then(function(j){if(j&&j.file)files[j.file.name]=j.file;return j&&j.file});
+        },
+        get:function(name){return files[String(name)]||null},
+        delete:function(name){
+          return post({op:"file_delete",name:String(name)}).then(function(j){
+            var deleted=!!(j&&j.deleted);if(deleted)delete files[String(name)];return deleted;
+          });
+        }
+      })
+    });
+    if(C.caps&&C.caps.server){ensureSSE();if(typeof fetch==="function")doSync().catch(function(){})}
+    return api;
+  })();
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace),endpoints:!!(C.caps&&C.caps.endpoints),server:!!(C.caps&&C.caps.server)};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace,endpoints:endpoints,server:server};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}

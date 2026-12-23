@@ -14,6 +14,7 @@ import { libraryConfigPath } from './relay-library-paths.js'
 import { ArtifactFilesError, resolveArtifactFilesDir } from './relay-magpie-artifacts-files.js'
 import { normalizeArtifactMcpManifest } from './relay-magpie-artifacts-mcp-manifest.js'
 import { validateEndpointsCapability } from './relay-magpie-artifacts-endpoints-config.js'
+import { validateServerCapability } from './relay-magpie-artifacts-server-config.js'
 import {
   emitArtifactDeleted,
   emitArtifactPaths,
@@ -56,6 +57,7 @@ export const ARTIFACT_CAPABILITIES = [
   'reads',
   'trace',
   'endpoints',
+  'server',
 ] as const
 
 interface ArtifactFileEntry {
@@ -520,6 +522,16 @@ function validateCapabilities(
         throw new ArtifactError(
           'bad_capabilities',
           e instanceof Error ? e.message : 'endpoints capability is invalid',
+        )
+      }
+    }
+    if (key === 'server') {
+      try {
+        validateServerCapability(val as Record<string, unknown>)
+      } catch (e) {
+        throw new ArtifactError(
+          'bad_capabilities',
+          e instanceof Error ? e.message : 'server capability is invalid',
         )
       }
     }

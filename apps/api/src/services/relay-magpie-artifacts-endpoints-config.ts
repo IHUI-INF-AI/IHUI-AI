@@ -8,6 +8,20 @@ export class EndpointsConfigError extends Error {
   readonly code = 'bad_capabilities'
 }
 
+export function isValidRelativeHandlerPath(raw: unknown): raw is string {
+  if (typeof raw !== 'string' || !raw.trim() || raw.length > 2048) return false
+  const p = raw.trim()
+  return !(
+    p.includes('\\') ||
+    p.includes('\0') ||
+    p.startsWith('/') ||
+    /^[a-zA-Z]:/.test(p) ||
+    p.split('/').some((seg) => seg === '..') ||
+    /^(?:\.\/)?_api(?:\/|$)/.test(p) ||
+    p === 'index.html'
+  )
+}
+
 export const ENDPOINT_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
 export const ENDPOINT_MAX_PATHS = 200
 const ENDPOINT_TEMPLATE_RE = /^\/(?:[A-Za-z0-9._~!$&'()*+,;=:@%/-]|\{[A-Za-z0-9_.-]+\})*$/
@@ -34,17 +48,13 @@ export function validateEndpointsCapability(raw: Record<string, unknown>): void 
     }
     for (const [k, v] of Object.entries(raw.info as Record<string, unknown>)) {
       if ((k === 'title' || k === 'version') && (typeof v !== 'string' || v.length > 200)) {
-        throw new ArtifactError(
-          'bad_capabilities',
-          `endpoints.info.${k} must be a string up to 200 chars`,
-        )
+        throw new EndpointsConfigError(`endpoints.info.${k} must be a string up to 200 chars`)
       }
     }
   }
   if (raw.entry !== undefined) {
     if (typeof raw.entry !== 'string' || !raw.entry.trim() || raw.entry.length > 2048) {
-      throw new ArtifactError(
-        'bad_capabilities',
+      throw new EndpointsConfigError(
         'endpoints.entry must be a non-empty relative path up to 2048 chars',
       )
     }
@@ -58,25 +68,20 @@ export function validateEndpointsCapability(raw: Record<string, unknown>): void 
       /^(?:\.\/)?_api(?:\/|$)/.test(p) ||
       p === 'index.html'
     ) {
-      throw new ArtifactError(
-        'bad_capabilities',
+      throw new EndpointsConfigError(
         'endpoints.entry must be a relative supporting file path without .. or _api/',
       )
     }
   }
   if (raw.paths !== undefined) {
     if (!raw.paths || typeof raw.paths !== 'object' || Array.isArray(raw.paths)) {
-      throw new ArtifactError(
-        'bad_capabilities',
+      throw new EndpointsConfigError(
         'endpoints.paths must be an object mapping OpenAPI paths to operations',
       )
     }
     const entries = Object.entries(raw.paths as Record<string, unknown>)
     if (entries.length > ENDPOINT_MAX_PATHS) {
-      throw new ArtifactError(
-        'bad_capabilities',
-        `endpoints.paths declares at most ${ENDPOINT_MAX_PATHS} paths`,
-      )
+      throw new EndpointsConfigError(`endpoints.paths declares at most ${ENDPOINT_MAX_PATHS} paths`)
     }
     for (const [p, ops] of entries) {
       if (
@@ -87,14 +92,12 @@ export function validateEndpointsCapability(raw: Record<string, unknown>): void 
         typeof ops !== 'object' ||
         Array.isArray(ops)
       ) {
-        throw new ArtifactError(
-          'bad_capabilities',
+        throw new EndpointsConfigError(
           `endpoints.paths[${JSON.stringify(p)}] must map a valid "/..." path to an operations object`,
         )
       }
       if (Object.keys(ops as Record<string, unknown>).length > 32) {
-        throw new ArtifactError(
-          'bad_capabilities',
+        throw new EndpointsConfigError(
           `endpoints.paths[${JSON.stringify(p)}] declares at most 32 operations`,
         )
       }

@@ -92,14 +92,11 @@ async function streamTextLimited(stream: Readable, limit: number): Promise<strin
   return Buffer.concat(chunks).toString('utf8')
 }
 
-async function endpointHandlerSource(
+export async function readArtifactHandlerSource(
   id: string,
   n: number,
-  cfg: EndpointsConfig,
-): Promise<{ name: string; src: string }> {
-  const candidates: string[] = []
-  if (cfg.entry) candidates.push(cfg.entry)
-  candidates.push('_endpoints.js', 'endpoints.js', 'server/endpoints.js', 'api/endpoints.js')
+  candidates: string[],
+): Promise<{ name: string; src: string } | null> {
   for (const candidate of candidates) {
     try {
       const file = await openArtifactFile(id, n, candidate)
@@ -110,11 +107,24 @@ async function endpointHandlerSource(
       if (e instanceof ArtifactRuntimeError) throw e
       throw new ArtifactRuntimeError(
         'tool_error',
-        `couldn't read endpoint handler ${candidate}: ${e instanceof Error ? e.message : String(e)}`,
+        `couldn't read handler ${candidate}: ${e instanceof Error ? e.message : String(e)}`,
         502,
       )
     }
   }
+  return null
+}
+
+async function endpointHandlerSource(
+  id: string,
+  n: number,
+  cfg: EndpointsConfig,
+): Promise<{ name: string; src: string }> {
+  const candidates: string[] = []
+  if (cfg.entry) candidates.push(cfg.entry)
+  candidates.push('_endpoints.js', 'endpoints.js', 'server/endpoints.js', 'api/endpoints.js')
+  const found = await readArtifactHandlerSource(id, n, candidates)
+  if (found) return found
   throw new ArtifactRuntimeError(
     'tool_error',
     'no endpoint handler script found (add _endpoints.js or set capabilities.endpoints.entry)',
@@ -122,7 +132,7 @@ async function endpointHandlerSource(
   )
 }
 
-function normalizeHandlerModule(code: string): string {
+export function normalizeHandlerModule(code: string): string {
   return code.replace(ENDPOINT_EXPORT_DEFAULT_RE, 'globalThis.__epExport = ')
 }
 
@@ -468,11 +478,12 @@ export async function runEndpointScript(
   version: number,
   code: string,
   args: unknown,
+  maxCodeBytes = ENDPOINT_MAX_HANDLER,
 ): Promise<EndpointScriptResult> {
   if (typeof code !== 'string' || !code.trim()) {
     throw new ArtifactRuntimeError('invalid_request', 'code must be a non-empty script', 400)
   }
-  if (Buffer.byteLength(code, 'utf8') > ENDPOINT_MAX_HANDLER) {
+  if (Buffer.byteLength(code, 'utf8') > maxCodeBytes) {
     throw new ArtifactRuntimeError('invalid_request', 'code is at most 1 MiB', 400)
   }
   let meta
