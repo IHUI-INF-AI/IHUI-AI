@@ -35,6 +35,9 @@ import {
   ConnectivityAnalysisPanel,
   InsightsPanel,
   MultiplierAnalysisPanel,
+  TableFilterBar,
+  TableFilterChip,
+  matchesModelQuery,
   type LiveConnectivityReport,
   type LiveMonitorInsight,
   type LiveMultiplierAnalysis,
@@ -173,6 +176,21 @@ const SOURCE_LABEL: Record<LiveProfitModelRow['source'], string> = {
   relay: '中转计费',
   gateway: '平台自用',
   media: '媒体生成',
+}
+
+function isLossRow(r: LiveProfitModelRow): boolean {
+  return r.source !== 'gateway' && r.profitCents !== null && r.profitCents < 0
+}
+
+function isCostUnknownRow(r: LiveProfitModelRow): boolean {
+  return (
+    (r.calls > 0 && r.costedCalls <= 0) ||
+    (r.source !== 'gateway' && r.revenueCents > 0 && r.costedRevenueCents <= 0)
+  )
+}
+
+function needsCostAttention(r: LiveProfitModelRow): boolean {
+  return isLossRow(r) || isCostUnknownRow(r)
 }
 
 function fmtClock(iso: string | undefined): string {
@@ -353,6 +371,10 @@ function PnlTrendChart({
 
 export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode }) {
   const [win, setWin] = React.useState<LiveWindow>('today')
+  const [rowQuery, setRowQuery] = React.useState('')
+  const [rowScope, setRowScope] = React.useState<
+    'all' | 'attention' | 'relay' | 'gateway' | 'media'
+  >('all')
   React.useEffect(() => {
     const fromUrl = readWindowFromLocation()
     if (fromUrl) setWin(fromUrl)
@@ -391,6 +413,20 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
         : s.revenueCostCoverage >= 0.7
           ? 'warn'
           : 'bad'
+  const costRows = data?.rows ?? []
+  const costAttentionCount = costRows.filter(needsCostAttention).length
+  const costSourceCounts: Record<LiveProfitModelRow['source'], number> = {
+    relay: 0,
+    gateway: 0,
+    media: 0,
+  }
+  for (const row of costRows) costSourceCounts[row.source] += 1
+  const visibleCostRows = costRows.filter((r) => {
+    if (!matchesModelQuery(rowQuery, [r.model, SOURCE_LABEL[r.source]])) return false
+    if (rowScope === 'attention') return needsCostAttention(r)
+    if (rowScope === 'all') return true
+    return r.source === rowScope
+  })
 
   return (
     <div className="flex min-h-full flex-col">
@@ -573,117 +609,165 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   当前窗口暂无成功调用
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[860px] text-left text-label">
-                    <thead className="bg-muted/50 text-size-badge text-muted-foreground">
-                      <tr>
-                        <th className="px-3 py-2 font-normal">来源</th>
-                        <th className="px-3 py-2 font-normal">模型</th>
-                        <th className="px-3 py-2 text-right font-normal">调用</th>
-                        <th className="px-3 py-2 text-right font-normal">实收</th>
-                        <th className="px-3 py-2 text-right font-normal">成本</th>
-                        <th className="px-3 py-2 text-right font-normal">毛利</th>
-                        <th className="px-3 py-2 text-right font-normal">毛利率</th>
-                        <th className="px-3 py-2 text-right font-normal">成本覆盖</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.rows.map((r) => {
-                        const isGateway = r.source === 'gateway'
-                        const isLoss = !isGateway && r.profitCents !== null && r.profitCents < 0
-                        const costUnknown =
-                          (r.calls > 0 && r.costedCalls <= 0) ||
-                          (!isGateway && r.revenueCents > 0 && r.costedRevenueCents <= 0)
-                        return (
-                          <tr
-                            key={`${r.source}:${r.model}`}
-                            className="border-t border-line-container/70 hover:bg-muted/30"
-                          >
-                            <td className="px-3 py-2">
-                              <span
-                                className={cn(
-                                  'inline-flex rounded px-1.5 py-0.5 text-size-badge',
-                                  r.source === 'relay'
-                                    ? 'bg-info/10 text-info-text'
-                                    : r.source === 'media'
-                                      ? 'bg-success/10 text-success-text'
-                                      : 'bg-muted text-muted-foreground',
-                                )}
-                              >
-                                {SOURCE_LABEL[r.source]}
-                              </span>
-                            </td>
-                            <td
-                              className="max-w-[320px] truncate px-3 py-2 font-mono text-size-caption"
-                              title={r.model}
-                            >
-                              {r.model}
-                            </td>
-                            <td className="px-3 py-2 text-right tabular-nums">{r.calls}</td>
-                            <td className="px-3 py-2 text-right tabular-nums">
-                              {isGateway ? '—' : fmtYuan(r.revenueCents)}
-                            </td>
-                            <td
-                              className={cn(
-                                'px-3 py-2 text-right tabular-nums',
-                                costUnknown && 'text-warning-text',
-                              )}
-                              title={
-                                costUnknown
-                                  ? isGateway
-                                    ? '缺上游成本留痕，未计入平台成本合计'
-                                    : '缺成本价，未计入毛利'
-                                  : undefined
-                              }
-                            >
-                              {costUnknown ? '待补' : fmtYuan(r.costCents)}
-                            </td>
-                            <td
-                              className={cn(
-                                'px-3 py-2 text-right tabular-nums',
-                                isLoss && 'text-danger-text',
-                                isGateway && 'text-muted-foreground',
-                                costUnknown && 'text-warning-text',
-                              )}
-                            >
-                              {isGateway
-                                ? '成本中心'
-                                : costUnknown
-                                  ? '未计'
-                                  : fmtYuan(r.profitCents ?? 0)}
-                            </td>
-                            <td
-                              className={cn(
-                                'px-3 py-2 text-right tabular-nums',
-                                isLoss && 'text-danger-text',
-                                costUnknown && 'text-muted-foreground',
-                              )}
-                            >
-                              {isGateway || costUnknown || r.margin === null
-                                ? '—'
-                                : fmtPct(r.margin)}
-                            </td>
-                            <td className="px-3 py-2 text-right tabular-nums">
-                              {isGateway ? (
-                                <span className={cn(r.costCoverage < 1 && 'text-warning-text')}>
-                                  {fmtPct(r.costCoverage)}
-                                </span>
-                              ) : r.revenueCents <= 0 ? (
-                                <span className="text-muted-foreground">—</span>
-                              ) : (
-                                <span
-                                  className={cn(r.revenueCostCoverage < 1 && 'text-warning-text')}
-                                >
-                                  {fmtPct(r.revenueCostCoverage)}
-                                </span>
-                              )}
-                            </td>
+                <>
+                  <TableFilterBar
+                    query={rowQuery}
+                    onQueryChange={setRowQuery}
+                    placeholder="搜索模型或来源…"
+                    shown={visibleCostRows.length}
+                    total={data.rows.length}
+                  >
+                    <TableFilterChip
+                      active={rowScope === 'all'}
+                      label="全部"
+                      count={data.rows.length}
+                      onClick={() => setRowScope('all')}
+                    />
+                    <TableFilterChip
+                      active={rowScope === 'attention'}
+                      label="需关注"
+                      count={costAttentionCount}
+                      onClick={() => setRowScope('attention')}
+                    />
+                    <TableFilterChip
+                      active={rowScope === 'relay'}
+                      label="中转计费"
+                      count={costSourceCounts.relay}
+                      onClick={() => setRowScope('relay')}
+                    />
+                    <TableFilterChip
+                      active={rowScope === 'gateway'}
+                      label="平台自用"
+                      count={costSourceCounts.gateway}
+                      onClick={() => setRowScope('gateway')}
+                    />
+                    {costSourceCounts.media > 0 ? (
+                      <TableFilterChip
+                        active={rowScope === 'media'}
+                        label="媒体生成"
+                        count={costSourceCounts.media}
+                        onClick={() => setRowScope('media')}
+                      />
+                    ) : null}
+                  </TableFilterBar>
+                  {visibleCostRows.length === 0 ? (
+                    <div className="px-3 py-8 text-center text-label text-muted-foreground">
+                      没有符合当前筛选条件的模型
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[860px] text-left text-label">
+                        <thead className="bg-muted/50 text-size-badge text-muted-foreground">
+                          <tr>
+                            <th className="px-3 py-2 font-normal">来源</th>
+                            <th className="px-3 py-2 font-normal">模型</th>
+                            <th className="px-3 py-2 text-right font-normal">调用</th>
+                            <th className="px-3 py-2 text-right font-normal">实收</th>
+                            <th className="px-3 py-2 text-right font-normal">成本</th>
+                            <th className="px-3 py-2 text-right font-normal">毛利</th>
+                            <th className="px-3 py-2 text-right font-normal">毛利率</th>
+                            <th className="px-3 py-2 text-right font-normal">成本覆盖</th>
                           </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                        </thead>
+                        <tbody>
+                          {visibleCostRows.map((r) => {
+                            const isGateway = r.source === 'gateway'
+                            const isLoss = isLossRow(r)
+                            const costUnknown = isCostUnknownRow(r)
+                            return (
+                              <tr
+                                key={`${r.source}:${r.model}`}
+                                className="border-t border-line-container/70 hover:bg-muted/30"
+                              >
+                                <td className="px-3 py-2">
+                                  <span
+                                    className={cn(
+                                      'inline-flex rounded px-1.5 py-0.5 text-size-badge',
+                                      r.source === 'relay'
+                                        ? 'bg-info/10 text-info-text'
+                                        : r.source === 'media'
+                                          ? 'bg-success/10 text-success-text'
+                                          : 'bg-muted text-muted-foreground',
+                                    )}
+                                  >
+                                    {SOURCE_LABEL[r.source]}
+                                  </span>
+                                </td>
+                                <td
+                                  className="max-w-[320px] truncate px-3 py-2 font-mono text-size-caption"
+                                  title={r.model}
+                                >
+                                  {r.model}
+                                </td>
+                                <td className="px-3 py-2 text-right tabular-nums">{r.calls}</td>
+                                <td className="px-3 py-2 text-right tabular-nums">
+                                  {isGateway ? '—' : fmtYuan(r.revenueCents)}
+                                </td>
+                                <td
+                                  className={cn(
+                                    'px-3 py-2 text-right tabular-nums',
+                                    costUnknown && 'text-warning-text',
+                                  )}
+                                  title={
+                                    costUnknown
+                                      ? isGateway
+                                        ? '缺上游成本留痕，未计入平台成本合计'
+                                        : '缺成本价，未计入毛利'
+                                      : undefined
+                                  }
+                                >
+                                  {costUnknown ? '待补' : fmtYuan(r.costCents)}
+                                </td>
+                                <td
+                                  className={cn(
+                                    'px-3 py-2 text-right tabular-nums',
+                                    isLoss && 'text-danger-text',
+                                    isGateway && 'text-muted-foreground',
+                                    costUnknown && 'text-warning-text',
+                                  )}
+                                >
+                                  {isGateway
+                                    ? '成本中心'
+                                    : costUnknown
+                                      ? '未计'
+                                      : fmtYuan(r.profitCents ?? 0)}
+                                </td>
+                                <td
+                                  className={cn(
+                                    'px-3 py-2 text-right tabular-nums',
+                                    isLoss && 'text-danger-text',
+                                    costUnknown && 'text-muted-foreground',
+                                  )}
+                                >
+                                  {isGateway || costUnknown || r.margin === null
+                                    ? '—'
+                                    : fmtPct(r.margin)}
+                                </td>
+                                <td className="px-3 py-2 text-right tabular-nums">
+                                  {isGateway ? (
+                                    <span className={cn(r.costCoverage < 1 && 'text-warning-text')}>
+                                      {fmtPct(r.costCoverage)}
+                                    </span>
+                                  ) : r.revenueCents <= 0 ? (
+                                    <span className="text-muted-foreground">—</span>
+                                  ) : (
+                                    <span
+                                      className={cn(
+                                        r.revenueCostCoverage < 1 && 'text-warning-text',
+                                      )}
+                                    >
+                                      {fmtPct(r.revenueCostCoverage)}
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
