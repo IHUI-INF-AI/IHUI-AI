@@ -2582,3 +2582,11 @@
   - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：抽取出布尔函数 `visitorMayAccess(share, request, visitorId)`（邀请模式下看邀请 Cookie 或 ACL），`assertLiveShareAccess` 复用；分享 db/server SSE 与房间 WebSocket 在 `shareAccessChanged` 时异步 `resolveSharedArtifact` 重新判定，仅在分享不存在或访客不再满足权限时调用 `cleanup()`/结束流（房间仍以 4403 `access changed` 关闭）；`deleted`/`shareStopped` 继续无条件收尾。
 - **验证读数**：既有 share-live **10/10 通过**（第 8 条覆盖拒绝后 SSE 断开、第 7 条覆盖取消分享关闭房间）；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：未新增“无关 ACL 变更不关闭现有连接”的专门测试；邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 398 批（2026-12-24）：补充无关 ACL 变更不断开现有连接的回归测试
+
+- **缺口与目标**：第 397 批改为按访客复核权限，需要测试钉住“无关 ACL 变更不影响仍有权限访客的已打开 SSE”。
+- **实现**：
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条在打开的 db SSE 流上先执行 `set_access invite_email=other@example.com`，用 `Promise.race` 等待 400ms 断言流未结束（未收到 done）；随后 `deny_visitor` 原访客，复用同一个挂起读断言流在 3 秒内结束。
+- **验证读数**：share-live **10/10 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
