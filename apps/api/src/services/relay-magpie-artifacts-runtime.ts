@@ -464,6 +464,10 @@ var user=freeze({
   profiles:function(ids){var out={};[].concat(ids==null?[]:ids).forEach(function(x){out[String(x)]=freeze({id:String(x),name:"",avatarUrl:"",color:"#5E81AC",email:null,isMe:String(x)===uid,guest:false,roles:null})});return Promise.resolve(freeze(out))},
   search:function(){return Promise.resolve(freeze([]))}
 });
+var DEVICE_CAPS=["camera","microphone","geolocation","midi","motion","screenshare","speech"];
+function permDevList(){var caps=C.caps||{};return DEVICE_CAPS.filter(function(dc){return !!caps[dc]})}
+function permDevDeclared(n){return DEVICE_CAPS.indexOf(n)>=0&&!!(C.caps&&C.caps[n])}
+function permAnyDevice(){return permShellUp()&&permDevList().length>0}
 var permGrants={dictation:"prompt",paste:"prompt",files:"prompt",comments:"prompt",devices:{},mcp:{}};
 var permReq=0,permWait={};
 function permShellUp(){return !!(window.parent&&window.parent!==window)}
@@ -475,7 +479,7 @@ function applyPermGrants(g){
 }
 function permCommentsOnly(){var c=(C.caps&&C.caps.comments)||{};return c.composer_only===true||c.composerOnly===true}
 function permCAsks(){return !!(served.comments&&!permCommentsOnly())}
-function permAsksViewer(){return !!(permShellUp()&&(served.dictation||served.paste||served.files||permCAsks()||served.mcp))}
+function permAsksViewer(){return !!(permShellUp()&&(served.dictation||served.paste||served.files||permCAsks()||served.mcp||permAnyDevice()))}
 function permMState(server){
   if(!served.mcp||!permShellUp())return "unavailable";
   if(server===null){
@@ -490,6 +494,7 @@ function permStates(names){
   var all=names||Object.keys(C.caps||{}).concat(served.mcp?MAN.map(function(m){return "mcp:"+m.server}):[]);
   all.forEach(function(n){
     if(n==="mcp"||n.indexOf("mcp:")===0)out[n]=permMState(n==="mcp"?null:n.slice(4));
+    else if(permDevDeclared(n))out[n]=permShellUp()?(permGrants.devices[n]||"prompt"):"unavailable";
     else if(served[n]&&(n==="user"||(C.caps&&C.caps[n])||((n==="artifact"||n==="self")&&mayPublish))){
       if(n==="dictation")out[n]=permShellUp()?permGrants.dictation:"unavailable";
       else if(n==="paste")out[n]=permShellUp()?permGrants.paste:"unavailable";
@@ -529,10 +534,94 @@ var permissions=freeze({
   manage:function(){
     if(!permAsksViewer())return Promise.reject(mkErr("PermissionError","unavailable","this page has nothing for the viewer to allow: what it may do is set when it is published"));
     if(!permShellUp())return Promise.reject(mkErr("PermissionError","unavailable","the Permissions panel is in magpie's viewer: open the page in its own tab"));
-    var serves={dictation:!!served.dictation,paste:!!served.paste,devices:[],mcp:!!served.mcp,files:!!served.files,comments:permCAsks(),network:(C.caps&&C.caps.network&&Array.isArray(C.caps.network.origins)?C.caps.network.origins.slice():[]),desktop:false};
+    var serves={dictation:!!served.dictation,paste:!!served.paste,devices:permDevList(),mcp:!!served.mcp,files:!!served.files,comments:permCAsks(),network:(C.caps&&C.caps.network&&Array.isArray(C.caps.network.origins)?C.caps.network.origins.slice():[]),desktop:false};
     return permAskShell("perm-manage",{serves:serves}).then(function(d){if(d&&d.grants)applyPermGrants(d.grants)});
   }
 });
+function devNotAllowed(){
+  if(typeof DOMException==="function"){try{return new DOMException("The viewer has not allowed this artifact to use this device.","NotAllowedError")}catch(e){}}
+  var e=new Error("The viewer has not allowed this artifact to use this device.");e.name="NotAllowedError";return e;
+}
+function gateDevices(need,proceed){
+  if(!permShellUp())return Promise.reject(devNotAllowed());
+  if(need.every(function(dc){return permGrants.devices[dc]==="granted"}))return Promise.resolve().then(proceed);
+  return permissions.request(need).then(function(res){
+    var all=need.every(function(dc){return res&&res[dc]==="granted"});
+    if(all)return proceed();
+    throw devNotAllowed();
+  });
+}
+function installDeviceShims(){
+  if(!permAnyDevice()||window.__frameDeviceShim)return;
+  window.__frameDeviceShim=true;
+  var declSet={};permDevList().forEach(function(dc){declSet[dc]=true});
+  var nav=typeof navigator!=="undefined"?navigator:null;
+  var md=nav&&nav.mediaDevices;
+  if(md){
+    if(typeof md.getUserMedia==="function"&&(declSet.camera||declSet.microphone)){
+      var origGUM=md.getUserMedia.bind(md);
+      md.getUserMedia=function(constraints){
+        var need=[];
+        if(constraints&&constraints.video&&declSet.camera)need.push("camera");
+        if(constraints&&constraints.audio&&declSet.microphone)need.push("microphone");
+        return need.length?gateDevices(need,function(){return origGUM(constraints)}):origGUM(constraints);
+      };
+    }
+    if(typeof md.getDisplayMedia==="function"&&declSet.screenshare){
+      var origGDM=md.getDisplayMedia.bind(md);
+      md.getDisplayMedia=function(constraints){return gateDevices(["screenshare"],function(){return origGDM(constraints)})};
+    }
+  }
+  var geo=nav&&nav.geolocation;
+  if(geo&&declSet.geolocation){
+    var origPos=geo.getCurrentPosition&&geo.getCurrentPosition.bind(geo);
+    var origWatch=geo.watchPosition&&geo.watchPosition.bind(geo);
+    var geoDenied=function(errCb){if(typeof errCb==="function")errCb({code:1,message:"User denied Geolocation",PERMISSION_DENIED:1,POSITION_UNAVAILABLE:2,TIMEOUT:3})};
+    geo.getCurrentPosition=function(okCb,errCb,opts){
+      gateDevices(["geolocation"],function(){if(origPos)origPos(okCb,errCb,opts)}).catch(function(){geoDenied(errCb)});
+    };
+    var watchSeq=0;
+    geo.watchPosition=function(okCb,errCb,opts){
+      var wid=++watchSeq;
+      gateDevices(["geolocation"],function(){if(origWatch)origWatch(okCb,errCb,opts)}).catch(function(){geoDenied(errCb)});
+      return wid;
+    };
+  }
+  if(nav&&typeof nav.requestMIDIAccess==="function"&&declSet.midi){
+    var origMIDI=nav.requestMIDIAccess.bind(nav);
+    nav.requestMIDIAccess=function(opts){return gateDevices(["midi"],function(){return origMIDI(opts)})};
+  }
+  if(declSet.speech){
+    ["SpeechRecognition","webkitSpeechRecognition"].forEach(function(k){
+      var proto=window[k]&&window[k].prototype;
+      if(!proto||typeof proto.start!=="function")return;
+      var origStart=proto.start;
+      proto.start=function(){
+        var self=this;
+        gateDevices(["speech"],function(){return origStart.call(self)}).catch(function(){
+          var ev;try{ev=new Event("error")}catch(e){return}
+          try{Object.defineProperty(ev,"error",{value:"not-allowed"})}catch(e){}
+          if(self.dispatchEvent){self.dispatchEvent(ev);try{self.dispatchEvent(new Event("end"))}catch(e){}}
+        });
+      };
+    });
+  }
+  if(declSet.motion){
+    var motionEvents={devicemotion:1,deviceorientation:1,deviceorientationabsolute:1},motionAsked=false;
+    var origAdd=window.addEventListener.bind(window);
+    window.addEventListener=function(type,listener,opts){
+      if(motionEvents[type]&&!motionAsked){motionAsked=true;gateDevices(["motion"],function(){}).catch(function(){})}
+      return origAdd(type,listener,opts);
+    };
+    ["DeviceMotionEvent","DeviceOrientationEvent"].forEach(function(k){
+      var ctor=window[k];
+      if(ctor&&typeof ctor.requestPermission==="function"){
+        var origPerm=ctor.requestPermission.bind(ctor);
+        ctor.requestPermission=function(){return gateDevices(["motion"],origPerm).catch(function(){return "denied"})};
+      }
+    });
+  }
+}
 function declared(name){var c=C.caps&&C.caps[name];return c&&typeof c==="object"?c:null}
 var mayPublish=[declared("artifact"),declared("self")].every(function(c){return !c||c.publish!==false});
 var version=C.version||0;
@@ -2994,4 +3083,5 @@ var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifa
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}
+installDeviceShims();
 })();`

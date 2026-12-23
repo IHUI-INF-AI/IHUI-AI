@@ -5,8 +5,20 @@ import {
   artifactShellHtml,
 } from '../src/services/relay-magpie-artifacts-shell.js'
 import { ARTIFACT_RUNTIME_JS } from '../src/services/relay-magpie-artifacts-runtime.js'
+import {
+  ARTIFACT_CAPABILITIES,
+  ARTIFACT_DEVICE_CAPABILITIES,
+} from '../src/services/relay-magpie-artifacts.js'
 
-function runRuntime(caps: Record<string, unknown>, parent: Record<string, unknown> | null) {
+function runRuntime(
+  caps: Record<string, unknown>,
+  parent: Record<string, unknown> | null,
+  extra: {
+    navigator?: Record<string, unknown>
+    win?: Record<string, unknown>
+    ctx?: Record<string, unknown>
+  } = {},
+) {
   const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
   const win: Record<string, unknown> = {
     __MAGPIE_ARTIFACT__: {
@@ -35,7 +47,9 @@ function runRuntime(caps: Record<string, unknown>, parent: Record<string, unknow
       listeners[type] = fn
     },
     getSelection: () => '',
+    ...(extra.win || {}),
   }
+  if (extra.navigator) win.navigator = extra.navigator
   win.parent = parent ?? win
   const ctx = {
     window: win,
@@ -61,6 +75,7 @@ function runRuntime(caps: Record<string, unknown>, parent: Record<string, unknow
     String,
     Array,
     Uint8Array,
+    ...(extra.ctx || {}),
   }
   runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
   return { win, listeners }
@@ -281,5 +296,243 @@ describe('Magpie Artifacts permissions capability', () => {
       code: 'unavailable',
     })
     expect(await permsNoAsks!.request()).toEqual({ db: 'granted' })
+  })
+
+  it('accepts browser device capabilities and exposes their states in permissions', async () => {
+    for (const cap of ARTIFACT_DEVICE_CAPABILITIES) {
+      expect(ARTIFACT_CAPABILITIES).toContain(cap)
+    }
+    expect(ARTIFACT_SHELL_JS).toContain('function syncFrameAllow')
+    expect(ARTIFACT_SHELL_JS).toContain('function askDeviceConsent')
+    expect(ARTIFACT_SHELL_JS).toContain('function devGrantChange')
+    expect(ARTIFACT_RUNTIME_JS).toContain('function installDeviceShims')
+    expect(ARTIFACT_RUNTIME_JS).toContain('function gateDevices')
+    const html = artifactShellHtml(
+      {
+        id: 'dev1',
+        version: 1,
+        pinned: false,
+        api: '/a/dev1',
+        base: '/a/',
+        home: '/a/dev1/',
+        token: 'shell-token',
+        title: 'Devices',
+        devices: ['camera', 'microphone'],
+      },
+      'nonce',
+    )
+    expect(html).toContain('"devices":["camera","microphone"]')
+
+    const posted: Record<string, unknown>[] = []
+    const parent = {
+      postMessage(message: Record<string, unknown>) {
+        posted.push(message)
+      },
+    }
+    const { win, listeners } = runRuntime({ camera: {}, microphone: {}, geolocation: {} }, parent)
+    const claude = win.claude as {
+      use: (name: string) => Promise<{
+        state: (name?: string) => Promise<unknown>
+        manage: () => Promise<void>
+      } | null>
+    }
+    const perms = await claude.use('permissions')
+    const allPending = perms!.state()
+    await new Promise((r) => setTimeout(r, 0))
+    const stateReq = posted.find((m) => m.t === 'perm-state')!.req as number
+    listeners.message?.({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'perm-state',
+        req: stateReq,
+        grants: { devices: { camera: 'granted', microphone: 'denied', geolocation: 'prompt' } },
+      },
+    })
+    expect(await allPending).toMatchObject({
+      camera: 'granted',
+      microphone: 'denied',
+      geolocation: 'prompt',
+    })
+    const managePending = perms!.manage()
+    await new Promise((r) => setTimeout(r, 0))
+    const manageReq = posted.find((m) => m.t === 'perm-manage')!
+    expect(manageReq).toMatchObject({
+      serves: { devices: ['camera', 'microphone', 'geolocation'] },
+    })
+    listeners.message?.({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'perm-response',
+        req: manageReq.req,
+        grants: { devices: { camera: 'granted', microphone: 'denied', geolocation: 'prompt' } },
+      },
+    })
+    await expect(managePending).resolves.toBeUndefined()
+  })
+
+  it('gates camera, microphone, screen, location, MIDI, speech and motion behind viewer consent', async () => {
+    const posted: Record<string, unknown>[] = []
+    const parent = {
+      postMessage(message: Record<string, unknown>) {
+        posted.push(message)
+      },
+    }
+    const gumCalls: Record<string, unknown>[] = []
+    const gdmCalls: Record<string, unknown>[] = []
+    const geoPos: unknown[] = []
+    const midiCalls: unknown[] = []
+    const speechStarts: unknown[] = []
+    const speechEvents: Record<string, unknown>[] = []
+    let motionCalls = 0
+    function SpeechRecognition() {
+      /* test shim */
+    }
+    SpeechRecognition.prototype.start = function start() {
+      speechStarts.push(this)
+    }
+    SpeechRecognition.prototype.dispatchEvent = function dispatchEvent(
+      ev: Record<string, unknown>,
+    ) {
+      speechEvents.push(ev)
+      return true
+    }
+    const nav = {
+      mediaDevices: {
+        getUserMedia: async (c: Record<string, unknown>) => {
+          gumCalls.push(c)
+          return { ok: true }
+        },
+        getDisplayMedia: async (c: Record<string, unknown>) => {
+          gdmCalls.push(c)
+          return { display: true }
+        },
+      },
+      geolocation: {
+        getCurrentPosition: (ok: unknown, err: unknown, opts: unknown) =>
+          geoPos.push({ ok, err, opts }),
+        watchPosition: () => 7,
+      },
+      requestMIDIAccess: async (opts: unknown) => {
+        midiCalls.push(opts)
+        return { midi: true }
+      },
+    }
+    const winExtra = {
+      SpeechRecognition,
+      DeviceMotionEvent: {
+        requestPermission: async () => {
+          motionCalls++
+          return 'granted'
+        },
+      },
+    }
+    const { win, listeners } = runRuntime(
+      {
+        camera: {},
+        microphone: {},
+        geolocation: {},
+        midi: {},
+        screenshare: {},
+        speech: {},
+        motion: {},
+      },
+      parent,
+      { navigator: nav, win: winExtra, ctx: { Event } },
+    )
+    expect(win.__frameDeviceShim).toBe(true)
+    let seen = 0
+    async function reply(grants: Record<string, string>) {
+      await new Promise((r) => setTimeout(r, 0))
+      const msg = posted.slice(seen).find((m) => m.t === 'perm-request')
+      if (!msg) throw new Error('no perm-request: ' + JSON.stringify(posted))
+      seen = posted.indexOf(msg) + 1
+      listeners.message?.({
+        source: parent,
+        data: {
+          magpie: 'artifact-shell',
+          t: 'perm-response',
+          req: msg.req,
+          grants: { devices: grants },
+        },
+      })
+      return msg
+    }
+
+    const denied = nav.mediaDevices.getUserMedia({ video: true })
+    expect(await reply({ camera: 'denied' })).toMatchObject({ names: ['camera'] })
+    await expect(denied).rejects.toMatchObject({ name: 'NotAllowedError' })
+    expect(gumCalls).toHaveLength(0)
+
+    const allowed = nav.mediaDevices.getUserMedia({ video: true })
+    expect(await reply({ camera: 'granted' })).toMatchObject({ names: ['camera'] })
+    await expect(allowed).resolves.toEqual({ ok: true })
+    expect(gumCalls).toHaveLength(1)
+    await expect(nav.mediaDevices.getUserMedia({ video: true })).resolves.toEqual({ ok: true })
+    expect(gumCalls).toHaveLength(2)
+
+    const audio = nav.mediaDevices.getUserMedia({ audio: true, video: false })
+    expect(await reply({ microphone: 'granted' })).toMatchObject({ names: ['microphone'] })
+    await expect(audio).resolves.toEqual({ ok: true })
+
+    const display = nav.mediaDevices.getDisplayMedia({})
+    expect(await reply({ screenshare: 'granted' })).toMatchObject({ names: ['screenshare'] })
+    await expect(display).resolves.toEqual({ display: true })
+    expect(gdmCalls).toHaveLength(1)
+
+    let geoErr: Record<string, unknown> | null = null
+    nav.geolocation.getCurrentPosition(
+      () => {},
+      (e: Record<string, unknown>) => (geoErr = e),
+    )
+    expect(await reply({ geolocation: 'denied' })).toMatchObject({ names: ['geolocation'] })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(geoErr).toMatchObject({ code: 1, PERMISSION_DENIED: 1 })
+    nav.geolocation.getCurrentPosition(
+      () => {},
+      () => {},
+    )
+    expect(await reply({ geolocation: 'granted' })).toMatchObject({ names: ['geolocation'] })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(geoPos).toHaveLength(1)
+
+    const midi = nav.requestMIDIAccess({ sysex: false })
+    expect(await reply({ midi: 'granted' })).toMatchObject({ names: ['midi'] })
+    await expect(midi).resolves.toEqual({ midi: true })
+    expect(midiCalls).toHaveLength(1)
+
+    const rec = new SpeechRecognition() as { start: () => void }
+    rec.start()
+    expect(await reply({ speech: 'denied' })).toMatchObject({ names: ['speech'] })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(speechEvents.map((e) => e.type)).toEqual(['error', 'end'])
+    expect(speechEvents[0]).toMatchObject({ error: 'not-allowed' })
+    rec.start()
+    expect(await reply({ speech: 'granted' })).toMatchObject({ names: ['speech'] })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(speechStarts).toHaveLength(1)
+
+    const motion = winExtra.DeviceMotionEvent.requestPermission()
+    expect(await reply({ motion: 'granted' })).toMatchObject({ names: ['motion'] })
+    await expect(motion).resolves.toBe('granted')
+    expect(motionCalls).toBe(1)
+    ;(win.addEventListener as (t: string, fn: () => void) => void)('devicemotion', () => {})
+  })
+
+  it('leaves device APIs untouched when the page is opened directly', async () => {
+    const gumCalls: unknown[] = []
+    const nav = {
+      mediaDevices: {
+        getUserMedia: async (c: unknown) => {
+          gumCalls.push(c)
+          return { ok: true }
+        },
+      },
+    }
+    const { win } = runRuntime({ camera: {} }, null, { navigator: nav })
+    expect(win.__frameDeviceShim).toBeUndefined()
+    await expect(nav.mediaDevices.getUserMedia({ video: true })).resolves.toEqual({ ok: true })
+    expect(gumCalls).toHaveLength(1)
   })
 })

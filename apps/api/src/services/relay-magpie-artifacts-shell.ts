@@ -27,6 +27,7 @@ interface ArtifactShellConfig {
   tts?: boolean
   paste?: boolean
   room?: boolean
+  devices?: string[]
   theme?: string
 }
 
@@ -65,6 +66,23 @@ export const ARTIFACT_SHELL_JS = String.raw`(function(){
 var S=window.__MAGPIE_SHELL__||{};
 var frame=document.getElementById("frame"),panel=document.getElementById("panel"),toggle=document.getElementById("toggle"),addBtn=document.getElementById("add"),threadsEl=document.getElementById("threads"),filterEl=document.getElementById("filter"),themeSel=document.getElementById("themeSel"),composer=document.getElementById("composer"),composerText=document.getElementById("composerText"),composerLabel=document.getElementById("composerLabel"),composerAgent=document.getElementById("composerAgent"),sendAgent=document.getElementById("sendAgent"),statusEl=document.getElementById("status"),vbtn=document.getElementById("vbtn"),vmenu=document.getElementById("vmenu"),pinsEl=document.getElementById("pins"),hoverEl=document.getElementById("pinhover"),followBar=document.getElementById("followBar"),composerImgs=document.getElementById("composerImgs"),attachImages=document.getElementById("attachImages"),composerImageInput=document.getElementById("composerImageInput");
 if(!S.id||!frame)return;
+var DEV_CAPS=["camera","microphone","geolocation","midi","motion","screenshare","speech"];
+var DEV_NAMES={camera:"Camera",microphone:"Microphone",geolocation:"Location",midi:"MIDI devices",motion:"Motion sensors",screenshare:"Screen sharing",speech:"Speech recognition"};
+var DEV_ALLOW={camera:["camera"],microphone:["microphone"],geolocation:["geolocation"],midi:["midi"],motion:["accelerometer","gyroscope","magnetometer"],screenshare:["display-capture"],speech:["microphone"]};
+function devKV(cap){return "magpie.artifact."+(S.id||"")+".dev:"+cap}
+function devGet(cap){try{var v=localStorage.getItem(devKV(cap));return v==="allow"||v==="deny"?v:"prompt"}catch(e){return "prompt"}}
+function devSet(cap,v){try{if(v==="allow"||v==="deny")localStorage.setItem(devKV(cap),v);else localStorage.removeItem(devKV(cap))}catch(e){}}
+function syncFrameAllow(){var base=["autoplay","clipboard-write","fullscreen"],seen={autoplay:1,"clipboard-write":1,fullscreen:1};(S.devices||[]).forEach(function(c){if(DEV_CAPS.indexOf(c)>=0&&devGet(c)==="allow")(DEV_ALLOW[c]||[]).forEach(function(t){if(!seen[t]){seen[t]=1;base.push(t)}})});if(frame)frame.setAttribute("allow",base.join("; "))}
+var devReloadTimer=null;
+function scheduleFrameReload(){if(devReloadTimer)return;devReloadTimer=setTimeout(function(){devReloadTimer=null;reloadFrame()},60)}
+function reloadFrame(){if(!frame||!frame.parentNode)return;var up=frame.parentNode,next=frame.nextSibling;frame.removeAttribute("src");up.removeChild(frame);up.insertBefore(frame,next);syncFrame()}
+function devGrantChange(cap,v){var was=devGet(cap);devSet(cap,v);if(was!==v&&(was==="allow"||v==="allow")){syncFrameAllow();scheduleFrameReload()}}
+function askDeviceConsent(cap){
+  var c=devGet(cap);if(c==="allow")return Promise.resolve(true);if(c==="deny")return Promise.reject({code:"not_granted",message:"the viewer didn't allow this page to use "+cap});
+  var ok=true;try{ok=window.confirm("\u201c"+(S.title||S.id||"This page")+"\u201d would like to use "+DEV_NAMES[cap]+".")}catch(e){ok=true}
+  devGrantChange(cap,ok?"allow":"deny");
+  return ok?Promise.resolve(true):Promise.reject({code:"not_granted",message:"the viewer didn't allow this page to use "+cap});
+}
 var threads=[],versions=[],latest=S.version||0,mode=false,composing=null,consentKey="magpie.artifact."+S.id+".comments";
 var themeKey="magpie.artifact."+S.id+".theme",defaultTheme=S.theme==="light"||S.theme==="dark"?S.theme:"system";
 var curTheme=(function(){try{var s=localStorage.getItem(themeKey);if(s==="light"||s==="dark"||s==="system")return s}catch(e){}return defaultTheme})();
@@ -1018,6 +1036,7 @@ function permSnap(){
   if(S.files)g.files=permMap(fconsent());
   if(S.comments&&!S.composerOnly)g.comments=permMap(consentState());
   if(S.mcp){var m={};S.mcp.servers.forEach(function(s){m[s.server]=permMap(mcpConsentGet(s.server))});g.mcp=m}
+  if(S.devices&&S.devices.length){var dv={};S.devices.forEach(function(c){dv[c]=permMap(devGet(c))});g.devices=dv}
   return g;
 }
 function permPush(){if(frame.contentWindow){try{frame.contentWindow.postMessage({magpie:"artifact-shell",t:"grants",grants:permSnap()},"*")}catch(e){}}}
@@ -1032,6 +1051,9 @@ function permAskAll(names){
   function step(fn){chain=chain.then(function(){try{var p=fn();if(p&&p.catch)return p.catch(function(){})}catch(e){}})}
   if(S.dictation&&permWanted(names,"dictation")&&dconsent()==="prompt")step(function(){return askDictConsent()});
   if(S.paste&&permWanted(names,"paste")&&pconsent()==="prompt")step(function(){return askPasteConsent()});
+  if(S.devices)S.devices.forEach(function(c){
+    if(DEV_CAPS.indexOf(c)>=0&&permWanted(names,c)&&devGet(c)==="prompt")step(function(){return askDeviceConsent(c)});
+  });
   if(S.files&&permWanted(names,"files")&&fconsent()==="prompt")step(function(){return ensureFilesConsent()});
   if(S.comments&&!S.composerOnly&&permWanted(names,"comments")&&consentState()==="prompt")step(function(){consent()});
   if(S.mcp)S.mcp.servers.forEach(function(s){
@@ -1043,15 +1065,17 @@ function permItems(){
   var it=[];
   if(S.dictation)it.push({kind:"dictation",label:"Take dictation"});
   if(S.paste)it.push({kind:"paste",label:"Read your clipboard"});
+  if(S.devices)S.devices.forEach(function(c){if(DEV_CAPS.indexOf(c)>=0)it.push({kind:"device",cap:c,label:"Use "+(DEV_NAMES[c]||c)})});
   if(S.files)it.push({kind:"files",label:"Read project files"});
   if(S.comments&&!S.composerOnly)it.push({kind:"comments",label:"Comment as you"});
   if(S.mcp)(S.mcp.servers||[]).forEach(function(s){it.push({kind:"mcp",server:s.server,label:"MCP server: "+s.server})});
   return it;
 }
-function permStateOfItem(it){var g=permSnap();if(it.kind==="mcp")return (g.mcp&&g.mcp[it.server])||"prompt";return g[it.kind]||"prompt"}
+function permStateOfItem(it){var g=permSnap();if(it.kind==="mcp")return (g.mcp&&g.mcp[it.server])||"prompt";if(it.kind==="device")return (g.devices&&g.devices[it.cap])||"prompt";return g[it.kind]||"prompt"}
 function permSetItem(it,allow){
   if(it.kind==="dictation")dconsentSet(allow?"allow":"deny");
   else if(it.kind==="paste")pconsentSet(allow?"allow":"deny");
+  else if(it.kind==="device"){devGrantChange(it.cap,allow?"allow":"deny");permPush()}
   else if(it.kind==="files")fconsentSet(allow?"allow":"deny");
   else if(it.kind==="comments")consentSet(allow);
   else if(it.kind==="mcp")mcpConsentSet(it.server,allow?"allow":"deny");
@@ -1161,6 +1185,7 @@ frame.addEventListener("load",function(){
   pushPins();
   themePost();
 });
+syncFrameAllow();
 syncFrame();
 if(S.comments||S.room){
   loading=load();

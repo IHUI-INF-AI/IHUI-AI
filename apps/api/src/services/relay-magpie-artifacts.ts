@@ -37,6 +37,16 @@ export const ARTIFACT_MAX_DESCRIPTION = 1000
 export const ARTIFACT_MAX_LABEL = 60
 export const ARTIFACT_PAGE_PATH = '/a/'
 
+export const ARTIFACT_DEVICE_CAPABILITIES = [
+  'camera',
+  'microphone',
+  'geolocation',
+  'midi',
+  'motion',
+  'screenshare',
+  'speech',
+] as const
+
 export const ARTIFACT_CAPABILITIES = [
   'db',
   'user',
@@ -59,6 +69,7 @@ export const ARTIFACT_CAPABILITIES = [
   'endpoints',
   'server',
   'session',
+  ...ARTIFACT_DEVICE_CAPABILITIES,
 ] as const
 
 interface ArtifactFileEntry {

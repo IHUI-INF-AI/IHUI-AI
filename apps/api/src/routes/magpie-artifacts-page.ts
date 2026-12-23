@@ -11,6 +11,7 @@ import { createReadStream } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import {
+  ARTIFACT_DEVICE_CAPABILITIES,
   ARTIFACT_PAGE_PATH,
   ArtifactError,
   artifactContentType,
@@ -206,6 +207,9 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         const hasTts = Object.prototype.hasOwnProperty.call(capsRaw, 'tts')
         const hasPaste = Object.prototype.hasOwnProperty.call(capsRaw, 'paste')
         const hasRoom = Object.prototype.hasOwnProperty.call(capsRaw, 'room')
+        const devices = ARTIFACT_DEVICE_CAPABILITIES.filter((cap) =>
+          Object.prototype.hasOwnProperty.call(capsRaw, cap),
+        )
         const mcpManifest = readArtifactMcpManifest(capsRaw)
         const html = artifactShellHtml(
           {
@@ -226,6 +230,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
             ...(hasTts ? { tts: true } : {}),
             ...(hasPaste ? { paste: true } : {}),
             ...(hasRoom ? { room: true } : {}),
+            ...(devices.length ? { devices } : {}),
           },
           nonce,
         )
