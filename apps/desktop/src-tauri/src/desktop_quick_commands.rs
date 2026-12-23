@@ -40,6 +40,7 @@ pub enum QuickCommand {
     MaximizeWindow,
     ShowDesktop,
     ActivateWindow { window: String },
+    Drag { from_x: i64, from_y: i64, to_x: i64, to_y: i64 },
     Stop,
 }
 
@@ -59,6 +60,7 @@ impl QuickCommand {
             Self::MaximizeWindow => "maximize_window",
             Self::ShowDesktop => "show_desktop",
             Self::ActivateWindow { .. } => "activate_window",
+            Self::Drag { .. } => "drag",
             Self::Stop => "stop",
         }
     }
@@ -112,6 +114,18 @@ impl QuickCommand {
             Self::ActivateWindow { window } => {
                 json!({ "kind": "activate_window", "window": window })
             }
+            Self::Drag {
+                from_x,
+                from_y,
+                to_x,
+                to_y,
+            } => json!({
+                "kind": "drag",
+                "fromX": from_x,
+                "fromY": from_y,
+                "toX": to_x,
+                "toY": to_y,
+            }),
             Self::Stop => json!({ "kind": "stop" }),
         }
     }
@@ -142,6 +156,15 @@ impl QuickCommand {
             Self::ActivateWindow { window } => {
                 Some(("activate_window", json!({ "window": window })))
             }
+            Self::Drag {
+                from_x,
+                from_y,
+                to_x,
+                to_y,
+            } => Some((
+                "mouse_drag",
+                json!({ "x": from_x, "y": from_y, "toX": to_x, "toY": to_y }),
+            )),
             Self::Stop => None,
         }
     }
@@ -351,6 +374,60 @@ fn parse_scroll(s: &str) -> Option<QuickCommand> {
     Some(QuickCommand::Scroll {
         direction,
         notches: notches.clamp(1, MAX_NOTCHES),
+    })
+}
+
+/// 从「从 100 200 拖到 300 400」提取四个坐标数字;多于或少于四个一律拒绝。
+fn extract_coordinate_numbers(s: &str) -> Option<Vec<i64>> {
+    let chars: Vec<char> = s.chars().collect();
+    let mut nums = Vec::new();
+    let mut i = 0usize;
+    while i < chars.len() {
+        if chars[i].is_ascii_digit() {
+            let start = i;
+            while i < chars.len() && chars[i].is_ascii_digit() {
+                i += 1;
+            }
+            let token: String = chars[start..i].iter().collect();
+            let mut n = token.parse::<i64>().ok()?;
+            if n > 100_000 {
+                return None;
+            }
+            let negative = start > 0
+                && chars[start - 1] == '-'
+                && (start < 2 || !chars[start - 2].is_ascii_alphanumeric());
+            if negative {
+                n = -n;
+            }
+            nums.push(n);
+        } else {
+            i += 1;
+        }
+    }
+    if nums.len() == 4 {
+        Some(nums)
+    } else {
+        None
+    }
+}
+
+/// 「从 100 200 拖到 300 400」/「拖拽 (100, 200) 到 (300, 400)」/「drag 100 200 to 300 400」:
+/// 只解析四个坐标并交给已有 mouse_drag 安全内核(仍受屏幕边界/隐私/模式/确认约束)。
+fn parse_drag(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    if !(s.contains("拖") || lower.contains("drag")) {
+        return None;
+    }
+    let nums = extract_coordinate_numbers(s)?;
+    let (from_x, from_y, to_x, to_y) = (nums[0], nums[1], nums[2], nums[3]);
+    if from_x == to_x && from_y == to_y {
+        return None;
+    }
+    Some(QuickCommand::Drag {
+        from_x,
+        from_y,
+        to_x,
+        to_y,
     })
 }
 
@@ -723,6 +800,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     if let Some(cmd) = parse_scroll(&input) {
         return Some(cmd);
     }
+    if let Some(cmd) = parse_drag(&input) {
+        return Some(cmd);
+    }
     if let Some(cmd) = parse_click_index(&input) {
         return Some(cmd);
     }
@@ -799,12 +879,14 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
         if all_valid {
             return Some(commands);
         }
-        // 只有「输入/点击标签」的正文本身可能含逗号或连接词;整句能解析成这两类时按单句处理,
+        // 只有「输入/点击标签/拖拽」的正文本身可能含逗号或连接词;整句能解析成这几类时按单句处理,
         // 其余分段失败一律拒绝,避免「截图，然后截图…」被宽松单句解析误吞成一次截图。
         return match parse(raw) {
-            Some(cmd @ (QuickCommand::TypeText { .. } | QuickCommand::ClickLabel { .. })) => {
-                Some(vec![cmd])
-            }
+            Some(
+                cmd @ (QuickCommand::TypeText { .. }
+                | QuickCommand::ClickLabel { .. }
+                | QuickCommand::Drag { .. }),
+            ) => Some(vec![cmd]),
             _ => None,
         };
     }
@@ -1136,6 +1218,7 @@ mod tests {
             ("最大化", "maximize_window"),
             ("回到桌面", "show_desktop"),
             ("切到窗口 记事本", "activate_window"),
+            ("从 100 200 拖到 300 400", "mouse_drag"),
         ];
         for (text, expected) in cases {
             let (action, params) = parse(text)
@@ -1149,6 +1232,64 @@ mod tests {
             assert!(params.is_object());
         }
         assert_eq!(parse("停").unwrap().to_desktop_action(), None);
+    }
+
+    #[test]
+    fn parses_drag_coordinates_and_rejects_incomplete_points() {
+        assert_eq!(
+            parse("从 100 200 拖到 300 400").unwrap(),
+            QuickCommand::Drag {
+                from_x: 100,
+                from_y: 200,
+                to_x: 300,
+                to_y: 400
+            }
+        );
+        assert_eq!(
+            parse("drag 100 200 to 300 400").unwrap(),
+            QuickCommand::Drag {
+                from_x: 100,
+                from_y: 200,
+                to_x: 300,
+                to_y: 400
+            }
+        );
+        assert_eq!(
+            parse("从 -100 -200 拖到 300 400").unwrap(),
+            QuickCommand::Drag {
+                from_x: -100,
+                from_y: -200,
+                to_x: 300,
+                to_y: 400
+            }
+        );
+        // 带逗号的坐标会被口令链拆分,但整句应回落为一条拖拽,不误当成多步。
+        assert_eq!(
+            parse_chain("拖拽 (100, 200) 到 (300, 400)").unwrap(),
+            vec![QuickCommand::Drag {
+                from_x: 100,
+                from_y: 200,
+                to_x: 300,
+                to_y: 400
+            }]
+        );
+        assert_eq!(
+            parse_chain("点击“保存”，然后从 100 200 拖到 300 400").unwrap(),
+            vec![
+                QuickCommand::ClickLabel {
+                    label: "保存".to_string()
+                },
+                QuickCommand::Drag {
+                    from_x: 100,
+                    from_y: 200,
+                    to_x: 300,
+                    to_y: 400
+                }
+            ]
+        );
+        assert_eq!(parse("拖 100 200 到 300"), None);
+        assert_eq!(parse("从 100 200 拖到 100 200"), None);
+        assert_eq!(parse("拖动窗口到右边"), None);
     }
 
     #[test]

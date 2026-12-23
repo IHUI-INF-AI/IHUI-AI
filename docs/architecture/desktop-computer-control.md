@@ -366,6 +366,14 @@ HUD 本地口令栏不再把听不懂的话留在原地:未命中时自动送到
 - **Web 消费**:`web-work-panel` 的 Tauri 监听把事件转成站内 `ihui:hud-ask`;`GlobalHooksProvider` 在非对话页先存 `sessionStorage` 再 `router.push('/chat')`;`use-message-input-controller` 只在根窗格(`matchesPaneEvent`)把原话追加到输入框并聚焦,已有相同内容不重复追加、不改空草稿;不新增第二个输入框或聊天入口。
 - **验证**:Rust `normalizes_hud_ask_and_rejects_empty_or_overlong`;Web `desktop-hud-ask.test.ts`;HUD 脚本语法检查;真实预览 `desktop-hud.html?preview=ask` 显示「没听懂，已放进对话框」。
 
+### 8.23 本地快捷命令支持拖拽 mouse_drag(平台独占:Windows 桌面端)
+
+HUD 本地口令条新增坐标拖拽口令,不调用模型即可完成拖选文字、拖动滚动条/文件等交互。
+
+- **口令形态**:`从 100 200 拖到 300 400`、`拖拽 (100, 200) 到 (300, 400)`、`drag 100 200 to 300 400`;支持负坐标(多显示器虚拟桌面),也支持多步口令链中的拖拽段。
+- **边界**:必须恰好四个坐标(起止各两点),起点终点重合或坐标超过 100000 一律拒绝;执行复用已有 `mouse_drag` 动作与安全内核,仍受屏幕边界、隐私输入拦截、四档模式与确认约束。
+- **验证**:Rust `parses_drag_coordinates_and_rejects_incomplete_points`;动作契约守门 20 项。
+
 ## 9. 验证
 
 ```powershell
