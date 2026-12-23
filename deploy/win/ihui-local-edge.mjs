@@ -4740,7 +4740,8 @@ function prewarmPublicPages() {
         })
       }
     }
-    await Promise.all(Array.from({ length: 6 }, worker))
+    // 只开 2 个工人：Next SSR 是单进程吞吐上限，开 6 路只是把请求堆在它门口，真实访客恰好进来要排在十几发后面多等数秒。
+    await Promise.all(Array.from({ length: 2 }, worker))
     if (epoch !== prewarmEpoch) {
       console.log(`${new Date().toISOString()} prewarm public superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${selectedKeys.length} keys`)
       return
@@ -4896,7 +4897,8 @@ function prewarmAppShells() {
     }
   }
   const p = (async () => {
-    await Promise.all(Array.from({ length: 6 }, worker))
+    // 同上：2 路足够吃满单进程 SSR，又不会让真实首访排在长队后面等出秒级。
+    await Promise.all(Array.from({ length: 2 }, worker))
     if (epoch !== prewarmEpoch) {
       console.log(`${new Date().toISOString()} prewarm app shells superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${queue.length} requests`)
       return
