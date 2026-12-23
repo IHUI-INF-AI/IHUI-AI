@@ -1087,7 +1087,7 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
           else { overflow = true; chunks.length = 0 }
         })
         up.on('error', (err) => { if (!retryNext()) finish({ error: err }) })
-        up.on('end', () => {
+        up.on('end', async () => {
           if (done) return
           const status = up.statusCode || 502
           if (retryableWebStatus(status) && retryNext()) return
@@ -1100,29 +1100,41 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
           const ct = String(outHeaders['content-type'] || '')
           const compressible = /^text\/html/i.test(ct) && !outHeaders['content-encoding']
           let rewrote = false
-          if (compressible && status === 200) {
-            body = injectDirectRouteBootHtml(body)
-            body = shrinkAppPageMessagesHtml(body, bundleKey)
-            const next = rewriteBundleScriptsHtml(body, bundleKey)
-            if (next !== body) { body = next; rewrote = true }
-            const fonted = rewritePublicFontsHtml(body, bundleKey, '')
-            if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
-            // 动态工作页同样走 CSS 合并包：字体改写标记 data-ihui-public-font 已就位，
-            // 链接列表与清单完全一致时才替换，避免未匹配页面被误改样式。
-            const cssRewritten = rewriteCssBundleHtml(body, String(req.url || '').split('?')[0] || '/')
-            if (Buffer.isBuffer(cssRewritten) && !cssRewritten.equals(body)) body = cssRewritten
-            // R45：登录后应用页的内联 self.__next_f 数据脚本约 379KB，是页面 HTML Br 后 137-144KB 的主体。
-            // 外置到内容哈希 URL 后 HTML 本体只剩 ~20KB，解析不再被内联数据卡住，flight 独立缓存且可复用。
-            const flighted = externalizeFlightHtml(body, true, bundleKey)
-            if (flighted !== body) { body = flighted; rewrote = true }
-            if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
-            appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
-            retargetFlightLinkHeader(outHeaders, body.toString('utf8'))
-            if (isFastDirectHeaders(req.headers)) {
-              body = stripApiOriginHintsHtml(body)
-              if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
+          try {
+            if (compressible && status === 200) {
+              const lowPriority = Boolean(req.headers['x-ihui-edge-prewarm'])
+              // 这串大页改写（677KB 原页裁词/外置 flight）单次同步执行可达 1 秒以上；
+              // 必须与公开页一样走全局改写调度分段让出事件循环，否则一发热页/预热转换会把
+              // 所有毫秒级 HIT 请求一起卡住，真实冷页请求也排不进来。
+              body = await runTransformStage(() => shrinkAppPageMessagesHtml(injectDirectRouteBootHtml(body), bundleKey), lowPriority)
+              const next = await runTransformStage(() => rewriteBundleScriptsHtml(body, bundleKey), lowPriority)
+              if (next !== body) { body = next; rewrote = true }
+              const fonted = await runTransformStage(() => rewritePublicFontsHtml(body, bundleKey, ''), lowPriority)
+              if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
+              // 动态工作页同样走 CSS 合并包：字体改写标记 data-ihui-public-font 已就位，
+              // 链接列表与清单完全一致时才替换，避免未匹配页面被误改样式。
+              const cssRewritten = await runTransformStage(() => rewriteCssBundleHtml(body, String(req.url || '').split('?')[0] || '/'), lowPriority)
+              if (Buffer.isBuffer(cssRewritten) && !cssRewritten.equals(body)) body = cssRewritten
+              // R45：登录后应用页的内联 self.__next_f 数据脚本约 379KB，是页面 HTML Br 后 137-144KB 的主体。
+              // 外置到内容哈希 URL 后 HTML 本体只剩 ~20KB，解析不再被内联数据卡住，flight 独立缓存且可复用。
+              const flighted = await runTransformStage(() => externalizeFlightHtml(body, true, bundleKey), lowPriority)
+              if (flighted !== body) { body = flighted; rewrote = true }
+              await runTransformStage(() => {
+                if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
+                appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
+                retargetFlightLinkHeader(outHeaders, body.toString('utf8'))
+                if (isFastDirectHeaders(req.headers)) {
+                  body = stripApiOriginHintsHtml(body)
+                  if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
+                }
+                return body
+              }, lowPriority)
             }
+          } catch (err) {
+            finish({ error: err })
+            return
           }
+          if (done) return
           delete outHeaders.etag
           delete outHeaders['content-length']
           let stored = null

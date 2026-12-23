@@ -387,6 +387,30 @@ export async function resolveCommentThread(
   })
 }
 
+export async function editCommentThread(
+  id: string,
+  tid: string,
+  cid: string,
+  rawText: unknown,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ShellComment> {
+  const text = checkCommentText(rawText)
+  return changeThreads(id, env, (threads) => {
+    const i = threadIndex(threads, tid)
+    const current = threads[i]!
+    const j = current.comments.findIndex((c) => c.id === cid)
+    if (j < 0) throw new CommentError('not_found', 'no such comment')
+    const target = current.comments[j]!
+    if (target.agent) throw new CommentError('not_granted', 'agent replies cannot be edited')
+    const edited: ShellComment = { ...target, text, edited: new Date().toISOString() }
+    const comments = current.comments.map((c, n) => (n === j ? edited : c))
+    return {
+      threads: threads.map((t, n) => (n === i ? { ...current, comments } : t)),
+      result: edited,
+    }
+  })
+}
+
 export async function deleteCommentThread(
   id: string,
   tid: string,
