@@ -947,6 +947,9 @@ describe('DockContainersMenu 设备与外设指纹', () => {
       reducedTransparency: 'reduce',
       forcedColors: 'active',
       invertedColors: 'inverted',
+      colorGamut: 'p3',
+      dynamicRange: 'high',
+      prefersReducedData: 'reduce',
     }
     vi.mocked(getDockedBrowserContainers).mockResolvedValue({
       active: 'default',
@@ -971,6 +974,11 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     const transparency = screen.getByLabelText('dockContainerReducedTransparency') as HTMLSelectElement
     const forced = screen.getByLabelText('dockContainerForcedColors') as HTMLSelectElement
     const inverted = screen.getByLabelText('dockContainerInvertedColors') as HTMLSelectElement
+    const gamut = screen.getByLabelText('dockContainerColorGamut') as HTMLSelectElement
+    const dynamicRange = screen.getByLabelText('dockContainerDynamicRange') as HTMLSelectElement
+    const reducedData = screen.getByLabelText(
+      'dockContainerPrefersReducedData',
+    ) as HTMLSelectElement
     expect(scheme.value).toBe('light')
     expect(Array.from(scheme.options).map((o) => o.value)).toEqual(['', 'light', 'dark'])
     expect(motion.value).toBe('no-preference')
@@ -996,6 +1004,12 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     expect(Array.from(forced.options).map((o) => o.value)).toEqual(['', 'active', 'none'])
     expect(inverted.value).toBe('inverted')
     expect(Array.from(inverted.options).map((o) => o.value)).toEqual(['', 'inverted', 'none'])
+    expect(gamut.value).toBe('p3')
+    expect(Array.from(gamut.options).map((o) => o.value)).toEqual(['', 'srgb', 'p3', 'rec2020'])
+    expect(dynamicRange.value).toBe('high')
+    expect(Array.from(dynamicRange.options).map((o) => o.value)).toEqual(['', 'standard', 'high'])
+    expect(reducedData.value).toBe('reduce')
+    expect(Array.from(reducedData.options).map((o) => o.value)).toEqual(['', 'reduce', 'no-preference'])
     const extra = document.createElement('option')
     extra.value = 'sepia'
     extra.textContent = 'sepia'
@@ -1011,6 +1025,9 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     fireEvent.change(transparency, { target: { value: 'no-preference' } })
     fireEvent.change(forced, { target: { value: 'none' } })
     fireEvent.change(inverted, { target: { value: 'none' } })
+    fireEvent.change(gamut, { target: { value: 'rec2020' } })
+    fireEvent.change(dynamicRange, { target: { value: 'standard' } })
+    fireEvent.change(reducedData, { target: { value: 'no-preference' } })
     fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
     await waitFor(() => {
       expect(dockedBrowserContainerUpdate).toHaveBeenCalledWith(
@@ -1022,6 +1039,9 @@ describe('DockContainersMenu 设备与外设指纹', () => {
           reducedTransparency: 'no-preference',
           forcedColors: 'none',
           invertedColors: 'none',
+          colorGamut: 'rec2020',
+          dynamicRange: 'standard',
+          prefersReducedData: 'no-preference',
         }),
       )
     })

@@ -108,6 +108,9 @@ export function DockContainersMenu({
   const [envReducedTransparency, setEnvReducedTransparency] = React.useState('')
   const [envForcedColors, setEnvForcedColors] = React.useState('')
   const [envInvertedColors, setEnvInvertedColors] = React.useState('')
+  const [envColorGamut, setEnvColorGamut] = React.useState('')
+  const [envDynamicRange, setEnvDynamicRange] = React.useState('')
+  const [envPrefersReducedData, setEnvPrefersReducedData] = React.useState('')
   const [envNotificationPermission, setEnvNotificationPermission] = React.useState('')
   const [envCameraPermission, setEnvCameraPermission] = React.useState('')
   const [envMicrophonePermission, setEnvMicrophonePermission] = React.useState('')
@@ -246,6 +249,9 @@ export function DockContainersMenu({
     setEnvReducedTransparency(c.reducedTransparency ?? '')
     setEnvForcedColors(c.forcedColors ?? '')
     setEnvInvertedColors(c.invertedColors ?? '')
+    setEnvColorGamut(c.colorGamut ?? '')
+    setEnvDynamicRange(c.dynamicRange ?? '')
+    setEnvPrefersReducedData(c.prefersReducedData ?? '')
     setEnvNotificationPermission(c.notificationPermission ?? '')
     setEnvCameraPermission(c.cameraPermission ?? '')
     setEnvMicrophonePermission(c.microphonePermission ?? '')
@@ -356,6 +362,9 @@ export function DockContainersMenu({
       setEnvReducedTransparency('')
       setEnvForcedColors('')
       setEnvInvertedColors('')
+      setEnvColorGamut('')
+      setEnvDynamicRange('')
+      setEnvPrefersReducedData('')
       setEnvNotificationPermission('')
       setEnvCameraPermission('')
       setEnvMicrophonePermission('')
@@ -521,6 +530,21 @@ export function DockContainersMenu({
       toast.error(t('dockContainerInvertedColorsInvalid'))
       return
     }
+    if (envColorGamut && !['srgb', 'p3', 'rec2020'].includes(envColorGamut)) {
+      toast.error(t('dockContainerColorGamutInvalid'))
+      return
+    }
+    if (envDynamicRange && !['standard', 'high'].includes(envDynamicRange)) {
+      toast.error(t('dockContainerDynamicRangeInvalid'))
+      return
+    }
+    if (
+      envPrefersReducedData &&
+      !['reduce', 'no-preference'].includes(envPrefersReducedData)
+    ) {
+      toast.error(t('dockContainerPrefersReducedDataInvalid'))
+      return
+    }
     if (
       envNotificationPermission &&
       !['granted', 'denied', 'default'].includes(envNotificationPermission)
@@ -650,6 +674,11 @@ export function DockContainersMenu({
     }
     if (envForcedColors || c.forcedColors) patch.forcedColors = envForcedColors
     if (envInvertedColors || c.invertedColors) patch.invertedColors = envInvertedColors
+    if (envColorGamut || c.colorGamut) patch.colorGamut = envColorGamut
+    if (envDynamicRange || c.dynamicRange) patch.dynamicRange = envDynamicRange
+    if (envPrefersReducedData || c.prefersReducedData) {
+      patch.prefersReducedData = envPrefersReducedData
+    }
     if (envNotificationPermission || c.notificationPermission) {
       patch.notificationPermission = envNotificationPermission
     }
@@ -1406,6 +1435,52 @@ export function DockContainersMenu({
                           <option value="">{t('dockContainerPlatformDefault')}</option>
                           <option value="inverted">{t('dockContainerInvertedColorsInverted')}</option>
                           <option value="none">{t('dockContainerInvertedColorsNone')}</option>
+                        </NativeSelect>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerColorGamut')}
+                        </span>
+                        <NativeSelect
+                          value={envColorGamut}
+                          aria-label={t('dockContainerColorGamut')}
+                          onChange={(e) => setEnvColorGamut(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="srgb">{t('dockContainerColorGamutSrgb')}</option>
+                          <option value="p3">{t('dockContainerColorGamutP3')}</option>
+                          <option value="rec2020">{t('dockContainerColorGamutRec2020')}</option>
+                        </NativeSelect>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerDynamicRange')}
+                        </span>
+                        <NativeSelect
+                          value={envDynamicRange}
+                          aria-label={t('dockContainerDynamicRange')}
+                          onChange={(e) => setEnvDynamicRange(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="standard">{t('dockContainerDynamicRangeStandard')}</option>
+                          <option value="high">{t('dockContainerDynamicRangeHigh')}</option>
+                        </NativeSelect>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerPrefersReducedData')}
+                        </span>
+                        <NativeSelect
+                          value={envPrefersReducedData}
+                          aria-label={t('dockContainerPrefersReducedData')}
+                          onChange={(e) => setEnvPrefersReducedData(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="reduce">{t('dockContainerPrefersReducedDataReduce')}</option>
+                          <option value="no-preference">{t('dockContainerPrefersReducedDataNoPreference')}</option>
                         </NativeSelect>
                       </label>
                     </div>

@@ -2078,6 +2078,12 @@ export interface DockedBrowserContainer {
   forcedColors?: string | null
   /** 容器级反色显示媒体查询（inverted/none） */
   invertedColors?: string | null
+  /** 容器级色域媒体查询（srgb/p3/rec2020） */
+  colorGamut?: string | null
+  /** 容器级动态范围媒体查询（standard/high） */
+  dynamicRange?: string | null
+  /** 容器级减少数据流量媒体查询（reduce/no-preference） */
+  prefersReducedData?: string | null
   /** 容器级通知权限状态（granted/denied/default） */
   notificationPermission?: string | null
   /** 容器级摄像头权限状态（granted/denied/default） */
@@ -2138,6 +2144,9 @@ export interface DockContainerEnvironment {
   reducedTransparency?: string
   forcedColors?: string
   invertedColors?: string
+  colorGamut?: string
+  dynamicRange?: string
+  prefersReducedData?: string
   notificationPermission?: string
   cameraPermission?: string
   microphonePermission?: string
@@ -2265,6 +2274,9 @@ export function dockedBrowserContainerUpdate(
     if (env.reducedTransparency !== undefined) args.reducedTransparency = env.reducedTransparency
     if (env.forcedColors !== undefined) args.forcedColors = env.forcedColors
     if (env.invertedColors !== undefined) args.invertedColors = env.invertedColors
+    if (env.colorGamut !== undefined) args.colorGamut = env.colorGamut
+    if (env.dynamicRange !== undefined) args.dynamicRange = env.dynamicRange
+    if (env.prefersReducedData !== undefined) args.prefersReducedData = env.prefersReducedData
     if (env.notificationPermission !== undefined) {
       args.notificationPermission = env.notificationPermission
     }

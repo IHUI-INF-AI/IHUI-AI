@@ -243,6 +243,15 @@ struct DockContainer {
     /// 容器级反色显示媒体查询（inverted / none）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     inverted_colors: Option<String>,
+    /// 容器级色域媒体查询（srgb / p3 / rec2020）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    color_gamut: Option<String>,
+    /// 容器级动态范围媒体查询（standard / high）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dynamic_range: Option<String>,
+    /// 容器级减少数据流量媒体查询（reduce / no-preference）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    prefers_reduced_data: Option<String>,
     /// 容器级通知权限状态（granted / denied / default）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     notification_permission: Option<String>,
@@ -322,6 +331,9 @@ fn default_container() -> DockContainer {
         reduced_transparency: None,
         forced_colors: None,
         inverted_colors: None,
+        color_gamut: None,
+        dynamic_range: None,
+        prefers_reduced_data: None,
         notification_permission: None,
         camera_permission: None,
         microphone_permission: None,
@@ -1080,6 +1092,42 @@ fn clean_container_inverted_colors(raw: &str) -> Result<Option<String>, String> 
     Err("反色显示偏好仅支持 inverted / none".to_string())
 }
 
+/// 规范化容器色域媒体查询：空串清除，仅接受 srgb / p3 / rec2020。
+fn clean_container_color_gamut(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "srgb" | "p3" | "rec2020") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("色域偏好仅支持 srgb / p3 / rec2020".to_string())
+}
+
+/// 规范化容器动态范围媒体查询：空串清除，仅接受 standard / high。
+fn clean_container_dynamic_range(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "standard" | "high") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("动态范围仅支持 standard / high".to_string())
+}
+
+/// 规范化容器减少数据流量媒体查询：空串清除，仅接受 reduce / no-preference。
+fn clean_container_prefers_reduced_data(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "reduce" | "no-preference") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("减少数据流量偏好仅支持 reduce / no-preference".to_string())
+}
+
 /// 规范化容器通知权限状态：空串清除，仅接受 granted / denied / default。
 fn clean_container_notification_permission(raw: &str) -> Result<Option<String>, String> {
     let trimmed = raw.trim();
@@ -1380,6 +1428,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .as_deref()
         .map(str::trim)
         .filter(|v| matches!(*v, "inverted" | "none"));
+    let color_gamut = spec
+        .color_gamut
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "srgb" | "p3" | "rec2020"));
+    let dynamic_range = spec
+        .dynamic_range
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "standard" | "high"));
+    let prefers_reduced_data = spec
+        .prefers_reduced_data
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "reduce" | "no-preference"));
     let notification_permission = spec
         .notification_permission
         .as_deref()
@@ -1435,6 +1498,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && reduced_transparency.is_none()
         && forced_colors.is_none()
         && inverted_colors.is_none()
+        && color_gamut.is_none()
+        && dynamic_range.is_none()
+        && prefers_reduced_data.is_none()
         && notification_permission.is_none()
         && camera_permission.is_none()
         && microphone_permission.is_none()
@@ -1650,6 +1716,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         || reduced_transparency.is_some()
         || forced_colors.is_some()
         || inverted_colors.is_some()
+        || color_gamut.is_some()
+        || dynamic_range.is_some()
+        || prefers_reduced_data.is_some()
     {
         let sw = spec
             .screen_width
@@ -1681,6 +1750,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             serde_json::to_string(&forced_colors).unwrap_or_else(|_| "null".to_string());
         let inverted_colors_json =
             serde_json::to_string(&inverted_colors).unwrap_or_else(|_| "null".to_string());
+        let color_gamut_json =
+            serde_json::to_string(&color_gamut).unwrap_or_else(|_| "null".to_string());
+        let dynamic_range_json =
+            serde_json::to_string(&dynamic_range).unwrap_or_else(|_| "null".to_string());
+        let prefers_reduced_data_json = serde_json::to_string(&prefers_reduced_data)
+            .unwrap_or_else(|_| "null".to_string());
         let mobile_json = {
             let ua = spec.user_agent.as_deref().unwrap_or("").to_ascii_lowercase();
             let plat = spec.platform.as_deref().unwrap_or("").to_ascii_lowercase();
@@ -1700,6 +1775,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const TOUCH = __TOUCH__, MOBILE = __MOBILE__;
   const COLOR_SCHEME = __COLOR_SCHEME__, REDUCED_MOTION = __REDUCED_MOTION__, CONTRAST = __CONTRAST__;
   const REDUCED_TRANSPARENCY = __REDUCED_TRANSPARENCY__, FORCED_COLORS = __FORCED_COLORS__, INVERTED_COLORS = __INVERTED_COLORS__;
+  const COLOR_GAMUT = __COLOR_GAMUT__, DYNAMIC_RANGE = __DYNAMIC_RANGE__, PREFERS_REDUCED_DATA = __PREFERS_REDUCED_DATA__;
   const def = function (obj, key, val) {
     if (!obj || val === null) return;
     try { Object.defineProperty(obj, key, { get: function () { return val; }, configurable: true }); } catch (e) {}
@@ -1890,6 +1966,23 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           if (v !== 'inverted' && v !== 'none') return null;
           return v === INVERTED_COLORS;
         }
+        if (f === 'color-gamut') {
+          if (COLOR_GAMUT === null) return null;
+          if (v !== 'srgb' && v !== 'p3' && v !== 'rec2020') return null;
+          if (COLOR_GAMUT === 'rec2020') return true;
+          if (COLOR_GAMUT === 'p3') return v === 'srgb' || v === 'p3';
+          return v === 'srgb';
+        }
+        if (f === 'dynamic-range') {
+          if (DYNAMIC_RANGE === null) return null;
+          if (v !== 'standard' && v !== 'high') return null;
+          return v === DYNAMIC_RANGE;
+        }
+        if (f === 'prefers-reduced-data') {
+          if (PREFERS_REDUCED_DATA === null) return null;
+          if (v !== 'reduce' && v !== 'no-preference') return null;
+          return v === PREFERS_REDUCED_DATA;
+        }
         return null;
       };
       const evalQuery = function (q) {
@@ -1971,7 +2064,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__CONTRAST__", &contrast_json)
         .replace("__REDUCED_TRANSPARENCY__", &reduced_transparency_json)
         .replace("__FORCED_COLORS__", &forced_colors_json)
-        .replace("__INVERTED_COLORS__", &inverted_colors_json);
+        .replace("__INVERTED_COLORS__", &inverted_colors_json)
+        .replace("__COLOR_GAMUT__", &color_gamut_json)
+        .replace("__DYNAMIC_RANGE__", &dynamic_range_json)
+        .replace("__PREFERS_REDUCED_DATA__", &prefers_reduced_data_json);
         js.push_str(&screen);
     }
     if canvas_noise {
@@ -4462,6 +4558,9 @@ fn containers_json(app: &AppHandle) -> Value {
                 "reducedTransparency": c.reduced_transparency,
                 "forcedColors": c.forced_colors,
                 "invertedColors": c.inverted_colors,
+                "colorGamut": c.color_gamut,
+                "dynamicRange": c.dynamic_range,
+                "prefersReducedData": c.prefers_reduced_data,
                 "notificationPermission": c.notification_permission,
                 "cameraPermission": c.camera_permission,
                 "microphonePermission": c.microphone_permission,
@@ -13643,6 +13742,9 @@ pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> R
         reduced_transparency: None,
         forced_colors: None,
         inverted_colors: None,
+        color_gamut: None,
+        dynamic_range: None,
+        prefers_reduced_data: None,
         notification_permission: None,
         camera_permission: None,
         microphone_permission: None,
@@ -13787,6 +13889,9 @@ pub fn embedded_browser_dock_container_update(
     reduced_transparency: Option<String>,
     forced_colors: Option<String>,
     inverted_colors: Option<String>,
+    color_gamut: Option<String>,
+    dynamic_range: Option<String>,
+    prefers_reduced_data: Option<String>,
     notification_permission: Option<String>,
     camera_permission: Option<String>,
     microphone_permission: Option<String>,
@@ -14109,6 +14214,27 @@ pub fn embedded_browser_dock_container_update(
             .map(|raw| clean_container_inverted_colors(&raw))
             .transpose()?
     };
+    let color_gamut_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        color_gamut
+            .map(|raw| clean_container_color_gamut(&raw))
+            .transpose()?
+    };
+    let dynamic_range_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        dynamic_range
+            .map(|raw| clean_container_dynamic_range(&raw))
+            .transpose()?
+    };
+    let prefers_reduced_data_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        prefers_reduced_data
+            .map(|raw| clean_container_prefers_reduced_data(&raw))
+            .transpose()?
+    };
     let notification_permission_patch: Option<Option<String>> = if clear_all {
         Some(None)
     } else {
@@ -14406,6 +14532,15 @@ pub fn embedded_browser_dock_container_update(
         }
         if let Some(next) = inverted_colors_patch {
             target.inverted_colors = next;
+        }
+        if let Some(next) = color_gamut_patch {
+            target.color_gamut = next;
+        }
+        if let Some(next) = dynamic_range_patch {
+            target.dynamic_range = next;
+        }
+        if let Some(next) = prefers_reduced_data_patch {
+            target.prefers_reduced_data = next;
         }
         if let Some(next) = notification_permission_patch {
             target.notification_permission = next;
@@ -15365,6 +15500,40 @@ mod tests {
         assert_eq!(clean_container_inverted_colors("").unwrap(), None);
         assert!(clean_container_inverted_colors("invert").is_err());
         assert_eq!(
+            clean_container_color_gamut(" p3 ").unwrap().as_deref(),
+            Some("p3")
+        );
+        assert_eq!(
+            clean_container_color_gamut("rec2020").unwrap().as_deref(),
+            Some("rec2020")
+        );
+        assert_eq!(clean_container_color_gamut("").unwrap(), None);
+        assert!(clean_container_color_gamut("adobergb").is_err());
+        assert_eq!(
+            clean_container_dynamic_range(" high ").unwrap().as_deref(),
+            Some("high")
+        );
+        assert_eq!(
+            clean_container_dynamic_range("standard").unwrap().as_deref(),
+            Some("standard")
+        );
+        assert_eq!(clean_container_dynamic_range("").unwrap(), None);
+        assert!(clean_container_dynamic_range("hdr").is_err());
+        assert_eq!(
+            clean_container_prefers_reduced_data(" reduce ")
+                .unwrap()
+                .as_deref(),
+            Some("reduce")
+        );
+        assert_eq!(
+            clean_container_prefers_reduced_data("no-preference")
+                .unwrap()
+                .as_deref(),
+            Some("no-preference")
+        );
+        assert_eq!(clean_container_prefers_reduced_data("").unwrap(), None);
+        assert!(clean_container_prefers_reduced_data("slow").is_err());
+        assert_eq!(
             clean_container_notification_permission(" granted ")
                 .unwrap()
                 .as_deref(),
@@ -15504,6 +15673,9 @@ mod tests {
         prefs_only.reduced_transparency = Some("reduce".to_string());
         prefs_only.forced_colors = Some("active".to_string());
         prefs_only.inverted_colors = Some("inverted".to_string());
+        prefs_only.color_gamut = Some("p3".to_string());
+        prefs_only.dynamic_range = Some("high".to_string());
+        prefs_only.prefers_reduced_data = Some("reduce".to_string());
         let prefs_js = container_fingerprint_script(&prefs_only).unwrap();
         assert!(prefs_js.contains("COLOR_SCHEME = \"dark\""));
         assert!(prefs_js.contains("REDUCED_MOTION = \"reduce\""));
@@ -15511,14 +15683,23 @@ mod tests {
         assert!(prefs_js.contains("REDUCED_TRANSPARENCY = \"reduce\""));
         assert!(prefs_js.contains("FORCED_COLORS = \"active\""));
         assert!(prefs_js.contains("INVERTED_COLORS = \"inverted\""));
+        assert!(prefs_js.contains("COLOR_GAMUT = \"p3\""));
+        assert!(prefs_js.contains("DYNAMIC_RANGE = \"high\""));
+        assert!(prefs_js.contains("PREFERS_REDUCED_DATA = \"reduce\""));
         assert!(prefs_js.contains("prefers-color-scheme"));
         assert!(prefs_js.contains("prefers-reduced-motion"));
         assert!(prefs_js.contains("prefers-contrast"));
         assert!(prefs_js.contains("prefers-reduced-transparency"));
         assert!(prefs_js.contains("forced-colors"));
         assert!(prefs_js.contains("inverted-colors"));
+        assert!(prefs_js.contains("color-gamut"));
+        assert!(prefs_js.contains("dynamic-range"));
+        assert!(prefs_js.contains("prefers-reduced-data"));
         assert!(!prefs_js.contains("__COLOR_SCHEME__"));
         assert!(!prefs_js.contains("__REDUCED_TRANSPARENCY__"));
+        assert!(!prefs_js.contains("__COLOR_GAMUT__"));
+        assert!(!prefs_js.contains("__DYNAMIC_RANGE__"));
+        assert!(!prefs_js.contains("__PREFERS_REDUCED_DATA__"));
 
         let mut notif_only = default_container();
         notif_only.notification_permission = Some("granted".to_string());
