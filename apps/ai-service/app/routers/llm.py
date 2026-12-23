@@ -4727,6 +4727,18 @@ async def list_models(request: Request) -> dict[str, Any]:
     return result
 
 
+@router.get("/llm/openrouter-free-quota", response_model=None)
+async def get_openrouter_free_quota() -> dict[str, Any]:
+    """OpenRouter 免费档每日额度状态（供 API 网关 /v1/models 隐藏已耗尽的免费档）。"""
+    from ..services.model_availability import model_availability
+    q = getattr(model_availability, "_openrouter_free_quota", {}) or {}
+    return _wrap_ok({
+        "exhausted": model_availability.is_openrouter_free_quota_exhausted(),
+        "checked_at": q.get("checked_at"),
+        "reset_at": q.get("reset_at"),
+    })
+
+
 @router.get("/llm/providers/availability", response_model=None)
 async def list_providers_availability() -> dict[str, Any]:
     """模型可用性服务健康状态摘要(供 Dashboard 调试 + 用户透明可见)。
