@@ -16,6 +16,7 @@ import { useRefreshOnFocus } from '../hooks'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
 import { appAlert } from '../components/BottomPops'
+import { CommentPanel } from '../components/CommentPanel'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 type Route = RouteProp<RootStackParamList, 'PostDetail'>
@@ -47,6 +48,7 @@ export function PostDetailScreen() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [likePending, setLikePending] = useState(false)
+  const [commentVisible, setCommentVisible] = useState(false)
 
   const { reloadKey, reload } = useReloadKey()
 
@@ -149,21 +151,36 @@ export function PostDetailScreen() {
     }
   }, [isAuthenticated, likePending, navigation, post, t])
 
+  const handleCommentTotal = useCallback((total: number): void => {
+    setPost((prev) => (prev ? { ...prev, comments: total } : prev))
+  }, [])
+
   const { onNavigate, onToast } = useHostPorts()
 
   return (
-    <SharedPostDetailScreen
-      t={t}
-      item={post}
-      loading={loading}
-      error={error}
-      onRetry={reload}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-      onNavigate={onNavigate}
-      onToast={onToast}
-      actionHandlers={{ onLike: () => void handleLike() }}
-    />
+    <>
+      <SharedPostDetailScreen
+        t={t}
+        item={post}
+        loading={loading}
+        error={error}
+        onRetry={reload}
+        onBack={() => navigation.goBack()}
+        colorScheme={resolvedTheme}
+        onNavigate={onNavigate}
+        onToast={onToast}
+        actionHandlers={{
+          onLike: () => void handleLike(),
+          onComment: () => setCommentVisible(true),
+        }}
+      />
+      <CommentPanel
+        visible={commentVisible}
+        onClose={() => setCommentVisible(false)}
+        resourceId={String(id)}
+        onTotalChange={handleCommentTotal}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
