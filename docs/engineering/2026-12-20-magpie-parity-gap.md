@@ -2894,3 +2894,13 @@
 - **验证读数**：`relay-magpie-artifacts-assets-api.test.ts`、`relay-magpie-artifacts-runtime.test.ts`、`relay-magpie-artifacts-sample.test.ts`、`relay-magpie-artifacts-asset-check.test.ts`、`relay-magpie-artifacts-svg-sanitize.test.ts` 最终 **5 文件 20/20 通过**（sample 回归 3/3）；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：从既有 `sample` 限流原地抽取为共享模块，`sample` 与资产上传共用同一套锁和计数实现；上传、删除、列表仍在既有 `uploadArtifactAsset` / `deleteArtifactAsset` 与 `handleAssets`/`handleUpload` 原地扩展，未新建第二套资产存储或第二套页面运行时。
 - **边界说明**：`usage` 同时保留历史 `count`/`limit`/`bytesLimit` 字段以兼容既有页面与测试；`next` 只在仍有下一页时返回，最后一页不带 `next`；限流按制品独立计数并落盘，`sample` 并发槽位仍为单进程内存；非法删除 ID 现在是 400，既有删除合法资产返回 `deleted:false` 的行为不变；其余历史未完成项不变。
+
+### 第 427 批（2026-12-24）：补齐店主鉴权的分享访问与邀请链接 HTTP 管理接口
+
+- **缺口与目标**：此前分享访问控制（`getShareAccess` / `setShareAccess`）和邀请链接（`createShareInviteLink` / `revokeShareInviteLink`）只挂在 MCP 工具上，店主在浏览器里除了页面本身没有可调用的管理 HTTP 接口；上游已有 `GET/PATCH /api/shares/<id>/access` 与店主访问管理能力。本批把这些能力按本仓已实现的 OwnerLink 店主模型暴露为 HTTP，不引入第二套权限或令牌体系。
+- **实现**：
+  - `routes/magpie-artifacts-share.ts`：新增店主鉴权助手 `requireOwnerShare`，只认 `magpie_visitor_<shareId>` Cookie 且该访客在 `ownerVisitors` 中（OwnerLink 兑换后的店主身份）；新增 `GET /api/shares/:shareId/access`、`PATCH /api/shares/:shareId/access`（同时接受驼峰与下划线字段，转换后调用既有 `setShareAccess`）、`POST /api/shares/:shareId/invite-links`、`DELETE /api/shares/:shareId/invite-links/:linkId`；统一 JSON 错误格式，未登录 401 `owner_required`、分享不存在 404、参数错误 400、未分享 409、锁忙 503。
+  - `tests/relay-magpie-artifacts-share-owner.test.ts`：新增 1 例，覆盖访客 401、店主查询/修改访问模式与邮箱 ACL、拒绝非法角色、创建与撤销邀请链接、访客不能创建邀请链接。
+- **验证读数**：`relay-magpie-artifacts-share-owner`、`relay-magpie-artifacts-share`、`relay-magpie-artifacts-share-account`、`relay-magpie-artifacts-share-email`、`relay-magpie-artifacts-share-device`、`relay-magpie-artifacts-share-live` 合计 **6 文件 24/24 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：全部复用既有 `getShareAccess`、`setShareAccess`、`createShareInviteLink`、`revokeShareInviteLink`、`shareVisitorIsOwner` 与 OwnerLink 兑换写入的店主 Cookie，没有新增分享存储字段或第二套管理服务。
+- **边界说明**：管理接口当前只支持店主 Cookie 鉴权，不提供上游云端站点的 `X-Owner-Key` 或站点账号登录；访客申请/邮箱验证等既有公开路由保持不变；`comments` 开关、链接评论运行时等仍未实现。
