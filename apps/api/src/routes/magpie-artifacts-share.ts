@@ -88,7 +88,7 @@ function inviteGate(
   if (typeof query === 'string' && query.trim()) {
     reply.header(
       'Set-Cookie',
-      `magpie_share_${share.id}=${encodeURIComponent(query.trim())}; Path=/s/${share.id}; HttpOnly; SameSite=Lax`,
+      `magpie_share_${share.id}=${encodeURIComponent(query.trim())}; Path=/; HttpOnly; SameSite=Lax`,
     )
   }
   return true
@@ -141,7 +141,15 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         let html = rewriteSharedHtml(bytes.toString('utf8'), share.id)
         const meta = await readArtifactMeta(share.artifactId)
         const visitorId = ensureShareVisitor(request, reply, share.id)
-        html = injectArtifactRuntime(html, await sharedPageRuntimeConfig(share, meta, visitorId))
+        html = injectArtifactRuntime(
+          html,
+          await sharedPageRuntimeConfig(
+            share,
+            meta,
+            visitorId,
+            requestInviteToken(request, share.id),
+          ),
+        )
         body = Buffer.from(html, 'utf8')
       }
       return reply

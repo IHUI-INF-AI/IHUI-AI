@@ -326,8 +326,8 @@ export const EDU_HUB_ITEMS: NavItem[] = [
   { href: '/exam/wrong-questions', labelKey: 'examWrongQuestions', icon: NotebookPen },
   { href: '/learn/review', labelKey: 'learnDailyReview', icon: RefreshCw },
   { href: '/lecturers', labelKey: 'lecturers', icon: Users },
-  // /schedule 实为定时任务管理页(label 已从「课表」改为「任务调度」,学生课表在 /edu/schedule)
-  { href: '/schedule', labelKey: 'schedule', icon: Calendar },
+  // 2026-12-23 页面治理:/schedule 实为定时任务管理页(非教育排课,学生课表在 /edu/schedule),
+  // 已从教育域移入 AI 域,避免教育域误显示「教育」返回标签。
   // 2026-12-17 页面治理(零入口孤儿页补登记):家长绑定与学习专题两页原先全站 0 入口。
   { href: '/edu/parent/bind', labelKey: 'parentBind', icon: UserPlus },
   { href: '/learn/topic', labelKey: 'learnTopic', icon: Layers },
@@ -611,6 +611,9 @@ export const AI_HUB_ITEMS: NavItem[] = [
   // 2026-12-23 可达性修复:/models/openclaw 与 /openclaw 此前在站内无任何入口,
   // 补一张卡片挂到 AI 域与「全部功能」,控制台由该落地页的主按钮进入。
   { href: '/models/openclaw', labelKey: 'openclawDeploy', icon: Rocket },
+  // 2026-12-23 页面治理:/schedule 实为定时任务管理页(非教育排课,学生课表在 /edu/schedule),
+  // 由教育域归位 AI 域。
+  { href: '/schedule', labelKey: 'schedule', icon: Calendar },
   { href: '/agents', labelKey: 'agents', icon: Bot, quick: true },
   // 2026-11-28 用户定档:总管不是侧栏里的一个"控制台页",入口在顶部快捷区「新建任务」上方。
   // 工作区里的 /master 只承载智能体与待确认面板,不再作为一级导航项出现。

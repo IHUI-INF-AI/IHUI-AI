@@ -55,6 +55,10 @@ describe('pageNameFromPath', () => {
     expect(PAGE_NAMES['/products']).toBe('数字产品')
     expect(PAGE_NAMES['/services']).toBe('专业服务')
     expect(PAGE_NAMES['/sponsor']).toBe('赞助支持')
+    expect(PAGE_NAMES['/schedule']).toBe('任务调度')
+    expect(PAGE_NAMES['/publish/history']).toBe('发布平台')
+    expect(PAGE_NAMES['/mobile-dashboard']).toBe('移动面板')
+    expect(PAGE_NAMES['/computer-use']).toBe('浏览器控制')
   })
 
   it('字典无重复值污染(纯提示语不得当页名)', () => {

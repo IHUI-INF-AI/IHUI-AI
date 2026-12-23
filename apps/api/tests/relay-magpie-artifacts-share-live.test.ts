@@ -222,12 +222,31 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         {
           html: '<!doctype html><title>Live API</title><p>api</p>',
           capabilities: {
-            endpoints: { paths: { '/who': { get: {} } } },
+            db: {},
+            endpoints: {
+              paths: {
+                '/who': { get: {} },
+                '/db-read': { get: {} },
+                '/db-write': { post: {} },
+              },
+            },
             server: { scope: 'shared-demo' },
           },
           files: {
             '_endpoints.js': {
-              text: 'export default async function (req, ctx) { return { status: 200, body: { viewer: req.viewer, envKeys: Object.keys(ctx.env) } }; }',
+              text: [
+                'export default async function (req, ctx) {',
+                "  if (req.path === '/db-read') {",
+                "    const row = await ctx.db.get('items/a')",
+                '    return { status: 200, body: { row } }',
+                '  }',
+                "  if (req.path === '/db-write') {",
+                "    await ctx.db.set('items/a', { source: 'endpoint' })",
+                '    return { status: 200, body: { ok: true } }',
+                '  }',
+                '  return { status: 200, body: { viewer: req.viewer, envKeys: Object.keys(ctx.env) } }',
+                '}',
+              ].join('\n'),
             },
             '_server.js': {
               text: 'export default { reduce(st) { return st }, compute(st) { return { keys: Object.keys(st).length } } }',
@@ -237,6 +256,7 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         caller,
       )
       const id = pub.meta.id
+      await artifactData(id, 'set', { path: 'items/a', data: { source: 'owner' } })
       const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
       const shareId = (shared.structuredContent as { shareId: string }).shareId
       const page = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
@@ -262,6 +282,21 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       expect(whoView.json).toMatchObject({
         status: 200,
         body: { viewer: { id: expect.stringMatching(/^v-/), level: 'view', isOwner: false } },
+      })
+
+      // 分享端点里的 ctx.db 读写的是分享副本（种子来自作者快照），不是作者原数据。
+      const endpointRead = await rtCall('endpoints', { method: 'GET', path: '/db-read' })
+      expect(endpointRead.status).toBe(200)
+      expect(endpointRead.json).toMatchObject({
+        body: { row: { id: 'a', source: 'owner' } },
+      })
+      const endpointWriteDenied = await rtCall('endpoints', {
+        method: 'POST',
+        path: '/db-write',
+      })
+      expect(endpointWriteDenied.status).not.toBe(200)
+      expect(await artifactData(id, 'get', { path: 'items/a' })).toMatchObject({
+        source: 'owner',
       })
 
       const pushDenied = await rtCall('server', {
@@ -298,6 +333,16 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         body: { viewer: { level: 'interact', isOwner: false }, envKeys: [] },
       })
 
+      const endpointWrite = await rtCall2('endpoints', { method: 'POST', path: '/db-write' })
+      expect(endpointWrite.status).toBe(200)
+      expect(endpointWrite.json).toMatchObject({ status: 200, body: { ok: true } })
+      expect(await artifactData(id, 'get', { path: 'items/a' })).toMatchObject({
+        source: 'owner',
+      })
+      const shareDb = await rtCall2('db', { op: 'get', path: 'items/a' })
+      expect(shareDb.status).toBe(200)
+      expect(shareDb.json).toMatchObject({ doc: { data: { source: 'endpoint' } } })
+
       const pushed = await rtCall2('server', {
         op: 'push',
         ops: [{ kind: 'set', key: 'title', value: 'shared write' }],
@@ -330,6 +375,80 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       const stopped = await callArtifactsMcpTool('share_artifact', { id, stop: true }, caller)
       expect(stopped.isError).not.toBe(true)
       expect(existsSync(shareStoreFolder(id, shareId))).toBe(false)
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('grants an invite link role on the shared runtime and keeps the invite cookie for runtime APIs', async () => {
+    const { server } = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><title>Invite role</title><p>invite</p>',
+          capabilities: { db: {} },
+        },
+        caller,
+      )
+      const id = pub.meta.id
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+
+      const access = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', access: 'invited', default_role: 'view' },
+        caller,
+      )
+      expect(access.isError).not.toBe(true)
+      const invite = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'invite_link', invite_role: 'interact', max_uses: 1 },
+        caller,
+      )
+      expect(invite.isError).not.toBe(true)
+      const link = invite.structuredContent as { url: string; token: string; role: string }
+      expect(link.role).toBe('interact')
+      expect(link.url).toContain(`?invite=${link.token}`)
+
+      const blocked = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      expect(blocked.statusCode).toBe(403)
+
+      const page = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/?invite=${encodeURIComponent(link.token)}`,
+      })
+      expect(page.statusCode).toBe(200)
+      const cookies = page.headers['set-cookie']
+      const cookieStr = Array.isArray(cookies) ? cookies.join('; ') : String(cookies ?? '')
+      expect(cookieStr).toContain(`magpie_share_${shareId}=`)
+      expect(cookieStr).toContain('Path=/;')
+      const cfg = runtimeConfigOf(page.body)
+      expect(cfg.viewer).toMatchObject({ owner: false, guest: true, canEdit: true })
+      const token = String(cfg.token)
+      const body = JSON.stringify({ t: token, op: 'set', path: 'items/a', data: { n: 1 } })
+
+      const withoutInvite = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/rt/_api/db`,
+        headers: { 'content-type': 'text/plain' },
+        payload: body,
+      })
+      expect(withoutInvite.statusCode).toBe(403)
+      expect(JSON.parse(withoutInvite.body)).toMatchObject({ error: { code: 'not_granted' } })
+
+      const withInvite = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/rt/_api/db`,
+        headers: {
+          'content-type': 'text/plain',
+          cookie: `magpie_share_${shareId}=${encodeURIComponent(link.token)}`,
+        },
+        payload: body,
+      })
+      expect(withInvite.statusCode).toBe(200)
+      const read = await dbCall(server, shareId, token, { op: 'get', path: 'items/a' })
+      expect(read.json).toMatchObject({ doc: { data: { n: 1 } } })
     } finally {
       await server.close()
     }

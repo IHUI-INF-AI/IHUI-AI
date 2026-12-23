@@ -195,7 +195,7 @@ describe('artifact share store, ACL and invite links', () => {
     expect(link.maxUses).toBe(3)
     expect(link.uses).toBe(0)
     expect(link.exp).toBeGreaterThan(Date.now())
-    expect(link.url).toContain('#invite=')
+    expect(link.url).toContain('?invite=')
 
     const record = (await sharedArtifact(id))!
     expect(shareInviteTokenValid(record, link.token!)).toBe(true)

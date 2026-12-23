@@ -41,6 +41,8 @@ type RouteParams = Record<string, unknown>
 const CARRIER_QUERY_KEY = '$rp'
 const CARRIER_MAX = 20
 const CARRIER_TTL_MS = 5 * 60 * 1000
+/** 超长字符串（如 AI 技能返回的完整 HTML）走内存通道，避免挤爆路由 query 长度上限 */
+const CARRIER_STRING_LIMIT = 1024
 interface CarrierEntry {
   params: RouteParams
   at: number
@@ -103,7 +105,8 @@ export function buildRoutePath(name: string, params: RouteParams = {}): string |
   let hasNonScalar = false
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null) continue
-    if (isScalar(value)) {
+    const isOversizeString = typeof value === 'string' && value.length > CARRIER_STRING_LIMIT
+    if (isScalar(value) && !isOversizeString) {
       query.push(`${key}=${encodeURIComponent(String(value))}`)
     } else {
       nonScalars[key] = value

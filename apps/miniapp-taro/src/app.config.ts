@@ -413,6 +413,7 @@ export default defineAppConfig({
     {
       root: 'pkg-mirror3',
       pages: [
+        'artifact-preview/index',
         'note-list/index',
         'note/index',
         'order-log/index',

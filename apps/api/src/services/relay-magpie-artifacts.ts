@@ -1620,6 +1620,7 @@ export interface ArtifactDataStoreScope {
   folder: string
   channel: string
   skipCapabilityCheck?: boolean
+  readOnly?: boolean
 }
 
 export async function artifactData(
@@ -1666,6 +1667,9 @@ export async function artifactData(
       if (!data.docMeta) data.docMeta = {}
       const readOnly =
         action === 'get' || action === 'list' || action === 'query' || action === 'meta'
+      if (scope?.readOnly && !readOnly) {
+        throw new ArtifactError('forbidden', 'this share gives visitors view access only')
+      }
       let result: unknown
       const p = cleanDataPath(String(args.path ?? ''))
       if (action === 'meta') {

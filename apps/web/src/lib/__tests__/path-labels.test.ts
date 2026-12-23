@@ -13,6 +13,8 @@
  * 4. 兜底:未注册 + 无 i18n 前缀的路径返回 null(由 TagsView 走 deriveTitle)
  * 5. 5 语言前缀全覆盖:`en` / `ko` / `ja` / `zh-TW` / `zh-CN` 全部能剥离
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import { resolvePathDynamicLabel, resolvePathLabelSpec } from '../path-labels'
 
@@ -119,6 +121,16 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
 
   it('/skills/market 唯一命中技能市场标题(不再被重复的“技能管理”条目覆盖)', () => {
     expect(resolvePathLabelSpec('/skills/market')).toEqual({ ns: 'skills', key: 'market.title' })
+  })
+
+  it('独立标签表无重复路由条目(重复项会遮蔽正确标题)', () => {
+    const src = readFileSync(join(process.cwd(), 'src/lib/path-labels.ts'), 'utf8')
+    const start = src.indexOf('const EXTRA_PATH_LABELS')
+    const end = src.indexOf('const ALL_PATH_LABEL_MAP')
+    const block = src.slice(start, end)
+    const hrefs = [...block.matchAll(/href:\s*'([^']+)'/g)].map((m) => m[1])
+    expect(hrefs.length).toBeGreaterThan(0)
+    expect(new Set(hrefs).size).toBe(hrefs.length)
   })
 })
 
