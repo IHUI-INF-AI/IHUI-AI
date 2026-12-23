@@ -16,30 +16,21 @@
  * 使用方式:
  *   import { REMOTE_ICONS, icon, getRemoteIcon } from '@/constants/remote-icons';
  *   <Image src={icon('search')} />
- *   <Image src={REMOTE_ICONS.king!} />
+ *   <Image src={REMOTE_ICONS.search!} />
  *   const src = getRemoteIcon('search');
  */
 
 import { aizhsUrl, bspappUrl } from '@/constants/icon-urls'
 
 const modelIcon = aizhsUrl('remote-images/model.png')
-const erweimaIcon = aizhsUrl('remote-images/erweima.png')
 const tishiIconIcon = aizhsUrl('remote-images/tishi_icon.png')
 const searchIcon = aizhsUrl('remote-images/search.svg')
 const shoucangIcon = aizhsUrl('remote-images/shoucang.png')
 const hotIcon = aizhsUrl('remote-images/hot.png')
-const defaultMingpian2Icon = aizhsUrl('remote-images/default/mingpian.png')
 const addTextIcon = aizhsUrl('remote-images/add/text.svg')
 const addPicterIcon = aizhsUrl('remote-images/add/picter.svg')
 const addVideoIcon = aizhsUrl('remote-images/add/video.svg')
 const addAudioIcon = aizhsUrl('remote-images/add/audio.svg')
-const videoIconIcon = aizhsUrl('remote-images/video_icon.png')
-const yinpinIconIcon = aizhsUrl('remote-images/icon-yinpin.png')
-
-// 2026-08-27 恢复:原 CDN(file.aizhs.top / bspapp)已退服,从原项目源码
-// (D:\历史项目存档\zhs_app-ZZ\Ai-WXMiniVue)找回的图标,拷贝至本地副本
-// (经 config/index.ts copy 规则打包进小程序包 /remote-images/ 目录)
-const kingLocalIcon = aizhsUrl('remote-images/king.png')
 
 /**
  * 远程图标注册表:name → 资源路径(本地 import 或远程 URL)
@@ -53,11 +44,8 @@ const kingLocalIcon = aizhsUrl('remote-images/king.png')
  * §7 三问逐条:①承载功能 = 无(零引用),②等价实现不适用,③不存在不可删情形。
  */
 export const REMOTE_ICONS: Record<string, string> = {
-  king: kingLocalIcon,
   model: modelIcon,
-  erweima: erweimaIcon,
   message: bspappUrl('tabbar/home/xia/message.png'),
-  fufei: bspappUrl('tabbar/course/fufei.png'),
   jiqirenBig: bspappUrl('tabbar/ai_agent/jiqiren-big.png'),
   aimusic: aizhsUrl('sys-mini/xtk/aimusic.png'),
   aitext: aizhsUrl('sys-mini/xtk/aiText.png'),
@@ -69,13 +57,10 @@ export const REMOTE_ICONS: Record<string, string> = {
   plazaIcon01: aizhsUrl('sys-mini/xtk/plaza_icon01.png'),
   shoucang: shoucangIcon,
   hot: hotIcon,
-  defaultMingpian2: defaultMingpian2Icon,
   addText: addTextIcon,
   addPicter: addPicterIcon,
   addVideo: addVideoIcon,
   addAudio: addAudioIcon,
-  videoIcon: videoIconIcon,
-  yinpinIcon: yinpinIconIcon,
 }
 
 /**

@@ -97,7 +97,7 @@ interface CourseScreenViewProps {
   initialKeyword?: string
 }
 
-function CourseScreenView({ showTabBar = true, initialKeyword = '' }: CourseScreenViewProps) {
+export function CourseScreenView({ showTabBar = true, initialKeyword = '' }: CourseScreenViewProps) {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<RootNav>()
