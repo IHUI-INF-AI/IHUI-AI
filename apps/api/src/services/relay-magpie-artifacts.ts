@@ -21,6 +21,7 @@ import {
   emitArtifactVersion,
 } from './relay-magpie-artifacts-events.js'
 import { validateCallConfig } from './relay-magpie-artifacts-call-config.js'
+import { validateDesktopConfig } from './relay-magpie-artifacts-desktop.js'
 import {
   acquireFileLock as acquireSharedFileLock,
   FileLockError,
@@ -72,6 +73,7 @@ export const ARTIFACT_CAPABILITIES = [
   'server',
   'session',
   'call',
+  'desktop',
   'ui',
   'notifications',
   ...ARTIFACT_DEVICE_CAPABILITIES,
@@ -593,6 +595,16 @@ function validateCapabilities(
         throw new ArtifactError(
           'bad_capabilities',
           'ui.composer must be a boolean, e.g. {"composer": true}',
+        )
+      }
+    }
+    if (key === 'desktop') {
+      try {
+        validateDesktopConfig(val)
+      } catch (e) {
+        throw new ArtifactError(
+          'bad_capabilities',
+          e instanceof Error ? e.message : 'desktop capability is invalid',
         )
       }
     }
