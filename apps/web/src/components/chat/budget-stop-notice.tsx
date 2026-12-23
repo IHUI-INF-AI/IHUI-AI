@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
@@ -50,6 +51,7 @@ interface BudgetStopFacts {
 
 /** 内联提示条本体：只展示服务端算好的百分比字段，不再二次计算。 */
 function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
+  const t = useTranslations('chat')
   const reasonText = budgetStopReasonText(facts.reasonCode)
   const isKnownReason = reasonText !== BUDGET_STOP_FALLBACK_TEXT
   const hasUsage = typeof facts.usedTokens === 'number' || typeof facts.limitTokens === 'number'
@@ -77,24 +79,24 @@ function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
           >
             {hasUsage ? (
               <>
-                已用{' '}
+                {t('budgetUsedLabel')}{' '}
                 {typeof facts.usedTokens === 'number' ? formatTokenCount(facts.usedTokens) : '—'}
                 {' / '}
-                限额{' '}
+                {t('budgetLimitLabel')}{' '}
                 {typeof facts.limitTokens === 'number'
                   ? formatContextWindow(facts.limitTokens)
                   : '—'}
               </>
             ) : (
-              '用量与限额未提供'
+              t('budgetNoUsage')
             )}
             {percent !== null ? `（${percent}%）` : ''}
             {typeof facts.remainingTokens === 'number'
-              ? ` · 剩余 ${formatContextWindow(facts.remainingTokens)}`
+              ? t('budgetRemaining', { tokens: formatContextWindow(facts.remainingTokens) })
               : ''}
           </p>
           <p className="mt-0.5 text-size-caption text-amber-800/80 dark:text-amber-300/80">
-            可调整预算或稍后重试。
+            {t('budgetAdvice')}
           </p>
         </div>
       </div>

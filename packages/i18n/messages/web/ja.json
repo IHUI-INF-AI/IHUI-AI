@@ -14541,7 +14541,18 @@
     "contextLimitAuto": "自動",
     "contextLimitUnsupported": "このモデルはコンテキストウィンドウを宣言していないため、段階を選択できません。",
     "contextLimitOutside": "前回選択した段階がこのモデルの上限を超えているため、自動に戻しました。",
-    "inlineHtmlPreviewTitle": "インライン HTML プレビュー"
+    "inlineHtmlPreviewTitle": "インライン HTML プレビュー",
+    "budgetUsedLabel": "使用済み",
+    "budgetLimitLabel": "上限",
+    "budgetNoUsage": "使用量と上限は未提供",
+    "budgetRemaining": " · 残り {tokens}",
+    "budgetAdvice": "予算を調整するか、後でもう一度お試しください。",
+    "compactionCompacting": "コンテキストを圧縮中...",
+    "compactionDone": "コンテキストを自動圧縮しました",
+    "workspaceContextCurrentPage": "現在のページ",
+    "workspaceContextRemoveAria": "現在のページコンテキストを削除",
+    "workspaceContextUpdate": "現在のページコンテキストを更新",
+    "workspaceContextQuote": "現在のページを引用"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",

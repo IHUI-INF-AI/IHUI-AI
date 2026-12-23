@@ -140,7 +140,7 @@ export function CompactionStatusBar() {
         )}
 
         <span className="shrink-0 font-medium">
-          {isCompacting ? '正在压缩上下文...' : '上下文已自动压缩'}
+          {isCompacting ? t('compactionCompacting') : t('compactionDone')}
         </span>
 
         {/* 压缩详情(仅完成态显示)。

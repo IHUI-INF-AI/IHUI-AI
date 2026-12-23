@@ -5452,12 +5452,80 @@ function Invoke-RenameFastForward {
             try { [System.IO.File]::Move($_.FullName, (Join-Path $lockJunk $junkName)) } catch {}
         }
     }
-    & git -C $Root read-tree $Tip 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { Log "FF-RENAME read-tree 失败"; return $false }
-    & git -C $Root update-ref HEAD $Tip $old 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { Log "FF-RENAME update-ref 失败"; return $false }
+    # 2026-12-24 加:并发会话的 git commit/merge 会短暂持有 .git/index.lock(实测 01:47 那轮
+    # 工作树 85 个文件已对齐成功,read-tree 正撞上另一会话正在跑的 commit 而整轮作废,回落
+    # BLOCKED-WIP)。锁是瞬时的,这里对 read-tree / update-ref 做有界重试(6 次 × 3 秒,期间
+    # 按年龄挪走陈旧 .lock 残渣),不再一击放弃。
+    $rtOk = $false
+    for ($rtTry = 1; $rtTry -le 6; $rtTry++) {
+        & git -C $Root read-tree $Tip 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) { $rtOk = $true; break }
+        Start-Sleep -Seconds 3
+        Remove-StaleGitIndexLock
+    }
+    if (-not $rtOk) { Log "FF-RENAME read-tree 失败(重试 6 次仍未成)"; return $false }
+    $urOk = $false
+    for ($urTry = 1; $urTry -le 6; $urTry++) {
+        & git -C $Root update-ref HEAD $Tip $old 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) { $urOk = $true; break }
+        Start-Sleep -Seconds 3
+    }
+    if (-not $urOk) { Log "FF-RENAME update-ref 失败(重试 6 次仍未成)"; return $false }
     if ($skipCount -gt 0) { Log "FF-RENAME 跳过 $skipCount 个" }
     return $true
+}
+
+# ── 陈旧副本挡路自动复原(2026-12-24 立)───────────────────────────────────────
+# 现场(12-24 01:55 一轮):挡路的 7 个文件(i18n 五语言包 + desktop-hud.js +
+# desktop_quick_commands.rs)内容都是本路径较早提交的旧版本、或干脆就是本轮 tip 的内容;
+# git 只因「index 与 HEAD 不一致」拒绝 ff,部署环每轮被同一批陈旧副本挡死,只做救援快照
+# 不放行。这里在「活文档复原」「自动块复原」都不适用时再收一类,判据逐文件三选一:
+#   ① 工作区内容 == 本轮 tip 内容(零内容差异,只把 index 记成 tip 的 blob);
+#   ② 工作区内容 == 本路径近 30 个历史提交里的某个旧 blob(旧版本副本 ⇒ 逐字节备份后写回 tip);
+#   ③ 其余(本仓历史里查不到 = 可能真有人在写)⇒ 一个都不碰,照旧 BLOCKED-WIP。
+# 只动 blockers(= 脏 ∩ 本次要更新),绝不改 HEAD、不碰无关脏文件。
+function Invoke-StaleCopyRecovery {
+    param([string[]]$Blockers, [string]$Tip)
+    $stamp = Get-Date -Format 'yyyyMMddHHmmss'
+    $bakDir = Join-Path $Root ".ihui-agent/tmp/stale-copy-recovery/$stamp"
+    $recovered = 0; $sameTip = 0; $unknown = @()
+    foreach ($rel in $Blockers) {
+        $lsOut = (& git -C $Root ls-tree $Tip -- $rel 2>$null | Out-String).Trim()
+        if ($lsOut -notmatch '^(\d+) blob ([0-9a-f]{40})') { $unknown += $rel; continue }
+        $mode = $Matches[1]; $tipHash = $Matches[2]
+        $abs = Join-Path $Root $rel
+        $nowHash = ''
+        if (Test-Path -LiteralPath $abs) { $nowHash = (& git -C $Root hash-object -- $abs 2>&1 | Out-String).Trim() }
+        if ($nowHash -eq $tipHash) {
+            & git -C $Root update-index --cacheinfo "$mode,$tipHash,$rel" 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) { $sameTip++ } else { $unknown += $rel }
+            continue
+        }
+        $isOld = $false
+        foreach ($c in @(& git -C $Root log --format=%H -n 30 -- $rel 2>$null)) {
+            $b = (& git -C $Root rev-parse "${c}:${rel}" 2>$null | Out-String).Trim()
+            if ($b -and $b -eq $nowHash) { $isOld = $true; break }
+        }
+        if (-not $isOld) { $unknown += $rel; continue }
+        try {
+            New-Item -ItemType Directory -Path $bakDir -Force | Out-Null
+            Copy-Item -LiteralPath $abs -Destination (Join-Path $bakDir ($rel -replace '[\\/:]', '_')) -Force
+        } catch { $unknown += $rel; continue }
+        $dir = Split-Path -Parent $abs
+        $tmp = Join-Path $dir ('.ihui-sc-' + [guid]::NewGuid().ToString('N') + '.tmp')
+        cmd /c "cd /d `"$Root`" && git cat-file blob `"${Tip}:${rel}`" > `"$tmp`"" 2>$null | Out-Null
+        if (-not (Test-Path -LiteralPath $tmp)) { $unknown += $rel; continue }
+        try { [System.IO.File]::Move($tmp, $abs, $true) } catch { $unknown += $rel; continue }
+        & git -C $Root update-index --cacheinfo "$mode,$tipHash,$rel" 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) { $recovered++ } else { $unknown += $rel }
+    }
+    if ($unknown.Count -gt 0) {
+        Log "STALE-COPY 未复原 $($unknown.Count) 个(内容不是历史旧版本,可能是真人在写):$(($unknown | Select-Object -First 5) -join ' | ')"
+    }
+    if ($recovered -gt 0 -or $sameTip -gt 0) {
+        Log "STALE-COPY 已对齐 $recovered 个旧版本副本到 tip(逐文件备份在 $bakDir),另 $sameTip 个内容本就等于 tip 只补 index"
+    }
+    return ($unknown.Count -eq 0 -and ($recovered + $sameTip) -gt 0)
 }
 
 if ($behind -gt 0) {
@@ -5577,6 +5645,16 @@ if ($behind -gt 0) {
                 if ($LASTEXITCODE -eq 0) {
                     $ffRecovered = $true
                     Log "AUTO-BLOCK ff 重试成功,本轮按正常路径继续(仍要走下面的'HEAD 必须含本轮 tip'内容复核)"
+                }
+            } elseif (Invoke-StaleCopyRecovery -Blockers $blockers -Tip $remoteTip) {
+                # 2026-12-24 加:挡路文件是旧版本副本/内容已等于 tip ⇒ 上面已逐文件备份并对齐 index,
+                # 这里重试一次 ff。ff 成功后这些文件由远端 tip 决定,不再挡路。
+                Log "STALE-COPY 复原后重试一次 ff-only"
+                $mergeOut = (& git -C $Root merge --ff-only $remoteTip 2>&1 | Out-String)
+                Write-Host $mergeOut
+                if ($LASTEXITCODE -eq 0) {
+                    $ffRecovered = $true
+                    Log "STALE-COPY ff 重试成功,本轮按正常路径继续(仍要走下面的'HEAD 必须含本轮 tip'内容复核)"
                 }
             }
             if (-not $ffRecovered) {

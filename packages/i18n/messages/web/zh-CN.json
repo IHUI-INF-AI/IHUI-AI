@@ -14521,7 +14521,18 @@
     "contextLimitAuto": "自动",
     "contextLimitUnsupported": "当前模型未声明上下文窗口，无法选择档位。",
     "contextLimitOutside": "上次选择的档位超过当前模型上限，已按自动处理。",
-    "inlineHtmlPreviewTitle": "内联 HTML 预览"
+    "inlineHtmlPreviewTitle": "内联 HTML 预览",
+    "budgetUsedLabel": "已用",
+    "budgetLimitLabel": "限额",
+    "budgetNoUsage": "用量与限额未提供",
+    "budgetRemaining": " · 剩余 {tokens}",
+    "budgetAdvice": "可调整预算或稍后重试。",
+    "compactionCompacting": "正在压缩上下文...",
+    "compactionDone": "上下文已自动压缩",
+    "workspaceContextCurrentPage": "当前页面",
+    "workspaceContextRemoveAria": "移除当前页面上下文",
+    "workspaceContextUpdate": "更新当前页面上下文",
+    "workspaceContextQuote": "引用当前页面"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",

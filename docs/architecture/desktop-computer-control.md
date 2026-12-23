@@ -216,7 +216,7 @@ desktop_computer 安全内核
 - **延迟指标**:记录每类动作 `total_ms`/`max_ms`,并保留最近最多 256 条耗时样本计算 `avgMs` 与 `p95Ms`(样本按升序取 `ceil(n*0.95)` 分位);整体指标由各动作样本合并计算,不另存第二份。
 - **数据结构**:`ActionMetric` + `percentile_ms` + 动作中文名 `action_label` + `metrics_json_from`,输出 `{sinceMs,total,ok,blocked,declined,timedOut,failed,successRate,avgMs,p95Ms,maxMs,actions[]}`,动作按次数降序、同次数按动作名排序。
 - **界面与数据源**:`shell/desktop-stats.html/.js` 轮询复用既有 `desktop_hud_status` 的 `computer.metrics`,不新增远程 IPC;`capabilities/desktop-stats.json` 只对本地 `desktop-stats` 窗口放行 `desktop-hud-status`;HUD 新增统计图标按钮(`fireAction('stats')`),由 `desktop_hud_window::open_stats_window` 创建/聚焦独立 profile 窗口。`?preview=1` 用静态样例验收布局。全程本机计算,不调用模型、不产生费用。
-- **边界**:只统计桌面电脑控制动作,不包含浏览器工具与模型 token 费用;后续若需要模型成本应另接真实计费数据,不得用估算冒充。
+- **边界**:动作指标只统计桌面电脑控制动作;模型 token、延迟与成本已在 8.20 按对话层真实上报单独统计,缺报时保持空值不估算,两者不混算。
 
 ### 8.6 连续重复动作循环守卫(平台独占:Windows 桌面端)
 
