@@ -4,20 +4,12 @@
 
 import type { ChatAttachmentInput } from '@ihui/types'
 import { fetchApi } from '@ihui/api-client'
-import {
-  buildMasterChatBody as buildMasterChatBodyShared,
-  buildMasterPageContextLine,
-  projectMasterHistory,
-  toMasterToolCalls as toMasterToolCallsShared,
-} from '@ihui/shared/master/chat'
+
 import {
   MASTER_MAX_ATTACHMENTS_PER_TURN,
   readMasterAttachmentContext,
   type MasterAttachmentContextBlock,
 } from '@ihui/shared/master/attachments'
-import type { ChatMessage } from '@/stores/chat'
-import { describeMasterError } from './master-error-text'
-import type { MasterHistoryMessage, MasterToolCallRecord } from './master-chat-panel-types'
 
 /**
  * 总管对话的取数与翻译层（2026-12-10 O76 第三十七刀），从 MasterChatPanel 原样抽出。
@@ -28,16 +20,6 @@ import type { MasterHistoryMessage, MasterToolCallRecord } from './master-chat-p
 
 /** 总管对话专属的 pane 身份:让共用 MessageInput 的草稿/附件态与主聊天互不串扰。 */
 export const MASTER_CHAT_PANE_ID = 'master-chat-panel'
-
-/**
- * 把页面坐标拼成一段纯文本(2026-12-05 立)。
- *
- * 三行分别回答三个问题:我在哪一页、这一页叫什么、这一页现在写着什么。
- * 空行整行省略 —— 采集不到标题/提示时不写"页面标题:"这种空壳,免得模型以为
- * 那是一个空字符串的事实。
- */
-/** 与 RN 共用同一份页面坐标拼法（@ihui/shared/master/chat）。 */
-export const buildPageContextLine = buildMasterPageContextLine
 
 /** 单轮最多读几个附件 —— 与 api 层 MAX_CHAT_ATTACHMENTS 同值；判据在 shared，RN 同一份。 */
 export const MAX_ATTACHMENTS_PER_TURN = MASTER_MAX_ATTACHMENTS_PER_TURN
@@ -71,7 +53,10 @@ export async function readAttachmentContext(
         }
         return { success: true, markdown: payload.data?.markdown }
       } catch (err) {
-        return { success: false, error: describeMasterError(err, translate('attachmentReadFailed')) }
+        return {
+          success: false,
+          error: describeMasterError(err, translate('attachmentReadFailed')),
+        }
       }
     },
     translate,

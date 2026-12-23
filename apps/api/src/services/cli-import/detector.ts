@@ -11,7 +11,7 @@
  * 路径表对齐 cc-switch / codex++ / Codex / Claude / Gemini / Hermes 官方约定。
  * Web 端不能调用此模块(无法访问用户文件系统)。
  */
-import { existsSync, statSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -146,33 +146,6 @@ export function detectSources(): DetectedSource[] {
  */
 export function getExpectedPaths(source: CliConfigSource): string[] {
   return SCAN_PATHS.filter((e) => e.source === source).map((e) => resolvePath(e))
-}
-
-/**
- * 检查指定文件路径是否存在并读取大小(给 Web 端上传后用于元信息)。
- */
-export function checkFileMeta(filePath: string): { exists: boolean; sizeBytes?: number } {
-  try {
-    const stat = statSync(filePath)
-    if (stat.isFile()) return { exists: true, sizeBytes: stat.size }
-  } catch {
-    /* ignore */
-  }
-  return { exists: false }
-}
-
-/**
- * 同步快捷方法:某个来源是否在本地存在配置文件。
- */
-export function hasSourceInstalled(source: CliConfigSource): boolean {
-  return detectSources().some((d) => d.source === source && d.exists)
-}
-
-/**
- * 文件存在工具(用于 parser 内部快速校验路径)。
- */
-export function fileExists(p: string): boolean {
-  return existsSync(p) && statSync(p).isFile()
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

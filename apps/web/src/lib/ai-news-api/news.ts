@@ -4,7 +4,6 @@
 
 import { safeApi } from './http'
 import type { AiNewsArticle, AiLiveChannel } from './types'
-import { LIVE_FALLBACK_TEXT, normalizeNewsFallbackLocale } from './fallback-i18n'
 
 const FALLBACK_ARTICLES: AiNewsArticle[] = [
   {
@@ -142,18 +141,6 @@ const FALLBACK_LIVE_CHANNELS: AiLiveChannel[] = [
   },
 ]
 
-interface ApiArticleRaw {
-  id: string
-  title: string
-  summary?: string | null
-  coverImage?: string | null
-  authorName?: string | null
-  categoryId?: string | null
-  viewCount?: number
-  publishedAt?: string | null
-  isPinned?: boolean
-}
-
 interface ApiChannelRaw {
   id: string
   title: string
@@ -163,26 +150,6 @@ interface ApiChannelRaw {
   categoryId?: string | null
   isLive: boolean
   viewCount: number
-}
-
-export async function fetchAiNewsArticles(limit = 9): Promise<AiNewsArticle[]> {
-  const qs = new URLSearchParams({ page: '1', pageSize: String(limit) })
-  const data = await safeApi<{ list: ApiArticleRaw[] }>(`/api/news/articles?${qs.toString()}`)
-  if (!data?.list || data.list.length === 0) {
-    return FALLBACK_ARTICLES.slice(0, limit)
-  }
-  return data.list.map((a) => ({
-    id: a.id,
-    title: a.title,
-    summary: a.summary ?? '',
-    coverImage: a.coverImage ?? '',
-    authorName: a.authorName ?? 'AI 资讯',
-    categoryName: 'AI 资讯',
-    viewCount: a.viewCount ?? 0,
-    publishedAt: a.publishedAt ?? new Date().toISOString(),
-    isPinned: a.isPinned ?? false,
-    source: 'api' as const,
-  }))
 }
 
 export async function fetchAiLiveChannels(limit = 4, locale = 'zh-CN'): Promise<AiLiveChannel[]> {

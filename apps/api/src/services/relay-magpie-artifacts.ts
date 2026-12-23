@@ -6,26 +6,11 @@
  * 单进程串行 + `.lock` 文件锁 + 临时文件 rename 原子落盘；默认目录可用 RELAY_MAGPIE_ARTIFACTS_DIR 覆盖。
  */
 import { createHash, randomBytes } from 'node:crypto'
-import {
-  constants as fsConstants,
-  createReadStream,
-  existsSync,
-  promises as fs,
-  readFileSync,
-} from 'node:fs'
+import { existsSync, promises as fs, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { libraryConfigPath } from './relay-library-paths.js'
-import {
-  emitArtifactDeleted,
-  emitArtifactPaths,
-  emitArtifactVersion,
-} from './relay-magpie-artifacts-events.js'
-import {
-  acquireFileLock as acquireSharedFileLock,
-  FileLockError,
-} from './relay-magpie-file-lock.js'
+import { extname, isAbsolute, join, resolve } from 'node:path'
+
+import { emitArtifactDeleted } from './relay-magpie-artifacts-events.js'
 
 const ARTIFACT_ID_BYTES = 16
 export const ARTIFACT_ID_LEN = 26
@@ -54,8 +39,6 @@ export const ARTIFACT_CAPABILITIES = [
   'room',
   'permissions',
 ] as const
-
-export type ArtifactCapability = (typeof ARTIFACT_CAPABILITIES)[number]
 
 interface ArtifactFileEntry {
   path: string
@@ -126,14 +109,6 @@ interface ArtifactDataOp {
   data?: Record<string, unknown>
 }
 
-export interface ArtifactDataQuery {
-  path: string
-  where?: ArtifactDataFilter[]
-  orderBy?: string
-  desc?: boolean
-  limit?: number
-}
-
 interface ArtifactDocMeta {
   version: number
   updated: number
@@ -174,14 +149,6 @@ export function artifactsDir(env: NodeJS.ProcessEnv = process.env): string {
 export function artifactFolder(id: string, env: NodeJS.ProcessEnv = process.env): string {
   if (!ARTIFACT_ID_RE.test(id)) throw artifactNotFound(id)
   return join(artifactsDir(env), id)
-}
-
-export function artifactVersionDir(
-  id: string,
-  n: number,
-  env: NodeJS.ProcessEnv = process.env,
-): string {
-  return join(artifactFolder(id, env), `v${n}`)
 }
 
 export function newArtifactId(): string {
@@ -258,24 +225,6 @@ export function cleanArtifactPath(raw: string): string {
   if (clean.length > 512)
     throw new ArtifactError('bad_path', 'file path is too long (max 512 characters)')
   return clean
-}
-
-export function artifactFilePath(
-  ref: string,
-  rel: string,
-  env: NodeJS.ProcessEnv = process.env,
-): string {
-  const { id, version } = parseArtifactRef(ref)!
-  const folder = artifactFolder(id, env)
-  const meta = readArtifactMetaSync(folder, id)
-  if (!meta) throw artifactNotFound(id)
-  const n = version || meta.versions[meta.versions.length - 1]?.n
-  if (!n) throw artifactNotFound(id)
-  if (!meta.versions.some((v) => v.n === n)) {
-    throw new ArtifactError('not_found', `artifact ${id} has no version ${n}`)
-  }
-  const clean = cleanArtifactPath(rel)
-  return join(folder, `v${n}`, ...clean.split('/'))
 }
 
 export function resolveArtifactLocalPath(filePath: string, baseDir?: string): string {
@@ -1344,11 +1293,3 @@ export function artifactEtag(id: string, version: number): string {
   // 版本不可变，用 id 与版本生成稳定的强 ETag。
   return `"${createHash('sha256').update(`${id}@${version}`).digest('hex').slice(0, 24)}"`
 }
-
-export function ensureRelativeInside(root: string, target: string): boolean {
-  const rel = relative(root, target)
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
-}
-
-/** 测试用：避免 unused 提醒。 */
-export const artifactStoreInternals = { sep, isDocPath }
