@@ -415,22 +415,37 @@ function PnlTrendChart({
   const yTickValues = Array.from(
     new Set([maxV, (maxV + minV) / 2, minV, ...(minV < 0 && maxV > 0 ? [0] : [])]),
   ).sort((a, b) => b - a)
-  const legend = [
-    { label: '实收', cls: 'text-info-text', icon: '—' },
-    { label: '已留痕成本', cls: 'text-warning-text', icon: '—' },
-    { label: '对外毛利', cls: 'text-success-text', icon: '—' },
-    { label: '平台网关成本', cls: 'text-muted-foreground', icon: '┄' },
+  const profitTone = profitCents >= 0 ? 'text-success-text' : 'text-danger-text'
+  const profitPoints = pointsOf((p) => p.profitCents)
+  const zeroY = yOf(0)
+  const lastIdx = trend.length - 1
+  const lastPoint = lastIdx >= 0 ? trend[lastIdx] : undefined
+  const areaId = React.useId().replace(/:/g, '')
+  const legend: Array<{ label: string; swatch?: string; dashed?: boolean }> = [
+    { label: '实收', swatch: 'bg-info-text' },
+    { label: '已留痕成本', swatch: 'bg-warning-text' },
+    { label: '对外毛利', swatch: profitCents >= 0 ? 'bg-success-text' : 'bg-danger-text' },
+    { label: '平台网关成本', dashed: true },
   ]
   return (
     <div>
       <div className="mb-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-size-badge text-muted-foreground">
         {legend.map((l) => (
-          <span key={l.label} className="inline-flex items-center gap-1">
-            <span className={cn('font-bold', l.cls)}>{l.icon}</span>
+          <span key={l.label} className="inline-flex items-center gap-1.5">
+            <span
+              className={cn(
+                l.dashed
+                  ? 'w-4 border-t border-dashed border-muted-foreground'
+                  : cn('h-0.5 w-4 rounded-full', l.swatch),
+              )}
+            />
             {l.label}
           </span>
         ))}
-        <span className="ml-auto tabular-nums">区间毛利 {fmtYuan(profitCents)}</span>
+        <span className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container/70 bg-muted/30 px-1.5 py-0.5 tabular-nums">
+          区间毛利
+          <span className={cn('font-semibold', profitTone)}>{fmtYuan(profitCents)}</span>
+        </span>
       </div>
       {/* 轻量 SVG 折线:零第三方图表依赖,随大屏 5s 轮询重绘 */}
       <svg
@@ -439,6 +454,18 @@ function PnlTrendChart({
         role="img"
         aria-label="模型实收、成本、毛利与平台网关成本趋势"
       >
+        {Array.from(tickIdx).map((i) => (
+          <line
+            key={`v-${i}`}
+            x1={xOf(i)}
+            x2={xOf(i)}
+            y1={padTop}
+            y2={height - padBottom}
+            className="stroke-current text-line-container/70"
+            strokeWidth={1}
+            strokeDasharray="3 5"
+          />
+        ))}
         {yTickValues.map((v) => (
           <g key={v}>
             <line
@@ -464,17 +491,35 @@ function PnlTrendChart({
             </text>
           </g>
         ))}
+        {lastPoint ? (
+          <g className={profitTone}>
+            <defs>
+              <linearGradient id={areaId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="currentColor" stopOpacity={0.22} />
+                <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <polygon
+              points={`${profitPoints} ${xOf(lastIdx)},${zeroY} ${xOf(0)},${zeroY}`}
+              fill={`url(#${areaId})`}
+            />
+          </g>
+        ) : null}
         <polyline
           points={pointsOf((p) => p.revenueCents)}
           fill="none"
           className="stroke-current text-info-text"
           strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
         <polyline
           points={pointsOf((p) => p.costCents)}
           fill="none"
           className="stroke-current text-warning-text"
           strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
         <polyline
           points={pointsOf((p) => p.gatewayCostCents)}
@@ -482,32 +527,63 @@ function PnlTrendChart({
           className="stroke-current text-muted-foreground"
           strokeWidth={1.5}
           strokeDasharray="5 4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        <polyline
-          points={pointsOf((p) => p.profitCents)}
-          fill="none"
-          className={cn(
-            'stroke-current',
-            profitCents >= 0 ? 'text-success-text' : 'text-danger-text',
-          )}
-          strokeWidth={2}
-        />
+        <g className={profitTone}>
+          <polyline
+            points={profitPoints}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <polyline
+            points={profitPoints}
+            fill="none"
+            stroke="#fff"
+            strokeOpacity={0.8}
+            strokeWidth={1.1}
+            strokeDasharray="2 22"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="quant-live-dash"
+          />
+        </g>
         {trend.map((p, i) => (
           <circle
             key={`${p.bucket}-dot-${i}`}
             cx={xOf(i)}
             cy={yOf(p.profitCents)}
             r={2.4}
-            className={cn(
-              'fill-current',
-              profitCents >= 0 ? 'text-success-text' : 'text-danger-text',
-            )}
+            className={cn('fill-current', profitTone)}
           >
             <title>
               {`${p.bucket} · 实收 ${fmtYuan(p.revenueCents)} · 成本 ${fmtYuan(p.costCents)} · 毛利 ${fmtYuan(p.profitCents)}`}
             </title>
           </circle>
         ))}
+        {lastPoint ? (
+          <g className={profitTone}>
+            <circle
+              cx={xOf(lastIdx)}
+              cy={yOf(lastPoint.profitCents)}
+              r={8}
+              fill="currentColor"
+              fillOpacity={0.22}
+              className="quant-live-blip"
+            />
+            <circle
+              cx={xOf(lastIdx)}
+              cy={yOf(lastPoint.profitCents)}
+              r={3.4}
+              fill="currentColor"
+              stroke="#fff"
+              strokeWidth={1.4}
+            />
+          </g>
+        ) : null}
         <g className="fill-current text-muted-foreground" fontSize={10}>
           {trend.map((p, i) =>
             tickIdx.has(i) ? (
@@ -601,6 +677,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
         <span
           aria-hidden="true"
           className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-transparent via-info/[0.07] to-transparent [animation-duration:9s]"
+        />
+        <span
+          aria-hidden="true"
+          className="quant-live-floating-line pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-75"
         />
         <div className="relative flex min-w-0 items-center gap-2">
           <MonitorTechIcon tone="info" size="md" active>

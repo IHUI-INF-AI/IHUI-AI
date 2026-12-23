@@ -4346,6 +4346,15 @@ main[data-workspace-has-frame] {
   animation-delay: 4.5s;
   background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.48), transparent);
 }
+@keyframes quant-live-dash {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+.quant-live-dash {
+  animation: quant-live-dash 4.6s linear infinite;
+  pointer-events: none;
+}
 .quant-live-corner {
   position: absolute;
   left: 6px;
@@ -4452,6 +4461,7 @@ main[data-workspace-has-frame] {
   .quant-live-cursor,
   .quant-live-aura,
   .quant-live-stream,
+  .quant-live-dash,
   .quant-live-orbit,
   .quant-live-orbit-rev,
   .quant-live-ring,
