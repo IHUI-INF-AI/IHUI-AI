@@ -27,6 +27,18 @@ import { AudioLines } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
+import { useAiPanelStore } from '@/stores/ai-panel'
+
+/**
+ * 移动端语音入口可见范围（单一判据）：
+ * - `/chat` 深链会话页保持常驻；
+ * - 首页打开 AI 面板后就是会话输入区（裸 `/chat` 已回到 `/`），也必须给出语音入口；
+ * - 其他内容页不挂，避免悬浮球压住卡片操作。
+ */
+export function shouldShowMobileVoiceFab(pathname: string | null, panelOpen: boolean): boolean {
+  if (pathname?.startsWith('/chat')) return true
+  return panelOpen && (pathname === '/' || pathname === '/en')
+}
 
 // 2026-12-14 首屏瘦身：这个 FAB 被 GlobalShell 静态引入（每页都在），而它静态 import
 // 实时语音对话框，等于把 311KB 语音栈挂到所有页面的首屏上；该 FAB 本身还是
@@ -39,13 +51,14 @@ const RealtimeVoiceDialog = dynamic(
 export function MobileVoiceFab({ className }: { className?: string }) {
   const t = useTranslations('chat')
   const pathname = usePathname()
+  const panelOpen = useAiPanelStore((s) => s.open)
   const [open, setOpen] = React.useState(false)
   const fabRef = React.useRef<HTMLButtonElement | null>(null)
 
-  // 2026-12-04:只在会话页常驻。它是 `/chat` 输入框的语音替代入口;挂全局时在通知、
+  // 2026-12-04:只在会话页常驻。它是会话输入框的语音替代入口;挂全局时在通知、
   // 应用市场等内容页会压住卡片正文/操作按钮(390 宽实测遮住右侧一行),而这些页面的
   // 语音能力由底栏「AI」/面板输入区承接,不需要再悬浮一枚黑球。
-  if (!pathname?.startsWith('/chat')) return null
+  if (!shouldShowMobileVoiceFab(pathname, panelOpen)) return null
 
   return (
     <>
