@@ -37,6 +37,7 @@ use crate::store_browser::CookieJar;
 const TAX_KEEPALIVE_INTERVAL: Duration = Duration::from_secs(8 * 60);
 const TAX_DOMAIN: &str = "chinatax.gov.cn";
 const ETAX_HOST_MARK: &str = "etax.jilin.chinatax.gov.cn";
+const TPASS_HOST_MARK: &str = "tpass.jilin.chinatax.gov.cn";
 pub(crate) const TAX_LOGIN_URL: &str = "https://etax.jilin.chinatax.gov.cn:8443/loginb/";
 /// 电子税务局自己的统一认证单点登录桥接入口：由官方生成并保存 OAuth2 state，
 /// 再 302 到统一认证授权页；主会话有效时带 code 回到官方回调，完成换票并续上主会话。
@@ -460,6 +461,23 @@ pub(crate) async fn handle_tax_page_loaded(app: &AppHandle, wv: &Webview, url: &
         // tpass/znhd 等其它税局源：只覆盖种 Cookie（种完会记账，同一快照不重复）；
         // 绝不在这里跳回 etax，否则会话失效时 etax→tpass→etax 会形成重定向死循环。
         let _ = crate::embedded_browser_dock::seed_tax_session(app, wv, url).await;
+        // TPass 登录域：把跨域快照里的父域 token 副本收敛到当前主机。否则 js-cookie
+        // 先读到父域旧票，刚登录写入的新票会被旧票压住，userinfo 带旧 JWT 返回 2101
+        // 并被踢到 sessionInvalid。保持同一张票值不变，只去掉会抢顺序的旧域副本。
+        if let Ok(parsed) = Url::parse(url) {
+            if parsed
+                .host_str()
+                .map(|h| h.eq_ignore_ascii_case(TPASS_HOST_MARK))
+                .unwrap_or(false)
+            {
+                let removed = crate::store_browser::isolate_tax_host_token_cookie(wv, TPASS_HOST_MARK);
+                if removed > 0 {
+                    log::info!(
+                        "[tax-session] TPass 登录域收敛 token Cookie: 删除旧域副本 {removed} 枚，仅保留当前主机票"
+                    );
+                }
+            }
+        }
         ensure_started(app);
         return;
     }
