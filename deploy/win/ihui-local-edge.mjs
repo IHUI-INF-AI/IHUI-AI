@@ -6823,6 +6823,13 @@ function inactiveStagedPlan(route) {
   }
   return null
 }
+// 备色预热好的原始 HTML 暂存同时落盘：边缘进程因代码更新/重启清空内存缓存后，
+// 仍能在毫秒级接管同一构建的公开页与应用外壳，不用重新打上游，也不再出现重启后的 16 秒冷回源超时。
+const STAGED_SNAPSHOT_FILE = process.env.IHUI_LOCAL_EDGE_STAGED_SNAPSHOT ||
+  resolve(INACTIVE_PREWARM_STATE_FILE, '..', 'edge-staged-html-snapshot.bin')
+const STAGED_SNAPSHOT_MAGIC = 'IHUISTAGE1\n'
+let stagedSnapshotWritePromise = null
+
 function stagedBucketForBuild(sha) {
   let bucket = stagedInactiveHtmlByRevision.get(sha)
   if (bucket) return bucket
@@ -6832,6 +6839,87 @@ function stagedBucketForBuild(sha) {
     stagedInactiveHtmlByRevision.delete(stagedInactiveHtmlByRevision.keys().next().value)
   }
   return bucket
+}
+async function persistStagedHtmlSnapshot(bucket) {
+  if (!bucket || !bucket.revision) return false
+  if (!bucket.entries.size && !bucket.dynamicEntries.size) return false
+  if (stagedSnapshotWritePromise) return false
+  const task = (async () => {
+    const header = { v: 1, revision: bucket.revision, createdAt: Date.now(), public: [], dynamic: [] }
+    const bodies = []
+    for (const entry of bucket.entries.values()) {
+      if (!entry || !entry.key || !Buffer.isBuffer(entry.body)) continue
+      header.public.push({ key: entry.key, url: entry.url, status: entry.status, headers: entry.headers || {}, bodyLen: entry.body.length })
+      bodies.push(entry.body)
+    }
+    for (const [descriptor, entry] of bucket.dynamicEntries) {
+      if (!entry || !Buffer.isBuffer(entry.body)) continue
+      header.dynamic.push({ descriptor, key: entry.key || '', url: entry.url, status: entry.status, headers: entry.headers || {}, bodyLen: entry.body.length })
+      bodies.push(entry.body)
+    }
+    if (!bodies.length) return false
+    const tmp = `${STAGED_SNAPSHOT_FILE}.tmp-${process.pid}`
+    const handle = await fsp.open(tmp, 'w')
+    try {
+      await handle.writeFile(STAGED_SNAPSHOT_MAGIC, 'utf8')
+      await handle.writeFile(`${JSON.stringify(header)}\n`, 'utf8')
+      for (const body of bodies) await handle.write(body)
+    } finally {
+      await handle.close().catch(() => {})
+    }
+    await fsp.rename(tmp, STAGED_SNAPSHOT_FILE)
+    const bytes = bodies.reduce((sum, body) => sum + body.length, 0)
+    console.log(`${new Date().toISOString()} staged snapshot saved ${header.public.length} public + ${header.dynamic.length} app-shell ${bytes} bytes for ${bucket.revision.slice(0, 10)}`)
+    return true
+  })().catch((err) => {
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+      console.log(`${new Date().toISOString()} staged snapshot save failed: ${err && err.message}`)
+    }
+    return false
+  }).finally(() => {
+    if (stagedSnapshotWritePromise === task) stagedSnapshotWritePromise = null
+  })
+  stagedSnapshotWritePromise = task
+  return task
+}
+function restoreStagedSnapshotForActiveBuild() {
+  const revision = webBuildRevision(activeWebBuildSignature)
+  if (!revision) return 0
+  let buf
+  try { buf = readFileSync(STAGED_SNAPSHOT_FILE) } catch { return 0 }
+  const magicLen = Buffer.byteLength(STAGED_SNAPSHOT_MAGIC, 'utf8')
+  if (buf.length <= magicLen || buf.subarray(0, magicLen).toString('utf8') !== STAGED_SNAPSHOT_MAGIC) return 0
+  const nl = buf.indexOf(0x0a, magicLen)
+  if (nl < magicLen) return 0
+  let header
+  try { header = JSON.parse(buf.subarray(magicLen, nl).toString('utf8')) } catch { return 0 }
+  if (!header || header.v !== 1 || header.revision !== revision) return 0
+  let offset = nl + 1
+  const readBody = (item) => {
+    const len = Number(item && item.bodyLen)
+    if (!Number.isInteger(len) || len <= 0 || offset + len > buf.length) return null
+    const body = buf.subarray(offset, offset + len)
+    offset += len
+    return body
+  }
+  const entries = new Map()
+  for (const item of Array.isArray(header.public) ? header.public : []) {
+    if (!item || !item.key) return 0
+    const body = readBody(item)
+    if (!body) return 0
+    entries.set(item.key, { key: item.key, url: item.url, status: Number(item.status) || 200, headers: item.headers || {}, body })
+  }
+  const dynamicEntries = new Map()
+  for (const item of Array.isArray(header.dynamic) ? header.dynamic : []) {
+    if (!item || !item.descriptor) return 0
+    const body = readBody(item)
+    if (!body) return 0
+    dynamicEntries.set(item.descriptor, { key: item.key || '', url: item.url, status: Number(item.status) || 200, headers: item.headers || {}, body })
+  }
+  if (!entries.size && !dynamicEntries.size) return 0
+  adoptedStagedHtml = { revision, entries, dynamicEntries, restoredFromDisk: true }
+  console.log(`${new Date().toISOString()} restored staged snapshot ${entries.size} public + ${dynamicEntries.size} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes)`)
+  return entries.size + dynamicEntries.size
 }
 async function storeStagedInactiveEntry(sha, kind, key, url, status, headers, raw) {
   if (!key || !raw || status !== 200) return
@@ -7173,6 +7261,8 @@ function prewarmInactiveWebTarget() {
       }
       if (prep.cancelled) stopped = true
       console.log(`${new Date().toISOString()} staged prehydrate ${targetColor}:${sha.slice(0, 10)} public=${prep.publicPrepared || 0} dynamic=${prep.dynamicPrepared || 0} ${prep.skipped ? 'skipped' : 'done'} ${Date.now() - prepStartedAt}ms`)
+      // 切流前把原始暂存快照落盘：哪怕边缘进程随后因为代码更新重启，也能直接接管这份构建，不再冷回源。
+      if (!stopped) await persistStagedHtmlSnapshot(bucket).catch(() => {})
     }
     prewarmState.ok = ok
     prewarmState.fail = fail
@@ -7740,6 +7830,7 @@ publicFontManifest = loadPublicFontManifest()
 if (publicFontManifest) console.log(`IHUI edge public fonts loaded: ${Object.keys(publicFontManifest.faces).join(',')} files=${publicFontCache.size}`)
 syncActiveWebBuild(true)
 reloadEdgeManifestsForBuild()
+try { restoreStagedSnapshotForActiveBuild() } catch {}
 try {
   loadPublicI18nKeys()
   loadPublicKeyMasks()
