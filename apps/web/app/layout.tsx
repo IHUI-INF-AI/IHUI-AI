@@ -47,6 +47,7 @@ import { loadLocaleMessages } from '@/i18n/locale-messages.server'
 import { LoginDialogHost } from '@/components/login/login-dialog-host'
 import { PaidConsentDialogHost } from '@/components/ai/paid-consent-dialog-host'
 import { LoginRedirectListener } from '@/components/login/LoginRedirectListener'
+import { ChatLaunchListener } from '@/components/chat/chat-launch-listener'
 import { GlobalShell } from '@/components/layout/GlobalShell'
 import { MobileLoginGate } from '@/components/layout/MobileLoginGate'
 import { TooltipProvider as GlobalTooltipProvider } from '@/components/feedback/Tooltip'
@@ -734,6 +735,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     {/* output: 'export' 模式:useSearchParams() 必须包裹 Suspense */}
                     <Suspense fallback={null}>
                       <LoginRedirectListener />
+                      <ChatLaunchListener />
                     </Suspense>
                     <LoginDialogHost />
                     <PaidConsentDialogHost />

@@ -4,11 +4,10 @@
 
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { Sparkles } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
-import { useChatStore } from '@/stores/chat'
+import { handoffToAi } from '@/lib/ai-assist-core'
 
 interface CompanyAiButtonProps {
   prompt: string
@@ -17,22 +16,19 @@ interface CompanyAiButtonProps {
   size?: 'sm' | 'default'
 }
 
-/** 公司板块统一的 AI 接手入口：写入对话草稿并直达对话页，避免只画不会干活的卡片。 */
+/** 公司板块统一的 AI 接手入口：交给统一交接入口写入草稿并展开 AI 面板，避免只画不会干活的卡片。 */
 export function CompanyAiButton({
   prompt,
   label,
   variant = 'outline',
   size = 'sm',
 }: CompanyAiButtonProps) {
-  const router = useRouter()
-
   return (
     <Button
       size={size}
       variant={variant}
       onClick={() => {
-        useChatStore.setState({ draftInput: prompt, draftAutoSend: true })
-        router.push('/chat')
+        void handoffToAi(prompt)
       }}
     >
       <Sparkles aria-hidden />

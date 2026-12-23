@@ -608,6 +608,8 @@ const nextConfig: NextConfig = {
     // next start),redirects 原生生效;静态导出(output:'export',Tauri/
     // GitHub Pages)不支持 redirects,返回 [] 保持原状,避免静态构建告警。
     // 2026-12-21：裸 /chat 不再承载首页，服务端直接回项目首页 /；带会话深链仍放行。
+    // 2026-12-23：带 open-ai=1 回首页，由根布局 ChatLaunchListener 展开 AI 面板并清理参数，
+    // 站内入口与旧书签既能落首页又不会出现“点了不打开面板”。
     const bareChatRedirects = [
       {
         source: '/chat',
@@ -616,7 +618,7 @@ const nextConfig: NextConfig = {
           { type: 'query' as const, key: 'conversationId' },
           { type: 'query' as const, key: 'turn' },
         ],
-        destination: '/',
+        destination: '/?open-ai=1',
         permanent: false,
       },
     ]

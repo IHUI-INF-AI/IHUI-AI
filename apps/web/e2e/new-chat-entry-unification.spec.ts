@@ -14,7 +14,7 @@ import { test, expect } from './fixtures'
  *
  * 守门回归:
  *   - 面板关闭态点击侧边栏"新建任务"→ 自动重开面板(aria-pressed 翻转 + aside 重新可见)
- *   - Ctrl+Shift+N → 跳转 /chat(global-hooks-provider SHORTCUT_ROUTES 互补消费)+ 面板打开
+ *   - Ctrl+Shift+N → 回首页(global-hooks-provider SHORTCUT_ROUTES 互补消费)+ 面板打开
  */
 test.describe('新建任务入口统一守门', () => {
   // dev 环境偶发浏览器崩溃,与 sidebar-visual 同策略加 1 次重试兜底
@@ -48,7 +48,7 @@ test.describe('新建任务入口统一守门', () => {
     await expect(page.locator(panelAside)).toBeVisible()
   })
 
-  test('Ctrl+Shift+N:跳转 /chat + 面板打开(与按钮入口行为一致)', async ({
+  test('Ctrl+Shift+N:回首页 + 面板打开(与按钮入口行为一致)', async ({
     authenticatedPage: page,
   }) => {
     await page.goto('/')
@@ -57,9 +57,9 @@ test.describe('新建任务入口统一守门', () => {
 
     // use-global-shortcuts:Ctrl+Shift+N → 派发 global-shortcut:new-chat
     // → ai-side-panel 监听器(openPanel + handleNewChat)
-    // + global-hooks-provider SHORTCUT_ROUTES(非 /chat 页 → router.push('/chat'))
+    // + global-hooks-provider SHORTCUT_ROUTES(非首页 → router.push('/'))
     await page.keyboard.press('Control+Shift+N')
-    await expect(page).toHaveURL(/\/chat/, { timeout: 10000 })
+    await expect(page).toHaveURL(/\/(\?.*)?$/, { timeout: 10000 })
     await expect(btn).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator(panelAside)).toBeVisible()
   })

@@ -541,5 +541,61 @@ describe('pptx-revision', () => {
     expect(missingDelete.reason).toBe('slide-missing')
     expect(missingDelete.bytes).toBeUndefined()
   })
+
+  it('调整文本框位置与尺寸：只改几何不改文字格式，新增文本框也可指定位置尺寸', async () => {
+    const original = await makeStructuralPptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          boxEdits: [{ sourceIndex: 0, box: { x: 0.12, y: 0.18, w: 0.55, h: 0.25 } }],
+          addedTextBoxes: [
+            { text: '定位文本框', box: { x: 0.2, y: 0.62, w: 0.5, h: 0.12 } },
+          ],
+        },
+        { kind: 'keep', sourceIndex: 2 },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBeGreaterThan(0)
+
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const title = deck.slides[0]?.shapes[0]
+    expect(title?.kind).toBe('text')
+    if (title?.kind !== 'text') return
+    expect(title.x).toBeCloseTo(0.12, 3)
+    expect(title.y).toBeCloseTo(0.18, 3)
+    expect(title.w).toBeCloseTo(0.55, 3)
+    expect(title.h).toBeCloseTo(0.25, 3)
+    expect(title.paragraphs[0]?.runs[0]).toMatchObject({
+      text: '旧标题',
+      sizePt: 36,
+      bold: true,
+    })
+
+    const added = deck.slides[0]?.shapes[2]
+    expect(added?.kind).toBe('text')
+    if (added?.kind !== 'text') return
+    expect(added.x).toBeCloseTo(0.2, 3)
+    expect(added.y).toBeCloseTo(0.62, 3)
+    expect(added.w).toBeCloseTo(0.5, 3)
+    expect(added.h).toBeCloseTo(0.12, 3)
+
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('定位文本框')
+
+    const missingBox = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          boxEdits: [{ sourceIndex: 9, box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 } }],
+        },
+      ],
+    })
+    expect(missingBox.reason).toBe('slide-missing')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

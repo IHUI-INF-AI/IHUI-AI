@@ -12,14 +12,14 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 /**
  * 旧 /agent-canvas 入口的兼容跳转(2026-12-19 李总定档):
  * 无限画布只允许在 AI 面板内使用,不再作为独立页面或右侧工作区存在。
- * 旧书签/链接进来时直接打开 AI 面板的内嵌无限画布并回到 /chat,不再渲染第二套画布工作台。
+ * 旧书签/链接进来时直接打开 AI 面板的内嵌无限画布并回到首页,不再渲染第二套画布工作台。
  */
 export default function LegacyAgentCanvasRedirectPage() {
   const router = useRouter()
 
   React.useEffect(() => {
     useAiPanelStore.getState().openCanvasPanel()
-    router.replace('/chat')
+    router.replace('/')
   }, [router])
 
   return null

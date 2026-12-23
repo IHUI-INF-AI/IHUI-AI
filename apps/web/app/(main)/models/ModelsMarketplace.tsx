@@ -107,7 +107,7 @@ const PAGE_SIZE_STEP = 12
  * - 排序(推荐 / 价格↑ / 价格↓ / 上下文↑ / 名称 A-Z)
  * - 视图切换(网格 / 列表)
  * - 卡片点击 → 详情对话框
- * - "立即体验" → setModel + openPanel + router.push('/chat') SPA 导航,无全页刷新
+ * - "立即体验" → setModel + openPanel + router.push('/') SPA 导航,无全页刷新
  * - 加载更多(初始 24,每次 +12,避免 100+ 卡片一次性渲染卡顿)
  * - 空态带"重置筛选"按钮
  *
@@ -338,7 +338,7 @@ export function ModelsMarketplace({
       }
       setModel(m.id)
       openPanel()
-      router.push('/chat')
+      router.push('/')
     },
     [isAuthenticated, setModel, openPanel, router],
   )

@@ -82,7 +82,9 @@ const SHORTCUT_HELP_OVERLAY_ID = 'global-shortcut-help-panel'
 
 const SHORTCUT_ROUTES: Record<string, string> = {
   'global-shortcut:search': '/search',
-  'global-shortcut:new-chat': '/chat',
+  // 裸 /chat 已由服务端 307 回首页；新对话快捷键先由 ai-side-panel 就地展开面板并重置会话，
+  // 这里只需把用户带回首页，不再把 /chat 当作站内落点。
+  'global-shortcut:new-chat': '/',
   'global-shortcut:open-drama': '/drama',
   // 2026-07-30 用户规则:"可以做快捷键 组合键 你深度思考分析设计去做好"
   // Ctrl+, 直接打开设置(VS Code 标准,最高频入口,免命令面板搜索)

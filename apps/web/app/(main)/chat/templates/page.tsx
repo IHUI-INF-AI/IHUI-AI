@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
+import { handoffToAi } from '@/lib/ai-assist-core'
 import {
   TemplateGalleryPage,
   type TemplateGalleryData,
@@ -32,9 +33,9 @@ export default function ChatTemplatesPage() {
       queryKey={['chat', 'templates']}
       fetchData={() => apiOrThrow<TemplateGalleryData<ChatTemplate>>('/api/chat/templates')}
       content={(tpl) => tpl.content}
-      onUse={(content) => {
-        sessionStorage.setItem('chat-draft', content)
-        router.push('/chat')
+      onUse={async (content) => {
+        await handoffToAi(content, { autoSend: false })
+        router.push('/')
       }}
       authMessage={t('loginRequired')}
       emptyErrorCode="chat.templates_empty"

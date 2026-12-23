@@ -39,9 +39,11 @@ import {
   type PptxEditableTableCell,
   type PptxEditableTextBlock,
   type PptxPatchReason,
+  type PptxSlideBoxEdit,
   type PptxSlideCellEdit,
   type PptxSlideTextEdit,
   type PptxTableCellEdit,
+  type PptxTextBoxGeometry,
   type PptxTextAlign,
   type PptxTextEdit,
   type PptxTextStyle,
@@ -55,6 +57,16 @@ const ALIGN_OPTIONS: readonly { readonly value: PptxTextAlign; readonly label: s
   { value: 'center', label: '居中对齐' },
   { value: 'right', label: '右对齐' },
   { value: 'justify', label: '两端对齐' },
+]
+const GEOMETRY_FIELDS: readonly {
+  readonly key: keyof PptxTextBoxGeometry
+  readonly label: string
+  readonly aria: string
+}[] = [
+  { key: 'x', label: '左', aria: '左边距' },
+  { key: 'y', label: '上', aria: '上边距' },
+  { key: 'w', label: '宽', aria: '宽度' },
+  { key: 'h', label: '高', aria: '高度' },
 ]
 const BLANK_TITLE_STYLE: PptxTextStyleState = {
   fontSizePt: 32,
@@ -154,6 +166,34 @@ function safeHexColor(value: string): string {
   return /^#[0-9a-fA-F]{6}$/.test(value) ? value.toLowerCase() : '#111827'
 }
 
+function defaultAddedTextBoxBox(index: number, count: number): PptxTextBoxGeometry {
+  const top = 0.58
+  const bottom = 0.94
+  const gap = 0.03
+  const total = Math.max(1, count)
+  const eachHeight = Math.max(
+    0.08,
+    Math.floor(((bottom - top - gap * (total - 1)) / total) * 10000) / 10000,
+  )
+  return {
+    x: 0.07,
+    y: Math.round((top + Math.max(0, index) * (eachHeight + gap)) * 10000) / 10000,
+    w: 0.86,
+    h: eachHeight,
+  }
+}
+
+function displayBoxOf(block: UiTextBlock, slide: UiSlide): PptxTextBoxGeometry {
+  if (!block.added) return block.box
+  const added = slide.blocks.filter((item) => item.added)
+  const index = added.findIndex((item) => item.id === block.id)
+  return defaultAddedTextBoxBox(index, added.length)
+}
+
+function sameBox(a: PptxTextBoxGeometry, b: PptxTextBoxGeometry): boolean {
+  return GEOMETRY_FIELDS.every((field) => Math.abs(a[field.key] - b[field.key]) < 0.0005)
+}
+
 function toggleButtonClass(active: boolean): string {
   return active ? 'h-7 w-7 p-0 bg-primary/10 text-foreground' : 'h-7 w-7 p-0'
 }
@@ -229,6 +269,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [slides, setSlides] = React.useState<UiSlide[]>([])
   const [drafts, setDrafts] = React.useState<Record<string, string>>({})
   const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
+  const [boxDrafts, setBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
@@ -246,6 +287,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setActiveSlideKey('')
     setDrafts({})
     setStyleDrafts({})
+    setBoxDrafts({})
     nextSlideKey.current = 1
     nextBlockSource.current = 1000
     void file
@@ -330,8 +372,21 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     return count
   }, [seed, slides])
 
-  const changedCount = contentChangedCount + structuralChanges + shapeChanges
-  const usesDeckPlan = structuralChanges > 0 || shapeChanges > 0
+  const layoutChanges = React.useMemo(() => {
+    let count = 0
+    for (const slide of slides) {
+      for (const block of slide.blocks) {
+        if (block.added) continue
+        const draft = boxDrafts[block.id]
+        if (draft && !sameBox(draft, block.box)) count += 1
+      }
+    }
+    return count
+  }, [boxDrafts, slides])
+
+  const changedCount =
+    contentChangedCount + structuralChanges + shapeChanges + layoutChanges
+  const usesDeckPlan = structuralChanges > 0 || shapeChanges > 0 || layoutChanges > 0
 
   const slideTitleOf = (slide: UiSlide): string => {
     const first = slide.blocks[0]
@@ -349,9 +404,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (slide.blocks.some((block) => block.added)) return true
     const blockChanged = slide.blocks.some((block) => {
       const styleDraft = styleDrafts[block.id]
+      const boxDraft = boxDrafts[block.id]
       return (
         (drafts[block.id] ?? block.text) !== block.text ||
-        (styleDraft ? stylePatchOf(block.style, styleDraft) !== null : false)
+        (styleDraft ? stylePatchOf(block.style, styleDraft) !== null : false) ||
+        (boxDraft && !block.added ? !sameBox(boxDraft, block.box) : false)
       )
     })
     if (blockChanged) return true
@@ -371,6 +428,21 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     })
   }
 
+  const setBlockBox = (
+    block: UiTextBlock,
+    field: keyof PptxTextBoxGeometry,
+    percentValue: number,
+  ) => {
+    if (!active || !Number.isFinite(percentValue)) return
+    const min = field === 'w' || field === 'h' ? 1 : 0
+    const percent = Math.min(100, Math.max(min, percentValue))
+    const base = boxDrafts[block.id] ?? displayBoxOf(block, active)
+    setBoxDrafts((prev) => ({
+      ...prev,
+      [block.id]: { ...base, [field]: Math.round(percent) / 100 },
+    }))
+  }
+
   const resetBlock = (block: UiTextBlock) => {
     setDrafts((prev) => {
       const next = { ...prev }
@@ -378,6 +450,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return next
     })
     setStyleDrafts((prev) => {
+      const next = { ...prev }
+      delete next[block.id]
+      return next
+    })
+    setBoxDrafts((prev) => {
       const next = { ...prev }
       delete next[block.id]
       return next
@@ -398,6 +475,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     let ordinal = 1
     while (usedNames.has(`文本框 ${ordinal}`)) ordinal += 1
     const sourceIndex = nextBlockSource.current++
+    const addedCount = active.blocks.filter((block) => block.added).length
     const block: UiTextBlock = {
       id: `${active.key}:added:${sourceIndex}`,
       slideIndex: activeNumber,
@@ -406,6 +484,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       text: '新文本框',
       paragraphCount: 1,
       style: BLANK_BODY_STYLE,
+      box: defaultAddedTextBoxBox(addedCount, addedCount + 1),
       patchText: '',
       patchStyle: BLANK_BODY_STYLE,
       added: true,
@@ -440,6 +519,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       delete next[block.id]
       return next
     })
+    setBoxDrafts((prev) => {
+      const next = { ...prev }
+      delete next[block.id]
+      return next
+    })
   }
 
   const insertAfterActive = (nextSlide: UiSlide) => {
@@ -469,6 +553,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           text: '新幻灯片',
           paragraphCount: 1,
           style: BLANK_TITLE_STYLE,
+          box: { x: 0.07, y: 0.08, w: 0.86, h: 0.18 },
           patchText: '',
           patchStyle: BLANK_TITLE_STYLE,
         },
@@ -480,6 +565,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           text: '',
           paragraphCount: 1,
           style: BLANK_BODY_STYLE,
+          box: { x: 0.07, y: 0.32, w: 0.86, h: 0.55 },
           patchText: '',
           patchStyle: BLANK_BODY_STYLE,
         },
@@ -493,12 +579,16 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (!active) return
     const key = `copy-${nextSlideKey.current++}`
     const blankCopy = active.blank
+    const copiedBoxDrafts: Record<string, PptxTextBoxGeometry> = {}
     const copyBlocks: UiTextBlock[] = active.blocks.map((block) => {
       const currentText = drafts[block.id] ?? block.text
       const currentStyle = styleDrafts[block.id] ?? block.style
+      const newId = `${key}:${block.sourceIndex}`
+      const currentBox = boxDrafts[block.id]
+      if (currentBox) copiedBoxDrafts[newId] = currentBox
       return {
         ...block,
-        id: `${key}:${block.sourceIndex}`,
+        id: newId,
         text: currentText,
         style: currentStyle,
         patchText: blankCopy ? currentText : block.patchText,
@@ -532,6 +622,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       notes: null,
       otherShapeCount: active.otherShapeCount,
     }
+    setBoxDrafts((prev) => ({ ...prev, ...copiedBoxDrafts }))
     insertAfterActive(nextSlide)
   }
 
@@ -553,6 +644,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return next
     })
     setStyleDrafts((prev) => {
+      const next = { ...prev }
+      for (const block of active.blocks) delete next[block.id]
+      return next
+    })
+    setBoxDrafts((prev) => {
       const next = { ...prev }
       for (const block of active.blocks) delete next[block.id]
       return next
@@ -581,6 +677,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       name: block.name,
       text: drafts[block.id] ?? block.text,
       style: styleDrafts[block.id] ?? block.style,
+      ...(boxDrafts[block.id] ? { box: boxDrafts[block.id] } : {}),
     })
     if (usesDeckPlan) {
       const deck: PptxDeckSlide[] = []
@@ -616,6 +713,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         const sourceIndex = slide.copyOfIndex ?? slide.originIndex
         if (!sourceIndex) continue
         const textEdits: PptxSlideTextEdit[] = []
+        const boxEdits: PptxSlideBoxEdit[] = []
         for (const block of slide.blocks) {
           if (block.added) continue
           const currentText = drafts[block.id] ?? block.text
@@ -628,6 +726,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               text: currentText,
               ...(stylePatch ? { style: stylePatch } : {}),
             })
+          }
+          const boxDraft = boxDrafts[block.id]
+          if (boxDraft && !sameBox(boxDraft, block.box)) {
+            boxEdits.push({ sourceIndex: block.sourceIndex, box: boxDraft })
           }
         }
         const cellEdits: PptxSlideCellEdit[] = []
@@ -647,11 +749,16 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         const addedTextBoxes = slide.blocks.filter((block) => block.added).map(addedTextBoxOf)
         const deletedTextSources = deletedTextSourcesOf(seed, slide)
         totalEdits +=
-          textEdits.length + cellEdits.length + addedTextBoxes.length + deletedTextSources.length
+          textEdits.length +
+          boxEdits.length +
+          cellEdits.length +
+          addedTextBoxes.length +
+          deletedTextSources.length
         deck.push({
           kind: slide.copyOfIndex !== undefined ? 'copy' : 'keep',
           sourceIndex,
           ...(textEdits.length > 0 ? { textEdits } : {}),
+          ...(boxEdits.length > 0 ? { boxEdits } : {}),
           ...(cellEdits.length > 0 ? { cellEdits } : {}),
           ...(deletedTextSources.length > 0 ? { deletedTextSources } : {}),
           ...(addedTextBoxes.length > 0 ? { addedTextBoxes } : {}),
@@ -732,7 +839,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           <span className="font-medium text-foreground">编辑演示文稿</span>
           <span className="mx-1.5">·</span>
           <span>
-            按幻灯片修改文本框内容与样式、表格内容，支持新增与删除文本框，以及新增、复制、删除与调整幻灯片顺序；保存后导出为
+            按幻灯片修改文本框内容与样式、位置与尺寸、表格内容，支持新增与删除文本框，以及新增、复制、删除与调整幻灯片顺序；保存后导出为
             PPT 编辑稿，原文件不被覆盖；图片与版式保持不变。
           </span>
           {changedCount > 0 ? (
@@ -936,7 +1043,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         const current = drafts[block.id] ?? block.text
                         const style = styleDrafts[block.id] ?? block.style
                         const styleModified = stylePatchOf(block.style, style) !== null
-                        const modified = current !== block.text || styleModified
+                        const boxDraft = boxDrafts[block.id]
+                        const box = boxDraft ?? displayBoxOf(block, active)
+                        const boxModified =
+                          !block.added && boxDraft ? !sameBox(boxDraft, block.box) : false
+                        const modified = current !== block.text || styleModified || boxModified
+                        const canAdjustBox = !active.blank || Boolean(block.added)
                         const lines = Math.min(12, Math.max(2, current.split('\n').length + 1))
                         const sizeValue = Number.isInteger(style.fontSizePt)
                           ? style.fontSizePt
@@ -1088,6 +1200,39 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 字色
                               </label>
                             </div>
+                            {canAdjustBox ? (
+                              <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                                <span className="shrink-0 font-medium text-foreground">
+                                  位置与尺寸
+                                </span>
+                                {GEOMETRY_FIELDS.map((field) => (
+                                  <label
+                                    key={field.key}
+                                    title={`${field.aria}（占幻灯片百分比）`}
+                                    className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                                  >
+                                    <span>{field.label}</span>
+                                    <input
+                                      type="number"
+                                      min={field.key === 'w' || field.key === 'h' ? 1 : 0}
+                                      max={100}
+                                      step={1}
+                                      value={Math.round(box[field.key] * 100)}
+                                      onChange={(event) => {
+                                        const next = Number(event.target.value)
+                                        if (Number.isFinite(next)) {
+                                          setBlockBox(block, field.key, next)
+                                        }
+                                      }}
+                                      aria-label={`${block.name} ${field.aria}`}
+                                      data-testid={`pptx-edit-geometry-${field.key}-${activeNumber}-${block.sourceIndex}`}
+                                      className="h-5 w-10 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
+                                    />
+                                    <span>%</span>
+                                  </label>
+                                ))}
+                              </div>
+                            ) : null}
                             <Textarea
                               value={current}
                               onChange={(event) => setDraft(block.id, event.target.value)}
