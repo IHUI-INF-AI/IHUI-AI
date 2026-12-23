@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Fastify from 'fastify'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -22,6 +22,7 @@ import {
   acquireArtifactSampleSlot,
   allowArtifactSample,
   artifactSampleActive,
+  artifactSampleRatePath,
   chooseSampleModel,
   normalizeSampleTurns,
   parseSampleModels,
@@ -400,9 +401,16 @@ describe('Magpie Artifacts sample endpoint', () => {
     expect(sampleJsonOk('not json')).toBe(false)
 
     const t0 = 5_000_000
-    for (let i = 0; i < 60; i++) expect(allowArtifactSample('art-1', t0 + i)).toBe(true)
-    expect(allowArtifactSample('art-1', t0 + 60)).toBe(false)
-    expect(allowArtifactSample('art-1', t0 + 61_000)).toBe(true)
+    const rateId = 'aaaaaaaaaaaaaaaaaaaaaaaaaa'
+    for (let i = 0; i < 60; i++) expect(await allowArtifactSample(rateId, t0 + i)).toBe(true)
+    expect(await allowArtifactSample(rateId, t0 + 60)).toBe(false)
+    const ratePath = artifactSampleRatePath(rateId)
+    expect(existsSync(ratePath)).toBe(true)
+    expect(JSON.parse(readFileSync(ratePath, 'utf8')).rate).toHaveLength(60)
+    resetArtifactSampleState()
+    expect(await allowArtifactSample(rateId, t0 + 61_000)).toBe(true)
+    const after = JSON.parse(readFileSync(ratePath, 'utf8')).rate as number[]
+    expect(after).toEqual([t0 + 61_000])
 
     // 同时 2 轮 + 等待 6 轮
     const r1 = await acquireArtifactSampleSlot('art-q')

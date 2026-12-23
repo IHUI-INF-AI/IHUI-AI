@@ -2788,3 +2788,14 @@
 - **验证读数**：`relay-magpie-artifacts-places.test.ts` 与 `relay-magpie-artifacts-data-ext.test.ts` 合计 **12/12 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `relay-magpie-artifacts.ts` 的路径展开、`ArtifactError` 错误体系与 `artifact_data` 的 `writeOutDataDocs`/`outDocFilename`，只原地扩展解析与写入校验，未另建文件写入服务或路径工具模块。
 - **边界说明**：Node 没有 Go `os.Root` 的句柄级隔离，符号链接并发替换窗口仍存在，本批覆盖解析阶段逃逸与写前静态检查；`resolveArtifactLocalPath` 仍供 `publish_artifact` 的 `file_path`/`file_paths` 读取使用，本批只收口 `out_dir` 写入边界；`artifact_check` 的 `out_dir` 仍因未启用无头浏览器而未落到真实写盘；其余历史未完成项不变。
+
+### 第 417 批（2026-12-24）：`sample` 每制品每分钟 60 轮限流持久化到磁盘
+
+- **缺口与目标**：`sample` 页面模型调用接口（`POST /a/<ref>/_api/sample`、call 会话 `modelTurn`、运行时 `send`）共用 `allowArtifactSample` 的每分钟 60 轮限流，但计数表 `rounds` 只存在进程内存，多实例部署或进程重启后额度清零，可绕过限制。改为和遥测限流同口径，锁内读盘计数并原子落盘到 `<artifact>/sample-rate.json`。
+- **实现**：
+  - `relay-magpie-artifacts-sample-api.ts`：删除进程内 `rounds` Map；新增导出 `artifactSampleRatePath`（`<artifact>/sample-rate.json`）与读盘过滤逻辑；`allowArtifactSample` 改为异步：在 `.sample-rate-lock` 文件锁内读取磁盘时间戳，清理 60 秒窗口外记录，达到 60 条返回 false，否则追加当前时间并原子写盘 `{version:1, rate}`（`0600`、临时文件+重命名，失败清临时文件并抛出）；`resetArtifactSampleState` 只清排队槽位与缓存，不再清限流计数。
+  - `relay-magpie-artifacts-runtime-api.ts`、`relay-magpie-artifacts-call.ts`、`relay-magpie-artifacts-sample-api.ts` 内部调用点均改为 `await allowArtifactSample(...)`。
+  - 更新 `tests/relay-magpie-artifacts-sample.test.ts`：用合法 26 位制品 id 直接调用限流函数，60 次后断言 `sample-rate.json` 落盘 60 条、第 61 次返回 false，调用 `resetArtifactSampleState()` 模拟清内存后推进窗口再放行，并断言文件只剩新时间戳 1 条。
+- **验证读数**：`relay-magpie-artifacts-sample.test.ts` 与 `relay-magpie-artifacts-call.test.ts` 合计 **5/5 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：沿用第 415 批遥测限流的文件锁 + 原子写盘模式，复用 `relay-magpie-file-lock.ts` 的 `acquireFileLock` 与 `artifactFolder` 目录解析，在原限流函数原地改异步，未新增限流模块。
+- **边界说明**：同时 2 轮、排队 6 轮的并发槽位 `slots` 仍是单进程内存（跨进程并发槽位共享需要租约/心跳，不在本批范围）；被限流拒绝的请求不写入时间戳；直接调用限流函数的测试需使用合法制品 id；其余历史未完成项不变。

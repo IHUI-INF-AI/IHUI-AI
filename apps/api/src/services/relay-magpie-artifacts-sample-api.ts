@@ -7,11 +7,15 @@
  * - 答案以 NDJSON 返回：一段 text 行 + end 行（stop/truncated/tier/model/content），失败返回 JSON error；
  * - 每制品每分钟 60 轮、同时 2 轮、排队 6 轮；无工具时可缓存 5 分钟（gcTime 最长 1 天，最多 256 条）。
  */
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
+import { promises as fs, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { forwardToChannel } from './relay-upstream-forwarder.js'
 import { ArtifactRuntimeError } from './relay-magpie-artifacts-runtime.js'
 import { openRuntime } from './relay-magpie-artifacts-runtime-api.js'
+import { artifactFolder } from './relay-magpie-artifacts.js'
+import { acquireFileLock } from './relay-magpie-file-lock.js'
 
 export const ARTIFACT_SAMPLE_MOST = 60
 export const ARTIFACT_SAMPLE_RUNNING = 2
@@ -69,18 +73,59 @@ export class ArtifactSampleError extends Error {
 
 // ---- 限流与队列 ------------------------------------------------------------
 
-const rounds = new Map<string, number[]>()
+export function artifactSampleRatePath(
+  artifactId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  return join(artifactFolder(artifactId, env), 'sample-rate.json')
+}
 
-export function allowArtifactSample(artifactId: string, now = Date.now()): boolean {
-  const cutoff = now - 60_000
-  const recent = (rounds.get(artifactId) ?? []).filter((t) => t > cutoff)
-  if (recent.length >= ARTIFACT_SAMPLE_MOST) {
-    rounds.set(artifactId, recent)
-    return false
+function readPersistedSampleRate(artifactId: string): number[] {
+  try {
+    const raw = readFileSync(artifactSampleRatePath(artifactId), 'utf8')
+    const parsed = JSON.parse(raw) as { rate?: unknown }
+    if (!Array.isArray(parsed.rate)) return []
+    return parsed.rate.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+  } catch {
+    return []
   }
-  recent.push(now)
-  rounds.set(artifactId, recent)
-  return true
+}
+
+async function persistSampleRate(artifactId: string, rate: number[]): Promise<void> {
+  const path = artifactSampleRatePath(artifactId)
+  const folder = artifactFolder(artifactId)
+  await fs.mkdir(folder, { recursive: true })
+  const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+  try {
+    await fs.writeFile(tmp, JSON.stringify({ version: 1, rate }, null, 2), {
+      encoding: 'utf8',
+      mode: 0o600,
+    })
+    await fs.rename(tmp, path)
+  } catch (e) {
+    await fs.rm(tmp, { force: true }).catch(() => undefined)
+    throw e
+  }
+}
+
+/** 每制品每分钟 60 轮限流：锁内读盘计数并原子落盘，多进程与重启后仍生效。 */
+export async function allowArtifactSample(artifactId: string, now = Date.now()): Promise<boolean> {
+  const folder = artifactFolder(artifactId)
+  await fs.mkdir(folder, { recursive: true })
+  const lock = await acquireFileLock(join(folder, '.sample-rate-lock'), {
+    timeoutMs: 5_000,
+    staleMs: 10_000,
+  })
+  try {
+    const cutoff = now - 60_000
+    const recent = readPersistedSampleRate(artifactId).filter((t) => t > cutoff)
+    if (recent.length >= ARTIFACT_SAMPLE_MOST) return false
+    recent.push(now)
+    await persistSampleRate(artifactId, recent)
+    return true
+  } finally {
+    await lock.release()
+  }
 }
 
 interface SampleSlots {
@@ -91,7 +136,6 @@ interface SampleSlots {
 const slots = new Map<string, SampleSlots>()
 
 export function resetArtifactSampleState(): void {
-  rounds.clear()
   slots.clear()
   cache.clear()
 }
@@ -848,7 +892,7 @@ export async function handleArtifactSample(
         'magpie has no model to answer with: add a provider or configure RELAY_MAGPIE_SAMPLE_MODELS first',
       )
     }
-    if (!allowArtifactSample(opened.id)) {
+    if (!(await allowArtifactSample(opened.id))) {
       throw new ArtifactSampleError(
         429,
         'rate_limited',
