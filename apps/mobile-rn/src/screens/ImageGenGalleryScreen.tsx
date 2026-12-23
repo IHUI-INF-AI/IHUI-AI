@@ -5,7 +5,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { getImageGallery, resolveFileUrl } from '@ihui/api-client'
+import { getImageGallery } from '@ihui/api-client'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import {
   ImageGenGalleryScreen as SharedImageGenGalleryScreen,
@@ -17,7 +17,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
+import { resolveStoredFileUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -40,8 +40,7 @@ function imageUrlOf(content: string | null): string | null {
   const raw = content?.trim()
   if (!raw) return null
   if (/^https?:\/\//i.test(raw) || raw.startsWith('/uploads/') || raw.startsWith('/files/')) {
-    const resolved = resolveFileUrl(raw)
-    return resolveContentCoverUrl(resolved) ?? resolved
+    return resolveStoredFileUrl(raw)
   }
   return null
 }

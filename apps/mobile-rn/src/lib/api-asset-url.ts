@@ -25,6 +25,7 @@
  * - 本模块拼的是 **API 底座**(`/uploads/<id>` 这类由 API 直接吐的素材)。
  * 两者底座不同,合并成一个函数就会把其中一类资源导向 404 的域。
  */
+import { resolveFileUrl } from '@ihui/api-client'
 import { joinUrl } from '@ihui/shared/utils/image-helpers'
 import { DEFAULT_AGENT_AVATAR_PATH } from '@ihui/shared/constants'
 import { API_BASE_URL, WEB_BASE_URL } from './config'
@@ -79,6 +80,15 @@ export function resolveContentCoverUrl(path?: string | null): string | undefined
     }
   }
   return resolveWebAssetUrl(raw)
+}
+
+/**
+ * 上传/生成接口返回的文件路径 → 可渲染或下载地址。
+ * 先按文件底座补全相对路径，再统一纠偏历史误拼到 Web 底座的 `/uploads` 地址。
+ */
+export function resolveStoredFileUrl(path: string): string {
+  const resolved = resolveFileUrl(path)
+  return resolveContentCoverUrl(resolved) ?? resolved
 }
 
 /**

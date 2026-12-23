@@ -12,7 +12,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as FileSystem from '@/platform/fs'
 import * as MediaLibrary from '@/platform/media-library'
-import { generateImage, resolveFileUrl } from '@ihui/api-client'
+import { generateImage } from '@ihui/api-client'
 import type { ImageGenResult } from '@ihui/types'
 import { getRnTokens } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
@@ -23,13 +23,7 @@ import { PageShell, TextField } from '@ihui/rn-app'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 import { ensureAlbumPermission } from '../lib/album-permission'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
-
-/** 生成结果地址先按文件底座补全，再统一纠偏历史误拼到 Web 底座的 /uploads 地址 */
-function resolveGeneratedImageUrl(path: string): string {
-  const resolved = resolveFileUrl(path)
-  return resolveContentCoverUrl(resolved) ?? resolved
-}
+import { resolveStoredFileUrl } from '../lib/api-asset-url'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 const SIZES: ReadonlyArray<{ value: string; labelKey: string }> = [
@@ -91,7 +85,7 @@ export function ImageGenCreateScreen() {
       const filename = `imagegen_${Date.now()}.png`
       const destFile = new FileSystem.File(FileSystem.Paths.cache, filename)
       const downloaded = await FileSystem.File.downloadFileAsync(
-        resolveGeneratedImageUrl(result.imageUrl),
+        resolveStoredFileUrl(result.imageUrl),
         destFile,
         {
           idempotent: true,
@@ -159,7 +153,7 @@ export function ImageGenCreateScreen() {
           {result?.imageUrl ? (
             <View className="mt-4">
               <AppImage
-                source={{ uri: resolveGeneratedImageUrl(result.imageUrl) }}
+                source={{ uri: resolveStoredFileUrl(result.imageUrl) }}
                 style={{ width: '100%', aspectRatio: 1, borderRadius: rnRadiusFor.card }}
                 resizeMode="cover"
               />
