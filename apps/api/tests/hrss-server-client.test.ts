@@ -1,15 +1,18 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
+import crypto from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 
 import {
   HRSS_FALLBACK_PUBLIC_KEY,
   applyHrssSetCookies,
   buildHrssEncryptedBody,
+  decryptHrssResponse,
   encryptHrssSm2,
   extractHrssCryptoConfig,
   isHrssProbeSuccess,
+  isHrssUserInfoSuccess,
 } from '../src/services/official-channel/hrss-server-client.js'
 import type { OfficialSessionPayload } from '../src/services/official-channel/official-session-vault.js'
 
@@ -21,12 +24,33 @@ describe('人社会话服务端直连保活', () => {
     expect(isHrssProbeSuccess({ code: '-1', msg: '数据解密失败' })).toBe(false)
   })
 
+  it('用户信息接口没有返回数据时判定为登录态失效，不把通道认证通过当已登录', () => {
+    expect(isHrssUserInfoSuccess({ code: '1', resultData: { data: { currentUser: { name: '测试' } } } })).toBe(true)
+    expect(isHrssUserInfoSuccess({ code: '1', resultData: { data: 'encrypted' } })).toBe(true)
+    expect(isHrssUserInfoSuccess({ code: '1', resultData: { data: null } })).toBe(false)
+    expect(isHrssUserInfoSuccess({ code: '-1', message: '数据解密失败' })).toBe(false)
+    expect(isHrssUserInfoSuccess({ serviceSuccess: 'false', code: '1', resultData: { data: {} } })).toBe(false)
+  })
+
   it('解析官网当前加密配置，保留公钥和渠道号', () => {
     const parsed = extractHrssCryptoConfig(
       'terminalConfig:{channelCode:"jlrswt",channelType:"1"},cryptedConfig:{reqDataLevel:"3",publicKey:"ABC\\nDEF"}',
     )
     expect(parsed).toEqual({ publicKey: 'ABCDEF', channelCode: 'jlrswt', channelType: '1' })
     expect(extractHrssCryptoConfig('cryptedConfig:{}')).toBeNull()
+  })
+
+  it('解密官方返回的 SM4 加密业务数据，未加密响应保持原样', () => {
+    const key = Buffer.from('abcdefghijklmnop', 'utf8')
+    const cipher = crypto.createCipheriv('sm4-cbc', key, key)
+    const data = Buffer.concat([cipher.update(JSON.stringify({ name: '测试' }), 'utf8'), cipher.final()]).toString('base64')
+    const decrypted = decryptHrssResponse({
+      code: '1',
+      resultData: { isEncrypt: '1', rvKey: 'abcdefghijklmnop-tail', data },
+    })
+    expect((decrypted.resultData as { data: unknown }).data).toEqual({ name: '测试' })
+    const plain = { code: '1', resultData: { data: { name: '已明文' } } }
+    expect(decryptHrssResponse(plain)).toBe(plain)
   })
 
   it('按官方前端协议生成签名、SM4 字段密文和 C1C2C3 的 SM2 随机密钥密文', () => {

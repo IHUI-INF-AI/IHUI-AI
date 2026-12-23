@@ -3,7 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍‌​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​​‌‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​‌​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍‌‌‌‌​​​‍‍‌​‌‌​‌​​‍‍‌​‌‌​‌‌‌‍‍​‌‌‌​​‌​‍‍​‌​​​​‌​‍‍​‌​‌​​‌​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​‌‌‍​​‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import crypto from 'node:crypto'
-import type { OfficialSessionPayload } from './official-session-vault.js'
+import {
+  loadLatestOfficialSessionPayload,
+  saveOfficialSessionPayload,
+  type OfficialSessionPayload,
+} from './official-session-vault.js'
 
 /**
  * 吉林省人社公共服务平台服务端直连。
@@ -14,6 +18,7 @@ import type { OfficialSessionPayload } from './official-session-vault.js'
 export const HRSS_ORIGIN = 'https://ggfw.jlsi.jl.gov.cn'
 export const HRSS_HOME_URL = 'https://ggfw.jlsi.jl.gov.cn/'
 export const HRSS_PROBE_PATH = '/api/page/getH5Url.do'
+export const HRSS_USER_INFO_PATH = '/api/user/getUserInfo.do'
 export const HRSS_KEEPALIVE_SUCCESS_MESSAGE = '人社官方认证通过，已由服务端直连保活'
 
 const HRSS_CONFIG_TTL_MS = 10 * 60 * 1000
@@ -273,6 +278,23 @@ export function isHrssProbeSuccess(body: unknown): boolean {
   return code === '1' || code === '100000'
 }
 
+/**
+ * 判断人社用户信息响应是否真的处于登录态。
+ * getH5Url.do 只校验请求体和渠道票据,登录过期时仍可能返回“认证通过”,
+ * 不能单独作为保活成功判据;必须同时确认用户信息接口返回了有效数据。
+ */
+export function isHrssUserInfoSuccess(body: unknown): boolean {
+  if (!body || typeof body !== 'object') return false
+  const record = body as Record<string, unknown>
+  if (String(record.serviceSuccess).toLowerCase() === 'false') return false
+  const code = String(record.code ?? '').trim()
+  if (code !== '1' && code !== '100000') return false
+  const result = record.resultData
+  if (!result || typeof result !== 'object') return false
+  const data = (result as Record<string, unknown>).data
+  return data !== null && data !== undefined && data !== ''
+}
+
 function safeDecodeCookieValue(value: string): string {
   try {
     return decodeURIComponent(value)
@@ -290,7 +312,51 @@ function tokenCookieOf(payload: Pick<OfficialSessionPayload, 'cookies'>): string
   return cookie ? safeDecodeCookieValue(cookie.value) : ''
 }
 
-/** 服务端直连探活：使用号池 Cookie 直接向官方 getH5Url.do 发加密认证请求 */
+interface HrssEncryptedReply {
+  response: Response
+  text: string
+  parsed: Record<string, unknown> | null
+  setCookies: string[]
+}
+
+async function postHrssEncrypted(
+  path: string,
+  input: Record<string, unknown>,
+  payload: Pick<OfficialSessionPayload, 'cookies'>,
+  config: HrssCryptoConfig,
+): Promise<HrssEncryptedReply> {
+  const body = buildHrssEncryptedBody(input, config)
+  const response = await fetch(`${HRSS_ORIGIN}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json;charset=UTF-8',
+      channelCode: config.channelCode,
+      channelType: config.channelType,
+      'TERMINAL-JTOKEN': tokenCookieOf(payload),
+      Cookie: cookieHeaderOf(payload),
+      'User-Agent': HRSS_USER_AGENT,
+      Origin: HRSS_ORIGIN,
+      Referer: `${HRSS_ORIGIN}/`,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(HRSS_REQUEST_TIMEOUT_MS),
+  })
+  const text = await response.text()
+  let parsed: Record<string, unknown> | null = null
+  try {
+    parsed = JSON.parse(text) as Record<string, unknown>
+  } catch {
+    parsed = null
+  }
+  return {
+    response,
+    text,
+    parsed,
+    setCookies: response.headers.getSetCookie?.() ?? [],
+  }
+}
+
+/** 服务端直连探活：使用号池 Cookie 直接向官方发加密认证请求，并核对真实登录态 */
 export async function probeHrssServerSession(
   payload: Pick<OfficialSessionPayload, 'cookies'>,
 ): Promise<HrssServerProbeResult> {
@@ -299,7 +365,8 @@ export async function probeHrssServerSession(
   }
   try {
     const config = await loadHrssCryptoConfig()
-    const body = buildHrssEncryptedBody(
+    const authReply = await postHrssEncrypted(
+      HRSS_PROBE_PATH,
       {
         handleItemCode: '',
         handleItemName: '',
@@ -309,52 +376,61 @@ export async function probeHrssServerSession(
         modelid: '',
         preAaz002: '',
       },
+      payload,
       config,
     )
-    const response = await fetch(`${HRSS_ORIGIN}${HRSS_PROBE_PATH}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json;charset=UTF-8',
-        channelCode: config.channelCode,
-        channelType: config.channelType,
-        'TERMINAL-JTOKEN': tokenCookieOf(payload),
-        Cookie: cookieHeaderOf(payload),
-        'User-Agent': HRSS_USER_AGENT,
-        Origin: HRSS_ORIGIN,
-        Referer: `${HRSS_ORIGIN}/`,
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(HRSS_REQUEST_TIMEOUT_MS),
-    })
-    const text = await response.text()
-    let parsed: Record<string, unknown> | null = null
-    try {
-      parsed = JSON.parse(text) as Record<string, unknown>
-    } catch {
-      parsed = null
-    }
-    const setCookies = response.headers.getSetCookie?.() ?? []
-    if (!parsed) {
+    const setCookies = [...authReply.setCookies]
+    if (!authReply.parsed) {
       return {
         ok: false,
         status: 'error',
-        code: `http-${response.status}`,
-        message: `人社官方返回非 JSON 响应(${response.status})`,
+        code: `http-${authReply.response.status}`,
+        message: `人社官方返回非 JSON 响应(${authReply.response.status})`,
         setCookies,
       }
     }
-    const resultData = (parsed.resultData ?? {}) as Record<string, unknown>
-    const code = String(resultData.code ?? parsed.code ?? '').trim()
-    const message = String(resultData.message ?? parsed.msg ?? parsed.message ?? '').trim()
-    if (isHrssProbeSuccess(parsed)) {
-      return { ok: true, status: 'ok', code: code || '1', message: message || '认证通过', setCookies }
+    const authResultData = (authReply.parsed.resultData ?? {}) as Record<string, unknown>
+    const authCode = String(authResultData.code ?? authReply.parsed.code ?? '').trim()
+    const authMessage = String(authResultData.message ?? authReply.parsed.msg ?? authReply.parsed.message ?? '').trim()
+    if (!isHrssProbeSuccess(authReply.parsed)) {
+      const decryptFailed = authReply.text.includes('数据解密失败')
+      return {
+        ok: false,
+        status: decryptFailed ? 'error' : 'expired',
+        code: authCode || `http-${authReply.response.status}`,
+        message: authMessage || (decryptFailed ? '人社官方未能解密密文请求' : '人社会话已失效'),
+        setCookies,
+      }
     }
-    const decryptFailed = text.includes('数据解密失败')
+
+    // getH5Url.do 通过并不代表登录态有效：再调用一次需要登录态的用户信息接口确认。
+    const userReply = await postHrssEncrypted(HRSS_USER_INFO_PATH, {}, payload, config)
+    setCookies.push(...userReply.setCookies)
+    if (!userReply.parsed) {
+      return {
+        ok: false,
+        status: 'error',
+        code: `http-${userReply.response.status}`,
+        message: `人社用户信息接口返回非 JSON 响应(${userReply.response.status})`,
+        setCookies,
+      }
+    }
+    if (!isHrssUserInfoSuccess(userReply.parsed)) {
+      const userCode = String(userReply.parsed.code ?? '').trim()
+      const decryptFailed = userReply.text.includes('数据解密失败')
+      return {
+        ok: false,
+        status: decryptFailed ? 'error' : 'expired',
+        code: userCode || 'not-logged-in',
+        message: decryptFailed ? '人社官方未能解密用户信息请求' : '人社登录态已失效，需要重新登录一次后才能恢复自动保活',
+        setCookies,
+      }
+    }
     return {
-      ok: false,
-      status: decryptFailed ? 'error' : 'expired',
-      code: code || `http-${response.status}`,
-      message: message || (decryptFailed ? '人社官方未能解密密文请求' : '人社会话已失效'),
+      ok: true,
+      status: 'ok',
+      code: authCode || '1',
+      message: authMessage || '认证通过',
       setCookies,
     }
   } catch (error) {
@@ -423,4 +499,107 @@ export function applyHrssSetCookies(
     if (!target.domain) target.domain = host
   }
   return { ...payload, cookies, lastRefreshedAt: new Date().toISOString() }
+}
+
+export interface HrssServerApiResult {
+  ok: boolean
+  status?: number
+  code?: string
+  message?: string
+  body?: unknown
+  setCookies: string[]
+}
+
+function decryptHrssSm4(cipherText: string, rvKey: string): unknown {
+  try {
+    const keyBytes = Buffer.from(rvKey.substring(0, 16), 'utf8')
+    const decipher = crypto.createDecipheriv('sm4-cbc', keyBytes, keyBytes)
+    const plain = Buffer.concat([
+      decipher.update(Buffer.from(cipherText, 'base64')),
+      decipher.final(),
+    ]).toString('utf8')
+    return JSON.parse(plain)
+  } catch {
+    return null
+  }
+}
+
+/** 按官方 decryptOutputData 解密响应里加密的 data 字段；未加密或解密失败时保持原样 */
+export function decryptHrssResponse(parsed: Record<string, unknown>): Record<string, unknown> {
+  const resultData = parsed.resultData
+  if (!resultData || typeof resultData !== 'object' || Array.isArray(resultData)) return parsed
+  const record = resultData as Record<string, unknown>
+  if (String(record.isEncrypt ?? '') !== '1') return parsed
+  const rvKey = typeof record.rvKey === 'string' ? record.rvKey : ''
+  if (!rvKey || typeof record.data !== 'string') return parsed
+  const decoded = decryptHrssSm4(record.data, rvKey)
+  if (decoded === null) return parsed
+  return { ...parsed, resultData: { ...record, data: decoded } }
+}
+
+/** 服务端按官方国密协议调用任一人社站内接口，不依赖桌面端打开页面 */
+export async function invokeHrssServerApi(
+  payload: Pick<OfficialSessionPayload, 'cookies'>,
+  path: string,
+  input: Record<string, unknown>,
+): Promise<HrssServerApiResult> {
+  if (!/^\/(?:api|ggfwInterface)\/[A-Za-z0-9_./-]+$/.test(path)) {
+    return { ok: false, code: 'invalid-path', message: '人社接口路径不合法', setCookies: [] }
+  }
+  try {
+    const config = await loadHrssCryptoConfig()
+    const reply = await postHrssEncrypted(path, input, payload, config)
+    if (!reply.parsed) {
+      return {
+        ok: false,
+        status: reply.response.status,
+        code: `http-${reply.response.status}`,
+        message: `人社官方返回非 JSON 响应(${reply.response.status})`,
+        setCookies: reply.setCookies,
+      }
+    }
+    const parsed = decryptHrssResponse(reply.parsed)
+    const code = String(parsed.code ?? '').trim()
+    const message = String(parsed.message ?? parsed.msg ?? '').trim() || undefined
+    const success = (code === '1' || code === '100000') && String(parsed.serviceSuccess ?? '').toLowerCase() !== 'false'
+    if (success && path === HRSS_USER_INFO_PATH && !isHrssUserInfoSuccess(parsed)) {
+      return {
+        ok: false,
+        status: reply.response.status,
+        code: code || 'not-logged-in',
+        message: '人社登录态已失效，需要重新登录一次后才能恢复自动保活',
+        body: parsed,
+        setCookies: reply.setCookies,
+      }
+    }
+    return {
+      ok: success,
+      status: reply.response.status,
+      code: code || undefined,
+      message: success ? message : message || '人社官方接口调用失败',
+      body: parsed,
+      setCookies: reply.setCookies,
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      code: 'network-error',
+      message: (error as Error).message.slice(0, 200),
+      setCookies: [],
+    }
+  }
+}
+
+/** 读取号池最新人社会话调用接口，并把官方滚动票据写回号池 */
+export async function invokeHrssServerApiFromVault(
+  path: string,
+  input: Record<string, unknown>,
+): Promise<HrssServerApiResult | null> {
+  const payload = await loadLatestOfficialSessionPayload('hrss').catch(() => null)
+  if (!payload) return null
+  const result = await invokeHrssServerApi(payload, path, input)
+  if (result.setCookies.length > 0) {
+    await saveOfficialSessionPayload(applyHrssSetCookies(payload, result.setCookies)).catch(() => null)
+  }
+  return result
 }

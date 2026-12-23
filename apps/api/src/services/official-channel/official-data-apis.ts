@@ -495,6 +495,17 @@ export const OFFICIAL_DATA_APIS: readonly OfficialDataApiDef[] = [
       ...PAGE_PARAMS,
     ],
   },
+  {
+    key: 'hrss.profile',
+    channel: 'hrss',
+    title: '人社个人登录信息',
+    description: '当前登录人的姓名、证件、参保编号等基础信息，由服务端按官方国密协议直接获取',
+    method: 'POST',
+    path: '/api/user/getUserInfo.do',
+    readOnly: true,
+    params: [],
+    staticPayload: {},
+  },
 ]
 
 export function findOfficialDataApiDef(key: string): OfficialDataApiDef | null {
