@@ -3,13 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 实时语音浮层的 Portal 宿主回归。
+ * 实时语音胶囊的 Portal 宿主与紧凑形态回归(2026-12-23)。
  *
- * 为什么必须有这条:浮层用 `fixed inset-0` 表达"全屏",但 CSS Containment 规范规定
- * 带 `container-type` 的祖先会成为 position:fixed 的**包含块**。本浮层的宿主是输入区
- * 工具栏,而 `.ai-input-toolbar` 正是容器查询的容器 —— 线上实测浮层退化成
- * 384×346 @ (84,279) 的一小块,缩在右下角,主按钮直接跑出视口。
- * 肉眼很难看出"定位被容器吃了",所以这里把"父节点必须是 body"钉成断言。
+ * 两条断言:
+ *  1. 宿主必须是 body —— `.ai-input-toolbar` 带 `container-type`,会成为 fixed 的包含块,
+ *     挂在工具栏里胶囊会被压成一小块;挂 body 才能稳定贴视口底部居中。
+ *  2. 不得再出现 `inset-0` 全屏遮罩/全屏弹层 —— 李总定规:干掉语音弹层,
+ *     改成贴着输入区上方的紧凑胶囊,谁在说话就在界面上显示声纹动效。
  */
 
 import { render } from '@testing-library/react'
@@ -64,8 +64,8 @@ function makeContainerHost() {
   return host
 }
 
-describe('实时语音浮层 / Portal 宿主', () => {
-  it('渲染到 document.body,不留在 container-type 宿主里', () => {
+describe('实时语音胶囊 / Portal 宿主', () => {
+  it('渲染到 document.body,是贴底紧凑胶囊而不是全屏弹层', () => {
     const host = makeContainerHost()
     const { unmount } = render(<RealtimeVoiceDialog open onClose={vi.fn()} />, {
       container: host,
@@ -73,8 +73,15 @@ describe('实时语音浮层 / Portal 宿主', () => {
 
     const root = document.querySelector('[data-testid="realtime-voice-root"]')
     expect(root).not.toBeNull()
-    // 核心断言:父节点是 body。若退回宿主,fixed 会相对 .ai-input-toolbar 定位
+    // 核心断言 1:父节点是 body。若退回宿主,fixed 会相对 .ai-input-toolbar 定位
     expect(root?.parentElement).toBe(document.body)
+    // 核心断言 2:不再铺满全屏,只做贴底居中的紧凑胶囊容器
+    expect(root?.className).toContain('pointer-events-none')
+    expect(root?.className).not.toContain('inset-0')
+    // 胶囊本体在页面里只此一份,且不吞页面交互
+    const region = root?.querySelector('[role="region"][aria-label="实时语音对话"]')
+    expect(region).not.toBeNull()
+    expect(region?.className).toContain('pointer-events-auto')
     // 宿主里不许残留一份,否则等于渲染了两层
     expect(host.querySelector('[data-testid="realtime-voice-root"]')).toBeNull()
 

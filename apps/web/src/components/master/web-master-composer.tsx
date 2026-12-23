@@ -76,6 +76,7 @@ export function WebMasterComposer({
   const [value, setValue] = React.useState('')
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [voiceOpen, setVoiceOpen] = React.useState(false)
+  const voiceBtnRef = React.useRef<HTMLButtonElement | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null)
@@ -330,6 +331,7 @@ export function WebMasterComposer({
             <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
+            ref={voiceBtnRef}
             type="button"
             data-testid="master-composer-voice"
             aria-label={t('voiceRealtime')}
@@ -392,7 +394,7 @@ export function WebMasterComposer({
         {t('aiDisclaimer')}
       </p>
 
-      {voiceOpen ? <RealtimeVoiceDialog open onClose={() => setVoiceOpen(false)} /> : null}
+      {voiceOpen ? <RealtimeVoiceDialog open anchorRef={voiceBtnRef} onClose={() => setVoiceOpen(false)} /> : null}
     </div>
   )
 }
