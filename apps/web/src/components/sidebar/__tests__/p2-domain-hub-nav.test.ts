@@ -42,7 +42,7 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
     //      (2026-12-15 教育去重:/edu/dashboard、/edu/exam 两个门删除,37→35)
     //      (2026-12-17 零入口孤儿页补登记:教育域 +2(家长绑定/学习专题) 35→37,交易域 +1(佣金计划) 19→20)
     expect(EDU_HUB_ITEMS.length).toBe(37)
-    expect(CONTENT_HUB_ITEMS.length).toBe(21)
+    expect(CONTENT_HUB_ITEMS.length).toBe(26)
     // 〔2026-12-22〕交易域退役两条重复入口(实跑 18)
     expect(TRADE_HUB_ITEMS.length).toBe(18)
   })
