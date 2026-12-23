@@ -88,6 +88,8 @@ export interface ShareAccessPatch {
   inviteEmail?: string
   inviteVisitor?: string
   denyVisitor?: string
+  decideRequestId?: string
+  decision?: string
   inviteRole?: string
   remove?: string
 }
@@ -513,6 +515,39 @@ export async function setShareAccess(
         existing.label = email
       } else {
         record.acl.push({ subject: email, role, label: email, created: Date.now() })
+      }
+    }
+    const decideId = typeof patch.decideRequestId === 'string' ? patch.decideRequestId.trim() : ''
+    if (decideId) {
+      if (patch.inviteVisitor || patch.denyVisitor) {
+        throw new ArtifactError(
+          'bad_request',
+          'cannot decide a request together with invite_visitor or deny_visitor',
+        )
+      }
+      const decision = typeof patch.decision === 'string' ? patch.decision.trim() : ''
+      if (decision !== 'approve' && decision !== 'deny') {
+        throw new ArtifactError('bad_request', 'decision must be approve or deny')
+      }
+      const accessRequest = record.requests.find((req) => req.id === decideId)
+      if (!accessRequest) throw new ArtifactError('not_found', 'there is no such access request')
+      if (decision === 'approve') {
+        const role = requireRole(patch.inviteRole, 'view', 'invite_role')
+        const existing = record.acl.find((entry) => entry.subject === accessRequest.visitor)
+        if (existing) {
+          existing.role = role
+        } else {
+          record.acl.push({
+            subject: accessRequest.visitor,
+            role,
+            label: accessRequest.name || accessRequest.visitor,
+            created: Date.now(),
+          })
+        }
+        accessRequest.status = 'approved'
+      } else {
+        record.acl = record.acl.filter((entry) => entry.subject !== accessRequest.visitor)
+        accessRequest.status = 'denied'
       }
     }
     const denyVisitor = typeof patch.denyVisitor === 'string' ? patch.denyVisitor.trim() : ''

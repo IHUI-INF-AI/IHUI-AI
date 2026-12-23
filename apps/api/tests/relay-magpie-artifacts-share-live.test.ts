@@ -743,7 +743,8 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         {
           id,
           action: 'set_access',
-          invite_visitor: visitor,
+          request_id: askedJson.request.id,
+          decision: 'approve',
           invite_role: 'edit',
         },
         caller,
