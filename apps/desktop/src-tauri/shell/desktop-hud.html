@@ -153,6 +153,7 @@
     }
     .mode-chip {
       flex: 0 0 auto;
+      cursor: pointer;
       font-size: 10px;
       font-weight: 600;
       letter-spacing: 0.02em;
@@ -162,7 +163,8 @@
       background: var(--accent-soft);
       white-space: nowrap;
     }
-    .mode-chip[hidden] { display: none; }
+    .mode-chip:hover { filter: brightness(1.12); }
+.mode-chip[hidden] { display: none; }
     .state-sub {
       font-size: 11px;
       color: rgba(226, 233, 244, 0.66);
@@ -287,7 +289,7 @@
     <div class="status-copy" data-tauri-drag-region>
       <div class="title-row">
         <span class="state-label" id="state-label">待命</span>
-        <span class="mode-chip" id="mode-chip" hidden>标准</span>
+        <span class="mode-chip" id="mode-chip" role="button" tabindex="0" title="点击切换电脑控制模式" hidden>标准</span>
       </div>
       <span class="state-sub" id="state-sub">说说你想让我做什么</span>
     </div>

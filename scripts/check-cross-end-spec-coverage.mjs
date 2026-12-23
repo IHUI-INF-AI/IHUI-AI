@@ -51,8 +51,8 @@ const WEB_EXTRA = {
 }
 // RN 侧的对称登记:个别原子的唯一实现不在 ui-native 包,而在共享屏层(历史路径)。
 const RN_EXTRA = {
-  // 空态 RN 唯一实现 = 共享屏层 ScreenStates.tsx 的 EmptyState(2026-12-10 收口;端内
-  // mobile-rn/components/common/Empty.tsx 只是历史 props 适配壳)。2026-12-15 起消费 empty-state-spec。
+  // 空态 RN 唯一实现 = 共享屏层 ScreenStates.tsx 的 EmptyState(2026-12-10 收口;历史
+  // props 适配壳已删除)。2026-12-15 起消费 empty-state-spec。
   'empty-state': resolve(ROOT, 'packages/app/src/components/ScreenStates.tsx'),
   // 骨架屏 RN 唯一实现 = 共享屏层的 ScreenSkeleton(无 ui-native 第二份),2026-12-15 起消费 skeleton-spec。
   skeleton: resolve(ROOT, 'packages/app/src/components/ScreenStates.tsx'),

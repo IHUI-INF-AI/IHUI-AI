@@ -10,8 +10,7 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
  * 两端真实实现坐标:
  *  - web 端 = apps/web/src/components/common/Empty.tsx(图标砖 + 标题 + 描述 + 动作)
  *  - RN 端  = packages/app/src/components/ScreenStates.tsx 的 EmptyState
- *    (2026-12-10 起 RN 唯一实现;端内 apps/mobile-rn/src/components/common/Empty.tsx
- *    只是历史 props 适配壳,不是第二套几何)
+ *    (2026-12-10 起 RN 唯一实现;历史 props 适配壳已于 2026-12-23 删除,各屏直连共享实现)
  *
  * 立因(2026-12-15 「多端同步一致」批次):
  *  两端虽各有统一出口,但几何口径漂了:图标 32 vs 28、标题 16/500 vs 15/600、

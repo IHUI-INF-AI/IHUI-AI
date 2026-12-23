@@ -522,6 +522,10 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
         "stats" => {
             open_stats_window(&app)?;
         }
+        other if other.starts_with("mode:") => {
+            let target = other.strip_prefix("mode:").unwrap_or("").trim();
+            crate::desktop_computer::set_control_mode(target)?;
+        }
         other => return Err(format!("不支持的 HUD 动作: {other}")),
     }
     Ok(current_snapshot())

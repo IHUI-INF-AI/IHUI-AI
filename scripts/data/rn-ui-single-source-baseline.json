@@ -27,7 +27,7 @@
     {
       "id": "R5",
       "label": "屏内自建空态样式块",
-      "fix": "空态用共享 EmptyState(整屏)或 components/common/Empty(列表内 dense);不要在屏内自建 empty 样式块"
+      "fix": "空态用共享 EmptyState(整屏)或 EmptyState bare(列表内 dense);不要在屏内自建 empty 样式块"
     },
     {
       "id": "R6",

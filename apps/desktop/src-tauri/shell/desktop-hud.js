@@ -20,6 +20,7 @@
     dry_run: '预演',
     guide: '仅指引'
   };
+  var MODE_ORDER = ['standard', 'step_confirm', 'dry_run', 'guide'];
   var BAR_WEIGHTS = [0.32, 0.55, 0.78, 0.94, 1, 0.9, 0.72, 0.5, 0.3];
 
   var hud = document.getElementById('hud');
@@ -57,7 +58,8 @@
   var previewMismatch = /(?:\?|&)preview=mismatch(?:&|$)/.test(window.location.search);
   var previewWait = /(?:\?|&)preview=wait(?:&|$)/.test(window.location.search);
   var previewLaunch = /(?:\?|&)preview=launch(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewLaunch || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewLaunch || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
 
   function bridgeInvoke(cmd, args) {
@@ -178,6 +180,8 @@
     if (computer.enabled && MODE_LABELS[computer.mode]) {
       modeChip.hidden = false;
       modeChip.textContent = MODE_LABELS[computer.mode];
+      modeChip.dataset.mode = computer.mode;
+      modeChip.title = '当前：' + MODE_LABELS[computer.mode] + '模式，点击切换';
     } else {
       modeChip.hidden = true;
     }
@@ -302,6 +306,19 @@
   btnClose.addEventListener('click', function () { fireAction('hide'); });
   btnTimeline.addEventListener('click', function () { fireAction('timeline'); });
   btnStats.addEventListener('click', function () { fireAction('stats'); });
+  modeChip.addEventListener('click', function () {
+    if (previewMode) return;
+    var current = modeChip.dataset.mode || 'standard';
+    var index = MODE_ORDER.indexOf(current);
+    var next = MODE_ORDER[(index + 1) % MODE_ORDER.length];
+    fireAction('mode:' + next);
+  });
+  modeChip.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      modeChip.click();
+    }
+  });
   btnCommand.addEventListener('click', function () {
     var open = hud.dataset.command !== 'open';
     setCommandOpen(open);
@@ -334,6 +351,25 @@
           lastReason: '隐私应用已拦截操作',
           inFlight: false,
           focusWindow: '1Password'
+        }
+      });
+      return;
+    }
+    if (previewModeChip) {
+      applySnapshot({
+        voiceState: 'idle',
+        volume: 0,
+        computer: {
+          enabled: true,
+          mode: 'step_confirm',
+          active: false,
+          stopped: false,
+          userTaken: false,
+          lastAction: '',
+          lastOutcome: '',
+          lastReason: '',
+          inFlight: false,
+          focusWindow: ''
         }
       });
       return;
