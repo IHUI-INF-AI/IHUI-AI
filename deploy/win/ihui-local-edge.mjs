@@ -7542,8 +7542,17 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   const preparedPublic = new Map()
   const preparedDynamic = new Map()
   const report = () => { if (onProgress) onProgress(preparedPublic.size, preparedDynamic.size) }
+  // 预水合与线上请求共用主线程：真实访客刚请求过 HTML 时先让路，等静默 800ms 再继续压缩/改写，
+  // 避免部署等待窗口里把线上命中页拖成秒级尾延迟。
+  const waitForVisitorIdle = async () => {
+    while (!isCancelled() && Date.now() - lastUserRequestAt < 800) {
+      await new Promise((r) => setTimeout(r, 120))
+    }
+  }
   const publicWorker = async (cursorRef) => {
     while (cursorRef.i < publicItems.length) {
+      if (isCancelled()) return
+      await waitForVisitorIdle()
       if (isCancelled()) return
       const staged = publicItems[cursorRef.i++]
       const key = staged.key
@@ -7579,6 +7588,8 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
 
   const dynamicWorker = async (cursorRef) => {
     while (cursorRef.i < dynamicItems.length) {
+      if (isCancelled()) return
+      await waitForVisitorIdle()
       if (isCancelled()) return
       const [descriptor, staged] = dynamicItems[cursorRef.i++]
       const route = String(staged && staged.url || '')
