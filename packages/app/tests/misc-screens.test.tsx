@@ -4,7 +4,7 @@
 
 import { createElement, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 
 import { DownloadHubScreen } from '../src/features/download/DownloadHubScreen'
 import { FeedbackHistoryScreen } from '../src/features/feedback/FeedbackHistoryScreen'
@@ -232,6 +232,29 @@ describe('反馈历史、随手记与下载中心三屏品牌化精修', () => {
     )
     expect(getByTestId('download-card-desktop')).toBeTruthy()
     expect(getByTestId('download-asset-desktop-0')).toBeTruthy()
+  })
+
+  it('命令行客户端已发布时显示可用,展开后可打开 npm 官方包页', () => {
+    const opened: string[] = []
+    const { getByTestId, getByText } = render(
+      <DownloadHubScreen
+        t={t}
+        colorScheme="light"
+        onBack={() => undefined}
+        state="ready"
+        info={{
+          cli: { platform: 'cli', source: 'live', version: '1.0.0', assets: [] },
+        }}
+        onRetry={() => undefined}
+        onOpenUrl={(url) => opened.push(url)}
+      />,
+    )
+    const card = getByTestId('download-card-cli')
+    expect(card.textContent).toContain('nav.downloadAvailable')
+    expect(card.textContent).not.toContain('nav.downloadComingSoon')
+    fireEvent.click(getByText('nav.downloadCli'))
+    fireEvent.click(getByTestId('download-doc-cli'))
+    expect(opened).toContain('https://www.npmjs.com/package/ihui-cli')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

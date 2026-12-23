@@ -2518,3 +2518,12 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条测试扩展：移除后再经 `/requests` 重新提交回到 pending、再次批准后 `deny_visitor` 拒绝，断言 ACL 移除、申请状态 denied、分享页 403。
 - **验证读数**：share-live 与 mcp 两文件 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：尚未实现独立主人 HTTP 管理路由（目前通过 MCP `share_artifact` 审批/拒绝，均可调管理员接口需鉴权）、按邮箱哈希 ACL、按地址 20 次/小时限流与 500 条上限；`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 391 批（2026-12-24）：受邀分享页访问申请表单
+
+- **缺口与目标**：邀请模式下未获批准的访客只看到纯文本 403，无法在页面里直接申请访问；上游分享落地页会向访客提供申请入口。本批复用 `POST /api/shares/:shareId/requests`，给浏览器请求返回带申请表单的落地页。
+- **实现**：
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：`inviteGate` 在 GET 且 `Accept` 含 `text/html` 时调用 `accessRequestReply`，返回 403 HTML 落地页（标题固定为 `Shared page`，不泄露标题/描述）；表单收集姓名/备注并 `fetch` POST `/api/shares/<id>/requests`，按返回状态提示已发送或已授权刷新；页面带随机 nonce 的 CSP（`default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-…'; connect-src 'self'; frame-ancestors 'none'`）、`nosniff`、`no-referrer`、`no-store`。非 HTML 请求维持纯文本 403。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条测试补充 `accept: text/html` 断言返回 HTML、含 nonce CSP、含申请按钮与接口路径、不泄露内部标题/ACL 字样。
+- **验证读数**：share-live **8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：尚未接入按邮箱身份登录与邀请邮件；分享页目前仅有申请表单，没有评论/版本切换等访客界面；`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。

@@ -7572,8 +7572,19 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   const hotPublicStaged = allPublicStaged.filter((staged) => /\/download\//.test(String(staged.key)) || /\/\||\/(faq|pricing|news)(\/|\||$)/.test(String(staged.key)))
   const hotPublicKeys = new Set(hotPublicStaged.map((staged) => staged.key))
   const publicItems = [...hotPublicStaged, ...allPublicStaged.filter((staged) => !hotPublicKeys.has(staged.key))].slice(0, publicPrehydrateMax)
-  const dynamicPrehydrateMax = Math.max(0, Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_DYNAMIC_MAX || 96) || 96)
-  const dynamicItems = [...bucket.dynamicEntries.entries()].slice(0, dynamicPrehydrateMax)
+  const allDynamicStaged = [...bucket.dynamicEntries.entries()]
+  const dynamicLinesOf = (descriptor) => String(descriptor || '').split('\n')
+  const isDefaultDynamic = ([descriptor]) => { const lines = dynamicLinesOf(descriptor); return lines.length >= 4 && lines[3] === 'locale=&ihui-display-currency=' }
+  const coreDynamicRoutes = new Set(APP_SHELL_CORE_ROUTES)
+  const isCoreDynamic = ([descriptor]) => coreDynamicRoutes.has(String(dynamicLinesOf(descriptor)[1] || ''))
+  const coreDynamicItems = allDynamicStaged.filter(isCoreDynamic)
+  const coreDynamicSet = new Set(coreDynamicItems.map(([descriptor]) => descriptor))
+  const defaultDynamicItems = allDynamicStaged.filter((item) => !coreDynamicSet.has(item[0]) && isDefaultDynamic(item))
+  const preferredDynamicSet = new Set([...coreDynamicItems, ...defaultDynamicItems].map(([descriptor]) => descriptor))
+  const dynamicPriorityOrdered = [...coreDynamicItems, ...defaultDynamicItems, ...allDynamicStaged.filter(([descriptor]) => !preferredDynamicSet.has(descriptor))]
+  const dynamicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_DYNAMIC_MAX || 0)
+  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : preferredDynamicSet.size
+  const dynamicItems = dynamicPriorityOrdered.slice(0, dynamicPrehydrateMax)
   const preparedPublic = new Map()
   const preparedDynamic = new Map()
   const report = () => { if (onProgress) onProgress(preparedPublic.size, preparedDynamic.size) }

@@ -5,6 +5,7 @@
  * GET /s/<shareId>/_blob/<id>    展示随制品上传的资产；
  * GET /api/shares/<shareId>/bundle 返回导入/remix 所需 bundle（受邀模式校验 X-Magpie-Invite）。
  */
+import { randomBytes } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import {
@@ -88,6 +89,12 @@ function inviteGate(
     shareInviteTokenValid(share, token) ||
     Boolean(shareAclRole(share, visitor))
   if (!viewOk) {
+    const acceptsHtml =
+      request.method === 'GET' &&
+      String(request.headers.accept ?? '')
+        .toLowerCase()
+        .includes('text/html')
+    if (acceptsHtml) return accessRequestReply(reply, share.id)
     return textReply(reply, 403, 'this shared artifact needs an invite link')
   }
   const query = (request.query as { invite?: unknown } | undefined)?.invite
@@ -100,6 +107,35 @@ function inviteGate(
   return true
 }
 
+function accessRequestReply(reply: FastifyReply, shareId: string) {
+  const nonce = randomBytes(16).toString('base64')
+  const idJson = JSON.stringify(shareId).replace(/</g, '\\u003c')
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shared page</title>
+<style>body{margin:0;display:grid;place-items:center;min-height:100vh;font:15px/1.5 system-ui,sans-serif;background:#f5f5f5;color:#111}
+main{width:min(420px,92vw);background:#fff;border:1px solid #ddd;border-radius:12px;padding:24px}
+h1{font-size:18px;margin:0 0 8px}p{margin:0 0 16px;color:#555}
+label{display:block;font-size:13px;margin:12px 0 4px}input,textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font:inherit}
+button{margin-top:16px;width:100%;padding:10px;border:0;border-radius:8px;background:#111;color:#fff;font:inherit;cursor:pointer}
+button:disabled{opacity:.5}#msg{margin-top:12px;font-size:13px;color:#555}</style></head>
+<body><main><h1>Shared page</h1><p>This shared artifact needs an invite link or the owner's approval.</p>
+<form id="f"><label for="name">Your name</label><input id="name" name="name" maxlength="80" required>
+<label for="note">Note (optional)</label><textarea id="note" name="note" maxlength="500" rows="3"></textarea>
+<button type="submit">Request access</button></form><p id="msg" role="status"></p></main>
+<script nonce="${nonce}">(function(){var id=${idJson};var f=document.getElementById('f');var m=document.getElementById('msg');f.addEventListener('submit',function(e){e.preventDefault();var b=f.querySelector('button');b.disabled=true;m.textContent='Sending...';fetch('/api/shares/'+encodeURIComponent(id)+'/requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:document.getElementById('name').value,note:document.getElementById('note').value})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){if(!x.ok){m.textContent=(x.j&&x.j.error&&x.j.error.message)||'Could not send the request.';b.disabled=false;return}m.textContent=x.j.request&&x.j.request.status==='approved'?'Access granted. Reload the page.':'Request sent. The owner will approve or deny it.'}).catch(function(){m.textContent='Network error. Try again.';b.disabled=false})})})();</script></body></html>`
+  return reply
+    .status(403)
+    .header('Content-Type', 'text/html; charset=utf-8')
+    .header(
+      'Content-Security-Policy',
+      `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+    )
+    .header('X-Content-Type-Options', 'nosniff')
+    .header('Referrer-Policy', 'no-referrer')
+    .header('Cache-Control', 'no-store')
+    .send(html)
+}
 function rewriteSharedHtml(html: string, shareId: string): string {
   return html.split('/_blob/').join(`/s/${shareId}/_blob/`)
 }
