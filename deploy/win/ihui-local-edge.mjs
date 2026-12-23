@@ -119,7 +119,9 @@ const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_ST
 const DYNAMIC_HTML_REFRESH_RETRY_MS = 5000
 // 外壳经 flight 外置后原始体仅 ~100KB，扩容到 384 个槽位，覆盖全部顶层与高频应用页默认桶及核心页多语言/币种桶，
 // 避免预热桶互相挤掉或被真实访客条目淘汰。
-const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 384
+// 预水合快照 302 条基础壳 + 5 种常见语言/币种桶（约 1200 条）需要同时常驻；旧上限 384 会被外语首访
+// 挤掉中文默认壳，导致默认流量也跌回秒级 SSR。这里按完整多语言工作集留出余量。
+const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 1600
 const dynamicHtmlCache = new Map()
 const dynamicHtmlRefreshing = new Set()
 const dynamicHtmlInflight = new Map()
@@ -2549,7 +2551,8 @@ const stagedInactiveHtmlByRevision = new Map()
 let adoptedStagedHtml = null
 let stagedDynamicHydratePromise = null
 // 公开页扩容后预热桶约 450 个；上限留足余量，防止 LRU 把刚预热完的热门公开页挤掉。
-const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 1200)
+// 公开页同样要容纳快照基线 + 5 种语言常用桶，避免多语言访客把中文默认桶挤出内存。
+const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 3600)
 
 // R36（2026-12-19）：蓝绿切流后旧构建的边缘内存缓存必须立即失效。
 // 之前边缘进程启动时读一次 HTML 缓存与 bundle manifest，切到新构建后仍把旧 HTML/旧 flight
@@ -5248,6 +5251,8 @@ const APP_SHELL_CORE_ROUTES = [
   '/agent-workbench',
   '/agent-canvas',
   // 登录前后都常被直接打开的高频应用页，也补齐多语言/币种桶。
+  '/chat',
+  '/models/pricing',
   '/search',
   '/image-gen',
   '/stock',
@@ -5338,6 +5343,10 @@ const APP_SHELL_PREWARM_BUCKETS = [
   { cookie: 'locale=en', lang: 'en-US,en;q=0.9' }, // 英文界面 + 英文浏览器头
   { cookie: 'locale=en', lang: 'zh-CN,zh;q=0.9' }, // 英文界面 + 中文浏览器头
   { cookie: 'locale=en; ihui-display-currency=USD', lang: 'en-US,en;q=0.9' }, // 英文显式 USD
+  { cookie: 'locale=en; ihui-display-currency=CNY', lang: 'en-US,en;q=0.9' }, // 英文显式 CNY
+  { cookie: 'locale=ja', lang: 'ja-JP,ja;q=0.9' }, // 日文界面
+  { cookie: 'locale=ko', lang: 'ko-KR,ko;q=0.9' }, // 韩文界面
+  { cookie: 'locale=zh-TW', lang: 'zh-TW,zh;q=0.9' }, // 繁体中文界面
 ]
 let appShellPrewarmPromise = null
 let appShellPrewarmSignature = ''
@@ -6717,7 +6726,8 @@ function prewarmNotFoundRoute() {
     req.end()
   })
   notFoundPrewarmPromise = (async () => {
-    while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 600) {
+    const idleDeadline = Date.now() + 12000
+    while (Date.now() < prewarmQuietUntil || (Date.now() - lastUserRequestAt < 600 && Date.now() < idleDeadline)) {
       await new Promise((r) => setTimeout(r, 100))
     }
     for (const path of paths) await one(path)
@@ -6839,7 +6849,7 @@ function inactiveTargetWarmRoutes() {
   for (const route of APP_SHELL_PREWARM_ROUTES) push(route)
   return ordered
 }
-const STAGED_INACTIVE_HTML_MAX_ROUTES = 1000
+const STAGED_INACTIVE_HTML_MAX_ROUTES = 1500
 const STAGED_INACTIVE_HTML_MAX_BYTES = 2 * 1024 * 1024
 function inactiveStagedPlan(route) {
   let publicKey = ''
@@ -6876,10 +6886,14 @@ function inactiveStagedPublicVariantPlans(route, plan) {
     plans.push({ kind: 'public', key, headers: prewarmHeadersForKey(key) })
   }
   add('zh-CN|auto|en')
-  if (route === '/' || route === '/login' || route === '/login?') {
+  const baseRoute = String(route || '').split('?')[0]
+  const corePublic = route === '/' || route === '/login' || route === '/login?' ||
+    PREWARM_TOP_ROUTES.has(baseRoute) ||
+    INACTIVE_TARGET_CORE_PUBLIC_ROUTES.includes(route) ||
+    INACTIVE_TARGET_CORE_PUBLIC_ROUTES.includes(baseRoute)
+  if (corePublic) {
     for (const variant of ['en|auto|en', 'ja|auto|zh', 'ko|auto|zh', 'zh-TW|auto|zh']) add(variant)
   }
-  const baseRoute = String(route || '').split('?')[0]
   if (PREWARM_TOP_ROUTES.has(baseRoute)) {
     for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
       for (const lang of ['zh', 'en']) add(`${locale}|auto|${lang}`)
