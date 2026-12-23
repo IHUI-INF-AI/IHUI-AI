@@ -3123,9 +3123,12 @@ function flushHtmlCachesForManifestReload(reason) {
   try { i18nPrewarmPromise = null } catch {}
   try { heavyWarmPromise = null; lastHeavyWarmKickAt = 0 } catch {}
   try { appShellPrewarmPromise = null; appShellPrewarmSignature = ''; lastAppShellPrewarmAt = 0 } catch {}
-  // 合并包清单刷新也会清空 HTML 缓存：同构建的原始页面快照直接接管回来，预热不必再全量冷回源。
+  // 合并包清单刷新也会清空 HTML 缓存：同构建的预水合快照优先直接接管回来，
+  // 只有预水合快照不可用时才退回较旧的暂存原始快照，避免重新全量冷回源。
   try {
-    if (restoreStagedSnapshotForActiveBuild()) {
+    let restoredPrepared = 0
+    try { restoredPrepared = restorePreparedSnapshotForActiveBuild() } catch {}
+    if (!restoredPrepared && restoreStagedSnapshotForActiveBuild()) {
       setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
     }
   } catch {}
@@ -3160,11 +3163,11 @@ function syncEdgeManifestFiles() {
   }
   if (!edgeManifestReloadPendingSince) return false
   const ready = edgeBundledManifestsReady()
-  const waited = Date.now() - edgeManifestReloadPendingSince
-  if (!ready && waited < EDGE_MANIFEST_RELOAD_FALLBACK_MS) {
+  if (!ready) {
     if (changed) {
       console.log(`${new Date().toISOString()} edge hot reload: manifest partial (${stamp}), waiting for JS+CSS bundles both fresh`)
     }
+    // 清单与当前活跃构建不匹配时保持现有内存缓存继续服务，绝不在等待守望重建期间清缓存造成冷窗口。
     return false
   }
   edgeManifestReloadPendingSince = 0
@@ -5457,6 +5460,9 @@ function fetchLocalJsonForPrewarm(pathname) {
     } catch { done(null) }
   })
 }
+let discoveredDynamicContentRoutes = []
+let discoveredDynamicContentRoutesAt = 0
+let inactiveContentDiscoveryStarted = false
 async function discoverHotDynamicPrewarmRoutes() {
   const [feed, stories, tags, categories, articles] = await Promise.all([
     fetchLocalJsonForPrewarm('/api/news/feed?limit=100'),
@@ -5516,6 +5522,8 @@ async function discoverHotDynamicPrewarmRoutes() {
     if (!slug || slug.length > 64 || /[\/?#|]/.test(slug)) continue
     if (pushRoute(`/tags/${encodeURIComponent(slug)}`)) tagCount++
   }
+  discoveredDynamicContentRoutes = routes.slice()
+  discoveredDynamicContentRoutesAt = Date.now()
   return routes
 }
 function prewarmPublicPages() {
@@ -7276,9 +7284,9 @@ const INACTIVE_TARGET_WARM_INTERVAL_MS = 2000
 // 切流前留给目标色预热的窗口实测只有 14~20 秒；4 路只能暖 84~141 条，排在后面的对比/用例/社区页
 // 切流后首访还要新进程现编译路由，实测 1.7~2.7 秒。20 核机器上提高到 8 路并优先公开内容页，
 // 让切流前把公开导航真的会点到的内容路由全部编译好。
-const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 4) || 4)
+const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 16) || 16)
 const INACTIVE_TARGET_CORE_PUBLIC_ROUTES = [
-  '/', '/login', '/pricing', '/news', '/models', '/docs', '/use-cases', '/compare', '/community', '/members',
+  '/', '/login', '/pricing', '/news', '/models', '/docs', '/use-cases', '/compare', '/community',
   '/all', '/vip', '/download/desktop', '/download/android-apk', '/dl/desktop', '/dl/desktop?file=update', '/models/pricing', '/status',
   '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register',
   '/m/master', '/master-float', '/company-float',
@@ -7337,6 +7345,13 @@ function inactiveTargetWarmRoutes() {
   for (const route of INACTIVE_TARGET_CORE_PUBLIC_ROUTES) push(route)
   // 高频应用外壳紧跟核心公开页，切流前 14~20 秒窗口内先保它们被渲染并暂存，长尾内容页排后。
   for (const route of INACTIVE_TARGET_APP_SHELL_CORE_ROUTES) push(route)
+  // 公开动态详情页（资讯/故事/分类/文章/标签）随内容更新，不能只靠写死名单：
+  // 把当前全部公开内容路由一并纳入切流前预热，切流瞬间不再出现详情页冷回源 0.3~2.7 秒。
+  if (!discoveredDynamicContentRoutesAt) {
+    discoverHotDynamicPrewarmRoutes().catch(() => {})
+    return ordered
+  }
+  for (const route of discoveredDynamicContentRoutes) push(route)
   const contentPriority = (route) => /^(\/docs\/|\/compare\/|\/use-cases\/|\/community\/(asks|circles)$|\/members$)/.test(route)
   for (const route of PUBLIC_EXTRA_STATIC_ROUTES) {
     if (contentPriority(route)) push(route)
@@ -7793,8 +7808,11 @@ function restorePreparedSnapshotForActiveBuild() {
     return 0
   }
   const saved = header.manifest || {}
-  if (saved.jsBuild !== current.jsBuild || saved.jsBuiltAt !== current.jsBuiltAt ||
-      saved.cssBuild !== current.cssBuild || saved.cssBuiltAt !== current.cssBuiltAt) {
+  const manifestMatches = current.jsBuild && current.cssBuild && saved.jsBuild && saved.cssBuild
+    ? (saved.jsBuild === current.jsBuild && saved.cssBuild === current.cssBuild)
+    : (saved.jsBuild === current.jsBuild && saved.jsBuiltAt === current.jsBuiltAt &&
+       saved.cssBuild === current.cssBuild && saved.cssBuiltAt === current.cssBuiltAt)
+  if (!manifestMatches) {
     console.log(`${new Date().toISOString()} prepared snapshot manifest mismatch saved=${JSON.stringify(saved)} active=${JSON.stringify(current)}`)
     return 0
   }
@@ -8457,6 +8475,14 @@ function prewarmInactiveWebTarget() {
   }
   // 换槽后原活跃色变成“非活跃”，它上面还是刚下线的旧构建：标记早于切流时刻就不再预热。
   if (lastActiveWebColorChangeAt && mtimeMs < lastActiveWebColorChangeAt - 5000) return
+  // 切流前先拿到当前全部公开内容详情路由，避免备色只暖静态页而把详情页留给切流后的首位访客。
+  if (!discoveredDynamicContentRoutesAt) {
+    if (!inactiveContentDiscoveryStarted) {
+      inactiveContentDiscoveryStarted = true
+      discoverHotDynamicPrewarmRoutes().catch(() => {}).finally(() => { inactiveContentDiscoveryStarted = false })
+    }
+    return
+  }
   const key = `${targetColor}:${sha}:${Math.round(mtimeMs)}`
   if (inactiveTargetWarmPromise) {
     // 目标色构建在预热途中被新一轮部署换掉：立即作废旧任务，下一拍按新构建重新排队。
@@ -8485,9 +8511,9 @@ function prewarmInactiveWebTarget() {
         tasks.push({ route, kind: 'dynamic', key: descriptor, headers })
       }
       addDynamicTask(stagePlan.key, stagePlan.headers)
-      // 先铺全常用语言（无 Cookie 英文头、英文、日文、韩文、繁体），再补显式货币桶；跳过极少见的“英文界面+中文头/CNY”重复组合，避免单核 SSR 拖过切流窗口。
-      const dynamicPriority = [1, 4, 8, 9, 10, 2, 3, 6]
-      for (const bucketIndex of dynamicPriority) {
+      // 全部 11 个语言/币种桶都进切流暂存：默认中文先铺，再按英文/日文/韩文/繁体与显式币种补齐；
+      // 与活跃色的应用外壳全量预热共用同一张桶表，避免切流后外语桶首访现场 SSR。
+      for (const bucketIndex of [0, 1, 4, 8, 9, 10, 2, 3, 6, 5, 7]) {
         const bucket = APP_SHELL_PREWARM_BUCKETS[bucketIndex]
         if (!bucket) continue
         const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
@@ -8534,6 +8560,7 @@ function prewarmInactiveWebTarget() {
     let ok = 0
     let fail = 0
     let processed = 0
+    const failedSamples = []
     const worker = async () => {
       while (cursor < tasks.length && !isCancelled()) {
         const task = tasks[cursor++]
@@ -8558,6 +8585,7 @@ function prewarmInactiveWebTarget() {
           }
         } else {
           fail += 1
+          if (failedSamples.length < 12) failedSamples.push(`${task.route} status=${result.status || 0}${result.timedOut ? ' timeout' : ''}`)
         }
         processed += 1
         if (processed % 16 === 0 || processed === tasks.length) {
@@ -8627,6 +8655,9 @@ function prewarmInactiveWebTarget() {
     prewarmState.updatedAt = prewarmState.finishedAt
     writeInactivePrewarmState(prewarmState)
     console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${tasks.length} tasks ok fail=${fail} staged=${stagedCount} adopted=${adoptedCount} prepared=${prewarmState.prepared} stopped=${stopped} ${Date.now() - startedAt}ms`)
+    if (failedSamples.length) {
+      console.log(`${new Date().toISOString()} prewarm inactive target failed sample ${failedSamples.join(' | ')}`)
+    }
   })().catch(() => {
     prewarmState.completed = false
     prewarmState.stopped = true
