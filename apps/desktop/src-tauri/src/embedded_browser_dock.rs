@@ -1347,6 +1347,58 @@ fn container_fingerprint_seed(id: &str) -> u32 {
 /// screen.width/height/availWidth/availHeight、devicePixelRatio，以及可选的
 /// Canvas / OfflineAudioContext / AnalyserNode 确定性噪声；
 /// 全部用可配置属性定义，页面自身的正常能力不受影响。
+/// 补丁源码伪装前置代码：安装阶段标记被改写/包装的函数并记录其原生名，
+/// 让 `Function.prototype.toString.call(fn)` 与 `fn.toString()` 仍返回
+/// `function <name>() { [native code] }`，避免站点通过函数源码对比识别环境伪造；
+/// 页面自定义函数不受影响。安装结束后恢复 `Object.defineProperty`。
+const NATIVE_MASK_SETUP_JS: &str = r#"const __ihuiOrigToString = Function.prototype.toString;
+const __ihuiOrigDefineProperty = Object.defineProperty;
+const __ihuiNativeNames = new WeakMap();
+const __ihuiMarkNative = function (fn, name) {
+  try {
+    if (typeof fn !== 'function') return fn;
+    let src = '';
+    try { src = __ihuiOrigToString.call(fn); } catch (e) {}
+    const nativeLike = /\[native code\]\s*$/.test(src);
+    if (typeof name === 'string' && name) {
+      if (!__ihuiNativeNames.has(fn)) {
+        __ihuiNativeNames.set(fn, name);
+        try { __ihuiOrigDefineProperty(fn, 'name', { value: name, configurable: true }); } catch (e) {}
+      }
+    } else if (!nativeLike || (/^function\s*\(\s*\)\s*\{\s*\[native code\]\s*\}$/.test(src) && fn.name)) {
+      const auto = String(fn.name || '');
+      __ihuiNativeNames.set(fn, auto);
+    }
+  } catch (e) {}
+  return fn;
+};
+const __ihuiMaskedToString = function () {
+  if (typeof this !== 'function') return __ihuiOrigToString.call(this);
+  try {
+    const nm = __ihuiNativeNames.get(this);
+    if (typeof nm === 'string') return 'function ' + nm + '() { [native code] }';
+  } catch (e) {}
+  return __ihuiOrigToString.call(this);
+};
+try { __ihuiOrigDefineProperty(__ihuiMaskedToString, 'name', { value: 'toString', configurable: true }); } catch (e) {}
+try { __ihuiOrigDefineProperty(__ihuiMaskedToString, 'length', { value: 0, configurable: true }); } catch (e) {}
+__ihuiMarkNative(__ihuiMaskedToString, 'toString');
+try { __ihuiOrigDefineProperty(Function.prototype, 'toString', { value: __ihuiMaskedToString, writable: true, configurable: true }); } catch (e) {}
+try {
+  Object.defineProperty = function (obj, prop, desc) {
+    try {
+      if (desc && typeof desc === 'object') {
+        const key = (typeof prop === 'string' || typeof prop === 'number') ? String(prop) : '';
+        if (typeof desc.value === 'function') __ihuiMarkNative(desc.value, key);
+        if (typeof desc.get === 'function') __ihuiMarkNative(desc.get, key ? 'get ' + key : '');
+        if (typeof desc.set === 'function') __ihuiMarkNative(desc.set, key ? 'set ' + key : '');
+      }
+    } catch (e) {}
+    return __ihuiOrigDefineProperty(obj, prop, desc);
+  };
+} catch (e) {}
+"#;
+
 /// 跨域 iframe / OOPIF 无法继承 CDP 的时区覆盖：文档创建前注入同一时区补丁，
 /// 顶层文档检测到原生时区已等于目标时区时直接跳过，避免影响已由 CDP 校正的宿主行为。
 /// 占位符：__TZ_GLOBAL__ = window/self，__TZ__ = 目标 IANA 时区 JSON，__TZ_LOCALE__ = 语言 JSON。
@@ -1753,8 +1805,8 @@ const WEBGPU_PROFILE_PATCH_JS: &str = r#"(function (G, NAV, NAVPROTO, PRESET, DI
   };
   if (!G.GPU) {
     const GPUStub = function GPU() {};
-    GPUStub.prototype.requestAdapter = function () { return Promise.resolve(makeFakeAdapter()); };
-    GPUStub.prototype.getPreferredCanvasFormat = function () { return 'bgra8unorm'; };
+    GPUStub.prototype.requestAdapter = __ihuiMarkNative(function () { return Promise.resolve(makeFakeAdapter()); }, 'requestAdapter');
+    GPUStub.prototype.getPreferredCanvasFormat = __ihuiMarkNative(function () { return 'bgra8unorm'; }, 'getPreferredCanvasFormat');
     try { Object.defineProperty(G, 'GPU', { value: GPUStub, writable: true, configurable: true }); } catch (e) {}
   }
   const GP = G.GPU && GPU.prototype;
@@ -2074,6 +2126,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     let seed = container_fingerprint_seed(&spec.id);
     let mut js = String::from("(() => {\n");
+    js.push_str(NATIVE_MASK_SETUP_JS);
+    js.push_str("\ntry {\n");
     if let Some(locale) = locale {
         let normalized = locale.replace('_', "-");
         let langs = locale_language_list(&normalized);
@@ -2191,26 +2245,26 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       Object.defineProperty(proto, '__ihuiApiPatched', { value: true, configurable: true });
       if (proto.getSupportedExtensions) {
         const origList = proto.getSupportedExtensions;
-        proto.getSupportedExtensions = function () {
+        proto.getSupportedExtensions = __ihuiMarkNative(function () {
           const list = origList.call(this);
           if (!Array.isArray(list)) return list;
           return list.filter(function (name) { return !!ALLOWED_SET[name]; });
-        };
+        }, 'getSupportedExtensions');
       }
       if (proto.getExtension) {
         const origGet = proto.getExtension;
-        proto.getExtension = function (name) {
+        proto.getExtension = __ihuiMarkNative(function (name) {
           if (typeof name === 'string' && !ALLOWED_SET[name]) return null;
           return origGet.call(this, name);
-        };
+        }, 'getExtension');
       }
       if (proto.getShaderPrecisionFormat) {
         const origPrec = proto.getShaderPrecisionFormat;
-        proto.getShaderPrecisionFormat = function (shaderType, precisionType) {
+        proto.getShaderPrecisionFormat = __ihuiMarkNative(function (shaderType, precisionType) {
           const hit = pickPrecision(shaderType, precisionType);
           if (hit) return hit;
           return origPrec.call(this, shaderType, precisionType);
-        };
+        }, 'getShaderPrecisionFormat');
       }
     } catch (e) {}
   };
@@ -2222,7 +2276,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     try {
       Object.defineProperty(proto, '__ihuiFpPatched', { value: true, configurable: true });
       const orig = proto.getParameter;
-      proto.getParameter = function (param) {
+      proto.getParameter = __ihuiMarkNative(function (param) {
         if (VENDOR !== null && (param === 0x9245 || param === 0x1F00)) return VENDOR;
         if (RENDERER !== null && (param === 0x9246 || param === 0x1F01)) return RENDERER;
         if (RENDERER !== null) {
@@ -2247,10 +2301,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           }
         }
         return orig.call(this, param);
-      };
+      }, 'getParameter');
       if (proto.getContextAttributes) {
         const origAttrs = proto.getContextAttributes;
-        proto.getContextAttributes = function () {
+        proto.getContextAttributes = __ihuiMarkNative(function () {
           const attrs = origAttrs.call(this);
           if (!attrs) return attrs;
           const out = Object.assign({}, attrs);
@@ -2264,7 +2318,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           out.preserveDrawingBuffer = false;
           out.stencil = false;
           return out;
-        };
+        }, 'getContextAttributes');
         try { proto.getContextAttributes.toString = Function.prototype.toString.bind(origAttrs); } catch (e) {}
       }
     } catch (e) {}
@@ -2692,6 +2746,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           return list;
         } catch (e) { return nativeMM(q); }
       };
+      __ihuiMarkNative(patchedMM, 'matchMedia');
       try { window.matchMedia = patchedMM; } catch (e) {}
       try { if (window.Window && Window.prototype) Object.defineProperty(Window.prototype, 'matchMedia', { value: patchedMM, writable: true, configurable: true }); } catch (e) {}
     }
@@ -2777,26 +2832,26 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   };
   const nativeToDataURL = proto.toDataURL;
   try {
-    proto.toDataURL = function () {
+    proto.toDataURL = __ihuiMarkNative(function () {
       const clone = clonePerturbed(this);
       if (!clone) return nativeToDataURL.apply(this, arguments);
       return nativeToDataURL.apply(clone, arguments);
-    };
+    }, 'toDataURL');
   } catch (e) {}
   const nativeToBlob = proto.toBlob;
   try {
-    proto.toBlob = function () {
+    proto.toBlob = __ihuiMarkNative(function () {
       const args = Array.prototype.slice.call(arguments);
       const clone = clonePerturbed(this);
       if (!clone) return nativeToBlob.apply(this, args);
       return nativeToBlob.apply(clone, args);
-    };
+    }, 'toBlob');
   } catch (e) {}
   const offCanvasProto = window.OffscreenCanvas && OffscreenCanvas.prototype;
   const nativeConvertToBlob = offCanvasProto && offCanvasProto.convertToBlob;
   if (offCanvasProto && typeof nativeConvertToBlob === 'function') {
     try {
-      offCanvasProto.convertToBlob = function () {
+      offCanvasProto.convertToBlob = __ihuiMarkNative(function () {
         try {
           const w = this.width, h = this.height;
           if (w && h) {
@@ -2811,7 +2866,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           }
         } catch (e) {}
         return nativeConvertToBlob.apply(this, arguments);
-      };
+      }, 'convertToBlob');
     } catch (e) {}
   }
 })();
@@ -2851,12 +2906,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if (!proto || typeof proto.measureText !== 'function' || proto.__ihuiMeasureTextPatched) return;
     try { Object.defineProperty(proto, '__ihuiMeasureTextPatched', { value: true, configurable: true }); } catch (e) {}
     const orig = proto.measureText;
-    proto.measureText = function (text) {
+    proto.measureText = __ihuiMarkNative(function (text) {
       const metrics = orig.apply(this, arguments);
       let font = '';
       try { font = this.font; } catch (e) {}
       return wrapMetrics(metrics, font, text);
-    };
+    }, 'measureText');
   };
   try { patchProto(window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype); } catch (e) {}
   try { patchProto(window.OffscreenCanvasRenderingContext2D && OffscreenCanvasRenderingContext2D.prototype); } catch (e) {}
@@ -3230,11 +3285,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if (!proto || typeof proto.readPixels !== 'function' || proto.__ihuiReadPixelsPatched) return;
     try { Object.defineProperty(proto, '__ihuiReadPixelsPatched', { value: true, configurable: true }); } catch (e) {}
     const orig = proto.readPixels;
-    proto.readPixels = function () {
+    proto.readPixels = __ihuiMarkNative(function () {
       const res = orig.apply(this, arguments);
       try { perturb(arguments[6]); } catch (e) {}
       return res;
-    };
+    }, 'readPixels');
   };
   try { patch(window.WebGLRenderingContext && WebGLRenderingContext.prototype); } catch (e) {}
   try { patch(window.WebGL2RenderingContext && WebGL2RenderingContext.prototype); } catch (e) {}
@@ -3244,11 +3299,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       if (!proto || typeof proto.getContext !== 'function' || proto.__ihuiWebglExportMarked) return;
       try { Object.defineProperty(proto, '__ihuiWebglExportMarked', { value: true, configurable: true }); } catch (e) {}
       const orig = proto.getContext;
-      proto.getContext = function (type) {
+      proto.getContext = __ihuiMarkNative(function (type) {
         const ctx = orig.apply(this, arguments);
         try { if (typeof type === 'string' && /^webgl/i.test(type) && ctx) glCanvases.add(this); } catch (e) {}
         return ctx;
-      };
+      }, 'getContext');
     };
     markGetContext(window.HTMLCanvasElement && HTMLCanvasElement.prototype);
     markGetContext(window.OffscreenCanvas && OffscreenCanvas.prototype);
@@ -3273,27 +3328,27 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         } catch (e) { return null; }
       };
       if (typeof nativeToDataURL === 'function') {
-        ep.toDataURL = function () {
+        ep.toDataURL = __ihuiMarkNative(function () {
           if (!glCanvases.has(this)) return nativeToDataURL.apply(this, arguments);
           const clone = clonePerturbed(this);
           if (!clone) return nativeToDataURL.apply(this, arguments);
           return nativeToDataURL.apply(clone, arguments);
-        };
+        }, 'toDataURL');
       }
       if (typeof nativeToBlob === 'function') {
-        ep.toBlob = function () {
+        ep.toBlob = __ihuiMarkNative(function () {
           if (!glCanvases.has(this)) return nativeToBlob.apply(this, arguments);
           const clone = clonePerturbed(this);
           if (!clone) return nativeToBlob.apply(this, arguments);
           return nativeToBlob.apply(clone, arguments);
-        };
+        }, 'toBlob');
       }
     }
     const ocp = window.OffscreenCanvas && OffscreenCanvas.prototype;
     if (ocp && typeof ocp.convertToBlob === 'function' && !ocp.__ihuiWebglExportNoisePatched) {
       try { Object.defineProperty(ocp, '__ihuiWebglExportNoisePatched', { value: true, configurable: true }); } catch (e) {}
       const nativeConvert = ocp.convertToBlob;
-      ocp.convertToBlob = function () {
+      ocp.convertToBlob = __ihuiMarkNative(function () {
         if (!glCanvases.has(this)) return nativeConvert.apply(this, arguments);
         try {
           const w = this.width, h = this.height;
@@ -3310,7 +3365,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           }
         } catch (e) {}
         return nativeConvert.apply(this, arguments);
-      };
+      }, 'convertToBlob');
     }
   } catch (e) {}
 })();
@@ -3531,7 +3586,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           if (base && base.prototype) {
             try { TouchEventCtor.prototype = Object.create(base.prototype, { constructor: { value: TouchEventCtor, configurable: true, writable: true } }); } catch (e) {}
           }
-          try { window.TouchEvent = TouchEventCtor; } catch (e) {}
+          try { __ihuiMarkNative(TouchEventCtor, 'TouchEvent'); } catch (e) {}
+      try { window.TouchEvent = TouchEventCtor; } catch (e) {}
         }
       }
     } catch (e) {}
@@ -3870,6 +3926,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           }
           return origQuery.apply(this, arguments);
         };
+        __ihuiMarkNative(query, 'query');
         if (PermissionsCtor && PermissionsCtor.prototype && typeof PermissionsCtor.prototype.query === 'function') {
           PermissionsCtor.prototype.query = query;
         } else {
@@ -3974,14 +4031,14 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         Object.defineProperty(proto, '__ihuiSensorBlocked', { value: true, configurable: true });
         const origAdd = proto.addEventListener;
         const origRemove = proto.removeEventListener;
-        proto.addEventListener = function (type) {
+        proto.addEventListener = __ihuiMarkNative(function (type) {
           if (eventTypes.indexOf(String(type).toLowerCase()) >= 0) return;
           return origAdd.apply(this, arguments);
-        };
-        proto.removeEventListener = function (type) {
+        }, 'addEventListener');
+        proto.removeEventListener = __ihuiMarkNative(function (type) {
           if (eventTypes.indexOf(String(type).toLowerCase()) >= 0) return;
           return origRemove.apply(this, arguments);
-        };
+        }, 'removeEventListener');
       }
     } catch (e) {}
   }
@@ -4115,7 +4172,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if (proto && proto.check && !proto.__ihuiFontCheckPatched) {
       Object.defineProperty(proto, '__ihuiFontCheckPatched', { value: true, configurable: true });
       const origCheck = proto.check;
-      proto.check = function (font, text) {
+      proto.check = __ihuiMarkNative(function (font, text) {
         const raw = String(font || '');
         const families = [];
         raw.replace(/["']([^"']+)["']/g, function (_, name) { families.push(name.toLowerCase()); return ''; });
@@ -4129,7 +4186,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           return false;
         }
         return origCheck.apply(this, arguments);
-      };
+      }, 'check');
     }
   } catch (e) {}
   const FALLBACK = __FALLBACK__;
@@ -4407,7 +4464,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           },
         });
       };
-      P.query = function (desc) {
+      P.query = __ihuiMarkNative(function (desc) {
         return origQuery.apply(this, arguments).then(function (ps) {
           try {
             if (desc && typeof desc.name === 'string' && Object.prototype.hasOwnProperty.call(OVER, desc.name)) {
@@ -4416,7 +4473,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           } catch (e) {}
           return ps;
         });
-      };
+      }, 'query');
     }
   } catch (e) {}
 })();
@@ -4744,6 +4801,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             None => String::new(),
         };
         let worker_prelude = r#"(function __ihuiWorkerPrelude() {
+  __NATIVE_MASK_SETUP__
+  try {
   const SEED = __SEED__;
   const CANVAS = __CANVAS__, TEXT = __TEXT__, WEBGL = __WEBGL__;
   const __IHUI_BASE__ = (typeof __IHUI_ORIG_BASE_URL__ === 'string' && __IHUI_ORIG_BASE_URL__) ? __IHUI_ORIG_BASE_URL__ : '';
@@ -4932,31 +4991,31 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   try {
     const nativeFetch = self.fetch;
     if (typeof nativeFetch === 'function') {
-      self.fetch = function (input, init) {
+      self.fetch = __ihuiMarkNative(function (input, init) {
         try { input = __ihuiResolve(input); } catch (e) {}
         return nativeFetch.call(this, input, init);
-      };
+      }, 'fetch');
     }
   } catch (e) {}
   try {
     if (self.XMLHttpRequest && XMLHttpRequest.prototype && XMLHttpRequest.prototype.open) {
       const nativeOpen = XMLHttpRequest.prototype.open;
-      XMLHttpRequest.prototype.open = function () {
+      XMLHttpRequest.prototype.open = __ihuiMarkNative(function () {
         const args = Array.prototype.slice.call(arguments);
         try { if (args.length > 1) args[1] = __ihuiResolve(args[1]); } catch (e) {}
         return nativeOpen.apply(this, args);
-      };
+      }, 'open');
     }
   } catch (e) {}
   try {
     const nativeImportScripts = self.importScripts;
     if (typeof nativeImportScripts === 'function') {
-      self.importScripts = function () {
+      self.importScripts = __ihuiMarkNative(function () {
         const args = Array.prototype.slice.call(arguments).map(function (u) {
           try { return __ihuiResolve(String(u)); } catch (e) { return u; }
         });
         return nativeImportScripts.apply(self, args);
-      };
+      }, 'importScripts');
     }
   } catch (e) {}
   if (CANVAS) {
@@ -4989,7 +5048,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if (offProto && typeof nativeConvert === 'function' && !offProto.__ihuiWorkerConvertPatched) {
       try { Object.defineProperty(offProto, '__ihuiWorkerConvertPatched', { value: true, configurable: true }); } catch (e) {}
       try {
-        offProto.convertToBlob = function () {
+        offProto.convertToBlob = __ihuiMarkNative(function () {
           try {
             const w = this.width, h = this.height;
             if (w && h) {
@@ -5004,7 +5063,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             }
           } catch (e) {}
           return nativeConvert.apply(this, arguments);
-        };
+        }, 'convertToBlob');
       } catch (e) {}
     }
   }
@@ -5036,12 +5095,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         });
       };
       const orig = tproto.measureText;
-      tproto.measureText = function (text) {
+      tproto.measureText = __ihuiMarkNative(function (text) {
         const metrics = orig.apply(this, arguments);
         let font = '';
         try { font = this.font; } catch (e) {}
         return wrapMetrics(metrics, font, text);
-      };
+      }, 'measureText');
     }
   }
   if (WEBGL) {
@@ -5058,11 +5117,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       if (!proto || typeof proto.readPixels !== 'function' || proto.__ihuiWorkerReadPixelsPatched) return;
       try { Object.defineProperty(proto, '__ihuiWorkerReadPixelsPatched', { value: true, configurable: true }); } catch (e) {}
       const orig = proto.readPixels;
-      proto.readPixels = function () {
+      proto.readPixels = __ihuiMarkNative(function () {
         const res = orig.apply(this, arguments);
         try { perturbPixels(arguments[6]); } catch (e) {}
         return res;
-      };
+      }, 'readPixels');
     };
     try { if (typeof WebGLRenderingContext !== 'undefined') patchGL(WebGLRenderingContext.prototype); } catch (e) {}
     try { if (typeof WebGL2RenderingContext !== 'undefined') patchGL(WebGL2RenderingContext.prototype); } catch (e) {}
@@ -5072,18 +5131,18 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         if (!proto || typeof proto.getContext !== 'function' || proto.__ihuiWorkerWebglExportMarked) return;
         try { Object.defineProperty(proto, '__ihuiWorkerWebglExportMarked', { value: true, configurable: true }); } catch (e) {}
         const orig = proto.getContext;
-        proto.getContext = function (type) {
+        proto.getContext = __ihuiMarkNative(function (type) {
           const ctx = orig.apply(this, arguments);
           try { if (typeof type === 'string' && /^webgl/i.test(type) && ctx) wGlCanvases.add(this); } catch (e) {}
           return ctx;
-        };
+        }, 'getContext');
       };
       const ocp = typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype;
       wMark(ocp);
       if (ocp && typeof ocp.convertToBlob === 'function' && !ocp.__ihuiWorkerWebglExportPatched) {
         try { Object.defineProperty(ocp, '__ihuiWorkerWebglExportPatched', { value: true, configurable: true }); } catch (e) {}
         const nativeConvert = ocp.convertToBlob;
-        ocp.convertToBlob = function () {
+        ocp.convertToBlob = __ihuiMarkNative(function () {
           if (!wGlCanvases.has(this)) return nativeConvert.apply(this, arguments);
           try {
             const w = this.width, h = this.height;
@@ -5100,7 +5159,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             }
           } catch (e) {}
           return nativeConvert.apply(this, arguments);
-        };
+        }, 'convertToBlob');
       }
     } catch (e) {}
   }
@@ -5138,7 +5197,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       if (!proto || !proto.getParameter || proto.__ihuiWorkerGlVendorPatched) return;
       try { Object.defineProperty(proto, '__ihuiWorkerGlVendorPatched', { value: true, configurable: true }); } catch (e) {}
       const orig = proto.getParameter;
-      proto.getParameter = function (param) {
+      proto.getParameter = __ihuiMarkNative(function (param) {
         if (WGL_VENDOR !== null && (param === 0x9245 || param === 0x1F00)) return WGL_VENDOR;
         if (WGL_RENDERER !== null && (param === 0x9246 || param === 0x1F01)) return WGL_RENDERER;
         if (WGL_RENDERER !== null) {
@@ -5159,37 +5218,37 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           }
         }
         return orig.call(this, param);
-      };
+      }, 'getParameter');
       if (proto.getExtension) {
         const origGet = proto.getExtension;
-        proto.getExtension = function (name) {
+        proto.getExtension = __ihuiMarkNative(function (name) {
           if (typeof name === 'string' && !ALLOWED_SET[name]) return null;
           return origGet.call(this, name);
-        };
+        }, 'getExtension');
       }
       if (proto.getSupportedExtensions) {
         const origList = proto.getSupportedExtensions;
-        proto.getSupportedExtensions = function () {
+        proto.getSupportedExtensions = __ihuiMarkNative(function () {
           const list = origList.call(this);
           if (!Array.isArray(list)) return list;
           return list.filter(function (name) { return !!ALLOWED_SET[name]; });
-        };
+        }, 'getSupportedExtensions');
       }
       if (proto.getShaderPrecisionFormat) {
         const origPrec = proto.getShaderPrecisionFormat;
-        proto.getShaderPrecisionFormat = function (shaderType, precisionType) {
+        proto.getShaderPrecisionFormat = __ihuiMarkNative(function (shaderType, precisionType) {
           const p = PRECISION[precisionType];
           if ((shaderType === 0x8B31 || shaderType === 0x8B30) && p) return { rangeMin: p[0], rangeMax: p[1], precision: p[2] };
           return origPrec.call(this, shaderType, precisionType);
-        };
+        }, 'getShaderPrecisionFormat');
       }
       if (proto.getContextAttributes) {
         const origAttrs = proto.getContextAttributes;
-        proto.getContextAttributes = function () {
+        proto.getContextAttributes = __ihuiMarkNative(function () {
           const attrs = origAttrs.call(this);
           if (!attrs) return attrs;
           return Object.assign({}, attrs, { alpha: true, antialias: true, depth: true, desynchronized: false, failIfMajorPerformanceCaveat: false, powerPreference: 'default', premultipliedAlpha: true, preserveDrawingBuffer: false, stencil: false });
-        };
+        }, 'getContextAttributes');
       }
     };
     try { if (typeof WebGLRenderingContext !== 'undefined') patchWgl(WebGLRenderingContext.prototype); } catch (e) {}
@@ -5250,7 +5309,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       try { Object.defineProperty(self, '__ihuiNestedWorkerPatched', { value: true, configurable: true }); } catch (e) {}
     }
   } catch (e) {}
+  } finally {
+    try { Object.defineProperty = __ihuiOrigDefineProperty; } catch (e) {}
+  }
 })();"#
+            .replace("__NATIVE_MASK_SETUP__", NATIVE_MASK_SETUP_JS)
             .replace("__SEED__", &seed.to_string())
             .replace("__CANVAS__", if canvas_noise { "true" } else { "false" })
             .replace("__TEXT__", if text_metrics_noise { "true" } else { "false" })
@@ -5329,7 +5392,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__PRELUDE__", &prelude_json);
         js.push_str(&worker_wrap);
     }
-    js.push_str("})();");
+    js.push_str("} finally {\n  try { Object.defineProperty = __ihuiOrigDefineProperty; } catch (e) {}\n}\n})();");
     Some(js)
 }
 
@@ -17165,6 +17228,31 @@ mod tests {
         assert!(!tz_js.contains("__WORKER_LOCALE_PATCH__"));
         assert!(!tz_js.contains("__LOC_GLOBAL__"));
         assert!(!tz_js.contains("__LOCALE__"));
+    }
+
+    #[test]
+    fn container_fingerprint_native_mask_wraps_main_and_worker() {
+        let mut spec = default_container();
+        spec.locale = Some("ja-JP".to_string());
+        spec.timezone = Some("Asia/Tokyo".to_string());
+        spec.canvas_noise = Some(true);
+        spec.audio_sample_rate = Some(44100);
+        spec.webgl_vendor = Some("Google Inc.".to_string());
+        spec.webgl_renderer = Some("ANGLE (NVIDIA)".to_string());
+        spec.speech_voices = Some("windows".to_string());
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("const __ihuiNativeNames = new WeakMap()"));
+        assert!(js.contains("const __ihuiMaskedToString = function ()"));
+        assert!(js.contains("if (typeof nm === 'string') return 'function ' + nm + '() { [native code] }';"));
+        assert!(js.contains("Object.defineProperty = __ihuiOrigDefineProperty"));
+        assert!(js.contains("__ihuiOrigDefineProperty(fn, 'name', { value: name, configurable: true })"));
+        assert!(js.contains("const __ihuiOrigToString"));
+        assert!(js.contains("proto.toDataURL = __ihuiMarkNative(function ()"));
+        assert!(js.contains("proto.measureText = __ihuiMarkNative(function (text)"));
+        assert!(js.contains("proto.getParameter = __ihuiMarkNative(function (param)"));
+        assert!(js.contains("self.fetch = __ihuiMarkNative(function (input, init)"));
+        assert!(js.contains("ocp.convertToBlob = __ihuiMarkNative(function ()"));
+        assert!(!js.contains("__NATIVE_MASK_SETUP__"));
     }
 
     #[test]
