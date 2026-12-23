@@ -941,7 +941,7 @@ async function patchPptxDeck(
   let added = 0
   let contentEdits = 0
   let notesMasterPath: string | null = null
-  let createdNotesMasterPath: string | null = null
+  const createdNotesMasterPaths: string[] = []
   const newNotesWrites: { path: string; xml: string }[] = []
   const newContentOverrides = new Map<string, string>()
 
@@ -962,7 +962,7 @@ async function patchPptxDeck(
       zip.file('ppt/notesMasters/_rels/notesMaster1.xml.rels', buildNotesMasterRelsXml(themePath))
     }
     notesMasterPath = path
-    createdNotesMasterPath = path
+    createdNotesMasterPaths.push(path)
     newContentOverrides.set(path, NOTES_MASTER_CONTENT_TYPE)
     return path
   }
@@ -1154,7 +1154,7 @@ async function patchPptxDeck(
     relsDoc.documentElement.appendChild(rel)
   }
   let notesMasterRelId: string | null = null
-  const createdPath: string | null = createdNotesMasterPath
+  const createdPath = createdNotesMasterPaths[0]
   if (createdPath) {
     notesMasterRelId = allocateRid()
     const rel = relsDoc.createElementNS(REL_NS, 'Relationship')
