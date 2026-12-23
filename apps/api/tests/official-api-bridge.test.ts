@@ -8,6 +8,13 @@ const h = vi.hoisted(() => ({
   findOfficialTarget: vi.fn(async () => null),
   evaluate: vi.fn(),
   close: vi.fn(),
+  invokeMedicalServerApi: vi.fn(async () => null),
+  hasMedicalServerSession: vi.fn(async () => false),
+}))
+
+vi.mock('../src/services/official-channel/medical-server-api.js', () => ({
+  invokeMedicalServerApi: h.invokeMedicalServerApi,
+  hasMedicalServerSession: h.hasMedicalServerSession,
 }))
 
 vi.mock('../src/services/official-channel/cdp-client.js', () => ({
@@ -32,6 +39,10 @@ describe('官方网厅数据接口调用桥', () => {
     h.findOfficialTarget.mockResolvedValue(null)
     h.evaluate.mockReset()
     h.close.mockReset()
+    h.invokeMedicalServerApi.mockReset()
+    h.invokeMedicalServerApi.mockResolvedValue(null)
+    h.hasMedicalServerSession.mockReset()
+    h.hasMedicalServerSession.mockResolvedValue(false)
   })
 
   it('只允许官方站内相对路径，拒绝完整网址与特殊字符', () => {
@@ -157,6 +168,64 @@ describe('官方网厅数据接口调用桥', () => {
     })
     expect(result.ok).toBe(true)
     expect(result.data).toEqual([{ id: 'row-1' }])
+  })
+
+  it('没有打开医保页面时改由服务端号池直调并解包业务数据', async () => {
+    h.invokeMedicalServerApi.mockResolvedValue({
+      ok: true,
+      transport: 'server-fetch',
+      status: 200,
+      code: '0',
+      message: '成功',
+      body: {
+        code: 0,
+        type: 'success',
+        message: '成功',
+        data: { code: 0, type: 'success', message: '成功', data: { psnNo: 'TEST_PSN_001' } },
+      },
+      durationMs: 18,
+    })
+    const result = await invokeOfficialApiRaw({
+      channel: 'medical',
+      path: '/hsa-pss-pw/web/pw/getPsnBasInfoByToken',
+      payload: { data: {} },
+    })
+    expect(result.ok).toBe(true)
+    expect(result.transport).toBe('server-fetch')
+    expect(result.data).toEqual({ psnNo: 'TEST_PSN_001' })
+    expect(h.invokeMedicalServerApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: '/hsa-pss-pw/web/pw/getPsnBasInfoByToken',
+        payload: { data: {} },
+      }),
+    )
+  })
+
+  it('服务端医保直调返回失败时保留官方错误原因', async () => {
+    h.invokeMedicalServerApi.mockResolvedValue({
+      ok: false,
+      transport: 'server-fetch',
+      status: 200,
+      code: '-1',
+      message: '登录已过期，请重新登录',
+      body: { code: -1, message: '登录已过期，请重新登录' },
+      durationMs: 15,
+    })
+    const result = await invokeOfficialApiRaw({
+      channel: 'medical',
+      path: '/hsa-pss-pw/web/pw/queryInsPsnList',
+      payload: { psnNo: 'TEST_PSN_001' },
+    })
+    expect(result.ok).toBe(false)
+    expect(result.transport).toBe('server-fetch')
+    expect(result.message).toBe('登录已过期，请重新登录')
+    expect(result.code).toBe('-1')
+  })
+
+  it('医保号池会话可用时即使没打开页面也标记医保通道就绪', async () => {
+    h.hasMedicalServerSession.mockResolvedValue(true)
+    const status = await officialApiBridgeStatus()
+    expect(status.medical).toBe(true)
   })
 
   it('探测各渠道页面就绪状态', async () => {
