@@ -38,6 +38,9 @@ export interface SpreadsheetSheetModel {
   readonly merges: readonly string[]
   readonly colWidths: Readonly<Record<number, number>>
   readonly rowHeights: Readonly<Record<number, number>>
+  /** 冻结行数（从首行起算）与冻结列数（从首列起算），仅 xlsx 持久化。 */
+  readonly frozenRows?: number
+  readonly frozenCols?: number
   readonly truncated: boolean
 }
 
@@ -437,6 +440,39 @@ async function readXlsxStylesBySheet(
   }
 }
 
+async function readXlsxFrozenBySheet(
+  bytes: Uint8Array,
+): Promise<Map<string, { rows: number; cols: number }> | null> {
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    const zip = await JSZipImpl.loadAsync(bytes)
+    const workbookEntry = zip.file('xl/workbook.xml')
+    const relsEntry = zip.file('xl/_rels/workbook.xml.rels')
+    if (!workbookEntry || !relsEntry) return null
+    const [workbookXml, relsXml] = await Promise.all([
+      workbookEntry.async('string'),
+      relsEntry.async('string'),
+    ])
+    const paths = parseWorkbookSheetPaths(workbookXml, relsXml)
+    const result = new Map<string, { rows: number; cols: number }>()
+    for (const [sheetName, path] of paths) {
+      const entry = zip.file(path)
+      if (!entry) continue
+      const sheetXml = await entry.async('string')
+      const paneMatch = /<pane\b[^>]*?\/?>/.exec(sheetXml)
+      if (!paneMatch) continue
+      const state = xmlAttr(paneMatch[0], 'state')
+      if (state !== 'frozen' && state !== 'frozenSplit') continue
+      const rows = Math.max(0, Math.floor(Number(xmlAttr(paneMatch[0], 'ySplit') ?? '0') || 0))
+      const cols = Math.max(0, Math.floor(Number(xmlAttr(paneMatch[0], 'xSplit') ?? '0') || 0))
+      if (rows > 0 || cols > 0) result.set(sheetName, { rows, cols })
+    }
+    return result
+  } catch {
+    return null
+  }
+}
+
 function cellRawText(
   cell: { f?: string; v?: unknown; w?: string; t?: string } | undefined,
   display: string,
@@ -567,11 +603,20 @@ export async function readSpreadsheetModel(
   const book = await readSpreadsheetWorkbook(bytes, ext)
   let sheets = buildSpreadsheetSheets(book, mod)
   if (ext === 'xlsx') {
-    const stylesBySheet = await readXlsxStylesBySheet(bytes)
-    if (stylesBySheet) {
+    const [stylesBySheet, frozenBySheet] = await Promise.all([
+      readXlsxStylesBySheet(bytes),
+      readXlsxFrozenBySheet(bytes),
+    ])
+    if (stylesBySheet || frozenBySheet) {
       sheets = sheets.map((sheet) => {
-        const styles = stylesBySheet.get(sheet.name)
-        return styles ? { ...sheet, styles } : sheet
+        const styles = stylesBySheet?.get(sheet.name)
+        const frozen = frozenBySheet?.get(sheet.name)
+        if (!styles && !frozen) return sheet
+        return {
+          ...sheet,
+          ...(styles ? { styles } : {}),
+          ...(frozen ? { frozenRows: frozen.rows, frozenCols: frozen.cols } : {}),
+        }
       })
     }
   }
@@ -1015,6 +1060,84 @@ function normalizeGridRow(row: readonly string[] | undefined, colCount: number):
   return Array.from({ length: colCount }, (_, index) => row?.[index] ?? '')
 }
 
+function shiftFormulaReferences(
+  formula: string,
+  rowShift?: GridShift | null,
+  colShift?: GridShift | null,
+): string {
+  if (!formula.trim().startsWith('=')) return formula
+  let result = ''
+  let index = 0
+  while (index < formula.length) {
+    const char = formula[index]!
+    if (char === '"') {
+      let cursor = index + 1
+      while (cursor < formula.length) {
+        if (formula[cursor] === '"') {
+          if (formula[cursor + 1] === '"') {
+            cursor += 2
+            continue
+          }
+          cursor += 1
+          break
+        }
+        cursor += 1
+      }
+      result += formula.slice(index, cursor)
+      index = cursor
+      continue
+    }
+    const previous = formula[index - 1] ?? ''
+    if (/[A-Za-z$]/.test(char) && !/[A-Za-z0-9_$]/.test(previous)) {
+      const match = /^(\$?)([A-Za-z]{1,3})(\$?)([1-9]\d*)/.exec(formula.slice(index))
+      const nextChar = match ? (formula[index + match[0].length] ?? '') : ''
+      if (match && nextChar !== '(' && !/[A-Za-z0-9_]/.test(nextChar)) {
+        let row = Number(match[4])
+        let col = 0
+        for (const letter of match[2]!.toUpperCase()) col = col * 26 + (letter.charCodeAt(0) - 64)
+        col -= 1
+        let deleted = false
+        if (rowShift && !match[3]) {
+          if (rowShift.mode === 'insert') {
+            if (row >= rowShift.index) row += 1
+          } else if (row === rowShift.index) {
+            deleted = true
+          } else if (row > rowShift.index) {
+            row -= 1
+          }
+        }
+        if (!deleted && colShift && !match[1]) {
+          if (colShift.mode === 'insert') {
+            if (col >= colShift.index) col += 1
+          } else if (col === colShift.index) {
+            deleted = true
+          } else if (col > colShift.index) {
+            col -= 1
+          }
+        }
+        result += deleted ? '#REF!' : `${match[1]}${xlsxColumnRef(col)}${match[3]}${row}`
+        index += match[0].length
+        continue
+      }
+    }
+    result += char
+    index += 1
+  }
+  return result
+}
+
+function shiftFormulaRaws(
+  raws: readonly (readonly string[])[],
+  rowShift?: GridShift | null,
+  colShift?: GridShift | null,
+): string[][] {
+  return raws.map((row) =>
+    row.map((raw) =>
+      raw.trim().startsWith('=') ? shiftFormulaReferences(raw, rowShift, colShift) : raw,
+    ),
+  )
+}
+
 /** 在选中行上方插入一行：数据、样式、合并、行高整体下移，避免丢失原有格式。 */
 export function insertSpreadsheetRow(
   sheet: SpreadsheetSheetModel,
@@ -1025,10 +1148,11 @@ export function insertSpreadsheetRow(
   if (sheet.rows.length >= SPREADSHEET_MAX_EDIT_ROWS) return null
   const blank = (): string[] => new Array<string>(colCount).fill('')
   const rowShift: GridShift = { axis: 'row', mode: 'insert', index: sheet.startRow + rowIndex + 1 }
+  const shiftedRaws = [...sheet.raws.slice(0, rowIndex), blank(), ...sheet.raws.slice(rowIndex)]
   return {
     ...sheet,
     rows: [...sheet.rows.slice(0, rowIndex), blank(), ...sheet.rows.slice(rowIndex)],
-    raws: [...sheet.raws.slice(0, rowIndex), blank(), ...sheet.raws.slice(rowIndex)],
+    raws: shiftFormulaRaws(shiftedRaws, rowShift),
     styles: shiftGridStyles(sheet.styles, rowShift),
     merges: shiftGridMerges(sheet.merges, rowShift),
     rowHeights: shiftGridSizes(sheet.rowHeights, rowShift),
@@ -1044,10 +1168,11 @@ export function deleteSpreadsheetRow(
   const colCount = Math.max(1, sheet.rows[0]?.length ?? 0)
   const rowShift: GridShift = { axis: 'row', mode: 'delete', index: sheet.startRow + rowIndex + 1 }
   const blank = (): string[] => new Array<string>(colCount).fill('')
+  const shiftedRaws = [...sheet.raws.slice(0, rowIndex), ...sheet.raws.slice(rowIndex + 1), blank()]
   return {
     ...sheet,
     rows: [...sheet.rows.slice(0, rowIndex), ...sheet.rows.slice(rowIndex + 1), blank()],
-    raws: [...sheet.raws.slice(0, rowIndex), ...sheet.raws.slice(rowIndex + 1), blank()],
+    raws: shiftFormulaRaws(shiftedRaws, rowShift),
     styles: shiftGridStyles(sheet.styles, rowShift),
     merges: shiftGridMerges(sheet.merges, rowShift),
     rowHeights: shiftGridSizes(sheet.rowHeights, rowShift),
@@ -1072,7 +1197,7 @@ export function insertSpreadsheetColumn(
   return {
     ...sheet,
     rows: reshape(sheet.rows),
-    raws: reshape(sheet.raws),
+    raws: shiftFormulaRaws(reshape(sheet.raws), null, colShift),
     styles: shiftGridStyles(sheet.styles, null, colShift),
     merges: shiftGridMerges(sheet.merges, null, colShift),
     colWidths: shiftGridSizes(sheet.colWidths, colShift),
@@ -1097,7 +1222,7 @@ export function deleteSpreadsheetColumn(
   return {
     ...sheet,
     rows: reshape(sheet.rows),
-    raws: reshape(sheet.raws),
+    raws: shiftFormulaRaws(reshape(sheet.raws), null, colShift),
     styles: shiftGridStyles(sheet.styles, null, colShift),
     merges: shiftGridMerges(sheet.merges, null, colShift),
     colWidths: shiftGridSizes(sheet.colWidths, colShift),

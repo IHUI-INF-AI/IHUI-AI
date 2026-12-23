@@ -5569,7 +5569,14 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
     let base = crate::embedded_browser::browser_args_with_extensions();
     let proxy = container.and_then(|c| c.proxy.as_ref());
     let disable_gpu = container.and_then(|c| c.disable_gpu).unwrap_or(false);
-    if proxy.is_none() && !disable_gpu {
+    // 语言标签放到 WebView2 浏览器进程启动参数上，而不是只靠 CDP / 请求拦截：
+    // 跨进程 OOPIF 里的 nested Worker 请求不经过顶层 CDP locale，请求拦截也不一定覆盖，
+    // 只有浏览器进程级 --lang / --accept-lang 能让所有子进程的默认 Accept-Language 一致。
+    let locale = container
+        .and_then(|c| c.locale.as_deref())
+        .map(|v| v.trim().replace('_', "-"))
+        .filter(|v| !v.is_empty());
+    if proxy.is_none() && !disable_gpu && locale.is_none() {
         return base;
     }
     let cleaned = base
@@ -5578,6 +5585,8 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
             !token.starts_with("--proxy-server=")
                 && !token.starts_with("--proxy-bypass-list=")
                 && !token.starts_with("--force-webrtc-ip-handling-policy=")
+                && !token.starts_with("--lang=")
+                && !token.starts_with("--accept-lang=")
                 && !matches!(
                     *token,
                     "--disable-gpu"
@@ -5596,6 +5605,14 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
     }
     if disable_gpu {
         args.push_str(" --disable-gpu --disable-gpu-compositing --disable-accelerated-2d-canvas");
+    }
+    if let Some(locale) = locale {
+        let langs = accept_language_for_locale(&locale);
+        if !langs.is_empty() {
+            // --lang 决定界面/浏览器默认语言，--accept-lang 决定网络层初始 Accept-Language；
+            // 两者同源同一 locale，页面内 navigator.language 仍由既有注入保持同一值。
+            args.push_str(&format!(" --lang={locale} --accept-lang={langs}"));
+        }
     }
     args
 }
@@ -17544,6 +17561,41 @@ mod tests {
         let gpu_only = container_browser_args(Some(&spec));
         assert!(gpu_only.split_whitespace().any(|t| t == "--disable-gpu"));
         assert!(!gpu_only.contains("--proxy-server="));
+    }
+
+    #[test]
+    fn container_locale_sets_browser_process_language_args() {
+        let mut spec = default_container();
+        assert_eq!(
+            container_browser_args(Some(&spec)),
+            crate::embedded_browser::browser_args_with_extensions()
+        );
+        spec.locale = Some("de_DE".to_string());
+        let args = container_browser_args(Some(&spec));
+        let tokens: Vec<&str> = args.split_whitespace().collect();
+        assert!(tokens.contains(&"--lang=de-DE"));
+        assert!(tokens.contains(&"--accept-lang=de-DE,de"));
+        assert_eq!(args.matches("--lang=").count(), 1);
+        assert_eq!(args.matches("--accept-lang=").count(), 1);
+        spec.locale = Some("ja-JP".to_string());
+        spec.proxy = Some(DockProxyConfig {
+            protocol: "http".to_string(),
+            host: "127.0.0.1".to_string(),
+            port: 18080,
+            username: None,
+            password: None,
+        });
+        spec.disable_gpu = Some(true);
+        let combo = container_browser_args(Some(&spec));
+        let combo_tokens: Vec<&str> = combo.split_whitespace().collect();
+        assert!(combo_tokens.contains(&"--lang=ja-JP"));
+        assert!(combo_tokens.contains(&"--accept-lang=ja-JP,ja"));
+        assert!(combo_tokens.contains(&"--proxy-server=http://127.0.0.1:18080"));
+        assert!(combo_tokens.contains(&"--disable-gpu"));
+        spec.locale = None;
+        let no_locale = container_browser_args(Some(&spec));
+        assert!(!no_locale.contains("--lang="));
+        assert!(!no_locale.contains("--accept-lang="));
     }
 
     #[test]

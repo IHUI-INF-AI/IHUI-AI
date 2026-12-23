@@ -62,9 +62,6 @@ test('F2 §5d 秘密不入 stdout:六家 env 凭据出口的 detail 都不得含
 
 test('F3 未核实端点结构上零调用;已核实的上传/提审段必须在册', () => {
   const unverified = [
-    ['honor.uploadPath', HO.ENDPOINTS.uploadPath],
-    ['honor.bindFile', HO.ENDPOINTS.bindFile],
-    ['honor.submitAudit', HO.ENDPOINTS.submitAudit],
     ['honor.createApp', HO.ENDPOINTS.createApp],
     ['yyb.auditStatus', YY.ENDPOINTS.auditStatus],
     ['apkpure.api', AP.CHANNELS.api],
@@ -79,11 +76,15 @@ test('F3 未核实端点结构上零调用;已核实的上传/提审段必须在
     ['oppo.submit', OP.ENDPOINTS.submit],
     ['yyb.uploadInfo', YY.ENDPOINTS.uploadInfo],
     ['yyb.appUpdate', YY.ENDPOINTS.appUpdate],
+    ['honor.uploadPath', HO.ENDPOINTS.uploadPath],
+    ['honor.bindFile', HO.ENDPOINTS.bindFile],
+    ['honor.updateLanguage', HO.ENDPOINTS.updateLanguage],
+    ['honor.submitAudit', HO.ENDPOINTS.submitAudit],
   ]
   for (const [name, e] of verified) assert.equal(e.verified, true, `${name}: 官方正文已核到 ⇒ 应进执行链路`)
   assert.equal(AP.CHANNELS.api.url, null, 'apkpure api.url 必须为 null(有值即会被当通路用)')
   assert.equal(VI.METHODS.submitAudit.name, null, 'vivo 提审 method 名未证 ⇒ 必须为 null')
-  assert.equal(HO.ENDPOINTS.uploadPath.path, undefined, 'honor 上传路径未证 ⇒ 不得在册写死')
+  assert.equal(HO.ENDPOINTS.uploadPath.path, '/openapi/v1/publish/get-file-upload-url', 'honor 上传路径已核实 ⇒ 必须在册')
 })
 
 test('F4 三态折叠同一条:未判定压过缺件,空集判未判定不判绿(§0.3)', () => {

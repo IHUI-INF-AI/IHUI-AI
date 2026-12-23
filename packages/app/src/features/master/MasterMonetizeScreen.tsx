@@ -649,13 +649,14 @@ export function MasterMonetizeScreen({
                       </Text>
                     </View>
                     {onSaveMetric ? (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         onPress={() => void deleteMetric(item.name)}
-                        accessibilityRole="button"
                         accessibilityLabel={t('master.monetize.deleteMetricA11y', { name: item.name })}
                       >
                         <Text style={styles.subNote}>{t('master.monetize.deleteMetric')}</Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
                   </View>
                 ))}

@@ -19,7 +19,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
-import { getTokens, HeaderIconButton, PageShell, SegmentedTabs } from '@ihui/rn-app'
+import { EmptyState, ErrorState, getTokens, HeaderIconButton, PageShell, SegmentedTabs } from '@ihui/rn-app'
 import {
   Tappable,
   Refreshable,
@@ -28,7 +28,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { EduParentBillsView } from './EduParentBillsView'
-import { EduParentStateView, createParentStyles } from './EduParentUi'
+import { createParentStyles } from './EduParentUi'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 interface ChildInfo {
@@ -139,7 +139,7 @@ function EduParentScreen() {
       return <BlockLoading />
     }
     if (children.length === 0) {
-      return <EduParentStateView t={t} colorScheme={resolvedTheme} message={t('common.empty')} />
+      return <EmptyState title={t('common.empty')} colorScheme={resolvedTheme} />
     }
     return (
       <ScrollView
@@ -210,12 +210,11 @@ function EduParentScreen() {
       </View>
       <View style={styles.flex}>
         {error ? (
-          <EduParentStateView
-            t={t}
-            colorScheme={resolvedTheme}
+          <ErrorState
             message={error}
             onRetry={retry}
-            tone="danger"
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
           />
         ) : tab === 'bills' ? (
           <EduParentBillsView

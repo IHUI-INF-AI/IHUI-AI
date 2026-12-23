@@ -10,7 +10,7 @@
  * 布局走 `EduParentUi.createParentStyles` 的共享读数行(守门 241)。
  */
 import { StyleSheet, Text, View } from 'react-native'
-import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
+import { EmptyState, getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, STROKE_WIDTH, rnSpacing, rnType } from '@ihui/design-tokens'
 import { createParentStyles, type ParentT } from './EduParentUi'
 import type { ParentBillGroup } from '../lib/edu-parent-bills'
@@ -54,11 +54,13 @@ export function EduParentBillsCard({ t, colorScheme, group, fmtDate, onPress }: 
         </Text>
       </View>
 
-      {group.failed ? (
-        /* error-presentation-exempt: 账单分组加载失败时直接展示该分组的失败文案，属于单组账单状态数据而非请求提示 */
-        <Text style={styles.subNote}>{group.failed}</Text>
-      ) : group.termCount === 0 ? (
-        <Text style={styles.subNote}>{t('common.empty')}</Text>
+      {group.failed || group.termCount === 0 ? (
+        <EmptyState
+          bare
+          title={group.failed || t('common.empty')}
+          colorScheme={colorScheme}
+          barePadding="none"
+        />
       ) : (
         group.bills.map((bill) => (
           <View key={bill.enrollmentId} style={own.termBlock}>

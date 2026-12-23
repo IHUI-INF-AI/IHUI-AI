@@ -23,7 +23,7 @@ import {
 } from 'lucide-react-native'
 
 import { FREE_AI_PATHS } from '@ihui/shared/data/free-ai'
-import { badgeBox, cardSurface, Tappable, Button } from '@ihui/ui-native'
+import { badgeBox, Button, cardSurface } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -92,25 +92,28 @@ export function FreeAiScreen({
                 </View>
               ))}
 
-              <Tappable
-                accessibilityRole="link"
+              <Button
+                variant="ghost"
+                size="mini"
                 style={styles.linkRow}
                 onPress={() => onOpenUrl(path.linkUrl)}
+                accessibilityLabel={t(`freeAi.${path.linkLabelKey}`)}
               >
                 <Text style={styles.linkText}>{t(`freeAi.${path.linkLabelKey}`)}</Text>
                 <ExternalLink size={ICON_SIZES.xs} color={tk.brand.cta} />
-              </Tappable>
+              </Button>
 
               <View style={styles.afterRow}>
                 <KeyRound size={ICON_SIZES.xs} color={tk.text.medium} />
                 <Text style={styles.afterText}>{t(`freeAi.${path.afterKey}`)}</Text>
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="ghost"
+                  size="mini"
                   onPress={onOpenSettings}
                   style={styles.inlineLink}
                 >
                   <Text style={styles.inlineLinkText}>{t('freeAi.goSettings')}</Text>
-                </Tappable>
+                </Button>
               </View>
             </View>
           )
@@ -132,10 +135,16 @@ export function FreeAiScreen({
           <Text style={styles.ctaText}>{t('freeAi.startChat')}</Text>
         </Button>
 
-        <Tappable accessibilityRole="link" style={styles.radarLink} onPress={onOpenSettings}>
+        <Button
+          variant="ghost"
+          size="mini"
+          style={styles.radarLink}
+          onPress={onOpenSettings}
+          accessibilityLabel={t('freeAi.radarTitle')}
+        >
           <Settings size={ICON_SIZES.sm} color={tk.text.medium} />
           <Text style={styles.radarLinkText}>{t('freeAi.radarTitle')}</Text>
-        </Tappable>
+        </Button>
       </ScrollView>
     </PageShell>
   )
@@ -213,6 +222,7 @@ function createStyles(tk: AppThemeTokens) {
     linkRow: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'flex-start',
       gap: rnSpacing['2xs'],
       paddingVertical: rnSpacing['2xs'],
       minHeight: 32,

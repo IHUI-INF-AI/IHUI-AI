@@ -130,6 +130,40 @@ describe('多格式表格读取模型', () => {
     expect(deletedCol.styles).toEqual({ A1: { bold: true }, B3: { italic: true } })
     expect(deletedCol.merges).toEqual(['B2:B3'])
     expect(deletedCol.colWidths).toEqual({ 0: 120, 1: 80 })
+
+    const formulaSheet: SpreadsheetSheetModel = {
+      ...base,
+      rows: [
+        ['1', '2', '3', '4'],
+        ['5', '6', '7', '8'],
+        ['9', '10', '11', '12'],
+        ['=SUM(A1:C1)', '=B2*2', '文本A1', ''],
+      ],
+      raws: [
+        ['1', '2', '3', '4'],
+        ['5', '6', '7', '8'],
+        ['9', '10', '11', '12'],
+        ['=SUM(A1:C1)', '=B2*2', '文本A1', ''],
+      ],
+      merges: [],
+      styles: {},
+    }
+    const formulaRows = [...formulaSheet.rows, ['', '', '', '']]
+    const formulaRaws = [...formulaSheet.raws, ['', '', '', '']]
+    const formulaBase: SpreadsheetSheetModel = {
+      ...formulaSheet,
+      rows: formulaRows,
+      raws: formulaRaws,
+    }
+    expect(insertSpreadsheetRow(formulaBase, 1)!.raws[4]?.[0]).toBe('=SUM(A1:C1)')
+    expect(insertSpreadsheetRow(formulaBase, 1)!.raws[4]?.[1]).toBe('=B3*2')
+    expect(deleteSpreadsheetRow(formulaBase, 1)!.raws[2]?.[0]).toBe('=SUM(A1:C1)')
+    expect(deleteSpreadsheetRow(formulaBase, 1)!.raws[2]?.[1]).toBe('=#REF!*2')
+    expect(insertSpreadsheetColumn(formulaBase, 1)!.raws[3]?.[0]).toBe('=SUM(A1:D1)')
+    expect(insertSpreadsheetColumn(formulaBase, 1)!.raws[3]?.[2]).toBe('=C2*2')
+    expect(insertSpreadsheetColumn(formulaBase, 1)!.raws[3]?.[3]).toBe('文本A1')
+    expect(deleteSpreadsheetColumn(formulaBase, 1)!.raws[3]?.[0]).toBe('=SUM(A1:B1)')
+    expect(deleteSpreadsheetColumn(formulaBase, 1)!.raws[3]?.[1]).toBe('文本A1')
   })
 
   it('单元格边框同时进入屏幕预览与打印样式', async () => {

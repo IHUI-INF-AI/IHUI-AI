@@ -83,6 +83,15 @@ function classifyOppo(httpStatus, rawBody) {
 
 /** 凭据件解析:OPPO 是 client_id(18位)/ client_secret(64位)一对。 */
 function parseCredentialText(text) {
+  const raw = String(text ?? '').trim()
+  if (raw.startsWith('{')) {
+    try {
+      const j = JSON.parse(raw)
+      const clientId = j.client_id ?? j.clientId
+      const clientSecret = j.client_secret ?? j.clientSecret
+      return { clientId, clientSecret, fields: Object.keys(j), secretFp: fp(clientSecret) }
+    } catch { /* 非合法 JSON ⇒ 回落到逐行 key:value 解析 */ }
+  }
   const pairs = String(text ?? '')
     .split(/\r?\n/)
     .map((l) => l.split(/[:：]/))
@@ -173,7 +182,7 @@ function planUpload({ filePath, read = readFileSync } = {}) {
 }
 
 async function phaseUploadChain({ fetchImpl = fetch, creds, plan, timeoutMs = 300000 }) {
-  const t = await fetchImpl(tokenCall(creds), { method: 'GET', signal: AbortSignal.timeout(timeoutMs) }).then(async (r) => ({ s: r.status, b: await r.text() })).catch(() => null)
+  const t = await fetchImpl(tokenCall(creds).url, { method: 'GET', signal: AbortSignal.timeout(timeoutMs) }).then(async (r) => ({ s: r.status, b: await r.text() })).catch(() => null)
   if (!t) return { phase: 'upload', status: STATUS.UNJUDGED, verdict: 'fetch-error', detail: `token 端点不可达 ⇒ 未判定(不等于 OPPO 拒绝)` }
   const tc = classifyOppo(t.s, t.b)
   const accessToken = tc.data?.access_token ?? tc.access_token ?? null
@@ -254,8 +263,21 @@ function resolveSubmitProfile({ env = process.env, bundle = null, artifact = nul
     } catch (e) {
       return { status: STATUS.UNJUDGED, detail: `OPPO_SUBMIT_CONFIG_PATH 读不到/不是 JSON(${e?.code ?? e?.name})⇒ 未判定`, params: null, missing: [] }
     }
+  } else {
+    // 自动发布兜底:素材件长期落密钥库(不进仓库),无需每次带 env 路径。
+    const secretsRoot = resolveSecretsRoot(env)
+    const p = secretsRoot ? join(secretsRoot, 'oppo-submit-config.json').replace(/\\/g, '/') : null
+    if (p) {
+      try {
+        cfg = JSON.parse(read(p, 'utf8'))
+        cfgDetail = `密钥库 ${p}`
+      } catch (e) {
+        if (e?.code !== 'ENOENT') return { status: STATUS.UNJUDGED, detail: `密钥库 oppo-submit-config.json 读不出/不是 JSON(${e?.code ?? e?.name})⇒ 未判定`, params: null, missing: [] }
+      }
+    }
   }
-  const vc = Number(cfg.version_code ?? readVersionCode({ artifact, env, read }) ?? 0)
+  const fromEnvVc = Number(env.STORE_VERSION_CODE ?? env.IHUI_VERSION_CODE ?? 0)
+  const vc = Number((Number.isFinite(fromEnvVc) && fromEnvVc > 0 ? String(fromEnvVc) : null) ?? cfg.version_code ?? readVersionCode({ artifact, env, read }) ?? 0)
   const merged = {
     pkg_name: cfg.pkg_name ?? env.STORE_PACKAGE_NAME ?? listing.packageName ?? null,
     version_code: vc > 0 ? String(vc) : null,
@@ -264,7 +286,7 @@ function resolveSubmitProfile({ env = process.env, bundle = null, artifact = nul
     third_category_id: cfg.third_category_id ?? null,
     summary: cfg.summary ?? sanitizeSummary(listing.brief),
     detail_desc: cfg.detail_desc ?? listing.full ?? null,
-    update_desc: cfg.update_desc ?? listing.releaseNotes ?? '常规更新',
+    update_desc: String(env.STORE_UPDATE_DESC ?? '').trim() || cfg.update_desc || listing.releaseNotes || '常规更新',
     privacy_source_url: cfg.privacy_source_url ?? listing.privacyPolicyUrl ?? null,
     icon_url: cfg.icon_url ?? null,
     pic_url: cfg.pic_url ?? null,
@@ -276,6 +298,8 @@ function resolveSubmitProfile({ env = process.env, bundle = null, artifact = nul
     business_mobile: cfg.business_mobile ?? null,
     age_level: cfg.age_level ?? null,
     adaptive_equipment: cfg.adaptive_equipment ?? 4,
+    // 官方 ApkInfo 说明:多包平台 64 位包填 64,32 位包填 32,非多包应用为 0。默认 0(单包)。
+    cpu_code: cfg.cpu_code ?? 0,
     online_type: cfg.online_type ?? 1,
   }
   const required = ['pkg_name', 'version_code', 'app_name', 'second_category_id', 'third_category_id', 'summary', 'detail_desc', 'update_desc', 'privacy_source_url', 'icon_url', 'pic_url', 'test_desc', 'copyright_url', 'business_username', 'business_email', 'business_mobile', 'age_level', 'adaptive_equipment']
@@ -303,7 +327,7 @@ async function phaseSubmit({ fetchImpl = fetch, creds, accessToken = null, uploa
   if (!tok.accessToken) return { phase: 'submit', status: tok.status, verdict: 'no-token', detail: tok.detail }
   const extra = {
     ...pr.params,
-    apk_url: JSON.stringify([{ url: upload.uploadedUrl, md5, cpu_code: 64 }]),
+    apk_url: JSON.stringify([{ url: upload.uploadedUrl, md5, cpu_code: Number(pr.params.cpu_code ?? 0) }]),
   }
   const call = signedFormCall({ path: ENDPOINTS.submit.path, accessToken: tok.accessToken, clientSecret: creds.clientSecret, extra })
   if (call.status !== STATUS.FOUND) return { phase: 'submit', status: call.status, verdict: 'sign-unavailable', detail: call.detail }
@@ -402,7 +426,7 @@ async function main() {
   if (args.phase === 'status') return emit([await phaseStatus({ creds: creds.value, pkgName, versionCode })])
   const planR = artifact.value ? planUpload({ filePath: artifact.value.path }) : { status: STATUS.UNJUDGED, plan: null, detail: '未点名产物' }
   if (planR.status !== STATUS.FOUND) return emit([{ phase: 'plan', ...planR }])
-  const up = await phaseUploadChain({ creds: creds.value, artifact })
+  const up = await phaseUploadChain({ creds: creds.value, plan: planR.plan })
   if (args.phase === 'upload') return emit([up])
   if (args.phase === 'submit') return emit([await phaseSubmit({ creds: creds.value, upload: up, artifact, bundle })])
   const submitStep = await phaseSubmit({ creds: creds.value, upload: up, artifact, bundle })
@@ -423,7 +447,7 @@ function selfTest() {
     { name: 'O10 planUpload 0 字节 ⇒ MISSING;读不到 ⇒ 未判定', fn: () => planUpload({ filePath: '/nope', read: () => { throw Object.assign(new Error('e'), { code: 'ENOENT' }) } }).status === STATUS.UNJUDGED && planUpload({ filePath: '/x.apk', read: () => Buffer.alloc(0) }).status === STATUS.MISSING },
     { name: 'O11 mergeVerify:只有上传 ⇒ uploaded-partial(MISSING,不冒充提审)', fn: () => { const v = mergeVerify({ plan: { fileMd5: 'm', contentLength: '10' }, upload: { status: STATUS.FOUND, uploadedUrl: 'https://cdn/o.apk' } }); return v.status === STATUS.MISSING && v.verdict === 'uploaded-partial' && v.submit === 'not-submitted' } },
     { name: 'O12 上传+提审都绿 ⇒ submitted-for-review,且明写"不等于此刻已上架"', fn: () => { const v = mergeVerify({ plan: { fileMd5: 'm', contentLength: '10' }, upload: { status: STATUS.FOUND, uploadedUrl: 'https://cdn/o.apk' }, submit: { status: STATUS.FOUND } }); return v.status === STATUS.FOUND && v.verdict === 'submitted-for-review' && /不等于此刻已上架/.test(v.detail) } },
-    { name: 'O13 提审素材缺 ⇒ MISSING 逐枚点名(不拿空值拼表单)', fn: () => { const r = resolveSubmitProfile({ env: {}, bundle: { files: { listing: { packageName: 'zh.ai.sq', title: '智汇AI', brief: '智汇AI让创作更简单', full: '长描述', privacyPolicyUrl: 'https://aizhs.top/privacy', contact: { email: 'a@b.c' } } } }, artifact: { value: null } }); return r.status === STATUS.MISSING && r.missing.includes('icon_url') && r.missing.includes('second_category_id') } },
+    { name: 'O13 提审素材缺 ⇒ MISSING 逐枚点名(不拿空值拼表单)', fn: () => { const r = resolveSubmitProfile({ env: { IHUI_SECRETS_ROOT: '/nonexistent-oppo-selftest' }, bundle: { files: { listing: { packageName: 'zh.ai.sq', title: '智汇AI', brief: '智汇AI让创作更简单', full: '长描述', privacyPolicyUrl: 'https://aizhs.top/privacy', contact: { email: 'a@b.c' } } } }, artifact: { value: null } }); return r.status === STATUS.MISSING && r.missing.includes('icon_url') && r.missing.includes('second_category_id') } },
     { name: 'O14 非法 --phase 抛错(不静默接受未知阶段)', fn: () => { try { parseArgs(['--phase', 'bogus']); return false } catch { return true } } },
     { name: 'O15 无上传回执 ⇒ 提审段 MISSING,且不出网', fn: async () => { let called = false; const r = await phaseSubmit({ fetchImpl: async () => { called = true; throw new Error('不应出网') }, creds: { clientId: 'I', clientSecret: 'S' }, upload: null }); return !called && r.status === STATUS.MISSING && r.verdict === 'no-upload-receipt' } },
     { name: 'O16 errno=0 但 data.success≠true ⇒ 未判定(不冒充提审成功)', fn: async () => { const r = await phaseSubmit({ fetchImpl: async () => ({ status: 200, text: async () => '{"errno":0,"data":{}}' }), creds: { clientId: 'I', clientSecret: 'S' }, accessToken: 'TK', upload: { status: STATUS.FOUND, uploadedUrl: 'https://cdn/o.apk', fileMd5: 'abc' }, profile: { status: STATUS.FOUND, params: { online_type: 1 }, missing: [] } }); return r.status === STATUS.UNJUDGED && r.verdict === 'errno-0-without-success-flag' } },

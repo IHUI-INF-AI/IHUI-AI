@@ -390,6 +390,9 @@ export interface XlsxSheetSizeEdit {
   readonly colWidths: Readonly<Record<number, number>>
   /** 行高像素值，键为从 1 开始的绝对行号。 */
   readonly rowHeights: Readonly<Record<number, number>>
+  /** 冻结行数与列数；未传时保持原文件冻结窗格不变。 */
+  readonly frozenRows?: number
+  readonly frozenCols?: number
 }
 
 export interface XlsxSheetStructureEdit {
@@ -1252,6 +1255,51 @@ function replaceRowHeightsXml(sheetXml: string, rowHeights: ReadonlyMap<number, 
   )
 }
 
+function replaceFrozenPaneXml(sheetXml: string, frozenRows: number, frozenCols: number): string {
+  const rows = Math.max(0, Math.min(100, Math.trunc(frozenRows) || 0))
+  const cols = Math.max(0, Math.min(100, Math.trunc(frozenCols) || 0))
+  const hasFreeze = rows > 0 || cols > 0
+  const activePane = rows > 0 && cols > 0 ? 'bottomRight' : rows > 0 ? 'bottomLeft' : 'topRight'
+  const pane = hasFreeze
+    ? `<pane${cols > 0 ? ` xSplit="${cols}"` : ''}${rows > 0 ? ` ySplit="${rows}"` : ''} topLeftCell="${colLetters(cols)}${rows + 1}" activePane="${activePane}" state="frozen"/>`
+    : ''
+  const viewsMatch = /<sheetViews\b[^>]*>([\s\S]*?)<\/sheetViews>/.exec(sheetXml)
+  if (!viewsMatch) {
+    if (!pane) return sheetXml
+    const block = `<sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>`
+    let position = sheetXml.length
+    for (const tag of ['<sheetFormatPr', '<cols', '<sheetData']) {
+      const index = sheetXml.indexOf(tag)
+      if (index >= 0 && index < position) position = index
+    }
+    if (position === sheetXml.length) {
+      const close = sheetXml.lastIndexOf('</worksheet>')
+      if (close >= 0) position = close
+    }
+    return sheetXml.slice(0, position) + block + sheetXml.slice(position)
+  }
+  const inner = viewsMatch[1] ?? ''
+  let nextInner = inner
+  const selfClosing = /<sheetView\b([^>]*)\/>/.exec(inner)
+  if (selfClosing) {
+    if (!hasFreeze && !/\bpane\b/.test(inner)) return sheetXml
+    nextInner = inner.replace(selfClosing[0], `<sheetView${selfClosing[1]}>${pane}</sheetView>`)
+  } else {
+    const open = /<sheetView\b[^>]*>/.exec(inner)
+    const close = inner.lastIndexOf('</sheetView>')
+    if (!open || close < 0) return sheetXml
+    const inside = inner.slice(open.index + open[0].length, close).replace(/<pane\b[^>]*?\/>/g, '')
+    nextInner = inner.slice(0, open.index) + open[0] + pane + inside + inner.slice(close)
+  }
+  const openTag = viewsMatch[0].slice(0, viewsMatch[0].indexOf('>') + 1)
+  const block = `${openTag}${nextInner}</sheetViews>`
+  return (
+    sheetXml.slice(0, viewsMatch.index) +
+    block +
+    sheetXml.slice(viewsMatch.index + viewsMatch[0].length)
+  )
+}
+
 /** 写回列宽与行高；像素值按 Excel 列宽单位/磅值转换，保留其它工作表与单元格内容。 */
 export async function patchXlsxSheetSizes(
   data: Uint8Array,
@@ -1289,7 +1337,11 @@ export async function patchXlsxSheetSizes(
         rowHeights.set(row, value)
       }
       const xml = await entry.async('string')
-      zip.file(path, replaceRowHeightsXml(replaceColsXml(xml, colWidths), rowHeights))
+      let nextXml = replaceRowHeightsXml(replaceColsXml(xml, colWidths), rowHeights)
+      if (edit.frozenRows !== undefined || edit.frozenCols !== undefined) {
+        nextXml = replaceFrozenPaneXml(nextXml, edit.frozenRows ?? 0, edit.frozenCols ?? 0)
+      }
+      zip.file(path, nextXml)
     }
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
     return { bytes, changedCells: edits.length }

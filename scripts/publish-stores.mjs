@@ -22,7 +22,7 @@
  *   vivo         APK → scripts/submit-store-vivo.mjs --phase all(upload + sync.update 提审)。
  *   yyb          APK → scripts/submit-store-yyb.mjs --phase all(get_file_upload_info→PUT→update_app);
  *                官方政策:API 不支持首包,需 YYB_ASSUME_FIRST_PUBLISHED=1 显式声明。
- *   honor        仅 token+get-app-id 已核实;上传/绑定/提审正文在登录墙内 ⇒ 零调用,状态 scaffold。
+ *   honor        get-file-upload-url/上传/绑定/写更新说明/submit-audit/回读 全链已核实(upload-verified)。
  *   apkpure      APK → scripts/submit-store-apkpure.mjs --send --execute(官方邮件通道,Resend 回执 id
  *                才算发出;com 网页后台仍可人工,但不再是必经步骤)。
  *
@@ -47,7 +47,6 @@
  *         2 被点名商店 unjudged,或本器自身取不到输入
  */
 import { execFileSync } from 'node:child_process'
-import { makeMissingOptionValueTaker } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -81,7 +80,7 @@ const OUTPUT_DIR = join(RN_DIR, 'android', 'app', 'build', 'outputs')
  * `capability` 才是能力判据:只有 `upload-verified` / `mail-verified` 的腿才会进 ready/execute;
  * `unverified` 的腿在 plan 阶段就落 scaffold,执行阶段零调用。
  */
-const STORES = Object.freeze([
+export const STORES = Object.freeze([
   { id: 'google-play', label: 'Google Play', mode: 'auto', artifact: 'aab', capability: 'direct', cli: null },
   { id: 'apkpure', label: 'APKPure', mode: 'auto', artifact: 'apk', capability: 'mail-verified', cli: 'scripts/submit-store-apkpure.mjs', success: 'submitted' },
   { id: 'huawei', label: '华为 AppGallery', mode: 'auto', artifact: 'apk', capability: 'upload-verified', cli: 'scripts/submit-store-huawei.mjs', success: 'submitted' },
@@ -89,20 +88,20 @@ const STORES = Object.freeze([
   { id: 'oppo', label: 'OPPO 软件商店', mode: 'auto', artifact: 'apk', capability: 'upload-verified', cli: 'scripts/submit-store-oppo.mjs', success: 'submitted' },
   { id: 'vivo', label: 'vivo 应用商店', mode: 'auto', artifact: 'apk', capability: 'upload-verified', cli: 'scripts/submit-store-vivo.mjs', success: 'submitted' },
   { id: 'yyb', label: '腾讯应用宝', mode: 'auto', artifact: 'apk', capability: 'upload-verified', cli: 'scripts/submit-store-yyb.mjs', success: 'submitted' },
-  { id: 'honor', label: '荣耀应用市场', mode: 'auto', artifact: 'apk', capability: 'unverified', cli: 'scripts/submit-store-honor.mjs', success: null },
+  { id: 'honor', label: '荣耀应用市场', mode: 'auto', artifact: 'apk', capability: 'upload-verified', cli: 'scripts/submit-store-honor.mjs', success: 'submitted' },
 ])
 
-const STORE_IDS = Object.freeze(STORES.map((s) => s.id))
+export const STORE_IDS = Object.freeze(STORES.map((s) => s.id))
 
 /** 每家执行后**能诚实到达的天花板**(逐条写清,plan 与 execute 共用同一句)。 */
-const CEILING = Object.freeze({
+export const CEILING = Object.freeze({
   'google-play': 'androidpublisher commit 成功 = 进 alpha 轨道草稿;draft≠过审/上线',
   huawei: 'status+upload+app-submit 全链已核实;ret.code=0 只代表 AGC 受理(Android 是否开放提审以实测为准),审核/上架仍由 AGC 控制台决定',
   xiaomi: 'dev/push 已核实;synchroType=1 更新包,三种都进审核 ⇒ 提交≠此刻已上架',
   oppo: 'token+上传+提交发布已核实;需先有后台应用与 OPPO_SUBMIT_JSON 素材,errno=0 且 data.success=true 才算受理',
   vivo: 'app.upload.apk.app.64 + app.sync.update.app 已核实;更新即提审,审核通过后发布',
   yyb: '3.3 上传 + 3.4 更新已核实;官方政策:API 不支持首包,且 deploy_type=1 仍需审核 ⇒ 不等于已上架',
-  honor: '上传路径/绑定/提交审核正文在登录墙内 ⇒ 零调用;仅 token+get-app-id 可跑',
+  honor: 'get-file-upload-url→multipart 上传→update-file-info 绑定→update-language-info 写新版本说明→submit-audit(releaseType=1)→get-app-current-release 回读;auditResult=0 只代表进审核,不等于已上架',
   apkpure: '官方只提供登录型开发者控制台 developer.apkpure.com(无公开上传 API);support@/business@ 是联系地址,邮件不是官方提交入口。本器可机器直发提交请求函(Resend 回执 id 只证明送达邮箱,不等于受理/上架);收录/上架由 APKPure 侧决定',
 })
 
@@ -132,7 +131,7 @@ const tail = (text, n = 6) =>
 const fmtBytes = (n) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${n} B`)
 
 /** 结论脱敏:任何已知秘密串在文本里一律换成 *** (子进程报错可能回显 env)。 */
-function redact(text, secrets = []) {
+export function redact(text, secrets = []) {
   let out = String(text ?? '')
   for (const s of secrets) {
     const v = String(s ?? '')
@@ -142,7 +141,7 @@ function redact(text, secrets = []) {
 }
 
 /** 产物解析(显式覆盖优先;显式给了但不存在 ⇒ 带 missing 标记,不静默回退到默认路径)。 */
-function resolveArtifacts({ dir = OUTPUT_DIR, apk = null, aab = null, exists = existsSync, sizeOf = (p) => statSync(p).size } = {}) {
+export function resolveArtifacts({ dir = OUTPUT_DIR, apk = null, aab = null, exists = existsSync, sizeOf = (p) => statSync(p).size } = {}) {
   const one = (override, rels, kind) => {
     if (override) {
       const p = String(override).replace(/\\/g, '/')
@@ -164,7 +163,7 @@ function resolveArtifacts({ dir = OUTPUT_DIR, apk = null, aab = null, exists = e
 }
 
 /** 版本读数:AGP 的 output-metadata.json 优先(它记的是**产物自己的**版本,不是配置的期望值)。 */
-function readReleaseVersion({ rnDir = RN_DIR, read = readFileSync } = {}) {
+export function readReleaseVersion({ rnDir = RN_DIR, read = readFileSync } = {}) {
   let versionName = null
   let versionCode = null
   for (const rel of ['apk/release/output-metadata.json', 'bundle/release/output-metadata.json']) {
@@ -194,8 +193,15 @@ function readReleaseVersion({ rnDir = RN_DIR, read = readFileSync } = {}) {
  * 现场采集:凭据三态 + 产物 + 版本。全部只读,不发请求。
  * 各家凭据一律走各自客户端的 resolveCredentials(单一出口),本器不复制解析逻辑。
  */
-function gatherFacts({ env = process.env, root = resolveSecretsRoot(), rnDir = RN_DIR, apk = null, aab = null, read = readFileSync, track = 'alpha', releaseStatus = 'draft' } = {}) {
+export function gatherFacts({ env = process.env, root = resolveSecretsRoot(), rnDir = RN_DIR, apk = null, aab = null, read = readFileSync, track = 'alpha', releaseStatus = 'draft', versionName = null, versionCode = null } = {}) {
   const huawei = resolveHuaweiCredentials({ env, root })
+  // 自动发布运行参数(非密钥):联系邮箱/更新说明模板长期落密钥库,与凭据同处,不进仓库。
+  let autoCfg = {}
+  try {
+    autoCfg = root ? JSON.parse(read(join(root, 'store-autopublish.json'), 'utf8')) : {}
+  } catch {
+    autoCfg = {}
+  }
   let apkpureDownloadUrl = String(env.APKPURE_DOWNLOAD_URL ?? '').trim() || null
   if (!apkpureDownloadUrl) {
     try {
@@ -206,10 +212,21 @@ function gatherFacts({ env = process.env, root = resolveSecretsRoot(), rnDir = R
     }
   }
   const apkpureBundle = loadBundle({ vendor: 'apkpure' })
-  // 联系邮箱优先显式 env;缺省回落材料包 listing.contact(与隐私政策同一真源,不另造地址)。
+  // 联系邮箱优先显式 env;缺省回落材料包 listing.contact,再回落密钥库 store-autopublish.json(与凭据同处)。
   const apkpureContact =
     String(env.APKPURE_CONTACT ?? '').trim() ||
     String(apkpureBundle?.files?.listing?.contact?.email ?? '').trim() ||
+    String(autoCfg?.apkpure?.contact ?? '').trim() ||
+    null
+  const baseVersion = readReleaseVersion({ rnDir, read })
+  const version = {
+    versionName: versionName ? String(versionName) : baseVersion.versionName,
+    versionCode: versionCode ? String(versionCode) : baseVersion.versionCode,
+  }
+  const template = String(autoCfg?.domestic?.updateDescTemplate ?? '').trim()
+  const updateDesc =
+    String(env.STORE_UPDATE_DESC ?? '').trim() ||
+    (template && version.versionName ? template.replaceAll('{version}', version.versionName) : null) ||
     null
   return {
     signing: androidSigning({ env }),
@@ -228,11 +245,12 @@ function gatherFacts({ env = process.env, root = resolveSecretsRoot(), rnDir = R
     apkpureMail: mailTransportState({ env }),
     apkpureDownloadUrl,
     apkpureContact,
-    apkpureNotes: String(env.APKPURE_RELEASE_NOTES ?? '').trim() || null,
+    apkpureNotes: String(env.APKPURE_RELEASE_NOTES ?? '').trim() || updateDesc,
     apkpureBundle,
     yybFirstPublished: String(env.YYB_ASSUME_FIRST_PUBLISHED ?? '') === '1',
     artifacts: resolveArtifacts({ dir: join(rnDir, 'android', 'app', 'build', 'outputs'), apk, aab }),
-    version: readReleaseVersion({ rnDir, read }),
+    version,
+    updateDesc,
   }
 }
 
@@ -305,7 +323,7 @@ function planDomestic(store, facts) {
 }
 
 /** 纯规划(不发请求、不写盘):八家逐条给状态。 */
-function planStores(facts) {
+export function planStores(facts) {
   return STORES.map((store) => {
     if (store.id === 'google-play') return planGooglePlay(store, facts)
     if (store.id === 'apkpure') return planApkpure(store, facts)
@@ -315,7 +333,7 @@ function planStores(facts) {
 }
 
 /** 退出码:只有被点名商店判红/判未判定;`unjudged` 压过 `blocked`(2 比 1 更"没判成")。 */
-function foldExit(results, required = [], { execute = false, inputError = null } = {}) {
+export function foldExit(results, required = [], { execute = false, inputError = null } = {}) {
   if (inputError) return 2
   const req = results.filter((r) => required.includes(r.id))
   if (req.some((r) => r.status === 'unjudged')) return 2
@@ -325,7 +343,7 @@ function foldExit(results, required = [], { execute = false, inputError = null }
 }
 
 /** 国内客户端 argv 单源:所有腿同形,只有 huawei/yyb 各多一枚显式声明位。 */
-function buildStoreArgv(store, { file, appId = null } = {}) {
+export function buildStoreArgv(store, { file, appId = null } = {}) {
   const args = [store.cli, '--phase', 'all', '--file', file, '--execute']
   if (store.id === 'huawei' && appId) args.push('--app-id', String(appId))
   if (store.id === 'yyb') args.push('--assume-first-published')
@@ -333,7 +351,7 @@ function buildStoreArgv(store, { file, appId = null } = {}) {
 }
 
 /** APKPure 邮件腿 argv:--send 与 --execute 必须同现(缺一即回落 dry-run);直链/联系/说明按 env 缺省。 */
-function buildApkpureArgv({ cli = 'scripts/submit-store-apkpure.mjs', downloadUrl, contact = null, notes = null } = {}) {
+export function buildApkpureArgv({ cli = 'scripts/submit-store-apkpure.mjs', downloadUrl, contact = null, notes = null } = {}) {
   const args = [cli, '--send', '--execute', '--url', String(downloadUrl ?? '')]
   if (contact) args.push('--contact', String(contact))
   if (notes) args.push('--notes', String(notes))
@@ -364,9 +382,14 @@ async function executeGooglePlay(store, facts, { env: _env = process.env, fetchI
 
 /** 国内腿:子进程执行客户端;exit 0 也只按该店 ceiling 记(不越级说 submitted)。 */
 function executeDomestic(store, facts, { env = process.env, root = ROOT, run = sh } = {}) {
+  // 版本三键由总控统一注入:子客户端(oppo/vivo/xiaomi)共用同一套 env,不再每家各带一份手工参数。
+  const childEnv = { ...env }
+  if (facts.version?.versionName) childEnv.STORE_VERSION_NAME = String(facts.version.versionName)
+  if (facts.version?.versionCode) childEnv.STORE_VERSION_CODE = String(facts.version.versionCode)
+  if (facts.updateDesc) childEnv.STORE_UPDATE_DESC = String(facts.updateDesc)
   const r = run(process.execPath, buildStoreArgv(store, { file: facts.artifacts.apk.path, appId: facts.huawei?.appId }), {
     cwd: root,
-    env,
+    env: childEnv,
     timeout: 900000,
   })
   const evidence = redact(tail(r.err || r.out), [])
@@ -393,7 +416,7 @@ function executeApkpure(store, facts, { env = process.env, root = ROOT, run = sh
 }
 
 /** 执行(只对 `ready` 的腿):返回**新**结果数组,失败原样保留其余腿。 */
-async function executeStores(results, facts, { env = process.env, root = ROOT, run = sh, fetchImpl = fetch } = {}) {
+export async function executeStores(results, facts, { env = process.env, root = ROOT, run = sh, fetchImpl = fetch } = {}) {
   const out = []
   for (const r of results) {
     if (r.status !== 'ready') {
@@ -418,7 +441,7 @@ async function executeStores(results, facts, { env = process.env, root = ROOT, r
  * 一律 = 对外版本号 app-version.json 按位换算(scripts/app-version-code.mjs,1.33.4 → 103304000)。
  * 商店只认「每次发布单调递增」,而我们的版本号末位个位数规则保证换算号严格单调。
  */
-function derivedVersionCode(root = ROOT) {
+export function derivedVersionCode(root = ROOT) {
   return versionToCode(readAppVersion(root))
 }
 
@@ -426,7 +449,7 @@ function derivedVersionCode(root = ROOT) {
  * 本机一条命令兜底:Windows 上先走正式出包链(单 ABI 以对齐体积基线)。
  * versionCode 缺省走 UTC 时间码 —— 出包脚本自己的缺省是"机上已装版本+1",那可能低于商店已收的号。
  */
-function runBuild({ versionCode = null, versionName = null, root = ROOT, run = sh, platform = process.platform } = {}) {
+export function runBuild({ versionCode = null, versionName = null, root = ROOT, run = sh, platform = process.platform } = {}) {
   if (platform !== 'win32') {
     return { ok: false, status: 'unjudged', detail: '--build 只实现在 Windows(本机出包链要求 PowerShell 7);CI 侧由 workflow 的 gradle 步骤出包' }
   }
@@ -462,7 +485,7 @@ const STATUS_LABEL = Object.freeze({
   unjudged: '未判定',
 })
 
-function renderHuman(results, { execute = false } = {}) {
+export function renderHuman(results, { execute = false } = {}) {
   const lines = []
   for (const r of results) {
     const ok = r.status === (execute ? 'submitted' : 'ready')
@@ -472,7 +495,7 @@ function renderHuman(results, { execute = false } = {}) {
 }
 
 /** GitHub Step Summary:一张表,逐店点名状态与缺项;detail 里的 `|` 与换行压平,不破表格。 */
-function renderStepSummary({ results, required = [], execute = false, version = null, build = null }) {
+export function renderStepSummary({ results, required = [], execute = false, version = null, build = null }) {
   const cell = (s) => String(s ?? '').replace(/\r?\n/g, ' ').replace(/\|/g, '/')
   const ver = version ? `${version.versionName ?? '?'}${version.versionCode ? ` (${version.versionCode})` : ''}` : '未判定'
   const out = [
@@ -500,11 +523,15 @@ function usage() {
 }
 
 /** CLI 参数解析(纯函数,便于镜像测试;拼错开关一律抛错,不静默回落)。 */
-function parseArgv(argv = []) {
+export function parseArgv(argv = []) {
   const out = { execute: false, json: false, build: false, required: [], apk: null, aab: null, versionCode: null, versionName: null, track: 'alpha', releaseStatus: 'draft', help: false }
-  for (const state = { i: 0 }; state.i < argv.length; state.i++) {
-    const a = argv[state.i]
-    const val = makeMissingOptionValueTaker(argv, state, a)
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    const val = () => {
+      const v = argv[++i]
+      if (v === undefined || v.startsWith('--')) throw new Error(`${a} 缺参数`)
+      return v
+    }
     if (a === '--execute') out.execute = true
     else if (a === '--json') out.json = true
     else if (a === '--build') out.build = true
@@ -546,7 +573,7 @@ async function main(argv = process.argv.slice(2), { env = process.env, platform 
     if (!build.ok) return build.status === 'unjudged' ? 2 : 1
   }
 
-  const facts = gatherFacts({ env, rnDir: RN_DIR, apk: opts.apk, aab: opts.aab, track: opts.track, releaseStatus: opts.releaseStatus })
+  const facts = gatherFacts({ env, rnDir: RN_DIR, apk: opts.apk, aab: opts.aab, track: opts.track, releaseStatus: opts.releaseStatus, versionName: opts.versionName, versionCode: opts.versionCode })
   let results = planStores(facts)
   if (opts.execute) results = await executeStores(results, facts, { env, root: ROOT, run, fetchImpl })
 

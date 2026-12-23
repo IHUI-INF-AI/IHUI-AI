@@ -20,7 +20,7 @@ import type { TFunction } from '../../types'
 import { useDetailBack } from '../../hooks/use-detail-back'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { createCompareStyles } from './compare-styles'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
@@ -172,10 +172,10 @@ function CompareDetail({
         </View>
       </View>
 
-      <Tappable style={styles.backLink} onPress={onPickOther}>
+      <Button variant="ghost" size="mini" className="self-start" onPress={onPickOther}>
         <ChevronLeft size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
         <Text style={styles.backText}>{t('comparePage.pickOther')}</Text>
-      </Tappable>
+      </Button>
     </>
   )
 }

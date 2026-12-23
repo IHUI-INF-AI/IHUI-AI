@@ -6,9 +6,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell, SearchInput } from '@ihui/rn-app'
+import { EmptyState, ErrorState, getTokens, PageShell, SearchInput } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Button, cardSurface, Tappable } from '@ihui/ui-native'
+import { cardSurface, Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -131,13 +131,22 @@ export function FundDataScreen() {
               {t('fundScreen.netHistory')}
             </Text>
             {detailLoading ? (
-              <Text style={[styles.meta, { color: tk.text.secondary }]}>{t('common.loading')}</Text>
+              <Loading variant="skeleton" skeleton="list" skeletonCount={2} />
             ) : detailError ? (
-              <Text style={[styles.meta, { color: tk.text.secondary }]}>{t('common.retry')}</Text>
+              <ErrorState
+                dense
+                message={t('common.loadFailed')}
+                onRetry={() => void openDetail(selected)}
+                retryLabel={t('common.retry')}
+                colorScheme={resolvedTheme}
+              />
             ) : history.length === 0 ? (
-              <Text style={[styles.meta, { color: tk.text.secondary }]}>
-                {t('fundScreen.noNetHistory')}
-              </Text>
+              <EmptyState
+                bare
+                title={t('fundScreen.noNetHistory')}
+                colorScheme={resolvedTheme}
+                barePadding="sm"
+              />
             ) : (
               history.map((nv) => (
                 <View key={nv.id} style={styles.netRow}>
@@ -154,11 +163,15 @@ export function FundDataScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
-          <Button variant="ghost" size="sm" onPress={() => void load(search)} style={styles.retry}>
-            <Text style={[styles.retryText, { color: tk.text.primary }]}>{t('common.retry')}</Text>
-          </Button>
+          <ErrorState
+            dense
+            message={t('common.loadFailed')}
+            onRetry={() => void load(search)}
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : rows.length === 0 ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.empty')}</Text>
+          <EmptyState dense title={t('common.empty')} colorScheme={resolvedTheme} />
         ) : (
           rows.map((row) => (
             <Tappable
@@ -191,18 +204,6 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing.sm,
-  },
-  hint: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    textAlign: 'center',
-    paddingVertical: rnSpacing.xl,
-  },
-  retry: { alignSelf: 'center', padding: rnSpacing.md },
-  retryText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
   input: { marginBottom: rnSpacing.sm },
   sectionTitle: {

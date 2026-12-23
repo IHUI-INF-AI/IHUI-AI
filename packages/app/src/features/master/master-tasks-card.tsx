@@ -132,7 +132,9 @@ export function MasterTaskCard({
             accessibilityLabel={t('masterTasks.talkPlaceholder')}
         style={styles.talkInput}
       />
-          <Tappable
+          <Button
+            variant="ghost"
+            size="mini"
             onPress={() => {
               const message = talkText.trim()
               if (!message) return
@@ -144,14 +146,10 @@ export function MasterTaskCard({
               })
             }}
             disabled={talkBusy !== '' || talkText.trim() === ''}
-            style={styles.footAction as ViewStyle}
-            accessibilityRole="button"
             accessibilityLabel={t('masterTasks.talkSend')}
           >
-            <Text style={[styles.footActionText, { color: tk.text.primary }]}>
-              {talkBusy === run.id ? '…' : t('masterTasks.talkSend')}
-            </Text>
-          </Tappable>
+            {talkBusy === run.id ? '…' : t('masterTasks.talkSend')}
+          </Button>
         </View>
       ) : null}
 
@@ -221,63 +219,57 @@ export function MasterTaskCard({
         {onControlRun && active ? (
           <>
             {run.status === 'paused' ? (
-              <Tappable
+              <Button
+                variant="ghost"
+                size="mini"
                 onPress={() => void onControl(run.id, 'resume')}
                 disabled={controlBusy !== ''}
-                style={styles.footAction as ViewStyle}
-                accessibilityRole="button"
               >
-                <Text style={styles.footActionText}>{t('masterTasks.resume')}</Text>
-              </Tappable>
+                {t('masterTasks.resume')}
+              </Button>
             ) : (
-              <Tappable
+              <Button
+                variant="ghost"
+                size="mini"
                 onPress={() => void onControl(run.id, 'pause')}
                 disabled={controlBusy !== ''}
-                style={styles.footAction as ViewStyle}
-                accessibilityRole="button"
               >
-                <Text style={styles.footActionText}>{t('masterTasks.pause')}</Text>
-              </Tappable>
+                {t('masterTasks.pause')}
+              </Button>
             )}
-            <Tappable
+            <Button
+              variant="ghost"
+              size="mini"
               onPress={() => void onControl(run.id, 'stop')}
               disabled={controlBusy !== ''}
-              style={styles.footAction as ViewStyle}
-              accessibilityRole="button"
             >
-              <Text style={[styles.footActionText, { color: tk.danger.deepText }]}>
-                {t('masterTasks.stop')}
-              </Text>
-            </Tappable>
+              <Text style={{ color: tk.danger.deepText }}>{t('masterTasks.stop')}</Text>
+            </Button>
           </>
         ) : null}
         {onControlRun && active && onTalk ? (
-          <Tappable
+          <Button
+            variant="ghost"
+            size="mini"
             onPress={() => setTalking((prev) => !prev)}
             disabled={controlBusy !== ''}
-            style={styles.footAction as ViewStyle}
-            accessibilityRole="button"
             accessibilityLabel={t('masterTasks.talk')}
           >
-            <Text style={styles.footActionText}>{t('masterTasks.talk')}</Text>
-          </Tappable>
+            {t('masterTasks.talk')}
+          </Button>
         ) : null}
         {onInspect ? (
-          <Tappable
-            onPress={() => onInspect(run)}
-            style={styles.footAction as ViewStyle}
-            accessibilityRole="button"
-          >
-            <Text style={styles.footActionText}>{t('masterTasks.inspect')}</Text>
-          </Tappable>
+          <Button variant="ghost" size="mini" onPress={() => onInspect(run)}>
+            {t('masterTasks.inspect')}
+          </Button>
         ) : null}
         {onSelectRun ? (
           <Text style={styles.openHint}>{t('masterTasks.open')}</Text>
         ) : (
-          <Tappable
+          <Button
+            variant="ghost"
+            size="mini"
             onPress={() => void onToggle(run)}
-            style={styles.footAction as ViewStyle}
-            accessibilityRole="button"
           >
             <ChevronDown
               size={ICON_SIZES.sm}
@@ -287,7 +279,7 @@ export function MasterTaskCard({
             <Text style={styles.expandText}>
               {expanded ? t('masterTasks.collapse') : t('masterTasks.expand')}
             </Text>
-          </Tappable>
+          </Button>
         )}
       </View>
     </Tappable>

@@ -91,8 +91,7 @@ test('P1 八家商店齐备:八家都有执行体;能力档位不并桶', () => 
   for (const id of ['xiaomi', 'oppo', 'vivo', 'yyb']) assert.equal(modes[id], 'auto')
   const cap = Object.fromEntries(P.STORES.map((s) => [s.id, s.capability]))
   assert.equal(cap['google-play'], 'direct')
-  for (const id of ['huawei', 'xiaomi', 'oppo', 'vivo', 'yyb']) assert.equal(cap[id], 'upload-verified')
-  assert.equal(cap.honor, 'unverified', '荣耀上传/提审正文在登录墙内,不许报 upload-verified')
+  for (const id of ['huawei', 'xiaomi', 'oppo', 'vivo', 'yyb', 'honor']) assert.equal(cap[id], 'upload-verified')
   assert.equal(cap.apkpure, 'mail-verified', 'APKPure 官方邮件通道已机器直发')
 })
 
@@ -105,8 +104,7 @@ test('P2 全绿事实:八家到 ready/scaffold;APKPure 走邮件腿;无人自称
   assert.ok(!/EAS/.test(by['google-play'].detail), 'EAS 已退出 Play 腿')
   assert.equal(by.huawei.status, 'ready')
   assert.match(by.huawei.detail, /app-submit/, '华为提审段已进链路')
-  for (const id of ['xiaomi', 'oppo', 'vivo', 'yyb']) assert.equal(by[id].status, 'ready', `${id} 上传/提审端点已证 ⇒ 应进 ready`)
-  assert.equal(by.honor.status, 'scaffold')
+  for (const id of ['xiaomi', 'oppo', 'vivo', 'yyb', 'honor']) assert.equal(by[id].status, 'ready', `${id} 上传/提审端点已证 ⇒ 应进 ready`)
   assert.equal(by.apkpure.status, 'ready', 'APKPure 邮件腿材料齐 ⇒ 应进 ready')
   assert.match(by.apkpure.detail, /--send --execute/, 'APKPure 必须走发送腿,不是人工控制台')
   assert.ok(!results.some((r) => r.ok), 'dry-run 阶段任何一家都不许自称已发布')
@@ -288,7 +286,7 @@ test('P13 CI 凭据桥:SA 认 env 原文/坏 JSON 落未判定;签名四键认 O
   assert.deepEqual(half.missing, ['IHUI_RELEASE_STORE_PASSWORD', 'IHUI_RELEASE_KEY_ALIAS', 'IHUI_RELEASE_KEY_PASSWORD'])
 })
 
-test('P14 执行腿:五家国内 ready 腿逐家 spawn,-phase all 同形;APKPure 走邮件腿;exit 0 记 submitted', async () => {
+test('P14 执行腿:六家国内 ready 腿逐家 spawn,-phase all 同形;APKPure 走邮件腿;exit 0 记 submitted', async () => {
   const facts = makeFacts()
   const calls = []
   const run = (file, args, opts = {}) => {
@@ -296,13 +294,13 @@ test('P14 执行腿:五家国内 ready 腿逐家 spawn,-phase all 同形;APKPure
     return { code: 0, out: '绿', err: '' }
   }
   const out = await P.executeStores(P.planStores(facts), facts, { run, root: '/repo' })
-  for (const id of ['huawei', 'xiaomi', 'oppo', 'vivo', 'yyb']) {
+  for (const id of ['huawei', 'xiaomi', 'oppo', 'vivo', 'yyb', 'honor']) {
     const r = out.find((x) => x.id === id)
     assert.equal(r.status, 'submitted', `${id} 执行 exit=0 ⇒ submitted(仍不等于已上架)`)
   }
   assert.equal(out.find((x) => x.id === 'apkpure').status, 'submitted', 'APKPure 邮件腿 exit=0 ⇒ submitted(以 Resend 回执为准)')
   const domestic = calls.filter((c) => c.args.includes('--phase'))
-  assert.equal(domestic.length, 5, '五家国内 ready 腿各 spawn 一次')
+  assert.equal(domestic.length, 6, '六家国内 ready 腿各 spawn 一次')
   for (const c of domestic) {
     assert.equal(c.file, process.execPath)
     assert.equal(c.args[1], '--phase')
@@ -320,15 +318,21 @@ test('P14 执行腿:五家国内 ready 腿逐家 spawn,-phase all 同形;APKPure
   assert.equal(mail[0].cwd, '/repo')
 })
 
-test('P15 未证端点零调用:荣耀即使凭据齐备也仍是 scaffold,执行阶段不 spawn', async () => {
+test('P15 荣耀端点已核实:凭据齐备 ⇒ ready 并 spawn;缺凭据 ⇒ blocked 不 spawn', async () => {
   const facts = makeFacts()
   const plan = P.planStores(facts)
-  assert.equal(plan.find((r) => r.id === 'honor').status, 'scaffold')
+  assert.equal(plan.find((r) => r.id === 'honor').status, 'ready')
   const calls = []
   const out = await P.executeStores(plan, facts, { run: (file, args) => (calls.push(args[0]), { code: 0, out: '', err: '' }) })
-  assert.ok(!calls.some((a) => /submit-store-honor/.test(String(a))), '未证端点不许被 spawn')
-  assert.equal(out.find((r) => r.id === 'honor').status, 'scaffold')
-  assert.equal(out.find((r) => r.id === 'yyb').status, 'submitted')
+  assert.ok(calls.some((a) => /submit-store-honor/.test(String(a))), '已核实端点必须被 spawn')
+  assert.equal(out.find((r) => r.id === 'honor').status, 'submitted')
+
+  const blockedFacts = makeFacts({ vendors: { ...facts.vendors, honor: missing('缺荣耀 Client ID / API 密钥') } })
+  const blockedPlan = P.planStores(blockedFacts)
+  assert.equal(blockedPlan.find((r) => r.id === 'honor').status, 'blocked')
+  const calls2 = []
+  await P.executeStores(blockedPlan, blockedFacts, { run: (file, args) => (calls2.push(args[0]), { code: 0, out: '', err: '' }) })
+  assert.ok(!calls2.some((a) => /submit-store-honor/.test(String(a))), 'blocked 的荣耀腿不许被 spawn')
 })
 
 test('P17 APKPure 邮件腿:凭据/直链/材料包任一缺 ⇒ blocked 点名,不越级 submitted', () => {

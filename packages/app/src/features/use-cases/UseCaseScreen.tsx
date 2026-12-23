@@ -15,7 +15,7 @@ import {
   type UseCase,
   type UseCaseIndexItem,
 } from '@ihui/shared/data/use-cases'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { useDetailBack } from '../../hooks/use-detail-back'
@@ -210,9 +210,9 @@ function RichCaseDetail({
         </View>
       </View>
 
-      <Tappable onPress={onPickAll} accessibilityRole="button" style={styles.backLink}>
-        <Text style={styles.backText}>{t('useCase.allUseCases')}</Text>
-      </Tappable>
+      <Button variant="ghost" size="mini" className="self-start" onPress={onPickAll}>
+        {t('useCase.allUseCases')}
+      </Button>
     </>
   )
 }
@@ -274,9 +274,9 @@ function SimpleCaseDetail({
         ))}
       </View>
 
-      <Tappable onPress={onPickAll} accessibilityRole="button" style={styles.backLink}>
-        <Text style={styles.backText}>{t('useCase.allUseCases')}</Text>
-      </Tappable>
+      <Button variant="ghost" size="mini" className="self-start" onPress={onPickAll}>
+        {t('useCase.allUseCases')}
+      </Button>
     </>
   )
 }
@@ -384,9 +384,9 @@ function ExtendedCaseDetail({
         </View>
       ) : null}
 
-      <Tappable onPress={onPickAll} accessibilityRole="button" style={styles.backLink}>
-        <Text style={styles.backText}>{t('useCase.allUseCases')}</Text>
-      </Tappable>
+      <Button variant="ghost" size="mini" className="self-start" onPress={onPickAll}>
+        {t('useCase.allUseCases')}
+      </Button>
     </>
   )
 }

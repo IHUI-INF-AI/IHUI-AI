@@ -837,15 +837,17 @@ export function ProfileScreen() {
                         <ChevronDown size={ICON_SIZES.xl} color={tokens.text.secondary} />
                       </View>
                     </Tappable>
-                    <Tappable
+                    <Button
+                      variant="ghost"
+                      size="mini"
+                      className="h-auto"
                       style={styles.levelIntroLink}
                       onPress={() => setLevelIntroVisible(true)}
-                      accessibilityRole="button"
                       accessibilityLabel={t('profile.levelIntro')}
                     >
                       <Text style={styles.levelIntroText}>{t('profile.levelIntro')}</Text>
                       <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                    </Tappable>
+                    </Button>
                   </View>
                   {showMembershipBenefits ? (
                     <View style={styles.membershipBody}>
@@ -868,10 +870,12 @@ export function ProfileScreen() {
                             )}
                           </Text>
                         </View>
-                        <Tappable
+                        <Button
+                          variant="ghost"
+                          size="mini"
+                          className="h-auto"
                           style={styles.membershipUpgradeLink}
                           onPress={() => rootNav?.navigate('Vip')}
-                          accessibilityRole="button"
                           accessibilityLabel={t(
                             user?.isVip === 1 ? 'menu.vip' : 'vipTrader.openTitle',
                           )}
@@ -880,7 +884,7 @@ export function ProfileScreen() {
                             {t(user?.isVip === 1 ? 'menu.vip' : 'vipTrader.openTitle')}
                           </Text>
                           <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                        </Tappable>
+                        </Button>
                       </View>
                       <View style={styles.membershipBenefitList}>
                         {MEMBERSHIP_BENEFITS.map((benefit) => {

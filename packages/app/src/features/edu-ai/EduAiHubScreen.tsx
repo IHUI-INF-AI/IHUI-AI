@@ -371,18 +371,21 @@ function LinkText({
   tk: AppThemeTokens
 }) {
   return (
-    <Tappable
-      style={styles.linkRow}
-      accessibilityRole="link"
+    <Button
+      variant="ghost"
+      size="mini"
+      className="h-auto"
+      style={[styles.linkRow, { paddingHorizontal: 0 }]}
       onPress={() => {
         void openExternal(url)
       }}
+      accessibilityLabel={label ?? url}
     >
       <ExternalLink size={ICON_SIZES.sm} color={tk.brandAccent.deep} strokeWidth={2} />
       <Text style={styles.linkText} numberOfLines={2}>
         {label ?? url}
       </Text>
-    </Tappable>
+    </Button>
   )
 }
 

@@ -28,7 +28,7 @@ import {
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction, VipBenefitCardItem, VipPlansBlock } from '@ihui/types'
 
-import { badgeBox, cardSurface, Checkbox, Tappable } from '@ihui/ui-native'
+import { badgeBox, Button, cardSurface, Checkbox, Tappable } from '@ihui/ui-native'
 import { SectionHeader } from '../../components/SectionHeader'
 interface VipBenefitsSectionProps {
   t: TFunction
@@ -147,9 +147,14 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
         </Tappable>
       ) : null}
       {plans.manageLabel && plans.onManage ? (
-        <Tappable accessibilityRole="button" onPress={plans.onManage}>
+        <Button
+          variant="ghost"
+          size="mini"
+          style={{ marginTop: rnSpacing.sm, alignSelf: 'flex-start' }}
+          onPress={plans.onManage}
+        >
           <Text style={styles.manageLink}>{plans.manageLabel}</Text>
-        </Tappable>
+        </Button>
       ) : null}
       {plans.memberDescTitle ? (
         <View style={styles.memberDesc}>
@@ -269,7 +274,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     manageLink: {
-      marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
       color: tk.vip.goldText,
     },

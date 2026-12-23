@@ -324,15 +324,18 @@ export function PaidConsentModal(): React.JSX.Element | null {
           </ScrollView>
 
           {allChannels.length > requiredKeys.length ? (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="ghost"
+              size="mini"
+              className="h-auto"
               onPress={() => setShowAll((prev) => !prev)}
               style={styles.expandBtn}
+              accessibilityLabel={showAll ? '只看本次需要的模型' : '展开全部付费模型'}
             >
               <Text style={styles.linkText}>
                 {showAll ? '只看本次需要的模型' : '展开全部付费模型'}
               </Text>
-            </Tappable>
+            </Button>
           ) : null}
 
           {missingRequired.length > 0 ? (

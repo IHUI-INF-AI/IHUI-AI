@@ -135,23 +135,33 @@ export function NewsFreeTokenOfferCard({
       <View style={styles.offerFooter}>
         <View style={styles.actionRow}>
           {primaryLink ? (
-            <Tappable
-              accessibilityRole="link"
+            <Button
+              variant="ghost"
+              size="mini"
               onPress={() => onOpenUrl(primaryLink)}
-              style={styles.actionRow}
+              accessibilityLabel={
+                offer.deepLink
+                  ? t('aiNews.freeTokens.offer.openClient')
+                  : t('aiNews.freeTokens.offer.goClaim')
+              }
             >
-              <Text style={styles.linkText}>{offer.deepLink ? t('aiNews.freeTokens.offer.openClient') : t('aiNews.freeTokens.offer.goClaim')}</Text>
+              <Text style={styles.linkText}>
+                {offer.deepLink
+                  ? t('aiNews.freeTokens.offer.openClient')
+                  : t('aiNews.freeTokens.offer.goClaim')}
+              </Text>
               <ExternalLink size={ICON_SIZES.xs} color={tk.brandAccent.deep} />
-            </Tappable>
+            </Button>
           ) : null}
           {offer.deepLink && offer.downloadUrl ? (
-            <Tappable
-              accessibilityRole="link"
+            <Button
+              variant="ghost"
+              size="mini"
               onPress={() => onOpenUrl(offer.downloadUrl || '')}
-              style={styles.actionRow}
+              accessibilityLabel={t('aiNews.freeTokens.offer.downloadClient')}
             >
               <Text style={styles.linkText}>{t('aiNews.freeTokens.offer.downloadClient')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
         {!ended ? (
@@ -201,3 +211,4 @@ export function NewsFreeTokenOfferCard({
     </View>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

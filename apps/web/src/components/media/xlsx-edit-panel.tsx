@@ -76,6 +76,7 @@ import {
   type SpreadsheetEditExt,
   type SpreadsheetSheetModel,
 } from '@/lib/spreadsheet-workbook'
+import { recalculateSpreadsheetSheet } from '@/lib/spreadsheet-formula'
 import { cn } from '@/lib/utils'
 import { xlsxColumnRef } from './office-preview-helpers'
 import { SpreadsheetPrintDialog } from './spreadsheet-print-dialog'
@@ -97,6 +98,8 @@ interface OriginSheetSnapshot {
   readonly merges: readonly string[]
   readonly colWidths: Readonly<Record<number, number>>
   readonly rowHeights: Readonly<Record<number, number>>
+  readonly frozenRows?: number
+  readonly frozenCols?: number
 }
 
 interface WorkbookState {
@@ -161,6 +164,12 @@ const BORDER_PRESETS = [
   { value: 'none', label: '无框线' },
 ] as const
 type BorderPreset = (typeof BORDER_PRESETS)[number]['value']
+const FREEZE_PRESETS = [
+  { value: '0:0', label: '不冻结' },
+  { value: '1:0', label: '冻结首行' },
+  { value: '0:1', label: '冻结首列' },
+  { value: '1:1', label: '冻结首行首列' },
+] as const
 
 const STYLE_FIELDS: ReadonlyArray<keyof SpreadsheetCellStyle> = [
   'bold',
@@ -382,11 +391,17 @@ function collectSizeEdits(
     const rowChanged = [...rowKeys].some(
       (key) => (sheet.rowHeights[Number(key)] ?? 32) !== (originRows[Number(key)] ?? 32),
     )
-    if (!colChanged && !rowChanged) continue
+    const originFrozenRows = origin?.frozenRows ?? 0
+    const originFrozenCols = origin?.frozenCols ?? 0
+    const frozenRows = sheet.frozenRows ?? 0
+    const frozenCols = sheet.frozenCols ?? 0
+    const frozenChanged = frozenRows !== originFrozenRows || frozenCols !== originFrozenCols
+    if (!colChanged && !rowChanged && !frozenChanged) continue
     edits.push({
       sheet: sheet.name,
       colWidths: { ...sheet.colWidths },
       rowHeights: { ...sheet.rowHeights },
+      ...(frozenChanged ? { frozenRows, frozenCols } : {}),
     })
   }
   return edits
@@ -408,6 +423,12 @@ function countSizeChanges(
     }
     for (const key of rowKeys) {
       if ((sheet.rowHeights[Number(key)] ?? 32) !== (originRows[Number(key)] ?? 32)) count += 1
+    }
+    if (
+      (sheet.frozenRows ?? 0) !== (origin?.frozenRows ?? 0) ||
+      (sheet.frozenCols ?? 0) !== (origin?.frozenCols ?? 0)
+    ) {
+      count += 1
     }
   }
   return count
@@ -653,6 +674,17 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       const current = stateRef.current
       const next = updater(current)
       if (next === current) return
+      const previousById = new Map(current.sheets.map((sheet) => [sheet.id, sheet]))
+      let needsRecalc = false
+      const sheets = next.sheets.map((sheet) => {
+        const previous = previousById.get(sheet.id)
+        if (previous && previous.raws === sheet.raws && previous.styles === sheet.styles) {
+          return sheet
+        }
+        needsRecalc = true
+        return recalculateSpreadsheetSheet(sheet)
+      })
+      const nextState = needsRecalc ? { ...next, sheets } : next
       if (options?.record !== false) {
         const h = historyRef.current
         updateHistory({
@@ -660,7 +692,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           future: [],
         })
       }
-      updateWorkbookState(next)
+      updateWorkbookState(nextState)
     },
     [updateHistory, updateWorkbookState],
   )
@@ -710,6 +742,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             merges: sheet.merges,
             colWidths: sheet.colWidths,
             rowHeights: sheet.rowHeights,
+            frozenRows: sheet.frozenRows,
+            frozenCols: sheet.frozenCols,
           })
         }
         if (cancelled) return
@@ -1246,6 +1280,21 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       sheets: current.sheets.map((item) => (item.id === sheet.id ? { ...item, rowHeights } : item)),
     }))
   }, [mutate, resetEditSession])
+
+  const setFrozenPanes = React.useCallback(
+    (nextRows: number, nextCols: number) => {
+      const sheet = activeSheetOf(stateRef.current)
+      if (!sheet || !sizesSupported) return
+      resetEditSession()
+      mutate((current) => ({
+        ...current,
+        sheets: current.sheets.map((item) =>
+          item.id === sheet.id ? { ...item, frozenRows: nextRows, frozenCols: nextCols } : item,
+        ),
+      }))
+    },
+    [mutate, resetEditSession, sizesSupported],
+  )
 
   const applyStylePatchFromSelection = React.useCallback(
     (patch: XlsxStylePatch) => applyStyle(patch),
@@ -1829,6 +1878,27 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const numFmtValue = currentStyle?.numFmt ?? ''
   const hasCustomNumFmt =
     numFmtValue !== '' && !NUM_FMT_OPTIONS.some((option) => option.value === numFmtValue)
+  const freezeRows = Math.max(0, activeSheet?.frozenRows ?? 0)
+  const freezeCols = Math.max(0, activeSheet?.frozenCols ?? 0)
+  const freezeSelectValue = `${freezeRows}:${freezeCols}`
+  const hasCustomFreeze = !FREEZE_PRESETS.some((option) => option.value === freezeSelectValue)
+  const frozenTopByRow = new Map<number, number>()
+  if (freezeRows > 0) {
+    let top = 28
+    for (let rowIndex = 0; rowIndex < freezeRows && rowIndex < rows.length; rowIndex += 1) {
+      frozenTopByRow.set(rowIndex, top)
+      const rowNo = (activeSheet?.startRow ?? 0) + rowIndex + 1
+      top += activeSheet?.rowHeights[rowNo] ?? 32
+    }
+  }
+  const frozenLeftByCol = new Map<number, number>()
+  if (freezeCols > 0) {
+    let left = 40
+    for (let colIndex = 0; colIndex < freezeCols && colIndex < colCount; colIndex += 1) {
+      frozenLeftByCol.set(colIndex, left)
+      left += activeSheet?.colWidths[(activeSheet.startCol ?? 0) + colIndex] ?? 96
+    }
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
@@ -2400,6 +2470,29 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             >
               自适应行高
             </ToolButton>
+            <NativeSelect
+              title="冻结窗格"
+              aria-label="冻结窗格"
+              value={freezeSelectValue}
+              disabled={!sizesSupported || !activeSheet}
+              onChange={(event) => {
+                const [nextRows, nextCols] = event.target.value.split(':').map(Number)
+                setFrozenPanes(nextRows || 0, nextCols || 0)
+              }}
+              className="h-7 max-w-[128px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              data-testid="xlsx-edit-freeze-panes"
+            >
+              {FREEZE_PRESETS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+              {hasCustomFreeze ? (
+                <option value={freezeSelectValue}>
+                  已冻结 {freezeRows} 行 {freezeCols} 列
+                </option>
+              ) : null}
+            </NativeSelect>
           </div>
 
           {findOpen ? (
@@ -2453,14 +2546,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             <table className="border-collapse text-label" data-testid="xlsx-edit-table">
               <thead className="sticky top-0 z-10">
                 <tr>
-                  <th className="sticky left-0 z-20 w-10 border border-line-container bg-muted px-1 py-1 text-size-badge text-muted-foreground" />
+                  <th className="sticky left-0 z-20 h-7 w-10 border border-line-container bg-muted px-1 py-1 text-size-badge text-muted-foreground" />
                   {Array.from({ length: colCount }, (_, col) => {
                     const width = activeSheet?.colWidths[(activeSheet.startCol ?? 0) + col] ?? 96
                     return (
                       <th
                         key={`col-${col}`}
                         style={{ minWidth: width, width }}
-                        className="border border-line-container bg-muted px-2 py-1 text-size-badge font-medium text-muted-foreground"
+                        className="h-7 border border-line-container bg-muted px-2 py-1 text-size-badge font-medium text-muted-foreground"
                       >
                         {xlsxColumnRef((activeSheet?.startCol ?? 0) + col)}
                       </th>
@@ -2471,6 +2564,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <tbody>
                 {rows.map((row, rowIndex) => {
                   const rowNo = (activeSheet?.startRow ?? 0) + rowIndex + 1
+                  const frozenTop = frozenTopByRow.get(rowIndex)
                   return (
                     <tr
                       key={`row-${rowIndex}`}
@@ -2480,7 +2574,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                           : undefined
                       }
                     >
-                      <th className="sticky left-0 z-10 border border-line-container bg-muted px-1 py-1 text-size-badge font-normal text-muted-foreground">
+                      <th
+                        style={frozenTop !== undefined ? { top: frozenTop } : undefined}
+                        className={cn(
+                          'sticky left-0 border border-line-container bg-muted px-1 py-1 text-size-badge font-normal text-muted-foreground',
+                          frozenTop !== undefined ? 'z-30' : 'z-10',
+                        )}
+                      >
                         {rowNo}
                       </th>
                       {row.map((display, colIndex) => {
@@ -2515,6 +2615,21 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                         const rawValue = activeSheet?.raws[rowIndex]?.[colIndex] ?? ''
                         const width =
                           activeSheet?.colWidths[(activeSheet.startCol ?? 0) + colIndex] ?? 96
+                        const frozenLeft = frozenLeftByCol.get(colIndex)
+                        const isFrozenCell = frozenTop !== undefined || frozenLeft !== undefined
+                        const cellCss = styleToCss(style)
+                        const cellStyle: React.CSSProperties = isFrozenCell
+                          ? {
+                              ...cellCss,
+                              ...(!cellCss.backgroundColor
+                                ? { backgroundColor: 'var(--color-background, #fff)' }
+                                : {}),
+                              ...(frozenTop !== undefined ? { top: frozenTop } : {}),
+                              ...(frozenLeft !== undefined ? { left: frozenLeft } : {}),
+                              position: 'sticky',
+                              zIndex: frozenTop !== undefined || frozenLeft !== undefined ? 20 : 0,
+                            }
+                          : cellCss
                         return (
                           <td
                             key={`cell-${colIndex}`}
@@ -2522,7 +2637,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                             data-cell-ref={activeSheet ? `${activeSheet.id}!${ref}` : undefined}
                             rowSpan={span?.rowSpan}
                             colSpan={span?.colSpan}
-                            style={styleToCss(style)}
+                            style={cellStyle}
                             onMouseDown={(event) => {
                               if (event.button !== 0) return
                               const target = event.target as HTMLElement

@@ -5,21 +5,17 @@
 import BlockLoading from '../components/common/Loading'
 import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import {
-  Button,
-} from '@ihui/ui-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import {
   rnSpacing,
   rnSpacingFor,
-  rnType,
 } from '@ihui/design-tokens'
 import {
+  ErrorState,
   NotificationSettingsScreen as SharedNotificationSettingsScreen,
-  ErrorToast,
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -230,12 +226,13 @@ export function NotificationSettingsScreen() {
         {loading ? (
           <BlockLoading />
         ) : error ? (
-          <View style={styles.centerBox}>
-            <ErrorToast message={error} />
-            <Button variant="ghost" size="sm" onPress={reload}>
-              <Text style={styles.retryText}>{t('common.retry')}</Text>
-            </Button>
-          </View>
+          <ErrorState
+            dense
+            message={error}
+            onRetry={reload}
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : (
           <SharedNotificationSettingsScreen
             t={t}
@@ -290,7 +287,5 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  centerBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
-  retryText: { ...rnType.body, color: tokens.brandAccent.deep, marginTop: rnSpacing.sm },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

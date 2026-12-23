@@ -10,7 +10,7 @@ import type { TFunction } from '@ihui/types'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, cardSurface, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 
 /** 课程文件行的公共字段(附件 / 资源两种列表项语义相同)。 */
@@ -90,13 +90,14 @@ export function CourseFileListBody<T extends CourseFileRow>({
                 <View style={styles.metaRow}>
                   <Text style={styles.cardMeta}>{metaOf(item)}</Text>
                   {openable ? (
-                    <Tappable
-                      accessibilityRole="button"
+                    <Button
+                      variant="ghost"
+                      size="mini"
                       onPress={() => onOpen?.(item)}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      accessibilityLabel={t(actionKey)}
                     >
                       <Text style={styles.cardAction}>{t(actionKey)}</Text>
-                    </Tappable>
+                    </Button>
                   ) : (
                     <Text style={styles.cardAction}>{t(actionKey)}</Text>
                   )}

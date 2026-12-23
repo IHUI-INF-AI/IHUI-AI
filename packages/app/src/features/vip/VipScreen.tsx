@@ -148,13 +148,16 @@ export function VipScreen({
         {membership && membership.isActive ? (
           <View style={styles.membershipWrap}>
             {introduce ? (
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="ghost"
+                size="mini"
+                className="h-auto"
                 onPress={introduce.onPress}
                 style={styles.introduceRow}
+                accessibilityLabel={introduce.label}
               >
                 <Text style={styles.introduceLink}>{introduce.label}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         ) : null}

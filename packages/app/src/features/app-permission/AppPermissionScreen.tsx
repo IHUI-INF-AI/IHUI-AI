@@ -8,7 +8,7 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppPermissionScreenProps } from '../../types'
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
 export type { AppPermissionScreenProps }
@@ -86,9 +86,9 @@ export function AppPermissionScreen({
         ))}
 
         {onOpenSettings ? (
-          <Tappable onPress={onOpenSettings} style={styles.openAll}>
+          <Button variant="secondary" size="touch" onPress={onOpenSettings} style={styles.openAll}>
             <Text style={styles.openAllText}>{t('appPermission.openAllSetting')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
 
         <Text style={styles.footer}>{t('appPermission.footer')}</Text>

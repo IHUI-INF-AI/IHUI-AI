@@ -15,7 +15,7 @@ import BlockLoading from '../components/common/Loading'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { eduParentChildBills } from '@ihui/api-client'
-import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
+import { EmptyState, ErrorState, getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
 import {
   FONT_WEIGHTS,
   rnType,
@@ -30,7 +30,7 @@ import {
   type ParentBillItem,
 } from '../lib/edu-parent-bills'
 import { EduParentBillsCard } from './EduParentBillsCard'
-import { EduParentStateView, createParentStyles } from './EduParentUi'
+import { createParentStyles } from './EduParentUi'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import {
   Refreshable,
@@ -113,12 +113,11 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
 
   if (error) {
     return (
-      <EduParentStateView
-        t={t}
-        colorScheme={colorScheme}
+      <ErrorState
         message={error}
         onRetry={retry}
-        tone="danger"
+        retryLabel={t('common.retry')}
+        colorScheme={colorScheme}
       />
     )
   }
@@ -129,7 +128,7 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
     (groups.every((g) => !g.failed && g.termCount === 0) && totals.failedCount === 0)
 
   if (allEmpty) {
-    return <EduParentStateView t={t} colorScheme={colorScheme} message={t('common.empty')} />
+    return <EmptyState title={t('common.empty')} colorScheme={colorScheme} />
   }
 
   return (
