@@ -12,7 +12,6 @@
  */
 import Taro from '@tarojs/taro'
 import type { Transport, TransportResponse } from '@ihui/api-client'
-import { BASE_URL } from './api-config'
 import {
   markDirectAvailable,
   markDirectUnavailable,
@@ -28,6 +27,28 @@ interface TaroRequestResult {
   statusCode: number
   data: unknown
   header?: Record<string, string>
+}
+
+/**
+ * Taro/支付宝 request 的失败回调形态。
+ *
+ * 支付宝小程序对非 2xx HTTP 响应也会走 fail(实测 401 返回
+ * `{ status: 401, statusCode: 401, data: { code: 401, ... }, headers, errorMessage: 'http status error' }`)。
+ * 这类失败是服务器已应答的业务状态，不是断网/直连不可达，不能触发直连回退与网络重试。
+ */
+interface TaroRequestFailure {
+  errMsg?: string
+  errorMessage?: string
+  status?: number
+  statusCode?: number
+  data?: unknown
+  header?: Record<string, string>
+  headers?: Record<string, string>
+}
+
+function httpStatusOfFailure(err: TaroRequestFailure): number {
+  const status = Number(err.statusCode ?? err.status)
+  return Number.isFinite(status) && status >= 100 && status <= 599 ? status : 0
 }
 
 /** Taro 请求任务(支持 abort) */
@@ -90,7 +111,8 @@ export function createTaroTransport(): Transport {
       const baseTimeout = init.timeoutMs && init.timeoutMs > 0 ? init.timeoutMs : 30000
       // 2026-12-18 全端自动直连:已确认直连可达时,本次请求先打 fast.aizhs.top:8443;
       // 直连失败/超时自动回退本次请求到原 www 地址,并置 60s 冷却。
-      const directUrl = shouldUseDirect(BASE_URL, Date.now(), true) ? rewriteUrlToDirect(url) : ''
+      // 以本次实际请求地址判断是否属于可直连的自有域名:开发/自定义基址不触发探测与改写。
+      const directUrl = shouldUseDirect(url, Date.now(), true) ? rewriteUrlToDirect(url) : ''
       const attempts: Array<{ url: string; direct: boolean }> =
         directUrl && directUrl !== url
           ? [
@@ -160,17 +182,45 @@ export function createTaroTransport(): Transport {
             settled = true
             resolve(buildTransportResponse(res))
           },
-          fail: (err: { errMsg?: string }) => {
+          fail: (err: TaroRequestFailure) => {
             if (settled) return
+            const httpStatus = httpStatusOfFailure(err)
+            if (httpStatus > 0) {
+              const safeMethod =
+                method === 'GET' ||
+                (method as string) === 'HEAD' ||
+                (method as string) === 'OPTIONS'
+              if (
+                isDirect &&
+                safeMethod &&
+                (httpStatus === 502 || httpStatus === 503 || httpStatus === 504) &&
+                attemptIndex + 1 < attempts.length
+              ) {
+                markDirectUnavailable()
+                attemptIndex += 1
+                runAttempt()
+                return
+              }
+              if (isDirect) markDirectAvailable()
+              settled = true
+              resolve(
+                buildTransportResponse({
+                  statusCode: httpStatus,
+                  data: err.data,
+                  header: err.header || err.headers || {},
+                }),
+              )
+              return
+            }
             if (isDirect && attemptIndex + 1 < attempts.length) {
-              // 直连失败:本次请求无缝切回代理腿重试,并进入 60s 冷却
+              // 真网络失败:本次请求无缝切回代理腿重试,并进入 60s 冷却
               markDirectUnavailable()
               attemptIndex += 1
               runAttempt()
               return
             }
             settled = true
-            reject(new Error(err.errMsg || '网络异常'))
+            reject(new Error(err.errMsg || err.errorMessage || '网络异常'))
           },
         }) as unknown as TaroRequestTask
       }

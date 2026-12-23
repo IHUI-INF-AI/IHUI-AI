@@ -8,14 +8,12 @@
 // TRADER_PLAN_SEGMENTS 表):
 //   ① 导航栏标题(Taro.setNavigationBarTitle,RN 用原生 title)
 //   ② 长按二维码落相册(saveNetworkImageToAlbum,RN 用 expo-media-library)
-//   ③ 购买落点(navigateToWebView 企业版方案页,RN 用 navigation.navigate('VipEnterprise'))
+//   ③ 购买落点(原生企业版询价页 /pkg-shop/vip/enterprise/index,与 RN VipEnterprise 同接口)
 // 图片槽位裁剪不变:背景与二维码用本端在册 CDN 键,头像用 pkg-content 分包静态路径。
 
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useI18n } from '@/i18n'
 import { aizhsUrl } from '@/constants/icon-urls'
-import { WEB_BASE_URL } from '@/constants/web-portal'
-import { navigateToWebView } from '@/utils/webview-nav'
 import { saveNetworkImageToAlbum } from '@/utils/save-album'
 import ThemeRoot from '@/components/ThemeRoot'
 import { useTheme } from '@/rn-compat/theme'
@@ -46,7 +44,7 @@ export default function RecruitmentIndexPage() {
   }
 
   const purchase = () => {
-    navigateToWebView(`${WEB_BASE_URL}/vip/enterprise`, t('vip.viewEnterprise'))
+    void Taro.navigateTo({ url: '/pkg-shop/vip/enterprise/index' })
   }
 
   return (

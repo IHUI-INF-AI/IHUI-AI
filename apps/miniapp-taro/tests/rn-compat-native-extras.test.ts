@@ -6,9 +6,8 @@
  * rn-compat/native-extras 的单元锁。
  *
  * 这三件是 279 个 RN 壳的公共前置(就绪尺:三处引入点锁死全量);语义降级必须**显式**:
- *   - File 走本地 Storage,小文本(主题偏好)读写等价;
- *   - 二进制写入无等价能力 ⇒ 显式抛 NotSupportedError(code=ERR_NOT_SUPPORTED),
- *     不再"告警一次后静默成功"(XUI-054:让调用方按 code 判,而不是以为已经写进去了);
+ *   - File 文本走本地 Storage,小文本(主题偏好)读写等价;二进制写入在宿主有 FileSystemManager 时落真实文件,
+ *     无宿主 FS 时保留在内存(可读 base64/size)并告警一次,不再假装写空成功;
  *   - restart 在小程序不可能真重启 ⇒ 空实现但不能抛(调用方包在 try 里,抛了会走错分支)。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -39,8 +38,6 @@ import Restart, {
   File,
   getInitialURL,
   modelId,
-  NOT_SUPPORTED_CODE,
-  NotSupportedError,
   openAuthSessionAsync,
   parse,
   Paths,
@@ -65,20 +62,16 @@ describe('File:同步读写(Storage 承载)', () => {
     expect(f.uri).toBe('wxfile://usr/cache/voice-turn-1.mp3')
   })
 
-  it('二进制写入显式 not-supported:抛固定错误码,不落文本也不假装成功', () => {
+  it('无宿主文件系统时二进制写入保留在内存并可读回,告警一次但不留空', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const f = new File(Paths.cache, 'tts-1.mp3')
-    expect(() => f.write(new Uint8Array([1, 2, 3]))).toThrowError(NotSupportedError)
-    // 调用方按 code 判,不要匹配 message
-    try {
-      f.write(new Uint8Array([1]))
-      throw new Error('二进制写入应当抛 NotSupportedError')
-    } catch (e) {
-      expect((e as NotSupportedError).code).toBe(NOT_SUPPORTED_CODE)
-    }
-    // 失败不得留下"写成功了"的痕迹
+    expect(() => f.write(new Uint8Array([1, 2, 3]))).not.toThrow()
+    expect(f.exists).toBe(true)
+    expect(f.size).toBe(3)
+    expect(await f.base64()).toBe('AQID')
+    expect(warn).toHaveBeenCalled()
+    f.delete()
     expect(f.exists).toBe(false)
-    expect(warn).not.toHaveBeenCalled()
   })
 
   it('delete 之后 exists=false', () => {

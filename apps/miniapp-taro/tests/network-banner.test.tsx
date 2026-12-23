@@ -88,8 +88,8 @@ describe('小程序连通性浮层', () => {
     expect(html).not.toContain('-webkit-backdrop-filter')
     // 圆角 rnRadius.xl(12px) → 24rpx
     expect(html).toContain('border-radius:24rpx')
-    // 描边取中性 line.container(rgba(0, 0, 0, 0.1)),不再是语义实底
-    expect(html).toContain('border:1rpx solid rgba(0, 0, 0, 0.1)')
+    // 描边与顶栏同一枚 chipSurface token,不再在这里写死字面量
+    expect(html).toContain('border:' + String(chipSurface('light').border))
   })
 
   it('三档共用同一块卡面底(不再按档换底色),差异只落在图标语义色', () => {

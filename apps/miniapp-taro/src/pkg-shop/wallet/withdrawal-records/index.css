@@ -1,0 +1,111 @@
+/*
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+*/
+
+/* 提现记录页 — 对齐 RN WithdrawalRecordsScreen：摘要卡 + 记录卡、语义令牌 */
+.withdrawal-records-page {
+  height: 100vh;
+  background: var(--color-background);
+}
+
+.withdrawal-records-body {
+  padding: var(--spacing-md-loose) var(--spacing-md-loose) 120rpx;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.withdrawal-records-summary-row {
+  display: flex;
+  flex-direction: row;
+  gap: var(--spacing-sm);
+  padding-bottom: var(--spacing-xs);
+}
+
+.withdrawal-records-summary-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  background: var(--color-card);
+  border: 2rpx solid var(--color-line-container);
+  border-radius: var(--radius-lg);
+}
+
+.withdrawal-records-label {
+  font-size: var(--text-caption);
+  color: var(--color-muted-foreground);
+}
+
+.withdrawal-records-value {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-foreground);
+}
+
+.withdrawal-records-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md);
+  background: var(--color-card);
+  border: 2rpx solid var(--color-line-container);
+  border-radius: var(--radius-lg);
+}
+
+.withdrawal-records-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.withdrawal-records-amount {
+  font-size: var(--text-subtitle);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-foreground);
+}
+
+.withdrawal-records-status {
+  font-size: var(--text-label);
+  color: var(--color-muted-foreground);
+}
+
+.withdrawal-records-status.danger {
+  color: var(--color-destructive);
+}
+
+.withdrawal-records-detail {
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--color-muted-foreground);
+}
+
+.withdrawal-records-hint {
+  display: block;
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--color-muted-foreground);
+  text-align: center;
+  padding: var(--spacing-2xl) 0;
+}
+
+.withdrawal-records-error {
+  font-size: var(--text-label);
+  color: var(--color-destructive);
+}
+
+.withdrawal-records-retry {
+  height: 80rpx;
+  line-height: 80rpx;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-body);
+  background: var(--color-card);
+  color: var(--color-foreground);
+  border: 2rpx solid var(--color-line-container);
+}
+/* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

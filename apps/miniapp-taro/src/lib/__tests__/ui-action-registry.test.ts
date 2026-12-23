@@ -284,7 +284,7 @@ describe('invoke —— 白名单 = 外观 + tab 导航 + 页面命令,破坏性
   })
 
   it('每个 tab 命令都走 switchTab 且 url 不带 query(navigateTo 打 tab 页必然失败)', async () => {
-    const tabCommands = ['tab:agent', 'tab:square', 'tab:mine']
+    const tabCommands = ['tab:agent', 'tab:community', 'tab:company', 'tab:news', 'tab:mine']
     for (const id of tabCommands) {
       mocks.switchTab.mockClear()
       mocks.navigateTo.mockClear()
@@ -323,7 +323,7 @@ describe('invoke —— 白名单 = 外观 + tab 导航 + 页面命令,破坏性
 
   it('平台 API 失败必须如实回执 EXECUTION_FAILED(await 生效,不得报假成功)', async () => {
     mocks.switchTab.mockRejectedValueOnce({ errMsg: 'switchTab:fail can not find page' })
-    const result = await executeTaroUiAction('invoke', { name: 'tab:square' })
+    const result = await executeTaroUiAction('invoke', { name: 'tab:community' })
     expect(result.ok).toBe(false)
     expect(result.errorCode).toBe('EXECUTION_FAILED')
     expect(result.error).toContain('switchTab:fail can not find page')
@@ -399,7 +399,9 @@ describe('invoke —— 白名单 = 外观 + tab 导航 + 页面命令,破坏性
       'theme:dark',
       'theme:auto',
       'tab:agent',
-      'tab:square',
+      'tab:community',
+      'tab:company',
+      'tab:news',
       'tab:mine',
       'page:top',
       'locale:zh-CN',

@@ -389,7 +389,7 @@ function Consumer() {
 }
 
 /** 一个五语言都在的稳定键;词典切换必须能在它上面量到值的变化 */
-const KEY = 'tabBar.square'
+const KEY = 'tabBar.chat'
 
 const MESSAGES_ROOT = join(__dirname, '..', '..', '..', 'packages', 'i18n', 'messages')
 

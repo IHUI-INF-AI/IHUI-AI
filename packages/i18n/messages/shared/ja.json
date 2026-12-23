@@ -7993,7 +7993,9 @@
         "mine": "マイページ",
         "promote": "プロモーション",
         "selfMedia": "セルフメディア",
-        "taskCenter": "タスクセンター"
+        "taskCenter": "タスクセンター",
+        "agreement": "利用規約",
+        "company": "私の会社"
       }
     },
     "chrome": {

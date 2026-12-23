@@ -77,6 +77,25 @@ export type TextProps = {
 export type ColorValue = string
 export type ImageSourcePropType =
   string | number | { uri?: string; width?: number; height?: number }
+/** RN Image source 对象类型(共享层图片加载/缓存工具的类型签名会取用) */
+export type ImageURISource = {
+  uri?: string
+  width?: number
+  height?: number
+  headers?: Record<string, string>
+  cache?: string
+  [key: string]: unknown
+}
+/** RN View 组件 props 类型位(共享层转发包装组件时取用) */
+export type ViewProps = {
+  style?: StyleProp<ViewStyle>
+  children?: ReactNode
+  className?: string
+  onPress?: () => void
+  onLongPress?: () => void
+  testID?: string
+  [key: string]: unknown
+}
 /**
  * RN 的 GestureResponderEvent = NativeSyntheticEvent<NativeTouchEvent>,合成事件自带
  * stopPropagation/preventDefault 两枚。共享层(ui-native/sheet)真的会调 `e.stopPropagation()`,

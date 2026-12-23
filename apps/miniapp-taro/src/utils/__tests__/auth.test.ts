@@ -13,18 +13,21 @@ const { taroStorage, mockSwitchTab, mockGetCurrentPages } = vi.hoisted(() => ({
   mockSwitchTab: vi.fn(),
   mockGetCurrentPages: vi.fn((): unknown[] => []),
 }))
-vi.mock('@tarojs/taro', () => ({
-  getStorageSync: (key: string) => taroStorage[key] ?? '',
-  setStorageSync: (key: string, val: unknown) => {
-    taroStorage[key] = val
-  },
-  removeStorageSync: (key: string) => {
-    delete taroStorage[key]
-  },
-  // 2026-10-23 登录页已删 ⇒ 去登录界面的手段从 reLaunch 换成 switchTab(宿主是 tabBar 页)
-  switchTab: (opts: { url: string }) => mockSwitchTab(opts),
-  getCurrentPages: () => mockGetCurrentPages(),
-}))
+vi.mock('@tarojs/taro', () => {
+  const taroMock = {
+    getStorageSync: (key: string) => taroStorage[key] ?? '',
+    setStorageSync: (key: string, val: unknown) => {
+      taroStorage[key] = val
+    },
+    removeStorageSync: (key: string) => {
+      delete taroStorage[key]
+    },
+    // 2026-10-23 登录页已删 ⇒ 去登录界面的手段从 reLaunch 换成 switchTab(宿主是 tabBar 页)
+    switchTab: (opts: { url: string }) => mockSwitchTab(opts),
+    getCurrentPages: () => mockGetCurrentPages(),
+  }
+  return { default: taroMock, ...taroMock }
+})
 
 import { REFRESH_TOKEN_STORAGE_KEY, TOKEN_STORAGE_KEY } from '@ihui/shared/constants'
 import {

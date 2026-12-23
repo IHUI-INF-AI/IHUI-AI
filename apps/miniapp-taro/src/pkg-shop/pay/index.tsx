@@ -258,7 +258,7 @@ export default function PayIndex() {
     })
   }
 
-  const goRecharge = () => Taro.navigateTo({ url: '/pkg-shop/wallet/index' })
+  const goRecharge = () => Taro.navigateTo({ url: '/pkg-shop/purchase/index' })
 
   const onPay = async () => {
     if (!orderNo) {

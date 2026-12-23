@@ -68,7 +68,10 @@ vi.mock('@/hooks/use-auth-ready-gate', () => ({
   useAuthReadyGate: () => ({ ready: true, allow: true, waitUntilReady: (cb: () => void) => cb() }),
 }))
 
-vi.mock('@/host/on-toast', () => ({ onToast: vi.fn() }))
+vi.mock('@/host/on-toast', () => ({
+  onToast: vi.fn(),
+  makeUnwiredOnNavigate: () => () => {},
+}))
 
 vi.mock('@/utils/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 

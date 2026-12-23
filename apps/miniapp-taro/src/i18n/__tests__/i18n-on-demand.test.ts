@@ -97,7 +97,7 @@ function sourceMessages(locale: Locale): Messages {
 const zhCN = sourceMessages('zh-CN')
 const ja = sourceMessages('ja')
 /** 一个四语言都有的键:用它判"未就绪期 t() 出的是回落语的值,而不是回显 key" */
-const A_STABLE_KEY = 'tabBar.square'
+const A_STABLE_KEY = 'tabBar.chat'
 
 /** 按点路径下钻取词典值(与 @ihui/i18n/loader 的 getValueByPath 同一语义,这里只取字符串) */
 function nestedValue(messages: Messages, path: string): string | undefined {

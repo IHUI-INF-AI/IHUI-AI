@@ -8,16 +8,22 @@
  * 为什么必须补:该包入口同样是未编译的 `src/index.ts`(入口实测),由壳承载闭包里的
  * `ChatToolsScreen` / `LoginScreen` 带入;weapp 侧不转译 node_modules 的 .ts ⇒ ModuleParseError。
  *
- * 为什么这里**不做**真网页承载:小程序的网页能力是独立组件 `<web-view>` + 业务域名白名单 +
+ * 为什么这里**不做**内嵌网页承载:小程序的网页能力是独立组件 `<web-view>` + 业务域名白名单 +
  * 独立页面级容器,与 RN 的 in-app WebView props 不同形(不是同一层东西)。端内已有
- * `pages/webview/index` 那条真通道;要在这里"实现"只能造假 props,反而把差异藏起来。
- * ⇒ 本文件给的是**最小可见替代**:显示链接 + 点击复制,并点名真出路。
+ * `pages/webview/index` 那条真通道(带受信 URL 校验与不可信回退复制);本文件不再自己
+ * 伪造 props,而是把 `source.uri` 的 http(s) 外链交给那条真通道,非 http(s) 才退回复制。
  */
 import { RichText, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type { JSX } from 'react'
 import { onToast } from '@/host/on-toast'
 import { useTt } from '@/i18n'
+import { navigateToWebView } from '@/utils/webview-nav'
+
+/** 只有 http(s) 外链交给端内 WebView 页；其他协议(如 about:blank / 自定义 scheme)仍走复制。 */
+export function isNavigableWebViewUri(uri: string): boolean {
+  return /^https?:\/\//i.test(uri.trim())
+}
 
 let warned = false
 
@@ -54,11 +60,15 @@ export default function WebView({
   if (!warned) {
     warned = true
     console.warn(
-      '[rn-compat] react-native-webview 在小程序端不同形(只有 <web-view> + 业务域名白名单)⇒ 此处只显示外链;真网页承载走端内 pages/webview/index',
+      '[rn-compat] react-native-webview 在小程序端不同形(只有 <web-view> + 业务域名白名单)⇒ http(s) 外链走端内 pages/webview/index，非 http(s) 退回复制',
     )
   }
   const open = (): void => {
     if (!uri) return
+    if (isNavigableWebViewUri(uri)) {
+      navigateToWebView(uri)
+      return
+    }
     void Taro.setClipboardData({ data: uri })
       .then(() => onToast(tt('circle.detail.copied', '链接已复制'), { kind: 'info' }))
       .catch(() => {

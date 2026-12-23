@@ -10,8 +10,8 @@
 //    (message.markedRead/pinned/deleted)作为反馈出口;
 //  A2 弹窗不冒充删除:确认层未给 content 兜占位关键(端无现成共享键,新键须与词包批同票,
 //    §19+scope 门 R2)⇒ content 必须是行名回落,绝不引用不存在的键;
-//  B 真出口在位且分轨:公告/系统走 PUT /messages/:id/read 与 DELETE /messages/:id,
-//    私信走 /messages/private/:pid[/read](api/index.ts 的薄封装为证);
+//  B 真出口在位且分轨:站内消息走 /messages/:id/read 与 DELETE /messages/:id,
+//    通知走 /notifications/:id/read 与 DELETE /notifications/:id(api/index.ts 与页面为证);
 //  C spec 键消费在位:searchPh / markRead / deleteConv / loadMore 全部由页面或子模块取词,
 //    并且删除/已读通过 aria-label 传给操作区(还原度门 17→0 的凭据不得靠回落措辞冒充);
 //  D 操作位门控:MessageActions 按钮只在给了 handler 时渲染(不给"点了没反应"的假按钮);
@@ -60,12 +60,6 @@ describe('消息中心数据钩子接线锁', () => {
     // (防 id 注入 URL),本节断言随之同形 —— 判的仍是"端点在、路径骨架对",不是照抄实现。
     expect(apiSrc).toMatch(/markMessageRead[\s\S]*\/messages\/\$\{encodeURIComponent\(id\)\}\/read/)
     expect(apiSrc).toMatch(/deleteMessage[\s\S]*\/messages\/\$\{encodeURIComponent\(id\)\}/)
-    expect(apiSrc).toMatch(
-      /markPrivateRead[\s\S]*\/messages\/private\/\$\{encodeURIComponent\(pid\)\}\/read/,
-    )
-    expect(apiSrc).toMatch(
-      /deletePrivateMessage[\s\S]*\/messages\/private\/\$\{encodeURIComponent\(pid\)\}/,
-    )
     expect(apiSrc).toMatch(/getMessages[\s\S]*'\/messages'/)
   })
   it('B2 页面按行来源分轨调用(会话与通知不混出口)', () => {

@@ -12,7 +12,7 @@
  *
  * 每条臂都配一个"已知应命中"的正例,免得"没上报"和"上报了但没内容"同色。
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const captured: {
   onError?: (e: unknown) => void
@@ -56,9 +56,15 @@ function onlyRequest(): { url: string; method: string; data: Record<string, unkn
   return r
 }
 
+let fakeNow = 1_000_000
 beforeEach(() => {
   captured.requests.length = 0
+  // 崩溃上报有 5s 节流(防上报失败→再上报递归):用例之间拨快时钟,避免互相压掉。
+  vi.spyOn(Date, 'now').mockImplementation(() => (fakeNow += 10_000))
   initCrashReport()
+})
+afterEach(() => {
+  vi.restoreAllMocks()
 })
 
 describe('describeReason 三形各有出口', () => {

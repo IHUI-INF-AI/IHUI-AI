@@ -22,7 +22,7 @@ import Carousel from '@/components/Carousel'
 import DrawerComponent from '@/components/DrawerComponent'
 import TitleSwitchScrollTitle from '@/components/TitleSwitchScrollTitle'
 import ThemeRoot from '@/components/ThemeRoot'
-import { getUserInfo } from '@/utils/auth'
+import { getUserInfo, isLoggedIn } from '@/utils/auth'
 import { FloatBox, EmptyState, PayPopup } from '@/components'
 import { ColorfulLoader } from '@/components/adapters'
 import type { PayInfo } from '@/components'
@@ -239,6 +239,11 @@ export default function Community() {
 
   /** 加载历史对话(对齐原项目 loadHistoryChat) */
   const loadHistoryChat = useCallback(async () => {
+    // 游客态不发账号级鉴权接口:未登录时后端必回 401,既不尝试也没有内容可展示。
+    if (!isLoggedIn()) {
+      setDrawerGroupedData([])
+      return
+    }
     try {
       const res = await api.getChatHistory({ page: 1, pageSize: 20 })
       const rawList = Array.isArray(res?.list) ? res.list : []
@@ -293,6 +298,10 @@ export default function Community() {
 
   /** 加载最近使用智能体 */
   const loadRecentAgents = useCallback(async () => {
+    if (!isLoggedIn()) {
+      setRecentAgents([])
+      return
+    }
     try {
       const historyRes = await api.getAgentUseHistory()
       const rawList = extractList(historyRes) as Array<{
@@ -316,6 +325,10 @@ export default function Community() {
 
   /** 加载我拥有的智能体(GET /agents/my,按当前账号过滤;区别于「我的收藏」) */
   const loadMyAgents = useCallback(async () => {
+    if (!isLoggedIn()) {
+      setMyAgents([])
+      return
+    }
     try {
       const mineRes = await api.get<{
         list?: Array<{ agentId: string; name?: string; avatar?: string }>

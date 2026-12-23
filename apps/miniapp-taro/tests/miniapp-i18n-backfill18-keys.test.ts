@@ -51,22 +51,24 @@ type Locale = (typeof LOCALES)[number]
 const PAGE_SOURCES = [
   'apps/miniapp-taro/src/components/LoginPopUp.tsx',
   'apps/miniapp-taro/src/pkg-shop/pay/index.tsx',
+  'apps/miniapp-taro/src/pkg-ai/ai/context-usage-strip.tsx',
 ] as const
 
-/** 本票触及的命名空间族(L2 逐族判五语键集一致) */
+/** 当前页面引用集实际触及的命名空间族(L2 逐族判五语键集一致) */
 const TICKET_NAMESPACES = [
-  'BottomActionBar',
-  'level',
-  'TagInput',
+  'common',
   'login',
-  'user',
   'pay',
+  'profileEdit',
+  'uiText',
+  'user',
+  'vip',
+  'ai',
 ] as const
 
 /** L3 的族按「命名空间 + 键名前缀」声明,成员从词包现读,不抄键名表 */
 const DISTINCT_FAMILIES: { ns: string; prefix: string }[] = [
   { ns: 'level', prefix: '' }, // 八个段位
-  { ns: 'BottomActionBar', prefix: 'compact' }, // 按钮态 vs 进行中态
 ]
 
 function gitShowHead(relPath: string): string {

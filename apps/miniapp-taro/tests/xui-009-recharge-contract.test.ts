@@ -15,11 +15,12 @@ import { describe, expect, it } from 'vitest'
 const ROOT = resolve(__dirname, '..')
 
 describe('XUI-009 小程序充值契约', () => {
-  it('createRecharge 固定 orderType=2 且 amount 为分', () => {
-    const src = readFileSync(resolve(ROOT, 'src/api/index.ts'), 'utf8')
-    const block = src.slice(src.indexOf('export const createRecharge'))
-    expect(block).toContain('orderType=2')
-    expect(block).toContain('amountCents')
+  it('充值下单固定 orderType=2 且支付金额按元/分换算', () => {
+    const purchase = readFileSync(resolve(ROOT, 'src/pkg-shop/purchase/index.tsx'), 'utf8')
+    expect(purchase).toContain('createAlipayMiniappPayment({')
+    expect(purchase).toMatch(/orderType:\s*2/)
+    const pay = readFileSync(resolve(ROOT, 'src/pkg-shop/pay/index.tsx'), 'utf8')
+    expect(pay).toMatch(/amount:\s*finalAmount\s*\/\s*100/)
   })
 
   it('旧充值页与 top-up 中转页已移除', () => {

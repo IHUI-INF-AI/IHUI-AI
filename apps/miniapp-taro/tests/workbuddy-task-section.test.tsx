@@ -302,7 +302,7 @@ describe('结构纪律与装车证明', () => {
 
   it('③-跨端同源:web/RN 两端也不得长回本地判定', () => {
     for (const rel of [
-      '../../web/src/components/checkin/WorkbuddyTaskPanel.tsx',
+      '../../web/src/components/checkin/WorkbuddyTaskExpanded.tsx',
       '../../mobile-rn/src/components/WorkbuddyTaskSection.tsx',
     ]) {
       const src = readFileSync(join(HERE, rel), 'utf8')

@@ -10,10 +10,10 @@ import {
   getStorageSync,
   setStorageSync,
   removeStorageSync,
-  switchTab,
   getCurrentPages,
 } from '@tarojs/taro'
-import { requestLogin } from '../stores/login-intent'
+import { goToLogin } from './login-host'
+export { goToLogin } from './login-host'
 import {
   fetchApi,
   refreshAccessTokenOnce,
@@ -342,31 +342,9 @@ export const tokenStore: TokenStoreWithUserInfo<UserInfo> = {
  * 登录页 `pages/login/login` 已删除 —— 机主定档:"小程序端怎么可能有登录页"。
  * 登录现在只剩一个宿主:「我的」tab(`pages/user/index`)上那个 `LoginPopUp`,
  * 里面是「微信一键登录」+ 收起态的「密码登录」兜底。
- * 它是 tabBar 页 ⇒ 只能用 `switchTab` 直达(不能带参数),所以"该出登录界面了"
- * 要靠 `stores/login-intent` 那张一次性条子传给那一页,由它把弹窗打开。
- *
- * 随登录页一起去掉的能力(机主看过取舍后决定):邮箱验证码登录、手机号验证码登录、
- * 以及页面上那个"没有账号?立即注册"的入口(注册页本身还在,只是不再自动跳回登录页)。
+ * 已抽出到 `utils/login-host.ts` 供 rn-compat 导航轻量引用；本文件原样转发导出。
+ * 已在「我的」页时不重复切 tab，只补一次性登录条子由该页弹窗消费。
  */
-const LOGIN_HOST_TAB = 'pages/user/index'
-
-/**
- * 把用户送到"能登录的地方" —— 全端唯一出口,调用点不得再各自硬编码路由。
- *
- * 原先这条路由串被抄在 8 处(api-bridge 的 401、checkLoginStatus、onUnrecoverableUnauthorized、
- * 登出、注销完成、重置密码成功、注册页"去登录"、设置页),那本身就是漂移源:
- * 改一处漏七处。现在只剩这一处。
- *
- * 已经在「我的」这一页时**不重复切**(切 tab 会重走 onLoad,白闪一下),
- * 只补一张条子 —— 那一页订阅了条子,弹窗会即时开出。
- */
-export function goToLogin(): void {
-  requestLogin()
-  const pages = getCurrentPages()
-  const current = pages.length > 0 ? pages[pages.length - 1]?.route : undefined
-  if (current === LOGIN_HOST_TAB) return
-  void switchTab({ url: `/${LOGIN_HOST_TAB}` })
-}
 
 /**
  * 401 静默续期(2026-09-27 立,补齐与 RN/web 的同源能力)

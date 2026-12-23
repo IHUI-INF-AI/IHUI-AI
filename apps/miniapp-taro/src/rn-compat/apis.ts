@@ -169,6 +169,49 @@ export const Keyboard = {
 }
 
 /**
+ * RN DeviceEventEmitter:小程序侧没有原生设备事件总线，但 RN 壳会按名订阅/派发。
+ * 这里给同线程的内存事件表（仅供 JS 内部事件循环，不假装能收到原生模块事件）。
+ */
+type DeviceEventListener = (...args: unknown[]) => void
+const deviceEventListeners = new Map<string, Set<DeviceEventListener>>()
+
+export const DeviceEventEmitter = {
+  addListener(eventName: string, listener: DeviceEventListener) {
+    let set = deviceEventListeners.get(eventName)
+    if (!set) {
+      set = new Set<DeviceEventListener>()
+      deviceEventListeners.set(eventName, set)
+    }
+    set.add(listener)
+    return {
+      remove: () => {
+        set?.delete(listener)
+        if (set && set.size === 0) deviceEventListeners.delete(eventName)
+      },
+    }
+  },
+  once(eventName: string, listener: DeviceEventListener) {
+    const sub = DeviceEventEmitter.addListener(eventName, (...args: unknown[]) => {
+      sub.remove()
+      listener(...args)
+    })
+    return sub
+  },
+  emit(eventName: string, ...args: unknown[]) {
+    const set = deviceEventListeners.get(eventName)
+    if (!set) return
+    for (const listener of [...set]) listener(...args)
+  },
+  removeAllListeners(eventName?: string) {
+    if (eventName === undefined) deviceEventListeners.clear()
+    else deviceEventListeners.delete(eventName)
+  },
+  listenerCount(eventName: string): number {
+    return deviceEventListeners.get(eventName)?.size ?? 0
+  },
+}
+
+/**
  * Easing:与 RN 同名同义的取值曲线。`bezier` 用二分反解 x(t)(不引三方库),
  * 结果与 CSS cubic-bezier 同形;字符串/颜色插值不在本层做(见 interpolate 的登记差异)。
  */

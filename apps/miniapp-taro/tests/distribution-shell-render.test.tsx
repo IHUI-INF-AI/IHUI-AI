@@ -167,7 +167,9 @@ describe('rank 薄壳(直载 ranking/RankingScreen 的佣金变体)', () => {
 
   it('④ 共享屏确有金额/标题/开关承接分支(删分支即红)', () => {
     expect(RANK_SHARED).toContain('amountFormatter ??')
-    expect(RANK_SHARED).toContain('{showRanges ? (')
+    // 区间筛选收进 PageShell.actions 的 CategoryMenu(源码为多行 actions={ showRanges ? (... })
+    expect(RANK_SHARED).toContain('actions={')
+    expect(RANK_SHARED).toContain('showRanges ? (')
     expect(RANK_SHARED).toContain('showStudyHours ?')
     expect(RANK_SHARED).toContain("title ?? t('ranking.title')")
   })

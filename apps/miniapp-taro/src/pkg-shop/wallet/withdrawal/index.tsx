@@ -93,7 +93,7 @@ export default function WithdrawalPage() {
   }, [amount, method, tt])
 
   const goRecords = useCallback(() => {
-    Taro.navigateTo({ url: '/pkg-ai/developer/withdrawal' })
+    Taro.navigateTo({ url: '/pkg-shop/wallet/withdrawal-records/index' })
   }, [])
 
   useDidShow(() => {

@@ -68,10 +68,95 @@ export const Dimensions = {
   get: (_dim?: unknown) => ({ width: 375, height: 812, scale: 2, fontScale: 2 }),
 }
 
+export function useWindowDimensions() {
+  return { width: 375, height: 812, scale: 2, fontScale: 2 }
+}
+
+class AnimatedValue {
+  _value: number
+
+  constructor(value: number) {
+    this._value = value
+  }
+
+  setValue(value: number) {
+    this._value = value
+  }
+
+  interpolate(_config?: unknown) {
+    return this
+  }
+
+  addListener(_listener?: unknown) {
+    return '0'
+  }
+
+  removeListener(_id?: unknown) {}
+
+  stopAnimation(callback?: (value: number) => void) {
+    callback?.(this._value)
+  }
+
+  resetAnimation(callback?: (value: number) => void) {
+    callback?.(this._value)
+  }
+}
+
+type StubAnimation = {
+  start: (callback?: (result: { finished: boolean }) => void) => void
+  stop: () => void
+  reset: () => void
+}
+
+const finishedAnimation = (): StubAnimation => ({
+  start: (callback?: (result: { finished: boolean }) => void) => callback?.({ finished: true }),
+  stop: () => {},
+  reset: () => {},
+})
+
+const valueAnimation = (value: unknown, toValue?: unknown): StubAnimation => ({
+  start: (callback?: (result: { finished: boolean }) => void) => {
+    if (value instanceof AnimatedValue && typeof toValue === 'number') value.setValue(toValue)
+    callback?.({ finished: true })
+  },
+  stop: () => {},
+  reset: () => {},
+})
+
 export const Animated = {
+  Value: AnimatedValue,
   View,
   Text,
   ScrollView,
+  Image,
   createAnimatedComponent: (component: unknown) => component,
+  timing: (value: unknown, config?: { toValue?: unknown }) =>
+    valueAnimation(value, config?.toValue),
+  spring: (value: unknown, config?: { toValue?: unknown }) =>
+    valueAnimation(value, config?.toValue),
+  delay: (_ms?: number) => finishedAnimation(),
+  parallel: (animations?: Array<StubAnimation | undefined>) => ({
+    start: (callback?: (result: { finished: boolean }) => void) => {
+      for (const animation of animations ?? []) animation?.start?.()
+      callback?.({ finished: true })
+    },
+    stop: () => {},
+  }),
+  sequence: (animations?: Array<StubAnimation | undefined>) => ({
+    start: (callback?: (result: { finished: boolean }) => void) => {
+      for (const animation of animations ?? []) animation?.start?.()
+      callback?.({ finished: true })
+    },
+    stop: () => {},
+  }),
+  loop: (animation?: StubAnimation) => ({
+    start: (callback?: (result: { finished: boolean }) => void) => {
+      animation?.start?.()
+      callback?.({ finished: true })
+    },
+    stop: () => {},
+  }),
+  add: (_a?: unknown, _b?: unknown) => new AnimatedValue(0),
+  multiply: (_a?: unknown, _b?: unknown) => new AnimatedValue(0),
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
