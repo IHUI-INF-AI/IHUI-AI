@@ -14,6 +14,8 @@ import { deviceTokens, userPreferences } from '@ihui/database'
 import {
   sendPushBatch,
   detectPushProvider,
+  isHuaweiPushConfigured,
+  isHuaweiHarmonyPushConfigured,
   type PushMessage,
   type PushResult,
 } from '../services/push-provider.js'
@@ -216,9 +218,11 @@ export const pushRoutes: FastifyPluginAsync = async (server) => {
         fcm: Boolean(env.FCM_PROJECT_ID && env.FCM_SERVICE_ACCOUNT_KEY),
         getui: Boolean(env.GETUI_APP_ID && env.GETUI_APP_KEY && env.GETUI_MASTER_SECRET),
         // 厂商通道需要"服务端凭据 + 手机端 SDK/CID"两件齐备才算真可达。
-        // 当前工程只接了 FCM/Expo；这里如实返回 false，客户端据此提示用户打开自启动/电池白名单。
+        // 2026-12-23 修:华为是否可用必须读真实配置,不能写死 false —— 客户端按它
+        // 决定发 HMS token 还是回落 FCM,写死会导致配置了华为却永远收不到。
         vendor: {
-          huawei: false,
+          huawei: isHuaweiPushConfigured(),
+          huaweiHarmony: isHuaweiHarmonyPushConfigured(),
           xiaomi: false,
           oppo: false,
           vivo: false,

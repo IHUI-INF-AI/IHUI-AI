@@ -12,7 +12,7 @@ import { sql, type SQL } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { success, error, emptyToUndefined } from '../../utils/response.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
-import { detectPushProvider } from '../../services/push-provider.js'
+import { detectPushProvider, isHuaweiPushConfigured } from '../../services/push-provider.js'
 
 const listLogsQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -93,7 +93,7 @@ const notificationAdminRoutes: FastifyPluginAsync = async (server) => {
             ),
             // 国产 ROM 厂商通道凭据缺失时如实上报，不用"服务端支持"冒充"手机端可达"。
             vendorChannels: {
-              huawei: Boolean(env.HUAWEI_PUSH_APP_ID && env.HUAWEI_PUSH_CLIENT_ID),
+              huawei: isHuaweiPushConfigured(),
               xiaomi: Boolean(env.XIAOMI_PUSH_APP_ID && env.XIAOMI_PUSH_APP_KEY),
               oppo: Boolean(env.OPPO_PUSH_APP_ID && env.OPPO_PUSH_APP_KEY),
               vivo: Boolean(env.VIVO_PUSH_APP_ID && env.VIVO_PUSH_APP_KEY),

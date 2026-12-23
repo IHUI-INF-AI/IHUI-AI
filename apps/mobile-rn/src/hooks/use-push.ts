@@ -11,6 +11,7 @@ import * as Device from '@/platform/device'
 import { getHuaweiPushToken } from '@/platform/huawei-push'
 import { fetchApi } from '@ihui/api-client'
 import { buildAndroidChannelSpecs } from '@/lib/notification-channels'
+import { shouldUseHuaweiPush, type PushProviderStatus } from '@/lib/push-provider-choice'
 import { APP_VERSION } from '@/lib/config'
 import { log } from '@ihui/ui-native'
 
@@ -103,7 +104,11 @@ export function usePush() {
       let deviceToken: string
       let pushProvider: 'huawei' | 'fcm' | 'expo'
       if (Platform.OS === 'android') {
-        const huaweiToken = await getHuaweiPushToken()
+        // 只有服务端确实配置了华为推送凭据时才发 HMS token;否则即使手机取到
+        // HMS token 也送不到,应回落 FCM 通道。
+        const providerRes = await fetchApi<PushProviderStatus>('/push/provider').catch(() => null)
+        const huaweiEnabled = providerRes?.success === true && shouldUseHuaweiPush(providerRes.data)
+        const huaweiToken = huaweiEnabled ? await getHuaweiPushToken() : null
         if (huaweiToken) {
           deviceToken = huaweiToken
           pushProvider = 'huawei'
