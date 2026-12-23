@@ -197,7 +197,9 @@ vi.mock('@ihui/ui-native', () => ({
   OptionChip: (p: { label: string; onPress?: () => void }) =>
     createElement('button', { onClick: p.onPress }, p.label),
   Refreshable: () => null,
+  AppModal: (p: { visible?: boolean; children?: ReactNode }) => p.visible ? createElement('div', { 'data-modal': 'true' }, p.children) : null,
   cardSurface: () => ({}),
+  badgeBox: {},
   buttonForeground: () => '#111111',
   PressScale: (p: { children?: ReactNode; onPress?: () => void }) =>
     createElement('button', { onClick: p.onPress }, p.children),
@@ -206,6 +208,7 @@ vi.mock('@ihui/ui-native', () => ({
 
 vi.mock('react-native', () => ({
   Platform: { OS: 'ios', select: (choices: Record<string, string>) => choices.default ?? choices.ios ?? '' },
+  useWindowDimensions: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
   View: (p: { children?: ReactNode }) => createElement('div', null, p.children),
   Text: (p: { children?: ReactNode }) => createElement('span', null, p.children),
   ScrollView: (p: { children?: ReactNode }) => createElement('div', null, p.children),
