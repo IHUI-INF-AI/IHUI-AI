@@ -367,6 +367,32 @@ async def backfill_identity_and_dedup() -> None:
 _fernet: Fernet | None = None
 _legacy_fernets: list[Fernet] = []
 _fernet_source: str = ""
+# Fernet 在 cryptography 新版本里没有可用的 `_signing_key` 属性(且 private 属性
+# 本就不保证稳定)。用构造时的原始 key 算指纹来比较两把 Fernet 是否同钥，
+# 避免“env 与 key 文件同时存在且同钥”时直接抛 AttributeError 把所有密文判死。
+_FERNET_FINGERPRINTS: dict[int, str] = {}
+
+
+def _fernet_key_fp(raw: bytes | str) -> str:
+    raw_b = raw.strip() if isinstance(raw, bytes) else raw.strip().encode("utf-8")
+    try:
+        material = base64.urlsafe_b64decode(raw_b)
+    except Exception:  # noqa: BLE001 —— 非法 key 仍给稳定摘要，调用方已先由 Fernet 校验
+        material = raw_b
+    return hashlib.sha256(material).hexdigest()
+
+
+def _register_fernet(f: Fernet, raw: bytes | str) -> Fernet:
+    _FERNET_FINGERPRINTS[id(f)] = _fernet_key_fp(raw)
+    return f
+
+
+def _fernet_same(a: Fernet, b: Fernet) -> bool:
+    fa = _FERNET_FINGERPRINTS.get(id(a))
+    fb = _FERNET_FINGERPRINTS.get(id(b))
+    if fa is None or fb is None:
+        return a is b
+    return fa == fb
 
 
 def _candidate_key_files() -> list[str]:
@@ -382,7 +408,8 @@ def _candidate_key_files() -> list[str]:
 def _fernet_from(raw: bytes | str) -> Fernet | None:
     """构造 Fernet;非法 key 返回 None(warn 不抛,不让服务起不来)。"""
     try:
-        return Fernet(raw.strip() if isinstance(raw, bytes) else raw.strip().encode("ascii"))
+        raw_b = raw.strip() if isinstance(raw, bytes) else raw.strip().encode("ascii")
+        return _register_fernet(Fernet(raw_b), raw_b)
     except Exception as e:  # noqa: BLE001
         logger.warning("[checkin_store] 非法 Fernet key(已忽略): %s", e)
         return None
@@ -423,7 +450,7 @@ def _load_fernets() -> tuple[Fernet, list[Fernet], str]:
             continue
         if file_primary is None:
             file_primary = f
-        elif f._signing_key != file_primary._signing_key:  # noqa: SLF001 —— Fernet 无公开比较口
+        elif not _fernet_same(f, file_primary):
             legacy.append(f)
             logger.warning(
                 "[checkin_store] 发现第二把历史 Fernet 密钥 %s,已加入解密环(不用于加密)。"
@@ -435,13 +462,13 @@ def _load_fernets() -> tuple[Fernet, list[Fernet], str]:
     env_fernet = _fernet_from(env_val) if env_val else None
     if env_fernet is not None:
         primary, source = env_fernet, f"env {_KEY_ENV}"
-        if file_primary is not None and file_primary._signing_key != env_fernet._signing_key:  # noqa: SLF001
+        if file_primary is not None and not _fernet_same(file_primary, env_fernet):
             legacy.append(file_primary)
     elif file_primary is not None:
         primary, source = file_primary, _KEY_FILE
     else:
         key = Fernet.generate_key()
-        primary, source = Fernet(key), "generated"
+        primary, source = _register_fernet(Fernet(key), key), "generated"
         try:
             os.makedirs(os.path.dirname(_KEY_FILE), exist_ok=True)
             with open(_KEY_FILE, "wb") as fh:
@@ -459,8 +486,8 @@ def _load_fernets() -> tuple[Fernet, list[Fernet], str]:
 
     ring: list[Fernet] = []
     for f in legacy:
-        if f._signing_key != primary._signing_key and all(  # noqa: SLF001
-            f._signing_key != g._signing_key for g in ring  # noqa: SLF001
+        if not _fernet_same(f, primary) and all(
+            not _fernet_same(f, g) for g in ring
         ):
             ring.append(f)
     return primary, ring, source
