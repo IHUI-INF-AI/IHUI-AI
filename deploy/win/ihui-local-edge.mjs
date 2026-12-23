@@ -3710,7 +3710,7 @@ const PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS = new Set([
   '/help/[slug]',
   '/download/[platform]',
 ])
-const PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_DYNAMIC_CACHE_MAX || 160)
+const PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_DYNAMIC_CACHE_MAX || 800)
 // 只剥离明确的投放/分享追踪参数；其余 query 参数原样参与匹配，命中不了名单就绕过缓存，避免串页。
 const PUBLIC_TRACKING_PARAMS = new Set([
   'gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid', 'dclid', 'ttclid', 'twclid', 'yclid',
@@ -5439,6 +5439,12 @@ function prewarmAppShells() {
   let skipped = 0
   const worker = async () => {
     while (cursor < queue.length && epoch === prewarmEpoch) {
+      // 部署等待备色全量预热期间让路：活跃色公开页已铺满，登录后应用壳预热暂停，
+      // 把边缘 CPU 和上游单核留给备色，避免切流前长时间把活跃请求拖出秒级尾延迟。
+      if (inactiveTargetWarmPromise) {
+        await new Promise((r) => setTimeout(r, 200))
+        continue
+      }
       const item = queue[cursor++]
       if (dynamicShellFreshEnough(item.route, item.bucket)) { skipped += 1; continue }
       await runPrewarmPageJob(() => requestInternalAppShellPrewarm(item.route, item.bucket), epoch)
@@ -6767,7 +6773,7 @@ const INACTIVE_TARGET_WARM_INTERVAL_MS = 2000
 // 切流前留给目标色预热的窗口实测只有 14~20 秒；4 路只能暖 84~141 条，排在后面的对比/用例/社区页
 // 切流后首访还要新进程现编译路由，实测 1.7~2.7 秒。20 核机器上提高到 8 路并优先公开内容页，
 // 让切流前把公开导航真的会点到的内容路由全部编译好。
-const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 10) || 10)
+const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 4) || 4)
 const INACTIVE_TARGET_CORE_PUBLIC_ROUTES = [
   '/', '/login', '/pricing', '/news', '/models', '/docs', '/use-cases', '/compare', '/community', '/members',
   '/all', '/vip', '/download/desktop', '/download/android-apk', '/dl/desktop', '/dl/desktop?file=update', '/models/pricing', '/status',
@@ -7306,15 +7312,25 @@ function persistActivePreparedSnapshot() {
   return persistPreparedHtmlSnapshot({ revision, preparedPublic, preparedDynamic }, manifest)
 }
 function schedulePreparedSnapshotPersist() {
-  if (preparedSnapshotPersistTimer) clearTimeout(preparedSnapshotPersistTimer)
+  // 固定节拍落盘：持续预热/访客流量会让 dirty 每几百毫秒递增一次，旧写法每次都 clearTimeout
+  // 把 5 秒定时器无限向后推，整轮预热期间快照永远写不出去；已在排队时不再重置定时器。
+  if (preparedSnapshotPersistTimer) return
+  armPreparedSnapshotPersistTimer(5000)
+}
+const PREPARED_SNAPSHOT_MIN_INTERVAL_MS = 300000
+function armPreparedSnapshotPersistTimer(delayMs) {
+  if (preparedSnapshotPersistTimer) return
   preparedSnapshotPersistTimer = setTimeout(() => {
     preparedSnapshotPersistTimer = null
-    if (lastPreparedSnapshotSavedAt && Date.now() - lastPreparedSnapshotSavedAt < 60000) {
-      schedulePreparedSnapshotPersist()
+    if (preparedSnapshotWritePromise || inactiveTargetWarmPromise) {
+      if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(5000)
       return
     }
-    if (preparedSnapshotWritePromise || inactiveTargetWarmPromise) {
-      if (preparedSnapshotDirtyCount >= 32) schedulePreparedSnapshotPersist()
+    const remain = lastPreparedSnapshotSavedAt
+      ? PREPARED_SNAPSHOT_MIN_INTERVAL_MS - (Date.now() - lastPreparedSnapshotSavedAt)
+      : 0
+    if (remain > 0) {
+      if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(remain)
       return
     }
     const pending = preparedSnapshotDirtyCount
@@ -7323,16 +7339,15 @@ function schedulePreparedSnapshotPersist() {
     persistActivePreparedSnapshot().then((ok) => {
       if (!ok) {
         preparedSnapshotDirtyCount += pending
-        schedulePreparedSnapshotPersist()
-      } else {
-        preparedSnapshotDirtyCount = Math.max(0, preparedSnapshotDirtyCount - pending)
-        if (preparedSnapshotDirtyCount >= 32) schedulePreparedSnapshotPersist()
+        if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(5000)
+      } else if (preparedSnapshotDirtyCount >= 32) {
+        armPreparedSnapshotPersistTimer(5000)
       }
     }).catch(() => {
       preparedSnapshotDirtyCount += pending
-      schedulePreparedSnapshotPersist()
+      if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(5000)
     })
-  }, 5000)
+  }, Math.max(1000, delayMs))
   preparedSnapshotPersistTimer.unref?.()
 }
 // 动态外壳/公开页新增到一定量后，空闲 5 秒自动把最新缓存写回预水合快照，重启后无需重新回源补齐。
@@ -7538,10 +7553,12 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
           console.log(`${new Date().toISOString()} staged prehydrate public failed ${key}: ${err && err.message}`)
         }
       }
+      // 逐条让出事件循环：预水合与线上流量共用主线程，连做数千页变换时必须给访客请求插队机会。
+      await new Promise((r) => setImmediate(r))
     }
   }
   const publicCursor = { i: 0 }
-  const publicWorkers = Array.from({ length: Math.min(6, Math.max(1, publicItems.length)) }, () => publicWorker(publicCursor))
+  const publicWorkers = Array.from({ length: Math.min(3, Math.max(1, publicItems.length)) }, () => publicWorker(publicCursor))
   await Promise.all(publicWorkers)
   if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
 
@@ -7590,10 +7607,11 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
           console.log(`${new Date().toISOString()} staged prehydrate dynamic failed ${route}: ${err && err.message}`)
         }
       }
+      await new Promise((r) => setImmediate(r))
     }
   }
   const dynamicCursor = { i: 0 }
-  const dynamicWorkers = Array.from({ length: Math.min(8, Math.max(1, dynamicItems.length)) }, () => dynamicWorker(dynamicCursor))
+  const dynamicWorkers = Array.from({ length: Math.min(4, Math.max(1, dynamicItems.length)) }, () => dynamicWorker(dynamicCursor))
   await Promise.all(dynamicWorkers)
   if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
   bucket.preparedPublic = preparedPublic
@@ -7717,7 +7735,7 @@ function prewarmInactiveWebTarget() {
         const task = tasks[cursor++]
         let result = { reachable: false, ok: false, timedOut: false }
         for (let attempt = 0; attempt < 20 && !isCancelled(); attempt++) {
-          result = await requestInactiveTargetRoute(port, task.route, task.headers ? { capture: true, headers: task.headers, timeoutMs: 6000 } : { timeoutMs: 6000 })
+          result = await requestInactiveTargetRoute(port, task.route, task.headers ? { capture: true, headers: task.headers, timeoutMs: 15000 } : { timeoutMs: 15000 })
           if (result.ok || result.reachable || result.timedOut) break
           // 目标色实例可能刚被拉起尚未监听：只对连接失败做短重试；HTTP 5xx 或超时不重试，避免单条慢路由卡住全局队列。
           await new Promise((r) => setTimeout(r, 300))
