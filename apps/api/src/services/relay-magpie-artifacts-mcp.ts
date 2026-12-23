@@ -257,7 +257,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
-  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, comments, downloads, files and mcp; the agent/owner can also read and write `db` data through artifact_data.',
+  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, comments, downloads, files, mcp, dictation, tts and sample; the agent/owner can also read and write `db` data through artifact_data.',
   '',
   '## db',
   '- Declare: {"db": {}} on publish_artifact (or keep it from the previous version).',
@@ -468,6 +468,21 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
   })
 }
 
+function guideSection(name: string): string {
+  if (name === 'db') {
+    return ARTIFACT_GUIDE_TEXT.slice(
+      ARTIFACT_GUIDE_TEXT.indexOf('## db'),
+      ARTIFACT_GUIDE_TEXT.indexOf('## Other'),
+    )
+  }
+  const line = ARTIFACT_GUIDE_TEXT.split('\n').find(
+    (item) => item.startsWith(`- ${name}:`) || item.startsWith(`- ${name} (`),
+  )
+  return line
+    ? `## ${name}\n${line}`
+    : `## ${name}\n- No guide section is available; inspect the published version capabilities first.`
+}
+
 function runGuide(args: Record<string, unknown>) {
   const picked = args.capabilities
   let text = ARTIFACT_GUIDE_TEXT
@@ -481,28 +496,7 @@ function runGuide(args: Record<string, unknown>) {
         true,
       )
     }
-    text = [
-      `Capabilities asked: ${names.join(', ')}`,
-      '',
-      ...names.map((n) =>
-        n === 'db'
-          ? ARTIFACT_GUIDE_TEXT.slice(
-              ARTIFACT_GUIDE_TEXT.indexOf('## db'),
-              ARTIFACT_GUIDE_TEXT.indexOf('## Other'),
-            )
-          : n === 'room'
-            ? '## room\n- Declared on publish_artifact as {"room": {}}; window.claude.use("room") joins the lobby and supports join(roomName), emit(topic, data), on(topic, handler), presence(patch), peers(), onPeers(handler) over the page-local WebSocket room.'
-            : n === 'comments'
-              ? '## comments\n- Declared on publish_artifact as {"comments": {}}; window.claude.use("comments") exposes can(), create(), reply(tid, text), resolve(tid, resolved), delete(tid, cid), openComposer() and anchorFor(element, x, y). Writes are relayed by postMessage to the viewer shell, which asks the viewer once and calls /a/<id>/_api/comments with its own shell token. The shell can attach up to 4 images per comment through POST /a/<id>/comment-image and display them from GET /a/<id>/comment-image/<imgId>?t=.'
-              : n === 'downloads'
-                ? '## downloads\n- Declared on publish_artifact as {"downloads": {}}; window.claude.use("downloads").save({filename, data}) sends the file to the viewer shell by postMessage, where the viewer confirms Save or Cancel.'
-                : n === 'files'
-                  ? '## files\n- Declared on publish_artifact as {"files": {}} or {"files": {"project": "/abs/folder"}}; window.claude.use("files") exposes list(), read(), download() and asSampleTools(); the viewer shell asks consent once and relays to /a/<id>/_api/files with its own shell token.'
-                  : n === 'mcp'
-                    ? '## mcp\n- Declared on publish_artifact as {"mcp": {"servers": [{"server": "name", "tools": ["tool"]}]}}; window.claude.use("mcp") exposes callTool(), watchTool(), listTools(), describeTool(), invalidate() and server(); the viewer shell asks consent once per server and relays to /a/<id>/_api/mcp with its own shell token.'
-                    : `## ${n}\n- Declared on publish_artifact as {"${n}": {}}; this deployment records the declaration, but window.claude.use(${JSON.stringify(n)}) resolves null because the capability is not implemented.`,
-      ),
-    ].join('\n')
+    text = [`Capabilities asked: ${names.join(', ')}`, '', ...names.map(guideSection)].join('\n')
   }
   return textResult(text, { capabilities: ARTIFACT_CAPABILITIES })
 }

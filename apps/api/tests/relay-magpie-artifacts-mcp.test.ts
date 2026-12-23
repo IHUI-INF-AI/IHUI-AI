@@ -370,6 +370,31 @@ describe('artifacts MCP tools', () => {
     const dbOnly = await callArtifactsMcpTool('artifact_guide', { capabilities: ['db'] }, caller)
     expect(textOf(dbOnly)).toContain('artifact_data actions')
     expect(textOf(dbOnly)).not.toContain('## Other declared')
+    expect(textOf(guide)).toContain('dictation, tts and sample')
+    const guideExpectations: Record<string, string> = {
+      user: 'owner viewer',
+      artifact: 'publish(html)',
+      assets: 'upload(Blob',
+      permissions: 'state()/request()',
+      room: 'join(roomName)',
+      comments: 'openComposer()',
+      downloads: 'save({filename',
+      files: 'list({path',
+      mcp: 'callTool(',
+      dictation: 'AnalyserNode',
+      tts: 'window.claude.use("tts")',
+      sample: 'sample.json()',
+    }
+    for (const [capability, expected] of Object.entries(guideExpectations)) {
+      const one = await callArtifactsMcpTool(
+        'artifact_guide',
+        { capabilities: [capability] },
+        caller,
+      )
+      expect(textOf(one)).toContain(`## ${capability}`)
+      expect(textOf(one)).toContain(expected)
+      expect(textOf(one)).not.toContain('not implemented')
+    }
     const badGuide = await callArtifactsMcpTool(
       'artifact_guide',
       { capabilities: ['nope'] },
