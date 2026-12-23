@@ -8,7 +8,7 @@ import * as React from 'react'
 import { Loader2, Save, X } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
-import { TiptapRichText, type TiptapEditorHandle } from '@/components/form/TiptapRichText'
+import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
 import { downloadBlob } from '@/lib/download'
 import {
   extractDocxEditorSeed,
@@ -55,7 +55,7 @@ function reasonText(reason: DocxPatchReason | undefined): string {
  * 让双击打开的 Word 不再只能看，能直接改并导出编辑稿。
  */
 export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps) {
-  const editorRef = React.useRef<TiptapEditorHandle | null>(null)
+  const editorRef = React.useRef<RichTextEditorHandle | null>(null)
   const [html, setHtml] = React.useState('')
   const [originalBytes, setOriginalBytes] = React.useState<Uint8Array | null>(null)
   const [originalText, setOriginalText] = React.useState('')
@@ -165,7 +165,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           </div>
         ) : (
           <div className="mx-auto w-full max-w-4xl [&_.tiptap]:min-h-[480px] [&_.tiptap]:text-base [&_.tiptap]:leading-7">
-            <TiptapRichText
+            <RichTextEditor
               ref={editorRef}
               value={html}
               onChange={setHtml}

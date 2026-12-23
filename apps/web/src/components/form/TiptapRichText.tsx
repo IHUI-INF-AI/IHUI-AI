@@ -8,10 +8,8 @@ import * as React from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
-import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
 import TextAlign from '@tiptap/extension-text-align'
-import Underline from '@tiptap/extension-underline'
 import { Table } from '@tiptap/extension-table'
 import TableRow from '@tiptap/extension-table-row'
 import TableHeader from '@tiptap/extension-table-header'
@@ -41,16 +39,14 @@ export const TiptapRichText = React.memo(
   ) {
     const onChangeRef = React.useRef(onChange)
     onChangeRef.current = onChange
+    const lastHtmlRef = React.useRef(value ?? '')
 
     const editor = useEditor({
       extensions: [
-        // v3: StarterKit 默认含 link/underline,后注册的同名扩展会覆盖默认配置
-        // v2: StarterKit 不含 link/underline,需单独注册
+        // v3: StarterKit 已内置 link/underline,直接在其配置里扩展,避免重复注册同名扩展。
         // §4 禁止 <hr>:StarterKit 默认带 HorizontalRule,粘贴 ---/<hr> 会在编辑器里生成横线;
         // 关闭该扩展,分隔改段落间距。
-        StarterKit.configure({ horizontalRule: false }),
-        Underline,
-        Link.configure({ openOnClick: false }),
+        StarterKit.configure({ horizontalRule: false, link: { openOnClick: false } }),
         Image,
         Placeholder.configure({ placeholder: placeholder || '请输入内容...' }),
         TextAlign.configure({ types: ['heading', 'paragraph'] }),
@@ -67,7 +63,10 @@ export const TiptapRichText = React.memo(
       // v3/v2: Next.js SSR 需关闭立即渲染,避免 hydration mismatch
       immediatelyRender: false,
       onUpdate: ({ editor }) => {
-        onChangeRef.current?.(editor.getHTML())
+        const html = editor.getHTML()
+        if (html === lastHtmlRef.current) return
+        lastHtmlRef.current = html
+        onChangeRef.current?.(html)
       },
     })
 
@@ -81,8 +80,11 @@ export const TiptapRichText = React.memo(
     )
 
     React.useEffect(() => {
-      if (editor && value !== undefined && editor.getHTML() !== value) {
-        editor.commands.setContent(value, { emitUpdate: false })
+      if (editor && value !== undefined) {
+        lastHtmlRef.current = value
+        if (editor.getHTML() !== value) {
+          editor.commands.setContent(value, { emitUpdate: false })
+        }
       }
     }, [value, editor])
 

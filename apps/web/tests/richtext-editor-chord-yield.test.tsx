@@ -12,7 +12,7 @@
  * 本文件把该归属关系钉成断言:自有 chord 绝不到达 window,非自有 chord 仍照常到达。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, fireEvent, cleanup } from '@testing-library/react'
+import { render, fireEvent, cleanup, screen, waitFor } from '@testing-library/react'
 import { RichTextEditor } from '../src/components/publish/RichTextEditor'
 import { TooltipProvider } from '@/components/feedback'
 
@@ -91,6 +91,20 @@ describe('RichTextEditor — 自有 chord 不与全局注册表撞键', () => {
     const el = document.querySelector('textarea') as HTMLTextAreaElement
     fireEvent.keyDown(el, { key: '1' })
     expect(windowHits).toEqual(['1'])
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('切换所见即所得模式时复用统一 Tiptap 编辑器', async () => {
+    const onChange = vi.fn()
+    render(
+      <TooltipProvider>
+        <RichTextEditor value="# 标题" onChange={onChange} />
+      </TooltipProvider>,
+    )
+    fireEvent.click(screen.getByText('editor.richText'))
+    await waitFor(() => {
+      expect(document.querySelector('.ProseMirror')?.innerHTML).toContain('<h1>标题</h1>')
+    })
     expect(onChange).not.toHaveBeenCalled()
   })
 })
