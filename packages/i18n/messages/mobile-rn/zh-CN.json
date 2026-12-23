@@ -7305,7 +7305,7 @@
     "wmDesc": "为 PDF 添加文字水印，自定义文本、位置、颜色与旋转角度",
     "wmUploadLabel": "点击选择一个 PDF 文件",
     "wmText": "水印文本",
-    "defaultText": "机密",
+    "defaultText": "IHUI AI",
     "wmFontSize": "字体大小",
     "wmColor": "颜色",
     "wmOpacity": "透明度",

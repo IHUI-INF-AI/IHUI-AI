@@ -373,6 +373,35 @@ const latencyAgg = {
   >`avg(${llmCallLogs.latencyMs}) filter (where ${llmCallLogs.latencyMs} > 0)`,
 }
 
+const tokenAgg = {
+  tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+  promptTokens: sql<number>`coalesce(sum(${llmCallLogs.promptTokens}), 0)::bigint`,
+  completionTokens: sql<number>`coalesce(sum(${llmCallLogs.completionTokens}), 0)::bigint`,
+}
+
+/**
+ * 生成速度口径:只纳入成功/部分成功且有输出 Token 的调用,分母取
+ * 「总耗时 − 首字耗时」(无首字耗时时用总耗时),排除首包等待对解码速度的干扰。
+ */
+const generationAgg = {
+  generationTokens: sql<number>`coalesce(sum(${llmCallLogs.completionTokens}) filter (where ${llmCallLogs.status} in ('success', 'partial') and ${llmCallLogs.completionTokens} > 0 and ${llmCallLogs.latencyMs} > 0), 0)::bigint`,
+  generationMs: sql<number>`coalesce(sum(greatest(${llmCallLogs.latencyMs} - coalesce(${llmCallLogs.ttftMs}, 0), 1)) filter (where ${llmCallLogs.status} in ('success', 'partial') and ${llmCallLogs.completionTokens} > 0 and ${llmCallLogs.latencyMs} > 0), 0)::bigint`,
+}
+
+function generationTpsOf(tokensRaw: unknown, durationMsRaw: unknown): number | null {
+  const tokens = toSafeCount(tokensRaw)
+  const durationMs = toSafeCount(durationMsRaw)
+  if (tokens <= 0 || durationMs <= 0) return null
+  return Number((tokens / (durationMs / 1000)).toFixed(1))
+}
+
+function shanghaiMinuteLabel(epochMs: number): string {
+  const date = new Date(epochMs + 8 * 3600_000)
+  const hh = String(date.getUTCHours()).padStart(2, '0')
+  const mm = String(date.getUTCMinutes()).padStart(2, '0')
+  return `${hh}:${mm}`
+}
+
 const costAgg = {
   costCents: sql<number>`coalesce(sum(${llmCallLogs.costCents}), 0)::float8`,
   pricedCalls: sql<number>`count(*) filter (where ${llmCallLogs.costCents} is not null)::int`,
@@ -833,7 +862,7 @@ function mergeTestInfo(
   map.set(key, { status: statusWinner, lastTestedAt: latestIso })
 }
 
-interface LiveConnectivityRow {
+export interface LiveConnectivityRow {
   model: string
   displayName: string | null
   providerCode: string | null
@@ -843,6 +872,12 @@ interface LiveConnectivityRow {
   errors: number
   errorRate: number | null
   retryableErrors: number
+  tokens: number
+  promptTokens: number
+  completionTokens: number
+  tokens5m: number
+  tps5m: number
+  generationTps: number | null
   errorBreakdown: ErrorBreakdown
   avgLatencyMs: number | null
   p95LatencyMs: number | null
@@ -868,6 +903,10 @@ export interface LiveConnectivityReport {
     errors: number
     errorRate: number | null
     retryableErrors: number
+    tokens: number
+    promptTokens: number
+    completionTokens: number
+    avgGenerationTps: number | null
     avgLatencyMs: number | null
     p95LatencyMs: number | null
     ttftP95Ms: number | null
@@ -875,8 +914,21 @@ export interface LiveConnectivityReport {
     activeModels: number
     degradedModels: number
     errorModels: number
-    realtime5m: { calls: number; errors: number; errorRate: number | null }
-    last1h: { calls: number; errors: number; errorRate: number | null }
+    realtime5m: {
+      calls: number
+      errors: number
+      errorRate: number | null
+      tokens: number
+      qps: number
+      rpm: number
+      tps: number
+    }
+    last1h: {
+      calls: number
+      errors: number
+      errorRate: number | null
+      tokens: number
+    }
     previous1h: { calls: number; errors: number; errorRate: number | null }
     errorRateDelta: number | null
     testSummary: {
@@ -893,6 +945,15 @@ export interface LiveConnectivityReport {
     calls: number
     errors: number
     errorRate: number | null
+  }>
+  realtimeSeries: Array<{
+    bucket: string
+    calls: number
+    errors: number
+    errorRate: number | null
+    tokens: number
+    qps: number
+    tps: number
   }>
   rows: LiveConnectivityRow[]
 }
@@ -913,85 +974,112 @@ export async function collectLiveModelConnectivity(
   const fiveMinIso = new Date(until.getTime() - 5 * 60_000).toISOString()
   const oneHourIso = new Date(until.getTime() - 3600_000).toISOString()
   const twoHourIso = new Date(until.getTime() - 2 * 3600_000).toISOString()
+  const realtimeStartIso = new Date(
+    Math.floor(until.getTime() / 60_000) * 60_000 - 29 * 60_000,
+  ).toISOString()
 
-  const [overallRes, aggRes, seriesRes, recentErrorRes, cfgRes, realtimeRes] = await Promise.all([
-    dbRead
-      .select({
-        calls: sql<number>`count(*)::int`,
-        successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
-        ...errorCounts,
-        ...latencyAgg,
-      })
-      .from(llmCallLogs)
-      .where(baseWhere),
-    dbRead
-      .select({
-        model: llmCallLogs.model,
-        providerCode: sql<string | null>`max(${llmCallLogs.providerCode})`,
-        source: sourceExpr,
-        calls: sql<number>`count(*)::int`,
-        successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
-        ...errorCounts,
-        ...latencyAgg,
-        lastCallAt: sql<Date | string | null>`max(${llmCallLogs.createdAt})`,
-      })
-      .from(llmCallLogs)
-      .where(baseWhere)
-      // 按选择列位置分组,避免同一表达式重复绑定参数导致 Postgres 认为不是同一表达式
-      .groupBy(sql`1`, sql`3`),
-    dbRead
-      .select({
-        bucket: bucketExpr,
-        source: sourceExpr,
-        calls: sql<number>`count(*)::int`,
-        errors: sql<number>`count(*) filter (where ${errorCondition})::int`,
-      })
-      .from(llmCallLogs)
-      .where(baseWhere)
-      .groupBy(sql`1`, sql`2`),
-    dbRead
-      .select({
-        model: llmCallLogs.model,
-        source: sourceExpr,
-        httpStatus: llmCallLogs.httpStatus,
-        errorMessage: llmCallLogs.errorMessage,
-        createdAt: llmCallLogs.createdAt,
-      })
-      .from(llmCallLogs)
-      .where(and(baseWhere, eq(llmCallLogs.status, 'error')))
-      .orderBy(desc(llmCallLogs.createdAt))
-      .limit(2000),
-    dbRead
-      .select({
-        modelId: aiModelConfigModels.modelId,
-        displayName: aiModelConfigModels.displayName,
-        providerCode: aiModelConfig.providerCode,
-        isRelayPublic: aiModelConfigModels.isRelayPublic,
-        enabled: aiModelConfigModels.enabled,
-        lastTestStatus: aiModelConfigModels.lastTestStatus,
-        lastTestedAt: aiModelConfigModels.lastTestedAt,
-      })
-      .from(aiModelConfigModels)
-      .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
-      .where(and(isNull(aiModelConfig.ownerUuid), eq(aiModelConfig.enabled, true))),
-    dbRead
-      .select({
-        calls5m: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${fiveMinIso}::timestamptz)::int`,
-        errors5m: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${fiveMinIso}::timestamptz and ${errorCondition})::int`,
-        calls1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${oneHourIso}::timestamptz)::int`,
-        errors1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${oneHourIso}::timestamptz and ${errorCondition})::int`,
-        callsPrev1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${twoHourIso}::timestamptz and ${llmCallLogs.createdAt} < ${oneHourIso}::timestamptz)::int`,
-        errorsPrev1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${twoHourIso}::timestamptz and ${llmCallLogs.createdAt} < ${oneHourIso}::timestamptz and ${errorCondition})::int`,
-      })
-      .from(llmCallLogs)
-      .where(
-        and(
-          gte(llmCallLogs.createdAt, new Date(twoHourIso)),
-          lte(llmCallLogs.createdAt, until),
-          nonTestCall,
+  const [overallRes, aggRes, seriesRes, recentErrorRes, cfgRes, realtimeRes, rtSeriesRes] =
+    await Promise.all([
+      dbRead
+        .select({
+          calls: sql<number>`count(*)::int`,
+          successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
+          ...errorCounts,
+          ...latencyAgg,
+          ...tokenAgg,
+          ...generationAgg,
+        })
+        .from(llmCallLogs)
+        .where(baseWhere),
+      dbRead
+        .select({
+          model: llmCallLogs.model,
+          providerCode: sql<string | null>`max(${llmCallLogs.providerCode})`,
+          source: sourceExpr,
+          calls: sql<number>`count(*)::int`,
+          successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
+          ...errorCounts,
+          ...latencyAgg,
+          ...tokenAgg,
+          ...generationAgg,
+          tokens5m: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}) filter (where ${llmCallLogs.createdAt} >= ${fiveMinIso}::timestamptz), 0)::bigint`,
+          lastCallAt: sql<Date | string | null>`max(${llmCallLogs.createdAt})`,
+        })
+        .from(llmCallLogs)
+        .where(baseWhere)
+        // 按选择列位置分组,避免同一表达式重复绑定参数导致 Postgres 认为不是同一表达式
+        .groupBy(sql`1`, sql`3`),
+      dbRead
+        .select({
+          bucket: bucketExpr,
+          source: sourceExpr,
+          calls: sql<number>`count(*)::int`,
+          errors: sql<number>`count(*) filter (where ${errorCondition})::int`,
+        })
+        .from(llmCallLogs)
+        .where(baseWhere)
+        .groupBy(sql`1`, sql`2`),
+      dbRead
+        .select({
+          model: llmCallLogs.model,
+          source: sourceExpr,
+          httpStatus: llmCallLogs.httpStatus,
+          errorMessage: llmCallLogs.errorMessage,
+          createdAt: llmCallLogs.createdAt,
+        })
+        .from(llmCallLogs)
+        .where(and(baseWhere, eq(llmCallLogs.status, 'error')))
+        .orderBy(desc(llmCallLogs.createdAt))
+        .limit(2000),
+      dbRead
+        .select({
+          modelId: aiModelConfigModels.modelId,
+          displayName: aiModelConfigModels.displayName,
+          providerCode: aiModelConfig.providerCode,
+          isRelayPublic: aiModelConfigModels.isRelayPublic,
+          enabled: aiModelConfigModels.enabled,
+          lastTestStatus: aiModelConfigModels.lastTestStatus,
+          lastTestedAt: aiModelConfigModels.lastTestedAt,
+        })
+        .from(aiModelConfigModels)
+        .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+        .where(and(isNull(aiModelConfig.ownerUuid), eq(aiModelConfig.enabled, true))),
+      dbRead
+        .select({
+          calls5m: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${fiveMinIso}::timestamptz)::int`,
+          errors5m: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${fiveMinIso}::timestamptz and ${errorCondition})::int`,
+          tokens5m: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}) filter (where ${llmCallLogs.createdAt} >= ${fiveMinIso}::timestamptz), 0)::bigint`,
+          calls1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${oneHourIso}::timestamptz)::int`,
+          errors1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${oneHourIso}::timestamptz and ${errorCondition})::int`,
+          tokens1h: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}) filter (where ${llmCallLogs.createdAt} >= ${oneHourIso}::timestamptz), 0)::bigint`,
+          callsPrev1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${twoHourIso}::timestamptz and ${llmCallLogs.createdAt} < ${oneHourIso}::timestamptz)::int`,
+          errorsPrev1h: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${twoHourIso}::timestamptz and ${llmCallLogs.createdAt} < ${oneHourIso}::timestamptz and ${errorCondition})::int`,
+        })
+        .from(llmCallLogs)
+        .where(
+          and(
+            gte(llmCallLogs.createdAt, new Date(twoHourIso)),
+            lte(llmCallLogs.createdAt, until),
+            nonTestCall,
+          ),
         ),
-      ),
-  ])
+      dbRead
+        .select({
+          minute: sql<number>`floor(extract(epoch from ${llmCallLogs.createdAt}) / 60)::bigint`,
+          calls: sql<number>`count(*)::int`,
+          errors: sql<number>`count(*) filter (where ${errorCondition})::int`,
+          tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+        })
+        .from(llmCallLogs)
+        .where(
+          and(
+            gte(llmCallLogs.createdAt, new Date(realtimeStartIso)),
+            lte(llmCallLogs.createdAt, until),
+            nonTestCall,
+          ),
+        )
+        .groupBy(sql`1`),
+    ])
 
   const testByModel = new Map<
     string,
@@ -1054,6 +1142,7 @@ export async function collectLiveModelConnectivity(
     const p95LatencyMs = round0(toNullableNumber(row.p95LatencyMs))
     const errorRate = ratio(errors, calls)
     const grade = gradeRuntime({ calls, errors, p95LatencyMs })
+    const tokens5m = toSafeCount(row.tokens5m)
     const resolvedKey = resolveTelemetryAttributionKey(
       model,
       String(row.providerCode ?? ''),
@@ -1080,6 +1169,12 @@ export async function collectLiveModelConnectivity(
       errors,
       errorRate,
       retryableErrors: toSafeCount(row.retryableErrors),
+      tokens: toSafeCount(row.tokens),
+      promptTokens: toSafeCount(row.promptTokens),
+      completionTokens: toSafeCount(row.completionTokens),
+      tokens5m,
+      tps5m: Number((tokens5m / 300).toFixed(3)),
+      generationTps: generationTpsOf(row.generationTokens, row.generationMs),
       errorBreakdown: asBreakdown(row),
       avgLatencyMs: round0(toNullableNumber(row.avgLatencyMs)),
       p95LatencyMs,
@@ -1123,11 +1218,40 @@ export async function collectLiveModelConnectivity(
     return { bucket, calls, errors, errorRate: ratio(errors, calls) }
   })
 
+  const rtSeriesMap = new Map<number, { calls: number; errors: number; tokens: number }>()
+  for (const row of rtSeriesRes) {
+    const minute = Math.trunc(toSafeCount(row.minute))
+    const acc = rtSeriesMap.get(minute) ?? { calls: 0, errors: 0, tokens: 0 }
+    acc.calls += toSafeCount(row.calls)
+    acc.errors += toSafeCount(row.errors)
+    acc.tokens += toSafeCount(row.tokens)
+    rtSeriesMap.set(minute, acc)
+  }
+  const currentMinute = Math.floor(until.getTime() / 60_000)
+  const realtimeSeries = Array.from({ length: 30 }, (_, index) => {
+    const minute = currentMinute - 29 + index
+    const acc = rtSeriesMap.get(minute)
+    const calls = acc?.calls ?? 0
+    const errors = acc?.errors ?? 0
+    const tokens = acc?.tokens ?? 0
+    return {
+      bucket: shanghaiMinuteLabel(minute * 60_000),
+      calls,
+      errors,
+      errorRate: ratio(errors, calls),
+      tokens,
+      qps: Number((calls / 60).toFixed(3)),
+      tps: Number((tokens / 60).toFixed(3)),
+    }
+  })
+
   const rt = realtimeRes[0]
   const calls5m = toSafeCount(rt?.calls5m)
   const errors5m = toSafeCount(rt?.errors5m)
+  const tokens5m = toSafeCount(rt?.tokens5m)
   const calls1h = toSafeCount(rt?.calls1h)
   const errors1h = toSafeCount(rt?.errors1h)
+  const tokens1h = toSafeCount(rt?.tokens1h)
   const callsPrev1h = toSafeCount(rt?.callsPrev1h)
   const errorsPrev1h = toSafeCount(rt?.errorsPrev1h)
   const last1hRate = ratio(errors1h, calls1h)
@@ -1154,6 +1278,10 @@ export async function collectLiveModelConnectivity(
       errors: totalErrors,
       errorRate: ratio(totalErrors, totalCalls),
       retryableErrors: toSafeCount(overall?.retryableErrors),
+      tokens: toSafeCount(overall?.tokens),
+      promptTokens: toSafeCount(overall?.promptTokens),
+      completionTokens: toSafeCount(overall?.completionTokens),
+      avgGenerationTps: generationTpsOf(overall?.generationTokens, overall?.generationMs),
       avgLatencyMs: round0(toNullableNumber(overall?.avgLatencyMs)),
       p95LatencyMs,
       ttftP95Ms: round0(toNullableNumber(overall?.ttftP95Ms)),
@@ -1161,8 +1289,16 @@ export async function collectLiveModelConnectivity(
       activeModels,
       degradedModels,
       errorModels,
-      realtime5m: { calls: calls5m, errors: errors5m, errorRate: ratio(errors5m, calls5m) },
-      last1h: { calls: calls1h, errors: errors1h, errorRate: last1hRate },
+      realtime5m: {
+        calls: calls5m,
+        errors: errors5m,
+        errorRate: ratio(errors5m, calls5m),
+        tokens: tokens5m,
+        qps: Number((calls5m / 300).toFixed(3)),
+        rpm: Number((calls5m / 5).toFixed(2)),
+        tps: Number((tokens5m / 300).toFixed(3)),
+      },
+      last1h: { calls: calls1h, errors: errors1h, errorRate: last1hRate, tokens: tokens1h },
       previous1h: { calls: callsPrev1h, errors: errorsPrev1h, errorRate: prev1hRate },
       errorRateDelta: last1hRate !== null && prev1hRate !== null ? last1hRate - prev1hRate : null,
       testSummary: {
@@ -1175,6 +1311,7 @@ export async function collectLiveModelConnectivity(
       grade: totalGrade,
     },
     series,
+    realtimeSeries,
     rows: mappedRows.slice(0, 40),
   }
 }

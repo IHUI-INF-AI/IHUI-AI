@@ -26,6 +26,7 @@ import {
   isLoggedInOfficialPage,
 } from '../services/official-channel/portal-reader.js'
 import { saveOfficialSessionFromTarget } from '../services/official-channel/official-session-vault.js'
+import { isOfficialSessionKeepaliveLockActive } from '../services/official-channel/official-session-keepalive.js'
 import { logger } from '../utils/logger.js'
 import { stopScheduledTask } from './scheduled-task-control'
 
@@ -43,6 +44,7 @@ async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionAutosave
   if (running) return { checked: 0, saved: 0 }
   running = true
   try {
+    if (await isOfficialSessionKeepaliveLockActive()) return { checked: 0, saved: 0 }
     const targets = (await listAllCdpTargets().catch(() => [])).filter(
       (target) =>
         target.type === 'page' &&
@@ -87,6 +89,7 @@ async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionAutosave
         if (!loggedIn) continue
         const key = `${channel}:${target.id}:${url}`
         if (Date.now() - (lastSavedAt.get(key) || 0) < SAVE_THROTTLE_MS) continue
+        if (await isOfficialSessionKeepaliveLockActive()) continue
         const meta = await saveOfficialSessionFromTarget(channel, session, { url, title, text })
         if (meta) {
           saved += 1

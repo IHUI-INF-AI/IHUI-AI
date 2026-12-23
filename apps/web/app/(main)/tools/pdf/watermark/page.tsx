@@ -8,6 +8,7 @@ import * as React from 'react'
 import { Loader2, FileText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Input, Label, SelectableChip } from '@ihui/ui-react'
+import { processPdfWatermark } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import {
   ToolHeader,
@@ -15,7 +16,8 @@ import {
   ProgressBar,
   DownloadLink,
   ProcessingFailedAlert,
-  useProcessApi,
+  uploadPdfFile,
+  usePdfProcess,
 } from '../_components/shared'
 
 const POSITIONS = [
@@ -43,19 +45,22 @@ export default function PdfWatermarkPage() {
   const [opacity, setOpacity] = React.useState(20)
   const [position, setPosition] = React.useState('middle-center')
   const [rotation, setRotation] = React.useState(-30)
-  const { loading, progress, result, error, run } = useProcessApi('/api/pdf-service/watermark') // method: POST
+  const { loading, progress, result, error, run } = usePdfProcess('水印结果.pdf')
 
   const handleSubmit = () => {
     if (!file) return
-    const fd = new FormData()
-    fd.append('file', file)
-    fd.append('text', text)
-    fd.append('fontSize', String(fontSize))
-    fd.append('color', color)
-    fd.append('opacity', String(opacity))
-    fd.append('position', position)
-    fd.append('rotation', String(rotation))
-    run(fd)
+    void run(async () => {
+      const fileId = await uploadPdfFile(file)
+      return processPdfWatermark({
+        fileId,
+        text,
+        fontSize,
+        color,
+        opacity: opacity / 100,
+        position,
+        rotation,
+      })
+    })
   }
 
   const posClass = POSITIONS.find((p) => p.key === position)?.class ?? 'items-center justify-center'
@@ -181,7 +186,7 @@ export default function PdfWatermarkPage() {
         </Button>
       </div>
       {(loading || progress > 0) && <ProgressBar value={progress} />}
-      {error && <ProcessingFailedAlert />}
+      {error && <ProcessingFailedAlert description={error} />}
       {result && (
         <div className="rounded-lg bg-card p-3">
           <DownloadLink url={result.url} filename={result.filename} />

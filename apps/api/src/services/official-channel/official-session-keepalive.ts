@@ -36,6 +36,7 @@ const KEEPALIVE_LOCK_TTL_MS = 3 * 60_000
 
 type OfficialKeepaliveAction =
   | 'refreshed'
+  | 'page-refreshed'
   | 'restored'
   | 'probed'
   | 'saved'
@@ -399,6 +400,56 @@ async function tryServerMedicalRefresh(
   }
 }
 
+/**
+ * 服务端刷新接口因官方改版/字段变更失效时的兜底：让内置浏览器里的官方页面自己重载，
+ * 由官方最新前端代码决定如何续期/换票，再把浏览器里最新 Cookie 写回号池。
+ * 这样接口路径、请求头或加密信封变化时，不再依赖我们硬编码的旧协议。
+ */
+async function tryMedicalPageFallback(
+  payload: OfficialSessionPayload | null,
+  session: CdpSession,
+): Promise<{ ok: boolean; info: PageInfo; saved: boolean; message: string }> {
+  let info: PageInfo = { url: '', title: '', text: '' }
+  try {
+    const before = await readPageInfo(session).catch(() => null)
+    if (before && /hallPersonal\//i.test(before.url)) {
+      await session.send('Page.reload', { ignoreCache: true }).catch(() => undefined)
+    } else {
+      await session
+        .send('Page.navigate', { url: OFFICIAL_SESSION_ENTRY_URLS.medical })
+        .catch(() => undefined)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 6000))
+    info = await readPageInfo(session)
+    if (!isLoggedIn('medical', info) && /进入个人网厅/.test(info.text)) {
+      const entered = await enterMedicalPersonalHallIfNeeded(session).catch(() => null)
+      if (entered) info = { url: entered.url, title: entered.title, text: entered.text }
+    }
+    if (!isLoggedIn('medical', info)) {
+      return { ok: false, info, saved: false, message: '官方页面重载后未保持登录态' }
+    }
+    const saved = await saveOfficialSessionFromTarget('medical', session, {
+      url: info.url,
+      title: info.title,
+      text: info.text,
+      accountLabel: payload?.accountLabel,
+    }).then(Boolean)
+    return {
+      ok: true,
+      info,
+      saved,
+      message: '服务端刷新接口不可用，已由官方页面自愈并保存最新登录态',
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      info,
+      saved: false,
+      message: `官方页面自愈失败: ${(error as Error).message}`.slice(0, 300),
+    }
+  }
+}
+
 async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   const startedAt = Date.now()
   const payload = await loadLatestOfficialSessionPayload('medical')
@@ -479,13 +530,29 @@ async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
       }
       const server = await tryServerMedicalRefresh(payload, startedAt)
       if (server.result) return server.result
-      const saved = await saveAfterKeepalive('medical', session, info, payload)
+      const fallback = await tryMedicalPageFallback(payload, session)
+      if (fallback.ok) {
+        return {
+          channel: 'medical',
+          action: 'page-refreshed',
+          ok: true,
+          message: fallback.message,
+          saved: fallback.saved,
+          durationMs: Date.now() - startedAt,
+        }
+      }
+      const saved = isLoggedIn('medical', fallback.info)
+        ? await saveAfterKeepalive('medical', session, fallback.info, payload)
+        : false
       return {
         channel: 'medical',
         action: 'refresh-failed',
         ok: false,
         code: server.failure?.code,
-        message: server.failure?.message || '医保登录票据刷新失败',
+        message: `${server.failure?.message || '医保登录票据刷新失败'}；${fallback.message}`.slice(
+          0,
+          300,
+        ),
         saved,
         durationMs: Date.now() - startedAt,
       }
@@ -648,6 +715,16 @@ function keepaliveLockPath(): string {
   const dir =
     process.env.IHUI_OFFICIAL_SESSION_DIR || join(process.cwd(), 'storage', 'official-sessions')
   return join(dir, '.keepalive.lock')
+}
+
+/** 保活正在刷新/同步浏览器期间，自动入池不得拿旧 Cookie 回写号池 */
+export async function isOfficialSessionKeepaliveLockActive(): Promise<boolean> {
+  try {
+    const info = await stat(keepaliveLockPath())
+    return Date.now() - info.mtimeMs <= KEEPALIVE_LOCK_TTL_MS
+  } catch {
+    return false
+  }
 }
 
 async function acquireKeepaliveLock(): Promise<(() => Promise<void>) | null> {

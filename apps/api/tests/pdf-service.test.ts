@@ -201,7 +201,15 @@ describe('pdf-service routes — /api/pdf-service/*', () => {
     const res = await server.inject({
       method: 'POST',
       url: `${PREFIX}/pdf-service/watermark`,
-      payload: { fileId: FILE_A, text: 'IHUI', fontSize: 30, opacity: 0.2, rotation: 30 },
+      payload: {
+        fileId: FILE_A,
+        text: 'IHUI',
+        fontSize: 30,
+        color: '#ff0000',
+        opacity: 0.2,
+        position: 'bottom-right',
+        rotation: 30,
+      },
     })
     expect(res.statusCode).toBe(201)
     const body = res.json()
@@ -210,6 +218,19 @@ describe('pdf-service routes — /api/pdf-service/*', () => {
     expect(body.data.text).toBe('IHUI')
     expect(body.data.pageCount).toBe(2)
     expect(await pageCountOfStored(body.data.taskId)).toBe(2)
+  })
+
+  it('watermark 中文文本给出可读中文提示而不是英文编码异常', async () => {
+    mockAuthed()
+    const res = await server.inject({
+      method: 'POST',
+      url: `${PREFIX}/pdf-service/watermark`,
+      payload: { fileId: FILE_A, text: '机密' },
+    })
+    expect(res.statusCode).toBe(400)
+    const message: string = res.json().message
+    expect(message).toContain('水印文本')
+    expect(message).not.toContain('WinAnsi')
   })
 
   it('watermark 源文件不存在 → 400', async () => {

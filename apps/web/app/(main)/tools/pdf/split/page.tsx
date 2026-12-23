@@ -8,13 +8,15 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, FileText, X } from 'lucide-react'
 import { Button, Input, Label, SelectableChip } from '@ihui/ui-react'
+import { processPdfSplit } from '@ihui/api-client'
 import {
   ToolHeader,
   UploadArea,
   ProgressBar,
   DownloadLink,
   ProcessingFailedAlert,
-  useProcessApi,
+  uploadPdfFile,
+  usePdfProcess,
 } from '../_components/shared'
 
 type SplitMode = 'range' | 'every' | 'bookmarks'
@@ -34,16 +36,18 @@ export default function PdfSplitPage() {
   const [mode, setMode] = React.useState<SplitMode>('range')
   const [ranges, setRanges] = React.useState('1-3,5,7-10')
   const [every, setEvery] = React.useState(1)
-  const { loading, progress, result, error, run } = useProcessApi('/api/pdf-service/split') // method: POST
+  const { loading, progress, result, error, run, fail } = usePdfProcess('拆分结果.pdf')
 
   const handleSubmit = () => {
     if (!file) return
-    const fd = new FormData()
-    fd.append('file', file)
-    fd.append('mode', mode)
-    if (mode === 'range') fd.append('ranges', ranges)
-    if (mode === 'every') fd.append('every', String(every))
-    run(fd)
+    if (mode !== 'range') {
+      fail('该拆分方式暂未支持，请选择“按范围”拆分。')
+      return
+    }
+    void run(async () => {
+      const fileId = await uploadPdfFile(file)
+      return processPdfSplit({ fileId, ranges })
+    })
   }
 
   return (
@@ -122,7 +126,7 @@ export default function PdfSplitPage() {
         </Button>
       </div>
       {(loading || progress > 0) && <ProgressBar value={progress} />}
-      {error && <ProcessingFailedAlert />}
+      {error && <ProcessingFailedAlert description={error} />}
       {result && (
         <div className="space-y-1 rounded-lg bg-card p-3">
           <p className="text-body text-muted-foreground">{t('resultHint')}</p>

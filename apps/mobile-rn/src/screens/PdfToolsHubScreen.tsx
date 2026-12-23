@@ -36,9 +36,8 @@ const MAX_SIZE = 10 * 1024 * 1024
  * POST /api/pdf-service/{merge,split,watermark}(JSON 契约,见 api-client pdf-service.ts)→
  * Linking 打开 GET /api/pdf-service/result/:taskId 下载。
  *
- * 与 web 同口径:web 的 useProcessApi 发 FormData(files) 与后端 JSON fileIds/fileId 契约
- * 不匹配,提交恒失败落 NotAvailableAlert;RN 侧走真链路,失败(含 every/bookmarks 拆分
- * 这类后端未实现分支)仍回 ok=false,由共享屏落同一条「功能开发中」提示。
+ * 与 web 同口径:两端都先上传文件拿 fileId,再按 JSON 契约提交任务;失败(含
+ * every/bookmarks 拆分这类后端未实现分支)回 ok=false,由共享屏落「功能开发中」提示。
  */
 export function PdfToolsHubScreen() {
   const navigation = useNavigation<NavigationProp>()
@@ -101,7 +100,9 @@ export function PdfToolsHubScreen() {
                   fileId: payload.fileId ?? '',
                   text: payload.text,
                   fontSize: payload.fontSize,
+                  color: payload.color,
                   opacity: payload.opacity,
+                  position: payload.position,
                   rotation: payload.rotation,
                 })
         if (!res.success || !res.data?.taskId) return { ok: false }

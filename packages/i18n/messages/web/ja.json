@@ -23322,7 +23322,7 @@
   },
   "pdfWatermarkPage": {
     "color": "色",
-    "defaultText": "社外秘",
+    "defaultText": "IHUI AI",
     "description": "PDFにテキスト透かしを追加。テキスト、位置、色、回転角度をカスタマイズ",
     "fileSizeUnit": "KB",
     "fontSize": "フォントサイズ",

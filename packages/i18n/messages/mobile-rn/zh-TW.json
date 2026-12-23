@@ -7305,7 +7305,7 @@
     "wmDesc": "為 PDF 新增文字浮水印,自訂文字、位置、顏色與旋轉角度",
     "wmUploadLabel": "點選選擇一個 PDF 檔案",
     "wmText": "浮水印文字",
-    "defaultText": "機密",
+    "defaultText": "IHUI AI",
     "wmFontSize": "字型大小",
     "wmColor": "顏色",
     "wmOpacity": "透明度",

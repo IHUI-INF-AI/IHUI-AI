@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { ImageUpload } from '@/components/form/ImageUpload'
-import { RichTextEditor } from '@/components/editor/RichTextEditor'
+import { LazyRichTextEditor } from '@/components/editor/LazyRichTextEditor'
 import { selectClass } from '@/lib/edu'
 import { TEXT_FIELDS } from './helpers'
 import type { CForm, Video } from './types'
@@ -126,7 +126,7 @@ export function RecordedDialog({
           </div>
           <div className="space-y-2">
             <Label>{t('fieldContent')}</Label>
-            <RichTextEditor
+            <LazyRichTextEditor
               ariaLabel={t('fieldContent')}
               value={form.content}
               onChange={(html) => setForm({ ...form, content: html })}
@@ -135,7 +135,7 @@ export function RecordedDialog({
           </div>
           <div className="space-y-2">
             <Label>{t('fieldRemark')}</Label>
-            <RichTextEditor
+            <LazyRichTextEditor
               ariaLabel={t('fieldRemark')}
               value={form.remark}
               onChange={(html) => setForm({ ...form, remark: html })}

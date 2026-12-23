@@ -23498,7 +23498,7 @@
   },
   "pdfWatermarkPage": {
     "color": "Color",
-    "defaultText": "Confidential",
+    "defaultText": "IHUI AI",
     "description": "Add text watermarks to PDFs with custom text, position, color, and rotation",
     "fileSizeUnit": "KB",
     "fontSize": "Font Size",

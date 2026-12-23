@@ -23523,7 +23523,7 @@
   },
   "pdfWatermarkPage": {
     "color": "颜色",
-    "defaultText": "机密",
+    "defaultText": "IHUI AI",
     "description": "为 PDF 添加文字水印，自定义文本、位置、颜色与旋转角度",
     "fileSizeUnit": "KB",
     "fontSize": "字体大小",

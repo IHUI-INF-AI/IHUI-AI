@@ -23322,7 +23322,7 @@
   },
   "pdfWatermarkPage": {
     "color": "색상",
-    "defaultText": "기밀",
+    "defaultText": "IHUI AI",
     "description": "PDF에 텍스트 워터마크 추가. 텍스트, 위치, 색상, 회전 각도를 사용자 정의",
     "fileSizeUnit": "KB",
     "fontSize": "글꼴 크기",

@@ -27,7 +27,7 @@ import { z } from 'zod'
 import { success, error } from '../../utils/response.js'
 import { publicUploadsDir } from '../../utils/upload-paths.js'
 import { parseIdParam } from './_shared.js'
-import { PDFDocument, degrees, rgb } from 'pdf-lib'
+import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
 
 const pdfFileIdQuerySchema = z.object({
   fileId: z.uuid().optional(),
@@ -59,13 +59,39 @@ const splitSchema = z.object({
     .regex(/^(\d+(-\d+)?)(,\d+(-\d+)?)*$/, 'ranges 格式非法,示例:1-3,5,7-9'),
 })
 
+const WATERMARK_POSITIONS = [
+  'top-left',
+  'top-center',
+  'top-right',
+  'middle-left',
+  'middle-center',
+  'middle-right',
+  'bottom-left',
+  'bottom-center',
+  'bottom-right',
+] as const
+
 const watermarkSchema = z.object({
   fileId: z.uuid(),
   text: z.string().max(200).optional(),
   fontSize: z.number().int().min(8).max(200).optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, '颜色格式应为 #RRGGBB')
+    .optional(),
   opacity: z.number().min(0).max(1).optional(),
+  position: z.enum(WATERMARK_POSITIONS).optional(),
   rotation: z.number().min(-180).max(180).optional(),
 })
+
+function hexColorToRgb(hex: string | undefined) {
+  if (!hex) return rgb(0.45, 0.45, 0.45)
+  return rgb(
+    parseInt(hex.slice(1, 3), 16) / 255,
+    parseInt(hex.slice(3, 5), 16) / 255,
+    parseInt(hex.slice(5, 7), 16) / 255,
+  )
+}
 
 /**
  * 源文件定位:落盘名 = fileId 本身(files.ts:235-236 的 `join(UPLOAD_DIR, fileId)`,无扩展名)。
@@ -234,16 +260,39 @@ export const pdfRoutes: FastifyPluginAsync = async (server) => {
       const fontSize = body.data.fontSize ?? 40
       const opacity = body.data.opacity ?? 0.15
       const rotation = body.data.rotation ?? 45
+      const position = body.data.position ?? 'middle-center'
+      const color = hexColorToRgb(body.data.color)
       const doc = await PDFDocument.load(await readStoredPdf(body.data.fileId))
-      // 不传 font：pdf-lib 对未嵌字体的标准 Helvetica 走 drawText 默认档。Helvetica 不含 CJK，
-      // 中文水印需要嵌入字体子集（另一件事）—— 此处绝不为"看起来能跑"把中文静默渲成空白。
+      // 使用标准 Helvetica 保证英文/数字稳定渲染；当前字体不含 CJK，中文需先明确提示而不是静默画成空白。
+      const font = await doc.embedFont(StandardFonts.Helvetica)
+      let textWidth: number
+      try {
+        textWidth = font.widthOfTextAtSize(text, fontSize)
+      } catch {
+        return reply
+          .status(400)
+          .send(error(400, '水印文本暂仅支持英文、数字与常用符号，请修改后重试'))
+      }
+      const margin = Math.max(24, fontSize * 0.75)
+      const rows = ['top', 'middle', 'bottom'] as const
+      const cols = ['left', 'center', 'right'] as const
+      const [row, col] = position.split('-') as [(typeof rows)[number], (typeof cols)[number]]
       for (const page of doc.getPages()) {
         const { width, height } = page.getSize()
+        const x =
+          col === 'left' ? margin : col === 'right' ? width - textWidth - margin : (width - textWidth) / 2
+        const y =
+          row === 'top'
+            ? height - fontSize - margin
+            : row === 'bottom'
+              ? margin
+              : (height - fontSize) / 2
         page.drawText(text, {
-          x: width / 2 - (text.length * fontSize) / 6,
-          y: height / 2,
+          x,
+          y,
           size: fontSize,
-          color: rgb(0.45, 0.45, 0.45),
+          font,
+          color,
           rotate: degrees(rotation),
           opacity,
         })
