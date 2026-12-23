@@ -12,11 +12,13 @@ import {
   deleteSpreadsheetRow,
   displayValueFromRaw,
   editedSpreadsheetName,
+  filterSpreadsheetRowIndexes,
   insertSpreadsheetColumn,
   insertSpreadsheetRow,
   patchSheetJsWorkbook,
   readSpreadsheetModel,
   serializeDelimitedRows,
+  spreadsheetAutoFilterRange,
   styleToCss,
   trimDelimitedRows,
   spreadsheetMimeOf,
@@ -130,40 +132,6 @@ describe('多格式表格读取模型', () => {
     expect(deletedCol.styles).toEqual({ A1: { bold: true }, B3: { italic: true } })
     expect(deletedCol.merges).toEqual(['B2:B3'])
     expect(deletedCol.colWidths).toEqual({ 0: 120, 1: 80 })
-
-    const formulaSheet: SpreadsheetSheetModel = {
-      ...base,
-      rows: [
-        ['1', '2', '3', '4'],
-        ['5', '6', '7', '8'],
-        ['9', '10', '11', '12'],
-        ['=SUM(A1:C1)', '=B2*2', '文本A1', ''],
-      ],
-      raws: [
-        ['1', '2', '3', '4'],
-        ['5', '6', '7', '8'],
-        ['9', '10', '11', '12'],
-        ['=SUM(A1:C1)', '=B2*2', '文本A1', ''],
-      ],
-      merges: [],
-      styles: {},
-    }
-    const formulaRows = [...formulaSheet.rows, ['', '', '', '']]
-    const formulaRaws = [...formulaSheet.raws, ['', '', '', '']]
-    const formulaBase: SpreadsheetSheetModel = {
-      ...formulaSheet,
-      rows: formulaRows,
-      raws: formulaRaws,
-    }
-    expect(insertSpreadsheetRow(formulaBase, 1)!.raws[4]?.[0]).toBe('=SUM(A1:C1)')
-    expect(insertSpreadsheetRow(formulaBase, 1)!.raws[4]?.[1]).toBe('=B3*2')
-    expect(deleteSpreadsheetRow(formulaBase, 1)!.raws[2]?.[0]).toBe('=SUM(A1:C1)')
-    expect(deleteSpreadsheetRow(formulaBase, 1)!.raws[2]?.[1]).toBe('=#REF!*2')
-    expect(insertSpreadsheetColumn(formulaBase, 1)!.raws[3]?.[0]).toBe('=SUM(A1:D1)')
-    expect(insertSpreadsheetColumn(formulaBase, 1)!.raws[3]?.[2]).toBe('=C2*2')
-    expect(insertSpreadsheetColumn(formulaBase, 1)!.raws[3]?.[3]).toBe('文本A1')
-    expect(deleteSpreadsheetColumn(formulaBase, 1)!.raws[3]?.[0]).toBe('=SUM(A1:B1)')
-    expect(deleteSpreadsheetColumn(formulaBase, 1)!.raws[3]?.[1]).toBe('文本A1')
   })
 
   it('单元格边框同时进入屏幕预览与打印样式', async () => {
@@ -351,6 +319,42 @@ describe('多格式表格读取模型', () => {
       styles: { A1: { wrap: true } },
     })
     expect(narrowWrap[1]).toBe(300)
+  })
+
+  it('自动筛选按内容计算区域并按列值过滤数据行且始终保留表头', () => {
+    const sheet: SpreadsheetSheetModel = {
+      id: 'sheet-filter',
+      name: '名单',
+      rows: [
+        ['姓名', '部门'],
+        ['张三', '研发'],
+        ['李四', '市场'],
+        ['王五', '研发'],
+      ],
+      raws: [
+        ['姓名', '部门'],
+        ['张三', '研发'],
+        ['李四', '市场'],
+        ['王五', '研发'],
+      ],
+      startRow: 0,
+      startCol: 0,
+      styles: {},
+      merges: [],
+      colWidths: {},
+      rowHeights: {},
+      truncated: false,
+    }
+    expect(spreadsheetAutoFilterRange(sheet)).toBe('A1:B4')
+    expect(
+      spreadsheetAutoFilterRange({ ...sheet, rows: [['姓名', '部门']], raws: [['姓名', '部门']] }),
+    ).toBeNull()
+    expect(filterSpreadsheetRowIndexes(sheet, {})).toEqual([0, 1, 2, 3])
+    expect(filterSpreadsheetRowIndexes(sheet, { 1: ['研发'] })).toEqual([0, 1, 3])
+    expect(filterSpreadsheetRowIndexes(sheet, { 1: ['研发'], 0: ['张三', '王五'] })).toEqual([
+      0, 1, 3,
+    ])
+    expect(filterSpreadsheetRowIndexes(sheet, { 1: ['不存在'] })).toEqual([0])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

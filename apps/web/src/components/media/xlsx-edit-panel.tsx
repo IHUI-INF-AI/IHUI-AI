@@ -10,6 +10,7 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
+  Filter,
   Italic,
   Loader2,
   Merge as MergeIcon,
@@ -57,12 +58,14 @@ import {
   deleteSpreadsheetRow,
   displayValueFromRaw,
   editedSpreadsheetName,
+  filterSpreadsheetRowIndexes,
   insertSpreadsheetColumn,
   insertSpreadsheetRow,
   parseCellRefAbs,
   patchSheetJsWorkbook,
   readSpreadsheetModel,
   serializeDelimitedRows,
+  spreadsheetAutoFilterRange,
   spreadsheetExtOf,
   spreadsheetMimeOf,
   styleToCss,
@@ -100,6 +103,7 @@ interface OriginSheetSnapshot {
   readonly rowHeights: Readonly<Record<number, number>>
   readonly frozenRows?: number
   readonly frozenCols?: number
+  readonly autoFilter?: string
 }
 
 interface WorkbookState {
@@ -396,12 +400,16 @@ function collectSizeEdits(
     const frozenRows = sheet.frozenRows ?? 0
     const frozenCols = sheet.frozenCols ?? 0
     const frozenChanged = frozenRows !== originFrozenRows || frozenCols !== originFrozenCols
-    if (!colChanged && !rowChanged && !frozenChanged) continue
+    const originAutoFilter = origin?.autoFilter ?? ''
+    const autoFilter = sheet.autoFilter ?? ''
+    const autoFilterChanged = autoFilter !== originAutoFilter
+    if (!colChanged && !rowChanged && !frozenChanged && !autoFilterChanged) continue
     edits.push({
       sheet: sheet.name,
       colWidths: { ...sheet.colWidths },
       rowHeights: { ...sheet.rowHeights },
       ...(frozenChanged ? { frozenRows, frozenCols } : {}),
+      ...(autoFilterChanged ? { autoFilter: autoFilter || null } : {}),
     })
   }
   return edits
@@ -430,6 +438,7 @@ function countSizeChanges(
     ) {
       count += 1
     }
+    if ((sheet.autoFilter ?? '') !== (origin?.autoFilter ?? '')) count += 1
   }
   return count
 }
@@ -612,6 +621,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const [findOpen, setFindOpen] = React.useState(false)
   const [findText, setFindText] = React.useState('')
   const [replaceText, setReplaceText] = React.useState('')
+  const [filterPopoverCol, setFilterPopoverCol] = React.useState<number | null>(null)
+  const [filterDraft, setFilterDraft] = React.useState<string[]>([])
+  const [filterCriteria, setFilterCriteria] = React.useState<{
+    sheetId: string
+    columns: Record<number, string[]>
+  }>({ sheetId: '', columns: {} })
   const draggingRef = React.useRef(false)
   const editSessionRef = React.useRef<string | null>(null)
   const findCursorRef = React.useRef<CellPoint | null>(null)
@@ -620,6 +635,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   React.useEffect(() => {
     selectionRef.current = selection
   }, [selection])
+
+  React.useEffect(() => {
+    setFilterPopoverCol(null)
+  }, [workbookState.activeId])
 
   React.useEffect(() => {
     if (!renamingId) return
@@ -723,6 +742,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     setReplaceText('')
     findCursorRef.current = null
     originRef.current = new Map()
+    setFilterPopoverCol(null)
+    setFilterCriteria({ sheetId: '', columns: {} })
     resetEditSession()
 
     void file
@@ -744,6 +765,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             rowHeights: sheet.rowHeights,
             frozenRows: sheet.frozenRows,
             frozenCols: sheet.frozenCols,
+            autoFilter: sheet.autoFilter,
           })
         }
         if (cancelled) return
@@ -1295,6 +1317,35 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     },
     [mutate, resetEditSession, sizesSupported],
   )
+
+  const toggleAutoFilter = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet || !sizesSupported) return
+    resetEditSession()
+    setFilterPopoverCol(null)
+    if (sheet.autoFilter) {
+      setFilterCriteria({ sheetId: sheet.id, columns: {} })
+      mutate((current) => ({
+        ...current,
+        sheets: current.sheets.map((item) =>
+          item.id === sheet.id ? { ...item, autoFilter: undefined } : item,
+        ),
+      }))
+      return
+    }
+    const range = spreadsheetAutoFilterRange(sheet)
+    if (!range) {
+      toast.error('至少需要一行表头和一行数据才能开启筛选')
+      return
+    }
+    setFilterCriteria({ sheetId: sheet.id, columns: {} })
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) =>
+        item.id === sheet.id ? { ...item, autoFilter: range } : item,
+      ),
+    }))
+  }, [mutate, resetEditSession, sizesSupported])
 
   const applyStylePatchFromSelection = React.useCallback(
     (patch: XlsxStylePatch) => applyStyle(patch),
@@ -1899,6 +1950,49 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       left += activeSheet?.colWidths[(activeSheet.startCol ?? 0) + colIndex] ?? 96
     }
   }
+  const autoFilterActive = Boolean(activeSheet?.autoFilter)
+  const filterColumns =
+    activeSheet && filterCriteria.sheetId === activeSheet.id ? filterCriteria.columns : {}
+  const visibleRowIndexes =
+    activeSheet && autoFilterActive
+      ? filterSpreadsheetRowIndexes(activeSheet, filterColumns)
+      : rows.map((_, rowIndex) => rowIndex)
+  const uniqueFilterValues = (colIndex: number): string[] => {
+    const values = new Set<string>()
+    for (let rowIndex = 1; rowIndex < rows.length; rowIndex += 1) {
+      values.add(String(rows[rowIndex]?.[colIndex] ?? ''))
+    }
+    return [...values].sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true }))
+  }
+  const openFilterPopover = (colIndex: number): void => {
+    if (!activeSheet) return
+    if (filterPopoverCol === colIndex) {
+      setFilterPopoverCol(null)
+      return
+    }
+    const allValues = uniqueFilterValues(colIndex)
+    setFilterDraft([...(filterColumns[colIndex] ?? allValues)])
+    setFilterPopoverCol(colIndex)
+  }
+  const applyColumnFilter = (colIndex: number): void => {
+    if (!activeSheet) return
+    const allValues = uniqueFilterValues(colIndex)
+    const next = { ...filterColumns }
+    if (filterDraft.length === 0 || filterDraft.length === allValues.length) {
+      delete next[colIndex]
+    } else {
+      next[colIndex] = [...filterDraft]
+    }
+    setFilterCriteria({ sheetId: activeSheet.id, columns: next })
+    setFilterPopoverCol(null)
+  }
+  const clearColumnFilter = (colIndex: number): void => {
+    if (!activeSheet) return
+    const next = { ...filterColumns }
+    delete next[colIndex]
+    setFilterCriteria({ sheetId: activeSheet.id, columns: next })
+    setFilterPopoverCol(null)
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
@@ -2493,6 +2587,24 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 </option>
               ) : null}
             </NativeSelect>
+            <ToolButton
+              title={autoFilterActive ? '关闭自动筛选' : '为当前数据区域开启自动筛选'}
+              onClick={toggleAutoFilter}
+              disabled={!sizesSupported || !activeSheet}
+              active={autoFilterActive}
+              testId="xlsx-edit-autofilter-toggle"
+            >
+              <Filter className="h-3.5 w-3.5" />
+              筛选
+            </ToolButton>
+            {autoFilterActive ? (
+              <span
+                className="text-size-badge text-muted-foreground"
+                data-testid="xlsx-edit-filter-count"
+              >
+                显示 {Math.max(0, visibleRowIndexes.length - 1)} / {Math.max(0, rows.length - 1)} 行
+              </span>
+            ) : null}
           </div>
 
           {findOpen ? (
@@ -2553,16 +2665,85 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                       <th
                         key={`col-${col}`}
                         style={{ minWidth: width, width }}
-                        className="h-7 border border-line-container bg-muted px-2 py-1 text-size-badge font-medium text-muted-foreground"
+                        className="relative h-7 border border-line-container bg-muted px-1.5 py-1 text-size-badge font-medium text-muted-foreground"
                       >
-                        {xlsxColumnRef((activeSheet?.startCol ?? 0) + col)}
+                        <div className="flex items-center justify-between gap-1">
+                          <span>{xlsxColumnRef((activeSheet?.startCol ?? 0) + col)}</span>
+                          {autoFilterActive ? (
+                            <button
+                              type="button"
+                              aria-label={`筛选第 ${col + 1} 列`}
+                              title="筛选本列"
+                              data-testid={`xlsx-edit-filter-${col}`}
+                              onMouseDown={(event) => event.stopPropagation()}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                openFilterPopover(col)
+                              }}
+                              className={cn(
+                                'inline-flex h-4 w-4 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground',
+                                filterColumns[col] && 'bg-primary/15 text-foreground',
+                              )}
+                            >
+                              <Filter className="h-3 w-3" />
+                            </button>
+                          ) : null}
+                        </div>
+                        {autoFilterActive && filterPopoverCol === col ? (
+                          <div
+                            data-testid="xlsx-edit-filter-popover"
+                            className="absolute left-0 top-full z-50 mt-0.5 w-44 rounded-md border border-border bg-card p-2 text-left text-label font-normal normal-case text-foreground shadow-lg"
+                          >
+                            <div className="max-h-44 space-y-0.5 overflow-auto pr-1">
+                              {uniqueFilterValues(col).map((value) => (
+                                <label
+                                  key={value || '__blank__'}
+                                  className="flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 hover:bg-muted"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={filterDraft.includes(value)}
+                                    onChange={(event) =>
+                                      setFilterDraft((previous) =>
+                                        event.target.checked
+                                          ? [...previous, value]
+                                          : previous.filter((item) => item !== value),
+                                      )
+                                    }
+                                    className="h-3.5 w-3.5 shrink-0"
+                                  />
+                                  <span className="truncate">
+                                    {value === '' ? '（空白）' : value}
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                            <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-border pt-1.5">
+                              <button
+                                type="button"
+                                onClick={() => clearColumnFilter(col)}
+                                className="rounded px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                              >
+                                清除本列
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => applyColumnFilter(col)}
+                                className="rounded bg-primary px-2 py-0.5 text-size-badge text-primary-foreground hover:opacity-90"
+                              >
+                                确定
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
                       </th>
                     )
                   })}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row, rowIndex) => {
+                {visibleRowIndexes.map((rowIndex) => {
+                  const row = rows[rowIndex] ?? []
                   const rowNo = (activeSheet?.startRow ?? 0) + rowIndex + 1
                   const frozenTop = frozenTopByRow.get(rowIndex)
                   return (

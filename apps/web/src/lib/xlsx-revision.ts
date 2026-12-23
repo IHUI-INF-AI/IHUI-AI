@@ -393,6 +393,8 @@ export interface XlsxSheetSizeEdit {
   /** 冻结行数与列数；未传时保持原文件冻结窗格不变。 */
   readonly frozenRows?: number
   readonly frozenCols?: number
+  /** 自动筛选区域；未传时保持原状态，空串/null 表示关闭筛选。 */
+  readonly autoFilter?: string | null
 }
 
 export interface XlsxSheetStructureEdit {
@@ -1300,6 +1302,29 @@ function replaceFrozenPaneXml(sheetXml: string, frozenRows: number, frozenCols: 
   )
 }
 
+function normalizeAutoFilterRef(raw: string | null | undefined): string | null {
+  const value = raw?.trim().toUpperCase()
+  if (!value) return null
+  return /^[A-Z]{1,3}\d+(?::[A-Z]{1,3}\d+)?$/.test(value) ? value : null
+}
+
+function replaceAutoFilterXml(sheetXml: string, autoFilterRef: string | null): string {
+  const cleaned = sheetXml.replace(
+    /<autoFilter\b[^>]*\/>|<autoFilter\b[^>]*>[\s\S]*?<\/autoFilter>/g,
+    '',
+  )
+  if (!autoFilterRef) return cleaned
+  const element = `<autoFilter ref="${autoFilterRef}"/>`
+  const sheetDataClose = cleaned.lastIndexOf('</sheetData>')
+  if (sheetDataClose >= 0) {
+    const position = sheetDataClose + '</sheetData>'.length
+    return cleaned.slice(0, position) + element + cleaned.slice(position)
+  }
+  const worksheetClose = cleaned.lastIndexOf('</worksheet>')
+  if (worksheetClose < 0) return cleaned
+  return cleaned.slice(0, worksheetClose) + element + cleaned.slice(worksheetClose)
+}
+
 /** 写回列宽与行高；像素值按 Excel 列宽单位/磅值转换，保留其它工作表与单元格内容。 */
 export async function patchXlsxSheetSizes(
   data: Uint8Array,
@@ -1336,10 +1361,23 @@ export async function patchXlsxSheetSizes(
         if (!Number.isFinite(value) || value <= 0) continue
         rowHeights.set(row, value)
       }
+      let nextAutoFilter: string | null | undefined
+      if (edit.autoFilter !== undefined) {
+        if (edit.autoFilter === null || edit.autoFilter.trim() === '') {
+          nextAutoFilter = null
+        } else {
+          const normalized = normalizeAutoFilterRef(edit.autoFilter)
+          if (!normalized) return { bytes: null, reason: 'invalid-cell' }
+          nextAutoFilter = normalized
+        }
+      }
       const xml = await entry.async('string')
       let nextXml = replaceRowHeightsXml(replaceColsXml(xml, colWidths), rowHeights)
       if (edit.frozenRows !== undefined || edit.frozenCols !== undefined) {
         nextXml = replaceFrozenPaneXml(nextXml, edit.frozenRows ?? 0, edit.frozenCols ?? 0)
+      }
+      if (nextAutoFilter !== undefined) {
+        nextXml = replaceAutoFilterXml(nextXml, nextAutoFilter)
       }
       zip.file(path, nextXml)
     }
