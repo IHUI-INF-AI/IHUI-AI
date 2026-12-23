@@ -2574,6 +2574,8 @@ let prewarmEpoch = 0
 // 预热工人看到访客正在等冷回源就让出并发，避免把十几发 SSR 排在前面把首访拖成秒级；
 // 平时全速预热，不再被健康探针/正常浏览的命中请求长期压成单路。
 let lastUserRequestAt = 0
+// 快照恢复后的首访静默窗：先让真实首访以毫秒级命中，再启动后台补热缺失桶，避免刚恢复就被预热任务抢占。
+let prewarmQuietUntil = 0
 // 公开页与匿名应用壳的后台预热共享同一张上游并发闸（默认 2 路）：
 // Next 是单进程渲染，之前公开 4 路 + 应用壳 4 路同时打进去，队列里常年排着 8 发冷 SSR，
 // 真实访客点进尚未预热的页面要排在 8 发后面，实测被拖到 1.6~3.7 秒；限到 2 路后
@@ -2598,7 +2600,7 @@ function runPrewarmPageJob(fn, epoch) {
     try {
       // 排队等槽位的工人也要在拿到槽位后重新看访客空闲闸，不能在真实请求期间把队列继续打出去。
       if (epoch !== undefined) {
-        while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 600) {
+        while (epoch === prewarmEpoch && (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 600)) {
           await new Promise((r) => setTimeout(r, 80))
         }
         if (epoch !== prewarmEpoch) return null
@@ -4071,6 +4073,15 @@ function loginEntryLifetime(key) {
     stale: publicPage ? PUBLIC_CACHE_STALE_MS : LOGIN_CACHE_STALE_MS,
   }
 }
+// 预热前先看内存里是否已有同一构建的新鲜缓存（尤其是刚恢复的预水合快照）：仍新鲜就不重复回源，
+// 避免重启后前 20 秒把 500+ 页面重新 SSR/改写/压缩，与首访抢主线程和上游。
+function loginEntryFreshEnough(key, now = Date.now()) {
+  const entry = loginCache.get(key)
+  if (!entry || !Number.isFinite(entry.expiresAt)) return false
+  const { ttl } = loginEntryLifetime(key)
+  const keepRatio = isPublicPageCacheKey(key) ? 0.25 : 0.5
+  return entry.expiresAt > now + Math.max(1000, Math.floor(ttl * keepRatio))
+}
 
 async function finalizeLoginEntry(key, entry, opts = {}) {
   if (!entry.flightRef) entry.flightRef = flightAssetRefOfHtml(entry.raw.toString('utf8'))
@@ -4939,6 +4950,7 @@ function prewarmKeyList(keys, label) {
   const worker = async () => {
     while (cursor < keys.length) {
       const key = keys[cursor++]
+      if (loginEntryFreshEnough(key)) continue
       await refreshLogin(key, prewarmHeadersForKey(key))
         .then((result) => {
           if (!result.cacheable && process.env.IHUI_LOCAL_EDGE_LOG === '1') {
@@ -5168,7 +5180,7 @@ function prewarmPublicPages() {
       for (const route of hotRoutes) {
         for (const lang of ['zh', 'en']) {
           const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|${lang}|${PREWARM_HOST_TAG}`
-          if (!allKeys.includes(key) && !hotKeys.includes(key)) hotKeys.push(key)
+          if (!allKeys.includes(key) && !hotKeys.includes(key) && !loginEntryFreshEnough(key, now)) hotKeys.push(key)
         }
       }
       // 今日头条、热门故事与热门标签置顶：访客最常点进的动态详情页优先铺壳。
@@ -5314,6 +5326,16 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   '/subagents/topology', '/workspace/permissions',
 ]))
 const APP_SHELL_PREWARM_INTERVAL_MS = Number(process.env.IHUI_LOCAL_EDGE_APP_SHELL_PREWARM_MS || 240000)
+// 应用壳预热的语言/币种桶：备色暂存与重启预热共用同一张表，避免两处桶口径漂移导致首访 MISS。
+const APP_SHELL_PREWARM_BUCKETS = [
+  { cookie: '', lang: 'zh-CN,zh;q=0.9' }, // 中文默认（auto→CNY）
+  { cookie: '', lang: 'en-US,en;q=0.9' }, // 无 locale Cookie 但浏览器英文头（壳仍中文、默认 USD）
+  { cookie: 'ihui-display-currency=CNY', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 CNY
+  { cookie: 'ihui-display-currency=USD', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 USD
+  { cookie: 'locale=en', lang: 'en-US,en;q=0.9' }, // 英文界面 + 英文浏览器头
+  { cookie: 'locale=en', lang: 'zh-CN,zh;q=0.9' }, // 英文界面 + 中文浏览器头
+  { cookie: 'locale=en; ihui-display-currency=USD', lang: 'en-US,en;q=0.9' }, // 英文显式 USD
+]
 let appShellPrewarmPromise = null
 let appShellPrewarmSignature = ''
 let lastAppShellPrewarmAt = 0
@@ -5384,15 +5406,7 @@ function prewarmAppShells() {
   ) return Promise.resolve()
   appShellPrewarmSignature = activeWebBuildSignature
   lastAppShellPrewarmAt = now
-  const buckets = [
-    { cookie: '', lang: 'zh-CN,zh;q=0.9' }, // 中文默认（auto→CNY）
-    { cookie: '', lang: 'en-US,en;q=0.9' }, // 无 locale Cookie 但浏览器英文头（壳仍中文、默认 USD）
-    { cookie: 'ihui-display-currency=CNY', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 CNY
-    { cookie: 'ihui-display-currency=USD', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 USD
-    { cookie: 'locale=en', lang: 'en-US,en;q=0.9' }, // 英文界面 + 英文浏览器头
-    { cookie: 'locale=en', lang: 'zh-CN,zh;q=0.9' }, // 英文界面 + 中文浏览器头
-    { cookie: 'locale=en; ihui-display-currency=USD', lang: 'en-US,en;q=0.9' }, // 英文显式 USD
-  ]
+  const buckets = APP_SHELL_PREWARM_BUCKETS
   const coreSet = new Set(APP_SHELL_CORE_ROUTES)
   const routes = APP_SHELL_PREWARM_ROUTES.filter((route) => {
     if (route === '/' || route === '/login') return false
@@ -6830,12 +6844,29 @@ function inactiveStagedPlan(route) {
   }
   return null
 }
-// 中文浏览器与英文浏览器走不同语言桶：备色预热同时暂存英文桶，重启后两种首访都直接命中快照。
-function inactiveStagedPublicEnPlan(route, plan) {
-  if (!plan || plan.kind !== 'public' || !plan.key) return null
-  const enKey = plan.key.replace('|zh-CN|auto|zh|', '|zh-CN|auto|en|')
-  if (!enKey || enKey === plan.key) return null
-  return { kind: 'public', key: enKey, headers: prewarmHeadersForKey(enKey) }
+// 中文浏览器与英文浏览器走不同语言桶：备色预热同时暂存英文桶及顶部常用页的外语/多语言桶，
+// 让重启后的全量预热名单（524 个公开页键）全部直接命中快照，不再补做几十页 SSR。
+function inactiveStagedPublicVariantPlans(route, plan) {
+  if (!plan || plan.kind !== 'public' || !plan.key) return []
+  const plans = []
+  const seen = new Set([plan.key])
+  const add = (variant) => {
+    const key = plan.key.replace('zh-CN|auto|zh|', `${variant}|`)
+    if (!key || key === plan.key || seen.has(key)) return
+    seen.add(key)
+    plans.push({ kind: 'public', key, headers: prewarmHeadersForKey(key) })
+  }
+  add('zh-CN|auto|en')
+  if (route === '/' || route === '/login' || route === '/login?') {
+    for (const variant of ['en|auto|en', 'ja|auto|zh', 'ko|auto|zh', 'zh-TW|auto|zh']) add(variant)
+  }
+  const baseRoute = String(route || '').split('?')[0]
+  if (PREWARM_TOP_ROUTES.has(baseRoute)) {
+    for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
+      for (const lang of ['zh', 'en']) add(`${locale}|auto|${lang}`)
+    }
+  }
+  return plans
 }
 // 备色预热好的原始 HTML 暂存同时落盘：边缘进程因代码更新/重启清空内存缓存后，
 // 仍能在毫秒级接管同一构建的公开页与应用外壳，不用重新打上游，也不再出现重启后的 16 秒冷回源超时。
@@ -7395,17 +7426,20 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
       const route = String(staged && staged.url || '')
       if (!route.startsWith('/')) continue
       try {
+        const bucket = APP_SHELL_PREWARM_BUCKETS.find((b) =>
+          dynamicStagedDescriptor(HOST, route, b.lang, b.cookie || '') === descriptor)
+        if (!bucket) continue
         const syntheticReq = {
           method: 'GET',
           url: route,
           headers: {
             host: HOST,
             accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'accept-language': 'zh-CN,zh;q=0.9',
+            'accept-language': bucket.lang,
             'x-ihui-edge-prewarm': '1',
+            ...(bucket.cookie ? { cookie: bucket.cookie } : {}),
           },
         }
-        if (dynamicStagedDescriptorForReq(syntheticReq) !== descriptor) continue
         const raw = await brotliDecompressAsync(staged.body)
         if (isCancelled()) return
         const routePath = route.split('?')[0]
@@ -7510,19 +7544,44 @@ function prewarmInactiveWebTarget() {
           }
           if (stagePlan && result.raw) {
             try {
+              const bucketSeen = new Set([stagePlan.key])
               if (stagePlan.kind === 'dynamic') {
                 await storeStagedInactiveDynamicHtml(sha, stagePlan.key, route, result.status, result.headers, result.raw)
+                if (APP_SHELL_CORE_ROUTES.includes(route)) {
+                  for (const bucket of APP_SHELL_PREWARM_BUCKETS.slice(1)) {
+                    if (activeWebColor !== startActive) break
+                    const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
+                    if (!descriptor || bucketSeen.has(descriptor)) continue
+                    bucketSeen.add(descriptor)
+                    const headers = {
+                      host: HOST || 'fast.aizhs.top',
+                      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                      'accept-language': bucket.lang,
+                      'accept-encoding': 'identity',
+                      'user-agent': 'ihui-edge-inactive-target-warm/1',
+                    }
+                    if (bucket.cookie) headers.cookie = bucket.cookie
+                    let bucketResult = null
+                    for (let attempt = 0; attempt < 2 && activeWebColor === startActive; attempt++) {
+                      bucketResult = await requestInactiveTargetRoute(port, route, { capture: true, headers })
+                      if (bucketResult.reachable && bucketResult.ok) break
+                    }
+                    if (bucketResult && bucketResult.ok && bucketResult.raw) {
+                      await storeStagedInactiveDynamicHtml(sha, descriptor, route, bucketResult.status, bucketResult.headers, bucketResult.raw)
+                    }
+                  }
+                }
               } else {
                 await storeStagedInactiveHtml(sha, stagePlan.key, route, result.status, result.headers, result.raw)
-                const enPlan = inactiveStagedPublicEnPlan(route, stagePlan)
-                if (enPlan && activeWebColor === startActive) {
-                  let enResult = null
+                for (const variantPlan of inactiveStagedPublicVariantPlans(route, stagePlan)) {
+                  if (activeWebColor !== startActive) break
+                  let variantResult = null
                   for (let attempt = 0; attempt < 2 && activeWebColor === startActive; attempt++) {
-                    enResult = await requestInactiveTargetRoute(port, route, { capture: true, headers: enPlan.headers })
-                    if (enResult.reachable && enResult.ok) break
+                    variantResult = await requestInactiveTargetRoute(port, route, { capture: true, headers: variantPlan.headers })
+                    if (variantResult.reachable && variantResult.ok) break
                   }
-                  if (enResult && enResult.ok && enResult.raw) {
-                    await storeStagedInactiveHtml(sha, enPlan.key, route, enResult.status, enResult.headers, enResult.raw)
+                  if (variantResult && variantResult.ok && variantResult.raw) {
+                    await storeStagedInactiveHtml(sha, variantPlan.key, route, variantResult.status, variantResult.headers, variantResult.raw)
                   }
                 }
               }
@@ -7826,6 +7885,8 @@ function serveDesktopLegRedirect(req, res, started, cacheKey) {
 
 function handle(req, res) {
   const started = Date.now()
+  // 命中缓存的真实页面访问也要让后台预热让路：否则 20 路并发命中期间预热继续做同步改写，尾延迟被拖到 150~200ms。
+  markUserHtmlRequest(req)
   // R36：每个请求入口都做节流构建探测（含绕过缓存的查询串页面与分片请求），
   // 绝不把旧构建 manifest 的 core chunk 桩发给新构建页面。
   syncActiveWebBuild()
@@ -8148,8 +8209,13 @@ syncActiveWebBuild(true)
 reloadEdgeManifestsForBuild()
 try {
   let restoredStaged = 0
+  let restoredPrepared = 0
   try { restoredStaged = restoreStagedSnapshotForActiveBuild() } catch {}
-  try { restorePreparedSnapshotForActiveBuild() } catch {}
+  try { restoredPrepared = restorePreparedSnapshotForActiveBuild() } catch {}
+  if (restoredStaged || restoredPrepared) {
+    // 恢复快照后先留 2.5 秒静默窗：任何首访都能先走毫秒级命中，之后再让后台补热缺失桶。
+    prewarmQuietUntil = Date.now() + 2500
+  }
   if (restoredStaged && adoptedStagedHtml && adoptedStagedHtml.entries.size) {
     setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
   }
