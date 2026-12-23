@@ -165,7 +165,9 @@ export async function deleteResource(id: string): Promise<ApiResult<{ ok: boolea
 export async function downloadResource(
   id: string,
 ): Promise<ApiResult<{ url: string; expiresAt?: string }>> {
-  return fetchApi<{ url: string; expiresAt?: string }>(`/api/resources/${id}/download`)
+  return fetchApi<{ url: string; expiresAt?: string }>(
+    `/api/resources/${id}/download?format=json`,
+  )
 }
 
 // ===================== certificate（证书） =====================

@@ -181,9 +181,13 @@ export default function ResourceDetailPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">{t('detailContent')}</CardTitle>
-          {resource.fileUrl && (
+          {resource.id && (
             <Button size="sm" asChild>
-              <a href={resource.fileUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                href={`/api/resources/${resource.id}/download`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <Download className="mr-1 h-4 w-4" />
                 {t('download')}
               </a>
