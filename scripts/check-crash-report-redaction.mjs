@@ -57,6 +57,7 @@ import { assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { makeRootFaceReader } from './lib/scan-utils.mjs'
 
 /**
  * 仓库根。默认由脚本自身位置推导(**不是** `process.cwd()` —— 扫哪棵树由调用者站哪决定,

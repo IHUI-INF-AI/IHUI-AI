@@ -100,6 +100,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch } from './lib/face-reader.mjs'
 import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
+import { makeRootFaceReader } from './lib/scan-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000

@@ -480,6 +480,9 @@ export function makeFaceReader(timeout) {
 }
 
 /** 构造绑定默认根与超时的读面包装器(形参 (paths, face))。 */
+export function makeRootFaceReader(root, timeout) {
+  return (paths, face) => readFaceShared(root, paths, face, { timeout })
+}
 
 /** 构造带 maxBuffer 选项的严格读面包装器(形参 (root, face, rels))。 */
 function makeStrictFaceReader(opts) {

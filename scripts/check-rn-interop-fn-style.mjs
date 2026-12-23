@@ -63,6 +63,7 @@ import { fileURLToPath } from 'node:url'
 
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { makeCondRecorder } from './lib/selftest-registrant.mjs'
+import { makeRootFaceReader } from './lib/scan-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000

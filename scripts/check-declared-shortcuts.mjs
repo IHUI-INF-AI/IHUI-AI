@@ -50,6 +50,7 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { Undetermined, assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 // G-322:带值旗标的**唯一取值出口**(值必须存在且不以 `-` 开头,否则判死,绝不折回默认)。
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { makeFaceReader } from './lib/scan-utils.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = resolve(dirname(SELF), '..')
