@@ -11,8 +11,9 @@
 # 重启前先探测 Cloudflare 边缘 7844 是否可达，本机断网时不盲目重启；每个任务冷却 180 秒。
 # 同时把 cloudflared 进程与本守护自身提到 AboveNormal 优先级，降低满负载时被构建任务饿死的概率。
 # 另外每轮经 127.0.0.1:443 探一次入口转发器端到端健康（/api/health，Host: api.aizhs.top）：
-# 连续 3 次异常先直连主源 1443 与备源 8443 分辨——只要任一后端仍健康就判定是 IHUI-EDGE-FRONT 自身
-# 假死/退出，立刻重启该服务；两个后端都异常则不盲目重启转发器（交给 edge-bundle-watch 恢复边缘）。
+# 连续 3 次异常先直连主源 1443 与备源 8443 分辨——主源健康而 443 不通 => 重启 IHUI-EDGE-FRONT；
+# 主源端口在监听但 HTTPS 无响应(假死)且备源健康 => 重启 IHUI-LOCAL-EDGE；主源未监听且备源健康但 443 不通
+# 说明转发器没切到备源 => 重启 IHUI-EDGE-FRONT；主备源同时异常则不盲目重启（交给 edge-bundle-watch 恢复边缘）。
 # 与分钟级深度看门（watch-cloudflared-tunnel.ps1，负责真实公网探针、源站辨别、自动补装任务）互补：
 # 本脚本只做本机 metrics 快速存活、443 入口链路健康与重启，不探测公网、不自动补装任务。
 param(
@@ -37,6 +38,7 @@ param(
   [string]$EdgeBackupProbeUrl = 'https://192.168.1.37:8443/api/health',
   [string]$EdgeBackupProbeHost = 'fast.aizhs.top',
   [string]$EdgeServiceName = 'IHUI-EDGE-FRONT',
+  [string]$EdgeLocalServiceName = 'IHUI-LOCAL-EDGE',
   [int]$EdgeFailThreshold = 3,
   [int]$EdgeCooldownSec = 180,
   [int]$EdgeRestartWaitSec = 20,
@@ -101,6 +103,16 @@ function Get-CurlHttpCode([string[]]$CurlArgs, [int]$MaxSec) {
   return '000'
 }
 
+function Test-LocalPortOpen([int]$Port) {
+  $c = $null
+  try {
+    $c = New-Object System.Net.Sockets.TcpClient
+    $t = $c.ConnectAsync('127.0.0.1', $Port)
+    if ($t.Wait(800) -and $c.Connected) { return $true }
+  } catch {} finally { if ($c) { $c.Dispose() } }
+  return $false
+}
+
 function Invoke-EdgeFrontWatch([int64]$nowTs) {
   if ($SkipEdgeProbe) { return $false }
   $key = '__edge__'
@@ -139,17 +151,34 @@ function Invoke-EdgeFrontWatch([int64]$nowTs) {
     $states[$key] = @{ fs = $EdgeFailThreshold; rt = $lastRestart; el = $true }
     return $true
   }
-  Write-GuardLog ("入口转发器 443 链路 health=" + $code + " 连续 " + $streak + " 次异常，主源1443=" + $localCode + "、备源8443=" + $backupCode + " -> 重启服务 " + $EdgeServiceName)
-  try { Restart-Service -Name $EdgeServiceName -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $EdgeServiceName + " 失败: " + $_.Exception.Message) }
+  $targetSvc = $EdgeServiceName
+  $targetProbeUrl = $EdgeProbeUrl
+  $targetProbeHost = $EdgeProbeHost
+  $reason = ''
+  if ($localCode -eq '200') {
+    $reason = '主源1443健康、备源8443=' + $backupCode + '，但443入口链路仍异常，判定入口转发器假死'
+  } elseif ($backupCode -eq '200') {
+    if (Test-LocalPortOpen 1443) {
+      # 端口在监听(TCP 握手成功)但 HTTPS 探针不通 => 主源进程假死；重启主源而不是转发器
+      $targetSvc = $EdgeLocalServiceName
+      $targetProbeUrl = $EdgeLocalProbeUrl
+      $targetProbeHost = $EdgeProbeHost
+      $reason = '主源1443端口仍在监听但HTTP无响应(疑似主源假死)、备源8443健康'
+    } else {
+      $reason = '主源1443未监听(重启/退出中)、备源8443健康，但443入口链路未切到备源，判定入口转发器假死'
+    }
+  }
+  Write-GuardLog ("入口转发器 443 链路 health=" + $code + " 连续 " + $streak + " 次异常（主源1443=" + $localCode + "、备源8443=" + $backupCode + "）：" + $reason + " -> 重启服务 " + $targetSvc)
+  try { Restart-Service -Name $targetSvc -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $targetSvc + " 失败: " + $_.Exception.Message) }
   $ok = $false
   $final = $code
   $deadline = (Get-Date).AddSeconds($EdgeRestartWaitSec)
   while ((Get-Date) -lt $deadline) {
     Start-Sleep -Seconds 2
-    $final = Get-CurlHttpCode @('-H', ('Host: ' + $EdgeProbeHost), $EdgeProbeUrl) 3
+    $final = Get-CurlHttpCode @('-H', ('Host: ' + $targetProbeHost), $targetProbeUrl) 3
     if ($final -eq '200') { $ok = $true; break }
   }
-  if ($ok) { Write-GuardLog ("入口转发器 443 链路重启后已恢复 health=200") } else { Write-GuardLog ("入口转发器 443 链路重启后仍未恢复 health=" + $final) }
+  if ($ok) { Write-GuardLog ("服务 " + $targetSvc + " 重启后探针已恢复 200") } else { Write-GuardLog ("服务 " + $targetSvc + " 重启后探针仍未恢复 health=" + $final) }
   $states[$key] = @{ fs = 0; rt = $nowTs; el = $false }
   return $true
 }

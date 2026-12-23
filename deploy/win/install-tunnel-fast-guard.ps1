@@ -41,7 +41,7 @@ $xml = @"
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
     <Author>服务器\Administrator</Author>
-    <Description>IHUI 隧道与入口快速看门常驻任务：每 10 秒直读四个 cloudflared 连接器 metrics /ready，连续异常约 30 秒即重启对应任务；并经 443 入口探健康，异常时重启 IHUI-EDGE-FRONT，缩短整组掉线与入口假死恢复时间。</Description>
+    <Description>IHUI 隧道与入口快速看门常驻任务：每 10 秒直读四个 cloudflared 连接器 metrics /ready，连续异常约 30 秒即重启对应任务；并经 443 入口探健康，按主/备源探针分辨重启 IHUI-EDGE-FRONT 或假死的 IHUI-LOCAL-EDGE，缩短整组掉线与入口假死恢复时间。</Description>
     <URI>\$TaskName</URI>
   </RegistrationInfo>
   <Principals>
