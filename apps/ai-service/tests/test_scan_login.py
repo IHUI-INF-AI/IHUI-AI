@@ -340,6 +340,8 @@ def test_zhihu_daily_reuses_zhihu_login():
     zh = PLATFORM_SCAN_CONFIG["zhihu"]
     assert zd["login_url"] == zh["login_url"], "日报必须复用知乎主站登录页"
     assert zd["success_cookies"] == ["z_c0"]
+    assert zd.get("prefer_wechat") is True, "复用知乎登录页必须同步微信优先"
+    assert zd.get("scan_tab_selectors") == zh.get("scan_tab_selectors")
     assert "zhihu\\.com" in zd["success_url_pattern"], "成功 URL 判定须覆盖主站落地页"
 
 
