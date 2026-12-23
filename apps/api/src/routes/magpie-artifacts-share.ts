@@ -22,6 +22,7 @@ import {
   ensureShareVisitor,
   handleShareRuntimePost,
   serveShareEvents,
+  serveShareServerEvents,
   sharedPageRuntimeConfig,
 } from '../services/relay-magpie-artifacts-share-live.js'
 import {
@@ -188,6 +189,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
 
   server.post('/api/shares/:shareId/rt/_api/:call', { bodyLimit: 2 << 20 }, handleShareRuntimePost)
   server.get('/api/shares/:shareId/rt/_api/events', serveShareEvents)
+  server.get('/api/shares/:shareId/rt/_api/server/events', serveShareServerEvents)
   if (server.websocketServer) {
     server.get(
       '/api/shares/:shareId/rt/_api/live',
