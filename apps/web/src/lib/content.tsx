@@ -52,16 +52,6 @@ export const ANN_TYPE_KEY: Record<AnnouncementType, string> = {
  */
 
 // ---------------- Help ----------------
-interface HelpArticleSummary {
-  slug: string
-  title: string
-  /** 摘要：后端 help_articles 表无 summary 列，需从 content 派生（见 excerptFromContent） */
-  summary?: string
-  content?: string
-  category: string
-  updatedAt: string
-}
-
 /** 从 markdown content 派生纯文本摘要（去标记 + 截断）。 */
 export function excerptFromContent(content?: string, max = 150): string {
   if (!content) return ''
