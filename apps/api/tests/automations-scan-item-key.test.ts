@@ -13,16 +13,18 @@
 import { describe, it, expect } from 'vitest'
 
 import {
-  buildScanItemKey,
-  parseScanItemKey,
-  SCAN_ITEM_KEY_SOURCES,
-  SCAN_ITEM_KEY_FORMAT,
-  branchNameFor,
-  createGitHubClient,
   type FetchLike,
   type ScanItem,
   type ScanSource,
 } from '../src/services/automations/index.js'
+import { createGitHubClient } from '../src/services/automations/github-client.js'
+import { branchNameFor } from '../src/services/automations/orchestrator.js'
+import {
+  buildScanItemKey,
+  parseScanItemKey,
+  SCAN_ITEM_KEY_SOURCES,
+  SCAN_ITEM_KEY_FORMAT,
+} from '../src/services/automations/scan-item-key.js'
 
 // ---------------------------------------------------------------------------
 // 1) 成对往返
