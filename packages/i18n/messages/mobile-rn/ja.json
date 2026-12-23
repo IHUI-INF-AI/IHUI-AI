@@ -7291,7 +7291,7 @@
     "moveDown": "下に移動",
     "removeFile": "削除",
     "unitKb": "KB",
-    "splitDesc": "PDF をページ範囲・固定ページ数・しおりのいずれかで複数のファイルに分割します",
+    "splitDesc": "PDF をページ範囲で複数のファイルに分割します",
     "splitUploadLabel": "タップして 1 つの PDF ファイルを選択",
     "modeLabel": "分割モード",
     "modeRange": "範囲指定",

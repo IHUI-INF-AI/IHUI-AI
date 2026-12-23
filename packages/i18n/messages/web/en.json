@@ -16964,9 +16964,11 @@
       "alignCenter": "Align Center",
       "alignLeft": "Align Left",
       "alignRight": "Align Right",
+      "alignJustify": "Justify",
       "bold": "Bold",
       "bulletList": "Bullet List",
       "codeBlock": "Code Block",
+      "clearFormatting": "Clear Formatting",
       "deleteColumn": "Delete Column",
       "deleteRow": "Delete Row",
       "deleteTable": "Delete Table",
@@ -16975,6 +16977,7 @@
       "heading3": "Heading 3",
       "image": "Image",
       "imageUploadFailedPrompt": "Upload failed, you can enter image URL manually",
+      "inlineCode": "Inline Code",
       "insertTable": "Insert Table",
       "italic": "Italic",
       "link": "Link",
@@ -26382,7 +26385,7 @@
   "title": "Admin Dashboard",
   "toolsPdfSplitPage": {
     "bookmarksHint": "Will automatically split into multiple files based on the PDF's built-in bookmarks (level 1).",
-    "description": "Split a PDF into multiple files by page range, fixed page count, or bookmarks",
+    "description": "Split a PDF into multiple files by page range",
     "everyLabel": "Pages per File",
     "mode": {
       "bookmarks": "By Bookmarks",

@@ -73,6 +73,22 @@ describe('富文本编辑器唯一入口守卫', () => {
     expect(code).not.toContain('TOOL_BTN')
   })
 
+  it('统一工具栏补齐行内代码、两端对齐与清除格式，多语言文案齐备', () => {
+    const code = read('src/components/form/TiptapToolbar.tsx')
+    expect(code).toContain('.toggleCode()')
+    expect(code).toContain("setTextAlign('justify')")
+    expect(code).toContain('.unsetAllMarks().clearNodes()')
+    for (const loc of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+      const file = resolve(WEB_ROOT, '..', '..', 'packages/i18n/messages/web', `${loc}.json`)
+      const messages = JSON.parse(readFileSync(file, 'utf8')) as {
+        editor?: { toolbar?: Record<string, string> }
+      }
+      for (const key of ['inlineCode', 'alignJustify', 'clearFormatting']) {
+        expect(messages.editor?.toolbar?.[key], `${loc} ${key}`).toBeTruthy()
+      }
+    }
+  })
+
   it('外壳、正文与骨架共用同一主题真源，业务页不再覆盖编辑器内部样式', () => {
     expect(read('src/components/form/TiptapRichText.tsx')).toContain('RICH_TEXT_FRAME_CLASS')
     expect(read('src/components/form/TiptapRichText.tsx')).toContain('RICH_TEXT_BODY_CLASS')

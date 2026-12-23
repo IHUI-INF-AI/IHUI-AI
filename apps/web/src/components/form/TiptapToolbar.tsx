@@ -26,6 +26,7 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
+  AlignJustify,
   Undo,
   Redo,
   Table as TableIcon,
@@ -33,6 +34,8 @@ import {
   Trash2,
   Rows3,
   Columns3,
+  Code2,
+  Eraser,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
@@ -191,6 +194,12 @@ export function TiptapToolbar({
         {!docxMode ? (
           <>
             <ToolbarBtn
+              icon={Code2}
+              title={t('inlineCode')}
+              onClick={() => editor.chain().focus().toggleCode().run()}
+              active={editor.isActive('code')}
+            />
+            <ToolbarBtn
               icon={Code}
               title={t('codeBlock')}
               onClick={() => editor.chain().focus().toggleCodeBlock().run()}
@@ -227,6 +236,14 @@ export function TiptapToolbar({
               onClick={() => editor.chain().focus().setTextAlign('right').run()}
               active={editor.isActive({ textAlign: 'right' })}
             />
+            {!docxMode ? (
+              <ToolbarBtn
+                icon={AlignJustify}
+                title={t('alignJustify')}
+                onClick={() => editor.chain().focus().setTextAlign('justify').run()}
+                active={editor.isActive({ textAlign: 'justify' })}
+              />
+            ) : null}
           </>
         ) : null}
         {!docxMode ? (
@@ -273,6 +290,11 @@ export function TiptapToolbar({
           </>
         ) : null}
         <Sep />
+        <ToolbarBtn
+          icon={Eraser}
+          title={t('clearFormatting')}
+          onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
+        />
         <ToolbarBtn
           icon={Undo}
           title={t('undo')}
