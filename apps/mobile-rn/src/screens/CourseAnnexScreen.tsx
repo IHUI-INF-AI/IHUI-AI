@@ -13,6 +13,8 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { openExternal } from '@ihui/ui-native/open-external'
 import { appAlert } from '../components/BottomPops'
+import { API_BASE_URL } from '../lib/config'
+import { toAbsoluteUrl } from '../lib/external-url'
 type Nav = NativeStackNavigationProp<RootStackParamList>
 
 /** GET /api/resources 行(只声明本屏消费到的列) */
@@ -45,7 +47,7 @@ export function CourseAnnexScreen() {
           id: row.id,
           name: row.title,
           size: row.fileSize,
-          url: row.fileUrl ?? '',
+          url: row.fileUrl ? toAbsoluteUrl(row.fileUrl, API_BASE_URL) : '',
         })),
       )
     } catch {
