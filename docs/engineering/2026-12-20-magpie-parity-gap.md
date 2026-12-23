@@ -1864,3 +1864,14 @@
   - 修改 `apps/api/tests/relay-magpie-mailbox-mcp.test.ts`：新增进度令牌识别与进度帧格式用例（字符串/数组 Accept、缺 token、非 tools/call、JSON-RPC 帧解析）。
 - **验证读数**：隔离 Vitest 信箱测试 **8/8 通过**；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无页面截图；只扩展现有信箱 MCP 路由的新增可选响应形态，不修改通用 `mcp-streamable.ts`，不新增端点；不写生产库、不外发网络。
+
+### 第 334 批（2026-12-23）：仅 MCP 网关 Key 模型调用专用错误码 gateway_key_mcp_only
+
+- **缺口与目标**：网关管理端创建的「仅 MCP」Key（models: none）会写入模型禁用哨兵与 `magpie:models:none` 权限标记，但误调模型通道时仍落成普通「模型不在白名单」403，调用方无法区分配置错误还是 Key 的用途限制。本批复用已有哨兵与权限标记，补齐统一判据与机器可读错误码 `gateway_key_mcp_only`，不新建第二套 Key 或存储。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-key-mcp.ts`：导出单一真相源常量 `MAGPIE_MODELS_NONE`、`MAGPIE_MODELS_NONE_PERMISSION`，新增 `isMagpieMcpOnlyKey(allowedModels, permissions)`（同时识别模型禁用哨兵与管理端权限标记）、`magpieMcpOnlyModelMessage` 与标准错误体 `magpieMcpOnlyModelError`（403 + errorCode `gateway_key_mcp_only`）。
+  - 修改 `apps/api/src/plugins/api-key-auth.ts`：模型白名单校验失败时识别仅 MCP Key，抛出带 `errorCode: gateway_key_mcp_only` 的 403，普通白名单拒绝保持原样。
+  - 修改 `apps/api/src/services/relay-magpie-gateway-keys.ts` 与 `apps/api/src/routes/v1-mcp-gateway.ts`：改为复用上述常量与 `isMagpieMcpOnlyKey`，删除各自手写哨兵判断/重复常量。
+  - 修改 `apps/api/tests/relay-magpie-key-mcp.test.ts`：补仅 MCP Key 识别（哨兵、权限标记、普通白名单/空值）与错误体字段断言。
+- **验证读数**：隔离 Vitest `relay-magpie-key-mcp.test.ts` **9/9 通过**、`relay-magpie-gateway-keys-mcp.test.ts` **2/2 通过**；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：本批无 Web/RN 管理页改动、无页面截图；`/mcp/<name>` 远程代理路由本仓不存在，不新建代理；只对带 model 的模型请求生效，MCP 自有路由仍按既有 Key 白名单放行；不写生产库、不外发网络。
