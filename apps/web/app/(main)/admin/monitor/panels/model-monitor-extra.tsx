@@ -99,6 +99,12 @@ export function MonitorTechIcon({
         className="quant-live-icon-halo pointer-events-none absolute -inset-1 rounded-full"
         aria-hidden="true"
       />
+      {active ? (
+        <span
+          className="quant-live-icon-ripple pointer-events-none absolute -inset-1 rounded-full border"
+          aria-hidden="true"
+        />
+      ) : null}
       {live ? (
         <>
           <span
