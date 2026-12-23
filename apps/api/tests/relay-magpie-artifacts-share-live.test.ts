@@ -862,6 +862,45 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
       })
       expect(deniedPage.statusCode).toBe(403)
+
+      const askedAgain = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/requests`,
+        headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
+        payload: { name: '访客甲' },
+      })
+      expect(askedAgain.statusCode).toBe(200)
+      const againJson = JSON.parse(askedAgain.body) as { request: { id: string; status: string } }
+      expect(againJson.request.status).toBe('pending')
+      expect(againJson.request.id).toBe(askedJson.request.id)
+      const reApproved = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', request_id: againJson.request.id, decision: 'approve' },
+        caller,
+      )
+      const reApprovedState = reApproved.structuredContent as {
+        acl: Array<{ subject: string; role: string; label?: string }>
+        requests: Array<{ id: string; status: string }>
+      }
+      expect(reApprovedState.acl).toContainEqual(
+        expect.objectContaining({ subject: visitor, role: 'view', label: '访客甲' }),
+      )
+      expect(reApprovedState.requests.find((r) => r.id === askedJson.request.id)?.status).toBe(
+        'approved',
+      )
+      const deniedById = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', request_id: askedJson.request.id, decision: 'deny' },
+        caller,
+      )
+      const deniedByIdState = deniedById.structuredContent as {
+        acl: Array<{ subject: string }>
+        requests: Array<{ id: string; status: string }>
+      }
+      expect(deniedByIdState.acl.some((entry) => entry.subject === visitor)).toBe(false)
+      expect(deniedByIdState.requests.find((r) => r.id === askedJson.request.id)?.status).toBe(
+        'denied',
+      )
     } finally {
       await server.close()
     }
