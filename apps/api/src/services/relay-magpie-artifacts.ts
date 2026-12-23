@@ -52,6 +52,7 @@ export const ARTIFACT_CAPABILITIES = [
   'db',
   'user',
   'artifact',
+  'self',
   'assets',
   'sample',
   'comments',
@@ -71,6 +72,8 @@ export const ARTIFACT_CAPABILITIES = [
   'server',
   'session',
   'call',
+  'ui',
+  'notifications',
   ...ARTIFACT_DEVICE_CAPABILITIES,
 ] as const
 
@@ -577,6 +580,19 @@ function validateCapabilities(
         throw new ArtifactError(
           'bad_capabilities',
           e instanceof Error ? e.message : 'call capability is invalid',
+        )
+      }
+    }
+    if (key === 'ui') {
+      const cfg = val as Record<string, unknown>
+      if (
+        cfg.composer !== undefined &&
+        cfg.composer !== null &&
+        typeof cfg.composer !== 'boolean'
+      ) {
+        throw new ArtifactError(
+          'bad_capabilities',
+          'ui.composer must be a boolean, e.g. {"composer": true}',
         )
       }
     }

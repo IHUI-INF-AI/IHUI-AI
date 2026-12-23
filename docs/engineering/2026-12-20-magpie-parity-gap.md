@@ -2229,3 +2229,15 @@
   - `apps/api/tests/relay-magpie-artifacts-embed.test.ts`：合法样例改为上游形态（uuid/id 相对路径 pins、`frames:true`、`child` 透传）；新增 10 组非法声明（空 path、绝对路径、`..`、反斜杠、缺 uuid/id、uuid 非字符串、33 条 pins、frames 数组/数字/字符串）均判 `bad_capabilities`；运行时测试 pin 改用相对路径 `_dep/pin1/`。
 - **验证读数**：`relay-magpie-artifacts-embed.test.ts` **3/3 通过**；全部相关 Vitest **27 文件 96/96 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 35 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：`child` 按上游原样保存不解析、不参与当前运行时渲染；`frames` 布尔仅做声明校验，尚未按该布尔限制运行时 iframe 嵌套（上游 runtime 同样未读取该字段）；`desktop` 原生桌面桥、真实浏览器截图验收仍留后续批次；未写生产库、未外发网络。
+
+### 第 365 批（2026-12-23）：Artifacts ui 原生查看器控件能力 + 能力名对齐（self/notifications）
+
+- **缺口与目标**：上游 `internal/artifact/caps.go` 的 `capabilityNames`/`ServedCaps` 包含 `ui`、`self`、`notifications`：`ui` 提供 `window.claude.use("ui")` 的 `share/comment/people` 控制器与 `composer` 输入框，并通过外壳 `ui-hello`/`ui-state`/`ui-action` 同步查看器状态，声明后还注册 `<claude-share>`/`<claude-comment>`/`<claude-people>`/`<claude-header>`/`<claude-composer>` 自定义元素；`self` 是 `artifact` 的别名；`notifications` 可声明但上游不提供服务（解析为 null）。我方此前拒绝这 3 个能力名，且没有独立 `ui` 能力（只有 reviews 的 `comments.ui` 自定义锚点协议）。本批复用现有外壳评论面板/评论模式/外壳消息通道与 `session`/`comments` 发送能力，不新增第二套评论 UI。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`ARTIFACT_CAPABILITIES` 加入 `self`、`ui`、`notifications`；`ui` 声明校验 `composer` 必须为布尔（null 按 Go 反序列化语义视为未声明）。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `ui` 命名空间（`share/comment/people` 返回 `{set, release}` 控制器，`composer({in?, change?, about?})` 返回 `{set, release}`）；实现 `ui-hello` 一次性握手、`ui-state` 状态分发与 `ui-action` 回传；`people` 在声明 `room` 时合并大厅 peers；`composer` 复用 `session.open().send()` 或 `comments.sendToClaude()`；声明 `ui` 且在外壳内时注册 5 个 `claude-*` 自定义元素；`served.ui` 与 `impls.ui` 接线，直开页面或未声明解析 null。
+  - `apps/api/src/services/relay-magpie-artifacts-shell.ts`：消息监听接入 `ui-hello`（置位并回 `ui-state`）与 `ui-action`（`comment` 控制评论面板/评论模式、`share` 复制当前链接并提示 `Link copied`）；新增 `uiBuildState()` 汇总分享、评论面板/未解决数量/toggle、成员默认状态；`sendUIState()` 在面板切换、评论模式切换、打开/关闭输入框、加载线程等状态变化时推送。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：能力指南加入 `ui` 条目与 `notifications` 未服务说明，能力清单更新为 `session, call and ui`。
+  - `apps/api/tests/relay-magpie-artifacts-uicontrol.test.ts`（新增 3 条）：① 声明 `ui/self/notifications` 通过、`ui.composer` 非布尔拒绝，外壳页含 `ui-hello`/`ui-action` 且脚本可解析；② VM 验证 `ui-hello` 握手、5 个自定义元素注册、非法 opts 拒绝、`ui-state` 驱动回调并去重、`set({open})` 发出 `ui-action`、`release` 停止通知、`composer` 初态/隐藏/release 回 null；③ 未声明与直开页面 `claude.use("ui")` 为 null。
+- **验证读数**：`relay-magpie-artifacts-uicontrol.test.ts` **3/3 通过**；全部相关 Vitest **28 文件 99/99 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 35 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：外壳 `share` 只复制当前页面链接（无上游独立分享抽屉）；`people` 外壳默认 1 人，声明 `room` 时由运行时按大厅 peers 合并；`notifications` 仅接受声明并解析 null（上游 ServedCaps 同样不服务）；`desktop` 原生桌面桥仍未实现，真实浏览器截图验收仍留后续批次；未写生产库、未外发网络。

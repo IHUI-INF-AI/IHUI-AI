@@ -26,6 +26,7 @@ import { useAuth } from '../context/AuthContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type UserPublicRoute = RouteProp<RootStackParamList, 'UserPublic'>
@@ -75,7 +76,11 @@ function UserPublicScreen() {
     try {
       const res = await fetchApi<UserResponse>(`/api/users/${userId}`)
       if (!res.success || !res.data?.user) throw new Error(res.error || 'load failed')
-      setUser(res.data.user)
+      const rawUser = res.data.user
+      setUser({
+        ...rawUser,
+        avatar: resolveContentCoverUrl(rawUser.avatar) ?? null,
+      })
       setStats(res.data.stats ?? null)
       const st = await fetchApi<{ following: boolean }>(`/api/follows/${userId}/status`)
       if (st.success && st.data) setFollowing(st.data.following)
