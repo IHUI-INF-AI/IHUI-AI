@@ -138,7 +138,7 @@ desktop_computer 安全内核
 | 工具 | 作用 | 安全级别 |
 | --- | --- | --- |
 | `desktop_observe` | 组合 `screenshot_screen` + 前台 `active_window`,一次看清屏幕和目标窗口 | 只读观察豁免审批 |
-| `desktop_act` | 按白名单转发一条桌面动作(`COMPUTER_ACTIONS` 10 项 + `overlay_annotate`、`session_*`) | 高危审批;未知动作直接 `UNSUPPORTED_ACTION` |
+| `desktop_act` | 按白名单转发一条桌面动作(`COMPUTER_ACTIONS` 10 项 + `overlay_annotate`、`session_*`);另可传 `steps` 一次提交最多 8 步小计划(见 8.7) | 高危审批;未知动作直接 `UNSUPPORTED_ACTION` |
 | `overlay_annotate` | 在真实屏幕上画框/高亮/箭头/文字 | 不改键鼠状态,管理员可用 |
 | `session_status` | 读取模式/急停/接管/当前动作等会话状态 | 只读观察豁免审批 |
 | `session_resume` | 恢复被急停或接管的会话;原生侧弹本机确认框,必须用户在电脑前点“是”,模型不能自批 | 高危审批 + 本机确认 |
@@ -224,6 +224,15 @@ desktop_computer 安全内核
 - **重置**:执行任一不同的变更动作、滚动/移动鼠标动作、或 `resume()` 恢复会话都会清空连续计数;窗口过期后重新从 1 计数。摘要只在内存中保留,不落盘、不外传参数原文(避免输入文本/剪贴板内容泄漏)。
 - **可观测**:`status_json().loopGuard` 暴露 `limit`、`windowMs` 与当前 `repeatCount`,HUD/排障页可现读;`?preview=loop` 供真实浏览器验收拦截态外观。
 
+### 8.7 桌面小计划 steps(Freefall 流式执行,平台独占:Windows 桌面端)
+
+`desktop_act` 在单步 `action` 之外支持 `steps` 数组:模型一次提交最多 8 步连续桌面动作,由 MCP 层逐条转发给现有 `agent_control` → 原生桌面内核,不新增工具名、不扩工具面、不绕过任何安全门。
+
+- **全有或全无校验**:`_validate_desktop_plan` 先检查整串:`steps` 非空、最多 8 步、每步必须是对象且动作在白名单内、禁止嵌套 `steps`、`delayMs` 只能是 0–3000 整数且整单等待合计 ≤10000ms;任一步不合法整单拒绝(`PARAM_INVALID`),一步都不执行。`action` 与 `steps` 只能二选一。
+- **逐条过安全门**:每步单独调用 `_tool_desktop_act`,因此原生侧四档模式、急停/接管、危险文本/组合键本机确认、600ms 重复守卫、循环守卫、隐私屏蔽、输入失败还原与时间线/统计全部逐条生效;模型不能借批量提交跳过确认。
+- **失败即停**:任一步返回 `ok:false` 立即停止,不补跑后续步骤;回执返回 `{ok:false,mode:"steps",totalSteps,completedSteps,partial,failedStep,failedAction,error,errorCode,steps[]}`,其中 `steps` 记录每步 `{index,action,ok,result|error,errorCode}`;全部成功返回 `ok:true,completedSteps=totalSteps,partial:false`。
+- **节奏**:每步可带 `delayMs`(该步成功后等待再走下一步,最后一步忽略),只用于给界面切换留时间,不替代状态观察;单步行为与旧版 `desktop_act({action,...})` 完全兼容。
+
 ## 9. 验证
 
 ```powershell
@@ -240,6 +249,9 @@ cargo test --lib remote::capture
 node --check apps/desktop/src-tauri/shell/desktop-hud.js
 node --check apps/desktop/src-tauri/shell/desktop-annotation.js
 node --check apps/desktop/src-tauri/shell/desktop-stats.js
+
+# 桌面小计划 steps 单测(MCP 层)
+apps/ai-service/.venv/Scripts/python.exe -m pytest apps/ai-service/tests/test_desktop_plan_steps.py -q -p no:cacheprovider
 
 # Web 语音接线单测
 pnpm --dir apps/web exec vitest run src/hooks/__tests__/use-realtime-voice.test.ts src/components/chat/__tests__/realtime-voice-portal.test.tsx
