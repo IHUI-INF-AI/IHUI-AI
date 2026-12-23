@@ -421,6 +421,34 @@ async def backfill_identity_and_dedup() -> None:
             )
             if tombstone_fixed and not str(tombstone_fixed).strip().endswith(" 0"):
                 logger.info("[checkin_store] 已收回被重新启用的池删除墓碑账号: %s", tombstone_fixed)
+
+            # 号池侧已停用/已删除、签到侧仍 enabled 的历史行同理收回(只动非手工/非签到专用行),
+            # 让重启后的状态与号池对齐,不再把死凭证留在调度队列里刷告警。
+            try:
+                pool_table = await conn.fetchval("SELECT to_regclass('public.ai_relay_account_pool')")
+                if pool_table:
+                    pool_disabled_fixed = await conn.execute(
+                        """
+                        UPDATE checkin_accounts a
+                        SET enabled = false, updated_at = now()
+                        WHERE a.enabled = true
+                          AND COALESCE(a.device_map->>'pool_account_id', '') <> ''
+                          AND COALESCE(a.device_map->>'checkin_only', '') NOT IN ('true', '1')
+                          AND COALESCE(a.device_map->>'manual', '') NOT IN ('true', '1')
+                          AND NOT EXISTS (
+                              SELECT 1 FROM ai_relay_account_pool p
+                              WHERE p.id::text = a.device_map->>'pool_account_id'
+                                AND p.is_enabled = true
+                          )
+                        """
+                    )
+                    if pool_disabled_fixed and not str(pool_disabled_fixed).strip().endswith(" 0"):
+                        logger.info(
+                            "[checkin_store] 已按号池状态收回停用/删除账号: %s",
+                            pool_disabled_fixed,
+                        )
+            except Exception as e:  # noqa: BLE001 —— 号池表缺失/结构差异不阻断启动
+                logger.warning("[checkin_store] 按号池状态收敛签到启用态跳过: %s", e)
             merged += pool_merged
         if backfilled or merged:
             logger.info("[checkin_store] 身份补键 %s 行,重复账号归并 %s 行", backfilled, merged)
