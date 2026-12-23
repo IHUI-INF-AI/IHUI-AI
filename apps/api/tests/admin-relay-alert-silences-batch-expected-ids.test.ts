@@ -96,6 +96,7 @@ vi.mock('../src/jobs/relay-alert-rules-evaluation.js', () => ({
 // 管理员闸门与本票机制无关,放行为 no-op(不加载 auth/rbac 链)。
 vi.mock('../src/plugins/require-permission.js', () => ({
   requireAdmin: async () => {},
+  requireAdminWithoutTotp: async () => {},
 }))
 // 路由文件经 admin/_shared.js 间接载入 db(本票不触库,阻断连接池初始化)。
 vi.mock('../src/db/index.js', () => ({
@@ -199,7 +200,9 @@ describe('批量删除静默:expectedIds 确认窗集合执行前复验', () => 
       payload: { ids: [ID_A, ID_B], expectedIds: [ID_A, ID_B] },
     })
     expect(res.statusCode).toBe(200)
-    const body = res.json() as { data: { deleted: number; deletedIds: string[]; missedIds: string[] } }
+    const body = res.json() as {
+      data: { deleted: number; deletedIds: string[]; missedIds: string[] }
+    }
     expect(body.data.deleted).toBe(2)
     expect(body.data.deletedIds).toEqual([ID_A, ID_B])
     expect(body.data.missedIds).toEqual([])

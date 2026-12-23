@@ -12,7 +12,7 @@ import { eq, desc, and, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../../db/index.js'
 import { monitorAlerts } from '@ihui/database'
-import { requireAdmin } from '../../plugins/require-permission.js'
+import { requireAdmin, requireAdminWithoutTotp } from '../../plugins/require-permission.js'
 import { success, error, parseOrThrow, emptyToUndefined } from '../../utils/response.js'
 import { idParamSchema } from './_shared.js'
 
@@ -120,7 +120,7 @@ const monitorAlertsQuerySchema = z.object({
 export const monitorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/admin/monitor/alerts/:id/ack',
-    { preHandler: requireAdmin },
+    { preHandler: requireAdminWithoutTotp },
     async (request: FastifyRequest, reply: FastifyReply) => {
       const { id } = parseOrThrow(idParamSchema, request.params)
       const [row] = await db
@@ -134,7 +134,7 @@ export const monitorRoutes: FastifyPluginAsync = async (server) => {
   )
   server.post(
     '/admin/monitor/alerts/:id/resolve',
-    { preHandler: requireAdmin },
+    { preHandler: requireAdminWithoutTotp },
     async (request: FastifyRequest, reply: FastifyReply) => {
       const { id } = parseOrThrow(idParamSchema, request.params)
       const [row] = await db
@@ -167,26 +167,30 @@ export const monitorRoutes: FastifyPluginAsync = async (server) => {
    * `@ihui/types` 的 `MONITOR_ALERT_SEVERITIES/STATUSES` 独家持有,后端只做列等值过滤,
    * 传进来的未知值自然命中 0 行,不会把"没判"说成"没有"。
    */
-  server.get('/admin/monitoring/alerts', { preHandler: requireAdmin }, async (request, reply) => {
-    const parsed = monitorAlertsQuerySchema.safeParse(request.query)
-    if (!parsed.success) return reply.status(400).send(error(400, '参数错误'))
-    const { severity, status } = parsed.data
-    const conditions = []
-    if (severity) conditions.push(eq(monitorAlerts.severity, severity))
-    if (status) conditions.push(eq(monitorAlerts.status, status))
-    const where = conditions.length > 0 ? and(...conditions) : undefined
-    const list = await db
-      .select()
-      .from(monitorAlerts)
-      .where(where)
-      .orderBy(desc(monitorAlerts.firedAt))
-      .limit(100)
-    const [totalRow] = await db
-      .select({ c: sql<number>`count(*)::int` })
-      .from(monitorAlerts)
-      .where(where)
-    return reply.send(success({ list, total: totalRow?.c ?? 0 }))
-  })
+  server.get(
+    '/admin/monitoring/alerts',
+    { preHandler: requireAdminWithoutTotp },
+    async (request, reply) => {
+      const parsed = monitorAlertsQuerySchema.safeParse(request.query)
+      if (!parsed.success) return reply.status(400).send(error(400, '参数错误'))
+      const { severity, status } = parsed.data
+      const conditions = []
+      if (severity) conditions.push(eq(monitorAlerts.severity, severity))
+      if (status) conditions.push(eq(monitorAlerts.status, status))
+      const where = conditions.length > 0 ? and(...conditions) : undefined
+      const list = await db
+        .select()
+        .from(monitorAlerts)
+        .where(where)
+        .orderBy(desc(monitorAlerts.firedAt))
+        .limit(100)
+      const [totalRow] = await db
+        .select({ c: sql<number>`count(*)::int` })
+        .from(monitorAlerts)
+        .where(where)
+      return reply.send(success({ list, total: totalRow?.c ?? 0 }))
+    },
+  )
   server.get('/admin/monitor/redis', { preHandler: requireAdmin }, async (_request, reply) => {
     const redis = server.redis
 

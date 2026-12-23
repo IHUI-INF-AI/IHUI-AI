@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { db } from '../../db/index.js'
 import { success, error } from '../../utils/response.js'
 import { logger } from '../../utils/logger.js'
-import { monitorAlerts, suppressionRules, apiLogs, systemConfigs } from '@ihui/database'
+import { monitorAlerts, apiLogs, systemConfigs } from '@ihui/database'
 import { eq, ilike, desc, sql, and, or, inArray } from 'drizzle-orm'
 import { paginationSchema, registerCrud, fields, idParamSchema } from './_shared.js'
 
@@ -150,16 +150,7 @@ const ossFilesRoutes: FastifyPluginAsync = async (server) => {
       resolvedAt: 'date',
     }),
   })
-  registerCrud(server, '/monitor/alert-rules', suppressionRules, {
-    searchField: suppressionRules.name,
-    map: fields({
-      name: 'string',
-      matchLabels: 'json',
-      matchSource: 'string',
-      isActive: 'boolean',
-      suppressMinutes: 'number',
-    }),
-  })
+  // /monitor/alert-rules 已迁至 admin/monitor-alert-rules.ts(日常告警运维面不强制 TOTP)。
   // /monitor/perf, /monitor/services — 已迁移至 admin-monitoring-routes.ts
   registerCrud(server, '/monitoring/logs', apiLogs, {
     searchField: apiLogs.path,
