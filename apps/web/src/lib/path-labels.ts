@@ -549,7 +549,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/tools/pdf', spec: { ns: 'common.tools', key: 'pdf' } },
   { href: '/tools/pdf/merge', spec: { ns: 'toolsPdfSplitPage', key: 'merge' } },
   { href: '/tools/pdf/split', spec: { ns: 'toolsPdfSplitPage', key: 'title' } },
-  { href: '/tools/pdf/watermark', spec: { ns: 'pdfWatermarkPage', key: 'defaultText' } },
+  { href: '/tools/pdf/watermark', spec: { ns: 'pdfWatermarkPage', key: 'title' } },
   { href: '/use-cases', spec: { ns: 'useCases', key: 'title' } },
   { href: '/use-cases/ai-design', spec: { ns: 'useCases', key: 'title' } },
   { href: '/use-cases/ai-edu', spec: { ns: 'useCases', key: 'title' } },
