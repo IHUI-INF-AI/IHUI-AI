@@ -75,8 +75,11 @@ _PENDING_FLUSH_INTERVAL_S = 120.0
 _LLM_TIMEOUT_S = 30.0
 
 # 微信总管：主力快模型单次尝试上限 + 兜底模型单次尝试上限（秒）。
-_MASTER_ATTEMPT_TIMEOUT_S = 30.0
+_MASTER_ATTEMPT_TIMEOUT_S = 60.0
 _MASTER_FALLBACK_TIMEOUT_S = 75.0
+# 一条微信消息在总管候选链上的总时间预算（2026-12-23）：避免所有上游同时故障时
+# 逐个候选串行硬等，把用户晾上十几分钟；预算耗尽即如实告知没接上。
+_MASTER_TOTAL_BUDGET_S = 150.0
 
 # 同一条消息最多投递几次;达到上限即移入死信 key(可人工重投)。
 # 没有这一档,"永久性失败"(路由 4xx / key 格式坏 / provider 长期不可用)会把
@@ -630,9 +633,24 @@ class ImBridgeService:
         master_model = resolve_master_model(None, env_model=deployment_master_model())
         candidates = self._master_model_candidates(master_model)
         last_error = ""
-        for model in candidates:
-            # 单次尝试硬超时：主力快模型 30s；兜底 spark 允许更久但不无限等。
-            attempt_timeout = _MASTER_FALLBACK_TIMEOUT_S if model == "spark-x2.6" else _MASTER_ATTEMPT_TIMEOUT_S
+        deadline = time.monotonic() + _MASTER_TOTAL_BUDGET_S
+        for idx, model in enumerate(candidates):
+            remaining = deadline - time.monotonic()
+            if remaining < 3.0:
+                last_error = last_error or "总管模型总时间预算已用尽"
+                logger.warning(
+                    "[ImBridge] 总管模型总预算用尽(platform=%s,chat=%s): %s",
+                    platform,
+                    chat_id,
+                    last_error,
+                )
+                break
+            # 单次尝试硬超时：主力模型 60s（工具轮+总结轮常需 20-40s，旧 30s 会把
+            # 正要出结果的回复中途掐掉）；兜底 spark 允许更久但不无限等；且不超过总预算。
+            attempt_timeout = min(
+                _MASTER_FALLBACK_TIMEOUT_S if model == "spark-x2.6" else _MASTER_ATTEMPT_TIMEOUT_S,
+                remaining,
+            )
             try:
                 result = await asyncio.wait_for(
                     conversation_service.chat(
@@ -642,9 +660,16 @@ class ImBridgeService:
                         model=model,
                         system_prompt=build_master_system_prompt(),
                         allowed_tools=list(MASTER_TOOL_NAMES),
-                        max_iterations=6,
+                        max_iterations=8,
                         user_id=user_id,
                         skip_intent=True,
+                        # 与 Web 总管对齐（2026-12-23 修）：强制工具调用，模型不能只回
+                        # 「收到…正在查…」而不真执行；同时关闭网关内置 auto 兜底，
+                        # 本层已按候选链逐个换模型，坏模型立即失败交下一个，不再在
+                        # 网关里串行白烧数十秒，最后把 429 文本当正常回复发给用户。
+                        strict_tool_use=True,
+                        allow_auto_fallback=False,
+                        persist_user_message=(idx == 0),
                     ),
                     timeout=attempt_timeout,
                 )

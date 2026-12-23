@@ -735,6 +735,11 @@ async def test_master_command_binds_and_routes_to_master_persona(monkeypatch):
     # 微信总管不能再落回默认 auto 自动路由：显式指定总管模型并跳过意图分类。
     assert captured["model"] == "kimi-k3.1-pro"
     assert captured["skip_intent"] is True
+    # 2026-12-23 总管故障修复：强制真调工具，且关闭网关内置 auto 兜底，
+    # 由本层外层候选链换模型，避免坏模型在网关里白烧时间后把 429 文案当回复。
+    assert captured["strict_tool_use"] is True
+    assert captured["allow_auto_fallback"] is False
+    assert captured["persist_user_message"] is True
     assert "master_memory" in captured["allowed_tools"]
     assert "agent_ops" in captured["allowed_tools"]
     assert sent[-1] == "总管收到"

@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import weakref
 from typing import Any
 from urllib.parse import urlparse
 
@@ -71,10 +72,35 @@ def _notify_session_id(user_id: str, session_id: str | None) -> str:
     return session_id or DEFAULT_NOTIFY_SESSION
 
 
+# 每个事件循环各自持有一个 Redis 异步客户端（2026-12-23 修跨循环故障）。
+# 旧实现直接借 im_bridge_service._redis：那是建在主事件循环上的连接池，
+# session_keeper 守护线程用 asyncio.run 另起事件循环调 notify_master 时，
+# 跨循环复用会抛 "got Future attached to a different loop"，还会搅坏主循环
+# 的连接池，连带 ImBridge 消费循环一起反复报同一错误。
+_LOOP_REDIS: weakref.WeakKeyDictionary[Any, Any] = weakref.WeakKeyDictionary()
+
+
 def _redis_client() -> Any:
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+    if loop is not None:
+        cached = _LOOP_REDIS.get(loop)
+        if cached is not None:
+            return cached
+        url = getattr(settings, "redis_url", "") or ""
+        if url:
+            import redis.asyncio as aioredis
+
+            client = aioredis.from_url(
+                url, decode_responses=True, protocol=2, socket_connect_timeout=2
+            )
+            _LOOP_REDIS[loop] = client
+            return client
     from .im_bridge import im_bridge_service
 
-    return im_bridge_service._redis  # noqa: SLF001 -- 同进程复用唯一 Redis 连接池
+    return im_bridge_service._redis  # noqa: SLF001 -- 无事件循环时的兼容回退
 
 
 async def _bound_chats(user_id: str) -> list[tuple[str, str]]:
