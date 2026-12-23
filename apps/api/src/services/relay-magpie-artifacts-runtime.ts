@@ -479,7 +479,7 @@ function applyPermGrants(g){
 }
 function permCommentsOnly(){var c=(C.caps&&C.caps.comments)||{};return c.composer_only===true||c.composerOnly===true}
 function permCAsks(){return !!(served.comments&&!permCommentsOnly())}
-function permAsksViewer(){return !!(permShellUp()&&(served.dictation||served.paste||served.files||permCAsks()||served.mcp||permAnyDevice()))}
+function permAsksViewer(){return !!(permShellUp()&&(served.dictation||served.paste||served.files||permCAsks()||served.mcp||permAnyDevice()||served.desktop))}
 function permMState(server){
   if(!served.mcp||!permShellUp())return "unavailable";
   if(server===null){
@@ -534,7 +534,7 @@ var permissions=freeze({
   manage:function(){
     if(!permAsksViewer())return Promise.reject(mkErr("PermissionError","unavailable","this page has nothing for the viewer to allow: what it may do is set when it is published"));
     if(!permShellUp())return Promise.reject(mkErr("PermissionError","unavailable","the Permissions panel is in magpie's viewer: open the page in its own tab"));
-    var serves={dictation:!!served.dictation,paste:!!served.paste,devices:permDevList(),mcp:!!served.mcp,files:!!served.files,comments:permCAsks(),network:(C.caps&&C.caps.network&&Array.isArray(C.caps.network.origins)?C.caps.network.origins.slice():[]),desktop:false};
+    var serves={dictation:!!served.dictation,paste:!!served.paste,devices:permDevList(),mcp:!!served.mcp,files:!!served.files,comments:permCAsks(),network:(C.caps&&C.caps.network&&Array.isArray(C.caps.network.origins)?C.caps.network.origins.slice():[]),desktop:!!served.desktop};
     return permAskShell("perm-manage",{serves:serves}).then(function(d){if(d&&d.grants)applyPermGrants(d.grants)});
   }
 });
@@ -961,6 +961,8 @@ function onWindowMessage(e){
   if(d.t==="dictation"){onDictMsg(d);return}
   if(d.t==="call-done"){var vw=callWait[d.req];if(!vw)return;delete callWait[d.req];vw(d);return}
   if(d.t==="call-ev"){if(handleCallEvent)handleCallEvent(d.ev);return}
+  if(d.t==="desktop-done"){var dww=desktopWait[d.req];if(!dww)return;delete desktopWait[d.req];dww(d);return}
+  if(d.t==="desktop-ev"){if(handleDesktopEvent)handleDesktopEvent(d.ev);return}
   if(d.t==="tts"){onTtsMsg(d);return}
   if(d.t==="paste-done"){onPasteMsg(d);return}
   if(d.t==="grants"){applyPermGrants(d.grants);return}
@@ -3382,8 +3384,250 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
       });
     }
   }
-  var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace),endpoints:!!(C.caps&&C.caps.endpoints),server:!!(C.caps&&C.caps.server),session:!!(C.caps&&C.caps.session),call:!!(C.caps&&C.caps.call&&window.parent!==window),ui:uiServed};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace,endpoints:endpoints,server:server,session:session,call:voiceCall,ui:ui};
+  // -- desktop（原生桌面桥，对齐上游契约）：default/app/full 三层权限由宿主判定 --
+  var desktopReqN=0,desktopWait={},handleDesktopEvent=function(){};
+  var desktopServed=!!(C.caps&&C.caps.desktop&&window.parent!==window);
+  var desktop=(function(){
+    var handles={},hidN=0;
+    function dErr(e){
+      var msg=e&&e.code?e.code+": "+((e&&e.message)||""):((e&&e.message)||String(e));
+      var err=new Error(msg);
+      if(e&&e.code)err.code=e.code;
+      return err;
+    }
+    function rpc(mod,method){
+      var args=Array.prototype.slice.call(arguments,2);
+      if(!permShellUp())return Promise.reject(dErr({code:"EPERM",message:"desktop requires Magpie's viewer shell"}));
+      var req=++desktopReqN;
+      return new Promise(function(res,rej){
+        desktopWait[req]=function(d){delete desktopWait[req];if(d.error)rej(dErr(d.error));else res(d.value)};
+        try{window.parent.postMessage({source:"magpie-page",t:"desktop-rpc",req:req,module:mod,method:method,args:args},"*")}catch(e){delete desktopWait[req];rej(dErr({code:"EIO",message:"can't reach the viewer shell"}))}
+      });
+    }
+    function allocHandle(prefix,initListeners){
+      var id=prefix+"-"+(++hidN)+"-"+Math.random().toString(36).slice(2,7);
+      var map={};
+      (initListeners||[]).forEach(function(pair){map[pair[0]]=[pair[1]]});
+      handles[id]={listeners:map,backlog:{}};
+      return id;
+    }
+    function onHandle(id,ev,fn){
+      var h=handles[id];
+      if(!h)return;
+      (h.listeners[ev]=h.listeners[ev]||[]).push(fn);
+      var back=h.backlog[ev]||[];
+      delete h.backlog[ev];
+      back.forEach(function(p){dispatchHandle(h,ev,p)});
+    }
+    function dispatchHandle(h,ev,payload){
+      var ls=h.listeners[ev];
+      if(!ls||!ls.length)return false;
+      var callArgs=ev==="exit"&&payload&&typeof payload==="object"
+        ? (payload.exitCode!==undefined?[{exitCode:payload.exitCode}]:[payload.code,payload.signal])
+        : (ev==="error"?[dErr(payload)]:[payload]);
+      ls.slice().forEach(function(fn){try{fn.apply(null,callArgs)}catch(e){}});
+      return true;
+    }
+    handleDesktopEvent=function(ev){
+      if(!ev||typeof ev!=="object"||!handles[ev.id])return;
+      var h=handles[ev.id];
+      if(!dispatchHandle(h,ev.event,ev.payload)){(h.backlog[ev.event]=h.backlog[ev.event]||[]).push(ev.payload)}
+    };
+    function wrapMethods(mod,names){
+      var out={};
+      names.split(" ").forEach(function(m){out[m]=function(){return rpc.apply(null,[mod,m].concat(Array.prototype.slice.call(arguments)))}});
+      return freeze(out);
+    }
+    var osBase=wrapMethods("os","platform arch info");
+    var osNS=Object.assign({},osBase);
+    "release hostname homedir tmpdir username cpus totalmem uptime".split(" ").forEach(function(k){
+      osNS[k]=function(){return rpc("os","info").then(function(info){return info&&info[k]})};
+    });
+    var shortcuts={};
+    var menuClickId="",trayClickId="";
+    function packMenu(items,cbMap){
+      if(!Array.isArray(items))throw new TypeError("A menu template is an array of menu items.");
+      return items.map(function(it){
+        var copy=Object.assign({},it);
+        if(typeof it.click==="function"){var cid="c"+(Object.keys(cbMap).length+1);cbMap[cid]=it.click;copy.click=cid}
+        if(Array.isArray(it.submenu))copy.submenu=packMenu(it.submenu,cbMap);
+        return copy;
+      });
+    }
+    var ns=freeze({
+      fs:wrapMethods("fs","readFile writeFile appendFile readdir stat lstat exists mkdir rm rmdir rename copyFile realpath"),
+      os:freeze(osNS),
+      shell:wrapMethods("shell","openPath showItemInFolder trashItem"),
+      window:wrapMethods("window","setOptions getOptions place show hide getBounds setBounds print setIgnoreMouseEvents setVisibleOnAllWorkspaces setDraggableRegions"),
+      notification:wrapMethods("notification","show"),
+      screen:wrapMethods("screen","getCursorScreenPoint getAllDisplays"),
+      install:wrapMethods("install","state request"),
+      permissions:freeze({
+        state:function(tier){return tier===undefined?rpc("permissions","state"):rpc("permissions","state",tier)},
+        request:function(tier){return rpc("permissions","request",tier||"app")},
+        manage:function(){return permissions.manage()}
+      }),
+      childProcess:freeze({
+        exec:function(cmd,opts){return rpc("childProcess","exec",cmd,opts)},
+        spawn:function(cmd,args,opts){
+          var id=allocHandle("cp");
+          var pidP=rpc("childProcess","spawn",id,cmd,args||[],opts||{}).then(function(r){return r&&r.pid},function(e){
+            handleDesktopEvent({id:id,event:"error",payload:{message:e.message}});
+            return null;
+          });
+          var onceStarted=function(m){
+            var rest=Array.prototype.slice.call(arguments,1);
+            return pidP.then(function(){return rpc.apply(null,["childProcess",m,id].concat(rest))});
+          };
+          return {
+            pid:pidP,
+            stdout:{on:function(ev,fn){if(ev==="data")onHandle(id,"stdout",fn)}},
+            stderr:{on:function(ev,fn){if(ev==="data")onHandle(id,"stderr",fn)}},
+            stdin:{write:function(d){return onceStarted("write",d)},end:function(){return onceStarted("end")}},
+            on:function(ev,fn){if(ev==="exit"||ev==="close"||ev==="error")onHandle(id,ev==="close"?"exit":ev,fn)},
+            kill:function(sig){return onceStarted("kill",sig)}
+          };
+        }
+      }),
+      pty:freeze({
+        spawn:function(cmd,args,opts){
+          var id=allocHandle("pty");
+          var pidP=rpc("pty","spawn",id,cmd,args||[],opts||{}).then(function(r){return r&&r.pid},function(e){
+            handleDesktopEvent({id:id,event:"error",payload:{message:e.message}});
+            return null;
+          });
+          var onceStarted=function(m){
+            var rest=Array.prototype.slice.call(arguments,1);
+            return pidP.then(function(){return rpc.apply(null,["pty",m,id].concat(rest))});
+          };
+          return {
+            pid:pidP,
+            onData:function(fn){onHandle(id,"data",fn)},
+            onExit:function(fn){onHandle(id,"exit",fn)},
+            onError:function(fn){onHandle(id,"error",fn)},
+            write:function(d){return onceStarted("write",d)},
+            resize:function(cols,rows){return onceStarted("resize",cols,rows)},
+            kill:function(){return onceStarted("kill")}
+          };
+        }
+      }),
+      globalShortcut:freeze({
+        register:function(accel,cb){
+          var id=allocHandle("gs",[["pressed",function(){if(typeof cb==="function")cb()}]]);
+          return rpc("globalShortcut","register",id,accel).then(function(ok){
+            if(ok){if(shortcuts[accel])delete handles[shortcuts[accel]];shortcuts[accel]=id}else delete handles[id];
+            return ok;
+          });
+        },
+        unregister:function(accel){
+          return rpc("globalShortcut","unregister",accel).then(function(){
+            if(shortcuts[accel]){delete handles[shortcuts[accel]];delete shortcuts[accel]}
+          });
+        },
+        unregisterAll:function(){
+          return rpc("globalShortcut","unregisterAll").then(function(){
+            Object.keys(shortcuts).forEach(function(k){delete handles[shortcuts[k]];delete shortcuts[k]});
+          });
+        }
+      }),
+      Menu:freeze({
+        setApplicationMenu:function(tpl){
+          if(tpl==null){
+            return rpc("Menu","setApplicationMenu",null).then(function(r){if(menuClickId){delete handles[menuClickId];menuClickId=""}return r});
+          }
+          var cbs={},items=packMenu(tpl,cbs);
+          var id=allocHandle("menu",[["click",function(ev){if(ev&&cbs[ev.item])cbs[ev.item](ev)}]]);
+          return rpc("Menu","setApplicationMenu",id,items).then(function(r){
+            if(menuClickId)delete handles[menuClickId];
+            menuClickId=id;
+            return r;
+          });
+        },
+        popup:function(tpl){
+          var cbs={},items=packMenu(tpl,cbs);
+          var id=allocHandle("menu",[["click",function(ev){if(ev&&cbs[ev.item])cbs[ev.item](ev)}]]);
+          return rpc("Menu","popup",id,items).then(function(r){delete handles[id];return r},function(e){delete handles[id];throw e});
+        }
+      }),
+      app:freeze({
+        dock:freeze({
+          setIcon:function(icon){return rpc("app","setDockIcon",icon)},
+          setBadge:function(badge){return rpc("app","setDockBadge",badge)},
+          setProgress:function(){return Promise.resolve(false)},
+          setMenu:function(){return Promise.resolve(false)}
+        })
+      }),
+      tray:freeze({
+        set:function(opts){
+          var o=opts&&typeof opts==="object"?Object.assign({},opts):{};
+          var cbs={};
+          var packedMenu=Array.isArray(o.menu)?packMenu(o.menu,cbs):o.menu;
+          var onClick=typeof o.click==="function"?o.click:null;
+          delete o.click;
+          if(o.menu!==undefined)o.menu=packedMenu;
+          var id=allocHandle("tray",[["click",function(ev){if(ev&&cbs[ev.item])cbs[ev.item](ev)}],["pressed",function(){if(onClick)onClick()}]]);
+          return rpc("tray","set",id,o).then(function(r){
+            if(trayClickId)delete handles[trayClickId];
+            trayClickId=id;
+            return r;
+          });
+        },
+        remove:function(){
+          return rpc("tray","remove").then(function(){if(trayClickId){delete handles[trayClickId];trayClickId=""}});
+        }
+      })
+    });
+    if(desktopServed){
+      try{window.__claudeDesktop=ns;window.claudeArtifacts=ns}catch(e){}
+      var dragLast="",dragScheduled=false;
+      function collectDragRegions(){
+        dragScheduled=false;
+        if(typeof document==="undefined"||!document.body)return;
+        var regs=[];
+        var all=document.body.querySelectorAll("*");
+        for(var i=0;i<all.length&&regs.length<128;i++){
+          var el=all[i];
+          var cs=window.getComputedStyle?getComputedStyle(el):null;
+          var ar=cs?(cs.getPropertyValue("app-region")||cs.getPropertyValue("-webkit-app-region")||cs.getPropertyValue("--app-region")||"").trim().toLowerCase():"";
+          if(ar!=="drag"&&ar!=="no-drag"){
+            var stAttr=el.getAttribute&&el.getAttribute("style");
+            if(stAttr){var sm=/(?:^|;)\s*(?:-webkit-)?app-region\s*:\s*(drag|no-drag)\b/i.exec(stAttr);if(sm)ar=sm[1].toLowerCase()}
+          }
+          if(ar!=="drag"&&ar!=="no-drag"&&el.getAttribute){
+            var da=(el.getAttribute("data-app-region")||"").trim().toLowerCase();
+            if(da==="drag"||da==="no-drag")ar=da;
+            else if(el.hasAttribute("data-wails-drag"))ar="drag";
+          }
+          if(ar!=="drag"&&ar!=="no-drag")continue;
+          var r=el.getBoundingClientRect();
+          if(r.width<=0||r.height<=0)continue;
+          regs.push({x:Math.round(r.left),y:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height),draggable:ar==="drag"});
+        }
+        var key=JSON.stringify(regs);
+        if(key===dragLast)return;
+        var prev=dragLast;
+        dragLast=key;
+        if(regs.length||prev)rpc("window","setDraggableRegions",regs).catch(function(){});
+      }
+      function scheduleDragRegions(){
+        if(dragScheduled)return;
+        dragScheduled=true;
+        setTimeout(collectDragRegions,120);
+      }
+      if(typeof MutationObserver==="function"){
+        var initDrag=function(){
+          scheduleDragRegions();
+          if(document.body)new MutationObserver(scheduleDragRegions).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["style","class"]});
+        };
+        if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initDrag);
+        else initDrag();
+        window.addEventListener("resize",scheduleDragRegions);
+      }
+    }
+    return ns;
+  })();
+  var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace),endpoints:!!(C.caps&&C.caps.endpoints),server:!!(C.caps&&C.caps.server),session:!!(C.caps&&C.caps.session),call:!!(C.caps&&C.caps.call&&window.parent!==window),desktop:desktopServed,ui:uiServed};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace,endpoints:endpoints,server:server,session:session,call:voiceCall,desktop:desktop,ui:ui};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}

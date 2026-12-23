@@ -29,6 +29,7 @@ import { handleArtifactDictation } from './relay-magpie-artifacts-dictation-api.
 import { handleArtifactTts } from './relay-magpie-artifacts-tts-api.js'
 import { handleArtifactSample } from './relay-magpie-artifacts-sample-api.js'
 import { handleArtifactCall } from './relay-magpie-artifacts-call-api.js'
+import { handleArtifactDesktop } from './relay-magpie-artifacts-desktop-api.js'
 import { invokeArtifactEndpoint } from './relay-magpie-artifacts-endpoints.js'
 import {
   cancelSessionRun,
@@ -1026,6 +1027,7 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
     if (call === 'tts') return await handleArtifactTts(request, reply, refSeg)
     if (call === 'sample') return await handleArtifactSample(request, reply, refSeg)
     if (call === 'call') return await handleArtifactCall(request, reply, refSeg)
+    if (call === 'desktop') return await handleArtifactDesktop(request, reply, refSeg)
     if (call === 'reads') return await handleReads(request, reply, refSeg)
     if (call === 'endpoints') return await handleEndpoints(request, reply, refSeg)
     if (call === 'server') return await handleServer(request, reply, refSeg)
