@@ -13,7 +13,13 @@ const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 
 export type PptxEditorReason = 'not-pptx' | 'zip-failed' | 'no-slides'
 export type PptxPatchReason =
-  'not-pptx' | 'zip-failed' | 'no-slides' | 'slide-missing' | 'xml-failed'
+  | 'not-pptx'
+  | 'zip-failed'
+  | 'no-slides'
+  | 'slide-missing'
+  | 'table-missing'
+  | 'cell-missing'
+  | 'xml-failed'
 
 export interface PptxEditableTextBlock {
   readonly id: string
@@ -24,10 +30,34 @@ export interface PptxEditableTextBlock {
   readonly paragraphCount: number
 }
 
+export interface PptxEditableTableCell {
+  readonly id: string
+  readonly tableId: string
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly row: number
+  readonly col: number
+  readonly rowCount: number
+  readonly colCount: number
+  readonly name: string
+  readonly text: string
+}
+
+export interface PptxEditableTable {
+  readonly id: string
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly name: string
+  readonly rowCount: number
+  readonly colCount: number
+  readonly cells: readonly PptxEditableTableCell[]
+}
+
 export interface PptxEditableSlide {
   readonly index: number
   readonly title: string
   readonly blocks: readonly PptxEditableTextBlock[]
+  readonly tables: readonly PptxEditableTable[]
   readonly notes: string | null
   readonly otherShapeCount: number
 }
@@ -41,6 +71,19 @@ export interface PptxTextEdit {
   readonly slideIndex: number
   readonly sourceIndex: number
   readonly text: string
+}
+
+export interface PptxTableCellEdit {
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly row: number
+  readonly col: number
+  readonly text: string
+}
+
+export interface PptxContentEdits {
+  readonly textEdits?: readonly PptxTextEdit[]
+  readonly cellEdits?: readonly PptxTableCellEdit[]
 }
 
 export interface PptxPatchResult {
@@ -80,6 +123,10 @@ function parseXml(xml: string): Document | null {
 
 function descendants(root: Element | Document, localName: string): Element[] {
   return Array.from(root.getElementsByTagName('*')).filter((el) => el.localName === localName)
+}
+
+function directChildren(root: Element, localName: string): Element[] {
+  return Array.from(root.children).filter((el) => el.localName === localName)
 }
 
 function serializeXml(doc: Document, originalXml: string): string {
@@ -162,18 +209,54 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
   if (deck.slides.length === 0) return { slides: [], reason: 'no-slides' }
   const slides: PptxEditableSlide[] = deck.slides.map((slide) => {
     let textOrdinal = 0
+    let tableOrdinal = 0
     const blocks: PptxEditableTextBlock[] = []
+    const tables: PptxEditableTable[] = []
     for (const shape of slide.shapes) {
-      if (!isTextShape(shape)) continue
-      if (typeof shape.sourceIndex !== 'number') continue
-      textOrdinal += 1
-      blocks.push({
-        id: `${slide.index}:${shape.sourceIndex}`,
+      if (isTextShape(shape)) {
+        if (typeof shape.sourceIndex !== 'number') continue
+        textOrdinal += 1
+        blocks.push({
+          id: `${slide.index}:${shape.sourceIndex}`,
+          slideIndex: slide.index,
+          sourceIndex: shape.sourceIndex,
+          name: shape.name?.trim() || `文本 ${textOrdinal}`,
+          text: shapeText(shape),
+          paragraphCount: shape.paragraphs.length,
+        })
+        continue
+      }
+      if (shape.kind !== 'table' || typeof shape.sourceIndex !== 'number') continue
+      tableOrdinal += 1
+      const cellTexts = shape.cellTexts ?? shape.rows
+      const rowCount = cellTexts.length
+      const colCount = cellTexts.reduce((max, row) => Math.max(max, row.length), 0)
+      const tableId = `${slide.index}:${shape.sourceIndex}`
+      const cells: PptxEditableTableCell[] = []
+      cellTexts.forEach((row, rowIndex) => {
+        row.forEach((text, colIndex) => {
+          cells.push({
+            id: `${tableId}:${rowIndex}:${colIndex}`,
+            tableId,
+            slideIndex: slide.index,
+            sourceIndex: shape.sourceIndex as number,
+            row: rowIndex,
+            col: colIndex,
+            rowCount,
+            colCount,
+            name: `第 ${rowIndex + 1} 行第 ${colIndex + 1} 列`,
+            text,
+          })
+        })
+      })
+      tables.push({
+        id: tableId,
         slideIndex: slide.index,
         sourceIndex: shape.sourceIndex,
-        name: shape.name?.trim() || `文本 ${textOrdinal}`,
-        text: shapeText(shape),
-        paragraphCount: shape.paragraphs.length,
+        name: shape.name?.trim() || `表格 ${tableOrdinal}`,
+        rowCount,
+        colCount,
+        cells,
       })
     }
     const firstLine = blocks[0]?.text
@@ -184,22 +267,28 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
       index: slide.index,
       title: firstLine || `第 ${slide.index} 张`,
       blocks,
+      tables,
       notes: slide.notes,
-      otherShapeCount: slide.shapes.filter((shape) => !isTextShape(shape)).length,
+      otherShapeCount: slide.shapes.filter(
+        (shape) => shape.kind !== 'text' && shape.kind !== 'table',
+      ).length,
     }
   })
   return { slides }
 }
 
 /**
- * 把文本编辑写回 pptx 的 `<a:t>` 段落：保留段落属性与首个 run 的字体样式，
- * 不重写图片/表格/版式等其他包内容。
+ * 把文本框与表格单元格编辑写回 pptx：保留段落属性与首个 run 的字体样式，
+ * 不重写图片/版式等其他包内容。
  */
-export async function patchPptxText(
+export async function patchPptxEdits(
   buffer: ArrayBuffer,
-  edits: readonly PptxTextEdit[],
+  edits: PptxContentEdits,
 ): Promise<PptxPatchResult> {
-  if (edits.length === 0) return { bytes: new Uint8Array(buffer), changed: 0 }
+  const textEdits = edits.textEdits ?? []
+  const cellEdits = edits.cellEdits ?? []
+  const totalEdits = textEdits.length + cellEdits.length
+  if (totalEdits === 0) return { bytes: new Uint8Array(buffer), changed: 0 }
   let deck
   try {
     deck = await parsePptxVisual(buffer)
@@ -222,15 +311,22 @@ export async function patchPptxText(
   }
 
   const slidesByIndex = new Map(deck.slides.map((slide) => [slide.index, slide]))
-  const editsBySlide = new Map<number, PptxTextEdit[]>()
-  for (const edit of edits) {
-    const list = editsBySlide.get(edit.slideIndex) ?? []
+  const textBySlide = new Map<number, PptxTextEdit[]>()
+  for (const edit of textEdits) {
+    const list = textBySlide.get(edit.slideIndex) ?? []
     list.push(edit)
-    editsBySlide.set(edit.slideIndex, list)
+    textBySlide.set(edit.slideIndex, list)
   }
+  const cellBySlide = new Map<number, PptxTableCellEdit[]>()
+  for (const edit of cellEdits) {
+    const list = cellBySlide.get(edit.slideIndex) ?? []
+    list.push(edit)
+    cellBySlide.set(edit.slideIndex, list)
+  }
+  const slideIndexes = new Set<number>([...textBySlide.keys(), ...cellBySlide.keys()])
 
   const dirtyPaths = new Set<string>()
-  for (const [slideIndex, slideEdits] of editsBySlide) {
+  for (const slideIndex of slideIndexes) {
     const slide = slidesByIndex.get(slideIndex)
     if (!slide?.slidePath) return { changed: 0, reason: 'slide-missing' }
     const entry = zip.file(slide.slidePath)
@@ -238,14 +334,37 @@ export async function patchPptxText(
     const xml = await entry.async('string')
     const doc = parseXml(xml)
     if (!doc) return { changed: 0, reason: 'xml-failed' }
-    const spElements = descendants(doc.documentElement, 'sp')
-    for (const edit of slideEdits) {
-      const sp = spElements[edit.sourceIndex]
-      if (!sp) return { changed: 0, reason: 'slide-missing' }
-      const txBody = Array.from(sp.children).find((el) => el.localName === 'txBody')
-      if (!txBody) return { changed: 0, reason: 'xml-failed' }
-      rewriteParagraphTexts(doc, txBody, edit.text)
+
+    const slideTextEdits = textBySlide.get(slideIndex) ?? []
+    if (slideTextEdits.length > 0) {
+      const spElements = descendants(doc.documentElement, 'sp')
+      for (const edit of slideTextEdits) {
+        const sp = spElements[edit.sourceIndex]
+        if (!sp) return { changed: 0, reason: 'slide-missing' }
+        const txBody = directChildren(sp, 'txBody')[0]
+        if (!txBody) return { changed: 0, reason: 'xml-failed' }
+        rewriteParagraphTexts(doc, txBody, edit.text)
+      }
     }
+
+    const slideCellEdits = cellBySlide.get(slideIndex) ?? []
+    if (slideCellEdits.length > 0) {
+      const frames = descendants(doc.documentElement, 'graphicFrame')
+      for (const edit of slideCellEdits) {
+        const frame = frames[edit.sourceIndex]
+        if (!frame) return { changed: 0, reason: 'table-missing' }
+        const table = descendants(frame, 'tbl')[0]
+        if (!table) return { changed: 0, reason: 'table-missing' }
+        const tr = directChildren(table, 'tr')[edit.row]
+        if (!tr) return { changed: 0, reason: 'cell-missing' }
+        const tc = directChildren(tr, 'tc')[edit.col]
+        if (!tc) return { changed: 0, reason: 'cell-missing' }
+        const txBody = directChildren(tc, 'txBody')[0]
+        if (!txBody) return { changed: 0, reason: 'cell-missing' }
+        rewriteParagraphTexts(doc, txBody, edit.text)
+      }
+    }
+
     zip.file(slide.slidePath, serializeXml(doc, xml))
     dirtyPaths.add(slide.slidePath)
   }
@@ -257,9 +376,17 @@ export async function patchPptxText(
       compression: 'DEFLATE',
       compressionOptions: { level: 6 },
     })
-    return { bytes, changed: edits.length }
+    return { bytes, changed: totalEdits }
   } catch {
     return { changed: 0, reason: 'zip-failed' }
   }
+}
+
+/** 仅写回文本框文本的兼容入口，复用同一份写回实现。 */
+export async function patchPptxText(
+  buffer: ArrayBuffer,
+  edits: readonly PptxTextEdit[],
+): Promise<PptxPatchResult> {
+  return patchPptxEdits(buffer, { textEdits: edits })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

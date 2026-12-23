@@ -5,17 +5,20 @@
 'use client'
 
 import * as React from 'react'
-import { FileText, Loader2, RotateCcw, Save, X } from 'lucide-react'
+import { FileText, Loader2, RotateCcw, Save, Table2, X } from 'lucide-react'
 import { Button, Textarea } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import {
   extractPptxEditorSeed,
-  patchPptxText,
+  patchPptxEdits,
   type PptxEditorSeed,
   type PptxEditorReason,
+  type PptxEditableTable,
+  type PptxEditableTableCell,
   type PptxEditableTextBlock,
   type PptxPatchReason,
+  type PptxTableCellEdit,
   type PptxTextEdit,
 } from '@/lib/pptx-revision'
 
@@ -52,6 +55,9 @@ function patchReasonText(reason: PptxPatchReason | undefined): string {
     case 'no-slides':
     case 'slide-missing':
       return '演示文稿结构与原文件对不上，暂时无法写回。'
+    case 'table-missing':
+    case 'cell-missing':
+      return '表格结构发生变化，找不到要写回的单元格。'
     case 'xml-failed':
       return '读取幻灯片内容失败，暂时无法写回。'
     default:
@@ -59,17 +65,9 @@ function patchReasonText(reason: PptxPatchReason | undefined): string {
   }
 }
 
-function parseBlockKey(id: string): { slideIndex: number; sourceIndex: number } | null {
-  const [slideRaw, sourceRaw] = id.split(':')
-  const slideIndex = Number(slideRaw)
-  const sourceIndex = Number(sourceRaw)
-  if (!Number.isInteger(slideIndex) || !Number.isInteger(sourceIndex)) return null
-  return { slideIndex, sourceIndex }
-}
-
 /**
- * 统一办公系统的演示文稿编辑面板：按幻灯片修改文本框内容并写回 .pptx，
- * 保留原文件的图片、表格、版式与文本样式，导出为编辑稿而不覆盖原文件。
+ * 统一办公系统的演示文稿编辑面板：按幻灯片修改文本框与表格单元格内容并写回 .pptx，
+ * 保留原文件的图片、版式与文本样式，导出为编辑稿而不覆盖原文件。
  */
 export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelProps) {
   const [seed, setSeed] = React.useState<PptxEditorSeed | null>(null)
@@ -116,19 +114,24 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     [activeSlide, seed],
   )
 
-  const changedBlocks = React.useMemo(() => {
+  const changedCount = React.useMemo(() => {
     if (!seed) return 0
     let count = 0
     for (const slide of seed.slides) {
       for (const block of slide.blocks) {
         if ((drafts[block.id] ?? block.text) !== block.text) count += 1
       }
+      for (const table of slide.tables) {
+        for (const cell of table.cells) {
+          if ((drafts[cell.id] ?? cell.text) !== cell.text) count += 1
+        }
+      }
     }
     return count
   }, [drafts, seed])
 
-  const setBlockText = (block: PptxEditableTextBlock, text: string) => {
-    setDrafts((prev) => ({ ...prev, [block.id]: text }))
+  const setDraft = (id: string, text: string) => {
+    setDrafts((prev) => ({ ...prev, [id]: text }))
   }
 
   const resetBlock = (block: PptxEditableTextBlock) => {
@@ -139,26 +142,52 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     })
   }
 
+  const resetTable = (table: PptxEditableTable) => {
+    setDrafts((prev) => {
+      const next = { ...prev }
+      for (const cell of table.cells) delete next[cell.id]
+      return next
+    })
+  }
+
   const save = async () => {
     if (!originalBytes || !seed || saving) return
-    const edits: PptxTextEdit[] = []
+    const textEdits: PptxTextEdit[] = []
+    const cellEdits: PptxTableCellEdit[] = []
     for (const slide of seed.slides) {
       for (const block of slide.blocks) {
         const text = drafts[block.id] ?? block.text
         if (text !== block.text) {
-          const target = parseBlockKey(block.id)
-          if (!target) continue
-          edits.push({ slideIndex: target.slideIndex, sourceIndex: target.sourceIndex, text })
+          textEdits.push({
+            slideIndex: block.slideIndex,
+            sourceIndex: block.sourceIndex,
+            text,
+          })
+        }
+      }
+      for (const table of slide.tables) {
+        for (const cell of table.cells) {
+          const text = drafts[cell.id] ?? cell.text
+          if (text !== cell.text) {
+            cellEdits.push({
+              slideIndex: cell.slideIndex,
+              sourceIndex: cell.sourceIndex,
+              row: cell.row,
+              col: cell.col,
+              text,
+            })
+          }
         }
       }
     }
-    if (edits.length === 0) {
-      toast.error('还没有修改任何文本。')
+    const totalEdits = textEdits.length + cellEdits.length
+    if (totalEdits === 0) {
+      toast.error('还没有修改任何内容。')
       return
     }
     setSaving(true)
     try {
-      const result = await patchPptxText(originalBytes, edits)
+      const result = await patchPptxEdits(originalBytes, { textEdits, cellEdits })
       if (!result.bytes) {
         toast.error(patchReasonText(result.reason))
         return
@@ -168,7 +197,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       const output = new Blob([copy], { type: PPTX_MIME })
       const outputName = editedFileName(name)
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
-      toast.success(`已生成编辑稿：${outputName}（修改 ${edits.length} 处文本）`)
+      toast.success(`已生成编辑稿：${outputName}（修改 ${totalEdits} 处内容）`)
       onSaved?.(output, outputName)
     } catch {
       toast.error('保存失败，请稍后重试。')
@@ -184,12 +213,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           <span className="font-medium text-foreground">编辑演示文稿</span>
           <span className="mx-1.5">·</span>
           <span>
-            按幻灯片修改文本框内容，保存后导出为 PPT
-            编辑稿，原文件不被覆盖；图片、表格与版式保持不变。
+            按幻灯片修改文本框与表格内容，保存后导出为 PPT
+            编辑稿，原文件不被覆盖；图片与版式保持不变。
           </span>
-          {changedBlocks > 0 ? (
+          {changedCount > 0 ? (
             <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-              已修改 {changedBlocks} 处
+              已修改 {changedCount} 处
             </span>
           ) : null}
         </div>
@@ -202,7 +231,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             variant="default"
             size="sm"
             onClick={() => void save()}
-            disabled={loading || saving || !!loadError || changedBlocks === 0}
+            disabled={loading || saving || !!loadError || changedCount === 0}
             className="gap-1.5"
             data-testid="pptx-edit-save"
           >
@@ -232,9 +261,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               </div>
               <div className="flex flex-col gap-1">
                 {seed?.slides.map((slide) => {
-                  const modified = slide.blocks.some(
-                    (block) => (drafts[block.id] ?? block.text) !== block.text,
-                  )
+                  const modified =
+                    slide.blocks.some((block) => (drafts[block.id] ?? block.text) !== block.text) ||
+                    slide.tables.some((table) =>
+                      table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text),
+                    )
                   const isActive = slide.index === active?.index
                   return (
                     <button
@@ -275,13 +306,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                       第 {active.index} 张幻灯片
                     </div>
                     <span className="text-size-badge text-muted-foreground">
-                      {active.blocks.length > 0
-                        ? `${active.blocks.length} 个文本框`
-                        : '这张幻灯片没有可编辑文本'}
+                      {active.blocks.length === 0 && active.tables.length === 0
+                        ? '这张幻灯片没有可编辑内容'
+                        : [
+                            active.blocks.length > 0 ? `${active.blocks.length} 个文本框` : null,
+                            active.tables.length > 0 ? `${active.tables.length} 个表格` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                     </span>
                     {active.otherShapeCount > 0 ? (
                       <span className="text-size-badge text-muted-foreground">
-                        · {active.otherShapeCount} 个图片/表格等元素保持不变
+                        · {active.otherShapeCount} 个图片等元素保持不变
                       </span>
                     ) : null}
                   </div>
@@ -293,61 +329,163 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                     </div>
                   ) : null}
 
-                  {active.blocks.length === 0 ? (
+                  {active.blocks.length === 0 && active.tables.length === 0 ? (
                     <div className="empty-state-center">
                       <FileText className="mr-2 h-5 w-5" />
-                      这张幻灯片没有文本框，切到其他幻灯片继续编辑。
+                      这张幻灯片没有可编辑的文本框或表格，切到其他幻灯片继续编辑。
                     </div>
                   ) : (
-                    active.blocks.map((block) => {
-                      const current = drafts[block.id] ?? block.text
-                      const modified = current !== block.text
-                      const lines = Math.min(12, Math.max(2, current.split('\n').length + 1))
-                      return (
-                        <div
-                          key={block.id}
-                          data-testid={`pptx-edit-block-${block.slideIndex}-${block.sourceIndex}`}
-                          className="rounded-lg border border-border bg-background p-3"
-                        >
-                          <div className="mb-1.5 flex items-center justify-between gap-2">
-                            <div className="flex min-w-0 items-center gap-1.5 text-label">
-                              <span className="truncate font-medium text-foreground">
-                                {block.name}
-                              </span>
-                              <span className="shrink-0 text-size-badge text-muted-foreground">
-                                {block.paragraphCount} 段
-                              </span>
-                              {modified ? (
-                                <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                                  已修改
+                    <>
+                      {active.blocks.map((block) => {
+                        const current = drafts[block.id] ?? block.text
+                        const modified = current !== block.text
+                        const lines = Math.min(12, Math.max(2, current.split('\n').length + 1))
+                        return (
+                          <div
+                            key={block.id}
+                            data-testid={`pptx-edit-block-${block.slideIndex}-${block.sourceIndex}`}
+                            className="rounded-lg border border-border bg-background p-3"
+                          >
+                            <div className="mb-1.5 flex items-center justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-1.5 text-label">
+                                <span className="truncate font-medium text-foreground">
+                                  {block.name}
                                 </span>
+                                <span className="shrink-0 text-size-badge text-muted-foreground">
+                                  {block.paragraphCount} 段
+                                </span>
+                                {modified ? (
+                                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                    已修改
+                                  </span>
+                                ) : null}
+                              </div>
+                              {modified ? (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => resetBlock(block)}
+                                  className="gap-1"
+                                  aria-label={`恢复 ${block.name} 原文`}
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5" />
+                                  恢复原文
+                                </Button>
                               ) : null}
                             </div>
-                            {modified ? (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => resetBlock(block)}
-                                className="gap-1"
-                                aria-label={`恢复 ${block.name} 原文`}
-                              >
-                                <RotateCcw className="h-3.5 w-3.5" />
-                                恢复原文
-                              </Button>
-                            ) : null}
+                            <Textarea
+                              value={current}
+                              onChange={(event) => setDraft(block.id, event.target.value)}
+                              rows={lines}
+                              aria-label={`${active.index} 页 ${block.name} 文本`}
+                              placeholder="输入文本框内容，换行可分段"
+                              data-testid={`pptx-edit-textarea-${block.slideIndex}-${block.sourceIndex}`}
+                              className="min-h-20 resize-y font-sans text-body leading-6"
+                            />
                           </div>
-                          <Textarea
-                            value={current}
-                            onChange={(event) => setBlockText(block, event.target.value)}
-                            rows={lines}
-                            aria-label={`${active.index} 页 ${block.name} 文本`}
-                            placeholder="输入文本框内容，换行可分段"
-                            data-testid={`pptx-edit-textarea-${block.slideIndex}-${block.sourceIndex}`}
-                            className="min-h-20 resize-y font-sans text-body leading-6"
-                          />
-                        </div>
-                      )
-                    })
+                        )
+                      })}
+
+                      {active.tables.map((table) => {
+                        const tableModified = table.cells.some(
+                          (cell) => (drafts[cell.id] ?? cell.text) !== cell.text,
+                        )
+                        return (
+                          <div
+                            key={table.id}
+                            data-testid={`pptx-edit-table-${table.slideIndex}-${table.sourceIndex}`}
+                            className="rounded-lg border border-border bg-background p-3"
+                          >
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-1.5 text-label">
+                                <Table2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                <span className="truncate font-medium text-foreground">
+                                  {table.name}
+                                </span>
+                                <span className="shrink-0 text-size-badge text-muted-foreground">
+                                  {table.rowCount} 行 × {table.colCount} 列
+                                </span>
+                                {tableModified ? (
+                                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                    已修改
+                                  </span>
+                                ) : null}
+                              </div>
+                              {tableModified ? (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => resetTable(table)}
+                                  className="gap-1"
+                                  aria-label={`恢复 ${table.name} 原文`}
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5" />
+                                  恢复表格原文
+                                </Button>
+                              ) : null}
+                            </div>
+                            <div className="overflow-x-auto">
+                              <table className="w-full table-fixed border-collapse">
+                                <thead>
+                                  <tr>
+                                    <th className="w-8 border border-border bg-muted/40 px-2 py-1 text-size-badge font-normal text-muted-foreground" />
+                                    {Array.from({ length: table.colCount }, (_, col) => (
+                                      <th
+                                        key={col}
+                                        className="border border-border bg-muted/40 px-2 py-1 text-size-badge font-normal text-muted-foreground"
+                                      >
+                                        {col + 1}
+                                      </th>
+                                    ))}
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {Array.from({ length: table.rowCount }, (_, row) => (
+                                    <tr key={row}>
+                                      <td className="border border-border bg-muted/40 px-2 py-1 text-center text-size-badge text-muted-foreground">
+                                        {row + 1}
+                                      </td>
+                                      {table.cells
+                                        .filter((cell) => cell.row === row)
+                                        .sort((a, b) => a.col - b.col)
+                                        .map((cell: PptxEditableTableCell) => {
+                                          const current = drafts[cell.id] ?? cell.text
+                                          const modified = current !== cell.text
+                                          return (
+                                            <td
+                                              key={cell.id}
+                                              className={
+                                                modified
+                                                  ? 'border border-primary/60 bg-primary/5 p-1 align-top'
+                                                  : 'border border-border p-1 align-top'
+                                              }
+                                            >
+                                              <Textarea
+                                                value={current}
+                                                onChange={(event) =>
+                                                  setDraft(cell.id, event.target.value)
+                                                }
+                                                rows={Math.min(
+                                                  4,
+                                                  Math.max(1, current.split('\n').length),
+                                                )}
+                                                aria-label={`${active.index} 页 ${table.name} ${cell.name}`}
+                                                placeholder="输入内容"
+                                                data-testid={`pptx-edit-cell-${cell.slideIndex}-${cell.sourceIndex}-${cell.row}-${cell.col}`}
+                                                className="min-h-8 resize-y px-2 py-1 text-label leading-5"
+                                              />
+                                            </td>
+                                          )
+                                        })}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </>
                   )}
                 </div>
               )}

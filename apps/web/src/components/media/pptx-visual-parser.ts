@@ -60,7 +60,11 @@ interface PptxImageShape extends PptxBox {
 
 export interface PptxTableShape extends PptxBox {
   readonly kind: 'table'
+  /** 该表格在幻灯片 XML 中第几个 `<p:graphicFrame>`(0 基),用于编辑写回时精确定位。 */
+  readonly sourceIndex?: number
   readonly rows: readonly (readonly string[])[]
+  /** 每个单元格按段落保留的文本(段落间以换行连接),供演示文稿编辑器回填与写回。 */
+  readonly cellTexts?: readonly (readonly string[])[]
 }
 
 export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape
@@ -632,21 +636,55 @@ async function parsePictureShape(
   }
 }
 
+function normalizeTableCellText(tc: Element): string {
+  const txBody = firstDesc(tc, 'txBody') ?? tc
+  const paragraphs = kids(txBody, 'p')
+  if (paragraphs.length === 0) {
+    return descendants(tc, 't')
+      .map((t) => t.textContent ?? '')
+      .join('')
+  }
+  return paragraphs
+    .map((paragraph) => {
+      let text = ''
+      for (const child of Array.from(paragraph.children)) {
+        if (child.localName === 'r' || child.localName === 'fld') {
+          text += descendants(child, 't')
+            .map((t) => t.textContent ?? '')
+            .join('')
+        } else if (child.localName === 'br') {
+          text += '\n'
+        }
+      }
+      return text
+    })
+    .join('\n')
+}
+
 function parseTableShape(frame: Element, cx: number, cy: number): PptxTableShape | null {
   const raw = readBox(frame)
   const box = raw ? toBox(raw, cx, cy) : null
   if (!box) return null
   const table = firstDesc(frame, 'tbl')
   if (!table) return null
-  const rows = kids(table, 'tr').map((tr) =>
+  const tableRows = kids(table, 'tr')
+  const rows = tableRows.map((tr) =>
     kids(tr, 'tc').map((tc) =>
       descendants(tc, 't')
         .map((t) => t.textContent ?? '')
         .join(' '),
     ),
   )
+  const cellTexts = tableRows.map((tr) => kids(tr, 'tc').map(normalizeTableCellText))
   if (rows.length === 0) return null
-  return { kind: 'table', ...box, name: shapeName(frame), rotation: rotationOf(frame), rows }
+  return {
+    kind: 'table',
+    ...box,
+    name: shapeName(frame),
+    rotation: rotationOf(frame),
+    rows,
+    cellTexts,
+  }
 }
 
 export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDeck> {
@@ -776,9 +814,12 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       const shape = await parsePictureShape(zip, pic, rels, cx, cy)
       if (shape) shapes.push(shape)
     }
-    for (const frame of descendants(slideDoc.documentElement, 'graphicFrame')) {
+    const frameElements = descendants(slideDoc.documentElement, 'graphicFrame')
+    for (let frameIndex = 0; frameIndex < frameElements.length; frameIndex += 1) {
+      const frame = frameElements[frameIndex]
+      if (!frame) continue
       const shape = parseTableShape(frame, cx, cy)
-      if (shape) shapes.push(shape)
+      if (shape) shapes.push({ ...shape, sourceIndex: frameIndex })
     }
 
     let notes: string | null = null
