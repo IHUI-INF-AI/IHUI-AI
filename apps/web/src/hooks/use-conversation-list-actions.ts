@@ -133,6 +133,8 @@ export function useConversationListActions(setBusyId: (id: string | null) => voi
     setPendingRenameId,
     renameValue,
     setRenameValue,
+    remarkValue,
+    setRemarkValue,
     renamePending: renameMutation.isPending,
     handleRename,
     confirmRename,
