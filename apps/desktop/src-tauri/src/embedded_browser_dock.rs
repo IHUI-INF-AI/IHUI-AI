@@ -2288,6 +2288,18 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       };
     });
   }
+  if (MC && typeof MC.encodingInfo === 'function') {
+    wrapMethod(MC, 'encodingInfo', function (orig) {
+      return function (config) {
+        const c = config || {};
+        const ct = c.video && c.video.contentType ? c.video.contentType : (c.audio && c.audio.contentType ? c.audio.contentType : '');
+        const s = support(ct);
+        if (s === null) return orig.apply(MC, arguments);
+        if (!s) return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
+        return Promise.resolve({ supported: true, smooth: true, powerEfficient: PROFILE !== 'minimal' });
+      };
+    });
+  }
 })();
 "#
             .replace("__PROFILE__", profile);
@@ -14992,6 +15004,7 @@ mod tests {
         assert!(codec_js.contains("canPlayType"));
         assert!(codec_js.contains("isTypeSupported"));
         assert!(codec_js.contains("MediaRecorder"));
+        assert!(codec_js.contains("encodingInfo"));
         assert!(codec_js.contains("decodingInfo"));
         assert!(codec_js.contains("MediaCapabilities") == false || codec_js.contains("mediaCapabilities"));
 
