@@ -48,6 +48,22 @@ describe('官方网厅数据接口清单', () => {
     expect(keys).toContain('medical.opsp-registration')
   })
 
+  it('人社与税局也已登记服务端直连只读接口，参数默认值可直接组装', () => {
+    expect(OFFICIAL_DATA_APIS.filter((item) => item.channel === 'hrss').map((item) => item.key)).toEqual([
+      'hrss.profile',
+    ])
+    const taxKeys = OFFICIAL_DATA_APIS.filter((item) => item.channel === 'tax').map((item) => item.key)
+    expect(taxKeys).toEqual(expect.arrayContaining(['tax.tax-profiles', 'tax.filing-history']))
+    expect(OFFICIAL_DATA_APIS.filter((item) => item.channel !== 'medical').every((item) => item.readOnly)).toBe(true)
+    const filing = buildOfficialApiPayload(
+      findOfficialDataApiDef('tax.filing-history')!,
+      {},
+      TEST_CTX,
+    )
+    expect(String(filing.fromYmd)).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(String(filing.toYmd)).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
   it('个人编号、姓名、证件号、参保区划等身份参数自动补齐，不需要调用方手填', () => {
     const def = findOfficialDataApiDef('medical.contribution-detail')
     expect(def).not.toBeNull()

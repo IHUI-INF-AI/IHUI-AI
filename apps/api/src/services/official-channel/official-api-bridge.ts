@@ -20,6 +20,7 @@ import {
 } from './official-domains.js'
 import { hasMedicalServerSession, invokeMedicalServerApi } from './medical-server-api.js'
 import { invokeHrssServerApiFromVault } from './hrss-server-client.js'
+import { invokeTaxServerApi } from './tax-server-api.js'
 
 type OfficialApiHttpMethod = 'GET' | 'POST'
 
@@ -414,6 +415,28 @@ export async function invokeOfficialApiRaw(
           data: hrssResult.body === undefined ? undefined : unwrapData(hrssResult.body),
           body: hrssResult.body,
           durationMs: Date.now() - startedAt,
+        }
+      }
+    }
+    if (input.channel === 'tax' && method === 'POST') {
+      const taxResult = await invokeTaxServerApi({
+        path,
+        payload: input.payload ?? {},
+        startedAt,
+      })
+      if (taxResult) {
+        return {
+          ok: taxResult.ok,
+          channel: 'tax',
+          path,
+          method,
+          transport: taxResult.transport,
+          status: taxResult.status,
+          code: taxResult.code,
+          message: taxResult.message,
+          data: taxResult.body === undefined ? undefined : unwrapData(taxResult.body),
+          body: taxResult.body,
+          durationMs: taxResult.durationMs,
         }
       }
     }
