@@ -25,7 +25,9 @@ import { rnSpacingFor } from '@ihui/design-tokens'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Button, cardSurface, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
+import { AppImage, Button, cardSurface, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
+import { API_BASE_URL } from '../lib/config'
+import { toAbsoluteUrl } from '../lib/external-url'
 import { CategoryMenu, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 import { textOf } from '../utils/text-of'
@@ -58,6 +60,12 @@ interface ResourceCategory {
 function formatFileSize(bytes?: number | null): string {
   if (!bytes) return '-'
   return formatFileSizeShared(bytes)
+}
+
+/** 资源封面(兼容 coverImage 与旧 image 字段),相对路径按接口域名补全 */
+function resourceCoverUrl(item: Pick<Resource, 'coverImage' | 'image'>): string {
+  const raw = item.coverImage || item.image
+  return raw ? toAbsoluteUrl(raw, API_BASE_URL) : ''
 }
 
 /** 日期只取到日,时区差异不在本屏处理 */
@@ -177,7 +185,9 @@ export function ResourcesScreen() {
         if (!res.success) throw new Error(res.error || t('resources.downloadFailed'))
         const url = res.data?.url
         if (!url) throw new Error(t('resources.noDownloadUrl'))
-        if (!(await openExternal(url))) throw new Error(t('resources.downloadFailed'))
+        if (!(await openExternal(toAbsoluteUrl(url, API_BASE_URL)))) {
+          throw new Error(t('resources.downloadFailed'))
+        }
       } catch (e) {
         appAlert(t('common.loadFailed'), toFriendlyOr(e, t('resources.downloadFailed')))
       } finally {
@@ -226,32 +236,42 @@ export function ResourcesScreen() {
           </View>
         ) : null}
 
-        {list.items.map((item) => (
-          <Tappable key={item.id} onPress={() => void openDetail(item)}>
-            <View className="mb-3 p-3" style={cardSurface(tokens)}>
-              <Text className="text-sm font-semibold text-foreground">{item.title}</Text>
-              {item.intro ? (
-                <Text className="mt-1 text-xs text-muted-foreground" numberOfLines={2}>
-                  {item.intro}
-                </Text>
-              ) : null}
-              <View className="mt-2 flex-row flex- items-center">
-                {item.fileType ? (
-                  <Text className="mr-3 text-xs text-muted-foreground">{item.fileType}</Text>
+        {list.items.map((item) => {
+          const cover = resourceCoverUrl(item)
+          return (
+            <Tappable key={item.id} onPress={() => void openDetail(item)}>
+              <View className="mb-3 p-3" style={cardSurface(tokens)}>
+                {cover ? (
+                  <AppImage
+                    source={{ uri: cover }}
+                    resizeMode="cover"
+                    style={{ width: '100%', height: 140, borderRadius: 8, marginBottom: 8 }}
+                  />
                 ) : null}
-                <Text className="mr-3 text-xs text-muted-foreground">
-                  {t('resources.fileSize')}: {formatFileSize(item.fileSize)}
-                </Text>
-                <Text className="mr-3 text-xs text-muted-foreground">
-                  {t('resources.viewCount')}: {item.viewCount ?? 0}
-                </Text>
-                <Text className="text-xs text-muted-foreground">
-                  {t('resources.downloadCount')}: {item.downloadCount ?? 0}
-                </Text>
+                <Text className="text-sm font-semibold text-foreground">{item.title}</Text>
+                {item.intro ? (
+                  <Text className="mt-1 text-xs text-muted-foreground" numberOfLines={2}>
+                    {item.intro}
+                  </Text>
+                ) : null}
+                <View className="mt-2 flex-row flex- items-center">
+                  {item.fileType ? (
+                    <Text className="mr-3 text-xs text-muted-foreground">{item.fileType}</Text>
+                  ) : null}
+                  <Text className="mr-3 text-xs text-muted-foreground">
+                    {t('resources.fileSize')}: {formatFileSize(item.fileSize)}
+                  </Text>
+                  <Text className="mr-3 text-xs text-muted-foreground">
+                    {t('resources.viewCount')}: {item.viewCount ?? 0}
+                  </Text>
+                  <Text className="text-xs text-muted-foreground">
+                    {t('resources.downloadCount')}: {item.downloadCount ?? 0}
+                  </Text>
+                </View>
               </View>
-            </View>
-          </Tappable>
-        ))}
+            </Tappable>
+          )
+        })}
 
         {list.hasMore ? (
           <Button
@@ -273,7 +293,9 @@ export function ResourcesScreen() {
     const resource = detail
     const categoryName = textOf(resource.categoryName)
     const introduction = resource.introduction ?? resource.intro ?? null
-    const canDownload = Boolean(resource.fileUrl)
+    const cover = resourceCoverUrl(resource)
+    // 公开详情接口不下发 fileUrl(下载走 /download 鉴权换取地址),按钮按资源是否存在渲染
+    const canDownload = Boolean(resource.id)
     return (
       <ScrollView
         className="flex-1"
@@ -287,6 +309,13 @@ export function ResourcesScreen() {
         }
       >
         <View className="mb-3 p-4" style={cardSurface(tokens)}>
+          {cover ? (
+            <AppImage
+              source={{ uri: cover }}
+              resizeMode="cover"
+              style={{ width: '100%', height: 180, borderRadius: 8, marginBottom: 12 }}
+            />
+          ) : null}
           <Text className="text-base font-semibold text-foreground">{resource.title}</Text>
           {resource.intro ? (
             <Text className="mt-1 text-xs text-muted-foreground">{resource.intro}</Text>
@@ -342,20 +371,30 @@ export function ResourcesScreen() {
             <Text className="text-sm font-semibold text-foreground">
               {t('resources.relatedResources')}
             </Text>
-            {detailRelated.map((related) => (
-              <Tappable
-                key={related.id}
-                onPress={() => void openDetail(related)}
-                className="mt-2 flex-row items-center justify-between border-b border-line-divider pb-2"
-              >
-                <Text className="mr-3 flex-1 text-xs text-foreground" numberOfLines={1}>
-                  {related.title}
-                </Text>
-                <Text className="text-xs text-muted-foreground">
-                  {t('resources.downloadCount')}: {related.downloadCount ?? 0}
-                </Text>
-              </Tappable>
-            ))}
+            {detailRelated.map((related) => {
+              const relatedCover = resourceCoverUrl(related)
+              return (
+                <Tappable
+                  key={related.id}
+                  onPress={() => void openDetail(related)}
+                  className="mt-2 flex-row items-center justify-between border-b border-line-divider pb-2"
+                >
+                  {relatedCover ? (
+                    <AppImage
+                      source={{ uri: relatedCover }}
+                      resizeMode="cover"
+                      style={{ width: 40, height: 40, borderRadius: 6, marginRight: 8 }}
+                    />
+                  ) : null}
+                  <Text className="mr-3 flex-1 text-xs text-foreground" numberOfLines={1}>
+                    {related.title}
+                  </Text>
+                  <Text className="text-xs text-muted-foreground">
+                    {t('resources.downloadCount')}: {related.downloadCount ?? 0}
+                  </Text>
+                </Tappable>
+              )
+            })}
           </View>
         ) : null}
 
