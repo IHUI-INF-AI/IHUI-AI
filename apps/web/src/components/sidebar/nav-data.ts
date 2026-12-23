@@ -614,12 +614,8 @@ export const AI_HUB_ITEMS: NavItem[] = [
     icon: Activity,
     advancedOnly: 'experimental',
   },
-  {
-    href: '/agent-canvas',
-    labelKey: 'agentCanvas',
-    icon: Network,
-    advancedOnly: 'experimental',
-  },
+  // 2026-12-23 页面治理:不再挂 /agent-canvas 导航项 —— 无限画布只存在于 AI 面板内
+  // (面板头部 ai-panel-canvas-toggle 可直达);旧 /agent-canvas 仅保留给旧书签兼容跳转。
   {
     href: '/news/ai-world',
     labelKey: 'aiWorld',
@@ -834,7 +830,9 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
         labelKey: 'companyGroup',
         icon: Building2,
       },
-      { href: '/agents', labelKey: 'market', icon: ShoppingBag },
+      // 一级入口名对齐三端统一口径(primary-nav.ts: AI应用 / 社区 / 公司 / 资讯 / 我的):
+      // 手机端底栏与小程序都叫「AI应用」,Web 侧栏此前用 nav.market 显示成「智能体市场」。
+      { href: '/agents', labelKey: 'aiApps', icon: ShoppingBag },
       { href: '/community', labelKey: 'aiHome', icon: Users },
       { href: '/news', labelKey: 'news', icon: Newspaper },
     ],
