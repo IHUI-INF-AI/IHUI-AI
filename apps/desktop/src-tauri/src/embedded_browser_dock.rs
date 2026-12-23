@@ -906,6 +906,16 @@ fn clean_container_connection_type(raw: &str) -> Result<Option<String>, String> 
     Err("网络类型仅支持 slow-2g / 2g / 3g / 4g".to_string())
 }
 
+/// 容器网络类型对应的 RTT(ms)、下行带宽(Mbps)与省流量标记，主页面与 Worker 共用同一口径。
+fn connection_type_metrics(net: &str) -> (u32, f64, bool) {
+    match net {
+        "slow-2g" => (2000u32, 0.05f64, true),
+        "2g" => (1400u32, 0.25f64, true),
+        "3g" => (300u32, 1.5f64, false),
+        _ => (50u32, 10.0f64, false),
+    }
+}
+
 /// 判断 IPv4 是否属于可伪装的局域网私有/链路本地网段。
 fn is_private_lan_ipv4(raw: &str) -> bool {
     let Ok(ip) = raw.parse::<std::net::Ipv4Addr>() else {
@@ -3303,12 +3313,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         js.push_str(&status);
     }
     if let Some(net) = connection_type {
-        let (rtt, downlink, save_data) = match net {
-            "slow-2g" => (2000u32, 0.05f64, true),
-            "2g" => (1400u32, 0.25f64, true),
-            "3g" => (300u32, 1.5f64, false),
-            _ => (50u32, 10.0f64, false),
-        };
+        let (rtt, downlink, save_data) = connection_type_metrics(net);
         let net_js = r#"(function () {
   if (window.__ihuiConnectionPatched) return;
   try { Object.defineProperty(window, '__ihuiConnectionPatched', { value: true, configurable: true }); } catch (e) {}
@@ -4180,7 +4185,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     let worker_has_nav_fp = has_system_fp
         || locale.is_some()
         || spec.cpu_cores.is_some()
-        || spec.device_memory.is_some();
+        || spec.device_memory.is_some()
+        || connection_type.is_some();
     if canvas_noise || text_metrics_noise || webgl_noise || worker_has_nav_fp {
         let worker_cpu_json = spec
             .cpu_cores
@@ -4211,6 +4217,19 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             }
             None => ("null".to_string(), "null".to_string()),
         };
+        let worker_conn_json = match connection_type {
+            Some(net) => {
+                let (rtt, downlink, save_data) = connection_type_metrics(net);
+                serde_json::json!({
+                    "effectiveType": net,
+                    "rtt": rtt,
+                    "downlink": downlink,
+                    "saveData": save_data
+                })
+                .to_string()
+            }
+            None => "null".to_string(),
+        };
         let worker_prelude = r#"(function __ihuiWorkerPrelude() {
   const SEED = __SEED__;
   const CANVAS = __CANVAS__, TEXT = __TEXT__, WEBGL = __WEBGL__;
@@ -4218,6 +4237,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const WORKER_CPU = __WCPU__, WORKER_MEM = __WMEM__;
   const WORKER_PLATFORM = __WPLATFORM__, WORKER_UA = __WUA__;
   const WORKER_LANG = __WLANG__, WORKER_LANGS = __WLANGS__;
+  const WORKER_CONN = __WCONN__;
   try {
     const wn = self.navigator;
     if (wn) {
@@ -4245,6 +4265,48 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       if (typeof WORKER_LANG === 'string' && WORKER_LANG) {
         def('language', WORKER_LANG);
         if (Array.isArray(WORKER_LANGS)) def('languages', Object.freeze(WORKER_LANGS.slice()));
+      }
+      if (typeof WORKER_UA === 'string' && WORKER_UA) {
+        const chromiumUa = /Chrome\/|Chromium\/|Edg\//.test(ua);
+        if (!chromiumUa) {
+          def('userAgentData', undefined);
+        } else {
+          const majorMatch = ua.match(/(?:Chrome|Chromium)\/(\d+)/);
+          const major = majorMatch ? majorMatch[1] : '131';
+          const isEdge = /Edg\//.test(ua);
+          const full = major + '.0.0.0';
+          const brands = isEdge
+            ? [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Microsoft Edge', version: major }]
+            : [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Google Chrome', version: major }];
+          const mobile = /Mobile|Android|iPhone|iPad/i.test(ua);
+          const osInfo = plat === 'MacIntel' ? { os: 'macOS', ver: '14.6.0', arch: 'arm' }
+            : /Win/i.test(plat) ? { os: 'Windows', ver: '10.0.0', arch: 'x86' }
+            : /iPhone|iPad|iOS/i.test(plat) ? { os: 'iOS', ver: '17.5.0', arch: 'arm' }
+            : /Android/i.test(plat) ? { os: 'Android', ver: '14.0.0', arch: 'arm' }
+            : /Linux/i.test(plat) ? { os: 'Linux', ver: '6.8.0', arch: 'x86' }
+            : { os: '', ver: '', arch: '' };
+          const high = function () {
+            return Promise.resolve({
+              brands: brands.slice(), mobile: mobile, platform: osInfo.os,
+              platformVersion: osInfo.ver, architecture: osInfo.arch, model: '',
+              uaFullVersion: full, fullVersionList: brands.map(function (b) { return { brand: b.brand, version: full }; }),
+              bitness: '64', wow64: false, formFactors: mobile ? ['Mobile'] : ['Desktop'],
+            });
+          };
+          def('userAgentData', {
+            brands: brands.slice(), mobile: mobile, platform: osInfo.os,
+            getHighEntropyValues: high,
+            toJSON: function () { return { brands: brands.slice(), mobile: mobile, platform: osInfo.os }; },
+          });
+        }
+      }
+      if (WORKER_CONN) {
+        const conn = {};
+        conn.effectiveType = WORKER_CONN.effectiveType;
+        conn.rtt = WORKER_CONN.rtt;
+        conn.downlink = WORKER_CONN.downlink;
+        conn.saveData = WORKER_CONN.saveData;
+        def('connection', conn);
       }
     }
   } catch (e) {}
@@ -4458,7 +4520,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__WPLATFORM__", &worker_platform_json)
             .replace("__WUA__", &worker_ua_json)
             .replace("__WLANG__", &worker_lang_json)
-            .replace("__WLANGS__", &worker_langs_json);
+            .replace("__WLANGS__", &worker_langs_json)
+            .replace("__WCONN__", &worker_conn_json);
         let prelude_json =
             serde_json::to_string(&worker_prelude).unwrap_or_else(|_| "\"\"".to_string());
         let worker_wrap = r#"(function () {
@@ -15970,6 +16033,11 @@ mod tests {
         assert!(net_js.contains("def('downlink', 1.5)"));
         assert!(net_js.contains("def('saveData', false)"));
         assert!(net_js.contains("Navigator.prototype, 'connection'"));
+        assert!(net_js.contains("WORKER_CONN"));
+        assert!(net_js.contains("effectiveType: WORKER_CONN.effectiveType"));
+        assert!(net_js.contains("\"effectiveType\":\"3g\""));
+        assert!(net_js.contains("\"rtt\":300"));
+        assert!(!net_js.contains("__WCONN__"));
         assert!(!net_js.contains("PLATFORM_OVERRIDE"));
 
         let mut spec = default_container();
