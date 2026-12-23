@@ -6092,6 +6092,115 @@ function startHeavyWarmIfIdle() {
   heavyWarmPromise = p
   return p
 }
+// 切流前把即将上线的目标色（蓝绿另一槽）按核心优先顺序直接打一遍上游 Next：
+// 部署在切流前 10 秒左右已经起好目标色实例，但新进程路由模块还是冷的；提前把页面模块编译/渲染暖好，
+// 切流后边缘预热与用户首访都不再为每条路由多等 0.3~0.8 秒。只读空闲槽，绝不影响当前在线流量。
+const EDGE_PROCESS_STARTED_AT = Date.now()
+const INACTIVE_TARGET_WARM_INTERVAL_MS = 2000
+let inactiveTargetWarmPromise = null
+let inactiveTargetWarmLastCheckAt = 0
+let inactiveTargetWarmSeenKey = ''
+const INACTIVE_TARGET_PRIORITY_ROUTES = [
+  '/', '/login', '/pricing', '/news', '/all', '/vip', '/download/desktop', '/download/android-apk',
+  '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
+  '/agent-workbench', '/agent-canvas', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
+]
+function inactiveTargetWarmRoutes() {
+  const ordered = []
+  const seen = new Set()
+  const push = (route) => {
+    if (!route || !route.startsWith('/') || /[:*\[\]]/.test(route) || seen.has(route)) return
+    seen.add(route)
+    ordered.push(route)
+  }
+  for (const route of INACTIVE_TARGET_PRIORITY_ROUTES) push(route)
+  for (const [route] of PUBLIC_PREWARM_ROUTES) {
+    if (route.startsWith('/download/')) push(route)
+  }
+  for (const [route] of PUBLIC_PREWARM_ROUTES) push(route)
+  for (const route of APP_SHELL_PREWARM_ROUTES) push(route)
+  return ordered
+}
+function requestInactiveTargetRoute(port, route) {
+  return new Promise((resolve) => {
+    let settled = false
+    const done = (reachable, ok) => { if (!settled) { settled = true; resolve({ reachable, ok }) } }
+    const req = http.request({
+      host: '127.0.0.1',
+      port,
+      method: 'GET',
+      path: route,
+      timeout: 8000,
+      headers: {
+        host: HOST || 'fast.aizhs.top',
+        accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'accept-language': 'zh-CN,zh;q=0.9',
+        'accept-encoding': 'identity',
+        'user-agent': 'ihui-edge-inactive-target-warm/1',
+      },
+    }, (res) => {
+      res.resume()
+      res.on('end', () => done(true, res.statusCode >= 200 && res.statusCode < 400))
+      res.on('error', () => done(false, false))
+    })
+    req.on('timeout', () => { try { req.destroy() } catch {} ; done(false, false) })
+    req.on('error', () => done(false, false))
+    req.end()
+  })
+}
+function prewarmInactiveWebTarget() {
+  if (!(INTERNAL_HTTP_PORT > 0)) return
+  if (inactiveTargetWarmPromise) return
+  const now = Date.now()
+  if (now - inactiveTargetWarmLastCheckAt < INACTIVE_TARGET_WARM_INTERVAL_MS) return
+  inactiveTargetWarmLastCheckAt = now
+  let state = null
+  try { state = JSON.parse(readFileSync(ACTIVE_WEB_BG_FILE, 'utf8')) } catch { return }
+  const active = state && (state.active === 'blue' || state.active === 'green') ? state.active : ''
+  if (!active) return
+  const targetColor = active === 'blue' ? 'green' : 'blue'
+  const port = Number(state[targetColor]) > 0 ? Number(state[targetColor]) : 0
+  if (!port) return
+  const shaFile = join(ACTIVE_WEB_DIR, `.next-${targetColor}`, 'IHUI_BUILD_SHA')
+  let sha = ''
+  let mtimeMs = 0
+  try { sha = readFileSync(shaFile, 'utf8').trim() } catch { return }
+  try { mtimeMs = statSync(shaFile).mtimeMs || 0 } catch { return }
+  if (!sha || sha === 'nosha') return
+  // 只预热本次进程启动之后刚写入的目标构建标记，避免启动时把上一轮遗留的备色再白白打一遍。
+  if (!(mtimeMs > EDGE_PROCESS_STARTED_AT - 60000)) return
+  const key = `${targetColor}:${sha}:${Math.round(mtimeMs)}`
+  if (key === inactiveTargetWarmSeenKey) return
+  inactiveTargetWarmSeenKey = key
+  const startActive = active
+  const routes = inactiveTargetWarmRoutes()
+  const startedAt = Date.now()
+  const promise = (async () => {
+    let cursor = 0
+    let ok = 0
+    let fail = 0
+    const worker = async () => {
+      while (cursor < routes.length && activeWebColor === startActive) {
+        const route = routes[cursor++]
+        let result = { reachable: false, ok: false }
+        // 目标色实例可能刚被部署脚本拉起还在监听前：同一路由每 300ms 重试，直到连上或换槽（最多约 20 秒）。
+        for (let attempt = 0; attempt < 60 && activeWebColor === startActive; attempt++) {
+          result = await requestInactiveTargetRoute(port, route)
+          if (result.reachable) break
+          await new Promise((r) => setTimeout(r, 300))
+        }
+        if (activeWebColor !== startActive) break
+        if (result.ok) ok += 1
+        else fail += 1
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, worker))
+    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} stopped=${activeWebColor !== startActive} ${Date.now() - startedAt}ms`)
+  })().catch(() => {}).finally(() => {
+    if (inactiveTargetWarmPromise === promise) inactiveTargetWarmPromise = null
+  })
+  inactiveTargetWarmPromise = promise
+}
 function warmAll() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
   // R62：核心桶（首页/登录页）每一轮都独立刷新并优先占上游；冷启动时等核心桶落缓存后再启动公开页/静态长预热。
@@ -6473,4 +6582,5 @@ if (LOGIN_CACHE_TTL_MS > 0) {
 // 2026-12-21：每 500ms 主动探测一次活跃构建与合并包 manifest（含无请求的空闲时段），
 // 重建落盘/蓝绿切流后 0.5 秒内完成进程内热切换与重新预热，无需重启服务（实测热加载等待减少约 1.5 秒）。
 setInterval(() => { try { syncActiveWebBuild(true) } catch {} }, 500).unref?.()
+setInterval(() => { try { prewarmInactiveWebTarget() } catch {} }, INACTIVE_TARGET_WARM_INTERVAL_MS).unref?.()
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
