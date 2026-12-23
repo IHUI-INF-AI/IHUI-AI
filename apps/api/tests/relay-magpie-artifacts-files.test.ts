@@ -3,12 +3,18 @@ import Fastify from 'fastify'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, parse } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import { deleteArtifact, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
 import {
+  ARTIFACT_RUNTIME_JS,
   artifactPageToken,
   artifactShellToken,
 } from '../src/services/relay-magpie-artifacts-runtime.js'
+import {
+  ARTIFACT_SHELL_JS,
+  artifactShellHtml,
+} from '../src/services/relay-magpie-artifacts-shell.js'
 import { validateArtifactFilesDir } from '../src/services/relay-magpie-artifacts-files.js'
 
 let root = ''
@@ -102,6 +108,14 @@ describe('Magpie Artifacts files capability', () => {
         payload: JSON.stringify(body),
       })
 
+    const shellPage = await app.inject({
+      method: 'GET',
+      url: `/a/${id}/`,
+      headers: { 'sec-fetch-dest': 'document' },
+    })
+    expect(shellPage.statusCode).toBe(200)
+    expect(shellPage.body).toContain('"files":')
+
     const listRes = await post({ t: shell, op: 'list' })
     expect(listRes.statusCode).toBe(200)
     expect(listRes.json()).toEqual({
@@ -159,5 +173,165 @@ describe('Magpie Artifacts files capability', () => {
 
     await app.close()
     await deleteArtifact(id)
+  })
+
+  it('wires files into the viewer shell and page runtime', async () => {
+    const html = artifactShellHtml(
+      {
+        id: 'filesid',
+        version: 1,
+        pinned: false,
+        api: '/a/filesid',
+        base: '/a/',
+        home: '/a/filesid/',
+        token: 'shell-tok',
+        title: 'Files',
+        comments: false,
+        files: '/tmp/project',
+      },
+      'nonce-files',
+    )
+    expect(html).toContain('"files":"/tmp/project"')
+    expect(html).toContain('id="fg"')
+    expect(html).toContain('id="fdlg"')
+    expect(ARTIFACT_SHELL_JS).toContain('files-response')
+    expect(ARTIFACT_SHELL_JS).toContain('fconsentKey')
+
+    const posted: Record<string, unknown>[] = []
+    const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
+    const parent = {
+      postMessage(m: Record<string, unknown>) {
+        posted.push(m)
+      },
+    }
+    const win: Record<string, unknown> = {
+      __MAGPIE_ARTIFACT__: {
+        api: '/a/filesid',
+        token: 'page-tok',
+        caps: { files: {} },
+        version: 1,
+        pinned: false,
+        home: '/a/filesid/',
+        viewer: { id: 'owner', name: '', owner: true, guest: false },
+      },
+      parent,
+      addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
+        listeners[type] = fn
+      },
+      getSelection: () => '',
+    }
+    const ctx = {
+      window: win,
+      document: {
+        addEventListener() {},
+        documentElement: { nodeType: 1, tagName: 'HTML' },
+        querySelectorAll: () => [],
+      },
+      CSS: { escape: (s: string) => s },
+      location: { reload() {} },
+      setTimeout,
+      clearTimeout,
+      Promise,
+      Map,
+      Set,
+      JSON,
+      Object,
+      Error,
+      String,
+      Array,
+      Uint8Array,
+      ArrayBuffer,
+      TextDecoder,
+      TextEncoder,
+      Blob,
+    }
+    runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+    const claude = win.claude as {
+      use: (name: string) => Promise<{
+        list: (input?: Record<string, unknown>) => Promise<{
+          entries: { path: string; isDirectory: boolean; size: number }[]
+        }>
+        read: (
+          path: string,
+          opts?: Record<string, unknown>,
+        ) => Promise<{ bytes: Uint8Array; size: number; revision: string }>
+        download: (path: string) => Promise<{ status: string }>
+        asSampleTools: () => Promise<
+          { name: string; execute: (input: Record<string, unknown>) => Promise<string> }[]
+        >
+      }>
+    }
+    const files = await claude.use('files')
+    expect(files).toBeTruthy()
+    await expect(files.read('')).rejects.toMatchObject({ code: 'bad_request' })
+    const pendingList = files.list({ recursive: true })
+    expect(posted[0]).toMatchObject({
+      source: 'magpie-page',
+      t: 'files',
+      op: 'list',
+      recursive: true,
+    })
+    listeners.message!({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'files-response',
+        req: posted[0]!.req as number,
+        result: { entries: [{ path: 'a.txt', isDirectory: false, size: 2 }] },
+      },
+    })
+    await expect(pendingList).resolves.toEqual({
+      entries: [{ path: 'a.txt', isDirectory: false, size: 2 }],
+    })
+
+    const pendingRead = files.read('a.txt', { offset: 0, length: 12 })
+    expect(posted[1]).toMatchObject({
+      t: 'files',
+      op: 'read',
+      path: 'a.txt',
+      offset: 0,
+      length: 12,
+    })
+    const bytes = new TextEncoder().encode('hi')
+    listeners.message!({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'files-response',
+        req: posted[1]!.req as number,
+        result: { bytes: bytes.buffer, size: 2, revision: 'rev-1' },
+      },
+    })
+    const read = await pendingRead
+    expect(Array.from(read.bytes)).toEqual([104, 105])
+    expect(read).toMatchObject({ size: 2, revision: 'rev-1' })
+
+    const pendingDownload = files.download('a.txt')
+    expect(posted[2]).toMatchObject({ t: 'files', op: 'download', path: 'a.txt' })
+    listeners.message!({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'files-response',
+        req: posted[2]!.req as number,
+        result: { status: 'saved' },
+      },
+    })
+    await expect(pendingDownload).resolves.toEqual({ status: 'saved' })
+
+    const tools = await files.asSampleTools()
+    expect(tools.map((t) => t.name)).toEqual(['list_project_files', 'read_project_file'])
+    const pendingTool = tools[0]!.execute({ path: '', recursive: false })
+    expect(posted[3]).toMatchObject({ t: 'files', op: 'list', path: '' })
+    listeners.message!({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'files-response',
+        req: posted[3]!.req as number,
+        result: { entries: [{ path: 'a.txt', isDirectory: false, size: 2 }] },
+      },
+    })
+    await expect(pendingTool).resolves.toBe('a.txt (2 bytes)')
   })
 })

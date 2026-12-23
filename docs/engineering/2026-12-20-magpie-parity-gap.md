@@ -1639,3 +1639,15 @@
   - 合入远端并行清理 `dc004475ae` 对 `relay-magpie-artifacts-mcp.ts`、`relay-magpie-artifacts-shell.ts`、`relay-magpie-artifacts.ts` 的未使用导出清理，避免整文件覆盖回退。
 - **验证读数**：隔离 Vitest 新增文件 **2/2 通过**；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 23 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本批只完成服务端目录绑定与接口，页面 `window.claude.use("files")` 与外壳授权弹窗/转发尚未接线（下一批）；纯后端，无 Web/RN 管理页改动与截图；不写生产库、不外发网络。
+
+### 第 314 批（2026-12-23）：Artifacts `files` 页面运行时、外壳授权与转发接线
+
+- **缺口与目标**：第 313 批完成发布目录绑定与服务端 `_api/files`，但页面仍拿不到 `window.claude.use("files")`，外壳也不会询问授权或转发请求。本批把运行时 API、外壳同意弹窗与下载保存确认接通，并让页面外壳只在版本声明 `files` 且已绑定目录时携带配置。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `files` 能力（仅版本声明 `files` 时可用），提供 `list({path,recursive,cursor})`、`read(path,{offset,length})`、`download(path)` 与 `asSampleTools()`（`list_project_files`、`read_project_file` 两个示例工具，按 12 KB 分片、识别 NUL 非文本、按完整字符截断并提示下一段 offset）；参数不合法报 `bad_request`，没有外壳父窗口报 `unavailable`；通过 `parent.postMessage({source:"magpie-page",t:"files",req,op,...})` 发请求并等待 `files-response`，列表/读取超时 130 秒、下载 15 分钟，错误码原样透传；读取响应把 `ArrayBuffer` 转为 `Uint8Array`；`served.files` 与 `impls.files` 加入，`use("files")` 可解析。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：外壳配置增加可选 `files` 目录；HTML 新增 `#fg` 文件授权弹窗（Allow / Don't allow）与 `#fdlg` 文件保存确认弹窗；脚本实现每个制品独立的 localStorage 同意记录（`magpie.artifact.<id>.files`，允许、拒绝、提示三态），同时间只允许一个问答、刚关闭 3 秒内返回 `rate_limited` 并带 `retryAfterMs`，Escape/60 秒关闭不记选择，按钮 400ms 禁用；`files` 消息先检查是否配置目录（否则 `capability_disabled`），再走同意流程，`list` 返回条目与游标，`read` 把服务端 base64 字节还原为 `ArrayBuffer` 并返回 `{bytes,size,revision}`，`download` 先查询文件元信息，再经同一单文件占用锁的保存确认弹窗，确认后以 `application/octet-stream` 保存并回 `files-response`，拒绝/过期/错误透传 `code`、`retryAfterMs`。
+  - 修改 `apps/api/src/routes/magpie-artifacts-page.ts`：版本能力声明 `files` 且版本带字符串 `filesDir` 时，在查看器外壳配置中传入 `files` 目录；未声明或未绑定不传。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`artifact_guide` 增加 `files` 已实现说明（`{"files":{}}` 用发布目录、`{"files":{"project":"/abs"}}` 指定目录、查看器外壳询问一次授权并转发到 `_api/files`、列表 500 条/读取 25 MiB/下载 512 MiB 与脚本拒绝），能力总览加入 `files`，未实现清单收敛为 `sample, tts, dictation, mcp`。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-files.test.ts`：新增 1 条运行时与外壳接线测试，并在接口测试中补 `Sec-Fetch-Dest: document` 页面外壳配置包含 `files` 的断言；共 3 条，验证 `use("files")` 的 `list`/`read`/`download`/`asSampleTools` 与 postMessage 往返、空路径拒绝、外壳 HTML 的配置与弹窗元素、脚本同意键与 `files-response`。
+- **验证读数**：隔离 Vitest 共 **47/47 通过**（9 个测试文件，新增 1 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 23 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）。
+- **边界说明**：无 Web/RN 管理页改动、无页面截图；`files` 授权与保存确认发生在独立服务端外壳 HTML 内，需要浏览器真实用户交互；`sample/tts/dictation/mcp` 仍未实现，评论 `send/stop` 代理队列等仍在后续批次；不写生产库、不外发网络。

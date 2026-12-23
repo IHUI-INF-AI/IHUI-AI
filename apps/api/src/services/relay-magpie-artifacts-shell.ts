@@ -18,7 +18,8 @@ interface ArtifactShellConfig {
   home: string
   token: string
   title: string
-  comments: boolean
+  comments?: boolean
+  files?: string
 }
 
 export function artifactShellCsp(nonce: string): string {
@@ -48,7 +49,7 @@ function escapeHtml(s: string): string {
 
 export function artifactShellHtml(cfg: ArtifactShellConfig, nonce: string): string {
   const config = jsonForScript({ ...cfg, cspNonce: nonce })
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(cfg.title || cfg.id)}</title><style nonce="${nonce}">:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--line:rgba(0,0,0,.12);--text:#1a1a1a;--muted:#666;--accent:#2563eb}@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#202020;--line:rgba(255,255,255,.14);--text:#eee;--muted:#aaa;--accent:#7aa2ff}}*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}#shell{display:flex;flex-direction:column;height:100%}#bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);flex:none}#title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#bar button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}#bar button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}#main{display:flex;flex:1;min-height:0}iframe{flex:1;border:0;background:#fff;min-width:0}#panel{width:360px;max-width:45vw;border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-height:0}#panel[hidden]{display:none}#panelHead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap}#panelHead strong{flex:1}#panelHead select{font:inherit}#threads{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:12px}.thread{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}.thread.resolved{opacity:.72}.tlabel{font-weight:600}.tmeta{font-size:12px;color:var(--muted)}.tquote{border-left:2px solid var(--line);padding-left:8px;color:var(--muted);font-size:13px;white-space:pre-wrap}.comment{border-top:1px solid var(--line);padding-top:6px}.comment .who{font-size:12px;color:var(--muted)}.comment .body{white-space:pre-wrap;word-break:break-word}.trow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.trow button,.trow select{font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}textarea{width:100%;min-height:60px;resize:vertical;font:inherit;padding:6px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}#composer{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}#composer[hidden]{display:none}.row{display:flex;gap:6px;align-items:center}.row button{font:inherit;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--accent);color:#fff;cursor:pointer}.row button.plain{background:transparent;color:inherit}#status{font-size:12px;color:var(--muted);padding:4px 12px;border-top:1px solid var(--line);min-height:24px}#vmenu{position:absolute;top:44px;right:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:10;min-width:220px;max-height:60vh;overflow:auto}#vmenu[hidden]{display:none}#vmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:6px 8px;border-radius:6px;cursor:pointer;font:inherit}#vmenu button:hover{background:rgba(127,127,127,.15)}#dlg{position:fixed;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;z-index:50}#dlg[hidden]{display:none}.dlgCard{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:420px;width:90%;box-shadow:0 16px 40px rgba(0,0,0,.3)}.dlgCard p{margin:8px 0 14px;color:var(--muted);word-break:break-word}.dlgCard .row{justify-content:flex-end}.dlgCard button:disabled{opacity:.5;cursor:default}</style></head><body><div id="shell"><div id="bar"><span id="title"></span><button id="add" type="button" aria-pressed="false">Add comments</button><button id="toggle" type="button" aria-pressed="true">Comments</button><button id="vbtn" type="button" hidden></button></div><div id="vmenu" hidden></div><div id="main"><iframe id="frame" title="Artifact page"></iframe><aside id="panel" aria-label="Comments"><div id="panelHead"><strong>Comments</strong><select id="filter" aria-label="Comment filter"><option value="open">Open</option><option value="resolved">Resolved</option><option value="all">All</option></select></div><div id="threads"></div><div id="composer" hidden><div id="composerLabel" class="tmeta"></div><textarea id="composerText" placeholder="Write a comment…" aria-label="Comment text"></textarea><div class="row"><button id="postComment" type="button">Post</button><button id="cancelComposer" type="button" class="plain">Cancel</button></div></div></aside></div><div id="status" role="status"></div></div><div id="dlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><strong id="dlgTitle">Save file?</strong><p id="dlgMeta"></p><div class="row"><button id="dlgCancel" type="button" class="plain">Cancel</button><button id="dlgSave" type="button">Save</button></div></div></div><script nonce="${nonce}">window.__MAGPIE_SHELL__=${config};</script><script nonce="${nonce}">${ARTIFACT_SHELL_JS}</script></body></html>`
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(cfg.title || cfg.id)}</title><style nonce="${nonce}">:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--line:rgba(0,0,0,.12);--text:#1a1a1a;--muted:#666;--accent:#2563eb}@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#202020;--line:rgba(255,255,255,.14);--text:#eee;--muted:#aaa;--accent:#7aa2ff}}*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}#shell{display:flex;flex-direction:column;height:100%}#bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);flex:none}#title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#bar button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}#bar button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}#main{display:flex;flex:1;min-height:0}iframe{flex:1;border:0;background:#fff;min-width:0}#panel{width:360px;max-width:45vw;border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-height:0}#panel[hidden]{display:none}#panelHead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap}#panelHead strong{flex:1}#panelHead select{font:inherit}#threads{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:12px}.thread{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}.thread.resolved{opacity:.72}.tlabel{font-weight:600}.tmeta{font-size:12px;color:var(--muted)}.tquote{border-left:2px solid var(--line);padding-left:8px;color:var(--muted);font-size:13px;white-space:pre-wrap}.comment{border-top:1px solid var(--line);padding-top:6px}.comment .who{font-size:12px;color:var(--muted)}.comment .body{white-space:pre-wrap;word-break:break-word}.trow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.trow button,.trow select{font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}textarea{width:100%;min-height:60px;resize:vertical;font:inherit;padding:6px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}#composer{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}#composer[hidden]{display:none}.row{display:flex;gap:6px;align-items:center}.row button{font:inherit;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--accent);color:#fff;cursor:pointer}.row button.plain{background:transparent;color:inherit}#status{font-size:12px;color:var(--muted);padding:4px 12px;border-top:1px solid var(--line);min-height:24px}#vmenu{position:absolute;top:44px;right:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:10;min-width:220px;max-height:60vh;overflow:auto}#vmenu[hidden]{display:none}#vmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:6px 8px;border-radius:6px;cursor:pointer;font:inherit}#vmenu button:hover{background:rgba(127,127,127,.15)}#dlg,#fg,#fdlg{position:fixed;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;z-index:50}#dlg[hidden],#fg[hidden],#fdlg[hidden]{display:none}.dlgCard{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:420px;width:90%;box-shadow:0 16px 40px rgba(0,0,0,.3)}.dlgCard p{margin:8px 0 14px;color:var(--muted);word-break:break-word}.dlgCard .row{justify-content:flex-end}.dlgCard button:disabled{opacity:.5;cursor:default}</style></head><body><div id="shell"><div id="bar"><span id="title"></span><button id="add" type="button" aria-pressed="false">Add comments</button><button id="toggle" type="button" aria-pressed="true">Comments</button><button id="vbtn" type="button" hidden></button></div><div id="vmenu" hidden></div><div id="main"><iframe id="frame" title="Artifact page"></iframe><aside id="panel" aria-label="Comments"><div id="panelHead"><strong>Comments</strong><select id="filter" aria-label="Comment filter"><option value="open">Open</option><option value="resolved">Resolved</option><option value="all">All</option></select></div><div id="threads"></div><div id="composer" hidden><div id="composerLabel" class="tmeta"></div><textarea id="composerText" placeholder="Write a comment…" aria-label="Comment text"></textarea><div class="row"><button id="postComment" type="button">Post</button><button id="cancelComposer" type="button" class="plain">Cancel</button></div></div></aside></div><div id="status" role="status"></div></div><div id="dlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><strong id="dlgTitle">Save file?</strong><p id="dlgMeta"></p><div class="row"><button id="dlgCancel" type="button" class="plain">Cancel</button><button id="dlgSave" type="button">Save</button></div></div></div><div id="fg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="fgTitle"><strong id="fgTitle">Let this page read files?</strong><p id="fgPath"></p><div class="row"><button id="fgDeny" type="button" class="plain">Don't allow</button><button id="fgAllow" type="button">Allow</button></div></div></div><div id="fdlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="fdlgTitle"><strong id="fdlgTitle">Save file?</strong><p id="fdlgMeta"></p><div class="row"><button id="fdlgCancel" type="button" class="plain">Cancel</button><button id="fdlgSave" type="button">Save</button></div></div></div><script nonce="${nonce}">window.__MAGPIE_SHELL__=${config};</script><script nonce="${nonce}">${ARTIFACT_SHELL_JS}</script></body></html>`
 }
 
 export const ARTIFACT_SHELL_JS = String.raw`(function(){
@@ -96,6 +97,113 @@ function askSave(d){
 }
 dlgSave.addEventListener("click",function(){if(dlgPending&&!dlgSave.disabled)closeDlg("saved")});
 dlgCancel.addEventListener("click",function(){if(dlgPending&&!dlgCancel.disabled)closeDlg("declined")});
+var fg=document.getElementById("fg"),fgPath=document.getElementById("fgPath"),fgAllow=document.getElementById("fgAllow"),fgDeny=document.getElementById("fgDeny");
+var fdlg=document.getElementById("fdlg"),fdlgTitle=document.getElementById("fdlgTitle"),fdlgMeta=document.getElementById("fdlgMeta"),fdlgSave=document.getElementById("fdlgSave"),fdlgCancel=document.getElementById("fdlgCancel");
+var fconsentKey="magpie.artifact."+S.id+".files",fgWait=null,fgCooldown=0,fgTimer=null,fdlgPending=null,fdlgTimer=null;
+function fconsent(){try{var v=localStorage.getItem(fconsentKey);return v==="allow"?"allow":v==="deny"?"deny":"prompt"}catch(e){return "prompt"}}
+function fconsentSet(v){try{localStorage.setItem(fconsentKey,v)}catch(e){}}
+function finishFg(result){
+  if(!fgWait)return;var w=fgWait;fgWait=null;
+  if(fgTimer){clearTimeout(fgTimer);fgTimer=null}
+  document.removeEventListener("keydown",fgKey,true);fg.hidden=true;
+  if(result==="allow"){fconsentSet("allow");w.res(true)}
+  else if(result==="deny"){fconsentSet("deny");w.rej({code:"not_granted",message:"the viewer didn't allow reading files"})}
+  else{fgCooldown=Date.now()+3000;w.rej({code:"rate_limited",message:"the file question was closed; try again shortly",retryAfterMs:3000})}
+}
+function fgKey(e){if(e.key==="Escape"&&fgWait){e.preventDefault();e.stopPropagation();finishFg("closed")}}
+function ensureFilesConsent(){
+  var c=fconsent();
+  if(c==="allow")return Promise.resolve(true);
+  if(c==="deny")return Promise.reject({code:"not_granted",message:"the viewer didn't allow reading files"});
+  var now=Date.now();
+  if(now<fgCooldown)return Promise.reject({code:"rate_limited",message:"the file question was just closed; try again shortly",retryAfterMs:fgCooldown-now});
+  if(fgWait)return Promise.reject({code:"rate_limited",message:"another file question is open"});
+  return new Promise(function(res,rej){
+    fgWait={res:res,rej:rej};
+    fgPath.textContent=S.files||"";
+    fg.hidden=false;fgAllow.disabled=true;fgDeny.disabled=true;
+    setTimeout(function(){if(fgWait){fgAllow.disabled=false;fgDeny.disabled=false}},400);
+    document.addEventListener("keydown",fgKey,true);
+    fgTimer=setTimeout(function(){finishFg("closed")},60000);
+  });
+}
+function finishFdlg(ok){
+  if(!fdlgPending)return;var p=fdlgPending;fdlgPending=null;
+  if(fdlgTimer){clearTimeout(fdlgTimer);fdlgTimer=null}
+  document.removeEventListener("keydown",fdlgKey,true);fdlg.hidden=true;fdlgSave.disabled=false;fdlgCancel.disabled=false;
+  if(ok)p.res(true);else p.rej({code:"declined",message:"the viewer didn't save it"});
+}
+function fdlgKey(e){if(e.key==="Escape"&&fdlgPending&&!fdlgSave.disabled){e.preventDefault();e.stopPropagation();finishFdlg(false)}}
+function confirmFileSave(name,size){
+  if(dlgPending||fdlgPending)return Promise.reject({code:"rate_limited",message:"another file is waiting for the viewer"});
+  return new Promise(function(res,rej){
+    fdlgPending={res:res,rej:rej};
+    fdlgTitle.textContent="Save “"+name+"”?";
+    fdlgMeta.textContent=fmtBytes(size)+" · "+name;
+    fdlg.hidden=false;fdlgSave.disabled=true;fdlgCancel.disabled=true;
+    setTimeout(function(){if(fdlgPending){fdlgSave.disabled=false;fdlgCancel.disabled=false}},400);
+    document.addEventListener("keydown",fdlgKey,true);
+    fdlgTimer=setTimeout(function(){finishFdlg(false)},60000);
+  });
+}
+fdlgSave.addEventListener("click",function(){if(fdlgPending&&!fdlgSave.disabled)finishFdlg(true)});
+fdlgCancel.addEventListener("click",function(){if(fdlgPending&&!fdlgCancel.disabled)finishFdlg(false)});
+function filesPost(body){
+  return fetch(S.api+"/_api/files",{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify(Object.assign({t:S.token},body))});
+}
+function filesJson(body){
+  return filesPost(body).then(function(r){return r.text().then(function(t){
+    var j={};try{j=JSON.parse(t||"{}")}catch(e){}
+    if(!r.ok){var e=j&&j.error?j.error:{code:"unavailable",message:"files call failed"};throw {code:e.code||"unavailable",message:e.message||"files call failed"}}
+    return j;
+  })});
+}
+function replyFilesMsg(d,result,error){
+  if(!frame.contentWindow)return;
+  var m={magpie:"artifact-shell",t:"files-response",req:d.req};
+  if(error){m.error={code:error.code||"unavailable",message:error.message||"files failed"};if(typeof error.retryAfterMs==="number")m.error.retryAfterMs=error.retryAfterMs}
+  else m.result=result||{};
+  frame.contentWindow.postMessage(m,"*");
+}
+function handleFilesMsg(d){
+  if(!S.files){replyFilesMsg(d,null,{code:"capability_disabled",message:"this version has no files folder"});return}
+  ensureFilesConsent().then(function(){
+    var op=String(d.op||"");
+    if(op==="list"){
+      var lb={op:"list",path:d.path};if(d.recursive)lb.recursive=true;if(d.cursor!==undefined)lb.cursor=d.cursor;
+      return filesJson(lb).then(function(j){var out={entries:Array.isArray(j.entries)?j.entries:[]};if(j.cursor)out.cursor=j.cursor;return out});
+    }
+    if(op==="read"){
+      var rb={op:"read",path:d.path};if(d.offset!==undefined)rb.offset=d.offset;if(d.length!==undefined)rb.length=d.length;
+      return filesJson(rb).then(function(j){
+        var bin=atob(String(j.bytes||"")),u=new Uint8Array(bin.length);
+        for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+        return {bytes:u.buffer,size:Number(j.size)||0,revision:String(j.revision||"")};
+      });
+    }
+    if(op==="download"){
+      return filesJson({op:"download",path:d.path}).then(function(info){
+        return confirmFileSave(String(info.name||"file"),Number(info.size)||0).then(function(){
+          return filesPost({op:"save",path:d.path,revision:info.revision}).then(function(r){
+            if(!r.ok)return r.text().then(function(t){
+              var j={};try{j=JSON.parse(t||"{}")}catch(e){}
+              var e=j&&j.error?j.error:{code:"changed",message:"the file changed"};
+              throw {code:e.code||"changed",message:e.message||"the file changed"};
+            });
+            return r.arrayBuffer();
+          }).then(function(buf){
+            var blob=new Blob([buf],{type:"application/octet-stream"});
+            var url=URL.createObjectURL(blob),a=document.createElement("a");
+            a.href=url;a.download=String(info.name||"file");document.body.appendChild(a);a.click();a.remove();
+            setTimeout(function(){URL.revokeObjectURL(url)},10000);
+            return {status:"saved"};
+          });
+        });
+      });
+    }
+    throw {code:"bad_request",message:"unknown files op"};
+  }).then(function(result){replyFilesMsg(d,result)}).catch(function(e){replyFilesMsg(d,null,e)});
+}
 function setStatus(t){statusEl.textContent=t||""}
 function api(op,payload){
   var body={t:S.token,op:op};if(payload)for(var k in payload)if(Object.prototype.hasOwnProperty.call(payload,k))body[k]=payload[k];
@@ -205,6 +313,7 @@ var PAGE_OPS={create:true,reply:true,resolve:true,delete:true};
 window.addEventListener("message",function(e){
   if(!frame.contentWindow||e.source!==frame.contentWindow)return;
   var d=e.data;if(!d||typeof d!=="object"||d.source!=="magpie-page")return;
+  if(d.t==="files"){handleFilesMsg(d);return}
   if(d.t==="save"){askSave(d);return}
   if(d.t==="pick"){
     openComposer({anchor:d.anchor,label:d.label,detail:d.detail,quote:d.quote});setMode(false);return;

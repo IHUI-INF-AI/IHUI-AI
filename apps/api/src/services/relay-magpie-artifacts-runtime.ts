@@ -577,6 +577,7 @@ function onWindowMessage(e){
     else dw.no(downloadErr(d.error||"declined",d.error==="rate_limited"?"another file is waiting for the viewer":"the viewer didn't save it"));
     return;
   }
+  if(d.t==="files-response"){var fw=filesWait[d.req];if(!fw)return;delete filesWait[d.req];fw(d);return}
   if(d.t==="comment-mode"){commentMode=!!d.on;return}
 }
 if(typeof window.addEventListener==="function")window.addEventListener("message",onWindowMessage);
@@ -646,8 +647,102 @@ var downloads=freeze({
     });
   }
 });
-var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments,downloads:downloads};
+var filesWait={},filesSeq=0,FILE_READ_MAX=25<<20,FILE_TEXT=12<<10;
+var FILE_CODES={not_found:1,not_granted:1,changed:1,rate_limited:1,too_large:1,declined:1,bad_request:1,unavailable:1,capability_disabled:1,capability_removed:1,transform_error:1};
+function filesErr(code,msg,more){
+  var e=new Error(msg||code);e.name="FilesError";e.code=FILE_CODES[code]?code:"unavailable";
+  if(more&&typeof more.retryAfterMs==="number"&&more.retryAfterMs>0)e.retryAfterMs=Math.min(more.retryAfterMs,60000);
+  return e;
+}
+function viaFiles(m){
+  var parent=window.parent&&window.parent!==window?window.parent:null;
+  if(!parent)return Promise.reject(filesErr("capability_disabled","the page reads files in magpie's viewer: open it in its own tab"));
+  var req=++filesSeq;
+  return new Promise(function(res,rej){
+    var timer=setTimeout(function(){delete filesWait[req];rej(filesErr("unavailable","magpie's viewer didn't answer"))},m.op==="download"?15*60000:130000);
+    filesWait[req]=function(d){
+      delete filesWait[req];clearTimeout(timer);
+      if(d.error)rej(filesErr(String(d.error.code||"unavailable"),String(d.error.message||""),d.error));
+      else res(d.result||{});
+    };
+    var msg={source:"magpie-page",t:"files",req:req,op:m.op};
+    Object.keys(m).forEach(function(k){if(k!=="op")msg[k]=m[k]});
+    try{parent.postMessage(msg,"*")}catch(e){delete filesWait[req];clearTimeout(timer);rej(filesErr("unavailable","can't reach the viewer shell"))}
+  });
+}
+function filesPathArg(p,what){
+  if(typeof p!=="string"||p.length>4096)throw filesErr("bad_request",what+" is a path string, as an entry gives it");
+  return p;
+}
+function filesNum(v,what,most){
+  if(v===undefined)return undefined;
+  if(typeof v!=="number"||!isFinite(v)||v<0||Math.floor(v)!==v||v>most)throw filesErr("bad_request",what+" is a whole number from 0 to "+most);
+  return v;
+}
+function filesList(o){
+  try{
+    if(o!==undefined&&(o===null||typeof o!=="object"))throw filesErr("bad_request","list takes {path, recursive, cursor}");
+    o=o||{};
+    var m={op:"list",path:o.path===undefined?"":filesPathArg(o.path,"path"),recursive:!!o.recursive};
+    if(o.cursor!==undefined)m.cursor=filesPathArg(o.cursor,"cursor");
+  }catch(e){return Promise.reject(e)}
+  return viaFiles(m).then(function(j){
+    var out={entries:(Array.isArray(j.entries)?j.entries:[]).map(function(e){return freeze({path:String(e.path),isDirectory:!!e.isDirectory,size:Number(e.size)||0})})};
+    if(typeof j.cursor==="string"&&j.cursor)out.cursor=j.cursor;
+    freeze(out.entries);return freeze(out);
+  });
+}
+function filesRead(path,o){
+  var m;
+  try{
+    if(o!==undefined&&(o===null||typeof o!=="object"))throw filesErr("bad_request","read's options are {offset, length}");
+    o=o||{};
+    m={op:"read",path:filesPathArg(path,"path"),offset:filesNum(o.offset,"offset",Number.MAX_SAFE_INTEGER),length:filesNum(o.length,"length",FILE_READ_MAX)};
+    if(m.path==="")throw filesErr("bad_request","read takes a file's path");
+  }catch(e){return Promise.reject(e)}
+  return viaFiles(m).then(function(j){
+    var b=j.bytes instanceof ArrayBuffer?new Uint8Array(j.bytes):new Uint8Array(0);
+    return freeze({bytes:b,size:Number(j.size)||0,revision:String(j.revision||"")});
+  });
+}
+function filesDownload(path){
+  try{
+    path=filesPathArg(path,"path");
+    if(path==="")throw filesErr("bad_request","download takes a file's path");
+  }catch(e){return Promise.reject(e)}
+  return viaFiles({op:"download",path:path}).then(function(){return freeze({status:"saved"})});
+}
+function filesTools(){
+  var listTool={name:"list_project_files",description:"Lists the files and folders of the project. path is a folder (omit it for the top level); recursive lists everything below it; cursor continues a list that said there is more.",inputSchema:{type:"object",properties:{path:{type:"string"},recursive:{type:"boolean"},cursor:{type:"string"}}},execute:function(input){
+    input=input||{};
+    return filesList({path:typeof input.path==="string"?input.path:undefined,recursive:!!input.recursive,cursor:typeof input.cursor==="string"&&input.cursor?input.cursor:undefined}).then(function(r){
+      var lines=r.entries.map(function(e){return e.isDirectory?e.path+"/":e.path+" ("+e.size+" bytes)"});
+      if(r.cursor)lines.push("(more: call again with cursor "+JSON.stringify(r.cursor)+")");
+      return lines.join("\n")||"(empty)";
+    });
+  }};
+  var readTool={name:"read_project_file",description:"Reads a text file of the project, about 12 KB at a time. offset is the byte to start at; the answer says where the next part starts.",inputSchema:{type:"object",properties:{path:{type:"string"},offset:{type:"integer",minimum:0}},required:["path"]},execute:function(input){
+    input=input||{};
+    var off=typeof input.offset==="number"&&input.offset>=0?Math.floor(input.offset):0;
+    return filesRead(String(input.path||""),{offset:off,length:FILE_TEXT}).then(function(r){
+      var b=r.bytes;
+      for(var i=0;i<Math.min(b.length,8000);i++)if(b[i]===0)return "("+input.path+" isn't a text file: "+r.size+" bytes)";
+      var end=b.length;
+      if(off+end<r.size){
+        var k=0;var j=end-1;
+        while(j>=0&&k<3&&(b[j]&0xc0)===0x80){j--;k++}
+        if(j>=0&&b[j]>=0xc0&&end-j<(b[j]>=0xf0?4:b[j]>=0xe0?3:2))end=j;
+      }
+      var text=new TextDecoder().decode(b.subarray(0,end));
+      var next=off+end;
+      return next<r.size?text+"\n("+(r.size-next)+" more bytes: call again with offset "+next+")":text;
+    });
+  }};
+  return Promise.resolve(freeze([freeze(listTool),freeze(readTool)]));
+}
+var files=freeze({list:filesList,read:filesRead,download:filesDownload,asSampleTools:filesTools});
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files)};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments,downloads:downloads,files:files};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}
