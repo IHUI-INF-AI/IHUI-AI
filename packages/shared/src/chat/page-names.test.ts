@@ -95,6 +95,14 @@ describe('pageNameFromPath', () => {
     expect(PAGE_NAMES['/rules']).toBe('规则管理')
   })
 
+  it('页面名与页面实际标题对齐(第三批)', () => {
+    expect(PAGE_NAMES['/news/blog']).toBe('技术博客')
+    expect(PAGE_NAMES['/comments']).toBe('我的评论')
+    expect(PAGE_NAMES['/edu-ai/certification']).toBe('教师 AI 认证')
+    expect(PAGE_NAMES['/community/asks']).toBe('社区问答')
+    expect(PAGE_NAMES['/enterprise']).toBe('企业服务')
+  })
+
   it('字典无重复值污染(纯提示语不得当页名)', () => {
     const forbidden =
       /[?？]$|^(加载失败|操作失败|确认删除|请选择|暂无|提交|保存|确定|取消|失败|成功)$/
