@@ -25,6 +25,7 @@ import {
   ensureShareVisitor,
   handleShareCommentsPost,
   handleShareRuntimePost,
+  serveShareCommentEvents,
   serveShareEvents,
   serveShareServerEvents,
   sharedPageRuntimeConfig,
@@ -634,6 +635,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     { bodyLimit: 4 << 10 },
     handleVisitorEmailVerify,
   )
+  server.get('/api/shares/:shareId/rt/comments/events', serveShareCommentEvents)
   server.post('/api/shares/:shareId/rt/comments', { bodyLimit: 2 << 20 }, handleShareCommentsPost)
   server.post('/api/shares/:shareId/rt/_api/:call', { bodyLimit: 2 << 20 }, handleShareRuntimePost)
   server.get('/api/shares/:shareId/rt/_api/events', serveShareEvents)

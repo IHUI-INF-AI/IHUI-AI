@@ -14,6 +14,8 @@ interface ArtifactEvent {
   shareStopped?: boolean
   shareAccessChanged?: boolean
   comments?: boolean
+  /** 链接评论增量事件：分享页评论事件流原样转发为 `{t:"comments", ...}`。 */
+  shareComments?: Record<string, unknown>
 }
 
 type Listener = (event: ArtifactEvent) => void
@@ -72,4 +74,9 @@ export function emitArtifactShareStopped(id: string): void {
 /** 分享访问权限变化（ACL/访问模式/邀请链接撤销）：已打开的访客 SSE、房间据此重新校验并收尾。 */
 export function emitArtifactShareAccessChanged(id: string): void {
   emitArtifactEvent(id, { shareAccessChanged: true })
+}
+
+/** 链接评论写入/修改/删除：分享页评论 SSE 订阅 `share:<shareId>` 后据此增量推送。 */
+export function emitShareComments(shareId: string, payload: Record<string, unknown>): void {
+  emitArtifactEvent(`share:${shareId}`, { shareComments: payload })
 }

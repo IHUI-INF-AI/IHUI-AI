@@ -2929,3 +2929,16 @@
 - **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share.test.ts`、`relay-magpie-artifacts-share-live.test.ts`、`relay-magpie-artifacts-share-owner.test.ts` 合计 **4 文件 20/20 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 46 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有分享记录与访问控制（`shareVisitorIsOwner`、`shareWriterRole`、`shareAclRole`）、`artifactPageToken` 令牌签名、`acquireFileLock` 文件锁、`ArtifactRuntimeError` 与 `apiError` 错误映射、现有分享运行时路由；只新增评论数据文件与评论处理模块，未另起第二套分享或鉴权。
 - **边界说明**：评论实时广播（写入后向持评论令牌的在线页面推送 `{t:"comments",...}`）尚未接入现有房间 WebSocket；上游「链接下线前按 `?comments=<seq>` 防漏拷贝」的 `sealed` 宽限与 `seq` 冲突处理未实现；当前离线页面壳没有独立评论区 UI（`commentToken` 与 `comments` 已通过运行时配置暴露）；评论令牌写入路径当前没有上游「页面 agent 令牌在评论关闭时仍可读写」的通道，关闭后统一 403；`purge` 的访客 ID 为本仓评论输出的 `v-<visitorId>`。
+
+### 第 430 批（2026-12-24）：链接评论实时事件流（SSE）与开关关闭通知
+
+- **缺口与目标**：第 429 批评论写入只落盘，不向已打开的页面推送增量；上游在评论创建、回复、解决、删除、按访客清除及开关变化时广播 `{t:"comments", ...}`。本批复用现有制品事件总线与分享 SSE 形态补齐评论事件流。
+- **实现**：
+  - `relay-magpie-artifacts-events.ts`：事件结构新增 `shareComments` 字段，新增 `emitShareComments(shareId, payload)`，在 `share:<shareId>` 通道投递评论增量。
+  - `relay-magpie-artifacts-share-comments.ts`：创建/回复发送 `{thread}` 或 `{id, reply}`，解决发送 `{id, resolved}`，删除发送 `{gone: id}`，按访客清除发送 `{purged: author}`；只在写盘成功且确实发生变更后广播。
+  - `relay-magpie-artifacts-share-live.ts`：新增 `serveShareCommentEvents`，评论 SSE 只认评论专用令牌并校验访问与开关；订阅 `share:<shareId>` 转发评论增量，订阅制品通道处理删除、停止分享、访问变化；开关被关闭时发送 `{t:"comments", on:false}` 并结束；现有 db 分享 SSE 忽略 `shareComments` 事件，避免评论写入触发无关数据重读。
+  - `routes/magpie-artifacts-share.ts`：注册 `GET /api/shares/:shareId/rt/comments/events`。
+  - `tests/relay-magpie-artifacts-share-comments.test.ts`：新增第 2 例，真实 HTTP 打开 SSE，验证连接、创建评论推送、解决线程推送，以及关闭评论后收到 `on:false` 并收尾。
+- **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share.test.ts`、`relay-magpie-artifacts-share-live.test.ts`、`relay-magpie-artifacts-share-owner.test.ts` 合计 **4 文件 21/21 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 46 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用第 304 批既有 `subscribeArtifactEvents` 进程内事件总线、`serveShareEvents` 的 SSE 头/心跳/收尾形态、`shareAccessChanged`/`shareStopped` 生命周期事件与评论令牌校验，没有新建第二套推送通道或轮询任务。
+- **边界说明**：事件为单进程内广播；多进程部署时其它实例上的页面需刷新或重新打开才能看到最新评论（跨进程轮询尚未接入）；传输采用 SSE 而非 WebSocket，事件字段与上游 `{t:"comments", ...}` 一致；离线页面壳仍无评论区 UI。
