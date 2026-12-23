@@ -12,6 +12,7 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { usePageSpec } from '@/gen-ui/spec/use-page-spec'
 import { GenericCrudPage } from '@/gen-ui/renderer/GenericCrudPage'
 import { ChevronLeft } from 'lucide-react'
@@ -36,10 +37,10 @@ export default function GenUiPreviewPage() {
   return (
     <PageShell adminSurface padded={false} back={false} className="w-full space-y-sm">
       <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
-        <a className="underline" href="/admin/gen-ui">
+        <Link className="underline" href="/admin/gen-ui">
           <ChevronLeft aria-hidden="true" className="inline size-3.5 align-[-2px]" />
           <span>返回管理台</span>
-        </a>
+        </Link>
         <span>
           spec：<code className="font-mono">{specId || '（未指定）'}</code>
         </span>

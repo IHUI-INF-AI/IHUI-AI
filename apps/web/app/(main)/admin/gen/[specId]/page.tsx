@@ -12,6 +12,7 @@
 
 'use client'
 
+import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import { usePageSpec } from '@/gen-ui/spec/use-page-spec'
@@ -48,9 +49,9 @@ export default function GeneratedSpecPage() {
     <AdminPageContainer padded={false}>
       <div className="w-full space-y-sm">
         <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
-          <a className="underline" href="/admin/gen-ui">
+          <Link className="underline" href="/admin/gen-ui">
             生成式 UI 管理台
-          </a>
+          </Link>
           {state.spec !== null && <span>来源：{SOURCE_LABEL[state.source] ?? state.source}</span>}
           {state.errors.length > 0 && (
             <span className="text-destructive">读取/校验错误 {state.errors.length} 条</span>
@@ -113,9 +114,9 @@ export default function GeneratedSpecPage() {
                     {driftBlocking
                       ? '列表仍可查看；修复前不会显示新建/编辑/删除入口，避免写入必然失败的字段。'
                       : '页面仍可正常使用；建议同步页面配置后再发布。'}{' '}
-                    <a className="underline" href="/admin/gen-ui/drift">
+                    <Link className="underline" href="/admin/gen-ui/drift">
                       查看表结构巡检 →
-                    </a>
+                    </Link>
                   </p>
                 </div>
               </div>

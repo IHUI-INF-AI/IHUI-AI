@@ -16,6 +16,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import Link from 'next/link'
 import {
   AlertCircle,
   CheckCircle2,
@@ -514,10 +515,10 @@ export default function GenUiAiPage() {
           也可复制提示词去任意模型里粘贴，再回来解析校验。
         </p>
         <p className="font-[weight:inherit] text-label text-muted-foreground">
-          <a className="underline" href="/admin/gen-ui">
+          <Link className="underline" href="/admin/gen-ui">
             <ChevronLeft aria-hidden="true" className="inline size-3.5 align-[-2px]" />
             <span>返回生成式 UI 管理台</span>
-          </a>
+          </Link>
         </p>
       </header>
 
