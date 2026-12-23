@@ -320,6 +320,14 @@ def test_qr_element_selectors_cover_wechat_qrconnect_iframe():
     ), "iframe 候选必须先于裸 canvas 兜底"
 
 
+def test_native_wechat_platforms_use_wechat_scan_hint():
+    """公众号/视频号网页端只能用微信扫码,提示语必须写微信,不能写不存在的平台 App。"""
+    for pid in ("wechat", "shipinhao"):
+        cfg = PLATFORM_SCAN_CONFIG[pid]
+        assert cfg.get("wechat_scan") is True, f"{pid} 缺少微信扫码提示标记"
+        assert cfg.get("prefer_wechat") is not True, f"{pid} 不需要额外的入口切换"
+
+
 def test_qr_element_selectors_cover_qq_ptlogin_img():
     """企鹅号 om.qq.com 实测:ptlogin2 快捷登录码是 <img id="qrlogin_img" class="qrImg"
     src=".../ptqrshow?...">,id/class 不含 "qrcode"、src 非 data:image,必须点名;
