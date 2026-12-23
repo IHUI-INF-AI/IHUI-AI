@@ -105,6 +105,14 @@ describe('pptx-revision', () => {
     expect(seed.slides).toHaveLength(2)
     expect(seed.slides[0]?.blocks.map((block) => block.name)).toEqual(['标题 1', '正文 1'])
     expect(seed.slides[0]?.blocks[0]?.text).toBe('旧标题')
+    expect(seed.slides[0]?.blocks[0]?.style).toEqual({
+      fontSizePt: 36,
+      bold: true,
+      italic: false,
+      underline: false,
+      color: '#111827',
+      align: 'left',
+    })
     expect(seed.slides[0]?.title).toBe('旧标题')
     expect(seed.slides[1]?.blocks[0]?.text).toBe('第二页内容')
   })
@@ -140,6 +148,80 @@ describe('pptx-revision', () => {
     const outline = await parsePptx(result.bytes!.buffer as ArrayBuffer)
     expect(outline[0]?.text).toContain('新标题')
     expect(outline[0]?.text).toContain('第二段')
+  })
+
+  it('写回字号、加粗、斜体、下划线与颜色，未改的文本框保持原样', async () => {
+    const original = await makePptx()
+    const result = await patchPptxEdits(original, {
+      textEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          text: '新标题',
+          style: {
+            fontSizePt: 28,
+            bold: false,
+            italic: true,
+            underline: true,
+            color: '#c00000',
+            align: 'center',
+          },
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(1)
+
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const title = deck.slides[0]?.shapes[0]
+    expect(title?.kind).toBe('text')
+    if (title?.kind !== 'text') return
+    const paragraph = title.paragraphs[0]
+    expect(paragraph?.align).toBe('center')
+    expect(paragraph?.runs[0]).toMatchObject({
+      text: '新标题',
+      sizePt: 28,
+      bold: false,
+      italic: true,
+      underline: true,
+      color: '#C00000',
+    })
+    const body = deck.slides[0]?.shapes[1]
+    expect(body?.kind === 'text' && body.paragraphs[0]?.runs[0]?.text).toBe('旧正文')
+
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('sz="2800"')
+    expect(slideXml).toContain('b="0"')
+    expect(slideXml).toContain('i="1"')
+    expect(slideXml).toContain('u="sng"')
+    expect(slideXml).toContain('val="C00000"')
+    expect(slideXml).toContain('algn="ctr"')
+  })
+
+  it('只改段落对齐时保留原字号与加粗，不影响其他文本框', async () => {
+    const original = await makePptx()
+    const result = await patchPptxEdits(original, {
+      textEdits: [{ slideIndex: 1, sourceIndex: 0, text: '旧标题', style: { align: 'right' } }],
+    })
+    expect(result.reason).toBeUndefined()
+
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const title = deck.slides[0]?.shapes[0]
+    expect(title?.kind).toBe('text')
+    if (title?.kind !== 'text') return
+    expect(title.paragraphs[0]?.align).toBe('right')
+    expect(title.paragraphs[0]?.runs[0]).toMatchObject({
+      text: '旧标题',
+      sizePt: 36,
+      bold: true,
+    })
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('sz="3600"')
+    expect(slideXml).toContain('b="1"')
+    expect(slideXml).toContain('algn="r"')
+    expect(slideXml).not.toContain('xml:space')
   })
 
   it('空编辑不计变更，结构错误返回可读原因', async () => {
