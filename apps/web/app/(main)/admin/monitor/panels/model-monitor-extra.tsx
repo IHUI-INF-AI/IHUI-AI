@@ -1148,10 +1148,9 @@ export function ConnectivityAnalysisPanel({
         <div className="bg-shell-panel px-3 py-2">
           <div className="mb-1 text-size-badge font-medium text-foreground">Token 与生成</div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <InlineStat
-              label="窗口 Token"
-              value={`${fmtTokenCount(s.tokens)}（入 ${fmtTokenCount(s.promptTokens)} / 出 ${fmtTokenCount(s.completionTokens)}）`}
-            />
+            <InlineStat label="窗口 Token" value={fmtTokenCount(s.tokens)} />
+            <InlineStat label="输入" value={fmtTokenCount(s.promptTokens)} tone="muted" />
+            <InlineStat label="输出" value={fmtTokenCount(s.completionTokens)} tone="muted" />
             <InlineStat
               label="平均生成速度"
               value={

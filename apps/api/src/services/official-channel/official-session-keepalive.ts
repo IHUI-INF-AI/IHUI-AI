@@ -207,77 +207,92 @@ async function refreshMedicalServerSide(
     .filter((cookie) => MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain))
     .map((cookie) => `${cookie.name}=${cookie.value}`)
     .join('; ')
-  let requestBody: string
-  try {
-    requestBody = buildMedicalRefreshBody(refreshToken).body
-  } catch (error) {
-    return {
-      ok: false,
-      code: 'crypto-error',
-      message: `医保刷新报文构造失败: ${(error as Error).message}`.slice(0, 300),
-    }
-  }
-  try {
-    const response = await fetch(`${MEDICAL_REFRESH_ORIGIN}${MEDICAL_REFRESH_PATH}`, {
-      method: 'POST',
-      signal: AbortSignal.timeout(15000),
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        ...(accessToken ? { accessToken } : {}),
-        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
-        encryptFlag: 'true',
-        Origin: MEDICAL_REFRESH_ORIGIN,
-        Referer: `${MEDICAL_REFRESH_ORIGIN}/hallEnter/`,
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0',
-      },
-      body: requestBody,
-    })
-    const raw = await response.text()
-    let parsed: unknown = null
+  const attempt = async (wrapInData: boolean): Promise<MedicalServerRefreshResult> => {
+    let requestBody: string
     try {
-      parsed = JSON.parse(raw)
-    } catch {
-      return { ok: false, code: 'bad-response', message: '医保刷新接口返回非 JSON 响应' }
-    }
-    let body: unknown
-    try {
-      body = unwrapMedicalRefreshResponse(parsed)
-    } catch {
-      return { ok: false, code: 'decrypt-error', message: '医保刷新响应解密失败' }
-    }
-    const record = asRecord(body)
-    if (!record) {
-      return { ok: false, code: 'bad-response', message: '医保刷新接口返回异常' }
-    }
-    if (!isMedicalRefreshSuccess(record)) {
-      const nested = asRecord(record.data)
+      requestBody = buildMedicalRefreshBody(refreshToken, Date.now(), { wrapInData }).body
+    } catch (error) {
       return {
         ok: false,
-        code: textOf(record.code).trim() || textOf(nested?.code).trim() || undefined,
-        message:
-          textOf(record.message || record.msg || nested?.message || nested?.msg).slice(0, 300) ||
-          '医保登录票据刷新失败',
+        code: 'crypto-error',
+        message: `医保刷新报文构造失败: ${(error as Error).message}`.slice(0, 300),
       }
     }
-    const tokens = extractMedicalRefreshTokens(record)
-    if (!tokens.accessToken && !tokens.refreshToken) {
-      return { ok: false, code: 'no-token', message: '医保刷新响应未返回新票据' }
-    }
-    return {
-      ok: true,
-      code: textOf(record.code).trim() || undefined,
-      message: textOf(record.message || record.msg).slice(0, 300) || '医保登录票据已刷新',
-      tokens,
-    }
-  } catch (error) {
-    return {
-      ok: false,
-      code: 'network-error',
-      message: `医保刷新请求异常: ${(error as Error).message}`.slice(0, 300),
+    try {
+      const response = await fetch(`${MEDICAL_REFRESH_ORIGIN}${MEDICAL_REFRESH_PATH}`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(15000),
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...(accessToken ? { accessToken } : {}),
+          ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+          encryptFlag: 'true',
+          Origin: MEDICAL_REFRESH_ORIGIN,
+          Referer: `${MEDICAL_REFRESH_ORIGIN}/hallEnter/`,
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0',
+        },
+        body: requestBody,
+      })
+      const raw = await response.text()
+      let parsed: unknown = null
+      try {
+        parsed = JSON.parse(raw)
+      } catch {
+        return { ok: false, code: 'bad-response', message: '医保刷新接口返回非 JSON 响应' }
+      }
+      let body: unknown
+      try {
+        body = unwrapMedicalRefreshResponse(parsed)
+      } catch {
+        return { ok: false, code: 'decrypt-error', message: '医保刷新响应解密失败' }
+      }
+      const record = asRecord(body)
+      if (!record) {
+        return { ok: false, code: 'bad-response', message: '医保刷新接口返回异常' }
+      }
+      if (!isMedicalRefreshSuccess(record)) {
+        const nested = asRecord(record.data)
+        return {
+          ok: false,
+          code: textOf(record.code).trim() || textOf(nested?.code).trim() || undefined,
+          message:
+            textOf(record.message || record.msg || nested?.message || nested?.msg).slice(0, 300) ||
+            '医保登录票据刷新失败',
+        }
+      }
+      const tokens = extractMedicalRefreshTokens(record)
+      if (!tokens.accessToken && !tokens.refreshToken) {
+        return { ok: false, code: 'no-token', message: '医保刷新响应未返回新票据' }
+      }
+      return {
+        ok: true,
+        code: textOf(record.code).trim() || undefined,
+        message: textOf(record.message || record.msg).slice(0, 300) || '医保登录票据已刷新',
+        tokens,
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        code: 'network-error',
+        message: `医保刷新请求异常: ${(error as Error).message}`.slice(0, 300),
+      }
     }
   }
+  const first = await attempt(false)
+  if (first.ok || !shouldRetryMedicalRefreshWithWrappedEnvelope(first)) return first
+  return attempt(true)
+}
+
+/** 裸信封被官方改版/拒收时，只在明确的协议/网关异常下再试一次外层 data 包裹，避免重复消耗票据 */
+export function shouldRetryMedicalRefreshWithWrappedEnvelope(
+  result: MedicalServerRefreshResult,
+): boolean {
+  if (result.ok) return false
+  if (result.code === 'decrypt-error' || result.code === 'bad-response') return true
+  if (result.code === '-1') return true
+  return /调用目标服务异常|目标服务异常|网关异常/.test(result.message ?? '')
 }
 
 async function persistMedicalRefreshedPayload(
