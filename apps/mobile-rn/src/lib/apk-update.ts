@@ -50,7 +50,6 @@ import {
 import { downloadApkParts } from './multipart-download'
 import { downloadApkFromNpmMirror, fetchNpmLatestApkVersion, versionCodeFromVersion, NPM_MIRROR_CONCURRENCY } from './npm-mirror-download'
 
-import { log } from '@ihui/ui-native'
 import { openExternal } from '@ihui/ui-native/open-external'
 export type ApkUpdateState =
   | 'idle'
@@ -961,9 +960,10 @@ async function downloadApkHybridLeg(primaryUrl: string, version: string): Promis
 }
 
 /**
- * npm 镜像 CDN 加速腿(2026-12-23 立):把 APK 按 768KB 切片从 npmmirror 32 路 Range 拉回,
- * 前 4 片与自建快源并行对冲,快源慢/失败自动回镜像。12 路 1.5MB 真机实测 14.7MB/s(单连接
- * 被 CDN 限流),32 路 × 768KB 是吃满手机 Wi-Fi 链路的主力腿;失败由 downloadApk 无缝回退旧混合腿。
+ * npm 镜像 CDN 加速腿(2026-12-23 立):原生按 8 路并发 × 3 条带(约 3MB/片)动态抢任务拉回 APK,
+ * 真机 A/B:4 路×4 宽条带会被 CDN 偶发慢连接拖到 22.8MB/s;8 路×24 条带快连接收完立刻接下一片,
+ * 可吃满 433Mbps Wi-Fi 5 链路约 33MB/s;自建快源只在镜像失败/低速时作为二级回退,
+ * 失败再由 downloadApk 无缝回退旧混合腿。
  */
 async function downloadApkNpmMirrorLeg(primaryUrl: string, version: string): Promise<string> {
   const target = apkFileUri(version)
@@ -994,7 +994,7 @@ async function downloadApkNpmMirrorLeg(primaryUrl: string, version: string): Pro
     const elapsedMs = Math.max(1, Date.now() - startedAt)
     const host = result.sources.join(' + ') || 'cdn.npmmirror.com'
     const speed = Math.round((result.bytes / elapsedMs) * 1000)
-    log.info(
+    console.log(
       `[apk-update] npm-mirror ok bytes=${result.bytes} elapsedMs=${elapsedMs} bytesPerSec=${speed} sources=${host}`,
     )
     patch({
@@ -1026,7 +1026,7 @@ async function downloadApk(
 ): Promise<{ uri: string; url: string }> {
   const target = apkFileUri(version)
   if (!target) throw new Error('设备没有可写的缓存目录')
-  // 第一优先:npm 国内镜像 CDN 32 路分片 + 自建快源并行对冲(2026-12-23 立)。
+  // 第一优先:npm 国内镜像 CDN 8 路并发×24 宽条带动态抢任务(吃满 Wi-Fi 5 空口),自建快源作回退。
   // 镜像包未同步/不可达时立刻回退下面已真机验过的「快源 + Gitee」混合腿,不阻塞更新。
   patch({
     downloadLeg: 'site',

@@ -77,25 +77,85 @@ $remoteScript = $tpl.
 # 那一枚旧包,于 SHA 对账处失败(本轮实测期望 6012…/实得 2f03…)。隧道 scp 84MB 只要 58s(旧注释的
 # "5 分钟"是旧隧道),所以改由本机直传 —— 远程只做 SHA 对账 + 跑正式发布链,不依赖任何对外直链。
 $remoteApkUrl = ($ProdRoot -replace '\\', '/') + '/.tmp/ihui-remote-publish.apk'
-Write-Host "[remote] 直传 APK → ${TargetHost}:$remoteApkUrl" -ForegroundColor Cyan
-# 2026-11-18 实测:03:59 那一轮整轮红在 scp 单次尝试上(exit=255 边缘抖动),84MB 包明明 58s 能传完。
-# 传输层 255 意味着命令没送到,重试无副作用;非 255 一次即抛(避免重复发布)。与下方 ssh 腿同一策略。
-$scpExit = 255
-for ($si = 1; $si -le 4; $si++) {
-  & scp @sshConfigArgs -o BatchMode=yes -o ConnectTimeout=60 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 $Apk "${TargetHost}:$remoteApkUrl" 2>&1 | Out-String | Write-Host
-  $scpExit = $LASTEXITCODE
-  if ($scpExit -ne 255) { break }
-  Write-Warning "[remote] scp 传输失败(255),第 $si/4 次 —— 边缘抖动,退避后重试"
-  Start-Sleep -Seconds (10 * $si)
+# 2026-12-24 根治传输瓶颈:生产服务器直接从 npmmirror CDN 拉取发布前已校验的 npm 包并解包
+# (实测 72MB 约 2s / 32MB/s),避免 72MB 经 Cloudflare 隧道 scp 抖动(实测可卡在 11KB/s)。
+# 远程拉取失败(包未同步/校验不符/工具缺失)一律回退原 scp 通道,不改变发布语义。
+$apkName = "ihui-ai-$Version-$VersionCode.apk"
+$tarballUrl = "https://cdn.npmmirror.com/packages/%40ihui-ai/mobile-apk/$Version/mobile-apk-$Version.tgz"
+$fetchTpl = @'
+$ErrorActionPreference='Stop'
+Set-Location '__ROOT__'
+New-Item -ItemType Directory -Force -Path '.tmp' | Out-Null
+$tgz = '.tmp\npm-fetch-__VERSION__.tgz'
+$dir = '.tmp\npm-fetch-__VERSION__'
+try {
+  Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $dir
+  Remove-Item -Force -ErrorAction SilentlyContinue $tgz
+  & curl.exe -fL --max-time 120 --retry 2 -sS -o $tgz '__URL__'
+  if ($LASTEXITCODE -ne 0) { throw "curl exit=$LASTEXITCODE" }
+  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  & "$env:SystemRoot\System32\tar.exe" -xzf $tgz -C $dir 'package/__APKNAME__'
+  if ($LASTEXITCODE -ne 0) { throw "tar exit=$LASTEXITCODE" }
+  $src = Join-Path $dir 'package\__APKNAME__'
+  $f = '__APK__'
+  Move-Item -Force $src $f
+  $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+  "remote-fetch sha256=$h bytes=$((Get-Item $f).Length)"
+  if ($h -ne '__SHA__') { throw "sha mismatch expected=__SHA__ actual=$h" }
+  'remote-fetch ok'
+  exit 0
+} catch {
+  "remote-fetch failed: $($_.Exception.Message)"
+  exit 42
+} finally {
+  Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $dir
+  Remove-Item -Force -ErrorAction SilentlyContinue $tgz
 }
-if ($scpExit -ne 0) { throw "APK 直传失败 (scp exit=$scpExit) —— 远程发布未开始,不记成发布失败" }
+'@
+$fetchScript = $fetchTpl.
+  Replace('__ROOT__', $ProdRoot).
+  Replace('__APK__', $remoteApk).
+  Replace('__URL__', $tarballUrl).
+  Replace('__VERSION__', $Version).
+  Replace('__APKNAME__', $apkName).
+  Replace('__SHA__', $sha256)
+$fetchB64 = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($fetchScript))
+$sshArgs = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=60', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=20') + $sshConfigArgs
+$remoteFetched = $false
+for ($fi = 1; $fi -le 4; $fi++) {
+  & ssh @sshArgs $TargetHost pwsh -NoProfile -EncodedCommand $fetchB64
+  $fetchExit = $LASTEXITCODE
+  if ($fetchExit -eq 0) { $remoteFetched = $true; break }
+  if ($fetchExit -eq 255) {
+    Write-Warning "[remote] 远程拉包 SSH 传输失败(255),第 $fi/4 次 —— 隧道抖动,退避后重试"
+    Start-Sleep -Seconds (5 * $fi)
+    continue
+  }
+  Write-Warning "[remote] 生产无法从 npm 镜像拉包(exit=$fetchExit),回退 scp 直传"
+  break
+}
+if ($remoteFetched) {
+  Write-Host "[remote] ✓ 生产已从 npmmirror 拉取并校验 APK(免 scp 直传)" -ForegroundColor Green
+} else {
+  Write-Host "[remote] 直传 APK → ${TargetHost}:$remoteApkUrl" -ForegroundColor Cyan
+  # 2026-11-18 实测:03:59 那一轮整轮红在 scp 单次尝试上(exit=255 边缘抖动),84MB 包明明 58s 能传完。
+  # 传输层 255 意味着命令没送到,重试无副作用;非 255 一次即抛(避免重复发布)。与下方 ssh 腿同一策略。
+  $scpExit = 255
+  for ($si = 1; $si -le 4; $si++) {
+    & scp @sshConfigArgs -o BatchMode=yes -o ConnectTimeout=60 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 $Apk "${TargetHost}:$remoteApkUrl" 2>&1 | Out-String | Write-Host
+    $scpExit = $LASTEXITCODE
+    if ($scpExit -ne 255) { break }
+    Write-Warning "[remote] scp 传输失败(255),第 $si/4 次 —— 边缘抖动,退避后重试"
+    Start-Sleep -Seconds (10 * $si)
+  }
+  if ($scpExit -ne 0) { throw "APK 直传失败 (scp exit=$scpExit) —— 远程发布未开始,不记成发布失败" }
+}
 
 $b64 = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($remoteScript))
 # 传输失败(255)必须与"生产发布失败(非 0)"分开(2026-11-06 实测):Cloudflare Access 边缘会整段
 # 超时/被重置(`Connection timed out during banner exchange` / `wsarecv: forcibly closed`),一次 255
 # 就把已构建好的包记成"发布失败",下一轮再打同一个包。只有 255 才重试——255 意味着命令根本没送到,
 # 重试无副作用;非 255 一次即抛,避免重复发布。
-$sshArgs = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=60', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=20') + $sshConfigArgs
 $publishExit = 255
 for ($i = 1; $i -le 4; $i++) {
   & ssh @sshArgs $TargetHost pwsh -NoProfile -EncodedCommand $b64
@@ -134,19 +194,30 @@ Write-Host "[remote] ✓ 生产已发布并登记: $($live.version)/$($live.buil
 # 清理 ssh 必须带硬超时(2026-11-18 立,实测事故):裸 `ssh ... "del /q ..."` 在通道半死时会永久挂住,
 # 而它挂在**持有 run.lock 的整轮进程**里 ⇒ 计划任务从此每小时都读成"上一轮仍在运行"并全部跳过,
 # 表面像"发版停了",实际是一条清理命令没超时。失效方向必须是"清理失败但发版结论不变"。
-$cleanArgs = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=10',
-  '-o', 'ServerAliveCountMax=3') + $sshConfigArgs + @($TargetHost, "del /q $remoteApk")
-$cleanProc = Start-Process -FilePath 'ssh' -ArgumentList $cleanArgs -NoNewWindow -PassThru `
-  -RedirectStandardOutput ([System.IO.Path]::GetTempFileName()) `
-  -RedirectStandardError ([System.IO.Path]::GetTempFileName())
-if (-not $cleanProc.WaitForExit(60000)) {
-  Stop-Process -Id $cleanProc.Id -Force -ErrorAction SilentlyContinue
-  Write-Warning '生产临时包清理超时(60s),已终止清理进程;不影响发布结论'
+# 清理同样走 pwsh -EncodedCommand(与上面发布同一形态),并带硬超时与重试:
+# 旧写法 `ssh ... "del /q ..."` 在 Windows OpenSSH + 非 cmd 默认壳下必报 exit=255,而且通道半死会永久挂住
+# (2026-11-18 实测事故:裸 ssh 持有 run.lock 导致计划任务整轮跳过)。失效方向仍是"清理失败不污染发布结论"。
+$cleanB64 = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes(
+  "Remove-Item -LiteralPath '$remoteApk' -Force -ErrorAction SilentlyContinue"))
+$cleanOk = $false
+$cleanCode = 'unknown'
+for ($ci = 1; $ci -le 3; $ci++) {
+  $cleanArgs = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=10',
+    '-o', 'ServerAliveCountMax=3') + $sshConfigArgs + @($TargetHost, 'pwsh', '-NoProfile', '-EncodedCommand', $cleanB64)
+  $cleanProc = Start-Process -FilePath 'ssh' -ArgumentList $cleanArgs -NoNewWindow -PassThru `
+    -RedirectStandardOutput ([System.IO.Path]::GetTempFileName()) `
+    -RedirectStandardError ([System.IO.Path]::GetTempFileName())
+  if (-not $cleanProc.WaitForExit(30000)) {
+    Stop-Process -Id $cleanProc.Id -Force -ErrorAction SilentlyContinue
+    $cleanCode = 'timeout'
+  } else {
+    $cleanCode = $cleanProc.ExitCode
+  }
+  if ($cleanCode -eq 0) { $cleanOk = $true; break }
+  if ($ci -lt 3) { Start-Sleep -Seconds (3 * $ci) }
 }
-# 清理是收尾动作,失败不许污染发布结论:本脚本被 build-mobile-rn-release.ps1 以 `&` 同进程调用,
-# 调用方紧接着就检查 $LASTEXITCODE —— 这里的 ssh 抖动会被读成"远程发布腿失败"(实测过的假红)。
-if ($cleanProc.HasExited -and $cleanProc.ExitCode -ne 0) {
-  Write-Warning "生产临时包清理失败(exit=$($cleanProc.ExitCode)),不影响发布结论"
+if (-not $cleanOk) {
+  Write-Warning "生产临时包清理失败(exit=$cleanCode),不影响发布结论"
 }
 $global:LASTEXITCODE = 0
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

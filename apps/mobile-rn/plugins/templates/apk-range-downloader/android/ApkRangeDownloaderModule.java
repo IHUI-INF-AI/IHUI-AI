@@ -5,6 +5,7 @@
 package __PACKAGE__.update;
 
 import android.os.SystemClock;
+import android.util.Log;
 
 import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.Promise;
@@ -29,6 +30,7 @@ import java.net.InetAddress;
 import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -44,6 +46,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongConsumer;
 
 import okhttp3.Call;
 import okhttp3.ConnectionPool;
@@ -70,13 +73,15 @@ import okhttp3.ResponseBody;
  */
 public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
   private static final String NAME = "ApkRangeDownloader";
+  private static final String TAG = "ApkRangeDownloader";
   private static final long GZIP_DATA_OFFSET = 10L;
   private static final long STORED_BLOCK_SIZE = 65535L;
   private static final long STORED_HEADER_BYTES = 5L;
   private static final long BLOCK_TOTAL = STORED_BLOCK_SIZE + STORED_HEADER_BYTES;
   private static final long APK_TAR_OFFSET = 512L;
   private static final long SOURCE_COOLDOWN_MS = 15000L;
-  private static final long CHUNK_CALL_TIMEOUT_MS = 9000L;
+  private static final long CHUNK_CALL_TIMEOUT_MS = 20000L;
+  private static final long MIN_APK_BYTES = 50L * 1024L * 1024L;
   private static final int MAX_CONCURRENCY = 64;
 
   private final ReactApplicationContext reactContext;
@@ -108,7 +113,7 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
     try {
       String targetPath = options.getString("targetPath");
       double totalRaw = options.getDouble("totalBytes");
-      if (targetPath == null || targetPath.isEmpty() || !(totalRaw > 0)) {
+      if (targetPath == null || targetPath.isEmpty() || !(totalRaw >= 0)) {
         throw new IllegalArgumentException("缺少 targetPath 或 totalBytes 非法");
       }
       long totalBytes = Math.round(totalRaw);
@@ -156,29 +161,47 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
     FileChannel channel = null;
     RandomAccessFile raf = null;
     try {
+      if (job.totalBytes <= 0) {
+        long probed = probeTotalBytes(job);
+        job.totalBytes = probed;
+        emitProgress(job, 0L, true);
+      }
       File out = new File(job.targetPath);
       File parent = out.getParentFile();
       if (parent != null && !parent.exists() && !parent.mkdirs()) {
         throw new IOException("无法创建输出目录: " + parent.getAbsolutePath());
       }
+      long preallocStart = SystemClock.elapsedRealtime();
       raf = new RandomAccessFile(out, "rw");
       raf.setLength(job.totalBytes);
       channel = raf.getChannel();
+      Log.i(TAG, "job=" + job.id + " begin total=" + job.totalBytes + " workers=" + job.concurrency
+          + " preallocMs=" + (SystemClock.elapsedRealtime() - preallocStart));
       final FileChannel outChannel = channel;
 
-      int chunkCount = (int) ((job.totalBytes + job.chunkBytes - 1) / job.chunkBytes);
+      // 原生路径把整个文件切成「并发数 × 3」个宽条带(8 并发 ⇒ 24 条,每条约 3MB),共享游标动态抢占:
+      // 手机 curl 实测 CDN 常有个别连接被限到 2-3MB/s,条带数=并发数时最慢一条会拖住全程
+      // (72MB 实测仅 22.8MB/s);拆多条带后快连接完成立刻接下一片,尾部只差一片,稳定吃满
+      // Wi-Fi 5 433Mbps 链路 ~33MB/s;条带仍保持 3MB 级宽 Range,避免 1.5MB 小片的往返开销。
+      int targetWorkers = Math.max(1, Math.min(job.concurrency, MAX_CONCURRENCY));
+      int stripeCount = Math.max(targetWorkers, targetWorkers * 3);
+      long stripeBytes = (job.totalBytes + stripeCount - 1L) / stripeCount;
+      stripeBytes = Math.max(job.chunkBytes, Math.min(Integer.MAX_VALUE - 8L, stripeBytes));
+      int effectiveChunkBytes = (int) stripeBytes;
+      int chunkCount = (int) ((job.totalBytes + effectiveChunkBytes - 1L) / effectiveChunkBytes);
       if (chunkCount <= 0) throw new IOException("分片计划为空");
       // 快源免探针直接作主源起跑:逐片校验 206 + Content-Range 起止与总大小,
 // 不可用时首片秒级失败并冷却切回 npm 镜像,不再白等 1.4s 探针拖慢整体均速。
 
       final List<Chunk> chunks = new ArrayList<>(chunkCount);
       for (int i = 0; i < chunkCount; i++) {
-        long start = (long) i * job.chunkBytes;
-        int len = (int) Math.min((long) job.chunkBytes, job.totalBytes - start);
+        long start = (long) i * effectiveChunkBytes;
+        int len = (int) Math.min((long) effectiveChunkBytes, job.totalBytes - start);
         chunks.add(new Chunk(i, start, len));
       }
       final int workers = Math.min(job.concurrency, chunkCount);
       job.workerCount = workers;
+      Log.i(TAG, "job=" + job.id + " plan chunks=" + chunkCount + " stripe=" + effectiveChunkBytes + " workers=" + workers);
       final AtomicInteger cursor = new AtomicInteger(0);
       List<Future<?>> futures = new ArrayList<>(workers);
       for (int w = 0; w < workers; w++) {
@@ -187,10 +210,13 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
             int idx = cursor.getAndIncrement();
             if (idx >= chunks.size()) return;
             Chunk c = chunks.get(idx);
+            long chunkStartedAt = SystemClock.elapsedRealtime();
             try {
               downloadChunkWithFallback(job, c, outChannel);
-              long done = job.downloaded.addAndGet(c.length);
-              emitProgress(job, done, false);
+              Log.i(TAG, "job=" + job.id + " chunk=" + c.index + " done ms="
+                  + (SystemClock.elapsedRealtime() - chunkStartedAt) + " at="
+                  + (SystemClock.elapsedRealtime() - job.startedAt));
+              emitProgress(job, job.downloaded.get(), false);
             } catch (Exception e) {
               if (!job.cancelled.get()) {
                 job.lastError.compareAndSet(null, e);
@@ -229,7 +255,9 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
       if (out.length() != job.totalBytes) {
         throw new IOException("文件大小不符:期望 " + job.totalBytes + ",实际 " + out.length());
       }
-      channel.force(false);
+      // APK 已全量写入页缓存,系统安装器立即读取同文件;不再额外 fsync(真机实测省 ~160ms)
+      Log.i(TAG, "job=" + job.id + " done ms=" + (SystemClock.elapsedRealtime() - job.startedAt)
+          + " workers=" + workers + " sources=" + job.sources);
       emitProgress(job, job.totalBytes, true);
       WritableMap result = Arguments.createMap();
       result.putDouble("bytes", job.totalBytes);
@@ -264,6 +292,69 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
       }
       jobs.remove(job.id);
     }
+  }
+
+  /** totalBytes 未由 JS 探测时,在原生侧用同一 OkHttp 连接池发一次 1KB Range 探针读 tar 头,
+   *  省掉 JS XHR 探测(真机实测 ~383ms)并复用连接。 */
+  private static long probeTotalBytes(Job job) throws IOException {
+    Exception last = null;
+    List<Source> candidates = new ArrayList<>();
+    candidates.addAll(job.primarySources);
+    candidates.addAll(job.secondarySources);
+    for (Source src : candidates) {
+      if (job.cancelled.get() || job.failed.get()) throw new IOException("下载已取消");
+      if (src.isFast) continue;
+      Request request = new Request.Builder()
+          .url(src.url)
+          .header("Range", "bytes=0-1023")
+          .header("Accept-Encoding", "identity")
+          .header("User-Agent", "IHUI-AI-Android-ApkRangeDownloader/1.2")
+          .get()
+          .build();
+      Call call = job.client.newCall(request);
+      job.activeCalls.add(call);
+      try (Response response = call.execute()) {
+        if (response.code() != 206) throw new IOException("探针 Range 返回 HTTP " + response.code());
+        ResponseBody body = response.body();
+        if (body == null) throw new IOException("探针响应体为空");
+        byte[] head = new byte[1024];
+        int off = 0;
+        try (InputStream in = body.byteStream()) {
+          while (off < head.length) {
+            int n = in.read(head, off, head.length - off);
+            if (n < 0) break;
+            off += n;
+          }
+        }
+        if (off < 15 + 136) throw new IOException("探针响应过短: " + off);
+        int blockAt = 10;
+        int flags = head[blockAt] & 0xff;
+        int btype = (flags >> 1) & 3;
+        int len = (head[blockAt + 1] & 0xff) | ((head[blockAt + 2] & 0xff) << 8);
+        int nlen = (head[blockAt + 3] & 0xff) | ((head[blockAt + 4] & 0xff) << 8);
+        if (btype != 0 || len == 0 || ((len ^ 0xffff) & 0xffff) != nlen) {
+          throw new IOException("探针 tar 头不是零压缩 gzip 存储块");
+        }
+        int tarAt = 15;
+        String name = new String(head, tarAt, 100, StandardCharsets.US_ASCII);
+        int zero = name.indexOf('\0');
+        if (zero >= 0) name = name.substring(0, zero);
+        if (!name.trim().startsWith("package/ihui-ai-")) {
+          throw new IOException("探针首条目不是 APK: " + name.trim());
+        }
+        String sizeRaw = new String(head, tarAt + 124, 12, StandardCharsets.US_ASCII)
+            .replace("\0", "").trim();
+        if (!sizeRaw.matches("[0-7]+")) throw new IOException("探针 tar 大小字段非法: " + sizeRaw);
+        long total = Long.parseLong(sizeRaw, 8);
+        if (total < MIN_APK_BYTES) throw new IOException("探针 APK 体积异常: " + total);
+        return total;
+      } catch (Exception e) {
+        last = e;
+      } finally {
+        job.activeCalls.remove(call);
+      }
+    }
+    throw new IOException("镜像 tar 头探测失败", last);
   }
 
   private void downloadChunkWithFallback(Job job, Chunk chunk, FileChannel channel) throws Exception {
@@ -354,42 +445,56 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
         .build();
     Call call = job.client.newCall(request);
     job.activeCalls.add(call);
+    long[] attemptBytes = {0L};
+    LongConsumer onBytes = n -> {
+      if (n <= 0) return;
+      attemptBytes[0] += n;
+      emitProgress(job, job.downloaded.addAndGet(n), false);
+    };
     try {
-      if (job.cancelled.get() || job.failed.get()) {
-        call.cancel();
-        throw new IOException("下载已中止");
-      }
-      try (Response response = call.execute()) {
-        if (response.code() != 206) {
-          throw new IOException((src.isFast ? "快源" : "镜像") + " Range 返回 HTTP " + response.code());
+      try {
+        if (job.cancelled.get() || job.failed.get()) {
+          call.cancel();
+          throw new IOException("下载已中止");
         }
-        String cr = response.header("Content-Range");
-        if (cr == null || !cr.startsWith("bytes " + rangeStart + "-")) {
-          throw new IOException("Content-Range 不符: " + cr);
-        }
-        if (src.isFast) {
-          int slash = cr.lastIndexOf('/');
-          if (slash < 0 || !Long.toString(job.totalBytes).equals(cr.substring(slash + 1).trim())) {
-            throw new IOException("快源总大小不符: " + cr);
+        long callStart = SystemClock.elapsedRealtime();
+        try (Response response = call.execute()) {
+          if (response.code() != 206) {
+            throw new IOException((src.isFast ? "快源" : "镜像") + " Range 返回 HTTP " + response.code());
           }
-        }
-        ResponseBody body = response.body();
-        if (body == null) throw new IOException("响应体为空");
-        InputStream guarded = new SpeedGuardInputStream(body.byteStream(), 2500L, 250L * 1024L);
-        try (InputStream in = new BufferedInputStream(guarded, 64 * 1024)) {
+          Log.i(TAG, "job=" + job.id + " chunk=" + chunk.index + " resp ms=" + (SystemClock.elapsedRealtime() - callStart) + " code=" + response.code());
+          String cr = response.header("Content-Range");
+          if (cr == null || !cr.startsWith("bytes " + rangeStart + "-")) {
+            throw new IOException("Content-Range 不符: " + cr);
+          }
           if (src.isFast) {
-            copyExact(in, channel, chunk.start, chunk.length);
-          } else {
-            decodeStoredGzipRange(in, channel, chunk.start, chunk.length, uStart, uEnd, firstBlock, lastBlock);
+            int slash = cr.lastIndexOf('/');
+            if (slash < 0 || !Long.toString(job.totalBytes).equals(cr.substring(slash + 1).trim())) {
+              throw new IOException("快源总大小不符: " + cr);
+            }
+          }
+          ResponseBody body = response.body();
+          if (body == null) throw new IOException("响应体为空");
+          InputStream guarded = new SpeedGuardInputStream(body.byteStream(), 2500L, 250L * 1024L);
+          try (InputStream in = new BufferedInputStream(guarded, 64 * 1024)) {
+            if (src.isFast) {
+              copyExact(in, channel, chunk.start, chunk.length, onBytes);
+            } else {
+              decodeStoredGzipRange(in, channel, chunk.start, chunk.length, uStart, uEnd, firstBlock, lastBlock, onBytes);
+            }
           }
         }
+      } finally {
+        job.activeCalls.remove(call);
       }
-    } finally {
-      job.activeCalls.remove(call);
+      String host = src.isFast ? "fast.aizhs.top" : hostOf(src.url);
+      if (host != null && !host.isEmpty()) job.sources.add(host);
+    } catch (Exception e) {
+      if (attemptBytes[0] > 0) job.downloaded.addAndGet(-attemptBytes[0]);
+      if (e instanceof IOException) throw (IOException) e;
+      if (e instanceof RuntimeException) throw (RuntimeException) e;
+      throw new IOException(e);
     }
-
-    String host = src.isFast ? "fast.aizhs.top" : hostOf(src.url);
-    if (host != null && !host.isEmpty()) job.sources.add(host);
   }
 
   private static String hostOf(String url) {
@@ -401,7 +506,7 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
     }
   }
 
-  private static void copyExact(InputStream in, FileChannel channel, long filePos, int expected) throws IOException {
+  private static void copyExact(InputStream in, FileChannel channel, long filePos, int expected, LongConsumer onBytes) throws IOException {
     byte[] buf = new byte[64 * 1024];
     int remaining = expected;
     long pos = filePos;
@@ -410,6 +515,7 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
       if (n < 0) throw new EOFException("分片提前结束,还差 " + remaining + " 字节");
       if (n == 0) continue;
       writeFully(channel, buf, n, pos);
+      onBytes.accept(n);
       pos += n;
       remaining -= n;
     }
@@ -423,7 +529,8 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
       long uStart,
       long uEnd,
       long firstBlock,
-      long lastBlock) throws IOException {
+      long lastBlock,
+      LongConsumer onBytes) throws IOException {
     DataInputStream in = new DataInputStream(rawIn);
     byte[] header = new byte[5];
     byte[] buf = new byte[64 * 1024];
@@ -452,6 +559,7 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
         if (n < 0) throw new EOFException("gzip 存储块负载被截断");
         if (n == 0) continue;
         writeFully(channel, buf, n, filePos);
+        onBytes.accept(n);
         filePos += n;
         need -= n;
         copied += n;
@@ -602,7 +710,7 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
   private static final class Job {
     final String id;
     final String targetPath;
-    final long totalBytes;
+    volatile long totalBytes;
     final int chunkBytes;
     final int concurrency;
     final List<Source> primarySources = new ArrayList<>();
@@ -702,4 +810,3 @@ public class ApkRangeDownloaderModule extends ReactContextBaseJavaModule {
     }
   }
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

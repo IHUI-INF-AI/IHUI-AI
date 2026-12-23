@@ -1105,6 +1105,17 @@ if ($NoPublish) {
 } else {
   Push-Location $RepoRoot
   try {
+    # 5.0a 先发 npm 镜像包(@ihui-ai/mobile-apk):客户端下载主源是 npmmirror CDN 8 路并发×24 宽条带。
+    # 若这一步缺失,新版本 latest 会提示升级但镜像腿拿不到包,只能回落慢速单文件腿 ⇒ 速度回退。
+    # 必须在 Gitee/站点腿与版本登记之前完成并等 CDN 直链校验通过,失败即阻断发布。
+    $NpmMirrorScript = Join-Path $RepoRoot 'scripts/publish-mobile-apk-npm.mjs'
+    if (-not (Test-Path $NpmMirrorScript)) {
+      throw "缺 $NpmMirrorScript —— 客户端 npm 镜像快源无处发布,不许发布站点腿"
+    }
+    node $NpmMirrorScript --apk $Apk --version $VersionName --version-code $VersionCode
+    if ($LASTEXITCODE -ne 0) {
+      throw "publish-mobile-apk-npm.mjs 失败 (exit=$LASTEXITCODE) —— npm 镜像快源未就绪,不许发布站点腿"
+    }
     # 5.0 先发 Gitee 分片腿,再发站点腿并登记 —— 顺序不可反:先推站点腿(登记后线上立刻提示升级)
     # 而分片腿还没就绪,用户会落到慢速单文件腿。Gitee 腿是本机唯一能在"没生产 checkout"时
     # 自动完成的发布动作,所以它不再允许人肉单独跑一条命令(2026-11-05 实测漏跑过一次)。

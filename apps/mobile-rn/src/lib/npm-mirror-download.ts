@@ -12,10 +12,12 @@
  *   - 原「快源 + Gitee」混合实测只有 15–18MB/s,不是客户端参数问题。
  *
  * 零成本破局:npm 公共包 `@ihui-ai/mobile-apk` 由发布脚本按 **gzip 存储块** 打包,
- * npmmirror 国内 CDN(阿里云)与 npmjs 同步后,CDN 直链单流实测 ~44–96MB/s(接近千兆),
- * 且支持 Range。这里把 APK 按 1.5MB 切片、16 路原生 OkHttp Range 并发;真机实测国内 CDN
- * 16 路 × 1MB 可达 ~17.7MB/s(已吃满当前手机 Wi-Fi 链路上限),因此主源直接走 cdn.npmmirror.com,
- * 快源 fast.aizhs.top 与 registry.npmjs.org 作为二级回退(主源 404/失败/单连接 2.5s 读不到 250KB
+ * npmmirror 国内 CDN(阿里云)与 npmjs 同步后,CDN 直链在 433Mbps Wi-Fi 5 真机上单连接
+ * 实测 ~26MB/s 且支持 Range。2026-12-23 真机 A/B:4 路固定宽条带会被 CDN 偶发 2-3MB/s 慢连接
+ * 拖到 ~22.8MB/s;故原生 OkHttp 路径改为 **8 路并发 × 24 条带(约 3MB/片)共享游标动态抢任务**,
+ * 快连接收完立刻接下一片,尾部最多只差一片,稳定吃满空口;16 路反而因空口竞争掉速。
+ * 纯 JS 回退仍按 1.5MB 分片兜底。主源直接走 cdn.npmmirror.com,
+ * 快源 fast.aizhs.top 与 registry.npmjs.org 只作二级回退(主源 404/失败/单连接 2.5s 读不到 250KB
  * 自动冷却 15 秒切走);就地剥掉 gzip 存储块头与 tar 头,直接写进目标 APK。
  *
  * 为什么客户端要自己剥存储块:
@@ -52,8 +54,14 @@ export const NPM_MIRROR_STORED_HEADER_BYTES = 5
 export const NPM_MIRROR_APK_TAR_OFFSET = 512
 export const NPM_MIRROR_BLOCK_BYTES = NPM_MIRROR_STORED_BLOCK_SIZE + NPM_MIRROR_STORED_HEADER_BYTES
 export const NPM_MIRROR_CHUNK_BYTES = 1536 * 1024
-export const NPM_MIRROR_CONCURRENCY = 16
-export const NPM_MIRROR_FAST_CHUNKS = 512
+/**
+ * 2026-12-24 真机复测:Wi-Fi 5(433Mbps 链路)下 CDN 常有个别连接被限到 2-3MB/s,
+ * 8 路并发配合原生「并发×3」条带(约 3MB/片)动态抢任务,72MB 可稳定吃满 33MB/s 空口;
+ * 路数继续加到 16 反而因空口竞争掉速。JS 纯回退仍按同一并发数跑 1.5MB 分片。
+ */
+export const NPM_MIRROR_CONCURRENCY = 8
+/** 快源(fast.aizhs.top)作二级回退:镜像主源不可用/失败时才补位,不抢占主源分片。 */
+export const NPM_MIRROR_FAST_CHUNKS = 0
 const MAX_CONCURRENCY = 64
 const MIN_APK_BYTES = 50 * 1024 * 1024
 const PROBE_TIMEOUT_MS = 8_000
@@ -518,16 +526,23 @@ export async function downloadApkFromNpmMirror(
   let watchdog: ReturnType<typeof setTimeout> | null = null
   let stalled = false
   try {
+    const nativeAvailable = !opts.transport && isNativeApkRangeDownloadAvailable()
+    const probeStartedAt = Date.now()
     const minTotalBytes = opts.minTotalBytes ?? MIN_APK_BYTES
-    const totalBytes = Number.isInteger(opts.totalBytes) && (opts.totalBytes ?? 0) > 0
+    const explicitTotal = Number.isInteger(opts.totalBytes) && (opts.totalBytes ?? 0) > 0
       ? (opts.totalBytes as number)
-      : await probeTotalBytes(transport, npmUrls, stop, minTotalBytes)
+      : 0
+    // 原生路径在 native 侧用同一 OkHttp 连接池探针(1KB Range 读 tar 头),省掉 JS XHR 探测的 ~380ms
+    let totalBytes = explicitTotal > 0
+      ? explicitTotal
+      : nativeAvailable ? 0 : await probeTotalBytes(transport, npmUrls, stop, minTotalBytes)
+    const probeMs = Date.now() - probeStartedAt
     if (external.isCancelled) throw new DownloadCancelledError()
     const fastChunks = Math.max(0, Math.floor(opts.fastChunkCount ?? NPM_MIRROR_FAST_CHUNKS))
 
     // 真机首选:原生 OkHttp 多路 Range 直写盘,数据不进 JS 桥。单测传了 transport、
     // 或旧包没有原生模块时自动跳过,走下面纯 JS 实现(逻辑/回退完全一致)。
-    if (!opts.transport && isNativeApkRangeDownloadAvailable()) {
+    if (nativeAvailable) {
       try {
         opts.onProgress?.({
           downloadedBytes: 0,
@@ -535,6 +550,7 @@ export async function downloadApkFromNpmMirror(
           bytesPerSecond: 0,
           connections: concurrency,
         })
+        const nativeStartedAt = Date.now()
         const result = await downloadApkWithNativeRange({
           targetPath: opts.uri,
           totalBytes,
@@ -546,13 +562,15 @@ export async function downloadApkFromNpmMirror(
           cancellation: external,
           onProgress: opts.onProgress,
         })
+        console.log('[npm-mirror] native ok probeMs=' + probeMs + ' nativeMs=' + (Date.now() - nativeStartedAt))
+        const actualTotal = result.bytes > 0 ? result.bytes : totalBytes
         const size = new File(opts.uri).size
-        if (size === null || size !== totalBytes) {
-          throw new Error(`原生分片下载不完整:期望 ${totalBytes} 字节,落地 ${size ?? 0} 字节`)
+        if (size === null || actualTotal <= 0 || size !== actualTotal) {
+          throw new Error(`原生分片下载不完整:期望 ${actualTotal} 字节,落地 ${size ?? 0} 字节`)
         }
         return {
           uri: opts.uri,
-          bytes: totalBytes,
+          bytes: actualTotal,
           connections: result.connections,
           sources: result.sources,
         }
@@ -562,6 +580,11 @@ export async function downloadApkFromNpmMirror(
         }
         // 原生失败(模块异常/请求失败)回退纯 JS 分片实现,保证更新不断路
       }
+    }
+
+    if (totalBytes <= 0) {
+      totalBytes = await probeTotalBytes(transport, npmUrls, stop, minTotalBytes)
+      if (external.isCancelled) throw new DownloadCancelledError()
     }
 
     const chunks = planNpmMirrorChunks(

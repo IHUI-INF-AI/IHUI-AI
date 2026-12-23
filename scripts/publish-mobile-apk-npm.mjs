@@ -56,7 +56,7 @@ function parseArgs(argv) {
     version: '',
     versionCode: '',
     outDir: '',
-    timeoutSec: 360,
+    timeoutSec: 600,
     dryRun: false,
     fullVerify: true,
   }
@@ -66,7 +66,7 @@ function parseArgs(argv) {
     else if (a === '--version') out.version = argv[++i] ?? ''
     else if (a === '--version-code') out.versionCode = argv[++i] ?? ''
     else if (a === '--out-dir') out.outDir = argv[++i] ?? ''
-    else if (a === '--timeout-sec') out.timeoutSec = Number(argv[++i] ?? '360')
+    else if (a === '--timeout-sec') out.timeoutSec = Number(argv[++i] ?? '600')
     else if (a === '--dry-run') out.dryRun = true
     else if (a === '--no-full-verify') out.fullVerify = false
     else if (a === '--help' || a === '-h') out.help = true
@@ -205,7 +205,16 @@ function npmEnv() {
   const userConfig = fs.existsSync(homeNpmrc)
     ? homeNpmrc
     : process.env.NPM_CONFIG_USERCONFIG || ''
-  const env = { ...process.env, NPM_CONFIG_REGISTRY: 'https://registry.npmjs.org/' }
+  const env = {
+    ...process.env,
+    NPM_CONFIG_REGISTRY: 'https://registry.npmjs.org/',
+    // 72MB 大包经代理上传偶发 ECONNRESET(实测 1.38.3 首次 PUT 被重置后重试 125 秒才回 202);
+    // 放宽重试次数与超时,降低单次连接失败导致上传残缺的概率。
+    NPM_CONFIG_FETCH_RETRIES: '5',
+    NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: '20000',
+    NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: '120000',
+    NPM_CONFIG_FETCH_TIMEOUT: '600000',
+  }
   if (userConfig) env.NPM_CONFIG_USERCONFIG = userConfig
   return env
 }
@@ -251,8 +260,33 @@ async function publishToNpm(tgzPath) {
   )
 }
 
-async function waitForRegistryVersion(version, expectedShasum, deadline) {
+async function probeNpmTarball(versionMeta, expectedTgzBytes) {
+  const url = versionMeta?.dist?.tarball
+  if (!url) return { ok: false, reason: '版本元数据缺 dist.tarball' }
+  try {
+    const res = await fetch(url, {
+      headers: { Range: 'bytes=0-99', 'cache-control': 'no-cache' },
+      signal: AbortSignal.timeout(20_000),
+    })
+    const cr = res.headers.get('content-range') ?? ''
+    const cl = res.headers.get('content-length') ?? ''
+    const total = /\/\s*(\d+)\s*$/.exec(cr)?.[1] ?? (res.status === 200 ? cl : '')
+    if (res.body && !res.bodyUsed) await res.body.cancel().catch(() => {})
+    if (res.status !== 206 && res.status !== 200) {
+      return { ok: false, reason: `tarball HTTP ${res.status}` }
+    }
+    if (Number(total) !== expectedTgzBytes) {
+      return { ok: false, reason: `tarball 长度不符:期望 ${expectedTgzBytes},实为 ${total || '未知'}` }
+    }
+    return { ok: true, total: Number(total) }
+  } catch (e) {
+    return { ok: false, reason: `tarball 探测失败: ${e instanceof Error ? e.message : e}` }
+  }
+}
+
+async function waitForRegistryVersion(version, expectedShasum, expectedTgzBytes, deadline) {
   let logged = false
+  let tarballLogged = false
   while (Date.now() < deadline) {
     let meta = null
     try {
@@ -268,16 +302,27 @@ async function waitForRegistryVersion(version, expectedShasum, deadline) {
           `npm registry 上 ${version} 的 shasum(${shasum}) 与本次 tarball(${expectedShasum}) 不一致,拒绝继续`,
         )
       }
-      console.log(`[npm-mirror] npm registry 版本已 live: ${version}`)
-      return meta
-    }
-    if (!logged) {
+      // npm PUT 返回 202 只代表"已收下处理中":必须等 tarball 真能下载且长度一致才能往下同步 npmmirror,
+      // 否则会出现元数据有版本、tarball 404,CDN 同步上游 404 反复失败(2026-12-24 实测)。
+      const probe = await probeNpmTarball(v, expectedTgzBytes)
+      if (probe.ok) {
+        console.log(`[npm-mirror] npm registry 版本与 tarball 均已 live: ${version} (${probe.total}B)`)
+        return meta
+      }
+      if (!tarballLogged) {
+        console.log(`[npm-mirror] 元数据已登记,等待 npm tarball 可下载(${probe.reason}) ...`)
+        tarballLogged = true
+      }
+    } else if (!logged) {
       console.log(`[npm-mirror] 等待 npm registry 校验/上线 ${version} ...`)
       logged = true
     }
     await sleep(3000)
   }
-  throw new Error(`等待 npm registry 上 ${version} live 超时;可能仍在校验,可稍后重跑本脚本(幂等)`)
+  throw new Error(
+    `等待 npm registry 上 ${version} 元数据与 tarball 均 live 超时;` +
+      '若元数据已存在但 tarball 404,该版本无法覆盖,请递增版本号重新构建发布',
+  )
 }
 
 async function triggerNpmmirrorSync() {
@@ -474,14 +519,25 @@ async function main() {
           'npm 版本不可覆盖,请递增版本号后再发布',
       )
     }
-    console.log(`[npm-mirror] npm 已存在 ${PACKAGE_NAME}@${args.version},核对 shasum 一致后复用`)
+    console.log(`[npm-mirror] npm 已存在 ${PACKAGE_NAME}@${args.version},核对 shasum 一致后检查 tarball`)
+    const probe = await probeNpmTarball(existing, manifest.tgzBytes)
+    if (!probe.ok) {
+      throw new Error(
+        `npm 上 ${args.version} 元数据存在但 tarball 不可用(${probe.reason});` +
+          'npm 版本不可覆盖,请递增版本号重新构建发布',
+      )
+    }
+    console.log(`[npm-mirror] 已存在版本 tarball 可下载(${probe.total}B),复用`)
   } else if (args.dryRun) {
     console.log('[npm-mirror] dry-run: 版本尚未在 npm,跳过上传与同步;本地打包校验通过')
     console.log(JSON.stringify({ ...manifest, dryRun: true }, null, 2))
     return 0
   } else {
     await publishToNpm(tgzPath)
-    await waitForRegistryVersion(args.version, manifest.npmShasum, deadline)
+    // npm PUT 返回 202 后服务端校验/上线实测可耗 5 分钟以上;上传耗时不能吃掉等待校验的预算,
+    // 否则包已收下却因本地先超时误报失败(2026-12-24 实测 1.37.6 卡在超时后 20 秒才 live)。
+    const registryDeadline = Date.now() + args.timeoutSec * 1000
+    await waitForRegistryVersion(args.version, manifest.npmShasum, manifest.tgzBytes, registryDeadline)
   }
   if (args.dryRun) {
     console.log(JSON.stringify({ ...manifest, dryRun: true, npmExists: Boolean(existing) }, null, 2))
