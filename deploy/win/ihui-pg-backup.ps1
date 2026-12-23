@@ -1096,6 +1096,15 @@ try {
             $bundle += [pscustomobject]@{ Entry = "repo/$rel"; Full = $f.FullName }
         }
     }
+    # ⑦ ai-service 运行状态目录(2026-12-23 补全)
+    #    · state\ai-service\scan-profiles:扫码常驻登录档(已通过 SCAN_LOGIN_PROFILE_DIR 移出仓内 data)
+    $stateRoot = Join-Path $DevEnvRoot 'state\ai-service'
+    if (Test-Path -LiteralPath $stateRoot) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $stateRoot -Recurse -Force -File -ErrorAction SilentlyContinue)) {
+            $rel = ($f.FullName.Substring($stateRoot.Length) -replace '^\\', '') -replace '\\', '/'
+            $bundle += [pscustomobject]@{ Entry = "state/ai-service/$rel"; Full = $f.FullName }
+        }
+    }
     # ⑥ 数据库集群配置与监控栈配置(2026-12-21 补全:换机重建 PG 集群/监控时需要,不在 git)
     $pgConfigDir = Join-Path $DevEnvRoot 'data\pgdata'
     foreach ($pf in @('postgresql.conf', 'pg_hba.conf', 'pg_ident.conf', 'postgresql.auto.conf')) {

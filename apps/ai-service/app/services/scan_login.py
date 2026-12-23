@@ -626,6 +626,9 @@ class ScanTask:
         default=None, repr=False
     )
     _interact_results: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False)
+    # 本次成功登录时的 cookie 快照(内存)，供账号落库拿到真实 account_id 后
+    # 把云端登录态从临时键 0 迁移到该账号名下（不序列化、不落盘明文）。
+    _session_cookies_snapshot: list[dict[str, Any]] = field(default_factory=list, repr=False)
 
     def is_terminal(self) -> bool:
         # P2 修复(2026-08-06): 新增 expired 终态
@@ -1521,8 +1524,10 @@ def _session_store_path(platform: str) -> Path:
     return _platform_profile_dir(platform) / "session-cookies.json"
 
 
-def _save_session_cookies(platform: str, context: Any) -> None:
-    """把当前登录态(cookie 全集)显式写到盘边 JSON(2026-09-30 会话复用票)。
+def _save_session_cookies(
+    platform: str, context: Any, *, task: ScanTask | None = None
+) -> None:
+    """把当前登录态(cookie 全集)显式写到盘边 JSON + 云端账号存档(2026-09-30 会话复用票)。
 
     为什么不指望 Chromium 自己落盘:**实测** add_cookies/浏览期 cookie 在
     context.close() 后并不保证刷进 user_data_dir —— Chromium 的 cookie 提交是惰性的
@@ -1532,6 +1537,10 @@ def _save_session_cookies(platform: str, context: Any) -> None:
 
     落盘内容经 credentials_crypto.encrypt 加密(AES-256-GCM,与账号凭据同一把密钥):
     cookie 是能直接冒用身份的凭据,明文落盘不符合本仓凭据卫生口径。
+
+    云端存档:任务带 user_id 时，同一份快照同时写入 ``publish_login_profiles``
+    （按 用户+平台+账号 归属加密上云），换机/清 data 目录也不丢；本地文件只作
+    快速缓存/断网回落。
     """
     try:
         state = context.storage_state()
@@ -1539,6 +1548,26 @@ def _save_session_cookies(platform: str, context: Any) -> None:
         if not cookies:
             return
         from .publish.credentials_crypto import encrypt
+
+        if task is not None:
+            task._session_cookies_snapshot = cookies
+            if getattr(task, "user_id", ""):
+                try:
+                    from .publish.login_profile_store import save_cookies_sync
+
+                    saved = save_cookies_sync(
+                        str(task.user_id),
+                        _account_platform_of(platform),
+                        int(task.account_id) if task.account_id is not None else 0,
+                        cookies,
+                    )
+                    if saved:
+                        logger.info(
+                            f"[scan_login] 登录态已写入云端账号存档: platform={platform} "
+                            f"account_id={task.account_id or '-'} ({len(cookies)} 枚 cookie)"
+                        )
+                except Exception as cloud_err:  # noqa: BLE001 — 云端失败不拦本地快照/任务
+                    logger.info(f"[scan_login] 云端登录态保存跳过(不影响任务): {cloud_err}")
 
         enc = encrypt({"cookies": cookies})
         path = _session_store_path(platform)
@@ -1551,8 +1580,36 @@ def _save_session_cookies(platform: str, context: Any) -> None:
         logger.info(f"[scan_login] 会话快照保存失败(不影响任务): {e}")
 
 
-def _restore_session_cookies(platform: str, context: Any) -> int:
-    """把上一次成功登录的 cookie 快照回种进当前 context。返回回种枚数(仅日志用)。"""
+def _restore_session_cookies(
+    platform: str, context: Any, *, task: ScanTask | None = None
+) -> int:
+    """把上一次成功登录的 cookie 快照回种进当前 context。返回回种枚数(仅日志用)。
+
+    有任务上下文时优先读云端账号存档；定点重登(account_id 已知)在云端没有
+    该账号快照时直接按全新扫码继续，不拿同平台共享本地档顶替，避免串号。
+    云端存储不可用或无任务上下文时保留原有本地快照回落。
+    """
+    if task is not None and getattr(task, "user_id", ""):
+        try:
+            from .publish.login_profile_store import load_cookies_sync
+
+            cloud_account_id = int(task.account_id) if task.account_id is not None else None
+            cloud_cookies = load_cookies_sync(
+                str(task.user_id), _account_platform_of(platform), cloud_account_id
+            )
+            if cloud_cookies:
+                context.add_cookies(cloud_cookies)
+                logger.info(f"[scan_login] 已回种云端账号登录态: {len(cloud_cookies)} 枚 cookie")
+                return len(cloud_cookies)
+            if cloud_cookies is not None and cloud_account_id is not None:
+                logger.info(
+                    "[scan_login] 云端无该账号登录态，按全新扫码继续(不回落到同平台共享本地档)"
+                )
+                return 0
+            if cloud_cookies is None:
+                logger.info("[scan_login] 云端登录态存档不可用，回落本地会话快照")
+        except Exception as cloud_err:  # noqa: BLE001 — 云端异常回落本地，不拦扫码
+            logger.info(f"[scan_login] 云端登录态读取异常(回落本地): {cloud_err}")
     try:
         path = _session_store_path(platform)
         if not path.exists():
@@ -1664,7 +1721,7 @@ def _run_scan_task(task: ScanTask) -> None:
             with contextlib.suppress(Exception):
                 context.clear_cookies()
             if task.reuse_session:
-                _restore_session_cookies(task.platform, context)
+                _restore_session_cookies(task.platform, context, task=task)
 
             # 2026-09-30 四次提速(资源减负):登录页外链的视频/音频/字体/第三方埋点
             # 对"出码"零贡献,却和码接口抢同一台机器的带宽与 CPU(实测本机 CPU 饱和时
@@ -1774,7 +1831,7 @@ def _run_scan_task(task: ScanTask) -> None:
                     with contextlib.suppress(Exception):
                         _update_qr_screenshot(task, page)
                     # 站点在 goto 期间可能已刷新 cookie:按最新 jar 重写快照
-                    _save_session_cookies(task.platform, context)
+                    _save_session_cookies(task.platform, context, task=task)
                     _schedule_account_save(task)
                     _persist_task(task)
                     lease.close()
@@ -2058,7 +2115,7 @@ def _run_scan_task(task: ScanTask) -> None:
                     _update_qr_screenshot(task, page)
 
                     # 登录态快照:给下一次"会话复用"用(Chromium 自身落盘不可依赖,见快照函数注释)
-                    _save_session_cookies(task.platform, context)
+                    _save_session_cookies(task.platform, context, task=task)
 
                     # 异步保存到后端账号
                     _schedule_account_save(task)
@@ -2084,7 +2141,7 @@ def _run_scan_task(task: ScanTask) -> None:
                         task.completed_at = time.time()
                         _update_qr_screenshot(task, page)
                         # 登录态快照:给下一次"会话复用"用
-                        _save_session_cookies(task.platform, context)
+                        _save_session_cookies(task.platform, context, task=task)
                         _schedule_account_save(task)
                         _persist_task(task)  # P2 修复(2026-08-06): 成功终态同步到 Redis
                         break
@@ -2882,6 +2939,18 @@ async def _save_account_async(task: ScanTask) -> None:
             PLATFORM_SCAN_CONFIG[account_platform]["name"],
             account_id=task.account_id,
         )
+        # 账号落库拿到真实 id 后，把云端登录态从临时键 0 再写一份到该账号名下，
+        # 下一次定点重登可直接按账号读取；失败只提示，不影响已保存的账号。
+        if task.account_id is not None and getattr(task, "_session_cookies_snapshot", None):
+            try:
+                from .publish.login_profile_store import save_cookies_sync
+
+                save_cookies_sync(
+                    str(task.user_id), account_platform, int(task.account_id),
+                    task._session_cookies_snapshot,
+                )
+            except Exception as snap_err:  # noqa: BLE001
+                logger.info(f"[scan_login] 云端登录态按账号归档跳过: {snap_err}")
         # 账号池回池:扫码/重登成功必须同时翻 session_state,否则池取号仍判失效。
         try:
             from .publish import session_keeper
