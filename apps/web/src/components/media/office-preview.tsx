@@ -656,6 +656,7 @@ export function OfficePreview({
   onAnnotationsMutated,
 }: OfficePreviewProps) {
   const t = useTranslations('chat')
+  const tv = useTranslations('documentViewer')
   const kind = ext.toLowerCase().replace(/^\./, '')
   const [status, setStatus] = React.useState<OfficePreviewStatus>(() =>
     SUPPORTED_EXTS.has(kind) ? 'probing' : 'unsupported',
@@ -782,13 +783,13 @@ export function OfficePreview({
     setAiReviewBusy(true)
     try {
       const findings = await reviewDocumentBlocks({
-        title: documentName || (reviewKind === 'docx' ? 'Word 文档' : 'Excel 工作簿'),
+        title: documentName || tv(reviewKind === 'docx' ? 'wordDocument' : 'excelWorkbook'),
         blocks: reviewPayload.blocks,
       })
       if (findings.length === 0) {
         toast.success(
-          `AI 已通读 ${reviewPayload.blocks.length} 个位置：没有发现需要标注的问题${
-            reviewPayload.truncated ? '（文档过长，仅审阅前段）' : ''
+          `${tv('aiReviewFullNoIssuesPositions', { count: reviewPayload.blocks.length })}${
+            reviewPayload.truncated ? tv('officeTruncatedNote') : ''
           }`,
         )
         return
@@ -817,17 +818,17 @@ export function OfficePreview({
       onAnnotationsMutated?.()
       toast.success(
         created > 0
-          ? `AI 已通读 ${reviewPayload.blocks.length} 个位置，发现 ${created} 条新意见${
-              reviewPayload.truncated ? '（文档过长，仅审阅前段）' : ''
+          ? `${tv('aiReviewFullFoundNewPositions', { count: reviewPayload.blocks.length, found: created })}${
+              reviewPayload.truncated ? tv('officeTruncatedNote') : ''
             }`
-          : 'AI 已通读全文：同一位置的意见已存在',
+          : tv('officeReviewFullDedup'),
       )
     } catch (error) {
-      toast.error(toFriendlyOr(error, 'AI 全文预审失败，请稍后重试'))
+      toast.error(toFriendlyOr(error, tv('aiReviewFullFailed')))
     } finally {
       setAiReviewBusy(false)
     }
-  }, [aiReviewBusy, documentId, documentName, kind, onAnnotationsMutated, reviewPayload])
+  }, [aiReviewBusy, documentId, documentName, kind, onAnnotationsMutated, reviewPayload, tv])
 
   return (
     <div
@@ -846,8 +847,8 @@ export function OfficePreview({
             <Tooltip
               content={
                 reviewPayload.truncated
-                  ? 'AI 通读全文并把结论落到段落/单元格；文档过长时只审阅前段'
-                  : 'AI 通读全文并把结论落到段落/单元格'
+                  ? tv('officeFullTooltipTruncated')
+                  : tv('officeFullTooltip')
               }
             >
               <span className="inline-flex">
@@ -857,7 +858,7 @@ export function OfficePreview({
                   data-testid="office-ai-full-review"
                   onClick={() => void runOfficeFullReview()}
                   disabled={aiReviewBusy || reviewPayload.blocks.length === 0}
-                  aria-label="AI 全文预审"
+                  aria-label={tv('aiReviewFullBtn')}
                   className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
                 >
                   {aiReviewBusy ? (
@@ -865,7 +866,7 @@ export function OfficePreview({
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  <span>AI 全文预审</span>
+                  <span>{tv('aiReviewFullBtn')}</span>
                 </Button>
               </span>
             </Tooltip>

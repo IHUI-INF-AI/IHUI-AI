@@ -7,6 +7,7 @@
 import SyntaxHighlighter from '@/components/media/SyntaxHighlighter'
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import { Copy, Check } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
 import { useClipboard } from '@/hooks/use-clipboard'
@@ -28,6 +29,7 @@ export function CodeViewer({
   showCopyButton = true,
   className,
 }: CodeViewerProps) {
+  const t = useTranslations('a11y')
   const { copied, copy } = useClipboard()
   // P2 中期增强:按主题切换语法高亮样式(dark → oneDark,其他 → oneLight)
   const { resolvedTheme } = useTheme()
@@ -40,7 +42,7 @@ export function CodeViewer({
   return (
     <div className={cn('group relative overflow-hidden rounded-lg', className)}>
       {showCopyButton && (
-        <Button size="icon-3xs" aria-label="复制代码"
+        <Button size="icon-3xs" aria-label={t('copyCode')}
           onClick={handleCopy}
           className="absolute right-2 top-2 z-10 bg-black/60 text-white opacity-0 transition-opacity hover:bg-black/80 hover:text-white group-hover:opacity-100 group-focus-within:opacity-100"
          variant="icon-muted">

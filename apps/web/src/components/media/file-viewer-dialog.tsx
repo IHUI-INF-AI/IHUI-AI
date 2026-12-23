@@ -245,7 +245,11 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     editableExt === 'docx' || editableExt === 'pptx' || isSpreadsheetEditExt(editableExt)
   const isSpreadsheetEdit = isSpreadsheetEditExt(editableExt)
   const isPptxEdit = editableExt === 'pptx'
-  const editLabel = isSpreadsheetEdit ? '编辑表格' : isPptxEdit ? '编辑演示文稿' : '编辑文档'
+  const editLabel = isSpreadsheetEdit
+    ? t('editSpreadsheet')
+    : isPptxEdit
+      ? t('editPresentation')
+      : t('editDocument')
 
   const openPrint = async () => {
     if (!blob || !target) return
@@ -259,7 +263,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
         setPrintSource({ kind: 'spreadsheet', fileName: target.name, input })
         setPrintOpen(true)
       } catch {
-        toast.error('读取表格失败，无法打印。')
+        toast.error(t('printSpreadsheetFailed'))
       } finally {
         setPrintPreparing(false)
       }
@@ -428,21 +432,21 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                       >
                         <Pencil className="h-4 w-4" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
-                          编辑
+                          {t('edit')}
                         </span>
                       </Button>
                     </span>
                   </Tooltip>
                 ) : null}
                 {isPrintableExt(editableExt) ? (
-                  <Tooltip content="打印">
+                  <Tooltip content={t('print')}>
                     <span className="inline-flex">
                       <Button
                         variant="ghost"
                         size="sm"
                         disabled={!blob || printPreparing}
                         onClick={() => void openPrint()}
-                        aria-label="打印"
+                        aria-label={t('print')}
                         data-testid="file-viewer-print"
                         className="gap-1.5"
                       >
@@ -452,7 +456,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                           <Printer className="h-4 w-4" />
                         )}
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
-                          打印
+                          {t('print')}
                         </span>
                       </Button>
                     </span>
@@ -496,17 +500,17 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                   </Tooltip>
                 ) : null}
                 {annotations?.onOpen ? (
-                  <Tooltip content={'文档批注'}>
+                  <Tooltip content={t('annotations')}>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={annotations.onOpen}
-                      aria-label="文档批注"
+                      aria-label={t('annotations')}
                       className="gap-1.5"
                     >
                       <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                       <span className="font-[weight:inherit] hidden text-label sm:inline">
-                        批注
+                        {t('annotationsShort')}
                       </span>
                     </Button>
                   </Tooltip>
@@ -592,10 +596,12 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
               >
                 {annotations?.error ? (
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive">
-                    <span className="min-w-0 break-words">批注加载失败：{annotations.error}</span>
+                    <span className="min-w-0 break-words">
+                      {t('annotationLoadFailed', { error: annotations.error })}
+                    </span>
                     {annotations.onRetry ? (
                       <Button variant="outline" size="sm" onClick={annotations.onRetry}>
-                        重试
+                        {t('retry')}
                       </Button>
                     ) : null}
                   </div>
