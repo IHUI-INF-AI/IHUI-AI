@@ -107,7 +107,7 @@ interface CapsVerified {
 /** tokens → 上下文规模标签(唯一实现已下沉 @ihui/shared 的 formatContextWindow) */
 export const formatContextTokens = formatContextWindow
 
-export type { ModelTier, ModelUsageCategory, ModelCapabilities, ModelCapabilityKey }
+export type { ModelTier, ModelUsageCategory, ModelCapabilityKey }
 
 /**
  * 模型行/触发器图标取哪个厂商（2026-12-14 收口）。

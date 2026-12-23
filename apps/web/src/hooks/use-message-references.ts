@@ -54,7 +54,7 @@ const UPLOAD_ENDPOINT = '/api/files/upload/form'
 
 /* ── G-833 聊天附件三档上限：判据在 @ihui/shared/master/attachments，Web 与 RN 同一份 ── */
 export { CHAT_ATTACHMENT_MAX_FILES, CHAT_ATTACHMENT_MAX_SIZE_BYTES }
-export type { AttachmentRejectCode, AttachmentRejection }
+export type { AttachmentRejection }
 /** 媒体类扩展名(accept 侧由 image 与 video 的 MIME 通配前缀覆盖,不再逐列) */
 function isMediaExt(ext: string): boolean {
   const kind = previewKindOf(ext)

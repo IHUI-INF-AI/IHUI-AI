@@ -11,15 +11,10 @@
  *
  * 新架构基于纯 TypeScript + Web API，无 Vue 依赖。
  */
-import type { ApiResult } from '@ihui/types';
 
+import { fetchApi } from '@/lib/api'
 
-import { fetchApi } from '@/lib/api';
-
-import { buildQs } from '@/lib/edu';
-
-
-export { formatFileSize } from '@ihui/shared/utils/format'
+import { buildQs } from '@/lib/edu'
 
 /* ------------------------------------------------------------------ */
 /* 分片上传（chunkUpload）                                             */
@@ -297,25 +292,6 @@ export async function chunkUpload(
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* 文件转换（fileConverter）                                           */
-/* ------------------------------------------------------------------ */
-
-export async function fileToDataUrl(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
-  })
-}
-
-
-
-
-
-
-
 /** 图片压缩 */
 export async function compressImage(file: File, maxWidth = 1920, quality = 0.85): Promise<Blob> {
   const img = await loadImage(file)
@@ -348,66 +324,12 @@ function loadImage(file: File): Promise<HTMLImageElement> {
 }
 
 /* ------------------------------------------------------------------ */
-/* 文件分享（fileShare）                                               */
-/* ------------------------------------------------------------------ */
-
-/**
- * 分享记录(对齐后端 POST /api/files/:id/share 的返回体,
- * apps/api/src/routes/files.ts::createShareSchemaDoc)。
- */
-
-
-
-
-// 2026-10-22 G-962 #114 摘除:GET /files/share/:id 从未注册(真形态是公开面
-// GET /api/files/shared/:token,见 files.ts:315),且全仓零消费方;恢复前先按
-// 后端 { share, file } 真返回体重建签名并补路由测试。
-
-
-
-/* ------------------------------------------------------------------ */
-/* 文件版本（fileVersion）                                             */
-/* ------------------------------------------------------------------ */
-
-/**
- * 文件版本(对齐后端 file-version.ts 的 serializeVersion 返回体)。
- * 旧形态的 url / uploader / changelog / isCurrent 四字段后端**从未产出**
- * (apps/api/src/routes/file-version.ts::serializeVersion 只给这七个),
- * 留着就是"端上看不见的假字段"。
- */
-interface FileVersion {
-  id: string
-  fileId: string
-  version: number
-  size: number
-  uploadedBy: string
-  changeLog: string | null
-  createdAt: string
-}
-
-export async function listVersions(
-  fileId: string,
-): Promise<ApiResult<{ versions: FileVersion[] }>> {
-  return fetchApi<{ versions: FileVersion[] }>(
-    `/api/file-versions/list/${encodeURIComponent(fileId)}`,
-  )
-}
-
-
-
-
-
-/* ------------------------------------------------------------------ */
 /* 文件夹上传（folderUpload）                                          */
 /* ------------------------------------------------------------------ */
 
-
-
 /** 从 input[type=file] webkitdirectory 读取所有文件并保留相对路径 */
 
-
 /** 计算文件夹的总大小 */
-
 
 /** 按目录层级分组 */
 

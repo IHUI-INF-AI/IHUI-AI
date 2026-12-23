@@ -98,10 +98,6 @@ export function takePaidConsentToken(model: string): string | undefined {
   return token
 }
 
-export function clearPaidConsentToken(): void {
-  pendingConsent = null
-}
-
 /**
  * 弹出运行时付费确认弹窗并等待本次同意短票：用户同意返回可用短票，
  * 拒绝/关闭/超时返回 undefined。共享 API 客户端与聊天流共用此唯一入口。

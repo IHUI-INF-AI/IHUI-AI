@@ -1309,23 +1309,6 @@ function buildDevinTranscript(
   })
 }
 
-export function parseDevinLogTranscript(
-  content: string,
-  logPath: string,
-  mtimeMs = Date.now(),
-  meta?: { cwd?: string; title?: string },
-): LocalTranscript {
-  const id = basename(dirname(logPath))
-  return buildDevinTranscript(
-    id,
-    logPath,
-    mtimeMs,
-    meta?.cwd ?? '',
-    meta?.title ?? '',
-    devinLogNodeMessages(content),
-  )
-}
-
 type DevinSource =
   | { kind: 'file'; id: string; path: string; mtimeMs: number }
   | {
