@@ -36,6 +36,10 @@ const EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_EDGE_HASH_STATE || join(HERE
 // 2026-12-24：443 由常驻转发器 IHUI-EDGE-FRONT 持有；本机加速器迁到内部端口 1443（NSSM 环境变量
 // IHUI_LOCAL_EDGE_PORT=1443），重启它不再让 443 断流（转发器自动改走备源 IHUI-PUBLIC-EDGE）。
 const LOCAL_EDGE_PORT = Number(process.env.IHUI_EDGE_WATCH_LOCAL_PORT || 1443)
+// 公网边缘(备源)监听 192.168.1.37:8443 / [::]:8443；重启它要恢复约 2GB 预水合快照（约 14s）后才开始监听，
+// 所以必须等 8443 真正就绪再去做下一步（重启主源），否则会出现「两源同时不可用」的空窗。
+const PUBLIC_EDGE_PORT = Number(process.env.IHUI_EDGE_WATCH_PUBLIC_PORT || 8443)
+const PUBLIC_EDGE_PROBE_HOST = process.env.IHUI_EDGE_WATCH_PUBLIC_PROBE_HOST || '192.168.1.37'
 const LOCAL_EDGE_SERVICE = process.env.IHUI_EDGE_WATCH_LOCAL_SERVICE || 'IHUI-LOCAL-EDGE'
 const LOCAL_EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_LOCAL_EDGE_HASH_STATE || join(HERE, 'public-edge', '.local-edge-script.sha')
 const EDGE_LIB_DIR = join(HERE, 'lib')
@@ -200,9 +204,9 @@ function edgeScriptHash() {
 // 让边缘优化改动无需人工干预即可生效；首次无基线时只记录不重启，避免无谓抖动。
 // 2026-12-21：本机加速器 IHUI-LOCAL-EDGE 同样是本文件作为入口，按同一口径跟着重启；
 // 服务不存在时 PowerShell 直接 exit 0（不影响其它机器）。
-function portListening(port) {
+function portListening(port, host = '127.0.0.1') {
   return new Promise((resolve) => {
-    const sock = net.connect({ host: '127.0.0.1', port })
+    const sock = net.connect({ host, port })
     let settled = false
     const done = (ok) => {
       if (settled) return
@@ -216,10 +220,10 @@ function portListening(port) {
   })
 }
 
-async function waitPortListening(port, timeoutMs) {
+async function waitPortListening(port, timeoutMs, host = '127.0.0.1') {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
-    if (await portListening(port)) return true
+    if (await portListening(port, host)) return true
     await new Promise((r) => setTimeout(r, 250))
   }
   return false
@@ -297,9 +301,12 @@ async function restartEdgeService(serviceName) {
         last = { code: 1, out: `service pid unchanged ${afterPid}; stop=${(stopRes.out || '').trim().slice(0, 120)}; start=${(startRes.out || '').trim().slice(0, 120)}` }
       } else {
         last = { code: 0, out: '' }
-        if (!isLocal) return last
-        if (await waitPortListening(LOCAL_EDGE_PORT, 10000)) return last
-        last = { code: 1, out: `port ${LOCAL_EDGE_PORT} not listening after restart` }
+        // 2026-12-24：两个源都要等各自监听端口真正就绪才返回（公网边缘要恢复 2GB 快照 ≈14s 后才监听 8443）。
+        const probePort = isLocal ? LOCAL_EDGE_PORT : PUBLIC_EDGE_PORT
+        const probeHost = isLocal ? '127.0.0.1' : PUBLIC_EDGE_PROBE_HOST
+        const probeTimeoutMs = isLocal ? 10000 : 30000
+        if (await waitPortListening(probePort, probeTimeoutMs, probeHost)) return last
+        last = { code: 1, out: `port ${probePort} not listening after restart` }
       }
     } else {
       last = { code: 1, out: `service not running after start: ${st}; stop=${(stopRes.out || '').trim().slice(0, 120)}; start=${(startRes.out || '').trim().slice(0, 120)}` }
