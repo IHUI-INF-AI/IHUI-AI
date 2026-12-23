@@ -1254,6 +1254,7 @@ function hydrateStagedDynamicHtmlEntries() {
   const worker = async () => {
     while (cursor < items.length) {
       if (!adoptedStagedHtml || adoptedStagedHtml !== adopted || webBuildRevision(activeWebBuildSignature) !== revision) return
+      await waitForVisitorIdleWindow()
       const item = items[cursor++]
       if (!adopted.dynamicEntries.has(item.descriptor)) continue
       const cacheKey = dynamicHtmlCacheKey(item.syntheticReq)
