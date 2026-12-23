@@ -7291,7 +7291,7 @@
     "moveDown": "下移",
     "removeFile": "移除",
     "unitKb": "KB",
-    "splitDesc": "将一个 PDF 按页码范围、固定页数或书签拆分为多个文件",
+    "splitDesc": "按页码范围将一个 PDF 拆分为多个文件",
     "splitUploadLabel": "点击选择一个 PDF 文件",
     "modeLabel": "拆分模式",
     "modeRange": "按范围",

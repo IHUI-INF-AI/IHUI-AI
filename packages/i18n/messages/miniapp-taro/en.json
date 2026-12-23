@@ -4817,7 +4817,7 @@
     "moveDown": "Move down",
     "removeFile": "Remove",
     "unitKb": "KB",
-    "splitDesc": "Split a PDF into multiple files by page range, fixed page count, or bookmarks",
+    "splitDesc": "Split a PDF into multiple files by page range",
     "splitUploadLabel": "Tap to select a PDF file",
     "modeLabel": "Split mode",
     "modeRange": "By range",

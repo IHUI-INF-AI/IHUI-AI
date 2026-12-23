@@ -26,9 +26,16 @@ describe('PDF 工具 Web 端真实处理链路', () => {
     expect(watermark).toContain('position,')
   })
 
-  it('拆分的未支持模式给出明确中文提示，不把用户引向服务故障', () => {
+  it('两端拆分只展示实际可用的页码范围模式，不再出现必然失败的固定页数或书签选项', () => {
     const split = read('apps/web/app/(main)/tools/pdf/split/page.tsx')
-    expect(split).toContain('该拆分方式暂未支持')
+    const shared = read('packages/app/src/features/tools/pdf/PdfToolsHubScreen.tsx')
+    for (const src of [split, shared]) {
+      expect(src).not.toContain('bookmarks')
+      expect(src).not.toContain("'every'")
+      expect(src).not.toContain('该拆分方式暂未支持')
+    }
+    expect(split).toContain('processPdfSplit')
+    expect(shared).toContain('splitFile.id, ranges')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

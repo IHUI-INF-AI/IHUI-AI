@@ -26407,7 +26407,7 @@
   "title": "管理后台",
   "toolsPdfSplitPage": {
     "bookmarksHint": "将按 PDF 内置书签（一级）自动拆分为多个文件。",
-    "description": "将一个 PDF 按页码范围、固定页数或书签拆分为多个文件",
+    "description": "按页码范围将一个 PDF 拆分为多个文件",
     "everyLabel": "每份页数",
     "mode": {
       "bookmarks": "按书签",

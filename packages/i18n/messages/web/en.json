@@ -26382,7 +26382,7 @@
   "title": "Admin Dashboard",
   "toolsPdfSplitPage": {
     "bookmarksHint": "Will automatically split into multiple files based on the PDF's built-in bookmarks (level 1).",
-    "description": "Split a PDF into multiple files by page range, fixed page count, or bookmarks",
+    "description": "Split a PDF into multiple files by page range",
     "everyLabel": "Pages per File",
     "mode": {
       "bookmarks": "By Bookmarks",

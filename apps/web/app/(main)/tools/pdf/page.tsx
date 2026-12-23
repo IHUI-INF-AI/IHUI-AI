@@ -26,7 +26,7 @@ const TOOLS: PdfTool[] = [
   {
     href: '/tools/pdf/split',
     title: 'PDF 拆分',
-    description: '按页码范围、固定页数或书签拆分为多个文件',
+    description: '按页码范围将 PDF 拆分为多个文件',
     Icon: Scissors,
   },
   {

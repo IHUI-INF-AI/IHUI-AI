@@ -26206,7 +26206,7 @@
   "title": "관리 대시보드",
   "toolsPdfSplitPage": {
     "bookmarksHint": "PDF의 내장 책갈피(1단계)를 기준으로 자동으로 여러 파일로 분할합니다.",
-    "description": "PDF를 페이지 범위, 고정 페이지 수 또는 책갈피로 여러 파일로 분할합니다",
+    "description": "PDF를 페이지 범위로 여러 파일로 분할합니다",
     "everyLabel": "파일당 페이지 수",
     "mode": {
       "bookmarks": "북마크별",

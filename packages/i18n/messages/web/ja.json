@@ -26206,7 +26206,7 @@
   "title": "管理ダッシュボード",
   "toolsPdfSplitPage": {
     "bookmarksHint": "PDF の組み込みブックマーク（レベル 1）に基づいて自動的に複数ファイルに分割します。",
-    "description": "PDF をページ範囲、固定ページ数、またはブックマークで複数ファイルに分割します",
+    "description": "PDF をページ範囲で複数ファイルに分割します",
     "everyLabel": "ファイルごとのページ数",
     "mode": {
       "bookmarks": "ブックマーク別",
