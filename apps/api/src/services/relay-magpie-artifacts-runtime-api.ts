@@ -28,6 +28,7 @@ import { handleArtifactPageMcp } from './relay-magpie-artifacts-page-mcp-api.js'
 import { handleArtifactDictation } from './relay-magpie-artifacts-dictation-api.js'
 import { handleArtifactTts } from './relay-magpie-artifacts-tts-api.js'
 import { handleArtifactSample } from './relay-magpie-artifacts-sample-api.js'
+import { invokeArtifactEndpoint } from './relay-magpie-artifacts-endpoints.js'
 import {
   ARTIFACT_MAX_API_BODY,
   ArtifactRuntimeError,
@@ -270,6 +271,23 @@ async function handleReads(request: FastifyRequest, reply: FastifyReply, refSeg:
     .header('Cache-Control', 'no-store')
     .header('X-Content-Type-Options', 'nosniff')
     .send(JSON.stringify(out))
+}
+
+async function handleEndpoints(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
+  const body = parseBody(request)
+  const open = await openRuntime(request, refSeg, strField(body.t), ['endpoints'])
+  const res = await invokeArtifactEndpoint(open.id, open.n, {
+    method: body.method,
+    path: body.path,
+    query: body.query,
+    body: body.body,
+  })
+  return reply
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify(res))
 }
 
 async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
@@ -746,6 +764,7 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
     if (call === 'tts') return await handleArtifactTts(request, reply, refSeg)
     if (call === 'sample') return await handleArtifactSample(request, reply, refSeg)
     if (call === 'reads') return await handleReads(request, reply, refSeg)
+    if (call === 'endpoints') return await handleEndpoints(request, reply, refSeg)
     return apiError(reply, new ArtifactRuntimeError('not_found', 'no such runtime call', 404))
   } catch (e) {
     return apiError(reply, e)

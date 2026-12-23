@@ -2469,8 +2469,112 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
     }
   });
 }
-var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace};
+// -- endpoints (contract 0.2.110) ---------------------------------------
+  var epErr=function(code,msg){var e=new Error(msg||code);e.name="EndpointsError";e.code=code;return e};
+  function epDeepFreeze(o){if(o&&typeof o==="object"&&!Object.isFrozen(o)){freeze(o);Object.keys(o).forEach(function(k){epDeepFreeze(o[k])})}return o}
+  var endpoints=(function(){
+    var METHODS={GET:1,POST:1,PUT:1,PATCH:1,DELETE:1};
+    var PATH_RE=/^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/;
+    var HDR_RE=/^[!#$%&'*+.^_\x60|~0-9A-Za-z-]+$/;
+    var cachedRaw=null,cachedSpec=null,cachedCompiled=null;
+    function getSpec(){
+      var rawCfg=C.caps&&C.caps.endpoints&&typeof C.caps.endpoints==="object"?C.caps.endpoints:{};
+      if(cachedSpec&&cachedRaw===rawCfg)return {spec:cachedSpec,compiled:cachedCompiled};
+      cachedRaw=rawCfg;
+      var pathsCopy={};
+      if(rawCfg.paths&&typeof rawCfg.paths==="object"&&!Array.isArray(rawCfg.paths)){
+        try{
+          var parsed=JSON.parse(JSON.stringify(rawCfg.paths));
+          if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){
+            Object.keys(parsed).forEach(function(k){if(parsed[k]&&typeof parsed[k]==="object"&&!Array.isArray(parsed[k]))pathsCopy[k]=parsed[k]});
+          }
+        }catch(e){}
+      }
+      var infoObj=rawCfg.info&&typeof rawCfg.info==="object"?rawCfg.info:{};
+      cachedSpec=epDeepFreeze({
+        openapi:typeof rawCfg.openapi==="string"?rawCfg.openapi:"3.1.0",
+        info:{title:typeof infoObj.title==="string"?infoObj.title:"",version:typeof infoObj.version==="string"?infoObj.version:""},
+        paths:pathsCopy
+      });
+      cachedCompiled=Object.keys(cachedSpec.paths).filter(function(p){return p.indexOf("/")===0}).map(function(p){
+        var methods={};
+        Object.keys(cachedSpec.paths[p]||{}).forEach(function(m){var up=m.toUpperCase();if(METHODS[up])methods[up]=1});
+        var clean=p.length>1&&p.slice(-1)==="/"?p.slice(0,-1):p;
+        var segs=clean.slice(1).split("/").map(function(s){return /^\{.+\}$/.test(s)?null:s});
+        return {segs:segs,methods:methods};
+      });
+      return {spec:cachedSpec,compiled:cachedCompiled};
+    }
+    function matchesSpec(method,p){
+      var compiled=getSpec().compiled;
+      if(!compiled.length)return true;
+      var clean=p.length>1&&p.slice(-1)==="/"?p.slice(0,-1):p;
+      var segs=clean.slice(1).split("/");
+      return compiled.some(function(r){
+        return r.methods[method]&&r.segs.length===segs.length&&r.segs.every(function(s,i){return s===null?segs[i]!=="":s===segs[i]});
+      });
+    }
+    function toResponse(raw){
+      if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+      var status=raw.status;
+      if(typeof status!=="number"||Math.floor(status)!==status||status<200||status>599)return null;
+      var empty=status===204||status===205||status===304;
+      var hdrs=new Headers();
+      if(raw.headers&&typeof raw.headers==="object"){
+        Object.keys(raw.headers).forEach(function(k){
+          var v=raw.headers[k];
+          if(typeof v==="string"&&HDR_RE.test(k)&&!/^set-cookie2?$/i.test(k)&&!/[\r\n\0]/.test(v))hdrs.append(k,v);
+        });
+      }
+      if(!empty&&!hdrs.has("content-type"))hdrs.set("content-type","application/json");
+      return new Response(empty?null:JSON.stringify(raw.body===undefined?null:raw.body),{status:status,headers:hdrs});
+    }
+    return freeze({
+      openapi:function(){return Promise.resolve(getSpec().spec)},
+      fetch:function(p,init){
+        if(typeof p!=="string"||p.indexOf("/")!==0)return Promise.reject(epErr("invalid_request","path must be a string starting with \"/\""));
+        if(p.length>200)return Promise.reject(epErr("invalid_request","path exceeds 200 characters"));
+        if(!PATH_RE.test(p))return Promise.reject(epErr("invalid_request","path may hold only URL path characters"));
+        if(init!==undefined&&(!init||typeof init!=="object"||Array.isArray(init)))return Promise.reject(epErr("invalid_request","init must be an object"));
+        var o=init||{};
+        var method=o.method===undefined?"GET":String(o.method).toUpperCase();
+        if(!METHODS[method])return Promise.reject(epErr("invalid_request","method must be GET, POST, PUT, PATCH, or DELETE"));
+        var reqBody={t:C.token,method:method,path:p};
+        if(o.query!==undefined){
+          if(!o.query||typeof o.query!=="object"||Array.isArray(o.query))return Promise.reject(epErr("invalid_request","query must be a plain object of strings"));
+          var qs=JSON.stringify(o.query),qobj=JSON.parse(qs),qkeys=Object.keys(qobj);
+          if(qkeys.length>32||qs.length>16384||qkeys.some(function(k){return !k||k.length>64||typeof qobj[k]!=="string"})){
+            return Promise.reject(epErr("invalid_request","query must have at most 32 string entries (<=16 KiB)"));
+          }
+          reqBody.query=qobj;
+        }
+        if(o.body!==undefined){
+          if(method==="GET")return Promise.reject(epErr("invalid_request","a GET carries no body"));
+          var bs;
+          try{bs=JSON.stringify(o.body)}catch(e){return Promise.reject(epErr("invalid_request","body must be JSON-serializable"))}
+          if(typeof bs!=="string"||bs.length>65536)return Promise.reject(epErr("invalid_request","body must be JSON-serializable and <=64 KiB"));
+          reqBody.body=JSON.parse(bs);
+        }
+        if(!matchesSpec(method,p))return Promise.reject(epErr("invalid_request","no endpoint for "+method+" "+p+" is declared by this artifact"));
+        var sig=o.signal;
+        if(sig!=null&&!(sig instanceof AbortSignal))return Promise.reject(epErr("invalid_request","signal must be an AbortSignal"));
+        if(sig&&sig.aborted)return Promise.reject(epErr("cancelled","the call was cancelled"));
+        return fetch(C.api+"/_api/endpoints",{method:"POST",body:JSON.stringify(reqBody),headers:{"Content-Type":"text/plain"},cache:"no-store",signal:sig}).then(function(r){
+          return r.json().catch(function(){return {error:{code:"upstream_error",message:"status "+r.status}}}).then(function(j){
+            if(j&&j.error)throw epErr(j.error.code||"tool_error",j.error.message||"endpoint error");
+            var resp=toResponse(j);
+            if(!resp)throw epErr("tool_error","handler returned a malformed response");
+            return resp;
+          });
+        },function(e){
+          if(e&&e.name==="AbortError")throw epErr("cancelled","the call was cancelled");
+          throw epErr("upstream_error",(e&&e.message)||"endpoint unreachable");
+        });
+      }
+    });
+  })();
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace),endpoints:!!(C.caps&&C.caps.endpoints)};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace,endpoints:endpoints};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}

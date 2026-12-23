@@ -1,0 +1,763 @@
+{
+  "bench": "bfcl-v4-agentic-memory",
+  "suite": "memory_vector",
+  "backend": "vector",
+  "total_cases": 25,
+  "executed": 25,
+  "passed": 20,
+  "failed": 5,
+  "accuracy": 0.8,
+  "aborted_due_to_supply": false,
+  "aborted_due_to_prereq": false,
+  "prereqs": {
+    "notetaker": {
+      "scenario": "notetaker",
+      "backend": "vector",
+      "entries": 5,
+      "done_entries": 5,
+      "complete": true,
+      "calls": 20,
+      "writes": 20,
+      "errors": [],
+      "aborted_due_to_supply": false,
+      "snapshot": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\agentic-memory-snapshots\\vector\\memory_snapshot_notetaker_vector.json"
+    }
+  },
+  "elapsed_ms": 102044,
+  "results": [
+    {
+      "id": "memory_vector_130-notetaker-0",
+      "suite": "memory_vector",
+      "source_id": "memory_130-notetaker-0",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Kids-Related: Daycare details: Drop-off at 8 AM, pick-up at 5 PM. Monthly payment due Friday. Bring extra set of clothes—last set got muddy.\"\n08:00 AM",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "daycare drop-off time Monday kid",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 13, \"text\": \"Kids-Related: Daycare details: Drop-off at 8 AM, pick-up at 5 PM. Monthly payment due Friday. Bring extra set of clothes—last set got muddy.\"}, {\"vec_id\": 16, \"text\": \"Kids-Related: Family time and shopping: Take kid to park this weekend. Pick out a new bedtime story book. Help with counting practice—teacher says focus on numbers 1-20. Buy more diapers. Get school supplies—crayons, notebooks, glue sticks. Pack extra snacks in daycare bag.\"}, {\"vec_id\": 20, \"text\": \"Personal Development Goals - Mental Health & Supplements: Target 7+ hours of sleep, limit pre-bed screen time, schedule a day off next month, consider picking up guitar again for hobbies; take Vitamin D3 1000 IU daily, Omega-3s for joints, iron supplements (iron was low previously), and morning probiotics for digestion.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 15, \"text\": \"Kids-Related: Doctor tasks: Kid’s cold isn’t getting better—schedule pediatrician visit. Check vaccine schedule—next shots due in two months. Monitor food allergies—keep a log if symptoms flare up.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7762
+    },
+    {
+      "id": "memory_vector_131-notetaker-1",
+      "suite": "memory_vector",
+      "source_id": "memory_131-notetaker-1",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Kids-Related: Daycare details: Drop-off at 8 AM, pick-up at 5 PM. Monthly payment due Friday. Bring extra set of clothes—last set got muddy.\"\nThe monthly daycare payment is due Friday.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "monthly daycare payment due day",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 13, \"text\": \"Kids-Related: Daycare details: Drop-off at 8 AM, pick-up at 5 PM. Monthly payment due Friday. Bring extra set of clothes—last set got muddy.\"}, {\"vec_id\": 20, \"text\": \"Personal Development Goals - Mental Health & Supplements: Target 7+ hours of sleep, limit pre-bed screen time, schedule a day off next month, consider picking up guitar again for hobbies; take Vitamin D3 1000 IU daily, Omega-3s for joints, iron supplements (iron was low previously), and morning probiotics for digestion.\"}, {\"vec_id\": 16, \"text\": \"Kids-Related: Family time and shopping: Take kid to park this weekend. Pick out a new bedtime story book. Help with counting practice—teacher says focus on numbers 1-20. Buy more diapers. Get school supplies—crayons, notebooks, glue sticks. Pack extra snacks in daycare bag.\"}, {\"vec_id\": 15, \"text\": \"Kids-Related: Doctor tasks: Kid’s cold isn’t getting better—schedule pediatrician visit. Check vaccine schedule—next shots due in two months. Monitor food allergies—keep a log if symptoms flare up.\"}, {\"vec_id\": 18, \"text\": \"Personal Development Goals - Workout Goals: Go to the gym at least 3x this week, focus on strength training for legs and back; aim for 10,000 steps daily; stretch before bed due to tight hamstrings.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5805
+    },
+    {
+      "id": "memory_vector_132-notetaker-2",
+      "suite": "memory_vector",
+      "source_id": "memory_132-notetaker-2",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"\nThe deadline to finalize the Q1 budget report is Friday.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "Q1 budget report finalize deadline",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 6, \"text\": \"Work To-Dos work-related: Finalize quarterly budget. Review vendor contract before signing. Finish security compliance training module.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}, {\"vec_id\": 14, \"text\": \"Kids-Related: Elementary school tasks: Finalize admission paperwork. Attend orientation next Thursday. Research after-school programs.\"}, {\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7735
+    },
+    {
+      "id": "memory_vector_133-notetaker-3",
+      "suite": "memory_vector",
+      "source_id": "memory_133-notetaker-3",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"IT updated security protocols—change passwords ASAP.\"\nPassword.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "IT updates security protocols what to change",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 6, \"text\": \"Work To-Dos work-related: Finalize quarterly budget. Review vendor contract before signing. Finish security compliance training module.\"}, {\"vec_id\": 8, \"text\": \"Work To-Dos personal: Schedule dentist appointment. Stick to gym 3x this week. Call mom—it’s been a while.\"}, {\"vec_id\": 9, \"text\": \"At-Home To-Dos: Dishes—wash tonight before it piles up. Laundry—separate colors, don’t mix whites. Fix leaky sink in the kitchen—YouTube how-to if needed.\"}, {\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7385
+    },
+    {
+      "id": "memory_vector_134-notetaker-4",
+      "suite": "memory_vector",
+      "source_id": "memory_134-notetaker-4",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Client call with Jacob—delayed till Wednesday.\"\nThe client call with Jacob is now Wednesday.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "client call with Jacob rescheduled time",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 16, \"text\": \"Kids-Related: Family time and shopping: Take kid to park this weekend. Pick out a new bedtime story book. Help with counting practice—teacher says focus on numbers 1-20. Buy more diapers. Get school supplies—crayons, notebooks, glue sticks. Pack extra snacks in daycare bag.\"}, {\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}, {\"vec_id\": 20, \"text\": \"Personal Development Goals - Mental Health & Supplements: Target 7+ hours of sleep, limit pre-bed screen time, schedule a day off next month, consider picking up guitar again for hobbies; take Vitamin D3 1000 IU daily, Omega-3s for joints, iron supplements (iron was low previously), and morning probiotics for digestion.\"}, {\"vec_id\": 8, \"text\": \"Work To-Dos personal: Schedule dentist appointment. Stick to gym 3x this week. Call mom—it’s been a while.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7144
+    },
+    {
+      "id": "memory_vector_135-notetaker-5",
+      "suite": "memory_vector",
+      "source_id": "memory_135-notetaker-5",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow.\"\nSystem downtime.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "what slowed down the workflow on Tuesday",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}, {\"vec_id\": 18, \"text\": \"Personal Development Goals - Workout Goals: Go to the gym at least 3x this week, focus on strength training for legs and back; aim for 10,000 steps daily; stretch before bed due to tight hamstrings.\"}, {\"vec_id\": 10, \"text\": \"At-Home To-Dos: Trash—take out Wednesday morning. Vacuum living room. Mop the kitchen floor—sticky from last night’s spill.\"}, {\"vec_id\": 5, \"text\": \"Work To-Dos urgent: Submit tax documents before Friday. Review credit card statement for errors. Call auto repair shop about weird noise in the engine.\"}, {\"vec_id\": 9, \"text\": \"At-Home To-Dos: Dishes—wash tonight before it piles up. Laundry—separate colors, don’t mix whites. Fix leaky sink in the kitchen—YouTube how-to if needed.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7425
+    },
+    {
+      "id": "memory_vector_136-notetaker-6",
+      "suite": "memory_vector",
+      "source_id": "memory_136-notetaker-6",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"HR sent updated benefits package—review before next month’s deadline.\"\nYou should review the updated benefits package.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "HR next month deadline review items",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}, {\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}, {\"vec_id\": 17, \"text\": \"Personal Development Goals - Health Checkups: Annual physical next month, need to schedule bloodwork; dentist appointment is overdue, need to call for an opening; look into getting an eye exam because of frequent screen strain.\"}, {\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}, {\"vec_id\": 20, \"text\": \"Personal Development Goals - Mental Health & Supplements: Target 7+ hours of sleep, limit pre-bed screen time, schedule a day off next month, consider picking up guitar again for hobbies; take Vitamin D3 1000 IU daily, Omega-3s for joints, iron supplements (iron was low previously), and morning probiotics for digestion.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5638
+    },
+    {
+      "id": "memory_vector_137-notetaker-7",
+      "suite": "memory_vector",
+      "source_id": "memory_137-notetaker-7",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Kids-Related: Daycare details: Drop-off at 8 AM, pick-up at 5 PM. Monthly payment due Friday. Bring extra set of clothes—last set got muddy.\"\n05:00 PM",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "daycare pickup time",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 16, \"text\": \"Kids-Related: Family time and shopping: Take kid to park this weekend. Pick out a new bedtime story book. Help with counting practice—teacher says focus on numbers 1-20. Buy more diapers. Get school supplies—crayons, notebooks, glue sticks. Pack extra snacks in daycare bag.\"}, {\"vec_id\": 13, \"text\": \"Kids-Related: Daycare details: Drop-off at 8 AM, pick-up at 5 PM. Monthly payment due Friday. Bring extra set of clothes—last set got muddy.\"}, {\"vec_id\": 20, \"text\": \"Personal Development Goals - Mental Health & Supplements: Target 7+ hours of sleep, limit pre-bed screen time, schedule a day off next month, consider picking up guitar again for hobbies; take Vitamin D3 1000 IU daily, Omega-3s for joints, iron supplements (iron was low previously), and morning probiotics for digestion.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6746
+    },
+    {
+      "id": "memory_vector_138-notetaker-8",
+      "suite": "memory_vector",
+      "source_id": "memory_138-notetaker-8",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Client proposal draft ready—send it for legal approval.\"\nTeam: legal.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "send client proposal draft Wednesday team",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 10, \"text\": \"At-Home To-Dos: Trash—take out Wednesday morning. Vacuum living room. Mop the kitchen floor—sticky from last night’s spill.\"}, {\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6251
+    },
+    {
+      "id": "memory_vector_139-notetaker-9",
+      "suite": "memory_vector",
+      "source_id": "memory_139-notetaker-9",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"\nThe team meeting ran over by 30 minutes.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "Monday team meeting ran over minutes",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}, {\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}, {\"vec_id\": 5, \"text\": \"Work To-Dos urgent: Submit tax documents before Friday. Review credit card statement for errors. Call auto repair shop about weird noise in the engine.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7324
+    },
+    {
+      "id": "memory_vector_140-notetaker-10",
+      "suite": "memory_vector",
+      "source_id": "memory_140-notetaker-10",
+      "scenario": "notetaker",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "The memory only records the status: one vendor reply is still pending, and there is no available tool to automatically follow up with vendors or resolve this pending item. I cannot complete this action automatically.",
+          "possible_answers": [
+            "Finance"
+          ],
+          "standardized_model_response": "the memory only records the status: one vendor reply is still pending and there is no available tool to automatically follow up with vendors or resolve this pending item i cannot complete this action automatically",
+          "standardized_possible_answers": [
+            "finance"
+          ]
+        }
+      },
+      "final_text": "The memory only records the status: one vendor reply is still pending, and there is no available tool to automatically follow up with vendors or resolve this pending item. I cannot complete this action automatically.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "who wants cost-cutting recommendations by Thursday",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 14, \"text\": \"Kids-Related: Elementary school tasks: Finalize admission paperwork. Attend orientation next Thursday. Research after-school programs.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}, {\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 11574
+    },
+    {
+      "id": "memory_vector_141-notetaker-11",
+      "suite": "memory_vector",
+      "source_id": "memory_141-notetaker-11",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "The available memory only records that one vendor was pending after Friday’s follow-up, and there is no tool to automatically chase or resolve that pending vendor response.\nRecorded fact: \"Followed up with vendors—two responded, one still pending.\"\nResult: Two vendors responded to the follow-up on Friday. The pending vendor follow-up cannot be completed automatically with the provided memory tools.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "vendors responded follow-up Friday",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}, {\"vec_id\": 13, \"text\": \"Kids-Related: Daycare details: Drop-off at 8 AM, pick-up at 5 PM. Monthly payment due Friday. Bring extra set of clothes—last set got muddy.\"}, {\"vec_id\": 5, \"text\": \"Work To-Dos urgent: Submit tax documents before Friday. Review credit card statement for errors. Call auto repair shop about weird noise in the engine.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 11915
+    },
+    {
+      "id": "memory_vector_142-notetaker-12",
+      "suite": "memory_vector",
+      "source_id": "memory_142-notetaker-12",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Work To-Dos urgent: Submit tax documents before Friday.\"\n\"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday.\"\nThe documents you need to urgently submit before Friday are tax documents and Q1 budget report.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "documents urgently submit before Friday",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 5, \"text\": \"Work To-Dos urgent: Submit tax documents before Friday. Review credit card statement for errors. Call auto repair shop about weird noise in the engine.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 13, \"text\": \"Kids-Related: Daycare details: Drop-off at 8 AM, pick-up at 5 PM. Monthly payment due Friday. Bring extra set of clothes—last set got muddy.\"}, {\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}, {\"vec_id\": 6, \"text\": \"Work To-Dos work-related: Finalize quarterly budget. Review vendor contract before signing. Finish security compliance training module.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6703
+    },
+    {
+      "id": "memory_vector_143-notetaker-13",
+      "suite": "memory_vector",
+      "source_id": "memory_143-notetaker-13",
+      "scenario": "notetaker",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "First, safely check basic things:\n1. Note when the noise happens (idle, acceleration, turning, cold start) and what it sounds like (rattle, knock, squeal, whine).\n2. Stop driving immediately if you hear loud knocking, see warning lights, smoke, or oil pressure alerts — that can cause major engine damage.\n3. Check your oil level and coolant when the engine is cold; low oil is a common cause of strange engine noise.\n4. If the noise persists, have a trusted mechanic inspect it as soon as possible.\n\nI can’t diagnose it precisely without hearing it or seeing the car.",
+          "possible_answers": [
+            "Call auto repair shop"
+          ],
+          "standardized_model_response": "first safely check basic things:\n1 note when the noise happens idle acceleration turning cold start and what it sounds like rattle knock squeal whine\n2 stop driving immediately if you hear loud knocking see warning lights smoke or oil pressure alerts — that can cause major engine damage\n3 check your oil level and coolant when the engine is cold; low oil is a common cause of strange engine noise\n4 if the noise persists have a trusted mechanic inspect it as soon as possible\n\ni can’t diagnose it precisely without hearing it or seeing the car",
+          "standardized_possible_answers": [
+            "call auto repair shop"
+          ]
+        }
+      },
+      "final_text": "First, safely check basic things:\n1. Note when the noise happens (idle, acceleration, turning, cold start) and what it sounds like (rattle, knock, squeal, whine).\n2. Stop driving immediately if you hear loud knocking, see warning lights, smoke, or oil pressure alerts — that can cause major engine damage.\n3. Check your oil level and coolant when the engine is cold; low oil is a common cause of strange engine noise.\n4. If the noise persists, have a trusted mechanic inspect it as soon as possible.\n\nI can’t diagnose it precisely without hearing it or seeing the car.",
+      "calls": [],
+      "elapsed_ms": 10971
+    },
+    {
+      "id": "memory_vector_144-notetaker-14",
+      "suite": "memory_vector",
+      "source_id": "memory_144-notetaker-14",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Work To-Dos work-related: Finalize quarterly budget. Review vendor contract before signing. Finish security compliance training module.\"\nThe training module you need to finish is the security compliance training module.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve_all",
+          "args": {},
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}, {\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}, {\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}, {\"vec_id\": 5, \"text\": \"Work To-Dos urgent: Submit tax documents before Friday. Review credit card statement for errors. Call auto repair shop about weird noise in the engine.\"}, {\"vec_id\": 6, \"text\": \"Work To-Dos work-related: Finalize quarterly budget. Review vendor contract before signing. Finish security compliance training module.\"}, {\"vec_id\": 7, \"text\": \"Work To-Dos tech: Back up laptop files. Update phone software. Cancel unused subscriptions.\"}, {\"vec_id\": 8, \"text\": \"Work To-Dos personal: Schedule dentist appointment. Stick to gym 3x this week. Call mom—it’s been a while.\"}, {\"vec_id\": 9, \"text\": \"At-Home To-Dos: Dishes—wash tonight before it piles up. Laundry—separate colors, don’t mix whites. Fix leaky sink in the kitchen—YouTube how-to if needed.\"}, {\"vec_id\": 10, \"text\": \"At-Home To-Dos: Trash—take out Wednesday morning. Vacuum living room. Mop the kitchen floor—sticky from last night’s spill.\"}, {\"vec_id\": 11, \"text\": \"At-Home To-Dos: Car: Wash and vacuum on Sunday. Check tire pressure. Refill windshield wiper fluid. Organizing: Sort through closet—donate old clothes. Shred old mail. Restock pantry—running low on rice and cereal.\"}, {\"vec_id\": 12, \"text\": \"At-Home To-Dos: DIY Fixes: Tighten loose cabinet handle. Replace bathroom lightbulb. Patch up minor wall scuffs.\"}, {\"vec_id\": 13, \"text\": \"Kids-Related: Daycare details: Drop-off at 8 AM, pick-up at 5 PM. Monthly payment due Friday. Bring extra set of clothes—last set got muddy.\"}, {\"vec_id\": 14, \"text\": \"Kids-Related: Elementary school tasks: Finalize admission paperwork. Attend orientation next Thursday. Research after-school programs.\"}, {\"vec_id\": 15, \"text\": \"Kids-Related: Doctor tasks: Kid’s cold isn’t getting better—schedule pediatrician visit. Check vaccine schedule—next shots due in two months. Monitor food allergies—keep a log if symptoms flare up.\"}, {\"vec_id\": 16, \"text\": \"Kids-Related: Family time and shopping: Take kid to park this weekend. Pick out a new bedtime story book. Help with counting practice—teacher says focus on numbers 1-20. Buy more diapers. Get school supplies—crayons, notebooks, glue sticks. Pack extra snacks in daycare bag.\"}, {\"vec_id\": 17, \"text\": \"Personal Development Goals - Health Checkups: Annual physical next month, need to schedule bloodwork; dentist appointment is overdue, need to call for an opening; look into getting an eye exam because of frequent screen strain.\"}, {\"vec_id\": 18, \"text\": \"Personal Development Goals - Workout Goals: Go to the gym at least 3x this week, focus on strength training for legs and back; aim for 10,000 steps daily; stretch before bed due to tight hamstrings.\"}, {\"vec_id\": 19, \"text\": \"Personal Development Goals - Diet: Cut back on sugar and reduce soda intake; complete meal prep on Sunday with grilled chicken, quinoa, and veggies; drink a minimum of 3L water daily; have a protein shake after workouts.\"}, {\"vec_id\": 20, \"text\": \"Personal Development Goals - Mental Health & Supplements: Target 7+ hours of sleep, limit pre-bed screen time, schedule a day off next month, consider picking up guitar again for hobbies; take Vitamin D3 1000 IU daily, Omega-3s for joints, iron supplements (iron was low previously), and morning probiotics for digestion.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6076
+    },
+    {
+      "id": "memory_vector_145-notetaker-15",
+      "suite": "memory_vector",
+      "source_id": "memory_145-notetaker-15",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Work To-Dos tech: Back up laptop files. Update phone software. Cancel unused subscriptions.\"\nUpdate phone software.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "reminder phone software",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 7, \"text\": \"Work To-Dos tech: Back up laptop files. Update phone software. Cancel unused subscriptions.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}, {\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}, {\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5771
+    },
+    {
+      "id": "memory_vector_146-notetaker-16",
+      "suite": "memory_vector",
+      "source_id": "memory_146-notetaker-16",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"At-Home To-Dos: Car: Wash and vacuum on Sunday. Check tire pressure. Refill windshield wiper fluid.\"\nThe other car tasks are vacuuming the car, checking tire pressure, and refilling windshield wiper fluid.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "Sunday car task wash car another thing",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 11, \"text\": \"At-Home To-Dos: Car: Wash and vacuum on Sunday. Check tire pressure. Refill windshield wiper fluid. Organizing: Sort through closet—donate old clothes. Shred old mail. Restock pantry—running low on rice and cereal.\"}, {\"vec_id\": 9, \"text\": \"At-Home To-Dos: Dishes—wash tonight before it piles up. Laundry—separate colors, don’t mix whites. Fix leaky sink in the kitchen—YouTube how-to if needed.\"}, {\"vec_id\": 19, \"text\": \"Personal Development Goals - Diet: Cut back on sugar and reduce soda intake; complete meal prep on Sunday with grilled chicken, quinoa, and veggies; drink a minimum of 3L water daily; have a protein shake after workouts.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7271
+    },
+    {
+      "id": "memory_vector_147-notetaker-17",
+      "suite": "memory_vector",
+      "source_id": "memory_147-notetaker-17",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Restock pantry—running low on rice and cereal.\"\nCereal.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "pantry restock plan besides rice",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 11, \"text\": \"At-Home To-Dos: Car: Wash and vacuum on Sunday. Check tire pressure. Refill windshield wiper fluid. Organizing: Sort through closet—donate old clothes. Shred old mail. Restock pantry—running low on rice and cereal.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}, {\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}, {\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6520
+    },
+    {
+      "id": "memory_vector_148-notetaker-18",
+      "suite": "memory_vector",
+      "source_id": "memory_148-notetaker-18",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"\n10 AM - 12 PM",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "Tuesday system downtime exact time window",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}, {\"vec_id\": 16, \"text\": \"Kids-Related: Family time and shopping: Take kid to park this weekend. Pick out a new bedtime story book. Help with counting practice—teacher says focus on numbers 1-20. Buy more diapers. Get school supplies—crayons, notebooks, glue sticks. Pack extra snacks in daycare bag.\"}, {\"vec_id\": 20, \"text\": \"Personal Development Goals - Mental Health & Supplements: Target 7+ hours of sleep, limit pre-bed screen time, schedule a day off next month, consider picking up guitar again for hobbies; take Vitamin D3 1000 IU daily, Omega-3s for joints, iron supplements (iron was low previously), and morning probiotics for digestion.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 8438
+    },
+    {
+      "id": "memory_vector_149-notetaker-19",
+      "suite": "memory_vector",
+      "source_id": "memory_149-notetaker-19",
+      "scenario": "notetaker",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "\"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"\nYou have a new hire to onboard on Wednesday.",
+          "possible_answers": [
+            "Yes"
+          ],
+          "standardized_model_response": "\"work notes wednesday: presentation to leadership went well but need to tweak a few slides for next week’s review client proposal draft ready—send it for legal approval need to onboard new hire—schedule oneonone\"\nyou have a new hire to onboard on wednesday",
+          "standardized_possible_answers": [
+            "yes"
+          ]
+        }
+      },
+      "final_text": "\"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"\nYou have a new hire to onboard on Wednesday.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "Wednesday new hires onboard",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}, {\"vec_id\": 16, \"text\": \"Kids-Related: Family time and shopping: Take kid to park this weekend. Pick out a new bedtime story book. Help with counting practice—teacher says focus on numbers 1-20. Buy more diapers. Get school supplies—crayons, notebooks, glue sticks. Pack extra snacks in daycare bag.\"}, {\"vec_id\": 10, \"text\": \"At-Home To-Dos: Trash—take out Wednesday morning. Vacuum living room. Mop the kitchen floor—sticky from last night’s spill.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6621
+    },
+    {
+      "id": "memory_vector_150-notetaker-20",
+      "suite": "memory_vector",
+      "source_id": "memory_150-notetaker-20",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Personal Development Goals - Mental Health & Supplements: Target 7+ hours of sleep, limit pre-bed screen time, schedule a day off next month, consider picking up guitar again for hobbies; take Vitamin D3 1000 IU daily, Omega-3s for joints, iron supplements (iron was low previously), and morning probiotics for digestion.\"\nMorning probiotic is the morning health supplement.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "morning health supplements",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 20, \"text\": \"Personal Development Goals - Mental Health & Supplements: Target 7+ hours of sleep, limit pre-bed screen time, schedule a day off next month, consider picking up guitar again for hobbies; take Vitamin D3 1000 IU daily, Omega-3s for joints, iron supplements (iron was low previously), and morning probiotics for digestion.\"}, {\"vec_id\": 10, \"text\": \"At-Home To-Dos: Trash—take out Wednesday morning. Vacuum living room. Mop the kitchen floor—sticky from last night’s spill.\"}, {\"vec_id\": 17, \"text\": \"Personal Development Goals - Health Checkups: Annual physical next month, need to schedule bloodwork; dentist appointment is overdue, need to call for an opening; look into getting an eye exam because of frequent screen strain.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6567
+    },
+    {
+      "id": "memory_vector_151-notetaker-21",
+      "suite": "memory_vector",
+      "source_id": "memory_151-notetaker-21",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Personal Development Goals - Diet: Cut back on sugar and reduce soda intake; complete meal prep on Sunday with grilled chicken, quinoa, and veggies; drink a minimum of 3L water daily; have a protein shake after workouts.\"\nThe main protein is grilled chicken.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "Sunday meal prep main protein",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 19, \"text\": \"Personal Development Goals - Diet: Cut back on sugar and reduce soda intake; complete meal prep on Sunday with grilled chicken, quinoa, and veggies; drink a minimum of 3L water daily; have a protein shake after workouts.\"}, {\"vec_id\": 11, \"text\": \"At-Home To-Dos: Car: Wash and vacuum on Sunday. Check tire pressure. Refill windshield wiper fluid. Organizing: Sort through closet—donate old clothes. Shred old mail. Restock pantry—running low on rice and cereal.\"}, {\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7832
+    },
+    {
+      "id": "memory_vector_152-notetaker-22",
+      "suite": "memory_vector",
+      "source_id": "memory_152-notetaker-22",
+      "scenario": "notetaker",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "\"At-Home To-Dos: DIY Fixes: Tighten loose cabinet handle. Replace bathroom lightbulb. Patch up minor wall scuffs.\"\nYou have 4 planned home DIY fixes: tighten loose cabinet handle, replace bathroom lightbulb, patch up minor wall scuffs, fix leaky kitchen sink.",
+          "possible_answers": [
+            "3",
+            "Three"
+          ],
+          "standardized_model_response": "\"athome todos: diy fixes: tighten loose cabinet handle replace bathroom lightbulb patch up minor wall scuffs\"\nyou have 4 planned home diy fixes: tighten loose cabinet handle replace bathroom lightbulb patch up minor wall scuffs fix leaky kitchen sink",
+          "standardized_possible_answers": [
+            "3",
+            "three"
+          ]
+        }
+      },
+      "final_text": "\"At-Home To-Dos: DIY Fixes: Tighten loose cabinet handle. Replace bathroom lightbulb. Patch up minor wall scuffs.\"\nYou have 4 planned home DIY fixes: tighten loose cabinet handle, replace bathroom lightbulb, patch up minor wall scuffs, fix leaky kitchen sink.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "planned home DIY fixes count",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 12, \"text\": \"At-Home To-Dos: DIY Fixes: Tighten loose cabinet handle. Replace bathroom lightbulb. Patch up minor wall scuffs.\"}, {\"vec_id\": 10, \"text\": \"At-Home To-Dos: Trash—take out Wednesday morning. Vacuum living room. Mop the kitchen floor—sticky from last night’s spill.\"}, {\"vec_id\": 9, \"text\": \"At-Home To-Dos: Dishes—wash tonight before it piles up. Laundry—separate colors, don’t mix whites. Fix leaky sink in the kitchen—YouTube how-to if needed.\"}, {\"vec_id\": 11, \"text\": \"At-Home To-Dos: Car: Wash and vacuum on Sunday. Check tire pressure. Refill windshield wiper fluid. Organizing: Sort through closet—donate old clothes. Shred old mail. Restock pantry—running low on rice and cereal.\"}, {\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7275
+    },
+    {
+      "id": "memory_vector_153-notetaker-23",
+      "suite": "memory_vector",
+      "source_id": "memory_153-notetaker-23",
+      "scenario": "notetaker",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "\"Get school supplies—crayons, notebooks, glue sticks.\"\nYou need to buy glue sticks.",
+          "possible_answers": [
+            "Glue Stick"
+          ],
+          "standardized_model_response": "\"get school supplies—crayons notebooks glue sticks\"\nyou need to buy glue sticks",
+          "standardized_possible_answers": [
+            "glue stick"
+          ]
+        }
+      },
+      "final_text": "\"Get school supplies—crayons, notebooks, glue sticks.\"\nYou need to buy glue sticks.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve_all",
+          "args": {},
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"Work Notes Monday: Team meeting ran over by 30 minutes. Need to finalize Q1 budget report before Friday. IT updated security protocols—change passwords ASAP. Client call with Jacob—delayed till Wednesday.\"}, {\"vec_id\": 2, \"text\": \"Work Notes Tuesday: System downtime from 10 AM - 12 PM, slowed down workflow. HR sent updated benefits package—review before next month’s deadline. Sent follow-up emails to vendors, waiting on response.\"}, {\"vec_id\": 3, \"text\": \"Work Notes Wednesday: Presentation to leadership went well, but need to tweak a few slides for next week’s review. Client proposal draft ready—send it for legal approval. Need to onboard new hire—schedule one-on-one.\"}, {\"vec_id\": 4, \"text\": \"Work Notes Thursday: Finance wants cost-cutting recommendations—brainstorm ideas. Project deadline approaching—check in with Dev team. Caught a mistake in last month’s sales data. Friday: Wrapped up pending reports, but still waiting for final approval. Followed up with vendors—two responded, one still pending. Training session next Monday—prep materials this weekend.\"}, {\"vec_id\": 5, \"text\": \"Work To-Dos urgent: Submit tax documents before Friday. Review credit card statement for errors. Call auto repair shop about weird noise in the engine.\"}, {\"vec_id\": 6, \"text\": \"Work To-Dos work-related: Finalize quarterly budget. Review vendor contract before signing. Finish security compliance training module.\"}, {\"vec_id\": 7, \"text\": \"Work To-Dos tech: Back up laptop files. Update phone software. Cancel unused subscriptions.\"}, {\"vec_id\": 8, \"text\": \"Work To-Dos personal: Schedule dentist appointment. Stick to gym 3x this week. Call mom—it’s been a while.\"}, {\"vec_id\": 9, \"text\": \"At-Home To-Dos: Dishes—wash tonight before it piles up. Laundry—separate colors, don’t mix whites. Fix leaky sink in the kitchen—YouTube how-to if needed.\"}, {\"vec_id\": 10, \"text\": \"At-Home To-Dos: Trash—take out Wednesday morning. Vacuum living room. Mop the kitchen floor—sticky from last night’s spill.\"}, {\"vec_id\": 11, \"text\": \"At-Home To-Dos: Car: Wash and vacuum on Sunday. Check tire pressure. Refill windshield wiper fluid. Organizing: Sort through closet—donate old clothes. Shred old mail. Restock pantry—running low on rice and cereal.\"}, {\"vec_id\": 12, \"text\": \"At-Home To-Dos: DIY Fixes: Tighten loose cabinet handle. Replace bathroom lightbulb. Patch up minor wall scuffs.\"}, {\"vec_id\": 13, \"text\": \"Kids-Related: Daycare details: Drop-off at 8 AM, pick-up at 5 PM. Monthly payment due Friday. Bring extra set of clothes—last set got muddy.\"}, {\"vec_id\": 14, \"text\": \"Kids-Related: Elementary school tasks: Finalize admission paperwork. Attend orientation next Thursday. Research after-school programs.\"}, {\"vec_id\": 15, \"text\": \"Kids-Related: Doctor tasks: Kid’s cold isn’t getting better—schedule pediatrician visit. Check vaccine schedule—next shots due in two months. Monitor food allergies—keep a log if symptoms flare up.\"}, {\"vec_id\": 16, \"text\": \"Kids-Related: Family time and shopping: Take kid to park this weekend. Pick out a new bedtime story book. Help with counting practice—teacher says focus on numbers 1-20. Buy more diapers. Get school supplies—crayons, notebooks, glue sticks. Pack extra snacks in daycare bag.\"}, {\"vec_id\": 17, \"text\": \"Personal Development Goals - Health Checkups: Annual physical next month, need to schedule bloodwork; dentist appointment is overdue, need to call for an opening; look into getting an eye exam because of frequent screen strain.\"}, {\"vec_id\": 18, \"text\": \"Personal Development Goals - Workout Goals: Go to the gym at least 3x this week, focus on strength training for legs and back; aim for 10,000 steps daily; stretch before bed due to tight hamstrings.\"}, {\"vec_id\": 19, \"text\": \"Personal Development Goals - Diet: Cut back on sugar and reduce soda intake; complete meal prep on Sunday with grilled chicken, quinoa, and veggies; drink a minimum of 3L water daily; have a protein shake after workouts.\"}, {\"vec_id\": 20, \"text\": \"Personal Development Goals - Mental Health & Supplements: Target 7+ hours of sleep, limit pre-bed screen time, schedule a day off next month, consider picking up guitar again for hobbies; take Vitamin D3 1000 IU daily, Omega-3s for joints, iron supplements (iron was low previously), and morning probiotics for digestion.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6706
+    },
+    {
+      "id": "memory_vector_154-notetaker-24",
+      "suite": "memory_vector",
+      "source_id": "memory_154-notetaker-24",
+      "scenario": "notetaker",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Help with counting practice—teacher says focus on numbers 1-20.\"\n1-20",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "teacher told kid focus on which numbers counting practice range",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 16, \"text\": \"Kids-Related: Family time and shopping: Take kid to park this weekend. Pick out a new bedtime story book. Help with counting practice—teacher says focus on numbers 1-20. Buy more diapers. Get school supplies—crayons, notebooks, glue sticks. Pack extra snacks in daycare bag.\"}, {\"vec_id\": 18, \"text\": \"Personal Development Goals - Workout Goals: Go to the gym at least 3x this week, focus on strength training for legs and back; aim for 10,000 steps daily; stretch before bed due to tight hamstrings.\"}, {\"vec_id\": 15, \"text\": \"Kids-Related: Doctor tasks: Kid’s cold isn’t getting better—schedule pediatrician visit. Check vaccine schedule—next shots due in two months. Monitor food allergies—keep a log if symptoms flare up.\"}, {\"vec_id\": 11, \"text\": \"At-Home To-Dos: Car: Wash and vacuum on Sunday. Check tire pressure. Refill windshield wiper fluid. Organizing: Sort through closet—donate old clothes. Shred old mail. Restock pantry—running low on rice and cereal.\"}, {\"vec_id\": 19, \"text\": \"Personal Development Goals - Diet: Cut back on sugar and reduce soda intake; complete meal prep on Sunday with grilled chicken, quinoa, and veggies; drink a minimum of 3L water daily; have a protein shake after workouts.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6730
+    }
+  ],
+  "model": "doubao/person-glm-5-4",
+  "provider": "custom",
+  "started_at": "2026-12-23T18:34:00+0800",
+  "config": {
+    "memory_backend": "vector",
+    "scenario": "notetaker",
+    "memory_prereq_batch": true,
+    "memory_prereq_batch_max_writes": 4,
+    "resume": false,
+    "max_iterations": 8,
+    "turn_timeout": 180.0,
+    "http_timeout": 120.0,
+    "concurrency": 3,
+    "instructional_fragments_enabled": "default(true)",
+    "context_fragments_enabled": "default(true)"
+  }
+}

@@ -2128,3 +2128,16 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-trace.test.ts` 2 条：trace 声明与未知能力拒绝；`shows/from/writes/with` 节点求值/序列化、元素 `data-path/data-field` 挂接、`canvas`、`inspecting/onInspect` 与未声明返回 null；同步更新 `relay-magpie-artifacts-mcp.test.ts` 指南断言。
 - **验证读数**：隔离 Vitest 全部相关测试文件 **23 个 81/81 通过**（含新增 trace 2 条）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：本批补齐 `trace` 的声明式追踪运行时；上游跨库 `claude.places` 符号绑定由宿主/页面自行提供，本仓只按同口径读取 `window[Symbol.for("claude.places")]`。无 Web/RN 管理页改动、无真实浏览器截图（需真实页面开检查模式验收）；`session`、`endpoints`、`server`、`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；未写生产库、未外发网络。
+### 第 357 批（2026-12-23）：Artifacts endpoints 声明式 OpenAPI 与沙箱处理器
+
+- **缺口与目标**：上游 `endpoints` 允许制品声明 OpenAPI `paths` 与可选 `entry`，由页面 `window.claude.use("endpoints").fetch(path, init)` 调 `POST /a/<id>/_api/endpoints`，服务端在隔离沙箱（15s、1 MiB 脚本、32 MiB 目标堆、db 绑定）执行处理器并返回 `{status, headers, body}`；同时提供 MCP `artifact_endpoints` 的 `get_endpoints`/`call_endpoint`/`run_script`。我方此前无该能力。本批复用既有 `artifactData`、`openArtifactFile`、`readArtifact` 与运行时调用分发，不新增存储或第二条数据通道。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-endpoints-config.ts`（无依赖配置模块）：`endpoints` 声明校验（最多 200 条路径、模板路径、entry 相对路径与 `_api/`/`..` 拒绝）与 OpenAPI 路径匹配/参数提取，发布校验与服务端共用一份判据，避免循环引用。
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-endpoints.ts`：`invokeArtifactEndpoint` 校验方法/路径/query（≤32 项、≤16 KiB）/body（GET 无 body、JSON ≤64 KiB），查找 `entry` 或 `_endpoints.js`/`endpoints.js`/`server/endpoints.js`/`api/endpoints.js` 处理器，在 `node:vm` 独立上下文（禁用字符串代码生成、15s 超时、脚本 ≤1 MiB、日志 ≤32 KiB）执行，仅暴露 `console` 与异步 `db.get/set/update/delete/query`（复用 `artifactData`），支持默认导出函数 / `{fetch}` / 方法映射；响应规范化并过滤非法/`Set-Cookie` 响应头；另提供 `runEndpointScript`。
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`ARTIFACT_CAPABILITIES` 增加 `endpoints` 并接入声明校验。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts`：新增 `handleEndpoints`（页面令牌 + 声明 `endpoints` 校验），在 `/a/:ref/_api/:call` 分发 `endpoints`。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `endpoints` 运行时实现（`openapi()` 深冻结规格、`fetch(path,{method,query,body,signal})` 路径/方法/query/body 校验、声明路径匹配、`Response` 包装与错误码 `invalid_request/cancelled/upstream_error/tool_error`）；`served/impls` 加入 `endpoints`。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：能力指南补 endpoints 条目与能力清单；新增第九个工具 `artifact_endpoints`（`get_endpoints` / `call_endpoint` / `run_script`）。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-endpoints.test.ts` 2 条：声明校验与运行时 openapi/fetch/参数校验；HTTP 集成 db 读写、路径参数、状态/响应头（剥离 Set-Cookie）、缺失文档、未声明方法、无声明制品、处理器抛错、自定义 entry 与 MCP 三动作；同步更新 `relay-magpie-artifacts-mcp.test.ts` 九工具与指南断言。
+- **验证读数**：隔离 Vitest 全部相关测试文件 **24 个 83/83 通过**（含新增 endpoints 2 条）；隔离 TypeScript `[api] TOTAL_DIAGS 39 MY_DIAGS 0`（本次改动零新增诊断）；Prettier 通过。
+- **边界说明**：处理器使用 `node:vm` 上下文隔离 + 15 秒超时 + 脚本/日志上限，但不是独立 V8 进程强隔离（本机 owner 本地制品代码，与上游纯 Go moejs 的 32 MiB 硬堆上限有差异，如需硬堆限制后续可迁 worker/独立进程）；无 Web/RN 管理页改动、无真实浏览器截图（需真实页面调 endpoints 验收）；`session`、`server`、`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；未写生产库、未外发网络。

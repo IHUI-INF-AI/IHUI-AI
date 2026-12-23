@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { libraryConfigPath } from './relay-library-paths.js'
 import { ArtifactFilesError, resolveArtifactFilesDir } from './relay-magpie-artifacts-files.js'
 import { normalizeArtifactMcpManifest } from './relay-magpie-artifacts-mcp-manifest.js'
+import { validateEndpointsCapability } from './relay-magpie-artifacts-endpoints-config.js'
 import {
   emitArtifactDeleted,
   emitArtifactPaths,
@@ -54,6 +55,7 @@ export const ARTIFACT_CAPABILITIES = [
   'embed',
   'reads',
   'trace',
+  'endpoints',
 ] as const
 
 interface ArtifactFileEntry {
@@ -508,6 +510,17 @@ function validateCapabilities(
       }
       if (count > 32) {
         throw new ArtifactError('bad_capabilities', 'reads declares at most 32 aliases in total')
+      }
+    }
+    if (key === 'endpoints') {
+      try {
+        validateEndpointsCapability(val as Record<string, unknown>)
+      } catch (e) {
+        if (e instanceof ArtifactError) throw e
+        throw new ArtifactError(
+          'bad_capabilities',
+          e instanceof Error ? e.message : 'endpoints capability is invalid',
+        )
       }
     }
     if (key === 'embed') {

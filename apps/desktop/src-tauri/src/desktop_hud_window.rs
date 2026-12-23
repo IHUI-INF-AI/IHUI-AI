@@ -347,6 +347,26 @@ fn mark_dismissed() {
     }
 }
 
+/// 电脑操作从文本对话等非语音入口触发时,也把协作条弹出来(不抢焦点)。
+/// 语音空闲时挂上自动收起标记,操作活跃窗口结束后由统一巡检隐藏。
+fn mark_computer_activity(st: &mut HudState) -> bool {
+    if st.voice_state == "idle" {
+        st.dismissed = false;
+        st.auto_hide_when_idle = true;
+    }
+    !st.dismissed
+}
+
+pub(crate) fn notify_computer_activity(app: &AppHandle) {
+    let should_show = match HUD_STATE.lock() {
+        Ok(mut st) => mark_computer_activity(&mut st),
+        Err(_) => true,
+    };
+    if should_show {
+        ensure_hud_window(app);
+    }
+}
+
 /// 供 Web 实时语音 hook 同步状态与音量(10Hz)。
 /// 首次进入活跃态会自动显示 HUD;idle 且电脑控制也不活跃时自动收起。
 #[tauri::command]
@@ -563,6 +583,24 @@ mod tests {
         assert!(!should_auto_hide_hud("idle", true, true));
         assert!(!should_auto_hide_hud("idle", false, false));
         assert!(!should_auto_hide_hud("listening", true, false));
+    }
+
+    #[test]
+    fn computer_activity_shows_hud_and_schedules_auto_hide_when_voice_idle() {
+        let mut idle = HudState::default();
+        idle.dismissed = true;
+        assert!(mark_computer_activity(&mut idle));
+        assert!(!idle.dismissed);
+        assert!(idle.auto_hide_when_idle);
+
+        let mut listening = HudState {
+            voice_state: "listening".to_string(),
+            dismissed: true,
+            ..HudState::default()
+        };
+        assert!(!mark_computer_activity(&mut listening));
+        assert!(listening.dismissed);
+        assert!(!listening.auto_hide_when_idle);
     }
 
     #[test]

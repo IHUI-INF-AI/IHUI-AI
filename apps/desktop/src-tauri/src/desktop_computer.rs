@@ -151,6 +151,8 @@ struct RuntimeState {
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
+/// 桌面端 AppHandle,用于非语音入口触发电脑操作时弹出 HUD(仅 `spawn_guard` 初始化一次)。
+static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 static GUARD_STARTED: AtomicBool = AtomicBool::new(false);
 /// AI 正在注入事件时为 true:双击 Esc 守护忽略 AI 自己按下的 Esc,避免误急停。
 static IN_ACTION: AtomicBool = AtomicBool::new(false);
@@ -214,6 +216,7 @@ pub fn spawn_guard(app: AppHandle) {
     if GUARD_STARTED.swap(true, Ordering::SeqCst) {
         return;
     }
+    let _ = APP_HANDLE.set(app.clone());
     std::thread::Builder::new()
         .name("ihui-computer-guard".to_string())
         .spawn(move || {
@@ -334,8 +337,13 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
 
     let started = Instant::now();
     begin_action()?;
+    if let Some(app) = APP_HANDLE.get() {
+        crate::desktop_hud_window::notify_computer_activity(app);
+    }
 
     if is_read_only(action) {
+        let summary = describe_action(action, params);
+        mark_action_running(&summary);
         let result = execute_read_only(action, params).await;
         match &result {
             Ok(_) => {
@@ -343,6 +351,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
                 record_timeline(action, params, started, true, None, None);
             }
             Err(err) => {
+                record_action_state(&summary, "failed", failure_reason(err.code));
                 record_timeline(
                     action,
                     params,
@@ -362,7 +371,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
     match current_mode {
         ControlMode::Guide => {
             let reason = "当前是仅指引模式，不代操作";
-            record_not_executed(&summary, "blocked", reason);
+            record_action_state(&summary, "blocked", reason);
             record_timeline(action, params, started, false, Some("GUIDE_ONLY"), Some(reason));
             return Err(ComputerError::new(
                 "GUIDE_ONLY",
@@ -371,7 +380,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         }
         ControlMode::DryRun => {
             let reason = "当前是预演模式，没有真正动手";
-            record_not_executed(&summary, "blocked", reason);
+            record_action_state(&summary, "blocked", reason);
             record_timeline(action, params, started, false, Some("DRY_RUN"), Some(reason));
             return Err(ComputerError::new(
                 "DRY_RUN",
@@ -381,7 +390,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         ControlMode::StepConfirm => {
             if !confirm_local(&summary, danger).await {
                 let reason = "你在本机确认框点了“否”";
-                record_not_executed(&summary, "declined", reason);
+                record_action_state(&summary, "declined", reason);
                 record_timeline(action, params, started, false, Some("USER_DECLINED"), Some(reason));
                 return Err(ComputerError::new(
                     "USER_DECLINED",
@@ -392,7 +401,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         ControlMode::Standard => {
             if danger && !confirm_local(&summary, true).await {
                 let reason = "敏感动作未获确认，已取消";
-                record_not_executed(&summary, "declined", reason);
+                record_action_state(&summary, "declined", reason);
                 record_timeline(action, params, started, false, Some("USER_DECLINED"), Some(reason));
                 return Err(ComputerError::new(
                     "USER_DECLINED",
@@ -402,6 +411,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         }
     }
 
+    mark_action_running(&summary);
     IN_ACTION.store(true, Ordering::SeqCst);
     let result = execute_mutating(action, params).await;
     IN_ACTION.store(false, Ordering::SeqCst);
@@ -582,9 +592,20 @@ fn record_timeline(
     );
 }
 
-/// 被模式挡下或被李总取消时也记下动作与结果,让 HUD 明确显示「没有执行 / 已取消」,
+/// 动作真正开始前先写进状态:执行/截屏期间 HUD 就显示当前这一步,并清掉上一笔结果,
+/// 避免长动作期间还挂着上一笔的“操作没成功/已取消”或旧动作名。
+fn mark_action_running(summary: &str) {
+    if let Ok(mut st) = state().lock() {
+        st.last_activity_ms = now_ms();
+        st.last_action = summary.to_string();
+        st.last_outcome.clear();
+        st.last_reason.clear();
+    }
+}
+
+/// 模式挡下、李总取消或执行失败时也记下动作与结果,让 HUD 明确显示「没有执行 / 已取消」,
 /// 而不是停在上一笔成功动作上或让用户以为正在操作。
-fn record_not_executed(summary: &str, outcome: &str, reason: &str) {
+fn record_action_state(summary: &str, outcome: &str, reason: &str) {
     if let Ok(mut st) = state().lock() {
         st.last_activity_ms = now_ms();
         st.last_action = summary.to_string();
@@ -1625,6 +1646,28 @@ mod tests {
             timeline_target("keyboard_hotkey", &json!({"keys": ["Ctrl", "Shift", "A"]})).as_deref(),
             Some("组合键 Ctrl+Shift+A")
         );
+    }
+
+    #[test]
+    fn 动作开始前先显示当前动作并清掉上一笔结果() {
+        if let Ok(mut st) = state().lock() {
+            st.last_action = "旧动作".to_string();
+            st.last_outcome = "failed".to_string();
+            st.last_reason = "旧原因".to_string();
+            st.last_activity_ms = 0;
+        }
+        mark_action_running("在 (12, 34) 左键 点击");
+        let st = status_json();
+        assert_eq!(st["lastAction"], "在 (12, 34) 左键 点击");
+        assert_eq!(st["lastOutcome"], "");
+        assert_eq!(st["lastReason"], "");
+        assert_eq!(st["active"], true);
+        if let Ok(mut st) = state().lock() {
+            st.last_action.clear();
+            st.last_outcome.clear();
+            st.last_reason.clear();
+            st.last_activity_ms = 0;
+        }
     }
 
     #[test]

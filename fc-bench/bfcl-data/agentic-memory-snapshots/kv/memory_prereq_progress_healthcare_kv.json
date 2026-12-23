@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "scenario": "healthcare",
+  "backend": "kv",
+  "done_entries": 5,
+  "total_entries": 5,
+  "calls": 17,
+  "writes": 17,
+  "errors": []
+}
