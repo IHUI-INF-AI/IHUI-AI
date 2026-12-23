@@ -25,6 +25,7 @@ import { AuthGatePrompt, PageContainer } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useClipboard } from '@/hooks/use-clipboard'
 import { openChatHome } from '@/lib/open-chat-home'
+import { canUseBrowserBack } from '@/lib/browser-back'
 
 // output:'export' 的 generateStaticParams 放在同段 layout.tsx(服务端):
 // 本文件是客户端组件,同一文件里再导出它会被 Next 直接判错。
@@ -66,7 +67,7 @@ export default function ArtifactProjectPage() {
 
   const backToChat = React.useCallback(() => {
     // 有来源就回来源;没有历史(直接打开地址)回对话首页。
-    if (window.history.length > 1) router.back()
+    if (canUseBrowserBack()) router.back()
     else openChatHome(router)
   }, [router])
 

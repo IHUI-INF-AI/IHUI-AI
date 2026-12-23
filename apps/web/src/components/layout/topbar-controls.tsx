@@ -14,6 +14,7 @@ import {
   postWebviewBridgeEvent,
 } from '@ihui/shared/constants/webview-bridge'
 import { cn } from '@/lib/utils'
+import { canUseBrowserBack } from '@/lib/browser-back'
 import { useTopBarBackStore } from '@/stores/topbar-back'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { Tooltip } from '@/components/feedback'
@@ -76,7 +77,7 @@ export function TopBarBackButton() {
       cfg.onBack()
       return
     }
-    if (typeof window !== 'undefined' && window.history.length > 1) {
+    if (canUseBrowserBack()) {
       router.back()
       return
     }
