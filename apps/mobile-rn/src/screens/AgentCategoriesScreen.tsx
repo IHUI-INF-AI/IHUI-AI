@@ -17,7 +17,7 @@
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { ErrorState } from '@ihui/rn-app'
-import { resolveWebAssetUrl } from '../lib/web-asset-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BottomPops } from '../components/BottomPops'
@@ -250,7 +250,7 @@ export default function AgentCategoriesScreen() {
               </View>
             ) : (
               agents.map((agent) => {
-                const avatarUri = resolveWebAssetUrl(agent.avatar)
+                const avatarUri = resolveContentCoverUrl(agent.avatar)
                 return (
                   <Tappable
                     key={agent.agentId}

@@ -18,7 +18,7 @@ import type { AiWorldCollectionItem } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { resolveAiWorldCover } from '@ihui/shared/constants'
 import { AiWorldCollectionScreen } from '@ihui/rn-app'
-import { resolveWebAssetUrl } from '../lib/web-asset-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -86,7 +86,8 @@ export function AiWorldFavoritesScreen() {
       items={items.map((item) => ({
         id: item.id,
         title: item.title,
-        coverImage: resolveWebAssetUrl(resolveAiWorldCover(item.coverImage, item.kind, item.id)) ?? null,
+        coverImage:
+          resolveContentCoverUrl(resolveAiWorldCover(item.coverImage, item.kind, item.id)) ?? null,
         viewCount: item.viewCount,
         date: item.createdAt ?? '',
       }))}

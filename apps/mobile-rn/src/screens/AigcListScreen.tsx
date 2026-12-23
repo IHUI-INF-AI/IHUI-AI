@@ -23,6 +23,7 @@ import {
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type Nav = NativeStackNavigationProp<RootStackParamList>
 
@@ -61,9 +62,9 @@ function toAigcWork(task: AigcTask, tr: (key: string) => string): AigcListItem {
     subtitle: asString(r.subtitle),
     prompt: asString(r.prompt),
     content: asString(r.content),
-    fileUrl: asString(r.fileUrl),
-    coverUrl: asString(r.coverUrl),
-    audioUrl: asString(r.audioUrl),
+    fileUrl: resolveContentCoverUrl(asString(r.fileUrl)),
+    coverUrl: resolveContentCoverUrl(asString(r.coverUrl)),
+    audioUrl: resolveContentCoverUrl(asString(r.audioUrl)),
     duration: asString(r.duration),
     fileType: asFileType(r.fileType),
     createdAt: task.createdAt ?? '',

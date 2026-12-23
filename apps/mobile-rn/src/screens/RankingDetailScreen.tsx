@@ -34,6 +34,7 @@ import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { useRefreshOnFocus } from '../hooks'
 
 import { copyText } from '../lib/clipboard-copy'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 type RankingDetailRouteProp = RouteProp<RootStackParamList, 'RankingDetail'>
@@ -74,7 +75,6 @@ export default function RankingDetailScreenWrapper() {
 
   // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新;首次挂载由上面的 useEffect 负责)
   useRefreshOnFocus(loadHistory)
-
 
   const onNavigate = (tab: DrawerTab) => {
     navigateDrawerTab(rootNav, tab)
@@ -132,7 +132,7 @@ export default function RankingDetailScreenWrapper() {
           id: row.id,
           rank: row.rank,
           nickname: row.nickname,
-          avatar: row.avatar,
+          avatar: resolveContentCoverUrl(row.avatar) ?? null,
           points: row.points,
           level: row.level ?? undefined,
           isMe: false,
@@ -150,7 +150,7 @@ export default function RankingDetailScreenWrapper() {
   const source = item ?? fetched
   const detail = source
     ? {
-        avatar: source.avatar ?? null,
+        avatar: resolveContentCoverUrl(source.avatar) ?? null,
         title: source.nickname,
         rank: source.rank,
         points: source.points,
@@ -176,7 +176,11 @@ export default function RankingDetailScreenWrapper() {
           title={detail.title}
           onBack={() => navigation.goBack()}
           rightActions={[
-            { icon: PanelLeftRounded, a11yLabel: t('ranking.historyBoard'), onPress: () => setDrawerVisible(true) },
+            {
+              icon: PanelLeftRounded,
+              a11yLabel: t('ranking.historyBoard'),
+              onPress: () => setDrawerVisible(true),
+            },
           ]}
         />
       </NavChrome>
