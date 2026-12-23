@@ -31,6 +31,11 @@
  * 非 JSON/HTML 一律 unjudged(把"我路径错"读成"对方拒绝"本票真踩过一次)。
  *
  * ## 离线可测(红线:测试里绝不发生真实出网)
+ - `--phase status|upload|bind|submit|verify|all` 都走同一套判据;`all` 顺序:status → upload → bind → 等待华为异步解析(默认 120s,`--parse-wait-sec` 可调) → submit → verify。
+ *   bind 段 PUT `/api/publish/v2/app-file-info`(fileType=5,fileDestUrl=objectId):2026-12-24 真机实测,
+ *   只上传 OBS 不绑定就直接 app-submit 会被拒 `204144647 [cds]update service failed`;绑定后 app-info
+ *   立刻切到新版本号、releaseState=7 草稿,等待解析完再 app-submit ret.code=0,回读 releaseState=4 审核中。
+ *   提交前若旧版本正在审核(releaseState=4)需先撤销,否则接口不可编辑;脚本如实透出对方 msg,不冒充成功。
  * 每个 phase 都收 `fetchImpl`(默认 globalThis.fetch);纯函数 parseCredentialText / buildPaths /
  * classifyRet / planUpload / mergeVerify 全部 export 到 `__test__`,镜像用例见
  * `scripts/tests/submit-store-huawei.test.mjs`。凭据原文既不打印也不落盘,只出 sha8(§5d)。
@@ -62,6 +67,7 @@ const ENDPOINTS = Object.freeze({
   appInfo: { method: 'GET', path: '/api/publish/v2/app-info', verified: true, doc: 'agcapi-app-info-query-0000001158365045' },
   versionList: { method: 'POST', path: '/api/publish/v3/version/brief-info/list', verified: true, doc: 'agc-help-publish-api-query-brief-info-list-0000002236201254' },
   uploadUrl: { method: 'GET', path: '/api/publish/v2/upload-url/for-obs', verified: true, doc: 'Publishing API「获取上传文件地址」' },
+  appFileInfo: { method: 'PUT', path: '/api/publish/v2/app-file-info', verified: true, doc: 'Publishing API「更新应用软件包信息」fileType=5(Android APK 必须先绑定 objectId)' },
   submit: { method: 'POST', path: '/api/publish/v2/app-submit', verified: true, doc: 'Publishing API「提交发布」app-submit(appId + releaseType)' },
 })
 
@@ -84,6 +90,7 @@ function buildPaths({ baseUrl = 'https://connect-api.cloud.huawei.com', clientId
     appInfo: (appId, releaseType) => `${baseUrl}${ENDPOINTS.appInfo.path}?${q({ appId, releaseType })}`,
     versionList: (body = {}) => ({ url: `${baseUrl}${ENDPOINTS.versionList.path}`, headers: { client_id: clientId, 'content-type': 'application/json' }, body: JSON.stringify(body) }),
     uploadUrl: ({ appId, fileName, contentLength, releaseType = 1 }) => `${baseUrl}${ENDPOINTS.uploadUrl.path}?${q({ appId, fileName, contentLength, releaseType })}`,
+    appFileInfo: ({ appId, releaseType = 1 }) => `${baseUrl}${ENDPOINTS.appFileInfo.path}?${q({ appId, releaseType })}`,
     submit: ({ appId, releaseType = 1 }) => `${baseUrl}${ENDPOINTS.submit.path}?${q({ appId, releaseType })}`,
     authHeaders: (token) => ({ Authorization: `Bearer ${token}`, client_id: clientId ?? '' }),
   }
@@ -287,12 +294,17 @@ async function phaseStatus({ fetchImpl = fetch, creds, appId, timeoutMs = 20000 
     .then(async (r) => classifyRet(r.status, await r.text()))
     .catch((e) => ({ status: STATUS.UNJUDGED, verdict: 'fetch-error', detail: String(e?.cause?.code ?? e?.name), data: null }))
   const releaseState = info.data?.appInfo?.releaseState ?? null
+  const versionNumber = info.data?.appInfo?.versionNumber ?? null
+  const versionCode = info.data?.appInfo?.versionCode ?? null
+  const STATE_TEXT = { 0: '已上架', 1: '上架审核不通过', 2: '已下架', 3: '待上架', 4: '审核中', 5: '升级审核中', 6: '申请下架', 7: '草稿', 8: '升级审核不通过', 9: '下架审核不通过', 10: '被开发者下架', 11: '已撤销上架', 12: '预审中', 13: '预审不通过' }
   return {
     phase: 'status',
     status: info.status === STATUS.FOUND ? STATUS.FOUND : info.status,
     verdict: releaseState === null ? 'no-release-state-field' : `releaseState-${releaseState}`,
-    detail: `${info.detail}${releaseState === null ? '' : ` releaseState=${releaseState}`}`,
+    detail: `${info.detail}${releaseState === null ? '' : ` releaseState=${releaseState}(${STATE_TEXT[releaseState] ?? '未知'})`} version=${versionNumber ?? '?'}(${versionCode ?? '?'})`,
     releaseState,
+    versionNumber,
+    versionCode,
     versionCount: Array.isArray(list.data?.versionList) ? list.data.versionList.length : null,
     versions: list.data?.versionList ?? null,
     token: t.detail,
@@ -327,33 +339,69 @@ async function phaseUpload({ fetchImpl = fetch, creds, appId, plan, filePath, ti
     .then(async (r) => classifyRet(r.status, await r.text()))
     .catch((e) => ({ status: STATUS.UNJUDGED, verdict: 'fetch-error', detail: String(e?.cause?.code ?? e?.name), data: null }))
   const d = u.data ?? {}
-  const uploadUrl = d.uploadUrl ?? d.data?.uploadUrl ?? null
+  // 官方实测(2026-12-24):响应是 `urlInfo:{objectId,url,method,headers}`,不是平铺的 uploadUrl/objectId。
+  // 旧写法只认 d.uploadUrl ⇒ 明明 ret.code=0 却报 no-upload-url。两代形态都接住。
+  const info = d.urlInfo ?? d.data?.urlInfo ?? {}
+  const uploadUrl = info.url ?? d.uploadUrl ?? d.data?.uploadUrl ?? null
+  const objectId = info.objectId ?? d.objectId ?? null
   if (!uploadUrl) return { phase: 'upload', status: u.status, verdict: 'no-upload-url', detail: u.detail, objectId: null }
+  // 官方 urlInfo.headers 自带 Content-Type(含签名);再叠一份小写 content-type 会被 fetch 合并成
+  // 重复值导致 OBS 签名不匹配 403(2026-12-24 实测),所以有官方头就原样透传。
   const put = await fetchImpl(uploadUrl, {
-    method: 'PUT',
-    headers: { 'content-type': 'application/octet-stream', ...(d.uploadHeaders ?? d.authHeaders ?? {}) },
+    method: String(info.method ?? 'PUT').toUpperCase(),
+    headers: info.headers ? { ...info.headers } : { 'content-type': 'application/octet-stream', ...(d.uploadHeaders ?? d.authHeaders ?? {}) },
     body: readFileSync(filePath),
     signal: AbortSignal.timeout(timeoutMs),
   })
-    .then(async (r) => classifyRet(r.status, await r.text()))
+    // OBS PUT 成功回的是 200 空正文/纯 XML,不是 JSON;按 HTTP 2xx 判成功,失败才读正文判形。
+    .then(async (r) => (r.status >= 200 && r.status < 300 ? { status: STATUS.FOUND, verdict: 'obs-put-accepted', detail: `http=${r.status}`, data: null } : classifyRet(r.status, await r.text())))
     .catch((e) => ({ status: STATUS.UNJUDGED, verdict: 'fetch-error', detail: String(e?.cause?.code ?? e?.name), data: null }))
   return {
     phase: 'upload',
     status: put.status,
     verdict: put.status === STATUS.FOUND ? 'obs-put-accepted' : put.verdict,
     detail: `预签名地址 ok;PUT ${put.detail}`,
-    objectId: put.data?.objectId ?? d.objectId ?? null,
+    objectId,
     fileMd5: plan.fileMd5,
   }
 }
 
 /**
- * ③ 提审:app-submit(appId + releaseType)。**必须已有上传回执**才发,否则 MISSING 不冒充提审。
+ * ②b 绑定软件包:PUT /api/publish/v2/app-file-info(fileType=5, files:{fileName,fileDestUrl=objectId})。
+ * 2026-12-24 实测:只上传到 OBS 不绑定 ⇒ app-submit 报 204144647 "can't be edited service",
+ * 绑定成功后 app-info 立刻切到新版本号、releaseState=7 草稿,才允许提审。
+ */
+async function phaseBind({ fetchImpl = fetch, creds, appId, releaseType = 1, upload = null, plan, timeoutMs = 30000 } = {}) {
+  if (!upload || upload.status !== STATUS.FOUND || !upload.objectId) {
+    return { phase: 'bind', status: upload?.status === STATUS.UNJUDGED ? STATUS.UNJUDGED : STATUS.MISSING, verdict: 'no-upload-receipt', detail: 'OBS 上传回执未成立 ⇒ 缺前置,不绑定软件包' }
+  }
+  if (!plan?.fileName) return { phase: 'bind', status: STATUS.UNJUDGED, verdict: 'no-plan', detail: '申报单未成立(缺文件名)⇒ 不绑定' }
+  const P = buildPaths({ clientId: creds?.clientId })
+  const t = await fetchToken({ fetchImpl, P, creds, timeoutMs })
+  if (!t.token) return { phase: 'bind', ...t }
+  const H = { 'content-type': 'application/json', ...P.authHeaders(t.token) }
+  const body = JSON.stringify({ fileType: 5, files: { fileName: plan.fileName, fileDestUrl: upload.objectId } })
+  const r = await fetchImpl(P.appFileInfo({ appId, releaseType }), { method: ENDPOINTS.appFileInfo.method, headers: H, body, signal: AbortSignal.timeout(timeoutMs) })
+    .then(async (x) => classifyRet(x.status, await x.text()))
+    .catch((e) => ({ status: STATUS.UNJUDGED, verdict: 'fetch-error', detail: String(e?.cause?.code ?? e?.name), data: null }))
+  if (r.status !== STATUS.FOUND) return { phase: 'bind', ...r }
+  const packageId = Array.isArray(r.data?.pkgVersion) ? r.data.pkgVersion[0] : r.data?.packageId ?? null
+  return { phase: 'bind', status: STATUS.FOUND, verdict: 'package-bound', detail: `app-file-info ret.code=0 fileType=5 fileDestUrl=${upload.objectId}${packageId ? ` packageId=${packageId}` : ''}`, packageId, data: r.data }
+}
+
+/**
+ * ③ 提审:app-submit(appId + releaseType)。**必须已有上传回执且软件包已绑定**才发,否则 MISSING 不冒充提审。
  * ret.code=0 才算对方受理;返回里恒带 SUBMIT_CAVEAT(Android 是否开放以实测为准)。
  */
-async function phaseSubmit({ fetchImpl = fetch, creds, appId, releaseType = 1, upload = null, timeoutMs = 30000 } = {}) {
+async function phaseSubmit({ fetchImpl = fetch, creds, appId, releaseType = 1, upload = null, bind = null, timeoutMs = 30000 } = {}) {
   if (!upload || upload.objectId === null || upload.objectId === undefined) {
     return { phase: 'submit', status: upload?.status === STATUS.UNJUDGED ? STATUS.UNJUDGED : STATUS.MISSING, verdict: 'no-upload-receipt', detail: '上传回执(objectId)未成立 ⇒ 缺前置,不冒充提审' }
+  }
+  if (upload.status !== STATUS.FOUND) {
+    return { phase: 'submit', status: STATUS.MISSING, verdict: 'upload-not-accepted', detail: `OBS PUT 未成功(${upload.detail ?? upload.verdict})⇒ 不冒充提审` }
+  }
+  if (!bind || bind.status !== STATUS.FOUND) {
+    return { phase: 'submit', status: bind?.status === STATUS.UNJUDGED ? STATUS.UNJUDGED : STATUS.MISSING, verdict: 'package-not-bound', detail: `软件包未绑定到应用(${bind?.detail ?? bind?.verdict ?? '未执行'})⇒ 不冒充提审` }
   }
   const P = buildPaths({ clientId: creds?.clientId })
   const t = await fetchToken({ fetchImpl, P, creds, timeoutMs })
@@ -369,13 +417,15 @@ async function phaseSubmit({ fetchImpl = fetch, creds, appId, releaseType = 1, u
  * ④ 校验(纯函数,可离线跑):申报 MD5 ⇄ 本地实测 MD5 ⇄ 上传回执 ⇄ 回读 releaseState ⇄ 提审回执。
  * 任何一格取不到 ⇒ unjudged/MISSING;只有齐且自洽才 found。绝不因"PUT 返回 200"就报"已上架"。
  */
-function mergeVerify({ plan, upload, status, submit = null } = {}) {
+function mergeVerify({ plan, upload, bind = null, status, submit = null } = {}) {
   const gaps = []
   if (!plan) gaps.push('申报单')
   if (!upload || upload.objectId === null || upload.objectId === undefined) gaps.push('上传回执(objectId)')
-  if (!status || status.status !== STATUS.FOUND) gaps.push('回读 releaseState')
+  else if (upload.status !== STATUS.FOUND) gaps.push('OBS 上传成功回执')
+  if (!bind || bind.status !== STATUS.FOUND) gaps.push('软件包绑定回执(app-file-info)')
+  if (!status || status.status !== STATUS.FOUND) gaps.push('回读版本状态')
   if (plan && upload?.fileMd5 && plan.fileMd5 !== upload.fileMd5) gaps.push('MD5 申报与回执不一致')
-  if (gaps.length) return { phase: 'verify', status: gaps.length === 3 ? STATUS.UNJUDGED : STATUS.MISSING, verdict: 'verify-incomplete', gaps, detail: `取不到:${gaps.join(' / ')}` }
+  if (gaps.length) return { phase: 'verify', status: gaps.length === 4 ? STATUS.UNJUDGED : STATUS.MISSING, verdict: 'verify-incomplete', gaps, detail: `取不到:${gaps.join(' / ')}` }
   if (!submit || submit.status !== STATUS.FOUND) {
     return { phase: 'verify', status: STATUS.MISSING, verdict: 'uploaded-partial', detail: `文件已落华为(objectId=${upload.objectId}),但提审回执未成立(${submit?.detail ?? '未执行'})⇒ uploaded-partial`, submit: 'not-submitted' }
   }
@@ -406,10 +456,11 @@ const HELP = `华为 AppGallery Connect「Publishing API」客户端
        [--register --version <v> --build-number <n> --download-url <url>]
   node scripts/submit-store-huawei.mjs --self-test
 开关:
-  --phase        阶段(status 默认)
+  --phase status|upload|bind|submit|verify|all
   --file         提交物路径(用于 upload/verify 段)
   --app-id       AGC appId(缺省读 env HUAWEI_CONNECT_APP_ID)
   --release-type 1=全网发布 / 3=分阶段发布(缺省 1)
+  --parse-wait-sec 绑定软件包后等待华为异步解析的秒数(缺省 120,0=不等待)
   --execute      真出网(缺省 dry-run 零请求)
   --json         JSON 输出
   --register     校验通过后登记 store=huawei 的 latest(带 --apply 才真写)
@@ -422,7 +473,7 @@ const HELP = `华为 AppGallery Connect「Publishing API」客户端
 退出码:0 全绿 / 1 缺凭据或对方拒绝 / 2 未判定`
 
 function parseArgs(argv) {
-  const out = { phase: 'status', file: null, appId: process.env.HUAWEI_CONNECT_APP_ID ?? null, releaseType: 1, execute: false, json: false, register: false, selfTest: false, help: false, version: null, buildNumber: null, downloadUrl: null }
+  const out = { phase: 'status', file: null, appId: process.env.HUAWEI_CONNECT_APP_ID ?? null, releaseType: 1, execute: false, json: false, register: false, selfTest: false, help: false, version: null, buildNumber: null, downloadUrl: null, parseWaitSec: 120 }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--help' || a === '-h') out.help = true
@@ -437,9 +488,11 @@ function parseArgs(argv) {
     else if (a === '--version') out.version = argv[++i]
     else if (a === '--build-number') out.buildNumber = argv[++i]
     else if (a === '--download-url') out.downloadUrl = argv[++i]
+    else if (a === '--parse-wait-sec') out.parseWaitSec = Number(argv[++i])
     else throw new Error(`未知参数: ${a}`)
   }
-  if (!['status', 'upload', 'submit', 'verify', 'all'].includes(out.phase)) throw new Error(`--phase 只接受 status|upload|submit|verify|all,收到 ${out.phase}`)
+  if (!['status', 'upload', 'bind', 'submit', 'verify', 'all'].includes(out.phase)) throw new Error(`--phase 只接受 status|upload|bind|submit|verify|all,收到 ${out.phase}`)
+  if (!Number.isFinite(out.parseWaitSec) || out.parseWaitSec < 0 || out.parseWaitSec > 300) throw new Error(`--parse-wait-sec 只接受 0-300 秒,收到 ${out.parseWaitSec}`)
   if (![1, 3].includes(out.releaseType)) throw new Error(`--release-type 只接受 1(全网)|3(分阶段),收到 ${out.releaseType}`)
   return out
 }
@@ -460,6 +513,7 @@ function dryRunPlan({ args, creds, plan }) {
       args.phase !== 'upload' && args.phase !== 'submit' ? `${ENDPOINTS.appInfo.method} ${P.appInfo(args.appId ?? '<appId>')}` : `${ENDPOINTS.appInfo.method} ${P.appInfo(args.appId ?? '<appId>')} 跳过(phase=${args.phase})`,
       `${ENDPOINTS.uploadUrl.method} ${P.uploadUrl({ appId: args.appId ?? '<appId>', fileName: plan?.fileName ?? '<file>', contentLength: plan?.contentLength ?? '<bytes>', releaseType: args.releaseType ?? 1 })}`,
       'PUT <uploadUrl>(OBS 文件流)',
+      `${ENDPOINTS.appFileInfo.method} ${P.appFileInfo({ appId: args.appId ?? '<appId>', releaseType: args.releaseType ?? 1 })} (body: fileType=5, files:{fileName,fileDestUrl=objectId})`,
       `${ENDPOINTS.submit.method} ${P.submit({ appId: args.appId ?? '<appId>', releaseType: args.releaseType ?? 1 })}(${SUBMIT_CAVEAT})`,
     ],
     register: args.register ? buildRegisterArgv({ ...args, apply: false }).join(' ').replace(ROOT, '<repo>') : null,
@@ -473,15 +527,15 @@ function dryRunPlan({ args, creds, plan }) {
 function selfTest() {
   return runSelfTest([
     { name: 'H1 凭据件三形态:connect-api / hms-legacy / none 分得开', fn: () => { const c = parseCredentialText('client_id：1234567890\nclient_secret:SECRET-X\n应用ID:98765'); const l = parseCredentialText('应用ID:100000\n密钥:SECRET-X'); const n = parseCredentialText('乱七八糟一行'); return c.kind === 'connect-api' && c.clientId === '1234567890' && c.appId === '98765' && l.kind === 'hms-legacy' && n.kind === 'none' } },
-    { name: 'H2 buildPaths 端点形态逐字钉住,submit 段有 app-submit 路径', fn: () => { const P = buildPaths({ clientId: 'cid-1' }); return P.token === 'https://connect-api.cloud.huawei.com/api/oauth2/v1/token' && P.appInfo('100000') === 'https://connect-api.cloud.huawei.com/api/publish/v2/app-info?appId=100000' && /upload-url\/for-obs\?appId=1&fileName=a\.apk&contentLength=2048&releaseType=1$/.test(P.uploadUrl({ appId: '1', fileName: 'a.apk', contentLength: '2048' })) && P.submit({ appId: '1' }) === 'https://connect-api.cloud.huawei.com/api/publish/v2/app-submit?appId=1&releaseType=1' && P.authHeaders('tok').Authorization === 'Bearer tok' && ENDPOINTS.submit.verified === true && ENDPOINTS.submit.path === '/api/publish/v2/app-submit' } },
+    { name: 'H2 buildPaths 端点形态逐字钉住,submit 段有 app-submit 路径', fn: () => { const P = buildPaths({ clientId: 'cid-1' }); return P.token === 'https://connect-api.cloud.huawei.com/api/oauth2/v1/token' && P.appInfo('100000') === 'https://connect-api.cloud.huawei.com/api/publish/v2/app-info?appId=100000' && /upload-url\/for-obs\?appId=1&fileName=a\.apk&contentLength=2048&releaseType=1$/.test(P.uploadUrl({ appId: '1', fileName: 'a.apk', contentLength: '2048' })) && P.submit({ appId: '1' }) === 'https://connect-api.cloud.huawei.com/api/publish/v2/app-submit?appId=1&releaseType=1' && P.appFileInfo({ appId: '1' }) === 'https://connect-api.cloud.huawei.com/api/publish/v2/app-file-info?appId=1&releaseType=1' && P.authHeaders('tok').Authorization === 'Bearer tok' && ENDPOINTS.submit.verified === true && ENDPOINTS.submit.path === '/api/publish/v2/app-submit' && ENDPOINTS.appFileInfo.verified === true && ENDPOINTS.appFileInfo.path === '/api/publish/v2/app-file-info' } },
     { name: 'H3 classifyRet:0/凭据类型错/非 JSON/5xx 四态不并桶', fn: () => classifyRet(200, '{"ret":{"code":0,"msg":"success"}}').status === STATUS.FOUND && classifyRet(200, '{"ret":{"code":205524993,"msg":"client token auth failed"}}').status === STATUS.MISSING && classifyRet(200, '{"ret":{"code":205524993}}').verdict === 'endpoint-ok-wrong-credential-type' && classifyRet(404, '<html>404</html>').status === STATUS.UNJUDGED && classifyRet(500, '{"ret":{"code":1,"msg":"boom"}}').status === STATUS.UNJUDGED },
-    { name: 'H4 mergeVerify 上传+回读+提审齐才绿;只有上传 ⇒ uploaded-partial', fn: () => { const plan = { fileName: 'a.apk', contentLength: '1024', fileMd5: 'm1' }; const up = { status: STATUS.FOUND, objectId: 'OBJ', fileMd5: 'm1' }; const st = { status: STATUS.FOUND, releaseState: 4 }; const sub = { status: STATUS.FOUND }; const ok = mergeVerify({ plan, upload: up, status: st, submit: sub }); const partial = mergeVerify({ plan, upload: up, status: st }); const bad = mergeVerify({ plan, upload: { status: STATUS.FOUND, objectId: 'O', fileMd5: 'other' }, status: st, submit: sub }); return ok.status === STATUS.FOUND && ok.submit === 'submitted-for-review' && partial.status === STATUS.MISSING && partial.verdict === 'uploaded-partial' && bad.status === STATUS.MISSING && mergeVerify({ plan, upload: { status: STATUS.UNJUDGED }, status: null }).gaps.length === 2 } },
+    { name: 'H4 mergeVerify 上传+回读+提审齐才绿;只有上传 ⇒ uploaded-partial', fn: () => { const plan = { fileName: 'a.apk', contentLength: '1024', fileMd5: 'm1' }; const up = { status: STATUS.FOUND, objectId: 'OBJ', fileMd5: 'm1' }; const bind = { status: STATUS.FOUND, packageId: 'P1' }; const st = { status: STATUS.FOUND, releaseState: 4 }; const sub = { status: STATUS.FOUND }; const ok = mergeVerify({ plan, upload: up, bind, status: st, submit: sub }); const partial = mergeVerify({ plan, upload: up, bind, status: st }); const bad = mergeVerify({ plan, upload: { status: STATUS.FOUND, objectId: 'O', fileMd5: 'other' }, bind, status: st, submit: sub }); return ok.status === STATUS.FOUND && ok.submit === 'submitted-for-review' && partial.status === STATUS.MISSING && partial.verdict === 'uploaded-partial' && bad.status === STATUS.MISSING && mergeVerify({ plan, upload: { status: STATUS.UNJUDGED }, status: null }).gaps.length === 3 && mergeVerify({ plan, upload: up, status: st, submit: sub }).status === STATUS.MISSING } },
     { name: 'H5 登记腿 argv:store=huawei 恒在,dry-run 不带 --apply', fn: () => { const a = buildRegisterArgv({ version: '0.0.9', buildNumber: 26102816, downloadUrl: 'https://x/a.apk', apply: false }); return /--platform android --store huawei/.test(a.join(' ')) && !a.includes('--apply') && /--apply$/.test(buildRegisterArgv({ version: '1', apply: true }).join(' ')) } },
-    { name: 'H6 parseArgs:未知参数/非法 phase/非法 release-type 抛错,--help 与 --self-test 被识别', fn: () => { try { parseArgs(['--nope']); return false } catch {} try { parseArgs(['--phase', 'bogus']); return false } catch {} try { parseArgs(['--release-type', '2']); return false } catch {} return parseArgs(['--help']).help === true && parseArgs(['--self-test']).selfTest === true && parseArgs(['--phase', 'submit']).phase === 'submit' && parseArgs(['--release-type', '3']).releaseType === 3 } },
-    { name: 'H7 dry-run 五条计划且默认零出网,提审段已核实在册', fn: () => { const touched = globalThis.fetch; let n = 0; globalThis.fetch = async () => { n++; throw new Error('不该出网') }; try { const d = dryRunPlan({ args: { phase: 'status', appId: '1' }, creds: { status: STATUS.MISSING, detail: 'x', value: null }, plan: null }); return d.calls.length === 5 && /app-info\?appId=1$/.test(d.calls[1]) && /app-submit\?appId=1&releaseType=1/.test(d.calls[4]) && n === 0 } finally { globalThis.fetch = touched } } },
+    { name: 'H6 parseArgs:未知参数/非法 phase/非法 release-type 抛错,--help 与 --self-test 被识别', fn: () => { try { parseArgs(['--nope']); return false } catch {} try { parseArgs(['--phase', 'bogus']); return false } catch {} try { parseArgs(['--release-type', '2']); return false } catch {} return parseArgs(['--help']).help === true && parseArgs(['--self-test']).selfTest === true && parseArgs(['--phase', 'bind']).phase === 'bind' && parseArgs(['--release-type', '3']).releaseType === 3 } },
+    { name: 'H7 dry-run 五条计划且默认零出网,提审段已核实在册', fn: () => { const touched = globalThis.fetch; let n = 0; globalThis.fetch = async () => { n++; throw new Error('不该出网') }; try { const d = dryRunPlan({ args: { phase: 'status', appId: '1' }, creds: { status: STATUS.MISSING, detail: 'x', value: null }, plan: null }); return d.calls.length === 6 && /app-info\?appId=1$/.test(d.calls[1]) && /app-file-info\?appId=1&releaseType=1/.test(d.calls[4]) && /app-submit\?appId=1&releaseType=1/.test(d.calls[5]) && n === 0 } finally { globalThis.fetch = touched } } },
     { name: 'H8 凭据 env 形态脱敏:结论不含 secret 原文', fn: () => { const r = resolveCredentials({ env: { HUAWEI_CONNECT_CLIENT_ID: 'cid', HUAWEI_CONNECT_CLIENT_SECRET: 'SECRET-X', HUAWEI_CONNECT_APP_ID: 'aid' } }); return r.status === STATUS.FOUND && /sha8=/.test(r.detail) && !r.detail.includes('SECRET-X') } },
     { name: 'H9 无上传回执 ⇒ 提审段 MISSING 且零出网', fn: async () => { let n = 0; const r = await phaseSubmit({ fetchImpl: async () => { n++; throw new Error('不应出网') }, creds: { clientId: 'I', clientSecret: 'S' }, appId: '1', upload: null }); return n === 0 && r.status === STATUS.MISSING && r.verdict === 'no-upload-receipt' } },
-    { name: 'H10 app-submit 打对端点且 ret.code=0 才算受理(不等于已上架)', fn: async () => { const seen = []; const fetchImpl = async (url, init) => { seen.push({ url, init }); if (url.includes('/oauth2/v1/token')) return { status: 200, text: async () => '{"access_token":"T1","expires_in":3600}' }; return { status: 200, text: async () => '{"ret":{"code":0,"msg":"success"}}' } }; const r = await phaseSubmit({ fetchImpl, creds: { clientId: 'I', clientSecret: 'S' }, appId: '100000', releaseType: 1, upload: { status: STATUS.FOUND, objectId: 'OBJ' } }); return r.status === STATUS.FOUND && r.verdict === 'submitted-for-review' && /app-submit\?appId=100000&releaseType=1$/.test(seen[1].url) && seen[1].init.headers.Authorization === 'Bearer T1' && /不等于已上架/.test(r.detail) } },
+    { name: 'H10 app-submit 打对端点且 ret.code=0 才算受理(不等于已上架)', fn: async () => { const seen = []; const fetchImpl = async (url, init) => { seen.push({ url, init }); if (url.includes('/oauth2/v1/token')) return { status: 200, text: async () => '{"access_token":"T1","expires_in":3600}' }; return { status: 200, text: async () => '{"ret":{"code":0,"msg":"success"}}' } }; const r = await phaseSubmit({ fetchImpl, creds: { clientId: 'I', clientSecret: 'S' }, appId: '100000', releaseType: 1, upload: { status: STATUS.FOUND, objectId: 'OBJ' }, bind: { status: STATUS.FOUND, packageId: 'P1' } }); return r.status === STATUS.FOUND && r.verdict === 'submitted-for-review' && /app-submit\?appId=100000&releaseType=1$/.test(seen[1].url) && seen[1].init.headers.Authorization === 'Bearer T1' && /不等于已上架/.test(r.detail) } },
     { name: 'H11 服务账号 JSON 三态:齐字段/缺字段/非 JSON', fn: () => { const sa = parseServiceAccountJson('{"key_id":"k1","private_key":"PEM","sub_account":"100000001","token_uri":"https://oauth-login.cloud.huawei.com/oauth2/v3/token"}'); const miss = parseServiceAccountJson('{"key_id":"k1"}'); const txt = parseServiceAccountJson('client_id:1'); return sa.kind === 'service-account' && sa.keyId === 'k1' && sa.subAccount === '100000001' && sa.tokenUri === 'https://oauth-login.cloud.huawei.com/oauth2/v3/token' && miss.kind === 'none' && txt.kind === 'none' } },
     { name: 'H12 服务账号 JWT:header/payload 逐字 + PS256 签名可验', fn: () => { const kp = generateKeyPairSync('rsa', { modulusLength: 2048 }); const pem = kp.privateKey.export({ type: 'pkcs8', format: 'pem' }); const c = { kind: 'service-account', keyId: 'kid1', subAccount: '100000001', tokenUri: 'https://oauth-login.cloud.huawei.com/oauth2/v3/token', privateKey: pem }; const jwt = buildServiceAccountJwt(c, { now: 1700000000 }); const [h, p, s] = jwt.split('.'); const H = JSON.parse(Buffer.from(h, 'base64url')); const PL = JSON.parse(Buffer.from(p, 'base64url')); const ok = createVerify('sha256').update(`${h}.${p}`).verify({ key: kp.publicKey, padding: cryptoConstants.RSA_PKCS1_PSS_PADDING, saltLength: cryptoConstants.RSA_PSS_SALTLEN_DIGEST }, Buffer.from(s, 'base64url')); return H.alg === 'PS256' && H.kid === 'kid1' && H.typ === 'JWT' && PL.iss === '100000001' && PL.aud === c.tokenUri && PL.iat === 1700000000 && PL.exp === 1700003600 && ok === true } },
   ])
@@ -520,12 +574,22 @@ async function main() {
     if (statusRes) steps.push(statusRes)
     const up = await phaseUpload({ creds: creds.value, appId: args.appId, plan, filePath: args.file })
     steps.push(up)
-    const sub = await phaseSubmit({ creds: creds.value, appId: args.appId, releaseType, upload: up })
-    steps.push(sub)
-    if (args.phase === 'submit') last = sub
+    const bind = await phaseBind({ creds: creds.value, appId: args.appId, releaseType, upload: up, plan })
+    steps.push(bind)
+    if (args.phase === 'bind') last = bind
     else {
-      last = mergeVerify({ plan, upload: up, status: statusRes ?? { status: STATUS.UNJUDGED }, submit: sub })
-      steps.push(last)
+      if (bind.status === STATUS.FOUND && args.parseWaitSec > 0) {
+        // 华为文档:软件包异步解析,传包后等候 2 分钟再提交发布
+        await new Promise((r) => setTimeout(r, args.parseWaitSec * 1000))
+      }
+      const sub = await phaseSubmit({ creds: creds.value, appId: args.appId, releaseType, upload: up, bind })
+      steps.push(sub)
+      if (args.phase === 'submit') last = sub
+      else {
+        const after = await phaseStatus({ creds: creds.value, appId: args.appId })
+        last = mergeVerify({ plan, upload: up, bind, status: after, submit: sub })
+        steps.push(last)
+      }
     }
   }
   const v = last
@@ -555,5 +619,5 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = { ENDPOINTS, RET_CODES, SUBMIT_CAVEAT, buildPaths, parseCredentialText, parseServiceAccountJson, buildServiceAccountJwt, resolveCredentials, classifyRet, fetchToken, phaseStatus, planUpload, phaseUpload, phaseSubmit, mergeVerify, buildRegisterArgv, parseArgs, dryRunPlan, STATUS }
+export const __test__ = { ENDPOINTS, RET_CODES, SUBMIT_CAVEAT, buildPaths, parseCredentialText, parseServiceAccountJson, buildServiceAccountJwt, resolveCredentials, classifyRet, fetchToken, phaseStatus, planUpload, phaseUpload, phaseBind, phaseSubmit, mergeVerify, buildRegisterArgv, parseArgs, dryRunPlan, STATUS }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
