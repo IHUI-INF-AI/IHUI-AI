@@ -41,6 +41,7 @@ export type LiveMultiplierStatus =
   | 'low_margin'
   | 'loss'
   | 'unknown_cost'
+  | 'unpriced'
   | 'free'
   | 'internal'
   | 'unconfigured'
@@ -91,6 +92,7 @@ export interface LiveMultiplierAnalysis {
     lossModels: number
     missingCostModels: number
     freeModels: number
+    unpricedModels: number
     internalModels: number
     unconfiguredModels: number
     mismatchModels: number
@@ -239,6 +241,19 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
   }
 
   if (priceSum <= 0) {
+    if ((input.revenueCents ?? 0) > 0) {
+      return {
+        configuredMultiplier: configured,
+        effectiveRelayMultiplier: effective,
+        estimatedMargin: null,
+        status: 'unpriced',
+        suggestedMultiplier: null,
+        suggestionAction: 'review',
+        suggestionText:
+          '配置的输入/输出单价均为 0，但窗口内已有实收，无法按挂牌单价核算毛利；请核对最低计费/按次计费规则并补齐售价配置',
+        multiplierMismatch,
+      }
+    }
     if (costKnown && costSum > 0) {
       return {
         configuredMultiplier: configured,
@@ -403,17 +418,19 @@ function statusRank(status: LiveMultiplierStatus): number {
       return 1
     case 'unknown_cost':
       return 2
-    case 'unconfigured':
+    case 'unpriced':
       return 3
-    case 'internal':
+    case 'unconfigured':
       return 4
-    case 'high_margin':
+    case 'internal':
       return 5
-    case 'healthy':
+    case 'high_margin':
       return 6
+    case 'healthy':
+      return 7
     case 'free':
     default:
-      return 7
+      return 8
   }
 }
 
@@ -584,6 +601,7 @@ export async function collectModelMultiplierAnalysis(args: {
       lossModels: countStatus('loss'),
       missingCostModels: countStatus('unknown_cost'),
       freeModels: countStatus('free'),
+      unpricedModels: countStatus('unpriced'),
       internalModels: countStatus('internal'),
       unconfiguredModels: countStatus('unconfigured'),
       mismatchModels: resultRows.filter((r) => r.multiplierMismatch).length,
@@ -753,6 +771,25 @@ export function buildMonitorInsights(input: {
       detail: `公开模型基础倍率均值 ${multiplier.averageConfiguredMultiplier === null ? '—' : `×${multiplier.averageConfiguredMultiplier.toFixed(2)}`}，所有模型暂按基础倍率计费。`,
       suggestion: '如需高峰/低谷差异化定价，可在分时倍率页配置后实时生效。',
       link: '/admin/relay/peak-pricing',
+    })
+  }
+
+  if (m.unpricedModels > 0) {
+    const unpricedRows = multiplier.rows.filter((r) => r.status === 'unpriced')
+    const totalRevenue = unpricedRows.reduce((sum, r) => sum + r.revenueCents, 0)
+    insights.push({
+      id: 'multiplier-unpriced',
+      level: 'warn',
+      category: 'pricing',
+      title: `${unpricedRows.length} 个零单价模型窗口内有实收 ${fmtYuanCents(totalRevenue)}，无法按挂牌单价核算毛利`,
+      detail: `涉及模型：${unpricedRows
+        .slice(0, 3)
+        .map((r) => r.model)
+        .join(
+          '、',
+        )}${unpricedRows.length > 3 ? ' 等' : ''}；这些模型配置的输入/输出单价均为 0，但已产生真实计费收入，按单价估算的毛利率不可用。`,
+      suggestion: '核对最低计费/按次计费规则并补齐售价配置，避免倍率分析把这些模型误当纯免费。',
+      link: '/admin/relay/models',
     })
   }
 

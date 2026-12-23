@@ -124,6 +124,26 @@ describe('evaluateMultiplierVerdict 模型倍率与毛利判定', () => {
     expect(peak.suggestionText).toContain('晚间高峰')
   })
 
+  it('零单价模型有实收时判为单价待补而非纯免费', () => {
+    const verdict = evaluateMultiplierVerdict({
+      model: 'demo/:free',
+      config: {
+        inputPricePer1k: 0,
+        outputPricePer1k: 0,
+        costInputPricePer1k: 0,
+        costOutputPricePer1k: 0,
+        relayPriceMultiplier: 1.2,
+      },
+      observedMultiplier: 1.2,
+      multiplierCalls: 6,
+      revenueCents: 7.2,
+    })
+    expect(verdict.status).toBe('unpriced')
+    expect(verdict.suggestionAction).toBe('review')
+    expect(verdict.estimatedMargin).toBeNull()
+    expect(verdict.suggestionText).toContain('实收')
+  })
+
   it('零收入调用的实测倍率差异不算计费偏差', () => {
     const verdict = evaluateMultiplierVerdict({
       model: 'demo-internal',

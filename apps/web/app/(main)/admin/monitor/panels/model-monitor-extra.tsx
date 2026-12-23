@@ -88,6 +88,7 @@ export interface LiveMultiplierRow {
     | 'low_margin'
     | 'loss'
     | 'unknown_cost'
+    | 'unpriced'
     | 'free'
     | 'internal'
     | 'unconfigured'
@@ -120,6 +121,7 @@ export interface LiveMultiplierAnalysis {
     lossModels: number
     missingCostModels: number
     freeModels: number
+    unpricedModels: number
     internalModels: number
     unconfiguredModels: number
     mismatchModels: number
@@ -337,6 +339,7 @@ const MULTIPLIER_STATUS: Record<LiveMultiplierRow['status'], { label: string; cl
   low_margin: { label: '毛利偏低', cls: 'bg-warning/10 text-warning-text' },
   loss: { label: '亏损', cls: 'bg-destructive/10 text-danger-text' },
   unknown_cost: { label: '缺成本', cls: 'bg-warning/10 text-warning-text' },
+  unpriced: { label: '单价待补', cls: 'bg-warning/10 text-warning-text' },
   free: { label: '免费', cls: 'bg-muted text-muted-foreground' },
   internal: { label: '未公开', cls: 'bg-muted text-muted-foreground' },
   unconfigured: { label: '待核对', cls: 'bg-muted text-muted-foreground' },
@@ -433,6 +436,9 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
           />
           {s.internalModels > 0 ? (
             <SummaryChip label="未公开渠道" value={`${s.internalModels}`} tone="muted" />
+          ) : null}
+          {s.unpricedModels > 0 ? (
+            <SummaryChip label="单价待补" value={`${s.unpricedModels}`} tone="warn" />
           ) : null}
           <SummaryChip
             label="倍率偏差"
