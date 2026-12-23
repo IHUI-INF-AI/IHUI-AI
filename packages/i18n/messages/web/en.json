@@ -15433,7 +15433,8 @@
     "copyCode": "Copy code",
     "copied": "Copied",
     "copy": "Copy",
-    "backToTop": "Back to top"
+    "backToTop": "Back to top",
+    "pageLoading": "Loading page"
   },
   "contactPage": {
     "addressTitle": "Company address",

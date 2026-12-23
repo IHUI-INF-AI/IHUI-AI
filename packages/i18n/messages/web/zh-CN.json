@@ -15458,7 +15458,8 @@
     "copyCode": "复制代码",
     "copied": "已复制",
     "copy": "复制",
-    "backToTop": "回到顶部"
+    "backToTop": "回到顶部",
+    "pageLoading": "页面加载中"
   },
   "contactPage": {
     "addressTitle": "公司地址",

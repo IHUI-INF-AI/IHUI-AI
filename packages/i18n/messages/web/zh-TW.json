@@ -15448,7 +15448,8 @@
     "copyCode": "複製程式碼",
     "copied": "已複製",
     "copy": "複製",
-    "backToTop": "回到頂部"
+    "backToTop": "回到頂部",
+    "pageLoading": "頁面載入中"
   },
   "contactPage": {
     "addressTitle": "公司地址",

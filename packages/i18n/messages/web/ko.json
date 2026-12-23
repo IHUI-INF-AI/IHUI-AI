@@ -15467,7 +15467,8 @@
     "copyCode": "코드 복사",
     "copied": "복사됨",
     "copy": "복사",
-    "backToTop": "맨 위로"
+    "backToTop": "맨 위로",
+    "pageLoading": "페이지 로딩 중"
   },
   "contactPage": {
     "addressTitle": "회사 주소",
