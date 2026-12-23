@@ -24,7 +24,6 @@ import {
 import { type MessageMoreMenuItem } from './message-more-menu'
 import { useTranslations } from 'next-intl'
 import {
-  Button,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -32,7 +31,7 @@ import {
   ShareGlyph,
 } from '@ihui/ui-react'
 import type { ChatMessage } from '@/stores/chat'
-import { resolveRegistryInspectTarget } from '@/components/ai/tool-call-card'
+import { MasterDefinitionLink } from './master-definition-link'
 import { MasterAgentLinks } from './master-agent-links'
 import { CommunityPublishDialog } from '@/components/chat/community-publish-dialog'
 import CheckpointRewindPanel from '@/components/checkpoint/CheckpointRewindPanel'
@@ -139,11 +138,6 @@ import { MessageCommentPanel } from './MessageCommentPanel'
 // 渲染门由卡片自己把住(`records` 为空 ⇒ 返回 null),本文件只负责把数据递进去。
 import { HookFailureCard, hookFailureRecordsFromMeta } from './hook-failure-card'
 
-/**
- * 2026-12-12：总管查看完某个智能体后，在答复正文下方常驻「打开完整配置」。
- * 不放在折叠的工具卡里（默认折起来就看不见），也不出站换页；
- * 点一下只广播定义 id，由总管智能体库的只读抽屉就地接管。
- */
 /** 折叠维度只在初始化与折叠策略切换时重算,不随流式正文每帧变化。 */
 function stepDimsOf(message: ChatMessage, isUser: boolean) {
   return {
@@ -152,42 +146,6 @@ function stepDimsOf(message: ChatMessage, isUser: boolean) {
     durationMs: (message.toolCalls ?? []).reduce((sum, tc) => sum + (tc.durationMs ?? 0), 0),
     toolNames: (message.toolCalls ?? []).map((tc) => tc.toolName),
   }
-}
-
-function MasterDefinitionLink({ toolCalls }: { toolCalls: ChatMessage['toolCalls'] }) {
-  // 2026-12-13 修运行时崩溃:本组件 2026-12-12 加入时只在 MessageItem 里写了
-  // `const tQuickKey = useTranslations('quickKey')`,而那行不在本组件作用域 ⇒
-  // 231 行的 tQuickKey('openFullConfig') 在渲染时必然抛 ReferenceError
-  // (任何带 registry-inspect 命中的总管答复下方都会崩)。声明归本组件自己持有。
-  const tQuickKey = useTranslations('quickKey')
-  const target = React.useMemo(() => {
-    for (const call of toolCalls ?? []) {
-      const hit = resolveRegistryInspectTarget(call.toolName, call.status, call.result)
-      if (hit) return hit
-    }
-    return null
-  }, [toolCalls])
-  if (!target) return null
-  return (
-    <div className="mt-2">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => {
-          if (window.location.pathname.startsWith('/master')) {
-            window.dispatchEvent(
-              new CustomEvent('master:open-definition', { detail: { id: target.id } }),
-            )
-            return
-          }
-          // 不在总管页时没有抽屉可接管，同页跳到智能体库，由 ?edit= 打开。
-          window.location.assign(`/master?edit=${encodeURIComponent(target.id)}`)
-        }}
-      >
-        {tQuickKey('openFullConfig')}
-      </Button>
-    </div>
-  )
 }
 
 const MessageItem = React.memo(function MessageItem({
@@ -1219,7 +1177,7 @@ const MessageItem = React.memo(function MessageItem({
               <>
                 {/* 2026-12-18：本轮工具回执里真实涉及的智能体 → 一排可点名字（单聊直达）。 */}
                 <MasterAgentLinks toolCalls={m.toolCalls} />
-                <MasterDefinitionLink toolCalls={m.toolCalls} />
+                <MasterDefinitionLink toolCalls={m.toolCalls} labelNamespace="quickKey" />
               </>
             ) : null}
           </div>
