@@ -290,8 +290,8 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   `userAgent` 恢复默认;站点移动/桌面模式切换时同步校正;只配系统平台未填自定义 UA 时自动读取 WebView2
   宿主默认 UA 作为覆盖载体,让请求头 `Sec-CH-UA-Platform` 与 `navigator.platform`/`userAgentData.platform` 对齐),
   时区/语言在导航前经 CDP `Emulation.setTimezoneOverride`
-  / `Emulation.setLocaleOverride` 写入;语言同时通过 `Emulation.setUserAgentOverride` 的 `acceptLanguage`
-  对齐 HTTP `Accept-Language` 请求头,并由同一注入脚本覆盖 `navigator.language` 与 `navigator.languages`;硬件/屏幕/媒体指纹通过 `Page.addScriptToEvaluateOnNewDocument` 在文档创建前
+  / `Emulation.setLocaleOverride` 写入(跨域 iframe 无法继承这两项 CDP 覆盖,同一全帧脚本在原生时区与目标不一致时注入 `Intl.DateTimeFormat`/`Date` 时区补丁,主页面、同源/跨域 iframe 及对应 Worker 均返回目标时区偏移与本地时间,顶层原生已匹配时自动跳过);语言同时通过 `Emulation.setUserAgentOverride` 的 `acceptLanguage`
+  对齐 HTTP `Accept-Language` 请求头,复用已挂载的 WebView2 请求拦截层按标签当前容器语言改写 `Accept-Language`(补齐导航与同进程 Worker 脚本请求头,清空容器时移除改写),并由同一注入脚本覆盖 `navigator.language` 与 `navigator.languages`(跨进程独立 Worker 发起的脚本请求不在 WebView2 `WebResourceRequested` 事件可见范围,其请求头仍由 WebView2 进程默认语言决定,已知运行时边界);硬件/屏幕/媒体指纹通过 WebView2 原生 `AddScriptToExecuteOnDocumentCreated`(顶层文档与所有子框架含跨域 iframe 同时生效;旧的 CDP `Page.addScriptToEvaluateOnNewDocument` 只作用于顶层目标,会漏出跨域 iframe 宿主指纹)在文档创建前
   覆盖 `navigator.hardwareConcurrency`、`navigator.deviceMemory`、`performance.memory` 堆大小三指标(随设备内存档位派生)、WebGL `getParameter` 的厂商/渲染器返回值与 `getContextAttributes` 上下文属性、
   `screen.width/height/availWidth/availHeight`、`screen.colorDepth/pixelDepth`、`window.devicePixelRatio`,`window.outerWidth/outerHeight/screenX/screenY/screenLeft/screenTop`、`window.getScreenDetails()`;开启 Canvas 指纹保护后对
   `CanvasRenderingContext2D.getImageData` / `OffscreenCanvasRenderingContext2D.getImageData` / `toDataURL` / `toBlob` / `OffscreenCanvas.convertToBlob` 注入按容器 id 稳定种子生成的确定性微扰(同容器跨刷新稳定、
