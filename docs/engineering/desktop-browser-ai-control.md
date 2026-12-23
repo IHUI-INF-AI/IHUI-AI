@@ -295,7 +295,7 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   覆盖 `navigator.hardwareConcurrency`、`navigator.deviceMemory`、`performance.memory` 堆大小三指标(随设备内存档位派生)、WebGL `getParameter` 的厂商/渲染器返回值与 `getContextAttributes` 上下文属性、
   `screen.width/height/availWidth/availHeight`、`screen.colorDepth/pixelDepth`、`window.devicePixelRatio`,`window.outerWidth/outerHeight/screenX/screenY/screenLeft/screenTop`;开启 Canvas 指纹保护后对
   `CanvasRenderingContext2D.getImageData` / `OffscreenCanvasRenderingContext2D.getImageData` / `toDataURL` / `toBlob` / `OffscreenCanvas.convertToBlob` 注入按容器 id 稳定种子生成的确定性微扰(同容器跨刷新稳定、
-  不同容器互不相同),同源经典 Web Worker/同源 Blob 经典 Worker 会通过前置引导脚本同步注入 OffscreenCanvas 的 getImageData/convertToBlob、measureText 与 WebGL readPixels 噪声(模块 Worker、跨源脚本或站点 CSP 禁止 Blob Worker 时回落原生),开启 Audio 指纹保护后对 `OfflineAudioContext.startRendering` 输出采样与
+  不同容器互不相同),同源 http/https/Blob 的经典与 module Web Worker 都会通过前置引导脚本同步注入 OffscreenCanvas 的 getImageData/convertToBlob、measureText 与 WebGL readPixels 噪声,并在 Worker 内把相对 fetch/XMLHttpRequest/importScripts 地址按原脚本地址解析以保持原有相对路径行为(跨源脚本或站点 CSP 禁止 Blob Worker 时回落原生),开启 Audio 指纹保护后对 `OfflineAudioContext.startRendering` 输出采样与
   `AnalyserNode.getFloatFrequencyData` 注入同类确定性微扰;开启 WebGL 指纹保护后对 WebGL/WebGL2
   `readPixels` 输出字节注入同类确定性微扰,开启元素测量噪声保护后对 `Element` / `Range` 的
   `getBoundingClientRect` 与 `getClientRects` 注入约 ±0.0001px 的确定性微扰(不影响点击与布局计算);配置了自定义 UA 或系统平台时同步覆盖

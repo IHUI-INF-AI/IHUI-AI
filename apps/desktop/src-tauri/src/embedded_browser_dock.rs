@@ -3952,6 +3952,44 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let worker_prelude = r#"(function () {
   const SEED = __SEED__;
   const CANVAS = __CANVAS__, TEXT = __TEXT__, WEBGL = __WEBGL__;
+  const __IHUI_BASE__ = (typeof __IHUI_ORIG_BASE_URL__ === 'string' && __IHUI_ORIG_BASE_URL__) ? __IHUI_ORIG_BASE_URL__ : '';
+  const __ihuiResolve = function (u) {
+    try {
+      if (!__IHUI_BASE__ || typeof u !== 'string') return u;
+      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(u) || u.indexOf('//') === 0) return u;
+      return new URL(u, __IHUI_BASE__).href;
+    } catch (e) { return u; }
+  };
+  try {
+    const nativeFetch = self.fetch;
+    if (typeof nativeFetch === 'function') {
+      self.fetch = function (input, init) {
+        try { input = __ihuiResolve(input); } catch (e) {}
+        return nativeFetch.call(this, input, init);
+      };
+    }
+  } catch (e) {}
+  try {
+    if (self.XMLHttpRequest && XMLHttpRequest.prototype && XMLHttpRequest.prototype.open) {
+      const nativeOpen = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function () {
+        const args = Array.prototype.slice.call(arguments);
+        try { if (args.length > 1) args[1] = __ihuiResolve(args[1]); } catch (e) {}
+        return nativeOpen.apply(this, args);
+      };
+    }
+  } catch (e) {}
+  try {
+    const nativeImportScripts = self.importScripts;
+    if (typeof nativeImportScripts === 'function') {
+      self.importScripts = function () {
+        const args = Array.prototype.slice.call(arguments).map(function (u) {
+          try { return __ihuiResolve(String(u)); } catch (e) { return u; }
+        });
+        return nativeImportScripts.apply(self, args);
+      };
+    }
+  } catch (e) {}
   if (CANVAS) {
     const perturb = function (data, w, h) {
       if (!data || !w || !h) return;
@@ -4086,23 +4124,31 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       return '';
     } catch (e) { return ''; }
   };
+  const wrapSource = function (target, isModule) {
+    const base = 'const __IHUI_ORIG_BASE_URL__ = ' + JSON.stringify(target) + ';\n';
+    return base + PRELUDE + '\n;' + (isModule
+      ? 'await import(' + JSON.stringify(target) + ');'
+      : 'importScripts(' + JSON.stringify(target) + ');');
+  };
+  const spawnWrapped = function (url, options, target, isModule) {
+    const blob = new Blob([wrapSource(target, isModule)], { type: 'text/javascript' });
+    const blobUrl = URL.createObjectURL(blob);
+    try {
+      const worker = new NativeWorker(blobUrl, options);
+      setTimeout(function () { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
+      return worker;
+    } catch (e) {
+      try { URL.revokeObjectURL(blobUrl); } catch (e2) {}
+      return new NativeWorker(url, options);
+    }
+  };
   const WrappedWorker = function Worker(url, options) {
     try {
       const opts = options || {};
-      if (!opts.type || opts.type === 'classic') {
+      const isModule = opts.type === 'module';
+      if (!opts.type || opts.type === 'classic' || isModule) {
         const target = resolveTarget(url);
-        if (target) {
-          const blob = new Blob([PRELUDE + '\n;importScripts(' + JSON.stringify(target) + ');'], { type: 'text/javascript' });
-          const blobUrl = URL.createObjectURL(blob);
-          try {
-            const worker = new NativeWorker(blobUrl, options);
-            setTimeout(function () { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
-            return worker;
-          } catch (e) {
-            try { URL.revokeObjectURL(blobUrl); } catch (e2) {}
-            return new NativeWorker(url, options);
-          }
-        }
+        if (target) return spawnWrapped(url, options, target, isModule);
       }
     } catch (e) {}
     return new NativeWorker(url, options);
@@ -15109,6 +15155,10 @@ mod tests {
         assert!(js.contains("__ihuiWorkerMeasurePatched"));
         assert!(js.contains("__ihuiWorkerReadPixelsPatched"));
         assert!(js.contains("importScripts"));
+        assert!(js.contains("__IHUI_ORIG_BASE_URL__"));
+        assert!(js.contains("await import("));
+        assert!(js.contains("XMLHttpRequest.prototype.open"));
+        assert!(js.contains("nativeImportScripts"));
         assert!(js.contains("startRendering"));
         assert!(js.contains("getFloatFrequencyData"));
         assert!(js.contains("__ihuiWebglNoisePatched"));
