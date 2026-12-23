@@ -60,7 +60,10 @@ import {
 } from './relay-magpie-artifacts-telemetry.js'
 import {
   ARTIFACT_MAX_API_BODY,
+  ARTIFACT_MAX_ASSET,
+  ARTIFACT_UPLOAD_MOST,
   ArtifactRuntimeError,
+  allowArtifactUpload,
   deleteArtifactAsset,
   listArtifactAssets,
   openArtifactAsset,
@@ -914,6 +917,20 @@ async function handleUpload(request: FastifyRequest, reply: FastifyReply, refSeg
   const q = request.query as { t?: string; type?: string }
   const open = await openRuntime(request, refSeg, strField(q.t), ['assets'])
   const raw = bodyBuffer(request)
+  if (raw.length > ARTIFACT_MAX_ASSET) {
+    throw new ArtifactRuntimeError(
+      'too_large',
+      `an asset is at most ${ARTIFACT_MAX_ASSET >> 20} MiB`,
+      413,
+    )
+  }
+  if (!(await allowArtifactUpload(open.id))) {
+    throw new ArtifactRuntimeError(
+      'rate_limited',
+      `a page uploads at most ${ARTIFACT_UPLOAD_MOST} assets a minute`,
+      429,
+    )
+  }
   const res = await uploadArtifactAsset(open.id, raw, strField(q.type))
   return reply
     .header('Content-Type', 'application/json; charset=utf-8')
@@ -926,6 +943,7 @@ async function handleUpload(request: FastifyRequest, reply: FastifyReply, refSeg
         url: `/_blob/${res.asset.id}`,
         sizeBytes: res.asset.size,
         contentType: res.asset.contentType,
+        createdAt: res.asset.created,
       }),
     )
 }
@@ -935,8 +953,42 @@ async function handleAssets(request: FastifyRequest, reply: FastifyReply, refSeg
   const open = await openRuntime(request, refSeg, strField(body.t), ['assets'])
   const op = strField(body.op)
   let out: unknown
-  if (op === 'list') out = await listArtifactAssets(open.id)
-  else if (op === 'delete') out = await deleteArtifactAsset(open.id, strField(body.ref))
+  if (op === 'list') {
+    const listed = await listArtifactAssets(open.id)
+    let offset = 0
+    if (typeof body.cursor === 'string' && /^\d+$/.test(body.cursor.trim())) {
+      offset = Number(body.cursor.trim())
+    } else if (
+      typeof body.cursor === 'number' &&
+      Number.isInteger(body.cursor) &&
+      body.cursor >= 0
+    ) {
+      offset = body.cursor
+    }
+    const total = listed.assets.length
+    if (offset > total) offset = total
+    const end = Math.min(offset + 100, total)
+    const page = listed.assets.slice(offset, end)
+    out = {
+      assets: page.map((a) => ({
+        id: a.id,
+        url: `/_blob/${a.id}`,
+        contentType: a.contentType,
+        sizeBytes: a.size,
+        createdAt: a.created,
+      })),
+      usage: {
+        files: listed.usage.count,
+        bytes: listed.usage.bytes,
+        maxFiles: listed.usage.limit,
+        maxBytes: listed.usage.bytesLimit,
+        count: listed.usage.count,
+        limit: listed.usage.limit,
+        bytesLimit: listed.usage.bytesLimit,
+      },
+      ...(end < total ? { next: String(end) } : {}),
+    }
+  } else if (op === 'delete') out = await deleteArtifactAsset(open.id, strField(body.ref))
   else
     throw new ArtifactRuntimeError(
       'invalid_request',

@@ -7,15 +7,12 @@
  * - 答案以 NDJSON 返回：一段 text 行 + end 行（stop/truncated/tier/model/content），失败返回 JSON error；
  * - 每制品每分钟 60 轮、同时 2 轮、排队 6 轮；无工具时可缓存 5 分钟（gcTime 最长 1 天，最多 256 条）。
  */
-import { createHash, randomBytes } from 'node:crypto'
-import { promises as fs, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { createHash } from 'node:crypto'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { forwardToChannel } from './relay-upstream-forwarder.js'
 import { ArtifactRuntimeError } from './relay-magpie-artifacts-runtime.js'
 import { openRuntime } from './relay-magpie-artifacts-runtime-api.js'
-import { artifactFolder } from './relay-magpie-artifacts.js'
-import { acquireFileLock } from './relay-magpie-file-lock.js'
+import { allowArtifactMinuteRate, artifactMinuteRatePath } from './relay-magpie-artifacts-rate.js'
 
 export const ARTIFACT_SAMPLE_MOST = 60
 export const ARTIFACT_SAMPLE_RUNNING = 2
@@ -77,55 +74,12 @@ export function artifactSampleRatePath(
   artifactId: string,
   env: NodeJS.ProcessEnv = process.env,
 ): string {
-  return join(artifactFolder(artifactId, env), 'sample-rate.json')
+  return artifactMinuteRatePath(artifactId, 'sample-rate.json', env)
 }
 
-function readPersistedSampleRate(artifactId: string): number[] {
-  try {
-    const raw = readFileSync(artifactSampleRatePath(artifactId), 'utf8')
-    const parsed = JSON.parse(raw) as { rate?: unknown }
-    if (!Array.isArray(parsed.rate)) return []
-    return parsed.rate.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
-  } catch {
-    return []
-  }
-}
-
-async function persistSampleRate(artifactId: string, rate: number[]): Promise<void> {
-  const path = artifactSampleRatePath(artifactId)
-  const folder = artifactFolder(artifactId)
-  await fs.mkdir(folder, { recursive: true })
-  const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
-  try {
-    await fs.writeFile(tmp, JSON.stringify({ version: 1, rate }, null, 2), {
-      encoding: 'utf8',
-      mode: 0o600,
-    })
-    await fs.rename(tmp, path)
-  } catch (e) {
-    await fs.rm(tmp, { force: true }).catch(() => undefined)
-    throw e
-  }
-}
-
-/** 每制品每分钟 60 轮限流：锁内读盘计数并原子落盘，多进程与重启后仍生效。 */
+/** 每制品每分钟 60 轮限流：复用共享落盘限流，多进程与重启后仍生效。 */
 export async function allowArtifactSample(artifactId: string, now = Date.now()): Promise<boolean> {
-  const folder = artifactFolder(artifactId)
-  await fs.mkdir(folder, { recursive: true })
-  const lock = await acquireFileLock(join(folder, '.sample-rate-lock'), {
-    timeoutMs: 5_000,
-    staleMs: 10_000,
-  })
-  try {
-    const cutoff = now - 60_000
-    const recent = readPersistedSampleRate(artifactId).filter((t) => t > cutoff)
-    if (recent.length >= ARTIFACT_SAMPLE_MOST) return false
-    recent.push(now)
-    await persistSampleRate(artifactId, recent)
-    return true
-  } finally {
-    await lock.release()
-  }
+  return allowArtifactMinuteRate(artifactId, 'sample-rate.json', ARTIFACT_SAMPLE_MOST, now)
 }
 
 interface SampleSlots {
