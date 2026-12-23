@@ -15,23 +15,23 @@ import { acquireFileLock } from './relay-magpie-file-lock.js'
 import { artifactFolder, artifactsDir, readArtifactMeta } from './relay-magpie-artifacts.js'
 import { emitArtifactComments } from './relay-magpie-artifacts-events.js'
 
-const COMMENTS_NAME = 'comments.json'
-const MAX_COMMENT_TEXT = 4096
+export const COMMENTS_NAME = 'comments.json'
+export const MAX_COMMENT_TEXT = 4096
 export const MAX_THREADS = 500
-const MAX_REPLIES = 200
+export const MAX_REPLIES = 200
 const MAX_THREAD_LABEL = 128
 const MAX_DETAIL = 512
 const MAX_QUOTE = 512
 const MAX_ANCHOR = 1024
 
-interface ShellAnchor {
+export interface ShellAnchor {
   path?: string
   x: number
   y: number
   name?: string
 }
 
-interface ShellComment {
+export interface ShellComment {
   id: string
   author: string
   agent?: string
@@ -42,15 +42,15 @@ interface ShellComment {
   sent?: boolean
 }
 
-interface ShellRun {
+export interface ShellRun {
   agent: string
-  state: 'working' | 'done' | 'failed'
+  state: 'waiting' | 'working' | 'done' | 'failed'
   error?: string
   at: string
   version?: number
 }
 
-interface ShellThread {
+export interface ShellThread {
   id: string
   anchor?: ShellAnchor
   label?: string
@@ -64,8 +64,13 @@ interface ShellThread {
   run?: ShellRun
 }
 
-type CommentErrorCode =
-  'invalid' | 'not_found' | 'not_granted' | 'consent_required' | 'upstream_error'
+export type CommentErrorCode =
+  | 'invalid'
+  | 'not_found'
+  | 'not_granted'
+  | 'consent_required'
+  | 'claude_unavailable'
+  | 'upstream_error'
 
 export class CommentError extends Error {
   constructor(
@@ -90,7 +95,7 @@ function newId(prefix: string): string {
 }
 
 /** 评论正文规则：非空、不超过 4096 字节、仅换行与制表符控制字符。 */
-function checkCommentText(input: unknown): string {
+export function checkCommentText(input: unknown): string {
   if (typeof input !== 'string') {
     throw new CommentError('invalid', 'a comment has text')
   }
@@ -127,7 +132,7 @@ function plainLine(input: unknown, most: number): string | undefined {
 }
 
 /** 锚点：path 或 name 二选一，x/y 截到 0..1，不允许控制与不可见字符。 */
-function checkCommentAnchor(raw: unknown): ShellAnchor | undefined {
+export function checkCommentAnchor(raw: unknown): ShellAnchor | undefined {
   if (raw === undefined || raw === null) return undefined
   if (typeof raw !== 'object' || Array.isArray(raw)) {
     throw new CommentError('invalid', 'an anchor is an object')
@@ -216,6 +221,38 @@ export async function listCommentThreads(
   return readThreads(id, env)
 }
 
+/** 读取单条线程，不存在抛 not_found。 */
+export async function getCommentThread(
+  id: string,
+  tid: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ShellThread> {
+  await readArtifactMeta(id, env)
+  const threads = await readThreads(id, env)
+  const found = threads.find((t) => t.id === tid)
+  if (!found) throw new CommentError('not_found', 'no such thread')
+  return found
+}
+
+/** 写入/清除线程的代理运行状态（waiting/working/done/failed 或 undefined）。 */
+export async function setCommentThreadRun(
+  id: string,
+  tid: string,
+  run: ShellRun | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<void> {
+  await changeThreads(id, env, (threads) => {
+    const i = threadIndex(threads, tid)
+    const current = { ...threads[i]! }
+    if (run) current.run = run
+    else delete current.run
+    return {
+      threads: threads.map((t, n) => (n === i ? current : t)),
+      result: undefined,
+    }
+  })
+}
+
 async function changeThreads<T>(
   id: string,
   env: NodeJS.ProcessEnv,
@@ -239,7 +276,7 @@ function threadIndex(threads: ShellThread[], tid: string): number {
   return i
 }
 
-interface StartThreadInput {
+export interface StartThreadInput {
   anchor?: unknown
   label?: unknown
   detail?: unknown
@@ -296,7 +333,7 @@ export async function startCommentThread(
   })
 }
 
-interface ReplyCommentInput {
+export interface ReplyCommentInput {
   author?: string
   agent?: string
   text: unknown
