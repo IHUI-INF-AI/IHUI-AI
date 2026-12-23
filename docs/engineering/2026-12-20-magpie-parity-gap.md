@@ -1814,3 +1814,12 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：外壳脚本断言补充 `cdel`、确认文案 `Delete this comment?`、`cid:c.id`。
 - **验证读数**：隔离评论测试文件通过；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；`SHELL_JS_OK`、Prettier 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无页面截图；单条删除沿用服务端已有 `cid` 逻辑与线程级 `stopThreadAgent`，未新增接口；不写生产库、不外发网络。
+
+### 第 329 批（2026-12-23）：Artifacts 线程卡回复框补齐键盘快捷发送
+
+- **缺口与目标**：全局评论框此前已支持 `Ctrl/Cmd+Enter` 发普通评论、`Ctrl/Cmd+Shift+Enter` 发给代理，但每条线程卡内的回复框只能用鼠标点按钮，键盘用户无法快捷发送。本批在原有回复框上原地补事件，不新增第二个输入框或接口。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：线程卡回复 textarea 增加 `keydown` 监听，`Ctrl/Cmd+Enter` 触发卡片 `Reply` 按钮提交，`Ctrl/Cmd+Shift+Enter` 在存在「Send to 代理」按钮时触发发给代理；仍走原有 `api("reply")` 与 `sendComment("send",...)` 路径。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：外壳脚本断言补充 `reply.addEventListener("keydown"` 与 `e.shiftKey&&sendA`。
+- **验证读数**：隔离评论测试文件通过；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；`SHELL_JS_OK`、Prettier 通过。
+- **边界说明**：本批无 Web/RN 管理页改动、无页面截图；不新增接口、不复用社区评论组件；不写生产库、不外发网络。
