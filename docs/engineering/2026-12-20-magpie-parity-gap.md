@@ -1947,3 +1947,36 @@
   - 覆盖 `apps/cli/src/tools/api-endpoints.generated.ts`：`sourceCommit` 更新为 `492edbec781a016a73a8b7d77cfda8e958cdad81`，输入清单 641 个文件、端点 6532 条（新增 `GET /api/admin/relay/magpie-gateway-keys` 与 `POST /api/admin/relay/magpie-gateway-keys/:id/mcp` 两条 exact 端点），输入哈希钉与文件行数常量同步更新。
 - **验证读数**：旧文件 6530 条端点 / 新文件 6532 条（+2）；除钉块与生成时刻外正文仅新增上述两条端点；Prettier 通过；生成器报告 `unresolved register targets: 2`（`adminRelayImportRoutes`、`adminRelayMagpieProvidersRoutes`，为既有未解析项，本批未新增）。
 - **边界说明**：本批只刷新派生产物，无运行时代码与页面改动，无页面截图；不写生产库、不外发网络。
+
+### 第 342 批（2026-12-23）：/v1/messages 接入账号池渠道路由，补齐 handed_on 尝试证据
+
+- **缺口与目标**：`/v1/anthropic/messages` 原来只走 ai-service 单腿，既不走账号池/渠道路由，也没有候选切换；计费侧虽有 `otel_attempts → handed_on` 拆行逻辑，但 Messages 从未上报尝试数组，一直是台账里最后一条「代码层未接线」缺口（对标 Magpie 的失败尝试独立计费行）。
+- **实现（全复用现有实现，零新转发器）**：
+  - 修改 `apps/api/src/routes/v1-messages.ts`：
+    - 流式与非流式在 `mode !== 'byok'` 且非 `pi/` 模型时，先调用既有 `forwardToChannel`（与 `/v1/chat/completions`、`/v1/responses` 同一份渠道路由/账号池 failover），成功直接用渠道响应；失败/异常自动回落既有 `aiServiceSystemFetch`，可用性不变。
+    - 复用现有 `openAIStreamChunkToAnthropicEvents` 流式转换；非流式新增 OpenAI `choices[0].message` → 摊平字段归一（复用既有 Anthropic 响应构造与计费换算，不新建第二套转换器）；若个别渠道对 `stream:false` 仍回 SSE，则取消响应体并回落 ai-service。
+    - 两腿累计的 `RelayForwardAttempt[]` 写入所有计费 `recordCall` 的 `metadata.otel_attempts`（成功/上游错/异常路径都带），由 `relay-billing-service` 既有 `selectHandedOnAttempts` 拆出 handed_on 独立行；成功时 `providerCode` / 会话 `served` 使用渠道实际服务方。
+    - 新增局部纯函数 `channelRelayBody`（剔除仅给 ai-service 的 `metadata` 后再交账号池）与 `paidConsentHeaderOf`，复用既有 `callerFromHeaders`。
+  - 修改 `apps/api/tests/v1-messages.test.ts`：仅补一条 `forwardToChannel` 返回 null 的 mock，保持原有 26 条测试针对 ai-service 回落腿原口径。
+  - 新增 `apps/api/tests/relay-messages-handed-on.test.ts`：4 条覆盖「非流式渠道失败→ai-service 成功」「非流式渠道成功 OpenAI 形状归一」「流式渠道成功 SSE 转 Anthropic」「流式渠道失败→ai-service SSE 成功」，逐条断言 `metadata.otel_attempts` 顺序与内容。
+- **验证读数**：隔离 Vitest `relay-messages-handed-on.test.ts` **4/4 通过**，既有 `v1-messages.test.ts` **26/26 通过**（26 条全绿）；隔离 TypeScript **0 诊断**（`[api] TOTAL_DIAGS 32 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：既有多层隐私脱敏/模型映射/参数覆盖逻辑原样保留；本批无 Web/RN 页面改动、无页面截图；未写生产库、未外发网络；`api-endpoints.generated.ts` 不涉及新端点（复用既有 `/v1/anthropic/messages`）。
+
+### 第 343 批（2026-12-23）：Magpie 对标剩余缺口总清算（代码侧清零）
+
+- **目的**：把第 326 批「仍未完成（真实剩余）」逐条对账，确认哪些已由 327–342 批落地、还剩哪些非代码验收项，避免继续重复开发。
+- **对账结果（逐条）**：
+  - 房间跨进程/跨机广播 → 第 327 批落地（文件事件总线 + 按制品隔离）。
+  - `/mcp/<name>` 远程代理按 Key 过滤与 `gateway_key_mcp_only` 错误码 → `gateway_key_mcp_only` 已由第 334 批落地；`/mcp/<name>` 远程代理本仓不存在，不新建第二套代理（第 338 批已校准）。
+  - Web/RN 管理台独立 MCP 白名单表单控件 → 第 340 批落地 Web 管理端（纯桌面运维后台，按规范标注「平台独占：Web 管理端」）。
+  - `search=yes` 面板独立开关与路由组逐级回退 → 开关动作第 338 批、组回退第 335 批、Web 开关面板第 339 批。
+  - `/v1/messages` 会话路由 `handed_on` 独立行 → 第 342 批落地（渠道路由 + `otel_attempts` 接线）。
+  - mailbox SSE `notifications/progress` 心跳 → 第 333 批落地。
+  - memory 向量语义与 stdio 桥 → 第 337 批（环回嵌入混合排序）与第 336 批（CLI stdio 桥）落地。
+  - `api-endpoints.generated.ts` 刷新 → 第 341 批落地（6532 条端点、输入哈希钉同步）。
+  - Agent 版本检测（零付费） → 既有 `relay-agent-config.ts` 的 `cli/list`、`cli/running`、`cli/:id/update` 与 Web `agent-cli-update-panel.tsx` 已承载（第 338 批已校准，无新增代码）。
+- **代码侧结论**：上述清单中所有可由代码补齐的缺口均已落地并有测试/读数；截至本批无剩余代码开发批次。
+- **仅剩非代码验收项（需真实环境/真实数据，不在本批伪造）**：
+  1. 真实浏览器页面截图验收：第 339/340 批新增的 `MagpieProvidersPanel`、`MagpieMcpWhitelistPanel` 等 339 之后新面板尚未在真实登录态页面截图（此前多批同样标注留待统一页面验收）。
+  2. `update-push` 线上实弹：签名校验/推送执行器与相关测试已在既有批次落地，但尚未对真实发布包与线上服务器做实弹验证（需真实发布包与线上窗口，不能在本机伪造）。
+- **边界说明**：本批仅更新台账与提交，无业务代码改动、无测试读数与页面截图；不写生产库、不外发网络。

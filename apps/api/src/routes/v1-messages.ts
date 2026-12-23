@@ -62,7 +62,11 @@ import { forwardToPiProvider } from '../services/relay-pi-provider-forward.js'
 import { normalizeServedServiceTier, resolveFastModePlan } from '../services/relay-fast-mode.js'
 import { recordContextRequest } from '../services/relay-context-breakdown.js'
 import { deriveGatewayUsageMetadata } from '../services/relay-magpie-usage.js'
-import type { UpstreamForwardRequest } from '../services/relay-upstream-forwarder.js'
+import {
+  forwardToChannel,
+  type RelayForwardAttempt,
+  type UpstreamForwardRequest,
+} from '../services/relay-upstream-forwarder.js'
 import { callerFromHeaders, routeSessionOf } from '../utils/relay-caller-context.js'
 import {
   completeMagpieSessionRoute,
@@ -92,6 +96,23 @@ interface ApiKeyContext {
   key: string
   permissions: string[]
   rateLimit: number
+}
+
+function paidConsentHeaderOf(request: FastifyRequest): string | undefined {
+  const raw = request.headers['x-ihui-paid-consent']
+  return Array.isArray(raw) ? raw[0] : raw
+}
+
+function channelRelayBody(
+  openaiBody: Record<string, unknown>,
+  model: string,
+  stream: boolean,
+): Record<string, unknown> {
+  // metadata 是给 ai-service 的协议标记（userId/byokMode），账号池会原样并进上游 body，
+  // 部分渠道（如 Trae）收到非标准 metadata 会直接 400；转发腿剔除、ai-service 回落腿保留。
+  const relayBody: Record<string, unknown> = { ...openaiBody }
+  delete relayBody.metadata
+  return { ...relayBody, model, stream }
 }
 
 function messagesRouteTries(
@@ -310,6 +331,10 @@ async function streamAnthropicMessages(
   /** 格②(2026-09-26):首 token 时刻再取一次样本(不再拿两个墙钟读数相减) */
   let ttftSample: ElapsedSample | null = null
   let upstreamHttpStatus: number | null = null
+  /** 渠道转发（账号池/渠道路由）与 ai-service 回落腿累计的真实尝试顺序，写入 otel_attempts 供 handed_on 拆行 */
+  const channelAttempts: RelayForwardAttempt[] = []
+  /** 渠道路由成功的实际服务方，用于会话路由与计费行 providerCode */
+  let relayServedChannel: { providerCode: string; model: string } | null = null
   /** 上游流内声明的实际服务档位（service_tier/serviceTier，已忽略空值/auto/default） */
   let relayTierServed: string | null = null
   const captureTierFromLine = (line: string): void => {
@@ -369,7 +394,7 @@ async function streamAnthropicMessages(
   request.raw.on('close', onClose)
 
   try {
-    let resp: Response
+    let resp: Response | null = null
     if (opts.piForward) {
       const piResult = await forwardToPiProvider(opts.piForward)
       if (!piResult) {
@@ -395,25 +420,60 @@ async function streamAnthropicMessages(
         return
       }
       resp = piResult.response
-    } else {
+    } else if (opts.mode !== 'byok') {
+      // 2026-12-23（第 342 批，对标 Magpie handed_on）：先走与 /v1/chat/completions 同源的
+      // 渠道路由（含账号池多候选 failover），失败自动回落 ai-service；尝试历史带进计费行拆 handed_on。
+      try {
+        const caller = callerFromHeaders(request.headers)
+        const consent = paidConsentHeaderOf(request)
+        const fwd = await forwardToChannel({
+          model: opts.model,
+          messages:
+            (opts.openaiBody.messages as
+              Array<{ role: string; content?: unknown; [key: string]: unknown }> | undefined) ?? [],
+          stream: true,
+          bodyOverride: channelRelayBody(opts.openaiBody, opts.model, true),
+          userId: opts.userId,
+          affinityKey: opts.apiKeyId,
+          ...(consent ? { paidConsentToken: consent } : {}),
+          ...(caller ? { caller } : {}),
+          ...(opts.routeSession
+            ? { routeSession: opts.routeSession, routeCallerId: opts.routeCallerId }
+            : {}),
+          ...(typeof opts.openaiBody.service_tier === 'string'
+            ? { serviceTier: opts.openaiBody.service_tier }
+            : {}),
+          signal: controller.signal,
+        })
+        if (fwd) channelAttempts.push(...(fwd.attempts ?? []))
+        if (fwd && fwd.ok && fwd.response.body) {
+          resp = fwd.response
+          relayServedChannel = {
+            providerCode: fwd.channel.providerCode,
+            model: fwd.channel.upstreamModel || opts.model,
+          }
+        }
+      } catch {
+        /* 渠道转发异常时回落 ai-service，保持原有可用性 */
+      }
+    }
+    if (!resp) {
       resp = await aiServiceSystemFetch('/api/llm/complete/stream', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
-          ...(
-            (Array.isArray(request.headers['x-ihui-paid-consent'])
+          ...((
+            Array.isArray(request.headers['x-ihui-paid-consent'])
               ? request.headers['x-ihui-paid-consent'][0]
-              : request.headers['x-ihui-paid-consent'])
-              ? {
-                  'x-ihui-paid-consent': (
-                    Array.isArray(request.headers['x-ihui-paid-consent'])
-                      ? request.headers['x-ihui-paid-consent'][0]
-                      : request.headers['x-ihui-paid-consent']
-                  ) as string,
-                }
-              : {}
-          ),
+              : request.headers['x-ihui-paid-consent']
+          )
+            ? {
+                'x-ihui-paid-consent': (Array.isArray(request.headers['x-ihui-paid-consent'])
+                  ? request.headers['x-ihui-paid-consent'][0]
+                  : request.headers['x-ihui-paid-consent']) as string,
+              }
+            : {}),
         },
         body: JSON.stringify(opts.openaiBody),
         signal: controller.signal,
@@ -430,7 +490,8 @@ async function streamAnthropicMessages(
           const parsed = JSON.parse(errText) as Record<string, unknown>
           if (parsed?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
             paidDenied = {
-              providerCode: typeof parsed.providerCode === 'string' ? parsed.providerCode : undefined,
+              providerCode:
+                typeof parsed.providerCode === 'string' ? parsed.providerCode : undefined,
               modelId: typeof parsed.modelId === 'string' ? parsed.modelId : undefined,
               message: typeof parsed.message === 'string' ? parsed.message : undefined,
             }
@@ -575,7 +636,9 @@ async function streamAnthropicMessages(
         status: streamError ? (billableCompletionChars > 0 ? 'partial' : 'error') : 'success',
         served: streamError
           ? null
-          : `${opts.providerCode || modelToProviderCode(opts.model)}/${opts.model}`,
+          : relayServedChannel
+            ? `${relayServedChannel.providerCode}/${relayServedChannel.model}`
+            : `${opts.providerCode || modelToProviderCode(opts.model)}/${opts.model}`,
       })
       if (relayTierServed) {
         setMagpieSessionRouteTryTierServed(opts.routeSession, relayTierServed)
@@ -647,10 +710,11 @@ async function streamAnthropicMessages(
           latencyTrusted: latency.latencyTrusted,
           ...(ttft ? { ttftTrusted: ttft.latencyTrusted } : {}),
           ...(status === 'partial' ? { partialDelivery: true } : {}),
+          ...(channelAttempts.length > 0 ? { otel_attempts: channelAttempts } : {}),
           ...privacyMaskMeta(opts.privacySession),
         },
         mode: opts.mode,
-        providerCode: opts.providerCode,
+        providerCode: relayServedChannel?.providerCode ?? opts.providerCode,
         clientIp: opts.clientIp,
         httpStatus: upstreamHttpStatus ?? undefined,
         ttftMs: ttft ? ttft.latencyMs : undefined,
@@ -920,9 +984,11 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         })
       }
 
-      // 非流式:pi 插件 Provider 直转；其余转发到 ai-service /api/llm/complete
+      // 非流式:pi 插件 Provider 直转；其余先走渠道路由，失败回落 ai-service /api/llm/complete
+      const channelAttempts: RelayForwardAttempt[] = []
+      let channelProviderCode: string | null = null
       try {
-        let resp: Response
+        let resp: Response | null = null
         if (body.model.startsWith('pi/')) {
           const piResult = await forwardToPiProvider(
             toPiForwardRequest(
@@ -968,24 +1034,61 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
             }),
             { status: 200, headers: { 'content-type': 'application/json' } },
           )
-        } else {
+        } else if (mode !== 'byok') {
+          // 2026-12-23（第 342 批，对标 Magpie handed_on）：非流式先走渠道路由（支持账号池多候选），
+          // 失败自动回落 ai-service；渠道尝试历史写入 otel_attempts，由计费层拆 handed_on 独立行。
+          try {
+            const caller = callerFromHeaders(request.headers)
+            const consent = paidConsentHeaderOf(request)
+            const fwd = await forwardToChannel({
+              model: body.model,
+              messages:
+                (modifiedOpenaiBody.messages as
+                  Array<{ role: string; content?: unknown; [key: string]: unknown }> | undefined) ??
+                [],
+              stream: false,
+              bodyOverride: channelRelayBody(modifiedOpenaiBody, body.model, false),
+              userId: apiKey?.userId,
+              affinityKey: apiKey?.id,
+              ...(consent ? { paidConsentToken: consent } : {}),
+              ...(caller ? { caller } : {}),
+              ...(routeSession ? { routeSession, routeCallerId: routeCallerId } : {}),
+              ...(fastModePlan.serviceTier !== undefined
+                ? { serviceTier: fastModePlan.serviceTier }
+                : {}),
+            })
+            if (fwd) channelAttempts.push(...(fwd.attempts ?? []))
+            if (
+              fwd &&
+              fwd.ok &&
+              !(fwd.response.headers.get('content-type') ?? '').includes('text/event-stream')
+            ) {
+              resp = fwd.response
+              channelProviderCode = fwd.channel.providerCode
+            } else if (fwd && fwd.ok) {
+              // 个别渠道对 stream:false 仍回 SSE，直接交 json() 会误判失败；放弃该响应并回落 ai-service。
+              await fwd.response.body?.cancel().catch(() => {})
+            }
+          } catch {
+            /* 渠道转发异常时回落 ai-service，保持原有可用性 */
+          }
+        }
+        if (!resp) {
           resp = await aiServiceSystemFetch('/api/llm/complete', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              ...(
-                (Array.isArray(request.headers['x-ihui-paid-consent'])
+              ...((
+                Array.isArray(request.headers['x-ihui-paid-consent'])
                   ? request.headers['x-ihui-paid-consent'][0]
-                  : request.headers['x-ihui-paid-consent'])
-                  ? {
-                      'x-ihui-paid-consent': (
-                        Array.isArray(request.headers['x-ihui-paid-consent'])
-                          ? request.headers['x-ihui-paid-consent'][0]
-                          : request.headers['x-ihui-paid-consent']
-                      ) as string,
-                    }
-                  : {}
-              ),
+                  : request.headers['x-ihui-paid-consent']
+              )
+                ? {
+                    'x-ihui-paid-consent': (Array.isArray(request.headers['x-ihui-paid-consent'])
+                      ? request.headers['x-ihui-paid-consent'][0]
+                      : request.headers['x-ihui-paid-consent']) as string,
+                  }
+                : {}),
             },
             body: JSON.stringify(modifiedOpenaiBody),
           })
@@ -993,7 +1096,8 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
 
         if (!resp.ok) {
           const errText = await resp.text().catch(() => '')
-          let paidDenied: { providerCode?: string; modelId?: string; message?: string } | null = null
+          let paidDenied: { providerCode?: string; modelId?: string; message?: string } | null =
+            null
           if (resp.status === 403) {
             try {
               const parsed = JSON.parse(errText) as Record<string, unknown>
@@ -1034,10 +1138,12 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
                 protocol: 'anthropic-messages',
                 ...magpieUsageMeta,
                 latencyTrusted: latency.latencyTrusted,
+                ...(channelAttempts.length > 0 ? { otel_attempts: channelAttempts } : {}),
                 ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
               },
               mode,
-              providerCode: paidDenied?.providerCode ?? modelToProviderCode(body.model),
+              providerCode:
+                paidDenied?.providerCode ?? channelProviderCode ?? modelToProviderCode(body.model),
               clientIp: request.ip,
               httpStatus: resp.status,
             }).catch(() => {})
@@ -1070,9 +1176,31 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
           }>
           /** 上游若给出结束原因(ai-service 摊平形状 / OpenAI 形状两形都收),必须如实带走 */
           finish_reason?: string | null
-          choices?: Array<{ finish_reason?: string | null }>
+          choices?: Array<{
+            finish_reason?: string | null
+            message?: {
+              content?: string | null
+              tool_calls?: Array<{
+                id?: string
+                type?: string
+                function?: { name?: string; arguments?: string }
+              }>
+            }
+          }>
           service_tier?: unknown
           serviceTier?: unknown
+        }
+        // 渠道路由返回 OpenAI 形状（choices[0].message），ai-service 返回摊平形状；
+        // 统一归一成后续计费/转换消费的摊平字段，零重复响应转换。
+        const firstChoice = Array.isArray(data.choices) ? data.choices[0] : undefined
+        if (firstChoice?.message) {
+          const msg = firstChoice.message
+          data.content = typeof msg.content === 'string' ? msg.content : (data.content ?? '')
+          if (Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0) {
+            data.tool_calls = msg.tool_calls
+          }
+          data.finish_reason = data.finish_reason ?? firstChoice.finish_reason
+          data.model = data.model ?? body.model
         }
 
         if (data.error) {
@@ -1096,10 +1224,11 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
                 protocol: 'anthropic-messages',
                 ...magpieUsageMeta,
                 latencyTrusted: latency.latencyTrusted,
+                ...(channelAttempts.length > 0 ? { otel_attempts: channelAttempts } : {}),
                 ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
               },
               mode,
-              providerCode: modelToProviderCode(body.model),
+              providerCode: channelProviderCode ?? modelToProviderCode(body.model),
               clientIp: request.ip,
               httpStatus: resp.status,
             }).catch(() => {})
@@ -1203,7 +1332,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         completeMagpieSessionRoute(routeSession, {
           done: true,
           status: 'success',
-          served: `${modelToProviderCode(body.model)}/${body.model}`,
+          served: `${channelProviderCode ?? modelToProviderCode(body.model)}/${body.model}`,
         })
         if (nonStreamTierServed) {
           setMagpieSessionRouteTryTierServed(routeSession, nonStreamTierServed)
@@ -1233,10 +1362,11 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
                 ? { usage_unknown: true }
                 : {}),
               latencyTrusted: latency.latencyTrusted,
+              ...(channelAttempts.length > 0 ? { otel_attempts: channelAttempts } : {}),
               ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
             },
             mode,
-            providerCode: modelToProviderCode(body.model),
+            providerCode: channelProviderCode ?? modelToProviderCode(body.model),
             clientIp: request.ip,
             httpStatus: resp.status,
           }).catch((e) => {
@@ -1266,10 +1396,11 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
               protocol: 'anthropic-messages',
               ...magpieUsageMeta,
               latencyTrusted: latency.latencyTrusted,
+              ...(channelAttempts.length > 0 ? { otel_attempts: channelAttempts } : {}),
               ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
             },
             mode,
-            providerCode: modelToProviderCode(body.model),
+            providerCode: channelProviderCode ?? modelToProviderCode(body.model),
             clientIp: request.ip,
           }).catch(() => {})
         }

@@ -517,13 +517,14 @@ function injectDirectRouteBootHtml(raw) {
 }
 
 function rewriteBundleScriptsHtml(raw, routePath) {
-  if (!jsBundleManifest) return raw
-  const route = jsBundleManifest.routes[routePath]
+  const jsManifest = activeJsBundleManifest()
+  if (!jsManifest) return raw
+  const route = jsManifest.routes[routePath]
   if (!route) return raw
   const html = raw.toString('utf8')
   const found = publicChunkScripts(html)
-  const idleChunks = Array.isArray(jsBundleManifest.idleChunks) ? jsBundleManifest.idleChunks : []
-  const expected = [...jsBundleManifest.coreChunks, ...idleChunks, ...(route.extraChunks || [])]
+  const idleChunks = Array.isArray(jsManifest.idleChunks) ? jsManifest.idleChunks : []
+  const expected = [...jsManifest.coreChunks, ...idleChunks, ...(route.extraChunks || [])]
   if (found.length !== expected.length) return raw
   const foundSorted = [...found].sort()
   const expectedSorted = [...expected].sort()
@@ -551,7 +552,7 @@ function rewriteBundleScriptsHtml(raw, routePath) {
         return split
       }
       const appName = route.app || null
-      let ins = `<script src="${JS_BUNDLE_PREFIX}${appName || jsBundleManifest.core}" defer="" fetchpriority="high"></script>`
+      let ins = `<script src="${JS_BUNDLE_PREFIX}${appName || jsManifest.core}" defer="" fetchpriority="high"></script>`
       if (!appName && route.extra) ins += `<script src="${JS_BUNDLE_PREFIX}${route.extra}" defer="" fetchpriority="high"></script>`
       return ins
     }
@@ -604,13 +605,14 @@ const BUNDLE_ROUTE_ALIAS_PATTERNS = [
   /^\/news\/(?:daily|weekly|monthly)\/[A-Za-z0-9_-]+$/,
   /^\/news\/models\/[A-Za-z0-9_-]+$/,
 ]
-function resolveBundleRouteKey(pathname) {
-  if (!jsBundleManifest || !jsBundleManifest.routes) return null
-  if (Object.prototype.hasOwnProperty.call(jsBundleManifest.routes, pathname)) return pathname
+function resolveBundleRouteKey(pathname, jsManifestOverride = null) {
+  const jsManifest = jsManifestOverride || activeJsBundleManifest()
+  if (!jsManifest || !jsManifest.routes) return null
+  if (Object.prototype.hasOwnProperty.call(jsManifest.routes, pathname)) return pathname
   const alias = BUNDLE_ROUTE_ALIASES.get(pathname)
-  if (alias && Object.prototype.hasOwnProperty.call(jsBundleManifest.routes, alias)) return alias
-  if (BUNDLE_ROUTE_ALIAS_PATTERNS.some((re) => re.test(pathname)) && Object.prototype.hasOwnProperty.call(jsBundleManifest.routes, BUNDLE_ROUTE_ALIAS_TARGET)) return BUNDLE_ROUTE_ALIAS_TARGET
-  const resolvers = jsBundleManifest.patternResolvers
+  if (alias && Object.prototype.hasOwnProperty.call(jsManifest.routes, alias)) return alias
+  if (BUNDLE_ROUTE_ALIAS_PATTERNS.some((re) => re.test(pathname)) && Object.prototype.hasOwnProperty.call(jsManifest.routes, BUNDLE_ROUTE_ALIAS_TARGET)) return BUNDLE_ROUTE_ALIAS_TARGET
+  const resolvers = jsManifest.patternResolvers
   if (Array.isArray(resolvers)) {
     for (const item of resolvers) {
       if (item && item.regex && item.regex.test(pathname)) return item.key
@@ -808,14 +810,14 @@ function readDynamicHtmlCache(key) {
   return entry
 }
 
-function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewrote) {
-  if (!key || status !== 200 || !compressible || !Buffer.isBuffer(body)) return
+function finalizeDynamicHtmlCacheEntry(status, outHeaders, body, compressible, rewrote) {
+  if (status !== 200 || !compressible || !Buffer.isBuffer(body)) return null
   // 带 Set-Cookie 的响应、超长页面或启用了逐请求 nonce 的页面不缓存；
   // 当前生产 CSP 走 unsafe-inline 无 nonce，若未来切回 nonce 分支则自动退回实时回源。
-  if (outHeaders['set-cookie'] || body.length > 2 * 1024 * 1024) return
+  if (outHeaders['set-cookie'] || body.length > 2 * 1024 * 1024) return null
   const htmlText = body.toString('utf8')
   const csp = String(outHeaders['content-security-policy'] || '')
-  if (/'nonce-/.test(csp) || /\snonce="/i.test(htmlText)) return
+  if (/'nonce-/.test(csp) || /\snonce="/i.test(htmlText)) return null
   const flightPath = flightAssetPathOfHtml(htmlText)
   const flightName = flightPath.startsWith(FLIGHT_LIVE_PREFIX) ? flightPath.slice(FLIGHT_LIVE_PREFIX.length) : ''
   const headers = { ...outHeaders }
@@ -826,7 +828,7 @@ function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewr
   headers['cache-control'] = 'private, no-cache'
   appendVary(headers, 'Accept-Encoding')
   const now = Date.now()
-  const entry = {
+  return {
     status,
     headers,
     body,
@@ -840,6 +842,12 @@ function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewr
     staleUntil: now + DYNAMIC_HTML_CACHE_TTL_MS + DYNAMIC_HTML_STALE_MS,
     lastRefreshAt: 0,
   }
+}
+
+function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewrote) {
+  if (!key) return
+  const entry = finalizeDynamicHtmlCacheEntry(status, outHeaders, body, compressible, rewrote)
+  if (!entry) return
   dynamicHtmlCache.delete(key)
   dynamicHtmlCache.set(key, entry)
   while (dynamicHtmlCache.size > DYNAMIC_HTML_CACHE_MAX_ENTRIES) {
@@ -1077,19 +1085,20 @@ async function transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, 
   const lowPriority = opts.lowPriority !== undefined
     ? Boolean(opts.lowPriority)
     : Boolean(req.headers['x-ihui-edge-prewarm'])
+  const manifestOverride = opts.manifestOverride || null
   let body = rawBody
   const ct = String(outHeaders['content-type'] || '')
   const compressible = /^text\/html/i.test(ct) && !outHeaders['content-encoding']
   let rewrote = false
   if (compressible && status === 200) {
-    body = await runTransformStage(() => shrinkAppPageMessagesHtml(injectDirectRouteBootHtml(body), bundleKey), lowPriority)
-    const next = await runTransformStage(() => rewriteBundleScriptsHtml(body, bundleKey), lowPriority)
+    body = await runTransformStage(() => shrinkAppPageMessagesHtml(injectDirectRouteBootHtml(body), bundleKey), lowPriority, manifestOverride)
+    const next = await runTransformStage(() => rewriteBundleScriptsHtml(body, bundleKey), lowPriority, manifestOverride)
     if (next !== body) { body = next; rewrote = true }
-    const fonted = await runTransformStage(() => rewritePublicFontsHtml(body, bundleKey, ''), lowPriority)
+    const fonted = await runTransformStage(() => rewritePublicFontsHtml(body, bundleKey, ''), lowPriority, manifestOverride)
     if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
-    const cssRewritten = await runTransformStage(() => rewriteCssBundleHtml(body, String(req.url || '').split('?')[0] || '/'), lowPriority)
+    const cssRewritten = await runTransformStage(() => rewriteCssBundleHtml(body, String(req.url || '').split('?')[0] || '/'), lowPriority, manifestOverride)
     if (Buffer.isBuffer(cssRewritten) && !cssRewritten.equals(body)) body = cssRewritten
-    const flighted = await runTransformStage(() => externalizeFlightHtml(body, true, bundleKey), lowPriority)
+    const flighted = await runTransformStage(() => externalizeFlightHtml(body, true, bundleKey), lowPriority, manifestOverride)
     if (flighted !== body) { body = flighted; rewrote = true }
     await runTransformStage(() => {
       if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
@@ -1100,7 +1109,7 @@ async function transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, 
         if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
       }
       return body
-    }, lowPriority)
+    }, lowPriority, manifestOverride)
   }
   delete outHeaders.etag
   delete outHeaders['content-length']
@@ -1710,8 +1719,9 @@ function restoreFlightAssetRef(entry) {
 }
 
 function bundleCoveredChunkNames(routePath) {
-  if (!jsBundleManifest || !routePath) return null
-  const route = jsBundleManifest.routes && jsBundleManifest.routes[routePath]
+  const jsManifest = activeJsBundleManifest()
+  if (!jsManifest || !routePath) return null
+  const route = jsManifest.routes && jsManifest.routes[routePath]
   if (!route) return null
   const chunks = [...(jsBundleManifest.coreChunks || []), ...(Array.isArray(jsBundleManifest.idleChunks) ? jsBundleManifest.idleChunks : [])]
   if (route.head && route.tail) chunks.push(...(route.extraChunks || []))
@@ -1882,8 +1892,9 @@ function externalizeFlightHtml(raw, live = false, routePath = '') {
   // 若这时仍改写 flight URL 或裁掉记录，Turbopack 运行时会去取 /__edge/chunks 核心桩，页面停在骨架屏或触发全局错误。
   let bundleShell = false
   try {
-    const routeKey = routePath && jsBundleManifest ? resolveBundleRouteKey(routePath) : null
-    bundleShell = Boolean(routeKey && jsBundleManifest.routes[routeKey] && /<script\b[^>]*src="\/__edge\/js\/(?:head|tail)-[0-9a-f]{12}\.js"[^>]*>/i.test(html) && !/<script\b[^>]*src="\/_next\/static\/chunks\/[^"]+\.js"[^>]*>/i.test(html))
+    const jsManifest = activeJsBundleManifest()
+    const routeKey = routePath && jsManifest ? resolveBundleRouteKey(routePath) : null
+    bundleShell = Boolean(routeKey && jsManifest.routes[routeKey] && /<script\b[^>]*src="\/__edge\/js\/(?:head|tail)-[0-9a-f]{12}\.js"[^>]*>/i.test(html) && !/<script\b[^>]*src="\/_next\/static\/chunks\/[^"]+\.js"[^>]*>/i.test(html))
   } catch {}
   // R26b：flight 里记录的客户端 chunk URL 同步改走 /__edge/chunks/，与 Turbopack 运行时同前缀，
   // 避免 React/Next 预载逻辑仍按旧的 /_next/static/chunks 路径请求（会被 Service Worker 的旧缓存命中并重复执行）。
@@ -2100,10 +2111,11 @@ function loadCssBundleManifest(manifestName = 'manifest.json') {
 }
 
 function rewriteCssBundleHtml(raw, routePath) {
-  if (!cssBundleManifest || !publicFontManifest) return raw
+  const cssManifest = activeCssBundleManifest()
+  if (!cssManifest || !publicFontManifest) return raw
   const route = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
   const resolved = resolveBundleRouteKey(route)
-  const meta = cssBundleManifest.routes[route] || (resolved ? cssBundleManifest.routes[resolved] : null)
+  const meta = cssManifest.routes[route] || (resolved ? cssManifest.routes[resolved] : null)
   if (!meta || !meta.bundle || !Array.isArray(meta.links) || !meta.links.length) return raw
   const html = raw.toString('utf8')
   if (!/\bdata-ihui-public-font\b/i.test(html)) return raw
@@ -2289,22 +2301,24 @@ function serveCssBundle(req, res, started) {
 
 function appendBundleLinkHeader(headers, routePath, html) {
   const hrefs = []
+  const jsManifest = activeJsBundleManifest()
+  const cssManifest = activeCssBundleManifest()
   const routeRaw = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
   const route = resolveBundleRouteKey(routeRaw) || routeRaw
-  if (jsBundleManifest && jsBundleManifest.routes[route]) {
-    const r = jsBundleManifest.routes[route]
+  if (jsManifest && jsManifest.routes[route]) {
+    const r = jsManifest.routes[route]
     if (r.head && r.tail) {
       for (const name of [r.head, r.extra, r.tail].filter(Boolean)) {
         if (html.includes(`src="${JS_BUNDLE_PREFIX}${name}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${name}`, 'script'])
       }
     } else {
-      const appName = r.app || jsBundleManifest.core
+      const appName = r.app || jsManifest.core
       if (html.includes(`src="${JS_BUNDLE_PREFIX}${appName}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${appName}`, 'script'])
       if (!r.app && r.extra && html.includes(`src="${JS_BUNDLE_PREFIX}${r.extra}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${r.extra}`, 'script'])
     }
   }
-  if (cssBundleManifest && cssBundleManifest.routes[route] && html.includes(`href="${CSS_BUNDLE_PREFIX}${cssBundleManifest.routes[route].bundle}"`)) {
-    hrefs.push([`${CSS_BUNDLE_PREFIX}${cssBundleManifest.routes[route].bundle}`, 'style'])
+  if (cssManifest && cssManifest.routes[route] && html.includes(`href="${CSS_BUNDLE_PREFIX}${cssManifest.routes[route].bundle}"`)) {
+    hrefs.push([`${CSS_BUNDLE_PREFIX}${cssManifest.routes[route].bundle}`, 'style'])
   }
   if (!hrefs.length) return
   const link = String(headers.link || '')
@@ -2912,9 +2926,37 @@ function syncActiveWebBuild(force = false) {
     ? { revision: nextRevision, entries: stagedForNext.entries, dynamicEntries: stagedForNext.dynamicEntries || new Map() }
     : null
   stagedDynamicHydratePromise = null
+  let adoptedPreparedPublic = 0
+  let adoptedPreparedDynamic = 0
+  if (stagedForNext && stagedForNext.preparedPublic) {
+    for (const [key, entry] of stagedForNext.preparedPublic) {
+      stagedForNext.entries.delete(key)
+      activateLoginEntry(key, entry)
+      adoptedPreparedPublic++
+    }
+  }
+  if (stagedForNext && stagedForNext.preparedDynamic && stagedForNext.preparedDynamic.size) {
+    const now = Date.now()
+    for (const [descriptor, entry] of stagedForNext.preparedDynamic) {
+      const cacheKey = `${nextRevision}\n${descriptor}`
+      entry.expiresAt = now + DYNAMIC_HTML_CACHE_TTL_MS
+      entry.staleUntil = entry.expiresAt + DYNAMIC_HTML_STALE_MS
+      entry.lastRefreshAt = 0
+      dynamicHtmlCache.delete(cacheKey)
+      dynamicHtmlCache.set(cacheKey, entry)
+      dynamicHtmlFlightOf(entry)
+      if (stagedForNext.dynamicEntries) stagedForNext.dynamicEntries.delete(descriptor)
+      adoptedPreparedDynamic++
+    }
+    while (dynamicHtmlCache.size > DYNAMIC_HTML_CACHE_MAX_ENTRIES) {
+      const oldest = dynamicHtmlCache.keys().next().value
+      if (oldest === undefined) break
+      dynamicHtmlCache.delete(oldest)
+    }
+  }
   for (const rev of [...stagedInactiveHtmlByRevision.keys()]) stagedInactiveHtmlByRevision.delete(rev)
   if (adoptedStagedHtml) {
-    console.log(`${new Date().toISOString()} adopted staged inactive HTML ${adoptedStagedHtml.entries.size} public + ${adoptedStagedHtml.dynamicEntries.size} app-shell routes for ${next}`)
+    console.log(`${new Date().toISOString()} adopted staged inactive HTML ${adoptedStagedHtml.entries.size} public + ${adoptedStagedHtml.dynamicEntries.size} app-shell routes for ${next} (prehydrated ${adoptedPreparedPublic} public + ${adoptedPreparedDynamic} app-shell)`)
     if (adoptedStagedHtml.dynamicEntries.size) {
       setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 5).unref?.()
     }
@@ -3023,6 +3065,18 @@ function yieldEventLoop() {
 const transformHighQueue = []
 const transformLowQueue = []
 let transformStageBusy = false
+let transformManifestOverride = null
+function activeJsBundleManifest() {
+  return transformManifestOverride?.jsBundleManifest || jsBundleManifest
+}
+function activeJsBundleCoreChunks() {
+  return transformManifestOverride && 'jsBundleCoreChunks' in transformManifestOverride
+    ? transformManifestOverride.jsBundleCoreChunks
+    : jsBundleCoreChunks
+}
+function activeCssBundleManifest() {
+  return transformManifestOverride?.cssBundleManifest || cssBundleManifest
+}
 function pumpTransformStages() {
   if (transformStageBusy) return
   const task = transformHighQueue.shift() || transformLowQueue.shift()
@@ -3031,10 +3085,14 @@ function pumpTransformStages() {
   setImmediate(() => {
     let result
     let error = null
+    const prevOverride = transformManifestOverride
+    if (task.manifestOverride) transformManifestOverride = task.manifestOverride
     try {
       result = task.fn()
     } catch (err) {
       error = err
+    } finally {
+      transformManifestOverride = prevOverride
     }
     transformStageBusy = false
     if (error) task.reject(error)
@@ -3042,10 +3100,10 @@ function pumpTransformStages() {
     pumpTransformStages()
   })
 }
-function runTransformStage(fn, lowPriority = false) {
+function runTransformStage(fn, lowPriority = false, manifestOverride = null) {
   return new Promise((resolve, reject) => {
     const queue = lowPriority ? transformLowQueue : transformHighQueue
-    queue.push({ fn, resolve, reject })
+    queue.push({ fn, resolve, reject, manifestOverride })
     pumpTransformStages()
   })
 }
@@ -3991,11 +4049,19 @@ function deriveCurrencyHtml(raw, target) {
   }
 }
 
-async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = {}) {
-  if (!entry.flightRef) entry.flightRef = flightAssetRefOfHtml(entry.raw.toString('utf8'))
+function loginEntryLifetime(key) {
   const publicPage = isPublicPageCacheKey(key)
-  entry.expiresAt = Date.now() + (publicPage ? PUBLIC_CACHE_TTL_MS : LOGIN_CACHE_TTL_MS)
-  entry.staleUntil = entry.expiresAt + (publicPage ? PUBLIC_CACHE_STALE_MS : LOGIN_CACHE_STALE_MS)
+  return {
+    ttl: publicPage ? PUBLIC_CACHE_TTL_MS : LOGIN_CACHE_TTL_MS,
+    stale: publicPage ? PUBLIC_CACHE_STALE_MS : LOGIN_CACHE_STALE_MS,
+  }
+}
+
+async function finalizeLoginEntry(key, entry, opts = {}) {
+  if (!entry.flightRef) entry.flightRef = flightAssetRefOfHtml(entry.raw.toString('utf8'))
+  const { ttl, stale } = loginEntryLifetime(key)
+  entry.expiresAt = Date.now() + ttl
+  entry.staleUntil = entry.expiresAt + stale
   // 首页、登录页与公开营销页的 SSR 内容只随 locale/展示货币/Accept-Language 变化（其余登录态由客户端水合）：
   // 加 Vary 让同浏览器重复访问/来回切页直接向边缘校验 ETag（命中 304 零正文；切流清缓存后立刻拿到新构建 200）。
   // R36：禁止浏览器凭 max-age 跳过校验继续用旧构建 HTML —— 旧 HTML 引用已不存在的分片会让水合失败。
@@ -4036,8 +4102,13 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
   } catch {
     for (const enc of ['br', 'gzip']) buildLoginVariant({ headers: { 'accept-encoding': enc } }, entry)
   }
-  // 压缩让出事件循环期间可能已经切流并清空缓存：旧构建结果绝不写回。
-  if (entryEpoch !== loginCacheEpoch) return
+  return entry
+}
+
+function activateLoginEntry(key, entry) {
+  const { ttl, stale } = loginEntryLifetime(key)
+  entry.expiresAt = Date.now() + ttl
+  entry.staleUntil = entry.expiresAt + stale
   loginCache.delete(key)
   loginCache.set(key, entry)
   // 动态详情页数量不可控：单独限量并优先淘汰旧的动态页，绝不把首页/定价页等核心公开页挤出去。
@@ -4061,6 +4132,13 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
     }
     loginCache.delete(victim || loginCache.keys().next().value)
   }
+}
+
+async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = {}) {
+  entry = await finalizeLoginEntry(key, entry, opts)
+  // 压缩让出事件循环期间可能已经切流并清空缓存：旧构建结果绝不写回。
+  if (entryEpoch !== loginCacheEpoch) return
+  activateLoginEntry(key, entry)
   const derived = opts.lowPriority ? null : deriveCurrencyTargetForBase(key)
   if (derived) {
     restoreFlightAssetRef(entry)
@@ -4588,14 +4666,16 @@ function shrinkAppPageMessagesHtml(raw, routePath) {
 
 async function buildLoginEntryFromRaw(url, headers, statusCode, rawUpHeaders, raw, opts = {}) {
   const lowPriority = Boolean(opts.lowPriority)
+  const manifestOverride = opts.manifestOverride || null
+  const stage = (fn) => runTransformStage(fn, lowPriority, manifestOverride)
   // 第八轮：请求头里的 locale 要提前取出；下方响应头局部变量不能遮蔽请求头。
   const requestLocaleRaw = parseCookieMap(headers && headers.cookie).locale
   const requestLocale = HOME_LOCALES.has(requestLocaleRaw) ? requestLocaleRaw : 'zh-CN'
   const outHeaders = { ...(rawUpHeaders || {}) }
   const routePath = url === '/' ? '/' : url.split('?')[0]
-  const bundleKey = resolveBundleRouteKey(routePath) || routePath
+  const bundleKey = resolveBundleRouteKey(routePath, manifestOverride?.jsBundleManifest || null) || routePath
   const isLoginPath = url === '/login' || url.startsWith('/login?')
-  raw = await runTransformStage(() => {
+  raw = await stage(() => {
     if (isLoginPath) return shrinkLoginMessagesHtml(raw, requestLocale)
     if (url === '/' || PUBLIC_PAGE_ROUTES.has(url)) {
       // /en 是独立英文营销页，没有中文公开页的命名空间/键级白名单；保留完整词库交给
@@ -4606,11 +4686,11 @@ async function buildLoginEntryFromRaw(url, headers, statusCode, rawUpHeaders, ra
     // 动态公共详情缓存复用模板白名单裁剪，避免只套公开壳命名空间导致缺词。
     if (bundleKey !== routePath) return shrinkAppPageMessagesHtml(raw, bundleKey)
     return raw
-  }, lowPriority)
-  raw = await runTransformStage(() => rewriteBundleScriptsHtml(raw, bundleKey), lowPriority)
-  raw = await runTransformStage(() => rewritePublicFontsHtml(raw, bundleKey, requestLocale), lowPriority)
-  raw = await runTransformStage(() => rewriteXiaofangResponsiveHtml(rewriteCssBundleHtml(raw, routePath)), lowPriority)
-  raw = await runTransformStage(() => {
+  })
+  raw = await stage(() => rewriteBundleScriptsHtml(raw, bundleKey))
+  raw = await stage(() => rewritePublicFontsHtml(raw, bundleKey, requestLocale))
+  raw = await stage(() => rewriteXiaofangResponsiveHtml(rewriteCssBundleHtml(raw, routePath)))
+  raw = await stage(() => {
     let next = injectDirectRouteBootHtml(raw)
     // 精确公开页与公开动态详情页统一外置 flight：HTML 仅 ~14KB，词库核心跨页共享
     // 且 flight/i18n 资产 immutable 缓存，后续进入其它动态详情页可复用，避免每页重复 130KB。
@@ -4618,8 +4698,8 @@ async function buildLoginEntryFromRaw(url, headers, statusCode, rawUpHeaders, ra
       next = externalizeFlightHtml(next, false, bundleKey)
     }
     return next
-  }, lowPriority)
-  raw = await runTransformStage(() => {
+  })
+  raw = await stage(() => {
     if (outHeaders.link && raw) {
       outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, raw.toString('utf8'), requestLocale)
     }
@@ -4640,7 +4720,7 @@ async function buildLoginEntryFromRaw(url, headers, statusCode, rawUpHeaders, ra
       if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
     }
     return raw
-  }, lowPriority)
+  })
   delete outHeaders['date']
   delete outHeaders['etag']
   delete outHeaders['transfer-encoding']
@@ -6762,6 +6842,156 @@ function requestInactiveTargetRoute(port, route, opts = {}) {
     req.end()
   })
 }
+function brotliDecompressAsync(buf) {
+  return new Promise((resolve, reject) => {
+    zlib.brotliDecompress(buf, (err, out) => (err ? reject(err) : resolve(out)))
+  })
+}
+
+// 备色预热完成后、切流之前，直接用目标色预构建清单把暂存原始 HTML 预水合成最终缓存条目：
+// JS/CSS 合并包改写和 br/gzip 压缩全部提前做完，切流 adoption 时直接灌入内存，首个访客即 HIT。
+// 否则 adoption 后 241 个公开页要等第一个请求逐个现场解压+改写+压缩，20 路并发首访实测 1.4~1.5 秒。
+function readStagedPrepManifest(file, kind, expectedBuild) {
+  try {
+    const manifest = JSON.parse(readFileSync(file, 'utf8'))
+    if (!manifest || manifest.version !== 1 || String(manifest.build || '') !== expectedBuild) return null
+    if (kind === 'js') {
+      if (!manifest.core || !Array.isArray(manifest.coreChunks) || !manifest.routes) return null
+      manifest.patternResolvers = Array.isArray(manifest.patterns)
+        ? manifest.patterns
+            .map((p) => {
+              if (!p || typeof p.key !== 'string' || typeof p.regex !== 'string' || !manifest.routes[p.key]) return null
+              try { return { key: p.key, regex: new RegExp(p.regex) } } catch { return null }
+            })
+            .filter(Boolean)
+        : []
+      return manifest
+    }
+    if (!manifest.routes) return null
+    return manifest
+  } catch {
+    return null
+  }
+}
+
+function loadStagedPrepManifestOverride(targetColor, sha) {
+  const expectedBuild = `${targetColor}:${sha}`
+  const js = readStagedPrepManifest(join(JS_BUNDLE_DIR, `manifest.prebuild-${targetColor}.json`), 'js', expectedBuild)
+  const css = readStagedPrepManifest(join(CSS_BUNDLE_DIR, `manifest.prebuild-${targetColor}.json`), 'css', expectedBuild)
+  if (!js || !css) return null
+  const hasTurbopackRuntime = js.coreChunks.some((u) => typeof u === 'string' && /\/turbopack-[^/]+\.js$/.test(u))
+  return {
+    jsBundleManifest: js,
+    jsBundleCoreChunks: hasTurbopackRuntime ? new Set(js.coreChunks.filter((u) => typeof u === 'string')) : null,
+    cssBundleManifest: css,
+  }
+}
+
+async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, isCancelled, onProgress) {
+  let manifestOverride = loadStagedPrepManifestOverride(targetColor, sha)
+  // 备色预热与切流前预构建并行：预热跑得快时目标色预构建清单可能还没落盘，等它最多 60 秒再预水合。
+  for (let i = 0; !manifestOverride && i < 60 && !isCancelled(); i++) {
+    if (i === 0) {
+      console.log(`${new Date().toISOString()} staged prehydrate waiting for prebuild manifests ${targetColor}:${sha.slice(0, 10)}`)
+    }
+    await new Promise((r) => setTimeout(r, 1000))
+    manifestOverride = loadStagedPrepManifestOverride(targetColor, sha)
+  }
+  if (!manifestOverride) {
+    console.log(`${new Date().toISOString()} staged prehydrate skipped: prebuild manifests missing/invalid for ${targetColor}:${sha.slice(0, 10)}`)
+    return { publicPrepared: 0, dynamicPrepared: 0, skipped: true }
+  }
+  const preparedPublic = new Map()
+  const preparedDynamic = new Map()
+  const publicItems = [...bucket.entries.values()].filter((staged) => staged && staged.key)
+  const dynamicItems = [...bucket.dynamicEntries.entries()]
+  const report = () => { if (onProgress) onProgress(preparedPublic.size, preparedDynamic.size) }
+  const publicWorker = async (cursorRef) => {
+    while (cursorRef.i < publicItems.length) {
+      if (isCancelled()) return
+      const staged = publicItems[cursorRef.i++]
+      const key = staged.key
+      try {
+        const raw = await brotliDecompressAsync(staged.body)
+        if (isCancelled()) return
+        let entry = await buildLoginEntryFromRaw(
+          requestPathForKey(key),
+          prewarmHeadersForKey(key),
+          staged.status || 200,
+          { ...(staged.headers || {}) },
+          raw,
+          { lowPriority: true, manifestOverride },
+        )
+        if (isCancelled()) return
+        entry = await finalizeLoginEntry(key, entry)
+        if (isCancelled()) return
+        preparedPublic.set(key, entry)
+        report()
+      } catch (err) {
+        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+          console.log(`${new Date().toISOString()} staged prehydrate public failed ${key}: ${err && err.message}`)
+        }
+      }
+    }
+  }
+  const publicCursor = { i: 0 }
+  const publicWorkers = Array.from({ length: Math.min(3, Math.max(1, publicItems.length)) }, () => publicWorker(publicCursor))
+  await Promise.all(publicWorkers)
+  if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
+
+  const dynamicWorker = async (cursorRef) => {
+    while (cursorRef.i < dynamicItems.length) {
+      if (isCancelled()) return
+      const [descriptor, staged] = dynamicItems[cursorRef.i++]
+      const route = String(staged && staged.url || '')
+      if (!route.startsWith('/')) continue
+      try {
+        const syntheticReq = {
+          method: 'GET',
+          url: route,
+          headers: {
+            host: HOST,
+            accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'accept-language': 'zh-CN,zh;q=0.9',
+            'x-ihui-edge-prewarm': '1',
+          },
+        }
+        if (dynamicStagedDescriptorForReq(syntheticReq) !== descriptor) continue
+        const raw = await brotliDecompressAsync(staged.body)
+        if (isCancelled()) return
+        const routePath = route.split('?')[0]
+        const bundleKey = resolveBundleRouteKey(routePath, manifestOverride.jsBundleManifest) || routePath
+        const outHeaders = applyAltSvc({ ...(staged.headers || {}) })
+        const built = await transformDynamicHtmlResponse(
+          syntheticReq,
+          bundleKey,
+          Number(staged.status) || 200,
+          outHeaders,
+          raw,
+          { lowPriority: true, manifestOverride },
+        )
+        if (isCancelled()) return
+        if (!built || built.status !== 200 || !built.compressible) continue
+        const entry = finalizeDynamicHtmlCacheEntry(built.status, built.outHeaders, built.body, built.compressible, built.rewrote)
+        if (!entry) continue
+        preparedDynamic.set(descriptor, entry)
+        report()
+      } catch (err) {
+        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+          console.log(`${new Date().toISOString()} staged prehydrate dynamic failed ${route}: ${err && err.message}`)
+        }
+      }
+    }
+  }
+  const dynamicCursor = { i: 0 }
+  const dynamicWorkers = Array.from({ length: Math.min(4, Math.max(1, dynamicItems.length)) }, () => dynamicWorker(dynamicCursor))
+  await Promise.all(dynamicWorkers)
+  if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
+  bucket.preparedPublic = preparedPublic
+  bucket.preparedDynamic = preparedDynamic
+  return { publicPrepared: preparedPublic.size, dynamicPrepared: preparedDynamic.size }
+}
+
 function prewarmInactiveWebTarget() {
   if (!(INTERNAL_HTTP_PORT > 0)) return
   if (inactiveTargetWarmPromise) return
@@ -6848,16 +7078,45 @@ function prewarmInactiveWebTarget() {
     const stagedCount = bucket ? bucket.entries.size + bucket.dynamicEntries.size : 0
     const adoptedCount = adoptedStagedHtml && adoptedStagedHtml.revision === sha
       ? adoptedStagedHtml.entries.size + adoptedStagedHtml.dynamicEntries.size : 0
-    const stopped = activeWebColor !== startActive
+    let stopped = activeWebColor !== startActive
+    let prep = { publicPrepared: 0, dynamicPrepared: 0 }
+    if (!stopped && bucket) {
+      prewarmState.phase = 'prehydrating'
+      prewarmState.updatedAt = Date.now()
+      writeInactivePrewarmState(prewarmState)
+      const prepStartedAt = Date.now()
+      let lastProgressWriteAt = 0
+      try {
+        prep = await prepareStagedInactiveEntriesForCutover(
+          bucket,
+          targetColor,
+          sha,
+          () => activeWebColor !== startActive,
+          (publicPrepared, dynamicPrepared) => {
+            const now = Date.now()
+            if (now - lastProgressWriteAt < 1000) return
+            lastProgressWriteAt = now
+            prewarmState.prepared = publicPrepared + dynamicPrepared
+            prewarmState.updatedAt = now
+            writeInactivePrewarmState(prewarmState)
+          },
+        )
+      } catch (err) {
+        console.log(`${new Date().toISOString()} staged prehydrate failed ${targetColor}:${sha.slice(0, 10)} ${err && err.message}`)
+      }
+      if (prep.cancelled) stopped = true
+      console.log(`${new Date().toISOString()} staged prehydrate ${targetColor}:${sha.slice(0, 10)} public=${prep.publicPrepared || 0} dynamic=${prep.dynamicPrepared || 0} ${prep.skipped ? 'skipped' : 'done'} ${Date.now() - prepStartedAt}ms`)
+    }
     prewarmState.ok = ok
     prewarmState.fail = fail
     prewarmState.stopped = stopped
     prewarmState.completed = !stopped
     prewarmState.staged = stagedCount + adoptedCount
+    prewarmState.prepared = (prep.publicPrepared || 0) + (prep.dynamicPrepared || 0)
     prewarmState.finishedAt = Date.now()
     prewarmState.updatedAt = prewarmState.finishedAt
     writeInactivePrewarmState(prewarmState)
-    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} staged=${stagedCount} adopted=${adoptedCount} stopped=${stopped} ${Date.now() - startedAt}ms`)
+    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} staged=${stagedCount} adopted=${adoptedCount} prepared=${prewarmState.prepared} stopped=${stopped} ${Date.now() - startedAt}ms`)
   })().catch(() => {
     prewarmState.completed = false
     prewarmState.stopped = true
