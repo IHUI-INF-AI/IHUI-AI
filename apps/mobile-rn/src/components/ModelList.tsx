@@ -107,7 +107,7 @@ export interface ModelListItem {
   pointsMultiplier?: number
   /** 日常基准倍率(活动生效时下发,用于划线日常价) */
   basePointsMultiplier?: number
-  /** 当前生效的限时活动(顶部活动条 + 行内活动价/折扣标签) */
+  /** 当前生效的限时活动(顶部活动条 + 行内划线日常价/活动价) */
   promotion?: ModelPickerPromotion
   /** 通道归属:platform=平台目录,pool=个人/运营号池 */
   channel?: 'platform' | 'pool'
@@ -347,8 +347,7 @@ function PickerRow({
     item.promotion &&
     typeof item.basePointsMultiplier === 'number' &&
     typeof item.pointsMultiplier === 'number' &&
-    item.basePointsMultiplier > item.pointsMultiplier &&
-    item.pointsMultiplier !== 0
+    item.basePointsMultiplier !== item.pointsMultiplier
       ? `${formatPickerPrice(item.basePointsMultiplier)}x`
       : null
   const caps: string[] = []
@@ -426,11 +425,6 @@ function PickerRow({
                 <Text style={styles.currentBadgeText}>{t('chat.modelSelected')}</Text>
               </View>
             ) : null}
-            {item.promotion ? (
-              <View style={styles.promoBadge}>
-                <Text style={styles.promoBadgeText}>{item.promotion.discountLabel}</Text>
-              </View>
-            ) : null}
           </View>
           {item.isOfficial && !item.subsidy ? (
             <View style={[styles.tagBadge, selected ? styles.tagBadgeSelected : null]}>
@@ -457,8 +451,11 @@ function PickerRow({
               <Text
                 style={[
                   styles.pickerPrice,
-                  item.pointsMultiplier === 0 ? styles.pickerPriceFree : null,
-                  basePriceText !== null ? styles.pickerPricePromo : null,
+                  item.pointsMultiplier === 0
+                    ? styles.pickerPriceFree
+                    : basePriceText !== null
+                      ? styles.pickerPricePromo
+                      : null,
                 ]}
               >
                 {priceText}
@@ -932,15 +929,6 @@ const styles = StyleSheet.create({
     ...badgeTextStyle,
     color: tokens.aiInputGlow.DEFAULT,
   },
-  promoBadge: {
-    ...badgeBox,
-    backgroundColor: tokens.warning.amberLight,
-    alignSelf: 'center',
-  },
-  promoBadgeText: {
-    ...badgeTextStyle,
-    color: tokens.warning.amberText,
-  },
   tagBadge: {
     ...badgeBox,
     backgroundColor: tokens.surface.muted,
@@ -961,9 +949,9 @@ const styles = StyleSheet.create({
     color: tokens.success.deepText,
   },
   pickerPrice: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.regular,
     color: tokens.text.secondary,
   },
   pickerPriceGroup: {
@@ -972,18 +960,18 @@ const styles = StyleSheet.create({
     gap: rnSpacing['2xs'],
   },
   pickerPriceBase: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    fontWeight: FONT_WEIGHTS.regular,
     color: tokens.text.secondary,
     textDecorationLine: 'line-through',
-    opacity: 0.7,
   },
   pickerPriceFree: {
     color: tokens.success.DEFAULT,
   },
   pickerPricePromo: {
-    color: tokens.warning.amberText,
-    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+    fontWeight: FONT_WEIGHTS.medium,
   },
   detailBtn: {
     width: 36,

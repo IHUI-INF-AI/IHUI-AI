@@ -27,7 +27,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import { OptionChip, Tappable } from '@ihui/ui-native'
 import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
 import { useI18n } from '../i18n'
-import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnHue, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 
 // 调用方需要用它自己组装条目(category / modelTier 是 ModelListItem 的字段),此处转出
 export type { ModelListItem }
@@ -388,20 +388,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.warning.amberLight,
+    backgroundColor: rnHue.orange.tint,
   },
   promoBannerText: {
     flexShrink: 1,
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.warning.amberText,
+    color: rnHue.orange.fg,
   },
   promoBannerEnd: {
     flexShrink: 0,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
-    color: tokens.warning.amberText,
+    color: rnHue.orange.fg,
     opacity: 0.8,
     fontVariant: ['tabular-nums'],
   },
