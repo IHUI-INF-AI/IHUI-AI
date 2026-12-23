@@ -124,6 +124,12 @@ export interface PptxSlideCellEdit {
   readonly text: string
 }
 
+export interface PptxNewTextBox {
+  readonly text: string
+  readonly style?: PptxTextStyle
+  readonly name?: string
+}
+
 export type PptxDeckSlide =
   | {
       readonly kind: 'keep' | 'copy'
@@ -131,6 +137,10 @@ export type PptxDeckSlide =
       readonly sourceIndex: number
       readonly textEdits?: readonly PptxSlideTextEdit[]
       readonly cellEdits?: readonly PptxSlideCellEdit[]
+      /** 要删除的原有文本框（按幻灯片 XML 中 `<p:sp>` 的 0 基序号）。 */
+      readonly deletedTextSources?: readonly number[]
+      /** 追加到该页末尾的新文本框。 */
+      readonly addedTextBoxes?: readonly PptxNewTextBox[]
     }
   | {
       readonly kind: 'blank'
@@ -138,6 +148,7 @@ export type PptxDeckSlide =
       readonly body?: string
       readonly titleStyle?: PptxTextStyle
       readonly bodyStyle?: PptxTextStyle
+      readonly extraTextBoxes?: readonly PptxNewTextBox[]
     }
 
 export interface PptxContentEdits {
@@ -496,6 +507,72 @@ function blankSlideXml(cx: number, cy: number, title: string, body: string): str
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${blankShapeXml(2, '标题 1', title, marginX, titleY, width, titleH, 32, true)}${blankShapeXml(3, '正文 1', body, marginX, bodyY, width, bodyH, 18, false)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`
 }
 
+function nextTextBoxName(existing: ReadonlySet<string>): string {
+  let ordinal = 1
+  while (existing.has(`文本框 ${ordinal}`)) ordinal += 1
+  return `文本框 ${ordinal}`
+}
+
+/**
+ * 在已解析的幻灯片文档末尾追加新文本框：放在下方区域并自动上下排列，
+ * 新形状 id 与名称避开已有形状，字体与段落样式复用统一的文本样式写入逻辑。
+ */
+function appendTextBoxes(
+  doc: Document,
+  boxes: readonly PptxNewTextBox[] | undefined,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  if (!boxes || boxes.length === 0) return null
+  const spTree = descendants(doc.documentElement, 'spTree')[0]
+  if (!spTree) return 'slide-missing'
+  let maxId = 1
+  const names = new Set<string>()
+  for (const cNvPr of descendants(doc.documentElement, 'cNvPr')) {
+    const numeric = Number.parseInt(cNvPr.getAttribute('id') ?? '', 10)
+    if (Number.isFinite(numeric)) maxId = Math.max(maxId, numeric)
+    const name = cNvPr.getAttribute('name')
+    if (name) names.add(name)
+  }
+
+  const marginX = Math.round(cx * 0.07)
+  const width = Math.round(cx * 0.86)
+  const top = Math.round(cy * 0.58)
+  const bottom = Math.round(cy * 0.94)
+  const gap = Math.round(cy * 0.03)
+  const eachHeight = Math.max(
+    Math.round(cy * 0.08),
+    Math.floor((bottom - top - gap * (boxes.length - 1)) / boxes.length),
+  )
+  const extLst = directChildren(spTree, 'extLst')[0] ?? null
+
+  for (let index = 0; index < boxes.length; index += 1) {
+    const box = boxes[index]
+    if (!box) continue
+    const id = ++maxId
+    const requestedName = box.name?.trim()
+    const name =
+      requestedName && !names.has(requestedName)
+        ? requestedName
+        : nextTextBoxName(names)
+    names.add(name)
+    const y = top + index * (eachHeight + gap)
+    const raw = blankShapeXml(id, name, box.text, marginX, y, width, eachHeight, 18, false)
+    const standalone = raw.replace(
+      '<p:sp>',
+      `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`,
+    )
+    const fragment = parseXml(standalone)
+    if (!fragment?.documentElement) return 'xml-failed'
+    const element = doc.importNode(fragment.documentElement, true)
+    const txBody = directChildren(element, 'txBody')[0]
+    if (txBody && box.style) applyTextStyle(doc, txBody, box.style)
+    if (extLst) spTree.insertBefore(element, extLst)
+    else spTree.appendChild(element)
+  }
+  return null
+}
+
 function buildBlankSlideXml(
   cx: number,
   cy: number,
@@ -503,9 +580,10 @@ function buildBlankSlideXml(
   body: string,
   titleStyle?: PptxTextStyle,
   bodyStyle?: PptxTextStyle,
+  extraTextBoxes?: readonly PptxNewTextBox[],
 ): string | null {
   const xml = blankSlideXml(cx, cy, title, body)
-  if (!titleStyle && !bodyStyle) return xml
+  if (!titleStyle && !bodyStyle && (!extraTextBoxes || extraTextBoxes.length === 0)) return xml
   const doc = parseXml(xml)
   if (!doc) return null
   const spElements = descendants(doc.documentElement, 'sp')
@@ -518,14 +596,21 @@ function buildBlankSlideXml(
   }
   applyOn(0, titleStyle)
   applyOn(1, bodyStyle)
+  const appendError = appendTextBoxes(doc, extraTextBoxes, cx, cy)
+  if (appendError) return null
   return serializeXml(doc, xml)
 }
 
+type PptxExistingSlidePlan = Extract<PptxDeckSlide, { kind: 'keep' | 'copy' }>
+
 function applySlideEdits(
   doc: Document,
-  textEdits: readonly PptxSlideTextEdit[] | undefined,
-  cellEdits: readonly PptxSlideCellEdit[] | undefined,
+  plan: PptxExistingSlidePlan,
+  cx: number,
+  cy: number,
 ): PptxPatchReason | null {
+  const textEdits = plan.textEdits
+  const cellEdits = plan.cellEdits
   if (textEdits && textEdits.length > 0) {
     const spElements = descendants(doc.documentElement, 'sp')
     for (const edit of textEdits) {
@@ -553,6 +638,18 @@ function applySlideEdits(
       rewriteParagraphTexts(doc, txBody, edit.text)
     }
   }
+  if (plan.deletedTextSources && plan.deletedTextSources.length > 0) {
+    const spElements = descendants(doc.documentElement, 'sp')
+    const toRemove: Element[] = []
+    for (const sourceIndex of new Set(plan.deletedTextSources)) {
+      const sp = spElements[sourceIndex]
+      if (!sp || !directChildren(sp, 'txBody')[0]) return 'slide-missing'
+      toRemove.push(sp)
+    }
+    for (const sp of toRemove) sp.parentNode?.removeChild(sp)
+  }
+  const appendError = appendTextBoxes(doc, plan.addedTextBoxes, cx, cy)
+  if (appendError) return appendError
   return null
 }
 
@@ -644,11 +741,13 @@ async function patchPptxDeck(
         spec.body ?? '',
         spec.titleStyle,
         spec.bodyStyle,
+        spec.extraTextBoxes,
       )
       if (!xml) return { changed: 0, reason: 'xml-failed' }
       prepared.push({ path, xml, relsXml: blankLayoutRels })
       outputPaths.add(path)
       added += 1
+      contentEdits += spec.extraTextBoxes?.length ?? 0
       continue
     }
     const source = originalByIndex.get(spec.sourceIndex)
@@ -656,12 +755,16 @@ async function patchPptxDeck(
     if (!source?.slidePath || rawXml === undefined) {
       return { changed: 0, reason: 'slide-missing' }
     }
-    const editCount = (spec.textEdits?.length ?? 0) + (spec.cellEdits?.length ?? 0)
+    const editCount =
+      (spec.textEdits?.length ?? 0) +
+      (spec.cellEdits?.length ?? 0) +
+      (spec.deletedTextSources?.length ?? 0) +
+      (spec.addedTextBoxes?.length ?? 0)
     let xml = rawXml
     if (editCount > 0) {
       const doc = parseXml(rawXml)
       if (!doc) return { changed: 0, reason: 'xml-failed' }
-      const error = applySlideEdits(doc, spec.textEdits, spec.cellEdits)
+      const error = applySlideEdits(doc, spec, originalDeck.cx, originalDeck.cy)
       if (error) return { changed: 0, reason: error }
       xml = serializeXml(doc, rawXml)
       contentEdits += editCount

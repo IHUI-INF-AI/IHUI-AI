@@ -123,5 +123,54 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     const last = deck.slides[2]?.shapes[0]
     expect(last?.kind === 'text' && last.paragraphs[0]?.runs[0]?.text).toBe('第二页标题')
   })
+
+  it('支持新增文本框、修改样式、删除原有文本框并写回编辑稿', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={new Blob([bytes], {
+          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        })}
+        name="文本框验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-1')
+    fireEvent.click(screen.getByTestId('pptx-edit-add-textbox'))
+    expect(screen.getByText('文本框 1')).toBeTruthy()
+
+    fireEvent.change(screen.getByTestId('pptx-edit-textarea-1-1000'), {
+      target: { value: '补充说明' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-edit-bold-1-1000'))
+    fireEvent.click(screen.getByTestId('pptx-edit-delete-block-1-0'))
+    expect(screen.queryByTestId('pptx-edit-block-1-0')).toBeNull()
+    expect(screen.getByTestId('pptx-edit-block-1-1000')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]?.name).toBe('文本框验证-编辑稿.pptx')
+
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides).toHaveLength(2)
+    expect(deck.slides[0]?.shapes).toHaveLength(1)
+    const added = deck.slides[0]?.shapes[0]
+    expect(added?.kind).toBe('text')
+    if (added?.kind !== 'text') return
+    expect(added.name).toBe('文本框 1')
+    expect(added.paragraphs[0]?.runs[0]).toMatchObject({
+      text: '补充说明',
+      bold: true,
+    })
+    const untouched = deck.slides[1]?.shapes[0]
+    expect(
+      untouched?.kind === 'text' && untouched.paragraphs[0]?.runs[0]?.text,
+    ).toBe('第二页标题')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
