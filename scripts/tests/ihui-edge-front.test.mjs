@@ -60,8 +60,12 @@ function roundTrip(port, payload, timeoutMs = 3000) {
 
 test('回归锁：本机加速器已迁到 1443，守望/部署脚本不再把 443 当作它的监听判据', () => {
   const watch = readFileSync(join(ROOT, 'deploy/win/edge-bundle-watch.mjs'), 'utf8')
-  assert.ok(watch.includes('const probePort = isLocal ? LOCAL_EDGE_PORT : PUBLIC_EDGE_PORT'), '守望应探测两个源各自的内部端口')
-  assert.ok(watch.includes('waitPortListening(probePort, probeTimeoutMs, probeHost)'), '守望需等端口真正就绪（备源要恢复快照约 14s）')
+  assert.ok(watch.includes('serviceName === LOCAL_EDGE_SERVICE') && watch.includes("port: LOCAL_EDGE_PORT, host: '127.0.0.1', timeoutMs: 10000"), '守望应按服务分别探测各自监听端口')
+  assert.ok(watch.includes('serviceName === FRONT_EDGE_SERVICE') && watch.includes("port: FRONT_EDGE_PORT, host: '127.0.0.1', timeoutMs: 10000"), '转发器应探测 443 真正监听')
+  assert.ok(watch.includes('port: PUBLIC_EDGE_PORT, host: PUBLIC_EDGE_PROBE_HOST, timeoutMs: 30000'), '备源要等 8443 真正监听（恢复快照约 14s）')
+  assert.ok(watch.includes('waitPortListening(probe.port, probe.timeoutMs, probe.host)'), '重启后必须等端口就绪才返回')
+  assert.ok(watch.includes('if (target.service === LOCAL_EDGE_SERVICE && !backupReady)'), '备源没就绪时不得重启主源')
+  assert.ok(watch.includes('backupReady = restart.code === 0'), '备源重启结果要写回就绪标记')
   assert.ok(watch.includes('const PUBLIC_EDGE_PROBE_HOST =') && watch.includes("'192.168.1.37'"), '备源探测应指向公网边缘监听地址')
   assert.ok(!watch.includes('waitPortListening(443'), '守望不应再探测 443（那是常驻转发器的端口）')
   const deploy = readFileSync(join(ROOT, 'deploy/win/ihui-deploy.ps1'), 'utf8')
