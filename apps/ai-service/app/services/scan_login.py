@@ -1138,46 +1138,18 @@ def _find_chromium_executable() -> str | None:
     """查找可用的 Chromium 可执行文件路径(结果按进程缓存:每任务起一枚浏览器,
     磁盘探测不必每次重跑 —— 慢机冷 FS 缓存下这一串 stat 可达几十 ms)。
 
-    优先级:
-    1. PLAYWRIGHT_BROWSERS_PATH 环境变量指向的路径(D 盘)
-    2. Windows 默认路径(C:\\Users\\<user>\\AppData\\Local\\ms-playwright)
-    3. 返回 None(让 Playwright 自己解析)
+    唯一实现复用 browser_hub._find_chromium_executable(含系统 Chrome/Edge 兜底):
+    本机实测 Playwright 自带内核目录不存在、只有系统 Chrome 时,旧实现返回 None,
+    Cookie 保活刷新与扫码登录都会起不来 —— 这正是"体检正常但自动续期实际没跑"的暗坑。
     """
-    from pathlib import Path
-
     global _chromium_path_cache
     if _chromium_path_cache is not None:
         return _chromium_path_cache or None
 
-    # 1. 检查环境变量指定的路径
-    env_path = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
-    if env_path:
-        # chromium (完整版,支持 headless + headed)
-        candidate = Path(env_path) / "chromium-1228" / "chrome-win64" / "chrome.exe"
-        if candidate.exists():
-            _chromium_path_cache = str(candidate)
-            return str(candidate)
-        # headless shell
-        candidate = (
-            Path(env_path)
-            / "chromium_headless_shell-1228"
-            / "chrome-headless-shell-win64"
-            / "chrome-headless-shell.exe"
-        )
-        if candidate.exists():
-            _chromium_path_cache = str(candidate)
-            return str(candidate)
-
-    # 2. 检查 Windows 默认路径
-    home = Path.home()
-    candidate = home / "AppData" / "Local" / "ms-playwright" / "chromium-1228" / "chrome-win64" / "chrome.exe"
-    if candidate.exists():
-        _chromium_path_cache = str(candidate)
-        return str(candidate)
-
-    # 3. 让 Playwright 自己找(缓存"无"这个结论,同样是每任务重跑不得的)
-    _chromium_path_cache = ""
-    return None
+    from app.services.browser_hub import _find_chromium_executable as _find_via_hub
+    resolved = _find_via_hub()
+    _chromium_path_cache = resolved or ""
+    return resolved
 
 
 # ---------------------------------------------------------------------------

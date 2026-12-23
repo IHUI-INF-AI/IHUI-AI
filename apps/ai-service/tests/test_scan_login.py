@@ -1389,4 +1389,14 @@ def test_drag_parse_shapes():
     assert scan_login_mod._drag_parse("80") == (80.0, 0.0)
     assert scan_login_mod._drag_parse("10,-5") == (10.0, -5.0)
     assert scan_login_mod._drag_parse(" 3 , 4 ") == (3.0, 4.0)
+
+
+def test_chromium_executable_delegates_to_browser_hub(monkeypatch):
+    """浏览器路径判据只留一份:scan_login 必须复用 browser_hub(含系统 Chrome 兜底),
+    不能各自实现导致本机只有系统 Chrome 时 Cookie 保活/扫码起不来。"""
+    from app.services import browser_hub
+
+    monkeypatch.setattr(scan_login_mod, "_chromium_path_cache", None)
+    monkeypatch.setattr(browser_hub, "_find_chromium_executable", lambda: r"C:\fake\chrome.exe")
+    assert scan_login_mod._find_chromium_executable() == r"C:\fake\chrome.exe"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
