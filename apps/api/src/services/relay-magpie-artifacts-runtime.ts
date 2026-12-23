@@ -2743,8 +2743,82 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
     if(C.caps&&C.caps.server){ensureSSE();if(typeof fetch==="function")doSync().catch(function(){})}
     return api;
   })();
-var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace),endpoints:!!(C.caps&&C.caps.endpoints),server:!!(C.caps&&C.caps.server)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace,endpoints:endpoints,server:server};
+// -- session (contract 0.2.110) -----------------------------------------
+  function sessionErr(code,message){var e=new Error(message||code);e.name="SessionError";e.code=code;return e}
+  var session=(function(){
+    var API=C.api+"/_api/session";
+    var es=null,poll=null,cache=null,subs=new Set();
+    function deliver(msgs,problem){
+      cache=[Array.isArray(msgs)?msgs:[],problem];
+      Array.from(subs).forEach(function(fn){if(subs.has(fn)){try{fn(cache[0],cache[1])}catch(e){}}});
+    }
+    function postS(body){
+      if(typeof fetch!=="function")return Promise.reject(sessionErr("unavailable","this browser has no fetch"));
+      body.t=C.token;
+      return fetch(API,{method:"POST",body:JSON.stringify(body),headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){
+        return r.json().catch(function(){return {error:{code:"upstream_error",message:"status "+r.status}}}).then(function(j){
+          if(j&&j.error)throw sessionErr(j.error.code||"unavailable",j.error.message||"session error");
+          return j;
+        });
+      },function(e){throw sessionErr("unavailable",(e&&e.message)||"session unreachable")});
+    }
+    function fetchAll(){
+      return postS({op:"list"}).then(function(j){deliver(Array.isArray(j&&j.messages)?j.messages:[],undefined)},function(e){deliver([],e&&e.code?e.code:"unavailable")});
+    }
+    function connect(){
+      if(es||poll||!subs.size)return;
+      if(typeof EventSource==="function"&&!C.shared){
+        try{
+          es=new EventSource(API+"/events?t="+encodeURIComponent(C.token));
+          es.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(_){return}if(m&&Array.isArray(m.messages))deliver(m.messages,m.problem)};
+          es.onerror=function(){if(!poll)poll=setInterval(fetchAll,15000)};
+          es.onopen=function(){if(poll){clearInterval(poll);poll=null}};
+        }catch(e){es=null}
+      }else{
+        fetchAll();poll=setInterval(fetchAll,3000);
+      }
+    }
+    function disconnect(){
+      if(subs.size)return;
+      if(es){es.close();es=null}
+      if(poll){clearInterval(poll);poll=null}
+      cache=null;
+    }
+    return freeze({
+      open:function(thread){
+        if(thread!==undefined&&typeof thread!=="string")throw new TypeError("thread must be a string");
+        var th=thread||undefined;
+        return freeze({
+          send:function(text,opts){
+            if(typeof text!=="string"||!text.trim())return Promise.reject(sessionErr("invalid_request","message text must be a non-empty string"));
+            var o=opts&&typeof opts==="object"?opts:{};
+            return postS({
+              op:"send",
+              thread:th||"",
+              text:text,
+              modelTier:typeof o.modelTier==="string"?o.modelTier:"",
+              model:typeof o.model==="string"?o.model:""
+            }).then(function(j){if(!es&&subs.size)fetchAll();return epDeepFreeze(j)});
+          },
+          warm:function(){return postS({op:"warm"}).then(function(){},function(){})},
+          onMessages:function(fn){
+            if(typeof fn!=="function")throw new TypeError("handler must be a function");
+            var wrap=function(msgs,problem){
+              var filtered=th===undefined?msgs:msgs.filter(function(m){return (m.thread||"")===th});
+              fn(JSON.parse(JSON.stringify(filtered)),problem);
+            };
+            subs.add(wrap);
+            if(subs.size===1)connect();
+            else if(cache)Promise.resolve().then(function(){if(subs.has(wrap)&&cache)wrap(cache[0],cache[1])});
+            return function(){if(subs.delete(wrap)&&subs.size===0)disconnect()};
+          },
+          stop:function(id){return postS({op:"stop",thread:th||"",id:typeof id==="string"?id:""}).then(function(){})}
+        });
+      }
+    });
+  })();
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace),endpoints:!!(C.caps&&C.caps.endpoints),server:!!(C.caps&&C.caps.server),session:!!(C.caps&&C.caps.session)};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace,endpoints:endpoints,server:server,session:session};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}
