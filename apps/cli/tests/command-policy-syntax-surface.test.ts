@@ -17,14 +17,13 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 
-import { SYNTAX_TABLE, commandSpecOf } from '../src/tools/command-policy/syntax-table.js';
+import { SYNTAX_TABLE, commandSpecOf, SYNTAX_TABLE as BARREL_TABLE } from '../src/tools/command-policy/syntax-table.js';
 import { READ_ONLY_SIMPLE } from '../src/tools/command-policy/syntax-readonly.js';
 import { GIT_SPEC } from '../src/tools/command-policy/syntax-git.js';
 import { DOCKER_SPEC, KUBECTL_SPEC } from '../src/tools/command-policy/syntax-docker-kubectl.js';
 import { CARGO_SPEC } from '../src/tools/command-policy/syntax-package-clusters.js';
 import { FILE_SPECS } from '../src/tools/command-policy/syntax-files.js';
 import { GH_TABLE, NETWORK_SPECS } from '../src/tools/command-policy/syntax-network.js';
-import { SYNTAX_TABLE as BARREL_TABLE } from '../src/tools/command-policy/index.js';
 
 /** 拆前 HEAD(`eff9c8e`)的登记全集 + Z14 新增的 `nc` + Z29 新增的 PowerShell 两枚 cmdlet(枚数与成员都现读于 `git show` 的表体)。 */
 const PINNED_BASENAMES: readonly string[] = [

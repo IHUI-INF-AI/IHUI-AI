@@ -16,7 +16,10 @@ import { describe, it, expect } from 'vitest'
 import Fastify from 'fastify'
 
 import { repairAdminRoutes } from '../src/routes/automations.js'
-import { parseScanItemKey, describeScanItemKeyIssue } from '../src/services/automations/index.js'
+import {
+  parseScanItemKey,
+  describeScanItemKeyIssue,
+} from '../src/services/automations/scan-item-key.js'
 import type { AutomationRepairService } from '../src/services/automation-repair-service.js'
 import type { RepairTaskRecord } from '@ihui/types'
 
@@ -185,9 +188,7 @@ describe('G-1058624 蕴含关系:路由层接受 ⇒ 协议层必接受', () => 
     for (const key of CORPUS) {
       const issue = describeScanItemKeyIssue(key)
       const parsed = parseScanItemKey(key)
-      expect(issue === null, `${key}:describe=${issue} 与 parse 判定不一致`).toBe(
-        parsed !== null,
-      )
+      expect(issue === null, `${key}:describe=${issue} 与 parse 判定不一致`).toBe(parsed !== null)
       if (issue !== null) expect(issue.length).toBeGreaterThan(0)
     }
   })

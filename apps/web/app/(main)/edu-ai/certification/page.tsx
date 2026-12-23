@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { BadgeCheck, Building2, CalendarDays, Clock, Users } from 'lucide-react'
 

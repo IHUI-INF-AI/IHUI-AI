@@ -489,7 +489,7 @@
     "viewAllCreations": "查看全部",
     "showLessCreations": "收起",
     "allFunctions": "全部功能",
-    "searchFunctions": "搜索功能",
+    "searchFunctions": "搜索功能，空格分隔多个关键词",
     "noFunctionsFound": "没有找到相关功能",
     "levelIntro": "等级介绍",
     "switchBenefit": "切换会员权益显示",

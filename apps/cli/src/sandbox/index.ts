@@ -190,7 +190,6 @@ export function checkFolderTrust(filePath: string, trustMap: FolderTrustMap | un
  * 现改为再导出:新增/删除档位只需改配置层一处,`SANDBOX_PROFILES: Record<SandboxProfile, …>`
  * 会当场因缺键/多键 typecheck 报错(比原来的"两表同集"更强)。
  */
-export type { SandboxProfile } from '../config/sandbox-profile.js';
 import { DEFAULT_SANDBOX_PROFILE, isSandboxProfile, type SandboxProfile } from '../config/sandbox-profile.js';
 
 interface SandboxProfileConfig {

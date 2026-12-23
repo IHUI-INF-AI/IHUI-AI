@@ -18,14 +18,6 @@
 
 // 策略层全量透出(类型与纯函数,便于上层与测试直接引用)
 export type { SandboxPolicy } from './policy.js'
-export {
-  DANGEROUS_SANDBOX_PATTERNS,
-  extractCommandName,
-  isCommandAllowed,
-  isWithinPath,
-  normalizeAbsPath,
-  validatePolicy,
-} from './policy.js'
 
 // 平台能力探测透出
 

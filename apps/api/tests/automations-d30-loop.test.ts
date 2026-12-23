@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
-
 // D30 无人值守修复闭环回归(2026-09-26 立,计划行 659):
 // 全程注入 fake transport / fake ledger 落盘 / audit spy,零真实网络(§5 测试隔离铁律)。
 // 覆盖:门控关闭零定时器零网络 / 三源扫描请求 shape / 认领去重 / PR 创建与回帖 /
@@ -14,20 +13,19 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import {
-  loadAutomationsConfig,
-  createFileLedger,
-  createGitHubClient,
-  createStubExecutor,
-  createAgentExecutor,
-  createOrchestrator,
   startAutomationsScheduler,
   stopAutomationsScheduler,
   isAutomationsSchedulerRunning,
-  redactSecrets,
   type AuditLogger,
   type FetchLike,
   type FixTask,
 } from '../src/services/automations/index.js'
+import { loadAutomationsConfig } from '../src/services/automations/config.js'
+import { createStubExecutor, createAgentExecutor } from '../src/services/automations/executor.js'
+import { createGitHubClient } from '../src/services/automations/github-client.js'
+import { createFileLedger } from '../src/services/automations/ledger.js'
+import { createOrchestrator } from '../src/services/automations/orchestrator.js'
+import { redactSecrets } from '../src/services/automations/redact.js'
 
 // ---------------------------------------------------------------------------
 // 测试基建:fake transport(记录调用 + 路由应答)、audit spy、公共夹具
@@ -255,11 +253,7 @@ describe('D30 三源扫描', () => {
     expect(report.scanned).toBe(3)
     expect(report.claimed).toBe(3)
     expect(report.fixed).toBe(3)
-    expect(sink.map((t) => t.key).sort()).toEqual([
-      'code-scanning:3',
-      'issue:1',
-      'workflow-run:99',
-    ])
+    expect(sink.map((t) => t.key).sort()).toEqual(['code-scanning:3', 'issue:1', 'workflow-run:99'])
   })
 })
 
@@ -298,7 +292,9 @@ describe('D30 认领去重', () => {
     expect(commentCalls).toHaveLength(2)
 
     // 文件账本真实落盘且重启(新账本实例指向同一文件)后仍认得
-    const persisted = JSON.parse(readFileSync(ledgerPath, 'utf8')) as { entries: Record<string, unknown> }
+    const persisted = JSON.parse(readFileSync(ledgerPath, 'utf8')) as {
+      entries: Record<string, unknown>
+    }
     expect(Object.keys(persisted.entries).sort()).toEqual([
       'code-scanning:3',
       'issue:1',
@@ -338,7 +334,12 @@ describe('D30 PR 回帖', () => {
     // 建 PR:标题 [automations] fix: <摘要>,base=默认分支,body 含来源与执行器说明
     const prCall = calls.find((c) => c.method === 'POST' && c.url.endsWith(`/repos/${REPO}/pulls`))
     expect(prCall).toBeDefined()
-    const prBody = JSON.parse(prCall!.body!) as { title: string; head: string; base: string; body: string }
+    const prBody = JSON.parse(prCall!.body!) as {
+      title: string
+      head: string
+      base: string
+      body: string
+    }
     expect(prBody.title).toBe('[automations] fix: Fix the login bug')
     expect(prBody.head).toBe(refBody.ref.replace('refs/heads/', ''))
     expect(prBody.base).toBe('main')

@@ -19,15 +19,9 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-import {
-  SANDBOX_PROFILE_IDS,
-  DEFAULT_SANDBOX_PROFILE,
-  isSandboxProfile,
-  parseSandboxProfile,
-  type SandboxProfile,
-} from '../src/config/sandbox-profile.js'
+import { SANDBOX_PROFILE_IDS, DEFAULT_SANDBOX_PROFILE, isSandboxProfile, parseSandboxProfile, type SandboxProfile, type SandboxProfile as RuntimeSandboxProfile } from '../src/config/sandbox-profile.js'
 import { DEFAULT_SETTINGS, deepMergeAll, parseEnvOverrides } from '../src/config/index.js'
-import { SANDBOX_PROFILES, type SandboxProfile as RuntimeSandboxProfile } from '../src/sandbox/index.js'
+import { SANDBOX_PROFILES } from '../src/sandbox/index.js'
 
 /** 类型层双向可赋值 = 两份联合逐字同集(typecheck 红即枚举漂移)。 */
 const toRuntimeProfile = (p: SandboxProfile): RuntimeSandboxProfile => p

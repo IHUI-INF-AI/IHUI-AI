@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { isAlwaysConfirmCommand, evaluateArgv, evaluateCommand, isAutoApprovableCommand } from '../src/tools/command-policy/index.js'
+import { evaluateCommand } from '../src/tools/command-policy/index.js'
+import { isAlwaysConfirmCommand, evaluateArgv, isAutoApprovableCommand } from '../src/tools/command-policy/evaluate.js'
 import { isReadonlyCommand, matchDangerousCommand } from '../src/tools/command-safety.js'
 
 /**

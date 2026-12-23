@@ -22,7 +22,8 @@ import {
   type AgentServerHandle,
   type SseWritable,
 } from '../src/server/http-server.js';
-import type { AgentCore, AgentEvent } from '../src/server/index.js';
+import type { AgentCore } from '../src/server/index.js';
+import type { AgentEvent } from '../src/server/agent-core.js';
 
 /** 假 res:`write` 恒返回 false(模拟内核缓冲已满),由测试手动触发 'drain'/'close'。 */
 class FakeRes implements SseWritable {

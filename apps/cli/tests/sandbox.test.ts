@@ -17,17 +17,8 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-import {
-  DANGEROUS_SANDBOX_PATTERNS,
-  execSandboxed,
-  extractCommandName,
-  isCommandAllowed,
-  isWithinPath,
-  normalizeAbsPath,
-  precheckSandboxedCommand,
-  validatePolicy,
-  type SandboxPolicy,
-} from '../src/tools/sandbox/index.js';
+import { execSandboxed, precheckSandboxedCommand, type SandboxPolicy } from '../src/tools/sandbox/index.js';
+import { DANGEROUS_SANDBOX_PATTERNS, extractCommandName, isCommandAllowed, isWithinPath, normalizeAbsPath, validatePolicy } from '../src/tools/sandbox/policy.js';
 import {
   buildBwrapArgs,
   buildPrlimitArgs,
