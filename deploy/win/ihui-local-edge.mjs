@@ -4745,8 +4745,20 @@ function prewarmPublicPages() {
     '/en/use-cases/ai-design', '/en/use-cases/ai-edu', '/en/use-cases/ai-marketing',
     '/en/use-cases/ai-research', '/en/use-cases/ai-translation',
   ])
+  // 英文浏览器（无 locale Cookie 时仅靠 Accept-Language 落 en 桶）同样铺满：此前长尾公开页只预热中文桶，
+  // 实测部署/负载期间英文首访冷回源会放大到 2~4 秒；高频文档/对比/用例页先补，其余长尾页紧随其后。
+  const isExtraEnUrgent = (route) =>
+    extraEnPriority.has(route) || route.startsWith('/docs/') || route.startsWith('/compare/') ||
+    route.startsWith('/use-cases/') || route === '/hospital'
+  const extraEnDeferred = []
   for (const route of otherRoutes) {
-    if (extraRouteSet.has(route) && !extraEnPriority.has(route)) continue
+    if (extraRouteSet.has(route) && !isExtraEnUrgent(route)) {
+      extraEnDeferred.push(route)
+      continue
+    }
+    allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+  }
+  for (const route of extraEnDeferred) {
     allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
   }
   for (const route of otherRoutes) {

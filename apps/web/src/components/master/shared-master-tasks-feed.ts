@@ -101,7 +101,10 @@ export function useMasterTasksFeed() {
 
   useEffect(() => {
     void load(false)
-    const timer = window.setInterval(() => void load(true), 5000)
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      void load(true)
+    }, 5000)
     return () => window.clearInterval(timer)
   }, [load])
 

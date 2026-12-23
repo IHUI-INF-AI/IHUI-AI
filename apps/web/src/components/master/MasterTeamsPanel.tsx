@@ -244,6 +244,7 @@ export function MasterTeamsPanel({
     if (!teamId || selected?.team.status !== 'active') return
     let alive = true
     const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
       void (async () => {
         try {
           const data = await listTeamInbox(teamId)

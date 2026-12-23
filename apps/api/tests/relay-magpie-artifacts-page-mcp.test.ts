@@ -117,6 +117,7 @@ describe('Magpie Artifacts page mcp capability', () => {
       manifest: [{ server: 'demo', tools: ['echo'] }],
     })
     expect(list.json().off).toMatch(/MCP router is off/)
+    expect(list.json().fileArgs).toBeUndefined()
 
     const notInManifest = await post({ t: shell, op: 'describe', server: 'demo', tool: 'other' })
     expect(notInManifest.statusCode).toBe(403)
@@ -303,6 +304,52 @@ describe('Magpie Artifacts page mcp capability', () => {
       inputSchema: { type: 'object' },
     })
     await expect(mcp.invalidate('demo', 'echo')).resolves.toBeUndefined()
+  })
+
+  it('advertises fileArgs only when the version declares assets or files', async () => {
+    const project = realpathSync.native(mkdtempSync(join(root, 'project-')))
+    const pub = await publishArtifact({
+      html: '<!doctype html><html><body>files+mcp</body></html>',
+      capabilities: {
+        files: { project },
+        mcp: { servers: [{ server: 'demo', tools: ['echo'] }] },
+      },
+    })
+    const id = pub.meta.id
+    const shell = await artifactShellToken(id)
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes as never)
+    const res = await app.inject({
+      method: 'POST',
+      url: `/a/${id}/_api/mcp`,
+      headers: { 'content-type': 'text/plain' },
+      payload: JSON.stringify({ t: shell, op: 'list' }),
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().fileArgs).toBe(true)
+
+    const assetsPub = await publishArtifact({
+      html: '<!doctype html><html><body>assets+mcp</body></html>',
+      capabilities: {
+        assets: {},
+        mcp: { servers: [{ server: 'demo', tools: ['echo'] }] },
+      },
+    })
+    const res2 = await app.inject({
+      method: 'POST',
+      url: `/a/${assetsPub.meta.id}/_api/mcp`,
+      headers: { 'content-type': 'text/plain' },
+      payload: JSON.stringify({
+        t: await artifactShellToken(assetsPub.meta.id),
+        op: 'list',
+      }),
+    })
+    expect(res2.statusCode).toBe(200)
+    expect(res2.json().fileArgs).toBe(true)
+
+    await app.close()
+    await deleteArtifact(id)
+    await deleteArtifact(assetsPub.meta.id)
   })
 
   it('resolves $file arguments from project files with consent and encoding rules', async () => {

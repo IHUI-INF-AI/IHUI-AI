@@ -279,6 +279,7 @@ function handleMcpMsg(d){
     if(op==="call"){body.input=d.input===undefined?undefined:d.input;if(d.watch)body.watch=true}
     return mcpPost(body,ctl.signal).catch(function(e){
       if(op!=="call"||!e||e.code!=="files_consent_required"||body.files)throw e;
+      if(!S.files)throw mcpErr("capability_disabled","this page cannot read project files",{server:d.server});
       return ensureFilesConsent().then(function(){
         var b2=Object.assign({},body,{files:true});
         return mcpPost(b2,ctl.signal);

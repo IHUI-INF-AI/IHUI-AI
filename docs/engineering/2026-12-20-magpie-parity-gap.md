@@ -1679,3 +1679,13 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-page-mcp.test.ts`：新增 1 条测试覆盖无能力拒绝、未授权 `files_consent_required`、嵌套输入文本解析、二进制默认 base64、`dataUrl` 编码、同时给资源和路径报错、路径逃逸拒绝。
 - **验证读数**：隔离 Vitest 共 **51/51 通过**（10 个测试文件，新增 1 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 24 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）。
 - **边界说明**：无 Web/RN 管理页改动、无页面截图；页面运行时仍按上游 `plainErr` 对单键 `$file` 返回 `capability_disabled`（上游 runtime 同规则），本次补齐的是服务端契约与外壳文件授权重试；未做真实远端 MCP 服务器联调；`sample/tts/dictation` 仍未实现，评论 `send/stop` 代理队列仍在后续批次；不写生产库、不外发网络。
+
+### 第 317 批（2026-12-23）：Artifacts MCP 文件参数能力边界收口与接口测试
+
+- **缺口与目标**：第 316 批接入 `$file` 后，接口层把 `version.filesDir` 直接传给解析器，没有再次限定必须声明 `files` 能力；外壳在未配置文件目录时收到 `files_consent_required` 会尝试弹空路径授权框。本批收紧这两处边界并补列表 `fileArgs` 的接口断言。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-page-mcp-api.ts`：统一 `hasFileCapability` 判断；只有版本声明 `assets` 或同时声明 `files` 且有目录时 `list` 返回 `fileArgs: true`；`call` 传入解析器的 `filesDir` 仅在声明 `files` 时有效，避免仅残留目录时越权读取。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：收到 `files_consent_required` 且外壳未配置 `S.files` 时直接返回 `capability_disabled`，不弹出空路径授权框。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-page-mcp.test.ts`：新增 1 条接口测试验证「仅 mcp」不返回 `fileArgs`、「mcp+files」与「mcp+assets」返回 `fileArgs: true`。
+- **验证读数**：隔离 Vitest 共 **52/52 通过**（10 个测试文件，新增 1 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 24 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）。
+- **边界说明**：无 Web/RN 管理页改动、无页面截图；未做真实远端 MCP 服务器联调；`sample/tts/dictation` 仍未实现，评论 `send/stop` 代理队列仍在后续批次；不写生产库、不外发网络。
