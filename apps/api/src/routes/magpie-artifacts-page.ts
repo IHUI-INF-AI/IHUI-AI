@@ -44,6 +44,7 @@ import {
   serveArtifactSessionEvents,
 } from '../services/relay-magpie-artifacts-runtime-api.js'
 import { attachArtifactRoomSocket } from '../services/relay-magpie-artifacts-room.js'
+import magpieArtifactsShareRoutes from './magpie-artifacts-share.js'
 import { serveArtifactDesktopEvents } from '../services/relay-magpie-artifacts-desktop-api.js'
 import {
   handleArtifactCommentImageGet,
@@ -424,6 +425,7 @@ async function serveArtifactPwa(
 }
 
 const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
+  await server.register(magpieArtifactsShareRoutes)
   // 页面运行时以 text/plain POST JSON 或原始二进制上传，避免不透明源预检；按 Buffer 收包。
   server.addContentTypeParser('text/plain', { parseAs: 'buffer' }, (_request, body, done) => {
     done(null, body)
