@@ -17,6 +17,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsStoriesStyles } from './news-stories-styles'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { ListPager } from '../../components/ListPager'
 import { NewsStoryDetailModal } from './NewsStoryDetailModal'
 
 const STATUS_OPTIONS: StatusFilter[] = ['all', 'active', 'watching', 'settled']
@@ -207,45 +208,18 @@ export function NewsStoriesBoard({ t, colorScheme = 'light', header, onOpenArtic
         )}
 
         {data.total > 0 ? (
-          <View style={styles.pager}>
-            <Text style={styles.metaLine}>
-              {t('aiNews.newsStories.pageInfoShort', { page: shownPage, pages: pageCount, total: data.total })}
-            </Text>
-            <View style={styles.actionRow}>
-              <Button
-                variant="secondary"
-                size="mini"
-                disabled={shownPage <= 1 || archive.isFetching}
-                onPress={() => setPage(1)}
-              >
-                <Text style={styles.secondaryActionText}>{t('aiNews.newsStories.first')}</Text>
-              </Button>
-              <Button
-                variant="secondary"
-                size="mini"
-                disabled={shownPage <= 1 || archive.isFetching}
-                onPress={() => setPage(Math.max(1, shownPage - 1))}
-              >
-                <Text style={styles.secondaryActionText}>{t('aiNews.newsStories.prev')}</Text>
-              </Button>
-              <Button
-                variant="secondary"
-                size="mini"
-                disabled={shownPage >= pageCount || archive.isFetching}
-                onPress={() => setPage(Math.min(pageCount, shownPage + 1))}
-              >
-                <Text style={styles.secondaryActionText}>{t('aiNews.newsStories.next')}</Text>
-              </Button>
-              <Button
-                variant="secondary"
-                size="mini"
-                disabled={shownPage >= pageCount || archive.isFetching}
-                onPress={() => setPage(pageCount)}
-              >
-                <Text style={styles.secondaryActionText}>{t('aiNews.newsStories.last')}</Text>
-              </Button>
-            </View>
-          </View>
+          <ListPager
+            t={t}
+            page={shownPage}
+            totalPages={pageCount}
+            onPageChange={setPage}
+            colorScheme={colorScheme}
+            pageInfo={t('aiNews.newsStories.pageInfoShort', { page: shownPage, pages: pageCount, total: data.total })}
+            showBounds
+            firstLabel={t('aiNews.newsStories.first')}
+            lastLabel={t('aiNews.newsStories.last')}
+            disabled={archive.isFetching}
+          />
         ) : null}
       </ScrollView>
       <NewsStoryDetailModal
