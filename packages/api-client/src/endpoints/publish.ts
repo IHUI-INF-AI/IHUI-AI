@@ -112,14 +112,26 @@ export interface ScanLoginPlatform {
   name: string
   login_url: string
   success_cookies: string[]
+  /** qr=扫码截图;form=程序内表单登录(如网易号:邮箱密码/手机验证码)。 */
+  login_mode?: 'qr' | 'form'
 }
 
 interface ScanLoginTask {
   task_id: string
   user_id: string
   platform: string
-  status: 'pending' | 'waiting_scan' | 'scanned' | 'success' | 'failed' | 'timeout' | 'cancelled'
+  status:
+    | 'pending'
+    | 'waiting_scan'
+    | 'waiting_input'
+    | 'scanned'
+    | 'success'
+    | 'failed'
+    | 'timeout'
+    | 'cancelled'
+    | 'expired'
   message: string
+  login_mode?: 'qr' | 'form'
   /**
    * 进度阶梯(2026-09-30 新增,后端只给机器可读的值,文案由前端映射 i18n):
    * booting 启动浏览器 → opening 打开登录页 → switching 切到扫码 → rendering 等码渲染
@@ -175,6 +187,26 @@ export async function cancelScanLogin(
 ): Promise<ApiResult<{ task_id: string; cancelled: boolean }>> {
   return fetchApi(`/api/publish/scan-login/${encodeURIComponent(taskId)}/cancel`, {
     method: 'POST',
+  })
+}
+
+/** 表单登录平台(网易号):提交邮箱密码或手机验证码。 */
+export interface ScanLoginFormPayload {
+  method: 'email' | 'phone'
+  action: 'submit' | 'send_code'
+  email?: string
+  password?: string
+  phone?: string
+  code?: string
+}
+
+export async function submitScanLoginForm(
+  taskId: string,
+  payload: ScanLoginFormPayload,
+): Promise<ApiResult<{ ok: boolean; message?: string; error?: string }>> {
+  return fetchApi(`/api/publish/scan-login/${encodeURIComponent(taskId)}/form-login`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
   })
 }
 

@@ -229,11 +229,23 @@ def test_scan_tab_selectors_shape():
                 assert all(isinstance(s, str) and s for s in item), f"{pid} 计划项含非法选择器: {item!r}"
 
 
-def test_netease_is_not_a_qr_platform():
-    """网易号登录页只有邮箱/手机号表单,没有二维码入口;不得再把它列成可扫码平台出假码。"""
+def test_netease_uses_in_program_form_login():
+    """网易号登录框在跨域 iframe 里,只有邮箱/手机号表单,未开启扫码/微信入口;
+    必须走程序内表单登录(邮箱密码/手机验证码),不得再出整页截图假码。"""
     cfg = PLATFORM_SCAN_CONFIG["netease"]
-    assert cfg.get("scan_supported") is False
+    assert cfg.get("login_mode") == "form"
+    assert cfg.get("scan_supported") is not False
     assert "邮箱" in (cfg.get("login_hint") or "") and "手机号" in cfg["login_hint"]
+    assert cfg.get("login_url") == "https://mp.163.com/login.html"
+    assert "netease_form" in scan_login_mod._INTERACT_ACTIONS
+
+
+def test_scan_task_roundtrip_keeps_login_mode():
+    """表单登录模式必须随任务快照/Redis 往返保留,前端才能一直显示表单而不是二维码。"""
+    task = ScanTask(task_id="t-form", user_id="u1", platform="netease", login_mode="form")
+    restored = _task_from_dict(_task_to_dict(task))
+    assert restored.login_mode == "form"
+    assert task.snapshot()["login_mode"] == "form"
 
 
 def test_wechat_capable_platforms_prefer_wechat():

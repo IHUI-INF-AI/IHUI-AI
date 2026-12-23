@@ -1069,6 +1069,17 @@ export function isScanLoginBlocked(platformId: string): boolean {
 export const SCAN_LOGIN_BLOCKED_HINT =
   '这个平台的发布只认官方开发者授权:需要在 Google Cloud Console 创建 OAuth 客户端并配好令牌,扫码登录存下的网页凭据发不出去。'
 
+/**
+ * 不支持扫码、必须在程序内走表单登录的平台(2026-12-23 实测)。
+ * 网易号登录框在跨域 iframe 里,只提供邮箱+密码或手机号验证码登录,
+ * 不启用扫码/微信入口,不能拿整页截图冒充二维码。
+ */
+export const SCAN_LOGIN_FORM_PLATFORMS: readonly string[] = ['netease']
+
+export function isFormLoginPlatform(platformId: string): boolean {
+  return SCAN_LOGIN_FORM_PLATFORMS.includes(platformId)
+}
+
 /** 将 credentials 对象(unknown 值)规范化为 string→string 映射(表单状态)。 */
 export function normalizeCredentials(
   raw: Record<string, unknown> | undefined,
