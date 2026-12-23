@@ -4740,7 +4740,8 @@ function prewarmPublicPages() {
         })
       }
     }
-    await Promise.all(Array.from({ length: 6 }, worker))
+    // 只开 2 个工人：Next SSR 是单进程吞吐上限，开 6 路只是把请求堆在它门口，真实访客恰好进来要排在十几发后面多等数秒。
+    await Promise.all(Array.from({ length: 2 }, worker))
     if (epoch !== prewarmEpoch) {
       console.log(`${new Date().toISOString()} prewarm public superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${selectedKeys.length} keys`)
       return
@@ -4896,7 +4897,8 @@ function prewarmAppShells() {
     }
   }
   const p = (async () => {
-    await Promise.all(Array.from({ length: 6 }, worker))
+    // 同上：2 路足够吃满单进程 SSR，又不会让真实首访排在长队后面等出秒级。
+    await Promise.all(Array.from({ length: 2 }, worker))
     if (epoch !== prewarmEpoch) {
       console.log(`${new Date().toISOString()} prewarm app shells superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${queue.length} requests`)
       return
@@ -6066,16 +6068,18 @@ function startHeavyWarmIfIdle() {
   const p = (async () => {
     // 公开页/词库预热与静态资源预热可能持续数十秒，单独在背景跑；
     // 不占用每 30s 的首页/登录页刷新节拍，避免首页 60s TTL 过期后在两轮长预热之间反复落 STALE。
-    // 公开页与应用外壳并行预热，让两边的核心入口同时进入首轮队列；多语言文案与静态资源随后跟进。
-    const apis = prewarmPublicApis()
-    // 公开页与应用外壳并行铺：两边的首屏核心页都在各自队列最前，冷启动时同时抢到上游，
-    // 不会出现先等 100 秒公开页、应用页再冷一两分钟的真空档。
-    const publicPages = prewarmPublicPages().catch(() => {})
-    const appShells = prewarmAppShells().catch(() => {})
-    await Promise.all([publicPages, appShells])
-    await Promise.all([prewarmI18n(), prewarmStatic()]).catch(() => {})
-    await prewarmStatic().catch(() => {})
-    await apis.catch(() => {})
+    // 全站公开页/应用外壳/词库/静态预热只由对外公网边缘实例（带内网预热端口的 8443 实例）承担；
+    // 本机备用边缘实例不再把同一批 SSR 重复打一遍，冷启动直接省掉一半上游竞争。
+    if (INTERNAL_HTTP_PORT > 0) {
+      // 公开页与应用外壳并行铺：两边的首屏核心页都在各自队列最前，冷启动时同时抢到上游。
+      const apis = prewarmPublicApis()
+      const publicPages = prewarmPublicPages().catch(() => {})
+      const appShells = prewarmAppShells().catch(() => {})
+      await Promise.all([publicPages, appShells])
+      await Promise.all([prewarmI18n(), prewarmStatic()]).catch(() => {})
+      await prewarmStatic().catch(() => {})
+      await apis.catch(() => {})
+    }
   })().catch(() => {}).finally(() => {
     if (heavyWarmPromise === p) heavyWarmPromise = null
   })
