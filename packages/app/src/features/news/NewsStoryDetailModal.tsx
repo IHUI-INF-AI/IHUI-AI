@@ -14,6 +14,7 @@ import {
 } from '@ihui/shared/news'
 import { getTokens } from '../../theme/tokens'
 import { createNewsStoriesStyles } from './news-stories-styles'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 
 interface Props {
   storyId: string | null
@@ -39,20 +40,14 @@ export function NewsStoryDetailModal({ storyId, colorScheme = 'light', onClose, 
             </Button>
           </View>
           {isLoading && !data ? (
-            <Text style={styles.stateText}>正在加载事件详情…</Text>
+            <EmptyState dense title="正在加载事件详情…" colorScheme={colorScheme} />
           ) : error && !data ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateText}>{error}</Text>
-              <View style={styles.actionRow}>
-                <Button variant="tertiary" size="mini" onPress={refresh}>
-                  <Text style={styles.actionText}>重试</Text>
-                </Button>
-              </View>
-            </View>
+            <ErrorState dense message={error} onRetry={refresh} retryLabel="重试" colorScheme={colorScheme} />
           ) : data ? (
             <StoryDetailBody
               story={data}
               styles={styles}
+              colorScheme={colorScheme}
               onOpenArticle={onOpenArticle}
               onClose={onClose}
             />
@@ -66,11 +61,13 @@ export function NewsStoryDetailModal({ storyId, colorScheme = 'light', onClose, 
 function StoryDetailBody({
   story,
   styles,
+  colorScheme,
   onOpenArticle,
   onClose,
 }: {
   story: NewsStoryDetail
   styles: ReturnType<typeof createNewsStoriesStyles>
+  colorScheme: 'light' | 'dark'
   onOpenArticle?: (id: string) => void
   onClose: () => void
 }) {
@@ -143,7 +140,7 @@ function StoryDetailBody({
 
       <Text style={styles.sectionTitle}>事件时间线</Text>
       {reports.length === 0 ? (
-        <Text style={styles.stateText}>暂无报道时间线</Text>
+        <EmptyState dense title="暂无报道时间线" colorScheme={colorScheme} />
       ) : (
         reports.map((item) => (
           <View key={item.id} style={styles.reportCard}>
@@ -177,3 +174,4 @@ function StoryDetailBody({
     </ScrollView>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

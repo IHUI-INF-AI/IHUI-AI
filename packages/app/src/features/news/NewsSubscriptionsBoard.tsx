@@ -20,6 +20,7 @@ import { buildSiteShareUrl } from '@ihui/shared/share'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsSubscriptionsStyles } from './news-subscriptions-styles'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { absoluteFeedLinkUrl } from './news-subscriptions-links'
 import {
   NewsSubscriptionDiscoverCard,
@@ -148,16 +149,9 @@ export function NewsSubscriptionsBoard({
       </View>
 
       {isLoading && !data ? (
-        <Text style={styles.stateText}>{t('aiNews.subscriptionDesk.loading')}</Text>
+        <EmptyState dense title={t('aiNews.subscriptionDesk.loading')} colorScheme={colorScheme} />
       ) : error && !data ? (
-        <View style={styles.card}>
-          <Text style={styles.stateText}>{error}</Text>
-          <View style={styles.actionRow}>
-            <Button variant="tertiary" size="mini" onPress={refresh}>
-              <Text style={styles.actionText}>{t('aiNews.subscriptionDesk.retry')}</Text>
-            </Button>
-          </View>
-        </View>
+        <ErrorState dense message={error} onRetry={refresh} retryLabel={t('aiNews.subscriptionDesk.retry')} colorScheme={colorScheme} />
       ) : data ? (
         <>
           <View style={styles.sectionHeader}>
@@ -269,3 +263,4 @@ export function NewsSubscriptionsBoard({
     </ScrollView>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

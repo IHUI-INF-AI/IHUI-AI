@@ -179,6 +179,15 @@ desktop_computer 安全内核
 - **自定义排除**:环境变量 `IHUI_DESKTOP_PRIVACY_APPS`(进程名)与 `IHUI_DESKTOP_PRIVACY_TITLES`(标题关键词),支持中英文逗号、分号、换行分隔。
 - **HUD 表现**:`outcome=blocked` 时优先显示具体原因(例如「隐私应用已拦截截屏」「密码输入框已拦截截屏」);`?preview=privacy` 供真实浏览器外观验收。
 
+### 8.2 多步口令链(平台独占:Windows 桌面端)
+
+`desktop_quick_commands::parse_chain` 让一句本地口令按 Freefall 式「一行一动作、每步过闸门」顺序执行,最多 5 步,全程零模型调用。
+
+- **切分**:按「然后 / 接着 / 并且 / 再 / 并 / 分号 / 逗号」切段;只有全部分段都能解析成安全捷径才成立,否则退回单句解析(如「输入你好，世界」仍按一整段文本输入)。
+- **安全**:整句先过危险关键词拒绝;任一分段含「停止」、无法解析、超过 5 步或包含未知动作时整条链不成立,绝不半截执行。每个分段执行时都重新走 `execute_action` 全量安全门(总开关/模式/急停/接管/危险确认/重复守卫/时间线)。
+- **失败即停**:顺序执行中某一步失败或被拦就立即停下,返回 `{matched,executed,kind:"chain",totalSteps,completedSteps,partial,steps[],failedStep,errorCode,message}`,未执行的步骤不补跑;每步都在「AI 操作记录」里留独立条目(含耗时)。
+- **HUD**:口令占位与 `?preview=command` 示例改为「打开记事本，然后输入 你好」,执行期间 HUD 按状态轮询显示当前步骤,失败时显示该步人话原因。
+
 ## 9. 验证
 
 ```powershell

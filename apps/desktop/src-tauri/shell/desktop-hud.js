@@ -277,7 +277,7 @@
           return;
         }
         commandInput.value = '';
-        commandInput.placeholder = '打开记事本 / 点击 保存 / 关闭窗口';
+        commandInput.placeholder = '打开记事本，然后输入 你好';
         setCommandOpen(false);
         refresh();
       },
@@ -297,7 +297,7 @@
   btnCommand.addEventListener('click', function () {
     var open = hud.dataset.command !== 'open';
     setCommandOpen(open);
-    if (open && previewCommand) commandInput.value = '打开记事本';
+    if (open && previewCommand) commandInput.value = '打开记事本，然后输入 你好';
   });
   commandInput.addEventListener('keydown', function (event) {
     if (event.key === 'Enter') {
@@ -306,7 +306,7 @@
     } else if (event.key === 'Escape') {
       event.preventDefault();
       setCommandOpen(false);
-      if (previewCommand) commandInput.value = '打开记事本';
+      if (previewCommand) commandInput.value = '打开记事本，然后输入 你好';
     }
   });
 
@@ -347,7 +347,7 @@
         }
       });
       setCommandOpen(true);
-      commandInput.value = '打开记事本';
+      commandInput.value = '打开记事本，然后输入 你好';
       return;
     }
     // 仅浏览器外观调试用;真实桌面窗口走 Tauri IPC,不读这段。

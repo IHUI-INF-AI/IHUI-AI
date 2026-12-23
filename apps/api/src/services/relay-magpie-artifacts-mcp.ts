@@ -64,6 +64,15 @@ import {
   runArtifactRoomTool,
 } from './relay-magpie-artifacts-comments-mcp.js'
 import { CommentError, listCommentThreads } from './relay-magpie-artifacts-comments.js'
+import {
+  createShareInviteLink,
+  getShareAccess,
+  importSharedArtifact,
+  setShareAccess,
+  shareArtifactLatest,
+  sharedArtifact,
+  unshareArtifact,
+} from './relay-magpie-artifacts-share.js'
 
 export const ARTIFACTS_MCP_ENDPOINT = '/mcp/magpie/artifacts'
 export const ARTIFACTS_MCP_SERVER_NAME = 'ihui-magpie-artifacts'
@@ -447,11 +456,43 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'share_artifact',
     title: 'Share artifact',
     description:
-      'Shares an artifact on usemagpie.ai, or stops sharing it; only when the user asks. This deployment has no public sharing service and answers so.',
+      'Shares an artifact at a public link on this deployment, stops sharing, manages ACL roles & invite links, or imports/remixes a shared link locally. Only when the user asks: action "share" (default), "unshare" (or stop:true), "access" (read ACL/requests/links), "set_access" (access: anyone|invited, default_role, invite_email/invite_role, remove), "invite_link" (role, max_uses, ttl_hours), or "import" (url, invite_token).',
     inputSchema: {
       type: 'object',
-      properties: { id: refSchema, stop: { type: 'boolean', description: 'Stop sharing it' } },
-      required: ['id'],
+      properties: {
+        id: refSchema,
+        action: {
+          type: 'string',
+          enum: ['share', 'unshare', 'access', 'set_access', 'invite_link', 'import'],
+        },
+        stop: { type: 'boolean', description: 'Stop sharing it: the link no longer opens' },
+        access: { type: 'string', enum: ['anyone', 'invited'] },
+        default_role: {
+          type: 'string',
+          enum: ['view', 'comment', 'interact', 'edit', 'admin'],
+        },
+        invite_email: { type: 'string', description: 'Email address to grant an ACL role' },
+        invite_role: {
+          type: 'string',
+          enum: ['view', 'comment', 'interact', 'edit', 'admin'],
+        },
+        remove: { type: 'string', description: 'ACL subject to remove' },
+        max_uses: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Max uses for invite_link (default 1)',
+        },
+        ttl_hours: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Optional expiry in hours for invite_link',
+        },
+        url: { type: 'string', description: 'Shared artifact URL for action "import"' },
+        invite_token: {
+          type: 'string',
+          description: 'Optional invite token for action "import"',
+        },
+      },
       additionalProperties: false,
     },
   },
@@ -536,6 +577,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '- desktop: declare {"desktop": {}} (optional title, width, height, permissions) for the native desktop bridge. window.claude.use("desktop") exposes fs (readFile/writeFile/appendFile/readdir/stat/lstat/exists/mkdir/rm/rmdir/rename/copyFile/realpath), os (platform/arch/info), shell (openPath/showItemInFolder/trashItem), window (setOptions/getOptions/place/show/hide/getBounds/setBounds/print/setIgnoreMouseEvents/setVisibleOnAllWorkspaces/setDraggableRegions), notification.show, screen (getCursorScreenPoint/getAllDisplays), globalShortcut (register/unregister/unregisterAll), Menu (setApplicationMenu/popup), app.dock (setIcon/setBadge/setProgress/setMenu), tray (set/remove), childProcess (exec/spawn), pty (spawn), install (state/request) and permissions (state/request/manage). Three tiers: default (window/os/screen/notification/menu/tray/install; fs limited to the page appdata folder, 512 MiB and 20,000 files), app (adds project folder fs with .git and hidden-write restrictions, shell.openPath/showItemInFolder/trashItem and globalShortcut) and full (any path, childProcess, pty). The viewer grants tiers through its dialog or Permissions panel; unmet calls fail EPERM and revoking Full (or closing the viewer for one minute) ends child processes. Only a browser on the host computer at its own loopback address gets a desktop bridge; direct tab opens, remote viewers and versions without the declaration resolve null.',
   '',
   'Publishing supporting files: pass files as {"app.js": "path/or/{text}/{base64}", "old.png": null} to remove on update. Paths are relative, forward slashes, no .., not index.html, not _api/.',
+  'Sharing: share_artifact action "share" (default) publishes the artifact latest version at a public /s/<shareId> link on this deployment and keeps showing newer versions; "unshare" (or stop:true) takes it down; "access"/"set_access" manage access anyone|invited, default_role and ACL emails; "invite_link" mints a bounded-use link (role/max_uses/ttl_hours); "import" copies a shared link locally with optional invite_token.',
 ].join('\n')
 
 function errorText(e: unknown): string {
@@ -729,15 +771,7 @@ export async function callArtifactsMcpTool(
       const res = await runArtifactRoomTool(args, caller)
       return textResult(JSON.stringify(res, null, 2), res)
     }
-    if (toolName === 'share_artifact') {
-      const ref = refOf(str(args, 'id'))
-      const url = artifactPageUrl(ref.id, 0)
-      return textResult(
-        `Sharing on usemagpie.ai is not available in this deployment; the artifact stays private on this computer at ${url}`,
-        { shared: false, supported: false, id: ref.id },
-        true,
-      )
-    }
+    if (toolName === 'share_artifact') return await runShare(args, caller)
     if (toolName === 'delete_artifact') return await runDelete(args)
     return textResult(`unknown artifacts tool: ${toolName}`, undefined, true)
   } catch (e) {
@@ -1493,6 +1527,105 @@ async function runEndpoints(args: Record<string, unknown>) {
     'bad_action',
     `artifact_endpoints action must be one of get_endpoints, call_endpoint, run_script`,
   )
+}
+
+async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller = {}) {
+  let act = str(args, 'action').trim().toLowerCase()
+  if (args.stop === true && !act) act = 'unshare'
+  if (!act) act = 'share'
+  if (act === 'import') {
+    const urlArg = str(args, 'url').trim()
+    if (!urlArg) throw new ArtifactError('bad_request', 'import requires url')
+    const invite = str(args, 'invite_token').trim()
+    const imported = await importSharedArtifact(urlArg, invite, caller.agent)
+    const link = artifactPageUrl(imported.meta.id, 0)
+    const out = {
+      imported: true,
+      id: imported.meta.id,
+      title: imported.meta.title,
+      version: imported.version,
+      url: link,
+    }
+    return textResult(
+      `Imported "${imported.meta.title}" locally: ${link}\nid: ${imported.meta.id}, version ${imported.version}.`,
+      out,
+    )
+  }
+  if (
+    act !== 'share' &&
+    act !== 'unshare' &&
+    act !== 'access' &&
+    act !== 'set_access' &&
+    act !== 'invite_link'
+  ) {
+    throw new ArtifactError('bad_action', `unknown share action ${JSON.stringify(act)}`)
+  }
+  const ref = refOf(str(args, 'id'))
+  if (ref.version) {
+    throw new ArtifactError(
+      'bad_request',
+      `sharing takes the whole artifact, its newest version and each one after: give ${ref.id} without @${ref.version}`,
+    )
+  }
+  if (act === 'unshare') {
+    const result = await unshareArtifact(ref.id)
+    if (!result.removed) {
+      const out = { shared: false, id: ref.id }
+      return textResult(`"${ref.id}" isn't shared.`, out)
+    }
+    const out = { shared: false, id: ref.id, url: result.previous?.url ?? '' }
+    return textResult(
+      `"${ref.id}" isn't shared any more: ${result.previous?.url ?? ''} no longer opens.`,
+      out,
+    )
+  }
+  if (act === 'access') {
+    const state = await getShareAccess(ref.id)
+    const out = { id: ref.id, ...state }
+    return textResult(JSON.stringify(state, null, 2), out)
+  }
+  if (act === 'set_access') {
+    const patch = {
+      ...(str(args, 'access').trim() ? { access: str(args, 'access').trim() } : {}),
+      ...(str(args, 'default_role').trim()
+        ? { defaultRole: str(args, 'default_role').trim() }
+        : {}),
+      ...(str(args, 'invite_email').trim()
+        ? { inviteEmail: str(args, 'invite_email').trim() }
+        : {}),
+      ...(str(args, 'invite_role').trim() ? { inviteRole: str(args, 'invite_role').trim() } : {}),
+      ...(str(args, 'remove').trim() ? { remove: str(args, 'remove').trim() } : {}),
+    }
+    const state = await setShareAccess(ref.id, patch)
+    const out = { id: ref.id, ...state }
+    return textResult(JSON.stringify(state, null, 2), out)
+  }
+  if (act === 'invite_link') {
+    const role = str(args, 'invite_role').trim() || str(args, 'default_role').trim()
+    const maxUses = optInt(args, 'max_uses')
+    const ttlHours = optInt(args, 'ttl_hours')
+    const link = await createShareInviteLink(ref.id, {
+      ...(role ? { role } : {}),
+      ...(maxUses !== undefined ? { maxUses } : {}),
+      ...(ttlHours !== undefined ? { ttlHours } : {}),
+    })
+    const out = { id: ref.id, ...link }
+    return textResult(JSON.stringify(link, null, 2), out)
+  }
+  const old = await sharedArtifact(ref.id)
+  const sh = await shareArtifactLatest(ref.id)
+  const out = {
+    shared: true,
+    id: ref.id,
+    shareId: sh.id,
+    url: sh.url,
+    version: sh.version,
+  }
+  const text =
+    old !== null
+      ? `"${ref.id}" was shared already; its link, ${sh.url}, shows version ${sh.version}. Give the user the link.`
+      : `Shared "${ref.id}": anyone with its link, ${sh.url}, opens version ${sh.version}, and each version published after shows there too. Give the user the link.`
+  return textResult(text, out)
 }
 
 async function runDelete(args: Record<string, unknown>) {

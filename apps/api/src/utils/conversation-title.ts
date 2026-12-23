@@ -74,7 +74,7 @@ export function sanitizeGeneratedTitle(raw: string): string | null {
 
 /** 标题生成策略:首轮按首条消息 / 多轮按最近对话重估 */
 export const TITLE_STRATEGIES = ['first-turn', 'conversation'] as const
-type TitleStrategy = (typeof TITLE_STRATEGIES)[number]
+export type TitleStrategy = (typeof TITLE_STRATEGIES)[number]
 /** 多轮重估读取的最近消息条数 */
 export const TITLE_CONTEXT_MESSAGES = 20
 
@@ -108,67 +108,93 @@ export async function generateConversationTitle(
     strategy === 'conversation'
       ? '你是会话标题生成器。根据给定的最近对话内容,生成一个不超过 24 个字符的标题,概括整段对话的核心话题或用户意图。标题必须与对话使用相同语言,只输出标题正文本身:不要引号、不要标点结尾、不要"标题:"等前缀、不要任何解释。'
       : '你是会话标题生成器。根据用户的第一条消息生成一个不超过 24 个字符的标题,概括用户的意图或话题。标题必须与用户消息使用相同语言,只输出标题正文本身:不要引号、不要标点结尾、不要"标题:"等前缀、不要任何解释。'
+  const modelUsed = (model || '').trim() || FALLBACK_MODEL
+  // 2026-12-23：会话自身那条模型不一定是能写标题的对话模型，也可能慢到 3 秒还没回。
+  // 实测两条「新对话」会话就是这么来的：一条用的是图片模型，一条用的是慢档。
+  // 整条失败（超时 / HTTP 非 2xx / 上游 error）才换兜底对话模型再试一次，只多一次尝试。
+  let billedModel = modelUsed
+  let attempt = await requestTitle(request, modelUsed, systemPrompt, trimmed)
+  if (attempt.failed && modelUsed !== FALLBACK_MODEL) {
+    billedModel = FALLBACK_MODEL
+    attempt = await requestTitle(request, FALLBACK_MODEL, systemPrompt, trimmed)
+  }
+  if (attempt.title) {
+    // 标题 LLM 消耗计入配额(与 semantic-summary 同模式;失败只 warn 不影响主流程)
+    await recordTitleCost(request, billedModel, attempt.usage, trimmed, attempt.title)
+    return attempt.title
+  }
+  // 模型答了,但整条是思考残渣(`1. **分析用户的请求:**`)——净化后判废；或两次尝试都失败。
+  // 首轮用首条用户消息做纯文本兜底：侧栏宁可显示一句用户原话，也不挂「新对话」
+  // 或一条假标题。多轮策略的输入是 transcript，不能拿来当标题，仍保持原标题。
+  if (strategy === 'first-turn') {
+    const fallback = plainTitleText(trimmed, TITLE_MAX_CHARS)
+    if (fallback) return fallback
+  }
+  return null
+}
+
+interface TitleAttempt {
+  /** 清洗后可用的标题；null=这次没拿到可用标题 */
+  title: string | null
+  /** 整条调用失败（超时 / HTTP 非 2xx / 上游 error），换兜底模型再试的前提 */
+  failed: boolean
+  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+}
+
+/**
+ * 向 ai-service 的 /api/llm/complete 要一次标题（单次尝试，超时即弃）。
+ * failed=true 表示这条模型/这次通道整条不可用，调用方可换模型重试；
+ * failed=false 且 title=null 表示模型答了但净化后判废（不应再打扰下一条模型）。
+ */
+async function requestTitle(
+  request: FastifyRequest | null,
+  model: string,
+  systemPrompt: string,
+  userText: string,
+): Promise<TitleAttempt> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TITLE_TIMEOUT_MS)
   try {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), TITLE_TIMEOUT_MS)
-    try {
-      const res = await aiServiceFetch(request, '/api/llm/complete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: model || FALLBACK_MODEL,
-          messages: [
-            {
-              role: 'system',
-              content: systemPrompt,
-            },
-            { role: 'user', content: trimmed.slice(0, 2_000) },
-          ],
-          max_tokens: TITLE_MAX_TOKENS,
-        }),
-        signal: controller.signal,
-      })
-      if (!res.ok) {
-        console.warn(`[ConversationTitle] upstream HTTP ${res.status}, keep default title`)
-        return null
-      }
-      const json = (await res.json()) as {
-        content?: string
-        stub?: boolean
-        error?: boolean
-        error_message?: string
-        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
-      }
-      if (json.stub || json.error) {
-        console.warn(
-          `[ConversationTitle] stub=${json.stub} error=${json.error ?? ''}${json.error_message ?? ''}, keep default title`,
-        )
-        return null
-      }
-      const title = sanitizeGeneratedTitle(json.content ?? '')
-      if (title) {
-        // 标题 LLM 消耗计入配额(与 semantic-summary 同模式;失败只 warn 不影响主流程)
-        await recordTitleCost(request, model, json.usage, trimmed, title)
-        return title
-      }
-      // 模型答了,但整条是思考残渣(`1. **分析用户的请求:**`)——净化后判废。
-      // 首轮用首条用户消息做纯文本兜底:侧栏宁可显示一句用户原话,也不挂「新对话」
-      // 或一条假标题。多轮策略的输入是 transcript,不能拿来当标题,仍保持原标题。
-      if (strategy === 'first-turn') {
-        const fallback = plainTitleText(trimmed, TITLE_MAX_CHARS)
-        if (fallback) return fallback
-      }
-      return null
-    } finally {
-      clearTimeout(timer)
+    const res = await aiServiceFetch(request, '/api/llm/complete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userText.slice(0, 2_000) },
+        ],
+        max_tokens: TITLE_MAX_TOKENS,
+      }),
+      signal: controller.signal,
+    })
+    if (!res.ok) {
+      console.warn(`[ConversationTitle] upstream HTTP ${res.status} (model=${model}), keep default title`)
+      return { title: null, failed: true }
     }
+    const json = (await res.json()) as {
+      content?: string
+      stub?: boolean
+      error?: boolean
+      error_message?: string
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+    }
+    if (json.stub || json.error) {
+      console.warn(
+        `[ConversationTitle] stub=${json.stub} error=${json.error ?? ''}${json.error_message ?? ''} (model=${model}), keep default title`,
+      )
+      return { title: null, failed: true }
+    }
+    return { title: sanitizeGeneratedTitle(json.content ?? ''), failed: false, usage: json.usage }
   } catch (e) {
     const reason =
       e instanceof Error && e.name === 'AbortError'
         ? `timeout(${TITLE_TIMEOUT_MS}ms)`
         : ((e as Error)?.message ?? String(e))
-    console.warn(`[ConversationTitle] failed: ${reason}, keep default title`)
-    return null
+    console.warn(`[ConversationTitle] failed: ${reason} (model=${model}), keep default title`)
+    return { title: null, failed: true }
+  } finally {
+    clearTimeout(timer)
   }
 }
 

@@ -1,0 +1,758 @@
+/**
+ * Magpie Artifacts 自托管分享（2026-12-23 第 376 批，对标 internal/artifact/share.go、share_assets.go）。
+ *
+ * 与本机部署共用同一套制品存储：分享记录落在 <artifact>/share.json，索引落在 artifacts 目录
+ * shares-index.json；公开读取走 /s/<shareId>/ 与 /api/shares/<shareId>/bundle，导入复用 publishArtifact。
+ * 不依赖 usemagpie.ai 或任何付费服务。
+ */
+import { randomBytes } from 'node:crypto'
+import { existsSync, promises as fs } from 'node:fs'
+import { join } from 'node:path'
+import { acquireFileLock, FileLockError } from './relay-magpie-file-lock.js'
+import {
+  ArtifactError,
+  artifactUrlBase,
+  artifactsDir,
+  artifactFolder,
+  publishArtifact,
+  readArtifactMeta,
+  type ArtifactMeta,
+} from './relay-magpie-artifacts.js'
+
+export const SHARE_FILE_NAME = 'share.json'
+export const SHARE_INDEX_NAME = 'shares-index.json'
+export const SHARE_ROLES = ['view', 'comment', 'interact', 'edit', 'admin'] as const
+export type ShareRole = (typeof SHARE_ROLES)[number]
+export const SHARE_ACCESS_MODES = ['anyone', 'invited'] as const
+export type ShareAccessMode = (typeof SHARE_ACCESS_MODES)[number]
+export const SHARE_CAPABILITIES = ['db', 'user', 'room', 'comments', 'assets'] as const
+export const SHARE_MAX_BYTES = 32 << 20
+
+export interface ShareAclEntry {
+  subject: string
+  role: ShareRole
+  label?: string
+  created: number
+}
+
+export interface ShareAccessRequest {
+  id: string
+  visitor: string
+  name: string
+  note?: string
+  status: string
+  created: number
+}
+
+export interface ShareInviteLink {
+  token?: string
+  id?: string
+  url?: string
+  role: ShareRole
+  maxUses: number
+  uses: number
+  exp: number
+}
+
+export interface ShareAccessState {
+  access: ShareAccessMode
+  defaultRole: ShareRole
+  acl: ShareAclEntry[]
+  requests: ShareAccessRequest[]
+  links: ShareInviteLink[]
+}
+
+export interface ArtifactShareRecord extends ShareAccessState {
+  id: string
+  url: string
+  token: string
+  artifactId: string
+  version: number
+  at: string
+  data?: boolean
+  note?: string
+}
+
+interface ShareIndex {
+  shares: Record<string, string>
+}
+
+export interface ShareAccessPatch {
+  access?: string
+  defaultRole?: string
+  inviteEmail?: string
+  inviteRole?: string
+  remove?: string
+}
+
+export interface ShareBundleFile {
+  path: string
+  contentBase64: string
+}
+
+export interface ShareBundle {
+  title: string
+  description: string
+  version: number
+  capabilities: Record<string, unknown>
+  files: ShareBundleFile[]
+}
+
+function shareBase(env: NodeJS.ProcessEnv = process.env): string {
+  return artifactUrlBase(env).replace(/\/+$/, '')
+}
+
+export function isShareRole(v: unknown): v is ShareRole {
+  return typeof v === 'string' && (SHARE_ROLES as readonly string[]).includes(v)
+}
+
+export function isShareAccessMode(v: unknown): v is ShareAccessMode {
+  return typeof v === 'string' && (SHARE_ACCESS_MODES as readonly string[]).includes(v)
+}
+
+export function validShareId(id: string): boolean {
+  return /^[A-Za-z0-9_-]{16,64}$/.test(id)
+}
+
+function sharePath(artifactId: string, env: NodeJS.ProcessEnv): string {
+  return join(artifactFolder(artifactId, env), SHARE_FILE_NAME)
+}
+
+function indexConfigPath(env: NodeJS.ProcessEnv): string {
+  return join(artifactsDir(env), SHARE_INDEX_NAME)
+}
+
+async function withShareLock<T>(env: NodeJS.ProcessEnv, fn: () => Promise<T>): Promise<T> {
+  const dir = artifactsDir(env)
+  await fs.mkdir(dir, { recursive: true })
+  let lock
+  try {
+    lock = await acquireFileLock(join(dir, '.share-lock'), {
+      timeoutMs: 15_000,
+      staleMs: 30_000,
+    })
+  } catch (e) {
+    if (e instanceof FileLockError) throw new ArtifactError('busy', e.message)
+    throw e
+  }
+  try {
+    return await fn()
+  } finally {
+    await lock.release()
+  }
+}
+
+async function atomicWrite(path: string, text: string): Promise<void> {
+  const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+  await fs.writeFile(tmp, text, 'utf8')
+  await fs.rename(tmp, path)
+}
+
+async function readIndex(env: NodeJS.ProcessEnv): Promise<ShareIndex> {
+  try {
+    const raw = await fs.readFile(indexConfigPath(env), 'utf8')
+    const parsed = JSON.parse(raw) as { shares?: unknown }
+    if (parsed && parsed.shares && typeof parsed.shares === 'object') {
+      const shares: Record<string, string> = {}
+      for (const [k, v] of Object.entries(parsed.shares as Record<string, unknown>)) {
+        if (validShareId(k) && typeof v === 'string' && v) shares[k] = v
+      }
+      return { shares }
+    }
+  } catch {
+    // 首次分享前无索引
+  }
+  return { shares: {} }
+}
+
+async function writeIndex(index: ShareIndex, env: NodeJS.ProcessEnv): Promise<void> {
+  const dir = artifactsDir(env)
+  await fs.mkdir(dir, { recursive: true })
+  await atomicWrite(indexConfigPath(env), JSON.stringify(index, null, 2))
+}
+
+function shareRecordUrl(shareId: string, env: NodeJS.ProcessEnv): string {
+  return `${shareBase(env)}/s/${shareId}`
+}
+
+async function readShareRecord(
+  artifactId: string,
+  env: NodeJS.ProcessEnv,
+): Promise<ArtifactShareRecord | null> {
+  let raw: string
+  try {
+    raw = await fs.readFile(sharePath(artifactId, env), 'utf8')
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw e
+  }
+  let parsed: Partial<ArtifactShareRecord>
+  try {
+    parsed = JSON.parse(raw) as Partial<ArtifactShareRecord>
+  } catch {
+    throw new ArtifactError('bad_share', 'share.json does not read as JSON')
+  }
+  if (
+    !parsed ||
+    typeof parsed.id !== 'string' ||
+    !validShareId(parsed.id) ||
+    typeof parsed.token !== 'string' ||
+    !parsed.token ||
+    typeof parsed.url !== 'string' ||
+    !parsed.url
+  ) {
+    throw new ArtifactError('bad_share', 'share.json is incomplete')
+  }
+  const role = isShareRole(parsed.defaultRole) ? parsed.defaultRole : 'view'
+  return {
+    id: parsed.id,
+    url: parsed.url,
+    token: parsed.token,
+    artifactId,
+    version: Number(parsed.version ?? 0) || 0,
+    at: typeof parsed.at === 'string' ? parsed.at : new Date().toISOString(),
+    ...(parsed.data ? { data: true } : {}),
+    ...(typeof parsed.note === 'string' && parsed.note ? { note: parsed.note } : {}),
+    access: isShareAccessMode(parsed.access) ? parsed.access : 'anyone',
+    defaultRole: role,
+    acl: Array.isArray(parsed.acl) ? parsed.acl : [],
+    requests: Array.isArray(parsed.requests) ? parsed.requests : [],
+    links: Array.isArray(parsed.links) ? parsed.links : [],
+  }
+}
+
+async function writeShareRecord(
+  artifactId: string,
+  record: ArtifactShareRecord | null,
+  env: NodeJS.ProcessEnv,
+): Promise<void> {
+  const path = sharePath(artifactId, env)
+  if (!record) {
+    await fs.rm(path, { force: true })
+    return
+  }
+  await fs.mkdir(artifactFolder(artifactId, env), { recursive: true })
+  await atomicWrite(path, JSON.stringify(record, null, 2))
+}
+
+function parseIdInput(idInput: string): string {
+  const trimmed = idInput.trim()
+  // 接受 /a/<id> 或 /s/<id> 形式，与 parseArtifactRef 保持一致
+  const match = trimmed.match(/\/(?:a|s)\/([a-z2-7]{26})(?:[/@?#]|$)/i)
+  if (match) return match[1]!
+  const at = trimmed.split(/[/@?#]/)[0] ?? ''
+  if (/^[a-z2-7]{26}$/i.test(at)) return at
+  throw new ArtifactError('bad_ref', `artifact ${JSON.stringify(idInput)} isn't an id or address`)
+}
+
+export async function sharedArtifact(
+  idInput: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ArtifactShareRecord | null> {
+  const id = parseIdInput(idInput)
+  await readArtifactMeta(id, env)
+  return readShareRecord(id, env)
+}
+
+export async function resolveSharedArtifact(
+  shareId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ArtifactShareRecord | null> {
+  if (!validShareId(shareId)) return null
+  const index = await readIndex(env)
+  let artifactId = index.shares[shareId]
+  if (!artifactId) {
+    // 索引丢失时回扫各制品目录，避免误判为未分享
+    let entries: string[] = []
+    try {
+      entries = await fs.readdir(artifactsDir(env))
+    } catch {
+      return null
+    }
+    for (const entry of entries) {
+      if (!/^[a-z2-7]{26}$/.test(entry)) continue
+      try {
+        const rec = await readShareRecord(entry, env)
+        if (rec?.id === shareId) {
+          artifactId = entry
+          break
+        }
+      } catch {
+        // 跳过损坏记录
+      }
+    }
+    if (!artifactId) return null
+  }
+  const rec = await readShareRecord(artifactId, env)
+  if (!rec || rec.id !== shareId) return null
+  return rec
+}
+
+export async function shareArtifactLatest(
+  idInput: string,
+  env: NodeJS.ProcessEnv = process.env,
+  existing?: ArtifactShareRecord | null,
+): Promise<ArtifactShareRecord> {
+  const id = parseIdInput(idInput)
+  return withShareLock(env, async () => {
+    const meta = await readArtifactMeta(id, env)
+    const latest = meta.versions[meta.versions.length - 1]
+    if (!latest) throw new ArtifactError('not_found', `artifact ${id} has no version to share`)
+    const old = existing === undefined ? await readShareRecord(id, env) : existing
+    const now = new Date().toISOString()
+    const wasNew = !old
+    const shareId = old?.id ?? randomBytes(16).toString('base64url')
+    const token = old?.token ?? randomBytes(24).toString('base64url')
+    const record: ArtifactShareRecord = {
+      id: shareId,
+      url: old?.url ?? shareRecordUrl(shareId, env),
+      token,
+      artifactId: id,
+      version: latest.n,
+      at: now,
+      ...(latest.capabilities?.db ? { data: true } : {}),
+      access: old?.access ?? 'anyone',
+      defaultRole: old?.defaultRole ?? 'view',
+      acl: old?.acl ?? [],
+      requests: old?.requests ?? [],
+      links: old?.links ?? [],
+    }
+    await writeShareRecord(id, record, env)
+    if (wasNew || !old?.url) {
+      const index = await readIndex(env)
+      index.shares[shareId] = id
+      await writeIndex(index, env)
+    }
+    return record
+  })
+}
+
+export async function unshareArtifact(
+  idInput: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ removed: boolean; id: string; previous?: ArtifactShareRecord }> {
+  const id = parseIdInput(idInput)
+  return withShareLock(env, async () => {
+    await readArtifactMeta(id, env)
+    const old = await readShareRecord(id, env)
+    if (!old) return { removed: false, id }
+    await writeShareRecord(id, null, env)
+    const index = await readIndex(env)
+    if (index.shares[old.id] === id) {
+      delete index.shares[old.id]
+      await writeIndex(index, env)
+    }
+    return { removed: true, id, previous: old }
+  })
+}
+
+function publicAccessState(record: ArtifactShareRecord): ShareAccessState {
+  return {
+    access: record.access,
+    defaultRole: record.defaultRole,
+    acl: record.acl,
+    requests: record.requests,
+    links: record.links.map((link) => ({
+      ...(link.id ? { id: link.id } : {}),
+      ...(link.url ? { url: link.url } : {}),
+      role: link.role,
+      maxUses: link.maxUses,
+      uses: link.uses,
+      exp: link.exp,
+    })),
+  }
+}
+
+export async function getShareAccess(
+  idInput: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ShareAccessState> {
+  const share = await sharedArtifact(idInput, env)
+  if (!share) throw new ArtifactError('not_shared', "it isn't shared")
+  return publicAccessState(share)
+}
+
+function requireRole(raw: unknown, fallback: ShareRole, field: string): ShareRole {
+  if (raw === undefined || raw === null || raw === '') return fallback
+  if (!isShareRole(raw)) {
+    throw new ArtifactError('bad_request', `${field} must be one of ${SHARE_ROLES.join(', ')}`)
+  }
+  return raw
+}
+
+export async function setShareAccess(
+  idInput: string,
+  patch: ShareAccessPatch,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ShareAccessState> {
+  const id = parseIdInput(idInput)
+  return withShareLock(env, async () => {
+    const record = await readShareRecord(id, env)
+    if (!record) throw new ArtifactError('not_shared', "it isn't shared")
+    if (patch.access !== undefined && patch.access !== '') {
+      if (!isShareAccessMode(patch.access)) {
+        throw new ArtifactError('bad_request', 'access must be anyone or invited')
+      }
+      record.access = patch.access
+    }
+    if (patch.defaultRole !== undefined && patch.defaultRole !== '') {
+      record.defaultRole = requireRole(patch.defaultRole, record.defaultRole, 'default_role')
+    }
+    const email =
+      typeof patch.inviteEmail === 'string' ? patch.inviteEmail.trim().toLowerCase() : ''
+    if (email) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new ArtifactError('bad_request', 'invite_email is not an email address')
+      }
+      const role = requireRole(patch.inviteRole, 'view', 'invite_role')
+      const existing = record.acl.find((entry) => entry.subject === email)
+      if (existing) {
+        existing.role = role
+        existing.label = email
+      } else {
+        record.acl.push({ subject: email, role, label: email, created: Date.now() })
+      }
+    }
+    const remove = typeof patch.remove === 'string' ? patch.remove.trim().toLowerCase() : ''
+    if (remove) {
+      record.acl = record.acl.filter((entry) => entry.subject.toLowerCase() !== remove)
+    }
+    await writeShareRecord(id, record, env)
+    return publicAccessState(record)
+  })
+}
+
+export interface CreateInviteOptions {
+  role?: string
+  maxUses?: number
+  ttlHours?: number
+}
+
+export async function createShareInviteLink(
+  idInput: string,
+  opts: CreateInviteOptions = {},
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ShareInviteLink> {
+  const id = parseIdInput(idInput)
+  const role = requireRole(opts.role, 'interact', 'role')
+  let maxUses = opts.maxUses === undefined ? 1 : Number(opts.maxUses)
+  if (!Number.isInteger(maxUses) || maxUses < 0) {
+    throw new ArtifactError('bad_request', 'max_uses must be a positive integer')
+  }
+  if (maxUses === 0) maxUses = 1
+  if (maxUses > 1_000_000) throw new ArtifactError('bad_request', 'max_uses is too large')
+  const ttlHours = opts.ttlHours === undefined ? 0 : Number(opts.ttlHours)
+  if (!Number.isInteger(ttlHours) || ttlHours < 0) {
+    throw new ArtifactError('bad_request', 'ttl_hours must be a positive integer')
+  }
+  return withShareLock(env, async () => {
+    const record = await readShareRecord(id, env)
+    if (!record) throw new ArtifactError('not_shared', "it isn't shared")
+    const token = randomBytes(18).toString('base64url')
+    const linkId = randomBytes(8).toString('hex')
+    const link: ShareInviteLink = {
+      token,
+      id: linkId,
+      url: `${record.url}#invite=${token}`,
+      role,
+      maxUses,
+      uses: 0,
+      exp: ttlHours > 0 ? Date.now() + ttlHours * 3600_000 : 0,
+    }
+    record.links.push(link)
+    await writeShareRecord(id, record, env)
+    return link
+  })
+}
+
+export async function revokeShareInviteLink(
+  idInput: string,
+  linkId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ revoked: boolean }> {
+  const id = parseIdInput(idInput)
+  const wanted = linkId.trim()
+  if (!wanted) throw new ArtifactError('bad_request', 'link id is required')
+  return withShareLock(env, async () => {
+    const record = await readShareRecord(id, env)
+    if (!record) throw new ArtifactError('not_shared', "it isn't shared")
+    const before = record.links.length
+    record.links = record.links.filter((link) => link.id !== wanted && link.token !== wanted)
+    const revoked = record.links.length !== before
+    if (revoked) await writeShareRecord(id, record, env)
+    return { revoked }
+  })
+}
+
+export function shareInviteTokenValid(
+  record: ArtifactShareRecord,
+  token: string,
+  now = Date.now(),
+): boolean {
+  const wanted = token.trim()
+  if (!wanted) return false
+  const link = record.links.find((l) => l.token === wanted)
+  if (!link) return false
+  if (link.exp > 0 && link.exp < now) return false
+  if (link.maxUses > 0 && link.uses >= link.maxUses) return false
+  return true
+}
+
+/** 页面只看链接是否仍有效（未过期、未超过最大使用次数），导入时用过的最后 1 次仍可查看。 */
+export function shareInviteUsableForView(
+  record: ArtifactShareRecord,
+  token: string,
+  now = Date.now(),
+): boolean {
+  const wanted = token.trim()
+  if (!wanted) return false
+  const link = record.links.find((l) => l.token === wanted)
+  if (!link) return false
+  if (link.exp > 0 && link.exp < now) return false
+  if (link.maxUses > 0 && link.uses > link.maxUses) return false
+  return true
+}
+
+export async function consumeShareInviteToken(
+  shareId: string,
+  token: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  if (!token.trim()) return false
+  return withShareLock(env, async () => {
+    const index = await readIndex(env)
+    const artifactId = index.shares[shareId]
+    if (!artifactId) return false
+    const record = await readShareRecord(artifactId, env)
+    if (!record || record.id !== shareId) return false
+    const link = record.links.find((l) => l.token === token.trim())
+    if (!link) return false
+    const now = Date.now()
+    if ((link.exp > 0 && link.exp < now) || (link.maxUses > 0 && link.uses >= link.maxUses)) {
+      return false
+    }
+    link.uses += 1
+    await writeShareRecord(artifactId, record, env)
+    return true
+  })
+}
+
+export function filterSharedCapabilities(
+  caps: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  if (!caps) return out
+  for (const name of SHARE_CAPABILITIES) {
+    if (Object.prototype.hasOwnProperty.call(caps, name)) out[name] = caps[name]
+  }
+  return out
+}
+
+export async function readShareBundle(
+  shareId: string,
+  opts: { inviteToken?: string; consumeInvite?: boolean } = {},
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ShareBundle> {
+  const share = await resolveSharedArtifact(shareId, env)
+  if (!share) throw new ArtifactError('not_found', `there is no shared artifact ${shareId}`)
+  const invite = String(opts.inviteToken ?? '').trim()
+  if (share.access === 'invited') {
+    if (!shareInviteTokenValid(share, invite)) {
+      throw new ArtifactError('invite_required', 'this shared artifact needs a valid invite link')
+    }
+    if (opts.consumeInvite) {
+      const ok = await consumeShareInviteToken(shareId, invite, env)
+      if (!ok) throw new ArtifactError('invite_required', 'this invite link cannot be used')
+    }
+  }
+  const meta = await readArtifactMeta(share.artifactId, env)
+  const version = meta.versions[meta.versions.length - 1]
+  if (!version) throw new ArtifactError('not_found', `artifact ${share.artifactId} has no version`)
+  const paths = [
+    'index.html',
+    ...version.files.map((f) => f.path).filter((p) => p !== 'index.html'),
+  ]
+  const files: ShareBundleFile[] = []
+  let total = 0
+  const dir = join(artifactsDir(env), share.artifactId, `v${version.n}`)
+  for (const rel of paths) {
+    const abs = join(dir, ...rel.split('/'))
+    const bytes = await fs.readFile(abs)
+    total += bytes.length
+    if (total > SHARE_MAX_BYTES) {
+      throw new ArtifactError(
+        'too_large',
+        `this artifact is over the ${SHARE_MAX_BYTES >> 20} MB share limit`,
+      )
+    }
+    files.push({ path: rel, contentBase64: bytes.toString('base64') })
+  }
+  return {
+    title: meta.title,
+    description: meta.description,
+    version: version.n,
+    capabilities: filterSharedCapabilities(version.capabilities as Record<string, unknown>),
+    files,
+  }
+}
+
+export interface ParsedShareUrl {
+  origin: string
+  shareId: string
+  inviteToken: string
+  pathKind: 's' | 'a'
+}
+
+export function parseShareUrl(raw: string): ParsedShareUrl {
+  let url: URL
+  try {
+    url = new URL(raw.trim())
+  } catch {
+    throw new ArtifactError(
+      'bad_request',
+      'give a valid shared artifact URL (e.g. https://host/s/<share-id>)',
+    )
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new ArtifactError('bad_request', 'shared artifact URL must be http or https')
+  }
+  const m = url.pathname.match(/^\/(s|a)\/([^/]+)\/?$/)
+  if (!m || !validShareId(m[2]!)) {
+    throw new ArtifactError('bad_request', 'shared artifact URL must have path /s/<share-id>')
+  }
+  let inviteToken = ''
+  const frag = url.hash.replace(/^#/, '')
+  for (const kv of frag.split('&')) {
+    const [k, ...rest] = kv.split('=')
+    if (k === 'invite' && rest.length > 0) inviteToken = decodeURIComponent(rest.join('='))
+  }
+  if (!inviteToken) inviteToken = url.searchParams.get('invite') ?? ''
+  return {
+    origin: url.origin,
+    shareId: m[2]!,
+    inviteToken,
+    pathKind: m[1] as 's' | 'a',
+  }
+}
+
+function shareOriginAllowed(origin: string, env: NodeJS.ProcessEnv): boolean {
+  try {
+    const own = new URL(shareBase(env)).origin
+    if (origin === own) return true
+    const pub = String(env.RELAY_MAGPIE_PUBLIC_URL ?? env.MAGPIE_PUBLIC_URL ?? '').trim()
+    if (pub) {
+      try {
+        if (new URL(pub).origin === origin) return true
+      } catch {
+        // ignore malformed public url
+      }
+    }
+    const u = new URL(origin)
+    const host = u.hostname.toLowerCase()
+    const local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]'
+    if (local && env.RELAY_MAGPIE_ARTIFACTS_SHARE_ALLOW_LOCAL === '1') return true
+    return false
+  } catch {
+    return false
+  }
+}
+
+export async function fetchShareBundle(
+  rawUrl: string,
+  inviteToken: string,
+  env: NodeJS.ProcessEnv = process.env,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ShareBundle> {
+  const parsed = parseShareUrl(rawUrl)
+  if (!shareOriginAllowed(parsed.origin, env)) {
+    throw new ArtifactError(
+      'bad_request',
+      `shared artifact URL must point at this deployment (${new URL(shareBase(env)).origin})`,
+    )
+  }
+  const token = inviteToken.trim() || parsed.inviteToken
+  const bundleUrl = `${parsed.origin}/api/shares/${parsed.shareId}/bundle`
+  let res: Response
+  try {
+    res = await fetchImpl(bundleUrl, {
+      redirect: 'manual',
+      headers: token ? { 'X-Magpie-Invite': token } : {},
+    })
+  } catch (e) {
+    throw new ArtifactError(
+      'share_unreachable',
+      `the share site didn't answer: ${e instanceof Error ? e.message : String(e)}`,
+    )
+  }
+  const body = await res.text().catch(() => '')
+  let parsedBody: unknown
+  try {
+    parsedBody = body ? JSON.parse(body) : null
+  } catch {
+    parsedBody = null
+  }
+  if (!res.ok) {
+    const msg =
+      parsedBody &&
+      typeof parsedBody === 'object' &&
+      typeof (parsedBody as { error?: unknown }).error === 'string'
+        ? (parsedBody as { error: string }).error
+        : `the share site answered ${res.status}`
+    throw new ArtifactError('share_failed', msg)
+  }
+  if (!parsedBody || typeof parsedBody !== 'object') {
+    throw new ArtifactError('share_failed', "the share site's bundle doesn't read")
+  }
+  const b = parsedBody as Partial<ShareBundle>
+  if (!Array.isArray(b.files))
+    throw new ArtifactError('share_failed', 'the shared bundle has no files')
+  return {
+    title: typeof b.title === 'string' ? b.title : '',
+    description: typeof b.description === 'string' ? b.description : '',
+    version: Number(b.version ?? 0) || 0,
+    capabilities:
+      b.capabilities && typeof b.capabilities === 'object' && !Array.isArray(b.capabilities)
+        ? (b.capabilities as Record<string, unknown>)
+        : {},
+    files: b.files.filter(
+      (f): f is ShareBundleFile =>
+        !!f && typeof f.path === 'string' && typeof f.contentBase64 === 'string',
+    ),
+  }
+}
+
+export async function importSharedArtifact(
+  rawUrl: string,
+  inviteToken: string,
+  agent: string | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ meta: ArtifactMeta; version: number }> {
+  const bundle = await fetchShareBundle(rawUrl, inviteToken, env, fetchImpl)
+  const index = bundle.files.find((f) => f.path === 'index.html')
+  if (!index) throw new ArtifactError('share_failed', 'shared bundle has no index.html')
+  const page = Buffer.from(index.contentBase64, 'base64').toString('utf8')
+  const files: Record<string, { base64: string }> = {}
+  for (const f of bundle.files) {
+    if (f.path === 'index.html') continue
+    files[f.path] = { base64: f.contentBase64 }
+  }
+  const caps = filterSharedCapabilities(bundle.capabilities)
+  const published = await publishArtifact(
+    {
+      html: page,
+      ...(bundle.title ? { title: bundle.title } : {}),
+      ...(bundle.description ? { description: bundle.description } : {}),
+      label: 'imported',
+      ...(Object.keys(files).length > 0 ? { files } : {}),
+      ...(Object.keys(caps).length > 0 ? { capabilities: caps } : {}),
+    },
+    { ...(agent ? { agent } : {}) },
+    env,
+  )
+  return { meta: published.meta, version: published.version.n }
+}
+
+export function shareFileExistsCheck(id: string, env: NodeJS.ProcessEnv): boolean {
+  return existsSync(sharePath(id, env))
+}

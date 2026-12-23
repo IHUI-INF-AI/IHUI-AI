@@ -52,12 +52,18 @@ vi.mock('@ihui/ui-native', () => ({
   Tappable: (p: { children?: ReactNode; onPress?: () => void }) =>
     createElement('button', { onClick: p.onPress }, p.children),
   Refreshable: () => null,
+  PressScale: (p: { children?: ReactNode; onPress?: () => void }) =>
+    createElement('button', { onClick: p.onPress }, p.children),
+  useReduceMotionEnabled: () => true,
+  badgeBox: {},
   cardSurface: () => ({}),
   buttonForeground: () => '#111111',
   openExternal: vi.fn(),
 }))
 
 vi.mock('react-native', () => ({
+  Platform: { OS: 'ios', select: (choices: Record<string, string>) => choices.default ?? choices.ios ?? '' },
+  useWindowDimensions: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
   ActivityIndicator: () => createElement('span', null, '…'),
   View: (p: { children?: ReactNode }) => createElement('div', null, p.children),
   Text: (p: { children?: ReactNode }) => createElement('span', null, p.children),
@@ -65,6 +71,17 @@ vi.mock('react-native', () => ({
   Modal: (p: { visible?: boolean; children?: ReactNode }) =>
     p.visible ? createElement('div', { 'data-modal': 'true' }, p.children) : null,
   StyleSheet: { create: (styles: unknown) => styles },
+  Animated: {
+    Value: class {
+      setValue() {}
+      interpolate() { return 0 }
+    },
+    View: (p: { children?: ReactNode }) => createElement('div', null, p.children),
+    timing: () => ({ start: () => ({ stop() {} }) }),
+    loop: () => ({ start() {}, stop() {} }),
+    sequence: () => ({ start() {} }),
+  },
+  Easing: { inOut: (f: unknown) => f, ease: (v: number) => v, out: (f: unknown) => f, quad: (v: number) => v },
 }))
 
 beforeEach(() => {
@@ -371,3 +388,4 @@ describe('RN Token 羊毛：分组与展示', () => {
     expect(container.textContent || '').not.toContain('让 AI 帮我领')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

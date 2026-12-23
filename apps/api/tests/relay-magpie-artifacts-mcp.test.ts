@@ -432,8 +432,17 @@ describe('artifacts MCP tools', () => {
     expect(textOf(got)).toContain('"n": 1')
 
     const share = await callArtifactsMcpTool('share_artifact', { id: pubData.id }, caller)
-    expect(share.isError).toBe(true)
-    expect(textOf(share)).toContain('not available')
+    expect(share.isError).not.toBe(true)
+    expect(textOf(share)).toContain('/s/')
+    expect((share.structuredContent as { shared?: boolean }).shared).toBe(true)
+
+    const stop = await callArtifactsMcpTool(
+      'share_artifact',
+      { id: pubData.id, stop: true },
+      caller,
+    )
+    expect(stop.isError).not.toBe(true)
+    expect((stop.structuredContent as { shared?: boolean }).shared).toBe(false)
 
     const del = await callArtifactsMcpTool('delete_artifact', { id: pubData.id }, caller)
     expect(textOf(del)).toContain('Deleted artifact')

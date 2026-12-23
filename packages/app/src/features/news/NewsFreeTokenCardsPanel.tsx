@@ -8,6 +8,7 @@ import type { FreeTokenCard, FreeTokenCardLevel } from '@ihui/api-client'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsFreeTokenCardsStyles } from './news-free-token-cards-styles'
+import { EmptyState } from '../../components/ScreenStates'
 import {
   FREE_TOKEN_LEVEL_LABEL_KEYS,
   formatFreeTokenYuan,
@@ -75,10 +76,12 @@ export function NewsFreeTokenCardsPanel({ t, cards, loading, colorScheme = 'ligh
         </View>
       ) : null}
 
-      {loading && !cards ? <Text style={styles.stateText}>{t('aiNews.freeTokens.cards.loading')}</Text> : null}
+      {loading && !cards ? (
+        <EmptyState dense title={t('aiNews.freeTokens.cards.loading')} colorScheme={colorScheme} />
+      ) : null}
 
       {cards && cards.length === 0 ? (
-        <Text style={styles.stateText}>{t('aiNews.freeTokens.cards.empty')}</Text>
+        <EmptyState dense title={t('aiNews.freeTokens.cards.empty')} colorScheme={colorScheme} />
       ) : null}
 
       {cards && cards.length > 0 ? (
@@ -123,3 +126,4 @@ export function NewsFreeTokenCardsPanel({ t, cards, loading, colorScheme = 'ligh
     </View>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

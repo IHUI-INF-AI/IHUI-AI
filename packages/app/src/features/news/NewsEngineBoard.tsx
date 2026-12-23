@@ -12,6 +12,7 @@ import { getTokens } from '../../theme/tokens'
 import { createNewsMonitorStyles } from './news-monitor-styles'
 import { NewsMonitorMetric } from './NewsMonitorMetric'
 import { formatNewsTime as formatTime } from './news-format'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 
 interface Props {
   t: TFunction
@@ -62,27 +63,22 @@ export function NewsEngineBoard({ t, colorScheme = 'light', header }: Props) {
       </View>
 
       {isLoading && !data ? (
-        <View style={styles.stateCard}>
-          <Text style={styles.stateText}>{t('aiNews.newsEngine.rnLoading')}</Text>
-        </View>
+        <EmptyState dense title={t('aiNews.newsEngine.rnLoading')} colorScheme={colorScheme} />
       ) : error && !data ? (
-        <View style={styles.stateCard}>
-          <Text style={styles.stateText}>{error}</Text>
-          <View style={styles.actionRow}>
-            <Button variant="tertiary" size="mini" onPress={refresh}>
-              <Text style={styles.actionText}>{t('aiNews.newsEngine.reload')}</Text>
-            </Button>
-          </View>
-        </View>
+        <ErrorState
+          dense
+          message={error}
+          onRetry={refresh}
+          retryLabel={t('aiNews.newsEngine.reload')}
+          colorScheme={colorScheme}
+        />
       ) : data ? (
         <>
           <Text style={styles.sectionTitle}>
             {t('aiNews.newsEngine.rnClusterSectionTitle', { count: data.clusters.length })}
           </Text>
           {data.clusters.length === 0 ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateText}>{t('aiNews.newsEngine.rnClusterEmpty')}</Text>
-            </View>
+            <EmptyState dense title={t('aiNews.newsEngine.rnClusterEmpty')} colorScheme={colorScheme} />
           ) : (
             data.clusters.slice(0, 8).map((cluster) => (
               <View key={cluster.id} style={styles.card}>
@@ -131,9 +127,7 @@ export function NewsEngineBoard({ t, colorScheme = 'light', header }: Props) {
             {t('aiNews.newsEngine.latestTitle')} · {data.latest.length}
           </Text>
           {data.latest.length === 0 ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateText}>{t('aiNews.newsEngine.rnLatestEmpty')}</Text>
-            </View>
+            <EmptyState dense title={t('aiNews.newsEngine.rnLatestEmpty')} colorScheme={colorScheme} />
           ) : (
             data.latest.slice(0, 10).map((item) => (
               <View key={item.id} style={styles.card}>
@@ -239,3 +233,4 @@ export function NewsEngineBoard({ t, colorScheme = 'light', header }: Props) {
     </ScrollView>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

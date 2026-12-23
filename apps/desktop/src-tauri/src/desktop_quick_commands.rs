@@ -142,6 +142,8 @@ impl QuickCommand {
 const MAX_INPUT_CHARS: usize = 240;
 const MAX_TYPE_CHARS: usize = 500;
 const MAX_NOTCHES: i32 = 20;
+const MAX_CHAIN_STEPS: usize = 5;
+const CHAIN_DELIMS: &[&str] = &["然后", "接着", "并且", "再", "并", "；", ";", "，", ","];
 
 /// 高风险/不可逆动作关键词:命中即交回模型,绝不在本地捷径里执行。
 const DANGER_KEYWORDS: &[&str] = &[
@@ -626,6 +628,10 @@ fn parse_launch_app(s: &str) -> Option<QuickCommand> {
 /// 主入口:解析一句用户口令。返回 `None` 表示不走本地捷径(交回模型/确认流)。
 pub fn parse(raw: &str) -> Option<QuickCommand> {
     let input = normalize_input(raw)?;
+    parse_single_normalized(&input)
+}
+
+fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     let lower = input.to_ascii_lowercase();
 
     if matches!(
@@ -682,11 +688,87 @@ pub fn parse(raw: &str) -> Option<QuickCommand> {
     None
 }
 
+fn split_chain_segments(text: &str) -> Vec<String> {
+    let mut segments: Vec<String> = Vec::new();
+    let mut start = 0usize;
+    let mut cursor = 0usize;
+    while cursor < text.len() {
+        let rest = &text[cursor..];
+        if let Some(delim) = CHAIN_DELIMS.iter().find(|d| rest.starts_with(**d)) {
+            let segment = text[start..cursor].trim();
+            if !segment.is_empty() {
+                segments.push(segment.to_string());
+            }
+            cursor += delim.len();
+            start = cursor;
+        } else {
+            let Some(ch) = rest.chars().next() else {
+                break;
+            };
+            cursor += ch.len_utf8();
+        }
+    }
+    let tail = text[start..].trim();
+    if !tail.is_empty() {
+        segments.push(tail.to_string());
+    }
+    segments
+}
+
+/// 解析多步本地口令链(Freefall 式「一行一动作、每步过安全门」的本地确定层)。
+/// 只有全部分段都能解析成同一个安全捷径时才返回链;任一步不合法、含停止或超过 5 步
+/// 一律退回单句解析/交回模型,绝不半截执行。危险关键词在读入时已整句拒绝。
+pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
+    let normalized = normalize_input(raw)?;
+    let segments = split_chain_segments(&normalized);
+    if segments.len() >= 2 {
+        if segments.len() > MAX_CHAIN_STEPS {
+            return None;
+        }
+        let mut commands = Vec::with_capacity(segments.len());
+        let mut all_valid = true;
+        for segment in &segments {
+            match parse(segment) {
+                Some(QuickCommand::Stop) => {
+                    all_valid = false;
+                    break;
+                }
+                Some(cmd) => commands.push(cmd),
+                None => {
+                    all_valid = false;
+                    break;
+                }
+            }
+        }
+        if all_valid {
+            return Some(commands);
+        }
+        // 只有「输入/点击标签」的正文本身可能含逗号或连接词;整句能解析成这两类时按单句处理,
+        // 其余分段失败一律拒绝,避免「截图，然后截图…」被宽松单句解析误吞成一次截图。
+        return match parse(raw) {
+            Some(cmd @ (QuickCommand::TypeText { .. } | QuickCommand::ClickLabel { .. })) => {
+                Some(vec![cmd])
+            }
+            _ => None,
+        };
+    }
+    parse(raw).map(|cmd| vec![cmd])
+}
+
 /// Tauri 命令:本地解析一句口令(HUD/语音桥可在调模型前先问它)。无副作用。
 #[tauri::command]
 pub fn desktop_quick_command_parse(text: String) -> Value {
-    match parse(&text) {
-        Some(cmd) => json!({ "matched": true, "command": cmd.to_json() }),
+    match parse_chain(&text) {
+        Some(commands) if commands.len() > 1 => json!({
+            "matched": true,
+            "kind": "chain",
+            "command": Value::Null,
+            "commands": commands.iter().map(QuickCommand::to_json).collect::<Vec<_>>(),
+        }),
+        Some(commands) => json!({
+            "matched": true,
+            "command": commands.first().map(QuickCommand::to_json).unwrap_or(Value::Null),
+        }),
         None => json!({ "matched": false, "command": Value::Null }),
     }
 }
@@ -696,9 +778,16 @@ pub fn desktop_quick_command_parse(text: String) -> Value {
 /// 继续受总开关/四档模式/急停/接管/危险确认/物理接管约束。
 #[tauri::command]
 pub async fn desktop_quick_command_execute(text: String) -> Value {
-    let Some(cmd) = parse(&text) else {
+    let Some(commands) = parse_chain(&text) else {
         return json!({ "matched": false, "executed": false });
     };
+    if commands.len() == 1 {
+        return execute_single_command(&commands[0]).await;
+    }
+    execute_quick_chain(&commands).await
+}
+
+async fn execute_single_command(cmd: &QuickCommand) -> Value {
     let kind = cmd.kind();
     if matches!(cmd, QuickCommand::Stop) {
         let status = crate::desktop_computer::stop();
@@ -712,7 +801,7 @@ pub async fn desktop_quick_command_execute(text: String) -> Value {
     let Some((action, params)) = cmd.to_desktop_action() else {
         return json!({ "matched": false, "executed": false });
     };
-    match crate::desktop_computer::execute_quick_action(action, &params).await {
+    match crate::desktop_computer::execute_quick_action(&action, &params).await {
         Ok(result) => json!({
             "matched": true,
             "executed": true,
@@ -729,6 +818,78 @@ pub async fn desktop_quick_command_execute(text: String) -> Value {
             "message": crate::desktop_computer::failure_reason(err.code),
         }),
     }
+}
+
+/// 顺序执行多步口令:每一步都重新过完整安全内核,任何一步失败/被拦立即停下,
+/// 已执行的步骤保留回执,未执行的步骤不补跑,由调用方决定是否交回模型。
+async fn execute_quick_chain(commands: &[QuickCommand]) -> Value {
+    let total = commands.len();
+    let mut steps: Vec<Value> = Vec::with_capacity(total);
+    let mut completed = 0usize;
+    let mut failure: Option<(usize, &'static str, String)> = None;
+    for (index, cmd) in commands.iter().enumerate() {
+        let kind = cmd.kind();
+        let Some((action, params)) = cmd.to_desktop_action() else {
+            let message = "多步口令里不支持停止，请单独说“停止”".to_string();
+            steps.push(json!({
+                "index": index + 1,
+                "kind": kind,
+                "action": Value::Null,
+                "ok": false,
+                "errorCode": "UNSUPPORTED_ACTION",
+                "message": message,
+            }));
+            failure = Some((index + 1, "chain", message));
+            break;
+        };
+        match crate::desktop_computer::execute_quick_action(action, &params).await {
+            Ok(result) => {
+                completed += 1;
+                steps.push(json!({
+                    "index": index + 1,
+                    "kind": kind,
+                    "action": action,
+                    "ok": true,
+                    "result": result,
+                }));
+            }
+            Err(err) => {
+                let message = crate::desktop_computer::failure_reason(err.code);
+                steps.push(json!({
+                    "index": index + 1,
+                    "kind": kind,
+                    "action": action,
+                    "ok": false,
+                    "errorCode": err.code,
+                    "message": message,
+                }));
+                failure = Some((index + 1, action, message.to_string()));
+                break;
+            }
+        }
+    }
+    let all_ok = failure.is_none();
+    let mut out = json!({
+        "matched": true,
+        "executed": all_ok,
+        "kind": "chain",
+        "totalSteps": total,
+        "completedSteps": completed,
+        "partial": completed > 0 && !all_ok,
+        "steps": steps,
+    });
+    if let Some((failed_index, action, message)) = failure {
+        out["failedStep"] = json!(failed_index);
+        out["action"] = json!(action);
+        out["errorCode"] = json!(out["steps"]
+            .as_array()
+            .and_then(|steps| steps.get(failed_index - 1))
+            .and_then(|step| step.get("errorCode"))
+            .cloned()
+            .unwrap_or_else(|| json!("EXECUTION_FAILED")));
+        out["message"] = json!(message);
+    }
+    out
 }
 
 #[cfg(test)]
@@ -939,5 +1100,70 @@ mod tests {
         for bad in ["", "C:\\Windows\\notepad.exe", "cmd", "powershell", "终端", "控制面板", "微信然后发消息", "http://x"] {
             assert_eq!(safe_app_name(bad), None, "应拒绝应用名: {bad}");
         }
+    }
+
+    #[test]
+    fn parses_multi_step_chain_in_order() {
+        let chain = parse_chain("打开记事本，然后输入 你好").unwrap();
+        assert_eq!(
+            chain,
+            vec![
+                QuickCommand::LaunchApp {
+                    name: "记事本".to_string()
+                },
+                QuickCommand::TypeText {
+                    text: "你好".to_string()
+                }
+            ]
+        );
+        assert_eq!(
+            parse_chain("向下滚动 3 格然后截图").unwrap(),
+            vec![
+                QuickCommand::Scroll {
+                    direction: ScrollDirection::Down,
+                    notches: 3
+                },
+                QuickCommand::Screenshot { display: None }
+            ]
+        );
+        assert_eq!(
+            parse_chain("点击“保存”，然后最小化窗口").unwrap(),
+            vec![
+                QuickCommand::ClickLabel {
+                    label: "保存".to_string()
+                },
+                QuickCommand::MinimizeWindow
+            ]
+        );
+    }
+
+    #[test]
+    fn chain_is_all_or_nothing_and_rejects_stop_or_danger() {
+        assert_eq!(parse_chain("打开记事本，然后唱首歌"), None);
+        assert_eq!(parse_chain("打开记事本，然后停止"), None);
+        assert_eq!(parse_chain("打开记事本，然后输入密码"), None);
+        let too_many = "截图，然后截图，然后截图，然后截图，然后截图，然后截图";
+        assert_eq!(parse_chain(too_many), None);
+        assert_eq!(parse_chain("随便聊两句"), None);
+    }
+
+    #[test]
+    fn chain_falls_back_to_single_text_with_comma() {
+        assert_eq!(
+            parse_chain("输入你好，世界").unwrap(),
+            vec![QuickCommand::TypeText {
+                text: "你好，世界".to_string()
+            }]
+        );
+        assert_eq!(
+            parse_chain("点击“保存，然后退出”").unwrap(),
+            vec![QuickCommand::ClickLabel {
+                label: "保存，然后退出".to_string()
+            }]
+        );
+        assert_eq!(
+            parse_chain("截图").unwrap(),
+            vec![QuickCommand::Screenshot { display: None }]
+        );
     }
 }
