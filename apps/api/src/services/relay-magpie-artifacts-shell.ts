@@ -97,7 +97,7 @@ function applyShellTheme(th){
   themePost();
 }
 if(themeSel){themeSel.value=curTheme;themeSel.addEventListener("change",function(){applyShellTheme(themeSel.value)})}
-var agents=[],pickedAgent="",sendSeq=0,sendAsks={},placed={},threadEls={},composerPending=[],caReg=null,caPlaced={},caMoveSeq=0,caMoveWait={},roomSends={},roomSendStates={},loading=Promise.resolve();
+var agents=[],pickedAgent="",sendSeq=0,sendAsks={},placed={},threadEls={},composerPending=[],caReg=null,caPlaced={},caMoveSeq=0,caMoveWait={},roomSends={},roomSendStates={},loading=Promise.resolve(),uiHello=false;
 var dlg=document.getElementById("dlg"),dlgTitle=document.getElementById("dlgTitle"),dlgMeta=document.getElementById("dlgMeta"),dlgSave=document.getElementById("dlgSave"),dlgCancel=document.getElementById("dlgCancel");
 var dlgPending=null,dlgShown=0,dlgTimer=null;
 function fmtBytes(n){if(n<1024)return n+" B";if(n<1048576)return (n/1024).toFixed(1)+" KB";return (n/1048576).toFixed(1)+" MB"}
@@ -554,7 +554,35 @@ function caBuildUI(){
   var comp=composing?{anchor:composing.anchor&&composing.anchor.name||"",sendToClaude:agents.length>0}:null;
   return {comments:cm,composer:comp};
 }
-function caSendUI(){if(!caReg||!caReg.ui)return;caPost({t:"ca-ui",state:caBuildUI()})}
+function caSendUI(){sendUIState();if(!caReg||!caReg.ui)return;caPost({t:"ca-ui",state:caBuildUI()})}
+function uiBuildState(){
+  var open=!panel.hidden;
+  var openCount=threads.filter(function(t){return !t.resolved}).length;
+  return {
+    share:{action:"copy",access:"private",label:"Share",open:false},
+    comment:{label:"Comments",open:mode||open,mode:mode,list:open,covers:open,count:openCount,badge:openCount>0?String(openCount):undefined,menu:{label:"Comments",open:open}},
+    people:{label:"People",open:false,total:1,faces:[{initials:"Y",color:"#0a84ff"}]}
+  };
+}
+function sendUIState(){
+  if(!uiHello)return;
+  var s=uiBuildState();
+  toPage({t:"ui-state",share:s.share,comment:s.comment,people:s.people});
+}
+function handleUIAction(d){
+  if(d.kind==="comment"){
+    if(d.menu!==undefined||d.list!==undefined){
+      var show=d.menu!==undefined?!!d.menu:!!d.list;
+      panel.hidden=!show;toggle.setAttribute("aria-pressed",String(show));
+    }else if(d.open!==undefined)setMode(!!d.open);
+    sendUIState();return;
+  }
+  if(d.kind==="share"){
+    var u=location.href;
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).catch(function(){});
+    setStatus("Link copied");sendUIState();
+  }
+}
 function caHandleUISet(d){
   var p=d.patch||{},landed=false;
   if(p.comments&&typeof p.comments==="object"){
@@ -774,7 +802,7 @@ function renderThreads(){
 }
 filterEl.addEventListener("change",renderThreads);
 toggle.addEventListener("click",function(){
-  panel.hidden=!panel.hidden;toggle.setAttribute("aria-pressed",String(!panel.hidden));
+  panel.hidden=!panel.hidden;toggle.setAttribute("aria-pressed",String(!panel.hidden));sendUIState();
 });
 function composerCtx(){
   var c=composing||{};
@@ -817,6 +845,7 @@ document.getElementById("cancelComposer").addEventListener("click",cancelCompose
 function setMode(on){
   mode=!!on;addBtn.setAttribute("aria-pressed",String(mode));addBtn.textContent=mode?"Cancel adding":"Add comments";
   if(frame.contentWindow)frame.contentWindow.postMessage({magpie:"artifact-shell",t:"comment-mode",on:mode},"*");
+  sendUIState();
 }
 addBtn.addEventListener("click",function(){setMode(!mode)});
 function respond(id,ok,value){
@@ -1270,6 +1299,8 @@ if(callEndEl)callEndEl.addEventListener("click",function(){endCallSess("viewer_e
 window.addEventListener("message",function(e){
   if(!frame.contentWindow||e.source!==frame.contentWindow)return;
   var d=e.data;if(!d||typeof d!=="object"||d.source!=="magpie-page")return;
+  if(d.t==="ui-hello"){uiHello=true;sendUIState();return}
+  if(d.t==="ui-action"){handleUIAction(d);return}
   if(d.t==="call-rpc"){handleCallRPC(d);return}
   if(d.t==="placed"){placed=(d.map&&typeof d.map==="object")?d.map:{};drawPins();return}
   if(d.t==="room-peers"){drawFollowBar(d.peers,d.following||null);return}

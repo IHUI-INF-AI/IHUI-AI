@@ -4178,7 +4178,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         js.push_str(&lan_js);
     }
     if canvas_noise || text_metrics_noise || webgl_noise {
-        let worker_prelude = r#"(function () {
+        let worker_prelude = r#"(function __ihuiWorkerPrelude() {
   const SEED = __SEED__;
   const CANVAS = __CANVAS__, TEXT = __TEXT__, WEBGL = __WEBGL__;
   const __IHUI_BASE__ = (typeof __IHUI_ORIG_BASE_URL__ === 'string' && __IHUI_ORIG_BASE_URL__) ? __IHUI_ORIG_BASE_URL__ : '';
@@ -4327,6 +4327,61 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     try { if (typeof WebGLRenderingContext !== 'undefined') patchGL(WebGLRenderingContext.prototype); } catch (e) {}
     try { if (typeof WebGL2RenderingContext !== 'undefined') patchGL(WebGL2RenderingContext.prototype); } catch (e) {}
   }
+  try {
+    const NativeWorker = self.Worker;
+    if (typeof NativeWorker === 'function' && !self.__ihuiNestedWorkerPatched) {
+      const SELF_SRC = '(' + __ihuiWorkerPrelude.toString() + ')();\n';
+      const resolveNestedTarget = function (raw) {
+        try {
+          if (raw instanceof URL) raw = raw.href;
+          if (typeof raw !== 'string') return '';
+          const base = __IHUI_BASE__ || ((self.location && self.location.href) ? self.location.href : '');
+          const resolved = new URL(raw, base);
+          const origin = (self.location && self.location.origin) ? self.location.origin : '';
+          if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
+            return resolved.origin === origin ? resolved.href : '';
+          }
+          if (resolved.protocol === 'blob:') {
+            return resolved.origin === origin ? resolved.href : '';
+          }
+          return '';
+        } catch (e) { return ''; }
+      };
+      const wrapNestedSource = function (target, isModule) {
+        const base = 'const __IHUI_ORIG_BASE_URL__ = ' + JSON.stringify(target) + ';\n';
+        return base + SELF_SRC + '\n;' + (isModule
+          ? 'await import(' + JSON.stringify(target) + ');'
+          : 'importScripts(' + JSON.stringify(target) + ');');
+      };
+      const spawnNestedWrapped = function (url, options, target, isModule) {
+        const blob = new Blob([wrapNestedSource(target, isModule)], { type: 'text/javascript' });
+        const blobUrl = URL.createObjectURL(blob);
+        try {
+          const worker = new NativeWorker(blobUrl, options);
+          setTimeout(function () { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
+          return worker;
+        } catch (e) {
+          try { URL.revokeObjectURL(blobUrl); } catch (e2) {}
+          return new NativeWorker(url, options);
+        }
+      };
+      const NestedWrappedWorker = function Worker(url, options) {
+        try {
+          const opts = options || {};
+          const isModule = opts.type === 'module';
+          if (!opts.type || opts.type === 'classic' || isModule) {
+            const target = resolveNestedTarget(url);
+            if (target) return spawnNestedWrapped(url, options, target, isModule);
+          }
+        } catch (e) {}
+        return new NativeWorker(url, options);
+      };
+      NestedWrappedWorker.prototype = NativeWorker.prototype;
+      try { Object.defineProperty(NestedWrappedWorker, 'toString', { value: Function.prototype.toString.bind(NativeWorker), configurable: true }); } catch (e) {}
+      try { Object.defineProperty(self, 'Worker', { configurable: true, writable: true, value: NestedWrappedWorker }); } catch (e) {}
+      try { Object.defineProperty(self, '__ihuiNestedWorkerPatched', { value: true, configurable: true }); } catch (e) {}
+    }
+  } catch (e) {}
 })();"#
             .replace("__SEED__", &seed.to_string())
             .replace("__CANVAS__", if canvas_noise { "true" } else { "false" })
@@ -15429,6 +15484,9 @@ mod tests {
         assert!(js.contains("__ihuiWorkerConvertPatched"));
         assert!(js.contains("__ihuiWorkerMeasurePatched"));
         assert!(js.contains("__ihuiWorkerReadPixelsPatched"));
+        assert!(js.contains("__ihuiWorkerPrelude"));
+        assert!(js.contains("__ihuiNestedWorkerPatched"));
+        assert!(js.contains("NestedWrappedWorker"));
         assert!(js.contains("importScripts"));
         assert!(js.contains("__IHUI_ORIG_BASE_URL__"));
         assert!(js.contains("await import("));
