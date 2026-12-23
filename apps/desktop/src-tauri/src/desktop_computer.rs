@@ -151,6 +151,8 @@ struct RuntimeState {
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
+/// 桌面端 AppHandle,用于非语音入口触发电脑操作时弹出 HUD(仅 `spawn_guard` 初始化一次)。
+static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 static GUARD_STARTED: AtomicBool = AtomicBool::new(false);
 /// AI 正在注入事件时为 true:双击 Esc 守护忽略 AI 自己按下的 Esc,避免误急停。
 static IN_ACTION: AtomicBool = AtomicBool::new(false);
@@ -214,6 +216,7 @@ pub fn spawn_guard(app: AppHandle) {
     if GUARD_STARTED.swap(true, Ordering::SeqCst) {
         return;
     }
+    let _ = APP_HANDLE.set(app.clone());
     std::thread::Builder::new()
         .name("ihui-computer-guard".to_string())
         .spawn(move || {
@@ -334,6 +337,9 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
 
     let started = Instant::now();
     begin_action()?;
+    if let Some(app) = APP_HANDLE.get() {
+        crate::desktop_hud_window::notify_computer_activity(app);
+    }
 
     if is_read_only(action) {
         let summary = describe_action(action, params);
