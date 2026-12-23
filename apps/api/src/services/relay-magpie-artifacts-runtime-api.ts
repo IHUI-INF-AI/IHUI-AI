@@ -15,6 +15,7 @@ import {
   ArtifactError,
   ARTIFACT_ID_LEN,
   artifactData,
+  artifactReadsTargets,
   parseArtifactRef,
   publishArtifact,
   readArtifactDataRev,
@@ -163,6 +164,114 @@ function strField(v: unknown): string {
   return typeof v === 'string' ? v : ''
 }
 
+function runtimeDoc(
+  row: Record<string, unknown>,
+  path: string,
+  meta?: { version?: number; updated?: number },
+): Record<string, unknown> {
+  const data: Record<string, unknown> = { ...row }
+  delete data.id
+  return {
+    id: String(row.id ?? ''),
+    path,
+    data,
+    version: meta?.version ?? 1,
+    updated: meta?.updated ?? 0,
+  }
+}
+
+function readsTargetOf(
+  open: { capabilities: Record<string, Record<string, unknown>> },
+  alias: string,
+) {
+  const raw = artifactReadsTargets(open.capabilities.reads).get(alias)
+  const ref = raw ? parseArtifactRef(raw) : null
+  if (!ref) {
+    throw new ArtifactRuntimeError(
+      'not_granted',
+      `reads alias ${JSON.stringify(alias)} is not declared or does not resolve to an artifact`,
+      403,
+    )
+  }
+  return ref.id
+}
+
+async function resolveReadsTarget(
+  open: { capabilities: Record<string, Record<string, unknown>> },
+  alias: string,
+): Promise<string> {
+  const targetId = readsTargetOf(open, alias)
+  let meta
+  try {
+    meta = await readArtifactMeta(targetId)
+  } catch {
+    throw new ArtifactRuntimeError('unavailable', 'the target artifact does not exist', 404)
+  }
+  const latest = meta.versions[meta.versions.length - 1]
+  if (!latest?.capabilities?.db) {
+    throw new ArtifactRuntimeError('not_granted', 'the target artifact does not declare db', 403)
+  }
+  return targetId
+}
+
+async function handleReads(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
+  const body = parseBody(request)
+  const open = await openRuntime(request, refSeg, strField(body.t), ['reads'])
+  const alias = strField(body.alias)
+  const targetId = await resolveReadsTarget(open, alias)
+  const op = strField(body.op)
+  let out: unknown
+  if (op === 'get') {
+    const path = strField(body.path)
+    const info = (await artifactData(targetId, 'meta')) as {
+      docs?: Record<string, { version?: number; updated?: number }>
+    }
+    try {
+      const row = (await artifactData(targetId, 'get', { path })) as Record<string, unknown>
+      out = { doc: runtimeDoc(row, path, info.docs?.[path]) }
+    } catch (e) {
+      if (e instanceof ArtifactError && e.code === 'not_found') out = { doc: null }
+      else throw e
+    }
+  } else if (op === 'query') {
+    const info = (await artifactData(targetId, 'meta')) as {
+      docs?: Record<string, { version?: number; updated?: number }>
+    }
+    const collection = strField(body.collection)
+    const where = Array.isArray(body.where) ? body.where : []
+    const orderBy = strField(body.orderBy)
+    const desc = body.desc === true
+    const limitRaw = Number(body.limit ?? 0)
+    const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 1000) : 100
+    const rows = (await artifactData(targetId, 'query', {
+      path: collection,
+      where,
+      order_by: orderBy,
+      desc,
+      limit,
+    })) as Array<Record<string, unknown>>
+    out = {
+      docs: rows.map((row) => {
+        const path = `${collection}/${String(row.id ?? '')}`
+        return runtimeDoc(row, path, info.docs?.[path])
+      }),
+      partial: limit > 0 && rows.length >= limit,
+    }
+  } else {
+    throw new ArtifactRuntimeError(
+      'invalid_argument',
+      `reads is read-only: ${JSON.stringify(op)} is not supported`,
+      400,
+    )
+  }
+  return reply
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify(out))
+}
+
 async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
   const body = parseBody(request)
   const open = await openRuntime(request, refSeg, strField(body.t), ['db'])
@@ -179,14 +288,8 @@ async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: st
   if (op === 'get') {
     const path = strField(body.path)
     try {
-      const res = (await artifactData(id, 'get', { path })) as { id: string } & Record<
-        string,
-        unknown
-      >
-      const data: Record<string, unknown> = { ...(res as Record<string, unknown>) }
-      delete data.id
-      const m = docMeta[path]
-      out = { doc: { id: res.id, path, data, version: m?.version ?? 1, updated: m?.updated ?? 0 } }
+      const res = (await artifactData(id, 'get', { path })) as Record<string, unknown>
+      out = { doc: runtimeDoc(res, path, docMeta[path]) }
     } catch (e) {
       if (e instanceof ArtifactError && e.code === 'not_found') out = { doc: null }
       else throw e
@@ -206,19 +309,9 @@ async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: st
       limit,
     })) as Array<{ id: string } & Record<string, unknown>>
     out = {
-      docs: rows.map((row) => {
-        const data: Record<string, unknown> = { ...(row as Record<string, unknown>) }
-        delete data.id
-        const path = `${collection}/${row.id}`
-        const m = docMeta[path]
-        return {
-          id: row.id,
-          path,
-          data,
-          version: m?.version ?? 1,
-          updated: m?.updated ?? 0,
-        }
-      }),
+      docs: rows.map((row) =>
+        runtimeDoc(row, `${collection}/${row.id}`, docMeta[`${collection}/${row.id}`]),
+      ),
     }
   } else if (op === 'acquire') {
     out = await artifactData(id, 'acquire', {
@@ -431,6 +524,112 @@ async function handleAssets(request: FastifyRequest, reply: FastifyReply, refSeg
     .send(JSON.stringify(out))
 }
 
+export async function serveArtifactReadsEvents(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    const params = request.params as { ref?: string }
+    const query = request.query as { t?: string; alias?: string }
+    const open = await openRuntime(request, params.ref ?? '', strField(query.t), ['reads'])
+    const alias = strField(query.alias)
+    const targetId = await resolveReadsTarget(open, alias)
+
+    reply.hijack()
+    const raw = reply.raw
+    raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'X-Content-Type-Options': 'nosniff',
+      'Access-Control-Allow-Origin': '*',
+    })
+    raw.write('retry: 2000\n: reads\n\n')
+
+    let closed = false
+    let unsubscribe = () => {}
+    let poll: ReturnType<typeof setInterval> | undefined
+    let beat: ReturnType<typeof setInterval> | undefined
+    const stop = () => {
+      if (poll) clearInterval(poll)
+      if (beat) clearInterval(beat)
+      unsubscribe()
+      poll = undefined
+      beat = undefined
+    }
+    const end = () => {
+      if (closed) return
+      closed = true
+      stop()
+      try {
+        raw.end()
+      } catch {
+        // 连接已断开
+      }
+    }
+    const send = (event: unknown) => {
+      if (closed) return
+      try {
+        raw.write(`data: ${JSON.stringify(event)}\n\n`)
+      } catch {
+        closed = true
+        stop()
+      }
+    }
+    unsubscribe = subscribeArtifactEvents(targetId, (event) => {
+      if (event.comments || event.version !== undefined) return
+      if (event.deleted) {
+        send({
+          alias,
+          error: { code: 'unavailable', message: 'the target artifact was deleted' },
+        })
+        end()
+        return
+      }
+      const payload: Record<string, unknown> = { alias }
+      if (event.paths) payload.paths = event.paths
+      send(payload)
+    })
+
+    let rev = await readArtifactDataRev(targetId)
+    poll = setInterval(() => {
+      if (closed) return
+      void readArtifactMeta(targetId)
+        .then(async () => {
+          if (closed) return
+          const next = await readArtifactDataRev(targetId)
+          if (closed || next === rev) return
+          rev = next
+          send({ alias })
+        })
+        .catch(() => {
+          send({
+            alias,
+            error: { code: 'unavailable', message: 'the target artifact was deleted' },
+          })
+          end()
+        })
+    }, 2000)
+    beat = setInterval(() => {
+      if (closed) return
+      try {
+        raw.write(': beat\n\n')
+      } catch {
+        closed = true
+        stop()
+      }
+    }, 15000)
+    const cleanup = () => {
+      if (closed) return
+      closed = true
+      stop()
+    }
+    request.raw.on('close', cleanup)
+    reply.raw.on('close', cleanup)
+    raw.on('error', cleanup)
+  } catch (e) {
+    return apiError(reply, e)
+  }
+}
+
 export async function serveArtifactEvents(request: FastifyRequest, reply: FastifyReply) {
   try {
     const params = request.params as { ref?: string }
@@ -546,6 +745,7 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
     if (call === 'dictation') return await handleArtifactDictation(request, reply, refSeg)
     if (call === 'tts') return await handleArtifactTts(request, reply, refSeg)
     if (call === 'sample') return await handleArtifactSample(request, reply, refSeg)
+    if (call === 'reads') return await handleReads(request, reply, refSeg)
     return apiError(reply, new ArtifactRuntimeError('not_found', 'no such runtime call', 404))
   } catch (e) {
     return apiError(reply, e)
