@@ -272,6 +272,43 @@ def test_wechat_capable_platforms_prefer_wechat():
         )
 
 
+def test_wechat_platforms_capture_popup_wechat_qr_not_default_app_qr():
+    """2026-12-23 实测:知乎/掘金点微信后新开 open.weixin.qq.com 弹窗页,
+    原主页面仍留着平台 App 默认码;必须抓弹窗页 img.js_qrcode_img 微信码,
+    不能再用主页面旧码接口/旧码图;B站微信入口已换成 .sns__item。"""
+    for pid in ("zhihu", "zhihu_daily", "juejin", "bilibili"):
+        cfg = PLATFORM_SCAN_CONFIG[pid]
+        assert not cfg.get("qr_capture"), f"{pid} 不得再抓主页面默认 App 码接口"
+        assert "img.js_qrcode_img" in tuple(cfg.get("qr_image_selectors") or ()), (
+            f"{pid} 必须点名微信弹窗页二维码 img.js_qrcode_img"
+        )
+    assert ".sns__icon--wechat" in " ".join(PLATFORM_SCAN_CONFIG["bilibili"]["scan_tab_selectors"])
+
+
+def test_capture_candidate_pages_prefers_wechat_popup():
+    """微信优先平台存在微信授权弹窗页时,弹窗页必须排在主页面之前。"""
+
+    class _P:
+        def __init__(self, url: str, closed: bool = False) -> None:
+            self.url = url
+            self._closed = closed
+
+        def is_closed(self) -> bool:
+            return self._closed
+
+    class _Ctx:
+        def __init__(self, pages: list[_P]) -> None:
+            self.pages = pages
+
+    main = _P("https://www.zhihu.com/signin")
+    main.context = _Ctx([main])
+    popup = _P("https://open.weixin.qq.com/connect/qrconnect?appid=x")
+    main.context.pages.append(popup)
+    task = ScanTask(task_id="t-pop", user_id="u", platform="zhihu")
+    ranked = scan_login_mod._capture_candidate_pages(task, main)
+    assert ranked[0] is popup and ranked[-1] is main
+
+
 def test_qr_element_selectors_cover_wechat_qrconnect_iframe():
     """二维码候选必须含微信 qrconnect 内嵌 iframe(思否实测:主页面 img/canvas 全落空,
     码在 open.weixin.qq.com/connect/qrconnect 的 iframe 里 —— 截图合成像素,clip 外框即可)。"""

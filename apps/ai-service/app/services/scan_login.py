@@ -62,11 +62,9 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         # 用户要求能微信登录的一律微信登录,默认码还在也必须先切微信。
         "prefer_wechat": True,
         "scan_tab_selectors": ('button.Login-socialButton:has(svg.ZDI--Wechat24)',),
-        "qr_capture": {
-            "url_substring": "api/v3/account/api/login/qrcode",
-            "store_key": "zhihu_link",
-            "field_paths": ("link", "data.link"),
-        },
+        # 2026-12-23 实测:点微信后新开 open.weixin.qq.com 弹窗页(img.js_qrcode_img),
+        # 主页面仍留着知乎 App 默认码;必须取微信弹窗页的码图,不能再抓主页面默认码接口。
+        "qr_image_selectors": ("img.js_qrcode_img",),
     },
     "bilibili": {
         "name": "B站",
@@ -75,7 +73,10 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_url_pattern": r"^https?://(www\.)?bilibili\.com/?($|#|\?)|bilibili\.com/index",
         # 2026-09-30 探针实测:登录页有 span.btn.wechat「微信登录」按钮(此前判断有误)
         "prefer_wechat": True,
-        "scan_tab_selectors": ('span.btn.wechat',),
+        "scan_tab_selectors": ('.sns__item:has(.sns__icon--wechat)',),
+        # 2026-12-23 实测:旧 span.btn.wechat 已失效,真实微信入口是 div.sns__item;
+        # 点击后出 open.weixin.qq.com 微信登录码。
+        "qr_image_selectors": ("img.js_qrcode_img",),
     },
     "xiaohongshu": {
         "name": "小红书",
@@ -138,7 +139,9 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         # 点开微信 OAuth 弹窗;上下文其它页截图/共享 cookie 检测已覆盖弹窗形态。
         "prefer_wechat": True,
         "scan_tab_selectors": ('img.oauth-btn[alt="微信"]',),
-        "qr_image_selectors": ('img.qrcode-img',),
+        # 2026-12-23 实测:点微信后新开 open.weixin.qq.com 弹窗页(img.js_qrcode_img),
+        # 主页面 img.qrcode-img 仍是掘金 App 默认码,不可再取主页面旧码。
+        "qr_image_selectors": ("img.js_qrcode_img",),
     },
     "shipinhao": {
         "name": "视频号",
@@ -368,11 +371,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         # 2026-12-23:复用知乎登录页,同步沿用知乎的微信优先入口与码链接捕获。
         "prefer_wechat": True,
         "scan_tab_selectors": ("button.Login-socialButton:has(svg.ZDI--Wechat24)",),
-        "qr_capture": {
-            "url_substring": "api/v3/account/api/login/qrcode",
-            "store_key": "zhihu_link",
-            "field_paths": ("link", "data.link"),
-        },
+        "qr_image_selectors": ("img.js_qrcode_img",),
     },
     "people": {
         "name": "人民网",
@@ -3036,6 +3035,46 @@ def _render_qr_png(content: str) -> str | None:
         return None
 
 
+def _capture_candidate_pages(task: ScanTask, page: Any) -> list[Any]:
+    """返回出码截图/提图时的页面优先顺序。
+
+    微信优先平台点击微信入口后通常新开 open.weixin.qq.com 弹窗页,原主页面仍留着
+    平台 App 默认二维码。若仍先读主页面,就会把旧 App 码当成微信码展示给用户。
+    因此存在弹窗页时:微信授权页优先,其次是其它子页,主页面最后兜底。
+    """
+    cfg = PLATFORM_SCAN_CONFIG.get(task.platform, {})
+    pages = [page]
+    try:
+        others = [p for p in page.context.pages if p is not page]
+    except Exception:  # noqa: BLE001 — 上下文不可用时只取主页面
+        return pages
+    if not others:
+        return pages
+    if not cfg.get("prefer_wechat"):
+        return pages + others
+
+    def _is_open(p: Any) -> bool:
+        try:
+            if hasattr(p, "is_closed") and p.is_closed():
+                return False
+            return bool(getattr(p, "url", "") and p.url != "about:blank")
+        except Exception:  # noqa: BLE001 — 页面可能已关闭
+            return False
+
+    live = [p for p in others if _is_open(p)]
+    if not live:
+        return pages
+    wx_pages: list[Any] = []
+    other_pages: list[Any] = []
+    for p in live:
+        try:
+            is_wx = "open.weixin.qq.com" in (p.url or "")
+        except Exception:  # noqa: BLE001
+            is_wx = False
+        (wx_pages if is_wx else other_pages).append(p)
+    return [*wx_pages, *other_pages, page]
+
+
 def _update_qr_screenshot(task: ScanTask, page: Any) -> None:
     """更新任务的二维码图(base64 PNG)。
 
@@ -3043,12 +3082,17 @@ def _update_qr_screenshot(task: ScanTask, page: Any) -> None:
     提取官方码原图(与头条纯 HTTP 通道同一用户体验),失败回退原有截图路径。
     优先只截二维码那一块(见 `_find_qr_clip`);量不到合格盒子时退回整屏 ——
     退回不是失败:整屏至少还能看到页面,比什么都不返回好。
-    2026-09-29:主页面全落空时,再试上下文其它页(sohu 登录层开新窗形态)。
+    2026-09-23:主页面全落空时,再试上下文其它页(sohu/微信 OAuth 弹窗形态)。
+    2026-12-23:微信优先平台有 open.weixin.qq.com 弹窗页时,弹窗页排在主页面之前;
+    网络捕获/旧 DOM 提取也不再拿主页面默认 App 码顶替微信码。
     """
-    # 2026-09-30 优先级 1「网络捕获重绘」:qr_capture 平台(知乎)从页面自己的码接口
-    # 响应拿 link/token,segno 重绘干净码 —— 扫码内容与官方 canvas 码一致
+    pages = _capture_candidate_pages(task, page)
+    popup_first = bool(pages and pages[0] is not page)
+    # 2026-09-30 优先级 1「网络捕获重绘」:qr_capture 平台从页面自己的码接口
+    # 响应拿 link/token,segno 重绘干净码。微信优先平台一旦出现授权弹窗页,
+    # 主页面接口捕获到的是默认 App 码,必须跳过,改从弹窗页取微信码。
     capture_cfg = PLATFORM_SCAN_CONFIG.get(task.platform, {}).get("qr_capture")
-    if capture_cfg:
+    if capture_cfg and not popup_first:
         with task._lock:
             captured = task._net_captured.get(capture_cfg["store_key"])
         if captured:
@@ -3060,23 +3104,24 @@ def _update_qr_screenshot(task: ScanTask, page: Any) -> None:
                 _persist_task(task)
                 return
         logger.debug(f"[scan_login] {task.platform} 码数据未捕获/重绘失败,降级 DOM 提取或截图")
-    # 2026-09-30 优先级 2「DOM 码图直接提取」:平台配置了 qr_image_selectors 就先提取原图
+    # 2026-09-30 优先级 2「DOM 码图直接提取」:按候选页顺序提取官方码原图
     extract_selectors = PLATFORM_SCAN_CONFIG.get(task.platform, {}).get("qr_image_selectors")
     if extract_selectors:
-        extracted = _extract_qr_image(page, extract_selectors)
-        if extracted:
-            with task._lock:
-                task.qr_image_b64 = extracted
-                task.qr_image_updated_at = time.time()
-            _persist_task(task)
-            return
+        for p2 in pages:
+            extracted = _extract_qr_image(p2, extract_selectors)
+            if extracted:
+                with task._lock:
+                    task.qr_image_b64 = extracted
+                    task.qr_image_updated_at = time.time()
+                _persist_task(task)
+                return
         logger.debug(f"[scan_login] {task.platform} 码图提取落空,回退截图兜底")
     # 2026-09-30 优先级 3「码容器元素截图」:码是动画合成渲染(如抖音
     # #animate_qrcode_container,无独立 img/canvas/bg 载体)的平台,对码容器本身
     # 截图 —— 只有码区没有页面杂物,远优于整页/散点定位截图
     element_shot_sel = PLATFORM_SCAN_CONFIG.get(task.platform, {}).get("qr_element_screenshot")
     if element_shot_sel:
-        for p2 in (page, *[q for q in page.context.pages if q is not page]):
+        for p2 in pages:
             try:
                 el = p2.locator(element_shot_sel).first
                 # bounding box 判定而非 is_visible:fixed 定位元素 offsetParent=null,
@@ -3093,30 +3138,22 @@ def _update_qr_screenshot(task: ScanTask, page: Any) -> None:
                 continue
         logger.debug(f"[scan_login] {task.platform} 码容器未定位到,回退截图兜底")
     clip: dict[str, float] | None = None
-    target = page
-    try:
-        vp = page.viewport_size or {}
-        vp_w = int(vp.get("width") or 0)
-        vp_h = int(vp.get("height") or 0)
-        if vp_w and vp_h:
-            clip = _find_qr_clip(page, vp_w, vp_h)
-            if clip is None:
-                for other in [p for p in page.context.pages if p is not page]:
-                    try:
-                        ov = other.viewport_size or {}
-                        ow = int(ov.get("width") or 0)
-                        oh = int(ov.get("height") or 0)
-                    except Exception:  # noqa: BLE001 — 页面可能已关
-                        continue
-                    if not (ow and oh):
-                        continue
-                    clip = _find_qr_clip(other, ow, oh)
-                    if clip is not None:
-                        target = other
-                        break
-    except Exception as e:  # noqa: BLE001 — 定位失败一律退回整屏截图
-        logger.debug(f"[scan_login] 二维码元素定位失败(退回整屏):{e}")
-        clip = None
+    target = pages[0]
+    for p2 in pages:
+        try:
+            vp = p2.viewport_size or {}
+            vp_w = int(vp.get("width") or 0)
+            vp_h = int(vp.get("height") or 0)
+            if not (vp_w and vp_h):
+                continue
+            found = _find_qr_clip(p2, vp_w, vp_h)
+            if found is not None:
+                clip = found
+                target = p2
+                break
+        except Exception as e:  # noqa: BLE001 — 定位失败换下一页
+            logger.debug(f"[scan_login] 二维码元素定位失败(换页):{e}")
+            continue
     try:
         png_bytes = target.screenshot(type="png", clip=clip) if clip else target.screenshot(
             type="png", full_page=False
