@@ -522,8 +522,85 @@ function wireStart(){if(dead)return;if(typeof WebSocket!=="function"){dead={code
 var firstRoom=null;
 function scheduleRetry(){if(dead||retry)return;retry=setTimeout(function(){retry=null;wireStart()},backoff);backoff=Math.min(30000,backoff*2)}
 var room=freeze({emit:function(topic,data){return ensureLobby().emit(topic,data)},on:function(topic,fn){return ensureLobby().on(topic,fn)},presence:function(patch){return ensureLobby().presence(patch)},peers:function(){return ensureLobby().list()},onPeers:function(fn){return ensureLobby().onPeers(fn)},connected:function(){return wireUp()},onConnection:function(fn){return ensureLobby().onConnection(fn)},join:joinRoom,sendToClaudeSession:function(){return Promise.reject(roomErr("claude_unavailable","nothing beside this page takes it: use comments' sendToClaude"))},canSendToClaudeSession:function(){return Promise.resolve("unsupported")}});
-var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),room:!!(C.caps&&C.caps.room)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room};
+function commentErr(code,msg){var e=new Error(msg||code);e.name="CommentError";e.code=code;return e}
+function commentFetch(op,payload){
+  var body={t:C.token,op:op};if(payload)for(var k in payload)if(Object.prototype.hasOwnProperty.call(payload,k))body[k]=payload[k];
+  return fetch(C.api+"/_api/comments",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body),cache:"no-store"}).then(function(r){return r.json().catch(function(){return {error:{code:"unavailable",message:"magpie answered "+r.status}}})},function(e){throw commentErr("unavailable","magpie can't be reached: "+e.message)}).then(function(j){if(j&&j.error)throw commentErr(j.error.code||"unavailable",j.error.message);return j});
+}
+function cssPathOf(el){
+  if(!el||el.nodeType!==1)return "";
+  function uniqueId(node){if(!node.id)return null;try{return document.querySelectorAll("#"+CSS.escape(node.id)).length===1?"#"+CSS.escape(node.id):null}catch(e){return null}}
+  var own=uniqueId(el);if(own)return own;
+  var segs=[];
+  while(el&&el.nodeType===1&&el!==document.documentElement){
+    var own2=uniqueId(el);if(own2){segs.unshift(own2);break}
+    var tag=el.tagName.toLowerCase(),p=el.parentElement;if(!p){segs.unshift(tag);break}
+    var same=[];for(var i=0;i<p.children.length;i++)if(p.children[i].tagName===el.tagName)same.push(p.children[i]);
+    segs.unshift(tag+(same.length>1?":nth-of-type("+(same.indexOf(el)+1)+")":""));
+    el=p;
+  }
+  return segs.join(" > ");
+}
+function clamp01(v){return Math.min(1,Math.max(0,v))}
+function anchorFor(el,x,y){
+  if(!el||el.nodeType!==1)throw new TypeError("anchorFor takes an element");
+  var a={path:cssPathOf(el),x:0.5,y:0.5};
+  if(typeof x==="number"&&typeof y==="number"){
+    var r=el.getBoundingClientRect();
+    if(x>=0&&x<=1&&y>=0&&y<=1){a.x=clamp01(x);a.y=clamp01(y)}
+    else if(r.width>0&&r.height>0){a.x=clamp01((x-r.left)/r.width);a.y=clamp01((y-r.top)/r.height)}
+  }
+  return freeze(a);
+}
+var commentSeq=0,pendingComments=new Map(),commentMode=false;
+function shellRequest(op,payload){
+  var parent=window.parent&&window.parent!==window?window.parent:null;
+  if(!parent)return Promise.reject(commentErr("consent_required","this page isn't in the viewer shell; comments need the shell to write"));
+  var id="c"+(++commentSeq);
+  return new Promise(function(yes,no){
+    var timer=setTimeout(function(){pendingComments.delete(id);no(commentErr("unavailable","the shell didn't answer the comment request"))},15000);
+    pendingComments.set(id,{yes:yes,no:no,timer:timer});
+    try{parent.postMessage({source:"magpie-page",t:"comments-request",id:id,op:op,payload:payload||{}},"*")}catch(e){clearTimeout(timer);pendingComments.delete(id);no(commentErr("unavailable","can't reach the viewer shell"))}
+  });
+}
+function onWindowMessage(e){
+  if(!window.parent||e.source!==window.parent)return;
+  var d=e.data;if(!d||typeof d!=="object"||d.magpie!=="artifact-shell")return;
+  if(d.t==="comments-response"){
+    var w=pendingComments.get(d.id);if(!w)return;pendingComments.delete(d.id);clearTimeout(w.timer);
+    if(d.ok)w.yes(freeze(d.result||{}));else{w.no(commentErr((d.error&&d.error.code)||"unavailable",(d.error&&d.error.message)||"the shell refused"))}
+    return;
+  }
+  if(d.t==="comment-mode"){commentMode=!!d.on;return}
+}
+if(typeof window.addEventListener==="function")window.addEventListener("message",onWindowMessage);
+function onPickClick(e){
+  if(!commentMode)return;
+  var target=e.target;
+  if(!target||target.nodeType!==1)return;
+  if(target.closest&&target.closest("[data-uncommentable]"))return;
+  var t=(target.closest&&target.closest("[data-comment-target]"))||target;
+  e.preventDefault();e.stopPropagation();
+  var label="";try{label=String(t.getAttribute("aria-label")||t.getAttribute("title")||t.textContent||"").replace(/\s+/g," ").trim().slice(0,80)}catch(_){}
+  var quote="";try{quote=String(window.getSelection?window.getSelection():"").trim().slice(0,512)}catch(_){}
+  var anchor=anchorFor(t,e.clientX,e.clientY);
+  commentMode=false;
+  if(window.parent&&window.parent!==window){try{window.parent.postMessage({source:"magpie-page",t:"pick",anchor:anchor,label:label,quote:quote},"*")}catch(_){}}
+}
+if(typeof document!=="undefined"&&document&&typeof document.addEventListener==="function")document.addEventListener("click",onPickClick,true);
+var comments=freeze({
+  can:function(){return commentFetch("can",null).then(function(j){return freeze({can:!!j.can,role:j.role||"page"})})},
+  create:function(input){return shellRequest("create",input||{})},
+  reply:function(tid,text){return shellRequest("reply",{tid:String(tid||""),text:text})},
+  resolve:function(tid,resolved){return shellRequest("resolve",{tid:String(tid||""),resolved:resolved!==false})},
+  delete:function(tid,cid){return shellRequest("delete",{tid:String(tid||""),cid:cid===undefined?undefined:String(cid)})},
+  openComposer:function(input){return shellRequest("openComposer",input||{})},
+  anchorFor:anchorFor,
+  sendToClaude:function(){return Promise.reject(commentErr("consent_required","sending to an agent isn't wired in this build"))},
+  canSendToClaude:function(){return Promise.resolve("unsupported")}
+});
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments)};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}

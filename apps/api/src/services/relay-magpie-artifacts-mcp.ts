@@ -258,7 +258,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
-  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets and room; the agent/owner can also read and write `db` data through artifact_data.',
+  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room and comments; the agent/owner can also read and write `db` data through artifact_data.',
   '',
   '## db',
   '- Declare: {"db": {}} on publish_artifact (or keep it from the previous version).',
@@ -281,7 +281,8 @@ const ARTIFACT_GUIDE_TEXT = [
   '- assets: upload(Blob,{type}), list(), delete(idOrUrl) store files under the artifact, served publicly at /_blob/<id>; 18 media/text types, 20 MiB general / 16 MiB script+css / 2 MiB svg, 1000 assets and 1 GiB per artifact; SVG is sanitized.',
   '- permissions: built-in stub state()/request() return empty maps; there is no viewer prompt for the remaining capabilities.',
   '- room: window.claude.use("room") connects to the page room over WebSocket at /a/<id>/_api/live (loopback + page token + declared room), exposing emit/on/presence/peers/onPeers/connected/onConnection plus join(roomName) for named rooms and leave(); lobby "" is joined automatically. Room names ^[a-z0-9][a-z0-9_.-]{0,47}$, at most 16 rooms per page, 200 connections per room, data/presence 4096 bytes and 8 deep, 40 emits/s with burst 80.',
-  '- sample, comments, downloads, tts, dictation, mcp, files: declarations are recorded per version, but this deployment does not implement them; use(name) resolves null for them.',
+  '- comments: a tab opening /a/<id>/ gets the viewer shell (nonce CSP, own shell token, comments panel + version switcher + iframe page); window.claude.use("comments") exposes can(), create(), reply(tid,text), resolve(tid,resolved), delete(tid,cid), openComposer(), anchorFor(element,x,y); writing goes through postMessage to the shell and the shell asks consent once, while the page token itself can only ask can.',
+  '- sample, downloads, tts, dictation, mcp, files: declarations are recorded per version, but this deployment does not implement them; use(name) resolves null for them.',
   '',
   'Publishing supporting files: pass files as {"app.js": "path/or/{text}/{base64}", "old.png": null} to remove on update. Paths are relative, forward slashes, no .., not index.html, not _api/.',
 ].join('\n')
@@ -487,7 +488,9 @@ function runGuide(args: Record<string, unknown>) {
             )
           : n === 'room'
             ? '## room\n- Declared on publish_artifact as {"room": {}}; window.claude.use("room") joins the lobby and supports join(roomName), emit(topic, data), on(topic, handler), presence(patch), peers(), onPeers(handler) over the page-local WebSocket room.'
-            : `## ${n}\n- Declared on publish_artifact as {"${n}": {}}; this deployment records the declaration, but window.claude.use(${JSON.stringify(n)}) resolves null because the capability is not implemented.`,
+            : n === 'comments'
+              ? '## comments\n- Declared on publish_artifact as {"comments": {}}; window.claude.use("comments") exposes can(), create(), reply(tid, text), resolve(tid, resolved), delete(tid, cid), openComposer() and anchorFor(element, x, y). Writes are relayed by postMessage to the viewer shell, which asks the viewer once and calls /a/<id>/_api/comments with its own shell token.'
+              : `## ${n}\n- Declared on publish_artifact as {"${n}": {}}; this deployment records the declaration, but window.claude.use(${JSON.stringify(n)}) resolves null because the capability is not implemented.`,
       ),
     ].join('\n')
   }

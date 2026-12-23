@@ -1603,3 +1603,16 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-comments.test.ts` 3 条：评论校验/排序/重新打开；页面与外壳令牌分权及增删改查；外壳 SSE 推送评论与版本并在删除制品时结束。
 - **验证读数**：隔离 Vitest 共 **40/40 通过**（8 个测试文件，新增 3 条；首次运行一条既有租约计时断言因负载抖动报 750ms 未达 800ms，复跑通过）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 22 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：纯后端存储/API/事件流，无 Web/RN 管理页改动、无页面截图；外壳 HTML/JS、页面运行时 `comments` 的 postMessage 桥与把评论发给代理修改页面尚未接线；sample/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。
+
+### 第 311 批（2026-12-23）：Artifacts 查看器外壳、版本切换与页面运行时 comments 能力
+
+- **缺口与目标**：第 310 批完成评论后端，但浏览器标签直接打开页面仍直接返回沙箱页面，没有外壳评论面板；`window.claude.use("comments")` 仍返回 null。本批补齐查看器外壳页面、版本切换、评论面板与页面运行时 postMessage 桥。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：`artifactShellHtml` 生成独立 nonce CSP 外壳（`default-src 'none'`、`frame-ancestors 'none'`、无 ACAO、no-store），顶栏含 Add comments、Comments 面板开关与 vN 版本菜单（Latest 标记、label、agent 名、相对时间，切换走 `<base><id>@<n>/` 或最新 `<base><id>/`）；左侧 iframe 以同地址加 `#magpie-page` 加载沙箱页面；右侧评论面板支持 Open/Resolved/All 过滤、线程卡片、回复、Resolve/Reopen、Delete（确认一次）、整页评论输入框；外壳通过 `/_api/shell` SSE 监听评论与版本变化；通过 `postMessage` 接收页面请求，只认 `e.source === iframe.contentWindow`。
+  - 修改 `apps/api/src/routes/magpie-artifacts-page.ts`：`Sec-Fetch-Dest: document` 且请求页面本身（非辅助 HTML 文件）时返回外壳；iframe 请求返回原沙箱页面与注入运行时；外壳响应覆盖为外壳 CSP、隐藏/不设 ACAO、no-store。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：`window.claude.use("comments")` 在版本声明 `comments` 时可用，提供 `can()`（页面令牌直连，只能查询）、`create/reply/resolve/delete/openComposer`（postMessage 交给外壳代写并等待回复，15 秒超时）、`anchorFor(element, x, y)`（唯一 id 用 `#id`，否则 nth-of-type 路径，坐标截到 0..1）、`sendToClaude` 如实拒绝 `consent_required`、`canSendToClaude` 返回 `unsupported`；增加评论模式点击捕获：忽略 `[data-uncommentable]`，优先 `[data-comment-target]`，把锚点/标签/引用发给外壳打开输入框；对外壳消息做来源校验。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`artifact_guide` 如实说明 `comments` 已实现及用法，剩余 sample/downloads/tts/dictation/mcp/files 仍返回 null。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：新增 3 条，验证 document 导航得到外壳（nonce CSP、无 ACAO、no-store、外壳令牌与页面令牌不同）、iframe 得到带运行时的沙箱页面；VM 验证 `use("comments")`、`can()`、`anchorFor`、`create()` 经 postMessage 往返、`sendToClaude` 拒绝；验证外壳 HTML 标题转义与 nonce 脚本。
+  - 合入并行提交 `dc029bfb16` 对三个共享文件的“去未使用导出”清理，避免整文件覆盖回退。
+- **验证读数**：隔离 Vitest 共 **43/43 通过**（8 个测试文件，新增 3 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 22 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过。
+- **边界说明**：无 Web/RN 管理页改动、无截图；外壳为独立服务端 HTML/JS，不是桌面/RN 界面；评论发给代理修改页面（send/stop 运行代理队列）、评论图片、33ms 等与上游完全一致的细节尚未实现，`send` 返回 503 `claude_unavailable`；sample/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。

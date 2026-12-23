@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import Fastify from 'fastify'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import { deleteArtifact, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
@@ -13,9 +14,14 @@ import {
   startCommentThread,
 } from '../src/services/relay-magpie-artifacts-comments.js'
 import {
+  ARTIFACT_RUNTIME_JS,
   artifactPageToken,
   artifactShellToken,
 } from '../src/services/relay-magpie-artifacts-runtime.js'
+import {
+  ARTIFACT_SHELL_JS,
+  artifactShellHtml,
+} from '../src/services/relay-magpie-artifacts-shell.js'
 
 let root = ''
 let prevDir: string | undefined
@@ -214,5 +220,185 @@ describe('Magpie Artifacts comments API and shell stream', () => {
     } finally {
       await app.close()
     }
+  })
+})
+
+describe('Magpie Artifacts viewer shell and runtime comments', () => {
+  it('serves the shell for document navigations and the sandboxed page for iframes', async () => {
+    const pub = await publishArtifact({
+      html: '<!doctype html><html><body><h1 id="hero">Shell test</h1></body></html>',
+      capabilities: { comments: {} },
+      title: 'Shell Test',
+    })
+    const id = pub.meta.id
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes)
+    await app.ready()
+    const addr = await app.listen({ port: 0, host: '127.0.0.1' })
+    try {
+      const shellRes = await fetch(`${addr}/a/${id}/`, {
+        headers: { 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate' },
+      })
+      expect(shellRes.status).toBe(200)
+      const csp = shellRes.headers.get('content-security-policy') ?? ''
+      expect(csp).toContain("frame-ancestors 'none'")
+      expect(csp).toContain("default-src 'none'")
+      expect(shellRes.headers.get('access-control-allow-origin')).toBeNull()
+      expect(shellRes.headers.get('cache-control')).toBe('no-store')
+      const shellHtml = await shellRes.text()
+      expect(shellHtml).toContain('__MAGPIE_SHELL__')
+      expect(shellHtml).toContain('"comments":true')
+      expect(shellHtml).toContain('id="frame"')
+      const nonce = /nonce="([^"]+)"/.exec(shellHtml)?.[1] ?? ''
+      expect(nonce).not.toBe('')
+      expect(csp).toContain(`'nonce-${nonce}'`)
+      const shellCfg = /__MAGPIE_SHELL__=(\{.*?\});<\/script>/s.exec(shellHtml)?.[1]
+      expect(shellCfg).toBeTruthy()
+      const cfg = JSON.parse(shellCfg!) as { token: string; comments: boolean; api: string }
+      expect(cfg.comments).toBe(true)
+      expect(cfg.api).toBe(`/a/${id}`)
+      // 外壳令牌与页面令牌不同。
+      const pageToken = await artifactPageToken(id)
+      expect(cfg.token).not.toBe(pageToken)
+
+      const frameRes = await app.inject({
+        method: 'GET',
+        url: `/a/${id}/`,
+        headers: { 'sec-fetch-dest': 'iframe', 'sec-fetch-mode': 'navigate' },
+      })
+      expect(frameRes.statusCode).toBe(200)
+      expect(frameRes.headers['content-security-policy']).toContain('sandbox allow-scripts')
+      const frameHtml = frameRes.body
+      expect(frameHtml).toContain('__MAGPIE_ARTIFACT__')
+      expect(frameHtml).toContain('"comments":{}')
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('exposes window.claude.use("comments") and relays writes to the parent shell', async () => {
+    const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
+    const posted: Record<string, unknown>[] = []
+    const parent = {
+      postMessage(message: Record<string, unknown>) {
+        posted.push(message)
+        if (message.t === 'comments-request') {
+          queueMicrotask(() => {
+            listeners.message?.({
+              source: parent,
+              data: {
+                magpie: 'artifact-shell',
+                t: 'comments-response',
+                id: message.id,
+                ok: true,
+                result: { thread: { id: 't_relay', comments: [{ text: 'relayed' }] } },
+              },
+            })
+          })
+        }
+      },
+    }
+    const docListeners: Record<string, (e: Record<string, unknown>) => void> = {}
+    const hero = {
+      nodeType: 1,
+      id: 'hero',
+      tagName: 'H1',
+      getAttribute: () => 'Hero heading',
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }),
+      closest: () => null,
+      parentElement: null,
+      children: [],
+      textContent: 'Hero heading',
+    }
+    const win: Record<string, unknown> = {
+      __MAGPIE_ARTIFACT__: {
+        api: '/a/commentid',
+        token: 'page-tok',
+        caps: { comments: {} },
+        version: 1,
+        pinned: false,
+        home: '/a/commentid/',
+        viewer: { id: 'owner', name: '', owner: true, guest: false },
+      },
+      parent,
+      addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
+        listeners[type] = fn
+      },
+      getSelection: () => '',
+    }
+    const ctx = {
+      window: win,
+      document: {
+        addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
+          docListeners[type] = fn
+        },
+        documentElement: { nodeType: 1, tagName: 'HTML' },
+        querySelectorAll: () => [hero],
+      },
+      CSS: { escape: (s: string) => s },
+      fetch: async () => ({
+        status: 200,
+        json: async () => ({ can: true, role: 'page' }),
+      }),
+      location: { reload() {} },
+      setTimeout,
+      clearTimeout,
+      Promise,
+      Map,
+      Set,
+      JSON,
+      Object,
+      Error,
+      String,
+      Array,
+      Uint8Array,
+    }
+    runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+    const claude = win.claude as {
+      use: (name: string) => Promise<{
+        can: () => Promise<{ can: boolean; role: string }>
+        create: (input: Record<string, unknown>) => Promise<Record<string, unknown>>
+        anchorFor: (el: unknown, x?: number, y?: number) => Record<string, unknown>
+        sendToClaude: () => Promise<unknown>
+      }>
+    }
+    const comments = await claude.use('comments')
+    expect(comments).toBeTruthy()
+    await expect(comments.can()).resolves.toEqual({ can: true, role: 'page' })
+    expect(comments.anchorFor(hero, 0.25, 0.75)).toEqual({
+      path: '#hero',
+      x: 0.25,
+      y: 0.75,
+    })
+    const out = await comments.create({ text: 'hello shell' })
+    expect(out).toEqual({ thread: { id: 't_relay', comments: [{ text: 'relayed' }] } })
+    expect(posted[0]).toMatchObject({
+      source: 'magpie-page',
+      t: 'comments-request',
+      op: 'create',
+      payload: { text: 'hello shell' },
+    })
+    await expect(comments.sendToClaude()).rejects.toMatchObject({ code: 'consent_required' })
+    expect(ARTIFACT_SHELL_JS).toContain('__MAGPIE_SHELL__')
+  })
+
+  it('renders shell html with escaped title and nonce-protected script', () => {
+    const html = artifactShellHtml(
+      {
+        id: 'abc',
+        version: 2,
+        pinned: false,
+        api: '/a/abc',
+        base: '/a/',
+        home: '/a/abc/',
+        token: 'shell-tok',
+        title: '<Title> & "quotes"',
+        comments: true,
+      },
+      'nonce-123',
+    )
+    expect(html).toContain('&lt;Title&gt; &amp; &quot;quotes&quot;')
+    expect(html).toContain('<script nonce="nonce-123">')
+    expect(html).toContain('"comments":true')
   })
 })
