@@ -1997,6 +1997,11 @@ def _run_form_login_after_open(
         lease.close()
 
 
+def _session_reuse_enabled(task: ScanTask, config: dict[str, Any]) -> bool:
+    """表单登录平台每次都要用户提交凭据，不套用扫码平台的旧 cookie 复用短路。"""
+    return bool(task.reuse_session) and config.get("login_mode") != "form"
+
+
 def _run_scan_task(task: ScanTask) -> None:
     """在后台线程中执行扫码登录流程。"""
     config = PLATFORM_SCAN_CONFIG[task.platform]
@@ -2029,7 +2034,7 @@ def _run_scan_task(task: ScanTask) -> None:
             context = lease.context
             with contextlib.suppress(Exception):
                 context.clear_cookies()
-            if task.reuse_session:
+            if _session_reuse_enabled(task, config):
                 _restore_session_cookies(task.platform, context, task=task)
 
             # 2026-09-30 四次提速(资源减负):登录页外链的视频/音频/字体/第三方埋点
@@ -2115,7 +2120,7 @@ def _run_scan_task(task: ScanTask) -> None:
             # 未命中(首次登录/已过期/强制新扫码)连一次额外等待都没有,原 QR 流程照走。
             # require_url_match 平台(people 等用通用会话 cookie 的)沿用循环里同一条
             # 复合判据:cookie 命中还须 URL 匹配,防登录页即存在的会话 cookie 误报。
-            if task.reuse_session:
+            if _session_reuse_enabled(task, config):
                 try:
                     _reuse_cookies = context.cookies()
                     _reuse_dict = {c["name"]: c["value"] for c in _reuse_cookies if c.get("value")}
