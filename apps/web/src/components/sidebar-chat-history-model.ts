@@ -6,6 +6,7 @@ import {
   resolveConversationTimestamp,
 } from '@ihui/shared/chat/conversation-date-group'
 import { getOrgMeta, type ConversationOrgMap } from '@ihui/shared/utils/conversation-org'
+import { resolveConversationRemark } from '@ihui/shared/utils/conversation-remark'
 
 type SidebarConversationGroupKey = 'today' | 'thisWeek' | 'thisMonth' | 'earlier'
 
@@ -31,6 +32,7 @@ export function groupByDate<T extends ConversationTimeFields>(
 interface SearchableConversation {
   id: string
   title: string
+  metadata?: unknown
 }
 
 /**
@@ -47,6 +49,7 @@ export function filterConversationsByKeyword<T extends SearchableConversation>(
   if (!q) return [...items]
   return items.filter((item) => {
     if (item.title?.toLowerCase().includes(q)) return true
+    if (resolveConversationRemark(item.metadata).toLowerCase().includes(q)) return true
     const meta = orgMap ? getOrgMeta(orgMap, item.id) : undefined
     if (meta?.folder?.toLowerCase().includes(q)) return true
     if (meta?.tags?.some((tag) => tag.toLowerCase().includes(q))) return true

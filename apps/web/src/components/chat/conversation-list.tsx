@@ -32,6 +32,7 @@ import {
 import { cn } from '@/lib/utils'
 // 2026-11-23:会话标题显示兜底(历史脏数据不进侧栏,净化规则与生成侧同一份)。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
+import { resolveConversationRemark } from '@ihui/shared/utils/conversation-remark'
 import { formatMonthDayTime } from '@/lib/format'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
@@ -75,6 +76,8 @@ export interface Conversation {
   lastMessageAt: string
   messageCount: number
   favorite: boolean
+  /** 会话业务元数据（备注、原始标题、绑定事项等） */
+  metadata?: unknown
   archivedAt?: string | null
   /** 2026-08-30 立:会话置顶标记 */
   pinned?: boolean
@@ -198,6 +201,8 @@ export function ConversationList({
     setPendingRenameId,
     renameValue,
     setRenameValue,
+    remarkValue,
+    setRemarkValue,
     renamePending,
     handleRename,
     confirmRename,
@@ -442,7 +447,12 @@ export function ConversationList({
                   {plainTitleText(item.title) ?? DEFAULT_CONVERSATION_TITLE}
                 </p>
                 <p className="flex min-w-0 items-center gap-2 text-label text-muted-foreground">
-                  <span className="min-w-0 truncate">{item.model}</span>
+                  <span className="min-w-0 shrink truncate">{item.model}</span>
+                  {resolveConversationRemark(item.metadata) && (
+                    <span className="min-w-0 truncate text-muted-foreground">
+                      · {resolveConversationRemark(item.metadata)}
+                    </span>
+                  )}
                   <span className="flex shrink-0 items-center gap-0.5 whitespace-nowrap tabular-nums">
                     <Clock className="h-3 w-3" />
                     {formatMonthDayTime(item.lastMessageAt, { locale })}
@@ -633,6 +643,20 @@ export function ConversationList({
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value)}
               placeholder={tc('renameDialog.placeholder')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') confirmRename()
+              }}
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-body font-medium text-muted-foreground">
+              {tc('renameDialog.remarkLabel')}
+            </label>
+            <Input
+              value={remarkValue}
+              maxLength={200}
+              onChange={(e) => setRemarkValue(e.target.value)}
+              placeholder={tc('renameDialog.remarkPlaceholder')}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') confirmRename()
               }}

@@ -31,6 +31,7 @@
  */
 import type { ConversationDetail } from '@ihui/api-client'
 import { plainTitleText } from '@ihui/shared/utils/conversation-title-text'
+import { resolveConversationRemark } from '@ihui/shared/utils/conversation-remark'
 import type { DrawerConversationItem } from '../components/Drawer'
 
 interface DrawerConversationItemOptions {
@@ -62,13 +63,7 @@ export function toDrawerConversationItem(
   const title = maxChars > 0 ? plainTitleText(c.title ?? '', maxChars) : c.title?.trim() || null
 
   const model = c.model ?? ''
-  const meta =
-    c.metadata && typeof c.metadata === 'object'
-      ? (c.metadata as Record<string, unknown>)
-      : null
-  const rawRemark = meta?.remark
-  const remark =
-    typeof rawRemark === 'string' && rawRemark.trim().length > 0 ? rawRemark.trim() : undefined
+  const remark = resolveConversationRemark(c.metadata) || undefined
   return {
     id: c.id,
     title: title || untitled,

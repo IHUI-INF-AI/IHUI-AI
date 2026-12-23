@@ -10432,7 +10432,9 @@
       "label": "Conversation title",
       "placeholder": "Enter a new conversation title",
       "save": "Save",
-      "title": "Rename conversation"
+      "title": "Rename conversation",
+      "remarkLabel": "Note",
+      "remarkPlaceholder": "Add a note to find this conversation later (only visible to you)"
     },
     "resizeHandleHint": "Drag to resize width",
     "settings": "Settings",

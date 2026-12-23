@@ -13,12 +13,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { compressConversation, exportConversation, updateConversation } from '@ihui/api-client'
 import { unwrapApiResult } from '@/lib/api-result'
+import { resolveConversationRemark } from '@ihui/shared/utils/conversation-remark'
 import { downloadText, slugifyForFilename, buildTimestamp } from '@/lib/download'
 import { useToast } from '@/hooks/use-toast'
 
 interface ConversationListActionItem {
   id: string
   title: string
+  metadata?: unknown
 }
 
 export function useConversationListActions(setBusyId: (id: string | null) => void) {
@@ -27,10 +29,19 @@ export function useConversationListActions(setBusyId: (id: string | null) => voi
   const { success, error } = useToast()
   const [pendingRenameId, setPendingRenameId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
+  const [remarkValue, setRemarkValue] = useState('')
 
   const renameMutation = useMutation({
-    mutationFn: async ({ id, title }: { id: string; title: string }) => {
-      const res = await updateConversation(id, { title })
+    mutationFn: async ({
+      id,
+      title,
+      remark,
+    }: {
+      id: string
+      title: string
+      remark: string | null
+    }) => {
+      const res = await updateConversation(id, { title, remark })
       return unwrapApiResult(res)
     },
     onSuccess: () => {
@@ -54,6 +65,7 @@ export function useConversationListActions(setBusyId: (id: string | null) => voi
   const handleRename = (item: ConversationListActionItem) => {
     setPendingRenameId(item.id)
     setRenameValue(item.title)
+    setRemarkValue(resolveConversationRemark(item.metadata))
   }
 
   const confirmRename = () => {
@@ -64,8 +76,9 @@ export function useConversationListActions(setBusyId: (id: string | null) => voi
       return
     }
     setBusyId(pendingRenameId)
+    const remark = remarkValue.trim()
     renameMutation.mutate(
-      { id: pendingRenameId, title },
+      { id: pendingRenameId, title, remark: remark || null },
       {
         onSettled: () => setBusyId(null),
         onSuccess: () => {
