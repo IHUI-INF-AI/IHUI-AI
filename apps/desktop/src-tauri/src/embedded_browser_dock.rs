@@ -1342,6 +1342,13 @@ const MEDIA_CODEC_SUPPORT_JS: &str = r#"const PROFILE = __PROFILE__;
       return null;
     }
     return null;
+  };
+  const supportImage = function (type) {
+    const t = norm(type);
+    if (!t) return null;
+    if (t.indexOf('image/') !== 0) return null;
+    if (/^image\/avif$|^image\/heic$|^image\/heif$|^image\/jxl$/.test(t)) return PROFILE === 'extended';
+    return true;
   };"#;
 
 const WEBGPU_PROFILE_PATCH_JS: &str = r#"(function (G, NAV, NAVPROTO, PRESET, DISABLED) {
@@ -2926,6 +2933,15 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       };
     });
   });
+  if (window.ImageDecoder && typeof ImageDecoder.isTypeSupported === 'function') {
+    wrapMethod(ImageDecoder, 'isTypeSupported', function (orig) {
+      return function (type) {
+        const s = supportImage(type);
+        if (s === null) return orig.apply(ImageDecoder, arguments);
+        return Promise.resolve(s);
+      };
+    });
+  }
 })();
 "#
             .replace("__SUPPORT__", &MEDIA_CODEC_SUPPORT_JS.replace("__PROFILE__", &media_profile_json));
@@ -4516,6 +4532,17 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
         try { Object.defineProperty(Ctor, 'isConfigSupported', { configurable: true, writable: true, value: wrapped }); } catch (e) {}
       });
+      if (self.ImageDecoder && typeof self.ImageDecoder.isTypeSupported === 'function') {
+        const Ctor = self.ImageDecoder;
+        const orig = Ctor.isTypeSupported;
+        const wrapped = function (type) {
+          const s = supportImage(type);
+          if (s === null) return orig.apply(Ctor, arguments);
+          return Promise.resolve(s);
+        };
+        try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
+        try { Object.defineProperty(Ctor, 'isTypeSupported', { configurable: true, writable: true, value: wrapped }); } catch (e) {}
+      }
     } catch (e) {}
   }
   __WWEBGPU_PATCH__
@@ -16259,6 +16286,8 @@ mod tests {
         assert!(codec_worker_js.contains("VideoEncoder"));
         assert!(codec_worker_js.contains("AudioEncoder"));
         assert!(codec_worker_js.contains("isConfigSupported"));
+        assert!(codec_worker_js.contains("ImageDecoder"));
+        assert!(codec_worker_js.contains("supportImage"));
         assert!(codec_worker_js.contains("const PROFILE = \"extended\""));
         assert!(!codec_worker_js.contains("__WMEDIA__"));
         assert!(!codec_worker_js.contains("__MEDIA_SUPPORT__"));
@@ -16280,6 +16309,9 @@ mod tests {
         assert!(codec_js.contains("AudioEncoder"));
         assert!(codec_js.contains("isConfigSupported"));
         assert!(codec_js.contains("supportRtpCodec"));
+        assert!(codec_js.contains("supportImage"));
+        assert!(codec_js.contains("ImageDecoder"));
+        assert!(codec_js.contains("image\\/avif"));
         assert!(codec_js.contains("RTCRtpSender"));
         assert!(codec_js.contains("RTCRtpReceiver"));
         assert!(codec_js.contains("getCapabilities"));

@@ -46,6 +46,7 @@ export interface ArtifactRoomConnection {
   tokens: number
   lastRefill: number
   rateTold: boolean
+  guest: boolean
   send: ArtifactRoomSender['send']
   presenceTimers: Map<string, ReturnType<typeof setTimeout>>
 }
@@ -239,6 +240,7 @@ export class ArtifactRoomHub {
     by: string | null,
     id?: string,
     artifact = '',
+    guest = false,
   ): ArtifactRoomConnection {
     const conn: ArtifactRoomConnection = {
       id: id ?? `p-${Math.random().toString(36).slice(2, 12)}`,
@@ -248,6 +250,7 @@ export class ArtifactRoomHub {
       tokens: ROOM_RATE_BURST,
       lastRefill: Date.now(),
       rateTold: false,
+      guest,
       send,
       presenceTimers: new Map(),
     }
@@ -267,7 +270,7 @@ export class ArtifactRoomHub {
       presence: presenceClone(this.presenceMap(conn).get(roomName) ?? {}),
       sameTab: conn.id === self.id,
       isMe: true,
-      guest: false,
+      guest: conn.guest,
     }
   }
 
@@ -323,7 +326,7 @@ export class ArtifactRoomHub {
         presence,
         sameTab: conn.id === self.id,
         isMe: conn.artifact === self.artifact,
-        guest: false,
+        guest: conn.guest,
       })
     }
     for (const peer of this.remoteMap(roomKeyName).values()) {
@@ -397,7 +400,7 @@ export class ArtifactRoomHub {
           presence: {},
           sameTab: false,
           isMe: true,
-          guest: false,
+          guest: conn.guest,
         }
         this.broadcast(key, { t: 'peer', room: roomName, peer: selfPeer }, conn.id)
         this.emitBus({ k: 'peer', a: conn.artifact, r: roomName, peer: selfPeer })
@@ -630,7 +633,7 @@ export class ArtifactRoomHub {
           presence: presenceClone(this.presenceMap(conn).get(key) ?? {}),
           sameTab: false,
           isMe: false,
-          guest: false,
+          guest: conn.guest,
         })
       }
     }

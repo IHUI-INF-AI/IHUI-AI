@@ -184,7 +184,7 @@ export interface ArtifactRuntimeConfig {
   version: number
   pinned: boolean
   home: string
-  viewer: { id: string; name: string; owner: boolean; guest: boolean }
+  viewer: { id: string; name: string; owner: boolean; guest: boolean; canEdit?: boolean }
   theme?: string
 }
 
@@ -605,11 +605,13 @@ function collRef(path){
 }
 var db=freeze({doc:function(p){return docRef(checkPath(p,true))},collection:function(p){return collRef(checkPath(p,false))}});
 var uid=C.viewer&&C.viewer.id?C.viewer.id:"owner";
-var me=freeze({id:uid,name:"",avatarUrl:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#5E81AC"/><circle cx="16" cy="12.5" r="5.5" fill="#fff"/><path d="M6.5 27a9.5 9.5 0 0 1 19 0" fill="#fff"/></svg>'),color:"#5E81AC",email:null,isOwner:true,canEdit:true});
+var viewerOwner=!!(C.viewer&&C.viewer.owner);
+var viewerCanEdit=!!(C.viewer&&(C.viewer.canEdit===undefined?viewerOwner:C.viewer.canEdit));
+var me=freeze({id:uid,name:(C.viewer&&C.viewer.name)||"",avatarUrl:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#5E81AC"/><circle cx="16" cy="12.5" r="5.5" fill="#fff"/><path d="M6.5 27a9.5 9.5 0 0 1 19 0" fill="#fff"/></svg>'),color:"#5E81AC",email:null,isOwner:viewerOwner,canEdit:viewerCanEdit});
 var user=freeze({
-  isOwner:function(){return Promise.resolve(true)},canEdit:function(){return Promise.resolve(true)},
-  can:function(){return Promise.resolve(true)},me:function(){return Promise.resolve(me)},id:function(){return Promise.resolve(uid)},
-  name:function(){return Promise.resolve("")},avatarUrl:function(){return Promise.resolve(me.avatarUrl)},email:function(){return Promise.resolve(null)},
+  isOwner:function(){return Promise.resolve(viewerOwner)},canEdit:function(){return Promise.resolve(viewerCanEdit)},
+  can:function(level){var l=String(level||"view");if(viewerOwner)return Promise.resolve(true);if(l==="view"||l==="comment")return Promise.resolve(true);return Promise.resolve(viewerCanEdit&&(l==="interact"||l==="edit"))},me:function(){return Promise.resolve(me)},id:function(){return Promise.resolve(uid)},
+  name:function(){return Promise.resolve(me.name)},avatarUrl:function(){return Promise.resolve(me.avatarUrl)},email:function(){return Promise.resolve(null)},
   profiles:function(ids){var out={};[].concat(ids==null?[]:ids).forEach(function(x){out[String(x)]=freeze({id:String(x),name:"",avatarUrl:"",color:"#5E81AC",email:null,isMe:String(x)===uid,guest:false,roles:null})});return Promise.resolve(freeze(out))},
   search:function(){return Promise.resolve(freeze([]))}
 });
