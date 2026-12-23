@@ -355,6 +355,8 @@ export {
   detectChatRoomMediaType,
 } from './features/chat-room/ChatRoomScreen' /** 2026-10-03 恢复:D137 判「ChatScreen 零消费方」已过时 —— apps/mobile-rn/src/screens/ChatScreen.tsx  * 是壳消费方(透传本文件 features/chat/ChatScreen 的 SharedChatScreen),导出缺席使其解析为  * error-any,连锁 TS2724 + TS7006 共 4 错(CI 实测 run 37105480849);文件本身从未删除,  * 恢复 value 导出即根治。类型契约 ChatScreen* 仍自 ./types 导出。 */
 export { ChatScreen } from './features/chat/ChatScreen'
+export { ChatFlowCanvas } from './features/chat/ChatFlowCanvas'
+export type { ChatFlowCanvasProps } from './features/chat/ChatFlowCanvas'
 export { ChatCollapsibleCard, ChatCompactionBanner } from './features/chat/ChatHeader'
 
 /** G-403/G-225(2026-10-25):上下文占用归因面板单独导出 —— RN 主聊天屏自绘导航栏并传  * `showModelBar={false}`,走不到 ChatScreen 内部那一处渲染位,缓存两维因此在 RN 无入口。  * 导出的是**同一个组件**(不是第三份实现):web 用 ring、小程序用归因条、RN 用这块面板,  * 三者共用 computeContextAttribution 与同一套三态口径(数字含 0=真回报,null=没采到)。 */

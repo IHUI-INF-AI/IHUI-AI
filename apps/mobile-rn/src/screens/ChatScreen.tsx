@@ -680,6 +680,11 @@ const toChatScreenMessage = (m: ChatMessageWithSteer): ChatScreenMessageWithReas
   steerNotices: m.steerNotices,
   // D64⑤:元素包历史回放透传(历史消息由 metadata.elementPack 归并,流式消息无)
   elementPack: m.elementPack,
+  // 流式无限画布透传:时间、思考/工具与失败标记在节点框里分别成框。
+  error: m.error,
+  errorCode: m.errorCode,
+  createdAt: m.createdAt,
+  toolCalls: m.toolCalls,
 })
 
 const toChatScreenModel = (m: LlmModel): ChatScreenModel => ({
@@ -1013,6 +1018,8 @@ export function ChatScreen() {
   const [functionPanelVisible, setFunctionPanelVisible] = useState<boolean>(false)
   // 无限画布只允许在 AI 对话屏内使用(2026-12-19):在对话屏内整屏承载画布,返回即回到对话。
   const [canvasOpen, setCanvasOpen] = useState<boolean>(Boolean(route.params?.openCanvas))
+  // AI 面板默认主体形态 = 流式无限画布(与 Web AI 面板对齐);经典消息气泡仍可一键切回。
+  const [flowCanvasMode, setFlowCanvasMode] = useState<boolean>(true)
   // 深链 ihui://chat?openModelPicker=1 直达模型选择弹窗(一次性参数,消费后清掉)
   useEffect(() => {
     if (!route.params?.openModelPicker) return
@@ -4035,6 +4042,17 @@ export function ChatScreen() {
     }
   }
 
+  const handleFlowQuote = useCallback(
+    (text: string): void => {
+      setPrompt(text)
+      showToast('success', t('chat.flowCanvas.quoted'))
+    },
+    [setPrompt, showToast, t],
+  )
+  const handleFlowCopy = useCallback((text: string): void => {
+    copyText(text)
+  }, [])
+
   // 无限画布作为 AI 对话屏内的一种主体形态(与 Web AI 面板一致),不另开独立页面/路由。
   if (canvasOpen) {
     return <AgentCanvasScreen onClose={() => setCanvasOpen(false)} />
@@ -4130,6 +4148,8 @@ export function ChatScreen() {
           style={styles.fadeWrap}
           onLayout={(e) => {
             fadeWrapHRef.current = e.nativeEvent.layout.height
+            // 画布模式没有 FlatList 视口,不让旧列表的滚动淡出遮罩叠在画布上。
+            if (flowCanvasMode) return
             // 键盘/固定 UI 出现引起的视口变化:先补读一次内部度量,再重判溢出与 inset
             const m = readFlatListScrollMetrics(listRef.current)
             if (m) handleFadeMetrics(m)
@@ -4155,6 +4175,11 @@ export function ChatScreen() {
             showHeader={false}
             showModelBar={false}
             showInput={false}
+            flowCanvas={flowCanvasMode}
+            flowConversationKey={conversationId ?? 'new'}
+            flowQuote={handleFlowQuote}
+            flowCopy={handleFlowCopy}
+            onFlowCanvasToggle={() => setFlowCanvasMode((v) => !v)}
             renderMessage={renderMessage}
             renderListHeader={
               (
@@ -4239,11 +4264,13 @@ export function ChatScreen() {
               </>
             }
           />
-          <ChatScrollFades
-            topVisible={fades.topVisible}
-            bottomVisible={fades.bottomVisible}
-            bottomInset={fadeBottomInset}
-          />
+          {flowCanvasMode ? null : (
+            <ChatScrollFades
+              topVisible={fades.topVisible}
+              bottomVisible={fades.bottomVisible}
+              bottomInset={fadeBottomInset}
+            />
+          )}
         </View>
         {/* 2026-12-14:AI 提问卡浮在输入条正上方(Web 同位置同心智);
             卡里已含推荐徽章/理由/倒计时/多题/自定义,答完提交后由结算帧清卡。 */}

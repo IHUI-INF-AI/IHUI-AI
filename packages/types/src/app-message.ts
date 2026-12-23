@@ -15,6 +15,7 @@ import type { ReactNode } from 'react'
 
 import type { TFunction } from './app-shared.js'
 import type { OnNavigate, OnToast } from './app-host-ports.js'
+import type { ToolCall } from './chat.js'
 
 /** 消息中心 Tab key(可扩展为任意 string) */
 export type MessageTab = 'system' | 'order' | 'course' | 'social' | (string & {})
@@ -245,6 +246,14 @@ export interface ChatScreenMessage {
   error?: boolean
   /** D92/D71②:后端业务错误码。错误卡目录化用:据此出目录标题 + 具体建议动作,不填即 unknown 回落态。 */
   errorCode?: string
+  /** 流式无限画布透传:思考过程原文(与气泡的 reasoning 同源) */
+  reasoning?: string
+  /** 流式无限画布透传:消息创建时间(毫秒时间戳) */
+  createdAt?: number
+  /** 流式无限画布透传:该轮是否已收到完成标记(决定最后一框是否仍显示流式态) */
+  streamCompleted?: boolean
+  /** 流式无限画布透传:工具调用列表(拆成工具节点框) */
+  toolCalls?: readonly ToolCall[]
 }
 
 /** AI 模型选项(平台无关镜像,字段对齐 @ihui/api-client LlmModel) */
@@ -414,6 +423,16 @@ export interface ChatScreenProps {
   showModelBar?: boolean
   /** 是否显示输入栏(默认 true) */
   showInput?: boolean
+  /** 消息区改用 RN 原生流式无限画布(输入栏仍由宿主或内建 MessageInput 承载) */
+  flowCanvas?: boolean
+  /** 画布会话标识:切换会话时重置视图与跟随态 */
+  flowConversationKey?: string
+  /** 画布节点「引用」回输入框(不传则隐藏引用按钮) */
+  flowQuote?: (text: string) => void
+  /** 画布节点「复制」(不传则隐藏复制按钮) */
+  flowCopy?: (text: string) => void
+  /** 画布 ↔ 经典消息列表切换;传了才显示切换入口(宿主持久化自己的偏好) */
+  onFlowCanvasToggle?: () => void
   /** 自定义消息渲染(覆盖默认气泡) */
   renderMessage?: (item: ChatScreenMessage, index: number) => React.ReactNode
   /** 消息列表头部(wrapper 用于插入 Material 卡片、图片附件等) */

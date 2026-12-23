@@ -588,6 +588,27 @@
       "pleaseLogin": "먼저 로그인해 주세요"
     },
     "chat": {
+    "flowCanvas": {
+      "emptyBadge": "입력",
+      "emptyTitle": "새 대화 시작하기",
+      "emptyHint": "아래 입력창에서 메시지를 보내면 캔버스에 답변이 위에서 아래로 흘러갑니다",
+      "directory": "노드 목록",
+      "directoryCount": "노드 {{count}}개",
+      "directoryEmpty": "아직 노드가 없습니다",
+      "fit": "전체 보기",
+      "resetZoom": "100%로 초기화",
+      "zoomPercent": "{{percent}}%",
+      "zoomIn": "확대",
+      "zoomOut": "축소",
+      "follow": "최신 출력으로",
+      "quote": "인용",
+      "quoted": "입력창에 인용했습니다",
+      "copy": "복사",
+      "copied": "복사됨",
+      "thinkingHint": "생각 중 — 다음 블록이 곧 여기에 나타납니다…",
+      "classic": "메시지",
+      "canvas": "캔버스"
+    },
       "replayFailed": "이 대화의 메시지를 불러오지 못했습니다. 다시 시도해 주세요",
       "loadEarlier": "이전 메시지 불러오기",
       "earlierLoading": "불러오는 중…",

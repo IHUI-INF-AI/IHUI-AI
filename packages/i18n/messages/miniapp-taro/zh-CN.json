@@ -585,6 +585,27 @@
       "pleaseLogin": "请先登录"
     },
     "chat": {
+    "flowCanvas": {
+      "emptyBadge": "输入",
+      "emptyTitle": "开始一段新对话",
+      "emptyHint": "在下方输入框发消息，画布会自上而下逐个框流式展开",
+      "directory": "节点目录",
+      "directoryCount": "{{count}} 个节点",
+      "directoryEmpty": "画布还没有节点",
+      "fit": "适配",
+      "resetZoom": "重置为 100%",
+      "zoomPercent": "{{percent}}%",
+      "zoomIn": "放大画布",
+      "zoomOut": "缩小画布",
+      "follow": "回到最新输出",
+      "quote": "引用",
+      "quoted": "已引用到输入框",
+      "copy": "复制",
+      "copied": "已复制",
+      "thinkingHint": "正在思考，下一秒就落成新的框…",
+      "classic": "消息",
+      "canvas": "画布"
+    },
       "replayFailed": "该会话消息加载失败,请重试",
       "loadEarlier": "加载更早消息",
       "earlierLoading": "加载中…",

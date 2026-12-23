@@ -588,6 +588,27 @@
       "pleaseLogin": "先にログインしてください"
     },
     "chat": {
+    "flowCanvas": {
+      "emptyBadge": "入力",
+      "emptyTitle": "新しい会話を始める",
+      "emptyHint": "下の入力欄から送信すると、キャンバスに回答が上から順に流れます",
+      "directory": "ノード一覧",
+      "directoryCount": "{{count}} ノード",
+      "directoryEmpty": "ノードはまだありません",
+      "fit": "全体表示",
+      "resetZoom": "100% に戻す",
+      "zoomPercent": "{{percent}}%",
+      "zoomIn": "拡大",
+      "zoomOut": "縮小",
+      "follow": "最新の出力へ",
+      "quote": "引用",
+      "quoted": "入力欄に引用しました",
+      "copy": "コピー",
+      "copied": "コピー済み",
+      "thinkingHint": "思考中 — 次のブロックがここに表示されます…",
+      "classic": "メッセージ",
+      "canvas": "キャンバス"
+    },
       "replayFailed": "この会話の読み込みに失敗しました。もう一度お試しください",
       "loadEarlier": "前のメッセージを読み込む",
       "earlierLoading": "読み込み中…",

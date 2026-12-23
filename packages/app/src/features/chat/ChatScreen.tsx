@@ -11,6 +11,7 @@ import { MessageInput } from './MessageInput'
 import { ContextUsagePanel } from './ContextUsagePanel'
 import { ChatHeader } from './ChatHeader'
 import { ChatMessageList } from './ChatMessageList'
+import { ChatFlowCanvas } from './ChatFlowCanvas'
 import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 import { ErrorToast } from '../../components/ErrorToast'
 import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
@@ -19,6 +20,7 @@ import { JUMP_FAR_THRESHOLD, type JumpVisibility, type ScrollJumpReading } from 
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
+  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -26,6 +28,7 @@ import {
 } from '@ihui/design-tokens'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
+
 
 /**
  * 浮动箭头的水平居中锚点(左 50% + 负半宽)。数字与结构唯一来自 scroll-jump-spec,
@@ -81,6 +84,11 @@ export function ChatScreen({
   showHeader = true,
   showModelBar = true,
   showInput = true,
+  flowCanvas = false,
+  flowConversationKey,
+  flowQuote,
+  flowCopy,
+  onFlowCanvasToggle,
   renderMessage,
   renderListHeader,
   renderListFooter,
@@ -211,7 +219,21 @@ export function ChatScreen({
         </Tappable>
       </AppModal>
 
-      <ChatMessageList
+      {flowCanvas ? (
+        <ChatFlowCanvas
+          t={t}
+          messages={messages}
+          isStreaming={isStreaming}
+          colorScheme={colorScheme}
+          conversationKey={flowConversationKey}
+          onQuote={flowQuote}
+          onCopy={flowCopy}
+          onShowClassic={onFlowCanvasToggle}
+          style={flatListStyle}
+        />
+      ) : (
+        <>
+          <ChatMessageList
         t={t}
         colorScheme={colorScheme}
         data={messages}
@@ -239,6 +261,21 @@ export function ChatScreen({
         itemSeparator={itemSeparatorComponent}
         style={flatListStyle}
       />
+          {onFlowCanvasToggle ? (
+            <Tappable
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.flowCanvas.canvas')}
+              testID="flow-canvas-switch"
+              onPress={onFlowCanvasToggle}
+              style={[styles.flowSwitch, { backgroundColor: tk.surface.card, borderColor: tk.line.container }]}
+            >
+              <Text style={[styles.flowSwitchText, { color: tk.text.primary }]}>
+                {t('chat.flowCanvas.canvas')}
+              </Text>
+            </Tappable>
+          ) : null}
+        </>
+      )}
 
       {/*
         跳顶 / 跳到最新浮层(2026-11-26 补齐 D3 的移动端那一格)。
@@ -254,7 +291,7 @@ export function ChatScreen({
           不再贴屏幕右缘(与 web 2026-11-15 的同一档判据同源)。它排在输入区之前渲染,
           故不会浮到输入控件之上挡住交互。
       */}
-      {jump.top ? (
+      {!flowCanvas && jump.top ? (
         <ScrollJumpButton
           direction="top"
           onPress={jumpToTop}
@@ -264,7 +301,7 @@ export function ChatScreen({
           style={{ position: 'absolute', ...JUMP_CENTER, top: scrollJumpInsetPx() }}
         />
       ) : null}
-      {jump.bottom ? (
+      {!flowCanvas && jump.bottom ? (
         <ScrollJumpButton
           direction="latest"
           onPress={jumpToLatest}
@@ -324,6 +361,21 @@ export function ChatScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    flowSwitch: {
+      position: 'absolute',
+      top: rnSpacing.sm,
+      right: rnSpacingFor.pagePadX,
+      zIndex: 4,
+      borderWidth: 1,
+      borderRadius: rnRadius['2xl'],
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+    },
+    flowSwitchText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     title: {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,

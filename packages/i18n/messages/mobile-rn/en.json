@@ -715,6 +715,27 @@
     "noResults": "No matching results"
   },
   "chat": {
+    "flowCanvas": {
+      "emptyBadge": "Input",
+      "emptyTitle": "Start a new conversation",
+      "emptyHint": "Type below and the canvas will stream the answer downward as separate blocks",
+      "directory": "Nodes",
+      "directoryCount": "{{count}} nodes",
+      "directoryEmpty": "No nodes yet",
+      "fit": "Fit",
+      "resetZoom": "Reset to 100%",
+      "zoomPercent": "{{percent}}%",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "follow": "Jump to latest",
+      "quote": "Quote",
+      "quoted": "Quoted to input",
+      "copy": "Copy",
+      "copied": "Copied",
+      "thinkingHint": "Thinking — the next block will appear here…",
+      "classic": "Messages",
+      "canvas": "Canvas"
+    },
     "modelScopeLabel": "Model source scope",
     "modelScopePersonalHint": "Uses only your model quota",
     "modelScopeOpsHint": "Uses the platform shared ops models",

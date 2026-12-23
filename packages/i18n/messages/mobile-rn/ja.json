@@ -715,6 +715,27 @@
     "noResults": "一致する結果がありません"
   },
   "chat": {
+    "flowCanvas": {
+      "emptyBadge": "入力",
+      "emptyTitle": "新しい会話を始める",
+      "emptyHint": "下の入力欄から送信すると、キャンバスに回答が上から順に流れます",
+      "directory": "ノード一覧",
+      "directoryCount": "{{count}} ノード",
+      "directoryEmpty": "ノードはまだありません",
+      "fit": "全体表示",
+      "resetZoom": "100% に戻す",
+      "zoomPercent": "{{percent}}%",
+      "zoomIn": "拡大",
+      "zoomOut": "縮小",
+      "follow": "最新の出力へ",
+      "quote": "引用",
+      "quoted": "入力欄に引用しました",
+      "copy": "コピー",
+      "copied": "コピー済み",
+      "thinkingHint": "思考中 — 次のブロックがここに表示されます…",
+      "classic": "メッセージ",
+      "canvas": "キャンバス"
+    },
     "modelScopeLabel": "モデル提供元の範囲",
     "modelScopePersonalHint": "ご自身のモデル枠のみ使用",
     "modelScopeOpsHint": "プラットフォーム共通の運用モデルを使用",

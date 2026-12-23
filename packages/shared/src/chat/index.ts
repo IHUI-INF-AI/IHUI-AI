@@ -215,6 +215,8 @@ export type {
 // 会话历史日期分桶(自然日/自然周(周一起)/自然月(1 号起)/更早 + 时间锚点回退链)的
 // 唯一实现:web 侧栏与小程序历史页共用。此前两端各写一套,web 改好后小程序仍是滚动 7 天。
 export * from './conversation-date-group'
+// 流式无限画布纯逻辑(拆框/节点构建/引用复用):Web 与 RN 共用同一份判据,端内只写渲染层
+export * from './flow-canvas-model'
 // 持久会话回放：存储投影，不重放工具。游标、插话归属、回退边界与用量帧的唯一实现。
 export * from './durable-session-replay'
 // 流式工具参数：半截 JSON 先交出已闭合字段。空增量与非对象终帧的判据只在这一处。

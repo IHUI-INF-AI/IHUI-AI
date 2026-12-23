@@ -1,0 +1,1349 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌‍‍​​‌​‌‌​‌‍​‌​​‌​‌‍‍​‌​​‌​​‌‍‍‌‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​‌​​​‌‍‍‌‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‍‌​‌​‌​‌​‍‌​‌‌​‌‌‌‍‍​‌​‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​​‌​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​​​​‌‌‍‍‌​‌‌‌​‌​‍‍​‌​‌​‌‌​‍‍​​‌​‌‌‌​‍‍​‌​​‌​‌‍‍​​‌‌​​‌​‍‍​​‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * RN 原生流式无限画布 —— 与 Web `ChatFlowCanvas` 共用 @ihui/shared/chat 的节点拆框模型。
+ *
+ * 交互:
+ * - 空白处单指拖动平移、双指捏合缩放(共享 touchMetrics / viewportForPinch),画布无边界;
+ * - 新一轮消息 / 流式增量自动跟随最新输出,用户手动拖走即暂停跟随,点「回到最新输出」恢复;
+ * - 顶部「节点目录」可一键跳到任意框并高亮,「适配」查看全图,百分比一键回到 100%;
+ * - 每个框提供「引用」把内容写回输入框、「复制」走宿主剪贴板;
+ * - 只渲染视口附近的节点,长会话不会把全部消息一次性挂到 RN 视图树。
+ */
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  Animated,
+  PanResponder,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
+import Svg, { Line } from 'react-native-svg'
+import { ArrowDown, Check, Copy, LocateFixed, Minus, Plus, X } from 'lucide-react-native'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
+import {
+  KIND_LABEL,
+  MAX_SCALE,
+  MIN_SCALE,
+  WORLD_MIN_WIDTH,
+  buildFlowNodes,
+  clamp,
+  flowNodeExcerpt,
+  toolStatusLabel,
+  type FlowBuildCache,
+  type FlowMessageLike,
+  type FlowNode,
+  type FlowNodeKind,
+  type FlowToolCallLike,
+} from '@ihui/shared/chat'
+import {
+  screenToWorld,
+  touchMetrics,
+  viewportForPinch,
+  type CanvasPoint,
+} from '@ihui/shared/canvas'
+import { stripInlineMarkdown } from '@ihui/shared/utils/strip-inline-markdown'
+import { AppModal, Button, Tappable } from '@ihui/ui-native'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import type { TFunction } from '../../types'
+
+export interface ChatFlowCanvasProps {
+  t: TFunction
+  messages: readonly FlowMessageLike[]
+  isStreaming: boolean
+  colorScheme?: 'light' | 'dark'
+  conversationKey?: string
+  /** 把节点文字写回输入框;不传则隐藏「引用」 */
+  onQuote?: (text: string) => void
+  /** 复制节点文字;不传则隐藏「复制」 */
+  onCopy?: (text: string) => void
+  /** 切换到经典消息列表(保留气泡模式全部既有功能入口) */
+  onShowClassic?: () => void
+  style?: StyleProp<ViewStyle>
+  testID?: string
+}
+
+interface Viewport {
+  x: number
+  y: number
+  zoom: number
+}
+
+interface FlowLayoutItem {
+  node: FlowNode
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+interface GestureState {
+  mode: 'pan' | 'pinch'
+  startVp: Viewport
+  startCenter: CanvasPoint
+  startDistance: number
+  lastPage: CanvasPoint
+  startPage: CanvasPoint
+  moved: boolean
+}
+
+const VIEWPORT_FALLBACK_WIDTH = 360
+const BODY_LINE_HEIGHT = rnType.body.lineHeight
+const BODY_FONT_SIZE = rnType.body.size
+const CARD_PAD = rnSpacingFor.cardPad
+const CARD_MAX_WIDTH = 560
+const CARD_MIN_WIDTH = 220
+// 顶部工具条(节点目录 / 消息 / 适配 / 100%)悬浮在画布上方:首框必须让出工具条高度,
+// 否则短对话自动贴顶时第一张输入卡会被按钮盖住。
+const FLOW_TOP_INSET = rnSpacing['6xl']
+// 底部左下角有 +/− 缩放按钮(32dp×2 + 间距 + 底边距),跟随最新输出时把最后一张框停在其上方,
+// 避免默认视图里缩放按钮压住正文。
+const FLOW_BOTTOM_INSET = rnSpacing['6xl'] + rnSpacing['5xl']
+
+function isTouchList(value: unknown): value is ReadonlyArray<{ pageX: number; pageY: number }> {
+  return Array.isArray(value)
+}
+
+function touchesOf(event: GestureResponderEvent): ReadonlyArray<{ pageX: number; pageY: number }> {
+  return isTouchList(event.nativeEvent.touches) ? event.nativeEvent.touches : []
+}
+
+function readPagePoint(touches: ReadonlyArray<{ pageX: number; pageY: number }>): CanvasPoint {
+  const first = touches[0]
+  return { x: first ? first.pageX : 0, y: first ? first.pageY : 0 }
+}
+
+function estimateNodeHeight(node: FlowNode, cardWidth: number): number {
+  const text = node.text || ''
+  const charsPerLine = Math.max(
+    10,
+    Math.floor((cardWidth - CARD_PAD * 2) / Math.max(11, BODY_FONT_SIZE)),
+  )
+  const lines = text
+    ? text
+        .split('\n')
+        .reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / charsPerLine)), 0)
+    : 0
+  const header = rnType.heading.lineHeight + rnSpacing.sm
+  const body = lines > 0 ? lines * BODY_LINE_HEIGHT + rnSpacing.sm : 0
+  const footer = node.text ? rnSpacing.xl : 0
+  return header + body + footer + CARD_PAD * 2
+}
+
+function kindTone(
+  kind: FlowNodeKind,
+  tk: AppThemeTokens,
+): { fg: string; bg: string; border: string } {
+  switch (kind) {
+    case 'user':
+      return { fg: tk.brand.ctaForeground, bg: tk.brand.cta, border: tk.brand.cta }
+    case 'error':
+      return { fg: tk.error.onBg, bg: tk.error.bg, border: tk.error.text }
+    case 'pending':
+      return { fg: tk.text.secondary, bg: tk.surface.card, border: tk.line.container }
+    case 'reasoning':
+      return { fg: tk.text.secondary, bg: tk.surface.muted, border: tk.line.divider }
+    default:
+      return { fg: tk.text.primary, bg: tk.surface.card, border: tk.line.container }
+  }
+}
+
+interface CodeSegment {
+  code: boolean
+  text: string
+}
+
+function splitCodeSegments(raw: string): CodeSegment[] {
+  const out: CodeSegment[] = []
+  let cursor = 0
+  const fence = /```[a-zA-Z0-9+-]*\n?([\s\S]*?)```/g
+  let match: RegExpExecArray | null = fence.exec(raw)
+  while (match !== null) {
+    if (match.index > cursor) out.push({ code: false, text: raw.slice(cursor, match.index) })
+    out.push({ code: true, text: match[1] ?? '' })
+    cursor = match.index + match[0].length
+    match = fence.exec(raw)
+  }
+  if (cursor < raw.length) out.push({ code: false, text: raw.slice(cursor) })
+  return out.length > 0 ? out : [{ code: false, text: raw }]
+}
+
+function StreamingDot({ color }: { color: string }) {
+  const opacity = useRef(new Animated.Value(1)).current
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.25, duration: 520, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 520, useNativeDriver: true }),
+      ]),
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [opacity])
+  return <Animated.View style={[stylesStatic.liveDot, { backgroundColor: color, opacity }]} />
+}
+
+function FlowNodeBody({
+  node,
+  tk,
+  cardStyles,
+}: {
+  node: FlowNode
+  tk: AppThemeTokens
+  cardStyles: ReturnType<typeof createCardStyles>
+}): ReactNode {
+  if (!node.text) return null
+  const isUser = node.kind === 'user'
+  const isOutput = node.kind === 'output'
+  const textStyle = [
+    cardStyles.bodyText,
+    isUser ? { color: tk.brand.ctaForeground } : null,
+    node.kind === 'reasoning' ? { color: tk.text.secondary } : null,
+    node.kind === 'error' ? { color: tk.error.onBg } : null,
+  ]
+
+  if (isOutput && node.text.includes('```')) {
+    return (
+      <View style={cardStyles.segmentWrap}>
+        {splitCodeSegments(node.text).map((segment, index) =>
+          segment.code ? (
+            <View
+              key={`code-${index}`}
+              style={[cardStyles.codeBox, { borderColor: tk.line.container }]}
+            >
+              <Text style={[cardStyles.codeText, { color: tk.text.primary }]} selectable>
+                {segment.text}
+              </Text>
+            </View>
+          ) : (
+            <Text key={`text-${index}`} style={textStyle}>
+              {stripInlineMarkdown(segment.text)}
+            </Text>
+          ),
+        )}
+      </View>
+    )
+  }
+
+  const display = isOutput ? stripInlineMarkdown(node.text) : node.text
+  return (
+    <Text style={textStyle} selectable>
+      {display}
+    </Text>
+  )
+}
+
+interface FlowNodeCardProps {
+  item: FlowLayoutItem
+  zoom: number
+  viewport: Viewport
+  t: TFunction
+  tk: AppThemeTokens
+  cardStyles: ReturnType<typeof createCardStyles>
+  highlighted: boolean
+  copied: boolean
+  canQuote: boolean
+  canCopy: boolean
+  onQuote: (text: string) => void
+  onCopy: (nodeId: string, text: string) => void
+  onHeight: (id: string, height: number) => void
+}
+
+const FlowNodeCard = memo(function FlowNodeCard({
+  item,
+  zoom,
+  viewport,
+  t,
+  tk,
+  cardStyles,
+  highlighted,
+  copied,
+  canQuote,
+  canCopy,
+  onQuote,
+  onCopy,
+  onHeight,
+}: FlowNodeCardProps) {
+  const { node } = item
+  const tone = kindTone(node.kind, tk)
+  const isUser = node.kind === 'user'
+  const screenX = viewport.x + item.x * zoom
+  const screenY = viewport.y + item.y * zoom
+  const positionerStyle: ViewStyle = {
+    position: 'absolute',
+    left: screenX,
+    top: screenY,
+    width: item.width * zoom,
+    height: item.height * zoom,
+  }
+  const scaleBoxStyle: ViewStyle = {
+    width: item.width,
+    transform: [{ scale: zoom }],
+    transformOrigin: 'left top',
+  }
+  const titleColor = isUser ? tk.brand.ctaForeground : tk.text.primary
+  const metaColor = isUser ? tk.brand.ctaForeground : tk.text.secondary
+  const badgeBg = isUser ? tk.surface.card : tk.surface.muted
+  const badgeText = isUser ? tk.text.primary : metaColor
+
+  const toolStatus = node.kind === 'tool' && node.toolCall ? toolStatusLabel(node.toolCall) : ''
+  const showStreaming = node.streaming === true && node.kind !== 'pending'
+  const showPending = node.kind === 'pending'
+
+  return (
+    <View style={positionerStyle} pointerEvents="box-none" testID={`flow-node-wrap-${node.id}`}>
+      <View
+        style={scaleBoxStyle}
+        testID={`flow-node-${node.id}`}
+        onLayout={(event: LayoutChangeEvent) => onHeight(node.id, event.nativeEvent.layout.height)}
+      >
+        <View
+          style={[
+            cardStyles.card,
+            { backgroundColor: tone.bg, borderColor: highlighted ? tk.brand.DEFAULT : tone.border },
+            highlighted ? cardStyles.cardHighlighted : null,
+            node.kind === 'pending' ? cardStyles.cardPending : null,
+          ]}
+        >
+          <View style={cardStyles.head}>
+            <View style={[cardStyles.badge, { backgroundColor: badgeBg }]}>
+              <Text style={[cardStyles.badgeText, { color: badgeText }]}>
+                {KIND_LABEL[node.kind]}
+              </Text>
+            </View>
+            <Text style={[cardStyles.title, { color: titleColor }]} numberOfLines={1}>
+              {node.title}
+            </Text>
+            {showStreaming ? (
+              <StreamingDot color={isUser ? tk.brand.ctaForeground : tk.success.DEFAULT} />
+            ) : null}
+            {node.time ? (
+              <Text style={[cardStyles.time, { color: metaColor }]}>{node.time}</Text>
+            ) : null}
+          </View>
+
+          {showPending ? (
+            <View style={cardStyles.pendingRow}>
+              <StreamingDot color={tk.text.secondary} />
+              <Text style={[cardStyles.pendingText, { color: tk.text.secondary }]}>
+                {t('chat.flowCanvas.thinkingHint')}
+              </Text>
+            </View>
+          ) : (
+            <FlowNodeBody node={node} tk={tk} cardStyles={cardStyles} />
+          )}
+
+          {node.kind === 'tool' && toolStatus ? (
+            <Text style={[cardStyles.toolStatus, { color: metaColor }]}>{toolStatus}</Text>
+          ) : null}
+
+          {(canQuote || canCopy) && node.text ? (
+            <View style={cardStyles.actionRow}>
+              {canQuote ? (
+                <Button
+                  variant="ghost"
+                  size="mini"
+                  onPress={() => onQuote(node.text)}
+                  testID={`flow-node-quote-${node.id}`}
+                >
+                  <Text style={[cardStyles.actionText, { color: metaColor }]}>
+                    {t('chat.flowCanvas.quote')}
+                  </Text>
+                </Button>
+              ) : null}
+              {canCopy ? (
+                <Button
+                  variant="ghost"
+                  size="mini"
+                  onPress={() => onCopy(node.id, node.text)}
+                  testID={`flow-node-copy-${node.id}`}
+                >
+                  <View style={cardStyles.copyLabel}>
+                    {copied ? (
+                      <Check size={ICON_SIZES.xs} color={tk.success.DEFAULT} strokeWidth={2} />
+                    ) : (
+                      <Copy size={ICON_SIZES.xs} color={metaColor} strokeWidth={1.8} />
+                    )}
+                    <Text style={[cardStyles.actionText, { color: metaColor }]}>
+                      {copied ? t('chat.flowCanvas.copied') : t('chat.flowCanvas.copy')}
+                    </Text>
+                  </View>
+                </Button>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  )
+})
+
+export function ChatFlowCanvas({
+  t,
+  messages,
+  isStreaming,
+  colorScheme = 'light',
+  conversationKey,
+  onQuote,
+  onCopy,
+  onShowClassic,
+  style,
+  testID = 'chat-flow-canvas',
+}: ChatFlowCanvasProps) {
+  const tk = getTokens(colorScheme)
+  const cardStyles = useMemo(() => createCardStyles(tk), [tk])
+
+  const cacheRef = useRef<FlowBuildCache<FlowToolCallLike>>({ byMessageId: new Map() })
+  const nodes = useMemo(
+    () => buildFlowNodes(messages, isStreaming, cacheRef.current),
+    [messages, isStreaming],
+  )
+
+  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 })
+  const canvasSizeRef = useRef(canvasSize)
+  canvasSizeRef.current = canvasSize
+  const canvasRef = useRef<View>(null)
+  const originRef = useRef({ x: 0, y: 0 })
+
+  const [viewport, setViewport] = useState<Viewport>({ x: 0, y: 0, zoom: 1 })
+  const viewportRef = useRef(viewport)
+  viewportRef.current = viewport
+  const applyViewport = useCallback((next: Viewport) => {
+    viewportRef.current = next
+    setViewport(next)
+  }, [])
+
+  const [followLatest, setFollowLatest] = useState(true)
+  const followRef = useRef(followLatest)
+  followRef.current = followLatest
+  const [measuredHeights, setMeasuredHeights] = useState<Record<string, number>>({})
+  const [dirOpen, setDirOpen] = useState(false)
+  const [highlightId, setHighlightId] = useState<string | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    setFollowLatest(true)
+    setMeasuredHeights({})
+    setHighlightId(null)
+    setDirOpen(false)
+    applyViewport({ x: 0, y: 0, zoom: 1 })
+  }, [conversationKey, applyViewport])
+
+  const worldWidth = Math.max(canvasSize.width || VIEWPORT_FALLBACK_WIDTH, WORLD_MIN_WIDTH)
+  const cardWidth = Math.min(
+    Math.max(worldWidth - rnSpacing.lg * 2, CARD_MIN_WIDTH),
+    CARD_MAX_WIDTH,
+  )
+
+  const layout = useMemo<FlowLayoutItem[]>(() => {
+    let cursorY = Math.max(rnSpacingFor.pagePadTop, FLOW_TOP_INSET)
+    const items: FlowLayoutItem[] = []
+    for (const node of nodes) {
+      const height = Math.max(
+        measuredHeights[node.id] ?? estimateNodeHeight(node, cardWidth),
+        rnSpacing['5xl'],
+      )
+      items.push({
+        node,
+        x: (worldWidth - cardWidth) / 2,
+        y: cursorY,
+        width: cardWidth,
+        height,
+      })
+      cursorY += height + rnSpacing.lg
+    }
+    return items
+  }, [nodes, measuredHeights, cardWidth, worldWidth])
+  const layoutRef = useRef(layout)
+  layoutRef.current = layout
+
+  const bottomYForZoom = useCallback((zoom: number): number => {
+    const { height } = canvasSizeRef.current
+    const bottom = layoutRef.current
+    const contentHeight =
+      bottom.length > 0
+        ? (bottom[bottom.length - 1]!.y + bottom[bottom.length - 1]!.height) * zoom
+        : 0
+    if (bottom.length === 0) return 0
+    const usableHeight = Math.max(height - FLOW_BOTTOM_INSET, 0)
+    if (contentHeight <= usableHeight - rnSpacing.lg) return 0
+    return usableHeight - contentHeight
+  }, [])
+
+  useEffect(() => {
+    if (!followLatest || canvasSize.height <= 0) return
+    const current = viewportRef.current
+    const nextY = bottomYForZoom(current.zoom)
+    if (Math.abs(nextY - current.y) > 0.5) {
+      applyViewport({ x: current.x, y: nextY, zoom: current.zoom })
+    }
+  }, [layout, followLatest, canvasSize.height, canvasSize.width, applyViewport, bottomYForZoom])
+
+  const handleSurfaceLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout
+    setCanvasSize((prev) =>
+      prev.width === width && prev.height === height ? prev : { width, height },
+    )
+    const ref = canvasRef.current as unknown as {
+      measureInWindow?: (cb: (x: number, y: number) => void) => void
+    } | null
+    ref?.measureInWindow?.((x, y) => {
+      originRef.current = { x, y }
+    })
+  }, [])
+
+  const handleNodeHeight = useCallback((id: string, height: number) => {
+    if (!Number.isFinite(height) || height <= 0) return
+    setMeasuredHeights((prev) => {
+      const old = prev[id]
+      if (old !== undefined && Math.abs(old - height) < 1) return prev
+      return { ...prev, [id]: height }
+    })
+  }, [])
+
+  const markManual = useCallback(() => {
+    if (!followRef.current) return
+    followRef.current = false
+    setFollowLatest(false)
+  }, [])
+
+  const jumpToLatest = useCallback(() => {
+    followRef.current = true
+    setFollowLatest(true)
+    const current = viewportRef.current
+    applyViewport({ x: 0, y: bottomYForZoom(current.zoom), zoom: current.zoom })
+  }, [applyViewport, bottomYForZoom])
+
+  const zoomAroundCenter = useCallback(
+    (targetZoom: number) => {
+      const current = viewportRef.current
+      const { width, height } = canvasSizeRef.current
+      const clamped = clamp(targetZoom, MIN_SCALE, MAX_SCALE)
+      if (Math.abs(clamped - current.zoom) < 0.001) return
+      const center = { x: width / 2, y: height / 2 }
+      const next = viewportForPinch(current, center, center, clamped / current.zoom)
+      const finalViewport: Viewport = {
+        x: next.x,
+        y: followRef.current ? bottomYForZoom(clamped) : next.y,
+        zoom: clamped,
+      }
+      applyViewport(finalViewport)
+    },
+    [applyViewport, bottomYForZoom],
+  )
+
+  const fitAll = useCallback(() => {
+    if (layout.length === 0) return
+    const { width, height } = canvasSizeRef.current
+    if (width <= 0 || height <= 0) return
+    const first = layout[0]!
+    const last = layout[layout.length - 1]!
+    const boundsX = first.x
+    const boundsY = first.y
+    const boundsWidth = Math.max(first.width, 1)
+    const boundsHeight = Math.max(last.y + last.height - first.y, 1)
+    const padding = rnSpacing['2xl']
+    const zoom = clamp(
+      Math.min((width - padding * 2) / boundsWidth, (height - padding * 2) / boundsHeight),
+      MIN_SCALE,
+      MAX_SCALE,
+    )
+    followRef.current = false
+    setFollowLatest(false)
+    applyViewport({
+      x: width / 2 - (boundsX + boundsWidth / 2) * zoom,
+      y: height / 2 - (boundsY + boundsHeight / 2) * zoom,
+      zoom,
+    })
+  }, [applyViewport, layout])
+
+  const resetZoom = useCallback(() => {
+    const current = viewportRef.current
+    const { width, height } = canvasSizeRef.current
+    const center = { x: width / 2, y: height / 2 }
+    const worldCenter = screenToWorld(center, current)
+    applyViewport({
+      x: followRef.current ? 0 : center.x - worldCenter.x,
+      y: followRef.current ? bottomYForZoom(1) : center.y - worldCenter.y,
+      zoom: 1,
+    })
+  }, [applyViewport, bottomYForZoom])
+
+  const jumpToNode = useCallback(
+    (nodeId: string) => {
+      const item = layoutRef.current.find((entry) => entry.node.id === nodeId)
+      if (!item) return
+      setDirOpen(false)
+      followRef.current = false
+      setFollowLatest(false)
+      const { width, height } = canvasSizeRef.current
+      const current = viewportRef.current
+      const zoom = current.zoom < 0.8 ? 1 : current.zoom
+      applyViewport({
+        x: width / 2 - (item.x + item.width / 2) * zoom,
+        y: height / 2 - (item.y + item.height / 2) * zoom,
+        zoom,
+      })
+      setHighlightId(nodeId)
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+      highlightTimerRef.current = setTimeout(() => setHighlightId(null), 1800)
+    },
+    [applyViewport],
+  )
+
+  const handleQuote = useCallback(
+    (text: string) => {
+      onQuote?.(text)
+    },
+    [onQuote],
+  )
+
+  const handleCopy = useCallback(
+    (nodeId: string, text: string) => {
+      if (!onCopy) return
+      onCopy(text)
+      setCopiedId(nodeId)
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
+      copiedTimerRef.current = setTimeout(() => setCopiedId(null), 1500)
+    },
+    [onCopy],
+  )
+
+  // ─── 画布手势:单指平移、双指捏合(与 AgentCanvasScreen 同一套共享几何内核)────
+  const gestureRef = useRef<GestureState | null>(null)
+  const panResponder = useMemo(() => {
+    const toLocal = (page: CanvasPoint): CanvasPoint => ({
+      x: page.x - originRef.current.x,
+      y: page.y - originRef.current.y,
+    })
+    const rebase = (
+      gesture: GestureState,
+      touches: ReadonlyArray<{ pageX: number; pageY: number }>,
+      mode: 'pan' | 'pinch',
+    ) => {
+      const current = viewportRef.current
+      const metrics = touchMetrics(touches)
+      const page = readPagePoint(touches)
+      gesture.mode = mode
+      gesture.startVp = current
+      gesture.startCenter = toLocal(metrics.center)
+      gesture.startDistance = metrics.distance > 0 ? metrics.distance : 1
+      gesture.lastPage = page
+      gesture.startPage = page
+    }
+
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onStartShouldSetPanResponderCapture: (event) => touchesOf(event).length >= 2,
+      onMoveShouldSetPanResponder: (event, state) => {
+        if (touchesOf(event).length >= 2) return true
+        return Math.abs(state.dx) > 6 || Math.abs(state.dy) > 6
+      },
+      onMoveShouldSetPanResponderCapture: (event) => touchesOf(event).length >= 2,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (event) => {
+        const touches = touchesOf(event)
+        const metrics = touchMetrics(touches)
+        const page = readPagePoint(touches)
+        gestureRef.current = {
+          mode: touches.length >= 2 ? 'pinch' : 'pan',
+          startVp: viewportRef.current,
+          startCenter: toLocal(metrics.center),
+          startDistance: metrics.distance > 0 ? metrics.distance : 1,
+          lastPage: page,
+          startPage: page,
+          moved: touches.length >= 2,
+        }
+      },
+      onPanResponderMove: (event) => {
+        const gesture = gestureRef.current
+        if (!gesture) return
+        const touches = touchesOf(event)
+        const nextMode: 'pan' | 'pinch' = touches.length >= 2 ? 'pinch' : 'pan'
+        if (nextMode !== gesture.mode) {
+          rebase(gesture, touches, nextMode)
+          gesture.moved = nextMode === 'pinch'
+          return
+        }
+        if (nextMode === 'pinch') {
+          if (touches.length < 2) return
+          const metrics = touchMetrics(touches)
+          const rawFactor = metrics.distance > 0 ? metrics.distance / gesture.startDistance : 1
+          const targetZoom = clamp(gesture.startVp.zoom * rawFactor, MIN_SCALE, MAX_SCALE)
+          const factor = targetZoom / gesture.startVp.zoom
+          gesture.moved = true
+          markManual()
+          applyViewport(
+            viewportForPinch(gesture.startVp, gesture.startCenter, toLocal(metrics.center), factor),
+          )
+          return
+        }
+        const page = readPagePoint(touches)
+        if (!gesture.moved) {
+          const dist = Math.hypot(page.x - gesture.startPage.x, page.y - gesture.startPage.y)
+          if (dist <= rnSpacing.xs) return
+          gesture.moved = true
+        }
+        const dx = page.x - gesture.lastPage.x
+        const dy = page.y - gesture.lastPage.y
+        gesture.lastPage = page
+        if (dx === 0 && dy === 0) return
+        markManual()
+        const current = viewportRef.current
+        applyViewport({ x: current.x + dx, y: current.y + dy, zoom: current.zoom })
+      },
+      onPanResponderRelease: () => {
+        gestureRef.current = null
+      },
+      onPanResponderTerminate: () => {
+        gestureRef.current = null
+      },
+    })
+  }, [applyViewport, markManual])
+
+  // 只有视口附近节点进视图树;未测量画布尺寸(测试/首帧)时全量渲染。
+  const visibleLayout = useMemo(() => {
+    if (canvasSize.width <= 0 || canvasSize.height <= 0) return layout
+    const margin = rnSpacing['6xl']
+    return layout.filter((item) => {
+      const top = viewport.y + item.y * viewport.zoom
+      const bottom = top + item.height * viewport.zoom
+      const left = viewport.x + item.x * viewport.zoom
+      const right = left + item.width * viewport.zoom
+      return (
+        bottom >= -margin &&
+        top <= canvasSize.height + margin &&
+        right >= -margin &&
+        left <= canvasSize.width + margin
+      )
+    })
+  }, [layout, viewport, canvasSize.width, canvasSize.height])
+
+  const gridStep = rnSpacing['2xl'] * viewport.zoom
+  const verticalLines = useMemo(() => {
+    if (canvasSize.width <= 0 || canvasSize.height <= 0) return []
+    const offset = ((viewport.x % gridStep) + gridStep) % gridStep
+    const lines: number[] = []
+    for (let x = offset; x <= canvasSize.width; x += gridStep) lines.push(x)
+    return lines
+  }, [canvasSize.width, canvasSize.height, viewport.x, gridStep])
+  const horizontalLines = useMemo(() => {
+    if (canvasSize.width <= 0 || canvasSize.height <= 0) return []
+    const offset = ((viewport.y % gridStep) + gridStep) % gridStep
+    const lines: number[] = []
+    for (let y = offset; y <= canvasSize.height; y += gridStep) lines.push(y)
+    return lines
+  }, [canvasSize.width, canvasSize.height, viewport.y, gridStep])
+
+  const axisX = viewport.x + (worldWidth / 2) * viewport.zoom
+  const firstNode = layout[0]
+  const lastNode = layout[layout.length - 1]
+  const axisTop = firstNode ? viewport.y + firstNode.y * viewport.zoom : 0
+  const axisBottom = lastNode ? viewport.y + (lastNode.y + lastNode.height) * viewport.zoom : 0
+  const zoomPercent = Math.round(viewport.zoom * 100)
+  const canShowLatest = nodes.length > 0 && !followLatest
+  const empty = nodes.length === 0
+
+  return (
+    <View
+      style={[stylesStatic.host, { backgroundColor: tk.surface.bg }, style]}
+      testID={testID}
+      onLayout={handleSurfaceLayout}
+      ref={canvasRef}
+      {...panResponder.panHandlers}
+    >
+      {canvasSize.width > 0 && canvasSize.height > 0 ? (
+        <Svg
+          pointerEvents="none"
+          width={canvasSize.width}
+          height={canvasSize.height}
+          style={StyleSheet.absoluteFill}
+        >
+          {verticalLines.map((x) => (
+            <Line
+              key={`v-${x}`}
+              x1={x}
+              y1={0}
+              x2={x}
+              y2={canvasSize.height}
+              stroke={tk.line.divider}
+              strokeWidth={1}
+            />
+          ))}
+          {horizontalLines.map((y) => (
+            <Line
+              key={`h-${y}`}
+              x1={0}
+              y1={y}
+              x2={canvasSize.width}
+              y2={y}
+              stroke={tk.line.divider}
+              strokeWidth={1}
+            />
+          ))}
+          {firstNode && lastNode ? (
+            <Line
+              x1={axisX}
+              y1={axisTop}
+              x2={axisX}
+              y2={axisBottom}
+              stroke={tk.line.containerStrong}
+              strokeWidth={1.5}
+              strokeDasharray="4 4"
+            />
+          ) : null}
+        </Svg>
+      ) : null}
+
+      {empty ? (
+        <View style={stylesStatic.emptyWrap} pointerEvents="none">
+          <View
+            style={[
+              stylesStatic.emptyCard,
+              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+            ]}
+          >
+            <Text
+              style={[
+                stylesStatic.emptyBadge,
+                { backgroundColor: tk.surface.muted, color: tk.text.secondary },
+              ]}
+            >
+              {t('chat.flowCanvas.emptyBadge')}
+            </Text>
+            <Text style={[stylesStatic.emptyTitle, { color: tk.text.primary }]}>
+              {t('chat.flowCanvas.emptyTitle')}
+            </Text>
+            <Text style={[stylesStatic.emptyHint, { color: tk.text.secondary }]}>
+              {t('chat.flowCanvas.emptyHint')}
+            </Text>
+            <ArrowDown size={ICON_SIZES.md} color={tk.text.tertiary} strokeWidth={1.6} />
+          </View>
+        </View>
+      ) : null}
+
+      {visibleLayout.map((item) => (
+        <FlowNodeCard
+          key={item.node.id}
+          item={item}
+          zoom={viewport.zoom}
+          viewport={viewport}
+          t={t}
+          tk={tk}
+          cardStyles={cardStyles}
+          highlighted={highlightId === item.node.id}
+          copied={copiedId === item.node.id}
+          canQuote={Boolean(onQuote)}
+          canCopy={Boolean(onCopy)}
+          onQuote={handleQuote}
+          onCopy={handleCopy}
+          onHeight={handleNodeHeight}
+        />
+      ))}
+
+      <View style={stylesStatic.topBar} pointerEvents="box-none">
+        <View style={stylesStatic.topGroup}>
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.flowCanvas.directory')}
+            testID="flow-directory-button"
+            onPress={() => setDirOpen(true)}
+            style={[
+              stylesStatic.chip,
+              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+            ]}
+          >
+            <LocateFixed size={ICON_SIZES.xs} color={tk.text.primary} strokeWidth={1.9} />
+            <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
+              {t('chat.flowCanvas.directory')}
+            </Text>
+          </Tappable>
+          {onShowClassic ? (
+            <Tappable
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.flowCanvas.classic')}
+              testID="flow-classic-button"
+              onPress={onShowClassic}
+              style={[
+                stylesStatic.chip,
+                { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+              ]}
+            >
+              <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
+                {t('chat.flowCanvas.classic')}
+              </Text>
+            </Tappable>
+          ) : null}
+        </View>
+        <View style={stylesStatic.topGroup}>
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.flowCanvas.fit')}
+            testID="flow-fit-button"
+            onPress={fitAll}
+            style={[
+              stylesStatic.chip,
+              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+            ]}
+          >
+            <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
+              {t('chat.flowCanvas.fit')}
+            </Text>
+          </Tappable>
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.flowCanvas.resetZoom')}
+            testID="flow-reset-zoom"
+            onPress={resetZoom}
+            style={[
+              stylesStatic.chip,
+              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+            ]}
+          >
+            <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
+              {t('chat.flowCanvas.zoomPercent', { percent: zoomPercent })}
+            </Text>
+          </Tappable>
+        </View>
+      </View>
+
+      {nodes.length > 0 ? (
+        <View style={stylesStatic.zoomControls} pointerEvents="box-none">
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.flowCanvas.zoomIn')}
+            testID="flow-zoom-in"
+            onPress={() => zoomAroundCenter(viewportRef.current.zoom * 1.2)}
+            style={[
+              stylesStatic.zoomBtn,
+              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+            ]}
+          >
+            <Plus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
+          </Tappable>
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.flowCanvas.zoomOut')}
+            testID="flow-zoom-out"
+            onPress={() => zoomAroundCenter(viewportRef.current.zoom / 1.2)}
+            style={[
+              stylesStatic.zoomBtn,
+              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+            ]}
+          >
+            <Minus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
+          </Tappable>
+        </View>
+      ) : null}
+
+      {canShowLatest ? (
+        <Tappable
+          accessibilityRole="button"
+          accessibilityLabel={t('chat.flowCanvas.follow')}
+          testID="flow-follow-latest"
+          onPress={jumpToLatest}
+          style={[stylesStatic.followBtn, { backgroundColor: tk.brand.cta }]}
+        >
+          <View style={stylesStatic.followInner}>
+            <ArrowDown size={ICON_SIZES.xs} color={tk.brand.ctaForeground} strokeWidth={2} />
+            <Text style={[stylesStatic.followText, { color: tk.brand.ctaForeground }]}>
+              {t('chat.flowCanvas.follow')}
+            </Text>
+          </View>
+        </Tappable>
+      ) : null}
+
+      <AppModal visible={dirOpen} variant="fade" onRequestClose={() => setDirOpen(false)}>
+        <Tappable
+          accessibilityRole="button"
+          feedback={false}
+          style={[stylesStatic.dirOverlay, { backgroundColor: rnCssLight.black20 }]}
+          onPress={() => setDirOpen(false)}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => setDirOpen(false)}
+        >
+          <View style={[stylesStatic.dirSheet, { backgroundColor: tk.surface.card }]}>
+            <View style={[stylesStatic.dirHead, { borderBottomColor: tk.line.divider }]}>
+              <View style={stylesStatic.dirHeadText}>
+                <Text style={[stylesStatic.dirTitle, { color: tk.text.primary }]}>
+                  {t('chat.flowCanvas.directory')}
+                </Text>
+                <Text style={[stylesStatic.dirSubtitle, { color: tk.text.secondary }]}>
+                  {t('chat.flowCanvas.directoryCount', { count: nodes.length })}
+                </Text>
+              </View>
+              <Button
+                variant="ghost"
+                size="mini"
+                onPress={() => setDirOpen(false)}
+                accessibilityLabel={t('common.close')}
+                testID="flow-directory-close"
+              >
+                <X size={ICON_SIZES.sm} color={tk.text.secondary} />
+              </Button>
+            </View>
+            <ScrollView
+              style={stylesStatic.dirList}
+              contentContainerStyle={stylesStatic.dirListContent}
+            >
+              {nodes.length === 0 ? (
+                <Text style={[stylesStatic.dirEmpty, { color: tk.text.secondary }]}>
+                  {t('chat.flowCanvas.directoryEmpty')}
+                </Text>
+              ) : (
+                [...nodes].reverse().map((node) => {
+                  const tone = kindTone(node.kind, tk)
+                  return (
+                    <Tappable
+                      key={node.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${KIND_LABEL[node.kind]} ${flowNodeExcerpt(node)}`}
+                      testID={`flow-directory-item-${node.id}`}
+                      onPress={() => jumpToNode(node.id)}
+                      style={[stylesStatic.dirItem, { borderColor: tk.line.divider }]}
+                    >
+                      <View
+                        style={[
+                          stylesStatic.dirBadge,
+                          { backgroundColor: tone.bg, borderColor: tone.border },
+                        ]}
+                      >
+                        <Text style={[stylesStatic.dirBadgeText, { color: tone.fg }]}>
+                          {KIND_LABEL[node.kind]}
+                        </Text>
+                      </View>
+                      <View style={stylesStatic.dirItemBody}>
+                        <Text
+                          style={[stylesStatic.dirItemTitle, { color: tk.text.primary }]}
+                          numberOfLines={1}
+                        >
+                          {node.title}
+                        </Text>
+                        <Text
+                          style={[stylesStatic.dirItemHint, { color: tk.text.secondary }]}
+                          numberOfLines={2}
+                        >
+                          {flowNodeExcerpt(node)}
+                        </Text>
+                      </View>
+                      {node.time ? (
+                        <Text style={[stylesStatic.dirItemTime, { color: tk.text.tertiary }]}>
+                          {node.time}
+                        </Text>
+                      ) : null}
+                    </Tappable>
+                  )
+                })
+              )}
+            </ScrollView>
+          </View>
+        </Tappable>
+      </AppModal>
+    </View>
+  )
+}
+
+const stylesStatic = StyleSheet.create({
+  host: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  emptyWrap: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: rnSpacingFor.pagePadX,
+  },
+  emptyCard: {
+    width: '100%',
+    maxWidth: CARD_MAX_WIDTH,
+    alignItems: 'center',
+    gap: rnSpacingFor.cardGap,
+    padding: CARD_PAD,
+    borderRadius: rnRadius['2xl'],
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+  emptyBadge: {
+    overflow: 'hidden',
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing['2xs'],
+    borderRadius: rnRadius.md,
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  emptyTitle: {
+    fontSize: rnType.heading.size,
+    lineHeight: rnType.heading.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    textAlign: 'center',
+  },
+  emptyHint: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    textAlign: 'center',
+  },
+  liveDot: {
+    width: ICON_SIZES.xs,
+    height: ICON_SIZES.xs,
+    borderRadius: rnRadius['2xl'],
+  },
+  topBar: {
+    position: 'absolute',
+    top: rnSpacing.sm,
+    left: rnSpacingFor.pagePadX,
+    right: rnSpacingFor.pagePadX,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  topGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacingFor.gap,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacingFor.gapTight,
+    borderWidth: 1,
+    borderRadius: rnRadius['2xl'],
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
+  },
+  chipText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  zoomControls: {
+    position: 'absolute',
+    left: rnSpacingFor.pagePadX,
+    bottom: rnSpacing.xl,
+    gap: rnSpacingFor.cardGap,
+  },
+  zoomBtn: {
+    width: rnSpacing['3xl'],
+    height: rnSpacing['3xl'],
+    borderRadius: rnRadius['2xl'],
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  followBtn: {
+    position: 'absolute',
+    right: rnSpacingFor.pagePadX,
+    bottom: rnSpacing.xl,
+    borderRadius: rnRadius['2xl'],
+    paddingHorizontal: rnSpacing.lg,
+    paddingVertical: rnSpacing.sm,
+  },
+  followInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacingFor.gapTight,
+  },
+  followText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  dirOverlay: {
+    flex: 1,
+  },
+  dirSheet: {
+    marginTop: 'auto',
+    maxHeight: '78%',
+    borderTopLeftRadius: rnRadius['2xl'],
+    borderTopRightRadius: rnRadius['2xl'],
+  },
+  dirHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingVertical: rnSpacing.md,
+    borderBottomWidth: 1,
+  },
+  dirHeadText: {
+    flex: 1,
+    gap: rnSpacing['2xs'],
+  },
+  dirTitle: {
+    fontSize: rnType.heading.size,
+    lineHeight: rnType.heading.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  dirSubtitle: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+  },
+  dirList: {
+    flexGrow: 0,
+  },
+  dirListContent: {
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
+  dirEmpty: {
+    paddingVertical: rnSpacing['3xl'],
+    textAlign: 'center',
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+  },
+  dirItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.md,
+    paddingVertical: rnSpacing.md,
+    borderBottomWidth: 1,
+  },
+  dirBadge: {
+    borderWidth: 1,
+    borderRadius: rnRadius.md,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing['2xs'],
+  },
+  dirBadgeText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  dirItemBody: {
+    flex: 1,
+    gap: rnSpacing['2xs'],
+  },
+  dirItemTitle: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  dirItemHint: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+  },
+  dirItemTime: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+  },
+})
+
+function createCardStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    card: {
+      borderWidth: 1,
+      borderRadius: rnRadiusFor.card,
+      padding: CARD_PAD,
+      gap: rnSpacingFor.cardGap,
+    },
+    cardHighlighted: {
+      borderWidth: 2,
+    },
+    cardPending: {
+      borderStyle: 'dashed',
+    },
+    head: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacingFor.gapTight,
+    },
+    badge: {
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['2xs'],
+    },
+    badgeText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
+    title: {
+      flex: 1,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
+    time: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+    },
+    bodyText: {
+      fontSize: BODY_FONT_SIZE,
+      lineHeight: BODY_LINE_HEIGHT,
+    },
+    segmentWrap: {
+      gap: rnSpacingFor.cardGap,
+    },
+    codeBox: {
+      borderWidth: 1,
+      borderRadius: rnRadiusFor.popover,
+      backgroundColor: tk.surface.muted,
+      padding: rnSpacing.sm,
+    },
+    codeText: {
+      fontFamily: RN_FONT_FAMILIES.mono,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
+    pendingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacingFor.gap,
+    },
+    pendingText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
+    toolStatus: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+    },
+    actionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: rnSpacingFor.gapTight,
+    },
+    actionText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
+    copyLabel: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacingFor.gapTight,
+    },
+  })
+}

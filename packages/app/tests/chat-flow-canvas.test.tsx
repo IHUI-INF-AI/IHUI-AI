@@ -1,0 +1,120 @@
+import { createElement } from 'react'
+import { fireEvent, render, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { ChatFlowCanvas } from '../src/features/chat/ChatFlowCanvas'
+import { ChatScreen } from '../src/features/chat/ChatScreen'
+import type { TFunction } from '../src/types'
+
+const t: TFunction = (key, params) => {
+  if (!params) return key
+  return `${key} ${JSON.stringify(params)}`
+}
+
+// assertRequiredPort 会拒绝箭头函数体为空实现的宿主端口,这里给具名实现。
+const onNavigate = (_url: string) => {
+  /* 测试内不需要真跳转 */
+}
+const onToast = (_message: string) => {
+  /* 测试内不需要真提示 */
+}
+
+describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
+  it('空会话展示输入引导，并可切回经典消息列表', () => {
+    const onShowClassic = vi.fn()
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [],
+        isStreaming: false,
+        onShowClassic,
+      }),
+    )
+    expect(r.getByTestId('chat-flow-canvas').textContent).toContain('chat.flowCanvas.emptyTitle')
+    fireEvent.click(r.getByTestId('flow-classic-button'))
+    expect(onShowClassic).toHaveBeenCalledTimes(1)
+  })
+
+  it('把消息拆成输入 / 思考 / 工具 / 输出节点，并支持引用与复制', () => {
+    const onQuote = vi.fn()
+    const onCopy = vi.fn()
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [
+          { id: 'u1', role: 'user', content: '帮我写个脚本' },
+          {
+            id: 'a1',
+            role: 'assistant',
+            reasoning: '先想步骤',
+            content: '```ts\nconst a = 1\n```\n\n第二段',
+            toolCalls: [
+              { id: 't1', toolName: 'read_file', status: 'done', args: { path: 'a.ts' } },
+            ],
+          },
+        ],
+        isStreaming: false,
+        onQuote,
+        onCopy,
+      }),
+    )
+
+    expect(r.getByTestId('flow-node-u1-u-0').textContent).toContain('帮我写个脚本')
+    expect(r.getByTestId('flow-node-a1-r').textContent).toContain('先想步骤')
+    expect(r.getByTestId('flow-node-a1-t-t1').textContent).toContain('read_file')
+    expect(r.getByTestId('flow-node-a1-c-0').textContent).toContain('const a = 1')
+    expect(r.getByTestId('flow-node-a1-c-1').textContent).toContain('第二段')
+
+    fireEvent.click(r.getByTestId('flow-node-quote-a1-c-1'))
+    expect(onQuote).toHaveBeenCalledWith('第二段')
+
+    fireEvent.click(r.getByTestId('flow-node-copy-a1-c-1'))
+    expect(onCopy).toHaveBeenCalledWith('第二段')
+  })
+
+  it('共享聊天屏 flowCanvas 开关切换原生画布与经典消息列表', () => {
+    const onFlowCanvasToggle = vi.fn()
+    const baseProps = {
+      t,
+      messages: [{ id: 'u1', role: 'user', content: '你好' }],
+      inputText: '',
+      isStreaming: false,
+      error: '',
+      models: [],
+      model: '',
+      pickerOpen: false,
+      navItems: [],
+      showHeader: false,
+      showModelBar: false,
+      showInput: false,
+      onInputTextChange: () => undefined,
+      onSend: () => undefined,
+      onStop: () => undefined,
+      onModelChange: () => undefined,
+      onPickerOpenChange: () => undefined,
+      onLongPressMessage: () => undefined,
+      onNavigate,
+      onToast,
+      onFlowCanvasToggle,
+    }
+    const canvas = render(createElement(ChatScreen, { ...baseProps, flowCanvas: true } as never))
+    expect(within(canvas.container).getByTestId('chat-flow-canvas')).toBeTruthy()
+    expect(within(canvas.container).queryByTestId('flow-canvas-switch')).toBeNull()
+
+    const classic = render(createElement(ChatScreen, { ...baseProps, flowCanvas: false } as never))
+    const classicView = within(classic.container)
+    expect(classicView.queryByTestId('chat-flow-canvas')).toBeNull()
+    fireEvent.click(classicView.getByTestId('flow-canvas-switch'))
+    expect(onFlowCanvasToggle).toHaveBeenCalledTimes(1)
+  })
+
+  it('流式等待时展示思考提示节点', () => {
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [{ id: 'a1', role: 'assistant', content: '' }],
+        isStreaming: true,
+      }),
+    )
+    expect(r.getByText('chat.flowCanvas.thinkingHint')).toBeTruthy()
+  })
+})

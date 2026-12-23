@@ -588,6 +588,27 @@
       "pleaseLogin": "請先登入"
     },
     "chat": {
+    "flowCanvas": {
+      "emptyBadge": "輸入",
+      "emptyTitle": "開始一段新對話",
+      "emptyHint": "在下方輸入框發送訊息，畫布會自上而下逐個框串流展開",
+      "directory": "節點目錄",
+      "directoryCount": "{{count}} 個節點",
+      "directoryEmpty": "畫布還沒有節點",
+      "fit": "適配",
+      "resetZoom": "重置為 100%",
+      "zoomPercent": "{{percent}}%",
+      "zoomIn": "放大畫布",
+      "zoomOut": "縮小畫布",
+      "follow": "回到最新輸出",
+      "quote": "引用",
+      "quoted": "已引用到輸入框",
+      "copy": "複製",
+      "copied": "已複製",
+      "thinkingHint": "正在思考，下一秒就落成新的框…",
+      "classic": "訊息",
+      "canvas": "畫布"
+    },
       "replayFailed": "該會話訊息載入失敗,請重試",
       "loadEarlier": "載入更早訊息",
       "earlierLoading": "載入中…",
