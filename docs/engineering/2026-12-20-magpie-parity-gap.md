@@ -2117,3 +2117,14 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-reads.test.ts` 2 条：发布校验与运行时 source/get/query/onSnapshot/SSE 接线；HTTP 集成校验 get/query、缺失文档、写拒绝、未声明别名、目标无 db、目标缺失、aliases 形式与 SSE 入口拒绝；同步更新 `relay-magpie-artifacts-mcp.test.ts` 指南断言。
 - **验证读数**：隔离 Vitest 全部相关测试文件 **22 个 79/79 通过**（含新增 reads 2 条）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：本批补齐 `reads` 的只读数据面与 SSE；与上游一致仅接受已声明且目标声明 `db` 的本地制品、仅本机 owner 查看器可用、写操作始终拒绝。无 Web/RN 管理页改动、无真实浏览器截图（需真实页面内声明 reads 后验收）；`trace`、`session`、`endpoints`、`server`、`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；未写生产库、未外发网络。
+
+### 第 356 批（2026-12-23）：Artifacts trace 声明式数据/界面追踪
+
+- **缺口与目标**：上游 `trace` 能力向页面提供可声明数据来源、写入目标、标签与代码位置的 `TraceNode` 链，支持在检查模式给元素挂 `data-trace-*` 属性并通过 `onInspect` 监听 `data-inspecting` 变化。我方此前无 `trace` 能力且发布校验拒绝声明。本批在既有页面运行时上原地补齐，不新增后端路由或第二套追踪通道。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`ARTIFACT_CAPABILITIES` 新增 `trace`。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `trace` 运行时实现（`shows/from/writes/with/on/canvas/inspecting/onInspect/toString`，`TraceNode` 链式节点、`valueOf`/`toJSON`/`Symbol.toPrimitive`、最多 200 项解析与溢出汇总、检查模式下 `data-trace-*` 属性与 `MutationObserver` 监听，`isInspecting` 对 `documentElement.hasAttribute` 做安全判断）；`served/impls` 加入 `trace`。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：能力指南加入 trace 条目与能力清单。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-trace.test.ts` 2 条：trace 声明与未知能力拒绝；`shows/from/writes/with` 节点求值/序列化、元素 `data-path/data-field` 挂接、`canvas`、`inspecting/onInspect` 与未声明返回 null；同步更新 `relay-magpie-artifacts-mcp.test.ts` 指南断言。
+- **验证读数**：隔离 Vitest 全部相关测试文件 **23 个 81/81 通过**（含新增 trace 2 条）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：本批补齐 `trace` 的声明式追踪运行时；上游跨库 `claude.places` 符号绑定由宿主/页面自行提供，本仓只按同口径读取 `window[Symbol.for("claude.places")]`。无 Web/RN 管理页改动、无真实浏览器截图（需真实页面开检查模式验收）；`session`、`endpoints`、`server`、`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；未写生产库、未外发网络。

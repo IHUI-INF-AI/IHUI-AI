@@ -1920,6 +1920,195 @@ sample.limits=function(){
   return Promise.resolve(freeze(l));
 };
 freeze(sample);
+// -- trace ----------------------------------------------------------------
+function traceFail(error,e){
+  if(error)error(e);
+  else if(typeof reportError==="function")reportError(e);
+  else setTimeout(function(){throw e},0);
+}
+var trace=(function makeTrace(){
+  var SYM_PLACES=Symbol.for("claude.places");
+  var SYM_TRACED=Symbol.for("claude.traced");
+  var evalFn=function(v,arg){return typeof v==="function"?v(arg):v};
+  var flatten=function(v){
+    if(v&&v.call&&!v.later)return flatten(v());
+    var arr=v&&v.records!==undefined?v.records:v;
+    if(Array.isArray(arr)){
+      var out=[];
+      arr.forEach(function(x){out=out.concat(flatten(x))});
+      return out;
+    }
+    return v&&!v.onInspect?[v]:[];
+  };
+  var isInspecting=function(){return !!(document.documentElement&&typeof document.documentElement.hasAttribute==="function"&&document.documentElement.hasAttribute("data-inspecting"))};
+  var placed=function(x){var p=window[SYM_PLACES];return (p&&typeof p.placed==="function"?p.placed(x):null)||{}};
+  var pathOfRef=function(x){
+    if(!x)return "";
+    if(x.ref||(x.path&&x.get)){
+      var p=window[SYM_PLACES];
+      return (p&&typeof p.path==="function"?p.path(x):null)||(x.ref||x).path;
+    }
+    return x.path!==undefined?x.path:x;
+  };
+  function resolveList(kind,items,fieldSpec){
+    var fields=flatten(fieldSpec),list=flatten(items);
+    var extra=list.length>200&&!list[200][SYM_TRACED]?list.splice(200):[];
+    var out=[];
+    list.forEach(function(it){
+      if(it[SYM_TRACED]){
+        var v=it.valueOf();
+        var hasOther=Object.keys(v).some(function(k){return !/^(from|writes|code)$/.test(k)});
+        if((v.code&&v.code.trim)||hasOther)out.push(it);
+        else out=out.concat(evalFn(v[kind]||v.from||[]));
+        return;
+      }
+      var p=pathOfRef(it);
+      if(typeof p==="string"&&p.trim()){
+        (fields.length?fields:[undefined]).forEach(function(f){
+          out.push(Object.assign({path:p,field:f},placed(it)));
+        });
+      }else if(p&&typeof p.code==="string"&&p.code.trim()){
+        out.push(p);
+      }else{
+        out.push({label:"Not traced"});
+      }
+    });
+    if(extra.length){
+      var firstPath=String(pathOfRef(extra[0])||"");
+      out.push(Object.assign({path:firstPath.slice(0,firstPath.lastIndexOf("/")+1),label:extra.length+" more"},placed(extra[0])));
+    }
+    return out;
+  }
+  var ATTRS=["from","writes","label","value","props","code","draft","at"].map(function(k){
+    return {
+      k:k,
+      enumerable:true,
+      get:function(){
+        try{
+          var v=evalFn(this.valueOf()[k]);
+          if(v===undefined)v=null;
+          if(k==="code"&&v&&v.stack){
+            return JSON.stringify(String(v.stack).replace(/\?\S*(?=:\d+:\d+)/g,"").split(/[\s(@)]/).filter(function(s){return /:\d+:\d+$/.test(s)}).slice(2,5));
+          }
+          return JSON.stringify(k==="code"&&v!==null?[].concat(v):v);
+        }catch(e){traceFail(null,e);return "null"}
+      }
+    };
+  });
+  function TraceNode(parent,kind,target,fieldSpec,dp,df){
+    this._p=parent;
+    this._k=kind;
+    this._t=target;
+    this._f=fieldSpec;
+    this._err=null;
+    var pathVal=dp!==undefined?dp:parent&&parent["data-path"];
+    var fieldVal=df!==undefined?df:parent&&parent["data-field"];
+    if(typeof pathVal==="string"&&pathVal.trim()){
+      this["data-path"]=pathVal;
+      if(fieldVal)this["data-field"]=String(fieldVal);
+    }
+    if(parent&&isInspecting()){
+      this._err=new Error();
+      for(var i=0;i<ATTRS.length;i++){
+        if(this[SYM_TRACED](ATTRS[i].k))Object.defineProperty(this,"data-trace-"+ATTRS[i].k,ATTRS[i]);
+      }
+    }
+  }
+  TraceNode.prototype[SYM_TRACED]=function(k,tgt){
+    tgt=tgt!==undefined?tgt:this._t;
+    if(k==="code"||k===this._k)return true;
+    if(!this._k&&placed(tgt)[k])return true;
+    if(this._k==="with"&&tgt&&(tgt[SYM_TRACED]?tgt[SYM_TRACED](k):tgt[k]!==undefined))return true;
+    return !!(this._p&&this._p[SYM_TRACED](k));
+  };
+  TraceNode.prototype.shows=function(target,field){
+    var p=target&&pathOfRef(target);
+    if(field&&(field.map||field.call))return new TraceNode(this,"from",target,field);
+    if(target&&typeof p==="string"&&p.trim())return new TraceNode(this,"",target,0,p,field==null?null:field);
+    return new TraceNode(this,"with",p&&typeof p.code==="string"&&p.code.trim()?p:null,0);
+  };
+  TraceNode.prototype.from=function(src,field){return new TraceNode(this,"from",src,field)};
+  TraceNode.prototype.writes=function(dst,field){return new TraceNode(this,"writes",dst,field)};
+  TraceNode.prototype.with=function(extra){
+    var dp=extra&&extra["data-path"];
+    return new TraceNode(this,"with",extra&&!extra.onInspect?extra:null,0,dp,dp?(extra["data-field"]==null?null:extra["data-field"]):undefined);
+  };
+  TraceNode.prototype.on=function(el){
+    if(!el||el.canvas){if(el&&typeof el.trace==="function")el.trace(this);return el}
+    if(typeof el.setAttribute==="function"){
+      if(el.trace){
+        for(var oldK in el.trace)if(Object.prototype.hasOwnProperty.call(el.trace,oldK)&&!(oldK in this))el.removeAttribute(oldK);
+      }
+      for(var k in this)if(k.indexOf("data-")===0)el.setAttribute(k,this[k]);
+    }else if(!el.trace&&!this._err){
+      this._err=new Error();
+    }
+    el.trace=this;
+    return el;
+  };
+  TraceNode.prototype.valueOf=function(arg){
+    var k=this._k;
+    var base=this._p?this._p.valueOf(arg):{};
+    var own=null;
+    if(k==="with"){
+      var r=evalFn(this._t,arg);
+      own=r&&typeof r.valueOf==="function"?r.valueOf(arg):r;
+    }else if(k){
+      own={};
+      var self=this;
+      own[k]=function(){return resolveList(k,self._t,self._f)};
+    }
+    var merged=Object.assign({},base,own||{});
+    ["from","writes"].forEach(function(fk){
+      if(base[fk]&&own&&own[fk])merged[fk]=function(){return [].concat(evalFn(base[fk]),evalFn(own[fk]))};
+    });
+    if(!k){
+      merged.path=this["data-path"];
+      merged.field=this["data-field"];
+      Object.assign(merged,placed(this._t));
+    }
+    if(this._err&&(!merged.code||merged.code.stack))merged.code=this._err;
+    return merged;
+  };
+  TraceNode.prototype.toJSON=function(){
+    var v=this.valueOf();
+    ["from","writes","props"].forEach(function(k){if(v[k]!==undefined)v[k]=evalFn(v[k])});
+    if(v.code&&v.code.stack)delete v.code;
+    return JSON.parse(JSON.stringify(v));
+  };
+  TraceNode.prototype[Symbol.toPrimitive]=function(){
+    var t=!this._err&&isInspecting()?new TraceNode(this,"with",0,0):this;
+    var out="";
+    for(var k in t){
+      if(k.indexOf("data-")===0){
+        out+=" "+k+"='"+String(t[k]).replace(/['&<]/g,function(ch){return "&#"+ch.charCodeAt(0)+";"})+"'";
+      }
+    }
+    return out;
+  };
+  var rootNode=new TraceNode(null,"with",0,0);
+  return freeze({
+    shows:rootNode.shows.bind(rootNode),
+    from:rootNode.from.bind(rootNode),
+    writes:rootNode.writes.bind(rootNode),
+    with:rootNode.with.bind(rootNode),
+    on:function(el){return new TraceNode(rootNode,"with",0,0).on(el)},
+    canvas:function(el,info){if(el)el.inspect=Object.assign({},el.inspect,info)},
+    inspecting:isInspecting,
+    onInspect:function(fn){
+      if(typeof fn!=="function")throw new TypeError("onInspect takes a function");
+      var cur=isInspecting(),el=document.documentElement;
+      var mo=el&&typeof MutationObserver==="function"?new MutationObserver(function(){
+        var next=isInspecting();
+        if(next!==cur){cur=next;fn(next)}
+      }):null;
+      if(mo)mo.observe(el,{attributeFilter:["data-inspecting"]});
+      return function(){if(mo)mo.disconnect()};
+    },
+    toString:function(){return ""}
+  });
+})();
+
 // -- reads ----------------------------------------------------------------
 var readsAliases=new Set();
 (function(){
@@ -2280,8 +2469,8 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
     }
   });
 }
-var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads};
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace)};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}
