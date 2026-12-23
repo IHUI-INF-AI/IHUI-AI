@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
@@ -111,10 +112,42 @@ export function Marquee({ items }: MarqueeProps) {
         ? live
         : fallback.map((text, i) => ({ id: String(i), text }))
 
-  if (list.length === 0) return null
-
-  // 只有一条时静止展示(一条内容滚屏反而读不完);多条才复制一份做无缝循环
   const looped = list.length > 1
+  // 2026-12-23 性能：播报条是无限滚动动画，页面在后台、窗口失焦或滚出屏幕时仍在逐帧合成
+  // （实测桌面端空闲时 WebView2 显卡进程每 10 秒空耗约 0.65 秒 CPU）。不可见时暂停，回到前台自动继续。
+  const trackRef = useRef<HTMLDivElement | null>(null)
+  const [frozen, setFrozen] = useState(false)
+  useEffect(() => {
+    const el = trackRef.current
+    if (!looped || !el) return
+    let onScreen = true
+    const sync = () => {
+      setFrozen(document.visibilityState !== 'visible' || !document.hasFocus() || !onScreen)
+    }
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              onScreen = entries[0]?.isIntersecting ?? true
+              sync()
+            },
+            { threshold: 0 },
+          )
+        : null
+    io?.observe(el)
+    document.addEventListener('visibilitychange', sync)
+    window.addEventListener('focus', sync)
+    window.addEventListener('blur', sync)
+    sync()
+    return () => {
+      io?.disconnect()
+      document.removeEventListener('visibilitychange', sync)
+      window.removeEventListener('focus', sync)
+      window.removeEventListener('blur', sync)
+    }
+  }, [looped])
+
+  if (list.length === 0) return null
   const rendered = looped ? [...list, ...list] : list
 
   return (
@@ -135,6 +168,8 @@ export function Marquee({ items }: MarqueeProps) {
       </Link>
       <div className="relative min-w-0 flex-1 overflow-hidden">
         <div
+          ref={trackRef}
+          style={frozen ? { animationPlayState: 'paused' } : undefined}
           className={cn(
             'flex w-max items-center whitespace-nowrap will-change-transform',
             looped && 'animate-marquee-pausable motion-reduce:animate-none',
