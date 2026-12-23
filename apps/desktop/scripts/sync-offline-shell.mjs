@@ -44,6 +44,23 @@ const { chromium } = requireFromWeb('@playwright/test')
 
 const MARK_MAIN = '<!--IHUI_OFFLINE_MAIN-->'
 const MARK_AI = '<!--IHUI_OFFLINE_AI-->'
+const NAVIGATION_RACE = /Execution context was destroyed|Cannot find context with specified id|Execution context is not available/i
+
+/** 页面在抓取途中自行跳转/刷新时 Playwright 会销毁旧执行上下文,整段重来即可。 */
+async function withNavigationRetry(action, attempts = 4) {
+  let lastError
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      return await action()
+    } catch (error) {
+      const message = String(error?.message || error)
+      if (!NAVIGATION_RACE.test(message) || attempt === attempts) throw error
+      lastError = error
+      await new Promise((resolve) => setTimeout(resolve, 400 * attempt))
+    }
+  }
+  throw lastError
+}
 
 async function readMeta() {
   try {
@@ -99,7 +116,7 @@ async function autoCheck() {
 
 async function capture(page, { width, height, compact }) {
   await page.setViewportSize({ width, height })
-  await page.goto(SOURCE_URL, { waitUntil: 'domcontentloaded', timeout: 45_000 })
+  await page.goto(SOURCE_URL, { waitUntil: 'load', timeout: 45_000 })
   await page.waitForTimeout(900)
 
   if (compact) {
@@ -181,14 +198,17 @@ async function main() {
   const page = await context.newPage()
 
   try {
-    await page.goto(SOURCE_URL, { waitUntil: 'domcontentloaded', timeout: 45_000 })
-    const cssHrefs = await page.locator('link[rel="stylesheet"]').evaluateAll((els) =>
-      els.map((el) => el.href).filter(Boolean),
-    )
-    if (!cssHrefs.length) throw new Error('真实页面没有 stylesheet，无法复用真实 CSS')
+    const cssHrefs = await withNavigationRetry(async () => {
+      await page.goto(SOURCE_URL, { waitUntil: 'load', timeout: 45_000 })
+      const hrefs = await page.locator('link[rel="stylesheet"]').evaluateAll((els) =>
+        els.map((el) => el.href).filter(Boolean),
+      )
+      if (!hrefs.length) throw new Error('真实页面没有 stylesheet，无法复用真实 CSS')
+      return hrefs
+    })
 
-    const compact = await capture(page, { width: 1024, height: 567, compact: true })
-    const wide = await capture(page, { width: 1440, height: 900, compact: false })
+    const compact = await withNavigationRetry(() => capture(page, { width: 1024, height: 567, compact: true }))
+    const wide = await withNavigationRetry(() => capture(page, { width: 1440, height: 900, compact: false }))
 
     if (!wide.hasDockedAi) {
       // 2026-12-15 真跑记录:这条报错原来只有一句「未找到真实 AI 面板」,看的人无从下手。
