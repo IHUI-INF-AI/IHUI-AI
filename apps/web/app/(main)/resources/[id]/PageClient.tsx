@@ -7,6 +7,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -69,7 +70,6 @@ interface ResourceDetail {
   intro?: string | null
   introduction?: string | null
   coverImage?: string | null
-  fileUrl?: string | null
   fileType?: string | null
   fileSize?: number | null
   categoryId?: string | null
@@ -226,8 +226,17 @@ export default function ResourceDetailPage() {
             {related.map((item) => (
               <Link key={item.id} href={`/resources/${item.id}`} className="group block">
                 <Card className="h-full overflow-hidden transition-colors hover:bg-accent">
-                  <div className="flex h-24 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
-                    <FileText className="h-8 w-8 text-primary/40" />
+                  <div className="relative flex h-24 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                    {item.coverImage ? (
+                      <Image
+                        fill
+                        src={item.coverImage}
+                        alt={item.title}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <FileText className="h-8 w-8 text-primary/40" />
+                    )}
                   </div>
                   <CardContent className="min-[640px]:p-3 space-y-1.5 p-3 text-label text-muted-foreground">
                     <p className="font-medium text-foreground">{item.title}</p>
