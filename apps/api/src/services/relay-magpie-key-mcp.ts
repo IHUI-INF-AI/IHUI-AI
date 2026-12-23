@@ -16,8 +16,46 @@ import {
 } from '../utils/mcp-streamable.js'
 
 export const MAGPIE_KEY_MCP_PREFIX = 'magpie:mcp:'
+/** 「仅 MCP」网关 Key 的模型哨兵与权限标记：模型一律不可用，MCP 放行。 */
+export const MAGPIE_MODELS_NONE = '__magpie_none__'
+export const MAGPIE_MODELS_NONE_PERMISSION = 'magpie:models:none'
 const MAGPIE_KEY_MCP_NONE = '-'
 const MAGPIE_KEY_MCP_MAX_ENTRIES = 500
+
+/** 是否为仅用于 MCP 的网关 Key（管理端创建的权限标记或历史模型哨兵，两处判同一口径）。 */
+export function isMagpieMcpOnlyKey(
+  allowedModels?: readonly string[] | null,
+  permissions?: readonly string[] | null,
+): boolean {
+  if (
+    Array.isArray(allowedModels) &&
+    allowedModels.length === 1 &&
+    allowedModels[0] === MAGPIE_MODELS_NONE
+  ) {
+    return true
+  }
+  return (permissions ?? []).some((p) => p === MAGPIE_MODELS_NONE_PERMISSION)
+}
+
+/** 仅 MCP Key 误调模型通道时的统一提示。 */
+export function magpieMcpOnlyModelMessage(keyName?: string | null): string {
+  return `${keyLabel(keyName)} 仅用于 MCP 服务，不能调用模型；如需模型调用请在网关 Key 设置里放开模型白名单`
+}
+
+/** 仅 MCP Key 误调模型通道时的标准错误体（errorCode=gateway_key_mcp_only）。 */
+export function magpieMcpOnlyModelError(keyName?: string | null): {
+  statusCode: number
+  code: number
+  errorCode: 'gateway_key_mcp_only'
+  message: string
+} {
+  return {
+    statusCode: 403,
+    code: 403,
+    errorCode: 'gateway_key_mcp_only',
+    message: magpieMcpOnlyModelMessage(keyName),
+  }
+}
 
 const SERVER_RE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
 

@@ -31,14 +31,16 @@ import {
   permissionsOf,
   type MagpieAdminCaller,
 } from './relay-magpie-admin-auth.js'
-import { cleanKeyMcpList } from './relay-magpie-key-mcp.js'
+import {
+  cleanKeyMcpList,
+  MAGPIE_MODELS_NONE,
+  MAGPIE_MODELS_NONE_PERMISSION as TOKEN_MODELS_NONE,
+} from './relay-magpie-key-mcp.js'
 
-const MAGPIE_MODELS_NONE = '__magpie_none__'
 const PREFIX_ACCOUNTS = 'magpie:accounts:'
 const PREFIX_MCP = 'magpie:mcp:'
 const PREFIX_ACCESS = 'magpie:access:'
 const PREFIX_KINDS = 'magpie:kinds:'
-const TOKEN_MODELS_NONE = 'magpie:models:none'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
