@@ -17,8 +17,10 @@ from app.services.multi_action_guard import (
     is_multi_action_goal,
     is_write_intent_goal,
     normalize_content_fidelity,
+    normalize_misc_arg_fidelity,
     normalize_sort_intent,
     normalize_target_name_fidelity,
+    normalize_travel_airport_codes,
     required_action_count,
     required_write_count,
     trim_post_write_readonly,
@@ -764,4 +766,80 @@ async def test_loop_counts_failed_attempt_and_does_not_nudge_again() -> None:
     assert result.success is True
     assert call_count == 4
     assert result.final_response == "北京没查到，空气质量优"
+
+
+def test_travel_airport_codes_follow_from_there_to_destination_syntax() -> None:
+    calls = [
+        SimpleNamespace(
+            name="get_flight_cost",
+            args={
+                "travel_from": "RMS",
+                "travel_to": "RMS",
+                "travel_date": "2026-08-15",
+                "travel_class": "business",
+            },
+        )
+    ]
+    goal = (
+        "I'll be flying out of Rivermist soon. Could you help me figure out how "
+        "much it would cost to go from there to Los Angeles on August 15, 2026, "
+        "in business class? I've just checked the nearest airport for Rivermist."
+    )
+    normalized = normalize_travel_airport_codes(
+        calls,
+        goal,
+        {"rivermist": "RMS", "los angeles": "LAX"},
+    )
+    assert normalized[0].args["travel_from"] == "RMS"
+    assert normalized[0].args["travel_to"] == "LAX"
+
+
+def test_travel_airport_codes_do_not_treat_nearest_airport_to_city_as_dest() -> None:
+    calls = [
+        SimpleNamespace(
+            name="get_flight_cost",
+            args={"travel_from": "", "travel_to": "GFD", "travel_class": "business"},
+        )
+    ]
+    goal = (
+        "I'm eager to locate the nearest airport to Rivermist. After that, I'd "
+        "appreciate a price estimate for flying business class from there to GFD."
+    )
+    normalized = normalize_travel_airport_codes(
+        calls, goal, {"rivermist": "RMS"}
+    )
+    assert normalized[0].args["travel_to"] == "GFD"
+
+
+def test_misc_args_fall_back_to_previous_session_access_token() -> None:
+    calls = [
+        SimpleNamespace(
+            name="book_flight",
+            args={
+                "access_token": "book",
+                "travel_from": "CRH",
+                "travel_to": "RMS",
+            },
+        )
+    ]
+    goal = (
+        "With the budget firmly in place, let's seal the deal! Employing my "
+        "access token, book the flight using my credit card, identified with "
+        "card7320, covering all associated flight expenses."
+    )
+    normalized = normalize_misc_arg_fidelity(
+        calls,
+        goal,
+        {},
+        fallback_access_token="access_token_abc123",
+    )
+    assert normalized[0].args["access_token"] == "access_token_abc123"
+    # 本轮明确给出新令牌时仍以本轮为准
+    normalized_new = normalize_misc_arg_fidelity(
+        [SimpleNamespace(name="book_flight", args={"access_token": "book"})],
+        "book the flight using my access token NEWTOKEN999",
+        {},
+        fallback_access_token="access_token_abc123",
+    )
+    assert normalized_new[0].args["access_token"] == "NEWTOKEN999"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

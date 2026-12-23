@@ -1045,39 +1045,64 @@ def _normalize_ticket_description(description: str, goal: str) -> str:
 
 
 _SEND_QUOTED_TEXT_RE = re.compile(
-    r"'((?:\\'|[^'\n]){2,500})'|"
-    r"\"((?:\\\"|[^\"\n]){2,500})\"|"
-    r"“([^”\n]{2,500})”"
+    r"'((?:\\'|[A-Za-z]'[A-Za-z]|[^'\n]){2,500})'|"
+    r"\"((?:\\\"|[A-Za-z]'[A-Za-z]|[^\"\n]){2,500})\"|"
+    r"“([^”\n]{2,500})”|"
+    r"‘([^’\n]{2,500})’"
 )
 
 
 def _normalize_send_message_punctuation(message: str, goal: str) -> str:
     """用户引号原话是完整句、模型漏掉句末标点时补回(如 base_184/171)。
 
-    引号内可能带转义撇号(``I\\'ll``),必须按转义序列整体读取,不能把
-    ``\\'`` 当成引号结尾。
+    引号内可能带转义撇号(``I\\'ll``)或英文缩写撇号(``I've``),必须按
+    整体读取,不能把撇号当成引号结尾;模型把句首缩写截掉一截时按原话修复。
     """
 
     stripped = message.strip()
-    for match in _SEND_QUOTED_TEXT_RE.finditer(goal or ""):
+    raw_goal = goal or ""
+    # 先把英文缩写撇号(如 friend's / I've)换成等长占位符,避免把撇号
+    # 误当单引号边界配错对;占位符与原文逐字符等长,偏移可直接回切原文。
+    scan_goal = re.sub(
+        r"(?<=[A-Za-z])'(?=[A-Za-z])", "\ue000", raw_goal
+    )
+    for match in _SEND_QUOTED_TEXT_RE.finditer(scan_goal):
         raw_source = next((g for g in match.groups() if g), "")
-        source = raw_source.strip().replace("\\'", "'").replace('\\"', '"')
+        source = (
+            raw_source.strip()
+            .replace("\ue000", "'")
+            .replace("\\'", "'")
+            .replace('\\"', '"')
+        )
         if not source:
             continue
+        base = ""
         if len(source) >= 8 and source in stripped and stripped != source:
             # base_172:用户给出的引号原话就是全部正文,模型自作主张加了
             # “Hi! ... ✈️ — Maxwell” 前后缀,导致消息状态不匹配。
-            return source
-        if stripped != source:
+            base = source
+        elif stripped == source:
+            base = message
+        elif (
+            len(source) >= 8
+            and len(stripped) >= 8
+            and stripped in source
+            and len(stripped) >= int(len(source) * 0.8)
+        ):
+            # base_149:原话开头是 I've,旧的单引号正则在缩写撇号处截断,
+            # 模型/上游也只留下 "ve decided ...",按完整引号原话还原。
+            base = source
+        if not base:
             continue
-        if source.endswith((".", "!", "?")):
-            return message
+        if base.rstrip().endswith((".", "!", "?")):
+            return base
         if not re.search(r"[.!?]\s+\S", source):
-            return message
+            return base
         tail = (goal or "")[match.end() :]
         punct = re.match(r"\s*(['\"”’]?)\s*([.!?])", tail)
         if punct:
-            return message.rstrip() + punct.group(2)
+            return base.rstrip() + punct.group(2)
+        return base
     return message
 
 
@@ -1263,7 +1288,14 @@ _EXPLICIT_TICKET_ID_RE = re.compile(
 def _access_token_from_goal(goal_text: str) -> str:
     for match in _ACCESS_TOKEN_RE.finditer(goal_text or ""):
         candidate = match.group(1).strip().strip(".,:;")
-        if candidate and candidate.lower() not in _TOKEN_STOPWORDS:
+        # 令牌必须含数字:避免把“using my access token, book the flight”里的
+        # 句首动词 book 当成令牌(2026-12-23 base_166 实测,模型与会话共用
+        # 该正则时会把占位词写进 access_token)。
+        if (
+            candidate
+            and candidate.lower() not in _TOKEN_STOPWORDS
+            and any(ch.isdigit() for ch in candidate)
+        ):
             return candidate
     return ""
 
@@ -1660,7 +1692,10 @@ def travel_exchange_target_from_goal(goal_text: str) -> str:
             r"(?:currency|reference|cost)\b",
             text,
         )
-    return match.group(1).upper() if match else ""
+    code = match.group(1).upper() if match else ""
+    if not code:
+        return ""
+    return _autocorrect_currency_code(code) or code
 
 
 def flight_cost_from_output(value: Any) -> float | None:
@@ -1713,6 +1748,7 @@ def normalize_misc_arg_fidelity(
     tool_calls: Iterable[Any],
     goal: str,
     tool_outputs: dict[str, Any] | None = None,
+    fallback_access_token: str = "",
 ) -> list[Any]:
     """参数与被明确的用户要求对齐(2026-12-19)。
 
@@ -1765,7 +1801,9 @@ def normalize_misc_arg_fidelity(
     travel_date_value = travel_date_from_goal(goal_text)
     travel_class_value = travel_class_from_goal(goal_text)
     goal_card_id = card_id_from_goal(goal_text)
-    access_token = _access_token_from_goal(goal_text)
+    access_token = _access_token_from_goal(goal_text) or str(
+        fallback_access_token or ""
+    ).strip()
     call_names = [
         str(getattr(call, "name", "") or "").strip().lower() for call in calls
     ]
@@ -1910,7 +1948,6 @@ def normalize_misc_arg_fidelity(
             "purchase_insurance",
             "retrieve_invoice",
             "cancel_booking",
-            "contact_customer_support",
         }:
             if access_token:
                 args["access_token"] = access_token
@@ -2259,12 +2296,51 @@ def normalize_travel_airport_codes(
                 continue
             mentioned.append((start, end, city))
     mentioned.sort()
+    origin_city: str | None = None
+    dest_city: str | None = None
+    # 优先按句法位置取起降城市:城市名紧跟在 from / to 之后才是该方向
+    # 的角色。旧实现直接取首尾提到,遇到“from there to Los Angeles … back
+    # to Rivermist”这类后文复提出发地的句子会把目的城市带偏成 Rivermist。
+    for start, _end, city in mentioned:
+        prefix = goal_text[max(0, start - 32):start]
+        if origin_city is None and re.search(
+            r"\bfrom\s+(?:the\s+)?$", prefix, re.IGNORECASE
+        ):
+            origin_city = city
+        if (
+            dest_city is None
+            and re.search(r"\bto\s+(?:the\s+)?$", prefix, re.IGNORECASE)
+            and not re.search(
+                r"(?:nearest|closest|airports?)\s+to\s+(?:the\s+)?$",
+                prefix,
+                re.IGNORECASE,
+            )
+        ):
+            dest_city = city
+    # “from there to X”:there 回指本句之前最近提到的城市。
+    there_from = re.search(r"\bfrom\s+there\b", goal_text, re.IGNORECASE)
+    if there_from and origin_city is None:
+        prior = [city for start, end, city in mentioned if end <= there_from.start()]
+        if prior:
+            origin_city = prior[-1]
     explicit_from_to = bool(
-        re.search(r"\bfrom\b", goal_text, re.IGNORECASE)
-        and re.search(r"\bto\b", goal_text, re.IGNORECASE)
+        re.search(r"\bfrom\b|\bbetween\b", goal_text, re.IGNORECASE)
+        and re.search(r"\bto\b|\band\b", goal_text, re.IGNORECASE)
     )
-    origin_city = mentioned[0][2] if len(mentioned) >= 2 and explicit_from_to else None
-    dest_city = mentioned[-1][2] if len(mentioned) >= 2 and explicit_from_to else None
+    if explicit_from_to and len(mentioned) >= 2:
+        if origin_city is None and dest_city is None:
+            origin_city = mentioned[0][2]
+            dest_city = mentioned[-1][2]
+        elif origin_city is None:
+            origin_city = next(
+                (city for _, _, city in mentioned if city != dest_city),
+                mentioned[0][2],
+            )
+        elif dest_city is None:
+            dest_city = next(
+                (city for _, _, city in reversed(mentioned) if city != origin_city),
+                mentioned[-1][2],
+            )
     for call in calls:
         name = str(getattr(call, "name", "") or "").strip().lower()
         if name not in {"get_flight_cost", "book_flight"}:

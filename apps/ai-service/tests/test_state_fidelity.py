@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.core.state_fidelity import (
+    drop_unfilled_required_calls,
     normalize_file_path_args,
     normalize_tool_args,
     trim_redundant_calls,
@@ -242,4 +243,43 @@ def test_cross_round_start_engine_repeat_and_late_prereqs_dropped() -> None:
     unlock = [_Call("lockDoors", {"unlock": True, "door": ["driver"]})]
     kept = trim_redundant_calls(unlock, "unlock the driver door", executed_names={"startEngine"})
     assert [call.name for call in kept] == ["lockDoors"]
+
+
+def test_drop_unfilled_required_calls_filters_empty_placeholder_batch() -> None:
+    schema = [
+        {
+            "type": "function",
+            "function": {
+                "name": "authenticate_travel",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "client_id": {"type": "string"},
+                        "client_secret": {"type": "string"},
+                    },
+                    "required": ["client_id", "client_secret"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "verify_traveler_information",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"first_name": {"type": "string"}},
+                    "required": ["first_name"],
+                },
+            },
+        },
+    ]
+    calls = [
+        _Call("verify_traveler_information", {"first_name": "Michael"}),
+        _Call("authenticate_travel", {"client_id": "", "client_secret": ""}),
+    ]
+    filtered = drop_unfilled_required_calls(calls, schema)
+    assert [call.name for call in filtered] == ["verify_traveler_information"]
+    # 整批都是空占位时返回空表，不把空壳调用送进工具状态
+    only_empty = [_Call("authenticate_travel", {"client_id": "", "client_secret": ""})]
+    assert drop_unfilled_required_calls(only_empty, schema) == []
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

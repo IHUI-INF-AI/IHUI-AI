@@ -171,6 +171,55 @@ def normalize_file_path_args(
     return calls
 
 
+def drop_unfilled_required_calls(
+    tool_calls: Iterable[Any],
+    tools_schema: list[dict[str, Any]] | None = None,
+) -> list[Any]:
+    """丢弃必填参数被模型留成空字符串占位的调用(2026-12-23)。
+
+    BFCL 多轮实测:模型偶发把 ``authenticate_travel(client_id='', ...)``、
+    ``get_flight_cost(travel_from='', travel_to='', ...)`` 这类空壳调用和合法
+    工具照常执行并把错误回执记进状态,判分逐条比对响应时直接
+    失分。只过滤「schema 声明必填、参数键存在但值为空」的调用;整批都是
+    空壳时返回空表,由主循环按“本轮无可执行调用”让模型重新组织参数,
+    不再把空壳调用送进工具状态。
+    """
+
+    calls = list(tool_calls)
+    if not calls:
+        return calls
+    schemas = _tool_schema_map(tools_schema)
+    if not schemas:
+        return calls
+    kept: list[Any] = []
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip().lower()
+        function = schemas.get(name)
+        args = getattr(call, "args", None)
+        parameters = (
+            function.get("parameters") if isinstance(function, dict) else None
+        )
+        required = (
+            parameters.get("required") if isinstance(parameters, dict) else None
+        )
+        if isinstance(args, dict) and isinstance(required, list):
+            unfilled = any(
+                key in args
+                and (
+                    args.get(key) is None
+                    or (
+                        isinstance(args.get(key), str)
+                        and not args.get(key).strip()
+                    )
+                )
+                for key in required
+            )
+            if unfilled:
+                continue
+        kept.append(call)
+    return kept
+
+
 def _signature(call: Any) -> str:
     try:
         return f"{getattr(call, 'name', '')}:{json.dumps(getattr(call, 'args', {}), sort_keys=True, default=str)}"

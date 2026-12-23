@@ -377,6 +377,9 @@ from ..core.explicit_plan import build_navigate_plan as _build_navigate_plan
 from ..core.explicit_plan import build_plan as _build_explicit_plan
 from ..core.explicit_plan import copy_rename_parts as _copy_rename_parts
 from ..core.state_fidelity import (
+    drop_unfilled_required_calls as _drop_unfilled_required_calls,
+)
+from ..core.state_fidelity import (
     normalize_file_path_args as _normalize_file_path_args,
 )
 from ..core.state_fidelity import (
@@ -4412,6 +4415,12 @@ class AgentLoopV2:
         self._focus_file = getattr(self, "_focus_file", "")
         self._focus_folders = list(getattr(self, "_focus_folders", []))
         self._airport_by_city = dict(getattr(self, "_airport_by_city", {}))
+        # 访问令牌跨用户轮保留:上一轮用户给了 access token,下一轮只说
+        # “用我的访问令牌”时,服务端要沿用已成功调用验证过的那个,不能让模型
+        # 把占位词(如 'book')当令牌写进参数。
+        self._session_access_token = str(
+            getattr(self, "_session_access_token", "") or ""
+        ).strip()
         # 工作目录上下文跨用户轮保留:上一轮 cp/mv 把某文件放进目录,下一轮
         # 只说“查/整理这个文件”时,先 cd 到该目录再操作同名文件。
         self._copied_file_folders = dict(
@@ -4777,6 +4786,17 @@ class AgentLoopV2:
                 self._remember_travel_facts(
                     name, args_by_id.get(tr.tool_call_id, {}), tr.result
                 )
+                _succeeded_args = args_by_id.get(tr.tool_call_id, {})
+                if isinstance(_succeeded_args, dict):
+                    _token = str(
+                        _succeeded_args.get("access_token") or ""
+                    ).strip()
+                    if (
+                        len(_token) >= 6
+                        and any(ch.isalnum() for ch in _token)
+                        and _token.lower() != "access_token"
+                    ):
+                        self._session_access_token = _token
             if name not in meta:
                 # 尝试账本无论成败都记(补步去重用);完成账本只记成功。
                 self._attempted_tool_signatures.append(
@@ -12669,6 +12689,9 @@ class AgentLoopV2:
                     tool_calls,
                     self._run_goal,
                     getattr(self, "_tool_outputs", {}),
+                    fallback_access_token=getattr(
+                        self, "_session_access_token", ""
+                    ),
                 )
                 tool_calls = normalize_travel_airport_codes(
                     tool_calls,
@@ -12685,6 +12708,9 @@ class AgentLoopV2:
                 )
                 tool_calls = _normalize_tool_args(tool_calls, tools_schema)
                 tool_calls = _normalize_file_path_args(tool_calls, tools_schema)
+                tool_calls = _drop_unfilled_required_calls(
+                    tool_calls, self._original_tools_schema()
+                )
                 tool_calls = _trim_unrequested_calls(
                     tool_calls,
                     self._run_goal,
@@ -12788,6 +12814,16 @@ class AgentLoopV2:
                     logger.info(
                         "写后只读收尾:丢弃 %d 个尾部只读调用(iteration=%d)",
                         _before_trim - len(tool_calls),
+                        i,
+                    )
+                _before_final_drop = len(tool_calls)
+                tool_calls = _drop_unfilled_required_calls(
+                    tool_calls, self._original_tools_schema()
+                )
+                if len(tool_calls) != _before_final_drop:
+                    logger.info(
+                        "必填空参调用过滤:丢弃 %d 条(iteration=%d)",
+                        _before_final_drop - len(tool_calls),
                         i,
                     )
                 iteration.tool_calls = tool_calls
@@ -17476,6 +17512,22 @@ class AgentLoopV2:
         for name in dict.fromkeys(names):
             if _matches_high_risk_name(name):
                 self._load_tool_by_name(name)
+
+    def _original_tools_schema(self) -> list[dict[str, Any]]:
+        """工具原始声明(未经 strict 展开)用于必填参数校验。
+
+        strict 模式会把可选字段也塞进 required(并用 null 允许缺省),若拿
+        strict 后的 schema 判空,会把 retrieve_invoice 这类可选字段为 None
+        的合法调用误删;这里只认工具定义里的原始 required。
+        """
+
+        return [
+            {
+                "type": "function",
+                "function": {"name": t.name, "parameters": t.parameters},
+            }
+            for t in self._tools.values()
+        ]
 
     def _build_tools_schema(self) -> list[dict[str, Any]]:
         """构建 tools schema(给 LLM 的 function calling 格式)。

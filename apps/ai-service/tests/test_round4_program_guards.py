@@ -1692,6 +1692,12 @@ def test_round4_travel_date_card_class_parsers():
     assert travel_class_from_goal(base174) == "business"
     assert travel_exchange_target_from_goal(base174) == "EUR"
 
+    base162 = (
+        "I need to convert the expense into RMS and establish it as my "
+        "fiscal threshold using access token 'abc' to 2940."
+    )
+    assert travel_exchange_target_from_goal(base162) == "RMB"
+
 
 def test_round4_finish_missing_plan_books_travel_with_relative_date_and_amex():
     loop = object.__new__(AgentLoopV2)

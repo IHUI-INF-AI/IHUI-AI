@@ -144,6 +144,25 @@ def test_send_message_does_not_add_period_to_short_command():
     assert result[0].args["message"] == "update the system"
 
 
+def test_send_message_restores_leading_contraction_inside_single_quotes():
+    goal = (
+        "Please send a note to my friend's user ID USR003 stating, "
+        "'I've decided to drop those dipping stocks from my line-up.' "
+        "My user id is 'USR002'."
+    )
+    calls = [
+        _call(
+            "send_message",
+            receiver_id="USR003",
+            message="ve decided to drop those dipping stocks from my line-up.",
+        )
+    ]
+    result = normalize_misc_arg_fidelity(calls, goal)
+    assert result[0].args["message"] == (
+        "I've decided to drop those dipping stocks from my line-up."
+    )
+
+
 def test_tire_navigation_guard_distinguishes_guide_me_and_real_navigation():
     guide_goal = (
         "Please assess my tire pressures. If any tire registers under 40 PSI, "
