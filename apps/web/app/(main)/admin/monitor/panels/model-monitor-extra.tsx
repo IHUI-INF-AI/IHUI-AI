@@ -293,6 +293,9 @@ export interface LiveMonitorInsight {
   detail: string
   suggestion: string
   link?: string
+  model?: string
+  target?: 'profit' | 'pricing' | 'connectivity'
+  actionLabel?: string
 }
 
 export interface LiveMultiplierRow {
@@ -342,7 +345,7 @@ export interface LiveMultiplierRow {
 
 export interface LiveMultiplierAnalysis {
   generatedAt: string
-  window: 'today' | '24h' | '7d'
+  window: '1h' | 'today' | '24h' | '7d' | '30d'
   publicModels: number
   analyzedModels: number
   averageConfiguredMultiplier: number | null
@@ -418,7 +421,7 @@ export interface LiveConnectivityRow {
 
 export interface LiveConnectivityReport {
   generatedAt: string
-  window: 'today' | '24h' | '7d'
+  window: '1h' | 'today' | '24h' | '7d' | '30d'
   since: string
   until: string
   summary: {
@@ -438,6 +441,15 @@ export interface LiveConnectivityReport {
     activeModels: number
     degradedModels: number
     errorModels: number
+    realtime1m: {
+      calls: number
+      errors: number
+      errorRate: number | null
+      tokens: number
+      qps: number
+      rpm: number
+      tps: number
+    }
     realtime5m: {
       calls: number
       errors: number
@@ -447,6 +459,9 @@ export interface LiveConnectivityReport {
       rpm: number
       tps: number
     }
+    lastCallAt: string | null
+    lastSuccessAt: string | null
+    lastErrorAt: string | null
     last1h: { calls: number; errors: number; errorRate: number | null; tokens: number }
     previous1h: { calls: number; errors: number; errorRate: number | null }
     errorRateDelta: number | null
@@ -476,7 +491,7 @@ export interface LiveConnectivityReport {
   rows: LiveConnectivityRow[]
 }
 
-function fmtYuan(cents: number): string {
+export function fmtYuan(cents: number): string {
   if (!cents || Number.isNaN(cents)) return '¥0.00'
   const yuan = cents / 100
   if (Math.abs(yuan) < 1) {
@@ -489,7 +504,7 @@ function fmtYuan(cents: number): string {
   return `¥${yuan.toFixed(2)}`
 }
 
-function fmtPct(value: number | null, digits = 1): string {
+export function fmtPct(value: number | null, digits = 1): string {
   if (value === null || !Number.isFinite(value)) return '—'
   return `${(value * 100).toFixed(digits)}%`
 }
@@ -499,7 +514,7 @@ function fmtMult(value: number | null): string {
   return `×${value.toFixed(2)}`
 }
 
-function fmtLatency(ms: number | null): string {
+export function fmtLatency(ms: number | null): string {
   if (ms === null || !Number.isFinite(ms)) return '—'
   if (ms >= 1000) return `${(ms / 1000).toFixed(2)} 秒`
   return `${Math.round(ms)} 毫秒`
@@ -518,7 +533,7 @@ function fmtRate(value: number, digits = 2): string {
   return value.toFixed(digits)
 }
 
-function fmtTime(iso: string | null | undefined): string {
+export function fmtTime(iso: string | null | undefined): string {
   if (!iso) return '—'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return '—'
@@ -530,6 +545,18 @@ function fmtTime(iso: string | null | undefined): string {
     minute: '2-digit',
     hour12: false,
   }).format(date)
+}
+
+export function fmtAgo(iso: string | null | undefined): string {
+  if (!iso) return '暂无记录'
+  const ms = Date.now() - new Date(iso).getTime()
+  if (!Number.isFinite(ms)) return '暂无记录'
+  if (ms < 60_000) return '刚刚'
+  const mins = Math.floor(ms / 60_000)
+  if (mins < 60) return `${mins} 分钟前`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours} 小时前`
+  return `${Math.floor(hours / 24)} 天前`
 }
 
 const LEVEL_STYLE: Record<
@@ -571,7 +598,13 @@ const INSIGHT_SIGNAL_BAR: Record<LiveMonitorInsight['level'], { tone: string; he
   good: { tone: 'bg-success-text', height: 'h-1.5' },
 }
 
-export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) {
+export function InsightsPanel({
+  insights,
+  onSelect,
+}: {
+  insights: LiveMonitorInsight[]
+  onSelect?: (insight: LiveMonitorInsight) => void
+}) {
   const [open, setOpen] = React.useState(false)
   const counts = {
     bad: insights.filter((item) => item.level === 'bad').length,
@@ -665,6 +698,15 @@ export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) 
             <ChevronDown className={cn('h-3 w-3 transition-transform', open && 'rotate-180')} />
           </button>
         ) : null}
+        <Link
+          href="/admin/monitor/alerts"
+          className={cn(
+            'inline-flex shrink-0 items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+            insights.length === 0 ? 'ml-auto' : 'ml-1',
+          )}
+        >
+          告警中心 <ArrowUpRight className="h-3 w-3" />
+        </Link>
       </div>
       {open && insights.length > 0 ? (
         <div className="grid gap-1.5 border-t border-line-container p-2 md:grid-cols-2">
@@ -704,16 +746,29 @@ export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) 
                 <p className="mt-0.5 text-size-badge leading-relaxed text-muted-foreground">
                   {item.detail}
                 </p>
-                <div className="mt-1 flex items-start justify-between gap-2 text-size-badge">
-                  <span className="leading-relaxed text-muted-foreground">{item.suggestion}</span>
-                  {item.link ? (
-                    <Link
-                      href={item.link}
-                      className="inline-flex shrink-0 items-center gap-0.5 rounded border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
-                    >
-                      去处理 <ArrowUpRight className="h-3 w-3" />
-                    </Link>
-                  ) : null}
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5 text-size-badge">
+                  <span className="min-w-0 flex-1 leading-relaxed text-muted-foreground">
+                    {item.suggestion}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    {onSelect && item.target ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelect(item)}
+                        className="inline-flex items-center gap-0.5 rounded border border-info/35 bg-info/10 px-1.5 py-0.5 font-medium text-info-text hover:bg-info/20"
+                      >
+                        {item.actionLabel ?? '在下方定位'} <ChevronDown className="h-3 w-3" />
+                      </button>
+                    ) : null}
+                    {item.link ? (
+                      <Link
+                        href={item.link}
+                        className="inline-flex items-center gap-0.5 rounded border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
+                      >
+                        去处理 <ArrowUpRight className="h-3 w-3" />
+                      </Link>
+                    ) : null}
+                  </span>
                 </div>
               </div>
             )
@@ -1509,8 +1564,10 @@ function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realti
 
 export function ConnectivityAnalysisPanel({
   connectivity,
+  onSelectModel,
 }: {
   connectivity: LiveConnectivityReport
+  onSelectModel?: (model: string) => void
 }) {
   const s = connectivity.summary
   const successRate = s.errorRate === null ? null : 1 - s.errorRate
@@ -1579,6 +1636,16 @@ export function ConnectivityAnalysisPanel({
         ? 'bg-warning/70'
         : 'bg-info/55'
   const realtimeActive = s.realtime5m.calls > 0 || s.realtime5m.tokens > 0
+  const rt1m = s.realtime1m ?? s.realtime5m
+  const liveActive = rt1m.calls > 0 || rt1m.tokens > 0 || realtimeActive
+  const lastCallText = s.lastCallAt
+    ? `${fmtAgo(s.lastCallAt)}（${fmtTime(s.lastCallAt)}）`
+    : '窗口内暂无调用'
+  const silentNow = s.calls > 0 && s.last1h.calls === 0
+  const probeAgeHours = s.testSummary.lastTestedAt
+    ? (Date.now() - new Date(s.testSummary.lastTestedAt).getTime()) / 3600_000
+    : null
+  const probeStale = probeAgeHours !== null && Number.isFinite(probeAgeHours) && probeAgeHours >= 24
   const tokenPrompt = Math.max(0, s.promptTokens)
   const tokenCompletion = Math.max(0, s.completionTokens)
   const tokenSplitTotal = tokenPrompt + tokenCompletion
@@ -1594,7 +1661,7 @@ export function ConnectivityAnalysisPanel({
         <h2 className="text-label font-medium text-foreground">模型连通性动态分析</h2>
         <span
           className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          data-tooltip="只统计真实业务调用（已排除测试调用）；错误率超过 20% 且样本不少于 3 次的模型标为异常；QPS / RPM / TPS 取最近 5 分钟均值；生成速度按成功调用的输出 Token ÷（总耗时 − 首字耗时）估算；探测状态来自模型配置最近一次连通性测试。"
+          data-tooltip="只统计真实业务调用（已排除测试调用）；错误率超过 20% 且样本不少于 3 次的模型标为异常；实时吞吐以近 1 分钟为主指标、近 5 分钟为参考（QPS / RPM / TPS 均为对应时段均值）；生成速度按成功调用的输出 Token ÷（总耗时 − 首字耗时）估算；探测状态来自模型配置最近一次连通性测试，超过 24 小时会标记过期。"
         >
           <Info className="h-3.5 w-3.5" />
         </span>
@@ -1611,7 +1678,7 @@ export function ConnectivityAnalysisPanel({
                 ? 'bg-muted text-muted-foreground'
                 : 'bg-success/10 text-success-text',
           )}
-          title={`综合评级样本 ${grade.sample} 次`}
+          title={`${connectivity.window === 'today' ? '今日' : connectivity.window === '1h' ? '近 1 小时' : connectivity.window === '24h' ? '近 24 小时' : connectivity.window === '7d' ? '近 7 天' : '近 30 天'}窗口评级样本 ${grade.sample} 次（不是实时状态）`}
         >
           {grade.tier === 'poor' || grade.tier === 'fair' ? (
             <span
@@ -1619,8 +1686,20 @@ export function ConnectivityAnalysisPanel({
               className="quant-live-blip h-1.5 w-1.5 rounded-full bg-warning-text"
             />
           ) : null}
-          综合评级：{GRADE_LABEL[grade.tier]}
+          窗口评级：{GRADE_LABEL[grade.tier]}
           {grade.score !== null ? `（${grade.score} 分）` : ''}
+        </span>
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-size-badge',
+            silentNow
+              ? 'border-warning/30 bg-warning/10 text-warning-text'
+              : 'border-line-container bg-muted/30 text-muted-foreground',
+          )}
+          title={s.lastCallAt ? `最近调用：${fmtTime(s.lastCallAt)}` : undefined}
+        >
+          {silentNow ? '当前静默 · 近 1 小时无调用' : liveActive ? '实时有流量' : '低流量监听中'}
+          <span className="opacity-70">· 最近调用 {fmtAgo(s.lastCallAt)}</span>
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-1 text-size-badge">
           <Link
@@ -1715,36 +1794,45 @@ export function ConnectivityAnalysisPanel({
             <span className={cn('inline-flex', !realtimeActive && 'opacity-50')}>
               <LivePulse />
             </span>
-            <span>实时吞吐（近 5 分钟）</span>
+            <span>实时吞吐（近 1 分钟）</span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
             <span
               className={cn(
                 'text-lg font-semibold leading-none tabular-nums',
-                s.realtime5m.tps > 0 ? 'text-foreground' : 'text-muted-foreground',
+                rt1m.tps > 0 ? 'text-foreground' : 'text-muted-foreground',
               )}
             >
-              {fmtRate(s.realtime5m.tps)}
+              {fmtRate(rt1m.tps)}
             </span>
             <span className="text-size-badge text-muted-foreground">TPS</span>
             <span className="ml-auto text-size-badge tabular-nums text-muted-foreground">
-              QPS {fmtRate(s.realtime5m.qps)} · RPM {fmtRate(s.realtime5m.rpm, 1)}
+              QPS {fmtRate(rt1m.qps)} · RPM {fmtRate(rt1m.rpm, 1)}
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <InlineStat label="调用" value={`${s.realtime5m.calls} 次`} />
+            <InlineStat label="近 1 分钟调用" value={`${rt1m.calls} 次`} />
             <InlineStat
               label="失败"
-              value={`${s.realtime5m.errors} 次`}
-              tone={s.realtime5m.errors > 0 ? 'warn' : 'muted'}
+              value={`${rt1m.errors} 次`}
+              tone={rt1m.errors > 0 ? 'warn' : 'muted'}
             />
             <InlineStat
               label="Token"
-              value={fmtTokenCount(s.realtime5m.tokens)}
-              tone={s.realtime5m.tokens > 0 ? 'default' : 'muted'}
+              value={fmtTokenCount(rt1m.tokens)}
+              tone={rt1m.tokens > 0 ? 'default' : 'muted'}
             />
-            {!realtimeActive ? (
-              <span className="text-size-badge text-muted-foreground">近 5 分钟无调用</span>
+            <InlineStat
+              label="近 5 分钟"
+              value={`${s.realtime5m.calls} 次 · ${fmtTokenCount(s.realtime5m.tokens)} Token`}
+              tone="muted"
+            />
+            {silentNow ? (
+              <span className="text-size-badge text-warning-text">
+                当前静默 · 最近调用 {fmtAgo(s.lastCallAt)}
+              </span>
+            ) : !liveActive ? (
+              <span className="text-size-badge text-muted-foreground">正在监听，暂无实时调用</span>
             ) : null}
           </div>
           <RealtimePulseStrip series={connectivity.realtimeSeries ?? []} />
@@ -1851,7 +1939,16 @@ export function ConnectivityAnalysisPanel({
               value={`通过 ${s.testSummary.pass} · 失败 ${s.testSummary.fail} · 未测 ${s.testSummary.never}`}
               tone={s.testSummary.fail > 0 ? 'warn' : 'default'}
             />
-            <InlineStat label="最近探测" value={fmtTime(s.testSummary.lastTestedAt)} tone="muted" />
+            <InlineStat
+              label="最近探测"
+              value={
+                probeStale
+                  ? `${fmtTime(s.testSummary.lastTestedAt)} · 已过期 ${fmtAgo(s.testSummary.lastTestedAt)}`
+                  : fmtTime(s.testSummary.lastTestedAt)
+              }
+              tone={probeStale ? 'warn' : 'muted'}
+            />
+            <InlineStat label="最近调用" value={lastCallText} tone="muted" />
           </div>
           <span
             aria-hidden="true"
@@ -2080,12 +2177,23 @@ export function ConnectivityAnalysisPanel({
                           >
                             <td className="w-[200px] max-w-[220px] px-2 py-1.5 align-top">
                               <div className="flex items-start gap-1">
-                                <span
-                                  className="break-words font-mono text-size-caption leading-tight text-foreground"
-                                  title={r.model}
-                                >
-                                  {r.model}
-                                </span>
+                                {onSelectModel ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onSelectModel(r.model)}
+                                    className="break-words text-left font-mono text-size-caption leading-tight text-foreground underline-offset-2 transition-colors hover:text-info-text hover:underline"
+                                    title={`${r.model} · 点击查看经营详情`}
+                                  >
+                                    {r.model}
+                                  </button>
+                                ) : (
+                                  <span
+                                    className="break-words font-mono text-size-caption leading-tight text-foreground"
+                                    title={r.model}
+                                  >
+                                    {r.model}
+                                  </span>
+                                )}
                                 {r.degraded ? (
                                   <WifiOff className="mt-0.5 h-3 w-3 shrink-0 text-danger-text" />
                                 ) : null}

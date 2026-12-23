@@ -108,6 +108,11 @@ const updateDiscountBodySchema = z.object({
 // 路由
 // =============================================================================
 
+const LIVE_WINDOWS: readonly LiveProfitWindow[] = ['1h', 'today', '24h', '7d', '30d']
+// 同一窗口 2 秒短缓存 + 并发合并：页面 5 秒轮询且多管理员同时打开时不重复扫全表。
+const livePayloadCache = new Map<string, { expiresAt: number; payload: unknown }>()
+const livePayloadPending = new Map<string, Promise<unknown>>()
+
 const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdminWithoutTotp)
 
@@ -120,38 +125,70 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
       schema: {
         summary: '模型成本利润实时监控',
         description:
-          '按窗口 today/24h/7d 实时聚合:LLM 中转实收与已留痕成本、平台网关上游成本、媒体实收与成本、消费端 AI 积分收支;' +
-          '成本未知部分只计收入不计毛利,明示成本覆盖率与缺口。',
+          '按窗口 1h/today/24h/7d/30d 实时聚合:LLM 中转实收与已留痕成本、平台网关上游成本、媒体实收与成本、消费端 AI 积分收支;' +
+          '已退款调用不计入实收/成本/毛利并单独列示;成本未知部分只计收入不计毛利,明示全量成本留痕率与缺口。',
         tags: ['admin'],
       },
     },
     async (request, reply) => {
       const q = request.query as Record<string, string | undefined>
       const raw = q['window']
-      if (raw !== undefined && raw !== 'today' && raw !== '24h' && raw !== '7d') {
-        return reply.status(400).send(error(400, 'window 仅支持 today/24h/7d', 'VALIDATION_FAILED'))
+      if (raw !== undefined && !LIVE_WINDOWS.includes(raw as LiveProfitWindow)) {
+        return reply
+          .status(400)
+          .send(error(400, 'window 仅支持 1h/today/24h/7d/30d', 'VALIDATION_FAILED'))
       }
-      const window: LiveProfitWindow = raw === '24h' || raw === '7d' ? raw : 'today'
+      const window: LiveProfitWindow = (raw as LiveProfitWindow | undefined) ?? 'today'
       const rawLimit = q['limit'] ? Number(q['limit']) : undefined
-      const range = resolveLiveProfitRange(window)
-      const [profit, connectivity] = await Promise.all([
-        getLiveProfitReport({
-          window,
-          limit: Number.isFinite(rawLimit) ? rawLimit : undefined,
-          until: range.until,
-        }),
-        collectLiveModelConnectivity(range),
-      ])
-      const multiplierAnalysis = await collectModelMultiplierAnalysis({
-        range,
-        rows: profit.rows,
-      })
-      const insights = buildMonitorInsights({
-        profit,
-        multiplier: multiplierAnalysis,
-        connectivity,
-      })
-      return reply.send(success({ ...profit, multiplierAnalysis, connectivity, insights }))
+      const limit = Number.isFinite(rawLimit) ? rawLimit : undefined
+      const cacheKey = `${window}:${limit ?? 'all'}`
+      const hit = livePayloadCache.get(cacheKey)
+      if (hit && hit.expiresAt > Date.now()) return reply.send(success(hit.payload))
+      const buildPayload = async (): Promise<unknown> => {
+        const range = resolveLiveProfitRange(window)
+        const [profit, connectivity] = await Promise.all([
+          getLiveProfitReport({ window, limit, until: range.until }),
+          collectLiveModelConnectivity(range),
+        ])
+        const multiplierAnalysis = await collectModelMultiplierAnalysis({
+          range,
+          rows: profit.rows,
+        })
+        const insights = buildMonitorInsights({
+          profit,
+          multiplier: multiplierAnalysis,
+          connectivity,
+        })
+        return {
+          ...profit,
+          multiplierAnalysis,
+          connectivity,
+          insights,
+          monitorUrl: `/admin/monitor/panels?view=pnl&window=${window}`,
+        }
+      }
+      let pending = limit === undefined ? livePayloadPending.get(cacheKey) : undefined
+      if (!pending) {
+        pending = buildPayload()
+        if (limit === undefined) {
+          livePayloadPending.set(cacheKey, pending)
+          void pending
+            .finally(() => {
+              if (livePayloadPending.get(cacheKey) === pending) livePayloadPending.delete(cacheKey)
+            })
+            .catch(() => {})
+        }
+      }
+      try {
+        const payload = await pending
+        if (limit === undefined) {
+          livePayloadCache.set(cacheKey, { expiresAt: Date.now() + 2000, payload })
+        }
+        return reply.send(success(payload))
+      } catch (e) {
+        request.log.error(e)
+        return reply.status(500).send(error(500, '查询模型经营实时监控失败'))
+      }
     },
   )
 

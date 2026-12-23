@@ -35,7 +35,7 @@ import type { LiveConnectivityReport } from './ai-model-telemetry-v2.js'
 const TARGET_MARGIN_PCT = 30
 const TARGET_MARGIN = TARGET_MARGIN_PCT / 100
 
-type LiveMultiplierStatus =
+export type LiveMultiplierStatus =
   | 'healthy'
   | 'high_margin'
   | 'low_margin'
@@ -46,7 +46,7 @@ type LiveMultiplierStatus =
   | 'internal'
   | 'unconfigured'
 
-interface LiveMultiplierRow {
+export interface LiveMultiplierRow {
   model: string
   displayName: string | null
   providerCode: string | null
@@ -75,7 +75,7 @@ interface LiveMultiplierRow {
   suggestionText: string
 }
 
-interface LiveMultiplierAnalysis {
+export interface LiveMultiplierAnalysis {
   generatedAt: string
   window: LiveProfitRange['window']
   publicModels: number
@@ -101,7 +101,7 @@ interface LiveMultiplierAnalysis {
   rows: LiveMultiplierRow[]
 }
 
-interface LiveMonitorInsight {
+export interface LiveMonitorInsight {
   id: string
   level: 'good' | 'info' | 'warn' | 'bad'
   category: 'profit' | 'pricing' | 'connectivity'
@@ -109,6 +109,11 @@ interface LiveMonitorInsight {
   detail: string
   suggestion: string
   link?: string
+  /** 关联模型：点击诊断后页面自动定位并打开经营详情 */
+  model?: string
+  /** 点击诊断后页面执行的动作类型 */
+  target?: 'profit' | 'pricing' | 'connectivity'
+  actionLabel?: string
 }
 
 interface ConfigRow {
@@ -167,7 +172,7 @@ function findConfigGroup(
   return undefined
 }
 
-interface MultiplierVerdictInput {
+export interface MultiplierVerdictInput {
   model: string
   config?: {
     modelId?: string | null
@@ -185,7 +190,7 @@ interface MultiplierVerdictInput {
   revenueCents?: number
 }
 
-interface MultiplierVerdict {
+export interface MultiplierVerdict {
   configuredMultiplier: number | null
   effectiveRelayMultiplier: number | null
   estimatedMargin: number | null
@@ -673,6 +678,35 @@ export function buildMonitorInsights(input: {
     })
   }
 
+  if (s.calls > 0 && s.costCoverage < 0.9) {
+    const unknownCalls = Math.max(0, s.calls - s.costedCalls)
+    insights.push({
+      id: 'full-cost-coverage',
+      level: s.costCoverage < 0.5 ? 'bad' : 'warn',
+      category: 'profit',
+      title: `全量成本留痕率 ${fmtPctValue(s.costCoverage)}，${unknownCalls} 次成功调用没有成本留痕`,
+      detail: `窗口内成功调用 ${s.calls} 次，仅有 ${s.costedCalls} 次带成本留痕；当前对外毛利率 ${fmtPctValue(s.margin)} 只反映有成本留痕的调用，不代表全部成功调用的真实利润。有收入调用成本覆盖率为 ${fmtPctValue(s.revenueCostCoverage)}（${s.revenueCostedCalls}/${s.revenueCalls}）。`,
+      suggestion:
+        '逐项核对零实收/免费/平台自用模型是否确实零成本，给有采购成本的模型补录成本价，再判断真实毛利。',
+      link: '/admin/relay/models',
+      target: 'profit',
+      actionLabel: '去核对成本价',
+    })
+  }
+
+  if (s.refundedCalls > 0) {
+    insights.push({
+      id: 'refunded-calls',
+      level: 'info',
+      category: 'profit',
+      title: `已剔除 ${s.refundedCalls} 笔已退款调用（原实收 ${fmtYuanCents(s.refundedRevenueCents)}，成本 ${fmtYuanCents(s.refundedCostCents)}）`,
+      detail:
+        '已退款异步任务的调用记录不再计入实收、已留痕成本与毛利，避免失败退款任务把经营数据抬高；原始退款流水可在调用日志按退款筛选核对。',
+      suggestion: '如退款笔数持续升高，核对失败任务原因与上游成本承担规则。',
+      link: '/admin/relay/logs',
+    })
+  }
+
   if (s.revenueCents > 0 && s.revenueCostCoverage < 0.95) {
     insights.push({
       id: 'cost-coverage',
@@ -697,6 +731,11 @@ export function buildMonitorInsights(input: {
       detail: `负毛利来自已留痕成本高于实收的调用；单个模型明细见下方“模型成本与利润明细”表。`,
       suggestion: '优先核对负毛利模型的挂牌价、倍率与采购成本，必要时调整倍率或下线渠道。',
       link: '/admin/relay/models',
+      model: profit.rows.find(
+        (r) => r.source !== 'gateway' && r.profitCents !== null && r.profitCents < 0,
+      )?.model,
+      target: 'profit',
+      actionLabel: '查看负毛利模型',
     })
   }
 
@@ -790,6 +829,9 @@ export function buildMonitorInsights(input: {
         )}${unpricedRows.length > 3 ? ' 等' : ''}；这些模型配置的输入/输出单价均为 0，但已产生真实计费收入，按单价估算的毛利率不可用。`,
       suggestion: '核对最低计费/按次计费规则并补齐售价配置，避免倍率分析把这些模型误当纯免费。',
       link: '/admin/relay/models',
+      model: unpricedRows[0]?.model,
+      target: 'pricing',
+      actionLabel: '去补单价',
     })
   }
 
@@ -841,6 +883,9 @@ export function buildMonitorInsights(input: {
         : '有模型在窗口内错误率偏高。',
       suggestion: '按连通性明细核对错误分类与最近错误，优先处理限流、鉴权、服务端 5xx 或超时问题。',
       link: '/admin/relay/channels',
+      model: degraded?.model,
+      target: 'connectivity',
+      actionLabel: '定位异常模型',
     })
   }
 
@@ -874,6 +919,39 @@ export function buildMonitorInsights(input: {
         '探测状态来自模型配置最近一次连通性测试结果，未测模型没有历史探测记录；调用日志里的实时成功率见下方连通性明细。',
       suggestion: '优先复测失败模型，确认上游通道与凭证有效后再放量。',
       link: '/admin/ai-models',
+      target: 'connectivity',
+      actionLabel: '去复测模型',
+    })
+    if (conn.testSummary.lastTestedAt) {
+      const ageHours = (Date.now() - new Date(conn.testSummary.lastTestedAt).getTime()) / 3600_000
+      if (Number.isFinite(ageHours) && ageHours >= 24) {
+        insights.push({
+          id: 'connectivity-probe-stale',
+          level: 'warn',
+          category: 'connectivity',
+          title: `公开模型探测最近一次更新已是 ${Math.floor(ageHours)} 小时前`,
+          detail: `当前 ${conn.testSummary.pass} 个通过、${conn.testSummary.fail} 个失败、${conn.testSummary.never} 个从未探测；探测结果存在过期风险，不能代表此刻连通性。`,
+          suggestion:
+            '到模型配置页抽查失败模型并重新探测，页面会以“窗口评级”和“近 1 小时实时样本”区分历史与当前状态。',
+          link: '/admin/ai-models',
+          target: 'connectivity',
+          actionLabel: '去重新探测',
+        })
+      }
+    }
+  }
+
+  if (connectivity.summary.calls > 0 && conn.last1h.calls === 0) {
+    insights.push({
+      id: 'connectivity-silent',
+      level: 'info',
+      category: 'connectivity',
+      title: '当前处于静默期：近 1 小时没有新调用',
+      detail: conn.lastCallAt
+        ? `窗口内仍有 ${conn.calls} 次调用；最近一次调用发生在 ${new Date(conn.lastCallAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })}。实时吞吐为 0 表示低流量静默，不代表服务故障。`
+        : `窗口内累计 ${conn.calls} 次调用，但近 1 小时没有新调用。`,
+      suggestion: '保持页面开启即可每 5 秒自动更新；有真实流量时实时吞吐和实时吞吐曲线会自动恢复。',
+      link: '/admin/relay/logs',
     })
   }
 
@@ -889,6 +967,6 @@ export function buildMonitorInsights(input: {
   }
 
   const rank = { bad: 0, warn: 1, good: 2, info: 3 } as const
-  return insights.sort((a, b) => rank[a.level] - rank[b.level]).slice(0, 10)
+  return insights.sort((a, b) => rank[a.level] - rank[b.level]).slice(0, 12)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

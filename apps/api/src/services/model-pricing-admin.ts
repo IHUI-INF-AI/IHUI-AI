@@ -593,7 +593,7 @@ export async function getProfitReport(args: {
 //   与 ai_cost_records 非媒体成本,按引用去重后单列积分口径,不混入中转/媒体对外毛利合计。
 // 对外经营毛利 = relay 已留痕毛利 + media 已留痕毛利;gateway 是成本中心不参与毛利。
 
-export type LiveProfitWindow = 'today' | '24h' | '7d'
+export type LiveProfitWindow = '1h' | 'today' | '24h' | '7d' | '30d'
 type LiveProfitSource = 'relay' | 'gateway' | 'media'
 
 interface LiveProfitModelRow {
@@ -625,7 +625,7 @@ interface LiveProfitTrendPoint {
   gatewayCostCents: number
 }
 
-interface LiveProfitComparison {
+export interface LiveProfitComparison {
   previousSince: string
   previousUntil: string
   revenueCents: number
@@ -652,7 +652,7 @@ export interface LiveProfitRange {
   previousUntil: Date
   previousSinceIso: string
   previousUntilIso: string
-  bucketTrunc: 'day' | 'hour'
+  bucketTrunc: 'day' | 'hour' | 'minute'
   bucketFmt: string
   bucketLabels: string[]
 }
@@ -692,10 +692,28 @@ interface LiveProfitReport {
     consumerProfitCents: number
     consumerUnknownCostCalls: number
     negativeModels: number
+    /** 成功调用中完全缺少成本留痕的次数（全量口径成本敞口） */
+    unknownCostCalls: number
+    /** 窗口内已退款异步任务：不计入实收/成本/毛利，单独透明列示 */
+    refundedCalls: number
+    refundedRevenueCents: number
+    refundedCostCents: number
   }
   comparison: LiveProfitComparison
   rows: LiveProfitModelRow[]
+  /** 成本利润明细总行数（rows 在未指定 limit 时返回全量） */
+  rowsTotal: number
+  /** 近 30 分钟逐分钟利润序列（用于实时利润曲线） */
+  realtimeTrend: LiveProfitMinutePoint[]
   trend: LiveProfitTrendPoint[]
+}
+
+export interface LiveProfitMinutePoint {
+  bucket: string
+  calls: number
+  revenueCents: number
+  costCents: number
+  profitCents: number
 }
 
 const LIVE_GATEWAY_WRITER = 'ai-service.llm_gateway'
@@ -713,9 +731,17 @@ function liveBucketLabel(window: LiveProfitWindow, hourStartMs: number): string 
   const mm = String(local.getUTCMonth() + 1).padStart(2, '0')
   const dd = String(local.getUTCDate()).padStart(2, '0')
   const hh = String(local.getUTCHours()).padStart(2, '0')
-  if (window === '7d') return `${mm}-${dd}`
+  const mi = String(local.getUTCMinutes()).padStart(2, '0')
+  if (window === '1h') return `${hh}:${mi}`
+  if (window === '7d' || window === '30d') return `${mm}-${dd}`
   if (window === '24h') return `${mm}-${dd} ${hh}:00`
   return `${hh}:00`
+}
+
+function normalizeLiveProfitWindow(input?: LiveProfitWindow): LiveProfitWindow {
+  return input === '1h' || input === '24h' || input === '7d' || input === '30d' || input === 'today'
+    ? input
+    : 'today'
 }
 
 /**
@@ -726,26 +752,43 @@ export function resolveLiveProfitRange(
   windowInput?: LiveProfitWindow,
   untilInput?: Date,
 ): LiveProfitRange {
-  const window: LiveProfitWindow =
-    windowInput === '24h' || windowInput === '7d' ? windowInput : 'today'
+  const window = normalizeLiveProfitWindow(windowInput)
   const until =
     untilInput instanceof Date && Number.isFinite(untilInput.getTime()) ? untilInput : new Date()
   const since =
-    window === '24h'
-      ? new Date(until.getTime() - 24 * 3600_000)
-      : window === '7d'
-        ? new Date(shanghaiDayStart(until).getTime() - 6 * 24 * 3600_000)
-        : shanghaiDayStart(until)
+    window === '1h'
+      ? new Date(until.getTime() - 3600_000)
+      : window === '24h'
+        ? new Date(until.getTime() - 24 * 3600_000)
+        : window === '7d'
+          ? new Date(shanghaiDayStart(until).getTime() - 6 * 24 * 3600_000)
+          : window === '30d'
+            ? new Date(shanghaiDayStart(until).getTime() - 29 * 24 * 3600_000)
+            : shanghaiDayStart(until)
   const durationMs = Math.max(1, until.getTime() - since.getTime())
   const previousSince = new Date(since.getTime() - durationMs)
   const previousUntil = new Date(since.getTime() - 1)
-  const bucketTrunc: 'day' | 'hour' = window === '7d' ? 'day' : 'hour'
-  const bucketFmt = window === '7d' ? 'MM-DD' : window === '24h' ? 'MM-DD HH24:00' : 'HH24:00'
+  const bucketTrunc: 'day' | 'hour' | 'minute' =
+    window === '1h' ? 'minute' : window === '7d' || window === '30d' ? 'day' : 'hour'
+  const bucketFmt =
+    window === '1h'
+      ? 'HH24:MI'
+      : window === '7d' || window === '30d'
+        ? 'MM-DD'
+        : window === '24h'
+          ? 'MM-DD HH24:00'
+          : 'HH24:00'
   const bucketLabels: string[] = []
-  if (window === '7d') {
+  if (window === '7d' || window === '30d') {
+    const dayCount = window === '30d' ? 30 : 7
     const start = shanghaiDayStart(since).getTime()
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < dayCount; i++) {
       bucketLabels.push(liveBucketLabel(window, start + i * 24 * 3600_000))
+    }
+  } else if (window === '1h') {
+    const endMinute = Math.floor(until.getTime() / 60_000) * 60_000
+    for (let i = 59; i >= 0; i--) {
+      bucketLabels.push(liveBucketLabel(window, endMinute - i * 60_000))
     }
   } else {
     const startHour = Math.floor(since.getTime() / 3600_000) * 3600_000
@@ -776,12 +819,14 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
     created_at >= ${sinceIso}::timestamptz
     and created_at <= ${untilIso}::timestamptz
     and status in ('success', 'partial')
+    and refunded = false
     and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
   `
   const gatewayWhere = sql`
     created_at >= ${sinceIso}::timestamptz
     and created_at <= ${untilIso}::timestamptz
     and status in ('success', 'partial')
+    and refunded = false
     and metadata->>'writer' = ${LIVE_GATEWAY_WRITER}
   `
   const mediaWhere = sql`
@@ -815,6 +860,27 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
         coalesce(sum(cost_cents), 0)::numeric as cost_cents
       from llm_call_logs
       where ${gatewayWhere}
+    ),
+    refunded as (
+      select
+        count(*)::int as calls,
+        coalesce(sum(cost_cents), 0)::numeric as revenue_cents,
+        coalesce(
+          sum(
+            case
+              when metadata ? 'providerCostCents'
+                then coalesce((metadata->>'providerCostCents')::numeric, 0)
+              else 0
+            end
+          ),
+          0
+        )::numeric as cost_cents
+      from llm_call_logs
+      where created_at >= ${sinceIso}::timestamptz
+        and created_at <= ${untilIso}::timestamptz
+        and status in ('success', 'partial')
+        and refunded = true
+        and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
     ),
     media as (
       select
@@ -872,6 +938,9 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
       gateway.calls as gateway_calls,
       gateway.costed_calls as gateway_costed_calls,
       gateway.cost_cents as gateway_cost_cents,
+      refunded.calls as refunded_calls,
+      refunded.revenue_cents as refunded_revenue_cents,
+      refunded.cost_cents as refunded_cost_cents,
       media.calls as media_calls,
       media.costed_calls as media_costed_calls,
       media.revenue_calls as media_revenue_calls,
@@ -884,7 +953,7 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
       consumer_cost.calls as consumer_cost_calls,
       consumer_cost.costed_calls as consumer_costed_calls,
       consumer_cost.cost_cents as consumer_cost_cents
-    from relay, gateway, media, consumer_rev, consumer_cost
+    from relay, gateway, refunded, media, consumer_rev, consumer_cost
   `
 }
 
@@ -893,20 +962,28 @@ export async function getLiveProfitReport(
 ): Promise<LiveProfitReport> {
   const range = resolveLiveProfitRange(args.window, args.until)
   const { window, sinceIso, untilIso, bucketTrunc, bucketFmt, bucketLabels } = range
-  const rawLimit = Number(args.limit ?? 40)
-  const limit = Math.min(Math.max(Number.isFinite(rawLimit) ? Math.trunc(rawLimit) : 40, 1), 100)
+  const rawLimit = args.limit === undefined ? null : Number(args.limit)
+  const limit =
+    rawLimit === null || !Number.isFinite(rawLimit)
+      ? null
+      : Math.min(Math.max(Math.trunc(rawLimit), 1), 500)
   const until = range.until
+  const realtimeEndMinute = Math.floor(until.getTime() / 60_000) * 60_000
+  const realtimeStartIso = new Date(realtimeEndMinute - 29 * 60_000).toISOString()
+  const limitClause = limit === null ? sql`` : sql`limit ${limit}`
 
   const relayWhere = sql`
     created_at >= ${sinceIso}::timestamptz
     and created_at <= ${untilIso}::timestamptz
     and status in ('success', 'partial')
+    and refunded = false
     and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
   `
   const gatewayWhere = sql`
     created_at >= ${sinceIso}::timestamptz
     and created_at <= ${untilIso}::timestamptz
     and status in ('success', 'partial')
+    and refunded = false
     and metadata->>'writer' = ${LIVE_GATEWAY_WRITER}
   `
   const mediaWhere = sql`
@@ -921,7 +998,7 @@ export async function getLiveProfitReport(
     coalesce(nullif(metadata::jsonb->>'userPricePoints', '')::numeric, 0)
   `
 
-  const [totalsRes, modelRes, trendRes, previousTotalsRes] = await Promise.all([
+  const [totalsRes, modelRes, trendRes, realtimeRes, previousTotalsRes] = await Promise.all([
     db.execute(buildLiveProfitTotalsSql(range)),
     db.execute(sql`
       select * from (
@@ -968,7 +1045,7 @@ export async function getLiveProfitReport(
         group by 2
       ) u
       order by (source = 'gateway'), revenue_cents desc, cost_cents desc
-      limit ${limit}
+      ${limitClause}
     `),
     db.execute(sql`
       select source, bucket, first_at, revenue_cents, costed_revenue_cents, cost_cents
@@ -1008,6 +1085,21 @@ export async function getLiveProfitReport(
       ) t
       order by first_at asc
     `),
+    db.execute(sql`
+      select
+        to_char(date_trunc('minute', created_at at time zone 'Asia/Shanghai'), 'HH24:MI') as bucket,
+        count(*)::int as calls,
+        coalesce(sum(cost_cents), 0)::numeric as revenue_cents,
+        coalesce(sum(case when metadata ? 'providerCostCents' then cost_cents else 0 end), 0)::numeric as costed_revenue_cents,
+        coalesce(sum(case when metadata ? 'providerCostCents' then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as cost_cents
+      from llm_call_logs
+      where created_at >= ${realtimeStartIso}::timestamptz
+        and created_at <= ${untilIso}::timestamptz
+        and status in ('success', 'partial')
+        and refunded = false
+        and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
+      group by 1
+    `),
     db.execute(
       buildLiveProfitTotalsSql({
         sinceIso: range.previousSinceIso,
@@ -1024,6 +1116,9 @@ export async function getLiveProfitReport(
   const relayRevenue = asNum(t.relay_revenue_cents)
   const relayCostedRevenue = asNum(t.relay_costed_revenue_cents)
   const relayCost = asNum(t.relay_cost_cents)
+  const refundedCalls = asNum(t.refunded_calls)
+  const refundedRevenueCents = asNum(t.refunded_revenue_cents)
+  const refundedCostCents = asNum(t.refunded_cost_cents)
   const gatewayCalls = asNum(t.gateway_calls)
   const gatewayCostedCalls = asNum(t.gateway_costed_calls)
   // ai-service 网关日志的 cost_cents 单位是“美元分”，这里统一按价格解析同源汇率折成
@@ -1147,6 +1242,35 @@ export async function getLiveProfitReport(
     }
   })
 
+  // 近 30 分钟逐分钟利润序列：即使 7 天/30 天窗口按天聚合，也能看到当下实时经营脉冲
+  const rtProfitMap = new Map<
+    string,
+    { calls: number; revenueCents: number; costedRevenueCents: number; costCents: number }
+  >()
+  for (const r of rowsOf<Record<string, unknown>>(realtimeRes)) {
+    const label = String(r.bucket ?? '')
+    if (!label) continue
+    rtProfitMap.set(label, {
+      calls: asNum(r.calls),
+      revenueCents: asNum(r.revenue_cents),
+      costedRevenueCents: asNum(r.costed_revenue_cents),
+      costCents: asNum(r.cost_cents),
+    })
+  }
+  const realtimeTrend: LiveProfitMinutePoint[] = Array.from({ length: 30 }, (_, i) => {
+    const bucket = liveBucketLabel('1h', realtimeEndMinute - (29 - i) * 60_000)
+    const acc = rtProfitMap.get(bucket)
+    const costedRevenue = acc?.costedRevenueCents ?? 0
+    const cost = acc?.costCents ?? 0
+    return {
+      bucket,
+      calls: acc?.calls ?? 0,
+      revenueCents: acc?.revenueCents ?? 0,
+      costCents: cost,
+      profitCents: costedRevenue - cost,
+    }
+  })
+
   const prev = rowsOf<Record<string, unknown>>(previousTotalsRes)[0] ?? {}
   const previousRevenueCents = asNum(prev.relay_revenue_cents) + asNum(prev.media_revenue_cents)
   const previousCostedRevenueCents =
@@ -1210,9 +1334,15 @@ export async function getLiveProfitReport(
       consumerProfitCents: consumerRevenue - consumerCost,
       consumerUnknownCostCalls,
       negativeModels,
+      unknownCostCalls: Math.max(0, calls - costedCalls),
+      refundedCalls,
+      refundedRevenueCents,
+      refundedCostCents,
     },
     comparison,
     rows,
+    rowsTotal: rows.length,
+    realtimeTrend,
     trend,
   }
 }

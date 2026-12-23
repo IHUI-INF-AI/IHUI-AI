@@ -39,7 +39,20 @@ import { isUuidString } from '../../utils/uuid.js'
 
 const ruleBodySchema = z.object({
   name: z.string().min(1).max(100),
-  metric: z.enum(['error_rate_1h', 'avg_latency_1h', 'failed_calls_24h', 'low_balance_keys']),
+  metric: z.enum([
+    'error_rate_1h',
+    'avg_latency_1h',
+    'failed_calls_24h',
+    'low_balance_keys',
+    'relay_key_pool_schedulable',
+    'relay_account_schedulable',
+    'relay_account_zero_providers',
+    'relay_account_max_failures',
+    'unknown_cost_calls_24h',
+    'negative_models_24h',
+    'refunded_calls_24h',
+    'unpriced_models_24h',
+  ]),
   comparison: z.enum(['gt', 'lt']).default('gt'),
   threshold: z.coerce.number(),
   cooldownMinutes: z.coerce.number().int().min(0).max(1440).optional(),

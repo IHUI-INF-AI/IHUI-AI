@@ -97,6 +97,15 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
       ])
       .mockResolvedValueOnce([
         {
+          bucket: '12:00',
+          calls: 2,
+          revenue_cents: '50',
+          costed_revenue_cents: '40',
+          cost_cents: '10',
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
           relay_calls: 2,
           relay_revenue_calls: 1,
           relay_revenue_cents: '50',
@@ -187,11 +196,112 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     expect(sqlText).toContain('ai-service.llm_gateway')
     expect(sqlText).toContain('zhihui_value_transactions')
     expect(sqlText).toContain("request_type not like 'media_%'")
+    expect(sqlText).toContain('refunded = false')
+    // 未传 limit 时不再注入 limit 截断,全量返回所有模型行
+    expect(sqlText).not.toContain('limit 40')
+  })
+
+  it('近 1 小时窗口按分钟出利润序列,并单列退款与部分缺成本', async () => {
+    executeMock
+      .mockResolvedValueOnce([
+        {
+          relay_calls: 3,
+          relay_costed_calls: 2,
+          relay_revenue_calls: 3,
+          relay_revenue_costed_calls: 2,
+          relay_revenue_cents: '100',
+          relay_costed_revenue_cents: '80',
+          relay_cost_cents: '20',
+          gateway_calls: 1,
+          gateway_costed_calls: 0,
+          gateway_cost_cents: '0',
+          media_calls: 0,
+          media_costed_calls: 0,
+          media_revenue_calls: 0,
+          media_revenue_costed_calls: 0,
+          media_revenue_cents: '0',
+          media_costed_revenue_cents: '0',
+          media_cost_cents: '0',
+          consumer_rev_calls: 0,
+          consumer_revenue_cents: '0',
+          consumer_cost_calls: 0,
+          consumer_costed_calls: 0,
+          consumer_cost_cents: '0',
+          refunded_calls: 1,
+          refunded_revenue_cents: '35',
+          refunded_cost_cents: '12',
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          source: 'relay',
+          model: 'partial-model',
+          calls: 3,
+          costed_calls: 2,
+          revenue_cents: '100',
+          costed_revenue_cents: '80',
+          cost_cents: '20',
+          avg_multiplier: '1.1',
+          multiplier_calls: 3,
+        },
+        {
+          source: 'gateway',
+          model: 'self-host',
+          calls: 1,
+          costed_calls: 0,
+          revenue_cents: '0',
+          costed_revenue_cents: '0',
+          cost_cents: '0',
+        },
+      ])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          bucket: '20:00',
+          calls: 2,
+          revenue_cents: '60',
+          costed_revenue_cents: '50',
+          cost_cents: '15',
+        },
+      ])
+      .mockResolvedValueOnce([])
+
+    const report = await getLiveProfitReport({
+      window: '1h',
+      until: new Date('2026-12-22T12:00:30.000Z'),
+    })
+    expect(report.window).toBe('1h')
+    expect(report.trend).toHaveLength(60)
+    expect(report.trend[0]?.bucket).toMatch(/^\d{2}:\d{2}$/)
+    expect(report.summary).toMatchObject({
+      calls: 3,
+      costedCalls: 2,
+      unknownCostCalls: 1,
+      refundedCalls: 1,
+      refundedRevenueCents: 35,
+      refundedCostCents: 12,
+      revenueCostCoverage: 0.8,
+      costCoverage: 2 / 3,
+    })
+    expect(report.rowsTotal).toBe(2)
+    expect(report.realtimeTrend).toHaveLength(30)
+    const last = report.realtimeTrend[report.realtimeTrend.length - 1]
+    expect(last).toMatchObject({
+      bucket: '20:00',
+      calls: 2,
+      revenueCents: 60,
+      costCents: 15,
+      profitCents: 35,
+    })
+    const sqlText = executeMock.mock.calls.map(([arg]) => JSON.stringify(arg)).join('\n')
+    expect(sqlText).toContain('refunded = false')
+    expect(sqlText).not.toContain('limit 40')
   })
 
   it('非法窗口回落到今日,空数据时汇总全为 0', async () => {
     executeMock
       .mockResolvedValueOnce([{}])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{}])
