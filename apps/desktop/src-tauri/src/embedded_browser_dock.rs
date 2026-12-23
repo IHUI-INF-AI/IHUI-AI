@@ -1329,6 +1329,250 @@ const MEDIA_CODEC_SUPPORT_JS: &str = r#"const PROFILE = __PROFILE__;
     return false;
   };"#;
 
+const WEBGPU_PROFILE_PATCH_JS: &str = r#"(function (G, NAV, NAVPROTO, PRESET, DISABLED) {
+  if (G.__ihuiWebgpuPatched) return;
+  try { Object.defineProperty(G, '__ihuiWebgpuPatched', { value: true, configurable: true }); } catch (e) {}
+  const def = function (obj, key, value) {
+    try { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } catch (e) { try { obj[key] = value; } catch (e2) {} }
+  };
+  if (DISABLED) {
+    try { Object.defineProperty(NAVPROTO, 'gpu', { get: function () { return undefined; }, configurable: true }); } catch (e) {}
+    try { Object.defineProperty(NAV, 'gpu', { get: function () { return undefined; }, configurable: true }); } catch (e) {}
+    try { if (typeof G.GPU !== 'undefined') Object.defineProperty(G, 'GPU', { value: undefined, configurable: true }); } catch (e) {}
+    return;
+  }
+  const P = G.GPUAdapter && GPUAdapter.prototype;
+  const buildInfo = function (base) {
+    const info = Object.create(G.GPUAdapterInfo ? GPUAdapterInfo.prototype : Object.prototype);
+    def(info, 'vendor', PRESET.vendor);
+    def(info, 'architecture', PRESET.architecture);
+    def(info, 'device', PRESET.device);
+    def(info, 'description', PRESET.description);
+    const extras = ['subgroupMinSize', 'subgroupMaxSize', 'isFallbackAdapter'];
+    for (let i = 0; i < extras.length; i++) {
+      const key = extras[i];
+      let val;
+      try { if (base && key in base) val = base[key]; } catch (e) {}
+      if (val === undefined) {
+        if (key === 'subgroupMinSize') val = 4;
+        else if (key === 'subgroupMaxSize') val = 128;
+        else val = false;
+      }
+      def(info, key, val);
+    }
+    return info;
+  };
+  const buildFeatures = function () {
+    const set = new Set(['depth-clip-control', 'depth32float-stencil8', 'texture-compression-bc', 'timestamp-query', 'indirect-first-instance', 'shader-f16', 'rg11b10ufloat-renderable', 'bgra8unorm-storage']);
+    try {
+      if (G.GPUSupportedFeatures && GPUSupportedFeatures.prototype) {
+        return new Proxy(set, {
+          get: function (target, prop) {
+            const v = Reflect.get(target, prop, target);
+            return typeof v === 'function' ? v.bind(target) : v;
+          },
+          getPrototypeOf: function () { return GPUSupportedFeatures.prototype; },
+        });
+      }
+    } catch (e) {}
+    return set;
+  };
+  const buildLimits = function () {
+    const vals = {
+      maxTextureDimension1D: 16384, maxTextureDimension2D: 16384, maxTextureDimension3D: 8192,
+      maxTextureArrayLayers: 256, maxBindGroups: 4, maxBindGroupsPlusVertexBuffers: 24,
+      maxBindingsPerBindGroup: 640, maxDynamicUniformBuffersPerPipelineLayout: 8,
+      maxDynamicStorageBuffersPerPipelineLayout: 4, maxSampledTexturesPerShaderStage: 16,
+      maxSamplersPerShaderStage: 16, maxStorageBuffersPerShaderStage: 8,
+      maxStorageTexturesPerShaderStage: 4, maxUniformBuffersPerShaderStage: 12,
+      maxUniformBufferBindingSize: 65536, maxStorageBufferBindingSize: 134217728,
+      minUniformBufferOffsetAlignment: 256, minStorageBufferOffsetAlignment: 256,
+      maxVertexBuffers: 8, maxBufferSize: 268435456, maxVertexAttributes: 16,
+      maxVertexBufferArrayStride: 2048, maxInterStageShaderComponents: 60,
+      maxInterStageShaderVariables: 16, maxColorAttachments: 8,
+      maxColorAttachmentBytesPerSample: 32, maxComputeWorkgroupStorageSize: 32768,
+      maxComputeInvocationsPerWorkgroup: 1024, maxComputeWorkgroupSizeX: 1024,
+      maxComputeWorkgroupSizeY: 1024, maxComputeWorkgroupSizeZ: 64,
+      maxComputeWorkgroupsPerDimension: 65535
+    };
+    const proto = G.GPUSupportedLimits && GPUSupportedLimits.prototype;
+    const obj = proto ? Object.create(proto) : {};
+    Object.keys(vals).forEach(function (k) { def(obj, k, vals[k]); });
+    return obj;
+  };
+  const decorateDevice = function (device) {
+    if (!device) return makeFakeDevice();
+    try {
+      def(device, 'features', buildFeatures());
+      def(device, 'limits', buildLimits());
+    } catch (e) {}
+    return device;
+  };
+  const decorateAdapter = function (adapter) {
+    if (!adapter) return makeFakeAdapter();
+    try { def(adapter, 'features', buildFeatures()); } catch (e) {}
+    try { def(adapter, 'limits', buildLimits()); } catch (e) {}
+    try {
+      if (!adapter.__ihuiGpuAdapterDecorated) {
+        try { Object.defineProperty(adapter, '__ihuiGpuAdapterDecorated', { value: true, configurable: true }); } catch (e) {}
+        const origDevice = adapter.requestDevice;
+        if (typeof origDevice === 'function') {
+          const wrappedDevice = function () {
+            let pending;
+            try { pending = origDevice.apply(this, arguments); } catch (e) { return Promise.reject(e); }
+            return Promise.resolve(pending).then(decorateDevice);
+          };
+          def(adapter, 'requestDevice', wrappedDevice);
+        }
+      }
+    } catch (e) {}
+    return adapter;
+  };
+  const makeFakeDevice = function () {
+    const noop = function () {};
+    return {
+      features: buildFeatures(),
+      limits: buildLimits(),
+      lost: new Promise(function () {}),
+      queue: {
+        submit: noop,
+        onSubmittedWorkDone: function () { return Promise.resolve(); },
+        writeBuffer: noop,
+        writeTexture: noop,
+        copyExternalImageToTexture: noop
+      },
+      destroy: noop,
+      addEventListener: noop,
+      removeEventListener: noop,
+      createShaderModule: function () { return { getCompilationInfo: function () { return Promise.resolve({ messages: [] }); } }; },
+      createBuffer: function () { return { destroy: noop, mapAsync: function () { return Promise.resolve(); }, getMappedRange: function () { return new ArrayBuffer(8); }, unmap: noop }; },
+      createTexture: function () { return { createView: function () { return {}; }, destroy: noop }; },
+      createSampler: function () { return {}; },
+      createBindGroupLayout: function () { return {}; },
+      createBindGroup: function () { return {}; },
+      createPipelineLayout: function () { return {}; },
+      createComputePipeline: function () { return { getBindGroupLayout: function () { return {}; } }; },
+      createComputePipelineAsync: function () { return Promise.resolve({ getBindGroupLayout: function () { return {}; } }); },
+      createRenderPipeline: function () { return { getBindGroupLayout: function () { return {}; } }; },
+      createRenderPipelineAsync: function () { return Promise.resolve({ getBindGroupLayout: function () { return {}; } }); },
+      createCommandEncoder: function () {
+        const pass = { setPipeline: noop, setBindGroup: noop, dispatchWorkgroups: noop, draw: noop, end: noop };
+        return { beginComputePass: function () { return pass; }, beginRenderPass: function () { return pass; }, finish: function () { return {}; } };
+      },
+      createQuerySet: function () { return {}; }
+    };
+  };
+  const makeFakeAdapter = function () {
+    const adapter = P ? Object.create(P) : {};
+    const info = buildInfo(null);
+    def(adapter, 'info', info);
+    def(adapter, 'features', buildFeatures());
+    def(adapter, 'limits', buildLimits());
+    def(adapter, 'isFallbackAdapter', false);
+    def(adapter, 'isCompatibilityMode', false);
+    def(adapter, 'requestDevice', function () { return Promise.resolve(makeFakeDevice()); });
+    def(adapter, 'requestAdapterInfo', function () { return Promise.resolve(info); });
+    return adapter;
+  };
+  const makeFakeGpu = function () {
+    const gpu = G.GPU && GPU.prototype ? Object.create(GPU.prototype) : {};
+    def(gpu, 'requestAdapter', function () { return Promise.resolve(makeFakeAdapter()); });
+    def(gpu, 'getPreferredCanvasFormat', function () { return 'bgra8unorm'; });
+    def(gpu, 'wgslLanguageFeatures', new Set(['readonly_and_readwrite_storage_textures']));
+    return gpu;
+  };
+  if (!G.GPU) {
+    const GPUStub = function GPU() {};
+    GPUStub.prototype.requestAdapter = function () { return Promise.resolve(makeFakeAdapter()); };
+    GPUStub.prototype.getPreferredCanvasFormat = function () { return 'bgra8unorm'; };
+    try { Object.defineProperty(G, 'GPU', { value: GPUStub, writable: true, configurable: true }); } catch (e) {}
+  }
+  const GP = G.GPU && GPU.prototype;
+  if (GP) {
+    try {
+      const desc = Object.getOwnPropertyDescriptor(P || {}, 'info');
+      const origGet = desc && desc.get;
+      if (P && desc && desc.configurable !== false) {
+        Object.defineProperty(P, 'info', {
+          configurable: true,
+          enumerable: desc.enumerable,
+          get: function () {
+            let base = null;
+            try { base = origGet ? origGet.call(this) : null; } catch (e) {}
+            return buildInfo(base);
+          },
+        });
+      }
+      const wrapAdapterGetter = function (key, build) {
+        if (!P) return;
+        try {
+          const d = Object.getOwnPropertyDescriptor(P, key);
+          if (d && d.configurable === false) return;
+          Object.defineProperty(P, key, {
+            configurable: true,
+            enumerable: d ? d.enumerable : true,
+            get: function () { return build(); },
+          });
+        } catch (e) {}
+      };
+      wrapAdapterGetter('features', buildFeatures);
+      wrapAdapterGetter('limits', buildLimits);
+      const DP = G.GPUDevice && GPUDevice.prototype;
+      if (DP) {
+        ['features', 'limits'].forEach(function (key) {
+          try {
+            const d = Object.getOwnPropertyDescriptor(DP, key);
+            if (d && d.configurable === false) return;
+            const build = key === 'features' ? buildFeatures : buildLimits;
+            Object.defineProperty(DP, key, {
+              configurable: true,
+              enumerable: d ? d.enumerable : true,
+              get: function () { return build(); },
+            });
+          } catch (e) {}
+        });
+      }
+      if (P && typeof P.requestAdapterInfo === 'function') {
+        P.requestAdapterInfo = function () {
+          const self = this;
+          return Promise.resolve().then(function () { return self.info; });
+        };
+      }
+      if (typeof GP.requestAdapter === 'function') {
+        const origReq = GP.requestAdapter;
+        GP.requestAdapter = function () {
+          const self = this;
+          let pending;
+          try { pending = origReq.apply(self, arguments); } catch (e) { return Promise.resolve(decorateAdapter(null)); }
+          return Promise.resolve(pending).then(function (adapter) {
+            return decorateAdapter(adapter);
+          }, function () {
+            return decorateAdapter(null);
+          });
+        };
+      }
+    } catch (e) {}
+  }
+  try {
+    let nativeGpu = null;
+    try { nativeGpu = NAV.gpu; } catch (e) {}
+    if (!nativeGpu) {
+      Object.defineProperty(NAVPROTO, 'gpu', { get: function () { return makeFakeGpu(); }, configurable: true });
+      try { Object.defineProperty(NAV, 'gpu', { get: function () { return makeFakeGpu(); }, configurable: true }); } catch (e) {}
+    }
+  } catch (e) {}
+
+})(__TARGET_GLOBAL__, __TARGET_NAV__, __TARGET_NAV_PROTO__, __PRESET__, __DISABLED__);"#;
+
+fn webgpu_profile_preset(profile: &str) -> (&'static str, &'static str, &'static str, &'static str) {
+    match profile {
+        "nvidia-rtx3060" => ("nvidia", "ampere", "0x2504", "NVIDIA GeForce RTX 3060"),
+        "amd-rx6700xt" => ("amd", "rdna-2", "0x73df", "AMD Radeon RX 6700 XT"),
+        "intel-iris-xe" => ("intel", "gen-12lp", "0x9a49", "Intel(R) Iris(R) Xe Graphics"),
+        _ => ("apple", "metal-3", "", "Apple M2"),
+    }
+}
+
 fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     let vendor = spec
         .webgl_vendor
@@ -3589,262 +3833,26 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         js.push_str(&speech_js);
     }
     if let Some(profile) = webgpu_profile {
-        if profile == "disabled" {
-            let disabled_js = r#"(function () {
-  if (window.__ihuiWebgpuPatched) return;
-  try { Object.defineProperty(window, '__ihuiWebgpuPatched', { value: true, configurable: true }); } catch (e) {}
-  try { Object.defineProperty(Navigator.prototype, 'gpu', { get: function () { return undefined; }, configurable: true }); } catch (e) {}
-  try { Object.defineProperty(navigator, 'gpu', { get: function () { return undefined; }, configurable: true }); } catch (e) {}
-  try { if (typeof window.GPU !== 'undefined') Object.defineProperty(window, 'GPU', { value: undefined, configurable: true }); } catch (e) {}
-})();
-"#;
-            js.push_str(disabled_js);
+        let disabled = profile == "disabled";
+        let preset_json = if disabled {
+            "null".to_string()
         } else {
-            let (vendor, architecture, device, description) = match profile {
-                "nvidia-rtx3060" => ("nvidia", "ampere", "0x2504", "NVIDIA GeForce RTX 3060"),
-                "amd-rx6700xt" => ("amd", "rdna-2", "0x73df", "AMD Radeon RX 6700 XT"),
-                "intel-iris-xe" => ("intel", "gen-12lp", "0x9a49", "Intel(R) Iris(R) Xe Graphics"),
-                _ => ("apple", "metal-3", "", "Apple M2"),
-            };
-            let preset_json = serde_json::to_string(&serde_json::json!({
+            let (vendor, architecture, device, description) = webgpu_profile_preset(profile);
+            serde_json::to_string(&serde_json::json!({
                 "vendor": vendor,
                 "architecture": architecture,
                 "device": device,
                 "description": description,
             }))
-            .unwrap_or_else(|_| "null".to_string());
-            let gpu_js = r#"(function () {
-  if (window.__ihuiWebgpuPatched) return;
-  try { Object.defineProperty(window, '__ihuiWebgpuPatched', { value: true, configurable: true }); } catch (e) {}
-  const PRESET = __PRESET__;
-  const P = window.GPUAdapter && GPUAdapter.prototype;
-  const def = function (obj, key, value) {
-    try { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } catch (e) { try { obj[key] = value; } catch (e2) {} }
-  };
-  const buildInfo = function (base) {
-    const info = Object.create(window.GPUAdapterInfo ? GPUAdapterInfo.prototype : Object.prototype);
-    def(info, 'vendor', PRESET.vendor);
-    def(info, 'architecture', PRESET.architecture);
-    def(info, 'device', PRESET.device);
-    def(info, 'description', PRESET.description);
-    const extras = ['subgroupMinSize', 'subgroupMaxSize', 'isFallbackAdapter'];
-    for (let i = 0; i < extras.length; i++) {
-      const key = extras[i];
-      let val;
-      try { if (base && key in base) val = base[key]; } catch (e) {}
-      if (val === undefined) {
-        if (key === 'subgroupMinSize') val = 4;
-        else if (key === 'subgroupMaxSize') val = 128;
-        else val = false;
-      }
-      def(info, key, val);
-    }
-    return info;
-  };
-  const buildFeatures = function () {
-    const set = new Set(['depth-clip-control', 'depth32float-stencil8', 'texture-compression-bc', 'timestamp-query', 'indirect-first-instance', 'shader-f16', 'rg11b10ufloat-renderable', 'bgra8unorm-storage']);
-    try {
-      if (window.GPUSupportedFeatures && GPUSupportedFeatures.prototype) {
-        return new Proxy(set, {
-          get: function (target, prop) {
-            const v = Reflect.get(target, prop, target);
-            return typeof v === 'function' ? v.bind(target) : v;
-          },
-          getPrototypeOf: function () { return GPUSupportedFeatures.prototype; },
-        });
-      }
-    } catch (e) {}
-    return set;
-  };
-  const buildLimits = function () {
-    const vals = {
-      maxTextureDimension1D: 16384, maxTextureDimension2D: 16384, maxTextureDimension3D: 8192,
-      maxTextureArrayLayers: 256, maxBindGroups: 4, maxBindGroupsPlusVertexBuffers: 24,
-      maxBindingsPerBindGroup: 640, maxDynamicUniformBuffersPerPipelineLayout: 8,
-      maxDynamicStorageBuffersPerPipelineLayout: 4, maxSampledTexturesPerShaderStage: 16,
-      maxSamplersPerShaderStage: 16, maxStorageBuffersPerShaderStage: 8,
-      maxStorageTexturesPerShaderStage: 4, maxUniformBuffersPerShaderStage: 12,
-      maxUniformBufferBindingSize: 65536, maxStorageBufferBindingSize: 134217728,
-      minUniformBufferOffsetAlignment: 256, minStorageBufferOffsetAlignment: 256,
-      maxVertexBuffers: 8, maxBufferSize: 268435456, maxVertexAttributes: 16,
-      maxVertexBufferArrayStride: 2048, maxInterStageShaderComponents: 60,
-      maxInterStageShaderVariables: 16, maxColorAttachments: 8,
-      maxColorAttachmentBytesPerSample: 32, maxComputeWorkgroupStorageSize: 32768,
-      maxComputeInvocationsPerWorkgroup: 1024, maxComputeWorkgroupSizeX: 1024,
-      maxComputeWorkgroupSizeY: 1024, maxComputeWorkgroupSizeZ: 64,
-      maxComputeWorkgroupsPerDimension: 65535
-    };
-    const proto = window.GPUSupportedLimits && GPUSupportedLimits.prototype;
-    const obj = proto ? Object.create(proto) : {};
-    Object.keys(vals).forEach(function (k) { def(obj, k, vals[k]); });
-    return obj;
-  };
-  const decorateDevice = function (device) {
-    if (!device) return makeFakeDevice();
-    try {
-      def(device, 'features', buildFeatures());
-      def(device, 'limits', buildLimits());
-    } catch (e) {}
-    return device;
-  };
-  const decorateAdapter = function (adapter) {
-    if (!adapter) return makeFakeAdapter();
-    try { def(adapter, 'features', buildFeatures()); } catch (e) {}
-    try { def(adapter, 'limits', buildLimits()); } catch (e) {}
-    try {
-      if (!adapter.__ihuiGpuAdapterDecorated) {
-        try { Object.defineProperty(adapter, '__ihuiGpuAdapterDecorated', { value: true, configurable: true }); } catch (e) {}
-        const origDevice = adapter.requestDevice;
-        if (typeof origDevice === 'function') {
-          const wrappedDevice = function () {
-            let pending;
-            try { pending = origDevice.apply(this, arguments); } catch (e) { return Promise.reject(e); }
-            return Promise.resolve(pending).then(decorateDevice);
-          };
-          def(adapter, 'requestDevice', wrappedDevice);
-        }
-      }
-    } catch (e) {}
-    return adapter;
-  };
-  const makeFakeDevice = function () {
-    const noop = function () {};
-    return {
-      features: buildFeatures(),
-      limits: buildLimits(),
-      lost: new Promise(function () {}),
-      queue: {
-        submit: noop,
-        onSubmittedWorkDone: function () { return Promise.resolve(); },
-        writeBuffer: noop,
-        writeTexture: noop,
-        copyExternalImageToTexture: noop
-      },
-      destroy: noop,
-      addEventListener: noop,
-      removeEventListener: noop,
-      createShaderModule: function () { return { getCompilationInfo: function () { return Promise.resolve({ messages: [] }); } }; },
-      createBuffer: function () { return { destroy: noop, mapAsync: function () { return Promise.resolve(); }, getMappedRange: function () { return new ArrayBuffer(8); }, unmap: noop }; },
-      createTexture: function () { return { createView: function () { return {}; }, destroy: noop }; },
-      createSampler: function () { return {}; },
-      createBindGroupLayout: function () { return {}; },
-      createBindGroup: function () { return {}; },
-      createPipelineLayout: function () { return {}; },
-      createComputePipeline: function () { return { getBindGroupLayout: function () { return {}; } }; },
-      createComputePipelineAsync: function () { return Promise.resolve({ getBindGroupLayout: function () { return {}; } }); },
-      createRenderPipeline: function () { return { getBindGroupLayout: function () { return {}; } }; },
-      createRenderPipelineAsync: function () { return Promise.resolve({ getBindGroupLayout: function () { return {}; } }); },
-      createCommandEncoder: function () {
-        const pass = { setPipeline: noop, setBindGroup: noop, dispatchWorkgroups: noop, draw: noop, end: noop };
-        return { beginComputePass: function () { return pass; }, beginRenderPass: function () { return pass; }, finish: function () { return {}; } };
-      },
-      createQuerySet: function () { return {}; }
-    };
-  };
-  const makeFakeAdapter = function () {
-    const adapter = P ? Object.create(P) : {};
-    const info = buildInfo(null);
-    def(adapter, 'info', info);
-    def(adapter, 'features', buildFeatures());
-    def(adapter, 'limits', buildLimits());
-    def(adapter, 'isFallbackAdapter', false);
-    def(adapter, 'isCompatibilityMode', false);
-    def(adapter, 'requestDevice', function () { return Promise.resolve(makeFakeDevice()); });
-    def(adapter, 'requestAdapterInfo', function () { return Promise.resolve(info); });
-    return adapter;
-  };
-  const makeFakeGpu = function () {
-    const gpu = window.GPU && GPU.prototype ? Object.create(GPU.prototype) : {};
-    def(gpu, 'requestAdapter', function () { return Promise.resolve(makeFakeAdapter()); });
-    def(gpu, 'getPreferredCanvasFormat', function () { return 'bgra8unorm'; });
-    def(gpu, 'wgslLanguageFeatures', new Set(['readonly_and_readwrite_storage_textures']));
-    return gpu;
-  };
-  if (!window.GPU) {
-    const GPUStub = function GPU() {};
-    GPUStub.prototype.requestAdapter = function () { return Promise.resolve(makeFakeAdapter()); };
-    GPUStub.prototype.getPreferredCanvasFormat = function () { return 'bgra8unorm'; };
-    try { Object.defineProperty(window, 'GPU', { value: GPUStub, writable: true, configurable: true }); } catch (e) {}
-  }
-  const GP = window.GPU && GPU.prototype;
-  if (GP) {
-    try {
-      const desc = Object.getOwnPropertyDescriptor(P || {}, 'info');
-      const origGet = desc && desc.get;
-      if (P && desc && desc.configurable !== false) {
-        Object.defineProperty(P, 'info', {
-          configurable: true,
-          enumerable: desc.enumerable,
-          get: function () {
-            let base = null;
-            try { base = origGet ? origGet.call(this) : null; } catch (e) {}
-            return buildInfo(base);
-          },
-        });
-      }
-      const wrapAdapterGetter = function (key, build) {
-        if (!P) return;
-        try {
-          const d = Object.getOwnPropertyDescriptor(P, key);
-          if (d && d.configurable === false) return;
-          Object.defineProperty(P, key, {
-            configurable: true,
-            enumerable: d ? d.enumerable : true,
-            get: function () { return build(); },
-          });
-        } catch (e) {}
-      };
-      wrapAdapterGetter('features', buildFeatures);
-      wrapAdapterGetter('limits', buildLimits);
-      const DP = window.GPUDevice && GPUDevice.prototype;
-      if (DP) {
-        ['features', 'limits'].forEach(function (key) {
-          try {
-            const d = Object.getOwnPropertyDescriptor(DP, key);
-            if (d && d.configurable === false) return;
-            const build = key === 'features' ? buildFeatures : buildLimits;
-            Object.defineProperty(DP, key, {
-              configurable: true,
-              enumerable: d ? d.enumerable : true,
-              get: function () { return build(); },
-            });
-          } catch (e) {}
-        });
-      }
-      if (P && typeof P.requestAdapterInfo === 'function') {
-        P.requestAdapterInfo = function () {
-          const self = this;
-          return Promise.resolve().then(function () { return self.info; });
+            .unwrap_or_else(|_| "null".to_string())
         };
-      }
-      if (typeof GP.requestAdapter === 'function') {
-        const origReq = GP.requestAdapter;
-        GP.requestAdapter = function () {
-          const self = this;
-          let pending;
-          try { pending = origReq.apply(self, arguments); } catch (e) { return Promise.resolve(decorateAdapter(null)); }
-          return Promise.resolve(pending).then(function (adapter) {
-            return decorateAdapter(adapter);
-          }, function () {
-            return decorateAdapter(null);
-          });
-        };
-      }
-    } catch (e) {}
-  }
-  try {
-    let nativeGpu = null;
-    try { nativeGpu = navigator.gpu; } catch (e) {}
-    if (!nativeGpu) {
-      Object.defineProperty(Navigator.prototype, 'gpu', { get: function () { return makeFakeGpu(); }, configurable: true });
-      try { Object.defineProperty(navigator, 'gpu', { get: function () { return makeFakeGpu(); }, configurable: true }); } catch (e) {}
-    }
-  } catch (e) {}
-})();
-"#
-            .replace("__PRESET__", &preset_json);
-            js.push_str(&gpu_js);
-        }
+        let gpu_js = WEBGPU_PROFILE_PATCH_JS
+            .replace("__TARGET_GLOBAL__", "window")
+            .replace("__TARGET_NAV__", "navigator")
+            .replace("__TARGET_NAV_PROTO__", "Navigator.prototype")
+            .replace("__PRESET__", &preset_json)
+            .replace("__DISABLED__", if disabled { "true" } else { "false" });
+        js.push_str(&gpu_js);
     }
     if let Some(layout) = keyboard_layout {
         let mut overrides = match layout {
@@ -4225,12 +4233,14 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         || connection_type.is_some();
     let worker_has_storage_quota = storage_quota_mb.is_some();
     let worker_has_media_codec = media_codec_profile.is_some();
+    let worker_has_webgpu = webgpu_profile.is_some();
     if canvas_noise
         || text_metrics_noise
         || webgl_noise
         || worker_has_nav_fp
         || worker_has_storage_quota
         || worker_has_media_codec
+        || worker_has_webgpu
         || vendor.is_some()
         || renderer.is_some()
     {
@@ -4291,6 +4301,30 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
                 MEDIA_CODEC_SUPPORT_JS.replace("__PROFILE__", &profile_json)
             }
             None => "const PROFILE = 'extended'; const support = function () { return null; };".to_string(),
+        };
+        let worker_webgpu_patch_js = match webgpu_profile {
+            Some(profile) => {
+                let disabled = profile == "disabled";
+                let preset_json = if disabled {
+                    "null".to_string()
+                } else {
+                    let (vendor, architecture, device, description) = webgpu_profile_preset(profile);
+                    serde_json::to_string(&serde_json::json!({
+                        "vendor": vendor,
+                        "architecture": architecture,
+                        "device": device,
+                        "description": description,
+                    }))
+                    .unwrap_or_else(|_| "null".to_string())
+                };
+                WEBGPU_PROFILE_PATCH_JS
+                    .replace("__TARGET_GLOBAL__", "self")
+                    .replace("__TARGET_NAV__", "self.navigator")
+                    .replace("__TARGET_NAV_PROTO__", "(typeof WorkerNavigator !== 'undefined' && WorkerNavigator.prototype) || Object.getPrototypeOf(self.navigator) || self.navigator")
+                    .replace("__PRESET__", &preset_json)
+                    .replace("__DISABLED__", if disabled { "true" } else { "false" })
+            }
+            None => String::new(),
         };
         let worker_prelude = r#"(function __ihuiWorkerPrelude() {
   const SEED = __SEED__;
@@ -4450,6 +4484,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       });
     } catch (e) {}
   }
+  __WWEBGPU_PATCH__
   const __ihuiResolve = function (u) {
     try {
       if (!__IHUI_BASE__ || typeof u !== 'string') return u;
@@ -4757,7 +4792,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__WMEDIA__", &worker_media_json)
             .replace("__MEDIA_SUPPORT__", &worker_media_support_js)
             .replace("__WVENDOR__", &worker_vendor_json)
-            .replace("__WRENDERER__", &worker_renderer_json);
+            .replace("__WRENDERER__", &worker_renderer_json)
+            .replace("__WWEBGPU_PATCH__", &worker_webgpu_patch_js);
         let prelude_json =
             serde_json::to_string(&worker_prelude).unwrap_or_else(|_| "\"\"".to_string());
         let worker_wrap = r#"(function () {
@@ -16148,6 +16184,15 @@ mod tests {
         let gpu_off_js = container_fingerprint_script(&gpu_off).unwrap();
         assert!(gpu_off_js.contains("__ihuiWebgpuPatched"));
         assert!(gpu_off_js.contains("Navigator.prototype, 'gpu'"));
+        assert!(gpu_off_js.contains("typeof WorkerNavigator !== 'undefined'"));
+        assert!(gpu_off_js.contains("self.navigator, 'gpu'") || gpu_off_js.contains("WorkerNavigator.prototype") );
+        assert_eq!(gpu_off_js.matches("__ihuiWebgpuPatched").count(), 2);
+        assert!(gpu_js.contains("self.navigator"));
+        assert!(gpu_js.contains("WorkerNavigator"));
+        assert_eq!(gpu_js.matches("__ihuiWebgpuPatched").count(), 2);
+        assert!(!gpu_js.contains("__TARGET_"));
+        assert!(!gpu_js.contains("__PRESET__"));
+        assert!(!gpu_js.contains("__WWEBGPU_PATCH__"));
 
         let mut keyboard_only = default_container();
         keyboard_only.keyboard_layout = Some("de".to_string());
