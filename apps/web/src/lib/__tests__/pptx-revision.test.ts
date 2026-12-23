@@ -461,5 +461,85 @@ describe('pptx-revision', () => {
     })
     expect(duplicate.reason).toBe('deck-failed')
   })
+
+  it('新增与删除文本框：保留其余文本框、新文本框带样式，并可追加到空白页', async () => {
+    const original = await makeStructuralPptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          deletedTextSources: [1],
+          addedTextBoxes: [
+            {
+              name: '补充说明',
+              text: '新增说明\n第二行',
+              style: {
+                fontSizePt: 20,
+                bold: true,
+                color: '#C00000',
+                align: 'center',
+              },
+            },
+          ],
+        },
+        {
+          kind: 'blank',
+          title: '新页',
+          body: '正文',
+          extraTextBoxes: [{ text: '额外文本框', style: { italic: true, underline: true } }],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBeGreaterThan(0)
+
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    expect(deck.slides).toHaveLength(2)
+    const firstShapes = deck.slides[0]?.shapes ?? []
+    expect(firstShapes).toHaveLength(2)
+    const kept = firstShapes[0]
+    expect(kept?.kind === 'text' && kept.paragraphs[0]?.runs[0]?.text).toBe('旧标题')
+    const added = firstShapes[1]
+    expect(added?.kind).toBe('text')
+    if (added?.kind !== 'text') return
+    expect(added.name).toBe('补充说明')
+    expect(added.paragraphs.map((p) => p.runs.map((r) => r.text).join(''))).toEqual([
+      '新增说明',
+      '第二行',
+    ])
+    expect(added.paragraphs[0]?.align).toBe('center')
+    expect(added.paragraphs[0]?.runs[0]).toMatchObject({
+      sizePt: 20,
+      bold: true,
+      color: '#C00000',
+    })
+
+    const secondShapes = deck.slides[1]?.shapes ?? []
+    expect(secondShapes).toHaveLength(3)
+    expect(
+      secondShapes[2]?.kind === 'text' &&
+        secondShapes[2].paragraphs[0]?.runs[0]?.text,
+    ).toBe('额外文本框')
+    const extra = secondShapes[2]
+    if (extra?.kind !== 'text') return
+    expect(extra.paragraphs[0]?.runs[0]).toMatchObject({
+      italic: true,
+      underline: true,
+    })
+
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).not.toContain('旧正文')
+    expect(slideXml).toContain('补充说明')
+    const ids = [...slideXml.matchAll(/<p:cNvPr id="(\d+)"/g)].map((m) => m[1])
+    expect(new Set(ids).size).toBe(ids.length)
+
+    const missingDelete = await patchPptxEdits(original, {
+      deck: [{ kind: 'keep', sourceIndex: 1, deletedTextSources: [9] }],
+    })
+    expect(missingDelete.reason).toBe('slide-missing')
+    expect(missingDelete.bytes).toBeUndefined()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

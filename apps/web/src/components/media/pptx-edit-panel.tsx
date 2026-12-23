@@ -76,6 +76,8 @@ const BLANK_BODY_STYLE: PptxTextStyleState = {
 interface UiTextBlock extends PptxEditableTextBlock {
   readonly patchText: string
   readonly patchStyle: PptxTextStyleState
+  /** 用户在编辑面板中新增的文本框，写回时追加到幻灯片末尾。 */
+  readonly added?: boolean
 }
 
 interface UiTableCell extends PptxEditableTableCell {
@@ -131,6 +133,21 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
       otherShapeCount: slide.otherShapeCount,
     }
   })
+}
+
+function originalSourcesForSlide(seed: PptxEditorSeed | null, slide: UiSlide): readonly number[] {
+  if (!seed || slide.blank) return []
+  const sourceIndex = slide.copyOfIndex ?? slide.originIndex
+  const sourceSlide = seed.slides.find((item) => item.index === sourceIndex)
+  return sourceSlide?.blocks.map((block) => block.sourceIndex) ?? []
+}
+
+function deletedTextSourcesOf(seed: PptxEditorSeed | null, slide: UiSlide): number[] {
+  if (!seed || slide.blank) return []
+  const remaining = new Set(
+    slide.blocks.filter((block) => !block.added).map((block) => block.sourceIndex),
+  )
+  return originalSourcesForSlide(seed, slide).filter((sourceIndex) => !remaining.has(sourceIndex))
 }
 
 function safeHexColor(value: string): string {
@@ -217,6 +234,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
   const nextSlideKey = React.useRef(1)
+  const nextBlockSource = React.useRef(1000)
 
   React.useEffect(() => {
     let cancelled = false
@@ -229,6 +247,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setDrafts({})
     setStyleDrafts({})
     nextSlideKey.current = 1
+    nextBlockSource.current = 1000
     void file
       .arrayBuffer()
       .then(async (buffer) => {
@@ -266,6 +285,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     let count = 0
     for (const slide of slides) {
       for (const block of slide.blocks) {
+        if (block.added) continue
         const textChanged = (drafts[block.id] ?? block.text) !== block.text
         const styleDraft = styleDrafts[block.id]
         const styleChanged = styleDraft ? stylePatchOf(block.style, styleDraft) !== null : false
@@ -300,8 +320,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     return added + deleted + (reordered ? 1 : 0)
   }, [seed, slides])
 
-  const changedCount = contentChangedCount + structuralChanges
-  const structureDirty = structuralChanges > 0
+  const shapeChanges = React.useMemo(() => {
+    if (!seed) return 0
+    let count = 0
+    for (const slide of slides) {
+      count += slide.blocks.filter((block) => block.added).length
+      count += deletedTextSourcesOf(seed, slide).length
+    }
+    return count
+  }, [seed, slides])
+
+  const changedCount = contentChangedCount + structuralChanges + shapeChanges
+  const usesDeckPlan = structuralChanges > 0 || shapeChanges > 0
 
   const slideTitleOf = (slide: UiSlide): string => {
     const first = slide.blocks[0]
@@ -315,6 +345,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
 
   const slideIsModified = (slide: UiSlide): boolean => {
     if (slide.blank || slide.copyOfIndex !== undefined) return true
+    if (deletedTextSourcesOf(seed, slide).length > 0) return true
+    if (slide.blocks.some((block) => block.added)) return true
     const blockChanged = slide.blocks.some((block) => {
       const styleDraft = styleDrafts[block.id]
       return (
@@ -356,6 +388,56 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setDrafts((prev) => {
       const next = { ...prev }
       for (const cell of table.cells) delete next[cell.id]
+      return next
+    })
+  }
+
+  const addTextBox = () => {
+    if (!active) return
+    const usedNames = new Set(active.blocks.map((block) => block.name))
+    let ordinal = 1
+    while (usedNames.has(`文本框 ${ordinal}`)) ordinal += 1
+    const sourceIndex = nextBlockSource.current++
+    const block: UiTextBlock = {
+      id: `${active.key}:added:${sourceIndex}`,
+      slideIndex: activeNumber,
+      sourceIndex,
+      name: `文本框 ${ordinal}`,
+      text: '新文本框',
+      paragraphCount: 1,
+      style: BLANK_BODY_STYLE,
+      patchText: '',
+      patchStyle: BLANK_BODY_STYLE,
+      added: true,
+    }
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === active.key ? { ...slide, blocks: [...slide.blocks, block] } : slide,
+      ),
+    )
+  }
+
+  const deleteBlock = (block: UiTextBlock) => {
+    if (!active) return
+    if (active.blank && !block.added) {
+      toast.error('空白幻灯片自带的标题和正文请保留，可直接清空内容。')
+      return
+    }
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === active.key
+          ? { ...slide, blocks: slide.blocks.filter((item) => item.id !== block.id) }
+          : slide,
+      ),
+    )
+    setDrafts((prev) => {
+      const next = { ...prev }
+      delete next[block.id]
+      return next
+    })
+    setStyleDrafts((prev) => {
+      const next = { ...prev }
+      delete next[block.id]
       return next
     })
   }
@@ -495,7 +577,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (!originalBytes || !seed || saving) return
     let totalEdits = 0
     let editsPayload: Parameters<typeof patchPptxEdits>[1]
-    if (structureDirty) {
+    const addedTextBoxOf = (block: UiTextBlock) => ({
+      name: block.name,
+      text: drafts[block.id] ?? block.text,
+      style: styleDrafts[block.id] ?? block.style,
+    })
+    if (usesDeckPlan) {
       const deck: PptxDeckSlide[] = []
       for (const slide of slides) {
         if (slide.blank) {
@@ -512,12 +599,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           const bodyStyle = bodyBlock
             ? stylePatchOf(bodyBlock.patchStyle, styleDrafts[bodyBlock.id] ?? bodyBlock.style)
             : null
+          const extraTextBoxes = slide.blocks
+            .filter((block) => block.added)
+            .map(addedTextBoxOf)
+          totalEdits += extraTextBoxes.length
           deck.push({
             kind: 'blank',
             title,
             body,
             ...(titleStyle ? { titleStyle } : {}),
             ...(bodyStyle ? { bodyStyle } : {}),
+            ...(extraTextBoxes.length > 0 ? { extraTextBoxes } : {}),
           })
           continue
         }
@@ -525,6 +617,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         if (!sourceIndex) continue
         const textEdits: PptxSlideTextEdit[] = []
         for (const block of slide.blocks) {
+          if (block.added) continue
           const currentText = drafts[block.id] ?? block.text
           const currentStyle = styleDrafts[block.id] ?? block.style
           const textChanged = currentText !== block.patchText
@@ -551,12 +644,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             }
           }
         }
-        totalEdits += textEdits.length + cellEdits.length
+        const addedTextBoxes = slide.blocks.filter((block) => block.added).map(addedTextBoxOf)
+        const deletedTextSources = deletedTextSourcesOf(seed, slide)
+        totalEdits +=
+          textEdits.length + cellEdits.length + addedTextBoxes.length + deletedTextSources.length
         deck.push({
           kind: slide.copyOfIndex !== undefined ? 'copy' : 'keep',
           sourceIndex,
           ...(textEdits.length > 0 ? { textEdits } : {}),
           ...(cellEdits.length > 0 ? { cellEdits } : {}),
+          ...(deletedTextSources.length > 0 ? { deletedTextSources } : {}),
+          ...(addedTextBoxes.length > 0 ? { addedTextBoxes } : {}),
         })
       }
       editsPayload = { deck }
@@ -566,6 +664,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       for (const slide of slides) {
         if (slide.originIndex === undefined) continue
         for (const block of slide.blocks) {
+          if (block.added) continue
           const text = drafts[block.id] ?? block.text
           const styleDraft = styleDrafts[block.id]
           const stylePatch = styleDraft ? stylePatchOf(block.style, styleDraft) : null
@@ -596,7 +695,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       totalEdits = textEdits.length + cellEdits.length
       editsPayload = { textEdits, cellEdits }
     }
-    if (totalEdits === 0 && structuralChanges === 0) {
+    if (totalEdits === 0 && structuralChanges === 0 && shapeChanges === 0) {
       toast.error('还没有修改任何内容。')
       return
     }
@@ -612,9 +711,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       const output = new Blob([copy], { type: PPTX_MIME })
       const outputName = editedFileName(name)
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
+      const adjusted = structuralChanges + shapeChanges
       const summary =
-        structuralChanges > 0
-          ? `修改 ${totalEdits} 处内容、调整 ${structuralChanges} 处幻灯片`
+        adjusted > 0
+          ? `修改 ${totalEdits} 处内容、调整 ${adjusted} 处结构`
           : `修改 ${totalEdits} 处内容`
       toast.success(`已生成编辑稿：${outputName}（${summary}）`)
       onSaved?.(output, outputName)
@@ -632,7 +732,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           <span className="font-medium text-foreground">编辑演示文稿</span>
           <span className="mx-1.5">·</span>
           <span>
-            按幻灯片修改文本框内容与样式、表格内容，支持新增、复制、删除与调整顺序；保存后导出为
+            按幻灯片修改文本框内容与样式、表格内容，支持新增与删除文本框，以及新增、复制、删除与调整幻灯片顺序；保存后导出为
             PPT 编辑稿，原文件不被覆盖；图片与版式保持不变。
           </span>
           {changedCount > 0 ? (
@@ -805,6 +905,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         · {active.otherShapeCount} 个图片等元素保持不变
                       </span>
                     ) : null}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={addTextBox}
+                      aria-label="新增文本框"
+                      data-testid="pptx-edit-add-textbox"
+                      className="ml-auto h-7 gap-1"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      新增文本框
+                    </Button>
                   </div>
 
                   {active.notes ? (
@@ -817,7 +928,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                   {active.blocks.length === 0 && active.tables.length === 0 ? (
                     <div className="empty-state-center">
                       <FileText className="mr-2 h-5 w-5" />
-                      这张幻灯片没有可编辑的文本框或表格，切到其他幻灯片继续编辑。
+                      这张幻灯片没有可编辑的文本框或表格，可点击上方“新增文本框”继续编辑。
                     </div>
                   ) : (
                     <>
@@ -833,6 +944,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         const sizeOptions = FONT_SIZE_OPTIONS.includes(sizeValue)
                           ? FONT_SIZE_OPTIONS
                           : [...FONT_SIZE_OPTIONS, sizeValue].sort((a, b) => a - b)
+                        const canDeleteBlock = !(active.blank && !block.added)
                         return (
                           <div
                             key={block.id}
@@ -847,24 +959,44 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 <span className="shrink-0 text-size-badge text-muted-foreground">
                                   {block.paragraphCount} 段
                                 </span>
-                                {modified ? (
+                                {block.added ? (
+                                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                    新增
+                                  </span>
+                                ) : modified ? (
                                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                     已修改
                                   </span>
                                 ) : null}
                               </div>
-                              {modified ? (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => resetBlock(block)}
-                                  className="gap-1"
-                                  aria-label={`恢复 ${block.name} 原文`}
-                                >
-                                  <RotateCcw className="h-3.5 w-3.5" />
-                                  恢复原文
-                                </Button>
-                              ) : null}
+                              <div className="flex shrink-0 items-center gap-1">
+                                {modified ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => resetBlock(block)}
+                                    className="gap-1"
+                                    aria-label={`恢复 ${block.name} 原文`}
+                                  >
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                    {block.added ? '恢复默认' : '恢复原文'}
+                                  </Button>
+                                ) : null}
+                                {canDeleteBlock ? (
+                                  <Tooltip content="删除文本框">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => deleteBlock(block)}
+                                      aria-label={`删除 ${block.name}`}
+                                      data-testid={`pptx-edit-delete-block-${activeNumber}-${block.sourceIndex}`}
+                                      className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                  </Tooltip>
+                                ) : null}
+                              </div>
                             </div>
                             <div className="mb-1.5 flex flex-wrap items-center gap-1">
                               <select

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { vueToNextRedirects } from '../../../config/redirects.config'
+import { COMPANY_PLAN_DEPARTMENTS } from '@ihui/shared/data/company'
 import { ADMIN_NAV_GROUPS } from '../../layout/admin-nav-groups'
 import { ADMIN_HUB_ITEMS, FLAT_NAV_ITEMS, NAV_GROUPS } from '../nav-data'
 import type { NavItem } from '../types'
@@ -65,6 +66,22 @@ describe('导航不得指向重定向页', () => {
     ]
     const legacyShell = hrefs.filter((href) => isClientRedirectPage(href))
     expect(legacyShell).toEqual([])
+  })
+
+  it('公司能力库登记的主入口与保留页面也不得指向客户端兼容跳转空壳页', () => {
+    const hrefs = [
+      ...new Set(
+        COMPANY_PLAN_DEPARTMENTS.flatMap((dept) =>
+          dept.sections.flatMap((section) =>
+            section.capabilities.flatMap((cap) => [
+              cap.href,
+              ...(cap.pages ?? []).map((page) => page.href),
+            ]),
+          ),
+        ).map((href) => href.split('?')[0] ?? href),
+      ),
+    ]
+    expect(hrefs.filter((href) => isClientRedirectPage(href))).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

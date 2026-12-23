@@ -178,7 +178,6 @@ const TOP_DEPT: Record<string, CompanyDeptId> = {
   'rea-capabilities': 'tech',
   'gen-ui': 'tech',
   'web-tools': 'tech',
-  'agent-canvas': 'tech',
   'agent-runtime': 'tech',
   'agent-timeline': 'tech',
   'agent-workbench': 'tech',
