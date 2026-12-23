@@ -8,12 +8,10 @@
  * 覆盖端点(后端 apps/api/src/routes/other/pdf-routes.ts 已实装,不动):
  * - POST /api/pdf-service/merge     JSON {fileIds: uuid[≥2]} → 201 {taskId, operation, status:'done', fileCount}
  * - POST /api/pdf-service/split     JSON {fileId, ranges}    → 201 {taskId, ..., ranges, pageCount}
- * - POST /api/pdf-service/watermark JSON {fileId, text?, fontSize?, opacity?, rotation?} → 201 {taskId, ..., text, pageCount}
+ * - POST /api/pdf-service/watermark JSON {fileId, text?, fontSize?, color?, opacity?, position?, rotation?} → 201 {taskId, ..., text, pageCount}
  * - GET  /api/pdf-service/result/:id → application/pdf 字节流(按 URL 直接下载)
  *
- * 口径说明:web 侧 useProcessApi 发的是 FormData(files),而后端 Zod 契约是 JSON fileIds/fileId,
- * web 三页提交恒失败 → NotAvailableAlert。RN 侧走真链路:选文件 → uploadFileBase64 拿 fileId
- * → 本端点提交 → pdfServiceResultUrl 下载结果。
+ * 客户端统一链路:先上传文件拿 fileId(POST /files/upload/base64),再用 JSON 契约提交任务。
  */
 import type { ApiResult } from '@ihui/types'
 
@@ -53,12 +51,14 @@ export async function processPdfSplit(body: {
   })
 }
 
-/** 逐页为 PDF 叠加文本水印(opacity 0-1;后端固定灰色居中渲染,颜色/位置仅前端预览)。 */
+/** 逐页为 PDF 叠加文本水印(opacity 0-1;color 为 #RRGGBB,position 对应九宫格方位)。 */
 export async function processPdfWatermark(body: {
   fileId: string
   text?: string
   fontSize?: number
+  color?: string
   opacity?: number
+  position?: string
   rotation?: number
 }): Promise<ApiResult<PdfProcessTask>> {
   return fetchApi<PdfProcessTask>('/api/pdf-service/watermark', {

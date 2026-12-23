@@ -8,13 +8,15 @@ import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { GripVertical, Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { processPdfMerge } from '@ihui/api-client'
 import {
   ToolHeader,
   UploadArea,
   ProgressBar,
   DownloadLink,
   ProcessingFailedAlert,
-  useProcessApi,
+  uploadPdfFile,
+  usePdfProcess,
 } from '../_components/shared'
 
 interface FileItem {
@@ -25,7 +27,7 @@ interface FileItem {
 export default function PdfMergePage() {
   const [items, setItems] = React.useState<FileItem[]>([])
   const [dragIndex, setDragIndex] = React.useState<number | null>(null)
-  const { loading, progress, result, error, run } = useProcessApi('/api/pdf-service/merge') // method: POST
+  const { loading, progress, result, error, run } = usePdfProcess('合并结果.pdf')
 
   const addFiles = (files: File[]) => {
     const next = files.map((file) => ({
@@ -52,9 +54,10 @@ export default function PdfMergePage() {
 
   const handleSubmit = () => {
     if (items.length < 2) return
-    const fd = new FormData()
-    items.forEach((it) => fd.append('files', it.file))
-    run(fd)
+    void run(async () => {
+      const fileIds = await Promise.all(items.map((it) => uploadPdfFile(it.file)))
+      return processPdfMerge({ fileIds })
+    })
   }
 
   return (
@@ -105,7 +108,7 @@ export default function PdfMergePage() {
         )}
       </div>
       {(loading || progress > 0) && <ProgressBar value={progress} />}
-      {error && <ProcessingFailedAlert />}
+      {error && <ProcessingFailedAlert description={error} />}
       {result && (
         <div className="rounded-lg bg-card p-3">
           <DownloadLink url={result.url} filename={result.filename} />

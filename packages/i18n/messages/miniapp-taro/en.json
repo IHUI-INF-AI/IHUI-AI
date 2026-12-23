@@ -4831,7 +4831,7 @@
     "wmDesc": "Add a text watermark to a PDF with custom text, position, color and rotation",
     "wmUploadLabel": "Tap to select a PDF file",
     "wmText": "Watermark text",
-    "defaultText": "Confidential",
+    "defaultText": "IHUI AI",
     "wmFontSize": "Font size",
     "wmColor": "Color",
     "wmOpacity": "Opacity",

@@ -4831,7 +4831,7 @@
     "wmDesc": "PDF にテキスト透かしを追加します。文字列・位置・色・回転角度をカスタマイズできます",
     "wmUploadLabel": "タップして 1 つの PDF ファイルを選択",
     "wmText": "透かしテキスト",
-    "defaultText": "機密",
+    "defaultText": "IHUI AI",
     "wmFontSize": "フォントサイズ",
     "wmColor": "色",
     "wmOpacity": "不透明度",

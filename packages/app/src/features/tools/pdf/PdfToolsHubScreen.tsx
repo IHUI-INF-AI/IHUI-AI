@@ -48,7 +48,9 @@ export interface PdfProcessPayload {
   ranges?: string
   text?: string
   fontSize?: number
+  color?: string
   opacity?: number
+  position?: string
   rotation?: number
 }
 
@@ -88,7 +90,7 @@ const SPLIT_MODES: { key: SplitMode; labelKey: string }[] = [
   { key: 'bookmarks', labelKey: 'pdfToolsPage.modeBookmarks' },
 ]
 
-/** 九宫格位置(按行为规格 web POSITIONS 键序;仅前端预览用,后端固定居中渲染)。 */
+/** 九宫格位置(按行为规格 web POSITIONS 键序;水印文本按此方位落位)。 */
 const POSITIONS: {
   key: string
   labelKey: string
@@ -177,10 +179,10 @@ function formatSize(bytes: number, unitKb: string): string {
  * 承载 web /tools/pdf/{merge,split,watermark} 三路由:顶部胶囊 tabs 切换,
  * 每个入口复刻 web 页的表单与 useProcessApi 状态机(提交即进度模拟:5% 起、
  * 每 150ms +5% 封顶 90%,成功 100% + 下载行,失败落 NotAvailableAlert 文案)。
- * 平台差异:web 的 FormData(files) 直传在后端 JSON fileIds/fileId 契约下恒失败,
- * RN 侧文件选取/上传与提交、下载全部经 props 回调由薄壳承担(DocumentPicker →
- * uploadFileBase64 → processPdf* → Linking 打开 result/:taskId)。
- * 拆分仅 range 模式有后端实现;every/bookmarks 与 web 同口径落「功能开发中」提示。
+ * 平台差异:文件选取/上传与下载全部经 props 回调由薄壳承担(DocumentPicker →
+ * uploadFileBase64 → processPdf* → Linking 打开 result/:taskId);Web 三页走同一套
+ * base64 上传 + JSON 任务契约(共享 api-client processPdf*)。
+ * 拆分仅 range 模式有后端实现;every/bookmarks 落「功能开发中」提示。
  */
 export function PdfToolsHubScreen({
   t,
@@ -312,7 +314,9 @@ export function PdfToolsHubScreen({
       fileId: wmFile.id,
       text: wmText.trim() || undefined,
       fontSize,
+      color: wmColor,
       opacity: opacity / 100,
+      position: wmPosition,
       rotation,
     })
   }
