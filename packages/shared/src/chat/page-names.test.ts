@@ -62,6 +62,28 @@ describe('pageNameFromPath', () => {
     expect(PAGE_NAMES['/agents']).toBe('AI应用')
   })
 
+  it('页面名与页面实际标题对齐(2026-12-23)', () => {
+    expect(PAGE_NAMES['/models']).toBe('模型市场')
+    expect(PAGE_NAMES['/team-knowledge']).toBe('团队知识引擎')
+    expect(PAGE_NAMES['/finance-ai']).toBe('财务助手')
+    expect(PAGE_NAMES['/stock']).toBe('AI 股票分析')
+    expect(PAGE_NAMES['/traders']).toBe('交易员入驻')
+    expect(PAGE_NAMES['/student']).toBe('学员中心')
+    expect(PAGE_NAMES['/voices']).toBe('声纹库')
+    expect(PAGE_NAMES['/orchestration']).toBe('编排中心')
+    expect(PAGE_NAMES['/personas']).toBe('人设中心')
+    expect(PAGE_NAMES['/registry']).toBe('资源更新中心')
+    expect(PAGE_NAMES['/repo-wiki']).toBe('代码仓库百科')
+    expect(PAGE_NAMES['/figma-import']).toBe('设计稿转码')
+    expect(PAGE_NAMES['/ai-career']).toBe('AI 生涯指导')
+    expect(PAGE_NAMES['/letters']).toBe('私信')
+    expect(PAGE_NAMES['/checkin']).toBe('签到助手')
+    expect(PAGE_NAMES['/groups']).toBe('我的群组')
+    expect(PAGE_NAMES['/invitations']).toBe('邀请有奖')
+    expect(PAGE_NAMES['/subscriptions']).toBe('我的关注')
+    expect(PAGE_NAMES['/a2a']).toBe('智能体互联')
+  })
+
   it('字典无重复值污染(纯提示语不得当页名)', () => {
     const forbidden =
       /[?？]$|^(加载失败|操作失败|确认删除|请选择|暂无|提交|保存|确定|取消|失败|成功)$/
