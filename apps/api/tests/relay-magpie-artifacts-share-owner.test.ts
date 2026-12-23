@@ -70,7 +70,7 @@ describe('shared artifact owner link (batch 407)', () => {
         caller,
       )
       const link = linkRes.structuredContent as { url: string; expiresIn: number }
-      expect(link.url).toContain(`/s/${shareId}#owner=`)
+      expect(link.url).toContain(`/s/${shareId}?owner=1#owner=`)
       expect(link.expiresIn).toBeGreaterThan(0)
       const code = decodeURIComponent(link.url.split('#owner=')[1]!)
 
@@ -81,6 +81,15 @@ describe('shared artifact owner link (batch 407)', () => {
       })
       expect(guestPage.statusCode).toBe(403)
       expect(guestPage.body).toContain('data-magpie-owner-exchange')
+
+      const exchangePage = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/?owner=1`,
+        headers: { accept: 'text/html' },
+      })
+      expect(exchangePage.statusCode).toBe(200)
+      expect(exchangePage.body).toContain('data-magpie-owner-exchange')
+      expect(String(exchangePage.headers['content-security-policy'])).toContain('nonce-')
 
       const exchanged = await server.inject({
         method: 'POST',
@@ -100,7 +109,7 @@ describe('shared artifact owner link (batch 407)', () => {
         headers: { cookie: cookieHeader },
       })
       expect(ownerPage.statusCode).toBe(200)
-      expect(ownerPage.body).toContain('data-magpie-owner-exchange')
+      expect(ownerPage.body).not.toContain('data-magpie-owner-exchange')
       const cfg = runtimeConfigOf(ownerPage.body)
       expect(cfg.viewer).toMatchObject({ owner: true, guest: false, canEdit: true })
       const write = await server.inject({
@@ -139,4 +148,3 @@ describe('shared artifact owner link (batch 407)', () => {
     }
   })
 })
-

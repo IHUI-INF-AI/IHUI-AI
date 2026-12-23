@@ -769,7 +769,10 @@ export async function createShareOwnerLink(
       { hash, exp },
     ].slice(-20)
     await writeShareRecord(id, record, env)
-    return { url: `${record.url}#owner=${code}`, expiresIn: Math.floor((exp - now) / 1000) }
+    return {
+      url: `${record.url}?owner=1#owner=${code}`,
+      expiresIn: Math.floor((exp - now) / 1000),
+    }
   })
 }
 

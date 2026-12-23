@@ -4307,6 +4307,23 @@ function deriveCurrencyTargetForBase(key) {
   return { key: `${prefix}${locale}|${target}|zh|${hostTag || HOST.toLowerCase()}`, target }
 }
 
+// 显式币种桶按需派生：从同一路径/locale 的 auto 基桶出发，回落映射与 deriveCurrencyTargetForBase 严格互逆。
+function explicitCurrencyBaseKey(key) {
+  let prefix
+  if (isHomeCacheKey(key)) prefix = HOME_CACHE_PREFIX
+  else if (isLoginCacheKey(key)) prefix = LOGIN_CACHE_PREFIX
+  else {
+    const publicEntry = publicPageRouteOfKey(key)
+    if (!publicEntry) return null
+    prefix = `${PUBLIC_PAGE_CACHE_PREFIX}${publicEntry.path}|`
+  }
+  const [locale, currency, lang, hostTag] = variantSuffixOfKey(key).split('|')
+  if (currency !== 'CNY' && currency !== 'USD') return null
+  // 显式币种桶不按 Accept-Language 分语言（固定 lang=zh），只能从同币种对应的 auto 浏览器语言基桶派生。
+  const baseLang = currency === 'USD' ? 'en' : 'zh'
+  return { key: `${prefix}${locale}|auto|${baseLang}|${hostTag || HOST.toLowerCase()}`, target: currency }
+}
+
 function countOccurrences(haystack, needle) {
   if (!needle) return 0
   let count = 0
@@ -4458,7 +4475,7 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
   // 压缩让出事件循环期间可能已经切流并清空缓存：旧构建结果绝不写回。
   if (entryEpoch !== loginCacheEpoch) return
   activateLoginEntry(key, entry)
-  const derived = opts.lowPriority ? null : deriveCurrencyTargetForBase(key)
+  const derived = opts.lowPriority && !opts.deriveCurrency ? null : deriveCurrencyTargetForBase(key)
   if (derived) {
     restoreFlightAssetRef(entry)
     const derivedRaw = await runTransformStage(() => deriveCurrencyHtml(entry.raw, derived.target), Boolean(opts.lowPriority))
@@ -4472,6 +4489,60 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
         .catch(() => {})
     }
   }
+}
+
+let derivedCurrencyBackfillPromise = null
+// 快照恢复的 auto 币种条目不会经过 storeLoginEntry，需主动用同一套 deriveCurrencyHtml 补齐显式币种桶；
+// 核心工作页与顶部页优先，全部走既有预热并发闸，真实访客访问时自动让路。
+function backfillDerivedCurrencyEntriesFromCache() {
+  if (derivedCurrencyBackfillPromise) return derivedCurrencyBackfillPromise
+  const epoch = prewarmEpoch
+  const priorityRoutes = new Set([...APP_SHELL_CORE_ROUTES, ...PREWARM_TOP_ROUTES, '/', '/login'])
+  const plans = []
+  const plannedTargets = new Set()
+  for (const [key, entry] of loginCache) {
+    if (!entry || !Buffer.isBuffer(entry.raw)) continue
+    const derived = deriveCurrencyTargetForBase(key)
+    if (!derived || loginCache.has(derived.key) || plannedTargets.has(derived.key)) continue
+    plannedTargets.add(derived.key)
+    const publicEntry = publicPageRouteOfKey(key)
+    const route = publicEntry ? publicEntry.path : key.startsWith(HOME_CACHE_PREFIX) ? '/' : '/login'
+    plans.push({ key, entry, derived, priority: route === '/apps' ? 0 : priorityRoutes.has(route) ? 1 : 2 })
+  }
+  // 高频核心页的显式币种桶预先在后台铺好；其余长尾页由请求时的按需精确派生即时补齐，避免启动即把数 GB 页面复制进内存。
+  const rankedPlans = plans.filter((plan) => plan.priority <= 1).sort((a, b) => a.priority - b.priority)
+  plans.length = 0
+  plans.push(...rankedPlans)
+  if (!plans.length) return Promise.resolve()
+  const startedAt = Date.now()
+  let cursor = 0
+  let derivedCount = 0
+  const worker = async () => {
+    while (cursor < plans.length && epoch === prewarmEpoch) {
+      const plan = plans[cursor++]
+      if (loginCache.has(plan.derived.key)) continue
+      await runPrewarmPageJob(async () => {
+        if (loginCache.has(plan.derived.key)) return
+        restoreFlightAssetRef(plan.entry)
+        const derivedRaw = await runTransformStage(() => deriveCurrencyHtml(plan.entry.raw, plan.derived.target), true)
+        if (!derivedRaw) return
+        const derivedHeaders = { ...plan.entry.headers }
+        retargetFlightLinkHeader(derivedHeaders, derivedRaw)
+        delete derivedHeaders['content-length']
+        delete derivedHeaders['date']
+        delete derivedHeaders['etag']
+        await storeLoginEntry(plan.derived.key, { status: plan.entry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() }, loginCacheEpoch, { lowPriority: true })
+        derivedCount += 1
+      }, epoch).catch(() => {})
+    }
+  }
+  const p = Promise.all([worker(), worker()]).then(() => {
+    if (epoch === prewarmEpoch) console.log(`${new Date().toISOString()} backfilled derived currency entries ${derivedCount}/${plans.length} ${Date.now() - startedAt}ms`)
+  }).catch(() => {}).finally(() => {
+    if (derivedCurrencyBackfillPromise === p) derivedCurrencyBackfillPromise = null
+  })
+  derivedCurrencyBackfillPromise = p
+  return p
 }
 
 function loginFetchHeaders(req) {
@@ -5202,6 +5273,37 @@ function serveLogin(req, res, key, started) {
     refreshLogin(key, prewarmHeadersForKey(key)).catch(() => {})
     return
   }
+  // 显式币种桶缺失但同路径的 auto 基桶在内存中：直接按现有 deriveCurrencyHtml 派生并压缩落缓存，
+  // 首访不再回源 SSR（实测冷回源 1.3 秒），其余长尾显式币种页也走这条按需路径。
+  const derivedBase = explicitCurrencyBaseKey(key)
+  const derivedBaseEntry = derivedBase ? loginCache.get(derivedBase.key) : null
+  if (derivedBase && derivedBaseEntry && Buffer.isBuffer(derivedBaseEntry.raw) && (derivedBaseEntry.staleUntil || 0) > now) {
+    ;(async () => {
+      try {
+        restoreFlightAssetRef(derivedBaseEntry)
+        const derivedRaw = deriveCurrencyHtml(derivedBaseEntry.raw, derivedBase.target)
+        if (derivedRaw) {
+          const derivedHeaders = { ...derivedBaseEntry.headers }
+          retargetFlightLinkHeader(derivedHeaders, derivedRaw)
+          delete derivedHeaders['content-length']
+          delete derivedHeaders['date']
+          delete derivedHeaders['etag']
+          await storeLoginEntry(key, { status: derivedBaseEntry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() }, loginCacheEpoch, { lowPriority: true })
+          const derivedEntry = loginCache.get(key)
+          if (derivedEntry) {
+            sendLoginEntry(req, res, derivedEntry, 'DERIVED-HIT', started)
+            return
+          }
+        }
+      } catch {}
+      serveLoginMissFromUpstream(req, res, key, started)
+    })()
+    return
+  }
+  serveLoginMissFromUpstream(req, res, key, started)
+}
+
+function serveLoginMissFromUpstream(req, res, key, started) {
   // 冷桶（如首次访问的外语/外币）回源可能要等数秒：直接按请求路由/语言发本路由精确的 JS/CSS/字体 103，
   // 不再借用同路由其他 locale 的缓存头（它们的字体子集与 flight 哈希不同，预载错误资源会白下并发且漏掉正确资源）。
   // 内部预热请求不是访客流量，不能反过来触发访客空闲闸把预热自己卡成每轮 600ms。
@@ -5425,13 +5527,14 @@ function prewarmPublicPages() {
   }
   // 常驻缓存内已有可用副本时不再每轮全量重渲染：清空后的首轮补齐全部缺失项，
   // 之后每轮只刷新核心入口 + 最老的 64 个陈旧项，其余过期页由访客访问时先秒回旧壳再后台刷新。
-  const priorityRoutes = new Set([...PREWARM_TOP_ROUTES, '/', '/login', '/news', '/vip', '/all', '/download/desktop'])
+  const priorityRoutes = new Set([...PREWARM_TOP_ROUTES, '/', '/login', '/news', '/vip', '/all', '/download/desktop', ...APP_SHELL_CORE_ROUTES])
   const isPriorityKey = (key) => {
     const publicEntry = publicPageRouteOfKey(key)
     const route = publicEntry ? publicEntry.path : requestPathForKey(key)
     return priorityRoutes.has(route) || route.startsWith('/download/')
   }
-  const selectedKeys = []
+  const prioritySelected = []
+  const normalSelected = []
   const staleCandidates = []
   let addedKeys = 0
   for (const key of allKeys) {
@@ -5441,9 +5544,12 @@ function prewarmPublicPages() {
     const priorityFresh = existing && existing.expiresAt > now + Math.floor(PUBLIC_CACHE_TTL_MS * 0.5)
     if (!alive || (isPriorityKey(key) && !priorityFresh)) {
       if (!alive) addedKeys += 1
-      selectedKeys.push(key)
+      if (isPriorityKey(key)) prioritySelected.push(key)
+      else normalSelected.push(key)
     } else if (existing.expiresAt <= now) staleCandidates.push({ key, expiresAt: existing.expiresAt })
   }
+  // 核心工作页（含 /apps）的缺失变体排在最前，避免长尾路由把高频首访拖到队列末尾。
+  const selectedKeys = [...prioritySelected, ...normalSelected]
   staleCandidates.sort((a, b) => a.expiresAt - b.expiresAt)
   const refreshSlice = Math.max(0, Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_PREWARM_REFRESH_SLICE || 64) || 0)
   for (const item of staleCandidates.slice(0, refreshSlice)) selectedKeys.push(item.key)
@@ -5469,7 +5575,7 @@ function prewarmPublicPages() {
     let cursor = 0
     const failedKeys = []
     const runOne = async (key) => {
-      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }), epoch).catch((err) => {
+      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: isPriorityKey(key) }), epoch).catch((err) => {
         if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
         return null
       })
@@ -7037,9 +7143,8 @@ function prewarmNotFoundRoute() {
 }
 function startHeavyWarmIfIdle() {
   if (heavyWarmPromise) return heavyWarmPromise
-  // 重启已恢复完整快照时跳过重型后台预热：快照覆盖全部热公开页与应用外壳，缺失的个别页/接口按需回源即可，
-  // 避免启动后数十秒的同步扫描/水合与压缩抢占主线程，让首批真实访客稳定毫秒命中。
-  if (restoredPreparedForActiveBuild) return null
+  // 快照恢复后仍要做增量补齐：现网快照只覆盖基础桶，旧逻辑整段跳过重型预热会让显式币种/缺桶首访持续冷回源。
+  // 预热队列只挑缺失/陈旧项并通过访客空闲闸让路，不会重扫已有新鲜缓存。
   const now = Date.now()
   if (now - lastHeavyWarmKickAt < HEAVY_WARM_MIN_INTERVAL_MS) return null
   lastHeavyWarmKickAt = now
@@ -8991,6 +9096,9 @@ try {
   }
   if (restoredStaged && adoptedStagedHtml && adoptedStagedHtml.dynamicEntries && adoptedStagedHtml.dynamicEntries.size) {
     setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 1500).unref?.()
+  }
+  if (restoredStaged || restoredPrepared) {
+    setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 1800).unref?.()
   }
 } catch {}
 try {

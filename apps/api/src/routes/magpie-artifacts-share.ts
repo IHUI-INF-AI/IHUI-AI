@@ -144,7 +144,23 @@ function inviteGate(
 function ownerExchangeScript(shareId: string, nonce?: string): string {
   const id = JSON.stringify(shareId).replace(/</g, '\\u003c')
   const nonceAttr = nonce ? ` nonce="${nonce}"` : ''
-  return `<script${nonceAttr} data-magpie-owner-exchange>(function(){var m=/[#&]owner=([^&]+)/.exec(location.hash);if(!m)return;var code;try{code=decodeURIComponent(m[1])}catch(e){return}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}fetch('/api/shares/'+encodeURIComponent(${id})+'/owner',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:code})}).then(function(r){if(r.ok)location.reload()}).catch(function(){})})();</script>`
+  return `<script${nonceAttr} data-magpie-owner-exchange>(function(){var m=/[#&]owner=([^&]+)/.exec(location.hash);if(!m)return;var code;try{code=decodeURIComponent(m[1])}catch(e){return}fetch('/api/shares/'+encodeURIComponent(${id})+'/owner',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:code})}).then(function(r){if(r.ok)location.href=location.pathname}).catch(function(){})})();</script>`
+}
+
+function ownerExchangeReply(reply: FastifyReply, shareId: string) {
+  const nonce = randomBytes(16).toString('base64')
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Owner sign-in</title></head><body><p id="om">Signing you in…</p>${ownerExchangeScript(shareId, nonce)}</body></html>`
+  return reply
+    .status(200)
+    .header('Content-Type', 'text/html; charset=utf-8')
+    .header(
+      'Content-Security-Policy',
+      `default-src 'none'; script-src 'nonce-${nonce}'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'`,
+    )
+    .header('X-Content-Type-Options', 'nosniff')
+    .header('Referrer-Policy', 'no-referrer')
+    .header('Cache-Control', 'no-store')
+    .send(html)
 }
 
 function accessRequestReply(reply: FastifyReply, shareId: string) {
@@ -210,6 +226,10 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     const shareId = String((request.params as { shareId?: string }).shareId ?? '')
     let share = await loadShareOr404(shareId, reply)
     if ('statusCode' in share) return share
+    const ownerMark = (request.query as { owner?: unknown } | undefined)?.owner
+    if (ownerMark === '1' || ownerMark === 'true') {
+      return ownerExchangeReply(reply, share.id)
+    }
     const visitorId = ensureShareVisitor(request, reply, share.id)
     const deviceId = ensureShareDevice(request, reply, share.id)
     const accountToken = cookieValue(request, 'magpie_account')
@@ -255,12 +275,6 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
             deviceId,
           ),
         )
-        if (!html.includes('data-magpie-owner-exchange')) {
-          const ownerScript = ownerExchangeScript(share.id)
-          html = /<\/body>/i.test(html)
-            ? html.replace(/<\/body>/i, `${ownerScript}</body>`)
-            : `${html}${ownerScript}`
-        }
         body = Buffer.from(html, 'utf8')
       }
       return reply
