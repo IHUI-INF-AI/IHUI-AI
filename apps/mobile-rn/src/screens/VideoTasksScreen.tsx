@@ -24,9 +24,10 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell } from '@ihui/rn-app'
+import { ListPager, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { formatLocaleDateTime as dateText } from '../lib/format-date'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
@@ -77,6 +78,7 @@ function extractVideoUrl(result?: string | null): string | null {
 export function VideoTasksScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [items, setItems] = useState<VideoTask[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -161,29 +163,13 @@ export function VideoTasksScreen() {
             )
           }}
           ListFooterComponent={
-            pages > 1 ? (
-              <View style={styles.pager}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={page <= 1}
-                  onPress={() => void load(page - 1)}
-                >
-                  上一页
-                </Button>
-                <Text style={[styles.detail, { color: tk.text.secondary }]}>
-                  {page} / {pages}
-                </Text>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={page >= pages}
-                  onPress={() => void load(page + 1)}
-                >
-                  下一页
-                </Button>
-              </View>
-            ) : null
+            <ListPager
+              t={t}
+              page={page}
+              totalPages={pages}
+              onPageChange={(p) => void load(p)}
+              colorScheme={resolvedTheme}
+            />
           }
         />
       )}

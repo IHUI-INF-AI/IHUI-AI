@@ -16,7 +16,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { Cloud, RefreshCw } from 'lucide-react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { ListPager } from '../student/ListPager'
+import { ListPager } from '../../components/ListPager'
 import { STUDENT_PALETTE } from '../student/student-styles'
 import { createCloudRunsStyles } from './cloud-runs-styles'
 import { PageShell } from '../../components/PageShell'
@@ -226,7 +226,7 @@ export function CloudRunsScreen({
             page={page}
             totalPages={totalPages}
             onPageChange={onPageChange ?? (() => {})}
-            styles={styles}
+            colorScheme={colorScheme}
           />
         </ScrollView>
       )}

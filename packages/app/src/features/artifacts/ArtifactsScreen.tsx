@@ -24,7 +24,6 @@ import {
   rnTokens,
   rnSpacing,
   rnType,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -32,8 +31,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageHeaderTitle } from '../../components/PageHeader'
 import { EmptyState } from '../../components/ScreenStates'
-import { ListPager } from '../student/ListPager'
-import type { ListPagerStyles } from '../student/ListPager'
+import { ListPager } from '../../components/ListPager'
 import { PageShell } from '../../components/PageShell'
 
 import { Button, badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
@@ -234,39 +232,6 @@ export function ArtifactsScreen({
 }: ArtifactsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createArtifactsStyles(tk), [tk])
-  const pagerStyles: ListPagerStyles = useMemo(
-    () => ({
-      pagerRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: rnSpacing.sm,
-        paddingTop: rnSpacing.xs,
-      },
-      pagerBtn: {
-        borderRadius: rnRadiusFor.control,
-        borderWidth: STROKE_WIDTH.hairline,
-        borderColor: tk.line.containerStrong,
-        paddingHorizontal: rnSpacing['sm-loose'],
-        paddingVertical: rnSpacing['xs-loose'],
-      },
-      pagerBtnText: {
-        fontSize: rnType.label.size,
-        lineHeight: rnType.label.lineHeight,
-        color: tk.text.primary,
-      },
-      pagerBtnTextDisabled: {
-        fontSize: rnType.label.size,
-        lineHeight: rnType.label.lineHeight,
-        color: tk.text.medium,
-      },
-      pageInfo: {
-        fontSize: rnType.label.size,
-        lineHeight: rnType.label.lineHeight,
-        color: tk.text.secondary,
-      },
-    }),
-    [tk],
-  )
 
   const header = (
     <PageShell.Header>
@@ -368,7 +333,7 @@ export function ArtifactsScreen({
                 page={page}
                 totalPages={totalPages}
                 onPageChange={onPageChange ?? (() => {})}
-                styles={pagerStyles}
+                colorScheme={colorScheme}
               />
             </>
           )}
@@ -396,3 +361,4 @@ export function ArtifactsScreen({
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

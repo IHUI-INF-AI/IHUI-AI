@@ -28,6 +28,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { ListPager } from '../../components/ListPager'
 
 import { badgeBox, Button, buttonForeground } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
@@ -303,33 +304,13 @@ export function SkillMarketListScreen({
           </View>
         )}
         ListFooterComponent={
-          totalPages > 1 ? (
-            <View style={styles.pager}>
-              <Button
-                variant="secondary"
-                size="regular"
-                style={page <= 1 ? styles.pagerBtnDisabled : null}
-                onPress={() => onPageChange(page - 1)}
-                disabled={page <= 1}
-                accessibilityRole="button"
-              >
-                <Text style={styles.pagerText}>{t('skillsMarket.prevPage')}</Text>
-              </Button>
-              <Text style={styles.pagerInfo}>
-                {t('skillsMarket.pageIndicator', { page, total: totalPages })}
-              </Text>
-              <Button
-                variant="secondary"
-                size="regular"
-                style={page >= totalPages ? styles.pagerBtnDisabled : null}
-                onPress={() => onPageChange(page + 1)}
-                disabled={page >= totalPages}
-                accessibilityRole="button"
-              >
-                <Text style={styles.pagerText}>{t('skillsMarket.nextPage')}</Text>
-              </Button>
-            </View>
-          ) : null
+          <ListPager
+            t={t}
+            page={page}
+            totalPages={totalPages}
+            onPageChange={onPageChange}
+            colorScheme={colorScheme}
+          />
         }
       />
     </PageShell>

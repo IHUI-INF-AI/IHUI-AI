@@ -28,6 +28,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { createCourseSectionHeader } from '../../components/CourseSectionHeader'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ListPager } from '../../components/ListPager'
 import type { TFunction } from '../../types'
 import { formatYuanOrFree } from '@ihui/shared/utils/format'
 import { CATEGORY_LABEL_KEYS } from './category-label-keys'
@@ -38,7 +39,7 @@ import type {
   CourseListItem,
   ProgressOverview,
 } from '@ihui/types'
-import { ChevronLeft, BarChart3, BookOpen, PenLine, Smartphone, Users } from 'lucide-react-native'
+import { BarChart3, BookOpen, PenLine, Smartphone, Users } from 'lucide-react-native'
 import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 /** 课程分类(对齐 Uniapp learn.vue) */
 interface CourseCategory {
@@ -296,30 +297,13 @@ export function CourseTabScreen({
                   </View>
                 </Tappable>
               ))}
-              {totalPages > 1 ? (
-                <View style={styles.pagination}>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onPress={() => onPageChange(Math.max(1, page - 1))}
-                    disabled={page <= 1}
-                    accessibilityLabel={t('common.back')}
-                  >
-                    <ChevronLeft size={ICON_SIZES.md} color={tk.text.primary} />
-                  </Button>
-                  <Text style={styles.pageIndicator}>
-                    {page} / {totalPages}
-                  </Text>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => onPageChange(Math.min(totalPages, page + 1))}
-                    disabled={page >= totalPages}
-                  >
-                    {t('courseTab.nextPage')}
-                  </Button>
-                </View>
-              ) : null}
+              <ListPager
+                t={t}
+                page={page}
+                totalPages={totalPages}
+                onPageChange={onPageChange}
+                colorScheme={colorScheme}
+              />
             </View>
           )}
         </View>

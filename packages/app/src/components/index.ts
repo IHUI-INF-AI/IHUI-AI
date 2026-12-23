@@ -15,6 +15,8 @@ export { SectionHeader } from './SectionHeader'
 export { BackChevron } from './BackChevron'
 
 export { PageShell } from './PageShell'
+export { ListPager } from './ListPager'
+export type { ListPagerProps } from './ListPager'
 
 export { HEADER_HEIGHT_PX, HEADER_INSET_PX, HeaderSurface } from './PageHeader'
 

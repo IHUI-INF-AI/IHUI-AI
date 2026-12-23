@@ -4191,10 +4191,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         || spec.cpu_cores.is_some()
         || spec.device_memory.is_some()
         || connection_type.is_some();
+    let worker_has_storage_quota = storage_quota_mb.is_some();
     if canvas_noise
         || text_metrics_noise
         || webgl_noise
         || worker_has_nav_fp
+        || worker_has_storage_quota
         || vendor.is_some()
         || renderer.is_some()
     {
@@ -4243,6 +4245,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             }
             None => "null".to_string(),
         };
+        let worker_quota_json = storage_quota_mb
+            .map(|mb| ((mb as u64) * 1024 * 1024).to_string())
+            .unwrap_or_else(|| "null".to_string());
         let worker_prelude = r#"(function __ihuiWorkerPrelude() {
   const SEED = __SEED__;
   const CANVAS = __CANVAS__, TEXT = __TEXT__, WEBGL = __WEBGL__;
@@ -4251,6 +4256,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const WORKER_PLATFORM = __WPLATFORM__, WORKER_UA = __WUA__;
   const WORKER_LANG = __WLANG__, WORKER_LANGS = __WLANGS__;
   const WORKER_CONN = __WCONN__;
+  const WORKER_QUOTA = __WQUOTA__;
   const WGL_VENDOR = __WVENDOR__, WGL_RENDERER = __WRENDERER__;
   try {
     const wn = self.navigator;
@@ -4281,6 +4287,13 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         def('appName', 'Netscape');
         def('appCodeName', 'Mozilla');
         def('product', 'Gecko');
+      }
+      if (ua) {
+        const isFirefox = /Firefox\//i.test(ua);
+        const isSafari = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua);
+        def('vendor', isFirefox ? '' : (isSafari ? 'Apple Computer, Inc.' : 'Google Inc.'));
+        def('vendorSub', '');
+        def('productSub', isFirefox ? '20100101' : '20030107');
       }
       if (typeof WORKER_LANG === 'string' && WORKER_LANG) {
         def('language', WORKER_LANG);
@@ -4330,6 +4343,28 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       }
     }
   } catch (e) {}
+  if (typeof WORKER_QUOTA === 'number') {
+    try {
+      const ws = self.navigator && self.navigator.storage;
+      const sp = ws && Object.getPrototypeOf(ws);
+      const origEst = sp && sp.estimate;
+      if (sp && typeof origEst === 'function' && !sp.__ihuiWorkerStoragePatched) {
+        try { Object.defineProperty(sp, '__ihuiWorkerStoragePatched', { value: true, configurable: true }); } catch (e) {}
+        const wrappedEst = function () {
+          return Promise.resolve(origEst.apply(this, arguments)).then(function (est) {
+            const out = Object.assign({}, est || {});
+            out.quota = WORKER_QUOTA;
+            if (typeof out.usage !== 'number' || out.usage < 0) out.usage = 0;
+            if (out.usage > WORKER_QUOTA) out.usage = Math.floor(WORKER_QUOTA * 0.01);
+            if (out.usageDetails && typeof out.usageDetails === 'object') out.usageDetails = Object.assign({}, out.usageDetails);
+            return out;
+          }, function () { return { quota: WORKER_QUOTA, usage: 0 }; });
+        };
+        try { Object.defineProperty(wrappedEst, 'toString', { configurable: true, value: Function.prototype.toString.bind(origEst) }); } catch (e) {}
+        try { Object.defineProperty(sp, 'estimate', { configurable: true, writable: true, value: wrappedEst }); } catch (e) {}
+      }
+    } catch (e) {}
+  }
   const __ihuiResolve = function (u) {
     try {
       if (!__IHUI_BASE__ || typeof u !== 'string') return u;
@@ -4633,6 +4668,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__WLANG__", &worker_lang_json)
             .replace("__WLANGS__", &worker_langs_json)
             .replace("__WCONN__", &worker_conn_json)
+            .replace("__WQUOTA__", &worker_quota_json)
             .replace("__WVENDOR__", &worker_vendor_json)
             .replace("__WRENDERER__", &worker_renderer_json);
         let prelude_json =
@@ -16009,10 +16045,17 @@ mod tests {
         assert!(gpu_js.contains("origDevice"));
         assert!(gpu_js.contains("maxTextureDimension1D: 16384"));
         assert!(gpu_js.contains("maxComputeInvocationsPerWorkgroup: 1024"));
-        assert!(gpu_js.contains("__ihuiWorkerGlVendorPatched"));
-        assert!(gpu_js.contains("WGL_VENDOR"));
-        assert!(!gpu_js.contains("__WVENDOR__"));
-        assert!(!gpu_js.contains("__WRENDERER__"));
+        assert!(!gpu_js.contains("WGL_VENDOR"));
+        let mut worker_gl_only = default_container();
+        worker_gl_only.webgl_vendor = Some("NVIDIA Corporation".to_string());
+        worker_gl_only.webgl_renderer = Some("ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0)".to_string());
+        let worker_gl_js = container_fingerprint_script(&worker_gl_only).unwrap();
+        assert!(worker_gl_js.contains("__ihuiWorkerGlVendorPatched"));
+        assert!(worker_gl_js.contains("WGL_VENDOR"));
+        assert!(worker_gl_js.contains("def('vendor'"));
+        assert!(worker_gl_js.contains("productSub"));
+        assert!(!worker_gl_js.contains("__WVENDOR__"));
+        assert!(!worker_gl_js.contains("__WRENDERER__"));
         let mut gpu_off = default_container();
         gpu_off.webgpu_profile = Some("disabled".to_string());
         let gpu_off_js = container_fingerprint_script(&gpu_off).unwrap();
@@ -16034,7 +16077,10 @@ mod tests {
         assert!(quota_js.contains("__ihuiStorageQuotaPatched"));
         assert!(quota_js.contains("StorageManager"));
         assert!(quota_js.contains("estimate"));
+        assert!(quota_js.contains("WORKER_QUOTA"));
+        assert!(quota_js.contains("__ihuiWorkerStoragePatched"));
         assert!(!quota_js.contains("__QUOTA__"));
+        assert!(!quota_js.contains("__WQUOTA__"));
 
         let mut codec_only = default_container();
         codec_only.media_codec_profile = Some("extended".to_string());

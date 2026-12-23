@@ -26,8 +26,6 @@ import {
 import {
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Copy,
   Cpu,
@@ -41,6 +39,7 @@ import { ErrorState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
+import { ListPager } from '../../components/ListPager'
 
 import { AppImage, cardSurface, Button, Loading, Dialog, openExternal, Tappable } from '@ihui/ui-native'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
@@ -196,9 +195,6 @@ export function ModelRecordScreen({
     if (item.kind === KIND_RECOMMEND) return t('modelRecord.kindRecommend')
     return item.kind
   }
-
-  const prevDisabled = page <= 1 || loading
-  const nextDisabled = page >= totalPages || loading
 
   return (
     <PageShell
@@ -371,43 +367,15 @@ export function ModelRecordScreen({
           </View>
         )}
 
-        {/* 分页:上一页 / 页码 / 下一页(加载中与错误态不渲染) */}
-        {!loading && !error && result.total > 0 ? (
-          <View style={styles.pager}>
-            <Button
-              variant="secondary"
-              size="regular"
-              style={styles.pagerBtn}
-              disabled={prevDisabled}
-              onPress={() => onPageChange(Math.max(1, page - 1))}
-              accessibilityLabel={t('modelRecord.prev')}
-            >
-              <ChevronLeft
-                size={ICON_SIZES.md}
-                color={prevDisabled ? tk.text.secondary : tk.text.medium}
-              />
-              <Text style={[styles.pagerText, prevDisabled ? styles.pagerTextDisabled : null]}>
-                {t('modelRecord.prev')}
-              </Text>
-            </Button>
-            <Text style={styles.pagerInfo}>{t('modelRecord.pageInfo', { page, totalPages })}</Text>
-            <Button
-              variant="secondary"
-              size="regular"
-              style={styles.pagerBtn}
-              disabled={nextDisabled}
-              onPress={() => onPageChange(Math.min(totalPages, page + 1))}
-              accessibilityLabel={t('modelRecord.next')}
-            >
-              <Text style={[styles.pagerText, nextDisabled ? styles.pagerTextDisabled : null]}>
-                {t('modelRecord.next')}
-              </Text>
-              <ChevronRight
-                size={ICON_SIZES.md}
-                color={nextDisabled ? tk.text.secondary : tk.text.medium}
-              />
-            </Button>
-          </View>
+        {/* 分页:统一共享 ListPager(加载中与错误态不渲染) */}
+        {!loading && !error ? (
+          <ListPager
+            t={t}
+            page={page}
+            totalPages={totalPages}
+            onPageChange={onPageChange}
+            colorScheme={colorScheme}
+          />
         ) : null}
 
         {/* 备案公示图片(合规公示,列表之后渲染) */}

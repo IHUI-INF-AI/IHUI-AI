@@ -15,7 +15,7 @@ import {
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
+import { FileText, Plus } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
   ICON_SIZES,
@@ -26,7 +26,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { ErrorState, TextField } from '@ihui/rn-app'
+import { ErrorState, ListPager, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -297,31 +297,13 @@ export default function InvoicesScreen() {
                 ) : null}
               </View>
             ))}
-            {totalPages > 1 ? (
-              <View style={styles.pager}>
-                <Button
-                  variant="secondary"
-                  size="regular"
-                  style={page <= 1 && styles.pageBtnDisabled}
-                  onPress={() => goPage(page - 1)}
-                  disabled={page <= 1}
-                >
-                  <ChevronLeft size={ICON_SIZES.md} color={tokens.text.primary} />
-                  <Text style={styles.pageBtnText}>{t('invoices.prev')}</Text>
-                </Button>
-                <Text style={styles.pageInfo}>{t('invoices.pageInfo', { page, totalPages })}</Text>
-                <Button
-                  variant="secondary"
-                  size="regular"
-                  style={page >= totalPages && styles.pageBtnDisabled}
-                  onPress={() => goPage(page + 1)}
-                  disabled={page >= totalPages}
-                >
-                  <Text style={styles.pageBtnText}>{t('invoices.next')}</Text>
-                  <ChevronRight size={ICON_SIZES.md} color={tokens.text.primary} />
-                </Button>
-              </View>
-            ) : null}
+            <ListPager
+              t={t}
+              page={page}
+              totalPages={totalPages}
+              onPageChange={goPage}
+              colorScheme={resolvedTheme}
+            />
           </>
         )}
       </ScrollView>

@@ -17,7 +17,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
-import { ListPager } from './ListPager'
+import { ListPager } from '../../components/ListPager'
 import { PageShell } from '../../components/PageShell'
 
 import { Button, Tappable } from '@ihui/ui-native'
@@ -186,7 +186,7 @@ export function MyCommentsScreen({
           page={page}
           totalPages={totalPages}
           onPageChange={(p) => onPageChange?.(p)}
-          styles={styles}
+          colorScheme={colorScheme}
         />
       </ScrollView>
     </PageShell>
