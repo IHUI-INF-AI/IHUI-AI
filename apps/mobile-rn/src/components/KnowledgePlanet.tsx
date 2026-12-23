@@ -28,8 +28,7 @@ import {
 } from 'react-native'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
-import { MoreLink, SegmentedTabs, scaleText } from '@ihui/rn-app'
-import Empty from './common/Empty'
+import { EmptyState, MoreLink, SegmentedTabs, scaleText } from '@ihui/rn-app'
 import { formatRelativeTime } from '@ihui/shared'
 import type { ComponentType } from 'react'
 import { Eye, MessageCircle, ThumbsUp } from 'lucide-react-native'
@@ -268,12 +267,12 @@ export function KnowledgePlanet({
           onRefresh ? <Refreshable refreshing={refreshing} onRefresh={onRefresh} /> : undefined
         }
         ListEmptyComponent={
-          <Empty
+          <EmptyState
             bare
             bareSize="body"
             bareTone="medium"
             barePadding="5xl"
-            text={t('common.emptyContent')}
+            title={t('common.emptyContent')}
           />
         }
       />

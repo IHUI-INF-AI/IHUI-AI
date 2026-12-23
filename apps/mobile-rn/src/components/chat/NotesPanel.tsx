@@ -17,8 +17,7 @@ import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
 import { Tappable, Button } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import Empty from '../common/Empty'
-import { ErrorToast } from '@ihui/rn-app'
+import { EmptyState, ErrorToast } from '@ihui/rn-app'
 
 /** durationMs → `m:ss`;0/负值视为「无时长」(回空串,行上只留创建时间) */
 function formatDuration(durationMs: number): string {
@@ -179,7 +178,7 @@ export function NotesPanel({
           </Button>
         </>
       ) : notes.length === 0 ? (
-        <Empty bare text={tStatic('uiText.noVoiceNotes')} />
+        <EmptyState bare title={tStatic('uiText.noVoiceNotes')} />
       ) : (
         <ScrollView style={styles.notesScroll} showsVerticalScrollIndicator={false}>
           {notes.map((note) => (

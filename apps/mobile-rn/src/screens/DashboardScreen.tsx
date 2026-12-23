@@ -8,12 +8,12 @@ import { AppState, View } from 'react-native'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { fetchApi, getAdminStats, type AdminStats } from '@ihui/api-client'
 import { getRnTokens as getTokens } from '@ihui/design-tokens'
-import { DashboardScreen as SharedDashboardScreen, type DashboardMetricItem } from '@ihui/rn-app'
+import { EmptyState, DashboardScreen as SharedDashboardScreen, type DashboardMetricItem } from '@ihui/rn-app'
+import { PackageOpen } from 'lucide-react-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
-import Empty from '../components/common/Empty'
 import Loading from '../components/common/Loading'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 import { createNumberFormatter } from '@ihui/shared/utils/number-format'
@@ -271,9 +271,9 @@ export function DashboardScreen() {
         onRefresh={handlePullRefresh}
         renderLoading={() => <Loading text={t('common.loading')} />}
         renderEmpty={() => (
-          <Empty
-            text={error || t('common.empty')}
-            actionText={t('common.retry')}
+          <EmptyState icon={PackageOpen}
+            title={error || t('common.empty')}
+            actionLabel={t('common.retry')}
             onAction={handlePullRefresh}
           />
         )}

@@ -19,7 +19,7 @@ import { fetchApi } from '@ihui/api-client'
 import { OptionChip } from '@ihui/ui-native'
 import BlockLoading from '../components/common/Loading'
 import { InlineRetry } from '../components/common/InlineRetry'
-import { PageShell } from '@ihui/rn-app'
+import { EmptyState, PageShell } from '@ihui/rn-app'
 import {
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -31,7 +31,6 @@ import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { GenAppBlocks, type GenAppBlockView } from './GenAppBlocks'
-import Empty from '../components/common/Empty'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type Route = {
@@ -196,7 +195,7 @@ export function GenAppViewScreen() {
             <Text style={[styles.pageTitle, { color: tk.text.primary }]}>{currentPage.title}</Text>
           ) : null}
           {blocks.length === 0 ? (
-            <Empty text="这个页面还没有配置区块" bare />
+            <EmptyState title="这个页面还没有配置区块" bare />
           ) : (
             <GenAppBlocks blocks={blocks} onOpenPage={(path) => setPagePath(normalizePath(path))} />
           )}

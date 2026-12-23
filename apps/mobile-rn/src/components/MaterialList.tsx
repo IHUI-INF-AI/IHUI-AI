@@ -24,8 +24,7 @@
 import { tokens } from '../theme/active-tokens'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { formatDate } from '@ihui/shared/utils/date-utils'
-import { CategoryMenu } from '@ihui/rn-app'
-import Empty from './common/Empty'
+import { EmptyState, CategoryMenu } from '@ihui/rn-app'
 import { useI18n, t as tStatic } from '../i18n'
 import { FileText, Image as ImageIcon, Library, Music, Video } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
@@ -296,7 +295,7 @@ export default function MaterialList({
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           !loading ? (
-            <Empty
+            <EmptyState
               bare
               bareSize="body"
               bareTone="medium"
@@ -304,7 +303,7 @@ export default function MaterialList({
               icon={
                 <Library size={ICON_SIZES['4xl']} color={tokens.text.secondary} strokeWidth={1.5} />
               }
-              text={emptyText}
+              title={emptyText}
             />
           ) : null
         }

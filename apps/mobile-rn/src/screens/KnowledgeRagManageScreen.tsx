@@ -41,8 +41,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { ErrorState, ErrorToast, SearchInput } from '@ihui/rn-app'
-import Empty from '../components/common/Empty'
+import { EmptyState, ErrorState, ErrorToast, SearchInput } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -327,13 +326,13 @@ export default function KnowledgeRagManageScreen() {
                 colorScheme={resolvedTheme}
               />
             ) : empty ? (
-              <Empty
+              <EmptyState
                 bare
                 bareSize="bodySm"
                 bareTone="secondary"
                 barePadding="4xl"
                 icon={<FileText size={ICON_SIZES['4xl']} color={tokens.text.secondary} />}
-                text={
+                title={
                   isFiltered ? t('knowledgeRagManage.emptySearch') : t('knowledgeRagManage.empty')
                 }
               />

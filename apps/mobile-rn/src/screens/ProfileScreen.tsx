@@ -50,6 +50,7 @@ import {
 import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
+  EmptyState,
   BarHaloBlurTarget,
   CategoryMenu,
   ErrorToast,
@@ -96,7 +97,6 @@ import { useUiTextField } from '../lib/use-ui-text-field'
 import { LoginPopUp } from '../components/LoginPopUp'
 import ImagePreviewModal from '../components/ImagePreviewModal'
 import { VideoPlayer } from '../components/VideoPlayer'
-import Empty from '../components/common/Empty'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 // 横向尺寸按应用框架实际宽(430 壳)取,不用视口宽(2026-10-15 修溢出,与 SearchOverlay 同轨):
 // web 预览 #root 被壳约束 430,useWindowDimensions 返回整窗 ~586 —— 页内海报/视频/预览图按
@@ -1693,7 +1693,7 @@ interface TextTabProps {
 function TextTabContent({ list }: TextTabProps): React.JSX.Element {
   const { t } = useI18n()
   if (list.length === 0) {
-    return <Empty text={t('profile.emptyTextCat')} icon={FileText} />
+    return <EmptyState title={t('profile.emptyTextCat')} icon={FileText} />
   }
   return (
     <View>
@@ -1734,7 +1734,7 @@ interface ImageTabProps {
 function ImageTabContent({ list, onPreview }: ImageTabProps): React.JSX.Element {
   const { t } = useI18n()
   if (list.length === 0) {
-    return <Empty text={t('profile.emptyImageCat')} icon={ImageIcon} />
+    return <EmptyState title={t('profile.emptyImageCat')} icon={ImageIcon} />
   }
   return (
     <FlatList
@@ -1800,7 +1800,7 @@ function VideoTabContent({ list, onPlay }: VideoTabProps): React.JSX.Element {
   const posterHeight = videoHeightFor(posterWidth)
 
   if (list.length === 0) {
-    return <Empty text={t('profile.emptyVideoCat')} icon={Film} />
+    return <EmptyState title={t('profile.emptyVideoCat')} icon={Film} />
   }
   return (
     <FlatList
@@ -1862,7 +1862,7 @@ interface AudioTabProps {
 function AudioTabContent({ list }: AudioTabProps): React.JSX.Element {
   const { t } = useI18n()
   if (list.length === 0) {
-    return <Empty text={t('profile.emptyAudioCat')} icon={Music} />
+    return <EmptyState title={t('profile.emptyAudioCat')} icon={Music} />
   }
   return (
     <FlatList

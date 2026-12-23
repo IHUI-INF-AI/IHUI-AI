@@ -8,15 +8,16 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import { getAutomation, listAutomations, type UserAutomation } from '@ihui/api-client'
 import {
+  EmptyState,
   AutomationsScreen as SharedAutomationsScreen,
   PageShell,
   getTokens,
   type AutomationItem,
 } from '@ihui/rn-app'
+import { PackageOpen } from 'lucide-react-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import Empty from '../components/common/Empty'
 import Loading from '../components/common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
@@ -123,7 +124,7 @@ export function AutomationsScreen() {
         onOpen={handleOpen}
         renderLoading={(text) => <Loading text={text} />}
         renderEmpty={({ text, actionText, onAction }) => (
-          <Empty text={text} actionText={actionText} onAction={onAction} />
+          <EmptyState icon={PackageOpen} title={text} actionLabel={actionText} onAction={onAction} />
         )}
       />
     </PageShell>

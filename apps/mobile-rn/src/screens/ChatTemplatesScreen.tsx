@@ -34,8 +34,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { CategoryMenu, ErrorState, SearchInput } from '@ihui/rn-app'
-import Empty from '../components/common/Empty'
+import { EmptyState, CategoryMenu, ErrorState, SearchInput } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -259,13 +258,13 @@ export default function ChatTemplatesScreen() {
                 colorScheme={resolvedTheme}
               />
             ) : isEmpty ? (
-              <Empty
+              <EmptyState
                 bare
                 bareSize="bodySm"
                 bareTone="secondary"
                 barePadding="4xl"
                 icon={<LayoutTemplate size={ICON_SIZES['4xl']} color={tokens.text.secondary} />}
-                text={emptyText}
+                title={emptyText}
               />
             ) : null}
           </View>
