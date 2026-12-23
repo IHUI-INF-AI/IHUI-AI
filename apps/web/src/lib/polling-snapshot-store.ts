@@ -58,38 +58,52 @@ export function createPollingSnapshotStore<T extends { guest?: boolean; settled?
     listeners.forEach((listener) => listener(snapshot))
   }
 
+  /**
+   * 2026-12-23 性能：写快照前先比内容，一字未变就不 emit。
+   * 旧写法每拍都换新对象 → 所有订阅组件每拍重渲染（总管页轮询面板多，空转也一直在画）；
+   * 同内容不通知，React 拿同一份快照直接跳过渲染。
+   */
+  function publish(next: T): void {
+    let same = false
+    try {
+      same = JSON.stringify(next) === JSON.stringify(snapshot)
+    } catch {
+      same = false
+    }
+    if (same) return
+    snapshot = next
+    emit()
+  }
+
   async function load(): Promise<void> {
     if (!isPollingLoggedIn()) {
-      snapshot = options.guest()
-      emit()
+      publish(options.guest())
       return
     }
     if (inFlight) return
     inFlight = true
     try {
-      snapshot = await options.fetchSnapshot()
+      const next = await options.fetchSnapshot()
       failures = 0
       clearRetry()
+      publish(next)
     } catch {
-      snapshot = options.failure()
       failures += 1
       scheduleRetry()
+      publish(options.failure())
     } finally {
       inFlight = false
-      emit()
     }
   }
 
   function start(): void {
     if (timer !== undefined) return
     if (!isPollingLoggedIn()) {
-      snapshot = options.guest()
-      emit()
+      publish(options.guest())
       return
     }
     if (snapshot.guest) {
-      snapshot = options.initial
-      emit()
+      publish(options.initial)
     }
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
     void load()
@@ -124,13 +138,11 @@ export function createPollingSnapshotStore<T extends { guest?: boolean; settled?
     unsubAuth = onPollingAuthChange((loggedIn) => {
       if (loggedIn) {
         stop()
-        snapshot = options.initial
-        emit()
+        publish(options.initial)
         start()
       } else {
         stop()
-        snapshot = options.guest()
-        emit()
+        publish(options.guest())
       }
     })
   }

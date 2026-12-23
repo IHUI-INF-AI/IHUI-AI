@@ -609,28 +609,36 @@ fn extract_frontend_fingerprint(html: &str) -> Option<String> {
     Some(format!("{first}|{hash:016x}"))
 }
 
-/// 扫出 HTML 里所有合法的 `/_next/static/` 资源段(按出现顺序)。
+/// 扫出 HTML 里所有合法的静态资源段(按前缀分组、组内按出现顺序)。
+///
+/// 2026-12-23:线上 HTML 已由边缘层改写成 `/__edge/...` 资源(js/head-*.js、
+/// css/css-*.css、chunks/static/chunks/*.js……),整份 HTML 里 `/_next/static/`
+/// 出现 0 次。旧实现只认 `/_next/static/` ⇒ 永远提取不到指纹 ⇒ baseline 恒为
+/// None ⇒ `refresh_baseline` 每轮(约 15s)都去抓一次整页 HTML 并刷 WARN
+/// 「未能从 HTML 提取构建指纹」。两族前缀都认,文件名里的内容哈希照旧纳入整集哈希。
 fn next_static_segments(html: &str) -> Vec<String> {
-    const KEY: &str = "/_next/static/";
+    const PREFIXES: [&str; 2] = ["/_next/static/", "/__edge/"];
     let mut out = Vec::new();
-    let mut from = 0usize;
-    while let Some(rel) = html[from..].find(KEY) {
-        let start = from + rel + KEY.len();
-        from = start;
-        let rest = &html[start..];
-        let Some(end) = rest.find(|c: char| {
-            c == '"' || c == '\'' || c == ')' || c == ' ' || c == '\\' || c == '<'
-        }) else {
-            continue;
-        };
-        let seg = &rest[..end];
-        let ok = !seg.is_empty()
-            && seg.len() <= 120
-            && seg
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c));
-        if ok {
-            out.push(seg.to_string());
+    for key in PREFIXES {
+        let mut from = 0usize;
+        while let Some(rel) = html[from..].find(key) {
+            let start = from + rel + key.len();
+            from = start;
+            let rest = &html[start..];
+            let Some(end) = rest.find(|c: char| {
+                c == '"' || c == '\'' || c == ')' || c == ' ' || c == '\\' || c == '<'
+            }) else {
+                continue;
+            };
+            let seg = &rest[..end];
+            let ok = !seg.is_empty()
+                && seg.len() <= 120
+                && seg
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c));
+            if ok {
+                out.push(seg.to_string());
+            }
         }
     }
     out
@@ -2253,6 +2261,18 @@ mod tests {
         assert_ne!(fa, fb, "换掉任一 chunk 名后指纹必须变化");
         // 同一份 HTML 多次提取必须稳定(否则会误判抖动、每轮都换页)
         assert_eq!(fa, extract_frontend_fingerprint(a).unwrap());
+    }
+
+    // 2026-12-23:线上 HTML 已被边缘层改写成 `/__edge/...` 资源,全文 0 个 `/_next/static/`。
+    // 旧实现只认 `/_next/static/` ⇒ baseline 永远是 None ⇒ 每 15 秒抓一次整页 HTML。
+    #[test]
+    fn fingerprint_recognizes_edge_prefixed_assets() {
+        let html = r#"<link rel="stylesheet" href="/__edge/css/css-d462c6cc9101.css"><script src="/__edge/js/head-bb8df2a088ac.js"></script><script src="/__edge/js/route-7976aeebe0e9.js"></script>"#;
+        let fp = extract_frontend_fingerprint(html).expect("__edge 资源必须能给出指纹");
+        assert!(fp.starts_with("css/css-d462c6cc9101.css|"), "首段必须可读: {fp}");
+        let changed = r#"<link rel="stylesheet" href="/__edge/css/css-d462c6cc9101.css"><script src="/__edge/js/head-000000000000.js"></script>"#;
+        assert_ne!(fp, extract_frontend_fingerprint(changed).unwrap(), "换了 head 哈希指纹必须变化");
+        assert_eq!(fp, extract_frontend_fingerprint(html).unwrap(), "同一份 HTML 多次提取必须稳定");
     }
 
     // ── G-698:更新检查世代互斥 —— 旧世代迟到回调必须按 checkId 作废 ──

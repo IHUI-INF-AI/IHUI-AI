@@ -581,12 +581,14 @@ pub fn spawn(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut last_token_missing = false;
         let mut retry_delay = Duration::from_secs(3);
+        let mut auth_fail_streak: u32 = 0;
         loop {
             if agent_token(&cap_app).is_some() {
                 last_token_missing = false;
                 match capability_report(&cap_app).await {
                     Ok(v) => {
                         retry_delay = Duration::from_secs(3);
+                        auth_fail_streak = 0;
                         log::info!(
                             "[desktop-agent-native] 能力上报 OK: {}",
                             v.get("data").and_then(|d| d.get("instanceId")).and_then(Value::as_str).unwrap_or(instance_id())
@@ -594,6 +596,20 @@ pub fn spawn(app: AppHandle) {
                         sleep(CAPABILITY_INTERVAL).await;
                     }
                     Err(e) => {
+                        // 2026-12-23:令牌过期(401 Invalid or expired token)时 15 秒一枪永远打不通,
+                        // 只会在用户机器上刷日志、空转网络。鉴权类失败拉长到 5 分钟一枪,日志只在
+                        // 首次与每 10 次各记一条;令牌换新后下一枪(最迟 5 分钟)自动恢复。
+                        if e.contains("HTTP 401") || e.contains("Invalid or expired token") {
+                            auth_fail_streak += 1;
+                            if auth_fail_streak == 1 || auth_fail_streak % 10 == 0 {
+                                log::warn!(
+                                    "[desktop-agent-native] 能力上报鉴权失败(令牌可能已过期,连续第 {auth_fail_streak} 次): {e};300s 后重试"
+                                );
+                            }
+                            sleep(Duration::from_secs(300)).await;
+                            continue;
+                        }
+                        auth_fail_streak = 0;
                         log::warn!(
                             "[desktop-agent-native] 能力上报失败: {e};{}s 后重试",
                             retry_delay.as_secs()
@@ -613,14 +629,46 @@ pub fn spawn(app: AppHandle) {
     });
 
     // WS 消费:断线自动重连。连接成功就持续收帧;任何错误只回日志,主进程不退出。
+    //
+    // 2026-12-23:连接前就失败(拿票 401 令牌过期 / 404 路由不存在 / 没有登录态)时,
+    // 5 秒一枪重试必然同样失败,实测每 5 秒一条 WARN、6 分钟刷满一份 40KB 日志。
+    // 这类失败退避到 60s,且同一错误只记首次与每 10 次;连上后掉线才按 5s 快速重连。
     tauri::async_runtime::spawn(async move {
+        const MAX_RECONNECT: Duration = Duration::from_secs(60);
         let mut seen: HashSet<String> = HashSet::new();
         let mut assignment_tokens: HashMap<String, String> = HashMap::new();
+        let mut same_fail: u32 = 0;
+        let mut last_fail = String::new();
         loop {
-            if let Err(e) = ws_loop_once(&app, &mut seen, &mut assignment_tokens).await {
-                log::warn!("[desktop-agent-native] WS 断开/未连上: {e};{}s 后重连", RECONNECT_INTERVAL.as_secs());
+            let mut delay = RECONNECT_INTERVAL;
+            match ws_loop_once(&app, &mut seen, &mut assignment_tokens).await {
+                Ok(()) => {
+                    same_fail = 0;
+                    last_fail.clear();
+                }
+                Err(e) => {
+                    let pre_connect_fail = e.contains("HTTP 401")
+                        || e.contains("HTTP 403")
+                        || e.contains("HTTP 404")
+                        || e.contains("没有登录态");
+                    if pre_connect_fail {
+                        delay = MAX_RECONNECT;
+                    }
+                    if e == last_fail {
+                        same_fail += 1;
+                    } else {
+                        last_fail = e.clone();
+                        same_fail = 1;
+                    }
+                    if same_fail == 1 || same_fail % 10 == 0 {
+                        log::warn!(
+                            "[desktop-agent-native] WS 断开/未连上(连续第 {same_fail} 次): {e};{}s 后重连",
+                            delay.as_secs()
+                        );
+                    }
+                }
             }
-            sleep(RECONNECT_INTERVAL).await;
+            sleep(delay).await;
         }
     });
 }

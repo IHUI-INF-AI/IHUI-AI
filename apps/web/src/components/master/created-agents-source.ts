@@ -45,6 +45,9 @@ export function useCreatedAgentsSource() {
   const loadUnifiedFailedText = t('loadUnifiedFailed')
   const createFailedText = t('createFailed')
   const [definitions, setDefinitions] = useState<AgentDefinitionView[]>([])
+  /** 上一次写入状态的定义清单（2026-12-23 性能）：5 秒轮询多数拍内容一字未变，
+   *  用它做同比，内容不变就不 setDefinitions，避免每 5 秒把整块面板重渲染一遍。 */
+  const definitionsRef = useRef<AgentDefinitionView[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -210,9 +213,26 @@ export function useCreatedAgentsSource() {
         const defs = await api<{ items?: AgentDefinitionView[] } | null>(
           `/api/agent-registry/definitions?mine=1&limit=${limit}${suffix}`,
         )
-        setDefinitions(defs?.items ?? [])
+        const nextItems = defs?.items ?? []
+        // 2026-12-23 性能：5 秒轮询回来的绝大多数拍内容一字未变。旧写法每拍都
+        // setDefinitions(新数组) + setUpdatedAt(new Date())，整块面板连同卡片重渲染
+        // （实测稳定态每 5 秒一次 138ms 长任务）。现在内容不变不换引用；
+        // 「最近」时间只在数据变化或跨分钟时更新，空转重渲染压到每分钟最多一次。
+        const same =
+          definitionsRef.current.length === nextItems.length &&
+          JSON.stringify(definitionsRef.current) === JSON.stringify(nextItems)
+        if (!same) {
+          definitionsRef.current = nextItems
+          setDefinitions(nextItems)
+        }
         setError('')
-        setUpdatedAt(new Date())
+        const now = new Date()
+        setUpdatedAt((prev) => {
+          if (!prev || !same) return now
+          return Math.floor(prev.getTime() / 60_000) === Math.floor(now.getTime() / 60_000)
+            ? prev
+            : now
+        })
       } catch (err) {
         setError(describeMasterError(err, loadFailedText))
       } finally {
@@ -272,8 +292,11 @@ export function useCreatedAgentsSource() {
       if (!silent) setUnifiedLoading(true)
       try {
         const payload = await api<UnifiedAgentPayload>('/api/agent-registry/unified')
+        const prev = unifiedRef.current
+        // 2026-12-23 性能：15 秒轮询内容没变就不 setUnified（新对象会让整块面板白重渲染）。
+        const same = prev !== null && JSON.stringify(prev) === JSON.stringify(payload)
         unifiedRef.current = payload
-        setUnified(payload)
+        if (!same) setUnified(payload)
         setUnifiedError('')
         setUnifiedStale(false)
         void hydrateUnifiedDetails(payload.items)
