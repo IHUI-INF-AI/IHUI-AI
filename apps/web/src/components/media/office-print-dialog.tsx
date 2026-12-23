@@ -407,7 +407,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
 
           {source?.kind === 'spreadsheet' ? (
             <>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1">
                   <span className="text-muted-foreground">页边距</span>
                   <NativeSelect
@@ -438,6 +438,23 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   >
                     <option value="active">当前工作表</option>
                     <option value="all">全部工作表（{source.input.sheets.length} 张）</option>
+                  </NativeSelect>
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-muted-foreground">重复标题行</span>
+                  <NativeSelect
+                    className={SELECT_CLASS}
+                    value={String(sheetOptions.repeatHeaderRows ?? 0)}
+                    disabled={busyAny}
+                    onChange={(event) =>
+                      updateSheet('repeatHeaderRows', Number(event.target.value) || 0)
+                    }
+                    data-testid="office-print-repeat-header"
+                  >
+                    <option value="0">不重复</option>
+                    <option value="1">每页重复第 1 行</option>
+                    <option value="2">每页重复前 2 行</option>
+                    <option value="3">每页重复前 3 行</option>
                   </NativeSelect>
                 </label>
               </div>

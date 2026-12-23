@@ -50,6 +50,8 @@ import {
   buildGridMergeMaps,
   buildSpreadsheetPrintInput,
   cellRefAt,
+  computeAutoFitColumnWidths,
+  computeAutoFitRowHeights,
   createBlankSpreadsheetSheet,
   deleteSpreadsheetColumn,
   deleteSpreadsheetRow,
@@ -1211,6 +1213,28 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     setSelection(nextSelection)
   }, [mutate, resetEditSession])
 
+  const autoFitColumnWidths = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet) return
+    resetEditSession()
+    const colWidths = computeAutoFitColumnWidths(sheet)
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) => (item.id === sheet.id ? { ...item, colWidths } : item)),
+    }))
+  }, [mutate, resetEditSession])
+
+  const autoFitRowHeights = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet) return
+    resetEditSession()
+    const rowHeights = computeAutoFitRowHeights(sheet)
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) => (item.id === sheet.id ? { ...item, rowHeights } : item)),
+    }))
+  }, [mutate, resetEditSession])
+
   const applyStylePatchFromSelection = React.useCallback(
     (patch: XlsxStylePatch) => applyStyle(patch),
     [applyStyle],
@@ -2325,6 +2349,22 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 className="h-5 w-14 rounded border border-border bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
               />
             </label>
+            <ToolButton
+              title="按内容自动调整所有列宽"
+              onClick={autoFitColumnWidths}
+              disabled={!sizesSupported || !activeSheet}
+              testId="xlsx-edit-auto-col-width"
+            >
+              自适应列宽
+            </ToolButton>
+            <ToolButton
+              title="按内容与自动换行自动调整所有行高"
+              onClick={autoFitRowHeights}
+              disabled={!sizesSupported || !activeSheet}
+              testId="xlsx-edit-auto-row-height"
+            >
+              自适应行高
+            </ToolButton>
           </div>
 
           {findOpen ? (
