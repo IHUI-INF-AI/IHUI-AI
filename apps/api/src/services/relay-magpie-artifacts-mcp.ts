@@ -1243,14 +1243,19 @@ function assetOutExt(contentType: string): string {
     'text/html': '.html',
     'text/css': '.css',
     'text/csv': '.csv',
+    'text/markdown': '.md',
+    'text/javascript': '.js',
     'audio/mpeg': '.mp3',
     'audio/wav': '.wav',
     'audio/ogg': '.ogg',
+    'audio/mp4': '.m4a',
     'video/mp4': '.mp4',
+    'video/webm': '.webm',
     'application/zip': '.zip',
     'font/woff': '.woff',
     'font/woff2': '.woff2',
     'font/ttf': '.ttf',
+    'font/otf': '.otf',
   }
   return map[type] ?? ''
 }
