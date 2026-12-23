@@ -2755,3 +2755,14 @@
 - **验证读数**：全部分享测试 5 文件 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：原地扩展 `share.ts` 的全局账号存储和既有 `artifactPageToken`/`withShareLock`/`atomicWrite`，未另建账户体系；退出撤销接入现有 `DELETE /api/shares/:shareId/visitors/me`。
 - **边界说明**：升级前签发的两段旧账号令牌因缺少服务端会话不再通过验证（需重新验证邮箱一次）；本批只撤销账号会话，设备会话撤销仍按第 409 批逻辑各管各的；其余历史未完成项不变。
+
+### 第 414 批（2026-12-24）：访问申请限流持久化到分享记录
+
+- **缺口与目标**：访问申请“每个分享 + 来源地址每小时 20 次”的限流此前放在路由进程内的内存表，多实例部署或进程重启后计数清零，等于限流可被重启绕过。改为在分享记录锁内校验并落盘，只保存来源地址的 SHA-256 哈希，不保存明文地址。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts`：`ArtifactShareRecord` 新增 `accessRequestNetSends?: Array<{ ipHash: string; at: number }>`；`readShareRecord` 读取时按 64 位十六进制哈希和数字时间戳白名单过滤；导出 `ACCESS_REQUEST_NET_SENDS_PER_HOUR = 20`；`createShareAccessRequest` 增加第 6 个可选参数 `{ ip, now }`，在文件锁内清理窗口外记录、校验同一网络哈希一小时内已达 20 次即抛 `too_many_requests`，记录最多保留最近 1000 条；开放分享与 ACL 已授权直接返回的路径也会写回限流记录。
+  - `routes/magpie-artifacts-share.ts`：删除进程内 `accessRequestHits` 表和 `allowAccessRequest`，访问申请路由把 `request.ip` 作为第 6 参数传给服务层统一限流（429 仍由既有 `ArtifactError` 分支返回）。
+  - 更新 `tests/relay-magpie-artifacts-share-live.test.ts`：第 21 次请求 429 后读取 `share.json`，断言限流记录恰好 20 条、每条的 `ipHash` 是 64 位十六进制、记录中不含明文 `127.0.0.1`。
+- **验证读数**：全部分享测试 5 文件 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：沿用现有 `withShareLock` 文件锁、`ArtifactError('too_many_requests')` 与路由 429 分支，扩展既有访问申请服务而不是另写中间件；限流窗口/阈值口径与第 408 批邮箱发码网络限流保持一致。
+- **边界说明**：来源地址取 Fastify 的 `request.ip`，反向代理后的真实客户端地址仍取决于既有部署的代理信任配置；被限流拒绝的请求不写入记录；其余历史未完成项不变。

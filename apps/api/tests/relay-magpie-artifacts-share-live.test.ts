@@ -974,6 +974,13 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       })
       expect(limited.statusCode).toBe(429)
       expect(limited.body).toContain('too many access requests')
+      const recordPath = join(artifactFolder(pub.meta.id), 'share.json')
+      const record = JSON.parse(readFileSync(recordPath, 'utf8')) as {
+        accessRequestNetSends?: Array<{ ipHash: string; at: number }>
+      }
+      expect(record.accessRequestNetSends).toHaveLength(20)
+      expect(record.accessRequestNetSends?.every((e) => /^[0-9a-f]{64}$/.test(e.ipHash))).toBe(true)
+      expect(JSON.stringify(record.accessRequestNetSends)).not.toContain('127.0.0.1')
     } finally {
       await server.close()
     }
@@ -1040,4 +1047,3 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
     }
   })
 })
-
