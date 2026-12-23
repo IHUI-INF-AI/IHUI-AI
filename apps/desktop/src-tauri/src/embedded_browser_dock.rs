@@ -758,6 +758,57 @@ fn accept_language_for_locale(locale: &str) -> String {
     locale_language_list(locale).join(",")
 }
 
+/// 生成与 Chromium 原生一致的 Accept-Language 请求头权重（ja-JP,ja;q=0.9）。
+fn accept_language_header_for_locale(locale: &str) -> String {
+    let list = locale_language_list(locale);
+    if list.is_empty() {
+        return String::new();
+    }
+    if list.len() == 1 {
+        return list[0].clone();
+    }
+    let mut out = String::new();
+    for (idx, lang) in list.iter().enumerate() {
+        if idx == 0 {
+            out.push_str(lang);
+        } else {
+            out.push_str(&format!(",{lang};q={:.1}", 0.9 - 0.1 * (idx as f64 - 1.0)));
+        }
+    }
+    out
+}
+
+/// 每个标签当前应下发的 Accept-Language 覆盖值；Worker 专用线程发起的脚本请求
+/// 不经过 CDP 顶层 locale 覆盖，需要靠 WebView2 请求拦截层按此表补齐，清空容器时移除。
+fn dock_request_accept_language() -> &'static Mutex<HashMap<u64, String>> {
+    static MAP: OnceLock<Mutex<HashMap<u64, String>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn set_dock_request_accept_language(tab_id: u64, locale: Option<&str>) {
+    let value = locale
+        .map(accept_language_header_for_locale)
+        .filter(|v| !v.is_empty());
+    let mut map = dock_request_accept_language()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    match value {
+        Some(v) => {
+            map.insert(tab_id, v);
+        }
+        None => {
+            map.remove(&tab_id);
+        }
+    }
+}
+
+fn dock_request_accept_language_for(tab_id: u64) -> Option<String> {
+    dock_request_accept_language()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(&tab_id).cloned())
+}
+
 /// 把自定义 UA 同步下发到 CDP 层：浏览器请求头里的 User-Agent 与
 /// Sec-CH-UA / Sec-CH-UA-Platform / Sec-CH-UA-Mobile 才能和页面内指纹一致。
 /// 非 Chromium UA 不带 userAgentMetadata，避免凭空冒出 Client Hints 请求头。
@@ -1296,6 +1347,116 @@ fn container_fingerprint_seed(id: &str) -> u32 {
 /// screen.width/height/availWidth/availHeight、devicePixelRatio，以及可选的
 /// Canvas / OfflineAudioContext / AnalyserNode 确定性噪声；
 /// 全部用可配置属性定义，页面自身的正常能力不受影响。
+/// 跨域 iframe / OOPIF 无法继承 CDP 的时区覆盖：文档创建前注入同一时区补丁，
+/// 顶层文档检测到原生时区已等于目标时区时直接跳过，避免影响已由 CDP 校正的宿主行为。
+/// 占位符：__TZ_GLOBAL__ = window/self，__TZ__ = 目标 IANA 时区 JSON，__TZ_LOCALE__ = 语言 JSON。
+const TIMEZONE_PATCH_JS: &str = r#"(function () {
+  const G = __TZ_GLOBAL__;
+  try { if (G.__ihuiTzPatched) return; } catch (e) { return; }
+  const TZ = __TZ__, LOCALE = __TZ_LOCALE__;
+  try { if (Intl.DateTimeFormat().resolvedOptions().timeZone === TZ) return; } catch (e) {}
+  try { Object.defineProperty(G, '__ihuiTzPatched', { value: true, configurable: true }); } catch (e) {}
+  const NativeDTF = Intl.DateTimeFormat;
+  const supported = NativeDTF.supportedLocalesOf ? NativeDTF.supportedLocalesOf.bind(NativeDTF) : function () { return []; };
+  function PatchedDTF(locales, options) {
+    const opts = options == null ? {} : Object.assign({}, options);
+    if (!opts.timeZone) opts.timeZone = TZ;
+    return new NativeDTF(locales, opts);
+  }
+  try {
+    PatchedDTF.prototype = NativeDTF.prototype;
+    Object.setPrototypeOf(PatchedDTF, NativeDTF);
+    PatchedDTF.supportedLocalesOf = supported;
+    try { Object.defineProperty(PatchedDTF, 'name', { value: 'DateTimeFormat', configurable: true }); } catch (e) {}
+    Object.defineProperty(Intl, 'DateTimeFormat', { value: PatchedDTF, writable: true, configurable: true });
+  } catch (e) {}
+  const partsCache = {};
+  function baseFormatter(opts) {
+    const key = Object.keys(opts).sort().map(function (k) { return k + ':' + opts[k]; }).join('|');
+    let f = partsCache[key];
+    if (!f) { f = new NativeDTF('en-US', Object.assign({ timeZone: TZ }, opts)); partsCache[key] = f; }
+    return f;
+  }
+  function partMap(d) {
+    const out = {};
+    const list = baseFormatter({ hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(d);
+    for (let i = 0; i < list.length; i++) out[list[i].type] = list[i].value;
+    return out;
+  }
+  function utcOf(d) {
+    const p = partMap(d);
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  }
+  function offsetMinutes(d) { return Math.round((d.getTime() - utcOf(d)) / 60000); }
+  function tzLabel(d) {
+    try {
+      const f = new NativeDTF(LOCALE || undefined, { timeZone: TZ, timeZoneName: 'long' });
+      const list = f.formatToParts(d);
+      for (let i = 0; i < list.length; i++) if (list[i].type === 'timeZoneName') return list[i].value;
+    } catch (e) {}
+    return TZ;
+  }
+  function enMap(d) {
+    const out = {};
+    const list = baseFormatter({ weekday: 'short', month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+    for (let i = 0; i < list.length; i++) out[list[i].type] = list[i].value;
+    return out;
+  }
+  function gmtLabel(d) {
+    const off = -offsetMinutes(d);
+    const sign = off >= 0 ? '+' : '-';
+    const a = Math.abs(off);
+    return 'GMT' + sign + String(Math.floor(a / 60)).padStart(2, '0') + String(a % 60).padStart(2, '0');
+  }
+  try {
+    Object.defineProperty(Date.prototype, 'getTimezoneOffset', {
+      configurable: true, writable: true,
+      value: function () { const d = new Date(this.getTime()); return isNaN(d.getTime()) ? NaN : offsetMinutes(d); },
+    });
+    Object.defineProperty(Date.prototype, 'toString', {
+      configurable: true, writable: true,
+      value: function () {
+        const d = new Date(this.getTime()); if (isNaN(d.getTime())) return 'Invalid Date';
+        const p = enMap(d);
+        return p.weekday + ' ' + p.month + ' ' + p.day + ' ' + p.year + ' ' + p.hour + ':' + p.minute + ':' + p.second + ' ' + gmtLabel(d) + ' (' + tzLabel(d) + ')';
+      },
+    });
+    Object.defineProperty(Date.prototype, 'toTimeString', {
+      configurable: true, writable: true,
+      value: function () {
+        const d = new Date(this.getTime()); if (isNaN(d.getTime())) return 'Invalid Date';
+        const p = enMap(d);
+        return p.hour + ':' + p.minute + ':' + p.second + ' ' + gmtLabel(d) + ' (' + tzLabel(d) + ')';
+      },
+    });
+    Object.defineProperty(Date.prototype, 'toDateString', {
+      configurable: true, writable: true,
+      value: function () {
+        const d = new Date(this.getTime()); if (isNaN(d.getTime())) return 'Invalid Date';
+        const p = enMap(d);
+        return p.weekday + ' ' + p.month + ' ' + p.day + ' ' + p.year;
+      },
+    });
+    function localeOpts(base, options) {
+      const opts = Object.assign({}, base, options || {});
+      if (!opts.timeZone) opts.timeZone = TZ;
+      return opts;
+    }
+    Object.defineProperty(Date.prototype, 'toLocaleString', {
+      configurable: true, writable: true,
+      value: function (locales, options) { return new NativeDTF(locales || LOCALE || undefined, localeOpts({}, options)).format(this); },
+    });
+    Object.defineProperty(Date.prototype, 'toLocaleDateString', {
+      configurable: true, writable: true,
+      value: function (locales, options) { return new NativeDTF(locales || LOCALE || undefined, localeOpts({ year: 'numeric', month: 'numeric', day: 'numeric' }, options)).format(this); },
+    });
+    Object.defineProperty(Date.prototype, 'toLocaleTimeString', {
+      configurable: true, writable: true,
+      value: function (locales, options) { return new NativeDTF(locales || LOCALE || undefined, localeOpts({ hour: 'numeric', minute: 'numeric', second: 'numeric' }, options)).format(this); },
+    });
+  } catch (e) {}
+})();"#;
+
 const MEDIA_CODEC_SUPPORT_JS: &str = r#"const PROFILE = __PROFILE__;
   const norm = function (s) { return String(s || '').trim().toLowerCase(); };
   const support = function (type) {
@@ -1642,6 +1803,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty());
+    let timezone = spec
+        .timezone
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
     let has_system_fp = platform.is_some() || has_ua;
     let disable_web_rtc = spec.disable_web_rtc == Some(true);
     let max_touch_points = spec.max_touch_points;
@@ -1815,6 +1981,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && microphone_permission.is_none()
         && clipboard_permission.is_none()
         && locale.is_none()
+        && timezone.is_none()
     {
         return None;
     }
@@ -1844,6 +2011,16 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__LOCALE__", &locale_json)
         .replace("__LANGS__", &langs_json);
         js.push_str(&lang_js);
+    }
+    if let Some(tz) = timezone {
+        let tz_json = serde_json::to_string(tz).unwrap_or_else(|_| "\"UTC\"".to_string());
+        let locale_json = serde_json::to_string(&locale).unwrap_or_else(|_| "null".to_string());
+        js.push_str(
+            &TIMEZONE_PATCH_JS
+                .replace("__TZ_GLOBAL__", "window")
+                .replace("__TZ__", &tz_json)
+                .replace("__TZ_LOCALE__", &locale_json),
+        );
     }
     if let Some(cores) = spec.cpu_cores {
         js.push_str(&format!(
@@ -4411,6 +4588,16 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             }
             None => ("null".to_string(), "null".to_string()),
         };
+        let worker_tz_patch_js = match timezone {
+            Some(tz) => {
+                let tz_json = serde_json::to_string(tz).unwrap_or_else(|_| "\"UTC\"".to_string());
+                TIMEZONE_PATCH_JS
+                    .replace("__TZ_GLOBAL__", "self")
+                    .replace("__TZ__", &tz_json)
+                    .replace("__TZ_LOCALE__", &worker_lang_json)
+            }
+            None => String::new(),
+        };
         let worker_vendor_json = serde_json::to_string(&vendor).unwrap_or_else(|_| "null".to_string());
         let worker_renderer_json =
             serde_json::to_string(&renderer).unwrap_or_else(|_| "null".to_string());
@@ -4471,6 +4658,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const WORKER_CPU = __WCPU__, WORKER_MEM = __WMEM__;
   const WORKER_PLATFORM = __WPLATFORM__, WORKER_UA = __WUA__;
   const WORKER_LANG = __WLANG__, WORKER_LANGS = __WLANGS__;
+  __WORKER_TZ_PATCH__
   const WORKER_CONN = __WCONN__;
   const WORKER_QUOTA = __WQUOTA__;
   const WORKER_MEDIA = __WMEDIA__;
@@ -4980,6 +5168,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__WUA__", &worker_ua_json)
             .replace("__WLANG__", &worker_lang_json)
             .replace("__WLANGS__", &worker_langs_json)
+            .replace("__WORKER_TZ_PATCH__", &worker_tz_patch_js)
             .replace("__WCONN__", &worker_conn_json)
             .replace("__WQUOTA__", &worker_quota_json)
             .replace("__WMEDIA__", &worker_media_json)
@@ -5845,7 +6034,7 @@ struct DockState {
     openers: HashMap<u64, u64>,
     /// 子标签 -> 父页给它的窗口 key（父页按 key 找到自己那个假子窗对象）。
     child_keys: HashMap<u64, String>,
-    /// 每个标签当前注册的容器硬件指纹脚本 id（Page.addScriptToEvaluateOnNewDocument）。
+    /// 每个标签当前注册的容器全帧指纹脚本 id（WebView2 AddScriptToExecuteOnDocumentCreated）。
     fp_scripts: HashMap<u64, String>,
 }
 
@@ -7863,8 +8052,83 @@ async fn run_container_cdp_calls(_wv: &Webview, _calls: Vec<(&'static str, Strin
     false
 }
 
-/// 同步单个标签的容器硬件指纹脚本：先移除旧脚本，再按需注册新脚本。
-/// 脚本在每次新文档创建时自动执行，跨导航持续生效；清空所有硬件字段即彻底移除。
+/// 同步单个标签的容器指纹脚本：改用 WebView2 原生 `AddScriptToExecuteOnDocumentCreated`，
+/// 它会在顶层文档及所有子帧（含跨域 iframe / OOPIF）创建时执行；旧的 CDP
+/// `Page.addScriptToEvaluateOnNewDocument` 只作用于顶层目标，跨域 iframe 会漏出宿主指纹。
+#[cfg(target_os = "windows")]
+async fn add_dock_init_script(
+    wv: &tauri::webview::Webview,
+    source: String,
+) -> Result<String, String> {
+    use webview2_com::AddScriptToExecuteOnDocumentCreatedCompletedHandler;
+    use windows_core::HSTRING;
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let tx_ok = tx.clone();
+    let tx_fail = tx.clone();
+    let delivered = wv.with_webview(move |pw| {
+        let outcome = (|| -> windows::core::Result<()> {
+            let core = unsafe { pw.controller().CoreWebView2()? };
+            let tx_handler = tx_ok.clone();
+            let handler = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(
+                move |hr, id: String| {
+                    let out = match hr {
+                        Ok(()) => Ok(id),
+                        Err(e) => Err(format!("AddScriptToExecuteOnDocumentCreated 失败: {e}")),
+                    };
+                    let _ = tx_handler.send(out);
+                    Ok(())
+                },
+            ));
+            unsafe {
+                core.AddScriptToExecuteOnDocumentCreated(
+                    &HSTRING::from(source.as_str()),
+                    &handler,
+                )?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = outcome {
+            let _ = tx_fail.send(Err(format!(
+                "AddScriptToExecuteOnDocumentCreated 调用失败: {e}"
+            )));
+        }
+    });
+    if let Err(e) = delivered {
+        return Err(format!("AddScriptToExecuteOnDocumentCreated 调用失败: {e}"));
+    }
+    let waited = tauri::async_runtime::spawn_blocking(move || {
+        rx.recv_timeout(Duration::from_secs(12))
+    })
+    .await
+    .map_err(|e| format!("等待 AddScriptToExecuteOnDocumentCreated 返回失败: {e}"))?;
+    match waited {
+        Ok(Ok(id)) => Ok(id),
+        Ok(Err(e)) => Err(e),
+        Err(_) => Err("AddScriptToExecuteOnDocumentCreated 超时".to_string()),
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn remove_dock_init_script(wv: &tauri::webview::Webview, id: String) {
+    use windows_core::HSTRING;
+    let id_log = id.clone();
+    let delivered = wv.with_webview(move |pw| {
+        let outcome = (|| -> windows::core::Result<()> {
+            let core = unsafe { pw.controller().CoreWebView2()? };
+            unsafe {
+                core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(id.as_str()))?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = outcome {
+            log::warn!("[embedded-browser-dock] 移除全帧指纹脚本失败 {id_log}: {e}");
+        }
+    });
+    if let Err(e) = delivered {
+        log::warn!("[embedded-browser-dock] 移除全帧指纹脚本调用失败: {e}");
+    }
+}
+
 #[cfg(target_os = "windows")]
 async fn apply_container_fingerprint_script(
     app: &AppHandle,
@@ -7872,29 +8136,15 @@ async fn apply_container_fingerprint_script(
     wv: &Webview,
     script: Option<String>,
 ) -> Result<(), String> {
-    // WebView2 的 CDP 需要先启用 Page 域，addScriptToEvaluateOnNewDocument 才会真正在后续新文档生效。
-    let _ = call_dock_cdp_method(wv, "Page.enable", "{}".to_string()).await;
     let previous = { state(app).fp_scripts.get(&tab_id).cloned() };
     if let Some(old_id) = previous {
-        let _ = call_dock_cdp_method(
-            wv,
-            "Page.removeScriptToEvaluateOnNewDocument",
-            json!({ "identifier": old_id }).to_string(),
-        )
-        .await;
+        remove_dock_init_script(wv, old_id);
         state(app).fp_scripts.remove(&tab_id);
     }
     if let Some(source) = script {
-        let parsed = call_dock_cdp_method(
-            wv,
-            "Page.addScriptToEvaluateOnNewDocument",
-            json!({ "source": source }).to_string(),
-        )
-        .await?;
-        if let Some(identifier) = parsed.get("identifier").and_then(Value::as_str) {
-            state(app)
-                .fp_scripts
-                .insert(tab_id, identifier.to_string());
+        let identifier = add_dock_init_script(wv, source).await?;
+        if !identifier.is_empty() {
+            state(app).fp_scripts.insert(tab_id, identifier);
         }
     }
     Ok(())
@@ -8765,6 +9015,21 @@ fn install_dock_adblock(
         let Ok(request) = (unsafe { args.Request() }) else {
             return Ok(());
         };
+        // Worker 脚本请求不走 CDP 顶层 locale 覆盖；复用本处已挂载的全量请求拦截，
+        // 为 WebView2 请求事件可见的文档/子帧/同进程 Worker 请求补齐容器语言头。
+        if let Some(accept_language) = dock_request_accept_language_for(tab_id) {
+            if let Ok(headers) = unsafe { request.Headers() } {
+                let hname = HSTRING::from("Accept-Language");
+                let hvalue = HSTRING::from(accept_language.as_str());
+                if let Err(e) = unsafe {
+                    headers.SetHeader(PCWSTR(hname.as_ptr()), PCWSTR(hvalue.as_ptr()))
+                } {
+                    log::debug!(
+                        "[embedded-browser-dock] 标签 {tab_id} 改写 Accept-Language 失败: {e}"
+                    );
+                }
+            }
+        }
         let mut raw = PWSTR::null();
         if unsafe { request.Uri(&mut raw) }.is_err() || raw.is_null() {
             return Ok(());
@@ -10747,6 +11012,7 @@ async fn apply_emulation_fields(
 }
 
 /// 模拟设备视口、深浅色/减弱动效/强制配色/高对比度偏好、时区、语言与地理位置；reset=true 或 operation=reset 全部恢复。
+#[tauri::command]
 pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Result<Value, String> {
     #[cfg(target_os = "windows")]
     {
@@ -12721,6 +12987,10 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
         Ok(wv) => {
             install_dock_accelerator(app, &wv, id, &container);
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
+            set_dock_request_accept_language(
+                id,
+                container_spec.as_ref().and_then(|c| c.locale.as_deref()),
+            );
             if let (Ok(pos), Ok(size)) = (wv.position(), wv.size()) {
                 log::info!(
                     "[embedded-browser-dock] add_child ok id={id} pos=({:.0},{:.0}) size=({:.0},{:.0})",
@@ -13684,6 +13954,7 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
         }
     }
     // 先隐藏再关闭，避免异步 close 落地前旧页面仍盖在新活动页上。
+    set_dock_request_accept_language(id, None);
     close_host(app, id);
     let next = {
         let mut s = state(app);
@@ -15316,6 +15587,7 @@ pub fn embedded_browser_dock_container_update(
                     .map(|key| site_mode_is_mobile(&app_bg, key))
                     .unwrap_or(false);
                 let target = desired_site_user_agent(mobile, Some(&spec_bg));
+                set_dock_request_accept_language(tab_id, spec_bg.locale.as_deref());
                 if let Err(e) = set_webview_user_agent(&wv, tab_id, target.as_deref()) {
                     log::warn!("[embedded-browser-dock] 更新容器 UA 失败 tab={tab_id}: {e}");
                 }
@@ -16774,6 +17046,26 @@ mod tests {
     }
 
     #[test]
+    fn container_timezone_all_frame_script_keeps_native_match_guard() {
+        let mut spec = default_container();
+        spec.timezone = Some("Asia/Tokyo".to_string());
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("__ihuiTzPatched"));
+        assert!(js.contains("Intl.DateTimeFormat().resolvedOptions().timeZone === TZ"));
+        assert!(js.contains("const TZ = \"Asia/Tokyo\""));
+        assert!(js.contains("PatchedDTF"));
+        assert!(js.contains("Date.prototype, 'getTimezoneOffset'"));
+        assert!(js.contains("WORKER_TZ_PATCH"));
+        assert!(!js.contains("__TZ__"));
+        assert!(!js.contains("__WORKER_TZ_PATCH__"));
+        let mut with_locale = spec.clone();
+        with_locale.locale = Some("ja-JP".to_string());
+        let tz_js = container_fingerprint_script(&with_locale).unwrap();
+        assert!(tz_js.contains("const TZ = \"Asia/Tokyo\", LOCALE = \"ja-JP\""));
+        assert!(tz_js.contains("Asia/Tokyo"));
+    }
+
+    #[test]
     fn container_emulation_calls_cover_timezone_and_locale() {
         let mut spec = default_container();
         assert!(container_emulation_cdp_calls(&spec).is_empty());
@@ -16811,6 +17103,15 @@ mod tests {
         assert!(js.contains("const LANGS = Object.freeze([\"en-US\",\"en\"])"));
         assert_eq!(locale_language_list("zh_CN"), vec!["zh-CN", "zh"]);
         assert_eq!(accept_language_for_locale("ja-JP"), "ja-JP,ja");
+        assert_eq!(accept_language_header_for_locale("ja-JP"), "ja-JP,ja;q=0.9");
+        assert_eq!(accept_language_header_for_locale("de"), "de");
+        set_dock_request_accept_language(991, Some("ja-JP"));
+        assert_eq!(
+            dock_request_accept_language_for(991).as_deref(),
+            Some("ja-JP,ja;q=0.9")
+        );
+        set_dock_request_accept_language(991, None);
+        assert_eq!(dock_request_accept_language_for(991), None);
 
         spec.locale = Some("ja".to_string());
         let single = container_cdp_env_calls(&spec, None, Some(host_ua));
