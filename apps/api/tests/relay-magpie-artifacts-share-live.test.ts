@@ -4,7 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Fastify from 'fastify'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
-import { artifactData, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
+import {
+  artifactData,
+  deleteArtifact,
+  publishArtifact,
+} from '../src/services/relay-magpie-artifacts.js'
 import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
 import { ArtifactRoomHub } from '../src/services/relay-magpie-artifacts-room.js'
 import { getServerState, syncServerOps } from '../src/services/relay-magpie-artifacts-server.js'
@@ -465,6 +469,54 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       expect(withInvite.statusCode).toBe(200)
       const read = await dbCall(server, shareId, token, { op: 'get', path: 'items/a' })
       expect(read.json).toMatchObject({ doc: { data: { n: 1 } } })
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('ends shared server SSE stream when the source artifact is deleted', async () => {
+    const { server, base } = await newServer()
+    try {
+      const caller = { dir: work }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><title>SSE page</title><p>sse</p>',
+          capabilities: { server: { scope: 'sse-demo' } },
+        },
+        caller,
+      )
+      const id = pub.meta.id
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const page = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      const token = String(runtimeConfigOf(page.body).token)
+      const res = await fetch(
+        `${base}/api/shares/${shareId}/rt/_api/server/events?t=${encodeURIComponent(token)}`,
+      )
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toContain('text/event-stream')
+      const reader = res.body!.getReader()
+      const dec = new TextDecoder()
+      let acc = ''
+      const start = Date.now()
+      while (!acc.includes('"seq"')) {
+        if (Date.now() - start > 3000) throw new Error(`server SSE timeout: ${acc}`)
+        const { value, done } = await reader.read()
+        if (done) break
+        acc += dec.decode(value, { stream: true })
+      }
+      expect(acc).toContain('"seq"')
+      await deleteArtifact(id)
+      let ended = false
+      const deadline = Date.now() + 3000
+      while (Date.now() < deadline) {
+        const { done } = await reader.read()
+        if (done) {
+          ended = true
+          break
+        }
+      }
+      expect(ended).toBe(true)
     } finally {
       await server.close()
     }
