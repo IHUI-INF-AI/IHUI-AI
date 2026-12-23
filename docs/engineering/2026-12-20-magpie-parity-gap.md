@@ -1627,3 +1627,15 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：新增下载测试，验证 `mov` 为 `not_signed`、非白名单扩展名被拒、带 `request` 被拒、空数据被拒、文件名清理为 `_a_b_.txt`、postMessage 载荷内容、外壳 `saved` 与 `declined` 回包处理，以及外壳脚本含确认弹窗逻辑。
 - **验证读数**：隔离 Vitest 共 **44/44 通过**（8 个测试文件，新增 1 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 22 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过。
 - **边界说明**：无 Web/RN 管理页改动、无截图；保存动作发生在外壳页面，由浏览器真实用户点击 Save 才会落盘；`sample/tts/dictation/mcp/files` 仍未实现；不写生产库、不外发网络。
+
+### 第 313 批（2026-12-23）：Artifacts `files` 能力发布目录绑定与服务端接口
+
+- **缺口与目标**：上游 Artifacts 页面可声明 `files` 能力读取发布时固定文件夹里的文件；本仓此前只记录声明，没有固定目录绑定与服务端读写接口。本批先完成发布目录绑定、路径隔离与服务端 `_api/files` 接口，页面运行时与外壳授权在下一批接线。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-files.ts`：发布目录解析（`{"files":{}}` 用发布者 `x-magpie-cwd`，`{"files":{"project":"/abs"}}` 用绝对目录，非绝对 project 标识回落发布者目录；更新未给目录时继承上一版 `filesDir`）；拒绝磁盘根、用户主目录及其上级，必须真实存在；使用 `realpathSync.native` 统一 Windows 长短路径；相对路径禁止 `..`、反斜杠、盘符与 NUL，读取目录/文件前做真实路径边界检查和符号链接拦截；跳过 `.git` 与符号链接；`list` 每页最多 500 条带游标，`read` 最多 25 MiB 并带 revision，`download` 最多 512 MiB 且拒绝程序/脚本扩展名（exe/js/sh/bat 等），`save` 校验 revision 不一致返回 `changed`；每个制品每分钟最多 600 次调用。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts.ts`：`ArtifactVersion` 增加 `filesDir`，发布时按有效能力（含从上一版继承）解析并写入版本，未声明 `files` 不写；合入远端并行清理提交对导入与未使用导出的处理，并移除去清理后无人调用的 `readArtifactMetaSync`。
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-files-api.ts` 并接入 `relay-magpie-artifacts-runtime-api.ts` 的 `files` 调用：只接受本机回环与外壳令牌，页面令牌拒绝；`list/read/download` 返回 JSON（`read` 的字节用 base64 传输），`save` 以 `application/octet-stream` 流式返回并带 `X-Magpie-Size`、`X-Magpie-Revision` 与 `Content-Disposition`；未声明 `files` 或没有目录返回 `capability_disabled`。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-files.test.ts` 2 条：发布目录绑定/继承/拒绝磁盘根与主目录/非绝对 project 回落；外壳令牌下 list/递归/read 偏移/read revision/download/save 流、页面令牌拒绝、路径穿越拒绝、revision 过期返回 changed、脚本禁止下载。
+  - 合入远端并行清理 `dc004475ae` 对 `relay-magpie-artifacts-mcp.ts`、`relay-magpie-artifacts-shell.ts`、`relay-magpie-artifacts.ts` 的未使用导出清理，避免整文件覆盖回退。
+- **验证读数**：隔离 Vitest 新增文件 **2/2 通过**；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 23 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：本批只完成服务端目录绑定与接口，页面 `window.claude.use("files")` 与外壳授权弹窗/转发尚未接线（下一批）；纯后端，无 Web/RN 管理页改动与截图；不写生产库、不外发网络。

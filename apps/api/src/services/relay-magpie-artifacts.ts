@@ -11,12 +11,12 @@ import {
   createReadStream,
   existsSync,
   promises as fs,
-  readFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { libraryConfigPath } from './relay-library-paths.js'
+import { ArtifactFilesError, resolveArtifactFilesDir } from './relay-magpie-artifacts-files.js'
 import {
   emitArtifactDeleted,
   emitArtifactPaths,
@@ -27,16 +27,16 @@ import {
   FileLockError,
 } from './relay-magpie-file-lock.js'
 
-const ARTIFACT_ID_BYTES = 16
+export const ARTIFACT_ID_BYTES = 16
 export const ARTIFACT_ID_LEN = 26
 export const ARTIFACT_ID_RE = /^[a-z2-7]{26}$/
-const ARTIFACT_MAX_PAGE = 16 << 20
-const ARTIFACT_MAX_FILE = 512 << 20
-const ARTIFACT_MAX_VERSION = 1 << 30
-const ARTIFACT_MAX_FILES = 255
-const ARTIFACT_MAX_TITLE = 200
-const ARTIFACT_MAX_DESCRIPTION = 1000
-const ARTIFACT_MAX_LABEL = 60
+export const ARTIFACT_MAX_PAGE = 16 << 20
+export const ARTIFACT_MAX_FILE = 512 << 20
+export const ARTIFACT_MAX_VERSION = 1 << 30
+export const ARTIFACT_MAX_FILES = 255
+export const ARTIFACT_MAX_TITLE = 200
+export const ARTIFACT_MAX_DESCRIPTION = 1000
+export const ARTIFACT_MAX_LABEL = 60
 export const ARTIFACT_PAGE_PATH = '/a/'
 
 export const ARTIFACT_CAPABILITIES = [
@@ -60,16 +60,17 @@ interface ArtifactFileEntry {
   size: number
 }
 
-interface ArtifactVersion {
+export interface ArtifactVersion {
   n: number
   time: string
   label?: string
   agent?: string
   files: ArtifactFileEntry[]
   capabilities?: Record<string, Record<string, unknown>>
+  filesDir?: string
 }
 
-interface ArtifactMeta {
+export interface ArtifactMeta {
   id: string
   title: string
   description?: string
@@ -97,12 +98,12 @@ export interface ArtifactPublishInput {
   version?: number
 }
 
-interface ArtifactCaller {
+export interface ArtifactCaller {
   dir?: string
   agent?: string
 }
 
-interface ArtifactReadResult {
+export interface ArtifactReadResult {
   artifact: ArtifactMeta
   version: ArtifactVersion
   html?: string
@@ -112,13 +113,13 @@ interface ArtifactReadResult {
   dataCount: number
 }
 
-interface ArtifactDataFilter {
+export interface ArtifactDataFilter {
   field: string
   op: string
   value?: unknown
 }
 
-interface ArtifactDataOp {
+export interface ArtifactDataOp {
   op: string
   path: string
   data?: Record<string, unknown>
@@ -151,7 +152,7 @@ export class ArtifactError extends Error {
   }
 }
 
-function artifactNotFound(id: string): ArtifactError {
+export function artifactNotFound(id: string): ArtifactError {
   return new ArtifactError('not_found', `no artifact ${JSON.stringify(id)}`)
 }
 
@@ -267,18 +268,6 @@ export function resolveArtifactLocalPath(filePath: string, baseDir?: string): st
     raw = resolve(baseDir, raw)
   }
   return raw
-}
-
-function readArtifactMetaSync(folder: string, id: string): ArtifactMeta | null {
-  const path = join(folder, 'meta.json')
-  if (!existsSync(path)) return null
-  try {
-    const m = JSON.parse(readFileSync(path, 'utf8')) as ArtifactMeta
-    if (!m || m.id !== id || !Array.isArray(m.versions)) return null
-    return m
-  } catch {
-    return null
-  }
 }
 
 export async function readArtifactMeta(
@@ -613,6 +602,20 @@ export async function publishArtifact(
         } while (existsSync(join(artifactsDir(env), id)))
       }
       const prev = existing?.versions[existing.versions.length - 1]
+      const effectiveCaps = capabilities ?? prev?.capabilities
+      let filesDir: string | undefined
+      if (effectiveCaps && Object.prototype.hasOwnProperty.call(effectiveCaps, 'files')) {
+        try {
+          filesDir = resolveArtifactFilesDir(
+            effectiveCaps.files ?? {},
+            callerDirSafe(caller),
+            prev?.filesDir,
+          )
+        } catch (e) {
+          if (e instanceof ArtifactFilesError) throw new ArtifactError(e.code, e.message)
+          throw e
+        }
+      }
       if (baseVersion > 0) {
         if (!existing)
           throw new ArtifactError(
@@ -712,6 +715,7 @@ export async function publishArtifact(
           ...(label ? { label } : {}),
           ...(caller.agent ? { agent: caller.agent } : {}),
           files: fileEntries,
+          ...(filesDir ? { filesDir } : {}),
           ...(capabilities !== undefined
             ? { capabilities }
             : prev?.capabilities !== undefined
@@ -866,7 +870,7 @@ export async function readArtifact(
   }
 }
 
-interface ArtifactFileStream {
+export interface ArtifactFileStream {
   meta: ArtifactMeta
   version: ArtifactVersion
   filePath: string
