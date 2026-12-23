@@ -1796,3 +1796,12 @@
   - 会话 fork 处理：现有 `relay-magpie-session-content.ts` 已覆盖多类会话的 fork 跳过与 `forked_from` 关系解析，无需在发送服务重复实现。
 - **仍未完成（真实剩余）**：房间跨进程/跨机广播；`/mcp/<name>` 远程代理按 Key 过滤与 `gateway_key_mcp_only` 错误码；Web/RN 管理台独立 MCP 白名单表单控件；`search=yes` 面板独立开关与路由组逐级回退；`/v1/messages` 会话路由 `handed_on` 独立行；mailbox SSE `notifications/progress` 心跳；memory 向量语义与 stdio 桥；`api-endpoints.generated.ts` 刷新；`update-push` 线上实弹、Agent 版本检测（零付费）、真实浏览器页面截图验收。
 - **边界说明**：本批仅更新台账与提交，无业务代码改动、无测试读数与页面截图；不写生产库、不外发网络。
+
+### 第 327 批（2026-12-23）：Artifacts 房间跨进程广播（文件事件总线 + 按制品隔离）
+
+- **缺口与目标**：房间此前只在单进程内存广播，同机多进程或共享制品目录的多机之间彼此收不到消息/在线状态/进出房间事件；同时房间名未按制品隔离，不同制品同名房间会串线。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-room.ts`：新增 `ArtifactRoomHubOptions`（`busFile`/`pollMs`/`origin`）与跨进程文件总线——本地 `join/emit/presence/leave` 在进程内广播外，把事件 JSON 行追加到共享 `room-bus.jsonl`；每 100ms 增量读取新行（按字节偏移、只处理完整行、跳过自身 origin、文件超 2MB 自动向前滑动 256KB），把远端 `peer/presence/msg/gone` 应用到本进程连接。房间键改为「制品编号 + 房间名」，`ArtifactRoomHub.connect` 增加 `artifact` 参数，房间人数上限同时统计本进程与远端在线，`joined.peers` 合并远端成员；`artifactRoomHub()` 单例默认使用 `<制品目录>/room-bus.jsonl`，WebSocket 入口 `attachArtifactRoomSocket` 传入当前制品编号；`close()` 可清掉轮询定时器；总线写失败不影响本进程广播。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-room.test.ts`：新增跨进程用例，两个 hub 共用临时总线文件，验证加入房间互相看到成员、跨进程 `emit` 消息与 `presence` 同步、`leave` 广播 `gone`，以及不同制品同名房间互不串线。
+- **验证读数**：隔离 Vitest **63/63 通过**（14 个测试文件，房间用例 7/7）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：本批无 Web/RN 管理页改动、无页面截图；总线落本地共享文件（同机多进程或共享同一制品目录挂载盘的机器间生效），不是公网消息队列；远端成员依赖进程退出时写入 `gone`，进程崩溃留下的远端成员在房间清空后随房间删除；总线文件无自动压缩，超过 2MB 后读取窗口前移；不写生产库、不外发网络。
