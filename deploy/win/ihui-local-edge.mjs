@@ -6743,11 +6743,12 @@ function startHeavyWarmIfIdle() {
       // 再铺公开页长尾（241条已随部署预水合落盘）；真实访客空闲闸生效时都让路给访客。
       prewarmDesktopLegRedirectPaths(DESKTOP_LEG_PREWARM_PATHS).catch(() => {})
       const apis = prewarmPublicApis().catch(() => {})
+      // 先补齐所有公开页（访客首屏与长尾页面），再做耗时的登录后应用外壳预热；否则应用外壳会把公开页拖延二十多分钟。
+      await prewarmPublicPages().catch(() => {})
+      prewarmDesktopLegRedirectsFromCache().catch(() => {})
       const coreShells = prewarmAppShellCoreFirst().catch(() => {})
       await coreShells
       await prewarmAppShells().catch(() => {})
-      await prewarmPublicPages().catch(() => {})
-      prewarmDesktopLegRedirectsFromCache().catch(() => {})
       await Promise.all([prewarmI18n(), prewarmStatic()]).catch(() => {})
       await prewarmStatic().catch(() => {})
       await apis
@@ -7617,7 +7618,19 @@ function prewarmInactiveWebTarget() {
   try { mtimeMs = statSync(shaFile).mtimeMs || 0 } catch { return }
   if (!sha || sha === 'nosha') return
   // 只预热本次进程启动之后刚写入的目标构建标记，避免启动时把上一轮遗留的备色再白白打一遍。
-  if (!(mtimeMs > EDGE_PROCESS_STARTED_AT - 60000)) return
+  // 但部署预热途中边缘进程若被重启，先前同一目标未完成的进度状态仍在：允许在 1 小时内续跑，避免切流等待门永远等不到。
+  let resumeRecentIncomplete = false
+  if (!(mtimeMs > EDGE_PROCESS_STARTED_AT - 60000)) {
+    try {
+      const prev = JSON.parse(readFileSync(INACTIVE_PREWARM_STATE_FILE, 'utf8'))
+      resumeRecentIncomplete = Boolean(
+        prev && prev.color === targetColor && prev.sha === sha
+        && prev.completed !== true && prev.startedAt
+        && now - Number(prev.startedAt || 0) < 3600000,
+      )
+    } catch {}
+    if (!resumeRecentIncomplete) return
+  }
   // 换槽后原活跃色变成“非活跃”，它上面还是刚下线的旧构建：标记早于切流时刻就不再预热。
   if (lastActiveWebColorChangeAt && mtimeMs < lastActiveWebColorChangeAt - 5000) return
   const key = `${targetColor}:${sha}:${Math.round(mtimeMs)}`
