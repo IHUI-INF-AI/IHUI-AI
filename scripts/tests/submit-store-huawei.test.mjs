@@ -72,6 +72,8 @@ test('H3 buildPaths:端点形态逐字钉住(404 是路径错,不是对方拒绝
   assert.deepEqual(P.authHeaders('tok'), { Authorization: 'Bearer tok', client_id: 'cid-1' })
   assert.equal(H.ENDPOINTS.submit.verified, true, '提交发布端点已核实才允许有路径')
   assert.equal(H.ENDPOINTS.submit.path, '/api/publish/v2/app-submit', '提交发布路径必须逐字钉住')
+  assert.equal(H.ENDPOINTS.appFileInfo.path, '/api/publish/v2/app-file-info', '绑定软件包路径必须逐字钉住')
+  assert.equal(P.appFileInfo({ appId: '1' }), 'https://connect-api.cloud.huawei.com/api/publish/v2/app-file-info?appId=1&releaseType=1')
 })
 
 test('H4 classifyRet:0/205524993/HTML/5xx 四态不并桶', () => {
@@ -131,8 +133,8 @@ test('H8 upload 段行为:取预签名地址 → PUT 文件流 → 回执 object
     const plan = H.planUpload({ filePath: join(dir, 'a.apk') }).plan
     const { impl, calls } = stubFetch([
       { match: (u, _m) => /token$/.test(u), status: 200, text: '{"access_token":"AT"}' },
-      { match: (u) => /upload-url\/for-obs/.test(u), status: 200, text: '{"ret":{"code":0},"uploadUrl":"https://obs.example/put?sig=1","uploadHeaders":{"x-obs":"h"}}' },
-      { match: (u, m) => m === 'PUT', status: 200, text: '{"ret":{"code":0},"objectId":"OBJ-9"}' },
+      { match: (u) => /upload-url\/for-obs/.test(u), status: 200, text: '{"ret":{"code":0},"urlInfo":{"objectId":"OBJ-9","url":"https://obs.example/put?sig=1","method":"PUT","headers":{"x-obs":"h"}}}' },
+      { match: (u, m) => m === 'PUT', status: 200, text: '' },
     ])
     const r = await H.phaseUpload({ fetchImpl: impl, creds: { clientId: 'cid', clientSecret: 'sec' }, appId: '100000', plan, filePath: join(dir, 'a.apk') })
     assert.equal(r.objectId, 'OBJ-9')
@@ -146,15 +148,18 @@ test('H8 upload 段行为:取预签名地址 → PUT 文件流 → 回执 object
   }
 })
 
-test('H9 verify 段:四格齐才绿;缺格点名;MD5 不一致 MISSING', () => {
+test('H9 verify 段:五格齐才绿;缺格点名;MD5 不一致 MISSING', () => {
   const plan = { fileName: 'a.apk', contentLength: '1024', fileMd5: 'm1' }
   const up = { status: 'found', objectId: 'OBJ', fileMd5: 'm1' }
+  const bind = { status: 'found', packageId: 'P1' }
   const st = { status: 'found', releaseState: 4 }
-  assert.equal(H.mergeVerify({ plan, upload: up, status: st }).status, 'missing', '缺提审回执不得报 found')
-  assert.equal(H.mergeVerify({ plan, upload: up, status: st }).submit, 'not-submitted', '校验段缺提审回执必须点名')
-  assert.equal(H.mergeVerify({ plan, upload: up, status: st, submit: { status: 'found', detail: 'ok' } }).status, 'found')
-  assert.deepEqual(H.mergeVerify({ plan, upload: { status: 'unjudged' }, status: null }).gaps, ['上传回执(objectId)', '回读 releaseState'])
-  assert.equal(H.mergeVerify({ plan, upload: { status: 'found', objectId: 'O', fileMd5: 'other' }, status: st }).status, 'missing')
+  const sub = { status: 'found', detail: 'ok' }
+  assert.equal(H.mergeVerify({ plan, upload: up, bind, status: st }).status, 'missing', '缺提审回执不得报 found')
+  assert.equal(H.mergeVerify({ plan, upload: up, bind, status: st }).submit, 'not-submitted', '校验段缺提审回执必须点名')
+  assert.equal(H.mergeVerify({ plan, upload: up, bind, status: st, submit: sub }).status, 'found')
+  assert.equal(H.mergeVerify({ plan, upload: up, status: st, submit: sub }).status, 'missing', '缺绑定回执不得报 found')
+  assert.deepEqual(H.mergeVerify({ plan, upload: { status: 'unjudged' }, status: null }).gaps, ['上传回执(objectId)', '软件包绑定回执(app-file-info)', '回读版本状态'])
+  assert.equal(H.mergeVerify({ plan, upload: { status: 'found', objectId: 'O', fileMd5: 'other' }, bind, status: st, submit: sub }).status, 'missing')
 })
 
 test('H10 登记腿 argv:store=huawei 恒在,dry-run 不带 --apply', () => {
@@ -166,7 +171,8 @@ test('H10 登记腿 argv:store=huawei 恒在,dry-run 不带 --apply', () => {
 
 test('H11 parseArgs 与 dry-run:未知参数抛错、phase 白名单、默认档零调用', () => {
   assert.throws(() => H.parseArgs(['--nope']), /未知参数/)
-  assert.throws(() => H.parseArgs(['--phase', 'nope']), /status\|upload\|submit\|verify\|all/)
+  assert.throws(() => H.parseArgs(['--phase', 'nope']), /status\|upload\|bind\|submit\|verify\|all/)
+  assert.throws(() => H.parseArgs(['--parse-wait-sec', '999']), /0-300/)
   let touched = 0
   const orig = globalThis.fetch
   globalThis.fetch = async () => {
@@ -175,10 +181,11 @@ test('H11 parseArgs 与 dry-run:未知参数抛错、phase 白名单、默认档
   }
   try {
     const d = H.dryRunPlan({ args: { phase: 'status', appId: '1' }, creds: { status: 'missing', detail: 'x', value: null }, plan: null })
-    assert.equal(d.calls.length, 5)
+    assert.equal(d.calls.length, 6)
     assert.match(d.calls[1], /app-info\?appId=1$/)
-    assert.match(d.calls[4], /app-submit\?appId=1&releaseType=1/)
-    assert.match(d.calls[4], /不等于已上架/, 'dry-run 必须带提审边界,不得读成已上架')
+    assert.match(d.calls[4], /app-file-info\?appId=1&releaseType=1/)
+    assert.match(d.calls[5], /app-submit\?appId=1&releaseType=1/)
+    assert.match(d.calls[5], /不等于已上架/, 'dry-run 必须带提审边界,不得读成已上架')
   } finally {
     globalThis.fetch = orig
   }
@@ -243,6 +250,32 @@ test('H15 先扫到不可解析件(credentials.csv)不得吞掉后面的真凭�
   } finally {
     rmScratch(dir)
   }
+})
+
+test('H17 bind 段行为:PUT app-file-info 带 fileType=5 与 objectId;绑定失败不放行', async () => {
+  const plan = { fileName: 'ihui-ai-1.37.9-103709000.apk' }
+  const upload = { status: 'found', objectId: 'CN/2026122319/x.apk', fileMd5: 'm1' }
+  const { impl, calls } = stubFetch([
+    { match: (u) => /token$/.test(u), status: 200, text: '{"access_token":"AT"}' },
+    { match: (u) => /app-file-info/.test(u), status: 200, text: '{"ret":{"code":0,"msg":"success"},"pkgVersion":["2112103057276816768"]}' },
+  ])
+  const r = await H.phaseBind({ fetchImpl: impl, creds: { clientId: 'cid', clientSecret: 'sec' }, appId: '115751745', upload, plan })
+  assert.equal(r.status, 'found')
+  assert.equal(r.verdict, 'package-bound')
+  assert.equal(r.packageId, '2112103057276816768')
+  assert.equal(calls[1].method, 'PUT')
+  assert.match(calls[1].url, /app-file-info\?appId=115751745&releaseType=1$/)
+  assert.deepEqual(JSON.parse(calls[1].body), { fileType: 5, files: { fileName: 'ihui-ai-1.37.9-103709000.apk', fileDestUrl: 'CN/2026122319/x.apk' } })
+  const blocked = await H.phaseBind({ fetchImpl: async () => { throw new Error('不应出网') }, creds: { clientId: 'cid', clientSecret: 'sec' }, appId: '1', upload: { status: 'missing' }, plan })
+  assert.equal(blocked.status, 'missing')
+})
+
+test('H18 未绑定软件包 ⇒ 提审段 MISSING 且零出网', async () => {
+  let n = 0
+  const r = await H.phaseSubmit({ fetchImpl: async () => { n++; throw new Error('不应出网') }, creds: { clientId: 'I', clientSecret: 'S' }, appId: '1', upload: { status: 'found', objectId: 'OBJ' }, bind: null })
+  assert.equal(n, 0)
+  assert.equal(r.status, 'missing')
+  assert.equal(r.verdict, 'package-not-bound')
 })
 
 test('H16 服务账号件与 Connect API 客户端同目录时,先交能换 token 的客户端', () => {
