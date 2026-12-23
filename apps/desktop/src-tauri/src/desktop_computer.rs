@@ -105,6 +105,9 @@ const CONFIRM_TIMEOUT: Duration = Duration::from_secs(20);
 /// expectWindow 前置等待上限:只等窗口出现,不改变任何安全门。
 const WINDOW_WAIT_MAX_MS: u64 = 5000;
 const WINDOW_WAIT_POLL_MS: u64 = 120;
+/// click_label/click_index 等控件出现上限:只延长定位等待,不改变任何安全门。
+const CONTROL_WAIT_MAX_MS: u64 = 5000;
+const CONTROL_WAIT_POLL_MS: u64 = 120;
 /// 本地口令「打开应用」后等新前台窗口就绪的上限:只用于让后续口令落到新窗口。
 const LAUNCH_WINDOW_WAIT_MAX_MS: u64 = 2500;
 const LAUNCH_WINDOW_POLL_MS: u64 = 80;
@@ -867,6 +870,20 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             }
         }
     };
+    let control_wait = if is_read_only(action) {
+        0
+    } else {
+        match wait_control_ms(action, params) {
+            Ok(value) => value,
+            Err(err) => {
+                let summary = describe_action(action, params);
+                let reason = failure_reason(err.code);
+                record_action_state(&summary, "blocked", reason);
+                record_timeline(action, params, started, "blocked", Some(err.code), Some(reason));
+                return Err(err);
+            }
+        }
+    };
     if let Some(expected) = expect_window.as_deref() {
         let (mut title, mut app_name) = current_target_window();
         if !window_matches_expectation(&title, &app_name, expected) && window_wait_ms > 0 {
@@ -1515,6 +1532,37 @@ fn wait_window_ms(params: &Value, expected: Option<&str>) -> Result<u64, Compute
     }
 }
 
+fn wait_control_ms(action: &str, params: &Value) -> Result<u64, ComputerError> {
+    match params.get("waitControlMs") {
+        None | Some(Value::Null) => Ok(0),
+        Some(Value::Number(value)) => {
+            let Some(ms) = value.as_u64() else {
+                return Err(ComputerError::new(
+                    "PARAM_INVALID",
+                    "waitControlMs 必须是 0-5000 的整数毫秒",
+                ));
+            };
+            if ms > CONTROL_WAIT_MAX_MS {
+                return Err(ComputerError::new(
+                    "PARAM_INVALID",
+                    format!("waitControlMs 最长 {CONTROL_WAIT_MAX_MS} 毫秒"),
+                ));
+            }
+            if ms > 0 && !matches!(action, "click_label" | "click_index") {
+                return Err(ComputerError::new(
+                    "PARAM_INVALID",
+                    "waitControlMs 只能用于 click_label 或 click_index",
+                ));
+            }
+            Ok(ms)
+        }
+        Some(_) => Err(ComputerError::new(
+            "PARAM_INVALID",
+            "waitControlMs 必须是 0-5000 的整数毫秒",
+        )),
+    }
+}
+
 fn is_read_only(action: &str) -> bool {
     matches!(action, "screenshot_screen" | "active_window" | "clipboard_get")
 }
@@ -1637,6 +1685,7 @@ async fn execute_read_only(action: &str, params: &Value) -> Result<Value, Comput
 }
 
 async fn execute_mutating(action: &str, params: &Value) -> Result<Value, ComputerError> {
+    let control_wait = wait_control_ms(action, params)?;
     match action {
         "mouse_move" => {
             let absolute = params.get("absolute").and_then(Value::as_bool).unwrap_or(true);
@@ -1827,17 +1876,7 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 .filter(|n| (1..=99).contains(n))
                 .ok_or_else(|| ComputerError::invalid("index 必须是 1-99 的整数"))?;
             let double = params.get("double").and_then(Value::as_bool).unwrap_or(false);
-            let elements = resolve_uia_elements().await?;
-            let total = elements.len();
-            let target = elements
-                .into_iter()
-                .find(|element| element.index == index as usize)
-                .ok_or_else(|| {
-                    ComputerError::new(
-                        "ELEMENT_NOT_FOUND",
-                        format!("当前窗口只有 {total} 个可点控件，找不到第 {index} 个"),
-                    )
-                })?;
+            let target = wait_for_click_control(ClickControl::Index(index), control_wait).await?;
             let (x, y) = target.center();
             validate_point(x, y)?;
             click_pointer(x, y, "left", if double { 2 } else { 1 })?;
@@ -1856,16 +1895,9 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .filter(|value| !value.is_empty() && value.chars().count() <= 24)
-                .ok_or_else(|| ComputerError::invalid("label 必填且不超过 24 字"))?;
-            let elements = resolve_uia_elements().await?;
-            let target = crate::desktop_uia::match_label(&elements, label)
-                .cloned()
-                .ok_or_else(|| {
-                    ComputerError::new(
-                        "ELEMENT_NOT_FOUND",
-                        format!("当前窗口里没找到“{label}”这个可点控件"),
-                    )
-                })?;
+                .ok_or_else(|| ComputerError::invalid("label 必填且不超过 24 字"))?
+                .to_string();
+            let target = wait_for_click_control(ClickControl::Label(label), control_wait).await?;
             let (x, y) = target.center();
             validate_point(x, y)?;
             click_pointer(x, y, "left", 1)?;
@@ -1888,6 +1920,111 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
         _ => return Err(ComputerError::new("UNSUPPORTED_ACTION", action)),
     }
     Ok(json!({ "ok": true }))
+}
+
+enum ClickControl {
+    Label(String),
+    Index(u64),
+}
+
+/// 定位点击目标;给了 waitControlMs 时每 120ms 复查一次,等控件出现再点。
+/// 等待期间急停/人工接管立即中止;超时仍返回 ELEMENT_NOT_FOUND 并带等待毫秒。
+async fn wait_for_click_control(
+    spec: ClickControl,
+    wait_ms: u64,
+) -> Result<crate::desktop_uia::UiElement, ComputerError> {
+    let deadline = Instant::now() + Duration::from_millis(wait_ms);
+    let waiting_label = match &spec {
+        ClickControl::Label(label) => Some(format!("等“{}”控件出现", clipped(label, 12))),
+        ClickControl::Index(index) => Some(format!("等第 {index} 个控件出现")),
+    };
+    let mut announced = false;
+    loop {
+        let elements = match resolve_uia_elements().await {
+            Ok(elements) => elements,
+            Err(err) => {
+                if wait_ms == 0 {
+                    return Err(err);
+                }
+                if Instant::now() >= deadline {
+                    return Err(err);
+                }
+                announce_control_wait(&waiting_label, &mut announced);
+                if control_wait_interrupted() {
+                    return Err(ComputerError::new(
+                        "USER_TAKEOVER",
+                        "等待控件出现时检测到急停或人工接管,已停止等待",
+                    ));
+                }
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                tokio::time::sleep(remaining.min(Duration::from_millis(CONTROL_WAIT_POLL_MS)))
+                    .await;
+                continue;
+            }
+        };
+        let total = elements.len();
+        let target = match &spec {
+            ClickControl::Label(label) => crate::desktop_uia::match_label(&elements, label).cloned(),
+            ClickControl::Index(index) => elements
+                .iter()
+                .find(|element| element.index == *index as usize)
+                .cloned(),
+        };
+        if let Some(target) = target {
+            return Ok(target);
+        }
+        if Instant::now() >= deadline {
+            let suffix = if wait_ms > 0 {
+                format!("，已等 {wait_ms} 毫秒")
+            } else {
+                String::new()
+            };
+            let message = match &spec {
+                ClickControl::Label(label) => {
+                    format!("当前窗口里没找到“{label}”这个可点控件{suffix}")
+                }
+                ClickControl::Index(index) => {
+                    format!("当前窗口只有 {total} 个可点控件，找不到第 {index} 个{suffix}")
+                }
+            };
+            return Err(ComputerError::new("ELEMENT_NOT_FOUND", message));
+        }
+        announce_control_wait(&waiting_label, &mut announced);
+        if control_wait_interrupted() {
+            return Err(ComputerError::new(
+                "USER_TAKEOVER",
+                "等待控件出现时检测到急停或人工接管,已停止等待",
+            ));
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        tokio::time::sleep(remaining.min(Duration::from_millis(CONTROL_WAIT_POLL_MS))).await;
+    }
+}
+
+fn announce_control_wait(waiting_label: &Option<String>, announced: &mut bool) {
+    if *announced {
+        return;
+    }
+    *announced = true;
+    let action = waiting_label.clone().unwrap_or_else(|| "等控件出现".to_string());
+    if let Ok(mut st) = state().lock() {
+        st.last_activity_ms = now_ms();
+        st.last_action = action;
+        st.last_outcome.clear();
+        st.last_reason.clear();
+        st.in_flight = true;
+        st.focus_window = current_focus_label();
+    }
+    if let Some(app) = APP_HANDLE.get() {
+        crate::desktop_hud_window::notify_computer_activity(app);
+    }
+}
+
+fn control_wait_interrupted() -> bool {
+    state()
+        .lock()
+        .map(|st| st.stopped || st.user_taken)
+        .unwrap_or(false)
 }
 
 async fn resolve_uia_elements() -> Result<Vec<crate::desktop_uia::UiElement>, ComputerError> {
@@ -3469,6 +3606,23 @@ mod tests {
         assert_eq!(value[0]["center"]["x"], 40.0);
         assert_eq!(value[0]["center"]["y"], 35.0);
         assert!(controls_json(&[]).as_array().unwrap().is_empty());
+    }
+
+    #[test]
+    fn 控件等待参数只允许点击动作且最长五秒() {
+        assert_eq!(wait_control_ms("click_label", &json!({})).unwrap(), 0);
+        assert_eq!(
+            wait_control_ms("click_label", &json!({"waitControlMs": 1500})).unwrap(),
+            1500
+        );
+        assert_eq!(
+            wait_control_ms("click_index", &json!({"waitControlMs": 0})).unwrap(),
+            0
+        );
+        assert!(wait_control_ms("keyboard_type", &json!({"waitControlMs": 500})).is_err());
+        assert!(wait_control_ms("click_label", &json!({"waitControlMs": 5001})).is_err());
+        assert!(wait_control_ms("click_label", &json!({"waitControlMs": 100.5})).is_err());
+        assert!(wait_control_ms("click_label", &json!({"waitControlMs": "500"})).is_err());
     }
 
     #[test]

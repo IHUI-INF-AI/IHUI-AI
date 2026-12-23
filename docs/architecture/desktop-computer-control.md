@@ -278,6 +278,15 @@ desktop_computer 安全内核
 - **安全门同源**:两条动作直接复用已有的本地口令执行实现 `execute_action`,照样经过急停/人工接管、`expectWindow`/`waitWindowMs`、重复与循环守卫、隐私输入拦截、四档控制模式与本机确认,没有另开绕过通道。
 - **范围**:仅桌面 MCP `desktop_act` 白名单与 schema 开放;三处 `computer_*` 工具动作清单不变,`scripts/check-desktop-computer-actions-parity.mjs` 仍为 10 个。
 
+### 8.13 按控件点击支持等控件出现 waitControlMs(平台独占:Windows 桌面端)
+
+`click_label` 和 `click_index` 新增可选 `waitControlMs`(0-5000 毫秒):点完一个按钮后弹窗/新面板的控件可能稍后才出现,模型无需靠猜时间或重复调用,等目标控件出现再点。
+
+- **等待行为**:首次找不到控件或前台窗口暂时不可用时,每 120 毫秒复查一次;期间 HUD 状态显示「等“确定”控件出现」或「等第 N 个控件出现」。等待期间急停/人工接管立即中止并返回 `USER_TAKEOVER`。
+- **超时语义**:到时限仍找不到返回 `ELEMENT_NOT_FOUND`,消息附「已等 N 毫秒」;正常定位成功则点中心点,和原来完全一致。
+- **安全门不变**:该参数只延长定位等待,仍先过隐私输入拦截、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档控制模式与本机确认,再进入执行;非 `click_label`/`click_index` 传非零值直接 `PARAM_INVALID`。
+- **预览**:HUD 新增 `?preview=wait-control` 展示「待命 / 等“确定”控件出现」。
+
 ## 9. 验证
 
 ```powershell

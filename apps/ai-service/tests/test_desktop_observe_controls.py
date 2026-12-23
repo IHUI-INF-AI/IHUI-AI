@@ -81,11 +81,11 @@ def test_desktop_plan_accepts_control_click_steps() -> None:
 
     plan, err = _validate_desktop_plan(
         [
-            {"action": "click_label", "label": "确定", "expectWindow": "记事本"},
+            {"action": "click_label", "label": "确定", "expectWindow": "记事本", "waitControlMs": 2500},
             {"action": "click_index", "index": 1},
         ]
     )
     assert err == ""
     assert [item["action"] for item in plan] == ["click_label", "click_index"]
-    assert plan[0]["args"] == {"label": "确定", "expectWindow": "记事本"}
+    assert plan[0]["args"] == {"label": "确定", "expectWindow": "记事本", "waitControlMs": 2500}
     assert plan[1]["args"] == {"index": 1}

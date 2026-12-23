@@ -57,9 +57,10 @@
   var previewPrivacyAction = /(?:\?|&)preview=privacy-action(?:&|$)/.test(window.location.search);
   var previewMismatch = /(?:\?|&)preview=mismatch(?:&|$)/.test(window.location.search);
   var previewWait = /(?:\?|&)preview=wait(?:&|$)/.test(window.location.search);
+  var previewWaitControl = /(?:\?|&)preview=wait-control(?:&|$)/.test(window.location.search);
   var previewLaunch = /(?:\?|&)preview=launch(?:&|$)/.test(window.location.search);
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewLaunch || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
 
   function bridgeInvoke(cmd, args) {
@@ -408,6 +409,25 @@
           lastReason: '',
           inFlight: true,
           focusWindow: ''
+        }
+      });
+      return;
+    }
+    if (previewWaitControl) {
+      applySnapshot({
+        voiceState: 'idle',
+        volume: 0,
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: true,
+          stopped: false,
+          userTaken: false,
+          lastAction: '等“确定”控件出现',
+          lastOutcome: '',
+          lastReason: '',
+          inFlight: true,
+          focusWindow: '记事本'
         }
       });
       return;
