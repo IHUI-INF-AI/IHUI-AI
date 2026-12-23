@@ -4846,9 +4846,11 @@ function prewarmPublicPages() {
       if (hotKeys.length) selectedKeys.splice(hotPriorityPrefix, 0, ...hotKeys)
     } catch {}
     let cursor = 0
-    const worker = async () => {
+    const worker = async (workerIndex) => {
       while (cursor < selectedKeys.length && epoch === prewarmEpoch) {
-        while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 1200) await new Promise((r) => setTimeout(r, 120))
+        // 访客优先但不清零进度：有人访问时暂停 3 路预热、保留 1 路低优先级持续推进，
+        // 避免持续浏览/监控请求把长尾页面的首轮预热无限期饿死，用户点进未预热页又吃冷 SSR。
+        while (epoch === prewarmEpoch && workerIndex > 0 && Date.now() - lastUserRequestAt < 1200) await new Promise((r) => setTimeout(r, 120))
         if (epoch !== prewarmEpoch) break
         const key = selectedKeys[cursor++]
         await refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }).then((result) => {
@@ -4859,8 +4861,8 @@ function prewarmPublicPages() {
         })
       }
     }
-    // 空闲时 4 路并行尽快铺满；真实访客一出现就整批暂停让路，不再让首访排在预热长队后面。
-    await Promise.all(Array.from({ length: 4 }, worker))
+    // 空闲时 4 路并行尽快铺满；真实访客一出现就收窄到 1 路，不让首访排在预热长队后面。
+    await Promise.all(Array.from({ length: 4 }, (_, i) => worker(i)))
     if (epoch !== prewarmEpoch) {
       console.log(`${new Date().toISOString()} prewarm public superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${selectedKeys.length} keys`)
       return
