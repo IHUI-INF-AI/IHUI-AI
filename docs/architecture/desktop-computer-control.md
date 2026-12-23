@@ -254,6 +254,14 @@ desktop_computer 安全内核
 - **拦截位置**:`execute_action` 在 `begin_action()` 之后、`expectWindow`/重复守卫/循环守卫/模式确认之前执行,命中即记录 `blocked` + 时间线,不弹确认、不注入任何输入;通用兜底文案改为「隐私保护，已停手」。
 - **HUD**:`?preview=privacy-action` 展示「没有执行 / 隐私应用已拦截操作 / 1Password」态。
 
+### 8.10 HUD 本地切换电脑控制模式(平台独占:Windows 桌面端)
+
+`desktop_computer` 的四档模式默认读环境变量 `IHUI_DESKTOP_COMPUTER_MODE`,现在李总可以在协作条上直接点模式徽章切换,不必改环境变量重启。
+
+- **切换顺序**:标准 `standard` → 逐步确认 `step_confirm` → 预演 `dry_run` → 仅指引 `guide` → 标准;点击徽章或键盘 Enter/空格触发,实时显示当前模式。
+- **本地专属**:只经本地 HUD 能力 `desktop_hud_action` 的 `mode:<模式名>` 分支调用 `set_control_mode`;该命令不在 remote/MCP 能力面里,模型无法自行切到更宽松的模式。运行期覆盖本次进程,重启后回到环境变量配置。
+- **结构**:`ControlMode::parse` 统一模式名解析(支持 `-`/`_` 与 `normal`/`guidance` 等别名),`MODE_OVERRIDE` 只存运行期选择;`?preview=mode` 展示「逐步确认」徽章态。
+
 ## 9. 验证
 
 ```powershell

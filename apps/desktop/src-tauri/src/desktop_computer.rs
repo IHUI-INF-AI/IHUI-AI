@@ -121,18 +121,19 @@ pub enum ControlMode {
 }
 
 impl ControlMode {
-    fn from_env() -> Self {
-        match std::env::var("IHUI_DESKTOP_COMPUTER_MODE")
-            .unwrap_or_default()
-            .trim()
-            .to_ascii_lowercase()
-            .as_str()
-        {
-            "guide" | "guidance" => Self::Guide,
-            "dry_run" | "dryrun" => Self::DryRun,
-            "step_confirm" | "step" => Self::StepConfirm,
-            _ => Self::Standard,
+    pub(crate) fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().replace('-', "_").as_str() {
+            "guide" | "guidance" => Some(Self::Guide),
+            "dry_run" | "dryrun" => Some(Self::DryRun),
+            "step_confirm" | "step" => Some(Self::StepConfirm),
+            "standard" | "normal" => Some(Self::Standard),
+            _ => None,
         }
+    }
+
+    fn from_env() -> Self {
+        Self::parse(&std::env::var("IHUI_DESKTOP_COMPUTER_MODE").unwrap_or_default())
+            .unwrap_or(Self::Standard)
     }
 
     fn as_str(self) -> &'static str {
@@ -438,8 +439,26 @@ fn now_ms() -> u64 {
 }
 
 fn mode() -> ControlMode {
+    if let Ok(guard) = MODE_OVERRIDE.lock() {
+        if let Some(override_mode) = *guard {
+            return override_mode;
+        }
+    }
     ControlMode::from_env()
 }
+
+/// 仅供本机 HUD 协作条点击模式徽章切换;模型/MCP 没有入口可改,防止 AI 自行放宽安全模式。
+pub fn set_control_mode(raw: &str) -> Result<ControlMode, String> {
+    let target = ControlMode::parse(raw)
+        .ok_or_else(|| format!("未知的电脑控制模式: {}", raw.trim()))?;
+    let mut guard = MODE_OVERRIDE
+        .lock()
+        .map_err(|_| "电脑控制模式状态锁异常".to_string())?;
+    *guard = Some(target);
+    Ok(target)
+}
+
+static MODE_OVERRIDE: Mutex<Option<ControlMode>> = Mutex::new(None);
 
 /// 仅当总开关打开时上报动作;否则上报空数组,API 不会把 computer 指令投给本实例。
 pub fn reported_actions() -> Vec<&'static str> {
@@ -3357,6 +3376,20 @@ mod tests {
         assert!(is_known_error_code("LOOP_DETECTED"));
         assert_eq!(outcome_for_error("LOOP_DETECTED"), "blocked");
         assert_eq!(failure_reason("LOOP_DETECTED"), "动作重复太多次，已拦下");
+    }
+
+    #[test]
+    fn 电脑控制模式解析支持别名且未知值明确拒绝() {
+        assert_eq!(ControlMode::parse("standard"), Some(ControlMode::Standard));
+        assert_eq!(ControlMode::parse(" NORMAL "), Some(ControlMode::Standard));
+        assert_eq!(ControlMode::parse("step-confirm"), Some(ControlMode::StepConfirm));
+        assert_eq!(ControlMode::parse("step"), Some(ControlMode::StepConfirm));
+        assert_eq!(ControlMode::parse("dry_run"), Some(ControlMode::DryRun));
+        assert_eq!(ControlMode::parse("dryrun"), Some(ControlMode::DryRun));
+        assert_eq!(ControlMode::parse("guide"), Some(ControlMode::Guide));
+        assert_eq!(ControlMode::parse("Guidance"), Some(ControlMode::Guide));
+        assert_eq!(ControlMode::parse("anything"), None);
+        assert_eq!(ControlMode::parse(""), None);
     }
 
     #[test]
