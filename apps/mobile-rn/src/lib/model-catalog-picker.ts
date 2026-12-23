@@ -41,6 +41,8 @@ export function buildRnModelPickerItems(
         bareModel: opt.bareModel,
       }) ?? 'platform',
     pointsMultiplier: opt.pointsMultiplier,
+    basePointsMultiplier: opt.basePointsMultiplier,
+    promotion: opt.promotion,
     channel: opt.channel,
     poolScope: opt.poolScope,
     locked: opt.locked,

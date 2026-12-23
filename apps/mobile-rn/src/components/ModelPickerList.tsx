@@ -14,7 +14,12 @@
  */
 import { useMemo, useState, type ReactNode } from 'react'
 import { MODEL_CATEGORY_META } from '@ihui/shared'
-import { groupByCategory, groupModelPickerOptionsByPlatform, splitByTier } from '@ihui/shared/chat/model-picker'
+import {
+  groupByCategory,
+  groupModelPickerOptionsByPlatform,
+  splitByTier,
+} from '@ihui/shared/chat/model-picker'
+import type { ModelPickerPromotion } from '@ihui/shared/chat/model-picker'
 import type { ModelTier, ModelUsageCategory } from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
 import { Check, Settings, Sparkles } from 'lucide-react-native'
@@ -107,9 +112,7 @@ export function ModelScopeSwitch({
         })}
       </View>
       <Text style={styles.scopeHint}>
-        {value === 'personal'
-          ? t('chat.modelScopePersonalHint')
-          : t('chat.modelScopeOpsHint')}
+        {value === 'personal' ? t('chat.modelScopePersonalHint') : t('chat.modelScopeOpsHint')}
       </Text>
     </View>
   )
@@ -130,8 +133,48 @@ export default function ModelPickerList({
   style,
   onContentSizeChange,
 }: ModelPickerListProps): React.ReactElement {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
+
+  /** 与 Web 同口径:当前列表里生效的限时活动按 id 去重,单活动显示名称/折扣/结束时间 */
+  const activePromotions = useMemo<ModelPickerPromotion[]>(() => {
+    const map = new Map<string, ModelPickerPromotion>()
+    for (const item of items) {
+      if (item.promotion) map.set(item.promotion.id, item.promotion)
+    }
+    return Array.from(map.values())
+  }, [items])
+  const singlePromotion = activePromotions.length === 1 ? activePromotions[0] : null
+  const singlePromotionEndsAt = useMemo(() => {
+    if (!singlePromotion) return null
+    const end = new Date(singlePromotion.endsAt)
+    if (Number.isNaN(end.getTime())) return null
+    try {
+      return new Intl.DateTimeFormat(locale, {
+        month: 'numeric',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(end)
+    } catch {
+      return null
+    }
+  }, [locale, singlePromotion])
+  const promoBanner =
+    activePromotions.length > 0 ? (
+      <View style={styles.promoBanner} testID="model-promo-banner">
+        <Text style={styles.promoBannerText} numberOfLines={1}>
+          {singlePromotion
+            ? `${singlePromotion.name} · ${singlePromotion.discountLabel}`
+            : t('chat.modelPromoCount', { count: activePromotions.length })}
+        </Text>
+        {singlePromotionEndsAt ? (
+          <Text style={styles.promoBannerEnd} numberOfLines={1}>
+            {`${singlePromotionEndsAt} ${t('chat.modelPromoEndsAt')}`}
+          </Text>
+        ) : null}
+      </View>
+    ) : null
 
   const toggleCategory = (category: ModelUsageCategory): void => {
     setCollapsed((prev) => {
@@ -232,11 +275,17 @@ export default function ModelPickerList({
             <Text style={styles.entryText} numberOfLines={1}>
               {t('chat.modelAuto')}
             </Text>
-            {autoSelected ? (
-              <Check size={ICON_SIZES['2xl']} color={tokens.text.primary} />
-            ) : null}
+            {autoSelected ? <Check size={ICON_SIZES['2xl']} color={tokens.text.primary} /> : null}
           </Tappable>
         ) : null}
+      </>
+    ) : null
+
+  const listHeader =
+    promoBanner || topRows ? (
+      <>
+        {promoBanner}
+        {topRows}
       </>
     ) : null
 
@@ -245,7 +294,7 @@ export default function ModelPickerList({
       {topContent}
       <ModelList
         style={styles.list}
-        header={topRows}
+        header={listHeader}
         groups={groups}
         selectionMode="single"
         selectedIds={selectedIds}
@@ -277,8 +326,8 @@ const styles = StyleSheet.create({
   scopeSwitch: {
     flexDirection: 'row',
     marginHorizontal: rnSpacing.lg,
-    padding: 2,
-    gap: 2,
+    padding: rnSpacing['2xs'],
+    gap: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
   },
@@ -339,6 +388,33 @@ const styles = StyleSheet.create({
     lineHeight: rnType.subtitle.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
+  },
+  promoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.sm,
+    marginHorizontal: rnSpacing.sm,
+    marginBottom: rnSpacing.sm,
+    paddingHorizontal: rnSpacing['sm-loose'],
+    paddingVertical: rnSpacing.xs,
+    borderRadius: rnRadiusFor.card,
+    backgroundColor: tokens.warning.amberLight,
+  },
+  promoBannerText: {
+    flexShrink: 1,
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.warning.amberText,
+  },
+  promoBannerEnd: {
+    flexShrink: 0,
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.warning.amberText,
+    opacity: 0.8,
+    fontVariant: ['tabular-nums'],
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

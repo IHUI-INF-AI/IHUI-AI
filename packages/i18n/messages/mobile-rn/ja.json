@@ -1153,7 +1153,9 @@
       "triggerValueCustom": "カスタム",
       "clearParam": "{name}をリセット",
       "useModelDefault": "モデルのデフォルトを使用"
-    }
+    },
+    "modelPromoCount": "{count} 件の期間限定キャンペーン開催中",
+    "modelPromoEndsAt": "終了"
   },
   "settings": {
     "title": "設定",

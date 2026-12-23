@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 推理强度档位轴（移动端）—— 与 Web reasoning-effort-axis 同视觉语言与判据：
-// 独立卡片、头行「模型名 + 当前档位胶囊 + 折叠 + 刷新模型列表」、贯通紫色滑轨 + 档位圆点 + 白色滑块。
+// 独立卡片、头行「模型名 + 当前档位胶囊 + 折叠 + 刷新模型列表」、蓝色电流滑轨 + 发光节点 + 白蓝滑块。
 // 档位值域与置灰判据只从 @ihui/types 的 REASONING_EFFORT_ORDER / reasoningEffortSelectable 取。
 
 import { useMemo, useState } from 'react'
@@ -15,11 +15,12 @@ import {
   reasoningEffortSelectable,
   type ReasoningEffort,
 } from '@ihui/types'
-import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, Button, cardSurface } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
+import { ElectricSliderRail } from './ElectricSliderRail'
 
 export interface ReasoningEffortFallbackNotice {
   requested?: ReasoningEffort | null
@@ -38,8 +39,6 @@ export interface ReasoningEffortAxisProps {
   refreshingModels?: boolean
   efforts?: ReasoningEffort[]
 }
-
-const KNOB_SIZE = 18
 
 const LABEL_KEY = {
   minimal: 'reasoningEffortMinimal',
@@ -75,11 +74,10 @@ export function ReasoningEffortAxis({
   const activeIndex = value ? tiers.indexOf(value) : -1
   const outsideLevels = value !== undefined && activeIndex < 0
   const railDisabled = !selectable || tiers.length === 0
-  const showRail = expanded && tiers.length > 1
-  const percentOf = (index: number): number =>
-    tiers.length > 1 ? (index / (tiers.length - 1)) * 100 : 100
+  /** 只有真正可切换时才给轨道与折叠键:不支持的模型不摆一条亮蓝却不可操作的滑轨(Web 同判据) */
+  const hasRail = tiers.length > 1 && selectable
+  const showRail = expanded && hasRail
   const labelOf = (effort: ReasoningEffort): string => t(`chat.${LABEL_KEY[effort]}`)
-  const blocked = railDisabled || disabled === true
 
   return (
     <View style={styles.card} testID="reasoning-effort-axis">
@@ -92,22 +90,24 @@ export function ReasoningEffortAxis({
             {value ? labelOf(value) : t('chat.reasoningEffortDefault')}
           </Text>
         </View>
-        <Button
-          variant="icon-muted"
-          size="icon-3xs"
-          accessibilityRole="button"
-          accessibilityLabel={t('chat.reasoningEffortLabel')}
-          accessibilityState={{ expanded, disabled }}
-          disabled={disabled}
-          onPress={() => setExpanded((v) => !v)}
-          testID="reasoning-effort-toggle"
-        >
-          {expanded ? (
-            <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
-          ) : (
-            <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
-          )}
-        </Button>
+        {hasRail ? (
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.reasoningEffortLabel')}
+            accessibilityState={{ expanded, disabled }}
+            disabled={disabled}
+            onPress={() => setExpanded((v) => !v)}
+            testID="reasoning-effort-toggle"
+          >
+            {expanded ? (
+              <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
+            ) : (
+              <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
+            )}
+          </Button>
+        ) : null}
         {onRefreshModels ? (
           <Button
             variant="icon-muted"
@@ -131,43 +131,17 @@ export function ReasoningEffortAxis({
 
       {showRail ? (
         <View style={styles.railWrap}>
-          <View style={styles.track}>
-            <View pointerEvents="box-none" style={[styles.railInset, blocked ? styles.railDim : null]}>
-              <View style={styles.rail} />
-              {tiers.map((tier, index) =>
-                index === 0 || index === tiers.length - 1 ? null : (
-                  <View
-                    key={`dot-${tier}`}
-                    pointerEvents="none"
-                    style={[styles.dot, { left: `${percentOf(index)}%` }]}
-                  />
-                ),
-              )}
-              {activeIndex >= 0 ? (
-                <View
-                  pointerEvents="none"
-                  style={[styles.knob, { left: `${percentOf(activeIndex)}%` }]}
-                />
-              ) : null}
-              {tiers.map((tier, index) => {
-                const active = value === tier
-                return (
-                  <Button
-                    key={tier}
-                    variant="ghost"
-                    size="mini"
-                    accessibilityRole="radio"
-                    accessibilityLabel={labelOf(tier)}
-                    accessibilityState={{ checked: active, disabled: blocked }}
-                    disabled={blocked}
-                    onPress={() => onChange?.(active ? undefined : tier)}
-                    style={[styles.hitArea, { left: `${percentOf(index)}%` }]}
-                    testID={`reasoning-effort-${tier}`}
-                  />
-                )
-              })}
-            </View>
-          </View>
+          <ElectricSliderRail
+            tiers={tiers}
+            selectedValue={value}
+            knobIndex={activeIndex >= 0 ? activeIndex : null}
+            disabled={disabled === true || railDisabled}
+            labelOf={labelOf}
+            onChange={onChange}
+            testID="reasoning-effort-track"
+            knobTestID="reasoning-effort-knob"
+            tierTestIDPrefix="reasoning-effort-"
+          />
         </View>
       ) : null}
 
@@ -209,9 +183,9 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
+    fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   badge: {
@@ -234,58 +208,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   railWrap: {
-    marginTop: rnSpacing.xs,
-    paddingHorizontal: rnSpacing.sm,
-  },
-  track: {
-    height: 20,
-    justifyContent: 'center',
-  },
-  railInset: {
-    position: 'absolute',
-    left: KNOB_SIZE / 2,
-    right: KNOB_SIZE / 2,
-    top: 0,
-    bottom: 0,
-  },
-  railDim: {
-    opacity: 0.6,
-  },
-  rail: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 2,
-    bottom: 2,
-    borderRadius: rnRadiusFor.chip,
-    backgroundColor: tokens.aiInputGlow.DEFAULT,
-  },
-  dot: {
-    position: 'absolute',
-    top: 6,
-    width: 8,
-    height: 8,
-    marginLeft: -rnSpacing.xs,
-    borderRadius: 4,
-    backgroundColor: 'rgba(255,255,255,0.6)',
-  },
-  knob: {
-    position: 'absolute',
-    top: 1,
-    width: KNOB_SIZE,
-    height: KNOB_SIZE,
-    marginLeft: -KNOB_SIZE / 2,
-    borderRadius: rnRadiusFor.chip,
-    backgroundColor: tokens.surface.light,
-    borderWidth: 1,
-    borderColor: tokens.line.container,
-  },
-  hitArea: {
-    position: 'absolute',
-    top: 0,
-    width: 28,
-    height: 20,
-    marginLeft: -rnSpacing['md-loose'],
+    marginTop: rnSpacing.sm,
   },
   hint: {
     marginTop: rnSpacing['2xs'],

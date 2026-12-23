@@ -99,7 +99,11 @@ describe('model-picker shared core', () => {
     })
     const ops = buildModelPickerOptions(catalog, 'ops')
     expect(ops).toHaveLength(1)
-    expect(ops[0]).toMatchObject({ id: 'platform-handle', channel: 'platform', pointsMultiplier: 0 })
+    expect(ops[0]).toMatchObject({
+      id: 'platform-handle',
+      channel: 'platform',
+      pointsMultiplier: 0,
+    })
   })
 
   it('preserves points multiplier and groups with a caller-provided i18n label', () => {
@@ -137,6 +141,84 @@ describe('model-picker shared core', () => {
       ['openai', ['oa-chat', 'img']],
       ['unknown-vendor', ['misc']],
     ])
+  })
+
+  it('passes active promotion and base multiplier through to picker options', () => {
+    const promotion = {
+      id: 'promo-new-year',
+      name: '跨年盛惠',
+      discountMultiplier: 0.6,
+      discountLabel: '6折',
+      startsAt: '2026-12-20T00:00:00.000Z',
+      endsAt: '2026-12-31T08:00:00.000Z',
+    }
+    const options = buildModelPickerOptions(
+      [
+        catalogModel({
+          id: 'platform-promo',
+          name: 'OpenAI Fast',
+          channel: 'platform',
+          points_multiplier: 0.06,
+          base_points_multiplier: 0.1,
+          promotion,
+        }),
+        catalogModel({
+          id: 'pool-promo',
+          name: 'DeepSeek V4',
+          channel: 'pool',
+          pool_scope: 'personal',
+          points_multiplier: 0.3,
+          routes: [
+            {
+              id: 'pool-promo',
+              channel: 'pool',
+              pool_scope: 'personal',
+              provider: 'trae',
+              health_status: 'healthy',
+              points_multiplier: 0.3,
+              base_points_multiplier: 0.5,
+              promotion,
+            },
+          ],
+        }),
+      ],
+      'ops',
+    )
+    expect(options[0]).toMatchObject({
+      id: 'platform-promo',
+      pointsMultiplier: 0.06,
+      basePointsMultiplier: 0.1,
+      promotion,
+    })
+    const personal = buildModelPickerOptions(
+      [
+        catalogModel({
+          id: 'pool-promo',
+          name: 'DeepSeek V4',
+          channel: 'pool',
+          pool_scope: 'personal',
+          points_multiplier: 0.3,
+          routes: [
+            {
+              id: 'pool-promo',
+              channel: 'pool',
+              pool_scope: 'personal',
+              provider: 'trae',
+              health_status: 'healthy',
+              points_multiplier: 0.3,
+              base_points_multiplier: 0.5,
+              promotion,
+            },
+          ],
+        }),
+      ],
+      'personal',
+    )
+    expect(personal[0]).toMatchObject({
+      pointsMultiplier: 0.3,
+      basePointsMultiplier: 0.5,
+      promotion,
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

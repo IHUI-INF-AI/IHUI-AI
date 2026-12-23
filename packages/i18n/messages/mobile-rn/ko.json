@@ -1153,7 +1153,9 @@
       "triggerValueCustom": "사용자 지정",
       "clearParam": "{name} 초기화",
       "useModelDefault": "모델 기본값 사용"
-    }
+    },
+    "modelPromoCount": "{count}개 한정 혜택 진행 중",
+    "modelPromoEndsAt": "종료"
   },
   "settings": {
     "title": "설정",

@@ -1153,7 +1153,9 @@
       "triggerValueCustom": "Custom",
       "clearParam": "Reset {name}",
       "useModelDefault": "Use model default"
-    }
+    },
+    "modelPromoCount": "{count} limited-time offers active",
+    "modelPromoEndsAt": "ends"
   },
   "settings": {
     "title": "Settings",
