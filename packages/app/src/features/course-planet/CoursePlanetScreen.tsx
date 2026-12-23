@@ -70,7 +70,11 @@ export function CoursePlanetScreen({
     >
       <View style={styles.courseCover}>
         {course.coverImage ? (
-          <View style={styles.courseCoverPlaceholder} />
+          <AppImage
+            source={{ uri: course.coverImage }}
+            style={styles.courseCoverPlaceholder}
+            resizeMode="cover"
+          />
         ) : (
           <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
         )}

@@ -65,6 +65,30 @@ describe('CoursePlanetScreen 可选能力', () => {
     expect(screen.getByLabelText('AI 视频')).toBeTruthy()
   })
 
+  it('课程有封面时渲染真实封面图', () => {
+    const { container } = render(
+      <CoursePlanetScreen
+        {...baseProps}
+        data={{
+          hot: [
+            {
+              id: 'c1',
+              title: '封面课',
+              coverImage: 'https://cdn.example.com/course-cover.jpg',
+              price: 0,
+              isFree: true,
+            },
+          ],
+          beginner: [],
+          selected: [],
+        }}
+        colorScheme={testColorScheme}
+      />,
+    )
+    const cover = container.querySelector('img[resizemode="cover"]')
+    expect(cover).not.toBeNull()
+  })
+
   it('点击菜单项回调携带该项', () => {
     const onMenuPress = vi.fn()
     render(

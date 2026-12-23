@@ -20,7 +20,7 @@ import {
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { resolveApiAssetUrl } from '../lib/api-asset-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 /** 本票路由由 manifest 交集成方统一注册(禁改 RootNavigator),本地交叉类型补齐。 */
@@ -90,7 +90,7 @@ export function NewsCategoryScreen() {
           return { success: false as const, error: res.error ?? t('news.categoryLoadFailed') }
         }
         const rows: NewsCategoryArticle[] = normalizeNewsArticleList(res.data.list).map((article) =>
-          toNewsCategoryArticle(article, { resolveCoverUrl: resolveApiAssetUrl }),
+          toNewsCategoryArticle(article, { resolveCoverUrl: resolveContentCoverUrl }),
         )
         return { success: true as const, data: { list: rows, total: res.data.total ?? 0 } }
       } catch {

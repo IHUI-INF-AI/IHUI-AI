@@ -16,7 +16,8 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { resolveApiAssetUrl } from '../src/lib/api-asset-url'
+import { resolveApiAssetUrl, resolveContentCoverUrl } from '../src/lib/api-asset-url'
+import { resolveWebAssetUrl } from '../src/lib/web-asset-url'
 import { API_BASE_URL } from '../src/lib/config'
 
 const SCREENS = ['src/screens/CirclePostScreen.tsx', 'src/screens/NewsCategoryScreen.tsx']
@@ -47,6 +48,19 @@ describe('API 静态素材地址单一出口', () => {
     ]) {
       expect(resolveApiAssetUrl(raw)).toBe(raw)
     }
+  })
+
+  it('内容封面按来源分流：站内静态图走 Web 底座,上传图走 API 底座', () => {
+    expect(resolveContentCoverUrl('/images/content-covers/ai-01.jpg')).toBe(
+      resolveWebAssetUrl('/images/content-covers/ai-01.jpg'),
+    )
+    expect(resolveContentCoverUrl('/images/content-covers/ai-01.jpg')).not.toContain('/api/')
+    expect(resolveContentCoverUrl('/uploads/a.webp')).toBe(resolveApiAssetUrl('/uploads/a.webp'))
+    expect(resolveContentCoverUrl('https://cdn.example.com/a.jpg')).toBe(
+      'https://cdn.example.com/a.jpg',
+    )
+    expect(resolveContentCoverUrl(null)).toBeUndefined()
+    expect(resolveContentCoverUrl('  ')).toBeUndefined()
   })
 
   it('底座尾斜杠不会拼出双斜杠', () => {
