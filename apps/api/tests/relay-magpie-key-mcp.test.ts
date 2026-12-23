@@ -8,7 +8,11 @@ import {
   keyMcpServerGate,
   keyMcpToolAllowed,
   readKeyMcpPolicy,
+  isMagpieMcpOnlyKey,
+  magpieMcpOnlyModelError,
   MAGPIE_KEY_MCP_PREFIX,
+  MAGPIE_MODELS_NONE,
+  MAGPIE_MODELS_NONE_PERMISSION,
 } from '../src/services/relay-magpie-key-mcp.js'
 import {
   dispatchMcpPayload,
@@ -211,5 +215,20 @@ describe('gateway key MCP allowlist', () => {
     expect(applyKeyMcpPolicyToConfig(cfg, 'ihui-magpie-search', [])).toBe(cfg)
     const gated = applyKeyMcpPolicyToConfig(cfg, 'ihui-magpie-search', [perm('-')], 'demo')
     await expect(gated.runTool('web_search', {})).rejects.toThrow(/不能使用任何 MCP 服务/)
+  })
+
+  it('identifies mcp-only gateway keys and returns gateway_key_mcp_only model rejection', () => {
+    expect(isMagpieMcpOnlyKey([MAGPIE_MODELS_NONE], [])).toBe(true)
+    expect(isMagpieMcpOnlyKey([], [MAGPIE_MODELS_NONE_PERMISSION])).toBe(true)
+    expect(isMagpieMcpOnlyKey(['gpt-4o'], [])).toBe(false)
+    expect(isMagpieMcpOnlyKey(null, null)).toBe(false)
+    const err = magpieMcpOnlyModelError('mcp-key')
+    expect(err).toMatchObject({
+      statusCode: 403,
+      code: 403,
+      errorCode: 'gateway_key_mcp_only',
+    })
+    expect(err.message).toContain('仅用于 MCP 服务')
+    expect(err.message).toContain('mcp-key')
   })
 })
