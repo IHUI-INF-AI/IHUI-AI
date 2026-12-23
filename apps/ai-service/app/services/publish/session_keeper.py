@@ -436,15 +436,39 @@ def _resolve_account_adapter(platform: str, credentials: dict[str, Any]) -> Any 
     return get_web_fallback(platform, native, credentials) or native
 
 
+def _cloud_credentials_usable(platform: str, credentials: dict[str, Any]) -> bool:
+    """云端快照是否真能驱动该平台适配器,避免把"只有浏览器 cookie"的快照
+    写进只支持 OAuth/API 的平台(如 YouTube),把账号从 reauth_required
+    变成 config_error/degraded 后继续放给发布链去撞 missing access_token。"""
+    from app.services.publish.base_adapter import get_adapter
+    from app.services.publish.web_fallback import get_web_fallback
+
+    native = get_adapter(platform)
+    if native is None:
+        return False
+    # 发布链已支持网页 cookie 兜底的平台(开源中国/头条/抖音等),cookie 快照即有效。
+    if get_web_fallback(platform, native, credentials) is not None:
+        return True
+    required = getattr(native, "requires_credentials", ()) or ()
+    return all(str(credentials.get(field) or "").strip() for field in required)
+
+
 async def _restore_credentials_from_cloud(conn: Any, row: Any) -> dict[str, Any] | None:
     """本机密文解不开时,尝试用该账号名下的云端登录态快照重新加密恢复。
 
-    只在云端确实存有该 ``(用户,平台,账号)`` 的快照时生效;平台归属过滤后为空、
-    云端不可用或任何异常都返回 None,由调用方按原失败路径告警,绝不静默覆盖。
+    只在云端确实存有该 ``(用户,平台,账号)`` 的快照且该快照能驱动适配器时生效;
+    平台归属过滤后为空、快照不满足该平台凭据形态、云端不可用或任何异常都返回
+    None,由调用方按原失败路径告警,绝不静默覆盖。
     """
     try:
         credentials = await _load_cloud_credentials(row)
         if not credentials:
+            return None
+        if not _cloud_credentials_usable(row["platform"], credentials):
+            logger.info(
+                "[session-keeper] account=%s 云端快照缺少 %s 所需凭据,保留原失败结论",
+                row["id"], row["platform"],
+            )
             return None
         from app.services.publish.credential_history import apply_credentials_update
         from app.services.publish.credentials_crypto import encrypt

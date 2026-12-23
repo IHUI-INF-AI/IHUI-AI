@@ -2029,3 +2029,13 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-mcp.test.ts`：在 `artifact_guide` 用例中逐项查询全部 12 个非 db 能力，断言返回各自 `## <能力>` 标题与关键 API 文案且不含 `not implemented`；完整指南断言含 `dictation, tts and sample`。
 - **验证读数**：隔离 Vitest `relay-magpie-artifacts-mcp.test.ts` **8/8 通过**、`relay-magpie-own-mcp.test.ts` **5/5 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：本批仅修正 MCP 指南输出与测试，无 Web/RN 管理页改动、无页面截图；`ARTIFACT_CAPABILITIES` 仍不含 `self` 别名（发布校验不接受该键，运行时仅保留旧数据兼容），指南中 `artifact (alias self)` 描述保持原样；不写生产库、未外发网络。
+
+### 第 348 批（2026-12-23）：Artifacts 主题同步端到端（外壳 System/Light/Dark 切换 + 持久化 + 页面 data-theme / color-scheme）
+
+- **缺口与目标**：上游 `runtime.js` 在启动时按 `C.theme` 调用 `applyTheme` 设置页面根节点 `data-theme` 与 `color-scheme`，`shell.js` 提供按制品的 System/Light/Dark 主题切换并持久化到 `magpie.artifact.<id>.theme`、再通过消息下发页面；我方外壳此前只有系统 `prefers-color-scheme` 媒体查询，没有主题选择器、持久化与跨 iframe 主题消息，页面运行时也不识别主题。本批在既有外壳与运行时模板上原地补齐，不新建第二套主题系统。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-shell.ts`：`ArtifactShellConfig` 增加可选 `theme`；外壳 CSS 增加 `:root[data-theme="light"]` / `:root[data-theme="dark"]` 显式变量覆盖，iframe 背景改用 `var(--bg)`；顶栏新增 `#themeSel`（Theme: System / Light / Dark）；脚本按 `localStorage["magpie.artifact.<id>.theme"]` → 配置 `theme` → `system` 决定初值，切换时同步 `document.documentElement.dataset.theme`、持久化（与默认一致时删键）并向 iframe 发 `{magpie:"artifact-shell",t:"theme",theme}`，iframe `load` 时补发一次保证首屏同步。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：`ArtifactRuntimeConfig` 增加可选 `theme`；运行时新增 `applyTheme(t)`（仅接受 `light`/`dark`，传 `system` 或其他值时在已设置过的情况下撤掉 `dataset.theme` 并清空 `style.colorScheme`），启动应用 `C.theme`；`onWindowMessage` 新增 `t==="theme"` 分支，只接受来自 `window.parent` 且 `magpie:"artifact-shell"` 的消息。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-theme.test.ts` 2 条：外壳模板主题选项/CSS/持久化与转发静态边界、配置注入解析；VM 运行运行时验证启动 `C.theme` 生效、shell `theme` 消息在 light/dark/system 间切换与清除、非父窗口来源被忽略。
+- **验证读数**：隔离 Vitest `relay-magpie-artifacts-theme.test.ts` **2/2 通过**、`relay-magpie-artifacts-comments.test.ts` **9/9 通过**、`relay-magpie-artifacts-dictation-partial.test.ts` **2/2 通过**（合计 **13/13**）；外壳脚本抽取后 `node --check` 通过（53169 字符）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：本批仅补齐 Artifacts 查看器外壳与页面运行时的主题同步，无 Web/RN 管理页改动；未在真实浏览器中截图验收 localStorage/媒体查询联动，单测覆盖运行时状态机与外壳接线，不伪造真实页面截图；`comments.customAnchors` 与 `room.sendToClaudeSession` 等上游更大缺口不在本批范围；不写生产库、未外发网络。
