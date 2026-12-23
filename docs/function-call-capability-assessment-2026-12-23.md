@@ -29,6 +29,10 @@
 | BFCL Memory customer 前 10 题 | 三后端同模型，`--limit 10 --concurrency 3`，最终快照 | kv **10/10**、vector **10/10**、rec_sum **10/10** |
 | BFCL Memory customer 全量 30 题 | 三后端同模型，`--limit 30 --concurrency 3`，详细笔记版快照 | kv **25/30 = 83.3%**、vector **27/30 = 90.0%**、rec_sum **27/30 = 90.0%**；三后端 infra 均为 0，失败全部落在 `agentic:answer_not_found`；前 10 题三后端均为 10/10 |
 | BFCL Memory finance 全量 25 题 | 三后端同模型，7 段前置对话，详细笔记版快照 | kv **16/25 = 64.0%**、vector **20/25 = 80.0%**、rec_sum **23/25 = 92.0%**；三后端 infra 均为 0，失败全部落在 `agentic:answer_not_found` |
+| BFCL Memory healthcare 全量 25 题 | 三后端同模型，5 段前置对话，详细笔记版快照 | kv **21/25 = 84.0%**、vector **24/25 = 96.0%**、rec_sum **22/25 = 88.0%**；失败全部为 `agentic:answer_not_found` |
+| BFCL Memory notetaker 全量 25 题 | 三后端同模型，5 段前置对话，详细笔记版快照 | kv **22/25 = 88.0%**、vector **20/25 = 80.0%**、rec_sum **24/25 = 96.0%**；失败全部为 `agentic:answer_not_found` |
+| BFCL Memory student 全量 50 题 | 三后端同模型，10 段前置对话，详细笔记版快照 | kv **36/50 = 72.0%**、vector **40/50 = 80.0%**、rec_sum **47/50 = 94.0%**；失败全部为 `agentic:answer_not_found` |
+| BFCL Memory 全场景合计 155 题 | customer 30 + finance 25 + healthcare 25 + notetaker 25 + student 50 | kv **120/155 = 77.4%**、vector **131/155 = 84.5%**、rec_sum **143/155 = 92.3%**；三后端均无 infra，全部失败均为 `agentic:answer_not_found` |
 | 工具检索 Golden 100 条 | 生产检索器离线排序 | **Recall@1 100% / Recall@5 100% / MRR 1.000**（基线 70% / 99% / 0.8182） |
 | 自动化测试 | 本任务相关单测 | 决策纪律 38 passed + 修正后重复调用单测 1 passed；工具检索 72 passed；代码执行 28 passed；Memory 相关 17 passed |
 
@@ -36,7 +40,7 @@
 
 **单轮 13 类 × 10 题分类明细**：裸模型基线（`single-all13-limit10-20261223.json`，macro 0.8308）为 simple_python 10/10、simple_java 5/10、simple_javascript 6/10、multiple 9/10、parallel 8/10、parallel_multiple 10/10、irrelevance 10/10、live_simple 10/10、live_multiple 7/10、live_parallel 8/10、live_parallel_multiple 6/10、live_irrelevance 10/10、live_relevance 9/10。加入 IHUI 工具调用契约提示后的最终结果（`single-all13-limit10-v2-20261223.json`，macro 0.8538，infra 0）为 simple_python 10/10、simple_java 6/10、simple_javascript 8/10、multiple 9/10、parallel 8/10、parallel_multiple 10/10、irrelevance 10/10、live_simple 10/10、live_multiple 7/10、live_parallel 9/10、live_parallel_multiple 5/10、live_irrelevance 10/10、live_relevance 9/10。契约提示净增 3 题，主要改善 JavaScript（+2）、live_parallel（+1）、simple_java（+1），但 live_parallel_multiple 从 6 降到 5，说明多工具并行组合仍是模型短板。同时修复了适配器的两个真实缺陷：Java/JS schema 数值字段被模型编码成字符串（如 `"50"`）时还原为数字字面量，以及 JS 的 dict/array 参数以变量名字符串传入时不再被错误加引号。
 
-**Memory 本轮加固与实测**：修复了按后端生成工具契约提示（kv 的 `archival_memory_add(key,value)`、vector 只收 `text`、rec_sum 的 `memory_append/memory_retrieve`）、查询前注入当前 core/context、批量写入归一化、BM25+ 排序去掉 `score>0` 过滤、以及缺失答复时确定性补一次全量复核（`_MemoryExhaustiveQueryLLM`；kv 没有 `archival_memory_retrieve_all`，改用 `archival_memory_key_search(k=50)`）。前置写入提示从“摘要”升级为“详细长期记忆笔记”：明确禁止把专有出版物/品牌、具体小数、事件名、损伤或隐喻换成泛称，要求保留原词与上下文；查询提示要求先引用记忆原文短语，再用最短规范单数名词短语作答。结果：customer 全量 30 题从 kv 22/30、vector 23/30、rec_sum 23/30 提升到 kv 25/30、vector 27/30、rec_sum 27/30，失败全部为 `agentic:answer_not_found`、无 infra；此前三后端共同缺失的 `Creative Boom`、`1.8 inches` 已被快照覆盖，vector/rec_sum 还覆盖了 `corner dents` 与 `impromptu`。随后扩展到 finance 场景（7 段前置、25 题）验证泛化：kv 16/25、vector 20/25、rec_sum 23/25，infra 均为 0，失败全部为 `agentic:answer_not_found`；rec_sum 达到 92%，说明详细笔记提示并非只对 customer 过拟合，但 kv 在更多主题上暴露出召回覆盖不足，且三后端都出现个别题模型把记忆问答误当成业务数据查询、用中文拒绝作答的异常。
+**Memory 本轮加固与实测**：修复了按后端生成工具契约提示（kv 的 `archival_memory_add(key,value)`、vector 只收 `text`、rec_sum 的 `memory_append/memory_retrieve`）、查询前注入当前 core/context、批量写入归一化、BM25+ 排序去掉 `score>0` 过滤、以及缺失答复时确定性补一次全量复核（`_MemoryExhaustiveQueryLLM`；kv 没有 `archival_memory_retrieve_all`，改用 `archival_memory_key_search(k=50)`）。前置写入提示从“摘要”升级为“详细长期记忆笔记”：明确禁止把专有出版物/品牌、具体小数、事件名、损伤或隐喻换成泛称，要求保留原词与上下文；查询提示要求先引用记忆原文短语，再用最短规范单数名词短语作答。结果：customer 全量 30 题从 kv 22/30、vector 23/30、rec_sum 23/30 提升到 kv 25/30、vector 27/30、rec_sum 27/30，失败全部为 `agentic:answer_not_found`、无 infra；此前三后端共同缺失的 `Creative Boom`、`1.8 inches` 已被快照覆盖，vector/rec_sum 还覆盖了 `corner dents` 与 `impromptu`。随后把详细笔记提示扩展到剩余全部场景，完成 Memory 五场景全量 155 题（customer 30 + finance 25 + healthcare 25 + notetaker 25 + student 50）：kv **120/155 = 77.4%**、vector **131/155 = 84.5%**、rec_sum **143/155 = 92.3%**，三后端全部失败均为 `agentic:answer_not_found`，无 infra。分场景看，rec_sum 在 student 94%、notetaker 96%，vector 在 healthcare 96%，kv 在 finance 仅 64%、student 72%，说明详细笔记提示对多数场景泛化有效，但 kv 后端的检索覆盖仍是明显短板，且部分题中模型会把记忆问答误当成业务数据查询、用中文拒绝作答。
 
 ## 三、本轮已落地改动
 
@@ -67,7 +71,7 @@
 
 1. **模型决策纪律仍是最大差距**：43 道未全过题全部落在状态/回执不匹配，集中在依赖顺序、遗漏中途动作、把“查询到信息”当成“完成任务”。框架能提醒与收敛，但不能替模型做每一次语义决策；继续提升需要更强模型或更多训练/提示闭环。
 2. **官方全量单轮 3641 题尚未跑完**：目前完成 13 类 × 10 题扩样（裸模型 macro 0.8308、IHUI 工具调用契约 macro 0.8538，infra 0）、13 类冒烟与 3 次重复小样本，证明评测链可用；全量受账号池吞吐与时长限制（按限速约 90 分钟），未冒充全量成绩；单轮脚本新增的 3 次网络/模型调用重试与 Java/JS 字面量适配已有离线单测（`test_agentloop_bfcl_single_bench.py` 3 passed）。
-3. **Memory 三后端已完成 customer 全量 30 题（83.3% / 90.0% / 90.0%），剩余差距集中在严格词面判分与个别检索/快照遗漏**：kv 25/30、vector 27/30、rec_sum 27/30，失败全部是答案未命中（`agentic:answer_not_found`）。剩余失败主要有三类：① 严格词面判分——模型依据用户原话回答 `corner dents`、`latte-art contest`、`digital artwork`，而官方标准答案是单数/无连字符短语 `corner dent`、`art contest`、`digital art`，即使语义正确也被判错；② kv 快照仍漏掉 `corner dents` 与 `impromptu` 两处细节（vector/rec_sum 已覆盖），kv case 13 的 `39` 价格和 case 29 的信任品牌也未进入快照；③ kv case 14 模型异常用中文拒绝作答。另需如实说明：当前本地 MemoryBackend 仍是零成本替身，kv 的 `key_search` 直接返回 key+value（官方只返回 key 排名），vector 用 BM25+ 词法排序代替官方 all-MiniLM-L6-v2 向量嵌入；已跑 customer（30 题）与 finance（25 题）两个场景，其中 finance 为 kv 64.0%、vector 80.0%、rec_sum 92.0%，说明 kv 后端与复杂检索仍是弱项；healthcare/notetaker/student 尚未跑，不能把这些成绩直接等同于官方 Memory 全场景排名。
+3. **Memory 三后端已完成 customer 全量 30 题（83.3% / 90.0% / 90.0%），剩余差距集中在严格词面判分与个别检索/快照遗漏**：kv 25/30、vector 27/30、rec_sum 27/30，失败全部是答案未命中（`agentic:answer_not_found`）。剩余失败主要有三类：① 严格词面判分——模型依据用户原话回答 `corner dents`、`latte-art contest`、`digital artwork`，而官方标准答案是单数/无连字符短语 `corner dent`、`art contest`、`digital art`，即使语义正确也被判错；② kv 快照仍漏掉 `corner dents` 与 `impromptu` 两处细节（vector/rec_sum 已覆盖），kv case 13 的 `39` 价格和 case 29 的信任品牌也未进入快照；③ kv case 14 模型异常用中文拒绝作答。另需如实说明：当前本地 MemoryBackend 仍是零成本替身，kv 的 `key_search` 直接返回 key+value（官方只返回 key 排名），vector 用 BM25+ 词法排序代替官方 all-MiniLM-L6-v2 向量嵌入；已完成 Memory 五场景全量 155 题，合计 kv 120/155（77.4%）、vector 131/155（84.5%）、rec_sum 143/155（92.3%）；分场景差异明显（kv finance 64.0%、student 72.0%，rec_sum student 94.0%、notetaker 96.0%），说明 kv 后端与复杂检索仍是弱项；由于本地替身口径与官方嵌入/检索实现不同，仍不能把该成绩直接等同于官方 Memory 全场景排名。
 4. **在线路由仍不读取离线台账**：台账已能服务人工/脚本选型；自动在线路由读取台账并动态切换属于下一阶段治理，本轮未改生产路由，避免在缺少回归验证时引入风险。
 
 ## 五、结果文件索引
@@ -80,8 +84,11 @@
 - `fc-bench/bfcl-data/memory-{kv,vector,rec_sum}-smoke-20261223.json`（memory 三后端冒烟，最终均 1/1）
 - `fc-bench/bfcl-data/memory-{kv,vector,rec_sum}-customer10-20261223.json`（memory 三后端 customer 前 10 题，最终均 10/10）
 - `fc-bench/bfcl-data/memory-{kv,vector,rec_sum}-customer30-20261223.json`（memory 三后端 customer 全量 30 题：kv 25/30、vector 27/30、rec_sum 27/30）
-- `fc-bench/bfcl-data/memory-{kv,vector,rec_sum}-finance25-20261223.json`（memory 三后端 finance 全量 25 题：kv 16/25、vector 20/25、rec_sum 23/25）
-- `fc-bench/bfcl-data/agentic-memory-snapshots/{kv,vector,rec_sum}/memory_snapshot_finance_*.json`（finance 场景详细笔记版快照）
+- `fc-bench/bfcl-data/memory-{kv,vector,rec_sum}-finance25-20261223.json`（finance 25 题：kv 16/25、vector 20/25、rec_sum 23/25）
+- `fc-bench/bfcl-data/memory-{kv,vector,rec_sum}-healthcare25-20261223.json`（healthcare 25 题：kv 21/25、vector 24/25、rec_sum 22/25）
+- `fc-bench/bfcl-data/memory-{kv,vector,rec_sum}-notetaker25-20261223.json`（notetaker 25 题：kv 22/25、vector 20/25、rec_sum 24/25）
+- `fc-bench/bfcl-data/memory-{kv,vector,rec_sum}-student50-20261223.json`（student 50 题：kv 36/50、vector 40/50、rec_sum 47/50；五场景合计 120/155、131/155、143/155）
+- `fc-bench/bfcl-data/agentic-memory-snapshots/{kv,vector,rec_sum}/memory_snapshot_{customer,finance,healthcare,notetaker,student}_*.json`（五场景详细笔记版快照）
 - `fc-bench/bfcl-data/agentic-memory-snapshots/{kv,vector,rec_sum}/memory_snapshot_customer_*.json`（本轮新提示重建的 customer 快照）
 - `fc-bench/bfcl-data/tool-retrieval-iter2-20261223.json/.md`（工具检索重排）
 - `fc-bench/bfcl-data/model-route-ledger-20261223.json/.md`（零成本路由台账）
