@@ -55,7 +55,6 @@ const FILES = {
   'apps/web/app/support/page.tsx': `import { AiAssistButton } from '@/components/ai/ai-assist'\nexport default function P() { return <AiAssistButton /> }`,
   'apps/web/app/login/page.tsx': `export default function P() { return <div>login</div> }`,
   'apps/web/src/components/layout/GlobalShell.tsx': SHELL_SOURCE,
-  'apps/web/src/components/layout/MainShell.tsx': `<button data-testid="mobile-ai-button" />`,
   'apps/web/src/components/ai/ai-side-panel.tsx': `import { PageAssistChip } from './page-assist-chip'\nexport function AISidePanel() { return <PageAssistChip /> }`,
   'apps/web/src/components/sidebar/SidebarQuickActions.tsx': `useAiPanelStore.getState().openMaster()`,
 }
