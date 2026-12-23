@@ -29,6 +29,8 @@ class QwenLocalProvider(OllamaProvider):
         "qwen2.5:32b",
         "qwen2.5:72b",
         "qwen2.5-coder:7b",
+        "qwen3-vl:2b",
+        "qwen3-vl:4b",
     ]
 
     def _build_payload(

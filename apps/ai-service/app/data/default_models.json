@@ -913,6 +913,20 @@
       }
     },
     {
+      "id": "qwen-local/qwen3-vl:2b",
+      "name": "Qwen3-VL 2B 本地视觉(离线看屏幕,约2GB)",
+      "provider": "qwen_local",
+      "context_length": 32768,
+      "input_price": 0,
+      "caps": {
+        "supports_stream_usage": true,
+        "supports_tools": true,
+        "supports_vision": true,
+        "max_context": 32768,
+        "protocol": "openai_chat"
+      }
+    },
+    {
       "id": "upstage/solar-pro",
       "name": "Solar Pro",
       "provider": "upstage",

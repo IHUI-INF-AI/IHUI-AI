@@ -393,6 +393,15 @@ HUD 本地口令条新增坐标点击口令,不调用模型即可按屏幕坐标
 - **参数互斥**:`goal` 不能同时与 `action`/`steps` 出现,否则返回 `PARAM_INVALID`;goal 1–500 字,observation 最多 1500 字。
 - **验证**:`test_desktop_fast_plan.py` 覆盖快档模型选择、跨分片按行解析、非桌面目标拒绝、格式/非法动作/超 8 步/空计划、逐条执行与失败即停、参数冲突、schema 暴露与网关复用;桌面相关 Python 测试合计 27 passed。
 
+### 8.26 本地视觉模型消息转换与 Qwen3-VL 目录支持(平台独占:Windows 桌面端)
+
+桌面截图经 `tool_image_delivery` 以 OpenAI 多模态 `content` 数组送达;此前 `OllamaProvider` 只按纯文本转发,本地视觉模型看不到图。本次补齐本地视觉链路,让离线看屏幕可用。
+
+- **消息转换**:`OllamaProvider._to_ollama_messages` 拆分多模态内容:文本分片(含 `input_text`)合并为字符串,`image_url`/`input_image` 的 data URL 去前缀成纯 base64 放进 Ollama `message.images`;远程 http(s) 图片不代抓(防 SSRF 入口),已有 `images` 原样保留;tool 消息与 `tool_calls` 仍按原规则转换,不受影响。
+- **模型目录**:`default_models.json` 新增 `qwen-local/qwen3-vl:2b`(输入价 0,`supports_vision`/`supports_tools` 为 true,上下文 32768);`QwenLocalProvider.SUPPORTED_MODELS` 补 `qwen3-vl:2b`/`qwen3-vl:4b`,仍复用其 ChatML stop tokens 与 `num_ctx=32768`。
+- **边界**:本机 Ollama 当前只有 `qwen3.5:4b`、`qwen2.5:7b-local`、`qwen2.5:3b-local`;拉取 `qwen3-vl:2b` 权重(约 1.8GB)时遭网络限速未完成,未写入半截模型或目录残留。模型文件到位并 `ollama pull`/落盘后,配置 `qwen-local/qwen3-vl:2b` 即可,默认模型选择不变。
+- **验证**:`test_ollama_vision_messages.py` 5 项覆盖文本/多图拆分、远程 URL 不代抓、已有 images 保留、tool/tool_calls 回归、qwen-local 视觉 payload 与免费目录项;`test_model_catalog`/`test_local_providers`/`test_ais_012_ollama_stream_error` 合计 129 passed;`py_compile` 通过。
+
 ## 9. 验证
 
 ```powershell

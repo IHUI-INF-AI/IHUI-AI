@@ -55,26 +55,84 @@ class OllamaProvider(BaseProvider):
         return {"Content-Type": "application/json"}
 
     @staticmethod
-    def _to_ollama_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """OpenAI 形状的消息 → Ollama 原生形状(2026-12-03 修)。
+    def _data_url_base64(url: str) -> str | None:
+        """OpenAI image_url 的 data URL → Ollama images 需要的纯 base64;外链不代抓。"""
+        text = (url or "").strip()
+        if not text.startswith("data:"):
+            return None
+        header, sep, payload = text.partition(",")
+        if not sep or ";base64" not in header.lower():
+            return None
+        payload = payload.strip()
+        return payload or None
 
-        Ollama 的 /api/chat 与 OpenAI 有两处硬差异,原样转发会直接 400:
+    @classmethod
+    def _split_message_content(cls, content: Any) -> tuple[str, list[str]]:
+        """OpenAI 多模态 content 分片 → Ollama 的文本 + images(base64 数组)。
+
+        Ollama 原生 /api/chat 不认 content 数组,也不认 image_url 分片;图片必须
+        拆到 message.images 的纯 base64 列表,否则本地视觉模型会直接 400 或看不到图。
+        本轮桌面截图经 tool_image_delivery 送达的正是 data URL,这里只拆 data URL;
+        远程 URL 不代抓(避免把 provider 变成 SSRF 入口),保持原文本语义。
+        """
+        if isinstance(content, list):
+            texts: list[str] = []
+            images: list[str] = []
+            for part in content:
+                if isinstance(part, str):
+                    if part:
+                        texts.append(part)
+                    continue
+                if not isinstance(part, dict):
+                    continue
+                part_type = str(part.get("type") or "")
+                if part_type in ("text", "input_text"):
+                    text = part.get("text")
+                    if isinstance(text, str) and text:
+                        texts.append(text)
+                elif part_type in ("image_url", "input_image"):
+                    value = part.get("image_url")
+                    if isinstance(value, dict):
+                        value = value.get("url")
+                    if isinstance(value, str):
+                        b64 = cls._data_url_base64(value)
+                        if b64:
+                            images.append(b64)
+            return "\n".join(texts), images
+        if content is None:
+            return "", []
+        return str(content), []
+
+    @classmethod
+    def _to_ollama_messages(cls, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """OpenAI 形状的消息 → Ollama 原生形状(2026-12-03 修,2026-12-24 补视觉)。
+
+        Ollama 的 /api/chat 与 OpenAI 有三处硬差异,原样转发会直接 400:
         1. assistant.tool_calls[].function.arguments **必须是对象**,不能是 JSON 字符串
            (发字符串时 Ollama 报 "Value looks like object, but can't find closing '}'")；
         2. tool 消息只认 role + content,不接受 tool_call_id / name;
            tool_calls 项也不接受 id / type。
-        实测同一组消息:OpenAI 形状 400、转换后 200 且流式逐帧正常。
+        3. 多模态消息的 content 数组必须压成文本,图片 data URL 拆成纯 base64 放进 images,
+           否则本地 Qwen3-VL 等视觉模型看不到截图或直接拒绝请求。
         """
         out: list[dict[str, Any]] = []
         for raw in messages:
             if not isinstance(raw, dict):
                 continue
             role = raw.get("role")
+            text_content, images = cls._split_message_content(raw.get("content"))
             if role == "tool":
                 # Ollama 只认 content:多带的 tool_call_id/name 会让校验器困惑
-                out.append({"role": "tool", "content": raw.get("content") or ""})
+                out.append({"role": "tool", "content": text_content})
                 continue
-            msg: dict[str, Any] = {"role": role, "content": raw.get("content") or ""}
+            raw_images = raw.get("images")
+            if isinstance(raw_images, list):
+                for image in raw_images:
+                    if isinstance(image, str) and image.strip() and image.strip() not in images:
+                        images.append(image.strip())
+            msg: dict[str, Any] = {"role": role, "content": text_content}
+            if images:
+                msg["images"] = images
             calls = raw.get("tool_calls")
             if isinstance(calls, list) and calls:
                 converted: list[dict[str, Any]] = []
