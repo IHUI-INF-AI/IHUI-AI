@@ -130,7 +130,7 @@ describe('MasterAgentBriefDrawer', () => {
 
     expect(await screen.findByText('把登录页的按钮对齐修一下')).toBeTruthy()
     expect(screen.getByText('跑一遍全量回归')).toBeTruthy()
-    expect(screen.getByText('上游模型返回了失败标记但没给原因')).toBeTruthy()
+    expect(screen.getByText('上游只回了失败标记、没给具体原因')).toBeTruthy()
     expect(screen.getByText('完成')).toBeTruthy()
     expect(screen.getByText('失败')).toBeTruthy()
   })
@@ -210,7 +210,7 @@ describe('MasterAgentBriefDrawer', () => {
     const prompt = String(spies.setPendingAiPrompt.mock.calls[0]?.[0] ?? '')
     expect(prompt).toContain('代码助手')
     expect(prompt).toContain('跑一遍全量回归')
-    expect(prompt).toContain('上游模型返回了失败标记但没给原因')
+    expect(prompt).toContain('上游只回了失败标记、没给具体原因')
     expect(prompt).toContain('别重跑')
     expect(spies.openMaster).toHaveBeenCalledTimes(1)
     expect(onClose).toHaveBeenCalledTimes(1)

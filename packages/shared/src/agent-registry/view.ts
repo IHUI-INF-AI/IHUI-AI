@@ -163,6 +163,12 @@ export function stripInternalIds(value: string): string {
 const BOOL_TAIL = /([:：])\s*(true|false)\s*$/i
 const BOOL_ONLY = /^(true|false)$/i
 const BOOL_REASON = '上游只回了失败标记、没给具体原因'
+/**
+ * 编排侧（agent_orchestrator.py）新写入的措辞——说的是同一件事，但字面与上面不同。
+ * 历史记录里是「True」，新记录里是这句；展示层统一成 BOOL_REASON，否则同一份体检名单里
+ * 同一类失败会并排出现两种说法（2026-12-23）。
+ */
+const RAW_FAILURE_REASON = '上游模型返回了失败标记但没给原因'
 
 /**
  * 机器写的英文原因 → 人话（2026-12-15）。
@@ -200,7 +206,7 @@ export function humanizeRunError(value?: string | null): string {
     .trim()
   if (!one) return '当时没有留下报错信息'
   if (BOOL_ONLY.test(one)) return BOOL_REASON
-  const tail = one.replace(BOOL_TAIL, `：${BOOL_REASON}`)
+  const tail = one.replace(BOOL_TAIL, `：${BOOL_REASON}`).replace(RAW_FAILURE_REASON, BOOL_REASON)
   for (const [pattern, words] of MACHINE_REASONS) if (pattern.test(tail)) return words
   // 纯英文的机器标记（ETIMEDOUT、fetch failed 之类）翻不出更多信息，
   // 与其把英文甩给用户，不如说清"没跑完"并指向日志。
