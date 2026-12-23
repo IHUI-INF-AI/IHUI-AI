@@ -1479,6 +1479,22 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         js.push_str(&format!(
             "try {{ Object.defineProperty(Navigator.prototype, 'deviceMemory', {{ get: () => {memory}, configurable: true }}); }} catch (e) {{ try {{ Object.defineProperty(navigator, 'deviceMemory', {{ get: () => {memory}, configurable: true }}); }} catch (e2) {{}} }}\n"
         ));
+        let used_heap: u64 = 9_437_184 + u64::from(memory) * 1_048_576;
+        let total_heap: u64 = used_heap + 6_815_744;
+        let heap_limit: u64 = u64::from(memory.min(8)) * 536_870_912;
+        let heap_js = r#"(function () {
+  if (window.__ihuiMemoryInfoPatched) return;
+  try { Object.defineProperty(window, '__ihuiMemoryInfoPatched', { value: true, configurable: true }); } catch (e) {}
+  const INFO = Object.freeze({ jsHeapSizeLimit: __LIMIT__, totalJSHeapSize: __TOTAL__, usedJSHeapSize: __USED__ });
+  const getInfo = function () { return INFO; };
+  try { Object.defineProperty(performance, 'memory', { configurable: true, enumerable: true, get: getInfo }); } catch (e) {}
+  try { if (window.Performance && Performance.prototype) Object.defineProperty(Performance.prototype, 'memory', { configurable: true, enumerable: true, get: getInfo }); } catch (e) {}
+})();
+"#
+            .replace("__LIMIT__", &heap_limit.to_string())
+            .replace("__TOTAL__", &total_heap.to_string())
+            .replace("__USED__", &used_heap.to_string());
+        js.push_str(&heap_js);
     }
     if vendor.is_some() || renderer.is_some() {
         let vendor_json =
@@ -14688,6 +14704,8 @@ mod tests {
         assert!(js.contains("get: () => 4"));
         assert!(js.contains("deviceMemory"));
         assert!(js.contains("get: () => 8"));
+        assert!(js.contains("__ihuiMemoryInfoPatched"));
+        assert!(js.contains("jsHeapSizeLimit: 4294967296"));
         assert!(js.contains("\"IHUI GPU\""));
         assert!(js.contains("\"IHUI ANGLE Renderer\""));
         assert!(js.contains("0x9245"));

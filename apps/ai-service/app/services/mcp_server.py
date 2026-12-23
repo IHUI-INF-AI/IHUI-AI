@@ -17754,7 +17754,7 @@ _TOOLS: list[MCPTool] = [
                 "timezone": {"type": "string", "description": "containers update 的容器级时区(IANA 名,如 Asia/Shanghai 或 UTC);传空字符串清除", "maxLength": 64},
                 "locale": {"type": "string", "description": "containers update 的容器级页面语言(BCP 47,如 zh-CN、en-US):同时覆盖 Intl、navigator.language、navigator.languages([locale, 主语言]) 与 HTTP Accept-Language 请求头;传空字符串清除", "maxLength": 35},
                 "cpuCores": {"type": "string", "description": "containers update 的容器级 CPU 核心数(navigator.hardwareConcurrency,1-128 的整数);传空字符串清除", "maxLength": 3},
-                "deviceMemory": {"type": "string", "description": "containers update 的容器级设备内存 GB(navigator.deviceMemory,1-64 的整数);传空字符串清除", "maxLength": 2},
+                "deviceMemory": {"type": "string", "description": "containers update 的容器级设备内存 GB(navigator.deviceMemory 及随档位联动的 performance.memory 堆大小,1-64 的整数);传空字符串清除", "maxLength": 2},
                 "webglVendor": {"type": "string", "description": "containers update 的容器级 WebGL 厂商字符串(UNMASKED_VENDOR_WEBGL);传空字符串清除", "maxLength": 160},
                 "webglRenderer": {"type": "string", "description": "containers update 的容器级 WebGL 渲染器字符串(UNMASKED_RENDERER_WEBGL),同时按渲染器关键字同步 WebGL getParameter 的纹理/视口/Uniform 等硬件能力档位、getSupportedExtensions/getExtension 扩展白名单(隐藏 WEBGL_debug_shaders)与 getShaderPrecisionFormat 着色器精度档位;传空字符串清除", "maxLength": 160},
                 "screenWidth": {"type": "string", "description": "containers update 的容器级屏幕宽度(screen.width/availWidth,800-7680 的整数;同时把 outerWidth/outerHeight 修正为带浏览器外框且不超过已配置屏幕,屏幕坐标归零,并让 matchMedia 的 device-width/device-height/resolution/device-aspect-ratio 查询与配置一致);传空字符串清除", "maxLength": 4},

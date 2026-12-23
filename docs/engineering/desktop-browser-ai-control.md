@@ -292,7 +292,7 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   时区/语言在导航前经 CDP `Emulation.setTimezoneOverride`
   / `Emulation.setLocaleOverride` 写入;语言同时通过 `Emulation.setUserAgentOverride` 的 `acceptLanguage`
   对齐 HTTP `Accept-Language` 请求头,并由同一注入脚本覆盖 `navigator.language` 与 `navigator.languages`;硬件/屏幕/媒体指纹通过 `Page.addScriptToEvaluateOnNewDocument` 在文档创建前
-  覆盖 `navigator.hardwareConcurrency`、`navigator.deviceMemory`、WebGL `getParameter` 的厂商/渲染器返回值、
+  覆盖 `navigator.hardwareConcurrency`、`navigator.deviceMemory`、`performance.memory` 堆大小三指标(随设备内存档位派生)、WebGL `getParameter` 的厂商/渲染器返回值、
   `screen.width/height/availWidth/availHeight`、`screen.colorDepth/pixelDepth`、`window.devicePixelRatio`,`window.outerWidth/outerHeight/screenX/screenY/screenLeft/screenTop`;开启 Canvas 指纹保护后对
   `CanvasRenderingContext2D.getImageData` / `OffscreenCanvasRenderingContext2D.getImageData` / `toDataURL` / `toBlob` 注入按容器 id 稳定种子生成的确定性微扰(同容器跨刷新稳定、
   不同容器互不相同),开启 Audio 指纹保护后对 `OfflineAudioContext.startRendering` 输出采样与
