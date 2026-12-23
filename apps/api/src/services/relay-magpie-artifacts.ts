@@ -1374,11 +1374,12 @@ export async function artifactDataStats(
 export async function readArtifactDataRev(
   idInput: string,
   env: NodeJS.ProcessEnv = process.env,
+  scope?: Pick<ArtifactDataStoreScope, 'folder'>,
 ): Promise<number> {
   const ref = parseArtifactRef(idInput)
   if (!ref) return 0
   try {
-    return (await readDataFile(artifactFolder(ref.id, env))).rev
+    return (await readDataFile(scope?.folder ?? artifactFolder(ref.id, env))).rev
   } catch {
     return 0
   }
@@ -1614,11 +1615,19 @@ function matchesFilter(doc: Record<string, unknown>, f: ArtifactDataFilter): boo
   }
 }
 
+/** 可选存储作用域：分享页等副本用自己的目录与事件通道，不读写原制品的数据。 */
+export interface ArtifactDataStoreScope {
+  folder: string
+  channel: string
+  skipCapabilityCheck?: boolean
+}
+
 export async function artifactData(
   idInput: string,
   action: string,
   args: Record<string, unknown> = {},
   env: NodeJS.ProcessEnv = process.env,
+  scope?: ArtifactDataStoreScope,
 ): Promise<unknown> {
   const ref = parseArtifactRef(idInput)
   if (!ref)
@@ -1641,15 +1650,18 @@ export async function artifactData(
   return withArtifactLock(async () => {
     const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
     try {
-      const meta = await readArtifactMeta(ref.id, env)
-      const latest = meta.versions[meta.versions.length - 1]!
-      if (!latest.capabilities?.db) {
-        throw new ArtifactError(
-          'no_db',
-          `artifact ${ref.id} doesn't declare the db capability: publish it with capabilities {"db": {}} first`,
-        )
+      if (!scope?.skipCapabilityCheck) {
+        const meta = await readArtifactMeta(ref.id, env)
+        const latest = meta.versions[meta.versions.length - 1]!
+        if (!latest.capabilities?.db) {
+          throw new ArtifactError(
+            'no_db',
+            `artifact ${ref.id} doesn't declare the db capability: publish it with capabilities {"db": {}} first`,
+          )
+        }
       }
-      const folder = artifactFolder(ref.id, env)
+      const folder = scope?.folder ?? artifactFolder(ref.id, env)
+      const channel = scope?.channel ?? ref.id
       const data = await readDataFile(folder)
       if (!data.docMeta) data.docMeta = {}
       const readOnly =
@@ -1730,7 +1742,7 @@ export async function artifactData(
           }
           copy.rev = data.rev + 1
           await atomicWrite(join(folder, 'data.json'), JSON.stringify(copy))
-          emitArtifactPaths(ref.id, paths)
+          emitArtifactPaths(channel, paths)
           result = { ok: true, rev: copy.rev, count: ops.length }
         } else if (action === 'acquire') {
           if (!isDocPath(p))
@@ -1781,7 +1793,7 @@ export async function artifactData(
             }
             data.rev += 1
             await atomicWrite(join(folder, 'data.json'), JSON.stringify(data))
-            emitArtifactPaths(ref.id, [p])
+            emitArtifactPaths(channel, [p])
             result = {
               lease: {
                 acquired: true,
@@ -1796,7 +1808,7 @@ export async function artifactData(
           applyDataWrite(data, action, p, args.data as Record<string, unknown> | undefined, args)
           data.rev += 1
           await atomicWrite(join(folder, 'data.json'), JSON.stringify(data))
-          emitArtifactPaths(ref.id, [p])
+          emitArtifactPaths(channel, [p])
           result = { ok: true, rev: data.rev, path: p }
         }
       }

@@ -111,11 +111,13 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://www.kuaishou.com/",
         "success_cookies": ["userId", "kuaishou.server.web_st"],
         "success_url_pattern": r"kuaishou\.com/$",
-        # 2026-09-30 实测:需先点「立即登录」弹层(默认「快手APP登录」tab 即 App 码);
-        # 弹层无微信入口(探针命中的「微信扫码」是页面隐藏元素)→ 走 App 扫码。
-        "scan_tab_selectors": ('text=立即登录',),
-        # 码图直接获取:弹层内唯一大尺寸 data:PNG img(无类名,提取器带 ≥120px 过滤)
-        "qr_image_selectors": ('img[src^="data:image"]',),
+        # 2026-12-23 实测:www 首页无头访问会被风控返回 JSON 接口页,改走快手创作者
+        # 服务平台的 passport 登录页(与 cp.kuaishou.com 回调配套,同属 .kuaishou.com 会话)。
+        # 页面仅「扫码登录 / 密码登录 / 验证码登录」,无微信入口。
+        "login_url": "https://passport.kuaishou.com/pc/account/login/?sid=kuaishou.web.cp.api&callback=https%3A%2F%2Fcp.kuaishou.com%2Fprofile",
+        "success_url_pattern": r"cp\.kuaishou\.com/(profile|rest/infra/sts)|kuaishou\.com/$",
+        # 2026-12-23 实测:该页默认停在「密码登录」表单,必须点左上「扫码登录」tab 才出码。
+        "scan_tab_selectors": ('text=扫码登录',),
     },
     "csdn": {
         "name": "CSDN",
@@ -213,6 +215,12 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://baijiahao.baidu.com",
         "success_cookies": ["BDUSS", "STOKEN"],  # 2026-09-15:剔除 BAIDUID 统计 cookie
         "success_url_pattern": r"baijiahao\.baidu\.com/(ucui|home)",
+        # 2026-12-23 实测登录页首屏只有「登录/注册百家号」按钮,无微信入口;
+        # 点击后弹出百度账号登录层(账号密码/短信/百度APP扫码),必须取弹层内二维码。
+        # 页面底部另有一枚推广用的下载二维码,会误导「已自带码」判定,故强制点击登录入口。
+        "force_entry_click": True,
+        "scan_tab_selectors": ('button:has-text("登录/注册百家号")',),
+        "qr_image_selectors": ('img.tang-pass-qrcode-img',),
     },
     "qq": {
         "name": "企鹅号",
@@ -2240,7 +2248,11 @@ def _run_scan_task(task: ScanTask) -> None:
             #   ② 简短预算内试配置的入口选择器(探针实锤过的那几个,最准最省)
             #   ③ 页面自己弹层 → 不再点任何东西,专心等码(抖音/搜狐实测是这一型)
             #   ④ 都不成立 → 回到通用文案清单,按原语义点入口
-            _qr_already_there = _ready_probe(page, _qr_wait_sels)
+            _qr_already_there = (
+                False
+                if config.get("force_entry_click")
+                else _ready_probe(page, _qr_wait_sels)
+            )
             _auto_layer = False
             _wechat_switched = False
             # 2026-12-23 用户要求:能微信登录的平台一律优先微信登录。
