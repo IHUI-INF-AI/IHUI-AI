@@ -71,6 +71,11 @@
     return 'idle';
   }
 
+  function withFocus(computer, text) {
+    var focus = typeof computer.focusWindow === 'string' ? computer.focusWindow.trim() : '';
+    return focus ? focus + ' · ' + text : text;
+  }
+
   function copyFor(snap, phase) {
     var computer = (snap && snap.computer) || {};
     var voice = (snap && snap.voiceState) || 'idle';
@@ -92,7 +97,7 @@
           : 0;
         return {
           label: secondsLeft > 0 ? '等你确认 ' + secondsLeft + ' 秒' : '等你确认',
-          sub: pending ? '待确认：' + pending : '本机安全确认框已弹出，请点“是”或“否”'
+          sub: pending ? withFocus(computer, '待确认：' + pending) : '本机安全确认框已弹出，请点“是”或“否”'
         };
       }
       case 'working': {
@@ -100,13 +105,13 @@
         var outcome = computer.lastOutcome || '';
         var reason = typeof computer.lastReason === 'string' ? computer.lastReason.trim() : '';
         if (outcome === 'timed_out') {
-          return { label: '没等到确认', sub: lastAction ? '未执行：' + lastAction : reason || '20 秒没人操作，已自动取消' };
+          return { label: '没等到确认', sub: lastAction ? withFocus(computer, '未执行：' + lastAction) : reason || '20 秒没人操作，已自动取消' };
         }
         if (outcome === 'declined') {
-          return { label: '已取消', sub: lastAction ? '未执行：' + lastAction : reason || '你取消了这一步，没有执行' };
+          return { label: '已取消', sub: lastAction ? withFocus(computer, '未执行：' + lastAction) : reason || '你取消了这一步，没有执行' };
         }
         if (outcome === 'blocked') {
-          return { label: '没有执行', sub: lastAction ? '未执行：' + lastAction : reason || '当前模式不代操作' };
+          return { label: '没有执行', sub: lastAction ? withFocus(computer, '未执行：' + lastAction) : reason || '当前模式不代操作' };
         }
         if (outcome === 'failed') {
           return { label: '操作没成功', sub: reason || lastAction || '这一步没做成，可以让我再试一次' };
@@ -114,12 +119,12 @@
         if (outcome === 'ok' && computer.inFlight === false) {
           return {
             label: '已完成',
-            sub: lastAction || '这一步做完了'
+            sub: lastAction ? withFocus(computer, lastAction) : '这一步做完了'
           };
         }
         return {
           label: '正在操作电脑',
-          sub: lastAction || (voiceActive ? modeText + '模式 · 随时说“停”' : modeText + '模式 · 连按两次 Esc 急停')
+          sub: lastAction ? withFocus(computer, lastAction) : (voiceActive ? modeText + '模式 · 随时说“停”' : modeText + '模式 · 连按两次 Esc 急停')
         };
       }
       case 'connecting':
@@ -237,11 +242,11 @@
     var demoPhases = [
       { voiceState: 'listening', volume: 0.52, caption: '帮我把这个页面的摘要整理一下', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
       { voiceState: 'speaking', volume: 0.78, caption: '好的，我先看页面正文，再给你三条要点', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
-      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格', lastOutcome: 'ok', inFlight: true } },
-      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格', lastOutcome: 'ok', inFlight: false } },
-      { voiceState: 'listening', volume: 0.1, caption: '在输入框里说已确认发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, awaiting: true, pendingAction: '输入文本“已确认发送”', pendingSecondsLeft: 18 } },
-      { voiceState: 'listening', volume: 0.1, caption: '算了，不要发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '输入文本“已确认发送”', lastOutcome: 'declined', lastReason: '你在本机确认框点了“否”' } },
-      { voiceState: 'listening', volume: 0.1, caption: '再试一次', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '点击 (935, 479)', lastOutcome: 'failed', lastReason: '系统没执行成功，可以让我再试一次' } },
+      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格', lastOutcome: 'ok', inFlight: true, focusWindow: '记事本' } },
+      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格', lastOutcome: 'ok', inFlight: false, focusWindow: '记事本' } },
+      { voiceState: 'listening', volume: 0.1, caption: '在输入框里说已确认发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, awaiting: true, pendingAction: '输入文本“已确认发送”', pendingSecondsLeft: 18, focusWindow: '记事本' } },
+      { voiceState: 'listening', volume: 0.1, caption: '算了，不要发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '输入文本“已确认发送”', lastOutcome: 'declined', lastReason: '你在本机确认框点了“否”', focusWindow: '记事本' } },
+      { voiceState: 'listening', volume: 0.1, caption: '再试一次', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '点击 (935, 479)', lastOutcome: 'failed', lastReason: '系统没执行成功，可以让我再试一次', focusWindow: '记事本' } },
       { voiceState: 'listening', volume: 0.1, caption: '停', computer: { enabled: true, mode: 'standard', active: false, stopped: true, userTaken: false } }
     ];
     var demoIndex = 0;
