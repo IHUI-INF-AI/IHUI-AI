@@ -62,7 +62,7 @@ const MONITOR_TECH_TONE: Record<MonitorTechTone, { frame: string; sheen: string;
   },
 }
 
-/** 监控页统一科技感图标框：切角装甲 + 渐变辉光 + 悬停光扫（复用 quant-live 动效）。 */
+/** 监控页柔光图标：圆形软边 + 呼吸光晕 + 绕轨光弧 + 悬停光扫（复用 quant-live 动效）。 */
 export function MonitorTechIcon({
   children,
   tone = 'info',
@@ -77,6 +77,7 @@ export function MonitorTechIcon({
   className?: string
 }) {
   const t = MONITOR_TECH_TONE[tone]
+  const live = size !== 'xs' || active
   const sizeCls =
     size === 'md'
       ? 'h-8 w-8 [&_svg]:h-4 [&_svg]:w-4'
@@ -87,30 +88,44 @@ export function MonitorTechIcon({
     <span
       aria-hidden="true"
       className={cn(
-        'quant-live-icon-frame group/icon relative inline-flex shrink-0 items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105',
+        'quant-live-icon-orb group/icon relative inline-flex shrink-0 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110',
+        live && 'quant-live-icon-orb-live',
         sizeCls,
         t.frame,
         className,
       )}
     >
       <span
-        className={cn('pointer-events-none absolute inset-0 bg-gradient-to-br', t.sheen)}
+        className="quant-live-icon-halo pointer-events-none absolute -inset-1 rounded-full"
         aria-hidden="true"
       />
+      {live ? (
+        <span
+          className="quant-live-icon-orbit pointer-events-none absolute -inset-0.5 rounded-full"
+          aria-hidden="true"
+        />
+      ) : null}
       <span
-        className={cn(
-          'quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-transparent to-transparent',
-          t.scan,
-          active
-            ? 'opacity-80'
-            : 'opacity-0 transition-opacity duration-300 group-hover/icon:opacity-80',
-        )}
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
         aria-hidden="true"
-      />
+      >
+        <span className={cn('absolute inset-0 bg-gradient-to-br', t.sheen)} />
+        <span
+          className={cn(
+            'quant-live-agent-scan absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-transparent to-transparent',
+            t.scan,
+            active
+              ? 'opacity-90'
+              : live
+                ? 'opacity-45'
+                : 'opacity-0 transition-opacity duration-300 group-hover/icon:opacity-90',
+          )}
+        />
+      </span>
       <span className="relative z-[1] inline-flex items-center justify-center">{children}</span>
       {active ? (
         <span
-          className="quant-live-blip absolute right-0.5 top-0.5 z-[2] h-1 w-1 rounded-full bg-success-text"
+          className="quant-live-blip absolute right-0 top-0 z-[2] h-1.5 w-1.5 rounded-full bg-success-text ring-2 ring-shell-panel"
           aria-hidden="true"
         />
       ) : null}
@@ -118,20 +133,24 @@ export function MonitorTechIcon({
   )
 }
 
-/** 区块顶边光轨：静态细线打底 + 缓慢流动的数据光束（复用 quant-live-stream）。 */
+/** 区块顶边光轨：静态细线打底 + 柔光尾焰 + 流动数据光束（复用 quant-live-stream）。 */
 export function MonitorBeam({ delay = '0s', className }: { delay?: string; className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn('pointer-events-none absolute inset-x-0 top-0 h-px overflow-hidden', className)}
+      className={cn(
+        'pointer-events-none absolute inset-x-0 top-0 h-1.5 overflow-hidden',
+        className,
+      )}
     >
-      <span className="absolute inset-0 bg-gradient-to-r from-transparent via-info/50 to-transparent" />
-      <span className="quant-live-stream top-0" style={{ animationDelay: delay }} />
+      <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/60 to-transparent" />
+      <span className="quant-live-beam-glow" style={{ animationDelay: delay }} />
+      <span className="quant-live-stream" style={{ animationDelay: delay }} />
     </span>
   )
 }
 
-/** 实时状态脉冲点：刷新中显示琥珀色扩散，空闲时显示绿色呼吸光环。 */
+/** 实时状态脉冲点：刷新中显示琥珀色扩散，空闲时显示绿色双环涟漪。 */
 export function LivePulse({ busy = false }: { busy?: boolean }) {
   return (
     <span
@@ -140,10 +159,13 @@ export function LivePulse({ busy = false }: { busy?: boolean }) {
     >
       <span
         className={cn(
-          'absolute inset-0 rounded-full',
-          busy ? 'animate-ping bg-warning/50' : 'quant-live-live-dot bg-success',
+          'quant-live-ping absolute inline-flex h-full w-full rounded-full',
+          busy ? 'bg-warning/60' : 'bg-success/60',
         )}
       />
+      {!busy ? (
+        <span className="quant-live-ping quant-live-ping-late absolute inline-flex h-full w-full rounded-full bg-success/45" />
+      ) : null}
       <span
         className={cn('relative h-1.5 w-1.5 rounded-full', busy ? 'bg-warning' : 'bg-success')}
       />
