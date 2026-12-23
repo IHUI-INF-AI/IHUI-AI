@@ -19,13 +19,124 @@ import {
   CheckCircle2,
   ChevronDown,
   Coins,
+  Cpu,
+  Gauge,
   Info,
+  Radar,
+  ShieldCheck,
+  TrendingUp,
   Wifi,
   WifiOff,
 } from 'lucide-react'
 
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
+
+export type MonitorTechTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral'
+
+const MONITOR_TECH_TONE: Record<MonitorTechTone, { frame: string; sheen: string; scan: string }> = {
+  info: {
+    frame: 'bg-info/10 text-info-text ring-1 ring-inset ring-info/25',
+    sheen: 'from-info/30 via-info/10 to-transparent',
+    scan: 'via-info-text/50',
+  },
+  success: {
+    frame: 'bg-success/10 text-success-text ring-1 ring-inset ring-success/25',
+    sheen: 'from-success/30 via-success/10 to-transparent',
+    scan: 'via-success-text/50',
+  },
+  warning: {
+    frame: 'bg-warning/10 text-warning-text ring-1 ring-inset ring-warning/30',
+    sheen: 'from-warning/30 via-warning/10 to-transparent',
+    scan: 'via-warning-text/50',
+  },
+  danger: {
+    frame: 'bg-destructive/10 text-danger-text ring-1 ring-inset ring-destructive/25',
+    sheen: 'from-destructive/30 via-destructive/10 to-transparent',
+    scan: 'via-danger-text/50',
+  },
+  neutral: {
+    frame: 'bg-muted text-foreground ring-1 ring-inset ring-line-container',
+    sheen: 'from-foreground/10 via-foreground/5 to-transparent',
+    scan: 'via-foreground/25',
+  },
+}
+
+/** 监控页统一科技感图标框：切角装甲 + 渐变辉光 + 悬停光扫（复用 quant-live 动效）。 */
+export function MonitorTechIcon({
+  children,
+  tone = 'info',
+  size = 'sm',
+  active = false,
+  className,
+}: {
+  children: React.ReactNode
+  tone?: MonitorTechTone
+  size?: 'xs' | 'sm' | 'md'
+  active?: boolean
+  className?: string
+}) {
+  const t = MONITOR_TECH_TONE[tone]
+  const sizeCls =
+    size === 'md'
+      ? 'h-8 w-8 [&_svg]:h-4 [&_svg]:w-4'
+      : size === 'sm'
+        ? 'h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5'
+        : 'h-5 w-5 [&_svg]:h-3 [&_svg]:w-3'
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'quant-live-icon-frame group/icon relative inline-flex shrink-0 items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105',
+        sizeCls,
+        t.frame,
+        className,
+      )}
+    >
+      <span
+        className={cn('pointer-events-none absolute inset-0 bg-gradient-to-br', t.sheen)}
+        aria-hidden="true"
+      />
+      <span
+        className={cn(
+          'quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-transparent to-transparent',
+          t.scan,
+          active
+            ? 'opacity-80'
+            : 'opacity-0 transition-opacity duration-300 group-hover/icon:opacity-80',
+        )}
+        aria-hidden="true"
+      />
+      <span className="relative z-[1] inline-flex items-center justify-center">{children}</span>
+      {active ? (
+        <span
+          className="quant-live-blip absolute right-0.5 top-0.5 z-[2] h-1 w-1 rounded-full bg-success-text"
+          aria-hidden="true"
+        />
+      ) : null}
+    </span>
+  )
+}
+
+/** 实时状态脉冲点：刷新中显示琥珀色扩散，空闲时显示绿色呼吸光环。 */
+export function LivePulse({ busy = false }: { busy?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative inline-flex h-2 w-2 shrink-0 items-center justify-center"
+    >
+      <span
+        className={cn(
+          'absolute inset-0 rounded-full',
+          busy ? 'animate-ping bg-warning/50' : 'quant-live-live-dot bg-success',
+        )}
+      />
+      <span
+        className={cn('relative h-1.5 w-1.5 rounded-full', busy ? 'bg-warning' : 'bg-success')}
+      />
+    </span>
+  )
+}
 
 /** 模型筛选：按空格拆分关键词，要求每个词命中模型名、展示名或渠道之一。 */
 export function matchesModelQuery(query: string, parts: Array<string | null | undefined>): boolean {
@@ -422,9 +533,15 @@ export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) 
     },
   ].filter((item) => counts[item.key] > 0)
   return (
-    <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
+    <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/50 to-transparent"
+      />
       <div className="flex items-center gap-2 px-3 py-2">
-        <Activity className="h-3.5 w-3.5 shrink-0 text-info-text" />
+        <MonitorTechIcon tone="info" size="sm">
+          <Activity />
+        </MonitorTechIcon>
         <h2 className="text-label font-medium text-foreground">实时动态诊断</h2>
         {insights.length === 0 ? (
           <span className="text-size-badge text-muted-foreground">当前窗口平稳，暂无异常</span>
@@ -463,7 +580,20 @@ export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) 
             return (
               <div key={item.id} className={cn('rounded-md border px-2.5 py-2', style.box)}>
                 <div className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
-                  {style.icon}
+                  <MonitorTechIcon
+                    tone={
+                      item.level === 'bad'
+                        ? 'danger'
+                        : item.level === 'warn'
+                          ? 'warning'
+                          : item.level === 'good'
+                            ? 'success'
+                            : 'info'
+                    }
+                    size="xs"
+                  >
+                    {style.icon}
+                  </MonitorTechIcon>
                   <span>{style.label}</span>
                   <span className="text-muted-foreground/60">·</span>
                   <span>{CATEGORY_LABEL[item.category]}</span>
@@ -598,9 +728,15 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
   ].filter((item) => item.count > 0)
   const issueSummary = `风险检查：亏损 ${s.lossModels} · 毛利偏低 ${s.lowMarginModels} · 缺成本 ${s.missingCostModels} · 未公开渠道 ${s.internalModels} · 单价待补 ${s.unpricedModels} · 倍率偏差 ${s.mismatchModels}`
   return (
-    <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
+    <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/50 to-transparent"
+      />
       <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
-        <Coins className="h-3.5 w-3.5 shrink-0 text-info-text" />
+        <MonitorTechIcon tone="info" size="sm">
+          <Coins />
+        </MonitorTechIcon>
         <h2 className="text-label font-medium text-foreground">模型倍率动态分析</h2>
         <span
           className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -1132,9 +1268,15 @@ export function ConnectivityAnalysisPanel({
         : 'text-foreground'
   const realtimeActive = s.realtime5m.calls > 0 || s.realtime5m.tokens > 0
   return (
-    <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
+    <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/50 to-transparent"
+      />
       <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
-        <Wifi className="h-3.5 w-3.5 shrink-0 text-info-text" />
+        <MonitorTechIcon tone="info" size="sm">
+          <Wifi />
+        </MonitorTechIcon>
         <h2 className="text-label font-medium text-foreground">模型连通性动态分析</h2>
         <span
           className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -1175,7 +1317,23 @@ export function ConnectivityAnalysisPanel({
       <div className="grid gap-px border-b border-line-container bg-line-container/60 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
         <div className="bg-shell-panel px-3 py-2">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-size-badge font-medium text-foreground">窗口质量</div>
+            <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
+              <MonitorTechIcon
+                tone={
+                  successRate === null
+                    ? 'neutral'
+                    : successRate >= 0.95
+                      ? 'success'
+                      : successRate >= 0.8
+                        ? 'warning'
+                        : 'danger'
+                }
+                size="xs"
+              >
+                <ShieldCheck />
+              </MonitorTechIcon>
+              <span>窗口质量</span>
+            </div>
             <span className="text-size-badge tabular-nums text-muted-foreground">
               {s.calls} 次调用
             </span>
@@ -1196,7 +1354,12 @@ export function ConnectivityAnalysisPanel({
           </div>
         </div>
         <div className="bg-shell-panel px-3 py-2">
-          <div className="text-size-badge font-medium text-foreground">实时吞吐（近 5 分钟）</div>
+          <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
+            <MonitorTechIcon tone="info" size="xs">
+              <Gauge />
+            </MonitorTechIcon>
+            <span>实时吞吐（近 5 分钟）</span>
+          </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
             <span
               className={cn(
@@ -1230,7 +1393,12 @@ export function ConnectivityAnalysisPanel({
         </div>
         <div className="bg-shell-panel px-3 py-2">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-size-badge font-medium text-foreground">Token 与生成</div>
+            <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
+              <MonitorTechIcon tone="info" size="xs">
+                <Cpu />
+              </MonitorTechIcon>
+              <span>Token 与生成</span>
+            </div>
             <span className="text-size-badge tabular-nums text-muted-foreground">
               平均生成{' '}
               {s.avgGenerationTps === null ? '—' : `${fmtRate(s.avgGenerationTps, 1)} Token/秒`}
@@ -1261,7 +1429,21 @@ export function ConnectivityAnalysisPanel({
           </div>
         </div>
         <div className="bg-shell-panel px-3 py-2">
-          <div className="text-size-badge font-medium text-foreground">近况与探测</div>
+          <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
+            <MonitorTechIcon
+              tone={
+                last1hTone === 'text-danger-text'
+                  ? 'danger'
+                  : last1hTone === 'text-warning-text'
+                    ? 'warning'
+                    : 'info'
+              }
+              size="xs"
+            >
+              <Radar />
+            </MonitorTechIcon>
+            <span>近况与探测</span>
+          </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
             <span className={cn('text-lg font-semibold leading-none tabular-nums', last1hTone)}>
               {fmtPct(s.last1h.errorRate)}
@@ -1332,6 +1514,9 @@ export function ConnectivityAnalysisPanel({
                 trendOpen && 'rotate-180',
               )}
             />
+            <MonitorTechIcon tone="success" size="xs">
+              <TrendingUp />
+            </MonitorTechIcon>
             <span className="shrink-0 text-label font-medium text-foreground">趋势图表</span>
             <span className="hidden truncate text-size-badge text-muted-foreground sm:inline">
               最近 30 分钟实时吞吐 · 窗口调用趋势
@@ -1476,10 +1661,10 @@ export function ConnectivityAnalysisPanel({
                               r.degraded && 'bg-destructive/[0.04]',
                             )}
                           >
-                            <td className="w-[190px] max-w-[230px] px-2 py-1.5 align-top">
+                            <td className="w-[200px] max-w-[220px] px-2 py-1.5 align-top">
                               <div className="flex items-start gap-1">
                                 <span
-                                  className="line-clamp-2 break-all font-mono text-size-caption leading-tight text-foreground"
+                                  className="break-words font-mono text-size-caption leading-tight text-foreground"
                                   title={r.model}
                                 >
                                   {r.model}
@@ -1488,7 +1673,7 @@ export function ConnectivityAnalysisPanel({
                                   <WifiOff className="mt-0.5 h-3 w-3 shrink-0 text-danger-text" />
                                 ) : null}
                               </div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
+                              <div className="mt-0.5 flex items-center gap-1 text-size-badge text-muted-foreground">
                                 <span
                                   className={cn(
                                     'inline-flex shrink-0 rounded px-1 py-0.5',
@@ -1499,22 +1684,20 @@ export function ConnectivityAnalysisPanel({
                                 >
                                   {r.source === 'relay' ? '中转计费' : '平台自用'}
                                 </span>
-                                {r.displayName ? (
-                                  <span className="truncate" title={r.displayName}>
-                                    {r.displayName}
-                                  </span>
-                                ) : null}
-                                {r.providerCode ? (
-                                  <span className="rounded bg-muted px-1 py-0.5">
-                                    {r.providerCode}
-                                  </span>
-                                ) : null}
-                                <span className={cn('rounded px-1 py-0.5', gradeTone)}>
+                                <span className={cn('shrink-0 rounded px-1 py-0.5', gradeTone)}>
                                   {GRADE_LABEL[r.grade.tier]}
+                                </span>
+                                <span
+                                  className="min-w-0 truncate"
+                                  title={[r.displayName, r.providerCode]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                >
+                                  {[r.displayName, r.providerCode].filter(Boolean).join(' · ')}
                                 </span>
                               </div>
                             </td>
-                            <td className="w-[118px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
+                            <td className="w-[116px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
                               <div>{r.calls} 次</div>
                               <div className={cn('text-size-badge', rowSuccessTone)}>
                                 成功 {fmtPct(rowSuccess)}
@@ -1524,7 +1707,7 @@ export function ConnectivityAnalysisPanel({
                               </div>
                             </td>
                             <td
-                              className="w-[126px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums"
+                              className="w-[120px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums"
                               data-tooltip={`输入 ${r.promptTokens.toLocaleString('zh-CN')} Token · 输出 ${r.completionTokens.toLocaleString('zh-CN')} Token · 最近 5 分钟 ${r.fiveMinVolume.toLocaleString('zh-CN')} Token`}
                             >
                               <div>{fmtTokenCount(r.tokens)} Token</div>
@@ -1532,7 +1715,7 @@ export function ConnectivityAnalysisPanel({
                                 5 分钟 TPS {fmtRate(r.tps5m)}
                               </div>
                             </td>
-                            <td className="w-[188px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
+                            <td className="w-[184px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
                               <div>
                                 平均 {fmtLatency(r.avgLatencyMs)} · 95% {fmtLatency(r.p95LatencyMs)}
                               </div>
@@ -1543,7 +1726,7 @@ export function ConnectivityAnalysisPanel({
                                   : `${fmtRate(r.generationTps, 1)} Token/秒`}
                               </div>
                             </td>
-                            <td className="w-[160px] max-w-[180px] px-2 py-1.5 align-top">
+                            <td className="w-[150px] max-w-[170px] px-2 py-1.5 align-top">
                               <div className="flex flex-wrap items-center gap-1 text-size-badge">
                                 <span className={cn('inline-flex rounded px-1.5 py-0.5', test.cls)}>
                                   {test.label}

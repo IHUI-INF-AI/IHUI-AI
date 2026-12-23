@@ -3228,7 +3228,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   };
   const buildLimits = function () {
     const vals = {
-      maxTextureDimension1D: 8192, maxTextureDimension2D: 8192, maxTextureDimension3D: 2048,
+      maxTextureDimension1D: 16384, maxTextureDimension2D: 16384, maxTextureDimension3D: 8192,
       maxTextureArrayLayers: 256, maxBindGroups: 4, maxBindGroupsPlusVertexBuffers: 24,
       maxBindingsPerBindGroup: 640, maxDynamicUniformBuffersPerPipelineLayout: 8,
       maxDynamicStorageBuffersPerPipelineLayout: 4, maxSampledTexturesPerShaderStage: 16,
@@ -3239,15 +3239,23 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       maxVertexBuffers: 8, maxBufferSize: 268435456, maxVertexAttributes: 16,
       maxVertexBufferArrayStride: 2048, maxInterStageShaderComponents: 60,
       maxInterStageShaderVariables: 16, maxColorAttachments: 8,
-      maxColorAttachmentBytesPerSample: 32, maxComputeWorkgroupStorageSize: 16384,
-      maxComputeInvocationsPerWorkgroup: 256, maxComputeWorkgroupSizeX: 256,
-      maxComputeWorkgroupSizeY: 256, maxComputeWorkgroupSizeZ: 64,
+      maxColorAttachmentBytesPerSample: 32, maxComputeWorkgroupStorageSize: 32768,
+      maxComputeInvocationsPerWorkgroup: 1024, maxComputeWorkgroupSizeX: 1024,
+      maxComputeWorkgroupSizeY: 1024, maxComputeWorkgroupSizeZ: 64,
       maxComputeWorkgroupsPerDimension: 65535
     };
     const proto = window.GPUSupportedLimits && GPUSupportedLimits.prototype;
     const obj = proto ? Object.create(proto) : {};
     Object.keys(vals).forEach(function (k) { def(obj, k, vals[k]); });
     return obj;
+  };
+  const decorateAdapter = function (adapter) {
+    if (!adapter) return makeFakeAdapter();
+    try {
+      def(adapter, 'features', buildFeatures());
+      def(adapter, 'limits', buildLimits());
+    } catch (e) {}
+    return adapter;
   };
   const makeFakeDevice = function () {
     const noop = function () {};
@@ -3324,6 +3332,20 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           },
         });
       }
+      const wrapAdapterGetter = function (key, build) {
+        if (!P) return;
+        try {
+          const d = Object.getOwnPropertyDescriptor(P, key);
+          if (d && d.configurable === false) return;
+          Object.defineProperty(P, key, {
+            configurable: true,
+            enumerable: d ? d.enumerable : true,
+            get: function () { return build(); },
+          });
+        } catch (e) {}
+      };
+      wrapAdapterGetter('features', buildFeatures);
+      wrapAdapterGetter('limits', buildLimits);
       if (P && typeof P.requestAdapterInfo === 'function') {
         P.requestAdapterInfo = function () {
           const self = this;
@@ -3335,11 +3357,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         GP.requestAdapter = function () {
           const self = this;
           let pending;
-          try { pending = origReq.apply(self, arguments); } catch (e) { return Promise.resolve(makeFakeAdapter()); }
+          try { pending = origReq.apply(self, arguments); } catch (e) { return Promise.resolve(decorateAdapter(null)); }
           return Promise.resolve(pending).then(function (adapter) {
-            return adapter || makeFakeAdapter();
+            return decorateAdapter(adapter);
           }, function () {
-            return makeFakeAdapter();
+            return decorateAdapter(null);
           });
         };
       }
@@ -14887,6 +14909,11 @@ mod tests {
         assert!(gpu_js.contains("requestDevice"));
         assert!(gpu_js.contains("GPUSupportedLimits"));
         assert!(gpu_js.contains("GPUStub"));
+        assert!(gpu_js.contains("wrapAdapterGetter('features', buildFeatures)"));
+        assert!(gpu_js.contains("wrapAdapterGetter('limits', buildLimits)"));
+        assert!(gpu_js.contains("decorateAdapter"));
+        assert!(gpu_js.contains("maxTextureDimension1D: 16384"));
+        assert!(gpu_js.contains("maxComputeInvocationsPerWorkgroup: 1024"));
         let mut gpu_off = default_container();
         gpu_off.webgpu_profile = Some("disabled".to_string());
         let gpu_off_js = container_fingerprint_script(&gpu_off).unwrap();
