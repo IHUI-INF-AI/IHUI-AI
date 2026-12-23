@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 电流滑轨(移动端) —— 对齐 Web `ihui-electric-rail` 2026-12-22 定档视觉:
  * 24px 蓝色电流轨道 + 斜纹/顶部高光 + 两束扫光 + 流动电弧 + 发光节点 + 白蓝滑块。
@@ -16,11 +20,16 @@ import {
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 import { rnRadiusFor } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
+import { ELECTRIC_RAIL_PALETTE } from '@ihui/shared/ui/electric-rail-spec'
 
 export const ELECTRIC_TRACK_HEIGHT = 32
 const RAIL_HEIGHT = 24
 const KNOB_SIZE = 28
 const KNOB_INSET = KNOB_SIZE / 2
+const NODE_SIZE = 8
+const NODE_INSET = NODE_SIZE / 2
+const HIT_AREA_WIDTH = 36
+const HIT_AREA_INSET = HIT_AREA_WIDTH / 2
 
 /** 与 Web 完全同形的三段电弧路径(viewBox 360×24,preserveAspectRatio=none 横向拉伸) */
 const ARC_BASE =
@@ -186,17 +195,19 @@ export function ElectricSliderRail<T extends string | number>({
             <Svg width="100%" height="100%" viewBox="0 0 360 24" preserveAspectRatio="none">
               <Defs>
                 <LinearGradient id={`base-${gid}`} x1="0" y1="0" x2="1" y2="0">
-                  <Stop offset="0" stopColor="#061739" />
-                  <Stop offset="0.24" stopColor="#0b2f7a" />
-                  <Stop offset="0.48" stopColor="#1d4ed8" />
-                  <Stop offset="0.68" stopColor="#0ea5e9" />
-                  <Stop offset="0.86" stopColor="#2563eb" />
-                  <Stop offset="1" stopColor="#071b46" />
+                  {ELECTRIC_RAIL_PALETTE.baseStops.map((stop) => (
+                    <Stop key={stop.offset} offset={stop.offset} stopColor={stop.color} />
+                  ))}
                 </LinearGradient>
                 <LinearGradient id={`sheen-${gid}`} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor="#ffffff" stopOpacity="0.16" />
-                  <Stop offset="0.38" stopColor="#ffffff" stopOpacity="0" />
-                  <Stop offset="1" stopColor="#020617" stopOpacity="0.24" />
+                  {ELECTRIC_RAIL_PALETTE.sheenStops.map((stop) => (
+                    <Stop
+                      key={stop.offset}
+                      offset={stop.offset}
+                      stopColor={stop.color}
+                      stopOpacity={stop.opacity}
+                    />
+                  ))}
                 </LinearGradient>
               </Defs>
               <Rect width="360" height="24" fill={`url(#base-${gid})`} />
@@ -204,7 +215,7 @@ export function ElectricSliderRail<T extends string | number>({
                 <Path
                   key={x}
                   d={`M${x} 0 L${x + 12} 24`}
-                  stroke="rgba(191,219,254,0.12)"
+                  stroke={ELECTRIC_RAIL_PALETTE.stripe}
                   strokeWidth={1}
                 />
               ))}
@@ -212,7 +223,7 @@ export function ElectricSliderRail<T extends string | number>({
               <Path
                 d={ARC_BASE}
                 fill="none"
-                stroke="rgba(191,219,254,0.28)"
+                stroke={ELECTRIC_RAIL_PALETTE.arcBase}
                 strokeWidth={0.9}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -220,7 +231,7 @@ export function ElectricSliderRail<T extends string | number>({
               <AnimatedPath
                 d={ARC_A}
                 fill="none"
-                stroke="rgba(56,189,248,0.32)"
+                stroke={ELECTRIC_RAIL_PALETTE.arcAGlow}
                 strokeWidth={4}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -230,7 +241,7 @@ export function ElectricSliderRail<T extends string | number>({
               <AnimatedPath
                 d={ARC_A}
                 fill="none"
-                stroke="rgba(224,242,254,0.95)"
+                stroke={ELECTRIC_RAIL_PALETTE.arcACore}
                 strokeWidth={1.35}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -240,7 +251,7 @@ export function ElectricSliderRail<T extends string | number>({
               <AnimatedPath
                 d={ARC_B}
                 fill="none"
-                stroke="rgba(125,211,252,0.3)"
+                stroke={ELECTRIC_RAIL_PALETTE.arcBGlow}
                 strokeWidth={3}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -250,7 +261,7 @@ export function ElectricSliderRail<T extends string | number>({
               <AnimatedPath
                 d={ARC_B}
                 fill="none"
-                stroke="rgba(125,211,252,0.85)"
+                stroke={ELECTRIC_RAIL_PALETTE.arcBCore}
                 strokeWidth={1}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -271,11 +282,14 @@ export function ElectricSliderRail<T extends string | number>({
                   <Svg width="100%" height="100%" viewBox="0 0 100 24" preserveAspectRatio="none">
                     <Defs>
                       <LinearGradient id={`sweep-a-${gid}`} x1="0" y1="0" x2="1" y2="0">
-                        <Stop offset="0" stopColor="#7dd3fc" stopOpacity="0" />
-                        <Stop offset="0.26" stopColor="#7dd3fc" stopOpacity="0.12" />
-                        <Stop offset="0.5" stopColor="#e0f2fe" stopOpacity="0.86" />
-                        <Stop offset="0.74" stopColor="#38bdf8" stopOpacity="0.28" />
-                        <Stop offset="1" stopColor="#38bdf8" stopOpacity="0" />
+                        {ELECTRIC_RAIL_PALETTE.sweepStops.map((stop) => (
+                          <Stop
+                            key={stop.offset}
+                            offset={stop.offset}
+                            stopColor={stop.color}
+                            stopOpacity={stop.opacity}
+                          />
+                        ))}
                       </LinearGradient>
                     </Defs>
                     <Rect width="100" height="24" fill={`url(#sweep-a-${gid})`} />
@@ -292,11 +306,14 @@ export function ElectricSliderRail<T extends string | number>({
                   <Svg width="100%" height="100%" viewBox="0 0 100 24" preserveAspectRatio="none">
                     <Defs>
                       <LinearGradient id={`sweep-b-${gid}`} x1="0" y1="0" x2="1" y2="0">
-                        <Stop offset="0" stopColor="#7dd3fc" stopOpacity="0" />
-                        <Stop offset="0.26" stopColor="#7dd3fc" stopOpacity="0.12" />
-                        <Stop offset="0.5" stopColor="#e0f2fe" stopOpacity="0.86" />
-                        <Stop offset="0.74" stopColor="#38bdf8" stopOpacity="0.28" />
-                        <Stop offset="1" stopColor="#38bdf8" stopOpacity="0" />
+                        {ELECTRIC_RAIL_PALETTE.sweepStops.map((stop) => (
+                          <Stop
+                            key={stop.offset}
+                            offset={stop.offset}
+                            stopColor={stop.color}
+                            stopOpacity={stop.opacity}
+                          />
+                        ))}
                       </LinearGradient>
                     </Defs>
                     <Rect width="100" height="24" fill={`url(#sweep-b-${gid})`} />
@@ -368,7 +385,7 @@ const styles = StyleSheet.create({
   railShadow: {
     height: RAIL_HEIGHT,
     borderRadius: rnRadiusFor.chip,
-    shadowColor: '#2563eb',
+    shadowColor: ELECTRIC_RAIL_PALETTE.railShadow,
     shadowOpacity: 0.34,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -379,8 +396,8 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.chip,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(147,197,253,0.34)',
-    backgroundColor: '#0b2f7a',
+    borderColor: ELECTRIC_RAIL_PALETTE.railBorder,
+    backgroundColor: ELECTRIC_RAIL_PALETTE.railSurface,
   },
   gloss: {
     position: 'absolute',
@@ -389,7 +406,7 @@ const styles = StyleSheet.create({
     top: 3,
     height: 1,
     borderRadius: 1,
-    backgroundColor: 'rgba(255,255,255,0.34)',
+    backgroundColor: ELECTRIC_RAIL_PALETTE.gloss,
   },
   sweep: {
     position: 'absolute',
@@ -409,15 +426,15 @@ const styles = StyleSheet.create({
   },
   node: {
     position: 'absolute',
-    top: ELECTRIC_TRACK_HEIGHT / 2 - 4,
-    width: 8,
-    height: 8,
-    marginLeft: -4,
-    borderRadius: 4,
-    backgroundColor: 'rgba(240,249,255,0.9)',
+    top: ELECTRIC_TRACK_HEIGHT / 2 - NODE_INSET,
+    width: NODE_SIZE,
+    height: NODE_SIZE,
+    marginLeft: -NODE_INSET,
+    borderRadius: NODE_INSET,
+    backgroundColor: ELECTRIC_RAIL_PALETTE.nodeFill,
     borderWidth: 1,
-    borderColor: 'rgba(8,47,73,0.38)',
-    shadowColor: '#bae6fd',
+    borderColor: ELECTRIC_RAIL_PALETTE.nodeBorder,
+    shadowColor: ELECTRIC_RAIL_PALETTE.nodeShadow,
     shadowOpacity: 0.9,
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 0 },
@@ -430,10 +447,10 @@ const styles = StyleSheet.create({
     width: KNOB_SIZE,
     height: KNOB_SIZE,
     borderRadius: rnRadiusFor.card,
-    backgroundColor: '#eff6ff',
+    backgroundColor: ELECTRIC_RAIL_PALETTE.knobFill,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.92)',
-    shadowColor: '#0284c7',
+    borderColor: ELECTRIC_RAIL_PALETTE.knobBorder,
+    shadowColor: ELECTRIC_RAIL_PALETTE.knobShadow,
     shadowOpacity: 0.5,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -446,15 +463,16 @@ const styles = StyleSheet.create({
     top: 2,
     height: 10,
     borderRadius: rnRadiusFor.card - 1,
-    backgroundColor: 'rgba(255,255,255,0.86)',
+    backgroundColor: ELECTRIC_RAIL_PALETTE.knobShine,
   },
   hitArea: {
     position: 'absolute',
     top: 0,
-    width: 36,
+    width: HIT_AREA_WIDTH,
     height: ELECTRIC_TRACK_HEIGHT,
-    marginLeft: -18,
+    marginLeft: -HIT_AREA_INSET,
   },
 })
 
 export default ElectricSliderRail
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
