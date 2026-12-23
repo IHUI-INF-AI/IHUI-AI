@@ -1,7 +1,3 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 /**
  * Magpie Artifacts 核心存储与数据面（2026-12-23 第 301 批，对标 internal/artifact/store.go、db.go）。
  *
@@ -103,6 +99,7 @@ export interface ArtifactMeta {
   id: string
   title: string
   description?: string
+  icon?: string
   created: string
   updated: string
   versions: ArtifactVersion[]
@@ -125,6 +122,7 @@ export interface ArtifactPublishInput {
   capabilities?: Record<string, unknown>
   label?: string
   version?: number
+  icon?: string
 }
 
 export interface ArtifactCaller {
@@ -822,6 +820,7 @@ export async function publishArtifact(
   if (Array.from(label).length > ARTIFACT_MAX_LABEL) {
     throw new ArtifactError('bad_label', `label is over ${ARTIFACT_MAX_LABEL} characters`)
   }
+  const iconArg = (input.icon ?? '').trim()
   if (input.html !== undefined && input.filePath !== undefined) {
     throw new ArtifactError('bad_request', 'pass html or file_path, not both')
   }
@@ -997,6 +996,7 @@ export async function publishArtifact(
                 : existing.description
                   ? { description: existing.description }
                   : {}),
+              ...(iconArg ? { icon: iconArg } : existing.icon ? { icon: existing.icon } : {}),
               updated: now,
               versions: [...existing.versions, version],
             }
@@ -1004,6 +1004,7 @@ export async function publishArtifact(
               id,
               title,
               ...(descArg ? { description: descArg } : {}),
+              ...(iconArg ? { icon: iconArg } : {}),
               created: now,
               updated: now,
               versions: [version],
@@ -1571,4 +1572,3 @@ export function artifactEtag(id: string, version: number): string {
   // 版本不可变，用 id 与版本生成稳定的强 ETag。
   return `"${createHash('sha256').update(`${id}@${version}`).digest('hex').slice(0, 24)}"`
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
