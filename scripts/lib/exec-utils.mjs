@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { execFileSync, execSync, spawnSync } from 'node:child_process'
+import { execFileSync, execSync } from 'node:child_process'
 
 /** 同步执行命令并 trim stdout；第二参可为 allowFail 布尔值或 execSync 选项对象（含 allowFail）。 */
 export function runTrimmedCommand(cmd, allowFailOrOpts = false) {
@@ -37,26 +37,7 @@ function runCapturedCommand(file, args, { cwd, timeoutMs } = {}) {
   return String(r || '')
 }
 
-/** 同步运行 node 参数数组并合并 stdout/stderr 为逐行读数；一次性 QA 脚本共用。 */
-function runNodeArgs(args, { cwd, timeoutMs = 120000 } = {}) {
-  const r = spawnSync('node', args, {
-    windowsHide: true,
-    encoding: 'utf8',
-    cwd,
-    timeout: timeoutMs,
-  })
-  return {
-    status: r.status,
-    out: ((r.stdout || '') + (r.stderr || '')).split('\n').filter((l) => l.trim()),
-  }
-}
-
 /** 构造绑定仓库根目录的捕获执行器(形参 file,args,timeoutMs)。 */
 export function makeRootCapturedRunner(root) {
   return (file, args, timeoutMs) => runCapturedCommand(file, args, { cwd: root, timeoutMs })
-}
-
-/** 构造绑定仓库根目录的 Node 参数运行器(一次性 QA 脚本共用)。 */
-export function makeRootNodeArgsRunner(root) {
-  return (args) => runNodeArgs(args, { cwd: root })
 }

@@ -40,11 +40,6 @@ export function privateUploadsDir(): string {
   return join(uploadsRoot(), 'private')
 }
 
-/** 分片上传中转目录 */
-export function chunksUploadsDir(): string {
-  return join(uploadsRoot(), 'chunks')
-}
-
 /**
  * 把公开上传 URL(相对 `/uploads/<name>` 或任意域名下的同路径)还原成本地
  * `uploads/public` 内的磁盘路径;非该前缀、目录穿越或非法编码一律返回 null。

@@ -8,26 +8,10 @@
  *   供应商只输出 id/name/baseUrl/模型摘要与数量，不输出 keyList/accounts；
  * - 修改类操作全部转调既有服务（路由默认值、每日预热、relay-agent-config apply），不复制写盘逻辑。
  */
-import { listMagpieProviders, type MagpieProviderView } from './relay-magpie-admin-providers.js'
-import { listRoutingGroups, type RoutingGroupWithMembers } from './relay-routing-group.js'
-import { readRoutingDefaults, updateRoutingDefaults } from './relay-magpie-routing-defaults.js'
-import {
-  readMagpieWarmupSettings,
-  updateMagpieWarmupSettings,
-} from './relay-magpie-daily-warmup.js'
-import {
-  readMagpieStatsSettings,
-  updateMagpieStatsSettings,
-  type MagpieStatsSettings,
-} from './relay-magpie-stats.js'
-import { parseRelayAgentConfigJson, runRelayAgentConfigCli } from './relay-agent-config-cli.js'
-import {
-  isMcpRecord,
-  negotiateMcpProtocolVersion,
-  type StreamableMcpDispatchConfig,
-  type StreamableMcpToolCallResult,
-  type StreamableMcpToolDefinition,
-} from '../utils/mcp-streamable.js'
+import { type MagpieProviderView } from './relay-magpie-admin-providers.js'
+import { type RoutingGroupWithMembers } from './relay-routing-group.js'
+
+import { isMcpRecord, type StreamableMcpToolDefinition } from '../utils/mcp-streamable.js'
 
 export const MAGPIE_SETTINGS_SERVER_NAME = 'ihui-magpie-settings'
 const MAGPIE_SETTINGS_SERVER_TITLE = 'IHUI AI 设置 MCP'
@@ -586,5 +570,3 @@ export function buildMagpieSettingsMcpServerCard(): Record<string, unknown> {
     })),
   }
 }
-
-export const MAGPIE_SETTING_KEYS = SETTING_KEYS

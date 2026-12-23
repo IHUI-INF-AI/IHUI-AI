@@ -7,10 +7,9 @@
  * 只放跨脚本逐字重复、无语义分歧的基础原语;业务判据留在各自脚本。
  */
 
-import { execFileSync } from 'node:child_process'
-import { createHash, createHmac, randomBytes } from 'node:crypto'
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, sep } from 'node:path'
+import { randomBytes } from 'node:crypto'
+import { appendFileSync, mkdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 /** 任意值转字符串并去首尾空白(null/undefined 视为空串)。 */
@@ -182,7 +181,10 @@ export function writeStdoutLine(line) {
 
 /** 构造异常首行提取器:取 message 首行并截断到指定长度。 */
 export function makeErrorFirstLine(max = 200) {
-  return (e) => String(e?.message ?? e ?? '').split(/\r?\n/)[0].slice(0, max)
+  return (e) =>
+    String(e?.message ?? e ?? '')
+      .split(/\r?\n/)[0]
+      .slice(0, max)
 }
 
 /** 四舍五入到两位小数。 */
@@ -295,7 +297,9 @@ export function unicodeLength(text) {
 
 /** 子进程/异常输出压成单行(优先 stderr,最多 200 字符)。 */
 export function oneLineOfError(e) {
-  return String(e?.stderr ?? e?.message ?? e).split(/\r?\n/)[0].slice(0, 200)
+  return String(e?.stderr ?? e?.message ?? e)
+    .split(/\r?\n/)[0]
+    .slice(0, 200)
 }
 
 /** 异常消息取首行;无内容回退「(无输出)」。 */
@@ -592,11 +596,6 @@ export function makeViolationPusher(violations) {
   }
 }
 
-/** 构造根目录下的 node 同步执行器(自检脚本共用)。 */
-export function makeQaRunner(root, spawnSyncFn) {
-  return (a, t = 90000) => spawnSyncFn('node', a, { windowsHide: true, encoding: 'utf8', cwd: root, timeout: t })
-}
-
 /** 构造取值参数读取器(缺值写入 opts.error 并返回空串)。 */
 export function makeOptionValueTaker(argv, state, arg, opts) {
   return () => {
@@ -729,13 +728,14 @@ export function nowIso() {
 
 /** 构造同步 git 执行器（统一缓冲上限、无窗口与 stdio 配置）。 */
 export function makeGitSyncRunner(root) {
-  return (args) => execFileSync('git', args, {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 1 << 26,
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
+  return (args) =>
+    execFileSync('git', args, {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 1 << 26,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
 }
 
 /** 计算文件 sha256；读不到返回 null。 */

@@ -4644,7 +4644,17 @@ function prewarmPublicPages() {
   // R39：再按语言优先级铺满其余路由的中文/英文桶，最后补顶栏多语言桶；
   // 冷启动后 /news、/pricing 等常用页不再排在 100 多个外语桶之后。
   for (const route of otherRoutes) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
-  for (const route of otherRoutes) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+  // 长尾 sitemap 页只预热默认中文桶：每多一个英文桶就多一次整页 SSR，冷启动会被拖到 100 秒以上；
+  // 英文浏览器首次访问长尾页按需回源一次（约 0.2~0.5 秒）即入缓存，不再阻塞全站首轮预热。
+  const extraRouteSet = new Set(PUBLIC_EXTRA_STATIC_ROUTES)
+  const extraEnPriority = new Set([
+    '/community/plaza', '/news/articles', '/news/announcements', '/products', '/developers',
+    '/refund', '/deep-research', '/computer-use', '/company', '/about', '/vip',
+  ])
+  for (const route of otherRoutes) {
+    if (extraRouteSet.has(route) && !extraEnPriority.has(route)) continue
+    allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+  }
   for (const route of otherRoutes) {
     const baseRoute = route.split('?')[0]
     if (PREWARM_TOP_ROUTES.has(baseRoute)) {
@@ -6015,13 +6025,15 @@ function startHeavyWarmIfIdle() {
   const p = (async () => {
     // 公开页/词库预热与静态资源预热可能持续数十秒，单独在背景跑；
     // 不占用每 30s 的首页/登录页刷新节拍，避免首页 60s TTL 过期后在两轮长预热之间反复落 STALE。
-    // 顺序很关键：必须先把公开页铺满，再跑 i18n/静态，最后才跑 9 页 × 7 桶串行 SSR 的工作台壳预热。
-    // 之前四路并发时，工作台壳 63 发串行 SSR 会占满 Next，公开页预热被挤到 1 分钟后仍未轮到，首访继续秒级。
+    // 公开页与应用外壳并行预热，让两边的核心入口同时进入首轮队列；多语言文案与静态资源随后跟进。
     const apis = prewarmPublicApis()
-    await prewarmPublicPages().catch(() => {})
+    // 公开页与应用外壳并行铺：两边的首屏核心页都在各自队列最前，冷启动时同时抢到上游，
+    // 不会出现先等 100 秒公开页、应用页再冷一两分钟的真空档。
+    const publicPages = prewarmPublicPages().catch(() => {})
+    const appShells = prewarmAppShells().catch(() => {})
+    await Promise.all([publicPages, appShells])
     await Promise.all([prewarmI18n(), prewarmStatic()]).catch(() => {})
     await prewarmStatic().catch(() => {})
-    await prewarmAppShells().catch(() => {})
     await apis.catch(() => {})
   })().catch(() => {}).finally(() => {
     if (heavyWarmPromise === p) heavyWarmPromise = null

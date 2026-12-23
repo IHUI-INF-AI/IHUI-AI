@@ -615,16 +615,6 @@ export function eduToolsFor(content: string): string[] {
   return [...out]
 }
 
-/**
- * 财务部(RP-46/RP-47)条件携带:与 eduToolsFor 同一范式(命中才带,普通问答仍返回 [] 保住
- * "无工具 → 打字机逐 token"的流式效果,2026-08-29 先例)。词面与 ai-service 侧
- * conversation._FINANCE_INTENT_PATTERNS + expert_route 财务包 terms 双保险同源。
- * 平台动词(电子税务局/社保/医保/底账/回单)命中时把内置浏览器执行面(browser_*)一并带上
- * —— ai_* 的 phase=automation 只产计划,执行腿就是这组 browser_* 工具(经 tool-delegate
- * 落到用户已连接的浏览器/WorkPanel 端;缺这组 = 计划无人执行 = 造好没装车同型)。
- */
-export const FINANCE_BOOKKEEPING_TOOLS = ['ai_bookkeeping'] as const
-export const FINANCE_TAX_TOOLS = ['ai_tax_filing'] as const
 export const FINANCE_DATA_TOOLS = ['parse_document', 'document_tables'] as const
 export const FINANCE_BROWSER_SURFACE_TOOLS = [
   'browser_screenshot',

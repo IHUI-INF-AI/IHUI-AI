@@ -6,29 +6,10 @@
  * 本批支持静态页面版本、辅助文件、项目数据 db、内嵌页面运行时（db/user/permissions/artifact/assets）与资产；usemagpie.ai 分享与其他页面能力不在本部署内，如实拒绝/说明。
  */
 import { statSync } from 'node:fs'
-import { extname, isAbsolute } from 'node:path'
-import {
-  isMcpRecord,
-  negotiateMcpProtocolVersion,
-  type StreamableMcpDispatchConfig,
-  type StreamableMcpToolCallResult,
-  type StreamableMcpToolDefinition,
-} from '../utils/mcp-streamable.js'
+import { isAbsolute } from 'node:path'
+import { type StreamableMcpToolCallResult } from '../utils/mcp-streamable.js'
 import { normalizeMemoryAgent } from './relay-magpie-memory-mcp.js'
-import {
-  ARTIFACT_CAPABILITIES,
-  ArtifactError,
-  artifactData,
-  artifactPageUrl,
-  artifactUrlBase,
-  deleteArtifact,
-  listArtifactMetas,
-  parseArtifactRef,
-  publishArtifact,
-  readArtifact,
-  type ArtifactPublishFile,
-  type ArtifactPublishInput,
-} from './relay-magpie-artifacts.js'
+import { ARTIFACT_CAPABILITIES, artifactPageUrl } from './relay-magpie-artifacts.js'
 
 export const ARTIFACTS_MCP_ENDPOINT = '/mcp/magpie/artifacts'
 export const ARTIFACTS_MCP_SERVER_NAME = 'ihui-magpie-artifacts'
@@ -658,10 +639,6 @@ export function buildMagpieArtifactsMcpServerCard(): Record<string, unknown> {
       description: t.description,
     })),
   }
-}
-
-export function artifactsPublicBase(env: NodeJS.ProcessEnv = process.env): string {
-  return artifactUrlBase(env)
 }
 
 /** 供路由读取的上传上限常量（96 MiB JSON 请求体）。 */
