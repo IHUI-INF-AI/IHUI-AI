@@ -1032,10 +1032,32 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
     // 最近一次失效但其他已保存账号仍有效时自动切换并置顶，避免整渠道误判掉线。
     let lastResult: Awaited<ReturnType<typeof probeHrssServerSession>> | null = null
     let lastRenewDetail = ''
+    const proactiveIntervalMs = 30 * 60_000
     for (const candidate of payloads) {
       const probed = await probeHrssServerSession(candidate)
       lastResult = probed
+      let activeProbed = probed
       let usable = probed.ok ? candidate : null
+      if (probed.ok) {
+        // 业务票仍有效时也定期回访一次官方统一认证链：既确认主会话仍存活，
+        // 能换到新票就提前轮换并复核，不能换也保持当前有效会话，避免等票据过期才发现。
+        const lastAttempt = candidate.lastSsoRenewAt
+          ? Date.parse(candidate.lastSsoRenewAt)
+          : Number.NaN
+        if (!Number.isFinite(lastAttempt) || Date.now() - lastAttempt > proactiveIntervalMs) {
+          const renewed = await renewHrssSessionViaSso(candidate)
+          lastRenewDetail = renewed.detail
+          if (renewed.renewed) {
+            const recheck = await probeHrssServerSession(renewed.payload)
+            if (recheck.ok) {
+              usable = renewed.payload
+              activeProbed = recheck
+            }
+          } else {
+            usable = { ...candidate, lastSsoRenewAt: new Date().toISOString() }
+          }
+        }
+      }
       if (!probed.ok && probed.status === 'expired') {
         // 业务票过期时，若号池里的吉林省统一认证 Cookie 仍有效，先走官方 loginByJsb 静默换票再复核。
         const renewed = await renewHrssSessionViaSso(candidate)
@@ -1043,18 +1065,21 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
         if (renewed.renewed) {
           const recheck = await probeHrssServerSession(renewed.payload)
           lastResult = recheck
-          if (recheck.ok) usable = renewed.payload
+          if (recheck.ok) {
+            usable = renewed.payload
+            activeProbed = recheck
+          }
         }
       }
       if (usable) {
-        const updated = applyHrssSetCookies(usable, usable === candidate ? probed.setCookies : [])
+        const updated = applyHrssSetCookies(usable, activeProbed.setCookies)
         updated.lastRefreshedAt = new Date().toISOString()
         const saved = await saveOfficialSessionPayload(updated)
         return {
           channel: 'hrss',
           action: 'probed',
           ok: true,
-          code: probed.code || '1',
+          code: activeProbed.code || '1',
           message: HRSS_KEEPALIVE_SUCCESS_MESSAGE,
           saved: !!saved,
           durationMs: Date.now() - startedAt,

@@ -575,7 +575,7 @@ export async function renewHrssSessionViaSso(
       if (renewedAtHop) {
         return {
           renewed: true,
-          payload: current,
+          payload: { ...current, lastSsoRenewAt: new Date().toISOString() },
           detail: `统一认证已静默换发新业务票（${renewedAtHop} 跳）`,
           setCookies: collected,
         }
@@ -591,7 +591,7 @@ export async function renewHrssSessionViaSso(
     if (renewedAtHop) {
       return {
         renewed: true,
-        payload: current,
+        payload: { ...current, lastSsoRenewAt: new Date().toISOString() },
         detail: `统一认证已静默换发新业务票（${renewedAtHop} 跳）`,
         setCookies: collected,
       }

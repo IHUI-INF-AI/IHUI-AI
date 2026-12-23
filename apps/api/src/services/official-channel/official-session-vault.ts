@@ -64,6 +64,8 @@ export interface OfficialSessionPayload {
   expiresAt: string | null
   /** 服务端刷新换票成功的时间；用于阻止旧页面 Cookie 回写覆盖新票据 */
   lastRefreshedAt?: string | null
+  /** 最近一次通过统一认证静默续签/保活的时间；用于节流主动回访，避免高频打官方登录链 */
+  lastSsoRenewAt?: string | null
   /** 已被续期轮换掉的旧刷新票据摘要，防止旧页面在同步失败后把旧票覆盖回号池 */
   supersededRefreshTokenHashes?: string[]
   cookies: OfficialSessionCookie[]
