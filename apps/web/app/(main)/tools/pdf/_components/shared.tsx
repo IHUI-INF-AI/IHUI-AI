@@ -167,8 +167,9 @@ export async function uploadPdfFile(file: File): Promise<string> {
   const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
   if (!base64) throw new Error('文件读取失败，请重新选择文件')
   const res = await uploadFileBase64({ base64, filename: file.name, mime: 'application/pdf' })
-  const fileId = res.data?.file?.id
-  if (!res.success || !fileId) throw new Error('文件上传失败，请稍后重试')
+  if (!res.success) throw new Error('文件上传失败，请稍后重试')
+  const fileId = res.data.file?.id
+  if (!fileId) throw new Error('文件上传失败，请稍后重试')
   return fileId
 }
 
