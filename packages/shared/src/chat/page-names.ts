@@ -41,7 +41,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/exam': '考试',
   '/knowledge-base': '知识库',
   '/knowledge-rag': '检索知识库',
-  '/memory': '记忆',
+  '/memory': '记忆系统',
   '/artifacts': '交付物',
   '/automations': '自动化',
   '/workflows': '工作流',
@@ -51,7 +51,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/developer': '开发者中心',
   '/publish/history': '发布平台',
   '/account-pool': '账号池',
-  '/cloud-run': '云托管 Agent',
+  '/cloud-run': '云端智能体',
   '/deep-research': '深度研究',
   '/image-gen': '图像生成',
   '/drama': '短剧',
@@ -69,12 +69,12 @@ export const PAGE_NAMES: Record<string, string> = {
   '/models': '模型市场',
   '/models/pricing': '模型价格',
   '/free-ai': '免费 AI',
-  '/playground': '试验场',
+  '/playground': '在线测试',
   // 管理台整体一条兜底(345 个子页共用);下面按业务域补常用入口。
   // 2026-12-05 补齐三个此前"含义不确定"的段:已按页面实际文案核实
   // (forge h1 走词包 forge.title=研发流水线;carte 是智汇社社群邀请卡;sag2 是 SAG2 多跳检索页)。
   '/forge': '研发流水线',
-  '/sag2': 'SAG2 多跳检索',
+  '/sag2': 'SAG2 词法多跳检索',
   '/carte': '智汇社社群',
   '/admin': '管理台',
   // 2026-12-05 管理台高频子页细化:此前 170 个子目录共用"管理台"一个兜底名,
