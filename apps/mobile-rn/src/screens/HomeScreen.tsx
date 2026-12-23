@@ -6,8 +6,8 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
-import { DIALOG_HEIGHT_RATIOS, adaptiveDialogContentHeight } from '../lib/dialog-geometry'
-import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../lib/use-dialog-height'
+import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { MATERIAL_DETAIL_FIELDS } from '../lib/material-detail-fields'
 import { DEFAULT_MODEL_CONFIG } from '../lib/model-config'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -55,7 +55,6 @@ import {
   Palette,
   UserPlus,
   MessageCircle,
-  SlidersHorizontal,
   X as CloseIcon,
 } from 'lucide-react-native'
 import type { RootNav } from '../navigation/root-nav'
@@ -89,7 +88,6 @@ import {
 } from '@ihui/api-client'
 import {
   BarHaloBlurTarget,
-  SearchInput,
   HomeScreen as SharedHomeScreen,
   ScrollJumpButton,
   ErrorState,
@@ -127,7 +125,8 @@ import { VoiceNote } from '../components/chat/VoiceNote'
 import { AddPanel } from '../components/AddPanel'
 import { useVoiceRecorder } from '../hooks/use-voice-recorder'
 import { type ModelListItem } from '../components/ModelList'
-import ModelPickerList, { ModelScopeSwitch } from '../components/ModelPickerList'
+import { ModelScopeSwitch } from '../components/ModelPickerList'
+import { ModelPickerDialog } from '../components/ModelPickerDialog'
 import { ContextLimitAxis } from '../components/ContextLimitAxis'
 import { ReasoningEffortAxis } from '../components/ReasoningEffortAxis'
 import { buildRnModelPickerItems } from '../lib/model-catalog-picker'
@@ -170,7 +169,6 @@ import {
   AppImage,
   CloseButton,
   Button,
-  KeyboardAware,
   Loading,
   log,
   OptionChip,
@@ -430,8 +428,6 @@ const navShareStyles = StyleSheet.create({
 
 export function HomeScreen() {
   const materialHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
-  /** 模型弹窗只需「数值上限」:内容短时自适应收高,内容长时封顶后内部滚动 */
-  const dialogMaxHeightStyle = useDialogMaxHeightStyle()
   const { t } = useI18n()
   const share = useShare()
   // ── i18n 消费侧(§19 端内禁硬编码文案,2026-10-24):以下三组替代原模块顶层
@@ -564,32 +560,8 @@ export function HomeScreen() {
   const homeAliveRef = useRef(true)
   // ── 模型参数配置弹窗(对齐 Uniapp ai_index showModelaConfig → ModelConfigDialog) ──
   const [showModelConfig, setShowModelConfig] = useState(false)
-  // 模型选择弹窗(按用途分组展示,与 ChatScreen ModelPickerList / Web ModelSelector 同形态)
+  // 模型选择弹窗(按用途分组展示,与 ChatScreen / Web ModelSelector 共用同一个 ModelPickerDialog)
   const [showModelSelect, setShowModelSelect] = useState(false)
-  /** 弹窗内搜索词(非空时跨全部分组搜索模型名/厂商,web ModelSelector 同语义) */
-  const [modelSearch, setModelSearch] = useState('')
-  /** 搜索框展开态(头部右侧图标开关;收起时清空搜索词) */
-  const [showModelSearch, setShowModelSearch] = useState(false)
-  // ── 模型弹窗几何(2026-11-06):高度按内容自适应,封顶沿用既有 70% 上限 ──
-  // RN 0.86 Fabric:百分比 maxHeight 不给子节点确定高度,列表只写 flex:1 会塌成 0,
-  // 弹窗只剩把手/标题/分类条 ⇒ 模型行不可见。故先给列表确定高度(统一上限),
-  // 再由列表回传的实测内容高把高度收回到「内容小则矮」。
-  /** 固定区(把手/标题/搜索/分类 tab/发丝线)实测高度,列表上限要扣掉它 */
-  const [modelModalChromeHeight, setModelModalChromeHeight] = useState(0)
-  /** 列表内容实测高度(≤0 = 尚未测量,先用上限保证列表能渲染并上报内容尺寸) */
-  const [modelModalContentHeight, setModelModalContentHeight] = useState(0)
-  const modelModalMaxHeight = dialogMaxHeightStyle?.maxHeight ?? 0
-  const modelModalListMaxHeight = Math.max(
-    0,
-    modelModalMaxHeight -
-      MODEL_MODAL_PADDING_TOP -
-      MODEL_MODAL_PADDING_BOTTOM -
-      modelModalChromeHeight,
-  )
-  const modelModalListHeight = adaptiveDialogContentHeight(
-    modelModalContentHeight,
-    modelModalListMaxHeight,
-  )
   const [modelConfig, setModelConfig] = useState<ModelConfig>(DEFAULT_MODEL_CONFIG)
   // ── 素材列表弹窗(对齐 Uniapp ai_index showMaterialList → MaterialList「我的创作」) ──
   // 数据源:getMyCreation,按分类映射 agent/plugin/workflow(对齐 Uniapp getMyCreation → /agent/creation/my/:type)
@@ -814,12 +786,8 @@ export function HomeScreen() {
       })
   }, [])
 
-  /** 关闭模型选择弹窗(搜索词与展开态一并重置,重开时是干净的分类浏览态) */
-  const closeModelModal = (): void => {
-    setShowModelSelect(false)
-    setModelSearch('')
-    setShowModelSearch(false)
-  }
+  /** 关闭模型选择弹窗 */
+  const closeModelModal = (): void => setShowModelSelect(false)
   /** 打开模型选择弹窗 */
   const openModelModal = (): void => {
     // 首屏不再预拉模型目录,打开弹窗才是真实需求点(目录到达后由 ModelPickerList 展示)
@@ -841,36 +809,27 @@ export function HomeScreen() {
     () => buildRnModelPickerItems(chatCatalog, effectiveModelScope),
     [chatCatalog, effectiveModelScope],
   )
-  /** 搜索词非空时按名称/id 过滤(Web 选择器同语义) */
-  const modalPickerItems = useMemo(() => {
-    const q = modelSearch.trim().toLowerCase()
-    if (!q) return allPickerItems
-    return allPickerItems.filter(
-      (m) => m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q),
-    )
-  }, [allPickerItems, modelSearch])
-  const modalModelCount = modalPickerItems.length
-  /** 切换来源档:尽量按 id/名称留住当前模型,留不住则回到自动 */
+  /** 切换来源档:尽量留住当前模型;没有则选新档第一项(与 ChatScreen 同口径) */
   const handleModelScopeChange = (scope: 'personal' | 'ops'): void => {
     if (!isAdmin) return
     if (scope === 'personal' && !hasPersonalModels) return
-    setModelPoolScope(scope)
-    if (!selectedModel) return
     const next = buildRnModelPickerItems(chatCatalog, scope)
-    const keep =
-      next.find((m) => m.id === selectedModel.id) ??
-      next.find((m) => m.name === selectedModel.name)
-    if (!keep) {
+    const keep = selectedModel
+      ? next.find((m) => m.id === selectedModel.id || m.name === selectedModel.name)
+      : undefined
+    const fallback = keep ?? next[0]
+    setModelPoolScope(scope)
+    if (fallback) {
+      setSelectedModel({
+        type: MODEL_CATEGORY_TO_TAB[fallback.category ?? 'chat'] ?? selectedModel?.type ?? 'talk',
+        id: fallback.id,
+        name: fallback.name,
+        channel: fallback.channel,
+        poolScope: fallback.poolScope,
+      })
+    } else {
       setSelectedModel(null)
-      return
     }
-    setSelectedModel({
-      type: MODEL_CATEGORY_TO_TAB[keep.category ?? 'chat'] ?? selectedModel.type,
-      id: keep.id,
-      name: keep.name,
-      channel: keep.channel,
-      poolScope: keep.poolScope,
-    })
   }
   /** 选中模型:回填 id/name/类型与真实通道,关闭弹窗 */
   const handleModelPickItem = (item: ModelListItem): void => {
@@ -1646,143 +1605,51 @@ export function HomeScreen() {
       />
       {/* FloatBox toast(对齐 Uniapp uni.showToast 顶部悬浮提示) */}
       <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />
-      {/* ModelList Modal(对齐 web ModelSelector:底部 sheet + 按用途分组的模型列表)
-       *  入口:输入区模型钮 → openModelModal();选模型后填充输入区小标签 */}
-      <AppModal visible={showModelSelect} variant="slide" onRequestClose={closeModelModal}>
-        {/* 模型选择弹层里有搜索框(下面第 3 个 TextInput),没有避让层时键盘盖住搜索框与结果列表 */}
-        <KeyboardAware style={shellStyles.modelModalBackdrop}>
-          <Tappable
-            style={StyleSheet.absoluteFill}
-            onPress={closeModelModal}
-            accessibilityLabel={t('home.a11yCloseModels')}
-          />
-          <View style={[shellStyles.modelModalSheet, dialogMaxHeightStyle]}>
-            {/* 固定区实测(onLayout):列表高度上限 = 70% 上限 - 上下内边距 - 固定区 */}
-            <View onLayout={(e) => setModelModalChromeHeight(e.nativeEvent.layout.height)}>
-              {/* 拖拽指示条(iOS bottom-sheet 惯例,可下滑关闭) */}
-              <View style={shellStyles.modelModalGrabber} />
-              <View style={shellStyles.modelModalHeader}>
-                <View style={shellStyles.modelModalHeading}>
-                  <Text style={shellStyles.modelModalTitle} numberOfLines={1}>
-                    {t('chat.selectModel')}
-                  </Text>
-                  <Text style={shellStyles.modelModalSubtitle} numberOfLines={1}>
-                    {modelSearch.trim()
-                      ? t('home.modelSelectSearchCount', { count: modalModelCount })
-                      : t('home.modelSelectGroupCount', { count: modalModelCount })}
-                  </Text>
-                </View>
-                {/* 模型参数配置:原先在输入卡工具条上的滑杆钮(2026-12-07 收进模型弹层,
-                    三屏工具条同序);点它先关列表再开配置,避免两层 Modal 叠着。
-                    2026-12-22 李总拍板:四个数值参数只给管理员/开发者,普通用户走 + 面板的「回答风格」。 */}
-                {isAdmin ? (
-                  <Button
-                    variant="icon-muted"
-                    size="icon-xl"
-                    onPress={() => {
-                      // 两个 Modal 不能在同一帧里一关一开(iOS 会报 presentation in progress;
-                      // Android 偶发新弹层被旧弹层的 dismiss 动画带回)。先关列表,等一帧再开配置。
-                      closeModelModal()
-                      setTimeout(() => setShowModelConfig(true), 220)
-                    }}
-                    hitSlop={8}
-                    accessibilityLabel={t('chat.modelConfig')}
-                  >
-                    <SlidersHorizontal size={ICON_SIZES.xl} color={tokens.text.secondary} />
-                  </Button>
-                ) : null}
-                {/* 搜索开关(图标钮,2026-10-15 用户定:最右上一个图标,不带文字) */}
-                <Button
-                  variant="icon-muted"
-                  size="icon-xl"
-                  onPress={() => {
-                    if (showModelSearch) {
-                      setShowModelSearch(false)
-                      setModelSearch('')
-                    } else {
-                      setShowModelSearch(true)
-                    }
-                  }}
-                  hitSlop={8}
-
-                  accessibilityLabel={t('home.a11yModelSearch')}
-                  accessibilityState={{ selected: showModelSearch }}
-                >
-                  <Search
-                    size={ICON_SIZES.xl}
-                    color={showModelSearch ? tokens.brand.cta : tokens.text.secondary}
-                  />
-                </Button>
-                <CloseButton
-                  onPress={closeModelModal}
-                  hitSlop={8}
-                  accessibilityLabel={t('home.closeBtn')}
-                />
-              </View>
-              {/* 搜索框:头部搜索图标开关控制展开/收起(收起即清词);非空时跨全部分类过滤 */}
-              {showModelSearch ? (
-                <SearchInput
-                  colorScheme={resolvedTheme}
-                  value={modelSearch}
-                  onChangeText={setModelSearch}
-                  placeholder={t('home.modelSearchPlaceholder')}
-                  accessibilityLabel={t('home.a11yModelSearchInput')}
-                  containerStyle={shellStyles.modelSearchBox}
-                />
-              ) : null}
-              </View>
-            {/* 列表样式:实测内容高(封顶 70% - 内边距 - 固定区)即确定像素高度的弹性契约;
-                未测得(null)时该项被 RN 忽略,列表退回自然高度以铺开并上报内容尺寸 */}
-            <ModelPickerList
-              style={[
-                shellStyles.modelModalListBody,
-                modelModalListHeight ? { height: modelModalListHeight } : null,
-              ]}
-              items={modalPickerItems}
-              selectedIds={selectedModel ? [selectedModel.id] : []}
-              onSelectItem={handleModelPickItem}
-              onContentSizeChange={(_w, h) => setModelModalContentHeight(h)}
-              onSelectAuto={() => {
-                if (effectiveModelScope !== 'ops') return
-                setSelectedModel(null)
-                closeModelModal()
-              }}
-              autoDisabled={effectiveModelScope === 'personal'}
-              autoSelected={effectiveModelScope === 'ops' && !selectedModel}
-              showPlatformGroups={isAdmin}
-              onManageModels={() => {
-                closeModelModal()
-                rootNav?.navigate('LlmSettings')
-              }}
-              topContent={
-                <>
-                  {isAdmin ? (
-                    <ModelScopeSwitch
-                      value={effectiveModelScope}
-                      onChange={handleModelScopeChange}
-                      personalAvailable={hasPersonalModels}
-                    />
-                  ) : null}
-                  <ReasoningEffortAxis
-                    value={modelConfigDefaults.reasoningEffort}
-                    capabilities={homeReasoningMeta.capabilities}
-                    efforts={homeReasoningMeta.efforts}
-                    modelName={homeReasoningMeta.name}
-                    onRefreshModels={refreshChatModels}
-                    refreshingModels={modelsRefreshing}
-                    onChange={(next) => setModelConfigParam(null, 'reasoningEffort', next)}
-                  />
-                  <ContextLimitAxis
-                    value={modelConfigDefaults.contextLimit}
-                    capacity={homeContextCapacity}
-                    onChange={(next) => setModelConfigParam(null, 'contextLimit', next)}
-                  />
-                </>
-              }
+      {/* 模型选择弹窗:与对话页共用 ModelPickerDialog 同一外壳(96% 居中 ListDialog) */}
+      <ModelPickerDialog
+        visible={showModelSelect}
+        onClose={closeModelModal}
+        items={allPickerItems}
+        selectedIds={selectedModel ? [selectedModel.id] : []}
+        onSelectItem={handleModelPickItem}
+        onSelectAuto={() => {
+          if (effectiveModelScope !== 'ops') return
+          setSelectedModel(null)
+          closeModelModal()
+        }}
+        autoDisabled={effectiveModelScope === 'personal'}
+        autoSelected={effectiveModelScope === 'ops' && !selectedModel}
+        showPlatformGroups={isAdmin}
+        onManageModels={() => {
+          closeModelModal()
+          rootNav?.navigate('LlmSettings')
+        }}
+        topContent={
+          <>
+            {isAdmin ? (
+              <ModelScopeSwitch
+                value={effectiveModelScope}
+                onChange={handleModelScopeChange}
+                personalAvailable={hasPersonalModels}
+              />
+            ) : null}
+            <ReasoningEffortAxis
+              value={modelConfigDefaults.reasoningEffort}
+              capabilities={homeReasoningMeta.capabilities}
+              efforts={homeReasoningMeta.efforts}
+              modelName={homeReasoningMeta.name}
+              onRefreshModels={refreshChatModels}
+              refreshingModels={modelsRefreshing}
+              onChange={(next) => setModelConfigParam(null, 'reasoningEffort', next)}
             />
-          </View>
-        </KeyboardAware>
-      </AppModal>
+            <ContextLimitAxis
+              value={modelConfigDefaults.contextLimit}
+              capacity={homeContextCapacity}
+              onChange={(next) => setModelConfigParam(null, 'contextLimit', next)}
+            />
+          </>
+        }
+      />
       {/* MaterialList 素材弹窗(对齐 Uniapp showMaterialList → MaterialList「我的创作」,底部 sheet)
        *  共享组件:MaterialList 自身不带 Modal,包裹 RN Modal 实现底部 sheet(对齐 BottomPopup 同款) */}
       <AppModal
@@ -2024,8 +1891,7 @@ export function HomeScreen() {
 }
 
 /** 模型弹窗上下内边距:样式与「列表高度上限」计算共用同一常量,避免两处漂移 */
-const MODEL_MODAL_PADDING_TOP = rnSpacing.lg
-const MODEL_MODAL_PADDING_BOTTOM = rnSpacing.sm
+/** 模型选择弹窗布局由共用 ModelPickerDialog/ListDialog 承担 */
 
 const shellStyles = {
   // 页面根容器不设底色(2026-10-20 用户定稿):底色由外层导航容器提供,本页不再叠一层
@@ -2155,74 +2021,7 @@ const shellStyles = {
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.primary,
   } as const,
-  // ── ModelList Modal 弹窗(对齐 BottomPopup sheet 风格) ──
-  modelModalBackdrop: {
-    flex: 1,
-    backgroundColor: tokens.overlay.modal,
-    justifyContent: 'flex-end',
-  } as const,
-  modelModalSheet: {
-    width: '100%',
-    // 高度不写百分比上限(RN 0.86 Fabric 下百分比不给子节点确定高度,列表会塌成 0):
-    // 保留 maxHeight 键(undefined)供门 217 识别 bounded 容器,真正数值由
-    // useDialogMaxHeightStyle 在调用处叠加;内容短时自适应、超上限后内部滚动。
-    maxHeight: undefined,
-    backgroundColor: tokens.surface.card,
-    borderTopLeftRadius: rnRadius.xl,
-    borderTopRightRadius: rnRadius.xl,
-    paddingTop: MODEL_MODAL_PADDING_TOP,
-    paddingBottom: MODEL_MODAL_PADDING_BOTTOM,
-  } as const,
-  modelModalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: rnSpacing.lg,
-    paddingBottom: rnSpacing.sm,
-  } as const,
-  modelModalTitle: {
-    flex: 1,
-    fontSize: rnType.title.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.text.primary,
-  } as const,
-  // ── 弹窗深化(2026-10-15):把手 + 副标题计数 + 分类 tab + 发丝线 + 搜索 ──
-  modelModalGrabber: {
-    alignSelf: 'center',
-    width: rpx(72),
-    height: 4,
-    borderRadius: rnRadiusFor.tiny,
-    backgroundColor: tokens.line.containerStrong,
-    marginBottom: rnSpacing.sm,
-  } as const,
-  modelModalHeading: {
-    flex: 1,
-    paddingRight: rnSpacing.sm,
-  } as const,
-  modelModalSubtitle: {
-    fontSize: rnType.label.size,
-    color: tokens.text.medium,
-    marginTop: rnSpacing['2xs'],
-  } as const,
-  modelModalListBody: {
-    // 列表高度由调用处按「实测内容高,封顶 = 70% - 内边距 - 固定区」写成像素 height
-    // (SectionList/ScrollView 需要确定高度父容器才能渲染并滚动,RN 0.86 Fabric)。
-    // 这里只留兜底约束:不再写 flex:1,否则在高度由子内容决定的 sheet 里会被压成 0 高。
-    flexGrow: 0,
-    flexShrink: 1,
-    minHeight: 0,
-  } as const,
-  // ── 弹窗内搜索(头部图标开关 + 展开态胶囊输入框)──
-  modelSearchToggle: {
-    width: rpx(56),
-    height: rpx(56),
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as const,
-  modelSearchBox: {
-    marginHorizontal: rnSpacing.lg,
-    marginBottom: rnSpacing.sm,
-  } as const,
+  // ── 模型选择弹窗样式已随共用 ModelPickerDialog/ListDialog 收口 ──
   // ── 分享领智汇值弹窗(2026-10-15 重构为共享组件 ShareRewardDialog,样式随组件) ──
   modalMask: {
     flex: 1,
