@@ -1667,3 +1667,15 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-page-mcp.test.ts` 3 条：清单校验/发布归一化；外壳令牌与清单约束下 `list/describe/call` 错误路径及外壳配置；VM 验证 `use("mcp")` 的 `callTool`、`listTools`、`describeTool`、`invalidate` 与 `$file` 拒绝。
 - **验证读数**：隔离 Vitest 共 **50/50 通过**（10 个测试文件，新增 3 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 24 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）。
 - **边界说明**：无 Web/RN 管理页改动、无页面截图；`$file` 文件参数本期明确拒绝，未做真实远端 MCP 服务器联调（单测在 MCP router 关闭的库配置下验证接口与运行时桥）；`sample/tts/dictation` 仍未实现，评论 `send/stop` 代理队列仍在后续批次；不写生产库、不外发网络。
+
+### 第 316 批（2026-12-23）：Artifacts MCP `$file` 参数解析、项目文件授权重试与外壳接线
+
+- **缺口与目标**：第 315 批把 `$file` 一律拒绝，与上游契约不一致：上游服务端会遍历 MCP 工具输入，把只含 `$file` 的对象替换成本制品资源或（经查看器同意后的）项目文件内容，并返回 `fileArgs: true` 与 `files_consent_required` 让外壳询问文件授权。本批补齐服务端解析与外壳重试。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-page-mcp.ts`：新增 `resolveArtifactPageMcpFileArgs`，递归遍历输入（超过 64 层报 `bad_request`）；单键 `{"$file": ...}` 支持字符串资源 id（去 `/_blob/` 前缀）或 `{asset|assetId, path, encoding}`；资源能力与项目文件能力都未声明报 `capability_disabled`（403）；资源须属于当前制品且不超过 10 MiB；项目文件用现有 `runArtifactFilesOp` 读取，未获查看器同意报 `files_consent_required`（403），路径越界/不存在/超 10 MiB 均报 `bad_request`；显式编码支持 `utf8/base64/dataUrl`，未指定时对 `text/*`、`application/json` 且合法 UTF-8 无 NUL 的内容按 `utf8`，否则 `base64`；`call` 在 1 MiB 输入检查后、限流前解析 `$file`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-page-mcp-api.ts`：`list` 在版本声明 `assets` 或「声明 `files` 且有目录」时返回 `fileArgs: true`；`call` 把版本 `assets`/`filesDir` 与请求体 `files === true` 传入服务层。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：`call` 返回 `files_consent_required` 时调用现有 `ensureFilesConsent` 弹窗，同意后带 `files: true` 重试一次，拒绝/超时/冷却映射为 `not_granted` 或 `rate_limited`，取消仍走 `AbortController`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`artifact_guide` 更新 `$file` 已支持说明。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-page-mcp.test.ts`：新增 1 条测试覆盖无能力拒绝、未授权 `files_consent_required`、嵌套输入文本解析、二进制默认 base64、`dataUrl` 编码、同时给资源和路径报错、路径逃逸拒绝。
+- **验证读数**：隔离 Vitest 共 **51/51 通过**（10 个测试文件，新增 1 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 24 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）。
+- **边界说明**：无 Web/RN 管理页改动、无页面截图；页面运行时仍按上游 `plainErr` 对单键 `$file` 返回 `capability_disabled`（上游 runtime 同规则），本次补齐的是服务端契约与外壳文件授权重试；未做真实远端 MCP 服务器联调；`sample/tts/dictation` 仍未实现，评论 `send/stop` 代理队列仍在后续批次；不写生产库、不外发网络。
