@@ -11,6 +11,7 @@ import {
   CommentError,
   commentsStamp,
   deleteCommentThread,
+  editCommentThread,
   getCommentThread,
   listCommentThreads,
   replyCommentThread,
@@ -186,7 +187,13 @@ export async function handleArtifactComments(
           )
         }
       } else if (op !== 'can') {
-        if (op === 'create' || op === 'reply' || op === 'resolve' || op === 'delete') {
+        if (
+          op === 'create' ||
+          op === 'reply' ||
+          op === 'resolve' ||
+          op === 'delete' ||
+          op === 'edit'
+        ) {
           throw new CommentError(
             'consent_required',
             "a page's comments are written through magpie's viewer, which asks the viewer first",
@@ -280,6 +287,11 @@ export async function handleArtifactComments(
         body.resolved !== false,
       )
       return jsonReply(reply, 200, { thread })
+    }
+    if (op === 'edit') {
+      const tid = str(body.tid) || str(body.thread)
+      const comment = await editCommentThread(resolved.id, tid, str(body.cid), body.text)
+      return jsonReply(reply, 200, { comment })
     }
     if (op === 'delete') {
       const tid = str(body.tid) || str(body.thread)

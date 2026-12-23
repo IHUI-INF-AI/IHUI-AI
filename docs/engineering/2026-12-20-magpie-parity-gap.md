@@ -1823,3 +1823,14 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：外壳脚本断言补充 `reply.addEventListener("keydown"` 与 `e.shiftKey&&sendA`。
 - **验证读数**：隔离评论测试文件通过；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；`SHELL_JS_OK`、Prettier 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无页面截图；不新增接口、不复用社区评论组件；不写生产库、不外发网络。
+
+### 第 330 批（2026-12-23）：Artifacts 评论支持原地编辑（复用已有 edited 字段）
+
+- **缺口与目标**：评论数据结构早有 `edited` 字段，但服务层、外壳接口与外壳界面都没有编辑能力，用户发错评论只能删除重发。本批沿用原评论记录与字段原地补编辑，不改存储结构、不新增第二套评论体系。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-comments.ts`：新增 `editCommentThread(id,tid,cid,text)`，复用已有 `checkCommentText` 校验与 `changeThreads` 文件锁写入；只允许编辑非代理评论（代理回复返回 `not_granted`），写入 `edited` 时间戳。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell-api.ts`：外壳评论接口新增 `op:"edit"`，页面令牌同样受 `consent_required` 写门禁约束，返回更新后的评论。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：非代理评论的元信息行增加 Edit 按钮，点击原地切换为预填文本框与 Save/Cancel，保存走 `api("edit",{tid,cid,text})` 并刷新；已编辑评论显示 `· edited` 标记，代理回复不可编辑。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：新增编辑用例（文本更新、`edited` 标记落盘可读、空文本与不存在的评论报错、代理回复拒绝编辑），并补外壳脚本断言。
+- **验证读数**：隔离 Vitest **64/64 通过**（14 个测试文件）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；`SHELL_JS_OK`、Prettier 通过。
+- **边界说明**：本批无 Web/RN 管理页改动、无页面截图；复用既有评论文件与 `edited` 字段，不新增存储、不新增第二套接口；不写生产库、不外发网络。
