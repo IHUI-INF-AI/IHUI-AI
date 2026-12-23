@@ -35,7 +35,7 @@ import type { LiveConnectivityReport } from './ai-model-telemetry-v2.js'
 const TARGET_MARGIN_PCT = 30
 const TARGET_MARGIN = TARGET_MARGIN_PCT / 100
 
-export type LiveMultiplierStatus =
+type LiveMultiplierStatus =
   | 'healthy'
   | 'high_margin'
   | 'low_margin'
@@ -46,7 +46,7 @@ export type LiveMultiplierStatus =
   | 'internal'
   | 'unconfigured'
 
-export interface LiveMultiplierRow {
+interface LiveMultiplierRow {
   model: string
   displayName: string | null
   providerCode: string | null
@@ -75,7 +75,7 @@ export interface LiveMultiplierRow {
   suggestionText: string
 }
 
-export interface LiveMultiplierAnalysis {
+interface LiveMultiplierAnalysis {
   generatedAt: string
   window: LiveProfitRange['window']
   publicModels: number
@@ -101,7 +101,7 @@ export interface LiveMultiplierAnalysis {
   rows: LiveMultiplierRow[]
 }
 
-export interface LiveMonitorInsight {
+interface LiveMonitorInsight {
   id: string
   level: 'good' | 'info' | 'warn' | 'bad'
   category: 'profit' | 'pricing' | 'connectivity'
@@ -167,7 +167,7 @@ function findConfigGroup(
   return undefined
 }
 
-export interface MultiplierVerdictInput {
+interface MultiplierVerdictInput {
   model: string
   config?: {
     modelId?: string | null
@@ -185,7 +185,7 @@ export interface MultiplierVerdictInput {
   revenueCents?: number
 }
 
-export interface MultiplierVerdict {
+interface MultiplierVerdict {
   configuredMultiplier: number | null
   effectiveRelayMultiplier: number | null
   estimatedMargin: number | null
