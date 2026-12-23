@@ -293,4 +293,34 @@ describe('shared artifact visitor email verification (batch 404)', () => {
       await server.close()
     }
   })
+
+  it('limits verification-code sends to 20 per network per hour (batch 408)', async () => {
+    const server = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        { html: '<!doctype html><title>Net</title><p>net</p>' },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      for (let i = 0; i < 20; i++) {
+        const res = await server.inject({
+          method: 'POST',
+          url: `/api/shares/${shareId}/visitors/email`,
+          payload: { email: `net-user-${i}@example.com` },
+        })
+        expect(res.statusCode).toBe(200)
+      }
+      const blocked = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/visitors/email`,
+        payload: { email: 'net-user-20@example.com' },
+      })
+      expect(blocked.statusCode).toBe(429)
+      expect(sentEmails.length).toBe(20)
+    } finally {
+      await server.close()
+    }
+  })
 })

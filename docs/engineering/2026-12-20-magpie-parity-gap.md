@@ -2687,3 +2687,14 @@
 - **验证读数**：相关 5 个测试文件 **28/28 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有分享记录读写/锁、访客 Cookie、落地页模板与运行时权限判定；未新建页面或第二套身份体系。
 - **边界说明**：店主密钥为访客 Cookie 形态（HttpOnly）；`DELETE /api/visitors/me` 设备密钥撤销、全局跨分享邮箱账号、`artifact_repl`、Web/RN 展示、真实截图验收与生产部署仍未完成。
+
+### 第 408 批（2026-12-24）：访客邮箱验证码按来源网络限流
+
+- **缺口与目标**：上游规定同一网络每小时最多 20 次邮箱验证码发送；此前只有同一邮箱每小时 5 次限制。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts`：分享记录新增 `emailNetSends` 时间戳数组（保留/重新分享时继承）；`requestShareVisitorEmailCode` 新增 `options.ip`，在分享锁内统计最近 1 小时网络发送次数，达到 20 次抛 `too_many_requests`（映射 429）。
+  - `routes/magpie-artifacts-share.ts`：发码路由传入 `{ ip: request.ip }`。
+  - `tests/relay-magpie-artifacts-share-email.test.ts`：新增第 3 条测试，同网络连续 20 个不同邮箱发码均 200，第 21 个 429 且实际发信仍为 20 次。
+- **验证读数**：share-email/share-owner/share-live **15/15 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：沿用现有分享锁、`emailSends` 持久化模式与错误码映射，未新增中间件或第二套限流器。
+- **边界说明**：网络维度按单个分享统计，未做跨分享共享计数；进程内访问申请限流与其余未完成项不变。
