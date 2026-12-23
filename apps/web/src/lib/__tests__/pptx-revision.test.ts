@@ -597,5 +597,78 @@ describe('pptx-revision', () => {
     })
     expect(missingBox.reason).toBe('slide-missing')
   })
+
+  it('支持编辑已有演讲备注、为无备注页新增备注，并复制到副本页', async () => {
+    const original = await makeStructuralPptx()
+    const added = await patchPptxEdits(original, {
+      deck: [
+        { kind: 'keep', sourceIndex: 1, notes: '第一页备注\n讲解要点' },
+        { kind: 'keep', sourceIndex: 2, notes: '第二页新增备注' },
+      ],
+    })
+    expect(added.reason).toBeUndefined()
+    expect(added.changed).toBeGreaterThanOrEqual(2)
+
+    const deck = await parsePptxVisual(added.bytes!.buffer as ArrayBuffer)
+    expect(deck.slides[0]?.notes).toBe('第一页备注 讲解要点')
+    expect(deck.slides[1]?.notes).toBe('第二页新增备注')
+
+    const zip = await JSZip.loadAsync(added.bytes!)
+    expect(zip.file('ppt/notesSlides/notesSlide1.xml')).toBeTruthy()
+    expect(zip.file('ppt/notesSlides/notesSlide2.xml')).toBeTruthy()
+    expect(zip.file('ppt/notesSlides/_rels/notesSlide2.xml.rels')).toBeTruthy()
+    expect(zip.file('ppt/notesMasters/notesMaster1.xml')).toBeTruthy()
+    const slide2Rels = await zip.file('ppt/slides/_rels/slide2.xml.rels')!.async('string')
+    expect(slide2Rels).toContain('notesSlide2.xml')
+    const notes2Rels = await zip.file('ppt/notesSlides/_rels/notesSlide2.xml.rels')!.async('string')
+    expect(notes2Rels).toContain('../slides/slide2.xml')
+    expect(notes2Rels).toContain('../notesMasters/notesMaster1.xml')
+    const presRels = await zip.file('ppt/_rels/presentation.xml.rels')!.async('string')
+    expect(presRels).toContain('notesMasters/notesMaster1.xml')
+    const presXml = await zip.file('ppt/presentation.xml')!.async('string')
+    expect(presXml).toContain('notesMasterIdLst')
+    const contentTypes = await zip.file('[Content_Types].xml')!.async('string')
+    expect(contentTypes).toContain('/ppt/notesSlides/notesSlide2.xml')
+    expect(contentTypes).toContain('/ppt/notesMasters/notesMaster1.xml')
+
+    const revised = await patchPptxEdits(added.bytes!.buffer as ArrayBuffer, {
+      deck: [
+        { kind: 'keep', sourceIndex: 1, notes: '修订备注\n第二段' },
+        { kind: 'keep', sourceIndex: 2 },
+      ],
+    })
+    expect(revised.reason).toBeUndefined()
+    const revisedDeck = await parsePptxVisual(revised.bytes!.buffer as ArrayBuffer)
+    expect(revisedDeck.slides[0]?.notes).toBe('修订备注 第二段')
+    expect(revisedDeck.slides[1]?.notes).toBe('第二页新增备注')
+    const revisedZip = await JSZip.loadAsync(revised.bytes!)
+    const revisedNotes = await revisedZip
+      .file('ppt/notesSlides/notesSlide1.xml')!
+      .async('string')
+    expect(revisedNotes).toContain('sz="1200"')
+    expect(revisedNotes).toContain('修订备注')
+
+    const copied = await patchPptxEdits(original, {
+      deck: [
+        { kind: 'keep', sourceIndex: 1, notes: '原页备注' },
+        { kind: 'copy', sourceIndex: 1, notes: '副本备注' },
+      ],
+    })
+    expect(copied.reason).toBeUndefined()
+    const copiedDeck = await parsePptxVisual(copied.bytes!.buffer as ArrayBuffer)
+    expect(copiedDeck.slides).toHaveLength(2)
+    expect(copiedDeck.slides[0]?.notes).toBe('原页备注')
+    expect(copiedDeck.slides[1]?.notes).toBe('副本备注')
+
+    const cleared = await patchPptxEdits(original, {
+      deck: [
+        { kind: 'keep', sourceIndex: 1, notes: '' },
+        { kind: 'keep', sourceIndex: 2 },
+      ],
+    })
+    expect(cleared.reason).toBeUndefined()
+    const clearedDeck = await parsePptxVisual(cleared.bytes!.buffer as ArrayBuffer)
+    expect(clearedDeck.slides[0]?.notes).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

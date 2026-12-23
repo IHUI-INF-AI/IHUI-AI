@@ -57,7 +57,6 @@ import { cn } from '@/lib/utils'
 import { normalizeTaskList } from '@/lib/task-view-model'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
-import { useAiPanelStore } from '@/stores/ai-panel'
 import { type AgentTaskView, isDefaultWorkspacePath, workspaceLabel } from '@/lib/agent-task-view'
 import {
   EmptyState,

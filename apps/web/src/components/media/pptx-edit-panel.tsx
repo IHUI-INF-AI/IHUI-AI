@@ -260,7 +260,7 @@ function patchReasonText(reason: PptxPatchReason | undefined): string {
 }
 
 /**
- * 统一办公系统的演示文稿编辑面板：按幻灯片修改文本框内容、文字样式与表格单元格内容并写回 .pptx，
+ * 统一办公系统的演示文稿编辑面板：按幻灯片修改文本框内容、文字样式、位置尺寸、表格单元格内容与演讲备注并写回 .pptx，
  * 保留原文件的图片、版式与未改动的文字样式，导出为编辑稿而不覆盖原文件。
  */
 export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelProps) {
@@ -270,6 +270,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [drafts, setDrafts] = React.useState<Record<string, string>>({})
   const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
   const [boxDrafts, setBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
+  const [notesDrafts, setNotesDrafts] = React.useState<Record<string, string>>({})
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
@@ -288,6 +289,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setDrafts({})
     setStyleDrafts({})
     setBoxDrafts({})
+    setNotesDrafts({})
     nextSlideKey.current = 1
     nextBlockSource.current = 1000
     void file
@@ -322,6 +324,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   )
   const activeIndex = active ? slides.findIndex((slide) => slide.key === active.key) : -1
   const activeNumber = activeIndex >= 0 ? activeIndex + 1 : 0
+  const activeNotes = active ? (notesDrafts[active.key] ?? active.notes ?? '') : ''
+  const activeNotesModified = active ? activeNotes !== (active.notes ?? '') : false
 
   const contentChangedCount = React.useMemo(() => {
     let count = 0
@@ -384,9 +388,19 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     return count
   }, [boxDrafts, slides])
 
+  const notesChanges = React.useMemo(() => {
+    let count = 0
+    for (const slide of slides) {
+      const draft = notesDrafts[slide.key]
+      if (draft !== undefined && draft !== (slide.notes ?? '')) count += 1
+    }
+    return count
+  }, [notesDrafts, slides])
+
   const changedCount =
-    contentChangedCount + structuralChanges + shapeChanges + layoutChanges
-  const usesDeckPlan = structuralChanges > 0 || shapeChanges > 0 || layoutChanges > 0
+    contentChangedCount + structuralChanges + shapeChanges + layoutChanges + notesChanges
+  const usesDeckPlan =
+    structuralChanges > 0 || shapeChanges > 0 || layoutChanges > 0 || notesChanges > 0
 
   const slideTitleOf = (slide: UiSlide): string => {
     const first = slide.blocks[0]
@@ -412,9 +426,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       )
     })
     if (blockChanged) return true
+    if ((notesDrafts[slide.key] ?? slide.notes ?? '') !== (slide.notes ?? '')) return true
     return slide.tables.some((table) =>
       table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text),
     )
+  }
+
+  const setNotesDraft = (slideKey: string, text: string) => {
+    setNotesDrafts((prev) => ({ ...prev, [slideKey]: text }))
   }
 
   const setDraft = (id: string, text: string) => {
@@ -579,6 +598,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (!active) return
     const key = `copy-${nextSlideKey.current++}`
     const blankCopy = active.blank
+    const currentNotes = notesDrafts[active.key] ?? active.notes ?? ''
     const copiedBoxDrafts: Record<string, PptxTextBoxGeometry> = {}
     const copyBlocks: UiTextBlock[] = active.blocks.map((block) => {
       const currentText = drafts[block.id] ?? block.text
@@ -623,6 +643,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       otherShapeCount: active.otherShapeCount,
     }
     setBoxDrafts((prev) => ({ ...prev, ...copiedBoxDrafts }))
+    if (currentNotes.length > 0) {
+      setNotesDrafts((prev) => ({ ...prev, [key]: currentNotes }))
+    }
     insertAfterActive(nextSlide)
   }
 
@@ -651,6 +674,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setBoxDrafts((prev) => {
       const next = { ...prev }
       for (const block of active.blocks) delete next[block.id]
+      return next
+    })
+    setNotesDrafts((prev) => {
+      const next = { ...prev }
+      delete next[active.key]
       return next
     })
     if (neighbor) setActiveSlideKey(neighbor.key)
@@ -699,7 +727,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           const extraTextBoxes = slide.blocks
             .filter((block) => block.added)
             .map(addedTextBoxOf)
-          totalEdits += extraTextBoxes.length
+          const notes = notesDrafts[slide.key] ?? slide.notes ?? ''
+          totalEdits += extraTextBoxes.length + (notes.length > 0 ? 1 : 0)
           deck.push({
             kind: 'blank',
             title,
@@ -707,6 +736,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             ...(titleStyle ? { titleStyle } : {}),
             ...(bodyStyle ? { bodyStyle } : {}),
             ...(extraTextBoxes.length > 0 ? { extraTextBoxes } : {}),
+            ...(notes.length > 0 ? { notes } : {}),
           })
           continue
         }
@@ -748,12 +778,23 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         }
         const addedTextBoxes = slide.blocks.filter((block) => block.added).map(addedTextBoxOf)
         const deletedTextSources = deletedTextSourcesOf(seed, slide)
+        const currentNotes = notesDrafts[slide.key] ?? slide.notes ?? ''
+        const baselineNotes = slide.notes ?? ''
+        const notesValue =
+          slide.copyOfIndex !== undefined
+            ? currentNotes.length > 0
+              ? currentNotes
+              : undefined
+            : currentNotes !== baselineNotes
+              ? currentNotes
+              : undefined
         totalEdits +=
           textEdits.length +
           boxEdits.length +
           cellEdits.length +
           addedTextBoxes.length +
-          deletedTextSources.length
+          deletedTextSources.length +
+          (notesValue !== undefined ? 1 : 0)
         deck.push({
           kind: slide.copyOfIndex !== undefined ? 'copy' : 'keep',
           sourceIndex,
@@ -762,6 +803,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           ...(cellEdits.length > 0 ? { cellEdits } : {}),
           ...(deletedTextSources.length > 0 ? { deletedTextSources } : {}),
           ...(addedTextBoxes.length > 0 ? { addedTextBoxes } : {}),
+          ...(notesValue !== undefined ? { notes: notesValue } : {}),
         })
       }
       editsPayload = { deck }
@@ -802,7 +844,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       totalEdits = textEdits.length + cellEdits.length
       editsPayload = { textEdits, cellEdits }
     }
-    if (totalEdits === 0 && structuralChanges === 0 && shapeChanges === 0) {
+    if (
+      totalEdits === 0 &&
+      structuralChanges === 0 &&
+      shapeChanges === 0 &&
+      notesChanges === 0
+    ) {
       toast.error('还没有修改任何内容。')
       return
     }
@@ -839,7 +886,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           <span className="font-medium text-foreground">编辑演示文稿</span>
           <span className="mx-1.5">·</span>
           <span>
-            按幻灯片修改文本框内容与样式、位置与尺寸、表格内容，支持新增与删除文本框，以及新增、复制、删除与调整幻灯片顺序；保存后导出为
+            按幻灯片修改文本框内容与样式、位置与尺寸、表格内容与演讲备注，支持新增与删除文本框，以及新增、复制、删除与调整幻灯片顺序；保存后导出为
             PPT 编辑稿，原文件不被覆盖；图片与版式保持不变。
           </span>
           {changedCount > 0 ? (
@@ -1025,12 +1072,43 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                     </Button>
                   </div>
 
-                  {active.notes ? (
-                    <div className="rounded-md border border-border bg-background px-3 py-2 text-label text-muted-foreground">
-                      <span className="mr-1.5 font-medium text-foreground">演讲备注</span>
-                      {active.notes}
+                  <div
+                    className="rounded-md border border-border bg-background px-3 py-2 text-label text-muted-foreground"
+                    data-testid={`pptx-edit-notes-card-${activeNumber}`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-label">
+                        <span className="font-medium text-foreground">演讲备注</span>
+                        {activeNotesModified ? (
+                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                            已修改
+                          </span>
+                        ) : null}
+                      </div>
+                      {activeNotesModified ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setNotesDraft(active.key, active.notes ?? '')}
+                          aria-label="恢复演讲备注原文"
+                          data-testid="pptx-edit-notes-reset"
+                          className="h-7 gap-1"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          恢复原文
+                        </Button>
+                      ) : null}
                     </div>
-                  ) : null}
+                    <Textarea
+                      value={activeNotes}
+                      onChange={(event) => setNotesDraft(active.key, event.target.value)}
+                      rows={2}
+                      aria-label={`${activeNumber} 页演讲备注`}
+                      placeholder="为这张幻灯片补充演讲备注，换行可分段"
+                      data-testid={`pptx-edit-notes-${activeNumber}`}
+                      className="min-h-14 resize-y font-sans text-label leading-5"
+                    />
+                  </div>
 
                   {active.blocks.length === 0 && active.tables.length === 0 ? (
                     <div className="empty-state-center">

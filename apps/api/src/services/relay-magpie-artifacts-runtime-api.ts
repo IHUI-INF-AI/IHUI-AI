@@ -30,6 +30,24 @@ import { handleArtifactTts } from './relay-magpie-artifacts-tts-api.js'
 import { handleArtifactSample } from './relay-magpie-artifacts-sample-api.js'
 import { invokeArtifactEndpoint } from './relay-magpie-artifacts-endpoints.js'
 import {
+  cancelSessionRun,
+  runSessionTurn,
+  sessionAppend,
+  sessionHistory,
+  sessionMessages,
+  sessionModel,
+  sessionTurns,
+  watchSession,
+} from './relay-magpie-artifacts-session.js'
+import {
+  deleteServerFile,
+  getServerState,
+  putServerFile,
+  readServerSeq,
+  syncServerOps,
+  watchServerSeq,
+} from './relay-magpie-artifacts-server.js'
+import {
   ARTIFACT_MAX_API_BODY,
   ArtifactRuntimeError,
   deleteArtifactAsset,
@@ -288,6 +306,249 @@ async function handleEndpoints(request: FastifyRequest, reply: FastifyReply, ref
     .header('Cache-Control', 'no-store')
     .header('X-Content-Type-Options', 'nosniff')
     .send(JSON.stringify(res))
+}
+
+async function handleSession(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
+  const body = parseBody(request)
+  const open = await openRuntime(request, refSeg, strField(body.t), ['session'])
+  const cfgRaw = open.capabilities.session
+  const cfg =
+    cfgRaw && typeof cfgRaw === 'object' && !Array.isArray(cfgRaw)
+      ? (cfgRaw as Record<string, unknown>)
+      : {}
+  const fallbackModel = strField(cfg.model)
+  const system = strField(cfg.system)
+  const op = strField(body.op)
+  const thread = strField(body.thread)
+  let out: unknown
+  if (op === 'list') {
+    out = { messages: await sessionMessages(open.id, thread) }
+  } else if (op === 'warm') {
+    const model = await sessionModel(strField(body.modelTier), strField(body.model), fallbackModel)
+    if (!model) {
+      throw new ArtifactRuntimeError('unavailable', 'no model provider is configured', 503)
+    }
+    out = { ok: true, model }
+  } else if (op === 'stop') {
+    out = { stopped: cancelSessionRun(open.id, thread, strField(body.id)) }
+  } else if (op === 'send') {
+    const text = strField(body.text).trim()
+    if (!text) {
+      throw new ArtifactRuntimeError('invalid_argument', 'message text cannot be empty', 400)
+    }
+    if (Buffer.byteLength(text, 'utf8') > 64 << 10) {
+      throw new ArtifactRuntimeError('invalid_argument', 'message text is too large', 400)
+    }
+    const sample = await import('./relay-magpie-artifacts-sample-api.js')
+    if (!sample.allowArtifactSample(open.id)) {
+      throw new ArtifactRuntimeError(
+        'rate_limited',
+        `a page asks at most ${sample.ARTIFACT_SAMPLE_MOST} times a minute`,
+        429,
+      )
+    }
+    const model = await sessionModel(strField(body.modelTier), strField(body.model), fallbackModel)
+    if (!model) {
+      throw new ArtifactRuntimeError('unavailable', 'no model provider is configured', 503)
+    }
+    const userMessage = await sessionAppend(open.id, {
+      thread,
+      role: 'user',
+      text,
+      status: 'done',
+    })
+    const assistantMessage = await sessionAppend(open.id, {
+      thread,
+      role: 'assistant',
+      text: '',
+      status: 'streaming',
+      by: 'magpie',
+    })
+    const all = await sessionMessages(open.id, thread)
+    const history = sessionHistory(all, assistantMessage.id)
+    void runSessionTurn({
+      id: open.id,
+      thread,
+      msgId: assistantMessage.id,
+      model,
+      system,
+      messages: sessionTurns(history),
+    }).catch(() => {})
+    out = {
+      id: assistantMessage.id,
+      userMessage,
+      assistantMessage,
+    }
+  } else {
+    throw new ArtifactRuntimeError('invalid_argument', 'unknown session op', 400)
+  }
+  return reply
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify(out))
+}
+
+export async function serveArtifactSessionEvents(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    const params = request.params as { ref?: string }
+    const query = request.query as { t?: string; thread?: string }
+    const open = await openRuntime(request, params.ref ?? '', strField(query.t), ['session'])
+    const thread = strField(query.thread)
+    reply.hijack()
+    const raw = reply.raw
+    raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'X-Content-Type-Options': 'nosniff',
+      'Access-Control-Allow-Origin': '*',
+    })
+    raw.write('retry: 2000\n: session\n\n')
+    let closed = false
+    let unsubscribe = () => {}
+    let beat: ReturnType<typeof setInterval> | undefined
+    const cleanup = () => {
+      if (closed) return
+      closed = true
+      if (beat) clearInterval(beat)
+      unsubscribe()
+      try {
+        raw.end()
+      } catch {
+        // 连接已断开
+      }
+    }
+    const send = (event: unknown) => {
+      if (closed) return
+      try {
+        raw.write(`data: ${JSON.stringify(event)}\n\n`)
+      } catch {
+        cleanup()
+      }
+    }
+    const pushSnapshot = async () => {
+      try {
+        send({ messages: await sessionMessages(open.id, thread) })
+      } catch (e) {
+        send({
+          messages: [],
+          problem: e instanceof ArtifactRuntimeError ? e.code : 'unavailable',
+        })
+      }
+    }
+    let pushing = false
+    unsubscribe = watchSession(open.id, () => {
+      if (pushing) return
+      pushing = true
+      void pushSnapshot().finally(() => {
+        pushing = false
+      })
+    })
+    beat = setInterval(() => {
+      if (closed) return
+      try {
+        raw.write(': beat\n\n')
+      } catch {
+        cleanup()
+      }
+    }, 15000)
+    request.raw.on('close', cleanup)
+    reply.raw.on('close', cleanup)
+    raw.on('error', cleanup)
+    await pushSnapshot()
+  } catch (e) {
+    return apiError(reply, e)
+  }
+}
+
+async function handleServer(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
+  const body = parseBody(request)
+  const open = await openRuntime(request, refSeg, strField(body.t), ['server'])
+  const op = strField(body.op) || 'get'
+  const sinceRaw = Number(body.sinceSeq ?? 0)
+  const sinceSeq = Number.isFinite(sinceRaw) && sinceRaw > 0 ? Math.floor(sinceRaw) : 0
+  let out: unknown
+  if (op === 'get' || op === 'sync') {
+    out = await getServerState(open.id, open.n, sinceSeq)
+  } else if (op === 'push') {
+    out = await syncServerOps(open.id, open.n, sinceSeq, body.ops, { id: 'owner' })
+  } else if (op === 'file_put') {
+    const file = await putServerFile(open.id, open.n, body.name, body.contentType, body.text)
+    out = { file }
+  } else if (op === 'file_delete') {
+    out = { deleted: await deleteServerFile(open.id, open.n, body.name) }
+  } else {
+    throw new ArtifactRuntimeError(
+      'invalid_argument',
+      `${JSON.stringify(op)} isn't a server call`,
+      400,
+    )
+  }
+  return reply
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify(out))
+}
+
+export async function serveArtifactServerEvents(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    const params = request.params as { ref?: string }
+    const query = request.query as { t?: string }
+    const open = await openRuntime(request, params.ref ?? '', strField(query.t), ['server'])
+    reply.hijack()
+    const raw = reply.raw
+    raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'X-Content-Type-Options': 'nosniff',
+      'Access-Control-Allow-Origin': '*',
+    })
+    raw.write('retry: 2000\n: server\n\n')
+    let closed = false
+    let unsubscribe = () => {}
+    let beat: ReturnType<typeof setInterval> | undefined
+    const cleanup = () => {
+      if (closed) return
+      closed = true
+      if (beat) clearInterval(beat)
+      unsubscribe()
+      try {
+        raw.end()
+      } catch {
+        // 连接已断开
+      }
+    }
+    const send = (event: unknown) => {
+      if (closed) return
+      try {
+        raw.write(`data: ${JSON.stringify(event)}\n\n`)
+      } catch {
+        cleanup()
+      }
+    }
+    unsubscribe = watchServerSeq(open.id, (seq) => send({ seq }))
+    beat = setInterval(() => {
+      if (closed) return
+      try {
+        raw.write(': ping\n\n')
+      } catch {
+        cleanup()
+      }
+    }, 15000)
+    request.raw.on('close', cleanup)
+    reply.raw.on('close', cleanup)
+    raw.on('error', cleanup)
+    send({ seq: await readServerSeq(open.id) })
+  } catch (e) {
+    return apiError(reply, e)
+  }
 }
 
 async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
@@ -765,6 +1026,8 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
     if (call === 'sample') return await handleArtifactSample(request, reply, refSeg)
     if (call === 'reads') return await handleReads(request, reply, refSeg)
     if (call === 'endpoints') return await handleEndpoints(request, reply, refSeg)
+    if (call === 'server') return await handleServer(request, reply, refSeg)
+    if (call === 'session') return await handleSession(request, reply, refSeg)
     return apiError(reply, new ArtifactRuntimeError('not_found', 'no such runtime call', 404))
   } catch (e) {
     return apiError(reply, e)

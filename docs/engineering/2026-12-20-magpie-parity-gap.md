@@ -2128,6 +2128,7 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-trace.test.ts` 2 条：trace 声明与未知能力拒绝；`shows/from/writes/with` 节点求值/序列化、元素 `data-path/data-field` 挂接、`canvas`、`inspecting/onInspect` 与未声明返回 null；同步更新 `relay-magpie-artifacts-mcp.test.ts` 指南断言。
 - **验证读数**：隔离 Vitest 全部相关测试文件 **23 个 81/81 通过**（含新增 trace 2 条）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：本批补齐 `trace` 的声明式追踪运行时；上游跨库 `claude.places` 符号绑定由宿主/页面自行提供，本仓只按同口径读取 `window[Symbol.for("claude.places")]`。无 Web/RN 管理页改动、无真实浏览器截图（需真实页面开检查模式验收）；`session`、`endpoints`、`server`、`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；未写生产库、未外发网络。
+
 ### 第 357 批（2026-12-23）：Artifacts endpoints 声明式 OpenAPI 与沙箱处理器
 
 - **缺口与目标**：上游 `endpoints` 允许制品声明 OpenAPI `paths` 与可选 `entry`，由页面 `window.claude.use("endpoints").fetch(path, init)` 调 `POST /a/<id>/_api/endpoints`，服务端在隔离沙箱（15s、1 MiB 脚本、32 MiB 目标堆、db 绑定）执行处理器并返回 `{status, headers, body}`；同时提供 MCP `artifact_endpoints` 的 `get_endpoints`/`call_endpoint`/`run_script`。我方此前无该能力。本批复用既有 `artifactData`、`openArtifactFile`、`readArtifact` 与运行时调用分发，不新增存储或第二条数据通道。
@@ -2141,3 +2142,30 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-endpoints.test.ts` 2 条：声明校验与运行时 openapi/fetch/参数校验；HTTP 集成 db 读写、路径参数、状态/响应头（剥离 Set-Cookie）、缺失文档、未声明方法、无声明制品、处理器抛错、自定义 entry 与 MCP 三动作；同步更新 `relay-magpie-artifacts-mcp.test.ts` 九工具与指南断言。
 - **验证读数**：隔离 Vitest 全部相关测试文件 **24 个 83/83 通过**（含新增 endpoints 2 条）；隔离 TypeScript `[api] TOTAL_DIAGS 39 MY_DIAGS 0`（本次改动零新增诊断）；Prettier 通过。
 - **边界说明**：处理器使用 `node:vm` 上下文隔离 + 15 秒超时 + 脚本/日志上限，但不是独立 V8 进程强隔离（本机 owner 本地制品代码，与上游纯 Go moejs 的 32 MiB 硬堆上限有差异，如需硬堆限制后续可迁 worker/独立进程）；无 Web/RN 管理页改动、无真实浏览器截图（需真实页面调 endpoints 验收）；`session`、`server`、`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；未写生产库、未外发网络。
+
+### 第 358 批（2026-12-23）：Artifacts server 本地优先同步引擎
+
+- **缺口与目标**：上游 `server` 能力提供 local-first 同步引擎：`<artifact>/server.json` 保存 journal（最多 5000 条 / 4 MiB）、state、computed 投影、协作文本与作用域文件，支持离线未发队列、操作幂等、`_server.js` reducer 与 SSE seq 通知；页面 `window.claude.use("server")` 暴露 `sync/state/journal/unsent/computed/text/files`。我方此前无该能力。本批复用既有 `artifactsDir`、`acquireFileLock`、`cleanArtifactPath`、`readArtifactMeta`、endpoints 的 `readArtifactHandlerSource`/`normalizeHandlerModule`/`runEndpointScript` 沙箱与 runtime API/SSE 分发，不新增存储或第二套运行时。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-server-config.ts`（无依赖声明校验 `scope`/`entry`，复用 endpoints-config 的 `isValidRelativeHandlerPath`）；`relay-magpie-artifacts.ts` 的 `ARTIFACT_CAPABILITIES` 加入 `server` 并接入校验。
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-server.ts`：读写 `server.json`，独立 `.server.lock` 串行化（避免 reducer 通过 `__magpieDB` 调 `artifactData` 时与 `.lock` 自锁）；`SyncServerOps` 支持 id 幂等、seq 递增、set/delete/merge/text（Unicode code point splice、单文本 ≤256 KiB）/custom、200 条/次上限、8 MiB 总量配额与「未变小才拒」规则、5000 条/4 MiB journal 裁剪、`_server.js` reducer 与 `compute` 重算（无 reducer/computed 时默认 `count/keys/seq/textCount`）；`PutServerFile`/`DeleteServerFile`（路径清理、text/plain 默认、≤256 KiB）；watch 订阅通知 seq。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts`：新增 `handleServer`（get/sync/push/file_put/file_delete）并分发 `_api/server`；新增 `serveArtifactServerEvents` SSE（心跳与 seq 推送）；`apps/api/src/routes/magpie-artifacts-page.ts` 注册 `GET /a/:ref/_api/server/events`。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `server` 运行时实现（localStorage `magpie.srv.*.unsent` 离线队列、SSE 触发同步、>200 条/900KB 分批、永久拒绝时二分拆批/丢弃单个 op、乐观更新文本与 state、computed/text/journal/unsent 订阅、files put/get/list/delete、`use("server")` 仅在声明时自动初始化）；`served/impls` 加入 `server`。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：能力指南加入 server 声明格式、调用形状、配额与 reducer 约定。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-server.test.ts` 2 条：声明校验、reducer/computed、文本 splice、幂等、sinceSeq、文件与配额/错误码；HTTP API（get/push/file 操作、令牌/能力校验/无效参数）与 SSE seq 通知、页面运行时端到端对接真实 HTTP API；同步更新 `relay-magpie-artifacts-mcp.test.ts` 指南断言。
+- **验证读数**：新增 server 测试 2/2 通过；相关 Vitest 25 文件并发跑 84/85（既有 `relay-magpie-artifacts-send.test.ts` 在并发下 1 条时序抖动，单文件重跑 4/4 通过）；隔离 TypeScript `[api] TOTAL_DIAGS 33 MY_DIAGS 0`（本次改动零新增诊断）；Prettier 通过。
+- **边界说明**：SSE 与同步锁跨进程仅覆盖本机单实例文件锁；reducer 复用 `node:vm` 沙箱（15s、9 MiB 脚本上限），非独立 V8 进程；无 Web/RN 管理页改动、无真实浏览器截图（需真实页面声明 server 后验收）；`session`、`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；未写生产库、未外发网络。
+
+### 第 359 批（2026-12-23）：Artifacts session 持久 AI 会话线程
+
+- **缺口与目标**：上游 `session` 能力为每个制品提供持久化 AI 会话线程（`<artifact>/sessions.json`，最多 32 线程、每线程 200 条、单条 64 KiB），支持 `POST /a/<ref>/_api/session`（list/warm/send/stop）与 `GET /a/<ref>/_api/session/events` SSE；`window.claude.use("session").open(thread?).send/warm/onMessages/stop`。本批复用既有发布校验、运行时调用分发、`forwardToChannel` 与 sample 的模型目录/限流/并发队列，不新增模型通道。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-session.ts`：`sessions.json` 持久化与 `.session.lock` 串行化；线程名 ≤64 且禁控制字符、角色/64 KiB 校验、32 线程/200 条上限；`SessionMessages`、`SessionAppend`、`SessionUpdate`（超长截断）、`SessionWatch` 变更通知、运行中会话注册/取消；`sessionHistory` 窗口与 `sessionTurns`；后台 `runSessionTurn` 复用 sample 并发槽位与 `forwardToChannel`（5 分钟超时、Abort 后标 stopped、失败标 error、完成标 done），`sessionModel` 复用 `loadSampleModels`/`chooseSampleModel`。
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`ARTIFACT_CAPABILITIES` 加入 `session`，校验 `session.model`（≤200）/`session.system`（≤64 KiB）。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts`：新增 `handleSession`（list/warm/send/stop，页面令牌+声明校验，send 复用 `allowArtifactSample` 每分钟额度与模型选择并立即返回 user/streaming assistant 消息）；新增 `serveArtifactSessionEvents` SSE（初始快照、变化推送、心跳）。
+  - `apps/api/src/routes/magpie-artifacts-page.ts`：注册 `GET /a/:ref/_api/session/events` 并把 `session` 接入 `_api/:call`。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `session` 运行时实现（`open(thread?)` 返回 `send/warm/onMessages/stop`，EventSource 订阅 SSE 并在错误时 15s 轮询，无 EventSource/共享态 3s 轮询，线程过滤、深冻结消息副本）；`served/impls` 加入 `session`。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：能力指南加入 session 条目与能力清单。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-session.test.ts` 2 条：声明校验/持久化/线程校验/历史窗口；HTTP + 后台模型轮次（mock forwardToChannel）+ stop 取消 + SSE 实时更新 + 运行时 shim（FakeEventSource 过滤/发送/停止）；同步更新 `relay-magpie-artifacts-mcp.test.ts` 指南断言。
+- **验证读数**：隔离 Vitest 全部相关测试文件 **26 个 87/87 通过**（含新增 session 2 条）；隔离 TypeScript `[api] TOTAL_DIAGS 34 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：非流式模型回答（统一 forwardToChannel `stream:false` 完成后一次写入消息，不逐 token 推送中间文本）；会话队列在后台复用 `acquireArtifactSampleSlot` 等待，send 请求本身立即返回；无 Web/RN 管理页改动、无真实浏览器截图（需真实页面声明 session 后验收）；`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；未写生产库、未外发网络。

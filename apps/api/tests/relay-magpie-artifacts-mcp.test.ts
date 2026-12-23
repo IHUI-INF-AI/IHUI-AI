@@ -371,7 +371,9 @@ describe('artifacts MCP tools', () => {
     const dbOnly = await callArtifactsMcpTool('artifact_guide', { capabilities: ['db'] }, caller)
     expect(textOf(dbOnly)).toContain('artifact_data actions')
     expect(textOf(dbOnly)).not.toContain('## Other declared')
-    expect(textOf(guide)).toContain('dictation, tts, sample, embed, reads, trace and endpoints')
+    expect(textOf(guide)).toContain(
+      'dictation, tts, sample, embed, reads, trace, endpoints, server and session',
+    )
     expect(textOf(guide)).toContain('room, network')
     const guideExpectations: Record<string, string> = {
       user: 'owner viewer',
@@ -392,6 +394,8 @@ describe('artifacts MCP tools', () => {
       reads: 'source(alias)',
       trace: 'shows(target',
       endpoints: 'openapi()',
+      server: 'sync()',
+      session: 'onMessages(fn)',
     }
     for (const [capability, expected] of Object.entries(guideExpectations)) {
       const one = await callArtifactsMcpTool(

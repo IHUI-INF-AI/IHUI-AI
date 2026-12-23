@@ -16,6 +16,13 @@ const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationship
 const REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships'
 const SLIDE_REL_TYPE = `${R_NS}/slide`
 const SLIDE_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml'
+const NOTES_SLIDE_REL_TYPE = `${R_NS}/notesSlide`
+const NOTES_MASTER_REL_TYPE = `${R_NS}/notesMaster`
+const THEME_REL_TYPE = `${R_NS}/theme`
+const NOTES_SLIDE_CONTENT_TYPE =
+  'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml'
+const NOTES_MASTER_CONTENT_TYPE =
+  'application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml'
 
 export type PptxEditorReason = 'not-pptx' | 'zip-failed' | 'no-slides'
 export type PptxPatchReason =
@@ -158,6 +165,8 @@ export type PptxDeckSlide =
       readonly deletedTextSources?: readonly number[]
       /** 追加到该页末尾的新文本框。 */
       readonly addedTextBoxes?: readonly PptxNewTextBox[]
+      /** 演讲备注；未传表示不改动，传空字符串表示清空。 */
+      readonly notes?: string
     }
   | {
       readonly kind: 'blank'
@@ -166,6 +175,7 @@ export type PptxDeckSlide =
       readonly titleStyle?: PptxTextStyle
       readonly bodyStyle?: PptxTextStyle
       readonly extraTextBoxes?: readonly PptxNewTextBox[]
+      readonly notes?: string
     }
 
 export interface PptxContentEdits {
@@ -784,6 +794,113 @@ function collectNotesTargets(raw: string | undefined, target: Set<string>): void
   }
 }
 
+function notesTargetFromRels(raw: string | undefined): { path: string; relId: string } | null {
+  if (!raw) return null
+  const doc = parseXml(raw)
+  if (!doc) return null
+  for (const rel of descendants(doc.documentElement, 'Relationship')) {
+    if (!/\/notesSlide$/.test(rel.getAttribute('Type') ?? '')) continue
+    const id = rel.getAttribute('Id')
+    const target = rel.getAttribute('Target')
+    if (id && target) return { path: resolvePartPath('ppt/slides', target), relId: id }
+  }
+  return null
+}
+
+function relativePartTarget(fromDir: string, targetPath: string): string {
+  const from = fromDir.split('/').filter(Boolean)
+  const to = targetPath.split('/').filter(Boolean)
+  let common = 0
+  while (common < from.length && common < to.length && from[common] === to[common]) common += 1
+  return [...Array.from({ length: from.length - common }, () => '..'), ...to.slice(common)].join('/')
+}
+
+function addNotesRelationship(raw: string | undefined, notesPath: string): string | null {
+  const fallback = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"/>`
+  const source = raw ?? fallback
+  const doc = parseXml(source)
+  if (!doc) return null
+  const root = doc.documentElement
+  const usedRids = new Set<string>()
+  let maxRid = 0
+  for (const rel of descendants(root, 'Relationship')) {
+    const id = rel.getAttribute('Id') ?? ''
+    if (id) usedRids.add(id)
+    const numeric = /^rId(\d+)$/.exec(id)
+    if (numeric?.[1]) maxRid = Math.max(maxRid, Number(numeric[1]))
+    if (/\/notesSlide$/.test(rel.getAttribute('Type') ?? '')) {
+      rel.parentNode?.removeChild(rel)
+    }
+  }
+  let nextRid = maxRid + 1
+  while (usedRids.has(`rId${nextRid}`)) nextRid += 1
+  const rel = doc.createElementNS(REL_NS, 'Relationship')
+  rel.setAttribute('Id', `rId${nextRid}`)
+  rel.setAttribute('Type', NOTES_SLIDE_REL_TYPE)
+  rel.setAttribute('Target', relativePartTarget('ppt/slides', notesPath))
+  root.appendChild(rel)
+  return serializeXml(doc, source)
+}
+
+function buildNotesSlideRelsXml(slidePath: string, masterPath: string): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"><Relationship Id="rId1" Type="${R_NS}/slide" Target="${escapeXmlText(relativePartTarget('ppt/notesSlides', slidePath))}"/><Relationship Id="rId2" Type="${NOTES_MASTER_REL_TYPE}" Target="${escapeXmlText(relativePartTarget('ppt/notesSlides', masterPath))}"/></Relationships>`
+}
+
+function notesBodyShapeXml(id: number, text: string): string {
+  return `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}"><p:nvSpPr><p:cNvPr id="${id}" name="备注占位符 ${id - 1}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${blankParagraphsXml(text, 12, false)}</p:txBody></p:sp>`
+}
+
+function buildNotesSlideXml(text: string): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:notes xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${notesBodyShapeXml(2, text)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`
+}
+
+function rewriteNotesXml(xml: string, text: string): string | null {
+  const doc = parseXml(xml)
+  if (!doc) return null
+  const spTree = descendants(doc.documentElement, 'spTree')[0]
+  if (!spTree) return buildNotesSlideXml(text)
+  let target: Element | null = null
+  let fallback: Element | null = null
+  for (const sp of descendants(doc.documentElement, 'sp')) {
+    const txBody = directChildren(sp, 'txBody')[0]
+    if (!txBody) continue
+    const phType = descendants(sp, 'ph')[0]?.getAttribute('type') ?? ''
+    if (['sldNum', 'hdr', 'ftr', 'dt', 'sldImg'].includes(phType)) continue
+    if (phType === 'body') {
+      target = sp
+      break
+    }
+    if (!fallback) fallback = sp
+  }
+  target ??= fallback
+  if (target) {
+    const txBody = directChildren(target, 'txBody')[0]
+    if (!txBody) return null
+    rewriteParagraphTexts(doc, txBody, text)
+    return serializeXml(doc, xml)
+  }
+  let maxId = 1
+  for (const cNvPr of descendants(doc.documentElement, 'cNvPr')) {
+    const numeric = Number.parseInt(cNvPr.getAttribute('id') ?? '', 10)
+    if (Number.isFinite(numeric)) maxId = Math.max(maxId, numeric)
+  }
+  const fragment = parseXml(notesBodyShapeXml(maxId + 1, text))
+  if (!fragment?.documentElement) return null
+  const element = doc.importNode(fragment.documentElement, true)
+  const extLst = directChildren(spTree, 'extLst')[0]
+  if (extLst) spTree.insertBefore(element, extLst)
+  else spTree.appendChild(element)
+  return serializeXml(doc, xml)
+}
+
+function buildNotesMasterXml(): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:notesMaster xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:notesStyle/></p:notesMaster>`
+}
+
+function buildNotesMasterRelsXml(themePath: string): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"><Relationship Id="rId1" Type="${THEME_REL_TYPE}" Target="${escapeXmlText(relativePartTarget('ppt/notesMasters', themePath))}"/></Relationships>`
+}
+
 async function patchPptxDeck(
   zip: JSZip,
   deckSlides: readonly PptxDeckSlide[],
@@ -809,6 +926,13 @@ async function patchPptxDeck(
     if (match) maxSlideNum = Math.max(maxSlideNum, Number(match[1]))
   })
   let nextSlideNum = maxSlideNum + 1
+  let maxNotesNum = 0
+  zip.forEach((path, file) => {
+    if (file.dir) return
+    const match = /^ppt\/notesSlides\/notesSlide(\d+)\.xml$/.exec(path)
+    if (match) maxNotesNum = Math.max(maxNotesNum, Number(match[1]))
+  })
+  let nextNotesNum = maxNotesNum + 1
   const blankLayoutRels = layoutRelationshipXml(originalDeck.slides, originalRelsByIndex)
 
   const prepared: { path: string; xml: string; relsXml?: string }[] = []
@@ -816,6 +940,45 @@ async function patchPptxDeck(
   const keptOrder: number[] = []
   let added = 0
   let contentEdits = 0
+  let notesMasterPath: string | null = null
+  const createdNotesMasterPaths: string[] = []
+  const newNotesWrites: { path: string; xml: string }[] = []
+  const newContentOverrides = new Map<string, string>()
+
+  const ensureNotesMaster = (): string => {
+    if (notesMasterPath) return notesMasterPath
+    const existing = Object.keys(zip.files).find((path) =>
+      /^ppt\/notesMasters\/notesMaster\d+\.xml$/.test(path),
+    )
+    if (existing) {
+      notesMasterPath = existing
+      return existing
+    }
+    const path = 'ppt/notesMasters/notesMaster1.xml'
+    zip.file(path, buildNotesMasterXml())
+    const themePath =
+      Object.keys(zip.files).find((entry) => /^ppt\/theme\/theme\d+\.xml$/.test(entry)) ?? null
+    if (themePath) {
+      zip.file('ppt/notesMasters/_rels/notesMaster1.xml.rels', buildNotesMasterRelsXml(themePath))
+    }
+    notesMasterPath = path
+    createdNotesMasterPaths.push(path)
+    newContentOverrides.set(path, NOTES_MASTER_CONTENT_TYPE)
+    return path
+  }
+
+  const createNotesSlide = (slidePath: string, text: string): string | null => {
+    const masterPath = ensureNotesMaster()
+    const path = `ppt/notesSlides/notesSlide${nextNotesNum++}.xml`
+    const base = path.slice(path.lastIndexOf('/') + 1)
+    newNotesWrites.push({ path, xml: buildNotesSlideXml(text) })
+    newNotesWrites.push({
+      path: `ppt/notesSlides/_rels/${base}.rels`,
+      xml: buildNotesSlideRelsXml(slidePath, masterPath),
+    })
+    newContentOverrides.set(path, NOTES_SLIDE_CONTENT_TYPE)
+    return path
+  }
 
   for (const spec of deckSlides) {
     if (spec.kind === 'blank') {
@@ -830,7 +993,16 @@ async function patchPptxDeck(
         spec.extraTextBoxes,
       )
       if (!xml) return { changed: 0, reason: 'xml-failed' }
-      prepared.push({ path, xml, relsXml: blankLayoutRels })
+      let relsXml = blankLayoutRels
+      if (spec.notes && spec.notes.length > 0) {
+        const notesPath = createNotesSlide(path, spec.notes)
+        if (!notesPath) return { changed: 0, reason: 'xml-failed' }
+        const nextRels = addNotesRelationship(relsXml, notesPath)
+        if (!nextRels) return { changed: 0, reason: 'xml-failed' }
+        relsXml = nextRels
+        contentEdits += 1
+      }
+      prepared.push({ path, xml, relsXml })
       outputPaths.add(path)
       added += 1
       contentEdits += spec.extraTextBoxes?.length ?? 0
@@ -858,12 +1030,40 @@ async function patchPptxDeck(
     }
     if (spec.kind === 'keep') {
       if (outputPaths.has(source.slidePath)) return { changed: 0, reason: 'deck-failed' }
-      prepared.push({ path: source.slidePath, xml })
+      let relsXml: string | undefined
+      if (spec.notes !== undefined) {
+        const sourceRels = originalRelsByIndex.get(spec.sourceIndex)
+        const existingTarget = notesTargetFromRels(sourceRels)
+        const existingFile = existingTarget ? zip.file(existingTarget.path) : null
+        if (existingTarget && existingFile) {
+          const currentXml = await existingFile.async('string')
+          const updatedXml = rewriteNotesXml(currentXml, spec.notes)
+          if (updatedXml === null) return { changed: 0, reason: 'xml-failed' }
+          newNotesWrites.push({ path: existingTarget.path, xml: updatedXml })
+          contentEdits += 1
+        } else if (spec.notes.length > 0) {
+          const notesPath = createNotesSlide(source.slidePath, spec.notes)
+          if (!notesPath) return { changed: 0, reason: 'xml-failed' }
+          const nextRels = addNotesRelationship(sourceRels, notesPath)
+          if (!nextRels) return { changed: 0, reason: 'xml-failed' }
+          relsXml = nextRels
+          contentEdits += 1
+        }
+      }
+      prepared.push({ path: source.slidePath, xml, ...(relsXml !== undefined ? { relsXml } : {}) })
       outputPaths.add(source.slidePath)
       keptOrder.push(spec.sourceIndex)
     } else {
       const path = `ppt/slides/slide${nextSlideNum++}.xml`
-      const relsXml = filterCopySlideRels(originalRelsByIndex.get(spec.sourceIndex))
+      let relsXml = filterCopySlideRels(originalRelsByIndex.get(spec.sourceIndex))
+      if (spec.notes && spec.notes.length > 0) {
+        const notesPath = createNotesSlide(path, spec.notes)
+        if (!notesPath) return { changed: 0, reason: 'xml-failed' }
+        const nextRels = addNotesRelationship(relsXml, notesPath)
+        if (!nextRels) return { changed: 0, reason: 'xml-failed' }
+        relsXml = nextRels
+        contentEdits += 1
+      }
       prepared.push({ path, xml, ...(relsXml !== undefined ? { relsXml } : {}) })
       outputPaths.add(path)
       added += 1
@@ -891,6 +1091,9 @@ async function patchPptxDeck(
       const base = item.path.slice(item.path.lastIndexOf('/') + 1)
       zip.file(`ppt/slides/_rels/${base}.rels`, item.relsXml)
     }
+  }
+  for (const item of newNotesWrites) {
+    zip.file(item.path, item.xml)
   }
 
   const referencedNotes = new Set<string>()
@@ -950,8 +1153,52 @@ async function patchPptxDeck(
     rel.setAttribute('Target', item.path.startsWith('ppt/') ? item.path.slice(4) : item.path)
     relsDoc.documentElement.appendChild(rel)
   }
+  let notesMasterRelId: string | null = null
+  const createdPath = createdNotesMasterPaths[0]
+  if (createdPath) {
+    notesMasterRelId = allocateRid()
+    const rel = relsDoc.createElementNS(REL_NS, 'Relationship')
+    rel.setAttribute('Id', notesMasterRelId)
+    rel.setAttribute('Type', NOTES_MASTER_REL_TYPE)
+    rel.setAttribute(
+      'Target',
+      createdPath.startsWith('ppt/') ? createdPath.slice(4) : createdPath,
+    )
+    relsDoc.documentElement.appendChild(rel)
+  }
 
   const root = presDoc.documentElement
+  if (notesMasterRelId) {
+    let notesMasterList = Array.from(root.children).find(
+      (el) => el.localName === 'notesMasterIdLst',
+    )
+    if (!notesMasterList) {
+      notesMasterList = presDoc.createElementNS(P_NS, 'p:notesMasterIdLst')
+      const before = Array.from(root.children).find((el) =>
+        [
+          'handoutMasterIdLst',
+          'sldIdLst',
+          'sldSz',
+          'notesSz',
+          'smartTags',
+          'embeddedFontLst',
+          'custShowLst',
+          'photoAlbum',
+          'custDataLst',
+          'kinsoku',
+          'defaultTextStyle',
+          'modifyVerifier',
+          'extLst',
+        ].includes(el.localName),
+      )
+      if (before) root.insertBefore(notesMasterList, before)
+      else root.appendChild(notesMasterList)
+    }
+    while (notesMasterList.firstChild) notesMasterList.removeChild(notesMasterList.firstChild)
+    const notesMasterId = presDoc.createElementNS(P_NS, 'p:notesMasterId')
+    notesMasterId.setAttributeNS(R_NS, 'r:id', notesMasterRelId)
+    notesMasterList.appendChild(notesMasterId)
+  }
   const existingList = Array.from(root.children).find((el) => el.localName === 'sldIdLst')
   const sldIdLst = existingList ?? presDoc.createElementNS(P_NS, 'p:sldIdLst')
   if (!existingList) {
@@ -1008,6 +1255,18 @@ async function patchPptxDeck(
         )
         override.setAttribute('PartName', partName)
         override.setAttribute('ContentType', SLIDE_CONTENT_TYPE)
+        ctDoc.documentElement.appendChild(override)
+        existing.add(partName)
+      }
+      for (const [path, contentType] of newContentOverrides) {
+        const partName = `/${path}`
+        if (existing.has(partName)) continue
+        const override = ctDoc.createElementNS(
+          'http://schemas.openxmlformats.org/package/2006/content-types',
+          'Override',
+        )
+        override.setAttribute('PartName', partName)
+        override.setAttribute('ContentType', contentType)
         ctDoc.documentElement.appendChild(override)
         existing.add(partName)
       }

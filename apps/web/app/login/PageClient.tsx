@@ -9,6 +9,7 @@ import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { resolveSafeRedirectTarget } from '@/lib/sso-redirect-guard'
+import { canUseBrowserBack } from '@/lib/browser-back'
 
 /** 扫码面板及其完整登录表单依赖只在 method=qr 时按需加载。 */
 const LoginQrPanel = dynamic(() => import('./LoginQrPanel'), { loading: () => null })
@@ -76,7 +77,7 @@ export default function LoginPageClient() {
     //    Next.js Router 初始化窗口("Router action dispatched before initialization");
     //    下一帧 Router 必已就绪,组件提前卸载时 cleanup 取消,避免幽灵导航。
     const raf = requestAnimationFrame(() => {
-      if (typeof window !== 'undefined' && window.history.length > 2) {
+      if (canUseBrowserBack()) {
         router.back()
       } else {
         // G-413②:`redirect` 是客户端可整写的查询参数,裸喂 router 会把 `/\evil.com`(WHATWG

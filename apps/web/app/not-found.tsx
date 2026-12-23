@@ -6,15 +6,18 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Home, ArrowLeft, ExternalLink } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { NotFound } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { isStaticExportPreview, staticPreviewLiveUrl } from '@/lib/static-preview'
+import { navigateBackOr } from '@/lib/browser-back'
 
 export default function NotFoundPage() {
   const t = useTranslations('common')
+  const router = useRouter()
   const [liveUrl, setLiveUrl] = useState<string | null>(null)
 
   useEffect(() => {
@@ -47,7 +50,7 @@ export default function NotFoundPage() {
             </div>
           ) : null}
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => window.history.back()}>
+            <Button variant="outline" onClick={() => navigateBackOr(router, '/')}>
               <ArrowLeft className="h-4 w-4" />
               {t('back')}
             </Button>

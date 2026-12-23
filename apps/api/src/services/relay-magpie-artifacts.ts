@@ -14,6 +14,7 @@ import { libraryConfigPath } from './relay-library-paths.js'
 import { ArtifactFilesError, resolveArtifactFilesDir } from './relay-magpie-artifacts-files.js'
 import { normalizeArtifactMcpManifest } from './relay-magpie-artifacts-mcp-manifest.js'
 import { validateEndpointsCapability } from './relay-magpie-artifacts-endpoints-config.js'
+import { validateServerCapability } from './relay-magpie-artifacts-server-config.js'
 import {
   emitArtifactDeleted,
   emitArtifactPaths,
@@ -56,6 +57,8 @@ export const ARTIFACT_CAPABILITIES = [
   'reads',
   'trace',
   'endpoints',
+  'server',
+  'session',
 ] as const
 
 interface ArtifactFileEntry {
@@ -521,6 +524,31 @@ function validateCapabilities(
           'bad_capabilities',
           e instanceof Error ? e.message : 'endpoints capability is invalid',
         )
+      }
+    }
+    if (key === 'server') {
+      try {
+        validateServerCapability(val as Record<string, unknown>)
+      } catch (e) {
+        throw new ArtifactError(
+          'bad_capabilities',
+          e instanceof Error ? e.message : 'server capability is invalid',
+        )
+      }
+    }
+    if (key === 'session') {
+      const cfg = val as Record<string, unknown>
+      if (cfg.model !== undefined && (typeof cfg.model !== 'string' || cfg.model.length > 200)) {
+        throw new ArtifactError(
+          'bad_capabilities',
+          'session.model must be a string up to 200 chars',
+        )
+      }
+      if (
+        cfg.system !== undefined &&
+        (typeof cfg.system !== 'string' || Buffer.byteLength(cfg.system, 'utf8') > 64 << 10)
+      ) {
+        throw new ArtifactError('bad_capabilities', 'session.system must be a string up to 64 KiB')
       }
     }
     if (key === 'embed') {

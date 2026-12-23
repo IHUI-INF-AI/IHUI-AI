@@ -117,11 +117,9 @@ const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTM
 // 同一时刻只由一个后台请求刷新缓存；刷新成功换新，失败则继续用旧壳直到窗口结束，避免回源抖动直接卡住页面。
 const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 1800000)
 const DYNAMIC_HTML_REFRESH_RETRY_MS = 5000
-// 外壳经 flight 外置后原始体仅 ~100KB，扩容到 384 个槽位，覆盖全部顶层与高频应用页默认桶及核心页多语言/币种桶，
-// 避免预热桶互相挤掉或被真实访客条目淘汰。
-// 预水合快照 302 条基础壳 + 5 种常见语言/币种桶（约 1200 条）需要同时常驻；旧上限 384 会被外语首访
-// 挤掉中文默认壳，导致默认流量也跌回秒级 SSR。这里按完整多语言工作集留出余量。
-const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 1600
+// 外壳经 flight 外置后原始体仅 ~100KB，按全部应用壳路由 × 全部语言/币种桶留足槽位，
+// 避免任何路由的多语言/币种外壳互相挤掉或被真实访客条目淘汰。
+const DYNAMIC_HTML_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MAX || 8000)
 const dynamicHtmlCache = new Map()
 const dynamicHtmlRefreshing = new Set()
 const dynamicHtmlInflight = new Map()
@@ -850,8 +848,10 @@ function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewr
   if (!key) return
   const entry = finalizeDynamicHtmlCacheEntry(status, outHeaders, body, compressible, rewrote)
   if (!entry) return
+  const existed = dynamicHtmlCache.has(key)
   dynamicHtmlCache.delete(key)
   dynamicHtmlCache.set(key, entry)
+  if (!existed) notePreparedCacheMutation()
   while (dynamicHtmlCache.size > DYNAMIC_HTML_CACHE_MAX_ENTRIES) {
     const oldest = dynamicHtmlCache.keys().next().value
     if (oldest === undefined) break
@@ -2550,9 +2550,8 @@ const loginInflight = new Map()
 const stagedInactiveHtmlByRevision = new Map()
 let adoptedStagedHtml = null
 let stagedDynamicHydratePromise = null
-// 公开页扩容后预热桶约 450 个；上限留足余量，防止 LRU 把刚预热完的热门公开页挤掉。
-// 公开页同样要容纳快照基线 + 5 种语言常用桶，避免多语言访客把中文默认桶挤出内存。
-const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 3600)
+// 公开页与首页/登录全量多语言桶约 5000 条，上限按完整工作集留余量，防止 LRU 把已预热的多语言页挤掉。
+const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 8000)
 
 // R36（2026-12-19）：蓝绿切流后旧构建的边缘内存缓存必须立即失效。
 // 之前边缘进程启动时读一次 HTML 缓存与 bundle manifest，切到新构建后仍把旧 HTML/旧 flight
@@ -4138,8 +4137,10 @@ function activateLoginEntry(key, entry) {
   const { ttl, stale } = loginEntryLifetime(key)
   entry.expiresAt = Date.now() + ttl
   entry.staleUntil = entry.expiresAt + stale
+  const existed = loginCache.has(key)
   loginCache.delete(key)
   loginCache.set(key, entry)
+  if (!existed) notePreparedCacheMutation()
   // 动态详情页数量不可控：单独限量并优先淘汰旧的动态页，绝不把首页/定价页等核心公开页挤出去。
   let dynamicCount = 0
   for (const existingKey of loginCache.keys()) {
@@ -4975,9 +4976,10 @@ function prewarmKeyList(keys, label) {
 
 function prewarmLogin() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
-  const keys = [
-    'zh-CN|auto|zh', 'zh-CN|auto|en', 'en|auto|en', 'ja|auto|zh', 'ko|auto|zh', 'zh-TW|auto|zh',
-  ].map((variant) => `${LOGIN_CACHE_PREFIX}${variant}|${PREWARM_HOST_TAG}`)
+  const keys = []
+  for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
+    for (const lang of ['zh', 'en']) keys.push(`${LOGIN_CACHE_PREFIX}${locale}|auto|${lang}|${PREWARM_HOST_TAG}`)
+  }
   return prewarmKeyList(keys, '/login')
 }
 
@@ -4995,9 +4997,10 @@ function prewarmHeadersForKey(key) {
 /** 首页 `/` 回源一次常见要 0.4~8 秒（还要预取汇率），预热默认中文桶 + 英文 Accept-Language 桶。 */
 function prewarmHome() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
-  const keys = [
-    'zh-CN|auto|zh', 'zh-CN|auto|en', 'en|auto|en', 'ja|auto|zh', 'ko|auto|zh', 'zh-TW|auto|zh',
-  ].map((variant) => `${HOME_CACHE_PREFIX}${variant}|${PREWARM_HOST_TAG}`)
+  const keys = []
+  for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
+    for (const lang of ['zh', 'en']) keys.push(`${HOME_CACHE_PREFIX}${locale}|auto|${lang}|${PREWARM_HOST_TAG}`)
+  }
   return prewarmKeyList(keys, '/')
 }
 
@@ -5112,49 +5115,24 @@ function prewarmPublicPages() {
   if (now - lastPublicPrewarmAt < Math.max(60000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.8))) return Promise.resolve()
   lastPublicPrewarmAt = now
   const allKeys = []
+  const publicVariants = []
+  for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
+    for (const lang of ['zh', 'en']) publicVariants.push(`${locale}|auto|${lang}`)
+  }
   const downloadRoutes = PUBLIC_PREWARM_ROUTES.map(([route]) => route).filter((route) => route.startsWith('/download/'))
   const otherRoutes = PUBLIC_PREWARM_ROUTES.map(([route]) => route).filter((route) => !route.startsWith('/download/'))
-  // 下载详情页最怕冷回源（desktop 要等远端解析）：manifest 热重建清空 HTML 缓存或边缘重启后，
-  // 并发工人第一波先把 8 个平台的中/英文桶全部铺回内存，首访直接命中。
+  // 下载详情页最怕冷回源（desktop 要等远端解析）：先把全部平台的中英文及常用外语桶铺满。
   for (const route of downloadRoutes) {
-    allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
-    allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
-  }
-  // R39：再按语言优先级铺满其余路由的中文/英文桶，最后补顶栏多语言桶；
-  // 冷启动后 /news、/pricing 等常用页不再排在 100 多个外语桶之后。
-  for (const route of otherRoutes) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
-  // 长尾 sitemap 页只预热默认中文桶：每多一个英文桶就多一次整页 SSR，冷启动会被拖到 100 秒以上；
-  // 英文浏览器首次访问长尾页按需回源一次（约 0.2~0.5 秒）即入缓存，不再阻塞全站首轮预热。
-  const extraRouteSet = new Set(PUBLIC_EXTRA_STATIC_ROUTES)
-  const extraEnPriority = new Set([
-    '/community/plaza', '/news/articles', '/news/announcements', '/products', '/developers',
-    '/refund', '/deep-research', '/computer-use', '/company', '/about', '/vip',
-    '/en/use-cases/ai-design', '/en/use-cases/ai-edu', '/en/use-cases/ai-marketing',
-    '/en/use-cases/ai-research', '/en/use-cases/ai-translation',
-  ])
-  // 英文浏览器（无 locale Cookie 时仅靠 Accept-Language 落 en 桶）同样铺满：此前长尾公开页只预热中文桶，
-  // 实测部署/负载期间英文首访冷回源会放大到 2~4 秒；高频文档/对比/用例页先补，其余长尾页紧随其后。
-  const isExtraEnUrgent = (route) =>
-    extraEnPriority.has(route) || route.startsWith('/docs/') || route.startsWith('/compare/') ||
-    route.startsWith('/use-cases/') || route === '/hospital'
-  const extraEnDeferred = []
-  for (const route of otherRoutes) {
-    if (extraRouteSet.has(route) && !isExtraEnUrgent(route)) {
-      extraEnDeferred.push(route)
-      continue
+    for (const variant of publicVariants) {
+      allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variant}|${PREWARM_HOST_TAG}`)
     }
-    allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
   }
-  for (const route of extraEnDeferred) {
-    allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+  // 所有公开路由全部 5 种界面语言 × 中英文浏览器语言桶都预热：不再只覆盖顶部页，长尾对比/文档/用例页在并发外语首访时也不会集体冷回源拖到秒级。
+  for (const variant of publicVariants.slice(0, 2)) {
+    for (const route of otherRoutes) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variant}|${PREWARM_HOST_TAG}`)
   }
-  for (const route of otherRoutes) {
-    const baseRoute = route.split('?')[0]
-    if (PREWARM_TOP_ROUTES.has(baseRoute)) {
-      for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
-        for (const lang of ['zh', 'en']) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`)
-      }
-    }
+  for (const variant of publicVariants.slice(2)) {
+    for (const route of otherRoutes) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variant}|${PREWARM_HOST_TAG}`)
   }
   // 常驻缓存内已有可用副本时不再每轮全量重渲染：清空后的首轮补齐全部缺失项，
   // 之后每轮只刷新核心入口 + 最老的 64 个陈旧项，其余过期页由访客访问时先秒回旧壳再后台刷新。
@@ -5166,13 +5144,16 @@ function prewarmPublicPages() {
   }
   const selectedKeys = []
   const staleCandidates = []
+  let addedKeys = 0
   for (const key of allKeys) {
     const existing = loginCache.get(key)
     const alive = existing && existing.staleUntil > now
     // 刚切流预水合/刚启动补齐的优先页仍在新鲜期时不再立刻重渲染，避免切流后几十秒白白重复压上游。
     const priorityFresh = existing && existing.expiresAt > now + Math.floor(PUBLIC_CACHE_TTL_MS * 0.25)
-    if (!alive || (isPriorityKey(key) && !priorityFresh)) selectedKeys.push(key)
-    else if (existing.expiresAt <= now) staleCandidates.push({ key, expiresAt: existing.expiresAt })
+    if (!alive || (isPriorityKey(key) && !priorityFresh)) {
+      if (!alive) addedKeys += 1
+      selectedKeys.push(key)
+    } else if (existing.expiresAt <= now) staleCandidates.push({ key, expiresAt: existing.expiresAt })
   }
   staleCandidates.sort((a, b) => a.expiresAt - b.expiresAt)
   const refreshSlice = Math.max(0, Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_PREWARM_REFRESH_SLICE || 64) || 0)
@@ -5184,14 +5165,17 @@ function prewarmPublicPages() {
       const hotRoutes = await discoverHotDynamicPrewarmRoutes()
       const hotKeys = []
       for (const route of hotRoutes) {
-        for (const lang of ['zh', 'en']) {
-          const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|${lang}|${PREWARM_HOST_TAG}`
+        for (const variant of publicVariants) {
+          const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variant}|${PREWARM_HOST_TAG}`
           if (!allKeys.includes(key) && !hotKeys.includes(key) && !loginEntryFreshEnough(key, now)) hotKeys.push(key)
         }
       }
       // 今日头条、热门故事与热门标签置顶：访客最常点进的动态详情页优先铺壳。
-      const hotPriorityPrefix = downloadRoutes.length * 2
-      if (hotKeys.length) selectedKeys.splice(hotPriorityPrefix, 0, ...hotKeys)
+      const hotPriorityPrefix = downloadRoutes.length * publicVariants.length
+      if (hotKeys.length) {
+        addedKeys += hotKeys.length
+        selectedKeys.splice(hotPriorityPrefix, 0, ...hotKeys)
+      }
     } catch {}
     let cursor = 0
     const failedKeys = []
@@ -5231,7 +5215,7 @@ function prewarmPublicPages() {
       return
     }
     console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms fail=${failedKeys.length}`)
-    setTimeout(() => { persistActivePreparedSnapshot().catch(() => {}) }, 1500).unref?.()
+    if (addedKeys > 0) setTimeout(() => { persistActivePreparedSnapshot().catch(() => {}) }, 1500).unref?.()
   })().finally(() => { if (publicPrewarmPromise === p) publicPrewarmPromise = null })
   publicPrewarmPromise = p
   return p
@@ -5442,6 +5426,11 @@ function prewarmAppShells() {
   // 第二优先：核心工作页补齐其余语言/币种桶，覆盖登录后常见偏好。
   for (const route of routes) {
     if (!coreSet.has(route)) continue
+    for (let i = 1; i < buckets.length; i++) queue.push({ route, bucket: buckets[i] })
+  }
+  // 全量路由补齐其余语言/币种桶，避免并发外语访客落到未预热的二级应用页时集体冷回源到秒级。
+  for (const route of routes) {
+    if (coreSet.has(route)) continue
     for (let i = 1; i < buckets.length; i++) queue.push({ route, bucket: buckets[i] })
   }
   const startedAt = Date.now()
@@ -6234,12 +6223,12 @@ let apiCacheBytes = 0
 // R28：根路径公共 JSON 资产（非 /api 前缀）同样纳入微缓存。上游已声明 public + s-maxage + stale-while-revalidate，
 // 但只有兜到这层才不会被 Next 重建后的冷缓存拖到 1-3 秒，且顺带拿到 Brotli 预压缩。
 const API_CACHE_EXTRA_JSON_RE = /^\/(?:github-stars|downloads)\.json(?:\?|$)/
-const FLIGHT_CACHE_MAX_ENTRIES = 384
+const FLIGHT_CACHE_MAX_ENTRIES = 6000
 // HTML 缓存最长 stale 窗口 30 分钟：比它更老的 flight 包不会再被任何缓存 HTML 引用，才允许淘汰。
 const FLIGHT_CACHE_PROTECT_MS = 45 * 60 * 1000
 // R45：登录后动态应用页 flight 不进共享缓存，浏览器侧 private immutable 已承担重复访问；
 // 边缘最多留 32 份、10 分钟内优先保护，防止大量动态路由把常驻内存撑大。
-const FLIGHT_LIVE_CACHE_MAX_ENTRIES = 128
+const FLIGHT_LIVE_CACHE_MAX_ENTRIES = 6000
 const FLIGHT_LIVE_CACHE_PROTECT_MS = 10 * 60 * 1000
 
 // R57：只有这些「上游会声明 public 缓存」的公开内容 API 才进公共微缓存通道；
@@ -6848,7 +6837,7 @@ function inactiveTargetWarmRoutes() {
   for (const route of APP_SHELL_PREWARM_ROUTES) push(route)
   return ordered
 }
-const STAGED_INACTIVE_HTML_MAX_ROUTES = 1500
+const STAGED_INACTIVE_HTML_MAX_ROUTES = Number(process.env.IHUI_LOCAL_EDGE_STAGED_HTML_MAX_ROUTES || 8000)
 const STAGED_INACTIVE_HTML_MAX_BYTES = 2 * 1024 * 1024
 function inactiveStagedPlan(route) {
   let publicKey = ''
@@ -6884,19 +6873,8 @@ function inactiveStagedPublicVariantPlans(route, plan) {
     seen.add(key)
     plans.push({ kind: 'public', key, headers: prewarmHeadersForKey(key) })
   }
-  add('zh-CN|auto|en')
-  const baseRoute = String(route || '').split('?')[0]
-  const corePublic = route === '/' || route === '/login' || route === '/login?' ||
-    PREWARM_TOP_ROUTES.has(baseRoute) ||
-    INACTIVE_TARGET_CORE_PUBLIC_ROUTES.includes(route) ||
-    INACTIVE_TARGET_CORE_PUBLIC_ROUTES.includes(baseRoute)
-  if (corePublic) {
-    for (const variant of ['en|auto|en', 'ja|auto|zh', 'ko|auto|zh', 'zh-TW|auto|zh']) add(variant)
-  }
-  if (PREWARM_TOP_ROUTES.has(baseRoute)) {
-    for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
-      for (const lang of ['zh', 'en']) add(`${locale}|auto|${lang}`)
-    }
+  for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
+    for (const lang of ['zh', 'en']) add(`${locale}|auto|${lang}`)
   }
   return plans
 }
@@ -6910,6 +6888,9 @@ const PREPARED_SNAPSHOT_FILE = process.env.IHUI_LOCAL_EDGE_PREPARED_SNAPSHOT ||
 const PREPARED_SNAPSHOT_MAGIC = 'IHUIPREP2\n'
 let stagedSnapshotWritePromise = null
 let preparedSnapshotWritePromise = null
+let preparedSnapshotDirtyCount = 0
+let preparedSnapshotPersistTimer = null
+let preparedSnapshotSuppressDirty = false
 
 function stagedBucketForBuild(sha) {
   let bucket = stagedInactiveHtmlByRevision.get(sha)
@@ -7054,7 +7035,11 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
       if (entry.variants && entry.variants.size) {
         for (const [enc, variant] of entry.variants) {
           if (!variant || !Buffer.isBuffer(variant.body)) continue
-          const bodyRef = put(variant.body)
+          // identity 变体与 raw 字节完全相同时复用同一个 blob，避免快照里每页两份原文。
+          const bodyRef = enc === 'identity' && (variant.body === entry.raw ||
+            (variant.body.length === entry.raw.length && variant.body.equals(entry.raw)))
+            ? rawRef
+            : put(variant.body)
           if (bodyRef >= 0) variants.push({ enc, headers: variant.headers || {}, bodyRef })
         }
       }
@@ -7168,6 +7153,7 @@ function restorePreparedSnapshotForActiveBuild() {
   }
   const now = Date.now()
   let restoredPublic = 0
+  preparedSnapshotSuppressDirty = true
   for (const item of Array.isArray(header.public) ? header.public : []) {
     if (!item || !item.key) continue
     const raw = blobs[item.rawRef]
@@ -7224,6 +7210,8 @@ function restorePreparedSnapshotForActiveBuild() {
     if (adoptedStagedHtml && adoptedStagedHtml.revision === revision) adoptedStagedHtml.dynamicEntries.delete(item.descriptor)
     restoredDynamic += 1
   }
+  preparedSnapshotSuppressDirty = false
+  preparedSnapshotDirtyCount = 0
   while (dynamicHtmlCache.size > DYNAMIC_HTML_CACHE_MAX_ENTRIES) {
     const oldest = dynamicHtmlCache.keys().next().value
     if (oldest === undefined) break
@@ -7253,6 +7241,38 @@ function persistActivePreparedSnapshot() {
     preparedDynamic.set(cacheKey.slice(prefix.length), entry)
   }
   return persistPreparedHtmlSnapshot({ revision, preparedPublic, preparedDynamic }, manifest)
+}
+function schedulePreparedSnapshotPersist() {
+  if (preparedSnapshotPersistTimer) clearTimeout(preparedSnapshotPersistTimer)
+  preparedSnapshotPersistTimer = setTimeout(() => {
+    preparedSnapshotPersistTimer = null
+    if (preparedSnapshotWritePromise || inactiveTargetWarmPromise) {
+      if (preparedSnapshotDirtyCount >= 32) schedulePreparedSnapshotPersist()
+      return
+    }
+    const pending = preparedSnapshotDirtyCount
+    if (pending < 32) return
+    preparedSnapshotDirtyCount = 0
+    persistActivePreparedSnapshot().then((ok) => {
+      if (!ok) {
+        preparedSnapshotDirtyCount += pending
+        schedulePreparedSnapshotPersist()
+      } else {
+        preparedSnapshotDirtyCount = Math.max(0, preparedSnapshotDirtyCount - pending)
+        if (preparedSnapshotDirtyCount >= 32) schedulePreparedSnapshotPersist()
+      }
+    }).catch(() => {
+      preparedSnapshotDirtyCount += pending
+      schedulePreparedSnapshotPersist()
+    })
+  }, 5000)
+  preparedSnapshotPersistTimer.unref?.()
+}
+// 动态外壳/公开页新增到一定量后，空闲 5 秒自动把最新缓存写回预水合快照，重启后无需重新回源补齐。
+function notePreparedCacheMutation() {
+  if (preparedSnapshotSuppressDirty) return
+  preparedSnapshotDirtyCount += 1
+  if (preparedSnapshotDirtyCount >= 32) schedulePreparedSnapshotPersist()
 }
 let restoredPublicHydratePromise = null
 function hydrateRestoredPublicEntries() {
@@ -7447,7 +7467,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
     }
   }
   const publicCursor = { i: 0 }
-  const publicWorkers = Array.from({ length: Math.min(3, Math.max(1, publicItems.length)) }, () => publicWorker(publicCursor))
+  const publicWorkers = Array.from({ length: Math.min(6, Math.max(1, publicItems.length)) }, () => publicWorker(publicCursor))
   await Promise.all(publicWorkers)
   if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
 
@@ -7499,7 +7519,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
     }
   }
   const dynamicCursor = { i: 0 }
-  const dynamicWorkers = Array.from({ length: Math.min(4, Math.max(1, dynamicItems.length)) }, () => dynamicWorker(dynamicCursor))
+  const dynamicWorkers = Array.from({ length: Math.min(8, Math.max(1, dynamicItems.length)) }, () => dynamicWorker(dynamicCursor))
   await Promise.all(dynamicWorkers)
   if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
   bucket.preparedPublic = preparedPublic
@@ -7579,28 +7599,26 @@ function prewarmInactiveWebTarget() {
               const bucketSeen = new Set([stagePlan.key])
               if (stagePlan.kind === 'dynamic') {
                 await storeStagedInactiveDynamicHtml(sha, stagePlan.key, route, result.status, result.headers, result.raw)
-                if (APP_SHELL_CORE_ROUTES.includes(route)) {
-                  for (const bucket of APP_SHELL_PREWARM_BUCKETS.slice(1)) {
-                    if (activeWebColor !== startActive) break
-                    const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
-                    if (!descriptor || bucketSeen.has(descriptor)) continue
-                    bucketSeen.add(descriptor)
-                    const headers = {
-                      host: HOST || 'fast.aizhs.top',
-                      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                      'accept-language': bucket.lang,
-                      'accept-encoding': 'identity',
-                      'user-agent': 'ihui-edge-inactive-target-warm/1',
-                    }
-                    if (bucket.cookie) headers.cookie = bucket.cookie
-                    let bucketResult = null
-                    for (let attempt = 0; attempt < 2 && activeWebColor === startActive; attempt++) {
-                      bucketResult = await requestInactiveTargetRoute(port, route, { capture: true, headers })
-                      if (bucketResult.reachable && bucketResult.ok) break
-                    }
-                    if (bucketResult && bucketResult.ok && bucketResult.raw) {
-                      await storeStagedInactiveDynamicHtml(sha, descriptor, route, bucketResult.status, bucketResult.headers, bucketResult.raw)
-                    }
+                for (const bucket of APP_SHELL_PREWARM_BUCKETS.slice(1)) {
+                  if (activeWebColor !== startActive) break
+                  const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
+                  if (!descriptor || bucketSeen.has(descriptor)) continue
+                  bucketSeen.add(descriptor)
+                  const headers = {
+                    host: HOST || 'fast.aizhs.top',
+                    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                    'accept-language': bucket.lang,
+                    'accept-encoding': 'identity',
+                    'user-agent': 'ihui-edge-inactive-target-warm/1',
+                  }
+                  if (bucket.cookie) headers.cookie = bucket.cookie
+                  let bucketResult = null
+                  for (let attempt = 0; attempt < 2 && activeWebColor === startActive; attempt++) {
+                    bucketResult = await requestInactiveTargetRoute(port, route, { capture: true, headers })
+                    if (bucketResult.reachable && bucketResult.ok) break
+                  }
+                  if (bucketResult && bucketResult.ok && bucketResult.raw) {
+                    await storeStagedInactiveDynamicHtml(sha, descriptor, route, bucketResult.status, bucketResult.headers, bucketResult.raw)
                   }
                 }
               } else {
