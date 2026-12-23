@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { artifactsDir } from './relay-magpie-artifacts.js'
 
 export const ARTIFACT_MAX_API_BODY = 1 << 20
-const ARTIFACT_MAX_ASSET = 20 << 20
+export const ARTIFACT_MAX_ASSET = 20 << 20
 const ARTIFACT_MAX_SCRIPT_ASSET = 16 << 20
 const ARTIFACT_MAX_SVG_ASSET = 2 << 20
 const ARTIFACT_MAX_ASSETS = 1000
@@ -32,19 +32,149 @@ const ASSET_TYPES = new Set([
   'audio/mp4',
   'video/mp4',
   'video/webm',
+  'text/csv',
+  'text/markdown',
   'text/plain',
   'text/css',
   'text/javascript',
   'application/javascript',
   'application/json',
   'application/pdf',
+  'font/woff2',
+  'font/woff',
+  'font/ttf',
+  'font/otf',
 ])
 
-interface ArtifactAsset {
+export interface ArtifactAsset {
   id: string
   size: number
   contentType: string
   created: string
+}
+
+/** 按扩展名推断资产 MIME；与上游 AssetMIMEForPath 同表并保留本仓已有的 avif/audio 扩展。 */
+export function artifactAssetMimeForPath(name: string): string {
+  const ext = name.slice(name.lastIndexOf('.')).toLowerCase()
+  switch (ext) {
+    case '.png':
+      return 'image/png'
+    case '.jpg':
+    case '.jpeg':
+      return 'image/jpeg'
+    case '.gif':
+      return 'image/gif'
+    case '.webp':
+      return 'image/webp'
+    case '.svg':
+      return 'image/svg+xml'
+    case '.avif':
+      return 'image/avif'
+    case '.mp4':
+      return 'video/mp4'
+    case '.webm':
+      return 'video/webm'
+    case '.mp3':
+      return 'audio/mpeg'
+    case '.wav':
+      return 'audio/wav'
+    case '.ogg':
+      return 'audio/ogg'
+    case '.m4a':
+      return 'audio/mp4'
+    case '.pdf':
+      return 'application/pdf'
+    case '.woff2':
+      return 'font/woff2'
+    case '.woff':
+      return 'font/woff'
+    case '.ttf':
+      return 'font/ttf'
+    case '.otf':
+      return 'font/otf'
+    case '.csv':
+      return 'text/csv'
+    case '.md':
+    case '.markdown':
+      return 'text/markdown'
+    case '.json':
+      return 'application/json'
+    case '.txt':
+      return 'text/plain'
+    case '.css':
+      return 'text/css'
+    case '.js':
+    case '.mjs':
+      return 'text/javascript'
+    default:
+      return ''
+  }
+}
+
+export function artifactAssetRefId(ref: string): string {
+  const trimmed = ref.trim()
+  return trimmed.startsWith('/_blob/')
+    ? trimmed.slice('/_blob/'.length).split(/[/?#]/)[0]!
+    : trimmed
+}
+
+/** 复制另一制品的既有资产到目标制品；读取与写入分锁避免同制品复制自锁。 */
+export async function copyArtifactAsset(
+  srcId: string,
+  ref: string,
+  dstId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ asset: ArtifactAsset; copiedFrom: string }> {
+  const wanted = artifactAssetRefId(ref)
+  if (!/^[a-f0-9]{40}$/.test(wanted)) {
+    throw new ArtifactRuntimeError('not_found', `asset ${JSON.stringify(ref)} is not valid`, 404)
+  }
+  const folder = join(artifactsDir(env), srcId)
+  const loaded = await withAssetLock(srcId, async () => {
+    const manifest = await readAssetManifest(folder)
+    const asset = manifest.assets.find((a) => a.id === wanted)
+    if (!asset) {
+      throw new ArtifactRuntimeError('not_found', `asset ${wanted} is not found`, 404)
+    }
+    const bytes = await fs.readFile(join(folder, 'assets', asset.id))
+    return { asset, bytes }
+  })
+  const uploaded = await uploadArtifactAsset(dstId, loaded.bytes, loaded.asset.contentType, env)
+  return { asset: uploaded.asset, copiedFrom: wanted }
+}
+
+/** 读取指定制品自己的某个 /_blob/ 资产字节；不属于该制品即 404。 */
+export async function readArtifactAsset(
+  id: string,
+  ref: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ asset: ArtifactAsset; bytes: Buffer }> {
+  const wanted = artifactAssetRefId(ref)
+  if (!/^[a-f0-9]{40}$/.test(wanted)) {
+    throw new ArtifactRuntimeError(
+      'not_found',
+      `artifact ${id} has no asset ${JSON.stringify(ref)}`,
+      404,
+    )
+  }
+  const folder = join(artifactsDir(env), id)
+  return withAssetLock(id, async () => {
+    const manifest = await readAssetManifest(folder)
+    const asset = manifest.assets.find((a) => a.id === wanted)
+    if (!asset) {
+      throw new ArtifactRuntimeError(
+        'not_found',
+        `artifact ${id} has no asset ${JSON.stringify(ref)}`,
+        404,
+      )
+    }
+    try {
+      const bytes = await fs.readFile(join(folder, 'assets', asset.id))
+      return { asset, bytes }
+    } catch {
+      throw new ArtifactRuntimeError('not_found', `asset ${wanted} is missing on disk`, 404)
+    }
+  })
 }
 
 export interface ArtifactRuntimeConfig {
@@ -296,7 +426,7 @@ export async function deleteArtifactAsset(
   ref: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<{ deleted: boolean }> {
-  const wanted = ref.startsWith('/_blob/') ? ref.slice('/_blob/'.length).split(/[/?#]/)[0]! : ref
+  const wanted = artifactAssetRefId(ref)
   const folder = join(artifactsDir(env), id)
   return withAssetLock(id, async () => {
     const manifest = await readAssetManifest(folder)

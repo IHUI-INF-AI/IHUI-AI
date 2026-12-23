@@ -114,6 +114,9 @@ export interface ArtifactPublishFile {
   from?: string
   text?: string
   base64?: string
+  artifact?: string
+  path?: string
+  version?: number
   remove?: boolean
 }
 
@@ -839,9 +842,56 @@ async function prepareSupportingFiles(
       out.set(path, { buf, remove: false, size: buf.length })
       continue
     }
+    if (typeof spec.artifact === 'string' && typeof spec.path === 'string') {
+      const srcRef = parseArtifactRef(spec.artifact)
+      if (!srcRef) {
+        throw new ArtifactError(
+          'bad_file',
+          `files[${JSON.stringify(rawPath)}]: ${JSON.stringify(spec.artifact)} isn't an artifact's id or address`,
+        )
+      }
+      const copyVer = spec.version
+      if (copyVer !== undefined && (!Number.isInteger(copyVer) || copyVer < 1)) {
+        throw new ArtifactError(
+          'bad_request',
+          `files[${JSON.stringify(rawPath)}]: version must be a positive integer`,
+        )
+      }
+      const copyPath = spec.path.trim()
+      let buf: Buffer
+      try {
+        if (copyPath === '' || copyPath === 'index.html') {
+          const r = await readArtifact(
+            spec.artifact,
+            copyVer !== undefined ? { version: copyVer } : {},
+          )
+          buf = Buffer.from(r.html ?? '', 'utf8')
+        } else {
+          const r = await readArtifact(spec.artifact, {
+            path: copyPath,
+            ...(copyVer !== undefined ? { version: copyVer } : {}),
+          })
+          buf = Buffer.from(r.fileBase64 ?? '', 'base64')
+        }
+      } catch (e) {
+        const reason = e instanceof Error ? e.message : String(e)
+        throw new ArtifactError(
+          e instanceof ArtifactError ? e.code : 'bad_file',
+          `files[${JSON.stringify(rawPath)}]: copy from ${srcRef.id}:${spec.path}: ${reason}`,
+        )
+      }
+      if (buf.length > max) {
+        throw new ArtifactError(
+          'too_large',
+          `${fileLabel(path)} is ${buf.length} bytes, over the ${max} byte limit`,
+        )
+      }
+      out.set(path, { buf, remove: false, size: buf.length })
+      continue
+    }
     throw new ArtifactError(
       'bad_file',
-      `files[${JSON.stringify(rawPath)}] must be a path, {from}, {text}, {base64}, or null`,
+      `files[${JSON.stringify(rawPath)}] must be a path, {from}, {text}, {base64}, {artifact, path, version?}, or null`,
     )
   }
   return out
@@ -1139,6 +1189,8 @@ export async function publishArtifact(
             continue
           }
           await fs.mkdir(dirname(dst), { recursive: true, mode: 0o700 })
+          // 新版本沿用硬链接复用上一版文件；覆盖同名文件前必须先摘掉链接，避免改坏旧版内容。
+          await fs.unlink(dst).catch(() => {})
           await fs.writeFile(dst, spec.buf!, { mode: 0o600 })
           entries.set(path, spec.size)
         }
