@@ -51,6 +51,9 @@ const DocEditPanel = dynamic(() => import('./doc-edit-panel').then((m) => m.DocE
 const XlsxEditPanel = dynamic(() => import('./xlsx-edit-panel').then((m) => m.XlsxEditPanel), {
   ssr: false,
 })
+const PptxEditPanel = dynamic(() => import('./pptx-edit-panel').then((m) => m.PptxEditPanel), {
+  ssr: false,
+})
 
 /**
  * 统一文件查看器弹窗(2026-11-26 立,文档中心 / 项目文件 / IDE 共用)。
@@ -228,10 +231,13 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   }
 
   const aiAvailable = !!target && canAnalyzeWithAi(target.name)
-  /** 统一办公系统的正文编辑入口：Word(.docx) 走段落级写回，表格(xlsx/xls/csv/tsv/ods)走表格编辑面板。 */
+  /** 统一办公系统的正文编辑入口：Word(.docx) 走段落级写回，PPT(.pptx) 走幻灯片文本写回，表格(xlsx/xls/csv/tsv/ods)走表格编辑面板。 */
   const editableExt = target ? previewExtOf(target.name) : ''
-  const canEditDocument = editableExt === 'docx' || isSpreadsheetEditExt(editableExt)
+  const canEditDocument =
+    editableExt === 'docx' || editableExt === 'pptx' || isSpreadsheetEditExt(editableExt)
   const isSpreadsheetEdit = isSpreadsheetEditExt(editableExt)
+  const isPptxEdit = editableExt === 'pptx'
+  const editLabel = isSpreadsheetEdit ? '编辑表格' : isPptxEdit ? '编辑演示文稿' : '编辑文档'
 
   const openPrint = async () => {
     if (!blob || !target) return
@@ -398,14 +404,14 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                   </Tooltip>
                 ) : null}
                 {canEditDocument ? (
-                  <Tooltip content={isSpreadsheetEdit ? '编辑表格' : '编辑文档'}>
+                  <Tooltip content={editLabel}>
                     <span className="inline-flex">
                       <Button
                         variant={panel === 'edit' ? 'secondary' : 'ghost'}
                         size="sm"
                         disabled={!blob}
                         onClick={() => setPanel((value) => (value === 'edit' ? null : 'edit'))}
-                        aria-label={isSpreadsheetEdit ? '编辑表格' : '编辑文档'}
+                        aria-label={editLabel}
                         className="gap-1.5"
                       >
                         <Pencil className="h-4 w-4" />
@@ -530,6 +536,13 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
           ) : panel === 'edit' && blob && target ? (
             isSpreadsheetEditExt(editableExt) ? (
               <XlsxEditPanel
+                file={blob}
+                name={target.name}
+                onClose={() => setPanel(null)}
+                onSaved={handleEditedSaved}
+              />
+            ) : isPptxEdit ? (
+              <PptxEditPanel
                 file={blob}
                 name={target.name}
                 onClose={() => setPanel(null)}

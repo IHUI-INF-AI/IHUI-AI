@@ -42,6 +42,8 @@ interface PptxParagraph {
 
 export interface PptxTextShape extends PptxBox {
   readonly kind: 'text'
+  /** 该文本形状在幻灯片 XML 中第几个 `<p:sp>`(0 基),用于编辑写回时精确定位。 */
+  readonly sourceIndex?: number
   readonly paragraphs: readonly PptxParagraph[]
   readonly fill?: string
   readonly line?: string
@@ -65,6 +67,8 @@ export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape
 
 export interface PptxVisualSlide {
   readonly index: number
+  /** 幻灯片在 pptx 包内的 XML 路径(编辑写回定位用)。 */
+  readonly slidePath?: string
   readonly background: string
   readonly backgroundImage?: string
   readonly shapes: readonly PptxVisualShape[]
@@ -761,9 +765,12 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       (await readBackgroundImage(layoutDoc, zip, layoutRels)) ??
       (await readBackgroundImage(masterDoc, zip, masterRels))
     const shapes: PptxVisualShape[] = []
-    for (const sp of descendants(slideDoc.documentElement, 'sp')) {
+    const spElements = descendants(slideDoc.documentElement, 'sp')
+    for (let spIndex = 0; spIndex < spElements.length; spIndex += 1) {
+      const sp = spElements[spIndex]
+      if (!sp) continue
       const shape = await parseTextShape(sp, placeholderMap, cx, cy, colorContext, zip, rels)
-      if (shape) shapes.push(shape)
+      if (shape) shapes.push({ ...shape, sourceIndex: spIndex })
     }
     for (const pic of descendants(slideDoc.documentElement, 'pic')) {
       const shape = await parsePictureShape(zip, pic, rels, cx, cy)
@@ -779,16 +786,23 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       const notesFile = zip.file(notesPath)
       if (notesFile) {
         const notesDoc = parseXml(await notesFile.async('string'))
-        const texts = notesDoc
-          ? descendants(notesDoc.documentElement, 't')
-              .map((t) => t.textContent ?? '')
-              .filter(Boolean)
-          : []
+        const texts: string[] = []
+        if (notesDoc) {
+          // 备注页里还有页码/页眉页脚等占位符，只取正文备注，避免把幻灯片编号拼进备注。
+          for (const sp of descendants(notesDoc.documentElement, 'sp')) {
+            const phType = descendants(sp, 'ph')[0]?.getAttribute('type') ?? ''
+            if (['sldNum', 'hdr', 'ftr', 'dt', 'sldImg'].includes(phType)) continue
+            for (const t of descendants(sp, 't')) {
+              const text = (t.textContent ?? '').trim()
+              if (text) texts.push(text)
+            }
+          }
+        }
         if (texts.length > 0) notes = texts.join(' ')
       }
     }
 
-    slides.push({ index: i + 1, background, backgroundImage, shapes, notes })
+    slides.push({ index: i + 1, slidePath, background, backgroundImage, shapes, notes })
   }
 
   return { cx, cy, slides }
@@ -823,14 +837,14 @@ export async function parsePptx(buffer: ArrayBuffer): Promise<PptxOutlineSlide[]
     const file = zip.file(s.path)
     if (!file) continue
     const xml = await file.async('string')
-    const texts = [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1])
+    const texts = [...xml.matchAll(/<a:t(?:\s[^>]*)?>([^<]*)<\/a:t>/g)].map((m) => m[1])
     let notes: string | null = null
     const notePath = notePaths.get(s.n)
     if (notePath) {
       const noteFile = zip.file(notePath)
       if (noteFile) {
         const nxml = await noteFile.async('string')
-        const ntexts = [...nxml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1])
+        const ntexts = [...nxml.matchAll(/<a:t(?:\s[^>]*)?>([^<]*)<\/a:t>/g)].map((m) => m[1])
         if (ntexts.length > 0) notes = ntexts.join(' ')
       }
     }

@@ -1,0 +1,265 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import type JSZip from 'jszip'
+import {
+  parsePptxVisual,
+  type PptxTextShape,
+  type PptxVisualSlide,
+} from '@/components/media/pptx-visual-parser'
+
+const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
+
+export type PptxEditorReason = 'not-pptx' | 'zip-failed' | 'no-slides'
+export type PptxPatchReason =
+  'not-pptx' | 'zip-failed' | 'no-slides' | 'slide-missing' | 'xml-failed'
+
+export interface PptxEditableTextBlock {
+  readonly id: string
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly name: string
+  readonly text: string
+  readonly paragraphCount: number
+}
+
+export interface PptxEditableSlide {
+  readonly index: number
+  readonly title: string
+  readonly blocks: readonly PptxEditableTextBlock[]
+  readonly notes: string | null
+  readonly otherShapeCount: number
+}
+
+export interface PptxEditorSeed {
+  readonly slides: readonly PptxEditableSlide[]
+  readonly reason?: PptxEditorReason
+}
+
+export interface PptxTextEdit {
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly text: string
+}
+
+export interface PptxPatchResult {
+  readonly bytes?: Uint8Array
+  readonly changed: number
+  readonly reason?: PptxPatchReason
+}
+
+function shapeText(shape: PptxTextShape): string {
+  return shape.paragraphs
+    .map((paragraph) => paragraph.runs.map((run) => run.text).join(''))
+    .join('\n')
+}
+
+function isTextShape(shape: PptxVisualSlide['shapes'][number]): shape is PptxTextShape {
+  return shape.kind === 'text'
+}
+
+let zipPromise: ReturnType<typeof importZip> | null = null
+async function importZip() {
+  const mod = await import('jszip')
+  return mod.default
+}
+function loadZip() {
+  zipPromise ??= importZip()
+  return zipPromise
+}
+
+function parseXml(xml: string): Document | null {
+  if (typeof DOMParser === 'undefined') return null
+  const doc = new DOMParser().parseFromString(xml, 'application/xml')
+  const errors = Array.from(doc.getElementsByTagName('*')).filter(
+    (el) => el.localName === 'parsererror',
+  )
+  return errors.length > 0 ? null : doc
+}
+
+function descendants(root: Element | Document, localName: string): Element[] {
+  return Array.from(root.getElementsByTagName('*')).filter((el) => el.localName === localName)
+}
+
+function serializeXml(doc: Document, originalXml: string): string {
+  const serialized = new XMLSerializer().serializeToString(doc)
+  const declaration = /^<\?xml[^>]*\?>/.exec(originalXml.trimStart())?.[0]
+  if (declaration && !serialized.trimStart().startsWith('<?xml')) {
+    return `${declaration}\n${serialized}`
+  }
+  return serialized
+}
+
+function rewriteParagraphTexts(doc: Document, txBody: Element, text: string): void {
+  const desired = text.split('\n')
+  const existing = Array.from(txBody.children).filter((el) => el.localName === 'p')
+  const template = (existing[0] ?? existing[existing.length - 1] ?? null)?.cloneNode(
+    true,
+  ) as Element | null
+
+  const ensureParagraph = (): Element => {
+    if (template) {
+      const cloned = template.cloneNode(true) as Element
+      txBody.appendChild(cloned)
+      return cloned
+    }
+    const created = doc.createElementNS(A_NS, 'a:p')
+    txBody.appendChild(created)
+    return created
+  }
+
+  if (existing.length === 0 && desired.length > 0) {
+    existing.push(ensureParagraph())
+  }
+
+  for (let index = 0; index < desired.length; index += 1) {
+    const paragraph = existing[index] ?? ensureParagraph()
+    if (!existing[index]) existing.push(paragraph)
+    const line = desired[index] ?? ''
+    const firstRun = Array.from(paragraph.children).find((el) => el.localName === 'r')
+    const runProps = firstRun
+      ? (Array.from(firstRun.children)
+          .find((el) => el.localName === 'rPr')
+          ?.cloneNode(true) as Element | undefined)
+      : undefined
+
+    for (const child of Array.from(paragraph.children)) {
+      if (child.localName === 'r' || child.localName === 'br' || child.localName === 'fld') {
+        paragraph.removeChild(child)
+      }
+    }
+
+    if (line.length > 0) {
+      const run = doc.createElementNS(A_NS, 'a:r')
+      if (runProps) run.appendChild(runProps.cloneNode(true))
+      const textEl = doc.createElementNS(A_NS, 'a:t')
+      // 仅在首尾有空白的段落实写 xml:space="preserve"，普通文本保持与常见生成器一致的 <a:t> 形态。
+      if (/^\s|\s$/.test(line)) textEl.setAttribute('xml:space', 'preserve')
+      textEl.textContent = line
+      run.appendChild(textEl)
+      paragraph.appendChild(run)
+    }
+  }
+
+  for (let index = desired.length; index < existing.length; index += 1) {
+    const extra = existing[index]
+    if (extra?.parentNode === txBody) txBody.removeChild(extra)
+  }
+}
+
+/**
+ * 从 pptx 中提取可编辑的文本形状（每张幻灯片的 `<p:sp>` 文本与段落），
+ * 与 `pptx-visual-parser` 共用同一份解析器，避免出现第二套演示文稿判型。
+ */
+export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEditorSeed> {
+  let deck
+  try {
+    deck = await parsePptxVisual(buffer)
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
+  if (deck.slides.length === 0) return { slides: [], reason: 'no-slides' }
+  const slides: PptxEditableSlide[] = deck.slides.map((slide) => {
+    let textOrdinal = 0
+    const blocks: PptxEditableTextBlock[] = []
+    for (const shape of slide.shapes) {
+      if (!isTextShape(shape)) continue
+      if (typeof shape.sourceIndex !== 'number') continue
+      textOrdinal += 1
+      blocks.push({
+        id: `${slide.index}:${shape.sourceIndex}`,
+        slideIndex: slide.index,
+        sourceIndex: shape.sourceIndex,
+        name: shape.name?.trim() || `文本 ${textOrdinal}`,
+        text: shapeText(shape),
+        paragraphCount: shape.paragraphs.length,
+      })
+    }
+    const firstLine = blocks[0]?.text
+      .split('\n')
+      .find((line) => line.trim())
+      ?.trim()
+    return {
+      index: slide.index,
+      title: firstLine || `第 ${slide.index} 张`,
+      blocks,
+      notes: slide.notes,
+      otherShapeCount: slide.shapes.filter((shape) => !isTextShape(shape)).length,
+    }
+  })
+  return { slides }
+}
+
+/**
+ * 把文本编辑写回 pptx 的 `<a:t>` 段落：保留段落属性与首个 run 的字体样式，
+ * 不重写图片/表格/版式等其他包内容。
+ */
+export async function patchPptxText(
+  buffer: ArrayBuffer,
+  edits: readonly PptxTextEdit[],
+): Promise<PptxPatchResult> {
+  if (edits.length === 0) return { bytes: new Uint8Array(buffer), changed: 0 }
+  let deck
+  try {
+    deck = await parsePptxVisual(buffer)
+  } catch {
+    return { changed: 0, reason: 'zip-failed' }
+  }
+  if (deck.slides.length === 0) return { changed: 0, reason: 'no-slides' }
+
+  let JSZipCtor: typeof JSZip
+  try {
+    JSZipCtor = await loadZip()
+  } catch {
+    return { changed: 0, reason: 'zip-failed' }
+  }
+  let zip: JSZip
+  try {
+    zip = await JSZipCtor.loadAsync(buffer)
+  } catch {
+    return { changed: 0, reason: 'zip-failed' }
+  }
+
+  const slidesByIndex = new Map(deck.slides.map((slide) => [slide.index, slide]))
+  const editsBySlide = new Map<number, PptxTextEdit[]>()
+  for (const edit of edits) {
+    const list = editsBySlide.get(edit.slideIndex) ?? []
+    list.push(edit)
+    editsBySlide.set(edit.slideIndex, list)
+  }
+
+  const dirtyPaths = new Set<string>()
+  for (const [slideIndex, slideEdits] of editsBySlide) {
+    const slide = slidesByIndex.get(slideIndex)
+    if (!slide?.slidePath) return { changed: 0, reason: 'slide-missing' }
+    const entry = zip.file(slide.slidePath)
+    if (!entry) return { changed: 0, reason: 'slide-missing' }
+    const xml = await entry.async('string')
+    const doc = parseXml(xml)
+    if (!doc) return { changed: 0, reason: 'xml-failed' }
+    const spElements = descendants(doc.documentElement, 'sp')
+    for (const edit of slideEdits) {
+      const sp = spElements[edit.sourceIndex]
+      if (!sp) return { changed: 0, reason: 'slide-missing' }
+      const txBody = Array.from(sp.children).find((el) => el.localName === 'txBody')
+      if (!txBody) return { changed: 0, reason: 'xml-failed' }
+      rewriteParagraphTexts(doc, txBody, edit.text)
+    }
+    zip.file(slide.slidePath, serializeXml(doc, xml))
+    dirtyPaths.add(slide.slidePath)
+  }
+
+  if (dirtyPaths.size === 0) return { changed: 0, reason: 'slide-missing' }
+  try {
+    const bytes = await zip.generateAsync({
+      type: 'uint8array',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+    })
+    return { bytes, changed: edits.length }
+  } catch {
+    return { changed: 0, reason: 'zip-failed' }
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

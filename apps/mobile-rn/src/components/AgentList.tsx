@@ -29,6 +29,7 @@ import {
 } from 'react-native'
 import { Avatar, badgeBox, cardSurface, Checkbox, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 import {
   rnSpacingFor,
@@ -140,7 +141,9 @@ function Row({
           <Avatar
             size={'xs'}
             name={item.name}
-            source={item.avatar ? { uri: item.avatar } : undefined}
+            source={
+              item.avatar ? { uri: resolveContentCoverUrl(item.avatar) ?? item.avatar } : undefined
+            }
             textColor={tokens.text.primary}
           />
         </View>
