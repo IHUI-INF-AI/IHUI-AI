@@ -339,8 +339,16 @@ export const ARTIFACTS_MCP_TOOLS = [
       properties: {
         query: {
           type: 'string',
-          description: 'Only those whose title or description has these words',
+          description: 'Only those whose title, description or icon has these words',
         },
+        scope: {
+          type: 'string',
+          enum: ['all', 'mine', 'shared', 'pinned', 'files', 'assets'],
+          default: 'all',
+          description:
+            'all (default), mine, shared, pinned, files (has page files), or assets (has uploaded /_blob/ assets)',
+        },
+        cursor: { type: 'string', description: 'Opaque cursor from a previous page nextCursor' },
         limit: { type: 'integer', minimum: 1, maximum: 200, default: 25 },
       },
       additionalProperties: false,
@@ -1252,17 +1260,57 @@ async function runRead(args: Record<string, unknown>) {
 
 async function runList(args: Record<string, unknown>) {
   const query = str(args, 'query').trim().toLowerCase()
+  const scope = str(args, 'scope').trim().toLowerCase() || 'all'
+  if (!['all', 'mine', 'shared', 'pinned', 'files', 'assets'].includes(scope)) {
+    throw new ArtifactError(
+      'bad_request',
+      'scope must be one of all, mine, shared, pinned, files, assets',
+    )
+  }
   let limit = optInt(args, 'limit') ?? 25
   if (limit < 1) limit = 25
   if (limit > 200) limit = 200
+  let offset = 0
+  const cursor = str(args, 'cursor').trim()
+  if (cursor) {
+    try {
+      const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as {
+        o?: unknown
+      }
+      if (typeof parsed.o === 'number' && Number.isInteger(parsed.o) && parsed.o >= 0) {
+        offset = parsed.o
+      } else {
+        throw new Error('bad offset')
+      }
+    } catch {
+      throw new ArtifactError('bad_request', 'cursor is not a valid list cursor')
+    }
+  }
   const { artifacts, broken } = await listArtifactMetas()
   const words = query.split(/\s+/).filter(Boolean)
   const matched = artifacts.filter((m) => {
     if (words.length === 0) return true
-    const hay = `${m.title} ${m.description ?? ''}`.toLowerCase()
+    const hay = `${m.title} ${m.description ?? ''} ${m.icon ?? ''}`.toLowerCase()
     return words.every((w) => hay.includes(w))
   })
-  const picked = matched.slice(0, limit)
+  let scoped = matched
+  if (scope === 'pinned') scoped = matched.filter((m) => m.pinned === true)
+  else if (scope === 'files')
+    scoped = matched.filter((m) => (m.versions[m.versions.length - 1]?.files.length ?? 0) > 0)
+  else if (scope === 'shared') {
+    const flags = await Promise.all(matched.map(async (m) => (await sharedArtifact(m.id)) !== null))
+    scoped = matched.filter((_, i) => flags[i])
+  } else if (scope === 'assets') {
+    const flags = await Promise.all(
+      matched.map(async (m) => (await listArtifactAssets(m.id)).assets.length > 0),
+    )
+    scoped = matched.filter((_, i) => flags[i])
+  }
+  const picked = scoped.slice(offset, offset + limit)
+  const nextCursor =
+    offset + limit < scoped.length
+      ? Buffer.from(JSON.stringify({ o: offset + limit }), 'utf8').toString('base64url')
+      : undefined
   const lines = picked.map((m) => {
     const v = m.versions[m.versions.length - 1]!
     return `- ${m.id} — ${m.title} (v${v.n}, updated ${m.updated}) — ${artifactPageUrl(m.id, 0)}`
@@ -1271,11 +1319,12 @@ async function runList(args: Record<string, unknown>) {
     ? `\n\n${broken.length} artifact folder(s) could not be read: ${broken.map((b) => `${b.folder}: ${b.error}`).join('; ')}`
     : ''
   const text = picked.length
-    ? `Artifacts (${picked.length}${matched.length > picked.length ? ` of ${matched.length}` : ''}):\n${lines.join('\n')}${brokenNote}`
-    : `No artifacts${query ? ` matched ${JSON.stringify(query)}` : ''}.${brokenNote}`
+    ? `Artifacts (${picked.length}${scoped.length > picked.length ? ` of ${scoped.length}` : ''}${scope !== 'all' ? `, scope ${scope}` : ''}):\n${lines.join('\n')}${nextCursor ? `\nnextCursor: ${nextCursor}` : ''}${brokenNote}`
+    : `No artifacts${query ? ` matched ${JSON.stringify(query)}` : ''}${scope !== 'all' ? ` in scope ${scope}` : ''}.${brokenNote}`
   return textResult(text, {
     artifacts: picked.map((m) => ({ ...m, url: artifactPageUrl(m.id, 0) })),
-    total: matched.length,
+    total: scoped.length,
+    ...(nextCursor ? { nextCursor } : {}),
     broken,
   })
 }
