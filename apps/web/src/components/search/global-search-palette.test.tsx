@@ -4,6 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { OPEN_KNOWLEDGE_SEARCH_EVENT } from '@/lib/shortcut-events'
 
 /**
  * 全局快捷检索 UI 真测试。
@@ -21,7 +22,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('next-intl', () => {
   const dict: Record<string, string> = {
     globalSearchTitle: '全局检索',
-    globalSearchPlaceholder: '搜索本地知识库（Ctrl/Cmd + K）',
+    globalSearchPlaceholder: '搜索本地知识库（Ctrl/Cmd + Shift + K）',
     globalSearchEmpty: '没有命中：索引里没有包含这些词的文件',
     globalSearchHint: '↑↓ 选择 · Enter 打开 · Esc 关闭',
     filter_all: '全部',
@@ -100,12 +101,15 @@ afterEach(() => {
 })
 
 describe('全局快捷检索', () => {
-  it('默认不渲染；Ctrl+K 唤起、Esc 关闭', async () => {
+  it('默认不渲染；Ctrl+Shift+K 事件唤起、Esc 关闭(裸 Ctrl+K 不再打开)', async () => {
     installFetch([ok(RESULT)])
     render(<GlobalSearchPalette />)
     expect(screen.queryByRole('dialog')).toBeNull()
 
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    fireEvent(window, new Event(OPEN_KNOWLEDGE_SEARCH_EVENT))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
 
     fireEvent.keyDown(window, { key: 'Escape' })
@@ -115,10 +119,10 @@ describe('全局快捷检索', () => {
   it('输入后防抖请求 search，命中区间渲染成 mark', async () => {
     const { calls } = installFetch([ok(RESULT)])
     render(<GlobalSearchPalette />)
-    fireEvent.keyDown(window, { key: 'k', metaKey: true })
+    fireEvent(window, new Event(OPEN_KNOWLEDGE_SEARCH_EVENT))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
 
-    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + K）'), {
+    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + Shift + K）'), {
       target: { value: '预算' },
     })
 
@@ -136,10 +140,10 @@ describe('全局快捷检索', () => {
   it('切换扩展名筛选会把 filters 带进请求体', async () => {
     const { calls } = installFetch([ok(RESULT)])
     render(<GlobalSearchPalette />)
-    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent(window, new Event(OPEN_KNOWLEDGE_SEARCH_EVENT))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
 
-    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + K）'), {
+    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + Shift + K）'), {
       target: { value: '预算' },
     })
     await waitFor(() => expect(calls.length).toBe(1))
@@ -153,9 +157,9 @@ describe('全局快捷检索', () => {
   it('无命中时显示的是真实原因，不是「暂无数据」', async () => {
     installFetch([ok(EMPTY)])
     render(<GlobalSearchPalette />)
-    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent(window, new Event(OPEN_KNOWLEDGE_SEARCH_EVENT))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
-    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + K）'), {
+    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + Shift + K）'), {
       target: { value: '不存在的词' },
     })
     await waitFor(() =>
@@ -166,9 +170,9 @@ describe('全局快捷检索', () => {
   it('Enter 打开聚焦到该文件的 /sag2 页面', async () => {
     installFetch([ok(RESULT)])
     render(<GlobalSearchPalette />)
-    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent(window, new Event(OPEN_KNOWLEDGE_SEARCH_EVENT))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
-    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + K）'), {
+    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + Shift + K）'), {
       target: { value: '预算' },
     })
     await waitFor(() => expect(screen.getByText('董事会决议')).toBeTruthy())
@@ -184,9 +188,9 @@ describe('全局快捷检索', () => {
   it('关闭后重开不残留上一次的输入与结果', async () => {
     installFetch([ok(RESULT)])
     render(<GlobalSearchPalette />)
-    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent(window, new Event(OPEN_KNOWLEDGE_SEARCH_EVENT))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
-    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + K）'), {
+    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + Shift + K）'), {
       target: { value: '预算' },
     })
     await waitFor(() => expect(screen.getByText('董事会决议')).toBeTruthy())
@@ -194,9 +198,11 @@ describe('全局快捷检索', () => {
     fireEvent.keyDown(window, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent(window, new Event(OPEN_KNOWLEDGE_SEARCH_EVENT))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
-    const input = screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + K）') as HTMLInputElement
+    const input = screen.getByLabelText(
+      '搜索本地知识库（Ctrl/Cmd + Shift + K）',
+    ) as HTMLInputElement
     expect(input.value).toBe('')
     expect(screen.queryByText('董事会决议')).toBeNull()
   })
@@ -204,9 +210,9 @@ describe('全局快捷检索', () => {
   it('后端业务错误上屏，且不把空列表伪装成「没有命中」', async () => {
     installFetch([{ code: 5001, message: '索引服务未就绪', data: null }])
     render(<GlobalSearchPalette />)
-    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent(window, new Event(OPEN_KNOWLEDGE_SEARCH_EVENT))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
-    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + K）'), {
+    fireEvent.change(screen.getByLabelText('搜索本地知识库（Ctrl/Cmd + Shift + K）'), {
       target: { value: '预算' },
     })
     await waitFor(() => expect(screen.getByText(/索引服务未就绪/)).toBeTruthy())

@@ -1427,3 +1427,78 @@ describe('2026-12-19 旧提现页零保留守卫（统一收敛到真钱账户�
   })
 })
 
+
+describe('2026-12-23 域入口中间页零保留守卫', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
+
+  it('八个 /domains/* 中间页与 DomainHub 组件已物理删除，路由/词库/台账无残留', () => {
+    expect(existsSync(join(root, 'apps/web/app/(main)/domains'))).toBe(false)
+    expect(existsSync(join(root, 'apps/web/src/components/layout/DomainHub.tsx'))).toBe(false)
+    expect(UI_ROUTES.some((route) => route.path.startsWith('/domains'))).toBe(false)
+    const ns = JSON.parse(read('apps/web/src/i18n/route-ns-map.json')) as Record<string, string[]>
+    expect(Object.keys(ns).some((key) => key.startsWith('/domains'))).toBe(false)
+    const contractRows = read('scripts/data/cross-end-route-contract.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { web?: string })
+    expect(contractRows.some((row) => row.web?.startsWith('domains/'))).toBe(false)
+    const mapRows = read('scripts/data/web-rn-screen-map.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { web?: string })
+    expect(mapRows.some((row) => row.web?.startsWith('domains/'))).toBe(false)
+  })
+
+  it('侧栏八个域入口直接落到各域主功能页，不再指向中间页', () => {
+    const nav = read('apps/web/src/components/sidebar/nav-data.ts')
+    for (const href of [
+      '/hr/my-attendance',
+      '/models',
+      '/admin',
+      '/learn',
+      '/community/plaza',
+      '/assets',
+      '/user/profile',
+      '/developer',
+    ]) {
+      expect(nav, `侧栏缺少直达入口: ${href}`).toContain(`href: '${href}'`)
+    }
+    expect(nav).not.toContain("'/domains/")
+  })
+})
+
+
+describe('2026-12-23 模型定价旧路由与功能中心模型页零保留守卫', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
+
+  it('旧定价页与功能中心模型页已删除，新定价页 /models/pricing 入路由清单', () => {
+    expect(existsSync(join(root, 'apps/web/app/(main)/models-pricing'))).toBe(false)
+    expect(existsSync(join(root, 'apps/web/app/(main)/feature-center/models'))).toBe(false)
+    expect(existsSync(join(root, 'apps/web/app/(main)/models/pricing/page.tsx'))).toBe(true)
+    expect(UI_ROUTES.some((route) => route.path === '/models/pricing')).toBe(true)
+    expect(UI_ROUTES.some((route) => route.path === '/models-pricing')).toBe(false)
+    expect(UI_ROUTES.some((route) => route.path === '/feature-center/models')).toBe(false)
+  })
+
+  it('源码中不再保留旧定价地址与功能中心模型页链接', () => {
+    const files: string[] = []
+    const walk = (dir: string) => {
+      if (!existsSync(dir)) return
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name === 'tests') continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
+      }
+    }
+    walk(join(root, 'apps/web/app/(main)'))
+    walk(join(root, 'apps/web/src'))
+    const stale = files.filter((file) => {
+      const src = readFileSync(file, 'utf8')
+      return src.includes("'/models-pricing'") || src.includes('"/models-pricing"') || src.includes("'/feature-center/models'") || src.includes('"/feature-center/models"')
+    })
+    expect(stale.map((file) => file.slice(root.length + 1))).toEqual([])
+  })
+})

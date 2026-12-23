@@ -5814,7 +5814,7 @@
   "sag2Lexical": {
     "title": "SAG2 語彙マルチホップ検索",
     "globalSearchTitle": "グローバル検索",
-    "globalSearchPlaceholder": "ローカル知識ベースを検索（Ctrl/Cmd + K）",
+    "globalSearchPlaceholder": "ローカル知識ベースを検索（Ctrl/Cmd + Shift + K）",
     "globalSearchEmpty": "該当なし：これらの語を含むファイルがありません",
     "globalSearchHint": "↑↓ 選択 · Enter 開く · Esc 閉じる",
     "filter_all": "すべて",
@@ -8077,8 +8077,6 @@
       "defaultSummary": "既定",
       "nameLabel": "何と呼べばいいですか（空欄なら既定）",
       "namePlaceholder": "例：李社長",
-      "displayNameLabel": "総管の名前（空欄で既定に戻す、最大20文字）",
-      "displayNamePlaceholder": "例：小智",
       "footnote": "話し方だけを変えます。固定ペルソナ・ツール・承認ルールは影響を受けません。",
       "reset": "既定に戻す",
       "saving": "保存中…",

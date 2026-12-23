@@ -10,6 +10,7 @@ import { useState } from 'react'
 
 import { COMPANY_DEPARTMENTS } from '@/data/company/departments'
 import { COMPANY_ROUTE_CATALOG, companyDeptRouteCount } from '@/data/company/route-catalog'
+import { matchesKeywordQuery } from '@/lib/company-search'
 
 const PAGE_LIMIT = 12
 
@@ -20,13 +21,11 @@ interface CompanyPageCatalogProps {
 
 export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
-  const q = query.trim().toLowerCase()
 
   const groups = COMPANY_DEPARTMENTS.map((dept) => {
     const items = COMPANY_ROUTE_CATALOG.filter((entry) => {
       if (deptId !== 'all' && entry.deptId !== dept.id) return false
-      if (!q) return true
-      return `${entry.name} ${entry.path}`.toLowerCase().includes(q)
+      return matchesKeywordQuery([dept.name, entry.name, entry.path], query)
     })
     return { dept, items }
   }).filter((group) => group.items.length > 0)
@@ -39,7 +38,7 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
         </span>
         <h2 className="mt-3 text-heading font-bold text-foreground">没有匹配的页面</h2>
         <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
-          换个页面名或关键词；也可以切回「全部部门」按部门浏览。
+          换个页面名或关键词；多个关键词用空格分隔；也可以切回「全部部门」按部门浏览。
         </p>
       </section>
     )

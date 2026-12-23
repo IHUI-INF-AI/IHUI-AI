@@ -4,44 +4,20 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { selectClassNarrow } from '@/lib/form-styles'
-
-import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import {
   Building2,
   CalendarDays,
   ExternalLink,
   Landmark,
-  Loader2,
   ScrollText,
   Users,
 } from 'lucide-react'
 
-import { apiOrThrow } from '@/lib/api'
 import { formatWithDateFormatterOrRaw, createDateFormatter } from '@/lib/date-format'
-import {
-  Card,
-  CardContent,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
-import { Empty, ListPager, PageShell } from '@/components/common'
-import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
+import { Card, CardContent } from '@ihui/ui-react'
+import { EduAiDirectoryPage } from '../_components/EduAiDirectoryPage'
 import { cn } from '@/lib/utils'
-
-const PAGE_SIZE = 10
 
 interface PolicyItem {
   id: string
@@ -57,13 +33,6 @@ interface PolicyItem {
   goals?: string | null
   sourceUrl?: string | null
   status?: string | null
-}
-
-interface PolicyListData {
-  list: PolicyItem[]
-  total: number
-  page: number
-  pageSize: number
 }
 
 interface PolicyDetailData {
@@ -83,48 +52,6 @@ export default function EduAiPolicyPage() {
   const locale = useLocale()
   const t = useTranslations('eduAi.policy')
 
-  const [keyword, setKeyword] = React.useState('')
-  const [debouncedKeyword, setDebouncedKeyword] = React.useState('')
-  const [level, setLevel] = React.useState('all')
-  const [page, setPage] = React.useState(1)
-  const [selectedId, setSelectedId] = React.useState<string | null>(null)
-
-  // 关键词 300ms 防抖
-  React.useEffect(() => {
-    const tm = setTimeout(() => setDebouncedKeyword(keyword), 300)
-    return () => clearTimeout(tm)
-  }, [keyword])
-
-  // 关键词或级别变化时回到第一页
-  React.useEffect(() => {
-    setPage(1)
-  }, [debouncedKeyword, level])
-
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['edu-ai', 'policy', page, debouncedKeyword, level],
-    queryFn: () => {
-      const qs = new URLSearchParams()
-      qs.set('page', String(page))
-      qs.set('pageSize', String(PAGE_SIZE))
-      qs.set('status', 'active')
-      if (debouncedKeyword) qs.set('keyword', debouncedKeyword)
-      if (level !== 'all') qs.set('policyLevel', level)
-      return apiOrThrow<PolicyListData>(`/api/ai-education/policy?${qs.toString()}`)
-    },
-  })
-
-  const {
-    data: detail,
-    isLoading: detailLoading,
-    isError: detailError,
-    error: detailErrorObj,
-  } = useQuery({
-    queryKey: ['edu-ai', 'policy', 'detail', selectedId],
-    queryFn: () =>
-      apiOrThrow<PolicyDetailData>(`/api/ai-education/policy/${selectedId}`).then((d) => d.policy),
-    enabled: !!selectedId,
-  })
-
   const dateFmt = createDateFormatter(locale, 'yearMonthDay')
   const fmtDate = (v?: string | null) => formatWithDateFormatterOrRaw(v, dateFmt, '-')
 
@@ -140,10 +67,6 @@ export default function EduAiPolicyPage() {
     return 'bg-muted text-muted-foreground'
   }
 
-  const list = data?.list ?? []
-  const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-
   const metaItems = (item: PolicyItem) => [
     { label: t('issuingAuthority'), value: item.issuingAuthority, icon: Building2 },
     { label: t('policyLevel'), value: levelLabel(item.policyLevel), icon: Landmark },
@@ -152,188 +75,115 @@ export default function EduAiPolicyPage() {
     { label: t('targetGroup'), value: item.targetGroup || '-', icon: Users },
   ]
 
-  const contentSections = detail
-    ? (
-        [
-          { label: t('summary'), value: detail.summary },
-          { label: t('keyPoints'), value: detail.keyPoints },
-          { label: t('implementation'), value: detail.implementation },
-          { label: t('goals'), value: detail.goals },
-        ] as const
-      ).filter((s) => !!s.value)
-    : []
-
   return (
-    <PageShell className="space-y-4">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 page-title">
-          <Landmark className="h-7 w-7 text-primary" />
-          {t('title')}
-        </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
-      </header>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          placeholder={t('search')}
-          wrapperClassName="w-full max-w-xs"
-        />
-        <Select value={level} onValueChange={setLevel}>
-          <SelectTrigger className={cn(selectClassNarrow, 'w-36')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('allLevels')}</SelectItem>
-            {LEVEL_VALUES.map((lv) => (
-              <SelectItem key={lv} value={lv}>
-                {levelLabel(lv)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {isLoading ? (
-        <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loading')}
-        </div>
-      ) : isError ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu-ai.policy.error' }}
-          variant="danger"
-          description={toUserFriendlyMessage(error)}
-        />
-      ) : list.length === 0 ? (
-        <Empty
-          icon={ScrollText}
-          title={t('empty')}
-          action={<AiAssistButton ctx={{ channel: 'search', errorCode: 'eduAi.policy_empty' }} />}
-        />
-      ) : (
-        <div className="space-y-3">
-          {list.map((item) => (
-            <Card
-              key={item.id}
-              className="cursor-pointer transition-colors hover:bg-accent"
-              onClick={() => setSelectedId(item.id)}
-            >
-              <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="flex items-start gap-2 font-medium">
-                    <ScrollText className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    {item.policyName}
-                  </p>
-                  <span
-                    className={cn(
-                      'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
-                      levelClass(item.policyLevel),
-                    )}
-                  >
-                    {levelLabel(item.policyLevel)}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Building2 className="h-3.5 w-3.5" />
-                    {item.issuingAuthority}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <CalendarDays className="h-3.5 w-3.5" />
-                    {fmtDate(item.issueDate)}
-                  </span>
-                </div>
-                {item.summary && (
-                  <p className="line-clamp-2 text-body text-muted-foreground">{item.summary}</p>
+    <EduAiDirectoryPage<PolicyItem, PolicyDetailData, PolicyItem>
+      pageKey="policy"
+      apiBase="/api/ai-education/policy"
+      levelParamKey="policyLevel"
+      icon={Landmark}
+      emptyIcon={ScrollText}
+      errorCode="page.edu-ai.policy.error"
+      emptyErrorCode="eduAi.policy_empty"
+      listClassName="space-y-3"
+      levels={LEVEL_VALUES.map((lv) => ({ value: lv, label: levelLabel(lv) }))}
+      labels={{
+        title: t('title'),
+        subtitle: t('subtitle'),
+        search: t('search'),
+        allLevels: t('allLevels'),
+        loading: t('loading'),
+        empty: t('empty'),
+        prev: t('prev'),
+        next: t('next'),
+        viewDetail: t('viewDetail'),
+        pageSummary: (page, total) => t('page', { page, total }),
+      }}
+      selectDetail={(d) => d.policy}
+      renderCard={(item, onSelect) => (
+        <Card className="cursor-pointer transition-colors hover:bg-accent" onClick={onSelect}>
+          <CardContent className="min-[640px]:p-3 space-y-2 p-3">
+            <div className="flex items-start justify-between gap-2">
+              <p className="flex items-start gap-2 font-medium">
+                <ScrollText className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                {item.policyName}
+              </p>
+              <span
+                className={cn(
+                  'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                  levelClass(item.policyLevel),
                 )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {!isLoading && !isError && list.length > 0 && (
-        <ListPager
-          summary={t('page', { page, total: totalPages })}
-          page={page}
-          totalPages={totalPages}
-          prevLabel={t('prev')}
-          nextLabel={t('next')}
-          onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          onNext={() => setPage((p) => p + 1)}
-        />
-      )}
-
-      <Dialog
-        open={!!selectedId}
-        onOpenChange={(open) => {
-          if (!open) setSelectedId(null)
-        }}
-      >
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{detail?.policyName ?? t('viewDetail')}</DialogTitle>
-            <DialogDescription>
-              {detail?.issuingAuthority
-                ? `${detail.issuingAuthority} · ${fmtDate(detail.issueDate)}`
-                : t('viewDetail')}
-            </DialogDescription>
-          </DialogHeader>
-
-          {detailLoading ? (
-            <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              {t('loading')}
+              >
+                {levelLabel(item.policyLevel)}
+              </span>
             </div>
-          ) : detailError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-ai.policy.error' }}
-              variant="danger"
-              description={toUserFriendlyMessage(detailErrorObj)}
-            />
-          ) : detail ? (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {metaItems(detail).map((m) => (
-                  <div key={m.label} className="flex items-center gap-2 text-body">
-                    <m.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="shrink-0 text-muted-foreground">{m.label}</span>
-                    <span className="min-w-0 truncate">{m.value}</span>
-                  </div>
-                ))}
-              </div>
-
-              {contentSections.length === 0 ? (
-                <p className="text-body text-muted-foreground">{t('noDetail')}</p>
-              ) : (
-                contentSections.map((s) => (
-                  <section key={s.label} className="space-y-1">
-                    <h3 className="section-title-sm">{s.label}</h3>
-                    <p className="whitespace-pre-line text-body leading-relaxed text-muted-foreground">
-                      {s.value}
-                    </p>
-                  </section>
-                ))
-              )}
-
-              {detail.sourceUrl && (
-                <a
-                  href={detail.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-body text-primary hover:underline"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  {t('sourceUrl')}
-                </a>
-              )}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Building2 className="h-3.5 w-3.5" />
+                {item.issuingAuthority}
+              </span>
+              <span className="flex items-center gap-1">
+                <CalendarDays className="h-3.5 w-3.5" />
+                {fmtDate(item.issueDate)}
+              </span>
             </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-    </PageShell>
+            {item.summary && (
+              <p className="line-clamp-2 text-body text-muted-foreground">{item.summary}</p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+      renderDetailTitle={(detail) => detail.policyName}
+      renderDetailDescription={(detail) =>
+        detail.issuingAuthority
+          ? `${detail.issuingAuthority} · ${fmtDate(detail.issueDate)}`
+          : t('viewDetail')
+      }
+      renderDetailBody={(detail) => {
+        const contentSections = (
+          [
+            { label: t('summary'), value: detail.summary },
+            { label: t('keyPoints'), value: detail.keyPoints },
+            { label: t('implementation'), value: detail.implementation },
+            { label: t('goals'), value: detail.goals },
+          ] as const
+        ).filter((s) => !!s.value)
+        return (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {metaItems(detail).map((m) => (
+                <div key={m.label} className="flex items-center gap-2 text-body">
+                  <m.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="shrink-0 text-muted-foreground">{m.label}</span>
+                  <span className="min-w-0 truncate">{m.value}</span>
+                </div>
+              ))}
+            </div>
+            {contentSections.length === 0 ? (
+              <p className="text-body text-muted-foreground">{t('noDetail')}</p>
+            ) : (
+              contentSections.map((s) => (
+                <section key={s.label} className="space-y-1">
+                  <h3 className="section-title-sm">{s.label}</h3>
+                  <p className="whitespace-pre-line text-body leading-relaxed text-muted-foreground">
+                    {s.value}
+                  </p>
+                </section>
+              ))
+            )}
+            {detail.sourceUrl && (
+              <a
+                href={detail.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-body text-primary hover:underline"
+              >
+                <ExternalLink className="h-4 w-4" />
+                {t('sourceUrl')}
+              </a>
+            )}
+          </div>
+        )
+      }}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

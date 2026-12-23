@@ -5928,7 +5928,7 @@
   "sag2Lexical": {
     "title": "SAG2 Lexical Multi-hop Retrieval",
     "globalSearchTitle": "Global search",
-    "globalSearchPlaceholder": "Search the local knowledge base (Ctrl/Cmd + K)",
+    "globalSearchPlaceholder": "Search the local knowledge base (Ctrl/Cmd + Shift + K)",
     "globalSearchEmpty": "No hits: no indexed file contains these terms",
     "globalSearchHint": "↑↓ select · Enter open · Esc close",
     "filter_all": "All",
@@ -8077,8 +8077,6 @@
       "defaultSummary": "Default",
       "nameLabel": "What should I call you? (leave empty for default)",
       "namePlaceholder": "e.g. Mr. Li",
-      "displayNameLabel": "Assistant name (leave empty to restore default, max 20 characters)",
-      "displayNamePlaceholder": "e.g. Xiao Zhi",
       "footnote": "Only changes how I talk; fixed persona, tools and approval rules are unaffected.",
       "reset": "Reset to default",
       "saving": "Saving…",

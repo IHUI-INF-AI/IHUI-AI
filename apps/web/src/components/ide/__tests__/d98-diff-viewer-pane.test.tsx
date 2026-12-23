@@ -167,12 +167,8 @@ describe('D98 DiffViewerPane review + jump + PR', () => {
   })
 
   it('跳转无匹配给空态文案;回车跳首个匹配', () => {
-    const { container } = render(<DiffViewerPane />)
-    // 2026-12-20 起 Web SearchInput 为「常驻搜索条 → 顶部搜索面板」契约:
-    // 点开触发条后,真实输入框(挂着 data-testid="diff-jump-input")才在面板里挂出。
-    const trigger = container.querySelector('[data-search-trigger] button') as HTMLElement
-    expect(trigger).not.toBeNull()
-    fireEvent.click(trigger)
+    render(<DiffViewerPane />)
+    // 页内筛选框默认直接渲染输入框,无需先点开搜索面板。
     const input = screen.getByTestId('diff-jump-input')
     fireEvent.change(input, { target: { value: 'zzz-nope' } })
     expect(screen.getByTestId('diff-jump-empty').textContent).toContain(

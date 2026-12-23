@@ -1,17 +1,26 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
 /**
  * Web 原生 SearchInput 契约锁(2026-12-20 李总 Web 原生渲染红线):
- * - 点击触发条展开顶部搜索面板,输入框在面板里是真实 DOM <input>,不再经
- *   @ihui/rn-app/components/SearchInputWeb + react-native-web 渲染;
+ * - 默认渲染页内直接输入的真实 DOM <input>;显式传 panelExtra/panelHint/hideTrigger/open
+ *   等面板属性时展开顶部搜索面板;均不再经 @ihui/rn-app/components/SearchInputWeb + react-native-web 渲染;
  * - 受控 / 非受控、清空、Enter 提交、Esc 关闭、panelExtra/panelHint、body 让位标记都保留。
  */
+afterEach(cleanup)
+
 describe('SearchInput(Web 原生实现)', () => {
+  it('页内输入框支持 autoFocus 自动聚焦', async () => {
+    const { container } = render(<SearchInput autoFocus placeholder='筛选' />)
+    const input = container.querySelector('input[data-search-input]') as HTMLInputElement
+    await waitFor(() => expect(document.activeElement).toBe(input))
+  })
+
   it('点击触发条打开顶部搜索面板,渲染真实 input、panelExtra 与 body 让位标记', async () => {
     const onChange = vi.fn()
     render(
@@ -81,6 +90,21 @@ describe('SearchInput(Web 原生实现)', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it('默认是页内直接输入框:无需点开面板,输入直接回写并带清空钮', () => {
+    const onChange = vi.fn()
+    const { container } = render(
+      <SearchInput onChange={onChange} placeholder="筛选" clearTestId="inline-clear" />,
+    )
+
+    const input = container.querySelector('input[data-search-input]') as HTMLInputElement
+    expect(input).not.toBeNull()
+    expect(container.querySelector('[data-search-inline="true"]')).not.toBeNull()
+    expect(input.getAttribute('data-search-input')).toBe('true')
+    fireEvent.change(input, { target: { value: 'abc' } })
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(input.value).toBe('abc')
+  })
+
   it('hideTrigger + 受控 open 直接渲染面板,取消/Esc 回调关闭', async () => {
     const onOpenChange = vi.fn()
     render(
@@ -97,3 +121,4 @@ describe('SearchInput(Web 原生实现)', () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(false)
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

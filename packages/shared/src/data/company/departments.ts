@@ -67,7 +67,7 @@ export interface CompanyPlanDepartment {
   iconName: CompanyPlanIconName
   pageCount: number
   /**
-   * 与本部门业务对得上的功能域工作台（web 侧 /domains/<slug>）。
+   * 与本部门业务对得上的功能域主页面（web 侧，域入口中间页已下线）。
    *
    * 公司和域是同一批能力的两个视图；这条只做「相关工作台」的可见回链，
    * 不是归属声明 —— 一个域可服务多个部门，不重复登记页面。
@@ -84,7 +84,7 @@ const pa = (name: string, href: string): CompanyPageLink => ({ name, href, admin
 const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summary'>[] = [
   {
     id: 'gm',
-    domainHref: '/domains/admin',
+    domainHref: '/admin',
     domainName: '管理',
     codename: 'GM',
     lead: '你（董事长）',
@@ -154,7 +154,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
   },
   {
     id: 'edu',
-    domainHref: '/domains/edu',
+    domainHref: '/learn',
     domainName: '教育',
     codename: 'EDU',
     lead: 'AI 教学总监',
@@ -315,7 +315,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
   },
   {
     id: 'content',
-    domainHref: '/domains/content',
+    domainHref: '/community/plaza',
     domainName: '内容',
     codename: 'CONTENT',
     lead: 'AI 内容主编',
@@ -429,7 +429,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
   },
   {
     id: 'marketing',
-    domainHref: '/domains/content',
+    domainHref: '/community/plaza',
     domainName: '内容',
     codename: 'MKT',
     lead: 'AI 增长负责人',
@@ -466,7 +466,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
               p('MCP 商店', '/mcp-store'),
               p('工具市场', '/tools'),
               p('模型广场', '/models'),
-              p('模型价格', '/models-pricing'),
+              p('模型价格', '/models/pricing'),
               p('规格中心', '/spec'),
               p('AI 世界', '/news/ai-world'),
               p('广场', '/community/plaza'),
@@ -544,7 +544,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
   },
   {
     id: 'sales',
-    domainHref: '/domains/trade',
+    domainHref: '/assets',
     domainName: '交易',
     codename: 'SALES',
     lead: 'AI 销售总监',
@@ -647,7 +647,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
   },
   {
     id: 'finance',
-    domainHref: '/domains/trade',
+    domainHref: '/assets',
     domainName: '交易',
     codename: 'FIN',
     lead: 'AI 财务主管',
@@ -720,7 +720,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
   },
   {
     id: 'hr',
-    domainHref: '/domains/hr',
+    domainHref: '/hr/my-attendance',
     domainName: '人事部',
     codename: 'HR',
     lead: 'AI 人事经理',
@@ -797,7 +797,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
   },
   {
     id: 'tech',
-    domainHref: '/domains/developer',
+    domainHref: '/developer',
     domainName: '开发者',
     codename: 'TECH',
     lead: 'AI 首席架构师',
@@ -946,7 +946,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
   },
   {
     id: 'ops',
-    domainHref: '/domains/admin',
+    domainHref: '/admin',
     domainName: '管理',
     codename: 'OPS',
     lead: 'AI 运营总监',
@@ -1061,7 +1061,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
   },
   {
     id: 'cs',
-    domainHref: '/domains/admin',
+    domainHref: '/admin',
     domainName: '管理',
     codename: 'CS',
     lead: 'AI 客服与合规官',

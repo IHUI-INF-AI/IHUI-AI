@@ -96,6 +96,7 @@ const SHORTCUT_ROUTES: Record<string, string> = {
 const SHORTCUT_DESC_KEYS: Record<string, string> = {
   'Ctrl+K': 'desc.ctrlK',
   'Ctrl+P': 'desc.ctrlP',
+  'Ctrl+Shift+K': 'desc.ctrlShiftK',
   'Ctrl+Shift+N': 'desc.ctrlShiftN',
   'Ctrl+/': 'desc.ctrlSlash',
   // 键名跟随 chord:短剧编辑器原为 Ctrl+Shift+D,与 IDE debug 视图撞键后改绑 Ctrl+Alt+D

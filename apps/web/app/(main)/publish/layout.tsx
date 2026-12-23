@@ -7,14 +7,23 @@
 import * as React from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Users, Plus, History, Calendar, BarChart3, Activity, Library } from 'lucide-react'
+import {
+  Users,
+  Plus,
+  History,
+  Calendar,
+  BarChart3,
+  Activity,
+  Library,
+  Sparkles,
+} from 'lucide-react'
 
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
-
 
 const TABS = [
   { href: '/publish/accounts', labelKey: 'accounts', icon: Users },
   { href: '/publish/new', labelKey: 'new', icon: Plus },
+  { href: '/publish/ai-draft', labelKey: 'aiDraft', icon: Sparkles },
   { href: '/publish/history', labelKey: 'history', icon: History },
   { href: '/publish/calendar', labelKey: 'calendar', icon: Calendar },
   { href: '/publish/analytics', labelKey: 'analytics', icon: BarChart3 },

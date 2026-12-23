@@ -49,21 +49,20 @@ export const EXEMPT_PREFIXES = [
 
 /**
  * 一级目录没有自己的 page.tsx 时，退回一个真实存在、且语义最近的上层页面。
- * 2026-12-10 修：原实现直接 `/${segs[0]}`，但 /domains、/edu、/user、/messages
+ * 2026-12-10 修：原实现直接 `/${segs[0]}`，但 /edu、/user、/messages
  * 等一级目录只是分组，没有 index 页；直接打开这些子页时返回键会落到 404。
  * 漏登记的一级目录由 __tests__/topbar-back-auto.test.tsx 对照 UI_ROUTES 守住。
  */
 export const FALLBACK_BY_PREFIX: Record<string, string> = {
-  domains: '/company',
   agreement: '/',
-  edu: '/domains/edu',
-  'edu-ai': '/domains/edu',
-  hr: '/domains/hr',
+  edu: '/learn',
+  'edu-ai': '/learn',
+  hr: '/hr/my-attendance',
   user: '/',
   member: '/',
   legal: '/',
   certificate: '/',
-  'self-media': '/domains/content',
+  'self-media': '/community/plaza',
   download: '/',
   commission: '/distribution',
   messages: '/notifications',

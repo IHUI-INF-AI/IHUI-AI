@@ -53,7 +53,7 @@ test('清单可请求性:含 : ( ) * 的路由模式被跳过并计数,不当 UR
   }
   assert.equal(warmer.isWarmablePath('/blog/:path*'), false)
   assert.equal(warmer.isWarmablePath('/download/:platform'), false)
-  assert.equal(warmer.isWarmablePath('/models-pricing'), true)
+  assert.equal(warmer.isWarmablePath('/models/pricing'), true)
 })
 
 test('取不到清单 ⇒ 未判定(不回落第二份手抄清单)', () => {

@@ -67,7 +67,7 @@ const ENTRIES = [
     labelKey: 'models.title',
     descKey: 'models.description',
     icon: Cpu,
-    href: '/feature-center/models',
+    href: '/models',
   },
   {
     key: 'sdks',

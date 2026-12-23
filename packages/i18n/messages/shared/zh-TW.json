@@ -5928,7 +5928,7 @@
   "sag2Lexical": {
     "title": "SAG2 詞法多跳檢索",
     "globalSearchTitle": "全域檢索",
-    "globalSearchPlaceholder": "搜尋本地知識庫（Ctrl/Cmd + K）",
+    "globalSearchPlaceholder": "搜尋本地知識庫（Ctrl/Cmd + Shift + K）",
     "globalSearchEmpty": "沒有命中：索引裡沒有包含這些詞的檔案",
     "globalSearchHint": "↑↓ 選擇 · Enter 開啟 · Esc 關閉",
     "filter_all": "全部",
@@ -8077,8 +8077,6 @@
       "defaultSummary": "預設",
       "nameLabel": "怎麼稱呼你（留空按預設）",
       "namePlaceholder": "例如：李總",
-      "displayNameLabel": "總管名稱（留空恢復預設，最多 20 字）",
-      "displayNamePlaceholder": "例如：小智",
       "footnote": "只改說話方式；固定人格、工具面和審批紀律不受影響。",
       "reset": "恢復預設",
       "saving": "儲存中…",

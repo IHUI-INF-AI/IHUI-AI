@@ -182,7 +182,7 @@ describe('三方合并档位对账:advancedOnly', () => {
     // developer 面:HEAD 直标 5 枚 → 结果面直标 1 枚(域入口),差的 4 枚由下一条证明合法
     // 〔2026-11-16〕域入口 href 由 /developer 改指 /domains/developer(与其他域同形态),
     //   标 developer 档的仍是这一枚域入口。
-    expect(census('developer')).toEqual(['/domains/developer'])
+    expect(census('developer')).toEqual(['/developer'])
   })
 
   it('developer 档转继承的 4 枚 + 原继承 16 枚:收敛后侧边栏只域入口标档,藏档即整枚消失', () => {
@@ -192,12 +192,12 @@ describe('三方合并档位对账:advancedOnly', () => {
     // 枚入口对普通用户整枚藏掉,开发者/运维入口不会摆到普通用户面前(立意不变)。
     // 子项不在侧边栏面,故不再由本锁逐枚列举;它们的可见性由域入口页消费链负责。
     const removed = removedByTier(sidebarFacet(), 'developer')
-    expect(removed).toEqual(['/domains/developer'])
+    expect(removed).toEqual(['/developer'])
     // 正向对照:不藏时域入口在(排除"项根本不在树上"的空过)
     const shown = new Set(
       flattenNavItems(productionFilter(sidebarFacet(), false, [], [])).map((i) => i.href),
     )
-    expect(shown.has('/domains/developer')).toBe(true)
+    expect(shown.has('/developer')).toBe(true)
   })
 
   it('AI 域三档整体搬家进 AI_HUB_ITEMS 后,逐档有效成员与 HEAD 面一致', () => {

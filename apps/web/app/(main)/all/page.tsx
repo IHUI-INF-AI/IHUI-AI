@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { PageIndexSwitcher } from '@/components/common/page-index-switcher'
+import { matchesKeywordQuery } from '@/lib/company-search'
 import { DOMAIN_HUB_GROUPS, NAV_GROUPS } from '@/components/sidebar/nav-data'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
 import type { NavItem } from '@/components/sidebar/types'
@@ -32,12 +33,15 @@ export default function AllFeaturesPage() {
     // 用户还得再点一层。这里把两份都展开,并按 href 全局去重(先到先得:
     // 顶层入口优先,子项里同 href 不再重复出现)。
     const seen = new Set<string>()
+    // 侧栏单入口域分组(人事部/AI/管理/教育/内容/交易/个人/开发者)指向该域主功能页,
+    // 同一地址已在 DOMAIN_HUB_GROUPS 对应域明细里出现;这里跳过单入口组,避免出现
+    // 只有一枚入口的重复分组。财务部、AI 健康等不属八域的真实功能组仍保留。
+    const domainHubHrefs = new Set(
+      DOMAIN_HUB_GROUPS.flatMap((g) => g.items).map((item) => item.href),
+    )
     const source: { label: string; items: NavItem[]; suffixKey?: string }[] = [
-      // 纯域入口组(如「人事部」只有一枚 /domains/hr)不在这里再列一遍:
-      // 下面 DOMAIN_HUB_GROUPS 会以「域 · 功能明细」列出该域全部页面。
-      // 只跳过 href=/domains/* 的单入口组,财务部这类真实功能组照常保留。
       ...NAV_GROUPS.filter(
-        (g) => !(g.items.length === 1 && g.items[0]?.href.startsWith('/domains/')),
+        (g) => !(g.items.length === 1 && domainHubHrefs.has(g.items[0]!.href)),
       ).map((g) => ({ label: g.label, items: g.items })),
       ...DOMAIN_HUB_GROUPS.map((g) => ({
         label: g.labelKey,
@@ -70,21 +74,25 @@ export default function AllFeaturesPage() {
     return out
   }, [filterNav])
 
-  const query = q.trim().toLowerCase()
   const companySearchHref = q.trim()
     ? `/company/capabilities#q=${encodeURIComponent(q.trim())}`
     : '/company/capabilities'
 
   const filtered = React.useMemo(() => {
-    if (!query) return groups
-    const hit = (text: string) => text.toLowerCase().includes(query)
-    const matches = (item: NavItem) =>
-      hit(`${t(item.labelKey)} ${item.dynamicLabel ?? ''} ${item.href}`)
+    if (!q.trim()) return groups
+    const hit = (text: string) => matchesKeywordQuery(text, q)
     return groups
       .map((g) => {
-        // 2026-12-17 找功能体验:输入分组名(如「教育」「AI 域」)时整组展示,
-        // 不必先猜中某个条目名才能看到该域的全部入口。
-        if (hit(t(g.label))) return g
+        const groupLabel = t(g.label)
+        // 输入分组名(如「教育」「AI 域」)时整组展示,不必先猜中某个条目名。
+        if (hit(groupLabel)) return g
+        // 条目匹配把分组名也算进搜索文本:输入「教育 证书」这类"域 + 功能"组合词时,
+        // 不必要求条目名里同时出现域名称。
+        const matches = (item: NavItem) =>
+          matchesKeywordQuery(
+            [groupLabel, t(item.labelKey), item.dynamicLabel ?? '', item.href],
+            q,
+          )
         return {
           ...g,
           items: g.items
@@ -98,16 +106,18 @@ export default function AllFeaturesPage() {
         }
       })
       .filter((g) => g.items.length > 0)
-  }, [groups, query, t])
+  }, [groups, q, t])
 
-  const total = React.useMemo(
-    () =>
-      groups.reduce(
+  const countEntries = React.useCallback(
+    (list: typeof groups) =>
+      list.reduce(
         (n, g) => n + g.items.reduce((m, item) => m + 1 + (item.children?.length ?? 0), 0),
         0,
       ),
-    [groups],
+    [],
   )
+  const total = React.useMemo(() => countEntries(groups), [countEntries, groups])
+  const matched = React.useMemo(() => countEntries(filtered), [countEntries, filtered])
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
@@ -117,7 +127,8 @@ export default function AllFeaturesPage() {
         </div>
         <h1 className="text-display font-semibold tracking-tight">全部功能</h1>
         <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
-          共 {total} 个入口。常用入口在侧栏,其余按分类放这;子页面名也能搜,搜不到就直接去{' '}
+          {q.trim() ? `共 ${total} 个入口，当前匹配 ${matched} 个。` : `共 ${total} 个入口。`}
+          常用入口在侧栏,其余按分类放这;子页面名也能搜,搜不到就直接去{' '}
           <Link href="/master" className="text-primary underline underline-offset-4">
             AI 总管
           </Link>{' '}
@@ -126,7 +137,9 @@ export default function AllFeaturesPage() {
         <SearchInput
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="搜功能名、子页面名或路径,如 素材 / image-gen"
+          placeholder="搜功能名、子页面名或路径；空格分隔多个关键词，如 教育 证书"
+          aria-label="搜索功能"
+          data-testid="all-features-search"
           wrapperClassName="mt-4 max-w-md"
         />
       </header>

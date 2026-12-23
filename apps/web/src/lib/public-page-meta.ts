@@ -134,7 +134,7 @@ export const PUBLIC_PAGE_META = {
       ja: '176+ モデルの従量課金価格表。入力と出力を分けて課金し、残高と利用量の通知に対応。',
       ko: '176+ 모델 종량제 가격표. 입력과 출력을 분리 과금하고 잔액 및 사용량 알림 지원.',
     },
-    canonical: '/models-pricing',
+    canonical: '/models/pricing',
   },
   developers: {
     title: {

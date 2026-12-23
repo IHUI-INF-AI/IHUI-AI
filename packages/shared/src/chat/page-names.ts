@@ -34,7 +34,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/settings/devices': '设备与派单',
   '/orders': '订单',
   '/assets/bank-cards': '银行卡',
-  '/assets/withdraw': '提现',
   '/vip': '会员',
   // 2026-12-14:小程序 pages/member/* 五页统一落这个 web 真页,此前字典未收录 ⇒ 总管来源条哑。
   '/purchase': '购买',
@@ -167,8 +166,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/members/levels': 'VIP管理',
   '/admin/member-groups': '会员分组',
   '/admin/menu-permission': '菜单权限',
-  '/admin/model-pricing/catalog': '模型定价管理',
-  '/admin/model-pricing/console': '定价管控台',
   '/admin/online-users': '在线用户', // 修正:原自动提取值为表头「用户名」
   '/admin/oss': '存储管理',
   '/admin/points-mall': '智汇值商城',
@@ -228,7 +225,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/hr-data': '人事数据',
   '/admin/hr-lifecycle': '人事生命周期',
   '/about': '关于',
-  '/agreement': '用户协议',
   '/agreement/[type]': '用户协议',
   '/news/announcements': '公告',
   '/activities': '活动',

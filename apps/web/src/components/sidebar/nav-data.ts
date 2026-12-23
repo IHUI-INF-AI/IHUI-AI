@@ -521,7 +521,7 @@ export const DEVELOPER_HUB_ITEMS: NavItem[] = [
  */
 const DEVELOPER_ITEMS: NavItem[] = [
   {
-    href: '/domains/developer',
+    href: '/developer',
     labelKey: 'developerTools',
     icon: Terminal,
     advancedOnly: 'developer',
@@ -601,6 +601,9 @@ export const AI_HUB_ITEMS: NavItem[] = [
   { href: '/chat/history', labelKey: 'chatHistory', icon: MessageSquare, quick: true },
   // /models 整合原 ModelsSidebar 15 项(主功能/业务/财务/资源四组扁平化为三级子菜单)
   { href: '/models', labelKey: 'models', icon: Bot, children: MODELS_CHILDREN, quick: true },
+  // 2026-12-23 可达性修复:/models/openclaw 与 /openclaw 此前在站内无任何入口,
+  // 补一张卡片挂到 AI 域与「全部功能」,控制台由该落地页的主按钮进入。
+  { href: '/models/openclaw', labelKey: 'openclawDeploy', icon: Rocket },
   { href: '/agents', labelKey: 'agents', icon: Bot, quick: true },
   // 2026-11-28 用户定档:总管不是侧栏里的一个"控制台页",入口在顶部快捷区「新建任务」上方。
   // 工作区里的 /master 只承载智能体与待确认面板,不再作为一级导航项出现。
@@ -851,7 +854,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
   // 清单 = HR_HUB_ITEMS(单一真相源);页面一个不删、URL 一个不改(A 方案)。
   {
     label: 'hrGroup',
-    items: [{ href: '/domains/hr', labelKey: 'hrGroup', icon: UsersRound }],
+    items: [{ href: '/hr/my-attendance', labelKey: 'hrGroup', icon: UsersRound }],
   },
   // 财务部分组(2026-11-16 立):与人事部同形态,侧边栏留一枚「财务部」入口。
   // 2026-11-23 增页:原「仅 /finance-ai 单页」不再成立 —— 财务账套(客户/凭证复核/
@@ -878,7 +881,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     // 档位不标在入口上:域内 /models 总览、/agents、
     // 知识库、媒体任务都是普通用户要用的功能,入口一旦被隐藏就把它们一起锁死。
     label: 'aiGroupLabel',
-    items: [{ href: '/domains/ai', labelKey: 'aiGroupLabel', icon: Sparkles }],
+    items: [{ href: '/models', labelKey: 'aiGroupLabel', icon: Sparkles }],
   },
   // 管理 分组(2026-07-20 重构;2026-11-16 用户反馈后收敛为单入口):
   // 与其他域同形态(单入口 → 右侧工作区页),侧边栏只留一枚「管理」(/domains/admin);
@@ -887,7 +890,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
   {
     label: 'adminGroupLabel',
     items: [
-      { href: '/domains/admin', labelKey: 'adminGroupLabel', icon: ShieldCheck, adminOnly: true },
+      { href: '/admin', labelKey: 'adminGroupLabel', icon: ShieldCheck, adminOnly: true },
     ],
   },
   {
@@ -897,7 +900,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     // /domains/edu,以卡片网格承载;侧边栏不再平铺。
     // 页面一个不删、URL 一个不改(A 方案)—— 全部旧链接仍可直接访问。
     label: 'eduGroup',
-    items: [{ href: '/domains/edu', labelKey: 'eduHubTitle', icon: GraduationCap }],
+    items: [{ href: '/learn', labelKey: 'eduHubTitle', icon: GraduationCap }],
   },
   {
     // 2026-10-19 P2:本组由 21 项收敛为 1 个域入口(/domains/content)。
@@ -905,14 +908,14 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     // 语音转写/私信/群组/多平台发布/技术博客)全部移入 CONTENT_HUB_ITEMS,
     // 由域入口页以卡片网格承载;页面与 URL 一个不改。
     label: 'contentGroup',
-    items: [{ href: '/domains/content', labelKey: 'contentHubTitle', icon: LayoutGrid }],
+    items: [{ href: '/community/plaza', labelKey: 'contentHubTitle', icon: LayoutGrid }],
   },
   {
     // 2026-10-19 P2:本组由 28 项收敛为 1 个域入口(/domains/trade)。
     // 原条目(收益/股票/交易员/外呼/基金/VIP/钱包/支付/订单/发票/活动/积分/
     // 教育积分/OAuth + MEMBER_ITEMS 12 条)全部移入 TRADE_HUB_ITEMS。
     label: 'tradeGroup',
-    items: [{ href: '/domains/trade', labelKey: 'tradeHubTitle', icon: Wallet }],
+    items: [{ href: '/assets', labelKey: 'tradeHubTitle', icon: Wallet }],
   },
   {
     // 2026-10-23 P2 收敛第二批:本组由 5 项收敛为 1 个域入口(/domains/personal)。
@@ -922,7 +925,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     // (同组另外几枚 labelKey 当日被查出"假宣称复用既有键",说明这类断言只能由机器核,
     //  注释自证不算 —— 见 check-i18n-data-keys.mjs。)
     label: 'personalGroup',
-    items: [{ href: '/domains/personal', labelKey: 'user', icon: User }],
+    items: [{ href: '/user/profile', labelKey: 'user', icon: User }],
   },
   // 开发者分组(2026-07-20 新增):整合原 /developer/layout.tsx 14 项页面级菜单栏
   // 2026-11-16 用户规范:本组与其他域同为「单入口 → 右侧工作区页」形态 ——
@@ -1046,14 +1049,14 @@ export const FLAT_NAV_ITEMS = ALL_NAV_SOURCE_ITEMS
 const DOMAIN_ENTRY_ITEM_HREFS: Record<string, string[]> = Object.fromEntries(
   (
     [
-      ['/domains/edu', EDU_HUB_ITEMS],
-      ['/domains/content', CONTENT_HUB_ITEMS],
-      ['/domains/trade', TRADE_HUB_ITEMS],
-      ['/domains/ai', AI_HUB_ITEMS],
-      ['/domains/personal', PERSONAL_HUB_ITEMS],
-      ['/domains/hr', HR_HUB_ITEMS],
-      ['/domains/developer', DEVELOPER_HUB_ITEMS],
-      ['/domains/admin', ADMIN_HUB_ITEMS],
+      ['/learn', EDU_HUB_ITEMS],
+      ['/community/plaza', CONTENT_HUB_ITEMS],
+      ['/assets', TRADE_HUB_ITEMS],
+      ['/models', AI_HUB_ITEMS],
+      ['/user/profile', PERSONAL_HUB_ITEMS],
+      ['/hr/my-attendance', HR_HUB_ITEMS],
+      ['/developer', DEVELOPER_HUB_ITEMS],
+      ['/admin', ADMIN_HUB_ITEMS],
     ] as const
   ).map(([entry, items]) => [entry, flattenNavItems(items).map((item) => item.href)] as const),
 )

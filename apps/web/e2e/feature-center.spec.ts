@@ -23,7 +23,7 @@ const FEATURE_CENTER_PAGES = [
   '/feature-center/apis',
   '/feature-center/agents',
   '/feature-center/docs',
-  '/feature-center/models',
+  '/models',
   '/feature-center/documents',
 ] as const
 
@@ -80,7 +80,7 @@ test.describe('Feature Center - 功能验证', () => {
   })
 
   test('模型列表渲染(若可访问)', async ({ page }) => {
-    await page.goto('/feature-center/models')
+    await page.goto('/models')
     await page.waitForLoadState('domcontentloaded')
     if (page.url().includes('/feature-center')) {
       const main = page.locator('main, [role="main"]').first()

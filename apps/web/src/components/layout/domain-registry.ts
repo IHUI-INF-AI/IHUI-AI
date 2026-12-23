@@ -30,7 +30,7 @@ import type { NavItem } from '@/components/sidebar/types'
  *
  * 作用:子功能页(从 /domains/<slug> 卡片点进去的内容页)套 FeaturePageShell 时,
  * 借此把「当前页属于哪个域」解析出来,自动生成:
- *   - 面包屑「域入口」一段(返回 /domains/<slug>);
+ *   - 面包屑「域入口」一段(返回各域主功能页,域入口中间页已下线);
  *   - 域图标 / 域名。
  *
  * 取材纪律(§0.6 单一真相源):域名 i18n 命名空间、域图标、域入口 href、域条目清单
@@ -71,56 +71,56 @@ export type DomainSlug = keyof typeof DOMAIN_NS
 export const DOMAINS: Record<DomainSlug, DomainMeta> = {
   edu: {
     slug: 'edu',
-    href: '/domains/edu',
+    href: '/learn',
     ns: DOMAIN_NS.edu,
     icon: GraduationCap,
     items: EDU_HUB_ITEMS,
   },
   ai: {
     slug: 'ai',
-    href: '/domains/ai',
+    href: '/models',
     ns: DOMAIN_NS.ai,
     icon: Sparkles,
     items: AI_HUB_ITEMS,
   },
   content: {
     slug: 'content',
-    href: '/domains/content',
+    href: '/community/plaza',
     ns: DOMAIN_NS.content,
     icon: LayoutGrid,
     items: CONTENT_HUB_ITEMS,
   },
   trade: {
     slug: 'trade',
-    href: '/domains/trade',
+    href: '/assets',
     ns: DOMAIN_NS.trade,
     icon: Wallet,
     items: TRADE_HUB_ITEMS,
   },
   personal: {
     slug: 'personal',
-    href: '/domains/personal',
+    href: '/user/profile',
     ns: DOMAIN_NS.personal,
     icon: User,
     items: PERSONAL_HUB_ITEMS,
   },
   hr: {
     slug: 'hr',
-    href: '/domains/hr',
+    href: '/hr/my-attendance',
     ns: DOMAIN_NS.hr,
     icon: UsersRound,
     items: HR_HUB_ITEMS,
   },
   developer: {
     slug: 'developer',
-    href: '/domains/developer',
+    href: '/developer',
     ns: DOMAIN_NS.developer,
     icon: Terminal,
     items: DEVELOPER_HUB_ITEMS,
   },
   admin: {
     slug: 'admin',
-    href: '/domains/admin',
+    href: '/admin',
     ns: DOMAIN_NS.admin,
     icon: LayoutDashboard,
     items: ADMIN_HUB_ITEMS,

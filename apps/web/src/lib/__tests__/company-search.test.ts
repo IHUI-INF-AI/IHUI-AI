@@ -4,7 +4,19 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { readCapabilityQueryFromHash } from '../company-search'
+import { matchesKeywordQuery, readCapabilityQueryFromHash } from '../company-search'
+
+describe('多关键词搜索匹配', () => {
+  it('空格分隔的关键词必须全部命中，且忽略大小写', () => {
+    expect(matchesKeywordQuery(['教育', '证书管理'], '教育 证书')).toBe(true)
+    expect(matchesKeywordQuery('AI 会议助手', 'ai 会议')).toBe(true)
+    expect(matchesKeywordQuery('图片素材库', '图片 视频')).toBe(false)
+  })
+
+  it('空查询匹配全部', () => {
+    expect(matchesKeywordQuery('任意文本', '   ')).toBe(true)
+  })
+})
 
 describe('公司能力库 hash 搜索词', () => {
   it('读取 q 并解码中文与空格', () => {

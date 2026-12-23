@@ -80,8 +80,10 @@ describe('侧边栏简洁模式:可见项计量', () => {
     const all = itemsForNormalUser(AI_HUB_ITEMS)
     const full = flattenNavItems(all).length
     const simplified = flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length
-    expect(full).toBe(54)
-    expect(full - simplified).toBe(29)
+    // 〔2026-12-23〕/personas 收口管理员可见,普通用户 role 过滤后 54→53。
+    expect(full).toBe(53)
+    // 〔2026-12-23〕/personas 先被 role 过滤,不再计入档位差集:29→28。
+    expect(full - simplified).toBe(28)
     expect(simplified).toBe(25)
   })
 
@@ -121,14 +123,14 @@ describe('侧边栏简洁模式:分档归属与继承', () => {
     // (域入口页 /domains/developer 经 CategoryShell 承载,URL 全保留)。
     // 侧边栏只剩域入口 1 枚标档 —— 藏 developer 档即把外部开发者入口对普通用户整枚藏掉。
     const tree = sidebarTree()
-    const hub = tree.find((i) => i.href === '/domains/developer')
+    const hub = tree.find((i) => i.href === '/developer')
     expect(hub?.advancedOnly).toBe('developer')
     expect(hub?.labelKey).toBe('developerTools')
     // 侧边栏不再挂 children(2026-11-16 用户规范:不许下拉)
     expect(hub?.children).toBeUndefined()
     const visible = flattenNavItems(filterNavItemsByTier(tree, ['developer']))
     // 藏档后域入口消失;子项本就不在侧边栏面(移入域清单),故同样不在可见集
-    expect(visible.some((i) => i.href === '/domains/developer')).toBe(false)
+    expect(visible.some((i) => i.href === '/developer')).toBe(false)
     expect(visible.some((i) => i.href === '/developer/webhooks')).toBe(false)
     expect(visible.some((i) => i.href === '/playground')).toBe(false)
   })
@@ -161,11 +163,11 @@ describe('侧边栏简洁模式:分档归属与继承', () => {
     const visible = flattenNavItems(filterNavItemsByTier(tree, ALL_NAV_TIERS))
     for (const href of [
       '/community',
-      '/domains/edu',
-      '/domains/content',
-      '/domains/trade',
-      '/domains/ai',
-      '/domains/personal',
+      '/learn',
+      '/community/plaza',
+      '/assets',
+      '/models',
+      '/user/profile',
     ]) {
       expect(visible.some((i) => i.href === href)).toBe(true)
     }

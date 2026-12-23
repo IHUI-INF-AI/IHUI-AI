@@ -71,8 +71,8 @@ describe('WebView 手机承载细节', () => {
     expect(
       canStepBackInAdminHistory(
         [
-          `${base}/sso/mobile-auth?sso_code=xxx&redirect=%2Fdomains%2Fadmin`,
-          `${base}/domains/admin`,
+          `${base}/sso/mobile-auth?sso_code=xxx&redirect=%2Fadmin`,
+          `${base}/admin`,
         ],
         base,
       ),
@@ -82,18 +82,18 @@ describe('WebView 手机承载细节', () => {
   it('管理端下钻一层才允许后退一格', () => {
     const base = 'https://aizhs.top'
     expect(
-      canStepBackInAdminHistory([`${base}/domains/admin`, `${base}/domains/users`], base),
+      canStepBackInAdminHistory([`${base}/admin`, `${base}/admin/users`], base),
     ).toBe(true)
-    expect(canStepBackInAdminHistory([`${base}/domains/admin`, `${base}/admin`], base)).toBe(true)
+    expect(canStepBackInAdminHistory([`${base}/admin`, `${base}/admin/users`], base)).toBe(true)
     expect(
       canStepBackInAdminHistory(
-        [`${base}/domains/admin`, `${base}/admin/monitor/panels?view=wallboard`],
+        [`${base}/admin`, `${base}/admin/monitor/panels?view=wallboard`],
         base,
       ),
     ).toBe(true)
     expect(
       canStepBackInAdminHistory(
-        ['https://evil.example/domains/admin', `${base}/domains/users`],
+        ['https://evil.example/admin', `${base}/admin/users`],
         base,
       ),
     ).toBe(false)
@@ -147,7 +147,7 @@ describe('WebView 手机承载细节', () => {
   it('管理端 WebView 隐藏手机档全屏 AI 抽屉,管理分类才成为可见表面', () => {
     expect(src).toContain('.ai-panel-root{display:none!important;}')
     expect(src).toContain('injectJavaScript(ADMIN_WEBVIEW_MOBILE_FIX)')
-    expect(src).toContain("path === '/domains/admin'")
+    expect(src).toContain("path === '/admin'")
   })
 
   it('分类卡片窄屏强制单列并解除 truncate,名称不再缩成「管…」', () => {

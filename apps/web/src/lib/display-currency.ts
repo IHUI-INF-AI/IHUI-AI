@@ -309,7 +309,7 @@ function renderMoney(
  * 按当前展示货币渲染金额;缺汇率时降级为原币种。
  * 例:`formatFrom(12.5, 'CNY')` → `¥12.50` / `$1.87` / `₮1.87`
  */
-function formatFrom(
+export function formatFrom(
   amount: number,
   from: CurrencyCode,
   opts: MoneyFormatOptions = {},

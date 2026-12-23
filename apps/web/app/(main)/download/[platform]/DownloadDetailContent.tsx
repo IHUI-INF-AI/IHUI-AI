@@ -135,35 +135,39 @@ export function DownloadDetailContent({
           </div>
         </section>
       ) : isAvailable ? null : (
-        // 未接入:显示"即将上线"占位 + Web 端使用引导
+        // 未接入:轻量提示「即将上线」+ Web 端使用引导
         // 注意:assets 为空 ≠ 未上架。CLI(走 npm)与 Mobile(走源码构建)都没有独立
         // 安装包,但 version + installGuideKey 齐全 ⇒ isAvailable=true,下方安装指南
         // 已是完整入口。此处再插一张"即将上线"卡片会自相矛盾(头部却显示"可用")。
-        <section className="mb-6">
-          <Card className="border-dashed bg-muted/30 p-3 text-center">
-            <Package className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
-            <h2 className="mb-1 text-base font-medium text-foreground">
-              {/* 该 key 的取值带 {platform} 占位(五语言同形),此前漏传 vars ⇒ 占位符裸奔 */}
-              {t('downloadComingSoonTitle', { platform: label })}
-            </h2>
-            <p className="mx-auto max-w-md text-body text-muted-foreground">
-              {t('downloadComingSoonHint', { platform: label })}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              <Link href="/">
-                <Button variant="default" size="sm">
-                  <Globe className="mr-1.5 h-3.5 w-3.5" />
-                  {t('downloadUseWeb')}
-                </Button>
-              </Link>
-              {meta.githubReleasesUrl && (
-                <a href={meta.githubReleasesUrl} target="_blank" rel="noopener noreferrer">
-                  <Button variant="outline" size="sm">
-                    <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                    GitHub
-                  </Button>
-                </a>
-              )}
+        <section className="mb-5" data-download-state="coming-soon">
+          <Card className="bg-muted/20 px-3 py-2.5">
+            <div className="flex items-start gap-2.5">
+              <Package className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/60" />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-body font-medium text-foreground">
+                  {/* 该 key 的取值带 {platform} 占位(五语言同形),此前漏传 vars ⇒ 占位符裸奔 */}
+                  {t('downloadComingSoonTitle', { platform: label })}
+                </h2>
+                <p className="mt-0.5 text-label text-muted-foreground">
+                  {t('downloadComingSoonHint', { platform: label })}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Link href="/">
+                    <Button variant="outline" size="sm">
+                      <Globe className="mr-1.5 h-3.5 w-3.5" />
+                      {t('downloadUseWeb')}
+                    </Button>
+                  </Link>
+                  {meta.githubReleasesUrl && (
+                    <a href={meta.githubReleasesUrl} target="_blank" rel="noopener noreferrer">
+                      <Button variant="ghost" size="sm">
+                        <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                        GitHub
+                      </Button>
+                    </a>
+                  )}
+                </div>
+              </div>
             </div>
           </Card>
         </section>

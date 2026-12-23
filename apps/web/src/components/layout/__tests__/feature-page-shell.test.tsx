@@ -65,7 +65,7 @@ describe('domain-registry 域归属解析', () => {
     const eduFirst = DOMAINS.edu.items[0]?.href
     expect(eduFirst).toBeTruthy()
     expect(resolveDomainSlugForPath(eduFirst!)).toBe('edu')
-    expect(resolveDomainSlugForPath('/domains/edu')).toBe('edu')
+    expect(resolveDomainSlugForPath('/learn')).toBe('edu')
   })
 
   it('② 最长前缀回退:子路径归到登记了父 href 的域', () => {
@@ -81,9 +81,19 @@ describe('domain-registry 域归属解析', () => {
   })
 
   it('④ 八域齐备:每个域有入口 href、命名空间、图标、条目清单', () => {
+    const expectedHref: Record<string, string> = {
+      edu: '/learn',
+      ai: '/models',
+      content: '/community/plaza',
+      trade: '/assets',
+      personal: '/user/profile',
+      hr: '/hr/my-attendance',
+      developer: '/developer',
+      admin: '/admin',
+    }
     for (const slug of Object.keys(DOMAINS) as Array<keyof typeof DOMAINS>) {
       const meta = DOMAINS[slug]
-      expect(meta.href).toBe(`/domains/${slug}`)
+      expect(meta.href).toBe(expectedHref[slug])
       expect(meta.ns).toBeTruthy()
       expect(meta.icon).toBeTruthy()
       expect(meta.items.length).toBeGreaterThan(0)
@@ -119,7 +129,7 @@ describe('FeaturePageShell 外壳渲染', () => {
         <div>content</div>
       </FeaturePageShell>,
     )
-    const chip = container.querySelector('a[href="/domains/edu"]')
+    const chip = container.querySelector('a[href="/learn"]')
     expect(chip).toBeTruthy()
     // mock 取词器返回键名;真实环境返回"教育"。断言取的是 <slug>Hub.title 这一个键,
     // 与域入口页大标题恒等(不是另立 nav.* 键)。
@@ -133,7 +143,7 @@ describe('FeaturePageShell 外壳渲染', () => {
         <div>content</div>
       </FeaturePageShell>,
     )
-    expect(container.querySelector('a[href^="/domains/"]')).toBeNull()
+    expect(container.querySelector('a[href="/learn"]')).toBeNull()
     expect(container.querySelector('h1')?.textContent).toBe('独立工具')
   })
 
@@ -144,7 +154,7 @@ describe('FeaturePageShell 外壳渲染', () => {
         <div>content</div>
       </FeaturePageShell>,
     )
-    expect(container.querySelector('a[href^="/domains/"]')).toBeNull()
+    expect(container.querySelector('a[href="/learn"]')).toBeNull()
   })
 
   it('⑨ 档位引用 workspace-tokens 单一真相源(抄回 JSX 即红)', () => {

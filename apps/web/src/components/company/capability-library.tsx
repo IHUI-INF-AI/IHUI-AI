@@ -25,7 +25,7 @@ import {
   type CompanyCapability,
 } from '@/data/company/departments'
 import { COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/route-catalog'
-import { readCapabilityQueryFromHash } from '@/lib/company-search'
+import { matchesKeywordQuery, readCapabilityQueryFromHash } from '@/lib/company-search'
 
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
@@ -41,18 +41,18 @@ interface Entry {
 
 function matches(entry: Entry, query: string): boolean {
   if (!query) return true
-  const haystack = [
-    entry.dept.name,
-    entry.dept.codename,
-    entry.sectionTitle,
-    entry.capability.name,
-    entry.capability.summary,
-    entry.capability.href,
-    ...(entry.capability.pages ?? []).map((page) => `${page.name} ${page.href}`),
-  ]
-    .join(' ')
-    .toLowerCase()
-  return haystack.includes(query.toLowerCase())
+  return matchesKeywordQuery(
+    [
+      entry.dept.name,
+      entry.dept.codename,
+      entry.sectionTitle,
+      entry.capability.name,
+      entry.capability.summary,
+      entry.capability.href,
+      ...(entry.capability.pages ?? []).map((page) => `${page.name} ${page.href}`),
+    ],
+    query,
+  )
 }
 
 /**
@@ -161,7 +161,7 @@ export function CapabilityLibrary() {
             <SearchInput
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜能力或页面，例如：批改 / 退款 / 发票"
+              placeholder="搜能力或页面；空格分隔多个关键词，例如：教育 证书"
               aria-label="搜索公司能力"
             />
           </div>

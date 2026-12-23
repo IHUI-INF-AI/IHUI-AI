@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=5db994922b0e3a19f021ab7c7b2d0a36cb0d65dc00cfabdfd55f949c21db4dd3 navigator=fcd018312d8592ddfabb83d0632ff05644d7de5e3438419c9477f5fe165f9c0e overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=e9a5287e3d34cf6ec50b49637443b5fc5661ef471735feccbb1384d6b2ed135a navigator=4a2173dd2dbf14ef46076549434bfdca9eafc74ddbd44bf5c6e48d1ddccc9133 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -142,8 +142,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/menu-permission',
       'admin/meta-learner',
       'admin/model-pricing',
-      'admin/model-pricing/catalog',
-      'admin/model-pricing/console',
       'admin/monetization',
       'admin/monitor/alerts',
       'admin/monitor/funnel',
@@ -425,18 +423,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'docs/self-host',
       'docs/team',
       'docs/workflow',
-    ],
-  },
-  DomainHub: {
-    path: 'domains/ai',
-    alias: [
-      'domains/admin',
-      'domains/content',
-      'domains/developer',
-      'domains/edu',
-      'domains/hr',
-      'domains/personal',
-      'domains/trade',
     ],
   },
   DouyinWorkspace: 'publish/workspace',

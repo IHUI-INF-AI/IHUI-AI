@@ -15,7 +15,7 @@ const NAV_ITEMS = [
   { href: '/feature-center/apis', label: 'API', icon: Package },
   { href: '/feature-center/agents', label: 'Agent', icon: Bot },
   { href: '/feature-center/documents', label: '文档', icon: FileText },
-  { href: '/feature-center/models', label: '模型', icon: Cpu },
+  { href: '/models', label: '模型', icon: Cpu },
   { href: '/feature-center/sdks', label: 'SDK', icon: Code2 },
 ] as const
 

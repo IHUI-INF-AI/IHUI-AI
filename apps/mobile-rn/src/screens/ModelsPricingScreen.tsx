@@ -5,7 +5,7 @@
 /**
  * ModelsPricingScreen — 原生模型价目表。
  *
- * Web 端 `/models-pricing` 是公开售卖页；App 内不再用 WebView 内嵌，改为原生列表，
+ * Web 端 `/models/pricing` 是公开售卖页；App 内不再用 WebView 内嵌，改为原生列表，
  * 数据仍走同一公开端点 `GET /ai-pricing`（与 web 完全同源）。
  */
 

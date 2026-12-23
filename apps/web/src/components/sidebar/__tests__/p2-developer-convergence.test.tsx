@@ -21,7 +21,7 @@
  *     (AGENTS §4 侧边栏可见性三层分治 + §0.6 单一真相源)的实跑旁证。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, cleanup } from '@testing-library/react'
+import { cleanup } from '@testing-library/react'
 import type * as ApiClientModule from '@ihui/api-client'
 
 // ── Mock:next/link 渲染成真实 <a>(收集域入口页渲染出的 href 集合) ──
@@ -91,7 +91,6 @@ import {
 } from '@/components/sidebar/nav-data'
 import { filterNavItemsByRole, filterNavItemsByTier } from '@/components/sidebar/use-nav-visibility'
 import { useNavVisibilityStore } from '@/stores/nav-visibility'
-import { DomainHub } from '@/components/layout/DomainHub'
 import type { NavAdvancedTier, NavItem } from '@/components/sidebar/types'
 
 const developerGroup = NAV_GROUPS.find((g) => g.label === 'developerGroup')!
@@ -112,18 +111,6 @@ function setPersona(user: FakeUser | null, hiddenTiers: NavAdvancedTier[]) {
   useNavVisibilityStore.setState({ hydrated: true, hiddenTiers })
 }
 
-/** 渲染 DomainHub 并收集其真实产出的 <a href> 集合(消费方②) */
-function domainHubHrefs(items: NavItem[]): string[] {
-  const { container } = render(<DomainHub title="hub" sections={[{ items }]} />)
-  const hrefs = Array.from(container.querySelectorAll('a[href]'))
-    .map((a) => a.getAttribute('href'))
-    // DomainHub 顶部固定带一枚「公司」快捷入口(/company),属外壳 chrome、不是清单项,
-    // 与 useNavVisibilityFilter 的过滤结果本就不该相等 —— 比较前剔除。
-    .filter((h): h is string => h !== null && h !== '/company')
-  cleanup()
-  return [...new Set(hrefs)].sort()
-}
-
 beforeEach(() => {
   useNavVisibilityStore.setState({ hydrated: true, hiddenTiers: [] })
 })
@@ -138,7 +125,7 @@ describe('P2 收敛第一批:开发者域结构', () => {
     // 20 项子清单已摘出 children(侧边栏不许下拉),改由 DEVELOPER_HUB_ITEMS 承载。
     // 〔2026-11-21〕原末尾两枚 adminOnly 页(/edu-ai/tbox、/admin/meta-learner)迁入
     // ADMIN_ITEMS:它们是 admin 运营后台,不是"接 API 的外部开发者",本组回归单入口。
-    expect(developerGroup.items.map((i) => i.href)).toEqual(['/domains/developer'])
+    expect(developerGroup.items.map((i) => i.href)).toEqual(['/developer'])
     const hub = developerGroup.items[0]
     if (!hub) throw new Error('developerGroup 顶层首位必须是域入口')
     expect(hub.labelKey).toBe('developerTools')
@@ -153,7 +140,7 @@ describe('P2 收敛第一批:开发者域结构', () => {
     // 原 20 个子项未删,全量迁入 DEVELOPER_HUB_ITEMS(域入口页承载)。
     // 这里改钉两层:侧边栏面 = 1 项;域清单 = 21 项(20 子项 + /developer 顶层入口),URL 全保留。
     const sidebarHrefs = collectHrefs(developerGroup.items)
-    expect(sidebarHrefs).toEqual(['/domains/developer'])
+    expect(sidebarHrefs).toEqual(['/developer'])
     // 域清单侧:20 项(去重后 20 个唯一 href),不丢项 —— URL 全保留
     // 〔2026-12-17〕零入口孤儿页补登记 3 条(/developer/capabilities、/developer/conversations、/remote-terminal)→ 23
     // 〔2026-12-19〕页面治理：/developer/relay/subscriptions 与 /purchase?tab=subscribe 重复，真删真并 → 21
@@ -203,52 +190,15 @@ describe('P2 收敛第一批:开发者域结构', () => {
     // 正向对照:不藏档时管理者与普通用户同见这 1 枚入口(排除"项根本不在树上"的空过)
     const normalShown = sidebarStyleFilter(developerGroup.items, false, [], [])
     expect(flattenNavItems(normalShown)).toHaveLength(1)
-    expect(collectHrefs(normalShown)).toEqual(['/domains/developer'])
+    expect(collectHrefs(normalShown)).toEqual(['/developer'])
     // 藏『developer』一档即整域对普通用户归零
     const normalHidden = sidebarStyleFilter(developerGroup.items, false, [], ['developer'])
     expect(normalHidden).toHaveLength(0)
   })
 
-  it('⑤ DomainHub 与 Sidebar 对同一清单过滤结果一致(共用 useNavVisibilityFilter)', () => {
-    const personas: Array<{
-      name: string
-      user: FakeUser | null
-      tiers: NavAdvancedTier[]
-    }> = [
-      { name: '普通用户·全档位显示', user: { id: 'u1', roleId: 0, permissions: [] }, tiers: [] },
-      {
-        name: '普通用户·简洁模式',
-        user: { id: 'u1', roleId: 0, permissions: [] },
-        tiers: ['developer'],
-      },
-      {
-        name: '教师(持 edu:manage)',
-        user: { id: 'u2', roleId: 0, permissions: ['edu:manage'] },
-        tiers: ['developer', 'relayOps', 'advancedAi', 'experimental'],
-      },
-      { name: '管理员', user: { id: 'u3', roleId: 1, permissions: ['*:*:*'] }, tiers: [] },
-    ]
-    for (const p of personas) {
-      setPersona(p.user, p.tiers)
-      const isAdmin = p.user !== null && p.user.roleId >= 1
-      const perms = p.user?.permissions ?? []
-      for (const [label, items] of [
-        ['开发者域', developerGroup.items],
-        ['教育域清单', EDU_HUB_ITEMS],
-      ] as const) {
-        expect({ persona: p.name, label, hrefs: domainHubHrefs(items) }).toEqual({
-          persona: p.name,
-          label,
-          hrefs: collectHrefs(sidebarStyleFilter(items, isAdmin, perms, p.tiers)),
-        })
-      }
-    }
-    // 教师视角必须有东西被滤掉,否则 permission 层是摆设(正向对照)
-    setPersona({ id: 'u2', roleId: 0, permissions: ['edu:manage'] }, [])
-    const teacherEdu = domainHubHrefs(EDU_HUB_ITEMS)
-    setPersona({ id: 'u1', roleId: 0, permissions: [] }, [])
-    const normalEdu = domainHubHrefs(EDU_HUB_ITEMS)
-    expect(teacherEdu.length).toBeGreaterThan(normalEdu.length)
+  it('⑤ 域入口中间页已下线:侧栏「开发者工具」直达 /developer', () => {
+    expect(collectHrefs(developerGroup.items)).toEqual(['/developer'])
+    expect(DEVELOPER_HUB_ITEMS.filter((i) => i.href.startsWith('/domains/'))).toHaveLength(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

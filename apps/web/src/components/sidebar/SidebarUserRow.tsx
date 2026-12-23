@@ -598,7 +598,7 @@ export function SidebarUserRow({
                 </span>
               )}
               {!available && (
-                <span className="shrink-0 rounded-md bg-amber-500/15 px-1 py-px text-badge font-medium text-amber-600 dark:text-amber-400">
+                <span className="shrink-0 rounded-md bg-muted px-1 py-px text-badge font-medium text-muted-foreground">
                   {t('downloadComingSoon')}
                 </span>
               )}

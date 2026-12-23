@@ -162,7 +162,7 @@ describe('我的公司:部门与能力登记表', () => {
       '/mcp-store',
       '/tools',
       '/models',
-      '/models-pricing',
+      '/models/pricing',
       '/spec',
       '/news/ai-world',
       '/community/plaza',

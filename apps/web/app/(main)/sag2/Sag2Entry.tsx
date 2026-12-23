@@ -9,7 +9,7 @@ import { useSearchParams } from 'next/navigation'
 import PageClient from './PageClient'
 
 /**
- * 把 URL 查询参数注入工作台（全局检索 Ctrl/Cmd+K 跳转带来的 q/path）。
+ * 把 URL 查询参数注入工作台（全局检索 Ctrl/Cmd+Shift+K 跳转带来的 q/path）。
  *
  * 为什么参数读取放在客户端组件里：`output: 'export'`（build:static / GitHub Pages）
  * 没有请求期，服务端组件读 `searchParams` 会让 `/sag2` 被判成动态路由、构建直接失败

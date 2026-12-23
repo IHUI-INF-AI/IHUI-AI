@@ -17,7 +17,6 @@
  *  ④ 三层可见性判据(adminOnly / permission / advancedOnly)未被合并:
  *     两域均无 adminOnly/permission;档位判据在域清单上照旧逐档生效;
  *     域入口父项**不得**带档位 —— 入口一旦被简洁模式藏掉,域内 13 项用户功能就一起锁死;
- *  ⑤ DomainHub(域入口页)与 Sidebar 引用组合对同一清单过滤结果一致
  *     —— 两消费方共用 useNavVisibilityFilter,谁也不许另抄一份过滤(AGENTS §4)。
  *  ⑥ 文案独立性(2026-10-23 补最后一格):两域入口页各取**本域命名空间**的
  *     title + subtitle(aiHub / personalHub,与 eduHub / contentHub / tradeHub 同族形态),
@@ -26,9 +25,7 @@
  *     同一维还钉住「改文案没碰条目」:页面渲染出的 href 集合与清单过滤结果逐字相同。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { render, cleanup } from '@testing-library/react'
+import { cleanup } from '@testing-library/react'
 import type * as ApiClientModule from '@ihui/api-client'
 
 // ── Mock:next/link 渲染成真实 <a>(收集域入口页渲染出的 href 集合) ──
@@ -82,11 +79,7 @@ import {
 } from '@/components/sidebar/nav-data'
 import { filterNavItemsByRole, filterNavItemsByTier } from '@/components/sidebar/use-nav-visibility'
 import { useNavVisibilityStore } from '@/stores/nav-visibility'
-import { DomainHub } from '@/components/layout/DomainHub'
 import type { NavAdvancedTier, NavItem } from '@/components/sidebar/types'
-// 被测的两枚域入口页(app/(main)/ 不在 '@' 别名射程内,按相对路径引)
-import AiHubPage from '../../../../app/(main)/domains/ai/page'
-import PersonalHubPage from '../../../../app/(main)/domains/personal/page'
 
 const aiGroup = NAV_GROUPS.find((g) => g.label === 'aiGroupLabel')!
 const personalGroup = NAV_GROUPS.find((g) => g.label === 'personalGroup')!
@@ -131,6 +124,7 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/models',
   '/models/channels',
   '/models/eval',
+  '/models/openclaw',
   '/models/prompts',
   '/models/trajectory',
   '/models/usage',
@@ -207,99 +201,6 @@ function setPersona(user: FakeUser | null, hiddenTiers: NavAdvancedTier[]) {
   useNavVisibilityStore.setState({ hydrated: true, hiddenTiers })
 }
 
-// ── ⑥ 专用:五语言词表现读(运行时真相 = mergeMessages(shared ⊕ web),见 src/providers/i18n-provider.tsx) ──
-const WEB_LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
-/** 域入口页命名空间的同族键形(2026-10-19 那三域 eduHub/contentHub/tradeHub 即此形) */
-const HUB_TEXT_KEYS = ['subtitle', 'title'] as const
-
-type MessageBag = Record<string, Record<string, string>>
-
-/** 消息目录按测试文件自身位置推导(§15 不靠 cwd;与 src/i18n/__tests__/messages.test.ts 同一定法;
- *  不用 import.meta.url —— vitest 的模块面把它带成 `/@fs/…`,readFileSync 打不开)
- *  __tests__ → sidebar → components → src → apps/web → apps → 仓库根,六级 */
-const MESSAGES_DIR = join(
-  __dirname,
-  '..',
-  '..',
-  '..',
-  '..',
-  '..',
-  '..',
-  'packages',
-  'i18n',
-  'messages',
-  'web',
-)
-
-const SHARED_MESSAGES_DIR = join(MESSAGES_DIR, '..', 'shared')
-
-function deepMerge(
-  base: Record<string, unknown>,
-  over: Record<string, unknown>,
-): Record<string, unknown> {
-  const out: Record<string, unknown> = { ...base }
-  for (const [key, value] of Object.entries(over)) {
-    const prev = out[key]
-    out[key] =
-      prev && typeof prev === 'object' && value && typeof value === 'object'
-        ? deepMerge(prev as Record<string, unknown>, value as Record<string, unknown>)
-        : value
-  }
-  return out
-}
-
-/** 与运行时同序:shared 打底、web 覆盖。personalHub 只登记在 shared(端包重复登记即第二份真相源)。 */
-function readWebMessages(locale: string): MessageBag {
-  const shared = JSON.parse(
-    readFileSync(join(SHARED_MESSAGES_DIR, `${locale}.json`), 'utf8'),
-  ) as Record<string, unknown>
-  const web = JSON.parse(readFileSync(join(MESSAGES_DIR, `${locale}.json`), 'utf8')) as Record<
-    string,
-    unknown
-  >
-  return deepMerge(shared, web) as MessageBag
-}
-
-const WEB_MESSAGES = WEB_LOCALES.map((locale) => ({ locale, bag: readWebMessages(locale) }))
-
-/** 渲染一枚域入口页,量出页头标题/副标题文本与该页真实产出的 href 集合 */
-function renderHubHeader(Page: React.ComponentType): {
-  title: string
-  subtitle: string
-  hrefs: string[]
-} {
-  const { container } = render(<Page />)
-  const header = container.querySelector('header')
-  const hrefs = [
-    ...new Set(
-      Array.from(container.querySelectorAll('a[href]'))
-        // 页头 /company 是全局快捷入口，不属于本域 sections 清单
-        .filter((a) => !a.closest('header'))
-        .map((a) => a.getAttribute('href'))
-        .filter((h): h is string => h !== null),
-    ),
-  ].sort()
-  const out = {
-    title: header?.querySelector('h1')?.textContent ?? '',
-    subtitle: header?.querySelector('p')?.textContent ?? '',
-    hrefs,
-  }
-  cleanup()
-  return out
-}
-
-/** 渲染 DomainHub 并收集其真实产出的 <a href> 集合(消费方②) */
-function domainHubHrefs(items: NavItem[]): string[] {
-  const { container } = render(<DomainHub title="hub" sections={[{ items }]} />)
-  const hrefs = Array.from(container.querySelectorAll('a[href]'))
-    // 页头 /company 与部门快捷胶囊是全局快捷入口，不属于 sections 条目，不参与清单一致性比对
-    .filter((a) => !a.closest('header'))
-    .map((a) => a.getAttribute('href'))
-    .filter((h): h is string => h !== null)
-  cleanup()
-  return [...new Set(hrefs)].sort()
-}
-
 beforeEach(() => {
   useNavVisibilityStore.setState({ hydrated: true, hiddenTiers: [] })
 })
@@ -310,8 +211,8 @@ afterEach(() => {
 
 describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
   it('① 两域顶层各只剩 1 枚域入口(14→1、5→1),NAV_GROUPS 仍 11 组', () => {
-    expect(aiGroup.items.map((i) => i.href)).toEqual(['/domains/ai'])
-    expect(personalGroup.items.map((i) => i.href)).toEqual(['/domains/personal'])
+    expect(aiGroup.items.map((i) => i.href)).toEqual(['/models'])
+    expect(personalGroup.items.map((i) => i.href)).toEqual(['/user/profile'])
     expect(aiGroup.items[0]?.labelKey).toBe('aiGroupLabel')
     expect(personalGroup.items[0]?.labelKey).toBe('user')
     // 侧边栏顶层项逐组读数(2026-10-23 本批实跑,非估算):
@@ -350,12 +251,13 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 〔2026-11-16〕财务部 `/finance-ai` 移出到独立 financeGroup —— 它本不在本快照
     // (2026-11-16 收敛时误挂进 AI 清单且未计入快照),移出后 AI_HUB_ITEMS 顶层仍 15 项。
     // 〔2026-12-17〕零入口孤儿页补登记:AI 域 +11,顶层 15→26;个人域 +5,顶层 6→11。
-    expect(AI_HUB_ITEMS).toHaveLength(26)
+    // 〔2026-12-23〕/models/openclaw 接入 AI 域(此前全站零入口)+1 顶层 → 27。
+    expect(AI_HUB_ITEMS).toHaveLength(27)
     // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,顶层 5→6;本次补登记 +5 → 11。
     expect(PERSONAL_HUB_ITEMS).toHaveLength(11)
   })
 
-  it('② href 多重集逐字守恒(AI 53 条 / 个人 26 条,不丢项不造新)', () => {
+  it('② href 多重集逐字守恒(AI 54 条 / 个人 26 条,不丢项不造新)', () => {
     expect(
       flattenNavItems(AI_HUB_ITEMS)
         .map((i) => i.href)
@@ -410,8 +312,8 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       ['developer', 'relayOps', 'advancedAi', 'experimental'],
     )
     const visibleHrefs = collectHrefs(tree)
-    expect(visibleHrefs).toContain('/domains/ai')
-    expect(visibleHrefs).toContain('/domains/personal')
+    expect(visibleHrefs).toContain('/models')
+    expect(visibleHrefs).toContain('/user/profile')
 
     // 档位判据在域清单上逐档生效(与侧边栏同一把尺子,只是消费方换成域入口页)
     const relayHidden = sidebarStyleFilter(AI_HUB_ITEMS, false, [], ['relayOps'])
@@ -430,9 +332,10 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 档位项已被藏),〔2026-12-07〕原 14 随 /models/overview 下线 -1
     // 〔2026-12-17〕零入口补登记 11 项均未标档 → 13+11=24;〔页面治理〕/context-compaction 并入
     // 上下文压缩页(-1 档位项)、/knowledge-planet 补进知识库子菜单(+1 未标档项) → 55/25；〔2026-12-22〕知识星球三端真删(-1)→ 54/24。
-    expect(flattenNavItems(allHidden)).toHaveLength(24)
-    // 正向对照:不藏时普通用户 52 项全在(管理员 53,多 /personas) —— 否则上面的 not.toContain 会因为"项压根不在"而空过
-    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(52)
+    // 〔2026-12-23〕/models/openclaw 接入 AI 域(未标档,四档全藏时仍可见)→ 25。
+    expect(flattenNavItems(allHidden)).toHaveLength(25)
+    // 正向对照:不藏时普通用户 53 项全在(管理员 54,多 /personas) —— 否则上面的 not.toContain 会因为"项压根不在"而空过
+    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(53)
     // role 层:管理员比普通用户只多出 /personas(内部角色契约页仅管理员可见)
     const adminAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, true, ['*:*:*'], []))
     const normalAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))
@@ -441,110 +344,11 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     expect(adminAiHrefs.filter((h) => !normalAiHrefs.includes(h))).toEqual(['/personas'])
   })
 
-  it('⑤ DomainHub 与 Sidebar 对同一清单过滤结果一致(共用 useNavVisibilityFilter)', () => {
-    const personas: Array<{ name: string; user: FakeUser | null; tiers: NavAdvancedTier[] }> = [
-      { name: '普通用户·全档位显示', user: { id: 'u1', roleId: 0, permissions: [] }, tiers: [] },
-      {
-        name: '普通用户·简洁模式(藏三档)',
-        user: { id: 'u1', roleId: 0, permissions: [] },
-        tiers: ['relayOps', 'advancedAi', 'experimental'],
-      },
-      {
-        name: '教师(持 edu:manage)',
-        user: { id: 'u2', roleId: 0, permissions: ['edu:manage'] },
-        tiers: ['developer'],
-      },
-      { name: '管理员', user: { id: 'u3', roleId: 1, permissions: ['*:*:*'] }, tiers: [] },
-    ]
-    for (const p of personas) {
-      setPersona(p.user, p.tiers)
-      const isAdmin = p.user !== null && p.user.roleId >= 1
-      const perms = p.user?.permissions ?? []
-      for (const [label, items] of [
-        ['AI 域清单', AI_HUB_ITEMS],
-        ['个人域清单', PERSONAL_HUB_ITEMS],
-      ] as const) {
-        expect({ persona: p.name, label, hrefs: domainHubHrefs(items) }).toEqual({
-          persona: p.name,
-          label,
-          hrefs: collectHrefs(sidebarStyleFilter(items, isAdmin, perms, p.tiers)),
-        })
-      }
-    }
-    // 正向对照:简洁模式下域入口页确实要少东西,否则档位层在域页上是摆设
-    setPersona({ id: 'u1', roleId: 0, permissions: [] }, [])
-    const fullAi = domainHubHrefs(AI_HUB_ITEMS)
-    setPersona({ id: 'u1', roleId: 0, permissions: [] }, ['relayOps', 'advancedAi', 'experimental'])
-    const simpleAi = domainHubHrefs(AI_HUB_ITEMS)
-    expect(simpleAi.length).toBeLessThan(fullAi.length)
-    // 42 = flatten 44 去重后(两对"父项+子菜单"各少 1);〔2026-10-30〕随 `/account-pool` +1,
-    //      〔2026-11-08〕随 `/sag2`(c20e4a5797)再 +1;〔2026-12-07〕模型域 12 个假数据页
-    //      308 到真实现后 -12;〔2026-12-17〕零入口补登记 11 条(无重复 href)→ 42+11=53;〔2026-12-17〕/agent-teams 并入 /subagents -1 → 52。
-    //      〔2026-12-23〕/personas 内部角色契约页收口为管理员可见,普通用户 -1 → 50(管理员仍为 51)。
-    expect(fullAi).toHaveLength(50)
-    expect(fullAi).not.toContain('/personas')
-    setPersona({ id: 'u3', roleId: 1, permissions: ['*:*:*'] }, [])
-    expect(domainHubHrefs(AI_HUB_ITEMS)).toHaveLength(51)
-    expect(domainHubHrefs(AI_HUB_ITEMS)).toContain('/personas')
-    setPersona({ id: 'u1', roleId: 0, permissions: [] }, [])
-    // 个人域在任何档位组合下都不该掉项(本域一项都没标档)
-    setPersona({ id: 'u1', roleId: 0, permissions: [] }, [
-      'developer',
-      'relayOps',
-      'advancedAi',
-      'experimental',
-    ])
-    // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,去重后 19→20;本次零入口补登记 5 条 → 25。
-    // 〔2026-12-22〕个人域清单退役一条重复入口,去重后实跑 24。
-    expect(domainHubHrefs(PERSONAL_HUB_ITEMS)).toHaveLength(24)
-  })
-
-  it('⑥ 文案独立:两域入口页各取本域命名空间的 title+subtitle,五语言齐备且不与分组头同名', () => {
-    // a) 页面从**本域命名空间**取词,不再复用侧边栏那两枚键(首版取 nav.aiGroupLabel /
-    //    nav.user ⇒ 入口页标题与分组头同键、且没有副标题)。取词 mock 回显「ns.key」,
-    //    所以这里量的就是「这一页到底问 i18n 要了哪一枚键」。
-    setPersona({ id: 'u1', roleId: 0, permissions: [] }, [])
-    const ai = renderHubHeader(AiHubPage)
-    const personal = renderHubHeader(PersonalHubPage)
-    expect(ai.title).toBe('aiHub.title')
-    expect(ai.subtitle).toBe('aiHub.subtitle')
-    expect(personal.title).toBe('personalHub.title')
-    expect(personal.subtitle).toBe('personalHub.subtitle')
-
-    // b) 只改文案取键,条目一格没动:页面渲染出的 href 集合 == 同一身份下清单的过滤结果
-    expect(ai.hrefs).toEqual(collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, false, [], [])))
-    expect(personal.hrefs).toEqual(
-      collectHrefs(sidebarStyleFilter(PERSONAL_HUB_ITEMS, false, [], [])),
-    )
-
-    // c) 五语言同批:两枚命名空间的键集与既有三域逐字同族,值非空、副标题不是标题的复读
-    for (const { locale, bag } of WEB_MESSAGES) {
-      for (const ns of ['aiHub', 'personalHub'] as const) {
-        // personalHub 在 shared 里还承载全量菜单文案(sections/entries);入口页只取 title/subtitle,
-        // 故判「文本键形」时把这两个子树视为已登记的结构,不算入口页文案键。
-        const structuralKeys = ns === 'personalHub' ? ['entries', 'sections'] : []
-        const textKeys = Object.keys(bag[ns] ?? {})
-          .filter((key) => !structuralKeys.includes(key))
-          .sort()
-        expect(textKeys, `${locale}/${ns} 键集须与 eduHub 同族`).toEqual([...HUB_TEXT_KEYS].sort())
-        for (const key of HUB_TEXT_KEYS) {
-          const value = bag[ns]?.[key]
-          expect(typeof value, `${locale}/${ns}.${key} 必须是字符串`).toBe('string')
-          expect((value ?? '').trim().length, `${locale}/${ns}.${key} 不得为空`).toBeGreaterThan(0)
-        }
-        expect(bag[ns]!.subtitle, `${locale}/${ns} 副标题不得等于标题`).not.toBe(bag[ns]!.title)
-      }
-      // d) 值级独立:入口页标题 ≠ 侧边栏分组头取值;两域之间也互不同名
-      expect(bag.aiHub!.title, `${locale} AI 域标题不得与分组头 nav.aiGroupLabel 同名`).not.toBe(
-        bag.nav!.aiGroupLabel,
-      )
-      expect(
-        bag.personalHub!.title,
-        `${locale} 个人域标题不得与分组头 nav.personalGroup 同名`,
-      ).not.toBe(bag.nav!.personalGroup)
-      expect(bag.aiHub!.title).not.toBe(bag.personalHub!.title)
-      expect(bag.aiHub!.subtitle).not.toBe(bag.personalHub!.subtitle)
-    }
+  it('⑤ 域入口中间页已下线:侧栏直达主功能页,域清单仍保留全部入口', () => {
+    const hubAll = [...AI_HUB_ITEMS, ...PERSONAL_HUB_ITEMS]
+    expect(hubAll.filter((i) => i.href.startsWith('/domains/'))).toHaveLength(0)
+    expect(aiGroup.items[0]?.href).toBe('/models')
+    expect(personalGroup.items[0]?.href).toBe('/user/profile')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

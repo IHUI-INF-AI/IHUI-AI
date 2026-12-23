@@ -94,7 +94,7 @@ const ADMIN_WEBVIEW_MOBILE_FIX = `(function () {
     style.textContent = '.ai-panel-root{display:none!important;} [data-admin-category-grid] span,[data-admin-category-card] span{white-space:normal!important;text-overflow:clip!important;}';
     document.head.appendChild(style);
     var path = location.pathname;
-    if (path === '/domains/admin' || path.indexOf('/domains/') === 0 || path === '/admin' || path.indexOf('/admin/') === 0) {
+    if (path === '/admin' || path.indexOf('/admin/') === 0) {
       var apply = function () {
         var grid = document.querySelector('[data-admin-category-grid]');
         if (grid) {

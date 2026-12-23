@@ -33,7 +33,7 @@ export const developerPortalRoutes: FastifyPluginAsync = async (server) => {
           apiBase: `${apiHost}/api`,
           docsUrl: `${apiHost}/docs`,
           pricingUrl: `${apiHost}/pricing`,
-          modelsPricingUrl: `${apiHost}/models-pricing`,
+          modelsPricingUrl: `${apiHost}/models/pricing`,
           developersUrl: `${apiHost}/developers`,
           // 限流策略(开发者必须知道)
           rateLimits: {

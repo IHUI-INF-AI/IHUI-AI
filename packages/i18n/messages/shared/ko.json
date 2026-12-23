@@ -5814,7 +5814,7 @@
   "sag2Lexical": {
     "title": "SAG2 어휘 멀티홉 검색",
     "globalSearchTitle": "전역 검색",
-    "globalSearchPlaceholder": "로컬 지식베이스 검색 (Ctrl/Cmd + K)",
+    "globalSearchPlaceholder": "로컬 지식베이스 검색 (Ctrl/Cmd + Shift + K)",
     "globalSearchEmpty": "결과 없음: 이 단어를 포함한 파일이 없습니다",
     "globalSearchHint": "↑↓ 선택 · Enter 열기 · Esc 닫기",
     "filter_all": "전체",
@@ -8077,8 +8077,6 @@
       "defaultSummary": "기본",
       "nameLabel": "어떻게 불러드릴까요? (비우면 기본)",
       "namePlaceholder": "예: 이 사장님",
-      "displayNameLabel": "총관 이름 (비우면 기본값으로 복원, 최대 20자)",
-      "displayNamePlaceholder": "예: 샤오즈",
       "footnote": "말투만 바뀝니다. 고정 페르소나, 도구, 승인 규칙은 영향받지 않습니다.",
       "reset": "기본으로 복원",
       "saving": "저장 중…",

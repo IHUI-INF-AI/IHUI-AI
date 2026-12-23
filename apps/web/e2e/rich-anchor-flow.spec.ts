@@ -547,7 +547,7 @@ test.describe('D04 · 消息串内富文本动作锚点(浏览器级验收)', ()
       route.fulfill(json({ models: [], items: [], total: 0, page: 1, pageSize: 20 })),
     )
 
-    await page.goto(`${baseOrigin()}/models-pricing`, {
+    await page.goto(`${baseOrigin()}/models/pricing`, {
       waitUntil: 'domcontentloaded',
       timeout: 180_000,
     })

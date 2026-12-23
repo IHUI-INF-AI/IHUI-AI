@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, Tappable } from '@ihui/ui-native'
+import { matchesKeywordQuery } from '@ihui/shared/utils'
 import { useNavigation } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { EmptyState, PageShell, SearchInput } from '@ihui/rn-app'
@@ -93,13 +94,13 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
         ...item,
         label: item.labelText ?? t(item.labelKey),
       }))
-      const titleHit = normalizedQuery.length > 0 && title.toLowerCase().includes(normalizedQuery)
+      const titleHit = normalizedQuery.length > 0 && matchesKeywordQuery(title, query)
       const items = normalizedQuery
-        ? allItems.filter((item) => titleHit || item.label.toLowerCase().includes(normalizedQuery))
+        ? allItems.filter((item) => titleHit || matchesKeywordQuery([title, item.label], query))
         : allItems
       return { titleKey: section.titleKey, title, items }
     }).filter((section) => section.items.length > 0)
-  }, [normalizedQuery, t])
+  }, [normalizedQuery, query, t])
 
   const openItem = (key: string) => {
     if (key === 'CompanyHub') {
