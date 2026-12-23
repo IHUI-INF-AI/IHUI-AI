@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { ArrowLeft, Loader2, Settings } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { openChatHome } from '@/lib/open-chat-home'
 import { FALLBACK_MODELS } from '@ihui/shared'
 import { Button, Card, CardContent, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 
@@ -80,7 +81,7 @@ export default function ChatSettingsPage() {
     },
     onSuccess: () => {
       toast.success(t('saved'))
-      router.push('/chat')
+      openChatHome(router)
     },
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
@@ -110,7 +111,7 @@ export default function ChatSettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-4">
-      <Button variant="ghost" size="sm" onClick={() => router.push('/chat')}>
+      <Button variant="ghost" size="sm" onClick={() => openChatHome(router)}>
         <ArrowLeft className="h-4 w-4" />
         {t('back')}
       </Button>
@@ -197,7 +198,7 @@ export default function ChatSettingsPage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => router.push('/chat')}
+              onClick={() => openChatHome(router)}
               disabled={saveMut.isPending}
             >
               {t('cancel')}

@@ -29,8 +29,12 @@ export function buildAiAssistPrompt(
 /** 交接动作单源:写对话草稿 + 展开助手面板;返回是否已直接发出(未登录只预填 = false)。
  *  2026-12-08:两 store 由动态 import 改静态 —— dev/弱网下点击瞬间取 chunk 会 503,
  *  import 失败被 catch 吞掉,表现就是「按钮点了没反应」(浏览器实测证据)。 */
-export async function handoffToAi(prompt: string): Promise<boolean> {
-  const sent = Boolean(useAuthStore.getState().isAuthenticated)
+export async function handoffToAi(
+  prompt: string,
+  options?: { autoSend?: boolean },
+): Promise<boolean> {
+  const sent =
+    options?.autoSend === false ? false : Boolean(useAuthStore.getState().isAuthenticated)
   // 先写一次性交接槽:面板尚未展开时,输入框首次挂载取走即预填,
   // 不依赖任何 store 实例(面板会话区跑独立窗格 store,写根单例流不到)。
   setPendingAiPrompt(prompt)

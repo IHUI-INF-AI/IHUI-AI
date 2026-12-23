@@ -52,7 +52,7 @@ interface Props {
 
 /**
  * 模型详情对话框:展示模型完整信息 + "立即体验" CTA
- * - 立即体验走 SPA: setModel + openPanel + router.push('/chat'),无全页刷新
+ * - 立即体验走 SPA: setModel + openPanel + router.push('/'),无全页刷新
  * - 价格同时展示输入价 / 输出价(若 outputPrice 缺失,按 inputPrice*3 推算并标注"估算")
  * - 已配置:header 显示 ✓ 已配置徽章;底部「立即体验」+「更新 Key」(打开 QuickKeyDialog)
  * - 可配置但未配置:header 显示 ⚠ 可配置;底部「立即体验」+「一键配置 Key」(打开 QuickKeyDialog)
@@ -77,7 +77,7 @@ export function ModelDetailDialog({
     setModel(model.id)
     openPanel()
     onOpenChange(false)
-    router.push('/chat')
+    router.push('/')
   }, [model, setModel, openPanel, router, onOpenChange])
 
   const handleConfigure = React.useCallback(() => {

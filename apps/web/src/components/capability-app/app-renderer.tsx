@@ -37,6 +37,7 @@ import type {
 } from '@ihui/types'
 import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
+import { handoffToAi } from '@/lib/ai-assist-core'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { toast } from '@/components/common'
 import { BlockDivider } from '@/components/common/block-divider'
@@ -129,13 +130,9 @@ async function executeAction(
     case 'agent': {
       const prompt = interpolate(action.prompt, values)
       if (!prompt.trim()) return
-      // 与 app/(main)/chat/templates 同一套路:把内容写进对话草稿再跳转。
-      try {
-        sessionStorage.setItem('chat-draft', prompt)
-      } catch {
-        // 隐私模式下不可写:仍然跳转,由用户自行粘贴
-      }
-      deps.navigate('/chat')
+      // 复用统一交接入口：写草稿 + 展开 AI 面板，再回首页（旧地址裸 /chat 已由服务端回首页）。
+      await handoffToAi(prompt, { autoSend: false })
+      deps.navigate('/')
       return
     }
     case 'submit': {
