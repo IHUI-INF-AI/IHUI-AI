@@ -93,7 +93,7 @@ desktop_computer 安全内核
 `desktop_hud_window.rs` + 本地静态页面 `shell/desktop-hud.html` / `desktop-hud.js` 提供 Skydive 类顶部悬浮胶囊:
 
 - **窗口形态**:448×72 逻辑像素,目标显示器顶部水平居中;置顶、不进任务栏、不抢焦点(复用 `browser_pip_window` 的 `apply_pip_window_styles` / `show_pip_window_without_activating`);Windows 下用 `WDA_EXCLUDEFROMCAPTURE` 从截屏/录屏排除,避免模型截到协作条;独立 WebView2 profile `desktop-hud-profile` 避免与主窗/画中画抢默认用户数据目录。
-- **状态与动作**:支持 `listening / thinking / speaking / working / awaiting / takeover / stopped / error / idle` 九态、7 根音量声纹、模式标签;按钮提供恢复、急停、收起。急停直连 `desktop_computer::stop()`,恢复调用 `desktop_computer::resume()`;语音已结束且电脑未在操作时恢复后自动收起。
+- **状态与动作**:支持 `listening / thinking / speaking / working / awaiting / takeover / stopped / error / idle` 九态、7 根音量声纹、模式标签;`awaiting` 与本机 `MessageBoxW` 安全确认框同生命周期(`status_json().awaiting`);按钮提供恢复、急停、收起。急停直连 `desktop_computer::stop()`,恢复调用 `desktop_computer::resume()`;语音已结束且电脑未在操作时恢复后自动收起。
 - **IPC 窄桥**:`desktop_hud_voice_update(state, volume)`、`desktop_hud_voice_close`、`desktop_hud_status`、`desktop_hud_action(action=stop|resume|hide|show)`;远程能力表只放行前两条语音同步命令,急停/恢复/收起仅本地 HUD 能力可调。
 - **Web 接线**:`apps/web/src/lib/desktop-hud-voice.ts` 动态加载 Tauri invoke,非 Tauri 环境静默 no-op;`use-realtime-voice.ts` 在状态/音量变化时同步、停止/卸载时关闭,不另建第二套语音状态机。
 - **演示取证**:仅 `IHUI_DESKTOP_HUD_DEMO=1` 时启动模拟循环,生产不设变量不启动。

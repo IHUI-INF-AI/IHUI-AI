@@ -60,6 +60,7 @@
     var voice = (snap && snap.voiceState) || 'idle';
     if (computer.stopped) return 'stopped';
     if (computer.userTaken) return 'takeover';
+    if (computer.awaiting) return 'awaiting';
     if (computer.active) return 'working';
     if (voice === 'connecting') return 'connecting';
     if (voice === 'listening') return 'listening';
@@ -82,6 +83,8 @@
         };
       case 'takeover':
         return { label: '你已接管', sub: 'AI 已暂停，点「恢复」继续' };
+      case 'awaiting':
+        return { label: '等你确认', sub: '本机安全确认框已弹出，请点“是”或“否”' };
       case 'working':
         return {
           label: '正在操作电脑',

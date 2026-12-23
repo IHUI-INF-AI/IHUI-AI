@@ -146,6 +146,17 @@ static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
 static GUARD_STARTED: AtomicBool = AtomicBool::new(false);
 /// AI 正在注入事件时为 true:双击 Esc 守护忽略 AI 自己按下的 Esc,避免误急停。
 static IN_ACTION: AtomicBool = AtomicBool::new(false);
+/// 本机安全确认框正在等待用户点击时为 true;HUD 据此显示「等你确认」,
+/// 与 `MessageBoxW` 的整个生命周期同进同出(Drop 守卫兜底,不担心提前返回泄漏)。
+static AWAITING_CONFIRM: AtomicBool = AtomicBool::new(false);
+
+struct AwaitingConfirmGuard;
+
+impl Drop for AwaitingConfirmGuard {
+    fn drop(&mut self) {
+        AWAITING_CONFIRM.store(false, Ordering::Relaxed);
+    }
+}
 
 fn state() -> &'static Mutex<RuntimeState> {
     STATE.get_or_init(|| Mutex::new(RuntimeState::default()))
@@ -254,6 +265,7 @@ pub fn status_json() -> Value {
         "mode": mode().as_str(),
         "stopped": st.stopped,
         "userTaken": st.user_taken,
+        "awaiting": AWAITING_CONFIRM.load(Ordering::Relaxed),
         "active": st.last_activity_ms > 0
             && now_ms().saturating_sub(st.last_activity_ms) <= ACTIVITY_ARM_WINDOW.as_millis() as u64,
         "actions": COMPUTER_ACTIONS,
@@ -1053,6 +1065,9 @@ unsafe extern "system" fn close_dialog_proc(
 /// 本机原生确认框(20 秒超时自动关窗)。只能由真实桌面用户用鼠标/键盘确认,
 /// MCP/模型/合成输入无法直接批准。返回 true=用户点了“是”。
 async fn confirm_local(summary: &str, dangerous: bool) -> bool {
+    // 覆盖本机确认框从弹出到关闭(含 20 秒超时)的全程:函数离开时由 Drop 自动清回 false。
+    AWAITING_CONFIRM.store(true, Ordering::Relaxed);
+    let _awaiting_guard = AwaitingConfirmGuard;
     let title = if dangerous {
         "IHUI AI 安全确认(高风险动作)"
     } else {

@@ -130,6 +130,7 @@ fn computer_busy_or_paused() -> bool {
     status.get("active").and_then(Value::as_bool).unwrap_or(false)
         || status.get("stopped").and_then(Value::as_bool).unwrap_or(false)
         || status.get("userTaken").and_then(Value::as_bool).unwrap_or(false)
+        || status.get("awaiting").and_then(Value::as_bool).unwrap_or(false)
 }
 
 /// HUD 专用 WebView2 profile。
