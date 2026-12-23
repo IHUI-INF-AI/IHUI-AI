@@ -1785,3 +1785,14 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-send.test.ts`：新增用例覆盖 `publisherSessionFor` 无命中/目录不符/跨代理为空、claude 恢复参数与目录、dsh 拒绝旧会话后回退新会话、agy 合并 settings 允许规则（含 `write_file(*)`、`mcp(magpie/publish_artifact)`）并在运行结束删除临时设置、旧会话不存在时新开 conversation；原有用例与 `relay-magpie-artifacts-comments.test.ts` 注入空会话扫描器避免真实扫描。
 - **验证读数**：隔离 Vitest 共 **62/62 通过**（14 个测试文件）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无页面截图；默认会话扫描直接复用现有会话内容服务，依赖其解析格式与 30 天/文件数扫描上限，真实本机 CLI 会话恢复未实跑；agy 设置只写临时合并文件，不修改用户原始 settings.json；评论图片、dsh 会话分组与 fork 继承、房间跨进程、Key 级 MCP 路由等仍在后续批次；不写生产库、不外发网络。
+
+### 第 326 批（2026-12-23）：剩余缺口台账校准（复核已落地项，收敛后续清单）
+
+- **目的**：逐条复核第 323 批摘要中延续的「历史零散 OPEN」是否真的缺失，避免重复开发与虚报剩余批次。
+- **复核结果（已存在、无需重做）**：
+  - 房间删除踢 `4001`：`relay-magpie-artifacts-room.ts` 的 `attachArtifactRoomSocket` 已在删除事件里 `socket.close(4001, 'artifact deleted')`。
+  - presence 合并节流：`ArtifactRoomHub` 已有 33ms 合并定时器 `presenceTimers`，窗口内取最后一次合并结果广播。
+  - Key 级 MCP 白名单主链路：`relay-magpie-key-mcp.ts` 提供读取/服务门禁/工具过滤/配置包装/自有 MCP 与 Hub 工具过滤，artifacts/mailbox/memory/sessions/settings/tools/hub/own-mcp 路由均已接入。
+  - 会话 fork 处理：现有 `relay-magpie-session-content.ts` 已覆盖多类会话的 fork 跳过与 `forked_from` 关系解析，无需在发送服务重复实现。
+- **仍未完成（真实剩余）**：房间跨进程/跨机广播；`/mcp/<name>` 远程代理按 Key 过滤与 `gateway_key_mcp_only` 错误码；Web/RN 管理台独立 MCP 白名单表单控件；`search=yes` 面板独立开关与路由组逐级回退；`/v1/messages` 会话路由 `handed_on` 独立行；mailbox SSE `notifications/progress` 心跳；memory 向量语义与 stdio 桥；`api-endpoints.generated.ts` 刷新；`update-push` 线上实弹、Agent 版本检测（零付费）、真实浏览器页面截图验收。
+- **边界说明**：本批仅更新台账与提交，无业务代码改动、无测试读数与页面截图；不写生产库、不外发网络。
