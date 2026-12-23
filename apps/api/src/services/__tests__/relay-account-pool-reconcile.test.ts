@@ -245,7 +245,7 @@ describe('planReconciliation', () => {
   it('签到侧密文不可解(旧钥遗失) → 版本相同也 push 自愈', () => {
     const plan = planReconciliation(
       [poolRow({ credVersion: 7 })],
-      [checkinRow({ poolCredVersion: 44, credentialDecryptable: false })],
+      [checkinRow({ poolCredVersion: 44, decryptable: false })],
     )
     expect(plan.actions).toHaveLength(1)
     expect(plan.actions[0]).toMatchObject({ kind: 'push', reason: 'version_behind' })
@@ -254,7 +254,7 @@ describe('planReconciliation', () => {
   it('签到侧密文可解 → 版本相同仍判一致,零动作', () => {
     const plan = planReconciliation(
       [poolRow({ credVersion: 7 })],
-      [checkinRow({ poolCredVersion: 7, credentialDecryptable: true })],
+      [checkinRow({ poolCredVersion: 7, decryptable: true })],
     )
     expect(plan.actions).toHaveLength(0)
   })
