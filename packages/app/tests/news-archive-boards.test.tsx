@@ -205,6 +205,7 @@ vi.mock('@ihui/ui-native', () => ({
 }))
 
 vi.mock('react-native', () => ({
+  Platform: { OS: 'ios', select: (choices: Record<string, string>) => choices.default ?? choices.ios ?? '' },
   View: (p: { children?: ReactNode }) => createElement('div', null, p.children),
   Text: (p: { children?: ReactNode }) => createElement('span', null, p.children),
   ScrollView: (p: { children?: ReactNode }) => createElement('div', null, p.children),
