@@ -2474,6 +2474,20 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     try { Object.defineProperty(Navigator.prototype, 'platform', { get: function () { return info.nav; }, configurable: true }); }
     catch (e) { try { Object.defineProperty(navigator, 'platform', { get: function () { return info.nav; }, configurable: true }); } catch (e2) {} }
   }
+  try {
+    const isFirefox = /Firefox\//i.test(ua);
+    const isSafari = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua);
+    const brandVendor = isFirefox ? '' : (isSafari ? 'Apple Computer, Inc.' : 'Google Inc.');
+    const productSub = isFirefox ? '20100101' : '20030107';
+    const defBrand = function (key, value) {
+      try { Object.defineProperty(Navigator.prototype, key, { get: function () { return value; }, configurable: true }); }
+      catch (e) { try { Object.defineProperty(navigator, key, { get: function () { return value; }, configurable: true }); } catch (e2) {} }
+    };
+    defBrand('vendor', brandVendor);
+    defBrand('vendorSub', '');
+    defBrand('productSub', productSub);
+    try { Object.defineProperty(window, '__ihuiUaBrandPatched', { value: true, configurable: true }); } catch (e) {}
+  } catch (e) {}
   if (!info || !/Chrome\/|Chromium\/|Edg\//.test(ua)) {
     try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return undefined; }, configurable: true }); }
     catch (e) { try { Object.defineProperty(navigator, 'userAgentData', { get: function () { return undefined; }, configurable: true }); } catch (e2) {} }
@@ -15169,6 +15183,8 @@ mod tests {
         assert!(js.contains("Navigator.prototype, 'platform'"));
         assert!(js.contains("userAgentData"));
         assert!(js.contains("getHighEntropyValues"));
+        assert!(js.contains("__ihuiUaBrandPatched"));
+        assert!(js.contains("productSub"));
         assert!(js.contains("platformVersion"));
         assert!(!js.contains("delete window.RTCPeerConnection"));
 
