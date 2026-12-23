@@ -2674,3 +2674,16 @@
 - **验证读数**：share-email **2/2 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接通过 HTTP 路由测试现有实现，未新增测试后门或生产代码。
 - **边界说明**：其余未完成项（全局跨分享邮箱账号、OwnerLink、`artifact_repl`、Web/RN 展示、真实截图验收、生产部署）保持不变。
+
+### 第 407 批（2026-12-24）：一次性店主链接（OwnerLink）与店主身份识别
+
+- **缺口与目标**：上游 `OwnerLink`（`POST /api/shares/:id/owner` + `#owner=` 一次性链接）让店主在没有邀请码/ACL 的情况下直接以店主身份进入分享页；此前缺此能力。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts`：分享记录新增 `ownerLinks`（一次性码 SHA-256 与过期时间）和 `ownerVisitors`（换取后的长期访客密钥）；新增 `shareVisitorIsOwner`、`createShareOwnerLink`（24 小时有效、最多保留 20 条）、`exchangeShareOwnerCode`（分享锁内一次性消费、`timingSafeEqual` 比对、生成随机访客密钥并持久化）。
+  - `relay-magpie-artifacts-share-live.ts`：`visitorMayAccess` 对店主直接放行；`shareWriterRole` 返回 `owner`；页面运行时配置 `viewer.owner=true`、`guest=false`、`canEdit=true`、名称 `Owner`。
+  - `routes/magpie-artifacts-share.ts`：新增 `POST /api/shares/:shareId/owner` 交换一次性码并写 HttpOnly 访客 Cookie；落地页与正常分享页注入 `ownerExchangeScript`，浏览器读取 `#owner=` 后自动交换并刷新。
+  - `relay-magpie-artifacts-mcp.ts`：`share_artifact` 新增 `owner_link` 动作，返回 `{url, expiresIn}`。
+  - 新增 `tests/relay-magpie-artifacts-share-owner.test.ts`：受邀模式下访客 403 且落地页带交换脚本；兑换成功后以店主身份访问 200、`viewer.owner=true`、数据库写入 200；同一链接二次兑换 400，错误码 400，伪造运行令牌写入 403。
+- **验证读数**：相关 5 个测试文件 **28/28 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有分享记录读写/锁、访客 Cookie、落地页模板与运行时权限判定；未新建页面或第二套身份体系。
+- **边界说明**：店主密钥为访客 Cookie 形态（HttpOnly）；`DELETE /api/visitors/me` 设备密钥撤销、全局跨分享邮箱账号、`artifact_repl`、Web/RN 展示、真实截图验收与生产部署仍未完成。
