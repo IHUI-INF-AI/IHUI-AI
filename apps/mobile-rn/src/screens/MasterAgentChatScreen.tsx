@@ -26,6 +26,9 @@ import {
 import { useVoiceRecorder } from '../hooks/use-voice-recorder'
 import { MasterInputSlot } from '../components/chat/MasterInputSlot'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
+
+const resolveMasterImageUrl = (url: string): string => resolveContentCoverUrl(url) ?? url
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'MasterAgentChat'>
 type ChatRoute = RouteProp<RootStackParamList, 'MasterAgentChat'>
@@ -90,6 +93,7 @@ export function MasterAgentChatScreen() {
       colorScheme={resolvedTheme}
       masterName={displayName}
       messages={chat.messages}
+      resolveImageUrl={resolveMasterImageUrl}
       sending={chat.sending}
       errorText={chat.errorText || voiceError || undefined}
       restoring={chat.restoring}

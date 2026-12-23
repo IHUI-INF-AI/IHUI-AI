@@ -7,7 +7,17 @@
  *
  * 气泡、会话行、智能体行：只管画与回传动作，选中态/忙碌态/确认弹层都由屏本体持有。
  */
-import { Check, Copy, LoaderCircle, MessageSquare, Pencil, Square, Trash2, Volume2, Wrench } from 'lucide-react-native'
+import {
+  Check,
+  Copy,
+  LoaderCircle,
+  MessageSquare,
+  Pencil,
+  Square,
+  Trash2,
+  Volume2,
+  Wrench,
+} from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { agentAvatarStatus, masterToolDisplayName } from '@ihui/shared'
@@ -24,13 +34,7 @@ import type { createMasterStyles } from './master-styles'
 import { useMasterT } from './master-i18n'
 
 import { Button, Tappable, FadeSlideIn } from '@ihui/ui-native'
-import {
-  ICON_SIZES,
-  STROKE_WIDTH,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { MasterRichContent } from './master-message-content'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
@@ -45,6 +49,7 @@ export function MasterMessageRow({
   onStopSpeak,
   onCopy,
   onOpenAgentChat,
+  resolveImageUrl,
 }: {
   item: MasterChatMessage
   styles: ScreenStyles
@@ -56,6 +61,7 @@ export function MasterMessageRow({
   onStopSpeak?: () => void
   onCopy?: (text: string) => void
   onOpenAgentChat?: (definitionId: string, name: string) => void
+  resolveImageUrl?: (url: string) => string
 }) {
   const isUser = item.role === 'user'
   const [copied, setCopied] = useState(false)
@@ -63,13 +69,17 @@ export function MasterMessageRow({
   if (item.role === 'system') {
     return (
       <View style={msgStyles.systemNotice}>
-        <Text style={[msgStyles.systemNoticeText, { color: tk.text.tertiary }]}>{item.content}</Text>
+        <Text style={[msgStyles.systemNoticeText, { color: tk.text.tertiary }]}>
+          {item.content}
+        </Text>
       </View>
     )
   }
 
   const toolCalls = item.toolCalls ?? []
-  const toolNames = Array.from(new Set(toolCalls.map((call) => masterToolDisplayName(call.toolName))))
+  const toolNames = Array.from(
+    new Set(toolCalls.map((call) => masterToolDisplayName(call.toolName))),
+  )
   const agentLinks = extractMasterAgentLinks(toolCalls)
 
   const copyReply = () => {
@@ -104,6 +114,7 @@ export function MasterMessageRow({
                 : [styles.bubbleAssistantText, item.error ? styles.bubbleMutedText : null]
             }
             onCopy={onCopy}
+            resolveImageUrl={resolveImageUrl}
           />
         </View>
         {!isUser && agentLinks.length > 0 && onOpenAgentChat ? (
@@ -114,9 +125,15 @@ export function MasterMessageRow({
                 onPress={() => onOpenAgentChat(link.id, link.displayName || '智能体')}
                 accessibilityRole="button"
                 accessibilityLabel={`和 ${link.displayName || '这个智能体'} 聊聊`}
-                style={[msgStyles.agentChip, { backgroundColor: tk.surface.muted, borderColor: tk.line.container }]}
+                style={[
+                  msgStyles.agentChip,
+                  { backgroundColor: tk.surface.muted, borderColor: tk.line.container },
+                ]}
               >
-                <Text numberOfLines={1} style={[msgStyles.agentChipText, { color: tk.text.primary }]}>
+                <Text
+                  numberOfLines={1}
+                  style={[msgStyles.agentChipText, { color: tk.text.primary }]}
+                >
                   {`找 ${link.displayName || '这个智能体'} 聊聊`}
                 </Text>
               </Tappable>

@@ -951,6 +951,7 @@ function onWindowMessage(e){
   if(d.t==="ca-ui-done"){var uw=caReplies[d.req];if(!uw)return;delete caReplies[d.req];uw(d);return}
   if(d.t==="composed"){var cw=caReplies[d.req];if(!cw)return;delete caReplies[d.req];cw(d);return}
   if(d.t==="ca-moved"){var mw=caMoves[d.n];if(!mw)return;delete caMoves[d.n];clearTimeout(mw.timer);mw.resolve(d);return}
+  if(d.t==="ui-state"){["share","comment","people"].forEach(function(k){if(d[k]!==undefined)uiLastState[k]=d[k]});uiListeners.forEach(function(sub){sub.notify()});return}
   if(d.t==="theme"){applyTheme(d.theme);return}
   if(d.t==="pins"){
     pinsList=Array.isArray(d.list)?d.list.slice(0,500).filter(function(p){return p&&typeof p==="object"&&typeof p.id==="string"&&typeof p.path==="string"&&typeof p.x==="number"&&typeof p.y==="number"}).map(function(p){return {id:p.id,path:p.path,x:clamp01(p.x),y:clamp01(p.y)}}):[];
@@ -3233,8 +3234,156 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
     });
     return freeze(ns);
   })();
-  var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace),endpoints:!!(C.caps&&C.caps.endpoints),server:!!(C.caps&&C.caps.server),session:!!(C.caps&&C.caps.session),call:!!(C.caps&&C.caps.call&&window.parent!==window)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace,endpoints:endpoints,server:server,session:session,call:voiceCall};
+  // -- ui -----------------------------------------------------------------
+  var uiLastState={},uiListeners=new Set(),uiHelloSent=false,uiServed=!!(C.caps&&C.caps.ui&&window.parent!==window);
+  function uiErr(code,message){var e=new Error(message||code);e.name="UIError";e.code=code;return e}
+  function uiPeerColor(peer){var s=String(peer||""),h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;var cols=["#0a84ff","#30d158","#ff9f0a","#bf5af2","#ff375f","#64d2ff"];return cols[h%cols.length]}
+  function ensureUIHello(){if(!uiHelloSent&&window.parent&&window.parent!==window){uiHelloSent=true;try{window.parent.postMessage({source:"magpie-page",t:"ui-hello"},"*")}catch(_){}}}
+  function makeUIControl(kind,opts){
+    if(!opts||typeof opts.change!=="function"||(opts.at!==undefined&&!(typeof HTMLElement!=="undefined"&&opts.at instanceof HTMLElement)))return Promise.reject(uiErr("invalid_argument","ui."+kind+"() needs a change function. If you pass at, it must be an HTML element."));
+    ensureUIHello();
+    var alive=true,lastSig=null;
+    var sub={kind:kind,notify:function(){
+      if(!alive)return;
+      var val=uiLastState[kind]!==undefined?JSON.parse(JSON.stringify(uiLastState[kind])):null;
+      if(kind==="people"&&served.room&&val){
+        try{
+          var peers=ensureLobby().list();
+          if(peers.length){val.total=peers.length;val.faces=peers.slice(0,4).map(function(p){return {initials:p.sameTab?"Y":"P",color:uiPeerColor(p.peer)}})}
+        }catch(_){}
+      }
+      var sig=JSON.stringify(val);if(sig===lastSig)return;lastSig=sig;
+      try{opts.change(val)}catch(e){setTimeout(function(){throw e},0)}
+    }};
+    uiListeners.add(sub);sub.notify();
+    return Promise.resolve(freeze({
+      set:function(patch){
+        if(!alive||!patch||typeof patch!=="object")return Promise.resolve();
+        var msg={source:"magpie-page",t:"ui-action",kind:kind};
+        if(patch.open!==undefined)msg.open=!!patch.open;
+        if(patch.menu!==undefined)msg.menu=!!patch.menu;
+        if(patch.list!==undefined)msg.list=!!patch.list;
+        if(window.parent&&window.parent!==window){try{window.parent.postMessage(msg,"*")}catch(_){}}
+        return Promise.resolve();
+      },
+      release:function(){alive=false;uiListeners.delete(sub)}
+    }));
+  }
+  function makeUIComposer(opts){
+    var o=opts&&typeof opts==="object"?opts:{};
+    if((o.in!==undefined&&!(typeof Element!=="undefined"&&o.in instanceof Element))||(o.change!==undefined&&typeof o.change!=="function"))return Promise.reject(uiErr("invalid_argument","composer takes {in, change}: an element and a function"));
+    var host=o.in||null,wrap=null,input=null,btn=null,working=false,focused=false,alive=true,about=o.about;
+    function emit(){
+      if(!alive||typeof o.change!=="function")return;
+      var empty=!input||!input.value.trim();
+      var h=wrap?Math.max(44,Math.round(wrap.getBoundingClientRect().height)):44;
+      try{o.change({working:working,empty:empty,focused:focused,height:h})}catch(e){setTimeout(function(){throw e},0)}
+    }
+    if(host){
+      wrap=document.createElement("div");
+      wrap.style.cssText="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;border:1px solid rgba(128,128,128,.28);background:Canvas;color:CanvasText;box-sizing:border-box;min-height:44px;width:100%";
+      input=document.createElement("input");
+      input.type="text";input.placeholder="Ask\u2026";
+      input.style.cssText="flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:14px/1.3 system-ui,sans-serif";
+      btn=document.createElement("button");
+      btn.type="button";btn.textContent="Send";
+      btn.style.cssText="border:0;border-radius:8px;padding:5px 10px;background:#0a84ff;color:#fff;font:500 13px/1 system-ui,sans-serif;cursor:pointer";
+      var send=function(){
+        var txt=input.value.trim();if(!txt||working)return;
+        input.value="";working=true;btn.disabled=true;emit();
+        var done=function(){working=false;btn.disabled=false;emit()};
+        if(served.session&&typeof session.open==="function")session.open().send(txt).then(done,done);
+        else if(served.comments&&typeof comments.sendToClaude==="function")comments.sendToClaude({anchor:{path:"body",x:0.5,y:0.5},text:txt}).then(done,done);
+        else done();
+      };
+      input.addEventListener("input",emit);
+      input.addEventListener("focus",function(){focused=true;emit()});
+      input.addEventListener("blur",function(){focused=false;emit()});
+      input.addEventListener("keydown",function(e){
+        if(e.key==="Enter"){e.preventDefault();send()}
+        else if(e.key==="Escape")wrap.dispatchEvent(new Event("cancel",{bubbles:true}));
+      });
+      btn.addEventListener("click",send);
+      wrap.appendChild(input);wrap.appendChild(btn);host.appendChild(wrap);emit();
+    }else if(typeof o.change==="function")emit();
+    return Promise.resolve(freeze({
+      set:function(patch){
+        if(!alive||!patch||typeof patch!=="object")return Promise.resolve();
+        if(patch.about!==undefined)about=patch.about;
+        if(patch.mode==="open"&&input)input.focus();
+        if(patch.mode==="hidden"&&wrap)wrap.hidden=true;
+        if(patch.mode==="open"&&wrap)wrap.hidden=false;
+        emit();return Promise.resolve();
+      },
+      release:function(){
+        alive=false;if(wrap){wrap.remove();wrap=null}
+        if(typeof o.change==="function")try{o.change(null)}catch(_){}
+      }
+    }));
+  }
+  var ui=freeze({share:function(o){return makeUIControl("share",o)},comment:function(o){return makeUIControl("comment",o)},people:function(o){return makeUIControl("people",o)},composer:makeUIComposer});
+  if(uiServed&&typeof customElements!=="undefined"&&typeof HTMLElement!=="undefined"){
+    var UI_STYLE=":host{display:inline-flex;vertical-align:middle}:host([hidden]){display:none!important}button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:8px;font:13px/1 system-ui,sans-serif;cursor:pointer;background:color-mix(in srgb,currentColor 6%,transparent)}:host([open]) button{background:color-mix(in srgb,currentColor 14%,transparent)}";
+    ["share","comment","people"].forEach(function(kind){
+      var tag="claude-"+kind;
+      if(customElements.get(tag))return;
+      customElements.define(tag,class extends HTMLElement{
+        constructor(){
+          super();
+          var sr=this.attachShadow({mode:"open"});
+          var st=document.createElement("style");st.textContent=UI_STYLE;
+          this._btn=document.createElement("button");this._btn.type="button";this._state=null;this._ctl=null;
+          sr.append(st,document.createElement("slot"),this._btn);
+          this._btn.addEventListener("click",function(){
+            if(this._ctl&&this._state&&!this._state.disabled)this._ctl.set({open:!this._state.open});
+          }.bind(this));
+        }
+        connectedCallback(){
+          var self=this;
+          this._p=ui[kind]({at:this,change:function(s){
+            self._state=s;self.hidden=!s;if(!s)return;
+            self.toggleAttribute("open",!!s.open);self.toggleAttribute("disabled",!!s.disabled);
+            if(s.count!=null)self.setAttribute("count",String(s.count));
+            if(s.total!=null)self.setAttribute("total",String(s.total));
+            if(s.badge)self.setAttribute("badge",String(s.badge));else self.removeAttribute("badge");
+            self._btn.textContent=kind==="people"?(s.label||"People")+" ("+(s.total||1)+")":(s.label||kind)+(s.count?" "+s.count:"");
+          }});
+          this._p.then(function(ctl){self._ctl=ctl});
+        }
+        disconnectedCallback(){if(this._p)this._p.then(function(ctl){ctl.release()})}
+      });
+    });
+    if(!customElements.get("claude-header")){
+      customElements.define("claude-header",class extends HTMLElement{
+        constructor(){
+          super();
+          var sr=this.attachShadow({mode:"open"});
+          var st=document.createElement("style");st.textContent=":host{display:flex;align-items:center;gap:6px;padding:4px 8px}div{display:flex;align-items:center;gap:4px;margin-inline-start:auto}";
+          var right=document.createElement("div");
+          ["people","comment","share"].forEach(function(k){right.appendChild(document.createElement("claude-"+k))});
+          sr.append(st,document.createElement("slot"),right);
+        }
+      });
+    }
+    if(!customElements.get("claude-composer")){
+      customElements.define("claude-composer",class extends HTMLElement{
+        constructor(){
+          super();
+          var sr=this.attachShadow({mode:"open"});
+          var st=document.createElement("style");st.textContent=":host{display:block;max-width:100%}@media print{:host{display:none}}";
+          this._seat=document.createElement("div");
+          sr.append(st,this._seat,document.createElement("slot"));
+        }
+        connectedCallback(){
+          var self=this;
+          this._p=ui.composer({in:this._seat,grows:"up",about:this.about,change:function(s){self.toggleAttribute("available",!!s)}});
+        }
+        disconnectedCallback(){if(this._p)this._p.then(function(ctl){ctl.release()})}
+      });
+    }
+  }
+  var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace),endpoints:!!(C.caps&&C.caps.endpoints),server:!!(C.caps&&C.caps.server),session:!!(C.caps&&C.caps.session),call:!!(C.caps&&C.caps.call&&window.parent!==window),ui:uiServed};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace,endpoints:endpoints,server:server,session:session,call:voiceCall,ui:ui};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}

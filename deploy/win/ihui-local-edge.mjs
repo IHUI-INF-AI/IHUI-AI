@@ -17,7 +17,7 @@ import os from 'node:os'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
-import { readFileSync, statSync, writeFileSync, promises as fsp } from 'node:fs'
+import { readFileSync, statSync, writeFileSync, openSync, fstatSync, readSync, closeSync, promises as fsp } from 'node:fs'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -5149,7 +5149,7 @@ function prewarmPublicPages() {
     const existing = loginCache.get(key)
     const alive = existing && existing.staleUntil > now
     // 刚切流预水合/刚启动补齐的优先页仍在新鲜期时不再立刻重渲染，避免切流后几十秒白白重复压上游。
-    const priorityFresh = existing && existing.expiresAt > now + Math.floor(PUBLIC_CACHE_TTL_MS * 0.25)
+    const priorityFresh = existing && existing.expiresAt > now + Math.floor(PUBLIC_CACHE_TTL_MS * 0.5)
     if (!alive || (isPriorityKey(key) && !priorityFresh)) {
       if (!alive) addedKeys += 1
       selectedKeys.push(key)
@@ -6890,6 +6890,7 @@ const PREPARED_SNAPSHOT_FILE = process.env.IHUI_LOCAL_EDGE_PREPARED_SNAPSHOT ||
 const PREPARED_SNAPSHOT_MAGIC = 'IHUIPREP2\n'
 let stagedSnapshotWritePromise = null
 let preparedSnapshotWritePromise = null
+let lastPreparedSnapshotSavedAt = 0
 let preparedSnapshotDirtyCount = 0
 let preparedSnapshotPersistTimer = null
 let preparedSnapshotSuppressDirty = false
@@ -7091,6 +7092,7 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
         await handle.close().catch(() => {})
       }
       await fsp.rename(tmp, PREPARED_SNAPSHOT_FILE)
+      lastPreparedSnapshotSavedAt = Date.now()
     } catch (err) {
       await fsp.rm(tmp, { force: true }).catch(() => {})
       throw err
@@ -7109,34 +7111,90 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
   preparedSnapshotWritePromise = task
   return task
 }
+// 全量多语言快照已超过 2GiB：fs.readFileSync 在 Node 上会报 ERR_FS_FILE_TOO_LARGE，
+// 改为逐块读头部、逐 blob 精确分配读取，既避开单 Buffer 上限，也不再启动时整文件拷贝一份。
+function readPreparedSnapshotFileSync() {
+  const fd = openSync(PREPARED_SNAPSHOT_FILE, 'r')
+  try {
+    const totalBytes = fstatSync(fd).size
+    const magicLen = Buffer.byteLength(PREPARED_SNAPSHOT_MAGIC, 'utf8')
+    if (!(totalBytes > magicLen)) return null
+    let chunks = []
+    let collected = 0
+    let offset = 0
+    let head = null
+    let nl = -1
+    while (offset < totalBytes && collected < 128 * 1024 * 1024) {
+      const want = Math.min(4 * 1024 * 1024, totalBytes - offset)
+      const chunk = Buffer.allocUnsafe(want)
+      let got = 0
+      while (got < want) {
+        const n = readSync(fd, chunk, got, want - got, offset + got)
+        if (n <= 0) return null
+        got += n
+      }
+      chunks.push(chunk)
+      collected += got
+      offset += got
+      const joined = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, collected)
+      const found = joined.indexOf(0x0a, magicLen)
+      if (found >= magicLen) {
+        head = joined
+        nl = found
+        break
+      }
+      if (chunks.length > 1) {
+        chunks = [joined]
+      }
+    }
+    if (!head || nl < magicLen) return null
+    if (head.subarray(0, magicLen).toString('utf8') !== PREPARED_SNAPSHOT_MAGIC) return null
+    let header
+    try { header = JSON.parse(head.subarray(magicLen, nl).toString('utf8')) } catch { return null }
+    const lens = Array.isArray(header && header.blobLens) ? header.blobLens : []
+    let expected = nl + 1
+    for (const rawLen of lens) {
+      const len = Number(rawLen)
+      if (!Number.isInteger(len) || len <= 0) return null
+      expected += len
+      if (expected > totalBytes) return null
+    }
+    if (expected !== totalBytes) return null
+    const blobs = []
+    let dataOffset = nl + 1
+    for (const rawLen of lens) {
+      const len = Number(rawLen)
+      const blob = Buffer.allocUnsafe(len)
+      let pos = 0
+      while (pos < len) {
+        const n = readSync(fd, blob, pos, len - pos, dataOffset + pos)
+        if (n <= 0) return null
+        pos += n
+      }
+      blobs.push(blob)
+      dataOffset += len
+    }
+    return { header, blobs, totalBytes }
+  } finally {
+    try { closeSync(fd) } catch {}
+  }
+}
 function restorePreparedSnapshotForActiveBuild() {
   const startedAt = Date.now()
   const revision = webBuildRevision(activeWebBuildSignature)
   if (!revision) return 0
   const current = preparedManifestIdentity()
   if (!current.jsBuild || !current.jsBuiltAt) return 0
-  let buf
-  try { buf = readFileSync(PREPARED_SNAPSHOT_FILE) } catch { return 0 }
-  const magicLen = Buffer.byteLength(PREPARED_SNAPSHOT_MAGIC, 'utf8')
-  if (buf.length <= magicLen || buf.subarray(0, magicLen).toString('utf8') !== PREPARED_SNAPSHOT_MAGIC) return 0
-  const nl = buf.indexOf(0x0a, magicLen)
-  if (nl < magicLen) return 0
-  let header
-  try { header = JSON.parse(buf.subarray(magicLen, nl).toString('utf8')) } catch { return 0 }
+  let snapshot
+  try { snapshot = readPreparedSnapshotFileSync() } catch { return 0 }
+  if (!snapshot) return 0
+  const header = snapshot.header
+  const blobs = snapshot.blobs
+  const totalBytes = snapshot.totalBytes
   if (!header || header.v !== 2 || header.revision !== revision) return 0
   const saved = header.manifest || {}
   if (saved.jsBuild !== current.jsBuild || saved.jsBuiltAt !== current.jsBuiltAt ||
       saved.cssBuild !== current.cssBuild || saved.cssBuiltAt !== current.cssBuiltAt) return 0
-  const lens = Array.isArray(header.blobLens) ? header.blobLens : []
-  let offset = nl + 1
-  const blobs = []
-  for (const rawLen of lens) {
-    const len = Number(rawLen)
-    if (!Number.isInteger(len) || len <= 0 || offset + len > buf.length) return 0
-    blobs.push(buf.subarray(offset, offset + len))
-    offset += len
-  }
-  if (offset !== buf.length) return 0
   for (const item of Array.isArray(header.i18n) ? header.i18n : []) {
     if (!item || !item.name) continue
     const raw = blobs[item.rawRef]
@@ -7220,7 +7278,7 @@ function restorePreparedSnapshotForActiveBuild() {
     dynamicHtmlCache.delete(oldest)
   }
   if (!restoredPublic && !restoredDynamic) return 0
-  console.log(`${new Date().toISOString()} restored prepared snapshot ${restoredPublic} public + ${restoredDynamic} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes ${Date.now() - startedAt}ms)`)
+  console.log(`${new Date().toISOString()} restored prepared snapshot ${restoredPublic} public + ${restoredDynamic} app-shell routes for ${revision.slice(0, 10)} (${totalBytes} bytes ${Date.now() - startedAt}ms)`)
   return restoredPublic + restoredDynamic
 }
 // 预热完成后把当前活跃构建的水合缓存写回快照：即使不走蓝绿部署，后续进程重启也能直接接管最新缓存。
@@ -7248,6 +7306,10 @@ function schedulePreparedSnapshotPersist() {
   if (preparedSnapshotPersistTimer) clearTimeout(preparedSnapshotPersistTimer)
   preparedSnapshotPersistTimer = setTimeout(() => {
     preparedSnapshotPersistTimer = null
+    if (lastPreparedSnapshotSavedAt && Date.now() - lastPreparedSnapshotSavedAt < 60000) {
+      schedulePreparedSnapshotPersist()
+      return
+    }
     if (preparedSnapshotWritePromise || inactiveTargetWarmPromise) {
       if (preparedSnapshotDirtyCount >= 32) schedulePreparedSnapshotPersist()
       return

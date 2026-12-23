@@ -47,6 +47,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     colorScheme,
     masterName: masterNameProp,
     messages,
+    resolveImageUrl,
     sending,
     errorText,
     onStop,
@@ -185,6 +186,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
                 onStopSpeak={onStopSpeak}
                 onCopy={onCopyMessage}
                 onOpenAgentChat={onOpenAgentChat}
+                resolveImageUrl={resolveImageUrl}
               />
             )}
             keyboardShouldPersistTaps="handled"
