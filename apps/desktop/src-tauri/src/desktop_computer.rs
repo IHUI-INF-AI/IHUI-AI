@@ -150,6 +150,8 @@ struct RuntimeState {
     pending_action: String,
     /// 本机确认框的截止时间(Unix 毫秒);用于给协作条显示还剩多少秒自动取消。
     pending_deadline_ms: u64,
+    /// 当前动作是否仍在执行中;完成后转 false,让 HUD 分清“正在操作”与“刚做完”。
+    in_flight: bool,
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
@@ -302,6 +304,7 @@ pub fn status_json() -> Value {
         "lastAction": last_action,
         "lastOutcome": last_outcome,
         "lastReason": last_reason,
+        "inFlight": active && st.in_flight,
         "actions": COMPUTER_ACTIONS,
     })
 }
@@ -324,6 +327,7 @@ pub fn resume() -> Value {
         st.last_action.clear();
         st.last_outcome.clear();
         st.last_reason.clear();
+        st.in_flight = false;
     }
     let _ = status_json();
     status_json()
@@ -495,6 +499,7 @@ fn finish_read_only(action: &str, params: &Value) {
         st.last_action = summary;
         st.last_outcome = "ok".to_string();
         st.last_reason.clear();
+        st.in_flight = false;
     }
 }
 
@@ -624,6 +629,7 @@ fn mark_action_running(summary: &str) {
         st.last_action = summary.to_string();
         st.last_outcome.clear();
         st.last_reason.clear();
+        st.in_flight = true;
     }
 }
 
@@ -635,6 +641,7 @@ fn record_action_state(summary: &str, outcome: &str, reason: &str) {
         st.last_action = summary.to_string();
         st.last_outcome = outcome.to_string();
         st.last_reason = reason.to_string();
+        st.in_flight = false;
     }
 }
 
@@ -649,6 +656,7 @@ fn finish_mutating(_action: &str, summary: &str, outcome: &str, reason: &str) {
         st.last_action = summary.to_string();
         st.last_outcome = outcome.to_string();
         st.last_reason = reason.to_string();
+        st.in_flight = false;
     }
 }
 
@@ -1741,11 +1749,17 @@ mod tests {
         assert!(st.get("pendingSecondsLeft").and_then(Value::as_u64).is_some());
         assert_eq!(st["pendingSecondsLeft"], 0);
         assert_eq!(st["active"], true);
+        assert_eq!(st["inFlight"], true);
+        record_action_state("在 (12, 34) 左键 点击", "ok", "");
+        let done = status_json();
+        assert_eq!(done["lastOutcome"], "ok");
+        assert_eq!(done["inFlight"], false);
         if let Ok(mut st) = state().lock() {
             st.last_action.clear();
             st.last_outcome.clear();
             st.last_reason.clear();
             st.last_activity_ms = 0;
+            st.in_flight = false;
         }
     }
 

@@ -111,6 +111,12 @@
         if (outcome === 'failed') {
           return { label: '操作没成功', sub: reason || lastAction || '这一步没做成，可以让我再试一次' };
         }
+        if (outcome === 'ok' && computer.inFlight === false) {
+          return {
+            label: '已完成',
+            sub: lastAction || '这一步做完了'
+          };
+        }
         return {
           label: '正在操作电脑',
           sub: lastAction || (voiceActive ? modeText + '模式 · 随时说“停”' : modeText + '模式 · 连按两次 Esc 急停')
@@ -166,6 +172,7 @@
   function isSettledOutcome(snap) {
     if (!snap || !snap.computer) return false;
     var outcome = snap.computer.lastOutcome;
+    if (outcome === 'ok') return snap.computer.inFlight === false;
     return outcome === 'failed' || outcome === 'declined' || outcome === 'timed_out' || outcome === 'blocked';
   }
 
@@ -230,7 +237,8 @@
     var demoPhases = [
       { voiceState: 'listening', volume: 0.52, caption: '帮我把这个页面的摘要整理一下', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
       { voiceState: 'speaking', volume: 0.78, caption: '好的，我先看页面正文，再给你三条要点', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
-      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格', lastOutcome: 'ok' } },
+      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格', lastOutcome: 'ok', inFlight: true } },
+      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格', lastOutcome: 'ok', inFlight: false } },
       { voiceState: 'listening', volume: 0.1, caption: '在输入框里说已确认发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, awaiting: true, pendingAction: '输入文本“已确认发送”', pendingSecondsLeft: 18 } },
       { voiceState: 'listening', volume: 0.1, caption: '算了，不要发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '输入文本“已确认发送”', lastOutcome: 'declined', lastReason: '你在本机确认框点了“否”' } },
       { voiceState: 'listening', volume: 0.1, caption: '再试一次', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '点击 (935, 479)', lastOutcome: 'failed', lastReason: '系统没执行成功，可以让我再试一次' } },

@@ -4177,11 +4177,77 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__PUBLIC_IP__", &public_ip_json);
         js.push_str(&lan_js);
     }
-    if canvas_noise || text_metrics_noise || webgl_noise {
+    let worker_has_nav_fp = has_system_fp
+        || locale.is_some()
+        || spec.cpu_cores.is_some()
+        || spec.device_memory.is_some();
+    if canvas_noise || text_metrics_noise || webgl_noise || worker_has_nav_fp {
+        let worker_cpu_json = spec
+            .cpu_cores
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let worker_mem_json = spec
+            .device_memory
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let worker_platform_json =
+            serde_json::to_string(&platform).unwrap_or_else(|_| "null".to_string());
+        let worker_ua_json = serde_json::to_string(
+            &spec
+                .user_agent
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty()),
+        )
+        .unwrap_or_else(|_| "null".to_string());
+        let (worker_lang_json, worker_langs_json) = match locale {
+            Some(raw) => {
+                let normalized = raw.replace('_', "-");
+                let langs = locale_language_list(&normalized);
+                (
+                    serde_json::to_string(&normalized).unwrap_or_else(|_| "null".to_string()),
+                    serde_json::to_string(&langs).unwrap_or_else(|_| "null".to_string()),
+                )
+            }
+            None => ("null".to_string(), "null".to_string()),
+        };
         let worker_prelude = r#"(function __ihuiWorkerPrelude() {
   const SEED = __SEED__;
   const CANVAS = __CANVAS__, TEXT = __TEXT__, WEBGL = __WEBGL__;
   const __IHUI_BASE__ = (typeof __IHUI_ORIG_BASE_URL__ === 'string' && __IHUI_ORIG_BASE_URL__) ? __IHUI_ORIG_BASE_URL__ : '';
+  const WORKER_CPU = __WCPU__, WORKER_MEM = __WMEM__;
+  const WORKER_PLATFORM = __WPLATFORM__, WORKER_UA = __WUA__;
+  const WORKER_LANG = __WLANG__, WORKER_LANGS = __WLANGS__;
+  try {
+    const wn = self.navigator;
+    if (wn) {
+      const wp = (typeof WorkerNavigator !== 'undefined' && WorkerNavigator.prototype) || Object.getPrototypeOf(wn) || wn;
+      const def = function (key, value) {
+        const getter = function () { return value; };
+        try { Object.defineProperty(wp, key, { get: getter, configurable: true }); } catch (e) {}
+        try { Object.defineProperty(wn, key, { get: getter, configurable: true }); } catch (e) {}
+      };
+      if (typeof WORKER_CPU === 'number') def('hardwareConcurrency', WORKER_CPU);
+      if (typeof WORKER_MEM === 'number') def('deviceMemory', WORKER_MEM);
+      const ua = (typeof WORKER_UA === 'string' && WORKER_UA) ? WORKER_UA : String(wn.userAgent || '');
+      if (typeof WORKER_UA === 'string' && WORKER_UA) def('userAgent', WORKER_UA);
+      let plat = (typeof WORKER_PLATFORM === 'string' && WORKER_PLATFORM) ? WORKER_PLATFORM : '';
+      if (!plat) {
+        if (/Windows/i.test(ua)) plat = 'Win32';
+        else if (/iPhone/i.test(ua)) plat = 'iPhone';
+        else if (/iPad/i.test(ua)) plat = 'MacIntel';
+        else if (/Android/i.test(ua)) plat = 'Linux armv8l';
+        else if (/Macintosh|Mac OS X/i.test(ua)) plat = 'MacIntel';
+        else if (/CrOS/i.test(ua)) plat = 'Linux x86_64';
+        else if (/Linux/i.test(ua)) plat = 'Linux x86_64';
+      }
+      if (plat) def('platform', plat);
+      if (typeof WORKER_LANG === 'string' && WORKER_LANG) {
+        def('language', WORKER_LANG);
+        if (Array.isArray(WORKER_LANGS)) def('languages', Object.freeze(WORKER_LANGS.slice()));
+      }
+    }
+  } catch (e) {}
   const __ihuiResolve = function (u) {
     try {
       if (!__IHUI_BASE__ || typeof u !== 'string') return u;
@@ -4386,7 +4452,13 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__SEED__", &seed.to_string())
             .replace("__CANVAS__", if canvas_noise { "true" } else { "false" })
             .replace("__TEXT__", if text_metrics_noise { "true" } else { "false" })
-            .replace("__WEBGL__", if webgl_noise { "true" } else { "false" });
+            .replace("__WEBGL__", if webgl_noise { "true" } else { "false" })
+            .replace("__WCPU__", &worker_cpu_json)
+            .replace("__WMEM__", &worker_mem_json)
+            .replace("__WPLATFORM__", &worker_platform_json)
+            .replace("__WUA__", &worker_ua_json)
+            .replace("__WLANG__", &worker_lang_json)
+            .replace("__WLANGS__", &worker_langs_json);
         let prelude_json =
             serde_json::to_string(&worker_prelude).unwrap_or_else(|_| "\"\"".to_string());
         let worker_wrap = r#"(function () {
@@ -15386,6 +15458,11 @@ mod tests {
         assert!(js.contains("get: () => 8"));
         assert!(js.contains("__ihuiMemoryInfoPatched"));
         assert!(js.contains("jsHeapSizeLimit: 4294967296"));
+        assert!(js.contains("__ihuiWorkerPrelude"));
+        assert!(js.contains("const WORKER_CPU = 4, WORKER_MEM = 8;"));
+        assert!(js.contains("WorkerNavigator.prototype"));
+        assert!(!js.contains("__WCPU__"));
+        assert!(!js.contains("__WMEM__"));
         assert!(js.contains("\"IHUI GPU\""));
         assert!(js.contains("\"IHUI ANGLE Renderer\""));
         assert!(js.contains("0x9245"));

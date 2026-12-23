@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 91f321a53e1c286371937a4a1ba7b1ca806ff1d4
-// inputsSha256: 9c33e889fa24d7b4e3a06dd0ac773f84782610a8f18a90711401f32a30b03f7a
+// sourceCommit: 6de35f36fd1b90226ffbbf2d99bf83295e73d110
+// inputsSha256: f3a6cdf63b7d958fd16cc1d80de4cdb14bb6417130d7a9ac9b5103524aab7823
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -113,12 +113,12 @@
 // input: apps/web/app/(main)/admin/feedbacks/page.tsx acc4c7807ba62314fcbf365adaa337626e845d2c42ef43469d43e234310ca065
 // input: apps/web/app/(main)/admin/fiat-account/page.tsx 0e080278a5ed4e247b7feedd80bcaca132d4b2f508efae57a96787aedb5b7b21
 // input: apps/web/app/(main)/admin/gen-apps/reports/page.tsx d157f49cbb495337b212ff20577aada832924b96fa1e99af5ed27e68a315d1bc
-// input: apps/web/app/(main)/admin/gen-ui/ai/page.tsx cf11be96227f7718b00df298148b29fea8c12aeeebaa7a2059d12a80228510e3
+// input: apps/web/app/(main)/admin/gen-ui/ai/page.tsx 6bfe792c8e2eb1857aaa6ac141c034e20321a985bce916353b78dcc5977cd7ca
 // input: apps/web/app/(main)/admin/gen-ui/audit-ledger/page.tsx 129930218269975025a4eb4db21668053ae137b7b163938e531ee15cf79aabba
 // input: apps/web/app/(main)/admin/gen-ui/drift/page.tsx a5dfd5ec680ef82cff5783579a1cd3ae555c4524505346b6fe3f64d13d3924d1
 // input: apps/web/app/(main)/admin/gen-ui/page.tsx 4d1d2f5e9189302174d5d3f815571da835a5bd9d5fae4daf587e6f44fb926b06
-// input: apps/web/app/(main)/admin/gen-ui/preview/page.tsx 78566ff893d1c74afc1242e195ccd00d72d5a5bebd28ffc41607c15bb2c3416d
-// input: apps/web/app/(main)/admin/gen/[specId]/page.tsx fcfeae39099709ac0c473dd4fac693cabfc2be9c7db1824a1a0453d8340c674f
+// input: apps/web/app/(main)/admin/gen-ui/preview/page.tsx c23c2d0c24d5c63e44a61f6b5cd69412855ce3e5a8ad6ebe28f9ecec29f58161
+// input: apps/web/app/(main)/admin/gen/[specId]/page.tsx 722509bf5df00b54bf2b451c95f0c0461dabdfc737c52a583e83725efefddc74
 // input: apps/web/app/(main)/admin/hr-approval/page.tsx 766ffdb4dc1e8a05d427cb5d2bf5ef556d02dc3e6dcb73a01ec42b43107e85e8
 // input: apps/web/app/(main)/admin/hr-attendance/page.tsx b242f6e7bc3f6e8804fe4a0a1e16be03cf9ad6c260aa254ae40476b535f1012a
 // input: apps/web/app/(main)/admin/hr-data/page.tsx 9689f21ad9dc4e7f39bdeaf38efc0ddbe35519ab30ee3d0b7984241f1376dc33
@@ -753,7 +753,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx ed2f6209b5b45ee1f9aeb5e016d87225e59b3442c29e00b96724542c0e67b2aa
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-23T11:41:35.143Z
+// generatedAt: 2026-12-23T12:44:29.211Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [

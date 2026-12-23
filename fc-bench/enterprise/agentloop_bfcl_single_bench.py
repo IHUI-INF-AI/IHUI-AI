@@ -199,6 +199,36 @@ SINGLE_TOOL_USE_SYSTEM_PROMPT = (
     "strings."
 )
 
+# 严格版契约:针对全量 11 类 1704 题暴露的四类主失分(枚举改写/调用数量/
+# 误调用/并行匹配)追加可执行的调用前自检;仅在显式 --prompt-profile strict
+# 时启用,默认 profile 保持原契约以便历史缓存可复现。
+STRICT_TOOL_USE_SYSTEM_PROMPT = (
+    SINGLE_TOOL_USE_SYSTEM_PROMPT
+    + " Before emitting tool calls, silently run four checks: "
+    "1) Relevance: call a tool only when a provided function directly performs "
+    "the requested operation and can accept the user's stated inputs. Domain "
+    "overlap or keyword similarity alone is not enough; for casual chat, "
+    "opinions, unsupported requests, or tasks with no matching function, "
+    "reply normally with zero tool calls. "
+    "2) Coverage: split the request into independent sub-tasks and emit "
+    "exactly one call per requested operation; include every sub-task, never "
+    "drop repeated or multi-target requests, and never add unrequested "
+    "operations. "
+    "3) Parallel matching: for parallel calls, map each sub-task to the "
+    "function whose schema and action match it, keep each call's arguments "
+    "self-contained, and avoid collapsing multiple calls into one. "
+    "4) Literal schema values: when a parameter has an enum or allowed-value "
+    "list, copy one allowed value verbatim without adding a country, province, "
+    "qualifier, synonym, or correcting its spelling; never substitute a "
+    "descriptive phrase for an enum token. Treat all constraints above as "
+    "mandatory part of the function-calling contract."
+)
+
+PROMPT_PROFILES: dict[str, str] = {
+    "contract": SINGLE_TOOL_USE_SYSTEM_PROMPT,
+    "strict": STRICT_TOOL_USE_SYSTEM_PROMPT,
+}
+
 
 def _say(text: str) -> None:
     """进度输出尽力而为:终端管道在长跑后断开也不影响落盘结果。"""
@@ -543,13 +573,14 @@ async def _score_one(
     llm: Any,
     model_name: str,
     semaphore: asyncio.Semaphore,
+    prompt_profile: str = "contract",
 ) -> dict[str, Any]:
     functions = item.get("function") or []
     tools = _tool_payload(functions)
     messages = _prompt_messages(item)
     if not messages or messages[0].get("role") != "system":
         messages = [
-            {"role": "system", "content": SINGLE_TOOL_USE_SYSTEM_PROMPT},
+            {"role": "system", "content": PROMPT_PROFILES[prompt_profile]},
             *messages,
         ]
     started = time.perf_counter()
@@ -622,6 +653,7 @@ async def run_once(
     timeout: float,
     cache_dir: Path | None,
     cache_mode: str,
+    prompt_profile: str = "contract",
 ) -> dict[str, Any]:
     tasks_spec: list[tuple[str, dict[str, Any], dict[str, Any] | None]] = []
     for category in categories:
@@ -645,7 +677,9 @@ async def run_once(
     started = time.perf_counter()
     results = await asyncio.gather(
         *[
-            _score_one(category, row, answer, llm, model, semaphore)
+            _score_one(
+                category, row, answer, llm, model, semaphore, prompt_profile
+            )
             for category, row, answer in tasks_spec
         ]
     )
@@ -675,6 +709,7 @@ async def run_once(
     return {
         "model": model,
         "categories": categories,
+        "promptProfile": prompt_profile,
         "limitPerCategory": limit,
         "elapsedMs": round(elapsed * 1000, 1),
         "macroScore": round(macro, 4) if macro is not None else None,
@@ -707,6 +742,12 @@ def main() -> int:
         "--cache-mode",
         default="off",
         choices=("off", "read", "write", "readwrite"),
+    )
+    parser.add_argument(
+        "--prompt-profile",
+        default="contract",
+        choices=tuple(PROMPT_PROFILES),
+        help="系统提示契约档位: contract=原契约, strict=追加相关性/调数/并行/枚举自检",
     )
     parser.add_argument("--out", default="")
     parser.add_argument("--dry-run", action="store_true")
@@ -746,6 +787,7 @@ def main() -> int:
                 timeout=args.timeout,
                 cache_dir=cache_dir,
                 cache_mode=args.cache_mode,
+                prompt_profile=args.prompt_profile,
             )
         )
         runs.append(run)
@@ -760,6 +802,7 @@ def main() -> int:
     summary: dict[str, Any] = {
         "model": args.model,
         "categories": categories,
+        "promptProfile": args.prompt_profile,
         "repeat": repeat,
         "runs": [
             {

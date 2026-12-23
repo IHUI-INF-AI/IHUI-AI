@@ -6790,7 +6790,9 @@ const INACTIVE_APP_SHELL_STAGE_SET = new Set([...INACTIVE_TARGET_APP_SHELL_CORE_
 // 切流后所有公开页与应用外壳都从暂存水合，不再出现首批访客吃新进程冷 SSR 的秒级窗口。
 const INACTIVE_PREWARM_STATE_FILE = process.env.IHUI_LOCAL_EDGE_INACTIVE_PREWARM_STATE ||
   resolve(ACTIVE_WEB_BG_FILE, '..', 'edge-inactive-prewarm.json')
+let lastInactivePrewarmState = null
 function writeInactivePrewarmState(state) {
+  lastInactivePrewarmState = state
   try { writeFileSync(INACTIVE_PREWARM_STATE_FILE, JSON.stringify(state)) } catch {}
 }
 let inactiveTargetWarmPromise = null
@@ -8044,6 +8046,16 @@ function handle(req, res) {
   // R36：每个请求入口都做节流构建探测（含绕过缓存的查询串页面与分片请求），
   // 绝不把旧构建 manifest 的 core chunk 桩发给新构建页面。
   syncActiveWebBuild()
+  // 切流等待门只信任本进程内存里的真实预热进度，避免磁盘状态文件被并发进程/测试误写“全量完成”而放行冷切流。
+  if (INTERNAL_HTTP_PORT > 0 && req.socket && req.socket.localPort === INTERNAL_HTTP_PORT) {
+    const internalUrl = String(req.url || '')
+    const internalPath = internalUrl.split('?')[0]
+    if (internalPath === '/__edge/prewarm-status') {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+      res.end(JSON.stringify(lastInactivePrewarmState || { pending: Boolean(inactiveTargetWarmPromise), seenKey: inactiveTargetWarmSeenKey }))
+      return
+    }
+  }
   // R54：本机加速器同时承接 api.aizhs.top（浏览器端 WS/换票/流式直连域名）。
   // 主机名命中 api 时全部路径原样转 API(8802)，不进 HTML/静态缓存与改写链路。
   if (requestHost(req) === 'api.aizhs.top') {
