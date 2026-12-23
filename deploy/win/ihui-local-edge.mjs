@@ -2983,6 +2983,8 @@ function syncActiveWebBuild(force = false) {
       setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 5).unref?.()
     }
   }
+  // 切流后的新构建缓存已由预水合就绪；给真实首访让出 2.5 秒纯命中窗口，避免后台补齐任务一启动就与首访抢主线程。
+  prewarmQuietUntil = Math.max(prewarmQuietUntil, Date.now() + 2500)
   // 切流后立即用新构建清单重新预热核心页与公开页缓存，避免清空后等下一次清单变化才回温。
   restoredPreparedForActiveBuild = false
   try {
@@ -3084,7 +3086,7 @@ function yieldEventLoop() {
 }
 // 真实访客刚发起过 HTML 页面请求时，所有后台预热/扫描/压缩任务统一让路，等静默 800ms 再继续。
 async function waitForVisitorIdleWindow() {
-  while (Date.now() - lastUserRequestAt < 800) {
+  while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800) {
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
 }
