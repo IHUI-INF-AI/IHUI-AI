@@ -21,6 +21,7 @@ import {
   readArtifactMeta,
 } from './relay-magpie-artifacts.js'
 import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
+import { handleArtifactComments } from './relay-magpie-artifacts-shell-api.js'
 import {
   ARTIFACT_MAX_API_BODY,
   ArtifactRuntimeError,
@@ -534,6 +535,7 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
     if (call === 'meta') return await handleMeta(request, reply, refSeg)
     if (call === 'upload') return await handleUpload(request, reply, refSeg)
     if (call === 'assets') return await handleAssets(request, reply, refSeg)
+    if (call === 'comments') return await handleArtifactComments(request, reply, refSeg)
     return apiError(reply, new ArtifactRuntimeError('not_found', 'no such runtime call', 404))
   } catch (e) {
     return apiError(reply, e)

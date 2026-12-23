@@ -110,6 +110,27 @@ export async function verifyArtifactPageToken(
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
+/** 外壳令牌：与页面令牌分开派生（带 artifact-shell 前缀），只能读写评论流。 */
+export async function artifactShellToken(
+  id: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
+  const secret = await pageSecret(env)
+  return createHmac('sha256', secret).update(`artifact-shell\0${id}`).digest('hex')
+}
+
+export async function verifyArtifactShellToken(
+  id: string,
+  token: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  if (!token) return false
+  const expect = await artifactShellToken(id, env)
+  const a = Buffer.from(expect, 'utf8')
+  const b = Buffer.from(token, 'utf8')
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
 export function normalizeAssetType(raw: string): string {
   const t = String(raw).split(';')[0]!.trim().toLowerCase()
   if (!ASSET_TYPES.has(t)) {

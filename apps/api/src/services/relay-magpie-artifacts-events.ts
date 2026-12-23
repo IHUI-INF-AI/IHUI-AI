@@ -11,6 +11,7 @@ export interface ArtifactEvent {
   paths?: string[]
   version?: number
   deleted?: boolean
+  comments?: boolean
 }
 
 type Listener = (event: ArtifactEvent) => void
@@ -54,4 +55,9 @@ export function emitArtifactVersion(id: string, version: number): void {
 /** 制品被删除：页面事件流与页面房间据此结束连接（WebSocket 4001）。 */
 export function emitArtifactDeleted(id: string): void {
   emitArtifactEvent(id, { deleted: true })
+}
+
+/** 评论线程发生变化：外壳事件流据此重读评论列表。 */
+export function emitArtifactComments(id: string): void {
+  emitArtifactEvent(id, { comments: true })
 }
