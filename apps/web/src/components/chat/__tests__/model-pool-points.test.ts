@@ -13,8 +13,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { resolvePoolPointsMeta } from '../model-selector'
-
+import { resolvePoolPointsMeta } from '../model-selector-parts'
 describe('resolvePoolPointsMeta(号池倍率展示)', () => {
   it('旧服务端缺省倍率时按 id 推断,展示值与扣分同数', () => {
     // 经济档 tier=1 → 1x

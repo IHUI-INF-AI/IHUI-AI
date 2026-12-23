@@ -7,8 +7,7 @@
 // 改前必红:旧实现 `STATUS_CONFIG[order.status]` 在 refunding/completed/failed 上得到
 // undefined,随后 `sc.icon` 抛 TypeError;本用例把该取值路径钉死。
 import { describe, expect, it } from 'vitest'
-import { resolveOrderStatusView } from '../app/(main)/orders/[id]/PageClient'
-
+import { resolveOrderStatusView } from '../app/(main)/orders/helpers'
 const KNOWN = ['pending', 'paid', 'cancelled', 'refunding', 'refunded', 'completed', 'failed']
 
 describe('XUI-001 订单状态视图取值', () => {

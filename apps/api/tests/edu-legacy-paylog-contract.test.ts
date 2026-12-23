@@ -33,12 +33,12 @@ vi.mock('../src/services/wechat-subscribe-message.js', () => ({
   sendSubscribeMessage: vi.fn(async () => ({ ok: false, errcode: 0 })),
 }))
 
+import { __test__ } from '../src/routes/edu-ai-management.js'
 import {
-  __test__,
   buildLegacySegment,
   type LegacyPayLogRow,
   type LegacyPayRow,
-} from '../src/routes/edu-ai-management.js'
+} from '../src/services/edu-legacy-payment-segment.js'
 
 const { buildLegacySegment: viaTestExport } = __test__
 

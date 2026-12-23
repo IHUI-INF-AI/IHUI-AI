@@ -20,8 +20,11 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
-import { dimOfKey, isUnitScaleProduct, enclosingObjectKeyOf } from '../check-cross-end-ui-parity.mjs'
-
+import {
+  dimOfKey,
+  isUnitScaleProduct,
+  enclosingObjectKeyOf,
+} from '../lib/cross-end-ui-parity-geometry.mjs'
 // ① 字节量乘积:数字之后紧邻 `* 1024` / `* 1000` ⇒ 判"这格不是长度"
 test('U1 字节乘积命中:数字后紧跟 * 1024 / * 1000 ⇒ isUnitScaleProduct 为真', () => {
   const code = 'const MAX_SIZE = 10 * 1024 * 1024\n'
@@ -33,9 +36,17 @@ test('U1 字节乘积命中:数字后紧跟 * 1024 / * 1000 ⇒ isUnitScaleProdu
 
 test('U1r 反向对照:合法盒档不许被认成字节量(否则就是削判据)', () => {
   const code = 'const MAX_SIZE = 10 * 1024 * 1024\n'
-  assert.equal(isUnitScaleProduct(code, code.indexOf('10')), false, '位置给在数字**上**不许命中(口径=紧邻其后)')
+  assert.equal(
+    isUnitScaleProduct(code, code.indexOf('10')),
+    false,
+    '位置给在数字**上**不许命中(口径=紧邻其后)',
+  )
   assert.equal(isUnitScaleProduct('maxWidth: 320,\n', 'maxWidth: 320,'.indexOf('320') + 3), false)
-  assert.equal(isUnitScaleProduct('width: 1024,\n', 'width: 1024,'.indexOf('1024') + 4), false, '1024 作为尺寸本身仍是合法读数')
+  assert.equal(
+    isUnitScaleProduct('width: 1024,\n', 'width: 1024,'.indexOf('1024') + 4),
+    false,
+    '1024 作为尺寸本身仍是合法读数',
+  )
   assert.equal(isUnitScaleProduct('', 5), false)
 })
 
@@ -60,23 +71,34 @@ test('U3r 反向对照:同一键名在不同上下文必须回原维 —— 不�
 })
 
 test('U4 外层对象键名解析:取该位置所在对象字面量的键,引号键与顶层都按实处理', () => {
-  const styles = 'const s = StyleSheet.create({\n  separator: { height: 12 },\n  card: { height: 80 },\n})\n'
+  const styles =
+    'const s = StyleSheet.create({\n  separator: { height: 12 },\n  card: { height: 80 },\n})\n'
   const sepAt = styles.indexOf('12')
   const cardAt = styles.indexOf('80')
   assert.equal(enclosingObjectKeyOf(styles, sepAt), 'separator')
   assert.equal(enclosingObjectKeyOf(styles, cardAt), 'card')
-  assert.equal(enclosingObjectKeyOf('const x = 5\n', 9), null, '模块顶层没有对象字面量 ⇒ null,不编一个键名出来')
+  assert.equal(
+    enclosingObjectKeyOf('const x = 5\n', 9),
+    null,
+    '模块顶层没有对象字面量 ⇒ null,不编一个键名出来',
+  )
 })
 
 test('U5 接线形状锁:新规则必须挂在取数热路径上(判据在、没人调 = 没有,§0.9)', () => {
-  const src = readFileSync(resolve(HERE, '../check-cross-end-ui-parity.mjs'), 'utf8').replace(/\s+/g, ' ')
+  const src = readFileSync(resolve(HERE, '../check-cross-end-ui-parity.mjs'), 'utf8').replace(
+    /\s+/g,
+    ' ',
+  )
   const at = src.indexOf('export function readGeometry(')
   assert.ok(at >= 0, 'readGeometry 不在了')
   const body = src.slice(at, at + 2600)
   // 三处调用缺一不可:字节乘积剔除、外层键取用、把上下文喂给 dimOfKey
   for (const anchor of ['isUnitScaleProduct(code,', 'enclosingObjectKeyOf(code,'])
     assert.ok(body.includes(anchor), `readGeometry 里缺 ${anchor} ⇒ 新判据是死码`)
-  assert.ok(/dimOfKey\([^)]*enclosingObjectKeyOf/.test(body), 'dimOfKey 没收到外层键 ⇒ separator 改道不会生效')
+  assert.ok(
+    /dimOfKey\([^)]*enclosingObjectKeyOf/.test(body),
+    'dimOfKey 没收到外层键 ⇒ separator 改道不会生效',
+  )
   // 反向锁:不许把"命中即整维清空"当成修法(改道是换维,不是丢读数)
   assert.ok(!/dims\.widthHeight = \[\]/.test(body), '清空整维 = 削判据')
 })
@@ -103,7 +125,10 @@ test('U5r 端到端(真仓两个实例文件,走门自己的 --json):10 与 12 �
   if (pdfMerge) {
     const wh = pdfMerge.dims?.widthHeight
     if (wh && wh.status === 'diff')
-      assert.ok(!(wh.rnOnly ?? []).includes(10), `RN 侧 widthHeight 仍含着字节上限 10:${JSON.stringify(wh)}`)
+      assert.ok(
+        !(wh.rnOnly ?? []).includes(10),
+        `RN 侧 widthHeight 仍含着字节上限 10:${JSON.stringify(wh)}`,
+      )
   }
   const act = pick('settings/activity')
   if (act) {

@@ -11,7 +11,8 @@ import {
   parseRunHandle,
   type RunHandleReject,
 } from '../src/services/run-handle.js'
-import { CURSOR_PREFIX, isCursorToken } from '../src/services/cursor-pagination.js'
+import { isCursorToken } from '../src/services/cursor-pagination.js'
+import { CURSOR_PREFIX } from '../src/utils/cursor-page.js'
 
 /**
  * O10② 外部 run 句柄:签发/解析 + 失败分类。

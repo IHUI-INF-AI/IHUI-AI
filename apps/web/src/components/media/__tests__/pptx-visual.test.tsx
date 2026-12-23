@@ -12,7 +12,8 @@ vi.mock('next-intl', async () => {
   const lookup = (ns: string, key: string): string => {
     let cur: unknown = data
     for (const part of `${ns}.${key}`.split('.')) {
-      if (cur && typeof cur === 'object' && part in cur) cur = (cur as Record<string, unknown>)[part]
+      if (cur && typeof cur === 'object' && part in cur)
+        cur = (cur as Record<string, unknown>)[part]
       else return `${ns}.${key}`
     }
     return typeof cur === 'string' ? cur : `${ns}.${key}`
@@ -32,7 +33,8 @@ import {
   ADD_TEXT_REFERENCE_EVENT,
   type AnchorReferenceDetail,
 } from '@/components/chat/annotation-anchor'
-import { parsePptxVisual, PptxPreview } from '../pptx-visual'
+import { PptxPreview } from '../pptx-visual'
+import { parsePptxVisual } from '../pptx-visual-parser'
 
 const NS =
   'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" ' +

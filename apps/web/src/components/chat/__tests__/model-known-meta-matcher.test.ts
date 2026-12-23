@@ -13,8 +13,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { lookupKnownMeta } from '../model-selector'
-
+import { lookupKnownMeta } from '../model-selector-parts'
 describe('lookupKnownMeta 规范化精确匹配', () => {
   it('openai/gpt-5.4 不误命中 openai/gpt-5 的 locked 标记', () => {
     expect(lookupKnownMeta('openai/gpt-5.4').locked).not.toBe(true)

@@ -50,7 +50,6 @@ export type { ScanResult } from './scan-result.js';
  * 审计实现的真身住在 `contribution-audit.ts`,这里只中转名字:既不是第二份实现(§0.6),
  * 也让既有 `import { classifyContributions } from '…/plugins/loader.js'` 的调用方零改动。
  */
-export { classifyContributions } from './contribution-audit.js';
 export type {
   ContributionFinding,
   ContributionInput,

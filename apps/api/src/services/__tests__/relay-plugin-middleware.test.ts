@@ -20,7 +20,6 @@ vi.mock('../../utils/logger.js', () => ({
 
 import {
   isRelayPluginMiddlewareEnabled,
-  loadMiddlewarePluginsFromDir,
   MiddlewareRejectError,
   runAccountMiddleware,
   runEventMiddleware,
@@ -29,8 +28,9 @@ import {
   runResponseMiddleware,
   updatePluginState,
   type RelayMiddlewarePlugin,
-  type RelayMiddlewareRequest,
 } from '../relay-plugin-middleware.js'
+import { loadMiddlewarePluginsFromDir } from '../relay-plugin-loader.js'
+import type { RelayMiddlewareRequest } from '../relay-plugin-types.js'
 
 const tmpDirs: string[] = []
 function makeTmpDir(): string {
@@ -84,7 +84,10 @@ describe('loadMiddlewarePluginsFromDir', () => {
       path.join(dir, '10-a.mjs'),
       'export default { onRequest(ctx) { ctx.body.injected = "a" } }\n',
     )
-    writeFileSync(path.join(dir, '_disabled.mjs'), 'export default { onRequest() { throw new Error("x") } }\n')
+    writeFileSync(
+      path.join(dir, '_disabled.mjs'),
+      'export default { onRequest() { throw new Error("x") } }\n',
+    )
     writeFileSync(path.join(dir, '30-bad.mjs'), 'export default 42\n')
     writeFileSync(path.join(dir, '40-broken.mjs'), 'export default {{{ syntax error\n')
     writeFileSync(path.join(dir, 'notes.txt'), 'ignored\n')
@@ -98,7 +101,9 @@ describe('loadMiddlewarePluginsFromDir', () => {
   })
 
   it('目录不存在返回空数组', async () => {
-    expect(await loadMiddlewarePluginsFromDir(path.join(tmpdir(), 'ihui-no-such-dir-xyz'))).toEqual([])
+    expect(await loadMiddlewarePluginsFromDir(path.join(tmpdir(), 'ihui-no-such-dir-xyz'))).toEqual(
+      [],
+    )
   })
 
   it('支持 npm/Bun 插件包：子目录 package.json 入口、工厂函数与 node_modules 声明包', async () => {
@@ -108,7 +113,11 @@ describe('loadMiddlewarePluginsFromDir', () => {
     mkdirSync(path.join(pkgDir, 'dist'), { recursive: true })
     writeFileSync(
       path.join(pkgDir, 'package.json'),
-      JSON.stringify({ name: 'dir-pkg', magpie: { entry: './dist/plugin.mjs' }, main: './ignored.mjs' }),
+      JSON.stringify({
+        name: 'dir-pkg',
+        magpie: { entry: './dist/plugin.mjs' },
+        main: './ignored.mjs',
+      }),
     )
     writeFileSync(
       path.join(pkgDir, 'dist', 'plugin.mjs'),
@@ -119,7 +128,11 @@ describe('loadMiddlewarePluginsFromDir', () => {
     mkdirSync(path.join(nmPkg, 'lib'), { recursive: true })
     writeFileSync(
       path.join(nmPkg, 'package.json'),
-      JSON.stringify({ name: 'magpie-plugin-demo', main: 'lib/index.js', magpie: { name: 'nm-plugin' } }),
+      JSON.stringify({
+        name: 'magpie-plugin-demo',
+        main: 'lib/index.js',
+        magpie: { name: 'nm-plugin' },
+      }),
     )
     writeFileSync(
       path.join(nmPkg, 'lib', 'index.js'),
@@ -128,7 +141,10 @@ describe('loadMiddlewarePluginsFromDir', () => {
     // 3) node_modules 内未声明的普通依赖不应被加载
     const normalPkg = path.join(dir, 'node_modules', 'some-lib')
     mkdirSync(normalPkg, { recursive: true })
-    writeFileSync(path.join(normalPkg, 'package.json'), JSON.stringify({ name: 'some-lib', main: 'index.js' }))
+    writeFileSync(
+      path.join(normalPkg, 'package.json'),
+      JSON.stringify({ name: 'some-lib', main: 'index.js' }),
+    )
     writeFileSync(
       path.join(normalPkg, 'index.js'),
       'export default { name: "normal", onRequest(ctx) { ctx.body.bad = true } }\n',
@@ -185,7 +201,12 @@ describe('runRequestMiddleware', () => {
           throw new Error('boom')
         },
       },
-      { name: 'ok', onRequest(ctx) { ctx.body['ok'] = true } },
+      {
+        name: 'ok',
+        onRequest(ctx) {
+          ctx.body['ok'] = true
+        },
+      },
     ]
     const out = await runRequestMiddleware(baseRequest(), plugins)
     expect(out.value.body['dirty']).toBeUndefined()
@@ -197,7 +218,10 @@ describe('runRequestMiddleware', () => {
 
   it('body 被改成非对象 / messages 被改坏 / model 非法都拒绝并回滚', async () => {
     const plugins: RelayMiddlewarePlugin[] = [
-      { name: 'bad-body', onRequest: () => ({ body: 'oops' as unknown as Record<string, unknown> }) },
+      {
+        name: 'bad-body',
+        onRequest: () => ({ body: 'oops' as unknown as Record<string, unknown> }),
+      },
       {
         name: 'bad-messages',
         onRequest(ctx) {
@@ -235,7 +259,12 @@ describe('runRequestMiddleware', () => {
   it('不污染调用方传入的原始 body', async () => {
     const input = baseRequest()
     const plugins: RelayMiddlewarePlugin[] = [
-      { name: 'mut', onRequest(ctx) { ctx.body['extra'] = 1 } },
+      {
+        name: 'mut',
+        onRequest(ctx) {
+          ctx.body['extra'] = 1
+        },
+      },
     ]
     const out = await runRequestMiddleware(input, plugins)
     expect(out.value.body['extra']).toBe(1)
@@ -256,7 +285,12 @@ describe('runResponseMiddleware', () => {
           json['pluginNote'] = 'ok'
         },
       },
-      { name: 'thrower', onResponse() { throw new Error('nope') } },
+      {
+        name: 'thrower',
+        onResponse() {
+          throw new Error('nope')
+        },
+      },
     ]
     const input = {
       json: { id: 'c1', choices: [{ finish_reason: 'length' }], model: 'x' },
@@ -293,7 +327,12 @@ describe('runEventMiddleware', () => {
   it('钩子抛错或返回非对象时保留原事件并记录错误', async () => {
     const plugins: RelayMiddlewarePlugin[] = [
       { name: 'bad', onEvent: () => ({ bad: true }) },
-      { name: 'throw', onEvent() { throw new Error('x') } },
+      {
+        name: 'throw',
+        onEvent() {
+          throw new Error('x')
+        },
+      },
     ]
     const out = await runEventMiddleware({ delta: 1 }, {}, plugins)
     expect(out.event).toEqual({ bad: true })
@@ -404,7 +443,11 @@ describe('Magpie 兼容签名与 onProvider / onAccount 钩子', () => {
     ]
     await expect(
       runAccountMiddleware({ ref: 'blocked' }, { model: 'm' }, rejectPlugins),
-    ).rejects.toMatchObject({ name: 'MiddlewareRejectError', status: 403, message: 'blocked by test' })
+    ).rejects.toMatchObject({
+      name: 'MiddlewareRejectError',
+      status: 403,
+      message: 'blocked by test',
+    })
     await expect(
       runProviderMiddleware(
         { model: 'm', messages: [] },
@@ -450,7 +493,9 @@ describe('plugins.json 启停与 options', () => {
       )
       writeFileSync(
         stateFile,
-        JSON.stringify({ plugins: { off: { enabled: false }, on: { enabled: true, options: { tag: 'vip' } } } }),
+        JSON.stringify({
+          plugins: { off: { enabled: false }, on: { enabled: true, options: { tag: 'vip' } } },
+        }),
       )
 
       const plugins = await loadMiddlewarePluginsFromDir(dir)

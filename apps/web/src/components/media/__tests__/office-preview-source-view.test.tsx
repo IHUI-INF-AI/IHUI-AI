@@ -64,12 +64,12 @@ vi.mock('pdfjs-dist', () => ({
   getDocument: vi.fn(() => ({ promise: Promise.resolve({ numPages: 5 }) })),
 }))
 
+import { OfficePreview } from '../office-preview'
 import {
-  OfficePreview,
   extractOfficeSourceText,
   officeSourceAvailability,
   type OfficePreviewStatus,
-} from '../office-preview'
+} from '../office-preview-helpers'
 import { PreviewSourceText, truncationDisclosed } from '../preview-view-switch'
 
 // ---------------------------------------------------------------- fixtures ----
@@ -385,9 +385,7 @@ describe('G-647:截断披露只认 shown<total,布尔 truncated 不作 gating', 
   })
 
   it('PreviewSourceText:shown<total 才念截断,阈值照常写进文案', () => {
-    render(
-      <PreviewSourceText status="ready" text="abc" totalChars={9} maxChars={100} />,
-    )
+    render(<PreviewSourceText status="ready" text="abc" totalChars={9} maxChars={100} />)
     expect(screen.getByTestId('preview-source-text').textContent).toContain(
       'W_SOURCE_TRUNCATED(100)',
     )

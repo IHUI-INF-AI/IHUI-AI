@@ -28,12 +28,8 @@ import { test } from 'node:test'
 
 import { copyScriptWithClosure } from '../lib/scratch-module-closure.mjs'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
-import {
-  BYPASS_LANDING_SITES,
-  attestLanding,
-  landingAttestationStructure,
-  landingSiteTableProblems,
-} from '../plan-tasks-merge.mjs'
+import { attestLanding, landingAttestationStructure } from '../plan-tasks-merge.mjs'
+import { BYPASS_LANDING_SITES, landingSiteTableProblems } from '../lib/plan-landing-attestation.mjs'
 import { BYPASS_KIND, readLedgerRecords } from '../lib/commit-attestation.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -346,7 +342,9 @@ test('A4 heal 档"无回退分支"是**声明**而非漏填,其余五档的回�
    */
   const NO_ROLLBACK = new Set(['healAndLand', 'healWithPrefixHolder'])
   assert.deepEqual(
-    BYPASS_LANDING_SITES.filter((s) => s.rollback === null).map((s) => s.fn).sort(),
+    BYPASS_LANDING_SITES.filter((s) => s.rollback === null)
+      .map((s) => s.fn)
+      .sort(),
     [...NO_ROLLBACK].sort(),
     '表里 rollback:null 的集合必须与本用例核过的"确无回退"集合等值(多一个是漏填,少一个是有人加了回退分支没登记)',
   )
@@ -374,7 +372,9 @@ test('A5 留痕写不出去 ⇒ 返回 ok:false 并给出原因,绝不抛(构造
   const dir = mkScratch('plan-merge-attest-fail')
   try {
     // 用同名**目录**占住台账该在的位置:appendFileSync 必失败(EISDIR / EPERM)
-    mkdirSync(path.join(dir, '.ihui-agent', 'state', 'safe-commit-attestation.jsonl'), { recursive: true })
+    mkdirSync(path.join(dir, '.ihui-agent', 'state', 'safe-commit-attestation.jsonl'), {
+      recursive: true,
+    })
     let ret
     assert.doesNotThrow(() => {
       ret = attestLanding({

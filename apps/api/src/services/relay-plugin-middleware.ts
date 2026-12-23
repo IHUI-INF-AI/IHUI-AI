@@ -51,11 +51,7 @@ import {
 } from './relay-plugin-types.js'
 
 export { MiddlewareRejectError } from './relay-plugin-types.js'
-export type {
-  RelayMiddlewareCaller,
-  RelayMiddlewarePlugin,
-  RelayMiddlewareRequest,
-} from './relay-plugin-types.js'
+export type { RelayMiddlewareCaller, RelayMiddlewarePlugin } from './relay-plugin-types.js'
 
 export {
   readPluginState,
@@ -67,7 +63,6 @@ export {
 export {
   importPluginRawModule,
   listPluginModuleEntries,
-  loadMiddlewarePluginsFromDir,
   resetMiddlewarePluginCache,
 } from './relay-plugin-loader.js'
 

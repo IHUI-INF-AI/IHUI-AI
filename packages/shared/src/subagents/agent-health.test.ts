@@ -8,8 +8,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { DORMANT_MIN_DAYS, WATCH_MIN_RUNS_7D, judgeAgentHealth } from './agent-health'
-
+import { DORMANT_MIN_DAYS, WATCH_MIN_RUNS_7D, judgeAgentHealth } from '../super-agent/agent-health'
 const NOW = Date.parse('2026-12-07T12:00:00.000Z')
 const DAY = 86_400_000
 

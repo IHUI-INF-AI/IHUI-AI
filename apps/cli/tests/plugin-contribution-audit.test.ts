@@ -8,12 +8,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { EXTENSION_CONTRIBUTION_KINDS } from '@ihui/types';
-import {
-  classifyContributions,
-  loadPlugins,
-  loadPluginsWithContributionAudit,
-  loadPluginsWithDiagnostics,
-} from '../src/plugins/loader.js';
+import { loadPlugins, loadPluginsWithContributionAudit, loadPluginsWithDiagnostics } from '../src/plugins/loader.js';
+import { classifyContributions } from '../src/plugins/contribution-audit.js';
 
 /**
  * goal-b49 / S2 — 贡献词表的运行期消费方就住在本装载器。

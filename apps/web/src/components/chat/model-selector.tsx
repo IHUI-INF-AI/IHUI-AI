@@ -76,7 +76,7 @@ import {
 } from './model-selector-options'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
-export { lookupKnownMeta, resolvePoolPointsMeta, ModelCapsBadges } from './model-selector-parts'
+export { ModelCapsBadges } from './model-selector-parts'
 export { buildOptionsFromApi } from './model-selector-options'
 
 export type { ModelOption, ModelTier, ModelUsageCategory } from '@/components/chat/model-tier-utils'

@@ -34,8 +34,6 @@ import {
   parsePptx,
 } from './pptx-visual-parser'
 
-export { parsePptxVisual } from './pptx-visual-parser'
-
 function PptxOutline({ data }: { data: ArrayBuffer }) {
   const t = useTranslations('chat')
   const [slides, setSlides] = React.useState<PptxOutlineSlide[] | null>(null)

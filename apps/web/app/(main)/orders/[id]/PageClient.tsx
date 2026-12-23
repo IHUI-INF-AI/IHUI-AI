@@ -24,8 +24,6 @@ import { createCurrencyFormatter } from '@/lib/format'
 import { resolveOrderStatusView } from '../helpers'
 import type { OrderStatus } from '../types'
 
-export { resolveOrderStatusView } from '../helpers'
-
 interface Order {
   id: string
   orderNo: string

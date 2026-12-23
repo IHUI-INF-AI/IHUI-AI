@@ -60,15 +60,14 @@ vi.mock('pdfjs-dist', () => ({
   getDocument: vi.fn(() => ({ promise: Promise.resolve({ numPages: 5 }) })),
 }))
 
+import { OfficePreview, xlsxRangeStart } from '../office-preview'
 import {
-  OfficePreview,
   buildDocxReviewBlocks,
   buildXlsxReviewBlocks,
   buildXlsxWorkbookReviewBlocks,
   xlsxCellCss,
   xlsxColumnRef,
-  xlsxRangeStart,
-} from '../office-preview'
+} from '../office-preview-helpers'
 
 // ------------------------------------------------------------- fixtures ----
 
@@ -334,24 +333,42 @@ describe('OfficePreview 渲染面', () => {
     expect(built.blocks).toHaveLength(1)
     expect(built.truncated).toBe(false)
     expect(built.blocks[0]!.anchor).toMatchObject({ kind: 'docx', paragraph: 1, paragraphEnd: 2 })
-    const sheet = buildXlsxReviewBlocks('表A', [['标题', '值'], ['A', '1']])
+    const sheet = buildXlsxReviewBlocks('表A', [
+      ['标题', '值'],
+      ['A', '1'],
+    ])
     expect(sheet.truncated).toBe(false)
-    expect(sheet.blocks[0]!.anchor).toMatchObject(
-      { kind: 'xlsx', sheet: '表A', range: 'A1:B2' },
-    )
+    expect(sheet.blocks[0]!.anchor).toMatchObject({ kind: 'xlsx', sheet: '表A', range: 'A1:B2' })
     expect(xlsxRangeStart('A2:C9')).toEqual({ row: 2, col: 0 })
     expect(xlsxRangeStart('')).toBeNull()
 
     const manyParagraphs = buildDocxReviewBlocks(
-      Array.from({ length: 10 }, (_, index) => `第 ${index + 1} 段合同条款足够长，必须保留段落定位。`),
+      Array.from(
+        { length: 10 },
+        (_, index) => `第 ${index + 1} 段合同条款足够长，必须保留段落定位。`,
+      ),
     )
     expect(manyParagraphs.blocks).toHaveLength(2)
     expect(manyParagraphs.blocks[0]!.anchor).toMatchObject({ paragraph: 1, paragraphEnd: 8 })
     expect(manyParagraphs.blocks[1]!.anchor).toMatchObject({ paragraph: 9, paragraphEnd: 10 })
 
     const workbook = buildXlsxWorkbookReviewBlocks([
-      { sheet: '表A', rows: [['标题', '值'], ['A', '1']], total: 2 },
-      { sheet: '表B', rows: [['标题2', '值2'], ['B', '2']], total: 3 },
+      {
+        sheet: '表A',
+        rows: [
+          ['标题', '值'],
+          ['A', '1'],
+        ],
+        total: 2,
+      },
+      {
+        sheet: '表B',
+        rows: [
+          ['标题2', '值2'],
+          ['B', '2'],
+        ],
+        total: 3,
+      },
     ])
     expect(workbook.blocks).toHaveLength(2)
     expect(workbook.blocks.map((block) => block.anchor.sheet)).toEqual(['表A', '表B'])
@@ -420,7 +437,6 @@ describe('OfficePreview 渲染面', () => {
     expect(notes.textContent).toContain('WORD_NOTES')
     expect(notes.textContent).toContain('备注甲')
   })
-
 })
 
 describe('词表键五语言直锁(D41)', () => {

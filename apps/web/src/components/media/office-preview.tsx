@@ -52,17 +52,6 @@ import {
   loadXlsx,
 } from './office-preview-helpers'
 
-export {
-  officeSourceAvailability,
-  extractOfficeSourceText,
-  xlsxColumnRef,
-  buildDocxReviewBlocks,
-  buildXlsxReviewBlocks,
-  buildXlsxWorkbookReviewBlocks,
-  xlsxCellCss,
-} from './office-preview-helpers'
-export type { OfficePreviewStatus } from './office-preview-helpers'
-
 // ---------------------------------------------------------------- docx ----
 
 interface DocxBodyProps {

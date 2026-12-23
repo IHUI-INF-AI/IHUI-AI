@@ -459,9 +459,7 @@ import {
   landingAttestationStructure,
 } from './lib/plan-landing-attestation.mjs'
 export {
-  BYPASS_LANDING_SITES,
   topLevelFunctionHeads,
-  landingSiteTableProblems,
   landingAttestationStructure,
 } from './lib/plan-landing-attestation.mjs'
 

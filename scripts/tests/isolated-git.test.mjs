@@ -16,20 +16,29 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, utimesSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
 import {
   INDEX_DIR_NAME,
-  assertGitDirInsideRepoTree,
-  assertLockDirInsideRepoTree,
   childEnv,
   restoreIndexFromSnapshot,
   takeIndexSnapshot,
   __test__ as iso,
 } from '../isolated-git.mjs'
+import {
+  assertGitDirInsideRepoTree,
+  assertLockDirInsideRepoTree,
+} from '../lib/git-dir-boundary.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SCRIPT = resolve(HERE, '..', 'isolated-git.mjs')
@@ -916,7 +925,7 @@ test('⑮ 空派生集 + 污染条目:语义不退化,仍拒绝并点名', () =>
 // 落在仓根树外的 gitdir 一律拒建写锁,盘根克隆/别的盘/上级目录/不存在/空值逐态点名。
 // 纯函数构造面:注入 repoRoot/exists,不赌本机盘符、不建真仓(§15/§22c)。
 
-const GATE_ROOT = 'D:\\FakeRepo'   // 构造的假仓根(测试不依赖真实盘符)
+const GATE_ROOT = 'D:\\FakeRepo' // 构造的假仓根(测试不依赖真实盘符)
 
 test('⑯a 写锁越界闸:盘根克隆/别的盘/上级目录一律拒建写锁并点名', () => {
   const rejects = [
@@ -938,22 +947,41 @@ test('⑯a 写锁越界闸:盘根克隆/别的盘/上级目录一律拒建写锁
 test('⑯b 写锁越界闸:仓内 gitdir 正常放行(不误伤本仓工作树)', () => {
   // 仓内 .git、仓内私有 gitdir、仓内深层 gitdir 都应放行
   assert.doesNotThrow(() =>
-    assertGitDirInsideRepoTree('D:\\FakeRepo\\.git', { repoRoot: GATE_ROOT, exists: () => true }))
+    assertGitDirInsideRepoTree('D:\\FakeRepo\\.git', { repoRoot: GATE_ROOT, exists: () => true }),
+  )
   assert.doesNotThrow(() =>
-    assertGitDirInsideRepoTree('D:\\FakeRepo\\scripts\\.gitdir-x', { repoRoot: GATE_ROOT, exists: () => true }))
+    assertGitDirInsideRepoTree('D:\\FakeRepo\\scripts\\.gitdir-x', {
+      repoRoot: GATE_ROOT,
+      exists: () => true,
+    }),
+  )
   assert.doesNotThrow(() =>
-    assertGitDirInsideRepoTree('D:\\FakeRepo\\a\\b\\.git', { repoRoot: GATE_ROOT, exists: () => true }))
+    assertGitDirInsideRepoTree('D:\\FakeRepo\\a\\b\\.git', {
+      repoRoot: GATE_ROOT,
+      exists: () => true,
+    }),
+  )
 })
 
 test('⑯c 写锁越界闸:未判定不冒充合规(取不到/不存在一律拒)', () => {
   // gitDir 为空/undefined ⇒ 拒(未判定绝不放行)
-  assert.throws(() => assertGitDirInsideRepoTree('', { repoRoot: GATE_ROOT, exists: () => true }),
-    /取不到 gitDir/)
-  assert.throws(() => assertGitDirInsideRepoTree(undefined, { repoRoot: GATE_ROOT, exists: () => true }),
-    /取不到 gitDir/)
+  assert.throws(
+    () => assertGitDirInsideRepoTree('', { repoRoot: GATE_ROOT, exists: () => true }),
+    /取不到 gitDir/,
+  )
+  assert.throws(
+    () => assertGitDirInsideRepoTree(undefined, { repoRoot: GATE_ROOT, exists: () => true }),
+    /取不到 gitDir/,
+  )
   // gitDir 不存在 ⇒ 拒(exists 注入为 false)
-  assert.throws(() => assertGitDirInsideRepoTree('D:\\FakeRepo\\.git', { repoRoot: GATE_ROOT, exists: () => false }),
-    /不存在/)
+  assert.throws(
+    () =>
+      assertGitDirInsideRepoTree('D:\\FakeRepo\\.git', {
+        repoRoot: GATE_ROOT,
+        exists: () => false,
+      }),
+    /不存在/,
+  )
 })
 
 // ── ⑰ 写锁落点闸(2026-11-17 separate-git-dir 误杀根治,根因回归锁)────────────────
@@ -962,9 +990,13 @@ test('⑯c 写锁越界闸:未判定不冒充合规(取不到/不存在一律拒
 // 而仓外 gitDir 不再是拒的理由。本组钉死新判据与旧判据各自独立、互不回归。
 test('⑰a 落点闸:仓内落点放行(含 .ihui-agent/state 深路径),不误伤', () => {
   assert.doesNotThrow(() =>
-    assertLockDirInsideRepoTree('D:\\FakeRepo\\.ihui-agent\\state\\ihui-git-write.lock', { repoRoot: GATE_ROOT }))
+    assertLockDirInsideRepoTree('D:\\FakeRepo\\.ihui-agent\\state\\ihui-git-write.lock', {
+      repoRoot: GATE_ROOT,
+    }),
+  )
   assert.doesNotThrow(() =>
-    assertLockDirInsideRepoTree('D:\\FakeRepo\\a\\b\\lock', { repoRoot: GATE_ROOT }))
+    assertLockDirInsideRepoTree('D:\\FakeRepo\\a\\b\\lock', { repoRoot: GATE_ROOT }),
+  )
 })
 
 test('⑰b 落点闸:仓外落点一律拒并点名(锁不外流本意不变)', () => {
@@ -983,18 +1015,31 @@ test('⑰b 落点闸:仓外落点一律拒并点名(锁不外流本意不变)', 
 
 test('⑰c 落点闸:未判定不冒充合规(落点/仓根取不到一律拒)', () => {
   assert.throws(() => assertLockDirInsideRepoTree('', { repoRoot: GATE_ROOT }), /取不到锁落点/)
-  assert.throws(() => assertLockDirInsideRepoTree(undefined, { repoRoot: GATE_ROOT }), /取不到锁落点/)
-  assert.throws(() =>
-    assertLockDirInsideRepoTree('D:\\FakeRepo\\lock', { repoRoot: '' }), /取不到仓根/)
+  assert.throws(
+    () => assertLockDirInsideRepoTree(undefined, { repoRoot: GATE_ROOT }),
+    /取不到锁落点/,
+  )
+  assert.throws(
+    () => assertLockDirInsideRepoTree('D:\\FakeRepo\\lock', { repoRoot: '' }),
+    /取不到仓根/,
+  )
 })
 
 test('⑰d 两闸独立:仓外 gitDir 仍被旧闸拒(盘根克隆不回归),但新闸只认落点', () => {
   // 旧闸:仓外 gitDir 照拒(11-14 盘根克隆本意不丢)
-  assert.throws(() => assertGitDirInsideRepoTree('D:\\FakeRepo-git-clone\\.git',
-    { repoRoot: GATE_ROOT, exists: () => true }), /仓库树之外/)
+  assert.throws(
+    () =>
+      assertGitDirInsideRepoTree('D:\\FakeRepo-git-clone\\.git', {
+        repoRoot: GATE_ROOT,
+        exists: () => true,
+      }),
+    /仓库树之外/,
+  )
   // 新闸:同样的仓外路径作为"落点"也拒 —— 二者判据同源、方向一致
-  assert.throws(() => assertLockDirInsideRepoTree('D:\\FakeRepo-git-clone\\.git',
-    { repoRoot: GATE_ROOT }), /仓库树之外/)
+  assert.throws(
+    () => assertLockDirInsideRepoTree('D:\\FakeRepo-git-clone\\.git', { repoRoot: GATE_ROOT }),
+    /仓库树之外/,
+  )
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

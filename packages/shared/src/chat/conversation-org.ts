@@ -32,19 +32,7 @@ import {
 
 // 类型、常量与同名原语同源 re-export:唯一实现都在 utils/conversation-org,本文件零复制。
 
-export {
-  ORG_FOLDER_MAX_LENGTH,
-  ORG_TAG_MAX_LENGTH,
-  ORG_TAG_MAX_COUNT,
-  filterByFolder,
-  getOrgMeta,
-  listFolderNames,
-  normalizeOrgName,
-  normalizeTagList,
-  sortPinnedFirst,
-  withFolderMeta,
-  withTagsMeta,
-} from '../utils/conversation-org'
+export { sortPinnedFirst } from '../utils/conversation-org'
 
 /** 追加一个标签;重复(大小写变体由 utils 归一化按小写去重兜底)或归一化后为空时返回原 map(引用相等,便于调用方判"没变化") */
 export function withTagAdded(map: ConversationOrgMap, id: string, tag: string): ConversationOrgMap {

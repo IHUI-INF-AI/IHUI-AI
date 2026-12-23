@@ -11,23 +11,23 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import {
+  groupByFolder,
+  listTagNames,
+  sortPinnedFirst,
+  withTagAdded,
+  withTagRemoved,
+} from '../conversation-org'
+import {
   ORG_FOLDER_MAX_LENGTH,
   ORG_TAG_MAX_COUNT,
   ORG_TAG_MAX_LENGTH,
   filterByFolder,
   getOrgMeta,
-  groupByFolder,
   listFolderNames,
-  listTagNames,
   normalizeOrgName,
   normalizeTagList,
-  sortPinnedFirst,
   withFolderMeta,
-  withTagAdded,
-  withTagRemoved,
   withTagsMeta,
-} from '../conversation-org'
-import {
   ORG_FOLDER_MAX_LENGTH as UTILS_ORG_FOLDER_MAX_LENGTH,
   ORG_TAG_MAX_COUNT as UTILS_ORG_TAG_MAX_COUNT,
   ORG_TAG_MAX_LENGTH as UTILS_ORG_TAG_MAX_LENGTH,

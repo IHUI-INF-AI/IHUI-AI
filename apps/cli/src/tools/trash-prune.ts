@@ -31,7 +31,6 @@ import type {
   RowBuckets, TrashPruneOptions, TrashPruneRemoval, TrashPruneResetOutcome, TrashPruneResult, TrashPruneSkip, TrashPruneState,
 } from './trash-prune-types.js';
 
-export { getExpiryLedgerPath } from './trash-prune-io.js';
 
 /** 两条"零删除"结论(空账 / 闸门未放行)共用一具壳:默认字段只写一次,不各抄一份 */
 function noAction(
