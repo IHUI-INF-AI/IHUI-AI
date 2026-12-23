@@ -16575,7 +16575,7 @@
     "colOrderNo": "注文番号",
     "colOrderType": "タイプ",
     "colOriginalAmount": "元金額",
-    "colProcessedAt": "Process",
+    "colProcessedAt": "処理日時",
     "colRemark": "備考",
     "colStatus": "ステータス",
     "colTime": "時間",
