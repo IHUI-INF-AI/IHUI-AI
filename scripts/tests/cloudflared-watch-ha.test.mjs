@@ -26,15 +26,35 @@ test('回归锁：看门公网探针用外部 DNS + curl --resolve 强制走真�
   assert.ok(w.includes('localOrigin=') && w.includes('OriginProbeHost'), '要有本机源站直连探针以区分源站故障与隧道故障')
 })
 
-test('回归锁：看门同时看护 IP双栈备用连接器 B/C，支持自动补装与在线副本加速主连接器重启', () => {
+test('回归锁：看门同时看护协议×IP双栈四条独立路径连接器 B/C/D，支持自动补装与在线副本加速主连接器重启', () => {
   const w = read('deploy/win/watch-cloudflared-tunnel.ps1')
-  assert.ok(w.includes('http://127.0.0.1:20242/ready|IHUI-Cloudflared-B|'), '必须有 quic/IPv4 副本 B')
-  assert.ok(w.includes('http://127.0.0.1:20243/ready|IHUI-Cloudflared-C|6'), '必须有 quic/IPv6 副本 C')
+  assert.ok(w.includes('http://127.0.0.1:20242/ready|IHUI-Cloudflared-B|quic|'), '必须有 quic/IPv4 副本 B')
+  assert.ok(w.includes('http://127.0.0.1:20243/ready|IHUI-Cloudflared-C|quic|6'), '必须有 quic/IPv6 副本 C')
+  assert.ok(w.includes('http://127.0.0.1:20244/ready|IHUI-Cloudflared-D|http2|6'), '必须有 http2/IPv6 副本 D（补齐 TCP/UDP × IPv4/IPv6 四条路径）')
   assert.ok(w.includes('ReplicaSpecs'), '副本规格应为参数化列表')
   assert.ok(w.includes('install-cloudflared-replica.ps1'), '任务缺失时应自动调用安装脚本补装')
-  assert.ok(w.includes("'-EdgeIpVersion'"), '自动补装要透传边缘 IP 版本')
+  assert.ok(w.includes("'-Protocol'") && w.includes("'-EdgeIpVersion'"), '自动补装要透传协议与边缘 IP 版本')
+  assert.ok(w.includes("$repProto = 'quic'") && w.includes("@('quic', 'http2') -contains $f[2]"), '副本规格必须解析协议字段并兼容旧三字段格式')
   assert.ok(w.includes('function Get-AnyReplicaReady') && w.includes('$localThreshold = 2'), '备用连接器在线时主连接器异常连续 2 轮即重启')
   assert.ok(w.includes('replicas = $repObj'), '状态文件要持久化各副本连续失败计数')
+})
+
+test('回归锁：常驻快速看门每 10 秒直读四连接器 /ready，连续异常即重启并提升关键进程优先级', () => {
+  const g = read('deploy/win/tunnel-fast-guard.ps1')
+  const ins = read('deploy/win/install-tunnel-fast-guard.ps1')
+  assert.ok(g.includes('127.0.0.1:20241/ready|IHUI-Cloudflared'), '快速看门必须覆盖主连接器 metrics 20241')
+  assert.ok(g.includes('127.0.0.1:20242/ready|IHUI-Cloudflared-B'), '快速看门必须覆盖副本 B')
+  assert.ok(g.includes('127.0.0.1:20243/ready|IHUI-Cloudflared-C'), '快速看门必须覆盖副本 C')
+  assert.ok(g.includes('127.0.0.1:20244/ready|IHUI-Cloudflared-D'), '快速看门必须覆盖副本 D')
+  assert.ok(g.includes('readyConnections') && g.includes('$r.Ok'), '必须按 HTTP 200 且 readyConnections>=1 判定连接器可用')
+  assert.ok(g.includes('UseProxy = $false'), '本机 metrics 探测不得受系统代理影响')
+  assert.ok(g.includes("PriorityClass -ne 'AboveNormal'") && g.includes("$self.PriorityClass = 'AboveNormal'"), '必须把 cloudflared 与守护自身提到 AboveNormal 降低满负载饿死概率')
+  assert.ok(g.includes('Test-CloudflareEdgeTcp') && g.includes('跳过重启'), '本机外网不可达时不得盲目重启连接器')
+  assert.ok(g.includes('/End /TN $task') && g.includes('/Run /TN $task'), '连续异常达到阈值时要重启对应计划任务')
+  assert.ok(g.includes('[switch]$Once'), '要支持单轮自检模式')
+  assert.ok(ins.includes('S-1-5-18') && ins.includes('BootTrigger') && ins.includes('MultipleInstancesPolicy>IgnoreNew'), '常驻任务必须是 SYSTEM + 开机启动 + 防重入')
+  assert.ok(ins.includes('-WindowStyle Hidden') && ins.includes('[Text.Encoding]::Unicode'), '必须隐藏窗口并以 UTF-16 写任务 XML')
+  assert.ok(ins.includes('PT0S') && ins.includes('tunnel-fast-guard.ps1'), '常驻任务不设超时并指向快速看门脚本')
 })
 
 test('回归锁：安装脚本生成 SYSTEM 开机任务，独立 metrics/日志，支持 quic 与指定边缘 IP 版本', () => {
@@ -51,5 +71,6 @@ test('回归锁：scripts/ops 转发壳原样透传参数，不再用旧默认�
   const shim = read('scripts/ops/watch-cloudflared-tunnel.ps1')
   assert.ok(shim.includes('foreach ($k in $PSBoundParameters.Keys)'), '只透传显式传入的参数')
   assert.ok(shim.includes('ReplicaSpecs'), '必须声明副本参数才能透传')
+  assert.ok(shim.includes('http://127.0.0.1:20244/ready|IHUI-Cloudflared-D|http2|6'), '壳默认副本规格要包含 http2/IPv6 副本 D')
   assert.ok(shim.includes('[int]$CooldownSec = 300'), '壳默认值要与真相源一致（300s）')
 })

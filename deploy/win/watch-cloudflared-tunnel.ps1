@@ -22,9 +22,10 @@
 #      解析真实 Cloudflare 边缘 IP，再 curl --resolve 强制走公网边缘；另加本机源站直连探针(127.0.0.1:443+Host)
 #      区分「源站挂了」与「隧道挂了」。
 #   ② 单个 cloudflared 进程的 4 条边缘连接会整组掉线（近 24h 116 次断连突发，主连接器曾僵死约 6 分钟不自恢复）。
-#      现同时看护同隧道的备用连接器（计划任务 IHUI-Cloudflared-B 走 quic/IPv4、IHUI-Cloudflared-C 走 quic/IPv6，
-#      见 install-cloudflared-replica.ps1）：主连接器僵死时备用连接器照常服务，公网不中断；
-#      备用连接器自身 /ready 连续 ReplicaFailThreshold(默认 3) 轮异常才重启，任务不存在时自动补装。
+#      现同时看护同隧道的备用连接器，覆盖「协议(TCP/HTTP2 × UDP/QUIC) × IP 版本(IPv4/IPv6)」四条独立公网路径：
+#      IHUI-Cloudflared(主, http2/IPv4)、IHUI-Cloudflared-B(quic/IPv4)、IHUI-Cloudflared-C(quic/IPv6)、
+#      IHUI-Cloudflared-D(http2/IPv6)，见 install-cloudflared-replica.ps1。主连接器僵死时备用连接器照常服务，公网不中断；
+#      任一连接器自身 /ready 连续 ReplicaFailThreshold(默认 3) 轮异常才重启，任务不存在时自动补装。
 #      备用连接器在线时主连接器 localReady 连续 2 轮异常即重启（重启主连接器不影响在线的备用连接器）。
 # 本脚本只做三件事：
 #   1) 探真实公网(经 Cloudflare 边缘 IP) api/www 的 /api/health、本机源站直连、各连接器 metrics /ready；
@@ -44,10 +45,11 @@ param(
   [int]$PublicFailThreshold = 2,
   [int]$RestartWaitSec = 15,
   [int]$ReplicaFailThreshold = 3,
-  # 每项: <metrics /ready 地址>|<任务名>|<自动补装时的 edge-ip-version，可空>
+  # 每项: <metrics /ready 地址>|<任务名>|<协议 quic|http2>|<自动补装时的 edge-ip-version，可空>
   [string[]]$ReplicaSpecs = @(
-    'http://127.0.0.1:20242/ready|IHUI-Cloudflared-B|',
-    'http://127.0.0.1:20243/ready|IHUI-Cloudflared-C|6'
+    'http://127.0.0.1:20242/ready|IHUI-Cloudflared-B|quic|',
+    'http://127.0.0.1:20243/ready|IHUI-Cloudflared-C|quic|6',
+    'http://127.0.0.1:20244/ready|IHUI-Cloudflared-D|http2|6'
   ),
   [string]$OriginProbeUrl = 'https://127.0.0.1/api/health',
   [string]$OriginProbeHost = 'api.aizhs.top',
@@ -212,7 +214,15 @@ function Invoke-ReplicaWatch([int64]$nowTs) {
     if ($f.Count -lt 2 -or -not $f[0] -or -not $f[1]) { continue }
     $readyUrl = $f[0]
     $repTask = $f[1]
-    $edgeVer = if ($f.Count -gt 2) { $f[2] } else { '' }
+    # 兼容两种规格格式：新 <url>|<task>|<protocol>|<edgeVer>；旧 <url>|<task>|<edgeVer>
+    $repProto = 'quic'
+    $edgeVer = ''
+    if ($f.Count -gt 2 -and @('quic', 'http2') -contains $f[2]) {
+      $repProto = $f[2]
+      if ($f.Count -gt 3) { $edgeVer = $f[3] }
+    } elseif ($f.Count -gt 2) {
+      $edgeVer = $f[2]
+    }
     $st = $replicaStates[$readyUrl]
     $failStreak = if ($st) { [int]$st.fs } else { 0 }
     $lastRepRestart = if ($st) { [int64]$st.rt } else { [int64]0 }
@@ -232,7 +242,7 @@ function Invoke-ReplicaWatch([int64]$nowTs) {
         $u = [uri]$readyUrl
         $port = if ($u.Port -gt 0) { $u.Port } else { 20242 }
         $suffix = ($repTask -split '-')[-1].ToLower()
-        $instArgs = @('-TaskName', $repTask, '-MetricsAddr', ('127.0.0.1:' + $port), '-LogPath', ('C:\ProgramData\cloudflared\cloudflared-' + $suffix + '.log'))
+        $instArgs = @('-TaskName', $repTask, '-MetricsAddr', ('127.0.0.1:' + $port), '-LogPath', ('C:\ProgramData\cloudflared\cloudflared-' + $suffix + '.log'), '-Protocol', $repProto)
         if ($edgeVer) { $instArgs += @('-EdgeIpVersion', $edgeVer) }
         $instOut = & $pwsh -NoProfile -ExecutionPolicy Bypass -File $installer @instArgs 2>&1 | Select-Object -Last 2
         Write-WatchLog ("备用连接器自动补装结果: " + (($instOut | ForEach-Object { [string]$_ }) -join ' | '))

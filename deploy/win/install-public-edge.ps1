@@ -107,6 +107,8 @@ $envs = @(
 & $nssm set $ServiceName AppRestartDelay 2000
 & $nssm set $ServiceName AppStopMethodConsole 45000
 & $nssm set $ServiceName Start SERVICE_AUTO_START
+# 2026-12-24：备源公网边缘保持 HIGH 优先级，主源重启切入备源期间不被构建任务拖慢
+& $nssm set $ServiceName AppPriority HIGH_PRIORITY_CLASS
 & $nssm set $ServiceName AppEnvironmentExtra @envs
 if ($UpstreamService) { sc.exe config $ServiceName depend= $UpstreamService | Out-Null }
 New-Item -ItemType Directory -Force -Path (Join-Path $here 'public-edge') | Out-Null

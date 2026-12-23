@@ -21,8 +21,9 @@ param(
   [int]$RestartWaitSec = 15,
   [int]$ReplicaFailThreshold = 3,
   [string[]]$ReplicaSpecs = @(
-    'http://127.0.0.1:20242/ready|IHUI-Cloudflared-B|',
-    'http://127.0.0.1:20243/ready|IHUI-Cloudflared-C|6'
+    'http://127.0.0.1:20242/ready|IHUI-Cloudflared-B|quic|',
+    'http://127.0.0.1:20243/ready|IHUI-Cloudflared-C|quic|6',
+    'http://127.0.0.1:20244/ready|IHUI-Cloudflared-D|http2|6'
   ),
   [string]$OriginProbeUrl = 'https://127.0.0.1/api/health',
   [string]$OriginProbeHost = 'api.aizhs.top',
