@@ -166,6 +166,7 @@ desktop_computer 安全内核
 - **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点。
 - **本地执行**:`desktop_quick_command_execute(text)` 解析后零模型调用交给 `desktop_computer::execute_quick_action` → `execute_action` 全量安全门(总开关/四档模式/急停/接管/危险确认/物理接管/重复守卫/时间线);「停」直接触发急停。未匹配返回 `matched:false` 交回模型,不执行任何副作用。
 - **桌面动作**:在网页十动作与四个会话动作之外新增 7 个本地快捷动作 `launch_app` / `click_index` / `click_label` / `close_window` / `minimize_window` / `maximize_window` / `show_desktop`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
+- **等待新窗口就绪**:`launch_app` 调 `ShellExecuteW` 后最多等 2500ms(每 80ms 复查)直到前台切到新的外部窗口;等待期间 HUD 显示「正在操作电脑 / 等“记事本”窗口打开」,急停或人工接管立即中止;回执附带 `windowReady`,尽量让「打开记事本，然后输入 你好」在应用窗口就绪后再走下一步;超时照常返回成功但 `windowReady=false`,不改变原口令链的成败语义。
 - **安全**:删除/清空/格式化/关机/重启/付款/转账/密码/验证码/私钥/提交/发送/终端/命令行/控制面板等危险关键词直接返回未匹配,交回模型与确认流;解析结果不拼 shell 命令。
 - **IPC 与界面**:`desktop_quick_command_parse(text)` 只解析;`desktop_quick_command_execute(text)` 仅本地 `desktop-hud.json` 能力放行,remote `default.json` 不授权。HUD 胶囊新增「口令」按钮,点开切换为单行输入框(Enter 执行、Esc 收起、未匹配在占位文案提示),执行结果复用 HUD 状态轮询显示;`?preview=command` 供真实浏览器外观验收。
 
@@ -187,7 +188,7 @@ desktop_computer 安全内核
 - **切分**:按「然后 / 接着 / 并且 / 再 / 并 / 分号 / 逗号」切段;只有全部分段都能解析成安全捷径才成立,否则退回单句解析(如「输入你好，世界」仍按一整段文本输入)。
 - **安全**:整句先过危险关键词拒绝;任一分段含「停止」、无法解析、超过 5 步或包含未知动作时整条链不成立,绝不半截执行。每个分段执行时都重新走 `execute_action` 全量安全门(总开关/模式/急停/接管/危险确认/重复守卫/时间线)。
 - **失败即停**:顺序执行中某一步失败或被拦就立即停下,返回 `{matched,executed,kind:"chain",totalSteps,completedSteps,partial,steps[],failedStep,errorCode,message}`,未执行的步骤不补跑;每步都在「AI 操作记录」里留独立条目(含耗时)。
-- **HUD**:口令占位与 `?preview=command` 示例改为「打开记事本，然后输入 你好」,执行期间 HUD 按状态轮询显示当前步骤,失败时显示该步人话原因。
+- **HUD**:口令占位与 `?preview=command` 示例改为「打开记事本，然后输入 你好」,执行期间 HUD 按状态轮询显示当前步骤(含等新窗口态 `?preview=launch`),失败时显示该步人话原因。
 
 ### 8.3 输入失败还原(平台独占:Windows 桌面端)
 

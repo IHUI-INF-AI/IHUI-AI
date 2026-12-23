@@ -105,6 +105,9 @@ const CONFIRM_TIMEOUT: Duration = Duration::from_secs(20);
 /// expectWindow 前置等待上限:只等窗口出现,不改变任何安全门。
 const WINDOW_WAIT_MAX_MS: u64 = 5000;
 const WINDOW_WAIT_POLL_MS: u64 = 120;
+/// 本地口令「打开应用」后等新前台窗口就绪的上限:只用于让后续口令落到新窗口。
+const LAUNCH_WINDOW_WAIT_MAX_MS: u64 = 2500;
+const LAUNCH_WINDOW_POLL_MS: u64 = 80;
 const GUARD_TICK_MS: u64 = 40;
 const DOUBLE_ESC_WINDOW: Duration = Duration::from_millis(700);
 const ACTIVITY_ARM_WINDOW: Duration = Duration::from_secs(30);
@@ -1431,6 +1434,11 @@ fn window_matches_expectation(title: &str, app_name: &str, expected: &str) -> bo
     title.to_lowercase().contains(&needle) || app_name.to_lowercase().contains(&needle)
 }
 
+/// 打开应用后判断前台是否已切到新的外部窗口。
+fn foreground_switched_from(before_hwnd: isize, after_hwnd: isize, after_is_own: bool) -> bool {
+    !after_is_own && after_hwnd != 0 && after_hwnd != before_hwnd
+}
+
 fn wait_window_ms(params: &Value, expected: Option<&str>) -> Result<u64, ComputerError> {
     match params.get("waitWindowMs") {
         None | Some(Value::Null) => Ok(0),
@@ -1677,8 +1685,49 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 .ok_or_else(|| ComputerError::invalid("name 必填"))?;
             let name = crate::desktop_quick_commands::safe_app_name(raw)
                 .ok_or_else(|| ComputerError::invalid("应用名不合法或包含危险指令"))?;
+            let before_hwnd = unsafe { GetForegroundWindow() }.0 as isize;
             let target = launch_app_by_name(&name)?;
-            return Ok(json!({ "launched": name, "target": target }));
+            let mut window_ready = false;
+            if let Ok(mut st) = state().lock() {
+                    st.last_activity_ms = now_ms();
+                    st.last_action = format!("等“{}”窗口打开", clipped(&name, 12));
+                    st.last_outcome.clear();
+                    st.last_reason.clear();
+                    st.in_flight = true;
+                    st.focus_window = current_focus_label();
+                }
+                if let Some(app) = APP_HANDLE.get() {
+                    crate::desktop_hud_window::notify_computer_activity(app);
+                }
+                let deadline = Instant::now() + Duration::from_millis(LAUNCH_WINDOW_WAIT_MAX_MS);
+                loop {
+                    let interrupted = state()
+                        .lock()
+                        .map(|st| st.stopped || st.user_taken)
+                        .unwrap_or(false);
+                    if interrupted {
+                        return Err(ComputerError::new(
+                            "USER_TAKEOVER",
+                            "等待应用窗口时检测到急停或人工接管,已停止等待",
+                        ));
+                    }
+                    let fg = unsafe { GetForegroundWindow() };
+                    if foreground_switched_from(
+                        before_hwnd,
+                        fg.0 as isize,
+                        is_own_process_window(fg),
+                    ) {
+                        window_ready = true;
+                        break;
+                    }
+                    let remaining = deadline.saturating_duration_since(Instant::now());
+                    if remaining.is_zero() {
+                        break;
+                    }
+                    let step = remaining.min(Duration::from_millis(LAUNCH_WINDOW_POLL_MS));
+                    tokio::time::sleep(step).await;
+                }
+            return Ok(json!({ "launched": name, "target": target, "windowReady": window_ready }));
         }
         "click_index" => {
             let index = params
@@ -3331,6 +3380,10 @@ mod tests {
         assert_eq!(wrong_type.code, "PARAM_INVALID");
         let too_long = expect_window_text(&json!({"expectWindow": "窗".repeat(81)})).unwrap_err();
         assert_eq!(too_long.code, "PARAM_INVALID");
+        assert!(foreground_switched_from(100, 200, false));
+        assert!(!foreground_switched_from(100, 100, false));
+        assert!(!foreground_switched_from(100, 200, true));
+        assert!(!foreground_switched_from(100, 0, false));
         assert!(needs_input_privacy_guard("keyboard_type"));
         assert!(needs_input_privacy_guard("keyboard_hotkey"));
         assert!(needs_input_privacy_guard("mouse_click"));
