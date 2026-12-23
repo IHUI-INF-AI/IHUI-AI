@@ -21,7 +21,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/dashboard': '工作台',
   '/chat': 'AI 对话',
   '/master': 'AI 总管',
-  '/agents': '智能体',
+  '/agents': 'AI应用',
   '/agent-workbench': '智能体工作台',
   '/workspace': '工作空间',
   '/community/plaza': '广场',

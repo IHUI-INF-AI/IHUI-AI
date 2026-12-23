@@ -14,6 +14,7 @@ import {
   artifactsDir,
   cleanArtifactPath,
   readArtifactMeta,
+  type ArtifactDataStoreScope,
 } from './relay-magpie-artifacts.js'
 import { ArtifactRuntimeError } from './relay-magpie-artifacts-runtime.js'
 import {
@@ -365,6 +366,7 @@ async function runServerReducer(
   entry: string | undefined,
   state: Record<string, unknown>,
   applied: ServerOp[],
+  dataScope?: ArtifactDataStoreScope,
 ): Promise<{ state: Record<string, unknown>; computed?: Record<string, unknown> }> {
   const candidates = [...(entry ? [entry] : []), '_server.js', 'server.js']
   const found = await readArtifactHandlerSource(id, version, candidates)
@@ -395,7 +397,7 @@ if (mod && typeof mod.compute === "function") {
   if (c && typeof c === "object" && !Array.isArray(c)) computed = c;
 }
 return { state: st, computed: computed };`
-  const out = await runEndpointScript(id, version, wrapped, undefined, 9 << 20)
+  const out = await runEndpointScript(id, version, wrapped, undefined, 9 << 20, dataScope)
   if (out.error) {
     throw new ArtifactRuntimeError('reducer_error', out.error, 400)
   }
@@ -428,6 +430,7 @@ export async function syncServerOps(
   who: { id?: string } = {},
   env: NodeJS.ProcessEnv = process.env,
   store?: ArtifactServerStoreScope,
+  dataScope?: ArtifactDataStoreScope,
 ): Promise<ServerSnapshot> {
   const cfg = await versionConfig(id, version, env)
   if (!Array.isArray(incoming)) {
@@ -445,7 +448,7 @@ export async function syncServerOps(
     const s = await readServerUnlocked(id, cfg.scope, env, store)
     const applied = applyServerOps(s, incoming as ServerOp[], who)
     if (applied.length === 0) return snapshotSince(s, sinceSeq)
-    const next = await runServerReducer(id, version, cfg.entry, s.state, applied)
+    const next = await runServerReducer(id, version, cfg.entry, s.state, applied, dataScope)
     s.state = next.state
     if (next.computed) {
       s.computed = next.computed

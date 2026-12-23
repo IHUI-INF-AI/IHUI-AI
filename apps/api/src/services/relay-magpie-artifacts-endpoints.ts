@@ -511,6 +511,7 @@ export async function runEndpointScript(
   code: string,
   args: unknown,
   maxCodeBytes = ENDPOINT_MAX_HANDLER,
+  dataScope?: ArtifactDataStoreScope,
 ): Promise<EndpointScriptResult> {
   if (typeof code !== 'string' || !code.trim()) {
     throw new ArtifactRuntimeError('invalid_request', 'code must be a non-empty script', 400)
@@ -551,7 +552,7 @@ ${code}
 })()
 `
   const logs: string[] = []
-  const ctx = makeSandbox(dbHelpers(id), logs)
+  const ctx = makeSandbox(dbHelpers(id, dataScope), logs)
   let value: unknown
   let error = ''
   let timer: ReturnType<typeof setTimeout> | undefined

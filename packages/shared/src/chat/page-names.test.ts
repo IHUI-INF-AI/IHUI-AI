@@ -59,6 +59,7 @@ describe('pageNameFromPath', () => {
     expect(PAGE_NAMES['/publish/history']).toBe('发布平台')
     expect(PAGE_NAMES['/mobile-dashboard']).toBe('移动面板')
     expect(PAGE_NAMES['/computer-use']).toBe('浏览器控制')
+    expect(PAGE_NAMES['/agents']).toBe('AI应用')
   })
 
   it('字典无重复值污染(纯提示语不得当页名)', () => {

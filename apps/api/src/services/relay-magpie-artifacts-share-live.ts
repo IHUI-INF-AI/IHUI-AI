@@ -260,6 +260,7 @@ export async function handleShareRuntimePost(
           },
           process.env,
           serverScope,
+          shareDataStoreScope(share.artifactId, shareId),
         )
       } else if (op === 'file_put') {
         const file = await putServerFile(
@@ -421,12 +422,14 @@ export async function serveShareServerEvents(
     raw.write('retry: 2000\n: server\n\n')
     let closed = false
     let unsubscribe = () => {}
+    let unsubscribeGone = () => {}
     let beat: ReturnType<typeof setInterval> | undefined
     const cleanup = () => {
       if (closed) return
       closed = true
       if (beat) clearInterval(beat)
       unsubscribe()
+      unsubscribeGone()
       try {
         raw.end()
       } catch {
@@ -442,6 +445,10 @@ export async function serveShareServerEvents(
       }
     }
     unsubscribe = watchServerSeq(share.artifactId, (seq) => send({ seq }), `share:${shareId}`)
+    unsubscribeGone = subscribeArtifactEvents(share.artifactId, (event) => {
+      if (!event.deleted) return
+      cleanup()
+    })
     beat = setInterval(() => {
       if (closed) return
       try {

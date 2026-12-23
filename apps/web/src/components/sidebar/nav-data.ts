@@ -614,7 +614,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
   // 2026-12-23 页面治理:/schedule 实为定时任务管理页(非教育排课,学生课表在 /edu/schedule),
   // 由教育域归位 AI 域。
   { href: '/schedule', labelKey: 'schedule', icon: Calendar },
-  { href: '/agents', labelKey: 'agents', icon: Bot, quick: true },
+  { href: '/agents', labelKey: 'aiApps', icon: Bot, quick: true },
   // 2026-11-28 用户定档:总管不是侧栏里的一个"控制台页",入口在顶部快捷区「新建任务」上方。
   // 工作区里的 /master 只承载智能体与待确认面板,不再作为一级导航项出现。
   // 2026-10-20 简洁模式:`experimental` —— Agent 运行时调试台,是开发期产物,不是用户功能
