@@ -14541,7 +14541,18 @@
     "contextLimitAuto": "자동",
     "contextLimitUnsupported": "이 모델은 컨텍스트 창을 선언하지 않아 단계를 선택할 수 없습니다.",
     "contextLimitOutside": "이전에 선택한 단계가 이 모델의 상한을 초과해 자동으로 되돌렸습니다.",
-    "inlineHtmlPreviewTitle": "인라인 HTML 미리보기"
+    "inlineHtmlPreviewTitle": "인라인 HTML 미리보기",
+    "budgetUsedLabel": "사용",
+    "budgetLimitLabel": "한도",
+    "budgetNoUsage": "사용량 및 한도 정보 없음",
+    "budgetRemaining": " · 남은 {tokens}",
+    "budgetAdvice": "예산을 조정하거나 나중에 다시 시도하세요.",
+    "compactionCompacting": "컨텍스트 압축 중...",
+    "compactionDone": "컨텍스트가 자동 압축되었습니다",
+    "workspaceContextCurrentPage": "현재 페이지",
+    "workspaceContextRemoveAria": "현재 페이지 컨텍스트 제거",
+    "workspaceContextUpdate": "현재 페이지 컨텍스트 업데이트",
+    "workspaceContextQuote": "현재 페이지 인용"
   },
   "chatHistory": {
     "selectModeAriaLabel": "작업 다중 선택 모드 전환",

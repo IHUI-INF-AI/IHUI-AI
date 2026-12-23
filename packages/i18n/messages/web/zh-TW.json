@@ -14511,7 +14511,18 @@
     "contextLimitAuto": "自動",
     "contextLimitUnsupported": "目前模型未宣告上下文視窗，無法選擇檔位。",
     "contextLimitOutside": "上次選擇的檔位超過目前模型上限，已按自動處理。",
-    "inlineHtmlPreviewTitle": "內嵌 HTML 預覽"
+    "inlineHtmlPreviewTitle": "內嵌 HTML 預覽",
+    "budgetUsedLabel": "已用",
+    "budgetLimitLabel": "限額",
+    "budgetNoUsage": "用量與限額未提供",
+    "budgetRemaining": " · 剩餘 {tokens}",
+    "budgetAdvice": "可調整預算或稍後重試。",
+    "compactionCompacting": "正在壓縮上下文...",
+    "compactionDone": "上下文已自動壓縮",
+    "workspaceContextCurrentPage": "目前頁面",
+    "workspaceContextRemoveAria": "移除目前頁面上下文",
+    "workspaceContextUpdate": "更新目前頁面上下文",
+    "workspaceContextQuote": "引用目前頁面"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",
