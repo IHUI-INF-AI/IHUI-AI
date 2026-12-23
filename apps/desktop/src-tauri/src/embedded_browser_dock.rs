@@ -2494,6 +2494,15 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       defBrand('oscpu', oscpu);
       defBrand('buildID', '20240701000000');
     }
+    const chromiumUa = /Chrome\/|Chromium\/|Edg\//.test(ua);
+    if (!chromiumUa) {
+      try { delete window.chrome; } catch (e) {}
+      try {
+        if (typeof window.chrome !== 'undefined') {
+          Object.defineProperty(window, 'chrome', { value: undefined, configurable: true, enumerable: false, writable: false });
+        }
+      } catch (e) {}
+    }
     try { Object.defineProperty(window, '__ihuiUaBrandPatched', { value: true, configurable: true }); } catch (e) {}
   } catch (e) {}
   if (!info || !/Chrome\/|Chromium\/|Edg\//.test(ua)) {
@@ -15266,6 +15275,8 @@ mod tests {
         assert!(js.contains("getHighEntropyValues"));
         assert!(js.contains("__ihuiUaBrandPatched"));
         assert!(js.contains("productSub"));
+        assert!(js.contains("delete window.chrome"));
+        assert!(js.contains("Object.defineProperty(window, 'chrome'"));
         assert!(js.contains("oscpu"));
         assert!(js.contains("buildID"));
         assert!(js.contains("platformVersion"));
