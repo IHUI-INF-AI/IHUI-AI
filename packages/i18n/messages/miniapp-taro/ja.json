@@ -226,7 +226,9 @@
     "progress": "進捗",
     "progressLessons": "{completed}/{total} 節修了",
     "completed": "修了済み",
-    "complete": "修了にする"
+    "complete": "修了にする",
+    "lessonUnit": "レッスン",
+    "studentUnit": "人受講"
   },
   "live": {
     "replay": "リプレイ",
@@ -361,7 +363,8 @@
     "methodBank": "カード",
     "permanent": "永久残高",
     "dailyCredit": "本日の付与",
-    "balanceAfter": "変更後の残高"
+    "balanceAfter": "変更後の残高",
+    "processingAmount": "処理中金額"
   },
   "community": {
     "posts": "投稿",
@@ -3821,7 +3824,14 @@
     "promptFallback": "無題",
     "create": "生成",
     "tabHistory": "生成履歴",
-    "tabFavorites": "お気に入り"
+    "tabFavorites": "お気に入り",
+    "promptRequired": "画像の説明を入力してください",
+    "genFailed": "生成に失敗しました。再試行してください",
+    "promptPlaceholder": "生成したい画像を記述…",
+    "generating": "生成中…",
+    "generate": "生成開始",
+    "saving": "保存中…",
+    "saveToAlbum": "アルバムに保存"
   },
   "imageGenTemplates": {
     "title": "プロンプトテンプレート",
@@ -5966,7 +5976,21 @@
     "title": "プロンプトライブラリ"
   },
   "purchase": {
-    "title": "購入"
+    "title": "購入",
+    "amountRange": "1〜50000 の整数金額を入力してください",
+    "topupDescription": "クレジットチャージ",
+    "mockPaid": "チャージを送信しました（現在、実際の決済チャネルは未設定です）",
+    "channelUnavailable": "決済パラメータが不足しています。しばらくしてから再試行してください。",
+    "topupSuccess": "チャージ成功",
+    "subtitle": "クレジットをチャージして、プラン・計算資源・各種 AI サービスに利用",
+    "amount": "チャージ金額（元）",
+    "payMethod": "お支払い方法",
+    "wechat": "WeChat Pay",
+    "alipay": "Alipay",
+    "topupNote": "チャージは即時反映されます。決済成功後に反映されない場合は、しばらくして更新するかサポートへご連絡ください。",
+    "paying": "支払い中…",
+    "goTopup": "今すぐチャージ",
+    "subscribeEntry": "開発者プランを開始"
   },
   "slashCmd": {
     "paletteTitle": "スラッシュコマンド",
@@ -7584,5 +7608,81 @@
   },
   "account": {
     "loginRequired": "アカウントを削除するにはログインしてください"
+  },
+  "refundPolicy": {
+    "listApply": "返金申請",
+    "listEmpty": "返金記録がありません",
+    "listLoading": "読み込み中...",
+    "listReason": "理由: {reason}",
+    "listSubtitle": "返金記録の確認と申請",
+    "listTitle": "返金管理",
+    "listStatusPending": "処理待ち",
+    "listStatusApproved": "承認済み",
+    "listStatusRejected": "却下",
+    "listStatusCompleted": "完了",
+    "title": "返金と請求書について",
+    "intro": "本ポリシーは当サイトの全会員プラン、クレジットパック、制作代行サービスに適用されます。争いがある場合は本ページが優先します。",
+    "sec1": "1. 会員プランとクレジットパック",
+    "s1b1": "支払いから7日以内かつクレジット未使用：全額返金（元の支払い方法に返金）。",
+    "s1b2": "クレジットを一部使用済み：消費分を定価で差し引いた残額を返金します。差引額は支払額を超えません。",
+    "s1b3": "7日を超えた場合：返金はできませんが、残りクレジットを次回更新に充当できます。",
+    "s1b4": "更新注文も初回と同じ扱いです。割引分は単独では返金されず、実際の支払額を基準に計算します。",
+    "sec2": "2. コンテンツ制作代行とトレーダーサービス",
+    "s2b1": "未着手の場合：手数料なしで全額返金。",
+    "s2b2": "制作開始後：完了した成果物（台本本数、カバー枚数など）で按分し、残額を返金します。",
+    "s2b3": "トレーダー年額プランには週次診断12回が含まれます。使用済み分は単価で差し引き、残りを返金します。",
+    "sec3": "3. エンタープライズ",
+    "s3b1": "エンタープライズは契約に従います。契約に返金条項がない場合は本ページの1・2に準じます。",
+    "s3b2": "無料の企業診断は無料で、返金義務は発生しません。",
+    "sec4": "四、プライベートデプロイライセンス",
+    "s4b1": "ライセンス期間は 1 年です。デプロイ開始前は全額返金、開始後は完了した進捗に応じて按分返金します。",
+    "s4b2": "更新しない場合、デプロイ済みのバージョンは引き続き利用できますが、以降のアップデートと技術サポートは終了します。",
+    "invoice": "請求書",
+    "invB1": "増値税電子普通発票を発行できます（金額は実支払額）。",
+    "invB2": "必要な情報：宛名、納税者番号、受信用メールアドレス。",
+    "invB3": "申請から3営業日以内に発行します。過去月の注文も再発行可能です。",
+    "invB4": "返金済み注文の請求書は同時に無効化または赤伝処理されます。",
+    "contactBefore": "返金・請求書の申請はメールで",
+    "contactAfter": " まで、注文番号とご要望をお書きください。到着順に処理し、電話は不要です。",
+    "footerBefore": "本ページは",
+    "agreementLink": "利用規約",
+    "footerAfter": " と併せてご覧ください。矛盾する場合は、お客様に有利な条項が優先します。",
+    "disclaimer": "本ページは簡体字中国語版が正文です。他言語の翻訳は参考情報です。"
+  },
+  "CourseHeader": {
+    "text1": "有料コンテンツ"
+  },
+  "vipService": {
+    "points": "含まれるクレジット",
+    "buyHint": "購入は「チャージ」または「会員センター」から行えます。",
+    "goRecharge": "チャージ",
+    "goVip": "会員センター",
+    "requiredHint": "会社/チーム名、担当者、連絡先を先に入力してください",
+    "seatsInvalid": "席数は正の整数で入力してください",
+    "submitted": "受け付けました。追ってご連絡します。",
+    "submitFailed": "送信に失敗しました。しばらくしてから再試行してください",
+    "enterpriseLead": "チームの規模とご要望をお知らせください。担当者が席数に応じたエンタープライズプランをご提案します。",
+    "company": "会社 / チーム名",
+    "companyPlaceholder": "会社名またはチーム名を入力",
+    "contact": "担当者",
+    "contactPlaceholder": "お名前（ご担当者名）",
+    "way": "連絡先",
+    "wayPlaceholder": "電話番号または仕事用メール",
+    "seats": "席数",
+    "seatsPlaceholder": "任意、例：20",
+    "needs": "ご要望",
+    "needsPlaceholder": "任意、例：利用シーン、希望リリース時期",
+    "submit": "送信",
+    "licenseLink": "ライセンスと利用範囲の説明"
+  },
+  "withdrawalRecords": {
+    "loadFailed": "出金履歴の読み込みに失敗しました",
+    "loading": "出金履歴を読み込み中…",
+    "totalWithdrawn": "累計出金額",
+    "count": "件数",
+    "empty": "出金履歴はまだありません",
+    "apply": "申請",
+    "fee": "手数料",
+    "processedAt": "処理日時"
   }
 }
