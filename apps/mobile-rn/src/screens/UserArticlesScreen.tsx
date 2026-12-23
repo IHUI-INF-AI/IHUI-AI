@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ErrorState } from '@ihui/rn-app'
+import { ErrorState, ListPager } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   badgeBox,
@@ -18,7 +18,7 @@ import {
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ChevronLeft, ChevronRight, Eye, FileText } from 'lucide-react-native'
+import { Eye, FileText } from 'lucide-react-native'
 import { listMyArticles } from '@ihui/api-client'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import {
@@ -193,33 +193,13 @@ export default function UserArticlesScreen() {
                 </View>
               </Tappable>
             ))}
-            {totalPages > 1 ? (
-              <View style={styles.pager}>
-                <Button
-                  variant="secondary"
-                  size="regular"
-                  style={page <= 1 && styles.pageBtnDisabled}
-                  onPress={() => goPage(page - 1)}
-                  disabled={page <= 1}
-                >
-                  <ChevronLeft size={ICON_SIZES.md} color={tokens.text.primary} />
-                  <Text style={styles.pageBtnText}>{t('user.articles.prevPage')}</Text>
-                </Button>
-                <Text style={styles.pageInfo}>
-                  {t('userArticles.pageInfo', { page, totalPages })}
-                </Text>
-                <Button
-                  variant="secondary"
-                  size="regular"
-                  style={page >= totalPages && styles.pageBtnDisabled}
-                  onPress={() => goPage(page + 1)}
-                  disabled={page >= totalPages}
-                >
-                  <Text style={styles.pageBtnText}>{t('user.articles.nextPage')}</Text>
-                  <ChevronRight size={ICON_SIZES.md} color={tokens.text.primary} />
-                </Button>
-              </View>
-            ) : null}
+            <ListPager
+              t={t}
+              page={page}
+              totalPages={totalPages}
+              onPageChange={goPage}
+              colorScheme={resolvedTheme}
+            />
           </>
         )}
       </ScrollView>

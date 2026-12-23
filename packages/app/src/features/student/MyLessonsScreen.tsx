@@ -15,7 +15,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './student-styles'
-import { ListPager } from './ListPager'
+import { ListPager } from '../../components/ListPager'
 import { PageShell } from '../../components/PageShell'
 
 import { AppImage, ProgressBar, Tappable } from '@ihui/ui-native'
@@ -160,7 +160,7 @@ export function MyLessonsScreen({
           page={page}
           totalPages={totalPages}
           onPageChange={(p) => onPageChange?.(p)}
-          styles={styles}
+          colorScheme={colorScheme}
         />
       </ScrollView>
     </PageShell>

@@ -402,6 +402,8 @@ export { MoreLink } from './components'
 export { BackChevron } from './components'
 
 export { PageShell } from './components'
+export { ListPager } from './components/ListPager'
+export type { ListPagerProps } from './components/ListPager'
 
 export { HEADER_HEIGHT_PX, HEADER_INSET_PX, HeaderSurface } from './components'
 

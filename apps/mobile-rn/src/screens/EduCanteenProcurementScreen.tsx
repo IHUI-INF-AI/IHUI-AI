@@ -19,6 +19,7 @@ import { fetchApi } from '@ihui/api-client'
 import {
   EmptyState,
   LabeledField,
+  ListPager,
   PageShell,
   getTokens,
   SegmentedTabs,
@@ -462,23 +463,13 @@ function LedgerTab({
           </View>
         ))
       )}
-      <View style={styles.actionRow}>
-        <Action
-          label="上一页"
-          onPress={() => void load(Math.max(1, page - 1))}
-          tk={tk}
-          disabled={page <= 1}
-        />
-        <Text style={[styles.meta, { color: tk.text.secondary }]}>
-          {page} / {totalPages}
-        </Text>
-        <Action
-          label="下一页"
-          onPress={() => void load(Math.min(totalPages, page + 1))}
-          tk={tk}
-          disabled={page >= totalPages}
-        />
-      </View>
+      <ListPager
+        t={t}
+        page={page}
+        totalPages={totalPages}
+        onPageChange={(p) => void load(p)}
+        colorScheme={resolvedTheme}
+      />
     </ScrollView>
   )
 }

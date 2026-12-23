@@ -9,8 +9,6 @@ import {
   BookOpen,
   Building2,
   CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   ExternalLink,
   Landmark,
@@ -28,6 +26,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 import { RatingStars } from '../../components/RatingStars'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ListPager } from '../../components/ListPager'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -387,54 +386,6 @@ function LinkText({
   )
 }
 
-function Pager({
-  t,
-  styles,
-  total,
-  page,
-  pageSize,
-  onPage,
-}: {
-  t: TFunction
-  styles: Styles
-  total: number
-  page: number
-  pageSize: number
-  onPage: (page: number) => void
-}) {
-  if (total <= pageSize) return null
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  return (
-    <View style={styles.pager}>
-      <Text style={styles.pagerText}>{t('eduAiPage.page', { page, total: totalPages })}</Text>
-      <View style={styles.row}>
-        <Button
-          variant="outline"
-          size="mini"
-          style={styles.pagerBtn}
-          accessibilityRole="button"
-          disabled={page <= 1}
-          onPress={() => onPage(page - 1)}
-        >
-          <ChevronLeft size={ICON_SIZES.sm} strokeWidth={2} color={EDU_AI_PALETTE.slate.fg} />
-          <Text style={styles.pagerBtnText}>{t('eduAiPage.prev')}</Text>
-        </Button>
-        <Button
-          variant="outline"
-          size="mini"
-          style={styles.pagerBtn}
-          accessibilityRole="button"
-          disabled={page >= totalPages}
-          onPress={() => onPage(page + 1)}
-        >
-          <Text style={styles.pagerBtnText}>{t('eduAiPage.next')}</Text>
-          <ChevronRight size={ICON_SIZES.sm} strokeWidth={2} color={EDU_AI_PALETTE.slate.fg} />
-        </Button>
-      </View>
-    </View>
-  )
-}
-
 /** 搜索框：统一委托共享 SearchInput（唯一组件与唯一样式）。 */
 function EduAiSearchBox({
   colorScheme,
@@ -525,13 +476,12 @@ export function EduAiHubScreen({
       ) : (
         <>
           {renderCards(s.rows)}
-          <Pager
+          <ListPager
             t={t}
-            styles={styles}
-            total={s.total}
             page={s.page}
-            pageSize={s.pageSize}
-            onPage={(p) => onPageChange(tab, p)}
+            totalPages={Math.max(1, Math.ceil(s.total / Math.max(1, s.pageSize)))}
+            onPageChange={(p) => onPageChange(tab, p)}
+            colorScheme={colorScheme}
           />
         </>
       )}
@@ -839,13 +789,12 @@ export function EduAiHubScreen({
               />
             </Tappable>
           ))}
-          <Pager
+          <ListPager
             t={t}
-            styles={styles}
-            total={s.total}
             page={s.page}
-            pageSize={s.pageSize}
-            onPage={(p) => onPageChange('cert', p)}
+            totalPages={Math.max(1, Math.ceil(s.total / Math.max(1, s.pageSize)))}
+            onPageChange={(p) => onPageChange('cert', p)}
+            colorScheme={colorScheme}
           />
         </>
       ),
@@ -1096,13 +1045,12 @@ export function EduAiHubScreen({
               </Tappable>
             ),
           )}
-          <Pager
+          <ListPager
             t={t}
-            styles={styles}
-            total={s.total}
             page={s.page}
-            pageSize={s.pageSize}
-            onPage={(p) => onPageChange('courses', p)}
+            totalPages={Math.max(1, Math.ceil(s.total / Math.max(1, s.pageSize)))}
+            onPageChange={(p) => onPageChange('courses', p)}
+            colorScheme={colorScheme}
           />
         </>
       ),
@@ -1225,13 +1173,12 @@ export function EduAiHubScreen({
               ) : null}
             </Tappable>
           ))}
-          <Pager
+          <ListPager
             t={t}
-            styles={styles}
-            total={s.total}
             page={s.page}
-            pageSize={s.pageSize}
-            onPage={(p) => onPageChange('policy', p)}
+            totalPages={Math.max(1, Math.ceil(s.total / Math.max(1, s.pageSize)))}
+            onPageChange={(p) => onPageChange('policy', p)}
+            colorScheme={colorScheme}
           />
         </>
       ),

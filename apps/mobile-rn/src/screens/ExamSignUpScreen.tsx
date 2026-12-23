@@ -24,7 +24,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { cancelSignUp, getMySignUps, submitSignUp } from '@ihui/api-client'
-import { ErrorState, ErrorToast, PageShell } from '@ihui/rn-app'
+import { ErrorState, ErrorToast, ListPager, PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -191,29 +191,13 @@ export function ExamSignUpScreen() {
             )
           }}
           ListFooterComponent={
-            pages > 1 ? (
-              <View style={styles.pager}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={page <= 1}
-                  onPress={() => void load(page - 1)}
-                >
-                  上一页
-                </Button>
-                <Text style={[styles.detail, { color: tk.text.secondary }]}>
-                  {page} / {pages}
-                </Text>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={page >= pages}
-                  onPress={() => void load(page + 1)}
-                >
-                  下一页
-                </Button>
-              </View>
-            ) : null
+            <ListPager
+              t={t}
+              page={page}
+              totalPages={pages}
+              onPageChange={(p) => void load(p)}
+              colorScheme={resolvedTheme}
+            />
           }
         />
       )}

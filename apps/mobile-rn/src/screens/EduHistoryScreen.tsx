@@ -23,7 +23,7 @@ import {
   eduHistorySources,
   eduHistoryStudents,
 } from '@ihui/api-client'
-import { EmptyState, PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
+import { EmptyState, ListPager, PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -33,6 +33,7 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { Button, Card } from '@ihui/ui-native'
+import { currentRnTheme } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -340,41 +341,6 @@ function OverviewTab({
   )
 }
 
-function Pager({
-  page,
-  totalPages,
-  total,
-  onPage,
-  tk,
-}: {
-  page: number
-  totalPages: number
-  total: number
-  onPage: (page: number) => void
-  tk: Tokens
-}) {
-  const { t } = useI18n()
-  return (
-    <View style={styles.actionRow}>
-      <Action
-        label={t('eduHistory.prevPage')}
-        onPress={() => onPage(Math.max(1, page - 1))}
-        tk={tk}
-        disabled={page <= 1}
-      />
-      <Text style={[styles.meta, { color: tk.text.secondary }]}>
-        共 {total} 条 · {page}/{totalPages}
-      </Text>
-      <Action
-        label={t('eduHistory.nextPage')}
-        onPress={() => onPage(Math.min(totalPages, page + 1))}
-        tk={tk}
-        disabled={page >= totalPages}
-      />
-    </View>
-  )
-}
-
 function StudentsTab({
   tk,
   error,
@@ -384,6 +350,7 @@ function StudentsTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { t } = useI18n()
   const [list, setList] = useState<StudentRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -441,12 +408,13 @@ function StudentsTab({
           ) : null}
         </TitledCard>
       ))}
-      <Pager
+      <ListPager
+        t={t}
         page={page}
         totalPages={totalPages}
-        total={total}
-        onPage={(p) => void load(p)}
-        tk={tk}
+        onPageChange={(p) => void load(p)}
+        colorScheme={currentRnTheme()}
+        pageInfo={`共 ${total} 条 · ${page}/${totalPages}`}
       />
     </ScrollView>
   )
@@ -461,6 +429,7 @@ function PaymentsTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { t } = useI18n()
   const [list, setList] = useState<PaymentRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -519,12 +488,13 @@ function PaymentsTab({
           <Text style={[styles.amount, { color: tk.text.primary }]}>{money(row.amount)}</Text>
         </TitledCard>
       ))}
-      <Pager
+      <ListPager
+        t={t}
         page={page}
         totalPages={totalPages}
-        total={total}
-        onPage={(p) => void load(p)}
-        tk={tk}
+        onPageChange={(p) => void load(p)}
+        colorScheme={currentRnTheme()}
+        pageInfo={`共 ${total} 条 · ${page}/${totalPages}`}
       />
     </ScrollView>
   )
@@ -539,6 +509,7 @@ function AttendanceTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { t } = useI18n()
   const [list, setList] = useState<AttendanceRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -589,12 +560,13 @@ function AttendanceTab({
           </Text>
         </TitledCard>
       ))}
-      <Pager
+      <ListPager
+        t={t}
         page={page}
         totalPages={totalPages}
-        total={total}
-        onPage={(p) => void load(p)}
-        tk={tk}
+        onPageChange={(p) => void load(p)}
+        colorScheme={currentRnTheme()}
+        pageInfo={`共 ${total} 条 · ${page}/${totalPages}`}
       />
     </ScrollView>
   )
