@@ -27,9 +27,9 @@ export type NewsletterInterest = (typeof NEWSLETTER_INTERESTS)[number]
 
 /** 订阅成功后推荐的阅读（slug 是站点文章路径段，端内决定跳原生还是浏览器） */
 export const NEWSLETTER_RECOMMENDED = [
-  { slug: 'ai-engineering-practices', key: 'articles.a1' },
-  { slug: 'agent-development-guide', key: 'articles.a2' },
-  { slug: 'rag-implementation', key: 'articles.a3' },
+  { slug: 'rag-knowledge-base-pgvector', key: 'articles.a1' },
+  { slug: 'langgraph-agent-orchestration-patterns', key: 'articles.a2' },
+  { slug: 'multi-tenant-rls-postgresql-drizzle', key: 'articles.a3' },
 ] as const
 
 /** Google Play 内测入口（改地址只改这一处） */
