@@ -133,6 +133,7 @@ const TURNSTILE_TOKEN_WAIT_MS = 8_000
 function useWebLoginApiClient(
   request2faCode: (challengeToken: string) => Promise<string>,
 ): LoginApiClient {
+  const t = useTranslations('auth')
   const { token: turnstileToken, reset: resetTurnstile, enabled: turnstileEnabled } = useTurnstile()
   const turnstileTokenRef = React.useRef(turnstileToken)
   turnstileTokenRef.current = turnstileToken
@@ -179,7 +180,7 @@ function useWebLoginApiClient(
       const res = await p
       if (res.success && res.data?.twoFactorRequired && res.data.challengeToken) {
         const code = await request2faCode(res.data.challengeToken)
-        if (!code) return { success: false, error: '2FA 验证已取消' }
+        if (!code) return { success: false, error: t('twoFactorCancelled') }
         return verifyTwoFactorLogin(res.data.challengeToken, code)
       }
       return res
@@ -202,7 +203,7 @@ function useWebLoginApiClient(
           // 一路冒到表单 catch,用户只看到「登录失败,请重试」,真因不可见。这里把
           // 异常转成可读错误上屏,并留一条 console 供现场定位。
           console.error('[login] loginByAccount failed:', err)
-          return { success: false, error: toFriendlyOr(err, '登录请求失败') }
+          return { success: false, error: toFriendlyOr(err, t('loginRequestFailed')) }
         }
       },
       loginByEmailCode: async (email, code) => {
@@ -246,7 +247,7 @@ function useWebLoginApiClient(
           body: JSON.stringify({ challengeId, response }),
         }),
     }
-  }, [request2faCode, acquireTurnstileToken])
+  }, [request2faCode, acquireTurnstileToken, t])
 }
 
 /**

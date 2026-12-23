@@ -13089,7 +13089,18 @@
     "desktopSsoOpenFailed": "브라우저 열기 실패. 네트워크를 확인한 후 다시 시도하세요",
     "sessionLoggedOutHint": "로그인 세션이 종료되었습니다. 계속하려면 다시 로그인하세요",
     "implicitAgree": "로그인하면 다음에 동의하는 것으로 간주됩니다",
-    "moreLoginMethods": "더 많은 로그인 방법"
+    "moreLoginMethods": "더 많은 로그인 방법",
+    "wallboardTitle": "대형 화면을 보시겠습니까?",
+    "wallboardDescription": "대형 화면은 운영 상태를 실시간으로 보여 줍니다. 나중에 왼쪽의 \"데이터 대시보드 → 모니터링 대형 화면\"에서도 열 수 있습니다.",
+    "wallboardConfirm": "대형 화면 보기",
+    "wallboardCancel": "지금은 안 함",
+    "captchaRequired": "먼저 사람 인증을 완료한 뒤 다시 보내기를 눌러 주세요",
+    "captchaSubmitRequired": "위 인증을 완료한 뒤 다시 로그인해 주세요",
+    "captchaLoadFailed": "인증 위젯을 불러오지 못했습니다(대개 네트워크가 인증 서비스에 접속하지 못하는 경우입니다). 네트워크를 확인한 뒤 페이지를 새로고침해 주세요. 계속 실패하면 로그인 창의 \"브라우저에서 로그인\" 버튼을 사용하세요(시스템 브라우저를 사용하며 이 창의 인증 환경에 의존하지 않습니다).",
+    "twoFactorCancelled": "2단계 인증이 취소되었습니다",
+    "loginRequestFailed": "로그인 요청 실패",
+    "appQrGenerateFailed": "QR 코드 생성에 실패했습니다. 다시 시도해 주세요.",
+    "embeddedLoginTitle": "IHUI AI 로그인"
   },
   "behavior": {
     "createdAt": "생성시간",
@@ -22462,7 +22473,8 @@
     "activityTitle": "활동 스트림",
     "none": "없음",
     "statsLoadFailed": "사용량 통계 불러오기 실패",
-    "refreshRetryHint": "새로고침을 클릭해 다시 시도"
+    "refreshRetryHint": "새로고침을 클릭해 다시 시도",
+    "dispatchStatsLoadFailed": "통계 데이터를 불러오지 못했습니다"
   },
   "nav": {
     "carte": "커뮤니티 홍보 카드",
@@ -32121,7 +32133,17 @@
     "clearAriaLabel": "검색 지우기"
   },
   "statusPage": {
-    "incidentsUnavailable": "최근 30일 이벤트 데이터를 일시적으로 가져올 수 없습니다"
+    "incidentsUnavailable": "최근 30일 이벤트 데이터를 일시적으로 가져올 수 없습니다",
+    "operational": "정상 운영",
+    "degraded": "성능 저하",
+    "outage": "서비스 중단",
+    "modelsAvailability": "모델 가용성 ({count})",
+    "noPublicModels": "공개 모델 없음",
+    "errorRate": "오류율",
+    "recentIncident": "최근 이벤트",
+    "loading": "불러오는 중…",
+    "loadFailedRetry": "불러오지 못했습니다. 다시 시도할 수 있습니다",
+    "expandAllRemaining": "모두 펼치기(나머지 {count}개)"
   },
   "hrHub": {
     "title": "인사부",
@@ -37809,7 +37831,17 @@
     "loading": "로드 중...",
     "activeLoadFailed": "활성 디스패치를 ​​로드하지 못했습니다.",
     "noActive": "활성 주문 없음",
-    "queueLoadFailed": "작업 대기열 로드에 실패했습니다."
+    "queueLoadFailed": "작업 대기열 로드에 실패했습니다.",
+    "statsTotal": "총 디스패치",
+    "statsActive": "활성",
+    "messageTypeTask": "작업",
+    "messageTypeReview": "검토",
+    "messageTypeCritique": "비판",
+    "messageTypeVote": "투표",
+    "messageTypeResult": "결과",
+    "interAgentMessages": "에이전트 간 메시지",
+    "noMessages": "아직 메시지가 없습니다",
+    "dagEmpty": "DAG 설정 없음"
   },
   "finGap": {
     "yearEndDone": "연말 완료",

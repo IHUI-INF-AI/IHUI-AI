@@ -15,6 +15,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const toastError = vi.fn()
 
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) =>
+    key === 'captchaSubmitRequired' ? '请先完成上方的人机验证，再点登录' : key,
+}))
+
 vi.mock('@/components/common', () => ({
   toast: { error: toastError },
 }))

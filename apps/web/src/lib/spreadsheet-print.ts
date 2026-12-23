@@ -18,6 +18,8 @@ export interface SpreadsheetPrintOptions {
   readonly orientation: SpreadsheetOrientation
   readonly fitToWidth: boolean
   readonly gridlines: boolean
+  /** 每页重复打印的表头行数（从表格首行起算），0 表示不重复。 */
+  readonly repeatHeaderRows: number
   readonly margins: SpreadsheetMargin
   readonly scope: 'active' | 'all'
   readonly header: string
@@ -29,6 +31,7 @@ export const DEFAULT_SPREADSHEET_PRINT_OPTIONS: SpreadsheetPrintOptions = {
   orientation: 'portrait',
   fitToWidth: true,
   gridlines: true,
+  repeatHeaderRows: 0,
   margins: 'normal',
   scope: 'active',
   header: '{title}',
@@ -123,7 +126,11 @@ function trimSheetBounds(sheet: SpreadsheetPrintSheet): {
   return { lastRow, lastCol }
 }
 
-function renderSheetTable(sheet: SpreadsheetPrintSheet, gridlines: boolean): string {
+function renderSheetTable(
+  sheet: SpreadsheetPrintSheet,
+  gridlines: boolean,
+  repeatHeaderRows: number,
+): string {
   const { lastRow, lastCol } = trimSheetBounds(sheet)
   const rowCount = Math.max(1, lastRow + 1)
   const colCount = Math.max(1, lastCol + 1)
@@ -141,8 +148,7 @@ function renderSheetTable(sheet: SpreadsheetPrintSheet, gridlines: boolean): str
     totalWidth += width
     colgroup.push(`<col style="width:${width}px"/>`)
   }
-  const bodyRows: string[] = []
-  for (let r = 0; r < rowCount; r += 1) {
+  const renderBodyRow = (r: number): string => {
     const cells: string[] = []
     for (let c = 0; c < colCount; c += 1) {
       const key = `${r}:${c}`
@@ -163,11 +169,20 @@ function renderSheetTable(sheet: SpreadsheetPrintSheet, gridlines: boolean): str
       cells.push(`<td ${attrs.join(' ')}>${escapeHtml(text).replace(/\n/g, '<br/>')}</td>`)
     }
     const rowHeight = sheet.rowHeights?.[sheet.startRow + r + 1]
-    bodyRows.push(`<tr${rowHeight ? ` style="height:${rowHeight}px"` : ''}>${cells.join('')}</tr>`)
+    return `<tr${rowHeight ? ` style="height:${rowHeight}px"` : ''}>${cells.join('')}</tr>`
   }
+  const headerCount = Math.min(
+    rowCount,
+    Math.max(0, Math.min(3, Math.trunc(repeatHeaderRows) || 0)),
+  )
+  const headRows: string[] = []
+  for (let r = 0; r < headerCount; r += 1) headRows.push(renderBodyRow(r))
+  const bodyRows: string[] = []
+  for (let r = headerCount; r < rowCount; r += 1) bodyRows.push(renderBodyRow(r))
+  const thead = headRows.length > 0 ? `<thead>${headRows.join('')}</thead>` : ''
   return (
     `<table class="sheet-table${gridlines ? ' gridlines' : ''}" data-width="${totalWidth}">` +
-    `<colgroup>${colgroup.join('')}</colgroup><tbody>${bodyRows.join('')}</tbody></table>`
+    `<colgroup>${colgroup.join('')}</colgroup>${thead}<tbody>${bodyRows.join('')}</tbody></table>`
   )
 }
 
@@ -203,7 +218,7 @@ export function buildSpreadsheetPrintHtml(
         `<section class="sheet" style="${breakStyle}">` +
         (header ? `<div class="print-header">${escapeHtml(header)}</div>` : '') +
         `<div class="sheet-title">${escapeHtml(sheet.name)}</div>` +
-        renderSheetTable(sheet, options.gridlines) +
+        renderSheetTable(sheet, options.gridlines, options.repeatHeaderRows ?? 0) +
         (footer ? `<div class="print-footer">${escapeHtml(footer)}</div>` : '') +
         `</section>`
       )
@@ -225,6 +240,7 @@ export function buildSpreadsheetPrintHtml(
     `.sheet-title{font-size:12pt;font-weight:700;margin:0 0 6px 0;}` +
     `.sheet-table{border-collapse:collapse;table-layout:fixed;page-break-inside:auto;}` +
     `.sheet-table tr{page-break-inside:avoid;break-inside:avoid;}` +
+    `.sheet-table thead{display:table-header-group;}` +
     `.sheet-table td{padding:4px 6px;vertical-align:middle;overflow:hidden;word-break:break-word;white-space:pre-wrap;}` +
     `.sheet-table.gridlines td{border:0.5pt solid #9ca3af;}` +
     `@media print{section.sheet:last-child{page-break-after:auto;}}` +

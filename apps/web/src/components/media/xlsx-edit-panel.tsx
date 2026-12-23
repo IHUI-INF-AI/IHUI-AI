@@ -50,6 +50,8 @@ import {
   buildGridMergeMaps,
   buildSpreadsheetPrintInput,
   cellRefAt,
+  computeAutoFitColumnWidths,
+  computeAutoFitRowHeights,
   createBlankSpreadsheetSheet,
   deleteSpreadsheetColumn,
   deleteSpreadsheetRow,
@@ -127,6 +129,17 @@ interface SelectionRect {
 const EMPTY_HISTORY: HistoryState = { past: [], future: [] }
 const EMPTY_STATE: WorkbookState = { sheets: [], activeId: '' }
 
+const FONT_FAMILIES = [
+  { value: '', label: '字体' },
+  { value: '宋体', label: '宋体' },
+  { value: '黑体', label: '黑体' },
+  { value: '微软雅黑', label: '微软雅黑' },
+  { value: '楷体', label: '楷体' },
+  { value: '仿宋', label: '仿宋' },
+  { value: '等线', label: '等线' },
+  { value: 'Arial', label: 'Arial' },
+  { value: 'Times New Roman', label: 'Times New Roman' },
+]
 const FONT_SIZES = [9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36]
 const NUM_FMT_OPTIONS = [
   { value: '', label: '常规' },
@@ -168,6 +181,7 @@ const CLEAR_FORMAT_PATCH: XlsxStylePatch = {
   italic: false,
   underline: false,
   fontSize: 11,
+  fontFamily: null,
   color: null,
   fill: null,
   align: null,
@@ -1211,6 +1225,28 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     setSelection(nextSelection)
   }, [mutate, resetEditSession])
 
+  const autoFitColumnWidths = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet) return
+    resetEditSession()
+    const colWidths = computeAutoFitColumnWidths(sheet)
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) => (item.id === sheet.id ? { ...item, colWidths } : item)),
+    }))
+  }, [mutate, resetEditSession])
+
+  const autoFitRowHeights = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet) return
+    resetEditSession()
+    const rowHeights = computeAutoFitRowHeights(sheet)
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) => (item.id === sheet.id ? { ...item, rowHeights } : item)),
+    }))
+  }, [mutate, resetEditSession])
+
   const applyStylePatchFromSelection = React.useCallback(
     (patch: XlsxStylePatch) => applyStyle(patch),
     [applyStyle],
@@ -1787,6 +1823,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const fontSizeOptions = FONT_SIZES.includes(Number(fontSizeValue))
     ? FONT_SIZES
     : [...FONT_SIZES, Number(fontSizeValue)].sort((a, b) => a - b)
+  const fontFamilyValue = currentStyle?.fontFamily ?? ''
+  const hasCustomFontFamily =
+    Boolean(fontFamilyValue) && !FONT_FAMILIES.some((option) => option.value === fontFamilyValue)
   const numFmtValue = currentStyle?.numFmt ?? ''
   const hasCustomNumFmt =
     numFmtValue !== '' && !NUM_FMT_OPTIONS.some((option) => option.value === numFmtValue)
@@ -1997,6 +2036,26 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             >
               <Underline className="h-3.5 w-3.5" />
             </ToolButton>
+            <NativeSelect
+              title="字体"
+              aria-label="字体"
+              value={fontFamilyValue}
+              disabled={!stylesSupported || !activeSheet}
+              onChange={(event) =>
+                applyStylePatchFromSelection({ fontFamily: event.target.value || null })
+              }
+              className="h-7 max-w-[112px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              data-testid="xlsx-edit-font-family"
+            >
+              {FONT_FAMILIES.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+              {hasCustomFontFamily ? (
+                <option value={fontFamilyValue}>{fontFamilyValue}</option>
+              ) : null}
+            </NativeSelect>
             <NativeSelect
               title="字号"
               aria-label="字号"
@@ -2325,6 +2384,22 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 className="h-5 w-14 rounded border border-border bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
               />
             </label>
+            <ToolButton
+              title="按内容自动调整所有列宽"
+              onClick={autoFitColumnWidths}
+              disabled={!sizesSupported || !activeSheet}
+              testId="xlsx-edit-auto-col-width"
+            >
+              自适应列宽
+            </ToolButton>
+            <ToolButton
+              title="按内容与自动换行自动调整所有行高"
+              onClick={autoFitRowHeights}
+              disabled={!sizesSupported || !activeSheet}
+              testId="xlsx-edit-auto-row-height"
+            >
+              自适应行高
+            </ToolButton>
           </div>
 
           {findOpen ? (

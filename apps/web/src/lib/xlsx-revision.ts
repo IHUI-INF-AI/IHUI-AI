@@ -361,7 +361,7 @@ export interface XlsxStylePatch {
   readonly italic?: boolean
   readonly underline?: boolean
   readonly fontSize?: number
-  readonly fontFamily?: string
+  readonly fontFamily?: string | null
   readonly color?: string | null
   readonly fill?: string | null
   readonly align?: 'left' | 'center' | 'right' | null
@@ -523,7 +523,8 @@ function modifyFontXml(baseFont: string, patch: XlsxStylePatch): string {
     xml = xml.replace(/<szCs\b[^>]*\/>/g, '')
   }
   if (patch.fontFamily !== undefined) {
-    replaceChild('name', `<name val="${escapeXmlAttr(patch.fontFamily)}"/>`)
+    const family = patch.fontFamily?.trim() || 'Calibri'
+    replaceChild('name', `<name val="${escapeXmlAttr(family)}"/>`)
     xml = xml.replace(/<scheme\b[^>]*\/>/g, '')
   }
   const color = normalizeColorInput(patch.color)

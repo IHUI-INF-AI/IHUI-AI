@@ -157,10 +157,9 @@ def test_master_fallback_chain_is_ordered_and_deduped() -> None:
     assert chain[1] == "raccoon/sn-sensenova-6-9-flash"
     assert chain[2] == "doubao/person-kimi-k3-1-pro-261111"
     assert chain[3] == "doubao/person-glm-5-4"
-    assert chain[4] == "openrouter/nvidia/nemotron-3.5-lightning:free"
-    assert chain[5] == "doubao/person-qwen3-8-flash"
-    assert chain[6] == "openrouter/recursive/flint-v1.1:free"
-    assert chain[7] == "doubao/person-qwen4-max"
+    assert chain[4] == "doubao/person-qwen3-8-flash"
+    assert chain[5] == "doubao/person-qwen4-max"
+    assert all("openrouter/" not in m or not m.endswith(":free") for m in chain)
     assert "doubao/person-deepseek-v4-1-flash-261017" not in chain
     assert len(chain) == len(set(chain))
     # 主模型落到其它候选时，降级链仍优先回到默认档。

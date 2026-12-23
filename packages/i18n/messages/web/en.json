@@ -13059,7 +13059,18 @@
     "agreementNoticeTitle": "Please Agree to Continue",
     "desktopSsoSuccess": "Login successful, synced to desktop",
     "desktopSsoOpenFailed": "Failed to open browser, check network and retry",
-    "sessionLoggedOutHint": "Session ended, please log in again to continue"
+    "sessionLoggedOutHint": "Session ended, please log in again to continue",
+    "wallboardTitle": "Open the live dashboard?",
+    "wallboardDescription": "The wallboard shows live production status. You can also open it anytime from \"Dashboard → Monitoring wallboard\" in the left sidebar.",
+    "wallboardConfirm": "Open wallboard",
+    "wallboardCancel": "Not now",
+    "captchaRequired": "Complete the human verification, then tap send again",
+    "captchaSubmitRequired": "Complete the verification above, then tap sign in again",
+    "captchaLoadFailed": "The verification widget failed to load (usually the network cannot reach the verification service). Check your connection and refresh the page. If it still fails, use \"Sign in with browser\" in the login dialog, which opens your system browser and does not rely on this window's verification environment.",
+    "twoFactorCancelled": "Two-factor verification cancelled",
+    "loginRequestFailed": "Sign-in request failed",
+    "appQrGenerateFailed": "Failed to generate the QR code. Please try again.",
+    "embeddedLoginTitle": "Sign in to IHUI AI"
   },
   "behavior": {
     "createdAt": "Recorded At",
@@ -22428,7 +22439,8 @@
     "activityTitle": "Activity feed",
     "none": "None",
     "statsLoadFailed": "Failed to load usage stats",
-    "refreshRetryHint": "Click refresh to retry"
+    "refreshRetryHint": "Click refresh to retry",
+    "dispatchStatsLoadFailed": "Failed to load statistics"
   },
   "checkin": {
     "title": "Check-in Assistant",
@@ -32297,7 +32309,17 @@
     "clearAriaLabel": "Clear search"
   },
   "statusPage": {
-    "incidentsUnavailable": "Incident data for the last 30 days is temporarily unavailable"
+    "incidentsUnavailable": "Incident data for the last 30 days is temporarily unavailable",
+    "operational": "Operational",
+    "degraded": "Degraded",
+    "outage": "Outage",
+    "modelsAvailability": "Model availability ({count})",
+    "noPublicModels": "No public models yet",
+    "errorRate": "Error rate",
+    "recentIncident": "Last incident",
+    "loading": "Loading…",
+    "loadFailedRetry": "Failed to load. You can retry.",
+    "expandAllRemaining": "Show all ({count} more)"
   },
   "hrHub": {
     "title": "HR",
@@ -37805,7 +37827,17 @@
     "loading": "loading...",
     "activeLoadFailed": "Active dispatch failed to load",
     "noActive": "No active orders",
-    "queueLoadFailed": "Task queue loading failed"
+    "queueLoadFailed": "Task queue loading failed",
+    "statsTotal": "Total dispatches",
+    "statsActive": "Active",
+    "messageTypeTask": "Task",
+    "messageTypeReview": "Review",
+    "messageTypeCritique": "Critique",
+    "messageTypeVote": "Vote",
+    "messageTypeResult": "Result",
+    "interAgentMessages": "Messages between agents",
+    "noMessages": "No messages yet",
+    "dagEmpty": "No DAG configuration"
   },
   "finGap": {
     "yearEndDone": "Year-end completed",

@@ -64,7 +64,7 @@ export function ForgotPasswordForm() {
         // 2026-11-28:发码闸升级(同 IP 超阈值)时，原先只会看到"请求过于频繁,请稍后再试"
         // —— 而这张卡片现在自带人机验证控件，能真做。给出可执行的下一步，别让用户以为是死限流。
         if (r.errorCode === 'challenge_required' && turnstileEnabled) {
-          setError('请先完成人机验证，再点一次发送')
+          setError(t('captchaRequired'))
           return
         }
         setError(r.error || t('registerFailed'))

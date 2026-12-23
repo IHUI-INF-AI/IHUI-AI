@@ -2835,3 +2835,11 @@
 - **验证读数**：`relay-magpie-artifacts-list-detail.test.ts`、`relay-magpie-artifacts-mcp.test.ts`、`relay-magpie-artifacts-read-paths.test.ts` 合计 **15/15 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `parseArtifactRef`、`readArtifactMeta`、`artifactsDir`、`listArtifactAssets` 与 `ArtifactError`，在原 `runList` 入口原地扩展分支与游标格式，未新增列表服务。
 - **边界说明**：单制品文件清单不分页（与上游一致），资产清单按 `limit` 分页；`public` 过滤沿用本仓 `sharedArtifact` 判定；不带 `id` 的 `files`/`assets` 仍为聚合筛选，与上游“必须带 id”存在有意保留的向后兼容差异；其余历史未完成项不变。
+
+### 第 421 批（2026-12-24）：`read_artifact out_dir` 资产扩展名补齐
+
+- **缺口与目标**：第 419 批资产落盘扩展名只覆盖部分内容类型，本仓允许上传的 `text/markdown`、`text/javascript`、`audio/mp4`（m4a）、`video/webm`、`font/otf` 会落成无扩展名文件；对标上游按 MIME 反查扩展名，补齐与 `artifactAssetMimeForPath` 可产生类型集合一致的映射。
+- **实现**：`relay-magpie-artifacts-mcp.ts` 的 `assetOutExt` 增加 `.md`、`.js`、`.m4a`、`.webm`、`.otf` 五条映射；扩展 `tests/relay-magpie-artifacts-read-paths.test.ts` 资产用例，上传 `notes.md` 后经 `read_artifact asset_id + out_dir` 写出 `<assetId>.md` 且内容一致。
+- **验证读数**：`relay-magpie-artifacts-read-paths.test.ts` **4/4 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：只原地补全 `assetOutExt` 映射表，沿用第 419 批 `writeOutFile` 落盘逻辑，未新增工具或模块。
+- **边界说明**：未知内容类型仍不补扩展名（与上游 `mime.ExtensionsByType` 无结果时一致）；其余历史未完成项不变。

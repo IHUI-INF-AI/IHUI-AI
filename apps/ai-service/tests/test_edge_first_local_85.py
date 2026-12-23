@@ -102,4 +102,48 @@ def test_openrouter_free_models_never_enter_auto_candidates():
     assert all(mid not in plan.candidates for mid in free_models)
     assert all(mid not in plan.relaxed for mid in free_models)
     assert plan.candidates[0] == "agnes/agnes-2.5-flash"
+    assert _is_auto_route_excluded("openrouter/free")
+
+
+def test_default_model_chain_never_falls_into_retired_or_openrouter_free():
+    from app.core.llm_gateway import _auto_fallback_model, _default_model_chain
+
+    chain = _default_model_chain()
+    assert chain
+    assert all(not m.startswith("stepfun/") for m in chain)
+    assert all(not _is_auto_route_excluded(m) for m in chain)
+    assert not _auto_fallback_model().startswith(("stepfun/", "openrouter/"))
+
+
+def test_openrouter_free_quota_probe_filters_only_free_tier():
+    import asyncio
+    import time
+
+    from app.services.model_availability import ModelAvailabilityService
+
+    class _Resp:
+        status_code = 200
+
+        def json(self):
+            return {
+                "data": {
+                    "free_model_daily_requests": {
+                        "used": 1025,
+                        "limit": 1000,
+                        "remaining": 0,
+                    }
+                }
+            }
+
+    class _Client:
+        async def get(self, url, headers=None):
+            return _Resp()
+
+    svc = ModelAvailabilityService()
+    asyncio.run(svc._probe_openrouter_free_quota(_Client(), "test-key"))
+    assert svc.is_openrouter_free_quota_exhausted() is True
+    assert svc.is_model_available("openrouter/liquid/lfm-3-1.7b:free") is False
+    # 探测结论跨过 UTC 零点后自动失效,不会把恢复后的免费档永久藏起来
+    svc._openrouter_free_quota["reset_at"] = time.time() - 1
+    assert svc.is_openrouter_free_quota_exhausted() is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

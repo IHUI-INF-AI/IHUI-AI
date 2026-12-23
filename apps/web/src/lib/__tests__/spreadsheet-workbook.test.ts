@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 import * as XLSX from 'xlsx'
 import {
   buildGridMergeMaps,
+  computeAutoFitColumnWidths,
+  computeAutoFitRowHeights,
   deleteSpreadsheetColumn,
   deleteSpreadsheetRow,
   displayValueFromRaw,
@@ -277,6 +279,44 @@ describe('多格式表格读取模型', () => {
     expect(editedSpreadsheetName('预算.xlsx', 'xlsx')).toBe('预算-编辑稿.xlsx')
     expect(editedSpreadsheetName('数据.csv', 'csv')).toBe('数据-编辑稿.csv')
     expect(spreadsheetMimeOf('ods')).toContain('opendocument.spreadsheet')
+  })
+
+  it('自适应列宽与行高按中文宽度、换行和自动换行计算并限制上下界', () => {
+    const sheet: SpreadsheetSheetModel = {
+      id: 'sheet-fit',
+      name: '排版',
+      rows: [
+        ['项目', '很长的中文内容\n第二行'],
+        ['A', '短'],
+        ['B', ''],
+      ],
+      raws: [
+        ['项目', '很长的中文内容\n第二行'],
+        ['A', '短'],
+        ['B', ''],
+      ],
+      startRow: 0,
+      startCol: 0,
+      styles: { B1: { wrap: true } },
+      merges: [],
+      colWidths: {},
+      rowHeights: {},
+      truncated: false,
+    }
+    const widths = computeAutoFitColumnWidths(sheet)
+    expect(widths[0]).toBe(56)
+    expect(widths[1]).toBe(122)
+    const heights = computeAutoFitRowHeights(sheet)
+    expect(heights[1]).toBe(62)
+    expect(heights[2]).toBe(26)
+    const narrowWrap = computeAutoFitRowHeights({
+      ...sheet,
+      colWidths: { 1: 400 },
+      rows: [['长文本'.repeat(40)]],
+      raws: [['长文本'.repeat(40)]],
+      styles: { A1: { wrap: true } },
+    })
+    expect(narrowWrap[1]).toBe(300)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

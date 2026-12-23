@@ -13059,7 +13059,18 @@
     "agreementNoticeSafe": "我們重視您的隱私安全",
     "agreementNoticeTitle": "用戶協議",
     "implicitAgree": "登錄即表示同意",
-    "moreLoginMethods": "更多登錄方式"
+    "moreLoginMethods": "更多登錄方式",
+    "wallboardTitle": "要看數據大屏嗎？",
+    "wallboardDescription": "大屏即時展示生產運行狀態；之後可隨時從左側「數據看板 → 監控大屏」進入。",
+    "wallboardConfirm": "看大屏",
+    "wallboardCancel": "先不用",
+    "captchaRequired": "請先完成人機驗證，再點一次傳送",
+    "captchaSubmitRequired": "請先完成上方的人機驗證，再點登入",
+    "captchaLoadFailed": "人機驗證元件載入失敗（多為網路無法存取驗證服務）。請檢查網路後重新整理頁面重試；若仍失敗，可改用登入彈窗中的「在瀏覽器中登入」按鈕（走系統瀏覽器，不依賴本視窗的驗證環境）。",
+    "twoFactorCancelled": "2FA 驗證已取消",
+    "loginRequestFailed": "登入請求失敗",
+    "appQrGenerateFailed": "二維碼生成失敗，請重試",
+    "embeddedLoginTitle": "登入智匯AI"
   },
   "behavior": {
     "createdAt": "記錄時間",
@@ -22443,7 +22454,8 @@
     "activityTitle": "活動流",
     "none": "無",
     "statsLoadFailed": "用量統計載入失敗",
-    "refreshRetryHint": "點擊重新整理重試"
+    "refreshRetryHint": "點擊重新整理重試",
+    "dispatchStatsLoadFailed": "統計資料載入失敗"
   },
   "checkin": {
     "title": "簽到助手",
@@ -32312,7 +32324,17 @@
     "clearAriaLabel": "清空搜尋"
   },
   "statusPage": {
-    "incidentsUnavailable": "最近 30 天的事件資料暫時取不到"
+    "incidentsUnavailable": "最近 30 天的事件資料暫時取不到",
+    "operational": "正常運行",
+    "degraded": "效能降級",
+    "outage": "服務中斷",
+    "modelsAvailability": "模型可用性 ({count})",
+    "noPublicModels": "暫無公開模型",
+    "errorRate": "錯誤率",
+    "recentIncident": "最近事件",
+    "loading": "載入中…",
+    "loadFailedRetry": "載入失敗，可重試",
+    "expandAllRemaining": "展開全部（還有 {count} 個）"
   },
   "hrHub": {
     "title": "人事部",
@@ -37571,7 +37593,17 @@
     "loading": "載入中...",
     "activeLoadFailed": "活躍派單載入失敗",
     "noActive": "無活躍派單",
-    "queueLoadFailed": "任務佇列載入失敗"
+    "queueLoadFailed": "任務佇列載入失敗",
+    "statsTotal": "總派單",
+    "statsActive": "活躍中",
+    "messageTypeTask": "任務",
+    "messageTypeReview": "評審",
+    "messageTypeCritique": "批評",
+    "messageTypeVote": "投票",
+    "messageTypeResult": "結果",
+    "interAgentMessages": "Agent 間訊息",
+    "noMessages": "暫無訊息",
+    "dagEmpty": "無 DAG 設定"
   },
   "finGap": {
     "yearEndDone": "年結已完成",

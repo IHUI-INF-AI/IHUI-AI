@@ -1104,6 +1104,61 @@ export function deleteSpreadsheetColumn(
   }
 }
 
+function visualTextUnits(text: string): number {
+  let units = 0
+  for (const char of text) units += /[\u1100-\uffff]/.test(char) ? 2 : 1
+  return units
+}
+
+/** 按单元格内容估算自适应列宽（像素），仅返回有数据的列，范围 56–400。 */
+export function computeAutoFitColumnWidths(
+  sheet: SpreadsheetSheetModel,
+): Readonly<Record<number, number>> {
+  const widths: Record<number, number> = {}
+  const colCount = sheet.rows.reduce((max, row) => Math.max(max, row.length), 0)
+  for (let c = 0; c < colCount; c += 1) {
+    let maxUnits = 0
+    for (let r = 0; r < sheet.rows.length; r += 1) {
+      const text = String(sheet.rows[r]?.[c] ?? '')
+      for (const line of text.split('\n')) {
+        maxUnits = Math.max(maxUnits, visualTextUnits(line))
+      }
+    }
+    widths[sheet.startCol + c] = Math.min(400, Math.max(56, Math.round(maxUnits * 7 + 24)))
+  }
+  return widths
+}
+
+/** 按换行和自动换行内容估算自适应行高（像素），范围 24–300。 */
+export function computeAutoFitRowHeights(
+  sheet: SpreadsheetSheetModel,
+): Readonly<Record<number, number>> {
+  const heights: Record<number, number> = {}
+  for (let r = 0; r < sheet.rows.length; r += 1) {
+    let lines = 1
+    const row = sheet.rows[r] ?? []
+    for (let c = 0; c < row.length; c += 1) {
+      const text = String(row[c] ?? '')
+      if (!text) continue
+      const style = sheet.styles[cellRefAt(sheet, r, c)]
+      const explicitLines = text.split('\n')
+      if (style?.wrap) {
+        const colWidth = sheet.colWidths[sheet.startCol + c] ?? 96
+        const capacity = Math.max(1, Math.floor((colWidth - 12) / 7))
+        let wrapped = 0
+        for (const line of explicitLines) {
+          wrapped += Math.max(1, Math.ceil(visualTextUnits(line) / capacity))
+        }
+        lines = Math.max(lines, wrapped)
+      } else {
+        lines = Math.max(lines, explicitLines.length)
+      }
+    }
+    heights[sheet.startRow + r + 1] = Math.min(300, Math.max(24, lines * 18 + 8))
+  }
+  return heights
+}
+
 /** 把编辑模型转成打印输入，编辑面板与查看器打印入口共用同一份转换。 */
 export function buildSpreadsheetPrintInput(
   title: string,

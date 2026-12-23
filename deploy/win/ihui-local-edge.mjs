@@ -114,9 +114,9 @@ const flightI18nCoreByLocale = new Map()
 // 因此匿名外壳可安全常驻 1 小时（另留 30 分钟陈旧兜底）；4 分钟预热命中新鲜壳直接返回内存体，
 // 不再每轮重渲染 200+ 页面把边缘和上游拖慢。
 const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MS || 3600000)
-// R50：60 秒新鲜期过后再保留 5 分钟陈旧窗口。期间第一个访客先立刻拿到旧匿名外壳（不排队冷回源），
-// 同一时刻只由一个后台请求刷新缓存；刷新成功换新，失败则继续用旧壳直到窗口结束，避免回源抖动直接卡住页面。
-const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 1800000)
+// R50：过期后再保留 24 小时陈旧窗口：期间访客先立刻拿到旧匿名外壳（不排队冷回源），后台单请求刷新。
+// 30 分钟旧窗口不够覆盖低流量页面的定时刷新周期，过期后首个访客会被迫现场等 SSR 秒级冷回源。
+const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 86400000)
 const DYNAMIC_HTML_REFRESH_RETRY_MS = 5000
 // 外壳经 flight 外置后原始体仅 ~100KB，按全部应用壳路由 × 全部语言/币种桶留足槽位，
 // 避免任何路由的多语言/币种外壳互相挤掉或被真实访客条目淘汰。
@@ -1617,8 +1617,11 @@ function serveDynamicBundleHtml(req, res, started, match) {
       // 内部预热遇陈旧缓存时不回旧页，继续走一次回源刷新：真正串行等待新壳落缓存，
       // 避免旧写法里每个内部请求瞬间拿到 STALE 而把十几个 SSR 刷新同时并发打向上游。
       // 后台已有同键刷新（含排队）时直接复用其成果，预热不重复回源。
+      // 内部预热请求是主动刷新：只要当前没有同键后台刷新，就绕过内存旧壳回源一次并替换。
+      // 旧判断只放行已过期条目，导致 15 分钟临近过期窗口里的预热被当成普通 HIT 直接返回，
+      // 等到整点过期时才刷新；改成临近过期主动换新，访客始终拿到新鲜壳。
       const backgroundBusy = !fresh && dynamicHtmlRefreshing.has(cacheKey)
-      if (!(prewarmRefresh && !fresh && !backgroundBusy)) {
+      if (!(prewarmRefresh && !backgroundBusy)) {
         const cacheState = fresh ? 'DYNAMIC-HTML-HIT' : 'DYNAMIC-HTML-STALE'
         if (etagMatchesIfNoneMatch(req.headers['if-none-match'], hit.etag)) {
           const notModified = {
@@ -3735,7 +3738,7 @@ const PUBLIC_PAGE_CACHE_PREFIX = '/__ihui_public__'
 // 预热只针对本机监听的主机名；缓存键第四段必须与入站请求 requestHost(req) 一致。
 const PREWARM_HOST_TAG = String(HOST || 'fast.aizhs.top').split(':')[0].toLowerCase()
 const PUBLIC_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_CACHE_MS || 600000)
-const PUBLIC_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_STALE_MS || 1800000)
+const PUBLIC_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_STALE_MS || 86400000)
 const HOME_LOCALES = new Set(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
 // 首页导航直达以及页脚/套餐入口链接到的公开页：匿名 GET 可按 locale/币种/语言分桶缓存，避免每次点进去吃 100~600ms SSR。
 // /login?* 动态形态与 /settings/model-record 等可能读取登录态的页面不在名单内。
@@ -5634,7 +5637,7 @@ async function prewarmLoginKeyWithDerive(key, epoch) {
 }
 let hotDynamicPrewarmPromise = null
 let lastHotDynamicPrewarmAt = 0
-const HOT_DYNAMIC_PREWARM_INTERVAL_MS = 15000
+const HOT_DYNAMIC_PREWARM_INTERVAL_MS = 10000
 // 今日头条、热门故事、热门分类/标签/文章等动态详情页随内容更新，无法写死在名单里：
 // 定时从本机公开 API 重新发现，只补缺失或临近过期的语言/币种桶，让刚上榜的详情页在访客点击前就有可命中壳。
 // 旧实现把热门页塞进 8 分钟一次的全量公开页预热里，新上榜文章在下一轮前一直冷回源（实测首访 250~700ms），
@@ -5915,9 +5918,10 @@ function prewarmAppShells() {
     if (coreSet.has(route)) continue
     for (let i = 1; i < buckets.length; i++) queue.push({ route, bucket: buckets[i] })
   }
-  // 应用外壳缓存上限800条，而全量10桶队列有2600+条：超出容量的后半队列写入即淘汰前面的条目，
-  // 会让预热每30秒从零重跑并持续占满边缘主线程。只预热容量内的高优先子集，其余用户首访按需入缓存。
-  const appShellWarmQueueMax = Math.max(1, PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES - 80)
+  // 应用外壳缓存上限8000条，全量 241 路由 × 11 语言/币种桶约2651条都在容量内；
+  // 旧代码误按公开动态页上限800裁剪成720条队列，后1900多条外壳永远轮不到定时刷新，
+  // 1小时后新鲜期一过先变 STALE，再半小时陈旧窗口结束后真实访客就吃秒级冷回源。
+  const appShellWarmQueueMax = Math.max(1, DYNAMIC_HTML_CACHE_MAX_ENTRIES - 80)
   if (queue.length > appShellWarmQueueMax) queue.length = appShellWarmQueueMax
   const startedAt = Date.now()
   const epoch = prewarmEpoch
@@ -5953,7 +5957,7 @@ function prewarmAppShells() {
 // 切页补词接口 `/i18n-messages?locale=&path=` 与缺键补丁 `?ns=` 的内容只随语言/路由/命名空间变化，
 // 与登录态无关；在边缘缓存成 br/gzip 变体后，公开页之间切页、弹窗缺词自愈都不再每次回源 Next。
 const I18N_CACHE_TTL_MS = 600000
-const I18N_CACHE_STALE_MS = 1800000
+const I18N_CACHE_STALE_MS = 86400000
 const I18N_CACHE_MAX_ENTRIES = 360
 const i18nCache = new Map()
 const i18nInflight = new Map()
@@ -9316,7 +9320,11 @@ if (LOGIN_CACHE_TTL_MS > 0) {
   warmAll()
   setInterval(warmAll, refreshEvery).unref?.()
   // 热门动态详情页独立补热节拍：内容榜单几分钟一变，不等 8 分钟一轮的公开页全量预热。
-  if (INTERNAL_HTTP_PORT > 0) setInterval(() => { prewarmHotDynamicPages().catch(() => {}) }, HOT_DYNAMIC_PREWARM_INTERVAL_MS).unref?.()
+  // 启动完成立即补一轮，避免重启/切流后到首个 10 秒节拍前新上榜详情页的首访 MISS。
+  if (INTERNAL_HTTP_PORT > 0) {
+    setTimeout(() => { prewarmHotDynamicPages({ force: true }).catch(() => {}) }, 100).unref?.()
+    setInterval(() => { prewarmHotDynamicPages().catch(() => {}) }, HOT_DYNAMIC_PREWARM_INTERVAL_MS).unref?.()
+  }
   // 公开 JSON 独立短节拍刷新:不被长耗时的静态资源/公开页预热拖住,避免 60 秒 TTL 过期后掉到 STALE。
   const apiWarmEvery = Math.max(5000, Math.min(15000, refreshEvery))
   setInterval(() => { prewarmPublicApis().catch(() => {}) }, apiWarmEvery).unref?.()

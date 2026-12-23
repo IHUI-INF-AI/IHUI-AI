@@ -64,6 +64,31 @@ describe('表格打印文档生成', () => {
     expect(html).not.toContain('说明')
     expect(html).toContain('办公用品')
     expect(html).toContain('1200')
+    expect(html).not.toContain('<thead>')
+  })
+
+  it('重复标题行开启后表头放入 thead，正文从第二行起', () => {
+    const html = buildSpreadsheetPrintHtml(INPUT, {
+      ...DEFAULT_SPREADSHEET_PRINT_OPTIONS,
+      repeatHeaderRows: 1,
+      header: '',
+      footer: '',
+    })
+    expect(html).toContain('<thead><tr')
+    expect(html).toContain('项目')
+    expect(html).toContain('colspan="2"')
+    expect(html).toContain('</thead><tbody><tr')
+    expect(html).toContain('办公用品')
+    expect(html).toContain('.sheet-table thead{display:table-header-group;}')
+    const unmerged = buildSpreadsheetPrintHtml(
+      {
+        ...INPUT,
+        sheets: [{ ...INPUT.sheets[0]!, merges: [] }],
+      },
+      { ...DEFAULT_SPREADSHEET_PRINT_OPTIONS, repeatHeaderRows: 1, header: '', footer: '' },
+    )
+    expect(unmerged).toContain('<thead><tr><td style=')
+    expect(unmerged).toContain('>金额</td></tr></thead>')
   })
 
   it('全部工作表模式包含每张表，并保留合并单元格与样式', () => {

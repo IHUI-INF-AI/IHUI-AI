@@ -187,7 +187,7 @@ export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
         pollTimer = setInterval(poll, POLL_INTERVAL_MS)
       } catch {
         if (!cancelled) {
-          setErrorMsg('二维码生成失败,请重试')
+          setErrorMsg(t('appQrGenerateFailed'))
           setStatus('error')
         }
       }

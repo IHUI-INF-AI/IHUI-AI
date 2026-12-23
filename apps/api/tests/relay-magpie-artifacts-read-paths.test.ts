@@ -203,5 +203,22 @@ describe('read_artifact paths and out_dir', () => {
     )
     expect(readBack.isError).not.toBe(true)
     expect(textOf(readBack)).toContain('type: image/png')
+
+    writeFileSync(join(work, 'notes.md'), '# notes')
+    const upMd = await callArtifactsMcpTool(
+      'publish_artifact',
+      { id, asset: true, root: work, file_path: 'notes.md' },
+      { dir: work },
+    )
+    expect(upMd.isError).not.toBe(true)
+    const assets = structured<{ assets: Array<{ id: string }> }>(upMd).assets
+    const mdId = assets.find((x) => x.id !== assetId)!.id
+    const mdOut = await callArtifactsMcpTool(
+      'read_artifact',
+      { id, asset_id: mdId, out_dir: 'asset-md' },
+      { dir: work },
+    )
+    expect(mdOut.isError).not.toBe(true)
+    expect(readFileSync(join(work, 'asset-md', `${mdId}.md`), 'utf8')).toBe('# notes')
   })
 })

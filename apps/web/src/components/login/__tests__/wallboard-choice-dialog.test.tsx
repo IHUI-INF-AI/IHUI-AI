@@ -19,7 +19,14 @@ const pushMock = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock, replace: vi.fn(), prefetch: vi.fn() }),
 }))
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) =>
+    ({
+      wallboardTitle: '要看数据大屏吗？',
+      wallboardConfirm: '看大屏',
+      wallboardCancel: '先不用',
+    })[key] ?? key,
+}))
 vi.mock('@ihui/ui-react', () => ({
   Button: ({ children, ...rest }: any) => <button {...rest}>{children}</button>,
   TapTarget: ({ children, ...rest }: any) => <button {...rest}>{children}</button>,

@@ -30,7 +30,14 @@ const authState = vi.hoisted(() => ({ user: null as { roleId?: number; role?: st
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock, replace: vi.fn(), prefetch: vi.fn() }),
 }))
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) =>
+    ({
+      wallboardTitle: '要看数据大屏吗？',
+      wallboardConfirm: '看大屏',
+      wallboardCancel: '先不用',
+    })[key] ?? key,
+}))
 vi.mock('lucide-react', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return { ...actual, ExternalLink: () => null }
