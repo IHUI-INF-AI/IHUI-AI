@@ -790,6 +790,21 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         acc += streamDec.decode(value, { stream: true })
       }
       expect(acc).toContain(': connected')
+
+      // 无关的白名单变更不应关闭仍有权限的访客连接。
+      const unrelated = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', invite_email: 'other@example.com', invite_role: 'view' },
+        caller,
+      )
+      expect(unrelated.isError).not.toBe(true)
+      const pendingRead = streamReader.read()
+      const early = await Promise.race([
+        pendingRead.then((r) => (r.done ? 'closed' : 'data')),
+        new Promise<string>((resolve) => setTimeout(() => resolve('open'), 400)),
+      ])
+      expect(early).toBe('open')
+
       const denied = await callArtifactsMcpTool(
         'share_artifact',
         { id, action: 'set_access', deny_visitor: visitor },
@@ -801,15 +816,10 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       }
       expect(deniedState.acl.some((entry) => entry.subject === visitor)).toBe(false)
       expect(deniedState.requests.find((r) => r.visitor === visitor)?.status).toBe('denied')
-      let streamEnded = false
-      const streamDeadline = Date.now() + 3000
-      while (Date.now() < streamDeadline) {
-        const { done } = await streamReader.read()
-        if (done) {
-          streamEnded = true
-          break
-        }
-      }
+      const streamEnded = await Promise.race([
+        pendingRead.then((r) => r.done),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
+      ])
       expect(streamEnded).toBe(true)
       const deniedPage = await server.inject({
         method: 'GET',
