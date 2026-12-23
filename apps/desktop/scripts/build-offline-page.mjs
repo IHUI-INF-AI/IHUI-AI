@@ -171,12 +171,13 @@ function shellWithStatus(sourceFile, { wide = false } = {}) {
 }
 
 function tagShellRoot(html, id) {
-  // 快照文件可能带仓库统一的版权/溯源头注释，不能用 ^ 锚定首字符。
-  // 只替换真实工作区根 div 的 class 前缀，保留其余 DOM 原样。
-  const needle = '<div class="flex h-dvh '
-  const at = html.indexOf(needle)
-  if (at < 0) throw new Error(`真实壳缺少工作区根节点：${id}`)
-  return html.slice(0, at) + `<div id="${id}" class="flex h-dvh ` + html.slice(at + needle.length)
+  // 快照文件可能带仓库统一的版权/溯源头注释,线上改版也可能在 class 前加任意属性
+  // (如 data-global-shell=""),不能按固定前缀字符串查找;改为匹配首个 class 含
+  // flex h-dvh 的 div 起始标签,只插入 id 并保留其余 DOM/属性原样。
+  const root = /<div\b(?=[^>]*\bclass="[^"]*\bflex h-dvh\b)[^>]*>/.exec(html)
+  if (!root) throw new Error(`真实壳缺少工作区根节点：${id}`)
+  const opening = root[0].replace(/^<div\b/, `<div id="${id}"`)
+  return html.slice(0, root.index) + opening + html.slice(root.index + root[0].length)
 }
 
 const compact = tagShellRoot(
