@@ -695,6 +695,12 @@ export const publishRoutes: FastifyPluginAsync = async (server) => {
     await proxyToAiService(request, reply, `/scan-login/${encodeURIComponent(taskId)}/interact`)
   })
 
+  // 网易号等表单登录平台:前端在程序内提交邮箱密码/手机验证码,透传到 ai-service 浏览器任务。
+  server.post('/publish/scan-login/:taskId/form-login', async (request, reply) => {
+    const { taskId } = request.params as { taskId: string }
+    await proxyToAiService(request, reply, `/scan-login/${encodeURIComponent(taskId)}/form-login`)
+  })
+
   // 外部 Chrome 扫码登录(2026-09-02 新增):带调试端口启动系统 Chrome + CDP 附着,
   // 前端拿到 session_id 后复用 detect-from-cdp 轮询,登录成功自动保存账号。
   server.post('/publish/scan-login/external-start', async (request, reply) => {
