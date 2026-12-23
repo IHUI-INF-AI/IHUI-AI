@@ -1588,6 +1588,30 @@ export function WebWorkPanel() {
     setAiTimelineOpen(true)
   }, [])
 
+  // 桌面协作条 HUD 的「操作记录」按钮:复用现有 AI 操作记录弹层,不另建审计界面。
+  React.useEffect(() => {
+    if (!desktop) return
+    let alive = true
+    let off: (() => void) | undefined
+    void import('@tauri-apps/api/event')
+      .then(({ listen }) =>
+        listen('desktop-ai-timeline-open', () => {
+          if (alive) openAiTimeline()
+        }),
+      )
+      .then((unlisten) => {
+        if (alive) off = unlisten
+        else unlisten()
+      })
+      .catch(() => {
+        /* 非 Tauri 或事件插件未就绪:不影响面板 */
+      })
+    return () => {
+      alive = false
+      off?.()
+    }
+  }, [desktop, openAiTimeline])
+
   const openLibrary = React.useCallback(
     (tab: 'bookmarks' | 'history' = 'bookmarks') => {
       setDownloadsOpen(false)

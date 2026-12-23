@@ -24,7 +24,7 @@ use std::{
 };
 
 use serde_json::{json, Value};
-use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
 
 /// HUD 窗口 label(能力文件 `capabilities/desktop-hud.json` 按此授权)。
 pub const HUD_WINDOW_LABEL: &str = "desktop-hud";
@@ -418,7 +418,7 @@ pub fn desktop_hud_status() -> Value {
     current_snapshot()
 }
 
-/// HUD 按钮动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)。
+/// HUD 按钮动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/ timeline(打开已有 AI 操作记录)。
 #[tauri::command]
 pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, String> {
     match action.trim().to_ascii_lowercase().as_str() {
@@ -450,6 +450,15 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
                 st.auto_hide_when_idle = false;
             }
             ensure_hud_window(&app);
+        }
+        "timeline" => {
+            let Some(main) = app.get_webview_window("main") else {
+                return Err("主窗口不可用".to_string());
+            };
+            let _ = main.unminimize();
+            let _ = main.show();
+            let _ = main.set_focus();
+            let _ = main.emit("desktop-ai-timeline-open", ());
         }
         other => return Err(format!("不支持的 HUD 动作: {other}")),
     }

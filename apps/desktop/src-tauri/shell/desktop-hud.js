@@ -32,6 +32,7 @@
   var btnStop = document.getElementById('btn-stop');
   var btnResume = document.getElementById('btn-resume');
   var btnClose = document.getElementById('btn-close');
+  var btnTimeline = document.getElementById('btn-timeline');
 
   var bars = BAR_WEIGHTS.map(function (weight) {
     var bar = document.createElement('span');
@@ -216,6 +217,7 @@
   btnStop.addEventListener('click', function () { fireAction('stop'); });
   btnResume.addEventListener('click', function () { fireAction('resume'); });
   btnClose.addEventListener('click', function () { fireAction('hide'); });
+  btnTimeline.addEventListener('click', function () { fireAction('timeline'); });
 
   if (previewMode) {
     // 仅浏览器外观调试用;真实桌面窗口走 Tauri IPC,不读这段。
