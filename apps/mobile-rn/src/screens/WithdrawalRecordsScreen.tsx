@@ -12,14 +12,14 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Loading, cardSurface } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
+import BlockLoading from '../components/common/Loading'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -110,10 +110,7 @@ export function WithdrawalRecordsScreen() {
       title={title}
     >
       {loading ? (
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载提现记录…</Text>
-        </View>
+        <BlockLoading fill text="正在加载提现记录…" />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void load()} colorScheme={resolvedTheme} />
       ) : (
@@ -233,6 +230,5 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     paddingTop: rnSpacing['2xl'],
   },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

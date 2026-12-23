@@ -12,14 +12,14 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading, openExternal, cardSurface } from '@ihui/ui-native'
+import { Button, openExternal, cardSurface } from '@ihui/ui-native'
+import BlockLoading from '../components/common/Loading'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -118,10 +118,7 @@ export function VideoTasksScreen() {
       subtitle={`共 ${total}条即梦视频生成记录`}
     >
       {loading ? (
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载视频任务…</Text>
-        </View>
+        <BlockLoading fill text="正在加载视频任务…" />
       ) : (
         <FlatList
           data={items}
@@ -238,6 +235,5 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     paddingTop: rnSpacing['2xl'],
   },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

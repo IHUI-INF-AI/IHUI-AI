@@ -16,6 +16,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable, cardSurface } from '@ihui/ui-native'
+import BlockLoading from '../components/common/Loading'
 import { BackChevron, CategoryMenu, ErrorState, SearchInput, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
@@ -132,10 +133,7 @@ export function AppSquareScreen() {
         />
       </View>
       {loading && items.length === 0 ? (
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
-        </View>
+        <BlockLoading fill text="正在加载应用…" />
       ) : error ? (
         <ErrorState
           colorScheme={resolvedTheme}

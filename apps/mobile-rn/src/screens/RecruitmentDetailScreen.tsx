@@ -15,11 +15,11 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { Loading, cardSurface } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
+import BlockLoading from '../components/common/Loading'
 import { PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacing,
@@ -87,10 +87,7 @@ export function RecruitmentDetailScreen() {
       backLabel={route.params?.title || plan?.title || '招聘详情'}
     >
       {loading ? (
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载计划…</Text>
-        </View>
+        <BlockLoading fill text="正在加载计划…" />
       ) : error ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>

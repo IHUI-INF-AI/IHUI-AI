@@ -10596,7 +10596,9 @@ const PAGE_WINDOW_SHIM_JS: &str = r#"(function(){
     window.__ihuiWindowShim = 1;
   } catch (e) { return; }
   function post(o) {
-    try { window.chrome.webview.postMessage(JSON.stringify(o)); } catch (e) {}
+    try {
+      window.dispatchEvent(new CustomEvent('__ihui_host_post_v1', { detail: JSON.stringify(o) }));
+    } catch (e) {}
   }
   window.__ihuiSeq = window.__ihuiSeq || 0;
   var children = {};
@@ -10665,11 +10667,47 @@ const PAGE_WINDOW_SHIM_JS: &str = r#"(function(){
 /// 停靠页右键菜单脚本：拦截 WebView2 默认菜单，把坐标、选中文本、链接、图片和输入框
 /// 上下文经 WebMessage 上报宿主，由主界面按统一设计弹出菜单（复制/搜索/发送到对话/打开链接图片等）。
 /// 坐标用 CSS 像素 + 视口宽高上报，前端按宿位矩形等比换算，缩放与 DPI 变化都不会错位。
+/// 停靠标签公共宿主桥接隐藏脚本：在页面脚本运行前把 Tauri / WebView2 宿主痕迹从
+/// 网页全局对象移除，内部脚本（弹窗代理、右键菜单、opener 代理）统一通过私有事件
+/// 通道回传宿主消息，避免第三方页面通过 `__TAURI_INTERNALS__`、`isTauri` 或
+/// `window.chrome.webview` 识别桌面宿主。
+const PAGE_HOST_BRIDGE_SHIM_JS: &str = r#"(function(){
+  var nativePost = null;
+  try {
+    var wv = window.chrome && window.chrome.webview;
+    if (wv && typeof wv.postMessage === 'function') nativePost = wv.postMessage.bind(wv);
+  } catch (e) {}
+  try {
+    window.addEventListener('__ihui_host_post_v1', function (ev) {
+      if (!ev || typeof ev.detail !== 'string') { return; }
+      try { if (nativePost) { nativePost(ev.detail); } } catch (e) {}
+    }, false);
+  } catch (e) {}
+  function hide(obj, key) {
+    if (!obj) { return; }
+    try { delete obj[key]; } catch (e) {}
+    try {
+      if (obj[key] !== undefined) {
+        Object.defineProperty(obj, key, { value: undefined, configurable: true, enumerable: false, writable: false });
+      }
+    } catch (e) {}
+  }
+  hide(window, '__TAURI_INTERNALS__');
+  hide(window, '__TAURI__');
+  hide(window, 'isTauri');
+  try { hide(window.chrome, 'webview'); } catch (e) {}
+})();"#;
+
 const PAGE_CONTEXT_MENU_JS: &str = r#"(function(){
   try {
     if (window.__ihuiContextMenu) { return; }
     window.__ihuiContextMenu = 1;
   } catch (e) { return; }
+  function sendHost(payload) {
+    try {
+      window.dispatchEvent(new CustomEvent('__ihui_host_post_v1', { detail: payload }));
+    } catch (e) {}
+  }
   function clip(v, max) {
     try { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); } catch (e) { return ''; }
   }
@@ -10730,7 +10768,7 @@ const PAGE_CONTEXT_MENU_JS: &str = r#"(function(){
         try {
           if (e.defaultPrevented) { return; }
           e.preventDefault();
-          window.chrome.webview.postMessage(payload);
+          sendHost(payload);
         } catch (err) {}
       }, 0);
     } catch (err) {}
@@ -11000,12 +11038,12 @@ const OPENER_PROXY_JS: &str = r#"(function(){
   var OPEN_URL = __OPEN_URL__;
   function send(kind, payload, origin) {
     try {
-      window.chrome.webview.postMessage(JSON.stringify({
+      window.dispatchEvent(new CustomEvent('__ihui_host_post_v1', { detail: JSON.stringify({
         __ihuiOpener: 1,
         kind: kind,
         payload: payload == null ? "" : String(payload),
         origin: origin || "*"
-      }));
+      }) }));
     } catch (e) {}
   }
   var loc = {
@@ -11295,6 +11333,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
         // 同标签跳转，SSO 授权码就没人接应（真机"登录成功仍显示未登录"的根因）。
         .initialization_script(PAGE_WINDOW_SHIM_JS)
         .initialization_script(PAGE_CONTEXT_MENU_JS)
+        .initialization_script(PAGE_HOST_BRIDGE_SHIM_JS)
         .on_navigation(move |u| {
             if let Some(data) = is_pick_navigation(u, &token_nav) {
                 state(&app_nav).picked = false;
@@ -15814,7 +15853,11 @@ mod tests {
         assert!(PAGE_CONTEXT_MENU_JS.contains("selection"));
         assert!(PAGE_CONTEXT_MENU_JS.contains("selectionStart"));
         assert!(PAGE_CONTEXT_MENU_JS.contains("clipText"));
-        assert!(PAGE_CONTEXT_MENU_JS.contains("window.chrome.webview.postMessage"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("__ihui_host_post_v1"));
+        assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("__TAURI_INTERNALS__"));
+        assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("isTauri"));
+        assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("window.chrome"));
+        assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("webview"));
         assert!(SELECT_ALL_PAGE_JS.contains("selectNodeContents"));
         assert!(SELECT_ALL_PAGE_JS.contains("el.select()"));
     }

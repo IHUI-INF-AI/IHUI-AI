@@ -2285,7 +2285,10 @@ async function preflightDoubaoStream(
       const read = await Promise.race([reader.read(), timeout])
       if (read === 'timeout') {
         await reader.cancel().catch(() => {})
-        return { ok: false, error: new Error(`豆包上游首帧超时(${DOUBAO_STREAM_PREFLIGHT_TIMEOUT_MS}ms)`) }
+        return {
+          ok: false,
+          error: new Error(`豆包上游首帧超时(${DOUBAO_STREAM_PREFLIGHT_TIMEOUT_MS}ms)`),
+        }
       }
       if (read.done) {
         return {
@@ -2392,7 +2395,12 @@ async function consumeUpstreamResponse(
       if (!pre.ok) {
         const kind = classifyThrownError(adapter, pre.error)
         const msg = pre.error instanceof Error ? pre.error.message : String(pre.error)
-        return fail(kind, `豆包流前置校验失败: ${msg}`, undefined, rateBackoffFor(kind, resp.headers))
+        return fail(
+          kind,
+          `豆包流前置校验失败: ${msg}`,
+          undefined,
+          rateBackoffFor(kind, resp.headers),
+        )
       }
       streamBody = pre.body
     }
@@ -2626,8 +2634,8 @@ export async function forwardToAccountPool(
       if (middlewarePlugins.length > 0) {
         const accountRef = accountRefFor(row)
         const baseBody: Record<string, unknown> = req.bodyOverride
-          ? { ...req.bodyOverride }
-          : { model: rawModel, messages: req.messages ?? [], stream: req.stream }
+          ? { ...req.bodyOverride, model: upstreamModel }
+          : { model: upstreamModel, messages: req.messages ?? [], stream: req.stream }
         try {
           const providerResult = await runProviderMiddleware(
             baseBody,
@@ -2647,10 +2655,12 @@ export async function forwardToAccountPool(
             middlewarePlugins,
           )
           const modified = providerResult.value
-          const modifiedModel =
+          const rawModifiedModel =
             typeof modified['model'] === 'string' && modified['model'].trim()
               ? modified['model'].trim()
               : upstreamModel
+          // 中间件回传的 body 可能沿用对外裸库形态(如 trae/xxx),上游只认剥过平台前缀的名字。
+          const modifiedModel = stripPoolProviderPrefix(row.providerCode, rawModifiedModel)
           const accountResult = await runAccountMiddleware(
             { ref: accountRef },
             {
@@ -2670,7 +2680,7 @@ export async function forwardToAccountPool(
           attemptUpstreamModel = modifiedModel
           attemptReq = {
             ...req,
-            bodyOverride: modified,
+            bodyOverride: { ...modified, model: modifiedModel },
             messages: Array.isArray(modified['messages'])
               ? (modified['messages'] as UpstreamForwardRequest['messages'])
               : req.messages,
