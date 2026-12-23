@@ -20,6 +20,7 @@ import {
   ArtifactError,
   artifactData,
   artifactPageUrl,
+  cleanArtifactPath,
   deleteArtifact,
   listArtifactMetas,
   parseArtifactRef,
@@ -269,12 +270,18 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'read_artifact',
     title: 'Read artifact',
     description:
-      'Reads an artifact: what it is, its versions and files, its capabilities and data count, and the page as published (or one of its files, with path; or one uploaded /_blob/ asset, with asset_id). Read one before changing it.',
+      'Reads an artifact: what it is, its versions and files, its capabilities and data count, and the page as published (or one of its files, with path; up to 256 files with paths, or one uploaded /_blob/ asset, with asset_id). Pass out_dir to write the read file(s) or asset into a folder you work in or the temporary folder.',
     inputSchema: {
       type: 'object',
       properties: {
         id: refSchema,
         path: { type: 'string', description: 'One of its files instead of the page' },
+        paths: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'Up to 256 relative paths to read in one call (use "index.html" for the page)',
+        },
         asset_id: {
           type: 'string',
           description: 'Read an uploaded /_blob/ asset instead of a version file',
@@ -283,6 +290,11 @@ export const ARTIFACTS_MCP_TOOLS = [
           type: 'integer',
           minimum: 1,
           description: 'An earlier version; left out, the newest',
+        },
+        out_dir: {
+          type: 'string',
+          description:
+            'Folder to write the read file(s) or asset into: in the folder you work in, or in the temporary folder. A file already there is not written over',
         },
       },
       required: ['id'],
@@ -809,7 +821,7 @@ export async function callArtifactsMcpTool(
   try {
     if (toolName === 'publish_artifact') return await runPublish(args, caller)
     if (toolName === 'artifact_guide') return runGuide(args)
-    if (toolName === 'read_artifact') return await runRead(args)
+    if (toolName === 'read_artifact') return await runRead(args, caller)
     if (toolName === 'list_artifacts') return await runList(args)
     if (toolName === 'open_artifact') return await runOpen(args)
     if (toolName === 'artifact_data') return await runData(args, caller)
@@ -1209,12 +1221,83 @@ function runGuide(args: Record<string, unknown>) {
   })
 }
 
-async function runRead(args: Record<string, unknown>) {
+/** 按内容类型给读出的资产选一个落盘扩展名（对标上游 mime.ExtensionsByType）。 */
+function assetOutExt(contentType: string): string {
+  const type = contentType.split(';')[0]!.trim().toLowerCase()
+  const map: Record<string, string> = {
+    'image/png': '.png',
+    'image/jpeg': '.jpg',
+    'image/gif': '.gif',
+    'image/webp': '.webp',
+    'image/svg+xml': '.svg',
+    'image/avif': '.avif',
+    'application/pdf': '.pdf',
+    'application/json': '.json',
+    'text/plain': '.txt',
+    'text/html': '.html',
+    'text/css': '.css',
+    'text/csv': '.csv',
+    'audio/mpeg': '.mp3',
+    'audio/wav': '.wav',
+    'audio/ogg': '.ogg',
+    'video/mp4': '.mp4',
+    'application/zip': '.zip',
+    'font/woff': '.woff',
+    'font/woff2': '.woff2',
+    'font/ttf': '.ttf',
+  }
+  return map[type] ?? ''
+}
+
+function readHeadLines(r: Awaited<ReturnType<typeof readArtifact>>): string[] {
+  const url = artifactPageUrl(r.artifact.id, 0)
+  return [
+    `# ${r.artifact.title}`,
+    `id: ${r.artifact.id}`,
+    ...(r.artifact.description ? [`description: ${r.artifact.description}`] : []),
+    ...(r.artifact.icon ? [`icon: ${r.artifact.icon}`] : []),
+    ...(r.artifact.pinned ? ['pinned: true'] : []),
+    ...(r.artifact.sessionContext ? [`session_context: ${r.artifact.sessionContext}`] : []),
+    `version: ${r.version.n} of ${r.artifact.versions.length} (${r.version.time})${r.version.label ? ` — ${r.version.label}` : ''}`,
+    `address: ${url}`,
+    `capabilities: ${r.version.capabilities ? Object.keys(r.version.capabilities).join(', ') || '(none)' : '(none)'}`,
+    `files: ${r.version.files.length ? r.version.files.map((f) => `${f.path} (${f.size} bytes)`).join(', ') : '(none)'}`,
+    `data: ${r.dataCount} document${r.dataCount === 1 ? '' : 's'}`,
+    `versions: ${r.artifact.versions.map((v) => `v${v.n}${v.label ? `(${v.label})` : ''}`).join(', ')}`,
+  ]
+}
+
+function decodeUtf8Text(buf: Buffer): string | undefined {
+  if (buf.includes(0)) return undefined
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf)
+  } catch {
+    return undefined
+  }
+}
+
+async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = {}) {
   const idArg = str(args, 'id')
+  const outDirRaw = str(args, 'out_dir').trim()
+  const outDir = outDirRaw ? resolveArtifactOutDir(outDirRaw, caller.dir) : undefined
   const rawAsset = str(args, 'asset_id').trim()
   if (rawAsset) {
     const ref = refOf(idArg)
     const { asset, bytes } = await readArtifactAsset(ref.id, rawAsset)
+    const assetMeta = {
+      id: asset.id,
+      url: `/_blob/${asset.id}`,
+      contentType: asset.contentType,
+      sizeBytes: asset.size,
+    }
+    if (outDir) {
+      const name = asset.id + assetOutExt(asset.contentType)
+      const dst = writeOutFile(outDir, name, bytes)
+      return textResult(
+        `asset ${asset.id} (${asset.contentType}, ${asset.size} bytes, url /_blob/${asset.id}) written to ${dst}`,
+        { id: ref.id, asset: assetMeta, outFile: dst },
+      )
+    }
     const lines = [
       `asset ${asset.id}`,
       `url: /_blob/${asset.id}`,
@@ -1232,36 +1315,108 @@ async function runRead(args: Record<string, unknown>) {
     }
     return textResult(lines.join('\n'), {
       id: ref.id,
-      asset: {
-        id: asset.id,
-        url: `/_blob/${asset.id}`,
-        contentType: asset.contentType,
-        sizeBytes: asset.size,
-      },
+      asset: assetMeta,
       ...(content !== undefined ? { content } : {}),
     })
   }
-  const path = args.path !== undefined ? str(args, 'path') : undefined
   const version = optInt(args, 'version')
+  let rawPaths: string[] | undefined
+  if (args.paths !== undefined) {
+    if (!Array.isArray(args.paths) || args.paths.some((p) => typeof p !== 'string')) {
+      throw new ArtifactError('bad_request', 'paths must be an array of file paths')
+    }
+    rawPaths = (args.paths as string[]).map((p) => p.trim())
+    if (rawPaths.length > 256) {
+      throw new ArtifactError('bad_request', 'paths reads at most 256 files per call')
+    }
+  }
+
+  if (rawPaths && rawPaths.length > 0) {
+    const base = await readArtifact(idArg, version !== undefined ? { version } : {})
+    const head = readHeadLines(base).join('\n')
+    const entries: Array<Record<string, unknown>> = []
+    const blocks: string[] = []
+    const written: string[] = []
+    for (const raw of rawPaths) {
+      const name = raw === '' ? 'index.html' : raw
+      const lookup = name
+      if (lookup !== 'index.html') {
+        const clean = cleanArtifactPath(lookup)
+        if (!base.version.files.some((f) => f.path === clean)) {
+          throw new ArtifactError(
+            'not_found',
+            `artifact ${base.artifact.id} has no file ${JSON.stringify(clean)}`,
+          )
+        }
+      }
+      let buf: Buffer
+      if (lookup === 'index.html') {
+        const page = await readArtifact(idArg, version !== undefined ? { version } : {})
+        buf = Buffer.from(page.html ?? '', 'utf8')
+      } else {
+        const rr = await readArtifact(idArg, {
+          path: lookup,
+          ...(version !== undefined ? { version } : {}),
+        })
+        buf = Buffer.from(rr.fileBase64 ?? '', 'base64')
+      }
+      if (outDir) {
+        const dst = writeOutFile(outDir, name, buf)
+        written.push(dst)
+        entries.push({ path: name, size: buf.length, outFile: dst })
+        continue
+      }
+      const text = isTextFile(lookup) ? decodeUtf8Text(buf) : undefined
+      if (text !== undefined) {
+        entries.push({ path: name, size: buf.length, text })
+        blocks.push(`\n\n${name}:\n${text}`)
+      } else {
+        const base64 = buf.toString('base64')
+        entries.push({ path: name, size: buf.length, base64 })
+        blocks.push(`\n\n${name} (${buf.length} bytes, base64):\n${base64}`)
+      }
+    }
+    if (outDir) {
+      const tail = `\n\nwritten ${written.length} files to ${outDir}:\n- ${written.join('\n- ')}`
+      return textResult(`${head}${tail}`, {
+        artifact: base.artifact,
+        version: base.version,
+        dataCount: base.dataCount,
+        files: entries,
+        outDir,
+      })
+    }
+    return textResult(`${head}${blocks.join('')}`, {
+      artifact: base.artifact,
+      version: base.version,
+      dataCount: base.dataCount,
+      files: entries,
+    })
+  }
+
+  const path = args.path !== undefined ? str(args, 'path') : undefined
+  const pathIsPage = path === undefined || path.trim() === '' || path.trim() === 'index.html'
   const r = await readArtifact(idArg, {
-    ...(path !== undefined ? { path } : {}),
+    ...(pathIsPage ? {} : { path }),
     ...(version !== undefined ? { version } : {}),
   })
-  const url = artifactPageUrl(r.artifact.id, 0)
-  const head = [
-    `# ${r.artifact.title}`,
-    `id: ${r.artifact.id}`,
-    ...(r.artifact.description ? [`description: ${r.artifact.description}`] : []),
-    ...(r.artifact.icon ? [`icon: ${r.artifact.icon}`] : []),
-    ...(r.artifact.pinned ? ['pinned: true'] : []),
-    ...(r.artifact.sessionContext ? [`session_context: ${r.artifact.sessionContext}`] : []),
-    `version: ${r.version.n} of ${r.artifact.versions.length} (${r.version.time})${r.version.label ? ` — ${r.version.label}` : ''}`,
-    `address: ${url}`,
-    `capabilities: ${r.version.capabilities ? Object.keys(r.version.capabilities).join(', ') || '(none)' : '(none)'}`,
-    `files: ${r.version.files.length ? r.version.files.map((f) => `${f.path} (${f.size} bytes)`).join(', ') : '(none)'}`,
-    `data: ${r.dataCount} document${r.dataCount === 1 ? '' : 's'}`,
-    `versions: ${r.artifact.versions.map((v) => `v${v.n}${v.label ? `(${v.label})` : ''}`).join(', ')}`,
-  ].join('\n')
+  const head = readHeadLines(r).join('\n')
+  if (outDir) {
+    const name = r.filePath ?? 'index.html'
+    const buf = Buffer.from(
+      r.html !== undefined ? r.html : (r.fileBase64 ?? ''),
+      r.html !== undefined ? 'utf8' : 'base64',
+    )
+    const dst = writeOutFile(outDir, name, buf)
+    return textResult(`${head}\n\nwritten ${name} (${buf.length} bytes) to ${dst}`, {
+      artifact: r.artifact,
+      version: r.version,
+      dataCount: r.dataCount,
+      path: name,
+      size: buf.length,
+      outFile: dst,
+    })
+  }
   if (r.html !== undefined) {
     return textResult(`${head}\n\n--- page ---\n${r.html}`, {
       artifact: r.artifact,
@@ -1433,39 +1588,38 @@ function assertOutFileConfined(outDir: string, name: string): void {
   }
 }
 
-function writeOutDataDocs(outDir: string, docs: Array<{ path: string; doc: unknown }>): string[] {
-  const written: string[] = []
-  for (const item of docs) {
-    const name = outDocFilename(item.path)
-    assertOutFileConfined(outDir, name)
-    const dst = join(outDir, ...name.split('/'))
-    const body = JSON.stringify(item.doc, null, 2)
-    mkdirSync(dirname(dst), { recursive: true })
-    try {
-      writeFileSync(dst, body, { encoding: 'utf8', flag: 'wx' })
-    } catch (e) {
-      const code = (e as NodeJS.ErrnoException).code
-      if (code === 'EEXIST') {
-        let existing = ''
-        try {
-          existing = readFileSync(dst, 'utf8')
-        } catch {
-          // 读不到内容按已存在处理
-        }
-        if (existing === body) {
-          written.push(dst)
-          continue
-        }
-        throw new ArtifactError(
-          'bad_out_dir',
-          `${dst} is already there, and isn't written over. Pass another out_dir, or remove it first`,
-        )
+/** 独占写入 out_dir 内一个文件：已有同内容放行，不同内容拒绝覆盖（对标上游 artifactOut.write）。 */
+function writeOutFile(outDir: string, name: string, body: string | Buffer): string {
+  assertOutFileConfined(outDir, name)
+  const dst = join(outDir, ...name.split('/'))
+  mkdirSync(dirname(dst), { recursive: true })
+  try {
+    writeFileSync(dst, body, { flag: 'wx' })
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code
+    if (code === 'EEXIST') {
+      let existing: Buffer | null = null
+      try {
+        existing = readFileSync(dst)
+      } catch {
+        // 读不到内容按已存在处理
       }
-      throw e
+      const want = typeof body === 'string' ? Buffer.from(body, 'utf8') : body
+      if (existing && existing.equals(want)) return dst
+      throw new ArtifactError(
+        'bad_out_dir',
+        `${dst} is already there, and isn't written over. Pass another out_dir, or remove it first`,
+      )
     }
-    written.push(dst)
+    throw e
   }
-  return written
+  return dst
+}
+
+function writeOutDataDocs(outDir: string, docs: Array<{ path: string; doc: unknown }>): string[] {
+  return docs.map((item) =>
+    writeOutFile(outDir, outDocFilename(item.path), JSON.stringify(item.doc, null, 2)),
+  )
 }
 
 async function runDataProfiles(idArg: string, args: Record<string, unknown>) {
