@@ -87,6 +87,10 @@ vi.mock('../src/services/relay-billing-service.js', () => ({
   modelToProviderCode: vi.fn().mockReturnValue('openai'),
 }))
 
+vi.mock('../src/services/relay-upstream-forwarder.js', () => ({
+  forwardToChannel: vi.fn().mockResolvedValue(null),
+}))
+
 import {
   anthropicRequestToOpenAI,
   openAIResponseToAnthropic,
