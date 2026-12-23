@@ -29,7 +29,7 @@ use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWi
 /// HUD 窗口 label(能力文件 `capabilities/desktop-hud.json` 按此授权)。
 pub const HUD_WINDOW_LABEL: &str = "desktop-hud";
 /// 胶囊外框尺寸(逻辑像素);内容区与胶囊一致,透明圆角由页面自己裁。
-const HUD_WIDTH: f64 = 448.0;
+const HUD_WIDTH: f64 = 492.0;
 const HUD_HEIGHT: f64 = 72.0;
 /// 距离显示器顶部的呼吸距离(逻辑像素)。
 const HUD_TOP_MARGIN: f64 = 14.0;
