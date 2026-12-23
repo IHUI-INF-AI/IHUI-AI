@@ -1980,3 +1980,15 @@
   1. 真实浏览器页面截图验收：第 339/340 批新增的 `MagpieProvidersPanel`、`MagpieMcpWhitelistPanel` 等 339 之后新面板尚未在真实登录态页面截图（此前多批同样标注留待统一页面验收）。
   2. `update-push` 线上实弹：签名校验/推送执行器与相关测试已在既有批次落地，但尚未对真实发布包与线上服务器做实弹验证（需真实发布包与线上窗口，不能在本机伪造）。
 - **边界说明**：本批仅更新台账与提交，无业务代码改动、无测试读数与页面截图；不写生产库、不外发网络。
+
+### 第 344 批（2026-12-23）：供应商自带搜索开关断线补齐（API 注册 + Web 挂载 + 端点清单）
+
+- **缺口与目标**：第 339 批的供应商搜索开关路由 `apps/api/src/routes/admin/relay-magpie-providers.ts` 与面板 `magpie-providers-panel.tsx` 在 `006af54287` 补齐文件后，没有恢复 `routes/index.ts` 注册与 `insights/page.tsx` 挂载，两文件成为不可达死代码（真实页面无此面板、接口 404）。本批沿用既有 `listMagpieProvidersState` / `handleMagpieProviderAction` 存储与既有 `MagpieProvidersPanel` 补回接线，不另写第二套实现。
+- **实现**：
+  - 修改 `apps/api/src/routes/index.ts`：导入并注册 `adminRelayMagpieProvidersRoutes`（`/api/admin` 前缀），开放 `GET /api/admin/relay/magpie-providers` 与 `POST /api/admin/relay/magpie-providers/:id/search`。
+  - 修改 `apps/api/src/routes/admin/relay-magpie-providers.ts`：仅将既有内部视图函数 `providerSearchView` 改为导出，供回归测试直接断言脱敏字段，不改变行为。
+  - 修改 `apps/web/app/(main)/admin/relay/insights/page.tsx`：在 `RelayInsightsPanel` 下挂载 `MagpieProvidersPanel`（平台独占：Web 管理端）。
+  - 新增 `apps/api/tests/relay-magpie-providers-web-admin.test.ts` 4 条：脱敏视图不泄漏 `keyList/secret`、`GET` 列表与 `POST search` 开关写入、非法请求体 400 不调用服务、静态断言 API 注册与 Web 挂载同时存在。
+  - 刷新 `apps/cli/src/tools/api-endpoints.generated.ts`：当前主线端点 6535 条，新增供应商搜索 2 条并同步收进最新主线既有的 `/api/admin/relay/plugin-market/presets` 1 条；输入哈希钉按生成器现算，`sourceCommit` 记为 `317d371ca867f1e7b18bb96aff5f349fd8b12a6e`。
+- **验证读数**：隔离 Vitest `relay-magpie-providers-web-admin.test.ts` **4/4 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；5 个改动/新增文件 Prettier 通过；端点扫描 `total endpoints (deduped): 6535`、`unresolved register targets: 1`（仅既有 `adminRelayImportRoutes`）。
+- **边界说明**：本批为纯后端接线与 Web 面板挂载，未在本机脏工作树 dev server 上截取真实页面截图（当前本地 8801 运行的是旧前端，仍需统一真实页面验收）；未写生产库、未外发网络。
