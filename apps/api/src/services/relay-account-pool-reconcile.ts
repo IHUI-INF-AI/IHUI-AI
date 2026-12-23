@@ -309,6 +309,9 @@ export async function fetchPoolAccounts(
         identityKey: typeof r.identityKey === 'string' ? r.identityKey : '',
         enabled: r.enabled === true,
         poolCredVersion: typeof r.poolCredVersion === 'number' ? r.poolCredVersion : null,
+        ...(typeof r.credentialDecryptable === 'boolean'
+          ? { credentialDecryptable: r.credentialDecryptable }
+          : {}),
         poolPendingCred:
           pending && typeof pending === 'object'
             ? {
