@@ -584,12 +584,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
     },
-    stateText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.medium,
-      paddingVertical: rnSpacing.md,
-    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing.md,
