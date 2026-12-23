@@ -342,6 +342,20 @@ export async function patchXlsxCells(
 
 // ---------------------------------------------------------------- 样式 / 合并 / 工作表结构 ----
 
+export type XlsxBorderLineStyle = 'thin' | 'medium' | 'thick' | 'dashed' | 'dotted' | 'double'
+
+export interface XlsxBorderSide {
+  readonly style: XlsxBorderLineStyle
+  readonly color: string
+}
+
+export interface XlsxBorderSides {
+  readonly top?: XlsxBorderSide
+  readonly right?: XlsxBorderSide
+  readonly bottom?: XlsxBorderSide
+  readonly left?: XlsxBorderSide
+}
+
 export interface XlsxStylePatch {
   readonly bold?: boolean
   readonly italic?: boolean
@@ -354,6 +368,8 @@ export interface XlsxStylePatch {
   readonly vertical?: 'top' | 'center' | 'bottom' | null
   readonly wrap?: boolean
   readonly numFmt?: string | null
+  /** 传入四边完整边框集合即整体替换四边；传 null 清空全部边线。 */
+  readonly borders?: XlsxBorderSides | null
 }
 
 export interface XlsxCellStyleEdit {
@@ -394,6 +410,7 @@ interface XlsxNumFmtEntry {
 interface XlsxStylesState {
   fonts: string[]
   fills: string[]
+  borders: string[]
   cellXfs: string[]
   numFmts: XlsxNumFmtEntry[]
   nextNumFmtId: number
@@ -401,6 +418,7 @@ interface XlsxStylesState {
 
 const DEFAULT_FONT_XML = '<font><sz val="12"/><color theme="1"/><name val="Calibri"/></font>'
 const NONE_FILL_XML = '<fill><patternFill patternType="none"/></fill>'
+const DEFAULT_BORDER_XML = '<border><left/><right/><top/><bottom/><diagonal/></border>'
 const DEFAULT_XF_XML = '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
 
 function findContainer(
@@ -541,10 +559,12 @@ function applyAlignmentPatch(inner: string, patch: XlsxStylePatch): string {
 function parseStylesState(xml: string): XlsxStylesState {
   const fontsContainer = findContainer(xml, 'fonts')
   const fillsContainer = findContainer(xml, 'fills')
+  const bordersContainer = findContainer(xml, 'borders')
   const xfsContainer = findContainer(xml, 'cellXfs')
   const numFmtsContainer = findContainer(xml, 'numFmts')
   const fonts = fontsContainer ? childTokens(fontsContainer.inner, 'font') : []
   const fills = fillsContainer ? childTokens(fillsContainer.inner, 'fill') : []
+  const borders = bordersContainer ? childTokens(bordersContainer.inner, 'border') : []
   const cellXfs = xfsContainer ? childTokens(xfsContainer.inner, 'xf') : []
   const numFmts: XlsxNumFmtEntry[] = []
   if (numFmtsContainer) {
@@ -562,6 +582,7 @@ function parseStylesState(xml: string): XlsxStylesState {
       fills.length > 0
         ? fills
         : [NONE_FILL_XML, '<fill><patternFill patternType="gray125"/></fill>'],
+    borders: borders.length > 0 ? borders : [DEFAULT_BORDER_XML],
     cellXfs: cellXfs.length > 0 ? cellXfs : [DEFAULT_XF_XML],
     numFmts,
     nextNumFmtId: Math.max(164, maxId + 1),
@@ -575,6 +596,36 @@ function ensureNumFmt(state: XlsxStylesState, code: string): number {
   state.nextNumFmtId += 1
   state.numFmts.push({ id, code })
   return id
+}
+
+const BORDER_EDGES = ['left', 'right', 'top', 'bottom'] as const
+
+function normalizeBorderColor(color: string): string {
+  const raw = color.trim().replace(/^#/, '')
+  return /^[0-9a-f]{6}$/i.test(raw) ? `FF${raw.toUpperCase()}` : 'FF000000'
+}
+
+function normalizeBorderLineStyle(style: XlsxBorderLineStyle): XlsxBorderLineStyle {
+  return style === 'medium' ||
+    style === 'thick' ||
+    style === 'dashed' ||
+    style === 'dotted' ||
+    style === 'double'
+    ? style
+    : 'thin'
+}
+
+/** 整体替换四边线，保留原边框的对角线与属性；未提供的边按无框线处理。 */
+function applyBorderPatch(baseBorderXml: string, patch: XlsxBorderSides | null): string {
+  const base = baseBorderXml.trim() || DEFAULT_BORDER_XML
+  const baseAttrs = /^<border\b([^>]*?)\/?>/.exec(base)?.[1] ?? ''
+  const diagonal = /<diagonal\b[^>]*?(?:\/>|>[\s\S]*?<\/diagonal>)/.exec(base)?.[0] ?? '<diagonal/>'
+  const sides = BORDER_EDGES.map((edge) => {
+    const side = patch?.[edge]
+    if (!side) return `<${edge}/>`
+    return `<${edge} style="${normalizeBorderLineStyle(side.style)}"><color rgb="${normalizeBorderColor(side.color)}"/></${edge}>`
+  }).join('')
+  return `<border${baseAttrs}>${sides}${diagonal}</border>`
 }
 
 function applyStylePatchToXf(
@@ -618,6 +669,20 @@ function applyStylePatchToXf(
       attrs = setAttrValue(attrs, 'applyFill', '1')
     }
   }
+  if (patch.borders !== undefined) {
+    const baseBorderId = Number(attrValue(attrs, 'borderId') ?? '0')
+    const baseBorder = state.borders[baseBorderId] ?? DEFAULT_BORDER_XML
+    const nextBorder = applyBorderPatch(baseBorder, patch.borders)
+    if (nextBorder !== baseBorder) {
+      let borderId = state.borders.indexOf(nextBorder)
+      if (borderId < 0) {
+        borderId = state.borders.length
+        state.borders.push(nextBorder)
+      }
+      attrs = setAttrValue(attrs, 'borderId', String(borderId))
+      attrs = setAttrValue(attrs, 'applyBorder', '1')
+    }
+  }
   if (patch.align !== undefined || patch.vertical !== undefined || patch.wrap !== undefined) {
     inner = applyAlignmentPatch(inner, patch)
     attrs = setAttrValue(attrs, 'applyAlignment', '1')
@@ -653,6 +718,7 @@ function serializeStylesState(originalXml: string, state: XlsxStylesState): stri
   }
   xml = upsertContainer(xml, 'fonts', state.fonts, ['fills', 'borders', 'cellStyleXfs', 'cellXfs'])
   xml = upsertContainer(xml, 'fills', state.fills, ['borders', 'cellStyleXfs', 'cellXfs'])
+  xml = upsertContainer(xml, 'borders', state.borders, ['cellStyleXfs', 'cellXfs'])
   xml = upsertContainer(xml, 'cellXfs', state.cellXfs, ['cellStyles', 'dxfs', 'tableStyles'])
   return xml
 }
@@ -662,7 +728,7 @@ const MINIMAL_STYLES_XML =
   '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
   `<fonts count="1">${DEFAULT_FONT_XML}</fonts>` +
   `<fills count="2">${NONE_FILL_XML}<fill><patternFill patternType="gray125"/></fill></fills>` +
-  '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+  `<borders count="1">${DEFAULT_BORDER_XML}</borders>` +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
   `<cellXfs count="1">${DEFAULT_XF_XML}</cellXfs>` +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +

@@ -239,6 +239,85 @@ describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
     expect(numFmtId).toBe(0)
   })
 
+  it('单元格边框写回：四边线型/颜色写入 styles.xml，读取还原并支持单边与清空', async () => {
+    const patched = await patchXlsxCellStyles(makeWorkbook(), [
+      {
+        sheet: '成绩',
+        ref: 'A1',
+        patch: {
+          bold: true,
+          borders: {
+            top: { style: 'thin', color: '#FF0000' },
+            right: { style: 'medium', color: '#00AA00' },
+            bottom: { style: 'thick', color: '#0000FF' },
+            left: { style: 'double', color: '#112233' },
+          },
+        },
+      },
+      {
+        sheet: '成绩',
+        ref: 'B2',
+        patch: { borders: { bottom: { style: 'dashed', color: '#111827' } } },
+      },
+    ])
+    expect(patched.reason).toBeUndefined()
+    expect(patched.bytes).toBeTruthy()
+
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const stylesXml = await zip.file('xl/styles.xml')!.async('string')
+    const sheetXml = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
+    const xfsInner = /<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml)?.[1] ?? ''
+    const xfs = [...xfsInner.matchAll(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g)].map((m) => m[0])
+    const bordersInner = /<borders[^>]*>([\s\S]*?)<\/borders>/.exec(stylesXml)?.[1] ?? ''
+    const borders = [...bordersInner.matchAll(/<border\b[^>]*?(?:\/>|>[\s\S]*?<\/border>)/g)].map(
+      (m) => m[0],
+    )
+    const styleIndexOf = (ref: string): number => {
+      const tag = new RegExp(`<c r="${ref}"[^>]*>`).exec(sheetXml)?.[0] ?? ''
+      return Number(/ s="(\d+)"/.exec(tag)?.[1] ?? '0')
+    }
+    const borderOf = (ref: string): string => {
+      const xf = xfs[styleIndexOf(ref)] ?? ''
+      const borderId = Number(/\bborderId="(\d+)"/.exec(xf)?.[1] ?? '0')
+      return borders[borderId] ?? ''
+    }
+    const a1Border = borderOf('A1')
+    expect(a1Border).toContain('<top style="thin"><color rgb="FFFF0000"/></top>')
+    expect(a1Border).toContain('<right style="medium"><color rgb="FF00AA00"/></right>')
+    expect(a1Border).toContain('<bottom style="thick"><color rgb="FF0000FF"/></bottom>')
+    expect(a1Border).toContain('<left style="double"><color rgb="FF112233"/></left>')
+    const b2Border = borderOf('B2')
+    expect(b2Border).toContain('<bottom style="dashed"><color rgb="FF111827"/></bottom>')
+    expect(b2Border).toContain('<top/>')
+    expect(b2Border).toContain('<left/>')
+    expect(b2Border).toContain('<right/>')
+
+    const model = await readSpreadsheetModel(patched.bytes!, 'xlsx')
+    expect(model.sheets[0]?.styles['A1']).toMatchObject({
+      bold: true,
+      borders: {
+        top: { style: 'thin', color: '#FF0000' },
+        right: { style: 'medium', color: '#00AA00' },
+        bottom: { style: 'thick', color: '#0000FF' },
+        left: { style: 'double', color: '#112233' },
+      },
+    })
+    expect(model.sheets[0]?.styles['B2']?.borders).toEqual({
+      bottom: { style: 'dashed', color: '#111827' },
+    })
+
+    const cleared = await patchXlsxCellStyles(patched.bytes!, [
+      { sheet: '成绩', ref: 'A1', patch: { borders: null } },
+    ])
+    expect(cleared.bytes).toBeTruthy()
+    const nextModel = await readSpreadsheetModel(cleared.bytes!, 'xlsx')
+    expect(nextModel.sheets[0]?.styles['A1']?.bold).toBe(true)
+    expect(nextModel.sheets[0]?.styles['A1']?.borders).toBeUndefined()
+    expect(nextModel.sheets[0]?.styles['B2']?.borders).toEqual({
+      bottom: { style: 'dashed', color: '#111827' },
+    })
+  })
+
   it('合并单元格写入与取消', async () => {
     const merged = await patchXlsxMerges(makeWorkbook(), [
       { sheet: '成绩', merges: ['A1:B1', 'C2:C3'] },

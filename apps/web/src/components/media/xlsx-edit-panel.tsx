@@ -37,6 +37,9 @@ import {
   type XlsxCellEdit,
   type XlsxCellInput,
   type XlsxCellStyleEdit,
+  type XlsxBorderLineStyle,
+  type XlsxBorderSide,
+  type XlsxBorderSides,
   type XlsxMergeEdit,
   type XlsxPatchReason,
   type XlsxSheetSizeEdit,
@@ -130,6 +133,18 @@ const NUM_FMT_OPTIONS = [
   { value: 'yyyy-mm-dd', label: '日期' },
   { value: '@', label: '文本' },
 ]
+const BORDER_PRESETS = [
+  { value: 'all', label: '全部框线' },
+  { value: 'outer', label: '外侧框线' },
+  { value: 'thickOuter', label: '粗外框' },
+  { value: 'bottom', label: '下框线' },
+  { value: 'top', label: '上框线' },
+  { value: 'left', label: '左框线' },
+  { value: 'right', label: '右框线' },
+  { value: 'none', label: '无框线' },
+] as const
+type BorderPreset = (typeof BORDER_PRESETS)[number]['value']
+
 const STYLE_FIELDS: ReadonlyArray<keyof SpreadsheetCellStyle> = [
   'bold',
   'italic',
@@ -142,6 +157,7 @@ const STYLE_FIELDS: ReadonlyArray<keyof SpreadsheetCellStyle> = [
   'vertical',
   'wrap',
   'numFmt',
+  'borders',
 ]
 const CLEAR_FORMAT_PATCH: XlsxStylePatch = {
   bold: false,
@@ -154,6 +170,19 @@ const CLEAR_FORMAT_PATCH: XlsxStylePatch = {
   vertical: null,
   wrap: false,
   numFmt: null,
+  borders: null,
+}
+
+function sameStyleValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    return JSON.stringify(a) === JSON.stringify(b)
+  }
+  return false
+}
+
+function borderSide(style: XlsxBorderLineStyle, color: string): XlsxBorderSide {
+  return { style, color }
 }
 
 function reasonText(reason: XlsxPatchReason | undefined): string {
@@ -283,7 +312,7 @@ function collectXlsxStyleEdits(
       for (const field of STYLE_FIELDS) {
         const a = current?.[field]
         const b = original?.[field]
-        if (a === b) continue
+        if (sameStyleValue(a, b)) continue
         if (a === undefined || a === '' || a === false) {
           patch[field] =
             field === 'bold' || field === 'italic' || field === 'underline' || field === 'wrap'
@@ -503,7 +532,7 @@ function saveLabel(ext: SpreadsheetEditExt): string {
 
 function formatHintText(ext: SpreadsheetEditExt): string {
   if (ext === 'xlsx') {
-    return '点击单元格改值，= 开头写公式，单引号开头按文本；支持样式、行列尺寸、合并、工作表与打印，保存导出编辑稿，原文件不被覆盖。'
+    return '点击单元格改值，= 开头写公式，单引号开头按文本；支持样式、边框、行列尺寸、合并、工作表与打印，保存导出编辑稿，原文件不被覆盖。'
   }
   if (ext === 'xls' || ext === 'ods') {
     return '支持改值、公式、合并与工作表操作，保存按原格式导出编辑稿，原文件不被覆盖；样式与行列尺寸请使用 xlsx 文件。'
@@ -534,6 +563,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
   const [printOpen, setPrintOpen] = React.useState(false)
+  const [borderColor, setBorderColor] = React.useState('#111827')
   const [renamingId, setRenamingId] = React.useState<string | null>(null)
   const [renameValue, setRenameValue] = React.useState('')
   const cancelRenameRef = React.useRef(false)
@@ -830,6 +860,72 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           for (let c = rectNow.c1; c <= rectNow.c2; c += 1) {
             const ref = cellRefAt(sheet, r, c)
             const nextStyle = mergeStylePatch(sheet.styles[ref], patch)
+            if (Object.keys(nextStyle).length === 0) delete nextStyles[ref]
+            else nextStyles[ref] = nextStyle
+          }
+        }
+        return {
+          ...current,
+          sheets: current.sheets.map((item) =>
+            item.id === sheet.id ? { ...item, styles: nextStyles } : item,
+          ),
+        }
+      })
+    },
+    [mutate, resetEditSession, stylesSupported],
+  )
+
+  const applyBorderPreset = React.useCallback(
+    (preset: BorderPreset, color: string) => {
+      if (!stylesSupported) {
+        toast.error('当前格式不支持保存样式，请使用 xlsx 文件编辑样式。')
+        return
+      }
+      const rectNow = rectOfSelection(selectionRef.current, activeSheetOf(stateRef.current))
+      if (!rectNow) {
+        toast.error('请先选择要设置边框的单元格。')
+        return
+      }
+      const thin = borderSide('thin', color)
+      const medium = borderSide('medium', color)
+      resetEditSession()
+      mutate((current) => {
+        const sheet = activeSheetOf(current)
+        if (!sheet) return current
+        const nextStyles: Record<string, SpreadsheetCellStyle> = { ...sheet.styles }
+        for (let r = rectNow.r1; r <= rectNow.r2; r += 1) {
+          for (let c = rectNow.c1; c <= rectNow.c2; c += 1) {
+            const ref = cellRefAt(sheet, r, c)
+            const base = sheet.styles[ref]
+            const existing = base?.borders ?? {}
+            let borders: XlsxBorderSides | null = null
+            if (preset === 'none') {
+              borders = null
+            } else if (preset === 'all') {
+              borders = { top: thin, right: thin, bottom: thin, left: thin }
+            } else if (preset === 'outer' || preset === 'thickOuter') {
+              const side = preset === 'thickOuter' ? medium : thin
+              const next: {
+                top?: XlsxBorderSide
+                right?: XlsxBorderSide
+                bottom?: XlsxBorderSide
+                left?: XlsxBorderSide
+              } = {}
+              if (r === rectNow.r1) next.top = side
+              if (r === rectNow.r2) next.bottom = side
+              if (c === rectNow.c1) next.left = side
+              if (c === rectNow.c2) next.right = side
+              borders = next
+            } else if (preset === 'top') {
+              borders = { ...existing, top: thin }
+            } else if (preset === 'right') {
+              borders = { ...existing, right: thin }
+            } else if (preset === 'bottom') {
+              borders = { ...existing, bottom: thin }
+            } else {
+              borders = { ...existing, left: thin }
+            }
+            const nextStyle = mergeStylePatch(base, { borders })
             if (Object.keys(nextStyle).length === 0) delete nextStyles[ref]
             else nextStyles[ref] = nextStyle
           }
@@ -1835,6 +1931,41 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
               />
             </label>
+            <label
+              className={cn(
+                'inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground',
+                (!stylesSupported || !activeSheet) && 'opacity-45',
+              )}
+            >
+              <span aria-hidden>边色</span>
+              <input
+                type="color"
+                aria-label="边框颜色"
+                disabled={!stylesSupported || !activeSheet}
+                value={borderColor}
+                onChange={(event) => setBorderColor(event.target.value)}
+                className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+              />
+            </label>
+            <NativeSelect
+              title="单元格边框"
+              aria-label="单元格边框"
+              value=""
+              disabled={!stylesSupported || !activeSheet}
+              onChange={(event) => {
+                const preset = event.target.value as BorderPreset
+                if (preset) applyBorderPreset(preset, borderColor)
+              }}
+              className="h-7 max-w-[104px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              data-testid="xlsx-edit-border-preset"
+            >
+              <option value="">框线</option>
+              {BORDER_PRESETS.map((preset) => (
+                <option key={preset.value} value={preset.value}>
+                  {preset.label}
+                </option>
+              ))}
+            </NativeSelect>
             <ToolButton
               title="左对齐"
               aria-label="左对齐"
