@@ -140,16 +140,20 @@ LIVE_TOOL_CALL_TIMEOUT_S = 90.0
 
 LIVE_TOOL_MODULE_SOURCE = r'''"""IHUI PTC 运行时工具桥（平台生成，非模型代码）。
 
-用法:
+用法（支持脚本顶层 await，也可用 asyncio.gather 并发）:
+    import asyncio
     import ihui_tools as t
-    a = await t.read_file(path="README.md")
-    b = await t.list_files(path=".")
+    a, b = await asyncio.gather(
+        t.read_file(path="README.md"),
+        t.list_files(path="."),
+    )
     print(len(a), len(b))
 
 每次调用都实时回调本机工具执行器（只允许 run_python.live_tools 里点名的只读工具），
 结果只留在代码变量里、不进模型上下文。
 """
 
+import asyncio as _asyncio
 import json as _json
 import urllib.request as _urllib_request
 
@@ -177,7 +181,8 @@ def _post(payload):
 
 
 async def call_tool(name, **kwargs):
-    return _post({"name": name, "args": kwargs})
+    # 放到线程里发 HTTP：asyncio.gather 并发调用才不会把事件循环堵成串行。
+    return await _asyncio.to_thread(_post, {"name": name, "args": kwargs})
 
 
 async def call(name, args=None):
@@ -195,6 +200,30 @@ def __getattr__(name):
 
     _tool.__name__ = str(name)
     return _tool
+'''
+
+
+# 允许脚本顶层 await(模型按工具说明写 `await t.read_file(...)` 时不会 SyntaxError):
+# CPython 的 PyCF_ALLOW_TOP_LEVEL_AWAIT 编译标志只在 eval/exec 生效,直接跑 .py 不认,
+# 所以带工具桥的脚本走这个极小启动器,编译后把返回的协程交给 asyncio.run。
+ASYNC_BOOT_FILE = "_ihui_boot.py"
+ASYNC_BOOT_SOURCE = r'''import ast as _ast
+import asyncio as _asyncio
+import sys as _sys
+
+_path = _sys.argv[1]
+with open(_path, encoding="utf-8") as _f:
+    _source = _f.read()
+_code = compile(
+    _source,
+    _path,
+    "exec",
+    flags=_ast.PyCF_ALLOW_TOP_LEVEL_AWAIT,
+)
+_namespace = {"__name__": "__main__", "__file__": _path, "__builtins__": __builtins__}
+_result = eval(_code, _namespace)
+if _asyncio.iscoroutine(_result):
+    _asyncio.run(_result)
 '''
 
 
@@ -648,6 +677,9 @@ async def run_python(arguments: dict[str, Any] | None) -> dict[str, Any]:
                 "__IHUI_BRIDGE_URL__", bridge.url
             ).replace("__IHUI_BRIDGE_KEY__", bridge.key)
             side_files[TOOL_MODULE_FILE] = live_source
+        needs_async_boot = bool(prefetched or live_tools)
+        if needs_async_boot:
+            side_files[ASYNC_BOOT_FILE] = ASYNC_BOOT_SOURCE
         written = await dispatch_sandbox_session(
             {"action": "write_file", "sandbox_id": sandbox_id, "path": script_name, "content": code}
         )
@@ -677,7 +709,11 @@ async def run_python(arguments: dict[str, Any] | None) -> dict[str, Any]:
                 # U+FFFD、emoji 直接 UnicodeEncodeError。``PYTHONIOENCODING`` 走不通
                 # —— 它在 scrub_env 的剥离清单里；``-X utf8`` 是命令行开关，绕开剥离，
                 # 且顺带把 open() 的默认编码也变成 UTF-8，用户不必手写 encoding。
-                "command": f'python -X utf8 "{script_name}"',
+                "command": (
+            f'python -X utf8 "{ASYNC_BOOT_FILE}" "{script_name}"'
+            if needs_async_boot
+            else f'python -X utf8 "{script_name}"'
+        ),
                 "timeout": timeout,
             }
         )

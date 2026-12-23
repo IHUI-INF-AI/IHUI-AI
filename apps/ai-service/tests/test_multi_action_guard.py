@@ -642,7 +642,9 @@ async def test_loop_does_not_count_duplicate_same_tool_as_two_actions() -> None:
         for tool_result in iteration.tool_results
         if tool_result.error is None
     ]
-    assert executed == ["get_weather", "get_weather", "get_air_quality"]
+    # 同批完全相同的调用先由 dedupe_identical_tool_calls 去重,只真正执行一次;
+    # 关键断言是 call_count == 4(守卫仍把同一工具重复调用只算一个动作并补了第二步)。
+    assert executed == ["get_weather", "get_air_quality"]
 
 
 async def test_loop_counts_same_tool_different_entities_as_two_actions() -> None:

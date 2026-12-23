@@ -930,15 +930,71 @@ def _default_web_search_uncached(keywords: str, max_results: int = 10, region: s
 
 
 _WEB_SEARCH_CACHE: dict[tuple[str, int, str, str], list[dict[str, str]]] = {}
+_WEB_SEARCH_DISK_CACHE: dict[str, list[dict[str, str]]] | None = None
+_WEB_SEARCH_DISK_PATH: Path | None = None
+
+
+def _web_search_disk_cache() -> dict[str, list[dict[str, str]]] | None:
+    """可选的磁盘搜索缓存(env: IHUI_EVAL_WEB_SEARCH_CACHE_FILE)。
+
+    用途:冻结一次真实检索的结果,复跑/对照时零网络、可复现;文件是
+    {cache_key_json: [results]} 的 JSON 字典,读取失败按空缓存处理。
+    """
+    global _WEB_SEARCH_DISK_CACHE, _WEB_SEARCH_DISK_PATH
+    raw = str(os.environ.get("IHUI_EVAL_WEB_SEARCH_CACHE_FILE") or "").strip()
+    if not raw:
+        return None
+    path = Path(raw)
+    if _WEB_SEARCH_DISK_CACHE is not None and _WEB_SEARCH_DISK_PATH == path:
+        return _WEB_SEARCH_DISK_CACHE
+    data: dict[str, list[dict[str, str]]] = {}
+    if path.exists():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+        except Exception:  # noqa: BLE001 - 缓存损坏不拖垮评测
+            data = {}
+    _WEB_SEARCH_DISK_CACHE = data
+    _WEB_SEARCH_DISK_PATH = path
+    return data
+
+
+def _persist_web_search_disk_cache(key: str, results: list[dict[str, str]]) -> None:
+    disk = _web_search_disk_cache()
+    if disk is None or _WEB_SEARCH_DISK_PATH is None:
+        return
+    disk[key] = [dict(item) for item in results]
+    try:
+        tmp = _WEB_SEARCH_DISK_PATH.with_suffix(_WEB_SEARCH_DISK_PATH.suffix + ".tmp")
+        tmp.write_text(json.dumps(disk, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, _WEB_SEARCH_DISK_PATH)
+    except OSError:
+        pass
 
 
 def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-wt") -> list[dict[str, str]]:
-    """带进程内缓存的默认检索:同一查询在多轮工具循环里只打一次网络。"""
+    """带进程内/磁盘缓存及冻结模式的默认检索。
+
+    - 同一查询在多轮工具循环里只打一次网络;
+    - 设置 ``IHUI_EVAL_WEB_SEARCH_CACHE_FILE`` 后读写磁盘缓存;
+    - 同时设置 ``IHUI_EVAL_WEB_SEARCH_FROZEN=1`` 时,缓存未命中直接返回 [],
+      绝不触网(复算/对照零外部波动)。
+    """
     backend = str(os.environ.get("IHUI_EVAL_WEB_SEARCH_BACKEND") or "").strip().lower()
     cache_key = (str(keywords or "").strip().lower(), int(max_results or 10), str(region or "wt-wt"), backend)
     cached = _WEB_SEARCH_CACHE.get(cache_key)
     if cached is not None:
         return [dict(item) for item in cached]
+    disk_key = json.dumps(list(cache_key), ensure_ascii=False)
+    disk = _web_search_disk_cache()
+    if disk is not None and disk_key in disk:
+        result = [dict(item) for item in (disk.get(disk_key) or [])]
+        if len(_WEB_SEARCH_CACHE) < 1024:
+            _WEB_SEARCH_CACHE[cache_key] = result
+        return result
+    if str(os.environ.get("IHUI_EVAL_WEB_SEARCH_FROZEN") or "").strip().lower() in ("1", "true", "yes"):
+        return []
     budget = float(os.environ.get("IHUI_EVAL_WEB_SEARCH_TIMEOUT_S") or 10.0)
     try:
         result = _run_with_wall_timeout(
@@ -946,8 +1002,11 @@ def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-w
         )
     except TimeoutError:
         return []
+    result = [dict(item) for item in (result or [])]
     if len(_WEB_SEARCH_CACHE) < 1024:
-        _WEB_SEARCH_CACHE[cache_key] = [dict(item) for item in (result or [])]
+        _WEB_SEARCH_CACHE[cache_key] = result
+    if disk is not None:
+        _persist_web_search_disk_cache(disk_key, result)
     return result
 
 

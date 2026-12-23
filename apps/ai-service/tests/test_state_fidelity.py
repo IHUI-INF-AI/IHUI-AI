@@ -207,4 +207,39 @@ def test_start_engine_prerequisites_moved_before_it():
         "startEngine",
         "post_tweet",
     ]
+
+
+def test_cross_round_login_probe_is_dropped_after_auth() -> None:
+    calls = [_Call("travel_get_login_status", {})]
+    trimmed = trim_redundant_calls(
+        calls,
+        "Book a flight and check the login status.",
+        executed_names={"authenticate_travel"},
+    )
+    assert trimmed == []
+    # 还没有任何鉴权成功时，探针仍保留作为前置
+    kept = trim_redundant_calls(
+        calls,
+        "Book a flight and check the login status.",
+        executed_names=set(),
+    )
+    assert [call.name for call in kept] == ["travel_get_login_status"]
+
+
+def test_cross_round_start_engine_repeat_and_late_prereqs_dropped() -> None:
+    calls = [
+        _Call("pressBrakePedal", {"pedalPosition": 1.0}),
+        _Call("lockDoors", {"unlock": False, "door": ["driver"]}),
+        _Call("startEngine", {"ignitionMode": "START"}),
+    ]
+    trimmed = trim_redundant_calls(
+        calls,
+        "start the engine",
+        executed_names={"startEngine"},
+    )
+    assert trimmed == []
+    # 解锁意图不受影响
+    unlock = [_Call("lockDoors", {"unlock": True, "door": ["driver"]})]
+    kept = trim_redundant_calls(unlock, "unlock the driver door", executed_names={"startEngine"})
+    assert [call.name for call in kept] == ["lockDoors"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

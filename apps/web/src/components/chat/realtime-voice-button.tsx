@@ -43,11 +43,13 @@ interface RealtimeVoiceButtonProps {
 export function RealtimeVoiceButton({ disabled, className }: RealtimeVoiceButtonProps) {
   const t = useTranslations('chat')
   const [open, setOpen] = React.useState(false)
+  const entryRef = React.useRef<HTMLButtonElement | null>(null)
 
   return (
     <>
       <Tooltip content={t('voiceRealtime')} side="top">
         <button
+          ref={entryRef}
           type="button"
           onClick={() => setOpen(true)}
           disabled={disabled}
@@ -63,7 +65,7 @@ export function RealtimeVoiceButton({ disabled, className }: RealtimeVoiceButton
           <AudioLines className="h-4 w-4" />
         </button>
       </Tooltip>
-      {open && <RealtimeVoiceDialog open onClose={() => setOpen(false)} />}
+      {open && <RealtimeVoiceDialog open anchorRef={entryRef} onClose={() => setOpen(false)} />}
     </>
   )
 }

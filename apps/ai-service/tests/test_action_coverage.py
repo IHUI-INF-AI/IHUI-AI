@@ -6,8 +6,13 @@
 
 from app.core.action_coverage import (
     build_action_coverage_nudge,
+    build_capability_contradiction_nudge,
+    build_capability_refusal_fallback_nudge,
     extract_requested_actions,
+    looks_like_capability_refusal,
+    match_goal_related_tools,
     missing_actions,
+    strip_post_completion_probes,
 )
 
 
@@ -145,4 +150,59 @@ def test_message_login_variants_covered_but_status_probe_is_not_login() -> None:
         if spec.kind == "send"
     ]
     assert "login" not in _kinds("Check message_get_login_status is logged in, then send it.")
+
+
+class _Call:
+    def __init__(self, name: str, args: dict | None = None) -> None:
+        self.name = name
+        self.args = args or {}
+
+
+def test_strip_post_completion_probes_only_after_all_actions_done() -> None:
+    goal = "Create a directory named archive."
+    probe = [_Call("ticket_get_login_status", {})]
+    assert strip_post_completion_probes(probe, goal, {"mkdir"}) == []
+    # 还缺 create 动作时，探针可能是登录前置，不能删
+    assert [
+        c.name for c in strip_post_completion_probes(probe, goal, {"ticket_login"})
+    ] == ["ticket_get_login_status"]
+    # 批次里还有实质动作时不按“纯探针批”处理
+    mixed = probe + [_Call("mkdir", {"path": "archive"})]
+    assert len(strip_post_completion_probes(mixed, goal, {"ticket_login"})) == 2
+
+
+def test_capability_refusal_detector_and_nudge() -> None:
+    assert looks_like_capability_refusal(
+        "The available tool set lacks a directory creation tool."
+    )
+    assert looks_like_capability_refusal("当前没有可用工具，无法完成该操作")
+    assert not looks_like_capability_refusal("已全部完成。")
+    missing = missing_actions(
+        "Copy a.txt into backup and create a new file notes.txt.",
+        set(),
+    )
+    nudge = build_capability_contradiction_nudge(missing, {"cp", "mkdir", "ls"})
+    assert nudge is not None and "cp" in nudge and "mkdir" in nudge
+    assert build_capability_contradiction_nudge(missing, {"ls"}) is None
+
+
+def test_goal_related_tool_fallback_names_fuel_tool() -> None:
+    entries = [
+        ("fillFuelTank", "Fill the vehicle's fuel tank with a specified amount."),
+        ("displayCarStatus", "Display the current car status."),
+        ("lockDoors", "Lock or unlock the doors."),
+    ]
+    goal = "Would you be able to increase my current fuel reserve to twice its size?"
+    assert match_goal_related_tools(goal, entries) == ["fillFuelTank"]
+    text = build_capability_refusal_fallback_nudge(["fillFuelTank"])
+    assert text is not None and "fillFuelTank" in text
+    assert build_capability_refusal_fallback_nudge([]) is None
+
+
+def test_fuel_change_goal_requests_refuel_but_plain_query_does_not() -> None:
+    assert "refuel" in _kinds(
+        "Would you be able to increase my current fuel reserve to twice its size?"
+    )
+    assert "refuel" not in _kinds("Please check my current fuel level.")
+    assert "refuel" in _kinds("帮我把油箱加满")
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1268,4 +1268,50 @@ def test_default_fetch_url_wall_timeout_is_not_cached(monkeypatch):
     with pytest.raises(TimeoutError):
         ab.default_fetch_url("https://slow.test/page")
     assert "https://slow.test/page" not in ab._FETCH_URL_CACHE
+
+
+def test_web_search_disk_cache_and_frozen_mode(monkeypatch, tmp_path):
+    cache_file = tmp_path / "web-cache.json"
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_CACHE_FILE", str(cache_file))
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_BACKEND", "auto")
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_FROZEN", "1")
+    ab._WEB_SEARCH_CACHE.clear()
+    ab._WEB_SEARCH_DISK_CACHE = None
+    ab._WEB_SEARCH_DISK_PATH = None
+
+    def _must_not_hit_network(*_args, **_kwargs):
+        raise AssertionError("冻结模式不应触网")
+
+    monkeypatch.setattr(ab, "_default_web_search_uncached", _must_not_hit_network)
+    assert ab.default_web_search("cache test query", 3, "wt-wt") == []
+    assert not cache_file.exists()
+
+    # 落盘后模拟重启进程：清内存缓存，只靠磁盘缓存命中。
+    cache_key = json.dumps(["cache test query", 3, "wt-wt", "auto"], ensure_ascii=False)
+    cache_file.write_text(
+        json.dumps({cache_key: [{"title": "hit", "href": "https://hit.test", "body": "ok"}]}),
+        encoding="utf-8",
+    )
+    ab._WEB_SEARCH_CACHE.clear()
+    ab._WEB_SEARCH_DISK_CACHE = None
+    ab._WEB_SEARCH_DISK_PATH = None
+    result = ab.default_web_search("cache test query", 3, "wt-wt")
+    assert result == [{"title": "hit", "href": "https://hit.test", "body": "ok"}]
+    # 同一查询第二次走进程内缓存，不再触网。
+    assert ab.default_web_search("cache test query", 3, "wt-wt") == result
+
+    # 非冻结模式下新查询会调用检索器并写回磁盘缓存，后续冻结也能命中。
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_FROZEN", "0")
+    monkeypatch.setattr(
+        ab,
+        "_default_web_search_uncached",
+        lambda kw, n, r: [{"title": kw, "href": "https://new.test", "body": str(n)}],
+    )
+    fresh = ab.default_web_search("fresh query", 2, "wt-wt")
+    assert fresh[0]["title"] == "fresh query"
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_FROZEN", "1")
+    ab._WEB_SEARCH_CACHE.clear()
+    ab._WEB_SEARCH_DISK_CACHE = None
+    ab._WEB_SEARCH_DISK_PATH = None
+    assert ab.default_web_search("fresh query", 2, "wt-wt")[0]["href"] == "https://new.test"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -217,3 +217,42 @@ async def test_live_tool_call_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     assert statuses == [200, 200, 429]
     assert result["live_tool_calls_used"] == 2
+
+
+async def test_live_tool_bridge_runs_concurrent_calls_in_parallel(monkeypatch: pytest.MonkeyPatch) -> None:
+    """两个并发 HTTP 回调必须同时在飞(看重叠峰值,不靠耗时阈值以免机器抖动误报)。"""
+    from app.services.mcp_server import mcp_server
+
+    active = 0
+    max_active = 0
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        nonlocal active, max_active
+        active += 1
+        max_active = max(max_active, active)
+        try:
+            await asyncio.sleep(0.2)
+            return {"ok": True, "name": name}
+        finally:
+            active -= 1
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    written_out: dict[str, str] = {}
+
+    async def on_exec(written: dict[str, str]) -> None:
+        written_out.update(written)
+        url, key = _bridge_from_written(written)
+        results = await asyncio.gather(
+            asyncio.to_thread(_http_post, url, key, {"name": "list_files", "args": {"path": "a"}}),
+            asyncio.to_thread(_http_post, url, key, {"name": "list_files", "args": {"path": "b"}}),
+        )
+        assert [status for status, _body in results] == [200, 200]
+
+    _install_live_dispatch(monkeypatch, on_exec)
+    result = await cet.run_python(
+        {"code": "print('x')", "live_tools": ["list_files"]}
+    )
+    assert result["ok"] is True
+    assert result["live_tool_calls_used"] == 2
+    assert max_active == 2, f"并发回调被串行化,峰值同时在飞={max_active}"
+    assert "asyncio.to_thread" in written_out[cet.TOOL_MODULE_FILE]

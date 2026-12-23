@@ -82,7 +82,7 @@ _BASE_INTENT_BOOSTS: tuple[
     (
         # 裸「写」会把「写了什么」这类疑问误判成写文件，必须用双字动作词。
         frozenset({"新建", "创建", "写入", "写文件", "写到", "保存到"}),
-        frozenset({"文件"}),
+        frozenset({"文件", "readme"}),
         ("write_file",),
     ),
     (
@@ -134,13 +134,13 @@ _DOMAIN_HINTS: dict[str, tuple[str, ...]] = {
     "education": ("学员", "学费", "欠费", "班级", "家长", "退款", "缴费", "年级", "课程", "催缴", "退费"),
     "finance_hr": (
         "工资", "薪资", "报销", "发票", "社保", "个税", "考勤", "假期", "入职",
-        "账", "奖金", "公积金", "扣除", "工资单", "打卡",
+        "账", "奖金", "公积金", "扣除", "工资单", "打卡", "税务", "增值税", "所得税", "税款",
     ),
     "code": (
         "代码", "仓库", "分支", "提交", "函数", "单测", "编译", "终端", "目录",
         "import", "模块", "符号", "诊断", "pr", "git", "脚本", "接口", "变量",
     ),
-    "web": ("网页", "网站", "页面", "标签页", "下拉", "浏览器", "抓取", "链接", "url", "控制台", "网络请求", "新闻", "资讯", "热点"),
+    "web": ("网页", "网站", "页面", "标签页", "下拉", "浏览器", "抓取", "链接", "url", "控制台", "网络请求", "新闻", "资讯", "热点", "按钮", "一屏"),
     "desktop": ("屏幕", "窗口", "鼠标", "键盘", "剪贴板", "桌面", "坐标", "滚动", "空格", "按键", "回车"),
     "media_meta": (
         "图片", "照片", "语音", "音频", "视频", "文档", "表格", "报告", "图表",
@@ -149,24 +149,37 @@ _DOMAIN_HINTS: dict[str, tuple[str, ...]] = {
     ),
 }
 _ACTION_HINTS: dict[str, str] = {
-    "滚动": "scroll", "翻页": "scroll", "滚轮": "scroll",
+    "滚动": "scroll", "翻页": "scroll", "滚轮": "scroll", "往下滚": "scroll", "滚屏": "scroll",
     "输入": "type", "填写": "type", "敲": "press", "空格": "key", "回车": "enter", "按键": "key",
-    "点击": "click", "右键": "click",
+    "点击": "click", "右键": "click", "点一下": "click", "点屏幕": "click",
     "截图": "screenshot", "截屏": "screenshot", "拍下来": "screenshot",
     "导航": "navigate", "打开网页": "navigate",
-    "标签页": "tab", "切换": "switch", "下拉": "select", "选择": "select",
+    "标签页": "tab", "标签": "tab", "切换": "switch", "切到": "switch", "下拉": "select", "选择": "select",
     "等待": "wait", "出现": "wait", "控制台": "console", "报错": "console",
     "网络请求": "network", "请求": "network",
     "剪贴板": "clipboard", "窗口": "window", "坐标": "mouse",
     "后台": "background", "索引": "index", "编译": "rebuild", "终端": "terminal",
     "单测": "test", "测试": "test", "pr": "review", "合并请求": "review",
     "发票": "reimbursement", "报销": "reimbursement", "工资": "payroll",
-    "考勤": "attendance", "退款": "refund", "欠费": "arrears",
+    "考勤": "attendance", "退款": "refund", "退费": "refund", "欠费": "arrears",
+    "同意": "approve", "批准": "approve", "驳回": "reject", "拒绝": "reject",
+    "统计": "summary", "汇总": "summary", "实收": "summary",
+    "算薪": "calc", "算一下": "calc", "计算": "calc", "月份": "periods",
+    "申报": "filing", "增值税": "tax",
+    "体检": "readiness", "配置检查": "readiness",
+    "奖金": "gap", "绩效": "gap", "候选人": "lifecycle", "面试": "lifecycle",
+    "发薪": "payout", "批次": "batch", "工资发放": "payout",
+    "进项": "tax", "税务": "tax", "报税": "tax", "对账": "tax",
+    "催费": "reminder", "催缴": "remind", "催费记录": "reminders",
     "任务": "todo", "待办": "todo", "助手": "agent", "智能体": "agent",
     "照片": "image", "图片": "image", "语音": "tts", "报告": "report", "图表": "chart",
-    "海报": "image", "封面": "image", "柱状图": "chart", "折线图": "chart", "饼图": "chart",
+    "海报": "image", "封面": "image", "柱状图": "chart", "折线图": "chart", "饼图": "chart", "趋势图": "chart",
     "排一个": "schedule", "排个": "schedule", "安排": "schedule", "定时": "schedule",
 }
+_ALIAS_STOPWORDS: frozenset[str] = frozenset({
+    "操作", "运维", "生成", "查看", "查询", "管理", "处理", "文件", "任务",
+    "搜索", "查找", "列表", "信息", "功能", "工具", "服务", "系统", "记录", "按钮",
+})
 _TOOL_READ = ("list", "get", "read", "search", "query", "check", "status", "view", "show", "find", "review", "inspect", "analyze")
 _TOOL_WRITE = ("create", "add", "update", "edit", "delete", "remove", "send", "approve", "reject", "remind", "pay", "submit", "write", "set", "apply", "generate", "calc", "compute")
 _TOOL_EXEC = ("run", "execute", "terminal", "background", "rebuild", "index", "command")
@@ -200,11 +213,26 @@ def query_signals(text: str) -> tuple[frozenset[str], bool, bool, bool, frozense
     domains = frozenset(
         domain for domain, words in _DOMAIN_HINTS.items() if any(word.lower() in lower for word in words)
     )
-    read = any(word in lower for word in ("看看", "查看", "查一下", "查", "列", "哪些", "读取", "读", "打开", "状态", "进度", "记录", "清单", "有什么", "有没有", "多少", "谁", "哪", "找", "搜索", "解释", "分析", "看懂", "显示"))
+    read = any(word in lower for word in ("看看", "查看", "查一下", "查", "列", "哪些", "读取", "读", "打开", "状态", "进度", "记录", "清单", "有什么", "有没有", "多少", "谁", "哪", "找", "搜", "搜索", "解释", "分析", "看懂", "显示"))
     write = any(word in lower for word in ("创建", "新建", "生成", "发起", "添加", "修改", "改成", "改", "更新", "替换", "删除", "删掉", "移除", "驳回", "审批", "批准", "发送", "发给", "提醒", "催缴", "录入", "登记", "提交", "补", "写", "算", "计算", "测算"))
     execute = any(word in lower for word in ("运行", "执行", "跑", "后台", "编译", "建索引", "开一个终端"))
     actions = frozenset(token for word, token in _ACTION_HINTS.items() if word in lower)
     return domains, read, write, execute, actions
+
+
+def _name_parts(name: str) -> tuple[str, ...]:
+    return tuple(part for part in (name or "").lower().split("_") if part)
+
+
+def _matches_token(name: str, tokens: tuple[str, ...], *, allow_readable: bool = False) -> bool:
+    """按工具名分段匹配，避免 `pay` 命中 payment/payroll 把只读查询误判成写。"""
+    for part in _name_parts(name):
+        for token in tokens:
+            if part == token:
+                return True
+            if allow_readable and token == "read" and part.startswith("read"):
+                return True
+    return False
 
 
 def signal_boost(query: str, name: str, signals: tuple[frozenset[str], bool, bool, bool, frozenset[str]]) -> float:
@@ -214,23 +242,39 @@ def signal_boost(query: str, name: str, signals: tuple[frozenset[str], bool, boo
     feature = 0.0
     if domains & _tool_domains(name):
         feature += 0.25
-    has_read = any(token in name for token in _TOOL_READ)
-    has_write = any(token in name for token in _TOOL_WRITE)
+    has_read = _matches_token(name, _TOOL_READ, allow_readable=True)
+    has_write = _matches_token(name, _TOOL_WRITE)
     if read and has_read:
         feature += 0.30
     if write and has_write:
         feature += 0.30
-    if execute and any(token in name for token in _TOOL_EXEC):
+    if execute and _matches_token(name, _TOOL_EXEC):
         feature += 0.25
     if read and has_write:
         feature -= 0.40
     if write and has_read:
         feature -= 0.30
-    if any(token in name for token in actions):
-        feature += 0.25
+    parts = _name_parts(name)
+    action_matches = [
+        token
+        for token in actions
+        if any(
+            part == token
+            or (token != "tab" and part.startswith(token) and len(part) - len(token) <= 2)
+            for part in parts
+        )
+    ]
+    if action_matches:
+        feature += 0.25 + 0.12 * min(1, len(action_matches) - 1)
+    if re.search(r"(?:搜|找|查).{0,6}(?:图|图片|照片)", low) and "image" in parts and "search" in parts:
+        feature += 0.30
+    if re.search(r"等.{0,12}(?:出现|加载|完成|就绪)", low) and "wait" in parts:
+        feature += 0.45
+    if re.search(r"滚.{0,4}\d+\s*格", low) and "computer" in name and "scroll" in parts:
+        feature += 0.35
     if ("我的" in low or "我这" in low) and "my" in name:
         feature += 0.25
-    if any(part in low for part in name.split("_") if len(part) >= 4):
+    if any(len(part) >= 4 and part in low for part in parts):
         feature += 0.20
     return feature
 
@@ -731,7 +775,7 @@ class ToolSearchIndex:
                     continue
             for rank, name in enumerate(names):
                 if name in self.tools:
-                    bonus[name] = max(bonus.get(name, 0.0), 0.18 - 0.02 * rank)
+                    bonus[name] = max(bonus.get(name, 0.0), 0.42 - 0.03 * rank)
         for rank, name in enumerate(self._intent_candidate_tools(query)):
             bonus[name] = max(bonus.get(name, 0.0), 0.42 - 0.03 * rank)
         return bonus
@@ -745,6 +789,25 @@ class ToolSearchIndex:
         else:
             names = ()
         return [name for name in names if name in self.tools]
+
+    def _alias_bonus(self, query: str) -> dict[str, float]:
+        """查询短语与工具别名表的直接命中加分（长短语更可信，泛词不参与）。"""
+        lowered = (query or "").lower()
+        aliases = self.aliases if isinstance(self.aliases, dict) else {}
+        bonus: dict[str, float] = {}
+        for name, variants in aliases.items():
+            if name not in self.tools or not isinstance(variants, list):
+                continue
+            best = 0.0
+            for variant in variants:
+                text = str(variant).strip().lower()
+                if len(text) < 2 or text in _ALIAS_STOPWORDS or text not in lowered:
+                    continue
+                weight = 0.22 if len(text) <= 2 else (0.30 if len(text) <= 4 else 0.36)
+                best = max(best, weight)
+            if best > 0.0:
+                bonus[name] = best
+        return bonus
 
     def _rerank_signals(
         self,
@@ -769,8 +832,11 @@ class ToolSearchIndex:
         ordered.sort(key=lambda item: (-item[1], item[2]))
         return [hit for hit, _score, _index in ordered]
 
-    def _merge_intent_hits(self, query: str, hits: list[ToolSearchHit]) -> list[ToolSearchHit]:
-        extra_names = self._intent_candidate_tools(query)
+    def _merge_intent_hits(
+        self, query: str, hits: list[ToolSearchHit], bonus: dict[str, float] | None = None
+    ) -> list[ToolSearchHit]:
+        extra_names = list(self._intent_candidate_tools(query))
+        extra_names.extend(name for name in (bonus or {}) if name in self.tools and name not in extra_names)
         if not extra_names:
             return hits
         seen = {h.name for h in hits}
@@ -826,15 +892,17 @@ class ToolSearchIndex:
         # `cap` 只放开返回条数上限（评测拿深排名用），不改变生产默认 8 条。
         wide = max(12, min(limit, 32))
         bonus = self._base_intent_bonus(query)
+        for name, extra in self._alias_bonus(query).items():
+            bonus[name] = max(bonus.get(name, 0.0), extra)
         hybrid = self._hybrid_search(expanded, query, wide)
         effective_limit = max(1, min(limit, cap))
         if hybrid is not None:
-            hits = self._merge_intent_hits(query, hybrid)
+            hits = self._merge_intent_hits(query, hybrid, bonus)
             ordered = self._rerank_signals(query, hits, bonus)
             return self._ensure_intent_hits(query, ordered, effective_limit)
         ranked = self.bm25.rank(expanded)[:wide]
         hits = [self._hit(name, score) for name, score in ranked]
-        hits = self._merge_intent_hits(query, hits)
+        hits = self._merge_intent_hits(query, hits, bonus)
         ordered = self._rerank_signals(query, hits, bonus)
         return self._ensure_intent_hits(query, ordered, effective_limit)
 

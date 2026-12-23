@@ -350,9 +350,24 @@ from ..core.action_coverage import (
     build_action_coverage_nudge as _build_action_coverage_nudge,
 )
 from ..core.action_coverage import (
+    build_capability_contradiction_nudge as _build_capability_contradiction_nudge,
+)
+from ..core.action_coverage import (
+    build_capability_refusal_fallback_nudge as _build_capability_refusal_fallback_nudge,
+)
+from ..core.action_coverage import (
+    match_goal_related_tools as _match_goal_related_tools,
+)
+from ..core.action_coverage import (
     extract_requested_actions as _extract_requested_actions,
 )
+from ..core.action_coverage import (
+    looks_like_capability_refusal as _looks_like_capability_refusal,
+)
 from ..core.action_coverage import missing_actions as _missing_actions
+from ..core.action_coverage import (
+    strip_post_completion_probes as _strip_post_completion_probes,
+)
 from ..core.explicit_plan import _filenames as _plan_filenames
 from ..core.explicit_plan import build_move_rename_plan as _build_move_rename_plan
 
@@ -3836,6 +3851,9 @@ class AgentLoopV2:
         # 动作覆盖守卫(2026-12-14):已成功工具集 vs 用户动作族的缺口。
         self._action_coverage_nudges: int = 0
         self._action_coverage_asked: set[str] = set()
+        # 能力矛盾守卫(2026-12-23):模型说没有工具/做不到,但工具面里其实有。
+        self._capability_nudges: int = 0
+        self._capability_asked: set[str] = set()
         # 动作承诺句守卫(2026-12-14)
         self._promise_nudges: int = 0
         self._promise_nudge_iterations: list[int] = []
@@ -4438,6 +4456,8 @@ class AgentLoopV2:
         self._answer_evidence_nudges = 0
         self._action_coverage_nudges = 0
         self._action_coverage_asked = set()
+        self._capability_nudges = 0
+        self._capability_asked = set()
         self._promise_nudges = 0
         self._promise_nudge_iterations = []
         self._handback_nudges = 0
@@ -5105,7 +5125,14 @@ class AgentLoopV2:
         if not goal:
             return None
         requested = _extract_requested_actions(goal)
-        if len(requested) < 2:
+        if not requested:
+            return None
+        # 2026-12-23:单个“有副作用的动作族”也纳入覆盖守卫(如 base_72 只要求
+        # 增加油量,模型查完油量就收尾)。单个纯只读族仍维持旧门槛(>=2),
+        # 避免探索型任务被催成多余调用。
+        if len(requested) < 2 and all(
+            spec.kind in {"read", "search", "list"} for spec in requested
+        ):
             return None
         executed = {
             name.lower()
@@ -5130,6 +5157,105 @@ class AgentLoopV2:
         # 的场景;上限 3 次,不会无限逼工具。
         self._force_tool_choice_retry = True
         return _build_action_coverage_nudge(missing, executed, available)
+
+    def _maybe_capability_contradiction_nudge(
+        self,
+        iteration: int,
+        content: str,
+        tools_schema: list[dict[str, Any]] | None,
+    ) -> str | None:
+        """模型声称“没有可用工具/做不到”,但工具面里确有可完成动作的工具(2026-12-23)。
+
+        实测 BFCL base_18/42/72:模型零工具收尾并说 “available tool set lacks
+        a directory creation tool / no tool to create a file / no tool to
+        resize the fuel tank”,而 ``mkdir``/``touch``/``fillFuelTank`` 就在
+        工具面里。旧证据空档守卫只给一次通用提示且不点名工具,模型继续拒绝。
+        本档不替模型做动作,只把工具面事实(动作族→可用工具)摆出来再催一次。
+        同一缺口只提示一次,整轮最多 2 次;``AGENT_CAPABILITY_CONTRADICTION_GUARD=off``
+        可整体关闭。
+        """
+
+        if self._capability_nudges >= 2:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        if os.environ.get("AGENT_CAPABILITY_CONTRADICTION_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return None
+        goal = self._run_goal.strip()
+        if not goal or not content or not _looks_like_capability_refusal(content):
+            return None
+        executed = {
+            name.lower()
+            for name, _fingerprint in self._executed_tool_signatures
+        }
+        available = tool_names_of(tools_schema)
+        missing = [
+            spec
+            for spec in _missing_actions(goal, executed)
+            if spec.tools & available
+        ]
+        if not missing:
+            # 动作族表没覆盖这类目标(如“把油加到 10 加仑”):退到工具面同词匹配,
+            # 只在模型明确说“没有工具”时点名相关工具(2026-12-23 base_72)。
+            entries: list[tuple[str, str]] = []
+            for item in tools_schema or []:
+                if not isinstance(item, dict):
+                    continue
+                fn = item.get("function")
+                if isinstance(fn, dict):
+                    entries.append(
+                        (str(fn.get("name") or ""), str(fn.get("description") or ""))
+                    )
+                else:
+                    entries.append(
+                        (
+                            str(item.get("name") or ""),
+                            str(item.get("description") or ""),
+                        )
+                    )
+            related = _match_goal_related_tools(goal, entries)
+            fallback_nudge = _build_capability_refusal_fallback_nudge(related)
+            if fallback_nudge is None:
+                return None
+            gap_signature = "fallback:" + ",".join(related)
+            if gap_signature in self._capability_asked and self._capability_nudges >= 2:
+                return None
+            if gap_signature in self._capability_asked:
+                fallback_nudge = (
+                    "上一轮已经提示过相关工具可用，但你仍未调用："
+                    + "、".join(related)
+                    + "。现在只发工具调用，不要再解释工具缺失。"
+                )
+            self._capability_asked.add(gap_signature)
+            self._capability_nudges += 1
+            self._force_tool_choice_retry = True
+            return fallback_nudge
+        gap_signature = "|".join(sorted(spec.kind for spec in missing))
+        if gap_signature in self._capability_asked and self._capability_nudges >= 2:
+            return None
+        nudge = _build_capability_contradiction_nudge(missing, available)
+        if nudge is None:
+            return None
+        if gap_signature in self._capability_asked:
+            nudge = (
+                "上一轮已经提示过这些工具可用，但你仍未发起调用。当前工具列表里确实有："
+                + "；".join(
+                    f"{spec.label}→{'/'.join(sorted(spec.tools & available))}"
+                    for spec in missing
+                    if spec.tools & available
+                )
+                + "。现在只发工具调用，不要再解释工具缺失。"
+            )
+        self._capability_asked.add(gap_signature)
+        self._capability_nudges += 1
+        self._force_tool_choice_retry = True
+        return nudge
 
     def _repair_copied_file_cwd_calls(
         self,
@@ -12250,6 +12376,23 @@ class AgentLoopV2:
                     # (2026-12-14 晚撤销):实测 pangu base_0 仍 3/4，calls 里没有
                     # diff；无法证明生效，先移除，不能拿未验证代码充数。
 
+                    # 能力矛盾守卫(2026-12-23):模型说“没有工具/做不到”,但
+                    # 工具面里其实有可完成缺失动作族的工具 —— 点名工具再催
+                    # 一轮,不让它把“没找到工具”当最终答案。放在交回/承诺
+                    # 守卫之前:这两档会把“缺少工具”当普通未完成句先拦走,
+                    # 只给通用提示,不点名可用工具(实测 base_18 mkdir 后
+                    # 声称缺 cp 工具停在半程)。
+                    _capability_nudge = (
+                        self._maybe_capability_contradiction_nudge(
+                            i, content, tools_schema
+                        )
+                    )
+                    if _capability_nudge is not None:
+                        messages.append(
+                            {"role": "user", "content": _capability_nudge}
+                        )
+                        continue
+
                     # 交回用户守卫(2026-12-14):模型承认没做完、把命令写给用户时,
                     # 不结束;预算已尽则只延长一轮,逼它自己执行。
                     _handback_nudge = self._maybe_handback_nudge(i, content)
@@ -12535,7 +12678,20 @@ class AgentLoopV2:
                 tool_calls = trim_unsolicited_api_mutations(
                     tool_calls, self._run_goal
                 )
-                tool_calls = _trim_redundant_calls(tool_calls, self._run_goal)
+                _executed_names_now = {
+                    name.lower()
+                    for name, _fingerprint in self._executed_tool_signatures
+                }
+                tool_calls = _trim_redundant_calls(
+                    tool_calls,
+                    self._run_goal,
+                    executed_names=_executed_names_now,
+                )
+                # 2026-12-23:动作族全部完成后只剩登录状态/用户 ID 这类确认型
+                # 探针时整批移除,走下方“纯文本收尾”分支,不再多跑一轮。
+                tool_calls = _strip_post_completion_probes(
+                    tool_calls, self._run_goal, _executed_names_now
+                )
                 # 2026-12-19:车控冗余过滤允许整批删空——模型常在启动后的下一轮
                 # 单独发 releaseBrakePedal()/activateParkingBrake();旧逻辑“删空保留
                 # 原批”会把它原样执行,导致刹车状态与真值不符。这里不执行任何工具,
