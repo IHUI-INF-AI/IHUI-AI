@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 
 from app.services import tool_relevance_gate as gate
+from app.services.agent_loop_v2 import AgentLoopV2, ToolCall
 from app.services.completion_verification import JudgeResponse
 
 TOOLS = [
@@ -182,3 +184,64 @@ def test_plan_review_judge_exception_fails_open():
     )
     assert result.decision == "ERROR"
     assert result.checked is False
+
+
+def _dummy_loop() -> AgentLoopV2:
+    loop = AgentLoopV2.__new__(AgentLoopV2)
+    loop._messages = [{"role": "user", "content": "AAPL price and Apple news"}]
+    loop._tools = {tool["name"]: SimpleNamespace(**tool) for tool in TOOLS}
+    return loop
+
+
+def test_loop_plan_review_disabled_does_not_call_judge(monkeypatch):
+    async def _boom(*_args, **_kwargs):
+        raise AssertionError("disabled hook must not invoke reviewer")
+
+    monkeypatch.setattr(gate, "review_tool_plan", _boom)
+    calls = [ToolCall(id="call_keep", name="get_stock_price", args={"ticker": "AAPL"})]
+    out = asyncio.run(_dummy_loop()._tool_plan_review(calls))
+    assert out is calls
+
+
+def test_loop_plan_review_revise_reuses_ids_and_accepts_expansion(monkeypatch):
+    async def _revise(*_args, **_kwargs):
+        return gate.PlanReviewResult(
+            True,
+            "REVISE",
+            (
+                {"get_stock_price": {"ticker": "AAPL"}},
+                {"get_company_news": {"company": "Apple"}},
+            ),
+        )
+
+    monkeypatch.setenv("TOOL_PLAN_REVIEW_ENABLED", "1")
+    monkeypatch.setattr(gate, "review_tool_plan", _revise)
+    calls = [ToolCall(id="call_orig", name="get_stock_price", args={"ticker": "AAPL"})]
+    out = asyncio.run(_dummy_loop()._tool_plan_review(calls))
+    assert [(c.name, c.args) for c in out] == [
+        ("get_stock_price", {"ticker": "AAPL"}),
+        ("get_company_news", {"company": "Apple"}),
+    ]
+    assert out[0].id == "call_orig"
+    assert out[1].id.startswith("call_") and out[1].id != "call_orig"
+
+
+def test_loop_plan_review_empty_revision_clears_calls(monkeypatch):
+    async def _clear(*_args, **_kwargs):
+        return gate.PlanReviewResult(True, "REVISE", ())
+
+    monkeypatch.setenv("TOOL_PLAN_REVIEW_ENABLED", "1")
+    monkeypatch.setattr(gate, "review_tool_plan", _clear)
+    calls = [ToolCall(id="call_orig", name="get_stock_price", args={"ticker": "AAPL"})]
+    assert asyncio.run(_dummy_loop()._tool_plan_review(calls)) == []
+
+
+def test_loop_plan_review_exception_keeps_original_calls(monkeypatch):
+    async def _boom(*_args, **_kwargs):
+        raise RuntimeError("reviewer down")
+
+    monkeypatch.setenv("TOOL_PLAN_REVIEW_ENABLED", "1")
+    monkeypatch.setattr(gate, "review_tool_plan", _boom)
+    calls = [ToolCall(id="call_orig", name="get_stock_price", args={"ticker": "AAPL"})]
+    out = asyncio.run(_dummy_loop()._tool_plan_review(calls))
+    assert out is calls

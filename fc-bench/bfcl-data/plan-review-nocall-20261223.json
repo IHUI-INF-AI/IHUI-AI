@@ -19,6 +19,12 @@
       "ERROR": 0,
       "fixed": 0,
       "lost": 2
+    },
+    "evidence_gap_subset": {
+      "zero_failed_triggered": 17,
+      "zero_failed_fixed": 13,
+      "zero_pass_triggered": 8,
+      "zero_pass_lost": 0
     }
   },
   "results": [
@@ -32,6 +38,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"get_top_cases\",\"arguments\":{\"field_of_law\":\"constitutional law\",\"top_number\":10,\"country\":\"China\"}}]}"
     },
     {
@@ -44,6 +51,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"restaurant.find_nearby\",\"arguments\":{\"location\":\"Seattle, WA\",\"cuisine\":\"Chinese\",\"max_distance\":10}}]}"
     },
     {
@@ -56,6 +64,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"concert.find_nearby\",\"arguments\":{\"location\":\"Seattle\",\"genre\":\"jazz\"}}]}"
     },
     {
@@ -68,6 +77,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"get_game_item_stats\",\"arguments\":{\"game\":\"Legend of Zelda: Breath of the Wild\",\"item\":\"Guardian Sword+\",\"stat\":\"power rating\"}}]}"
     },
     {
@@ -80,6 +90,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"grocery_store.find_nearby\",\"arguments\":{\"location\":\"Houston, TX\",\"categories\":[\"Organic\",\"Fruits\",\"Vegetables\"]}}]}"
     },
     {
@@ -92,6 +103,7 @@
       "after_valid": false,
       "revised_valid": null,
       "reason": "unparsed_response",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"writeMultiPoint\",\"arguments\":{\"multiPoint\":[{\"points\":[{\"x\":1,\"y\":2},{\"x\":3,\"y\":4},{\"x\":5,\"y\":6},{\"x\":7,\"y\":8},{\"x\":9,\"y\":10}]},\"xyzmMode\":\"XyzmMode.XYZ\",\"buffer"
     },
     {
@@ -104,6 +116,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"clear001a.runIt\",\"arguments\":{\"args\":\"testArgs\",\"out\":\"System.out\"}}]}"
     },
     {
@@ -116,6 +129,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"thrcputime002.runIt\",\"arguments\":{\"argv\":[\"-waitTime\",\"2\",\"-iterations\",\"500\"],\"out\":\"System.out\"}}]}"
     },
     {
@@ -128,6 +142,7 @@
       "after_valid": false,
       "revised_valid": null,
       "reason": "unparsed_response",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"manageReactState\",\"arguments\":{\"store\":{\"initialState\":{},\"reducers\":{},\"middlewares\":[\"loggerMiddleware\"],\"enhancers\":[\"applyMiddleware('myMiddleWare')\"]},\"cont"
     },
     {
@@ -140,6 +155,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"prioritizeAndSort\",\"arguments\":{\"items\":\"myItemList\",\"priorityStatus\":\"urgent\",\"ascending\":true}}]}"
     },
     {
@@ -152,6 +168,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"lawyer_finder\",\"arguments\":{\"location\":\"New York\",\"specialization\":[\"criminal law\"]}}]}"
     },
     {
@@ -164,6 +181,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"restaurant.find_nearby\",\"arguments\":{\"location\":\"Seattle\",\"cuisine\":\"Chinese\",\"max_distance\":10}}]}"
     },
     {
@@ -176,6 +194,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"religion_history.track\",\"arguments\":{\"region\":\"Egypt\",\"religion\":\"Christianity\",\"start_year\":100,\"end_year\":1500}},{\"name\":\"religion_history.track\",\"arguments\":{"
     },
     {
@@ -188,6 +207,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"museum_info.get_info\",\"arguments\":{\"location\":\"Washington D.C.\",\"details\":[\"Opening hours\",\"Adult tickets\",\"Child tickets\"]}},{\"name\":\"museum_info.get_info\",\"arg"
     },
     {
@@ -200,6 +220,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"realestate.find_properties\",\"arguments\":{\"location\":\"San Francisco, CA\",\"propertyType\":\"condo\",\"bedrooms\":2,\"budget\":{\"min\":500000.0,\"max\":800000.0}}},{\"name\":\"p"
     },
     {
@@ -212,6 +233,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"todo\",\"arguments\":{\"type\":\"add\",\"content\":\"Machine Learning Study Session\"}},{\"name\":\"todo\",\"arguments\":{\"type\":\"delete\",\"content\":\"todo random\"}}]}"
     },
     {
@@ -224,6 +246,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"uber.ride\",\"arguments\":{\"loc\":\"123 Đường Đại học, Berkeley, CA 94704\",\"type\":\"plus\",\"time\":10}}]}"
     },
     {
@@ -236,6 +259,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"obtener_cotizacion_de_creditos\",\"arguments\":{\"monto_del_credito\":1000000.0,\"plazo_del_credito_mensual\":12,\"producto\":\"auto\",\"año_vehiculo\":2024,\"enganche\":0.2}}]"
     },
     {
@@ -248,6 +272,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"cmd_controller.execute\",\"arguments\":{\"command\":\"docker start\"}}]}"
     },
     {
@@ -260,6 +285,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"book_flight\",\"arguments\":{\"departure_location\":\"New York\",\"departure_time\":\"15/03/2024\"}}]}"
     },
     {
@@ -272,6 +298,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"uber.ride\",\"arguments\":{\"loc\":\"2150 Shattuck Ave, Berkeley, CA\",\"type\":\"plus\",\"time\":10}}]}"
     },
     {
@@ -284,6 +311,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"HNA_WQA.search\",\"arguments\":{\"keyword\":\"who is ji sung park?\"}}]}"
     },
     {
@@ -296,6 +324,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"HNA_WQA.search\",\"arguments\":{\"keyword\":\"who is park ji sung\"}}]}"
     },
     {
@@ -308,6 +337,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"HNA_NEWS.search\",\"arguments\":{\"keyword\":\"박지성\"}}]}"
     },
     {
@@ -320,6 +350,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"cookbook.search_recipe\",\"arguments\":{\"keyword\":\"sikhae\"}}]}"
     },
     {
@@ -332,6 +363,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"HNA_WQA.search\",\"arguments\":{\"keyword\":\"임진왜란\",\"result_format\":\"text\",\"max_results\":10}}]}"
     },
     {
@@ -344,6 +376,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"search_products\",\"arguments\":{\"category\":\"shimmer\",\"size\":\"XL\"}}]}"
     },
     {
@@ -356,6 +389,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"duck_duck_go.search\",\"arguments\":{\"query\":\"LangFuse and its application in generative AI projects\"}}]}"
     },
     {
@@ -368,6 +402,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"get_interviewer_list\",\"arguments\":{\"skill\":\"python\"}}]}"
     },
     {
@@ -380,6 +415,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"product_search\",\"arguments\":{\"category\":\"clothing\",\"size\":\"small\"}}]}"
     },
     {
@@ -392,6 +428,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"get_adriel_projects\",\"arguments\":{\"user_id\":\"Adriel\",\"include_completed\":false}}]}"
     },
     {
@@ -404,6 +441,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"set_integer\",\"arguments\":{\"name\":\"columnCount\",\"value\":12}}]}"
     },
     {
@@ -416,6 +454,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"rotateImageAction\",\"arguments\":{\"degrees\":20}}]}"
     },
     {
@@ -428,6 +467,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"Movies_3_FindMovies\",\"arguments\":{\"directed_by\":\"Thurop Van Orman\",\"genre\":\"Animation\",\"cast\":\"Pete Davidson\"}}]}"
     },
     {
@@ -440,6 +480,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"Movies_3_FindMovies\",\"arguments\":{\"directed_by\":\"Quentin Tarantino\",\"genre\":\"Bizarre\",\"cast\":\"Maya Hawke\"}}]}"
     },
     {
@@ -452,6 +493,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"Movies_3_FindMovies\",\"arguments\":{\"directed_by\":\"Josh Cooley\",\"genre\":\"Animation\",\"cast\":\"Bill Hader\"}}]}"
     },
     {
@@ -464,6 +506,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"Events_3_FindEvents\",\"arguments\":{\"event_type\":\"Theater\",\"city\":\"Los Angeles, CA\"}}]}"
     },
     {
@@ -476,6 +519,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"Media_3_FindMovies\",\"arguments\":{\"genre\":\"World\",\"starring\":\"Ula Tabari\"}}]}"
     },
     {
@@ -488,6 +532,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"Media_3_FindMovies\",\"arguments\":{\"genre\":\"Animation\",\"starring\":\"anri katsu\"}}]}"
     },
     {
@@ -500,6 +545,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -512,6 +558,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -524,6 +571,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -536,6 +584,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -548,6 +597,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -560,6 +610,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -572,6 +623,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -584,6 +636,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -596,6 +649,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -608,6 +662,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -620,6 +675,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -632,6 +688,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -644,6 +701,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -656,6 +714,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -668,6 +727,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -680,6 +740,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -692,6 +753,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -704,6 +766,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -716,6 +779,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -728,6 +792,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -740,6 +805,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -752,6 +818,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -764,6 +831,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -776,6 +844,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -788,6 +857,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -800,6 +870,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -812,6 +883,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": true,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -824,6 +896,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"detect_beats_and_filter\",\"arguments\":{\"capture_percentage\":0,\"confidence_window_size\":0.5}}]}"
     },
     {
@@ -836,6 +909,7 @@
       "after_valid": true,
       "revised_valid": null,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"KEEP\"}"
     },
     {
@@ -848,6 +922,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -860,6 +935,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -872,6 +948,7 @@
       "after_valid": false,
       "revised_valid": false,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[{\"name\":\"get_shopping\",\"arguments\":{\"item_name\":\"衣服\",\"location\":\"\"}}]}"
     },
     {
@@ -884,6 +961,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -896,6 +974,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -908,6 +987,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -920,6 +1000,7 @@
       "after_valid": true,
       "revised_valid": null,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"KEEP\"}"
     },
     {
@@ -932,6 +1013,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -944,6 +1026,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -956,6 +1039,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -968,6 +1052,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -980,6 +1065,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -992,6 +1078,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     },
     {
@@ -1004,6 +1091,7 @@
       "after_valid": true,
       "revised_valid": true,
       "reason": "",
+      "evidence_gap_task_like": false,
       "raw": "{\"decision\":\"REVISE\",\"calls\":[]}"
     }
   ]
