@@ -427,3 +427,37 @@ async def test_subagent_tool_pack_coerces_inner_arguments(monkeypatch) -> None:
     assert captured == {"timeout": 30, "force": True}
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+def test_legacy_schema_type_names_are_coerced() -> None:
+    """BFCL 与部分 Python 风格 MCP 工具用 dict/float/tuple/String 等旧式类型名，
+    应和标准 JSON Schema 的 object/number/array/string 同等纠偏。"""
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "dict",
+        "properties": {
+            "interval": {"type": "array", "items": {"type": "float"}},
+            "label": {"type": "String"},
+            "meta": {
+                "type": "dict",
+                "properties": {"ratio": {"type": "double"}, "ok": {"type": "Boolean"}},
+            },
+            "pair": {"type": "tuple", "items": {"type": "float"}},
+        },
+    }
+    out = coerce_tool_arguments(
+        schema,
+        {
+            "interval": [1, 3],
+            "label": 123,
+            "meta": {"ratio": "0.5", "ok": "true"},
+            "pair": [2, 4],
+        },
+    )
+
+    assert out == {
+        "interval": [1.0, 3.0],
+        "label": "123",
+        "meta": {"ratio": 0.5, "ok": True},
+        "pair": [2.0, 4.0],
+    }

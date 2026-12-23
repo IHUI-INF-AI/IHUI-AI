@@ -67,7 +67,7 @@ desktop_computer 安全内核
 
 原生桥把 `desktop_computer` 的结构化错误码原样回执(白名单见 `is_known_error_code`):
 
-`USER_TAKEOVER` · `AWAITING_USER` · `USER_DECLINED` · `COMPUTER_CONTROL_REQUIRED` · `GUIDE_ONLY` · `DRY_RUN` · `PARAM_INVALID` · `UNSUPPORTED_ACTION` · `EXECUTION_FAILED`
+`USER_TAKEOVER` · `AWAITING_USER` · `USER_DECLINED` · `COMPUTER_CONTROL_REQUIRED` · `GUIDE_ONLY` · `DRY_RUN` · `DUPLICATE_ACTION` · `LOOP_DETECTED` · `PARAM_INVALID` · `UNSUPPORTED_ACTION` · `EXECUTION_FAILED`
 
 其余错误一律收敛为 `EXECUTION_FAILED`,不泄漏内部实现细节。
 
@@ -215,6 +215,14 @@ desktop_computer 安全内核
 - **数据结构**:`ActionMetric` + `percentile_ms` + 动作中文名 `action_label` + `metrics_json_from`,输出 `{sinceMs,total,ok,blocked,declined,timedOut,failed,successRate,avgMs,p95Ms,maxMs,actions[]}`,动作按次数降序、同次数按动作名排序。
 - **界面与数据源**:`shell/desktop-stats.html/.js` 轮询复用既有 `desktop_hud_status` 的 `computer.metrics`,不新增远程 IPC;`capabilities/desktop-stats.json` 只对本地 `desktop-stats` 窗口放行 `desktop-hud-status`;HUD 新增统计图标按钮(`fireAction('stats')`),由 `desktop_hud_window::open_stats_window` 创建/聚焦独立 profile 窗口。`?preview=1` 用静态样例验收布局。全程本机计算,不调用模型、不产生费用。
 - **边界**:只统计桌面电脑控制动作,不包含浏览器工具与模型 token 费用;后续若需要模型成本应另接真实计费数据,不得用估算冒充。
+
+### 8.6 连续重复动作循环守卫(平台独占:Windows 桌面端)
+
+`desktop_computer.rs` 的 `LoopGuardState` 在 600ms 重复守卫之外补一层防死循环护栏:模型或以模型为代表的调用方在同一个界面反复点同一个按钮/输入同一段文字时,不会无限重试。
+
+- **规则**:`mouse_move`、`mouse_scroll` 与只读动作不计数;其余变更动作按「动作名 + 参数」摘要连续计数(只读截图/观察穿插其间不清零)。同一摘要在 12 秒窗口内累计到 5 次,第 6 次直接返回 `LOOP_DETECTED`(HUD 人话原因「动作重复太多次，已拦下」),计入 `blocked` 与时间线,不注入键鼠。
+- **重置**:执行任一不同的变更动作、滚动/移动鼠标动作、或 `resume()` 恢复会话都会清空连续计数;窗口过期后重新从 1 计数。摘要只在内存中保留,不落盘、不外传参数原文(避免输入文本/剪贴板内容泄漏)。
+- **可观测**:`status_json().loopGuard` 暴露 `limit`、`windowMs` 与当前 `repeatCount`,HUD/排障页可现读;`?preview=loop` 供真实浏览器验收拦截态外观。
 
 ## 9. 验证
 

@@ -260,6 +260,7 @@ export async function handleShareRuntimePost(
           },
           process.env,
           serverScope,
+          shareDataStoreScope(share.artifactId, shareId),
         )
       } else if (op === 'file_put') {
         const file = await putServerFile(

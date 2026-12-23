@@ -35,7 +35,7 @@ import {
   ShieldCheck,
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { ErrorState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
@@ -283,9 +283,12 @@ export function ModelRecordScreen({
         ) : error ? (
           <ErrorState message={error} colorScheme={colorScheme} dense />
         ) : result.items.length === 0 ? (
-          <View style={styles.stateBox}>
-            <Text style={styles.stateText}>{t('modelRecord.empty')}</Text>
-          </View>
+          <EmptyState
+            dense
+            title={t('modelRecord.empty')}
+            colorScheme={colorScheme}
+            askAiLabel={false}
+          />
         ) : (
           <View style={styles.listBody}>
             {result.items.map((item) => {

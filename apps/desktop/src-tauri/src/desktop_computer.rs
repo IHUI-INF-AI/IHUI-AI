@@ -328,6 +328,44 @@ fn metrics_json_from(metrics: &HashMap<String, ActionMetric>, started_ms: u64) -
 }
 
 #[derive(Default)]
+struct LoopGuardState {
+    digest: String,
+    count: u32,
+    first_ms: u64,
+}
+
+impl LoopGuardState {
+    fn clear(&mut self) {
+        self.digest.clear();
+        self.count = 0;
+        self.first_ms = 0;
+    }
+
+    fn record(&mut self, action: &str, params: &Value, now: u64) {
+        if !loop_guard_applies(action) {
+            self.clear();
+            return;
+        }
+        let digest = action_digest(action, params);
+        if self.digest == digest && now.saturating_sub(self.first_ms) <= LOOP_GUARD_WINDOW_MS {
+            self.count = self.count.saturating_add(1);
+        } else {
+            self.digest = digest;
+            self.count = 1;
+            self.first_ms = now;
+        }
+    }
+
+    fn should_block(&self, action: &str, params: &Value, now: u64) -> bool {
+        loop_guard_applies(action)
+            && !self.digest.is_empty()
+            && self.digest == action_digest(action, params)
+            && self.count >= LOOP_GUARD_MAX_REPEAT
+            && now.saturating_sub(self.first_ms) <= LOOP_GUARD_WINDOW_MS
+    }
+}
+
+#[derive(Default)]
 struct RuntimeState {
     stopped: bool,
     user_taken: bool,
@@ -350,6 +388,8 @@ struct RuntimeState {
     /// 最近一次成功的变更动作摘要(动作名 + 参数),用于短时间重复动作守卫。
     last_success_digest: String,
     last_success_at_ms: u64,
+    /// 连续相同变更动作的循环守卫状态(只记摘要与次数,不落盘、不外传参数)。
+    loop_guard: LoopGuardState,
     /// 桌面动作延迟与结果统计(按动作名累计,给 HUD/本地统计窗口展示)。
     metrics: HashMap<String, ActionMetric>,
     metrics_started_ms: u64,
@@ -415,6 +455,7 @@ pub fn is_known_error_code(code: &str) -> bool {
             | "USER_DECLINED"
             | "CONFIRM_TIMEOUT"
             | "DUPLICATE_ACTION"
+            | "LOOP_DETECTED"
             | "COMPUTER_CONTROL_REQUIRED"
             | "GUIDE_ONLY"
             | "DRY_RUN"
@@ -554,6 +595,11 @@ pub fn status_json() -> Value {
         "actions": COMPUTER_ACTIONS,
         "sessionActions": DESKTOP_SESSION_ACTIONS,
         "quickActions": DESKTOP_QUICK_ACTIONS,
+        "loopGuard": {
+            "limit": LOOP_GUARD_MAX_REPEAT,
+            "windowMs": LOOP_GUARD_WINDOW_MS,
+            "repeatCount": st.loop_guard.count,
+        },
         "metrics": metrics_json_from(&st.metrics, st.metrics_started_ms),
     })
 }
@@ -580,6 +626,7 @@ pub fn resume() -> Value {
         st.focus_window.clear();
         st.last_success_digest.clear();
         st.last_success_at_ms = 0;
+        st.loop_guard.clear();
     }
     let _ = status_json();
     status_json()
@@ -765,6 +812,23 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             format!("重复动作已拦截:{reason}"),
         ));
     }
+    if !is_read_only(action) && loop_guard_blocking(action, params, now_ms()) {
+        let summary = describe_action(action, params);
+        let reason = failure_reason("LOOP_DETECTED");
+        record_action_state(&summary, "blocked", reason);
+        record_timeline(
+            action,
+            params,
+            started,
+            "blocked",
+            Some("LOOP_DETECTED"),
+            Some(reason),
+        );
+        return Err(ComputerError::new(
+            "LOOP_DETECTED",
+            format!("循环守卫已拦截:{reason}({LOOP_GUARD_MAX_REPEAT} 次/{LOOP_GUARD_WINDOW_MS}ms)"),
+        ));
+    }
     if let Some(app) = APP_HANDLE.get() {
         crate::desktop_hud_window::notify_computer_activity(app);
     }
@@ -913,7 +977,9 @@ fn finish_read_only(action: &str, params: &Value) {
 fn outcome_for_error(code: &str) -> &'static str {
     match code {
         "USER_DECLINED" => "declined",
-        "GUIDE_ONLY" | "DRY_RUN" | "DUPLICATE_ACTION" | "PRIVACY_SHIELDED" => "blocked",
+        "GUIDE_ONLY" | "DRY_RUN" | "DUPLICATE_ACTION" | "LOOP_DETECTED" | "PRIVACY_SHIELDED" => {
+            "blocked"
+        }
         _ => "failed",
     }
 }
@@ -929,6 +995,7 @@ pub(crate) fn failure_reason(code: &str) -> &'static str {
         "DRY_RUN" => "当前是预演模式，没有真正动手",
         "USER_DECLINED" => "这一步没有获得确认，已取消",
         "DUPLICATE_ACTION" => "同一个动作刚做过，已忽略这次重复调用",
+    "LOOP_DETECTED" => "动作重复太多次，已拦下",
         "ELEMENT_NOT_FOUND" => "当前窗口里没找到这个可点控件",
         "APP_NOT_FOUND" => "没找到这个应用，换个准确的名字试试",
         "NO_FOREGROUND_WINDOW" => "当前没有可操作的前台窗口",
@@ -1090,9 +1157,24 @@ fn record_action_state(summary: &str, outcome: &str, reason: &str) {
 }
 
 const DUPLICATE_ACTION_WINDOW: Duration = Duration::from_millis(600);
+/// 循环守卫:同一保护动作连续做到第 5 次仍成功,第 6 次在 12 秒窗口内直接拦下。
+/// 滚动和移动鼠标不进守卫(连续滚页/长距离移动是正常用法),只读动作也不计数。
+const LOOP_GUARD_MAX_REPEAT: u32 = 5;
+const LOOP_GUARD_WINDOW_MS: u64 = 12_000;
+
+fn loop_guard_applies(action: &str) -> bool {
+    !is_read_only(action) && !matches!(action, "mouse_move" | "mouse_scroll")
+}
 
 fn action_digest(action: &str, params: &Value) -> String {
     format!("{action}:{params}")
+}
+
+fn loop_guard_blocking(action: &str, params: &Value, now: u64) -> bool {
+    let Ok(st) = state().lock() else {
+        return false;
+    };
+    st.loop_guard.should_block(action, params, now)
 }
 
 fn is_duplicate_mutating(action: &str, params: &Value, now: u64) -> bool {
@@ -1118,6 +1200,7 @@ fn finish_mutating(action: &str, params: &Value, summary: &str, outcome: &str, r
         st.last_outcome = outcome.to_string();
         st.last_reason = reason.to_string();
         st.in_flight = false;
+        st.loop_guard.record(action, params, finished_at);
         if outcome == "ok" {
             st.last_success_digest = action_digest(action, params);
             st.last_success_at_ms = finished_at;
@@ -2973,6 +3056,40 @@ mod tests {
             st.last_success_digest.clear();
             st.last_success_at_ms = 0;
         }
+    }
+
+    #[test]
+    fn 循环守卫_连续相同保护动作到上限后拦截_换动作或超时放行() {
+        let mut guard = LoopGuardState::default();
+        let click = json!({"x": 10, "y": 20});
+        let t = 1_000_000u64;
+        assert!(!guard.should_block("mouse_click", &click, t));
+        for offset in 0..LOOP_GUARD_MAX_REPEAT as u64 {
+            guard.record("mouse_click", &click, t + offset * 100);
+        }
+        assert_eq!(guard.count, LOOP_GUARD_MAX_REPEAT);
+        assert!(guard.should_block("mouse_click", &click, t + 600));
+        assert!(!guard.should_block("mouse_click", &json!({"x": 11, "y": 20}), t + 600));
+        assert!(!guard.should_block("mouse_click", &click, t + LOOP_GUARD_WINDOW_MS + 1));
+
+        // 换一个保护动作会从头计数。
+        guard.record("keyboard_type", &json!({"text": "你好"}), t + 700);
+        assert!(!guard.should_block("mouse_click", &click, t + 800));
+        assert_eq!(guard.count, 1);
+        // 滚动和移动鼠标不进守卫,并会清空上一笔重复计数。
+        for offset in 0..10u64 {
+            guard.record("mouse_scroll", &json!({"deltaY": -3}), t + 900 + offset);
+        }
+        assert_eq!(guard.count, 0);
+        assert!(!guard.should_block("mouse_scroll", &json!({"deltaY": -3}), t + 950));
+        // 超过窗口后重新从 1 计数。
+        guard.record("mouse_click", &click, t + 20_000);
+        guard.record("mouse_click", &click, t + 20_100);
+        assert_eq!(guard.count, 2);
+        assert!(!guard.should_block("mouse_click", &click, t + 20_200));
+        assert!(is_known_error_code("LOOP_DETECTED"));
+        assert_eq!(outcome_for_error("LOOP_DETECTED"), "blocked");
+        assert_eq!(failure_reason("LOOP_DETECTED"), "动作重复太多次，已拦下");
     }
 
     #[test]

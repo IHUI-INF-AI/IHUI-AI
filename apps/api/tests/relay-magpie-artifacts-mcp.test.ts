@@ -531,4 +531,91 @@ describe('artifact page route', () => {
     expect((await app.inject({ method: 'GET', url: `/a/${p.meta.id}@9/` })).statusCode).toBe(404)
     await app.close()
   })
+
+  it('filters list_artifacts by scope, icon query and opaque cursor', async () => {
+    const caller = { dir: root, agent: 'claude' }
+    const work = join(root, 'work')
+    mkdirSync(work, { recursive: true })
+    writeFileSync(join(work, 'pic.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]))
+    const pub = async (args: Record<string, unknown>) => {
+      const res = await callArtifactsMcpTool('publish_artifact', args, caller)
+      expect(res.isError).not.toBe(true)
+      return (res.structuredContent as { id: string }).id
+    }
+    const alphaId = await pub({
+      title: 'Scope Alpha',
+      html: '<!doctype html><title>Scope Alpha</title><p>a</p>',
+      icon: 'rocket',
+      pin: true,
+      capabilities: { db: {}, assets: {} },
+      files: { 'a.js': { text: '1' } },
+    })
+    const uploaded = await callArtifactsMcpTool(
+      'publish_artifact',
+      { id: alphaId, asset: true, file_path: join(work, 'pic.png') },
+      caller,
+    )
+    expect(uploaded.isError).not.toBe(true)
+    const betaId = await pub({
+      title: 'Scope Beta',
+      html: '<!doctype html><title>Scope Beta</title><p>b</p>',
+    })
+    const gammaId = await pub({
+      title: 'Scope Gamma',
+      html: '<!doctype html><title>Scope Gamma</title><p>c</p>',
+    })
+    expect(betaId).not.toBe(alphaId)
+    expect(gammaId).not.toBe(alphaId)
+    const shared = await callArtifactsMcpTool('share_artifact', { id: gammaId }, caller)
+    expect(shared.isError).not.toBe(true)
+
+    const idsOf = (res: { structuredContent?: unknown }) =>
+      (res.structuredContent as { artifacts: Array<{ id: string }> }).artifacts.map((a) => a.id)
+
+    const pinned = await callArtifactsMcpTool('list_artifacts', { scope: 'pinned' }, caller)
+    expect(idsOf(pinned)).toEqual([alphaId])
+    const withFiles = await callArtifactsMcpTool('list_artifacts', { scope: 'files' }, caller)
+    expect(idsOf(withFiles)).toEqual([alphaId])
+    const withAssets = await callArtifactsMcpTool('list_artifacts', { scope: 'assets' }, caller)
+    expect(idsOf(withAssets)).toEqual([alphaId])
+    const sharedOnly = await callArtifactsMcpTool('list_artifacts', { scope: 'shared' }, caller)
+    expect(idsOf(sharedOnly)).toEqual([gammaId])
+    const mine = await callArtifactsMcpTool('list_artifacts', { scope: 'mine' }, caller)
+    expect(idsOf(mine).sort()).toEqual([alphaId, betaId, gammaId].sort())
+    const byIcon = await callArtifactsMcpTool('list_artifacts', { query: 'rocket' }, caller)
+    expect(idsOf(byIcon)).toEqual([alphaId])
+
+    const page1 = await callArtifactsMcpTool('list_artifacts', { query: 'Scope', limit: 2 }, caller)
+    const first = page1.structuredContent as {
+      total: number
+      nextCursor?: string
+      artifacts: Array<{ id: string }>
+    }
+    expect(first.total).toBe(3)
+    expect(first.artifacts).toHaveLength(2)
+    expect(first.nextCursor).toBeTruthy()
+    const page2 = await callArtifactsMcpTool(
+      'list_artifacts',
+      { query: 'Scope', limit: 2, cursor: first.nextCursor },
+      caller,
+    )
+    const second = page2.structuredContent as {
+      total: number
+      nextCursor?: string
+      artifacts: Array<{ id: string }>
+    }
+    expect(second.artifacts).toHaveLength(1)
+    expect(second.nextCursor).toBeUndefined()
+    expect([...first.artifacts, ...second.artifacts].map((a) => a.id).sort()).toEqual(
+      [alphaId, betaId, gammaId].sort(),
+    )
+    const badCursor = await callArtifactsMcpTool(
+      'list_artifacts',
+      { cursor: 'not-a-cursor' },
+      caller,
+    )
+    expect(badCursor.isError).toBe(true)
+    const badScope = await callArtifactsMcpTool('list_artifacts', { scope: 'weird' }, caller)
+    expect(badScope.isError).toBe(true)
+  })
 })

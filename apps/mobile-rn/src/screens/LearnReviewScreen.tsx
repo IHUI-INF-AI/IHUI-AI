@@ -4,13 +4,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ErrorState, ErrorToast } from '@ihui/rn-app'
+import BlockLoading from '../components/common/Loading'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   badgeBox,
   cardSurface,
   Button,
   buttonForeground,
-  Loading,
   OptionChip,
   badgeTextStyle,
 } from '@ihui/ui-native'
@@ -212,10 +212,7 @@ export default function LearnReviewScreen() {
       <ScrollView contentContainerStyle={styles.body}>
         <Text style={styles.subtitle}>{t('learnReview.subtitle')}</Text>
         {loading ? (
-          <View style={styles.stateBox}>
-            <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
-            <Text style={styles.muted}>{t('learnReview.loading')}</Text>
-          </View>
+          <BlockLoading text={t('learnReview.loading')} />
         ) : error ? (
           <ErrorState
             message={error}
@@ -315,10 +312,7 @@ export default function LearnReviewScreen() {
                       ))}
                     </View>
                     {submitting ? (
-                      <View style={styles.inlineLoading}>
-                        <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
-                        <Text style={styles.muted}>{t('learnReview.submitting')}</Text>
-                      </View>
+                      <BlockLoading text={t('learnReview.submitting')} />
                     ) : null}
                     <ErrorToast message={submitError} />
                   </View>
@@ -348,12 +342,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
   },
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
-  stateBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rnSpacing.sm,
-    paddingVertical: rnSpacing['5xl'],
-  },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   statsCard: {
     ...cardSurface(tokens),
@@ -417,7 +405,6 @@ const styles = StyleSheet.create({
   answerLabel: { fontSize: rnType.label.size, color: tokens.text.secondary },
   qualityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
   qualityText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
-  inlineLoading: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
   resultArea: { gap: rnSpacing['sm-loose'] },
   resultGrid: { flexDirection: 'row', gap: rnSpacing['xs-loose'] },
   resultCell: {

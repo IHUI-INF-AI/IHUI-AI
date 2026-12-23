@@ -190,9 +190,7 @@ export default function KnowledgeBaseEditScreen() {
       <ErrorToast message={saveError} />
 
       {detailLoading ? (
-        <View style={styles.stateBox}>
-          <Loading text={t('knowledgeBaseEdit.loading')} />
-        </View>
+        <Loading text={t('knowledgeBaseEdit.loading')} />
       ) : detailError ? (
         <View style={styles.body}>
           <ErrorState
@@ -341,7 +339,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
   },
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
-  stateBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing.sm },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   card: {
     ...cardSurface(tokens),

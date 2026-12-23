@@ -2437,3 +2437,22 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 3 条测试扩展 `/db-read`、`/db-write` 端点：view 读回分享种子（作者快照）且写被拒绝、作者原数据不变；提升为 interact 后端点写只落分享副本，作者保持 `source:'owner'`，分享 db 读到 `source:'endpoint'`。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **4/4 通过**；与 `-endpoints`、`-server`、`-share` 合并 **4 文件 13/13 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：分享端点的 `ctx.env` 仍取作者制品的端点密钥（按制品维度，不按访客隔离）；邀请次数上限只计 bundle 导入，邮箱 ACL 登录校验与 access 申请页、`sample`/`reads`/`assets` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+### 第 383 批（2026-12-23）：`list_artifacts` 对齐上游 scope、图标搜索与游标分页
+
+- **缺口与目标**：上游 `list_artifacts` 支持 `scope`（all/mine/shared/pinned/files/assets）、按图标搜索以及 `cursor` 不透明分页；我方此前只有 query 与 limit，无法按置顶/共享/含文件/含资产筛选，也不能稳定翻页。本批复用现有 `listArtifactMetas`、`sharedArtifact`、`listArtifactAssets`，在原有 MCP 工具内原地扩展，不新增第二套列表入口。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`list_artifacts` 工具 schema 增加 `scope` 枚举（默认 `all`）与 `cursor`，query 说明改为按标题/描述/图标搜索；`runList` 解析校验 scope（非法值抛 `ArtifactError('bad_request')`）、解码 base64url JSON 游标（非法值抛 `cursor is not a valid list cursor`），搜索 haystack 加入 `m.icon`；`pinned` 按 `meta.pinned === true`、`files` 按最新版本 `files.length > 0`、`shared` 复用 `sharedArtifact`、`assets` 复用 `listArtifactAssets` 过滤；按 limit 切片并在有更多时返回 `nextCursor`，文本与结构化结果均带 scope/nextCursor，`total` 为过滤后总数。
+  - `apps/api/tests/relay-magpie-artifacts-mcp.test.ts`：新增第 9 条测试，覆盖 pinned/files/assets/shared/mine 五种作用域、按 icon `rocket` 搜索、query 分页两页拼回全集、非法 cursor 与非法 scope 报错。
+- **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：`mine` 仍等同全部（客户端未绑定账号维度）；游标只编码 offset，不防并发列表变动漂移；邮箱 ACL、`sample`/`reads` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 384 批（2026-12-23）：分享 server reducer 改用分享副本数据库
+
+- **缺口与目标**：第 380 批隔离了分享 server 状态文件，但 `_server.js` reducer 在沙箱里通过 `db` 读写数据库时仍绑定作者 artifact id，分享访客触发 reducer 可改到作者数据。本批复用 `dbHelpers(id, dataScope)` 与 `runEndpointScript` 增加可选数据作用域，让 reducer 与分享运行时使用同一份 `shareDataStoreScope` 副本。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-endpoints.ts`：`runEndpointScript` 增加第 6 个可选参数 `dataScope`，传给 `makeSandbox(dbHelpers(id, dataScope), logs)`；普通调用不传时行为不变。
+  - `apps/api/src/services/relay-magpie-artifacts-server.ts`：`runServerReducer` 增加可选 `dataScope` 并透传给 `runEndpointScript`；`syncServerOps` 增加第 8 个可选参数 `dataScope`，reducer 调用带上它。
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：分享 `server.push` 调用 `syncServerOps` 时传入 `shareDataStoreScope(share.artifactId, shareId)`，reducer 的 `db.get/db.set` 读写分享副本；作者同步仍不传作用域。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：测试夹具 `_server.js` 的 `reduce` 读取 `items/a` 并写入 `items/server-note`；断言分享推送后分享副本 `server-note.seen === 'endpoint'`（端点写入的副本值）、作者库无该文档，作者同步后作者库 `server-note.seen === 'owner'`。
+- **验证读数**：`relay-magpie-artifacts-share-live.test.ts` 与 `relay-magpie-artifacts-server.test.ts` 合并 **2 文件 6/6 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：分享端点 `ctx.env` 仍取作者制品端点密钥（按制品维度）；`serveShareServerEvents` 尚未订阅原制品删除事件收尾；邮箱 ACL、`sample`/`reads` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。

@@ -76,3 +76,20 @@ def test_non_numeric_strings_stay_unchanged_and_adapt_preserves_values():
             }
         }
     ]
+
+def test_production_arg_coercion_is_reused_before_scoring():
+    item = {
+        "function": [
+            {
+                "name": "calc",
+                "parameters": {
+                    "type": "dict",
+                    "properties": {
+                        "interval": {"type": "array", "items": {"type": "float"}}
+                    },
+                },
+            }
+        ]
+    }
+    out = sb._coerce_calls_for_scoring(item, [{"calc": {"interval": [1, 3]}}])
+    assert out == [{"calc": {"interval": [1.0, 3.0]}}]

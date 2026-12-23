@@ -22,6 +22,7 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { CategoryMenu, ErrorToast } from '@ihui/rn-app'
+import BlockLoading from '../components/common/Loading'
 import { useTheme } from '../context/ThemeContext'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -217,10 +218,7 @@ export default function VoiceSttScreen() {
         </View>
 
         {busy ? (
-          <View style={styles.stateBox}>
-            <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
-            <Text style={styles.muted}>{t('voiceStt.transcribing')}</Text>
-          </View>
+          <BlockLoading text={t('voiceStt.transcribing')} />
         ) : result !== null ? (
           <View style={styles.card}>
             {isStub ? (
@@ -297,13 +295,6 @@ const styles = StyleSheet.create({
     color: buttonForeground(tokens, 'primary'),
   },
   disabled: { opacity: 0.5 },
-  stateBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xl'],
-  },
-  muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   warningBox: {
     padding: rnSpacing['sm-loose'],
     borderRadius: rnRadius.md,
