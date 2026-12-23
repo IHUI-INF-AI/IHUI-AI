@@ -55,7 +55,10 @@ export default function PurchasePage() {
     const amount = parseTopupAmount(amountText)
     if (!isValidTopupAmount(amount)) {
       onToast(
-        tt('purchase.amountRange', `请输入 ${TOPUP_MIN_YUAN}–${TOPUP_MAX_YUAN} 之间的整数金额`),
+        tt('purchase.amountRange', `请输入 ${TOPUP_MIN_YUAN}–${TOPUP_MAX_YUAN} 之间的整数金额`, {
+              min: TOPUP_MIN_YUAN,
+              max: TOPUP_MAX_YUAN,
+            }),
         { kind: 'error' },
       )
       return
@@ -96,7 +99,7 @@ export default function PurchasePage() {
         }
         await requestAliPayment({ tradeNO: res.tradeNo } as AnyPayParams)
       }
-      setDone(tt('purchase.topupSuccess', `已成功充值 ¥${amount}`))
+      setDone(tt('purchase.topupSuccess', `已成功充值 ¥${amount}`, { amount }))
     } catch (e) {
       const message = e instanceof Error && e.message ? e.message : ''
       if (message && !/cancel|取消/i.test(message)) {

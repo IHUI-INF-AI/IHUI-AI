@@ -5974,11 +5974,11 @@
   },
   "purchase": {
     "title": "购买",
-    "amountRange": "请输入 1–50000 之间的整数金额",
+    "amountRange": "充值金额需在 {min} - {max} 元之间",
     "topupDescription": "充值智汇值",
     "mockPaid": "已提交充值（当前未配置真实支付渠道）",
-    "channelUnavailable": "支付参数缺失，请稍后重试",
-    "topupSuccess": "充值成功",
+    "channelUnavailable": "支付通道暂未开通，请联系管理员",
+    "topupSuccess": "已成功充值 ¥{amount}",
     "subtitle": "充值智汇值，用于订阅、算力与各项 AI 服务",
     "amount": "充值金额（元）",
     "payMethod": "支付方式",
@@ -7609,46 +7609,6 @@
   "account": {
     "loginRequired": "请先登录后注销账号"
   },
-  "refundPolicy": {
-    "listApply": "申请退款",
-    "listEmpty": "暂无退款记录",
-    "listLoading": "加载中...",
-    "listReason": "原因: {reason}",
-    "listSubtitle": "查看退款记录并申请退款",
-    "listTitle": "退款管理",
-    "listStatusPending": "处理中",
-    "listStatusApproved": "已批准",
-    "listStatusRejected": "已拒绝",
-    "listStatusCompleted": "已完成",
-    "title": "退款与发票说明",
-    "intro": "这份说明长期有效，适用于本站所有会员、智汇值包与代做服务。有争议时以本页为准。",
-    "sec1": "一、会员与智汇值包",
-    "s1b1": "付款后 7 天内、且智汇值一次都没用过：可申请全额退款，原路退回。",
-    "s1b2": "已使用部分智汇值：按已消耗智汇值对应的零售价扣除后，退回剩余部分；扣除金额不超过实付金额。",
-    "s1b3": "超过 7 天：不再支持退款，但可以申请把剩余智汇值折算到下一次续费。",
-    "s1b4": "续费订单与首单同口径；折扣金额不单独退，按实付金额计算。",
-    "sec2": "二、内容代做与操盘手服务",
-    "s2b1": "尚未开始交付：可全额退款，不扣手续费。",
-    "s2b2": "已开始交付：按已完成的交付项（脚本条数、封面张数等）折算，剩余部分可退。",
-    "s2b3": "操盘手年付含 12 次周诊断：已使用的诊断按单次价格扣除，其余可退。",
-    "sec3": "三、企业版",
-    "s3b1": "企业版按合同执行；合同未约定退款条款时，参照本页第一条与第二条。",
-    "s3b2": "免费企业诊断不收费，也不产生任何退款义务。",
-    "sec4": "四、私有化部署授权",
-    "s4b1": "授权期为一年；部署尚未开始的可全额退款，已开始的按已完成部署进度折算。",
-    "s4b2": "授权到期不续费，可继续使用已部署版本；后续版本更新与技术支持随授权一并停止。",
-    "invoice": "发票",
-    "invB1": "支持开具增值税电子普通发票，金额为实付金额。",
-    "invB2": "需要提供：发票抬头、纳税人识别号、接收邮箱。",
-    "invB3": "申请后 3 个工作日内开出；跨月订单也可以补开。",
-    "invB4": "退款成功的订单，对应发票同步作废或红冲。",
-    "contactBefore": "退款或发票申请，发邮件到",
-    "contactAfter": "，写明订单号与诉求即可。我们按邮件到达时间排序处理，不要求您打电话。",
-    "footerBefore": "本页与",
-    "agreementLink": "用户协议",
-    "footerAfter": "配套阅读；两者冲突时，以对您更有利的一条为准。",
-    "disclaimer": "本页以简体中文版为准；其他语言译文仅供参考。"
-  },
   "CourseHeader": {
     "text1": "付费项目"
   },
@@ -7675,6 +7635,11 @@
     "submit": "提交咨询",
     "licenseLink": "授权与使用范围说明"
   },
+  "refundPolicy": {
+    "intro": "这份说明长期有效，适用于本站所有会员、智汇值包与代做服务。有争议时以本页为准。",
+    "contactBefore": "退款或发票申请，发邮件到",
+    "contactAfter": "，写明订单号与诉求即可。我们按邮件到达时间排序处理，不要求您打电话。"
+  },
   "withdrawalRecords": {
     "loadFailed": "提现记录加载失败",
     "loading": "正在加载提现记录…",
@@ -7684,5 +7649,31 @@
     "apply": "申请",
     "fee": "手续费",
     "processedAt": "处理于"
+  },
+  "aiCircle": {
+    "anonymous": "匿名用户"
+  },
+  "circlePostDetail": {
+    "title": "帖子详情",
+    "commentRequired": "评论内容不能为空",
+    "back": "返回圈子",
+    "loadFailed": "帖子加载失败",
+    "comments": "评论",
+    "commentsEmpty": "还没有评论，来说两句",
+    "commentPlaceholder": "写下你的评论...",
+    "submitComment": "发表评论",
+    "like": "点赞",
+    "liked": "已点赞",
+    "deletePost": "删除帖子",
+    "deleteComment": "删除",
+    "confirmDeletePost": "删除后不可恢复，确定删除这篇帖子吗？",
+    "loginTitle": "登录后查看帖子详情",
+    "loginHint": "点赞、评论与查看评论需要登录",
+    "postDeleted": "帖子已删除",
+    "commentSuccess": "评论已发表",
+    "author": "作者",
+    "views": "{count} 次浏览",
+    "likes": "{count} 赞",
+    "replies": "{count} 评论"
   }
 }
