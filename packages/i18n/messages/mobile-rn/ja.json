@@ -3754,6 +3754,8 @@
     "publishTimeLabel": "公開日：",
     "myAgents": "マイエージェント",
     "searchPh": "エージェント名を検索",
+    "aiConversations": "AI 会話",
+    "aiConversationsEmpty": "AI 会話はまだありません",
     "searchBtn": "検索",
     "emptyNoMatch": "一致するエージェントはありません",
     "emptyAgents": "エージェントがありません",
@@ -4439,9 +4441,7 @@
       "system": "システム"
     },
     "conversationFallback": "会話",
-    "searchPh": "チャット/連絡先を検索",
-    "aiConversations": "AI 会話",
-    "aiConversationsEmpty": "AI 会話はまだありません"
+    "searchPh": "チャット/連絡先を検索"
   },
   "messageDirect": {
     "empty": "ダイレクトメッセージなし",
