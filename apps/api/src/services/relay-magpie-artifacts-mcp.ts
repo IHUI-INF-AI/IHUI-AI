@@ -56,6 +56,7 @@ import {
   invokeArtifactEndpoint,
   runEndpointScript,
 } from './relay-magpie-artifacts-endpoints.js'
+import { checkArtifact } from './relay-magpie-artifacts-check.js'
 
 export const ARTIFACTS_MCP_ENDPOINT = '/mcp/magpie/artifacts'
 export const ARTIFACTS_MCP_SERVER_NAME = 'ihui-magpie-artifacts'
@@ -264,6 +265,47 @@ export const ARTIFACTS_MCP_TOOLS = [
     },
   },
   {
+    name: 'artifact_check',
+    title: 'Check artifact',
+    description:
+      'Verifies an artifact before or after sharing: action "verify" runs static checks (doctype, title, script balance, JSON script blocks, broken relative/asset refs, undeclared claude.use() capabilities) and reports runtime telemetry; action "preview" also attempts headless browser checks when a browser is available in the deployment.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: refSchema,
+        action: { type: 'string', enum: ['verify', 'preview'] },
+        version: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Version to check (default latest)',
+        },
+        widths: {
+          type: 'array',
+          items: { type: 'integer', minimum: 240, maximum: 3840 },
+          description: 'Viewport widths for preview (up to 4, default [1280])',
+        },
+        theme: {
+          type: 'string',
+          enum: ['light', 'dark'],
+          description: 'Color scheme for preview (default light)',
+        },
+        wait_ms: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 5000,
+          description: 'Settle time after load in ms (default 400)',
+        },
+        out_dir: {
+          type: 'string',
+          description:
+            'Folder to save PNG screenshots for each preview width when a headless browser is available',
+        },
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'list_artifacts',
     title: 'List artifacts',
     description:
@@ -409,6 +451,7 @@ export const ARTIFACTS_MCP_TOOLS = [
 const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
+  'artifact_check {"id": "<id-or-url>", "action": "verify"} statically checks a published version (doctype, title, script balance, JSON script blocks, relative file and /_blob/ asset references, claude.use() capability declarations) and includes recent page runtime telemetry; action "preview" runs verify and reports browser_available:false in this deployment when no headless browser is available.',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
   'publish_artifact updates can pass edits [{path?, old_str, new_str, replace_all?}] (up to 100 targeted replacements against the latest page/files without resending the page), force/overwrite_unread to bypass version locks, root as the base folder for relative file_path/files paths, and icon/session_context/pin for artifact-level metadata. passing an existing id with only metadata fields (icon, session_context, pin, title, description) updates metadata without creating a version; empty strings clear icon/session_context. With asset:true, publish_artifact uploads local files from file_path/file_paths (up to 32, inferred MIME from extension or content_type override) or copies assets from another artifact with from_id/from_url + asset_ids, returning the new /_blob/ ids and asset usage; files entries also accept {"artifact": "<id-or-url>", "path": "file-or-index.html", "version": n} to copy a file from another artifact version. delete_artifact with asset_id/asset_ids deletes only those assets; without them it deletes the whole artifact.',
   'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, network, paste, comments, downloads, files, mcp, dictation, tts, sample, embed, reads, trace, endpoints, server, session, call, desktop and ui (notifications is accepted as a declared but unserved capability and resolves null); window.claude also carries non-enumerable claude.hot for hot-reload state handoff across version updates (snapshot/ready/accept/restart, data and scroll/focus restoration); the agent/owner can also read and write `db` data through artifact_data.',
@@ -633,6 +676,15 @@ export async function callArtifactsMcpTool(
     if (toolName === 'open_artifact') return await runOpen(args)
     if (toolName === 'artifact_data') return await runData(args)
     if (toolName === 'artifact_endpoints') return await runEndpoints(args)
+    if (toolName === 'artifact_check') {
+      const action = args.action !== undefined ? str(args, 'action') : undefined
+      const version = optInt(args, 'version')
+      const res = await checkArtifact(str(args, 'id'), {
+        ...(action !== undefined ? { action } : {}),
+        ...(version !== undefined ? { version } : {}),
+      })
+      return textResult(JSON.stringify(res, null, 2), res as unknown as Record<string, unknown>)
+    }
     if (toolName === 'share_artifact') {
       const ref = refOf(str(args, 'id'))
       const url = artifactPageUrl(ref.id, 0)

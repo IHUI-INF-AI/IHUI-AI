@@ -52,6 +52,11 @@ import {
   watchServerSeq,
 } from './relay-magpie-artifacts-server.js'
 import {
+  ARTIFACT_TELEMETRY_BODY_MAX,
+  artifactTelemetryRateAllow,
+  recordArtifactTelemetry,
+} from './relay-magpie-artifacts-telemetry.js'
+import {
   ARTIFACT_MAX_API_BODY,
   ArtifactRuntimeError,
   deleteArtifactAsset,
@@ -185,6 +190,81 @@ function parseBody(request: FastifyRequest): Record<string, unknown> {
 
 function strField(v: unknown): string {
   return typeof v === 'string' ? v : ''
+}
+
+function clipUtf8(text: string, maxBytes: number): string {
+  if (Buffer.byteLength(text, 'utf8') <= maxBytes) return text
+  let out = ''
+  for (const ch of text) {
+    if (Buffer.byteLength(out + ch, 'utf8') > maxBytes) break
+    out += ch
+  }
+  return out
+}
+
+async function handleArtifactTelemetry(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  refSeg: string,
+) {
+  reply
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('Content-Type', 'application/json; charset=utf-8')
+  if (!loopbackRequest(request)) {
+    throw new ArtifactRuntimeError('unavailable', 'telemetry runs on this computer only', 403)
+  }
+  const ref = parseRefSegment(refSeg)
+  if (!ref || refSeg.includes('/')) {
+    throw new ArtifactRuntimeError('not_found', 'no such artifact here', 404)
+  }
+  const raw = bodyBuffer(request)
+  if (raw.length > ARTIFACT_TELEMETRY_BODY_MAX) {
+    throw new ArtifactRuntimeError('invalid_argument', 'telemetry payload too large', 413)
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw.toString('utf8'))
+  } catch {
+    throw new ArtifactRuntimeError('invalid_argument', 'invalid JSON', 400)
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new ArtifactRuntimeError(
+      'invalid_argument',
+      'telemetry payload must be a JSON object',
+      400,
+    )
+  }
+  const body = parsed as Record<string, unknown>
+  const token = strField(body.t)
+  if (!(await verifyArtifactPageToken(ref.id, token))) {
+    throw new ArtifactRuntimeError('not_granted', 'invalid page token', 403)
+  }
+  if (!artifactTelemetryRateAllow(ref.id)) {
+    return reply.status(429).send(JSON.stringify({ recorded: false }))
+  }
+  const rawKind = strField(body.kind).trim()
+  const kind: 'error' | 'unhandledrejection' | 'capability' =
+    rawKind === 'error' || rawKind === 'unhandledrejection' || rawKind === 'capability'
+      ? rawKind
+      : 'error'
+  const message = clipUtf8(strField(body.message).trim(), 1000)
+  if (!message) return reply.status(200).send(JSON.stringify({ recorded: false }))
+  const source = clipUtf8(strField(body.source).trim(), 300)
+  const line = typeof body.line === 'number' && body.line > 0 ? Math.floor(body.line) : 0
+  const col = typeof body.col === 'number' && body.col > 0 ? Math.floor(body.col) : 0
+  const payloadVer = typeof body.version === 'number' ? Math.floor(body.version) : 0
+  const version = payloadVer > 0 ? payloadVer : ref.version
+  recordArtifactTelemetry(ref.id, {
+    kind,
+    message,
+    ...(source ? { source } : {}),
+    ...(line > 0 ? { line } : {}),
+    ...(col > 0 ? { col } : {}),
+    ...(version > 0 ? { version } : {}),
+    at: new Date().toISOString(),
+  })
+  return reply.status(200).send(JSON.stringify({ recorded: true }))
 }
 
 function runtimeDoc(
@@ -1094,6 +1174,7 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
     if (call === 'endpoints') return await handleEndpoints(request, reply, refSeg)
     if (call === 'server') return await handleServer(request, reply, refSeg)
     if (call === 'session') return await handleSession(request, reply, refSeg)
+    if (call === 'telemetry') return await handleArtifactTelemetry(request, reply, refSeg)
     return apiError(reply, new ArtifactRuntimeError('not_found', 'no such runtime call', 404))
   } catch (e) {
     return apiError(reply, e)

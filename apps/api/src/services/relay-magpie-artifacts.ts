@@ -1353,6 +1353,23 @@ async function readArtifactDataCount(id: string, env: NodeJS.ProcessEnv): Promis
   }
 }
 
+/** 供 artifact_check 统计：db 文档数与 data.json 字节数；任一读取失败都按 0 处理（与上游 Stats 忽略错误一致）。 */
+export async function artifactDataStats(
+  id: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ docs: number; bytes: number }> {
+  try {
+    const folder = join(artifactsDir(env), id)
+    const [raw, d] = await Promise.all([
+      fs.readFile(join(folder, 'data.json'), 'utf8'),
+      readDataFile(folder),
+    ])
+    return { docs: Object.keys(d.docs).length, bytes: Buffer.byteLength(raw, 'utf8') }
+  } catch {
+    return { docs: 0, bytes: 0 }
+  }
+}
+
 export async function readArtifactDataRev(
   idInput: string,
   env: NodeJS.ProcessEnv = process.env,
