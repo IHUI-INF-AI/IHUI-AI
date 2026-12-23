@@ -17,13 +17,24 @@ import { stopScheduledTask } from './scheduled-task-control'
 
 let task: ScheduledTask | null = null
 let running = false
+let retryTimer: NodeJS.Timeout | null = null
+let retryCount = 0
+const RETRY_DELAYS_MS = [45_000, 120_000] as const
 
-async function runOfficialSessionKeepaliveJob(): Promise<void> {
+function clearRetryTimer(): void {
+  if (!retryTimer) return
+  clearTimeout(retryTimer)
+  retryTimer = null
+}
+
+async function runOfficialSessionKeepaliveJob(isRetry = false): Promise<void> {
   if (running) return
+  if (!isRetry) retryCount = 0
   running = true
   try {
     const result = await runOfficialSessionKeepaliveOnce()
     if (result.skippedByLock) return
+    let medicalNeedsRetry = false
     for (const item of result.results) {
       if (item.ok) {
         logger.info('[official-keepalive] 会话已续期', {
@@ -40,6 +51,31 @@ async function runOfficialSessionKeepaliveJob(): Promise<void> {
           message: item.message,
         })
       }
+      if (
+        item.channel === 'medical' &&
+        !item.ok &&
+        (item.action === 'refresh-failed' || item.action === 'error' || item.action === 'idle')
+      ) {
+        medicalNeedsRetry = true
+      }
+    }
+    if (!medicalNeedsRetry) {
+      retryCount = 0
+      clearRetryTimer()
+      return
+    }
+    if (retryCount < RETRY_DELAYS_MS.length && !retryTimer) {
+      const delayMs = RETRY_DELAYS_MS[retryCount]
+      retryCount += 1
+      logger.info('[official-keepalive] 医保续期未成功，安排快速重试', {
+        attempt: retryCount,
+        delayMs,
+      })
+      retryTimer = setTimeout(() => {
+        retryTimer = null
+        void runOfficialSessionKeepaliveJob(true)
+      }, delayMs)
+      retryTimer.unref?.()
     }
   } catch (error) {
     logger.warn('[official-keepalive] 保活轮次失败', { err: (error as Error).message })
@@ -65,5 +101,7 @@ export function startOfficialSessionKeepaliveScheduler(): void {
 
 export function stopOfficialSessionKeepaliveScheduler(): void {
   task = stopScheduledTask(task)
+  clearRetryTimer()
+  retryCount = 0
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -14,6 +14,10 @@ import {
   isMedicalRefreshSuccess,
   isOfficialSessionKeepaliveLockActive,
 } from '../src/services/official-channel/official-session-keepalive.js'
+import {
+  hashOfficialToken,
+  shouldRejectStaleBrowserSave,
+} from '../src/services/official-channel/official-session-vault.js'
 
 describe('官方网厅会话保活解析', () => {
   it('从医保刷新响应中提取新票据，兼容嵌套与大小写字段', () => {
@@ -87,6 +91,53 @@ describe('官方网厅会话保活解析', () => {
       else process.env.IHUI_OFFICIAL_SESSION_DIR = previous
       await rm(dir, { recursive: true, force: true })
     }
+  })
+
+  it('服务端换票后旧页面还没同步时，拒绝自动入池用旧刷新票据覆盖号池', () => {
+    const refreshedAt = '2026-12-23T03:00:00.000Z'
+    const refreshedMs = Date.parse(refreshedAt)
+    expect(
+      shouldRejectStaleBrowserSave({
+        pageTimeOriginMs: refreshedMs - 60_000,
+        refreshedAt,
+        incomingRefreshToken: 'old-refresh',
+        vaultRefreshToken: 'new-refresh',
+      }),
+    ).toBe(true)
+    expect(
+      shouldRejectStaleBrowserSave({
+        pageTimeOriginMs: refreshedMs + 60_000,
+        refreshedAt,
+        incomingRefreshToken: 'newer-refresh',
+        vaultRefreshToken: 'new-refresh',
+      }),
+    ).toBe(false)
+    expect(
+      shouldRejectStaleBrowserSave({
+        pageTimeOriginMs: refreshedMs - 60_000,
+        refreshedAt,
+        incomingRefreshToken: 'same-refresh',
+        vaultRefreshToken: 'same-refresh',
+      }),
+    ).toBe(false)
+    expect(
+      shouldRejectStaleBrowserSave({
+        pageTimeOriginMs: refreshedMs - 60_000,
+        refreshedAt: null,
+        incomingRefreshToken: 'old-refresh',
+        vaultRefreshToken: 'new-refresh',
+      }),
+    ).toBe(false)
+    // 即使旧页面在续期后被重新加载过，只要拿的是已轮换掉的旧刷新票据，也不能覆盖号池
+    expect(
+      shouldRejectStaleBrowserSave({
+        pageTimeOriginMs: refreshedMs + 60_000,
+        refreshedAt,
+        incomingRefreshToken: 'old-refresh',
+        vaultRefreshToken: 'new-refresh',
+        supersededRefreshTokenHashes: [hashOfficialToken('old-refresh')],
+      }),
+    ).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
