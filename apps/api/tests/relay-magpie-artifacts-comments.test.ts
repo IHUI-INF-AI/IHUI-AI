@@ -309,6 +309,7 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
       },
     }
     const docListeners: Record<string, (e: Record<string, unknown>) => void> = {}
+    const scrolled: unknown[] = []
     const hero = {
       nodeType: 1,
       id: 'hero',
@@ -323,7 +324,9 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
         right: 200,
         bottom: 100,
       }),
-      scrollIntoView: () => {},
+      scrollIntoView: (opt: unknown) => {
+        scrolled.push(opt)
+      },
       closest: () => null,
       parentElement: null,
       children: [],
@@ -355,6 +358,7 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
         },
         documentElement: { nodeType: 1, tagName: 'HTML' },
         querySelectorAll: () => [hero],
+        querySelector: (s: string) => (s === '#hero' ? hero : null),
       },
       CSS: { escape: (s: string) => s },
       fetch: async () => ({
@@ -463,7 +467,34 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
     expect(posted.find((m) => m.t === 'send-answer' && m.id === 's2')).toMatchObject({
       handled: false,
     })
+    listeners.message?.({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'pins',
+        list: [
+          { id: 't1', path: '#hero', x: 0.25, y: 0.5 },
+          { bad: true },
+          { id: 't2', path: '#missing', x: 0.5, y: 0.5 },
+        ],
+      },
+    })
+    await new Promise((r) => setTimeout(r, 40))
+    expect(posted.find((m) => m.t === 'placed')).toMatchObject({
+      source: 'magpie-page',
+      t: 'placed',
+      map: { t1: { x: 50, y: 50 }, t2: null },
+    })
+    listeners.message?.({
+      source: parent,
+      data: { magpie: 'artifact-shell', t: 'reveal', path: '#hero' },
+    })
+    expect(scrolled).toHaveLength(1)
     expect(ARTIFACT_SHELL_JS).toContain('__MAGPIE_SHELL__')
+    expect(ARTIFACT_SHELL_JS).toContain('pinsEl')
+    expect(ARTIFACT_SHELL_JS).toContain('d.t==="placed"')
+    expect(ARTIFACT_SHELL_JS).toContain('t:"reveal"')
+    expect(ARTIFACT_SHELL_JS).toContain('fmtRel')
     expect(ARTIFACT_SHELL_JS).toContain('sendComposer')
     expect(ARTIFACT_SHELL_JS).toContain('send-ask')
     expect(ARTIFACT_SHELL_JS).toContain('composerAgent')
