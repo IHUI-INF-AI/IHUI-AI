@@ -4,6 +4,7 @@
  * - POST /a/<ref>/_api/db      页面数据面（get/query/set/update/delete，令牌 + db 能力）
  * - POST /a/<ref>/_api/publish 页面自发布（html 或 files，base 版本冲突检测）
  * - POST /a/<ref>/_api/meta    批量查制品标题
+ * - POST /a/<ref>/_api/search  页面搜索制品（需声明 artifact.search: true）
  * - POST /a/<ref>/_api/upload  上传资产（raw body + type）
  * - POST /a/<ref>/_api/assets  列出/删除资产
  * - GET  /_blob/<id>           公开只读资产回放
@@ -16,6 +17,7 @@ import {
   ARTIFACT_ID_LEN,
   artifactData,
   artifactReadsTargets,
+  listArtifactMetas,
   parseArtifactRef,
   publishArtifact,
   readArtifactDataRev,
@@ -738,6 +740,65 @@ function metaRefId(ref: string): string | null {
   return m ? m[1]! : null
 }
 
+function runtimeArtifactSearchAllowed(caps: Record<string, Record<string, unknown>>): boolean {
+  for (const name of ['artifact', 'self']) {
+    const cfg = caps[name]
+    if (cfg && typeof cfg === 'object' && !Array.isArray(cfg) && cfg.search === true) return true
+  }
+  return false
+}
+
+async function handleArtifactSearch(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
+  const body = parseBody(request)
+  const open = await openRuntime(request, refSeg, strField(body.t), ['artifact', 'self'])
+  if (!runtimeArtifactSearchAllowed(open.capabilities)) {
+    throw new ArtifactRuntimeError(
+      'not_granted',
+      "this version of the page doesn't declare {artifact: {search: true}}",
+      403,
+    )
+  }
+  const query = strField(body.query)
+  if (Buffer.byteLength(query, 'utf8') > 100) {
+    return reply
+      .header('Content-Type', 'application/json; charset=utf-8')
+      .header('Access-Control-Allow-Origin', '*')
+      .header('Cache-Control', 'no-store')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(JSON.stringify({ entries: [] }))
+  }
+  const q = query.trim().toLowerCase()
+  const { artifacts } = await listArtifactMetas()
+  const matched: Array<{ id: string; title: string; type: null }> = []
+  for (const it of artifacts) {
+    const title = String(it.title ?? '').toLowerCase()
+    const description = String(it.description ?? '').toLowerCase()
+    const id = it.id.toLowerCase()
+    if (q !== '' && !title.includes(q) && !description.includes(q) && !id.includes(q)) {
+      continue
+    }
+    matched.push({ id: it.id, title: it.title, type: null })
+  }
+  const pageSize = 20
+  const rawCursor = strField(body.cursor)
+  let offset = 0
+  if (rawCursor !== '') {
+    const parsed = Number(rawCursor)
+    if (/^[+-]?\d+$/.test(rawCursor) && Number.isSafeInteger(parsed) && parsed >= 0) offset = parsed
+  }
+  if (offset > matched.length) offset = matched.length
+  const end = Math.min(offset + pageSize, matched.length)
+  const entries = matched.slice(offset, end)
+  const out: { entries: typeof entries; cursor?: string } = { entries }
+  if (end < matched.length) out.cursor = String(end)
+  return reply
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify(out))
+}
+
 async function handleMeta(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
   const body = parseBody(request)
   await openRuntime(request, refSeg, strField(body.t), ['artifact', 'self'])
@@ -1018,6 +1079,7 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
     if (call === 'db') return await handleDb(request, reply, refSeg)
     if (call === 'publish') return await handlePublish(request, reply, refSeg)
     if (call === 'meta') return await handleMeta(request, reply, refSeg)
+    if (call === 'search') return await handleArtifactSearch(request, reply, refSeg)
     if (call === 'upload') return await handleUpload(request, reply, refSeg)
     if (call === 'assets') return await handleAssets(request, reply, refSeg)
     if (call === 'comments') return await handleArtifactComments(request, reply, refSeg)
