@@ -139,6 +139,36 @@ const WINDOWS: Array<{ key: LiveWindow; label: string }> = [
   { key: '7d', label: '近 7 天' },
 ]
 
+function isLiveWindow(value: string | null): value is LiveWindow {
+  return value === 'today' || value === '24h' || value === '7d'
+}
+
+function readWindowFromLocation(): LiveWindow | null {
+  if (typeof window === 'undefined') return null
+  const value = new URLSearchParams(window.location.search).get('window')
+  return isLiveWindow(value) ? value : null
+}
+
+function writeWindowToLocation(next: LiveWindow): void {
+  if (typeof window === 'undefined') return
+  const url = new URL(window.location.href)
+  if (url.searchParams.get('window') === next) return
+  url.searchParams.set('window', next)
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+}
+
+function fmtDateTime(iso: string | undefined): string {
+  if (!iso) return '—'
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(iso))
+}
+
 const SOURCE_LABEL: Record<LiveProfitModelRow['source'], string> = {
   relay: '中转计费',
   gateway: '平台自用',
@@ -324,6 +354,14 @@ function PnlTrendChart({
 export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode }) {
   const [win, setWin] = React.useState<LiveWindow>('today')
   React.useEffect(() => {
+    const fromUrl = readWindowFromLocation()
+    if (fromUrl) setWin(fromUrl)
+  }, [])
+  const changeWindow = React.useCallback((next: LiveWindow) => {
+    setWin(next)
+    writeWindowToLocation(next)
+  }, [])
+  React.useEffect(() => {
     const prev = document.title
     document.title = '模型成本利润实时监控 — IHUI AI'
     return () => {
@@ -378,12 +416,19 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               size="sm"
               className="text-label"
               selected={win === w.key}
-              onClick={() => setWin(w.key)}
+              onClick={() => changeWindow(w.key)}
             >
               {w.label}
             </SelectableChip>
           ))}
-          <span className="ml-1 inline-flex items-center gap-1 text-size-badge text-muted-foreground tabular-nums">
+          <span
+            className="ml-1 inline-flex items-center gap-1 text-size-badge text-muted-foreground tabular-nums"
+            title={
+              data
+                ? `统计区间：${fmtDateTime(data.since)} 至 ${fmtDateTime(data.until)}（北京时间）`
+                : undefined
+            }
+          >
             <span
               className={cn(
                 'inline-block h-1.5 w-1.5 rounded-full',
