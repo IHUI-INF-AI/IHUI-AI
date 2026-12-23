@@ -3079,6 +3079,12 @@ function compressBuffer(body, enc, quality) {
 function yieldEventLoop() {
   return new Promise((resolve) => setImmediate(resolve))
 }
+// 真实访客刚发起过 HTML 页面请求时，所有后台预热/扫描/压缩任务统一让路，等静默 800ms 再继续。
+async function waitForVisitorIdleWindow() {
+  while (Date.now() - lastUserRequestAt < 800) {
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+}
 
 // 全局 HTML 改写调度：同一时刻只跑一个同步改写段（每段实测 10~60ms），
 // 后台公开页预热走低优先级队列，前台冷启动请求插队；段间必然回到 poll 阶段，缓存 HIT 不再被 4 路预热叠加堵住 200~800ms。
@@ -5642,6 +5648,7 @@ function prewarmI18n() {
     const worker = async () => {
       while (cursor < keys.length) {
         const key = keys[cursor++]
+        await waitForVisitorIdleWindow()
         try {
           const existing = i18nCache.get(key)
           if (existing && existing.expiresAt > Date.now() + 60000) continue
@@ -6180,6 +6187,7 @@ function prewarmStatic() {
       }
       if (!family || seenFamilies.has(family)) continue
       seenFamilies.add(family)
+      await waitForVisitorIdleWindow()
       if (!Array.isArray(entry.staticUrls)) {
         const html = entry.raw.toString('utf8')
         entry.staticUrls = [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)]
@@ -6197,6 +6205,7 @@ function prewarmStatic() {
       while (cursor < urlList.length) {
         const url = urlList[cursor++]
         try {
+          await waitForVisitorIdleWindow()
           if (staticCache.has(url)) continue
           const result = await loadStaticEntry(url, headers, STATIC_BROTLI_QUALITY)
           if (!result.cacheable) continue

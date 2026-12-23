@@ -101,6 +101,27 @@ function sameTableRows(
   )
 }
 
+interface UiTableDraft {
+  rows: string[][]
+  rowOrigins: (number | null)[]
+  colOrigins: (number | null)[]
+}
+
+function initialTableDraft(table: DocxEditableTable): UiTableDraft {
+  return {
+    rows: table.rows.map((row) => [...row]),
+    rowOrigins: table.rows.map((_, index) => index),
+    colOrigins: Array.from({ length: table.colCount }, (_, index) => index),
+  }
+}
+
+function sameTableOrigins(
+  left: readonly (number | null)[],
+  right: readonly (number | null)[],
+): boolean {
+  return left.length === right.length && left.every((origin, index) => origin === right[index])
+}
+
 /**
  * 统一办公系统的文档编辑面板：
  * 复用现成富文本工具栏（加粗/标题/列表/对齐/撤销重做等）+ 既有 docx 段落写回引擎，
@@ -113,7 +134,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   const [originalText, setOriginalText] = React.useState('')
   const [images, setImages] = React.useState<UiDocImage[]>([])
   const [tables, setTables] = React.useState<readonly DocxEditableTable[]>([])
-  const [tableDrafts, setTableDrafts] = React.useState<Record<number, string[][]>>({})
+  const [tableDrafts, setTableDrafts] = React.useState<Record<number, UiTableDraft>>({})
   const [originalImageSources, setOriginalImageSources] = React.useState<number[]>([])
   const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
   const [imageSizeDrafts, setImageSizeDrafts] = React.useState<
@@ -292,16 +313,35 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     return count
   }, [imageDrafts, imageSizeDrafts, images, originalImageSources])
 
-  const tableRowsOf = (table: DocxEditableTable): string[][] =>
-    tableDrafts[table.sourceIndex]?.map((row) => [...row]) ?? table.rows.map((row) => [...row])
+  const tableDraftOf = (table: DocxEditableTable): UiTableDraft => {
+    const draft = tableDrafts[table.sourceIndex]
+    return draft
+      ? {
+          rows: draft.rows.map((row) => [...row]),
+          rowOrigins: [...draft.rowOrigins],
+          colOrigins: [...draft.colOrigins],
+        }
+      : initialTableDraft(table)
+  }
 
-  const updateTableRows = (table: DocxEditableTable, updater: (rows: string[][]) => string[][]) => {
+  const updateTableDraft = (
+    table: DocxEditableTable,
+    updater: (draft: UiTableDraft) => UiTableDraft,
+  ) => {
     setTableDrafts((prev) => {
-      const base =
-        prev[table.sourceIndex]?.map((row) => [...row]) ?? table.rows.map((row) => [...row])
+      const existing = prev[table.sourceIndex]
+      const base: UiTableDraft = existing
+        ? {
+            rows: existing.rows.map((row) => [...row]),
+            rowOrigins: [...existing.rowOrigins],
+            colOrigins: [...existing.colOrigins],
+          }
+        : initialTableDraft(table)
       return { ...prev, [table.sourceIndex]: updater(base) }
     })
   }
+
+  const tableRowsOf = (table: DocxEditableTable): string[][] => tableDraftOf(table).rows
 
   const resetTable = (table: DocxEditableTable) => {
     setTableDrafts((prev) => {
@@ -318,39 +358,143 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     colIndex: number,
     value: string,
   ) => {
-    updateTableRows(table, (rows) =>
-      rows.map((row, r) =>
+    updateTableDraft(table, (draft) => ({
+      ...draft,
+      rows: draft.rows.map((row, r) =>
         r === rowIndex ? row.map((cell, c) => (c === colIndex ? value : cell)) : row,
       ),
-    )
+    }))
+  }
+
+  const insertTableRowAt = (table: DocxEditableTable, insertIndex: number) => {
+    updateTableDraft(table, (draft) => {
+      if (draft.rows.length >= 200) return draft
+      const colCount = draft.rows[0]?.length ?? 0
+      const rows = [...draft.rows]
+      rows.splice(
+        Math.max(0, Math.min(insertIndex, rows.length)),
+        0,
+        Array.from({ length: colCount }, () => ''),
+      )
+      const rowOrigins = [...draft.rowOrigins]
+      rowOrigins.splice(Math.max(0, Math.min(insertIndex, rowOrigins.length)), 0, null)
+      return { ...draft, rows, rowOrigins }
+    })
   }
 
   const addTableRow = (table: DocxEditableTable) => {
-    updateTableRows(table, (rows) => [
-      ...rows,
-      Array.from({ length: rows[0]?.length ?? 0 }, () => ''),
-    ])
+    updateTableDraft(table, (draft) => {
+      if (draft.rows.length >= 200) return draft
+      const colCount = draft.rows[0]?.length ?? 0
+      return {
+        ...draft,
+        rows: [...draft.rows, Array.from({ length: colCount }, () => '')],
+        rowOrigins: [...draft.rowOrigins, null],
+      }
+    })
   }
 
-  const addTableColumn = (table: DocxEditableTable) => {
-    updateTableRows(table, (rows) => rows.map((row) => [...row, '']))
+  const insertTableRow = (
+    table: DocxEditableTable,
+    rowIndex: number,
+    position: 'above' | 'below',
+  ) => {
+    insertTableRowAt(table, position === 'above' ? rowIndex : rowIndex + 1)
   }
 
   const removeTableRow = (table: DocxEditableTable) => {
-    updateTableRows(table, (rows) => (rows.length > 1 ? rows.slice(0, -1) : rows))
+    updateTableDraft(table, (draft) => {
+      if (draft.rows.length <= 1) return draft
+      return {
+        ...draft,
+        rows: draft.rows.slice(0, -1),
+        rowOrigins: draft.rowOrigins.slice(0, -1),
+      }
+    })
+  }
+
+  const removeTableRowAt = (table: DocxEditableTable, rowIndex: number) => {
+    updateTableDraft(table, (draft) => {
+      if (draft.rows.length <= 1) return draft
+      return {
+        ...draft,
+        rows: draft.rows.filter((_, index) => index !== rowIndex),
+        rowOrigins: draft.rowOrigins.filter((_, index) => index !== rowIndex),
+      }
+    })
+  }
+
+  const insertTableColumnAt = (table: DocxEditableTable, insertIndex: number) => {
+    updateTableDraft(table, (draft) => {
+      const colCount = draft.rows[0]?.length ?? 0
+      if (colCount >= 100) return draft
+      const index = Math.max(0, Math.min(insertIndex, colCount))
+      const rows = draft.rows.map((row) => {
+        const nextRow = [...row]
+        nextRow.splice(index, 0, '')
+        return nextRow
+      })
+      const colOrigins = [...draft.colOrigins]
+      colOrigins.splice(index, 0, null)
+      return { ...draft, rows, colOrigins }
+    })
+  }
+
+  const addTableColumn = (table: DocxEditableTable) => {
+    updateTableDraft(table, (draft) => {
+      const colCount = draft.rows[0]?.length ?? 0
+      if (colCount >= 100) return draft
+      return {
+        ...draft,
+        rows: draft.rows.map((row) => [...row, '']),
+        colOrigins: [...draft.colOrigins, null],
+      }
+    })
+  }
+
+  const insertTableColumn = (
+    table: DocxEditableTable,
+    colIndex: number,
+    position: 'left' | 'right',
+  ) => {
+    insertTableColumnAt(table, position === 'left' ? colIndex : colIndex + 1)
   }
 
   const removeTableColumn = (table: DocxEditableTable) => {
-    updateTableRows(table, (rows) =>
-      (rows[0]?.length ?? 0) > 1 ? rows.map((row) => row.slice(0, -1)) : rows,
-    )
+    updateTableDraft(table, (draft) => {
+      const colCount = draft.rows[0]?.length ?? 0
+      if (colCount <= 1) return draft
+      return {
+        ...draft,
+        rows: draft.rows.map((row) => row.slice(0, -1)),
+        colOrigins: draft.colOrigins.slice(0, -1),
+      }
+    })
+  }
+
+  const removeTableColumnAt = (table: DocxEditableTable, colIndex: number) => {
+    updateTableDraft(table, (draft) => {
+      const colCount = draft.rows[0]?.length ?? 0
+      if (colCount <= 1) return draft
+      return {
+        ...draft,
+        rows: draft.rows.map((row) => row.filter((_, index) => index !== colIndex)),
+        colOrigins: draft.colOrigins.filter((_, index) => index !== colIndex),
+      }
+    })
   }
 
   const modifiedTables = React.useMemo(
     () =>
       tables.filter((table) => {
         const draft = tableDrafts[table.sourceIndex]
-        return !!draft && !sameTableRows(draft, table.rows)
+        if (!draft) return false
+        const initial = initialTableDraft(table)
+        return (
+          !sameTableRows(draft.rows, table.rows) ||
+          !sameTableOrigins(draft.rowOrigins, initial.rowOrigins) ||
+          !sameTableOrigins(draft.colOrigins, initial.colOrigins)
+        )
       }),
     [tableDrafts, tables],
   )
@@ -406,10 +550,15 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       const tablePatch: DocxTablePatch | undefined =
         modifiedTables.length > 0
           ? {
-              tables: modifiedTables.map((table) => ({
-                tableIndex: table.sourceIndex,
-                rows: tableDrafts[table.sourceIndex] ?? table.rows,
-              })),
+              tables: modifiedTables.map((table) => {
+                const draft = tableDraftOf(table)
+                return {
+                  tableIndex: table.sourceIndex,
+                  rows: draft.rows,
+                  rowOrigins: draft.rowOrigins,
+                  colOrigins: draft.colOrigins,
+                }
+              }),
             }
           : undefined
       const result = await patchDocxRichParagraphs(
@@ -446,7 +595,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           <span className="font-medium text-foreground">编辑文档</span>
           <span className="mx-1.5">·</span>
           <span>
-            支持字体、字号、文字颜色、背景高亮、标题、加粗、斜体、下划线、删除线、列表、引用、对齐、行距、段前段后间距、首行缩进、图片插入/替换/删除/尺寸调整、表格单元格编辑与增删行列、撤销重做；保存后导出为
+            支持字体、字号、文字颜色、背景高亮、标题、加粗、斜体、下划线、删除线、列表、引用、对齐、行距、段前段后间距、首行缩进、图片插入/替换/删除/尺寸调整、表格单元格编辑与任意位置增删行列、撤销重做；保存后导出为
             Word 编辑稿，原文件不被覆盖。
           </span>
           <span className="ml-2 tabular-nums text-foreground" data-testid="doc-edit-word-count">
@@ -505,7 +654,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                     ) : null}
                   </div>
                   <span className="text-size-badge text-muted-foreground">
-                    可编辑单元格内容，添加或删除行、列
+                    可编辑单元格内容，按行、列位置插入或删除
                   </span>
                 </div>
                 <div className="space-y-3">
@@ -551,19 +700,21 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               variant="ghost"
                               size="sm"
                               onClick={() => addTableRow(table)}
+                              disabled={rowCount >= 200}
                               data-testid={`doc-edit-table-add-row-${table.sourceIndex}`}
                               className="h-7"
                             >
-                              添加行
+                              添加末行
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => addTableColumn(table)}
+                              disabled={colCount >= 100}
                               data-testid={`doc-edit-table-add-col-${table.sourceIndex}`}
                               className="h-7"
                             >
-                              添加列
+                              添加末列
                             </Button>
                             <Button
                               variant="ghost"
@@ -589,6 +740,61 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                         </div>
                         <div className="overflow-x-auto">
                           <table className="w-full border-collapse text-label">
+                            <thead>
+                              <tr>
+                                {Array.from({ length: colCount }, (_, colIndex) => (
+                                  <th
+                                    key={colIndex}
+                                    className="border border-border bg-muted/30 p-1 align-middle"
+                                  >
+                                    <div className="flex items-center justify-center gap-1 whitespace-nowrap">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          insertTableColumn(table, colIndex, 'left')
+                                        }
+                                        disabled={colCount >= 100}
+                                        aria-label={`在第 ${colIndex + 1} 列左侧插入列`}
+                                        title={`在第 ${colIndex + 1} 列左侧插入列`}
+                                        data-testid={`doc-edit-table-col-left-${table.sourceIndex}-${colIndex}`}
+                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                      >
+                                        左插
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          insertTableColumn(table, colIndex, 'right')
+                                        }
+                                        disabled={colCount >= 100}
+                                        aria-label={`在第 ${colIndex + 1} 列右侧插入列`}
+                                        title={`在第 ${colIndex + 1} 列右侧插入列`}
+                                        data-testid={`doc-edit-table-col-right-${table.sourceIndex}-${colIndex}`}
+                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                      >
+                                        右插
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          removeTableColumnAt(table, colIndex)
+                                        }
+                                        disabled={colCount <= 1}
+                                        aria-label={`删除第 ${colIndex + 1} 列`}
+                                        title={`删除第 ${colIndex + 1} 列`}
+                                        data-testid={`doc-edit-table-col-delete-${table.sourceIndex}-${colIndex}`}
+                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+                                      >
+                                        删列
+                                      </button>
+                                    </div>
+                                  </th>
+                                ))}
+                                <th className="w-px border border-border bg-muted/30 p-1 text-size-badge font-normal text-muted-foreground">
+                                  行
+                                </th>
+                              </tr>
+                            </thead>
                             <tbody>
                               {rows.map((row, rowIndex) => (
                                 <tr key={rowIndex}>
@@ -614,6 +820,49 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       />
                                     </td>
                                   ))}
+                                  <td className="border border-border bg-muted/20 p-1 align-middle">
+                                    <div className="flex items-center gap-1 whitespace-nowrap">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          insertTableRow(table, rowIndex, 'above')
+                                        }
+                                        disabled={rowCount >= 200}
+                                        aria-label={`在第 ${rowIndex + 1} 行上方插入行`}
+                                        title={`在第 ${rowIndex + 1} 行上方插入行`}
+                                        data-testid={`doc-edit-table-row-above-${table.sourceIndex}-${rowIndex}`}
+                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                      >
+                                        上插
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          insertTableRow(table, rowIndex, 'below')
+                                        }
+                                        disabled={rowCount >= 200}
+                                        aria-label={`在第 ${rowIndex + 1} 行下方插入行`}
+                                        title={`在第 ${rowIndex + 1} 行下方插入行`}
+                                        data-testid={`doc-edit-table-row-below-${table.sourceIndex}-${rowIndex}`}
+                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                      >
+                                        下插
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          removeTableRowAt(table, rowIndex)
+                                        }
+                                        disabled={rowCount <= 1}
+                                        aria-label={`删除第 ${rowIndex + 1} 行`}
+                                        title={`删除第 ${rowIndex + 1} 行`}
+                                        data-testid={`doc-edit-table-row-delete-${table.sourceIndex}-${rowIndex}`}
+                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+                                      >
+                                        删行
+                                      </button>
+                                    </div>
+                                  </td>
                                 </tr>
                               ))}
                             </tbody>
