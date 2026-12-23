@@ -104,6 +104,7 @@ const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 import type { AiModelData, ChatModelType } from '@ihui/types'
 import { apiFailureToText, toUserFriendlyMessage, UPLOAD_DOCUMENT_MIMES } from '@ihui/shared/utils'
+import { formatModelDisplayLabel } from '@ihui/shared/chat/model-picker'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { formatZhihui } from '@ihui/shared/utils/format'
@@ -526,10 +527,12 @@ export function HomeScreen() {
   const homeContextCapacity = selectedModel
     ? (normalizeContextLength(selectedCatalogModel?.context_length) ??
       getModelContextCapacity(selectedModel.id))
-    : 0
+    : getModelContextCapacity('auto')
   const homeReasoningMeta = selectedModel
     ? {
-        name: selectedCatalogModel?.name ?? selectedModel.name,
+        name:
+          formatModelDisplayLabel(selectedCatalogModel?.name, selectedModel.id) ||
+          selectedModel.name,
         capabilities: selectedCatalogModel?.capabilities,
         efforts: Array.isArray(selectedCatalogModel?.reasoning_efforts)
           ? selectedCatalogModel.reasoning_efforts
@@ -1769,13 +1772,11 @@ export function HomeScreen() {
                     refreshingModels={modelsRefreshing}
                     onChange={(next) => setModelConfigParam(null, 'reasoningEffort', next)}
                   />
-                  {selectedModel ? (
-                    <ContextLimitAxis
-                      value={modelConfigDefaults.contextLimit}
-                      capacity={homeContextCapacity}
-                      onChange={(next) => setModelConfigParam(null, 'contextLimit', next)}
-                    />
-                  ) : null}
+                  <ContextLimitAxis
+                    value={modelConfigDefaults.contextLimit}
+                    capacity={homeContextCapacity}
+                    onChange={(next) => setModelConfigParam(null, 'contextLimit', next)}
+                  />
                 </>
               }
             />

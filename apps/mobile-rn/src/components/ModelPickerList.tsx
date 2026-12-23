@@ -231,6 +231,19 @@ export default function ModelPickerList({
     })
   }, [items, collapsed, showPlatformGroups, t])
 
+  /** 会话可能保存裸模型名或路由别名,而列表项 id 是聚合后的首选路由 id:按 matchIds 还原当前选中行 */
+  const effectiveSelectedIds = useMemo<string[]>(() => {
+    if (selectedIds.length === 0) return selectedIds
+    const wanted = new Set(selectedIds)
+    const matched = items
+      .filter(
+        (item) =>
+          wanted.has(item.id) || Boolean(item.matchIds?.some((alias) => wanted.has(alias))),
+      )
+      .map((item) => item.id)
+    return matched.length > 0 ? matched : selectedIds
+  }, [items, selectedIds])
+
   const handleSelectChange = (ids: string[]): void => {
     onSelectChange?.(ids)
     const id = ids[0]
@@ -251,7 +264,7 @@ export default function ModelPickerList({
             accessibilityLabel={t('chat.manageModels')}
           >
             <View style={styles.entryIcon}>
-              <Settings size={ICON_SIZES['2xl']} color={tokens.aiInputGlow.DEFAULT} />
+              <Settings size={ICON_SIZES.md} color={tokens.text.primary} />
             </View>
             <Text style={styles.entryText} numberOfLines={1}>
               {t('chat.manageModels')}
@@ -271,14 +284,14 @@ export default function ModelPickerList({
           >
             <View style={styles.entryIcon}>
               <Sparkles
-                size={ICON_SIZES['2xl']}
+                size={ICON_SIZES.md}
                 color={autoDisabled ? tokens.text.secondary : tokens.text.primary}
               />
             </View>
             <Text style={styles.entryText} numberOfLines={1}>
               {t('chat.modelAuto')}
             </Text>
-            {autoSelected ? <Check size={ICON_SIZES['2xl']} color={tokens.text.primary} /> : null}
+            {autoSelected ? <Check size={ICON_SIZES.md} color={tokens.text.primary} /> : null}
           </Tappable>
         ) : null}
       </>
@@ -296,7 +309,7 @@ export default function ModelPickerList({
         header={listHeader}
         groups={groups}
         selectionMode="single"
-        selectedIds={selectedIds}
+        selectedIds={effectiveSelectedIds}
         onSelectChange={handleSelectChange}
         onContentSizeChange={onContentSizeChange}
         pickerStyle
@@ -320,21 +333,21 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   scopeWrap: {
-    marginBottom: rnSpacing.sm,
+    marginBottom: rnSpacing['sm-loose'],
   },
   scopeSwitch: {
     flexDirection: 'row',
-    marginHorizontal: rnSpacing.lg,
+    marginHorizontal: rnSpacing.sm,
     padding: rnSpacing['2xs'],
     gap: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
   },
   scopeHint: {
-    marginTop: rnSpacing.xs,
-    marginHorizontal: rnSpacing.lg,
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
+    marginTop: rnSpacing['xs-loose'],
+    paddingHorizontal: rnSpacing['sm-loose'],
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
   },
   scopeOptionChip: {
@@ -343,22 +356,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 0,
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.sm,
+    paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.card,
   },
   entryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rnSpacing.md,
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.md,
+    gap: rnSpacing.sm,
+    paddingHorizontal: rnSpacing['sm-loose'],
+    paddingVertical: rnSpacing['xs-loose'],
   },
   entryRowDisabled: {
     opacity: 0.4,
   },
   entryIcon: {
-    width: 32,
-    height: 32,
+    width: 24,
+    height: 24,
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
@@ -369,8 +382,8 @@ const styles = StyleSheet.create({
   },
   entryText: {
     flex: 1,
-    fontSize: rnType.subtitle.size,
-    lineHeight: rnType.subtitle.lineHeight,
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -382,21 +395,21 @@ const styles = StyleSheet.create({
     marginHorizontal: rnSpacing.sm,
     marginBottom: rnSpacing.sm,
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing.xs,
+    paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: rnHue.orange.tint,
   },
   promoBannerText: {
     flexShrink: 1,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: rnHue.orange.fg,
   },
   promoBannerEnd: {
     flexShrink: 0,
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: rnHue.orange.fg,
     opacity: 0.8,
     fontVariant: ['tabular-nums'],

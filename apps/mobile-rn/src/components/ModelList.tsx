@@ -30,8 +30,10 @@ import { Bot, ChevronDown, ChevronUp, Lock, type LucideIcon } from 'lucide-react
 import { BrandIcon } from './brand-icon'
 import type { ModelCapabilities, ModelTier, ModelUsageCategory } from '@ihui/types'
 import type { ModelPickerPromotion } from '@ihui/shared/chat/model-picker'
+import { formatMediaUnitPrice, formatPointsMultiplier } from '@ihui/shared/chat/model-price-display'
 import { resolveVendorLabel } from '@ihui/shared/model-vendor'
 import { formatContextWindow } from '@ihui/shared/utils/format'
+import { getModelContextCapacity, normalizeContextLength } from '@ihui/api-client'
 import {
   Animated,
   SectionList,
@@ -109,6 +111,15 @@ export interface ModelListItem {
   basePointsMultiplier?: number
   /** 当前生效的限时活动(顶部活动条 + 行内划线日常价/活动价) */
   promotion?: ModelPickerPromotion
+  /** 媒体模型计费方式与单位价(与 Web ModelTierTags 同源:按张/秒/次) */
+  billingMode?: 'token' | 'per_image' | 'per_video' | 'per_call'
+  perUnitPrice?: number
+  basePerUnitPrice?: number
+  videoUnit?: 'call' | 'second' | null
+  /** 实测能力位(详情面板与 Web ModelCapsBadges 同源) */
+  capsVerified?: ModelCapabilities
+  /** 聚合行全部可命中句柄(选中态按别名匹配,避免当前徽章丢失) */
+  matchIds?: string[]
   /** 通道归属:platform=平台目录,pool=个人/运营号池 */
   channel?: 'platform' | 'pool'
   poolScope?: 'personal' | 'ops'
@@ -323,7 +334,7 @@ function Row({
 }
 
 function formatPickerPrice(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(2)
+  return formatPointsMultiplier(value) ?? '0'
 }
 
 function PickerRow({
@@ -337,8 +348,24 @@ function PickerRow({
 }): React.ReactElement {
   const { t } = useI18n()
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const mediaPriceText = formatMediaUnitPrice(
+    item.perUnitPrice,
+    item.billingMode,
+    item.videoUnit,
+  )
+  const mediaBasePriceText = formatMediaUnitPrice(
+    item.basePerUnitPrice,
+    item.billingMode,
+    item.videoUnit,
+  )
+  const hasMediaPromo =
+    Boolean(item.promotion) &&
+    Boolean(mediaBasePriceText) &&
+    item.perUnitPrice !== undefined &&
+    item.basePerUnitPrice !== undefined &&
+    item.basePerUnitPrice !== item.perUnitPrice
   const priceText =
-    typeof item.pointsMultiplier === 'number'
+    !mediaPriceText && typeof item.pointsMultiplier === 'number'
       ? item.pointsMultiplier === 0
         ? t('chat.modelFree')
         : `${formatPickerPrice(item.pointsMultiplier)}x`
@@ -351,9 +378,12 @@ function PickerRow({
       ? `${formatPickerPrice(item.basePointsMultiplier)}x`
       : null
   const caps: string[] = []
-  if (item.capabilities?.tools === true) caps.push(t('chat.capTools'))
-  if (item.contextLength && item.contextLength > 0) {
-    caps.push(`${t('chat.capContext')} ${formatContextWindow(item.contextLength)}`)
+  const verified = item.capsVerified as (ModelCapabilities & { stream?: boolean }) | undefined
+  if (verified?.stream === true) caps.push(t('chat.capStream'))
+  if (verified?.tools === true) caps.push(t('chat.capTools'))
+  const contextLength = normalizeContextLength(item.contextLength) ?? getModelContextCapacity(item.id)
+  if (contextLength && contextLength > 0) {
+    caps.push(`${t('chat.capContext')} ${formatContextWindow(contextLength)}`)
   }
   let priceMeta: string | null = null
   if (
@@ -443,7 +473,21 @@ function PickerRow({
               accessibilityLabel={t('chat.modelLockedHint')}
             />
           ) : null}
-          {priceText !== null ? (
+          {mediaPriceText ? (
+            <View style={styles.pickerPriceGroup}>
+              {hasMediaPromo && mediaBasePriceText ? (
+                <Text style={styles.pickerPriceBase}>{mediaBasePriceText}</Text>
+              ) : null}
+              <Text
+                style={[
+                  styles.pickerPrice,
+                  hasMediaPromo ? styles.pickerPricePromo : null,
+                ]}
+              >
+                {mediaPriceText}
+              </Text>
+            </View>
+          ) : priceText !== null ? (
             <View style={styles.pickerPriceGroup}>
               {basePriceText !== null ? (
                 <Text style={styles.pickerPriceBase}>{basePriceText}</Text>
@@ -471,9 +515,9 @@ function PickerRow({
           accessibilityState={{ expanded: detailsOpen }}
         >
           {detailsOpen ? (
-            <ChevronUp size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
+            <ChevronUp size={ICON_SIZES.md} color={tokens.text.secondary} />
           ) : (
-            <ChevronDown size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
+            <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
           )}
         </Tappable>
       </View>
@@ -867,7 +911,7 @@ const styles = StyleSheet.create({
   },
   // 选择器行（对齐 Web ModelSelector 行：24 图标 + 18 名称 + 当前徽章 + 纯文本倍率 + 详情折叠）
   pickerRowWrap: {
-    marginHorizontal: rnSpacing.xs,
+    marginHorizontal: rnSpacing.sm,
     borderRadius: rnRadiusFor.card,
     backgroundColor: 'transparent',
   },
@@ -902,32 +946,32 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rnSpacing.sm,
-    paddingHorizontal: rnSpacing.sm,
+    gap: rnSpacing['sm-loose'],
+    paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing.xs,
   },
   pickerNameWrap: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rnSpacing['2xs'],
+    gap: rnSpacing.sm,
     minWidth: 0,
   },
   pickerName: {
-    fontSize: rnType.subtitle.size,
-    lineHeight: rnType.subtitle.lineHeight,
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
     flexShrink: 1,
   },
   currentBadge: {
     ...badgeBox,
-    backgroundColor: tokens.aiInputGlow.soft,
+    backgroundColor: tokens.surface.card,
     alignSelf: 'center',
   },
   currentBadgeText: {
     ...badgeTextStyle,
-    color: tokens.aiInputGlow.DEFAULT,
+    color: tokens.text.primary,
   },
   tagBadge: {
     ...badgeBox,
@@ -957,7 +1001,7 @@ const styles = StyleSheet.create({
   pickerPriceGroup: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: rnSpacing['2xs'],
+    gap: rnSpacing['xs-loose'],
   },
   pickerPriceBase: {
     fontSize: rnType.strong.size,
@@ -974,9 +1018,9 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
   },
   detailBtn: {
-    width: 36,
-    height: 36,
-    marginRight: rnSpacing.xs,
+    width: 32,
+    height: 32,
+    marginRight: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.card,
     alignItems: 'center',
     justifyContent: 'center',

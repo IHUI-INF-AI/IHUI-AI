@@ -119,6 +119,7 @@ import {
   type MessageRating,
   type MyCreationType,
 } from '@ihui/api-client'
+import { formatModelDisplayLabel } from '@ihui/shared/chat/model-picker'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 // D136(2026-10-01 立, 承 V4 #94/D84):高危工具审批 —— 面板 + 常驻待审批胶囊, // 三档 once/session/always 逐档对齐 web(tool-approval-dialog.tsx), 默认 once 最小特权。
 import { useToolApprovalQueue } from '../components/ai/ToolApprovalSheet'
@@ -953,7 +954,11 @@ export function ChatScreen() {
     if (model === 'auto') return { name: t('chat.modelAuto'), capabilities: undefined, efforts: undefined }
     const hit = modelsRaw.find((m) => m.id === model)
     const efforts = Array.isArray(hit?.reasoning_efforts) ? hit.reasoning_efforts : undefined
-    return { name: hit?.name ?? model, capabilities: hit?.capabilities, efforts }
+    return {
+      name: formatModelDisplayLabel(hit?.name, model) || model,
+      capabilities: hit?.capabilities,
+      efforts,
+    }
   }, [modelsRaw, model, t])
   const [modelsRefreshing, setModelsRefreshing] = useState(false)
   const refreshModelCatalog = useCallback((): void => {
@@ -4605,6 +4610,7 @@ export function ChatScreen() {
         onClose={() => setModelListVisible(false)}
         title={t('chat.selectModel')}
         closeLabel={t('common.close')}
+        widthPercent={96}
       >
         <ModelPickerList
           items={modelPickerItems}

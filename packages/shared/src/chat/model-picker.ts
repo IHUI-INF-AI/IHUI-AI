@@ -39,6 +39,8 @@ import {
 
 export type ModelChannel = 'platform' | 'pool'
 export type ModelPoolScope = 'personal' | 'ops'
+export type ModelBillingMode = 'token' | 'per_image' | 'per_video' | 'per_call'
+export type ModelVideoUnit = 'call' | 'second'
 
 /** 限时活动元数据(与 api-client `PointsPromotionInfo` 同形,供跨端展示活动条/活动价) */
 export interface ModelPickerPromotion {
@@ -293,6 +295,12 @@ export interface ModelPickerRouteInput {
   promotion?: ModelPickerPromotion
   inputPricePerMillion?: number
   outputPricePerMillion?: number
+  billing_mode?: ModelBillingMode
+  /** 媒体类模型按张/秒/次计费单价(与 Web ModelTierTags 同源) */
+  per_unit_price?: number
+  /** 活动前的媒体日常单价(仅活动生效时下发,用于划线日常价) */
+  base_per_unit_price?: number
+  video_unit?: ModelVideoUnit | null
   context_length?: number
   source?: string
 }
@@ -317,12 +325,17 @@ export interface ModelPickerCatalogModel {
   family?: string
   classify_reason?: string
   capabilities?: ModelCapabilities
+  caps_verified?: ModelCapabilities
   health_status?: string
   health_reason?: string
   health_error?: string
   verified?: boolean
   inputPricePerMillion?: number
   outputPricePerMillion?: number
+  billing_mode?: ModelBillingMode
+  per_unit_price?: number
+  base_per_unit_price?: number
+  video_unit?: ModelVideoUnit | null
   context_length?: number
   public_brand?: boolean
   verifiedAt?: number
@@ -343,6 +356,13 @@ export interface ModelPickerOption extends PickerModelLabelCandidate {
   pointsMultiplier?: number
   basePointsMultiplier?: number
   promotion?: ModelPickerPromotion
+  billingMode?: ModelBillingMode
+  perUnitPrice?: number
+  basePerUnitPrice?: number
+  videoUnit?: ModelVideoUnit | null
+  capsVerified?: ModelCapabilities
+  /** 所有能命中该聚合行的句柄(各路由 id / bareModel),供当前选中态按别名匹配 */
+  matchIds?: string[]
   locked?: boolean
   verified?: boolean
   healthReason?: string
@@ -414,6 +434,10 @@ export function buildModelPickerOptions(
               promotion: m.promotion,
               inputPricePerMillion: m.inputPricePerMillion,
               outputPricePerMillion: m.outputPricePerMillion,
+              billing_mode: m.billing_mode,
+              per_unit_price: m.per_unit_price,
+              base_per_unit_price: m.base_per_unit_price,
+              video_unit: m.video_unit,
               context_length: m.context_length,
               source: m.source,
             },
@@ -440,13 +464,21 @@ export function buildModelPickerOptions(
             : inferPointsMultiplierFromRules(route.id)
       const basePointsMultiplier = route.base_points_multiplier ?? m.base_points_multiplier
       const promotion = route.promotion ?? m.promotion
+      const billingMode = route.billing_mode ?? m.billing_mode
+      const perUnitPrice = route.per_unit_price ?? m.per_unit_price
+      const basePerUnitPrice = route.base_per_unit_price ?? m.base_per_unit_price
+      const videoUnit = route.video_unit ?? m.video_unit
       const healthReason = route.health_reason ?? m.health_reason
       const healthError = route.health_error ?? m.health_error
       const category = normalizeCategory(m.category)
       const tier = normalizeTier(m.model_tier)
+      const aliasIds = [m.id, route.id, route.bare_model, m.bare_model].filter(
+        (id): id is string => Boolean(id && id.trim()),
+      )
       expanded.push({
         value: route.id,
         id: route.id,
+        matchIds: aliasIds,
         label,
         provider,
         channel,
@@ -458,9 +490,14 @@ export function buildModelPickerOptions(
         family: m.family,
         classifyReason: m.classify_reason,
         capabilities: m.capabilities,
+        capsVerified: m.caps_verified,
         pointsMultiplier,
         ...(typeof basePointsMultiplier === 'number' ? { basePointsMultiplier } : {}),
         ...(promotion ? { promotion } : {}),
+        ...(billingMode ? { billingMode } : {}),
+        ...(perUnitPrice !== undefined ? { perUnitPrice } : {}),
+        ...(basePerUnitPrice !== undefined && promotion ? { basePerUnitPrice } : {}),
+        ...(videoUnit !== undefined ? { videoUnit } : {}),
         locked: pointsMultiplier > 30,
         verified: healthStatus === 'healthy',
         ...(healthReason ? { healthReason } : {}),
@@ -510,6 +547,13 @@ export function buildModelPickerOptions(
     const multiPoolPort =
       preferred.channel === 'pool' && poolRoutes.length > 1 && Boolean(sharedBare)
     const accountCount = poolRoutes.reduce((sum, opt) => sum + (opt.accountCount ?? 0), 0)
+    const matchIds = Array.from(
+      new Set(
+        list
+          .flatMap((opt) => [opt.id, opt.value, opt.bareModel, ...(opt.matchIds ?? [])])
+          .filter((id): id is string => Boolean(id && id.trim())),
+      ),
+    )
     aggregated.push({
       ...preferred,
       value: multiPoolPort ? sharedBare! : preferred.value,
@@ -519,6 +563,7 @@ export function buildModelPickerOptions(
       poolScope: preferred.channel === 'pool' ? scope : undefined,
       accountCount: poolRoutes.length > 0 ? accountCount : undefined,
       routeCount: orderedRoutes.length,
+      matchIds,
     })
   }
 

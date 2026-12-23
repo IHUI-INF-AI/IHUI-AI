@@ -93,7 +93,7 @@ export function ReasoningEffortAxis({
         {hasRail ? (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-2xs"
             accessibilityRole="button"
             accessibilityLabel={t('chat.reasoningEffortLabel')}
             accessibilityState={{ expanded, disabled }}
@@ -102,16 +102,16 @@ export function ReasoningEffortAxis({
             testID="reasoning-effort-toggle"
           >
             {expanded ? (
-              <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
+              <ChevronUp size={ICON_SIZES.md} color={tokens.text.secondary} />
             ) : (
-              <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
+              <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
             )}
           </Button>
         ) : null}
         {onRefreshModels ? (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-2xs"
             accessibilityRole="button"
             accessibilityLabel={
               refreshingModels ? t('chat.modelRefreshRunning') : t('chat.modelRefresh')
@@ -121,7 +121,7 @@ export function ReasoningEffortAxis({
             testID="reasoning-effort-refresh-models"
           >
             <RefreshCw
-              size={ICON_SIZES.sm}
+              size={ICON_SIZES.md}
               color={tokens.text.secondary}
               opacity={refreshingModels ? 0.4 : 1}
             />
@@ -171,15 +171,15 @@ export function ReasoningEffortAxis({
 const styles = StyleSheet.create({
   card: {
     ...cardSurface(tokens),
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
+    paddingHorizontal: rnSpacing['sm-loose'],
+    paddingVertical: rnSpacing.sm,
     marginHorizontal: rnSpacing.sm,
     marginBottom: rnSpacingFor.cardGap,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rnSpacing['2xs'],
+    gap: rnSpacing['xs-loose'],
   },
   title: {
     flex: 1,
@@ -191,6 +191,8 @@ const styles = StyleSheet.create({
   badge: {
     ...badgeBox,
     alignSelf: 'center',
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
   },
   badgeActive: {
     backgroundColor: tokens.aiInputGlow.soft,
@@ -200,6 +202,9 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     ...badgeTextStyle,
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   badgeTextActive: {
     color: tokens.aiInputGlow.DEFAULT,
@@ -211,13 +216,13 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.sm,
   },
   hint: {
-    marginTop: rnSpacing['2xs'],
+    marginTop: rnSpacing['xs-loose'],
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
   warnHint: {
-    marginTop: rnSpacing['2xs'],
+    marginTop: rnSpacing['xs-loose'],
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.warning.amberText,
