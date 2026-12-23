@@ -25,26 +25,27 @@
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { AudioLines, FileAudio, Mic, Square, X } from 'lucide-react'
 import { useRealtimeVoice, type RealtimeVoiceState } from '@/hooks/use-realtime-voice'
 import { cn } from '@/lib/utils'
 
-const STATE_TEXT: Record<RealtimeVoiceState, string> = {
-  idle: '准备好了就按一下',
-  connecting: '正在接通',
-  listening: '我在听',
-  thinking: '我想想',
-  speaking: '我来说',
-  error: '出了点问题',
+const STATE_TEXT_KEY: Record<RealtimeVoiceState, string> = {
+  idle: 'realtimeVoiceStateIdle',
+  connecting: 'realtimeVoiceStateConnecting',
+  listening: 'realtimeVoiceStateListening',
+  thinking: 'realtimeVoiceStateThinking',
+  speaking: 'realtimeVoiceStateSpeaking',
+  error: 'realtimeVoiceStateError',
 }
 
-const STATE_HINT: Record<RealtimeVoiceState, string> = {
-  idle: '点麦克风直接说话',
-  connecting: '正在把声音接上…',
-  listening: '你说，我听着',
-  thinking: '听到了，让我组织一下',
-  speaking: '我在说，你随时能打断',
-  error: '检查一下麦克风或网络',
+const STATE_HINT_KEY: Record<RealtimeVoiceState, string> = {
+  idle: 'realtimeVoiceHintIdle',
+  connecting: 'realtimeVoiceHintConnecting',
+  listening: 'realtimeVoiceHintListening',
+  thinking: 'realtimeVoiceHintThinking',
+  speaking: 'realtimeVoiceHintSpeaking',
+  error: 'realtimeVoiceHintError',
 }
 
 /** 状态色:状态点与声纹共用一组,光色即状态只在这里定义一次。深色胶囊上取亮一档。 */
@@ -70,6 +71,7 @@ export interface RealtimeVoiceDialogProps {
 }
 
 export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceDialogProps) {
+  const t = useTranslations('chat')
   const voice = useRealtimeVoice()
   const fileRef = React.useRef<HTMLInputElement | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -120,7 +122,9 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
     voice.errorText ||
     saidText ||
     heardText ||
-    (firstAudio !== null && firstAudio !== undefined ? `首响 ${firstAudio} 毫秒` : STATE_HINT[voice.state])
+    (firstAudio !== null && firstAudio !== undefined
+      ? t('realtimeVoiceFirstAudio', { ms: firstAudio })
+      : t(STATE_HINT_KEY[voice.state]))
 
   return createPortal(
     <div
@@ -135,7 +139,7 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
     >
       <div
         role="region"
-        aria-label="实时语音对话"
+        aria-label={t('realtimeVoiceAria')}
         className="pointer-events-auto flex w-full items-center gap-2 rounded-2xl bg-foreground px-2.5 py-2 text-background shadow-elevation-xl ring-1 ring-line-inverse"
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-background/10 text-emerald-400">
@@ -152,7 +156,7 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
                 (voice.state === 'listening' || voice.state === 'connecting') && 'animate-pulse',
               )}
             />
-            <span className="shrink-0 text-size-label font-semibold text-background">{STATE_TEXT[voice.state]}</span>
+            <span className="shrink-0 text-size-label font-semibold text-background">{t(STATE_TEXT_KEY[voice.state])}</span>
             <span className={cn('truncate text-size-caption', voice.errorText ? 'text-red-400' : 'text-background/65')}>
               {secondary}
             </span>
@@ -180,7 +184,7 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
             size="icon-sm"
             variant="icon-muted"
             type="button"
-            aria-label="打断"
+            aria-label={t('realtimeVoiceInterrupt')}
             className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
             onClick={voice.interrupt}
           >
@@ -192,7 +196,7 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
           size="icon-sm"
           variant="default"
           type="button"
-          aria-label={active ? '结束对话' : '开始对话'}
+          aria-label={active ? t('realtimeVoiceEnd') : t('realtimeVoiceStart')}
           disabled={voice.state === 'connecting'}
           className="shrink-0 rounded-2xl bg-background text-foreground hover:bg-background/90 disabled:opacity-40"
           onClick={() => {
@@ -209,7 +213,7 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
               size="icon-sm"
               variant="icon-muted"
               type="button"
-              aria-label="用音频文件测试"
+              aria-label={t('realtimeVoiceFileTest')}
               disabled={busy}
               className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background disabled:opacity-40"
               onClick={() => fileRef.current?.click()}
@@ -236,7 +240,7 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
           size="icon-sm"
           variant="icon-muted"
           type="button"
-          aria-label="关闭实时语音"
+          aria-label={t('realtimeVoiceClose')}
           className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
           onClick={() => {
             voice.stop()

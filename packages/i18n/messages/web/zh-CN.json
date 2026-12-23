@@ -14167,7 +14167,8 @@
       "messageDeleted": "已删除消息",
       "operationFailed": "操作失败",
       "regenerating": "正在重新生成…",
-      "branching": "正在创建分支…"
+      "branching": "正在创建分支…",
+      "actionFailedRetry": "操作失败，请稍后重试"
     },
     "toolCallSkipped": "已跳过(重复调用)",
     "tplCode": "生成代码",
@@ -14532,7 +14533,27 @@
     "workspaceContextCurrentPage": "当前页面",
     "workspaceContextRemoveAria": "移除当前页面上下文",
     "workspaceContextUpdate": "更新当前页面上下文",
-    "workspaceContextQuote": "引用当前页面"
+    "workspaceContextQuote": "引用当前页面",
+    "realtimeVoiceAria": "实时语音对话",
+    "realtimeVoiceStateIdle": "准备好了就按一下",
+    "realtimeVoiceStateConnecting": "正在接通",
+    "realtimeVoiceStateListening": "我在听",
+    "realtimeVoiceStateThinking": "我想想",
+    "realtimeVoiceStateSpeaking": "我来说",
+    "realtimeVoiceStateError": "出了点问题",
+    "realtimeVoiceHintIdle": "点麦克风直接说话",
+    "realtimeVoiceHintConnecting": "正在把声音接上…",
+    "realtimeVoiceHintListening": "你说，我听着",
+    "realtimeVoiceHintThinking": "听到了，让我组织一下",
+    "realtimeVoiceHintSpeaking": "我在说，你随时能打断",
+    "realtimeVoiceHintError": "检查一下麦克风或网络",
+    "realtimeVoiceFirstAudio": "首响 {ms} 毫秒",
+    "realtimeVoiceInterrupt": "打断",
+    "realtimeVoiceEnd": "结束对话",
+    "realtimeVoiceStart": "开始对话",
+    "realtimeVoiceFileTest": "用音频文件测试",
+    "realtimeVoiceClose": "关闭实时语音",
+    "resizeComposerAria": "调整输入框高度"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
