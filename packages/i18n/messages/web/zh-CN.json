@@ -22464,7 +22464,8 @@
     "activityTitle": "活动流",
     "none": "无",
     "statsLoadFailed": "用量统计加载失败",
-    "refreshRetryHint": "点击刷新重试"
+    "refreshRetryHint": "点击刷新重试",
+    "dispatchStatsLoadFailed": "统计数据加载失败"
   },
   "checkin": {
     "title": "签到助手",
@@ -32333,7 +32334,17 @@
     "clearAriaLabel": "清空搜索"
   },
   "statusPage": {
-    "incidentsUnavailable": "最近 30 天的事件数据暂时取不到"
+    "incidentsUnavailable": "最近 30 天的事件数据暂时取不到",
+    "operational": "正常运行",
+    "degraded": "性能降级",
+    "outage": "服务中断",
+    "modelsAvailability": "模型可用性 ({count})",
+    "noPublicModels": "暂无公开模型",
+    "errorRate": "错误率",
+    "recentIncident": "最近事件",
+    "loading": "加载中…",
+    "loadFailedRetry": "加载失败，可重试",
+    "expandAllRemaining": "展开全部（还有 {count} 个）"
   },
   "hrHub": {
     "title": "人事部",
@@ -37582,7 +37593,17 @@
     "loading": "加载中...",
     "activeLoadFailed": "活跃派单加载失败",
     "noActive": "无活跃派单",
-    "queueLoadFailed": "任务队列加载失败"
+    "queueLoadFailed": "任务队列加载失败",
+    "statsTotal": "总派单",
+    "statsActive": "活跃中",
+    "messageTypeTask": "任务",
+    "messageTypeReview": "评审",
+    "messageTypeCritique": "批评",
+    "messageTypeVote": "投票",
+    "messageTypeResult": "结果",
+    "interAgentMessages": "Agent 间消息",
+    "noMessages": "暂无消息",
+    "dagEmpty": "无 DAG 配置"
   },
   "finGap": {
     "yearEndDone": "年结已完成",

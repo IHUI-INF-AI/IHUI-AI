@@ -5,6 +5,7 @@
 'use client'
 
 import { memo } from 'react'
+import { useTranslations } from 'next-intl'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { Search, Code2, CheckCircle2, Compass, Bug, type LucideIcon } from 'lucide-react'
 import type { AgentRole } from '@ihui/shared/subagents/index'
@@ -26,12 +27,12 @@ const ROLE_ICON: Record<AgentRole, LucideIcon> = {
   debugger: Bug,
 }
 
-const ROLE_LABEL: Record<AgentRole, string> = {
-  researcher: '研究员',
-  coder: '编码员',
-  reviewer: '评审员',
-  architect: '架构师',
-  debugger: '调试员',
+const ROLE_LABEL_KEY: Record<AgentRole, string> = {
+  researcher: 'roleResearcher',
+  coder: 'roleCoder',
+  reviewer: 'roleReviewer',
+  architect: 'roleArchitect',
+  debugger: 'roleDebugger',
 }
 
 /** 角色 accent 配色(text + bg tint + border),subtle 不发光 */
@@ -44,12 +45,13 @@ const ROLE_ACCENT: Record<AgentRole, { text: string; bg: string; border: string 
 }
 
 function DagNodeComponent({ data }: NodeProps) {
+  const t = useTranslations('subagentTopology')
   const role = (data as DagNodeData).agentRole
   const task = (data as DagNodeData).task ?? ''
   const nodeId = (data as DagNodeData).nodeId ?? ''
   const Icon = ROLE_ICON[role] ?? Search
   const accent = ROLE_ACCENT[role] ?? ROLE_ACCENT.researcher
-  const label = ROLE_LABEL[role] ?? role
+  const label = t(ROLE_LABEL_KEY[role] ?? 'roleResearcher')
 
   return (
     // stroke-exempt: 流程图画布节点卡,描边色由 accent.border 按节点状态动态给

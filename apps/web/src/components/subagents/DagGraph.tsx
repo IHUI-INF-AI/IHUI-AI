@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { useCallback, useEffect, useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -96,6 +97,7 @@ interface DagGraphProps {
 }
 
 function DagGraphInner({ dag, className }: DagGraphProps) {
+  const t = useTranslations('subagentsPage')
   // 基于 dag 内容的签名:仅在节点/边集合变化时重置内部 state,避免拖拽时被覆盖
   const signature = useMemo(() => {
     if (!dag) return ''
@@ -156,7 +158,7 @@ function DagGraphInner({ dag, className }: DagGraphProps) {
       <div
         className={`font-[weight:inherit] flex items-center justify-center py-10 text-body text-muted-foreground ${className ?? ''}`}
       >
-        无 DAG 配置
+        {t('dagEmpty')}
       </div>
     )
   }

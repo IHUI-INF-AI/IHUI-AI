@@ -93,6 +93,7 @@ export function ModelsSection({
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   const tChat = useTranslations('chat')
+  const t = useTranslations('statusPage')
 
   const list = allModels ?? models
   const hidden = Math.max(0, total - list.length)
@@ -123,11 +124,11 @@ export function ModelsSection({
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <div className="flex items-center gap-2">
           <Cpu className="h-4 w-4 text-primary" />
-          <p className="section-title-sm">模型可用性 ({total})</p>
+          <p className="section-title-sm">{t('modelsAvailability', { count: total })}</p>
         </div>
         {list.length === 0 ? (
           <p className="font-[weight:inherit] py-4 text-center text-body text-muted-foreground">
-            暂无公开模型
+            {t('noPublicModels')}
           </p>
         ) : (
           <>
@@ -145,9 +146,9 @@ export function ModelsSection({
                   </div>
                   <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 text-label text-muted-foreground">
                     <span>P95 {formatLatency(m.p95LatencyMs)}</span>
-                    <span>错误率 {formatPercent(m.errorRate, { digits: 2 })}</span>
+                    <span>{t('errorRate')} {formatPercent(m.errorRate, { digits: 2 })}</span>
                     <span>
-                      最近事件{' '}
+                      {t('recentIncident')}{' '}
                       {m.lastIncidentAt
                         ? formatDateTimeFields(
                             m.lastIncidentAt,
@@ -170,11 +171,11 @@ export function ModelsSection({
             {hidden > 0 || failed ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="ghost" size="xs" onClick={expandAll} disabled={loading}>
-                  {loading ? '加载中…' : `展开全部（还有 ${hidden} 个）`}
+                  {loading ? t('loading') : t('expandAllRemaining', { count: hidden })}
                 </Button>
                 {failed ? (
                   <span className="font-[weight:inherit] text-label text-rose-600 dark:text-rose-400">
-                    加载失败,可重试
+                    {t('loadFailedRetry')}
                   </span>
                 ) : null}
               </div>

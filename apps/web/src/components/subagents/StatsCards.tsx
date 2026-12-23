@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Activity, CheckCircle2, XCircle, Layers } from 'lucide-react'
 import { Card } from '@ihui/ui-react'
 import type { SubagentGlobalStats } from '@ihui/shared/subagents/index'
@@ -22,31 +23,32 @@ interface StatItem {
 }
 
 export function StatsCards({ stats, isLoading }: StatsCardsProps) {
+  const t = useTranslations('subagentsPage')
   const items: StatItem[] = [
     {
       key: 'total',
-      label: '总派单',
+      label: t('statsTotal'),
       value: stats?.total ?? 0,
       icon: Layers,
       iconClass: 'text-slate-600 dark:text-slate-400',
     },
     {
       key: 'active',
-      label: '活跃中',
+      label: t('statsActive'),
       value: stats?.active ?? 0,
       icon: Activity,
       iconClass: 'text-blue-600 dark:text-blue-400',
     },
     {
       key: 'completed',
-      label: '已完成',
+      label: t('completed'),
       value: stats?.completed ?? 0,
       icon: CheckCircle2,
       iconClass: 'text-emerald-600 dark:text-emerald-400',
     },
     {
       key: 'failed',
-      label: '失败',
+      label: t('failed'),
       value: stats?.failed ?? 0,
       icon: XCircle,
       iconClass: 'text-rose-600 dark:text-rose-400',

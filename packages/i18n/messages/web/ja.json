@@ -22473,7 +22473,8 @@
     "activityTitle": "アクティビティ",
     "none": "なし",
     "statsLoadFailed": "使用量統計の読み込みに失敗しました",
-    "refreshRetryHint": "更新をクリックして再試行"
+    "refreshRetryHint": "更新をクリックして再試行",
+    "dispatchStatsLoadFailed": "統計データの読み込みに失敗しました"
   },
   "nav": {
     "carte": "コミュニティ告知カード",
@@ -32132,7 +32133,17 @@
     "clearAriaLabel": "検索をクリア"
   },
   "statusPage": {
-    "incidentsUnavailable": "直近 30 日間のインシデント情報は一時的に取得できません"
+    "incidentsUnavailable": "直近 30 日間のインシデント情報は一時的に取得できません",
+    "operational": "正常稼働",
+    "degraded": "性能低下",
+    "outage": "サービス停止",
+    "modelsAvailability": "モデル可用性 ({count})",
+    "noPublicModels": "公開モデルはまだありません",
+    "errorRate": "エラー率",
+    "recentIncident": "最近のインシデント",
+    "loading": "読み込み中…",
+    "loadFailedRetry": "読み込みに失敗しました。再試行できます",
+    "expandAllRemaining": "すべて展開（あと {count} 件）"
   },
   "hrHub": {
     "title": "人事部",
@@ -37820,7 +37831,17 @@
     "loading": "読み込み中...",
     "activeLoadFailed": "アクティブなディスパッチのロードに失敗しました",
     "noActive": "アクティブな注文はありません",
-    "queueLoadFailed": "タスクキューのロードに失敗しました"
+    "queueLoadFailed": "タスクキューのロードに失敗しました",
+    "statsTotal": "総ディスパッチ",
+    "statsActive": "アクティブ",
+    "messageTypeTask": "タスク",
+    "messageTypeReview": "レビュー",
+    "messageTypeCritique": "批評",
+    "messageTypeVote": "投票",
+    "messageTypeResult": "結果",
+    "interAgentMessages": "エージェント間メッセージ",
+    "noMessages": "メッセージはまだありません",
+    "dagEmpty": "DAG 設定がありません"
   },
   "finGap": {
     "yearEndDone": "年末が終わった",
