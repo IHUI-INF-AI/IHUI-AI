@@ -1713,3 +1713,17 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-dictation.test.ts`：补充外壳 HTML 含 `#dg/#dictbar` 与 `dictation:true`、外壳脚本含 `handleDictation` 与 `_api/dictation`、运行时含 `dictation:dictation` 的断言。
 - **验证读数**：隔离 Vitest 共 **53/53 通过**（11 个测试文件）；隔离 TypeScript 新增目标文件 **0 诊断**（`TOTAL_DIAGS 25 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）；页面运行时由既有 VM 用例执行通过。
 - **边界说明**：无 Web/RN 管理页改动、无页面截图；浏览器真实麦克风/MediaRecorder 交互尚未在真实浏览器实拍验证；本实现采用 2.5 秒定长分段而非上游 AnalyserNode 静音切句，未提供 `onPartial` 实时猜测与 Escape 停止；`sample/tts` 仍未实现，评论 `send/stop` 代理队列仍在后续批次；不写生产库、不外发网络。
+
+### 第 320 批（2026-12-23）：Artifacts `tts` 朗读全链路（服务端接口 + 页面运行时 + 外壳朗读条）
+
+- **缺口与目标**：`tts` 此前只登记版本能力，页面拿不到 `window.claude.use("tts")`，也没有 `/a/<id>/_api/tts` 与外壳朗读控制。本批按 Magpie Reading aloud 契约接通免费朗读链路。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-tts-api.ts`：POST `/a/<ref>/_api/tts` 只接受本机回环与外壳令牌（JSON `{t,text,voice,language?,version}`，≤16 KiB）；版本必须声明 `tts`；`plainOfArtifactMarkdown` 去 Markdown 后校验 1～2000 字符；`voice` 仅 `buttery/airy/glassy/rounded`，映射到本仓免费 edge-tts 白名单声音（中/英/日/韩），不接任何付费 TTS 兜底；复用 `aiServiceFetch(null, '/api/voice/tts')` 走系统服务凭证；每制品每分钟 60 行限流（429 + `Retry-After: 10`）；失败或上游非 audio 响应统一 503 `unavailable`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts`：分发 `call === 'tts'`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `tts` 能力与完整状态机（`starting/speaking/paused/idle`），校验行/语音/语言/语速（0.7～1.5）、`navigator.userActivation` 手势与停止后 6 秒冷却；向壳发 `op:line/state`，收 `audio/error/stop`；在 iframe 内用 `Audio` 逐行播放并预取下一行，支持 `speak/add/stop/pause/resume/setRate/active/voices/onState/onLine/onPosition`；页面 Escape、页面隐藏、暂停 5 分钟分别按 `viewer_stopped/hidden/time_limit` 结束；听写进行中 `speak/add` 拒绝 `busy`，听写启动会以 `interrupted` 结束正在进行的朗读。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：配置增加 `tts`；iframe 增加 `allow="autoplay"`；新增底部 `#ttsbar`（Reading aloud / Paused / Starting… + Stop）；脚本按 `op:line` 以 JSON 调 `_api/tts` 并把音频 ArrayBuffer 转交页面，按 `op:state` 显隐；外壳 Stop、外壳 Escape、外壳隐藏时通知页面停止；同时补齐外壳隐藏结束听写。
+  - 修改 `apps/api/src/routes/magpie-artifacts-page.ts`：版本声明 `tts` 时外壳配置传 `tts:true`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`artifact_guide` 增加 tts 接口与 SDK 说明，`sample` 单独保留为未实现。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-tts.test.ts`（2 条）：覆盖外壳 HTML/脚本/运行时接线、成功返回 mp3 且正文去 Markdown/英语语音映射、缺令牌与页面令牌/空文本/非法 voice/非法 language/未声明版本拒绝、上游不可用映射 503、Markdown 清理与语音映射单测、每分钟 60 行限流窗口。
+- **验证读数**：隔离 Vitest 共 **55/55 通过**（12 个测试文件）；隔离 TypeScript 新增目标文件 **0 诊断**（`TOTAL_DIAGS 26 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）；VM 运行时语法与基础能力门用例通过。
+- **边界说明**：无 Web/RN 管理页改动、无页面截图；真实浏览器音频播放/edge-tts 实网朗读未实拍验证；朗读语言映射采用按语言选择 edge-tts 白名单声音（而非忽略语言参数）；`sample` 页面能力与评论 `send/stop` 代理队列仍在后续批次；不写生产库、不外发网络。

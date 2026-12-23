@@ -586,6 +586,7 @@ function onWindowMessage(e){
   }
   if(d.t==="comment-mode"){commentMode=!!d.on;return}
   if(d.t==="dictation"){onDictMsg(d);return}
+  if(d.t==="tts"){onTtsMsg(d);return}
 }
 if(typeof window.addEventListener==="function")window.addEventListener("message",onWindowMessage);
 function onPickClick(e){
@@ -1026,6 +1027,7 @@ var dictation=freeze({
     if(!window.parent||window.parent===window)return Promise.reject(dictErr("unavailable","the page takes dictation in magpie's viewer: open it in its own tab"));
     var ua=navigator.userActivation;
     if(ua&&!ua.isActive)return Promise.reject(dictErr("no_gesture","call start() from the viewer's click or key press, before anything is awaited"));
+    if(ttsReading)ttsEndReading(ttsReading,"interrupted");
     var req=++dictSeq;
     return new Promise(function(res,rej){
       dictStart={res:res,rej:rej};dictState="starting";dictEmit("state",freeze({state:"starting"}));
@@ -1045,8 +1047,164 @@ var dictation=freeze({
   onFinal:dictSub("final"),
   onState:dictSub("state")
 });
-var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation};
+var TVOICES=["buttery","airy","glassy","rounded"];
+var ttsState="idle",ttsReading=null,ttsSeq=0,ttsWait={},ttsRate=1,ttsCoolUntil=0;
+var ttsOn={state:[],line:[],position:[]};
+function ttsErr(code,msg,more){var e=new Error(msg||code);e.name="TTSError";e.code=code;if(more)Object.keys(more).forEach(function(k){e[k]=more[k]});return e}
+function ttsEmit(k,v){ttsOn[k].slice().forEach(function(f){try{f(v)}catch(e){setTimeout(function(){throw e})}})}
+function ttsSub(k){return function(fn){if(typeof fn!=="function")throw ttsErr("invalid_argument","pass a function");ttsOn[k].push(fn);return function(){var i=ttsOn[k].indexOf(fn);if(i>=0)ttsOn[k].splice(i,1)}}}
+function ttsToShell(m){if(!window.parent||window.parent===window)return;m.source="magpie-page";m.t="tts";try{window.parent.postMessage(m,"*")}catch(e){}}
+function ttsSetState(st,reason){if(st===ttsState&&!reason)return;ttsState=st;ttsToShell({op:"state",state:st,reason:reason||""});ttsEmit("state",freeze(reason?{state:st,reason:reason}:{state:st}))}
+function ttsClampRate(r,why){if(r===undefined)return undefined;if(typeof r!=="number"||!isFinite(r))throw ttsErr("invalid_argument",why+" is a number, 1 being normal");return Math.min(1.5,Math.max(0.7,r))}
+function ttsLinesOf(what,o){
+  o=o===undefined?{}:o;
+  if(!o||typeof o!=="object")throw ttsErr("invalid_argument","options are an object");
+  var list=(typeof what==="string"||(what&&!Array.isArray(what)&&typeof what==="object"))?[what]:what;
+  if(!Array.isArray(list)||!list.length||list.length>100)throw ttsErr("invalid_argument","speak takes text, a line {text}, or 1 to 100 lines");
+  return list.map(function(l){
+    if(typeof l==="string")l={text:l};
+    if(!l||typeof l!=="object"||typeof l.text!=="string")throw ttsErr("invalid_argument","a line is {text, voice?, rate?, language?, id?}");
+    var text=l.text.trim(),n=Array.from(text).length;
+    if(!n||n>2000)throw ttsErr("invalid_argument","a line's text is 1 to 2,000 characters");
+    var voice=l.voice!==undefined?l.voice:(o.voice!==undefined?o.voice:"buttery");
+    if(TVOICES.indexOf(voice)<0)throw ttsErr("invalid_argument","voice is one of "+TVOICES.join(", "));
+    var lang=l.language!==undefined?l.language:o.language;
+    if(lang!==undefined&&(typeof lang!=="string"||!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8}){0,4}$/.test(lang)))throw ttsErr("invalid_argument","language is a tag such as en or pt-BR");
+    if(l.id!==undefined&&(typeof l.id!=="string"||!l.id||l.id.length>64))throw ttsErr("invalid_argument","a line's id is a string of 1 to 64 characters");
+    var rate=ttsClampRate(l.rate!==undefined?l.rate:o.rate,"rate");
+    return {text:text,voice:voice,language:lang,id:l.id,rate:rate};
+  });
+}
+function ttsGestureGate(){
+  var ua=navigator.userActivation;
+  if(ua&&!ua.hasBeenActive)return ttsErr("no_gesture","tts speaks once the viewer has clicked or typed in the page");
+  var wait=ttsCoolUntil-Date.now();
+  if(wait>0)return ttsErr("no_gesture","the viewer just stopped the reading",{retryAfterMs:wait});
+  return null;
+}
+function ttsBusyGate(){return dictState!=="idle"?ttsErr("busy","the viewer is dictating"):null}
+function ttsFetchLine(r,i){
+  var line=r.lines[i];
+  if(!line||line.audio)return line&&line.audio;
+  var req=++ttsSeq;
+  line.audio=new Promise(function(res){ttsWait[req]=function(d){delete ttsWait[req];res(d)};ttsToShell({op:"line",req:req,text:line.text,voice:line.voice,language:line.language||""})});
+  return line.audio;
+}
+function ttsCallOf(r,lines){
+  return new Promise(function(res,rej){
+    var c={left:lines.length,ms:0,res:res,rej:rej};
+    lines.forEach(function(l){l.call=c;r.lines.push(l)});
+    r.calls.push(c);
+  });
+}
+function ttsEndReading(r,reason,err){
+  if(ttsReading!==r)return;
+  ttsReading=null;
+  clearTimeout(r.pauseTimer);
+  if(r.el){try{r.el.pause();r.el.removeAttribute("src");r.el.load()}catch(e){}}
+  if(r.url){try{URL.revokeObjectURL(r.url)}catch(e){}}
+  try{document.removeEventListener("visibilitychange",r.onHide)}catch(e){}
+  ttsWait={};
+  r.calls.forEach(function(c){if(c.left>0)c.rej(err||ttsErr("stopped","the reading ended: "+reason,{reason:reason}))});
+  ttsSetState("idle",reason);
+}
+function ttsViewerStop(){ttsCoolUntil=Date.now()+6000;if(ttsReading)ttsEndReading(ttsReading,"viewer_stopped")}
+function onTtsMsg(d){
+  if(d.event==="audio"||d.event==="error"){
+    var w=ttsWait[d.req];if(!w)return;delete ttsWait[d.req];
+    if(d.event==="audio"&&d.data){w.res({blob:new Blob([d.data],{type:d.mime||"audio/mpeg"})})}
+    else{w.res({error:String(d.error||"upstream_error"),message:String(d.message||""),retryAfterMs:Number(d.retryAfterMs)||0})}
+    return;
+  }
+  if(d.event==="stop")ttsViewerStop();
+}
+var ttsFailReasons={rate_limited:1,not_granted:1,unavailable:1,upstream_error:1};
+function ttsPlayFrom(r,i){
+  if(ttsReading!==r)return;
+  if(i>=r.lines.length){ttsEndReading(r,"completed");return}
+  var line=r.lines[i];
+  Promise.resolve(ttsFetchLine(r,i)).then(function(d){
+    if(ttsReading!==r)return;
+    if(!d||d.error||typeof Blob==="undefined"||!(d.blob instanceof Blob)){
+      var code=d&&ttsFailReasons[d.error]?d.error:"upstream_error";
+      ttsEndReading(r,code,ttsErr(code,(d&&d.message)||"the line couldn't be read aloud",d&&d.retryAfterMs?{retryAfterMs:d.retryAfterMs}:null));
+      return;
+    }
+    if(r.url){try{URL.revokeObjectURL(r.url)}catch(e){}}
+    r.url=URL.createObjectURL(d.blob);
+    var a=r.el;
+    a.src=r.url;a.playbackRate=line.rate||ttsRate;
+    a.onended=function(){
+      if(ttsReading!==r)return;
+      var c=line.call;
+      if(c){c.ms+=Math.round((a.duration||a.currentTime||0)*1000);if(--c.left===0)c.res(freeze({playedMs:c.ms}))}
+      ttsPlayFrom(r,i+1);
+    };
+    a.ontimeupdate=function(){if(ttsReading===r)ttsEmit("position",freeze({ms:Math.round((a.currentTime||0)*1000),line:i}))};
+    a.onerror=function(){ttsEndReading(r,"upstream_error",ttsErr("upstream_error","the audio couldn't be played"))};
+    var p=a.play();
+    (p&&p.then?p:Promise.resolve()).then(function(){
+      if(ttsReading!==r)return;
+      if(r.paused){a.pause();return}
+      ttsSetState("speaking");
+      ttsEmit("line",freeze(line.id!==undefined?{line:i,id:line.id}:{line:i}));
+      ttsFetchLine(r,i+1);
+    },function(e){
+      if(ttsReading!==r)return;
+      if(e&&e.name==="NotAllowedError")ttsEndReading(r,"interrupted",ttsErr("no_gesture","the browser wants a click in the page before it plays sound"));
+      else ttsEndReading(r,"interrupted",ttsErr("upstream_error","the audio couldn't be played"));
+    });
+  });
+}
+function ttsStartReading(lines){
+  var r={lines:[],calls:[],el:null,paused:false};
+  var p=ttsCallOf(r,lines);
+  ttsReading=r;
+  ttsSetState("starting");
+  if(!served.tts){setTimeout(function(){ttsEndReading(r,"unavailable",ttsErr("unavailable","the page reads aloud in magpie's viewer: open it in its own tab"))},0);return p}
+  try{r.el=new Audio();r.el.preload="auto"}catch(e){setTimeout(function(){ttsEndReading(r,"unavailable",ttsErr("unavailable","this browser cannot play audio"))},0);return p}
+  r.onHide=function(){if(document.visibilityState==="hidden")ttsEndReading(r,"hidden")};
+  if(typeof document.addEventListener==="function")document.addEventListener("visibilitychange",r.onHide);
+  setTimeout(function(){if(ttsReading===r)ttsPlayFrom(r,0)},0);
+  return p;
+}
+var tts=freeze({
+  speak:function(what,o){
+    var lines;try{lines=ttsLinesOf(what,o)}catch(e){return Promise.reject(e)}
+    var g=ttsBusyGate()||ttsGestureGate();if(g)return Promise.reject(g);
+    if(ttsReading)ttsEndReading(ttsReading,"replaced");
+    return ttsStartReading(lines);
+  },
+  add:function(what,o){
+    var lines;try{lines=ttsLinesOf(what,o)}catch(e){return Promise.reject(e)}
+    if(!ttsReading){var g=ttsBusyGate()||ttsGestureGate();if(g)return Promise.reject(g);return ttsStartReading(lines)}
+    return ttsCallOf(ttsReading,lines);
+  },
+  stop:function(){if(ttsReading)ttsEndReading(ttsReading,"stopped");return Promise.resolve()},
+  pause:function(){
+    var r=ttsReading;if(!r||r.paused)return Promise.resolve();
+    r.paused=true;try{r.el.pause()}catch(e){}
+    r.pauseTimer=setTimeout(function(){ttsEndReading(r,"time_limit")},5*60*1000);
+    ttsSetState("paused");return Promise.resolve();
+  },
+  resume:function(){
+    var r=ttsReading;if(!r||!r.paused)return Promise.resolve();
+    r.paused=false;clearTimeout(r.pauseTimer);
+    if(r.el&&r.el.src&&!r.el.ended){var p=r.el.play();if(p&&p.catch)p.catch(function(){ttsEndReading(r,"interrupted",ttsErr("no_gesture","the browser wants a click in the page before it plays sound"))})}
+    ttsSetState(r.el&&r.el.src?"speaking":"starting");return Promise.resolve();
+  },
+  setRate:function(rate){try{ttsRate=ttsClampRate(rate,"rate")}catch(e){return Promise.reject(e)}if(ttsReading&&ttsReading.el)ttsReading.el.playbackRate=ttsRate;return Promise.resolve(ttsRate)},
+  active:function(){return Promise.resolve(ttsState!=="idle")},
+  voices:function(){return Promise.resolve(freeze(TVOICES.map(function(v){return freeze({id:v,default:v==="buttery"})})))},
+  onState:ttsSub("state"),onLine:ttsSub("line"),onPosition:ttsSub("position")
+});
+if(typeof window.addEventListener==="function")window.addEventListener("keydown",function(e){
+  if(e.key!=="Escape"||!ttsReading||e.defaultPrevented)return;
+  var t=e.target;if(t&&t.nodeType===1&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
+  ttsViewerStop();
+});
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function")};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}
