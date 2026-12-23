@@ -140,6 +140,8 @@ struct RuntimeState {
     user_taken: bool,
     last_ai_input_tick: u32,
     last_activity_ms: u64,
+    /// 最近一次真正执行成功的动作摘要(给 HUD 显示“正在操作电脑”的具体一步)。
+    last_action: String,
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
@@ -259,6 +261,9 @@ pub fn status_json() -> Value {
         Ok(g) => g,
         Err(_) => return json!({ "ok": false, "error": "state lock poisoned" }),
     };
+    let active = st.last_activity_ms > 0
+        && now_ms().saturating_sub(st.last_activity_ms) <= ACTIVITY_ARM_WINDOW.as_millis() as u64;
+    let last_action = if active { st.last_action.clone() } else { String::new() };
     json!({
         "ok": true,
         "enabled": crate::computer_control_enabled(),
@@ -266,8 +271,8 @@ pub fn status_json() -> Value {
         "stopped": st.stopped,
         "userTaken": st.user_taken,
         "awaiting": AWAITING_CONFIRM.load(Ordering::Relaxed),
-        "active": st.last_activity_ms > 0
-            && now_ms().saturating_sub(st.last_activity_ms) <= ACTIVITY_ARM_WINDOW.as_millis() as u64,
+        "active": active,
+        "lastAction": last_action,
         "actions": COMPUTER_ACTIONS,
     })
 }
@@ -279,6 +284,7 @@ pub fn resume() -> Value {
         st.user_taken = false;
         st.last_ai_input_tick = 0;
         st.last_activity_ms = 0;
+        st.last_action.clear();
     }
     let _ = status_json();
     status_json()
@@ -312,7 +318,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
 
     if is_read_only(action) {
         let result = execute_read_only(action, params).await?;
-        finish_read_only(action);
+        finish_read_only(action, params);
         return Ok(result);
     }
 
@@ -354,7 +360,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
     let result = execute_mutating(action, params).await;
     IN_ACTION.store(false, Ordering::SeqCst);
     // 即使本次注入中途失败/被拒,也重记输入基线,避免把自己的事件误判成人类接管。
-    finish_mutating(action);
+    finish_mutating(action, if result.is_ok() { Some(summary.as_str()) } else { None });
     result
 }
 
@@ -387,13 +393,15 @@ fn begin_action() -> Result<(), ComputerError> {
     Ok(())
 }
 
-fn finish_read_only(_action: &str) {
+fn finish_read_only(action: &str, params: &Value) {
+    let summary = describe_action(action, params);
     if let Ok(mut st) = state().lock() {
         st.last_activity_ms = now_ms();
+        st.last_action = summary;
     }
 }
 
-fn finish_mutating(_action: &str) {
+fn finish_mutating(_action: &str, summary: Option<&str>) {
     // 等系统把本次 SendInput 计入 GetLastInputInfo 的 15.6ms tick,再记基线,
     // 避免把自己的注入误判成“人类接管”。
     std::thread::sleep(Duration::from_millis(55));
@@ -401,6 +409,9 @@ fn finish_mutating(_action: &str) {
     if let Ok(mut st) = state().lock() {
         st.last_ai_input_tick = tick;
         st.last_activity_ms = now_ms();
+        if let Some(summary) = summary {
+            st.last_action = summary.to_string();
+        }
     }
 }
 
@@ -1030,18 +1041,39 @@ pub fn is_dangerous_combo(keys: &[String]) -> bool {
 
 fn describe_action(action: &str, params: &Value) -> String {
     match action {
+        "screenshot_screen" => "截取屏幕".to_string(),
+        "active_window" => "查看当前活动窗口".to_string(),
+        "clipboard_get" => "读取剪贴板".to_string(),
         "mouse_move" => format!(
             "移动鼠标到 ({}, {})",
             params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
             params.get("y").and_then(Value::as_f64).unwrap_or(0.0)
         ),
-        "mouse_click" => format!(
-            "在 ({}, {}) {} 点击 {} 次",
-            params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
-            params.get("y").and_then(Value::as_f64).unwrap_or(0.0),
-            params.get("button").and_then(Value::as_str).unwrap_or("left"),
-            params.get("count").and_then(Value::as_u64).unwrap_or(1)
-        ),
+        "mouse_click" => {
+            let button = match params.get("button").and_then(Value::as_str).unwrap_or("left") {
+                "left" => "左键",
+                "right" => "右键",
+                "middle" => "中键",
+                other => other,
+            };
+            let count = params.get("count").and_then(Value::as_u64).unwrap_or(1);
+            if count == 1 {
+                format!(
+                    "在 ({}, {}) {} 点击",
+                    params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
+                    params.get("y").and_then(Value::as_f64).unwrap_or(0.0),
+                    button
+                )
+            } else {
+                format!(
+                    "在 ({}, {}) {} 点击 {} 次",
+                    params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
+                    params.get("y").and_then(Value::as_f64).unwrap_or(0.0),
+                    button,
+                    count
+                )
+            }
+        }
         "keyboard_type" => {
             let text = params.get("text").and_then(Value::as_str).unwrap_or("");
             let preview: String = text.chars().take(80).collect();
@@ -1334,6 +1366,20 @@ mod tests {
         let desc = describe_action("keyboard_type", &params);
         assert!(desc.chars().count() < 110);
         assert!(desc.contains('…'));
+    }
+
+    #[test]
+    fn 动作描述给协作条显示人话() {
+        assert_eq!(describe_action("screenshot_screen", &json!({})), "截取屏幕");
+        assert_eq!(
+            describe_action("mouse_click", &json!({ "x": 935, "y": 479 })),
+            "在 (935, 479) 左键 点击"
+        );
+        assert!(describe_action(
+            "mouse_click",
+            &json!({ "x": 10, "y": 20, "button": "right", "count": 2 })
+        )
+        .contains("右键 点击 2 次"));
     }
 
     #[test]

@@ -86,11 +86,13 @@
         return { label: '你已接管', sub: 'AI 已暂停，点「恢复」继续' };
       case 'awaiting':
         return { label: '等你确认', sub: '本机安全确认框已弹出，请点“是”或“否”' };
-      case 'working':
+      case 'working': {
+        var lastAction = typeof computer.lastAction === 'string' ? computer.lastAction.trim() : '';
         return {
           label: '正在操作电脑',
-          sub: voiceActive ? modeText + '模式 · 随时说“停”' : modeText + '模式 · 连按两次 Esc 急停'
+          sub: lastAction || (voiceActive ? modeText + '模式 · 随时说“停”' : modeText + '模式 · 连按两次 Esc 急停')
         };
+      }
       case 'connecting':
         return { label: '正在接通', sub: '正在把声音接上…' };
       case 'listening':
@@ -195,7 +197,7 @@
     var demoPhases = [
       { voiceState: 'listening', volume: 0.52, caption: '帮我把这个页面的摘要整理一下', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
       { voiceState: 'speaking', volume: 0.78, caption: '好的，我先看页面正文，再给你三条要点', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
-      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false } },
+      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格' } },
       { voiceState: 'listening', volume: 0.1, caption: '停', computer: { enabled: true, mode: 'standard', active: false, stopped: true, userTaken: false } }
     ];
     var demoIndex = 0;
