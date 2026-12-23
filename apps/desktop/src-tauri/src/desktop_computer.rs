@@ -1635,6 +1635,18 @@ async fn execute_read_only(action: &str, params: &Value) -> Result<Value, Comput
             let mut value = serde_json::to_value(value)
                 .map_err(|e| ComputerError::execution(format!("序列化活动窗口失败: {e}")))?;
             if params
+                .get("includeWindows")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+            {
+                let listing = open_windows_payload(&visible_top_level_windows());
+                if let (Some(obj), Some(extra)) = (value.as_object_mut(), listing.as_object()) {
+                    for (key, item) in extra {
+                        obj.insert(key.clone(), item.clone());
+                    }
+                }
+            }
+            if params
                 .get("includeControls")
                 .and_then(Value::as_bool)
                 .unwrap_or(false)
@@ -2178,6 +2190,29 @@ fn visible_top_level_windows() -> Vec<WindowCandidate> {
         );
     }
     out
+}
+
+const OPEN_WINDOWS_LIMIT: usize = 40;
+
+/// 把可见顶层窗口列表整理成模型可读的回执:最多 40 个,并给出总数与是否截断。
+fn open_windows_payload(windows: &[WindowCandidate]) -> Value {
+    let count = windows.len();
+    let items: Vec<Value> = windows
+        .iter()
+        .take(OPEN_WINDOWS_LIMIT)
+        .map(|window| {
+            json!({
+                "title": clipped(&window.title, 80),
+                "appName": window.app_name,
+                "windowId": window.hwnd.to_string(),
+            })
+        })
+        .collect();
+    json!({
+        "openWindows": items,
+        "openWindowsCount": count,
+        "openWindowsTruncated": count > OPEN_WINDOWS_LIMIT,
+    })
 }
 
 /// 把目标窗口带到前台;最小化先还原,SetForegroundWindow 被系统前台锁拦住时
@@ -3820,6 +3855,28 @@ mod tests {
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": 5001})).is_err());
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": 100.5})).is_err());
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": "500"})).is_err());
+    }
+
+    #[test]
+    fn 观察窗口列表最多四十个并带总数() {
+        let windows: Vec<WindowCandidate> = (0..45)
+            .map(|i| WindowCandidate {
+                hwnd: i + 1,
+                title: format!("窗口{i}"),
+                app_name: "notepad".into(),
+            })
+            .collect();
+        let listing = open_windows_payload(&windows);
+        assert_eq!(listing["openWindows"].as_array().unwrap().len(), OPEN_WINDOWS_LIMIT);
+        assert_eq!(listing["openWindowsCount"], 45);
+        assert_eq!(listing["openWindowsTruncated"], true);
+        assert_eq!(listing["openWindows"][0]["title"], "窗口0");
+        assert_eq!(listing["openWindows"][0]["appName"], "notepad");
+        assert_eq!(listing["openWindows"][0]["windowId"], "1");
+        let small = open_windows_payload(&windows[..2]);
+        assert_eq!(small["openWindows"].as_array().unwrap().len(), 2);
+        assert_eq!(small["openWindowsCount"], 2);
+        assert_eq!(small["openWindowsTruncated"], false);
     }
 
     #[test]

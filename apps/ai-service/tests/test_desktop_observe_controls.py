@@ -146,3 +146,37 @@ def test_desktop_act_activate_window_routes_single_and_steps(monkeypatch) -> Non
     assert calls[2] == ("computer", "keyboard_type", {"text": "你好", "expectWindow": "记事本"})
     assert single["ok"] and single["requestedAction"] == "activate_window"
     assert plan["ok"] and plan["completedSteps"] == 2
+
+
+def test_desktop_observe_include_windows_forwarding(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        if action == "screenshot_screen":
+            return {"ok": True, "result": {"data": {"width": 100, "height": 100}}}
+        return {
+            "ok": True,
+            "result": {
+                "data": {
+                    "title": "记事本",
+                    "openWindows": [
+                        {"title": "记事本", "appName": "notepad", "windowId": "101"},
+                        {"title": "计算器", "appName": "calc", "windowId": "202"},
+                    ],
+                    "openWindowsCount": 2,
+                    "openWindowsTruncated": False,
+                }
+            },
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    result = asyncio.run(
+        mcp_server._tool_desktop_observe({"includeWindows": True, "maxWidth": 800})
+    )
+    assert calls[0] == ("computer", "screenshot_screen", {"maxWidth": 800})
+    assert calls[1] == ("computer", "active_window", {"includeWindows": True})
+    assert result["activeWindow"]["openWindows"][1]["appName"] == "calc"
+    assert result["activeWindow"]["openWindowsCount"] == 2
