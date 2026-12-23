@@ -94,14 +94,15 @@
       case 'working': {
         var lastAction = typeof computer.lastAction === 'string' ? computer.lastAction.trim() : '';
         var outcome = computer.lastOutcome || '';
+        var reason = typeof computer.lastReason === 'string' ? computer.lastReason.trim() : '';
         if (outcome === 'declined') {
-          return { label: '已取消', sub: lastAction ? '未执行：' + lastAction : '你取消了这一步，没有执行' };
+          return { label: '已取消', sub: lastAction ? '未执行：' + lastAction : reason || '你取消了这一步，没有执行' };
         }
         if (outcome === 'blocked') {
-          return { label: '没有执行', sub: lastAction ? '未执行：' + lastAction : '当前模式不代操作' };
+          return { label: '没有执行', sub: lastAction ? '未执行：' + lastAction : reason || '当前模式不代操作' };
         }
         if (outcome === 'failed') {
-          return { label: '操作没成功', sub: lastAction || '这一步没做成，可以让我再试一次' };
+          return { label: '操作没成功', sub: reason || lastAction || '这一步没做成，可以让我再试一次' };
         }
         return {
           label: '正在操作电脑',
@@ -214,7 +215,8 @@
       { voiceState: 'speaking', volume: 0.78, caption: '好的，我先看页面正文，再给你三条要点', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
       { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格', lastOutcome: 'ok' } },
       { voiceState: 'listening', volume: 0.1, caption: '在输入框里说已确认发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, awaiting: true, pendingAction: '输入文本“已确认发送”' } },
-      { voiceState: 'listening', volume: 0.1, caption: '算了，不要发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '输入文本“已确认发送”', lastOutcome: 'declined' } },
+      { voiceState: 'listening', volume: 0.1, caption: '算了，不要发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '输入文本“已确认发送”', lastOutcome: 'declined', lastReason: '你在本机确认框点了“否”' } },
+      { voiceState: 'listening', volume: 0.1, caption: '再试一次', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '点击 (935, 479)', lastOutcome: 'failed', lastReason: '系统没执行成功，可以让我再试一次' } },
       { voiceState: 'listening', volume: 0.1, caption: '停', computer: { enabled: true, mode: 'standard', active: false, stopped: true, userTaken: false } }
     ];
     var demoIndex = 0;

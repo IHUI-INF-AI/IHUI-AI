@@ -144,6 +144,8 @@ struct RuntimeState {
     last_action: String,
     /// 最近一次动作结果:`ok` 成功、`blocked` 模式挡下、`declined` 李总取消、`failed` 执行失败。
     last_outcome: String,
+    /// 未成功时给 HUD 的人话原因(仅非 ok 结果有值,不暴露内部报错细节)。
+    last_reason: String,
     /// 正在等待本机确认框批准的动作摘要;确认框关闭/超时后由守卫清空。
     pending_action: String,
 }
@@ -273,6 +275,7 @@ pub fn status_json() -> Value {
     let awaiting = AWAITING_CONFIRM.load(Ordering::Relaxed);
     let last_action = if active { st.last_action.clone() } else { String::new() };
     let last_outcome = if active { st.last_outcome.clone() } else { String::new() };
+    let last_reason = if active { st.last_reason.clone() } else { String::new() };
     let pending_action = if awaiting { st.pending_action.clone() } else { String::new() };
     json!({
         "ok": true,
@@ -285,6 +288,7 @@ pub fn status_json() -> Value {
         "active": active,
         "lastAction": last_action,
         "lastOutcome": last_outcome,
+        "lastReason": last_reason,
         "actions": COMPUTER_ACTIONS,
     })
 }
@@ -298,6 +302,7 @@ pub fn resume() -> Value {
         st.last_activity_ms = 0;
         st.last_action.clear();
         st.last_outcome.clear();
+        st.last_reason.clear();
     }
     let _ = status_json();
     status_json()
@@ -340,14 +345,14 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
     let current_mode = mode();
     match current_mode {
         ControlMode::Guide => {
-            record_not_executed(&summary, "blocked");
+            record_not_executed(&summary, "blocked", "当前是仅指引模式，不代操作");
             return Err(ComputerError::new(
                 "GUIDE_ONLY",
                 format!("当前是仅指引模式,不代操作。请李总自己执行:{summary}"),
             ));
         }
         ControlMode::DryRun => {
-            record_not_executed(&summary, "blocked");
+            record_not_executed(&summary, "blocked", "当前是预演模式，没有真正动手");
             return Err(ComputerError::new(
                 "DRY_RUN",
                 format!("预演模式:未实际执行 {summary}"),
@@ -355,7 +360,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         }
         ControlMode::StepConfirm => {
             if !confirm_local(&summary, danger).await {
-                record_not_executed(&summary, "declined");
+                record_not_executed(&summary, "declined", "你在本机确认框点了“否”");
                 return Err(ComputerError::new(
                     "USER_DECLINED",
                     "李总未确认该动作,已取消(模型不能代批)",
@@ -364,7 +369,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         }
         ControlMode::Standard => {
             if danger && !confirm_local(&summary, true).await {
-                record_not_executed(&summary, "declined");
+                record_not_executed(&summary, "declined", "敏感动作未获确认，已取消");
                 return Err(ComputerError::new(
                     "USER_DECLINED",
                     "该动作可能发送/删除/付款或修改凭据,李总未确认,已取消",
@@ -376,12 +381,12 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
     IN_ACTION.store(true, Ordering::SeqCst);
     let result = execute_mutating(action, params).await;
     IN_ACTION.store(false, Ordering::SeqCst);
-    let outcome = match &result {
-        Ok(_) => "ok",
-        Err(err) => outcome_for_error(err.code),
+    let (outcome, reason) = match &result {
+        Ok(_) => ("ok", ""),
+        Err(err) => (outcome_for_error(err.code), failure_reason(err.code)),
     };
     // 即使本次注入中途失败/被拒,也重记输入基线,避免把自己的事件误判成人类接管。
-    finish_mutating(action, &summary, outcome);
+    finish_mutating(action, &summary, outcome, reason);
     result
 }
 
@@ -420,6 +425,7 @@ fn finish_read_only(action: &str, params: &Value) {
         st.last_activity_ms = now_ms();
         st.last_action = summary;
         st.last_outcome = "ok".to_string();
+        st.last_reason.clear();
     }
 }
 
@@ -431,17 +437,32 @@ fn outcome_for_error(code: &str) -> &'static str {
     }
 }
 
+/// 把内核错误码翻成给用户看的一句话,不把内部报错细节和参数原样甩到 HUD 上。
+fn failure_reason(code: &str) -> &'static str {
+    match code {
+        "USER_TAKEOVER" => "你已接管或急停了电脑，我先停下",
+        "COMPUTER_CONTROL_REQUIRED" => "电脑控制总开关没开",
+        "PARAM_INVALID" => "这一步的参数不对，没法执行",
+        "UNSUPPORTED_ACTION" => "这个动作暂不支持",
+        "GUIDE_ONLY" => "当前是仅指引模式，不代操作",
+        "DRY_RUN" => "当前是预演模式，没有真正动手",
+        "USER_DECLINED" => "这一步没有获得确认，已取消",
+        _ => "系统没执行成功，可以让我再试一次",
+    }
+}
+
 /// 被模式挡下或被李总取消时也记下动作与结果,让 HUD 明确显示「没有执行 / 已取消」,
 /// 而不是停在上一笔成功动作上或让用户以为正在操作。
-fn record_not_executed(summary: &str, outcome: &str) {
+fn record_not_executed(summary: &str, outcome: &str, reason: &str) {
     if let Ok(mut st) = state().lock() {
         st.last_activity_ms = now_ms();
         st.last_action = summary.to_string();
         st.last_outcome = outcome.to_string();
+        st.last_reason = reason.to_string();
     }
 }
 
-fn finish_mutating(_action: &str, summary: &str, outcome: &str) {
+fn finish_mutating(_action: &str, summary: &str, outcome: &str, reason: &str) {
     // 等系统把本次 SendInput 计入 GetLastInputInfo 的 15.6ms tick,再记基线,
     // 避免把自己的注入误判成“人类接管”。
     std::thread::sleep(Duration::from_millis(55));
@@ -451,6 +472,7 @@ fn finish_mutating(_action: &str, summary: &str, outcome: &str) {
         st.last_activity_ms = now_ms();
         st.last_action = summary.to_string();
         st.last_outcome = outcome.to_string();
+        st.last_reason = reason.to_string();
     }
 }
 
@@ -1430,6 +1452,7 @@ mod tests {
         assert!(st.get("lastAction").and_then(Value::as_str).is_some());
         assert!(st.get("pendingAction").and_then(Value::as_str).is_some());
         assert!(st.get("lastOutcome").and_then(Value::as_str).is_some());
+        assert!(st.get("lastReason").and_then(Value::as_str).is_some());
         assert_eq!(st["pendingAction"], "");
     }
 
@@ -1440,6 +1463,13 @@ mod tests {
         assert_eq!(outcome_for_error("DRY_RUN"), "blocked");
         assert_eq!(outcome_for_error("EXECUTION_FAILED"), "failed");
         assert_eq!(outcome_for_error("USER_TAKEOVER"), "failed");
+    }
+
+    #[test]
+    fn 失败原因说人话不泄露内部细节() {
+        assert_eq!(failure_reason("USER_TAKEOVER"), "你已接管或急停了电脑，我先停下");
+        assert!(failure_reason("EXECUTION_FAILED").contains("可以让我再试一次"));
+        assert!(failure_reason("SOME_INTERNAL_PANIC").contains("系统没执行成功"));
     }
 
     #[test]
