@@ -14,12 +14,12 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, Code, Wrench, Zap } from 'lucide-react'
+import { ArrowRight, Wrench, Zap } from 'lucide-react'
 
 import { PageShell } from '@/components/common'
 import { Card } from '@ihui/ui-react'
 
-type ToolCategory = 'ai' | 'dev' | 'efficiency'
+type ToolCategory = 'ai' | 'efficiency'
 
 interface ToolRow {
   id: string
@@ -31,11 +31,10 @@ interface ToolRow {
 
 const CATEGORIES: {
   key: ToolCategory
-  labelKey: 'categoryAi' | 'categoryDev' | 'categoryEfficiency'
+  labelKey: 'categoryAi' | 'categoryEfficiency'
   Icon: typeof Zap
 }[] = [
   { key: 'ai', labelKey: 'categoryAi', Icon: Zap },
-  { key: 'dev', labelKey: 'categoryDev', Icon: Code },
   { key: 'efficiency', labelKey: 'categoryEfficiency', Icon: Wrench },
 ]
 
