@@ -1498,6 +1498,66 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     return { size: 16384, viewport: 32767, tex: 16, vtex: 16, ctex: 32, attrib: 16, vu: 4095, fu: 1024, vary: 30, samples: 8, point: 1024, aniso: 16 };
   })();
+  const ALLOWED_EXT = [
+    'ANGLE_instanced_arrays', 'EXT_blend_minmax', 'EXT_clip_control', 'EXT_color_buffer_float',
+    'EXT_color_buffer_half_float', 'EXT_conservative_depth', 'EXT_depth_clamp', 'EXT_disjoint_timer_query',
+    'EXT_disjoint_timer_query_webgl2', 'EXT_float_blend', 'EXT_frag_depth', 'EXT_polygon_offset_clamp',
+    'EXT_render_snorm', 'EXT_sRGB', 'EXT_shader_texture_lod', 'EXT_texture_compression_bptc',
+    'EXT_texture_compression_rgtc', 'EXT_texture_filter_anisotropic', 'EXT_texture_mirror_clamp_to_edge',
+    'EXT_texture_norm16', 'KHR_parallel_shader_compile', 'OES_draw_buffers_indexed', 'OES_element_index_uint',
+    'OES_fbo_render_mipmap', 'OES_sample_variables', 'OES_standard_derivatives', 'OES_texture_float',
+    'OES_texture_float_linear', 'OES_texture_half_float', 'OES_texture_half_float_linear',
+    'OES_vertex_array_object', 'WEBGL_blend_func_extended', 'WEBGL_clip_cull_distance',
+    'WEBGL_color_buffer_float', 'WEBGL_compressed_texture_astc', 'WEBGL_compressed_texture_etc',
+    'WEBGL_compressed_texture_etc1', 'WEBGL_compressed_texture_s3tc', 'WEBGL_compressed_texture_s3tc_srgb',
+    'WEBGL_debug_renderer_info', 'WEBGL_depth_texture', 'WEBGL_draw_buffers', 'WEBGL_lose_context',
+    'WEBGL_multi_draw', 'WEBGL_polygon_mode', 'WEBGL_provoking_vertex', 'WEBGL_stencil_texturing',
+  ];
+  const ALLOWED_SET = {};
+  for (let i = 0; i < ALLOWED_EXT.length; i++) ALLOWED_SET[ALLOWED_EXT[i]] = true;
+  const PRECISION = {
+    0x8DF2: [127, 127, 23],
+    0x8DF1: [15, 15, 10],
+    0x8DF0: [15, 15, 10],
+    0x8DF5: [31, 31, 0],
+    0x8DF4: [15, 15, 0],
+    0x8DF3: [15, 15, 0],
+  };
+  const pickPrecision = function (shaderType, precisionType) {
+    if (shaderType !== 0x8B31 && shaderType !== 0x8B30) return null;
+    const p = PRECISION[precisionType];
+    if (!p) return null;
+    return { rangeMin: p[0], rangeMax: p[1], precision: p[2] };
+  };
+  const patchApi = function (proto) {
+    if (!proto || proto.__ihuiApiPatched) return;
+    try {
+      Object.defineProperty(proto, '__ihuiApiPatched', { value: true, configurable: true });
+      if (proto.getSupportedExtensions) {
+        const origList = proto.getSupportedExtensions;
+        proto.getSupportedExtensions = function () {
+          const list = origList.call(this);
+          if (!Array.isArray(list)) return list;
+          return list.filter(function (name) { return !!ALLOWED_SET[name]; });
+        };
+      }
+      if (proto.getExtension) {
+        const origGet = proto.getExtension;
+        proto.getExtension = function (name) {
+          if (typeof name === 'string' && !ALLOWED_SET[name]) return null;
+          return origGet.call(this, name);
+        };
+      }
+      if (proto.getShaderPrecisionFormat) {
+        const origPrec = proto.getShaderPrecisionFormat;
+        proto.getShaderPrecisionFormat = function (shaderType, precisionType) {
+          const hit = pickPrecision(shaderType, precisionType);
+          if (hit) return hit;
+          return origPrec.call(this, shaderType, precisionType);
+        };
+      }
+    } catch (e) {}
+  };
   const isGL2 = function (ctx) {
     return typeof window.WebGL2RenderingContext === 'function' && ctx instanceof window.WebGL2RenderingContext;
   };
@@ -1536,6 +1596,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   };
   try { patch(window.WebGLRenderingContext && window.WebGLRenderingContext.prototype); } catch (e) {}
   try { patch(window.WebGL2RenderingContext && window.WebGL2RenderingContext.prototype); } catch (e) {}
+  try { patchApi(window.WebGLRenderingContext && window.WebGLRenderingContext.prototype); } catch (e) {}
+  try { patchApi(window.WebGL2RenderingContext && window.WebGL2RenderingContext.prototype); } catch (e) {}
+  try { Object.defineProperty(window, '__ihuiWebglApiPatched', { value: true, configurable: true }); } catch (e) {}
   try { Object.defineProperty(window, '__ihuiWebglCapsPatched', { value: true, configurable: true }); } catch (e) {}
 })();
 "#
@@ -14533,6 +14596,13 @@ mod tests {
         assert!(js.contains("0x9245"));
         assert!(js.contains("0x9246"));
         assert!(js.contains("__ihuiWebglCapsPatched"));
+        assert!(js.contains("__ihuiWebglApiPatched"));
+        assert!(js.contains("getSupportedExtensions"));
+        assert!(js.contains("WEBGL_debug_shaders") == false);
+        assert!(js.contains("getShaderPrecisionFormat"));
+        assert!(js.contains("0x8DF2"));
+        assert!(js.contains("0x8DF5"));
+        assert!(js.contains("0x8B30"));
         assert!(js.contains("0x0D33"));
         assert!(js.contains("0x8DFB"));
         assert!(js.contains("0x846D"));

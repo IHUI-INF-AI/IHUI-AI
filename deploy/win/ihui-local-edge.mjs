@@ -2440,6 +2440,30 @@ let prewarmEpoch = 0
 // 预热工人看到访客正在等冷回源就让出并发，避免把十几发 SSR 排在前面把首访拖成秒级；
 // 平时全速预热，不再被健康探针/正常浏览的命中请求长期压成单路。
 let lastUserRequestAt = 0
+// 公开页与匿名应用壳的后台预热共享同一张上游并发闸（默认 2 路）：
+// Next 是单进程渲染，之前公开 4 路 + 应用壳 4 路同时打进去，队列里常年排着 8 发冷 SSR，
+// 真实访客点进尚未预热的页面要排在 8 发后面，实测被拖到 1.6~3.7 秒；限到 2 路后
+// 访客最多只需等 1~2 发，同时 4 路工人仍在闸外排队，空闲吞吐不靠单进程硬堆并发。
+const PREWARM_PAGE_MAX_INFLIGHT = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_PREWARM_PAGE_CONCURRENCY || 2) || 2)
+let prewarmPageActive = 0
+const prewarmPageWaiters = []
+function acquirePrewarmPageSlot() {
+  if (prewarmPageActive < PREWARM_PAGE_MAX_INFLIGHT) {
+    prewarmPageActive++
+    return Promise.resolve()
+  }
+  return new Promise((resolve) => { prewarmPageWaiters.push(resolve) })
+}
+function releasePrewarmPageSlot() {
+  const next = prewarmPageWaiters.shift()
+  if (next && prewarmPageActive <= PREWARM_PAGE_MAX_INFLIGHT) next()
+  else prewarmPageActive = Math.max(0, prewarmPageActive - 1)
+}
+function runPrewarmPageJob(fn) {
+  return acquirePrewarmPageSlot().then(async () => {
+    try { return await fn() } finally { releasePrewarmPageSlot() }
+  })
+}
 function markUserHtmlRequest(req) {
   if (!req || (req.method !== 'GET' && req.method !== 'HEAD')) return
   if (req.headers['x-ihui-edge-prewarm']) return
@@ -4896,7 +4920,7 @@ function prewarmPublicPages() {
         while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 600) await new Promise((r) => setTimeout(r, 80))
         if (epoch !== prewarmEpoch) break
         const key = selectedKeys[cursor++]
-        await refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }).then((result) => {
+        await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true })).then((result) => {
           prewarmEntryFlightEncodings(result.entry)
           return result
         }).catch((err) => {
@@ -5057,7 +5081,7 @@ function prewarmAppShells() {
       while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 600) await new Promise((r) => setTimeout(r, 80))
       if (epoch !== prewarmEpoch) break
       const item = queue[cursor++]
-      await new Promise((resolve) => {
+      await runPrewarmPageJob(() => new Promise((resolve) => {
         const headers = {
           host: HOST,
           accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -5074,7 +5098,7 @@ function prewarmAppShells() {
         req.on('timeout', () => req.destroy())
         req.on('error', resolve)
         req.end()
-      })
+      }))
     }
   }
   const p = (async () => {

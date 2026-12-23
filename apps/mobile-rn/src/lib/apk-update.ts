@@ -34,7 +34,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { createListenerSet } from './listener-set'
 import { Platform } from 'react-native'
 import { useSyncExternalStore } from 'react'
-import { LegacyFs as FileSystem } from '@/platform/fs'
+import { File, FileMode, LegacyFs as FileSystem } from '@/platform/fs'
 import { checkAppVersion } from '@ihui/api-client'
 import { downloadRanged, DownloadCancellation, DownloadCancelledError } from './ranged-download'
 import { APP_BUILD_NUMBER, APP_USER_AGENT, APP_VERSION } from './config'
@@ -663,7 +663,7 @@ async function downloadApkPartsLeg(version: string): Promise<string> {
   activeDownload = { kind: 'parts', cancellation }
   try {
     const result = await downloadApkParts({
-      manifestUrl: APK_PARTS_MANIFEST_URL,
+      manifestUrl: `${APK_PARTS_MANIFEST_URL}?v=${encodeURIComponent(version)}`,
       expectedVersion: version,
       uri: target,
       minTotalBytes: APK_MIN_BYTES,
@@ -693,16 +693,19 @@ async function downloadApkPartsLeg(version: string): Promise<string> {
 export const APK_HYBRID_GITEE_PARTS = 20
 
 /**
- * 混合加速的快腿前缀:原生 OkHttp 只下前 bytes 字节(Range),与 Gitee 分片同时跑。
- * 直接写进最终目标文件;Gitee 分片等它落稳后按偏移续写。进度只报已写字节,计账由调用方统一做。
+ * 快腿原生 Range 分段下载:从 Range 起下 bytes 字节到 target(覆盖写),onProgress 报已下字节。
+ * 前缀与剩余补拉共用同一套停滞看门狗/取消语义,避免第二套实现。
  */
-async function downloadFastRangePrefix(
+async function downloadFastRangeSegment(
   url: string,
   target: string,
+  start: number,
   bytes: number,
   onProgress: (writtenBytes: number) => void,
   cancellation: DownloadCancellation,
+  allowFullResponse: boolean,
 ): Promise<void> {
+  if (bytes <= 0) return
   try {
     const fs = FileSystem as unknown as {
       deleteAsync?: (uri: string, options?: { idempotent?: boolean }) => Promise<void>
@@ -720,7 +723,7 @@ async function downloadFastRangePrefix(
     {
       headers: {
         'User-Agent': APP_USER_AGENT,
-        Range: `bytes=0-${Math.max(0, bytes - 1)}`,
+        Range: `bytes=${start}-${start + bytes - 1}`,
       },
     },
     (p) => {
@@ -752,16 +755,87 @@ async function downloadFastRangePrefix(
     const result = await resumable.downloadAsync()
     if (cancellation.isCancelled) throw new DownloadCancelledError()
     if (stalled) {
-      throw new Error(`快腿前缀超过 ${Math.round(FAST_LEG_STALL_TIMEOUT_MS / 1000)} 秒没有新数据`)
+      throw new Error(`快腿分段超过 ${Math.round(FAST_LEG_STALL_TIMEOUT_MS / 1000)} 秒没有新数据`)
     }
     const status = (result as { status?: number } | null | undefined)?.status
     if (typeof status === 'number' && status !== 200 && status !== 206) {
       throw new Error(`HTTP ${status}`)
     }
-    if (!result?.uri) throw new Error('快腿前缀下载完成但没有拿到文件路径')
+    if (start > 0 && !allowFullResponse && status === 200) {
+      throw new Error('快腿不支持 Range(返回整包)')
+    }
+    if (!result?.uri) throw new Error('快腿分段下载完成但没有拿到文件路径')
   } finally {
     clearInterval(watchdog)
     offCancel()
+  }
+}
+
+/** 混合加速的快腿前缀:只下前 bytes 字节,与 Gitee 分片同时跑。 */
+async function downloadFastRangePrefix(
+  url: string,
+  target: string,
+  bytes: number,
+  onProgress: (writtenBytes: number) => void,
+  cancellation: DownloadCancellation,
+): Promise<void> {
+  await downloadFastRangeSegment(url, target, 0, bytes, onProgress, cancellation, true)
+}
+
+/**
+ * 自适应兜底:分片腿宽限期未收齐时,快腿用 Range 把后缀一次性下到临时文件,
+ * 再按 start 偏移写回目标 APK(分块读/写,避免把 30MB 后缀整体塞进 JS 内存)。
+ */
+async function downloadFastRangeRemainder(
+  url: string,
+  target: string,
+  start: number,
+  bytes: number,
+  onProgress: (writtenBytes: number) => void,
+  cancellation: DownloadCancellation,
+): Promise<void> {
+  if (bytes <= 0) return
+  const temp = `${target}.rest.part`
+  try {
+    await downloadFastRangeSegment(url, temp, start, bytes, onProgress, cancellation, false)
+    const downloaded = new File(temp).size
+    if (downloaded === null || downloaded !== bytes) {
+      throw new Error(`快腿补拉长度不符:期望 ${bytes},实际 ${downloaded ?? 0}`)
+    }
+    const src = new File(temp).open(FileMode.ReadOnly)
+    const dst = new File(target).open(FileMode.ReadWrite)
+    try {
+      dst.offset = start
+      let copied = 0
+      while (copied < bytes) {
+        if (cancellation.isCancelled) throw new DownloadCancelledError()
+        src.offset = copied
+        const chunk = src.readBytes(Math.min(1024 * 1024, bytes - copied))
+        if (!chunk || chunk.byteLength === 0) throw new Error('快腿补拉临时文件提前结束')
+        dst.writeBytes(chunk)
+        copied += chunk.byteLength
+      }
+    } finally {
+      try {
+        src.close()
+      } catch {
+        // 收尾忽略
+      }
+      try {
+        dst.close()
+      } catch {
+        // 收尾忽略
+      }
+    }
+  } finally {
+    try {
+      const fs = FileSystem as unknown as {
+        deleteAsync?: (uri: string, options?: { idempotent?: boolean }) => Promise<void>
+      }
+      await fs.deleteAsync?.(temp, { idempotent: true })
+    } catch {
+      // 临时文件清理失败不覆盖真实下载结论
+    }
   }
 }
 
@@ -774,7 +848,7 @@ async function downloadApkHybridLeg(primaryUrl: string, version: string): Promis
   const startedAt = Date.now()
   try {
     const result = await downloadApkParts({
-      manifestUrl: APK_PARTS_MANIFEST_URL,
+      manifestUrl: `${APK_PARTS_MANIFEST_URL}?v=${encodeURIComponent(version)}`,
       expectedVersion: version,
       uri: target,
       minTotalBytes: APK_MIN_BYTES,
@@ -784,6 +858,10 @@ async function downloadApkHybridLeg(primaryUrl: string, version: string): Promis
         giteeParts: APK_HYBRID_GITEE_PARTS,
         downloadFastPrefix: (uri, bytes, onProgress, cancel) =>
           downloadFastRangePrefix(primaryUrl, uri, bytes, onProgress, cancel),
+        // 分片腿慢/挂起时最多只等 350ms 宽限,随后快腿 Range 补拉剩余后缀,绝不被慢腿反拖
+        fastRemainderGraceMs: 350,
+        downloadFastRemainder: (start, bytes, onProgress, cancel) =>
+          downloadFastRangeRemainder(primaryUrl, target, start, bytes, onProgress, cancel),
       },
       onProgress: (p) => {
         const elapsedMs = Math.max(1, Date.now() - startedAt)

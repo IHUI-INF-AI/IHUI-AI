@@ -61,7 +61,7 @@ const MANIFEST_TIMEOUT_MS = 10_000
 /** 清单协议名:发布脚本写同一串;读到别名或旧格式一律判不可用,不猜。 */
 export const PARTS_MANIFEST_SCHEMA = 'ihui-apk-parts/v1'
 const PART_NAME_RE = /^ihui-ai-[0-9A-Za-z._+-]+-part-\d{2,3}\.bin$/
-const GITEE_ORIGIN = 'https://gitee.com'
+const GITEE_ORIGINS = new Set(['https://gitee.com', 'https://raw.giteeusercontent.com'])
 
 /** 清单不可用 / 与本次要下的版本对不上 / 体积自相矛盾。属可降级,不是"下载失败"。 */
 export class PartsUnavailableError extends Error {
@@ -217,7 +217,7 @@ export interface ManifestTransport {
 function isAllowedPartUrl(url: string): boolean {
   try {
     const u = new URL(url)
-    return u.protocol === 'https:' && u.origin === GITEE_ORIGIN
+    return u.protocol === 'https:' && GITEE_ORIGINS.has(u.origin)
   } catch {
     return false
   }
@@ -347,6 +347,18 @@ interface FastPrefixHybrid {
     onProgress: (writtenBytes: number) => void,
     cancellation: DownloadCancellation,
   ) => Promise<void>
+  /**
+   * 自适应兜底:快腿前缀落稳后宽限期内 Gitee 分片仍未收齐,立刻放弃分片腿、用快腿 Range
+   * 把剩余后缀一次补进同一份文件。保证分片慢/挂起时最多只多等一个宽限期,绝不比单源慢一截。
+   */
+  downloadFastRemainder?: (
+    start: number,
+    bytes: number,
+    onProgress: (writtenBytes: number) => void,
+    cancellation: DownloadCancellation,
+  ) => Promise<void>
+  /** 等分片收齐的宽限毫秒(默认 350) */
+  fastRemainderGraceMs?: number
 }
 
 interface PartsDownloadOptions {
@@ -384,7 +396,9 @@ interface PartsDownloadResult {
 export async function downloadApkParts(opts: PartsDownloadOptions): Promise<PartsDownloadResult> {
   const external = opts.cancellation ?? new DownloadCancellation()
   const stop = new DownloadCancellation()
+  const giteeCancel = new DownloadCancellation()
   const unlinkCancel = external.onCancel(() => stop.cancel())
+  const unlinkGiteeExternal = stop.onCancel(() => giteeCancel.cancel())
   const transport = opts.transport ?? createXhrPartTransport()
   const manifestTransport = opts.manifestTransport ?? createXhrManifestTransport()
   const progressInterval = Math.max(50, opts.progressIntervalMs ?? 250)
@@ -396,9 +410,11 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
   let fastGate: Promise<void> | null = null
   let fastPrefixFull = false
   let fastAborted = false
+  let giteeAbandoned = false
+  let giteeDone = 0
   try {
     if (!isAllowedPartUrl(opts.manifestUrl)) {
-      throw new PartsUnavailableError('清单不在允许域(gitee.com)')
+      throw new PartsUnavailableError('清单不在允许域(gitee.com / raw.giteeusercontent.com)')
     }
     const raw = await manifestTransport.get(opts.manifestUrl, MANIFEST_TIMEOUT_MS, stop)
     const manifest = parsePartsManifest(
@@ -439,9 +455,17 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
     )
     const totalConnections = concurrency + (prefixCount > 0 ? 1 : 0)
 
-    const meter = createSpeedMeter(SPEED_WINDOW_MS)
+    let meter = createSpeedMeter(SPEED_WINDOW_MS)
     let downloaded = 0
     let lastEmit = 0
+    let resolveAllGitee: (() => void) | null = null
+    const allGiteeReady = new Promise<void>((resolve) => {
+      resolveAllGitee = resolve
+    })
+    const markGiteeWritten = (): void => {
+      giteeDone += 1
+      if (giteeDone >= workPlacements.length) resolveAllGitee?.()
+    }
     const emit = (force: boolean): void => {
       const now = Date.now()
       if (!force && now - lastEmit < progressInterval) return
@@ -524,15 +548,16 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
       let lastError: Error | null = null
       let body: ArrayBuffer | null = null
       for (let attempt = 1; attempt <= MAX_PART_ATTEMPTS; attempt += 1) {
-        if (stop.isCancelled) throw new DownloadCancelledError()
+        if (giteeCancel.isCancelled || stop.isCancelled) throw new DownloadCancelledError()
         let reported = 0
         try {
-          const res = await transport.get(url, partTimeoutMs(placement.size), stop, (delta) => {
+          const res = await transport.get(url, partTimeoutMs(placement.size), giteeCancel, (delta) => {
             if (delta <= 0) return
             reported += delta
             account(delta)
           })
-          if (stop.isCancelled) throw new DownloadCancelledError()
+          if (giteeAbandoned) throw new DownloadCancelledError()
+          if (giteeCancel.isCancelled || stop.isCancelled) throw new DownloadCancelledError()
           if (res.status !== 200 && res.status !== 206) {
             const err = new Error(`分片 ${placement.name} 返回 ${res.status}`) as Error & {
               permanent?: boolean
@@ -550,7 +575,8 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
           break
         } catch (e) {
           if (e instanceof DownloadCancelledError) throw e
-          if (stop.isCancelled) throw new DownloadCancelledError()
+          if (giteeAbandoned) throw new DownloadCancelledError()
+          if (giteeCancel.isCancelled || stop.isCancelled) throw new DownloadCancelledError()
           // 这一趟已计入的字节要退回,否则重试会让 downloaded > totalBytes,进度条越界
           if (reported > 0) account(reported, true)
           lastError = e instanceof Error ? e : new Error(String(e))
@@ -563,28 +589,105 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
       if (fastGate) await fastGate
       if (fastAborted) throw new DownloadCancelledError()
       if (fastPrefixFull) return
+      if (giteeAbandoned) throw new DownloadCancelledError()
       const writable = handle
       if (!writable) throw new Error('文件句柄未就绪')
       // 定位写:FileChannel.position()+write,越界自动补零扩展
       writable.offset = placement.start
       writable.writeBytes(new Uint8Array(body))
+      markGiteeWritten()
     }
 
     const worker = async (): Promise<void> => {
       try {
         for (;;) {
-          if (stop.isCancelled) throw new DownloadCancelledError()
+          if (giteeAbandoned) return
+          if (giteeCancel.isCancelled || stop.isCancelled) throw new DownloadCancelledError()
           const next = takePart()
           if (!next) return
           await fetchPart(next.placement, next.url)
         }
       } catch (e) {
-        // 分片腿失败(反爬/断网/长度不符)立刻撤掉仍在跑的快腿前缀,马上回退整包单源
-        if (!(e instanceof DownloadCancelledError) && fastCancel && !fastCancel.isCancelled) {
+        // 自适应兜底主动放弃分片腿:worker 静默退出,由快源 Range 补拉剩余字节
+        if (giteeAbandoned) return
+        // 分片腿失败(反爬/断网/长度不符)立刻停掉其它分片与仍在跑的快腿前缀,马上回退整源重下。
+        // 只撤快腿不撤 stop 时,其余 worker 会继续把 20 份拉完才轮到失败判定,回退被白拖一轮。
+        if (!(e instanceof DownloadCancelledError)) stop.cancel()
+        if (fastCancel && !fastCancel.isCancelled) {
           fastCancel.cancel()
         }
         throw e
       }
+    }
+
+    // 自适应兜底:快腿前缀落稳后若宽限期内分片腿仍未收齐,立刻放弃分片、用快腿 Range 补拉剩余后缀。
+    // 实测分片域一旦被限速/反爬,等它把 30MB 爬完会拖到几十秒;宽限期最多只多花 ~0.35s。
+    let fallbackPromise: Promise<'fallback'> | null = null
+    if (fastGate && hybrid?.downloadFastRemainder) {
+      const remainderFn = hybrid.downloadFastRemainder
+      const graceMs = Math.max(0, Math.floor(hybrid.fastRemainderGraceMs ?? 350))
+      let rejectFallback: ((e: Error) => void) | null = null
+      fallbackPromise = new Promise<'fallback'>((resolve, reject) => {
+        rejectFallback = reject
+        void (async () => {
+          try {
+            try {
+              await fastGate
+            } catch {
+              return // 快腿自己失败由主流程上报,不在这里抢答
+            }
+            if (fastPrefixFull || fastAborted || stop.isCancelled) return
+            if (giteeDone >= workPlacements.length) return
+            await Promise.race([allGiteeReady, sleep(graceMs)])
+            if (stop.isCancelled || giteeDone >= workPlacements.length) return
+            // 放弃分片腿:撤销在途请求,清掉分片已计入的进度(后缀将被整段重写)
+            giteeAbandoned = true
+            giteeCancel.cancel()
+            downloaded = fastBytes
+            meter = createSpeedMeter(SPEED_WINDOW_MS)
+            try {
+              handle?.close()
+            } catch {
+              // 关闭旧句柄失败不阻断接管
+            }
+            handle = null
+            const remainderBytes = manifest.totalBytes - fastBytes
+            let remainderReported = 0
+            const remainderCancel = new DownloadCancellation()
+            const unlinkRemainder = stop.onCancel(() => remainderCancel.cancel())
+            try {
+              await remainderFn(
+                fastBytes,
+                remainderBytes,
+                (written) => {
+                  const clamped = Math.min(remainderBytes, Math.max(0, Math.floor(written)))
+                  if (clamped <= remainderReported) return
+                  const delta = clamped - remainderReported
+                  remainderReported = clamped
+                  account(delta)
+                },
+                remainderCancel,
+              )
+              if (stop.isCancelled) throw new DownloadCancelledError()
+              if (remainderReported < remainderBytes) {
+                account(remainderBytes - remainderReported)
+                remainderReported = remainderBytes
+              }
+              handle = new File(opts.uri).open(FileMode.ReadWrite)
+              emit(true)
+              resolve('fallback')
+            } catch (e) {
+              rejectFallback?.(e instanceof Error ? e : new Error(String(e)))
+            } finally {
+              unlinkRemainder()
+            }
+          } catch (e) {
+            rejectFallback?.(e instanceof Error ? e : new Error(String(e)))
+          }
+        })()
+      })
+      // 主流程若已正常完成,这个 promise 可能永远 pending;挂一个空 catch 防未来拒绝变未处理拒绝
+      fallbackPromise.catch(() => {})
     }
 
     let rejectStall: ((e: Error) => void) | null = null
@@ -602,9 +705,26 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
       const jobs = Array.from({ length: concurrency }, () => worker())
       if (fastGate) jobs.push(fastGate)
       // 与 workers 赛跑:替身/极端网络下一条永不回调的请求不能把"撤单"也一起卡死。
-      const results = await Promise.race([Promise.allSettled(jobs), stallPromise])
+      const settled = await Promise.race([
+        Promise.allSettled(jobs),
+        ...(fallbackPromise ? [fallbackPromise] : []),
+        stallPromise,
+      ])
       // 用户取消是最高优先级语义:哪怕同时有别的下载错误也不能当成普通失败去重试
       if (external.isCancelled) throw new DownloadCancelledError()
+      if (settled === 'fallback') {
+        const actual = handle?.size ?? null
+        if (actual === null || actual !== manifest.totalBytes) {
+          throw new Error(`下载不完整:期望 ${manifest.totalBytes} 字节,落地 ${actual ?? 0} 字节`)
+        }
+        emit(true)
+        return {
+          uri: opts.uri,
+          bytes: manifest.totalBytes,
+          connections: totalConnections,
+        }
+      }
+      const results = settled as PromiseSettledResult<void>[]
       const failure =
         results.find(
           (r): r is PromiseRejectedResult =>
@@ -629,6 +749,7 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
   } finally {
     unlinkCancel()
     unlinkFastStop?.()
+    unlinkGiteeExternal()
     try {
       handle?.close()
     } catch {

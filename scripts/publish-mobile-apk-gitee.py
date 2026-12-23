@@ -38,6 +38,7 @@ Gitee 同名附件实证(2026-09-24 / 2026-10-17,见 sync-gitee.py):
 """
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -45,6 +46,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -202,6 +204,19 @@ def build_parts_manifest(version, total_bytes, parts, version_code=None):
     }
 
 
+def raw_asset_url(cfg, branch, name):
+    """仓库 raw 直链(匿名 200、无 foruda 慢跳转);客户端清单与后缀分片都从这里读/发。"""
+    return (
+        f"https://raw.giteeusercontent.com/{cfg['cnLegOwner']}/{cfg['cnLegRepo']}"
+        f"/raw/{branch}/{name}"
+    )
+
+
+def raw_mirror_parts(parts, suffix=20):
+    """raw 仓库只镜像后缀分片:混合加速只拉清单末尾这 N 份,前缀由生产快源 Range 承担。"""
+    return parts[-suffix:] if suffix > 0 else []
+
+
 def judge_parts_verification(lengths, expected):
     """逐份写后自证:N 份里只要有一份量不到 ⇒ 未判定;有一份不等 ⇒ 硬失败。"""
     for (name, want), size in zip(expected, lengths):
@@ -262,6 +277,13 @@ def self_test():
         "mobile-apk-latest/ihui-ai-latest.apk"
     )
     assert cn_leg_url(cfg) == expected, "直链构造与固定 URL 不等"
+    assert (
+        raw_asset_url(cfg, "master", PARTS_MANIFEST_ASSET)
+        == "https://raw.giteeusercontent.com/JLSLSSZWHYXGS_0/ihui-apk-leg/raw/master/ihui-ai-parts.json"
+    ), "raw 直链构造与客户端契约不等"
+    dummy_parts = [{"name": f"p{i}"} for i in range(48)]
+    assert [p["name"] for p in raw_mirror_parts(dummy_parts)] == [f"p{i}" for i in range(28, 48)]
+    assert raw_mirror_parts(dummy_parts[:10]) == dummy_parts[:10]
     assert judge_upload_verification(None, 100)[0] == "undetermined", "量不到必须未判定"
     assert judge_upload_verification(99, 100)[0] == "fail", "字节不等必须硬失败"
     assert judge_upload_verification(100, 100)[0] == "ok", "字节相等才绿"
@@ -405,16 +427,71 @@ class Gitee:
             print(f"[gitee] 上传失败: {e}")
             return False
 
+    def raw_sha(self, branch, path):
+        """取 raw 仓库既有文件 sha(更新 / 删除必须带);不存在或失败返回 None。"""
+        res = self.api(
+            f"/repos/{self.owner}/{self.repo}/contents/{urllib.parse.quote(path)}?ref={urllib.parse.quote(branch)}"
+        )
+        return res.get("sha") if isinstance(res, dict) else None
+
+    def upload_raw(self, branch, filepath, filename, message):
+        """把文件写到仓库默认分支(Contents API,单文件 ≤ 数 MB;raw 直链随后可直接读)。"""
+        p = Path(filepath)
+        content = base64.b64encode(p.read_bytes()).decode()
+        data = {
+            "access_token": self.token,
+            "content": content,
+            "message": message,
+            "branch": branch,
+        }
+        sha = self.raw_sha(branch, filename)
+        method = "POST"
+        if sha:
+            data["sha"] = sha
+            method = "PUT"  # Gitee v5:新建用 POST,更新已有文件必须 PUT(带 sha);POST 会回 400 文件名已存在
+        res = self.api(
+            f"/repos/{self.owner}/{self.repo}/contents/{urllib.parse.quote(filename)}",
+            method,
+            data,
+            timeout=300,
+        )
+        ok = isinstance(res, dict) and ("commit" in res or "content" in res)
+        print(f"[raw] 上传 {filename} ({p.stat().st_size}B): {'OK' if ok else '失败'}")
+        return ok
+
+    def delete_raw(self, branch, filename, sha, message="chore(apk): cleanup old raw parts"):
+        q = urllib.parse.urlencode({"sha": sha, "message": message, "branch": branch})
+        res = self.api(
+            f"/repos/{self.owner}/{self.repo}/contents/{urllib.parse.quote(filename)}?{q}",
+            "DELETE",
+            timeout=120,
+        )
+        return res is not None
+
+    def list_raw(self, branch):
+        rows = self.api(
+            f"/repos/{self.owner}/{self.repo}/contents?ref={urllib.parse.quote(branch)}"
+        )
+        return rows if isinstance(rows, list) else None
+
 
 def head_content_length(url):
-    req = urllib.request.Request(url, method="HEAD")
-    try:
-        resp = open_url(req, timeout=60)
-        n = resp.headers.get("Content-Length")
-        return int(n) if n and n.isdigit() else None
-    except Exception as e:
-        print(f"[verify] HEAD 失败: {e}")
-        return None
+    # Gitee raw 新上传后首个 HEAD 偶发拿不到 Content-Length(CDN 回源/缓存尚未落稳),
+    # 短重试几次避免"刚传完就被判未判定";仍拿不到才如实返回 None。
+    last_err = None
+    for attempt in range(5):
+        req = urllib.request.Request(url, method="HEAD")
+        try:
+            resp = open_url(req, timeout=60)
+            n = resp.headers.get("Content-Length")
+            if n and n.isdigit():
+                return int(n)
+            last_err = f"缺 Content-Length(HTTP {getattr(resp, 'status', '?')})"
+        except Exception as e:
+            last_err = str(e)
+        time.sleep(1.2 * (attempt + 1))
+    print(f"[verify] HEAD 失败: {last_err}")
+    return None
 
 
 def main(argv=None):
@@ -429,6 +506,11 @@ def main(argv=None):
         help="分片份数;--version 在场时默认 16,显式 0 表示只发单文件腿",
     )
     ap.add_argument("--version-code", type=int, default=None, help="写进清单的 versionCode(可选)")
+    ap.add_argument(
+        "--skip-release-parts",
+        action="store_true",
+        help="只发 raw 镜像分片与清单,不再向 Release 上传旧版附件分片(避免 1.35.0 旧客户端命中慢速 Release 分片)",
+    )
     ap.add_argument("--dry-run", action="store_true", help="只校验与打印计划,不联网")
     ap.add_argument("--self-test", action="store_true", help="纯函数夹具,不联网")
     args = ap.parse_args(argv)
@@ -533,6 +615,7 @@ def main(argv=None):
 
     # ── 多分片腿(0.0.12+ 客户端走这条)────────────────────────────────────
     parts_state, parts_reason = "ok", "未启用"
+    raw_state, raw_reason = "ok", "未启用"
     if parts_count > 0:
         base_dir = url.rsplit("/", 1)[0]
         manifest_url = f"{base_dir}/{PARTS_MANIFEST_ASSET}"
@@ -552,51 +635,116 @@ def main(argv=None):
             names = {p["name"] for p in parts}
             print(f"[parts] {len(parts)} 份,合计 {total}B;清单 {manifest_url}")
 
-            # 1) 先把每一份传上去(名字带版本号,不与上一版撞名)
-            for part in parts:
-                if not g.upload(rid, part["path"], part["name"]):
+            if args.skip_release_parts:
+                # 1.35.1 起 Release 分片腿退役:旧客户端(1.35.0)只认 gitee.com 源且不带版本参数,
+                # 若这里把固定 Release 清单更新到新版,旧客户端会命中被限速的 Release 附件分片而变慢;
+                # 保持 Release 清单停在旧版 ⇒ 旧客户端版本校验立刻失败 ⇒ 回退快源单流(~18MB/s)。
+                parts_state, parts_reason = "ok", "按参数跳过 Release 旧分片(仅镜像 raw)"
+                print("[parts] 跳过 Release 附件分片,只发布 raw 镜像(旧客户端走快源单流)")
+            else:
+                # 1) 先把每一份传上去(名字带版本号,不与上一版撞名)
+                for part in parts:
+                    if not g.upload(rid, part["path"], part["name"]):
+                        return EXIT_FAIL
+                # 2) 重发同版本时删掉同名旧份 —— 直链永取第一个附件,清单生效前必须只剩新字节
+                for a in attachments:
+                    if a.get("name") in names and a.get("id"):
+                        g.api(f"{base}/releases/{rid}/attach_files/{a['id']}", "DELETE")
+                # 3) 清单最后传(先传新、再删旧同名):它一旦被读到,指向的分片必须已经就位
+                old_manifest_ids = [
+                    a["id"]
+                    for a in attachments
+                    if a.get("name") == PARTS_MANIFEST_ASSET and a.get("id")
+                ]
+                if not g.upload(rid, str(manifest_path), PARTS_MANIFEST_ASSET):
                     return EXIT_FAIL
-            # 2) 重发同版本时删掉同名旧份 —— 直链永取第一个附件,清单生效前必须只剩新字节
-            for a in attachments:
-                if a.get("name") in names and a.get("id"):
-                    g.api(f"{base}/releases/{rid}/attach_files/{a['id']}", "DELETE")
-            # 3) 清单最后传(先传新、再删旧同名):它一旦被读到,指向的分片必须已经就位
-            old_manifest_ids = [
-                a["id"]
-                for a in attachments
-                if a.get("name") == PARTS_MANIFEST_ASSET and a.get("id")
-            ]
-            if not g.upload(rid, str(manifest_path), PARTS_MANIFEST_ASSET):
-                return EXIT_FAIL
-            for old_id in old_manifest_ids:
-                g.api(f"{base}/releases/{rid}/attach_files/{old_id}", "DELETE")
+                for old_id in old_manifest_ids:
+                    g.api(f"{base}/releases/{rid}/attach_files/{old_id}", "DELETE")
 
-            # 4) 写后自证:逐份长度对账,再读回清单逐字段对账
-            lengths = [head_content_length(f"{base_dir}/{p['name']}") for p in parts]
-            parts_state, parts_reason = judge_parts_verification(
-                lengths, [(p["name"], p["size"]) for p in parts]
-            )
-            print(f"[verify] 分片 {parts_state}: {parts_reason}")
-            if parts_state != "fail":
-                mstate, mreason = verify_manifest(manifest_url, manifest)
-                print(f"[verify] 清单 {mstate}: {mreason}")
-                if mstate == "fail":
-                    parts_state, parts_reason = "fail", mreason
-                elif mstate != "ok" and parts_state == "ok":
-                    parts_state, parts_reason = "undetermined", mreason
+                # 4) 写后自证:逐份长度对账,再读回清单逐字段对账
+                lengths = [head_content_length(f"{base_dir}/{p['name']}") for p in parts]
+                parts_state, parts_reason = judge_parts_verification(
+                    lengths, [(p["name"], p["size"]) for p in parts]
+                )
+                print(f"[verify] 分片 {parts_state}: {parts_reason}")
+                if parts_state != "fail":
+                    mstate, mreason = verify_manifest(manifest_url, manifest)
+                    print(f"[verify] 清单 {mstate}: {mreason}")
+                    if mstate == "fail":
+                        parts_state, parts_reason = "fail", mreason
+                    elif mstate != "ok" and parts_state == "ok":
+                        parts_state, parts_reason = "undetermined", mreason
 
-            # 5) 清掉上一版的分片(当前这批一个不动);失败不阻断发布,但要如实打印
-            for a in g.list_attachments(rid) or []:
-                nm = a.get("name") or ""
-                if PART_NAME_RE.fullmatch(nm) and nm not in names and a.get("id"):
-                    print(f"[parts] 清理旧分片 {nm}")
-                    g.api(f"{base}/releases/{rid}/attach_files/{a['id']}", "DELETE")
+                # 5) 清掉上一版的分片(当前这批一个不动);失败不阻断发布,但要如实打印
+                for a in g.list_attachments(rid) or []:
+                    nm = a.get("name") or ""
+                    if PART_NAME_RE.fullmatch(nm) and nm not in names and a.get("id"):
+                        print(f"[parts] 清理旧分片 {nm}")
+                        g.api(f"{base}/releases/{rid}/attach_files/{a['id']}", "DELETE")
 
-    if state == "fail" or parts_state == "fail":
+            # 6) 仓库 raw 直链镜像:混合加速客户端只读 raw 清单 + 末尾 20 份后缀分片(快源前缀走 Range)。
+            repo_info = g.api(base) or {}
+            raw_branch = repo_info.get("default_branch") or "master"
+            raw_private = bool(repo_info.get("private"))
+            raw_parts = raw_mirror_parts(parts)
+            if raw_private:
+                raw_state, raw_reason = "n/a", "仓库私有,raw 不可匿名直读"
+            else:
+                raw_state, raw_reason = "pending", "未完成校验"
+                raw_ok = True
+                for part in raw_parts:
+                    if not g.upload_raw(
+                        raw_branch,
+                        part["path"],
+                        part["name"],
+                        f"chore(apk): mirror {args.version} {part['name']}",
+                    ):
+                        raw_ok = False
+                        break
+                if raw_ok and not g.upload_raw(
+                    raw_branch,
+                    str(manifest_path),
+                    PARTS_MANIFEST_ASSET,
+                    f"chore(apk): publish {args.version} parts manifest",
+                ):
+                    raw_ok = False
+                if not raw_ok:
+                    raw_state, raw_reason = "fail", "raw 仓库上传失败"
+                else:
+                    raw_manifest_url = raw_asset_url(cfg, raw_branch, PARTS_MANIFEST_ASSET)
+                    mstate, mreason = verify_manifest(
+                        f"{raw_manifest_url}?t={int(time.time() * 1000)}", manifest
+                    )
+                    raw_lengths = [
+                        head_content_length(raw_asset_url(cfg, raw_branch, p["name"]))
+                        for p in raw_parts
+                    ]
+                    pstate, preason = judge_parts_verification(
+                        raw_lengths, [(p["name"], p["size"]) for p in raw_parts]
+                    )
+                    print(f"[raw] 清单 {mstate}: {mreason}; 后缀分片 {pstate}: {preason}")
+                    if mstate == "fail" or pstate == "fail":
+                        raw_state, raw_reason = "fail", f"raw 校验失败:{mreason};{preason}"
+                    elif mstate != "ok" or pstate != "ok":
+                        raw_state, raw_reason = "undetermined", f"raw 校验未判定:{mreason};{preason}"
+                    else:
+                        raw_state, raw_reason = "ok", f"{len(raw_parts)} 份后缀 + 清单通过 raw 验证"
+                        # 7) 清单已切到新版后再清旧版 raw 分片(不碰当前 names;清理失败不阻断交付)
+                        rows = g.list_raw(raw_branch) or []
+                        for row in rows:
+                            nm = row.get("name") or ""
+                            sha = row.get("sha")
+                            if PART_NAME_RE.fullmatch(nm) and nm not in names and sha:
+                                print(f"[raw] 清理旧版分片 {nm}")
+                                g.delete_raw(raw_branch, nm, sha)
+
+    raw_required = parts_count > 0 and raw_state != "n/a"
+    if state == "fail" or parts_state == "fail" or (raw_required and raw_state == "fail"):
         return EXIT_FAIL
     # 单文件腿的合法成功形态有两种:ok(整包真传上去) / n/a(整包超上限、由分片腿承载)。
     single_ok = state == "ok" or (state == "n/a" and parts_state == "ok")
-    if not single_ok or parts_state != "ok":
+    raw_ok = (not raw_required) or raw_state == "ok"
+    if not single_ok or parts_state != "ok" or not raw_ok:
         # 私有仓库的附件对外不可读:判据两条同时成立才降级(独立退出码 3),缺一条照旧未判定。
         # ① Gitee 明说 private=True;② 本次要发的每个名字都真在 release 附件清单里(上传确实成功)。
         # 没传上去绝不算过 —— 那正是 2026-11-05 记下的"静默只发站点腿"。
@@ -629,7 +777,12 @@ def main(argv=None):
     else:
         print(f"✅ 国内腿已就绪: {url}")
     if parts_count > 0:
-        print(f"✅ 多分片已就绪: {parts_count} 份 + {url.rsplit('/', 1)[0]}/{PARTS_MANIFEST_ASSET}")
+        if args.skip_release_parts:
+            print(f"✅ Release 分片已按参数跳过(只镜像 raw);raw 混合腿 {len(raw_parts)} 份后缀")
+        else:
+            print(f"✅ 多分片已就绪: {parts_count} 份 + {url.rsplit('/', 1)[0]}/{PARTS_MANIFEST_ASSET}")
+        if raw_state == "ok":
+            print(f"✅ raw 混合腿已就绪: {raw_asset_url(cfg, raw_branch, PARTS_MANIFEST_ASSET)}")
     return EXIT_OK
 
 

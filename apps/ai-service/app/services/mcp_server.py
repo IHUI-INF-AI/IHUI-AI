@@ -17756,7 +17756,7 @@ _TOOLS: list[MCPTool] = [
                 "cpuCores": {"type": "string", "description": "containers update 的容器级 CPU 核心数(navigator.hardwareConcurrency,1-128 的整数);传空字符串清除", "maxLength": 3},
                 "deviceMemory": {"type": "string", "description": "containers update 的容器级设备内存 GB(navigator.deviceMemory,1-64 的整数);传空字符串清除", "maxLength": 2},
                 "webglVendor": {"type": "string", "description": "containers update 的容器级 WebGL 厂商字符串(UNMASKED_VENDOR_WEBGL);传空字符串清除", "maxLength": 160},
-                "webglRenderer": {"type": "string", "description": "containers update 的容器级 WebGL 渲染器字符串(UNMASKED_RENDERER_WEBGL),同时按渲染器关键字同步 WebGL getParameter 的纹理/视口/Uniform 等硬件能力档位;传空字符串清除", "maxLength": 160},
+                "webglRenderer": {"type": "string", "description": "containers update 的容器级 WebGL 渲染器字符串(UNMASKED_RENDERER_WEBGL),同时按渲染器关键字同步 WebGL getParameter 的纹理/视口/Uniform 等硬件能力档位、getSupportedExtensions/getExtension 扩展白名单(隐藏 WEBGL_debug_shaders)与 getShaderPrecisionFormat 着色器精度档位;传空字符串清除", "maxLength": 160},
                 "screenWidth": {"type": "string", "description": "containers update 的容器级屏幕宽度(screen.width/availWidth,800-7680 的整数;同时把 outerWidth/outerHeight 修正为带浏览器外框且不超过已配置屏幕,屏幕坐标归零,并让 matchMedia 的 device-width/device-height/resolution/device-aspect-ratio 查询与配置一致);传空字符串清除", "maxLength": 4},
                 "screenHeight": {"type": "string", "description": "containers update 的容器级屏幕高度(screen.height/availHeight,600-4320 的整数);传空字符串清除", "maxLength": 4},
                 "devicePixelRatio": {"type": "string", "description": "containers update 的容器级屏幕缩放(window.devicePixelRatio,0.5-4 之间的数字);传空字符串清除", "maxLength": 5},
