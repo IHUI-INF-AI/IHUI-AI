@@ -93,6 +93,16 @@
       }
       case 'working': {
         var lastAction = typeof computer.lastAction === 'string' ? computer.lastAction.trim() : '';
+        var outcome = computer.lastOutcome || '';
+        if (outcome === 'declined') {
+          return { label: '已取消', sub: lastAction ? '未执行：' + lastAction : '你取消了这一步，没有执行' };
+        }
+        if (outcome === 'blocked') {
+          return { label: '没有执行', sub: lastAction ? '未执行：' + lastAction : '当前模式不代操作' };
+        }
+        if (outcome === 'failed') {
+          return { label: '操作没成功', sub: lastAction || '这一步没做成，可以让我再试一次' };
+        }
         return {
           label: '正在操作电脑',
           sub: lastAction || (voiceActive ? modeText + '模式 · 随时说“停”' : modeText + '模式 · 连按两次 Esc 急停')
@@ -202,8 +212,9 @@
     var demoPhases = [
       { voiceState: 'listening', volume: 0.52, caption: '帮我把这个页面的摘要整理一下', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
       { voiceState: 'speaking', volume: 0.78, caption: '好的，我先看页面正文，再给你三条要点', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
-      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格' } },
+      { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格', lastOutcome: 'ok' } },
       { voiceState: 'listening', volume: 0.1, caption: '在输入框里说已确认发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, awaiting: true, pendingAction: '输入文本“已确认发送”' } },
+      { voiceState: 'listening', volume: 0.1, caption: '算了，不要发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '输入文本“已确认发送”', lastOutcome: 'declined' } },
       { voiceState: 'listening', volume: 0.1, caption: '停', computer: { enabled: true, mode: 'standard', active: false, stopped: true, userTaken: false } }
     ];
     var demoIndex = 0;

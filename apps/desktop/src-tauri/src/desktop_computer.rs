@@ -140,8 +140,10 @@ struct RuntimeState {
     user_taken: bool,
     last_ai_input_tick: u32,
     last_activity_ms: u64,
-    /// 最近一次真正执行成功的动作摘要(给 HUD 显示“正在操作电脑”的具体一步)。
+    /// 最近一次动作摘要(给 HUD 显示“正在操作电脑”的具体一步,成功/未执行/失败都记)。
     last_action: String,
+    /// 最近一次动作结果:`ok` 成功、`blocked` 模式挡下、`declined` 李总取消、`failed` 执行失败。
+    last_outcome: String,
     /// 正在等待本机确认框批准的动作摘要;确认框关闭/超时后由守卫清空。
     pending_action: String,
 }
@@ -270,6 +272,7 @@ pub fn status_json() -> Value {
         && now_ms().saturating_sub(st.last_activity_ms) <= ACTIVITY_ARM_WINDOW.as_millis() as u64;
     let awaiting = AWAITING_CONFIRM.load(Ordering::Relaxed);
     let last_action = if active { st.last_action.clone() } else { String::new() };
+    let last_outcome = if active { st.last_outcome.clone() } else { String::new() };
     let pending_action = if awaiting { st.pending_action.clone() } else { String::new() };
     json!({
         "ok": true,
@@ -281,6 +284,7 @@ pub fn status_json() -> Value {
         "pendingAction": pending_action,
         "active": active,
         "lastAction": last_action,
+        "lastOutcome": last_outcome,
         "actions": COMPUTER_ACTIONS,
     })
 }
@@ -293,6 +297,7 @@ pub fn resume() -> Value {
         st.last_ai_input_tick = 0;
         st.last_activity_ms = 0;
         st.last_action.clear();
+        st.last_outcome.clear();
     }
     let _ = status_json();
     status_json()
@@ -335,12 +340,14 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
     let current_mode = mode();
     match current_mode {
         ControlMode::Guide => {
+            record_not_executed(&summary, "blocked");
             return Err(ComputerError::new(
                 "GUIDE_ONLY",
                 format!("当前是仅指引模式,不代操作。请李总自己执行:{summary}"),
             ));
         }
         ControlMode::DryRun => {
+            record_not_executed(&summary, "blocked");
             return Err(ComputerError::new(
                 "DRY_RUN",
                 format!("预演模式:未实际执行 {summary}"),
@@ -348,6 +355,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         }
         ControlMode::StepConfirm => {
             if !confirm_local(&summary, danger).await {
+                record_not_executed(&summary, "declined");
                 return Err(ComputerError::new(
                     "USER_DECLINED",
                     "李总未确认该动作,已取消(模型不能代批)",
@@ -356,6 +364,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         }
         ControlMode::Standard => {
             if danger && !confirm_local(&summary, true).await {
+                record_not_executed(&summary, "declined");
                 return Err(ComputerError::new(
                     "USER_DECLINED",
                     "该动作可能发送/删除/付款或修改凭据,李总未确认,已取消",
@@ -367,8 +376,12 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
     IN_ACTION.store(true, Ordering::SeqCst);
     let result = execute_mutating(action, params).await;
     IN_ACTION.store(false, Ordering::SeqCst);
+    let outcome = match &result {
+        Ok(_) => "ok",
+        Err(err) => outcome_for_error(err.code),
+    };
     // 即使本次注入中途失败/被拒,也重记输入基线,避免把自己的事件误判成人类接管。
-    finish_mutating(action, if result.is_ok() { Some(summary.as_str()) } else { None });
+    finish_mutating(action, &summary, outcome);
     result
 }
 
@@ -406,10 +419,29 @@ fn finish_read_only(action: &str, params: &Value) {
     if let Ok(mut st) = state().lock() {
         st.last_activity_ms = now_ms();
         st.last_action = summary;
+        st.last_outcome = "ok".to_string();
     }
 }
 
-fn finish_mutating(_action: &str, summary: Option<&str>) {
+fn outcome_for_error(code: &str) -> &'static str {
+    match code {
+        "USER_DECLINED" => "declined",
+        "GUIDE_ONLY" | "DRY_RUN" => "blocked",
+        _ => "failed",
+    }
+}
+
+/// 被模式挡下或被李总取消时也记下动作与结果,让 HUD 明确显示「没有执行 / 已取消」,
+/// 而不是停在上一笔成功动作上或让用户以为正在操作。
+fn record_not_executed(summary: &str, outcome: &str) {
+    if let Ok(mut st) = state().lock() {
+        st.last_activity_ms = now_ms();
+        st.last_action = summary.to_string();
+        st.last_outcome = outcome.to_string();
+    }
+}
+
+fn finish_mutating(_action: &str, summary: &str, outcome: &str) {
     // 等系统把本次 SendInput 计入 GetLastInputInfo 的 15.6ms tick,再记基线,
     // 避免把自己的注入误判成“人类接管”。
     std::thread::sleep(Duration::from_millis(55));
@@ -417,9 +449,8 @@ fn finish_mutating(_action: &str, summary: Option<&str>) {
     if let Ok(mut st) = state().lock() {
         st.last_ai_input_tick = tick;
         st.last_activity_ms = now_ms();
-        if let Some(summary) = summary {
-            st.last_action = summary.to_string();
-        }
+        st.last_action = summary.to_string();
+        st.last_outcome = outcome.to_string();
     }
 }
 
@@ -1398,7 +1429,17 @@ mod tests {
         let st = status_json();
         assert!(st.get("lastAction").and_then(Value::as_str).is_some());
         assert!(st.get("pendingAction").and_then(Value::as_str).is_some());
+        assert!(st.get("lastOutcome").and_then(Value::as_str).is_some());
         assert_eq!(st["pendingAction"], "");
+    }
+
+    #[test]
+    fn 拒绝与失败分类给协作条显示() {
+        assert_eq!(outcome_for_error("USER_DECLINED"), "declined");
+        assert_eq!(outcome_for_error("GUIDE_ONLY"), "blocked");
+        assert_eq!(outcome_for_error("DRY_RUN"), "blocked");
+        assert_eq!(outcome_for_error("EXECUTION_FAILED"), "failed");
+        assert_eq!(outcome_for_error("USER_TAKEOVER"), "failed");
     }
 
     #[test]
