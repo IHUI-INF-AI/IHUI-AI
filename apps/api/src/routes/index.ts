@@ -684,6 +684,7 @@ import adminRelayPluginsRoutes from './admin/relay-plugins.js'
 import relayMonitorPublicRoutes from './relay-monitor-public.js'
 // 告警规则引擎管理(2026-09-16,补强 U)
 import adminRelayAlertRulesRoutes from './admin/relay-alert-rules.js'
+import adminMonitorAlertRulesRoutes from './admin/monitor-alert-rules.js'
 import developerApiKeyGroupsRoutes from './developer/api-key-groups.js'
 // P0-7 API Key 安全粒度管理(2026-07-31 立,admin 侧管理用户/租户 API Key + 过期/IP白名单/模型白名单/token上限)
 import relayApiKeysRoutes from './admin/relay-api-keys.js'
@@ -1702,6 +1703,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(relayMonitorPublicRoutes, { prefix: '/api' })
   // 告警规则引擎 CRUD + 立即评估(2026-09-16,补强 U)
   server.register(adminRelayAlertRulesRoutes, { prefix: '/api/admin' })
+  // 监控告警静默规则 CRUD(从 oss-files 拆出,日常告警运维面不强制 TOTP)
+  server.register(adminMonitorAlertRulesRoutes, { prefix: '/api/admin' })
   // 备份作业系统(2026-09-16,补强 V)
   server.register(adminBackupJobsRoutes, { prefix: '/api/admin' })
   // 号池调度精细控制(2026-09-16,补强 Y)

@@ -5,7 +5,8 @@
 /**
  * /api/admin/relay/alert-rules 告警规则引擎管理端点(2026-09-16 立,补强 U)。
  *
- * 端点清单(全部 requireAdmin,与 relay-pricing 同口径):
+ * 端点清单(全部 requireAdminWithoutTotp,告警规则属日常运维面):
+ * 2026-12-24 机主明确不愿启用 TOTP 两步验证,与模型经营监控同口径不强制 TOTP。
  * 1. GET    /relay/alert-rules           — 规则列表
  * 2. POST   /relay/alert-rules           — 新建规则
  * 3. PATCH  /relay/alert-rules/:id       — 更新规则
@@ -20,7 +21,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { success, error, emptyToUndefined } from '../../utils/response.js'
-import { requireAdmin } from '../../plugins/require-permission.js'
+import { requireAdminWithoutTotp } from '../../plugins/require-permission.js'
 import { idParamSchema } from './_shared.js'
 import {
   listAlertRules,
@@ -87,7 +88,7 @@ const batchSilenceDeleteSchema = z.object({
 })
 
 const adminRelayAlertRulesRoutes: FastifyPluginAsync = async (server) => {
-  server.addHook('preHandler', requireAdmin)
+  server.addHook('preHandler', requireAdminWithoutTotp)
 
   // 1. 规则列表
   server.get('/relay/alert-rules', async (request, reply) => {

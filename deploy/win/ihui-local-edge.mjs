@@ -1229,47 +1229,159 @@ function hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, cb) {
   })()
 }
 
+function registerWorkerPrehydratedAssets(msg) {
+  if (!msg) return
+  if (msg.flightName && msg.flightRaw) {
+    const name = String(msg.flightName)
+    if (name && !flightLiveCache.has(name)) {
+      const raw = Buffer.from(msg.flightRaw.buffer, msg.flightRaw.byteOffset, msg.flightRaw.byteLength)
+      flightLiveCache.set(name, { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() })
+      pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
+    }
+  }
+  for (const item of Array.isArray(msg.i18nAssets) ? msg.i18nAssets : []) {
+    if (!item || !item.name || !item.raw) continue
+    const name = String(item.name)
+    if (!FLIGHT_I18N_RE.test(name) || flightI18nAssetCache.has(name)) continue
+    const raw = Buffer.from(item.raw.buffer, item.raw.byteOffset, item.raw.byteLength)
+    const entry = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
+    flightI18nAssetCache.set(name, entry)
+    ensureFlightI18nEncoding(entry, 'br').catch(() => {})
+    pruneFlightI18nAssetCache()
+  }
+}
+
 function hydrateStagedDynamicHtmlEntries() {
   if (stagedDynamicHydratePromise) return stagedDynamicHydratePromise
   const adopted = adoptedStagedHtml
   if (!adopted || !adopted.dynamicEntries || adopted.dynamicEntries.size === 0) return Promise.resolve()
   const revision = adopted.revision
-  const items = []
+  const coreRoutes = new Set(APP_SHELL_CORE_ROUTES)
+  const tasks = []
   for (const [descriptor, staged] of adopted.dynamicEntries) {
-    const route = String(staged.url || '')
+    const route = String(staged && staged.url || '')
     if (!route.startsWith('/')) continue
-    const syntheticReq = {
-      method: 'GET',
-      url: route,
-      headers: {
-        host: HOST,
-        accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'accept-language': 'zh-CN,zh;q=0.9',
-        'x-ihui-edge-prewarm': '1',
-      },
-    }
-    if (dynamicStagedDescriptorForReq(syntheticReq) !== descriptor) continue
-    items.push({ descriptor, staged, syntheticReq, route })
+    const bucket = APP_SHELL_PREWARM_BUCKETS.find((b) =>
+      dynamicStagedDescriptor(HOST, route, b.lang, b.cookie || '') === descriptor)
+    if (!bucket) continue
+    const isDefault = !bucket.cookie && String(bucket.lang || '').startsWith('zh-CN')
+    const isCore = coreRoutes.has(route.split('?')[0])
+    tasks.push({
+      descriptor, staged, route, lang: bucket.lang, cookie: bucket.cookie || '',
+      cacheKey: `${revision}\n${descriptor}`,
+      priority: (isDefault ? 0 : 2) + (isCore ? 0 : 1),
+    })
   }
-  let cursor = 0
-  const worker = async () => {
-    while (cursor < items.length) {
-      if (!adoptedStagedHtml || adoptedStagedHtml !== adopted || webBuildRevision(activeWebBuildSignature) !== revision) return
-      await waitForVisitorIdleWindow()
-      const item = items[cursor++]
-      if (!adopted.dynamicEntries.has(item.descriptor)) continue
-      const cacheKey = dynamicHtmlCacheKey(item.syntheticReq)
-      if (!cacheKey) { adopted.dynamicEntries.delete(item.descriptor); continue }
-      if (readDynamicHtmlCache(cacheKey)) { adopted.dynamicEntries.delete(item.descriptor); continue }
-      const bundleKey = resolveBundleRouteKey(item.route.split('?')[0]) || item.route.split('?')[0]
-      await new Promise((resolve) => {
-        hydrateDynamicHtmlTransformed(item.syntheticReq, bundleKey, cacheKey, item.staged, () => resolve())
-      })
-    }
-  }
+  if (!tasks.length) return Promise.resolve()
+  tasks.sort((a, b) => a.priority - b.priority)
+  const defaultWorkers = Math.max(2, Math.min(12, (typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length) - 4))
+  const workerRaw = Number(process.env.IHUI_LOCAL_EDGE_HYDRATE_WORKERS || 0)
+  const workerCount = workerRaw > 0 ? Math.floor(workerRaw) : defaultWorkers
+  const startedAt = Date.now()
   const p = (async () => {
-    // 单并发让路：切流后后台水合与真实访客共用主线程，避免两条外壳变换同时占满压缩线程把首访拖到几百毫秒。
-    await Promise.all([worker()])
+    if (workerCount <= 0) return
+    const poolSize = Math.min(workerCount, tasks.length)
+    await new Promise((resolve) => {
+      const workers = []
+      const pending = new Map()
+      let next = 0
+      let completed = 0
+      let ok = 0
+      let fail = 0
+      let settled = false
+      const finish = () => {
+        if (settled) return
+        settled = true
+        for (const w of workers) {
+          try { w.postMessage({ type: 'shutdown' }) } catch {}
+          try { w.terminate().catch(() => {}) } catch {}
+        }
+        resolve()
+      }
+      const stale = () => adoptedStagedHtml !== adopted || webBuildRevision(activeWebBuildSignature) !== revision
+      const feed = (w) => {
+        if (settled) return
+        if (stale() || next >= tasks.length) {
+          if (next >= tasks.length && pending.size === 0) finish()
+          return
+        }
+        const task = tasks[next]
+        const id = next++
+        pending.set(id, task)
+        try {
+          const bodyCopy = new Uint8Array(task.staged.body)
+          w.postMessage({
+            type: 'task', id, route: task.route, lang: task.lang, cookie: task.cookie,
+            status: task.staged.status || 200, headers: task.staged.headers || {}, body: bodyCopy,
+          }, [bodyCopy.buffer])
+        } catch (err) {
+          pending.delete(id)
+          fail += 1
+          completed += 1
+          feed(w)
+        }
+      }
+      const manifestOverrideData = {
+        jsBundleManifest: activeJsBundleManifest(),
+        cssBundleManifest: cssBundleManifest,
+        jsBundleCoreChunks: activeJsBundleCoreChunks(),
+      }
+      for (let i = 0; i < poolSize; i += 1) {
+        let w
+        try {
+          w = new Worker(new URL(import.meta.url), {
+            workerData: { ihuiPrehydrateWorker: true, host: HOST, manifestOverrideData },
+          })
+        } catch (err) {
+          fail += Math.max(0, tasks.length - completed)
+          break
+        }
+        workers.push(w)
+        w.on('message', (msg) => {
+          if (settled || !msg) return
+          if (msg.type === 'ready') { feed(w); return }
+          if (msg.type !== 'result') return
+          const task = pending.get(msg.id)
+          pending.delete(msg.id)
+          completed += 1
+          if (msg.error) {
+            fail += 1
+            if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+              console.log(`${new Date().toISOString()} staged dynamic hydrate failed ${task && task.route}: ${msg.error}`)
+            }
+          } else if (msg.skip || !msg.body) {
+            fail += 1
+          } else if (task) {
+            try {
+              registerWorkerPrehydratedAssets(msg)
+              const body = Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength)
+              storeDynamicHtmlCache(task.cacheKey, msg.status, msg.headers, body, msg.compressible, msg.rewrote)
+              adopted.dynamicEntries.delete(task.descriptor)
+              ok += 1
+            } catch (err) {
+              fail += 1
+            }
+          }
+          if (stale()) { finish(); return }
+          if (completed >= tasks.length) finish()
+          else feed(w)
+          if (completed % 100 === 0) {
+            console.log(`${new Date().toISOString()} hydrated staged dynamic progress ${completed}/${tasks.length} ok=${ok} fail=${fail} ${Date.now() - startedAt}ms`)
+          }
+        })
+        w.on('error', (err) => {
+          if (settled) return
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+            console.log(`${new Date().toISOString()} staged dynamic hydrate worker error: ${err && err.message}`)
+          }
+          fail += 1
+          finish()
+        })
+      }
+      if (!workers.length) finish()
+    })
+    const remaining = adoptedStagedHtml === adopted ? adopted.dynamicEntries.size : 0
+    console.log(`${new Date().toISOString()} hydrated staged dynamic app-shell ${tasks.length - remaining > 0 ? tasks.length - remaining : 0}/${tasks.length} remaining=${remaining} ${Date.now() - startedAt}ms workers=${poolSize}`)
   })().catch(() => {}).finally(() => {
     if (stagedDynamicHydratePromise === p) stagedDynamicHydratePromise = null
   })
@@ -7293,6 +7405,9 @@ function restorePreparedSnapshotForActiveBuild() {
     if (!item || !item.descriptor) continue
     const body = blobs[item.bodyRef]
     if (!body) continue
+    // 旧版工作线程产物可能只写了外置 Flight 路径却没把对应脚本体回传主线程；
+    // 这种条目命中后会请求不到 flight 资产而停在骨架屏，直接跳过让它改由暂存原始 HTML 重新水合。
+    if (item.flightName && !(item.flightKey && flightAssets.has(item.flightKey))) continue
     const cacheKey = `${revision}\n${item.descriptor}`
     const entry = {
       status: Number(item.status) || 200,
@@ -7718,6 +7833,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
                 }
               } else if (!msg.skip && msg.body) {
                 try {
+                  registerWorkerPrehydratedAssets(msg)
                   const body = Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength)
                   const entry = finalizeDynamicHtmlCacheEntry(msg.status, msg.headers, body, msg.compressible, msg.rewrote)
                   if (entry) {
@@ -8588,8 +8704,8 @@ function createInternalServer() {
 
 async function runPrehydrateWorker() {
   const job = workerData || {}
-  const manifestOverride = loadStagedPrepManifestOverride(job.targetColor, job.sha)
-  if (!manifestOverride) throw new Error(`prebuild manifests missing for ${job.targetColor}:${String(job.sha || '').slice(0, 10)}`)
+  const manifestOverride = job.manifestOverrideData || loadStagedPrepManifestOverride(job.targetColor, job.sha)
+  if (!manifestOverride) throw new Error(`prebuild manifests missing for ${job.targetColor || job.color || 'active'}:${String(job.sha || '').slice(0, 10)}`)
   jsBundleManifest = manifestOverride.jsBundleManifest
   cssBundleManifest = manifestOverride.cssBundleManifest
   jsBundleCoreChunks = manifestOverride.jsBundleCoreChunks
@@ -8606,6 +8722,8 @@ async function runPrehydrateWorker() {
     }
     if (msg.type !== 'task') return
     try {
+      flightLiveCache.clear()
+      flightI18nAssetCache.clear()
       const raw = await brotliDecompressAsync(Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength))
       const syntheticReq = {
         method: 'GET',
@@ -8634,6 +8752,30 @@ async function runPrehydrateWorker() {
         return
       }
       const bodyOut = new Uint8Array(built.body)
+      const htmlText = built.body.toString('utf8')
+      let flightName = ''
+      let flightRaw = null
+      const flightPath = flightAssetPathOfHtml(htmlText)
+      if (flightPath.startsWith(FLIGHT_LIVE_PREFIX)) {
+        const name = flightPath.slice(FLIGHT_LIVE_PREFIX.length)
+        const asset = flightLiveCache.get(name)
+        if (asset && Buffer.isBuffer(asset.raw)) {
+          flightName = name
+          flightRaw = new Uint8Array(asset.raw)
+        }
+      }
+      const i18nAssets = []
+      const seenI18n = new Set()
+      for (const m of htmlText.matchAll(/\/__edge\/i18n\/(i18n-[0-9a-f]{12}\.js)/g)) {
+        const name = m[1]
+        if (seenI18n.has(name)) continue
+        seenI18n.add(name)
+        const asset = flightI18nAssetCache.get(name)
+        if (asset && Buffer.isBuffer(asset.raw)) i18nAssets.push({ name, raw: new Uint8Array(asset.raw) })
+      }
+      const transfers = [bodyOut.buffer]
+      if (flightRaw) transfers.push(flightRaw.buffer)
+      for (const item of i18nAssets) transfers.push(item.raw.buffer)
       parentPort.postMessage({
         type: 'result',
         id: msg.id,
@@ -8642,7 +8784,10 @@ async function runPrehydrateWorker() {
         compressible: built.compressible,
         rewrote: built.rewrote,
         body: bodyOut,
-      }, [bodyOut.buffer])
+        flightName,
+        flightRaw,
+        i18nAssets,
+      }, transfers)
     } catch (err) {
       parentPort.postMessage({ type: 'result', id: msg.id, error: String(err && err.message || err) })
     }
@@ -8676,6 +8821,9 @@ try {
   }
   if (restoredStaged && adoptedStagedHtml && adoptedStagedHtml.entries.size) {
     setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
+  }
+  if (restoredStaged && adoptedStagedHtml && adoptedStagedHtml.dynamicEntries && adoptedStagedHtml.dynamicEntries.size) {
+    setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 1500).unref?.()
   }
 } catch {}
 try {

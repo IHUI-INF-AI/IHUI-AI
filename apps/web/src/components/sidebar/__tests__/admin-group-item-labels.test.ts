@@ -115,6 +115,11 @@ describe('admin 分组菜单项取名(2026-10-19 回归)', () => {
     expect(bad).toEqual([])
   })
 
+  it('⑤ 后台分组项全部走 nav 五语言词条, 不再有硬编码 dynamicLabel', () => {
+    const offenders = ADMIN_NAV_GROUPS.flatMap((g) => g.items).filter((i) => i.dynamicLabel)
+    expect(offenders.map((i) => i.href)).toEqual([])
+  })
+
   it('④ 取名唯一性:分组项之间不得出现重复显示名(用户报障的原话是"同名按钮")', () => {
     const seen = new Map<string, string[]>()
     for (const item of renderedItems) {
