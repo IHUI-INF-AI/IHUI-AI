@@ -695,6 +695,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
         // (JS 里 invoke start_dragging 有 ~50-90ms 启动延迟,实测会吃掉手势前几十像素,
         //  用户感知为"要按一会才跟手"。)按元素生效:子按钮/标签不带此属性,点击不受影响。
         data-tauri-drag-region
+        data-global-topbar=""
         ref={dragRegionRef}
         onMouseDown={handleDragRegionMouseDown}
       >

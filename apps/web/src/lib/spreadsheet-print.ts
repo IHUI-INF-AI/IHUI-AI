@@ -233,46 +233,107 @@ export function buildSpreadsheetPrintHtml(
   )
 }
 
+/** 打印稿挂载点：打印期间只显示这个根节点，应用壳（侧边栏、顶栏、AI 面板）一律不参与分页。 */
+export const PRINT_ROOT_ID = 'ihui-print-root'
+
+let activePrintCleanup: (() => void) | null = null
+
+function waitForPrintImages(root: HTMLElement): Promise<void> {
+  const images = Array.from(root.querySelectorAll('img'))
+  if (images.length === 0) return Promise.resolve()
+  return Promise.race([
+    Promise.all(
+      images.map((img) => {
+        if (img.complete) return Promise.resolve()
+        return new Promise<void>((resolve) => {
+          img.addEventListener('load', () => resolve(), { once: true })
+          img.addEventListener('error', () => resolve(), { once: true })
+        })
+      }),
+    ),
+    new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 1500)
+    }),
+  ]).then(() => undefined)
+}
+
+function waitForPrintPaint(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    let settled = false
+    const done = (): void => {
+      if (settled) return
+      settled = true
+      resolve()
+    }
+    requestAnimationFrame(() => requestAnimationFrame(done))
+    window.setTimeout(done, 120)
+  })
+}
+
 /**
- * 用隐藏 iframe 打印生成的 HTML，避免影响主页面布局或依赖第三方打印库。
+ * 把独立打印 HTML 挂到当前页面唯一的打印根节点，再由顶层 window.print() 打印。
+ * 不使用隐藏 iframe 调 print()：部分 WebView（如桌面端 WebView2）会把 iframe 的打印
+ * 委托给顶层页面，导致系统打印预览把侧边栏、顶栏和 AI 面板一并印出来。
+ * 打印期间 html[data-ihui-print-mode='html'] 配合全局打印样式隐藏其余应用界面。
  * 返回 false 仅代表当前环境无法发起打印（例如服务端渲染 / 无 document）。
  */
-export function printHtmlDocument(html: string, title = '表格打印'): boolean {
-  if (typeof document === 'undefined') return false
-  const iframe = document.createElement('iframe')
-  iframe.setAttribute('aria-hidden', 'true')
-  iframe.style.position = 'fixed'
-  iframe.style.right = '0'
-  iframe.style.bottom = '0'
-  iframe.style.width = '0'
-  iframe.style.height = '0'
-  iframe.style.border = '0'
-  iframe.setAttribute('aria-label', title)
+export async function printHtmlDocument(html: string, title = '表格打印'): Promise<boolean> {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return false
+  if (typeof window.print !== 'function') return false
+  activePrintCleanup?.()
+
+  const parsed = new DOMParser().parseFromString(html, 'text/html')
+  if (!parsed.body) return false
+  const root = document.createElement('div')
+  root.id = PRINT_ROOT_ID
+  root.setAttribute('aria-hidden', 'true')
+  for (const node of Array.from(parsed.body.childNodes)) {
+    root.appendChild(document.importNode(node, true))
+  }
+  if (root.childNodes.length === 0) return false
+
+  const injectedStyles: HTMLStyleElement[] = []
+  for (const source of Array.from(parsed.head.querySelectorAll('style'))) {
+    const css = source.textContent?.trim()
+    if (!css) continue
+    const style = document.createElement('style')
+    style.setAttribute('media', 'print')
+    style.setAttribute('data-ihui-print-style', '')
+    style.textContent = css
+    document.head.appendChild(style)
+    injectedStyles.push(style)
+  }
+
+  const previousTitle = document.title
+  document.body.appendChild(root)
+  if (title) document.title = title
+  document.documentElement.setAttribute('data-ihui-print-mode', 'html')
+
   let cleaned = false
+  let fallbackTimer: number | null = null
   const cleanup = (): void => {
     if (cleaned) return
     cleaned = true
-    iframe.remove()
+    window.removeEventListener('afterprint', cleanup)
+    if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
+    root.remove()
+    for (const style of injectedStyles) style.remove()
+    document.documentElement.removeAttribute('data-ihui-print-mode')
+    if (title && document.title === title) document.title = previousTitle
+    if (activePrintCleanup === cleanup) activePrintCleanup = null
   }
-  iframe.onload = () => {
-    window.setTimeout(() => {
-      const target = iframe.contentWindow
-      if (!target) {
-        cleanup()
-        return
-      }
-      try {
-        target.focus()
-        target.print()
-      } catch {
-        cleanup()
-        return
-      }
-      window.setTimeout(cleanup, 60_000)
-    }, 80)
+  activePrintCleanup = cleanup
+  window.addEventListener('afterprint', cleanup)
+  fallbackTimer = window.setTimeout(cleanup, 300_000)
+
+  try {
+    await waitForPrintImages(root)
+    await waitForPrintPaint()
+    window.print()
+    return true
+  } catch {
+    cleanup()
+    return false
   }
-  iframe.srcdoc = html
-  document.body.appendChild(iframe)
-  return true
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

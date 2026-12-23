@@ -3827,10 +3827,101 @@ html.high-contrast .ink-scenery {
   }
 }
 
-/* 打印/导出:纹样一律不上纸,避免成品底纹干扰正文 */
+/* 打印/导出:纹样一律不上纸,避免成品底纹干扰正文。
+   应用壳（侧边栏/顶栏/AI 面板）不参与任何打印：统一办公打印与原生系统打印都只出文档内容。 */
+#ihui-print-root {
+  display: none;
+}
 @media print {
   .ink-scenery {
     display: none;
+  }
+
+  /* 统一办公打印（printHtmlDocument）：只显示独立打印根节点，整页交给打印稿自身样式 */
+  html[data-ihui-print-mode='html'] body > *:not(#ihui-print-root) {
+    display: none !important;
+  }
+  html[data-ihui-print-mode='html'] body > #ihui-print-root {
+    display: block !important;
+  }
+  html[data-ihui-print-mode='html'],
+  html[data-ihui-print-mode='html'] body {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  /* 原生系统打印（Ctrl+P 等）：隐藏全局壳层，不把侧边栏、顶栏、AI 面板带上纸 */
+  html:not([data-ihui-print-mode='html']) [data-global-topbar],
+  html:not([data-ihui-print-mode='html']) aside[data-main-sidebar],
+  html:not([data-ihui-print-mode='html']) [data-testid='ai-panel-root'],
+  html:not([data-ihui-print-mode='html']) [data-testid='ai-panel-fab'],
+  html:not([data-ihui-print-mode='html']) [data-file-viewer-header],
+  html:not([data-ihui-print-mode='html'])
+    [data-file-viewer-content]
+    > :not([data-file-viewer-preview]) {
+    display: none !important;
+  }
+  html:not([data-ihui-print-mode='html']) [data-global-shell],
+  html:not([data-ihui-print-mode='html']) [data-ai-row],
+  html:not([data-ihui-print-mode='html']) #work-area-portal-root,
+  html:not([data-ihui-print-mode='html']) [data-work-area-content],
+  html:not([data-ihui-print-mode='html']) [data-workspace-card],
+  html:not([data-ihui-print-mode='html']) #main {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+  }
+  html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true']
+    body
+    > *:not(:has([data-file-viewer-dialog])) {
+    display: none !important;
+  }
+  html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true']
+    [data-workspace-card]
+    > :not([data-file-viewer-dialog]) {
+    display: none !important;
+  }
+  html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true'] [data-file-viewer-dialog] {
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    transform: none !important;
+    translate: none !important;
+    display: block !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    z-index: auto !important;
+  }
+  html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true'] [data-file-viewer-content] {
+    display: block !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true'] [data-file-viewer-preview] {
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
   }
 }
 

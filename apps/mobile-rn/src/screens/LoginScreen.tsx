@@ -1525,6 +1525,11 @@ const styles = StyleSheet.create({
   },
   tokenLoginInput: {
     minHeight: 72,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.line.container,
+    borderRadius: rnRadiusFor.control,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.primary,
@@ -1637,9 +1642,15 @@ const styles = StyleSheet.create({
   },
   // ===== 2FA 登录面板输入框(复用协议弹窗的卡/按钮样式,仅补输入框与错误行) =====
   twoFactorInput: {
+    height: rpx(88),
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.line.container,
+    borderRadius: rnRadiusFor.control,
+    paddingHorizontal: rnSpacing['sm-loose'],
     fontSize: rnType.strong.size,
     lineHeight: rnType.strong.lineHeight,
     color: tokens.text.primary,
+    backgroundColor: tokens.surface.inputBg,
   },
   twoFactorNotice: {
     marginTop: rnSpacing['xs-loose'],

@@ -249,7 +249,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
       if (result.pages.length === 0) throw new Error('没有可打印的页面')
       const effectiveOrientation = finalizeOrientation(result)
       const html = buildImagePrintHtml(result.pages, paper, effectiveOrientation, fileName)
-      const started = printHtmlDocument(html, `${title} · ${fileName}`)
+      const started = await printHtmlDocument(html, `${title} · ${fileName}`)
       if (!started) throw new Error('当前环境无法打开系统打印窗口，请下载文件后打印')
       onClose()
     } catch (error) {

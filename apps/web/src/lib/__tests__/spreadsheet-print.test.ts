@@ -2,10 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   buildSpreadsheetPrintHtml,
   DEFAULT_SPREADSHEET_PRINT_OPTIONS,
+  PRINT_ROOT_ID,
+  printHtmlDocument,
   type SpreadsheetPrintInput,
 } from '../spreadsheet-print'
 
@@ -97,6 +101,87 @@ describe('表格打印文档生成', () => {
     expect(html).not.toContain('<div class="print-header">')
     expect(html).toContain('.sheet-table{width:auto;}')
     expect(html).toContain('data-width="300"')
+  })
+})
+
+describe('统一打印稿隔离应用界面', () => {
+  beforeEach(() => {
+    document.getElementById(PRINT_ROOT_ID)?.remove()
+    document.querySelectorAll('style[data-ihui-print-style]').forEach((node) => node.remove())
+    document.documentElement.removeAttribute('data-ihui-print-mode')
+  })
+
+  afterEach(() => {
+    window.dispatchEvent(new Event('afterprint'))
+    document.getElementById(PRINT_ROOT_ID)?.remove()
+    document.querySelectorAll('style[data-ihui-print-style]').forEach((node) => node.remove())
+    document.documentElement.removeAttribute('data-ihui-print-mode')
+    vi.restoreAllMocks()
+  })
+
+  it('打印期间只挂载独立打印稿，顶层打印结束后清理干净', async () => {
+    const shell = document.createElement('div')
+    shell.setAttribute('data-global-shell', '')
+    shell.textContent = '应用侧边栏与 AI 面板'
+    document.body.appendChild(shell)
+    const previousTitle = document.title
+    const printDescriptor = Object.getOwnPropertyDescriptor(window, 'print')
+    let snapshot: {
+      mode: string | null
+      rootText: string
+      styleMedia: string | null
+      title: string
+    } | null = null
+    const printSpy = vi.fn(() => {
+      snapshot = {
+        mode: document.documentElement.getAttribute('data-ihui-print-mode'),
+        rootText: document.getElementById(PRINT_ROOT_ID)?.textContent ?? '',
+        styleMedia:
+          document.querySelector('style[data-ihui-print-style]')?.getAttribute('media') ?? null,
+        title: document.title,
+      }
+    })
+    Object.defineProperty(window, 'print', {
+      configurable: true,
+      writable: true,
+      value: printSpy,
+    })
+    try {
+      const started = await printHtmlDocument(
+        '<!doctype html><html><head><style>@page{size:A4 portrait;margin:10mm;} section.sheet{color:#111;}</style></head><body><section class="sheet">预算表内容</section></body></html>',
+        '预算表 · 打印',
+      )
+      expect(started).toBe(true)
+      expect(printSpy).toHaveBeenCalledTimes(1)
+      expect(snapshot).toEqual({
+        mode: 'html',
+        rootText: '预算表内容',
+        styleMedia: 'print',
+        title: '预算表 · 打印',
+      })
+      expect(document.getElementById(PRINT_ROOT_ID)?.parentElement).toBe(document.body)
+
+      window.dispatchEvent(new Event('afterprint'))
+      expect(document.getElementById(PRINT_ROOT_ID)).toBeNull()
+      expect(document.querySelector('style[data-ihui-print-style]')).toBeNull()
+      expect(document.documentElement.hasAttribute('data-ihui-print-mode')).toBe(false)
+      expect(document.title).toBe(previousTitle)
+    } finally {
+      if (printDescriptor) Object.defineProperty(window, 'print', printDescriptor)
+      else Reflect.deleteProperty(window, 'print')
+      shell.remove()
+    }
+  })
+
+  it('全局打印样式隐藏侧边栏、顶栏与 AI 面板，并只显示独立打印根节点', () => {
+    const css = readFileSync(path.resolve(process.cwd(), 'app/globals.css'), 'utf8')
+    expect(css).toContain('#ihui-print-root')
+    expect(css).toContain("html[data-ihui-print-mode='html'] body > *:not(#ihui-print-root)")
+    expect(css).toContain("html[data-ihui-print-mode='html'] body > #ihui-print-root")
+    expect(css).toContain("[data-testid='ai-panel-root']")
+    expect(css).toContain('aside[data-main-sidebar]')
+    expect(css).toContain('[data-global-topbar]')
+    expect(css).toContain('[data-file-viewer-header]')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
