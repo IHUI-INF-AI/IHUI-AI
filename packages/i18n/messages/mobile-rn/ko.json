@@ -489,7 +489,7 @@
     "viewAllCreations": "전체 보기",
     "showLessCreations": "접기",
     "allFunctions": "모든 기능",
-    "searchFunctions": "기능 검색",
+    "searchFunctions": "기능 검색 (여러 키워드는 공백으로 구분)",
     "noFunctionsFound": "일치하는 기능이 없습니다",
     "levelIntro": "등급 소개",
     "switchBenefit": "멤버십 혜택 표시 전환",

@@ -489,7 +489,7 @@
     "viewAllCreations": "すべて見る",
     "showLessCreations": "閉じる",
     "allFunctions": "すべての機能",
-    "searchFunctions": "機能を検索",
+    "searchFunctions": "機能を検索（複数キーワードはスペース区切り）",
     "noFunctionsFound": "該当する機能がありません",
     "levelIntro": "レベルの説明",
     "switchBenefit": "特典表示の切替",

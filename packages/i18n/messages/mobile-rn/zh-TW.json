@@ -489,7 +489,7 @@
     "viewAllCreations": "查看全部",
     "showLessCreations": "收合",
     "allFunctions": "全部功能",
-    "searchFunctions": "搜尋功能",
+    "searchFunctions": "搜尋功能，空格分隔多個關鍵詞",
     "noFunctionsFound": "找不到相關功能",
     "levelIntro": "等級介紹",
     "switchBenefit": "切換會員權益顯示",

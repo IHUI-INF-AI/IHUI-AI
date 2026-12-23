@@ -489,7 +489,7 @@
     "viewAllCreations": "View all",
     "showLessCreations": "Show less",
     "allFunctions": "All functions",
-    "searchFunctions": "Search features",
+    "searchFunctions": "Search features (separate keywords with spaces)",
     "noFunctionsFound": "No matching features",
     "levelIntro": "Level details",
     "switchBenefit": "Switch membership view",
