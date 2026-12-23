@@ -169,6 +169,40 @@ function isExpired(expiresAt: string | null): boolean {
   return Number.isFinite(time) && time <= Date.now()
 }
 
+/** 识别医保访问/刷新票据 Cookie 名称，兼容官方改版后的前后缀命名 */
+export function medicalTokenKindOf(
+  key: string,
+): { kind: 'access' | 'refresh'; score: number } | null {
+  const normalized = key.toLowerCase().replace(/[^a-z]/g, '')
+  if (normalized.startsWith('old') || normalized.includes('previous')) return null
+  const isAccess = normalized.endsWith('accesstoken')
+  const isRefresh = normalized.endsWith('refreshtoken')
+  if (!isAccess && !isRefresh) return null
+  const canonical = isAccess ? 'accesstoken' : 'refreshtoken'
+  let score = 1
+  if (normalized === canonical) score = 2
+  if (normalized === `servicemall${canonical}`) score = 3
+  if (normalized.startsWith('new') || normalized.startsWith('next')) score = 4
+  return { kind: isAccess ? 'access' : 'refresh', score }
+}
+
+export function bestMedicalTokenCookie<T extends { name: string; value: string }>(
+  cookies: readonly T[],
+  kind: 'access' | 'refresh',
+  accept: (cookie: T) => boolean = () => true,
+): T | null {
+  let best: T | null = null
+  let bestScore = 0
+  for (const cookie of cookies) {
+    if (!cookie.value || !accept(cookie)) continue
+    const match = medicalTokenKindOf(cookie.name)
+    if (!match || match.kind !== kind || match.score <= bestScore) continue
+    best = cookie
+    bestScore = match.score
+  }
+  return best
+}
+
 export function hashOfficialToken(value: string): string {
   return createHash('sha256').update(value).digest('hex').slice(0, 32)
 }
@@ -346,13 +380,12 @@ export async function saveOfficialSessionFromTarget(
         capturedAt = previous.capturedAt
       }
       // 只要刷新票据仍是同一枚，就保留刷新时间，供后续判断旧页面是否会覆盖新票据
-      const tokenName = channel === 'medical' ? 'service-mall-refreshtoken' : ''
-      const previousToken = tokenName
-        ? ((previous.cookies ?? []).find((cookie) => cookie.name === tokenName)?.value ?? '')
-        : ''
-      const currentToken = tokenName
-        ? (cookies.find((cookie) => cookie.name === tokenName)?.value ?? '')
-        : ''
+      const previousToken =
+        channel === 'medical'
+          ? (bestMedicalTokenCookie(previous.cookies ?? [], 'refresh')?.value ?? '')
+          : ''
+      const currentToken =
+        channel === 'medical' ? (bestMedicalTokenCookie(cookies, 'refresh')?.value ?? '') : ''
       if (previousToken && currentToken && previousToken === currentToken) {
         preservedRefreshedAt = previous.lastRefreshedAt ?? null
       }
