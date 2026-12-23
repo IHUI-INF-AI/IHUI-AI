@@ -16,7 +16,11 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { resolveApiAssetUrl, resolveContentCoverUrl } from '../src/lib/api-asset-url'
+import {
+  resolveAgentAvatarUrl,
+  resolveApiAssetUrl,
+  resolveContentCoverUrl,
+} from '../src/lib/api-asset-url'
 import { resolveWebAssetUrl } from '../src/lib/web-asset-url'
 import { API_BASE_URL } from '../src/lib/config'
 
@@ -71,6 +75,15 @@ describe('API 静态素材地址单一出口', () => {
     )
     expect(resolveContentCoverUrl(null)).toBeUndefined()
     expect(resolveContentCoverUrl('  ')).toBeUndefined()
+  })
+
+  it('智能体上传头像同样按来源分流，不走错底座', () => {
+    expect(resolveAgentAvatarUrl('/uploads/agents/a.webp')).toBe(
+      resolveApiAssetUrl('/uploads/agents/a.webp'),
+    )
+    expect(resolveAgentAvatarUrl('/agents/coze/a.webp')).toBe(
+      resolveWebAssetUrl('/agents/coze/a.webp'),
+    )
   })
 
   it('底座尾斜杠不会拼出双斜杠', () => {

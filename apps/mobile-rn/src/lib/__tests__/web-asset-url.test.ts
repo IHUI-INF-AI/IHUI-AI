@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { resolveAgentAvatarUrl, resolveWebAssetUrl } from '../web-asset-url'
+import { resolveAgentAvatarUrl } from '../api-asset-url'
+import { resolveWebAssetUrl } from '../web-asset-url'
 
 describe('web-asset-url 静态素材路径解析', () => {
   it('已恢复的 /agents/coze/*.webp 头像正常拼接为可渲染 URL', () => {
