@@ -134,7 +134,7 @@ export default function CategoryDetailScreen() {
       header={{
         name: meta?.name || route.params.title,
         description: meta?.description,
-        icon: meta?.icon,
+        icon: resolveContentCoverUrl(meta?.icon),
       }}
       tabLabels={['推荐', '热门', '最新']}
     />

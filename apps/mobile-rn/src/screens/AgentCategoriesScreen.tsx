@@ -165,7 +165,7 @@ export default function AgentCategoriesScreen() {
                 <View style={styles.iconBox}>
                   {cat.icon && (cat.icon.startsWith('http') || cat.icon.startsWith('/')) ? (
                     <AppImage
-                      source={{ uri: cat.icon }}
+                      source={{ uri: resolveContentCoverUrl(cat.icon) ?? cat.icon }}
                       style={styles.iconImage}
                       resizeMode="cover"
                     />

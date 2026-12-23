@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { appAlert } from '../components/BottomPops'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useI18n } from '../i18n'
 import {
   ChatRoomScreen,
@@ -82,7 +83,7 @@ export default function AssistantScreen() {
   }, [])
 
   const userUuid = user?.id ?? ''
-  const userAvatar = user?.avatar ?? ''
+  const userAvatar = resolveContentCoverUrl(user?.avatar) ?? ''
   const userNickname = user?.nickname ?? '我'
 
   useEffect(() => {

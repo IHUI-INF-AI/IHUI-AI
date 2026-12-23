@@ -64,6 +64,7 @@ import {
 import { AppModal } from './common/AppModal'
 import { UpdateReadyMini } from './UpdateReadyMini'
 import { appAlert } from './BottomPops'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { drawerActionKey, drawerActionSpec } from '@ihui/shared'
 import { useOrgServerStore, folderNameById } from '@ihui/shared/chat/conversation-org-server'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -988,7 +989,7 @@ export function Drawer(props: DrawerProps) {
   // 用 `user.nickname` 判会永远为真,底部就永远出用户行、出不了 web 同款登录按钮。
   const isLoggedIn = Boolean(authUser?.id)
   const displayName = authUser?.nickname || user.nickname
-  const displayAvatar = authUser?.avatar || user.avatar
+  const displayAvatar = resolveContentCoverUrl(authUser?.avatar || user.avatar)
 
   /** 未登录 → Login 路由(对齐 web UserRow 登录入口) */
   const handleLoginPress = useCallback(() => {

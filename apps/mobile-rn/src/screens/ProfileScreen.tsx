@@ -1189,7 +1189,11 @@ function EditProfileModal({
             <Avatar
               size={'xl'}
               name={user.nickname || user.username || 'U'}
-              source={user.avatar ? { uri: user.avatar } : undefined}
+              source={
+                user.avatar
+                  ? { uri: resolveContentCoverUrl(user.avatar) ?? user.avatar }
+                  : undefined
+              }
               textColor={tokens.text.primary}
             />
             <View style={styles.editProfileAvatarBadge}>
@@ -1501,7 +1505,7 @@ function ProfileContentSection(): React.JSX.Element {
               id: conv.id,
               title,
               time,
-              imageList: list,
+              imageList: list.map((u) => resolveContentCoverUrl(u) ?? u),
             })
           } else if (tabType === 'video') {
             videoContents.push({
@@ -1509,7 +1513,7 @@ function ProfileContentSection(): React.JSX.Element {
               title,
               time,
               videoUrl: meta.videoUrl ?? '',
-              posterUrl: meta.posterUrl,
+              posterUrl: meta.posterUrl ? resolveContentCoverUrl(meta.posterUrl) : undefined,
               width: meta.width,
               height: meta.height,
             })
