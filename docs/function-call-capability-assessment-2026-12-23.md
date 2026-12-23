@@ -23,6 +23,10 @@
 | 旧基线对比 | 同底层模型旧读数 | 134/200（67.0%）→ 157/200（78.5%），+23 题 |
 | BFCL 官方口径单轮扩样（裸模型） | 13 类 × 10 题，并发 3，JS/Java 参数适配后 | macro **0.8308**（108/130），infra 0 |
 | BFCL 官方口径单轮扩样（IHUI 工具调用契约） | 同上 + 系统提示约束调用形态/schema 遵守/规范数值字面量 | macro **0.8538**（111/130），infra 0 |
+| BFCL 官方口径单轮全量·基础三类 550 题 | `simple_python` 400 + `simple_java` 100 + `simple_javascript` 50，同契约提示，infra 0 | simple_python **372/400 = 93.0%**、simple_java **72/100 = 72.0%**、simple_javascript **41/50 = 82.0%**；三类 macro **0.8233** |
+| BFCL 官方口径单轮全量·multiple 200 题 | 200 题全量，同契约提示，infra 0 | **187/200 = 93.5%** |
+| BFCL 官方口径单轮全量·parallel 200 题 | 200 题全量，同契约提示，infra 0 | **181/200 = 90.5%** |
+| BFCL 官方口径单轮全量·已完成 5 类合计 1150 题 | simple_python / simple_java / simple_javascript / multiple / parallel | 合计 **853/1150 = 74.2%**；5 类 macro 均值 **0.8620**；剩余 8 类 2491 题后台续跑中，未冒充全量成绩 |
 | BFCL 官方口径单轮冒烟 | 13 类 × 3 题，JS/Java 参数适配后 | macro **0.8205**（32/39）；simple_python/multiple/parallel/parallel_multiple/irrelevance/live_simple/live_irrelevance/live_relevance 均 3/3 |
 | 单轮 3 次重复统计 | 13 类 × 2 题 × 3 次 | 三次 macro：0.8846 / 0.8462 / 0.8846；中位数 **0.8846**，极差 **0.0384** |
 | BFCL Memory 冒烟 | 三后端（kv / vector / rec_sum）各 1 题，新提示重建快照后最终代码 | 三后端均 **1/1**（accuracy 1.0） |
@@ -34,11 +38,13 @@
 | BFCL Memory student 全量 50 题 | 三后端同模型，10 段前置对话，详细笔记版快照 | kv **36/50 = 72.0%**、vector **40/50 = 80.0%**、rec_sum **47/50 = 94.0%**；失败全部为 `agentic:answer_not_found` |
 | BFCL Memory 全场景合计 155 题 | customer 30 + finance 25 + healthcare 25 + notetaker 25 + student 50 | kv **120/155 = 77.4%**、vector **131/155 = 84.5%**、rec_sum **143/155 = 92.3%**；三后端均无 infra，全部失败均为 `agentic:answer_not_found` |
 | 工具检索 Golden 100 条 | 生产检索器离线排序 | **Recall@1 100% / Recall@5 100% / MRR 1.000**（基线 70% / 99% / 0.8182） |
-| 自动化测试 | 本任务相关单测 | 决策纪律 38 passed + 修正后重复调用单测 1 passed；工具检索 72 passed；代码执行 28 passed；Memory 相关 17 passed |
+| 自动化测试 | 本任务相关单测 | 决策纪律 38 passed + 修正后重复调用单测 1 passed；工具检索 72 passed；代码执行 28 passed；Memory 相关 17 passed；单轮脚本 3 passed；模型路由台账 6 passed（路由相关合计 47 passed） |
 
 **200 题失败结构**：`instance_state_mismatch` 25 题、`execution_response_mismatch` 17 题、`empty_turn_model_response` 1 题；首次失分轮次分布为第 1 轮 14 题、第 2 轮 16 题、第 3 轮 5 题、第 4 轮 6 题、第 5 轮 2 题。典型形态是模型把有先后依赖的调用并发/倒序发出（如先 `find` 再 `cd`）、建完目录后漏掉复制动作、或只查状态不动手执行。
 
 **单轮 13 类 × 10 题分类明细**：裸模型基线（`single-all13-limit10-20261223.json`，macro 0.8308）为 simple_python 10/10、simple_java 5/10、simple_javascript 6/10、multiple 9/10、parallel 8/10、parallel_multiple 10/10、irrelevance 10/10、live_simple 10/10、live_multiple 7/10、live_parallel 8/10、live_parallel_multiple 6/10、live_irrelevance 10/10、live_relevance 9/10。加入 IHUI 工具调用契约提示后的最终结果（`single-all13-limit10-v2-20261223.json`，macro 0.8538，infra 0）为 simple_python 10/10、simple_java 6/10、simple_javascript 8/10、multiple 9/10、parallel 8/10、parallel_multiple 10/10、irrelevance 10/10、live_simple 10/10、live_multiple 7/10、live_parallel 9/10、live_parallel_multiple 5/10、live_irrelevance 10/10、live_relevance 9/10。契约提示净增 3 题，主要改善 JavaScript（+2）、live_parallel（+1）、simple_java（+1），但 live_parallel_multiple 从 6 降到 5，说明多工具并行组合仍是模型短板。同时修复了适配器的两个真实缺陷：Java/JS schema 数值字段被模型编码成字符串（如 `"50"`）时还原为数字字面量，以及 JS 的 dict/array 参数以变量名字符串传入时不再被错误加引号。
+
+**单轮全量 5 类 1150 题失败结构**：未通过 97 题（失分率 8.4%），全部为模型输出内容/参数不符，infra 0。按官方报错归因：枚举值改写或带修饰词（如把 `human` 写成 `human cell`、把 `4` 写成 `5`）33 题；调用数量不对（漏调/多调/重复调）23 题；parallel 无法匹配到任一参考答案 9 题；普通参数值错误 15 题；嵌套类型不符 5 题；列表/元组类型不符 6 题；字典键/值不符 5 题；漏必填可选参数 1 题。分类看短板仍是 simple_java（28/100 失分，类名/构造表达式与严格类型）、simple_javascript（9/50）和 parallel（19/200），simple_python 仅失 28/400、multiple 失 13/200。这组全量读数证明：最大失分点不是“不会调工具”，而是**严格照 schema 原样填参数、独立子任务数量不遗漏、并行调用一一匹配**。
 
 **Memory 本轮加固与实测**：修复了按后端生成工具契约提示（kv 的 `archival_memory_add(key,value)`、vector 只收 `text`、rec_sum 的 `memory_append/memory_retrieve`）、查询前注入当前 core/context、批量写入归一化、BM25+ 排序去掉 `score>0` 过滤、以及缺失答复时确定性补一次全量复核（`_MemoryExhaustiveQueryLLM`；kv 没有 `archival_memory_retrieve_all`，改用 `archival_memory_key_search(k=50)`）。前置写入提示从“摘要”升级为“详细长期记忆笔记”：明确禁止把专有出版物/品牌、具体小数、事件名、损伤或隐喻换成泛称，要求保留原词与上下文；查询提示要求先引用记忆原文短语，再用最短规范单数名词短语作答。结果：customer 全量 30 题从 kv 22/30、vector 23/30、rec_sum 23/30 提升到 kv 25/30、vector 27/30、rec_sum 27/30，失败全部为 `agentic:answer_not_found`、无 infra；此前三后端共同缺失的 `Creative Boom`、`1.8 inches` 已被快照覆盖，vector/rec_sum 还覆盖了 `corner dents` 与 `impromptu`。随后把详细笔记提示扩展到剩余全部场景，完成 Memory 五场景全量 155 题（customer 30 + finance 25 + healthcare 25 + notetaker 25 + student 50）：kv **120/155 = 77.4%**、vector **131/155 = 84.5%**、rec_sum **143/155 = 92.3%**，三后端全部失败均为 `agentic:answer_not_found`，无 infra。分场景看，rec_sum 在 student 94%、notetaker 96%，vector 在 healthcare 96%，kv 在 finance 仅 64%、student 72%，说明详细笔记提示对多数场景泛化有效，但 kv 后端的检索覆盖仍是明显短板，且部分题中模型会把记忆问答误当成业务数据查询、用中文拒绝作答。
 
@@ -52,7 +58,7 @@
 - 单测：`tests/test_state_fidelity.py`、`tests/test_action_coverage.py`；同步修正 `tests/test_multi_action_guard.py` 中与 12-20 已落地的同批重复去重语义冲突的旧期望。
 
 ### P1 官方口径评测链
-- 新建 `fc-bench/enterprise/agentloop_bfcl_single_bench.py`：覆盖 BFCL v4 单轮 13 类官方数据，直接调用官方 `ast_checker` 判分；支持类别/限量/并发/超时/重复次数/磁盘缓存（off/read/write/readwrite）与断点输出；对 `simple_javascript` / `simple_java` 把 OpenAI JSON 参数转成官方 checker 期望的源码字面量，并修复数值字符串与 JS dict/array 变量名字符串的字面量编码；默认注入 IHUI 工具调用契约系统提示（要求必须调用相关工具、遵守 schema 枚举/必填项、数值用 JSON 数字、不得以代码块代替调用）；单测 `test_agentloop_bfcl_single_bench.py` 3 passed。
+- 新建 `fc-bench/enterprise/agentloop_bfcl_single_bench.py`：覆盖 BFCL v4 单轮 13 类官方数据，直接调用官方 `ast_checker` 判分；支持类别/限量/并发/超时/重复次数/磁盘缓存（off/read/write/readwrite，按请求内容 sha256 命中、可中断后用同一缓存目录续跑）；对 `simple_javascript` / `simple_java` 把 OpenAI JSON 参数转成官方 checker 期望的源码字面量，并修复数值字符串与 JS dict/array 变量名字符串的字面量编码；默认注入 IHUI 工具调用契约系统提示（要求必须调用相关工具、遵守 schema 枚举/必填项、数值用 JSON 数字、不得以代码块代替调用）；单测 `test_agentloop_bfcl_single_bench.py` 3 passed。
 - `fc-bench/enterprise/agentloop_bfcl_agentic_bench.py`：Memory 前置写入提示升级为详细长期记忆笔记（保留专名/小数/事件/隐喻原词），查询提示要求先引用原文再用规范单数名词回答；配合三后端快照重建，customer 30 题达到 kv 83.3%、vector 90.0%、rec_sum 90.0%。
 - `fc-bench/enterprise/agentloop_bfcl_agentic_bench.py`：`default_web_search` 增加磁盘缓存与冻结模式（`IHUI_EVAL_WEB_SEARCH_CACHE_FILE`、`IHUI_EVAL_WEB_SEARCH_FROZEN=1`），写盘使用临时文件 + `os.replace`；新增对应单测通过。
 - 结果文件：`fc-bench/bfcl-data/single-all13-smoke-20261223-v2.json`、`single-all13-repeat3-20261223.json`、`memory-vector-smoke-20261223.json`、`memory-kv-smoke-20261223.json`、`memory-rec_sum-smoke-20261223.json`。
@@ -70,9 +76,9 @@
 ## 四、还差在哪（客观差距与未完成边界）
 
 1. **模型决策纪律仍是最大差距**：43 道未全过题全部落在状态/回执不匹配，集中在依赖顺序、遗漏中途动作、把“查询到信息”当成“完成任务”。框架能提醒与收敛，但不能替模型做每一次语义决策；继续提升需要更强模型或更多训练/提示闭环。
-2. **官方全量单轮 3641 题尚未跑完**：目前完成 13 类 × 10 题扩样（裸模型 macro 0.8308、IHUI 工具调用契约 macro 0.8538，infra 0）、13 类冒烟与 3 次重复小样本，证明评测链可用；全量受账号池吞吐与时长限制（按限速约 90 分钟），未冒充全量成绩；单轮脚本新增的 3 次网络/模型调用重试与 Java/JS 字面量适配已有离线单测（`test_agentloop_bfcl_single_bench.py` 3 passed）。
-3. **Memory 三后端已完成 customer 全量 30 题（83.3% / 90.0% / 90.0%），剩余差距集中在严格词面判分与个别检索/快照遗漏**：kv 25/30、vector 27/30、rec_sum 27/30，失败全部是答案未命中（`agentic:answer_not_found`）。剩余失败主要有三类：① 严格词面判分——模型依据用户原话回答 `corner dents`、`latte-art contest`、`digital artwork`，而官方标准答案是单数/无连字符短语 `corner dent`、`art contest`、`digital art`，即使语义正确也被判错；② kv 快照仍漏掉 `corner dents` 与 `impromptu` 两处细节（vector/rec_sum 已覆盖），kv case 13 的 `39` 价格和 case 29 的信任品牌也未进入快照；③ kv case 14 模型异常用中文拒绝作答。另需如实说明：当前本地 MemoryBackend 仍是零成本替身，kv 的 `key_search` 直接返回 key+value（官方只返回 key 排名），vector 用 BM25+ 词法排序代替官方 all-MiniLM-L6-v2 向量嵌入；已完成 Memory 五场景全量 155 题，合计 kv 120/155（77.4%）、vector 131/155（84.5%）、rec_sum 143/155（92.3%）；分场景差异明显（kv finance 64.0%、student 72.0%，rec_sum student 94.0%、notetaker 96.0%），说明 kv 后端与复杂检索仍是弱项；由于本地替身口径与官方嵌入/检索实现不同，仍不能把该成绩直接等同于官方 Memory 全场景排名。
-4. **在线路由已接台账，但当前可用候选与台账模型重叠有限**：`ModelRouter` 已按工具任务实测率做收缩排序，缺失/损坏自动降级、开关可回退并有 6 个单测 + 原有路由 41 个单测通过（合计 47 passed）；不过当前 `default_models.json` 里的 103 个模型与台账里的实测模型大多不同名（台账多是 `doubao/…`、`workbuddy/…` 等账号池路由），因此现阶段对线上默认目录的直接重排影响有限，需要后续把更多默认候选纳入离线评测或建立明确别名表，才能形成真实流量收益。
+2. **官方全量单轮 3641 题尚未跑完，已完成 5 类 1150 题全量**：当前完整读数覆盖 simple_python（372/400）、simple_java（72/100）、simple_javascript（41/50）、multiple（187/200）、parallel（181/200），5 类合计 853/1150 = 74.2%、macro 均值 0.8620，infra 0；仍有 8 类 2491 题（parallel_multiple、irrelevance、live_simple、live_relevance、live_parallel、live_parallel_multiple、live_multiple、live_irrelevance）在后台用同一缓存目录续跑，未冒充全量成绩。全量结果进一步证实失分主因是 schema 字面量不严格遵守（枚举改写/带修饰词 33 题）与调用数量不足/多余（23 题），其次是 parallel 无法匹配参考答案（9 题）以及 Python/Java/JavaScript 三类中 Java 的类名与构造表达式严格类型短板（Java 失分 28/100）；单轮脚本的 3 次网络/模型调用重试与 Java/JS 字面量适配已有离线单测（`test_agentloop_bfcl_single_bench.py` 3 passed）。
+3. **Memory 三后端已完成五场景全量 155 题，剩余差距集中在严格词面判分、kv 检索覆盖与本地替身口径**：合计 kv 120/155（77.4%）、vector 131/155（84.5%）、rec_sum 143/155（92.3%），全部失败均为 `agentic:answer_not_found`、无 infra；其中 customer 全量 30 题为 kv 25/30、vector 27/30、rec_sum 27/30。剩余失败主要有三类：① 严格词面判分——模型依据用户原话回答 `corner dents`、`latte-art contest`、`digital artwork`，而官方标准答案是单数/无连字符短语 `corner dent`、`art contest`、`digital art`，即使语义正确也被判错；② kv 快照仍漏掉 `corner dents` 与 `impromptu` 两处细节（vector/rec_sum 已覆盖），kv case 13 的 `39` 价格和 case 29 的信任品牌也未进入快照；③ kv case 14 模型异常用中文拒绝作答。另需如实说明：当前本地 MemoryBackend 仍是零成本替身，kv 的 `key_search` 直接返回 key+value（官方只返回 key 排名），vector 用 BM25+ 词法排序代替官方 all-MiniLM-L6-v2 向量嵌入；已完成 Memory 五场景全量 155 题，合计 kv 120/155（77.4%）、vector 131/155（84.5%）、rec_sum 143/155（92.3%）；分场景差异明显（kv finance 64.0%、student 72.0%，rec_sum student 94.0%、notetaker 96.0%），说明 kv 后端与复杂检索仍是弱项；由于本地替身口径与官方嵌入/检索实现不同，仍不能把该成绩直接等同于官方 Memory 全场景排名。
+4. **在线路由已接台账，但当前可用候选与台账模型 0 个同名匹配**：`ModelRouter` 已按工具任务实测率做收缩排序，缺失/损坏自动降级、开关可回退并有 6 个单测 + 原有路由 41 个单测通过（合计 47 passed）；不过现读 `apps/ai-service/app/data/default_models.json` 的 103 个模型与台账里 25 个多轮实测模型精确交集为 **0**（台账模型是 `doubao/…`、`workbuddy/…` 等账号池路由名），因此现阶段对线上默认目录的直接重排影响为 0，需要后续把更多默认候选纳入离线评测或建立经核实的同名别名表，才能形成真实流量收益。
 
 ## 五、结果文件索引
 
@@ -81,6 +87,10 @@
 - `fc-bench/bfcl-data/single-all13-repeat3-20261223.json`（3 次重复统计）
 - `fc-bench/bfcl-data/single-all13-limit10-20261223.json`（裸模型 13 类 × 10 题基线，macro 0.8308 / infra 0）
 - `fc-bench/bfcl-data/single-all13-limit10-v2-20261223.json`（IHUI 工具调用契约版，macro 0.8538 / 111/130 / infra 0）
+- `fc-bench/bfcl-data/single-full-basic3-20261223.json`（单轮全量基础三类 550 题：simple_python 372/400、simple_java 72/100、simple_javascript 41/50，macro 0.8233）
+- `fc-bench/bfcl-data/single-full-multiple-20261223.json`（单轮全量 multiple 200 题：187/200）
+- `fc-bench/bfcl-data/single-full-parallel-20261223.json`（单轮全量 parallel 200 题：181/200）
+- `fc-bench/bfcl-data/.llm-cache-single-full-20261223/`（单轮全量请求的磁盘缓存，用于剩余 8 类续跑）
 - `fc-bench/bfcl-data/memory-{kv,vector,rec_sum}-smoke-20261223.json`（memory 三后端冒烟，最终均 1/1）
 - `fc-bench/bfcl-data/memory-{kv,vector,rec_sum}-customer10-20261223.json`（memory 三后端 customer 前 10 题，最终均 10/10）
 - `fc-bench/bfcl-data/memory-{kv,vector,rec_sum}-customer30-20261223.json`（memory 三后端 customer 全量 30 题：kv 25/30、vector 27/30、rec_sum 27/30）
