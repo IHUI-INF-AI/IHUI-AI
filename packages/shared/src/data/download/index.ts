@@ -85,6 +85,11 @@ export const DOWNLOAD_SYS_REQ_KEY: Readonly<Record<DownloadPlatformKey, string>>
   cli: 'nav.downloadCliSysReq',
 }
 
+/** 没有独立安装包、但可用在线命令或包页安装的端:给一个可点的官方入口(CLI 走 npm) */
+export const DOWNLOAD_DOCS_URL: Partial<Record<DownloadPlatformKey, string>> = {
+  cli: 'https://www.npmjs.com/package/ihui-cli',
+}
+
 /** 安装指南词包键 */
 export const DOWNLOAD_INSTALL_KEY: Readonly<Record<DownloadPlatformKey, string>> = {
   web: 'nav.downloadWebInstallGuide',

@@ -24,6 +24,7 @@ import {
 import { badgeBox, badgeTextStyle, cardSurface, Tappable } from '@ihui/ui-native'
 
 import {
+  DOWNLOAD_DOCS_URL,
   DOWNLOAD_INSTALL_KEY,
   DOWNLOAD_PLATFORMS,
   DOWNLOAD_SYS_REQ_KEY,
@@ -127,6 +128,9 @@ export function DownloadHubScreen({
           const assets = view?.assets ?? []
           const open = openKey === entry.key
           const hasAssets = assets.length > 0
+          const docsUrl = DOWNLOAD_DOCS_URL[entry.key]
+          // 与 Web 同判据:有安装包,或运行期已确认可用版本(如 CLI 走 npm)即算可获取
+          const available = hasAssets || (view?.source === 'live' && Boolean(view?.version))
           return (
             <View key={entry.key} style={styles.card} testID={`download-card-${entry.key}`}>
               <Tappable
@@ -142,9 +146,9 @@ export function DownloadHubScreen({
                   <Text style={styles.cardTitle}>{t(entry.labelKey)}</Text>
                   <Text style={styles.cardDesc}>{t(entry.descKey)}</Text>
                 </View>
-                <View style={[styles.badge, hasAssets ? styles.badgeOn : styles.badgeOff]}>
+                <View style={[styles.badge, available ? styles.badgeOn : styles.badgeOff]}>
                   <Text style={styles.badgeText}>
-                    {hasAssets ? t('nav.downloadAvailable') : t('nav.downloadComingSoon')}
+                    {available ? t('nav.downloadAvailable') : t('nav.downloadComingSoon')}
                   </Text>
                 </View>
               </Tappable>
@@ -174,7 +178,20 @@ export function DownloadHubScreen({
                         <Text style={styles.assetHint}>{t('downloadHub.openLink')}</Text>
                       </Tappable>
                     ))
-                  ) : (
+                  ) : available && docsUrl ? (
+                    <Tappable
+                      accessibilityRole="link"
+                      style={styles.assetRow}
+                      onPress={() => onOpenUrl(docsUrl)}
+                      testID={`download-doc-${entry.key}`}
+                    >
+                      <DownloadIcon size={ICON_SIZES.sm} color={tk.brand.cta} />
+                      <Text style={styles.assetText} numberOfLines={1}>
+                        {t(entry.labelKey)}
+                      </Text>
+                      <Text style={styles.assetHint}>{t('downloadHub.openLink')}</Text>
+                    </Tappable>
+                  ) : available ? null : (
                     <Text style={styles.meta}>
                       {view?.source === 'unavailable'
                         ? t('nav.downloadComingSoonHint').replace('{platform}', t(entry.labelKey))
