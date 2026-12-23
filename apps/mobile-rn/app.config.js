@@ -331,7 +331,13 @@ module.exports = ({ config }) => {
       './plugins/withReleaseApiBaseGuard.cjs',
       // Android 被控端（2026-12-05）：屏幕采集 + H.264 硬编 + WebSocket 推流 + 无障碍手势注入。
       // 让同账号的电脑/手机接管这台手机的画面；android/ 不入仓，必须由插件在 prebuild 生成。
-      './plugins/withRemoteHost.cjs',
+      // 前台服务(mediaProjection 类型)权限用途文案：商店材料对账按 PERMISSION_EVIDENCE_KEYS 读这一键
+      [
+        './plugins/withRemoteHost.cjs',
+        {
+          mediaProjectionPermission: '远程协助:仅在您主动发起并授权后,采集本机屏幕画面推送给同账号设备用于远程操作',
+        },
+      ],
       // Android 开屏图 + 样式:未装 expo-splash-screen 时 prebuild 的 legacy 分支
       // 不会写 drawable 资源,原生目录里留的是模板灰白占位图(详见插件头注释)
       './plugins/withSplash.cjs',

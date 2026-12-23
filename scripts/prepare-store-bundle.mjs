@@ -57,6 +57,9 @@ const PERMISSION_EVIDENCE_KEYS = Object.freeze({
   // 应用内整包更新:Android 8(API 26)起,拉起系统安装器的调用方必须持有该权限。
   // 用途键住在 app.config.js 的 withApkInstaller 插件配置里(详见该插件头注)。
   'android.permission.REQUEST_INSTALL_PACKAGES': ['installPackagesPermission'],
+  // 远程协助前台服务(mediaProjection 类型):Android 14(API 34)起声明该前台服务类型必须同时持有此权限。
+  // 用途键住在 app.config.js 的 withRemoteHost 插件配置里(与 withRemoteHost.cjs 的 PERMISSIONS 注入同源)。
+  'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION': ['mediaProjectionPermission'],
 })
 
 /**
@@ -272,9 +275,10 @@ function loadInputs() {
   const privacyPath = join(RN_DIR, 'src', 'constants', 'privacyPolicy.ts')
   if (!existsSync(privacyPath)) throw new Error('privacyPolicy.ts 不存在')
   const raw = readFileSync(privacyPath, 'utf8')
-  const company = (raw.match(/PRIVACY_POLICY_COMPANY\s*=\s*'([^']+)'/) ?? [])[1] ?? null
+  // 常量被并发重构移除后回落到正文现读:公司=正文里唯一「…有限公司」署名段,生效日期=「生效日期:…」段。
+  const company = (raw.match(/PRIVACY_POLICY_COMPANY\s*=\s*'([^']+)'/) ?? [])[1] ?? ([...raw.matchAll(/text:\s*'([^']*(?:有限公司|有限责任公司))'/g)].pop() ?? [])[1] ?? null
   const email = (raw.match(/PRIVACY_POLICY_EMAIL\s*=\s*'([^']+)'/) ?? [])[1] ?? null
-  const effectDate = (raw.match(/PRIVACY_POLICY_EFFECTIVE_DATE\s*=\s*'([^']+)'/) ?? [])[1] ?? null
+  const effectDate = (raw.match(/PRIVACY_POLICY_EFFECTIVE_DATE\s*=\s*'([^']+)'/) ?? [])[1] ?? (raw.match(/生效日期[:：]\s*([0-9]{4}\s*年\s*[0-9]{1,2}\s*月\s*[0-9]{1,2}\s*日)/) ?? [])[1] ?? null
   const paragraphs = [...raw.matchAll(/text:\s*'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'"))
   // 权限取自 prebuild 生成的 manifest(产物面),不取自 app.json —— 见 extractManifestPermissions 头注
   const manifestPath = join(RN_DIR, 'android', 'app', 'src', 'main', 'AndroidManifest.xml')
