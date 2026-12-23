@@ -6890,6 +6890,7 @@ async function persistStagedHtmlSnapshot(bucket) {
   return task
 }
 function restoreStagedSnapshotForActiveBuild() {
+  const restoredStartedAt = Date.now()
   const revision = webBuildRevision(activeWebBuildSignature)
   if (!revision) return 0
   let buf
@@ -6925,7 +6926,7 @@ function restoreStagedSnapshotForActiveBuild() {
   }
   if (!entries.size && !dynamicEntries.size) return 0
   adoptedStagedHtml = { revision, entries, dynamicEntries, restoredFromDisk: true }
-  console.log(`${new Date().toISOString()} restored staged snapshot ${entries.size} public + ${dynamicEntries.size} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes)`)
+  console.log(`${new Date().toISOString()} restored staged snapshot ${entries.size} public + ${dynamicEntries.size} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes ${Date.now() - restoredStartedAt}ms)`)
   return entries.size + dynamicEntries.size
 }
 async function storeStagedInactiveEntry(sha, kind, key, url, status, headers, raw) {
