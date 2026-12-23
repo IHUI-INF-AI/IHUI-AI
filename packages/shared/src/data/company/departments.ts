@@ -872,14 +872,14 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: '高级 AI 工具',
-            summary: '记忆、子智能体、上下文、规格、计划、注册中心、A2A、编排与计算机操作。',
+            summary: '记忆、子智能体、上下文、规格、计划、资源更新中心、A2A、编排与计算机操作。',
             href: '/memory',
             pages: [
               p('子智能体', '/subagents'),
               p('上下文', '/context'),
               p('规格', '/spec'),
               p('计划', '/plan'),
-              p('注册中心', '/registry'),
+              p('资源更新中心', '/registry'),
               p('A2A', '/a2a'),
               p('编排', '/orchestration'),
               p('计算机操作', '/computer-use'),

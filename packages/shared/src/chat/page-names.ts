@@ -26,7 +26,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/workspace': '工作空间',
   '/community/plaza': '广场',
   '/community': '社区',
-  '/news/articles': '文章',
+  '/news/articles': 'AI 技术文章',
   '/news': '资讯',
   '/search': '搜索',
   '/notifications': '通知中心',
