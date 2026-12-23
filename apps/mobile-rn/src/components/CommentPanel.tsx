@@ -14,7 +14,7 @@ import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from
 import { createComment, getComments, type CommentItem } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Avatar, Button, Loading } from '@ihui/ui-native'
-import { TextField } from '@ihui/rn-app'
+import { EmptyState, ErrorState, ErrorToast, TextField } from '@ihui/rn-app'
 import {
   FONT_WEIGHTS,
   ICON_SIZES,
@@ -44,6 +44,7 @@ export function CommentPanel({ visible, onClose, resourceId, onTotalChange }: Co
   const [text, setText] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [reloadSeq, setReloadSeq] = useState(0)
   const totalRef = useRef(0)
   const loadSeq = useRef(0)
 
@@ -82,7 +83,7 @@ export function CommentPanel({ visible, onClose, resourceId, onTotalChange }: Co
     return () => {
       loadSeq.current += 1
     }
-  }, [visible, resourceId, onTotalChange, t])
+  }, [visible, resourceId, reloadSeq, onTotalChange, t])
 
   const handleSubmit = async (): Promise<void> => {
     const content = text.trim()
@@ -122,8 +123,24 @@ export function CommentPanel({ visible, onClose, resourceId, onTotalChange }: Co
           data={comments}
           keyExtractor={(item) => item.id}
           style={styles.list}
-          contentContainerStyle={comments.length === 0 ? styles.listEmpty : undefined}
-          ListEmptyComponent={<Text style={styles.emptyText}>{error || t('comment.empty')}</Text>}
+          contentContainerStyle={comments.length === 0 ? styles.listFill : undefined}
+          ListEmptyComponent={
+            error ? (
+              <ErrorState
+                dense
+                message={error}
+                onRetry={() => setReloadSeq((n) => n + 1)}
+                colorScheme={resolvedTheme}
+              />
+            ) : (
+              <EmptyState
+                bare
+                barePadding="4xl"
+                title={t('comment.empty')}
+                colorScheme={resolvedTheme}
+              />
+            )
+          }
           renderItem={({ item }) => (
             <View style={styles.item}>
               <Avatar
@@ -146,9 +163,7 @@ export function CommentPanel({ visible, onClose, resourceId, onTotalChange }: Co
           )}
         />
       )}
-      {!loading && error && comments.length > 0 ? (
-        <Text style={styles.inlineError}>{error}</Text>
-      ) : null}
+      <ErrorToast message={!loading && error && comments.length > 0 ? error : null} />
       <View style={styles.inputRow}>
         <TextField
           colorScheme={resolvedTheme}
@@ -176,23 +191,10 @@ export function CommentPanel({ visible, onClose, resourceId, onTotalChange }: Co
 const styles = StyleSheet.create({
   loading: { marginVertical: rnSpacing['4xl'] },
   list: { flex: 1, paddingHorizontal: rnSpacing.lg } as ViewStyle,
-  listEmpty: {
+  listFill: {
     flexGrow: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: rnSpacing['4xl'],
   } as ViewStyle,
-  emptyText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    color: tokens.text.medium,
-  } as TextStyle,
-  inlineError: {
-    paddingHorizontal: rnSpacing.lg,
-    paddingTop: rnSpacing.xs,
-    fontSize: rnType.caption.size,
-    color: tokens.text.medium,
-  } as TextStyle,
   item: { flexDirection: 'row', paddingVertical: rnSpacing['sm-loose'] } as ViewStyle,
   body: { flex: 1 } as ViewStyle,
   nickname: {

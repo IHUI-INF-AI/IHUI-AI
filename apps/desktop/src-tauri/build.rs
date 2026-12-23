@@ -175,6 +175,7 @@ fn main() {
             "desktop_hud_status",
             "desktop_hud_action",
             "desktop_quick_command_parse",
+            "desktop_quick_command_execute",
             "read_text_file",
             "read_binary_file",
             "write_text_file",

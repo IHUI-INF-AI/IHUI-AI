@@ -21,6 +21,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsTopicsStyles } from './news-topics-styles'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { formatNewsTime as formatTime } from './news-format'
 import { NewsTopicChronicleModal } from './NewsTopicChronicleModal'
 
@@ -163,27 +164,23 @@ export function NewsTopicsBoard({ t, colorScheme = 'light', header, onOpenArticl
         </View>
 
         {showInitialSkeleton ? (
-          <View style={styles.stateCard}>
-            <Text style={styles.stateText}>{t('aiNews.newsTopics.rnLoading')}</Text>
-          </View>
+          <EmptyState dense title={t('aiNews.newsTopics.rnLoading')} colorScheme={colorScheme} />
         ) : error && activeCount === 0 ? (
-          <View style={styles.stateCard}>
-            <Text style={styles.stateText}>{error}</Text>
-            <View style={styles.actionRow}>
-              <Button variant="tertiary" size="mini" onPress={refresh}>
-                <Text style={styles.actionText}>{t('aiNews.newsTopics.reload')}</Text>
-              </Button>
-            </View>
-          </View>
+          <ErrorState
+            dense
+            message={error}
+            onRetry={refresh}
+            retryLabel={t('aiNews.newsTopics.reload')}
+            colorScheme={colorScheme}
+          />
         ) : groups.length === 0 ? (
-          <View style={styles.stateCard}>
-            <Text style={styles.stateText}>{t('aiNews.newsTopics.empty', { query: query.trim() })}</Text>
-            <View style={styles.actionRow}>
-              <Button variant="tertiary" size="mini" onPress={() => setQuery('')}>
-                <Text style={styles.actionText}>{t('aiNews.newsTopics.clearSearch')}</Text>
-              </Button>
-            </View>
-          </View>
+          <EmptyState
+            dense
+            title={t('aiNews.newsTopics.empty', { query: query.trim() })}
+            actionLabel={t('aiNews.newsTopics.clearSearch')}
+            onAction={() => setQuery('')}
+            colorScheme={colorScheme}
+          />
         ) : (
           groups.map((group) => (
             <View key={group.id} style={styles.groupHead}>
@@ -287,3 +284,5 @@ function TopicCard({
     </View>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

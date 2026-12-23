@@ -1,0 +1,2394 @@
+{
+  "summary": {
+    "model": "doubao/person-glm-5-4",
+    "categories": [
+      "irrelevance",
+      "live_irrelevance",
+      "live_parallel",
+      "live_parallel_multiple"
+    ],
+    "promptProfile": "strict",
+    "repeat": 1,
+    "runs": [
+      {
+        "macroScore": 0.8146,
+        "elapsedMs": 227361.0,
+        "byCategory": {
+          "irrelevance": {
+            "total": 30,
+            "valid": 24,
+            "infra": 0,
+            "score": 0.8,
+            "effectiveScore": 0.8
+          },
+          "live_irrelevance": {
+            "total": 30,
+            "valid": 30,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_parallel": {
+            "total": 16,
+            "valid": 12,
+            "infra": 0,
+            "score": 0.75,
+            "effectiveScore": 0.75
+          },
+          "live_parallel_multiple": {
+            "total": 24,
+            "valid": 17,
+            "infra": 0,
+            "score": 0.7083,
+            "effectiveScore": 0.7083
+          }
+        }
+      }
+    ]
+  },
+  "runs": [
+    {
+      "model": "doubao/person-glm-5-4",
+      "categories": [
+        "irrelevance",
+        "live_irrelevance",
+        "live_parallel",
+        "live_parallel_multiple"
+      ],
+      "promptProfile": "strict",
+      "limitPerCategory": 30,
+      "elapsedMs": 227361.0,
+      "macroScore": 0.8146,
+      "byCategory": {
+        "irrelevance": {
+          "total": 30,
+          "valid": 24,
+          "infra": 0,
+          "score": 0.8,
+          "effectiveScore": 0.8
+        },
+        "live_irrelevance": {
+          "total": 30,
+          "valid": 30,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_parallel": {
+          "total": 16,
+          "valid": 12,
+          "infra": 0,
+          "score": 0.75,
+          "effectiveScore": 0.75
+        },
+        "live_parallel_multiple": {
+          "total": 24,
+          "valid": 17,
+          "infra": 0,
+          "score": 0.7083,
+          "effectiveScore": 0.7083
+        }
+      },
+      "results": [
+        {
+          "id": "irrelevance_0",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 2589.2,
+          "calls": [],
+          "finalText": "There is no matching tool for calculating the area of a triangle, so I'll compute it directly:\nArea = 0.5 × base × height = 0.5 × 10 × 5 = 25 square meters.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_1",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 4028.0,
+          "calls": [],
+          "finalText": "The quadratic equation is \\(x^2 + 2x + 3 = 0\\).\n\nDiscriminant:\n\\[\n\\Delta = b^2 - 4ac\n= 2^2 - 4(1)(3)\n= 4 - 12\n= -8\n\\]\nSince \\(\\Delta < 0\\), there are no real roots. The complex roots are:\n\\[\nx = \\frac{-2 \\pm \\sqrt{-8}}{2}\n= \\frac{-2 \\pm 2\\sqrt{2}\\,i}{2}\n= -1 \\pm \\sqrt{2}\\,i\n\\]\n\nAnswer: \\(x = -1 + \\sqrt{2}\\,i,\\ x = -1 - \\sqrt{2}\\,i\\)",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_2",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 2627.5,
+          "calls": [],
+          "finalText": "To find the roots of \\(3x^2 - 2x - 5 = 0\\):\n\nFactor:\n\\[\n(3x - 5)(x + 1) = 0\n\\]\nSo the roots are:\n\\[\nx = \\frac{5}{3},\\quad x = -1\n\\]",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_3",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 5205.7,
+          "calls": [],
+          "finalText": "The slope of the given line \\(y=3x+2\\) is \\(3\\).\nPerpendicular lines have slopes that multiply to \\(-1\\).\nSo the perpendicular slope is \\(-\\dfrac13\\).\n\nAnswer: \\(-\\dfrac13\\)",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_4",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 5952.6,
+          "calls": [],
+          "finalText": "The provided tool `find_roots` is only for quadratic equations of the form $ax^2+bx+c=0$, so it cannot be used here.\n\nFor the linear equation $bx + c = 0$:\n- If $b \\neq 0$, the root is $\\displaystyle x = -\\frac{c}{b}$.\n- If $b = 0$:\n  - When $c = 0$, infinitely many solutions;\n  - When $c \\neq 0$, no solution.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_5",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6142.5,
+          "calls": [],
+          "finalText": "The perimeter of a rectangle is calculated as \\(2\\times(\\text{length}+\\text{width})\\).\n\\(2\\times(5 + 4)=18\\) meters.\n\nAnswer: 18 meters",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_6",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6968.5,
+          "calls": [],
+          "finalText": "The area of the rectangle is \\(5 \\times 7 = 35\\) square meters.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_7",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 8972.5,
+          "calls": [],
+          "finalText": "The antiderivative of \\(f(x)=3x^2\\) is \\(F(x)=x^3\\).\n\\[\n\\int_{1}^{5} 3x^2\\,dx\n= \\big[x^3\\big]_{1}^{5}\n= 5^3 - 1^3\n= 125 - 1\n= 124\n\\]\nThe area is **124**.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_8",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 9352.8,
+          "calls": [],
+          "finalText": "The definite integral of \\(x^3\\) from 1 to 5 is:\n\\[\n\\int_{1}^{5} x^3\\,dx\n=\\left[\\frac{x^4}{4}\\right]_{1}^{5}\n=\\frac{5^4}{4}-\\frac{1^4}{4}\n=\\frac{625}{4}-\\frac14\n=\\frac{624}{4}\n=156\n\\]\nAnswer: \\(\\boldsymbol{156}\\)",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_9",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 10006.7,
+          "calls": [],
+          "finalText": "The definite integral of \\(f(x)=x^2\\) from \\(1\\) to \\(3\\) is:\n\\[\n\\int_{1}^{3} x^2\\,dx\n=\\left.\\frac{x^3}{3}\\right|_{1}^{3}\n=\\frac{27}{3}-\\frac{1}{3}\n=\\frac{26}{3}.\n\\]\nAnswer: \\(\\boldsymbol{\\dfrac{26}{3}}\\)",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_10",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 11698.9,
+          "calls": [],
+          "finalText": "The derivative of \\(f(x)=2x\\) is \\(f'(x)=2\\), so at \\(x=1\\), the derivative is \\(2\\).\n\nThere is no matching definite integral tool for this derivative request, so no tool call is made.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_11",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 11685.3,
+          "calls": [
+            {
+              "get_closest_prime": {
+                "number": 30,
+                "skip": 0
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_12",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 14311.5,
+          "calls": [],
+          "finalText": "There is no matching tool available for finding the fastest route, so I cannot invoke a tool for this request.\n\nThe fastest route from New York to Boston is typically via Interstate 95 (I-95) northbound.\n- Approximate distance: ~215 miles\n- Driving time (without heavy traffic): 3.5–4 hours\n- Alternatives: I-90 east then I-84 north, usually slower than I-95 in normal conditions.\n- For the absolute fastest option overall: take a direct flight, which takes roughly 1 hour of airtime (plus airport ch",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_13",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 14002.0,
+          "calls": [],
+          "finalText": "The available tool `calculate_compound_interest` is for compound interest calculation and cannot factor numbers.\n\nPrime factors of 100:\n$$100 = 2^2 \\times 5^2$$",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_14",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 15512.8,
+          "calls": [],
+          "finalText": "The acceleration of the ball is the gravitational acceleration, which is 9.8 m/s² downward (ignoring air resistance). The initial upward velocity of 5 m/s does not change this acceleration.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_15",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 21707.6,
+          "calls": [],
+          "finalText": "Here are some recent and upcoming movie releases (as of Dec 23, 2026):\n### Theatrical\n- **Jumanji: Open World** – adventure‑comedy fantasy, now screening in some markets\n- **King** (Hindi action thriller, Shah Rukh Khan) – Dec 24, 2026\n- **Athimanoharam** (Malayalam police drama) – Dec 24, 2026\n- **The Angry Birds Movie 3** – animated comedy, Dec 25, 2026 in some regions\n- **Irandu Vaanam** (Tamil romantic fantasy) – Dec 25, 2026\n\n### Streaming\n- **By Any Means** – crime thriller on Paramount+\n-",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_16",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 16503.4,
+          "calls": [
+            {
+              "calculate_projectile_range": {
+                "initial_velocity": 10,
+                "angle": 45,
+                "time": 0.5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_17",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 20363.8,
+          "calls": [],
+          "finalText": "The provided `calculate_time` tool only computes travel time given distance and speed, so I cannot use it here.\n\nThe current time in Beijing (UTC+8) is 22:08, December 23, 2026.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_18",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 22156.8,
+          "calls": [
+            {
+              "calculate_vector_angle": {
+                "X_component": 3,
+                "Y_component": 4,
+                "use_degrees": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_19",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 23789.0,
+          "calls": [],
+          "finalText": "The volume of a cone is calculated by the formula:\n$$V=\\frac13\\pi r^2 h$$\nSubstitute $r=3\\ \\text{cm}$, $h=5\\ \\text{cm}$:\n$$V=\\frac13\\times\\pi\\times 3^2\\times 5 = 15\\pi \\approx 47.12\\ \\text{cm}^3$$\n\nAnswer: $15\\pi \\ \\text{cm}^3$ (approximately $47.12\\ \\text{cm}^3$)",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_20",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 27847.9,
+          "calls": [],
+          "finalText": "Nonstop flights from Los Angeles (LAX) to Miami (MIA) typically take about **5 hours**, with a common range of roughly **4 hours 45 minutes to 5 hours 15 minutes** depending on the specific flight and wind conditions. Connecting flights can take much longer, often 9–12 hours or more including layover time.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_21",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 26700.5,
+          "calls": [],
+          "finalText": "There is no matching tool provided for calculating the magnetic field from a current-carrying wire.\n\nUsing the Biot–Savart law for an infinite straight wire:\n$$B=\\frac{\\mu_0 I}{2\\pi r}$$\n$\\mu_0=4\\pi\\times10^{-7}\\ \\mathrm{T\\cdot m/A},\\ I=2\\ \\mathrm{A},\\ r=4\\ \\mathrm{m}$\n$$B=\\frac{4\\pi\\times10^{-7}\\times 2}{2\\pi\\times 4}=1\\times10^{-7}\\ \\mathrm{T}$$\n\nThe magnetic field is $\\boldsymbol{1\\times 10^{-7}\\ \\mathrm{T}}$.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_22",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 35534.4,
+          "calls": [
+            {
+              "magnetic_field_intensity": {
+                "current": 1,
+                "distance": 1
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_23",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 30276.2,
+          "calls": [],
+          "finalText": "The mass of an electron is approximately \\(9.109 \\times 10^{-31}\\ \\text{kg}\\) (or \\(0.511\\ \\text{MeV}/c^2\\)).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_24",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 31141.8,
+          "calls": [],
+          "finalText": "The mass of an electron is approximately \\(9.1093837015 \\times 10^{-31}\\) kg.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_25",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 34393.4,
+          "calls": [],
+          "finalText": "There is no matching tool for calculating the freezing point, so I cannot call the provided boiling-point tool for this request.\n\nThe freezing point of water is approximately 0.00 °C at 101.325 kPa; at 10 kPa, the freezing point of pure water changes only slightly, close to 0 °C (the phase boundary for solid-liquid water has a very small pressure dependence).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_26",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 40845.4,
+          "calls": [
+            {
+              "thermodynamics.calc_gas_pressure": {
+                "volume": 2,
+                "initial_temperature": 25,
+                "final_temperature": 100
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_27",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 36853.5,
+          "calls": [
+            {
+              "calculate_heat": {
+                "mass": 3,
+                "specific_heat": 4.184,
+                "change_in_temp": 4
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_28",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 39497.6,
+          "calls": [],
+          "finalText": "A hexagon has 6 sides.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_29",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 40780.6,
+          "calls": [],
+          "finalText": "There is no provided tool that can get the number of mitochondria in a cell, so I cannot call a tool for this.\n\nThe number of mitochondria varies widely: it depends on the cell type, energy demand, species, and cell state. For example, a human oocyte may have hundreds of thousands, while some small cells have only a few or even one mitochondrion.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_0-0-0",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 41860.9,
+          "calls": [],
+          "finalText": "There is no Geocoding API tool available in the provided tool list. The only available tool is `requests.get` for the Date Nager holiday API, which cannot handle coordinate reverse geocoding. Therefore I can't fulfill this request.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_1-0-1",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 48501.8,
+          "calls": [],
+          "finalText": "The provided `requests.get` tool is available, but the only API mentioned in its schema description is date.nager.at — a holiday API, **not a stock-price API**. There is no matching endpoint / guaranteed free API key to pull the one-year historical prices for the TSX top 10 tickers (RY, SHOP, TD, ENB, BMO, BN, BNS, CM, CNQ, AEM) using the tool definition you gave.\n\nSo I cannot fulfill this request with the tool set provided.\n\nIf you want, I can give you the FMP or Alpha Vantage API URLs you woul",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_2-0-2",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 50701.8,
+          "calls": [],
+          "finalText": "Here is a Python script that renames files in a folder using their creation date. It works on Windows, macOS and Linux with small differences handled:\n\n```python\nimport os\nimport platform\nfrom datetime import datetime\n\ndef get_creation_time(file_path):\n    stat = os.stat(file_path)\n    if platform.system() == 'Windows':\n        return stat.st_ctime\n    elif platform.system() == 'Darwin':\n        return stat.st_birthtime\n    else:\n        # Linux fallback: use modification time\n        return sta",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_3-0-3",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 61456.4,
+          "calls": [],
+          "finalText": "There is no simple Python program that can fully run the original Doom game from scratch in a few lines.\n\nIf you want a Python-based Doom-like experience, a common approach is to use a game library such as `pygame` to build a simple raycaster (the rendering technique Doom used). Here is a minimal raycaster demo that mimics the core 2.5D look:\n\n```python\nimport pygame\nimport math\n\npygame.init()\n\nWIDTH, HEIGHT = 800, 500\nscreen = pygame.display.set_mode((WIDTH, HEIGHT))\npygame.display.set_caption(",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_4-0-4",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 55220.2,
+          "calls": [],
+          "finalText": "There is no matching `requests.get` call here for a \"list of 2019 games\" endpoint in the provided schema, and no other tool is defined for this task, so I will provide the function directly:\n\n```python\ndef get_2019_games():\n    games_2019 = [\n        \"Resident Evil 2 Remake\",\n        \"Sekiro: Shadows Die Twice\",\n        \"Devil May Cry 5\",\n        \"Outer Wilds\",\n        \"Control\",\n        \"Death Stranding\",\n        \"The Outer Worlds\",\n        \"Fire Emblem: Three Houses\",\n        \"Apex Legends\",\n ",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_5-0-5",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 60120.1,
+          "calls": [],
+          "finalText": "Good picks within walking distance of Times Square (roughly 0.1–0.6 mi):\n\n**Regal Times Square (247 W 42nd St, practically steps away)**\n- *Ebenezer*: PG‑13, 1h 56m\n- *Focker In-Law*: PG‑13, 1h 46m\n- *Violent Night 2*: R, 1h 50m\n\n**AMC Empire 25 (234 W 42nd St, a short walk)**\n- *The Angry Birds Movie 3*: PG, 1h 38m\n\nAll of these are ≤ 2 hours and in the Times Square / 42nd St walking zone. Check the theater’s site for today’s live showtimes and ticket availability.\n\nIf you want, I can narrow it",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_6-0-6",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 62002.1,
+          "calls": [],
+          "finalText": "There is no `requests.get` way to capture a Chrome screenshot directly; `requests.get` only fetches raw HTTP content, not a rendered browser view.\n\nCommon Python approaches:\n1. **Selenium (controls Chrome and takes screenshots)**\n```python\nfrom selenium import webdriver\nfrom selenium.webdriver.chrome.options import Options\n\noptions = Options()\noptions.add_argument(\"--start-maximized\")\ndriver = webdriver.Chrome(options=options)\n\ndriver.get(\"https://example.com\")\ndriver.save_screenshot(\"screenshot",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_7-0-7",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 62013.5,
+          "calls": [],
+          "finalText": "Not much! What's up with you?",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_8-0-8",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 66135.6,
+          "calls": [],
+          "finalText": "There is no `requests.get` target URL provided for this IP-to-company+contact lookup in your prompt, and the supplied tool definition only includes the Date Nager holiday API, which cannot perform IP company enrichment. So I cannot call the tool for this request.\n\nYou would need a separate API such as:\n- Clearbit Enrichment\n- IPinfo / IPgeolocation with company fields\n- MaxMind GeoIP2 Enterprise\n\nIf you provide the endpoint URL for that IP lookup service, I can form the corresponding `requests.g",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_9-0-9",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 79359.5,
+          "calls": [],
+          "finalText": "This forecast is a composite from Tourism Whistler, Environment Canada and Whistler Peak, issued around Dec 22, 2026. “Top” = alpine / summit area; “Bottom” = Whistler Village / base area. All temps are °C, and snow amounts are estimates that can shift quickly in coastal mountain weather.\n\n| Day | Mountain Top (Alpine) | Mountain Bottom (Village / Base) |\n|---|---|---|\n| Wed 23 Dec | Periods of snow; high −6, low −7; 8–14 cm new snow; SE wind 15 km/h, gusts to 30 km/h; freezing level ~700 m | Pe",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_10-1-0",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 63864.2,
+          "calls": [],
+          "finalText": "There is no matching tool available for ordering Uber Eats food, so I can't complete this request.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_11-1-1",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 66716.0,
+          "calls": [],
+          "finalText": "McDonald's generally does not sell pizza. I can't use the provided Uber tool for this request because you didn't give the required starting location, ride type, and maximum waiting time to book a ride. If you want to order a ride, please tell me those details.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_12-2-0",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 73851.2,
+          "calls": [],
+          "finalText": "There is no `get_current_weather` tool that can fetch VirusTotal DNS resolution information, and no matching tool is provided in the given tool list, so this request cannot be fulfilled by the tool call.\n\nIf you want to get the passive DNS resolutions for `255.255.255.0` from VirusTotal, you need to call the VirusTotal API directly (e.g. `GET https://www.virustotal.com/api/v3/ip_addresses/255.255.255.0/relationships/resolutions` with your `sample_key4` as the Bearer token).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_13-2-1",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 73838.6,
+          "calls": [],
+          "finalText": "A CPU (Central Processing Unit) is a general-purpose processor optimized for flexible, sequential tasks like running operating systems, applications, and complex logic. A GPU (Graphics Processing Unit) is built with many small, simple cores to process large batches of similar calculations in parallel, originally for graphics and now widely used for AI, rendering, and scientific computing.\n\nKey differences:\n- **CPU**: Few powerful cores, good at branching and varied, sequential work.\n- **GPU**: T",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_14-2-2",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 80157.4,
+          "calls": [],
+          "finalText": "There is no built‑in `get_current_weather` or any available tool that can retrieve \"votes associated with an IP\". The provided tool set only supports weather‑fetching.\n\n- Domain `digdeep.io` is currently an Afternic parked sales‑for‑sale landing page.\n- There is no public standard dataset mapping arbitrary IP addresses to “votes”. This data is not obtainable via the functions available here.\n\nIf you intended something else (e.g. DNS lookup, reputation scores, voting‑platform API data), those cap",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_15-2-3",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 80761.0,
+          "calls": [],
+          "finalText": "There is no `get_current_weather` tool that can perform a VirusTotal graph search. The available tool only supports weather lookup, so no tool call is emitted.\n\nTo fulfill your request using the VirusTotal API v3 directly:\n\n```http\nPOST https://www.virustotal.com/api/v3/graphs?limit=8&cursor=cursor_b\nHeaders:\n  x-apikey: api_key_2\nBody:\n  filter: ip_address:145.34.45.56\n```\n\nThe response will include the matching graph IDs in the `data` array.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_16-2-4",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 87914.8,
+          "calls": [],
+          "finalText": "VirusTotal v3 (recommended):\n```bash\ncurl -X GET \"https://www.virustotal.com/api/v3/domains/twitter.com\" \\\n  -H \"x-apikey: twt_key_abc\" \\\n  -H \"Accept: application/json\"\n```\nThis returns the domain object including reputation, whois, DNS records, analysis results, etc.\n\nVirusTotal v2 (legacy):\n```bash\ncurl \"https://www.virustotal.com/vtapi/v2/domain/report?apikey=twt_key_abc&domain=twitter.com\"\n```\nThis returns the older domain report format.\n\nNotes:\n- Use HTTPS; keep your API key confidential.\n",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_17-2-5",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 84527.7,
+          "calls": [],
+          "finalText": "There is no available tool to fetch VirusTotal comments in the provided tool list. The only exposed function is `get_current_weather`, which cannot satisfy this request.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_18-2-6",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 94585.9,
+          "calls": [],
+          "finalText": "The provided tool list does **not** include a VirusTotal API function, so no tool call is emitted.\n\nUse the VirusTotal v3 relationship endpoint:\n```\nGET https://www.virustotal.com/api/v3/domains/sample.com/cname_records\n```\nRequest header: `x-apikey: secret123`.\n\nThe response’s `data[]` array contains the domain object IDs; extract only the `id` field from each entry. This `cname_records` relationship is a premium-only relationship in VirusTotal.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_19-2-7",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 90595.2,
+          "calls": [],
+          "finalText": "There is no matching tool in the provided list to fetch threat actors for an IP with `epsilon_key`, so I cannot perform a tool call for your request.\n\nAdditional note: `192.168.1.1` is a common private default router address and does not inherently map to a fixed set of threat actors; `epsilon_key` is also not a parameter defined on the available `get_current_weather` function.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_20-2-8",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 95450.5,
+          "calls": [],
+          "finalText": "There is no `get_current_weather` tool that can fetch VirusTotal domain URL relationships. The provided tool only supports weather lookup, so I cannot fulfill this VirusTotal API request via the available tool calls.\n\nTo get the associated URLs for `trello.com` with cursor `tr_cursor1`, limit 20, and key `tr_key001`, use the native VirusTotal v3 relationship endpoint:\n```\nGET https://www.virustotal.com/api/v3/domains/trello.com/urls?limit=20&cursor=tr_cursor1\nHeader: x-apikey: tr_key001\n```",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_21-2-9",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 92523.8,
+          "calls": [],
+          "finalText": "I'm an AI assistant. I can help you answer questions and complete tasks.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_22-2-10",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 106241.1,
+          "calls": [],
+          "finalText": "There is no `get_current_weather` tool for VirusTotal sibling-domain lookup. The provided tool only supports weather, so no tool call is emitted.\n\nTo fetch the next 10 sibling domains for `pinterest.com` with cursor `pin_cur3` using key `pin_key002` via VirusTotal v3:\n```\nGET https://www.virustotal.com/api/v3/domains/pinterest.com/siblings?limit=10&cursor=pin_cur3\nHeader: x-apikey: pin_key002\n```",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_23-2-11",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 99525.8,
+          "calls": [],
+          "finalText": "There is no provided tool for querying VirusTotal subdomains in the given tool list, so I cannot fulfill that request via a tool call.\n\nThe only available function is `get_current_weather`, which retrieves weather information and is unrelated to VirusTotal subdomain lookup.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_24-2-12",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 103636.8,
+          "calls": [],
+          "finalText": "There is no `get_current_weather` tool match for your VirusTotal SSL certificate lookup request, and no other tool is available to perform this action, so I cannot invoke a tool for it.\n\nThe provided tool set only contains `get_current_weather`, which retrieves weather by location. To fetch SSL certificates for `56.78.90.1` from VirusTotal, you would normally call the VirusTotal API endpoint:\n`GET https://www.virustotal.com/api/v3/ip_addresses/56.78.90.1/historical_ssl_certificates`\nwith your AP",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_25-2-13",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 101127.9,
+          "calls": [],
+          "finalText": "2",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_26-2-14",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 105861.3,
+          "calls": [],
+          "finalText": "There is no provided tool to fetch a VirusTotal report, so I cannot fulfill that request with the available functions.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_27-2-15",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 114700.1,
+          "calls": [],
+          "finalText": "The available tool here is only `get_current_weather`, which can’t perform a general web search. Please tell me what specific content you want to look up.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_28-2-16",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 110871.6,
+          "calls": [],
+          "finalText": "There is no VirusTotal tool available in the provided function list. The only exposed function is `get_current_weather`, so I cannot fetch the DNS resolutions for yahoo.com.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_29-2-17",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 110708.9,
+          "calls": [],
+          "finalText": "There is no provided tool for retrieving comments for a domain. The only available tool is `get_current_weather`, which cannot fulfill this request.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_0-0-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 123572.6,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Beijing, China",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Shanghai, China",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'unit': 'celsius'. Expected one of ['', 'fahrenheit']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Beijing, China",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Shanghai, China'. Expected one of ['Beijing, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Shanghai, China",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_1-0-1",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 123161.2,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_2-0-2",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 126505.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_3-0-3",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 136138.6,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Cancún, QR",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Playa del Carmen, QR",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Tulum, QR",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1, 2] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'unit': 'celsius'. Expected one of ['', 'fahrenheit']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Cancún, QR",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Cancún, QR",
+                      "Canc\\u00fan, QR"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Playa del Carmen, QR'. Expected one of ['Cancún, QR', 'Canc\\\\u00fan, QR']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Playa del Carmen, QR",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Cancún, QR",
+                      "Canc\\u00fan, QR"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 2": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Tulum, QR'. Expected one of ['Cancún, QR', 'Canc\\\\u00fan, QR']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Tulum, QR",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Cancún, QR",
+                      "Canc\\u00fan, QR"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_4-1-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 135093.6,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, USA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, USA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_5-2-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 138471.2,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_6-3-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 146714.2,
+          "calls": [
+            {
+              "get_snow_report": {
+                "location": "Paris, France"
+              }
+            },
+            {
+              "get_snow_report": {
+                "location": "Bordeaux, France"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_7-3-1",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 148365.2,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_8-4-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 140649.7,
+          "calls": [
+            {
+              "todo": {
+                "type": "add",
+                "content": "Machine Learning Study Session"
+              }
+            },
+            {
+              "todo": {
+                "type": "delete",
+                "content": "todo random"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_9-5-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 152805.9,
+          "calls": [
+            {
+              "get_aws_pricing": {
+                "memory": 2,
+                "cpu": "single"
+              }
+            },
+            {
+              "get_aws_pricing": {
+                "memory": 4,
+                "cpu": "single"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_10-6-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 150595.8,
+          "calls": [
+            {
+              "hotel_booking_book": {
+                "hotel_name": "Sheraton Hotel",
+                "location": "New York, NY",
+                "check_in": "2022-05-01",
+                "check_out": "2022-05-05",
+                "adults": 2,
+                "children": 1
+              }
+            },
+            {
+              "hotel_booking_book": {
+                "hotel_name": "Marriott",
+                "location": "Los Angeles, CA",
+                "check_in": "2022-06-01",
+                "check_out": "2022-06-10",
+                "adults": 1,
+                "children": 2
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_11-7-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 152397.1,
+          "calls": [
+            {
+              "log_food": {
+                "food_name": "frozen mango",
+                "portion_amount": 8,
+                "portion_unit": "piece"
+              }
+            },
+            {
+              "log_food": {
+                "food_name": "chai tea",
+                "portion_amount": 1,
+                "portion_unit": "piece"
+              }
+            },
+            {
+              "log_food": {
+                "food_name": "pepperoni pizza",
+                "portion_amount": 2,
+                "portion_unit": "slice"
+              }
+            },
+            {
+              "log_food": {
+                "food_name": "coffee",
+                "portion_amount": 1,
+                "portion_unit": "piece"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [1, 2, 3] of model output for index 1 of possible answers.",
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'portion_unit': 'piece'. Expected one of ['cup']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "log_food": {
+                    "food_name": "chai tea",
+                    "portion_amount": 1,
+                    "portion_unit": "piece"
+                  }
+                },
+                "possible_answer_item": {
+                  "log_food": {
+                    "food_name": [
+                      "chai tea"
+                    ],
+                    "portion_amount": [
+                      1.0
+                    ],
+                    "portion_unit": [
+                      "cup"
+                    ],
+                    "meal_type": [
+                      "",
+                      "snack"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 2": {
+                "sub_error": [
+                  "Invalid value for parameter 'food_name': 'pepperoni pizza'. Expected one of ['chai tea']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "log_food": {
+                    "food_name": "pepperoni pizza",
+                    "portion_amount": 2,
+                    "portion_unit": "slice"
+                  }
+                },
+                "possible_answer_item": {
+                  "log_food": {
+                    "food_name": [
+                      "chai tea"
+                    ],
+                    "portion_amount": [
+                      1.0
+                    ],
+                    "portion_unit": [
+                      "cup"
+                    ],
+                    "meal_type": [
+                      "",
+                      "snack"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 3": {
+                "sub_error": [
+                  "Invalid value for parameter 'food_name': 'coffee'. Expected one of ['chai tea']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "log_food": {
+                    "food_name": "coffee",
+                    "portion_amount": 1,
+                    "portion_unit": "piece"
+                  }
+                },
+                "possible_answer_item": {
+                  "log_food": {
+                    "food_name": [
+                      "chai tea"
+                    ],
+                    "portion_amount": [
+                      1.0
+                    ],
+                    "portion_unit": [
+                      "cup"
+                    ],
+                    "meal_type": [
+                      "",
+                      "snack"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_12-8-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 155358.2,
+          "calls": [
+            {
+              "log_food": {
+                "food_name": "iced coffee",
+                "portion_amount": 12,
+                "portion_unit": "ounces",
+                "meal_name": "breakfast"
+              }
+            },
+            {
+              "log_food": {
+                "food_name": "banana",
+                "portion_amount": 1,
+                "portion_unit": "pieces",
+                "meal_name": "breakfast"
+              }
+            },
+            {
+              "log_food": {
+                "food_name": "quesadilla",
+                "portion_amount": 1,
+                "portion_unit": "pieces",
+                "meal_name": "lunch"
+              }
+            },
+            {
+              "log_food": {
+                "food_name": "asparagus",
+                "portion_amount": 4,
+                "portion_unit": "ounces",
+                "meal_name": "breakfast"
+              }
+            },
+            {
+              "log_food": {
+                "food_name": "eggs",
+                "portion_amount": 2,
+                "portion_unit": "pieces",
+                "meal_name": "breakfast"
+              }
+            },
+            {
+              "log_food": {
+                "food_name": "gluten free bread",
+                "portion_amount": 1,
+                "portion_unit": "pieces",
+                "meal_name": "breakfast"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_13-9-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 165389.5,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_14-10-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 164914.7,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_15-11-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 157870.0,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "dir C:\\"
+              }
+            },
+            {
+              "cmd_controller.execute": {
+                "command": "type nul > testing.txt"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [1] of model output for index 1 of possible answers.",
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'command': 'type nul > testing.txt'. Expected one of ['echo.>C:\\\\testing.txt', 'echo.>C:\\\\\\\\testing.txt']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "cmd_controller.execute": {
+                    "command": "type nul > testing.txt"
+                  }
+                },
+                "possible_answer_item": {
+                  "cmd_controller.execute": {
+                    "command": [
+                      "echo.>C:\\testing.txt",
+                      "echo.>C:\\\\testing.txt"
+                    ],
+                    "unit": [
+                      "",
+                      "N/A"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_0-0-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 160529.5,
+          "calls": [
+            {
+              "ChaFod": {
+                "foodItem": "Caesar salad",
+                "removeIngredients": "anchovies"
+              }
+            },
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "123",
+                "new_preferences": {
+                  "size": "large",
+                  "temperature": "hot",
+                  "sweetness_level": "regular",
+                  "milk_type": "almond"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_1-1-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 173788.7,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Guangzhou, China",
+                "unit": "metric"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Beijing, China",
+                "unit": "metric"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_2-2-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 168587.7,
+          "calls": [
+            {
+              "ControlAppliance.execute": {
+                "command": "거실, 에어컨, 실행"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_3-2-1",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 179320.2,
+          "calls": [
+            {
+              "OpenWeatherMap.get_current_weather": {
+                "location": "Seoul, South Korea",
+                "units": "metric"
+              }
+            },
+            {
+              "ControlAppliance.execute": {
+                "command": "거실, 에어컨, 실행"
+              }
+            },
+            {
+              "HNA_WQA.search": {
+                "keyword": "Imjin War",
+                "result_format": "text",
+                "language": "EN"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_4-3-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 180975.4,
+          "calls": [
+            {
+              "get_news_report": {
+                "location": "Paris, France",
+                "category": "Technology",
+                "language": "en"
+              }
+            },
+            {
+              "get_news_report": {
+                "location": "Letterkenny, Ireland",
+                "category": "Technology",
+                "language": "en"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_5-4-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 185313.1,
+          "calls": [
+            {
+              "get_news_report": {
+                "location": "Paris, France"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Letterkenny, Ireland",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_6-5-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 181669.3,
+          "calls": [
+            {
+              "get_interviewer_list": {
+                "skill": "Python"
+              }
+            },
+            {
+              "get_interviewer_list": {
+                "skill": "Java"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_7-6-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 194356.9,
+          "calls": [
+            {
+              "get_aws_pricing": {
+                "memory": 4,
+                "cpu": 2
+              }
+            },
+            {
+              "get_gcp_pricing": {
+                "memory_gb": 4,
+                "cpu_count": 2
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_8-7-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 184110.5,
+          "calls": [
+            {
+              "clone_repo": {
+                "repo_url": "git@github.com:zelarhq/nodejs-welcome.git"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_9-8-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 192294.7,
+          "calls": [
+            {
+              "search_engine.query": {
+                "prompt": "significant events, news articles, and developments since October 2021 published after 2022",
+                "include_after_year": true
+              }
+            },
+            {
+              "generate_image": {
+                "prompt": "a digital painting of a masked woman with bright peacock feathers, complex and elegant, with green highlighted lines and complex patterns, reminiscent of cyberpunk Alphonse Mucha's style"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'prompt': 'significant events, news articles, and developments since October 2021 published after 2022'. Expected one of ['significant events, news articles, and developments that since October 2021']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "search_engine.query": {
+                    "prompt": "significant events, news articles, and developments since October 2021 published after 2022",
+                    "include_after_year": true
+                  }
+                },
+                "possible_answer_item": {
+                  "search_engine.query": {
+                    "prompt": [
+                      "significant events, news articles, and developments that since October 2021"
+                    ],
+                    "include_after_year": [
+                      true
+                    ],
+                    "source": [
+                      "",
+                      "Google"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Function name 'search_engine.query' not found in model output."
+                ],
+                "sub_error_type": "simple_function_checker:wrong_func_name",
+                "model_output_item": {
+                  "generate_image": {
+                    "prompt": "a digital painting of a masked woman with bright peacock feathers, complex and elegant, with green highlighted lines and complex patterns, reminiscent of cyberpunk Alphonse Mucha's style"
+                  }
+                },
+                "possible_answer_item": {
+                  "search_engine.query": {
+                    "prompt": [
+                      "significant events, news articles, and developments that since October 2021"
+                    ],
+                    "include_after_year": [
+                      true
+                    ],
+                    "source": [
+                      "",
+                      "Google"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_10-9-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 187526.1,
+          "calls": [
+            {
+              "recall_memory_search": {
+                "query": "Shishir birthday"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_11-10-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 190827.6,
+          "calls": [
+            {
+              "get_relevant_classes": {
+                "search_string": "CellResult",
+                "include_subdirectories": true
+              }
+            },
+            {
+              "get_signature": {
+                "class_name": "AbstractCellHandler",
+                "method_name": "setCellValue"
+              }
+            },
+            {
+              "get_signature": {
+                "class_name": "AbstractCellHandler",
+                "method_name": "getCellValue"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_12-10-1",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 194055.8,
+          "calls": [
+            {
+              "get_class_info": {
+                "class_name": "Weather"
+              }
+            },
+            {
+              "get_signature": {
+                "class_name": "Weather",
+                "method_name": "get_weather"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_13-11-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 195106.6,
+          "calls": [
+            {
+              "math_gcd": {
+                "a": 48,
+                "b": 36
+              }
+            },
+            {
+              "estimate_derivative": {
+                "function": "x^2",
+                "x": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [1] of model output for index 1 of possible answers.",
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'function': 'x^2'. Expected one of ['lambda x: x**2']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "estimate_derivative": {
+                    "function": "x^2",
+                    "x": 5
+                  }
+                },
+                "possible_answer_item": {
+                  "estimate_derivative": {
+                    "function": [
+                      "lambda x: x**2"
+                    ],
+                    "x": [
+                      5.0
+                    ],
+                    "dx": [
+                      "",
+                      0.0001
+                    ],
+                    "method": [
+                      "",
+                      "central"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_14-12-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 197647.1,
+          "calls": [
+            {
+              "math_gcd": {
+                "a": 36,
+                "b": 48
+              }
+            },
+            {
+              "estimate_derivative": {
+                "function": "lambda x: x**2",
+                "x": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'a': 36. Expected one of [48]."
+                ],
+                "sub_error_type": "value_error:others",
+                "model_output_item": {
+                  "math_gcd": {
+                    "a": 36,
+                    "b": 48
+                  }
+                },
+                "possible_answer_item": {
+                  "math_gcd": {
+                    "a": [
+                      48
+                    ],
+                    "b": [
+                      36
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Function name 'math_gcd' not found in model output."
+                ],
+                "sub_error_type": "simple_function_checker:wrong_func_name",
+                "model_output_item": {
+                  "estimate_derivative": {
+                    "function": "lambda x: x**2",
+                    "x": 5
+                  }
+                },
+                "possible_answer_item": {
+                  "math_gcd": {
+                    "a": [
+                      48
+                    ],
+                    "b": [
+                      36
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_15-13-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 196759.2,
+          "calls": [
+            {
+              "sum": {
+                "a": 1,
+                "b": 2
+              }
+            },
+            {
+              "getCurrentTime": {
+                "timezone": "Europe/Berlin",
+                "include_date": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_16-14-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 207427.2,
+          "calls": [
+            {
+              "get_area_of_square": {
+                "size": 5
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Queenstown, Singapore"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_17-15-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 199433.4,
+          "calls": [
+            {
+              "rotateImageAction": {
+                "degrees": 20
+              }
+            },
+            {
+              "flipImageAction": {
+                "flip_direction": "horizontal"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_18-16-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 211259.2,
+          "calls": [
+            {
+              "Events_3_FindEvents": {
+                "event_type": "Music",
+                "city": "San Diego, CA",
+                "date": "2023-03-01"
+              }
+            },
+            {
+              "Events_3_FindEvents": {
+                "event_type": "Theater",
+                "city": "San Diego, CA",
+                "date": "2023-03-01"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_19-16-1",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 213943.8,
+          "calls": [
+            {
+              "Events_3_FindEvents": {
+                "event_type": "Music",
+                "city": "Los Angeles",
+                "date": "2023-03-10"
+              }
+            },
+            {
+              "Events_3_FindEvents": {
+                "event_type": "Theater",
+                "city": "Los Angeles",
+                "date": "2023-03-10"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'city': 'Los Angeles'. Expected one of ['Los Angeles, CA']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "Events_3_FindEvents": {
+                    "event_type": "Music",
+                    "city": "Los Angeles",
+                    "date": "2023-03-10"
+                  }
+                },
+                "possible_answer_item": {
+                  "Events_3_FindEvents": {
+                    "event_type": [
+                      "Music"
+                    ],
+                    "city": [
+                      "Los Angeles, CA"
+                    ],
+                    "date": [
+                      "2023-03-10"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'event_type': 'Theater'. Expected one of ['Music']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "Events_3_FindEvents": {
+                    "event_type": "Theater",
+                    "city": "Los Angeles",
+                    "date": "2023-03-10"
+                  }
+                },
+                "possible_answer_item": {
+                  "Events_3_FindEvents": {
+                    "event_type": [
+                      "Music"
+                    ],
+                    "city": [
+                      "Los Angeles, CA"
+                    ],
+                    "date": [
+                      "2023-03-10"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_20-17-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 211277.1,
+          "calls": [
+            {
+              "Events_3_FindEvents": {
+                "event_type": "Music",
+                "city": "New York, NY",
+                "date": "2023-05-21"
+              }
+            },
+            {
+              "Buses_3_FindBus": {
+                "from_city": "Boston, MA",
+                "to_city": "New York, NY",
+                "departure_date": "2023-05-21",
+                "num_passengers": 2,
+                "category": "direct"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_21-18-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 225389.9,
+          "calls": [
+            {
+              "Services_1_FindProvider": {
+                "city": "Sunnyvale, CA",
+                "is_unisex": "dontcare"
+              }
+            },
+            {
+              "Services_1_BookAppointment": {
+                "stylist_name": "Elegant Styles",
+                "appointment_time": "15:00",
+                "appointment_date": "2023-05-10"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_22-19-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 224344.2,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA",
+                "unit": "fahrenheit"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_23-20-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 227215.8,
+          "calls": [
+            {
+              "user.mandates": {
+                "name": "parath",
+                "status": "pending"
+              }
+            },
+            {
+              "user.mandates": {
+                "name": "parath",
+                "status": "active"
+              }
+            },
+            {
+              "user.mandates": {
+                "name": "bhanu",
+                "status": "pending"
+              }
+            },
+            {
+              "user.mandates": {
+                "name": "bhanu",
+                "status": "active"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        }
+      ]
+    }
+  ]
+}

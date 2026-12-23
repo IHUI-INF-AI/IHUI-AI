@@ -57,6 +57,8 @@ mod desktop_cursor_overlay;
 mod desktop_annotation_overlay;
 // 2026-12-23 立:本地快捷命令解析器(零模型调用的确定层,危险指令回退模型)。
 mod desktop_quick_commands;
+// 2026-12-23 立:Windows UI Automation 控件定位(给「点标签/点第 N 个控件」读真实控件树)。
+mod desktop_uia;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
 // 的帧/任务条/检查点/phase;与 embedded_browser 的本地浏览器小窗分属两条产品线)。
 mod browser_pip_window;
@@ -8952,6 +8954,7 @@ pub fn run() {
             desktop_hud_window::desktop_hud_status,
             desktop_hud_window::desktop_hud_action,
             desktop_quick_commands::desktop_quick_command_parse,
+            desktop_quick_commands::desktop_quick_command_execute,
             clipboard_get,
             clipboard_set,
             read_text_file,

@@ -50,6 +50,7 @@ import {
 import { downloadApkParts } from './multipart-download'
 import { downloadApkFromNpmMirror, fetchNpmLatestApkVersion, versionCodeFromVersion, NPM_MIRROR_CONCURRENCY } from './npm-mirror-download'
 
+import { log } from '@ihui/ui-native'
 import { openExternal } from '@ihui/ui-native/open-external'
 export type ApkUpdateState =
   | 'idle'
@@ -993,7 +994,7 @@ async function downloadApkNpmMirrorLeg(primaryUrl: string, version: string): Pro
     const elapsedMs = Math.max(1, Date.now() - startedAt)
     const host = result.sources.join(' + ') || 'cdn.npmmirror.com'
     const speed = Math.round((result.bytes / elapsedMs) * 1000)
-    console.log(
+    log.info(
       `[apk-update] npm-mirror ok bytes=${result.bytes} elapsedMs=${elapsedMs} bytesPerSec=${speed} sources=${host}`,
     )
     patch({

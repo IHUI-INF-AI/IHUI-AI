@@ -33,6 +33,8 @@
   var btnResume = document.getElementById('btn-resume');
   var btnClose = document.getElementById('btn-close');
   var btnTimeline = document.getElementById('btn-timeline');
+  var btnCommand = document.getElementById('btn-command');
+  var commandInput = document.getElementById('command-input');
 
   var bars = BAR_WEIGHTS.map(function (weight) {
     var bar = document.createElement('span');
@@ -46,7 +48,9 @@
   var currentPhase = 'idle';
   var smoothLevel = 0;
   var rafTick = 0;
-  var previewMode = /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewCommand = /(?:\?|&)preview=command(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var commandBusy = false;
 
   function bridgeInvoke(cmd, args) {
     var internals = window.__TAURI_INTERNALS__;
@@ -232,12 +236,93 @@
       });
   }
 
+  function setCommandOpen(open) {
+    if (open) hud.dataset.command = 'open';
+    else delete hud.dataset.command;
+    btnCommand.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      window.setTimeout(function () {
+        commandInput.focus();
+        commandInput.select();
+      }, 0);
+    } else {
+      commandInput.blur();
+    }
+  }
+
+  function submitCommand() {
+    var text = (commandInput.value || '').trim();
+    if (!text || commandBusy) return;
+    if (previewMode) {
+      commandInput.value = '';
+      setCommandOpen(false);
+      return;
+    }
+    commandBusy = true;
+    bridgeInvoke('desktop_quick_command_execute', { text: text }).then(
+      function (result) {
+        commandBusy = false;
+        if (!result || !result.matched) {
+          commandInput.value = '';
+          commandInput.placeholder = '没听懂，试试“打开记事本”或“向下滚动 3 格”';
+          commandInput.focus();
+          return;
+        }
+        commandInput.value = '';
+        commandInput.placeholder = '打开记事本 / 点击 保存 / 关闭窗口';
+        setCommandOpen(false);
+        refresh();
+      },
+      function (error) {
+        commandBusy = false;
+        commandInput.placeholder = '这条口令没送出去，请再试一次';
+        commandInput.focus();
+        console.warn('[desktop-hud] command failed', error);
+      }
+    );
+  }
+
   btnStop.addEventListener('click', function () { fireAction('stop'); });
   btnResume.addEventListener('click', function () { fireAction('resume'); });
   btnClose.addEventListener('click', function () { fireAction('hide'); });
   btnTimeline.addEventListener('click', function () { fireAction('timeline'); });
+  btnCommand.addEventListener('click', function () {
+    var open = hud.dataset.command !== 'open';
+    setCommandOpen(open);
+    if (open && previewCommand) commandInput.value = '打开记事本';
+  });
+  commandInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      submitCommand();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      setCommandOpen(false);
+      if (previewCommand) commandInput.value = '打开记事本';
+    }
+  });
 
   if (previewMode) {
+    if (previewCommand) {
+      applySnapshot({
+        voiceState: 'idle',
+        volume: 0,
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: true,
+          stopped: false,
+          userTaken: false,
+          lastAction: '打开应用 记事本',
+          lastOutcome: 'ok',
+          inFlight: false,
+          focusWindow: '记事本'
+        }
+      });
+      setCommandOpen(true);
+      commandInput.value = '打开记事本';
+      return;
+    }
     // 仅浏览器外观调试用;真实桌面窗口走 Tauri IPC,不读这段。
     var demoPhases = [
       { voiceState: 'listening', volume: 0.52, caption: '帮我把这个页面的摘要整理一下', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
