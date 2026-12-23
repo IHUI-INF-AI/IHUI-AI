@@ -686,16 +686,29 @@ export async function invokeHrssServerApi(
   }
 }
 
-/** 读取号池最新人社会话调用接口，并把官方滚动票据写回号池 */
+/** 读取号池最新人社会话调用接口，过期时先自动静默续签再重试，并把官方滚动票据写回号池 */
 export async function invokeHrssServerApiFromVault(
   path: string,
   input: Record<string, unknown>,
 ): Promise<HrssServerApiResult | null> {
   const payload = await loadLatestOfficialSessionPayload('hrss').catch(() => null)
   if (!payload) return null
-  const result = await invokeHrssServerApi(payload, path, input)
-  if (result.setCookies.length > 0) {
-    await saveOfficialSessionPayload(applyHrssSetCookies(payload, result.setCookies)).catch(() => null)
+  let active = payload
+  let result = await invokeHrssServerApi(active, path, input)
+  const looksExpired =
+    !result.ok &&
+    (result.code === '508' || /未获取到用户信息|重新登录|登录态已失效/.test(result.message || ''))
+  if (looksExpired) {
+    const renewed = await renewHrssSessionViaSso(active)
+    if (renewed.renewed) {
+      active = renewed.payload
+      result = await invokeHrssServerApi(active, path, input)
+    }
+  }
+  if (result.setCookies.length > 0 || active !== payload) {
+    const merged = applyHrssSetCookies(active, result.setCookies)
+    merged.lastRefreshedAt = new Date().toISOString()
+    await saveOfficialSessionPayload(merged).catch(() => null)
   }
   return result
 }
