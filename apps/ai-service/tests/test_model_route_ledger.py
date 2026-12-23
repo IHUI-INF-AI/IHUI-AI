@@ -105,6 +105,27 @@ def test_full200_result_uses_full_item_pass(tmp_path):
     assert row.rate == round(134 / 200, 4)
 
 
+def test_single_turn_full_result_uses_total_valid_and_infra(tmp_path):
+    p = _write(
+        tmp_path,
+        "single-all13-full-20261223.json",
+        {
+            "bench": "bfcl-v4-single-turn-full",
+            "model": "doubao/person-glm-5-4",
+            "total": 3641,
+            "valid": 2980,
+            "infra": 0,
+        },
+    )
+    row = ledger.parse_result(p, json.loads(p.read_text(encoding="utf-8")))
+    assert row is not None
+    assert row.task == ledger.TASK_SINGLE_FULL
+    assert row.route == "doubao"
+    assert (row.passed, row.graded, row.skipped) == (2980, 3641, 0)
+    assert row.status == "判定"
+    assert row.rate == round(2980 / 3641, 4)
+
+
 def test_summarize_prefers_latest_judged_reading():
     older = ledger._row("workbuddy/hy4flash", ledger.TASK_PRODUCT, 30, 50, 40, 10, False, "a.json", 1.0)
     aborted = ledger._row("workbuddy/hy4flash", ledger.TASK_PRODUCT, 0, 50, 0, 50, True, "b.json", 3.0)

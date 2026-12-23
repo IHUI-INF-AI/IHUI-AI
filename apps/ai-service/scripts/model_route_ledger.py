@@ -36,6 +36,7 @@ REPO_ROOT = ROOT.parents[1]
 DEFAULT_RESULTS_DIR = REPO_ROOT / "fc-bench" / "bfcl-data"
 
 TASK_FULL200 = "bfcl-v4-multi-turn-200"
+TASK_SINGLE_FULL = "bfcl-v4-single-turn-3641"
 TASK_PRODUCT = "product-regression-50"
 TASK_PRODUCT_NIGHTLY = "product-regression-50-nightly"
 
@@ -117,6 +118,17 @@ def parse_result(path: Path, data: Any) -> LedgerRow | None:
         total = int(data.get("items") or 0)
         passed = int(data.get("fullItemPass") or 0)
         return _row(model, TASK_FULL200, passed, total, total, 0, False, path.name, mtime)
+    # ①b BFCL v4 single-turn 13 类全量合并件（total/valid/infra）
+    if data.get("bench") == "bfcl-v4-single-turn-full" and "total" in data and "valid" in data:
+        model = str(data.get("model") or "unknown")
+        total = int(data.get("total") or 0)
+        passed = int(data.get("valid") or 0)
+        infra = max(0, int(data.get("infra") or 0))
+        graded = max(0, total - infra)
+        return _row(
+            model, TASK_SINGLE_FULL, passed, total, graded, infra, False,
+            path.name, mtime,
+        )
     # ② Agentic 套件（bench/suite）
     if "total_cases" in data and ("accuracy" in data or "passed" in data):
         model = str(data.get("model") or data.get("provider") or "unknown")
