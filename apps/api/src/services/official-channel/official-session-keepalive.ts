@@ -191,17 +191,46 @@ export function extractMedicalRefreshTokensFromSetCookie(
   }
 }
 
+const MEDICAL_ERROR_MESSAGE_RE =
+  /失败|过期|异常|错误|无效|未登录|重新登录|下线|失效|非法|拒绝|其他设备|异地|expired|invalid|unauthorized|fail/i
+
+function hasMedicalErrorFields(record: Record<string, unknown>): boolean {
+  if (String(record.type ?? '').toLowerCase() === 'error') return true
+  if (record.success === false) return true
+  const message = `${textOf(record.message)} ${textOf(record.msg)} ${textOf(record.error)}`.trim()
+  return Boolean(message && MEDICAL_ERROR_MESSAGE_RE.test(message))
+}
+
+/** 判断响应里是否存在明确的失败信号，避免在成功码改版时把真正的错误当成功 */
+export function hasMedicalRefreshErrorSignal(body: unknown): boolean {
+  const record = asRecord(body)
+  if (!record) return false
+  if (hasMedicalErrorFields(record)) return true
+  const data = asRecord(record.data)
+  return data ? hasMedicalErrorFields(data) : false
+}
+
+/** 成功码改版但已下发新票据、且无任何明确失败信号时，应继续按成功处理 */
+export function shouldAcceptMedicalRefreshPayload(
+  success: boolean,
+  errorSignal: boolean,
+  hasTokens: boolean,
+): boolean {
+  if (success) return true
+  return !errorSignal && hasTokens
+}
+
 /** 判断医保刷新响应是否成功(官方失败时 type=error,code 如 163396) */
 export function isMedicalRefreshSuccess(body: unknown): boolean {
   const record = asRecord(body)
   if (!record) return false
-  if (String(record.type ?? '').toLowerCase() === 'error') return false
+  if (hasMedicalErrorFields(record)) return false
+  const data = asRecord(record.data)
+  if (data && hasMedicalErrorFields(data)) return false
   if (record.success === true) return true
   const code = textOf(record.code).trim()
   if (MEDICAL_SUCCESS_CODES.has(code)) return true
-  const data = asRecord(record.data)
   if (!data) return false
-  if (String(data.type ?? '').toLowerCase() === 'error') return false
   if (data.success === true) return true
   return MEDICAL_SUCCESS_CODES.has(textOf(data.code).trim())
 }
@@ -462,7 +491,17 @@ async function refreshMedicalServerSide(
         if (hasCookieTokens) return cookieSuccess()
         return { ok: false, code: 'bad-response', message: '医保刷新接口返回异常' }
       }
-      if (!isMedicalRefreshSuccess(record)) {
+      const bodyTokens = extractMedicalRefreshTokens(record)
+      const hasAnyTokens =
+        Boolean(bodyTokens.accessToken || bodyTokens.refreshToken) || hasCookieTokens
+      // 官方把成功码从 0 改成其他值时，只要未出现明确失败信号且确实下发了新票据，就继续按成功处理
+      if (
+        !shouldAcceptMedicalRefreshPayload(
+          isMedicalRefreshSuccess(record),
+          hasMedicalRefreshErrorSignal(record),
+          hasAnyTokens,
+        )
+      ) {
         const nested = asRecord(record.data)
         return {
           ok: false,
@@ -472,7 +511,7 @@ async function refreshMedicalServerSide(
             '医保登录票据刷新失败',
         }
       }
-      const tokens = extractMedicalRefreshTokens(record)
+      const tokens = bodyTokens
       const mergedTokens: MedicalRefreshTokens = {
         accessToken: tokens.accessToken || cookieTokens.accessToken,
         refreshToken: tokens.refreshToken || cookieTokens.refreshToken,
