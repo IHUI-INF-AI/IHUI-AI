@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 317d371ca867f1e7b18bb96aff5f349fd8b12a6e
-// inputsSha256: f72f52b9727b161d5a47f2bd179e61f4cc4d975549f562a6b09faf34f2cf6764
+// sourceCommit: b24b53d88c7a98d6f850344ed7c4cd88dd513098
+// inputsSha256: 26afe527defb8b1c731ff9eb0b6d964c5acd146da407bc211a61d4886b01e4db
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -369,7 +369,7 @@
 // input: apps/api/src/routes/hub.ts 5161e70ed61089c967b2fab22a85d0f34d07a6bf66aead23d303559bd63e4f85
 // input: apps/api/src/routes/i18n-dashboard.ts 3880bb04a25b18411cedc4e49b456c862b2facbb4dce84d2d3a4f01cea2e4a1e
 // input: apps/api/src/routes/im-gateway.ts 4c6b1a7aad8fc3807f4e6b32ff93128c970e6f1eccdd8d3838dd956d3d848222
-// input: apps/api/src/routes/index.ts 501847168037467e1a7c24c2718374afce5308fba22d66f96d465a773fb5f8ef
+// input: apps/api/src/routes/index.ts 8696c4db958ce3e2d481982bb29868441e208bfa324079c823133730b7b16108
 // input: apps/api/src/routes/interactions.ts 7a71d6505cc7269d149ac5fd00fb1ca23d0ec3bfe251036195c43f40d9098383
 // input: apps/api/src/routes/internal-ai-marking-pool.ts 4c34bbd3ed6c25e8861bcae832444ea5a5c299affbec405319f76856c43b7f05
 // input: apps/api/src/routes/internal-relay-account-pool-credential.ts c8126db9c19599e153b3ba532f902cdad5f920d09057946702da692cfe4dac8a
@@ -397,7 +397,7 @@
 // input: apps/api/src/routes/live.ts a20c5ee9f494dfa97323917d2c7012065d4218f68ef75262e84831884bc3a898
 // input: apps/api/src/routes/llm-models.ts 85050a050958d2ad27fffb02dc14b95c58398007657c2a6fe81714b74f333424
 // input: apps/api/src/routes/magpie-artifacts-mcp.ts 8a361533f34bcaf64714ba6139f06aa7241f1ad5321692a456acb8d5b5e47c62
-// input: apps/api/src/routes/magpie-artifacts-page.ts b1bceaa593989a1ba91cbd89b60c00e8ab2b7a31bef8b90f2c6a6ac516bed6b6
+// input: apps/api/src/routes/magpie-artifacts-page.ts 7247624d4a86de56ad123226cdbec51a7f45697a2d47d45656cd5371f48ee0fb
 // input: apps/api/src/routes/magpie-library-hub.ts f74d073a589fd705f7b14cf4d5001df75646fa122906869371c654bc182ba2a1
 // input: apps/api/src/routes/magpie-mailbox-mcp.ts 87f3285d6de418d3b4ba90aa0abbffb3164d6b40bc3bf4e4ba7eecc2b01f0693
 // input: apps/api/src/routes/magpie-memory-mcp.ts 1eb3b154871df919fb227ecb71c2d057282cb8e98d8d00ba98e006725b74e780
@@ -447,6 +447,7 @@
 // input: apps/api/src/routes/oauth-tokens.ts 63d3c6670bb45ec3a4e919ffb723916ad5f824f9b333c6f7804dd6cd4dc479fe
 // input: apps/api/src/routes/office-ai.ts e0232c2e0f77d4ef6c663da0660b24c5c01786bd86e6f2ec44479de0a8592b87
 // input: apps/api/src/routes/office-preview.ts f67cd5100cef02d2230c2cfdaabdf2b4fc29785c465e71405595ff390a5f2a58
+// input: apps/api/src/routes/office-print.ts 9193aa38125d716e39c28aa572164c400dcdf52460ae15fe0a1220a8a6eb7b44
 // input: apps/api/src/routes/openclaw-routes.ts c602acd68b147fe1878aa1d97d17fa7f4c48399905063e8b252a4badb4088d4c
 // input: apps/api/src/routes/orchestration.ts 2a5ad3cd5e02dac67ce98436d7bf5208803bf7ab5c1dfdf4f7ec6a1d9170436f
 // input: apps/api/src/routes/order.ts cee2cfbff10701695b1dac65682a930bf24d2706e2545a13248354db63a2a6d1
@@ -652,9 +653,9 @@
 // input: apps/api/src/routes/zhs-legacy.ts f980c89ead7bcc839a3ebb0ed3fcfcc93c455b0c53242b08b22ab3ef4541aaae
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts c8328756155bb7dd99b60d9325257f97666a31d2e3e4307f344b544f4e6acf63
-// files: 642
-// endpoints: 6535
-// generatedAt: 2026-12-23T07:15:21.165Z
+// files: 643
+// endpoints: 6539
+// generatedAt: 2026-12-23T07:58:17.706Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -671,6 +672,8 @@ GET	/a/:ref/_api/app.webmanifest	a	apps/api/src/routes/magpie-artifacts-page.ts	
 GET	/a/:ref/_api/events	a	apps/api/src/routes/magpie-artifacts-page.ts	exact
 GET	/a/:ref/_api/live	a	apps/api/src/routes/magpie-artifacts-page.ts	exact
 GET	/a/:ref/_api/shell	a	apps/api/src/routes/magpie-artifacts-page.ts	exact
+POST	/a/:ref/comment-image	a	apps/api/src/routes/magpie-artifacts-page.ts	exact
+GET	/a/:ref/comment-image/:imgId	a	apps/api/src/routes/magpie-artifacts-page.ts	exact
 POST	/api/ab-testing/assign	ab-testing	apps/api/src/routes/ab-testing.ts	exact
 GET	/api/ab-testing/experiments	ab-testing	apps/api/src/routes/ab-testing.ts	exact
 POST	/api/ab-testing/experiments	ab-testing	apps/api/src/routes/ab-testing.ts	exact
@@ -5871,6 +5874,8 @@ POST	/api/oauth-keys/rotate	oauth-keys	apps/api/src/routes/oauth-keys.ts	exact
 POST	/api/office/analyze	office	apps/api/src/routes/office-ai.ts	exact
 POST	/api/office/analyze/stream	office	apps/api/src/routes/office-ai.ts	exact
 POST	/api/office/preview	office	apps/api/src/routes/office-preview.ts	exact
+POST	/api/office/print	office	apps/api/src/routes/office-print.ts	exact
+GET	/api/office/printers	office	apps/api/src/routes/office-print.ts	exact
 POST	/api/office/review	office	apps/api/src/routes/office-ai.ts	exact
 POST	/api/office/revise	office	apps/api/src/routes/office-ai.ts	exact
 POST	/ollama/api/show	ollama	apps/api/src/routes/v1-magpie-ollama.ts	exact
@@ -7192,5 +7197,5 @@ GET	/api/zhihui-value/usage/daily	zhihui-value	apps/api/src/routes/credits-usage
 POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-23T07:15:21.165Z'
-export const API_ENDPOINT_LINE_COUNT = 6535
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-23T07:58:17.706Z'
+export const API_ENDPOINT_LINE_COUNT = 6539

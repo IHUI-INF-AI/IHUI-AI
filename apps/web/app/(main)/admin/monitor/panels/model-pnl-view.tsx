@@ -454,6 +454,12 @@ function PnlTrendChart({
         role="img"
         aria-label="模型实收、成本、毛利与平台网关成本趋势"
       >
+        <defs>
+          <linearGradient id={`${areaId}-sweep`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#22d3ee" stopOpacity={0} />
+            <stop offset="100%" stopColor="#22d3ee" stopOpacity={0.18} />
+          </linearGradient>
+        </defs>
         {Array.from(tickIdx).map((i) => (
           <line
             key={`v-${i}`}
@@ -600,6 +606,26 @@ function PnlTrendChart({
             ) : null,
           )}
         </g>
+        {trend.length > 0 ? (
+          <g aria-hidden="true" className="quant-live-chart-sweep">
+            <rect
+              x={padLeft - 28}
+              y={padTop}
+              width={28}
+              height={height - padTop - padBottom}
+              fill={`url(#${areaId}-sweep)`}
+            />
+            <line
+              x1={padLeft}
+              x2={padLeft}
+              y1={padTop}
+              y2={height - padBottom}
+              stroke="#fff"
+              strokeOpacity={0.55}
+              strokeWidth={1.1}
+            />
+          </g>
+        ) : null}
       </svg>
     </div>
   )

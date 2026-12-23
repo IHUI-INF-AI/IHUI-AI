@@ -1928,6 +1928,7 @@
   - 新增 `apps/api/tests/relay-magpie-providers-admin.test.ts`：断言脱敏输出字段、启停模型/账号计数、远程标识，且不泄露 key、无 `keyList`。
 - **验证读数**：隔离 Vitest `relay-magpie-providers-admin.test.ts` **1/1 通过**；隔离 TypeScript 目标文件 **0 诊断**（`[api] TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本面板为纯桌面运维后台，按规范标注「平台独占：Web 管理端」，本批无 RN 页面改动；尚未做真实浏览器页面截图验收（留待统一页面验收）；不写生产库、不外发网络。
+
 ### 第 340 批（2026-12-23）：网关 Key MCP 白名单管理与 Web 面板
 
 - **缺口与目标**：网关 Key 的 MCP 白名单后端已有读写（`relay-magpie-gateway-keys.ts`），但只有拒绝浏览器的 `/v1/magpie/admin/*` 接口，浏览器管理台没有表单控件，台账「Web/RN 管理台独立 MCP 白名单表单控件」一直未落地。本批新增浏览器管理员专用 JWT 路由并挂独立表单面板，复用既有 Key 存储与 MCP 列表。
@@ -1939,6 +1940,7 @@
   - 新增 `apps/api/tests/relay-magpie-gateway-keys-admin.test.ts`：2 条用例覆盖脱敏视图与空白名单=全部判定、JWT 管理员身份组装及缺用户拒绝。
 - **验证读数**：隔离 Vitest `relay-magpie-gateway-keys-admin.test.ts` **2/2 通过**；隔离 TypeScript 目标文件 **0 诊断**（`[api] TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本面板为纯桌面运维后台，按规范标注「平台独占：Web 管理端」，本批无 RN 页面改动；鉴权沿用 `requireAdmin`，不新增 Key 存储、不暴露 secret；尚未做真实浏览器页面截图验收（留待统一页面验收）；不写生产库、不外发网络。
+
 ### 第 341 批（2026-12-23）：刷新 CLI 使用的 API 端点生成清单
 
 - **缺口与目标**：`apps/cli/src/tools/api-endpoints.generated.ts` 的钉记录仍停在 `sourceCommit 8940c9f...`，不包含第 339/340 批新增的 `/api/admin/relay/magpie-gateway-keys` 两个管理端点，CLI 按生成清单做工具存在性判断时会把它们当成未知端点。本批在 HEAD 源码快照上重跑生成器，刷新端点清单与输入哈希钉。
@@ -1992,3 +1994,17 @@
   - 刷新 `apps/cli/src/tools/api-endpoints.generated.ts`：当前主线端点 6535 条，新增供应商搜索 2 条并同步收进最新主线既有的 `/api/admin/relay/plugin-market/presets` 1 条；输入哈希钉按生成器现算，`sourceCommit` 记为 `317d371ca867f1e7b18bb96aff5f349fd8b12a6e`。
 - **验证读数**：隔离 Vitest `relay-magpie-providers-web-admin.test.ts` **4/4 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；5 个改动/新增文件 Prettier 通过；端点扫描 `total endpoints (deduped): 6535`、`unresolved register targets: 1`（仅既有 `adminRelayImportRoutes`）。
 - **边界说明**：本批为纯后端接线与 Web 面板挂载，未在本机脏工作树 dev server 上截取真实页面截图（当前本地 8801 运行的是旧前端，仍需统一真实页面验收）；未写生产库、未外发网络。
+
+### 第 345 批（2026-12-23）：Artifacts 评论图片全链路（服务端存储 + 令牌接口 + 外壳上传展示）
+
+- **缺口与目标**：第 319–325 批落地评论存储/外壳/运行时后，`ShellComment.images` 只有类型字段没有真实读写；上游 `comments.go` 支持每条评论最多 4 张图片（JPEG/PNG/WebP/GIF、单张 ≤5 MiB、魔数校验、单制品最多 200 张），`shell.js` 通过 `POST /a/<id>/comment-image` 上传、`GET /a/<id>/comment-image/<id>?t=` 展示。本批在既有评论存储、外壳令牌接口与查看器外壳上原地补齐，不新建第二套评论系统。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-comments.ts`：新增 `saveCommentImage`（类型白名单 + 魔数校验 + 大小上限 + 单制品 200 张上限 + 0600 原子落盘）、`commentImageFile`（`ci_<16位base32>.<ext>` 校验与 MIME 解析）、`checkCommentImages`（最多 4 张、去重、存在性校验），并让 `startCommentThread` / `replyCommentThread` 持久化 `images` 字段。
+  - `apps/api/src/services/relay-magpie-artifacts-shell-api.ts`：新增 `handleArtifactCommentImageUpload` 与 `handleArtifactCommentImageGet`，仅回环地址 + 外壳令牌可写可读，拒绝页面令牌；评论 create/reply 透传 `images`。
+  - `apps/api/src/routes/magpie-artifacts-page.ts`：新增 `image/jpeg|png|webp|gif` Buffer 解析器、`POST /a/:ref/comment-image`（bodyLimit 5 MiB + 1 KiB）与 `GET /a/:ref/comment-image/:imgId`。
+  - `apps/api/src/services/relay-magpie-artifacts-shell.ts`：评论输入区与线程回复区增加「Attach image」文件选择与缩略图条，上传走外壳令牌，评论列表渲染缩略图；提交 create/reply/发送智能体时透传 `images`。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：Artifacts 指南同步说明评论图片接口与约束。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-comment-images.test.ts` 4 条：存储校验与 ID 格式、线程/回复图片去重与持久化、真实 HTTP 上传/鉴权/读取/创建评论、外壳上传展示串接断言。
+  - 刷新 `apps/cli/src/tools/api-endpoints.generated.ts`：基于最新主线 `b24b53d88c7a98d6f850344ed7c4cd88dd513098` 重生成，端点 6539 条（新增评论图片 2 条），`sourceCommit` 记为 `b24b53d88c7a98d6f850344ed7c4cd88dd513098`。
+- **验证读数**：隔离 Vitest 新增评论图片测试 **4/4 通过**，既有 `relay-magpie-artifacts-comments` **9/9 通过**、`relay-magpie-artifacts-send` **4/4 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：本批为 Artifacts 评论能力补齐，无 Web/RN 面向用户页面改动（查看器外壳为 `/a/<id>/` 页面自带能力），未在脏主工作树 dev server 上截取真实页面截图；未写生产库、未外发网络。
