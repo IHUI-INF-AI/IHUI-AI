@@ -420,6 +420,22 @@ async def _load_cloud_credentials(row: Any) -> dict[str, Any] | None:
         return None
 
 
+def _resolve_account_adapter(platform: str, credentials: dict[str, Any]) -> Any | None:
+    """按账号实际凭证形态选适配器:与发布链/体检路由共用 get_web_fallback 单一入口。
+
+    例如开源中国账号只有网页登录 cookie 时,原生 OAuth 适配器会报 missing
+    access_token;发布链已自动切到网页发布器,体检若仍只看原生适配器就会把
+    能发的号误判成 config_error,并把云端登录态恢复白白浪费掉。
+    """
+    from app.services.publish.base_adapter import get_adapter
+    from app.services.publish.web_fallback import get_web_fallback
+
+    native = get_adapter(platform)
+    if native is None:
+        return None
+    return get_web_fallback(platform, native, credentials) or native
+
+
 async def _restore_credentials_from_cloud(conn: Any, row: Any) -> dict[str, Any] | None:
     """本机密文解不开时,尝试用该账号名下的云端登录态快照重新加密恢复。
 
@@ -513,9 +529,8 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
             )
 
         # 2) 找适配器。找不到不是"账号坏了",是平台没接 —— 记 config_error,
-        #    不把用户账号标成失效。
-        from app.services.publish.base_adapter import get_adapter
-        adapter = get_adapter(row["platform"])
+        #    不把用户账号标成失效。凭证是网页 cookie 时与发布链同源切网页适配器。
+        adapter = _resolve_account_adapter(row["platform"], credentials)
         if adapter is None:
             duration = int((time.monotonic() - started) * 1000)
             msg = f"平台暂无适配器: {row['platform']}"
@@ -539,10 +554,13 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
                 # 避免把同样过期的快照反复覆盖进账号历史。
                 cloud_credentials = await _load_cloud_credentials(row)
                 if cloud_credentials and cloud_credentials != credentials:
+                    cloud_adapter = _resolve_account_adapter(row["platform"], cloud_credentials)
+                    if cloud_adapter is not None:
+                        cloud_adapter.db_account_id = account_id
                     try:
                         cloud_ok, cloud_message = await asyncio.wait_for(
-                            adapter.verify_credentials(cloud_credentials), timeout=timeout
-                        )
+                            cloud_adapter.verify_credentials(cloud_credentials), timeout=timeout
+                        ) if cloud_adapter is not None else (False, "")
                     except Exception:  # noqa: BLE001 —— 云端备选校验失败不影响原失败结论
                         cloud_ok, cloud_message = False, ""
                     if cloud_ok:
@@ -554,6 +572,7 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
                             source_note="云端登录态自动恢复凭证",
                         )
                         credentials = cloud_credentials
+                        adapter = cloud_adapter
                         ok, message = cloud_ok, cloud_message
                         logger.info(
                             "[session-keeper] account=%s 本机凭证失效,已改用云端登录态恢复",
