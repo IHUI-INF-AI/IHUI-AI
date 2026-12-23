@@ -113,16 +113,14 @@ export async function handleArtifactPageMcp(
         403,
       )
     }
+    const hasFileCapability = (key: string): boolean =>
+      !!version?.capabilities && Object.prototype.hasOwnProperty.call(version.capabilities, key)
+    const hasAssets = hasFileCapability('assets')
+    const hasFiles = hasFileCapability('files') && !!version?.filesDir
     const op = body.op
     if (op === 'list') {
       const out = await listArtifactPageMcp(manifest)
       const result: Record<string, unknown> = { ...out }
-      const hasAssets = Object.prototype.hasOwnProperty.call(version?.capabilities ?? {}, 'assets')
-      const hasFiles = !!(
-        version?.capabilities &&
-        Object.prototype.hasOwnProperty.call(version.capabilities, 'files') &&
-        version.filesDir
-      )
       if (hasAssets || hasFiles) result.fileArgs = true
       return reply
         .status(200)
@@ -150,11 +148,8 @@ export async function handleArtifactPageMcp(
             body.input,
             body.watch === true,
             {
-              hasAssets: Object.prototype.hasOwnProperty.call(
-                version?.capabilities ?? {},
-                'assets',
-              ),
-              filesDir: version?.filesDir,
+              hasAssets,
+              filesDir: hasFiles ? version?.filesDir : undefined,
               filesAllowed: body.files === true,
             },
           )
