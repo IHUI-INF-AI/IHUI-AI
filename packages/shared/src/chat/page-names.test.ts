@@ -86,7 +86,6 @@ describe('pageNameFromPath', () => {
 
   it('页面名与页面实际标题对齐(第二批)', () => {
     expect(PAGE_NAMES['/pricing']).toBe('价格方案')
-    expect(PAGE_NAMES['/members']).toBe('会员管理')
     expect(PAGE_NAMES['/purchase']).toBe('购买 API')
     expect(PAGE_NAMES['/vip']).toBe('VIP 会员')
     expect(PAGE_NAMES['/knowledge-rag']).toBe('检索知识库')

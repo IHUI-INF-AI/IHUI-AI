@@ -74,7 +74,6 @@ const PAGES: Array<{
   { path: '/community', changeFrequency: 'daily', priority: 0.8 },
   { path: '/community/asks', changeFrequency: 'daily', priority: 0.6 },
   { path: '/community/circles', changeFrequency: 'weekly', priority: 0.6 },
-  { path: '/members', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/tags', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/news/blog', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/ranking', changeFrequency: 'daily', priority: 0.6 },

@@ -108,7 +108,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '用户、成员、角色与工作流一处编排。',
             href: '/admin/users',
             adminOnly: true,
-            pages: [p('成员管理', '/members'), p('工作流审批', '/admin/workflows')],
+            pages: [p('成员管理', '/admin/members'), p('工作流审批', '/admin/workflows')],
           },
         ],
       },
@@ -783,7 +783,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '团队与成员',
             summary: '团队、企业与成员。',
             href: '/teams',
-            pages: [p('企业中心', '/enterprise'), pa('成员管理', '/members')],
+            pages: [p('企业中心', '/enterprise'), pa('成员管理', '/admin/members')],
           },
           {
             name: '员工帮助',

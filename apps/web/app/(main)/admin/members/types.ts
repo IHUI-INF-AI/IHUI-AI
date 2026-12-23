@@ -28,7 +28,12 @@ export type ImportResult = AdminImportResult
 
 export const PAGE_SIZE = 10 // admin 列表专用,小于全局 DEFAULT_PAGE_SIZE=20
 
-export function fetchMembers(params: { page: number; search: string }): Promise<MembersData> {
+export function fetchMembers(params: {
+  page: number
+  search: string
+  status?: string
+  levelId?: string
+}): Promise<MembersData> {
   const qs = new URLSearchParams({ page: String(params.page), pageSize: String(PAGE_SIZE) })
   if (params.search) {
     if (/^\d+$/.test(params.search)) {
@@ -37,6 +42,8 @@ export function fetchMembers(params: { page: number; search: string }): Promise<
       qs.set('username', params.search)
     }
   }
+  if (params.status && params.status !== 'all') qs.set('status', params.status)
+  if (params.levelId && params.levelId !== 'all') qs.set('levelId', params.levelId)
   return api<MembersData>(`/api/admin/members?${qs.toString()}`)
 }
 

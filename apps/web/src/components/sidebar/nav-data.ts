@@ -797,7 +797,6 @@ const ADMIN_ITEMS: NavItem[] = [
     adminOnly: true,
     quick: true,
   },
-  { href: '/members', labelKey: 'members', icon: Users, adminOnly: true, quick: true },
   {
     href: '/admin/workflows',
     labelKey: 'adminWorkflows',

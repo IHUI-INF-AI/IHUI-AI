@@ -139,10 +139,10 @@ describe('isHrefActive 根路径精确匹配', () => {
     expect(isHrefActive('/hr/my-attendance', '/admin/hr-attendance')).toBe(true)
     // 开发者
     expect(isHrefActive('/developer', '/developer/relay')).toBe(true)
-    // 管理:旧后台全部子页 + 侧栏静态 /members
+    // 管理:旧后台全部子页 + 侧栏静态后台页
     expect(isHrefActive('/admin', '/admin')).toBe(true)
     expect(isHrefActive('/admin', '/admin/users')).toBe(true)
-    expect(isHrefActive('/admin', '/members')).toBe(true)
+    expect(isHrefActive('/admin', '/admin/members')).toBe(true)
     expect(isHrefActive('/admin', '/administrator')).toBe(false)
   })
 

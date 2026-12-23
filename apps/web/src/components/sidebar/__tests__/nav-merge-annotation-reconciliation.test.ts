@@ -116,7 +116,6 @@ const HEAD_ADMIN_ONLY_ROWS = [
   '/admin/theme/presets',
   '/admin/workflows',
   '/edu-ai/tbox',
-  '/members',
 ]
 
 /** HEAD 面 permission 枚(10,全部 edu:manage) */
