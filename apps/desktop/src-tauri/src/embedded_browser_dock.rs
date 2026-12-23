@@ -1313,6 +1313,20 @@ const MEDIA_CODEC_SUPPORT_JS: &str = r#"const PROFILE = __PROFILE__;
     if (open) return PROFILE !== 'minimal';
     if (t.indexOf('video/') === 0 || t.indexOf('audio/') === 0) return false;
     return null;
+  };
+  const supportCodec = function (codec, isAudio) {
+    const c = norm(codec);
+    if (!c) return null;
+    if (isAudio) {
+      if (/^flac|^ac-3|^ec-3|^mlpa/.test(c)) return PROFILE === 'extended';
+      if (/^opus|^vorbis/.test(c)) return PROFILE !== 'minimal';
+      if (/^mp4a|^aac|^mp3/.test(c)) return true;
+      return false;
+    }
+    if (/^av01|^hev1|^hvc1|^dvh1|^dvhe/.test(c)) return PROFILE === 'extended';
+    if (/^vp8|^vp0?9/.test(c)) return PROFILE !== 'minimal';
+    if (/^avc1|^avc3/.test(c)) return true;
+    return false;
   };"#;
 
 fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
@@ -2619,6 +2633,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       };
     });
   }
+  [['VideoDecoder', false], ['AudioDecoder', true], ['VideoEncoder', false], ['AudioEncoder', true]].forEach(function (pair) {
+    const Ctor = window[pair[0]];
+    if (!Ctor || typeof Ctor.isConfigSupported !== 'function') return;
+    wrapMethod(Ctor, 'isConfigSupported', function (orig) {
+      return function (config) {
+        const c = config || {};
+        const isAudio = pair[1];
+        const codec = typeof c.codec === 'string' ? c.codec : '';
+        if (!codec) return orig.apply(Ctor, arguments);
+        const s = supportCodec(codec, isAudio);
+        if (s === null) return orig.apply(Ctor, arguments);
+        return Promise.resolve({ supported: s, config: Object.assign({}, c) });
+      };
+    });
+  });
 })();
 "#
             .replace("__SUPPORT__", &MEDIA_CODEC_SUPPORT_JS.replace("__PROFILE__", &media_profile_json));
@@ -4384,8 +4413,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   if (WORKER_MEDIA) {
     try {
       const mc = self.navigator && self.navigator.mediaCapabilities;
+      __MEDIA_SUPPORT__
       if (mc) {
-        __MEDIA_SUPPORT__
         const wrapInfo = function (key) {
           const orig = mc[key];
           if (typeof orig !== 'function') return;
@@ -4403,6 +4432,22 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         wrapInfo('decodingInfo');
         wrapInfo('encodingInfo');
       }
+      [['VideoDecoder', false], ['AudioDecoder', true], ['VideoEncoder', false], ['AudioEncoder', true]].forEach(function (pair) {
+        const Ctor = self[pair[0]];
+        if (!Ctor || typeof Ctor.isConfigSupported !== 'function') return;
+        const orig = Ctor.isConfigSupported;
+        const wrapped = function (config) {
+          const c = config || {};
+          const isAudio = pair[1];
+          const codec = typeof c.codec === 'string' ? c.codec : '';
+          if (!codec) return orig.apply(Ctor, arguments);
+          const s = supportCodec(codec, isAudio);
+          if (s === null) return orig.apply(Ctor, arguments);
+          return Promise.resolve({ supported: s, config: Object.assign({}, c) });
+        };
+        try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
+        try { Object.defineProperty(Ctor, 'isConfigSupported', { configurable: true, writable: true, value: wrapped }); } catch (e) {}
+      });
     } catch (e) {}
   }
   const __ihuiResolve = function (u) {
@@ -16129,6 +16174,12 @@ mod tests {
         assert!(codec_worker_js.contains("WORKER_MEDIA"));
         assert!(codec_worker_js.contains("wrapInfo('decodingInfo')"));
         assert!(codec_worker_js.contains("wrapInfo('encodingInfo')"));
+        assert!(codec_worker_js.contains("supportCodec"));
+        assert!(codec_worker_js.contains("VideoDecoder"));
+        assert!(codec_worker_js.contains("AudioDecoder"));
+        assert!(codec_worker_js.contains("VideoEncoder"));
+        assert!(codec_worker_js.contains("AudioEncoder"));
+        assert!(codec_worker_js.contains("isConfigSupported"));
         assert!(codec_worker_js.contains("const PROFILE = \"extended\""));
         assert!(!codec_worker_js.contains("__WMEDIA__"));
         assert!(!codec_worker_js.contains("__MEDIA_SUPPORT__"));
@@ -16143,6 +16194,12 @@ mod tests {
         assert!(codec_js.contains("MediaRecorder"));
         assert!(codec_js.contains("encodingInfo"));
         assert!(codec_js.contains("decodingInfo"));
+        assert!(codec_js.contains("supportCodec"));
+        assert!(codec_js.contains("VideoDecoder"));
+        assert!(codec_js.contains("AudioDecoder"));
+        assert!(codec_js.contains("VideoEncoder"));
+        assert!(codec_js.contains("AudioEncoder"));
+        assert!(codec_js.contains("isConfigSupported"));
         assert!(codec_js.contains("MediaCapabilities") == false || codec_js.contains("mediaCapabilities"));
         assert!(codec_js.contains("__ihuiMediaCodecPatched"));
         assert!(!codec_js.contains("__SUPPORT__"));
