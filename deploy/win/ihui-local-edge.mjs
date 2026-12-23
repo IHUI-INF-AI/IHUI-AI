@@ -5135,7 +5135,9 @@ function prewarmPublicPages() {
   for (const key of allKeys) {
     const existing = loginCache.get(key)
     const alive = existing && existing.staleUntil > now
-    if (!alive || isPriorityKey(key)) selectedKeys.push(key)
+    // 刚切流预水合/刚启动补齐的优先页仍在新鲜期时不再立刻重渲染，避免切流后几十秒白白重复压上游。
+    const priorityFresh = existing && existing.expiresAt > now + Math.floor(PUBLIC_CACHE_TTL_MS * 0.25)
+    if (!alive || (isPriorityKey(key) && !priorityFresh)) selectedKeys.push(key)
     else if (existing.expiresAt <= now) staleCandidates.push({ key, expiresAt: existing.expiresAt })
   }
   staleCandidates.sort((a, b) => a.expiresAt - b.expiresAt)
@@ -5283,6 +5285,63 @@ const APP_SHELL_PREWARM_INTERVAL_MS = Number(process.env.IHUI_LOCAL_EDGE_APP_SHE
 let appShellPrewarmPromise = null
 let appShellPrewarmSignature = ''
 let lastAppShellPrewarmAt = 0
+let appShellCorePrimePromise = null
+let appShellCorePrimeSignature = ''
+function requestInternalAppShellPrewarm(route, bucket) {
+  return new Promise((resolve) => {
+    const headers = {
+      host: HOST,
+      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'accept-language': bucket.lang,
+      'accept-encoding': 'br',
+      'user-agent': 'ihui-edge-prewarm/1',
+      'x-ihui-edge-prewarm': '1',
+    }
+    if (bucket.cookie) headers.cookie = bucket.cookie
+    const req = http.request(
+      { host: '127.0.0.1', port: INTERNAL_HTTP_PORT, method: 'GET', path: route, headers, timeout: 20000 },
+      (res) => { res.resume(); res.on('end', resolve); res.on('error', resolve) },
+    )
+    req.on('timeout', () => req.destroy())
+    req.on('error', resolve)
+    req.end()
+  })
+}
+// 边缘重启后应用壳全量预热排在公开页长队列后面（约 60 秒）；先把登录后最常去的核心工作页铺进缓存，
+// 避免重启后第一分钟内访客打开 /dashboard 等页面还要现场 SSR。
+function prewarmAppShellCoreFirst() {
+  if (!(DYNAMIC_HTML_CACHE_TTL_MS > 0) || !(INTERNAL_HTTP_PORT > 0)) return Promise.resolve()
+  if (appShellCorePrimePromise) return appShellCorePrimePromise
+  if (appShellCorePrimeSignature === activeWebBuildSignature) return Promise.resolve()
+  appShellCorePrimeSignature = activeWebBuildSignature
+  const routes = APP_SHELL_CORE_ROUTES.filter((route) => {
+    if (route === '/' || route === '/login') return false
+    if (publicPageRouteForUrl(route) || publicDynamicCachePath(route)) return false
+    if (jsBundleManifest && !resolveBundleRouteKey(route)) return false
+    return true
+  })
+  const bucket = { cookie: '', lang: 'zh-CN,zh;q=0.9' }
+  const startedAt = Date.now()
+  const epoch = prewarmEpoch
+  let cursor = 0
+  const worker = async () => {
+    while (cursor < routes.length && epoch === prewarmEpoch) {
+      while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 600) await new Promise((r) => setTimeout(r, 80))
+      if (epoch !== prewarmEpoch) break
+      const route = routes[cursor++]
+      await runPrewarmPageJob(() => requestInternalAppShellPrewarm(route, bucket)).catch(() => {})
+    }
+  }
+  const p = Promise.all(Array.from({ length: 4 }, worker)).then(() => {
+    if (epoch === prewarmEpoch) {
+      console.log(`${new Date().toISOString()} prewarm app shell core done ${routes.length} routes ${Date.now() - startedAt}ms`)
+    }
+  }).catch(() => {}).finally(() => {
+    if (appShellCorePrimePromise === p) appShellCorePrimePromise = null
+  })
+  appShellCorePrimePromise = p
+  return p
+}
 function prewarmAppShells() {
   if (!(DYNAMIC_HTML_CACHE_TTL_MS > 0)) return Promise.resolve()
   if (appShellPrewarmPromise) return appShellPrewarmPromise
@@ -5326,24 +5385,7 @@ function prewarmAppShells() {
       while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 600) await new Promise((r) => setTimeout(r, 80))
       if (epoch !== prewarmEpoch) break
       const item = queue[cursor++]
-      await runPrewarmPageJob(() => new Promise((resolve) => {
-        const headers = {
-          host: HOST,
-          accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          'accept-language': item.bucket.lang,
-          'accept-encoding': 'br',
-          'user-agent': 'ihui-edge-prewarm/1',
-          'x-ihui-edge-prewarm': '1',
-        }
-        if (item.bucket.cookie) headers.cookie = item.bucket.cookie
-        const req = http.request(
-          { host: '127.0.0.1', port: INTERNAL_HTTP_PORT, method: 'GET', path: item.route, headers, timeout: 20000 },
-          (res) => { res.resume(); res.on('end', resolve); res.on('error', resolve) },
-        )
-        req.on('timeout', () => req.destroy())
-        req.on('error', resolve)
-        req.end()
-      }))
+      await runPrewarmPageJob(() => requestInternalAppShellPrewarm(item.route, item.bucket))
     }
   }
   const p = (async () => {
@@ -6639,12 +6681,15 @@ function startHeavyWarmIfIdle() {
       // 切流后先把轻量公开页铺满边缘缓存，再铺登录后应用外壳（单页 SSR 重得多）：
       // 之前两批并行抢同一台单线程 Next，应用外壳重渲染会把首个访客的冷页拖到 1 秒以上；
       // 公开页先铺完，真实用户访问公开页直接命中内存缓存，不再受后续应用外壳回源影响。
+      prewarmDesktopLegRedirectPaths(DESKTOP_LEG_PREWARM_PATHS).catch(() => {})
       const apis = prewarmPublicApis().catch(() => {})
+      const coreShells = prewarmAppShellCoreFirst().catch(() => {})
       const publicPages = prewarmPublicPages().catch(() => {})
       await publicPages
+      prewarmDesktopLegRedirectsFromCache().catch(() => {})
       const appShells = prewarmAppShells().catch(() => {})
       await appShells
-      await Promise.all([prewarmI18n(), prewarmStatic()]).catch(() => {})
+      await Promise.all([prewarmI18n(), prewarmStatic(), coreShells]).catch(() => {})
       await prewarmStatic().catch(() => {})
       await apis
     }
@@ -7149,17 +7194,20 @@ const DESKTOP_LEG_REDIRECT_MAX_ENTRIES = 96
 const desktopLegRedirectCache = new Map()
 const desktopLegRedirectInflight = new Map()
 const DESKTOP_COUNTRY_HEADERS = ['cf-ipcountry', 'x-forwarded-ip-country', 'x-ip-country', 'x-edge-country', 'ip-country']
+const DESKTOP_LEG_PREWARM_PATHS = ['/dl/desktop', '/dl/desktop?file=update']
 
-function desktopLegRedirectCacheKey(req) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') return ''
-  const rawUrl = String(req.url || '')
+function desktopLegRedirectKeyValue(rawUrl, geo, host, proto) {
   const qIdx = rawUrl.indexOf('?')
   const pathname = qIdx >= 0 ? rawUrl.slice(0, qIdx) : rawUrl
   if (pathname !== DESKTOP_LEG_REDIRECT_PATH && pathname !== `${DESKTOP_LEG_REDIRECT_PATH}/`) return ''
+  return `${pathname}${qIdx >= 0 ? rawUrl.slice(qIdx) : ''}|${geo}|${host}|${proto}`
+}
+function desktopLegRedirectCacheKey(req) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return ''
   const geo = DESKTOP_COUNTRY_HEADERS
     .map((name) => String(req.headers[name] || '').trim().toUpperCase())
     .join('|')
-  return `${pathname}${qIdx >= 0 ? rawUrl.slice(qIdx) : ''}|${geo}|${requestHost(req)}|${req.headers['x-forwarded-proto'] || 'https'}`
+  return desktopLegRedirectKeyValue(String(req.url || ''), geo, requestHost(req), req.headers['x-forwarded-proto'] || 'https')
 }
 
 function sendDesktopLegRedirect(res, entry, cacheState) {
@@ -7249,6 +7297,46 @@ function loadDesktopLegRedirect(cacheKey, spec) {
     desktopLegRedirectInflight.set(cacheKey, pending)
   }
   return { pending, joined }
+}
+
+function prewarmDesktopLegRedirectPaths(paths) {
+  const list = [...new Set(paths)].filter((p) => /^\/dl\/desktop(\?|$)/.test(p) && p.length <= 512).slice(0, 32)
+  const hosts = [...new Set(['fast.aizhs.top', 'www.aizhs.top', PREWARM_HOST_TAG])]
+  const geo = DESKTOP_COUNTRY_HEADERS.map(() => '').join('|')
+  const jobs = []
+  for (const rawPath of list) {
+    for (const host of hosts) {
+      const key = desktopLegRedirectKeyValue(rawPath, geo, host, 'https')
+      if (!key) continue
+      const hit = desktopLegRedirectCache.get(key)
+      if (hit && hit.expiresAt > Date.now()) continue
+      jobs.push({ key, rawPath, host })
+    }
+  }
+  let cursor = 0
+  const worker = async () => {
+    while (cursor < jobs.length) {
+      const job = jobs[cursor++]
+      const spec = { path: job.rawPath, method: 'GET', headers: { ...prewarmHeaders(job.rawPath), host: job.host } }
+      const entry = await fetchDesktopLegRedirectEntry(job.rawPath, 'GET', spec.headers).catch(() => null)
+      if (entry) storeDesktopLegRedirect(job.key, { ...entry }, spec)
+    }
+  }
+  return Promise.all(Array.from({ length: Math.min(4, jobs.length) }, worker)).catch(() => {})
+}
+function prewarmDesktopLegRedirectsFromCache() {
+  const paths = new Set(DESKTOP_LEG_PREWARM_PATHS)
+  const hrefRe = /href="(\/dl\/desktop(?:\?[^"]*)?)"/g
+  for (const entry of loginCache.values()) {
+    if (!entry || !entry.raw) continue
+    const html = entry.raw.toString('utf8')
+    let match
+    while ((match = hrefRe.exec(html))) {
+      const path = match[1].replace(/&amp;/g, '&')
+      if (path.length <= 512) paths.add(path)
+    }
+  }
+  return prewarmDesktopLegRedirectPaths([...paths])
 }
 
 function serveDesktopLegRedirect(req, res, started, cacheKey) {
