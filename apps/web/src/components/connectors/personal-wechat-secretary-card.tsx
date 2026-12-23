@@ -6,6 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   Bot,
   Check,
@@ -49,6 +50,7 @@ function formatHelperTime(iso: string | null | undefined): string {
  * 这里只负责开通/撤销/展示状态，推送开关与时间由下方共享的「总管汇报设置」卡片维护。
  */
 export function PersonalWechatSecretaryCard() {
+  const t = useTranslations('wechatSecretary')
   const [status, setStatus] = useState<PersonalWechatSecretaryStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -66,11 +68,11 @@ export function PersonalWechatSecretaryCard() {
       setStatus(next)
       setOwnerName((prev) => prev || next.ownerName || '')
     } catch (e) {
-      setError(e instanceof Error ? toUserFriendlyMessage(e) : '获取个人微信秘书状态失败')
+      setError(e instanceof Error ? toUserFriendlyMessage(e) : t('fetchFailed'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void refresh()
@@ -111,9 +113,9 @@ export function PersonalWechatSecretaryCard() {
       setStatus(rest)
       setToken(issued)
       setCopied(false)
-      toast.success('已生成绑定码，完整绑定码只显示这一次')
+      toast.success(t('generated'))
     } catch (e) {
-      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '生成绑定码失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('generateFailed'))
     } finally {
       setBusy(null)
     }
@@ -124,10 +126,10 @@ export function PersonalWechatSecretaryCard() {
     try {
       await navigator.clipboard.writeText(installCommand)
       setCopied(true)
-      toast.success('安装命令已复制，请到已登录个人微信的 Windows 电脑上运行')
+      toast.success(t('copied'))
       setTimeout(() => setCopied(false), 2500)
     } catch {
-      toast.error('复制失败，请手动选中命令复制')
+      toast.error(t('copyFailed'))
     }
   }
 
@@ -138,9 +140,9 @@ export function PersonalWechatSecretaryCard() {
       setStatus(next)
       setToken('')
       setConfirmRevoke(false)
-      toast.success('已撤销绑定并删除平台已上传摘要')
+      toast.success(t('revokeSuccess'))
     } catch (e) {
-      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '撤销绑定失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('revokeFailed'))
     } finally {
       setBusy(null)
     }
@@ -154,26 +156,25 @@ export function PersonalWechatSecretaryCard() {
         </span>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="section-title-sm">个人微信秘书 · 转账日报与群聊精选</p>
+            <p className="section-title-sm">{t('title')}</p>
             {status ? (
               <>
                 <Badge variant={status.bound ? 'success' : 'default'}>
-                  {status.bound ? '已生成绑定' : '未开通'}
+                  {status.bound ? t('badgeBound') : t('badgeUnbound')}
                 </Badge>
                 {status.bound && status.helperOnline !== undefined ? (
                   <Badge variant={status.helperOnline ? 'success' : 'warning'}>
-                    {status.helperOnline ? '小助手在线' : '小助手离线'}
+                    {status.helperOnline ? t('helperOnline') : t('helperOffline')}
                   </Badge>
                 ) : null}
               </>
             ) : null}
           </div>
           <p className="text-label text-muted-foreground">
-            普通个人微信没有开放「全部群聊 + 转账」接口：在已登录个人微信的 Windows 电脑上运行只读小助手，
-            只上传当天摘要（不上传原始聊天），平台按汇报设置时间通过微信总管私发给你。
+            {t('desc')}
           </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="刷新个人微信秘书状态">
+        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label={t('refreshAria')}>
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -181,13 +182,13 @@ export function PersonalWechatSecretaryCard() {
       {loading ? (
         <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          正在读取绑定状态…
+          {t('loading')}
         </div>
       ) : error ? (
         <div className="flex items-center gap-2 py-2 text-label text-destructive">
           <span>{error}</span>
           <Button variant="outline" size="sm" onClick={() => void refresh()}>
-            重试
+            {t('retry')}
           </Button>
         </div>
       ) : (
@@ -195,35 +196,35 @@ export function PersonalWechatSecretaryCard() {
           {status?.bound ? (
             <div className="space-y-2 rounded-md bg-muted/30 px-3 py-2 text-label">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">绑定码 {status.tokenPreview}</span>
-                <span className="text-muted-foreground">每天 {status.pushTime} 推送</span>
+                <span className="font-medium">{t('tokenPreview', { preview: status.tokenPreview })}</span>
+                <span className="text-muted-foreground">{t('pushTime', { time: status.pushTime })}</span>
                 <span className="text-muted-foreground">
-                  最近上传：{status.lastUploadDate ?? '还没有上传过'}
+                  {t('lastUpload', { date: status.lastUploadDate ?? t('neverUploaded') })}
                 </span>
                 {status.reportDates.length > 0 ? (
-                  <span className="text-muted-foreground">已收到 {status.reportCount} 天摘要</span>
+                  <span className="text-muted-foreground">{t('reportDays', { count: status.reportCount })}</span>
                 ) : null}
               </div>
               {status.helperOnline !== undefined ? (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-size-caption text-muted-foreground">
                   <span className={status.helperOnline ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}>
-                    {status.helperOnline ? '小助手在线' : '小助手离线（超过 3 分钟没有心跳）'}
-                    {status.helperSeenAt ? ` · 最近心跳 ${formatHelperTime(status.helperSeenAt)}` : ''}
+                    {status.helperOnline ? t('helperOnline') : t('helperOfflineLong')}
+                    {status.helperSeenAt ? ` · ${t('lastHeartbeat', { time: formatHelperTime(status.helperSeenAt) })}` : ''}
                   </span>
                   {status.helperVersion ? (
                     <span>
-                      版本 {status.helperVersion}
+                      {t('version', { version: status.helperVersion })}
                       {status.helperOutdated
-                        ? `（最新 ${status.helperLatestVersion}，小助手会自动更新）`
-                        : '（已是最新）'}
+                        ? t('versionOutdated', { latest: status.helperLatestVersion })
+                        : t('versionLatest')}
                     </span>
                   ) : (
-                    <span>小助手还没上报过版本，请确认本机小助手正在运行</span>
+                    <span>{t('noVersion')}</span>
                   )}
-                  {status.helperHost ? <span>电脑：{status.helperHost}</span> : null}
+                  {status.helperHost ? <span>{t('host', { host: status.helperHost })}</span> : null}
                   {status.helperLastKeepaliveAt ? (
                     <span>
-                      自动续约：{status.helperLastKeepaliveOk ? '成功' : '失败'}
+                      {t('keepalive', { status: status.helperLastKeepaliveOk ? t('success') : t('failed') })}
                       {status.helperLastKeepaliveError ? `（${status.helperLastKeepaliveError}）` : ''}
                       {' · '}
                       {formatHelperTime(status.helperLastKeepaliveAt)}
@@ -233,27 +234,29 @@ export function PersonalWechatSecretaryCard() {
               ) : null}
               {status.helperLastError ? (
                 <p className="text-size-caption text-destructive">
-                  最近报错{status.helperLastErrorAt ? `（${formatHelperTime(status.helperLastErrorAt)}）` : ''}：
-                  {status.helperLastError}
+                  {t('lastError', {
+                    time: status.helperLastErrorAt ? `（${formatHelperTime(status.helperLastErrorAt)}）` : '',
+                    error: status.helperLastError,
+                  })}
                 </p>
               ) : null}
             </div>
           ) : (
             <p className="rounded-md bg-muted/30 px-3 py-2 text-label text-muted-foreground">
-              还没有绑定码。先填一个希望总管在报告里对你的称呼（可选），再生成绑定码。
+              {t('noBinding')}
             </p>
           )}
 
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-[200px] flex-1 space-y-1">
               <Label htmlFor="personal-wechat-owner-name" className="text-label text-muted-foreground">
-                报告里的称呼（可选）
+                {t('ownerLabel')}
               </Label>
               <Input
                 id="personal-wechat-owner-name"
                 value={ownerName}
                 maxLength={24}
-                placeholder="例如：李总"
+                placeholder={t('ownerPlaceholder')}
                 onChange={(event) => setOwnerName(event.target.value)}
               />
             </div>
@@ -263,7 +266,7 @@ export function PersonalWechatSecretaryCard() {
               ) : (
                 <Bot className="mr-1.5 h-3.5 w-3.5" />
               )}
-              {status?.bound ? '重新生成绑定码' : '生成绑定码与安装命令'}
+              {status?.bound ? t('regenerate') : t('generate')}
             </Button>
             {status?.bound ? (
               <Button
@@ -273,7 +276,7 @@ export function PersonalWechatSecretaryCard() {
                 disabled={busy !== null}
               >
                 <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                撤销绑定
+                {t('revoke')}
               </Button>
             ) : null}
           </div>
@@ -282,11 +285,11 @@ export function PersonalWechatSecretaryCard() {
             <div className="space-y-3 rounded-lg bg-muted/30 p-3">
               <div className="flex flex-wrap items-center gap-2 text-label">
                 <ShieldCheck className="h-4 w-4 text-primary" />
-                <span className="font-medium">绑定码只显示这一次，请立刻复制下方命令运行：</span>
+                <span className="font-medium">{t('onlyOnce')}</span>
               </div>
               <div className="space-y-1">
                 <p className="text-label text-muted-foreground">
-                  一次性绑定码（已包含在命令里，不要发给别人）
+                  {t('oneTimeHint')}
                 </p>
                 <code className="block break-all rounded-md bg-background/70 px-3 py-2 text-label">
                   {token}
@@ -295,7 +298,7 @@ export function PersonalWechatSecretaryCard() {
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-label text-muted-foreground">
-                    在已登录个人微信的 Windows 电脑上打开 PowerShell，粘贴运行：
+                    {t('runHint')}
                   </p>
                   <Button type="button" size="sm" onClick={() => void handleCopy()}>
                     {copied ? (
@@ -303,7 +306,7 @@ export function PersonalWechatSecretaryCard() {
                     ) : (
                       <ClipboardCopy className="mr-1.5 h-3.5 w-3.5" />
                     )}
-                    {copied ? '已复制' : '复制命令'}
+                    {copied ? t('copiedLabel') : t('copyCommand')}
                   </Button>
                 </div>
                 <pre className="whitespace-pre-wrap break-all rounded-md bg-background/70 px-3 py-2 text-label leading-relaxed">
@@ -311,17 +314,17 @@ export function PersonalWechatSecretaryCard() {
                 </pre>
               </div>
               <ol className="list-decimal space-y-1 pl-5 text-label text-muted-foreground">
-                <li>小助手需要电脑上已安装 Python 3.10+（免费），脚本会自动建立独立运行环境。</li>
-                <li>安装后会在后台静默运行并带看门狗：进程掉线自动拉起、平台发新版本自动更新；每 10 分钟只读导出当天转账统计和群聊候选并上传，不发言、不碰支付。</li>
-                <li>电脑离线或未登录微信时不会上传；平台不会伪造空报告，等你电脑恢复后会自动补传并推送。</li>
-                <li>要改推送时间或开关，用下方「总管秘书 · 汇报设置」；撤销绑定会同时删除平台已上传的摘要。</li>
+                <li>{t('step1')}</li>
+                <li>{t('step2')}</li>
+                <li>{t('step3')}</li>
+                <li>{t('step4')}</li>
               </ol>
             </div>
           ) : null}
 
           {status?.bound && status.reportDates.length > 0 ? (
             <p className="text-size-caption text-muted-foreground">
-              最近上传日期：{status.reportDates.slice(0, 7).join('、')}
+              {t('recentDates', { dates: status.reportDates.slice(0, 7).join('、') })}
             </p>
           ) : null}
         </div>
@@ -329,10 +332,10 @@ export function PersonalWechatSecretaryCard() {
 
       <ConfirmDialog
         open={confirmRevoke}
-        title="撤销个人微信秘书绑定？"
-        description="撤销后小助手立即失效，平台已上传的转账统计与群聊摘要也会删除；需要时重新生成绑定码并重新在小助手运行 bind 即可恢复。"
-        confirmText="撤销并删除摘要"
-        cancelText="取消"
+        title={t('revokeTitle')}
+        description={t('revokeDesc')}
+        confirmText={t('revokeConfirm')}
+        cancelText={t('cancel')}
         variant="destructive"
         loading={busy === 'revoke'}
         onConfirm={() => void handleRevoke()}
