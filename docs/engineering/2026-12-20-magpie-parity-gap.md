@@ -2155,3 +2155,17 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-server.test.ts` 2 条：声明校验、reducer/computed、文本 splice、幂等、sinceSeq、文件与配额/错误码；HTTP API（get/push/file 操作、令牌/能力校验/无效参数）与 SSE seq 通知、页面运行时端到端对接真实 HTTP API；同步更新 `relay-magpie-artifacts-mcp.test.ts` 指南断言。
 - **验证读数**：新增 server 测试 2/2 通过；相关 Vitest 25 文件并发跑 84/85（既有 `relay-magpie-artifacts-send.test.ts` 在并发下 1 条时序抖动，单文件重跑 4/4 通过）；隔离 TypeScript `[api] TOTAL_DIAGS 33 MY_DIAGS 0`（本次改动零新增诊断）；Prettier 通过。
 - **边界说明**：SSE 与同步锁跨进程仅覆盖本机单实例文件锁；reducer 复用 `node:vm` 沙箱（15s、9 MiB 脚本上限），非独立 V8 进程；无 Web/RN 管理页改动、无真实浏览器截图（需真实页面声明 server 后验收）；`session`、`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；未写生产库、未外发网络。
+
+### 第 359 批（2026-12-23）：Artifacts session 持久 AI 会话线程
+
+- **缺口与目标**：上游 `session` 能力为每个制品提供持久化 AI 会话线程（`<artifact>/sessions.json`，最多 32 线程、每线程 200 条、单条 64 KiB），支持 `POST /a/<ref>/_api/session`（list/warm/send/stop）与 `GET /a/<ref>/_api/session/events` SSE；`window.claude.use("session").open(thread?).send/warm/onMessages/stop`。本批复用既有发布校验、运行时调用分发、`forwardToChannel` 与 sample 的模型目录/限流/并发队列，不新增模型通道。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-session.ts`：`sessions.json` 持久化与 `.session.lock` 串行化；线程名 ≤64 且禁控制字符、角色/64 KiB 校验、32 线程/200 条上限；`SessionMessages`、`SessionAppend`、`SessionUpdate`（超长截断）、`SessionWatch` 变更通知、运行中会话注册/取消；`sessionHistory` 窗口与 `sessionTurns`；后台 `runSessionTurn` 复用 sample 并发槽位与 `forwardToChannel`（5 分钟超时、Abort 后标 stopped、失败标 error、完成标 done），`sessionModel` 复用 `loadSampleModels`/`chooseSampleModel`。
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`ARTIFACT_CAPABILITIES` 加入 `session`，校验 `session.model`（≤200）/`session.system`（≤64 KiB）。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts`：新增 `handleSession`（list/warm/send/stop，页面令牌+声明校验，send 复用 `allowArtifactSample` 每分钟额度与模型选择并立即返回 user/streaming assistant 消息）；新增 `serveArtifactSessionEvents` SSE（初始快照、变化推送、心跳）。
+  - `apps/api/src/routes/magpie-artifacts-page.ts`：注册 `GET /a/:ref/_api/session/events` 并把 `session` 接入 `_api/:call`。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `session` 运行时实现（`open(thread?)` 返回 `send/warm/onMessages/stop`，EventSource 订阅 SSE 并在错误时 15s 轮询，无 EventSource/共享态 3s 轮询，线程过滤、深冻结消息副本）；`served/impls` 加入 `session`。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：能力指南加入 session 条目与能力清单。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-session.test.ts` 2 条：声明校验/持久化/线程校验/历史窗口；HTTP + 后台模型轮次（mock forwardToChannel）+ stop 取消 + SSE 实时更新 + 运行时 shim（FakeEventSource 过滤/发送/停止）；同步更新 `relay-magpie-artifacts-mcp.test.ts` 指南断言。
+- **验证读数**：隔离 Vitest 全部相关测试文件 **26 个 87/87 通过**（含新增 session 2 条）；隔离 TypeScript `[api] TOTAL_DIAGS 34 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：非流式模型回答（统一 forwardToChannel `stream:false` 完成后一次写入消息，不逐 token 推送中间文本）；会话队列在后台复用 `acquireArtifactSampleSlot` 等待，send 请求本身立即返回；无 Web/RN 管理页改动、无真实浏览器截图（需真实页面声明 session 后验收）；`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；未写生产库、未外发网络。
