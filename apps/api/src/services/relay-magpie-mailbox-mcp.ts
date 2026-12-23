@@ -26,10 +26,10 @@ import {
 
 export const MAGPIE_MAILBOX_ENDPOINT = '/mcp/magpie/mailbox'
 export const MAGPIE_MAILBOX_SERVER_NAME = 'ihui-magpie-mailbox'
-const MAGPIE_MAILBOX_SERVER_TITLE = 'IHUI AI 本机 Agent 信箱'
+export const MAGPIE_MAILBOX_SERVER_TITLE = 'IHUI AI 本机 Agent 信箱'
 const SERVER_VERSION = '1.0.0'
 
-interface MailboxCaller {
+export interface MailboxCaller {
   agent?: string
   folder?: string
 }
@@ -45,7 +45,7 @@ const cursorSchema = {
 }
 const limitSchema = { type: 'integer', minimum: 1, maximum: 200, default: 50 }
 
-const MAGPIE_MAILBOX_MCP_TOOLS: readonly StreamableMcpToolDefinition[] = [
+export const MAGPIE_MAILBOX_MCP_TOOLS: readonly StreamableMcpToolDefinition[] = [
   {
     name: 'list_channels',
     title: '列出频道',
@@ -248,6 +248,39 @@ export function buildMagpieMailboxMcpDispatchConfig(
     },
     runTool: async (name, args) => runMagpieMailboxTool(name, args, getCaller()),
   }
+}
+
+/** SSE 请求里 tools/call 的进度令牌；只有客户端同时接受 text/event-stream 且带 _meta.progressToken 才返回。 */
+export function mailboxProgressToken(
+  headers: Record<string, unknown> | undefined,
+  payload: unknown,
+): string | number | null {
+  const rawAccept = headers?.accept
+  const accept = Array.isArray(rawAccept) ? rawAccept.join(',') : String(rawAccept ?? '')
+  if (!/text\/event-stream/i.test(accept)) return null
+  const item = Array.isArray(payload) ? payload[0] : payload
+  if (!isMcpRecord(item) || item.method !== 'tools/call') return null
+  const params = isMcpRecord(item.params) ? item.params : null
+  const meta = params && isMcpRecord(params._meta) ? params._meta : null
+  const token = meta?.progressToken
+  return typeof token === 'string' || typeof token === 'number' ? token : null
+}
+
+/** MCP Streamable HTTP 的 SSE 进度通知帧（心跳），客户端据此知道长轮询仍存活。 */
+export function mailboxProgressFrame(
+  token: string | number,
+  progress: number,
+  message = 'waiting for mailbox messages',
+): string {
+  return (
+    'event: message\ndata: ' +
+    JSON.stringify({
+      jsonrpc: '2.0',
+      method: 'notifications/progress',
+      params: { progressToken: token, progress, message },
+    }) +
+    '\n\n'
+  )
 }
 
 export function buildMagpieMailboxMcpServerCard(): Record<string, unknown> {
