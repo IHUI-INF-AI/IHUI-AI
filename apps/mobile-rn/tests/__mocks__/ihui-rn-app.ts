@@ -352,3 +352,5 @@ export function ErrorState({
     onRetry ? createElement('button', { onClick: onRetry }, retryLabel) : null,
   )
 }
+
+export { companyNativeTargetOf } from '../../../../packages/app/src/features/company/company-native-routes'

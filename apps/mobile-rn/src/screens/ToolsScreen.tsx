@@ -14,6 +14,7 @@ import { appAlert } from '../components/BottomPops'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { openExternal } from '@ihui/ui-native/open-external'
+import { planToolOpen } from '../lib/tools-open'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 const KNOWN_CATEGORIES = new Set<ToolCategory>(['ai', 'dev', 'efficiency'])
@@ -21,8 +22,7 @@ const KNOWN_CATEGORIES = new Set<ToolCategory>(['ai', 'dev', 'efficiency'])
 /**
  * RN 端「工具中心」薄壳 —— 承载 web /tools(GET /api/tools 三分类工具目录)。
  * 渲染全部委托共享屏 `packages/app/src/features/tools/ToolsScreen.tsx`,本文件只管平台侧:
- * 取词、主题、导航落点,GET /api/tools 取数(复用 api-client getTools,此前全仓零调用),
- * 以及点卡片打开 tool.url(web <Link> 的 RN 等价:系统浏览器 Linking)。
+ * 取词、主题、导航落点:站内工具优先进原生屏，表外或无专属原生屏的页面交给系统浏览器打开完整网址。
  */
 export function ToolsScreen() {
   const navigation = useNavigation<NavigationProp>()
@@ -71,10 +71,16 @@ export function ToolsScreen() {
 
   const onOpenTool = useCallback(
     (tool: ToolRow) => {
-      if (!tool.url) return
-      void openExternal(tool.url, () => appAlert(t('toolsPage.openFailed')))
+      const plan = planToolOpen(tool.url)
+      if (!plan) return
+      if (plan.kind === 'native') {
+        // 路由名来自既有映射表（已由 company-native-routes 测试钉住真实注册）
+        navigation.navigate({ name: plan.target.route, params: plan.target.params } as never)
+        return
+      }
+      void openExternal(plan.url, () => appAlert(t('toolsPage.openFailed')))
     },
-    [t],
+    [navigation, t],
   )
 
   return (
