@@ -120,6 +120,34 @@ desktop_computer 安全内核
 - **目标摘要与隐私**:只记屏幕编号、坐标与鼠标键、滚轮格数、按键/组合键名;`keyboard_type` 的输入文本、`clipboard_set` 的剪贴板内容、`clipboard_get` 的读取内容一律不记,失败原因只写统一人话文案,不泄漏内部报错。
 - **成功与未执行都留痕**:只读成功、变更成功、被仅指引/预演模式挡下(`GUIDE_ONLY`/`DRY_RUN`)、本机确认框取消(`USER_DECLINED`)、执行失败(`EXECUTION_FAILED` 等)都会写入,失败条目在现有弹层里自然落入「失败」筛选。
 
+### 7.3 AI 屏幕标注层(overlay_annotate)
+
+`desktop_annotation_overlay.rs` + `shell/desktop-annotation.html` / `desktop-annotation.js` 让 AI 不只动手,还能在真实屏幕上直接指出目标(Skydive 类「边想边指」):
+
+- **窗口形态**:全虚拟屏幕覆盖的透明置顶窗口 `desktop-annotation-overlay`(用 `GetSystemMetrics` 的 `SM_XVIRTUALSCREEN/SM_YVIRTUALSCREEN/SM_CXVIRTUALSCREEN/SM_CYVIRTUALSCREEN` 覆盖多显示器),鼠标穿透、不抢焦点、不进任务栏;复用 `exclude_from_capture` 从截屏排除,不会污染模型下一帧截图;独立 WebView2 profile `desktop-annotation-overlay-profile`。
+- **标注类型**:`box` 画框、`spotlight` 高亮圈、`arrow` 箭头(含箭头头部)、`label` 文字标注;文案最多 60 字,显示时长默认 2600ms(800–8000ms),新标注按序号覆盖旧标注,到期由 Rust 隐藏窗口。
+- **坐标换算**:工具参数与模型截图使用同一套真实屏幕物理像素;标注页按窗口原点 `originX/originY` 与缩放 `scale` 换算到自身 CSS 坐标,单显示器与同缩放多显示器一致。
+- **入口**:由 `desktop_computer::execute_session_action("overlay_annotate", params)` 调用;急停或用户接管状态下拒绝(`USER_TAKEOVER`);不改键鼠状态,guide(只指不点)模式也允许;动作摘要写入 HUD(`在屏幕上画框标出目标：…`),成功/失败写入现有 AI 操作时间线。
+- **零 IPC 面**:不新增 Tauri 命令/权限,网页与模型只能经 agent-control → MCP `overlay_annotate` 触发。
+- **取证**:`file:///C:/IHUI-AI/apps/desktop/src-tauri/shell/desktop-annotation.html?preview=box|spotlight|arrow|label` 可本地预览。
+
+### 7.4 桌面协作条六个 MCP 工具(大总管入口)
+
+底层全部复用现有 `agent_control` 的 `computer` 分类与原生桥,不另建指令通道:
+
+| 工具 | 作用 | 安全级别 |
+| --- | --- | --- |
+| `desktop_observe` | 组合 `screenshot_screen` + 前台 `active_window`,一次看清屏幕和目标窗口 | 只读观察豁免审批 |
+| `desktop_act` | 按白名单转发一条桌面动作(`COMPUTER_ACTIONS` 10 项 + `overlay_annotate`、`session_*`) | 高危审批;未知动作直接 `UNSUPPORTED_ACTION` |
+| `overlay_annotate` | 在真实屏幕上画框/高亮/箭头/文字 | 不改键鼠状态,管理员可用 |
+| `session_status` | 读取模式/急停/接管/当前动作等会话状态 | 只读观察豁免审批 |
+| `session_resume` | 恢复被急停或接管的会话;原生侧弹本机确认框,必须用户在电脑前点“是”,模型不能自批 | 高危审批 + 本机确认 |
+| `session_stop` | 立即急停并停止 HUD 流动 | 高危审批 |
+
+- **原生动作隔离**:`COMPUTER_ACTIONS` 仍保持 10 项(Web 页面桥只实现这 10 项,不改 `ComputerControlActionType`);`DESKTOP_SESSION_ACTIONS` 单独列 4 项原生会话动作,`reported_actions()` 在总开关开启时上报两表合并 14 项,`status_json()` 额外返回 `sessionActions`。原生桥按动作命中分派 `execute_session_action` 或 `execute_action`。
+- **MCP 注册**:六枚工具定义与 `_TOOL_HANDLERS` 写入 `mcp_server.py`,并进入 `_ADMIN_ONLY_TOOLS`;`agent_loop_v2` 把 `desktop_`、`session_` 前缀并入高危族,但 `desktop_observe` / `session_status` 在只读观察豁免表内(同批更新 `test_readonly_observe_tools.py` 与 `plan_mode.READONLY_TOOLS`)。
+- **危险动作边界**:`desktop_act` 转发到原生侧后仍走四档模式、本机确认框、物理接管、双击 Esc 急停;输入动作不做自动重试。
+
 ## 8. 本地快捷命令解析器
 
 `desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层,当前只做**解析**(无副作用),执行仍由 `desktop_computer::execute_action` 统一过安全门:

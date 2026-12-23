@@ -104,6 +104,9 @@ READONLY_TOOLS: frozenset[str] = frozenset(
         # 只读不改状态;剪贴板读取(clipboard_get)刻意不进(能读到密码类明文)。
         "computer_screenshot_screen",
         "computer_active_window",
+        # 桌面协作条只读入口(2026-12-23):观察组合与只读会话状态,不改本地状态。
+        "desktop_observe",
+        "session_status",
         # 浏览器观察类(只读)
         "browser_screenshot",
         "browser_scroll",

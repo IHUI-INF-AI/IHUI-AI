@@ -762,7 +762,12 @@ _DEFAULT_HIGH_RISK_TOOLS: frozenset[str] = frozenset({
 
 # 前缀高危:computer_* 系列(电脑控制)整体视为高危;terminal_* 是 terminal 拆分后的
 # 单动作工具(2026-12-06),同等能力面必须同等门禁 —— 拆分不得成为绕过审批的通道。
-_HIGH_RISK_PREFIXES: tuple[str, ...] = ("computer_", "terminal_")
+_HIGH_RISK_PREFIXES: tuple[str, ...] = (
+    "computer_", "terminal_",
+    # 2026-12-23:桌面协作条新前缀;desktop_observe / session_status 先由只读观察豁免放行,
+    # 其余 desktop_* / session_* 一律按能力族判高危,不再逐名维护。
+    "desktop_", "session_",
+)
 
 # "仍在跑"的状态值(2026-12-09):无进展收敛守卫的豁免白名单。轮询后台任务/构建
 # 时连续读到这些值是正常用法,不能算"原地打转"。
@@ -855,14 +860,19 @@ def _is_ambiguous_reference_goal(goal: str) -> bool:
 #       "常驻必带 + 一调就审批"矛盾。截图内容会包含屏幕上的一切,这是用户自己的屏幕,
 #       不产生新的外发通道。
 #   computer_active_window —— 只读前台窗口标题/进程名,连截图内容都没有。
+#   desktop_observe(2026-12-23)—— 只是上面两枚的组合入口,不产生新的读写能力面。
+#   session_status(2026-12-23)—— 只读电脑操作会话状态(模式/急停/接管/正在做什么)。
 #
 # 刻意**不在**此表的:
 #   computer_clipboard_get —— 能读到密码管理器里的明文凭据。宁可让 4 条评测用例
 #       走"应当被审批门拦住"的判定,也不放开这条真实隐私通道。
 #   computer_mouse_* / keyboard_* / clipboard_set —— 全都会改本地状态。
+#   overlay_annotate / session_resume / session_stop —— 会改屏幕画面或会话状态,仍走审批。
 _READONLY_OBSERVE_TOOLS: frozenset[str] = frozenset({
     "computer_screenshot_screen",
     "computer_active_window",
+    "desktop_observe",
+    "session_status",
 })
 
 # 运行时注入的高危入口(2026-11-13 立,对齐守门 108"豁免必须带原因且逐条登记"):

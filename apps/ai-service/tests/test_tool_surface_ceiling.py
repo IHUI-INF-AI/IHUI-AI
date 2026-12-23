@@ -31,7 +31,7 @@ from app.services.mcp_server import mcp_server
 # 首轮面硬上限。改动必须同笔改这里,不许静默放量。
 DYNAMIC_MAX_TOOLS = 20
 DYNAMIC_MAX_TOKENS = 9_200
-STATIC_MAX_TOOLS = 40
+STATIC_MAX_TOOLS = 43  # 2026-12-23:桌面协作条新增 3 枚高危常驻(desktop_act/session_resume/session_stop),回退档保留审批直调入口
 STATIC_MAX_TOKENS = 13_000
 
 

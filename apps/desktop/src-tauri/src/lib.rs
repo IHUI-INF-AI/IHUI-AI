@@ -53,6 +53,8 @@ mod desktop_computer;
 // 2026-12-23 立:桌面协作条 HUD(顶部置顶不抢焦点胶囊,展示语音/操作/接管/急停态)。
 mod desktop_hud_window;
 mod desktop_cursor_overlay;
+// 2026-12-23 立:AI 屏幕标注层(overlay_annotate 画框/箭头/高亮/文字,鼠标穿透且不进截屏)。
+mod desktop_annotation_overlay;
 // 2026-12-23 立:本地快捷命令解析器(零模型调用的确定层,危险指令回退模型)。
 mod desktop_quick_commands;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
@@ -8348,6 +8350,7 @@ pub fn run() {
             desktop_agent_bridge::spawn(app.handle().clone());
             desktop_computer::spawn_guard(app.handle().clone());
             desktop_cursor_overlay::init(app.handle().clone());
+            desktop_annotation_overlay::init(app.handle().clone());
             desktop_hud_window::spawn_demo_if_requested(app.handle().clone());
 
             #[cfg(debug_assertions)]
