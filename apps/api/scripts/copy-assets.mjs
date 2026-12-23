@@ -8,28 +8,47 @@
  * dist 缺该文件会导致运行时静默回退 fallback(2026-09-10 e2e CI 根修)。
  * 新增运行时 JSON 资产时在此追加。
  */
-import { copyFileSync, mkdirSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { copyFileSync, cpSync, mkdirSync, existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = join(__dirname, '..');
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const root = join(__dirname, '..')
 
 const assets = [
   ['src/services/crew-roles.json', 'dist/services/crew-roles.json'],
   // 权威榜 Redis 不可用时的内置底稿；定时任务刷新成功后会写 Redis，不改这里。
-  ['src/data/authoritative-leaderboard-fallback.json', 'dist/data/authoritative-leaderboard-fallback.json'],
+  [
+    'src/data/authoritative-leaderboard-fallback.json',
+    'dist/data/authoritative-leaderboard-fallback.json',
+  ],
   ['src/data/opencompass-snapshot.json', 'dist/data/opencompass-snapshot.json'],
-];
+]
 
 for (const [src, dest] of assets) {
-  const srcPath = join(root, src);
-  const destPath = join(root, dest);
+  const srcPath = join(root, src)
+  const destPath = join(root, dest)
   if (!existsSync(srcPath)) {
-    console.warn(`[copy-assets] 跳过(源不存在): ${src}`);
-    continue;
+    console.warn(`[copy-assets] 跳过(源不存在): ${src}`)
+    continue
   }
-  mkdirSync(dirname(destPath), { recursive: true });
-  copyFileSync(srcPath, destPath);
-  console.log(`[copy-assets] ${src} -> ${dest}`);
+  mkdirSync(dirname(destPath), { recursive: true })
+  copyFileSync(srcPath, destPath)
+  console.log(`[copy-assets] ${src} -> ${dest}`)
+}
+
+// Artifacts 离线捆绑库/字体（/a/_libs/*）与 marked 安全补丁随构建复制到 dist。
+const assetDirs = [
+  ['src/services/relay-magpie-artifacts-libs', 'dist/services/relay-magpie-artifacts-libs'],
+]
+
+for (const [src, dest] of assetDirs) {
+  const srcPath = join(root, src)
+  const destPath = join(root, dest)
+  if (!existsSync(srcPath)) {
+    console.warn(`[copy-assets] 跳过(源不存在): ${src}`)
+    continue
+  }
+  cpSync(srcPath, destPath, { recursive: true })
+  console.log(`[copy-assets] ${src} -> ${dest}`)
 }

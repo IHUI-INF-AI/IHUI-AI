@@ -1,0 +1,241 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import Fastify from 'fastify'
+import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
+import { ARTIFACT_MAX_PAGE } from '../src/services/relay-magpie-artifacts.js'
+import {
+  ARTIFACT_LIBS_PATH,
+  artifactLibContentType,
+  artifactLibManifest,
+  bundledArtifactLibNames,
+  cleanArtifactLibName,
+  readArtifactLib,
+} from '../src/services/relay-magpie-artifacts-libs.js'
+
+let root = ''
+let prevDir: string | undefined
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'magpie-artifacts-libs-'))
+  prevDir = process.env.RELAY_MAGPIE_ARTIFACTS_DIR
+  process.env.RELAY_MAGPIE_ARTIFACTS_DIR = join(root, 'artifacts')
+})
+
+afterEach(() => {
+  if (prevDir === undefined) delete process.env.RELAY_MAGPIE_ARTIFACTS_DIR
+  else process.env.RELAY_MAGPIE_ARTIFACTS_DIR = prevDir
+  rmSync(root, { recursive: true, force: true })
+})
+
+const MARKED_SAFE = readFileSync(
+  new URL(
+    '../src/services/relay-magpie-artifacts-libs/third-party/marked_safe.js',
+    import.meta.url,
+  ),
+)
+
+describe('Magpie Artifacts offline bundled libraries', () => {
+  it('bundles the expected libraries, fonts and license notice with real sizes', () => {
+    expect(bundledArtifactLibNames()).toEqual([
+      'chart.js',
+      'dm-sans.woff2',
+      'fonts.css',
+      'grid.css',
+      'grid.js',
+      'inter.woff2',
+      'marked.js',
+      'mermaid.js',
+      'space-grotesk.woff2',
+    ])
+    const manifest = artifactLibManifest(ARTIFACT_LIBS_PATH, true)
+    const byName = new Map(manifest.map((m) => [m.name, m]))
+    expect(manifest.map((m) => m.name)).toEqual([...manifest.map((m) => m.name)].sort())
+    const checks = [
+      ['chart.js', 150_000, 'text/javascript', 'Chart.js v4.5.0', '4.5.0'],
+      ['grid.js', 50_000, 'text/javascript', 'MagpieGrid', '5.0.2'],
+      ['grid.css', 5_000, 'text/css', 'gridjs', '5.0.2'],
+      ['mermaid.js', 1_000_000, 'text/javascript', 'MagpieMermaid', '11.17.2'],
+      ['marked.js', 25_000, 'text/javascript', 'MagpieMarked', '15.0.12'],
+      ['fonts.css', 200, 'text/css', '@font-face', '1.0'],
+      ['inter.woff2', 100_000, 'font/woff2', 'wOF2', '4.0'],
+      ['dm-sans.woff2', 30_000, 'font/woff2', 'wOF2', '4.0'],
+      ['space-grotesk.woff2', 30_000, 'font/woff2', 'wOF2', '2.0'],
+    ] as const
+    for (const [name, minBytes, ctPrefix, marker, version] of checks) {
+      const entry = byName.get(name)
+      expect(entry, name).toBeTruthy()
+      expect(entry?.version).toBe(version)
+      expect(entry?.url).toBe(`/a/_libs/${name}`)
+      expect(entry?.source).toBe('bundled')
+      expect(entry?.size).toBeGreaterThanOrEqual(minBytes)
+      const lib = readArtifactLib(name, ARTIFACT_LIBS_PATH, true)
+      expect(lib, name).toBeTruthy()
+      expect(lib?.bundled).toBe(true)
+      expect(lib?.contentType.startsWith(ctPrefix)).toBe(true)
+      expect(lib?.data.length).toBe(entry?.size)
+      const text = lib?.data.toString('latin1') ?? ''
+      // 字体检查 ASCII 标记；脚本与样式检查可读标识。
+      expect(text.includes(marker), `${name} missing ${marker}`).toBe(true)
+    }
+    expect(byName.get('chart.js')?.global).toBe('Chart / MagpieChart')
+    expect(byName.get('mermaid.js')?.global).toBe('mermaid / MagpieMermaid')
+    const marked = readArtifactLib('marked.js', ARTIFACT_LIBS_PATH, true)
+    expect(marked?.data.subarray(marked.data.length - MARKED_SAFE.length).equals(MARKED_SAFE)).toBe(
+      true,
+    )
+
+    const license = readFileSync(
+      new URL(
+        '../src/services/relay-magpie-artifacts-libs/third-party/THIRD_PARTY_LICENSES.txt',
+        import.meta.url,
+      ),
+      'utf8',
+    )
+    expect(license).toContain('Chart.js v4.5.0')
+    expect(license).toContain('SIL OFL')
+
+    const copyAssets = readFileSync(new URL('../scripts/copy-assets.mjs', import.meta.url), 'utf8')
+    expect(copyAssets).toContain('src/services/relay-magpie-artifacts-libs')
+    expect(copyAssets).toContain('dist/services/relay-magpie-artifacts-libs')
+  })
+
+  it('validates library names, content types and the generated manifest', () => {
+    expect(cleanArtifactLibName('chart.js')).toBe('chart.js')
+    expect(cleanArtifactLibName('  my-logo.svg  ')).toBe('my-logo.svg')
+    for (const bad of [
+      '',
+      '.',
+      '..',
+      '.hidden',
+      '../x',
+      'a/b',
+      'a\\b',
+      'a:b',
+      'x'.repeat(129),
+      'a\0b',
+    ]) {
+      expect(cleanArtifactLibName(bad), JSON.stringify(bad)).toBeNull()
+    }
+    expect(cleanArtifactLibName('x'.repeat(128))).toBe('x'.repeat(128))
+    expect(artifactLibContentType('chart.js')).toBe('text/javascript; charset=utf-8')
+    expect(artifactLibContentType('a.mjs')).toBe('text/javascript; charset=utf-8')
+    expect(artifactLibContentType('grid.css')).toBe('text/css; charset=utf-8')
+    expect(artifactLibContentType('map.json')).toBe('application/json; charset=utf-8')
+    expect(artifactLibContentType('mod.wasm')).toBe('application/wasm')
+    expect(artifactLibContentType('pic.svg')).toBe('image/svg+xml')
+    expect(artifactLibContentType('inter.woff2')).toBe('font/woff2')
+    expect(artifactLibContentType('f.woff')).toBe('font/woff')
+    expect(artifactLibContentType('f.ttf')).toBe('font/ttf')
+    expect(artifactLibContentType('blob.bin')).toBe('application/octet-stream')
+
+    const manifest = readArtifactLib('manifest.json', ARTIFACT_LIBS_PATH, true)
+    expect(manifest?.bundled).toBe(false)
+    expect(manifest?.contentType).toBe('application/json; charset=utf-8')
+    const parsed = JSON.parse(manifest!.data.toString('utf8')) as {
+      libraries: Array<{ name: string }>
+    }
+    expect(parsed.libraries.some((e) => e.name === 'chart.js')).toBe(true)
+    expect(parsed.libraries.some((e) => e.name === 'manifest.json')).toBe(false)
+    expect(readArtifactLib('nope.js', ARTIFACT_LIBS_PATH, true)).toBeNull()
+    expect(readArtifactLib('../chart.js', ARTIFACT_LIBS_PATH, true)).toBeNull()
+  })
+
+  it('serves libs with sandbox headers, hides local files from Origin requests and guards host', async () => {
+    const libsDir = join(root, 'artifacts', '_libs')
+    mkdirSync(libsDir, { recursive: true })
+    writeFileSync(
+      join(libsDir, 'my-logo.svg'),
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>fetch("/v1/models")</script></svg>',
+    )
+    writeFileSync(join(libsDir, '.env'), 'SECRET=1')
+    writeFileSync(join(libsDir, 'manifest.json'), '{"local":"override"}')
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes)
+
+    for (const path of ['my-logo.svg', 'manifest.json', 'chart.js']) {
+      for (const host of ['evil.example:3425', '192.168.1.9:5000']) {
+        const res = await app.inject({ method: 'GET', url: `/a/_libs/${path}`, headers: { host } })
+        expect(res.statusCode, `${path} at ${host}`).toBe(403)
+      }
+    }
+
+    for (const path of ['my-logo.svg', 'manifest.json', 'chart.js']) {
+      const res = await app.inject({ method: 'GET', url: `/a/_libs/${path}` })
+      expect(res.statusCode, path).toBe(200)
+      expect(res.headers['content-security-policy']).toMatch(/^sandbox /)
+      expect(res.headers['content-security-policy']).not.toContain('allow-same-origin')
+      expect(res.headers['x-content-type-options']).toBe('nosniff')
+      expect(res.headers['referrer-policy']).toBe('no-referrer')
+      expect(res.headers['access-control-allow-origin']).toBe('*')
+    }
+
+    const localSvg = await app.inject({ method: 'GET', url: '/a/_libs/my-logo.svg' })
+    expect(localSvg.headers['content-type']).toBe('image/svg+xml')
+    expect(localSvg.headers['cache-control']).toBe('no-store')
+    expect(localSvg.body).toContain('<script>fetch("/v1/models")</script>')
+
+    const manifestLocal = await app.inject({ method: 'GET', url: '/a/_libs/manifest.json' })
+    expect(manifestLocal.headers['cache-control']).toBe('no-store')
+    expect(manifestLocal.body).toContain('my-logo.svg')
+    expect(manifestLocal.body).toContain('chart.js')
+    expect(manifestLocal.body).not.toContain('.env')
+    expect(
+      manifestLocal.json().libraries.some((e: { name: string }) => e.name === 'manifest.json'),
+    ).toBe(false)
+
+    const manifestOrigin = await app.inject({
+      method: 'GET',
+      url: '/a/_libs/manifest.json',
+      headers: { origin: 'null', 'sec-fetch-mode': 'cors' },
+    })
+    expect(manifestOrigin.statusCode).toBe(200)
+    expect(manifestOrigin.body).not.toContain('my-logo.svg')
+    expect(manifestOrigin.body).toContain('chart.js')
+
+    const chart = await app.inject({ method: 'GET', url: '/a/_libs/chart.js' })
+    expect(chart.headers['content-type']).toBe('text/javascript; charset=utf-8')
+    expect(chart.headers['cache-control']).toBe('public, max-age=3600')
+    expect(chart.body.length).toBeGreaterThan(150_000)
+    expect(chart.body).toContain('Chart.js v4.5.0')
+
+    const missing = await app.inject({ method: 'GET', url: '/a/_libs/nope.js' })
+    expect(missing.statusCode).toBe(404)
+    expect(missing.headers['x-content-type-options']).toBe('nosniff')
+    const traversal = await app.inject({ method: 'GET', url: '/a/_libs/..%2F..%2Fpackage.json' })
+    expect(traversal.statusCode).not.toBe(200)
+  })
+
+  it('prefers local overrides, ignores oversize local files and never serves local manifest', async () => {
+    const libsDir = join(root, 'artifacts', '_libs')
+    mkdirSync(libsDir, { recursive: true })
+    writeFileSync(join(libsDir, 'chart.js'), '/* local chart override */')
+    writeFileSync(join(libsDir, 'manifest.json'), '{"hijack":true}')
+    writeFileSync(join(libsDir, 'mermaid.js'), Buffer.alloc(ARTIFACT_MAX_PAGE + 1, 0x61))
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes)
+
+    const local = await app.inject({ method: 'GET', url: '/a/_libs/chart.js' })
+    expect(local.statusCode).toBe(200)
+    expect(local.headers['cache-control']).toBe('no-store')
+    expect(local.body).toBe('/* local chart override */')
+
+    const manifest = await app.inject({ method: 'GET', url: '/a/_libs/manifest.json' })
+    expect(manifest.statusCode).toBe(200)
+    expect(manifest.headers['cache-control']).toBe('no-store')
+    expect(manifest.body).not.toContain('hijack')
+    const entry = manifest
+      .json()
+      .libraries.find((e: { name: string }) => e.name === 'chart.js') as Record<string, unknown>
+    expect(entry.source).toBe('local')
+    expect(entry.version).toBe('4.5.0')
+    expect(entry.size).toBe(Buffer.byteLength('/* local chart override */'))
+
+    const oversize = await app.inject({ method: 'GET', url: '/a/_libs/mermaid.js' })
+    expect(oversize.statusCode).toBe(200)
+    expect(oversize.headers['cache-control']).toBe('public, max-age=3600')
+    expect(oversize.body.length).toBeGreaterThan(1_000_000)
+    expect(oversize.body).toContain('MagpieMermaid')
+  })
+})

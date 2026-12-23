@@ -52,6 +52,7 @@ import {
 } from '../services/relay-magpie-artifacts-shell-api.js'
 import { artifactShellCsp, artifactShellHtml } from '../services/relay-magpie-artifacts-shell.js'
 import { readArtifactMcpManifest } from '../services/relay-magpie-artifacts-mcp-manifest.js'
+import { ARTIFACT_LIBS_PATH, readArtifactLib } from '../services/relay-magpie-artifacts-libs.js'
 
 const ARTIFACT_PAGE_CSP = [
   'sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads',
@@ -331,6 +332,49 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
 
 type ArtifactPwaAsset = 'manifest' | 'icon192' | 'icon512' | 'sw'
 
+function isLoopbackHost(raw: string): boolean {
+  const host = String(raw || '')
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1'
+}
+
+function isLoopbackRemote(request: FastifyRequest): boolean {
+  const raw = String(request.socket?.remoteAddress || request.ip || '').replace(/^::ffff:/, '')
+  return !raw || raw === '127.0.0.1' || raw === '::1'
+}
+
+async function serveArtifactLib(request: FastifyRequest, reply: FastifyReply) {
+  if (!isLoopbackHost(request.hostname) || !isLoopbackRemote(request)) {
+    return reply
+      .status(403)
+      .header('Content-Type', 'text/plain; charset=utf-8')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send("an artifact's libraries are read by a browser on this computer")
+  }
+  // 沙箱 iframe 的 Origin 为 null，清单不向网页暴露用户本地覆盖文件名；无 Origin 的本机程序可见。
+  const mine = String(request.headers.origin ?? '') === ''
+  const name = String((request.params as { name?: string }).name ?? '')
+  const lib = readArtifactLib(name, ARTIFACT_LIBS_PATH, mine)
+  reply
+    .header('Content-Security-Policy', ARTIFACT_PAGE_CSP)
+    .header('X-Content-Type-Options', 'nosniff')
+    .header('Referrer-Policy', 'no-referrer')
+    .header('Access-Control-Allow-Origin', '*')
+  if (!lib) {
+    return reply
+      .status(404)
+      .header('Content-Type', 'text/plain; charset=utf-8')
+      .header('Cache-Control', 'no-store')
+      .send('404 page not found')
+  }
+  reply
+    .header('Cache-Control', lib.bundled ? 'public, max-age=3600' : 'no-store')
+    .header('Content-Type', lib.contentType)
+    .header('Content-Length', String(lib.data.length))
+  return reply.status(200).send(lib.data)
+}
+
 async function serveArtifactPwa(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -439,6 +483,7 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
     { bodyLimit: Math.max(ARTIFACT_MAX_API_BODY * 2, 48 << 20) },
     handleArtifactRuntimePost,
   )
+  server.get('/a/_libs/:name', serveArtifactLib)
   server.get(`${ARTIFACT_PAGE_PATH}*`, serveArtifact)
 }
 
