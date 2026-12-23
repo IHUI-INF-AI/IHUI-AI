@@ -1082,7 +1082,7 @@
     "dockContainerBatteryChargingOn": "充電中",
     "dockContainerBatteryChargingOff": "バッテリー駆動",
     "dockContainerBatteryInvalid": "バッテリー残量は 0〜100 の整数で、充電状態を選択してください",
-    "dockContainerDisableSensors": "モーションセンサーをブロック"
+    "dockContainerDisableSensors": "モーションセンサーと周辺機器をブロック"
   },
   "a11y": {
     "download": "ダウンロード",
