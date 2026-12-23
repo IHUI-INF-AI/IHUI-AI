@@ -14158,7 +14158,8 @@
       "messageDeleted": "已刪除消息",
       "operationFailed": "操作失敗",
       "regenerating": "正在重新生成…",
-      "branching": "正在建立分支…"
+      "branching": "正在建立分支…",
+      "actionFailedRetry": "操作失敗，請稍後重試"
     },
     "toolCallSkipped": "已跳過(重復調用)",
     "tplCode": "生成代碼",
@@ -14522,7 +14523,27 @@
     "workspaceContextCurrentPage": "目前頁面",
     "workspaceContextRemoveAria": "移除目前頁面上下文",
     "workspaceContextUpdate": "更新目前頁面上下文",
-    "workspaceContextQuote": "引用目前頁面"
+    "workspaceContextQuote": "引用目前頁面",
+    "realtimeVoiceAria": "即時語音對話",
+    "realtimeVoiceStateIdle": "準備好了就按一下",
+    "realtimeVoiceStateConnecting": "正在接通",
+    "realtimeVoiceStateListening": "我在聽",
+    "realtimeVoiceStateThinking": "我想想",
+    "realtimeVoiceStateSpeaking": "我來說",
+    "realtimeVoiceStateError": "出了點問題",
+    "realtimeVoiceHintIdle": "點麥克風直接說話",
+    "realtimeVoiceHintConnecting": "正在把聲音接上…",
+    "realtimeVoiceHintListening": "你說，我聽著",
+    "realtimeVoiceHintThinking": "聽到了，讓我組織一下",
+    "realtimeVoiceHintSpeaking": "我在說，你隨時能打斷",
+    "realtimeVoiceHintError": "檢查一下麥克風或網路",
+    "realtimeVoiceFirstAudio": "首響 {ms} 毫秒",
+    "realtimeVoiceInterrupt": "打斷",
+    "realtimeVoiceEnd": "結束對話",
+    "realtimeVoiceStart": "開始對話",
+    "realtimeVoiceFileTest": "用音訊檔測試",
+    "realtimeVoiceClose": "關閉即時語音",
+    "resizeComposerAria": "調整輸入框高度"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",

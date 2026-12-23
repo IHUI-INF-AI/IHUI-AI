@@ -14157,7 +14157,8 @@
       "messageDeleted": "Message deleted",
       "operationFailed": "Operation failed",
       "regenerating": "Regenerating…",
-      "branching": "Creating branch…"
+      "branching": "Creating branch…",
+      "actionFailedRetry": "Operation failed. Please try again later."
     },
     "toolCallSkipped": "Skipped (duplicate call)",
     "tplCode": "Generate Code",
@@ -14522,7 +14523,27 @@
     "workspaceContextCurrentPage": "Current page",
     "workspaceContextRemoveAria": "Remove current page context",
     "workspaceContextUpdate": "Update current page context",
-    "workspaceContextQuote": "Quote current page"
+    "workspaceContextQuote": "Quote current page",
+    "realtimeVoiceAria": "Realtime voice conversation",
+    "realtimeVoiceStateIdle": "Ready when you are",
+    "realtimeVoiceStateConnecting": "Connecting",
+    "realtimeVoiceStateListening": "Listening",
+    "realtimeVoiceStateThinking": "Thinking",
+    "realtimeVoiceStateSpeaking": "Speaking",
+    "realtimeVoiceStateError": "Something went wrong",
+    "realtimeVoiceHintIdle": "Tap the mic to start talking",
+    "realtimeVoiceHintConnecting": "Connecting your audio…",
+    "realtimeVoiceHintListening": "Go ahead, I'm listening",
+    "realtimeVoiceHintThinking": "Got it, let me think",
+    "realtimeVoiceHintSpeaking": "I'm speaking — interrupt anytime",
+    "realtimeVoiceHintError": "Check your microphone or network",
+    "realtimeVoiceFirstAudio": "First audio in {ms} ms",
+    "realtimeVoiceInterrupt": "Interrupt",
+    "realtimeVoiceEnd": "End conversation",
+    "realtimeVoiceStart": "Start conversation",
+    "realtimeVoiceFileTest": "Test with an audio file",
+    "realtimeVoiceClose": "Close realtime voice",
+    "resizeComposerAria": "Resize input box height"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",
