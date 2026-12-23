@@ -148,6 +148,8 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://channels.weixin.qq.com/login",
         "success_cookies": ["wxuin", "wxsid", "web_login_channel"],
         "success_url_pattern": r"channels\.weixin\.qq.com/(home|creator)",
+        # 视频号网页端只能用微信扫码登录,提示语按微信说明,不写不存在的「视频号 App」。
+        "wechat_scan": True,
     },
     # ===== 第二批:友好 API 平台(2026-08-01 扩展)=====
     "cnblogs": {
@@ -478,6 +480,8 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://mp.weixin.qq.com/",
         "success_cookies": ["slave_sid", "slave_user"],
         "success_url_pattern": r"mp\.weixin\.qq\.com/cgi-bin/",
+        # 公众号后台登录二维码只能用微信扫,提示语写微信而不是「微信公众号 App」。
+        "wechat_scan": True,
     },
 }
 
@@ -2357,7 +2361,7 @@ def _run_scan_task(task: ScanTask) -> None:
             _update_qr_screenshot(task, page)
             task.stage = "ready"
 
-            if config.get("prefer_wechat"):
+            if config.get("prefer_wechat") or config.get("wechat_scan"):
                 task.message = f"请用微信扫描二维码登录 {config['name']}"
             else:
                 task.message = f"请用 {config['name']} App 扫描二维码"

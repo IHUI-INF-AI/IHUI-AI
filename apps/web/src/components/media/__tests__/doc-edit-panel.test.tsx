@@ -270,6 +270,91 @@ describe('DocEditPanel 文档表格编辑', () => {
     expect(xml).not.toContain('数量')
   })
 
+  it('支持设置单元格对齐、加粗与底纹，并在插入行后保持样式对齐', async () => {
+    const bytes = await makeTableDocx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="表格样式.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-table-0')
+    expect(screen.getByTestId('doc-edit-table-style-bar-0').textContent).toContain(
+      '点击单元格后，可设置对齐、加粗与底纹',
+    )
+
+    for (let col = 0; col < 3; col += 1) {
+      fireEvent.focus(screen.getByTestId(`doc-edit-table-cell-0-0-${col}`))
+      fireEvent.click(screen.getByTestId('doc-edit-table-cell-align-center-0'))
+      fireEvent.click(screen.getByTestId('doc-edit-table-cell-bold-0'))
+      fireEvent.change(screen.getByTestId('doc-edit-table-cell-shade-0'), {
+        target: { value: 'E8EEF7' },
+      })
+    }
+    fireEvent.focus(screen.getByTestId('doc-edit-table-cell-0-1-2'))
+    fireEvent.click(screen.getByTestId('doc-edit-table-cell-align-right-0'))
+    fireEvent.focus(screen.getByTestId('doc-edit-table-cell-0-2-0'))
+    fireEvent.click(screen.getByTestId('doc-edit-table-cell-bold-0'))
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-shade-0'), {
+      target: { value: 'FEF3C7' },
+    })
+    fireEvent.focus(screen.getByTestId('doc-edit-table-cell-0-2-2'))
+    fireEvent.click(screen.getByTestId('doc-edit-table-cell-align-right-0'))
+    fireEvent.click(screen.getByTestId('doc-edit-table-cell-bold-0'))
+
+    expect(screen.getByText('已修改 1 张')).toBeTruthy()
+    expect(screen.getByTestId('doc-edit-table-cell-0-0-0').style.textAlign).toBe('center')
+    expect(screen.getByTestId('doc-edit-table-cell-0-0-0').style.fontWeight).toBe('700')
+
+    fireEvent.click(screen.getByTestId('doc-edit-table-row-below-0-0'))
+    expect(screen.getByText('4 行 × 3 列')).toBeTruthy()
+    fireEvent.focus(screen.getByTestId('doc-edit-table-cell-0-0-0'))
+    expect(
+      screen.getByTestId('doc-edit-table-cell-align-center-0').getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect(screen.getByTestId('doc-edit-table-cell-bold-0').getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    expect((screen.getByTestId('doc-edit-table-cell-shade-0') as HTMLSelectElement).value).toBe(
+      'E8EEF7',
+    )
+    fireEvent.click(screen.getByTestId('doc-edit-table-row-delete-0-1'))
+    expect(screen.getByText('3 行 × 3 列')).toBeTruthy()
+    fireEvent.focus(screen.getByTestId('doc-edit-table-cell-0-0-0'))
+    expect(
+      screen.getByTestId('doc-edit-table-cell-align-center-0').getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect((screen.getByTestId('doc-edit-table-cell-shade-0') as HTMLSelectElement).value).toBe(
+      'E8EEF7',
+    )
+
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect((xml.match(/<w:tr>/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:tc>/g) ?? []).length).toBe(9)
+    expect((xml.match(/<w:jc w:val="center"\/>/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:jc w:val="right"\/>/g) ?? []).length).toBe(2)
+    expect((xml.match(/w:fill="E8EEF7"/g) ?? []).length).toBe(3)
+    expect((xml.match(/w:fill="FEF3C7"/g) ?? []).length).toBe(1)
+    expect((xml.match(/<w:b\/>/g) ?? []).length).toBe(5)
+    const cells = xml.match(/<w:tc(?:\s[^>]*)?>[\s\S]*?<\/w:tc>/g) ?? []
+    const chairCell = cells.find((cell) => cell.includes('办公椅')) ?? ''
+    expect(chairCell).toContain('w:fill="FEF3C7"')
+    expect(chairCell).toContain('<w:b/>')
+    const headerCell = cells.find((cell) => cell.includes('项目')) ?? ''
+    expect(headerCell).toContain('w:jc w:val="center"')
+    expect(headerCell).toContain('w:fill="E8EEF7"')
+    expect(headerCell).toContain('<w:b/>')
+    expect(xml).toContain('w:tblBorders')
+  })
+
   it('支持删除末尾行、列以及恢复表格原样', async () => {
     const bytes = await makeTableDocx()
     const saved: { blob: Blob; name: string }[] = []
