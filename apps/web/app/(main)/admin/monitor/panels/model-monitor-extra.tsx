@@ -664,7 +664,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
           ) : (
             <>
               <div className="max-h-[420px] overflow-auto">
-                <table className="w-full min-w-[960px] text-left text-label">
+                <table className="w-full min-w-[760px] text-left text-label">
                   <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                     <tr>
                       <th className="px-2 py-1.5 font-normal">模型</th>
@@ -699,7 +699,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                             r.multiplierMismatch && 'bg-warning/[0.04]',
                           )}
                         >
-                          <td className="max-w-[300px] px-2 py-1.5 align-top">
+                          <td className="max-w-[220px] px-2 py-1.5 align-top">
                             <div className="truncate font-mono text-size-caption" title={r.model}>
                               {r.model}
                             </div>
@@ -796,7 +796,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                               </div>
                             ) : null}
                           </td>
-                          <td className="max-w-[300px] px-2 py-1.5 align-top">
+                          <td className="max-w-[200px] px-2 py-1.5 align-top">
                             <div className={cn('text-size-badge font-medium', action.cls)}>
                               {action.label}
                               {r.suggestedMultiplier !== null &&
@@ -1344,7 +1344,7 @@ export function ConnectivityAnalysisPanel({
           ) : (
             <>
               <div className="max-h-[420px] overflow-auto">
-                <table className="w-full min-w-[920px] text-left text-label">
+                <table className="w-full min-w-[760px] text-left text-label">
                   <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                     <tr>
                       <th className="px-2 py-1.5 font-normal">模型 / 来源</th>
@@ -1376,7 +1376,7 @@ export function ConnectivityAnalysisPanel({
                               r.degraded && 'bg-destructive/[0.04]',
                             )}
                           >
-                            <td className="max-w-[300px] px-2 py-1.5 align-top">
+                            <td className="max-w-[210px] px-2 py-1.5 align-top">
                               <div className="flex items-center gap-1.5">
                                 <span
                                   className={cn(
@@ -1442,7 +1442,7 @@ export function ConnectivityAnalysisPanel({
                                   : `${fmtRate(r.generationTps, 1)} Token/秒`}
                               </div>
                             </td>
-                            <td className="max-w-[240px] px-2 py-1.5 align-top">
+                            <td className="max-w-[180px] px-2 py-1.5 align-top">
                               <div className="flex flex-wrap items-center gap-1 text-size-badge">
                                 <span className={cn('inline-flex rounded px-1.5 py-0.5', test.cls)}>
                                   {test.label}

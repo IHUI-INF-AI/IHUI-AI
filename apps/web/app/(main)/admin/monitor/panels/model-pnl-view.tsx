@@ -725,7 +725,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   ) : (
                     <>
                       <div className="max-h-[420px] overflow-auto">
-                        <table className="w-full min-w-[860px] text-left text-label">
+                        <table className="w-full min-w-[720px] text-left text-label">
                           <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                             <tr>
                               <th className="px-2 py-1.5 font-normal">来源</th>

@@ -105,7 +105,60 @@ describe('Magpie Artifacts room hub', () => {
     hub.disconnect(connB)
     expect(outA.at(-1)).toMatchObject({ t: 'gone', room: 'r0', peer: 'b' })
   })
+
+  it('broadcasts rooms across processes via the shared bus file and keeps artifacts isolated', async () => {
+    const busFile = join(root, 'room-bus.jsonl')
+    const hubA = new ArtifactRoomHub({ busFile, pollMs: 15, origin: 'oa' })
+    const hubB = new ArtifactRoomHub({ busFile, pollMs: 15, origin: 'ob' })
+    try {
+      const outA: Frame[] = []
+      const outB: Frame[] = []
+      const a1 = hubA.connect((m) => outA.push(m as Frame), 'owner', 'a1', 'art1')
+      hubA.handleRaw(a1, JSON.stringify({ t: 'join', room: 'lobby' }))
+      await new Promise((r) => setTimeout(r, 50))
+      const b1 = hubB.connect((m) => outB.push(m as Frame), null, 'b1', 'art1')
+      hubB.handleRaw(b1, JSON.stringify({ t: 'join', room: 'lobby' }))
+      const joined = outB.at(-1) as { t: string; peers: Frame[] }
+      expect(joined.t).toBe('joined')
+      expect(joined.peers.some((p) => p.peer === 'a1' && p.sameTab === false)).toBe(true)
+      await waitFrame(outA, (f) => f.t === 'peer' && (f.peer as Frame)?.peer === 'b1')
+
+      hubA.handleRaw(a1, JSON.stringify({ t: 'emit', room: 'lobby', topic: 'ping', data: 7 }))
+      const msg = await waitFrame(outB, (f) => f.t === 'msg' && f.topic === 'ping')
+      expect(msg).toMatchObject({ room: 'lobby', data: 7, from: { peer: 'a1', sameTab: false } })
+      hubB.handleRaw(b1, JSON.stringify({ t: 'presence', room: 'lobby', patch: { typing: true } }))
+      const seen = await waitFrame(
+        outA,
+        (f) =>
+          f.t === 'peer' &&
+          (f.peer as Frame)?.peer === 'b1' &&
+          ((f.peer as Frame)?.presence as Frame | undefined)?.typing === true,
+      )
+      expect(seen).toBeTruthy()
+
+      const outOther: Frame[] = []
+      const other = hubB.connect((m) => outOther.push(m as Frame), null, 'b2', 'art2')
+      hubB.handleRaw(other, JSON.stringify({ t: 'join', room: 'lobby' }))
+      await new Promise((r) => setTimeout(r, 50))
+      expect(outOther.some((f) => f.t === 'peer' && (f.peer as Frame)?.peer === 'a1')).toBe(false)
+      hubB.handleRaw(b1, JSON.stringify({ t: 'leave', room: 'lobby' }))
+      await waitFrame(outA, (f) => f.t === 'gone' && f.peer === 'b1')
+    } finally {
+      hubA.close()
+      hubB.close()
+    }
+  })
 })
+
+async function waitFrame(frames: Frame[], pred: (f: Frame) => boolean, ms = 1500): Promise<Frame> {
+  const start = Date.now()
+  for (;;) {
+    const hit = frames.find(pred)
+    if (hit) return hit
+    if (Date.now() - start > ms) throw new Error(`frame not seen; got ${JSON.stringify(frames)}`)
+    await new Promise((r) => setTimeout(r, 10))
+  }
+}
 
 describe('Magpie Artifacts room runtime shim', () => {
   it('connects to _api/live, joins named rooms, emits and receives messages; events url uses _api/events', async () => {
