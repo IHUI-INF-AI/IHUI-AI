@@ -1052,6 +1052,9 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
             if (recheck.ok) {
               usable = renewed.payload
               activeProbed = recheck
+            } else {
+              // 新票复核未通过时不替换原有效会话，但同样记录尝试时间，避免下一轮继续高频回访。
+              usable = { ...candidate, lastSsoRenewAt: new Date().toISOString() }
             }
           } else {
             usable = { ...candidate, lastSsoRenewAt: new Date().toISOString() }
