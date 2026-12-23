@@ -38,6 +38,13 @@ const TAX_KEEPALIVE_INTERVAL: Duration = Duration::from_secs(8 * 60);
 const TAX_DOMAIN: &str = "chinatax.gov.cn";
 const ETAX_HOST_MARK: &str = "etax.jilin.chinatax.gov.cn";
 pub(crate) const TAX_LOGIN_URL: &str = "https://etax.jilin.chinatax.gov.cn:8443/loginb/";
+/// 统一认证主入口：必须用顶层浏览器导航才能绕过电子税务局页面 CSP（default-src 'self'），
+/// 真正执行认证平台前端校验并刷新主会话；隐藏 iframe / 跨源 fetch 会被 CSP 直接拦掉。
+const TAX_SSO_ROOT_URL: &str = "https://tpass.jilin.chinatax.gov.cn:8443/";
+/// 每 3 轮 8 分钟心跳（24 分钟）让隐藏保活窗回访一次统一认证主入口，再返回电子税务局。
+const TAX_SSO_BOUNCE_TICKS: u32 = 3;
+/// 在统一认证主入口停留的时间：等页面脚本完成会话校验与 Cookie 刷新，再回电子税务局。
+const TAX_SSO_BOUNCE_DWELL: Duration = Duration::from_secs(15);
 
 /// 严格按 URL 主机名判 etax 门户源：tpass 登录页的 redirect_uri 查询串里也带
 /// `etax.jilin.chinatax.gov.cn` 字样，绝不能拿 `contains` 当来源判断，否则会把
@@ -125,31 +132,15 @@ impl Drop for HandleBusyGuard {
 ///
 /// 关键：`getUserInfo` 令牌失效时也回 HTTP 200，必须解析 JSON 里的 Data.code/msg；
 /// 只有真的拿到有效用户态才记 ok，否则记 fail 并保留 authOk=false 供排障。
-/// 同时每 3 个心跳周期（24 分钟）在隐藏 iframe 里静默访问一次统一认证主页，
-/// 让统一认证主票也产生真实浏览器活动，避免只续电子税务局业务票而主票闲置过期。
+/// 统一认证主会话需要顶层导航才能执行其自身前端校验并刷新；由 Rust 定时把隐藏保活窗
+/// 静默导航到 tpass 主页再返回电子税务局，不依赖会被页面 CSP 拦截的 iframe/fetch。
 pub(crate) const TAX_KEEPALIVE_SCRIPT: &str = r#"
 (function () {
   if (window.__ihuiTaxKeepalive && window.__ihuiTaxKeepalive.timer) return;
-  var kb = { startedAt: Date.now(), beats: 0, ok: 0, fail: 0, lastStatus: null, lastAt: null, authOk: null, ssoAt: null, ssoError: "" };
+  var kb = { startedAt: Date.now(), beats: 0, ok: 0, fail: 0, lastStatus: null, lastAt: null, authOk: null };
   kb.timer = setInterval(function () { kb.beat && kb.beat(); }, 480000);
-  kb.touchSso = function () {
-    try {
-      if (!kb.ssoFrame) {
-        kb.ssoFrame = document.createElement("iframe");
-        kb.ssoFrame.id = "ihui-tax-sso-keepalive";
-        kb.ssoFrame.setAttribute("aria-hidden", "true");
-        kb.ssoFrame.tabIndex = -1;
-        kb.ssoFrame.style.cssText = "position:fixed;left:-10000px;top:-10000px;width:1px;height:1px;border:0;opacity:0;pointer-events:none;";
-        (document.body || document.documentElement).appendChild(kb.ssoFrame);
-      }
-      kb.ssoAt = Date.now();
-      kb.ssoError = "";
-      kb.ssoFrame.src = "https://tpass.jilin.chinatax.gov.cn:8443/?_ihui_ts=" + kb.ssoAt;
-    } catch (e) { kb.ssoError = String(e); }
-  };
   kb.beat = function () {
     try {
-      if (kb.beats % 3 === 0) kb.touchSso();
       return fetch("/mhzx/api/mh/mhsy/getUserInfo?_ihui_ts=" + Date.now(), {
         credentials: "include",
         cache: "no-store",
@@ -167,7 +158,7 @@ pub(crate) const TAX_KEEPALIVE_SCRIPT: &str = r#"
             || /令牌无效|未登录|未登陆|请重新登录|请登录|登录已失效|会话.{0,6}(失效|过期|超时)|未认证/.test(msg);
           if (bad) { kb.fail++; kb.authOk = false; kb.lastError = msg || (j ? ("code=" + code) : "not_json"); }
           else { kb.ok++; kb.authOk = true; kb.lastError = ""; }
-          try { localStorage.setItem("ihui_tax_keepalive", JSON.stringify({ beats: kb.beats, ok: kb.ok, fail: kb.fail, lastStatus: kb.lastStatus, lastAt: kb.lastAt, authOk: kb.authOk, ssoAt: kb.ssoAt, ssoError: kb.ssoError })); } catch (e) {}
+          try { localStorage.setItem("ihui_tax_keepalive", JSON.stringify({ beats: kb.beats, ok: kb.ok, fail: kb.fail, lastStatus: kb.lastStatus, lastAt: kb.lastAt, authOk: kb.authOk })); } catch (e) {}
           return kb.lastStatus;
         });
       }).catch(function (e) {
@@ -519,12 +510,13 @@ pub(crate) fn ensure_started(app: &AppHandle) {
         std::thread::sleep(Duration::from_secs(2));
         // 启动阶段 token/号池可能还没就绪：6 次、每次间隔 20 秒的轻量补拉。
         for i in 0..6 {
-            tick(&app);
+            tick(&app, false);
             if i < 5 {
                 std::thread::sleep(Duration::from_secs(20));
             }
         }
         let mut last_tick = Instant::now();
+        let mut ticks_since_sso_bounce = 0u32;
         loop {
             std::thread::sleep(Duration::from_secs(30));
             ensure_keeper(&app);
@@ -540,21 +532,48 @@ pub(crate) fn ensure_started(app: &AppHandle) {
             }
             if last_tick.elapsed() >= TAX_KEEPALIVE_INTERVAL {
                 last_tick = Instant::now();
-                tick(&app);
+                ticks_since_sso_bounce += 1;
+                let bounce_sso = ticks_since_sso_bounce >= TAX_SSO_BOUNCE_TICKS;
+                if bounce_sso {
+                    ticks_since_sso_bounce = 0;
+                }
+                tick(&app, bounce_sso);
             }
         }
     });
 }
 
-fn tick(app: &AppHandle) {
+fn tick(app: &AppHandle, bounce_sso: bool) {
     ensure_keeper(app);
     // 隐藏保活窗：在 etax 源就心跳 + 续期 + 回写；停在 tpass 时尝试用号池新快照拉回 etax。
     if let Some(wv) = app.get_webview(KEEPER_WEBVIEW_LABEL) {
         let url = wv.url().map(|u| u.to_string()).unwrap_or_default();
         if url.contains(TAX_DOMAIN) {
-            if is_etax_url(&url) && !crate::embedded_browser_dock::is_sso_callback_url(&url)
-            {
-                beat_tax_webview(app, &wv, "保活窗");
+            if is_etax_url(&url) && !crate::embedded_browser_dock::is_sso_callback_url(&url) {
+                let bounced = if bounce_sso {
+                    match Url::parse(TAX_SSO_ROOT_URL) {
+                        Ok(tpass) => {
+                            let _ = wv.navigate(tpass);
+                            log::info!("[tax-session] 隐藏保活窗回访统一认证主入口，刷新主会话活动");
+                            let app_k = app.clone();
+                            tauri::async_runtime::spawn(async move {
+                                tokio::time::sleep(TAX_SSO_BOUNCE_DWELL).await;
+                                if let Some(wv) = app_k.get_webview(KEEPER_WEBVIEW_LABEL) {
+                                    if let Ok(login) = Url::parse(TAX_LOGIN_URL) {
+                                        let _ = wv.navigate(login);
+                                    }
+                                }
+                            });
+                            true
+                        }
+                        Err(_) => false,
+                    }
+                } else {
+                    false
+                };
+                if !bounced {
+                    beat_tax_webview(app, &wv, "保活窗");
+                }
             } else {
                 let app_k = app.clone();
                 tauri::async_runtime::spawn(async move { kick_keeper(&app_k).await });
