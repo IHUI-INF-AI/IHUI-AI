@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { Button, badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Eye, Pin } from 'lucide-react-native'
@@ -23,6 +23,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { ListPager } from '../../components/ListPager'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { NewsCover } from './NewsCover'
 
@@ -76,33 +77,16 @@ export function NewsCategoryScreen({
     typeof page === 'number' && typeof totalPages === 'number' && Boolean(onPageChange)
   const curPage = page ?? 1
   const lastPage = totalPages ?? 1
-  const prevDisabled = !pagerReady || curPage <= 1
-  const nextDisabled = !pagerReady || curPage >= lastPage
-  const pager = pagerReady ? (
-    <View style={styles.pagerRow}>
-      <Button
-        variant="tertiary"
-        size="mini"
-        accessibilityRole="button"
-        disabled={prevDisabled}
-        onPress={() => (prevDisabled ? undefined : onPageChange?.(curPage - 1))}
-        style={prevDisabled && styles.pagerBtnDisabled}
-      >
-        <Text style={styles.pagerText}>{t('news.prev')}</Text>
-      </Button>
-      <Text style={styles.pagerText}>{`${curPage} / ${lastPage}`}</Text>
-      <Button
-        variant="tertiary"
-        size="mini"
-        accessibilityRole="button"
-        disabled={nextDisabled}
-        onPress={() => (nextDisabled ? undefined : onPageChange?.(curPage + 1))}
-        style={nextDisabled && styles.pagerBtnDisabled}
-      >
-        <Text style={styles.pagerText}>{t('news.next')}</Text>
-      </Button>
-    </View>
-  ) : null
+  const pager =
+    pagerReady && onPageChange ? (
+      <ListPager
+        t={t}
+        page={curPage}
+        totalPages={lastPage}
+        onPageChange={onPageChange}
+        colorScheme={colorScheme}
+      />
+    ) : null
 
   const showSkeleton = loading && items.length === 0
   const showError = !loading && error.length > 0 && items.length === 0

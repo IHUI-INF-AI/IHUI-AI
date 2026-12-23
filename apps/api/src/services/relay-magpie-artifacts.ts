@@ -9,6 +9,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { constants as fsConstants, createReadStream, existsSync, promises as fs } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path'
+import { TextDecoder } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { libraryConfigPath } from './relay-library-paths.js'
 import { ArtifactFilesError, resolveArtifactFilesDir } from './relay-magpie-artifacts-files.js'
@@ -37,6 +38,8 @@ export const ARTIFACT_MAX_FILES = 255
 export const ARTIFACT_MAX_TITLE = 200
 export const ARTIFACT_MAX_DESCRIPTION = 1000
 export const ARTIFACT_MAX_LABEL = 60
+export const ARTIFACT_MAX_ICON = 32
+export const ARTIFACT_MAX_SESSION_CONTEXT = 8192
 export const ARTIFACT_PAGE_PATH = '/a/'
 
 export const ARTIFACT_DEVICE_CAPABILITIES = [
@@ -100,6 +103,8 @@ export interface ArtifactMeta {
   title: string
   description?: string
   icon?: string
+  sessionContext?: string
+  pinned?: boolean
   created: string
   updated: string
   versions: ArtifactVersion[]
@@ -110,6 +115,13 @@ export interface ArtifactPublishFile {
   text?: string
   base64?: string
   remove?: boolean
+}
+
+export interface ArtifactFileEdit {
+  path?: string
+  oldStr: string
+  newStr: string
+  replaceAll?: boolean
 }
 
 export interface ArtifactPublishInput {
@@ -123,6 +135,19 @@ export interface ArtifactPublishInput {
   label?: string
   version?: number
   icon?: string
+  sessionContext?: string
+  pinned?: boolean
+  edits?: ArtifactFileEdit[]
+  force?: boolean
+  overwriteUnread?: boolean
+}
+
+export interface ArtifactMetaPatch {
+  title?: string
+  description?: string
+  icon?: string
+  sessionContext?: string
+  pinned?: boolean
 }
 
 export interface ArtifactCaller {
@@ -397,6 +422,28 @@ async function atomicWrite(path: string, data: string | Buffer, mode = 0o600): P
 
 function clipChars(text: string, max: number): string {
   return Array.from(text).slice(0, max).join('')
+}
+
+function oneLine(text: string, max: number): string {
+  const s = text.replace(/\s+/g, ' ').trim()
+  const chars = Array.from(s)
+  if (chars.length > max)
+    return `${chars
+      .slice(0, max - 1)
+      .join('')
+      .trim()}…`
+  return s
+}
+
+function cleanSessionContext(text: string): string {
+  const trimmed = text.trim()
+  if (Buffer.byteLength(trimmed, 'utf8') <= ARTIFACT_MAX_SESSION_CONTEXT) return trimmed
+  let out = ''
+  for (const ch of trimmed) {
+    if (Buffer.byteLength(out + ch, 'utf8') > ARTIFACT_MAX_SESSION_CONTEXT) break
+    out += ch
+  }
+  return out
 }
 
 function stripTags(s: string): string {
@@ -800,6 +847,143 @@ async function prepareSupportingFiles(
   return out
 }
 
+async function applyPublishEdits(
+  folder: string,
+  prev: ArtifactVersion,
+  edits: ArtifactFileEdit[],
+): Promise<{
+  page?: { html: string; buffer: Buffer }
+  files: Map<string, { buf: Buffer | null; remove: boolean; size: number }>
+}> {
+  if (edits.length > 100) throw new ArtifactError('bad_request', 'at most 100 edits per call')
+  const known = new Set<string>(['index.html', ...prev.files.map((f) => f.path)])
+  const loaded = new Map<string, string>()
+  const load = async (target: string): Promise<string> => {
+    const cached = loaded.get(target)
+    if (cached !== undefined) return cached
+    if (!known.has(target)) {
+      throw new ArtifactError('not_found', `${target}: the artifact has no such file`)
+    }
+    const buf = await readSourceFile(
+      join(folder, `v${prev.n}`, ...target.split('/')),
+      ARTIFACT_MAX_PAGE,
+    )
+    if (buf.includes(0)) {
+      throw new ArtifactError(
+        'bad_request',
+        `${target} is binary data and cannot be patched with edits`,
+      )
+    }
+    let text: string
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(buf)
+    } catch {
+      throw new ArtifactError(
+        'bad_request',
+        `${target} is binary data and cannot be patched with edits`,
+      )
+    }
+    loaded.set(target, text)
+    return text
+  }
+  for (const [i, ed] of edits.entries()) {
+    if (!ed || typeof ed !== 'object' || Array.isArray(ed)) {
+      throw new ArtifactError('bad_request', `edit ${i} must be an object`)
+    }
+    if (typeof ed.oldStr !== 'string' || ed.oldStr === '') {
+      throw new ArtifactError('bad_request', `edit ${i}: old_str cannot be empty`)
+    }
+    if (typeof ed.newStr !== 'string') {
+      throw new ArtifactError('bad_request', `edit ${i}: new_str must be a string`)
+    }
+    const rawPath = typeof ed.path === 'string' ? ed.path.trim() : ''
+    let target = 'index.html'
+    if (rawPath && rawPath !== 'index.html') {
+      try {
+        target = cleanArtifactPath(rawPath)
+      } catch (e) {
+        throw new ArtifactError(
+          'bad_request',
+          `edit ${i}: ${e instanceof Error ? e.message : String(e)}`,
+        )
+      }
+    }
+    const cur = await load(target)
+    const count = cur.split(ed.oldStr).length - 1
+    if (count === 0) {
+      throw new ArtifactError('bad_request', `edit ${i} (${target}): old_str not found`)
+    }
+    if (count > 1 && !ed.replaceAll) {
+      throw new ArtifactError(
+        'bad_request',
+        `edit ${i} (${target}): old_str matched ${count} times; include more context or set replace_all: true`,
+      )
+    }
+    loaded.set(
+      target,
+      ed.replaceAll
+        ? cur.split(ed.oldStr).join(ed.newStr)
+        : cur.slice(0, cur.indexOf(ed.oldStr)) +
+            ed.newStr +
+            cur.slice(cur.indexOf(ed.oldStr) + ed.oldStr.length),
+    )
+  }
+  const files = new Map<string, { buf: Buffer | null; remove: boolean; size: number }>()
+  let page: { html: string; buffer: Buffer } | undefined
+  for (const [target, text] of loaded) {
+    const buf = Buffer.from(text, 'utf8')
+    if (target === 'index.html') page = { html: text, buffer: buf }
+    else files.set(target, { buf, remove: false, size: buf.length })
+  }
+  return { ...(page ? { page } : {}), files }
+}
+
+/** 仅更新制品级元数据（不产生新版本），供 publish_artifact 的元数据分支和接口复用。 */
+export async function setArtifactMeta(
+  idInput: string,
+  patch: ArtifactMetaPatch,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ArtifactMeta> {
+  const ref = parseArtifactRef(idInput)
+  if (!ref) {
+    throw new ArtifactError('bad_ref', `artifact ${JSON.stringify(idInput)} isn't an id or address`)
+  }
+  return withArtifactLock(async () => {
+    const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
+    try {
+      const meta = await readArtifactMeta(ref.id, env)
+      if (patch.title !== undefined) {
+        const t = oneLine(patch.title, ARTIFACT_MAX_TITLE)
+        if (!t) throw new ArtifactError('bad_title', 'title cannot be empty')
+        meta.title = t
+      }
+      if (patch.description !== undefined) {
+        const d = oneLine(patch.description, ARTIFACT_MAX_DESCRIPTION)
+        if (d) meta.description = d
+        else delete meta.description
+      }
+      if (patch.icon !== undefined) {
+        const ic = oneLine(patch.icon, ARTIFACT_MAX_ICON)
+        if (ic) meta.icon = ic
+        else delete meta.icon
+      }
+      if (patch.sessionContext !== undefined) {
+        const sc = cleanSessionContext(patch.sessionContext)
+        if (sc) meta.sessionContext = sc
+        else delete meta.sessionContext
+      }
+      if (patch.pinned !== undefined) {
+        if (patch.pinned) meta.pinned = true
+        else delete meta.pinned
+      }
+      await atomicWrite(join(artifactsDir(env), ref.id, 'meta.json'), JSON.stringify(meta))
+      return meta
+    } finally {
+      await lock.release()
+    }
+  })
+}
+
 export async function publishArtifact(
   input: ArtifactPublishInput,
   caller: ArtifactCaller = {},
@@ -820,7 +1004,20 @@ export async function publishArtifact(
   if (Array.from(label).length > ARTIFACT_MAX_LABEL) {
     throw new ArtifactError('bad_label', `label is over ${ARTIFACT_MAX_LABEL} characters`)
   }
-  const iconArg = (input.icon ?? '').trim()
+  const iconArg = input.icon !== undefined ? oneLine(input.icon, ARTIFACT_MAX_ICON) : undefined
+  const sessionArg =
+    input.sessionContext !== undefined ? cleanSessionContext(input.sessionContext) : undefined
+  if (input.edits !== undefined && !Array.isArray(input.edits)) {
+    throw new ArtifactError('bad_request', 'edits must be an array')
+  }
+  const edits = input.edits ?? []
+  if (edits.length > 0) {
+    if (!input.id?.trim())
+      throw new ArtifactError('bad_request', 'edits require an existing artifact id')
+    if (input.html !== undefined || input.filePath !== undefined) {
+      throw new ArtifactError('bad_request', 'give edits or html/file_path, not both')
+    }
+  }
   if (input.html !== undefined && input.filePath !== undefined) {
     throw new ArtifactError('bad_request', 'pass html or file_path, not both')
   }
@@ -841,6 +1038,7 @@ export async function publishArtifact(
     }
     baseVersion = input.version
   }
+  if (input.force || input.overwriteUnread) baseVersion = 0
   return withArtifactLock(async () => {
     const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
     try {
@@ -892,8 +1090,18 @@ export async function publishArtifact(
           )
         }
       }
-      const page = await resolvePublishContent(input, callerDirSafe(caller))
+      let editedPage: { html: string; buffer: Buffer } | undefined
+      let editedFiles:
+        Map<string, { buf: Buffer | null; remove: boolean; size: number }> | undefined
+      if (edits.length > 0) {
+        if (!existing || !prev) throw new ArtifactError('not_found', `there is no artifact ${id}`)
+        const edited = await applyPublishEdits(join(artifactsDir(env), id), prev, edits)
+        editedPage = edited.page
+        editedFiles = edited.files
+      }
+      const page = editedPage ?? (await resolvePublishContent(input, callerDirSafe(caller)))
       const prepareFiles = await prepareSupportingFiles(input.files, callerDirSafe(caller))
+      for (const [path, spec] of editedFiles ?? []) prepareFiles.set(path, spec)
       if (!page && !existing) {
         throw new ArtifactError(
           'bad_request',
@@ -996,7 +1204,6 @@ export async function publishArtifact(
                 : existing.description
                   ? { description: existing.description }
                   : {}),
-              ...(iconArg ? { icon: iconArg } : existing.icon ? { icon: existing.icon } : {}),
               updated: now,
               versions: [...existing.versions, version],
             }
@@ -1004,11 +1211,22 @@ export async function publishArtifact(
               id,
               title,
               ...(descArg ? { description: descArg } : {}),
-              ...(iconArg ? { icon: iconArg } : {}),
               created: now,
               updated: now,
               versions: [version],
             }
+        if (iconArg !== undefined) {
+          if (iconArg) meta.icon = iconArg
+          else delete meta.icon
+        }
+        if (sessionArg !== undefined) {
+          if (sessionArg) meta.sessionContext = sessionArg
+          else delete meta.sessionContext
+        }
+        if (input.pinned !== undefined) {
+          if (input.pinned) meta.pinned = true
+          else delete meta.pinned
+        }
         await atomicWrite(join(folder, 'meta.json'), JSON.stringify(meta))
         emitArtifactVersion(id, version.n)
         return { meta, version, html }

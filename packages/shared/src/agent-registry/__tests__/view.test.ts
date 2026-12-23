@@ -121,6 +121,15 @@ describe('报错说法（三端唯一入口）', () => {
     expect(text).not.toContain('3f2a1b9c')
   })
 
+  it('编排侧新写的「失败标记但没给原因」与历史布尔脏值统一成同一句人话', () => {
+    expect(cleanRunErrorText('子智能体没有产出结果：上游模型返回了失败标记但没给原因')).toBe(
+      '子智能体没有产出结果：上游只回了失败标记、没给具体原因',
+    )
+    expect(cleanRunErrorText('上游模型返回了失败标记但没给原因')).toBe(
+      '上游只回了失败标记、没给具体原因',
+    )
+  })
+
   it('空报错明确说当时没留下，而不是空字符串', () => {
     expect(cleanRunErrorText('')).toBe('当时没有留下报错信息')
     expect(cleanRunErrorText(null)).toBe('当时没有留下报错信息')

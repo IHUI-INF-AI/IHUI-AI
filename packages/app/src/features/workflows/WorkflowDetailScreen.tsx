@@ -4,8 +4,6 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import {
-  ChevronLeft,
-  ChevronRight,
   Info,
   Play,
   Square,
@@ -34,6 +32,7 @@ import type { WorkflowListRow } from './WorkflowListScreen'
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
 import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
 import { PageShell } from '../../components/PageShell'
+import { ListPager } from '../../components/ListPager'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import {
@@ -496,45 +495,13 @@ export function WorkflowDetailScreen({
                 </View>
               ))
             )}
-            {totalPages > 1 ? (
-              <View style={styles.pageRow}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  style={styles.pageBtn}
-                  disabled={instPage <= 1}
-                  onPress={() => onPage(Math.max(1, instPage - 1))}
-                >
-                  <ChevronLeft
-                    size={ICON_SIZES.md}
-                    color={instPage <= 1 ? tk.text.secondary : tk.text.medium}
-                    strokeWidth={2.4}
-                  />
-                  <Text style={[styles.pageBtnText, instPage <= 1 && styles.pageBtnDisabled]}>
-                    {t('workflowsPage.prev')}
-                  </Text>
-                </Button>
-                <Text style={styles.pageInfo}>{`${instPage} / ${totalPages}`}</Text>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  style={styles.pageBtn}
-                  disabled={instPage >= totalPages}
-                  onPress={() => onPage(Math.min(totalPages, instPage + 1))}
-                >
-                  <Text
-                    style={[styles.pageBtnText, instPage >= totalPages && styles.pageBtnDisabled]}
-                  >
-                    {t('workflowsPage.next')}
-                  </Text>
-                  <ChevronRight
-                    size={ICON_SIZES.md}
-                    color={instPage >= totalPages ? tk.text.secondary : tk.text.medium}
-                    strokeWidth={2.4}
-                  />
-                </Button>
-              </View>
-            ) : null}
+            <ListPager
+              t={t}
+              page={instPage}
+              totalPages={totalPages}
+              onPageChange={onPage}
+              colorScheme={colorScheme}
+            />
           </View>
         ) : renderDefinition ? (
           <View style={styles.card}>{renderDefinition()}</View>
