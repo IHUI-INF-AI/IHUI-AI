@@ -4,13 +4,20 @@
 
 import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
-import { patchDocxParagraphTexts } from '../docx-revision'
+import {
+  extractDocxEditorSeed,
+  parseEditorHtmlToParagraphs,
+  patchDocxParagraphTexts,
+  patchDocxRichParagraphs,
+  patchDocxTables,
+} from '../docx-revision'
 import {
   countParagraphs,
   FIXTURE_PNG_A_URL,
   FIXTURE_PNG_B_URL,
   makeDocx,
   makeImageDocx,
+  makeTableDocx,
   readDocumentXml,
 } from './fixtures/make-docx'
 
@@ -309,6 +316,138 @@ describe('docx 图片编辑写回', () => {
   it('按图片真实宽高比给出默认插图尺寸', async () => {
     const { defaultDocxImageSize } = await import('../docx-revision')
     expect(defaultDocxImageSize(FIXTURE_PNG_A_URL)).toEqual({ widthCm: 12, heightCm: 12 })
+  })
+})
+
+describe('Word 表格编辑写回', () => {
+  it('提取文档表格的行列结构与单元格文本，正文段落同步保留', async () => {
+    const bytes = await makeTableDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.tables).toHaveLength(1)
+    expect(seed.tables[0]).toMatchObject({
+      sourceIndex: 0,
+      rowCount: 3,
+      colCount: 3,
+      rows: [
+        ['项目', '数量', '金额'],
+        ['办公桌', '2', '800'],
+        ['办公椅', '4', '600'],
+      ],
+    })
+    expect(seed.paragraphs).toContain('办公用品采购表')
+    expect(seed.paragraphs).toContain('以上为本次采购明细。')
+  })
+
+  it('修改单元格并添加行、列后写回表格网格与单元格内容', async () => {
+    const bytes = await makeTableDocx()
+    const patched = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows: [
+            ['项目', '数量', '金额', '备注'],
+            ['办公桌', '3', '800', '加急'],
+            ['办公椅', '4', '600', ''],
+            ['文件柜', '1', '1200', '新增'],
+          ],
+        },
+      ],
+    })
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedTables).toBe(1)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect((xml.match(/<w:tr>/g) ?? []).length).toBe(4)
+    expect((xml.match(/<w:tc>/g) ?? []).length).toBe(16)
+    expect((xml.match(/<w:gridCol\b/g) ?? []).length).toBe(4)
+    expect(xml).toContain('加急')
+    expect(xml).toContain('文件柜')
+    expect(xml).not.toContain('>2<')
+    expect(xml).toContain('办公用品采购表')
+    expect(xml).toContain('以上为本次采购明细。')
+    expect(xml).toContain('w:eastAsia="宋体"')
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.tables[0]!.rowCount).toBe(4)
+    expect(seed.tables[0]!.colCount).toBe(4)
+    expect(seed.tables[0]!.rows[0]).toEqual(['项目', '数量', '金额', '备注'])
+    expect(seed.tables[0]!.rows[3]).toEqual(['文件柜', '1', '1200', '新增'])
+  })
+
+  it('删除末尾行与列后写回，保留剩余单元格格式', async () => {
+    const bytes = await makeTableDocx()
+    const patched = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows: [
+            ['项目', '数量'],
+            ['办公桌', '2'],
+          ],
+        },
+      ],
+    })
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedTables).toBe(1)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect((xml.match(/<w:tr>/g) ?? []).length).toBe(2)
+    expect((xml.match(/<w:tc>/g) ?? []).length).toBe(4)
+    expect((xml.match(/<w:gridCol\b/g) ?? []).length).toBe(2)
+    expect(xml).not.toContain('办公椅')
+    expect(xml).not.toContain('金额')
+    expect(xml).toContain('w:tblBorders')
+  })
+
+  it('富文本段落与表格修改可在同一次保存中一起写回', async () => {
+    const bytes = await makeTableDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs(
+      seed.html.replace('办公用品采购表', '改后采购标题'),
+    )
+    const patched = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      {
+        tables: [
+          {
+            tableIndex: 0,
+            rows: [
+              ['项目', '数量', '金额'],
+              ['办公桌', '5', '800'],
+              ['办公椅', '4', '600'],
+              ['打印机', '1', '1500'],
+            ],
+          },
+        ],
+      },
+    )
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedTables).toBe(1)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).toContain('改后采购标题')
+    expect(xml).not.toContain('办公用品采购表')
+    expect(xml).toContain('打印机')
+    expect(xml).toContain('>5<')
+    expect((xml.match(/<w:tr>/g) ?? []).length).toBe(4)
+  })
+
+  it('表格索引对不上或结构非法时拒绝写回', async () => {
+    const bytes = await makeTableDocx()
+    const missing = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 3, rows: [['x']] }],
+    })
+    expect(missing.bytes).toBeNull()
+    expect(missing.reason).toBe('table-missing')
+    const invalid = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows: [] }],
+    })
+    expect(invalid.bytes).toBeNull()
+    expect(invalid.reason).toBe('table-invalid')
+    const ragged = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows: [['a', 'b'], ['c']] }],
+    })
+    expect(ragged.bytes).toBeNull()
+    expect(ragged.reason).toBe('table-invalid')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

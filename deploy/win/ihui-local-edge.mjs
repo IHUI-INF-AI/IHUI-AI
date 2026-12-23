@@ -7530,7 +7530,12 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   // 其余暂存原始 HTML 保留给切流后活跃色预热按需水合并补齐：此前对 3300+ 条目逐条重压缩要 20 分钟以上，
   // 必然拖穿切流等待门并让部署轮反复超时。
   const publicPrehydrateMax = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_MAX || 600) || 600)
-  const publicItems = [...bucket.entries.values()].filter((staged) => staged && staged.key).slice(0, publicPrehydrateMax)
+  const allPublicStaged = [...bucket.entries.values()].filter((staged) => staged && staged.key)
+  // 下载页与首页/定价/资讯全语言桶置顶：无论路由排序如何，切流瞬间这些高频页在所有语言下都已就绪，
+  // 不会出现下载页某种语言首访退回按需水合而慢几百毫秒。
+  const hotPublicStaged = allPublicStaged.filter((staged) => /\/download\//.test(String(staged.key)) || /\/\||\/(faq|pricing|news)(\/|\||$)/.test(String(staged.key)))
+  const hotPublicKeys = new Set(hotPublicStaged.map((staged) => staged.key))
+  const publicItems = [...hotPublicStaged, ...allPublicStaged.filter((staged) => !hotPublicKeys.has(staged.key))].slice(0, publicPrehydrateMax)
   const dynamicPrehydrateMax = Math.max(0, Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_DYNAMIC_MAX || 96) || 96)
   const dynamicItems = [...bucket.dynamicEntries.entries()].slice(0, dynamicPrehydrateMax)
   const preparedPublic = new Map()
