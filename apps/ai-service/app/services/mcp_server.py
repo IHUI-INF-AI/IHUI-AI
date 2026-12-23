@@ -18323,7 +18323,7 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="desktop_act",
-        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认;可用 expectWindow 限定前台窗口,不匹配就不动手。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
+        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认;可用 expectWindow 限定前台窗口,不匹配就不动手;可配 waitWindowMs(≤5000)等窗口出现再动手。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
         input_schema={
             "type": "object",
             "properties": {
@@ -18366,7 +18366,8 @@ _TOOLS: list[MCPTool] = [
                             "key": {"type": "string", "description": "按键名,如 Enter、Esc、Tab"},
                             "keys": {"type": "array", "items": {"type": "string"}, "description": "组合键列表,如 Ctrl+C"},
                             "content": {"type": "string", "description": "剪贴板写入内容或标注文字等"},
-                            "expectWindow": {"type": "string", "description": "可选前置窗口守卫:前台窗口标题或应用名(忽略大小写)包含这段文字才执行,否则返回 WINDOW_MISMATCH 不动手"},
+                            "expectWindow": {"type": "string", "description": "可选前置窗口守卫:前台窗口标题或应用名(忽略大小写)包含这段文字才执行,否则返回 WINDOW_MISMATCH 不动手;适合在点击/输入前防止操作错窗口"},
+                            "waitWindowMs": {"type": "integer", "minimum": 0, "maximum": 5000, "description": "可选,须与 expectWindow 同用:最多等多少毫秒让目标窗口出现,每 120ms 检查一次;超时仍不匹配返回 WINDOW_MISMATCH"},
                         },
                         "required": ["action"],
                     },
@@ -18387,6 +18388,12 @@ _TOOLS: list[MCPTool] = [
                 "expectWindow": {
                     "type": "string",
                     "description": "可选前置窗口守卫:前台窗口标题或应用名(忽略大小写)包含这段文字才执行,否则返回 WINDOW_MISMATCH 不动手;适合在点击/输入前防止操作错窗口",
+                },
+                "waitWindowMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5000,
+                    "description": "可选,须与 expectWindow 同用:最多等多少毫秒让目标窗口出现(每 120ms 检查),超时仍不匹配返回 WINDOW_MISMATCH;比固定 delayMs 更稳",
                 },
             },
             "anyOf": [{"required": ["action"]}, {"required": ["steps"]}],

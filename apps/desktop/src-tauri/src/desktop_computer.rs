@@ -102,6 +102,9 @@ pub const DESKTOP_QUICK_ACTIONS: &[&str] = &[
 const MAX_TEXT_CHARS: usize = 10_000;
 const MAX_KEY_COUNT: usize = 10;
 const CONFIRM_TIMEOUT: Duration = Duration::from_secs(20);
+/// expectWindow 前置等待上限:只等窗口出现,不改变任何安全门。
+const WINDOW_WAIT_MAX_MS: u64 = 5000;
+const WINDOW_WAIT_POLL_MS: u64 = 120;
 const GUARD_TICK_MS: u64 = 40;
 const DOUBLE_ESC_WINDOW: Duration = Duration::from_millis(700);
 const ACTIVITY_ARM_WINDOW: Duration = Duration::from_secs(30);
@@ -828,8 +831,71 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             }
         }
     };
+    let window_wait_ms = if is_read_only(action) {
+        0
+    } else {
+        match wait_window_ms(params, expect_window.as_deref()) {
+            Ok(value) => value,
+            Err(err) => {
+                let summary = describe_action(action, params);
+                let reason = failure_reason(err.code);
+                record_action_state(&summary, "blocked", reason);
+                record_timeline(action, params, started, "blocked", Some(err.code), Some(reason));
+                return Err(err);
+            }
+        }
+    };
     if let Some(expected) = expect_window.as_deref() {
-        let (title, app_name) = current_target_window();
+        let (mut title, mut app_name) = current_target_window();
+        if !window_matches_expectation(&title, &app_name, expected) && window_wait_ms > 0 {
+            if let Ok(mut st) = state().lock() {
+                st.last_activity_ms = now_ms();
+                st.last_action = format!("等“{}”窗口出现", clipped(expected, 12));
+                st.last_outcome.clear();
+                st.last_reason.clear();
+                st.in_flight = true;
+                st.focus_window = current_focus_label();
+            }
+            if let Some(app) = APP_HANDLE.get() {
+                crate::desktop_hud_window::notify_computer_activity(app);
+            }
+            let deadline = Instant::now() + Duration::from_millis(window_wait_ms);
+            loop {
+                let interrupted = state()
+                    .lock()
+                    .map(|st| st.stopped || st.user_taken)
+                    .unwrap_or(false);
+                if interrupted {
+                    let summary = describe_action(action, params);
+                    let reason = "等待窗口时已停手";
+                    record_action_state(&summary, "blocked", reason);
+                    record_timeline(
+                        action,
+                        params,
+                        started,
+                        "blocked",
+                        Some("USER_TAKEOVER"),
+                        Some(reason),
+                    );
+                    return Err(ComputerError::new(
+                        "USER_TAKEOVER",
+                        "等待目标窗口时检测到急停或人工接管,已停止等待",
+                    ));
+                }
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                if remaining.is_zero() {
+                    break;
+                }
+                let step = remaining.min(Duration::from_millis(WINDOW_WAIT_POLL_MS));
+                tokio::time::sleep(step).await;
+                let (next_title, next_app) = current_target_window();
+                title = next_title;
+                app_name = next_app;
+                if window_matches_expectation(&title, &app_name, expected) {
+                    break;
+                }
+            }
+        }
         if !window_matches_expectation(&title, &app_name, expected) {
             let summary = describe_action(action, params);
             let reason = failure_reason("WINDOW_MISMATCH");
@@ -843,10 +909,15 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
                 Some("WINDOW_MISMATCH"),
                 Some(reason),
             );
+            let waited = if window_wait_ms > 0 {
+                format!("等了 {window_wait_ms} 毫秒仍不匹配。")
+            } else {
+                String::new()
+            };
             return Err(ComputerError::new(
                 "WINDOW_MISMATCH",
                 format!(
-                    "动作已拦下:{reason}。期望窗口包含“{}”，当前窗口“{}”",
+                    "动作已拦下:{reason}。{waited}期望窗口包含“{}”，当前窗口“{}”",
                     clipped(expected, 20),
                     if current.is_empty() { "未知" } else { &current }
                 ),
@@ -1358,6 +1429,37 @@ fn window_matches_expectation(title: &str, app_name: &str, expected: &str) -> bo
         return false;
     }
     title.to_lowercase().contains(&needle) || app_name.to_lowercase().contains(&needle)
+}
+
+fn wait_window_ms(params: &Value, expected: Option<&str>) -> Result<u64, ComputerError> {
+    match params.get("waitWindowMs") {
+        None | Some(Value::Null) => Ok(0),
+        Some(Value::Number(value)) => {
+            let Some(ms) = value.as_u64() else {
+                return Err(ComputerError::new(
+                    "PARAM_INVALID",
+                    "waitWindowMs 必须是 0-5000 的整数毫秒",
+                ));
+            };
+            if ms > WINDOW_WAIT_MAX_MS {
+                return Err(ComputerError::new(
+                    "PARAM_INVALID",
+                    format!("waitWindowMs 最长 {WINDOW_WAIT_MAX_MS} 毫秒"),
+                ));
+            }
+            if ms > 0 && expected.is_none() {
+                return Err(ComputerError::new(
+                    "PARAM_INVALID",
+                    "waitWindowMs 需要同时提供 expectWindow",
+                ));
+            }
+            Ok(ms)
+        }
+        Some(_) => Err(ComputerError::new(
+            "PARAM_INVALID",
+            "waitWindowMs 必须是 0-5000 的整数毫秒",
+        )),
+    }
 }
 
 fn is_read_only(action: &str) -> bool {
@@ -3240,6 +3342,23 @@ mod tests {
         assert!(!needs_input_privacy_guard("active_window"));
         assert!(!needs_input_privacy_guard("overlay_annotate"));
         assert!(!needs_input_privacy_guard("session_stop"));
+        assert_eq!(
+            wait_window_ms(&json!({"waitWindowMs": 1500}), Some("记事本")).unwrap(),
+            1500
+        );
+        assert_eq!(wait_window_ms(&json!({}), None).unwrap(), 0);
+        assert_eq!(wait_window_ms(&json!({"waitWindowMs": 0}), None).unwrap(), 0);
+        let wait_without_expect = wait_window_ms(&json!({"waitWindowMs": 500}), None).unwrap_err();
+        assert_eq!(wait_without_expect.code, "PARAM_INVALID");
+        let wait_too_long =
+            wait_window_ms(&json!({"waitWindowMs": 5001}), Some("记事本")).unwrap_err();
+        assert_eq!(wait_too_long.code, "PARAM_INVALID");
+        let wait_float =
+            wait_window_ms(&json!({"waitWindowMs": 100.5}), Some("记事本")).unwrap_err();
+        assert_eq!(wait_float.code, "PARAM_INVALID");
+        let wait_string =
+            wait_window_ms(&json!({"waitWindowMs": "500"}), Some("记事本")).unwrap_err();
+        assert_eq!(wait_string.code, "PARAM_INVALID");
         assert!(is_known_error_code("WINDOW_MISMATCH"));
         assert_eq!(outcome_for_error("WINDOW_MISMATCH"), "blocked");
         assert_eq!(failure_reason("WINDOW_MISMATCH"), "窗口跟预期不一致，已停手");

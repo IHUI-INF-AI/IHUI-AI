@@ -241,7 +241,8 @@ desktop_computer 安全内核
 
 - **参数**:`desktop_act`(单步与 `steps` 每步)可选 `expectWindow` 字符串,最长 80 字、不能为空;只对变更动作生效,只读观察与 `overlay_annotate` 忽略该参数。
 - **判定**:`current_target_window()` 取当前真正要操作的外部前台窗口(标题 + 应用名);若前台是协作条本进程,则回落到记住的上一个外部窗口标题。`window_matches_expectation` 忽略大小写,窗口标题或应用名包含期望文本即放行,否则返回 `WINDOW_MISMATCH`(计入 `blocked` 与时间线,不弹确认、不注入键鼠、不消耗物理接管基线)。
-- **HUD 与界面**:HUD 人话原因「窗口跟预期不一致，已停手」;`?preview=mismatch` 供真实浏览器验收拦截态。MCP `desktop_act` schema 单步与 `steps` 都暴露 `expectWindow`。
+- **等窗口出现**:`waitWindowMs`(可选整数 0–5000,必须与 `expectWindow` 同用)允许在首次不匹配后每 120ms 复查一次,直到目标窗口出现或超时;等待期间 HUD 显示「正在操作电脑 / 等“记事本”窗口出现」,急停或人工接管会立即中止等待并记 `USER_TAKEOVER`;超时仍不匹配返回 `WINDOW_MISMATCH` 并把等待毫秒数写进错误信息。`waitWindowMs` 只省去固定 `delayMs`,不放宽任何安全门。
+- **HUD 与界面**:HUD 人话原因「窗口跟预期不一致，已停手」;`?preview=mismatch` 展示拦截态,`?preview=wait` 展示等窗口态。MCP `desktop_act` schema 单步与 `steps` 都暴露 `expectWindow` 与 `waitWindowMs`。
 
 ### 8.9 隐私窗口动作注入拦截(平台独占:Windows 桌面端)
 
