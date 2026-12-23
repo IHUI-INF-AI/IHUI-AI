@@ -730,7 +730,9 @@ function dynamicHtmlCacheKey(req) {
   // R59：合并包清单在蓝绿切流后要等 watcher 重建，旧判据要求 jsBundleManifest 非空，
   // 导致这 1~5 分钟空窗期动态页壳缓存整段失效、每次刷新都回源 550KB HTML 现裁。
   // 改用活跃构建签名（配色+构建 SHA）做构建键：切流即换桶，清单过期也照常缓存命中。
-  const buildKey = String(activeWebBuildSignature || jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
+  const buildKey = activeWebBuildSignature
+    ? (webBuildRevision(activeWebBuildSignature) || activeWebBuildSignature)
+    : String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
   if (!buildKey) return ''
   // R50：服务端组件不按 User-Agent 分支（已实测桌面/手机 UA 返回的归一化 HTML 完全一致），
   // 去掉 UA 维度后手机、平板与不同浏览器版本共享同一份页面壳，跨设备命中率显著提高。
@@ -889,7 +891,9 @@ function rscPrefetchCacheKey(req) {
   const segment = String(req.headers['next-router-segment-prefetch'] || '')
   const nextUrl = String(req.headers['next-url'] || '')
   if (stateTree.length + segment.length + nextUrl.length > 32768) return ''
-  const buildKey = activeWebBuildSignature || String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
+  const buildKey = activeWebBuildSignature
+    ? (webBuildRevision(activeWebBuildSignature) || activeWebBuildSignature)
+    : String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
   const rewriteFlag = rscChunkRewriteEnabled(req) ? 'rsc-rewrite' : 'rsc-raw'
   return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${segment}\n${nextUrl}\n${stateTree}\n${rewriteFlag}`
 }
@@ -2391,6 +2395,14 @@ let activeWebBuildCheckedAt = 0
 let activeWebColor = ''
 let activeWebPorts = { blue: 8851, green: 8852 }
 let loginCacheEpoch = 0
+// 预热世代号：每次切构建/清 HTML 缓存都递增；旧世代的后台预热工人处理完手头这一发就立即退出，
+// 绝不和新世代并发抢同一个 Next 单进程 SSR（否则叠两三轮会把每条路由拖到数秒）。
+let prewarmEpoch = 0
+function webBuildRevision(sig) {
+  const s = String(sig || '')
+  const i = s.indexOf(':')
+  return i >= 0 ? s.slice(i + 1) : s
+}
 
 function readActiveWebBuildInfo() {
   try {
@@ -2580,6 +2592,7 @@ function edgeBundledManifestsReady() {
   )
 }
 function flushHtmlCachesForManifestReload(reason) {
+  try { prewarmEpoch += 1 } catch {}
   try { loginCacheEpoch += 1 } catch {}
   try { loginCache.clear() } catch {}
   try { loginInflight.clear() } catch {}
@@ -2593,6 +2606,7 @@ function flushHtmlCachesForManifestReload(reason) {
   try { publicPrewarmPromise = null; lastPublicPrewarmAt = 0 } catch {}
   try { i18nPrewarmPromise = null } catch {}
   try { heavyWarmPromise = null; lastHeavyWarmKickAt = 0 } catch {}
+  try { appShellPrewarmPromise = null; appShellPrewarmSignature = ''; lastAppShellPrewarmAt = 0 } catch {}
   console.log(`${new Date().toISOString()} edge hot reload: manifest changed (${reason}), HTML caches flushed -> rewarm`)
   try {
     const kick = () => { warmAll().catch(() => {}) }
@@ -2658,6 +2672,22 @@ function syncActiveWebBuild(force = false) {
     return false
   }
   const prev = activeWebBuildSignature
+  // 同一份构建 SHA 只是蓝绿换槽（部署重跑/失败重试常见）：前端分片与页面内容逐字节相同，
+  // 公开页/应用外壳/静态缓存全部保留，只换清单身份，用户完全感知不到切流；真正新提交才清缓存。
+  if (webBuildRevision(prev) && webBuildRevision(prev) === webBuildRevision(next)) {
+    activeWebBuildSignature = next
+    activeWebBuildMtimeMs = info.mtimeMs
+    edgeManifestFileStamp = edgeManifestStampNow()
+    edgeManifestReloadPendingSince = 0
+    reloadEdgeManifestsForBuild()
+    edgeManifestContentKey = edgeManifestsContentKeyNow()
+    try { setTimeout(() => { prewarmNotFoundRoute().catch(() => {}) }, 10).unref?.() } catch {}
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+      console.log(`${new Date().toISOString()} web build color swapped ${prev} -> ${next}; same source revision, kept HTML/static caches`)
+    }
+    return false
+  }
+  prewarmEpoch += 1
   activeWebBuildSignature = next
   activeWebBuildMtimeMs = info.mtimeMs
   loginCacheEpoch += 1
@@ -4683,7 +4713,8 @@ function prewarmPublicPages() {
   const refreshSlice = Math.max(0, Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_PREWARM_REFRESH_SLICE || 64) || 0)
   for (const item of staleCandidates.slice(0, refreshSlice)) selectedKeys.push(item.key)
   const prewarmStartedAt = Date.now()
-  publicPrewarmPromise = (async () => {
+  const epoch = prewarmEpoch
+  const p = (async () => {
     try {
       const hotRoutes = await discoverHotDynamicPrewarmRoutes()
       const hotKeys = []
@@ -4699,7 +4730,7 @@ function prewarmPublicPages() {
     } catch {}
     let cursor = 0
     const worker = async () => {
-      while (cursor < selectedKeys.length) {
+      while (cursor < selectedKeys.length && epoch === prewarmEpoch) {
         const key = selectedKeys[cursor++]
         await refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }).then((result) => {
           prewarmEntryFlightEncodings(result.entry)
@@ -4710,9 +4741,14 @@ function prewarmPublicPages() {
       }
     }
     await Promise.all(Array.from({ length: 6 }, worker))
+    if (epoch !== prewarmEpoch) {
+      console.log(`${new Date().toISOString()} prewarm public superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${selectedKeys.length} keys`)
+      return
+    }
     console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms`)
-  })().finally(() => { publicPrewarmPromise = null })
-  return publicPrewarmPromise
+  })().finally(() => { if (publicPrewarmPromise === p) publicPrewarmPromise = null })
+  publicPrewarmPromise = p
+  return p
 }
 // 登录后核心工作页与高频应用页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
 // 必须回源 Next SSR，本机实测单页 0.3~1.8 秒；它们的 SSR 结果只依赖 URL/匿名偏好，和公开页一样可共享。
@@ -4834,9 +4870,10 @@ function prewarmAppShells() {
     for (let i = 1; i < buckets.length; i++) queue.push({ route, bucket: buckets[i] })
   }
   const startedAt = Date.now()
+  const epoch = prewarmEpoch
   let cursor = 0
   const worker = async () => {
-    while (cursor < queue.length) {
+    while (cursor < queue.length && epoch === prewarmEpoch) {
       const item = queue[cursor++]
       await new Promise((resolve) => {
         const headers = {
@@ -4860,6 +4897,10 @@ function prewarmAppShells() {
   }
   const p = (async () => {
     await Promise.all(Array.from({ length: 6 }, worker))
+    if (epoch !== prewarmEpoch) {
+      console.log(`${new Date().toISOString()} prewarm app shells superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${queue.length} requests`)
+      return
+    }
     console.log(`${new Date().toISOString()} prewarm app shells done ${queue.length} requests ${routes.length} routes ${Date.now() - startedAt}ms`)
   })().catch(() => {}).finally(() => {
     if (appShellPrewarmPromise === p) appShellPrewarmPromise = null

@@ -4,6 +4,7 @@
 
 import { safeApi } from './http'
 import type { AiNewsArticle, AiLiveChannel } from './types'
+import { LIVE_FALLBACK_TEXT, normalizeNewsFallbackLocale } from './fallback-i18n'
 
 const FALLBACK_ARTICLES: AiNewsArticle[] = [
   {

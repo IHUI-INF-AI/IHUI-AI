@@ -6,8 +6,8 @@
  * 默认文件在 Library 配置同级的 memory/memory.json，可用 RELAY_MAGPIE_MEMORY_FILE 覆盖。
  * 2026-12-23 第 306 批：读写加跨进程 `<file>.lock` 文件锁，多进程同时保存不互相覆盖。
  */
-import { promises as fs } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { promises as fs, existsSync, statSync, readFileSync } from 'node:fs'
+import { dirname, join, basename, isAbsolute, resolve, sep } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { libraryConfigPath } from './relay-library-paths.js'
 import { acquireFileLock } from './relay-magpie-file-lock.js'
