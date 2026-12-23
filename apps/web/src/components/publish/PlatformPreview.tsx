@@ -16,12 +16,10 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Smartphone, Monitor } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { escapeHtml } from '@ihui/shared/artifact/render'
 import { Tooltip } from '@/components/feedback'
+import { MarkdownBody } from '@/components/docs/markdown-body'
+import { RICH_TEXT_PROSE_CLASS } from '@/components/editor/rich-text-theme'
 import { cn } from '@/lib/utils'
-import DOMPurify from 'dompurify'
-// CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
-import { toMediaImageUrl } from '@/lib/media-proxy'
 import { useDebounce } from '@/hooks/use-debounce'
 
 interface PlatformPreviewProps {
@@ -36,39 +34,6 @@ type PreviewPlatform = 'wechat' | 'zhihu' | 'xiaohongshu' | 'csdn'
 
 const PLATFORM_OPTIONS: readonly PreviewPlatform[] = ['wechat', 'zhihu', 'xiaohongshu', 'csdn']
 
-/** 链接 URL 协议白名单(http/https/mailto/相对路径/锚点),非白名单协议替换为 # 防 XSS */
-const SAFE_HREF_RE = /^(https?:|mailto:|#|\/)/i
-
-/** 轻量 Markdown → HTML(预览用,覆盖常用语法) */
-function mdToHtml(md: string): string {
-  let s = escapeHtml(md)
-  s = s.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
-  s = s.replace(/^### (.+)$/gm, '<h3>$1</h3>')
-  s = s.replace(/^## (.+)$/gm, '<h2>$1</h2>')
-  s = s.replace(/^# (.+)$/gm, '<h1>$1</h1>')
-  s = s.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>')
-  s = s.replace(/\*([^\*]+)\*/g, '<em>$1</em>')
-  s = s.replace(/`([^`]+)`/g, '<code>$1</code>')
-  // 链接:校验 URL 协议白名单,防 javascript: 等 XSS
-  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match: string, text: string, url: string) => {
-    const safeHref = SAFE_HREF_RE.test(url) ? url : '#'
-    return `<a href="${safeHref}">${text}</a>`
-  })
-  s = s.replace(/!\[\]\(([^)]+)\)/g, (_match: string, url: string) => {
-    const safeSrc = SAFE_HREF_RE.test(url) ? url : ''
-    return `<img src="${toMediaImageUrl(safeSrc)}" alt="" />`
-  })
-  s = s.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
-  // §4 禁止 <hr>:分隔符 `---` 只留空行,由段落间距承担分层
-  s = s.replace(/^---$/gm, '')
-  s = s.replace(/^- (.+)$/gm, '<li>$1</li>')
-  s = s.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>')
-  s = s.replace(/\n\n/g, '</p><p>')
-  s = `<p>${s}</p>`
-  s = s.replace(/<p><\/p>/g, '')
-  return s
-}
-
 export function PlatformPreview({ content, platform, title }: PlatformPreviewProps) {
   const t = useTranslations('publish')
   const [view, setView] = React.useState<ViewMode>('mobile')
@@ -78,7 +43,6 @@ export function PlatformPreview({ content, platform, title }: PlatformPreviewPro
       : 'wechat') as PreviewPlatform,
   )
   const debouncedContent = useDebounce(content, 500)
-  const html = React.useMemo(() => mdToHtml(debouncedContent), [debouncedContent])
 
   const platformClass = PLATFORM_STYLES[selectedPlatform]
   const widthClass = view === 'mobile' ? 'max-w-[375px]' : 'max-w-[1024px]'
@@ -135,10 +99,16 @@ export function PlatformPreview({ content, platform, title }: PlatformPreviewPro
             in both light and dark mode. */}
         <div
           className={cn('p-3 text-sm leading-relaxed bg-white text-[#222]', platformClass.wrapper)}
-          dangerouslySetInnerHTML={{
-            __html: `<h1 class="text-base font-bold mb-2 ${platformClass.title}">${escapeHtml(title || '无标题')}</h1>${DOMPurify.sanitize(html ?? '', { FORBID_ATTR: ['title'] })}`,
-          }}
-        />
+        >
+          <h1 className={cn('mb-2 text-base font-bold', platformClass.title)}>
+            {title || '无标题'}
+          </h1>
+          <MarkdownBody
+            content={debouncedContent}
+            invert={false}
+            className={cn(RICH_TEXT_PROSE_CLASS, 'text-sm leading-relaxed')}
+          />
+        </div>
       </div>
     </div>
   )

@@ -26,8 +26,8 @@ import {
   SelectValue,
   Switch,
 } from '@ihui/ui-react'
-import dynamic from 'next/dynamic'
 import { splitIds } from '@/lib/split-ids'
+import { LazyRichTextEditor } from '@/components/editor/LazyRichTextEditor'
 import {
   type Channel,
   type Category,
@@ -39,15 +39,6 @@ import {
   api,
 } from './types'
 import { createRequiredFormSubmit, makeCloseDialogHandler } from '@/lib/form-dialog'
-
-// 动态导入 tiptap 富文本编辑器(~500KB,9 个扩展),仅 admin 页按需加载
-const TiptapRichText = dynamic(
-  () => import('@/components/form/TiptapRichText').then((m) => m.TiptapRichText),
-  {
-    ssr: false,
-    loading: () => <div className="min-h-[200px] rounded-lg border border-line-container" />,
-  },
-)
 
 export function ChannelFormDialog({
   open,
@@ -229,11 +220,12 @@ export function ChannelFormDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="ch-intro-rt">{t('fieldIntroduction')}</Label>
-            <TiptapRichText
+            <LazyRichTextEditor
+              id="ch-intro-rt"
+              ariaLabel={t('fieldIntroduction')}
               value={form.introduction}
               onChange={(v) => update('introduction', v)}
               placeholder={t('introductionPlaceholder')}
-              className="w-full"
             />
           </div>
           <div className="space-y-2">

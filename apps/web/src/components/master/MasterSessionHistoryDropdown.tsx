@@ -113,7 +113,8 @@ export function MasterSessionHistoryDropdown({
         placeholder="搜索对话标题或内容"
         aria-label="搜索历史对话"
         clearAriaLabel="清空搜索"
-        wrapperClassName="sticky top-0 z-10 mb-1"
+        variant="bare"
+        wrapperClassName="sticky top-0 z-10 mb-1 bg-master-surface pb-1"
       />
       <MasterSessionList
         sessions={visibleSessions}

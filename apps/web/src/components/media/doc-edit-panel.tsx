@@ -131,7 +131,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           <span className="font-medium text-foreground">编辑文档</span>
           <span className="mx-1.5">·</span>
           <span>
-            支持标题、加粗、斜体、下划线、列表、对齐、撤销重做；保存后导出为 Word
+            支持标题、加粗、斜体、下划线、删除线、列表、引用、对齐、撤销重做；保存后导出为 Word
             编辑稿，原文件不被覆盖。
           </span>
         </div>
@@ -164,12 +164,14 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             {loadError}
           </div>
         ) : (
-          <div className="mx-auto w-full max-w-4xl [&_.tiptap]:min-h-[480px] [&_.tiptap]:text-base [&_.tiptap]:leading-7">
+          <div className="mx-auto w-full max-w-4xl">
             <RichTextEditor
               ref={editorRef}
               value={html}
               onChange={setHtml}
               placeholder="在此编辑文档正文…"
+              ariaLabel="文档正文"
+              variant="document"
               docxMode
             />
           </div>

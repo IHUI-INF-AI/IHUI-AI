@@ -155,6 +155,7 @@ export function NewsInfoDialog(props: Props) {
           <div className="space-y-2">
             <Label>内容</Label>
             <RichTextEditor
+              ariaLabel="内容"
               value={infoForm.content}
               onChange={(html) => setInfoForm({ ...infoForm, content: html })}
               placeholder="请输入内容"

@@ -115,6 +115,8 @@ const InputShell = React.forwardRef<HTMLDivElement, React.ComponentProps<'div'>>
       <InputShellContext.Provider value={true}>
         <div
           ref={ref}
+          data-input-shell="true"
+          data-no-hover-lift="true"
           className={cn(
             'relative rounded-xl border border-line-container bg-card shadow-elevation-sm transition-colors focus-within:border-line-focus',
             className,

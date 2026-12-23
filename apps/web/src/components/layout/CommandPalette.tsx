@@ -283,12 +283,12 @@ export function CommandPalette({
         <div className="flex items-center bg-muted/30 px-2 py-1.5">
           <SearchInput
             ref={inputRef}
-            className="text-body"
+            variant="bare"
             placeholder={t('searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            wrapperClassName="p-1.5 flex-1 min-w-0"
+            wrapperClassName="flex-1 min-w-0"
           />
           <kbd className="mr-2 shrink-0 rounded border border-line-container bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
             ESC

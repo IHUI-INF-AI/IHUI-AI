@@ -797,6 +797,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                   onChange={(e) => setPlusQuery(e.target.value)}
                   placeholder={t('viewSwitcher.searchPlaceholder')}
                   size="sm"
+                  variant="bare"
                   wrapperClassName="w-full"
                 />
               </div>

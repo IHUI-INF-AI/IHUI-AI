@@ -61,6 +61,12 @@ export interface SearchInputProps extends Omit<
   clearTestId?: string
   /** 外层容器宽度/布局类(如 w-full max-w-xs) */
   wrapperClassName?: string
+  /**
+   * 外观形态:
+   * - default:独立搜索框,自带 40 高、描边与卡片底色(页面筛选条用);
+   * - bare:无边框、透明底,嵌进已有浮层/面板容器时使用,避免在面板里再叠一层输入框底色与描边。
+   */
+  variant?: 'default' | 'bare'
   /** 兼容保留:统一后输入框本体不再接受局部外观覆盖 */
   className?: string
   /** 回车提交(Web SearchBar 等场景;内部已做 IME 组合期保护与去重) */
@@ -117,6 +123,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
       onSubmit,
       focusOnMount = false,
       wrapperClassName,
+      variant = 'default',
       clearAriaLabel = '清空搜索',
       clearTestId,
       disabled = false,
@@ -301,12 +308,23 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     const hintSegments = parsePanelHint(panelHint ?? DEFAULT_PANEL_HINT)
     const triggerLabel = ariaLabel ?? placeholder ?? '搜索'
 
+    // 输入容器不是可悬停浮起的卡片:全站卡片浮起规则凭 bg-card 自动接管,
+    // data-no-hover-lift 显式退出,避免搜索框 hover/focus 时被放大投影、压住相邻控件。
     if (!panelMode) {
       return (
-        <div className={cn('relative', wrapperClassName)} data-search-inline="true">
+        <div
+          className={cn('relative', wrapperClassName)}
+          data-search-inline="true"
+          data-search-variant={variant}
+        >
           <div
+            data-search-surface={variant}
+            data-no-hover-lift="true"
             className={cn(
-              'flex h-10 w-full items-center gap-2 rounded-md border border-line-container bg-card px-3 text-sm transition-colors focus-within:border-line-focus dark:bg-muted',
+              'flex w-full items-center gap-2 text-sm transition-colors',
+              variant === 'bare'
+                ? 'h-9 bg-transparent px-1'
+                : 'h-10 rounded-md border border-line-container bg-card px-3 focus-within:border-line-focus dark:bg-muted',
               disabled && 'opacity-50',
             )}
           >
@@ -369,8 +387,13 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
         {hideTrigger ? null : (
           <div
             data-search-trigger=""
+            data-search-surface={variant}
+            data-no-hover-lift="true"
             className={cn(
-              'flex h-10 w-full items-center gap-2 rounded-md border border-line-container bg-card px-3 text-sm transition-colors dark:bg-muted',
+              'flex w-full items-center gap-2 text-sm transition-colors',
+              variant === 'bare'
+                ? 'h-9 bg-transparent px-1'
+                : 'h-10 rounded-md border border-line-container bg-card px-3 dark:bg-muted',
               disabled && 'opacity-50',
               panelOpen && 'pointer-events-none opacity-0',
             )}

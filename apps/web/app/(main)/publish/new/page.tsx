@@ -28,7 +28,7 @@ import { SubmitBar } from './SubmitBar'
 import type { ContentTemplate } from '@/components/publish/ContentTemplateLibrary'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
-/** AI 写作、平台预览(DOMPurify)与内容模板库按需加载,发布页入口先渲染编辑器与账号选择。 */
+/** AI 写作、平台预览(统一 Markdown 渲染)与内容模板库按需加载,发布页入口先渲染编辑器与账号选择。 */
 const AiWritingAssistant = dynamic(
   () => import('@/components/publish/AiWritingAssistant').then((m) => m.AiWritingAssistant),
   { loading: () => null },

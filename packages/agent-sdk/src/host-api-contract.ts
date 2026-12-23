@@ -11,7 +11,6 @@
  *   2. 方法/事件的请求与响应类型也必须是已声明类型 —— 悬空引用不靠调用方猜。
  */
 
-export * from './host-api-contract-types.js'
 
 import { HostApiContractError } from './host-api-contract-types.js'
 import { isRecord } from '@ihui/types'

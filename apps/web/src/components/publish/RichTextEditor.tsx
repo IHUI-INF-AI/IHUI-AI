@@ -12,8 +12,6 @@
  * 该文件只保留发布页特有的 Markdown 契约、源码模式、字数统计与草稿自动保存适配。
  */
 
-import { escapeHtmlLite } from '@ihui/shared/utils/escape-html'
-import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -30,11 +28,11 @@ import {
   ListOrdered,
   Table as TableIcon,
 } from 'lucide-react'
-import { Button, InputShellProvider, Textarea } from '@ihui/ui-react'
+import { Button, InputShell, Textarea } from '@ihui/ui-react'
 import { RichTextEditor as UnifiedRichTextEditor } from '@/components/editor/RichTextEditor'
+import { RICH_TEXT_TOOLBAR_CLASS } from '@/components/editor/rich-text-theme'
 import { Tooltip } from '@/components/feedback'
-// CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
-import { toMediaImageUrl } from '@/lib/media-proxy'
+import { htmlToMarkdown, markdownToHtml } from '@/lib/publish-markdown'
 
 interface RichTextEditorProps {
   readonly value: string
@@ -48,96 +46,6 @@ type EditMode = 'markdown' | 'richtext'
 const DRAFT_KEY = 'ihui-publish-draft'
 /** 停止输入后多久把草稿写进 localStorage(防抖;原先 30s 周期会被连续输入不断重建) */
 const AUTO_SAVE_DEBOUNCE_MS = 1_500
-
-/** 粘贴净化:去除危险标签(<script>/<iframe>/<style>/<object>/<embed>),保留结构 */
-function sanitizeHtml(html: string): string {
-  return (
-    html
-      .replace(
-        /<\s*(script|iframe|style|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
-        '',
-      )
-      .replace(/<\s*(script|iframe|style|object|embed|link|meta)[^>]*\/?>/gi, '')
-      // §4 禁止 <hr>:粘贴/回填的 HTML 直接剔除水平线,不靠 CSS 隐藏
-      .replace(/<\s*hr[^>]*\/?>/gi, '')
-      .replace(/\son\w+\s*=\s*"[^"]*"/gi, '')
-      .replace(/\son\w+\s*=\s*'[^']*'/gi, '')
-      .replace(/javascript:/gi, '')
-  )
-}
-
-/** 把 Tiptap 输出的简易 HTML 转回 Markdown(发布页 Markdown 契约) */
-function htmlToMarkdown(html: string): string {
-  let s = sanitizeHtml(html)
-  s = s.replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, '\n# $1\n')
-  s = s.replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, '\n## $1\n')
-  s = s.replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, '\n### $1\n')
-  s = s.replace(/<strong[^>]*>([\s\S]*?)<\/strong>/gi, '**$1**')
-  s = s.replace(/<b[^>]*>([\s\S]*?)<\/b>/gi, '**$1**')
-  s = s.replace(/<em[^>]*>([\s\S]*?)<\/em>/gi, '*$1*')
-  s = s.replace(/<i[^>]*>([\s\S]*?)<\/i>/gi, '*$1*')
-  s = s.replace(/<a[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, '[$2]($1)')
-  s = s.replace(
-    /<img[^>]*src="([^"]*)"[^>]*\/?>/gi,
-    (_m, src: string) => '![](' + toMediaImageUrl(src) + ')',
-  )
-  s = s.replace(
-    /<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi,
-    (_m, c: string) =>
-      '\n' +
-      c
-        .split('\n')
-        .map((l: string) => '> ' + l)
-        .join('\n') +
-      '\n',
-  )
-  s = s.replace(
-    /<ul[^>]*>([\s\S]*?)<\/ul>/gi,
-    (_m, c: string) => '\n' + c.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, '- $1\n'),
-  )
-  s = s.replace(
-    /<ol[^>]*>([\s\S]*?)<\/ol>/gi,
-    (_m, c: string) => '\n' + c.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, '1. $1\n'),
-  )
-  s = s.replace(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/gi, '\n```\n$1\n```\n')
-  s = s.replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, '`$1`')
-  s = s.replace(/<br\s*\/?>/gi, '\n')
-  s = s.replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, '$1\n\n')
-  s = s.replace(/<[^>]+>/g, '')
-  s = decodeHtmlEntities(s)
-  return s.replace(/\n{3,}/g, '\n\n').trim()
-}
-
-/** Markdown → HTML(供所见即所得模式初始化) */
-function markdownToHtml(md: string): string {
-  const esc = escapeHtmlLite(md)
-  let s = esc
-  s = s.replace(/^### (.+)$/gm, '<h3>$1</h3>')
-  s = s.replace(/^## (.+)$/gm, '<h2>$1</h2>')
-  s = s.replace(/^# (.+)$/gm, '<h1>$1</h1>')
-  s = s.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>')
-  s = s.replace(/\*([^\*]+)\*/g, '<em>$1</em>')
-  s = s.replace(/`([^`]+)`/g, '<code>$1</code>')
-  // 2026-10-31 安全强化第 10 批:url/src 内的 `"` 会闭合属性注入 onmouseover 等
-  // 事件处理器 —— 转义后再进属性;链接目标只放行 http(s)/站内/锚点/mailto,
-  // javascript: 同族 scheme 一律降级为无 href 的 <a>。
-  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, text: string, url: string) => {
-    const safeUrl = url.replace(/"/g, '%22')
-    const safeText = text.replace(/"/g, '&quot;')
-    if (!/^(https?:\/\/|\/|#|mailto:)/i.test(url)) return `<a>${safeText}</a>`
-    return `<a href="${safeUrl}">${safeText}</a>`
-  })
-  s = s.replace(
-    /!\[\]\(([^)]+)\)/g,
-    (_m, src: string) => '<img src="' + toMediaImageUrl(src).replace(/"/g, '%22') + '" alt="" />',
-  )
-  s = s.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
-  // §4 禁止 <hr>:分隔符 `---` 只留空行,由编辑器段落间距承担分层
-  s = s.replace(/^---$/gm, '')
-  s = s.replace(/\n{3,}/g, '\n\n')
-  s = s.replace(/\n/g, '<br/>')
-  return s
-}
 
 function countWords(text: string): { chars: number; paragraphs: number; minutes: number } {
   const chars = text.replace(/\s/g, '').length
@@ -347,81 +255,82 @@ export function RichTextEditor({ value, onChange, placeholder, maxLength }: Rich
   )
 
   return (
-    <InputShellProvider>
-      <div className="overflow-hidden rounded-md border border-line-container transition-colors focus-within:border-line-focus">
-        {/* 模式切换 + 源码模式工具栏 */}
-        <div className="flex flex-wrap items-center gap-2 bg-muted/30 p-1.5">
-          <div className="flex items-center gap-0.5">
-            {(['markdown', 'richtext'] as const).map((m) => (
-              <Button
-                key={m}
-                type="button"
-                variant={mode === m ? 'default' : 'ghost'}
-                size="xs"
-                className="font-[weight:inherit] px-2 text-label"
-                onClick={() => switchMode(m)}
-              >
-                {t(m === 'markdown' ? 'editor.markdown' : 'editor.richText')}
-              </Button>
-            ))}
+    <InputShell className="overflow-hidden rounded-md">
+      {/* 模式切换 + 源码模式工具栏 */}
+      <div className={RICH_TEXT_TOOLBAR_CLASS}>
+        <div className="flex items-center gap-0.5">
+          {(['markdown', 'richtext'] as const).map((m) => (
+            <Button
+              key={m}
+              type="button"
+              variant={mode === m ? 'default' : 'ghost'}
+              size="xs"
+              aria-pressed={mode === m}
+              className="font-[weight:inherit] px-2 text-label"
+              onClick={() => switchMode(m)}
+            >
+              {t(m === 'markdown' ? 'editor.markdown' : 'editor.richText')}
+            </Button>
+          ))}
+        </div>
+        {mode === 'markdown' && (
+          <div className="flex flex-wrap items-center gap-0.5">
+            {ACTIONS.map((act, i) => {
+              const Icon = act.icon
+              const label = t(act.labelKey as never)
+              return (
+                <Tooltip
+                  key={`${act.labelKey}-${i}`}
+                  content={label + (act.shortcut ? ` (${act.shortcut})` : '')}
+                >
+                  <span className="inline-flex">
+                    <Button
+                      type="button"
+                      variant="icon-muted"
+                      size="icon"
+                      aria-label={label}
+                      onClick={() => applyWrap(act.wrap)}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
+                </Tooltip>
+              )
+            })}
           </div>
-          {mode === 'markdown' && (
-            <div className="flex flex-wrap items-center gap-0.5">
-              {ACTIONS.map((act, i) => {
-                const Icon = act.icon
-                return (
-                  <Tooltip
-                    key={`${act.labelKey}-${i}`}
-                    content={t(act.labelKey as never) + (act.shortcut ? ` (${act.shortcut})` : '')}
-                  >
-                    <span className="inline-flex">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => applyWrap(act.wrap)}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                      </Button>
-                    </span>
-                  </Tooltip>
-                )
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* 编辑区:源码用 textarea,所见即所得统一复用 Tiptap 富文本编辑器 */}
-        {mode === 'markdown' ? (
-          <Textarea
-            ref={taRef}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            rows={12}
-            maxLength={maxLength}
-            placeholder={placeholder}
-            className="font-[weight:inherit] block w-full resize-y rounded-none border-0 bg-transparent px-3 py-2.5 text-body leading-relaxed focus-visible:outline-none"
-          />
-        ) : (
-          <UnifiedRichTextEditor
-            value={richHtml}
-            onChange={handleRichChange}
-            placeholder={placeholder}
-            className="rounded-none border-0"
-          />
         )}
-
-        {/* 底部状态栏 */}
-        <div className="flex items-center justify-between bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
-          <span>{t('editor.wordCount', { count: stats.chars })}</span>
-          <span>{t('editor.readingTime', { minutes: stats.minutes })}</span>
-          {autoSaved && (
-            <span className="text-emerald-600 dark:text-emerald-400">{t('editor.autoSaved')}</span>
-          )}
-        </div>
       </div>
-    </InputShellProvider>
+
+      {/* 编辑区:源码用 textarea,所见即所得统一复用 Tiptap 富文本编辑器 */}
+      {mode === 'markdown' ? (
+        <Textarea
+          ref={taRef}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
+          rows={12}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          className="min-h-0 resize-y py-2.5 text-body leading-relaxed font-[weight:inherit]"
+        />
+      ) : (
+        <UnifiedRichTextEditor
+          value={richHtml}
+          onChange={handleRichChange}
+          placeholder={placeholder}
+          ariaLabel={placeholder || '正文编辑'}
+          variant="embedded"
+          markdownMode
+        />
+      )}
+
+      {/* 底部状态栏 */}
+      <div className="flex items-center justify-between bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
+        <span>{t('editor.wordCount', { count: stats.chars })}</span>
+        <span>{t('editor.readingTime', { minutes: stats.minutes })}</span>
+        {autoSaved && <span className="text-success">{t('editor.autoSaved')}</span>}
+      </div>
+    </InputShell>
   )
 }

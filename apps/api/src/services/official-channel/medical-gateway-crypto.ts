@@ -263,12 +263,15 @@ export function buildMedicalGatewayBody(
   }
 }
 
-/** 构造与官方前端完全一致的医保刷新请求体：外层 { data: 加密信封 } */
+/**
+ * 构造医保刷新请求体：官方刷新网关只接受裸 SM4+SM2 信封，不能再包一层 { data: ... }。
+ * 实测(2026-12-23)：包外层 data 官方返回 code=-1「调用目标服务异常」，裸信封返回 code=0 并换发新票据。
+ */
 export function buildMedicalRefreshBody(
   refreshToken: string,
   nowMs = Date.now(),
 ): { body: string; timestamp: number; signString: string } {
-  return buildMedicalGatewayBody({ refreshToken }, nowMs)
+  return buildMedicalGatewayBody({ refreshToken }, nowMs, { wrapInData: false })
 }
 
 /** 官方响应若为 SM4 信封，把 data 解出来后替换回原响应供统一提取票据 */

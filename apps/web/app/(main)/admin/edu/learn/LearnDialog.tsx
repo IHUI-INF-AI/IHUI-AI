@@ -23,18 +23,9 @@ import {
 import { selectClass } from '@/lib/edu'
 import { splitIds } from '@/lib/split-ids'
 import { ImageUpload } from '@/components/form/ImageUpload'
-import dynamic from 'next/dynamic'
+import { LazyRichTextEditor } from '@/components/editor/LazyRichTextEditor'
 import type { Category, LForm, Lesson } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
-
-// 动态导入 tiptap 富文本编辑器(~500KB,9 个扩展),仅 admin 页按需加载
-const TiptapRichText = dynamic(
-  () => import('@/components/form/TiptapRichText').then((m) => m.TiptapRichText),
-  {
-    ssr: false,
-    loading: () => <div className="min-h-[200px] rounded-lg border border-line-container" />,
-  },
-)
 
 interface Props {
   open: boolean
@@ -115,11 +106,12 @@ export function LearnDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="l-intro-rt">{t('labelIntroduction')}</Label>
-            <TiptapRichText
+            <LazyRichTextEditor
+              id="l-intro-rt"
+              ariaLabel={t('labelIntroduction')}
               value={form.introduction}
               onChange={(v) => setForm({ ...form, introduction: v })}
               placeholder={t('introductionPlaceholder')}
-              className="w-full"
             />
           </div>
           <div className="space-y-2">

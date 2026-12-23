@@ -2700,8 +2700,13 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
    一旦本规则被放进 @layer components,就会被元素自带的 utility 阴影盖掉
    —— 实测走 Card 基座的卡片浮起时只有位移、阴影纹丝不动(线上量到 rgba(0,0,0,0) 那条
    Tailwind 占位阴影仍在生效)。不分层才压得住,也才谈得上"统一"。 */
-.ui-lift:not(.ui-lift-off),
-main :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']) {
+/* 输入容器/表单容器不是卡片:全站浮起只作用于内容卡片,不得命中含输入控件的容器。
+   2026-12-23 用户实报「输入容器还有背景色、都重叠了」:SearchInput 改为原生 div 后带 bg-card,
+   被下面这条按 [class*='bg-card'] 兜底的规则误当成卡片,悬停/聚焦时放大、上浮并加投影,
+   盖住相邻控件。这里按结构排除含 input/textarea/select/contenteditable 的容器,
+   同时给 SearchInput/InputShell 挂 data-no-hover-lift 作为无输入控件阶段的双保险。 */
+.ui-lift:not(.ui-lift-off):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])),
+main :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])) {
   transition:
     transform var(--duration-lift) var(--ease-premium-out),
     box-shadow var(--duration-lift) var(--ease-premium-out);
@@ -2713,8 +2718,8 @@ main :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*=
    hover 只改这两样(位移缩放 + 投影):**不碰 border-color、不碰底色** —— 上一版我给暗档加了
    "边缘变亮"(border-color 混 45% 白),结果就是一圈描边,正撞在 §4「hover 用 subtle 变化,
    不要发光边框」的反例上,机主 2026-10-23 点名退掉。 */
-.ui-lift:not(.ui-lift-off):hover,
-main :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']):hover {
+.ui-lift:not(.ui-lift-off):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])):hover,
+main :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])):hover {
   z-index: 1;
   transform: translateY(var(--lift-offset)) scale(var(--lift-scale));
   box-shadow: var(--shadow-elevation-lg);

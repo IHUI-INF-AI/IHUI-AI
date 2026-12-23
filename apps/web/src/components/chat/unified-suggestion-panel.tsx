@@ -216,6 +216,7 @@ export function UnifiedSuggestionPanel({
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={t('searchPlaceholder')}
+        variant="bare"
         clearable
         clearAriaLabel={t('clearAriaLabel')}
         wrapperClassName="p-1.5"

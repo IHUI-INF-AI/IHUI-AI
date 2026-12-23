@@ -33,15 +33,21 @@ const components: Components = {
 interface MarkdownBodyProps {
   content: string
   className?: string
+  /** 固定浅色承载面（如跨平台预览）时关闭暗色反转。 */
+  invert?: boolean
 }
 
 /**
  * 文档正文的 Markdown 渲染层(GFM:表格 / 任务列表 / 围栏代码 / 删除线 / 自动链接)。
  * 刻意不挂 rehype-raw:正文里的裸 HTML 一律转义成文本,不开 XSS 敞口(D04 禁令)。
  */
-export function MarkdownBody({ content, className }: MarkdownBodyProps): React.ReactElement {
+export function MarkdownBody({
+  content,
+  className,
+  invert = true,
+}: MarkdownBodyProps): React.ReactElement {
   return (
-    <div className={cn('prose prose-sm max-w-none dark:prose-invert', className)}>
+    <div className={cn('prose prose-sm max-w-none', invert && 'dark:prose-invert', className)}>
       <ReactMarkdown remarkPlugins={[[remarkGfm, { singleTilde: false }]]} components={components}>
         {content}
       </ReactMarkdown>

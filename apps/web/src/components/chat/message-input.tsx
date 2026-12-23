@@ -677,6 +677,7 @@ function MessageInputImpl(props: MessageInputProps) {
             onDragOver={handleDragOverWithConversation}
             onDragLeave={handleDragLeaveWithConversation}
             onDrop={handleDropWithConversation}
+            data-no-hover-lift="true"
             className={cn(
               // 聚焦反馈由 .ai-input-shell--idle:focus-within 给一圈墨档边框;
               // 这里不再挂 ring/shadow 工具类,避免和内层 textarea 叠成第二层。

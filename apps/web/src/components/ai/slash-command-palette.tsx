@@ -319,10 +319,10 @@ export function SlashCommandPalette({
           onKeyDown={handleKeyDown}
           placeholder={argMode ? t('searchArgsPlaceholder') : t('searchPlaceholder')}
           size="sm"
+          variant="bare"
           clearable
           clearAriaLabel={t('clearAriaLabel')}
-          className="border-0 bg-transparent"
-          wrapperClassName="p-1.5 min-w-0 flex-1"
+          wrapperClassName="min-w-0 flex-1"
         />
       </div>
       {/* 中部:参数补全模式显示候选列表;普通模式显示分组命令列表 */}
