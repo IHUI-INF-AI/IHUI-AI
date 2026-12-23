@@ -49,6 +49,7 @@ import { useShare } from '../share/share-service'
 
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 收益卡 Tab(注入共享屏 earningsCard;切换只回传 key) */
@@ -385,7 +386,7 @@ export function DistributionScreen() {
 
   // 分销总览(注入共享屏 overviewCard):用户资料 + 分销身份,真值优先
   const overviewCard: DistributionOverviewCard = {
-    avatar: user?.avatar || null,
+    avatar: resolveContentCoverUrl(user?.avatar) ?? null,
     nickname: user?.nickname || user?.username || '',
     identity: info ? t('dist.dealer') : undefined,
   }
