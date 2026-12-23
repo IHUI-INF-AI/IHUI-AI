@@ -190,8 +190,8 @@ export function AgentTimelineScreen() {
             autoCorrect={false}
            
           />
-          <Button variant="default" size="sm" onPress={() => void load()}>
-            {loading ? '加载中…' : '拉取时间线'}
+          <Button variant="default" size="sm" loading={loading} disabled={loading} onPress={() => void load()}>
+            拉取时间线
           </Button>
         </View>
 

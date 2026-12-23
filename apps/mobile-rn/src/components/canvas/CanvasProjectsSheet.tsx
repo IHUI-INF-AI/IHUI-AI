@@ -13,6 +13,7 @@ import { EmptyState, ErrorToast } from '@ihui/rn-app'
 import { rnSpacing } from '@ihui/design-tokens'
 import type { CanvasSyncState } from '@ihui/shared/canvas'
 import { CanvasSheet, useCanvasSheetStyles } from './CanvasSheet'
+import Loading from '../common/Loading'
 
 interface CanvasProjectsSheetProps {
   sync: CanvasSyncState
@@ -54,7 +55,7 @@ export function CanvasProjectsSheet({
       <Text style={panelStyles.hintText}>
         画布保存在云端,与 Web 端同一账号实时互通;点开项目即载入节点与连线。
       </Text>
-      {sync.loading ? <Text style={panelStyles.hintText}>加载中…</Text> : null}
+      {sync.loading ? <Loading /> : null}
       {sync.projects.length === 0 ? (
         <EmptyState
           title="还没有云端画布"

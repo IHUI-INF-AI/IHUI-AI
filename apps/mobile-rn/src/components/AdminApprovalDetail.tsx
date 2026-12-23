@@ -19,6 +19,7 @@ import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-token
 import { fmtYuan } from '../utils/format-yuan'
 import { cardSurface, Button, Input } from '@ihui/ui-native'
 import { AdminDetailField } from './AdminDetailField'
+import { LoadingLine } from './admin-extra-ui'
 import {
   ACTION_TITLES,
   actionListEndpointByKind,
@@ -902,7 +903,7 @@ export function AdminApprovalDetail({
       </View>
 
       {loading ? (
-        <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>加载中…</Text>
+        <LoadingLine tk={tk} />
       ) : loadError ? (
         <View style={styles.block}>
           <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>

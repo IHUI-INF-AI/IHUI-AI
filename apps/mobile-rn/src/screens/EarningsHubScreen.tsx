@@ -17,9 +17,11 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { EmptyState, PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Button, cardSurface, ProgressBar } from '@ihui/ui-native'
+import { cardSurface, ProgressBar } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import Loading from '../components/common/Loading'
+import { InlineRetry } from '../components/common/InlineRetry'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -146,11 +148,9 @@ export function EarningsHubScreen() {
     >
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>加载中…</Text>
+          <Loading />
         ) : error ? (
-          <Button variant="ghost" size="sm" onPress={() => void load()}>
-            {error}，点此重试
-          </Button>
+          <InlineRetry text={error} tk={tk} onRetry={() => void load()} />
         ) : (
           <>
             <View style={styles.grid}>
@@ -267,12 +267,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-  },
-  hint: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    paddingVertical: rnSpacing.xl,
-    textAlign: 'center',
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   metric: {

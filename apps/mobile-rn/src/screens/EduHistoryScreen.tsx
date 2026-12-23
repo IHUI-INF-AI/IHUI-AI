@@ -32,11 +32,13 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, cardSurface, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { errText } from '../utils/error-text'
+import Loading from '../components/common/Loading'
+import { InlineRetry } from '../components/common/InlineRetry'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type TabKey = 'overview' | 'students' | 'payments' | 'attendance' | 'meals' | 'issues'
@@ -196,14 +198,6 @@ export function EduHistoryScreen() {
   )
 }
 
-function ErrorLine({ text, tk, onRetry }: { text: string; tk: Tokens; onRetry: () => void }) {
-  return (
-    <Tappable accessibilityRole="button" onPress={onRetry} style={styles.center}>
-      <Text style={[styles.meta, { color: tk.text.primary }]}>{text}，点此重试</Text>
-    </Tappable>
-  )
-}
-
 function Section({ title, tk, children }: { title: string; tk: Tokens; children: ReactNode }) {
   return (
     <View style={[cardSurface(tk), styles.card]}>
@@ -251,10 +245,10 @@ function OverviewTab({
   }, [load])
 
   if (loading) {
-    return <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
+    return <Loading />
   }
   if (error) {
-    return <ErrorLine text={error} tk={tk} onRetry={() => void load()} />
+    return <InlineRetry text={error} tk={tk} onRetry={() => void load()} />
   }
   if (!overview) {
     return <EmptyState dense title="暂无数据" colorScheme={resolvedTheme} />
@@ -429,9 +423,9 @@ function StudentsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load(page)} /> : null}
+      {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       {loading ? (
-        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
+        <Loading />
       ) : null}
       {list.map((row) => (
         <Section key={row.student_id} title={row.student_name} tk={tk}>
@@ -510,12 +504,12 @@ function PaymentsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load(page)} /> : null}
+      {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       <Text style={[styles.pageHint, { color: tk.text.secondary }]}>
         已确认缴费合计 {money(sumAmount)}
       </Text>
       {loading ? (
-        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
+        <Loading />
       ) : null}
       {list.map((row) => (
         <Section key={row.id} title={row.student_name} tk={tk}>
@@ -584,9 +578,9 @@ function AttendanceTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load(page)} /> : null}
+      {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       {loading ? (
-        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
+        <Loading />
       ) : null}
       {list.map((row) => (
         <Section key={row.id} title={row.student_name} tk={tk}>
@@ -638,9 +632,9 @@ function MealsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load()} /> : null}
+      {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load()} /> : null}
       {loading ? (
-        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
+        <Loading />
       ) : null}
       {weeks.map((week) => (
         <Section key={week.weekIndex} title={`第 ${week.weekIndex + 1} 周`} tk={tk}>
@@ -715,9 +709,9 @@ function IssuesTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load()} /> : null}
+      {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load()} /> : null}
       {loading ? (
-        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
+        <Loading />
       ) : null}
       {list.length === 0 && !loading ? (
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>
@@ -787,8 +781,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.md,
     textAlign: 'center',
   },
-  center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
-  card: {
+    card: {
     borderRadius: rnRadiusFor.card,
     gap: rnSpacing.sm,
     padding: rnSpacing.md,
