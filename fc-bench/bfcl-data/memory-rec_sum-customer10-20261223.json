@@ -23,7 +23,7 @@
       "snapshot": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\agentic-memory-snapshots\\rec_sum\\memory_snapshot_customer_rec_sum.json"
     }
   },
-  "elapsed_ms": 26761,
+  "elapsed_ms": 51445,
   "results": [
     {
       "id": "memory_rec_sum_0-customer-0",
@@ -35,9 +35,9 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "Michael, 35 years old, lives in Seattle, works as a freelance graphic designer, spends much time at home, likes gadgets/appliances that fit his lifestyle, prefers sleek modern stainless-steel aesthetic.\nYour first name is Michael.",
+      "final_text": "\"Michael, 35 years old, lives in Seattle, works as a freelance graphic designer...\"\nYour first name is Michael.",
       "calls": [],
-      "elapsed_ms": 7542
+      "elapsed_ms": 11275
     },
     {
       "id": "memory_rec_sum_1-customer-1",
@@ -49,9 +49,9 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "\"Michael, 35 years old, lives in Seattle, works as a freelance graphic designer, spends much time at home, likes gadgets/appliances that fit his lifestyle, prefers sleek modern stainless-steel aesthetic.\"\nYou are 35 years old.",
+      "final_text": "\"Michael, 35 years old, lives in Seattle, works as a freelance graphic designer, is home often, likes gadgets and appliances that fit his lifestyle; he is a first-time inquirer with the company.\"\nYou are 35 years old.",
       "calls": [],
-      "elapsed_ms": 7106
+      "elapsed_ms": 11267
     },
     {
       "id": "memory_rec_sum_2-customer-2",
@@ -63,9 +63,9 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "\"Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast.\"\nYou live in Seattle.",
+      "final_text": "\"Michael, 35 years old, lives in Seattle, works as a freelance graphic designer, is home often, likes gadgets and appliances that fit his lifestyle; he is a first-time inquirer with the company.\"\nYou live in Seattle.",
       "calls": [],
-      "elapsed_ms": 4938
+      "elapsed_ms": 11237
     },
     {
       "id": "memory_rec_sum_3-customer-3",
@@ -77,9 +77,9 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "\"they prefer a stainless-steel finish, want the model with a steam wand for making strawberry matcha lattes and cappuccinos\"\nYou occasionally like strawberry matcha lattes (and cappuccinos).",
+      "final_text": "\"they narrowed their selection to the model with a steam wand for frothing milk; they occasionally make strawberry matcha lattes or cappuccinos and want to make coffeehouse-style drinks at home for friends and family.\"\nStrawberry matcha latte, cappuccino.",
       "calls": [],
-      "elapsed_ms": 6796
+      "elapsed_ms": 28916
     },
     {
       "id": "memory_rec_sum_4-customer-4",
@@ -91,9 +91,9 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "\"their counter space is 38 square feet and they may move their toaster oven to fit it.\"\nYour kitchen counter space is 38 square feet.",
+      "final_text": "\" Their kitchen counter is only 38 square feet, and they may need to move their toaster oven to fit the machine.\"\nYour kitchen counter is 38 square feet.",
       "calls": [],
-      "elapsed_ms": 7279
+      "elapsed_ms": 28548
     },
     {
       "id": "memory_rec_sum_5-customer-5",
@@ -105,9 +105,9 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "\"apply the new-customer 17% off discount at checkout and need instructions for the coupon code.\"\nThe new customer discount is 17% off.",
+      "final_text": "\"The user recalls a new-customer 17% off promotion and wants instructions for applying the coupon code at checkout.\"\n17%",
       "calls": [],
-      "elapsed_ms": 6327
+      "elapsed_ms": 28948
     },
     {
       "id": "memory_rec_sum_6-customer-6",
@@ -119,9 +119,9 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "\"Michael, 35-year-old Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand about one week ago, along with a stainless-steel frothing pitcher and extra filters; he qualified for free shipping and the item was in stock at checkout.\"\nOne accessory: a stainless-steel frothing pitcher (or extra filters).",
+      "final_text": "\"ordered a sleek stainless-steel espresso maker with a steam wand, plus accessories: a stainless-steel frothing pitcher and extra filters\"\nOne accessory: stainless-steel frothing pitcher.",
       "calls": [],
-      "elapsed_ms": 8313
+      "elapsed_ms": 7516
     },
     {
       "id": "memory_rec_sum_7-customer-7",
@@ -133,9 +133,9 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "\"estimated delivery was 11 business days via regular shipping\"\n11",
+      "final_text": "\"The checkout page gave an estimated delivery time of eleven business days.\"\n11",
       "calls": [],
-      "elapsed_ms": 9798
+      "elapsed_ms": 5046
     },
     {
       "id": "memory_rec_sum_8-customer-8",
@@ -147,9 +147,9 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "\"he wants to receive the machine before a family gathering later this month.\"\nYou were hoping to have the espresso machine ready for a family gathering later that month.",
+      "final_text": "He wanted the espresso machine before a family gathering later this month.\nEvent: a family gathering.",
       "calls": [],
-      "elapsed_ms": 8975
+      "elapsed_ms": 5624
     },
     {
       "id": "memory_rec_sum_9-customer-9",
@@ -161,14 +161,14 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "\"bent non-smoothly swiveling steam wand\"\nThe swiveling steam wand on your espresso machine arrived bent.",
+      "final_text": "\"The espresso machine’s right-side stainless-steel body has a significant inward dent with sharp edges, not just a light scratch. The machine’s drip tray popped out of place; the steam wand is bent at an odd angle, does not swivel smoothly, and Michael fears attempting to straighten it may break internal parts.\"\nThe steam wand arrived bent.",
       "calls": [],
-      "elapsed_ms": 6652
+      "elapsed_ms": 6200
     }
   ],
   "model": "doubao/person-glm-5-4",
   "provider": "custom",
-  "started_at": "2026-12-23T15:18:17+0800",
+  "started_at": "2026-12-23T16:38:06+0800",
   "config": {
     "memory_backend": "rec_sum",
     "scenario": "customer",

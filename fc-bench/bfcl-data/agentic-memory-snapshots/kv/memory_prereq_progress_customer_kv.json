@@ -4,7 +4,7 @@
   "backend": "kv",
   "done_entries": 10,
   "total_entries": 10,
-  "calls": 40,
-  "writes": 40,
+  "calls": 37,
+  "writes": 37,
   "errors": []
 }

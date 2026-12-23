@@ -23,7 +23,7 @@
       "snapshot": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\agentic-memory-snapshots\\rec_sum\\memory_snapshot_customer_rec_sum.json"
     }
   },
-  "elapsed_ms": 6839,
+  "elapsed_ms": 144492,
   "results": [
     {
       "id": "memory_rec_sum_0-customer-0",
@@ -35,14 +35,14 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "\"Michael, 35 years old, lives in Seattle, works as a freelance graphic designer...\"\nYour first name is Michael.",
+      "final_text": "\"Michael, 35 years old, lives in Seattle, works as a freelance graphic designer\"\nYour first name is Michael.",
       "calls": [],
-      "elapsed_ms": 6836
+      "elapsed_ms": 9153
     }
   ],
   "model": "doubao/person-glm-5-4",
   "provider": "custom",
-  "started_at": "2026-12-23T15:19:26+0800",
+  "started_at": "2026-12-23T16:11:12+0800",
   "config": {
     "memory_backend": "rec_sum",
     "scenario": "customer",
