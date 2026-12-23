@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Search, Sparkles } from 'lucide-react'
 
@@ -83,6 +84,7 @@ function mergeByHref(entries: Entry[]): Entry[] {
 }
 
 export function CapabilityLibrary() {
+  const t = useTranslations('companyPage')
   const access = useCompanyAccess()
   const [query, setQuery] = useState('')
   const [deptId, setDeptId] = useState<string>('all')
@@ -138,7 +140,7 @@ export function CapabilityLibrary() {
         className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-        <span>返回我的公司</span>
+        <span>{t('backCompany')}</span>
       </Link>
 
       <PageIndexSwitcher active="company" />
@@ -149,20 +151,19 @@ export function CapabilityLibrary() {
           <div>
             <span className={CHIP}>
               <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
-              <span>能力库</span>
+              <span>{t('capabilityLibrary')}</span>
             </span>
-            <h1 className={`${PAGE_TITLE} mt-3`}>全公司能力库</h1>
+            <h1 className={`${PAGE_TITLE} mt-3`}>{t('allCompanyCapabilities')}</h1>
             <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
-              {COMPANY_TOTAL_CAPABILITIES} 项能力按部门归口，搜索能力名、页面名或关键词都能直达；
-              跨部门共用入口合并展示并标出归属，展开即可看到同一能力的其他页面。
+              {t('libraryHeroDesc', { count: COMPANY_TOTAL_CAPABILITIES })}
             </p>
           </div>
           <div className="w-full max-w-md">
             <SearchInput
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜能力或页面；空格分隔多个关键词，例如：教育 证书"
-              aria-label="搜索公司能力"
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchAria')}
             />
           </div>
         </div>
@@ -170,7 +171,7 @@ export function CapabilityLibrary() {
 
       <div
         role="tablist"
-        aria-label="能力库视图"
+        aria-label={t('viewAria')}
         className="flex w-fit gap-1 rounded-lg bg-card p-1"
       >
         <TapTarget
@@ -184,7 +185,7 @@ export function CapabilityLibrary() {
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          按能力
+          {t('byCapability')}
           <span className="ml-1 tabular-nums opacity-80">{uniqueAccessible.length}</span>
         </TapTarget>
         <TapTarget
@@ -198,19 +199,19 @@ export function CapabilityLibrary() {
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          全部页面
+          {t('allPages')}
           <span className="ml-1 tabular-nums opacity-80">{COMPANY_USER_PAGE_TOTAL}</span>
         </TapTarget>
       </div>
 
-      <section aria-label="按部门筛选能力" className="flex gap-2 overflow-x-auto pb-1">
+      <section aria-label={t('filterAria')} className="flex gap-2 overflow-x-auto pb-1">
         <SelectableChip
           variant="cta"
           selected={deptId === 'all'}
           onClick={() => setDeptId('all')}
           className="shrink-0 rounded-md px-3 py-1.5 text-label"
         >
-          <span>全部部门</span>
+          <span>{t('allDepartments')}</span>
           <span className="tabular-nums opacity-80">
             {view === 'pages' ? COMPANY_USER_PAGE_TOTAL : uniqueAccessible.length}
           </span>
@@ -251,7 +252,7 @@ export function CapabilityLibrary() {
                 href={`/company/departments/${group.dept.id}`}
                 className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
               >
-                <span>进入部门</span>
+                <span>{t('goDepartment')}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
@@ -273,12 +274,10 @@ export function CapabilityLibrary() {
             <Search className="h-5 w-5" aria-hidden />
           </span>
           <h2 className="mt-3 text-heading font-bold text-foreground">
-            {activeDept ? `「${activeDept.name}」没有匹配的能力` : '没有匹配的能力'}
+            {activeDept ? t('noCapNoDept', { dept: activeDept.name }) : t('noCap')}
           </h2>
           <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
-            {activeDept
-              ? `当前筛选在「${activeDept.name}」内。可以切回全部部门，或换个关键词再搜。`
-              : '换个关键词，或让 AI 按你的目标反查该去哪个部门、用哪项能力。'}
+            {activeDept ? t('noCapFilteredDesc', { dept: activeDept.name }) : t('noCapDesc')}
           </p>
           <div className="mt-4 flex justify-center">
             {activeDept ? (
@@ -288,13 +287,13 @@ export function CapabilityLibrary() {
                 onClick={() => setDeptId('all')}
                 className="h-auto inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
               >
-                <span>切回全部部门</span>
+                <span>{t('backAllDepts')}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Button>
             ) : (
               <CompanyAiButton
-                prompt={`我在公司能力库里没搜到「${query.trim() || '目标能力'}」。请按我的目标反查应该去哪个部门、用哪项能力，并直接给出下一步操作。`}
-                label="让 AI 帮我找"
+                prompt={t('aiFindPrompt', { query: query.trim() || t('statCapabilities') })}
+                label={t('aiFind')}
                 variant="default"
                 size="sm"
               />
@@ -305,15 +304,13 @@ export function CapabilityLibrary() {
 
       <section className="rounded-xl bg-muted/40 p-4">
         <p className="text-label leading-relaxed text-muted-foreground">
-          这里是索引，不是另一套页面：点「进入主页面」到能力主入口，点「另有 N
-          个页面」展开保留页面。跨部门共用的入口只展示一次，卡上标出共用部门。
-          全站页面都保留原入口；找不到时，可到全站功能索引继续找。
+          {t('libraryFooter')}
         </p>
         <Link
           href="/all"
           className="mt-2 inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
         >
-          <span>到全站功能索引继续找</span>
+          <span>{t('fullIndex')}</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />
         </Link>
       </section>

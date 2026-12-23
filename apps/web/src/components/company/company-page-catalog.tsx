@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ArrowRight, ChevronDown, FileText, Search } from 'lucide-react'
 import { useState } from 'react'
 
@@ -20,6 +21,7 @@ interface CompanyPageCatalogProps {
 }
 
 export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
+  const t = useTranslations('companyPage')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
 
   const groups = COMPANY_DEPARTMENTS.map((dept) => {
@@ -36,9 +38,9 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
         <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <Search className="h-5 w-5" aria-hidden />
         </span>
-        <h2 className="mt-3 text-heading font-bold text-foreground">没有匹配的页面</h2>
+        <h2 className="mt-3 text-heading font-bold text-foreground">{t('noMatchingPages')}</h2>
         <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
-          换个页面名或关键词；多个关键词用空格分隔；也可以切回「全部部门」按部门浏览。
+          {t('noMatchingPagesDesc')}
         </p>
       </section>
     )
@@ -58,14 +60,14 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
                 <FileText className="h-4 w-4 text-primary" aria-hidden />
                 <h2 className="text-heading font-bold text-foreground">{group.dept.name}</h2>
                 <span className="text-label tabular-nums text-muted-foreground">
-                  {group.items.length} / {companyDeptRouteCount(group.dept.id)} 页
+                  {t('pageCount', { shown: group.items.length, total: companyDeptRouteCount(group.dept.id) })}
                 </span>
               </div>
               <Link
                 href={`/company/departments/${group.dept.id}`}
                 className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
               >
-                <span>进入部门</span>
+                <span>{t('goDepartment')}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
@@ -93,14 +95,14 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
                   </div>
                   {entry.param ? (
                     <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                      动态页
+                      {t('dynamicPage')}
                     </span>
                   ) : (
                     <Link
                       href={entry.path}
                       className="inline-flex shrink-0 items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
                     >
-                      <span>打开</span>
+                      <span>{t('open')}</span>
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                     </Link>
                   )}
@@ -114,7 +116,7 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
                 onClick={() => setExpanded((current) => ({ ...current, [group.dept.id]: true }))}
                 className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
               >
-                <span>展开其余 {rest} 页</span>
+                <span>{t('expandRest', { count: rest })}</span>
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden />
               </button>
             ) : null}

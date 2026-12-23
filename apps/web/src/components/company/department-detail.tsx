@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft, ArrowRight, LayoutGrid, Sparkles } from 'lucide-react'
 
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
@@ -32,6 +33,7 @@ interface DepartmentDetailProps {
 }
 
 export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
+  const t = useTranslations('companyPage')
   const access = useCompanyAccess()
   const dept = companyDepartment(deptId)
   if (!dept) return null
@@ -45,7 +47,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
   const visibleCount = sections.reduce((n, section) => n + section.capabilities.length, 0)
   const allPageCount = companyDeptRouteCount(dept.id)
   const Icon = dept.icon
-  const prompt = `请以我的公司 OPC 的「${dept.name}」负责人身份，盘点这个部门的 ${visibleCount} 项能力与全部保留页面，找出最影响结果的 3 个缺口，并直接开始执行第一件。需要我确认的地方再问我。`
+  const prompt = t('deptPrompt', { dept: dept.name, count: visibleCount })
 
   return (
     <div className="space-y-6 px-4 py-6 min-[768px]:px-6 min-[768px]:py-8">
@@ -54,10 +56,10 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
         className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-        <span>返回我的公司</span>
+        <span>{t('backCompany')}</span>
       </Link>
 
-      <nav aria-label="切换部门">
+      <nav aria-label={t('switchDeptAria')}>
         <CategoryTabBar
           items={COMPANY_DEPARTMENTS.map((item) => ({
             key: item.id,
@@ -82,14 +84,14 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
               </div>
               <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>{dept.summary}</p>
               <p className="mt-2 text-label text-muted-foreground">
-                负责人：{dept.lead} · {visibleCount} 项能力 · {allPageCount} 个页面
+                {t('deptLeadMeta', { lead: dept.lead, caps: visibleCount, pages: allPageCount })}
               </p>
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             <CompanyAiButton
               prompt={prompt}
-              label="让 AI 接管这个部门"
+              label={t('aiTakeoverDept')}
               variant="default"
               size="sm"
             />
@@ -97,7 +99,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
               href={`/company/capabilities?tab=pages&dept=${dept.id}`}
               className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
             >
-              <span>全部页面 {allPageCount}</span>
+              <span>{t('allPagesCount', { count: allPageCount })}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
             {dept.domainHref && (
@@ -106,7 +108,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
                 className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
-                <span>{dept.domainName ?? ''}工作台</span>
+                <span>{t('domainWorkbench', { name: dept.domainName ?? '' })}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             )}
@@ -114,7 +116,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
               href="/company/capabilities"
               className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
             >
-              <span>全公司能力库</span>
+              <span>{t('allCompanyCapabilities')}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </div>
@@ -150,20 +152,19 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
           <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Sparkles className="h-5 w-5" aria-hidden />
           </span>
-          <h2 className="mt-3 text-heading font-bold text-foreground">这个部门暂无可展示能力</h2>
+          <h2 className="mt-3 text-heading font-bold text-foreground">{t('noCapabilities')}</h2>
           <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
-            当前账号没有该部门的管理权限。可以让 AI 以主管部门身份接手，或联系管理员开通权限。
+            {t('noCapabilitiesDesc')}
           </p>
           <div className="mt-4 flex justify-center">
-            <CompanyAiButton prompt={prompt} label="让 AI 接手" variant="default" size="sm" />
+            <CompanyAiButton prompt={prompt} label={t('aiTakeover')} variant="default" size="sm" />
           </div>
         </section>
       )}
 
       <section className="rounded-xl bg-muted/40 p-4">
         <p className="text-label leading-relaxed text-muted-foreground">
-          能力卡只做入口整合：点主页面直达，展开「另有 N 个页面」可看同一能力的其他入口。
-          所有页面都在；找不到时到能力库「全部页面」按部门检索。
+          {t('deptFooter')}
         </p>
       </section>
     </div>

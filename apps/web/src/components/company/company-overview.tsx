@@ -32,11 +32,11 @@ import { COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/r
 import { CompanyAiButton } from './company-ai-button'
 import { useCompanyAccess } from './company-access'
 
-const COMPANY_PROMPT = `请以我的公司 OPC 的总管身份，盘点 ${COMPANY_DEPARTMENTS.length} 个部门的现状：每个部门最强的能力、最该补的缺口，并按优先级给出本周要推进的 3 件事。第一件请直接开始执行，需要我确认的地方再问我。`
-
 export function CompanyOverview() {
   const t = useTranslations('nav')
+  const tp = useTranslations('companyPage')
   const access = useCompanyAccess()
+  const companyPrompt = tp('companyPrompt', { count: COMPANY_DEPARTMENTS.length })
 
   return (
     <div className="space-y-6 px-4 py-6 min-[768px]:px-6 min-[768px]:py-8">
@@ -45,31 +45,31 @@ export function CompanyOverview() {
         <div className="relative">
           <span className={CHIP}>
             <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
-            <span>OPC · 一人公司</span>
+            <span>{tp('brand')}</span>
           </span>
-          <h1 className={`${PAGE_TITLE} mt-3`}>我的公司</h1>
+          <h1 className={`${PAGE_TITLE} mt-3`}>{tp('myCompany')}</h1>
           <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
-            {COMPANY_DEPARTMENTS.length} 个部门，一套 AI 班子。你定方向，部门去执行。
+            {tp('heroDesc', { count: COMPANY_DEPARTMENTS.length })}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <Button asChild size="sm">
               <Link href="#departments">
-                <span>部门大厅</span>
+                <span>{tp('deptHall')}</span>
                 <ArrowRight aria-hidden />
               </Link>
             </Button>
             <Button asChild size="sm" variant="outline">
-              <Link href="/company/capabilities">能力库</Link>
+              <Link href="/company/capabilities">{tp('capabilityLibrary')}</Link>
             </Button>
-            <CompanyAiButton prompt={COMPANY_PROMPT} label="让 AI 接手公司" />
+            <CompanyAiButton prompt={companyPrompt} label={tp('aiTakeoverCompany')} />
           </div>
           <p className="mt-2 text-label text-muted-foreground">
-            找不到具体页面？
+            {tp('cantFindPage')}
             <Link
               href="/company/capabilities?tab=pages"
               className="ml-1 font-medium text-foreground underline-offset-4 hover:underline"
             >
-              直接搜全部页面
+              {tp('searchAllPages')}
             </Link>
           </p>
         </div>
@@ -77,9 +77,9 @@ export function CompanyOverview() {
 
       <section className="grid grid-cols-3 gap-3">
         {[
-          { label: '部门', value: COMPANY_DEPARTMENTS.length, suffix: '个' },
-          { label: '能力', value: COMPANY_TOTAL_CAPABILITIES, suffix: '项' },
-          { label: '用户页面', value: COMPANY_USER_PAGE_TOTAL, suffix: '个' },
+          { label: tp('statDepartments'), value: COMPANY_DEPARTMENTS.length, suffix: tp('unitDept') },
+          { label: tp('statCapabilities'), value: COMPANY_TOTAL_CAPABILITIES, suffix: tp('unitCapability') },
+          { label: tp('statPages'), value: COMPANY_USER_PAGE_TOTAL, suffix: tp('unitPage') },
         ].map((item) => (
           <div key={item.label} className="rounded-xl bg-card p-4 shadow-elevation-sm">
             <p className="text-label text-muted-foreground">{item.label}</p>
@@ -94,19 +94,19 @@ export function CompanyOverview() {
       </section>
 
       <section className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-4 py-3">
-        <span className="text-label font-semibold text-foreground">指挥链</span>
+        <span className="text-label font-semibold text-foreground">{tp('chainTitle')}</span>
         <span className="inline-flex items-center gap-1.5 text-label text-muted-foreground">
           <Building2 className="h-3.5 w-3.5" aria-hidden />
-          你（董事长）
+          {tp('chairman')}
         </span>
         <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-        <span className="text-label text-muted-foreground">AI 总管</span>
+        <span className="text-label text-muted-foreground">{tp('aiChief')}</span>
         <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
         <span className="text-label text-muted-foreground">
-          {COMPANY_DEPARTMENTS.length} 个部门
+          {tp('deptCount', { count: COMPANY_DEPARTMENTS.length })}
         </span>
         <span className="text-label text-muted-foreground">
-          · 一个目标从总经办下发，部门各自执行并回传结果
+          {tp('chainHint')}
         </span>
       </section>
 
@@ -115,18 +115,18 @@ export function CompanyOverview() {
           <div>
             <div className="flex items-center gap-2">
               <span className={SECTION_DOT} aria-hidden />
-              <h2 className={SECTION_TITLE}>部门大厅</h2>
+              <h2 className={SECTION_TITLE}>{tp('deptHall')}</h2>
               <span className={SECTION_COUNT}>{COMPANY_DEPARTMENTS.length}</span>
             </div>
             <p className="mt-1 text-label text-muted-foreground">
-              每个部门一个主入口，点进去看该部门全部能力与页面。
+              {tp('deptHallDesc')}
             </p>
           </div>
           <Link
             href="/company/capabilities"
             className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
           >
-            <span>按能力检索</span>
+            <span>{tp('searchByCapability')}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </Link>
         </div>
@@ -160,7 +160,7 @@ export function CompanyOverview() {
                 </p>
                 <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-label">
                   <span className="text-muted-foreground">
-                    {visibleCaps} 项能力 · {companyDeptRouteCount(dept.id)} 个页面
+                    {tp('deptMeta', { caps: visibleCaps, pages: companyDeptRouteCount(dept.id) })}
                   </span>
                   <ArrowRight
                     className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
@@ -176,7 +176,7 @@ export function CompanyOverview() {
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <span className={SECTION_DOT} aria-hidden />
-          <h2 className={SECTION_TITLE}>公司公共资产</h2>
+          <h2 className={SECTION_TITLE}>{tp('publicAssets')}</h2>
           <span className={SECTION_COUNT}>{COMPANY_PUBLIC_ASSETS.length}</span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -196,16 +196,16 @@ export function CompanyOverview() {
       <section className="rounded-xl bg-muted/40 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-label font-semibold text-foreground">找不到具体入口？</h2>
+            <h2 className="text-label font-semibold text-foreground">{tp('cantFindEntry')}</h2>
             <p className="mt-1 text-label leading-relaxed text-muted-foreground">
-              按部门浏览，或到能力库按能力、关键词和全部页面检索。原有页面都保留，只是入口收拢到部门。
+              {tp('cantFindEntryDesc')}
             </p>
           </div>
           <Link
             href="/company/capabilities?tab=pages"
             className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
           >
-            <span>搜索全部页面</span>
+            <span>{tp('searchAllPagesBtn')}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </Link>
         </div>

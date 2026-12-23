@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
@@ -28,6 +29,7 @@ export function CapabilityCard({
   departmentNames,
   className,
 }: CapabilityCardProps) {
+  const t = useTranslations('companyPage')
   const access = useCompanyAccess()
   if (!access.can(capability)) return null
 
@@ -52,7 +54,7 @@ export function CapabilityCard({
           </p>
           {departmentNames && departmentNames.length > 1 ? (
             <p className="mt-2 text-label leading-relaxed text-muted-foreground/80">
-              跨部门共用 · {departmentNames.join('、')}
+              {t('sharedAcross')} {departmentNames.join('、')}
             </p>
           ) : null}
         </div>
@@ -61,7 +63,7 @@ export function CapabilityCard({
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
         <Button asChild size="sm">
           <Link href={capability.href}>
-            <span>进入主页面</span>
+            <span>{t('enterMain')}</span>
             <ArrowRight aria-hidden />
           </Link>
         </Button>
@@ -69,7 +71,7 @@ export function CapabilityCard({
         {pages.length > 0 ? (
           <details className="group text-label [&[open]>summary>svg]:rotate-180">
             <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md border border-line-divider bg-background px-2.5 py-1.5 text-muted-foreground transition-colors hover:border-line-container hover:text-foreground [&::-webkit-details-marker]:hidden">
-              <span>另有 {pages.length} 个页面</span>
+              <span>{t('morePages', { count: pages.length })}</span>
               <ChevronDown className="h-3.5 w-3.5 transition-transform" aria-hidden />
             </summary>
             <div className="mt-2 flex flex-wrap gap-1.5">
