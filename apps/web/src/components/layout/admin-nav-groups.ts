@@ -1037,7 +1037,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/resources/products',
         labelKey: 'dashboard',
         icon: Package,
-        dynamicLabel: '资源商品',
+        dynamicLabel: '产品管理',
       },
     ],
   },
