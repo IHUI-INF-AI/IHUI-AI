@@ -28,6 +28,8 @@ import { fetchApi } from '@ihui/api-client'
 import { ErrorState, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { WEB_BASE_URL } from '../lib/webview-portal-config'
+import { toAbsoluteUrl } from '../lib/external-url'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -148,7 +150,7 @@ export function FeatureCenterListScreen() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onPress={() => void openExternal(item.docsUrl!)}
+                        onPress={() => void openExternal(toAbsoluteUrl(item.docsUrl, WEB_BASE_URL))}
                       >
                         <Text style={[styles.link, { color: tk.text.primary }]}>
                           {t('featureCenter.sdks.viewDocs')}
@@ -159,7 +161,7 @@ export function FeatureCenterListScreen() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onPress={() => void openExternal(item.downloadUrl!)}
+                        onPress={() => void openExternal(toAbsoluteUrl(item.downloadUrl, WEB_BASE_URL))}
                       >
                         <Text style={[styles.link, { color: tk.text.primary }]}>
                           {t('featureCenter.sdks.download')}
