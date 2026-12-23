@@ -178,6 +178,7 @@ export interface ArtifactDataOp {
   op: string
   path: string
   data?: Record<string, unknown>
+  if_version?: number
 }
 
 interface ArtifactDocMeta {
@@ -1500,6 +1501,75 @@ function deepMerge(
   return out
 }
 
+function isDeleteSentinel(v: unknown): boolean {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false
+  const obj = v as Record<string, unknown>
+  const keys = Object.keys(obj)
+  return keys.length === 1 && keys[0] === '__delete__' && obj.__delete__ === true
+}
+
+function hasDeleteSentinel(v: unknown): boolean {
+  if (isDeleteSentinel(v)) return true
+  if (!v || typeof v !== 'object') return false
+  if (Array.isArray(v)) return v.some(hasDeleteSentinel)
+  return Object.values(v as Record<string, unknown>).some(hasDeleteSentinel)
+}
+
+/** update 合并：嵌套对象递归，{"__delete__": true} 删除该键，数组内出现哨兵直接拒绝（对齐上游 mergeDelete）。 */
+function mergeDelete(
+  base: Record<string, unknown>,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base }
+  for (const [k, v] of Object.entries(patch)) {
+    if (isDeleteSentinel(v)) {
+      delete out[k]
+      continue
+    }
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const pm = v as Record<string, unknown>
+      const prev = out[k]
+      if (prev && typeof prev === 'object' && !Array.isArray(prev)) {
+        out[k] = mergeDelete(prev as Record<string, unknown>, pm)
+      } else {
+        out[k] = mergeDelete({}, pm)
+      }
+      continue
+    }
+    if (Array.isArray(v) && hasDeleteSentinel(v)) {
+      throw new ArtifactError(
+        'bad_data',
+        `{"__delete__": true} cannot be used inside arrays (field ${JSON.stringify(k)})`,
+      )
+    }
+    out[k] = v
+  }
+  return out
+}
+
+function checkDataIfVersion(data: ArtifactDataFile, p: string, raw: unknown): void {
+  if (raw === undefined || raw === null) return
+  const want = Number(raw)
+  if (!Number.isInteger(want) || want < 0) {
+    throw new ArtifactError(
+      'bad_data',
+      'if_version must be >= 0 (0 requires the document not to exist)',
+    )
+  }
+  const exists = p in data.docs
+  const version = data.docMeta?.[p]?.version ?? 0
+  if (want === 0 && exists) {
+    throw new ArtifactError(
+      'conflict',
+      `${p} already exists at version ${version} (if_version was 0)`,
+    )
+  }
+  if (want > 0 && (!exists || version !== want)) {
+    const cur = exists ? version : 0
+    throw new ArtifactError('conflict', `${p} is at version ${cur} (if_version was ${want})`)
+  }
+}
+
 function fieldValue(doc: Record<string, unknown>, field: string): unknown {
   let cur: unknown = doc
   for (const seg of field.split('.')) {
@@ -1654,6 +1724,7 @@ export async function artifactData(
           const paths: string[] = []
           for (const one of ops) {
             const opPath = cleanDataPath(String(one.path ?? ''))
+            checkDataIfVersion(copy, opPath, one.if_version)
             applyDataWrite(copy, one.op, opPath, one.data)
             paths.push(opPath)
           }
@@ -1721,6 +1792,7 @@ export async function artifactData(
             }
           }
         } else {
+          checkDataIfVersion(data, p, args.if_version)
           applyDataWrite(data, action, p, args.data as Record<string, unknown> | undefined, args)
           data.rev += 1
           await atomicWrite(join(folder, 'data.json'), JSON.stringify(data))
@@ -1766,7 +1838,7 @@ function applyDataWrite(
     } else {
       const prev = data.docs[p]
       if (!prev) throw new ArtifactError('not_found', `no document at ${p}`)
-      data.docs[p] = deepMerge(prev, doc)
+      data.docs[p] = mergeDelete(prev, doc)
     }
     bumpMeta()
     return

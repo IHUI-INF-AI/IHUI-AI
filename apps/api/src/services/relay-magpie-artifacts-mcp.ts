@@ -5,8 +5,8 @@
  * artifact_data / share_artifact / delete_artifact。存储与数据面复用 relay-magpie-artifacts。
  * 本批支持静态页面版本、辅助文件、项目数据 db、内嵌页面运行时（db/user/permissions/artifact/assets）与资产；usemagpie.ai 分享与其他页面能力不在本部署内，如实拒绝/说明。
  */
-import { readFileSync, statSync } from 'node:fs'
-import { extname, isAbsolute, resolve } from 'node:path'
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import {
   isMcpRecord,
   negotiateMcpProtocolVersion,
@@ -63,7 +63,7 @@ import {
   runArtifactCommentsTool,
   runArtifactRoomTool,
 } from './relay-magpie-artifacts-comments-mcp.js'
-import { CommentError } from './relay-magpie-artifacts-comments.js'
+import { CommentError, listCommentThreads } from './relay-magpie-artifacts-comments.js'
 
 export const ARTIFACTS_MCP_ENDPOINT = '/mcp/magpie/artifacts'
 export const ARTIFACTS_MCP_SERVER_NAME = 'ihui-magpie-artifacts'
@@ -114,6 +114,7 @@ const SUPPORTED_ACTIONS = [
   'str_replace',
   'delete',
   'batch',
+  'profiles',
 ]
 
 export const ARTIFACTS_MCP_TOOLS = [
@@ -346,7 +347,7 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'artifact_data',
     title: 'Artifact data',
     description:
-      'Reads and writes the data of an artifact whose page declares the db capability. Paths alternate collection and document: "tasks" is a collection, "tasks/t1" a document whose body is a JSON object. Actions: get, list, query, set, update, str_replace, delete, batch.',
+      'Reads and writes the data of an artifact whose page declares the db capability. Paths alternate collection and document: "tasks" is a collection, "tasks/t1" a document whose body is a JSON object. Actions: get, list, query, set, update, str_replace, delete, batch, profiles. Pass if_version to fail with conflict unless the document is at that version (0 means it must not exist yet). update merges nested objects; {"__delete__": true} removes a key at any object depth. set/update/batch accept file_path instead of inline data; get/list/query accept out_dir to also write each document as a JSON file there.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -373,8 +374,30 @@ export const ARTIFACTS_MCP_TOOLS = [
         new_str: { type: 'string', description: 'For str_replace: replacement text' },
         ops: {
           type: 'array',
-          description: 'For batch: at most 500 writes, each {op: set|update|delete, path, data}',
+          description:
+            'For batch: at most 500 writes, each {op: set|update|delete, path, data, if_version}',
           items: { type: 'object' },
+        },
+        file_path: {
+          type: 'string',
+          description:
+            'For set/update (≤1 MiB JSON object) or batch (≤16 MiB JSON array or {ops}): read the body from this local file instead of data/ops',
+        },
+        if_version: {
+          type: 'integer',
+          minimum: 0,
+          description:
+            'For set/update/str_replace/delete: require the document at this version; 0 requires it not to exist',
+        },
+        out_dir: {
+          type: 'string',
+          description:
+            'For get/list/query: also write the returned documents as JSON files under this directory',
+        },
+        user_ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'For profiles: only return profiles for these user ids',
         },
       },
       required: ['id', 'action'],
@@ -477,10 +500,12 @@ const ARTIFACT_GUIDE_TEXT = [
   '  - list: {id, action:"list"} → collections; {path:"tasks"} → documents of that collection.',
   '  - query: {path:"tasks", where:[{field:"done", op:"==", value:false}], order_by:"due", desc:false, limit:100}.',
   '    ops: == != < <= > >= in not-in array-contains; at most 10 filters, limit 1..1000.',
-  '  - set: {path, data:{...}} creates/replaces the whole document.',
-  '  - update: {path, data:{...}} merges nested objects, replaces arrays.',
+  '  - set: {path, data:{...}} creates/replaces the whole document; data or file_path (≤1 MiB JSON object) both work.',
+  '  - update: {path, data:{...}} merges nested objects, replaces arrays; {"__delete__": true} removes a key at any object depth (never inside arrays).',
   '  - str_replace: {path, old_str, new_str}; old_str must occur exactly once in the pretty-printed JSON and leave a JSON object.',
-  '  - delete: {path}; batch: {ops:[{op:"set"|"update"|"delete", path, data}]} up to 500, all or nothing.',
+  '  - delete: {path}; batch: {ops:[{op:"set"|"update"|"delete", path, data, if_version}]} up to 500, all or nothing; batch also takes file_path (≤16 MiB JSON array or {"ops":[...]}).',
+  '  - if_version: set/update/str_replace/delete/batch items accept it; 0 requires the document not to exist, >0 requires it at that version, otherwise conflict.',
+  '  - profiles: {action:"profiles", user_ids?} → {profiles:{uid:{id,name,isOwner,isMe}}} for owner and comment authors; out_dir: get/list/query write each returned document as JSON under a local directory.',
   '- From page JavaScript via window.claude.use("db"): doc(path) → {id,path,get,set,update,delete,onSnapshot}; collection(path) → {doc,add,where,orderBy,limit,get,onSnapshot}. Snapshots expose id/exists/data()/metadata; db calls go to POST /a/<id>/_api/db with the page token.',
   '- Errors: bad_path, not_found, conflict, bad_data, bad_filter, no_db (artifact did not declare db), not_granted, revoked.',
   '',
@@ -685,7 +710,7 @@ export async function callArtifactsMcpTool(
     if (toolName === 'read_artifact') return await runRead(args)
     if (toolName === 'list_artifacts') return await runList(args)
     if (toolName === 'open_artifact') return await runOpen(args)
-    if (toolName === 'artifact_data') return await runData(args)
+    if (toolName === 'artifact_data') return await runData(args, caller)
     if (toolName === 'artifact_endpoints') return await runEndpoints(args)
     if (toolName === 'artifact_check') {
       const action = args.action !== undefined ? str(args, 'action') : undefined
@@ -1218,10 +1243,203 @@ async function runOpen(args: Record<string, unknown>) {
   })
 }
 
-async function runData(args: Record<string, unknown>) {
+const DATA_FILE_LIMIT = 1 << 20
+const DATA_BATCH_FILE_LIMIT = 16 << 20
+
+function readDataJsonFile(caller: ArtifactsCaller, filePath: string, limit: number): unknown {
+  const where = resolveArtifactLocalPath(filePath, caller.dir)
+  let st: ReturnType<typeof statSync>
+  try {
+    st = statSync(where)
+  } catch {
+    throw new ArtifactError('bad_request', `${filePath} cannot be read`)
+  }
+  if (!st.isFile()) throw new ArtifactError('bad_request', `${filePath} isn't a file`)
+  if (st.size > limit) {
+    throw new ArtifactError('bad_request', `${filePath} is ${st.size} bytes; the limit is ${limit}`)
+  }
+  try {
+    return JSON.parse(readFileSync(where, 'utf8'))
+  } catch {
+    throw new ArtifactError('bad_data', `${filePath} isn't JSON`)
+  }
+}
+
+function outDocFilename(path: string): string {
+  const clean = path
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join('/')
+  return ('/' + clean).replace(/\/\./g, '/_.').slice(1) + '.json'
+}
+
+function writeOutDataDocs(outDir: string, docs: Array<{ path: string; doc: unknown }>): string[] {
+  const written: string[] = []
+  for (const item of docs) {
+    const name = outDocFilename(item.path)
+    const dst = join(outDir, ...name.split('/'))
+    mkdirSync(dirname(dst), { recursive: true })
+    writeFileSync(dst, JSON.stringify(item.doc, null, 2), 'utf8')
+    written.push(dst)
+  }
+  return written
+}
+
+async function runDataProfiles(idArg: string, args: Record<string, unknown>) {
+  const ref = refOf(idArg)
+  await readArtifactMeta(ref.id)
+  const want = new Set<string>()
+  if (Array.isArray(args.user_ids)) {
+    for (const raw of args.user_ids) {
+      if (typeof raw === 'string' && raw.trim()) want.add(raw.trim())
+    }
+  }
+  const localId = 'owner'
+  const profiles: Record<string, Record<string, unknown>> = {}
+  if (want.size === 0 || want.has(localId)) {
+    profiles[localId] = { id: localId, name: '', isOwner: true, isMe: true }
+  }
+  try {
+    const threads = await listCommentThreads(ref.id)
+    for (const th of threads) {
+      for (const cm of th.comments) {
+        const uid = String(cm.author ?? '').trim()
+        if (!uid || profiles[uid]) continue
+        if (want.size === 0 || want.has(uid)) {
+          profiles[uid] = {
+            id: uid,
+            name: '',
+            isOwner: uid === localId,
+            isMe: uid === localId,
+          }
+        }
+      }
+    }
+  } catch {
+    // 评论文件缺失或损坏时仍返回本地用户画像，与上游忽略 Threads 错误一致
+  }
+  const result = { profiles }
+  return textResult(JSON.stringify(result, null, 2), result)
+}
+
+async function runData(args: Record<string, unknown>, caller: ArtifactsCaller = {}) {
   const idArg = str(args, 'id')
   const action = str(args, 'action').trim()
-  const result = await artifactData(idArg, action, args)
+  if (action === 'profiles') return await runDataProfiles(idArg, args)
+  let callArgs = args
+  if (action === 'set' || action === 'update') {
+    const filePath = str(args, 'file_path').trim()
+    if (filePath) {
+      if (args.data !== undefined && args.data !== null) {
+        throw new ArtifactError('bad_request', 'give data or file_path, not both')
+      }
+      const parsed = readDataJsonFile(caller, filePath, DATA_FILE_LIMIT)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new ArtifactError('bad_data', "the document's body must be a JSON object")
+      }
+      callArgs = { ...args, data: parsed }
+      delete callArgs.file_path
+    }
+  } else if (action === 'batch') {
+    const filePath = str(args, 'file_path').trim()
+    const opsArg = Array.isArray(args.ops) ? args.ops : []
+    if (filePath) {
+      if (opsArg.length > 0) {
+        throw new ArtifactError('bad_request', 'give ops or file_path, not both')
+      }
+      const parsed = readDataJsonFile(caller, filePath, DATA_BATCH_FILE_LIMIT)
+      let ops: unknown
+      if (Array.isArray(parsed)) ops = parsed
+      else if (
+        parsed &&
+        typeof parsed === 'object' &&
+        Array.isArray((parsed as { ops?: unknown }).ops)
+      ) {
+        ops = (parsed as { ops: unknown[] }).ops
+      } else {
+        throw new ArtifactError('bad_data', 'the batch file must be a JSON array or {"ops": [...]}')
+      }
+      callArgs = { ...args, ops }
+      delete callArgs.file_path
+    }
+  }
+  const result = await artifactData(idArg, action, callArgs)
+  const outDirRaw = str(args, 'out_dir').trim()
+  if (outDirRaw && (action === 'get' || action === 'list' || action === 'query')) {
+    let metaDocs: Record<string, { version?: number; updated?: number }> = {}
+    try {
+      const metaRes = await artifactData(idArg, 'meta', {})
+      metaDocs =
+        (metaRes as { docs?: Record<string, { version?: number; updated?: number }> }).docs ?? {}
+    } catch {
+      metaDocs = {}
+    }
+    const outDoc = (path: string, row: unknown) => {
+      const rec =
+        row && typeof row === 'object' && !Array.isArray(row)
+          ? (row as Record<string, unknown>)
+          : {}
+      const { id: rowId, ...data } = rec
+      const m = metaDocs[path] ?? {}
+      const version = Number(m.version ?? 0)
+      return {
+        path,
+        id: String(rowId ?? path.split('/').pop() ?? ''),
+        data,
+        version,
+        ...(typeof m.updated === 'number' && m.updated > 0
+          ? { updated: new Date(m.updated).toISOString() }
+          : {}),
+      }
+    }
+    if (action === 'get') {
+      const docPath = str(callArgs, 'path')
+        .trim()
+        .replace(/^\/+|\/+$/g, '')
+      if (docPath) {
+        const outDir = resolveArtifactLocalPath(outDirRaw, caller.dir)
+        const baked = outDoc(docPath, result)
+        const written = writeOutDataDocs(outDir, [{ path: docPath, doc: baked }])
+        const outResult = { written, version: baked.version }
+        return textResult(JSON.stringify(outResult, null, 2), outResult)
+      }
+    } else if (action === 'list') {
+      const p = str(callArgs, 'path')
+        .trim()
+        .replace(/^\/+|\/+$/g, '')
+      const rows =
+        p && result && typeof result === 'object'
+          ? ((result as { documents?: unknown }).documents as unknown[] | undefined)
+          : undefined
+      if (p && Array.isArray(rows)) {
+        const outDir = resolveArtifactLocalPath(outDirRaw, caller.dir)
+        const docs = rows.map((row) => {
+          const id = String((row as { id?: unknown }).id ?? '')
+          return { path: `${p}/${id}`, doc: outDoc(`${p}/${id}`, row) }
+        })
+        const written = writeOutDataDocs(outDir, docs)
+        const outResult: Record<string, unknown> = { count: written.length, written }
+        const next = (result as { next_cursor?: unknown }).next_cursor
+        if (typeof next === 'string' && next) outResult.next_cursor = next
+        return textResult(JSON.stringify(outResult, null, 2), outResult)
+      }
+    } else if (action === 'query') {
+      const p = str(callArgs, 'path')
+        .trim()
+        .replace(/^\/+|\/+$/g, '')
+      if (p && Array.isArray(result)) {
+        const outDir = resolveArtifactLocalPath(outDirRaw, caller.dir)
+        const docs = result.map((row) => {
+          const id = String((row as { id?: unknown }).id ?? '')
+          return { path: `${p}/${id}`, doc: outDoc(`${p}/${id}`, row) }
+        })
+        const written = writeOutDataDocs(outDir, docs)
+        const outResult: Record<string, unknown> = { count: written.length, written }
+        return textResult(JSON.stringify(outResult, null, 2), outResult)
+      }
+    }
+  }
   const isList = Array.isArray(result)
   return textResult(
     JSON.stringify(result, null, 2),
