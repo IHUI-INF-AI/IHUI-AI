@@ -203,6 +203,73 @@ describe('DocEditPanel 文档表格编辑', () => {
     expect(xml).toContain('办公用品采购表')
   })
 
+  it('支持在表格中间插入、删除行与列并按原行列顺序写回', async () => {
+    const bytes = await makeTableDocx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="中间增删表格.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-table-0')
+    fireEvent.click(screen.getByTestId('doc-edit-table-row-below-0-0'))
+    fireEvent.click(screen.getByTestId('doc-edit-table-col-left-0-2'))
+    expect(screen.getByText('4 行 × 4 列')).toBeTruthy()
+
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-0-2'), {
+      target: { value: '分类' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-1-0'), {
+      target: { value: '打印纸' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-1-1'), {
+      target: { value: '10' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-1-2'), {
+      target: { value: '耗材' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-1-3'), {
+      target: { value: '200' },
+    })
+
+    fireEvent.click(screen.getByTestId('doc-edit-table-row-delete-0-2'))
+    fireEvent.click(screen.getByTestId('doc-edit-table-col-delete-0-1'))
+    expect(screen.getByText('3 行 × 3 列')).toBeTruthy()
+    expect((screen.getByTestId('doc-edit-table-cell-0-0-0') as HTMLTextAreaElement).value).toBe(
+      '项目',
+    )
+    expect((screen.getByTestId('doc-edit-table-cell-0-0-1') as HTMLTextAreaElement).value).toBe(
+      '分类',
+    )
+    expect((screen.getByTestId('doc-edit-table-cell-0-0-2') as HTMLTextAreaElement).value).toBe(
+      '金额',
+    )
+    expect((screen.getByTestId('doc-edit-table-cell-0-1-0') as HTMLTextAreaElement).value).toBe(
+      '打印纸',
+    )
+
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect((xml.match(/<w:tr>/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:tc>/g) ?? []).length).toBe(9)
+    expect((xml.match(/<w:gridCol\b/g) ?? []).length).toBe(3)
+    expect((xml.match(/w:eastAsia="宋体"/g) ?? []).length).toBe(8)
+    expect((xml.match(/<w:tcW\b/g) ?? []).length).toBe(9)
+    expect(xml.indexOf('项目')).toBeLessThan(xml.indexOf('打印纸'))
+    expect(xml.indexOf('打印纸')).toBeLessThan(xml.indexOf('办公椅'))
+    expect(xml).toContain('分类')
+    expect(xml).toContain('耗材')
+    expect(xml).not.toContain('办公桌')
+    expect(xml).not.toContain('数量')
+  })
+
   it('支持删除末尾行、列以及恢复表格原样', async () => {
     const bytes = await makeTableDocx()
     const saved: { blob: Blob; name: string }[] = []

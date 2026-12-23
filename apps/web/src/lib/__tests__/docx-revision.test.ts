@@ -396,6 +396,78 @@ describe('Word 表格编辑写回', () => {
     expect(xml).toContain('w:tblBorders')
   })
 
+  it('在表格中间插入行与列时按原行列映射写回并保留格式', async () => {
+    const bytes = await makeTableDocx()
+    const patched = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rowOrigins: [0, null, 1, 2],
+          colOrigins: [0, 1, null, 2],
+          rows: [
+            ['项目', '数量', '分类', '金额'],
+            ['说明', '', '统一采购', ''],
+            ['办公桌', '2', '家具', '800'],
+            ['办公椅', '4', '家具', '600'],
+          ],
+        },
+      ],
+    })
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedTables).toBe(1)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect((xml.match(/<w:tr>/g) ?? []).length).toBe(4)
+    expect((xml.match(/<w:tc>/g) ?? []).length).toBe(16)
+    expect((xml.match(/<w:gridCol\b/g) ?? []).length).toBe(4)
+    expect((xml.match(/w:eastAsia="宋体"/g) ?? []).length).toBe(14)
+    expect((xml.match(/<w:tcW\b/g) ?? []).length).toBe(16)
+    expect(xml.indexOf('项目')).toBeLessThan(xml.indexOf('说明'))
+    expect(xml.indexOf('说明')).toBeLessThan(xml.indexOf('办公桌'))
+    expect(xml.indexOf('办公桌')).toBeLessThan(xml.indexOf('办公椅'))
+    expect(xml).toContain('统一采购')
+    expect(xml).toContain('w:tblBorders')
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.tables[0]!.rows).toEqual([
+      ['项目', '数量', '分类', '金额'],
+      ['说明', '', '统一采购', ''],
+      ['办公桌', '2', '家具', '800'],
+      ['办公椅', '4', '家具', '600'],
+    ])
+  })
+
+  it('删除中间行与中间列时只移除对应行列并保留剩余内容', async () => {
+    const bytes = await makeTableDocx()
+    const patched = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rowOrigins: [0, 2],
+          colOrigins: [0, 2],
+          rows: [
+            ['项目', '金额'],
+            ['办公椅', '600'],
+          ],
+        },
+      ],
+    })
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedTables).toBe(1)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect((xml.match(/<w:tr>/g) ?? []).length).toBe(2)
+    expect((xml.match(/<w:tc>/g) ?? []).length).toBe(4)
+    expect((xml.match(/<w:gridCol\b/g) ?? []).length).toBe(2)
+    expect(xml).not.toContain('办公桌')
+    expect(xml).not.toContain('数量')
+    expect(xml).toContain('办公椅')
+    expect(xml).toContain('600')
+    expect(xml).toContain('w:tblBorders')
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.tables[0]!.rows).toEqual([
+      ['项目', '金额'],
+      ['办公椅', '600'],
+    ])
+  })
+
   it('富文本段落与表格修改可在同一次保存中一起写回', async () => {
     const bytes = await makeTableDocx()
     const seed = await extractDocxEditorSeed(bytes)
@@ -448,6 +520,16 @@ describe('Word 表格编辑写回', () => {
     })
     expect(ragged.bytes).toBeNull()
     expect(ragged.reason).toBe('table-invalid')
+    const badRowOrigins = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows: [['a']], rowOrigins: [] }],
+    })
+    expect(badRowOrigins.bytes).toBeNull()
+    expect(badRowOrigins.reason).toBe('table-invalid')
+    const outOfRangeCol = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows: [['a']], colOrigins: [9] }],
+    })
+    expect(outOfRangeCol.bytes).toBeNull()
+    expect(outOfRangeCol.reason).toBe('table-invalid')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -66,6 +66,10 @@ export interface DocxTableEdit {
   /** 要改写的那张表（sourceIndex），rows 为保存后的完整表格内容。 */
   readonly tableIndex: number
   readonly rows: readonly (readonly string[])[]
+  /** 每行来自原表的行号；null 表示新增行。不传时按原表顺序映射，兼容旧调用。 */
+  readonly rowOrigins?: readonly (number | null)[]
+  /** 每列来自原表的列号；null 表示新增列。不传时按原表顺序映射，兼容旧调用。 */
+  readonly colOrigins?: readonly (number | null)[]
 }
 
 export interface DocxTablePatch {
@@ -908,21 +912,89 @@ function setDocxCellText(cellXml: string, text: string): string {
   return `${open}${tcPr}${paragraph}</w:tc>`
 }
 
-function updateDocxTableGrid(prefix: string, targetCols: number): string {
+function updateDocxTableGrid(
+  prefix: string,
+  colOrigins: readonly (number | null)[],
+): string {
   const gridMatch = /<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/.exec(prefix)
   if (!gridMatch) return prefix
   const current: string[] = gridMatch[1]!.match(/<w:gridCol\b[^>]*\/>/g) ?? []
   if (current.length === 0) return prefix
-  let next: string[] = [...current]
-  while (next.length < targetCols) next.push(next[next.length - 1] ?? '<w:gridCol w:w="2400"/>')
-  if (next.length > targetCols) next = next.slice(0, targetCols)
+  let previous: string | undefined
+  const next = colOrigins.map((origin, index) => {
+    if (origin !== null && origin < current.length) {
+      previous = current[origin]!
+      return previous
+    }
+    if (previous) return previous
+    const following = colOrigins
+      .slice(index + 1)
+      .find((value): value is number => value !== null && value < current.length)
+    const fallback = following !== undefined ? current[following]! : current[0]!
+    previous = fallback
+    return fallback
+  })
   const rebuilt = `<w:tblGrid>${next.join('')}</w:tblGrid>`
   return `${prefix.slice(0, gridMatch.index)}${rebuilt}${prefix.slice(gridMatch.index + gridMatch[0].length)}`
+}
+
+function nearestRowOrigin(
+  rowOrigins: readonly (number | null)[],
+  index: number,
+  rowCount: number,
+): number {
+  let distance = 1
+  while (index - distance >= 0 || index + distance < rowOrigins.length) {
+    const after = index + distance
+    if (after < rowOrigins.length) {
+      const origin = rowOrigins[after]
+      if (origin !== null && origin !== undefined && origin < rowCount) return origin
+    }
+    const before = index - distance
+    if (before >= 0) {
+      const origin = rowOrigins[before]
+      if (origin !== null && origin !== undefined && origin < rowCount) return origin
+    }
+    distance += 1
+  }
+  return 0
+}
+
+function templateCellXmlForColumn(
+  rowCells: readonly { readonly xml: string }[],
+  colOrigins: readonly (number | null)[],
+  colIndex: number,
+): string | null {
+  const direct = colOrigins[colIndex]
+  if (direct !== null && direct !== undefined && direct < rowCells.length) {
+    return rowCells[direct]!.xml
+  }
+  let distance = 1
+  while (colIndex - distance >= 0 || colIndex + distance < colOrigins.length) {
+    const before = colIndex - distance
+    if (before >= 0) {
+      const origin = colOrigins[before]
+      if (origin !== null && origin !== undefined && origin < rowCells.length) {
+        return rowCells[origin]!.xml
+      }
+    }
+    const after = colIndex + distance
+    if (after < colOrigins.length) {
+      const origin = colOrigins[after]
+      if (origin !== null && origin !== undefined && origin < rowCells.length) {
+        return rowCells[origin]!.xml
+      }
+    }
+    distance += 1
+  }
+  return rowCells[rowCells.length - 1]?.xml ?? rowCells[0]?.xml ?? null
 }
 
 function transformDocxTableXml(
   tableXml: string,
   targetRows: readonly (readonly string[])[],
+  rowOriginsInput?: readonly (number | null)[],
+  colOriginsInput?: readonly (number | null)[],
 ): string | null {
   const openMatch = /^<w:tbl(?:\s[^>]*)?>/.exec(tableXml)
   const closeIndex = tableXml.lastIndexOf('</w:tbl>')
@@ -933,54 +1005,87 @@ function transformDocxTableXml(
   const targetCols = targetRows[0]?.length ?? 0
   if (targetRowCount === 0 || targetCols === 0) return null
   if (targetRows.some((row) => row.length !== targetCols)) return null
+  const originalMaxCols = Math.max(0, ...nodes.map((row) => row.cells.length))
+  if (originalMaxCols === 0) return null
+
+  const rowOrigins =
+    rowOriginsInput ??
+    Array.from({ length: targetRowCount }, (_, index) => (index < nodes.length ? index : null))
+  const colOrigins =
+    colOriginsInput ??
+    Array.from({ length: targetCols }, (_, index) =>
+      index < originalMaxCols ? index : null,
+    )
+  if (rowOrigins.length !== targetRowCount || colOrigins.length !== targetCols) return null
+  if (
+    rowOrigins.some(
+      (origin) => origin !== null && (!Number.isInteger(origin) || origin < 0 || origin >= nodes.length),
+    )
+  ) {
+    return null
+  }
+  if (
+    colOrigins.some(
+      (origin) =>
+        origin !== null && (!Number.isInteger(origin) || origin < 0 || origin >= originalMaxCols),
+    )
+  ) {
+    return null
+  }
 
   const firstRow = nodes[0]!
   const lastRow = nodes[nodes.length - 1]!
   const prefix = updateDocxTableGrid(
     tableXml.slice(openMatch[0].length, firstRow.start),
-    targetCols,
+    colOrigins,
   )
   const suffix = tableXml.slice(lastRow.end, closeIndex)
-  const keptCount = Math.min(nodes.length, targetRowCount)
   const rebuiltRows: string[] = []
-  let lastRowCells: string[] = []
 
-  for (let rowIndex = 0; rowIndex < keptCount; rowIndex += 1) {
-    const row = nodes[rowIndex]!
-    if (row.cells.length === 0) return null
-    const firstCell = row.cells[0]!
-    const lastCell = row.cells[row.cells.length - 1]!
-    let cells = row.cells.map((cell) => cell.xml)
-    if (cells.length > targetCols) cells = cells.slice(0, targetCols)
-    const cellTemplate = row.cells[row.cells.length - 1]!.xml
-    while (cells.length < targetCols) cells.push(cellTemplate)
-    for (let col = 0; col < targetCols; col += 1) {
-      const targetText = targetRows[rowIndex]![col] ?? ''
-      const hadCell = col < row.cells.length
-      const originalText = hadCell ? docxCellText(row.cells[col]!.xml) : ''
-      if (!hadCell || targetText !== originalText) {
-        cells[col] = setDocxCellText(cells[col]!, targetText)
+  for (let rowIndex = 0; rowIndex < targetRowCount; rowIndex += 1) {
+    const origin = rowOrigins[rowIndex]!
+    const targetRow = targetRows[rowIndex]!
+    if (origin !== null) {
+      const row = nodes[origin]!
+      if (row.cells.length === 0) return null
+      const firstCell = row.cells[0]!
+      const lastCell = row.cells[row.cells.length - 1]!
+      const rowPrefix = row.xml.slice(0, firstCell.start)
+      const rowSuffix = row.xml.slice(lastCell.end)
+      const cells: string[] = []
+      for (let col = 0; col < targetCols; col += 1) {
+        const colOrigin = colOrigins[col]!
+        const targetText = targetRow[col] ?? ''
+        if (colOrigin !== null && colOrigin < row.cells.length) {
+          const cell = row.cells[colOrigin]!
+          const nextCell =
+            targetText === docxCellText(cell.xml)
+              ? cell.xml
+              : setDocxCellText(cell.xml, targetText)
+          cells.push(nextCell)
+        } else {
+          const templateXml = templateCellXmlForColumn(row.cells, colOrigins, col)
+          if (!templateXml) return null
+          cells.push(setDocxCellText(templateXml, targetText))
+        }
       }
+      rebuiltRows.push(`${rowPrefix}${cells.join('')}${rowSuffix}`)
+      continue
     }
-    lastRowCells = cells
-    const rowPrefix = row.xml.slice(0, firstCell.start)
-    const rowSuffix = row.xml.slice(lastCell.end)
-    rebuiltRows.push(`${rowPrefix}${cells.join('')}${rowSuffix}`)
-  }
 
-  if (targetRowCount > keptCount) {
-    const templateRow = nodes[keptCount - 1]!
-    const firstCell = templateRow.cells[0]
-    const lastCell = templateRow.cells[templateRow.cells.length - 1]
-    if (!firstCell || !lastCell || lastRowCells.length === 0) return null
+    const templateRow = nodes[nearestRowOrigin(rowOrigins, rowIndex, nodes.length)]!
+    if (templateRow.cells.length === 0) return null
+    const firstCell = templateRow.cells[0]!
+    const lastCell = templateRow.cells[templateRow.cells.length - 1]!
     const rowPrefix = templateRow.xml.slice(0, firstCell.start)
     const rowSuffix = templateRow.xml.slice(lastCell.end)
-    for (let rowIndex = keptCount; rowIndex < targetRowCount; rowIndex += 1) {
-      const cells = lastRowCells.map((cellXml, col) =>
-        setDocxCellText(cellXml, targetRows[rowIndex]![col] ?? ''),
-      )
-      rebuiltRows.push(`${rowPrefix}${cells.join('')}${rowSuffix}`)
+    const cells: string[] = []
+    for (let col = 0; col < targetCols; col += 1) {
+      const templateXml = templateCellXmlForColumn(templateRow.cells, colOrigins, col)
+      if (!templateXml) return null
+      cells.push(setDocxCellText(templateXml, targetRow[col] ?? ''))
     }
+    rebuiltRows.push(`${rowPrefix}${cells.join('')}${rowSuffix}`)
   }
 
   const next =
@@ -988,7 +1093,19 @@ function transformDocxTableXml(
   return next
 }
 
-/** 仅改写 Word 文档中的表格（单元格内容与行/列增删），其他正文结构原样保留。 */
+function validTableOrigins(
+  origins: readonly (number | null)[] | undefined,
+  length: number,
+): boolean {
+  if (origins === undefined) return true
+  if (!Array.isArray(origins) || origins.length !== length) return false
+  return origins.every(
+    (origin) =>
+      origin === null || (typeof origin === 'number' && Number.isInteger(origin) && origin >= 0),
+  )
+}
+
+/** 仅改写 Word 文档中的表格（单元格内容与任意位置行/列增删），其他正文结构原样保留。 */
 export async function patchDocxTables(
   data: Uint8Array,
   patch: DocxTablePatch,
@@ -1035,6 +1152,9 @@ export async function patchDocxTables(
     ) {
       return { bytes: null, reason: 'table-invalid' }
     }
+    if (!validTableOrigins(edit.rowOrigins, rows.length) || !validTableOrigins(edit.colOrigins, cols)) {
+      return { bytes: null, reason: 'table-invalid' }
+    }
   }
 
   let nextXml = xml
@@ -1043,7 +1163,12 @@ export async function patchDocxTables(
   for (const edit of sorted) {
     const region = regions[edit.tableIndex]!
     const tableXml = nextXml.slice(region.start, region.end)
-    const nextTable = transformDocxTableXml(tableXml, edit.rows)
+    const nextTable = transformDocxTableXml(
+      tableXml,
+      edit.rows,
+      edit.rowOrigins,
+      edit.colOrigins,
+    )
     if (nextTable === null) return { bytes: null, reason: 'table-invalid' }
     if (nextTable === tableXml) continue
     nextXml = `${nextXml.slice(0, region.start)}${nextTable}${nextXml.slice(region.end)}`
