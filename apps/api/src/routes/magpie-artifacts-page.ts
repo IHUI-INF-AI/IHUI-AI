@@ -44,6 +44,7 @@ import {
   serveArtifactSessionEvents,
 } from '../services/relay-magpie-artifacts-runtime-api.js'
 import { attachArtifactRoomSocket } from '../services/relay-magpie-artifacts-room.js'
+import { serveArtifactDesktopEvents } from '../services/relay-magpie-artifacts-desktop-api.js'
 import {
   handleArtifactCommentImageGet,
   handleArtifactCommentImageUpload,
@@ -208,6 +209,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         const hasPaste = Object.prototype.hasOwnProperty.call(capsRaw, 'paste')
         const hasRoom = Object.prototype.hasOwnProperty.call(capsRaw, 'room')
         const hasCall = Object.prototype.hasOwnProperty.call(capsRaw, 'call')
+        const hasDesktop = Object.prototype.hasOwnProperty.call(capsRaw, 'desktop')
         const devices = ARTIFACT_DEVICE_CAPABILITIES.filter((cap) =>
           Object.prototype.hasOwnProperty.call(capsRaw, cap),
         )
@@ -232,6 +234,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
             ...(hasPaste ? { paste: true } : {}),
             ...(hasRoom ? { room: true } : {}),
             ...(hasCall ? { call: true } : {}),
+            ...(hasDesktop ? { desktop: true } : {}),
             ...(devices.length ? { devices } : {}),
           },
           nonce,
@@ -414,6 +417,7 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
   server.get('/a/:ref/_api/reads/events', serveArtifactReadsEvents)
   server.get('/a/:ref/_api/server/events', serveArtifactServerEvents)
   server.get('/a/:ref/_api/session/events', serveArtifactSessionEvents)
+  server.get('/a/:ref/_api/desktop/events', serveArtifactDesktopEvents)
   server.get('/a/:ref/_api/shell', serveArtifactShellEvents)
   if (server.websocketServer) {
     server.get('/a/:ref/_api/live', { websocket: true }, (socket: unknown, request: unknown) => {
