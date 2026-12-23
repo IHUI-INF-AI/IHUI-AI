@@ -87,7 +87,6 @@
       "apps/mobile-rn/src/components/chat/VoiceNote.tsx": 2,
       "apps/mobile-rn/src/components/chat/__tests__/chat-scroll-fades-wiring.test.tsx": 3,
       "apps/mobile-rn/src/components/chat/__tests__/chat-scroll-fades.test.tsx": 2,
-      "apps/mobile-rn/src/components/common/Empty.tsx": 2,
       "apps/mobile-rn/src/components/common/Loading.tsx": 4,
       "apps/mobile-rn/src/components/common/PaymentMethodOption.tsx": 2,
       "apps/mobile-rn/src/screens/AdminConsoleScreen.tsx": 1,

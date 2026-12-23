@@ -12,19 +12,11 @@
       "missing": 1,
       "literal": 0
     },
-    "apps/mobile-rn/src/components/common/Empty.tsx": {
-      "missing": 2,
-      "literal": 0
-    },
     "apps/mobile-rn/src/components/common/Loading.tsx": {
       "missing": 1,
       "literal": 0
     },
     "apps/mobile-rn/src/screens/ReferralCenterScreen.tsx": {
-      "missing": 1,
-      "literal": 0
-    },
-    "packages/app/src/components/GenericListScreen.tsx": {
       "missing": 1,
       "literal": 0
     },
