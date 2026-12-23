@@ -65,22 +65,29 @@ function readCookie(request: FastifyRequest, name: string): string {
   return ''
 }
 
+function visitorMayAccess(
+  share: ArtifactShareRecord,
+  request: FastifyRequest,
+  visitorId: string,
+): boolean {
+  if (share.access !== 'invited') return true
+  const invite = readCookie(request, `magpie_share_${share.id}`)
+  return (
+    shareInviteUsableForView(share, invite) ||
+    shareInviteTokenValid(share, invite) ||
+    Boolean(shareAclRole(share, visitorId))
+  )
+}
+
 function assertLiveShareAccess(
   share: ArtifactShareRecord,
   request: FastifyRequest,
   visitorId: string,
 ): void {
-  if (share.access !== 'invited') return
-  const invite = readCookie(request, `magpie_share_${share.id}`)
-  if (
-    shareInviteUsableForView(share, invite) ||
-    shareInviteTokenValid(share, invite) ||
-    shareAclRole(share, visitorId)
-  ) {
-    return
-  }
+  if (visitorMayAccess(share, request, visitorId)) return
   throw new ArtifactRuntimeError('not_granted', 'this share no longer lets this visitor in', 403)
 }
+
 export function appendSetCookie(reply: FastifyReply, cookie: string): void {
   const existing = reply.getHeader('set-cookie')
   const list = Array.isArray(existing) ? existing.map(String) : existing ? [String(existing)] : []
@@ -474,8 +481,17 @@ export async function serveShareServerEvents(
     }
     unsubscribe = watchServerSeq(share.artifactId, (seq) => send({ seq }), `share:${shareId}`)
     unsubscribeGone = subscribeArtifactEvents(share.artifactId, (event) => {
-      if (!event.deleted && !event.shareStopped && !event.shareAccessChanged) return
-      cleanup()
+      if (event.deleted || event.shareStopped) {
+        cleanup()
+        return
+      }
+      if (!event.shareAccessChanged) return
+      void resolveSharedArtifact(shareId)
+        .then((cur) => {
+          if (closed) return
+          if (!cur || !visitorMayAccess(cur, request, visitorId)) cleanup()
+        })
+        .catch(() => cleanup())
     })
     beat = setInterval(() => {
       if (closed) return
@@ -541,14 +557,27 @@ export async function serveShareEvents(
       if (event.paths) send({ paths: event.paths })
       else send({})
     })
-    const unsubscribeGone = subscribeArtifactEvents(share.artifactId, (event) => {
-      if ((!event.deleted && !event.shareStopped && !event.shareAccessChanged) || closed) return
+    const endStream = () => {
       cleanup()
       try {
         raw.end()
       } catch {
         // 已断开
       }
+    }
+    const unsubscribeGone = subscribeArtifactEvents(share.artifactId, (event) => {
+      if (closed) return
+      if (event.deleted || event.shareStopped) {
+        endStream()
+        return
+      }
+      if (!event.shareAccessChanged) return
+      void resolveSharedArtifact(shareId)
+        .then((cur) => {
+          if (closed) return
+          if (!cur || !visitorMayAccess(cur, request, visitorId)) endStream()
+        })
+        .catch(() => endStream())
     })
     let rev = await readArtifactDataRev(share.artifactId, process.env, dataScope)
     const poll = setInterval(() => {
@@ -629,21 +658,32 @@ export async function attachSharedRoomSocket(
     unsubscribe()
     hub.disconnect(conn)
   }
-  unsubscribe = subscribeArtifactEvents(share!.artifactId, (event) => {
-    if (!event.deleted && !event.shareStopped && !event.shareAccessChanged) return
+  const closeWith = (code: number, reason: string) => {
     cleanup()
     try {
-      socket.close(
-        event.shareStopped ? 4003 : event.shareAccessChanged ? 4403 : 4001,
-        event.shareStopped
-          ? 'sharing stopped'
-          : event.shareAccessChanged
-            ? 'access changed'
-            : 'artifact deleted',
-      )
+      socket.close(code, reason)
     } catch {
       // 已断开
     }
+  }
+  unsubscribe = subscribeArtifactEvents(share!.artifactId, (event) => {
+    if (event.deleted) {
+      closeWith(4001, 'artifact deleted')
+      return
+    }
+    if (event.shareStopped) {
+      closeWith(4003, 'sharing stopped')
+      return
+    }
+    if (!event.shareAccessChanged) return
+    void resolveSharedArtifact(shareId)
+      .then((cur) => {
+        if (closed) return
+        if (!cur || !visitorMayAccess(cur, request, visitorId ?? '')) {
+          closeWith(4403, 'access changed')
+        }
+      })
+      .catch(() => closeWith(4403, 'access changed'))
   })
   socket.on('message', (raw) => {
     if (closed) return
