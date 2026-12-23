@@ -205,6 +205,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         const hasDictation = Object.prototype.hasOwnProperty.call(capsRaw, 'dictation')
         const hasTts = Object.prototype.hasOwnProperty.call(capsRaw, 'tts')
         const hasPaste = Object.prototype.hasOwnProperty.call(capsRaw, 'paste')
+        const hasRoom = Object.prototype.hasOwnProperty.call(capsRaw, 'room')
         const mcpManifest = readArtifactMcpManifest(capsRaw)
         const html = artifactShellHtml(
           {
@@ -224,6 +225,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
             ...(hasDictation ? { dictation: true } : {}),
             ...(hasTts ? { tts: true } : {}),
             ...(hasPaste ? { paste: true } : {}),
+            ...(hasRoom ? { room: true } : {}),
           },
           nonce,
         )

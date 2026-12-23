@@ -32,6 +32,8 @@ export type PptxPatchReason =
   | 'slide-missing'
   | 'table-missing'
   | 'cell-missing'
+  | 'image-invalid'
+  | 'image-missing'
   | 'xml-failed'
   | 'deck-failed'
 
@@ -97,17 +99,29 @@ export interface PptxEditableTable {
   readonly cells: readonly PptxEditableTableCell[]
 }
 
+export interface PptxEditableImage {
+  readonly id: string
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly name: string
+  readonly src: string
+  readonly box: PptxTextBoxGeometry
+}
+
 export interface PptxEditableSlide {
   readonly index: number
   readonly title: string
   readonly blocks: readonly PptxEditableTextBlock[]
   readonly tables: readonly PptxEditableTable[]
+  readonly images: readonly PptxEditableImage[]
   readonly notes: string | null
   readonly otherShapeCount: number
 }
 
 export interface PptxEditorSeed {
   readonly slides: readonly PptxEditableSlide[]
+  readonly cx?: number
+  readonly cy?: number
   readonly reason?: PptxEditorReason
 }
 
@@ -152,6 +166,22 @@ export interface PptxNewTextBox {
   readonly box?: PptxTextBoxGeometry
 }
 
+export interface PptxSlideImageEdit {
+  readonly sourceIndex: number
+  readonly dataUrl: string
+}
+
+export interface PptxSlideImageBoxEdit {
+  readonly sourceIndex: number
+  readonly box: PptxTextBoxGeometry
+}
+
+export interface PptxNewImage {
+  readonly dataUrl: string
+  readonly name?: string
+  readonly box?: PptxTextBoxGeometry
+}
+
 export type PptxDeckSlide =
   | {
       readonly kind: 'keep' | 'copy'
@@ -165,6 +195,14 @@ export type PptxDeckSlide =
       readonly deletedTextSources?: readonly number[]
       /** 追加到该页末尾的新文本框。 */
       readonly addedTextBoxes?: readonly PptxNewTextBox[]
+      /** 替换原有图片内容（按幻灯片 XML 中 `<p:pic>` 的 0 基序号）。 */
+      readonly imageEdits?: readonly PptxSlideImageEdit[]
+      /** 调整原有图片位置与尺寸。 */
+      readonly imageBoxEdits?: readonly PptxSlideImageBoxEdit[]
+      /** 要删除的原有图片（按 `<p:pic>` 的 0 基序号）。 */
+      readonly deletedImageSources?: readonly number[]
+      /** 追加到该页末尾的新图片。 */
+      readonly addedImages?: readonly PptxNewImage[]
       /** 演讲备注；未传表示不改动，传空字符串表示清空。 */
       readonly notes?: string
     }
@@ -175,6 +213,7 @@ export type PptxDeckSlide =
       readonly titleStyle?: PptxTextStyle
       readonly bodyStyle?: PptxTextStyle
       readonly extraTextBoxes?: readonly PptxNewTextBox[]
+      readonly extraImages?: readonly PptxNewImage[]
       readonly notes?: string
     }
 
@@ -340,6 +379,354 @@ function applyTextBoxGeometry(
   return null
 }
 
+const IMAGE_REL_TYPE = `${R_NS}/image`
+
+interface ParsedPptxImage {
+  readonly ext: 'png' | 'jpeg' | 'gif'
+  readonly mime: string
+  readonly bytes: Uint8Array
+  readonly width: number
+  readonly height: number
+}
+
+function decodeBase64Bytes(base64: string): Uint8Array | null {
+  try {
+    const binary = atob(base64)
+    const bytes = new Uint8Array(binary.length)
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index)
+    }
+    return bytes
+  } catch {
+    return null
+  }
+}
+
+function imageDimensionsOf(
+  bytes: Uint8Array,
+  mime: string,
+): { width: number; height: number } | null {
+  if (mime === 'image/png') {
+    if (bytes.length < 24 || bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4e) {
+      return null
+    }
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const width = view.getUint32(16, false)
+    const height = view.getUint32(20, false)
+    return width > 0 && height > 0 ? { width, height } : null
+  }
+  if (mime === 'image/gif') {
+    if (bytes.length < 10 || bytes[0] !== 0x47 || bytes[1] !== 0x49 || bytes[2] !== 0x46) {
+      return null
+    }
+    const width = bytes[6]! | (bytes[7]! << 8)
+    const height = bytes[8]! | (bytes[9]! << 8)
+    return width > 0 && height > 0 ? { width, height } : null
+  }
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null
+  let offset = 2
+  while (offset + 3 < bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      offset += 1
+      continue
+    }
+    const marker = bytes[offset + 1]!
+    offset += 2
+    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue
+    if (marker === 0xd9 || marker === 0xda || offset + 1 >= bytes.length) break
+    const segmentLength = (bytes[offset]! << 8) | bytes[offset + 1]!
+    const isSof =
+      (marker >= 0xc0 && marker <= 0xc3) ||
+      (marker >= 0xc5 && marker <= 0xc7) ||
+      (marker >= 0xc9 && marker <= 0xcb) ||
+      (marker >= 0xcd && marker <= 0xcf)
+    if (isSof && offset + 7 <= bytes.length) {
+      const height = (bytes[offset + 3]! << 8) | bytes[offset + 4]!
+      const width = (bytes[offset + 5]! << 8) | bytes[offset + 6]!
+      return width > 0 && height > 0 ? { width, height } : null
+    }
+    if (segmentLength < 2) break
+    offset += segmentLength
+  }
+  return null
+}
+
+function parsePptxImageDataUrl(dataUrl: string): ParsedPptxImage | null {
+  const match = /^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i.exec(dataUrl.trim())
+  if (!match) return null
+  const rawMime = (match[1] ?? '').toLowerCase()
+  const mime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime
+  const ext = mime === 'image/png' ? 'png' : mime === 'image/jpeg' ? 'jpeg' : mime === 'image/gif' ? 'gif' : null
+  if (!ext) return null
+  const bytes = decodeBase64Bytes(match[2] ?? '')
+  if (!bytes || bytes.length === 0) return null
+  const dimensions = imageDimensionsOf(bytes, mime)
+  if (!dimensions) return null
+  return { ext, mime, bytes, width: dimensions.width, height: dimensions.height }
+}
+
+function imageBoxFromAspect(
+  imageAspect: number,
+  cx: number,
+  cy: number,
+): PptxTextBoxGeometry {
+  const slideAspect = cx > 0 && cy > 0 ? cx / cy : 16 / 9
+  let w = 0.5
+  let h = 0.5
+  if (imageAspect > slideAspect) h = w * slideAspect / imageAspect
+  else w = h * imageAspect / slideAspect
+  return {
+    x: Math.round((0.5 - w / 2) * 10000) / 10000,
+    y: Math.round((0.5 - h / 2) * 10000) / 10000,
+    w: Math.round(w * 10000) / 10000,
+    h: Math.round(h * 10000) / 10000,
+  }
+}
+
+/** 按图片真实宽高比在幻灯片中部给出默认位置与尺寸，供编辑面板预填。 */
+export function defaultPptxImageBox(
+  dataUrl: string,
+  cx = 12192000,
+  cy = 6858000,
+): PptxTextBoxGeometry {
+  const parsed = parsePptxImageDataUrl(dataUrl)
+  const aspect = parsed && parsed.height > 0 ? parsed.width / parsed.height : 1
+  return imageBoxFromAspect(aspect, cx, cy)
+}
+
+function storeImageAsset(
+  zip: JSZip,
+  state: PptxImageWriteState,
+  image: ParsedPptxImage,
+): string {
+  let path = ''
+  do {
+    path = `ppt/media/image${state.nextMediaNumber++}.${image.ext}`
+  } while (zip.file(path))
+  zip.file(path, image.bytes)
+  state.defaults.set(image.ext, image.mime)
+  return path
+}
+
+function addImageRelationship(
+  raw: string | undefined,
+  mediaPath: string,
+): { rels: string; rid: string } | null {
+  const fallback = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"/>`
+  const source = raw ?? fallback
+  const doc = parseXml(source)
+  if (!doc) return null
+  const root = doc.documentElement
+  const usedRids = new Set<string>()
+  let maxRid = 0
+  for (const rel of descendants(root, 'Relationship')) {
+    const id = rel.getAttribute('Id') ?? ''
+    if (id) usedRids.add(id)
+    const numeric = /^rId(\d+)$/.exec(id)
+    if (numeric?.[1]) maxRid = Math.max(maxRid, Number(numeric[1]))
+  }
+  let nextRid = maxRid + 1
+  while (usedRids.has(`rId${nextRid}`)) nextRid += 1
+  const rid = `rId${nextRid}`
+  const rel = doc.createElementNS(REL_NS, 'Relationship')
+  rel.setAttribute('Id', rid)
+  rel.setAttribute('Type', IMAGE_REL_TYPE)
+  rel.setAttribute('Target', relativePartTarget('ppt/slides', mediaPath))
+  root.appendChild(rel)
+  return { rels: serializeXml(doc, source), rid }
+}
+
+interface PptxImageWriteState {
+  nextMediaNumber: number
+  readonly defaults: Map<string, string>
+}
+
+interface PptxResolvedAddedImage {
+  readonly rid: string
+  readonly name?: string
+  readonly box: PptxTextBoxGeometry
+}
+
+interface PptxSlideImageOps {
+  readonly replacements: ReadonlyMap<number, string>
+  readonly deletedSources: ReadonlySet<number>
+  readonly boxEdits: readonly PptxSlideImageBoxEdit[]
+  readonly added: readonly PptxResolvedAddedImage[]
+}
+
+interface PptxSlideImageSpec {
+  readonly imageEdits?: readonly PptxSlideImageEdit[]
+  readonly imageBoxEdits?: readonly PptxSlideImageBoxEdit[]
+  readonly deletedImageSources?: readonly number[]
+  readonly addedImages?: readonly PptxNewImage[]
+}
+
+function prepareSlideImages(
+  zip: JSZip,
+  state: PptxImageWriteState,
+  rawRels: string | undefined,
+  spec: PptxSlideImageSpec,
+  cx: number,
+  cy: number,
+):
+  | { readonly ops: PptxSlideImageOps; readonly rels?: string; readonly count: number }
+  | { readonly error: PptxPatchReason } {
+  const imageEdits = spec.imageEdits ?? []
+  const addedImages = spec.addedImages ?? []
+  const deleted = spec.deletedImageSources ?? []
+  const boxEdits = spec.imageBoxEdits ?? []
+  const count = imageEdits.length + addedImages.length + deleted.length + boxEdits.length
+  let rels = rawRels
+  let relsChanged = false
+  const replacements = new Map<number, string>()
+  const added: PptxResolvedAddedImage[] = []
+  for (const edit of imageEdits) {
+    const parsed = parsePptxImageDataUrl(edit.dataUrl)
+    if (!parsed) return { error: 'image-invalid' }
+    const mediaPath = storeImageAsset(zip, state, parsed)
+    const relation = addImageRelationship(rels, mediaPath)
+    if (!relation) return { error: 'xml-failed' }
+    rels = relation.rels
+    relsChanged = true
+    replacements.set(edit.sourceIndex, relation.rid)
+  }
+  for (const item of addedImages) {
+    const parsed = parsePptxImageDataUrl(item.dataUrl)
+    if (!parsed) return { error: 'image-invalid' }
+    const mediaPath = storeImageAsset(zip, state, parsed)
+    const relation = addImageRelationship(rels, mediaPath)
+    if (!relation) return { error: 'xml-failed' }
+    rels = relation.rels
+    relsChanged = true
+    const box =
+      normalizeTextBoxGeometry(item.box) ??
+      imageBoxFromAspect(parsed.width / parsed.height, cx, cy)
+    added.push({ rid: relation.rid, name: item.name, box })
+  }
+  return {
+    ops: {
+      replacements,
+      deletedSources: new Set(deleted),
+      boxEdits,
+      added,
+    },
+    ...(relsChanged ? { rels } : {}),
+    count,
+  }
+}
+
+function nextImageName(existing: ReadonlySet<string>): string {
+  let ordinal = 1
+  while (existing.has(`图片 ${ordinal}`)) ordinal += 1
+  return `图片 ${ordinal}`
+}
+
+function buildPictureElement(
+  doc: Document,
+  id: number,
+  name: string,
+  rid: string,
+  box: PptxTextBoxGeometry,
+  cx: number,
+  cy: number,
+): Element {
+  const normalized = normalizeTextBoxGeometry(box) ?? { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
+  const el = (ns: string, tag: string): Element => doc.createElementNS(ns, tag)
+  const pic = el(P_NS, 'p:pic')
+  const nvPicPr = el(P_NS, 'p:nvPicPr')
+  const cNvPr = el(P_NS, 'p:cNvPr')
+  cNvPr.setAttribute('id', String(id))
+  cNvPr.setAttribute('name', name)
+  const cNvPicPr = el(P_NS, 'p:cNvPicPr')
+  const picLocks = el(A_NS, 'a:picLocks')
+  picLocks.setAttribute('noChangeAspect', '1')
+  cNvPicPr.appendChild(picLocks)
+  nvPicPr.appendChild(cNvPr)
+  nvPicPr.appendChild(cNvPicPr)
+  nvPicPr.appendChild(el(P_NS, 'p:nvPr'))
+  const blipFill = el(P_NS, 'p:blipFill')
+  const blip = el(A_NS, 'a:blip')
+  blip.setAttributeNS(R_NS, 'r:embed', rid)
+  const stretch = el(A_NS, 'a:stretch')
+  stretch.appendChild(el(A_NS, 'a:fillRect'))
+  blipFill.appendChild(blip)
+  blipFill.appendChild(stretch)
+  const spPr = el(P_NS, 'p:spPr')
+  const xfrm = el(A_NS, 'a:xfrm')
+  const off = el(A_NS, 'a:off')
+  off.setAttribute('x', String(Math.round(normalized.x * cx)))
+  off.setAttribute('y', String(Math.round(normalized.y * cy)))
+  const ext = el(A_NS, 'a:ext')
+  ext.setAttribute('cx', String(Math.max(1, Math.round(normalized.w * cx))))
+  ext.setAttribute('cy', String(Math.max(1, Math.round(normalized.h * cy))))
+  xfrm.appendChild(off)
+  xfrm.appendChild(ext)
+  const prstGeom = el(A_NS, 'a:prstGeom')
+  prstGeom.setAttribute('prst', 'rect')
+  prstGeom.appendChild(el(A_NS, 'a:avLst'))
+  spPr.appendChild(xfrm)
+  spPr.appendChild(prstGeom)
+  pic.appendChild(nvPicPr)
+  pic.appendChild(blipFill)
+  pic.appendChild(spPr)
+  return pic
+}
+
+function applySlideImageOps(
+  doc: Document,
+  ops: PptxSlideImageOps,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  const pics = descendants(doc.documentElement, 'pic')
+  const toRemove: Element[] = []
+  for (const sourceIndex of ops.deletedSources) {
+    const pic = pics[sourceIndex]
+    if (!pic) return 'image-missing'
+    if (ops.replacements.has(sourceIndex)) return 'image-missing'
+    if (ops.boxEdits.some((edit) => edit.sourceIndex === sourceIndex)) return 'image-missing'
+    toRemove.push(pic)
+  }
+  for (const [sourceIndex, rid] of ops.replacements) {
+    const pic = pics[sourceIndex]
+    if (!pic) return 'image-missing'
+    const blip = descendants(pic, 'blip')[0]
+    if (!blip) return 'image-missing'
+    blip.setAttributeNS(R_NS, 'r:embed', rid)
+  }
+  for (const edit of ops.boxEdits) {
+    const pic = pics[edit.sourceIndex]
+    if (!pic) return 'image-missing'
+    const error = applyTextBoxGeometry(doc, pic, edit.box, cx, cy)
+    if (error) return error
+  }
+  if (ops.added.length > 0) {
+    const spTree = descendants(doc.documentElement, 'spTree')[0]
+    if (!spTree) return 'slide-missing'
+    let maxId = 1
+    const names = new Set<string>()
+    for (const cNvPr of descendants(doc.documentElement, 'cNvPr')) {
+      const numeric = Number.parseInt(cNvPr.getAttribute('id') ?? '', 10)
+      if (Number.isFinite(numeric)) maxId = Math.max(maxId, numeric)
+      const existingName = cNvPr.getAttribute('name')
+      if (existingName) names.add(existingName)
+    }
+    const extLst = directChildren(spTree, 'extLst')[0] ?? null
+    for (const item of ops.added) {
+      const id = ++maxId
+      const requestedName = item.name?.trim()
+      const name =
+        requestedName && !names.has(requestedName) ? requestedName : nextImageName(names)
+      names.add(name)
+      const element = buildPictureElement(doc, id, name, item.rid, item.box, cx, cy)
+      if (extLst) spTree.insertBefore(element, extLst)
+      else spTree.appendChild(element)
+    }
+  }
+  for (const pic of toRemove) pic.parentNode?.removeChild(pic)
+  return null
+}
+
 function shapeText(shape: PptxTextShape): string {
   return shape.paragraphs
     .map((paragraph) => paragraph.runs.map((run) => run.text).join(''))
@@ -458,8 +845,10 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
   const slides: PptxEditableSlide[] = deck.slides.map((slide) => {
     let textOrdinal = 0
     let tableOrdinal = 0
+    let imageOrdinal = 0
     const blocks: PptxEditableTextBlock[] = []
     const tables: PptxEditableTable[] = []
+    const images: PptxEditableImage[] = []
     for (const shape of slide.shapes) {
       if (isTextShape(shape)) {
         if (typeof shape.sourceIndex !== 'number') continue
@@ -472,6 +861,24 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           text: shapeText(shape),
           paragraphCount: shape.paragraphs.length,
           style: blockStyle(shape),
+          box: {
+            x: Math.round(shape.x * 10000) / 10000,
+            y: Math.round(shape.y * 10000) / 10000,
+            w: Math.round(shape.w * 10000) / 10000,
+            h: Math.round(shape.h * 10000) / 10000,
+          },
+        })
+        continue
+      }
+      if (shape.kind === 'image') {
+        if (typeof shape.sourceIndex !== 'number') continue
+        imageOrdinal += 1
+        images.push({
+          id: `${slide.index}:image:${shape.sourceIndex}`,
+          slideIndex: slide.index,
+          sourceIndex: shape.sourceIndex,
+          name: shape.name?.trim() || `图片 ${imageOrdinal}`,
+          src: shape.src,
           box: {
             x: Math.round(shape.x * 10000) / 10000,
             y: Math.round(shape.y * 10000) / 10000,
@@ -523,13 +930,14 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
       title: firstLine || `第 ${slide.index} 张`,
       blocks,
       tables,
+      images,
       notes: slide.notes,
       otherShapeCount: slide.shapes.filter(
-        (shape) => shape.kind !== 'text' && shape.kind !== 'table',
+        (shape) => shape.kind !== 'text' && shape.kind !== 'table' && shape.kind !== 'image',
       ).length,
     }
   })
-  return { slides }
+  return { slides, cx: deck.cx, cy: deck.cy }
 }
 
 function escapeXmlText(value: string): string {
@@ -695,6 +1103,7 @@ function applySlideEdits(
   plan: PptxExistingSlidePlan,
   cx: number,
   cy: number,
+  imageOps?: PptxSlideImageOps,
 ): PptxPatchReason | null {
   const textEdits = plan.textEdits
   const cellEdits = plan.cellEdits
@@ -746,6 +1155,10 @@ function applySlideEdits(
   }
   const appendError = appendTextBoxes(doc, plan.addedTextBoxes, cx, cy)
   if (appendError) return appendError
+  if (imageOps) {
+    const imageError = applySlideImageOps(doc, imageOps, cx, cy)
+    if (imageError) return imageError
+  }
   return null
 }
 
@@ -934,6 +1347,16 @@ async function patchPptxDeck(
   })
   let nextNotesNum = maxNotesNum + 1
   const blankLayoutRels = layoutRelationshipXml(originalDeck.slides, originalRelsByIndex)
+  let maxMediaNum = 0
+  zip.forEach((path, file) => {
+    if (file.dir) return
+    const match = /^ppt\/media\/image(\d+)\./.exec(path)
+    if (match) maxMediaNum = Math.max(maxMediaNum, Number(match[1]))
+  })
+  const imageState: PptxImageWriteState = {
+    nextMediaNumber: maxMediaNum + 1,
+    defaults: new Map<string, string>(),
+  }
 
   const prepared: { path: string; xml: string; relsXml?: string }[] = []
   const outputPaths = new Set<string>()
@@ -941,7 +1364,7 @@ async function patchPptxDeck(
   let added = 0
   let contentEdits = 0
   let notesMasterPath: string | null = null
-  const createdNotesMasterPaths: string[] = []
+  let createdNotesMasterPath = ''
   const newNotesWrites: { path: string; xml: string }[] = []
   const newContentOverrides = new Map<string, string>()
 
@@ -962,7 +1385,7 @@ async function patchPptxDeck(
       zip.file('ppt/notesMasters/_rels/notesMaster1.xml.rels', buildNotesMasterRelsXml(themePath))
     }
     notesMasterPath = path
-    createdNotesMasterPaths.push(path)
+    createdNotesMasterPath = path
     newContentOverrides.set(path, NOTES_MASTER_CONTENT_TYPE)
     return path
   }
@@ -983,7 +1406,7 @@ async function patchPptxDeck(
   for (const spec of deckSlides) {
     if (spec.kind === 'blank') {
       const path = `ppt/slides/slide${nextSlideNum++}.xml`
-      const xml = buildBlankSlideXml(
+      let xml = buildBlankSlideXml(
         originalDeck.cx,
         originalDeck.cy,
         spec.title,
@@ -1002,6 +1425,26 @@ async function patchPptxDeck(
         relsXml = nextRels
         contentEdits += 1
       }
+      if (spec.extraImages && spec.extraImages.length > 0) {
+        const preparedImages = prepareSlideImages(
+          zip,
+          imageState,
+          relsXml,
+          { addedImages: spec.extraImages },
+          originalDeck.cx,
+          originalDeck.cy,
+        )
+        if ('error' in preparedImages) {
+          return { changed: 0, reason: preparedImages.error }
+        }
+        if (preparedImages.rels !== undefined) relsXml = preparedImages.rels
+        const doc = parseXml(xml)
+        if (!doc) return { changed: 0, reason: 'xml-failed' }
+        const error = applySlideImageOps(doc, preparedImages.ops, originalDeck.cx, originalDeck.cy)
+        if (error) return { changed: 0, reason: error }
+        xml = serializeXml(doc, xml)
+        contentEdits += preparedImages.count
+      }
       prepared.push({ path, xml, relsXml })
       outputPaths.add(path)
       added += 1
@@ -1013,24 +1456,28 @@ async function patchPptxDeck(
     if (!source?.slidePath || rawXml === undefined) {
       return { changed: 0, reason: 'slide-missing' }
     }
+    const imageEditCount =
+      (spec.imageEdits?.length ?? 0) +
+      (spec.imageBoxEdits?.length ?? 0) +
+      (spec.deletedImageSources?.length ?? 0) +
+      (spec.addedImages?.length ?? 0)
     const editCount =
       (spec.textEdits?.length ?? 0) +
       (spec.cellEdits?.length ?? 0) +
       (spec.boxEdits?.length ?? 0) +
       (spec.deletedTextSources?.length ?? 0) +
-      (spec.addedTextBoxes?.length ?? 0)
-    let xml = rawXml
-    if (editCount > 0) {
-      const doc = parseXml(rawXml)
-      if (!doc) return { changed: 0, reason: 'xml-failed' }
-      const error = applySlideEdits(doc, spec, originalDeck.cx, originalDeck.cy)
-      if (error) return { changed: 0, reason: error }
-      xml = serializeXml(doc, rawXml)
-      contentEdits += editCount
-    }
+      (spec.addedTextBoxes?.length ?? 0) +
+      imageEditCount
+    const targetPath =
+      spec.kind === 'keep' ? source.slidePath : `ppt/slides/slide${nextSlideNum++}.xml`
+    let relsXml: string | undefined =
+      spec.kind === 'copy'
+        ? filterCopySlideRels(originalRelsByIndex.get(spec.sourceIndex))
+        : undefined
+    let workingRels: string | undefined =
+      relsXml ?? originalRelsByIndex.get(spec.sourceIndex)
     if (spec.kind === 'keep') {
       if (outputPaths.has(source.slidePath)) return { changed: 0, reason: 'deck-failed' }
-      let relsXml: string | undefined
       if (spec.notes !== undefined) {
         const sourceRels = originalRelsByIndex.get(spec.sourceIndex)
         const existingTarget = notesTargetFromRels(sourceRels)
@@ -1044,28 +1491,62 @@ async function patchPptxDeck(
         } else if (spec.notes.length > 0) {
           const notesPath = createNotesSlide(source.slidePath, spec.notes)
           if (!notesPath) return { changed: 0, reason: 'xml-failed' }
-          const nextRels = addNotesRelationship(sourceRels, notesPath)
+          const nextRels = addNotesRelationship(workingRels, notesPath)
           if (!nextRels) return { changed: 0, reason: 'xml-failed' }
           relsXml = nextRels
+          workingRels = nextRels
           contentEdits += 1
         }
       }
-      prepared.push({ path: source.slidePath, xml, ...(relsXml !== undefined ? { relsXml } : {}) })
-      outputPaths.add(source.slidePath)
+    } else if (spec.notes && spec.notes.length > 0) {
+      const notesPath = createNotesSlide(targetPath, spec.notes)
+      if (!notesPath) return { changed: 0, reason: 'xml-failed' }
+      const nextRels = addNotesRelationship(workingRels, notesPath)
+      if (!nextRels) return { changed: 0, reason: 'xml-failed' }
+      relsXml = nextRels
+      workingRels = nextRels
+      contentEdits += 1
+    }
+    let imageOps: PptxSlideImageOps | undefined
+    if (imageEditCount > 0) {
+      const preparedImages = prepareSlideImages(
+        zip,
+        imageState,
+        workingRels,
+        spec,
+        originalDeck.cx,
+        originalDeck.cy,
+      )
+      if ('error' in preparedImages) {
+        return { changed: 0, reason: preparedImages.error }
+      }
+      if (preparedImages.rels !== undefined) relsXml = preparedImages.rels
+      imageOps = preparedImages.ops
+    }
+    let xml = rawXml
+    if (editCount > 0) {
+      const doc = parseXml(rawXml)
+      if (!doc) return { changed: 0, reason: 'xml-failed' }
+      const error = applySlideEdits(doc, spec, originalDeck.cx, originalDeck.cy, imageOps)
+      if (error) return { changed: 0, reason: error }
+      xml = serializeXml(doc, rawXml)
+      contentEdits += editCount
+    }
+    if (spec.kind === 'keep') {
+      prepared.push({
+        path: targetPath,
+        xml,
+        ...(relsXml !== undefined ? { relsXml } : {}),
+      })
+      outputPaths.add(targetPath)
       keptOrder.push(spec.sourceIndex)
     } else {
-      const path = `ppt/slides/slide${nextSlideNum++}.xml`
-      let relsXml = filterCopySlideRels(originalRelsByIndex.get(spec.sourceIndex))
-      if (spec.notes && spec.notes.length > 0) {
-        const notesPath = createNotesSlide(path, spec.notes)
-        if (!notesPath) return { changed: 0, reason: 'xml-failed' }
-        const nextRels = addNotesRelationship(relsXml, notesPath)
-        if (!nextRels) return { changed: 0, reason: 'xml-failed' }
-        relsXml = nextRels
-        contentEdits += 1
-      }
-      prepared.push({ path, xml, ...(relsXml !== undefined ? { relsXml } : {}) })
-      outputPaths.add(path)
+      prepared.push({
+        path: targetPath,
+        xml,
+        ...(relsXml !== undefined ? { relsXml } : {}),
+      })
+      outputPaths.add(targetPath)
       added += 1
     }
   }
@@ -1154,15 +1635,16 @@ async function patchPptxDeck(
     relsDoc.documentElement.appendChild(rel)
   }
   let notesMasterRelId: string | null = null
-  const createdPath = createdNotesMasterPaths[0]
-  if (createdPath) {
+  if (createdNotesMasterPath) {
     notesMasterRelId = allocateRid()
     const rel = relsDoc.createElementNS(REL_NS, 'Relationship')
     rel.setAttribute('Id', notesMasterRelId)
     rel.setAttribute('Type', NOTES_MASTER_REL_TYPE)
     rel.setAttribute(
       'Target',
-      createdPath.startsWith('ppt/') ? createdPath.slice(4) : createdPath,
+      createdNotesMasterPath.startsWith('ppt/')
+        ? createdNotesMasterPath.slice(4)
+        : createdNotesMasterPath,
     )
     relsDoc.documentElement.appendChild(rel)
   }
@@ -1240,6 +1722,24 @@ async function patchPptxDeck(
         if (removedParts.has(partName.replace(/^\//, ''))) {
           override.parentNode?.removeChild(override)
         }
+      }
+      const existingExtensions = new Set(
+        descendants(ctDoc.documentElement, 'Default').map((entry) =>
+          (entry.getAttribute('Extension') ?? '').toLowerCase(),
+        ),
+      )
+      const firstOverride = descendants(ctDoc.documentElement, 'Override')[0] ?? null
+      for (const [extension, contentType] of imageState.defaults) {
+        if (existingExtensions.has(extension.toLowerCase())) continue
+        const defaultEntry = ctDoc.createElementNS(
+          'http://schemas.openxmlformats.org/package/2006/content-types',
+          'Default',
+        )
+        defaultEntry.setAttribute('Extension', extension)
+        defaultEntry.setAttribute('ContentType', contentType)
+        if (firstOverride) ctDoc.documentElement.insertBefore(defaultEntry, firstOverride)
+        else ctDoc.documentElement.appendChild(defaultEntry)
+        existingExtensions.add(extension.toLowerCase())
       }
       const existing = new Set(
         descendants(ctDoc.documentElement, 'Override').map(

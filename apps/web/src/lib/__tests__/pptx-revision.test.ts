@@ -143,6 +143,60 @@ async function makeStructuralPptx(): Promise<ArrayBuffer> {
   return zip.generateAsync({ type: 'arraybuffer' })
 }
 
+const PNG_A_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+const PNG_B_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+const PNG_A_URL = `data:image/png;base64,${PNG_A_BASE64}`
+const PNG_B_URL = `data:image/png;base64,${PNG_B_BASE64}`
+
+function pictureXml(id: number, name: string, rid: string): string {
+  return `<p:pic>
+    <p:nvPicPr><p:cNvPr id="${id}" name="${name}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>
+    <p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
+    <p:spPr><a:xfrm><a:off x="1000000" y="2000000"/><a:ext cx="3000000" cy="2000000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
+  </p:pic>`
+}
+
+async function makeImagePptx(): Promise<ArrayBuffer> {
+  const zip = new JSZip()
+  zip.file(
+    '[Content_Types].xml',
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+      <Default Extension="xml" ContentType="application/xml"/>
+      <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
+      <Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>
+    </Types>`,
+  )
+  zip.file(
+    'ppt/presentation.xml',
+    `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst>
+      <p:sldSz cx="12192000" cy="6858000"/>
+    </p:presentation>`,
+  )
+  zip.file(
+    'ppt/_rels/presentation.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
+    </Relationships>`,
+  )
+  zip.file(
+    'ppt/slides/slide1.xml',
+    slideXml(`${textShapeXml(2, '标题 1', '图片页')}${pictureXml(3, '原有图', 'rId2')}`),
+  )
+  zip.file(
+    'ppt/slides/_rels/slide1.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+      <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>
+    </Relationships>`,
+  )
+  zip.file('ppt/media/image1.png', PNG_A_BASE64, { base64: true })
+  return zip.generateAsync({ type: 'arraybuffer' })
+}
+
 describe('pptx-revision', () => {
   it('提取每页文本框与段落文本，缺失文本框时用默认名兜底', async () => {
     const seed = await extractPptxEditorSeed(await makePptx())
@@ -669,6 +723,146 @@ describe('pptx-revision', () => {
     expect(cleared.reason).toBeUndefined()
     const clearedDeck = await parsePptxVisual(cleared.bytes!.buffer as ArrayBuffer)
     expect(clearedDeck.slides[0]?.notes).toBeNull()
+  })
+
+  it('提取幻灯片图片、位置尺寸与原始序号，不再计入其他元素', async () => {
+    const seed = await extractPptxEditorSeed(await makeImagePptx())
+    expect(seed.reason).toBeUndefined()
+    const image = seed.slides[0]?.images[0]
+    expect(seed.slides[0]?.images).toHaveLength(1)
+    expect(image?.name).toBe('原有图')
+    expect(image?.sourceIndex).toBe(0)
+    expect(image?.src).toBe(PNG_A_URL)
+    expect(image?.box.x).toBeCloseTo(1000000 / 12192000, 3)
+    expect(image?.box.y).toBeCloseTo(2000000 / 6858000, 3)
+    expect(image?.box.w).toBeCloseTo(3000000 / 12192000, 3)
+    expect(image?.box.h).toBeCloseTo(2000000 / 6858000, 3)
+    expect(seed.slides[0]?.otherShapeCount).toBe(0)
+  })
+
+  it('替换已有图片并调整位置尺寸，写入新媒体、关系与图片类型声明', async () => {
+    const original = await makeImagePptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          imageEdits: [{ sourceIndex: 0, dataUrl: PNG_B_URL }],
+          imageBoxEdits: [{ sourceIndex: 0, box: { x: 0.2, y: 0.15, w: 0.4, h: 0.3 } }],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(2)
+
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const image = deck.slides[0]?.shapes.find((shape) => shape.kind === 'image')
+    expect(image?.kind).toBe('image')
+    if (image?.kind !== 'image') return
+    expect(image.src).toBe(PNG_B_URL)
+    expect(image.x).toBeCloseTo(0.2, 3)
+    expect(image.y).toBeCloseTo(0.15, 3)
+    expect(image.w).toBeCloseTo(0.4, 3)
+    expect(image.h).toBeCloseTo(0.3, 3)
+
+    const zip = await JSZip.loadAsync(result.bytes!)
+    expect(zip.file('ppt/media/image2.png')).toBeTruthy()
+    const rels = await zip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')
+    expect(rels).toContain('image2.png')
+    const ct = await zip.file('[Content_Types].xml')!.async('string')
+    expect(ct.match(/Extension="png"/g)).toHaveLength(1)
+    const slide = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slide).toContain('r:embed')
+  })
+
+  it('删除原有图片并追加新图片，保持文本内容与其他图片不变', async () => {
+    const original = await makeImagePptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          deletedImageSources: [0],
+          addedImages: [
+            { name: '新图', dataUrl: PNG_B_URL, box: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 } },
+          ],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(2)
+
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const images = deck.slides[0]?.shapes.filter((shape) => shape.kind === 'image') ?? []
+    expect(images).toHaveLength(1)
+    const added = images[0]
+    expect(added?.kind).toBe('image')
+    if (added?.kind !== 'image') return
+    expect(added.name).toBe('新图')
+    expect(added.src).toBe(PNG_B_URL)
+    expect(added.x).toBeCloseTo(0.1, 3)
+    expect(added.y).toBeCloseTo(0.2, 3)
+    expect(added.w).toBeCloseTo(0.3, 3)
+    expect(added.h).toBeCloseTo(0.4, 3)
+    const heading = deck.slides[0]?.shapes.find((shape) => shape.kind === 'text')
+    expect(heading?.kind === 'text' && heading.paragraphs[0]?.runs[0]?.text).toBe('图片页')
+
+    const zip = await JSZip.loadAsync(result.bytes!)
+    expect(zip.file('ppt/media/image2.png')).toBeTruthy()
+    const slide = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slide).not.toContain('原有图')
+    expect(slide).toContain('新图')
+    const ct = await zip.file('[Content_Types].xml')!.async('string')
+    expect(ct.match(/Extension="png"/g)).toHaveLength(1)
+  })
+
+  it('复制幻灯片时图片关系独立保留，原页与副本页可分别改图与改位置', async () => {
+    const original = await makeImagePptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          imageBoxEdits: [{ sourceIndex: 0, box: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 } }],
+        },
+        {
+          kind: 'copy',
+          sourceIndex: 1,
+          imageEdits: [{ sourceIndex: 0, dataUrl: PNG_B_URL }],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    expect(deck.slides).toHaveLength(2)
+    const firstImage = deck.slides[0]?.shapes.find((shape) => shape.kind === 'image')
+    const secondImage = deck.slides[1]?.shapes.find((shape) => shape.kind === 'image')
+    expect(firstImage?.kind === 'image' && firstImage.src).toBe(PNG_A_URL)
+    expect(secondImage?.kind === 'image' && secondImage.src).toBe(PNG_B_URL)
+    expect(firstImage?.x).toBeCloseTo(0.1, 3)
+    const zip = await JSZip.loadAsync(result.bytes!)
+    expect(zip.file('ppt/slides/slide2.xml')).toBeTruthy()
+    expect(zip.file('ppt/slides/_rels/slide2.xml.rels')).toBeTruthy()
+    expect(zip.file('ppt/media/image2.png')).toBeTruthy()
+  })
+
+  it('非法图片内容与不存在的图片序号返回可读原因', async () => {
+    const original = await makeImagePptx()
+    const invalid = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          imageEdits: [{ sourceIndex: 0, dataUrl: 'data:image/png;base64,AAAA' }],
+        },
+      ],
+    })
+    expect(invalid.reason).toBe('image-invalid')
+    expect(invalid.bytes).toBeUndefined()
+    const missing = await patchPptxEdits(original, {
+      deck: [{ kind: 'keep', sourceIndex: 1, deletedImageSources: [9] }],
+    })
+    expect(missing.reason).toBe('image-missing')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -55,6 +55,8 @@ export interface PptxTextShape extends PptxBox {
 
 interface PptxImageShape extends PptxBox {
   readonly kind: 'image'
+  /** 该图片在幻灯片 XML 中第几个 `<p:pic>`(0 基),用于替换、删除与调整图片时精确定位。 */
+  readonly sourceIndex?: number
   readonly src: string
 }
 
@@ -810,9 +812,12 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       const shape = await parseTextShape(sp, placeholderMap, cx, cy, colorContext, zip, rels)
       if (shape) shapes.push({ ...shape, sourceIndex: spIndex })
     }
-    for (const pic of descendants(slideDoc.documentElement, 'pic')) {
+    const picElements = descendants(slideDoc.documentElement, 'pic')
+    for (let picIndex = 0; picIndex < picElements.length; picIndex += 1) {
+      const pic = picElements[picIndex]
+      if (!pic) continue
       const shape = await parsePictureShape(zip, pic, rels, cx, cy)
-      if (shape) shapes.push(shape)
+      if (shape) shapes.push({ ...shape, sourceIndex: picIndex })
     }
     const frameElements = descendants(slideDoc.documentElement, 'graphicFrame')
     for (let frameIndex = 0; frameIndex < frameElements.length; frameIndex += 1) {

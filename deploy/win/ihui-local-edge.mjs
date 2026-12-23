@@ -6873,8 +6873,9 @@ function inactiveStagedPublicVariantPlans(route, plan) {
     seen.add(key)
     plans.push({ kind: 'public', key, headers: prewarmHeadersForKey(key) })
   }
-  for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
-    for (const lang of ['zh', 'en']) add(`${locale}|auto|${lang}`)
+  // 每种界面语言只保留浏览器最常见的语言头组合：en→en，其余→zh，避免同一份译文重复 SSR。
+  for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
+    add(`${locale}|auto|${locale === 'en' ? 'en' : 'zh'}`)
   }
   return plans
 }
@@ -7578,7 +7579,11 @@ function prewarmInactiveWebTarget() {
         tasks.push({ route, kind: 'dynamic', key: descriptor, headers })
       }
       addDynamicTask(stagePlan.key, stagePlan.headers)
-      for (const bucket of APP_SHELL_PREWARM_BUCKETS.slice(1)) {
+      // 先铺全常用语言（无 Cookie 英文头、英文、日文、韩文、繁体），再补显式货币桶；跳过极少见的“英文界面+中文头/CNY”重复组合，避免单核 SSR 拖过切流窗口。
+      const dynamicPriority = [1, 4, 8, 9, 10, 2, 3, 6]
+      for (const bucketIndex of dynamicPriority) {
+        const bucket = APP_SHELL_PREWARM_BUCKETS[bucketIndex]
+        if (!bucket) continue
         const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
         const headers = {
           host: HOST || 'fast.aizhs.top',
