@@ -52,6 +52,7 @@ import {
   type CanvasNode,
 } from '@ihui/shared/canvas'
 import { Loader2, Sparkles } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -94,11 +95,16 @@ interface CanvasAiLogEntry {
 
 const AI_LOG_TIME_FORMAT = createDateFormatter('zh-CN', 'hourMinuteSecond24')
 
-function formatElapsedLabel(ms: number): string {
+function formatElapsedLabel(
+  ms: number,
+  translate: (key: string, values: Record<string, string | number>) => string,
+): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000))
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
-  return minutes > 0 ? `${minutes} 分 ${String(seconds).padStart(2, '0')} 秒` : `${seconds} 秒`
+  return minutes > 0
+    ? translate('elapsedLongMinSec', { minutes, seconds: String(seconds).padStart(2, '0') })
+    : translate('elapsedLongSec', { seconds })
 }
 
 function buildFlowNode(
@@ -127,6 +133,7 @@ function buildFlowNode(
  * 不再作为独立页面或右侧工作区出现)。与 RN 共用 shared/canvas 的文档模型与同步控制器。
  */
 export function InfiniteCanvasWorkbench() {
+  const t = useTranslations('canvasUi')
   const store = React.useMemo(() => createCanvasStore(createAiPanelBoardDocument()), [])
   const controller = React.useMemo(
     () => new CanvasSyncController(store, webCanvasSyncAdapter, { pollIntervalMs: 2500 }),
@@ -193,7 +200,7 @@ export function InfiniteCanvasWorkbench() {
           startedAt: generatingSummary.startedAt ?? streamingStartedAt,
         }
       : streamingStartedAt !== null
-        ? { label: 'AI 正在思考…', startedAt: streamingStartedAt }
+        ? { label: t('aiThinking'), startedAt: streamingStartedAt }
         : null
   const activeLabel = activeActivity?.label ?? null
   const activeStartedAt = activeActivity?.startedAt ?? null
@@ -202,10 +209,10 @@ export function InfiniteCanvasWorkbench() {
   const aiPolling = fastSyncing
   const activeHint =
     generatingSummary && !aiActivity && !chatStreaming
-      ? '后台自动同步，完成后回填画布'
+      ? t('syncHintBackend')
       : !aiActivity && chatStreaming && !generatingSummary
-        ? '思考完成后，画布操作会实时显示'
-        : '约半秒内同步显示画布变化'
+        ? t('syncHintThinking')
+        : t('syncHintRealtime')
 
   React.useEffect(() => {
     chatStreamingRef.current = chatStreaming
@@ -257,9 +264,9 @@ export function InfiniteCanvasWorkbench() {
       const selected = selectedNodeIds.includes(node.id)
       const generating = String(node.data?.status ?? '') === 'generating'
       const activeBadge = generating
-        ? 'AI 生成中'
+        ? t('aiGeneratingBadge')
         : (aiActivity?.nodeBadges[node.id] ??
-          (aiActiveNodeIdSet.has(node.id) ? 'AI 操作中' : null))
+          (aiActiveNodeIdSet.has(node.id) ? t('aiOperatingBadge') : null))
       const aiBadge = activeBadge ?? aiFlashNodeBadges[node.id] ?? null
       const aiActive = aiBadge !== null || aiFlashNodeIds.has(node.id)
       const cached = cache.get(node.id)
@@ -287,6 +294,7 @@ export function InfiniteCanvasWorkbench() {
     aiFlashNodeBadges,
     aiActiveNodeIdSet,
     aiActivity,
+    t,
   ])
 
   const rfEdges = React.useMemo<Edge[]>(() => {
@@ -356,28 +364,28 @@ export function InfiniteCanvasWorkbench() {
 
   const handleSave = React.useCallback(async () => {
     if (controller.getState().status === 'conflict') {
-      toast.info('请先在画布下方选择保留本地或采用云端版本')
+      toast.info(t('chooseConflictFirst'))
       return
     }
     if (controller.getState().currentProjectId) {
       const saved = await controller.saveNow()
-      if (saved) toast.success('画布已保存')
+      if (saved) toast.success(t('canvasSaved'))
       return
     }
     try {
       await controller.createProject(store.getState().doc.title, store.getState().doc)
-      toast.success('画布已保存到云端')
+      toast.success(t('canvasSavedCloud'))
     } catch {
       /* 错误状态由同步状态条与底部提示条展示 */
     }
-  }, [controller, store])
+  }, [controller, store, t])
 
   // 首次进入:拉取「AI 面板画布」→ 打开并补齐全部 AI 面板组件;
   // 没有云端画布(或未登录/网络不可用)时以本地 AI 面板全量画布起步,不依赖 URL 参数与页面路由。
   React.useEffect(() => {
     controller.start({ autoRefresh: false })
     let cancelled = false
-    const AI_BOARD_TITLE = 'AI 面板画布'
+    const AI_BOARD_TITLE = t('aiBoardTitle')
     const boot = async () => {
       const projects = await controller.refreshProjects()
       if (cancelled) return
@@ -420,7 +428,7 @@ export function InfiniteCanvasWorkbench() {
       document.removeEventListener('visibilitychange', onVisibility)
       controller.dispose()
     }
-  }, [controller, store])
+  }, [controller, store, t])
 
   // 快捷键:Ctrl/⌘+Z 撤销、Shift+Ctrl/⌘+Z / Ctrl+Y 重做、Ctrl/⌘+S 保存、Esc 取消选择
   React.useEffect(() => {
@@ -514,12 +522,12 @@ export function InfiniteCanvasWorkbench() {
         targetNode &&
         !isCanvasPortConnectionAllowed(sourceNode.type, sourcePort, targetNode.type, targetPort)
       ) {
-        toast.error('端口类型不匹配，无法连接这两个节点')
+        toast.error(t('portMismatch'))
         return
       }
       store.connect(connection.source, connection.target, { sourcePort, targetPort })
     },
-    [store],
+    [store, t],
   )
 
   const handleNodeClick = React.useCallback(
@@ -551,37 +559,37 @@ export function InfiniteCanvasWorkbench() {
   )
 
   const handleCreateStarter = React.useCallback(async () => {
-    const starter = createStarterCanvasDocument('新的画布')
+    const starter = createStarterCanvasDocument(t('newCanvasTitle'))
     try {
-      const created = await controller.createProject('新的画布', starter)
+      const created = await controller.createProject(t('newCanvasTitle'), starter)
       if (created) void webCanvasSyncAdapter.activateProject(created.id).catch(() => null)
-      toast.success('已创建新画布')
+      toast.success(t('starterCreated'))
     } catch {
       store.replaceDocument(starter, { markClean: false, resetHistory: true })
     }
-  }, [controller, store])
+  }, [controller, store, t])
 
   const handleCreateWorkflow = React.useCallback(async () => {
-    const workflow = createWorkflowCanvasDocument('工作流画布')
+    const workflow = createWorkflowCanvasDocument(t('workflowCanvasTitle'))
     try {
-      const created = await controller.createProject('工作流画布', workflow)
+      const created = await controller.createProject(t('workflowCanvasTitle'), workflow)
       if (created) void webCanvasSyncAdapter.activateProject(created.id).catch(() => null)
-      toast.success('已创建工作流画布:来源、上下文、触发、智能体、文档与审批已连好')
+      toast.success(t('workflowCreatedDetail'))
     } catch {
       store.replaceDocument(workflow, { markClean: false, resetHistory: true })
     }
-  }, [controller, store])
+  }, [controller, store, t])
 
   const handleCreateAiBoard = React.useCallback(async () => {
     const board = createAiPanelBoardDocument()
     try {
-      const created = await controller.createProject('AI 面板画布', board)
+      const created = await controller.createProject(t('aiBoardTitle'), board)
       if (created) void webCanvasSyncAdapter.activateProject(created.id).catch(() => null)
-      toast.success('已创建 AI 面板画布:全部组件已放到画布上')
+      toast.success(t('aiBoardCreatedDetail'))
     } catch {
       store.replaceDocument(board, { markClean: false, resetHistory: true })
     }
-  }, [controller, store])
+  }, [controller, store, t])
 
   const handleOpenProject = React.useCallback(
     async (id: string) => {
@@ -591,7 +599,7 @@ export function InfiniteCanvasWorkbench() {
         if (!saved) {
           const status = controller.getState().status
           if (status === 'conflict' || status === 'error') {
-            toast.error('当前画布尚未保存成功,已取消切换')
+            toast.error(t('switchCancelled'))
             return
           }
         }
@@ -599,7 +607,7 @@ export function InfiniteCanvasWorkbench() {
       const opened = await controller.openProject(id)
       if (opened) void webCanvasSyncAdapter.activateProject(id).catch(() => null)
     },
-    [controller, store],
+    [controller, store, t],
   )
 
   const syncInFlightRef = React.useRef(false)
@@ -687,7 +695,7 @@ export function InfiniteCanvasWorkbench() {
         const chatAnchor =
           store.getState().doc.nodes.find((node) => node.type === 'ai-panel:chat') ?? null
         setAiActivity({
-          label: 'AI 请求未完成',
+          label: t('aiRequestIncomplete'),
           startedAt: Date.now(),
           targetNodeIds: chatAnchor ? [chatAnchor.id] : [],
           nodeBadges: {},
@@ -695,7 +703,7 @@ export function InfiniteCanvasWorkbench() {
       }
       setAiActivityOutcome(outcome)
       if (outcome === 'error') {
-        setAiActivity((current) => (current ? { ...current, label: 'AI 请求未完成' } : current))
+        setAiActivity((current) => (current ? { ...current, label: t('aiRequestIncomplete') } : current))
       }
       setAiActivitySettled(true)
       aiIdleTimerRef.current = window.setTimeout(
@@ -715,7 +723,7 @@ export function InfiniteCanvasWorkbench() {
       window.removeEventListener(CANVAS_AI_ACTIVITY_EVENT, onActivity)
       if (aiIdleTimerRef.current !== null) window.clearTimeout(aiIdleTimerRef.current)
     }
-  }, [store])
+  }, [store, t])
 
   // 常规 4 秒对齐活跃画布 + 事件即时刷新
   React.useEffect(() => {
@@ -781,12 +789,12 @@ export function InfiniteCanvasWorkbench() {
       for (const [id, kind] of Object.entries(changes.nodeChangeKinds)) {
         flashBadges[id] =
           kind === 'added'
-            ? 'AI 刚新增'
+            ? t('flashAdded')
             : kind === 'completed'
-              ? 'AI 生成完成'
+              ? t('flashCompleted')
               : kind === 'failed'
-                ? 'AI 生成失败'
-                : 'AI 刚修改'
+                ? t('flashFailed')
+                : t('flashModified')
       }
       setAiFlashNodeBadges(flashBadges)
       const aiLinked = aiActivityRef.current || chatStreamingRef.current || remoteFresh
@@ -867,7 +875,7 @@ export function InfiniteCanvasWorkbench() {
         setAiFlashOutcome(null)
       }, 30000)
     }
-  }, [controller, doc, store])
+  }, [controller, doc, store, t])
 
   React.useEffect(
     () => () => {
@@ -882,7 +890,7 @@ export function InfiniteCanvasWorkbench() {
       const wasCurrent = controller.getState().currentProjectId === id
       const ok = await controller.deleteProject(id)
       if (!ok) {
-        toast.error('删除画布失败')
+        toast.error(t('deleteCanvasFailed'))
         return
       }
       if (wasCurrent) {
@@ -891,16 +899,16 @@ export function InfiniteCanvasWorkbench() {
           resetHistory: true,
         })
       }
-      toast.success('画布已删除')
+      toast.success(t('canvasDeleted'))
     },
-    [controller, store],
+    [controller, store, t],
   )
 
   const handleImportAiPanels = React.useCallback(() => {
     const added = store.importAiPanelComponents()
-    if (added > 0) toast.success(`已导入 ${added} 个 AI 面板组件`)
-    else toast.info('AI 面板组件已经全部在画布中')
-  }, [store])
+    if (added > 0) toast.success(t('importedPanels', { count: added }))
+    else toast.info(t('allPanelsPresent'))
+  }, [store, t])
 
   const aiCursor = React.useMemo(
     () =>
@@ -1057,17 +1065,17 @@ export function InfiniteCanvasWorkbench() {
                   <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                 )}
                 <span className="min-w-0 flex-1 break-words leading-snug">
-                  {activeLabel ?? 'AI 最近操作'}
+                  {activeLabel ?? t('aiRecent')}
                 </span>
               </div>
               {activeLabel && (
                 <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-size-caption text-muted-foreground">
                   <span className="shrink-0 tabular-nums" aria-hidden="true">
                     {activeElapsed !== null
-                      ? `已用时 ${formatElapsedLabel(activeElapsed)}`
+                      ? t('elapsedPrefix', { elapsed: formatElapsedLabel(activeElapsed, t) })
                       : fastSyncing
-                        ? '实时同步中'
-                        : '后台同步中'}
+                        ? t('syncingRealtime')
+                        : t('syncingBackground')}
                   </span>
                   <span aria-hidden="true" className="shrink-0 opacity-50">
                     ·
@@ -1132,7 +1140,7 @@ export function InfiniteCanvasWorkbench() {
           {doc.nodes.length === 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <p className="rounded-lg bg-card px-4 py-2 text-body text-muted-foreground shadow-elevation-sm">
-                双击空白处添加文本节点,或从左侧物料库添加节点 / 工作流模板 / AI 面板组件
+                {t('emptyCanvasHint')}
               </p>
             </div>
           )}
@@ -1140,10 +1148,10 @@ export function InfiniteCanvasWorkbench() {
           {sync.status === 'conflict' && (
             <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
               <span className="text-label text-foreground">
-                {sync.error ?? '云端画布已有更新版本'}
+                {sync.error ?? t('cloudNewer')}
               </span>
               <Button type="button" size="sm" onClick={() => void controller.overwriteRemote()}>
-                保留本地并覆盖云端
+                {t('keepLocalOverwrite')}
               </Button>
               <Button
                 type="button"
@@ -1151,7 +1159,7 @@ export function InfiniteCanvasWorkbench() {
                 variant="outline"
                 onClick={() => void controller.adoptRemote()}
               >
-                采用云端版本
+                {t('adoptCloud')}
               </Button>
             </div>
           )}
@@ -1159,7 +1167,7 @@ export function InfiniteCanvasWorkbench() {
           {sync.status === 'error' && (
             <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
               <span className="truncate text-label text-destructive">
-                {sync.error ?? '保存失败'}
+                {sync.error ?? t('saveFailed')}
               </span>
               <Button
                 type="button"
@@ -1170,7 +1178,7 @@ export function InfiniteCanvasWorkbench() {
                   else void handleSave()
                 }}
               >
-                重试
+                {t('retry')}
               </Button>
             </div>
           )}
