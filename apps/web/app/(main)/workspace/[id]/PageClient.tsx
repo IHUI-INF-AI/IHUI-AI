@@ -75,7 +75,6 @@ export default function ProjectDetailPage() {
   const [convertingId, setConvertingId] = React.useState<string | null>(null)
   const [convertError, setConvertError] = React.useState<string>()
   const [markdownResult, setMarkdownResult] = React.useState<MarkdownResult | null>(null)
-  const [selectedFolder, setSelectedFolder] = React.useState<string>()
   const [preview, setPreview] = React.useState<PreviewState | null>(null)
 
   const uploadMutation = useMutation({
@@ -232,7 +231,7 @@ export default function ProjectDetailPage() {
         convertErrorMessage={convertError}
       />
 
-      <AIWorkspaceTabs selectedFolder={selectedFolder} onSelectFolder={setSelectedFolder} />
+      <AIWorkspaceTabs />
 
       <PreviewDialog preview={preview} onClose={closePreview} />
 

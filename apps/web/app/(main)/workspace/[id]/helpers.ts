@@ -7,40 +7,6 @@ import { fetchApi, fetchRaw } from '@/lib/api'
 import type { FileItem } from '@/components/workspace/file-list'
 import type { ProjectDetail } from './types'
 
-export const AI_MOCK = {
-  diffOld: 'export function auth(token: string) {\n  return verify(token)\n}',
-  diffNew:
-    'export function auth(token: string): Promise<User> {\n  return verify(token).then(decode)\n}',
-  inlineDiff:
-    ' export function auth(token) {\n-  return verify(token)\n+  return verify(token).then(decode)\n }',
-  tasks: [
-    {
-      id: 't1',
-      title: 'review 认证模块',
-      status: 'in-progress' as const,
-      priority: 'high' as const,
-      assignee: 'Alice',
-    },
-    { id: 't2', title: '补充 README', status: 'todo' as const, priority: 'low' as const },
-  ],
-  routines: [
-    { id: 'r1', name: '每日构建', schedule: '0 9 * * *', enabled: true, lastRun: '今天 09:00' },
-    { id: 'r2', name: '每周清理', schedule: '0 0 * * 0', enabled: false },
-  ],
-  folders: [
-    {
-      id: 'f1',
-      name: 'src',
-      path: '/src',
-      children: [
-        { id: 'f1-1', name: 'auth', path: '/src/auth' },
-        { id: 'f1-2', name: 'utils', path: '/src/utils' },
-      ],
-    },
-    { id: 'f2', name: 'tests', path: '/tests' },
-  ],
-}
-
 export async function fetchProject(id: string): Promise<ProjectDetail> {
   const res = await fetchApi<{ project: ProjectDetail }>(`/api/workspace/projects/${id}`)
   if (!res.success) throw new Error(res.error)
