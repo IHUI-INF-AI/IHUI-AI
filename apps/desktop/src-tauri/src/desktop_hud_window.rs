@@ -159,7 +159,7 @@ fn hud_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
 
 /// 把 HUD 从截屏/录屏里排除(WDA_EXCLUDEFROMCAPTURE,Win10 2004+)。
 #[cfg(target_os = "windows")]
-fn exclude_from_capture(win: &tauri::WebviewWindow) -> Result<(), String> {
+pub(crate) fn exclude_from_capture(win: &tauri::WebviewWindow) -> Result<(), String> {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{
         SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE,
@@ -172,7 +172,7 @@ fn exclude_from_capture(win: &tauri::WebviewWindow) -> Result<(), String> {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn exclude_from_capture(_win: &tauri::WebviewWindow) -> Result<(), String> {
+pub(crate) fn exclude_from_capture(_win: &tauri::WebviewWindow) -> Result<(), String> {
     Ok(())
 }
 

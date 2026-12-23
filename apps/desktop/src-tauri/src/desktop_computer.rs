@@ -458,8 +458,12 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
             if absolute {
                 validate_point(x, y)?;
                 move_pointer(x, y)?;
+                crate::desktop_cursor_overlay::pulse("move", x, y);
             } else {
                 move_pointer_relative(x.round() as i32, y.round() as i32)?;
+                if let Some((cx, cy)) = crate::desktop_cursor_overlay::cursor_position() {
+                    crate::desktop_cursor_overlay::pulse("move", cx, cy);
+                }
             }
         }
         "mouse_click" => {
@@ -473,6 +477,7 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 .unwrap_or(1)
                 .clamp(1, 10) as u32;
             click_pointer(x, y, button, count)?;
+            crate::desktop_cursor_overlay::pulse("click", x, y);
         }
         "mouse_scroll" => {
             // 单位是滚轮格(与 MCP schema / 页面桥 enigo 一致),原生侧再换算成 SendInput 的 120 倍。
@@ -481,18 +486,27 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
             if delta_y == 0 && delta_x == 0 {
                 return Err(ComputerError::invalid("deltaY/deltaX 不能同时为 0"));
             }
+            let mut anchor = (None, None);
             if let (Some(x), Some(y)) = (
                 params.get("x").and_then(Value::as_f64),
                 params.get("y").and_then(Value::as_f64),
             ) {
                 validate_point(x, y)?;
                 move_pointer(x, y)?;
+                anchor = (Some(x), Some(y));
             }
             if delta_y != 0 {
                 scroll_pointer(delta_y.clamp(-10_000, 10_000) as i32, false)?;
             }
             if delta_x != 0 {
                 scroll_pointer(delta_x.clamp(-10_000, 10_000) as i32, true)?;
+            }
+            let point = match anchor {
+                (Some(x), Some(y)) => Some((x, y)),
+                _ => crate::desktop_cursor_overlay::cursor_position(),
+            };
+            if let Some((x, y)) = point {
+                crate::desktop_cursor_overlay::pulse("scroll", x, y);
             }
         }
         "keyboard_type" => {

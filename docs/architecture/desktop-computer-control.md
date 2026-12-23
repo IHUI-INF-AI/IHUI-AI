@@ -99,6 +99,16 @@ desktop_computer 安全内核
 - **Web 接线**:`apps/web/src/lib/desktop-hud-voice.ts` 动态加载 Tauri invoke,非 Tauri 环境静默 no-op;`use-realtime-voice.ts` 在状态/音量/当前一句字幕变化时同步、停止/卸载时关闭,不另建第二套语音状态机。
 - **演示取证**:仅 `IHUI_DESKTOP_HUD_DEMO=1` 时启动模拟循环,生产不设变量不启动。
 
+### 7.1 AI 指针高亮层
+
+`desktop_cursor_overlay.rs` + `shell/desktop-cursor.html` / `desktop-cursor.js` 让用户看见 AI 的手落在屏幕哪里(Skydive 类可见反馈):
+
+- **触发面**:只在 `desktop_computer::execute_mutating` 的 `mouse_move`、`mouse_click`、`mouse_scroll` 真正执行成功后调用 `desktop_cursor_overlay::pulse(kind, x, y)`;只读动作、被安全门拒绝的动作、`dry_run`/`guide` 均不亮。
+- **窗口形态**:72×72 逻辑像素透明置顶小窗 `desktop-cursor-overlay`,以动作点为中心定位;复用 `browser_pip_window::apply_pip_window_styles` / `show_pip_window_without_activating`,设置 `set_ignore_cursor_events(true)` 鼠标穿透,复用 `desktop_hud_window::exclude_from_capture` 从截屏排除,独立 WebView2 profile `desktop-cursor-overlay-profile`。
+- **视觉**:点击为天蓝水波双环 + 白芯,滚动为紫色双环 + 上下箭头,移动为绿色小环;单次约 700ms 后由 Rust 隐藏,连续动作按 `SEQ` 合并不提前熄灭。
+- **零 IPC 面**:不新增 Tauri 命令、权限或远程能力,网页/模型无法直接触发;AppHandle 未初始化(单测)时脉冲为静默空操作。
+- **取证**:`file:///C:/IHUI-AI/apps/desktop/src-tauri/shell/desktop-cursor.html?preview=click` 可本地预览。
+
 ## 8. 本地快捷命令解析器
 
 `desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层,当前只做**解析**(无副作用),执行仍由 `desktop_computer::execute_action` 统一过安全门:
@@ -114,6 +124,7 @@ desktop_computer 安全内核
 # Rust 单测(需先加载 MSVC 环境)
 cargo test --lib desktop_computer
 cargo test --lib desktop_hud_window
+cargo test --lib desktop_cursor_overlay
 cargo test --lib desktop_quick_commands
 
 # Web 语音接线单测
