@@ -6357,7 +6357,7 @@ if ($webBg) {
         }
     }
     $bgGateArgs = @()
-    if ($bgGate) { $bgGateArgs = @('--gate-cmd', $bgGate, '--gate-timeout', '300') }
+    if ($bgGate) { $bgGateArgs = @('--gate-cmd', $bgGate, '--gate-timeout', '1900') }
     # 2026-12-18 提速:web 蓝绿切换期间(起目标色/对照闸/切流/20s 排空,约 30s)后台预热 API 非活跃色。
     # 预热的只是 standby 色(不接流量、不跑定时任务),写 runtime 记录与 code-sha;之后真正 api 蓝绿
     # 看到目标色已健康且 sha 一致会跳过启动,把 API 目标色冷启动(实测 ~17s)完全藏进 web 切换窗口。
@@ -6390,7 +6390,7 @@ if ($webBg) {
     # 记录本轮实际构建产物对应的 sha(不能用并行提交推进后的 HEAD,否则 runtime 会把旧产物标成新提交)。
     $webCodeShaArg = if ($buildSha -match '^[0-9a-f]{40,64}$') { " --code-sha $buildSha" } else { '' }
     $bgArgLine = "$(ConvertTo-IhuiWinArg $bgMjs) --target $webTarget --defer-drain --svc-blue IHUI-WEB-BLUE --svc-green IHUI-WEB-GREEN --port-blue 8851 --port-green 8852 --health-path / --health-match `"<!DOCTYPE html`" --state-file $(ConvertTo-IhuiWinArg $WebBgStateFile) --log-file $(ConvertTo-IhuiWinArg $WebBgLogFile)$webCodeShaArg"
-    if ($bgGate) { $bgArgLine += " --gate-cmd $(ConvertTo-IhuiWinArg $bgGate) --gate-timeout 300" }
+    if ($bgGate) { $bgArgLine += " --gate-cmd $(ConvertTo-IhuiWinArg $bgGate) --gate-timeout 1900" }
     $webBgProc = Start-Process -FilePath $bgNode -ArgumentList $bgArgLine -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput $bgOutFile -RedirectStandardError $bgErrFile
     $webBgSw = [Diagnostics.Stopwatch]::StartNew()
     $webSwitchSeen = $false
