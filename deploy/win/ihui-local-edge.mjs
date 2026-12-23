@@ -2401,6 +2401,9 @@ let prewarmEpoch = 0
 // 最近一次真实访客请求时间（内网预热端口的自发请求不算）：预热工人看到访客刚来过就暂停，
 // 避免把十几发 SSR 排在前面让用户的冷首访等出秒级；空闲后自动续跑。
 let lastUserRequestAt = 0
+// 最近一次活跃色切换时间：换槽后旧色标记的 mtime 必然早于它，避免把刚下线的旧构建当新目标再预热 50 秒。
+let lastActiveWebColorChangeAt = 0
+let lastActiveWebColorSeen = ''
 function webBuildRevision(sig) {
   const s = String(sig || '')
   const i = s.indexOf(':')
@@ -2430,6 +2433,8 @@ function readActiveWebBuildInfo() {
 
 function noteActiveWebInfo(info) {
   if (!info || !info.color) return
+  if (lastActiveWebColorSeen && lastActiveWebColorSeen !== info.color) lastActiveWebColorChangeAt = Date.now()
+  lastActiveWebColorSeen = info.color
   activeWebColor = info.color
   if (info.ports) activeWebPorts = info.ports
 }
@@ -6184,6 +6189,8 @@ function prewarmInactiveWebTarget() {
   if (!sha || sha === 'nosha') return
   // 只预热本次进程启动之后刚写入的目标构建标记，避免启动时把上一轮遗留的备色再白白打一遍。
   if (!(mtimeMs > EDGE_PROCESS_STARTED_AT - 60000)) return
+  // 换槽后原活跃色变成“非活跃”，它上面还是刚下线的旧构建：标记早于切流时刻就不再预热。
+  if (lastActiveWebColorChangeAt && mtimeMs < lastActiveWebColorChangeAt - 5000) return
   const key = `${targetColor}:${sha}:${Math.round(mtimeMs)}`
   if (key === inactiveTargetWarmSeenKey) return
   inactiveTargetWarmSeenKey = key
