@@ -8590,6 +8590,9 @@ async function runPrehydrateWorker() {
   const job = workerData || {}
   const manifestOverride = loadStagedPrepManifestOverride(job.targetColor, job.sha)
   if (!manifestOverride) throw new Error(`prebuild manifests missing for ${job.targetColor}:${String(job.sha || '').slice(0, 10)}`)
+  jsBundleManifest = manifestOverride.jsBundleManifest
+  cssBundleManifest = manifestOverride.cssBundleManifest
+  jsBundleCoreChunks = manifestOverride.jsBundleCoreChunks
   publicFontManifest = loadPublicFontManifest()
   try {
     loadPublicI18nKeys()

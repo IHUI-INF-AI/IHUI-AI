@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import Fastify from 'fastify'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
@@ -20,6 +20,7 @@ import {
 } from '../src/services/relay-magpie-artifacts-runtime.js'
 import {
   ARTIFACT_TELEMETRY_RATE_PER_MIN,
+  artifactTelemetryPath,
   recentArtifactTelemetry,
   resetArtifactTelemetryForTests,
 } from '../src/services/relay-magpie-artifacts-telemetry.js'
@@ -278,6 +279,17 @@ describe('artifact_check static verification and telemetry', () => {
     expect(structured<{ runtime_telemetry?: unknown[] }>(checkedV1).runtime_telemetry).toHaveLength(
       2,
     )
+
+    // 遥测落盘：清空内存模拟进程重启后，仍能从 <artifact>/telemetry.json 读回事件。
+    expect(existsSync(artifactTelemetryPath(id))).toBe(true)
+    resetArtifactTelemetryForTests()
+    const afterRestart = recentArtifactTelemetry(id, 1)
+    expect(afterRestart).toHaveLength(2)
+    expect(afterRestart.map((ev) => ev.kind)).toEqual(['unhandledrejection', 'error'])
+    const checkedAfterRestart = await callArtifactsMcpTool('artifact_check', { id, version: 1 }, {})
+    expect(
+      structured<{ runtime_telemetry?: unknown[] }>(checkedAfterRestart).runtime_telemetry,
+    ).toHaveLength(2)
 
     let hitLimit = false
     for (let i = 0; i < ARTIFACT_TELEMETRY_RATE_PER_MIN + 5; i++) {
