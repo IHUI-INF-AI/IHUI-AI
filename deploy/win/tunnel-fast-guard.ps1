@@ -10,8 +10,11 @@
 # 覆盖 HTTP2/IPv4、QUIC/IPv4、QUIC/IPv6、HTTP2/IPv6 四条独立路径），单个连接器故障不中断整站；
 # 重启前先探测 Cloudflare 边缘 7844 是否可达，本机断网时不盲目重启；每个任务冷却 180 秒。
 # 同时把 cloudflared 进程与本守护自身提到 AboveNormal 优先级，降低满负载时被构建任务饿死的概率。
+# 另外每轮经 127.0.0.1:443 探一次入口转发器端到端健康（/api/health，Host: api.aizhs.top）：
+# 连续 3 次异常先直连主源 1443 与备源 8443 分辨——只要任一后端仍健康就判定是 IHUI-EDGE-FRONT 自身
+# 假死/退出，立刻重启该服务；两个后端都异常则不盲目重启转发器（交给 edge-bundle-watch 恢复边缘）。
 # 与分钟级深度看门（watch-cloudflared-tunnel.ps1，负责真实公网探针、源站辨别、自动补装任务）互补：
-# 本脚本只做本机 metrics 快速存活与重启，不探测公网、不自动补装任务。
+# 本脚本只做本机 metrics 快速存活、443 入口链路健康与重启，不探测公网、不自动补装任务。
 param(
   [int]$IntervalSec = 10,
   [int]$ProbeTimeoutSec = 2,
@@ -27,7 +30,18 @@ param(
     'http://127.0.0.1:20243/ready|IHUI-Cloudflared-C',
     'http://127.0.0.1:20244/ready|IHUI-Cloudflared-D'
   ),
+  # 经 443 入口转发器的端到端健康探针及主/备源直连探针（用于区分转发器假死与后端不可用）
+  [string]$EdgeProbeUrl = 'https://127.0.0.1/api/health',
+  [string]$EdgeProbeHost = 'api.aizhs.top',
+  [string]$EdgeLocalProbeUrl = 'https://127.0.0.1:1443/api/health',
+  [string]$EdgeBackupProbeUrl = 'https://192.168.1.37:8443/api/health',
+  [string]$EdgeBackupProbeHost = 'fast.aizhs.top',
+  [string]$EdgeServiceName = 'IHUI-EDGE-FRONT',
+  [int]$EdgeFailThreshold = 3,
+  [int]$EdgeCooldownSec = 180,
+  [int]$EdgeRestartWaitSec = 20,
   [switch]$SkipEdgeReachCheck,
+  [switch]$SkipEdgeProbe,
   [switch]$Once
 )
 $ErrorActionPreference = 'SilentlyContinue'
@@ -78,6 +92,66 @@ function Test-CloudflareEdgeTcp {
     } catch {} finally { if ($c) { $c.Dispose() } }
   }
   return $false
+}
+
+function Get-CurlHttpCode([string[]]$CurlArgs, [int]$MaxSec) {
+  $out = & 'C:\Windows\System32\curl.exe' -sS -k --noproxy '*' -m $MaxSec -o NUL -w '%{http_code}' @CurlArgs 2>$null
+  $t = ([string]$out).Trim()
+  if ($t -match '^\d{3}$') { return $t }
+  return '000'
+}
+
+function Invoke-EdgeFrontWatch([int64]$nowTs) {
+  if ($SkipEdgeProbe) { return $false }
+  $key = '__edge__'
+  $st = $states[$key]
+  $fail = if ($st) { [int]$st.fs } else { 0 }
+  $lastRestart = if ($st) { [int64]$st.rt } else { [int64]0 }
+  $noted = if ($st) { [bool]$st.el } else { $false }
+  $code = Get-CurlHttpCode @('-H', ('Host: ' + $EdgeProbeHost), $EdgeProbeUrl) 3
+  if ($code -eq '200') {
+    if ($fail -gt 0 -or $noted) {
+      Write-GuardLog ("入口转发器 443 链路已恢复 health=200（此前连续异常 " + $fail + " 次）")
+      $states[$key] = @{ fs = 0; rt = $lastRestart; el = $false }
+      return $true
+    }
+    return $false
+  }
+  $streak = $fail + 1
+  if ($streak -lt $EdgeFailThreshold) {
+    if ($fail -eq 0) { Write-GuardLog ("入口转发器 443 链路 health=" + $code + " 连续异常 1/" + $EdgeFailThreshold + "，观察中") }
+    $states[$key] = @{ fs = $streak; rt = $lastRestart; el = $false }
+    return $true
+  }
+  if (($nowTs - $lastRestart) -lt $EdgeCooldownSec) {
+    if ($fail -lt $EdgeFailThreshold) {
+      Write-GuardLog ("入口转发器 443 链路 health=" + $code + " 仍异常，重启冷却中(" + ($nowTs - $lastRestart) + "s < " + $EdgeCooldownSec + "s)，跳过")
+    }
+    $states[$key] = @{ fs = $EdgeFailThreshold; rt = $lastRestart; el = $noted }
+    return $true
+  }
+  $localCode = Get-CurlHttpCode @('-H', ('Host: ' + $EdgeProbeHost), $EdgeLocalProbeUrl) 2
+  $backupCode = Get-CurlHttpCode @('-H', ('Host: ' + $EdgeBackupProbeHost), $EdgeBackupProbeUrl) 2
+  if (($localCode -ne '200') -and ($backupCode -ne '200')) {
+    if (-not $noted) {
+      Write-GuardLog ("入口 443 链路 health=" + $code + " 异常，主源1443=" + $localCode + "、备源8443=" + $backupCode + " 也异常，判定非入口转发器问题，跳过重启")
+    }
+    $states[$key] = @{ fs = $EdgeFailThreshold; rt = $lastRestart; el = $true }
+    return $true
+  }
+  Write-GuardLog ("入口转发器 443 链路 health=" + $code + " 连续 " + $streak + " 次异常，主源1443=" + $localCode + "、备源8443=" + $backupCode + " -> 重启服务 " + $EdgeServiceName)
+  try { Restart-Service -Name $EdgeServiceName -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $EdgeServiceName + " 失败: " + $_.Exception.Message) }
+  $ok = $false
+  $final = $code
+  $deadline = (Get-Date).AddSeconds($EdgeRestartWaitSec)
+  while ((Get-Date) -lt $deadline) {
+    Start-Sleep -Seconds 2
+    $final = Get-CurlHttpCode @('-H', ('Host: ' + $EdgeProbeHost), $EdgeProbeUrl) 3
+    if ($final -eq '200') { $ok = $true; break }
+  }
+  if ($ok) { Write-GuardLog ("入口转发器 443 链路重启后已恢复 health=200") } else { Write-GuardLog ("入口转发器 443 链路重启后仍未恢复 health=" + $final) }
+  $states[$key] = @{ fs = 0; rt = $nowTs; el = $false }
+  return $true
 }
 
 function Optimize-ProcessPriority {
@@ -181,6 +255,7 @@ while ($true) {
       $dirty = $true
       if ($Once) { break }
     }
+    if (Invoke-EdgeFrontWatch $now) { $dirty = $true }
     if ($dirty) { Save-GuardState }
   } catch {
     Write-GuardLog ("fast-guard loop error: " + [string]$_.Exception.Message)

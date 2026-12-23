@@ -39,7 +39,7 @@ test('回归锁：看门同时看护协议×IP双栈四条独立路径连接器 
   assert.ok(w.includes('replicas = $repObj'), '状态文件要持久化各副本连续失败计数')
 })
 
-test('回归锁：常驻快速看门每 10 秒直读四连接器 /ready，连续异常即重启并提升关键进程优先级', () => {
+test('回归锁：常驻快速看门每 10 秒直读四连接器 /ready 与 443 入口链路，连续异常即重启并提升关键进程优先级', () => {
   const g = read('deploy/win/tunnel-fast-guard.ps1')
   const ins = read('deploy/win/install-tunnel-fast-guard.ps1')
   assert.ok(g.includes('127.0.0.1:20241/ready|IHUI-Cloudflared'), '快速看门必须覆盖主连接器 metrics 20241')
@@ -51,6 +51,8 @@ test('回归锁：常驻快速看门每 10 秒直读四连接器 /ready，连续
   assert.ok(g.includes("PriorityClass -ne 'AboveNormal'") && g.includes("$self.PriorityClass = 'AboveNormal'"), '必须把 cloudflared 与守护自身提到 AboveNormal 降低满负载饿死概率')
   assert.ok(g.includes('Test-CloudflareEdgeTcp') && g.includes('跳过重启'), '本机外网不可达时不得盲目重启连接器')
   assert.ok(g.includes('/End /TN $task') && g.includes('/Run /TN $task'), '连续异常达到阈值时要重启对应计划任务')
+  assert.ok(g.includes('Invoke-EdgeFrontWatch') && g.includes("https://127.0.0.1/api/health") && g.includes('EdgeLocalProbeUrl') && g.includes('Restart-Service -Name $EdgeServiceName'), '必须每轮守护 443 入口链路并在转发器假死时重启服务')
+  assert.ok(g.includes('主源1443=') && g.includes('备源8443=') && g.includes('跳过重启'), '主备源同时异常时不得盲目重启入口转发器')
   assert.ok(g.includes('[switch]$Once'), '要支持单轮自检模式')
   assert.ok(ins.includes('S-1-5-18') && ins.includes('BootTrigger') && ins.includes('MultipleInstancesPolicy>IgnoreNew'), '常驻任务必须是 SYSTEM + 开机启动 + 防重入')
   assert.ok(ins.includes('-WindowStyle Hidden') && ins.includes('[Text.Encoding]::Unicode'), '必须隐藏窗口并以 UTF-16 写任务 XML')
