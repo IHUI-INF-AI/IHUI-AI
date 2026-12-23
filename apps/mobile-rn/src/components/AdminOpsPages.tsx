@@ -25,7 +25,8 @@ import {
   unblockIp,
   upsertImAdapter,
 } from '@ihui/api-client'
-import { EmptyState, SearchInput } from '@ihui/rn-app'
+import { EmptyState, ListPager, SearchInput } from '@ihui/rn-app'
+import { useI18n } from '../i18n'
 import { rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import {
@@ -895,6 +896,7 @@ export function AdminIpReputation({ colorScheme }: AdminPageProps) {
 /* ==================== 登录日志 ==================== */
 
 export function AdminLoginLogs({ colorScheme }: AdminPageProps) {
+  const { t } = useI18n()
   const { tk, card } = useAdminUi(colorScheme)
   const [rows, setRows] = useState<Row[]>([])
   const [total, setTotal] = useState(0)
@@ -1024,19 +1026,15 @@ export function AdminLoginLogs({ colorScheme }: AdminPageProps) {
           )
         })
       )}
+      <ListPager
+        t={t}
+        page={page}
+        totalPages={rows.length >= 20 ? page + 1 : page}
+        onPageChange={(nextPage) => void load(nextPage)}
+        colorScheme={colorScheme}
+        disabled={loading}
+      />
       <ActionRow>
-        <ActionButton
-          label="上一页"
-          variant="outline"
-          disabled={page <= 1 || loading}
-          onPress={() => void load(page - 1)}
-        />
-        <ActionButton
-          label="下一页"
-          variant="outline"
-          disabled={rows.length < 20 || loading}
-          onPress={() => void load(page + 1)}
-        />
         <ActionButton
           label={confirmClean ? '再次点击确认清空全部日志' : '清空日志'}
           variant="destructive"

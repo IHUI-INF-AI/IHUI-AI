@@ -1082,7 +1082,7 @@
     "dockContainerBatteryChargingOn": "충전 중",
     "dockContainerBatteryChargingOff": "배터리 사용",
     "dockContainerBatteryInvalid": "배터리 잔량은 0~100 사이의 정수여야 하며 충전 상태를 선택해야 합니다",
-    "dockContainerDisableSensors": "모션 센서 차단"
+    "dockContainerDisableSensors": "모션 센서 및 하드웨어 주변기기 차단"
   },
   "a11y": {
     "download": "다운로드",

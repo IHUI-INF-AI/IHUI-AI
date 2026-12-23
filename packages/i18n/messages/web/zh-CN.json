@@ -1082,7 +1082,7 @@
     "dockContainerBatteryChargingOn": "充电中",
     "dockContainerBatteryChargingOff": "使用电池",
     "dockContainerBatteryInvalid": "电池电量需为 0-100 的整数，并选择充电状态",
-    "dockContainerDisableSensors": "屏蔽运动传感器"
+    "dockContainerDisableSensors": "屏蔽运动传感器与硬件外设"
   },
   "a11y": {
     "previewLoadFailed": "预览加载失败。",

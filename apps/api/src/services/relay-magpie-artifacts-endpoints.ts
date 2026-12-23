@@ -399,6 +399,11 @@ export async function invokeArtifactEndpoint(
   id: string,
   version: number,
   rawReq: EndpointRequest,
+  viewer: { id: string; level: string; isOwner: boolean } = {
+    id: 'owner',
+    level: 'owner',
+    isOwner: true,
+  },
 ): Promise<EndpointResponse> {
   let meta
   try {
@@ -426,7 +431,7 @@ export async function invokeArtifactEndpoint(
     params: match.params,
     ...(req.query ? { query: req.query } : {}),
     ...(req.body !== undefined ? { body: req.body } : {}),
-    viewer: { id: 'owner', level: 'owner', isOwner: true },
+    viewer,
   }
   const driver = `
 const module = { exports: {} };

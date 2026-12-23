@@ -2395,3 +2395,13 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`（新增 2 条）：① 分享页注入配置/Cookie/非 owner viewer，view 角色读成功写 403、坏令牌 403、`set_access default_role=interact` 后可写入/更新/查询且落到制品数据、未知动作与未知 rt 接口拒绝；② 未声明 db 的分享拒绝 db 运行时，房间 guest 连接在 peer 列表标记 `guest:true`。
 - **验证读数**：新增 `relay-magpie-artifacts-share-live.test.ts` **2/2 通过**；与 `relay-magpie-artifacts-share`、`-runtime`、`-room` 合并 **4 文件 23/23 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：自托管分享无登录/邮箱验证码体系，访客身份为 Cookie 匿名 guest，角色取 `default_role`（默认 view，可经 `set_access` 调为 interact/edit 等），未做按邮箱 ACL 登录校验与访客 access 申请页面；分享页 `endpoints`/`server` 实时接口与 `sample` 等未开放；分享导入不复制资产文件与 `/_blob/` 引用；`artifact_repl`、登录态查看器/`atwork` 等仍留后续批次；Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+### 第 379 批（2026-12-23）：分享页实时 endpoints 与 server 同步（含访客身份与角色闸门）
+
+- **缺口与目标**：上游 Live sharing 文档说明共享副本同样服务 `endpoints` 与 `server`（第 381、397 行），声明 `endpoints`/`server` 能力的分享页应能调用端点处理器、同步服务端状态与读写服务端文件；我方第 378 批分享页只开放 `db`/`room`。本批复用 `invokeArtifactEndpoint` 端点执行器、`getServerState`/`syncServerOps`/`putServerFile`/`deleteServerFile`/`watchServerSeq`/`readServerSeq` 服务端状态与文件层、`serveArtifactServerEvents` 同构 SSE 实现，不新增第二套端点或服务端存储。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-endpoints.ts`：`invokeArtifactEndpoint` 增加第 4 个可选参数 `viewer: { id, level, isOwner }`（默认 owner），并写入端点处理器请求载荷 `viewer`；普通制品页与 MCP 调用保持原行为。
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：`sharedPageRuntimeConfig` 按分享声明能力补 `endpoints`/`server`；`handleShareRuntimePost` 新增两个分支：`endpoints` 以访客身份 `{ id: 'v-'+visitorId, level: 可写 ? 'interact' : 'view', isOwner: false }` 调用 `invokeArtifactEndpoint`；`server` 支持 `get`/`sync`/`push`/`file_put`/`file_delete`，写类操作按分享角色闸门（`view` 只读，`interact` 及以上可写，`push` 的 who 为访客 id），复用既有服务端状态与文件存储；新增导出 `serveShareServerEvents`，复用 `watchServerSeq`/`readServerSeq` 推送 SSE。
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：注册 `GET /api/shares/:shareId/rt/_api/server/events` 调用 `serveShareServerEvents`，与既有分享运行时 POST/SSE/WebSocket 路由同处注册。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 3 条测试，覆盖分享页注入 `endpoints`/`server` 能力、`view` 角色端点收到非 owner viewer 且 `server push` 403 `not_granted`、`get` 快照、`set_access default_role=interact` 后同一访客可写（push seq/state、file_put/file_delete 成功）与端点角色升为 `interact`。
+- **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **3/3 通过**；与 `-share`、`-runtime`、`-room`、`-endpoints` 合并 **5 文件 26/26 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：分享访客仍是匿名 Cookie guest，角色取 `default_role`，未做邮箱 ACL 登录校验与访客 access 申请页；分享页 `sample`/`reads`/`assets` 等命名空间仍未开放；`artifact_repl`、登录态查看器/`atwork` 等留后续；Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。

@@ -1082,7 +1082,7 @@
     "dockContainerBatteryChargingOn": "充電中",
     "dockContainerBatteryChargingOff": "使用電池",
     "dockContainerBatteryInvalid": "電池電量需為 0-100 的整數，並選擇充電狀態",
-    "dockContainerDisableSensors": "封鎖運動感應器"
+    "dockContainerDisableSensors": "封鎖運動感應器與硬體周邊"
   },
   "a11y": {
     "previewLoadFailed": "預覽載入失敗。",

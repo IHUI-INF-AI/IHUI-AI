@@ -2048,7 +2048,7 @@ export interface DockedBrowserContainer {
   batteryLevel?: number | null
   /** 容器级电池充电状态 */
   batteryCharging?: boolean | null
-  /** 是否屏蔽运动/环境传感器与方向事件 */
+  /** 是否屏蔽运动/环境传感器、方向事件与 USB/蓝牙/HID/串口/游戏手柄/MIDI 硬件外设接口 */
   disableSensors?: boolean | null
   /** 容器级网络类型（navigator.connection.effectiveType：slow-2g/2g/3g/4g） */
   connectionType?: string | null

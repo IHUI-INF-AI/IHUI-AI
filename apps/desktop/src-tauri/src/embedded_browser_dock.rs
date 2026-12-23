@@ -3489,6 +3489,14 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     ['accelerometer', 'gyroscope', 'magnetometer', 'ambient-light-sensor'].forEach(function (name) {
       OVERRIDES[name] = 'denied';
     });
+    ['usb', 'bluetooth', 'hid', 'serial', 'getGamepads', 'requestMIDIAccess'].forEach(function (name) {
+      var hide = function () { return undefined; };
+      try { Object.defineProperty(Navigator.prototype, name, { configurable: true, get: hide }); } catch (e) {}
+      try { Object.defineProperty(navigator, name, { configurable: true, get: hide }); } catch (e) {}
+    });
+    ['USB', 'Bluetooth', 'HID', 'Serial', 'Gamepad', 'MIDI'].forEach(function (name) {
+      try { Object.defineProperty(window, name, { configurable: true, get: function () { return undefined; } }); } catch (e) {}
+    });
   }
   if (Object.keys(OVERRIDES).length) {
     try {

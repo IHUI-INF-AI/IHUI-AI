@@ -1082,7 +1082,7 @@
     "dockContainerBatteryChargingOn": "Charging",
     "dockContainerBatteryChargingOff": "On battery",
     "dockContainerBatteryInvalid": "Battery level must be an integer from 0 to 100 with a charging state",
-    "dockContainerDisableSensors": "Block motion sensors"
+    "dockContainerDisableSensors": "Block motion sensors and hardware peripherals"
   },
   "a11y": {
     "previewLoadFailed": "Preview failed to load.",
