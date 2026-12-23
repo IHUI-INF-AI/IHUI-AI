@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from typing import Any
 
 from app.core.logging import get_logger
@@ -208,6 +209,16 @@ def build_credentials_from_profile_cookies(
     平台未知或过滤后为空时返回 None,不拿空凭证覆盖账号。
     """
     normalized = normalize_cookies(cookies)
+    if not normalized:
+        return None
+    now = time.time()
+    normalized = [
+        item for item in normalized
+        if not (
+            isinstance(item.get("expires"), (int, float))
+            and 0 < float(item["expires"]) <= now
+        )
+    ]
     if not normalized:
         return None
     flat: dict[str, str] = {}
