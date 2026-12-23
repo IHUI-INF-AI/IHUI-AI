@@ -74,9 +74,15 @@ export interface ShareInviteLink {
 export interface ShareAccessState {
   access: ShareAccessMode
   defaultRole: ShareRole
+  comments: boolean
   acl: ShareAclEntry[]
   requests: ShareAccessRequest[]
   links: ShareInviteLink[]
+}
+
+/** 链接评论开关：显式布尔优先，未设置时沿用上游旧规则（受邀分享默认可评论）。 */
+export function shareCommentsOn(share: Pick<ArtifactShareRecord, 'comments' | 'access'>): boolean {
+  return typeof share.comments === 'boolean' ? share.comments : share.access === 'invited'
 }
 
 export interface ShareEmailChallenge {
@@ -88,7 +94,7 @@ export interface ShareEmailChallenge {
   tries: number
 }
 
-export interface ArtifactShareRecord extends ShareAccessState {
+export interface ArtifactShareRecord extends Omit<ShareAccessState, 'comments'> {
   id: string
   url: string
   token: string
@@ -96,6 +102,7 @@ export interface ArtifactShareRecord extends ShareAccessState {
   version: number
   at: string
   data?: boolean
+  comments?: boolean
   note?: string
   /** 已通过邮箱验证的访客：访客 id -> 小写邮箱的 SHA-256（不保存明文邮箱）。 */
   visitorEmails?: Record<string, string>
@@ -127,6 +134,7 @@ export interface ShareAccessPatch {
   decision?: string
   inviteRole?: string
   remove?: string
+  comments?: boolean
 }
 
 export interface ShareBundleFile {
@@ -267,6 +275,7 @@ async function readShareRecord(
     ...(typeof parsed.note === 'string' && parsed.note ? { note: parsed.note } : {}),
     access: isShareAccessMode(parsed.access) ? parsed.access : 'anyone',
     defaultRole: role,
+    ...(typeof parsed.comments === 'boolean' ? { comments: parsed.comments } : {}),
     acl: Array.isArray(parsed.acl) ? parsed.acl : [],
     requests: Array.isArray(parsed.requests) ? parsed.requests : [],
     links: Array.isArray(parsed.links) ? parsed.links : [],
@@ -392,6 +401,7 @@ export async function shareArtifactLatest(
       ...(latest.capabilities?.db ? { data: true } : {}),
       access: old?.access ?? 'anyone',
       defaultRole: old?.defaultRole ?? 'view',
+      comments: old ? shareCommentsOn(old) : false,
       acl: old?.acl ?? [],
       requests: old?.requests ?? [],
       links: old?.links ?? [],
@@ -440,6 +450,7 @@ function publicAccessState(record: ArtifactShareRecord): ShareAccessState {
   return {
     access: record.access,
     defaultRole: record.defaultRole,
+    comments: shareCommentsOn(record),
     acl: record.acl,
     requests: record.requests,
     links: record.links.map((link) => ({
@@ -1049,6 +1060,10 @@ export async function setShareAccess(
   return withShareLock(env, async () => {
     const record = await readShareRecord(id, env)
     if (!record) throw new ArtifactError('not_shared', "it isn't shared")
+    if (patch.comments !== undefined && typeof patch.comments !== 'boolean') {
+      throw new ArtifactError('bad_request', 'comments must be true or false')
+    }
+    record.comments = typeof patch.comments === 'boolean' ? patch.comments : shareCommentsOn(record)
     if (patch.access !== undefined && patch.access !== '') {
       if (!isShareAccessMode(patch.access)) {
         throw new ArtifactError('bad_request', 'access must be anyone or invited')

@@ -152,6 +152,7 @@ export const MessageContextMenu = React.memo(function MessageContextMenu({
   // 层栈身份:同组件多实例互不相同
   const autoId = React.useId()
   const stackId = `message-context-menu:${autoId}`
+  const t = useTranslations('chat')
 
   // 边界检测:避免菜单超出视口
   React.useEffect(() => {

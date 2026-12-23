@@ -1,0 +1,403 @@
+/**
+ * Magpie Artifacts 分享链接评论（2026-12-24 第 429 批）。
+ *
+ * 对标上游 `site/live.js` 的 `handleComments`：评论按分享保存、按制品版本标记
+ * `here`，支持 list / create / reply / resolve / delete / purge，含访客名字清洗、
+ * 位置锚点校验、每分享 1000 条、每访客 200 条、每地址每小时 300 次写入限制。
+ * 持久化落在制品目录 `share-comments.json`，用文件锁串行并原子替换，供多进程共享。
+ */
+import { createHash, randomBytes } from 'node:crypto'
+import { promises as fs } from 'node:fs'
+import { join } from 'node:path'
+import { artifactFolder } from './relay-magpie-artifacts.js'
+import { acquireFileLock } from './relay-magpie-file-lock.js'
+import { ArtifactRuntimeError } from './relay-magpie-artifacts-runtime.js'
+import type { ArtifactShareRecord } from './relay-magpie-artifacts-share.js'
+
+const COMMENTS_FILE = 'share-comments.json'
+const COMMENTS_LOCK = '.share-comments-lock'
+const MAX_COMMENTS = 1000
+const MAX_COMMENT = 2000
+const MAX_BY = 200
+const MAX_LABEL = 80
+const MAX_QUOTE = 512
+const MAX_ANCHOR = 1024
+const MAX_NAME = 40
+const WRITES_PER_HOUR = 300
+const HOUR_MS = 3600_000
+
+export interface ShareCommentAnchor {
+  path: string
+  x: number
+  y: number
+  w?: number
+  h?: number
+}
+
+interface ShareCommentRow {
+  id: string
+  parent: string
+  authorId: string
+  authorName: string
+  text: string
+  resolved: boolean
+  created: number
+  anchor?: ShareCommentAnchor
+  label?: string
+  quote?: string
+  n: number | null
+  v: number
+}
+
+interface ShareCommentsState {
+  version: 1
+  seq: number
+  rows: ShareCommentRow[]
+  netWrites: Array<{ ipHash: string; at: number }>
+}
+
+export interface ShareCommentsViewer {
+  id: string
+  name: string
+  owner: boolean
+  role: string
+  version: number
+  artifactVersion: number
+  on: boolean
+  agent?: boolean
+}
+
+interface CommentView {
+  id: string
+  authorId: string
+  authorName: string
+  owner: boolean
+  text: string
+  at: number
+}
+
+interface ThreadView extends Omit<CommentView, 'text' | 'at'> {
+  resolved: boolean
+  created: number
+  here: boolean
+  version: number
+  comments: CommentView[]
+  anchor?: ShareCommentAnchor
+  label?: string
+  quote?: string
+}
+
+function emptyState(): ShareCommentsState {
+  return { version: 1, seq: 0, rows: [], netWrites: [] }
+}
+
+function cut(s: string, n: number): string {
+  return s.slice(0, n).replace(/[\ud800-\udbff]$/, '')
+}
+
+function cleanName(s: unknown): string {
+  if (typeof s !== 'string') return ''
+  return s
+    .replace(/[\p{Cc}\p{Cf}\p{Co}\p{Zl}\p{Zp}]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_NAME)
+}
+
+function cleanText(s: unknown): string {
+  if (typeof s !== 'string') return ''
+  return cut(
+    s
+      .replace(/\r\n?/g, '\n')
+      .replace(/(?![\n\t])\p{Cc}|\p{Co}|[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/gu, '')
+      .trim(),
+    MAX_COMMENT,
+  )
+}
+
+function cleanLine(s: unknown, n: number): string {
+  return cut(cleanText(s).replace(/\s+/g, ' '), n)
+}
+
+function spotOf(
+  body: Record<string, unknown>,
+): { anchor: ShareCommentAnchor; label: string; quote: string } | null | undefined {
+  const a = body.anchor
+  if (a == null) return null
+  if (typeof a !== 'object' || Array.isArray(a)) return undefined
+  const raw = a as Record<string, unknown>
+  if (
+    typeof raw.path !== 'string' ||
+    !raw.path ||
+    /[\p{Cc}\p{Cf}]/u.test(raw.path) ||
+    Buffer.byteLength(raw.path, 'utf8') > MAX_ANCHOR
+  ) {
+    return undefined
+  }
+  const at: ShareCommentAnchor = { path: raw.path, x: 0, y: 0 }
+  for (const k of ['x', 'y', 'w', 'h'] as const) {
+    const value = raw[k]
+    if (value == null && (k === 'w' || k === 'h')) continue
+    if (typeof value !== 'number' || !(value >= 0 && value <= 1)) return undefined
+    at[k] = value
+  }
+  return {
+    anchor: at,
+    label: cleanLine(body.label, MAX_LABEL),
+    quote: cleanLine(body.quote, MAX_QUOTE),
+  }
+}
+
+function viewerID(): string {
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz234567'
+  return [...randomBytes(32)].map((b) => alphabet[b & 31]).join('')
+}
+
+export function shareRoleCanComment(role: string): boolean {
+  return (
+    role === 'comment' ||
+    role === 'interact' ||
+    role === 'edit' ||
+    role === 'admin' ||
+    role === 'owner'
+  )
+}
+
+function commentOf(row: ShareCommentRow, viewer: ShareCommentsViewer): CommentView {
+  return {
+    id: row.id,
+    authorId: row.authorId,
+    authorName: row.authorName,
+    owner: Boolean(viewer.owner && row.authorId === viewer.id),
+    text: row.text,
+    at: row.created,
+  }
+}
+
+function threadOf(row: ShareCommentRow, viewer: ShareCommentsViewer): ThreadView {
+  const { text: _text, at: _at, ...who } = commentOf(row, viewer)
+  const th: ThreadView = {
+    ...who,
+    resolved: row.resolved,
+    created: row.created,
+    here:
+      row.n == null ||
+      row.n === viewer.version ||
+      (Boolean(viewer.artifactVersion) && row.v === viewer.artifactVersion),
+    version: row.v || 0,
+    comments: [commentOf(row, viewer)],
+  }
+  if (row.anchor) {
+    th.anchor = row.anchor
+    th.label = row.label ?? ''
+    th.quote = row.quote ?? ''
+  }
+  return th
+}
+
+async function readState(path: string): Promise<ShareCommentsState> {
+  try {
+    const parsed = JSON.parse(await fs.readFile(path, 'utf8')) as Partial<ShareCommentsState>
+    const rows = Array.isArray(parsed.rows)
+      ? parsed.rows.filter(
+          (row): row is ShareCommentRow =>
+            Boolean(row) &&
+            typeof row === 'object' &&
+            typeof (row as ShareCommentRow).id === 'string' &&
+            typeof (row as ShareCommentRow).parent === 'string' &&
+            typeof (row as ShareCommentRow).authorId === 'string' &&
+            typeof (row as ShareCommentRow).text === 'string' &&
+            typeof (row as ShareCommentRow).created === 'number',
+        )
+      : []
+    const netWrites = Array.isArray(parsed.netWrites)
+      ? parsed.netWrites.filter(
+          (entry): entry is { ipHash: string; at: number } =>
+            Boolean(entry) &&
+            typeof entry === 'object' &&
+            typeof entry.ipHash === 'string' &&
+            typeof entry.at === 'number',
+        )
+      : []
+    return {
+      version: 1,
+      seq: typeof parsed.seq === 'number' && Number.isFinite(parsed.seq) ? parsed.seq : 0,
+      rows,
+      netWrites,
+    }
+  } catch {
+    return emptyState()
+  }
+}
+
+async function writeState(path: string, folder: string, state: ShareCommentsState): Promise<void> {
+  const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+  try {
+    await fs.writeFile(tmp, JSON.stringify(state, null, 2), { encoding: 'utf8', mode: 0o600 })
+    await fs.rename(tmp, path)
+  } catch (e) {
+    await fs.rm(tmp, { force: true }).catch(() => undefined)
+    throw e
+  }
+}
+
+async function withCommentsLock<T>(
+  artifactId: string,
+  fn: (state: ShareCommentsState, path: string, folder: string) => Promise<T>,
+): Promise<T> {
+  const folder = artifactFolder(artifactId)
+  await fs.mkdir(folder, { recursive: true })
+  const lock = await acquireFileLock(join(folder, COMMENTS_LOCK), {
+    timeoutMs: 5_000,
+    staleMs: 10_000,
+  })
+  try {
+    const path = join(folder, COMMENTS_FILE)
+    const state = await readState(path)
+    return await fn(state, path, folder)
+  } finally {
+    await lock.release()
+  }
+}
+
+function fail(status: number, code: string, message: string): never {
+  throw new ArtifactRuntimeError(code, message, status)
+}
+
+export async function handleShareComments(
+  share: ArtifactShareRecord,
+  viewer: ShareCommentsViewer,
+  body: Record<string, unknown>,
+  options: { ip?: string; now?: number } = {},
+): Promise<Record<string, unknown>> {
+  const op = String(body.op ?? 'list')
+  if (!viewer.on && !(viewer.agent && ['list', 'resolve', 'delete', 'purge'].includes(op))) {
+    fail(403, 'comments_off', "this page doesn't take comments")
+  }
+  const role = viewer.agent ? 'owner' : viewer.role
+  const canComment = shareRoleCanComment(role) && Boolean(viewer.id)
+  const isAdmin = role === 'admin' || role === 'owner'
+  const now = options.now ?? Date.now()
+  const ipHash = createHash('sha256')
+    .update(String(options.ip ?? 'unknown').trim() || 'unknown')
+    .digest('hex')
+  return withCommentsLock(share.artifactId, async (state, path, folder) => {
+    const save = async (): Promise<void> => {
+      await writeState(path, folder, state)
+    }
+    const count = (pred: (row: ShareCommentRow) => boolean): number =>
+      state.rows.reduce((n, row) => (pred(row) ? n + 1 : n), 0)
+    if (op === 'list') {
+      const said = { seq: state.seq, on: true }
+      if (body.seq === said.seq) return { ...said, same: true }
+      const threads: ThreadView[] = []
+      const byId = new Map<string, ThreadView>()
+      for (const row of state.rows.slice(0, MAX_COMMENTS)) {
+        if (row.parent) {
+          byId.get(row.parent)?.comments.push(commentOf(row, viewer))
+        } else {
+          const th = threadOf(row, viewer)
+          byId.set(row.id, th)
+          threads.push(th)
+        }
+      }
+      return { ...said, threads }
+    }
+    if (!viewer.agent) {
+      state.netWrites = state.netWrites.filter((entry) => now - entry.at < HOUR_MS)
+      if (state.netWrites.filter((entry) => entry.ipHash === ipHash).length >= WRITES_PER_HOUR) {
+        await save()
+        fail(429, 'rate_limited', 'too many comments from here this hour; try again later')
+      }
+      state.netWrites.push({ ipHash, at: now })
+      if (state.netWrites.length > 5000) state.netWrites = state.netWrites.slice(-5000)
+    }
+    if (op === 'create' || op === 'reply') {
+      if (!canComment) fail(403, 'not_permitted', 'comment role required')
+      const text = cleanText(body.text)
+      if (!text) fail(400, 'invalid_argument', 'comment text is required')
+      const parent = op === 'reply' ? String(body.thread ?? '') : ''
+      if (op === 'reply' && !state.rows.some((row) => row.id === parent && row.parent === '')) {
+        fail(404, 'not_found', 'thread not found')
+      }
+      if (!parent && body.version != null && Number(body.version) !== viewer.version) {
+        fail(409, 'changed', 'the page has a new version; open it again')
+      }
+      const spot = parent ? null : spotOf(body)
+      if (spot === undefined) {
+        fail(
+          400,
+          'invalid_argument',
+          "an anchor is an element's path and a point in it, each 0 to 1",
+        )
+      }
+      if (count(() => true) >= MAX_COMMENTS) {
+        await save()
+        fail(
+          429,
+          'limit_reached',
+          `a shared page holds ${MAX_COMMENTS} comments at most; delete some first`,
+        )
+      }
+      if (!isAdmin && count((row) => row.authorId === viewer.id) >= MAX_BY) {
+        await save()
+        fail(429, 'limit_reached', `one visitor has ${MAX_BY} comments on a page at most`)
+      }
+      const row: ShareCommentRow = {
+        id: viewerID(),
+        parent,
+        authorId: viewer.id,
+        authorName: cleanName(viewer.name),
+        text,
+        resolved: false,
+        created: now,
+        ...(spot ? { anchor: spot.anchor, label: spot.label, quote: spot.quote } : {}),
+        n: viewer.version,
+        v: viewer.artifactVersion,
+      }
+      state.rows.push(row)
+      state.seq += 1
+      await save()
+      const said = parent
+        ? { id: parent, reply: commentOf(row, viewer) }
+        : { thread: threadOf(row, viewer) }
+      return { ...said, id: row.id, threadId: parent || row.id }
+    }
+    if (op === 'resolve' || op === 'delete') {
+      const tid = String(body.thread ?? '')
+      const row = state.rows.find((entry) => entry.id === tid)
+      if (!row || (op === 'resolve' && row.parent)) {
+        fail(404, 'not_found', op === 'resolve' ? 'thread not found' : 'comment not found')
+      }
+      if (!isAdmin && row.authorId !== viewer.id) {
+        fail(403, 'not_permitted', `only the author or owner may ${op}`)
+      }
+      if (op === 'resolve') {
+        row.resolved = Boolean(body.resolved)
+        state.seq += 1
+        await save()
+        return { resolved: row.resolved }
+      }
+      state.rows = state.rows.filter((entry) => entry.id !== tid && entry.parent !== tid)
+      state.seq += 1
+      await save()
+      return { deleted: true }
+    }
+    if (op === 'purge') {
+      if (!isAdmin) fail(403, 'not_permitted', "only the owner may delete a visitor's comments")
+      const who = String(body.author ?? '')
+      if (!who || who === viewer.id) fail(400, 'invalid_argument', "author is a visitor's id")
+      const had = state.rows.length
+      state.rows = state.rows.filter(
+        (entry) =>
+          entry.authorId !== who &&
+          !state.rows.some((parent) => parent.id === entry.parent && parent.authorId === who),
+      )
+      const deleted = had - state.rows.length
+      if (deleted) state.seq += 1
+      await save()
+      return { deleted }
+    }
+    fail(400, 'invalid_argument', 'unknown comments op')
+  })
+}

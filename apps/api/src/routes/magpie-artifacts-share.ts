@@ -23,6 +23,7 @@ import {
   attachSharedRoomSocket,
   ensureShareDevice,
   ensureShareVisitor,
+  handleShareCommentsPost,
   handleShareRuntimePost,
   serveShareEvents,
   serveShareServerEvents,
@@ -242,6 +243,12 @@ function shareAccessPatchFromBody(raw: Record<string, unknown>): ShareAccessPatc
   put('decision', raw.decision)
   put('inviteRole', pick('inviteRole', 'invite_role'))
   put('remove', raw.remove)
+  if (raw.comments !== undefined) {
+    if (typeof raw.comments !== 'boolean') {
+      throw new ArtifactError('bad_request', 'comments must be true or false')
+    }
+    patch.comments = raw.comments
+  }
   return patch
 }
 
@@ -627,6 +634,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     { bodyLimit: 4 << 10 },
     handleVisitorEmailVerify,
   )
+  server.post('/api/shares/:shareId/rt/comments', { bodyLimit: 2 << 20 }, handleShareCommentsPost)
   server.post('/api/shares/:shareId/rt/_api/:call', { bodyLimit: 2 << 20 }, handleShareRuntimePost)
   server.get('/api/shares/:shareId/rt/_api/events', serveShareEvents)
   server.get('/api/shares/:shareId/rt/_api/server/events', serveShareServerEvents)

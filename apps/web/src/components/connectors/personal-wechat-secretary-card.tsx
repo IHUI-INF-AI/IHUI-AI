@@ -196,7 +196,7 @@ export function PersonalWechatSecretaryCard() {
           {status?.bound ? (
             <div className="space-y-2 rounded-md bg-muted/30 px-3 py-2 text-label">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{t('tokenPreview', { preview: status.tokenPreview })}</span>
+                <span className="font-medium">{t('tokenPreview', { preview: status.tokenPreview ?? '' })}</span>
                 <span className="text-muted-foreground">{t('pushTime', { time: status.pushTime })}</span>
                 <span className="text-muted-foreground">
                   {t('lastUpload', { date: status.lastUploadDate ?? t('neverUploaded') })}
@@ -215,7 +215,7 @@ export function PersonalWechatSecretaryCard() {
                     <span>
                       {t('version', { version: status.helperVersion })}
                       {status.helperOutdated
-                        ? t('versionOutdated', { latest: status.helperLatestVersion })
+                        ? t('versionOutdated', { latest: status.helperLatestVersion ?? '' })
                         : t('versionLatest')}
                     </span>
                   ) : (
