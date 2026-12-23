@@ -15471,7 +15471,13 @@
     "pageLoading": "페이지 로딩 중",
     "indexAll": "사이트 인덱스",
     "indexCompany": "회사 역량 라이브러리",
-    "indexSwitchAria": "페이지 인덱스 전환"
+    "indexSwitchAria": "페이지 인덱스 전환",
+    "searchAllCount": "전체 {count}개",
+    "searchEmptyHint": "키워드를 입력하고 Enter로 검색",
+    "searchNoMatch": "\"{query}\" 결과 없음 · Enter로 바로 검색",
+    "searchPanelHintNav": "↑↓ 선택 · Enter 검색 · Esc 닫기",
+    "searchPanelHintSubmit": "Enter 검색 · Esc 닫기",
+    "searchPopular": "인기 검색어"
   },
   "contactPage": {
     "addressTitle": "회사 주소",

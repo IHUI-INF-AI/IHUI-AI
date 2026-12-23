@@ -15452,7 +15452,13 @@
     "pageLoading": "頁面載入中",
     "indexAll": "全站索引",
     "indexCompany": "公司能力庫",
-    "indexSwitchAria": "頁面索引切換"
+    "indexSwitchAria": "頁面索引切換",
+    "searchAllCount": "全部 {count} 筆",
+    "searchEmptyHint": "輸入關鍵字，按 Enter 搜尋",
+    "searchNoMatch": "找不到「{query}」· 按 Enter 直接搜尋",
+    "searchPanelHintNav": "↑↓ 選擇 · Enter 搜尋 · Esc 關閉",
+    "searchPanelHintSubmit": "Enter 搜尋 · Esc 關閉",
+    "searchPopular": "熱門搜尋"
   },
   "contactPage": {
     "addressTitle": "公司地址",

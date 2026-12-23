@@ -15462,7 +15462,13 @@
     "pageLoading": "页面加载中",
     "indexAll": "全站索引",
     "indexCompany": "公司能力库",
-    "indexSwitchAria": "页面索引切换"
+    "indexSwitchAria": "页面索引切换",
+    "searchAllCount": "全部 {count} 条",
+    "searchEmptyHint": "输入关键词，按 Enter 搜索",
+    "searchNoMatch": "没有找到「{query}」· 按 Enter 直接搜索",
+    "searchPanelHintNav": "↑↓ 选择 · Enter 搜索 · Esc 关闭",
+    "searchPanelHintSubmit": "Enter 搜索 · Esc 关闭",
+    "searchPopular": "热门搜索"
   },
   "contactPage": {
     "addressTitle": "公司地址",

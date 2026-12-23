@@ -12,8 +12,25 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { render, screen, cleanup } from '@testing-library/react'
 
+const { SEARCH_COMMON } = vi.hoisted(() => {
+  const map: Record<string, string> = {
+    searchHistory: '搜索历史',
+    clear: '清空',
+    searchPopular: '热门搜索',
+    searchAllCount: '全部 {count} 条',
+    searchEmptyHint: '输入关键词，按 Enter 搜索',
+    searchNoMatch: '没有找到「{query}」· 按 Enter 直接搜索',
+    searchPanelHintNav: '↑↓ 选择 · Enter 搜索 · Esc 关闭',
+    searchPanelHintSubmit: 'Enter 搜索 · Esc 关闭',
+  }
+  return { SEARCH_COMMON: map }
+})
+
 vi.mock('next-intl', () => ({
-  useTranslations: (_ns: string) => (key: string) => key,
+  useTranslations: (_ns: string) => (key: string, values?: Record<string, unknown>) => {
+    const raw = SEARCH_COMMON[key] ?? key
+    return raw.replace(/\{(\w+)\}/g, (_, k: string) => String(values?.[k] ?? `{${k}}`))
+  },
 }))
 
 // 「全部 N 条」用 next/link:测试里不挂 app router,换成普通 a 保持可渲染
@@ -86,14 +103,18 @@ describe('热门去重', () => {
 })
 
 describe('底部提示只写按得动的键', () => {
+  const labels = {
+    withNav: SEARCH_COMMON.searchPanelHintNav,
+    submitOnly: SEARCH_COMMON.searchPanelHintSubmit,
+  }
   it('有词条时才提 ↑↓', () => {
-    expect(panelHintFor(3)).toContain('↑↓')
-    expect(panelHintFor(3)).toContain('Esc')
+    expect(panelHintFor(3, labels)).toContain('↑↓')
+    expect(panelHintFor(3, labels)).toContain('Esc')
   })
 
   it('一个词条都没有时不提 ↑↓', () => {
-    expect(panelHintFor(0)).not.toContain('↑↓')
-    expect(panelHintFor(0)).toContain('Enter')
+    expect(panelHintFor(0, labels)).not.toContain('↑↓')
+    expect(panelHintFor(0, labels)).toContain('Enter')
   })
 })
 

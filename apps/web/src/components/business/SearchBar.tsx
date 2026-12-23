@@ -195,10 +195,10 @@ export function SearchBar({
             activeItem={activeItem}
           />
         ) : (
-          <EmptyHint>没有找到「{value}」· 按 Enter 直接搜索</EmptyHint>
+          <EmptyHint>{t('searchNoMatch', { query: value })}</EmptyHint>
         )
       ) : history.length === 0 && visiblePopular.length === 0 ? (
-        <EmptyHint>输入关键词，按 Enter 搜索</EmptyHint>
+        <EmptyHint>{t('searchEmptyHint')}</EmptyHint>
       ) : (
         <>
           <HistorySection
@@ -242,7 +242,10 @@ export function SearchBar({
           onOpenChange={setOpen}
           hideTrigger={hideTrigger}
           panelExtra={panelExtra}
-          panelHint={panelHintFor(flatItems.length)}
+          panelHint={panelHintFor(flatItems.length, {
+            withNav: t('searchPanelHintNav'),
+            submitOnly: t('searchPanelHintSubmit'),
+          })}
         />
       </form>
     </div>
