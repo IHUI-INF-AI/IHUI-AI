@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import type { WebInputCoreHandle } from './web-input-core'
 import * as React from 'react'
 
@@ -621,7 +621,7 @@ export function useMessageInputController(props: MessageInputProps) {
           }
           toast.error(
             t('sideAnswerFailed', {
-              error: errorMessage(error),
+              error: toUserFriendlyMessage(error),
             }),
           )
         })
@@ -728,7 +728,7 @@ export function useMessageInputController(props: MessageInputProps) {
       if (text) {
         if (detail?.autoSend) {
           autoSendAfterReference.current =
-            detail.autoSendPrompt?.trim() || t('autoSendReviewPrompt')
+            detail.autoSendPrompt?.trim() || '请处理这条 AI 预审结论。'
         }
         addTextReference(text)
       }
@@ -863,7 +863,7 @@ export function useMessageInputController(props: MessageInputProps) {
         }
         if (!conv?.id) return
         // 引用标签会进用户消息正文(随后按 Markdown 渲染),标题先过纯文本净化。
-        const refTitle = plainTitleText(conv.title ?? '') ?? t('conversationFallbackTitle')
+        const refTitle = plainTitleText(conv.title ?? '') ?? '会话'
         void (async () => {
           try {
             const result = await getMessages(conv.id, { direction: 'initial', pageSize: 50 })
@@ -904,7 +904,7 @@ export function useMessageInputController(props: MessageInputProps) {
   const [skillInvokeError, setSkillInvokeError] = React.useState<string | null>(null)
 
   const [pluginCatalog, setPluginCatalog] = React.useState<
-    ReadonlyMap<string, { name: string; integration: boolean }>
+    ReadonlyMap<string, { name: string; integration: boolean | 'model' | undefined }>
   >(() => new Map())
   const hasSelectedTools = selectedToolsIds.length > 0
 
@@ -914,7 +914,7 @@ export function useMessageInputController(props: MessageInputProps) {
     void import('@ihui/shared/plugins-data')
       .then(({ MARKET_PLUGINS, PROJECT_PLUGINS, getPluginIntegration }) => {
         if (cancelled) return
-        const map = new Map<string, { name: string; integration: boolean }>()
+        const map = new Map<string, { name: string; integration: boolean | 'model' | undefined }>()
         for (const plugin of [...PROJECT_PLUGINS, ...MARKET_PLUGINS]) {
           map.set(plugin.id, { name: plugin.name, integration: getPluginIntegration(plugin.id) })
         }
@@ -1101,7 +1101,7 @@ export function useMessageInputController(props: MessageInputProps) {
       setPolish((prev) =>
         applyPolishResult(prev, {
           kind: 'failed',
-          error: errorMessage(error),
+          error: toUserFriendlyMessage(error),
           restartReason: polishRestartReasonOf(error),
         }),
       )

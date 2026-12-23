@@ -4,9 +4,11 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { WorkPanel, WebViewFrame, TapTarget, Button, Input, InputShell } from '@ihui/ui-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
@@ -24,7 +26,6 @@ import {
   Pause,
   Play,
   Activity,
-  Trash2,
   Settings,
   BookOpen,
   Camera,
@@ -57,7 +58,7 @@ import {
   Puzzle,
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import {
   useWorkPanelStore,
   normalizeUrl,
@@ -89,7 +90,6 @@ import {
   dockedBrowserDuplicateTab,
   dockedBrowserReopenClosedTab,
   dockedBrowserPick,
-  dockedBrowserPopout,
   dockedBrowserReload,
   dockedBrowserHardReload,
   dockedBrowserRepair,
@@ -267,7 +267,7 @@ function DockMenuItem({
       tabIndex={-1}
       disabled={disabled}
       onClick={onClick}
-      className="font-[weight:inherit] flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-foreground transition-colors hover:bg-muted focus-visible:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-40"
+      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted focus-visible:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-40"
     >
       <span aria-hidden="true" className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
         {icon}
@@ -1055,13 +1055,7 @@ export function WebWorkPanel() {
     }
     if (sessionRestoringRef.current) return
     persistDockSessionEntries(dockTabs)
-  }, [
-    isDockedMode,
-    dockTabs,
-    runDockAction,
-    dockSettingsLoaded,
-    browserSettings.maxDockTabs,
-  ])
+  }, [isDockedMode, dockTabs, runDockAction, dockSettingsLoaded, browserSettings.maxDockTabs])
 
   // 下载管理 / 站点权限面板（2026-12-11）。原生页是 OS 子 WebView，永远盖在
   // HTML 上面，所以打开面板时先把原生页临时隐藏，关闭后恢复，不销毁会话。
@@ -1832,7 +1826,7 @@ export function WebWorkPanel() {
     } catch (e) {
       toast.error(
         twRef.current('pageScreenshotFailed', {
-          error: e instanceof Error ? e.message : String(e),
+          error: toFriendlyOr(e, '未知错误'),
         }),
       )
     }
@@ -1849,7 +1843,7 @@ export function WebWorkPanel() {
     } catch (e) {
       toast.error(
         twRef.current('pageFullScreenshotFailed', {
-          error: e instanceof Error ? e.message : String(e),
+          error: toFriendlyOr(e, '未知错误'),
         }),
       )
     }
@@ -1880,7 +1874,7 @@ export function WebWorkPanel() {
     } catch (e) {
       toast.error(
         twRef.current('sendScreenshotFailed', {
-          error: e instanceof Error ? e.message : String(e),
+          error: toFriendlyOr(e, '未知错误'),
         }),
       )
     }
@@ -1974,8 +1968,6 @@ export function WebWorkPanel() {
           cookies: res.cookieCount ?? 0,
           local: res.localStorageCount ?? 0,
           session: res.sessionStorageCount ?? 0,
-          idb: res.indexedDBRecords ?? 0,
-          cache: res.cacheEntries ?? 0,
         }),
       )
     }
@@ -2027,9 +2019,7 @@ export function WebWorkPanel() {
         fontSmaller: twRef.current('readerFontSmaller'),
         fontLarger: twRef.current('readerFontLarger'),
       },
-      dark:
-        typeof document !== 'undefined' &&
-        document.documentElement.classList.contains('dark'),
+      dark: typeof document !== 'undefined' && document.documentElement.classList.contains('dark'),
     })
     if (!res.ok) {
       toast.error(twRef.current('readerFailed', { error: res.error ?? '' }))
@@ -2078,11 +2068,7 @@ export function WebWorkPanel() {
     try {
       const res = await setDockedBrowserSiteMode(!siteModeMobile)
       if (res.error) {
-        toast.error(
-          res.error.includes('不支持')
-            ? twRef.current('siteModeUnavailable')
-            : res.error,
-        )
+        toast.error(res.error.includes('不支持') ? twRef.current('siteModeUnavailable') : res.error)
         return
       }
       setSiteModeMobile(res.mobile)
@@ -2541,11 +2527,6 @@ export function WebWorkPanel() {
   // 直接开成内部标签并绑定 opener，不再经过前端事件（旧的 dock-new-window 监听已清理）。
   // 2026-12-17 规则:独立窗只能由用户主动点「弹出窗口」打开;
   // 程序自动打开(打开方式/账号后台/SSO/签到)一律走工作区标签。
-  const handlePopout = React.useCallback(() => {
-    if (!isDockedMode) return
-    void runDockAction(dockedBrowserPopout)
-  }, [isDockedMode, runDockAction])
-
   // 工作区三态(2026-12-03 用户要求「全屏」「悬浮」可用):
   // dock = 停在主界面工作区内 / full = 铺满整窗 / float = 浮在右下。
   // 三态共用同一棵 DOM,只换外层定位 —— 原生子窗按 dockHost 的矩形跟随,不需要第二条通道。
@@ -3218,17 +3199,6 @@ export function WebWorkPanel() {
           </Button>
         </Tooltip>
         <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line-divider" />
-        <Tooltip content={tw('popoutTip')}>
-          <Button
-            type="button"
-            size="icon-2xs"
-            variant="icon-muted"
-            aria-label={tw('popoutAria')}
-            onClick={handlePopout}
-          >
-            <ExternalLink />
-          </Button>
-        </Tooltip>
         <Tooltip content={panelLayout === 'float' ? tw('unfloat') : tw('float')}>
           <Button
             type="button"
@@ -3690,17 +3660,19 @@ export function WebWorkPanel() {
               <div className="flex shrink-0 items-center gap-1">
                 {hasFinishedDownloads ? (
                   <Tooltip content={tw('clearDownloads')}>
-                    <Button
+                    <RowDeleteButton
                       type="button"
                       size="2xs"
                       variant="ghost"
+                      tone="default"
+                      iconClassName="h-3.5 w-3.5"
+                      iconProps={{ 'aria-hidden': true }}
                       aria-label={tw('clearDownloads')}
                       onClick={() => void handleClearDownloads()}
                       className="gap-1"
                     >
-                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                       {tw('clearDownloads')}
-                    </Button>
+                    </RowDeleteButton>
                   </Tooltip>
                 ) : null}
                 <Tooltip content={tw('downloadsClose')}>
@@ -4175,7 +4147,7 @@ export function WebWorkPanel() {
             role="menu"
             aria-label={tr('pageTools')}
             data-testid="dock-page-tools-menu"
-            className="absolute z-[1400] w-56 rounded-lg border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+            className="absolute z-[1400] w-56 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
             style={{ left: pageToolsMenu.x, top: pageToolsMenu.y }}
           >
             <DockMenuItem
@@ -4315,7 +4287,6 @@ export function WebWorkPanel() {
             t={tr}
             x={containerMenu.x}
             y={containerMenu.y}
-            locale={translateTarget}
             menuRef={containerMenuRef}
             containers={dockContainers}
             active={dockActiveContainer}
@@ -4362,7 +4333,7 @@ export function WebWorkPanel() {
             role="menu"
             aria-label={tr('browserTab')}
             data-testid="dock-tab-context-menu"
-            className="absolute z-[1400] w-52 rounded-lg border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+            className="absolute z-[1400] w-52 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
             style={{ left: tabMenu.x, top: tabMenu.y }}
           >
             <DockMenuItem
@@ -4554,9 +4525,7 @@ export function WebWorkPanel() {
           <WorkPanelAddressField
             isReadOnlyPip={isReadOnlyPip}
             isDockedMode={isDockedMode}
-            isSecure={
-              /^https:/i.test(url) ? true : /^http:/i.test(url) ? false : null
-            }
+            isSecure={/^https:/i.test(url) ? true : /^http:/i.test(url) ? false : null}
             currentUrl={url}
             isLoading={isLoading}
             placeholder={workPanelLabels.addressPlaceholder}
@@ -4582,7 +4551,6 @@ export function WebWorkPanel() {
         isPicking={picking}
         // 停靠档:开发者工具/停止按钮对齐独立窗口工具条(Web 端保持原样)
         onDevtools={isDockedMode ? () => void runDockAction(dockedBrowserDevtools) : undefined}
-        onPopout={isDockedMode ? handlePopout : undefined}
         showStop={isDockedMode}
         isFavorite={isFavorite}
         onToggleFavorite={handleToggleFavorite}
