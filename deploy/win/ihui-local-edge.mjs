@@ -6890,6 +6890,7 @@ const PREPARED_SNAPSHOT_FILE = process.env.IHUI_LOCAL_EDGE_PREPARED_SNAPSHOT ||
 const PREPARED_SNAPSHOT_MAGIC = 'IHUIPREP2\n'
 let stagedSnapshotWritePromise = null
 let preparedSnapshotWritePromise = null
+let lastPreparedSnapshotSavedAt = 0
 let preparedSnapshotDirtyCount = 0
 let preparedSnapshotPersistTimer = null
 let preparedSnapshotSuppressDirty = false
@@ -7091,6 +7092,7 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
         await handle.close().catch(() => {})
       }
       await fsp.rename(tmp, PREPARED_SNAPSHOT_FILE)
+      lastPreparedSnapshotSavedAt = Date.now()
     } catch (err) {
       await fsp.rm(tmp, { force: true }).catch(() => {})
       throw err
@@ -7304,6 +7306,10 @@ function schedulePreparedSnapshotPersist() {
   if (preparedSnapshotPersistTimer) clearTimeout(preparedSnapshotPersistTimer)
   preparedSnapshotPersistTimer = setTimeout(() => {
     preparedSnapshotPersistTimer = null
+    if (lastPreparedSnapshotSavedAt && Date.now() - lastPreparedSnapshotSavedAt < 60000) {
+      schedulePreparedSnapshotPersist()
+      return
+    }
     if (preparedSnapshotWritePromise || inactiveTargetWarmPromise) {
       if (preparedSnapshotDirtyCount >= 32) schedulePreparedSnapshotPersist()
       return
