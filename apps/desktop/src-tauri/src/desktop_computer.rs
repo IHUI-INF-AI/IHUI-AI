@@ -23,7 +23,7 @@
 
 use std::collections::HashMap;
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicIsize, Ordering},
     Mutex, OnceLock,
 };
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -44,10 +44,14 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK,
     MOUSEEVENTF_WHEEL, VIRTUAL_KEY, VK_ESCAPE,
 };
+use windows::Win32::System::Threading::GetCurrentProcessId;
+use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumThreadWindows, GetSystemMetrics, MessageBoxW, PostMessageW, IDNO, IDYES, MB_DEFBUTTON2,
-    MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
-    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, WM_CLOSE,
+    EnumThreadWindows, GetForegroundWindow, GetSystemMetrics, GetWindowTextLengthW, GetWindowTextW,
+    GetWindowThreadProcessId, MessageBoxW, PostMessageW, ShowWindow, IDNO, IDYES, MB_DEFBUTTON2,
+    MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, SM_CXVIRTUALSCREEN,
+    SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SW_MAXIMIZE, SW_MINIMIZE,
+    SW_SHOWNORMAL, WM_CLOSE,
 };
 
 use crate::remote::capture::ScreenCapture;
@@ -80,6 +84,18 @@ pub const DESKTOP_SESSION_ACTIONS: &[&str] = &[
     "session_status",
     "session_resume",
     "session_stop",
+];
+
+/// 本地快捷命令专用原生动作(2026-12-23 立):不进 Web/MCP 的 10 动作清单,
+/// 只由桌面 HUD 本地窗口的 `desktop_quick_command_execute` 调用,仍走同一套安全内核。
+pub const DESKTOP_QUICK_ACTIONS: &[&str] = &[
+    "launch_app",
+    "click_index",
+    "click_label",
+    "close_window",
+    "minimize_window",
+    "maximize_window",
+    "show_desktop",
 ];
 
 const MAX_TEXT_CHARS: usize = 10_000;
@@ -174,6 +190,9 @@ static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
 /// 桌面端 AppHandle,用于非语音入口触发电脑操作时弹出 HUD(仅 `spawn_guard` 初始化一次)。
 static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 static GUARD_STARTED: AtomicBool = AtomicBool::new(false);
+/// 最近一个属于别的进程的前台窗口:用户点开 HUD 输入本地口令时,窗口控制/控件点击
+/// 仍要落在刚才那个应用上,而不是落在协作条自己身上。
+static LAST_EXTERNAL_FOREGROUND: AtomicIsize = AtomicIsize::new(0);
 /// AI 正在注入事件时为 true:双击 Esc 守护忽略 AI 自己按下的 Esc,避免误急停。
 static IN_ACTION: AtomicBool = AtomicBool::new(false);
 /// 本机安全确认框正在等待用户点击时为 true;HUD 据此显示「等你确认」,
@@ -232,11 +251,46 @@ pub fn is_known_error_code(code: &str) -> bool {
             | "DRY_RUN"
             | "PARAM_INVALID"
             | "UNSUPPORTED_ACTION"
+            | "ELEMENT_NOT_FOUND"
+            | "APP_NOT_FOUND"
+            | "NO_FOREGROUND_WINDOW"
             | "EXECUTION_FAILED"
     )
 }
 
 /// 启动双击 Esc 急停守护(幂等)。只在 `IHUI_DESKTOP_COMPUTER_CONTROL=1` 时工作。
+fn is_own_process_window(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    if hwnd.0.is_null() {
+        return true;
+    }
+    let mut pid: u32 = 0;
+    unsafe {
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+    }
+    pid == unsafe { GetCurrentProcessId() }
+}
+
+fn remember_external_foreground() {
+    let fg = unsafe { GetForegroundWindow() };
+    if !is_own_process_window(fg) {
+        LAST_EXTERNAL_FOREGROUND.store(fg.0 as isize, Ordering::Relaxed);
+    }
+}
+
+fn external_foreground_hwnd() -> Option<isize> {
+    let fg = unsafe { GetForegroundWindow() };
+    if !is_own_process_window(fg) {
+        LAST_EXTERNAL_FOREGROUND.store(fg.0 as isize, Ordering::Relaxed);
+        return Some(fg.0 as isize);
+    }
+    let remembered = LAST_EXTERNAL_FOREGROUND.load(Ordering::Relaxed);
+    if remembered != 0 {
+        Some(remembered)
+    } else {
+        None
+    }
+}
+
 pub fn spawn_guard(app: AppHandle) {
     if GUARD_STARTED.swap(true, Ordering::SeqCst) {
         return;
@@ -249,6 +303,7 @@ pub fn spawn_guard(app: AppHandle) {
             let mut last_press: Option<Instant> = None;
             loop {
                 std::thread::sleep(Duration::from_millis(GUARD_TICK_MS));
+                remember_external_foreground();
                 if !crate::computer_control_enabled() {
                     continue;
                 }
@@ -328,6 +383,7 @@ pub fn status_json() -> Value {
         "focusWindow": if active { st.focus_window.clone() } else { String::new() },
         "actions": COMPUTER_ACTIONS,
         "sessionActions": DESKTOP_SESSION_ACTIONS,
+        "quickActions": DESKTOP_QUICK_ACTIONS,
     })
 }
 
@@ -484,7 +540,27 @@ fn annotation_summary(params: &Value) -> String {
 }
 
 
-/// 主入口:执行一条 computer 动作。
+/// 本地快捷口令允许复用的既有电脑动作(与 `DESKTOP_QUICK_ACTIONS` 一起构成执行白名单)。
+pub(crate) fn is_quick_action(action: &str) -> bool {
+    DESKTOP_QUICK_ACTIONS.contains(&action)
+        || matches!(
+            action,
+            "screenshot_screen" | "mouse_scroll" | "keyboard_type" | "keyboard_hotkey" | "keyboard_press"
+        )
+}
+
+/// 本地快捷命令入口:只接受本地口令可映射的动作,复用 `execute_action`
+/// 完整安全门(总开关/四档模式/急停/接管/危险确认/物理接管/重复守卫/时间线)。
+pub async fn execute_quick_action(action: &str, params: &Value) -> Result<Value, ComputerError> {
+    if !is_quick_action(action) {
+        return Err(ComputerError::new(
+            "UNSUPPORTED_ACTION",
+            format!("Unsupported quick action: {action}"),
+        ));
+    }
+    execute_action(action, params).await
+}
+
 pub async fn execute_action(action: &str, params: &Value) -> Result<Value, ComputerError> {
     if !crate::computer_control_enabled() {
         return Err(ComputerError::new(
@@ -492,7 +568,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
         ));
     }
-    if !COMPUTER_ACTIONS.contains(&action) {
+    if !COMPUTER_ACTIONS.contains(&action) && !DESKTOP_QUICK_ACTIONS.contains(&action) {
         return Err(ComputerError::new(
             "UNSUPPORTED_ACTION",
             format!("Unsupported action: {action}"),
@@ -671,7 +747,7 @@ fn outcome_for_error(code: &str) -> &'static str {
 }
 
 /// 把内核错误码翻成给用户看的一句话,不把内部报错细节和参数原样甩到 HUD 上。
-fn failure_reason(code: &str) -> &'static str {
+pub(crate) fn failure_reason(code: &str) -> &'static str {
     match code {
         "USER_TAKEOVER" => "你已接管或急停了电脑，我先停下",
         "COMPUTER_CONTROL_REQUIRED" => "电脑控制总开关没开",
@@ -681,6 +757,9 @@ fn failure_reason(code: &str) -> &'static str {
         "DRY_RUN" => "当前是预演模式，没有真正动手",
         "USER_DECLINED" => "这一步没有获得确认，已取消",
         "DUPLICATE_ACTION" => "同一个动作刚做过，已忽略这次重复调用",
+        "ELEMENT_NOT_FOUND" => "当前窗口里没找到这个可点控件",
+        "APP_NOT_FOUND" => "没找到这个应用，换个准确的名字试试",
+        "NO_FOREGROUND_WINDOW" => "当前没有可操作的前台窗口",
         _ => "系统没执行成功，可以让我再试一次",
     }
 }
@@ -756,6 +835,22 @@ fn timeline_target(action: &str, params: &Value) -> Option<String> {
                 Some(format!("组合键 {}", clipped(&keys.join("+"), 40)))
             }
         }
+        "launch_app" => params
+            .get("name")
+            .and_then(Value::as_str)
+            .map(|name| format!("应用 {}", clipped(name, 24))),
+        "click_index" => params
+            .get("index")
+            .and_then(Value::as_u64)
+            .map(|index| format!("第 {} 个控件", index)),
+        "click_label" => params
+            .get("label")
+            .and_then(Value::as_str)
+            .map(|label| format!("控件“{}”", clipped(label, 24))),
+        "close_window" => Some("当前窗口".to_string()),
+        "minimize_window" => Some("当前窗口".to_string()),
+        "maximize_window" => Some("当前窗口".to_string()),
+        "show_desktop" => Some("桌面".to_string()),
         _ => None,
     }
 }
@@ -866,6 +961,25 @@ fn focus_label_from(title: &str, app_name: &str) -> String {
 }
 
 fn current_focus_label() -> String {
+    let fg = unsafe { GetForegroundWindow() };
+    // 用户在 HUD 本地口令条里输入时,前台是协作条自己;这时显示刚才那个外部应用的名字。
+    if is_own_process_window(fg) {
+        let remembered = LAST_EXTERNAL_FOREGROUND.load(Ordering::Relaxed);
+        if remembered != 0 {
+            let hwnd = windows::Win32::Foundation::HWND(
+                remembered as *mut core::ffi::c_void,
+            );
+            let len = unsafe { GetWindowTextLengthW(hwnd) };
+            if len > 0 {
+                let mut buf = vec![0u16; len as usize + 1];
+                let written = unsafe { GetWindowTextW(hwnd, &mut buf) };
+                let title = String::from_utf16_lossy(&buf[..written.max(0) as usize]);
+                if !title.is_empty() {
+                    return focus_label_from(&title, "");
+                }
+            }
+        }
+    }
     match crate::active_window_impl::get() {
         Ok(info) => focus_label_from(&info.title, &info.app_name),
         Err(_) => String::new(),
@@ -1056,9 +1170,164 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
             return serde_json::to_value(value)
                 .map_err(|e| ComputerError::execution(format!("序列化剪贴板失败: {e}")));
         }
+        "launch_app" => {
+            let raw = params
+                .get("name")
+                .and_then(Value::as_str)
+                .ok_or_else(|| ComputerError::invalid("name 必填"))?;
+            let name = crate::desktop_quick_commands::safe_app_name(raw)
+                .ok_or_else(|| ComputerError::invalid("应用名不合法或包含危险指令"))?;
+            let target = launch_app_by_name(&name)?;
+            return Ok(json!({ "launched": name, "target": target }));
+        }
+        "click_index" => {
+            let index = params
+                .get("index")
+                .and_then(Value::as_u64)
+                .filter(|n| (1..=99).contains(n))
+                .ok_or_else(|| ComputerError::invalid("index 必须是 1-99 的整数"))?;
+            let double = params.get("double").and_then(Value::as_bool).unwrap_or(false);
+            let elements = resolve_uia_elements().await?;
+            let total = elements.len();
+            let target = elements
+                .into_iter()
+                .find(|element| element.index == index as usize)
+                .ok_or_else(|| {
+                    ComputerError::new(
+                        "ELEMENT_NOT_FOUND",
+                        format!("当前窗口只有 {total} 个可点控件，找不到第 {index} 个"),
+                    )
+                })?;
+            let (x, y) = target.center();
+            validate_point(x, y)?;
+            click_pointer(x, y, "left", if double { 2 } else { 1 })?;
+            crate::desktop_cursor_overlay::pulse("click", x, y);
+            return Ok(json!({
+                "clicked": target.name,
+                "controlType": crate::desktop_uia::control_type_label(target.control_type),
+                "x": x,
+                "y": y,
+                "double": double,
+            }));
+        }
+        "click_label" => {
+            let label = params
+                .get("label")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|value| !value.is_empty() && value.chars().count() <= 24)
+                .ok_or_else(|| ComputerError::invalid("label 必填且不超过 24 字"))?;
+            let elements = resolve_uia_elements().await?;
+            let target = crate::desktop_uia::match_label(&elements, label)
+                .cloned()
+                .ok_or_else(|| {
+                    ComputerError::new(
+                        "ELEMENT_NOT_FOUND",
+                        format!("当前窗口里没找到“{label}”这个可点控件"),
+                    )
+                })?;
+            let (x, y) = target.center();
+            validate_point(x, y)?;
+            click_pointer(x, y, "left", 1)?;
+            crate::desktop_cursor_overlay::pulse("click", x, y);
+            return Ok(json!({
+                "clicked": target.name,
+                "controlType": crate::desktop_uia::control_type_label(target.control_type),
+                "x": x,
+                "y": y,
+            }));
+        }
+        "close_window" | "minimize_window" | "maximize_window" => {
+            window_control(action)?;
+            return Ok(json!({ "windowAction": action }));
+        }
+        "show_desktop" => {
+            press_combo(&["Win".to_string(), "D".to_string()])?;
+            return Ok(json!({ "windowAction": "show_desktop" }));
+        }
         _ => return Err(ComputerError::new("UNSUPPORTED_ACTION", action)),
     }
     Ok(json!({ "ok": true }))
+}
+
+async fn resolve_uia_elements() -> Result<Vec<crate::desktop_uia::UiElement>, ComputerError> {
+    let Some(hwnd) = external_foreground_hwnd() else {
+        return Err(ComputerError::new(
+            "NO_FOREGROUND_WINDOW",
+            "当前没有可操作的前台窗口",
+        ));
+    };
+    tokio::task::spawn_blocking(move || crate::desktop_uia::elements_for_window(hwnd, 60))
+        .await
+        .map_err(|e| ComputerError::execution(format!("控件定位任务失败: {e}")))?
+        .map_err(|message| ComputerError::new("ELEMENT_NOT_FOUND", message))
+}
+
+/// 本地口令「打开应用」的白名单映射 + ShellExecute 打开;只接受经 `safe_app_name` 校验的短名称。
+fn launch_app_by_name(name: &str) -> Result<String, ComputerError> {
+    let lower = name.to_lowercase();
+    let target = match lower.as_str() {
+        "记事本" | "notepad" => "notepad.exe",
+        "计算器" | "计算器应用" | "calc" | "calculator" => "calc.exe",
+        "画图" | "paint" | "mspaint" => "mspaint.exe",
+        "资源管理器" | "文件资源管理器" | "此电脑" | "我的电脑" | "explorer" | "文件管理器" => {
+            "explorer.exe"
+        }
+        "浏览器" | "edge" | "microsoft edge" => "msedge.exe",
+        _ => name,
+    };
+    let op: Vec<u16> = "open\0".encode_utf16().collect();
+    let file: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();
+    let result = unsafe {
+        ShellExecuteW(
+            None,
+            PCWSTR(op.as_ptr()),
+            PCWSTR(file.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if (result.0 as isize) <= 32 {
+        return Err(ComputerError::new(
+            "APP_NOT_FOUND",
+            format!("没找到应用“{name}”"),
+        ));
+    }
+    Ok(target.to_string())
+}
+
+fn window_control(action: &str) -> Result<(), ComputerError> {
+    let Some(raw) = external_foreground_hwnd() else {
+        return Err(ComputerError::new(
+            "NO_FOREGROUND_WINDOW",
+            "当前没有可操作的前台窗口",
+        ));
+    };
+    let hwnd = windows::Win32::Foundation::HWND(raw as *mut core::ffi::c_void);
+    match action {
+        "close_window" => unsafe {
+            PostMessageW(
+                Some(hwnd),
+                WM_CLOSE,
+                windows::Win32::Foundation::WPARAM(0),
+                windows::Win32::Foundation::LPARAM(0),
+            )
+        }
+        .map_err(|e| ComputerError::execution(format!("关闭窗口失败: {e}")))?,
+        "minimize_window" => {
+            unsafe {
+                let _ = ShowWindow(hwnd, SW_MINIMIZE);
+            }
+        }
+        "maximize_window" => {
+            unsafe {
+                let _ = ShowWindow(hwnd, SW_MAXIMIZE);
+            }
+        }
+        _ => return Err(ComputerError::new("UNSUPPORTED_ACTION", action)),
+    }
+    Ok(())
 }
 
 fn number(params: &Value, key: &str) -> Result<f64, ComputerError> {
@@ -1439,6 +1708,7 @@ fn is_dangerous(action: &str, params: &Value) -> bool {
             .and_then(Value::as_str)
             .map(|f| f == "image")
             .unwrap_or(false),
+        "close_window" => true,
         _ => false,
     }
 }
@@ -1573,6 +1843,27 @@ fn describe_action(action: &str, params: &Value) -> String {
             }
         }
         "clipboard_set" => "写入系统剪贴板".to_string(),
+        "launch_app" => format!(
+            "打开应用 {}",
+            params.get("name").and_then(Value::as_str).unwrap_or("")
+        ),
+        "click_index" => {
+            let index = params.get("index").and_then(Value::as_u64).unwrap_or(0);
+            let double = params.get("double").and_then(Value::as_bool).unwrap_or(false);
+            if double {
+                format!("双击第 {index} 个可点控件")
+            } else {
+                format!("点击第 {index} 个可点控件")
+            }
+        }
+        "click_label" => format!(
+            "点击“{}”",
+            params.get("label").and_then(Value::as_str).unwrap_or("")
+        ),
+        "close_window" => "关闭当前窗口".to_string(),
+        "minimize_window" => "最小化当前窗口".to_string(),
+        "maximize_window" => "最大化当前窗口".to_string(),
+        "show_desktop" => "显示桌面".to_string(),
         other => other.to_string(),
     }
 }

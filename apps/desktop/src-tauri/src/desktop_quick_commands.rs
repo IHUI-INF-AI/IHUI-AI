@@ -110,6 +110,33 @@ impl QuickCommand {
             Self::Stop => json!({ "kind": "stop" }),
         }
     }
+
+    /// 把已解析的本地口令翻成桌面电脑控制动作与标准参数;「停止」直接走急停、没有普通动作。
+    pub fn to_desktop_action(&self) -> Option<(&'static str, Value)> {
+        match self {
+            Self::LaunchApp { name } => Some(("launch_app", json!({ "name": name }))),
+            Self::Screenshot { display } => Some(("screenshot_screen", json!({ "displayIndex": display }))),
+            Self::Scroll { .. } => {
+                let value = self.to_json();
+                Some((
+                    "mouse_scroll",
+                    json!({ "deltaX": value["deltaX"], "deltaY": value["deltaY"] }),
+                ))
+            }
+            Self::ClickIndex { index, double } => {
+                Some(("click_index", json!({ "index": index, "double": double })))
+            }
+            Self::ClickLabel { label } => Some(("click_label", json!({ "label": label }))),
+            Self::TypeText { text } => Some(("keyboard_type", json!({ "text": text }))),
+            Self::Hotkey { keys } => Some(("keyboard_hotkey", json!({ "keys": keys }))),
+            Self::PressKey { key } => Some(("keyboard_press", json!({ "key": key }))),
+            Self::CloseWindow => Some(("close_window", json!({}))),
+            Self::MinimizeWindow => Some(("minimize_window", json!({}))),
+            Self::MaximizeWindow => Some(("maximize_window", json!({}))),
+            Self::ShowDesktop => Some(("show_desktop", json!({}))),
+            Self::Stop => None,
+        }
+    }
 }
 
 const MAX_INPUT_CHARS: usize = 240;
@@ -121,8 +148,8 @@ const DANGER_KEYWORDS: &[&str] = &[
     "关机", "重启", "注销", "睡眠", "休眠", "锁屏", "格式化", "删除", "删掉", "删了",
     "清空", "回收站", "卸载", "重置", "修改密码", "改密码", "密码", "验证码", "私钥",
     "助记词", "银行卡", "支付", "付款", "转账", "汇款", "下单", "购买", "发送", "提交",
-    "发布", "退出所有", "关闭所有", "结束进程", "杀进程", "注册表", "系统设置", "防火墙",
-    "shutdown", "restart", "reboot", "format", "delete", "erase", "uninstall", "payment",
+    "发布", "退出所有", "关闭所有", "结束进程", "杀进程", "注册表", "系统设置", "防火墙", "终端", "命令行", "命令提示符", "控制面板",
+    "shutdown", "restart", "reboot", "format", "delete", "erase", "uninstall", "payment", "powershell", "cmd", "regedit",
     "pay ", "transfer", "password", "passcode", "verification code", "private key",
     "seed phrase", "submit", "send ", "publish",
 ];
@@ -241,7 +268,7 @@ fn parse_cn_number(value: &str) -> Option<u32> {
 }
 
 fn extract_number_before_unit(s: &str, start: usize) -> Option<u32> {
-    let rest = s.get(start..)?;
+    let rest = s.get(start..)?.trim_start();
     let end = rest
         .find(|c: char| !(c.is_ascii_digit() || matches!(c, '零' | '一' | '二' | '两' | '三' | '四' | '五' | '六' | '七' | '八' | '九' | '十' | '百')))
         .unwrap_or(rest.len());
@@ -549,6 +576,34 @@ fn parse_keys(s: &str) -> Option<QuickCommand> {
     Some(QuickCommand::Hotkey { keys: ordered })
 }
 
+/// 应用名安全校验(解析与原生执行两端共用):只允许短名称,拒绝路径/URL/命令分隔符/
+/// 后续动作链与危险关键词,防止「打开应用」被当成任意命令执行入口。
+pub(crate) fn safe_app_name(raw: &str) -> Option<String> {
+    let name = strip_wrapping_quotes(raw.trim()).trim();
+    if name.is_empty() || name.chars().count() > 30 {
+        return None;
+    }
+    let lower = name.to_lowercase();
+    if DANGER_KEYWORDS
+        .iter()
+        .any(|word| lower.contains(word) || name.contains(word))
+    {
+        return None;
+    }
+    if name.contains(['/', '\\', ':', ';', '|', '&', '<', '>', '$', '`', '\n', '\r'])
+        || lower.contains("http")
+        || lower.contains("www.")
+        || name.contains("然后")
+        || name.contains("并且")
+        || name.contains("并")
+        || name.contains("再")
+        || name.contains("搜索")
+    {
+        return None;
+    }
+    Some(name.to_string())
+}
+
 fn parse_launch_app(s: &str) -> Option<QuickCommand> {
     let lower = s.to_ascii_lowercase();
     let body = if let Some(rest) = s.strip_prefix("打开") {
@@ -564,25 +619,8 @@ fn parse_launch_app(s: &str) -> Option<QuickCommand> {
     } else {
         return None;
     };
-    let name = strip_wrapping_quotes(body.trim()).trim();
-    if name.is_empty() || name.chars().count() > 30 {
-        return None;
-    }
-    // 带后续动作("打开微信然后发消息")或路径/URL/命令分隔符的,一律交回模型。
-    if name.contains(['/', '\\', ':', ';', '|', '&', '<', '>', '$', '`', '\n', '\r'])
-        || name.contains("http")
-        || name.contains("www.")
-        || name.contains("然后")
-        || name.contains("并且")
-        || name.contains("并")
-        || name.contains("再")
-        || name.contains("搜索")
-    {
-        return None;
-    }
-    Some(QuickCommand::LaunchApp {
-        name: name.to_string(),
-    })
+    let name = safe_app_name(body)?;
+    Some(QuickCommand::LaunchApp { name })
 }
 
 /// 主入口:解析一句用户口令。返回 `None` 表示不走本地捷径(交回模型/确认流)。
@@ -650,6 +688,46 @@ pub fn desktop_quick_command_parse(text: String) -> Value {
     match parse(&text) {
         Some(cmd) => json!({ "matched": true, "command": cmd.to_json() }),
         None => json!({ "matched": false, "command": Value::Null }),
+    }
+}
+
+/// Tauri 命令:本地解析并执行一句口令(仅桌面 HUD 本地窗口可调,remote 页面不授权)。
+/// 零模型调用;所有副作用统一走 `desktop_computer::execute_quick_action`,
+/// 继续受总开关/四档模式/急停/接管/危险确认/物理接管约束。
+#[tauri::command]
+pub async fn desktop_quick_command_execute(text: String) -> Value {
+    let Some(cmd) = parse(&text) else {
+        return json!({ "matched": false, "executed": false });
+    };
+    let kind = cmd.kind();
+    if matches!(cmd, QuickCommand::Stop) {
+        let status = crate::desktop_computer::stop();
+        return json!({
+            "matched": true,
+            "executed": true,
+            "kind": kind,
+            "result": status,
+        });
+    }
+    let Some((action, params)) = cmd.to_desktop_action() else {
+        return json!({ "matched": false, "executed": false });
+    };
+    match crate::desktop_computer::execute_quick_action(action, &params).await {
+        Ok(result) => json!({
+            "matched": true,
+            "executed": true,
+            "kind": kind,
+            "action": action,
+            "result": result,
+        }),
+        Err(err) => json!({
+            "matched": true,
+            "executed": false,
+            "kind": kind,
+            "action": action,
+            "errorCode": err.code,
+            "message": crate::desktop_computer::failure_reason(err.code),
+        }),
     }
 }
 
@@ -822,6 +900,44 @@ mod tests {
             "",
         ] {
             assert_eq!(parse(text), None, "应拒绝交回模型: {text}");
+        }
+    }
+
+    #[test]
+    fn maps_local_commands_to_whitelisted_desktop_actions() {
+        let cases = [
+            ("打开记事本", "launch_app"),
+            ("截图", "screenshot_screen"),
+            ("向下滚动 3 格", "mouse_scroll"),
+            ("点击第 2 个", "click_index"),
+            ("点击“保存”", "click_label"),
+            ("输入 hello", "keyboard_type"),
+            ("按 Ctrl+A", "keyboard_hotkey"),
+            ("按回车", "keyboard_press"),
+            ("关闭窗口", "close_window"),
+            ("最小化", "minimize_window"),
+            ("最大化", "maximize_window"),
+            ("回到桌面", "show_desktop"),
+        ];
+        for (text, expected) in cases {
+            let (action, params) = parse(text)
+                .and_then(|cmd| cmd.to_desktop_action())
+                .unwrap_or_else(|| panic!("应能映射为桌面动作: {text}"));
+            assert_eq!(action, expected, "口令 {text}");
+            assert!(
+                crate::desktop_computer::is_quick_action(action),
+                "动作 {action} 必须被本地快捷执行白名单放行"
+            );
+            assert!(params.is_object());
+        }
+        assert_eq!(parse("停").unwrap().to_desktop_action(), None);
+    }
+
+    #[test]
+    fn safe_app_name_rejects_dangerous_or_path_like_names() {
+        assert_eq!(safe_app_name("记事本").as_deref(), Some("记事本"));
+        for bad in ["", "C:\\Windows\\notepad.exe", "cmd", "powershell", "终端", "控制面板", "微信然后发消息", "http://x"] {
+            assert_eq!(safe_app_name(bad), None, "应拒绝应用名: {bad}");
         }
     }
 }

@@ -158,14 +158,16 @@ desktop_computer 安全内核
 - **MCP 透传**:`desktop_observe` 工具 schema 增 `changedOnly`(默认 false)与 `maxWidth` 两个参数,处理器原样透传给原生 `screenshot_screen`。
 - **重复动作守卫**:变更类动作执行成功后在 600ms 窗口内记录「动作名 + 参数」摘要;同摘要动作再次到来时直接返回 `DUPLICATE_ACTION`(HUD 显示「同一个动作刚做过，已忽略这次重复调用」并写入时间线),避免模型或调用方在收到回执前重复点击/输入。只读观察和截图不受影响。
 
-## 8. 本地快捷命令解析器
+## 8. 本地快捷命令执行链路与 Windows 控件定位(平台独占:Windows 桌面端)
 
-`desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层,当前只做**解析**(无副作用),执行仍由 `desktop_computer::execute_action` 统一过安全门:
+`desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层;`desktop_uia.rs` 用 Windows UI Automation 读取前台窗口控件树。
 
 - **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、点第 N 个/双击第 N 个、按标签点击、输入文本、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
 - **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点。
-- **安全**:删除/清空/格式化/关机/重启/付款/转账/密码/验证码/私钥/提交/发送等危险关键词直接返回未匹配,交回模型与确认流;拒绝带路径/URL/命令分隔符/后续动作链的「打开应用」;解析结果不拼 shell 命令。
-- **IPC**:`desktop_quick_command_parse(text)` 返回 `{ matched, command }`,仅 HUD 能力放行,无状态、无副作用。
+- **本地执行**:`desktop_quick_command_execute(text)` 解析后零模型调用交给 `desktop_computer::execute_quick_action` → `execute_action` 全量安全门(总开关/四档模式/急停/接管/危险确认/物理接管/重复守卫/时间线);「停」直接触发急停。未匹配返回 `matched:false` 交回模型,不执行任何副作用。
+- **桌面动作**:在网页十动作与四个会话动作之外新增 7 个本地快捷动作 `launch_app` / `click_index` / `click_label` / `close_window` / `minimize_window` / `maximize_window` / `show_desktop`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
+- **安全**:删除/清空/格式化/关机/重启/付款/转账/密码/验证码/私钥/提交/发送/终端/命令行/控制面板等危险关键词直接返回未匹配,交回模型与确认流;解析结果不拼 shell 命令。
+- **IPC 与界面**:`desktop_quick_command_parse(text)` 只解析;`desktop_quick_command_execute(text)` 仅本地 `desktop-hud.json` 能力放行,remote `default.json` 不授权。HUD 胶囊新增「口令」按钮,点开切换为单行输入框(Enter 执行、Esc 收起、未匹配在占位文案提示),执行结果复用 HUD 状态轮询显示;`?preview=command` 供真实浏览器外观验收。
 
 ## 9. 验证
 
@@ -175,6 +177,11 @@ cargo test --lib desktop_computer
 cargo test --lib desktop_hud_window
 cargo test --lib desktop_cursor_overlay
 cargo test --lib desktop_quick_commands
+cargo test --lib desktop_uia
+
+# HUD 脚本语法检查
+node --check apps/desktop/src-tauri/shell/desktop-hud.js
+node --check apps/desktop/src-tauri/shell/desktop-annotation.js
 
 # Web 语音接线单测
 pnpm --dir apps/web exec vitest run src/hooks/__tests__/use-realtime-voice.test.ts src/components/chat/__tests__/realtime-voice-portal.test.tsx
