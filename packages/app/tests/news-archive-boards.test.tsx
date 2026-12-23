@@ -10,6 +10,12 @@ import { NewsStoriesBoard } from '../src/features/news/NewsStoriesBoard'
 import { NewsTopicsBoard } from '../src/features/news/NewsTopicsBoard'
 import zhCN from '../../i18n/messages/mobile-rn/zh-CN.json'
 
+// 图标走通用替身（ListPager 引入左右箭头），新增图标名不再打断整屏渲染
+vi.mock('lucide-react-native', async () => {
+  const { lucideMock } = await import('./helpers/lucide-mock')
+  return lucideMock()
+})
+
 const dict = zhCN as Record<string, unknown>
 const t = (key: string, params?: Record<string, string | number>): string => {
   let cur: unknown = dict

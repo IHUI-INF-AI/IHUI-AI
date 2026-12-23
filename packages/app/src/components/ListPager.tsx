@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 全站唯一分页条（RN 共享层）—— 上一页 / 第 x / y 页 / 下一页；仅 totalPages>1 时渲染。
+ * 全站唯一分页条（RN 共享层）—— 可选首/末页 + 上一页 / 第 x / y 页 / 下一页；仅 totalPages>1 时渲染。
  * 样式统一取 getTokens(colorScheme)，不再由各屏传样式表；文案默认走 studentPage.* 五语键。
  */
 import { useMemo } from 'react'
@@ -22,6 +22,12 @@ export interface ListPagerProps {
   onPageChange: (page: number) => void
   colorScheme?: AppThemeMode
   pageInfo?: string
+  /** 是否显示「首页 / 末页」两端跳转按钮（供需要四按钮分页的屏复用） */
+  showBounds?: boolean
+  firstLabel?: string
+  lastLabel?: string
+  /** 请求进行中时禁用所有翻页按钮，避免重复翻页 */
+  disabled?: boolean
   style?: ViewStyle
   testID?: string
 }
@@ -68,6 +74,10 @@ export function ListPager({
   onPageChange,
   colorScheme = 'light',
   pageInfo,
+  showBounds = false,
+  firstLabel,
+  lastLabel,
+  disabled = false,
   style,
   testID,
 }: ListPagerProps) {
@@ -75,20 +85,35 @@ export function ListPager({
   const styles = useMemo(() => createStyles(tk), [tk])
   const safeTotalPages = Math.max(1, totalPages)
   if (safeTotalPages <= 1) return null
-  const prevDisabled = page <= 1
-  const nextDisabled = page >= safeTotalPages
+  const prevDisabled = disabled || page <= 1
+  const nextDisabled = disabled || page >= safeTotalPages
+  const btnSize = showBounds ? 'mini' : 'regular'
   return (
     <View style={[styles.row, style]} testID={testID}>
+      {showBounds ? (
+        <Button
+          variant="secondary"
+          size={btnSize}
+          style={styles.btn}
+          disabled={prevDisabled}
+          accessibilityLabel={firstLabel ?? t('studentPage.prev')}
+          onPress={() => onPageChange(1)}
+        >
+          <Text style={prevDisabled ? styles.btnTextDisabled : styles.btnText}>
+            {firstLabel ?? t('studentPage.prev')}
+          </Text>
+        </Button>
+      ) : null}
       <Button
         variant="secondary"
-        size="regular"
+        size={btnSize}
         style={styles.btn}
         disabled={prevDisabled}
         accessibilityLabel={t('studentPage.prev')}
         onPress={() => onPageChange(Math.max(1, page - 1))}
       >
         <ChevronLeft
-          size={ICON_SIZES.md}
+          size={showBounds ? ICON_SIZES.sm : ICON_SIZES.md}
           color={prevDisabled ? tk.text.medium : tk.text.primary}
           strokeWidth={2}
         />
@@ -99,7 +124,7 @@ export function ListPager({
       <Text style={styles.pageInfo}>{pageInfo ?? t('studentPage.pageInfo', { page, total: safeTotalPages })}</Text>
       <Button
         variant="secondary"
-        size="regular"
+        size={btnSize}
         style={styles.btn}
         disabled={nextDisabled}
         accessibilityLabel={t('studentPage.next')}
@@ -109,11 +134,25 @@ export function ListPager({
           {t('studentPage.next')}
         </Text>
         <ChevronRight
-          size={ICON_SIZES.md}
+          size={showBounds ? ICON_SIZES.sm : ICON_SIZES.md}
           color={nextDisabled ? tk.text.medium : tk.text.primary}
           strokeWidth={2}
         />
       </Button>
+      {showBounds ? (
+        <Button
+          variant="secondary"
+          size={btnSize}
+          style={styles.btn}
+          disabled={nextDisabled}
+          accessibilityLabel={lastLabel ?? t('studentPage.next')}
+          onPress={() => onPageChange(safeTotalPages)}
+        >
+          <Text style={nextDisabled ? styles.btnTextDisabled : styles.btnText}>
+            {lastLabel ?? t('studentPage.next')}
+          </Text>
+        </Button>
+      ) : null}
     </View>
   )
 }
