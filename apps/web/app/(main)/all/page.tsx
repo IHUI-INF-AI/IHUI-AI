@@ -172,8 +172,14 @@ export default function AllFeaturesPage() {
                 {group.items.map((item) => {
                   const Icon = item.icon
                   return (
-                    <div key={item.href} className=" rounded-lg p-3">
-                      <Link href={item.href} className="group flex items-start gap-2.5">
+                    <div
+                      key={item.href}
+                      className="group relative rounded-lg p-3 transition-colors hover:bg-accent focus-within:bg-accent"
+                    >
+                      <Link
+                        href={item.href}
+                        className="flex items-start gap-2.5 after:absolute after:inset-0 after:rounded-lg"
+                      >
                         <Icon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
                         <span className="min-w-0">
                           <span className="block truncate text-body font-medium">
@@ -185,7 +191,7 @@ export default function AllFeaturesPage() {
                         </span>
                       </Link>
                       {item.children && item.children.length > 0 ? (
-                        <div className="mt-2 flex flex-wrap gap-1.5 pl-7">
+                        <div className="relative z-10 mt-2 flex flex-wrap gap-1.5 pl-7">
                           {item.children.map((child) => (
                             <Link
                               key={child.href}

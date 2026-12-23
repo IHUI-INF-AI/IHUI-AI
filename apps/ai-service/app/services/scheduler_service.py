@@ -35,6 +35,9 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 _REDIS_KEY_PREFIX = "mcp:scheduled_task:"
+# 任务 id 索引集合（2026-12-23 性能）：键名刻意不带 _REDIS_KEY_PREFIX 的冒号后缀，
+# 免得被回退 SCAN 的 match 前缀扫到（SET 当 HASH 读会 WRONGTYPE）。
+_REDIS_INDEX_KEY = "mcp:scheduled_task_index"
 _REDIS_LOG_PREFIX = "mcp:scheduled_task_log:"
 _REDIS_TTL_SECONDS = 30 * 24 * 3600  # 30d
 _LOG_KEEP = 50
@@ -461,10 +464,66 @@ class TaskScheduler:
         if self._redis is not None:
             await self._redis.delete(_REDIS_KEY_PREFIX + task_id)
             await self._redis.delete(_REDIS_LOG_PREFIX + task_id)
+            srem = getattr(self._redis, "srem", None)
+            if callable(srem):
+                try:
+                    await srem(_REDIS_INDEX_KEY, task_id)
+                except Exception as e:  # noqa: BLE001 -- 索引清理是附加值,不打断撤销
+                    logger.debug("scheduler_service.remove_task 清索引失败(%s): %s", task_id, e)
         else:
             self._memory_fallback.pop(task_id, None)
             self._memory_logs.pop(task_id, None)
         return {"ok": True, "task_id": task_id}
+
+    async def _task_ids(self) -> list[str]:
+        """列出全部已登记任务 id（2026-12-23 性能）。
+
+        旧写法每次列表/启动都用 SCAN 遍历整个共享 Redis 键空间：线上共用的库里键很多，
+        实测总管定时任务列表接口要 5 秒。现在写入/撤销顺手维护一个索引集合，按集合直取；
+        老版本写下、还没进索引的任务只在集合为空时回退扫一次并补登记。
+        测试替身没有 sadd/smembers 时自然退回 SCAN，不要求替身加方法。
+        """
+        redis = self._redis
+        if redis is None:
+            return []
+        smembers = getattr(redis, "smembers", None)
+        sadd = getattr(redis, "sadd", None)
+        exists = getattr(redis, "exists", None)
+        ready_key = _REDIS_INDEX_KEY + ":ready"
+        ready = False
+        if callable(exists):
+            try:
+                ready = bool(await exists(ready_key))
+            except Exception:  # noqa: BLE001 -- 判不了就按未就绪走一次性扫描
+                ready = False
+        if ready and callable(smembers):
+            try:
+                ids = await smembers(_REDIS_INDEX_KEY)
+            except Exception:  # noqa: BLE001 -- 索引读不了就走回退扫描
+                ids = set()
+            return sorted(str(i) for i in ids)
+        # 升级后的首扫：老版本写下的任务不在索引里，扫一遍并连同已有索引一起补登记，
+        # 成功后置就绪标记，之后每次列表都只读集合、不再碰整个键空间。
+        found: list[str] = []
+        async for key in redis.scan_iter(match=_REDIS_KEY_PREFIX + "*"):
+            k = key.decode() if isinstance(key, bytes) else str(key)
+            if k.startswith(_REDIS_KEY_PREFIX) and len(k) > len(_REDIS_KEY_PREFIX):
+                found.append(k[len(_REDIS_KEY_PREFIX):])
+        if callable(smembers):
+            try:
+                extra = await smembers(_REDIS_INDEX_KEY)
+                found = sorted(set(found) | {str(i) for i in extra})
+            except Exception:  # noqa: BLE001
+                found = sorted(set(found))
+        if callable(sadd):
+            try:
+                if found:
+                    await sadd(_REDIS_INDEX_KEY, *found)
+                if callable(exists) and hasattr(redis, "set"):
+                    await redis.set(ready_key, "1")
+            except Exception as e:  # noqa: BLE001 -- 补登记失败不影响本次返回
+                logger.debug("scheduler_service._task_ids 补登记索引失败: %s", e)
+        return found
 
     async def list_tasks(
         self,
@@ -477,13 +536,11 @@ class TaskScheduler:
         if self._redis is not None:
             # 2026-12-23 性能：旧写法每扫到一个 key 就单独 hgetall 一次（N 个任务 = N+1 次往返），
             # 任务一多列表接口就要好几秒。改成先收齐 key、再用 pipeline 一次批量取回，往返固定 1 次。
-            keys: list[str] = []
-            async for key in self._redis.scan_iter(match=_REDIS_KEY_PREFIX + "*"):
-                keys.append(key)
-            if keys:
+            ids = await self._task_ids()
+            if ids:
                 pipe = self._redis.pipeline()
-                for key in keys:
-                    pipe.hgetall(key)
+                for tid in ids:
+                    pipe.hgetall(_REDIS_KEY_PREFIX + tid)
                 for raw in await pipe.execute():
                     if raw:
                         tasks.append(self._decode_task(raw))
@@ -872,6 +929,12 @@ class TaskScheduler:
             }
             await self._redis.hset(key, mapping=mapping)
             await self._redis.expire(key, _REDIS_TTL_SECONDS)
+            sadd = getattr(self._redis, "sadd", None)
+            if callable(sadd):
+                try:
+                    await sadd(_REDIS_INDEX_KEY, task["task_id"])
+                except Exception as e:  # noqa: BLE001 -- 索引写入顺带做,失败不挡任务落库
+                    logger.debug("scheduler_service._persist_task 写索引失败(%s): %s", task["task_id"], e)
         else:
             self._memory_fallback[task["task_id"]] = task
 
@@ -944,8 +1007,8 @@ class TaskScheduler:
         if self._redis is None or self._scheduler is None:
             return
         loaded = 0
-        async for key in self._redis.scan_iter(match=_REDIS_KEY_PREFIX + "*"):
-            raw = await cast(Awaitable[dict[str, str]], self._redis.hgetall(key))
+        for tid in await self._task_ids():
+            raw = await cast(Awaitable[dict[str, str]], self._redis.hgetall(_REDIS_KEY_PREFIX + tid))
             if not raw:
                 continue
             task = self._decode_task(raw)

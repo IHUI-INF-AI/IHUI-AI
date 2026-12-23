@@ -11,7 +11,12 @@
  * 这里仅保留历史导出名(`AgentHealthVerdict` / `AgentHealthInput`)供既有引用不断链。
  */
 
-export { WATCH_MAX_SUCCESS_RATE } from '../super-agent/agent-health'
+export {
+  DORMANT_MIN_DAYS,
+  WATCH_MAX_SUCCESS_RATE,
+  WATCH_MIN_RUNS_7D,
+  judgeAgentHealth,
+} from '../super-agent/agent-health'
 export type {
   AgentHealthLevel,
   AgentHealthFinding as AgentHealthVerdict,
