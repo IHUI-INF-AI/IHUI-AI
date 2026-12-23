@@ -337,6 +337,9 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         shareId,
         visitor,
         typeof body.email === 'string' ? body.email : '',
+        undefined,
+        undefined,
+        { ip: request.ip },
       )
       return reply
         .status(200)

@@ -89,6 +89,8 @@ export interface ArtifactShareRecord extends ShareAccessState {
   visitorEmails?: Record<string, string>
   emailChallenges?: ShareEmailChallenge[]
   emailSends?: Array<{ emailHash: string; at: number }>
+  /** 发码请求时间戳（含来源网络维度，同一网络每小时最多 20 次）。 */
+  emailNetSends?: number[]
   /** 店主一次性链接换取的长期访客密钥（该访客即店主，无需 ACL）。 */
   ownerVisitors?: Record<string, { created: number }>
   /** 一次性店主链接的 SHA-256 与过期时间。 */
@@ -249,6 +251,9 @@ async function readShareRecord(
       : {}),
     ...(Array.isArray(parsed.emailChallenges) ? { emailChallenges: parsed.emailChallenges } : {}),
     ...(Array.isArray(parsed.emailSends) ? { emailSends: parsed.emailSends } : {}),
+    ...(Array.isArray(parsed.emailNetSends)
+      ? { emailNetSends: parsed.emailNetSends.filter((n: unknown) => typeof n === 'number') }
+      : {}),
     ...(parsed.ownerVisitors && typeof parsed.ownerVisitors === 'object'
       ? { ownerVisitors: parsed.ownerVisitors }
       : {}),
@@ -354,6 +359,7 @@ export async function shareArtifactLatest(
       ...(old?.visitorEmails ? { visitorEmails: old.visitorEmails } : {}),
       ...(old?.emailChallenges ? { emailChallenges: old.emailChallenges } : {}),
       ...(old?.emailSends ? { emailSends: old.emailSends } : {}),
+      ...(old?.emailNetSends ? { emailNetSends: old.emailNetSends } : {}),
       ...(old?.ownerVisitors ? { ownerVisitors: old.ownerVisitors } : {}),
       ...(old?.ownerLinks ? { ownerLinks: old.ownerLinks } : {}),
     }
@@ -542,6 +548,7 @@ export type VisitorEmailSender = (opts: VisitorEmailSendRequest) => Promise<Visi
 const VISITOR_EMAIL_CODE_TTL_MS = 10 * 60_000
 const VISITOR_EMAIL_MAX_TRIES = 5
 const VISITOR_EMAIL_SENDS_PER_HOUR = 5
+const VISITOR_EMAIL_NET_SENDS_PER_HOUR = 20
 
 function visitorEmailSenderDefault(): VisitorEmailSender {
   return async (opts) => {
@@ -578,6 +585,7 @@ export async function requestShareVisitorEmailCode(
   emailInput: string,
   send: VisitorEmailSender = visitorEmailSenderDefault(),
   env: NodeJS.ProcessEnv = process.env,
+  options: { ip?: string } = {},
 ): Promise<RequestVisitorEmailResult> {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(visitor)) {
     throw new ArtifactError('bad_request', 'visitor id is not valid')
@@ -601,6 +609,20 @@ export async function requestShareVisitorEmailCode(
       throw new ArtifactError('too_many_requests', 'too many verification codes for this email')
     }
     record.emailSends = [...sends, { emailHash, at: now }].slice(-500)
+    const netSends = (record.emailNetSends ?? []).filter((at) => at > cutoffDay)
+    const netIp = String(options.ip ?? '').trim()
+    if (netIp) {
+      const perNet = netSends.filter((at) => at > cutoffHour).length
+      if (perNet >= VISITOR_EMAIL_NET_SENDS_PER_HOUR) {
+        throw new ArtifactError(
+          'too_many_requests',
+          'too many verification codes from this network',
+        )
+      }
+      record.emailNetSends = [...netSends, now].slice(-2000)
+    } else {
+      record.emailNetSends = netSends
+    }
     const challenges = (record.emailChallenges ?? []).filter((c) => c.created > cutoffDay)
     record.emailChallenges = [
       ...challenges.filter((c) => c.emailHash !== emailHash),
