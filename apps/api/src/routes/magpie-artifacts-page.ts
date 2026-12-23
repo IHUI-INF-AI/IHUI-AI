@@ -40,7 +40,11 @@ import {
   serveArtifactEvents,
 } from '../services/relay-magpie-artifacts-runtime-api.js'
 import { attachArtifactRoomSocket } from '../services/relay-magpie-artifacts-room.js'
-import { serveArtifactShellEvents } from '../services/relay-magpie-artifacts-shell-api.js'
+import {
+  handleArtifactCommentImageGet,
+  handleArtifactCommentImageUpload,
+  serveArtifactShellEvents,
+} from '../services/relay-magpie-artifacts-shell-api.js'
 import { artifactShellCsp, artifactShellHtml } from '../services/relay-magpie-artifacts-shell.js'
 import { readArtifactMcpManifest } from '../services/relay-magpie-artifacts-mcp-manifest.js'
 
@@ -369,7 +373,29 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
       done(null, body)
     })
   }
+  // 评论图片由外壳按原图 Content-Type POST 原始二进制；单张上限 5 MiB（路由 bodyLimit 留 1 KiB 余量）。
+  for (const imageType of ['image/jpeg', 'image/png', 'image/webp', 'image/gif']) {
+    server.addContentTypeParser(imageType, { parseAs: 'buffer' }, (_request, body, done) => {
+      done(null, body)
+    })
+  }
   server.get('/_blob/:id', serveArtifactBlob)
+  server.post('/a/:ref/comment-image', { bodyLimit: (5 << 20) + 1024 }, (request, reply) =>
+    handleArtifactCommentImageUpload(
+      request,
+      reply,
+      String((request.params as { ref?: string }).ref ?? ''),
+    ),
+  )
+  server.get('/a/:ref/comment-image/:imgId', (request, reply) => {
+    const params = request.params as { ref?: string; imgId?: string }
+    return handleArtifactCommentImageGet(
+      request,
+      reply,
+      String(params.ref ?? ''),
+      String(params.imgId ?? ''),
+    )
+  })
   server.get('/a/:ref/_api/events', serveArtifactEvents)
   server.get('/a/:ref/_api/shell', serveArtifactShellEvents)
   if (server.websocketServer) {
