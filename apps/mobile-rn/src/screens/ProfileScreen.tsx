@@ -3,11 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   FlatList,
-
   ScrollView,
   StyleSheet,
   Text,
@@ -529,7 +529,7 @@ export function ProfileScreen() {
 
   /** Drawer user 映射(AuthUser → Drawer user) */
   const drawerUser = {
-    avatar: user?.avatar,
+    avatar: resolveContentCoverUrl(user?.avatar),
     nickname: user?.nickname ?? user?.username ?? t('home.notLoggedIn'),
     level: (user?.isVip ? 'vip' : 'normal') as 'vip' | 'normal',
   }
@@ -665,7 +665,7 @@ export function ProfileScreen() {
                         id: user.id,
                         nickname: user.nickname || user.username,
                         // 兼容 Web 端上传的相对地址(/uploads/...),RN Image 必须绝对 URL
-                        avatar: user.avatar ? resolveFileUrl(user.avatar) : null,
+                        avatar: user.avatar ? (resolveContentCoverUrl(user.avatar) ?? null) : null,
                         email: user.email,
                         phone: user.phone,
                       }

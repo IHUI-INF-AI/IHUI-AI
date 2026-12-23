@@ -6710,7 +6710,7 @@ const INACTIVE_TARGET_WARM_INTERVAL_MS = 2000
 const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 10) || 10)
 const INACTIVE_TARGET_CORE_PUBLIC_ROUTES = [
   '/', '/login', '/pricing', '/news', '/models', '/docs', '/use-cases', '/compare', '/community', '/members',
-  '/all', '/vip', '/download/desktop', '/download/android-apk', '/dl/desktop', '/models/pricing', '/status',
+  '/all', '/vip', '/download/desktop', '/download/android-apk', '/dl/desktop', '/dl/desktop?file=update', '/models/pricing', '/status',
   '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register',
   '/m/master', '/master-float', '/company-float',
 ]
@@ -6738,6 +6738,7 @@ let inactiveTargetWarmLastCheckAt = 0
 let inactiveTargetWarmSeenKey = ''
 const INACTIVE_TARGET_PRIORITY_ROUTES = [
   '/', '/login', '/pricing', '/news', '/all', '/vip', '/download/desktop', '/download/android-apk',
+  '/dl/desktop?file=update',
   '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
   '/agent-workbench', '/agent-canvas', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
   '/status', '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register', '/models/pricing',
@@ -7740,6 +7741,7 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK']) {
 if (LOGIN_CACHE_TTL_MS > 0) {
   const refreshEvery = Math.max(5000, Math.min(LOGIN_CACHE_REFRESH_MS, Math.floor(LOGIN_CACHE_TTL_MS * 0.9)))
   // R39：监听就绪立即开始预热，不再白等 300ms。
+  prewarmDesktopLegRedirectPaths(DESKTOP_LEG_PREWARM_PATHS).catch(() => {})
   warmAll()
   setInterval(warmAll, refreshEvery).unref?.()
   // 公开 JSON 独立短节拍刷新:不被长耗时的静态资源/公开页预热拖住,避免 60 秒 TTL 过期后掉到 STALE。

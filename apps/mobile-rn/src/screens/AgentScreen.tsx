@@ -651,7 +651,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   }, [navigation])
 
   const drawerUser = {
-    avatar: user?.avatar,
+    avatar: resolveContentCoverUrl(user?.avatar),
     nickname: user?.nickname ?? user?.username ?? t('home.notLoggedIn'),
     level: (user?.isVip === 1 ? 'vip' : 'normal') as 'vip' | 'normal',
   }

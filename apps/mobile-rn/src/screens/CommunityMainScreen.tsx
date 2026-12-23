@@ -335,7 +335,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
 
   const drawerUser = useMemo(
     () => ({
-      avatar: user?.avatar,
+      avatar: resolveContentCoverUrl(user?.avatar),
       nickname: user?.nickname ?? user?.username ?? t('profile.notLoggedIn'),
       level: ((user as { isVip?: boolean } | null)?.isVip ? 'vip' : 'normal') as 'vip' | 'normal',
     }),

@@ -74,6 +74,7 @@ import { NavChrome, NAV_CHROME_BAR_HEIGHT } from '../components/NavChrome'
 import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 const PAGE_SIZE = 10
@@ -326,7 +327,7 @@ export function PlazaScreen() {
   }
 
   const drawerUser = {
-    avatar: user?.avatar,
+    avatar: resolveContentCoverUrl(user?.avatar),
     nickname: user?.nickname ?? user?.username ?? t('plaza.index.notLoggedIn'),
     level: ((user as { isVip?: boolean } | null)?.isVip ? 'vip' : 'normal') as 'vip' | 'normal',
   }
@@ -382,7 +383,7 @@ export function PlazaScreen() {
               { id: 'developer', label: t('plaza.index.identityImDev') },
             ],
             user: {
-              avatar: user?.avatar,
+              avatar: resolveContentCoverUrl(user?.avatar),
               name: user?.nickname || user?.username || t('plaza.index.notLoggedInUser'),
               subtext: t('plaza.index.identitySub'),
             },
