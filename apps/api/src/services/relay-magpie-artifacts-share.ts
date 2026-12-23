@@ -827,9 +827,18 @@ export async function revokeShareDevice(
 interface ShareAccountEntry {
   created: number
 }
+interface ShareAccountSession {
+  emailHash: string
+  created: number
+}
 interface ShareAccountStore {
   accounts: Record<string, ShareAccountEntry>
+  sessions: Record<string, ShareAccountSession>
 }
+
+const ACCOUNT_ID_RE = /^[0-9a-f]{64}$/
+const ACCOUNT_SESSION_RE = /^[A-Za-z0-9_-]{16,64}$/
+const MAX_ACCOUNT_SESSIONS = 5000
 
 function accountsPath(env: NodeJS.ProcessEnv): string {
   return join(artifactsDir(env), SHARE_ACCOUNTS_NAME)
@@ -838,66 +847,118 @@ function accountsPath(env: NodeJS.ProcessEnv): string {
 async function readAccountStore(env: NodeJS.ProcessEnv): Promise<ShareAccountStore> {
   try {
     const raw = await fs.readFile(accountsPath(env), 'utf8')
-    const parsed = JSON.parse(raw) as { accounts?: unknown }
+    const parsed = JSON.parse(raw) as { accounts?: unknown; sessions?: unknown }
     const accounts: Record<string, ShareAccountEntry> = {}
+    const sessions: Record<string, ShareAccountSession> = {}
     if (parsed && parsed.accounts && typeof parsed.accounts === 'object') {
       for (const [k, v] of Object.entries(parsed.accounts as Record<string, unknown>)) {
-        if (/^[0-9a-f]{64}$/.test(k) && v && typeof v === 'object') {
+        if (ACCOUNT_ID_RE.test(k) && v && typeof v === 'object') {
           const created = Number((v as { created?: unknown }).created ?? Date.now())
           accounts[k] = { created: Number.isFinite(created) ? created : Date.now() }
         }
       }
     }
-    return { accounts }
+    if (parsed && parsed.sessions && typeof parsed.sessions === 'object') {
+      for (const [k, v] of Object.entries(parsed.sessions as Record<string, unknown>)) {
+        if (!ACCOUNT_SESSION_RE.test(k) || !v || typeof v !== 'object') continue
+        const emailHash = String((v as { emailHash?: unknown }).emailHash ?? '')
+        if (!ACCOUNT_ID_RE.test(emailHash) || !accounts[emailHash]) continue
+        const created = Number((v as { created?: unknown }).created ?? Date.now())
+        sessions[k] = {
+          emailHash,
+          created: Number.isFinite(created) ? created : Date.now(),
+        }
+      }
+    }
+    return { accounts, sessions }
   } catch {
-    return { accounts: {} }
+    return { accounts: {}, sessions: {} }
   }
 }
 
-/** 全局邮箱账号 Cookie 令牌（所有分享共用，签名绑定邮箱哈希）。 */
-export async function shareAccountToken(
-  emailHash: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<string> {
-  const sig = await artifactPageToken(`visitor-account\0${emailHash}`, env)
-  return `${emailHash}.${sig}`
+async function writeAccountStore(env: NodeJS.ProcessEnv, store: ShareAccountStore): Promise<void> {
+  await fs.mkdir(artifactsDir(env), { recursive: true })
+  await atomicWrite(accountsPath(env), JSON.stringify(store, null, 2))
 }
 
-/** 验证全局邮箱账号 Cookie，返回已验证邮箱哈希；未登记或签名不符返回 null。 */
+/** 全局邮箱账号 Cookie 令牌（所有分享共用，签名绑定邮箱哈希与设备会话 id）。 */
+export async function shareAccountToken(
+  emailHash: string,
+  sessionId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
+  const sig = await artifactPageToken(`visitor-account\0${emailHash}\0${sessionId}`, env)
+  return `${emailHash}.${sessionId}.${sig}`
+}
+
+/** 验证全局邮箱账号 Cookie，返回已验证邮箱哈希；会话已退出、未登记或签名不符返回 null。 */
 export async function verifyShareAccountToken(
   tokenInput: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<string | null> {
   const token = String(tokenInput ?? '').trim()
-  const dot = token.indexOf('.')
-  if (dot <= 0 || dot === token.length - 1) return null
-  const emailHash = token.slice(0, dot)
-  const sig = token.slice(dot + 1)
-  if (!/^[0-9a-f]{64}$/.test(emailHash)) return null
-  const expect = await artifactPageToken(`visitor-account\0${emailHash}`, env)
+  const parts = token.split('.')
+  if (parts.length !== 3) return null
+  const [emailHash, sessionId, sig] = parts
+  if (!emailHash || !sessionId || !sig) return null
+  if (!ACCOUNT_ID_RE.test(emailHash) || !ACCOUNT_SESSION_RE.test(sessionId)) return null
+  const expect = await artifactPageToken(`visitor-account\0${emailHash}\0${sessionId}`, env)
   const a = Buffer.from(expect, 'utf8')
   const b = Buffer.from(sig, 'utf8')
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null
   const store = await readAccountStore(env)
   if (!store.accounts[emailHash]) return null
+  if (store.sessions[sessionId]?.emailHash !== emailHash) return null
   return emailHash
 }
 
-/** 登记全局邮箱账号并返回可直接写入 Cookie 的签名令牌。 */
+/** 登记全局邮箱账号并创建一个可单独退出的会话，返回可直接写入 Cookie 的签名令牌。 */
 export async function registerShareAccount(
   emailHash: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<{ token: string }> {
-  if (!/^[0-9a-f]{64}$/.test(emailHash)) {
+  if (!ACCOUNT_ID_RE.test(emailHash)) {
     throw new ArtifactError('bad_request', 'email account hash is not valid')
   }
+  const sessionId = randomBytes(18).toString('base64url')
   await withShareLock(env, async () => {
     const store = await readAccountStore(env)
     if (!store.accounts[emailHash]) store.accounts[emailHash] = { created: Date.now() }
-    await fs.mkdir(artifactsDir(env), { recursive: true })
-    await atomicWrite(accountsPath(env), JSON.stringify(store, null, 2))
+    store.sessions[sessionId] = { emailHash, created: Date.now() }
+    const sessions = Object.entries(store.sessions)
+    if (sessions.length > MAX_ACCOUNT_SESSIONS) {
+      sessions.sort((a, b) => a[1].created - b[1].created)
+      const keep = sessions.slice(-MAX_ACCOUNT_SESSIONS)
+      store.sessions = Object.fromEntries(keep)
+    }
+    await writeAccountStore(env, store)
   })
-  return { token: await shareAccountToken(emailHash, env) }
+  return { token: await shareAccountToken(emailHash, sessionId, env) }
+}
+
+/** 退出登录时撤销该设备对应的全局账号会话；不影响同一账号的其他设备。 */
+export async function revokeShareAccountToken(
+  tokenInput: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  const parts = String(tokenInput ?? '')
+    .trim()
+    .split('.')
+  if (parts.length !== 3) return false
+  const [emailHash, sessionId, sig] = parts
+  if (!emailHash || !sessionId || !sig) return false
+  if (!ACCOUNT_ID_RE.test(emailHash) || !ACCOUNT_SESSION_RE.test(sessionId)) return false
+  const expect = await artifactPageToken(`visitor-account\0${emailHash}\0${sessionId}`, env)
+  const a = Buffer.from(expect, 'utf8')
+  const b = Buffer.from(sig, 'utf8')
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return false
+  return withShareLock(env, async () => {
+    const store = await readAccountStore(env)
+    if (store.sessions[sessionId]?.emailHash !== emailHash) return false
+    delete store.sessions[sessionId]
+    await writeAccountStore(env, store)
+    return true
+  })
 }
 
 /** 将全局邮箱账号绑定到某分享的当前访客，使其立即获得该分享的邮箱 ACL 角色。 */

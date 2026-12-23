@@ -35,6 +35,7 @@ import {
   readShareBundle,
   registerShareAccount,
   requestShareVisitorEmailCode,
+  revokeShareAccountToken,
   revokeShareDevice,
   resolveSharedArtifact,
   shareAclRole,
@@ -432,9 +433,12 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
   const handleVisitorSignOut = async (request: FastifyRequest, reply: FastifyReply) => {
     const shareId = String((request.params as { shareId?: string }).shareId ?? '')
     const device = cookieValue(request, `magpie_device_${shareId}`)
+    const accountCookie = cookieValue(request, 'magpie_account')
     let revoked = false
+    let accountRevoked = false
     try {
       if (device) revoked = (await revokeShareDevice(shareId, device)).revoked
+      if (accountCookie) accountRevoked = await revokeShareAccountToken(accountCookie)
     } catch (e) {
       if (e instanceof ArtifactError && e.code === 'not_found') {
         return reply
@@ -448,7 +452,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     appendSetCookie(reply, `magpie_device_${shareId}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
     appendSetCookie(reply, `magpie_visitor_${shareId}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
     appendSetCookie(reply, `magpie_account=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
-    return reply.status(200).send({ ok: true, revoked })
+    return reply.status(200).send({ ok: true, revoked, accountRevoked })
   }
   server.delete('/api/shares/:shareId/visitors/me', handleVisitorSignOut)
   server.post('/api/shares/:shareId/owner', { bodyLimit: 4 << 10 }, handleOwnerExchange)

@@ -135,7 +135,7 @@ describe('cross-share email account (batch 410)', () => {
       })
       expect(verify.statusCode).toBe(200)
       const accountToken = cookieOf(verify.headers as Record<string, unknown>, 'magpie_account')
-      expect(accountToken).toContain('.')
+      expect(accountToken.split('.')).toHaveLength(3)
 
       const pageB = await server.inject({
         method: 'GET',
@@ -170,7 +170,7 @@ describe('cross-share email account (batch 410)', () => {
       })
       expect(pageC.statusCode).toBe(403)
 
-      const forged = `${accountToken.split('.')[0]}.${'0'.repeat(64)}`
+      const forged = `${accountToken.slice(0, accountToken.lastIndexOf('.') + 1)}${'0'.repeat(64)}`
       const forgedPage = await server.inject({
         method: 'GET',
         url: `/s/${b.shareId}/`,
@@ -186,10 +186,18 @@ describe('cross-share email account (batch 410)', () => {
         },
       })
       expect(signOut.statusCode).toBe(200)
+      expect(JSON.parse(signOut.body)).toMatchObject({ ok: true, accountRevoked: true })
       const cleared = Array.isArray(signOut.headers['set-cookie'])
         ? signOut.headers['set-cookie'].join('\n')
         : String(signOut.headers['set-cookie'] ?? '')
       expect(cleared).toContain('magpie_account=;')
+
+      const replay = await server.inject({
+        method: 'GET',
+        url: `/s/${b.shareId}/`,
+        headers: { accept: 'text/html', cookie: `magpie_account=${accountToken}` },
+      })
+      expect(replay.statusCode).toBe(403)
     } finally {
       await server.close()
     }
