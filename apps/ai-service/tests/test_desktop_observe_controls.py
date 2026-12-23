@@ -301,3 +301,31 @@ def test_desktop_act_routes_mouse_drag_and_schema(monkeypatch) -> None:
     step_props = props["steps"]["items"]["properties"]
     assert {"toX", "toY", "durationMs"} <= set(step_props)
     assert "mouse_drag" in step_props["action"]["enum"]
+
+
+def test_desktop_act_exposes_click_count_and_relative_move(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"done": True}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    asyncio.run(
+        mcp_server._tool_desktop_act({"action": "mouse_click", "x": 10, "y": 20, "count": 3})
+    )
+    asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"steps": [{"action": "mouse_move", "x": -40, "y": 25, "absolute": False}]}
+        )
+    )
+    assert calls[0] == ("computer", "mouse_click", {"x": 10, "y": 20, "count": 3})
+    assert calls[1] == ("computer", "mouse_move", {"x": -40, "y": 25, "absolute": False})
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    step_props = props["steps"]["items"]["properties"]
+    for holder in (props, step_props):
+        assert holder["count"]["minimum"] == 1 and holder["count"]["maximum"] == 10
+        assert holder["absolute"]["type"] == "boolean"

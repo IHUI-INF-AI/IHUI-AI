@@ -333,6 +333,14 @@ desktop_computer 安全内核
 - **失败安全**:任一步发送失败都会补发一次抬起事件,回执「操作没成功，已松开鼠标」,避免鼠标键粘住;仍经过总开关、白名单、隐私输入拦截、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档模式与本机确认。
 - **不复用旧契约**:作为原生扩展动作放进 `DESKTOP_QUICK_ACTIONS`,不改变 Web/MCP 的 10 动作基础清单 `COMPUTER_ACTIONS`;由 MCP `desktop_act` 直接开放给模型。
 
+### 8.19 点击连点与鼠标相对移动 count / absolute(平台独占:Windows 桌面端)
+
+`desktop_act` 单步与 `steps` 小计划补齐两个端侧早已支持的鼠标参数,模型不用再靠重复步骤模拟双击或先查屏幕坐标再微调指针。
+
+- **`mouse_click.count`**:1–10 的连点次数(默认 1;2 即双击、3 即三击);端侧已有 `clamp(1, 10)` 保护,时间线也会显示“点击 2 次”。
+- **`mouse_move.absolute`**:默认 `true` 按绝对坐标 `x`/`y` 移动;传 `false` 时 `x`/`y` 变为相对当前位置的横纵位移(正右正下、负左负上),时间线显示“相对移动 (dx, dy)”。带 `displayIndex` 时只对绝对移动有意义。
+- **复用实现**:端侧 `execute_mutating` 早已支持 `count` 与 `absolute`,本次只开放 MCP schema、时间线描述与单测,不新增第二套鼠标输入代码,也不改变 `COMPUTER_ACTIONS` 十动作契约。
+
 ## 9. 验证
 
 ```powershell

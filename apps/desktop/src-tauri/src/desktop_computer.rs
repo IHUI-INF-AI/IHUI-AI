@@ -1202,7 +1202,12 @@ fn timeline_target(action: &str, params: &Value) -> Option<String> {
         "mouse_move" => {
             let x = params.get("x").and_then(Value::as_f64)?;
             let y = params.get("y").and_then(Value::as_f64)?;
-            Some(format!("坐标 ({:.0}, {:.0})", x, y))
+            let absolute = params.get("absolute").and_then(Value::as_bool).unwrap_or(true);
+            if absolute {
+                Some(format!("坐标 ({:.0}, {:.0})", x, y))
+            } else {
+                Some(format!("相对移动 ({:.0}, {:.0})", x, y))
+            }
         }
         "mouse_click" => {
             let x = params.get("x").and_then(Value::as_f64)?;
@@ -2996,11 +3001,15 @@ fn describe_action(action: &str, params: &Value) -> String {
         "screenshot_screen" => "截取屏幕".to_string(),
         "active_window" => "查看当前活动窗口".to_string(),
         "clipboard_get" => "读取剪贴板".to_string(),
-        "mouse_move" => format!(
-            "移动鼠标到 ({}, {})",
-            params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
-            params.get("y").and_then(Value::as_f64).unwrap_or(0.0)
-        ),
+        "mouse_move" => {
+            let x = params.get("x").and_then(Value::as_f64).unwrap_or(0.0);
+            let y = params.get("y").and_then(Value::as_f64).unwrap_or(0.0);
+            if params.get("absolute").and_then(Value::as_bool).unwrap_or(true) {
+                format!("移动鼠标到 ({}, {})", x, y)
+            } else {
+                format!("相对移动鼠标 ({}, {})", x, y)
+            }
+        }
         "mouse_click" => {
             let button = match params.get("button").and_then(Value::as_str).unwrap_or("left") {
                 "left" => "左键",
@@ -3645,6 +3654,18 @@ mod tests {
             &json!({ "x": 10, "y": 20, "button": "right", "count": 2 })
         )
         .contains("右键 点击 2 次"));
+        assert_eq!(
+            describe_action("mouse_move", &json!({ "x": 12, "y": -8, "absolute": false })),
+            "相对移动鼠标 (12, -8)"
+        );
+        assert_eq!(
+            timeline_target("mouse_move", &json!({ "x": 12, "y": -8, "absolute": false })).as_deref(),
+            Some("相对移动 (12, -8)")
+        );
+        assert_eq!(
+            describe_action("mouse_move", &json!({ "x": 12, "y": 8 })),
+            "移动鼠标到 (12, 8)"
+        );
     }
 
     #[test]

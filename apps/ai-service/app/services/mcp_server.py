@@ -18349,7 +18349,7 @@ _TOOLS: list[MCPTool] = [
             "properties": {
                 "action": {
                     "type": "string",
-                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动、mouse_click 点击、mouse_drag 拖拽、launch_app 打开白名单应用、activate_window 切到指定窗口、minimize_window/maximize_window/close_window 窗口管理、show_desktop 显示桌面、click_label 按控件标签点击、click_index 按控件序号点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
+                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动(absolute=false 为相对移动)、mouse_click 点击(count 1-10 连点/双击)、mouse_drag 拖拽、launch_app 打开白名单应用、activate_window 切到指定窗口、minimize_window/maximize_window/close_window 窗口管理、show_desktop 显示桌面、click_label 按控件标签点击、click_index 按控件序号点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
                     "enum": [
                         "screenshot_screen", "mouse_move", "mouse_click", "mouse_drag", "launch_app", "activate_window",
                         "minimize_window", "maximize_window", "close_window", "show_desktop",
@@ -18388,6 +18388,8 @@ _TOOLS: list[MCPTool] = [
                             "durationMs": {"type": "integer", "minimum": 100, "maximum": 3000, "description": "仅 mouse_drag 用:拖拽持续毫秒(默认 350),越大移动越慢"},
                             "text": {"type": "string", "description": "输入文字"},
                             "button": {"type": "string", "description": "鼠标按键:left/right/middle"},
+                            "count": {"type": "integer", "minimum": 1, "maximum": 10, "description": "仅 mouse_click 用:连点次数 1-10(默认 1,2 即双击,3 即三击)"},
+                            "absolute": {"type": "boolean", "description": "仅 mouse_move 用:默认 true 表示移动到绝对坐标 x/y;false 表示按 x/y 相对当前位置移动(正右正下,负左负上)"},
                             "deltaX": {"type": "number", "description": "横向滚动格数"},
                             "deltaY": {"type": "number", "description": "纵向滚动格数"},
                             "key": {"type": "string", "description": "按键名,如 Enter、Esc、Tab"},
@@ -18418,6 +18420,8 @@ _TOOLS: list[MCPTool] = [
                 "durationMs": {"type": "integer", "minimum": 100, "maximum": 3000, "description": "仅 mouse_drag 用:拖拽持续毫秒(默认 350),越大移动越慢"},
                 "text": {"type": "string", "description": "输入文字"},
                 "button": {"type": "string", "description": "鼠标按键:left/right/middle"},
+                "count": {"type": "integer", "minimum": 1, "maximum": 10, "description": "仅 mouse_click 用:连点次数 1-10(默认 1,2 即双击,3 即三击)"},
+                "absolute": {"type": "boolean", "description": "仅 mouse_move 用:默认 true 表示移动到绝对坐标 x/y;false 表示按 x/y 相对当前位置移动(正右正下,负左负上)"},
                 "deltaX": {"type": "number", "description": "横向滚动格数"},
                 "deltaY": {"type": "number", "description": "纵向滚动格数"},
                 "key": {"type": "string", "description": "按键名,如 Enter、Esc、Tab"},
