@@ -16,7 +16,7 @@ import {
   rnSpacingFor,
   rnCssLight,
 } from '@ihui/design-tokens'
-import { AppImage, Button, Tappable, openExternal } from '@ihui/ui-native'
+import { AppImage, Button, openExternal } from '@ihui/ui-native'
 
 import { formatCompactCount } from '@ihui/shared/utils/format'
 import { formatDateTime } from '../lib/format-date'
@@ -274,14 +274,16 @@ export function DouyinWorkspaceScreen() {
                 {t('douyinWorkspace.comments')} {formatCompactCount(item.comment)}
               </Text>
               {item.shareUrl ? (
-                <Tappable
-                  accessibilityRole="link"
+                <Button
+                  variant="ghost"
+                  size="mini"
                   onPress={() => item.shareUrl && void openExternal(item.shareUrl)}
+                  accessibilityLabel={t('douyinWorkspace.openOriginal')}
                 >
                   <Text style={[styles.link, { color: tk.brand.cta }]}>
                     {t('douyinWorkspace.openOriginal')}
                   </Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           ))

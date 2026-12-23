@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ErrorToast } from '@ihui/rn-app'
+import { EmptyState, ErrorState } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Building2, Coins, RefreshCw, Users } from 'lucide-react-native'
@@ -15,6 +15,7 @@ import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
 import Loading from '../components/common/Loading'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -42,6 +43,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList>
 
 export default function DistributionCompanyScreen() {
   const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
   const navigation = useNavigation<Nav>()
   const [summary, setSummary] = useState<CommissionSummary | null>(null)
   const [subs, setSubs] = useState<SubordinateRow[]>([])
@@ -101,7 +103,13 @@ export default function DistributionCompanyScreen() {
           // 首屏骨架:业绩是"标题 + 三列数值"的固定版式,骨架先占住再填数,加载完不跳版
           <Loading variant="skeleton" skeleton="card" skeletonCount={2} />
         ) : failed && !summary ? (
-          <ErrorToast message={t('distributionCompany.loadFailed')} />
+          <ErrorState
+            dense
+            message={t('distributionCompany.loadFailed')}
+            onRetry={() => void load()}
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : summary ? (
           <View style={styles.card}>
             <View style={styles.cardHead}>
@@ -123,7 +131,7 @@ export default function DistributionCompanyScreen() {
             </View>
           </View>
         ) : (
-          <Text style={styles.centerText}>{t('distributionCompany.empty')}</Text>
+          <EmptyState dense title={t('distributionCompany.empty')} colorScheme={resolvedTheme} />
         )}
 
         <View style={styles.card}>
@@ -131,10 +139,15 @@ export default function DistributionCompanyScreen() {
             <Users size={ICON_SIZES.md} color={tokens.text.secondary} />
             <Text style={styles.cardTitle}>{t('distributionCompany.subordinates')}</Text>
           </View>
-          {subs.length === 0 ? (
-            <Text style={styles.muted}>
-              {loading ? t('common.loading') : t('distributionCompany.subordinatesEmpty')}
-            </Text>
+          {loading ? (
+            <Loading variant="skeleton" skeleton="list" skeletonCount={2} />
+          ) : subs.length === 0 ? (
+            <EmptyState
+              bare
+              title={t('distributionCompany.subordinatesEmpty')}
+              colorScheme={resolvedTheme}
+              barePadding="sm"
+            />
           ) : (
             subs.map((s, i) => (
               <View key={`${s.userId ?? i}`} style={styles.row}>
@@ -150,12 +163,24 @@ export default function DistributionCompanyScreen() {
           )}
         </View>
 
-        <Tappable style={styles.linkRow} onPress={() => navigation.navigate('Distribution')}>
+        <Button
+          variant="secondary"
+          size="touch"
+          className="h-auto"
+          style={styles.linkRow}
+          onPress={() => navigation.navigate('Distribution')}
+        >
           <Text style={styles.linkText}>{t('distributionCompany.openDistribution')}</Text>
-        </Tappable>
-        <Tappable style={styles.linkRow} onPress={() => navigation.navigate('Withdraw')}>
+        </Button>
+        <Button
+          variant="secondary"
+          size="touch"
+          className="h-auto"
+          style={styles.linkRow}
+          onPress={() => navigation.navigate('Withdraw')}
+        >
           <Text style={styles.linkText}>{t('distributionCompany.openWithdraw')}</Text>
-        </Tappable>
+        </Button>
       </ScrollView>
     </View>
   )
@@ -190,7 +215,6 @@ function makeStyles() {
       color: tokens.brand.DEFAULT,
     },
     statLabel: { fontSize: rnType.label.size, color: tokens.text.medium },
-    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -205,16 +229,13 @@ function makeStyles() {
     },
     linkRow: {
       ...cardSurface(tokens),
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-start',
       paddingVertical: rnSpacing['md-loose'],
       paddingHorizontal: rnSpacing.lg,
     },
     linkText: { fontSize: rnType.strong.size, color: tokens.text.primary },
-    centerText: {
-      textAlign: 'center',
-      paddingVertical: rnSpacing['3xl'],
-      fontSize: rnType.body.size,
-      color: tokens.text.secondary,
-    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4,13 +4,13 @@
 
 import { useCallback, useState } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Plus } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { ErrorState, TextField } from '@ihui/rn-app'
+import { EmptyState, ErrorState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -198,7 +198,7 @@ export default function MyPapersScreen() {
           dense
         />
       ) : list.items.length === 0 ? (
-        <Text style={styles.centerText}>{t('myPapers.empty')}</Text>
+        <EmptyState dense title={t('myPapers.empty')} colorScheme={resolvedTheme} />
       ) : (
         <FlatList
           data={list.items}
@@ -233,9 +233,14 @@ export default function MyPapersScreen() {
                 </Text>
               ) : null}
               <View style={styles.actions}>
-                <Tappable onPress={() => onDelete(item)}>
+                <Button
+                  variant="ghost"
+                  size="mini"
+                  onPress={() => onDelete(item)}
+                  accessibilityLabel={t('myPapers.delete')}
+                >
                   <Text style={styles.dangerText}>{t('myPapers.delete')}</Text>
-                </Tappable>
+                </Button>
               </View>
             </View>
           )}

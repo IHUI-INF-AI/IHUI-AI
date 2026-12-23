@@ -246,17 +246,6 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       gap: rnSpacing.sm,
       marginTop: rnSpacing['2xs'],
     },
-    footAction: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['2xs'],
-      paddingVertical: rnSpacing['2xs'],
-    },
-    footActionText: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
-      color: tk.text.secondary,
-    },
     openHint: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,

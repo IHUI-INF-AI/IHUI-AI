@@ -19,9 +19,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, cardSurface, OptionChip, Refreshable } from '@ihui/ui-native'
-import { CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState, SearchInput, TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
+import Loading from '../components/common/Loading'
 import {
   createTeamMemory,
   deleteTeamMemory,
@@ -337,13 +338,9 @@ export function TeamMemoryScreen() {
         ) : null}
 
         {loading && rows.length === 0 ? (
-          <View className="items-center py-16">
-            <Text className="text-sm text-muted-foreground">{t('teamMemory.loading')}</Text>
-          </View>
+          <Loading variant="skeleton" skeleton="list" skeletonCount={3} />
         ) : rows.length === 0 ? (
-          <View className="items-center py-16">
-            <Text className="text-sm text-muted-foreground">{t('teamMemory.empty')}</Text>
-          </View>
+          <EmptyState dense title={t('teamMemory.empty')} colorScheme={resolvedTheme} />
         ) : (
           <View className="pb-6 pt-2">
             {rows.map((row) => (

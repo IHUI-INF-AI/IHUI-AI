@@ -21,7 +21,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 
-import { badgeTextStyle, badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, Button, cardSurface } from '@ihui/ui-native'
 
 /**
  * SpecScreen 规范模板库(共享层)
@@ -96,14 +96,14 @@ export function SpecScreen({
       <View style={styles.hintBar}>
         <Text style={styles.hintText}>{t('spec.desktopHint')}</Text>
         {onGenerate ? (
-          <Tappable
+          <Button
+            variant="ghost"
+            size="mini"
             onPress={onGenerate}
-            hitSlop={8}
-            accessibilityRole="button"
             accessibilityLabel={t('spec.generateEntry')}
           >
-            <Text style={styles.hintAction}>{t('spec.generateEntry')}</Text>
-          </Tappable>
+            {t('spec.generateEntry')}
+          </Button>
         ) : null}
       </View>
 

@@ -7,7 +7,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { EmptyState, ErrorState, getTokens, PageShell, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { cardSurface, Button, ProgressBar } from '@ihui/ui-native'
 
@@ -195,9 +195,15 @@ export function AgentPlanProgressScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('planProgress.error')}</Text>
+          <ErrorState
+            dense
+            message={t('planProgress.error')}
+            onRetry={() => void load()}
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : !detail ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('planProgress.empty')}</Text>
+          <EmptyState dense title={t('planProgress.empty')} colorScheme={resolvedTheme} />
         ) : (
           <>
             <View style={[styles.card, cardSurface(tk)]}>

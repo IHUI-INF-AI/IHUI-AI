@@ -6,9 +6,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell } from '@ihui/rn-app'
+import { EmptyState, ErrorState, getTokens, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { cardSurface, Button } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -71,11 +71,15 @@ export function ScheduleTasksScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
-          <Button variant="ghost" size="sm" onPress={() => void load()}>
-            {t('common.retry')}
-          </Button>
+          <ErrorState
+            dense
+            message={t('common.loadFailed')}
+            onRetry={() => void load()}
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : rows.length === 0 ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.empty')}</Text>
+          <EmptyState dense title={t('common.empty')} colorScheme={resolvedTheme} />
         ) : (
           rows.map((row) => (
             <View key={row.id} style={[styles.card, cardSurface(tk)]}>
@@ -114,13 +118,6 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacingFor.cardGap,
   },
-  hint: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    textAlign: 'center',
-    paddingVertical: rnSpacing.xl,
-  },
-  retry: { alignSelf: 'center', padding: rnSpacing.md },
   card: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,

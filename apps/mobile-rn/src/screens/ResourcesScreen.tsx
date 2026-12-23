@@ -29,7 +29,7 @@ import { AppImage, Button, cardSurface, Tappable, Refreshable, openExternal } fr
 import { API_BASE_URL } from '../lib/config'
 import { toAbsoluteUrl } from '../lib/external-url'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
-import { CategoryMenu, SearchInput } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState, ErrorState, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 import { textOf } from '../utils/text-of'
 import { appAlert } from '../components/BottomPops'
@@ -215,10 +215,13 @@ export function ResourcesScreen() {
     }
     if (list.error) {
       return (
-        <View className="flex-1 items-center justify-center px-6">
-          <Text className="mb-3 text-sm text-muted-foreground text-foreground">{list.error}</Text>
-          <Button onPress={list.refresh}>{t('common.retry')}</Button>
-        </View>
+        <ErrorState
+          dense
+          message={list.error}
+          onRetry={list.refresh}
+          retryLabel={t('common.retry')}
+          colorScheme={resolvedTheme}
+        />
       )
     }
     return (
@@ -232,9 +235,7 @@ export function ResourcesScreen() {
         refreshControl={<Refreshable refreshing={list.refreshing} onRefresh={list.refresh} />}
       >
         {list.items.length === 0 && !list.hasMore ? (
-          <View className="items-center py-16">
-            <Text className="text-sm text-muted-foreground">{t('resources.empty')}</Text>
-          </View>
+          <EmptyState dense title={t('resources.empty')} colorScheme={resolvedTheme} />
         ) : null}
 
         {list.items.map((item) => {

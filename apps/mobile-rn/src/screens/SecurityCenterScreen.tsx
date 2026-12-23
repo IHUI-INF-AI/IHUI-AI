@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
-import { cardSurface, buttonForeground, Button, ProgressBar, Tappable } from '@ihui/ui-native'
+import { cardSurface, buttonForeground, Button, ProgressBar } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -510,11 +510,18 @@ export default function SecurityCenterScreen() {
           )}
         </View>
 
-        <Tappable style={styles.linkRow} onPress={() => navigation.navigate('SecuritySettings')}>
+        <Button
+          variant="ghost"
+          size="mini"
+          className="h-auto"
+          style={styles.linkRow}
+          onPress={() => navigation.navigate('SecuritySettings')}
+          accessibilityLabel={t('securityCenter.openSwitches')}
+        >
           <ShieldCheck size={ICON_SIZES.md} color={tokens.text.secondary} />
           <Text style={styles.linkText}>{t('securityCenter.openSwitches')}</Text>
           <ChevronRight size={ICON_SIZES.md} color={tokens.text.secondary} />
-        </Tappable>
+        </Button>
 
         {!twoFactor?.enabled && !setup ? (
           <View style={styles.footerNote}>

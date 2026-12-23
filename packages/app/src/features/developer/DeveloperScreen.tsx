@@ -233,9 +233,14 @@ function InfoRow({ styles, label, value, lines = 1, danger = false, action = nul
         {value}
       </Text>
       {action ? (
-        <Tappable accessibilityRole="button" onPress={action.onPress} hitSlop={8}>
+        <Button
+          variant="ghost"
+          size="mini"
+          onPress={action.onPress}
+          accessibilityLabel={action.label}
+        >
           <Text style={[styles.infoAction, danger && styles.dangerText]}>{action.label}</Text>
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   )

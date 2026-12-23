@@ -7,10 +7,11 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
+import { EmptyState, ErrorState, getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { cardSurface, Button } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
+import Loading from '../components/common/Loading'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -109,13 +110,17 @@ export function HrSelfServiceScreen() {
 
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         {loading ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('hrSelf.loading')}</Text>
+          <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
-          <Button variant="ghost" size="sm" onPress={() => void load()}>
-            {t('hrSelf.retry')}
-          </Button>
+          <ErrorState
+            dense
+            message={t('common.loadFailed')}
+            onRetry={() => void load()}
+            retryLabel={t('hrSelf.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : rows.length === 0 ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('hrSelf.empty')}</Text>
+          <EmptyState dense title={t('hrSelf.empty')} colorScheme={resolvedTheme} />
         ) : (
           rows.map((row, index) => {
             const title =
@@ -161,13 +166,6 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacingFor.cardGap,
   },
-  hint: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    textAlign: 'center',
-    paddingVertical: rnSpacing.xl,
-  },
-  retry: { alignSelf: 'center', padding: rnSpacing.md },
   card: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,

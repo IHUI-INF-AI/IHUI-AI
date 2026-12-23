@@ -13,10 +13,10 @@
  * 读数行一律 `space-between`,读数文本 `flexShrink: 0`(行宽不够时不先压数字);
  * 标签侧 `flexShrink: 1` 让位。
  */
-import { StyleSheet, Text, View } from 'react-native'
-import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
+import { StyleSheet } from 'react-native'
+import type { AppThemeTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface, Button } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 export type ParentT = (key: string, params?: Record<string, string | number>) => string
 
@@ -34,13 +34,6 @@ export function createParentStyles(tk: AppThemeTokens) {
     title: { ...rnType.heading, color: tk.text.primary },
     tabBar: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.md },
     body: { padding: rnSpacing.lg, gap: rnSpacing.md },
-    center: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: rnSpacing.lg,
-      gap: rnSpacing.sm,
-    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing.lg,
@@ -79,61 +72,11 @@ export function createParentStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
       fontVariant: ['tabular-nums'],
     },
-    subNote: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.medium,
-      textAlign: 'center',
-    },
     dangerNote: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.danger.deepText,
       textAlign: 'center',
     },
-
-    retryText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-    },
   })
 }
-
-/**
- * 空态 / 错误态:共享四件套(`EmptyState`/`ErrorState`)只导到 `@ihui/rn-app` 的
- * `./components` barrel,未从包入口 re-export(见 packages/app/src/index.ts),包 exports
- * 也只放行 "." ⇒ 端内不能深路径导入。此处只做最小展示,不 export 与共享层同名的符号。
- */
-export function EduParentStateView({
-  t,
-  colorScheme,
-  message,
-  onRetry,
-  tone = 'muted',
-}: {
-  t: ParentT
-  colorScheme: AppThemeMode
-  message: string
-  onRetry?: () => void
-  tone?: 'muted' | 'danger'
-}) {
-  const styles = createParentStyles(getTokens(colorScheme))
-  return (
-    <View style={styles.center}>
-      <Text style={tone === 'danger' ? styles.dangerNote : styles.subNote}>{message}</Text>
-      {onRetry ? (
-        <Button
-          variant="tertiary"
-          size="regular"
-          onPress={onRetry}
-          accessibilityRole="button"
-          pressedStyle={styles.pressed}
-        >
-          <Text style={styles.retryText}>{t('common.retry')}</Text>
-        </Button>
-      ) : null}
-    </View>
-  )
-}
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

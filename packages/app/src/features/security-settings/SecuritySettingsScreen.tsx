@@ -160,13 +160,10 @@ export function SecuritySettingsScreen(
           </View>
         ))}
         {footerLink ? (
-          <Tappable
-            style={styles.footerLink}
-            onPress={footerLink.onPress}
-            accessibilityRole="button"
-          >
+          <Button variant="ghost" size="sm" className="h-auto"
+ style={styles.footerLink} onPress={footerLink.onPress}>
             <Text style={styles.footerLinkText}>{footerLink.label}</Text>
-          </Tappable>
+          </Button>
         ) : null}
       </View>
     </PageShell>

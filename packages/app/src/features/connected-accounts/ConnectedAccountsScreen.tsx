@@ -19,7 +19,7 @@ import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { cardSurface, Button, buttonForeground, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
 /**
  * ConnectedAccountsScreen — 跨端共享「已连接账户屏」(门 39 六屏共享化第一批)。
  *
@@ -151,15 +151,17 @@ export function ConnectedAccountsScreen({
             <Link2 size={ICON_SIZES.md} color={tk.text.secondary} />
             <Text style={styles.cardTitle}>{L.title}</Text>
             {L.refresh ? (
-              <Tappable
+              <Button
+                variant="ghost"
+                size="mini"
+                className="h-auto"
                 style={styles.refresh}
                 onPress={onRefresh}
                 disabled={loading}
-                accessibilityRole="button"
                 accessibilityLabel={L.refresh}
               >
                 <Text style={styles.link}>{L.refresh}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
           {L.subtitle ? <Text style={styles.muted}>{L.subtitle}</Text> : null}

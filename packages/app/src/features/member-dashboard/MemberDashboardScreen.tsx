@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { Tappable, cardSurface } from '@ihui/ui-native'
+import { Button, Tappable, cardSurface } from '@ihui/ui-native'
 import { formatZhihui } from '@ihui/shared/utils/format'
 import { PageShell } from '../../components/PageShell'
 
@@ -107,17 +107,17 @@ export function MemberDashboardScreen({
               ? t('memberDashboard.expireAt', { date: expireAtText })
               : t('memberDashboard.noExpire')}
           </Text>
-          <Tappable onPress={() => onPressCard('level')} hitSlop={8}>
-            <Text style={styles.bannerAction}>{t('memberDashboard.renew')}</Text>
-          </Tappable>
+          <Button variant="ghost" size="mini" onPress={() => onPressCard('level')}>
+            {t('memberDashboard.renew')}
+          </Button>
         </View>
 
         <View style={styles.section}>
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>{t('memberDashboard.recentOrders')}</Text>
-            <Tappable onPress={() => onPressCard('orders')} hitSlop={8}>
-              <Text style={styles.sectionAction}>{t('memberDashboard.viewAll')}</Text>
-            </Tappable>
+            <Button variant="ghost" size="mini" onPress={() => onPressCard('orders')}>
+              {t('memberDashboard.viewAll')}
+            </Button>
           </View>
           {recentOrders.length === 0 ? (
             <EmptyState title={t('memberDashboard.noOrders')} colorScheme={colorScheme} />
