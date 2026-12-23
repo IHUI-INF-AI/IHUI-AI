@@ -20,6 +20,7 @@ vi.mock('../../utils/logger.js', () => ({
 
 import {
   isRelayPluginMiddlewareEnabled,
+  loadMiddlewarePluginsFromDir,
   MiddlewareRejectError,
   runAccountMiddleware,
   runEventMiddleware,
@@ -28,9 +29,8 @@ import {
   runResponseMiddleware,
   updatePluginState,
   type RelayMiddlewarePlugin,
+  type RelayMiddlewareRequest,
 } from '../relay-plugin-middleware.js'
-import { loadMiddlewarePluginsFromDir } from '../relay-plugin-loader.js'
-import type { RelayMiddlewareRequest } from '../relay-plugin-types.js'
 
 const tmpDirs: string[] = []
 function makeTmpDir(): string {
@@ -612,6 +612,74 @@ describe('插件示例 options 自动读取', () => {
       updatePluginState('example-plugin', { options: { prefix: '自定义' } })
       const reloaded = await loadMiddlewarePluginsFromDir(dir)
       expect(reloaded[0]?.options).toEqual({ prefix: '自定义', retries: 2 })
+    } finally {
+      if (prevDir === undefined) delete process.env['RELAY_PLUGIN_DIR']
+      else process.env['RELAY_PLUGIN_DIR'] = prevDir
+      if (prevState === undefined) delete process.env['RELAY_PLUGIN_STATE_CONFIG']
+      else process.env['RELAY_PLUGIN_STATE_CONFIG'] = prevState
+    }
+  })
+})
+
+describe('Magpie 原生插件包兼容（具名钩子 / magpie.middleware / magpie.options / ctx.protocol）', () => {
+  it('具名导出 onRequest + magpie.middleware 入口 + magpie.options 默认值，plugins.json 覆盖默认值', async () => {
+    const dir = makeTmpDir()
+    const prevDir = process.env['RELAY_PLUGIN_DIR']
+    const prevState = process.env['RELAY_PLUGIN_STATE_CONFIG']
+    try {
+      process.env['RELAY_PLUGIN_DIR'] = dir
+      process.env['RELAY_PLUGIN_STATE_CONFIG'] = path.join(makeTmpDir(), 'plugins.json')
+      const pkgDir = path.join(dir, 'prompt-override')
+      mkdirSync(pkgDir, { recursive: true })
+      writeFileSync(
+        path.join(pkgDir, 'package.json'),
+        JSON.stringify({
+          name: 'magpie-middleware-prompt-override',
+          exports: { '.': './middleware.js' },
+          magpie: {
+            middleware: './middleware.js',
+            options: { enabled: false, system_prompt: '', mode: 'replace' },
+          },
+        }),
+      )
+      writeFileSync(
+        path.join(pkgDir, 'middleware.js'),
+        [
+          'export function onRequest(body, ctx) {',
+          '  if (ctx.options.enabled !== true) return',
+          '  body.messages = [{ role: "system", content: ctx.options.system_prompt }]',
+          '  body.sawProtocol = ctx.protocol',
+          '  body.sawAgent = ctx.agent',
+          '  return body',
+          '}',
+        ].join('\n'),
+      )
+
+      const plugins = await loadMiddlewarePluginsFromDir(dir)
+      expect(plugins.map((p) => p.name)).toEqual(['magpie-middleware-prompt-override'])
+      expect(plugins[0]?.options).toEqual({ enabled: false, system_prompt: '', mode: 'replace' })
+      const noop = await runRequestMiddleware(baseRequest(), plugins)
+      expect(noop.value.body['sawProtocol']).toBeUndefined()
+
+      updatePluginState('magpie-middleware-prompt-override', {
+        options: { enabled: true, system_prompt: '你是受控助手' },
+      })
+      const reloaded = await loadMiddlewarePluginsFromDir(dir)
+      expect(reloaded[0]?.options).toEqual({
+        enabled: true,
+        system_prompt: '你是受控助手',
+        mode: 'replace',
+      })
+      const out = await runRequestMiddleware(
+        baseRequest({ caller: { agent: 'workbuddy' } }),
+        reloaded,
+      )
+      expect((out.value.body['messages'] as unknown[])[0]).toEqual({
+        role: 'system',
+        content: '你是受控助手',
+      })
+      expect(out.value.body['sawProtocol']).toBe('chat')
+      expect(out.value.body['sawAgent']).toBe('workbuddy')
     } finally {
       if (prevDir === undefined) delete process.env['RELAY_PLUGIN_DIR']
       else process.env['RELAY_PLUGIN_DIR'] = prevDir

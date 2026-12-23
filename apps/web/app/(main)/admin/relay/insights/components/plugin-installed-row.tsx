@@ -1,7 +1,13 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
+import { fetchApi } from '@/lib/api'
+import { apiFailureToError } from '@ihui/shared/utils'
 
 export interface InstalledPluginItem {
   name: string
@@ -9,6 +15,17 @@ export interface InstalledPluginItem {
   enabled: boolean
   options: Record<string, unknown>
   source?: string
+}
+
+interface PresetSummary {
+  id: string
+  name: string
+  group: string
+  chars: number
+}
+
+interface PresetDetail extends PresetSummary {
+  text: string
 }
 
 interface PluginInstalledRowProps {
@@ -34,6 +51,86 @@ export function PluginInstalledRow({
   const [editing, setEditing] = React.useState(false)
   const [draft, setDraft] = React.useState(() => JSON.stringify(item.options ?? {}, null, 2))
   const [err, setErr] = React.useState('')
+  const [presets, setPresets] = React.useState<PresetSummary[]>([])
+  const [presetsLoading, setPresetsLoading] = React.useState(false)
+  const [presetId, setPresetId] = React.useState('')
+  const [presetBusy, setPresetBusy] = React.useState(false)
+
+  const loadPresets = React.useCallback(async () => {
+    setPresetsLoading(true)
+    try {
+      const r = await fetchApi<{ items: PresetSummary[] }>(
+        `/api/admin/relay/plugin-market/presets?name=${encodeURIComponent(item.name)}`,
+      )
+      if (r.success) setPresets(r.data.items)
+    } catch {
+      setPresets([])
+    } finally {
+      setPresetsLoading(false)
+    }
+  }, [item.name])
+
+  const presetGroups = React.useMemo(() => {
+    const map = new Map<string, PresetSummary[]>()
+    for (const preset of presets) {
+      const list = map.get(preset.group) ?? []
+      list.push(preset)
+      map.set(preset.group, list)
+    }
+    return Array.from(map.entries())
+  }, [presets])
+
+  /** 选预设：取回正文填入 system_prompt + preset_id，并自动勾上 enabled（选提示词即启用）。 */
+  const choosePreset = async (id: string) => {
+    setErr('')
+    if (!id) {
+      setPresetId('')
+      try {
+        const parsed = JSON.parse(draft) as unknown
+        if (
+          parsed &&
+          typeof parsed === 'object' &&
+          !Array.isArray(parsed) &&
+          'preset_id' in parsed
+        ) {
+          const next = { ...(parsed as Record<string, unknown>) }
+          delete next.preset_id
+          setDraft(JSON.stringify(next, null, 2))
+        }
+      } catch {
+        /* 草稿不是合法 JSON 时只清下拉选中 */
+      }
+      return
+    }
+    setPresetBusy(true)
+    try {
+      const r = await fetchApi<{ preset: PresetDetail }>(
+        `/api/admin/relay/plugin-market/presets?name=${encodeURIComponent(item.name)}&id=${encodeURIComponent(id)}`,
+      )
+      if (!r.success) throw apiFailureToError(r)
+      let base: Record<string, unknown> = item.options ?? {}
+      try {
+        const parsed = JSON.parse(draft) as unknown
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          base = parsed as Record<string, unknown>
+        }
+      } catch {
+        /* 草稿不是合法 JSON 时以已保存配置为底 */
+      }
+      const next = {
+        ...base,
+        system_prompt: r.data.preset.text,
+        preset_id: r.data.preset.id,
+        enabled: true,
+      }
+      setDraft(JSON.stringify(next, null, 2))
+      setPresetId(r.data.preset.id)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setPresetBusy(false)
+    }
+  }
 
   const save = async () => {
     setErr('')
@@ -79,6 +176,8 @@ export function PluginInstalledRow({
             onClick={() => {
               setDraft(JSON.stringify(item.options ?? {}, null, 2))
               setErr('')
+              setPresetId(typeof item.options.preset_id === 'string' ? item.options.preset_id : '')
+              if (!editing && presets.length === 0) void loadPresets()
               setEditing((v) => !v)
             }}
           >
@@ -106,6 +205,33 @@ export function PluginInstalledRow({
       </div>
       {editing ? (
         <div className="space-y-1.5">
+          {presets.length > 0 ? (
+            <div className="space-y-1">
+              <div className="text-caption text-muted-foreground">
+                内置提示词预设（选一套自动填入 system_prompt、preset_id 并启用；mode / agents
+                等可在下方 JSON 里继续改）
+              </div>
+              <NativeSelect
+                value={presetId}
+                disabled={presetBusy}
+                aria-label={`${item.name} 提示词预设`}
+                onChange={(e) => void choosePreset(e.target.value)}
+              >
+                <option value="">手动填写（不使用预设）</option>
+                {presetGroups.map(([group, list]) => (
+                  <optgroup key={group} label={group}>
+                    {list.map((preset) => (
+                      <option key={preset.id} value={preset.id}>
+                        {preset.name}（{preset.chars} 字）
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </NativeSelect>
+            </div>
+          ) : presetsLoading ? (
+            <p className="text-caption text-muted-foreground">正在读取插件内置提示词预设…</p>
+          ) : null}
           <textarea
             rows={4}
             value={draft}
@@ -116,13 +242,20 @@ export function PluginInstalledRow({
           />
           {err ? <p className="text-label text-destructive">{err}</p> : null}
           <div className="flex items-center gap-2">
-            <Button size="sm" onClick={() => void save()} disabled={busy === `options:${item.name}`}>
+            <Button
+              size="sm"
+              onClick={() => void save()}
+              disabled={busy === `options:${item.name}`}
+            >
               {busy === `options:${item.name}` ? '保存中…' : '保存配置'}
             </Button>
-            <span className="text-caption text-muted-foreground">保存后经中间件 ctx.options 下发</span>
+            <span className="text-caption text-muted-foreground">
+              保存后经中间件 ctx.options 下发
+            </span>
           </div>
         </div>
       ) : null}
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

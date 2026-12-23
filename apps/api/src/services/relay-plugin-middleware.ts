@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍​‌​‌​​​​‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​​‍‍‌​‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍‌​‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍‌​‌​​​​‍‍​‌​‌​​‌​‍‍‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌‌‌‍‍‌​​‌​‌‌‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 网关插件 JS 中间件（2026-12-20 立，对标 Magpie 网关中间件 onRequest / onProvider / onAccount / onEvent / onResponse）。
@@ -51,21 +51,42 @@ import {
 } from './relay-plugin-types.js'
 
 export { MiddlewareRejectError } from './relay-plugin-types.js'
-export type { RelayMiddlewareCaller, RelayMiddlewarePlugin } from './relay-plugin-types.js'
+export type {
+  MiddlewareRunResult,
+  RelayAccountHook,
+  RelayEventHook,
+  RelayMiddlewareCaller,
+  RelayMiddlewareEventMeta,
+  RelayMiddlewarePlugin,
+  RelayMiddlewarePluginName,
+  RelayMiddlewareProviderMeta,
+  RelayMiddlewareRequest,
+  RelayMiddlewareResponse,
+  RelayProviderHook,
+  RelayRequestHook,
+  RelayResponseHook,
+} from './relay-plugin-types.js'
 
 export {
   readPluginState,
   removePluginState,
   resolvePluginDir,
+  resolvePluginStatePath,
   updatePluginState,
+  writePluginState,
 } from './relay-plugin-state.js'
+export type { PluginState, PluginStateEntry } from './relay-plugin-state.js'
 
 export {
   importPluginRawModule,
+  listInstalledPluginPackages,
   listPluginModuleEntries,
+  loadMiddlewarePluginsFromDir,
+  readPluginPackageDefaults,
   resetMiddlewarePluginCache,
+  resolvePluginPackageEntry,
 } from './relay-plugin-loader.js'
-
+export type { PluginModuleEntry } from './relay-plugin-loader.js'
 export { getActiveMiddlewarePlugins }
 
 const FLAG_ON = new Set(['1', 'true', 'on', 'yes'])
@@ -110,6 +131,7 @@ export async function runRequestMiddleware(
         const meta = magpieCtx({
           model: current.model,
           endpoint: current.endpoint,
+          protocol: current.endpoint,
           userId: current.userId,
           stream: current.stream,
           state: input.state,
@@ -195,6 +217,7 @@ export async function runResponseMiddleware(
         const meta = magpieCtx({
           model: current.model,
           endpoint: current.endpoint,
+          protocol: current.endpoint,
           userId: current.userId,
           state: current.state,
           options: plugin.options,
@@ -266,6 +289,7 @@ export async function runProviderMiddleware(
         {
           model: meta.model ?? bodyClone['model'],
           endpoint: meta.endpoint,
+          protocol: meta.endpoint,
           userId: meta.userId,
           state: meta.state,
           options: plugin.options ?? meta.options,
@@ -328,6 +352,7 @@ export async function runAccountMiddleware(
       const ctx = magpieCtx({
         model: meta.model,
         endpoint: meta.endpoint,
+        protocol: meta.endpoint,
         userId: meta.userId,
         state: meta.state,
         options: plugin.options,
@@ -421,3 +446,4 @@ export async function runEventMiddleware(
   }
   return { event: current, dropped, applied, errors }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

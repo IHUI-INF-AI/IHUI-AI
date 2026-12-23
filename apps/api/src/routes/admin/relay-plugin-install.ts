@@ -20,6 +20,7 @@ import {
   uninstallPlugin,
   updatePlugins,
 } from '../../services/relay-plugin-install-service.js'
+import { getPluginPreset, listPluginPresets } from '../../services/relay-plugin-presets.js'
 
 const installSchema = z.object({
   spec: z.string().trim().min(3).max(200),
@@ -43,11 +44,30 @@ const optionsSchema = z.object({
   options: z.record(z.string(), z.unknown()),
 })
 
+const presetsQuerySchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  id: z.string().trim().min(1).max(200).optional(),
+})
+
 const adminRelayPluginInstallRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdmin)
 
   server.get('/admin/relay/plugin-market/installed', async (_request, reply) => {
     return reply.send(success({ items: await listInstalledPlugins() }))
+  })
+
+  // 插件内置提示词预设（page/presets.js）：不带 id 返回清单，带 id 返回该预设完整正文
+  server.get('/admin/relay/plugin-market/presets', async (request, reply) => {
+    const parsed = presetsQuerySchema.safeParse(request.query ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    if (parsed.data.id) {
+      const preset = getPluginPreset(parsed.data.name, parsed.data.id)
+      if (!preset) return reply.status(404).send(error(404, '未找到该预设提示词'))
+      return reply.send(success({ preset }))
+    }
+    return reply.send(success({ items: listPluginPresets(parsed.data.name) }))
   })
 
   server.post('/admin/relay/plugin-market/install', async (request, reply) => {

@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 网关插件目录与 plugins.json 状态文件（2026-12-20 自 relay-plugin-middleware.ts 拆出）。
  * 只负责路径解析、启停/options/source 读写与原子落盘；插件加载与钩子执行在相邻模块。
@@ -16,20 +20,20 @@ export function resolvePluginDir(): string {
 }
 
 /** 插件启用/options 状态文件（2026-12-20，对标 Magpie plugins.json）：缺省 `~/.ihui-relay/plugins.json`。 */
-function resolvePluginStatePath(): string {
+export function resolvePluginStatePath(): string {
   const fromEnv = (process.env['RELAY_PLUGIN_STATE_CONFIG'] ?? '').trim()
   if (fromEnv) return fromEnv
   return path.join(homedir(), '.ihui-relay', 'plugins.json')
 }
 
-interface PluginStateEntry {
+export interface PluginStateEntry {
   enabled?: boolean
   options?: Record<string, unknown>
   /** 安装来源（github:owner/repo / npm:pkg），供插件更新复用 */
   source?: string
 }
 
-interface PluginState {
+export interface PluginState {
   plugins: Record<string, PluginStateEntry>
 }
 
@@ -46,7 +50,8 @@ export function readPluginState(): PluginState {
       const entry: PluginStateEntry = {}
       if (typeof raw['enabled'] === 'boolean') entry.enabled = raw['enabled']
       if (isPlainObject(raw['options'])) entry.options = { ...raw['options'] }
-      if (typeof raw['source'] === 'string' && raw['source'].trim()) entry.source = raw['source'].trim()
+      if (typeof raw['source'] === 'string' && raw['source'].trim())
+        entry.source = raw['source'].trim()
       plugins[name] = entry
     }
     return { plugins }
@@ -56,7 +61,7 @@ export function readPluginState(): PluginState {
 }
 
 /** 原子写入插件状态文件（同目录临时文件 + rename）。 */
-function writePluginState(state: PluginState): void {
+export function writePluginState(state: PluginState): void {
   const file = resolvePluginStatePath()
   mkdirSync(path.dirname(file), { recursive: true })
   const tmp = `${file}.tmp-${process.pid}-${Date.now()}`
@@ -92,3 +97,4 @@ export function removePluginState(name: string): void {
   delete state.plugins[name]
   writePluginState(state)
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

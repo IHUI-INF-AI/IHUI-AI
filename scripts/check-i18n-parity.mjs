@@ -39,6 +39,7 @@ import os from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { readWorktreeFile } from './lib/face-reader.mjs'
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = path.resolve(path.dirname(SCRIPT_PATH), '..')
@@ -91,7 +92,8 @@ function listTargets(messagesRoot) {
  * 单端判定。返回结构化结果(供 CLI 汇总与镜像测试直测,避免测试另抄一遍检测逻辑)。
  * code: 0 一致 / 1 缺失或多余 key / 2 无法判定。
  */
-function checkTarget(target, { messagesRoot }) {
+function checkTarget(target, { messagesRoot, root }) {
+  const repoRoot = root ?? path.resolve(messagesRoot, '../../..')
   const dir = path.join(messagesRoot, target)
   const out = {
     target,
@@ -119,7 +121,11 @@ function checkTarget(target, { messagesRoot }) {
   for (const file of files) {
     const locale = file.slice(0, -5)
     try {
-      const data = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'))
+      const filePath = path.join(dir, file)
+      const rel = path.relative(repoRoot, filePath).replaceAll('\\', '/')
+      const content = readWorktreeFile(repoRoot, rel)
+      if (content === null) throw new Error(`文件不存在或非文本:${rel}`)
+      const data = JSON.parse(content)
       const keys = getAllKeys(data).sort()
       keySets.set(locale, keys)
       out.keyCounts[locale] = keys.length
@@ -226,7 +232,7 @@ function runCheck({ root = REPO_ROOT, target = null } = {}) {
     targets = [target]
   }
 
-  const results = targets.map((t) => checkTarget(t, { messagesRoot }))
+  const results = targets.map((t) => checkTarget(t, { messagesRoot, root }))
   const lines = ['[i18n-parity] 汇总:']
   for (const r of results) lines.push(`  ${summarize(r)}`)
   for (const r of results) lines.push(...detailLines(r))

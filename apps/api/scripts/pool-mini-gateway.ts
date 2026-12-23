@@ -19,6 +19,11 @@ import 'dotenv/config'
 import http from 'node:http'
 import { forwardToAccountPool } from '../src/services/relay-account-forwarder.js'
 import { ensureQoderBridge } from '../src/services/qoder-bridge-client.js'
+import {
+  isRelayPluginMiddlewareEnabled,
+  MiddlewareRejectError,
+  runRequestMiddleware,
+} from '../src/services/relay-plugin-middleware.js'
 import { registerAllRelayAdapters } from '../src/services/upstream-adapters/index.js'
 
 registerAllRelayAdapters()
@@ -100,24 +105,64 @@ const server = http.createServer(async (req, res) => {
     return
   }
   const stream = body.stream === true
+  // 插件 JS 中间件 onRequest（2026-12-23）：迷你网关此前直连 forwardToAccountPool，
+  // 绕过了 forwardToChannel 的插件链；这里复用同一套 relay-plugin-middleware，
+  // 让 18815 豆包号池链路与主网关一样执行插件（如 prompt-override 的提示词预设）。
+  let outboundBody: Record<string, unknown> = { model, messages: body.messages, stream }
+  for (const key of [
+    'temperature',
+    'top_p',
+    'tools',
+    'tool_choice',
+    'response_format',
+    'stop',
+    'reasoning_effort',
+  ] as const) {
+    if (body[key] !== undefined) outboundBody[key] = body[key]
+  }
+  const maxTokens = body.max_tokens ?? body.maxTokens
+  if (maxTokens !== undefined) outboundBody.max_tokens = maxTokens
+  let middlewareState: Record<string, unknown> | undefined
+  if (isRelayPluginMiddlewareEnabled()) {
+    middlewareState = {}
+    try {
+      const mw = await runRequestMiddleware({
+        body: outboundBody,
+        model,
+        endpoint: 'chat',
+        stream,
+        state: middlewareState,
+      })
+      outboundBody = mw.value.body
+    } catch (err) {
+      if (err instanceof MiddlewareRejectError) {
+        json(res, err.status, { error: { message: err.message, type: 'middleware_rejected' } })
+        return
+      }
+      middlewareState = undefined
+      console.warn('[pool-mini-gateway] 插件中间件执行异常，已跳过:', errorMessage(err))
+    }
+  }
   await acquireGwSlot()
   try {
     const callOnce = () =>
       forwardToAccountPool(
         {
           model,
-          messages: body.messages as Array<{ role: string; content?: unknown }>,
+          messages: outboundBody.messages as Array<{ role: string; content?: unknown }>,
           stream,
-          temperature: body.temperature as number | undefined,
-          maxTokens: (body.max_tokens ?? body.maxTokens) as number | undefined,
-          topP: body.top_p as number | undefined,
-          tools: body.tools as unknown[] | undefined,
-          toolChoice: body.tool_choice,
-          responseFormat: body.response_format,
-          stop: body.stop as string | string[] | undefined,
-          reasoningEffort: body.reasoning_effort as string | number | undefined,
+          temperature: outboundBody.temperature as number | undefined,
+          maxTokens: outboundBody.max_tokens as number | undefined,
+          topP: outboundBody.top_p as number | undefined,
+          tools: outboundBody.tools as unknown[] | undefined,
+          toolChoice: outboundBody.tool_choice,
+          responseFormat: outboundBody.response_format,
+          stop: outboundBody.stop as string | string[] | undefined,
+          reasoningEffort: outboundBody.reasoning_effort as string | number | undefined,
+          ...(middlewareState ? { bodyOverride: outboundBody } : {}),
         },
         model,
+        middlewareState ? { middlewareState } : undefined,
       )
     let result = await callOnce()
     // Trae 类上游同一账号一次只允许一个会话,并发/连发会回 409 operation_in_progress
@@ -163,10 +208,7 @@ const server = http.createServer(async (req, res) => {
       } catch (streamErr) {
         // 上游中途断流（undici 的 "terminated"）：把这一轮如实收尾，交给
         // ai-service 的降级链接管；绝不能向上抛，否则整个网关陪葬。
-        console.warn(
-          '[pool-mini-gateway] 上游流式中断:',
-          errorMessage(streamErr),
-        )
+        console.warn('[pool-mini-gateway] 上游流式中断:', errorMessage(streamErr))
       }
       try {
         res.end()
@@ -216,7 +258,10 @@ server.on('clientError', (_err, socket) => {
 // 懒重启要等下一次真实请求才发现，冷启动要多等 10-15 秒。这里把 ensure 变成
 // 周期动作：ensureQoderBridge 内部先 ping /healthz，活着直接返回、死了就地重建，
 // 于是"下一次请求"永远落在已就绪的桥上。定时器 unref，不阻止进程退出。
-const BRIDGE_KEEPALIVE_MS = Math.max(5000, Number(process.env.POOL_GATEWAY_BRIDGE_KEEPALIVE_MS ?? 30_000))
+const BRIDGE_KEEPALIVE_MS = Math.max(
+  5000,
+  Number(process.env.POOL_GATEWAY_BRIDGE_KEEPALIVE_MS ?? 30_000),
+)
 
 function startBridgeKeeper(): void {
   const timer = setInterval(() => {

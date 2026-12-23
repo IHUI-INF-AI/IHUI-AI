@@ -1,9 +1,13 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 网关插件中间件公共类型与工具（2026-12-20 自 relay-plugin-middleware.ts 拆出）。
  * 只放类型、可控拒绝异常、超时与 JSON 小工具，不碰文件系统与插件加载。
  */
 
-type RelayMiddlewarePluginName = string
+export type RelayMiddlewarePluginName = string
 
 /** 调用方 agent 信息（Magpie `ctx.caller`：{agent,name,via}），由入口从请求头解析并沿转发链传递。 */
 export interface RelayMiddlewareCaller {
@@ -91,7 +95,11 @@ export function eventHookTimeoutMs(): number {
   return positiveEnvMs('RELAY_PLUGIN_EVENT_TIMEOUT_MS', 1_000)
 }
 
-export async function withHookTimeout<T>(label: string, ms: number, run: () => T | Promise<T>): Promise<T> {
+export async function withHookTimeout<T>(
+  label: string,
+  ms: number,
+  run: () => T | Promise<T>,
+): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     return await Promise.race([
@@ -106,13 +114,21 @@ export async function withHookTimeout<T>(label: string, ms: number, run: () => T
   }
 }
 
-/** 兼容 Magpie 双参数签名 `(body, ctx)`：ctx 提供 state/options/reject。 */
+/** 兼容 Magpie 双参数签名 `(body, ctx)`：ctx 提供 state/options/reject/agent。 */
 export function magpieCtx(
   meta: Record<string, unknown>,
   provider?: RelayMiddlewareProviderMeta['provider'],
 ): Record<string, unknown> {
+  const caller = isPlainObject(meta['caller']) ? meta['caller'] : null
+  const agent =
+    typeof meta['agent'] === 'string' && meta['agent']
+      ? meta['agent']
+      : caller && typeof caller['agent'] === 'string'
+        ? caller['agent']
+        : ''
   return {
     ...meta,
+    ...(agent ? { agent } : {}),
     ...(provider ? { provider } : {}),
     state: isPlainObject(meta['state']) ? meta['state'] : {},
     options: isPlainObject(meta['options']) ? meta['options'] : {},
@@ -128,20 +144,23 @@ export type RelayResponseHook = (
   ctx: RelayMiddlewareResponse,
 ) => void | Partial<RelayMiddlewareResponse> | Promise<void | Partial<RelayMiddlewareResponse>>
 
-type RelayEventHook = (
+export type RelayEventHook = (
   event: Record<string, unknown>,
   meta: RelayMiddlewareEventMeta,
 ) => void | Record<string, unknown> | null | Promise<void | Record<string, unknown> | null>
 
-type RelayProviderHook = (
+export type RelayProviderHook = (
   body: Record<string, unknown>,
   ctx: Record<string, unknown>,
 ) => void | Record<string, unknown> | Promise<void | Record<string, unknown>>
 
-type RelayAccountHook = (
+export type RelayAccountHook = (
   account: Record<string, unknown>,
   ctx: Record<string, unknown>,
-) => void | { skip?: boolean; [key: string]: unknown } | Promise<void | { skip?: boolean; [key: string]: unknown }>
+) =>
+  | void
+  | { skip?: boolean; [key: string]: unknown }
+  | Promise<void | { skip?: boolean; [key: string]: unknown }>
 
 export interface RelayMiddlewarePlugin {
   name?: RelayMiddlewarePluginName
@@ -151,7 +170,8 @@ export interface RelayMiddlewarePlugin {
   exampleOptions?: Record<string, unknown>
   /** onEvent 事件过滤：仅当事件 type 在列表中才调用（如 ["message_start"]） */
   events?: string[]
-  onRequest?: RelayRequestHook | ((body: Record<string, unknown>, ctx: Record<string, unknown>) => unknown)
+  onRequest?:
+    RelayRequestHook | ((body: Record<string, unknown>, ctx: Record<string, unknown>) => unknown)
   onEvent?: RelayEventHook
   onResponse?: RelayResponseHook | ((body: unknown, ctx: Record<string, unknown>) => unknown)
   onProvider?: RelayProviderHook
@@ -177,3 +197,4 @@ export function cloneJson<T>(v: T): T {
 export function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -55,7 +55,10 @@ describe('admin 插件安装管理路由', () => {
 
   beforeEach(() => {
     process.env['RELAY_PLUGIN_DIR'] = tempDir('ihui-plugin-route-dir-')
-    process.env['RELAY_PLUGIN_STATE_CONFIG'] = path.join(tempDir('ihui-plugin-route-state-'), 'plugins.json')
+    process.env['RELAY_PLUGIN_STATE_CONFIG'] = path.join(
+      tempDir('ihui-plugin-route-state-'),
+      'plugins.json',
+    )
   })
 
   afterEach(() => {
@@ -78,7 +81,8 @@ describe('admin 插件安装管理路由', () => {
       vi.fn(async () => ({
         ok: true,
         status: 200,
-        arrayBuffer: async () => tarball.buffer.slice(tarball.byteOffset, tarball.byteOffset + tarball.byteLength),
+        arrayBuffer: async () =>
+          tarball.buffer.slice(tarball.byteOffset, tarball.byteOffset + tarball.byteLength),
       })),
     )
     const installed = await app.inject({
@@ -87,7 +91,10 @@ describe('admin 插件安装管理路由', () => {
       payload: { spec: 'github:acme/route-demo' },
     })
     expect(installed.statusCode).toBe(200)
-    expect(installed.json().data.installed).toMatchObject({ source: 'github', name: 'route-demo-plugin' })
+    expect(installed.json().data.installed).toMatchObject({
+      source: 'github',
+      name: 'route-demo-plugin',
+    })
     expect(installed.json().data.items).toEqual([
       {
         name: 'route-demo-plugin',
@@ -98,7 +105,10 @@ describe('admin 插件安装管理路由', () => {
       },
     ])
 
-    const listed = await app.inject({ method: 'GET', url: '/api/admin/relay/plugin-market/installed' })
+    const listed = await app.inject({
+      method: 'GET',
+      url: '/api/admin/relay/plugin-market/installed',
+    })
     expect(listed.statusCode).toBe(200)
     expect(listed.json().data.items).toHaveLength(1)
 
@@ -117,8 +127,14 @@ describe('admin 插件安装管理路由', () => {
       payload: { name: 'route-demo-plugin', options: { locale: 'zh' } },
     })
     expect(options.statusCode).toBe(200)
-    expect(options.json().data).toMatchObject({ name: 'route-demo-plugin', options: { locale: 'zh' } })
-    expect(options.json().data.items[0]).toMatchObject({ enabled: false, options: { locale: 'zh' } })
+    expect(options.json().data).toMatchObject({
+      name: 'route-demo-plugin',
+      options: { locale: 'zh' },
+    })
+    expect(options.json().data.items[0]).toMatchObject({
+      enabled: false,
+      options: { locale: 'zh' },
+    })
 
     const updated = await app.inject({
       method: 'POST',
@@ -129,7 +145,10 @@ describe('admin 插件安装管理路由', () => {
     expect(updated.json().data.updated).toMatchObject([
       { name: 'route-demo-plugin', source: 'github:acme/route-demo' },
     ])
-    expect(updated.json().data.items[0]).toMatchObject({ enabled: false, options: { locale: 'zh' } })
+    expect(updated.json().data.items[0]).toMatchObject({
+      enabled: false,
+      options: { locale: 'zh' },
+    })
 
     const removed = await app.inject({
       method: 'POST',
@@ -137,7 +156,54 @@ describe('admin 插件安装管理路由', () => {
       payload: { name: 'route-demo-plugin' },
     })
     expect(removed.statusCode).toBe(200)
-    expect(removed.json().data).toMatchObject({ removed: true, name: 'route-demo-plugin', items: [] })
+    expect(removed.json().data).toMatchObject({
+      removed: true,
+      name: 'route-demo-plugin',
+      items: [],
+    })
+  })
+
+  it('返回插件内置提示词预设清单与单个预设正文', async () => {
+    const root = process.env['RELAY_PLUGIN_DIR'] as string
+    const pkgDir = path.join(root, 'prompt-override')
+    mkdirSync(path.join(pkgDir, 'page'), { recursive: true })
+    writeFileSync(
+      path.join(pkgDir, 'package.json'),
+      JSON.stringify({
+        name: 'magpie-middleware-prompt-override',
+        exports: { '.': './middleware.js' },
+        magpie: { middleware: './middleware.js', page: { file: 'page/index.html' } },
+      }),
+    )
+    writeFileSync(path.join(pkgDir, 'middleware.js'), 'export function onRequest() {}\n')
+    writeFileSync(
+      path.join(pkgDir, 'page', 'presets.js'),
+      `globalThis.PROMPT_PRESETS = ${JSON.stringify([
+        { id: 'p001', name: '01-海鸥3.0', group: '独立人格', text: '你是海鸥。' },
+      ])};\n`,
+    )
+
+    const listed = await app.inject({
+      method: 'GET',
+      url: '/api/admin/relay/plugin-market/presets?name=magpie-middleware-prompt-override',
+    })
+    expect(listed.statusCode).toBe(200)
+    expect(listed.json().data.items).toEqual([
+      { id: 'p001', name: '01-海鸥3.0', group: '独立人格', chars: 5 },
+    ])
+
+    const detail = await app.inject({
+      method: 'GET',
+      url: '/api/admin/relay/plugin-market/presets?name=magpie-middleware-prompt-override&id=p001',
+    })
+    expect(detail.statusCode).toBe(200)
+    expect(detail.json().data.preset).toMatchObject({ id: 'p001', text: '你是海鸥。' })
+
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/api/admin/relay/plugin-market/presets?name=magpie-middleware-prompt-override&id=nope',
+    })
+    expect(missing.statusCode).toBe(404)
   })
 
   it('非法来源返回 400', async () => {

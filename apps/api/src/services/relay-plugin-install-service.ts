@@ -17,6 +17,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import {
   listPluginModuleEntries,
+  readPluginPackageDefaults,
   readPluginState,
   removePluginState,
   resetMiddlewarePluginCache,
@@ -34,7 +35,7 @@ const GITHUB_SPEC_RE = /^github:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/
 const NPM_SPEC_RE = /^npm:((?:@[A-Za-z0-9_.-]+\/)?[A-Za-z0-9_.-]+)$/
 const NPM_NAME_RE = /^(?:@[A-Za-z0-9_.-]+\/)?[A-Za-z0-9_.-]+$/
 
-interface InstalledPluginInfo {
+export interface InstalledPluginInfo {
   name: string
   path: string
   enabled: boolean
@@ -43,14 +44,14 @@ interface InstalledPluginInfo {
   source?: string
 }
 
-interface InstallPluginResult {
+export interface InstallPluginResult {
   source: 'github' | 'npm'
   name: string
   path: string
   dependenciesInstalled: boolean
 }
 
-interface InstallPluginOptions {
+export interface InstallPluginOptions {
   fetchImpl?: typeof fetch
   timeoutMs?: number
 }
@@ -279,17 +280,19 @@ export async function listInstalledPlugins(): Promise<InstalledPluginInfo[]> {
   const state = readPluginState()
   return listPluginModuleEntries(dir, { includeDisabled: true }).map((entry) => {
     const saved = state.plugins[entry.fallbackName]
+    const defaults = readPluginPackageDefaults(entry.file, dir)
+    const mergedOptions = { ...defaults, ...(saved?.options ?? {}) }
     return {
       name: entry.fallbackName,
       path: path.relative(dir, entry.file).split(path.sep).join('/'),
       enabled: saved?.enabled !== false,
-      options: saved?.options ?? {},
+      options: mergedOptions,
       ...(saved?.source ? { source: saved.source } : {}),
     }
   })
 }
 
-interface PluginUpdateResult {
+export interface PluginUpdateResult {
   updated: Array<{ name: string; source: string; path: string }>
   failed: Array<{ name: string; error: string }>
 }

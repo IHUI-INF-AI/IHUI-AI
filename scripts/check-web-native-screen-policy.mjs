@@ -38,7 +38,7 @@
  *
  * 应急:HUSKY_SKIP_WEB_NATIVE_SCREEN_POLICY=1(判据误报时用,须在提交信息写定向说明)。
  */
-import { execFileSync } from 'node:child_process'
+import { gitRaw } from './lib/face-reader.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -152,7 +152,7 @@ function listFilesAtGitFace(face) {
     face === 'staged'
       ? ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '--', ...SCAN_ROOTS]
       : ['ls-tree', '-r', '--name-only', face, '--', ...SCAN_ROOTS]
-  const out = execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' })
+  const out = gitRaw(args, ROOT)
   return out
     .split(/\r?\n/)
     .map((s) => s.trim())
@@ -164,9 +164,9 @@ function readGitFaceBatch(faceSpec, files) {
   const map = new Map()
   if (!files.length) return map
   const input = files.map((rel) => `${faceSpec}${rel}`).join('\n') + '\n'
-  const buf = execFileSync('git', ['cat-file', '--batch'], {
-    cwd: ROOT,
+  const buf = gitRaw(['cat-file', '--batch'], ROOT, {
     input: Buffer.from(input),
+    binary: true,
     maxBuffer: 1 << 30,
   })
   let pos = 0
@@ -191,7 +191,7 @@ function scanFiles(files, readSource) {
   const map = new Map()
   for (const rel of files) {
     const source = readSource(rel)
-    if (source == null) continue
+    if (source === null || source === undefined) continue
     const violations = collectViolationsFromSource(source, rel)
     if (violations.length) map.set(rel, violations)
   }
@@ -362,7 +362,9 @@ function main() {
   const files = face === 'worktree' ? listFilesInWorktree() : listFilesAtGitFace('HEAD')
   const sources = face === 'worktree' ? null : readGitFaceBatch('HEAD:', files)
   const actual = scanFiles(files, (rel) =>
-    face === 'worktree' ? fs.readFileSync(path.join(ROOT, rel), 'utf8') : (sources.get(rel) ?? null),
+    face === 'worktree'
+      ? fs.readFileSync(path.join(ROOT, rel), 'utf8')
+      : (sources.get(rel) ?? null),
   )
   const totalFiles = actual.size
   const total = [...actual.values()].reduce((a, l) => a + l.length, 0)
