@@ -148,6 +148,8 @@ struct RuntimeState {
     last_reason: String,
     /// 正在等待本机确认框批准的动作摘要;确认框关闭/超时后由守卫清空。
     pending_action: String,
+    /// 本机确认框的截止时间(Unix 毫秒);用于给协作条显示还剩多少秒自动取消。
+    pending_deadline_ms: u64,
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
@@ -167,6 +169,7 @@ impl Drop for AwaitingConfirmGuard {
         AWAITING_CONFIRM.store(false, Ordering::Relaxed);
         if let Ok(mut st) = state().lock() {
             st.pending_action.clear();
+            st.pending_deadline_ms = 0;
         }
     }
 }
@@ -273,13 +276,19 @@ pub fn status_json() -> Value {
         Ok(g) => g,
         Err(_) => return json!({ "ok": false, "error": "state lock poisoned" }),
     };
+    let now = now_ms();
     let active = st.last_activity_ms > 0
-        && now_ms().saturating_sub(st.last_activity_ms) <= ACTIVITY_ARM_WINDOW.as_millis() as u64;
+        && now.saturating_sub(st.last_activity_ms) <= ACTIVITY_ARM_WINDOW.as_millis() as u64;
     let awaiting = AWAITING_CONFIRM.load(Ordering::Relaxed);
     let last_action = if active { st.last_action.clone() } else { String::new() };
     let last_outcome = if active { st.last_outcome.clone() } else { String::new() };
     let last_reason = if active { st.last_reason.clone() } else { String::new() };
     let pending_action = if awaiting { st.pending_action.clone() } else { String::new() };
+    let pending_seconds_left = if awaiting {
+        pending_seconds_left(st.pending_deadline_ms, now)
+    } else {
+        0
+    };
     json!({
         "ok": true,
         "enabled": crate::computer_control_enabled(),
@@ -288,12 +297,21 @@ pub fn status_json() -> Value {
         "userTaken": st.user_taken,
         "awaiting": awaiting,
         "pendingAction": pending_action,
+        "pendingSecondsLeft": pending_seconds_left,
         "active": active,
         "lastAction": last_action,
         "lastOutcome": last_outcome,
         "lastReason": last_reason,
         "actions": COMPUTER_ACTIONS,
     })
+}
+
+fn pending_seconds_left(deadline_ms: u64, now: u64) -> u64 {
+    if deadline_ms <= now {
+        0
+    } else {
+        (deadline_ms - now + 999) / 1000
+    }
 }
 
 /// 用户显式恢复:清除急停与接管态,下一次动作重新建立输入基线。
@@ -391,7 +409,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             let answer = confirm_local(&summary, danger).await;
             if answer != ConfirmAnswer::Approved {
                 let reason = confirm_cancel_reason(answer);
-                record_action_state(&summary, "declined", reason);
+                record_action_state(&summary, confirm_outcome(answer), reason);
                 record_timeline(action, params, started, false, Some("USER_DECLINED"), Some(reason));
                 return Err(ComputerError::new(
                     "USER_DECLINED",
@@ -407,7 +425,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             };
             if answer != ConfirmAnswer::Approved {
                 let reason = confirm_cancel_reason(answer);
-                record_action_state(&summary, "declined", reason);
+                record_action_state(&summary, confirm_outcome(answer), reason);
                 record_timeline(action, params, started, false, Some("USER_DECLINED"), Some(reason));
                 return Err(ComputerError::new(
                     "USER_DECLINED",
@@ -1362,12 +1380,20 @@ fn confirm_cancel_reason(answer: ConfirmAnswer) -> &'static str {
     }
 }
 
+fn confirm_outcome(answer: ConfirmAnswer) -> &'static str {
+    match answer {
+        ConfirmAnswer::TimedOut => "timed_out",
+        ConfirmAnswer::Declined | ConfirmAnswer::Approved => "declined",
+    }
+}
+
 /// 本机原生确认框(20 秒超时自动关窗)。只能由真实桌面用户用鼠标/键盘确认,
 /// MCP/模型/合成输入无法直接批准。
 async fn confirm_local(summary: &str, dangerous: bool) -> ConfirmAnswer {
     // 覆盖本机确认框从弹出到关闭(含 20 秒超时)的全程:函数离开时由 Drop 自动清回 false。
     if let Ok(mut st) = state().lock() {
         st.pending_action = summary.to_string();
+        st.pending_deadline_ms = now_ms() + CONFIRM_TIMEOUT.as_millis() as u64;
     }
     AWAITING_CONFIRM.store(true, Ordering::Relaxed);
     let _awaiting_guard = AwaitingConfirmGuard;
@@ -1686,6 +1712,17 @@ mod tests {
             "确认框 20 秒没人操作，已自动取消"
         );
         assert_eq!(confirm_cancel_reason(ConfirmAnswer::Approved), "");
+        assert_eq!(confirm_outcome(ConfirmAnswer::Declined), "declined");
+        assert_eq!(confirm_outcome(ConfirmAnswer::TimedOut), "timed_out");
+    }
+
+    #[test]
+    fn 待确认倒计时按剩余毫秒向上取整() {
+        assert_eq!(pending_seconds_left(20_000, 0), 20);
+        assert_eq!(pending_seconds_left(20_000, 1_000), 19);
+        assert_eq!(pending_seconds_left(20_000, 19_001), 1);
+        assert_eq!(pending_seconds_left(20_000, 20_000), 0);
+        assert_eq!(pending_seconds_left(20_000, 21_000), 0);
     }
 
     #[test]
@@ -1701,6 +1738,8 @@ mod tests {
         assert_eq!(st["lastAction"], "在 (12, 34) 左键 点击");
         assert_eq!(st["lastOutcome"], "");
         assert_eq!(st["lastReason"], "");
+        assert!(st.get("pendingSecondsLeft").and_then(Value::as_u64).is_some());
+        assert_eq!(st["pendingSecondsLeft"], 0);
         assert_eq!(st["active"], true);
         if let Ok(mut st) = state().lock() {
             st.last_action.clear();

@@ -1772,6 +1772,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   if (window.__ihuiScreenPatched) return;
   try { Object.defineProperty(window, '__ihuiScreenPatched', { value: true, configurable: true }); } catch (e) {}
   const SW = __SW__, SH = __SH__, DPR = __DPR__, CDEPTH = __CDEPTH__;
+  const HAS_SCREEN = __HAS_SCREEN__;
   const TOUCH = __TOUCH__, MOBILE = __MOBILE__;
   const COLOR_SCHEME = __COLOR_SCHEME__, REDUCED_MOTION = __REDUCED_MOTION__, CONTRAST = __CONTRAST__;
   const REDUCED_TRANSPARENCY = __REDUCED_TRANSPARENCY__, FORCED_COLORS = __FORCED_COLORS__, INVERTED_COLORS = __INVERTED_COLORS__;
@@ -1808,6 +1809,76 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       def(screen, 'pixelDepth', CDEPTH);
     }
   } catch (e) {}
+  // Window Management API 的 getScreenDetails 会返回多屏拓扑与每屏尺寸/缩放/色深；
+  // 只改 screen.* 会被它拆穿，因此配置任一屏幕字段时统一接管为与 screen 一致的单屏详情。
+  if (HAS_SCREEN) {
+    try {
+      if (window.Screen && Screen.prototype) def(Screen.prototype, 'isExtended', false);
+      if (window.screen) def(screen, 'isExtended', false);
+    } catch (e) {}
+    try {
+      const sdW = SW !== null ? SW : (Number(window.screen && screen.width) || 0);
+      const sdH = SH !== null ? SH : (Number(window.screen && screen.height) || 0);
+      const sdDpr = DPR !== null ? DPR : (Number(window.devicePixelRatio) || 1);
+      const sdDepth = CDEPTH !== null ? CDEPTH : (Number(window.screen && (screen.colorDepth || screen.pixelDepth)) || 24);
+      const sdOrient = sdH > sdW ? 'portrait-primary' : 'landscape-primary';
+      const sdProto = (window.ScreenDetailed && ScreenDetailed.prototype) || (window.Screen && Screen.prototype) || Object.prototype;
+      const detailed = Object.create(sdProto);
+      const orientation = {
+        type: sdOrient,
+        angle: 0,
+        onchange: null,
+        addEventListener: function () {},
+        removeEventListener: function () {},
+        dispatchEvent: function () { return true; },
+      };
+      const detailProps = {
+        width: sdW,
+        height: sdH,
+        availWidth: sdW,
+        availHeight: sdH,
+        availLeft: 0,
+        availTop: 0,
+        left: 0,
+        top: 0,
+        colorDepth: sdDepth,
+        pixelDepth: sdDepth,
+        devicePixelRatio: sdDpr,
+        isExtended: false,
+        isInternal: true,
+        label: '',
+      };
+      Object.keys(detailProps).forEach(function (k) {
+        try { Object.defineProperty(detailed, k, { get: function () { return detailProps[k]; }, enumerable: true, configurable: true }); } catch (e) {}
+      });
+      try { Object.defineProperty(detailed, 'orientation', { get: function () { return orientation; }, enumerable: true, configurable: true }); } catch (e) {}
+      try { Object.defineProperty(detailed, Symbol.toStringTag, { value: 'ScreenDetailed', configurable: true }); } catch (e) {}
+      const screens = Object.freeze([detailed]);
+      const makeDetails = function () {
+        const d = typeof EventTarget === 'function' ? new EventTarget() : {};
+        if (typeof EventTarget !== 'function') {
+          d.addEventListener = function () {};
+          d.removeEventListener = function () {};
+          d.dispatchEvent = function () { return true; };
+        }
+        try {
+          Object.defineProperties(d, {
+            currentScreen: { get: function () { return detailed; }, enumerable: true, configurable: true },
+            screens: { get: function () { return screens; }, enumerable: true, configurable: true },
+            oncurrentscreenchange: { value: null, writable: true, enumerable: true, configurable: true },
+            onscreenschange: { value: null, writable: true, enumerable: true, configurable: true },
+          });
+        } catch (e) {}
+        try { Object.defineProperty(d, Symbol.toStringTag, { value: 'ScreenDetails', configurable: true }); } catch (e) {}
+        return d;
+      };
+      const fakeGetScreenDetails = function getScreenDetails() {
+        try { return Promise.resolve(makeDetails()); } catch (e) { return Promise.reject(e); }
+      };
+      try { Object.defineProperty(window, 'getScreenDetails', { value: fakeGetScreenDetails, writable: true, configurable: true }); } catch (e) {}
+      try { if (window.Window && Window.prototype) Object.defineProperty(Window.prototype, 'getScreenDetails', { value: fakeGetScreenDetails, writable: true, configurable: true }); } catch (e) {}
+    } catch (e) {}
+  }
   try {
     if (SW !== null && SH !== null) {
       const OTYPE = SH > SW ? 'portrait-primary' : 'landscape-primary';
@@ -2057,6 +2128,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__SH__", &sh)
         .replace("__DPR__", &dpr)
         .replace("__CDEPTH__", &color_depth)
+        .replace("__HAS_SCREEN__", if has_screen { "true" } else { "false" })
         .replace("__TOUCH__", &touch_json)
         .replace("__MOBILE__", &mobile_json)
         .replace("__COLOR_SCHEME__", &color_scheme_json)
@@ -15335,6 +15407,13 @@ mod tests {
         spec.client_rects_noise = Some(true);
         let js = container_fingerprint_script(&spec).unwrap();
         assert!(js.contains("const SW = 1920, SH = 1080, DPR = 1.25, CDEPTH = 24;"));
+        assert!(js.contains("const HAS_SCREEN = true;"));
+        assert!(js.contains("getScreenDetails"));
+        assert!(js.contains("ScreenDetailed"));
+        assert!(js.contains("ScreenDetails"));
+        assert!(js.contains("isExtended"));
+        assert!(js.contains("__ihuiScreenPatched"));
+        assert!(!js.contains("__HAS_SCREEN__"));
         assert!(js.contains("'colorDepth'"));
         assert!(js.contains("'pixelDepth'"));
         assert!(js.contains("__ihuiCanvasNoisePatched"));
@@ -15683,6 +15762,7 @@ mod tests {
         assert!(prefs_js.contains("REDUCED_TRANSPARENCY = \"reduce\""));
         assert!(prefs_js.contains("FORCED_COLORS = \"active\""));
         assert!(prefs_js.contains("INVERTED_COLORS = \"inverted\""));
+        assert!(prefs_js.contains("const HAS_SCREEN = false;"));
         assert!(prefs_js.contains("COLOR_GAMUT = \"p3\""));
         assert!(prefs_js.contains("DYNAMIC_RANGE = \"high\""));
         assert!(prefs_js.contains("PREFERS_REDUCED_DATA = \"reduce\""));

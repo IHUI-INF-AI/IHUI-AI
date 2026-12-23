@@ -551,7 +551,7 @@ function PickerRow({
               ID: {item.id}
             </Text>
           </View>
-          {item.healthError ? <FieldError message={item.healthError} /> : null}
+          {item.healthError ? <FieldError colorScheme={currentRnTheme()} message={item.healthError} /> : null}
         </View>
       ) : null}
       </View>

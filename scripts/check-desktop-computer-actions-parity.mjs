@@ -1,8 +1,5 @@
 #!/usr/bin/env node
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 //
 // 2026-12-23 立:AI `computer_*` 工具的动作清单在三个执行面各有一份声明:
 //   1. Rust 原生桥 `apps/desktop/src-tauri/src/desktop_computer.rs::COMPUTER_ACTIONS`
@@ -146,7 +143,7 @@ try {
     ['AI 注入带 dwExtraInfo 标记', /AI_INPUT_MARKER/],
     ['输入走 SendInput', /SendInput\(/],
     ['本机原生确认使用 MessageBoxW', /MessageBoxW\(/],
-    ['危险文本/组合键强制确认', /if danger && !confirm_local\(&summary, true\)\.await/],
+    ['危险文本/组合键强制确认', /ControlMode::Standard => \{[\s\S]{0,120}if danger \{[\s\S]{0,60}confirm_local\(&summary, true\)\.await/],
     ['截屏复用 remote::capture::ScreenCapture', /use crate::remote::capture::ScreenCapture;/],
     ['支持四档模式', /Guide[\s\S]{0,80}DryRun[\s\S]{0,80}StepConfirm[\s\S]{0,80}Standard/],
   ]
