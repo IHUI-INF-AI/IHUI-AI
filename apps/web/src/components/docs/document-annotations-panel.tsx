@@ -6,6 +6,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import {
   Check,
@@ -79,6 +80,7 @@ export function DocumentAnnotationsPanel({
   className,
   onClose,
 }: Props) {
+  const t = useTranslations('documentAnnotations')
   const [items, setItems] = React.useState<DocumentAnnotationRecord[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
@@ -98,11 +100,11 @@ export function DocumentAnnotationsPanel({
       const list = await fetchDocumentAnnotations(documentId)
       setItems(list)
     } catch (e) {
-      setError(toFriendlyOr(e, '批注加载失败'))
+      setError(toFriendlyOr(e, t('loadFailed')))
     } finally {
       setLoading(false)
     }
-  }, [documentId])
+  }, [documentId, t])
 
   React.useEffect(() => {
     void load()
@@ -154,7 +156,7 @@ export function DocumentAnnotationsPanel({
       setComposer('')
       onMutated?.()
     } catch (e) {
-      setError(toFriendlyOr(e, '批注保存失败'))
+      setError(toFriendlyOr(e, t('saveFailed')))
     } finally {
       setSubmitting(false)
     }
@@ -171,7 +173,7 @@ export function DocumentAnnotationsPanel({
       setReplyBody('')
       setReplyTarget(null)
     } catch (e) {
-      setError(toFriendlyOr(e, '回复失败'))
+      setError(toFriendlyOr(e, t('replyFailed')))
     } finally {
       setReplyBusy(false)
     }
@@ -191,15 +193,15 @@ export function DocumentAnnotationsPanel({
       )
       onMutated?.()
     } catch (e) {
-      setError(toFriendlyOr(e, '状态更新失败'))
+      setError(toFriendlyOr(e, t('statusUpdateFailed')))
     }
   }
 
   const removeRoot = async (root: DocumentAnnotationRecord) => {
     const ok = await confirm({
-      title: '删除批注',
-      description: '删除这条批注及其全部回复？',
-      confirmText: '删除',
+      title: t('deleteTitle'),
+      description: t('deleteConfirm'),
+      confirmText: t('delete'),
       variant: 'destructive',
     })
     if (!ok) return
@@ -211,7 +213,7 @@ export function DocumentAnnotationsPanel({
       )
       onMutated?.()
     } catch (e) {
-      setError(toFriendlyOr(e, '删除失败'))
+      setError(toFriendlyOr(e, t('deleteFailed')))
     }
   }
 
@@ -229,7 +231,7 @@ export function DocumentAnnotationsPanel({
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 section-title-sm">
             <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-            文档批注
+            {t('panelTitle')}
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
               {roots.length}
             </span>
@@ -248,21 +250,22 @@ export function DocumentAnnotationsPanel({
               variant="ghost"
               size="xs"
               className="gap-1 px-1.5 text-size-badge text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
-              aria-label="把全部 AI 预审结论一次带回主 AI 对话"
+              aria-label={t('handoffAllAria')}
               data-testid="annotation-ai-handoff-all"
               onClick={() => {
                 const first = aiFindings[0]
                 if (!first?.anchor) return
                 const rawAnchor = first.anchor as Record<string, unknown>
                 emitAnchorReference({
-                  text: `AI 全文预审，共 ${aiFindings.length} 条\n\n${aiFindings
-                    .map(
-                      (finding, index) =>
-                        `${index + 1}. [${finding.label || 'AI 预审'}] ${finding.body}`,
-                    )
-                    .join(
-                      '\n\n',
-                    )}\n\n请基于以上全部 AI 预审结论,给出可执行的修订方案,并指出需要补充的证据。`,
+                  text: t('handoffAllMessage', {
+                    count: aiFindings.length,
+                    items: aiFindings
+                      .map(
+                        (finding, index) =>
+                          `${index + 1}. [${finding.label || t('aiReview')}] ${finding.body}`,
+                      )
+                      .join('\n\n'),
+                  }),
                   anchor: rawAnchor as unknown as AnnotationAnchor,
                   source: 'ai-finding',
                   paneId,
@@ -272,30 +275,30 @@ export function DocumentAnnotationsPanel({
                   note: aiFindings.map((finding) => finding.body).join('\n\n'),
                   autoSend: true,
                   autoSendPrompt:
-                    '请基于这份文档的全部 AI 预审结论,逐条给出可执行的修订方案,并指出需要补充的证据。',
+                    t('handoffAllPrompt'),
                 })
               }}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              全部交给主 AI
+              {t('handoffAll')}
             </Button>
           ) : null}
-          <Tooltip content="刷新批注">
+          <Tooltip content={t('refresh')}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => void load()}
                 disabled={loading}
-                aria-label="刷新批注"
+                aria-label={t('refresh')}
               >
                 <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
               </Button>
             </span>
           </Tooltip>
           {onClose ? (
-            <Tooltip content={'关闭批注面板'}>
-              <Button variant="ghost" size="sm" onClick={onClose} aria-label="关闭批注面板">
+            <Tooltip content={t('closePanel')}>
+              <Button variant="ghost" size="sm" onClick={onClose} aria-label={t('closePanel')}>
                 <X className="h-4 w-4" />
               </Button>
             </Tooltip>
@@ -309,13 +312,13 @@ export function DocumentAnnotationsPanel({
           onChange={(e) => setComposer(e.target.value)}
           rows={3}
           maxLength={4000}
-          placeholder="写一条文档批注,或先在正文选中文字再添加到任务…"
+          placeholder={t('composerPlaceholder')}
           className="font-[weight:inherit] w-full resize-none rounded-md border border-line-divider bg-background px-2 py-1.5 text-label text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           data-testid="annotation-composer"
         />
         <div className="flex items-center justify-between gap-2">
           <span className="text-size-badge text-muted-foreground">
-            选中正文后“添加到任务”会自动存为锚点批注
+            {t('composerHint')}
           </span>
           <Button
             size="xs"
@@ -328,7 +331,7 @@ export function DocumentAnnotationsPanel({
             ) : (
               <Send className="h-3 w-3" />
             )}
-            发表批注
+            {t('submit')}
           </Button>
         </div>
       </div>
@@ -343,14 +346,14 @@ export function DocumentAnnotationsPanel({
         {loading ? (
           <div className="font-[weight:inherit] flex items-center justify-center py-8 text-label text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            正在加载批注
+            {t('loading')}
           </div>
         ) : roots.length === 0 ? (
           <Empty
             variant="dense"
             icon={MessageSquare}
-            title="还没有批注"
-            description="点查看器里的「AI 预审」让 AI 自动落点,也可选中文字留下人工上下文"
+            title={t('emptyTitle')}
+            description={t('emptyDesc')}
             className="py-8"
           />
         ) : (
@@ -377,13 +380,13 @@ export function DocumentAnnotationsPanel({
                   <span className="font-medium text-foreground">{root.author}</span>
                   {root.origin === 'ai' ? (
                     <span className="rounded bg-violet-500/10 px-1 py-0.5 font-medium text-violet-700 dark:text-violet-300">
-                      AI 预审
+                      {t('aiReview')}
                     </span>
                   ) : null}
                   <span>{formatTime(root.createdAt)}</span>
                   {root.status === 'resolved' ? (
                     <span className="rounded bg-emerald-500/10 px-1 py-0.5 text-emerald-700 dark:text-emerald-300">
-                      已解决
+                      {t('resolved')}
                     </span>
                   ) : null}
                 </div>
@@ -424,7 +427,7 @@ export function DocumentAnnotationsPanel({
                       onChange={(e) => setReplyBody(e.target.value)}
                       rows={2}
                       maxLength={4000}
-                      placeholder="回复这条批注…"
+                      placeholder={t('replyPlaceholder')}
                       className="w-full resize-none rounded-md border border-line-divider bg-background px-2 py-1 text-size-caption focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       data-testid="annotation-reply-input"
                     />
@@ -438,7 +441,7 @@ export function DocumentAnnotationsPanel({
                           setReplyBody('')
                         }}
                       >
-                        取消
+                        {t('cancel')}
                       </Button>
                       <Button
                         size="sm"
@@ -451,7 +454,7 @@ export function DocumentAnnotationsPanel({
                         ) : (
                           <Send className="h-3 w-3" />
                         )}
-                        发送
+                        {t('send')}
                       </Button>
                     </div>
                   </div>
@@ -463,11 +466,11 @@ export function DocumentAnnotationsPanel({
                       variant="ghost"
                       size="sm"
                       className="h-6 gap-1 px-1.5 text-size-badge text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
-                      aria-label="把这条 AI 结论带回主 AI 对话继续处理"
+                      aria-label={t('handoffOneAria')}
                       onClick={() => {
                         const rawAnchor = root.anchor as Record<string, unknown>
                         emitAnchorReference({
-                          text: `[${root.label || 'AI 预审'}] ${root.body.slice(0, 1200)}\n\n请基于这条 AI 预审意见,给出可执行的修订方案,并指出需要补充的证据。`,
+                          text: `[${root.label || t('aiReview')}] ${root.body.slice(0, 1200)}\n\n${t('handoffOnePrompt')}`,
                           anchor: rawAnchor as unknown as AnnotationAnchor,
                           source: 'ai-finding',
                           paneId,
@@ -478,14 +481,13 @@ export function DocumentAnnotationsPanel({
                           excerpt: root.excerpt ?? undefined,
                           note: root.body,
                           autoSend: true,
-                          autoSendPrompt:
-                            '请基于这条 AI 预审意见,给出可执行的修订方案,并指出需要补充的证据。',
+                          autoSendPrompt: t('handoffOnePrompt'),
                         })
                       }}
                       data-testid="annotation-ai-handoff"
                     >
                       <Sparkles className="h-3 w-3" />
-                      交给主 AI
+                      {t('handoffOne')}
                     </Button>
                   ) : null}
                   <Button
@@ -498,7 +500,7 @@ export function DocumentAnnotationsPanel({
                     }}
                   >
                     <MessageSquare className="h-3 w-3" />
-                    回复
+                    {t('reply')}
                   </Button>
                   <Button
                     variant="ghost"
@@ -509,22 +511,22 @@ export function DocumentAnnotationsPanel({
                     {root.status === 'resolved' ? (
                       <>
                         <RotateCcw className="h-3 w-3" />
-                        重新打开
+                        {t('reopen')}
                       </>
                     ) : (
                       <>
                         <Check className="h-3 w-3" />
-                        标记已解决
+                        {t('markResolved')}
                       </>
                     )}
                   </Button>
-                  <Tooltip content={'删除批注'}>
+                  <Tooltip content={t('deleteAria')}>
                     <RowDeleteButton
                       variant="ghost"
                       size="sm"
                       className="ml-auto h-6 gap-1 px-1.5 text-size-badge text-muted-foreground hover:text-rose-600"
                       onClick={() => void removeRoot(root)}
-                      aria-label="删除批注"
+                      aria-label={t('deleteAria')}
                       tone="default"
                       iconClassName="h-3 w-3"
                     />
