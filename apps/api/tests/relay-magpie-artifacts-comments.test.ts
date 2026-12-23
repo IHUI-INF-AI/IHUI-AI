@@ -8,6 +8,7 @@ import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import { deleteArtifact, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
 import {
   MAX_THREADS,
+  editCommentThread,
   listCommentThreads,
   replyCommentThread,
   resolveCommentThread,
@@ -642,5 +643,42 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
     await expect(refused).rejects.toMatchObject({ code: 'declined' })
     expect(ARTIFACT_SHELL_JS).toContain('save-response')
     expect(ARTIFACT_SHELL_JS).toContain('dlgSave')
+  })
+})
+
+describe('Magpie Artifacts comment edit', () => {
+  it('edits an owner comment in place, marks edited, and refuses agent replies', async () => {
+    const pub = await publishArtifact({
+      html: '<!doctype html><html><body>edit</body></html>',
+      capabilities: { comments: {} },
+    })
+    const id = pub.meta.id
+    const thread = await startCommentThread(id, { text: 'before' })
+    const cid = thread.comments[0]!.id
+    const edited = await editCommentThread(id, thread.id, cid, 'after')
+    expect(edited.text).toBe('after')
+    expect(edited.edited).toBeTruthy()
+    const listed = await listCommentThreads(id)
+    expect(listed[0]!.comments[0]).toMatchObject({ id: cid, text: 'after', edited: edited.edited })
+    await expect(editCommentThread(id, thread.id, cid, '')).rejects.toMatchObject({
+      code: 'invalid',
+    })
+    await expect(editCommentThread(id, thread.id, 'missing', 'x')).rejects.toMatchObject({
+      code: 'not_found',
+    })
+    const agentThread = await startCommentThread(id, {
+      text: 'question',
+      agent: 'claude',
+      sent: true,
+    })
+    const reply = await replyCommentThread(id, agentThread.id, {
+      text: 'agent answer',
+      agent: 'claude',
+    })
+    await expect(
+      editCommentThread(id, agentThread.id, reply.comment.id, 'tampered'),
+    ).rejects.toMatchObject({ code: 'not_granted' })
+    expect(ARTIFACT_SHELL_JS).toContain('"edit",{tid:t.id,cid:c.id,text:ta.value}')
+    expect(ARTIFACT_SHELL_JS).toContain('c.edited?" · edited"')
   })
 })
