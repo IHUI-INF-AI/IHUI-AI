@@ -78,6 +78,7 @@ export function PDFViewer({
   onAnnotationsMutated,
 }: PDFViewerProps) {
   const t = useTranslations('a11y')
+  const tv = useTranslations('documentViewer')
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const pageRef = React.useRef<HTMLDivElement>(null)
   const docRef = React.useRef<AnyPdfDoc | null>(null)
@@ -110,37 +111,37 @@ export function PDFViewer({
     try {
       const text = await readPdfPageText(pageState.pdfPage)
       if (text.length < 20) {
-        toast.error('本页没有可审阅的文字（可能是扫描页）')
+        toast.error(tv('aiReviewNoTextPage'))
         return
       }
       const findings = await reviewDocumentFragment({
-        title: documentName || 'PDF 文档',
+        title: documentName || tv('pdfDocument'),
         anchor: { kind: 'pdf', page },
         text: text.slice(0, 12_000),
       })
       if (findings.length === 0) {
-        toast.success('AI 预审完成：本页没有发现需要标注的问题')
+        toast.success(tv('aiReviewDonePage'))
         return
       }
       const saved = await saveAiFindings({
         documentId,
-        label: `PDF 第 ${page} 页 · AI 预审`,
+        label: tv('aiReviewLabelPage', { page }),
         anchorKind: 'pdf',
         anchor: { kind: 'pdf', page },
         findings,
       })
       onAnnotationsMutated?.()
       if (saved.created.length === 0) {
-        toast.success('AI 预审没有新增意见（同一位置已去重）')
+        toast.success(tv('aiReviewDedup'))
       } else {
-        toast.success(`AI 预审发现 ${saved.created.length} 条新意见`)
+        toast.success(tv('aiReviewFoundNew', { count: saved.created.length }))
       }
     } catch (error) {
-      toast.error(toFriendlyOr(error, 'AI 预审失败，请稍后重试'))
+      toast.error(toFriendlyOr(error, tv('aiReviewFailed')))
     } finally {
       setAiReviewBusy(false)
     }
-  }, [aiReviewBusy, documentId, documentName, onAnnotationsMutated, page, pageState.pdfPage])
+  }, [aiReviewBusy, documentId, documentName, onAnnotationsMutated, page, pageState.pdfPage, tv])
 
   const runFullAiReview = React.useCallback(async () => {
     const pdfDoc = docRef.current
@@ -163,12 +164,12 @@ export function PDFViewer({
         totalChars += Math.min(text.length, remaining)
       }
       if (blocks.length === 0) {
-        toast.error('这份 PDF 没有可审阅的文字（可能是扫描件）')
+        toast.error(tv('aiReviewNoTextPdfFile'))
         return
       }
-      const findings = await reviewDocumentBlocks({ title: documentName || 'PDF 文档', blocks })
+      const findings = await reviewDocumentBlocks({ title: documentName || tv('pdfDocument'), blocks })
       if (findings.length === 0) {
-        toast.success(`AI 已通读 ${blocks.length} 页：没有发现需要标注的问题`)
+        toast.success(tv('aiReviewFullNoIssuesPages', { pages: blocks.length }))
         return
       }
       const groups = new Map<number, typeof findings>()
@@ -187,7 +188,9 @@ export function PDFViewer({
         const pageNumber = Number(anchor.page)
         const saved = await saveAiFindings({
           documentId,
-          label: `PDF 第 ${Number.isInteger(pageNumber) ? pageNumber : blockNumber} 页 · AI 全文`,
+          label: tv('aiReviewLabelFull', {
+            page: Number.isInteger(pageNumber) ? pageNumber : blockNumber,
+          }),
           anchorKind: 'pdf',
           anchor,
           findings: group,
@@ -197,15 +200,15 @@ export function PDFViewer({
       onAnnotationsMutated?.()
       toast.success(
         created > 0
-          ? `AI 已通读 ${blocks.length} 页，发现 ${created} 条新意见`
-          : `AI 已通读 ${blocks.length} 页：同一位置的意见已存在`,
+          ? tv('aiReviewFullFoundNewPages', { pages: blocks.length, count: created })
+          : tv('aiReviewFullDedupPages', { pages: blocks.length }),
       )
     } catch (error) {
-      toast.error(toFriendlyOr(error, 'AI 全文预审失败，请稍后重试'))
+      toast.error(toFriendlyOr(error, tv('aiReviewFullFailed')))
     } finally {
       setAiFullReviewBusy(false)
     }
-  }, [aiFullReviewBusy, aiReviewBusy, documentId, documentName, numPages, onAnnotationsMutated])
+  }, [aiFullReviewBusy, aiReviewBusy, documentId, documentName, numPages, onAnnotationsMutated, tv])
 
   React.useEffect(() => {
     let cancelled = false
@@ -387,14 +390,14 @@ export function PDFViewer({
             </TapTarget>
           </Tooltip>
           {documentId ? (
-            <Tooltip content="AI 预审本页">
+            <Tooltip content={tv('aiReviewPageTooltip')}>
               <span className="inline-flex">
                 <Button
                   variant="brand-ai"
                   type="button"
                   onClick={() => void runAiReview()}
                   disabled={aiReviewBusy || aiFullReviewBusy || !pageState.pdfPage}
-                  aria-label="AI 预审本页"
+                  aria-label={tv('aiReviewPageTooltip')}
                   className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium transition-colors disabled:opacity-60"
                 >
                   {aiReviewBusy ? (
@@ -402,20 +405,20 @@ export function PDFViewer({
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  AI 预审
+                  {tv('aiReviewPage')}
                 </Button>
               </span>
             </Tooltip>
           ) : null}
           {documentId && numPages > 1 ? (
-            <Tooltip content="AI 通读全文，把结论落到具体页">
+            <Tooltip content={tv('aiReviewFullTooltip')}>
               <span className="inline-flex">
                 <Button
                   variant="bare"
                   type="button"
                   onClick={() => void runFullAiReview()}
                   disabled={aiReviewBusy || aiFullReviewBusy}
-                  aria-label="AI 全文预审"
+                  aria-label={tv('aiReviewFullBtn')}
                   className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
                 >
                   {aiFullReviewBusy ? (
@@ -423,7 +426,7 @@ export function PDFViewer({
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  AI 全文
+                  {tv('aiReviewFullShort')}
                 </Button>
               </span>
             </Tooltip>

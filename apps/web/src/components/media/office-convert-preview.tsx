@@ -61,7 +61,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
       try {
         const source = await readSource(src, controller.signal)
         if (source.size > MAX_UPLOAD_BYTES) {
-          throw new Error('文件超过 50MB,无法在线转换')
+          throw new Error(t('officeTooLarge'))
         }
         const form = new FormData()
         form.append('file', source, uploadName)
@@ -75,7 +75,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
         setPdfUrl(objectUrl)
       } catch (err) {
         if (controller.signal.aborted) return
-        setError(toFriendlyOr(err, '文档转换失败'))
+        setError(toFriendlyOr(err, t('officeConvertFailed')))
       } finally {
         if (!controller.signal.aborted) setLoading(false)
       }
@@ -85,7 +85,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
       controller.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [src, uploadName])
+  }, [src, uploadName, t])
 
   if (loading) {
     return (
@@ -113,7 +113,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
       >
         <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
         <p className="text-body font-medium">{t('officeFailed')}</p>
-        <p className="max-w-md text-label text-muted-foreground">{error ?? '文档转换失败'}</p>
+        <p className="max-w-md text-label text-muted-foreground">{error ?? t('officeConvertFailed')}</p>
         <a
           className="text-label text-primary underline underline-offset-4"
           href={src}
