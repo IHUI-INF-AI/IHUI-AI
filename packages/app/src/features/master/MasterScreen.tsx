@@ -260,6 +260,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
             onVoiceHandsFreeToggle={onVoiceHandsFreeToggle}
             voiceHandsFree={voiceHandsFree}
             voiceHandsFreeLabel={voiceHandsFreeLabel}
+            onStop={onStop}
+            interruptAndSend={onInterruptAndSend ? ui.interruptAndSend : undefined}
           />
         )}
 

@@ -30,7 +30,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { ArrowUp, AudioLines, Brush, Plus, Square } from 'lucide-react-native'
+import { ArrowUp, AudioLines, Brush, Plus, Repeat, Square } from 'lucide-react-native'
 import { ICON_SIZES, rnCssLight, withAlpha, getRnTokens } from '@ihui/design-tokens'
 import {
   isCompositionEndPress,
@@ -102,6 +102,16 @@ interface MasterComposerProps {
   /** 仅 tap / hold 按钮是否显示图标+文字（默认纯图标，对齐 Web 基准） */
   voiceIconOnly?: boolean
   voiceLabel?: string
+  /** 是否渲染语音按钮（部分宿主仅需连续对话/文字输入时可关闭，默认渲染） */
+  showVoice?: boolean
+  /** 连续对话开关；不传不渲染。开启后按钮读法切为退出文案 */
+  onVoiceHandsFreeToggle?: () => void
+  voiceHandsFree?: boolean
+  voiceHandsFreeLabel?: string
+  voiceHandsFreeExitLabel?: string
+  voiceHandsFreeDisabled?: boolean
+  /** 仅连续对话按钮是否纯图标（默认 true，无障碍读法取开启/退出文案） */
+  voiceHandsFreeIconOnly?: boolean
 
   /** 工具条模型位（总管页放共享 MasterTierPicker） */
   modelSlot?: ReactNode
@@ -163,6 +173,13 @@ export function MasterComposer({
   voiceAccessibilityLabel,
   voiceIconOnly = true,
   voiceLabel,
+  showVoice = true,
+  onVoiceHandsFreeToggle,
+  voiceHandsFree = false,
+  voiceHandsFreeLabel,
+  voiceHandsFreeExitLabel,
+  voiceHandsFreeDisabled = false,
+  voiceHandsFreeIconOnly = true,
   modelSlot,
   headerSlot,
   disclaimer,
@@ -475,6 +492,46 @@ export function MasterComposer({
     </Button>
   )
 
+  const handsFreeText = voiceHandsFree
+    ? (voiceHandsFreeExitLabel ?? `退出${voiceHandsFreeLabel ?? ''}`)
+    : voiceHandsFreeLabel
+  const handsFreeButton = onVoiceHandsFreeToggle ? (
+    <Button
+      variant={voiceHandsFree ? 'default' : 'ghost'}
+      size={voiceHandsFreeIconOnly ? 'icon-sm' : 'sm'}
+      testID="master-composer-hands-free"
+      onPress={onVoiceHandsFreeToggle}
+      disabled={voiceHandsFreeDisabled}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityState={{ selected: voiceHandsFree }}
+      accessibilityLabel={handsFreeText}
+    >
+      {voiceHandsFreeIconOnly ? (
+        <Repeat
+          size={ICON_SIZES.md}
+          color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.secondary}
+        />
+      ) : (
+        <View style={styles.micLabelContent}>
+          <Repeat
+            size={ICON_SIZES.md}
+            color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.primary}
+          />
+          <Text
+            style={[
+              styles.micLabelText,
+              { color: voiceHandsFree ? tk.brand.ctaForeground : tk.text.primary },
+            ]}
+            numberOfLines={1}
+          >
+            {handsFreeText}
+          </Text>
+        </View>
+      )}
+    </Button>
+  ) : null
+
   const stopButtonNode =
     loading && onStop ? (
       /* button-exempt: 停止钮用信息蓝区分“打断生成”的传输语义，Button 变体表无此状态色 */
@@ -688,7 +745,8 @@ export function MasterComposer({
           >
             {voiceUiActive ? null : plusButton}
             {voiceUiActive ? null : <View style={styles.toolbarSpacer} />}
-            {voiceButton}
+            {showVoice ? voiceButton : null}
+            {voiceUiActive ? null : handsFreeButton}
             {voiceUiActive ? null : modelSlot ? (
               <View style={styles.modelSlot}>{modelSlot}</View>
             ) : null}

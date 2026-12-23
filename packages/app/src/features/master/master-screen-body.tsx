@@ -16,10 +16,6 @@ import {
   CheckCircle2,
   ChevronRight,
   FileText,
-  LoaderCircle,
-  Mic,
-  Repeat,
-  Send,
   ShieldCheck,
   Sparkles,
   Sunrise,
@@ -30,9 +26,10 @@ import type { MasterMemoryDistilled } from './master-chat-types'
 import { masterStatusLabel, type MasterPulseCounts } from '@ihui/shared'
 import { MasterTodayBoard } from './master-today-board'
 
-import { CloseButton, Button, FadeSlideIn, Input, Tappable } from '@ihui/ui-native'
+import { CloseButton, Button, FadeSlideIn, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { ErrorToast } from '../../components/ErrorToast'
+import { MasterComposer as SharedMasterComposer } from '../../components/MasterComposer'
 import { useMasterT } from './master-i18n'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
@@ -359,8 +356,7 @@ export function MasterNoticeBars({
 }
 
 export function MasterComposer({
-  styles,
-  tk,
+  colorScheme,
   draft,
   setDraft,
   placeholder,
@@ -368,6 +364,8 @@ export function MasterComposer({
   canSend,
   sending,
   onSubmit,
+  onStop,
+  interruptAndSend,
   onVoiceToggle,
   voiceBusy,
   voiceRecording,
@@ -378,6 +376,7 @@ export function MasterComposer({
 }: {
   styles: ScreenStyles
   tk: ReturnType<typeof getTokens>
+  colorScheme?: 'light' | 'dark'
   draft: string
   setDraft: (text: string) => void
   placeholder: string
@@ -396,77 +395,43 @@ export function MasterComposer({
   voiceHandsFreeLabel: string
 }) {
   const t = useMasterT()
+  const voiceA11yLabel = voiceRecording
+    ? t('master.body.voiceStopA11y')
+    : voiceBusy
+      ? t('master.body.voiceBusyA11y')
+      : voiceLabel
   return (
-    <View style={styles.composer}>
-      {onVoiceToggle ? (
-        <Button
-          variant="outline"
-          size="md"
-          style={[styles.voiceButton, voiceRecording ? styles.voiceButtonActive : null]}
-          onPress={onVoiceToggle}
-          disabled={sending || voiceBusy}
-          accessibilityLabel={
-            voiceRecording
-              ? t('master.body.voiceStopA11y')
-              : voiceBusy
-                ? t('master.body.voiceBusyA11y')
-                : voiceLabel
-          }
-        >
-          {voiceBusy ? (
-            <LoaderCircle size={ICON_SIZES.md} color={tk.text.secondary} />
-          ) : (
-            <Mic
-              size={ICON_SIZES.md}
-              color={voiceRecording ? tk.brand.ctaForeground : tk.text.secondary}
-            />
-          )}
-        </Button>
-      ) : null}
-      {onVoiceHandsFreeToggle ? (
-        <Button
-          variant="outline"
-          size="md"
-          style={[styles.voiceButton, voiceHandsFree ? styles.voiceButtonHandsFree : null]}
-          onPress={onVoiceHandsFreeToggle}
-          disabled={voiceBusy}
-          accessibilityState={{ selected: voiceHandsFree }}
-          accessibilityLabel={
-            voiceHandsFree
-              ? t('master.body.voiceExitHandsFreeA11y', { label: voiceHandsFreeLabel })
-              : voiceHandsFreeLabel
-          }
-        >
-          <Repeat
-            size={ICON_SIZES.md}
-            color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.secondary}
-          />
-        </Button>
-      ) : null}
-      <Input
-       
-        value={draft}
-        onChangeText={setDraft}
-       
-       
-        placeholder={placeholder}
-       
-        multiline
-        editable={!sending}
-        accessibilityLabel={placeholder}
-        style={styles.composerInput}
-      />
-      <Button
-        variant="default"
-        size="md"
-        style={styles.sendButton}
-        onPress={() => onSubmit()}
-        disabled={!canSend}
-        accessibilityLabel={sendLabel}
-      >
-        <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-      </Button>
-    </View>
+    <SharedMasterComposer
+      value={draft}
+      onChangeText={setDraft}
+      placeholder={placeholder}
+      colorScheme={colorScheme}
+      disabled={sending}
+      loading={sending}
+      sendBlocked={!canSend}
+      onSubmit={() => {
+        onSubmit()
+      }}
+      onStop={onStop}
+      onInterruptAndSend={interruptAndSend}
+      sendLabel={sendLabel}
+      showVoice={Boolean(onVoiceToggle)}
+      voiceMode="tap"
+      onVoicePress={onVoiceToggle}
+      voiceRecording={voiceRecording}
+      voiceTranscribing={voiceBusy && !voiceRecording}
+      voiceDisabled={voiceBusy}
+      voiceAccessibilityLabel={voiceA11yLabel}
+      voiceIconOnly
+      onVoiceHandsFreeToggle={onVoiceHandsFreeToggle}
+      voiceHandsFree={voiceHandsFree}
+      voiceHandsFreeLabel={voiceHandsFreeLabel}
+      voiceHandsFreeExitLabel={t('master.body.voiceExitHandsFreeA11y', {
+        label: voiceHandsFreeLabel,
+      })}
+      voiceHandsFreeDisabled={voiceBusy}
+      voiceHandsFreeIconOnly
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
