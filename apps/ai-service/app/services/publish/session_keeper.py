@@ -538,7 +538,12 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
             restored = await _restore_credentials_from_cloud(conn, row)
             if restored is None:
                 duration = int((time.monotonic() - started) * 1000)
-                msg = f"凭证无法解密(密钥不匹配/密文损坏): {type(e).__name__}"
+                # 用户可见文案只写业务中文与可执行动作;异常类型仅留在诊断日志。
+                logger.warning(
+                    "[session-keeper] account=%s 凭证解密失败(%s),需重新登录",
+                    account_id, type(e).__name__,
+                )
+                msg = "登录凭证已失效，请点「重新登录」扫码恢复"
                 await _write_failure(
                     conn, row, kind=_KIND_DECRYPT, message=msg, status=STATUS_REAUTH_REQUIRED,
                     interval=interval, duration=duration, retryable=False,
