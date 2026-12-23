@@ -215,7 +215,7 @@
     .btn-resume:hover { filter: brightness(1.04); }
     .btn-resume:active { transform: scale(0.96); }
     .btn-resume[hidden] { display: none; }
-    .btn-stop, .btn-close {
+    .btn-stop, .btn-close, .btn-timeline {
       width: 32px;
       height: 32px;
       border-radius: 999px;
@@ -227,11 +227,12 @@
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
       transition: background 140ms ease, color 140ms ease, transform 120ms ease;
     }
+    .btn-timeline:hover { background: rgba(109, 168, 255, 0.24); color: #e3f0ff; }
     .btn-stop:hover { background: rgba(255, 115, 115, 0.24); color: #ffe3e3; }
     .btn-close:hover { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
-    .btn-stop:active, .btn-close:active { transform: scale(0.94); }
+    .btn-stop:active, .btn-close:active, .btn-timeline:active { transform: scale(0.94); }
     .btn-stop[hidden] { display: none; }
-    .btn-stop svg, .btn-close svg { width: 14px; height: 14px; display: block; }
+    .btn-stop svg, .btn-close svg, .btn-timeline svg { width: 14px; height: 14px; display: block; }
   </style>
 </head>
 <body>
@@ -250,6 +251,9 @@
     <div class="wave" id="wave" aria-hidden="true"></div>
     <div class="actions">
       <button class="btn-resume" id="btn-resume" type="button" aria-label="恢复 AI 操作" hidden>恢复</button>
+      <button class="btn-timeline" id="btn-timeline" type="button" aria-label="查看 AI 操作记录" title="查看 AI 操作记录">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5.5 4h7M5.5 8h7M5.5 12h7" /><circle cx="3" cy="4" r="0.9" fill="currentColor" stroke="none" /><circle cx="3" cy="8" r="0.9" fill="currentColor" stroke="none" /><circle cx="3" cy="12" r="0.9" fill="currentColor" stroke="none" /></svg>
+      </button>
       <button class="btn-stop" id="btn-stop" type="button" aria-label="立即急停" title="立即急停">
         <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="2" /></svg>
       </button>

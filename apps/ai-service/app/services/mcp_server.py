@@ -17761,7 +17761,7 @@ _TOOLS: list[MCPTool] = [
                 "screenHeight": {"type": "string", "description": "containers update 的容器级屏幕高度(screen.height/availHeight,600-4320 的整数);传空字符串清除", "maxLength": 4},
                 "devicePixelRatio": {"type": "string", "description": "containers update 的容器级屏幕缩放(window.devicePixelRatio,0.5-4 之间的数字);传空字符串清除", "maxLength": 5},
                 "screenColorDepth": {"type": "string", "enum": ["", "16", "24", "30", "32"], "description": "containers update 的容器级屏幕色深(screen.colorDepth/pixelDepth,16/24/30/32);传空字符串恢复默认"},
-                "canvasNoise": {"type": "boolean", "description": "containers update 是否对该容器启用 Canvas 指纹噪声保护(覆盖 Canvas 与 OffscreenCanvas,按容器稳定确定性扰动,默认关闭)"},
+                "canvasNoise": {"type": "boolean", "description": "containers update 是否对该容器启用 Canvas 指纹噪声保护(覆盖 Canvas、OffscreenCanvas 与同源经典 Web Worker 内 OffscreenCanvas,按容器稳定确定性扰动,默认关闭)"},
                 "textMetricsNoise": {"type": "boolean", "description": "containers update 是否对该容器启用 Canvas 文字测宽保护(覆盖 CanvasRenderingContext2D 与 OffscreenCanvasRenderingContext2D 的 measureText,按容器与字体文本稳定做亚像素扰动,默认关闭)"},
                 "audioNoise": {"type": "boolean", "description": "containers update 是否对该容器启用 AudioContext 指纹噪声保护(按容器稳定确定性扰动,默认关闭)"},
                 "webglNoise": {"type": "boolean", "description": "containers update 是否对该容器启用 WebGL readPixels 噪声保护(按容器稳定确定性扰动,默认关闭)"},

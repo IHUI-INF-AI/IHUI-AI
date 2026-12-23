@@ -3948,6 +3948,174 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__PUBLIC_IP__", &public_ip_json);
         js.push_str(&lan_js);
     }
+    if canvas_noise || text_metrics_noise || webgl_noise {
+        let worker_prelude = r#"(function () {
+  const SEED = __SEED__;
+  const CANVAS = __CANVAS__, TEXT = __TEXT__, WEBGL = __WEBGL__;
+  if (CANVAS) {
+    const perturb = function (data, w, h) {
+      if (!data || !w || !h) return;
+      const total = w * h;
+      if (total <= 0 || data.length < total * 4) return;
+      const i1 = (SEED % total) * 4;
+      data[i1] = (data[i1] + ((SEED & 1) ? 1 : 255)) & 255;
+      const i2 = (((SEED * 31 + 17) % total) * 4) + 1;
+      data[i2] = (data[i2] + ((SEED & 2) ? 1 : 255)) & 255;
+    };
+    const proto = typeof OffscreenCanvasRenderingContext2D !== 'undefined' && OffscreenCanvasRenderingContext2D.prototype;
+    if (proto && proto.getImageData && !proto.__ihuiWorkerCanvasPatched) {
+      try { Object.defineProperty(proto, '__ihuiWorkerCanvasPatched', { value: true, configurable: true }); } catch (e) {}
+      const nativeGet = proto.getImageData;
+      try {
+        Object.defineProperty(proto, 'getImageData', {
+          configurable: true, writable: true,
+          value: function () {
+            const out = nativeGet.apply(this, arguments);
+            try { perturb(out.data, out.width, out.height); } catch (e) {}
+            return out;
+          },
+        });
+      } catch (e) {}
+    }
+    const offProto = typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype;
+    const nativeConvert = offProto && offProto.convertToBlob;
+    if (offProto && typeof nativeConvert === 'function' && !offProto.__ihuiWorkerConvertPatched) {
+      try { Object.defineProperty(offProto, '__ihuiWorkerConvertPatched', { value: true, configurable: true }); } catch (e) {}
+      try {
+        offProto.convertToBlob = function () {
+          try {
+            const w = this.width, h = this.height;
+            if (w && h) {
+              const tmp = new OffscreenCanvas(w, h);
+              const ctx = tmp.getContext('2d');
+              if (ctx) {
+                ctx.drawImage(this, 0, 0);
+                const img = ctx.getImageData(0, 0, w, h);
+                ctx.putImageData(img, 0, 0);
+                return nativeConvert.apply(tmp, arguments);
+              }
+            }
+          } catch (e) {}
+          return nativeConvert.apply(this, arguments);
+        };
+      } catch (e) {}
+    }
+  }
+  if (TEXT) {
+    const tproto = typeof OffscreenCanvasRenderingContext2D !== 'undefined' && OffscreenCanvasRenderingContext2D.prototype;
+    if (tproto && typeof tproto.measureText === 'function' && !tproto.__ihuiWorkerMeasurePatched) {
+      try { Object.defineProperty(tproto, '__ihuiWorkerMeasurePatched', { value: true, configurable: true }); } catch (e) {}
+      const hashOf = function (font, text) {
+        let h = SEED >>> 0;
+        const src = String(font || '') + '|' + String(text || '');
+        for (let i = 0; i < src.length; i++) h = Math.imul(h ^ src.charCodeAt(i), 16777619) >>> 0;
+        return h;
+      };
+      const bump = function (value, hash) {
+        if (typeof value !== 'number' || !isFinite(value) || value === 0) return value;
+        const delta = (((hash % 2001) - 1000) / 1000) * 0.06;
+        return value + (value < 0 ? -delta : delta);
+      };
+      const metricKeys = ['width', 'actualBoundingBoxLeft', 'actualBoundingBoxRight', 'actualBoundingBoxAscent', 'actualBoundingBoxDescent', 'fontBoundingBoxAscent', 'fontBoundingBoxDescent', 'emHeightAscent', 'emHeightDescent', 'hangingBaseline', 'alphabeticBaseline', 'ideographicBaseline'];
+      const wrapMetrics = function (metrics, font, text) {
+        if (!metrics) return metrics;
+        const hash = hashOf(font, text);
+        return new Proxy(metrics, {
+          get: function (target, prop) {
+            const val = Reflect.get(target, prop, target);
+            if (typeof prop === 'string' && metricKeys.indexOf(prop) !== -1) return bump(val, (hash + prop.length * 131) >>> 0);
+            return val;
+          },
+        });
+      };
+      const orig = tproto.measureText;
+      tproto.measureText = function (text) {
+        const metrics = orig.apply(this, arguments);
+        let font = '';
+        try { font = this.font; } catch (e) {}
+        return wrapMetrics(metrics, font, text);
+      };
+    }
+  }
+  if (WEBGL) {
+    const perturbPixels = function (pixels) {
+      if (!pixels || typeof pixels.length !== 'number' || pixels.length < 8) return;
+      if (pixels.BYTES_PER_ELEMENT !== 1) return;
+      const total = pixels.length;
+      const i1 = SEED % total;
+      pixels[i1] = (pixels[i1] + ((SEED & 1) ? 1 : 255)) & 255;
+      const i2 = (SEED * 53 + 29) % total;
+      pixels[i2] = (pixels[i2] + ((SEED & 2) ? 1 : 254)) & 255;
+    };
+    const patchGL = function (proto) {
+      if (!proto || typeof proto.readPixels !== 'function' || proto.__ihuiWorkerReadPixelsPatched) return;
+      try { Object.defineProperty(proto, '__ihuiWorkerReadPixelsPatched', { value: true, configurable: true }); } catch (e) {}
+      const orig = proto.readPixels;
+      proto.readPixels = function () {
+        const res = orig.apply(this, arguments);
+        try { perturbPixels(arguments[6]); } catch (e) {}
+        return res;
+      };
+    };
+    try { if (typeof WebGLRenderingContext !== 'undefined') patchGL(WebGLRenderingContext.prototype); } catch (e) {}
+    try { if (typeof WebGL2RenderingContext !== 'undefined') patchGL(WebGL2RenderingContext.prototype); } catch (e) {}
+  }
+})();"#
+            .replace("__SEED__", &seed.to_string())
+            .replace("__CANVAS__", if canvas_noise { "true" } else { "false" })
+            .replace("__TEXT__", if text_metrics_noise { "true" } else { "false" })
+            .replace("__WEBGL__", if webgl_noise { "true" } else { "false" });
+        let prelude_json =
+            serde_json::to_string(&worker_prelude).unwrap_or_else(|_| "\"\"".to_string());
+        let worker_wrap = r#"(function () {
+  if (window.__ihuiWorkerNoisePatched) return;
+  const NativeWorker = window.Worker;
+  if (typeof NativeWorker !== 'function') return;
+  const PRELUDE = __PRELUDE__;
+  const resolveTarget = function (raw) {
+    try {
+      if (raw instanceof URL) raw = raw.href;
+      if (typeof raw !== 'string') return '';
+      const resolved = new URL(raw, location.href);
+      if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
+        return resolved.origin === location.origin ? resolved.href : '';
+      }
+      if (resolved.protocol === 'blob:') {
+        return resolved.origin === location.origin ? resolved.href : '';
+      }
+      return '';
+    } catch (e) { return ''; }
+  };
+  const WrappedWorker = function Worker(url, options) {
+    try {
+      const opts = options || {};
+      if (!opts.type || opts.type === 'classic') {
+        const target = resolveTarget(url);
+        if (target) {
+          const blob = new Blob([PRELUDE + '\n;importScripts(' + JSON.stringify(target) + ');'], { type: 'text/javascript' });
+          const blobUrl = URL.createObjectURL(blob);
+          try {
+            const worker = new NativeWorker(blobUrl, options);
+            setTimeout(function () { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
+            return worker;
+          } catch (e) {
+            try { URL.revokeObjectURL(blobUrl); } catch (e2) {}
+            return new NativeWorker(url, options);
+          }
+        }
+      }
+    } catch (e) {}
+    return new NativeWorker(url, options);
+  };
+  WrappedWorker.prototype = NativeWorker.prototype;
+  try { Object.defineProperty(WrappedWorker, 'toString', { value: Function.prototype.toString.bind(NativeWorker), configurable: true }); } catch (e) {}
+  try { Object.defineProperty(window, 'Worker', { configurable: true, writable: true, value: WrappedWorker }); } catch (e) {}
+  try { Object.defineProperty(window, '__ihuiWorkerNoisePatched', { value: true, configurable: true }); } catch (e) {}
+})();
+"#
+            .replace("__PRELUDE__", &prelude_json);
+        js.push_str(&worker_wrap);
+    }
     js.push_str("})();");
     Some(js)
 }
@@ -14935,6 +15103,12 @@ mod tests {
         assert!(js.contains("OffscreenCanvasRenderingContext2D"));
         assert!(js.contains("toDataURL"));
         assert!(js.contains("convertToBlob"));
+        assert!(js.contains("__ihuiWorkerNoisePatched"));
+        assert!(js.contains("__ihuiWorkerCanvasPatched"));
+        assert!(js.contains("__ihuiWorkerConvertPatched"));
+        assert!(js.contains("__ihuiWorkerMeasurePatched"));
+        assert!(js.contains("__ihuiWorkerReadPixelsPatched"));
+        assert!(js.contains("importScripts"));
         assert!(js.contains("startRendering"));
         assert!(js.contains("getFloatFrequencyData"));
         assert!(js.contains("__ihuiWebglNoisePatched"));
