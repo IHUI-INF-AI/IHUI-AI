@@ -2050,6 +2050,28 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       return nativeToBlob.apply(clone, args);
     };
   } catch (e) {}
+  const offCanvasProto = window.OffscreenCanvas && OffscreenCanvas.prototype;
+  const nativeConvertToBlob = offCanvasProto && offCanvasProto.convertToBlob;
+  if (offCanvasProto && typeof nativeConvertToBlob === 'function') {
+    try {
+      offCanvasProto.convertToBlob = function () {
+        try {
+          const w = this.width, h = this.height;
+          if (w && h) {
+            const tmp = new OffscreenCanvas(w, h);
+            const ctx = tmp.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(this, 0, 0);
+              const img = ctx.getImageData(0, 0, w, h);
+              ctx.putImageData(img, 0, 0);
+              return nativeConvertToBlob.apply(tmp, arguments);
+            }
+          }
+        } catch (e) {}
+        return nativeConvertToBlob.apply(this, arguments);
+      };
+    } catch (e) {}
+  }
 })();
 "#
         .replace("__SEED__", &seed.to_string());
@@ -14912,6 +14934,7 @@ mod tests {
         assert!(js.contains("actualBoundingBoxRight"));
         assert!(js.contains("OffscreenCanvasRenderingContext2D"));
         assert!(js.contains("toDataURL"));
+        assert!(js.contains("convertToBlob"));
         assert!(js.contains("startRendering"));
         assert!(js.contains("getFloatFrequencyData"));
         assert!(js.contains("__ihuiWebglNoisePatched"));
