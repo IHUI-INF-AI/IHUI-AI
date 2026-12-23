@@ -139,6 +139,15 @@ describe('planCheckinEnabledReconcile', () => {
     expect(plan.actions[0]?.kind).toBe('cred')
   })
 
+  it('签到侧密文不可解(credentialDecryptable=false) ⇒ 版本相同也补推凭证', () => {
+    const plan = planCheckinEnabledReconcile(
+      [poolRow({ credVersion: 2 })],
+      [peer({ poolCredVersion: 44, credentialDecryptable: false })],
+    )
+    expect(plan.actions).toHaveLength(1)
+    expect(plan.actions[0]?.kind).toBe('cred')
+  })
+
   it('同一身份键不同 platform 不互相命中(跨平台同名是正常形态)', () => {
     const plan = planCheckinEnabledReconcile(
       [poolRow({ uid: '13800000000' })],
