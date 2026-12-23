@@ -88,9 +88,9 @@ export function ContextLimitAxis({
           testID="context-limit-toggle"
         >
           {expanded ? (
-            <ChevronUp size={ICON_SIZES.md} color={tokens.text.secondary} />
+            <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
           ) : (
-            <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
+            <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
           )}
         </Button>
       </View>
