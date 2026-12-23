@@ -365,7 +365,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/system/login-logs',
         labelKey: 'systemLoginLogs',
         icon: History,
-        dynamicLabel: '登录信息',
+        dynamicLabel: '登录日志',
       },
       {
         href: '/admin/online-users',
@@ -429,7 +429,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/oss',
         labelKey: 'dashboard',
         icon: Server,
-        dynamicLabel: '存储驱动',
+        dynamicLabel: '存储管理',
       },
       {
         href: '/admin/schedule',
@@ -462,7 +462,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/articles',
         labelKey: 'dashboard',
         icon: FileText,
-        dynamicLabel: '文章审核',
+        dynamicLabel: '文章管理',
       },
       // 2026-12-11:评论/问答原先只有直链可进,侧边栏无入口(实测 114 个后台静态页无导航)。
       // 评论审核与问答审核属于日常审核主线,补进「内容审核」,不再靠记 URL。
@@ -506,7 +506,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/edu/exam/questions',
         labelKey: 'dashboard',
         icon: HelpCircle,
-        dynamicLabel: '试题审核',
+        dynamicLabel: '题库管理',
       },
       {
         href: '/admin/live/categories',
@@ -568,7 +568,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/invoices/titles',
         labelKey: 'dashboard',
         icon: Receipt,
-        dynamicLabel: '发票管理',
+        dynamicLabel: '发票抬头管理',
       },
       { href: '/admin/tax', labelKey: 'dashboard', icon: FileText, dynamicLabel: '税务管理' },
       {
@@ -891,7 +891,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/edu/answer/online',
         labelKey: 'dashboard',
         icon: FileText,
-        dynamicLabel: '答卷管理',
+        dynamicLabel: '在线答题',
       },
       {
         href: '/admin/edu/exam/categories',
@@ -903,7 +903,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/edu/exam/records',
         labelKey: 'dashboard',
         icon: History,
-        dynamicLabel: '考试记录',
+        dynamicLabel: '答题记录',
       },
       // 教育教务三页挂在**分组 items** 上(而不是只挂扁平 ADMIN_NAV —— 那份只被
       // path-labels.ts 用于"路径→标题"映射)。
