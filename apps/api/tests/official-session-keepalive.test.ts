@@ -11,6 +11,7 @@ import {
   decodeMedicalCookieToken,
   extractMedicalRefreshPathsFromText,
   extractMedicalRefreshTokens,
+  extractMedicalRefreshTokensFromSetCookie,
   isHrssProbeSuccess,
   isMedicalRefreshSuccess,
   isOfficialSessionKeepaliveLockActive,
@@ -31,6 +32,19 @@ import {
 } from '../src/jobs/official-session-keepalive.js'
 
 describe('官方网厅会话保活解析', () => {
+  it('官方改由 Set-Cookie 下发新票据时也能解码提取', () => {
+    const tokens = extractMedicalRefreshTokensFromSetCookie([
+      'service-mall-refreshtoken=refresh%2B1; Path=/; Domain=.ybj.jl.gov.cn; HttpOnly; Secure',
+      'service-mall-accesstoken=access%2F2; Path=/; Secure',
+      'other=ignored; Path=/',
+    ])
+    expect(tokens).toEqual({ accessToken: 'access/2', refreshToken: 'refresh+1' })
+    expect(extractMedicalRefreshTokensFromSetCookie([])).toEqual({
+      accessToken: '',
+      refreshToken: '',
+    })
+  })
+
   it('刷新接口路径改版时能从官方前端脚本里提取新的刷新路径', () => {
     const bundle = `
       P_USC_PATH:"/hsa-pss-pw/web/pw/forward",

@@ -125,6 +125,31 @@ export function extractMedicalRefreshTokens(body: unknown): {
 
 const MEDICAL_SUCCESS_CODES = new Set(['0', '200', '0000', '000000'])
 
+/** 官方改为通过 Set-Cookie 下发新票据时，从响应头里兜底提取 */
+export function extractMedicalRefreshTokensFromSetCookie(setCookies: string[]): {
+  accessToken: string
+  refreshToken: string
+} {
+  let accessToken = ''
+  let refreshToken = ''
+  for (const raw of setCookies) {
+    const firstPart = raw.split(';', 1)[0] ?? ''
+    const eq = firstPart.indexOf('=')
+    if (eq <= 0) continue
+    const name = firstPart
+      .slice(0, eq)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z]/g, '')
+    const rawValue = firstPart.slice(eq + 1).trim()
+    if (!rawValue) continue
+    const value = decodeMedicalCookieToken(rawValue)
+    if (!accessToken && name === 'servicemallaccesstoken') accessToken = value
+    if (!refreshToken && name === 'servicemallrefreshtoken') refreshToken = value
+  }
+  return { accessToken, refreshToken }
+}
+
 /** 判断医保刷新响应是否成功(官方失败时 type=error,code 如 163396) */
 export function isMedicalRefreshSuccess(body: unknown): boolean {
   const record = asRecord(body)
@@ -339,20 +364,37 @@ async function refreshMedicalServerSide(
         body: requestBody,
       })
       const raw = await response.text()
+      const setCookieHeaders =
+        typeof response.headers.getSetCookie === 'function'
+          ? response.headers.getSetCookie()
+          : response.headers.get('set-cookie')
+            ? [response.headers.get('set-cookie') as string]
+            : []
+      const cookieTokens = extractMedicalRefreshTokensFromSetCookie(setCookieHeaders)
+      const hasCookieTokens = Boolean(cookieTokens.accessToken || cookieTokens.refreshToken)
+      const cookieSuccess = (): MedicalServerRefreshResult => ({
+        ok: true,
+        code: '0',
+        message: '医保登录票据已刷新（Cookie 下发）',
+        tokens: cookieTokens,
+      })
       let parsed: unknown = null
       try {
         parsed = JSON.parse(raw)
       } catch {
+        if (hasCookieTokens) return cookieSuccess()
         return { ok: false, code: 'bad-response', message: '医保刷新接口返回非 JSON 响应' }
       }
       let body: unknown
       try {
         body = unwrapMedicalRefreshResponse(parsed)
       } catch {
+        if (hasCookieTokens) return cookieSuccess()
         return { ok: false, code: 'decrypt-error', message: '医保刷新响应解密失败' }
       }
       const record = asRecord(body)
       if (!record) {
+        if (hasCookieTokens) return cookieSuccess()
         return { ok: false, code: 'bad-response', message: '医保刷新接口返回异常' }
       }
       if (!isMedicalRefreshSuccess(record)) {
@@ -366,14 +408,19 @@ async function refreshMedicalServerSide(
         }
       }
       const tokens = extractMedicalRefreshTokens(record)
-      if (!tokens.accessToken && !tokens.refreshToken) {
+      const mergedTokens = {
+        accessToken: tokens.accessToken || cookieTokens.accessToken,
+        refreshToken: tokens.refreshToken || cookieTokens.refreshToken,
+      }
+      if (!mergedTokens.accessToken && !mergedTokens.refreshToken) {
+        if (hasCookieTokens) return cookieSuccess()
         return { ok: false, code: 'no-token', message: '医保刷新响应未返回新票据' }
       }
       return {
         ok: true,
         code: textOf(record.code).trim() || undefined,
         message: textOf(record.message || record.msg).slice(0, 300) || '医保登录票据已刷新',
-        tokens,
+        tokens: mergedTokens,
       }
     } catch (error) {
       return {
