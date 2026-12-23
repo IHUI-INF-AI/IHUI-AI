@@ -7,7 +7,7 @@
  */
 import { Image as ImageIcon, FileText, RefreshCw, X } from 'lucide-react-native'
 import { StyleSheet, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import {
   ICON_SIZES,
   STROKE_WIDTH,
@@ -21,7 +21,7 @@ import { useI18n } from '../../i18n'
 import { masterAttachmentText as mat } from './master-attachment-text'
 import type { MasterAttachmentItem } from '../../hooks/use-master-attachments'
 
-interface MasterAttachmentBarProps {
+export interface MasterAttachmentBarProps {
   items: readonly MasterAttachmentItem[]
   onRetry: (id: string) => void
   onRemove: (id: string) => void
@@ -39,7 +39,9 @@ export function MasterAttachmentBar({ items, onRetry, onRemove }: MasterAttachme
           item.uploadState === 'uploading'
             ? mat(locale, 'uploading')
             : item.uploadState === 'error'
-              ? mat(locale, 'failed')
+              ? item.error
+                ? `${mat(locale, 'failed')}：${item.error}`
+                : mat(locale, 'failed')
               : ''
         return (
           <View
@@ -71,23 +73,27 @@ export function MasterAttachmentBar({ items, onRetry, onRemove }: MasterAttachme
               ) : null}
             </View>
             {item.uploadState === 'error' ? (
-              <Tappable
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 onPress={() => onRetry(item.id)}
                 accessibilityLabel={mat(locale, 'retry')}
                 hitSlop={8}
                 style={styles.iconBtn}
               >
                 <RefreshCw size={ICON_SIZES.sm} color={tokens.text.secondary} />
-              </Tappable>
+              </Button>
             ) : null}
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-3xs"
               onPress={() => onRemove(item.id)}
               accessibilityLabel={mat(locale, 'remove')}
               hitSlop={8}
               style={styles.iconBtn}
             >
               <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
-            </Tappable>
+            </Button>
           </View>
         )
       })}
@@ -126,6 +132,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.caption.lineHeight,
   },
   iconBtn: {
-    padding: rnSpacing['2xs'],
+    padding: 0,
   },
 })

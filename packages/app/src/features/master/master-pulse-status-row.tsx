@@ -61,7 +61,7 @@ function createStyles(tk: AppThemeTokens) {
 
 export function MasterPulseStatusRow({ tk, pulse, onPress }: MasterPulseStatusRowProps) {
   const t = useMasterT()
-  const status = describeMasterPulseStatus(pulse)
+  const status = describeMasterPulseStatus(pulse, t)
   const styles = createStyles(tk)
   const color = toneColor(tk, status.tone)
   const content = (

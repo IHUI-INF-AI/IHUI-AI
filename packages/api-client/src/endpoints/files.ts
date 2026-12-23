@@ -101,6 +101,16 @@ export async function getUploadFormInfo(): Promise<ApiResult<UploadFormInfo>> {
   }
 }
 
+/** 上传请求超时信号：Web/Node 用原生 AbortSignal.timeout；RN 的 abort-controller 补丁没有该静态方法，回退手动 AbortController。 */
+function createUploadTimeoutSignal(ms: number): AbortSignal {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(ms)
+  }
+  const controller = new AbortController()
+  setTimeout(() => controller.abort(), ms)
+  return controller.signal
+}
+
 /**
  * 通过 multipart/form-data 上传文件到 /api/files/upload/form。
  *
@@ -146,7 +156,7 @@ export async function uploadFileMultipart(
       // 后端 cookie 认证路径,该路径对 POST 强制要求 X-Requested-With: XMLHttpRequest
       // (CSRF 防护)。包内其他出口都已注入,唯独这条 multipart 裸 fetch 漏了 ⇒ 上传恒 403。
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      signal: AbortSignal.timeout(120_000),
+      signal: createUploadTimeoutSignal(120_000),
     })
 
     const json = (await resp.json()) as ApiResponse<UploadResponseData>

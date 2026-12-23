@@ -29,6 +29,8 @@ export function createMasterMenuStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing['3xl'],
       // 入口分组后行数变多：极小屏/横屏最多占 88% 高度，内容在抽屉内滚动，不顶出屏幕。
       maxHeight: '88%',
+      // 高于移动端 InputDock(zIndex 10)，否则末尾「记忆 / 沟通偏好」会被输入栏遮住点不到
+      zIndex: 41,
     },
     moreSheetScrollContent: { gap: rnSpacing.xs },
     moreSheetTitle: {

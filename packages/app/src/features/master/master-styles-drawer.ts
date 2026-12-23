@@ -20,6 +20,8 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
       bottom: 0,
       left: 0,
       backgroundColor: tk.overlay.modal,
+      // 高于移动端 InputDock(zIndex 10),遮罩须盖住输入栏,否则底部抽屉会被输入栏压住、末端入口点不到
+      zIndex: 40,
     },
     sheet: {
       position: 'absolute',
@@ -31,6 +33,7 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       borderLeftWidth: STROKE_WIDTH.base,
       borderLeftColor: tk.line.container,
+      zIndex: 41,
     },
     sheetHeader: {
       flexDirection: 'row',

@@ -8,7 +8,7 @@
  * 只负责 RN 端画法：文本 / 代码块（可复制）/ 图片；语音与视频保留文字占位。
  */
 import { useMemo, useState } from 'react'
-import { Image, Platform, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native'
+import { Platform, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native'
 import { Check, Copy } from 'lucide-react-native'
 import {
   ICON_SIZES,
@@ -19,7 +19,7 @@ import {
 } from '@ihui/design-tokens'
 import { parseMessageContent, type ContentSegment } from '@ihui/shared/chat/message-parse'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 
 function CodeBlock({
   language,
@@ -98,7 +98,7 @@ export function MasterRichContent({
         }
         if (seg.type === 'image') {
           return (
-            <Image
+            <AppImage
               key={`i-${index}`}
               source={{ uri: seg.url }}
               style={[styles.image, { backgroundColor: tk.surface.muted, borderColor: tk.line.container }]}

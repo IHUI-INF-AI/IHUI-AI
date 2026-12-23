@@ -8,19 +8,23 @@
  * 本 hook 只负责 RN 端的选文件、上传与状态回落，不重复写白名单或数字。
  */
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { uploadFileMultipart, type UploadedFile } from '@ihui/api-client'
+import type { UploadedFile } from '@ihui/api-client'
 import {
   MASTER_ATTACHMENT_MAX_FILES,
   screenMasterAttachmentCandidates,
   type MasterAttachmentRejection,
 } from '@ihui/shared/master/attachments'
+import { mimeOfFile } from '@ihui/shared/utils/file-mime'
 import type { ChatAttachmentInput } from '@ihui/types'
 import { showHostToast } from '@ihui/shared/utils/host-toast'
 import * as DocumentPicker from '../platform/document-picker'
+// 复用 RN 既有原生 multipart 上传（Expo SDK 54 的 winter fetch 不认 `{ uri }` FormData 分片，
+// 会抛 "Unsupported FormDataPart implementation"，见 ProfileScreen 头像上传同款立因）。
+import { uploadFileWithProgress } from '../screens/AigcPublishUpload'
 import { useI18n } from '../i18n'
 import { masterAttachmentText as mat } from '../components/chat/master-attachment-text'
 
-type MasterAttachmentState = 'uploading' | 'ready' | 'error'
+export type MasterAttachmentState = 'uploading' | 'ready' | 'error'
 
 export interface MasterAttachmentItem {
   id: string
@@ -30,10 +34,11 @@ export interface MasterAttachmentItem {
   uri: string
   uploadState: MasterAttachmentState
   fileId?: string
+  error?: string
   retryCount: number
 }
 
-interface UseMasterAttachmentsResult {
+export interface UseMasterAttachmentsResult {
   items: MasterAttachmentItem[]
   /** 附件是否都上传完（有上传中或失败项时不允许发送，与 Web canSendReferences 同口径） */
   canSend: boolean
@@ -77,15 +82,20 @@ export function useMasterAttachments(): UseMasterAttachmentsResult {
   const uploadOne = useCallback(
     async (item: MasterAttachmentItem) => {
       try {
-        const res = await uploadFileMultipart({
+        const res = await uploadFileWithProgress({
           uri: item.uri,
-          type: item.mimeType ?? 'application/octet-stream',
+          // 服务端校验 MIME 与扩展名必须匹配；Android 文档选择器常给空/octet-stream，按共享 MIME 唯一源补全
+          type: mimeOfFile(item.name, item.mimeType ?? 'application/octet-stream'),
           name: item.name,
         })
         if (!res.success || !res.data) {
+          const reason = res.error || mat(locale, 'uploadFailed')
+          showHostToast(reason, { kind: 'info' })
           setItems((prev) =>
             prev.map((row) =>
-              row.id === item.id ? { ...row, uploadState: 'error' as const } : row,
+              row.id === item.id
+                ? { ...row, uploadState: 'error' as const, error: reason }
+                : row,
             ),
           )
           return
@@ -97,23 +107,30 @@ export function useMasterAttachments(): UseMasterAttachmentsResult {
               ? {
                   ...row,
                   uploadState: 'ready' as const,
+                  error: undefined,
                   fileId: uploaded.id,
-                  name: uploaded.name || row.name,
+                  // 服务端返回的 name 是落盘文件名（UUID），附件条保留用户选文件时的原名
+                  name: row.name,
                   mimeType: uploaded.mimeType || row.mimeType,
                   size: uploaded.size ?? row.size,
                 }
               : row,
           ),
         )
-      } catch {
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : ''
+        const message = reason || mat(locale, 'uploadFailed')
+        showHostToast(message, { kind: 'info' })
         setItems((prev) =>
           prev.map((row) =>
-            row.id === item.id ? { ...row, uploadState: 'error' as const } : row,
+            row.id === item.id
+              ? { ...row, uploadState: 'error' as const, error: message }
+              : row,
           ),
         )
       }
     },
-    [],
+    [locale],
   )
 
   const pickFiles = useCallback(async () => {
@@ -144,7 +161,7 @@ export function useMasterAttachments(): UseMasterAttachmentsResult {
       const next: MasterAttachmentItem[] = accepted.map((asset) => ({
         id: asset.id,
         name: asset.name,
-        mimeType: asset.mimeType,
+        mimeType: mimeOfFile(asset.name, asset.mimeType ?? 'application/octet-stream'),
         size: asset.size,
         uri: asset.uri,
         uploadState: 'uploading',
@@ -164,6 +181,7 @@ export function useMasterAttachments(): UseMasterAttachmentsResult {
       const retrying: MasterAttachmentItem = {
         ...item,
         uploadState: 'uploading',
+        error: undefined,
         retryCount: item.retryCount + 1,
       }
       setItems((prev) => prev.map((row) => (row.id === id ? retrying : row)))
