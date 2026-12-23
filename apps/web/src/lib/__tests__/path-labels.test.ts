@@ -131,3 +131,22 @@ describe('resolvePathDynamicLabel 后台标签栏错名回归', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('页面标签名语义回归(不再指向提示语/报错文案)', () => {
+  it('设置、学生、证书、AI世界等页面标签命中各自标题键', () => {
+    expect(resolvePathLabelSpec('/settings/data-export')).toEqual({ ns: 'settings', key: 'dataExportTitle' })
+    expect(resolvePathLabelSpec('/settings/notifications')).toEqual({ ns: 'settings', key: 'notificationsTitle' })
+    expect(resolvePathLabelSpec('/settings/privacy')).toEqual({ ns: 'settings', key: 'privacyTitle' })
+    expect(resolvePathLabelSpec('/student/my-asks')).toEqual({ ns: 'nav', key: 'userAsk' })
+    expect(resolvePathLabelSpec('/certificate/verify')).toEqual({ ns: 'nav', key: 'eduCertificates' })
+    expect(resolvePathLabelSpec('/certificate/abc')).toEqual({ ns: 'certificate', key: 'title' })
+    expect(resolvePathLabelSpec('/news/ai-world/create')).toEqual({ ns: 'nav', key: 'aiWorldCreate' })
+    expect(resolvePathLabelSpec('/live/host')).toEqual({ ns: 'liveHost', key: 'title' })
+    expect(resolvePathDynamicLabel('/exam/1/result')).toBe('考试结果')
+    expect(resolvePathDynamicLabel('/lecturers/1')).toBe('讲师详情')
+    expect(resolvePathLabelSpec('/settings/api-keys')).toEqual({ ns: 'settings', key: 'apiKeysNavTitle' })
+    expect(resolvePathDynamicLabel('/status')).toBe('系统状态')
+    expect(resolvePathLabelSpec('/student/notes')).toEqual({ ns: 'nav', key: 'eduNotes' })
+    expect(resolvePathLabelSpec('/student/offline-records')).toEqual({ ns: 'offlineRecords', key: 'title' })
+  })
+})

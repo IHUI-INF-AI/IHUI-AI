@@ -22851,7 +22851,7 @@
     "save": "保存",
     "search": "ノート検索",
     "subtitle": "学習メモを記録",
-    "title": "APIテスト",
+    "title": "マイノート",
     "titleField": "タイトル"
   },
   "notifications": {
@@ -22968,7 +22968,7 @@
     "occurredAtField": "日付",
     "save": "保存",
     "subtitle": "オフライン学習活動を記録",
-    "title": "APIテスト",
+    "title": "オフライン学習記録",
     "titleField": "タイトル",
     "type": "タイプ",
     "typePlaceholder": "タイプ"
