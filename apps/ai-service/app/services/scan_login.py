@@ -218,14 +218,17 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "name": "企鹅号",
         # 2026-09-29 实测:/userAuth/login 已 404;根域 om.qq.com/ 会重定向到 /userAuth/index(真登录页),直达少一跳
         "login_url": "https://om.qq.com/userAuth/index",
-        "success_cookies": ["p_skey", "ptcz"],  # 2026-09-15:剔除 pgv_pvid/RK 统计 cookie
+        # 2026-12-23 实测新登录页:微信登录作为第一入口;微信扫码后回落 om.qq.com 主站,
+        # 会话 cookie 以 omtoken/omaccesstoken/userid 为主(见 cookie_session.py 归属表),
+        # 同时保留旧 QQ 扫码体系的 p_skey/ptcz,两种登录方式都能判成功。
+        "success_cookies": ["omtoken", "omaccesstoken", "userid", "p_skey", "ptcz"],
         "success_url_pattern": r"om\.qq\.com/(main|companion)",
-        # 2026-09-29 实测:默认停在 QQ登录 tab,点 tab 必弹"服务协议"层(layui),
-        # 点"同意"(a.layui-layer-btn0)后 ptlogin2 快捷登录二维码才渲染。
-        # 顺序点击计划:逐步"有则点、无则跳"。走 QQ扫码(与 success_cookies 的
-        # p_skey/ptcz 同源);微信 tab 的码容器实测始终 about:blank 不加载。
+        # 2026-12-23 实测新页面(lv2):点「微信登录」方式卡(.lv2-login-way)会弹
+        # 「服务协议和隐私策略」确认层,点其中的「同意并继续」后才切换到微信扫码;
+        # 旧版 span.tab-text/QQ登录 tab 已不存在。
+        "prefer_wechat": True,
         "scan_tab_selectors": (
-            ('span.tab-text:has-text("QQ登录")', 'a.layui-layer-btn0'),
+            ('.lv2-login-way:has-text("微信登录")', 'button:has-text("同意并继续")'),
         ),
     },
     "dayihao": {
@@ -328,8 +331,12 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
     "tmtmedia": {
         "name": "钛媒体",
         "login_url": "https://www.tmtpost.com/login",
-        "success_cookies": ["tmtpost_email", "user_id"],
+        "success_cookies": ["tmtpost_email", "user_id", "tmtpost_*"],
         "success_url_pattern": r"tmtpost\.com/user/|dao\.tmtpost\.com",
+        # 2026-12-23 实测:登录页展示第三方登录区,微信入口 a.sns-btn.wechat
+        # 触发页面已挂载的 WxLogin(#wechat_qr)二维码;按用户要求微信优先。
+        "prefer_wechat": True,
+        "scan_tab_selectors": ("a.sns-btn.wechat",),
     },
     "acfun": {
         "name": "AcFun",
