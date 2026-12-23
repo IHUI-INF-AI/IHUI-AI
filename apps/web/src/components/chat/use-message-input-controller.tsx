@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { WebInputCoreHandle } from './web-input-core'
 import * as React from 'react'
 
@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl'
 import type { ChatAttachmentInput } from '@ihui/types'
 
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+import { appendHudAsk, takePendingHudAsk } from '@/lib/desktop-hud-ask'
 import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 
 import { readHandsFree } from '@/components/chat/voice-stream-speaker'
@@ -410,6 +411,29 @@ export function useMessageInputController(props: MessageInputProps) {
 
   const inputCoreRef = React.useRef<WebInputCoreHandle>(null)
 
+  // 桌面协作条 HUD 未命中本地口令时,把原话放进根窗格输入框(不自动发送,用户可改再发)。
+  React.useEffect(() => {
+    if (!matchesPaneEvent(null, paneId)) return
+    const applyHudAsk = (raw: string) => {
+      const next = raw.trim()
+      if (!next) return
+      setValue((prev) => appendHudAsk(prev, next))
+      requestAnimationFrame(() => {
+        inputCoreRef.current?.focus()
+        inputCoreRef.current?.resize()
+      })
+    }
+    const onHudAsk = (event: Event) => {
+      const detail = (event as CustomEvent<{ text?: string; paneId?: string | null }>).detail
+      if (!matchesPaneEvent(detail?.paneId, paneId)) return
+      applyHudAsk(detail?.text ?? '')
+    }
+    window.addEventListener('ihui:hud-ask', onHudAsk as EventListener)
+    const pending = takePendingHudAsk()
+    if (pending) applyHudAsk(pending)
+    return () => window.removeEventListener('ihui:hud-ask', onHudAsk as EventListener)
+  }, [paneId])
+
   React.useEffect(() => {
     if (!focusOnMount) return
     const frame = window.requestAnimationFrame(() => inputCoreRef.current?.focus())
@@ -597,7 +621,7 @@ export function useMessageInputController(props: MessageInputProps) {
           }
           toast.error(
             t('sideAnswerFailed', {
-              error: toUserFriendlyMessage(error),
+              error: errorMessage(error),
             }),
           )
         })
@@ -880,7 +904,7 @@ export function useMessageInputController(props: MessageInputProps) {
   const [skillInvokeError, setSkillInvokeError] = React.useState<string | null>(null)
 
   const [pluginCatalog, setPluginCatalog] = React.useState<
-    ReadonlyMap<string, { name: string; integration: boolean | 'model' | undefined }>
+    ReadonlyMap<string, { name: string; integration: boolean }>
   >(() => new Map())
   const hasSelectedTools = selectedToolsIds.length > 0
 
@@ -890,7 +914,7 @@ export function useMessageInputController(props: MessageInputProps) {
     void import('@ihui/shared/plugins-data')
       .then(({ MARKET_PLUGINS, PROJECT_PLUGINS, getPluginIntegration }) => {
         if (cancelled) return
-        const map = new Map<string, { name: string; integration: boolean | 'model' | undefined }>()
+        const map = new Map<string, { name: string; integration: boolean }>()
         for (const plugin of [...PROJECT_PLUGINS, ...MARKET_PLUGINS]) {
           map.set(plugin.id, { name: plugin.name, integration: getPluginIntegration(plugin.id) })
         }
@@ -1077,7 +1101,7 @@ export function useMessageInputController(props: MessageInputProps) {
       setPolish((prev) =>
         applyPolishResult(prev, {
           kind: 'failed',
-          error: toUserFriendlyMessage(error),
+          error: errorMessage(error),
           restartReason: polishRestartReasonOf(error),
         }),
       )

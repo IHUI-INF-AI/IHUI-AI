@@ -358,6 +358,14 @@ HUD 本地口令条新增窗口切换口令,不调用模型即可把已有窗口
 - **安全复用**:解析出的 `activate_window` 复用 8.15 已实现的窗口匹配与切前台逻辑,窗口名复用 `safe_app_name`(拒绝路径/URL/命令分隔符/危险关键词与“上一个窗口/下一个窗口”这类无具体目标的说法),仍受总开关、四档模式、急停/接管约束。
 - **HUD 提示**:未命中本地口令时占位提示补充“切到窗口 记事本”。
 
+### 8.22 HUD 本地口令未命中转交对话输入框 desktop_hud_ask(平台独占:Windows 桌面端)
+
+HUD 本地口令栏不再把听不懂的话留在原地:未命中时自动送到主窗口对话输入框,由用户确认后自行发送。
+
+- **Rust 窄桥**:新命令 `desktop_hud_ask(text)` 只校验非空且不超过 2000 字、取消主窗口最小化并投递 `desktop-hud-ask` 事件(载荷 `{ text }`),不自动发送、不执行任何动作;旧壳缺命令时 HUD 回落到原占位提示。
+- **Web 消费**:`web-work-panel` 的 Tauri 监听把事件转成站内 `ihui:hud-ask`;`GlobalHooksProvider` 在非对话页先存 `sessionStorage` 再 `router.push('/chat')`;`use-message-input-controller` 只在根窗格(`matchesPaneEvent`)把原话追加到输入框并聚焦,已有相同内容不重复追加、不改空草稿;不新增第二个输入框或聊天入口。
+- **验证**:Rust `normalizes_hud_ask_and_rejects_empty_or_overlong`;Web `desktop-hud-ask.test.ts`;HUD 脚本语法检查。预览模式不触发真命令,无新增截图。
+
 ## 9. 验证
 
 ```powershell

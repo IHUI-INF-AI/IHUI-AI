@@ -10,6 +10,7 @@
     "allow-desktop-hud-status",
     "allow-desktop-hud-action",
     "allow-desktop-hud-voice-update",
+    "allow-desktop-hud-ask",
     "allow-desktop-hud-voice-close",
     "allow-desktop-quick-command-parse",
     "allow-desktop-quick-command-execute"

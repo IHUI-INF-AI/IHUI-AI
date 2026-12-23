@@ -284,9 +284,21 @@
       function (result) {
         commandBusy = false;
         if (!result || !result.matched) {
-          commandInput.value = '';
-          commandInput.placeholder = '没听懂，试试“打开记事本”“切到窗口 记事本”或“向下滚动 3 格”';
-          commandInput.focus();
+          commandBusy = true;
+          bridgeInvoke('desktop_hud_ask', { text: text }).then(
+            function () {
+              commandBusy = false;
+              commandInput.value = '';
+              commandInput.placeholder = '本地口令没听懂，已放进主窗口输入框';
+              setCommandOpen(false);
+            },
+            function () {
+              commandBusy = false;
+              commandInput.value = '';
+              commandInput.placeholder = '没听懂，试试“打开记事本”“切到窗口 记事本”或“向下滚动 3 格”';
+              commandInput.focus();
+            }
+          );
           return;
         }
         commandInput.value = '';
