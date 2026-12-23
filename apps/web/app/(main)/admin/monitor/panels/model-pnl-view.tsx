@@ -578,7 +578,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="group/header relative sticky top-0 z-20 flex flex-wrap items-center gap-2 overflow-hidden border-b border-line-container bg-shell-panel px-3 py-1.5">
+      <header className="group/header relative sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 overflow-hidden border-b border-line-container bg-shell-panel px-3 py-1.5">
         <span
           aria-hidden="true"
           className="quant-live-grid-bg pointer-events-none absolute inset-0 opacity-60"
