@@ -32,9 +32,9 @@ vi.mock('next-intl', async () => {
   const mod = (await import('@ihui/i18n/messages/web/zh-CN.json')) as unknown as {
     default?: Record<string, unknown>
   }
-  const aiProgress = (mod.default ?? (mod as unknown as Record<string, unknown>)).aiProgress
-  const lookup = (key: string): string => {
-    let cur: unknown = aiProgress
+  const webRoot = mod.default ?? (mod as unknown as Record<string, unknown>)
+  const lookupIn = (base: unknown, key: string): string => {
+    let cur: unknown = base
     for (const seg of key.split('.')) {
       if (cur && typeof cur === 'object' && seg in (cur as Record<string, unknown>)) {
         cur = (cur as Record<string, unknown>)[seg]
@@ -44,11 +44,27 @@ vi.mock('next-intl', async () => {
     }
     return typeof cur === 'string' ? cur : key
   }
+  const resolveNs = (ns?: string): unknown => {
+    if (!ns) return webRoot
+    let cur: unknown = webRoot
+    for (const seg of ns.split('.')) {
+      if (cur && typeof cur === 'object' && seg in (cur as Record<string, unknown>)) {
+        cur = (cur as Record<string, unknown>)[seg]
+      } else {
+        return null
+      }
+    }
+    return cur
+  }
   return {
     useTranslations: (ns?: string) => (key: string, params?: Record<string, string | number>) => {
-      const base = ns === 'aiProgress' ? lookup(key) : key
-      if (!params) return base
-      return Object.entries(params).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), base)
+      const base = resolveNs(ns)
+      const value = base === null ? key : lookupIn(base, key)
+      if (!params) return value
+      return Object.entries(params).reduce(
+        (acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)),
+        value,
+      )
     },
     useLocale: () => 'zh-CN',
     NextIntlClientProvider: ({ children }: { children: React.ReactNode }) => children,
@@ -409,34 +425,34 @@ describe('TimelineEventRow — 时间显示(相对时间)', () => {
     cleanup()
   })
 
-  it('5s 前:显示 "刚刚"', () => {
+  it('5s前:显示 "刚刚"', () => {
     const event = makeEvent({ timestamp: new Date(Date.now() - 5000).toISOString() })
     const { container } = render(<TimelineEventRow event={event} />)
     expect(container.textContent).toContain('刚刚')
   })
 
-  it('30s 前:显示 "Ns 前" 格式', () => {
+  it('30s前:显示 "Ns前" 格式', () => {
     const event = makeEvent({ timestamp: new Date(Date.now() - 30000).toISOString() })
     const { container } = render(<TimelineEventRow event={event} />)
-    expect(container.textContent).toMatch(/30s 前/)
+    expect(container.textContent).toMatch(/30s前/)
   })
 
-  it('2m 前:显示 "Nm 前" 格式', () => {
+  it('2m前:显示 "Nm前" 格式', () => {
     const event = makeEvent({ timestamp: new Date(Date.now() - 120000).toISOString() })
     const { container } = render(<TimelineEventRow event={event} />)
-    expect(container.textContent).toMatch(/2m 前/)
+    expect(container.textContent).toMatch(/2m前/)
   })
 
-  it('1h 前:显示 "Nh 前" 格式', () => {
+  it('1h前:显示 "Nh前" 格式', () => {
     const event = makeEvent({ timestamp: new Date(Date.now() - 3600000).toISOString() })
     const { container } = render(<TimelineEventRow event={event} />)
-    expect(container.textContent).toMatch(/1h 前/)
+    expect(container.textContent).toMatch(/1h前/)
   })
 
-  it('2d 前:显示 "Nd 前" 格式', () => {
+  it('2d前:显示 "Nd前" 格式', () => {
     const event = makeEvent({ timestamp: new Date(Date.now() - 2 * 86400000).toISOString() })
     const { container } = render(<TimelineEventRow event={event} />)
-    expect(container.textContent).toMatch(/2d 前/)
+    expect(container.textContent).toMatch(/2d前/)
   })
 
   it('未来时间(可能由时钟漂移):显示 "刚刚"', () => {
@@ -791,31 +807,31 @@ describe('TimelineEventRow — 相对时间边界 10s/60s/1h/1d', () => {
     cleanup()
   })
 
-  it('10s 前边界:>= 10s 显示 "Ns 前"', () => {
+  it('10s前边界:>= 10s 显示 "Ns前"', () => {
     const event = makeEvent({ timestamp: new Date(Date.now() - 10000).toISOString() })
     const { container } = render(<TimelineEventRow event={event} />)
-    expect(container.textContent).toMatch(/10s 前/)
+    expect(container.textContent).toMatch(/10s前/)
   })
 
-  it('60s 前边界:>= 60s 显示 "1m 前"', () => {
+  it('60s前边界:>= 60s 显示 "1m前"', () => {
     const event = makeEvent({ timestamp: new Date(Date.now() - 60000).toISOString() })
     const { container } = render(<TimelineEventRow event={event} />)
-    expect(container.textContent).toContain('1m 前')
+    expect(container.textContent).toContain('1m前')
   })
 
-  it('60m 前边界:>= 60m 显示 "1h 前"', () => {
+  it('60m前边界:>= 60m 显示 "1h前"', () => {
     const event = makeEvent({ timestamp: new Date(Date.now() - 60 * 60000).toISOString() })
     const { container } = render(<TimelineEventRow event={event} />)
-    expect(container.textContent).toContain('1h 前')
+    expect(container.textContent).toContain('1h前')
   })
 
-  it('24h 前边界:>= 24h 显示 "1d 前"', () => {
+  it('24h前边界:>= 24h 显示 "1d前"', () => {
     const event = makeEvent({ timestamp: new Date(Date.now() - 24 * 60 * 60000).toISOString() })
     const { container } = render(<TimelineEventRow event={event} />)
-    expect(container.textContent).toContain('1d 前')
+    expect(container.textContent).toContain('1d前')
   })
 
-  it('9s 前(< 10s 边界):显示 "刚刚"', () => {
+  it('9s前(< 10s 边界):显示 "刚刚"', () => {
     const event = makeEvent({ timestamp: new Date(Date.now() - 9000).toISOString() })
     const { container } = render(<TimelineEventRow event={event} />)
     expect(container.textContent).toContain('刚刚')

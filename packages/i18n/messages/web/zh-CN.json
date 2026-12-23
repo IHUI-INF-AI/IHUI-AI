@@ -10020,7 +10020,11 @@
       "batchLabel": "批次 {index}",
       "batchProgressAria": "批次进度 {progress}%",
       "batchRunning": "·{count} 个运行中",
-      "batchFailed": "·{count} 失败"
+      "batchFailed": "·{count} 失败",
+      "timelineRolledBack": "已回滚",
+      "timelineRollback": "回滚",
+      "timelineRollbackFailed": "回滚失败",
+      "timelineRejectedOverwrite": "· 已拒绝覆盖"
     },
     "permissionConfirm": {
       "allow": "允许",
@@ -10425,7 +10429,10 @@
       "untracked": "未跟踪",
       "userCode": "用户代码",
       "viewFull": "查看完整信息",
-      "workspace": "工作区"
+      "workspace": "工作区",
+      "gitAddFail": "暂存更改失败",
+      "gitCommitFail": "创建提交失败",
+      "gitPushFail": "推送更改失败"
     },
     "envInfoButton": "环境信息",
     "expandConversation": "展开对话",
@@ -10685,6 +10692,30 @@
     "pageAssist": {
       "looking": "AI 正在查看：{page}",
       "analyze": "分析此页面"
+    },
+    "promptTemplatesEmpty": "暂无模板",
+    "routinesTitle": "例行程序",
+    "routinesEmpty": "暂无例行程序",
+    "run": "运行",
+    "taskList": {
+      "title": "任务清单",
+      "empty": "暂无任务",
+      "statusTodo": "待办",
+      "statusInProgress": "进行中",
+      "statusDone": "已完成",
+      "statusBlocked": "已阻塞",
+      "priorityLow": "低",
+      "priorityMedium": "中",
+      "priorityHigh": "高"
+    },
+    "loadingInfiniteCanvas": "正在加载无限画布…",
+    "floatTitleAria": "对话窗口标题栏：按 Alt 加方向键移动窗口",
+    "backToChat": "返回对话",
+    "infiniteCanvas": "无限画布",
+    "codeBlockRun": {
+      "unsupported": "当前语言暂不支持一键运行",
+      "noWorkspace": "未绑定工作区，无法运行代码块",
+      "requestFailed": "执行请求失败"
     }
   },
   "aiCost": {

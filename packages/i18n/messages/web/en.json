@@ -10020,7 +10020,11 @@
       "batchLabel": "Batch {index}",
       "batchProgressAria": "Batch progress {progress}%",
       "batchRunning": "·{count} running",
-      "batchFailed": "·{count} failed"
+      "batchFailed": "·{count} failed",
+      "timelineRolledBack": "Rolled back",
+      "timelineRollback": "Roll back",
+      "timelineRollbackFailed": "Rollback failed",
+      "timelineRejectedOverwrite": "· Overwrite rejected"
     },
     "permissionConfirm": {
       "allow": "Allow",
@@ -10429,7 +10433,10 @@
       "untracked": "Untracked",
       "userCode": "User code",
       "viewFull": "View full details",
-      "workspace": "Workspace"
+      "workspace": "Workspace",
+      "gitAddFail": "Failed to stage changes",
+      "gitCommitFail": "Failed to create commit",
+      "gitPushFail": "Failed to push changes"
     },
     "envInfoButton": "Environment Info",
     "expandConversation": "Expand Conversation",
@@ -10685,7 +10692,31 @@
       "ckDownloadExportDone": "File verified"
     },
     "resizeFloatHint": "Resize",
-    "earlier": "Earlier"
+    "earlier": "Earlier",
+    "promptTemplatesEmpty": "No templates yet",
+    "routinesTitle": "Routines",
+    "routinesEmpty": "No routines yet",
+    "run": "Run",
+    "taskList": {
+      "title": "Task list",
+      "empty": "No tasks yet",
+      "statusTodo": "To do",
+      "statusInProgress": "In progress",
+      "statusDone": "Done",
+      "statusBlocked": "Blocked",
+      "priorityLow": "Low",
+      "priorityMedium": "Medium",
+      "priorityHigh": "High"
+    },
+    "loadingInfiniteCanvas": "Loading canvas…",
+    "floatTitleAria": "Chat window title bar: press Alt plus arrow keys to move the window",
+    "backToChat": "Back to chat",
+    "infiniteCanvas": "Infinite canvas",
+    "codeBlockRun": {
+      "unsupported": "This language cannot be run yet",
+      "noWorkspace": "Bind a workspace to run code blocks",
+      "requestFailed": "Run request failed"
+    }
   },
   "aiCost": {
     "budgetAlerts": "Budget Alerts",

@@ -10050,7 +10050,11 @@
       "batchLabel": "バッチ {index}",
       "batchProgressAria": "バッチ進捗 {progress}%",
       "batchRunning": "·{count} 件実行中",
-      "batchFailed": "·{count} 件失敗"
+      "batchFailed": "·{count} 件失敗",
+      "timelineRolledBack": "ロールバック済み",
+      "timelineRollback": "ロールバック",
+      "timelineRollbackFailed": "ロールバックに失敗しました",
+      "timelineRejectedOverwrite": "· 上書きを拒否しました"
     },
     "permissionConfirm": {
       "allow": "許可",
@@ -10458,7 +10462,10 @@
       "workspace": "ワークスペース",
       "localServers": "ローカルサーバー",
       "noLocalServers": "実行中のローカルサーバーはありません",
-      "refreshLocalServers": "ローカルサーバーを再読み込み"
+      "refreshLocalServers": "ローカルサーバーを再読み込み",
+      "gitAddFail": "変更のステージングに失敗しました",
+      "gitCommitFail": "コミットの作成に失敗しました",
+      "gitPushFail": "変更のプッシュに失敗しました"
     },
     "envInfoButton": "環境情報",
     "expandConversation": "会話を展開",
@@ -10715,7 +10722,31 @@
       "createFailed": "タスク作成に失敗しました。再試行してください",
       "handoffUnavailable": "引継ぎドキュメント生成機能が利用できないため、生成できません"
     },
-    "earlier": "それ以前"
+    "earlier": "それ以前",
+    "promptTemplatesEmpty": "テンプレートはまだありません",
+    "routinesTitle": "ルーチン",
+    "routinesEmpty": "ルーチンはまだありません",
+    "run": "実行",
+    "taskList": {
+      "title": "タスクリスト",
+      "empty": "タスクはまだありません",
+      "statusTodo": "未着手",
+      "statusInProgress": "進行中",
+      "statusDone": "完了",
+      "statusBlocked": "ブロック中",
+      "priorityLow": "低",
+      "priorityMedium": "中",
+      "priorityHigh": "高"
+    },
+    "loadingInfiniteCanvas": "無限キャンバスを読み込み中…",
+    "floatTitleAria": "チャットウィンドウのタイトルバー：Alt キーと方向キーでウィンドウを移動",
+    "backToChat": "チャットに戻る",
+    "infiniteCanvas": "無限キャンバス",
+    "codeBlockRun": {
+      "unsupported": "この言語はまだ実行できません",
+      "noWorkspace": "ワークスペースを選択するとコードブロックを実行できます",
+      "requestFailed": "実行リクエストに失敗しました"
+    }
   },
   "aiCost": {
     "budgetAlerts": "予算アラート",

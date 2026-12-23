@@ -7,6 +7,7 @@
 import { Clock, Play, Calendar } from 'lucide-react'
 
 import { Button, Switch } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 
 interface RoutineItem {
   id: string
@@ -23,14 +24,15 @@ interface RoutinesPanelProps {
 }
 
 export function RoutinesPanel({ routines, onToggle, onRun }: RoutinesPanelProps) {
+  const t = useTranslations('aiChat')
   return (
     <div className="rounded-xl bg-card">
       <div className="bg-muted/40 px-4 py-2.5">
-        <h3 className="section-title-sm">例行程序</h3>
+        <h3 className="section-title-sm">{t('routinesTitle')}</h3>
       </div>
       <ul className="space-y-1">
         {routines.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">暂无例行程序</p>
+          <p className="py-8 text-center text-body text-muted-foreground">{t('routinesEmpty')}</p>
         ) : (
           routines.map((routine) => (
             <li key={routine.id} className="flex items-center gap-3 px-4 py-3">
@@ -56,7 +58,7 @@ export function RoutinesPanel({ routines, onToggle, onRun }: RoutinesPanelProps)
                 onClick={() => onRun?.(routine.id)}
               >
                 <Play className="h-3 w-3" />
-                运行
+                {t('run')}
               </Button>
               <Switch checked={routine.enabled} onCheckedChange={() => onToggle?.(routine.id)} />
             </li>
