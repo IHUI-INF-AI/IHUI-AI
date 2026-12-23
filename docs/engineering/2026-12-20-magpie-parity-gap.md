@@ -2536,3 +2536,12 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条测试在批准后断言 `cfg.viewer` 含 `name: '访客甲'`。
 - **验证读数**：share-live **8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：访客显示名仅来自其最近一条申请记录，尚未接入邮箱登录头像/身份体系；`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 393 批（2026-12-24）：撤销分享权限后运行时令牌立即失效
+
+- **缺口与目标**：分享运行时只校验访客 token，不重新核对当前访问权限；主人把访问模式切到 invited、移除 ACL 或拒绝申请后，已发出 token 仍可继续读写分享副本 db/server/端点、订阅 SSE 与连房间。本批对齐上游“撤销访问即失效”边界。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：新增 `assertLiveShareAccess(share, request, visitorId)`，邀请模式下要求请求携带有效邀请 Cookie 或访客在 ACL 内，否则抛 `ArtifactRuntimeError('not_granted', ..., 403)`；接入 `handleShareRuntimePost` 的 endpoints/server/db 三分支、`serveShareServerEvents`、`serveShareEvents` 与 `attachSharedRoomSocket`。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条在 ACL 移除后用旧 token 调 db 断言 403 `not_granted`；第 4 条受邀访客读 db 改为携带邀请 Cookie（验证运行时确实按邀请 Cookie 放行）。
+- **验证读数**：share-live **8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：权限收紧基于每次请求现读分享记录，已打开的 SSE/房间不会主动断开（仅后续请求被拒）；尚未实现邮箱身份；`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。

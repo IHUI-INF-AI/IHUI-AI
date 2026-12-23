@@ -267,7 +267,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/recruitment': '招聘',
   '/edu-ai/certification': '教师 AI 认证',
   '/a2a': '智能体互联',
-  '/agent-canvas': '智能体画布',
   '/agent-plan': '智能体计划',
   '/agent-runtime': '智能体运行时',
   '/ai-skills': 'AI 技能',

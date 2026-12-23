@@ -471,8 +471,17 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         payload: body,
       })
       expect(withInvite.statusCode).toBe(200)
-      const read = await dbCall(server, shareId, token, { op: 'get', path: 'items/a' })
-      expect(read.json).toMatchObject({ doc: { data: { n: 1 } } })
+      const read = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/rt/_api/db`,
+        headers: {
+          'content-type': 'text/plain',
+          cookie: `magpie_share_${shareId}=${encodeURIComponent(link.token)}`,
+        },
+        payload: JSON.stringify({ t: token, op: 'get', path: 'items/a' }),
+      })
+      expect(read.statusCode).toBe(200)
+      expect(JSON.parse(read.body)).toMatchObject({ doc: { data: { n: 1 } } })
     } finally {
       await server.close()
     }
@@ -745,6 +754,12 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
       })
       expect(after.statusCode).toBe(403)
+      const revoked = await dbCall(server, shareId, token, {
+        op: 'get',
+        path: 'items/a',
+      })
+      expect(revoked.status).toBe(403)
+      expect(revoked.json).toMatchObject({ error: { code: 'not_granted' } })
 
       // 上游别名 /requests，以及主人拒绝：申请变 denied 且 ACL 被移除。
       const again = await server.inject({

@@ -625,7 +625,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
     advancedOnly: 'experimental',
   },
   // 2026-12-23 页面治理:不再挂 /agent-canvas 导航项 —— 无限画布只存在于 AI 面板内
-  // (面板头部 ai-panel-canvas-toggle 可直达);旧 /agent-canvas 仅保留给旧书签兼容跳转。
+  // (面板头部 ai-panel-canvas-toggle 可直达);旧 /agent-canvas 已下线，旧书签直接 404。
   {
     href: '/news/ai-world',
     labelKey: 'aiWorld',
