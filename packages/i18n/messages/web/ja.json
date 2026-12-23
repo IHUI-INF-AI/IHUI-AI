@@ -14629,7 +14629,12 @@
       "titleOutputCont": "AI の出力 · 続き {index}",
       "titleError": "エラーが発生しました",
       "titlePending": "AI が考えています"
-    }
+    },
+    "promotionsActiveCount": "{count} 件の期間限定キャンペーン実施中",
+    "promotionEndsAt": "{time} 終了",
+    "autoSendReviewPrompt": "この AI 事前レビューの結果を処理してください。",
+    "conversationFallbackTitle": "会話",
+    "voiceCodeBlockOmitted": "コードブロックは省略しました。"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",

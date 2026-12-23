@@ -14609,7 +14609,12 @@
       "titleOutputCont": "AI 输出 · 续 {index}",
       "titleError": "出错了",
       "titlePending": "AI 正在思考"
-    }
+    },
+    "promotionsActiveCount": "{count} 项限时活动进行中",
+    "promotionEndsAt": "{time} 结束",
+    "autoSendReviewPrompt": "请处理这条 AI 预审结论。",
+    "conversationFallbackTitle": "会话",
+    "voiceCodeBlockOmitted": "代码块略。"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",

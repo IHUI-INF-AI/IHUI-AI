@@ -728,7 +728,7 @@ export function useMessageInputController(props: MessageInputProps) {
       if (text) {
         if (detail?.autoSend) {
           autoSendAfterReference.current =
-            detail.autoSendPrompt?.trim() || '请处理这条 AI 预审结论。'
+            detail.autoSendPrompt?.trim() || t('autoSendReviewPrompt')
         }
         addTextReference(text)
       }
@@ -863,7 +863,7 @@ export function useMessageInputController(props: MessageInputProps) {
         }
         if (!conv?.id) return
         // 引用标签会进用户消息正文(随后按 Markdown 渲染),标题先过纯文本净化。
-        const refTitle = plainTitleText(conv.title ?? '') ?? '会话'
+        const refTitle = plainTitleText(conv.title ?? '') ?? t('conversationFallbackTitle')
         void (async () => {
           try {
             const result = await getMessages(conv.id, { direction: 'initial', pageSize: 50 })

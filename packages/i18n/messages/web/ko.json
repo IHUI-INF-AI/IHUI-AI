@@ -14629,7 +14629,12 @@
       "titleOutputCont": "AI 출력 · 이어서 {index}",
       "titleError": "오류가 발생했습니다",
       "titlePending": "AI가 생각 중입니다"
-    }
+    },
+    "promotionsActiveCount": "기간 한정 프로모션 {count}개 진행 중",
+    "promotionEndsAt": "{time} 종료",
+    "autoSendReviewPrompt": "이 AI 사전 검토 결과를 처리해 주세요.",
+    "conversationFallbackTitle": "대화",
+    "voiceCodeBlockOmitted": "코드 블록은 생략했습니다."
   },
   "chatHistory": {
     "selectModeAriaLabel": "작업 다중 선택 모드 전환",
