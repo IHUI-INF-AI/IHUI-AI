@@ -103,7 +103,7 @@ const flightLiveCache = new Map()
 const FLIGHT_I18N_PREFIX = '/__edge/i18n/'
 const FLIGHT_I18N_RE = /^i18n-[0-9a-f]{12}\.js$/
 const flightI18nAssetCache = new Map()
-const FLIGHT_I18N_CACHE_MAX_ENTRIES = 320
+const FLIGHT_I18N_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_I18N_CACHE_MAX_ENTRIES || 12000)
 const FLIGHT_I18N_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_I18N_BR_QUALITY || 6)
 const FLIGHT_I18N_MIN_SPLIT_OVERLAP = 30
 let flightI18nCoreKeys = null
@@ -1247,7 +1247,6 @@ function registerWorkerPrehydratedAssets(msg) {
     const entry = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
     flightI18nAssetCache.set(name, entry)
     ensureFlightI18nEncoding(entry, 'br').catch(() => {})
-    pruneFlightI18nAssetCache()
   }
 }
 

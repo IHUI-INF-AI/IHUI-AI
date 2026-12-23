@@ -29,12 +29,14 @@ import {
 } from '../services/relay-magpie-artifacts-share-live.js'
 import {
   createShareAccessRequest,
+  exchangeShareOwnerCode,
   readShareBundle,
   requestShareVisitorEmailCode,
   resolveSharedArtifact,
   shareAclRole,
   shareInviteTokenValid,
   shareInviteUsableForView,
+  shareVisitorIsOwner,
   verifyShareVisitorEmailCode,
   type ArtifactShareRecord,
 } from '../services/relay-magpie-artifacts-share.js'
@@ -112,6 +114,7 @@ function inviteGate(
   const viewOk =
     shareInviteUsableForView(share, token) ||
     shareInviteTokenValid(share, token) ||
+    shareVisitorIsOwner(share, visitor) ||
     Boolean(shareAclRole(share, visitor))
   if (!viewOk) {
     const acceptsHtml =
@@ -130,6 +133,12 @@ function inviteGate(
     )
   }
   return true
+}
+
+function ownerExchangeScript(shareId: string, nonce?: string): string {
+  const id = JSON.stringify(shareId).replace(/</g, '\\u003c')
+  const nonceAttr = nonce ? ` nonce="${nonce}"` : ''
+  return `<script${nonceAttr} data-magpie-owner-exchange>(function(){var m=/[#&]owner=([^&]+)/.exec(location.hash);if(!m)return;var code;try{code=decodeURIComponent(m[1])}catch(e){return}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}fetch('/api/shares/'+encodeURIComponent(${id})+'/owner',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:code})}).then(function(r){if(r.ok)location.reload()}).catch(function(){})})();</script>`
 }
 
 function accessRequestReply(reply: FastifyReply, shareId: string) {
@@ -158,7 +167,7 @@ button:disabled{opacity:.5}#msg,#emsg{margin-top:12px;font-size:13px;color:#555}
 <script nonce="${nonce}">(function(){var id=${idJson};var f=document.getElementById('f');var m=document.getElementById('msg');f.addEventListener('submit',function(e){e.preventDefault();var b=f.querySelector('button');b.disabled=true;m.textContent='Sending...';fetch('/api/shares/'+encodeURIComponent(id)+'/requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:document.getElementById('name').value,note:document.getElementById('note').value})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){if(!x.ok){m.textContent=(x.j&&x.j.error&&x.j.error.message)||'Could not send the request.';b.disabled=false;return}m.textContent=x.j.request&&x.j.request.status==='approved'?'Access granted. Reload the page.':'Request sent. The owner will approve or deny it.'}).catch(function(){m.textContent='Network error. Try again.';b.disabled=false})});
 var ef=document.getElementById('ef');var cf=document.getElementById('cf');var em=document.getElementById('emsg');var email='';var challenge='';
 ef.addEventListener('submit',function(e){e.preventDefault();var b=ef.querySelector('button');b.disabled=true;em.textContent='Sending...';email=document.getElementById('email').value;fetch('/api/shares/'+encodeURIComponent(id)+'/visitors/email',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){b.disabled=false;if(!x.ok){em.textContent=(x.j&&x.j.error&&x.j.error.message)||'Could not send the code.';return}if(!x.j.mail){em.textContent='Email sign-in is not available on this server.';return}challenge=x.j.challenge||'';cf.style.display='block';em.textContent='We sent a 6-digit code to your email.'}).catch(function(){b.disabled=false;em.textContent='Network error. Try again.'})});
-cf.addEventListener('submit',function(e){e.preventDefault();var b=cf.querySelector('button');b.disabled=true;em.textContent='Verifying...';fetch('/api/shares/'+encodeURIComponent(id)+'/visitors/email/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email,code:document.getElementById('code').value,challenge:challenge})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){if(!x.ok){b.disabled=false;em.textContent=(x.j&&x.j.error&&x.j.error.message)||'Could not verify the code.';return}em.textContent='Email verified. Reloading...';location.reload()}).catch(function(){b.disabled=false;em.textContent='Network error. Try again.'})})})();</script></body></html>`
+cf.addEventListener('submit',function(e){e.preventDefault();var b=cf.querySelector('button');b.disabled=true;em.textContent='Verifying...';fetch('/api/shares/'+encodeURIComponent(id)+'/visitors/email/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email,code:document.getElementById('code').value,challenge:challenge})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){if(!x.ok){b.disabled=false;em.textContent=(x.j&&x.j.error&&x.j.error.message)||'Could not verify the code.';return}em.textContent='Email verified. Reloading...';location.reload()}).catch(function(){b.disabled=false;em.textContent='Network error. Try again.'})})})();</script>${ownerExchangeScript(shareId, nonce)}</body></html>`
   return reply
     .status(403)
     .header('Content-Type', 'text/html; charset=utf-8')
@@ -227,6 +236,12 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
             requestInviteToken(request, share.id),
           ),
         )
+        if (!html.includes('data-magpie-owner-exchange')) {
+          const ownerScript = ownerExchangeScript(share.id)
+          html = /<\/body>/i.test(html)
+            ? html.replace(/<\/body>/i, `${ownerScript}</body>`)
+            : `${html}${ownerScript}`
+        }
         body = Buffer.from(html, 'utf8')
       }
       return reply
@@ -344,6 +359,28 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
       return textReply(reply, 500, e instanceof Error ? e.message : String(e), true)
     }
   }
+  const handleOwnerExchange = async (request: FastifyRequest, reply: FastifyReply) => {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const body = (request.body ?? {}) as { code?: unknown }
+    try {
+      const { visitor } = await exchangeShareOwnerCode(shareId, String(body.code ?? ''))
+      appendSetCookie(
+        reply,
+        `magpie_visitor_${shareId}=${visitor}; Path=/; HttpOnly; SameSite=Lax; Max-Age=315360000`,
+      )
+      return reply.status(200).send({ ok: true, visitor })
+    } catch (e) {
+      if (e instanceof ArtifactError) {
+        const status = e.code === 'not_found' ? 404 : 400
+        return reply.status(status).send({ ok: false, error: { code: e.code, message: e.message } })
+      }
+      return reply.status(500).send({
+        ok: false,
+        error: { code: 'internal', message: e instanceof Error ? e.message : String(e) },
+      })
+    }
+  }
+  server.post('/api/shares/:shareId/owner', { bodyLimit: 4 << 10 }, handleOwnerExchange)
   server.post(
     '/api/shares/:shareId/visitors/email',
     { bodyLimit: 4 << 10 },

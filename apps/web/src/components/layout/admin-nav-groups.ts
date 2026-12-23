@@ -233,97 +233,6 @@ interface AdminNavItem {
   dynamicLabel?: string
 }
 
-export const ADMIN_NAV: AdminNavItem[] = [
-  { href: '/admin', labelKey: 'dashboard', icon: LayoutDashboard },
-  { href: '/admin/users', labelKey: 'users', icon: Users, dynamicLabel: '用户中心' },
-  { href: '/admin/orders', labelKey: 'orders', icon: ShoppingCart },
-  { href: '/admin/refund', labelKey: 'refund', icon: Receipt },
-  { href: '/admin/edu/exam', labelKey: 'exam', icon: GraduationCap },
-  { href: '/admin/edu/learn', labelKey: 'learn', icon: BookOpen },
-  { href: '/admin/resources', labelKey: 'resources', icon: Package },
-  { href: '/admin/live', labelKey: 'live', icon: Radio },
-  { href: '/admin/point', labelKey: 'point', icon: Coins },
-  { href: '/admin/news', labelKey: 'news', icon: Newspaper },
-  { href: '/admin/edu/certificate', labelKey: 'certificate', icon: Award },
-  // R3: 智能体市场
-  { href: '/admin/agents', labelKey: 'agents', icon: Bot },
-  { href: '/admin/agents/categories', labelKey: 'agentCategories', icon: Tag },
-  { href: '/admin/agents/examine', labelKey: 'agentExamine', icon: ShieldCheck },
-  // R6: 运维监控
-  { href: '/admin/ai-cost', labelKey: 'aiCost', icon: Coins },
-  // 2026-12-11:定价三页收敛为「定价工作台」,侧栏只留总览入口,治理与价目维护走页内标签。
-  {
-    href: '/admin/model-pricing',
-    labelKey: 'pricing',
-    icon: BadgeDollarSign,
-    dynamicLabel: '定价工作台',
-  },
-  // 2026-12-06 去重复入口：原「Agent Token 治理」(agentGovernance) 指向 /admin/agents，
-  // 与上方「智能体市场」同址，且该页无 Token 治理功能 ⇒ 删除重复入口，避免同名不同用的两个菜单项。
-  // G6 企业治理控制台(2026-10-30 立):组织统账 + 策略编辑/留痕(/api/org/*)
-  // 2026-12-07 收敛:监控只留 /admin/monitor/wallboard 一张总墙;
-  // 旧的 monitoring-dashboard 已删除,backend-health 不再挂导航。
-  // R6: API 管理
-  // R6: 开发者工具
-  { href: '/admin/sms', labelKey: 'sms', icon: MessageSquareReply },
-  // 2026-10-08 管理员短信接码(d1jiema 平台对接)
-  { href: '/admin/sms-receive', labelKey: 'smsReceive', icon: Smartphone },
-  // R6: 其他工具
-  { href: '/admin/feedbacks', labelKey: 'feedbacks', icon: MessageSquare },
-  { href: '/admin/announcements', labelKey: 'announcements', icon: Megaphone },
-  { href: '/admin/workflows', labelKey: 'workflows', icon: Workflow },
-  // 人事部(HR,2026-11-09 立):部门/员工/考勤/请假独立板块,复用 @ihui/attendance-core 判定内核
-  { href: '/admin/hr-attendance', labelKey: 'dashboard', icon: Users, dynamicLabel: '人事部' },
-  // 请假多级审批(2026-11-23):审批链配置 + 待办 + 超时升级一页
-  {
-    href: '/admin/hr-approval',
-    labelKey: 'dashboard',
-    icon: Workflow,
-    dynamicLabel: '请假审批',
-  },
-  // 2026-12-07 收敛:财务 AI 统一走主侧栏 /finance-ai;旧 /admin/finance-ai 已删除,后台导航不挂重复入口。
-  { href: '/admin/tags', labelKey: 'tags', icon: Tag },
-  { href: '/admin/configs', labelKey: 'configs', icon: SlidersHorizontal },
-  // D15④: GitHub App 安装台账 + webhook 配置状态(2026-09-26 立)
-  { href: '/admin/logs', labelKey: 'logs', icon: ScrollText },
-  // API 平台管理
-  // 商品管理(支付订单页列表接口不存在,唯一有效动作「发货」已并回订单管理)
-  // OAuth 开放平台
-  { href: '/admin/oauth/apps', labelKey: 'oauthApps', icon: Plug },
-  { href: '/admin/oauth/tokens', labelKey: 'oauthTokens', icon: KeyRound },
-  // 监控总仪表盘
-  // 2026-12-13 收敛:监控只留 /admin/monitor/panels 一个入口,大屏是它的 view=wallboard 形态。
-  // 旧 /admin/monitor/wallboard 路由已删除,不再在导航里保留兼容项。
-  { href: '/admin/monitor/funnel', labelKey: 'monitorFunnel', icon: Filter },
-  { href: '/admin/monitor/alerts', labelKey: 'monitorAlerts', icon: AlertTriangle },
-  // 会员管理(组织成员/角色/权限点均已并入「用户中心」「角色中心」「权限总览」,不再单列重复入口)
-  { href: '/admin/member/blacklist', labelKey: 'memberBlacklist', icon: Ban },
-  // 系统管理
-  // R65: 实名认证审核
-  // P0/P1 补齐页面（2026-07-12）
-  // AI 模块扩展
-  { href: '/admin/carousel', labelKey: 'carousel', icon: Images },
-  // P3: 多智能体协作 + RAG 知识库
-  // Auth 模块扩展
-  // 2026-12-07 去重:旧 /admin/login-logs 已删除,
-  // 本清单 System 模块下只保留 /admin/system/login-logs 一条真实入口。
-  // 教育模块扩展
-  { href: '/admin/edu/course/pay', labelKey: 'eduCoursePay', icon: PayIcon },
-  // 这三页早已实现、接口也在,但从未挂进这份静态清单 ⇒ 管理员只能手敲 URL 才进得去
-  // (本仓反复出现的"造好没装车"型:守门 64 / 115 同族)。
-  { href: '/admin/edu/class/schedule', labelKey: 'eduScheduleMgr', icon: School },
-  { href: '/admin/edu/student', labelKey: 'student', icon: UserSquare },
-  { href: '/admin/edu/finance', labelKey: 'eduFinanceMgr', icon: PayIcon },
-  // System 模块扩展
-  { href: '/admin/system/login-logs', labelKey: 'systemLoginLogs', icon: History },
-  { href: '/admin/system/operation-logs', labelKey: 'systemOperationLogs', icon: FileSearch },
-  // 文件管理
-  // 定向通知派发
-  // 官方页面
-  // R90: 运营监控 + 教育批阅
-  // P1 audit 遗留:试卷管理(未归入分组,保留为扁平 item,路径已修正)
-]
-
 type AdminGroupKey =
   | 'operation'
   | 'moderation'
@@ -834,8 +743,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'adminNavEduExamRecords',
         icon: History,
       },
-      // 教育教务三页挂在**分组 items** 上(而不是只挂扁平 ADMIN_NAV —— 那份只被
-      // path-labels.ts 用于"路径→标题"映射)。
+      // 教育教务三页挂在**分组 items** 上,侧栏与标签栏都只读这一份分组表(旧扁平 ADMIN_NAV 已删除)。
       // 补充(第九批曾据探针写"仍未生效",那是**无效证据**,别再照它排查):我找的
       // `button[aria-controls="admin-nav-group-courseExam"]` 属于本组件自身,而本组件
       // 没有任何布局挂载 —— 那个按钮注定不存在,不能用来证明侧栏没有这些项。

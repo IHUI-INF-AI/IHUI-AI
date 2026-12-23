@@ -89,6 +89,10 @@ export interface ArtifactShareRecord extends ShareAccessState {
   visitorEmails?: Record<string, string>
   emailChallenges?: ShareEmailChallenge[]
   emailSends?: Array<{ emailHash: string; at: number }>
+  /** 店主一次性链接换取的长期访客密钥（该访客即店主，无需 ACL）。 */
+  ownerVisitors?: Record<string, { created: number }>
+  /** 一次性店主链接的 SHA-256 与过期时间。 */
+  ownerLinks?: Array<{ hash: string; exp: number }>
 }
 
 interface ShareIndex {
@@ -245,6 +249,10 @@ async function readShareRecord(
       : {}),
     ...(Array.isArray(parsed.emailChallenges) ? { emailChallenges: parsed.emailChallenges } : {}),
     ...(Array.isArray(parsed.emailSends) ? { emailSends: parsed.emailSends } : {}),
+    ...(parsed.ownerVisitors && typeof parsed.ownerVisitors === 'object'
+      ? { ownerVisitors: parsed.ownerVisitors }
+      : {}),
+    ...(Array.isArray(parsed.ownerLinks) ? { ownerLinks: parsed.ownerLinks } : {}),
   }
 }
 
@@ -346,6 +354,8 @@ export async function shareArtifactLatest(
       ...(old?.visitorEmails ? { visitorEmails: old.visitorEmails } : {}),
       ...(old?.emailChallenges ? { emailChallenges: old.emailChallenges } : {}),
       ...(old?.emailSends ? { emailSends: old.emailSends } : {}),
+      ...(old?.ownerVisitors ? { ownerVisitors: old.ownerVisitors } : {}),
+      ...(old?.ownerLinks ? { ownerLinks: old.ownerLinks } : {}),
     }
     if (latest.capabilities?.db) await ensureSharedDataSeed(id, shareId, env)
     await writeShareRecord(id, record, env)
@@ -699,6 +709,64 @@ export async function verifyShareVisitorEmailCode(
     await writeShareRecord(record.artifactId, record, env)
     emitArtifactShareAccessChanged(record.id)
     return { visitor: account, emailHash }
+  })
+}
+
+export function shareVisitorIsOwner(record: ArtifactShareRecord, visitor: string): boolean {
+  if (!visitor) return false
+  return Boolean(record.ownerVisitors?.[visitor])
+}
+
+export async function createShareOwnerLink(
+  idInput: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ url: string; expiresIn: number }> {
+  const id = parseIdInput(idInput)
+  return withShareLock(env, async () => {
+    const record = await readShareRecord(id, env)
+    if (!record) throw new ArtifactError('not_shared', "it isn't shared")
+    const now = Date.now()
+    const code = randomBytes(18).toString('base64url')
+    const hash = createHash('sha256').update(code).digest('hex')
+    const exp = now + 24 * 3600_000
+    record.ownerLinks = [
+      ...(record.ownerLinks ?? []).filter((link) => link.exp > now),
+      { hash, exp },
+    ].slice(-20)
+    await writeShareRecord(id, record, env)
+    return { url: `${record.url}#owner=${code}`, expiresIn: Math.floor((exp - now) / 1000) }
+  })
+}
+
+export async function exchangeShareOwnerCode(
+  shareId: string,
+  codeInput: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ visitor: string }> {
+  const code = codeInput.trim()
+  if (!code || code.length < 16 || code.length > 128) {
+    throw new ArtifactError('bad_request', 'owner link code is not valid')
+  }
+  const hash = createHash('sha256').update(code).digest('hex')
+  return withShareLock(env, async () => {
+    const record = await resolveSharedArtifact(shareId, env)
+    if (!record) throw new ArtifactError('not_found', 'there is no such shared artifact')
+    const now = Date.now()
+    const links = (record.ownerLinks ?? []).filter((link) => link.exp > now)
+    const index = links.findIndex((link) => {
+      const a = Buffer.from(link.hash, 'hex')
+      const b = Buffer.from(hash, 'hex')
+      return a.length === b.length && timingSafeEqual(a, b)
+    })
+    if (index < 0) {
+      throw new ArtifactError('bad_request', 'owner link is invalid or expired')
+    }
+    links.splice(index, 1)
+    record.ownerLinks = links
+    const visitor = randomBytes(24).toString('base64url')
+    record.ownerVisitors = { ...(record.ownerVisitors ?? {}), [visitor]: { created: now } }
+    await writeShareRecord(record.artifactId, record, env)
+    return { visitor }
   })
 }
 

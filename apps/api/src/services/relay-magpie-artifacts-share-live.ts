@@ -40,6 +40,7 @@ import {
   shareInviteRole,
   shareInviteTokenValid,
   shareInviteUsableForView,
+  shareVisitorIsOwner,
   type ArtifactShareRecord,
 } from './relay-magpie-artifacts-share.js'
 import { shareDataStoreScope, shareServerStoreScope } from './relay-magpie-artifacts-share-store.js'
@@ -70,6 +71,7 @@ function visitorMayAccess(
   request: FastifyRequest,
   visitorId: string,
 ): boolean {
+  if (shareVisitorIsOwner(share, visitorId)) return true
   if (share.access !== 'invited') return true
   const invite = readCookie(request, `magpie_share_${share.id}`)
   return (
@@ -101,6 +103,7 @@ export function shareWriterRole(
   inviteToken: string,
   visitorId = '',
 ): string {
+  if (shareVisitorIsOwner(share, visitorId)) return 'owner'
   return shareInviteRole(share, inviteToken) ?? shareAclRole(share, visitorId) ?? share.defaultRole
 }
 
@@ -163,6 +166,7 @@ export async function sharedPageRuntimeConfig(
   if (declared.endpoints) caps.endpoints = declared.endpoints
   if (declared.server) caps.server = declared.server
   const asked = share.requests.find((r) => r.visitor === visitorId)
+  const owner = shareVisitorIsOwner(share, visitorId)
   return {
     api: `/api/shares/${share.id}/rt`,
     token: await shareRuntimeToken(share.id, visitorId),
@@ -172,10 +176,10 @@ export async function sharedPageRuntimeConfig(
     home: `/s/${share.id}/`,
     viewer: {
       id: `v-${visitorId}`,
-      name: asked?.name ?? '',
-      owner: false,
-      guest: !share.visitorEmails?.[visitorId],
-      canEdit: shareRoleCanWrite(shareWriterRole(share, inviteToken, visitorId)),
+      name: owner ? 'Owner' : (asked?.name ?? ''),
+      owner,
+      guest: !owner && !share.visitorEmails?.[visitorId],
+      canEdit: owner || shareRoleCanWrite(shareWriterRole(share, inviteToken, visitorId)),
     },
   }
 }

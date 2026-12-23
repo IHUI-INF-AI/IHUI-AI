@@ -49,7 +49,7 @@ const merged = Object.fromEntries(
 
 const navOf = (loc: Locale): NavDict => merged[loc].nav ?? {}
 
-/** ADMIN_NAV 的 admin 路由(href 以 /admin 开头;仓库另有非 admin 路径也在此表里) */
+/** 后台导航的 admin 路由(href 以 /admin 开头;仓库另有非 admin 路径也在此表里) */
 const adminPaths = [
   '/admin',
   '/admin/users',

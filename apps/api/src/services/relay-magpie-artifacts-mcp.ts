@@ -71,6 +71,7 @@ import {
 import { CommentError, listCommentThreads } from './relay-magpie-artifacts-comments.js'
 import {
   createShareInviteLink,
+  createShareOwnerLink,
   getShareAccess,
   importSharedArtifact,
   revokeShareInviteLink,
@@ -496,6 +497,7 @@ export const ARTIFACTS_MCP_TOOLS = [
             'access',
             'set_access',
             'invite_link',
+            'owner_link',
             'revoke_link',
             'import',
           ],
@@ -1675,7 +1677,8 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
     act !== 'access' &&
     act !== 'set_access' &&
     act !== 'revoke_link' &&
-    act !== 'invite_link'
+    act !== 'invite_link' &&
+    act !== 'owner_link'
   ) {
     throw new ArtifactError('bad_action', `unknown share action ${JSON.stringify(act)}`)
   }
@@ -1748,6 +1751,11 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
         : `No active invite link "${linkId}" on "${ref.id}".`,
       out,
     )
+  }
+  if (act === 'owner_link') {
+    const link = await createShareOwnerLink(ref.id)
+    const out = { id: ref.id, ...link }
+    return textResult(JSON.stringify(link, null, 2), out)
   }
   if (act === 'invite_link') {
     const role = str(args, 'invite_role').trim() || str(args, 'default_role').trim()
