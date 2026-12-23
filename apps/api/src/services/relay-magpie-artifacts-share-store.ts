@@ -67,6 +67,54 @@ export function shareServerStoreScope(
   }
 }
 
+/** 取消分享前把访客写入的分享副本数据整体取回作者制品（rev 只增不减）。 */
+export async function takeBackShareStore(
+  artifactId: string,
+  shareId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  const src = join(shareStoreFolder(artifactId, shareId, env), 'data.json')
+  if (!existsSync(src)) return false
+  const raw = await fs.readFile(src, 'utf8')
+  const parsed = JSON.parse(raw) as Record<string, unknown>
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    !parsed.docs ||
+    typeof parsed.docs !== 'object' ||
+    Array.isArray(parsed.docs) ||
+    !Array.isArray(parsed.collections)
+  ) {
+    throw new Error('the shared copy data is not a valid artifact store')
+  }
+  const folder = artifactFolder(artifactId, env)
+  const dest = join(folder, 'data.json')
+  let localRev = 0
+  if (existsSync(dest)) {
+    try {
+      const local = JSON.parse(await fs.readFile(dest, 'utf8')) as { rev?: unknown }
+      localRev = Number(local?.rev) || 0
+    } catch {
+      localRev = 0
+    }
+  }
+  const next = {
+    ...parsed,
+    version: 1,
+    rev: Math.max(Number(parsed.rev) || 0, localRev),
+  }
+  await fs.mkdir(folder, { recursive: true, mode: 0o700 })
+  const tmp = `${dest}.${process.pid}.${Date.now()}.tmp`
+  try {
+    await fs.writeFile(tmp, JSON.stringify(next), { encoding: 'utf8', mode: 0o600 })
+    await fs.rename(tmp, dest)
+  } catch (e) {
+    await fs.rm(tmp, { force: true }).catch(() => undefined)
+    throw e
+  }
+  return true
+}
+
 /** 取消分享时清理站点侧副本数据（上游：taking a share down ends its object's data）。 */
 export async function removeShareStore(
   artifactId: string,

@@ -2698,3 +2698,38 @@
 - **验证读数**：share-email/share-owner/share-live **15/15 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：沿用现有分享锁、`emailSends` 持久化模式与错误码映射，未新增中间件或第二套限流器。
 - **边界说明**：网络维度按单个分享统计，未做跨分享共享计数；进程内访问申请限流与其余未完成项不变。
+
+### 第 409 批（2026-12-24）：访客退出当前设备（`DELETE /api/shares/:shareId/visitors/me`）
+
+- **缺口与目标**：上游支持结束当前设备密钥的登录态；此前访客运行令牌无设备维度，退出无法只撤销单台设备。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts`：分享记录新增 `revokedDevices`（最多 500 个）；新增 `revokeShareDevice` 在分享锁内记录被撤销的设备密钥。
+  - `relay-magpie-artifacts-share-live.ts`：新增 `ensureShareDevice` 读写 `magpie_device_<shareId>` HttpOnly Cookie；`shareRuntimeToken` 支持带设备维度的三段令牌 `visitor.device.sig`（签名覆盖分享、访客与设备），无设备参数时保留旧两段格式兼容；`verifyShareRuntimeToken` 校验三段签名后读取分享记录并拒绝已撤销设备；`sharedPageRuntimeConfig` 传入设备标识签发三段令牌。
+  - `routes/magpie-artifacts-share.ts`：分享页签发设备 Cookie 并传给运行时配置；新增 `DELETE /api/shares/:shareId/visitors/me`，撤销当前设备密钥并清除访客/设备两个 Cookie，返回 `{ok, revoked}`。
+  - 新增 `tests/relay-magpie-artifacts-share-device.test.ts`：页面下发两枚 Cookie 与三段令牌；同访客第二设备获得独立设备密钥与令牌；退出只使第一台设备旧令牌 403，第二台设备仍 200，退出响应清除 Cookie。
+- **验证读数**：share-device/share-live/share-owner/share-email **16/16 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有访客 Cookie、运行令牌 HMAC 签名与分享锁；仅在原函数上扩展设备参数和撤销列表，旧两段令牌继续可用。
+- **边界说明**：退出清空当前设备访客与设备 Cookie，已撤销设备列表随分享记录保存；跨分享全局邮箱账号、`artifact_repl`、Web/RN 展示、真实截图验收与生产部署仍未完成。
+
+### 第 410 批（2026-12-24）：跨分享全局邮箱账号（`magpie_account` Cookie）
+
+- **缺口与目标**：此前邮箱验证只把邮箱哈希记在单个分享的 `visitorEmails`，访客在另一个分享仍需重新验证；本次实现同一部署内跨分享生效的全局邮箱账号。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts`：新增 `SHARE_ACCOUNTS_NAME`（`<artifactsDir>/visitor-accounts.json`）与账号存储读取；新增 `shareAccountToken`（用部署页密钥 HMAC 签发 `emailHash.sig`）、`verifyShareAccountToken`（校验签名与账号已登记）、`registerShareAccount`（登记账号并返回 Cookie 令牌）、`bindShareVisitorAccount`（将验证邮箱绑定到指定分享的当前访客并持久化 `visitorEmails`）。
+  - `routes/magpie-artifacts-share.ts`：邮箱验证成功写 `magpie_account` HttpOnly 长 Cookie；分享页与 `_blob` 资源路由在邀请闸门前验证账号 Cookie 并绑定当前访客（`inviteGate` 增加 `visitorOverride`，首次访问无访客 Cookie 也能直接通过受邀校验）；退出当前设备时同时清除 `magpie_account`。
+  - 新增 `tests/relay-magpie-artifacts-share-account.test.ts`：在分享 A 验证 bob 邮箱取得全局账号 Cookie；携带它在另一个受邀分享 B 直接 200、访客自动绑定、`viewer.canEdit=true` 且可写数据库；未授权邮箱的分享 C 仍 403；伪造签名 Cookie 403；退出响应清除 `magpie_account`。
+  - 更新 `tests/relay-magpie-artifacts-share-email.test.ts`：验证成功且访客不变时不重设访客 Cookie，但仍下发 `magpie_account`。
+- **验证读数**：account/email/device/live/owner 五个测试文件 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有部署页密钥 HMAC（`artifactPageToken`）、分享锁、ACL 邮箱哈希匹配与 Cookie 解析，未引入外部账号系统。
+- **边界说明**：全局账号 Cookie 为无状态签名令牌，退出仅清浏览器 Cookie 并撤销当前设备运行令牌；已签发到其他设备的账号令牌不单独撤销。`artifact_repl`、Web/RN 展示、真实截图验收与生产部署仍未完成。
+
+### 第 411 批（2026-12-24）：取消分享时取回访客写入的分享副本数据
+
+- **缺口与目标**：上游 `RestoreDocs` 在停止分享时把分享副本的数据库整体取回作者制品；此前 `unshareArtifact` 直接删除 `share-store`，访客在分享期间写入的数据会丢失。
+- **实现**：
+  - `relay-magpie-artifacts-share-store.ts`：新增 `takeBackShareStore`，读取分享副本 `share-store/<shareId>/data.json`，校验 `docs`/`collections` 结构后整体写回作者 `data.json`（临时文件+重命名，权限 0600）；`rev` 取分享副本与本地较大值，只增不减；副本数据损坏时抛错且不覆盖本地。
+  - `relay-magpie-artifacts-share.ts`：`unshareArtifact` 在清理副本前，若分享记录 `data:true` 则先执行 `takeBackShareStore`，失败则中止取消分享并保留双方数据。
+  - `tests/relay-magpie-artifacts-share-live.test.ts`：停止分享后追加断言，访客通过分享端点写入的 `items/a`（endpoint）与 reducer 写入的 `items/server-note`（endpoint）都回到作者制品，且 `share-store` 仍被清理。
+- **验证读数**：share-live **11/11 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `shareStoreFolder`/`artifactFolder` 与数据文件协议，未新增第二套数据库。
+- **边界说明**：只处理声明 db 的分享副本；server 状态与上传文件仍按既有隔离方式在 `share-store` 清理，不回写作者 server 状态。其余历史未完成项不变。

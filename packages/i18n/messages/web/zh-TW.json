@@ -15448,7 +15448,11 @@
     "copyCode": "複製程式碼",
     "copied": "已複製",
     "copy": "複製",
-    "backToTop": "回到頂部"
+    "backToTop": "回到頂部",
+    "pageLoading": "頁面載入中",
+    "indexAll": "全站索引",
+    "indexCompany": "公司能力庫",
+    "indexSwitchAria": "頁面索引切換"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -17231,7 +17235,9 @@
       "searchHistory": "搜索歷史",
       "subtitle": "管理你的個人數據：導出、轉移與擦除",
       "title": "數據權利",
-      "userInfo": "賬戶信息"
+      "userInfo": "賬戶信息",
+      "exportFailed": "匯出資料失敗",
+      "portabilityFailed": "資料可攜性請求失敗"
     },
     "groups": {
       "title": "我的群組",
@@ -22494,7 +22500,7 @@
     "adminBackupJobs": "備份作業",
     "developerErrorCodes": "API 錯誤碼",
     "developerBenefits": "權益中心",
-    "invoices": "發票管理",
+    "invoices": "帳單與發票",
     "purchase": "購買 API",
     "availableChannels": "可用渠道",
     "agentTeams": "智慧代理團隊",
@@ -25089,7 +25095,7 @@
     "billingPageInfo": "第 {page}/{totalPages} 頁",
     "billingPrev": "上一頁",
     "billingStatus": "狀態",
-    "billingTitle": "賬單管理",
+    "billingTitle": "帳單與發票",
     "billingTotal": "共 {count} 條",
     "cacheCleanButton": "清理緩存",
     "cacheCleanDesc": "清理 WebView2 緩存以釋放磁盤空間(清理後建議重啟應用)",
@@ -25705,7 +25711,8 @@
     "dataExportLoginRequired": "請先登入後匯出個人資料",
     "billing": {
       "loginRequired": "登入後查看計費規則、用量與發票記錄"
-    }
+    },
+    "operationFailedRetry": "操作失敗，請稍後重試"
   },
   "shareContentPage": {
     "aiGenerated": "智匯 AI 生成",
@@ -37280,7 +37287,8 @@
     "fieldRobotMode": "機器人接收模式（STREAM/HTTP）",
     "sourceTenant": "本租戶獨立應用",
     "sourcePlatformEnv": "平臺環境憑證（僅預設租戶）",
-    "sourceNone": "未設定"
+    "sourceNone": "未設定",
+    "entryDesc": "飛書/釘釘/企業微信/微信自建應用依租戶隔離，終端成員掃碼接入"
   },
   "registryPage": {
     "all": "全部",

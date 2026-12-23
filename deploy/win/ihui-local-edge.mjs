@@ -1250,6 +1250,87 @@ function registerWorkerPrehydratedAssets(msg) {
   }
 }
 
+function deriveAutoCnyHtmlFromExplicitCny(htmlText) {
+  return String(htmlText || '')
+    .replaceAll('data-currency="CNY"', 'data-currency="auto"')
+    .replaceAll('\\"data-currency\\":\\"CNY\\"', '\\"data-currency\\":\\"auto\\"')
+    .replaceAll('\\"initialCurrency\\":\\"CNY\\"', '\\"initialCurrency\\":\\"auto\\"')
+}
+
+function fetchPrehydrateDynamicHtmlRaw(route, lang, cookie) {
+  return new Promise((resolve, reject) => {
+    const headers = {
+      host: HOST,
+      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'accept-language': lang || 'zh-CN',
+      'accept-encoding': 'identity',
+      'user-agent': 'ihui-edge-prewarm/1',
+      'x-ihui-edge-prewarm': '1',
+      'x-forwarded-host': HOST,
+      'x-forwarded-proto': 'https',
+    }
+    if (cookie) headers.cookie = cookie
+    const candidates = webUpstreamCandidates()
+    let done = false
+    const finish = (err, value) => {
+      if (done) return
+      done = true
+      if (err) reject(err)
+      else resolve(value)
+    }
+    const attempt = (idx) => {
+      if (done) return
+      if (idx >= candidates.length) { finish(new Error('no dynamic prehydrate upstream')); return }
+      const port = candidates[idx]
+      let moved = false
+      const retryNext = () => {
+        if (moved || done) return false
+        moved = true
+        attempt(idx + 1)
+        return true
+      }
+      let upstream
+      try {
+        upstream = http.request({
+          host: UPSTREAM_HOST,
+          port,
+          method: 'GET',
+          path: route,
+          headers,
+          timeout: WEB_DIRECT_TIMEOUT_MS,
+        }, (up) => {
+          const chunks = []
+          let total = 0
+          let overflow = false
+          up.on('data', (chunk) => {
+            total += chunk.length
+            if (total <= 16 * 1024 * 1024) chunks.push(chunk)
+            else { overflow = true; chunks.length = 0 }
+          })
+          up.on('error', (err) => { if (!retryNext()) finish(err) })
+          up.on('end', () => {
+            if (done) return
+            const status = up.statusCode || 502
+            if (retryableWebStatus(status) && retryNext()) return
+            if (status !== 200 || overflow) {
+              finish(new Error(`dynamic prehydrate upstream status=${status}${overflow ? ' too-large' : ''}`))
+              return
+            }
+            finish(null, { status, headers: responseHeaders(up), body: Buffer.concat(chunks) })
+          })
+        })
+      } catch (err) {
+        if (!retryNext()) finish(err)
+        return
+      }
+      upstream.on('timeout', () => upstream.destroy(new Error('dynamic prehydrate upstream timeout')))
+      upstream.on('error', (err) => { if (!retryNext()) finish(err) })
+      upstream.end()
+    }
+    attempt(0)
+  })
+}
+
 function hydrateStagedDynamicHtmlEntries() {
   if (stagedDynamicHydratePromise) return stagedDynamicHydratePromise
   const adopted = adoptedStagedHtml
@@ -1257,12 +1338,16 @@ function hydrateStagedDynamicHtmlEntries() {
   const revision = adopted.revision
   const coreRoutes = new Set(APP_SHELL_CORE_ROUTES)
   const tasks = []
+  const seenDescriptors = new Set()
+  const routeSet = new Set()
   for (const [descriptor, staged] of adopted.dynamicEntries) {
     const route = String(staged && staged.url || '')
     if (!route.startsWith('/')) continue
+    routeSet.add(route)
     const bucket = APP_SHELL_PREWARM_BUCKETS.find((b) =>
       dynamicStagedDescriptor(HOST, route, b.lang, b.cookie || '') === descriptor)
     if (!bucket) continue
+    seenDescriptors.add(descriptor)
     const isDefault = !bucket.cookie && String(bucket.lang || '').startsWith('zh-CN')
     const isCore = coreRoutes.has(route.split('?')[0])
     tasks.push({
@@ -1270,6 +1355,34 @@ function hydrateStagedDynamicHtmlEntries() {
       cacheKey: `${revision}\n${descriptor}`,
       priority: (isDefault ? 0 : 2) + (isCore ? 0 : 1),
     })
+  }
+  // 旧暂存快照可能只含部分语言/币种桶。按当前桶表补齐缺桶：只回源一次「英文显式 CNY」，
+  // 英文界面+中文浏览器头的自动 CNY 桶由同一份原文精确派生（仅 data-currency/initialCurrency 由显式改 auto）。
+  const missingFetchCache = new Map()
+  for (const route of routeSet) {
+    const isCore = coreRoutes.has(route.split('?')[0])
+    for (const bucket of APP_SHELL_PREWARM_BUCKETS) {
+      const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
+      if (seenDescriptors.has(descriptor)) continue
+      const cacheKey = `${revision}\n${descriptor}`
+      const cached = dynamicHtmlCache.get(cacheKey)
+      if (cached && Number.isFinite(cached.expiresAt) && cached.expiresAt > Date.now() + 1000) continue
+      const isDefault = !bucket.cookie && String(bucket.lang || '').startsWith('zh-CN')
+      const deriveAutoCny = bucket.cookie === 'locale=en' && !String(bucket.lang || '').startsWith('en')
+      const fetchBucket = deriveAutoCny
+        ? { cookie: 'locale=en; ihui-display-currency=CNY', lang: 'en-US,en;q=0.9' }
+        : bucket
+      const fetchDescriptor = dynamicStagedDescriptor(HOST, route, fetchBucket.lang, fetchBucket.cookie || '')
+      tasks.push({
+        descriptor, staged: null, route, lang: bucket.lang, cookie: bucket.cookie || '',
+        cacheKey, priority: (isDefault ? 0 : 2) + (isCore ? 0 : 1),
+        missing: true,
+        fetchDescriptor,
+        fetchLang: fetchBucket.lang,
+        fetchCookie: fetchBucket.cookie || '',
+        deriveAutoCny,
+      })
+    }
   }
   if (!tasks.length) return Promise.resolve()
   tasks.sort((a, b) => a.priority - b.priority)
@@ -1298,7 +1411,32 @@ function hydrateStagedDynamicHtmlEntries() {
         resolve()
       }
       const stale = () => adoptedStagedHtml !== adopted || webBuildRevision(activeWebBuildSignature) !== revision
-      const feed = (w) => {
+      const missingFetchActive = { count: 0 }
+      const missingFetchWaiters = []
+      const withFetchSlot = async (fn) => {
+        if (missingFetchActive.count >= 4) {
+          await new Promise((resolve) => missingFetchWaiters.push(resolve))
+        }
+        missingFetchActive.count += 1
+        try { return await fn() } finally {
+          missingFetchActive.count -= 1
+          const nextWaiter = missingFetchWaiters.shift()
+          if (nextWaiter) nextWaiter()
+        }
+      }
+      const fetchMissingRawOnce = (task) => {
+        let p = missingFetchCache.get(task.fetchDescriptor)
+        if (!p) {
+          p = withFetchSlot(() => fetchPrehydrateDynamicHtmlRaw(task.route, task.fetchLang, task.fetchCookie))
+            .catch((err) => {
+              missingFetchCache.delete(task.fetchDescriptor)
+              throw err
+            })
+          missingFetchCache.set(task.fetchDescriptor, p)
+        }
+        return p
+      }
+      const feed = async (w) => {
         if (settled) return
         if (stale() || next >= tasks.length) {
           if (next >= tasks.length && pending.size === 0) finish()
@@ -1308,16 +1446,43 @@ function hydrateStagedDynamicHtmlEntries() {
         const id = next++
         pending.set(id, task)
         try {
-          const bodyCopy = new Uint8Array(task.staged.body)
+          let status = 200
+          let headers = {}
+          let bodyBuf = null
+          let plain = false
+          let deriveAutoCny = false
+          if (task.staged) {
+            bodyBuf = task.staged.body
+            status = task.staged.status || 200
+            headers = task.staged.headers || {}
+          } else {
+            const fetched = await fetchMissingRawOnce(task)
+            if (settled) return
+            if (stale()) { pending.delete(id); finish(); return }
+            bodyBuf = fetched.body
+            status = fetched.status
+            headers = fetched.headers
+            plain = true
+            deriveAutoCny = Boolean(task.deriveAutoCny)
+          }
+          const bodyCopy = new Uint8Array(bodyBuf)
           w.postMessage({
             type: 'task', id, route: task.route, lang: task.lang, cookie: task.cookie,
-            status: task.staged.status || 200, headers: task.staged.headers || {}, body: bodyCopy,
+            status, headers, body: bodyCopy, plain, deriveAutoCny,
           }, [bodyCopy.buffer])
         } catch (err) {
+          if (settled) return
           pending.delete(id)
           fail += 1
           completed += 1
-          feed(w)
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+            console.log(`${new Date().toISOString()} staged dynamic hydrate prepare failed ${task && task.route}: ${err && err.message}`)
+          }
+          if (completed >= tasks.length) finish()
+          else feed(w)
+          if (completed % 100 === 0) {
+            console.log(`${new Date().toISOString()} hydrated staged dynamic progress ${completed}/${tasks.length} ok=${ok} fail=${fail} ${Date.now() - startedAt}ms`)
+          }
         }
       }
       const manifestOverrideData = {
@@ -1380,7 +1545,7 @@ function hydrateStagedDynamicHtmlEntries() {
       if (!workers.length) finish()
     })
     const remaining = adoptedStagedHtml === adopted ? adopted.dynamicEntries.size : 0
-    console.log(`${new Date().toISOString()} hydrated staged dynamic app-shell ${tasks.length - remaining > 0 ? tasks.length - remaining : 0}/${tasks.length} remaining=${remaining} ${Date.now() - startedAt}ms workers=${poolSize}`)
+    console.log(`${new Date().toISOString()} hydrated staged dynamic app-shell ok=${ok}/${tasks.length} remaining=${remaining} ${Date.now() - startedAt}ms workers=${poolSize}`)
   })().catch(() => {}).finally(() => {
     if (stagedDynamicHydratePromise === p) stagedDynamicHydratePromise = null
   })
@@ -8723,7 +8888,10 @@ async function runPrehydrateWorker() {
     try {
       flightLiveCache.clear()
       flightI18nAssetCache.clear()
-      const raw = await brotliDecompressAsync(Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength))
+      let raw = msg.plain
+        ? Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength)
+        : await brotliDecompressAsync(Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength))
+      if (msg.deriveAutoCny) raw = Buffer.from(deriveAutoCnyHtmlFromExplicitCny(raw.toString('utf8')), 'utf8')
       const syntheticReq = {
         method: 'GET',
         url: msg.route,

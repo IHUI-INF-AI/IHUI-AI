@@ -21,6 +21,7 @@ import {
 import {
   appendSetCookie,
   attachSharedRoomSocket,
+  ensureShareDevice,
   ensureShareVisitor,
   handleShareRuntimePost,
   serveShareEvents,
@@ -28,15 +29,19 @@ import {
   sharedPageRuntimeConfig,
 } from '../services/relay-magpie-artifacts-share-live.js'
 import {
+  bindShareVisitorAccount,
   createShareAccessRequest,
   exchangeShareOwnerCode,
   readShareBundle,
+  registerShareAccount,
   requestShareVisitorEmailCode,
+  revokeShareDevice,
   resolveSharedArtifact,
   shareAclRole,
   shareInviteTokenValid,
   shareInviteUsableForView,
   shareVisitorIsOwner,
+  verifyShareAccountToken,
   verifyShareVisitorEmailCode,
   type ArtifactShareRecord,
 } from '../services/relay-magpie-artifacts-share.js'
@@ -107,10 +112,11 @@ function inviteGate(
   request: FastifyRequest,
   reply: FastifyReply,
   share: ArtifactShareRecord,
+  visitorOverride?: string,
 ): boolean | FastifyReply {
   if (share.access !== 'invited') return true
   const token = requestInviteToken(request, share.id)
-  const visitor = cookieValue(request, `magpie_visitor_${share.id}`)
+  const visitor = visitorOverride ?? cookieValue(request, `magpie_visitor_${share.id}`)
   const viewOk =
     shareInviteUsableForView(share, token) ||
     shareInviteTokenValid(share, token) ||
@@ -202,9 +208,22 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
 
   server.get('/s/:shareId/*', async (request, reply) => {
     const shareId = String((request.params as { shareId?: string }).shareId ?? '')
-    const share = await loadShareOr404(shareId, reply)
+    let share = await loadShareOr404(shareId, reply)
     if ('statusCode' in share) return share
-    const gate = inviteGate(request, reply, share)
+    const visitorId = ensureShareVisitor(request, reply, share.id)
+    const deviceId = ensureShareDevice(request, reply, share.id)
+    const accountToken = cookieValue(request, 'magpie_account')
+    if (accountToken) {
+      const accountEmail = await verifyShareAccountToken(accountToken)
+      if (accountEmail && share.visitorEmails?.[visitorId] !== accountEmail) {
+        try {
+          share = await bindShareVisitorAccount(share.id, visitorId, accountEmail)
+        } catch {
+          // 删除或绑定冲突时保持原记录
+        }
+      }
+    }
+    const gate = inviteGate(request, reply, share, visitorId)
     if (gate !== true) return gate
     const wildcard = String((request.params as { '*'?: string })['*'] ?? '')
     const parts = wildcard
@@ -226,7 +245,6 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
       if (isHtml) {
         let html = rewriteSharedHtml(bytes.toString('utf8'), share.id)
         const meta = await readArtifactMeta(share.artifactId)
-        const visitorId = ensureShareVisitor(request, reply, share.id)
         html = injectArtifactRuntime(
           html,
           await sharedPageRuntimeConfig(
@@ -234,6 +252,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
             meta,
             visitorId,
             requestInviteToken(request, share.id),
+            deviceId,
           ),
         )
         if (!html.includes('data-magpie-owner-exchange')) {
@@ -264,9 +283,22 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
   server.get('/s/:shareId/_blob/:assetId', async (request, reply) => {
     const params = request.params as { shareId?: string; assetId?: string }
     const shareId = String(params.shareId ?? '')
-    const share = await loadShareOr404(shareId, reply)
+    let share = await loadShareOr404(shareId, reply)
     if ('statusCode' in share) return share
-    const gate = inviteGate(request, reply, share)
+    const visitorId = ensureShareVisitor(request, reply, share.id)
+    const deviceId = ensureShareDevice(request, reply, share.id)
+    const accountToken = cookieValue(request, 'magpie_account')
+    if (accountToken) {
+      const accountEmail = await verifyShareAccountToken(accountToken)
+      if (accountEmail && share.visitorEmails?.[visitorId] !== accountEmail) {
+        try {
+          share = await bindShareVisitorAccount(share.id, visitorId, accountEmail)
+        } catch {
+          // 删除或绑定冲突时保持原记录
+        }
+      }
+    }
+    const gate = inviteGate(request, reply, share, visitorId)
     if (gate !== true) return gate
     const asset = await openArtifactAsset(String(params.assetId ?? ''))
     if (!asset || asset.artifactId !== share.artifactId) {
@@ -383,6 +415,28 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
       })
     }
   }
+  const handleVisitorSignOut = async (request: FastifyRequest, reply: FastifyReply) => {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const device = cookieValue(request, `magpie_device_${shareId}`)
+    let revoked = false
+    try {
+      if (device) revoked = (await revokeShareDevice(shareId, device)).revoked
+    } catch (e) {
+      if (e instanceof ArtifactError && e.code === 'not_found') {
+        return reply
+          .status(404)
+          .send({ ok: false, error: { code: 'not_found', message: e.message } })
+      }
+      return reply
+        .status(500)
+        .send({ ok: false, error: { code: 'internal', message: 'could not sign out' } })
+    }
+    appendSetCookie(reply, `magpie_device_${shareId}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
+    appendSetCookie(reply, `magpie_visitor_${shareId}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
+    appendSetCookie(reply, `magpie_account=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
+    return reply.status(200).send({ ok: true, revoked })
+  }
+  server.delete('/api/shares/:shareId/visitors/me', handleVisitorSignOut)
   server.post('/api/shares/:shareId/owner', { bodyLimit: 4 << 10 }, handleOwnerExchange)
   server.post(
     '/api/shares/:shareId/visitors/email',
@@ -412,6 +466,11 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
           `magpie_visitor_${shareId}=${result.visitor}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`,
         )
       }
+      const account = await registerShareAccount(result.emailHash)
+      appendSetCookie(
+        reply,
+        `magpie_account=${account.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`,
+      )
       return reply
         .status(200)
         .header('Content-Type', 'application/json; charset=utf-8')

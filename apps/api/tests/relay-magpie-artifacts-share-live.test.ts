@@ -400,6 +400,13 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       const stopped = await callArtifactsMcpTool('share_artifact', { id, stop: true }, caller)
       expect(stopped.isError).not.toBe(true)
       expect(existsSync(shareStoreFolder(id, shareId))).toBe(false)
+      // 取消分享后，访客写入的分享副本数据整体回到作者制品。
+      expect(await artifactData(id, 'get', { path: 'items/a' })).toMatchObject({
+        source: 'endpoint',
+      })
+      expect(await artifactData(id, 'get', { path: 'items/server-note' })).toMatchObject({
+        seen: 'endpoint',
+      })
     } finally {
       await server.close()
     }
@@ -1033,3 +1040,4 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
     }
   })
 })
+

@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { useTranslations } from 'next-intl'
 import { useNavigationStore } from '@/stores/navigation'
 import { AiStuckHint } from '@/components/ai/ai-stuck-hint'
 import { PageSkeleton } from './PageSkeleton'
@@ -30,6 +31,7 @@ const MemoPageSkeleton = React.memo(PageSkeleton)
  * 预取命中的快切换(<150ms)骨架从未开始淡入,用户直接看到新页面,零骨架闪现。
  */
 export function NavLoadingOverlay() {
+  const t = useTranslations('common')
   const pending = useNavigationStore((s) => s.pending)
   return (
     <div
@@ -40,7 +42,7 @@ export function NavLoadingOverlay() {
           : 'pointer-events-none opacity-0 duration-75',
       )}
       role="status"
-      aria-label="页面加载中"
+      aria-label={t('pageLoading')}
     >
       <MemoPageSkeleton />
       <div className="absolute inset-x-0 bottom-6 flex justify-center px-4">

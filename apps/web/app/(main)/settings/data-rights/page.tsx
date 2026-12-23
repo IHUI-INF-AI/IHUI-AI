@@ -317,7 +317,7 @@ export default function DataRightsPage() {
                 {exporting ? t('exporting') : t('exportBtn')}
               </Button>
 
-              {exportError && <ErrorState message="数据导出失败" hint={exportError} dense />}
+              {exportError && <ErrorState message={t('exportFailed')} hint={exportError} dense />}
 
               {exportData && (
                 <div className="space-y-3 rounded-lg bg-muted/30 p-3">
@@ -385,7 +385,7 @@ export default function DataRightsPage() {
               </Button>
 
               {portabilityError && (
-                <ErrorState message="数据可携带性请求失败" hint={portabilityError} dense />
+                <ErrorState message={t('portabilityFailed')} hint={portabilityError} dense />
               )}
 
               {portabilityData && (

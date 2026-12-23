@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useNavigationStore } from '@/stores/navigation'
 
 /**
@@ -23,6 +24,7 @@ import { useNavigationStore } from '@/stores/navigation'
  * 本组件只保留顶部进度条。
  */
 export function NavigationProgress() {
+  const t = useTranslations('common')
   const pending = useNavigationStore((s) => s.pending)
   const end = useNavigationStore((s) => s.end)
   const pathname = usePathname()
@@ -65,7 +67,7 @@ export function NavigationProgress() {
       <div
         className="fixed left-0 right-0 top-0 z-notification h-0.5 overflow-hidden bg-primary/10"
         role="progressbar"
-        aria-label="页面加载中"
+        aria-label={t('pageLoading')}
       >
         <div className="h-full w-1/2 origin-left animate-[nav-progress_1s_ease-in-out_infinite] bg-primary" />
       </div>
