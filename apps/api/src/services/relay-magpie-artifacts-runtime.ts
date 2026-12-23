@@ -612,7 +612,14 @@ function onWindowMessage(e){
     mw({magpie:"artifact-shell",t:"mcp-response",req:d.req,result:d.result});
     return;
   }
-  if(d.t==="comment-mode"){commentMode=!!d.on;return}
+  if(d.t==="comment-mode"){commentMode=!!d.on;caAreas=!!d.on&&!!d.areas;if(caCurrent&&caCurrent.mode)try{caCurrent.mode(commentMode)}catch(_){};return}
+  if(d.t==="ca-threads"){caThreads=Array.isArray(d.threads)?d.threads:[];if(caCurrent&&caCurrent.threads)try{caCurrent.threads(caThreads.map(function(x){return Object.assign({},x)}))}catch(_){};return}
+  if(d.t==="ca-composing"){caComposing=!!d.on;if(caCurrent&&caCurrent.composing)try{caCurrent.composing(caComposing)}catch(_){};return}
+  if(d.t==="ca-claude"){if(caCurrent&&caCurrent.claude&&d.info)try{caCurrent.claude(d.info)}catch(_){};return}
+  if(d.t==="ca-reveal"){if(caCurrent&&caCurrent.reveal&&typeof d.id==="string")try{caCurrent.reveal(d.id)}catch(_){};return}
+  if(d.t==="ca-move"){handleCaMove(d);return}
+  if(d.t==="composed"){var cw=caReplies[d.req];if(!cw)return;delete caReplies[d.req];cw(d);return}
+  if(d.t==="ca-moved"){var mw=caMoves[d.n];if(!mw)return;delete caMoves[d.n];clearTimeout(mw.timer);mw.resolve(d);return}
   if(d.t==="theme"){applyTheme(d.theme);return}
   if(d.t==="pins"){
     pinsList=Array.isArray(d.list)?d.list.slice(0,500).filter(function(p){return p&&typeof p==="object"&&typeof p.id==="string"&&typeof p.path==="string"&&typeof p.x==="number"&&typeof p.y==="number"}).map(function(p){return {id:p.id,path:p.path,x:clamp01(p.x),y:clamp01(p.y)}}):[];
@@ -685,6 +692,82 @@ function answerSendAsk(d){
   }
   next();
 }
+var caCurrent=null,caSeq=0,caReplies={},caMoves={},caMoveSeq=0,caThreads=[],caComposing=false,caAreas=false,caZoom,caFrames=[],caPlacedMap=null,caPlacedRAF=false;
+function caPost(m){
+  if(!window.parent||window.parent===window)return;
+  m.source="magpie-page";
+  try{window.parent.postMessage(m,"*")}catch(_){}
+}
+function caAsk(m){
+  var parent=window.parent&&window.parent!==window?window.parent:null;
+  if(!parent)return Promise.reject(commentErr("unavailable","custom anchors open in magpie's viewer: open the page in its own tab"));
+  var req=++caSeq;
+  return new Promise(function(res,rej){
+    var timer=setTimeout(function(){delete caReplies[req];rej(commentErr("unavailable","magpie's viewer didn't answer"))},15000);
+    caReplies[req]=function(d){clearTimeout(timer);res(d)};
+    m.source="magpie-page";m.req=req;
+    try{parent.postMessage(m,"*")}catch(e){clearTimeout(timer);delete caReplies[req];rej(commentErr("unavailable","can't reach the viewer shell"))}
+  });
+}
+function caByteLen(s){
+  if(typeof TextEncoder==="function")return new TextEncoder().encode(s).length;
+  if(typeof unescape==="function")return unescape(encodeURIComponent(s)).length;
+  return s.length;
+}
+function caValidName(name){
+  return typeof name==="string"&&name.length>0&&caByteLen(name)<=256&&!/[\u0000-\u001f\u007f\u200b\ufeff]/.test(name);
+}
+function caSendPlaced(){
+  if(!caCurrent||!caPlacedMap)return;
+  var sx=typeof window.scrollX==="number"?window.scrollX:0,sy=typeof window.scrollY==="number"?window.scrollY:0;
+  var map={};
+  Object.keys(caPlacedMap).forEach(function(k){
+    var pt=caPlacedMap[k];
+    map[k]=pt?{x:pt.x-sx,y:pt.y-sy}:null;
+  });
+  var msg={t:"ca-placed",map:map};
+  if(caZoom!==undefined)msg.zoom=caZoom;
+  if(caFrames.length)msg.frames=caFrames.map(function(f){return Object.assign({},f,{x:f.x-sx,y:f.y-sy})});
+  caPost(msg);
+}
+function caSchedulePlaced(){
+  if(caPlacedRAF)return;
+  caPlacedRAF=true;
+  var run=function(){caPlacedRAF=false;caSendPlaced()};
+  if(typeof requestAnimationFrame==="function")requestAnimationFrame(run);else setTimeout(run,16);
+}
+function caDomAnchor(el,ev){
+  if(!el||el.nodeType!==1||el.isConnected===false)throw new TypeError("domAnchor takes an Element in the document");
+  var p=cssPathOf(el),r=el.getBoundingClientRect?el.getBoundingClientRect():{left:0,right:0,top:0,bottom:0};
+  var hasEv=ev&&typeof ev==="object"&&typeof ev.clientX==="number"&&typeof ev.clientY==="number";
+  var cx=hasEv?ev.clientX:(r.left+r.right)/2,cy=hasEv?ev.clientY:(r.top+r.bottom)/2;
+  var sx=typeof window.scrollX==="number"?window.scrollX:0,sy=typeof window.scrollY==="number"?window.scrollY:0;
+  return [p,{x:cx+sx,y:cy+sy}];
+}
+function caPointOf(target){
+  var sx=typeof window.scrollX==="number"?window.scrollX:0,sy=typeof window.scrollY==="number"?window.scrollY:0;
+  if(target&&target.nodeType===1){
+    if(target.isConnected===false)return null;
+    if(target.closest&&target.closest("[data-uncommentable]"))return {excluded:true};
+    var r=target.getBoundingClientRect?target.getBoundingClientRect():{left:0,right:0,top:0,bottom:0};
+    return {vx:(r.left+r.right)/2,vy:(r.top+r.bottom)/2,el:target};
+  }
+  if(target&&typeof target==="object"&&typeof target.x==="number"&&typeof target.y==="number"&&isFinite(target.x)&&isFinite(target.y)){
+    return {vx:target.x-sx,vy:target.y-sy};
+  }
+  return null;
+}
+function caReplyMove(n,payload){caPost(Object.assign({t:"ca-moved",n:n},payload))}
+function handleCaMove(d){
+  var n=d.n;
+  if(caCurrent&&caCurrent.move&&typeof d.id==="string"){
+    var sx=typeof window.scrollX==="number"?window.scrollX:0,sy=typeof window.scrollY==="number"?window.scrollY:0;
+    Promise.resolve().then(function(){return caCurrent.move(d.id,{x:Number(d.x)+sx,y:Number(d.y)+sy})}).then(function(r){
+      if(!r||typeof r!=="object"||typeof r.anchor!=="string")return caReplyMove(n,{id:d.id,refused:true});
+      caReplyMove(n,{id:d.id,anchor:r.anchor,label:r.label,detail:r.detail});
+    },function(){caReplyMove(n,{id:d.id,refused:true})});
+  }else caReplyMove(n,{id:d.id,refused:true});
+}
 var comments=(function(){
   var cdecl=(C.caps&&C.caps.comments)||{},composerOnly=cdecl.composer_only===true||cdecl.composerOnly===true;
   var api={
@@ -734,7 +817,74 @@ var comments=(function(){
     };
     api.canSendToClaude=function(){return commentFetch("can",null).then(function(j){return j&&typeof j.can==="string"?j.can:(j&&j.can?"available":"no_session")},function(){return "off"})};
   }
-  if(cdecl.customAnchors)api.customAnchors=function(){return Promise.reject(commentErr("capability_disabled","custom anchors aren't served here yet: the shell anchors comments to elements"))};
+  if(cdecl.customAnchors)api.customAnchors=function(handlers){
+    if(!handlers||typeof handlers!=="object"||typeof handlers.mode!=="function"||typeof handlers.threads!=="function"||typeof handlers.reveal!=="function"||
+      (handlers.composing!==undefined&&typeof handlers.composing!=="function")||
+      (handlers.drafts!==undefined&&typeof handlers.drafts!=="function")||
+      (handlers.claude!==undefined&&typeof handlers.claude!=="function")||
+      (handlers.posted!==undefined&&typeof handlers.posted!=="function")||
+      (handlers.move!==undefined&&typeof handlers.move!=="function")||
+      (handlers.hotkey!==undefined&&typeof handlers.hotkey!=="boolean")||
+      (handlers.pinsOutsideMode!==undefined&&typeof handlers.pinsOutsideMode!=="boolean")){
+      return Promise.reject(commentErr("invalid","customAnchors takes {mode, threads, reveal} callbacks"));
+    }
+    if(caCurrent)return Promise.reject(commentErr("invalid","a customAnchors or ui registration is already live - release() it first"));
+    var reg={mode:handlers.mode,threads:handlers.threads,reveal:handlers.reveal,composing:handlers.composing,drafts:handlers.drafts,claude:handlers.claude,posted:handlers.posted,move:handlers.move};
+    caCurrent=reg;
+    caPost({t:"ca-reg",on:true,claude:!!reg.claude,drafts:!!reg.drafts,posted:!!reg.posted,move:!!reg.move,hotkey:!!handlers.hotkey,pinsOutsideMode:!!handlers.pinsOutsideMode});
+    var alive=function(){return caCurrent===reg};
+    Promise.resolve().then(function(){
+      if(!alive())return;
+      if(commentMode)try{reg.mode(true)}catch(_){}
+      if(caComposing&&reg.composing)try{reg.composing(true)}catch(_){}
+    });
+    var handle={
+      compose:function(anchorName,target,opts){
+        if(!alive())return Promise.reject(commentErr("invalid","this customAnchors registration was released"));
+        if(!caValidName(anchorName))return Promise.reject(commentErr("invalid","compose takes a non-empty anchor name of at most 256 bytes"));
+        var pt=caPointOf(target);
+        if(!pt)return Promise.reject(commentErr("invalid","compose takes an Element or a {x, y} point in document CSS px"));
+        if(pt.excluded)return Promise.resolve(freeze({opened:false}));
+        var o=opts&&typeof opts==="object"?opts:{};
+        var anc=pt.el?{path:cssPathOf(pt.el),x:0.5,y:0.5,name:anchorName}:{name:anchorName,x:0.5,y:0.5};
+        return caAsk({t:"ca-compose",anchor:anc,at:{x:pt.vx,y:pt.vy},label:typeof o.label==="string"?o.label:"",detail:typeof o.detail==="string"?o.detail:"",area:!!o.area}).then(function(d){return freeze({opened:!!d.opened})});
+      },
+      open:function(id,target){
+        if(!alive())return Promise.reject(commentErr("invalid","this customAnchors registration was released"));
+        if(typeof id!=="string"||!id||id.length>256)return Promise.reject(commentErr("invalid","open takes a thread id"));
+        var pt=caPointOf(target);
+        if(!pt||pt.excluded)return Promise.reject(commentErr("invalid","open takes an Element or a {x, y} point in document CSS px"));
+        caPost({t:"ca-open",id:id,at:{x:pt.vx,y:pt.vy}});
+        return Promise.resolve();
+      },
+      placed:function(map,opts){
+        if(!alive()||!map||typeof map!=="object")return;
+        var next={};
+        Object.keys(map).forEach(function(k){
+          if(!k||k.length>256)return;
+          var pt=map[k];
+          if(pt===null&&k==="composer"){next[k]=null;return}
+          if(pt&&typeof pt==="object"&&typeof pt.x==="number"&&typeof pt.y==="number"&&isFinite(pt.x)&&isFinite(pt.y))next[k]={x:pt.x,y:pt.y};
+        });
+        caZoom=opts&&typeof opts.zoom==="number"&&opts.zoom>0?opts.zoom:undefined;
+        caFrames=opts&&Array.isArray(opts.frames)?opts.frames.slice(0,256):[];
+        caPlacedMap=next;
+        caSchedulePlaced();
+      },
+      domAnchor:caDomAnchor,
+      enterMode:function(){if(alive()&&!commentMode)caPost({t:"ca-enter"})},
+      exitMode:function(){if(alive()&&commentMode)caPost({t:"ca-exit"})},
+      openClaude:function(id){if(alive()&&typeof id==="string"&&id&&id.length<=256)caPost({t:"ca-claude-open",id:id})},
+      stopClaude:function(id,opts){if(alive()&&typeof id==="string"&&id&&id.length<=256)caPost({t:"ca-claude-stop",id:id,keep:!!(opts&&opts.keep)})},
+      release:function(){
+        if(!alive())return;
+        caCurrent=null;caThreads=[];caPlacedMap=null;
+        caPost({t:"ca-reg",on:false});
+      },
+      get areas(){return alive()&&caAreas}
+    };
+    return Promise.resolve(handle);
+  };
   return freeze(api);
 })();
 var pasteReq=0,pasteWait={};
