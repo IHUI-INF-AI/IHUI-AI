@@ -7336,17 +7336,22 @@ function requestInactiveTargetRoute(port, route, opts = {}) {
     const chunks = []
     let total = 0
     let overflow = false
-    const done = (reachable, ok) => {
+    const timeoutMs = Math.max(500, Number(opts.timeoutMs) || 8000)
+    const finish = (value) => {
       if (settled) return
       settled = true
-      resolve({ reachable, ok, status, headers: resHeaders, raw: capture && !overflow && chunks.length ? Buffer.concat(chunks) : null })
+      clearTimeout(overallTimer)
+      resolve(value)
+    }
+    const done = (reachable, ok, timedOut = false) => {
+      finish({ reachable, ok, timedOut, status, headers: resHeaders, raw: capture && !overflow && chunks.length ? Buffer.concat(chunks) : null })
     }
     const req = http.request({
       host: '127.0.0.1',
       port,
       method: 'GET',
       path: route,
-      timeout: 8000,
+      timeout: timeoutMs,
       headers: opts.headers || {
         host: HOST || 'fast.aizhs.top',
         accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -7368,8 +7373,10 @@ function requestInactiveTargetRoute(port, route, opts = {}) {
       }
       res.on('end', () => done(true, status >= 200 && status < 400))
       res.on('error', () => done(false, false))
+      res.on('aborted', () => done(false, false))
     })
-    req.on('timeout', () => { try { req.destroy() } catch {} ; done(false, false) })
+    const overallTimer = setTimeout(() => { try { req.destroy() } catch {} ; done(false, false, true) }, timeoutMs)
+    req.on('timeout', () => { try { req.destroy() } catch {} ; done(false, false, true) })
     req.on('error', () => done(false, false))
     req.end()
   })
@@ -7555,13 +7562,55 @@ function prewarmInactiveWebTarget() {
   inactiveTargetWarmSeenKey = key
   const startActive = active
   const routes = inactiveTargetWarmRoutes()
+  const routeTasks = []
+  for (const route of routes) {
+    const stagePlan = inactiveStagedPlan(route)
+    const tasks = []
+    if (stagePlan && stagePlan.kind === 'public') {
+      for (const plan of [stagePlan, ...inactiveStagedPublicVariantPlans(route, stagePlan)]) {
+        tasks.push({ route, kind: 'public', key: plan.key, headers: plan.headers })
+      }
+    } else if (stagePlan && stagePlan.kind === 'dynamic') {
+      const seen = new Set()
+      const addDynamicTask = (descriptor, headers) => {
+        if (!descriptor || seen.has(descriptor)) return
+        seen.add(descriptor)
+        tasks.push({ route, kind: 'dynamic', key: descriptor, headers })
+      }
+      addDynamicTask(stagePlan.key, stagePlan.headers)
+      for (const bucket of APP_SHELL_PREWARM_BUCKETS.slice(1)) {
+        const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
+        const headers = {
+          host: HOST || 'fast.aizhs.top',
+          accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'accept-language': bucket.lang,
+          'accept-encoding': 'identity',
+          'user-agent': 'ihui-edge-inactive-target-warm/1',
+        }
+        if (bucket.cookie) headers.cookie = bucket.cookie
+        addDynamicTask(descriptor, headers)
+      }
+    } else {
+      tasks.push({ route, kind: 'warm', key: '', headers: undefined })
+    }
+    routeTasks.push(tasks)
+  }
+  // 按“轮次”展开而不是每条路由一次性串行跑完 10 个桶：默认桶全员优先，任何慢路由不会堵住整条队列。
+  const maxRounds = routeTasks.reduce((max, list) => Math.max(max, list.length), 0)
+  const tasks = []
+  for (let round = 0; round < maxRounds; round++) {
+    for (const list of routeTasks) {
+      if (round < list.length) tasks.push(list[round])
+    }
+  }
   const startedAt = Date.now()
   const prewarmState = {
     color: targetColor,
     sha,
-    total: routes.length,
+    total: tasks.length,
     ok: 0,
     fail: 0,
+    processed: 0,
     completed: false,
     stopped: false,
     startedAt,
@@ -7573,76 +7622,43 @@ function prewarmInactiveWebTarget() {
     let cursor = 0
     let ok = 0
     let fail = 0
+    let processed = 0
     const worker = async () => {
-      while (cursor < routes.length && activeWebColor === startActive) {
-        const route = routes[cursor++]
-        const stagePlan = inactiveStagedPlan(route)
-        const requestOpts = stagePlan ? { capture: true, headers: stagePlan.headers } : {}
-        let result = { reachable: false, ok: false }
-        // 目标色实例可能刚被部署脚本拉起还在监听前：同一路由每 300ms 重试，直到连上或换槽（最多约 20 秒）。
-        for (let attempt = 0; attempt < 60 && activeWebColor === startActive; attempt++) {
-          result = await requestInactiveTargetRoute(port, route, requestOpts)
-          if (result.reachable) break
+      while (cursor < tasks.length && activeWebColor === startActive) {
+        const task = tasks[cursor++]
+        let result = { reachable: false, ok: false, timedOut: false }
+        for (let attempt = 0; attempt < 20 && activeWebColor === startActive; attempt++) {
+          result = await requestInactiveTargetRoute(port, task.route, task.headers ? { capture: true, headers: task.headers, timeoutMs: 6000 } : { timeoutMs: 6000 })
+          if (result.ok || result.reachable || result.timedOut) break
+          // 目标色实例可能刚被拉起尚未监听：只对连接失败做短重试；HTTP 5xx 或超时不重试，避免单条慢路由卡住全局队列。
           await new Promise((r) => setTimeout(r, 300))
         }
         if (activeWebColor !== startActive) break
         if (result.ok) {
           ok += 1
-          if (ok % 16 === 0) {
-            prewarmState.ok = ok
-            prewarmState.fail = fail
-            prewarmState.updatedAt = Date.now()
-            writeInactivePrewarmState(prewarmState)
-          }
-          if (stagePlan && result.raw) {
+          if (task.kind !== 'warm' && result.raw && task.key) {
             try {
-              const bucketSeen = new Set([stagePlan.key])
-              if (stagePlan.kind === 'dynamic') {
-                await storeStagedInactiveDynamicHtml(sha, stagePlan.key, route, result.status, result.headers, result.raw)
-                for (const bucket of APP_SHELL_PREWARM_BUCKETS.slice(1)) {
-                  if (activeWebColor !== startActive) break
-                  const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
-                  if (!descriptor || bucketSeen.has(descriptor)) continue
-                  bucketSeen.add(descriptor)
-                  const headers = {
-                    host: HOST || 'fast.aizhs.top',
-                    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                    'accept-language': bucket.lang,
-                    'accept-encoding': 'identity',
-                    'user-agent': 'ihui-edge-inactive-target-warm/1',
-                  }
-                  if (bucket.cookie) headers.cookie = bucket.cookie
-                  let bucketResult = null
-                  for (let attempt = 0; attempt < 2 && activeWebColor === startActive; attempt++) {
-                    bucketResult = await requestInactiveTargetRoute(port, route, { capture: true, headers })
-                    if (bucketResult.reachable && bucketResult.ok) break
-                  }
-                  if (bucketResult && bucketResult.ok && bucketResult.raw) {
-                    await storeStagedInactiveDynamicHtml(sha, descriptor, route, bucketResult.status, bucketResult.headers, bucketResult.raw)
-                  }
-                }
+              if (task.kind === 'dynamic') {
+                await storeStagedInactiveDynamicHtml(sha, task.key, task.route, result.status, result.headers, result.raw)
               } else {
-                await storeStagedInactiveHtml(sha, stagePlan.key, route, result.status, result.headers, result.raw)
-                for (const variantPlan of inactiveStagedPublicVariantPlans(route, stagePlan)) {
-                  if (activeWebColor !== startActive) break
-                  let variantResult = null
-                  for (let attempt = 0; attempt < 2 && activeWebColor === startActive; attempt++) {
-                    variantResult = await requestInactiveTargetRoute(port, route, { capture: true, headers: variantPlan.headers })
-                    if (variantResult.reachable && variantResult.ok) break
-                  }
-                  if (variantResult && variantResult.ok && variantResult.raw) {
-                    await storeStagedInactiveHtml(sha, variantPlan.key, route, variantResult.status, variantResult.headers, variantResult.raw)
-                  }
-                }
+                await storeStagedInactiveHtml(sha, task.key, task.route, result.status, result.headers, result.raw)
               }
             } catch {}
           }
         } else {
           fail += 1
         }
+        processed += 1
+        if (processed % 16 === 0 || processed === tasks.length) {
+          prewarmState.ok = ok
+          prewarmState.fail = fail
+          prewarmState.processed = processed
+          prewarmState.updatedAt = Date.now()
+          writeInactivePrewarmState(prewarmState)
+        }
       }
     }
-    await Promise.all(Array.from({ length: INACTIVE_TARGET_WARM_CONCURRENCY }, worker))
+    await Promise.all(Array.from({ length: Math.min(INACTIVE_TARGET_WARM_CONCURRENCY, Math.max(1, tasks.length)) }, worker))
     const bucket = stagedInactiveHtmlByRevision.get(sha)
     const stagedCount = bucket ? bucket.entries.size + bucket.dynamicEntries.size : 0
     const adoptedCount = adoptedStagedHtml && adoptedStagedHtml.revision === sha
@@ -7691,6 +7707,7 @@ function prewarmInactiveWebTarget() {
     }
     prewarmState.ok = ok
     prewarmState.fail = fail
+    prewarmState.processed = processed
     prewarmState.stopped = stopped
     prewarmState.completed = !stopped
     prewarmState.staged = stagedCount + adoptedCount
@@ -7698,7 +7715,7 @@ function prewarmInactiveWebTarget() {
     prewarmState.finishedAt = Date.now()
     prewarmState.updatedAt = prewarmState.finishedAt
     writeInactivePrewarmState(prewarmState)
-    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} staged=${stagedCount} adopted=${adoptedCount} prepared=${prewarmState.prepared} stopped=${stopped} ${Date.now() - startedAt}ms`)
+    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${tasks.length} tasks ok fail=${fail} staged=${stagedCount} adopted=${adoptedCount} prepared=${prewarmState.prepared} stopped=${stopped} ${Date.now() - startedAt}ms`)
   })().catch(() => {
     prewarmState.completed = false
     prewarmState.stopped = true
