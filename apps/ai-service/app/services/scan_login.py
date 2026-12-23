@@ -57,11 +57,11 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["z_c0"],
         "success_url_pattern": r"^https?://(www\.)?zhihu\.com/?($|#|\?)|/people/|/follow",
         "fallback_url_pattern": r"^https?://(www\.)?zhihu\.com/?$",
-        # 2026-09-30 实测:默认 tab 即「打开知乎App」码,链路本就可用;微信切换合成点击
-        # 不触发(监听绑内层节点)留档放弃。码 canvas 画入跨域图被污染(TAINTED,
-        # SecurityError)无法直接提取 → 走「网络捕获重绘」:页面 token 接口
-        # /api/v3/account/api/login/qrcode 响应含 link(扫码链接,与官方 canvas 码
-        # 内容一致),segno 用页面同一 token 重绘干净码,登录检测链路不受影响。
+        # 2026-09-30 实测:默认 tab 即「打开知乎App」码,链路本就可用;早期合成点击
+        # 不触发(监听绑内层节点),2026-12-23 改走真实按钮 locator + prefer_wechat:
+        # 用户要求能微信登录的一律微信登录,默认码还在也必须先切微信。
+        "prefer_wechat": True,
+        "scan_tab_selectors": ('button.Login-socialButton:has(svg.ZDI--Wechat24)',),
         "qr_capture": {
             "url_substring": "api/v3/account/api/login/qrcode",
             "store_key": "zhihu_link",
@@ -74,6 +74,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["SESSDATA", "DedeUserID"],
         "success_url_pattern": r"^https?://(www\.)?bilibili\.com/?($|#|\?)|bilibili\.com/index",
         # 2026-09-30 探针实测:登录页有 span.btn.wechat「微信登录」按钮(此前判断有误)
+        "prefer_wechat": True,
         "scan_tab_selectors": ('span.btn.wechat',),
     },
     "xiaohongshu": {
@@ -82,6 +83,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["web_session"],  # 2026-09-15:剔除 webId/a1 登录前游客 cookie,避免误报
         "success_url_pattern": r"^https?://(www\.)?xiaohongshu\.com/explore",
         # 2026-09-30 探针实测:登录层有 .tip-text.wechat 微信入口(图标+文本)
+        "prefer_wechat": True,
         "scan_tab_selectors": ('.tip-text.wechat',),
     },
     "weibo": {
@@ -90,6 +92,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["SUB", "MLOGIN"],
         "success_url_pattern": r"weibo\.com/u/\d+",
         # 2026-09-30 探针实测:登录页有「微信登录」span(cursor-pointer)
+        "prefer_wechat": True,
         "scan_tab_selectors": ('span:has-text("微信登录")',),
     },
     "douyin": {
@@ -120,6 +123,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["UserName", "UserToken", "UserSecret"],
         "success_url_pattern": r"^https?://(www\.)?csdn\.net/?($|#|\?)|blog\.csdn\.net",
         # 2026-09-30 探针实测:有「微信登录」tab(实测时已是 tabs-active,点击幂等)
+        "prefer_wechat": True,
         "scan_tab_selectors": ('span:has-text("微信登录")',),
     },
     "juejin": {
@@ -127,9 +131,11 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://juejin.cn/login",
         "success_cookies": ["sessionid", "signatureId"],
         "success_url_pattern": r"^https?://(www\.)?juejin\.cn/?($|#|\?)|/dashboard",
-        # 2026-09-30 实测:右侧「扫码登录」默认即掘金 App 码(img.qrcode-img,data:PNG),
-        # 链路本就可用。第三方「微信」图标是 OAuth 弹窗模式,主页面截图架构拿不到
-        # 弹窗里的码 → 不配微信计划。
+        # 2026-09-30 实测:右侧「扫码登录」默认即掘金 App 码。
+        # 2026-12-23 用户要求微信优先:登录页有微信图标(img.oauth-btn[alt="微信"]),
+        # 点开微信 OAuth 弹窗;上下文其它页截图/共享 cookie 检测已覆盖弹窗形态。
+        "prefer_wechat": True,
+        "scan_tab_selectors": ('img.oauth-btn[alt="微信"]',),
         "qr_image_selectors": ('img.qrcode-img',),
     },
     "shipinhao": {
@@ -152,6 +158,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_url_pattern": r"segmentfault\.com/u/",
         # 2026-09-29:登录页默认是密码表单,扫码入口是"微信登录"按钮 —— 通用文案清单
         # (扫码登录/二维码登录/微信扫码…)在思否页面上一个都匹配不到,二维码永远出不来。
+        "prefer_wechat": True,
         "scan_tab_selectors": ('button:has-text("微信登录")',),
     },
     "oschina": {
@@ -183,6 +190,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         #      而 checked 不变)—— 点击"成功"不等于勾上了,判据要验状态。
         #   ② 点微信图标 —— 主页随即整页跳到 open.weixin.qq.com/connect/qrconnect,
         #      码就在主页 DOM 的 img 里(与头条纯 HTTP 通道同一形态)。
+        "prefer_wechat": True,
         "scan_tab_selectors": (
             ("label.login-agreement span.ant-checkbox", "svg:has(use[*|href*='icon-wx'])"),
         ),
@@ -194,6 +202,10 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://www.jianshu.com/sign_in",
         "success_cookies": ["remember_user_token", "_jianshu_session"],
         "success_url_pattern": r"jianshu\.com/u/|jianshu\.com/writer",
+        # 2026-12-23 用户要求微信优先:简书登录页有微信入口 a#weixin,
+        # target=_blank 打开微信 OAuth 弹窗;共享 cookie + 上下文弹窗截图可承载。
+        "prefer_wechat": True,
+        "scan_tab_selectors": ('a#weixin',),
     },
     # ===== 第三批:六大号平台(2026-08-01 扩展)=====
     "baijiahao": {
@@ -237,6 +249,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_url_pattern": r"mp\.sohu\.com/(mp4|home)",
         # 2026-09-29 实测:登录层默认"账号登录"表单,扫码入口是"其他方式"排的
         # 微信圆标(.third .wx),点完 [class*="qrcode"] img 160×160 出现在页面里
+        "prefer_wechat": True,
         "scan_tab_selectors": (
             ('.navigation-login-wrap .login', '.third .wx'),
         ),
@@ -248,6 +261,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_url_pattern": r"login\.sina\.com\.cn/cgi|weibo\.com/u/",
         # 2026-09-30 探针实测:登录页 span[微信登录] 点击后出真微信官方码
         # (open.weixin.qq.com/connect/qrcode)→ 接入微信码通道
+        "prefer_wechat": True,
         "scan_tab_selectors": ('span:text("微信登录")',),
     },
     # ===== 视频平台(2026-08-01 扩展)=====
@@ -272,6 +286,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         # 2026-09-30 探针实测:百度统一登录层第三方行(.pass-phoenix-btn)微信图标
         # 点击后出微信码(passport.baidu.com/v2/api/qrcode)→ 接入;扫码确认后
         # BDUSS 登录态照常发放,success_cookies 检测不变
+        "prefer_wechat": True,
         "scan_tab_selectors": ('.pass-phoenix-btn a:has-text("微信")',),
     },
     "baidu_tieba": {
@@ -280,6 +295,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["BDUSS", "STOKEN", "TIEBA_USERTYPE"],
         "success_url_pattern": r"tieba\.baidu\.com/(index|home)",
         # 2026-09-30 探针实测:与百度知道同一 passport 登录层,微信图标同款可点出码
+        "prefer_wechat": True,
         "scan_tab_selectors": ('.pass-phoenix-btn a:has-text("微信")',),
     },
     "douban": {
@@ -289,6 +305,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_url_pattern": r"accounts\.douban\.com/passport|douban\.com/mine",
         # 2026-09-30 探针实测:登录表单第三方图标 a.link-3rd-wx 点击后出**真微信官方码**
         # (open.weixin.qq.com/connect/qrcode,160px)→ 接入
+        "prefer_wechat": True,
         "scan_tab_selectors": ('a.link-3rd-wx',),
     },
     "36kr": {
@@ -1908,7 +1925,26 @@ def _run_scan_task(task: ScanTask) -> None:
             #   ④ 都不成立 → 回到通用文案清单,按原语义点入口
             _qr_already_there = _ready_probe(page, _qr_wait_sels)
             _auto_layer = False
-            if _qr_already_there:
+            _wechat_switched = False
+            # 2026-12-23 用户要求:能微信登录的平台一律优先微信登录。
+            # 旧逻辑一旦页面自带默认 App 码就直接跳过入口点击,导致 B站/知乎/微博/
+            # CSDN 等配置了微信入口的平台实际一直在出 App 码 —— 这里必须先切微信。
+            if config.get("prefer_wechat") and _entry_sels:
+                _wechat_switched = _entry_plan(
+                    page,
+                    context,
+                    [_entry_sels],
+                    wait_s=2.5,
+                    qr_sels=_qr_wait_sels,
+                    on_click=_log_click,
+                )
+                if _wechat_switched:
+                    logger.info("[scan_login] 已按微信优先切换登录方式")
+                    # 给页面把默认码替换成微信码/弹出微信授权层留出渲染时间
+                    page.wait_for_timeout(800)
+            if _wechat_switched:
+                _auto_layer = _auto_layer_started()
+            elif _qr_already_there:
                 logger.info("[scan_login] 登录页已自带二维码(无需点入口)")
             elif (config.get("scan_tab_selectors") or ()) and _entry_sels:
                 _hit = _entry_plan(
@@ -1970,7 +2006,10 @@ def _run_scan_task(task: ScanTask) -> None:
             _update_qr_screenshot(task, page)
             task.stage = "ready"
 
-            task.message = f"请用 {config['name']} App 扫描二维码"
+            if config.get("prefer_wechat"):
+                task.message = f"请用微信扫描二维码登录 {config['name']}"
+            else:
+                task.message = f"请用 {config['name']} App 扫描二维码"
             logger.info(f"[scan_login] 任务 {task.task_id} 进入等待扫码状态")
             _persist_task(task)  # P2 修复(2026-08-06): 状态变更同步到 Redis
 

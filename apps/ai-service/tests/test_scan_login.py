@@ -229,6 +229,20 @@ def test_scan_tab_selectors_shape():
                 assert all(isinstance(s, str) and s for s in item), f"{pid} 计划项含非法选择器: {item!r}"
 
 
+def test_wechat_capable_platforms_prefer_wechat():
+    """能微信登录的平台必须显式 prefer_wechat 且配置微信入口 ——
+    2026-12-23 用户定规:能微信登录的一律微信登录,不得继续默认出平台 App 码。"""
+    for pid in ("zhihu", "bilibili", "xiaohongshu", "weibo", "csdn", "juejin", "jianshu", "oschina"):
+        cfg = PLATFORM_SCAN_CONFIG[pid]
+        assert cfg.get("prefer_wechat") is True, f"{pid} 未声明微信优先"
+        tabs = cfg.get("scan_tab_selectors")
+        assert tabs, f"{pid} 缺微信登录入口选择器"
+        joined = " ".join(str(x) for plan in tabs for x in (plan if isinstance(plan, (tuple, list)) else (plan,))).lower()
+        assert any(k in joined for k in ("微信", "wechat", "weixin", "wx")), (
+            f"{pid} 的入口选择器未指向微信: {tabs!r}"
+        )
+
+
 def test_qr_element_selectors_cover_wechat_qrconnect_iframe():
     """二维码候选必须含微信 qrconnect 内嵌 iframe(思否实测:主页面 img/canvas 全落空,
     码在 open.weixin.qq.com/connect/qrconnect 的 iframe 里 —— 截图合成像素,clip 外框即可)。"""
