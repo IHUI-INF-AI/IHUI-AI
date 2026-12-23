@@ -474,7 +474,7 @@ export async function serveShareServerEvents(
     }
     unsubscribe = watchServerSeq(share.artifactId, (seq) => send({ seq }), `share:${shareId}`)
     unsubscribeGone = subscribeArtifactEvents(share.artifactId, (event) => {
-      if (!event.deleted && !event.shareStopped) return
+      if (!event.deleted && !event.shareStopped && !event.shareAccessChanged) return
       cleanup()
     })
     beat = setInterval(() => {
@@ -542,7 +542,7 @@ export async function serveShareEvents(
       else send({})
     })
     const unsubscribeGone = subscribeArtifactEvents(share.artifactId, (event) => {
-      if ((!event.deleted && !event.shareStopped) || closed) return
+      if ((!event.deleted && !event.shareStopped && !event.shareAccessChanged) || closed) return
       cleanup()
       try {
         raw.end()
@@ -630,12 +630,16 @@ export async function attachSharedRoomSocket(
     hub.disconnect(conn)
   }
   unsubscribe = subscribeArtifactEvents(share!.artifactId, (event) => {
-    if (!event.deleted && !event.shareStopped) return
+    if (!event.deleted && !event.shareStopped && !event.shareAccessChanged) return
     cleanup()
     try {
       socket.close(
-        event.shareStopped ? 4003 : 4001,
-        event.shareStopped ? 'sharing stopped' : 'artifact deleted',
+        event.shareStopped ? 4003 : event.shareAccessChanged ? 4403 : 4001,
+        event.shareStopped
+          ? 'sharing stopped'
+          : event.shareAccessChanged
+            ? 'access changed'
+            : 'artifact deleted',
       )
     } catch {
       // 已断开
