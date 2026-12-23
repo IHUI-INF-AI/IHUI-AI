@@ -553,6 +553,7 @@ function anchorFor(el,x,y){
   return freeze(a);
 }
 var commentSeq=0,pendingComments=new Map(),commentMode=false;
+var sendAskers=[],askingSend={},sendAskSeq=0;
 function shellRequest(op,payload){
   var parent=window.parent&&window.parent!==window?window.parent:null;
   if(!parent)return Promise.reject(commentErr("consent_required","this page isn't in the viewer shell; comments need the shell to write"));
@@ -571,6 +572,8 @@ function onWindowMessage(e){
     if(d.ok)w.yes(freeze(d.result||{}));else{w.no(commentErr((d.error&&d.error.code)||"unavailable",(d.error&&d.error.message)||"the shell refused"))}
     return;
   }
+  if(d.t==="send-ask"){answerSendAsk(d);return}
+  if(d.t==="send-cancel"){var sc=askingSend[d.id];if(sc){delete askingSend[d.id];try{sc.abort()}catch(_){}}return}
   if(d.t==="save-response"){
     var dw=downloadWait[d.req];if(!dw)return;delete downloadWait[d.req];
     if(d.status==="saved")dw.yes(freeze({status:"saved"}));
@@ -603,17 +606,105 @@ function onPickClick(e){
   if(window.parent&&window.parent!==window){try{window.parent.postMessage({source:"magpie-page",t:"pick",anchor:anchor,label:label,quote:quote},"*")}catch(_){}}
 }
 if(typeof document!=="undefined"&&document&&typeof document.addEventListener==="function")document.addEventListener("click",onPickClick,true);
-var comments=freeze({
-  can:function(){return commentFetch("can",null).then(function(j){return freeze({can:!!j.can,role:j.role||"page"})})},
-  create:function(input){return shellRequest("create",input||{})},
-  reply:function(tid,text){return shellRequest("reply",{tid:String(tid||""),text:text})},
-  resolve:function(tid,resolved){return shellRequest("resolve",{tid:String(tid||""),resolved:resolved!==false})},
-  delete:function(tid,cid){return shellRequest("delete",{tid:String(tid||""),cid:cid===undefined?undefined:String(cid)})},
-  openComposer:function(input){return shellRequest("openComposer",input||{})},
-  anchorFor:anchorFor,
-  sendToClaude:function(){return Promise.reject(commentErr("consent_required","sending to an agent isn't wired in this build"))},
-  canSendToClaude:function(){return Promise.resolve("unsupported")}
-});
+function commentTextError(s){
+  if(typeof s!=="string"||!s.trim())return commentErr("invalid","a comment's text is a non-empty string");
+  var n=0;if(typeof TextEncoder==="function")n=new TextEncoder().encode(s).length;else if(typeof unescape==="function")n=unescape(encodeURIComponent(s)).length;else n=s.length;
+  if(n>4096)return commentErr("invalid","a comment is at most 4 KiB as UTF-8");
+  if(/[\u0000-\u0008\u000b-\u001f\u007f]/.test(s))return commentErr("invalid","a comment has no control characters but newlines and tabs");
+  return null;
+}
+function checkAnchorObj(a){return !!(a&&typeof a==="object"&&typeof a.path==="string"&&a.path&&typeof a.x==="number"&&typeof a.y==="number")}
+function labelOf(el){
+  var s="";try{s=String(el.getAttribute("aria-label")||el.getAttribute("title")||el.textContent||"")}catch(_){}
+  return s.replace(/\s+/g," ").trim().slice(0,80);
+}
+function normRect(r){
+  var l=r.left||0,t=r.top||0;
+  return {left:l,top:t,right:typeof r.right==="number"?r.right:l+(r.width||0),bottom:typeof r.bottom==="number"?r.bottom:t+(r.height||0)};
+}
+function shownPoint(e,range){
+  var rectOf=function(){return normRect((range||e).getBoundingClientRect())};
+  var r=rectOf();
+  var vw=typeof innerWidth==="number"?innerWidth:(window.innerWidth||r.right||1);
+  var vh=typeof innerHeight==="number"?innerHeight:(window.innerHeight||r.bottom||1);
+  if(!(r.bottom>0&&r.top<vh&&r.right>0&&r.left<vw)&&e.scrollIntoView){try{e.scrollIntoView({block:"nearest",inline:"nearest"})}catch(_){}r=rectOf()}
+  var mid=function(a,b,max){return (Math.max(a,0)+Math.min(b,max))/2};
+  return {x:mid(r.left,r.right,vw),y:range?Math.min(Math.max(r.bottom,0),vh):mid(r.top,r.bottom,vh)};
+}
+function sendAnswerToShell(d,handled,reply){
+  if(!window.parent||window.parent===window)return;
+  var m={source:"magpie-page",t:"send-answer",id:d.id,handled:!!handled};if(reply!==undefined)m.reply=reply;
+  try{window.parent.postMessage(m,"*")}catch(_){}
+}
+function answerSendAsk(d){
+  var ctl=typeof AbortController==="function"?new AbortController():{aborted:false,abort:function(){this.aborted=true}};
+  askingSend[d.id]=ctl;
+  var i=0,ls=sendAskers.slice();
+  var req=freeze({text:String(d.text||""),anchor:d.anchor==null?null:String(d.anchor),label:d.label||undefined,threadId:d.threadId||undefined});
+  function next(){
+    if(i>=ls.length||ctl.aborted){delete askingSend[d.id];if(!ctl.aborted)sendAnswerToShell(d,false);return}
+    var l=ls[i++],p;
+    try{p=l(req,{signal:ctl.signal})}catch(_){next();return}
+    Promise.resolve(p).then(function(a){
+      if(ctl.aborted){delete askingSend[d.id];return}
+      if(a&&a.handled){delete askingSend[d.id];sendAnswerToShell(d,true,typeof a.reply==="string"?a.reply.slice(0,500):undefined)}
+      else next();
+    },function(){if(ctl.aborted){delete askingSend[d.id];return}next()});
+  }
+  next();
+}
+var comments=(function(){
+  var cdecl=(C.caps&&C.caps.comments)||{},composerOnly=cdecl.composer_only===true||cdecl.composerOnly===true;
+  var api={
+    openComposer:function(input){
+      var o=input||{},el=null,range=null;
+      if(o.range&&o.range.commonAncestorContainer){range=o.range;el=range.commonAncestorContainer}
+      if(o.element)el=o.element;
+      if(el&&el.nodeType!==1)el=el.parentElement;
+      if(range||o.element||el||Object.prototype.hasOwnProperty.call(o,"element")||Object.prototype.hasOwnProperty.call(o,"range")){
+        if(!el||el.nodeType!==1||el.isConnected===false)return Promise.reject(commentErr("invalid","openComposer takes {element} or {range} in this document"));
+        var at=shownPoint(el,range),quote="";
+        if(range){try{quote=String(range).replace(/\s+/g," ").trim().slice(0,500)}catch(_){}}
+        return shellRequest("openComposer",{anchor:anchorFor(el,at.x,at.y),label:labelOf(el),quote:quote}).then(function(){return freeze({opened:true})});
+      }
+      return shellRequest("openComposer",o).then(function(){return freeze({opened:true})});
+    },
+    anchorFor:anchorFor,
+    can:function(){return commentFetch("can",null).then(function(j){return freeze({can:typeof j.can==="string"?j.can:(j.can?"available":"no_session"),role:j.role||"page"})},function(e){if(e&&e.code==="not_granted")return freeze({can:"off",role:"page"});throw e})},
+    onSendToClaude:function(l){
+      if(typeof l!=="function")throw new TypeError("onSendToClaude takes a function");
+      sendAskers.push(l);
+      return function(){var i=sendAskers.indexOf(l);if(i>=0)sendAskers.splice(i,1)};
+    }
+  };
+  if(!composerOnly){
+    api.create=function(input){return shellRequest("create",input||{})};
+    api.reply=function(tid,text){return shellRequest("reply",{tid:String(tid||""),text:text})};
+    api.resolve=function(tid,resolved){return shellRequest("resolve",{tid:String(tid||""),resolved:resolved!==false})};
+    api["delete"]=function(tid,cid){return shellRequest("delete",{tid:String(tid||""),cid:cid===undefined?undefined:String(cid)})};
+    api.sendToClaude=function(o){
+      var bad=commentTextError(o&&o.text);if(bad)return Promise.reject(bad);
+      var payload={text:o.text};
+      if(o.threadId)payload.threadId=String(o.threadId);
+      else if(checkAnchorObj(o.anchor)){
+        payload.anchor={path:o.anchor.path,x:o.anchor.x,y:o.anchor.y};
+        var found=null;try{if(typeof document.querySelector==="function")found=document.querySelector(o.anchor.path)}catch(_){}
+        if(found&&found.nodeType===1){
+          payload.label=labelOf(found);
+          try{payload.at=shownPoint(found)}catch(_){}
+        }
+      }else return Promise.reject(commentErr("invalid","sendToClaude takes {anchor, text} or {threadId, text}"));
+      return shellRequest("sendComposer",payload).then(function(j){return freeze({threadId:j&&j.threadId,commentId:j&&j.commentId})},function(e){
+        var code=(e&&e.code)||"unavailable";
+        var msg=code==="consent_required"?"the viewer didn't send it":code==="claude_unavailable"?"no agent can take it; nothing was posted":code==="not_found"?"that comment thread no longer exists":(e&&e.message)||"it can't be sent from here";
+        throw commentErr(code,msg);
+      });
+    };
+    api.canSendToClaude=function(){return commentFetch("can",null).then(function(j){return j&&typeof j.can==="string"?j.can:(j&&j.can?"available":"no_session")},function(){return "off"})};
+  }
+  if(cdecl.customAnchors)api.customAnchors=function(){return Promise.reject(commentErr("capability_disabled","custom anchors aren't served here yet: the shell anchors comments to elements"))};
+  return freeze(api);
+})();
 var downloadWait={},downloadSeq=0;
 function downloadErr(code,msg){var e=new Error(msg||code);e.name="DownloadsError";e.code=code;return e}
 var DOWNLOAD_TYPES={gif:"image/gif",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",txt:"text/plain;charset=utf-8",json:"application/json",md:"text/markdown;charset=utf-8",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",epub:"application/epub+zip",csv:"text/csv;charset=utf-8",ttf:"font/ttf",html:"text/html;charset=utf-8",svg:"image/svg+xml",pdf:"application/pdf",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",zip:"application/zip",fig:"application/octet-stream"};

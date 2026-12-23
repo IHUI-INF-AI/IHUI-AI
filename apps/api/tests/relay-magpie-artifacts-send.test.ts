@@ -346,6 +346,10 @@ describe('Magpie Artifacts send to agent', () => {
       expect(String((canPage.json.error as Record<string, unknown>).message)).toContain(
         'composer_only',
       )
+      const composerShell = await (
+        await fetch(`${addr}/a/${id}/`, { headers: { 'sec-fetch-dest': 'document' } })
+      ).text()
+      expect(composerShell).toContain('"composerOnly":true')
 
       const pub2 = await publishArtifact({
         html: '<!doctype html><html><body>anchors</body></html>',
@@ -355,6 +359,10 @@ describe('Magpie Artifacts send to agent', () => {
       const page2 = await artifactPageToken(id2)
       const shell2 = await artifactShellToken(id2)
       const base2 = `${addr}/a/${id2}/_api/comments`
+      const anchorsShell = await (
+        await fetch(`${addr}/a/${id2}/`, { headers: { 'sec-fetch-dest': 'document' } })
+      ).text()
+      expect(anchorsShell).toContain('"customAnchors":true')
       const list = await postJson(base2, { t: shell2, op: 'list' })
       expect(list.json.customAnchors).toBe(true)
       const created = await postJson(base2, { t: shell2, op: 'create', text: 'stop me' })

@@ -39,17 +39,18 @@ MODEL_TIER_FAST: Final = "fast"
 MODEL_TIER_STRONG: Final = "strong"
 MODEL_TIER_VALUES: Final = (MODEL_TIER_AUTO, MODEL_TIER_FAST, MODEL_TIER_STRONG)
 
-# 总管默认档（2026-12-23 10:20 生产实测回调）：OpenRouter `:free` 当主力时
-# 上游 504 频发，弱模型还把 Qwen 风格 XML 参数塞进 action 导致
-# `AGENT_ACTION_INVALID: run_summary\n<parameter=days>...`，并在限流后把错误
-# 文本当正常回复。此时豆包共享号池已恢复，带完整总管工具面能稳定调
-# `master_schedule`/`agent_ops`，故默认档回调为豆包 glm-5-4；降级链保留
-# OpenRouter 零价 `:free` 作跨厂商兜底（不产生任何付费）。
-DEFAULT_MASTER_CHAT_MODEL: Final = "doubao/person-glm-5-4"
-# 主模型调用异常/空回包时的降级顺序：豆包号池强工具模型 → OpenRouter 零价
-# `:free` → 豆包快模型，跨厂商交替，避免单一上游整池限流时白等一整串。
+# 总管默认档（2026-12-23 李总定规）：默认必须是豆包免费池的 DeepSeek V4.1 Flash
+# （`doubao/person-deepseek-v4-1-flash-261017`，实测完整总管工具面 14.9s 调
+# `master_schedule` 成功）；备选明确优先 WorkBuddy 免费档 `hy4flash-free`
+# （实测 7.3s 调工具成功），两者都不产生付费。OpenRouter `:free` 只保留在
+# 后续降级链做跨厂商兜底。
+DEFAULT_MASTER_CHAT_MODEL: Final = "doubao/person-deepseek-v4-1-flash-261017"
+# 主模型调用异常/空回包时的降级顺序：先 WorkBuddy 免费档 hy4flash-free，
+# 再豆包免费池其它强工具模型，交错 OpenRouter 零价 `:free`。
 MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
+    "workbuddy/hy4flash-free",
     "doubao/person-kimi-k3-1-pro-261111",
+    "doubao/person-glm-5-4",
     "openrouter/nvidia/nemotron-3.5-lightning:free",
     "doubao/person-qwen3-8-flash",
     "openrouter/recursive/flint-v1.1:free",
@@ -113,7 +114,7 @@ def master_fallback_models(
     if explicit and explicit.strip():
         return []
     primary_key = _canonical_model_id(primary or "")
-    # 默认档是当前生产实测最稳的豆包 glm-5-4：主模型不是它时，
+    # 默认档是李总指定的豆包免费 DeepSeek V4.1 Flash：主模型不是它时，
     # 降级链先试它，再排其它候选（主模型就是它时自动去重）。
     ordered = (DEFAULT_MASTER_CHAT_MODEL, *MASTER_FALLBACK_MODELS)
     out: list[str] = []
