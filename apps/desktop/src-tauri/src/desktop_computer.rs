@@ -254,6 +254,7 @@ pub fn is_known_error_code(code: &str) -> bool {
             | "ELEMENT_NOT_FOUND"
             | "APP_NOT_FOUND"
             | "NO_FOREGROUND_WINDOW"
+            | "PRIVACY_SHIELDED"
             | "EXECUTION_FAILED"
     )
 }
@@ -277,7 +278,7 @@ fn remember_external_foreground() {
     }
 }
 
-fn external_foreground_hwnd() -> Option<isize> {
+pub(crate) fn external_foreground_hwnd() -> Option<isize> {
     let fg = unsafe { GetForegroundWindow() };
     if !is_own_process_window(fg) {
         LAST_EXTERNAL_FOREGROUND.store(fg.0 as isize, Ordering::Relaxed);
@@ -741,7 +742,7 @@ fn finish_read_only(action: &str, params: &Value) {
 fn outcome_for_error(code: &str) -> &'static str {
     match code {
         "USER_DECLINED" => "declined",
-        "GUIDE_ONLY" | "DRY_RUN" | "DUPLICATE_ACTION" => "blocked",
+        "GUIDE_ONLY" | "DRY_RUN" | "DUPLICATE_ACTION" | "PRIVACY_SHIELDED" => "blocked",
         _ => "failed",
     }
 }
@@ -760,6 +761,7 @@ pub(crate) fn failure_reason(code: &str) -> &'static str {
         "ELEMENT_NOT_FOUND" => "当前窗口里没找到这个可点控件",
         "APP_NOT_FOUND" => "没找到这个应用，换个准确的名字试试",
         "NO_FOREGROUND_WINDOW" => "当前没有可操作的前台窗口",
+        "PRIVACY_SHIELDED" => "隐私保护，已停止截屏",
         _ => "系统没执行成功，可以让我再试一次",
     }
 }
@@ -960,6 +962,16 @@ fn focus_label_from(title: &str, app_name: &str) -> String {
     }
 }
 
+pub(crate) fn window_title_text(hwnd: windows::Win32::Foundation::HWND) -> String {
+    let len = unsafe { GetWindowTextLengthW(hwnd) };
+    if len <= 0 {
+        return String::new();
+    }
+    let mut buf = vec![0u16; len as usize + 1];
+    let written = unsafe { GetWindowTextW(hwnd, &mut buf) };
+    String::from_utf16_lossy(&buf[..written.max(0) as usize])
+}
+
 fn current_focus_label() -> String {
     let fg = unsafe { GetForegroundWindow() };
     // 用户在 HUD 本地口令条里输入时,前台是协作条自己;这时显示刚才那个外部应用的名字。
@@ -969,14 +981,9 @@ fn current_focus_label() -> String {
             let hwnd = windows::Win32::Foundation::HWND(
                 remembered as *mut core::ffi::c_void,
             );
-            let len = unsafe { GetWindowTextLengthW(hwnd) };
-            if len > 0 {
-                let mut buf = vec![0u16; len as usize + 1];
-                let written = unsafe { GetWindowTextW(hwnd, &mut buf) };
-                let title = String::from_utf16_lossy(&buf[..written.max(0) as usize]);
-                if !title.is_empty() {
-                    return focus_label_from(&title, "");
-                }
+            let title = window_title_text(hwnd);
+            if !title.is_empty() {
+                return focus_label_from(&title, "");
             }
         }
     }
@@ -993,6 +1000,10 @@ fn is_read_only(action: &str) -> bool {
 async fn execute_read_only(action: &str, params: &Value) -> Result<Value, ComputerError> {
     match action {
         "screenshot_screen" => {
+            // Skydive 类隐私底线:敏感应用/隐私标题/密码输入框前不截屏,模型参数无法关闭。
+            if let Some(reason) = crate::desktop_privacy::active_shield_reason() {
+                return Err(ComputerError::new("PRIVACY_SHIELDED", reason));
+            }
             let display_index = params
                 .get("displayIndex")
                 .and_then(Value::as_u64)
