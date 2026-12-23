@@ -73,6 +73,8 @@ interface ConversationListRow {
 
 /** 与 Web messages/[type] PageClient 的 PAGE_SIZE 同一档 */
 const PAGE_SIZE = 10
+/** AI 对话记录页签:展示 AI 聊天会话(不是人与人私信,私信另走 MessageDirect) */
+const AI_CHAT_TAB = 'ai-chat'
 
 /**
  * Web 侧栏 /messages/{notice,comment,fans} 的查询类型。
@@ -139,8 +141,7 @@ export function MessageCenterScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<RouteProp<Record<'MessageCenter', { type?: string }>, 'MessageCenter'>>()
   // Web 侧栏 /messages/{notice,comment,fans} 是三个真实入口，深链直达必须落在对应 tab，
-  // 否则点「评论」进来还是通知列表 = 静默错页。like / favorite / private-letter 在
-  // Web 端自己也是空态，一律回落到默认的通知 tab。
+  // 其余未知类型一律回落到默认通知页签。AI 对话页签用独立 key,避免与真实私信混淆。
   const [activeTab, setActiveTab] = useState<MessageTab>(() => {
     const requested = route.params?.type
     return requested === 'comment' || requested === 'fans' ? requested : 'notice'
@@ -157,16 +158,16 @@ export function MessageCenterScreen() {
       { key: 'notice', label: t('menu.notificationList') },
       { key: 'comment', label: t('tagsPage.groupComment') },
       { key: 'fans', label: t('follow.fans') },
-      { key: 'private-letter', label: t('messageDirect.title') },
+      { key: AI_CHAT_TAB, label: t('messageCenter.aiConversations') },
     ],
     [t],
   )
 
-  /** 会话列表单独取:它不属于通知分页,只随首屏与回屏重取(原实现里挂在同一个 load 上) */
+  /** 会话列表单独取:只在 AI 对话页签按需加载,避免打开消息中心时白跑一次请求 */
   const loadConversations = useCallback(async () => {
     try {
       // 会话列表走会话域接口 /api/chat/conversations:消息中心点条目要进 Chat,
-      // 与私信列表不是同一张表;分页/置顶标记都由会话接口原生返回。
+      // 与真实私信列表(MessageDirect)不是同一张表;分页/置顶标记都由会话接口原生返回。
       const convRes = await listConversations({ page: 1, pageSize: PAGE_SIZE })
       if (!convRes.success || !convRes.data) return
       const convList = (convRes.data.conversations ?? []) as unknown as ConversationListRow[]
@@ -189,7 +190,7 @@ export function MessageCenterScreen() {
   }, [t])
 
   /**
-   * 取一页通知。私信 tab(以及 like/favorite)没有通知接口 ⇒ 直接回空,
+   * 取一页通知。AI 对话页签没有通知接口 ⇒ 直接回空,
    * 与"清空列表 + total=0"的老口径一致(hook 收到空数组即清空并判到底)。
    */
   const fetcher = useCallback(
@@ -218,14 +219,14 @@ export function MessageCenterScreen() {
   })
 
   useEffect(() => {
-    void loadConversations()
-  }, [loadConversations])
+    if (activeTab === AI_CHAT_TAB) void loadConversations()
+  }, [activeTab, loadConversations])
 
-  /** 回屏即重取(对齐小程序 useDidShow 的每次显示刷新):通知与会话一起对齐 */
+  /** 回屏即重取(对齐小程序 useDidShow 的每次显示刷新):通知必刷,AI 对话页签按需刷 */
   const reload = useCallback(() => {
     list.refresh()
-    void loadConversations()
-  }, [list, loadConversations])
+    if (activeTab === AI_CHAT_TAB) void loadConversations()
+  }, [activeTab, list, loadConversations])
   useRefreshOnFocus(reload)
 
   const onSelectTab = (tab: MessageTab) => {
@@ -383,7 +384,7 @@ export function MessageCenterScreen() {
         onBack={() => navigation.goBack()}
         colorScheme={resolvedTheme}
         tabs={tabs}
-        conversationsTab="private-letter"
+        conversationsTab={AI_CHAT_TAB}
         search={{
           value: searchKeyword,
           placeholder: t('messageCenter.searchPh'),
@@ -398,8 +399,8 @@ export function MessageCenterScreen() {
         emptyText={
           keyword
             ? t('messageCenter.notFound')
-            : activeTab === 'private-letter'
-              ? t('messageDirect.empty')
+            : activeTab === AI_CHAT_TAB
+              ? t('messageCenter.aiConversationsEmpty')
               : undefined
         }
         onToast={onToast}

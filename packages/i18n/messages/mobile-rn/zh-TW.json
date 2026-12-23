@@ -1915,6 +1915,8 @@
     "publishedCount": "已發布數",
     "pendingCount": "待審核數",
     "conversations": "對話數",
+    "aiConversations": "AI 對話",
+    "aiConversationsEmpty": "暫無 AI 對話",
     "messages": "訊息數",
     "tokens": "Token 消耗",
     "avgRating": "平均評分",
