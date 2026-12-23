@@ -57,13 +57,20 @@ import {
   runEndpointScript,
 } from './relay-magpie-artifacts-endpoints.js'
 import { checkArtifact } from './relay-magpie-artifacts-check.js'
+import {
+  ARTIFACT_COMMENTS_TOOL_DEF,
+  ARTIFACT_ROOM_TOOL_DEF,
+  runArtifactCommentsTool,
+  runArtifactRoomTool,
+} from './relay-magpie-artifacts-comments-mcp.js'
+import { CommentError } from './relay-magpie-artifacts-comments.js'
 
 export const ARTIFACTS_MCP_ENDPOINT = '/mcp/magpie/artifacts'
 export const ARTIFACTS_MCP_SERVER_NAME = 'ihui-magpie-artifacts'
 const ARTIFACTS_MCP_SERVER_TITLE = 'Magpie Artifacts'
 const ARTIFACTS_MCP_SERVER_VERSION = '1.0.0'
 
-interface ArtifactsCaller {
+export interface ArtifactsCaller {
   dir?: string
   agent?: string
 }
@@ -305,6 +312,8 @@ export const ARTIFACTS_MCP_TOOLS = [
       additionalProperties: false,
     },
   },
+  ARTIFACT_COMMENTS_TOOL_DEF,
+  ARTIFACT_ROOM_TOOL_DEF,
   {
     name: 'list_artifacts',
     title: 'List artifacts',
@@ -452,6 +461,8 @@ const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'artifact_check {"id": "<id-or-url>", "action": "verify"} statically checks a published version (doctype, title, script balance, JSON script blocks, relative file and /_blob/ asset references, claude.use() capability declarations) and includes recent page runtime telemetry; action "preview" runs verify and reports browser_available:false in this deployment when no headless browser is available.',
+  'artifact_comments {"id": "<id-or-url>", "action": "read"} reads comment threads (filter status all/open/resolved, cursor, limit); reply/resolve/reopen/delete/status/watch/unwatch/resume_replies manage them, watch long-polls up to 60s and accepts since/after_stamp.',
+  'artifact_room {"id": "<id-or-url>", "action": "send", "room": "lobby", "topic": "update", "data": {"k": 1}} broadcasts to connected pages in a room (topic ^[a-z][a-z0-9_.-]{0,47}$, data <=4096 bytes JSON); action "peers" lists connected pages.',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
   'publish_artifact updates can pass edits [{path?, old_str, new_str, replace_all?}] (up to 100 targeted replacements against the latest page/files without resending the page), force/overwrite_unread to bypass version locks, root as the base folder for relative file_path/files paths, and icon/session_context/pin for artifact-level metadata. passing an existing id with only metadata fields (icon, session_context, pin, title, description) updates metadata without creating a version; empty strings clear icon/session_context. With asset:true, publish_artifact uploads local files from file_path/file_paths (up to 32, inferred MIME from extension or content_type override) or copies assets from another artifact with from_id/from_url + asset_ids, returning the new /_blob/ ids and asset usage; files entries also accept {"artifact": "<id-or-url>", "path": "file-or-index.html", "version": n} to copy a file from another artifact version. delete_artifact with asset_id/asset_ids deletes only those assets; without them it deletes the whole artifact.',
   'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, network, paste, comments, downloads, files, mcp, dictation, tts, sample, embed, reads, trace, endpoints, server, session, call, desktop and ui (notifications is accepted as a declared but unserved capability and resolves null); window.claude also carries non-enumerable claude.hot for hot-reload state handoff across version updates (snapshot/ready/accept/restart, data and scroll/focus restoration); the agent/owner can also read and write `db` data through artifact_data.',
@@ -685,6 +696,14 @@ export async function callArtifactsMcpTool(
       })
       return textResult(JSON.stringify(res, null, 2), res as unknown as Record<string, unknown>)
     }
+    if (toolName === 'artifact_comments') {
+      const res = await runArtifactCommentsTool(args, caller)
+      return textResult(JSON.stringify(res, null, 2), res)
+    }
+    if (toolName === 'artifact_room') {
+      const res = await runArtifactRoomTool(args, caller)
+      return textResult(JSON.stringify(res, null, 2), res)
+    }
     if (toolName === 'share_artifact') {
       const ref = refOf(str(args, 'id'))
       const url = artifactPageUrl(ref.id, 0)
@@ -699,6 +718,7 @@ export async function callArtifactsMcpTool(
   } catch (e) {
     if (e instanceof ArtifactError) return textResult(e.message, { code: e.code }, true)
     if (e instanceof ArtifactRuntimeError) return textResult(e.message, { code: e.code }, true)
+    if (e instanceof CommentError) return textResult(e.message, { code: e.code }, true)
     return textResult(errorText(e), undefined, true)
   }
 }

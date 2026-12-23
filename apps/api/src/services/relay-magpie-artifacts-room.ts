@@ -615,6 +615,110 @@ export class ArtifactRoomHub {
     const self = room.peers.values().next().value as ArtifactRoomConnection | undefined
     return self ? this.peerList(key, self) : []
   }
+
+  /** 按制品汇总房间内所有在线页面（本地 + 跨进程远端），供 agent_room peers 工具读取。 */
+  artifactRoomPeers(artifactId: string, roomName: string): ArtifactRoomPeer[] {
+    const key = roomKey(artifactId, roomName)
+    const room = this.rooms.get(key)
+    const out: ArtifactRoomPeer[] = []
+    if (room) {
+      for (const conn of room.peers.values()) {
+        out.push({
+          peer: conn.id,
+          by: conn.by,
+          kind: 'viewer',
+          presence: presenceClone(this.presenceMap(conn).get(key) ?? {}),
+          sameTab: false,
+          isMe: false,
+          guest: false,
+        })
+      }
+    }
+    for (const peer of this.remoteMap(key).values()) {
+      out.push({
+        ...peer,
+        kind: 'viewer',
+        presence: presenceClone(peer.presence || {}),
+        sameTab: false,
+        isMe: false,
+        guest: false,
+      })
+    }
+    return out
+  }
+
+  /** 服务端 agent 向房间广播一条消息；返回本地送达的连接数（另通过总线通知其他进程）。 */
+  artifactRoomBroadcast(
+    artifactId: string,
+    roomName: string,
+    topic: string,
+    data: unknown,
+    hasData: boolean,
+    agent: string,
+  ): number {
+    validateArtifactRoomBroadcast(roomName, topic, data, hasData)
+    const key = roomKey(artifactId, roomName)
+    const from = {
+      peer: 'agent',
+      by: agent || 'agent',
+      kind: 'agent',
+      presence: {},
+      sameTab: false,
+      isMe: false,
+      guest: false,
+    }
+    const room = this.rooms.get(key)
+    let reached = 0
+    if (room) {
+      for (const peer of room.peers.values()) {
+        try {
+          peer.send({
+            t: 'msg',
+            room: roomName,
+            topic,
+            ...(hasData ? { data } : {}),
+            from,
+          })
+          reached++
+        } catch {
+          // 单个连接发送异常不影响其他连接
+        }
+      }
+    }
+    reached += this.remoteMap(key).size
+    this.emitBus({
+      k: 'msg',
+      a: artifactId,
+      r: roomName,
+      topic,
+      ...(hasData ? { data } : {}),
+      from,
+    })
+    return reached
+  }
+}
+
+/** 校验 agent 房间广播参数：房间名、主题、JSON 深度与 4096 字节上限（与页面 emit 同口径）。 */
+export function validateArtifactRoomBroadcast(
+  roomName: string,
+  topic: string,
+  data: unknown,
+  hasData: boolean,
+): void {
+  if (roomName !== '' && !ROOM_NAME_RE.test(roomName)) {
+    throw new Error('room name must match ^[a-z0-9][a-z0-9_.-]{0,47}$')
+  }
+  if (!ROOM_TOPIC_RE.test(topic)) {
+    throw new Error('a topic is ^[a-z][a-z0-9_.-]{0,47}$')
+  }
+  if (hasData) {
+    if (!jsonish(data, 1) || depthOf(data) > ROOM_MAX_DEPTH) {
+      throw new Error(`data is JSON, ${ROOM_MAX_DEPTH} deep at most`)
+    }
+    if (jsonBytes(data) > ROOM_MAX_DATA_BYTES) {
+      throw new Error(`data is ${ROOM_MAX_DATA_BYTES} bytes of JSON at most`)
+    }
+  }
 }
 
 let sharedHub: ArtifactRoomHub | null = null
