@@ -1327,6 +1327,21 @@ const MEDIA_CODEC_SUPPORT_JS: &str = r#"const PROFILE = __PROFILE__;
     if (/^vp8|^vp0?9/.test(c)) return PROFILE !== 'minimal';
     if (/^avc1|^avc3/.test(c)) return true;
     return false;
+  };
+  const supportRtpCodec = function (mime, isAudio) {
+    const t = norm(mime);
+    if (!t) return null;
+    if (t.indexOf('audio/') === 0) {
+      if (/^audio\/flac$|^audio\/ac-?3$|^audio\/ec-?3$|^audio\/mlpa$/.test(t)) return PROFILE === 'extended';
+      if (/^audio\/opus$|^audio\/vorbis$/.test(t)) return PROFILE !== 'minimal';
+      return null;
+    }
+    if (t.indexOf('video/') === 0) {
+      if (/^video\/av1$|^video\/h26[56]$|^video\/dolby/.test(t)) return PROFILE === 'extended';
+      if (/^video\/vp[89]$/.test(t)) return PROFILE !== 'minimal';
+      return null;
+    }
+    return null;
   };"#;
 
 const WEBGPU_PROFILE_PATCH_JS: &str = r#"(function (G, NAV, NAVPROTO, PRESET, DISABLED) {
@@ -2889,6 +2904,25 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         const s = supportCodec(codec, isAudio);
         if (s === null) return orig.apply(Ctor, arguments);
         return Promise.resolve({ supported: s, config: Object.assign({}, c) });
+      };
+    });
+  });
+  ['RTCRtpSender', 'RTCRtpReceiver'].forEach(function (name) {
+    const Ctor = window[name];
+    if (!Ctor || typeof Ctor.getCapabilities !== 'function') return;
+    wrapMethod(Ctor, 'getCapabilities', function (orig) {
+      return function (kind) {
+        const caps = orig.apply(Ctor, arguments);
+        if (!caps || !Array.isArray(caps.codecs)) return caps;
+        const isAudio = String(kind || '').toLowerCase() === 'audio';
+        const filtered = caps.codecs.filter(function (c) {
+          const mime = c && c.mimeType ? c.mimeType : '';
+          return supportRtpCodec(mime, isAudio) !== false;
+        });
+        if (filtered.length === caps.codecs.length) return caps;
+        const out = Object.assign({}, caps);
+        out.codecs = filtered;
+        return out;
       };
     });
   });
@@ -16245,6 +16279,11 @@ mod tests {
         assert!(codec_js.contains("VideoEncoder"));
         assert!(codec_js.contains("AudioEncoder"));
         assert!(codec_js.contains("isConfigSupported"));
+        assert!(codec_js.contains("supportRtpCodec"));
+        assert!(codec_js.contains("RTCRtpSender"));
+        assert!(codec_js.contains("RTCRtpReceiver"));
+        assert!(codec_js.contains("getCapabilities"));
+        assert!(codec_js.contains("video\\/vp[89]"));
         assert!(codec_js.contains("MediaCapabilities") == false || codec_js.contains("mediaCapabilities"));
         assert!(codec_js.contains("__ihuiMediaCodecPatched"));
         assert!(!codec_js.contains("__SUPPORT__"));
