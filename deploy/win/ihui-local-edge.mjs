@@ -6891,11 +6891,15 @@ function inactiveStagedPublicVariantPlans(route, plan) {
 }
 // 备色预热好的原始 HTML 暂存同时落盘：边缘进程因代码更新/重启清空内存缓存后，
 // 仍能在毫秒级接管同一构建的公开页与应用外壳，不用重新打上游，也不再出现重启后的 16 秒冷回源超时。
+// 公网边缘与本地加速器共用同一脚本，但快照必须按角色分文件：此前两者默认都写
+// deploy/run/edge-prepared-html-snapshot.bin，本地加速器的小缓存（几十页）会把公网边缘
+// 已预热好的上千页快照整份覆盖，公网重启后只能恢复几十页、重回冷窗口。
+const SNAPSHOT_ROLE_SUFFIX = INTERNAL_HTTP_PORT > 0 ? '' : '-local'
 const STAGED_SNAPSHOT_FILE = process.env.IHUI_LOCAL_EDGE_STAGED_SNAPSHOT ||
-  resolve(INACTIVE_PREWARM_STATE_FILE, '..', 'edge-staged-html-snapshot.bin')
+  resolve(INACTIVE_PREWARM_STATE_FILE, '..', `edge-staged-html-snapshot${SNAPSHOT_ROLE_SUFFIX}.bin`)
 const STAGED_SNAPSHOT_MAGIC = 'IHUISTAGE1\n'
 const PREPARED_SNAPSHOT_FILE = process.env.IHUI_LOCAL_EDGE_PREPARED_SNAPSHOT ||
-  resolve(INACTIVE_PREWARM_STATE_FILE, '..', 'edge-prepared-html-snapshot.bin')
+  resolve(INACTIVE_PREWARM_STATE_FILE, '..', `edge-prepared-html-snapshot${SNAPSHOT_ROLE_SUFFIX}.bin`)
 const PREPARED_SNAPSHOT_MAGIC = 'IHUIPREP2\n'
 let stagedSnapshotWritePromise = null
 let preparedSnapshotWritePromise = null
