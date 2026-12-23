@@ -2130,6 +2130,25 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         configurable: true,
         get: function () { return RATE; },
       });
+      try {
+        Object.defineProperty(Base, 'baseLatency', {
+          configurable: true,
+          get: function () { return 512 / RATE; },
+        });
+      } catch (e) {}
+      try {
+        const AC = window.AudioContext && window.AudioContext.prototype;
+        if (AC) {
+          Object.defineProperty(AC, 'baseLatency', {
+            configurable: true,
+            get: function () { return 512 / RATE; },
+          });
+          Object.defineProperty(AC, 'outputLatency', {
+            configurable: true,
+            get: function () { return 1024 / RATE; },
+          });
+        }
+      } catch (e) {}
     }
   } catch (e) {}
   try {
@@ -15016,6 +15035,8 @@ mod tests {
         assert!(audio_rate_js.contains("BaseAudioContext"));
         assert!(audio_rate_js.contains("AudioBuffer"));
         assert!(audio_rate_js.contains("OfflineAudioContext"));
+        assert!(audio_rate_js.contains("baseLatency"));
+        assert!(audio_rate_js.contains("outputLatency"));
         assert!(!audio_rate_js.contains("__RATE__"));
 
         let mut prefs_only = default_container();
