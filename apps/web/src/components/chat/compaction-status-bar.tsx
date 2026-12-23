@@ -235,7 +235,7 @@ function ArchiveViewerDialog({
   conversationId: string
   onClose: () => void
 }) {
-  const t = useTranslations('chat.compaction')
+  const tc = useTranslations('chat.compaction')
   const [archives, setArchives] = React.useState<CompactionArchiveItem[] | null>(null)
   const [listLoading, setListLoading] = React.useState(false)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
@@ -276,7 +276,7 @@ function ArchiveViewerDialog({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={t('archiveTitle')} size="lg">
+    <Modal open={open} onClose={onClose} title={tc('archiveTitle')} size="lg">
       {selectedId ? (
         <div className="space-y-2">
           <button
@@ -285,14 +285,14 @@ function ArchiveViewerDialog({
               setSelectedId(null)
               setDetailMessages(null)
             }}
-            aria-label={t('archiveTitle')}
+            aria-label={tc('archiveTitle')}
             className="text-label text-muted-foreground transition-colors hover:text-foreground"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
           {detailLoading ? (
             <p className="py-6 text-center text-body text-muted-foreground">
-              {t('archiveLoading')}
+              {tc('archiveLoading')}
             </p>
           ) : (
             <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
@@ -315,9 +315,9 @@ function ArchiveViewerDialog({
           )}
         </div>
       ) : listLoading ? (
-        <p className="py-6 text-center text-body text-muted-foreground">{t('archiveLoading')}</p>
+        <p className="py-6 text-center text-body text-muted-foreground">{tc('archiveLoading')}</p>
       ) : !archives || archives.length === 0 ? (
-        <p className="py-6 text-center text-body text-muted-foreground">{t('archiveEmpty')}</p>
+        <p className="py-6 text-center text-body text-muted-foreground">{tc('archiveEmpty')}</p>
       ) : (
         <ul className="max-h-[55vh] space-y-1 overflow-y-auto pr-1">
           {archives.map((a) => (
@@ -327,7 +327,7 @@ function ArchiveViewerDialog({
                 onClick={() => openDetail(a.id)}
                 className="w-full rounded-md border border-line-container px-3 py-2 text-left text-label transition-colors hover:bg-muted/50"
               >
-                <span className="font-medium">{t('viewArchived', { count: a.messageCount })}</span>
+                <span className="font-medium">{tc('viewArchived', { count: a.messageCount })}</span>
                 <span className="ml-2 text-muted-foreground">
                   {formatDateTimeWithSeconds(a.createdAt, { locale: null })}
                 </span>
