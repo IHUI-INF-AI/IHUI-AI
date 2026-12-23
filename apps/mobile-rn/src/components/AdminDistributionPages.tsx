@@ -19,7 +19,8 @@ import {
   adminResumeTenant,
   adminRestoreTenant,
 } from '@ihui/api-client'
-import { EmptyState, ErrorState, SearchInput } from '@ihui/rn-app'
+import { EmptyState, ErrorState, ListPager, SearchInput } from '@ihui/rn-app'
+import { useI18n } from '../i18n'
 import { fmtYuan } from '../utils/format-yuan'
 import {
   ActionButton,
@@ -115,6 +116,7 @@ export function AdminDistributionHome({ colorScheme, onOpenPage }: AdminPageProp
 }
 
 export function AdminDistributionOrders({ colorScheme }: AdminPageProps) {
+  const { t } = useI18n()
   const { tk, card } = useAdminUi(colorScheme)
   const [keyword, setKeyword] = useState('')
   const [rows, setRows] = useState<Row[]>([])
@@ -198,20 +200,14 @@ export function AdminDistributionOrders({ colorScheme }: AdminPageProps) {
         ))
       )}
       {rows.length > 0 ? (
-        <ActionRow>
-          <ActionButton
-            label="上一页"
-            variant="outline"
-            disabled={page <= 1 || loading}
-            onPress={() => void load(page - 1)}
-          />
-          <ActionButton
-            label="下一页"
-            variant="outline"
-            disabled={rows.length < 20 || loading}
-            onPress={() => void load(page + 1)}
-          />
-        </ActionRow>
+        <ListPager
+          t={t}
+          page={page}
+          totalPages={rows.length >= 20 ? page + 1 : page}
+          onPageChange={(nextPage) => void load(nextPage)}
+          colorScheme={colorScheme}
+          disabled={loading}
+        />
       ) : null}
     </CardBox>
   )
@@ -411,6 +407,7 @@ export function AdminDistributionRules({ colorScheme }: AdminPageProps) {
 }
 
 export function AdminDistributionSettlements({ colorScheme }: AdminPageProps) {
+  const { t } = useI18n()
   const { tk, card } = useAdminUi(colorScheme)
   const [rows, setRows] = useState<Row[]>([])
   const [page, setPage] = useState(1)
@@ -472,20 +469,14 @@ export function AdminDistributionSettlements({ colorScheme }: AdminPageProps) {
         ))
       )}
       {rows.length > 0 ? (
-        <ActionRow>
-          <ActionButton
-            label="上一页"
-            variant="outline"
-            disabled={page <= 1 || loading}
-            onPress={() => void load(page - 1)}
-          />
-          <ActionButton
-            label="下一页"
-            variant="outline"
-            disabled={rows.length < 20 || loading}
-            onPress={() => void load(page + 1)}
-          />
-        </ActionRow>
+        <ListPager
+          t={t}
+          page={page}
+          totalPages={rows.length >= 20 ? page + 1 : page}
+          onPageChange={(nextPage) => void load(nextPage)}
+          colorScheme={colorScheme}
+          disabled={loading}
+        />
       ) : null}
     </CardBox>
   )
