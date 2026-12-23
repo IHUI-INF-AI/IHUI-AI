@@ -53,6 +53,7 @@ import {
   readOfficialQueryPages,
 } from './official-channel/portal-reader.js'
 import { triageOfficialFailure } from './official-channel/failure-triage.js'
+import { hasMedicalServerSession } from './official-channel/medical-server-api.js'
 import {
   prepareHrssPageInfo,
   probeHrssInPage,
@@ -667,6 +668,14 @@ export async function probeOfficialSession() {
     listTaxSessions().catch(() => []),
   ])
   const channels = Object.fromEntries(entries) as Record<OfficialChannel, OfficialChannelSession>
+  if (!channels.medical.loggedIn && (await hasMedicalServerSession())) {
+    channels.medical = {
+      ...channels.medical,
+      available: true,
+      loggedIn: true,
+      message: '医保官方会话已由号池接管并自动续期，无需保持官方页面打开',
+    }
+  }
   const tax = channels.tax
   const savedCounts = Object.fromEntries(
     OFFICIAL_CHANNELS.map((channel) => [
