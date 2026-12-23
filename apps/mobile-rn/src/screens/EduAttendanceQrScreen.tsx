@@ -21,6 +21,7 @@
  *   成功以服务端回读为准 —— 列表刷新交给调用侧(EduMyAttendanceScreen 的 focus 腿)。
  */
 
+import BlockLoading from '../components/common/Loading'
 import { parseAttendanceQrToken as parseAttendancePayload } from '@ihui/shared/utils/edu-attendance-qr'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -30,7 +31,10 @@ import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
 import { getTokens, CategoryMenu, EmptyState, ErrorState, PageShell } from '@ihui/rn-app'
-import { Button, Loading, openAppSettings } from '@ihui/ui-native'
+import {
+  Button,
+  openAppSettings,
+} from '@ihui/ui-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -191,9 +195,7 @@ export function EduAttendanceQrScreen() {
       titleIcon={QrCode}
     >
       {loadingClasses ? (
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-        </View>
+        <BlockLoading />
       ) : classes.length === 0 ? (
         // 2026-12-15:空态收编到共享 EmptyState 极简档(键名 emptyBox→emptyPad 说明它只是留白壳)。
         <View style={styles.emptyPad}>
@@ -224,7 +226,7 @@ export function EduAttendanceQrScreen() {
 
       <View style={styles.qrArea}>
         {generating ? (
-          <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
+          <BlockLoading />
         ) : qr ? (
           <>
             <View style={styles.qrBox}>
@@ -354,11 +356,7 @@ export function EduAttendanceScanScreen() {
   }
 
   if (!permission) {
-    return (
-      <View style={styles.center}>
-        <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-      </View>
-    )
+    return <BlockLoading />
   }
 
   if (!permission.granted) {
@@ -421,7 +419,6 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     section: { gap: rnSpacing.sm },
     sectionTitle: { color: tk.text.secondary, fontSize: rnType.caption.size },
     qrArea: {

@@ -16,6 +16,7 @@
  * 带 `{主题}` 占位的模板原样发给模型 —— 那不是 web 的"放入草稿"语义。故这里改为
  * 「预览 + 复制 + 去对话」:复制到剪贴板,由用户在输入框粘贴并补全占位符。
  */
+import BlockLoading from '../components/common/Loading'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -43,7 +44,13 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useClipboard } from '../hooks/use-clipboard'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { badgeBox, cardSurface, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Button,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -246,7 +253,7 @@ export default function ChatTemplatesScreen() {
               placeholder={t('chatTemplates.searchPlaceholder')}
             />
             {loading ? (
-              <Loading size={ICON_SIZES.xl} style={styles.loading} color={tokens.text.secondary} />
+              <BlockLoading />
             ) : error ? (
               <ErrorState
                 message={error}
@@ -326,7 +333,6 @@ const styles = StyleSheet.create({
   },
   header: { gap: rnSpacing['sm-loose'] },
   subtitle: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-  loading: { paddingVertical: rnSpacing['2xl'] },
   card: {
     ...cardSurface(tokens),
     padding: rnSpacing.lg,

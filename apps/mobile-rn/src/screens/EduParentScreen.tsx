@@ -12,6 +12,7 @@
  *  - 孩子账单:EduParentBillsView 的聚合视图 —— 一孩子一卡,直接回答
  *    "我几个孩子各欠多少、哪个最近到期"(单孩子明细仍走 EduChildBills)。
  */
+import BlockLoading from '../components/common/Loading'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CalendarCheck } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
@@ -19,8 +20,10 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
 import { getTokens, HeaderIconButton, PageShell, SegmentedTabs } from '@ihui/rn-app'
-import { ICON_SIZES } from '@ihui/design-tokens'
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -133,11 +136,7 @@ function EduParentScreen() {
 
   const renderChildren = () => {
     if (loading && children.length === 0) {
-      return (
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
-        </View>
-      )
+      return <BlockLoading />
     }
     if (children.length === 0) {
       return <EduParentStateView t={t} colorScheme={resolvedTheme} message={t('common.empty')} />

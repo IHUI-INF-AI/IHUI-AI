@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 平台特有:依赖 expo-camera 相机与条码扫描 API,不进共享层。
+import BlockLoading from '../components/common/Loading'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from '@/platform/camera'
@@ -13,7 +14,6 @@ import { parseQrLoginTicket } from '@ihui/shared'
 import { confirmQrLogin } from '@ihui/api-client'
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -24,7 +24,10 @@ import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Button, Loading, openAppSettings } from '@ihui/ui-native'
+import {
+  Button,
+  openAppSettings,
+} from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -106,11 +109,7 @@ export function ScanLoginScreen() {
   }, [])
 
   if (!permission) {
-    return (
-      <View style={styles.center}>
-        <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
-      </View>
-    )
+    return <BlockLoading />
   }
 
   // 未登录:与小程序 handleScanLogin 同行为(先登录再扫码),不进相机、不弹授权。
@@ -218,7 +217,6 @@ const styles = StyleSheet.create({
     flex: 1,
     /* 扫码页压黑底,相机取景才不反白  */ backgroundColor: tokens.gray.black,
   },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   // ── 未授权/被拒:主题感知的可视界面 ──
   safe: {
     flex: 1,

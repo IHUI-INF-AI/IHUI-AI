@@ -10,6 +10,7 @@
  * 连接/断开走 `/servers/:id/connect|disconnect`。不内嵌 WebView。
  */
 
+import BlockLoading from '../components/common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
@@ -19,14 +20,16 @@ import { fetchApi } from '@ihui/api-client'
 import { CategoryMenu, EmptyState, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { cardSurface, Button, Loading } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+} from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -198,7 +201,7 @@ export function McpProjectsScreen() {
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <BlockLoading /> : null}
 
         {tab === 'servers' ? (
           <View style={styles.list}>

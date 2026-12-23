@@ -8,12 +8,19 @@
 // /remote 页（WebView 承载）：手势、缩放、软键盘、键鼠回传只有一份实现，三端不会漂。
 // 登录态走既有 SSO 通道（WebView 屏内自动换一次性 code），手机上不用再登一次。
 
+import BlockLoading from '../components/common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, ScrollView, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { RemotePreview } from '../components/remote/RemotePreview'
-import { Button, CARD_PADDING, Loading, Tappable, Refreshable, cardSurface } from '@ihui/ui-native'
+import {
+  Button,
+  CARD_PADDING,
+  Tappable,
+  Refreshable,
+  cardSurface,
+} from '@ihui/ui-native'
 import { useIsFocused, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, KeyRound, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
@@ -358,9 +365,7 @@ export function RemoteScreen() {
         ) : null}
 
         {!known ? (
-          <View className="items-center py-10">
-            <Loading size={ICON_SIZES.xl} />
-          </View>
+          <BlockLoading />
         ) : devices.length === 0 ? (
           <View className="items-center gap-2 py-10">
             <Monitor size={ICON_SIZES['4xl']} color={tokens.text.tertiary} />

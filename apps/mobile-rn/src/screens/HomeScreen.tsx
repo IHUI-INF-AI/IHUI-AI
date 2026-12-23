@@ -4,6 +4,7 @@
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
+import BlockLoading from '../components/common/Loading'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
@@ -1698,7 +1699,7 @@ export function HomeScreen() {
       >
         <View style={shellStyles.detailDialogBody}>
           {materialDetailLoading ? (
-            <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
+            <BlockLoading />
           ) : materialDetailError ? (
             <ErrorState
               colorScheme={resolvedTheme}

@@ -9,6 +9,7 @@
  * 一次拿五类活动(step / compaction / checkpoint / cost / injection),按时间序原生列表呈现。
  */
 
+import BlockLoading from '../components/common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
@@ -19,7 +20,6 @@ import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -27,7 +27,11 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { cardSurface, Button, Loading, Input } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+  Input,
+} from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -228,7 +232,7 @@ export function AgentTimelineScreen() {
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <BlockLoading /> : null}
 
         {data ? (
           <View style={[styles.card, cardSurface(tk)]}>

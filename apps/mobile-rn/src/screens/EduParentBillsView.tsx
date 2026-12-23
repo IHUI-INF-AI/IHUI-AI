@@ -11,11 +11,15 @@
  * "我几个孩子各欠多少"。两个端点喂的都是同一份账目出口 `loadEnrollmentLedger`。
  */
 
+import BlockLoading from '../components/common/Loading'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { eduParentChildBills } from '@ihui/api-client'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
-import { ICON_SIZES, FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnType,
+} from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import {
   aggregateParentBills,
@@ -28,7 +32,9 @@ import {
 import { EduParentBillsCard } from './EduParentBillsCard'
 import { EduParentStateView, createParentStyles } from './EduParentUi'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { Loading, Refreshable } from '@ihui/ui-native'
+import {
+  Refreshable,
+} from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 interface Props {
@@ -102,11 +108,7 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
   }, [load])
 
   if (loading && groups.length === 0) {
-    return (
-      <View style={styles.center}>
-        <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
-      </View>
-    )
+    return <BlockLoading />
   }
 
   if (error) {

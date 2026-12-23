@@ -8,6 +8,7 @@
  * 对应 Web `/personas`:按名称/说明搜索人设,展开查看输入/输出契约。
  * 数据经 api 的 `/api/personas*` 透传 ai-service,不走 WebView。
  */
+import BlockLoading from '../components/common/Loading'
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
@@ -17,7 +18,6 @@ import { fetchText } from '@ihui/api-client'
 import { PageShell, SearchInput, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -25,7 +25,11 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { cardSurface, Button, Tappable, Loading } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+  Tappable,
+} from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { useAuthStore } from '../stores/auth-store'
@@ -189,7 +193,7 @@ export function AiPersonasScreen() {
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <BlockLoading /> : null}
         {!loading && filtered.length === 0 ? (
           <Text style={{ color: tk.text.secondary }}>
             {query ? '没有匹配的人设。' : '还没有登记人设。'}
@@ -219,7 +223,7 @@ export function AiPersonasScreen() {
               </Tappable>
               {isSelected ? (
                 <View style={[styles.card, cardSurface(tk)]}>
-                  {detailLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
+                  {detailLoading ? <BlockLoading /> : null}
                   {detail ? (
                     <>
                       <SchemaView

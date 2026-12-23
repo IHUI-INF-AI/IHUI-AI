@@ -11,6 +11,7 @@
 // 与 ConversationImportScreen 同一条「不新造深链」口径,threadId 即会话 id)。
 // 超时提醒:createdAt 距今超过 30 分钟 → 醒目「超时未处理」标记(纯前端计算,不新增后端)。
 // 落点说明:共享通知屏(packages/app)无头部插槽且本车道禁改,故收件箱落独立屏 + 设置入口。
+import BlockLoading from '../components/common/Loading'
 import { useCallback, useEffect, useState } from 'react'
 import { ErrorToast } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -18,7 +19,6 @@ import {
   badgeTextStyle,
   badgeBox,
   cardSurface,
-  Loading,
   Tappable,
   Refreshable,
   Button,
@@ -147,7 +147,7 @@ export default function PendingDecisionsScreen() {
           <Text style={styles.muted}>{t('pendingDecisions.hint')}</Text>
 
           {loading ? (
-            <Loading size={ICON_SIZES.xl} style={styles.loading} color={tokens.text.secondary} />
+            <BlockLoading />
           ) : error ? (
             <View style={styles.centerBox}>
               <ErrorToast message={error} />
@@ -228,7 +228,6 @@ function makeStyles() {
       color: tokens.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
     emptyTitle: {
       fontSize: rnType.body.size,

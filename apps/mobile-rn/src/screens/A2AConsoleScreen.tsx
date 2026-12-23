@@ -8,6 +8,7 @@
  * 对应 Web `/a2a` 三 Tab:智能体列表 / 注册智能体 / 发送任务。
  * 数据经 api 的 `/api/a2a/*` 透传 ai-service,不走 WebView。
  */
+import BlockLoading from '../components/common/Loading'
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
@@ -17,7 +18,6 @@ import { fetchText } from '@ihui/api-client'
 import { LabeledField, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnRadius,
@@ -25,7 +25,10 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { cardSurface, Button, Loading } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+} from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -239,7 +242,7 @@ export function A2AConsoleScreen() {
 
         {tab === 'agents' ? (
           <View style={styles.section}>
-            {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
+            {loading ? <BlockLoading /> : null}
             {agents.length === 0 && !loading ? (
               <Text style={{ color: tk.text.secondary }}>还没有登记智能体。</Text>
             ) : null}

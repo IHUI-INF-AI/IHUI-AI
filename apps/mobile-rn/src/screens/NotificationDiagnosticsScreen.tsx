@@ -4,14 +4,22 @@
 
 // 通知可达性自检：把"能不能收到"拆成可验证的四项，而不是让用户猜。
 
+import BlockLoading from '../components/common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Button, Loading } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as Notifications from 'expo-notifications'
-import { ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { fetchApi } from '@ihui/api-client'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -108,9 +116,7 @@ export function NotificationDiagnosticsScreen() {
       </NavChrome>
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
-          <View style={styles.centerBox}>
-            <Loading size={ICON_SIZES.xl} color={tokens.brandAccent.deep} />
-          </View>
+          <BlockLoading />
         ) : (
           <>
             <View style={styles.card}>
@@ -257,7 +263,6 @@ const styles = StyleSheet.create({
     gap: rnSpacingFor.cardGap,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  centerBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
   card: {
     ...cardSurface(tokens),
     padding: rnSpacing.lg,

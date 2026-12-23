@@ -8,6 +8,7 @@
  * 对应 Web `/orchestration`:运行状态、事件/决策统计、支柱健康、预置 playbook 与最近事件。
  * 数据经 api 的 `/api/orchestration/*` 透传 ai-service,不走 WebView。
  */
+import BlockLoading from '../components/common/Loading'
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
@@ -17,14 +18,16 @@ import { fetchText } from '@ihui/api-client'
 import { EmptyState, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { cardSurface, Button, Loading } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+} from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -160,7 +163,7 @@ export function AiOrchestrationScreen() {
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <BlockLoading /> : null}
 
         {dashboard ? (
           <>

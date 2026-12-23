@@ -9,6 +9,7 @@
  * 本屏改接同一 `/api/gen-apps` 列表端点，点开走原生 GenAppView 渲染，不再内嵌 Web 工作区。
  */
 
+import BlockLoading from '../components/common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { Store } from 'lucide-react-native'
@@ -127,10 +128,7 @@ export function MyAppsScreen() {
       }
     >
       {loading && items.length === 0 ? (
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('apps.loadingApps')}</Text>
-        </View>
+        <BlockLoading text={t('apps.loadingApps')} />
       ) : error ? (
         <ErrorState
           colorScheme={resolvedTheme}

@@ -13,13 +13,13 @@
  *  - 归属由后端从登录凭据决定,请求里不再带 ownerUuid。
  *  - 端点不支持服务端搜索/分页,搜索与"加载更多"都在已取回的数组上做。
  */
+import BlockLoading from '../components/common/Loading'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import {
   badgeBox,
   cardSurface,
   Checkbox,
-  Loading,
   Refreshable,
   Button,
   Tappable,
@@ -314,7 +314,7 @@ export default function KnowledgeRagManageScreen() {
               </View>
             ) : null}
             {loading ? (
-              <Loading size={ICON_SIZES.xl} style={styles.loading} color={tokens.text.secondary} />
+              <BlockLoading />
             ) : error ? (
               <ErrorState
                 message={error}
@@ -385,7 +385,6 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.danger.deepText,
   },
-  loading: { paddingVertical: rnSpacing['2xl'] },
   card: {
     ...cardSurface(tokens),
     flexDirection: 'row',

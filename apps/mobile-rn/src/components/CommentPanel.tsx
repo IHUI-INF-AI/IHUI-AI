@@ -9,15 +9,18 @@
  * 两处共享同一套加载防串台、发表、计数同步与 BottomPops 键盘避让。
  */
 
+import BlockLoading from './common/Loading'
 import { useEffect, useRef, useState } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { createComment, getComments, type CommentItem } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Avatar, Button, Loading } from '@ihui/ui-native'
+import {
+  Avatar,
+  Button,
+} from '@ihui/ui-native'
 import { EmptyState, ErrorState, ErrorToast, TextField } from '@ihui/rn-app'
 import {
   FONT_WEIGHTS,
-  ICON_SIZES,
   rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
@@ -117,7 +120,7 @@ export function CommentPanel({ visible, onClose, resourceId, onTotalChange }: Co
       scroll={false}
     >
       {loading ? (
-        <Loading size={ICON_SIZES.xl} style={styles.loading} color={tokens.text.secondary} />
+        <BlockLoading />
       ) : (
         <FlatList
           data={comments}
@@ -189,7 +192,6 @@ export function CommentPanel({ visible, onClose, resourceId, onTotalChange }: Co
 }
 
 const styles = StyleSheet.create({
-  loading: { marginVertical: rnSpacing['4xl'] },
   list: { flex: 1, paddingHorizontal: rnSpacing.lg } as ViewStyle,
   listFill: {
     flexGrow: 1,

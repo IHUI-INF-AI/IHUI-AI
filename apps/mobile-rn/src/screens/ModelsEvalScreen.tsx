@@ -9,6 +9,7 @@
  * 同源端点 `/api/v1/ai/eval/{datasets,runs}`,经 api 透传 ai-service;不内嵌 WebView。
  */
 
+import BlockLoading from '../components/common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
@@ -18,14 +19,16 @@ import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { cardSurface, Button, Loading } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+} from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -107,7 +110,7 @@ export function ModelsEvalScreen() {
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <BlockLoading /> : null}
 
         <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>

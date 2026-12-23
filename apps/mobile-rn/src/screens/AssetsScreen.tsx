@@ -9,8 +9,9 @@
  * 用同一组接口取数并逐卡跳转到已有的原生能力屏。
  */
 
+import BlockLoading from '../components/common/Loading'
 import { useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -21,10 +22,12 @@ import {
   listMemoryEntries,
 } from '@ihui/api-client'
 import { formatZhihui } from '@ihui/shared/utils/format'
-import { Loading, Tappable, cardSurface } from '@ihui/ui-native'
+import {
+  Tappable,
+  cardSurface,
+} from '@ihui/ui-native'
 import { PageShell } from '@ihui/rn-app'
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacing,
@@ -166,10 +169,7 @@ export function AssetsScreen() {
       colorScheme={resolvedTheme}
     >
       {loading ? (
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在汇总资产…</Text>
-        </View>
+        <BlockLoading text="正在汇总资产…" />
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
           {cards.map((card) => (
@@ -219,6 +219,5 @@ const styles = StyleSheet.create({
   },
   hint: { fontSize: rnType.label.size },
   foot: { ...rnType.label, marginTop: rnSpacing['xs-loose'] },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

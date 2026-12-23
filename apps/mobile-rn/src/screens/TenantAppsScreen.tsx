@@ -10,6 +10,7 @@
  * 端点:`GET/PUT/DELETE /api/tenant-platform-apps/...`,`X-Tenant-Id` 指定租户。
  * 平台元数据与 Web 侧 `settings/tenant-apps/types.ts` 同文(web 目录不可跨端 import)。
  */
+import BlockLoading from '../components/common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
@@ -20,14 +21,17 @@ import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { cardSurface, Button, Loading, Input } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+  Input,
+} from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -325,7 +329,7 @@ export function TenantAppsScreen() {
           </View>
         ) : null}
 
-        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <BlockLoading /> : null}
 
         {apps.map((app) => {
           const meta = PLATFORM_META[app.platform]

@@ -30,6 +30,7 @@
  *
  * 平台独占:仅 mobile-rn 端,不涉及其他端。
  */
+import BlockLoading from '../components/common/Loading'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -321,7 +322,6 @@ import {
   AppImage,
   Input,
   KeyboardAware,
-  Loading,
   log,
   Tappable,
   openExternal,
@@ -4408,7 +4408,7 @@ export function ChatScreen() {
       >
         <View style={styles.detailDialogBody}>
           {materialDetailLoading ? (
-            <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
+            <BlockLoading />
           ) : materialDetailError ? (
             <ErrorState
               dense
