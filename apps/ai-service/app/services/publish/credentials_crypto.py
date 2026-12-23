@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import secrets
+import sys
 from pathlib import Path
 from typing import Any, cast
 
@@ -96,6 +97,138 @@ def _candidate_key_files() -> list[str]:
     return out
 
 
+_KEY_BACKUP_TABLE = "publish_credentials_key_backups"
+_KEY_BACKUP_KEK_ENV = "CREDENTIALS_ENCRYPTION_KEY"
+
+
+def _db_backup_enabled() -> bool:
+    """云端密钥托管开关:测试进程默认关闭,生产可用显式环境变量强制开关。"""
+    flag = os.environ.get("PUBLISH_KEY_BACKUP_ENABLED", "").strip().lower()
+    if flag in ("0", "false", "off", "no"):
+        return False
+    if flag in ("1", "true", "on", "yes"):
+        return True
+    return "pytest" not in sys.modules
+
+
+def _runtime_credential_value(name: str) -> str:
+    """读取主密钥托管所需配置:进程环境优先,再读运行时配置与 .env(不回显值)。"""
+    raw = os.environ.get(name, "").strip()
+    if raw:
+        return raw
+    if name == _KEY_BACKUP_KEK_ENV:
+        try:
+            from app.core.config import settings
+
+            return str(getattr(settings, "credentials_encryption_key", "") or "").strip()
+        except Exception:  # noqa: BLE001 —— 配置不可用时仅关闭托管,不影响加解密
+            pass
+    try:
+        from dotenv import dotenv_values
+
+        values = dotenv_values(str(_SERVICE_ROOT / ".env"))
+        return str(values.get(name) or "").strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _db_dsn() -> str:
+    raw = os.environ.get("DATABASE_URL", "").strip()
+    if raw:
+        return raw
+    try:
+        from app.core.config import settings
+
+        return str(getattr(settings, "database_url", "") or "").strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _escrow_kek() -> bytes | None:
+    raw = _runtime_credential_value(_KEY_BACKUP_KEK_ENV)
+    if not raw:
+        return None
+    return hashlib.sha256(b"ihui:publish-key-escrow:v1:" + raw.encode("utf-8")).digest()
+
+
+def _wrap_key_for_cloud(key: bytes) -> str | None:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    kek = _escrow_kek()
+    if kek is None:
+        return None
+    nonce = secrets.token_bytes(_IV_LEN)
+    ct = AESGCM(kek).encrypt(nonce, key, None)
+    return base64.b64encode(nonce + ct).decode("ascii")
+
+
+def _unwrap_key_from_cloud(wrapped: str) -> bytes | None:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    kek = _escrow_kek()
+    if kek is None:
+        return None
+    try:
+        blob = base64.b64decode(wrapped, validate=True)
+        if len(blob) < _IV_LEN + 16:
+            return None
+        key = AESGCM(kek).decrypt(blob[:_IV_LEN], blob[_IV_LEN:], None)
+    except Exception:  # noqa: BLE001 —— 单条损坏不影响其它密钥
+        return None
+    return key if len(key) == _KEY_LEN else None
+
+
+def _store_db_key_backup(key: bytes) -> None:
+    if not _db_backup_enabled():
+        return
+    wrapped = _wrap_key_for_cloud(key)
+    dsn = _db_dsn()
+    if wrapped is None or not dsn:
+        return
+    import psycopg
+
+    fingerprint = hashlib.sha256(key).hexdigest()[:32]
+    try:
+        with psycopg.connect(dsn, autocommit=True, connect_timeout=2) as conn:
+            conn.execute(
+                f"CREATE TABLE IF NOT EXISTS {_KEY_BACKUP_TABLE} ("
+                "fingerprint TEXT PRIMARY KEY, wrapped_key TEXT NOT NULL, "
+                "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), "
+                "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
+            )
+            conn.execute(
+                f"INSERT INTO {_KEY_BACKUP_TABLE} (fingerprint, wrapped_key) VALUES (%s, %s) "
+                "ON CONFLICT (fingerprint) DO UPDATE SET wrapped_key = EXCLUDED.wrapped_key, "
+                "updated_at = NOW()",
+                (fingerprint, wrapped),
+            )
+    except Exception as e:  # noqa: BLE001 —— 托管失败不能影响正常加解密
+        logger.warning("[credentials_crypto] 发布密钥云端托管写入失败(不阻断业务): %s", e)
+
+
+def _load_db_key_backups() -> list[bytes]:
+    if not _db_backup_enabled():
+        return []
+    dsn = _db_dsn()
+    if not dsn or _escrow_kek() is None:
+        return []
+    import psycopg
+
+    out: list[bytes] = []
+    try:
+        with psycopg.connect(dsn, autocommit=True, connect_timeout=2) as conn:
+            rows = conn.execute(
+                f"SELECT wrapped_key FROM {_KEY_BACKUP_TABLE} ORDER BY updated_at DESC"
+            ).fetchall()
+    except Exception:  # noqa: BLE001 —— 表未建/库暂不可用均按无托管记录处理
+        return []
+    for (wrapped,) in rows:
+        key = _unwrap_key_from_cloud(str(wrapped or ""))
+        if key is not None and key not in out:
+            out.append(key)
+    return out
+
+
 def _load_keys() -> tuple[bytes, list[bytes], str]:
     """加载 (主密钥, 解密环旧密钥, 主密钥来源说明)。
 
@@ -138,6 +271,8 @@ def _load_keys() -> tuple[bytes, list[bytes], str]:
                 path, _KEY_FILE,
             )
 
+    db_keys = _load_db_key_backups()
+
     env_key = _decode_env_key(_KEY_ENV)
     if env_key is not None:
         primary, source = env_key, f"env {_KEY_ENV}"
@@ -145,6 +280,23 @@ def _load_keys() -> tuple[bytes, list[bytes], str]:
             legacy.append(file_primary)
     elif file_primary is not None:
         primary, source = file_primary, _KEY_FILE
+    elif db_keys:
+        primary, source = db_keys[0], "db-backup"
+        try:
+            os.makedirs(os.path.dirname(_KEY_FILE), exist_ok=True)
+            with open(_KEY_FILE, "wb") as f:
+                f.write(primary)
+            logger.warning(
+                "[credentials_crypto] %s 未设置且本地无密钥文件,已从云端密钥托管恢复主密钥 %s"
+                "(指纹=%s)。",
+                _KEY_ENV, _KEY_FILE, hashlib.sha256(primary).hexdigest()[:12],
+            )
+        except OSError as e:
+            logger.warning(
+                "[credentials_crypto] 云端托管主密钥已载入,但写回本地密钥文件失败(%s);"
+                "本进程仍可正常解密。",
+                e,
+            )
     else:
         primary = secrets.token_bytes(_KEY_LEN)
         source = "generated"
@@ -164,10 +316,20 @@ def _load_keys() -> tuple[bytes, list[bytes], str]:
                 _KEY_ENV, e,
             )
 
+    for k in db_keys:
+        if k != primary and k not in legacy:
+            legacy.append(k)
+
     ring: list[bytes] = []
     for k in legacy:
         if k != primary and k not in ring:
             ring.append(k)
+
+    # 云端密钥托管:把当前主密钥和历史密钥加密后写入数据库。这样换机/迁移后即使
+    # 本地没有密钥文件,也能用同源的 CREDENTIALS_ENCRYPTION_KEY 解出同一把密钥,
+    # 不会再次出现"启动时静默生成新钥、全部旧凭证作废"的事故(2026-12-17 实事故)。
+    for k in [primary, *ring]:
+        _store_db_key_backup(k)
     return primary, ring, source
 
 
