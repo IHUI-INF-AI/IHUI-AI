@@ -6805,7 +6805,7 @@ function inactiveTargetWarmRoutes() {
   for (const route of APP_SHELL_PREWARM_ROUTES) push(route)
   return ordered
 }
-const STAGED_INACTIVE_HTML_MAX_ROUTES = 600
+const STAGED_INACTIVE_HTML_MAX_ROUTES = 1000
 const STAGED_INACTIVE_HTML_MAX_BYTES = 2 * 1024 * 1024
 function inactiveStagedPlan(route) {
   let publicKey = ''
@@ -6828,6 +6828,13 @@ function inactiveStagedPlan(route) {
     }
   }
   return null
+}
+// 中文浏览器与英文浏览器走不同语言桶：备色预热同时暂存英文桶，重启后两种首访都直接命中快照。
+function inactiveStagedPublicEnPlan(route, plan) {
+  if (!plan || plan.kind !== 'public' || !plan.key) return null
+  const enKey = plan.key.replace('|zh-CN|auto|zh|', '|zh-CN|auto|en|')
+  if (!enKey || enKey === plan.key) return null
+  return { kind: 'public', key: enKey, headers: prewarmHeadersForKey(enKey) }
 }
 // 备色预热好的原始 HTML 暂存同时落盘：边缘进程因代码更新/重启清空内存缓存后，
 // 仍能在毫秒级接管同一构建的公开页与应用外壳，不用重新打上游，也不再出现重启后的 16 秒冷回源超时。
@@ -7485,6 +7492,17 @@ function prewarmInactiveWebTarget() {
                 await storeStagedInactiveDynamicHtml(sha, stagePlan.key, route, result.status, result.headers, result.raw)
               } else {
                 await storeStagedInactiveHtml(sha, stagePlan.key, route, result.status, result.headers, result.raw)
+                const enPlan = inactiveStagedPublicEnPlan(route, stagePlan)
+                if (enPlan && activeWebColor === startActive) {
+                  let enResult = null
+                  for (let attempt = 0; attempt < 2 && activeWebColor === startActive; attempt++) {
+                    enResult = await requestInactiveTargetRoute(port, route, { capture: true, headers: enPlan.headers })
+                    if (enResult.reachable && enResult.ok) break
+                  }
+                  if (enResult && enResult.ok && enResult.raw) {
+                    await storeStagedInactiveHtml(sha, enPlan.key, route, enResult.status, enResult.headers, enResult.raw)
+                  }
+                }
               }
             } catch {}
           }
