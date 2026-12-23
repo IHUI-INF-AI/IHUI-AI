@@ -29,6 +29,7 @@ import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { formatLocaleDateTime as dateText } from '../lib/format-date'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -51,16 +52,25 @@ const STATUS_LABEL: Record<string, string> = {
 
 const PAGE_SIZE = 20
 
+const PATH_LIKE_VIDEO_URL = /^(?:https?:\/\/|\/\/|\/|(?:uploads|api|files)\/)/i
+
+function toPlayableVideoUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const value = raw.trim()
+  if (!value || !PATH_LIKE_VIDEO_URL.test(value)) return null
+  return resolveContentCoverUrl(value) ?? value
+}
+
 function extractVideoUrl(result?: string | null): string | null {
   if (!result) return null
   try {
     const parsed = JSON.parse(result) as Record<string, unknown>
     const data = (parsed.data ?? parsed) as Record<string, unknown>
     const candidates = [data.video_url, data.videoUrl, data.url, data.output, data.result_url]
-    const found = candidates.find((v) => typeof v === 'string' && /^https?:\/\//i.test(v))
-    return typeof found === 'string' ? found : null
+    const found = candidates.find((value) => toPlayableVideoUrl(value) !== null)
+    return toPlayableVideoUrl(found)
   } catch {
-    return /^https?:\/\//i.test(result) ? result : null
+    return toPlayableVideoUrl(result)
   }
 }
 
@@ -126,9 +136,7 @@ export function VideoTasksScreen() {
           renderItem={({ item }) => {
             const videoUrl = item.status === 'success' ? extractVideoUrl(item.result) : null
             return (
-              <View
-                style={[styles.card, cardSurface(tk)]}
-              >
+              <View style={[styles.card, cardSurface(tk)]}>
                 <View style={styles.row}>
                   <Text style={[styles.prompt, { color: tk.text.primary }]} numberOfLines={3}>
                     {item.prompt || '（无提示词）'}
