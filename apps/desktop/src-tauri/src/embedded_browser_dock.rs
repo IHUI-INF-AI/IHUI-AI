@@ -1399,6 +1399,32 @@ try {
 } catch (e) {}
 "#;
 
+/// 自动化特征清理：隐藏 `navigator.webdriver` 并移除常见 WebDriver/自动化注入全局变量；
+/// 与 NATIVE_MASK_SETUP_JS 同轮注入，getter 自动登记原生名，页面脚本执行前完成。
+const AUTOMATION_SHIM_JS: &str = r#"(function () {
+  try {
+    if (window.__ihuiAutomationShimPatched) return;
+    Object.defineProperty(window, '__ihuiAutomationShimPatched', { value: true, configurable: true });
+  } catch (e) { return; }
+  try {
+    const falseGetter = function () { return false; };
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: falseGetter, configurable: true, enumerable: true });
+  } catch (e) {
+    try { Object.defineProperty(navigator, 'webdriver', { get: function () { return false; }, configurable: true }); } catch (e2) {}
+  }
+  try {
+    const re = /^(?:\$?cdc_|__webdriver|__selenium|__fxdriver|__driver_|__playwright|__puppeteer|callSelenium|_phantom|__nightmare|domAutomation)/;
+    const keys = Object.getOwnPropertyNames(window);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (!k || !re.test(k)) continue;
+      try { delete window[k]; } catch (e) {}
+      try { if (window[k] !== undefined) Object.defineProperty(window, k, { value: undefined, configurable: true, enumerable: false, writable: false }); } catch (e) {}
+    }
+  } catch (e) {}
+})();
+"#;
+
 /// 跨域 iframe / OOPIF 无法继承 CDP 的时区覆盖：文档创建前注入同一时区补丁，
 /// 顶层文档检测到原生时区已等于目标时区时直接跳过，避免影响已由 CDP 校正的宿主行为。
 /// 占位符：__TZ_GLOBAL__ = window/self，__TZ__ = 目标 IANA 时区 JSON，__TZ_LOCALE__ = 语言 JSON。
@@ -2128,6 +2154,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     let mut js = String::from("(() => {\n");
     js.push_str(NATIVE_MASK_SETUP_JS);
     js.push_str("\ntry {\n");
+    js.push_str(AUTOMATION_SHIM_JS);
     if let Some(locale) = locale {
         let normalized = locale.replace('_', "-");
         let langs = locale_language_list(&normalized);
@@ -2681,6 +2708,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           if (PREFERS_REDUCED_DATA === null) return null;
           if (v !== 'reduce' && v !== 'no-preference') return null;
           return v === PREFERS_REDUCED_DATA;
+        }
+        if (f === 'display-mode') {
+          if (v === 'browser') return true;
+          if (v === 'standalone' || v === 'minimal-ui' || v === 'fullscreen' || v === 'window-controls-overlay') return false;
+          return null;
+        }
+        if (f === 'update') {
+          if (v === 'fast') return true;
+          if (v === 'slow') return false;
+          return null;
+        }
+        if (f === 'scripting') {
+          if (v === 'enabled') return true;
+          if (v === 'none' || v === 'initial-only') return false;
+          return null;
         }
         return null;
       };
@@ -4826,6 +4868,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       };
       if (typeof WORKER_CPU === 'number') def('hardwareConcurrency', WORKER_CPU);
       if (typeof WORKER_MEM === 'number') def('deviceMemory', WORKER_MEM);
+      def('webdriver', false);
       const ua = (typeof WORKER_UA === 'string' && WORKER_UA) ? WORKER_UA : String(wn.userAgent || '');
       if (typeof WORKER_UA === 'string' && WORKER_UA) def('userAgent', WORKER_UA);
       let plat = (typeof WORKER_PLATFORM === 'string' && WORKER_PLATFORM) ? WORKER_PLATFORM : '';
@@ -17831,6 +17874,26 @@ mod tests {
         assert_eq!(val["geolocation"]["longitude"], 116.4074);
         assert_eq!(val["geolocation"]["accuracy"], 30.0);
         assert!(val.get("reducedMotion").is_none());
+    }
+
+    #[test]
+    fn container_fingerprint_automation_shim_and_display_mode() {
+        let mut spec = default_container();
+        spec.screen_width = Some(1600);
+        spec.screen_height = Some(900);
+        spec.device_pixel_ratio = Some(1.25);
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("__ihuiAutomationShimPatched"));
+        assert!(js.contains("Navigator.prototype, 'webdriver'"));
+        assert!(js.contains("const falseGetter = function () { return false; };"));
+        assert!(js.contains("cdc_"));
+        assert!(js.contains("__webdriver"));
+        assert!(js.contains("domAutomation"));
+        assert!(js.contains("display-mode"));
+        assert!(js.contains("window-controls-overlay"));
+        assert!(js.contains("f === 'update'"));
+        assert!(js.contains("f === 'scripting'"));
+        assert!(js.contains("def('webdriver', false)"));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
