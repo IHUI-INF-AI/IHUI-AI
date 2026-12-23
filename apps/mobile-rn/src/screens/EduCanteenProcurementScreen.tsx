@@ -32,11 +32,12 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, cardSurface, DocumentImage, ProgressBar, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface, DocumentImage, ProgressBar } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { errText } from '../utils/error-text'
+import { InlineRetry } from '../components/common/InlineRetry'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type TabKey = 'ai' | 'ledger' | 'supplier' | 'stats'
@@ -177,14 +178,6 @@ export function EduCanteenProcurementScreen() {
   )
 }
 
-function PageError({ text, tk, onRetry }: { text: string; tk: Tokens; onRetry: () => void }) {
-  return (
-    <Tappable accessibilityRole="button" onPress={onRetry} style={styles.center}>
-      <Text style={[styles.meta, { color: tk.text.primary }]}>{text}，点此重试</Text>
-    </Tappable>
-  )
-}
-
 function AiTab({
   tk,
   error,
@@ -272,7 +265,7 @@ function AiTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      {error ? <PageError text={error} tk={tk} onRetry={() => void analyze()} /> : null}
+      {error ? <InlineRetry text={error} tk={tk} onRetry={() => void analyze()} /> : null}
       <View style={[styles.card, cardSurface(tk)]}>
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
           拍小票，AI 三轮核对后落台账
@@ -412,7 +405,7 @@ function LedgerTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      {error ? <PageError text={error} tk={tk} onRetry={() => void load(page)} /> : null}
+      {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       <Text style={[styles.meta, { color: tk.text.secondary }]}>共 {total} 单</Text>
       {loading ? (
         <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -577,7 +570,7 @@ function SupplierTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
+      {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load()} /> : null}
       <View style={[styles.card, cardSurface(tk)]}>
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>新增供应商</Text>
         <LabeledField
@@ -683,7 +676,7 @@ function StatsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
+      {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load()} /> : null}
       {loading ? (
         <Text style={[styles.meta, { color: tk.text.secondary }]}>
           {t('eduProcurement.common.loading')}
@@ -803,8 +796,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
-  card: {
+    card: {
     // 2026-12-14 收编:卡面统一取 cardSurface(2026-12-17 起静息卡片去描边),
     // 原来 9 处调用各自重复写同一串内联色值;这里只留间距与内边距。
     gap: rnSpacing.sm,

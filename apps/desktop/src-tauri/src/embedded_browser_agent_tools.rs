@@ -1582,6 +1582,26 @@ pub(crate) fn safe_target(action: &str, params: &Value) -> Option<String> {
 }
 
 pub(crate) fn record_action(action: &str, params: &Value, ok: bool, duration_ms: u64, code: Option<&str>, error: Option<&str>) {
+    record_action_with_target(
+        action,
+        safe_target(action, params),
+        ok,
+        duration_ms,
+        code,
+        error,
+    );
+}
+
+/// 与 `record_action` 共用同一时间线/落盘/60 条上限;目标摘要由调用方给出并在此统一截断。
+/// 桌面电脑控制等非网页动作走这里,避免为了记目标而塞入可能含输入内容的 params。
+pub(crate) fn record_action_with_target(
+    action: &str,
+    target: Option<String>,
+    ok: bool,
+    duration_ms: u64,
+    code: Option<&str>,
+    error: Option<&str>,
+) {
     let mut guard = timeline_lock();
     guard.seq += 1;
     let mut entry = json!({
@@ -1591,8 +1611,8 @@ pub(crate) fn record_action(action: &str, params: &Value, ok: bool, duration_ms:
         "ok": ok,
         "durationMs": duration_ms,
     });
-    if let Some(target) = safe_target(action, params) {
-        entry["target"] = json!(target);
+    if let Some(target) = target.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        entry["target"] = json!(clip(target, 140));
     }
     if let Some(c) = code {
         if !c.is_empty() {

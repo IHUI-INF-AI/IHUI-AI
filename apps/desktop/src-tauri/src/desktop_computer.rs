@@ -332,12 +332,28 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         ));
     }
 
+    let started = Instant::now();
     begin_action()?;
 
     if is_read_only(action) {
-        let result = execute_read_only(action, params).await?;
-        finish_read_only(action, params);
-        return Ok(result);
+        let result = execute_read_only(action, params).await;
+        match &result {
+            Ok(_) => {
+                finish_read_only(action, params);
+                record_timeline(action, params, started, true, None, None);
+            }
+            Err(err) => {
+                record_timeline(
+                    action,
+                    params,
+                    started,
+                    false,
+                    Some(err.code),
+                    Some(failure_reason(err.code)),
+                );
+            }
+        }
+        return result;
     }
 
     let summary = describe_action(action, params);
@@ -345,14 +361,18 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
     let current_mode = mode();
     match current_mode {
         ControlMode::Guide => {
-            record_not_executed(&summary, "blocked", "当前是仅指引模式，不代操作");
+            let reason = "当前是仅指引模式，不代操作";
+            record_not_executed(&summary, "blocked", reason);
+            record_timeline(action, params, started, false, Some("GUIDE_ONLY"), Some(reason));
             return Err(ComputerError::new(
                 "GUIDE_ONLY",
                 format!("当前是仅指引模式,不代操作。请李总自己执行:{summary}"),
             ));
         }
         ControlMode::DryRun => {
-            record_not_executed(&summary, "blocked", "当前是预演模式，没有真正动手");
+            let reason = "当前是预演模式，没有真正动手";
+            record_not_executed(&summary, "blocked", reason);
+            record_timeline(action, params, started, false, Some("DRY_RUN"), Some(reason));
             return Err(ComputerError::new(
                 "DRY_RUN",
                 format!("预演模式:未实际执行 {summary}"),
@@ -360,7 +380,9 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         }
         ControlMode::StepConfirm => {
             if !confirm_local(&summary, danger).await {
-                record_not_executed(&summary, "declined", "你在本机确认框点了“否”");
+                let reason = "你在本机确认框点了“否”";
+                record_not_executed(&summary, "declined", reason);
+                record_timeline(action, params, started, false, Some("USER_DECLINED"), Some(reason));
                 return Err(ComputerError::new(
                     "USER_DECLINED",
                     "李总未确认该动作,已取消(模型不能代批)",
@@ -369,7 +391,9 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         }
         ControlMode::Standard => {
             if danger && !confirm_local(&summary, true).await {
-                record_not_executed(&summary, "declined", "敏感动作未获确认，已取消");
+                let reason = "敏感动作未获确认，已取消";
+                record_not_executed(&summary, "declined", reason);
+                record_timeline(action, params, started, false, Some("USER_DECLINED"), Some(reason));
                 return Err(ComputerError::new(
                     "USER_DECLINED",
                     "该动作可能发送/删除/付款或修改凭据,李总未确认,已取消",
@@ -387,6 +411,17 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
     };
     // 即使本次注入中途失败/被拒,也重记输入基线,避免把自己的事件误判成人类接管。
     finish_mutating(action, &summary, outcome, reason);
+    match &result {
+        Ok(_) => record_timeline(action, params, started, true, None, None),
+        Err(err) => record_timeline(
+            action,
+            params,
+            started,
+            false,
+            Some(err.code),
+            Some(failure_reason(err.code)),
+        ),
+    }
     result
 }
 
@@ -449,6 +484,102 @@ fn failure_reason(code: &str) -> &'static str {
         "USER_DECLINED" => "这一步没有获得确认，已取消",
         _ => "系统没执行成功，可以让我再试一次",
     }
+}
+
+fn clipped(text: &str, max_chars: usize) -> String {
+    text.chars().take(max_chars).collect()
+}
+
+/// 给已有 AI 操作时间线生成安全的目标摘要:只留屏幕/坐标/滚轮方向/按键名,
+/// 绝不记录 `keyboard_type` 的输入文本和 `clipboard_set` 的剪贴板内容。
+fn timeline_target(action: &str, params: &Value) -> Option<String> {
+    match action {
+        "screenshot_screen" => Some(
+            params
+                .get("displayIndex")
+                .and_then(Value::as_u64)
+                .map(|index| format!("屏幕 {}", index + 1))
+                .unwrap_or_else(|| "主屏".to_string()),
+        ),
+        "mouse_move" => {
+            let x = params.get("x").and_then(Value::as_f64)?;
+            let y = params.get("y").and_then(Value::as_f64)?;
+            Some(format!("坐标 ({:.0}, {:.0})", x, y))
+        }
+        "mouse_click" => {
+            let x = params.get("x").and_then(Value::as_f64)?;
+            let y = params.get("y").and_then(Value::as_f64)?;
+            let button = match params.get("button").and_then(Value::as_str).unwrap_or("left") {
+                "right" => "右键",
+                "middle" => "中键",
+                _ => "左键",
+            };
+            let count = params.get("count").and_then(Value::as_u64).unwrap_or(1);
+            if count > 1 {
+                Some(format!("坐标 ({:.0}, {:.0}) {} {} 次", x, y, button, count))
+            } else {
+                Some(format!("坐标 ({:.0}, {:.0}) {}", x, y, button))
+            }
+        }
+        "mouse_scroll" => {
+            let dx = params.get("deltaX").and_then(Value::as_i64).unwrap_or(0);
+            let dy = params.get("deltaY").and_then(Value::as_i64).unwrap_or(0);
+            if dx == 0 && dy == 0 {
+                None
+            } else if dx != 0 && dy != 0 {
+                Some(format!("竖向 {} 格 横向 {} 格", dy, dx))
+            } else if dx != 0 {
+                Some(format!("横向 {} 格", dx))
+            } else {
+                Some(format!("竖向 {} 格", dy))
+            }
+        }
+        "keyboard_press" => {
+            let key = params.get("key").and_then(Value::as_str)?.trim();
+            if key.is_empty() {
+                None
+            } else {
+                Some(format!("键 {}", clipped(key, 40)))
+            }
+        }
+        "keyboard_hotkey" => {
+            let keys: Vec<&str> = params
+                .get("keys")
+                .and_then(Value::as_array)?
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::trim)
+                .filter(|key| !key.is_empty())
+                .collect();
+            if keys.is_empty() {
+                None
+            } else {
+                Some(format!("组合键 {}", clipped(&keys.join("+"), 40)))
+            }
+        }
+        _ => None,
+    }
+}
+
+/// 把桌面动作同步记进已有的 AI 操作时间线(与浏览器动作同一份 60 条上限与落盘文件),
+/// 这样现有「AI 操作记录」弹层/导出/失败筛选无需另建第二套审计 UI。
+fn record_timeline(
+    action: &str,
+    params: &Value,
+    started: Instant,
+    ok: bool,
+    code: Option<&str>,
+    error: Option<&str>,
+) {
+    let name = format!("computer_{action}");
+    crate::embedded_browser_agent_tools::record_action_with_target(
+        &name,
+        timeline_target(action, params),
+        ok,
+        started.elapsed().as_millis() as u64,
+        code,
+        error,
+    );
 }
 
 /// 被模式挡下或被李总取消时也记下动作与结果,让 HUD 明确显示「没有执行 / 已取消」,
@@ -1470,6 +1601,30 @@ mod tests {
         assert_eq!(failure_reason("USER_TAKEOVER"), "你已接管或急停了电脑，我先停下");
         assert!(failure_reason("EXECUTION_FAILED").contains("可以让我再试一次"));
         assert!(failure_reason("SOME_INTERNAL_PANIC").contains("系统没执行成功"));
+    }
+
+    #[test]
+    fn 时间线目标摘要不记录输入与剪贴板原文() {
+        assert_eq!(timeline_target("keyboard_type", &json!({"text": "超级机密"})), None);
+        assert_eq!(timeline_target("clipboard_set", &json!({"text": "超级机密"})), None);
+        assert_eq!(
+            timeline_target("mouse_click", &json!({"x": 935.2, "y": 479.6, "button": "right", "count": 2})).as_deref(),
+            Some("坐标 (935, 480) 右键 2 次")
+        );
+        assert_eq!(
+            timeline_target("mouse_scroll", &json!({"deltaY": -3, "deltaX": 0})).as_deref(),
+            Some("竖向 -3 格")
+        );
+        assert_eq!(
+            timeline_target("mouse_scroll", &json!({"deltaY": 1, "deltaX": 2})).as_deref(),
+            Some("竖向 1 格 横向 2 格")
+        );
+        assert_eq!(timeline_target("screenshot_screen", &json!({})).as_deref(), Some("主屏"));
+        assert_eq!(timeline_target("screenshot_screen", &json!({"displayIndex": 1})).as_deref(), Some("屏幕 2"));
+        assert_eq!(
+            timeline_target("keyboard_hotkey", &json!({"keys": ["Ctrl", "Shift", "A"]})).as_deref(),
+            Some("组合键 Ctrl+Shift+A")
+        );
     }
 
     #[test]

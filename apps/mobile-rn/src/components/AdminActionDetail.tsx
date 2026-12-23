@@ -23,6 +23,7 @@ import { fmtYuan } from '../utils/format-yuan'
 import { Button, Input, cardSurfaceRaised } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
 import { AdminDetailField } from './AdminDetailField'
+import { LoadingLine } from './admin-extra-ui'
 import {
   isLegacyActionKind,
   type AdminActionKind,
@@ -246,7 +247,7 @@ function LegacyAdminActionDetail({
       </View>
 
       {loading ? (
-        <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>加载中…</Text>
+        <LoadingLine tk={tk} />
       ) : error ? (
         <View style={styles.block}>
           <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>{error}</Text>

@@ -16,6 +16,7 @@ import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
+import { LoadingLine } from './admin-extra-ui'
 import {
   APPROVAL_HUB,
   ACTION_TITLES,
@@ -131,7 +132,7 @@ export function AdminApprovalCenter({ userId, colorScheme, onOpenPage }: AdminAp
             </Button>
           </View>
         ) : loading ? (
-          <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>加载中…</Text>
+          <LoadingLine tk={tk} />
         ) : rows.length === 0 ? (
           <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
             当前没有待处理的审批。
