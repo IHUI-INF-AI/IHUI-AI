@@ -545,7 +545,7 @@ export function ChatMessageItem({
                 return (
                   <VoiceBubble
                     key={`${item.id}-voice-${segIndex}`}
-                    url={seg.url}
+                    url={resolveContentCoverUrl(seg.url) ?? seg.url}
                     durationSec={seg.durationSec}
                     isUser={isUser}
                   />
@@ -556,7 +556,7 @@ export function ChatMessageItem({
                 // 16:9 出图 ⇒ 单条高度有界(约 135px),长列表里不会因视频条撑爆一屏。
                 return (
                   <View key={`${item.id}-video-${segIndex}`} style={styles.msgVideoWrap}>
-                    <VideoPlayer url={seg.url} />
+                    <VideoPlayer url={resolveContentCoverUrl(seg.url) ?? seg.url} />
                   </View>
                 )
               }
