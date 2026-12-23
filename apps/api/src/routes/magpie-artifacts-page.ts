@@ -355,6 +355,12 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
   server.addContentTypeParser('text/plain', { parseAs: 'buffer' }, (_request, body, done) => {
     done(null, body)
   })
+  // 听写音频由外壳以浏览器录音的 Content-Type 原样 POST；按 Buffer 收包供 _api/dictation 读取。
+  for (const audioType of ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav']) {
+    server.addContentTypeParser(audioType, { parseAs: 'buffer' }, (_request, body, done) => {
+      done(null, body)
+    })
+  }
   server.get('/_blob/:id', serveArtifactBlob)
   server.get('/a/:ref/_api/events', serveArtifactEvents)
   server.get('/a/:ref/_api/shell', serveArtifactShellEvents)
