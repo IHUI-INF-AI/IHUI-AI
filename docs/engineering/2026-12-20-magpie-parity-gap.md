@@ -1896,3 +1896,13 @@
   - 新增 `apps/cli/tests/magpie-memory-bridge.test.ts`：5 条用例覆盖请求头组装、JSON/SSE 响应解析、NDJSON 双向转发与会话头续传、`Content-Length` 分帧 + 通知 202 + HTTP 403 转错误、网络不可达转 JSON-RPC 错误。
 - **验证读数**：隔离 CLI Vitest `magpie-memory-bridge.test.ts` **5/5 通过**；隔离 CLI TypeScript 目标文件 **0 诊断**（`[cli] TOTAL_DIAGS 8 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本批为 CLI/后端桥接，无 Web/RN 页面改动、无页面截图；只做本地 stdio → 已有 HTTP 记忆 MCP 的协议转发，记忆本身仍用既有词频检索（向量语义未在本批接入）；不写生产库、不外发网络。
+
+### 第 337 批（2026-12-23）：Magpie 记忆检索接入本机环回向量语义混合排序
+
+- **缺口与目标**：记忆 MCP 此前只按词频/子串排序，换一种说法（语义相近但没有相同字面）就搜不到，台账「memory 向量语义」一直是缺口。本批在不新增第二套向量服务、不产生任何付费调用的前提下，复用既有 `embedding-provider.ts` 抽象补一个仅允许本机环回地址的嵌入实现，并让 `searchMemoryRecords` 在配置了 `MAGPIE_MEMORY_EMBED_URL` 时做词频分 + 向量余弦融合排序，未配置或调用失败自动回落原词频检索。
+- **实现**：
+  - 修改 `apps/api/src/services/embedding-provider.ts`：新增导出 `isLoopbackEmbeddingUrl`（只认 `http/https` 且主机为 `localhost`、`127.0.0.1`、`::1`，外网地址一律拒绝）与 `getMemorySemanticEmbeddingProvider`（只读 `MAGPIE_MEMORY_EMBED_URL` / `MAGPIE_MEMORY_EMBED_MODEL`（默认 `nomic-embed-text`）/ 可选 `MAGPIE_MEMORY_EMBED_KEY`）；内部 `LoopbackOpenAiEmbeddingProvider` 实现既有 `EmbeddingProvider` 接口，复用文件内既有 `embedInBatches`、`alignEmbeddingBatch`、`fetchEmbedding` 与 `EMBEDDING_REQUEST_TIMEOUT_MS`，调用本机 OpenAI 兼容 `/embeddings`，不经过付费通道门、不发外网请求。
+  - 修改 `apps/api/src/services/relay-magpie-memory.ts`：抽取 `filterMemoryPool` 与 `lexicalScoreMap` 保留原词频打分语义；`rankMemoryHits` 改为复用二者（无嵌入配置时行为原样）；新增 `rankMemoryHitsSemantic` 对过滤后的候选池批量求向量并按「词频分 + 余弦相似度 × 2」融合，保留置顶/非全局加权与既有限制条数，仅余弦 ≤0.15 的无词面命中被过滤；`searchMemoryRecords` 的 `opts` 新增可选 `semanticProvider`（测试可注入，`null` 显式关闭），默认从环境变量取本机嵌入器，嵌入抛错或向量为空/维度不一致时返回 `null` 回落词频结果，过滤/权限/标记使用逻辑不变。MCP 路由无需改动即可随配置生效。
+  - 新增 `apps/api/tests/relay-magpie-memory-semantic.test.ts`：4 条用例覆盖环回地址白名单、未配置/外网配置禁用与 OpenAI 响应按 index 对齐、语义重排且 scope 过滤仍生效、嵌入抛错与畸形向量时回落原词频分。
+- **验证读数**：隔离 Vitest `relay-magpie-memory-semantic.test.ts` **4/4 通过**；隔离 TypeScript 目标文件 **0 诊断**（`[api] TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：本批为后端检索能力，无 Web/RN 页面改动、无页面截图；不新建向量库、不改记忆文件结构，仅复用现有嵌入抽象与词频检索；默认未配置环回嵌入地址时行为与改动前一致，零付费不外发网络；不写生产库。
