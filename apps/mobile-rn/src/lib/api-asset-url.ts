@@ -55,6 +55,9 @@ export function resolveContentCoverUrl(path?: string | null): string | undefined
 export function resolveContentCoverUrl(path?: string | null): string | undefined {
   const raw = path?.trim()
   if (!raw) return undefined
+  // 本地相册/文件选择器可能返回 content://（Android）或 ph://（iOS），必须原样透传，
+  // 不能当作站内相对路径拼到 Web/API 底座上变成白块。
+  if (/^(?:content:|file:|data:|blob:|wxfile:|ph:)/i.test(raw)) return raw
   if (/^\/?(?:uploads|api)\//.test(raw)) return resolveApiAssetUrl(raw)
   if (/^https?:\/\//i.test(raw)) {
     try {

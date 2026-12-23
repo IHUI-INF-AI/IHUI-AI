@@ -83,6 +83,15 @@ describe('API 静态素材地址单一出口', () => {
       resolveApiAssetUrl('/uploads/stored.webp'),
     )
     expect(resolveContentCoverUrl('  ')).toBeUndefined()
+    // 本地选择器返回的 content:// / ph:// 等本地 URI 原样透传，不能被拼成站点地址
+    for (const local of [
+      'content://media/external/images/1',
+      'file:///tmp/a.jpg',
+      'ph://asset-id',
+      'data:image/png;base64,AAA',
+    ]) {
+      expect(resolveContentCoverUrl(local)).toBe(local)
+    }
   })
 
   it('智能体上传头像同样按来源分流，不走错底座', () => {
