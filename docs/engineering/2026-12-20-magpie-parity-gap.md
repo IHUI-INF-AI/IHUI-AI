@@ -2219,3 +2219,13 @@
   - `apps/api/tests/relay-magpie-artifacts-call.test.ts`（新增 2 条）：① 声明校验（非法 voice/类型→`bad_capabilities`）、HTTP 错误分支（无 token/未声明/空 prompt/bad op）、start 返回 callId/canShare/audio/opening、turn 走上游转发并带 system prompt/maxTokens/tools、tool_calls→toolResult 带 `role:tool`/`tool_call_id`、config 成功/非法、end 后 turn 404；② 外壳 GET 含 `#callBar`、`artifactShellHtml({call:true})` 含 `"call":true`、`ARTIFACT_SHELL_JS` 含 `handleCallRPC`/`call-rpc` 且可被 `new Function` 解析，VM 运行 runtime 验证空 prompt/超长拒绝、onState/onReply、active/state/type/share/end，以及直开页面（`parent===window`）`claude.use('call')` 为 null。
 - **验证读数**：`relay-magpie-artifacts-call.test.ts` **2/2 通过**；全部相关 Vitest **27 文件 96/96 通过**（含 mcp 9 条、permissions 6 条、room 11 条；send 并发时序抖动单文件重跑 4/4 通过）；隔离 TypeScript `[api] TOTAL_DIAGS 35 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：`call` 仅在查看器外壳内可用，直开页面返回 null；外壳 `share("screen"|"camera")` 复用浏览器 `getDisplayMedia`/`getUserMedia`，未声明设备权限时仍受浏览器自身授权约束；音频合成依赖现有免费 edge-tts，失败时仅回文本不中断会话；`CALL_LANG_RE`/`model≤200` 比上游略严格；`embed` 声明校验与上游不一致（上游 `frames` 为布尔、pins≤32 且需 uuid/id 与安全相对路径、支持 `child` 透传）列为下一批；`desktop` 原生桌面桥、真实浏览器截图验收仍留后续批次；未写生产库、未外发网络。
+
+### 第 364 批（2026-12-23）：Artifacts embed 声明校验对齐上游
+
+- **缺口与目标**：第 354 批接入 embed 时声明校验与上游 `internal/artifact/caps.go` 不一致：上游 `EmbedConfig` 为 `pins`（最多 32 条，每条需非空 `uuid` 或 `id`，`path` 为安全相对路径：非空、不含 `..`、不以 `/` 开头、不含反斜杠，可选 `module` 布尔）、`frames` 为布尔、`child` 原样透传；我方此前接受 `frames` 字符串数组且 pins≤100 仅检查 path，会放行上游拒绝的声明、拒绝上游合法声明。本批按上游规则收紧并对齐。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`validateCapabilities` 的 `embed` 分支改为上游同口径：pins 仅接受数组且 ≤32（`null` 视为未声明）、逐项校验对象/`uuid`或`id`非空/`uuid`/`id`/`module` 类型/`path` 安全相对路径；`frames` 仅接受布尔（`null` 视为未声明）；`child` 不校验、原样保存。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：embed 指南改为 `{}`/`{"frames": true}`/`pins` 示例与 32 条上限、uuid/id、安全相对路径、module、child 透传说明。
+  - `apps/api/tests/relay-magpie-artifacts-embed.test.ts`：合法样例改为上游形态（uuid/id 相对路径 pins、`frames:true`、`child` 透传）；新增 10 组非法声明（空 path、绝对路径、`..`、反斜杠、缺 uuid/id、uuid 非字符串、33 条 pins、frames 数组/数字/字符串）均判 `bad_capabilities`；运行时测试 pin 改用相对路径 `_dep/pin1/`。
+- **验证读数**：`relay-magpie-artifacts-embed.test.ts` **3/3 通过**；全部相关 Vitest **27 文件 96/96 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 35 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：`child` 按上游原样保存不解析、不参与当前运行时渲染；`frames` 布尔仅做声明校验，尚未按该布尔限制运行时 iframe 嵌套（上游 runtime 同样未读取该字段）；`desktop` 原生桌面桥、真实浏览器截图验收仍留后续批次；未写生产库、未外发网络。
