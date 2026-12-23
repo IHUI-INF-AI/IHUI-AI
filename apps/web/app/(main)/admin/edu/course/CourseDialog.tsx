@@ -134,6 +134,7 @@ export function CourseDialog({
           <div className="space-y-2">
             <Label>{t('fieldContent')}</Label>
             <RichTextEditor
+              ariaLabel={t('fieldContent')}
               value={form.content}
               onChange={(html) => onFormChange({ content: html })}
               placeholder={t('contentPlaceholder')}

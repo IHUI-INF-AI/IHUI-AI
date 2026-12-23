@@ -35,10 +35,9 @@ import {
   Columns3,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-
-const TOOL_BTN =
-  'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40'
+import { RICH_TEXT_TOOLBAR_CLASS } from '@/components/editor/rich-text-theme'
 
 function ToolbarBtn({
   icon: Icon,
@@ -55,15 +54,20 @@ function ToolbarBtn({
 }) {
   return (
     <Tooltip content={title}>
-      <button
+      <Button
         type="button"
+        variant="icon-muted"
+        size="icon"
         onClick={onClick}
         disabled={disabled}
         aria-label={title}
-        className={cn(TOOL_BTN, active && 'bg-primary/10 text-primary')}
+        aria-pressed={active}
+        className={cn(
+          active && 'bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary',
+        )}
       >
         <Icon className="h-4 w-4" />
-      </button>
+      </Button>
     </Tooltip>
   )
 }
@@ -73,9 +77,11 @@ const Sep = () => <span className="w-2 shrink-0" aria-hidden />
 export function TiptapToolbar({
   editor,
   docxMode = false,
+  markdownMode = false,
 }: {
   editor: Editor
   docxMode?: boolean
+  markdownMode?: boolean
 }) {
   const t = useTranslations('editor.toolbar')
   const { prompt, PromptDialogRenderer } = usePrompt()
@@ -114,7 +120,7 @@ export function TiptapToolbar({
   }
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1 bg-muted/30 p-2">
+      <div className={RICH_TEXT_TOOLBAR_CLASS}>
         <ToolbarBtn
           icon={Bold}
           title={t('bold')}
@@ -127,18 +133,22 @@ export function TiptapToolbar({
           onClick={() => editor.chain().focus().toggleItalic().run()}
           active={editor.isActive('italic')}
         />
-        <ToolbarBtn
-          icon={UnderlineIcon}
-          title={t('underline')}
-          onClick={() => editor.chain().focus().toggleUnderline().run()}
-          active={editor.isActive('underline')}
-        />
-        <ToolbarBtn
-          icon={Strikethrough}
-          title={t('strikethrough')}
-          onClick={() => editor.chain().focus().toggleStrike().run()}
-          active={editor.isActive('strike')}
-        />
+        {!markdownMode ? (
+          <>
+            <ToolbarBtn
+              icon={UnderlineIcon}
+              title={t('underline')}
+              onClick={() => editor.chain().focus().toggleUnderline().run()}
+              active={editor.isActive('underline')}
+            />
+            <ToolbarBtn
+              icon={Strikethrough}
+              title={t('strikethrough')}
+              onClick={() => editor.chain().focus().toggleStrike().run()}
+              active={editor.isActive('strike')}
+            />
+          </>
+        ) : null}
         <Sep />
         <ToolbarBtn
           icon={Heading1}
@@ -196,25 +206,29 @@ export function TiptapToolbar({
             <ToolbarBtn icon={ImageIcon} title={t('image')} onClick={() => void handleSetImage()} />
           </>
         ) : null}
-        <Sep />
-        <ToolbarBtn
-          icon={AlignLeft}
-          title={t('alignLeft')}
-          onClick={() => editor.chain().focus().setTextAlign('left').run()}
-          active={editor.isActive({ textAlign: 'left' })}
-        />
-        <ToolbarBtn
-          icon={AlignCenter}
-          title={t('alignCenter')}
-          onClick={() => editor.chain().focus().setTextAlign('center').run()}
-          active={editor.isActive({ textAlign: 'center' })}
-        />
-        <ToolbarBtn
-          icon={AlignRight}
-          title={t('alignRight')}
-          onClick={() => editor.chain().focus().setTextAlign('right').run()}
-          active={editor.isActive({ textAlign: 'right' })}
-        />
+        {!markdownMode ? (
+          <>
+            <Sep />
+            <ToolbarBtn
+              icon={AlignLeft}
+              title={t('alignLeft')}
+              onClick={() => editor.chain().focus().setTextAlign('left').run()}
+              active={editor.isActive({ textAlign: 'left' })}
+            />
+            <ToolbarBtn
+              icon={AlignCenter}
+              title={t('alignCenter')}
+              onClick={() => editor.chain().focus().setTextAlign('center').run()}
+              active={editor.isActive({ textAlign: 'center' })}
+            />
+            <ToolbarBtn
+              icon={AlignRight}
+              title={t('alignRight')}
+              onClick={() => editor.chain().focus().setTextAlign('right').run()}
+              active={editor.isActive({ textAlign: 'right' })}
+            />
+          </>
+        ) : null}
         {!docxMode ? (
           <>
             <Sep />

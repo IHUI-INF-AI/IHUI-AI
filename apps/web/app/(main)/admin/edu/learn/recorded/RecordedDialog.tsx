@@ -127,6 +127,7 @@ export function RecordedDialog({
           <div className="space-y-2">
             <Label>{t('fieldContent')}</Label>
             <RichTextEditor
+              ariaLabel={t('fieldContent')}
               value={form.content}
               onChange={(html) => setForm({ ...form, content: html })}
               placeholder={t('contentPlaceholder')}
@@ -135,6 +136,7 @@ export function RecordedDialog({
           <div className="space-y-2">
             <Label>{t('fieldRemark')}</Label>
             <RichTextEditor
+              ariaLabel={t('fieldRemark')}
               value={form.remark}
               onChange={(html) => setForm({ ...form, remark: html })}
               placeholder={t('remarkPlaceholder')}
