@@ -18198,7 +18198,7 @@ _TOOLS: list[MCPTool] = [
     # ===== 桌面协作条六个工具(2026-12-23 立:Skydive 类桌面 AI 操控的统一入口) =====
     MCPTool(
         name="desktop_observe",
-        description="看电脑当前屏幕并读前台窗口。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",
+        description="看电脑当前屏幕并读前台窗口,同时返回显示器布局/DPI/坐标原点。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",
         input_schema={
             "type": "object",
             "properties": {
@@ -18227,8 +18227,12 @@ _TOOLS: list[MCPTool] = [
                         "session_status", "session_resume", "session_stop",
                     ],
                 },
-                "x": {"type": "number", "description": "屏幕横坐标(物理像素)"},
-                "y": {"type": "number", "description": "屏幕纵坐标(物理像素)"},
+                "displayIndex": {
+                    "type": "integer",
+                    "description": "配合 x/y 使用:把 x/y 当作该显示器内的局部像素坐标(从截图左上角起算),原生侧自动换算到虚拟桌面坐标;不填时 x/y 为整个虚拟桌面坐标",
+                },
+                "x": {"type": "number", "description": "屏幕横坐标(物理像素);带 displayIndex 时为该显示器局部横坐标"},
+                "y": {"type": "number", "description": "屏幕纵坐标(物理像素);带 displayIndex 时为该显示器局部纵坐标"},
                 "text": {"type": "string", "description": "输入文字"},
                 "button": {"type": "string", "description": "鼠标按键:left/right/middle"},
                 "deltaX": {"type": "number", "description": "横向滚动格数"},

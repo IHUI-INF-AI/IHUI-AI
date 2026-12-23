@@ -198,6 +198,14 @@ desktop_computer 安全内核
 - **回执与 HUD**:错误详情追加「已松开按键/鼠标」,HUD 失败原因直接显示「操作没成功，已松开鼠标」等人话,AI 操作记录保留原始错误与还原说明;`?preview=rollback` 供真实浏览器外观验收。
 - **边界**:不自动删除已成功输入的文本、不回滚已点出的界面改动——急停/物理接管可能正是用户要接手,自动退格反而会误删用户内容。
 
+### 8.4 多显示器布局、混合 DPI 与局部坐标(平台独占:Windows 桌面端)
+
+- **单一显示器描述源**:`remote/capture.rs` 的 `MonitorDescriptor` 统一输出 `index/name/x/y/width/height/workX/workY/workWidth/workHeight/dpiX/dpiY/scalePercent/primary`,由 `EnumDisplayMonitors` + `GetMonitorInfoW` + `GetDpiForMonitor(MDT_EFFECTIVE_DPI)` 现读;进程启动显式 Per-Monitor V2 DPI 感知,所有数值均为物理像素。
+- **虚拟桌面同源**:`desktop_computer::virtual_screen()` 由激活显示器矩形并集推导(无显示器时才回退 `GetSystemMetrics`),点击校验、`SendInput` 归一化坐标和 WGC 截图坐标处于同一物理像素坐标系。
+- **截屏回执元数据**:`screenshot_screen`/`desktop_observe` 回执附带 `display`、`displayIndex`、`origin`(返回截图左上角的虚拟桌面坐标,区域裁剪时含裁剪偏移)、`coordinateSpace: virtual-desktop-physical-pixels` 与全部 `displays` 布局;`changedOnly` 无变化帧和降采样截图同样携带。
+- **按显示器局部坐标操作**:`mouse_move`/`mouse_click`/`mouse_scroll` 可带 `displayIndex`,此时 `x/y` 按该显示器内局部像素解释并自动换算为虚拟桌面坐标,越界返回 `PARAM_INVALID`;不填时保持原虚拟桌面坐标语义。`desktop_act` MCP schema 已同步该参数。
+- **测试**:覆盖默认选主屏与序号越界、局部坐标换算与越界拒绝、虚拟桌面并集推导、截屏元数据/裁剪原点、DPI 百分比换算。
+
 ## 9. 验证
 
 ```powershell
@@ -208,6 +216,7 @@ cargo test --lib desktop_cursor_overlay
 cargo test --lib desktop_quick_commands
 cargo test --lib desktop_uia
 cargo test --lib desktop_privacy
+cargo test --lib remote::capture
 
 # HUD 脚本语法检查
 node --check apps/desktop/src-tauri/shell/desktop-hud.js

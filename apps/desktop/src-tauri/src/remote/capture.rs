@@ -28,25 +28,51 @@ use windows::Win32::System::WinRT::Direct3D11::{
 };
 use windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemInterop;
 use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
+use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::MONITORINFOF_PRIMARY;
 
-/// 一台显示器在系统里的样子。序号用于前端选择要采哪一台。
+/// 一台显示器在系统里的样子(物理像素坐标 + 工作区 + 有效 DPI)。
+/// 序号用于前端/AI 选择要采或操作的显示器;坐标统一是虚拟桌面物理像素。
 #[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MonitorDescriptor {
     pub index: usize,
     pub name: String,
+    pub x: i32,
+    pub y: i32,
     pub width: i32,
     pub height: i32,
+    pub work_x: i32,
+    pub work_y: i32,
+    pub work_width: i32,
+    pub work_height: i32,
+    pub dpi_x: u32,
+    pub dpi_y: u32,
+    pub scale_percent: u32,
     pub primary: bool,
 }
 
 #[derive(Clone)]
 struct RawMonitor {
     handle: HMONITOR,
+    x: i32,
+    y: i32,
     width: i32,
     height: i32,
+    work_x: i32,
+    work_y: i32,
+    work_width: i32,
+    work_height: i32,
+    dpi_x: u32,
+    dpi_y: u32,
     primary: bool,
     name: String,
+}
+
+pub(crate) fn dpi_scale_percent(dpi_x: u32, dpi_y: u32) -> u32 {
+    let dpi = dpi_x.max(dpi_y).max(96) as f64;
+    // 96 DPI = 100%;四舍五入到整数百分比(125/150/175/200 等)。
+    ((dpi / 96.0) * 100.0).round() as u32
 }
 
 unsafe extern "system" fn enum_monitor_proc(
@@ -68,10 +94,28 @@ unsafe extern "system" fn enum_monitor_proc(
                 .collect::<Vec<u16>>(),
         );
         let r = info.monitorInfo.rcMonitor;
+        let wr = info.monitorInfo.rcWork;
+        let mut dpi_x = 96u32;
+        let mut dpi_y = 96u32;
+        if GetDpiForMonitor(hmon, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y).is_err()
+            || dpi_x == 0
+            || dpi_y == 0
+        {
+            dpi_x = 96;
+            dpi_y = 96;
+        }
         list.push(RawMonitor {
             handle: hmon,
+            x: r.left,
+            y: r.top,
             width: r.right - r.left,
             height: r.bottom - r.top,
+            work_x: wr.left,
+            work_y: wr.top,
+            work_width: wr.right - wr.left,
+            work_height: wr.bottom - wr.top,
+            dpi_x,
+            dpi_y,
             primary: (info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY) != 0,
             name,
         });
@@ -100,11 +144,34 @@ pub fn list_monitors() -> Vec<MonitorDescriptor> {
         .map(|(index, m)| MonitorDescriptor {
             index,
             name: m.name,
+            x: m.x,
+            y: m.y,
             width: m.width,
             height: m.height,
+            work_x: m.work_x,
+            work_y: m.work_y,
+            work_width: m.work_width,
+            work_height: m.work_height,
+            dpi_x: m.dpi_x,
+            dpi_y: m.dpi_y,
+            scale_percent: dpi_scale_percent(m.dpi_x, m.dpi_y),
             primary: m.primary,
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dpi_缩放百分比按九十六基准四舍五入() {
+        assert_eq!(dpi_scale_percent(96, 96), 100);
+        assert_eq!(dpi_scale_percent(120, 120), 125);
+        assert_eq!(dpi_scale_percent(144, 144), 150);
+        assert_eq!(dpi_scale_percent(192, 192), 200);
+        assert_eq!(dpi_scale_percent(0, 0), 100);
+    }
 }
 
 /// 一帧采到的画面。纹理活到本结构被释放为止；释放时关闭 WGC 帧。

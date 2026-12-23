@@ -54,7 +54,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SW_SHOWNORMAL, WM_CLOSE,
 };
 
-use crate::remote::capture::ScreenCapture;
+use crate::remote::capture::{MonitorDescriptor, ScreenCapture};
 
 /// AI 注入输入的统一签名(`dwExtraInfo`),便于后续物理接管钩子识别“这是自己人”。
 /// 十六进制 "IHUI"。
@@ -1075,14 +1075,15 @@ async fn execute_read_only(action: &str, params: &Value) -> Result<Value, Comput
 async fn execute_mutating(action: &str, params: &Value) -> Result<Value, ComputerError> {
     match action {
         "mouse_move" => {
-            let x = number(params, "x")?;
-            let y = number(params, "y")?;
             let absolute = params.get("absolute").and_then(Value::as_bool).unwrap_or(true);
             if absolute {
-                validate_point(x, y)?;
+                let monitors = crate::remote::capture::list_monitors();
+                let (x, y) = resolve_point(params, &monitors)?;
                 move_pointer(x, y)?;
                 crate::desktop_cursor_overlay::pulse("move", x, y);
             } else {
+                let x = number(params, "x")?;
+                let y = number(params, "y")?;
                 move_pointer_relative(x.round() as i32, y.round() as i32)?;
                 if let Some((cx, cy)) = crate::desktop_cursor_overlay::cursor_position() {
                     crate::desktop_cursor_overlay::pulse("move", cx, cy);
@@ -1090,9 +1091,8 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
             }
         }
         "mouse_click" => {
-            let x = number(params, "x")?;
-            let y = number(params, "y")?;
-            validate_point(x, y)?;
+            let monitors = crate::remote::capture::list_monitors();
+            let (x, y) = resolve_point(params, &monitors)?;
             let button = params.get("button").and_then(Value::as_str).unwrap_or("left");
             let count = params
                 .get("count")
@@ -1110,11 +1110,12 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 return Err(ComputerError::invalid("deltaY/deltaX 不能同时为 0"));
             }
             let mut anchor = (None, None);
-            if let (Some(x), Some(y)) = (
+            if let (Some(_), Some(_)) = (
                 params.get("x").and_then(Value::as_f64),
                 params.get("y").and_then(Value::as_f64),
             ) {
-                validate_point(x, y)?;
+                let monitors = crate::remote::capture::list_monitors();
+                let (x, y) = resolve_point(params, &monitors)?;
                 move_pointer(x, y)?;
                 anchor = (Some(x), Some(y));
             }
@@ -1390,6 +1391,10 @@ struct VirtualScreen {
 }
 
 fn virtual_screen() -> VirtualScreen {
+    let monitors = crate::remote::capture::list_monitors();
+    if let Some(vs) = virtual_screen_from_monitors(&monitors) {
+        return vs;
+    }
     let x = unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) };
     let y = unsafe { GetSystemMetrics(SM_YVIRTUALSCREEN) };
     let w = unsafe { GetSystemMetrics(SM_CXVIRTUALSCREEN) };
@@ -1402,8 +1407,66 @@ fn virtual_screen() -> VirtualScreen {
     }
 }
 
-fn validate_point(x: f64, y: f64) -> Result<(), ComputerError> {
-    let vs = virtual_screen();
+/// 虚拟桌面范围由所有激活显示器的物理像素矩形并集推导,与截屏/WGC/DPI 元数据同源。
+fn virtual_screen_from_monitors(monitors: &[MonitorDescriptor]) -> Option<VirtualScreen> {
+    if monitors.is_empty() {
+        return None;
+    }
+    let min_x = monitors.iter().map(|m| m.x).min()?;
+    let min_y = monitors.iter().map(|m| m.y).min()?;
+    let max_x = monitors.iter().map(|m| m.x + m.width).max()?;
+    let max_y = monitors.iter().map(|m| m.y + m.height).max()?;
+    Some(VirtualScreen {
+        x: min_x,
+        y: min_y,
+        w: (max_x - min_x).max(1),
+        h: (max_y - min_y).max(1),
+    })
+}
+
+/// 选择显示器:不填或填 None 时取主屏;序号越界返回参数错误而不是笼统执行失败。
+fn select_display(
+    monitors: &[MonitorDescriptor],
+    display_index: Option<usize>,
+) -> Result<MonitorDescriptor, ComputerError> {
+    if monitors.is_empty() {
+        return Err(ComputerError::execution("没有枚举到可用显示器"));
+    }
+    let index = match display_index {
+        Some(index) => index,
+        None => monitors
+            .iter()
+            .position(|m| m.primary)
+            .unwrap_or(0),
+    };
+    monitors.get(index).cloned().ok_or_else(|| {
+        ComputerError::invalid(format!(
+            "显示器序号 {index} 超出范围，当前只有 {} 台",
+            monitors.len()
+        ))
+    })
+}
+
+/// 把「某台显示器内的局部像素坐标」换算成虚拟桌面物理像素坐标;越界直接拒绝。
+fn display_to_virtual_point(
+    display: &MonitorDescriptor,
+    x: f64,
+    y: f64,
+) -> Result<(f64, f64), ComputerError> {
+    let xi = x.round() as i64;
+    let yi = y.round() as i64;
+    if xi < 0 || xi >= display.width as i64 || yi < 0 || yi >= display.height as i64 {
+        return Err(ComputerError::invalid(format!(
+            "坐标 ({xi},{yi}) 超出显示器 {} 范围 [0..{}, 0..{}]",
+            display.index + 1,
+            display.width.saturating_sub(1),
+            display.height.saturating_sub(1)
+        )));
+    }
+    Ok((display.x as f64 + x, display.y as f64 + y))
+}
+
+fn validate_point_in(vs: VirtualScreen, x: f64, y: f64) -> Result<(), ComputerError> {
     let xi = x.round() as i64;
     let yi = y.round() as i64;
     let min_x = vs.x as i64;
@@ -1416,6 +1479,37 @@ fn validate_point(x: f64, y: f64) -> Result<(), ComputerError> {
         )));
     }
     Ok(())
+}
+
+fn validate_point(x: f64, y: f64) -> Result<(), ComputerError> {
+    validate_point_in(virtual_screen(), x, y)
+}
+
+/// 鼠标动作坐标解析:带 `displayIndex` 时 x/y 按该显示器局部坐标解释并换算,
+/// 否则按整个虚拟桌面的物理像素坐标解释。
+fn resolve_point(
+    params: &Value,
+    monitors: &[MonitorDescriptor],
+) -> Result<(f64, f64), ComputerError> {
+    let x = number(params, "x")?;
+    let y = number(params, "y")?;
+    let display_index = params
+        .get("displayIndex")
+        .and_then(Value::as_u64)
+        .map(|value| value as usize);
+    let (vx, vy) = match display_index {
+        Some(index) => {
+            let display = select_display(monitors, Some(index))?;
+            display_to_virtual_point(&display, x, y)?
+        }
+        None => (x, y),
+    };
+    if let Some(vs) = virtual_screen_from_monitors(monitors) {
+        validate_point_in(vs, vx, vy)?;
+    } else {
+        validate_point(vx, vy)?;
+    }
+    Ok((vx, vy))
 }
 
 fn mouse_input(flags: MOUSE_EVENT_FLAGS, dx: i32, dy: i32, mouse_data: u32) -> INPUT {
@@ -2064,6 +2158,9 @@ struct CapturedFrame {
     width: u32,
     height: u32,
     rgba: Vec<u8>,
+    /// 截图左上角在源显示器内的局部像素坐标(区域裁剪时有值,整屏为 0)。
+    source_x: u32,
+    source_y: u32,
 }
 
 fn capture_frame(
@@ -2165,6 +2262,8 @@ fn capture_frame(
         width: cw,
         height: ch,
         rgba,
+        source_x: cx,
+        source_y: cy,
     })
 }
 
@@ -2312,19 +2411,53 @@ fn encode_frame_png(
     ))
 }
 
+/// 把截屏结果所需的显示器布局/DPI/坐标原点元数据放进回执,让模型能把截图内像素
+/// 准确映射到虚拟桌面点击坐标,或在混合 DPI 多屏间选择正确显示器。
+fn screenshot_meta(
+    display: &MonitorDescriptor,
+    monitors: &[MonitorDescriptor],
+    frame: &CapturedFrame,
+) -> Value {
+    json!({
+        "display": display,
+        "displayIndex": display.index,
+        "origin": {
+            "x": display.x + frame.source_x as i32,
+            "y": display.y + frame.source_y as i32,
+        },
+        "coordinateSpace": "virtual-desktop-physical-pixels",
+        "displays": monitors,
+    })
+}
+
+fn attach_meta(mut value: Value, meta: &Value) -> Value {
+    if let (Some(obj), Some(meta_obj)) = (value.as_object_mut(), meta.as_object()) {
+        for (key, item) in meta_obj {
+            obj.insert(key.clone(), item.clone());
+        }
+    }
+    value
+}
+
 fn capture_screenshot_value(
     display_index: Option<usize>,
     region: Option<(f64, f64, f64, f64)>,
     changed_only: bool,
     max_width: Option<u32>,
 ) -> Result<Value, ComputerError> {
-    let frame = capture_frame(display_index, region)?;
+    let monitors = crate::remote::capture::list_monitors();
+    let display = select_display(&monitors, display_index)?;
+    // 显式传主屏序号,确保截屏与回执里的 display 元数据是同一台显示器。
+    let frame = capture_frame(Some(display.index), region)?;
+    let meta = screenshot_meta(&display, &monitors, &frame);
     if !changed_only {
         let (png, w, h) = encode_frame_png(&frame, max_width)?;
-        if max_width.is_some() {
-            return Ok(json!({ "screenshot": png, "width": w, "height": h }));
-        }
-        return Ok(json!({ "screenshot": png }));
+        let value = if max_width.is_some() {
+            json!({ "screenshot": png, "width": w, "height": h })
+        } else {
+            json!({ "screenshot": png })
+        };
+        return Ok(attach_meta(value, &meta));
     }
     let signature = frame_signature_from_rgba(&frame.rgba, frame.width, frame.height);
     let frame_key = format!("{display_index:?}:{region:?}:{max_width:?}");
@@ -2347,7 +2480,7 @@ fn capture_screenshot_value(
         diff
     };
     if !diff.changed {
-        return Ok(json!({
+        let value = json!({
             "screenshot": Value::Null,
             "changed": false,
             "changedRatio": 0.0,
@@ -2355,10 +2488,11 @@ fn capture_screenshot_value(
             "height": frame.height,
             "frameKey": frame_key,
             "note": "画面没有变化，无需重复查看",
-        }));
+        });
+        return Ok(attach_meta(value, &meta));
     }
     let (png, w, h) = encode_frame_png(&frame, max_width)?;
-    Ok(json!({
+    let value = json!({
         "screenshot": png,
         "changed": true,
         "changedRatio": diff.changed_ratio,
@@ -2366,7 +2500,8 @@ fn capture_screenshot_value(
         "width": w,
         "height": h,
         "frameKey": frame_key,
-    }))
+    });
+    Ok(attach_meta(value, &meta))
 }
 
 #[cfg(test)]
@@ -2644,6 +2779,8 @@ mod tests {
             width: 400,
             height: 200,
             rgba,
+            source_x: 0,
+            source_y: 0,
         };
         let (b64, w, h) = encode_frame_png(&frame, Some(200)).unwrap();
         assert_eq!((w, h), (200, 100));
@@ -2691,5 +2828,110 @@ mod tests {
     fn 空输入批次直接成功不调系统注入() {
         assert_eq!(send_batch_with_count(&[]).unwrap(), 0);
         assert!(send_batch(&[]).is_ok());
+    }
+
+    fn test_monitor(
+        index: usize,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        primary: bool,
+        dpi: u32,
+    ) -> MonitorDescriptor {
+        MonitorDescriptor {
+            index,
+            name: format!("\\\\.\\DISPLAY{}", index + 1),
+            x,
+            y,
+            width,
+            height,
+            work_x: x,
+            work_y: y,
+            work_width: width,
+            work_height: height,
+            dpi_x: dpi,
+            dpi_y: dpi,
+            scale_percent: crate::remote::capture::dpi_scale_percent(dpi, dpi),
+            primary,
+        }
+    }
+
+    #[test]
+    fn 选择显示器_默认主屏且越界明确报参数错误() {
+        let monitors = vec![
+            test_monitor(0, -1920, 0, 1920, 1080, false, 96),
+            test_monitor(1, 0, 0, 2560, 1440, true, 144),
+        ];
+        let primary = select_display(&monitors, None).unwrap();
+        assert_eq!(primary.index, 1);
+        assert_eq!(primary.scale_percent, 150);
+        let second = select_display(&monitors, Some(0)).unwrap();
+        assert_eq!(second.index, 0);
+        let err = select_display(&monitors, Some(5)).unwrap_err();
+        assert_eq!(err.code, "PARAM_INVALID");
+        assert!(err.message.contains("只有 2 台"));
+        assert!(select_display(&[], None).is_err());
+    }
+
+    #[test]
+    fn 按显示器局部坐标换算虚拟桌面坐标并拒绝越界() {
+        let left = test_monitor(0, -1920, 100, 1920, 1080, false, 120);
+        let (vx, vy) = display_to_virtual_point(&left, 100.0, 50.0).unwrap();
+        assert_eq!((vx, vy), (-1820.0, 150.0));
+        assert_eq!(display_to_virtual_point(&left, 0.0, 0.0).unwrap(), (-1920.0, 100.0));
+        assert!(display_to_virtual_point(&left, -1.0, 10.0).is_err());
+        assert!(display_to_virtual_point(&left, 1920.0, 10.0).is_err());
+        assert!(display_to_virtual_point(&left, 10.0, 1080.0).is_err());
+
+        let monitors = vec![left];
+        let resolved = resolve_point(
+            &json!({"x": 100, "y": 50, "displayIndex": 0}),
+            &monitors,
+        )
+        .unwrap();
+        assert_eq!(resolved, (-1820.0, 150.0));
+        let absolute = resolve_point(&json!({"x": -1800, "y": 200}), &monitors).unwrap();
+        assert_eq!(absolute, (-1800.0, 200.0));
+        let err = resolve_point(&json!({"x": 5000, "y": 10, "displayIndex": 0}), &monitors)
+            .unwrap_err();
+        assert_eq!(err.code, "PARAM_INVALID");
+    }
+
+    #[test]
+    fn 虚拟桌面范围由显示器布局并集推导() {
+        let monitors = vec![
+            test_monitor(0, 0, 0, 2560, 1440, true, 144),
+            test_monitor(1, -1920, 120, 1920, 1080, false, 96),
+        ];
+        let vs = virtual_screen_from_monitors(&monitors).unwrap();
+        assert_eq!((vs.x, vs.y, vs.w, vs.h), (-1920, 0, 4480, 1440));
+        assert!(virtual_screen_from_monitors(&[]).is_none());
+    }
+
+    #[test]
+    fn 截屏回执带显示器布局_dpi_与裁剪后原点() {
+        let monitors = vec![
+            test_monitor(0, 0, 0, 2560, 1440, true, 144),
+            test_monitor(1, -1920, 0, 1920, 1080, false, 96),
+        ];
+        let frame = CapturedFrame {
+            width: 800,
+            height: 600,
+            rgba: Vec::new(),
+            source_x: 120,
+            source_y: 80,
+        };
+        let meta = screenshot_meta(&monitors[1], &monitors, &frame);
+        assert_eq!(meta["displayIndex"], 1);
+        assert_eq!(meta["origin"]["x"], -1800);
+        assert_eq!(meta["origin"]["y"], 80);
+        assert_eq!(meta["coordinateSpace"], "virtual-desktop-physical-pixels");
+        assert_eq!(meta["displays"].as_array().map(Vec::len), Some(2));
+        assert_eq!(meta["display"]["scalePercent"], 100);
+        assert_eq!(meta["displays"][0]["workWidth"], 2560);
+        let merged = attach_meta(json!({"screenshot": "abc", "width": 800}), &meta);
+        assert_eq!(merged["screenshot"], "abc");
+        assert_eq!(merged["displayIndex"], 1);
     }
 }
