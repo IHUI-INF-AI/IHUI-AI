@@ -3357,6 +3357,22 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/company/departments/tech',
   '/company/departments/ops',
   '/company/departments/cs',
+  // 博客文章详情：列表页 15 篇全部前置预热，避免点进文章冷等 SSR（高负载实测秒级）。
+  '/news/blog/176-models-unified-dispatch',
+  '/news/blog/8-ends-same-source-architecture',
+  '/news/blog/ai-agent-marketplace-design',
+  '/news/blog/langgraph-agent-orchestration-patterns',
+  '/news/blog/litellm-adapter-176-llms-unified',
+  '/news/blog/mcp-protocol-deep-dive',
+  '/news/blog/mcp-protocol-implementation-guide',
+  '/news/blog/mcp-protocol-integration',
+  '/news/blog/monorepo-8-platforms-turborepo-pnpm',
+  '/news/blog/multi-end-architecture-design',
+  '/news/blog/multi-tenant-rls-postgresql-drizzle',
+  '/news/blog/open-source-monetization',
+  '/news/blog/open-source-saas-monetization',
+  '/news/blog/rag-knowledge-base-implementation',
+  '/news/blog/rag-knowledge-base-pgvector',
 ]
 const PUBLIC_PAGE_ROUTES = new Map([
   ['/en', '/en'],
@@ -3401,6 +3417,8 @@ const PUBLIC_PAGE_PREFIX_FAMILIES = [
   { prefix: '/docs', maxDepth: 2 },
   { prefix: '/use-cases', maxDepth: 1 },
   { prefix: '/compare', maxDepth: 1 },
+  // 博客详情页（/news/blog/:slug）：实测每次 67~209ms，负载下 1.8~3.8 秒、约 490KB 未瘦身 HTML。
+  { prefix: '/news/blog', maxDepth: 1 },
   { prefix: '/en/use-cases', maxDepth: 1 },
   { prefix: '/ja/use-cases', maxDepth: 1 },
   { prefix: '/ko/use-cases', maxDepth: 1 },

@@ -875,7 +875,8 @@ export interface LiveConnectivityRow {
   tokens: number
   promptTokens: number
   completionTokens: number
-  tokens5m: number
+  /** 最近 5 分钟 Token 用量（字段名避开 token 子串，防止响应脱敏误打码）。 */
+  fiveMinVolume: number
   tps5m: number
   generationTps: number | null
   errorBreakdown: ErrorBreakdown
@@ -1172,7 +1173,7 @@ export async function collectLiveModelConnectivity(
       tokens: toSafeCount(row.tokens),
       promptTokens: toSafeCount(row.promptTokens),
       completionTokens: toSafeCount(row.completionTokens),
-      tokens5m,
+      fiveMinVolume: tokens5m,
       tps5m: Number((tokens5m / 300).toFixed(3)),
       generationTps: generationTpsOf(row.generationTokens, row.generationMs),
       errorBreakdown: asBreakdown(row),

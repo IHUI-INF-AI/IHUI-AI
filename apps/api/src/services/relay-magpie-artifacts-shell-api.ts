@@ -11,11 +11,18 @@ import {
   CommentError,
   commentsStamp,
   deleteCommentThread,
+  getCommentThread,
   listCommentThreads,
   replyCommentThread,
   resolveCommentThread,
   startCommentThread,
 } from './relay-magpie-artifacts-comments.js'
+import {
+  commentAgentInfo,
+  resolveSendAgent,
+  sendThreadToAgent,
+  stopThreadAgent,
+} from './relay-magpie-artifacts-send.js'
 import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
 import { readArtifactMeta } from './relay-magpie-artifacts.js'
 import {
@@ -65,6 +72,7 @@ function errorReply(reply: FastifyReply, e: unknown) {
     if (e.code === 'invalid') status = 400
     else if (e.code === 'not_found') status = 404
     else if (e.code === 'not_granted' || e.code === 'consent_required') status = 403
+    else if (e.code === 'claude_unavailable') status = 400
     else if (e.code === 'upstream_error') status = 409
   } else if (e instanceof ArtifactRuntimeError) {
     status = e.status
@@ -98,12 +106,24 @@ async function resolveRole(
   refSeg: string,
   token: string,
   env: NodeJS.ProcessEnv,
-): Promise<{ id: string; version: number; role: 'shell' | 'page' }> {
+): Promise<{
+  id: string
+  version: number
+  role: 'shell' | 'page'
+  composerOnly: boolean
+  customAnchors: boolean
+}> {
   const m = REF_RE.exec(refSeg)
   if (!m) throw new ArtifactRuntimeError('not_granted', 'no such artifact here', 404)
   const id = m[1]!
   if (await verifyArtifactShellToken(id, token, env)) {
-    return { id, version: m[2] ? Number(m[2]) : 0, role: 'shell' }
+    return {
+      id,
+      version: m[2] ? Number(m[2]) : 0,
+      role: 'shell',
+      composerOnly: false,
+      customAnchors: false,
+    }
   }
   if (await verifyArtifactPageToken(id, token, env)) {
     let meta
@@ -121,7 +141,14 @@ async function resolveRole(
         403,
       )
     }
-    return { id, version: n, role: 'page' }
+    const commentsCap = version.capabilities?.comments as Record<string, unknown> | undefined
+    return {
+      id,
+      version: n,
+      role: 'page',
+      composerOnly: commentsCap?.composer_only === true,
+      customAnchors: commentsCap?.customAnchors === true,
+    }
   }
   throw new ArtifactRuntimeError('not_granted', "this isn't the artifact's own page", 403)
 }
@@ -142,20 +169,50 @@ export async function handleArtifactComments(
     const body = parseBody(request)
     const resolved = await resolveRole(refSeg, str(body.t), process.env)
     const op = str(body.op)
-    if (resolved.role === 'page' && op !== 'can') {
-      throw new CommentError(
-        'consent_required',
-        'the page asks the shell to write comments; its own token only answers can',
-      )
+    if (resolved.role === 'page') {
+      if (resolved.composerOnly) {
+        throw new ArtifactRuntimeError(
+          'not_granted',
+          'the page declares comments as composer_only: it opens the composer, and writes nothing',
+          403,
+        )
+      }
+      if (op === 'stop') {
+        if (!resolved.customAnchors || body.page !== true) {
+          throw new ArtifactRuntimeError(
+            'not_granted',
+            "this version of the page doesn't declare {comments: {customAnchors: true}}",
+            403,
+          )
+        }
+      } else if (op !== 'can') {
+        if (op === 'create' || op === 'reply' || op === 'resolve' || op === 'delete') {
+          throw new CommentError(
+            'consent_required',
+            "a page's comments are written through magpie's viewer, which asks the viewer first",
+          )
+        }
+        throw new ArtifactRuntimeError(
+          'not_granted',
+          'a page writes comments; the shell lists them',
+          403,
+        )
+      }
     }
+    const meta = await readArtifactMeta(resolved.id)
+    const latest = meta.versions[meta.versions.length - 1]?.n ?? 0
     if (op === 'can') {
-      return jsonReply(reply, 200, { can: true, role: resolved.role })
+      return jsonReply(reply, 200, { can: commentAgentInfo(meta).can, role: resolved.role })
     }
     if (op === 'list') {
-      const meta = await readArtifactMeta(resolved.id)
       const threads = await listCommentThreads(resolved.id)
+      const versionCaps = meta.versions.find(
+        (v) => v.n === (resolved.version || latest),
+      )?.capabilities
+      const commentsCap = versionCaps?.comments as Record<string, unknown> | undefined
       return jsonReply(reply, 200, {
         threads,
+        version: latest,
         versions: meta.versions
           .slice()
           .reverse()
@@ -166,9 +223,15 @@ export async function handleArtifactComments(
             agent: v.agent ?? '',
             agentName: agentName(v.agent),
           })),
+        agent: commentAgentInfo(meta),
+        me: 'owner',
+        customAnchors: commentsCap?.customAnchors === true,
       })
     }
     if (op === 'create') {
+      const wantsSend = body.send === true || body.sent === true
+      let target: ReturnType<typeof resolveSendAgent> | undefined
+      if (wantsSend) target = resolveSendAgent(meta, str(body.agent) || undefined)
       const thread = await startCommentThread(resolved.id, {
         anchor: body.anchor,
         label: body.label,
@@ -176,38 +239,64 @@ export async function handleArtifactComments(
         quote: body.quote,
         version: body.version ?? resolved.version,
         author: 'owner',
-        agent: str(body.agent) || undefined,
         text: body.text,
-        sent: body.sent === true,
+        sent: body.send === true,
       })
-      return jsonReply(reply, 200, { thread })
+      let run: string | undefined
+      if (target) run = await sendThreadToAgent(resolved.id, thread.id, target)
+      return jsonReply(reply, 200, {
+        thread,
+        threadId: thread.id,
+        commentId: thread.comments[0]?.id,
+        ...(run ? { run } : {}),
+      })
     }
     if (op === 'reply') {
-      const out = await replyCommentThread(resolved.id, str(body.tid), {
+      const tid = str(body.tid) || str(body.thread)
+      const wantsSend = body.send === true || body.sent === true
+      let target: ReturnType<typeof resolveSendAgent> | undefined
+      if (wantsSend) {
+        const thread = await getCommentThread(resolved.id, tid)
+        target = resolveSendAgent(meta, str(body.agent) || undefined, thread)
+      }
+      const out = await replyCommentThread(resolved.id, tid, {
         author: 'owner',
-        agent: str(body.agent) || undefined,
         text: body.text,
-        sent: body.sent === true,
+        sent: body.send === true,
       })
-      return jsonReply(reply, 200, out)
+      let run: string | undefined
+      if (target) run = await sendThreadToAgent(resolved.id, tid, target)
+      return jsonReply(reply, 200, {
+        ...out,
+        threadId: tid,
+        commentId: out.comment.id,
+        ...(run ? { run } : {}),
+      })
     }
     if (op === 'resolve') {
-      const thread = await resolveCommentThread(resolved.id, str(body.tid), body.resolved !== false)
+      const thread = await resolveCommentThread(
+        resolved.id,
+        str(body.tid) || str(body.thread),
+        body.resolved !== false,
+      )
       return jsonReply(reply, 200, { thread })
     }
     if (op === 'delete') {
-      await deleteCommentThread(resolved.id, str(body.tid), str(body.cid) || undefined)
+      const tid = str(body.tid) || str(body.thread)
+      await stopThreadAgent(resolved.id, tid)
+      await deleteCommentThread(resolved.id, tid, str(body.cid) || undefined)
       return jsonReply(reply, 200, { ok: true })
     }
     if (op === 'stop') {
+      await stopThreadAgent(resolved.id, str(body.tid) || str(body.thread))
       return jsonReply(reply, 200, { ok: true })
     }
     if (op === 'send') {
-      throw new ArtifactRuntimeError(
-        'claude_unavailable',
-        'no agent is wired to take comments in this build',
-        503,
-      )
+      const tid = str(body.tid) || str(body.thread)
+      const thread = await getCommentThread(resolved.id, tid)
+      const target = resolveSendAgent(meta, str(body.agent) || undefined, thread)
+      const state = await sendThreadToAgent(resolved.id, tid, target)
+      return jsonReply(reply, 200, { ok: true, agent: target, state })
     }
     throw new ArtifactRuntimeError(
       'invalid_request',

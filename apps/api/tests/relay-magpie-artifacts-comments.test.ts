@@ -22,6 +22,10 @@ import {
   ARTIFACT_SHELL_JS,
   artifactShellHtml,
 } from '../src/services/relay-magpie-artifacts-shell.js'
+import {
+  resetArtifactSend,
+  setArtifactSendAdapters,
+} from '../src/services/relay-magpie-artifacts-send.js'
 
 let root = ''
 let prevDir: string | undefined
@@ -30,9 +34,11 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'magpie-artifacts-comments-'))
   prevDir = process.env.RELAY_MAGPIE_ARTIFACTS_DIR
   process.env.RELAY_MAGPIE_ARTIFACTS_DIR = join(root, 'artifacts')
+  setArtifactSendAdapters({ look: () => '' })
 })
 
 afterEach(() => {
+  resetArtifactSend()
   if (prevDir === undefined) delete process.env.RELAY_MAGPIE_ARTIFACTS_DIR
   else process.env.RELAY_MAGPIE_ARTIFACTS_DIR = prevDir
   rmSync(root, { recursive: true, force: true })
@@ -115,14 +121,14 @@ describe('Magpie Artifacts comments API and shell stream', () => {
 
       const canPage = await postJson(base, { t: pageToken, op: 'can' })
       expect(canPage.status).toBe(200)
-      expect(canPage.json).toEqual({ can: true, role: 'page' })
+      expect(canPage.json).toEqual({ can: 'no_session', role: 'page' })
 
       const pageWrite = await postJson(base, { t: pageToken, op: 'create', text: 'nope' })
       expect(pageWrite.status).toBe(403)
       expect((pageWrite.json.error as Record<string, unknown>).code).toBe('consent_required')
 
       const shellCan = await postJson(base, { t: shellToken, op: 'can' })
-      expect(shellCan.json).toEqual({ can: true, role: 'shell' })
+      expect(shellCan.json).toEqual({ can: 'no_session', role: 'shell' })
 
       const created = await postJson(base, {
         t: shellToken,
