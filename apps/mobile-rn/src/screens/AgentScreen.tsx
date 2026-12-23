@@ -42,9 +42,9 @@ import {
   type AgentScreenItem,
 } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
-// 头像等站内相对路径必须拼到 Web 底座才可渲染:直接传相对路径 RN <Image> 静默为空,呈现白块
-// (见 lib/web-asset-url.ts 头注)。小程序侧同一含义走 @/utils/web-asset-url。
-import { resolveAgentAvatarUrl, resolveWebAssetUrl } from '../lib/web-asset-url'
+// 智能体头像按素材来源归一为可渲染绝对地址(见 lib/api-asset-url.ts);站内相对资源拼到 Web 底座(见 lib/web-asset-url.ts)。
+import { resolveAgentAvatarUrl } from '../lib/api-asset-url'
+import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import Carousel from '../components/Carousel'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import FloatBox, { type FloatBoxType } from '../components/FloatBox'
