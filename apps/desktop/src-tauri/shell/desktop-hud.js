@@ -56,7 +56,8 @@
   var previewPrivacyAction = /(?:\?|&)preview=privacy-action(?:&|$)/.test(window.location.search);
   var previewMismatch = /(?:\?|&)preview=mismatch(?:&|$)/.test(window.location.search);
   var previewWait = /(?:\?|&)preview=wait(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewLaunch = /(?:\?|&)preview=launch(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewLaunch || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
 
   function bridgeInvoke(cmd, args) {
@@ -333,6 +334,25 @@
           lastReason: '隐私应用已拦截操作',
           inFlight: false,
           focusWindow: '1Password'
+        }
+      });
+      return;
+    }
+    if (previewLaunch) {
+      applySnapshot({
+        voiceState: 'idle',
+        volume: 0,
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: true,
+          stopped: false,
+          userTaken: false,
+          lastAction: '等“记事本”窗口打开',
+          lastOutcome: '',
+          lastReason: '',
+          inFlight: true,
+          focusWindow: ''
         }
       });
       return;

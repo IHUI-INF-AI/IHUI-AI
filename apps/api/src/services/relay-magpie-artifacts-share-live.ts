@@ -137,6 +137,7 @@ export async function sharedPageRuntimeConfig(
   if (declared.room) caps.room = declared.room
   if (declared.endpoints) caps.endpoints = declared.endpoints
   if (declared.server) caps.server = declared.server
+  const asked = share.requests.find((r) => r.visitor === visitorId)
   return {
     api: `/api/shares/${share.id}/rt`,
     token: await shareRuntimeToken(share.id, visitorId),
@@ -146,7 +147,7 @@ export async function sharedPageRuntimeConfig(
     home: `/s/${share.id}/`,
     viewer: {
       id: `v-${visitorId}`,
-      name: '',
+      name: asked?.name ?? '',
       owner: false,
       guest: true,
       canEdit: shareRoleCanWrite(shareWriterRole(share, inviteToken, visitorId)),
