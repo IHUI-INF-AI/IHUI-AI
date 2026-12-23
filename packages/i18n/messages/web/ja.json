@@ -18738,7 +18738,11 @@
       "title": "SDKマーケット",
       "viewDocs": "ドキュメントをる"
     },
-    "title": "オープンプラットフォーム Feature Center"
+    "title": "オープンプラットフォーム Feature Center",
+    "navOverview": "概要",
+    "navDocuments": "ドキュメント",
+    "navModels": "モデル",
+    "navAria": "機能センター"
   },
   "feedback": {
     "backToList": "フィードバックセンターへ戻る",
@@ -23184,7 +23188,10 @@
     "daysAgo": "{day}",
     "hoursAgo": "{hr}",
     "justNow": "たった",
-    "minutesAgo": "{min}"
+    "minutesAgo": "{min}",
+    "centerTitle": "通知センター",
+    "markAllRead": "すべて既読",
+    "closeAria": "通知センターを閉じる"
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "AI に任せる",
@@ -37015,7 +37022,15 @@
     "reportDoctorQuestions": "再診時に確認したいこと",
     "reportHistory": "過去のレポート",
     "reportDisclaimer": "このレポートは健康記録をもとに AI が自動整理したもので、健康科普とセルフケアの参考用です。医師の診断に代わるものではありません。",
-    "autoSavedReport": "自動保存し、健康レポートを作成しました"
+    "autoSavedReport": "自動保存し、健康レポートを作成しました",
+    "fasciaCount": "{lines} 本のチェーン + {structures} 個の構造",
+    "fasciaSearchPlaceholder": "筋膜、腱、靭帯、腱膜、支帯を検索…",
+    "fasciaSearchAria": "筋膜と筋骨格構造を検索",
+    "fasciaCategoryAria": "筋膜と筋骨格の分類",
+    "fasciaAll": "すべて",
+    "fasciaChain": "筋膜チェーン",
+    "fasciaNoMatch": "一致する筋膜または筋骨格構造はありません",
+    "rowsUnit": "件"
   },
   "remote": {
     "agoJustNow": "接続したばかりです",

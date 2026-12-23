@@ -18719,7 +18719,11 @@
       "title": "SDK 集市",
       "viewDocs": "查看文檔"
     },
-    "title": "開放平臺"
+    "title": "開放平臺",
+    "navOverview": "概覽",
+    "navDocuments": "文件",
+    "navModels": "模型",
+    "navAria": "功能中心"
   },
   "feedback": {
     "unsupportedImage": "僅支援 PNG、JPG、GIF 與 WebP 圖片。",
@@ -23375,7 +23379,10 @@
     "daysAgo": "{day} 天前",
     "hoursAgo": "{hr} 小時前",
     "justNow": "剛剛",
-    "minutesAgo": "{min} 分鐘前"
+    "minutesAgo": "{min} 分鐘前",
+    "centerTitle": "通知中心",
+    "markAllRead": "全部已讀",
+    "closeAria": "關閉通知中心"
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "讓 AI 接手",
@@ -38801,7 +38808,15 @@
     "reportDoctorQuestions": "回診溝通清單",
     "reportHistory": "歷史報告",
     "reportDisclaimer": "本報告由 AI 結合你的健康記錄自動整理，僅供健康科普與自我管理參考，不能替代醫生診斷。",
-    "autoSavedReport": "已自動儲存並生成健康報告"
+    "autoSavedReport": "已自動儲存並生成健康報告",
+    "fasciaCount": "{lines} 條鏈 + {structures} 個結構",
+    "fasciaSearchPlaceholder": "搜尋筋膜、肌腱、韌帶、腱膜、支持帶…",
+    "fasciaSearchAria": "搜尋筋膜與筋骨結構",
+    "fasciaCategoryAria": "筋膜與筋骨分類",
+    "fasciaAll": "全部",
+    "fasciaChain": "筋膜鏈",
+    "fasciaNoMatch": "沒有符合的筋膜或筋骨結構",
+    "rowsUnit": "筆"
   },
   "knowledgeList": {
     "searchPlaceholder": "搜尋知識庫內容…",

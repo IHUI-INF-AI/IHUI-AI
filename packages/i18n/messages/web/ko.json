@@ -18738,7 +18738,11 @@
       "title": "SDK 마켓",
       "viewDocs": "문서 보기"
     },
-    "title": "오픈 플랫폼 Feature Center"
+    "title": "오픈 플랫폼 Feature Center",
+    "navOverview": "개요",
+    "navDocuments": "문서",
+    "navModels": "모델",
+    "navAria": "기능 센터"
   },
   "feedback": {
     "backToList": "목록으로 돌아가기",
@@ -23184,7 +23188,10 @@
     "daysAgo": "{day}일 전",
     "hoursAgo": "{hr}시간 전",
     "justNow": "방금",
-    "minutesAgo": "{min}분 전"
+    "minutesAgo": "{min}분 전",
+    "centerTitle": "알림 센터",
+    "markAllRead": "모두 읽음",
+    "closeAria": "알림 센터 닫기"
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "AI에게 맡기기",
@@ -37015,7 +37022,15 @@
     "reportDoctorQuestions": "진료 시 상담 질문",
     "reportHistory": "지난 리포트",
     "reportDisclaimer": "이 리포트는 건강 기록을 바탕으로 AI가 자동 정리한 것으로, 건강 정보 및 자기 관리 참고용이며 의사의 진단을 대신할 수 없습니다.",
-    "autoSavedReport": "자동 저장하고 건강 리포트를 생성했습니다"
+    "autoSavedReport": "자동 저장하고 건강 리포트를 생성했습니다",
+    "fasciaCount": "{lines}개 사슬 + {structures}개 구조",
+    "fasciaSearchPlaceholder": "근막, 힘줄, 인대, 건막, 지지대 검색…",
+    "fasciaSearchAria": "근막 및 근골격 구조 검색",
+    "fasciaCategoryAria": "근막 및 근골격 분류",
+    "fasciaAll": "전체",
+    "fasciaChain": "근막 사슬",
+    "fasciaNoMatch": "일치하는 근막 또는 근골격 구조가 없습니다",
+    "rowsUnit": "건"
   },
   "remote": {
     "agoJustNow": "방금 연결되었습니다",

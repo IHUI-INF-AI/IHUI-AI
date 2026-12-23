@@ -18729,7 +18729,11 @@
       "title": "SDK 集市",
       "viewDocs": "查看文档"
     },
-    "title": "开放平台"
+    "title": "开放平台",
+    "navOverview": "概览",
+    "navDocuments": "文档",
+    "navModels": "模型",
+    "navAria": "功能中心"
   },
   "feedback": {
     "unsupportedImage": "仅支持 PNG、JPG、GIF 和 WebP 图片。",
@@ -23385,7 +23389,10 @@
     "daysAgo": "{day} 天前",
     "hoursAgo": "{hr} 小时前",
     "justNow": "刚刚",
-    "minutesAgo": "{min} 分钟前"
+    "minutesAgo": "{min} 分钟前",
+    "centerTitle": "通知中心",
+    "markAllRead": "全部已读",
+    "closeAria": "关闭通知中心"
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "让 AI 接手",
@@ -38801,7 +38808,15 @@
     "reportDoctorQuestions": "复诊沟通清单",
     "reportHistory": "历史报告",
     "reportDisclaimer": "本报告由 AI 结合你的健康记录自动整理，仅供健康科普与自我管理参考，不能替代医生诊断。",
-    "autoSavedReport": "已自动保存并生成健康报告"
+    "autoSavedReport": "已自动保存并生成健康报告",
+    "fasciaCount": "{lines} 条链 + {structures} 个结构",
+    "fasciaSearchPlaceholder": "搜索筋膜、肌腱、韧带、腱膜、支持带…",
+    "fasciaSearchAria": "搜索筋膜与筋骨结构",
+    "fasciaCategoryAria": "筋膜与筋骨分类",
+    "fasciaAll": "全部",
+    "fasciaChain": "筋膜链",
+    "fasciaNoMatch": "没有匹配的筋膜或筋骨结构",
+    "rowsUnit": "条"
   },
   "knowledgeList": {
     "searchPlaceholder": "搜索知识库内容…",

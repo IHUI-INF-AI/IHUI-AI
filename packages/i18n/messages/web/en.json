@@ -18704,7 +18704,11 @@
       "title": "SDK Marketplace",
       "viewDocs": "View Docs"
     },
-    "title": "Feature Center"
+    "title": "Feature Center",
+    "navOverview": "Overview",
+    "navDocuments": "Docs",
+    "navModels": "Models",
+    "navAria": "Feature Center"
   },
   "feedback": {
     "unsupportedImage": "Only PNG, JPG, GIF and WebP images are supported.",
@@ -23360,7 +23364,10 @@
     "daysAgo": "{day} days ago",
     "hoursAgo": "{hr} hours ago",
     "justNow": "Just now",
-    "minutesAgo": "{min} minutes ago"
+    "minutesAgo": "{min} minutes ago",
+    "centerTitle": "Notification Center",
+    "markAllRead": "Mark all read",
+    "closeAria": "Close notification center"
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "Let AI take over",
@@ -37011,7 +37018,15 @@
     "reportDoctorQuestions": "Questions for your doctor",
     "reportHistory": "Report history",
     "reportDisclaimer": "This report is automatically compiled by AI from your health records for general education and self-management reference only; it cannot replace a doctor's diagnosis.",
-    "autoSavedReport": "Saved automatically and generated a health report"
+    "autoSavedReport": "Saved automatically and generated a health report",
+    "fasciaCount": "{lines} chains + {structures} structures",
+    "fasciaSearchPlaceholder": "Search fascia, tendons, ligaments, aponeuroses, retinacula…",
+    "fasciaSearchAria": "Search fascia and musculoskeletal structures",
+    "fasciaCategoryAria": "Fascia and musculoskeletal categories",
+    "fasciaAll": "All",
+    "fasciaChain": "Fascia chains",
+    "fasciaNoMatch": "No matching fascia or musculoskeletal structures",
+    "rowsUnit": "records"
   },
   "remote": {
     "agoJustNow": "Just connected",
