@@ -88,12 +88,6 @@ export function createCompanyStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       marginTop: rnSpacing['2xs'],
     },
-    pageChip: {
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.muted,
-    },
     pageChipText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

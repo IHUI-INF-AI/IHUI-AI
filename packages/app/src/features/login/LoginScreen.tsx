@@ -47,6 +47,7 @@ import {
   Checkbox,
   Loading,
   Button,
+  OptionChip,
   Tappable,
   openExternal,
 } from '@ihui/ui-native'
@@ -1077,55 +1078,65 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
           {qrPlatforms.map((p) => {
             const active = p.key === activePlatform
             return (
-              <Tappable
+              <OptionChip
                 key={p.key}
-                style={[styles.qrPlatformTab, active && styles.qrPlatformTabActive]}
+                role="tab"
+                selected={active}
+                variant="soft"
+                palette={{
+                  activeBg: tk.surface.card,
+                  activeBorder: tk.line.container,
+                  inactiveBg: 'transparent',
+                  inactiveBorder: 'transparent',
+                }}
                 onPress={() => setActivePlatform(p.key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
                 accessibilityLabel={p.label}
-              >
-                {p.iconSource ? (
-                  <AppImage
-                    source={p.iconSource}
-                    style={imageStyles.qrPlatformIcon}
-                    resizeMode="contain"
-                  />
-                ) : (
-                  <View
-                    style={[
-                      {
-                        width: 20,
-                        height: 20,
-                        borderRadius: rnRadius.md,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: tk.brand.DEFAULT,
-                      },
-                      !!p.brandColor && { backgroundColor: p.brandColor },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color: p.brandColor ? OAUTH_BUTTON_FOREGROUND : tk.brand.ctaForeground,
-                        fontSize: rnType.badge.size,
-                        fontWeight: FONT_WEIGHTS.semibold,
-                        lineHeight: rnType.badge.lineHeight,
-                      }}
+                style={styles.qrPlatformTab}
+                leading={
+                  p.iconSource ? (
+                    <AppImage
+                      source={p.iconSource}
+                      style={imageStyles.qrPlatformIcon}
+                      resizeMode="contain"
+                    />
+                  ) : (
+                    <View
+                      style={[
+                        {
+                          width: 20,
+                          height: 20,
+                          borderRadius: rnRadius.md,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: tk.brand.DEFAULT,
+                        },
+                        !!p.brandColor && { backgroundColor: p.brandColor },
+                      ]}
                     >
-                      {p.label.charAt(0)}
-                    </Text>
-                  </View>
-                )}
-                <Text
-                  style={[styles.qrPlatformTabText, active && styles.qrPlatformTabTextActive]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
-                >
-                  {p.label}
-                </Text>
-              </Tappable>
+                      <Text
+                        style={{
+                          color: p.brandColor ? OAUTH_BUTTON_FOREGROUND : tk.brand.ctaForeground,
+                          fontSize: rnType.badge.size,
+                          fontWeight: FONT_WEIGHTS.semibold,
+                          lineHeight: rnType.badge.lineHeight,
+                        }}
+                      >
+                        {p.label.charAt(0)}
+                      </Text>
+                    </View>
+                  )
+                }
+                label={
+                  <Text
+                    style={[styles.qrPlatformTabText, active && styles.qrPlatformTabTextActive]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                  >
+                    {p.label}
+                  </Text>
+                }
+              />
             )
           })}
         </View>
@@ -2001,22 +2012,9 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       flex: 1,
       flexBasis: 0,
       minWidth: 0,
-      flexDirection: 'row',
-      alignItems: 'center',
+      alignSelf: 'stretch',
       justifyContent: 'center',
-      gap: rnSpacing.xs,
-      paddingVertical: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      backgroundColor: 'transparent',
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: 'transparent',
       overflow: 'hidden',
-    },
-    // web 端激活态:bg-card text-foreground(白色卡片背景 + 中性描边,静息分段控件不投影)
-    qrPlatformTabActive: {
-      backgroundColor: tk.surface.card,
-      borderColor: tk.line.container,
     },
     qrPlatformTabText: {
       fontSize: rnType.label.size,

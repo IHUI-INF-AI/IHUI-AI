@@ -363,20 +363,28 @@ export function NewsDailyBoard({
                 contentContainerStyle={styles.tocRow}
               >
                 {report.sections.map((section, sIdx) => (
-                  <Tappable
+                  <OptionChip
                     key={`toc-${sIdx}-${section.label}`}
-                    accessibilityRole="button"
+                    role="button"
+                    selected={false}
+                    variant="soft"
+                    bordered={false}
+                    inactiveSurface="muted"
                     onPress={() => scrollToSection(sIdx)}
-                    style={styles.tocChip}
-                  >
-                    <Text style={styles.tocIndex}>{String(sIdx + 1).padStart(2, '0')}</Text>
-                    <Text style={styles.tocLabel} numberOfLines={1}>
-                      {section.label}
-                    </Text>
-                    <Text style={styles.tocCount}>
-                      {t('newsDesk.sectionItems', { count: section.items.length })}
-                    </Text>
-                  </Tappable>
+                    label={
+                      <>
+                        <Text style={styles.tocIndex}>
+                          {String(sIdx + 1).padStart(2, '0')}
+                        </Text>
+                        <Text style={styles.tocLabel} numberOfLines={1}>
+                          {section.label}
+                        </Text>
+                        <Text style={styles.tocCount}>
+                          {t('newsDesk.sectionItems', { count: section.items.length })}
+                        </Text>
+                      </>
+                    }
+                  />
                 ))}
               </ScrollView>
             </View>
@@ -645,15 +653,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-    },
-    tocChip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.muted,
     },
     tocIndex: {
       fontSize: rnType.caption.size,

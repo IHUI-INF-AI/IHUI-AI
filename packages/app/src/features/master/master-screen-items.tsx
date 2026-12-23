@@ -33,7 +33,7 @@ import { AGENT_DELETE_COLOR, formatSessionTime } from './master-screen-chrome'
 import type { createMasterStyles } from './master-styles'
 import { useMasterT } from './master-i18n'
 
-import { Button, Tappable, FadeSlideIn } from '@ihui/ui-native'
+import { Button, FadeSlideIn, OptionChip, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { MasterRichContent } from './master-message-content'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
@@ -120,23 +120,27 @@ export function MasterMessageRow({
         {!isUser && agentLinks.length > 0 && onOpenAgentChat ? (
           <View style={msgStyles.linkRow}>
             {agentLinks.map((link) => (
-              <Tappable
+              <OptionChip
                 key={link.id}
+                role="button"
+                selected={false}
+                variant="soft"
+                palette={{
+                  inactiveBg: tk.surface.muted,
+                  inactiveBorder: tk.line.container,
+                }}
                 onPress={() => onOpenAgentChat(link.id, link.displayName || '智能体')}
-                accessibilityRole="button"
                 accessibilityLabel={`和 ${link.displayName || '这个智能体'} 聊聊`}
-                style={[
-                  msgStyles.agentChip,
-                  { backgroundColor: tk.surface.muted, borderColor: tk.line.container },
-                ]}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={[msgStyles.agentChipText, { color: tk.text.primary }]}
-                >
-                  {`找 ${link.displayName || '这个智能体'} 聊聊`}
-                </Text>
-              </Tappable>
+                style={msgStyles.agentChip}
+                label={
+                  <Text
+                    numberOfLines={1}
+                    style={[msgStyles.agentChipText, { color: tk.text.primary }]}
+                  >
+                    {`找 ${link.displayName || '这个智能体'} 聊聊`}
+                  </Text>
+                }
+              />
             ))}
           </View>
         ) : null}
@@ -322,15 +326,16 @@ export function MasterAgentRow({
         {canOpen || canEdit || canChat ? (
           <View style={styles.agentActionRow}>
             {canChat ? (
-              <Tappable
+              <Button
+                variant="secondary"
+                size="mini"
                 style={styles.agentActionButton}
                 onPress={() => onOpenAgentChat?.(item.definitionId ?? '', item.name)}
-                accessibilityRole="button"
                 accessibilityLabel={t('master.items.chatA11y', { name: item.name })}
               >
                 <MessageSquare size={ICON_SIZES.xs} color={tk.text.secondary} />
                 <Text style={styles.agentActionText}>{t('master.items.chat')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
             {canOpen ? (
               <Button
@@ -413,10 +418,6 @@ const msgStyles = StyleSheet.create({
     maxWidth: '86%',
   },
   agentChip: {
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.chip,
-    borderWidth: STROKE_WIDTH.base,
     maxWidth: '100%',
   },
   agentChipText: {

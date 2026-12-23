@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { Text, View } from 'react-native'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, OptionChip, Tappable } from '@ihui/ui-native'
 import { useNewsAsk } from '@ihui/shared/hooks/use-news-ask'
 import type { TFunction } from '../types'
 import { ErrorState } from '../components/ScreenStates'
@@ -114,16 +114,19 @@ export function NewsAnswerCard({ t, query, colorScheme = 'light', onOpenArticle,
             <View style={styles.topicRow}>
               <Text style={styles.hint}>{t('newsDesk.answerFollowUp')}</Text>
               {data.followUps.map((followUp) => (
-                <Tappable
+                <OptionChip
                   key={followUp.query}
                   disabled={!onAsk}
-                  accessibilityRole="button"
+                  role="button"
+                  selected={false}
+                  variant="soft"
+                  bordered={false}
+                  inactiveSurface="muted"
                   accessibilityLabel={t('newsDesk.answerFollowUpAria', { label: followUp.label })}
                   onPress={() => onAsk?.(followUp.query)}
-                  style={styles.followUpChip}
-                >
-                  <Text style={styles.followUpText}>{followUp.label}</Text>
-                </Tappable>
+                  label={followUp.label}
+                  textStyle={styles.followUpText}
+                />
               ))}
             </View>
           ) : null}

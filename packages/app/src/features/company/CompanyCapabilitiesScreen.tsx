@@ -12,7 +12,7 @@ import {
   type CompanyCapability,
   type CompanyPlanDepartment,
 } from '@ihui/shared/data/company'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, OptionChip, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 import type { TFunction } from '../../types'
@@ -200,29 +200,33 @@ export function CompanyCapabilitiesScreen({
                         </View>
                         <Text style={styles.cardDesc}>{cap.summary}</Text>
                         <View style={styles.pages}>
-                          <Tappable
+                          <OptionChip
+                            role="button"
+                            selected={false}
+                            variant="soft"
+                            bordered={false}
+                            inactiveSurface="muted"
                             onPress={() => onOpenHref(cap.href)}
-                            accessibilityRole="link"
                             accessibilityLabel={`${cap.name}：${t('company.openInBrowser')}`}
-                            style={styles.pageChip}
-                          >
-                            <Text style={styles.pageChipText}>
-                              {cap.href} · {t('company.openInBrowser')}
-                            </Text>
-                          </Tappable>
+                            label={`${cap.href} · ${t('company.openInBrowser')}`}
+                            textStyle={styles.pageChipText}
+                          />
                         </View>
                         {pageCount > 0 && open ? (
                           <View style={styles.pages}>
                             {(cap.pages ?? []).map((page) => (
-                              <Tappable
+                              <OptionChip
                                 key={page.href}
+                                role="button"
+                                selected={false}
+                                variant="soft"
+                                bordered={false}
+                                inactiveSurface="muted"
                                 onPress={() => onOpenHref(page.href)}
-                                accessibilityRole="button"
                                 accessibilityLabel={page.name}
-                                style={styles.pageChip}
-                              >
-                                <Text style={styles.pageChipText}>{page.name}</Text>
-                              </Tappable>
+                                label={page.name}
+                                textStyle={styles.pageChipText}
+                              />
                             ))}
                           </View>
                         ) : pageCount > 0 ? (

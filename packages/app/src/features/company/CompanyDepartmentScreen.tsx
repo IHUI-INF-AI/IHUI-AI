@@ -12,7 +12,7 @@ import {
   companyPlanDepartment,
   companyPlanPageCount,
 } from '@ihui/shared/data/company'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, OptionChip, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 import type { TFunction } from '../../types'
@@ -129,15 +129,16 @@ export function CompanyDepartmentScreen({
             </View>
           </View>
           <View style={styles.pages}>
-            <Tappable
+            <OptionChip
+              role="button"
+              selected={false}
+              variant="soft"
+              bordered={false}
+              inactiveSurface="muted"
               onPress={() => onOpenCapabilities(dept.id)}
-              accessibilityRole="button"
-              style={styles.pageChip}
-            >
-              <Text style={styles.pageChipText}>
-                {t('company.allPages').replace('{n}', String(pageCount))}
-              </Text>
-            </Tappable>
+              label={t('company.allPages').replace('{n}', String(pageCount))}
+              textStyle={styles.pageChipText}
+            />
           </View>
         </View>
 

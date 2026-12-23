@@ -2636,7 +2636,7 @@ function countHandRolledOptionChip(text, rel) {
       (open.match(/accessibilityRole\s*=\s*["'](radio|checkbox|tab|button)["']/) || [])[1] || ''
     const refs = [...open.matchAll(/styles\.([A-Za-z0-9_$]+)/g)].map((m) => m[1])
     const activeChip = refs.some((k) => /(?:Chip|Pill)(?:Active|On|Selected|Checked)$/i.test(k))
-    const baseChip = refs.some((k) => /(?:Chip|Pill)$/i.test(k))
+    const baseChip = refs.some((k) => /(?:Chip|Pill|Tab)$/i.test(k))
     const rowLevel = refs.some((k) => /(?:Row|Card|Item)$/i.test(k))
     // className 自绘紧凑选择片(px-3 py-1.5 + 选中态 bg-cta/border-line-selected)
     const classChip =
@@ -2651,7 +2651,8 @@ function countHandRolledOptionChip(text, rel) {
       activeChip ||
       classChip ||
       styleChip ||
-      (baseChip && (role === 'radio' || role === 'checkbox' || role === 'tab'))
+      (baseChip &&
+        (role === 'radio' || role === 'checkbox' || role === 'tab' || role === 'button'))
     ) {
       n += 1
       continue
@@ -5212,6 +5213,12 @@ function selfTest() {
       text: '<Tappable style={styles.pageChip} onPress={f} accessibilityRole="link"><Text>打开</Text></Tappable>',
       id: 'R38',
       want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Tappable style={styles.followUpChip} onPress={f} accessibilityRole="button"><Text>继续</Text></Tappable>',
+      id: 'R38',
+      want: 1,
       rel: 'packages/app/src/features/x/XScreen.tsx',
     },
     {
