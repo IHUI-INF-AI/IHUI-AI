@@ -5213,6 +5213,7 @@ function prewarmPublicPages() {
       return
     }
     console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms fail=${failedKeys.length}`)
+    setTimeout(() => { persistActivePreparedSnapshot().catch(() => {}) }, 1500).unref?.()
   })().finally(() => { if (publicPrewarmPromise === p) publicPrewarmPromise = null })
   publicPrewarmPromise = p
   return p
@@ -7168,6 +7169,27 @@ function restorePreparedSnapshotForActiveBuild() {
   if (!restoredPublic && !restoredDynamic) return 0
   console.log(`${new Date().toISOString()} restored prepared snapshot ${restoredPublic} public + ${restoredDynamic} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes ${Date.now() - startedAt}ms)`)
   return restoredPublic + restoredDynamic
+}
+// 预热完成后把当前活跃构建的水合缓存写回快照：即使不走蓝绿部署，后续进程重启也能直接接管最新缓存。
+function persistActivePreparedSnapshot() {
+  if (inactiveTargetWarmPromise) return Promise.resolve(false)
+  const revision = webBuildRevision(activeWebBuildSignature)
+  if (!revision) return Promise.resolve(false)
+  const manifest = preparedManifestIdentity()
+  if (!manifest.jsBuild || !manifest.jsBuiltAt || !manifest.cssBuild || !manifest.cssBuiltAt) return Promise.resolve(false)
+  const preparedPublic = new Map()
+  for (const [key, entry] of loginCache) {
+    if (!entry || !Buffer.isBuffer(entry.raw) || !entry.variants || !entry.variants.size) continue
+    preparedPublic.set(key, entry)
+  }
+  if (!preparedPublic.size) return Promise.resolve(false)
+  const preparedDynamic = new Map()
+  const prefix = `${revision}\n`
+  for (const [cacheKey, entry] of dynamicHtmlCache) {
+    if (!cacheKey.startsWith(prefix) || !entry || !Buffer.isBuffer(entry.body)) continue
+    preparedDynamic.set(cacheKey.slice(prefix.length), entry)
+  }
+  return persistPreparedHtmlSnapshot({ revision, preparedPublic, preparedDynamic }, manifest)
 }
 let restoredPublicHydratePromise = null
 function hydrateRestoredPublicEntries() {
