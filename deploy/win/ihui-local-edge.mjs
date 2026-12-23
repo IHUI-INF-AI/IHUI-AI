@@ -6665,7 +6665,7 @@ const INACTIVE_TARGET_WARM_INTERVAL_MS = 2000
 const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 10) || 10)
 const INACTIVE_TARGET_CORE_PUBLIC_ROUTES = [
   '/', '/login', '/pricing', '/news', '/models', '/docs', '/use-cases', '/compare', '/community', '/members',
-  '/all', '/vip', '/download/desktop', '/download/android-apk', '/models/pricing', '/status',
+  '/all', '/vip', '/download/desktop', '/download/android-apk', '/dl/desktop', '/models/pricing', '/status',
   '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register',
   '/m/master', '/master-float', '/company-float',
 ]
@@ -7143,6 +7143,8 @@ function warmAll() {
 // 本机边缘按「路径+查询+国家头+主机」在内存里缓存 302，既保留上游按地域分流语义，也不把不同国家混用。
 const DESKTOP_LEG_REDIRECT_PATH = '/dl/desktop'
 const DESKTOP_LEG_REDIRECT_TTL_MS = Math.max(1000, Number(process.env.IHUI_LOCAL_EDGE_DESKTOP_REDIRECT_MS || 300000) || 300000)
+// 新鲜期过后先原样返回旧 302（毫秒级），后台刷新；避免 TTL 到期后的第一位访客重新等上游 0.2~6 秒。
+const DESKTOP_LEG_REDIRECT_STALE_MS = Math.max(60000, Number(process.env.IHUI_LOCAL_EDGE_DESKTOP_REDIRECT_STALE_MS || 86400000) || 86400000)
 const DESKTOP_LEG_REDIRECT_MAX_ENTRIES = 96
 const desktopLegRedirectCache = new Map()
 const desktopLegRedirectInflight = new Map()
@@ -7172,10 +7174,7 @@ function sendDesktopLegRedirect(res, entry, cacheState) {
   res.end()
 }
 
-function fetchDesktopLegRedirectEntry(req, cacheKey) {
-  const reqPath = req.url
-  const method = req.method
-  const headers = upstreamHeaders(req)
+function fetchDesktopLegRedirectEntry(reqPath, method, headers) {
   const candidates = [...webColorCandidates(), UPSTREAM_PORT]
   const tryPort = (idx) => new Promise((resolve) => {
     const upstream = http.request(
@@ -7219,6 +7218,39 @@ function fetchDesktopLegRedirectEntry(req, cacheKey) {
   return tryPort(0)
 }
 
+function storeDesktopLegRedirect(cacheKey, entry, spec) {
+  const now = Date.now()
+  entry.expiresAt = now + DESKTOP_LEG_REDIRECT_TTL_MS
+  entry.staleUntil = entry.expiresAt + DESKTOP_LEG_REDIRECT_STALE_MS
+  entry.requestSpec = spec
+  desktopLegRedirectCache.delete(cacheKey)
+  desktopLegRedirectCache.set(cacheKey, entry)
+  while (desktopLegRedirectCache.size > DESKTOP_LEG_REDIRECT_MAX_ENTRIES) {
+    const oldest = desktopLegRedirectCache.keys().next().value
+    if (oldest === undefined) break
+    desktopLegRedirectCache.delete(oldest)
+  }
+  return entry
+}
+
+function loadDesktopLegRedirect(cacheKey, spec) {
+  let pending = desktopLegRedirectInflight.get(cacheKey)
+  const joined = Boolean(pending)
+  if (!pending) {
+    pending = fetchDesktopLegRedirectEntry(spec.path, spec.method, spec.headers)
+      .then((entry) => {
+        if (entry) storeDesktopLegRedirect(cacheKey, entry, spec)
+        return entry
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (desktopLegRedirectInflight.get(cacheKey) === pending) desktopLegRedirectInflight.delete(cacheKey)
+      })
+    desktopLegRedirectInflight.set(cacheKey, pending)
+  }
+  return { pending, joined }
+}
+
 function serveDesktopLegRedirect(req, res, started, cacheKey) {
   const now = Date.now()
   const hit = desktopLegRedirectCache.get(cacheKey)
@@ -7229,28 +7261,20 @@ function serveDesktopLegRedirect(req, res, started, cacheKey) {
     }
     return
   }
-  if (hit) desktopLegRedirectCache.delete(cacheKey)
-  let pending = desktopLegRedirectInflight.get(cacheKey)
-  const joined = Boolean(pending)
-  if (!pending) {
-    pending = fetchDesktopLegRedirectEntry(req, cacheKey)
-      .then((entry) => {
-        if (entry) {
-          desktopLegRedirectCache.set(cacheKey, entry)
-          while (desktopLegRedirectCache.size > DESKTOP_LEG_REDIRECT_MAX_ENTRIES) {
-            const oldest = desktopLegRedirectCache.keys().next().value
-            if (oldest === undefined) break
-            desktopLegRedirectCache.delete(oldest)
-          }
-        }
-        return entry
-      })
-      .catch(() => null)
-      .finally(() => {
-        if (desktopLegRedirectInflight.get(cacheKey) === pending) desktopLegRedirectInflight.delete(cacheKey)
-      })
-    desktopLegRedirectInflight.set(cacheKey, pending)
+  if (hit && hit.staleUntil > now && hit.requestSpec) {
+    sendDesktopLegRedirect(res, hit, 'REDIRECT-STALE')
+    if (now - (hit.lastRefreshAttemptAt || 0) >= 5000 && !desktopLegRedirectInflight.has(cacheKey)) {
+      hit.lastRefreshAttemptAt = now
+      loadDesktopLegRedirect(cacheKey, hit.requestSpec).pending.catch(() => {})
+    }
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+      console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${hit.status} ${Date.now() - started}ms redirect-stale`)
+    }
+    return
   }
+  if (hit) desktopLegRedirectCache.delete(cacheKey)
+  const spec = { path: req.url, method: req.method, headers: upstreamHeaders(req) }
+  const { pending, joined } = loadDesktopLegRedirect(cacheKey, spec)
   pending.then((entry) => {
     if (res.headersSent || res.writableEnded || res.destroyed) return
     if (!entry) {

@@ -244,7 +244,7 @@ function KpiCard(props: {
       <span
         aria-hidden="true"
         className={cn(
-          'pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-100',
+          'quant-live-accent-pulse pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-100',
           KPI_ACCENT_CLS[props.tone ?? 'default'],
         )}
       />
@@ -297,7 +297,7 @@ function SecondaryMetric(props: {
       <span
         aria-hidden="true"
         className={cn(
-          'pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent opacity-50 transition-opacity duration-500 group-hover:opacity-100',
+          'quant-live-accent-pulse pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent opacity-50 transition-opacity duration-500 group-hover:opacity-100',
           KPI_ACCENT_CLS[props.tone ?? 'default'],
         )}
       />
@@ -502,6 +502,7 @@ function PnlTrendChart({
             <polygon
               points={`${profitPoints} ${xOf(lastIdx)},${zeroY} ${xOf(0)},${zeroY}`}
               fill={`url(#${areaId})`}
+              className="quant-live-area-breathe"
             />
           </g>
         ) : null}
@@ -538,14 +539,15 @@ function PnlTrendChart({
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
+            className="quant-live-profit-line"
           />
           <polyline
             points={profitPoints}
             fill="none"
             stroke="#fff"
-            strokeOpacity={0.8}
-            strokeWidth={1.1}
-            strokeDasharray="2 22"
+            strokeOpacity={0.92}
+            strokeWidth={1.3}
+            strokeDasharray="3 21"
             strokeLinecap="round"
             strokeLinejoin="round"
             className="quant-live-dash"
@@ -571,8 +573,8 @@ function PnlTrendChart({
               cy={yOf(lastPoint.profitCents)}
               r={8}
               fill="currentColor"
-              fillOpacity={0.22}
-              className="quant-live-blip"
+              fillOpacity={0.28}
+              className="quant-live-point-halo"
             />
             <circle
               cx={xOf(lastIdx)}
@@ -672,15 +674,19 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
       <header className="group/header relative sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 overflow-hidden border-b border-line-container bg-shell-panel px-3 py-1.5 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.55)]">
         <span
           aria-hidden="true"
-          className="quant-live-grid-bg pointer-events-none absolute inset-0 opacity-60"
+          className="quant-live-header-aura pointer-events-none absolute inset-0"
         />
         <span
           aria-hidden="true"
-          className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-transparent via-info/[0.07] to-transparent [animation-duration:9s]"
+          className="quant-live-grid-bg pointer-events-none absolute inset-0 opacity-70"
         />
         <span
           aria-hidden="true"
-          className="quant-live-floating-line pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-75"
+          className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-transparent via-info/[0.12] to-transparent [animation-duration:7.5s]"
+        />
+        <span
+          aria-hidden="true"
+          className="quant-live-floating-line pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-95"
         />
         <div className="relative flex min-w-0 items-center gap-2">
           <MonitorTechIcon tone="info" size="md" active>

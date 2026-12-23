@@ -4114,14 +4114,67 @@ html.high-contrast .ink-scenery {
   }
 }
 .quant-live-floating-line {
+  /* 豁免类别:quant-live 标题栏底边流动光带辉光,效果光不是层级投影 */
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
   background: linear-gradient(
     90deg,
     rgba(52, 211, 153, 0.05),
-    rgba(34, 211, 238, 0.78),
+    rgba(34, 211, 238, 0.88),
+    rgba(255, 255, 255, 0.92) 50%,
+    rgba(34, 211, 238, 0.88),
     rgba(52, 211, 153, 0.05)
   );
   background-size: 200% 100%;
   animation: quant-live-flow 2.2s linear infinite;
+}
+@keyframes quant-live-header-aura {
+  0% {
+    transform: translate3d(-1%, 0, 0);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(1%, 0, 0);
+    opacity: 1;
+  }
+}
+.quant-live-header-aura {
+  background:
+    radial-gradient(ellipse 36% 130% at 8% 50%, rgba(34, 211, 238, 0.15), transparent 70%),
+    radial-gradient(ellipse 26% 120% at 74% 50%, rgba(129, 140, 248, 0.11), transparent 72%);
+  animation: quant-live-header-aura 8s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes quant-live-accent-pulse {
+  0% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.quant-live-accent-pulse {
+  animation: quant-live-accent-pulse 3.2s ease-in-out infinite alternate;
+}
+@keyframes quant-live-ripple {
+  0% {
+    transform: scale(0.72);
+    opacity: 0.72;
+  }
+  75% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+.quant-live-ping {
+  animation: quant-live-ripple 2.1s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  pointer-events: none;
+}
+.quant-live-ping-late {
+  animation-delay: 1.05s;
 }
 @keyframes quant-live-cursor {
   0%,
@@ -4327,9 +4380,17 @@ main[data-workspace-has-frame] {
   position: absolute;
   left: -34%;
   width: 32%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.62), transparent);
-  filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.55));
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(103, 232, 249, 0.85),
+    #fff 50%,
+    rgba(103, 232, 249, 0.85),
+    transparent
+  );
+  filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.8));
   animation: quant-live-stream 6.8s linear infinite;
   pointer-events: none;
 }
@@ -4346,14 +4407,78 @@ main[data-workspace-has-frame] {
   animation-delay: 4.5s;
   background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.48), transparent);
 }
+.quant-live-beam-glow {
+  position: absolute;
+  left: -34%;
+  top: -3px;
+  width: 32%;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(34, 211, 238, 0.58),
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(129, 140, 248, 0.4),
+    transparent
+  );
+  filter: blur(4px);
+  opacity: 0.72;
+  animation: quant-live-stream 6.8s linear infinite;
+  pointer-events: none;
+}
 @keyframes quant-live-dash {
   to {
     stroke-dashoffset: -120;
   }
 }
 .quant-live-dash {
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9));
   animation: quant-live-dash 4.6s linear infinite;
   pointer-events: none;
+}
+@keyframes quant-live-area-breathe {
+  0% {
+    opacity: 0.78;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.quant-live-area-breathe {
+  animation: quant-live-area-breathe 4.2s ease-in-out infinite alternate;
+}
+@keyframes quant-live-line-glow {
+  0% {
+    filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 25%, transparent));
+    opacity: 0.9;
+  }
+  100% {
+    filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 55%, transparent));
+    opacity: 1;
+  }
+}
+.quant-live-profit-line {
+  animation: quant-live-line-glow 3.6s ease-in-out infinite alternate;
+}
+@keyframes quant-live-point-halo {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.55;
+  }
+  65% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.quant-live-point-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: quant-live-point-halo 2.8s ease-out infinite;
 }
 .quant-live-corner {
   position: absolute;
@@ -4434,6 +4559,68 @@ main[data-workspace-has-frame] {
 .quant-live-icon-frame svg {
   filter: drop-shadow(0 0 3px currentColor);
 }
+/* 柔光能量核图标：圆形软边 + 呼吸光晕 + 绕轨光弧，替代硬切角装甲 */
+.quant-live-icon-orb {
+  isolation: isolate;
+  /* 豁免类别:quant-live 柔光图标外发光与内高光,效果光不是层级投影 */
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent),
+    0 2px 10px -4px color-mix(in srgb, currentColor 48%, transparent);
+}
+.quant-live-icon-orb svg {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 50%, transparent));
+}
+.quant-live-icon-halo {
+  z-index: -1;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, currentColor 32%, transparent) 0%,
+    transparent 70%
+  );
+  filter: blur(4px);
+  opacity: 0.5;
+  transition: opacity 0.3s ease;
+}
+.quant-live-icon-orb-live .quant-live-icon-halo {
+  animation: quant-live-icon-breathe 3.8s ease-in-out infinite alternate;
+}
+@keyframes quant-live-icon-breathe {
+  0% {
+    opacity: 0.32;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 0.82;
+    transform: scale(1.18);
+  }
+}
+.quant-live-icon-orbit {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 245deg,
+    color-mix(in srgb, currentColor 78%, transparent) 300deg,
+    transparent 345deg
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 1.4px),
+    #000 calc(100% - 1.3px)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 1.4px),
+    #000 calc(100% - 1.3px)
+  );
+  opacity: 0.78;
+  animation: quant-live-icon-orbit-spin 4.8s linear infinite;
+  pointer-events: none;
+}
+@keyframes quant-live-icon-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 /* 全球真股票行情雷达 */
 .quant-stock-radar {
   background:
@@ -4461,7 +4648,16 @@ main[data-workspace-has-frame] {
   .quant-live-cursor,
   .quant-live-aura,
   .quant-live-stream,
+  .quant-live-beam-glow,
   .quant-live-dash,
+  .quant-live-area-breathe,
+  .quant-live-profit-line,
+  .quant-live-point-halo,
+  .quant-live-header-aura,
+  .quant-live-accent-pulse,
+  .quant-live-ping,
+  .quant-live-icon-halo,
+  .quant-live-icon-orbit,
   .quant-live-orbit,
   .quant-live-orbit-rev,
   .quant-live-ring,
