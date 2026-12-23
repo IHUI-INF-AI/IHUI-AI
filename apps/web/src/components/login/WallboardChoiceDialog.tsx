@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 
 /**
@@ -46,6 +47,7 @@ export function requestWallboardChoice(
 }
 
 export function WallboardChoiceDialog() {
+  const t = useTranslations('auth')
   const router = useRouter()
   const [landing, setLanding] = React.useState<string | null>(null)
 
@@ -79,10 +81,10 @@ export function WallboardChoiceDialog() {
   return (
     <ConfirmDialog
       open={!!landing}
-      title="要看数据大屏吗？"
-      description="大屏实时展示生产运行状态;之后可随时从左侧「数据看板 → 监控大屏」进入。"
-      confirmText="看大屏"
-      cancelText="先不用"
+      title={t('wallboardTitle')}
+      description={t('wallboardDescription')}
+      confirmText={t('wallboardConfirm')}
+      cancelText={t('wallboardCancel')}
       onConfirm={handleGo}
       onCancel={handleStay}
     />

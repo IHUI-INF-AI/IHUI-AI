@@ -13089,7 +13089,18 @@
     "desktopSsoOpenFailed": "ブラウザの起動に失敗しました。ネットワークを確認してください",
     "sessionLoggedOutHint": "ログイン状態が終了しました。続行するには再ログインしてください",
     "implicitAgree": "ログインにより以下に同意したものとみなされます",
-    "moreLoginMethods": "その他のログイン方法"
+    "moreLoginMethods": "その他のログイン方法",
+    "wallboardTitle": "データ大屏を開きますか？",
+    "wallboardDescription": "大屏は本番の稼働状況をリアルタイムで表示します。後から左側の「データダッシュボード → 監視大屏」からも開けます。",
+    "wallboardConfirm": "大屏を見る",
+    "wallboardCancel": "今は不要",
+    "captchaRequired": "人による認証を完了してから、もう一度送信してください",
+    "captchaSubmitRequired": "上の認証を完了してから、もう一度ログインしてください",
+    "captchaLoadFailed": "認証ウィジェットの読み込みに失敗しました（多くはネットワークが認証サービスに接続できないためです）。ネットワークを確認してページを再読み込みしてください。それでも失敗する場合は、ログインダイアログの「ブラウザでログイン」ボタン（システムブラウザを使用し、このウィンドウの認証環境に依存しません）をお使いください。",
+    "twoFactorCancelled": "2段階認証がキャンセルされました",
+    "loginRequestFailed": "ログインリクエストに失敗しました",
+    "appQrGenerateFailed": "QR コードの生成に失敗しました。もう一度お試しください。",
+    "embeddedLoginTitle": "IHUI AI にログイン"
   },
   "behavior": {
     "createdAt": "記録時間",

@@ -145,7 +145,7 @@ export function RegisterAccountForm({
       // 2026-11-28:发码闸升级(同 IP 超阈值)时原先只会显示"请求过于频繁,请稍后再试"。
       // 这张卡片现在自带人机验证控件，能真做 —— 给出可执行的下一步。
       if (!r.success && r.errorCode === 'challenge_required' && turnstileEnabled) {
-        setServerError('请先完成人机验证，再点一次发送')
+        setServerError(t('captchaRequired'))
         return
       }
       // 类型契约对齐:把 api-client 的 ApiResult<{ sent: boolean }> 映射为 @ihui/shared 的 SendCodeApiResult

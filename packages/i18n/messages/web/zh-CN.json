@@ -13069,7 +13069,18 @@
     "agreementNoticeSafe": "我们重视您的隐私安全",
     "agreementNoticeTitle": "用户协议",
     "implicitAgree": "登录即表示同意",
-    "moreLoginMethods": "更多登录方式"
+    "moreLoginMethods": "更多登录方式",
+    "wallboardTitle": "要看数据大屏吗？",
+    "wallboardDescription": "大屏实时展示生产运行状态；之后可随时从左侧「数据看板 → 监控大屏」进入。",
+    "wallboardConfirm": "看大屏",
+    "wallboardCancel": "先不用",
+    "captchaRequired": "请先完成人机验证，再点一次发送",
+    "captchaSubmitRequired": "请先完成上方的人机验证，再点登录",
+    "captchaLoadFailed": "人机验证组件加载失败（多为网络无法访问验证服务）。请检查网络后刷新页面重试；若仍失败，可改用登录弹窗中的「在浏览器中登录」按钮（走系统浏览器，不依赖本窗口的验证环境）。",
+    "twoFactorCancelled": "2FA 验证已取消",
+    "loginRequestFailed": "登录请求失败",
+    "appQrGenerateFailed": "二维码生成失败，请重试",
+    "embeddedLoginTitle": "登录智汇AI"
   },
   "behavior": {
     "createdAt": "记录时间",

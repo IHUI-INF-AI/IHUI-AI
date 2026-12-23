@@ -13059,7 +13059,18 @@
     "agreementNoticeTitle": "Please Agree to Continue",
     "desktopSsoSuccess": "Login successful, synced to desktop",
     "desktopSsoOpenFailed": "Failed to open browser, check network and retry",
-    "sessionLoggedOutHint": "Session ended, please log in again to continue"
+    "sessionLoggedOutHint": "Session ended, please log in again to continue",
+    "wallboardTitle": "Open the live dashboard?",
+    "wallboardDescription": "The wallboard shows live production status. You can also open it anytime from \"Dashboard → Monitoring wallboard\" in the left sidebar.",
+    "wallboardConfirm": "Open wallboard",
+    "wallboardCancel": "Not now",
+    "captchaRequired": "Complete the human verification, then tap send again",
+    "captchaSubmitRequired": "Complete the verification above, then tap sign in again",
+    "captchaLoadFailed": "The verification widget failed to load (usually the network cannot reach the verification service). Check your connection and refresh the page. If it still fails, use \"Sign in with browser\" in the login dialog, which opens your system browser and does not rely on this window's verification environment.",
+    "twoFactorCancelled": "Two-factor verification cancelled",
+    "loginRequestFailed": "Sign-in request failed",
+    "appQrGenerateFailed": "Failed to generate the QR code. Please try again.",
+    "embeddedLoginTitle": "Sign in to IHUI AI"
   },
   "behavior": {
     "createdAt": "Recorded At",

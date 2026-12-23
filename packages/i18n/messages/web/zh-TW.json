@@ -13059,7 +13059,18 @@
     "agreementNoticeSafe": "我們重視您的隱私安全",
     "agreementNoticeTitle": "用戶協議",
     "implicitAgree": "登錄即表示同意",
-    "moreLoginMethods": "更多登錄方式"
+    "moreLoginMethods": "更多登錄方式",
+    "wallboardTitle": "要看數據大屏嗎？",
+    "wallboardDescription": "大屏即時展示生產運行狀態；之後可隨時從左側「數據看板 → 監控大屏」進入。",
+    "wallboardConfirm": "看大屏",
+    "wallboardCancel": "先不用",
+    "captchaRequired": "請先完成人機驗證，再點一次傳送",
+    "captchaSubmitRequired": "請先完成上方的人機驗證，再點登入",
+    "captchaLoadFailed": "人機驗證元件載入失敗（多為網路無法存取驗證服務）。請檢查網路後重新整理頁面重試；若仍失敗，可改用登入彈窗中的「在瀏覽器中登入」按鈕（走系統瀏覽器，不依賴本視窗的驗證環境）。",
+    "twoFactorCancelled": "2FA 驗證已取消",
+    "loginRequestFailed": "登入請求失敗",
+    "appQrGenerateFailed": "二維碼生成失敗，請重試",
+    "embeddedLoginTitle": "登入智匯AI"
   },
   "behavior": {
     "createdAt": "記錄時間",
