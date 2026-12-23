@@ -6,7 +6,7 @@
  * 工作区共享样式令牌(2026-11-16 立)
  *
  * 背景:侧边栏一级分类点击后的页面分两类骨架 ——
- *   - DomainHub:八个 `/domains/*` 域入口页(卡片网格);
+ *   - 各域首页入口:`/learn`、`/models`、`/community/plaza` 等八域入口(卡片网格);
  *   - CategoryShell:settings / user / models / developer / docs 五个模块页
  *     (左侧分组导航 + 右侧内容区)。
  * 用户要求「子功能页还得好好设计设计美化一下」「统一样式设定 token 方便管理」,
@@ -15,7 +15,7 @@
  *
  * 纪律(AGENTS.md §0.6 单一真相源):
  *   - 图标砖几何、页标题档位、分组头元素**只在本文件定义一处**;
- *     DomainHub.HUB_TOKENS 与 CategoryShell.SHELL_TOKENS 只组合引用,不得复制字面量;
+ *     FeaturePageShell.SHELL_TOKENS 与 CategoryShell.SHELL_TOKENS 只组合引用,不得复制字面量;
  *   - 只允许语义令牌(border/card/muted/primary/ring/cta 档),禁止硬编码色值;
  *   - 改档位只改这里,两处消费方同批生效。
  */
@@ -44,8 +44,7 @@ export const HERO_GLOW =
  * 头卡图标砖的「主色皮肤」:描边 + 淡主色底 + 主色字形。
  * 与任意图标砖几何(ICON_BRICK / 44 档)组合使用,颜色只在这里定义一档。
  */
-export const ICON_TILE_TONE_PRIMARY =
-  'bg-primary/10 text-primary shadow-elevation-sm'
+export const ICON_TILE_TONE_PRIMARY = 'bg-primary/10 text-primary shadow-elevation-sm'
 
 /** 页头卡内的主色图标方砖几何(44×44,比卡片砖高一档,标识"这是页面级标题区") */
 const HERO_TILE_GEOMETRY = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl'

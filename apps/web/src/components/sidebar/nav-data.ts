@@ -199,7 +199,7 @@ const USER_CHILDREN: NavItem[] = [
 ]
 
 /** /edu 8 项整合到 AI教育 组下 */
-// 2026-10-19 P2 导出:域入口页(apps/web/app/(main)/domains/edu)复用本清单,
+// 2026-10-19 P2 导出:教育入口页(/learn)复用本清单,
 // 不另抄一份 —— 同一件事两个来源必然漂移(§0.6 单一真相源)。
 const EDU_ITEMS: NavItem[] = [
   // 学习模块
@@ -308,7 +308,7 @@ const EDU_ITEMS: NavItem[] = [
 /**
  * 教育域条目全清单(2026-10-19 P2)
  *
- * P2 把侧边栏 eduGroup 由 49 项收敛为 1 个域入口(/domains/edu),原 22 条顶层
+ * P2 把侧边栏 eduGroup 由 49 项收敛为 1 个域入口(/learn),原 22 条顶层
  * + EDU_ITEMS 27 条移到这里,由域入口页消费。**清单一个不少**,只是不再在侧边栏平铺。
  * 页面与 URL 一个不改(A 方案),旧链接仍可直接访问。
  *
@@ -338,7 +338,7 @@ export const EDU_HUB_ITEMS: NavItem[] = [
 /**
  * 内容域条目全清单(2026-10-19 P2)
  *
- * P2 把侧边栏 contentGroup 由 21 项收敛为 1 个域入口(/domains/content),
+ * P2 把侧边栏 contentGroup 由 21 项收敛为 1 个域入口(/community/plaza),
  * 原条目移到这里由域入口页消费。
  * 2026-12-18 页面治理:站内消息 /messages/* 与通知中心 /notifications 读同一份通知,
  * 已真删合并到 /notifications;原消息 children 子菜单与顶层条目一并移除(旧地址 404)。
@@ -389,7 +389,7 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
 /**
  * 交易域条目全清单(2026-10-19 P2)—— 声明位置见下方 MEMBER_ITEMS 之后。
  *
- * P2 把侧边栏 tradeGroup 由 28 项收敛为 1 个域入口(/domains/trade),
+ * P2 把侧边栏 tradeGroup 由 28 项收敛为 1 个域入口(/assets),
  * 原条目移到这里由域入口页消费。
  */
 
@@ -407,7 +407,7 @@ const MEMBER_ITEMS: NavItem[] = [
 /**
  * 交易域条目全清单(2026-10-19 P2)
  *
- * P2 把侧边栏 tradeGroup 由 28 项收敛为 1 个域入口(/domains/trade),
+ * P2 把侧边栏 tradeGroup 由 28 项收敛为 1 个域入口(/assets),
  * 原条目移到这里由域入口页消费。页面与 URL 一个不改(A 方案)。
  *
  * 位置说明:**必须声明在 MEMBER_ITEMS 之后** —— 末尾展开 `...MEMBER_ITEMS`,
@@ -469,7 +469,7 @@ const DEVELOPER_TOOLS_CHILDREN: NavItem[] = [
  * 全部摊平为二级子项 —— ExpandableNavItem 只渲染两级(父+子),带 children 的
  * 三级项不会被渲染(网关原来挂的 keys/usage 会静默消失),故本清单必须扁平
  * (与 MODELS_CHILDREN「四组扁平化为三级子菜单」同型)。入口与 URL 一个不删(A 方案);
- * /developer 页本身就是开发者工作台顶,无需新增 /domains/developer 页。
+ * /developer 页本身就是开发者工作台顶,无需再建独立域入口页。
  *
  * labelKey 去向:父项沿用原折叠子菜单的 'developerTools' 档 —— 该键全仓只有这一处
  * 发射点,子菜单父项被摊平后若不接住,nav.developerTools 即成死键(门 70b
@@ -486,7 +486,7 @@ const DEVELOPER_TOOLS_CHILDREN: NavItem[] = [
  *
  * 〔2026-11-16 用户规范〕侧边栏不再挂 children —— 本清单改为**域入口页 + 全局导航
  * 索引双消费**(DOMAIN_HUB_ITEM_GROUPS → FLAT_NAV_ITEMS → 面包屑/TagsView/收藏允许集;
- * /domains/developer 页以卡片网格承载)。URL 一个不改,页面一个不删;
+ * /developer 页以卡片网格承载)。URL 一个不改,页面一个不删;
  * /developer 页自身仍用 CategoryShell 在右侧工作区展示分类导航。
  *
  * labelKey 去向:侧边栏入口沿用 'developerTools'(nav.developerTools 的唯一发射点,
@@ -524,7 +524,7 @@ export const DEVELOPER_HUB_ITEMS: NavItem[] = [
  * 专属后台,与"接 API 的外部开发者"不是同一受众;留在本组会让侧边栏显出
  * 「一个域入口 + 两枚孤立管理页」的异形,与其它分类「单入口 → 域落地页」不一致。
  * 〔2026-11-16 用户规范〕父项 children 已摘(侧边栏不许下拉),20 项子页面清单改由
- * DEVELOPER_HUB_ITEMS 导出;入口 href 改指域页 /domains/developer,与其他域同形态。
+ * DEVELOPER_HUB_ITEMS 导出;入口 href 改指域页 /developer,与其他域同形态。
  */
 const DEVELOPER_ITEMS: NavItem[] = [
   {
@@ -589,7 +589,7 @@ const ADVANCED_AI_TOOLS_CHILDREN: NavItem[] = [
 /**
  * AI 域条目全清单 —— P2 六大域收敛第二批(2026-10-23,票 L7241)
  *
- * aiGroupLabel 分组顶层由 14 项收敛为 1 个域入口(/domains/ai),原 14 项(连同
+ * aiGroupLabel 分组顶层由 14 项收敛为 1 个域入口(/models),原 14 项(连同
  * /models 18 子项、/memory 14 子项、/knowledge-base 6 子项、/news/ai-world 1 子项,
  * flatten 共 53 条)整体移入本清单,由域入口页以卡片网格承载。
  * 页面一个不删、URL 一个不改(A 方案)—— 全部旧链接仍可直接访问。
@@ -696,7 +696,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
 /**
  * 个人域条目全清单 —— P2 六大域收敛第二批(2026-10-23,票 L7241)
  *
- * personalGroup 顶层由 5 项收敛为 1 个域入口(/domains/personal),原 5 项连同
+ * personalGroup 顶层由 5 项收敛为 1 个域入口(/user/profile),原 5 项连同
  * 「我的学习」3 子项与 USER_CHILDREN 13 子项(flatten 共 21 条)整体移入本清单。
  * 本域一项 adminOnly / permission / advancedOnly 都没有 —— 三层判据在本域均不涉及,
  * 收敛不得顺手补标(补了就是给普通用户加门)。
@@ -743,7 +743,7 @@ export const PERSONAL_HUB_ITEMS: NavItem[] = [
 
 /**
  * 人事域条目全清单 —— 2026-11-16 用户规范「除自定义/热门外,其他一级分类均为
- * 单入口 + 右侧工作区页」立(/domains/hr 承载)。
+ * 单入口 + 右侧工作区页」立(/hr/my-attendance 承载)。
  *
  * 员工自助六页(我的考勤/我的请假/我的工资条/我的绩效/我的培训/我的报销)所有登录用户可见;
  * 人事管理 / 人事数据中心两页 adminOnly(HR/管理员)。
@@ -778,7 +778,7 @@ export const HR_HUB_ITEMS: NavItem[] = [
  * 管理域条目清单(2026-11-16 立):侧边栏收敛前的原静态管理入口。
  *
  * 用户反馈「管理分类没有跟其他分类一样有统一管理落地页」后,本清单不再平铺进侧边栏,
- * 改由 /domains/admin 域入口页的卡片网格承载(ADMIN_HUB_ITEMS 与本数组同一引用,
+ * 改由 /admin 域入口页的卡片网格承载(ADMIN_HUB_ITEMS 与本数组同一引用,
  * 运行期再追加 useAdminRouters 动态路由)。页面一个不删、URL 一个不改(A 方案)。
  */
 const ADMIN_ITEMS: NavItem[] = [
@@ -818,7 +818,7 @@ const ADMIN_ITEMS: NavItem[] = [
   // 分组末尾会把该组做成「一个单入口 + 两枚孤立管理页」的异形(且该两枚不带域入口形态,
   // 与其它分类「单入口 → 域落地页」不一致,用户实报"不像菜单按钮")。
   // 判据按受众:开发者域服务"来接 API 的外部开发者",这两页服务 admin 的运营后台。
-  // 页面与 URL 一个不改,入口改由 /domains/admin 卡片网格承载(本清单即其唯一数据源)。
+  // 页面与 URL 一个不改,入口改由 /admin 卡片网格承载(本清单即其唯一数据源)。
   { href: '/edu-ai/tbox', labelKey: 'eduAiTbox', icon: Cpu, adminOnly: true },
   { href: '/admin/meta-learner', labelKey: 'eduAiMetaLearner', icon: Brain, adminOnly: true },
   // 11 个 admin 运营域分组(运营/内容审核/财务/AI智能体/营销直播/课程考试/监控BI/客服工单/社区圈子/资源中心/开发者中心)
@@ -859,7 +859,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
   // 「热门」由 SidebarQuickActions(AI总管/新建任务/插件市场/自动化任务/产物中心)组成;
   // 全部功能仍在主导航第一位,其余域入口默认收进「更多」。
   // 人事部分组(2026-11-15 立,2026-11-16 用户规范统一为域入口形态):
-  // 侧边栏只留一枚「人事部」(/domains/hr),点击后右侧工作区页展示员工自助三页
+  // 侧边栏只留一枚「人事部」(/hr/my-attendance),点击后右侧工作区页展示员工自助三页
   // (我的考勤/我的请假/我的工资条,所有登录用户)与 HR 管理两页(adminOnly)。
   // 清单 = HR_HUB_ITEMS(单一真相源);页面一个不删、URL 一个不改(A 方案)。
   {
@@ -881,7 +881,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     ],
   },
   {
-    // 2026-10-23 P2 收敛第二批:本组由 14 项收敛为 1 个域入口(/domains/ai)。
+    // 2026-10-23 P2 收敛第二批:本组由 14 项收敛为 1 个域入口(/models)。
     // 原 14 条顶层(连同 /models 18、/memory 14、/knowledge-base 6、/news/ai-world 1 子项,
     // flatten 53 条)全部移入 AI_HUB_ITEMS,由域入口页以卡片网格承载;侧边栏不再平铺。
     // 页面一个不删、URL 一个不改(A 方案)—— 全部旧链接仍可直接访问。
@@ -894,26 +894,24 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     items: [{ href: '/models', labelKey: 'aiGroupLabel', icon: Sparkles }],
   },
   // 管理 分组(2026-07-20 重构;2026-11-16 用户反馈后收敛为单入口):
-  // 与其他域同形态(单入口 → 右侧工作区页),侧边栏只留一枚「管理」(/domains/admin);
+  // 与其他域同形态(单入口 → 右侧工作区页),侧边栏只留一枚「管理」(/admin);
   // 原静态 11+ 项移入 ADMIN_ITEMS,由域入口页承载;后台动态路由(useAdminRouters)
   // 也改由域页运行期追加,侧边栏不再拉取/平铺。仅 admin 用户可见,默认折叠。
   {
     label: 'adminGroupLabel',
-    items: [
-      { href: '/admin', labelKey: 'adminGroupLabel', icon: ShieldCheck, adminOnly: true },
-    ],
+    items: [{ href: '/admin', labelKey: 'adminGroupLabel', icon: ShieldCheck, adminOnly: true }],
   },
   {
     // 2026-10-19 P2:本组由 49 项收敛为 1 个域入口。
     // 原 49 条(仪表盘/课程/直播/考试/错题本/讲师/课表/话题/问答/圈子/资源/新闻/
     // 公告 + EDU_ITEMS 27 条含 11 项 edu:manage 教师入口)全部移入域入口页
-    // /domains/edu,以卡片网格承载;侧边栏不再平铺。
+    // /learn,以卡片网格承载;侧边栏不再平铺。
     // 页面一个不删、URL 一个不改(A 方案)—— 全部旧链接仍可直接访问。
     label: 'eduGroup',
     items: [{ href: '/learn', labelKey: 'eduHubTitle', icon: GraduationCap }],
   },
   {
-    // 2026-10-19 P2:本组由 21 项收敛为 1 个域入口(/domains/content)。
+    // 2026-10-19 P2:本组由 21 项收敛为 1 个域入口(/community/plaza)。
     // 原条目(广场/企业/分销/团队/消息 6 子项/文档/标签/OAuth/自媒体 2 工具/
     // 语音转写/私信/群组/多平台发布/技术博客)全部移入 CONTENT_HUB_ITEMS,
     // 由域入口页以卡片网格承载;页面与 URL 一个不改。
@@ -921,14 +919,14 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     items: [{ href: '/community/plaza', labelKey: 'contentHubTitle', icon: LayoutGrid }],
   },
   {
-    // 2026-10-19 P2:本组由 28 项收敛为 1 个域入口(/domains/trade)。
+    // 2026-10-19 P2:本组由 28 项收敛为 1 个域入口(/assets)。
     // 原条目(收益/股票/交易员/外呼/基金/VIP/钱包/支付/订单/发票/活动/积分/
     // 教育积分/OAuth + MEMBER_ITEMS 12 条)全部移入 TRADE_HUB_ITEMS。
     label: 'tradeGroup',
     items: [{ href: '/assets', labelKey: 'tradeHubTitle', icon: Wallet }],
   },
   {
-    // 2026-10-23 P2 收敛第二批:本组由 5 项收敛为 1 个域入口(/domains/personal)。
+    // 2026-10-23 P2 收敛第二批:本组由 5 项收敛为 1 个域入口(/user/profile)。
     // 原 5 条顶层(我的学习 + 3 子项 / /user/profile + USER_CHILDREN 14 / 学员中心 /
     // 反馈 / 帮助,flatten 22 条)全部移入 PERSONAL_HUB_ITEMS,由域入口页承载。
     // labelKey = nav.user(「个人中心」/Account):该键真实存在,2026-11-22 复核仍成立。
@@ -939,7 +937,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
   },
   // 开发者分组(2026-07-20 新增):整合原 /developer/layout.tsx 14 项页面级菜单栏
   // 2026-11-16 用户规范:本组与其他域同为「单入口 → 右侧工作区页」形态 ——
-  // 侧边栏入口 /domains/developer(20 项子页面清单见 DEVELOPER_HUB_ITEMS,URL 全保留)。
+  // 侧边栏入口 /developer(20 项子页面清单见 DEVELOPER_HUB_ITEMS,URL 全保留)。
   // 2026-11-21:原挂在组末尾的 2 枚 adminOnly 管理项(IoT TBox / Meta-Learner)迁入
   // ADMIN_ITEMS —— 它们服务 admin 运营后台,不是"接 API 的外部开发者",本组回归单入口。
   {
@@ -949,11 +947,11 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
 ]
 
 /**
- * 管理域条目清单(2026-11-16 立,配合 /domains/admin 域入口页)。
+ * 管理域条目清单(2026-11-16 立,配合 /admin 域入口页)。
  *
  * 与 ADMIN_ITEMS 共用**同一数组引用**(非第二份清单,§0.6);管理动态路由
  * (useAdminRouters)由域页侧运行期追加。侧边栏「管理」组已收敛为单入口
- * /domains/admin(2026-11-16),本清单是它唯一的数据源。
+ * /admin(2026-11-16),本清单是它唯一的数据源。
  */
 export const ADMIN_HUB_ITEMS: NavItem[] = ADMIN_ITEMS
 
@@ -1051,7 +1049,7 @@ export const FLAT_NAV_ITEMS = ALL_NAV_SOURCE_ITEMS
 /**
  * 域入口 → 该域清单全部 href(含 children)。
  *
- * 域收敛(2026-10-19/10-23/11-16)后侧边栏只剩 /domains/*,但页面与 URL 一个不改;
+ * 域收敛(2026-10-19/10-23/11-16)后侧边栏只剩各域首页入口,但页面与 URL 一个不改;
  * 若只按 href 前缀判定,进入旧页面(/edu/attendance、/models/chats、/admin/users…)
  * 时侧栏没有任何入口高亮 —— 与 2026-11-16 用户反馈的「管理选中态丢失」同型。
  * 别名表由各域清单自动派生(单一真相源):清单增删时高亮随之变化,不手写第二份。

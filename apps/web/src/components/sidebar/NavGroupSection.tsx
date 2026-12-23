@@ -74,7 +74,7 @@ const NavGroupSection = React.memo(function NavGroupSection({
   // 分组是否参与折叠(2026-11-15 用户要求;2026-11-16 管理域收敛后补充):
   // 对外分类标题只保留「热门」(「自定义」在 CustomNavSection 内独立实现)。
   // 其余分组(AI/教育/内容/交易/个人/开发者)的收敛域入口直接平铺。
-  // 「管理」在 2026-11-16 收敛为单入口 /domains/admin 后与普通分类同形态,
+  // 「管理」在 2026-11-16 收敛为单入口 /admin 后与普通分类同形态,
   // 不再保留可折叠标题 —— 单项分组再套一层折叠开关属于多余层级,点击应直达域页。
   const isCollapsible = !collapsed && group.label === 'hotGroupLabel'
   // 分组标题:labelText(业务板块一次性中文名)优先,否则按 nav namespace 的 key 解析。

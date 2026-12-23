@@ -75,12 +75,12 @@ export default function GeneratedSpecPage() {
                 {state.errors.slice(0, 3).join('；')}
               </p>
             )}
-            <a
+            <Link
               className="font-[weight:inherit] inline-block text-label underline"
               href="/admin/gen-ui"
             >
               去管理台
-            </a>
+            </Link>
           </div>
         ) : (
           <>

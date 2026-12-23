@@ -4,6 +4,7 @@
 
 'use client'
 
+import Link from 'next/link'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -408,12 +409,12 @@ export function PaidConsentDialog() {
               <div>{loadErrorText || t('loadFailed')}</div>
               <div className="flex flex-wrap items-center gap-3">
                 {needsTotp && (
-                  <a
+                  <Link
                     href="/settings/login-security"
                     className="text-foreground underline underline-offset-2"
                   >
                     {t('enableTwoFactor')}
-                  </a>
+                  </Link>
                 )}
                 <button
                   type="button"

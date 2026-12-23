@@ -4,6 +4,7 @@
 
 'use client'
 
+import Link from 'next/link'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useMemo, useState } from 'react'
 import { Button } from '@ihui/ui-react'
@@ -191,13 +192,13 @@ export default function GenUiAuditLedgerPage() {
     <PageShell adminSurface padded={false} back={false} className="w-full space-y-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <a
+          <Link
             href="/admin/gen-ui"
             className="font-[weight:inherit] mb-2 inline-flex items-center gap-1 text-label text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             返回生成式 UI 管理台
-          </a>
+          </Link>
           <AdminPageTitle>审计账本总览</AdminPageTitle>
           <p className="text-body text-muted-foreground">
             跨页面汇总数据库事件与 API 主机本地 JSONL 账本；只读，不会清账本或修改事件。

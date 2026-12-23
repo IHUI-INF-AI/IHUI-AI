@@ -19,6 +19,7 @@
  * 单行渲染在 MasterSessionTaskRow.tsx（2026-12-19 拆出，守住文件行数上限）。
  */
 
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Activity } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
@@ -117,12 +118,12 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
           ))}
           {runs.length > 8 ? (
             <div className="pt-1 text-center">
-              <a
+              <Link
                 href="/master?view=tasks"
                 className="rounded-md px-1 py-0.5 text-size-badge font-medium text-master-ink-muted underline-offset-2 transition-colors hover:text-master-ink hover:underline"
               >
                 {t('viewAll', { count: runs.length })}
-              </a>
+              </Link>
             </div>
           ) : null}
         </div>

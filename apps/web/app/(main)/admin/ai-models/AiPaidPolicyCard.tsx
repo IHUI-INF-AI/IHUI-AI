@@ -4,6 +4,7 @@
 
 'use client'
 
+import Link from 'next/link'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -172,15 +173,17 @@ export function AiPaidPolicyCard() {
               <div className="text-label text-muted-foreground">正在加载渠道清单…</div>
             ) : isError ? (
               <div className="space-y-2 rounded-md bg-background p-3 text-label text-destructive">
-                <div>{error instanceof Error ? toUserFriendlyMessage(error) : '加载失败，请稍后重试'}</div>
+                <div>
+                  {error instanceof Error ? toUserFriendlyMessage(error) : '加载失败，请稍后重试'}
+                </div>
                 <div className="flex flex-wrap items-center gap-3">
                   {error instanceof Error && error.message.includes('两步验证') && (
-                    <a
+                    <Link
                       href="/settings/login-security"
                       className="text-foreground underline underline-offset-2"
                     >
                       去开启两步验证
-                    </a>
+                    </Link>
                   )}
                   <button
                     type="button"
