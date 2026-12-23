@@ -1296,6 +1296,25 @@ fn container_fingerprint_seed(id: &str) -> u32 {
 /// screen.width/height/availWidth/availHeight、devicePixelRatio，以及可选的
 /// Canvas / OfflineAudioContext / AnalyserNode 确定性噪声；
 /// 全部用可配置属性定义，页面自身的正常能力不受影响。
+const MEDIA_CODEC_SUPPORT_JS: &str = r#"const PROFILE = __PROFILE__;
+  const norm = function (s) { return String(s || '').trim().toLowerCase(); };
+  const support = function (type) {
+    const t = norm(type);
+    if (!t) return null;
+    if (t.indexOf('video/') !== 0 && t.indexOf('audio/') !== 0) return null;
+    const m = t.match(/codecs\s*=\s*"?([^";]+)"?/);
+    const codec = m ? m[1].split(',')[0].trim() : '';
+    const extOnly = /^av01\.|^hev1\.|^hvc1\.|^dvh1\.|^dvhe\.|^ac-3|^ec-3|^mlpa/.test(codec) || t.indexOf('audio/flac') === 0;
+    if (extOnly) return PROFILE === 'extended';
+    const legacy = /^avc1\.|^avc3\.|^mp4a\.|^mp3/.test(codec) || t.indexOf('video/mp4') === 0 || t.indexOf('audio/mp4') === 0;
+    if (legacy && !codec) return true;
+    if (/^avc1\.|^avc3\.|^mp4a\.|^mp3/.test(codec)) return true;
+    const open = /^vp8/.test(codec) || /^vp0?9/.test(codec) || /^opus/.test(codec) || /^vorbis/.test(codec) || t.indexOf('video/webm') === 0 || t.indexOf('audio/webm') === 0 || t.indexOf('audio/ogg') === 0 || t.indexOf('video/ogg') === 0;
+    if (open) return PROFILE !== 'minimal';
+    if (t.indexOf('video/') === 0 || t.indexOf('audio/') === 0) return false;
+    return null;
+  };"#;
+
 fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     let vendor = spec
         .webgl_vendor
@@ -2534,27 +2553,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         js.push_str(&storage_quota);
     }
     if let Some(profile) = media_codec_profile {
+        let media_profile_json = serde_json::to_string(profile).unwrap_or_else(|_| "\"extended\"".to_string());
         let codec_profile = r#"(function () {
   if (window.__ihuiMediaCodecPatched) return;
   try { Object.defineProperty(window, '__ihuiMediaCodecPatched', { value: true, configurable: true }); } catch (e) {}
-  const PROFILE = '__PROFILE__';
-  const norm = function (s) { return String(s || '').trim().toLowerCase(); };
-  const support = function (type) {
-    const t = norm(type);
-    if (!t) return null;
-    if (t.indexOf('video/') !== 0 && t.indexOf('audio/') !== 0) return null;
-    const m = t.match(/codecs\s*=\s*"?([^";]+)"?/);
-    const codec = m ? m[1].split(',')[0].trim() : '';
-    const extOnly = /^av01\.|^hev1\.|^hvc1\.|^dvh1\.|^dvhe\.|^ac-3|^ec-3|^mlpa/.test(codec) || t.indexOf('audio/flac') === 0;
-    if (extOnly) return PROFILE === 'extended';
-    const legacy = /^avc1\.|^avc3\.|^mp4a\.|^mp3/.test(codec) || t.indexOf('video/mp4') === 0 || t.indexOf('audio/mp4') === 0;
-    if (legacy && !codec) return true;
-    if (/^avc1\.|^avc3\.|^mp4a\.|^mp3/.test(codec)) return true;
-    const open = /^vp8/.test(codec) || /^vp0?9/.test(codec) || /^opus/.test(codec) || /^vorbis/.test(codec) || t.indexOf('video/webm') === 0 || t.indexOf('audio/webm') === 0 || t.indexOf('audio/ogg') === 0 || t.indexOf('video/ogg') === 0;
-    if (open) return PROFILE !== 'minimal';
-    if (t.indexOf('video/') === 0 || t.indexOf('audio/') === 0) return false;
-    return null;
-  };
+  __SUPPORT__
   const wrapMethod = function (owner, key, make) {
     if (!owner || typeof owner[key] !== 'function') return;
     const orig = owner[key];
@@ -2618,7 +2621,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   }
 })();
 "#
-            .replace("__PROFILE__", profile);
+            .replace("__SUPPORT__", &MEDIA_CODEC_SUPPORT_JS.replace("__PROFILE__", &media_profile_json));
         js.push_str(&codec_profile);
     }
     if webgl_noise {
@@ -4192,11 +4195,13 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         || spec.device_memory.is_some()
         || connection_type.is_some();
     let worker_has_storage_quota = storage_quota_mb.is_some();
+    let worker_has_media_codec = media_codec_profile.is_some();
     if canvas_noise
         || text_metrics_noise
         || webgl_noise
         || worker_has_nav_fp
         || worker_has_storage_quota
+        || worker_has_media_codec
         || vendor.is_some()
         || renderer.is_some()
     {
@@ -4248,6 +4253,16 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let worker_quota_json = storage_quota_mb
             .map(|mb| ((mb as u64) * 1024 * 1024).to_string())
             .unwrap_or_else(|| "null".to_string());
+        let worker_media_json = media_codec_profile
+            .map(|profile| serde_json::to_string(profile).unwrap_or_else(|_| "null".to_string()))
+            .unwrap_or_else(|| "null".to_string());
+        let worker_media_support_js = match media_codec_profile {
+            Some(profile) => {
+                let profile_json = serde_json::to_string(profile).unwrap_or_else(|_| "\"extended\"".to_string());
+                MEDIA_CODEC_SUPPORT_JS.replace("__PROFILE__", &profile_json)
+            }
+            None => "const PROFILE = 'extended'; const support = function () { return null; };".to_string(),
+        };
         let worker_prelude = r#"(function __ihuiWorkerPrelude() {
   const SEED = __SEED__;
   const CANVAS = __CANVAS__, TEXT = __TEXT__, WEBGL = __WEBGL__;
@@ -4257,6 +4272,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const WORKER_LANG = __WLANG__, WORKER_LANGS = __WLANGS__;
   const WORKER_CONN = __WCONN__;
   const WORKER_QUOTA = __WQUOTA__;
+  const WORKER_MEDIA = __WMEDIA__;
   const WGL_VENDOR = __WVENDOR__, WGL_RENDERER = __WRENDERER__;
   try {
     const wn = self.navigator;
@@ -4362,6 +4378,30 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         };
         try { Object.defineProperty(wrappedEst, 'toString', { configurable: true, value: Function.prototype.toString.bind(origEst) }); } catch (e) {}
         try { Object.defineProperty(sp, 'estimate', { configurable: true, writable: true, value: wrappedEst }); } catch (e) {}
+      }
+    } catch (e) {}
+  }
+  if (WORKER_MEDIA) {
+    try {
+      const mc = self.navigator && self.navigator.mediaCapabilities;
+      if (mc) {
+        __MEDIA_SUPPORT__
+        const wrapInfo = function (key) {
+          const orig = mc[key];
+          if (typeof orig !== 'function') return;
+          const wrapped = function (config) {
+            const c = config || {};
+            const ct = c.video && c.video.contentType ? c.video.contentType : (c.audio && c.audio.contentType ? c.audio.contentType : '');
+            const s = support(ct);
+            if (s === null) return orig.apply(mc, arguments);
+            if (!s) return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
+            return Promise.resolve({ supported: true, smooth: true, powerEfficient: PROFILE !== 'minimal' });
+          };
+          try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
+          try { Object.defineProperty(mc, key, { configurable: true, writable: true, value: wrapped }); } catch (e) {}
+        };
+        wrapInfo('decodingInfo');
+        wrapInfo('encodingInfo');
       }
     } catch (e) {}
   }
@@ -4669,6 +4709,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__WLANGS__", &worker_langs_json)
             .replace("__WCONN__", &worker_conn_json)
             .replace("__WQUOTA__", &worker_quota_json)
+            .replace("__WMEDIA__", &worker_media_json)
+            .replace("__MEDIA_SUPPORT__", &worker_media_support_js)
             .replace("__WVENDOR__", &worker_vendor_json)
             .replace("__WRENDERER__", &worker_renderer_json);
         let prelude_json =
@@ -16081,6 +16123,15 @@ mod tests {
         assert!(quota_js.contains("__ihuiWorkerStoragePatched"));
         assert!(!quota_js.contains("__QUOTA__"));
         assert!(!quota_js.contains("__WQUOTA__"));
+        let mut codec_worker_only = default_container();
+        codec_worker_only.media_codec_profile = Some("extended".to_string());
+        let codec_worker_js = container_fingerprint_script(&codec_worker_only).unwrap();
+        assert!(codec_worker_js.contains("WORKER_MEDIA"));
+        assert!(codec_worker_js.contains("wrapInfo('decodingInfo')"));
+        assert!(codec_worker_js.contains("wrapInfo('encodingInfo')"));
+        assert!(codec_worker_js.contains("const PROFILE = \"extended\""));
+        assert!(!codec_worker_js.contains("__WMEDIA__"));
+        assert!(!codec_worker_js.contains("__MEDIA_SUPPORT__"));
 
         let mut codec_only = default_container();
         codec_only.media_codec_profile = Some("extended".to_string());
@@ -16093,6 +16144,9 @@ mod tests {
         assert!(codec_js.contains("encodingInfo"));
         assert!(codec_js.contains("decodingInfo"));
         assert!(codec_js.contains("MediaCapabilities") == false || codec_js.contains("mediaCapabilities"));
+        assert!(codec_js.contains("__ihuiMediaCodecPatched"));
+        assert!(!codec_js.contains("__SUPPORT__"));
+        assert!(codec_js.contains("const PROFILE = \"extended\""));
 
         let mut audio_rate_only = default_container();
         audio_rate_only.audio_sample_rate = Some(44100);
