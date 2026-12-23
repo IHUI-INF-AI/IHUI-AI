@@ -6,11 +6,26 @@
  * 单进程串行 + `.lock` 文件锁 + 临时文件 rename 原子落盘；默认目录可用 RELAY_MAGPIE_ARTIFACTS_DIR 覆盖。
  */
 import { createHash, randomBytes } from 'node:crypto'
-import { existsSync, promises as fs, readFileSync } from 'node:fs'
+import {
+  constants as fsConstants,
+  createReadStream,
+  existsSync,
+  promises as fs,
+  readFileSync,
+} from 'node:fs'
 import { homedir } from 'node:os'
-import { extname, isAbsolute, join, resolve } from 'node:path'
-
-import { emitArtifactDeleted } from './relay-magpie-artifacts-events.js'
+import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { libraryConfigPath } from './relay-library-paths.js'
+import {
+  emitArtifactDeleted,
+  emitArtifactPaths,
+  emitArtifactVersion,
+} from './relay-magpie-artifacts-events.js'
+import {
+  acquireFileLock as acquireSharedFileLock,
+  FileLockError,
+} from './relay-magpie-file-lock.js'
 
 const ARTIFACT_ID_BYTES = 16
 export const ARTIFACT_ID_LEN = 26

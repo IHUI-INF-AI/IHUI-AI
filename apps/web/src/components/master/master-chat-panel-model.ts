@@ -4,12 +4,19 @@
 
 import type { ChatAttachmentInput } from '@ihui/types'
 import { fetchApi } from '@ihui/api-client'
-
+import {
+  buildMasterChatBody as buildMasterChatBodyShared,
+  projectMasterHistory,
+  toMasterToolCalls as toMasterToolCallsShared,
+} from '@ihui/shared/master/chat'
 import {
   MASTER_MAX_ATTACHMENTS_PER_TURN,
   readMasterAttachmentContext,
   type MasterAttachmentContextBlock,
 } from '@ihui/shared/master/attachments'
+import type { ChatMessage } from '@/stores/chat'
+import { describeMasterError } from './master-error-text'
+import type { MasterHistoryMessage, MasterToolCallRecord } from './master-chat-panel-types'
 
 /**
  * 总管对话的取数与翻译层（2026-12-10 O76 第三十七刀），从 MasterChatPanel 原样抽出。
