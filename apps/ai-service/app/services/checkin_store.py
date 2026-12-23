@@ -551,6 +551,17 @@ def _decrypt_jwt(blob: bytes) -> str:
     return _decrypt_jwt_detail(blob)[0]
 
 
+def _jwt_ciphertext_unreadable(blob: Any) -> bool:
+    """既有行带有密文但当前主密钥+解密环都解不开。无密文(测试替身/残缺数据)按不拦。"""
+    if not blob:
+        return False
+    try:
+        _decrypt_jwt_detail(bytes(blob))
+        return False
+    except Exception:  # noqa: BLE001 — 任何解密失败都视为该行凭证已死
+        return True
+
+
 async def reencrypt_legacy_jwts(*, dry_run: bool = True) -> dict[str, int]:
     """把解密环旧密钥解开的 checkin_accounts.jwt_enc 重写为主密钥密文。
 
@@ -1084,7 +1095,7 @@ async def create_account(
         if identity_key:
             existing = await conn.fetchrow(
                 """
-                SELECT id, name, device_map, enabled, account_group, platform,
+                SELECT id, name, device_map, enabled, account_group, platform, jwt_enc,
                        created_at, updated_at
                 FROM checkin_accounts
                 WHERE owner_user_id = $1 AND platform = $2 AND identity_key = $3
@@ -1098,7 +1109,7 @@ async def create_account(
                 # 不新建行 —— 防止运营池→个人池迁移后同号两只各签各的。
                 adopted = await conn.fetchrow(
                     """
-                    SELECT id, owner_user_id, name, device_map, enabled, account_group, platform,
+                    SELECT id, owner_user_id, name, device_map, enabled, account_group, platform, jwt_enc,
                            created_at, updated_at
                     FROM checkin_accounts
                     WHERE platform = $1 AND identity_key = $2
@@ -1164,10 +1175,15 @@ async def create_account(
                 # 任一侧无版本号(存量用户账号/手工录入)不走此档,行为零变化。
                 incoming_ver = _pool_cred_version_of(device_map)
                 existing_ver = _pool_cred_version_of(existing["device_map"])
+                # 既有密文已经解不开(旧主密钥丢失/换钥未带解密环)时,版本号再高也只是
+                # 死记录的残迹:此时允许号池以任意版本重推覆盖,否则这行永远卡在防降级
+                # 分支里无法自愈(2026-12-23 生产事故:旧钥遗失后号池重推被版本挡回)。
+                existing_credential_dead = _jwt_ciphertext_unreadable(existing.get("jwt_enc"))
                 if (
                     incoming_ver is not None
                     and existing_ver is not None
                     and incoming_ver <= existing_ver
+                    and not existing_credential_dead
                 ):
                     logger.info(
                         "[checkin_store] pool 同步版本不前进,跳过凭证更新 id=%s platform=%s ver=%s(<=%s)",
@@ -1177,6 +1193,14 @@ async def create_account(
                         existing_ver,
                     )
                     return _account_row(existing)
+                if existing_credential_dead and incoming_ver is not None and existing_ver is not None:
+                    logger.info(
+                        "[checkin_store] 既有凭证密文不可解,忽略防降级版本号接受号池重推 id=%s platform=%s ver=%s<=%s",
+                        existing["id"],
+                        platform,
+                        incoming_ver,
+                        existing_ver,
+                    )
                 # 同一真实账号 ⇒ 刷新凭证合并,绝不重复建行
                 new_name = existing["name"]
                 if derived and uuid_shaped_name(new_name):

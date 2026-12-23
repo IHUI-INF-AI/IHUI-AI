@@ -379,6 +379,12 @@ export const resourceRoutes: FastifyPluginAsync = async (server) => {
         incrementResourceDownloadCount(parsed.data.id),
       ])
 
+      // 移动端等非浏览器客户端需要拿到真实地址后再交给系统浏览器/下载器打开；
+      // ?format=json 仍走同一套鉴权 + 权限校验 + 下载记录，只改变响应形态。
+      if ((request.query as { format?: string } | undefined)?.format === 'json') {
+        return reply.send(success({ url: fileUrl }))
+      }
+
       // HTTP(S) URL → 重定向到 OSS/CDN
       if (/^https?:\/\//i.test(fileUrl)) {
         return reply.redirect(fileUrl)

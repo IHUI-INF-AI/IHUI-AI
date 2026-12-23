@@ -172,6 +172,22 @@ describe('Resource Download API (GET /resources/:id/download)', () => {
     expect(recordCall).toHaveProperty('userId', 'test-user-id')
   })
 
+  it('format=json 时返回下载地址 JSON，并同样鉴权、记下载记录', async () => {
+    vi.mocked(findPublishedResourceById).mockResolvedValue(makeResource())
+    vi.mocked(checkDownloadPermission).mockResolvedValue({ allowed: true, reason: 'free' })
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/resources/${UUID_RES}/download?format=json`,
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({
+      data: { url: 'https://oss.example.com/files/test.pdf' },
+    })
+    expect(createDownloadRecord).toHaveBeenCalledTimes(1)
+    expect(incrementResourceDownloadCount).toHaveBeenCalledTimes(1)
+  })
+
   it('付费资源未购买返回 403', async () => {
     vi.mocked(findPublishedResourceById).mockResolvedValue(makeResource())
     vi.mocked(checkDownloadPermission).mockResolvedValue({

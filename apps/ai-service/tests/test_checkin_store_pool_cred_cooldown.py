@@ -24,9 +24,10 @@ from app.services import checkin_store
 _NOW = datetime.now(UTC)
 
 
-def _account(id_: int, device_map: dict[str, Any]) -> dict[str, Any]:
-    return {
+def _account(id_: int, device_map: dict[str, Any], jwt_enc: bytes | None = None) -> dict[str, Any]:
+    row = {
         "id": id_,
+        "owner_user_id": "owner-uuid",
         "name": "池号 #1",
         "device_map": device_map,
         "enabled": True,
@@ -35,6 +36,9 @@ def _account(id_: int, device_map: dict[str, Any]) -> dict[str, Any]:
         "created_at": _NOW,
         "updated_at": _NOW,
     }
+    if jwt_enc is not None:
+        row["jwt_enc"] = jwt_enc
+    return row
 
 
 class _SeqConn:
@@ -135,6 +139,62 @@ async def test_same_version_repush_clears_nothing(monkeypatch: Any) -> None:
         platform="qoder",
     )
     assert conn.executes == [], f"同版本重推不许发任何写,实得 {conn.executes}"
+
+
+async def test_dead_existing_ciphertext_accepts_pool_repush_regardless_of_version(
+    monkeypatch: Any,
+) -> None:
+    """既有密文已解不开时,号池版本号不前进也允许覆盖,并顺带解冷却。"""
+    existing = _account(
+        11,
+        {"pool_uid": "u-9001", "pool_cred_version": 44},
+        jwt_enc=b"old-lost-key-ciphertext",
+    )
+    conn = _SeqConn(existing, _account(11, {"pool_uid": "u-9001", "pool_cred_version": 8}))
+    _install(monkeypatch, conn)
+    monkeypatch.setattr(
+        checkin_store,
+        "_decrypt_jwt_detail",
+        lambda _blob: (_ for _ in ()).throw(ValueError("密钥不匹配")),
+    )
+    monkeypatch.setattr(
+        checkin_store, "extract_display_name", lambda _jwt, _dm: None  # type: ignore[attr-defined]
+    )
+
+    row = await checkin_store.create_account(
+        "owner-uuid",
+        "池号 #1",
+        "opaque-token",
+        {"pool_uid": "u-9001", "pool_cred_version": 8},
+        platform="qoder",
+    )
+    assert row["id"] == 11
+    updates = [e for e in conn.executes if "cooldown_until = null" in e[0].lower()]
+    assert len(updates) == 1, f"死密文应允许覆盖并解冷却,实得 {conn.executes}"
+
+
+async def test_readable_existing_ciphertext_keeps_version_guard(monkeypatch: Any) -> None:
+    """正控:既有密文可正常解开时,低版本重推仍被防降级跳过。"""
+    existing = _account(
+        11,
+        {"pool_uid": "u-9001", "pool_cred_version": 44},
+        jwt_enc=b"readable-ciphertext",
+    )
+    conn = _SeqConn(existing, _account(11, {"pool_uid": "u-9001", "pool_cred_version": 8}))
+    _install(monkeypatch, conn)
+    monkeypatch.setattr(checkin_store, "_decrypt_jwt_detail", lambda _blob: ("jwt", 0))
+    monkeypatch.setattr(
+        checkin_store, "extract_display_name", lambda _jwt, _dm: None  # type: ignore[attr-defined]
+    )
+
+    await checkin_store.create_account(
+        "owner-uuid",
+        "池号 #1",
+        "opaque-token",
+        {"pool_uid": "u-9001", "pool_cred_version": 8},
+        platform="qoder",
+    )
+    assert conn.executes == [], f"可解密的既有密文仍应走版本防降级,实得 {conn.executes}"
 
 
 async def test_manual_user_account_unchanged(monkeypatch: Any) -> None:
