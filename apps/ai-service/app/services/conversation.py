@@ -2585,7 +2585,12 @@ class ConversationService:
                 if chain_enabled and not primary_budget_limited:
                     exc_text = f"{type(exc).__name__}: {exc}"
                     is_timeout = isinstance(exc, (asyncio.TimeoutError, TimeoutError))
-                    if is_timeout or _is_transient_model_failure_text(exc_text):
+                    # 2026-12-23: 超时已经白等满一次 attempt_timeout（默认 140 秒），
+                    # 链预算只剩零头；再原地重试同一个模型只会把剩余预算烧光，让降级
+                    # 候选连试的机会都没有（实测主模型 140 秒超时后又重试，整链 170 秒
+                    # 用尽 → 用户等近 3 分钟空手而归）。超时直接进降级链；只有非超时的
+                    # 瞬时失败（并发 429 / 502 等）才原地重试一次。
+                    if not is_timeout and _is_transient_model_failure_text(exc_text):
                         retried = await _retry_primary_once(attempt_timeout)
                         if retried is not None:
                             return retried

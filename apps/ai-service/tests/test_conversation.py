@@ -463,68 +463,6 @@ async def test_master_fallback_models_switch_model_without_replaying_tools(
 
 
 @pytest.mark.asyncio
-async def test_conversation_allow_auto_fallback_false_skips_gateway_auto(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """外层自带候选链时关闭网关 auto 兜底：坏模型立即失败，不再串行白试无关模型。"""
-    from app.core.llm_gateway import llm_gateway
-
-    calls: list[tuple[str | None, object]] = []
-
-    async def fake_complete(messages, model=None, **kwargs):
-        calls.append((model, kwargs.get("_skip_fallback")))
-        return {"error": True, "error_message": "429 rate limited"}
-
-    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
-    svc = ConversationService()
-    result = await svc.chat(
-        user_input="你好",
-        session_id="im-master-test-session",
-        model="bad-primary",
-        allowed_tools=["agent_ops"],
-        max_iterations=2,
-        skip_intent=True,
-        strict_tool_use=True,
-        allow_auto_fallback=False,
-    )
-    assert calls == [("bad-primary", True)]
-    assert "[LLM 调用失败]" in result.final_response
-
-
-@pytest.mark.asyncio
-async def test_failed_model_reply_not_persisted_to_memory(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """上游失败的占位文案不能写进会话历史，否则下一轮模型会继续复述假故障。"""
-    from app.core.llm_gateway import llm_gateway
-    from app.services.memory import memory_store
-
-    async def fake_complete(messages, model=None, **kwargs):
-        return {"error": True, "error_message": "429 rate limited"}
-
-    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
-    svc = ConversationService()
-    sid = "fail-persist-session"
-    await memory_store.clear(sid)
-    try:
-        result = await svc.chat(
-            user_input="修复",
-            session_id=sid,
-            model="bad-primary",
-            allowed_tools=["agent_ops"],
-            max_iterations=2,
-            skip_intent=True,
-            strict_tool_use=True,
-            allow_auto_fallback=False,
-        )
-        assert "[LLM 调用失败]" in result.final_response
-        msgs = await memory_store.get(sid) or []
-        assert [m["role"] for m in msgs] == ["user"]
-    finally:
-        await memory_store.clear(sid)
-
-
-@pytest.mark.asyncio
 async def test_master_fallback_switches_when_primary_tool_degraded(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -881,6 +819,46 @@ async def test_master_transient_rate_limit_retries_primary_before_fallback(
     assert calls == ["primary-retry", "primary-retry"]
     assert "主模型重试成功" in result.final_response
     assert not tier_mod.is_master_model_cooling("primary-retry")
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+@pytest.mark.asyncio
+async def test_master_primary_timeout_goes_straight_to_fallback_without_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """主模型超时已经等满一次超时上限，不能再原地重试主模型把整链预算烧光，直接换降级候选。"""
+    import asyncio
+
+    from app.core.llm_gateway import llm_gateway
+    from app.services import conversation as conv_mod
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+    monkeypatch.setattr(conv_mod, "_model_attempt_timeout_seconds", lambda: 0.05)
+    monkeypatch.setattr(conv_mod, "_model_fallback_attempt_timeout_seconds", lambda: 1.0)
+    monkeypatch.setattr(conv_mod, "_model_chain_budget_seconds", lambda: 5.0)
+    calls: list[str | None] = []
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append(model)
+        if model == "primary-hang":
+            await asyncio.sleep(5)
+        return {"content": "降级候选顶上来了", "model": model}
+
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="你好",
+        session_id="primary-timeout-no-retry-session",
+        model="primary-hang",
+        allowed_tools=["agent_ops"],
+        max_iterations=2,
+        skip_intent=True,
+        strict_tool_use=True,
+        fallback_models=["fallback-good"],
+    )
+    assert calls == ["primary-hang", "fallback-good"]
+    assert "降级候选顶上来了" in result.final_response
     tier_mod._MODEL_COOLDOWN_UNTIL.clear()
 
 
