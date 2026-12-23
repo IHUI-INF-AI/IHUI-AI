@@ -56,7 +56,10 @@ export function useRegistryConsoleEffects({
     }
     void reload()
     if (view === 'approvals' && approvalTab === 'pending') {
-      const timer = window.setInterval(() => void reload(true), 10_000)
+      const timer = window.setInterval(() => {
+        if (document.visibilityState !== 'visible') return
+        void reload(true)
+      }, 10_000)
       return () => window.clearInterval(timer)
     }
     return undefined
