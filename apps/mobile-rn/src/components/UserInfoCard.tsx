@@ -6,6 +6,7 @@ import { useI18n, t as tStatic } from '../i18n'
 // 2026-12-13: 本卡原先自带一份 formatDateTime(与 `lib/format-date.ts` 逐字同体,
 // 都是同一份 locale 跟随式 Intl 实现)。改直接取统一出口,不再自己抄第四份。
 import { formatDateTime } from '../lib/format-date'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 /**
  * UserInfoCard 用户信息卡片 (mobile-rn 端)
@@ -156,7 +157,7 @@ function UserInfoCardNew({
   // 智汇值展示:数字优先;无数字时用调用方传入的 desc 文本兜底(与小程序端同一槽位)
   const tokenStr =
     typeof userInfo.tokenQuantity === 'number' ? formatZhihui(userInfo.tokenQuantity) : (desc ?? '')
-  const avatar = userInfo.avatarUrl ?? ''
+  const avatar = resolveContentCoverUrl(userInfo.avatarUrl) ?? ''
 
   // 成长值进度条(对齐 Uniapp growthValue/growthMax)
   const growthValue = typeof userInfo.growthValue === 'number' ? userInfo.growthValue : undefined
