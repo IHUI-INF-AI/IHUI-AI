@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Fastify from 'fastify'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
-import { publishArtifact } from '../src/services/relay-magpie-artifacts.js'
+import { artifactFolder, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
 import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
 
 const { sentEmails } = vi.hoisted(() => ({ sentEmails: [] as Array<Record<string, unknown>> }))
@@ -211,6 +211,84 @@ describe('shared artifact visitor email verification (batch 404)', () => {
       })
       expect(limited.statusCode).toBe(429)
       expect(limited.body).toContain('too many verification codes')
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('invalidates superseded codes, locks a challenge after five wrong tries, and rejects expired codes', async () => {
+    const server = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><title>Security</title><p>security</p>',
+          capabilities: { db: {} },
+        },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      await callArtifactsMcpTool(
+        'share_artifact',
+        {
+          id: pub.meta.id,
+          action: 'set_access',
+          access: 'invited',
+          invite_email: 'bob@example.com',
+          invite_role: 'view',
+        },
+        caller,
+      )
+      const guest = 'securityvisitor00001'
+      const cookie = `magpie_visitor_${shareId}=${guest}`
+      const ask = async (email: string, index: number) => {
+        const res = await server.inject({
+          method: 'POST',
+          url: `/api/shares/${shareId}/visitors/email`,
+          headers: { cookie },
+          payload: { email },
+        })
+        expect(res.statusCode).toBe(200)
+        const json = JSON.parse(res.body) as { challenge: string }
+        const code = /\b(\d{6})\b/.exec(String(sentEmails[index]!.text ?? ''))![1]!
+        return { challenge: json.challenge, code }
+      }
+      const verify = async (email: string, code: string, challenge: string) =>
+        server.inject({
+          method: 'POST',
+          url: `/api/shares/${shareId}/visitors/email/verify`,
+          headers: { cookie },
+          payload: { email, code, challenge },
+        })
+
+      const first = await ask('bob@example.com', 0)
+      const second = await ask('bob@example.com', 1)
+      const superseded = await verify('bob@example.com', first.code, first.challenge)
+      expect(superseded.statusCode).toBe(400)
+      const latest = await verify('bob@example.com', second.code, second.challenge)
+      expect(latest.statusCode).toBe(200)
+
+      const third = await ask('bob@example.com', 2)
+      const wrong = third.code === '000000' ? '111111' : '000000'
+      for (let i = 0; i < 5; i++) {
+        const res = await verify('bob@example.com', wrong, third.challenge)
+        expect(res.statusCode).toBe(400)
+      }
+      const afterLock = await verify('bob@example.com', third.code, third.challenge)
+      expect(afterLock.statusCode).toBe(400)
+
+      const fourth = await ask('bob@example.com', 3)
+      const sharePath = join(artifactFolder(pub.meta.id), 'share.json')
+      const record = JSON.parse(readFileSync(sharePath, 'utf8')) as {
+        emailChallenges: Array<{ id: string; exp: number }>
+      }
+      const target = record.emailChallenges.find((c) => c.id === fourth.challenge)
+      expect(target).toBeTruthy()
+      target!.exp = Date.now() - 1
+      writeFileSync(sharePath, JSON.stringify(record, null, 2))
+      const expired = await verify('bob@example.com', fourth.code, fourth.challenge)
+      expect(expired.statusCode).toBe(400)
     } finally {
       await server.close()
     }

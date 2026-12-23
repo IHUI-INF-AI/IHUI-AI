@@ -2665,3 +2665,12 @@
 - **验证读数**：share-email 与 share-live 共 **12/12 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `accessRequestReply` 落地页与 CSP 模板、404 批次的接口，不新建页面/前端工程。
 - **边界说明**：仅覆盖受邀模式拦截页；正常分享页不显示登录条（上游 wrapper 站点条未做）；其余未完成项保持不变。
+
+### 第 406 批（2026-12-24）：邮箱验证码安全边界回归测试
+
+- **缺口与目标**：第 404 批实现了验证码过期、错误次数上限与同邮箱新码替换，但缺少专门测试钉住这些安全边界。
+- **实现**：
+  - `apps/api/tests/relay-magpie-artifacts-share-email.test.ts`：新增第 2 条测试。同一邮箱连续发两次码，断言旧码旧挑战 400、新码新挑战 200；再发第三码连续输错 5 次均 400，随后即使输入正确码也 400；再发第四码并把 share.json 中该挑战 `exp` 改为已过期，正确码验证返回 400。
+- **验证读数**：share-email **2/2 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接通过 HTTP 路由测试现有实现，未新增测试后门或生产代码。
+- **边界说明**：其余未完成项（全局跨分享邮箱账号、OwnerLink、`artifact_repl`、Web/RN 展示、真实截图验收、生产部署）保持不变。
