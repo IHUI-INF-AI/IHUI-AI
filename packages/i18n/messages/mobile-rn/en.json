@@ -1413,7 +1413,12 @@
     "noFolders": "No folders yet",
     "handoffToDevice": "Continue on another device",
     "handoffNeedConversation": "Open an existing chat before handing off to another device",
-    "handoffFailed": "Could not create a handoff link. Please try again."
+    "handoffFailed": "Could not create a handoff link. Please try again.",
+    "editConversation": "Edit conversation",
+    "titleLabel": "Conversation name",
+    "remark": "Note",
+    "remarkPlaceholder": "Add a private note to find it later",
+    "saveFailed": "Failed to save. Please try again later."
   },
   "error": {
     "network": "Network error, please retry"
@@ -1980,7 +1985,8 @@
     "loadFailed": "Load failed",
     "total": "Total",
     "selectAll": "Select all",
-    "checkoutConfirm": "Confirm the selected items and pay with WeChat Pay"
+    "checkoutConfirm": "Confirm the selected items and pay with WeChat Pay",
+    "saveFailed": "Failed to save cart, please retry"
   },
   "carte": {
     "title": "ZHIHUI Community",
@@ -3119,7 +3125,8 @@
     "saveFailed": "Failed to save",
     "addMember": "Add member",
     "memberAdded": "Member added",
-    "memberAddFailed": "Failed to add member"
+    "memberAddFailed": "Failed to add member",
+    "memberRemoveFailed": "Failed to remove member"
   },
   "userFans": {
     "title": "My Followers",
@@ -3722,9 +3729,11 @@
     "loginAlert": "Login Alerts",
     "desc": "Manage your account security options",
     "loadFailed": "Failed to load",
-    "readOnlyHint": "This page only shows the current state; nothing changes here. Turn Two-Factor Authentication on or off in Security Center.",
+    "readOnlyHint": "Shows your account security status. Login alerts can be toggled here; manage Two-Factor Authentication in Security Center.",
     "stateOn": "On",
-    "stateOff": "Off"
+    "stateOff": "Off",
+    "loginAlertDesc": "Notify you of unusual sign-ins via in-app messages, email, and more. Turning this off stops these alerts.",
+    "updateFailed": "Failed to save. Please try again later."
   },
   "settingsAccount": {
     "title": "Account Management",
@@ -4717,7 +4726,8 @@
     "commentPlaceholder": "Leave a comment (optional)",
     "ratingLoginHint": "Sign in to rate",
     "importBtn": "Import",
-    "exportError": "Export failed"
+    "exportError": "Export failed",
+    "previewHtml": "Preview rendered result"
   },
   "memory": {
     "detail": "Details",
@@ -7903,7 +7913,10 @@
       "deleteTitle": "Delete group",
       "confirmDelete": "Delete this group? This cannot be undone.",
       "error": "Something went wrong. Try again.",
-      "groupNameRequired": "Enter a group name"
+      "groupNameRequired": "Enter a group name",
+      "removeMember": "Remove",
+      "noMembers": "No members yet",
+      "memberLoadFailed": "Failed to load members"
     },
     "stt": {
       "error": "Failed"

@@ -1413,7 +1413,12 @@
     "noFolders": "暫無分組",
     "handoffToDevice": "跨裝置繼續",
     "handoffNeedConversation": "先開啟一個已有對話，才能接力到其他裝置",
-    "handoffFailed": "接力連結生成失敗，請稍後再試"
+    "handoffFailed": "接力連結生成失敗，請稍後再試",
+    "editConversation": "編輯會話",
+    "titleLabel": "會話名稱",
+    "remark": "備註",
+    "remarkPlaceholder": "新增備註，方便日後尋找（僅本人可見）",
+    "saveFailed": "儲存失敗，請稍後重試"
   },
   "error": {
     "network": "網路錯誤,請稍後重試"
@@ -1980,7 +1985,8 @@
     "loadFailed": "載入失敗",
     "total": "合計",
     "selectAll": "全選",
-    "checkoutConfirm": "請確認所選商品,將透過微信支付完成付款"
+    "checkoutConfirm": "請確認所選商品,將透過微信支付完成付款",
+    "saveFailed": "儲存購物車失敗，請重試"
   },
   "carte": {
     "title": "智匯社社群",
@@ -3119,7 +3125,8 @@
     "saveFailed": "儲存失敗",
     "addMember": "新增成員",
     "memberAdded": "成員已新增",
-    "memberAddFailed": "新增成員失敗"
+    "memberAddFailed": "新增成員失敗",
+    "memberRemoveFailed": "移出成員失敗"
   },
   "userFans": {
     "title": "我的粉絲",
@@ -3722,9 +3729,11 @@
     "loginAlert": "登入提醒",
     "desc": "管理帳號安全相關的開關",
     "loadFailed": "載入安全設定失敗",
-    "readOnlyHint": "本頁只顯示目前狀態，不提供修改入口。兩步驟驗證請在「安全中心」開啟或關閉",
+    "readOnlyHint": "本頁顯示帳號安全狀態；登入提醒可直接開關，兩步驟驗證請在「安全中心」開啟或關閉",
     "stateOn": "已開啟",
-    "stateOff": "未開啟"
+    "stateOff": "未開啟",
+    "loginAlertDesc": "登入異常時透過站內信、郵件等管道提醒本人；關閉後停止發送",
+    "updateFailed": "儲存失敗，請稍後重試"
   },
   "settingsAccount": {
     "title": "帳號管理",
@@ -4717,7 +4726,8 @@
     "commentPlaceholder": "寫下你的評價（選填）",
     "ratingLoginHint": "登入後可評分",
     "importBtn": "導入",
-    "exportError": "導出失敗"
+    "exportError": "導出失敗",
+    "previewHtml": "預覽渲染效果"
   },
   "memory": {
     "detail": "詳情",
@@ -7903,7 +7913,10 @@
       "deleteTitle": "刪除群組",
       "confirmDelete": "確定刪除這個群組嗎？刪除後無法復原。",
       "error": "操作失敗，請重試",
-      "groupNameRequired": "請輸入群組名稱"
+      "groupNameRequired": "請輸入群組名稱",
+      "removeMember": "移出成員",
+      "noMembers": "暫無成員",
+      "memberLoadFailed": "成員載入失敗"
     },
     "stt": {
       "error": "轉寫失敗"

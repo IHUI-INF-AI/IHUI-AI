@@ -24,7 +24,11 @@ import { z } from 'zod'
 import { checkAuth } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { findUserById } from '../db/queries.js'
-import { USER_PREFERENCE_GROUPS, findUserPreferences } from '../db/user-preferences-queries.js'
+import {
+  USER_PREFERENCE_GROUPS,
+  findUserPreferences,
+  upsertUserPreference,
+} from '../db/user-preferences-queries.js'
 
 /**
  * 本端点不接受任何查询参数:身份只从令牌主体进。
@@ -32,6 +36,14 @@ import { USER_PREFERENCE_GROUPS, findUserPreferences } from '../db/user-preferen
  * 也不静默摘除,静默摘除等于告诉调用方"自报有人看")。
  */
 const querySchema = z.strictObject({})
+
+/** PUT /user/security 只开放可真实生效的开关:登录提醒。生物识别尚无原生校验链路,不开放写入。 */
+const updateSecuritySchema = z
+  .strictObject({
+    loginAlert: z.boolean(),
+  })
+  .partial()
+  .refine((body) => body.loginAlert !== undefined, { message: '至少提供一个可修改的安全开关' })
 
 /** user_preferences(group='security') 里本端点读取的两个键。 */
 const SECURITY_PREFERENCE_KEYS = {
@@ -42,6 +54,24 @@ const SECURITY_PREFERENCE_KEYS = {
 /** 偏好折成布尔:缺行与缺值都算未开启(与 parseLoginPreferences 的 autoLogin 同口径)。 */
 function isPreferenceOn(prefs: Map<string, string | null>, key: string): boolean {
   return prefs.get(key) === '1'
+}
+
+/** 登录提醒默认开启(与现行登录异常告警行为一致);仅显式关闭为 '0' 时停止。 */
+function isLoginAlertOn(prefs: Map<string, string | null>): boolean {
+  return prefs.get(SECURITY_PREFERENCE_KEYS.loginAlert) !== '0'
+}
+
+async function buildSecurityPayload(userId: string) {
+  const user = await findUserById(userId)
+  if (!user) return null
+  const { list } = await findUserPreferences(userId, USER_PREFERENCE_GROUPS.security)
+  const prefs = new Map(list.map((row) => [row.key, row.value]))
+  return {
+    passwordEnabled: user.passwordHash !== null && user.passwordHash !== '',
+    biometricEnabled: isPreferenceOn(prefs, SECURITY_PREFERENCE_KEYS.biometric),
+    twoFactorEnabled: user.twoFactorEnabled,
+    loginAlert: isLoginAlertOn(prefs),
+  }
 }
 
 export const userSecurityRoutes: FastifyPluginAsync = async (server) => {
@@ -55,19 +85,29 @@ export const userSecurityRoutes: FastifyPluginAsync = async (server) => {
     if (!querySchema.safeParse(request.query).success) {
       return reply.status(400).send(error(400, '参数错误'))
     }
+    const payload = await buildSecurityPayload(request.userId!)
+    if (!payload) return reply.status(404).send(error(404, '用户不存在'))
+    return reply.send(success(payload))
+  })
+
+  // PUT /user/security - 修改可真实生效的安全开关(登录提醒)
+  server.put('/user/security', async (request, reply) => {
+    const parsed = updateSecuritySchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
     const userId = request.userId!
-    const user = await findUserById(userId)
-    if (!user) return reply.status(404).send(error(404, '用户不存在'))
-    const { list } = await findUserPreferences(userId, USER_PREFERENCE_GROUPS.security)
-    const prefs = new Map(list.map((row) => [row.key, row.value]))
-    return reply.send(
-      success({
-        passwordEnabled: user.passwordHash !== null && user.passwordHash !== '',
-        biometricEnabled: isPreferenceOn(prefs, SECURITY_PREFERENCE_KEYS.biometric),
-        twoFactorEnabled: user.twoFactorEnabled,
-        loginAlert: isPreferenceOn(prefs, SECURITY_PREFERENCE_KEYS.loginAlert),
-      }),
-    )
+    if (parsed.data.loginAlert !== undefined) {
+      await upsertUserPreference(
+        userId,
+        USER_PREFERENCE_GROUPS.security,
+        SECURITY_PREFERENCE_KEYS.loginAlert,
+        parsed.data.loginAlert ? '1' : '0',
+      )
+    }
+    const payload = await buildSecurityPayload(userId)
+    if (!payload) return reply.status(404).send(error(404, '用户不存在'))
+    return reply.send(success(payload))
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

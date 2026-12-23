@@ -31,9 +31,6 @@ import { useShare } from '../share/share-service'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type RouteProps = RouteProp<RootStackParamList, 'AiSkillDetail'>
 
-/** HTML 结果暂不引入 WebView(等待 T0-5 人工闸门),按原文展示并附一句提示 */
-const HTML_RESULT_HINT = 'HTML 结果暂以原文展示（富文本渲染待确认）'
-
 /** AiSkillMeta(API)→ 共享层 AiSkillDetailData 映射 */
 function toData(skill: AiSkillMeta): AiSkillDetailData {
   return {
@@ -54,7 +51,7 @@ function toData(skill: AiSkillMeta): AiSkillDetailData {
  * 2026-09-15 迁移:UI 与展示逻辑已下沉共享层 @ihui/rn-app SharedAiSkillDetailScreen。
  * 本 wrapper 保留平台特定职责:
  * - 数据:getAiSkill / 评分列表 getAiSkillRatings + 重试
- * - P1-3a invoke:invokeAiSkill(仅 text/json;html 按原文 + 提示,不引 WebView)
+ * - P1-3a invoke:invokeAiSkill(text/json 原文展示;HTML 保留原文,可跳沙箱预览屏渲染)
  * - P1-3b export:exportAiSkill → expo-file-system 写 JSON → 分享(无 expo-sharing 时 iOS 用
  *   RN 内置 shareContent({url}),Android 明确降级提示)
  * - P1-3c rate:rateAiSkill({rating,comment});未登录不渲染评分表单
@@ -150,11 +147,11 @@ export function AiSkillDetailScreen() {
         }
         return
       }
-      const text =
-        data.contentType === 'html'
-          ? `${data.content}\n\n${HTML_RESULT_HINT}`
-          : data.content || data.guidance
-      setInvokeResult({ kind: 'text', text })
+      if (data.contentType === 'html') {
+        setInvokeResult({ kind: 'html', text: data.content })
+        return
+      }
+      setInvokeResult({ kind: 'text', text: data.content || data.guidance })
     } catch {
       setInvokeError(t('aiSkillDetail.invokeFailed'))
     } finally {
@@ -231,6 +228,16 @@ export function AiSkillDetailScreen() {
       invoking={invoking}
       invokeError={invokeError || undefined}
       invokeResult={invokeResult}
+      onPreviewHtml={
+        skill
+          ? (html) =>
+              navigation.navigate('ArtifactPreview', {
+                artifactId: '',
+                name: skill.name,
+                html,
+              })
+          : undefined
+      }
       onExport={skill ? handleExport : undefined}
       exporting={exporting}
       onRate={loggedIn ? handleRate : undefined}

@@ -843,6 +843,7 @@ export { ApiKeysScreen } from './features/api-keys/ApiKeysScreen'
 export { GroupsScreen } from './features/groups/GroupsScreen'
 export type {
   GroupView,
+  GroupMemberView,
   GroupFormValues,
   GroupConfirmOptions,
 } from './features/groups/GroupsScreen' // 官网营销四页(2026-12-14):web /products /services /sponsor /resources/affiliates 的原生承载。 // 结构数据在 @ihui/shared/data/marketing,文案在 @ihui/i18n 的 shared 词包(本次从 web 词包下沉)。

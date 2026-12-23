@@ -209,6 +209,8 @@ const updateConversationSchema = z.object({
   systemPrompt: z.string().optional(),
   metadata: z.unknown().optional(),
   pinned: z.boolean().optional(),
+  /** 会话备注:仅本人可见,写入 metadata.remark,不清空其他元数据 */
+  remark: z.string().max(200).nullable().optional(),
 })
 
 // D165 会话分组(2026-10-01 立)。名字长度上限只在这里出现一次,与库面 varchar(64) 对齐;
@@ -962,7 +964,13 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
     const owned = await ensureOwnedConversation(id, userId, reply)
     if (!owned.conversation) return
 
-    const updated = await updateConversation(id, parsed.data)
+    const { remark: remarkInput, ...conversationPatch } = parsed.data
+    let updated = await updateConversation(id, conversationPatch)
+    if (remarkInput !== undefined) {
+      const cleanRemark = remarkInput?.trim() ? remarkInput.trim() : null
+      const patched = await patchConversationMetadata(id, userId, { remark: cleanRemark })
+      if (patched) updated = patched
+    }
     // 小程序镜像行的状态必须回写自己的历史表;失败只 warn,不让 web 的 PATCH 变 500。
     const backflowedPatch = await backflowMiniappPatch(userId, owned.conversation, {
       ...(parsed.data.title !== undefined && { title: updated.title }),

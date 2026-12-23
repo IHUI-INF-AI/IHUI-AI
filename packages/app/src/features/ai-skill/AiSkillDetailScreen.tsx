@@ -42,9 +42,9 @@ export interface AiSkillDetailData {
   sourceUrl: string | null
 }
 
-/** 调用结果(仅 text/json;HTML 分支待 T0-5 人工闸门,不做 WebView) */
+/** 调用结果:text/json 原文展示,html 可交承载端用沙箱预览渲染 */
 export interface SkillInvokeResult {
-  kind: 'text' | 'json'
+  kind: 'text' | 'json' | 'html'
   text?: string
   json?: unknown
 }
@@ -76,6 +76,10 @@ interface AiSkillDetailScreenProps {
   invokeError?: string
   /** undefined → 不渲染结果区 */
   invokeResult?: SkillInvokeResult
+  /** HTML 结果的沙箱预览入口(不传则仅展示原文) */
+  onPreviewHtml?: (html: string) => void
+  /** HTML 预览按钮文案 */
+  previewHtmlLabel?: string
   /** undefined → 不渲染导出入口 */
   onExport?: () => void
   exporting?: boolean
@@ -113,6 +117,8 @@ export function AiSkillDetailScreen({
   invoking = false,
   invokeError,
   invokeResult,
+  onPreviewHtml,
+  previewHtmlLabel,
   onExport,
   exporting = false,
   onRate,
@@ -299,7 +305,7 @@ export function AiSkillDetailScreen({
               </>
             ) : null}
 
-            {/* 结果区:纯文本渲染(text/json),不引入 WebView */}
+            {/* 结果区:text/json 原文展示;HTML 保留原文并提供沙箱预览入口 */}
             {invokeResult ? (
               <>
                 <Text style={styles.sectionLabel}>{t('aiSkillDetail.invokeResult')}</Text>
@@ -310,6 +316,15 @@ export function AiSkillDetailScreen({
                       : (invokeResult.text ?? '')}
                   </Text>
                 </View>
+                {invokeResult.kind === 'html' && onPreviewHtml ? (
+                  <View style={styles.actionRow}>
+                    <Button onPress={() => onPreviewHtml(invokeResult.text ?? '')}>
+                      <Text style={styles.primaryBtnText}>
+                        {previewHtmlLabel ?? t('aiSkillDetail.previewHtml')}
+                      </Text>
+                    </Button>
+                  </View>
+                ) : null}
               </>
             ) : null}
 

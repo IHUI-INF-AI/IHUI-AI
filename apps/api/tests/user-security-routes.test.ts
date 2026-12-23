@@ -16,6 +16,7 @@ const q = vi.hoisted(() => ({
   checkAuth: vi.fn(),
   findUserById: vi.fn(),
   findUserPreferences: vi.fn(),
+  upsertUserPreference: vi.fn(),
 }))
 
 vi.mock('../src/plugins/auth.js', () => ({ checkAuth: q.checkAuth }))
@@ -24,6 +25,7 @@ vi.mock('../src/db/user-preferences-queries.js', () => ({
   // 具名出口在查询层;这里只把 group 词表按同一取值交出去,路由若抄别的字面量当场可见
   USER_PREFERENCE_GROUPS: { security: 'security' },
   findUserPreferences: q.findUserPreferences,
+  upsertUserPreference: q.upsertUserPreference,
 }))
 
 import { userSecurityRoutes } from '../src/routes/user-security-routes.js'
@@ -64,11 +66,11 @@ describe('GET /api/user/security', () => {
       passwordEnabled: true,
       biometricEnabled: true,
       twoFactorEnabled: true,
-      loginAlert: false,
+      loginAlert: true,
     })
   })
 
-  it('未配置如实回落 false(不写死 true、不返回 null 打碎 boolean 契约)', async () => {
+  it('未配置时登录提醒默认开启(与既有告警行为一致),其余项如实回落 false', async () => {
     q.findUserById.mockResolvedValue({ passwordHash: null, twoFactorEnabled: false })
     q.findUserPreferences.mockResolvedValue({ list: [], total: 0 })
     const res = await app.inject({ method: 'GET', url: '/api/user/security' })
@@ -77,7 +79,7 @@ describe('GET /api/user/security', () => {
       passwordEnabled: false,
       biometricEnabled: false,
       twoFactorEnabled: false,
-      loginAlert: false,
+      loginAlert: true,
     })
     for (const value of Object.values(res.json().data)) expect(typeof value).toBe('boolean')
   })
@@ -121,6 +123,72 @@ describe('反向断言:鉴权先于取数 / 自报身份无效 / 非法参数零
     expect(res.statusCode).toBe(400)
     expect(q.findUserById).not.toHaveBeenCalled()
     expect(q.findUserPreferences).not.toHaveBeenCalled()
+  })
+})
+
+describe('PUT /api/user/security', () => {
+  it('关闭登录提醒:写入 security.loginAlert=0 ，并返回最新状态', async () => {
+    q.findUserPreferences.mockResolvedValue({
+      list: [{ id: 'p2', group: 'security', key: 'loginAlert', value: '0', updatedAt: new Date() }],
+      total: 1,
+    })
+    const res = await app.inject({
+      method: 'PUT',
+      url: '/api/user/security',
+      payload: { loginAlert: false },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(q.upsertUserPreference).toHaveBeenCalledWith(
+      AUTH_USER_ID,
+      'security',
+      'loginAlert',
+      '0',
+    )
+    expect(res.json().data.loginAlert).toBe(false)
+  })
+
+  it('重新开启登录提醒:写入 security.loginAlert=1', async () => {
+    q.findUserPreferences.mockResolvedValue({
+      list: [{ id: 'p3', group: 'security', key: 'loginAlert', value: '1', updatedAt: new Date() }],
+      total: 1,
+    })
+    const res = await app.inject({
+      method: 'PUT',
+      url: '/api/user/security',
+      payload: { loginAlert: true },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(q.upsertUserPreference).toHaveBeenCalledWith(
+      AUTH_USER_ID,
+      'security',
+      'loginAlert',
+      '1',
+    )
+    expect(res.json().data.loginAlert).toBe(true)
+  })
+
+  it('不接受未知字段或空对象:生物识别没有原生校验链路，不开放假写入', async () => {
+    for (const payload of [{}, { biometricEnabled: true }, { loginAlert: 'yes' }]) {
+      const res = await app.inject({ method: 'PUT', url: '/api/user/security', payload })
+      expect(res.statusCode).toBe(400)
+    }
+    expect(q.upsertUserPreference).not.toHaveBeenCalled()
+  })
+
+  it('无凭据 ⇒ 401 且零写入', async () => {
+    q.checkAuth.mockImplementation(
+      async (_request: unknown, reply: { status: (n: number) => { send: (b: unknown) => unknown } }) => {
+        reply.status(401).send({ code: 401, message: '请先登录', data: null })
+        return false
+      },
+    )
+    const res = await app.inject({
+      method: 'PUT',
+      url: '/api/user/security',
+      payload: { loginAlert: true },
+    })
+    expect(res.statusCode).toBe(401)
+    expect(q.upsertUserPreference).not.toHaveBeenCalled()
   })
 })
 

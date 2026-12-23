@@ -1413,7 +1413,12 @@
     "noFolders": "フォルダがありません",
     "handoffToDevice": "別のデバイスで続ける",
     "handoffNeedConversation": "既存の会話を開いてから別のデバイスへ引き継いでください",
-    "handoffFailed": "引き継ぎリンクを作成できませんでした。後でもう一度お試しください。"
+    "handoffFailed": "引き継ぎリンクを作成できませんでした。後でもう一度お試しください。",
+    "editConversation": "会話を編集",
+    "titleLabel": "会話名",
+    "remark": "メモ",
+    "remarkPlaceholder": "後で探しやすいようにメモを追加（本人のみ表示）",
+    "saveFailed": "保存に失敗しました。しばらくしてから再試行してください"
   },
   "error": {
     "network": "ネットワークエラー"
@@ -1980,7 +1985,8 @@
     "loadFailed": "読み込み失敗",
     "total": "合計",
     "selectAll": "すべて選択",
-    "checkoutConfirm": "選択した商品を確認して、WeChat Payで支払います"
+    "checkoutConfirm": "選択した商品を確認して、WeChat Payで支払います",
+    "saveFailed": "カートの保存に失敗しました。再試行してください"
   },
   "carte": {
     "title": "ZHIHUI コミュニティ",
@@ -3119,7 +3125,8 @@
     "saveFailed": "保存に失敗しました",
     "addMember": "メンバーを追加",
     "memberAdded": "メンバーを追加しました",
-    "memberAddFailed": "メンバーの追加に失敗しました"
+    "memberAddFailed": "メンバーの追加に失敗しました",
+    "memberRemoveFailed": "メンバーの削除に失敗しました"
   },
   "userFans": {
     "title": "フォロワー",
@@ -3722,9 +3729,11 @@
     "loginAlert": "ログイン通知",
     "desc": "アカウントログインに関するスイッチを管理",
     "loadFailed": "セキュリティ設定の読み込みに失敗",
-    "readOnlyHint": "この画面は現在の状態を表示するのみで、ここから変更できません。二段階認証は「セキュリティセンター」でオン／オフしてください",
+    "readOnlyHint": "アカウントの安全状態を表示します。ログイン通知はここで切り替え、二段階認証は「セキュリティセンター」で管理してください",
     "stateOn": "オン",
-    "stateOff": "オフ"
+    "stateOff": "オフ",
+    "loginAlertDesc": "不審なログイン時にアプリ内通知やメールで本人に通知します。オフにすると送信を停止します",
+    "updateFailed": "保存に失敗しました。しばらくしてから再試行してください"
   },
   "settingsAccount": {
     "title": "アカウント管理",
@@ -4717,7 +4726,8 @@
     "commentPlaceholder": "コメントを入力（任意）",
     "ratingLoginHint": "ログイン後に評価できます",
     "importBtn": "インポート",
-    "exportError": "エクスポート失敗"
+    "exportError": "エクスポート失敗",
+    "previewHtml": "描画結果をプレビュー"
   },
   "memory": {
     "detail": "詳細",
@@ -7903,7 +7913,10 @@
       "deleteTitle": "グループを削除",
       "confirmDelete": "このグループを削除しますか？元に戻せません。",
       "error": "操作に失敗しました。もう一度お試しください。",
-      "groupNameRequired": "グループ名を入力してください"
+      "groupNameRequired": "グループ名を入力してください",
+      "removeMember": "削除",
+      "noMembers": "メンバーはまだいません",
+      "memberLoadFailed": "メンバーの読み込みに失敗しました"
     },
     "stt": {
       "error": "変換失敗"

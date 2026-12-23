@@ -14,14 +14,16 @@
  * 结算成功后 navigate PayResult(orderNo) 对齐统一支付结果页。
  */
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useNavigation } from '@react-navigation/native'
 import { ShoppingCart } from 'lucide-react-native'
 import {
   createWechatAppPayment,
+  getCart,
   normalizeCartGoods,
+  saveCart,
   selectGoods,
   type CartGoods,
 } from '@ihui/api-client'
@@ -52,32 +54,96 @@ export function CartScreen() {
   // 结算确认弹窗(复用 ConfirmPurchasePopUp,与 PaymentScreen 同款)
   const [checkoutVisible, setCheckoutVisible] = useState(false)
   const [paying, setPaying] = useState(false)
+  // 只接受最后一次保存的结果，避免连续点击时旧响应覆盖新状态
+  const saveSeqRef = useRef(0)
+
+  const toItemView = useCallback(
+    (item: CartGoods & { selected?: boolean }): CartItemView => {
+      const normalized = normalizeCartGoods(item, t('cart.product'))
+      return {
+        ...normalized,
+        quantity: Math.max(1, Number(normalized.quantity) || 1),
+        selected: item.selected !== false,
+        coverUrl: resolveContentCoverUrl(normalized.coverUrl) ?? '',
+      }
+    },
+    [t],
+  )
 
   const load = useCallback(
     async (refresh = false) => {
       if (refresh) setRefreshing(true)
       else setLoading(true)
       setError(false)
-      const res = await selectGoods({ page: 1, pageSize: 50 })
-      if (res.success) {
-        const rawList = res.data?.list ?? []
-        setItems(
-          rawList.map((item: CartGoods) => {
+      try {
+        const res = await getCart()
+        if (!res.success) {
+          setError(true)
+          return
+        }
+        let payload = res.data
+        if (!payload) {
+          setError(true)
+          return
+        }
+        // 首次使用尚未落库：以当前在架商品铺入默认购物车并立即持久化，
+        // 之后用户删空也会保留“已初始化”状态，不会刷新后又被灌回全部商品。
+        if (!payload.initialized) {
+          const goodsRes = await selectGoods({ page: 1, pageSize: 50 })
+          if (!goodsRes.success) {
+            setError(true)
+            return
+          }
+          const seeded = (goodsRes.data?.list ?? []).map((item: CartGoods) => {
             const normalized = normalizeCartGoods(item, t('cart.product'))
             return {
-              ...normalized,
-              coverUrl: resolveContentCoverUrl(normalized.coverUrl) ?? '',
+              productId: normalized.id,
+              quantity: Math.max(1, Number(normalized.quantity) || 1),
               selected: true,
             }
-          }),
-        )
-      } else {
+          })
+          const saved = await saveCart(seeded)
+          if (!saved.success || !saved.data) {
+            setError(true)
+            return
+          }
+          payload = saved.data
+        }
+        setItems((payload.list ?? []).map((item) => toItemView(item)))
+      } catch {
         setError(true)
+      } finally {
+        setLoading(false)
+        setRefreshing(false)
       }
-      setLoading(false)
-      setRefreshing(false)
     },
-    [t],
+    [t, toItemView],
+  )
+
+  /** 本地先行更新 + 真实落库；失败提示并重新拉取服务端状态，避免“假保存” */
+  const persist = useCallback(
+    (next: CartItemView[]) => {
+      setItems(next)
+      const seq = ++saveSeqRef.current
+      void saveCart(
+        next.map((it) => ({ productId: it.id, quantity: it.quantity, selected: it.selected })),
+      )
+        .then((res) => {
+          if (seq !== saveSeqRef.current) return
+          if (!res.success || !res.data) {
+            appAlert(t('common.hint'), res.error || t('cart.saveFailed'))
+            void load()
+            return
+          }
+          setItems((res.data.list ?? []).map((item) => toItemView(item)))
+        })
+        .catch(() => {
+          if (seq !== saveSeqRef.current) return
+          appAlert(t('common.hint'), t('cart.saveFailed'))
+          void load()
+        })
+    },
+    [load, t, toItemView],
   )
 
   // 首次进入加载(对齐 miniapp useDidShow)
@@ -90,27 +156,29 @@ export function CartScreen() {
   useRefreshOnFocus(load)
 
   const onQuantityChange = (id: string, delta: number) => {
-    setItems((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, quantity: Math.max(1, it.quantity + delta) } : it)),
+    persist(
+      items.map((it) =>
+        it.id === id ? { ...it, quantity: Math.max(1, it.quantity + delta) } : it,
+      ),
     )
   }
 
   const onToggleItem = (id: string) => {
-    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, selected: !it.selected } : it)))
+    persist(items.map((it) => (it.id === id ? { ...it, selected: !it.selected } : it)))
   }
 
   const allSelected = items.length > 0 && items.every((it) => it.selected)
   const onToggleAll = () =>
-    setItems((prev) => prev.map((it) => ({ ...it, selected: !allSelected })))
+    persist(items.map((it) => ({ ...it, selected: !allSelected })))
 
-  /** 删除(Alert 二次确认,对齐 miniapp Taro.showModal) */
+  /** 删除(Alert 二次确认，确认后真实持久化) */
   const onRemove = (id: string) => {
     appAlert(t('common.hint'), t('cart.deleteConfirm'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),
         style: 'destructive',
-        onPress: () => setItems((prev) => prev.filter((it) => it.id !== id)),
+        onPress: () => persist(items.filter((it) => it.id !== id)),
       },
     ])
   }

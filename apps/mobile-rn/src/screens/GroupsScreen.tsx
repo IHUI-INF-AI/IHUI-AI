@@ -9,7 +9,12 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { CategoryMenu, GroupsScreen as SharedGroupsScreen } from '@ihui/rn-app'
-import type { GroupConfirmOptions, GroupFormValues, GroupView } from '@ihui/rn-app'
+import type {
+  GroupConfirmOptions,
+  GroupFormValues,
+  GroupMemberView,
+  GroupView,
+} from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -30,10 +35,11 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  *  - POST   /api/groups              → 201 { group }
  *  - PATCH  /api/groups/:id          → { group }(仅群主或 admin)
  *  - DELETE /api/groups/:id          → { ok }(仅群主或 admin)
- *  - POST   /api/groups/:id/members  → { member }(body: { userId })
+ *  - POST   /api/groups/:id/members       → { member }(body: { userId })
+ *  - GET    /api/groups/:id/members       → { list }(成员列表)
+ *  - DELETE /api/groups/:id/members/:uid  → { ok }(移除成员)
  *
- * 契约缺口(不搬假能力):后端没有 GET /api/groups/:id 与成员列表端点,
- * 所以共享屏只保留"按用户 ID 添加成员"这条真能力。
+ * 共享屏按 ID 展示真实成员列表并支持移除成员；此处只做取数与提示。
  *
  * 此前本屏自建 464 行 UI + 数据,共享层 613 行零渲染;现共享屏为唯一实现,
  * 小程序经 @rn-shells 跟随本壳。
@@ -156,6 +162,34 @@ export default function GroupsScreen() {
     [load, t],
   )
 
+  const onLoadMembers = useCallback(
+    async (id: string): Promise<GroupMemberView[]> => {
+      try {
+        const res = await fetchApi<{ list: GroupMemberView[] }>(`/api/groups/${id}/members`)
+        if (!res.success) throw new Error(res.error || t('groups.loadFailed'))
+        return res.data?.list ?? []
+      } catch (e) {
+        appAlert(t('common.error'), toFriendlyOr(e, t('groups.loadFailed')))
+        throw e
+      }
+    },
+    [t],
+  )
+
+  const onRemoveMember = useCallback(
+    async (id: string, userId: string) => {
+      try {
+        const res = await fetchApi(`/api/groups/${id}/members/${userId}`, { method: 'DELETE' })
+        if (!res.success) throw new Error(res.error || t('groups.memberRemoveFailed'))
+        await load()
+      } catch (e) {
+        appAlert(t('common.error'), toFriendlyOr(e, t('groups.memberRemoveFailed')))
+        throw e
+      }
+    },
+    [load, t],
+  )
+
   const onConfirm = useCallback(
     (options: GroupConfirmOptions) =>
       new Promise<boolean>((resolve) => {
@@ -209,6 +243,8 @@ export default function GroupsScreen() {
         onUpdate={onUpdate}
         onDelete={onDelete}
         onAddMember={onAddMember}
+        onLoadMembers={onLoadMembers}
+        onRemoveMember={onRemoveMember}
         onConfirm={onConfirm}
       />
     </View>

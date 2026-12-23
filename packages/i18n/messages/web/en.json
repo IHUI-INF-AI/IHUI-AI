@@ -17235,7 +17235,12 @@
       "save": "Save",
       "userId": "User ID",
       "success": "Done",
-      "subtitle": "Create and manage your user groups"
+      "subtitle": "Create and manage your user groups",
+      "removeMember": "Remove",
+      "noMembers": "No members yet",
+      "memberLoadFailed": "Failed to load members",
+      "loadingMembers": "Loading members...",
+      "retry": "Retry"
     },
     "letters": {
       "delete": "Delete",

@@ -82,6 +82,9 @@ export const USER_PREFERENCE_GROUPS = {
   // 桌面端停靠浏览器账号同步(2026-12-20):key='state',value=浏览器书签/历史/偏好
   // 合并后的单行 JSON 快照;跟账号走,换设备登录后可恢复并双向合并。
   browserSync: 'browser_sync',
+  // 购物车持久化(2026-12-23):key='items',value=CartStoredItem[] JSON。
+  // 复用本表避免为小型购物车新开表/新迁移,跨设备登录后仍能恢复同一购物车。
+  shoppingCart: 'shopping_cart',
   // OpenClaw 持久化(2026-12-11 补登记):原实现是进程内存 Map,重启即丢 —— 记忆/自动化
   // 任务/渠道连接状态统一落本表 group='openclaw',按 userId 隔离,每类数据一个 JSON key。
   // openclaw-routes.ts 一直按这个组名读,只是具名出口漏登记(裸字面量违反 §0.6)。
