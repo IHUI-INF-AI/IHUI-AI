@@ -28,6 +28,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { AppImage, Button, cardSurface, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { API_BASE_URL } from '../lib/config'
 import { toAbsoluteUrl } from '../lib/external-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { CategoryMenu, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 import { textOf } from '../utils/text-of'
@@ -65,7 +66,7 @@ function formatFileSize(bytes?: number | null): string {
 /** 资源封面(兼容 coverImage 与旧 image 字段),相对路径按接口域名补全 */
 function resourceCoverUrl(item: Pick<Resource, 'coverImage' | 'image'>): string {
   const raw = item.coverImage || item.image
-  return raw ? toAbsoluteUrl(raw, API_BASE_URL) : ''
+  return resolveContentCoverUrl(raw) ?? ''
 }
 
 /** 日期只取到日,时区差异不在本屏处理 */

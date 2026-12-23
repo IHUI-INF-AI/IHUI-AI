@@ -20,6 +20,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, Eye, FileText } from 'lucide-react-native'
 import { listMyArticles } from '@ihui/api-client'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -92,7 +93,13 @@ export default function UserArticlesScreen() {
         pageSize: PAGE_SIZE,
       })
       if (!res.success) throw new Error(res.error)
-      setRows(res.data?.list ?? [])
+      const list = res.data?.list ?? []
+      setRows(
+        list.map((row) => ({
+          ...row,
+          coverImage: resolveContentCoverUrl(row.coverImage) ?? null,
+        })),
+      )
       setTotal(res.data?.total ?? 0)
     } catch {
       setRows([])

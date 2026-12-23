@@ -9,7 +9,8 @@ import { cardSurface, AppImage, Loading, Tappable, Refreshable, Button } from '@
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Eye, Flame, Newspaper } from 'lucide-react-native'
-import { getNews, resolveFileUrl } from '@ihui/api-client'
+import { getNews } from '@ihui/api-client'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import {
   ICON_SIZES,
@@ -157,7 +158,7 @@ export default function ArticleHotScreen() {
               </View>
               {item.coverImage ? (
                 <AppImage
-                  source={{ uri: resolveFileUrl(item.coverImage) }}
+                  source={{ uri: resolveContentCoverUrl(item.coverImage) ?? '' }}
                   style={styles.cover}
                   resizeMode="cover"
                 />
