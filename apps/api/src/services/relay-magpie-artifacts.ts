@@ -6,9 +6,17 @@
  * 单进程串行 + `.lock` 文件锁 + 临时文件 rename 原子落盘；默认目录可用 RELAY_MAGPIE_ARTIFACTS_DIR 覆盖。
  */
 import { createHash, randomBytes } from 'node:crypto'
-import { constants as fsConstants, createReadStream, existsSync, promises as fs } from 'node:fs'
-import { homedir } from 'node:os'
-import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path'
+import {
+  constants as fsConstants,
+  createReadStream,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  promises as fs,
+  realpathSync,
+} from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { TextDecoder } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { libraryConfigPath } from './relay-library-paths.js'
@@ -299,7 +307,7 @@ export function cleanArtifactPath(raw: string): string {
   return clean
 }
 
-export function resolveArtifactLocalPath(filePath: string, baseDir?: string): string {
+function spellLocalPath(filePath: string): string {
   let raw = filePath.trim()
   if (!raw) throw new ArtifactError('bad_file', 'an empty file path was given')
   if (raw.startsWith('file://')) {
@@ -314,6 +322,11 @@ export function resolveArtifactLocalPath(filePath: string, baseDir?: string): st
   } else if (raw === '~' || raw.startsWith('~/') || raw.startsWith('~\\')) {
     raw = join(homedir(), raw.slice(1))
   }
+  return raw
+}
+
+export function resolveArtifactLocalPath(filePath: string, baseDir?: string): string {
+  let raw = spellLocalPath(filePath)
   if (!isAbsolute(raw)) {
     if (!baseDir) {
       throw new ArtifactError(
@@ -324,6 +337,134 @@ export function resolveArtifactLocalPath(filePath: string, baseDir?: string): st
     raw = resolve(baseDir, raw)
   }
   return raw
+}
+
+export interface ArtifactOutDirOptions {
+  tmpDir?: string
+  homeDir?: string
+  platform?: NodeJS.Platform
+}
+
+function pathInsideBase(base: string, p: string): string | null {
+  const rel = relative(base, p)
+  if (rel === '') return ''
+  if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return null
+  return rel
+}
+
+function hiddenPathPart(rel: string): string {
+  for (const seg of rel.split(/[\\/]+/)) {
+    if (seg.length > 1 && seg.startsWith('.') && seg !== '..') return seg
+  }
+  return ''
+}
+
+function realPathLoose(p: string): string {
+  const clean = resolve(p)
+  const rest: string[] = []
+  let at = clean
+  for (;;) {
+    try {
+      const real = realpathSync(at)
+      return rest.length ? join(real, ...rest.reverse()) : real
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+      try {
+        lstatSync(at)
+        throw new ArtifactError('bad_out_dir', `${at} is a link to nothing`)
+      } catch (le) {
+        if ((le as NodeJS.ErrnoException).code !== 'ENOENT') throw le
+      }
+      const up = dirname(at)
+      if (up === at) return clean
+      rest.push(basename(at))
+      at = up
+    }
+  }
+}
+
+function inSystemHomeDir(p: string, homeDir: string, platform: NodeJS.Platform): boolean {
+  let home = homeDir
+  try {
+    home = realpathSync(home)
+  } catch {
+    // 家目录不存在时按原路径判断
+  }
+  const rel = pathInsideBase(home, p)
+  if (rel === null || rel === '') return false
+  const first = rel.split(/[\\/]+/)[0] ?? ''
+  return (
+    (platform === 'win32' && first.toLowerCase() === 'appdata') ||
+    (platform === 'darwin' && first.toLowerCase() === 'library')
+  )
+}
+
+/**
+ * `out_dir` 写盘边界（对标上游 artifacts_places.go 的 outDir）：
+ * 只允许落在调用方工作目录或系统临时目录（跟随软链接/目录联接后判断），
+ * 拒绝隐藏目录（.git/.ssh/.config 等）以及家目录里的 AppData/Library（除非基目录本来就在其中），
+ * 不存在时创建目录；返回已解析符号链接的真实目录。
+ */
+export function resolveArtifactOutDir(
+  raw: string,
+  callerDir?: string,
+  options: ArtifactOutDirOptions = {},
+): string {
+  const value = spellLocalPath(raw)
+  let p = value
+  if (!isAbsolute(p)) {
+    if (!callerDir) {
+      throw new ArtifactError(
+        'bad_out_dir',
+        `${JSON.stringify(raw)}: give an absolute path; the folder you work in isn't known here`,
+      )
+    }
+    p = resolve(callerDir, p)
+  }
+  const real = realPathLoose(p)
+  const tmpDir = options.tmpDir ?? tmpdir()
+  const homeDir = options.homeDir ?? homedir()
+  const platform = options.platform ?? process.platform
+  const bases = [callerDir, tmpDir].filter((b): b is string => Boolean(b && isAbsolute(b)))
+  let hidden = ''
+  for (const base of bases) {
+    let baseReal: string
+    try {
+      baseReal = realpathSync(base)
+    } catch {
+      continue
+    }
+    if (dirname(baseReal) === baseReal) continue
+    const rel = pathInsideBase(baseReal, real)
+    if (rel === null) continue
+    const h = hiddenPathPart(rel)
+    if (h) {
+      hidden = h
+      continue
+    }
+    if (inSystemHomeDir(real, homeDir, platform) && !inSystemHomeDir(baseReal, homeDir, platform)) {
+      continue
+    }
+    try {
+      mkdirSync(real, { recursive: true, mode: 0o700 })
+    } catch (e) {
+      throw new ArtifactError('bad_out_dir', `${p}: ${e instanceof Error ? e.message : String(e)}`)
+    }
+    return real
+  }
+  if (hidden) {
+    throw new ArtifactError(
+      'bad_out_dir',
+      `${p} is in ${hidden}: nothing is written to a hidden folder. Pick another out_dir`,
+    )
+  }
+  const where = callerDir
+    ? `the folder you work in (${callerDir}) or the temporary folder (${tmpDir})`
+    : `the temporary folder (${tmpDir})`
+  throw new ArtifactError(
+    'bad_out_dir',
+    `${p}: out_dir is a folder in ${where}. Pick one there, and copy the files on yourself`,
+  )
 }
 
 export async function readArtifactMeta(

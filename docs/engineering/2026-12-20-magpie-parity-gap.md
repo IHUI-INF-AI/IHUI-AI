@@ -2777,3 +2777,14 @@
 - **验证读数**：`relay-magpie-artifacts-check.test.ts` **4/4 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `relay-magpie-file-lock.ts` 文件锁和遥测模块原有的原子写入模式，在原限流函数上改异步落盘，未新增中间件或第二套限流器。
 - **边界说明**：限流计数按制品独立，不跨制品共享；空消息请求仍在进入消息解析前占用一次额度（保持原有行为）；其余历史未完成项不变。
+
+### 第 416 批（2026-12-24）：`out_dir` 写盘边界与路径逃逸防护
+
+- **缺口与目标**：对标上游 `artifacts_places.go` 的 `outDir`/`artifactOut.write`：上游 `out_dir` 只允许落在调用方工作目录或系统临时目录（跟随软链接后判断），拒绝 `.git`/`.ssh` 等隐藏目录、家目录的 `AppData`/`Library`，写文件时拒绝隐藏名与已存在的同名文件；此前本仓 `artifact_data` 的 `out_dir` 仅做普通路径拼接，任意绝对路径、隐藏目录、符号链接逃逸都能写入。
+- **实现**：
+  - `relay-magpie-artifacts.ts`：抽出 `spellLocalPath` 复用 `~`/`file://` 展开；新增导出 `resolveArtifactOutDir(raw, callerDir, options)`：解析不存在的尾部路径并用真实路径跟随软链接，只允许位于调用方工作目录或系统临时目录之内（排除文件系统根目录），拒绝隐藏路径段和家目录里的 `AppData`（Windows）/`Library`（macOS），不存在时按 `0700` 创建目录，返回解析后的真实路径；错误统一为 `ArtifactError('bad_out_dir')`。
+  - `relay-magpie-artifacts-mcp.ts`：`artifact_data` 的 `get`/`list`/`query` 三处 `out_dir` 均改走 `resolveArtifactOutDir`；`writeOutDataDocs` 写盘前用 `assertOutFileConfined` 逐段 `lstat` 拒绝符号链接和非法文件名（`..`、反斜杠、点开头），沿用既有 `outDocFilename` 把文档名以点开头的段改写为 `_.` 前缀。
+  - 新增 `tests/relay-magpie-artifacts-places.test.ts`（8 例）：相对路径落工作目录并建目录、临时目录绝对路径放行、目录外拒绝且不创建、隐藏目录拒绝、符号链接/目录联接逃逸拒绝、模拟 Windows `AppData` 与 macOS `Library` 拒绝，以及经 MCP `artifact_data get` 的放行/隐藏/目录外三段集成断言。
+- **验证读数**：`relay-magpie-artifacts-places.test.ts` 与 `relay-magpie-artifacts-data-ext.test.ts` 合计 **12/12 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `relay-magpie-artifacts.ts` 的路径展开、`ArtifactError` 错误体系与 `artifact_data` 的 `writeOutDataDocs`/`outDocFilename`，只原地扩展解析与写入校验，未另建文件写入服务或路径工具模块。
+- **边界说明**：Node 没有 Go `os.Root` 的句柄级隔离，符号链接并发替换窗口仍存在，本批覆盖解析阶段逃逸与写前静态检查；`resolveArtifactLocalPath` 仍供 `publish_artifact` 的 `file_path`/`file_paths` 读取使用，本批只收口 `out_dir` 写入边界；`artifact_check` 的 `out_dir` 仍因未启用无头浏览器而未落到真实写盘；其余历史未完成项不变。
