@@ -2486,3 +2486,12 @@
   - `apps/api/tests/relay-magpie-artifacts-session.test.ts`：断言本进程身份 atWork、死 pid atWork false、畸形身份 25 分钟窗口、旧 `by:'magpie'` 短时保留、死 pid 遗留流式消息读取为 stopped 并带退出文案、本进程流式消息保持 streaming，以及 `markSessionMessageStopped` 写盘生效。
 - **验证读数**：`relay-magpie-artifacts-session.test.ts` **2/2 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：没有读取跨平台进程启动时间（仅 pid 存活 + 同 pid 判定），pid 复用极端场景未消除；`sessionUpdate` 写盘失败导致进程退出但 pid 已复用的边界未覆盖；邮箱 ACL、`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 388 批（2026-12-23）：取消分享时关闭访客房间 WebSocket
+
+- **缺口与目标**：第 386 批让取消分享收尾 db/server SSE，但已连上分享房间的 WebSocket 只在原制品删除时关闭，分享被停用后仍保持在线。本批复用 `attachSharedRoomSocket` 现有订阅原制品事件的回调和 `cleanup()`，在 `shareStopped` 时断开房间连接。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：房间 socket 订阅 `deleted || shareStopped`；`deleted` 维持 4001 `artifact deleted`，`shareStopped` 使用 4003 `sharing stopped` 关闭并 cleanup。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 7 条测试，用 `shareRuntimeToken` 构造访客 token 与假 socket 接入 `attachSharedRoomSocket`，调用 `share_artifact stop` 后断言收到 4003 `sharing stopped`。
+- **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **7/7 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：分享取消后仅主动断开房间 socket，不会广播给分享访客页面的其他独立打开连接（其 SSE 已由第 386 批收尾）；邮箱 ACL、`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。

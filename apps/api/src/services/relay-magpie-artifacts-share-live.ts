@@ -600,10 +600,13 @@ export async function attachSharedRoomSocket(
     hub.disconnect(conn)
   }
   unsubscribe = subscribeArtifactEvents(share!.artifactId, (event) => {
-    if (!event.deleted) return
+    if (!event.deleted && !event.shareStopped) return
     cleanup()
     try {
-      socket.close(4001, 'artifact deleted')
+      socket.close(
+        event.shareStopped ? 4003 : 4001,
+        event.shareStopped ? 'sharing stopped' : 'artifact deleted',
+      )
     } catch {
       // 已断开
     }

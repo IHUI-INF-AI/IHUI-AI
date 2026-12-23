@@ -12,6 +12,10 @@ import {
 import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
 import { ArtifactRoomHub } from '../src/services/relay-magpie-artifacts-room.js'
 import { getServerState, syncServerOps } from '../src/services/relay-magpie-artifacts-server.js'
+import {
+  attachSharedRoomSocket,
+  shareRuntimeToken,
+} from '../src/services/relay-magpie-artifacts-share-live.js'
 import { shareStoreFolder } from '../src/services/relay-magpie-artifacts-share-store.js'
 
 let root = ''
@@ -575,5 +579,44 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
     } finally {
       await server.close()
     }
+  })
+
+  it('closes shared room sockets when sharing stops', async () => {
+    const caller = { dir: work }
+    const pub = await publishArtifact(
+      {
+        html: '<!doctype html><title>Room stop</title><p>room</p>',
+        capabilities: { room: {} },
+      },
+      caller,
+    )
+    const id = pub.meta.id
+    const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+    const shareInfo = shared.structuredContent as { shareId: string; url: string }
+    const shareId = shareInfo.shareId
+    const token = await shareRuntimeToken(shareId, 'visitor-room-stop01')
+    const closes: Array<{ code: number; reason: string }> = []
+    const handlers = new Map<string, (...args: unknown[]) => void>()
+    const socket = {
+      send: () => {},
+      close: (code: number, reason: string) => {
+        closes.push({ code, reason })
+      },
+      on: (ev: string, fn: (...args: unknown[]) => void) => {
+        handlers.set(ev, fn)
+      },
+    }
+    await attachSharedRoomSocket(
+      socket as never,
+      {
+        params: { shareId },
+        query: { t: token },
+        headers: {},
+      } as never,
+    )
+    expect(closes).toEqual([])
+    const stopped = await callArtifactsMcpTool('share_artifact', { id, stop: true }, caller)
+    expect(stopped.isError).not.toBe(true)
+    expect(closes).toContainEqual({ code: 4003, reason: 'sharing stopped' })
   })
 })
