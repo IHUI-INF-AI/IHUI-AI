@@ -498,6 +498,8 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
     expect(ARTIFACT_SHELL_JS).toContain('cdel')
     expect(ARTIFACT_SHELL_JS).toContain('Delete this comment?')
     expect(ARTIFACT_SHELL_JS).toContain('cid:c.id')
+    expect(ARTIFACT_SHELL_JS).toContain('e.shiftKey&&sendA')
+    expect(ARTIFACT_SHELL_JS).toContain('reply.addEventListener("keydown"')
     expect(ARTIFACT_SHELL_JS).toContain('sendComposer')
     expect(ARTIFACT_SHELL_JS).toContain('send-ask')
     expect(ARTIFACT_SHELL_JS).toContain('composerAgent')
