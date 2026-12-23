@@ -54,6 +54,7 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
+  rnControlHeight,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { badgeTextStyle, badgeBox, Checkbox, Loading, Tappable } from '@ihui/ui-native'
@@ -1020,8 +1021,8 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
   },
   detailBtn: {
-    width: 32,
-    height: 32,
+    width: rnControlHeight.compact,
+    height: rnControlHeight.compact,
     marginRight: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.card,
     alignItems: 'center',
