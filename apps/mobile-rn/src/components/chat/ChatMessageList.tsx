@@ -67,6 +67,7 @@ import { AppImage, Button, ShareButton, Tappable } from '@ihui/ui-native'
 import { useShare } from '../../share/share-service'
 
 import { copyText } from '../../lib/clipboard-copy'
+import { resolveContentCoverUrl } from '../../lib/api-asset-url'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 /**
  * 带推理过程(thinking)的 AI 消息(对齐 Uniapp ai_index2.vue thinking-process)。
@@ -560,14 +561,15 @@ export function ChatMessageItem({
                 )
               }
               if (seg.type === 'image') {
+                const imageUrl = resolveContentCoverUrl(seg.url) ?? seg.url
                 return (
                   <Tappable
                     key={`${item.id}-img-${segIndex}`}
-                    onPress={() => setPreviewImageUrl(seg.url)}
+                    onPress={() => setPreviewImageUrl(imageUrl)}
                     style={styles.msgImageWrap}
                   >
                     <AppImage
-                      source={{ uri: seg.url }}
+                      source={{ uri: imageUrl }}
                       style={styles.msgImage}
                       resizeMode="cover"
                       accessibilityLabel={t('chat.msg.imgA11y')}
