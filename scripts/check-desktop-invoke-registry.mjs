@@ -35,7 +35,8 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 // 2026-12-23:增 desktop_hud_voice_update / desktop_hud_voice_close(桌面协作条 HUD 语音状态同步),
 // 预算 31→33;两枚是同一件事(语音态/关闭)的窄桥,不扩远程文件/键鼠等高危面。
 // 2026-12-24:增 desktop_hud_model_usage_update(对话流 usage 帧→桌面统计看板,仅数值),预算 33→34。
-const BRIDGE_BUDGET = 34
+// 2026-12-24:增 read_opened_local_file(「打开方式」读取用户选定文件),预算 34→35。
+const BRIDGE_BUDGET = 35
 
 function gitGrepLines(pattern, paths) {
   try {

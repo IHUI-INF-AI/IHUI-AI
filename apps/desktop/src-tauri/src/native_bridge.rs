@@ -57,6 +57,8 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "default_browser_status",
     "default_browser_register",
     "default_browser_open_settings",
+    // 2026-12-24:「打开方式」本地文件读取(web 侧 readOpenedLocalFile 调用,Rust 命令已注册)
+    "read_opened_local_file",
 ];
 
 #[derive(Debug, Serialize)]
