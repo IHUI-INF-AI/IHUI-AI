@@ -125,13 +125,31 @@ impl Drop for HandleBusyGuard {
 ///
 /// 关键：`getUserInfo` 令牌失效时也回 HTTP 200，必须解析 JSON 里的 Data.code/msg；
 /// 只有真的拿到有效用户态才记 ok，否则记 fail 并保留 authOk=false 供排障。
+/// 同时每 3 个心跳周期（24 分钟）在隐藏 iframe 里静默访问一次统一认证主页，
+/// 让统一认证主票也产生真实浏览器活动，避免只续电子税务局业务票而主票闲置过期。
 pub(crate) const TAX_KEEPALIVE_SCRIPT: &str = r#"
 (function () {
   if (window.__ihuiTaxKeepalive && window.__ihuiTaxKeepalive.timer) return;
-  var kb = { startedAt: Date.now(), beats: 0, ok: 0, fail: 0, lastStatus: null, lastAt: null, authOk: null };
+  var kb = { startedAt: Date.now(), beats: 0, ok: 0, fail: 0, lastStatus: null, lastAt: null, authOk: null, ssoAt: null, ssoError: "" };
   kb.timer = setInterval(function () { kb.beat && kb.beat(); }, 480000);
+  kb.touchSso = function () {
+    try {
+      if (!kb.ssoFrame) {
+        kb.ssoFrame = document.createElement("iframe");
+        kb.ssoFrame.id = "ihui-tax-sso-keepalive";
+        kb.ssoFrame.setAttribute("aria-hidden", "true");
+        kb.ssoFrame.tabIndex = -1;
+        kb.ssoFrame.style.cssText = "position:fixed;left:-10000px;top:-10000px;width:1px;height:1px;border:0;opacity:0;pointer-events:none;";
+        (document.body || document.documentElement).appendChild(kb.ssoFrame);
+      }
+      kb.ssoAt = Date.now();
+      kb.ssoError = "";
+      kb.ssoFrame.src = "https://tpass.jilin.chinatax.gov.cn:8443/?_ihui_ts=" + kb.ssoAt;
+    } catch (e) { kb.ssoError = String(e); }
+  };
   kb.beat = function () {
     try {
+      if (kb.beats % 3 === 0) kb.touchSso();
       return fetch("/mhzx/api/mh/mhsy/getUserInfo?_ihui_ts=" + Date.now(), {
         credentials: "include",
         cache: "no-store",
@@ -149,7 +167,7 @@ pub(crate) const TAX_KEEPALIVE_SCRIPT: &str = r#"
             || /令牌无效|未登录|未登陆|请重新登录|请登录|登录已失效|会话.{0,6}(失效|过期|超时)|未认证/.test(msg);
           if (bad) { kb.fail++; kb.authOk = false; kb.lastError = msg || (j ? ("code=" + code) : "not_json"); }
           else { kb.ok++; kb.authOk = true; kb.lastError = ""; }
-          try { localStorage.setItem("ihui_tax_keepalive", JSON.stringify({ beats: kb.beats, ok: kb.ok, fail: kb.fail, lastStatus: kb.lastStatus, lastAt: kb.lastAt, authOk: kb.authOk })); } catch (e) {}
+          try { localStorage.setItem("ihui_tax_keepalive", JSON.stringify({ beats: kb.beats, ok: kb.ok, fail: kb.fail, lastStatus: kb.lastStatus, lastAt: kb.lastAt, authOk: kb.authOk, ssoAt: kb.ssoAt, ssoError: kb.ssoError })); } catch (e) {}
           return kb.lastStatus;
         });
       }).catch(function (e) {
