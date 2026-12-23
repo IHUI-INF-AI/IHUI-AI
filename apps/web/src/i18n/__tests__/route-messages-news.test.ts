@@ -71,7 +71,9 @@ describe('按路由词库切片：精确路由优先于通配路由', () => {
     expect(sliced?.complete).toBe(false)
   })
 
-  it('/agent-canvas 仍按整本词库豁免，返回 null 供调用方回退全量', () => {
-    expect(sliceRouteMessages('/agent-canvas', allMessages)).toBeNull()
+  it('/agent-canvas 已是旧书签兼容跳转页，不再整本下发词库，按普通路由切片', () => {
+    const sliced = sliceRouteMessages('/agent-canvas', allMessages)
+    expect(sliced).toBeTruthy()
+    expect(sliced?.complete).toBe(false)
   })
 })
