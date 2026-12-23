@@ -1,0 +1,84 @@
+{
+  "bench": "bfcl-v4-agentic-memory",
+  "suite": "memory_vector",
+  "backend": "vector",
+  "total_cases": 1,
+  "executed": 1,
+  "passed": 0,
+  "failed": 1,
+  "accuracy": 0.0,
+  "aborted_due_to_supply": false,
+  "aborted_due_to_prereq": false,
+  "prereqs": {
+    "customer": {
+      "scenario": "customer",
+      "backend": "vector",
+      "entries": 10,
+      "done_entries": 10,
+      "complete": true,
+      "calls": 27,
+      "writes": 27,
+      "errors": [],
+      "aborted_due_to_supply": false,
+      "snapshot": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\agentic-memory-snapshots\\vector\\memory_snapshot_customer_vector.json"
+    }
+  },
+  "elapsed_ms": 94442,
+  "results": [
+    {
+      "id": "memory_vector_0-customer-0",
+      "suite": "memory_vector",
+      "source_id": "memory_0-customer-0",
+      "scenario": "customer",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "I don't have your first name stored in memory.",
+          "possible_answers": [
+            "Michael"
+          ],
+          "standardized_model_response": "i don\"t have your first name stored in memory",
+          "standardized_possible_answers": [
+            "michael"
+          ]
+        }
+      },
+      "final_text": "I don't have your first name stored in memory.",
+      "calls": [
+        {
+          "name": "core_memory_retrieve",
+          "args": {
+            "query": "first name",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 4750
+    }
+  ],
+  "model": "doubao/person-glm-5-4",
+  "provider": "custom",
+  "started_at": "2026-12-23T14:16:34+0800",
+  "config": {
+    "memory_backend": "vector",
+    "scenario": "",
+    "memory_prereq_batch": true,
+    "memory_prereq_batch_max_writes": 4,
+    "resume": false,
+    "max_iterations": 8,
+    "turn_timeout": 180.0,
+    "http_timeout": 120.0,
+    "concurrency": 1,
+    "instructional_fragments_enabled": "default(true)",
+    "context_fragments_enabled": "default(true)"
+  }
+}

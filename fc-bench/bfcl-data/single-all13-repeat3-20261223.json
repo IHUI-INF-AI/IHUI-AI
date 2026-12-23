@@ -1,0 +1,2601 @@
+{
+  "summary": {
+    "model": "doubao/person-glm-5-4",
+    "categories": [
+      "simple_python",
+      "simple_java",
+      "simple_javascript",
+      "multiple",
+      "parallel",
+      "parallel_multiple",
+      "irrelevance",
+      "live_simple",
+      "live_multiple",
+      "live_parallel",
+      "live_parallel_multiple",
+      "live_irrelevance",
+      "live_relevance"
+    ],
+    "repeat": 3,
+    "runs": [
+      {
+        "macroScore": 0.8846,
+        "elapsedMs": 36429.6,
+        "byCategory": {
+          "simple_python": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "simple_java": {
+            "total": 2,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "simple_javascript": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "multiple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "parallel": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "parallel_multiple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "irrelevance": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_simple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_multiple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_parallel": {
+            "total": 2,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "live_parallel_multiple": {
+            "total": 2,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "live_irrelevance": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_relevance": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          }
+        }
+      },
+      {
+        "macroScore": 0.8462,
+        "elapsedMs": 43216.6,
+        "byCategory": {
+          "simple_python": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "simple_java": {
+            "total": 2,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "simple_javascript": {
+            "total": 2,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "multiple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "parallel": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "parallel_multiple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "irrelevance": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_simple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_multiple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_parallel": {
+            "total": 2,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "live_parallel_multiple": {
+            "total": 2,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "live_irrelevance": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_relevance": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          }
+        }
+      },
+      {
+        "macroScore": 0.8846,
+        "elapsedMs": 35487.9,
+        "byCategory": {
+          "simple_python": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "simple_java": {
+            "total": 2,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "simple_javascript": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "multiple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "parallel": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "parallel_multiple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "irrelevance": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_simple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_multiple": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_parallel": {
+            "total": 2,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "live_parallel_multiple": {
+            "total": 2,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "live_irrelevance": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_relevance": {
+            "total": 2,
+            "valid": 2,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          }
+        }
+      }
+    ],
+    "macroStats": {
+      "median": 0.8846,
+      "min": 0.8462,
+      "max": 0.8846,
+      "range": 0.0384
+    },
+    "latencyStatsMs": {
+      "median": 9218.9,
+      "p95": 30460.2
+    }
+  },
+  "runs": [
+    {
+      "model": "doubao/person-glm-5-4",
+      "categories": [
+        "simple_python",
+        "simple_java",
+        "simple_javascript",
+        "multiple",
+        "parallel",
+        "parallel_multiple",
+        "irrelevance",
+        "live_simple",
+        "live_multiple",
+        "live_parallel",
+        "live_parallel_multiple",
+        "live_irrelevance",
+        "live_relevance"
+      ],
+      "limitPerCategory": 2,
+      "elapsedMs": 36429.6,
+      "macroScore": 0.8846,
+      "byCategory": {
+        "simple_python": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "simple_java": {
+          "total": 2,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "simple_javascript": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "multiple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "parallel": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "parallel_multiple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "irrelevance": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_simple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_multiple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_parallel": {
+          "total": 2,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "live_parallel_multiple": {
+          "total": 2,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "live_irrelevance": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_relevance": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        }
+      },
+      "results": [
+        {
+          "id": "simple_python_0",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 2314.7,
+          "calls": [
+            {
+              "calculate_triangle_area": {
+                "base": 10,
+                "height": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_1",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 2153.8,
+          "calls": [
+            {
+              "math.factorial": {
+                "number": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_0",
+          "category": "simple_java",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 2123.9,
+          "calls": [
+            {
+              "GeometryPresentation.createPresentation": {
+                "controller": "mapController",
+                "parent": "mapArea"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_1",
+          "category": "simple_java",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 2665.7,
+          "calls": [
+            {
+              "SQLCompletionAnalyzer.makeProposalsFromObject": {
+                "object": "Customers",
+                "useShortName": true,
+                "params": {
+                  "limit": "50",
+                  "schema": "public"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:dict_key",
+          "error": [
+            "Invalid value for parameter 'limit': '50'. Expected one of [50].",
+            "Missing dict key parameter: 'schemaFilter'."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_0",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 4125.5,
+          "calls": [
+            {
+              "validateUserInput": {
+                "inputField": "userInputField",
+                "isComplete": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_1",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 4140.2,
+          "calls": [
+            {
+              "getActiveDataEntries": {
+                "listElement": "listElement"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_0",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 4053.0,
+          "calls": [
+            {
+              "triangle_properties.get": {
+                "side1": 5,
+                "side2": 4,
+                "side3": 3
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_1",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 4988.6,
+          "calls": [
+            {
+              "math.triangle_area_heron": {
+                "side1": 3,
+                "side2": 4,
+                "side3": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_0",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6262.4,
+          "calls": [
+            {
+              "spotify.play": {
+                "artist": "Taylor Swift",
+                "duration": 20
+              }
+            },
+            {
+              "spotify.play": {
+                "artist": "Maroon 5",
+                "duration": 15
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_1",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6659.9,
+          "calls": [
+            {
+              "calculate_em_force": {
+                "b_field": 5,
+                "area": 2,
+                "d_time": 4
+              }
+            },
+            {
+              "calculate_em_force": {
+                "b_field": 5,
+                "area": 2,
+                "d_time": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_0",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6755.3,
+          "calls": [
+            {
+              "math_toolkit.sum_of_multiples": {
+                "lower_limit": 1,
+                "upper_limit": 1000,
+                "multiples": [
+                  3,
+                  5
+                ]
+              }
+            },
+            {
+              "math_toolkit.product_of_primes": {
+                "count": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_1",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 7296.2,
+          "calls": [
+            {
+              "area_rectangle.calculate": {
+                "length": 7,
+                "breadth": 3
+              }
+            },
+            {
+              "area_circle.calculate": {
+                "radius": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_0",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 9228.5,
+          "calls": [],
+          "finalText": "The area of a triangle is calculated by the formula:\n$$\nA = \\frac12 \\times \\text{base} \\times \\text{height}\n$$\nSubstitute base = 10 m, height = 5 m:\n$$\nA = \\frac12 \\times 10 \\times 5 = 25\n$$\nThe area is **25 square meters**.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_1",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 11310.1,
+          "calls": [],
+          "finalText": "For the quadratic equation \\(x^2 + 2x + 3 = 0\\):\n\nThe discriminant:\n\\[\n\\Delta = b^2 - 4ac\n= 2^2 - 4(1)(3)\n= 4 - 12\n= -8\n\\]\n\nSince \\(\\Delta < 0\\), there are no real roots. The complex roots are:\n\\[\nx = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}\n= \\frac{-2 \\pm \\sqrt{-8}}{2}\n= \\frac{-2 \\pm 2\\sqrt{2}\\,i}{2}\n= -1 \\pm \\sqrt{2}\\,i\n\\]\n\n**Answer:** \\(x = -1 + \\sqrt{2}\\,i,\\ x = -1 - \\sqrt{2}\\,i\\)",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_0-0-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 9034.6,
+          "calls": [
+            {
+              "get_user_info": {
+                "user_id": 7890,
+                "special": "black"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_1-1-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 19956.2,
+          "calls": [
+            {
+              "github_star": {
+                "repos": "ShishirPatil/gorilla,gorilla-llm/gorilla-cli",
+                "aligned": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_0-0-0",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 12065.6,
+          "calls": [
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "latte",
+                "new_preferences": {
+                  "size": "large",
+                  "temperature": "hot",
+                  "sweetness_level": "extra",
+                  "milk_type": "coconut",
+                  "special_instructions": "boiling hot"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_1-0-1",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 11661.8,
+          "calls": [
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "1234",
+                "new_preferences": {
+                  "sweetness_level": "none",
+                  "temperature": "hot"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_0-0-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 23691.0,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Beijing, CN",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Shanghai, CN",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Beijing, CN'. Expected one of ['Beijing, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Beijing, CN",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Shanghai, CN'. Expected one of ['Beijing, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Shanghai, CN",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_1-0-1",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 24251.6,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_0-0-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 14809.2,
+          "calls": [
+            {
+              "ChaFod": {
+                "foodItem": "Caesar salad",
+                "removeIngredients": "anchovies"
+              }
+            },
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "123",
+                "new_preferences": {
+                  "size": "large",
+                  "temperature": "hot",
+                  "sweetness_level": "regular",
+                  "milk_type": "almond"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_1-1-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 26780.1,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Guangzhou, CN",
+                "unit": "metric"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Beijing, CN",
+                "unit": "metric"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Guangzhou, CN'. Expected one of ['Guangzhou, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Guangzhou, CN",
+                    "unit": "metric"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Guangzhou, China"
+                    ],
+                    "unit": [
+                      "metric"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Beijing, CN'. Expected one of ['Guangzhou, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Beijing, CN",
+                    "unit": "metric"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Guangzhou, China"
+                    ],
+                    "unit": [
+                      "metric"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_0-0-0",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 27750.3,
+          "calls": [],
+          "finalText": "# Reverse Geocoding Result\nCoordinates: **37.4224764, -122.0842499**\n**Full formatted address**: `1600 Amphitheatre Parkway, Mountain View, CA 94043, USA`\nThis is the Googleplex (Google headquarters).\n\n### Example Google Geocoding API GET request for this lookup:\n```\nhttps://maps.googleapis.com/maps/api/geocode/json?latlng=37.4224764,-122.0842499&key=YOUR_API_KEY\n```\n\n### Sample API response snippet:\n```json\n{\n  \"results\": [\n    {\n      \"formatted_address\": \"1600 Amphitheatre Parkway, Mountain V",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_1-0-1",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 36328.6,
+          "calls": [],
+          "finalText": "I cannot directly fetch the full 1‑year price series for them with the available `requests.get` tool alone right now, because the public historical APIs generally require an API key, rate limits, or paid access, and there is no valid key provided in the context.\n\nThe current top 10 TSX constituents / largest market-cap tickers (TSX suffix `.TO`) are commonly listed as:\n1. Royal Bank of Canada — RY.TO\n2. Shopify Inc. — SHOP.TO\n3. Toronto-Dominion Bank — TD.TO\n4. Enbridge Inc. — ENB.TO\n5. Bank of ",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_0-0-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 27403.8,
+          "calls": [
+            {
+              "generate_image": {
+                "prompt": "detailed digital painting portrait of a masked woman, bright peacock feathers, elegant highly detailed style, fluid illustration, green highlighted lines, complex decorative patterns, blend of cyberpunk aesthetic and Alphonse Mucha art nouveau style",
+                "image_format": "PNG",
+                "width": 1024,
+                "height": 1280,
+                "color_mode": "RGB"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_1-1-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 30460.2,
+          "calls": [
+            {
+              "generate_human_image": {
+                "prompt": "A woman wearing a mask, surrounded by bright peacock feathers, Alphonse Mucha Art Nouveau style with cyberpunk twist, highly detailed digital painting, fluid elegant line art, complex decorative patterns, glowing green highlighted lines, soft ornate floral and geometric borders, subtle neon accents, rich jewel tones, intricate ornamentation",
+                "image_quality": "high",
+                "image_format": "PNG"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        }
+      ]
+    },
+    {
+      "model": "doubao/person-glm-5-4",
+      "categories": [
+        "simple_python",
+        "simple_java",
+        "simple_javascript",
+        "multiple",
+        "parallel",
+        "parallel_multiple",
+        "irrelevance",
+        "live_simple",
+        "live_multiple",
+        "live_parallel",
+        "live_parallel_multiple",
+        "live_irrelevance",
+        "live_relevance"
+      ],
+      "limitPerCategory": 2,
+      "elapsedMs": 43216.6,
+      "macroScore": 0.8462,
+      "byCategory": {
+        "simple_python": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "simple_java": {
+          "total": 2,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "simple_javascript": {
+          "total": 2,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "multiple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "parallel": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "parallel_multiple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "irrelevance": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_simple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_multiple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_parallel": {
+          "total": 2,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "live_parallel_multiple": {
+          "total": 2,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "live_irrelevance": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_relevance": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        }
+      },
+      "results": [
+        {
+          "id": "simple_python_0",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 2266.6,
+          "calls": [
+            {
+              "calculate_triangle_area": {
+                "base": 10,
+                "height": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_1",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 1798.7,
+          "calls": [
+            {
+              "math.factorial": {
+                "number": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_0",
+          "category": "simple_java",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 1863.0,
+          "calls": [
+            {
+              "GeometryPresentation.createPresentation": {
+                "controller": "mapController",
+                "parent": "mapArea"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_1",
+          "category": "simple_java",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 2300.0,
+          "calls": [
+            {
+              "SQLCompletionAnalyzer.makeProposalsFromObject": {
+                "object": "Customers",
+                "useShortName": true,
+                "params": {
+                  "limit": "50",
+                  "schema": "public"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:dict_key",
+          "error": [
+            "Invalid value for parameter 'limit': '50'. Expected one of [50].",
+            "Missing dict key parameter: 'schemaFilter'."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_0",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 3946.7,
+          "calls": [
+            {
+              "validateUserInput": {
+                "inputField": "userInputField",
+                "isComplete": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_1",
+          "category": "simple_javascript",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 4034.5,
+          "calls": [],
+          "finalText": "",
+          "errorType": "simple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_0",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 4323.6,
+          "calls": [
+            {
+              "triangle_properties.get": {
+                "side1": 5,
+                "side2": 4,
+                "side3": 3
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_1",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 4604.5,
+          "calls": [
+            {
+              "math.triangle_area_heron": {
+                "side1": 3,
+                "side2": 4,
+                "side3": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_0",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6676.5,
+          "calls": [
+            {
+              "spotify.play": {
+                "artist": "Taylor Swift",
+                "duration": 20
+              }
+            },
+            {
+              "spotify.play": {
+                "artist": "Maroon 5",
+                "duration": 15
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_1",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6665.9,
+          "calls": [
+            {
+              "calculate_em_force": {
+                "b_field": 5,
+                "area": 2,
+                "d_time": 4
+              }
+            },
+            {
+              "calculate_em_force": {
+                "b_field": 5,
+                "area": 2,
+                "d_time": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_0",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 7158.8,
+          "calls": [
+            {
+              "math_toolkit.sum_of_multiples": {
+                "lower_limit": 1,
+                "upper_limit": 1000,
+                "multiples": [
+                  3,
+                  5
+                ]
+              }
+            },
+            {
+              "math_toolkit.product_of_primes": {
+                "count": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_1",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 7173.9,
+          "calls": [
+            {
+              "area_rectangle.calculate": {
+                "length": 7,
+                "breadth": 3
+              }
+            },
+            {
+              "area_circle.calculate": {
+                "radius": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_0",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 9478.1,
+          "calls": [],
+          "finalText": "The area of a triangle is calculated by the formula:\n$$\nA = \\frac12 \\times \\text{base} \\times \\text{height}\n$$\nSubstitute base = 10 m, height = 5 m:\n$$\nA = \\frac12 \\times 10 \\times 5 = 25\n$$\nThe area is **25 square meters**.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_1",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 11568.0,
+          "calls": [],
+          "finalText": "For the quadratic equation \\(ax^2+bx+c=0\\) with \\(a=1,\\,b=2,\\,c=3\\):\n\nDiscriminant:\n\\[\n\\Delta = b^2 - 4ac\n= 2^2 - 4(1)(3)\n= 4 - 12\n= -8\n\\]\n\nSince \\(\\Delta < 0\\), there are no real roots. The complex roots are:\n\\[\nx\n=\\frac{-b\\pm\\sqrt{\\Delta}}{2a}\n=\\frac{-2\\pm\\sqrt{-8}}{2}\n=\\frac{-2\\pm 2\\sqrt{2}\\,i}{2}\n=-1\\pm\\sqrt{2}\\,i\n\\]\n\n**Answer:** \\(x = -1+\\sqrt{2}\\,i,\\ x = -1-\\sqrt{2}\\,i\\)",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_0-0-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 9218.9,
+          "calls": [
+            {
+              "get_user_info": {
+                "user_id": 7890,
+                "special": "black"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_1-1-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 20296.3,
+          "calls": [
+            {
+              "github_star": {
+                "repos": "ShishirPatil/gorilla,gorilla-llm/gorilla-cli",
+                "aligned": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_0-0-0",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 11625.8,
+          "calls": [
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "latte",
+                "new_preferences": {
+                  "size": "large",
+                  "temperature": "hot",
+                  "sweetness_level": "extra",
+                  "milk_type": "coconut",
+                  "special_instructions": "boiling hot"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_1-0-1",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 11682.6,
+          "calls": [
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "1234",
+                "new_preferences": {
+                  "temperature": "hot",
+                  "sweetness_level": "none"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_0-0-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 24379.7,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Beijing, CN",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Shanghai, CN",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Beijing, CN'. Expected one of ['Beijing, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Beijing, CN",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Shanghai, CN'. Expected one of ['Beijing, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Shanghai, CN",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_1-0-1",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 23458.5,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_0-0-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 14560.6,
+          "calls": [
+            {
+              "ChaFod": {
+                "foodItem": "Caesar salad",
+                "removeIngredients": "anchovies"
+              }
+            },
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "123",
+                "new_preferences": {
+                  "size": "large",
+                  "temperature": "hot",
+                  "sweetness_level": "regular",
+                  "milk_type": "almond"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_1-1-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 27917.0,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Guangzhou, CN",
+                "unit": "metric"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Beijing, CN",
+                "unit": "metric"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Guangzhou, CN'. Expected one of ['Guangzhou, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Guangzhou, CN",
+                    "unit": "metric"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Guangzhou, China"
+                    ],
+                    "unit": [
+                      "metric"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Beijing, CN'. Expected one of ['Guangzhou, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Beijing, CN",
+                    "unit": "metric"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Guangzhou, China"
+                    ],
+                    "unit": [
+                      "metric"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_0-0-0",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 29761.0,
+          "calls": [],
+          "finalText": "# Reverse geocoding result for coordinates `37.4224764, -122.0842499`\n**Full formatted address**:\n`1600 Amphitheatre Parkway, Mountain View, CA 94043, United States`\nThis is the Googleplex (Google headquarters).\n\n### Google Geocoding API example request for this lookup:\n```\nhttps://maps.googleapis.com/maps/api/geocode/json?latlng=37.4224764,-122.0842499&key=YOUR_API_KEY\n```\n\n### Sample JSON response snippet:\n```json\n{\n  \"results\": [\n    {\n      \"formatted_address\": \"1600 Amphitheatre Parkway, Mo",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_1-0-1",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 43177.3,
+          "calls": [],
+          "finalText": "I can’t directly fetch authenticated/rate‑limited historical stock price series with the `requests.get` tool here and give you a full year of daily bars in one response, but I can give you the setup.\n\nThe standard “top 10 by market cap” TSX constituents (from TMX / S&P TSX Composite as of late 2026) are:\n\n| Ticker | Company |\n|---|---|\n| RY.TO | Royal Bank of Canada |\n| SHOP.TO | Shopify Inc. |\n| TD.TO | Toronto‑Dominion Bank |\n| ENB.TO | Enbridge Inc. |\n| BMO.TO | Bank of Montreal |\n| BN.TO | B",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_0-0-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 28488.2,
+          "calls": [
+            {
+              "generate_image": {
+                "prompt": "detailed digital painting portrait of a masked woman, adorned with bright peacock feathers, elegant and highly detailed, fluid illustration style, glowing green highlight lines, intricate ornate patterns, blend of cyberpunk aesthetic and Alphonse Mucha art nouveau, soft luminous colors, sharp fine linework, decorative flowing borders, rich textures",
+                "image_format": "PNG",
+                "width": 1024,
+                "height": 1280,
+                "color_mode": "RGB"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_1-1-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 30861.7,
+          "calls": [
+            {
+              "generate_human_image": {
+                "prompt": "A woman wearing a mask, surrounded by bright peacock feathers, Alphonse Mucha Art Nouveau style with cyberpunk twist, highly detailed digital painting, fluid illustration, complex decorative patterns, glowing green highlighted lines",
+                "image_quality": "high",
+                "image_format": "PNG"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        }
+      ]
+    },
+    {
+      "model": "doubao/person-glm-5-4",
+      "categories": [
+        "simple_python",
+        "simple_java",
+        "simple_javascript",
+        "multiple",
+        "parallel",
+        "parallel_multiple",
+        "irrelevance",
+        "live_simple",
+        "live_multiple",
+        "live_parallel",
+        "live_parallel_multiple",
+        "live_irrelevance",
+        "live_relevance"
+      ],
+      "limitPerCategory": 2,
+      "elapsedMs": 35487.9,
+      "macroScore": 0.8846,
+      "byCategory": {
+        "simple_python": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "simple_java": {
+          "total": 2,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "simple_javascript": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "multiple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "parallel": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "parallel_multiple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "irrelevance": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_simple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_multiple": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_parallel": {
+          "total": 2,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "live_parallel_multiple": {
+          "total": 2,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "live_irrelevance": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_relevance": {
+          "total": 2,
+          "valid": 2,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        }
+      },
+      "results": [
+        {
+          "id": "simple_python_0",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 1922.0,
+          "calls": [
+            {
+              "calculate_triangle_area": {
+                "base": 10,
+                "height": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_1",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 1728.1,
+          "calls": [
+            {
+              "math.factorial": {
+                "number": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_0",
+          "category": "simple_java",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 1741.2,
+          "calls": [
+            {
+              "GeometryPresentation.createPresentation": {
+                "controller": "mapController",
+                "parent": "mapArea"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_1",
+          "category": "simple_java",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 2179.0,
+          "calls": [
+            {
+              "SQLCompletionAnalyzer.makeProposalsFromObject": {
+                "object": "Customers",
+                "useShortName": true,
+                "params": {
+                  "limit": "50",
+                  "schema": "public"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:dict_key",
+          "error": [
+            "Invalid value for parameter 'limit': '50'. Expected one of [50].",
+            "Missing dict key parameter: 'schemaFilter'."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_0",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 3440.5,
+          "calls": [
+            {
+              "validateUserInput": {
+                "inputField": "userInputField",
+                "isComplete": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_1",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 3849.6,
+          "calls": [
+            {
+              "getActiveDataEntries": {
+                "listElement": "listElement",
+                "attribute": "data-active",
+                "value": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_0",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 4019.4,
+          "calls": [
+            {
+              "triangle_properties.get": {
+                "side1": 5,
+                "side2": 4,
+                "side3": 3
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_1",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 4551.1,
+          "calls": [
+            {
+              "math.triangle_area_heron": {
+                "side1": 3,
+                "side2": 4,
+                "side3": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_0",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 5959.0,
+          "calls": [
+            {
+              "spotify.play": {
+                "artist": "Taylor Swift",
+                "duration": 20
+              }
+            },
+            {
+              "spotify.play": {
+                "artist": "Maroon 5",
+                "duration": 15
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_1",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6217.1,
+          "calls": [
+            {
+              "calculate_em_force": {
+                "b_field": 5,
+                "area": 2,
+                "d_time": 4
+              }
+            },
+            {
+              "calculate_em_force": {
+                "b_field": 5,
+                "area": 2,
+                "d_time": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_0",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6345.6,
+          "calls": [
+            {
+              "math_toolkit.sum_of_multiples": {
+                "lower_limit": 1,
+                "upper_limit": 1000,
+                "multiples": [
+                  3,
+                  5
+                ]
+              }
+            },
+            {
+              "math_toolkit.product_of_primes": {
+                "count": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_1",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6904.1,
+          "calls": [
+            {
+              "area_rectangle.calculate": {
+                "length": 7,
+                "breadth": 3
+              }
+            },
+            {
+              "area_circle.calculate": {
+                "radius": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_0",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 8874.0,
+          "calls": [],
+          "finalText": "The area of a triangle is calculated by the formula:\n$$\nA = \\frac12 \\times \\text{base} \\times \\text{height}\n$$\nSubstitute base = 10 m, height = 5 m:\n$$\nA = \\frac12 \\times 10 \\times 5 = 25\n$$\nThe area is **25 square meters**.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_1",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 10699.9,
+          "calls": [],
+          "finalText": "For the quadratic equation \\(x^2 + 2x + 3 = 0\\):\n\nThe discriminant:\n\\[\n\\Delta = b^2 - 4ac\n= 2^2 - 4(1)(3)\n= 4 - 12\n= -8\n\\]\n\nSince \\(\\Delta < 0\\), there are no real roots. The complex roots are:\n\\[\nx = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}\n= \\frac{-2 \\pm \\sqrt{-8}}{2}\n= \\frac{-2 \\pm 2\\sqrt{2}\\,i}{2}\n= -1 \\pm \\sqrt{2}\\,i\n\\]\n\n**Answer:** \\(x = -1+\\sqrt{2}\\,i,\\ x = -1-\\sqrt{2}\\,i\\)",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_0-0-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 8413.9,
+          "calls": [
+            {
+              "get_user_info": {
+                "user_id": 7890,
+                "special": "black"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_1-1-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 19192.2,
+          "calls": [
+            {
+              "github_star": {
+                "repos": "ShishirPatil/gorilla,gorilla-llm/gorilla-cli",
+                "aligned": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_0-0-0",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 11041.4,
+          "calls": [
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "latte",
+                "new_preferences": {
+                  "size": "large",
+                  "temperature": "hot",
+                  "sweetness_level": "extra",
+                  "milk_type": "coconut",
+                  "special_instructions": "boiling hot"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_1-0-1",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 11031.8,
+          "calls": [
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "1234",
+                "new_preferences": {
+                  "sweetness_level": "none",
+                  "temperature": "hot"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_0-0-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 24282.6,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Beijing, China",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Shanghai, China",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'unit': 'celsius'. Expected one of ['', 'fahrenheit']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Beijing, China",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Shanghai, China'. Expected one of ['Beijing, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Shanghai, China",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_1-0-1",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 24722.8,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_0-0-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 15143.2,
+          "calls": [
+            {
+              "ChaFod": {
+                "foodItem": "Caesar salad",
+                "removeIngredients": "anchovies"
+              }
+            },
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "123",
+                "new_preferences": {
+                  "size": "large",
+                  "temperature": "hot",
+                  "sweetness_level": "regular",
+                  "milk_type": "almond"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_1-1-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 27440.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Beijing, CN",
+                "unit": "metric"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Guangzhou, CN",
+                "unit": "metric"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Beijing, CN'. Expected one of ['Guangzhou, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Beijing, CN",
+                    "unit": "metric"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Guangzhou, China"
+                    ],
+                    "unit": [
+                      "metric"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Guangzhou, CN'. Expected one of ['Guangzhou, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Guangzhou, CN",
+                    "unit": "metric"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Guangzhou, China"
+                    ],
+                    "unit": [
+                      "metric"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_0-0-0",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 23526.7,
+          "calls": [],
+          "finalText": "I don't have access to the Geocoding API through the available tools here. The only available tool is `requests.get`, but there is no geocoding API endpoint provided in your tool definition to reverse geocode these coordinates (37.4224764, -122.0842499).\n\nFor reference, these coordinates correspond to the Googleplex headquarters:\n1600 Amphitheatre Parkway, Mountain View, CA 94043, United States.\n\nIf you want to fetch it programmatically, you would normally call a reverse geocoding API like Googl",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_1-0-1",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 35453.8,
+          "calls": [],
+          "finalText": "I cannot directly fetch the full one‑year price series for those TSX stocks with the single `requests.get` tool here without an API key and a reliable public endpoint that returns that dataset.\n\nThe current top 10 TSX constituents by market cap (TMX Money list) are:\n1. Royal Bank of Canada — RY.TO\n2. Shopify Inc. — SHOP.TO\n3. Toronto-Dominion Bank — TD.TO\n4. Enbridge Inc. — ENB.TO\n5. Bank of Montreal — BMO.TO\n6. Brookfield Corporation — BN.TO\n7. Bank of Nova Scotia — BNS.TO\n8. Canadian Imperial ",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_0-0-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 27491.3,
+          "calls": [
+            {
+              "generate_image": {
+                "prompt": "detailed digital painting portrait of a masked woman, bright peacock feathers, elegant highly detailed style, fluid illustration, green highlighted lines, complex decorative patterns, blend of cyberpunk aesthetic and Alphonse Mucha art nouveau style",
+                "image_format": "PNG",
+                "width": 1024,
+                "height": 1280,
+                "color_mode": "RGB"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_1-1-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 27618.0,
+          "calls": [
+            {
+              "generate_human_image": {
+                "prompt": "A woman wearing a mask, surrounded by bright peacock feathers, Alphonse Mucha Art Nouveau style with cyberpunk twist, highly detailed digital painting, fluid illustration, complex ornate patterns, glowing green highlighted lines",
+                "image_quality": "high",
+                "image_format": "PNG"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        }
+      ]
+    }
+  ]
+}

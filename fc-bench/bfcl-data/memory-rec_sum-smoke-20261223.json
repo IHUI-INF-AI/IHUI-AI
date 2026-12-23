@@ -1,0 +1,46 @@
+{
+  "bench": "bfcl-v4-agentic-memory",
+  "suite": "memory_rec_sum",
+  "backend": "rec_sum",
+  "total_cases": 1,
+  "executed": 0,
+  "passed": 0,
+  "failed": 0,
+  "accuracy": null,
+  "aborted_due_to_supply": false,
+  "aborted_due_to_prereq": true,
+  "prereqs": {
+    "customer": {
+      "scenario": "customer",
+      "backend": "rec_sum",
+      "entries": 10,
+      "done_entries": 0,
+      "complete": false,
+      "calls": 0,
+      "writes": 0,
+      "errors": [
+        "RuntimeError: prereq_no_memory_write: model answered without any successful memory write"
+      ],
+      "aborted_due_to_supply": false,
+      "snapshot": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\agentic-memory-snapshots\\rec_sum\\memory_snapshot_customer_rec_sum.json"
+    }
+  },
+  "elapsed_ms": 30078,
+  "results": [],
+  "model": "doubao/person-glm-5-4",
+  "provider": "custom",
+  "started_at": "2026-12-23T14:15:29+0800",
+  "config": {
+    "memory_backend": "rec_sum",
+    "scenario": "",
+    "memory_prereq_batch": true,
+    "memory_prereq_batch_max_writes": 4,
+    "resume": false,
+    "max_iterations": 8,
+    "turn_timeout": 180.0,
+    "http_timeout": 120.0,
+    "concurrency": 1,
+    "instructional_fragments_enabled": "default(true)",
+    "context_fragments_enabled": "default(true)"
+  }
+}
