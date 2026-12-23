@@ -5439,10 +5439,11 @@ function prewarmAppShells() {
   const startedAt = Date.now()
   const epoch = prewarmEpoch
   let cursor = 0
+  let skipped = 0
   const worker = async () => {
     while (cursor < queue.length && epoch === prewarmEpoch) {
       const item = queue[cursor++]
-      if (dynamicShellFreshEnough(item.route, item.bucket)) continue
+      if (dynamicShellFreshEnough(item.route, item.bucket)) { skipped += 1; continue }
       await runPrewarmPageJob(() => requestInternalAppShellPrewarm(item.route, item.bucket), epoch)
       if (epoch !== prewarmEpoch) break
     }
@@ -5453,7 +5454,7 @@ function prewarmAppShells() {
       console.log(`${new Date().toISOString()} prewarm app shells superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${queue.length} requests`)
       return
     }
-    console.log(`${new Date().toISOString()} prewarm app shells done ${queue.length} requests ${routes.length} routes ${Date.now() - startedAt}ms`)
+    console.log(`${new Date().toISOString()} prewarm app shells done ${queue.length - skipped}/${queue.length} requests (${skipped} fresh skipped) ${routes.length} routes ${Date.now() - startedAt}ms`)
   })().catch(() => {}).finally(() => {
     if (appShellPrewarmPromise === p) appShellPrewarmPromise = null
   })
