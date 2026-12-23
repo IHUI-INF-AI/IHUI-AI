@@ -4855,6 +4855,8 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   ...APP_SHELL_CORE_ROUTES,
   // SSO 登录入口首次回源实测 70~375ms，且登录页不读取登录态，预热匿名壳不会影响会话。
   '/sso/login', '/sso/register', '/sso/mobile-auth', '/sso/auth', '/sso/dingtalk', '/sso/wecom', '/sso/redirect',
+  // 模型定价页在 PREWARM_TOP_ROUTES 里但不属于公开页缓存，切流后首访实测冷 SSR 176ms；改由应用壳预热铺底。
+  '/models/pricing',
   // 全量清单补齐并前置：以下 18 页此前漏在名单外，边缘重启/切流后首位访客冷回源实测 300~535ms。
   '/assets/recharge/fail', '/assets/recharge/success',
   '/community/asks/edit', '/community/circles/post', '/community/plaza/new',
@@ -6208,7 +6210,7 @@ const INACTIVE_TARGET_PRIORITY_ROUTES = [
   '/', '/login', '/pricing', '/news', '/all', '/vip', '/download/desktop', '/download/android-apk',
   '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
   '/agent-workbench', '/agent-canvas', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
-  '/status', '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register',
+  '/status', '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register', '/models/pricing',
   '/assets/recharge/fail', '/assets/recharge/success',
   '/community/asks/edit', '/community/circles/post', '/community/plaza/new',
   '/developer/relay/benefits', '/developer/relay/keys', '/developer/relay/usage',
