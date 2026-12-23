@@ -191,9 +191,11 @@ describe('社区首页（Web 原生版）', () => {
     expect(screen.getByText('热圈一').closest('a')?.getAttribute('href')).toBe(
       '/community/circles/ci1',
     )
-    // 社区动态分区与横幅（历史 /recharge 归一为 /wallet/recharge）
+    // 社区动态分区与横幅（历史 /recharge 归一为真实充值入口）
     expect(screen.getByText('community.dynamics')).toBeTruthy()
-    expect(screen.getByText('横幅一').closest('a')?.getAttribute('href')).toBe('/wallet/recharge')
+    expect(screen.getByText('横幅一').closest('a')?.getAttribute('href')).toBe(
+      '/purchase?tab=topup',
+    )
   })
 
   it('游客看到问答登录引导，不展示提问列表', async () => {

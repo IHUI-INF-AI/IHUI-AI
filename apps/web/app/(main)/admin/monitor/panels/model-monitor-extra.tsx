@@ -23,7 +23,76 @@ import {
   WifiOff,
 } from 'lucide-react'
 
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
+
+/** 模型筛选：按空格拆分关键词，要求每个词命中模型名、展示名或渠道之一。 */
+export function matchesModelQuery(query: string, parts: Array<string | null | undefined>): boolean {
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (tokens.length === 0) return true
+  const haystack = parts.filter(Boolean).join(' ').toLowerCase()
+  return tokens.every((token) => haystack.includes(token))
+}
+
+export function TableFilterChip({
+  active,
+  label,
+  count,
+  onClick,
+}: {
+  active: boolean
+  label: string
+  count: number
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-size-badge transition-colors',
+        active
+          ? 'border-primary/40 bg-primary/10 text-foreground'
+          : 'border-line-container text-muted-foreground hover:bg-muted hover:text-foreground',
+      )}
+    >
+      {label}
+      <span className="tabular-nums">{count}</span>
+    </button>
+  )
+}
+
+export function TableFilterBar({
+  query,
+  onQueryChange,
+  placeholder,
+  shown,
+  total,
+  children,
+}: {
+  query: string
+  onQueryChange: (next: string) => void
+  placeholder: string
+  shown: number
+  total: number
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 border-t border-line-container px-3 py-1.5">
+      <SearchInput
+        value={query}
+        onChange={(e) => onQueryChange(e.target.value)}
+        placeholder={placeholder}
+        wrapperClassName="w-52"
+      />
+      {children}
+      <span className="ml-auto text-size-badge tabular-nums text-muted-foreground">
+        {shown === total ? `共 ${total} 条` : `筛出 ${shown} / 共 ${total} 条`}
+      </span>
+    </div>
+  )
+}
 
 export interface LiveProfitComparison {
   previousSince: string
@@ -52,7 +121,7 @@ export interface LiveMonitorInsight {
   link?: string
 }
 
-interface LiveMultiplierRow {
+export interface LiveMultiplierRow {
   model: string
   displayName: string | null
   providerCode: string | null
@@ -130,7 +199,7 @@ export interface LiveMultiplierAnalysis {
   rows: LiveMultiplierRow[]
 }
 
-interface LiveConnectivityBreakdown {
+export interface LiveConnectivityBreakdown {
   auth: number
   rateLimit: number
   server: number
@@ -139,7 +208,7 @@ interface LiveConnectivityBreakdown {
   other: number
 }
 
-interface LiveConnectivityRow {
+export interface LiveConnectivityRow {
   model: string
   displayName: string | null
   providerCode: string | null
@@ -379,8 +448,30 @@ function SummaryChip(props: {
   )
 }
 
+const ATTENTION_MULTIPLIER_STATUSES = new Set<LiveMultiplierRow['status']>([
+  'loss',
+  'low_margin',
+  'unknown_cost',
+  'unpriced',
+  'unconfigured',
+])
+
+function needsMultiplierAttention(row: LiveMultiplierRow): boolean {
+  return row.multiplierMismatch || ATTENTION_MULTIPLIER_STATUSES.has(row.status)
+}
+
 export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplierAnalysis }) {
   const s = analysis.summary
+  const [query, setQuery] = React.useState('')
+  const [scope, setScope] = React.useState<'all' | 'attention' | 'lower'>('all')
+  const attentionCount = analysis.rows.filter(needsMultiplierAttention).length
+  const lowerCount = analysis.rows.filter((r) => r.suggestionAction === 'lower').length
+  const visibleRows = analysis.rows.filter((r) => {
+    if (!matchesModelQuery(query, [r.model, r.displayName, r.providerCode])) return false
+    if (scope === 'attention') return needsMultiplierAttention(r)
+    if (scope === 'lower') return r.suggestionAction === 'lower'
+    return true
+  })
   return (
     <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
       <div className="flex flex-wrap items-start gap-2 border-b border-line-container px-3 py-2">
@@ -480,154 +571,192 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
           当前窗口暂无成功计费的中转模型，切换时间窗口或等待新调用后再查看。
         </div>
       ) : (
-        <div className="max-h-[520px] overflow-auto">
-          <table className="w-full min-w-[1240px] text-left text-label">
-            <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-normal">模型</th>
-                <th className="px-3 py-2 text-right font-normal">调用 / 实收</th>
-                <th className="px-3 py-2 text-right font-normal" title="配置倍率 × 分时倍率">
-                  配置 / 有效倍率
-                </th>
-                <th className="px-3 py-2 text-right font-normal">窗口实测倍率</th>
-                <th className="px-3 py-2 text-right font-normal">挂牌毛利率</th>
-                <th className="px-3 py-2 font-normal">状态</th>
-                <th className="px-3 py-2 font-normal">积分倍率</th>
-                <th className="px-3 py-2 font-normal">建议</th>
-              </tr>
-            </thead>
-            <tbody>
-              {analysis.rows.map((r) => {
-                const status = MULTIPLIER_STATUS[r.status]
-                const action = ACTION_LABEL[r.suggestionAction]
-                const marginTone =
-                  r.estimatedMargin === null
-                    ? 'text-muted-foreground'
-                    : r.estimatedMargin < 0
-                      ? 'text-danger-text'
-                      : r.estimatedMargin < 0.1
-                        ? 'text-warning-text'
-                        : 'text-foreground'
-                const observedDiff =
-                  r.observedMultiplier !== null && r.effectiveRelayMultiplier !== null
-                    ? r.observedMultiplier - r.effectiveRelayMultiplier
-                    : null
-                return (
-                  <tr
-                    key={r.model}
-                    className={cn(
-                      'border-t border-line-container/70 hover:bg-muted/30',
-                      r.multiplierMismatch && 'bg-warning/[0.04]',
-                    )}
-                  >
-                    <td className="max-w-[300px] px-3 py-2">
-                      <div className="truncate font-mono text-size-caption" title={r.model}>
-                        {r.model}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
-                        {r.displayName ? <span className="truncate">{r.displayName}</span> : null}
-                        {r.providerCode ? (
-                          <span className="rounded bg-muted px-1 py-0.5">{r.providerCode}</span>
-                        ) : null}
-                        {r.configuredMultiplier !== null && !r.isPublic ? (
-                          <span className="rounded bg-muted px-1 py-0.5">未公开渠道</span>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      <div>{r.calls} 次</div>
-                      <div className="text-size-badge text-muted-foreground">
-                        {fmtYuan(r.revenueCents)}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      <div>{fmtMult(r.configuredMultiplier)}</div>
-                      <div className="text-size-badge text-muted-foreground">
-                        有效 {fmtMult(r.effectiveRelayMultiplier)}
-                        {r.peakMultiplier !== 1 ? ` · 分时×${r.peakMultiplier.toFixed(2)}` : ''}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {r.observedMultiplier !== null ? (
-                        <>
-                          <div
-                            className={cn(r.multiplierMismatch && 'font-medium text-warning-text')}
-                          >
-                            {fmtMult(r.observedMultiplier)}
-                          </div>
-                          <div className="text-size-badge text-muted-foreground">
-                            {r.multiplierCalls} 次留痕
-                            {r.multiplierMismatch && observedDiff !== null
-                              ? ` · 偏差 ${observedDiff >= 0 ? '+' : ''}${observedDiff.toFixed(2)}`
-                              : ''}
-                          </div>
-                        </>
-                      ) : (
-                        <span className="text-muted-foreground">无留痕</span>
-                      )}
-                    </td>
-                    <td className={cn('px-3 py-2 text-right tabular-nums', marginTone)}>
-                      <div>
-                        {r.estimatedMargin === null ? '无法估算' : fmtPct(r.estimatedMargin)}
-                      </div>
-                      <div className="text-size-badge text-muted-foreground">
-                        实际 {r.actualMargin === null ? '—' : fmtPct(r.actualMargin)}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">
-                      <span
+        <>
+          <TableFilterBar
+            query={query}
+            onQueryChange={setQuery}
+            placeholder="搜索模型、展示名或渠道…"
+            shown={visibleRows.length}
+            total={analysis.rows.length}
+          >
+            <TableFilterChip
+              active={scope === 'all'}
+              label="全部"
+              count={analysis.rows.length}
+              onClick={() => setScope('all')}
+            />
+            <TableFilterChip
+              active={scope === 'attention'}
+              label="需关注"
+              count={attentionCount}
+              onClick={() => setScope('attention')}
+            />
+            <TableFilterChip
+              active={scope === 'lower'}
+              label="可下调"
+              count={lowerCount}
+              onClick={() => setScope('lower')}
+            />
+          </TableFilterBar>
+          {visibleRows.length === 0 ? (
+            <div className="px-3 py-8 text-center text-label text-muted-foreground">
+              没有符合当前筛选条件的模型
+            </div>
+          ) : (
+            <div className="max-h-[520px] overflow-auto">
+              <table className="w-full min-w-[1240px] text-left text-label">
+                <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 font-normal">模型</th>
+                    <th className="px-3 py-2 text-right font-normal">调用 / 实收</th>
+                    <th className="px-3 py-2 text-right font-normal" title="配置倍率 × 分时倍率">
+                      配置 / 有效倍率
+                    </th>
+                    <th className="px-3 py-2 text-right font-normal">窗口实测倍率</th>
+                    <th className="px-3 py-2 text-right font-normal">挂牌毛利率</th>
+                    <th className="px-3 py-2 font-normal">状态</th>
+                    <th className="px-3 py-2 font-normal">积分倍率</th>
+                    <th className="px-3 py-2 font-normal">建议</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleRows.map((r) => {
+                    const status = MULTIPLIER_STATUS[r.status]
+                    const action = ACTION_LABEL[r.suggestionAction]
+                    const marginTone =
+                      r.estimatedMargin === null
+                        ? 'text-muted-foreground'
+                        : r.estimatedMargin < 0
+                          ? 'text-danger-text'
+                          : r.estimatedMargin < 0.1
+                            ? 'text-warning-text'
+                            : 'text-foreground'
+                    const observedDiff =
+                      r.observedMultiplier !== null && r.effectiveRelayMultiplier !== null
+                        ? r.observedMultiplier - r.effectiveRelayMultiplier
+                        : null
+                    return (
+                      <tr
+                        key={r.model}
                         className={cn(
-                          'inline-flex rounded px-1.5 py-0.5 text-size-badge',
-                          status.cls,
+                          'border-t border-line-container/70 hover:bg-muted/30',
+                          r.multiplierMismatch && 'bg-warning/[0.04]',
                         )}
                       >
-                        {status.label}
-                      </span>
-                      {r.multiplierMismatch ? (
-                        <div className="mt-1 text-size-badge text-warning-text">实测偏差</div>
-                      ) : null}
-                    </td>
-                    <td className="px-3 py-2 text-size-caption">
-                      {r.pointsMultiplier === null ? (
-                        <span className="text-muted-foreground">—</span>
-                      ) : (
-                        <>
-                          <div className="tabular-nums">
-                            {r.pointsBaseMultiplier !== null &&
-                            r.pointsBaseMultiplier !== r.pointsMultiplier
-                              ? `${fmtMult(r.pointsBaseMultiplier)} → ${fmtMult(r.pointsMultiplier)}`
-                              : fmtMult(r.pointsMultiplier)}
+                        <td className="max-w-[300px] px-3 py-2">
+                          <div className="truncate font-mono text-size-caption" title={r.model}>
+                            {r.model}
                           </div>
-                          {r.pointsPromotion ? (
-                            <div className="text-size-badge text-info-text">
-                              {r.pointsPromotion.name} · {r.pointsPromotion.discountLabel}
-                            </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
+                            {r.displayName ? (
+                              <span className="truncate">{r.displayName}</span>
+                            ) : null}
+                            {r.providerCode ? (
+                              <span className="rounded bg-muted px-1 py-0.5">{r.providerCode}</span>
+                            ) : null}
+                            {r.configuredMultiplier !== null && !r.isPublic ? (
+                              <span className="rounded bg-muted px-1 py-0.5">未公开渠道</span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          <div>{r.calls} 次</div>
+                          <div className="text-size-badge text-muted-foreground">
+                            {fmtYuan(r.revenueCents)}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          <div>{fmtMult(r.configuredMultiplier)}</div>
+                          <div className="text-size-badge text-muted-foreground">
+                            有效 {fmtMult(r.effectiveRelayMultiplier)}
+                            {r.peakMultiplier !== 1 ? ` · 分时×${r.peakMultiplier.toFixed(2)}` : ''}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {r.observedMultiplier !== null ? (
+                            <>
+                              <div
+                                className={cn(
+                                  r.multiplierMismatch && 'font-medium text-warning-text',
+                                )}
+                              >
+                                {fmtMult(r.observedMultiplier)}
+                              </div>
+                              <div className="text-size-badge text-muted-foreground">
+                                {r.multiplierCalls} 次留痕
+                                {r.multiplierMismatch && observedDiff !== null
+                                  ? ` · 偏差 ${observedDiff >= 0 ? '+' : ''}${observedDiff.toFixed(2)}`
+                                  : ''}
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-muted-foreground">无留痕</span>
+                          )}
+                        </td>
+                        <td className={cn('px-3 py-2 text-right tabular-nums', marginTone)}>
+                          <div>
+                            {r.estimatedMargin === null ? '无法估算' : fmtPct(r.estimatedMargin)}
+                          </div>
+                          <div className="text-size-badge text-muted-foreground">
+                            实际 {r.actualMargin === null ? '—' : fmtPct(r.actualMargin)}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2">
+                          <span
+                            className={cn(
+                              'inline-flex rounded px-1.5 py-0.5 text-size-badge',
+                              status.cls,
+                            )}
+                          >
+                            {status.label}
+                          </span>
+                          {r.multiplierMismatch ? (
+                            <div className="mt-1 text-size-badge text-warning-text">实测偏差</div>
                           ) : null}
-                        </>
-                      )}
-                    </td>
-                    <td className="max-w-[360px] px-3 py-2">
-                      <div className={cn('text-size-badge font-medium', action.cls)}>
-                        {action.label}
-                        {r.suggestedMultiplier !== null &&
-                        r.configuredMultiplier !== null &&
-                        Math.abs(r.suggestedMultiplier - r.configuredMultiplier) > 0.001
-                          ? ` · 建议倍率 ${fmtMult(r.suggestedMultiplier)}`
-                          : ''}
-                      </div>
-                      <div
-                        className="mt-0.5 text-size-badge leading-relaxed text-muted-foreground"
-                        title={r.suggestionText}
-                      >
-                        {r.suggestionText}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                        </td>
+                        <td className="px-3 py-2 text-size-caption">
+                          {r.pointsMultiplier === null ? (
+                            <span className="text-muted-foreground">—</span>
+                          ) : (
+                            <>
+                              <div className="tabular-nums">
+                                {r.pointsBaseMultiplier !== null &&
+                                r.pointsBaseMultiplier !== r.pointsMultiplier
+                                  ? `${fmtMult(r.pointsBaseMultiplier)} → ${fmtMult(r.pointsMultiplier)}`
+                                  : fmtMult(r.pointsMultiplier)}
+                              </div>
+                              {r.pointsPromotion ? (
+                                <div className="text-size-badge text-info-text">
+                                  {r.pointsPromotion.name} · {r.pointsPromotion.discountLabel}
+                                </div>
+                              ) : null}
+                            </>
+                          )}
+                        </td>
+                        <td className="max-w-[360px] px-3 py-2">
+                          <div className={cn('text-size-badge font-medium', action.cls)}>
+                            {action.label}
+                            {r.suggestedMultiplier !== null &&
+                            r.configuredMultiplier !== null &&
+                            Math.abs(r.suggestedMultiplier - r.configuredMultiplier) > 0.001
+                              ? ` · 建议倍率 ${fmtMult(r.suggestedMultiplier)}`
+                              : ''}
+                          </div>
+                          <div
+                            className="mt-0.5 text-size-badge leading-relaxed text-muted-foreground"
+                            title={r.suggestionText}
+                          >
+                            {r.suggestionText}
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
     </section>
   )
@@ -745,6 +874,20 @@ export function ConnectivityAnalysisPanel({
   const last1hSuccess = s.last1h.errorRate === null ? null : 1 - s.last1h.errorRate
   const grade = s.grade
   const seriesMaxCalls = Math.max(0, ...connectivity.series.map((p) => p.calls))
+  const [query, setQuery] = React.useState('')
+  const [scope, setScope] = React.useState<'all' | 'degraded' | 'error' | 'probe_fail'>('all')
+  const degradedCount = connectivity.rows.filter((r) => r.degraded).length
+  const errorCount = connectivity.rows.filter((r) => r.errors > 0).length
+  const probeFailCount = connectivity.rows.filter((r) => r.testStatus === 'FAIL').length
+  const visibleRows = connectivity.rows.filter((r) => {
+    if (!matchesModelQuery(query, [r.model, r.displayName, r.providerCode, r.lastError])) {
+      return false
+    }
+    if (scope === 'degraded') return r.degraded
+    if (scope === 'error') return r.errors > 0
+    if (scope === 'probe_fail') return r.testStatus === 'FAIL'
+    return true
+  })
   return (
     <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
       <div className="flex flex-wrap items-start gap-2 border-b border-line-container px-3 py-2">
@@ -901,135 +1044,175 @@ export function ConnectivityAnalysisPanel({
             按异常优先排序，展示前 {connectivity.rows.length} 条来源记录（窗口共 {s.activeModels}{' '}
             个活跃模型，异常 {s.degradedModels} 条）
           </div>
-          <div className="max-h-[520px] overflow-auto">
-            <table className="w-full min-w-[1280px] text-left text-label">
-              <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 font-normal">来源</th>
-                  <th className="px-3 py-2 font-normal">模型</th>
-                  <th className="px-3 py-2 text-right font-normal">调用 / 占比</th>
-                  <th className="px-3 py-2 text-right font-normal">成功率 / 错误率</th>
-                  <th className="px-3 py-2 font-normal">错误分类</th>
-                  <th className="px-3 py-2 text-right font-normal">平均 / 95% 延迟</th>
-                  <th className="px-3 py-2 text-right font-normal">首字延迟 95%</th>
-                  <th className="px-3 py-2 font-normal">最近探测</th>
-                  <th className="px-3 py-2 font-normal">最近错误</th>
-                  <th className="px-3 py-2 font-normal">最近调用</th>
-                </tr>
-              </thead>
-              <tbody>
-                {connectivity.rows.map((r) => {
-                  const test = TEST_STATUS_LABEL[r.testStatus]
-                  const gradeTone =
-                    r.grade.tier === 'poor'
-                      ? 'bg-destructive/10 text-danger-text'
-                      : r.grade.tier === 'fair'
-                        ? 'bg-warning/10 text-warning-text'
-                        : r.grade.tier === 'insufficient'
-                          ? 'bg-muted text-muted-foreground'
-                          : 'bg-success/10 text-success-text'
-                  return (
-                    <tr
-                      key={`${r.source}:${r.model}`}
-                      className={cn(
-                        'border-t border-line-container/70 hover:bg-muted/30',
-                        r.degraded && 'bg-destructive/[0.04]',
-                      )}
-                    >
-                      <td className="px-3 py-2">
-                        <span
-                          className={cn(
-                            'inline-flex rounded px-1.5 py-0.5 text-size-badge',
-                            r.source === 'relay'
-                              ? 'bg-info/10 text-info-text'
-                              : 'bg-muted text-muted-foreground',
-                          )}
-                        >
-                          {r.source === 'relay' ? '中转计费' : '平台自用'}
-                        </span>
-                      </td>
-                      <td className="max-w-[280px] px-3 py-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate font-mono text-size-caption" title={r.model}>
-                            {r.model}
-                          </span>
-                          {r.degraded ? (
-                            <WifiOff className="h-3.5 w-3.5 shrink-0 text-danger-text" />
-                          ) : null}
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
-                          {r.displayName ? <span className="truncate">{r.displayName}</span> : null}
-                          {r.providerCode ? (
-                            <span className="rounded bg-muted px-1 py-0.5">{r.providerCode}</span>
-                          ) : null}
-                          <span className={cn('rounded px-1 py-0.5', gradeTone)}>
-                            {GRADE_LABEL[r.grade.tier]}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        <div>{r.calls} 次</div>
-                        <div className="text-size-badge text-muted-foreground">
-                          占比 {fmtPct(r.callShare)}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        <div className={cn(r.degraded && 'font-medium text-danger-text')}>
-                          成功 {fmtPct(r.errorRate === null ? null : 1 - r.errorRate)}
-                        </div>
-                        <div className="text-size-badge text-muted-foreground">
-                          错误 {fmtPct(r.errorRate)}（{r.errors} 次）
-                        </div>
-                      </td>
-                      <td className="max-w-[190px] px-3 py-2 text-size-badge text-muted-foreground">
-                        <span className="line-clamp-2" title={errorSummary(r.errorBreakdown)}>
-                          {errorSummary(r.errorBreakdown)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        <div>{fmtLatency(r.avgLatencyMs)}</div>
-                        <div className="text-size-badge text-muted-foreground">
-                          95% {fmtLatency(r.p95LatencyMs)}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {fmtLatency(r.ttftP95Ms)}
-                      </td>
-                      <td className="px-3 py-2">
-                        <span
-                          className={cn(
-                            'inline-flex rounded px-1.5 py-0.5 text-size-badge',
-                            test.cls,
-                          )}
-                        >
-                          {test.label}
-                        </span>
-                        <div className="mt-0.5 text-size-badge text-muted-foreground">
-                          {r.lastTestedAt ? fmtTime(r.lastTestedAt) : '无记录'}
-                        </div>
-                      </td>
-                      <td className="max-w-[300px] px-3 py-2 text-size-badge">
-                        {r.lastError ? (
-                          <span
-                            className="line-clamp-2 text-muted-foreground"
-                            title={`${r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}${r.lastError}`}
-                          >
-                            {r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}
-                            {r.lastError}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
+          <TableFilterBar
+            query={query}
+            onQueryChange={setQuery}
+            placeholder="搜索模型、渠道或错误…"
+            shown={visibleRows.length}
+            total={connectivity.rows.length}
+          >
+            <TableFilterChip
+              active={scope === 'all'}
+              label="全部"
+              count={connectivity.rows.length}
+              onClick={() => setScope('all')}
+            />
+            <TableFilterChip
+              active={scope === 'degraded'}
+              label="仅异常"
+              count={degradedCount}
+              onClick={() => setScope('degraded')}
+            />
+            <TableFilterChip
+              active={scope === 'error'}
+              label="有错误"
+              count={errorCount}
+              onClick={() => setScope('error')}
+            />
+            <TableFilterChip
+              active={scope === 'probe_fail'}
+              label="探测失败"
+              count={probeFailCount}
+              onClick={() => setScope('probe_fail')}
+            />
+          </TableFilterBar>
+          {visibleRows.length === 0 ? (
+            <div className="px-3 py-8 text-center text-label text-muted-foreground">
+              没有符合当前筛选条件的模型
+            </div>
+          ) : (
+            <div className="max-h-[520px] overflow-auto">
+              <table className="w-full min-w-[1280px] text-left text-label">
+                <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 font-normal">来源</th>
+                    <th className="px-3 py-2 font-normal">模型</th>
+                    <th className="px-3 py-2 text-right font-normal">调用 / 占比</th>
+                    <th className="px-3 py-2 text-right font-normal">成功率 / 错误率</th>
+                    <th className="px-3 py-2 font-normal">错误分类</th>
+                    <th className="px-3 py-2 text-right font-normal">平均 / 95% 延迟</th>
+                    <th className="px-3 py-2 text-right font-normal">首字延迟 95%</th>
+                    <th className="px-3 py-2 font-normal">最近探测</th>
+                    <th className="px-3 py-2 font-normal">最近错误</th>
+                    <th className="px-3 py-2 font-normal">最近调用</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleRows.map((r) => {
+                    const test = TEST_STATUS_LABEL[r.testStatus]
+                    const gradeTone =
+                      r.grade.tier === 'poor'
+                        ? 'bg-destructive/10 text-danger-text'
+                        : r.grade.tier === 'fair'
+                          ? 'bg-warning/10 text-warning-text'
+                          : r.grade.tier === 'insufficient'
+                            ? 'bg-muted text-muted-foreground'
+                            : 'bg-success/10 text-success-text'
+                    return (
+                      <tr
+                        key={`${r.source}:${r.model}`}
+                        className={cn(
+                          'border-t border-line-container/70 hover:bg-muted/30',
+                          r.degraded && 'bg-destructive/[0.04]',
                         )}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-size-badge tabular-nums text-muted-foreground">
-                        {fmtTime(r.lastCallAt)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                      >
+                        <td className="px-3 py-2">
+                          <span
+                            className={cn(
+                              'inline-flex rounded px-1.5 py-0.5 text-size-badge',
+                              r.source === 'relay'
+                                ? 'bg-info/10 text-info-text'
+                                : 'bg-muted text-muted-foreground',
+                            )}
+                          >
+                            {r.source === 'relay' ? '中转计费' : '平台自用'}
+                          </span>
+                        </td>
+                        <td className="max-w-[280px] px-3 py-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate font-mono text-size-caption" title={r.model}>
+                              {r.model}
+                            </span>
+                            {r.degraded ? (
+                              <WifiOff className="h-3.5 w-3.5 shrink-0 text-danger-text" />
+                            ) : null}
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
+                            {r.displayName ? (
+                              <span className="truncate">{r.displayName}</span>
+                            ) : null}
+                            {r.providerCode ? (
+                              <span className="rounded bg-muted px-1 py-0.5">{r.providerCode}</span>
+                            ) : null}
+                            <span className={cn('rounded px-1 py-0.5', gradeTone)}>
+                              {GRADE_LABEL[r.grade.tier]}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          <div>{r.calls} 次</div>
+                          <div className="text-size-badge text-muted-foreground">
+                            占比 {fmtPct(r.callShare)}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          <div className={cn(r.degraded && 'font-medium text-danger-text')}>
+                            成功 {fmtPct(r.errorRate === null ? null : 1 - r.errorRate)}
+                          </div>
+                          <div className="text-size-badge text-muted-foreground">
+                            错误 {fmtPct(r.errorRate)}（{r.errors} 次）
+                          </div>
+                        </td>
+                        <td className="max-w-[190px] px-3 py-2 text-size-badge text-muted-foreground">
+                          <span className="line-clamp-2" title={errorSummary(r.errorBreakdown)}>
+                            {errorSummary(r.errorBreakdown)}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          <div>{fmtLatency(r.avgLatencyMs)}</div>
+                          <div className="text-size-badge text-muted-foreground">
+                            95% {fmtLatency(r.p95LatencyMs)}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {fmtLatency(r.ttftP95Ms)}
+                        </td>
+                        <td className="px-3 py-2">
+                          <span
+                            className={cn(
+                              'inline-flex rounded px-1.5 py-0.5 text-size-badge',
+                              test.cls,
+                            )}
+                          >
+                            {test.label}
+                          </span>
+                          <div className="mt-0.5 text-size-badge text-muted-foreground">
+                            {r.lastTestedAt ? fmtTime(r.lastTestedAt) : '无记录'}
+                          </div>
+                        </td>
+                        <td className="max-w-[300px] px-3 py-2 text-size-badge">
+                          {r.lastError ? (
+                            <span
+                              className="line-clamp-2 text-muted-foreground"
+                              title={`${r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}${r.lastError}`}
+                            >
+                              {r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}
+                              {r.lastError}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-size-badge tabular-nums text-muted-foreground">
+                          {fmtTime(r.lastCallAt)}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </>
       )}
     </section>

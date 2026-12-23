@@ -25,6 +25,7 @@ import { handleArtifactComments } from './relay-magpie-artifacts-shell-api.js'
 import { handleArtifactFiles } from './relay-magpie-artifacts-files-api.js'
 import { handleArtifactPageMcp } from './relay-magpie-artifacts-page-mcp-api.js'
 import { handleArtifactDictation } from './relay-magpie-artifacts-dictation-api.js'
+import { handleArtifactTts } from './relay-magpie-artifacts-tts-api.js'
 import {
   ARTIFACT_MAX_API_BODY,
   ArtifactRuntimeError,
@@ -542,6 +543,7 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
     if (call === 'files') return await handleArtifactFiles(request, reply, refSeg)
     if (call === 'mcp') return await handleArtifactPageMcp(request, reply, refSeg)
     if (call === 'dictation') return await handleArtifactDictation(request, reply, refSeg)
+    if (call === 'tts') return await handleArtifactTts(request, reply, refSeg)
     return apiError(reply, new ArtifactRuntimeError('not_found', 'no such runtime call', 404))
   } catch (e) {
     return apiError(reply, e)
