@@ -22,7 +22,6 @@ import {
   SlidersHorizontal,
   ScrollText,
   Activity,
-  BadgeDollarSign,
   GraduationCap,
   BookOpen,
   UserCheck,
@@ -43,12 +42,9 @@ import {
   MousePointerClick,
   Code2,
   MessageSquareReply,
-  Smartphone,
   AlertTriangle,
   Receipt,
   Banknote,
-  CreditCard as PayIcon,
-  Ban,
   Filter,
   KeyRound,
   ShoppingBag,
@@ -60,7 +56,6 @@ import {
   Building2,
   Blocks,
   School,
-  UserSquare,
   IdCard,
   ClipboardCheck,
   History,
@@ -86,146 +81,7 @@ import {
 
 interface AdminNavItem {
   href: string
-  labelKey:
-    | 'dashboard'
-    | 'users'
-    | 'projects'
-    | 'orders'
-    | 'roles'
-    | 'permissions'
-    | 'workflows'
-    | 'tags'
-    | 'feedbacks'
-    | 'announcements'
-    | 'docs'
-    | 'help'
-    | 'configs'
-    | 'integrations'
-    | 'logs'
-    | 'events'
-    | 'exam'
-    | 'learn'
-    | 'members'
-    | 'resources'
-    | 'live'
-    | 'news'
-    | 'certificate'
-    | 'point'
-    | 'agents'
-    | 'agentCategories'
-    | 'agentExamine'
-    | 'agentSettlement'
-    | 'demandSquare'
-    | 'backendHealth'
-    | 'performanceDashboard'
-    | 'databaseOptimization'
-    | 'eventBusMonitor'
-    | 'grayRelease'
-    | 'apiDebug'
-    | 'apiGroups'
-    | 'apiUsage'
-    | 'developer'
-    | 'dict'
-    | 'sms'
-    | 'notificationChannels'
-    | 'notificationPreferences'
-    | 'notificationLogs'
-    | 'recommendationConfig'
-    | 'mobileAdapter'
-    | 'oauthAuditDashboard'
-    | 'errorDashboard'
-    | 'monitoringDashboard'
-    | 'refund'
-    | 'apiPlatformApps'
-    | 'apiPlatformPackages'
-    | 'apiPlatformBilling'
-    | 'apiPlatformUsage'
-    | 'shopProducts'
-    | 'shopFunds'
-    | 'oauthApps'
-    | 'oauthTokens'
-    | 'monitorDashboard'
-    | 'monitorWallboard'
-    | 'monitorFunnel'
-    | 'monitorAlerts'
-    | 'memberUsers'
-    | 'memberRoles'
-    | 'memberPermissions'
-    | 'memberBlacklist'
-    | 'systemMonitor'
-    | 'systemTasks'
-    | 'realnameAudit'
-    | 'agentRules'
-    | 'taskDeveloper'
-    | 'contact'
-    | 'aboutUs'
-    | 'aiGc'
-    | 'advertise'
-    | 'carousel'
-    | 'zhsManage'
-    | 'agentTask'
-    | 'agentRule'
-    | 'developerLink'
-    | 'identityProportion'
-    | 'productIdentity'
-    | 'userAgentAssets'
-    | 'authAccounts'
-    | 'authDept'
-    | 'authFindInfo'
-    | 'authRole'
-    | 'authUserVip'
-    | 'authVeriCodes'
-    | 'eduOrganization'
-    | 'eduPlatform'
-    | 'eduUserPlatform'
-    | 'eduZhsIdentity'
-    | 'eduCourseAudit'
-    | 'eduCoursePay'
-    | 'eduCoursePlatformLog'
-    | 'eduScheduleMgr'
-    | 'eduFinanceMgr'
-    | 'student'
-    | 'systemLoginLogs'
-    | 'systemOperationLogs'
-    | 'systemTasksLog'
-    | 'rolesAuthUser'
-    | 'rolesSelectUser'
-    | 'ossFiles'
-    | 'notificationDispatch'
-    | 'messageOverview'
-    | 'visitTracking'
-    | 'behaviorAnalytics'
-    | 'examMarking'
-    | 'crew'
-    | 'knowledgeRag'
-    | 'saasTenants'
-    | 'saasCertificates'
-    | 'aiCost'
-    | 'pricing'
-    | 'adminRelayOverview'
-    | 'adminRelayModels'
-    | 'adminRelayKeyPool'
-    | 'adminRelayDiscovery'
-    | 'adminRelayLogs'
-    | 'adminRelayModelMappings'
-    | 'imChannels'
-    | 'topupConfig'
-    | 'relayParamOps'
-    | 'adminRelayAlertRules'
-    | 'adminRelayCapacity'
-    | 'adminRelayInsights'
-    | 'adminRelayEnterprise'
-    | 'adminRelayPlugins'
-    | 'adminRelayPeakPricing'
-    | 'adminRelayKeyScheduling'
-    | 'adminRelayErrorRules'
-    | 'adminRelayPromptAudit'
-    | 'adminRelayUserAttributes'
-    | 'adminRelayDataManagement'
-    | 'adminBackupJobs'
-    | 'deployDiagnosis'
-    | 'githubApp'
-    | 'smsReceive'
+  labelKey: string
   icon: React.ComponentType<{ className?: string }>
   dynamicLabel?: string
 }
