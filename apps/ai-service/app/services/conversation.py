@@ -2859,6 +2859,7 @@ class ConversationService:
             )
             artifact_kind_hint = _artifact_kind_hint(user_input or "")
             artifact_steered = False
+            artifact_text_retry = 0
             artifact_completed_call: Any = None
             precheck_delete_intent = (
                 strict_tool_use
@@ -2975,6 +2976,33 @@ class ConversationService:
 
                 # 5.1 无 tool_call:最终回复
                 if not tool_calls_raw:
+                    if (
+                        strict_tool_use
+                        and artifact_delivery
+                        and it < max_iterations - 1
+                        and artifact_text_retry < 1
+                        and not any(
+                            tc.tool == "create_artifact" and tc.ok for tc in tool_calls
+                        )
+                    ):
+                        # 2026-12-23 实测(artifact-tool-pack-sheet 偶发失败): 模型拿到
+                        # tool_pack 回执、也被提示过「请调用 create_artifact」,仍可能只回
+                        # 一段文字总结就收尾,用户要的表格没落盘。用户明说要文件交付物
+                        # 时这里强制再给一次机会: 下一轮必须调工具(required),直接点
+                        # create_artifact。
+                        artifact_text_retry += 1
+                        forced_tool_choice = "required"
+                        messages.append({"role": "assistant", "content": content})
+                        messages.append({
+                            "role": "user",
+                            "content": (
+                                "用户要的是文件/表格/演示交付物，不是聊天文字。"
+                                "现在必须调用 create_artifact"
+                                f"（kind=\"{artifact_kind_hint}\"）把内容落成产物，"
+                                "不要再用文字作答，也不要再调只读查询工具。"
+                            ),
+                        })
+                        continue
                     if (
                         strict_tool_use
                         and tools
