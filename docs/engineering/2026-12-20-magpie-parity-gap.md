@@ -2619,3 +2619,12 @@
 - **验证读数**：share-live **10/10 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：全部调用第 400 批的 `setShareAccess` 按 ID 裁决与现有申请接口，无新增实现。
 - **边界说明**：邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 展示、真实截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 402 批（2026-12-24）：访问申请记录超过 500 条时的裁剪夹具测试
+
+- **缺口与目标**：`createShareAccessRequest` 对邀请模式下的申请记录按创建时间升序保留最新 500 条，但此前没有专门夹具钉住裁剪行为。
+- **实现**：
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 11 条测试。预置分享记录 500 条已拒绝状态的历史申请（创建时间 1..500），带新访客 Cookie 提交一次 `/requests`；断言返回 `pending`、落盘记录仍为 500 条、最旧 `seed-0001` 被裁掉、新申请保留且姓名正确、记录按 `created` 升序排列。
+- **验证读数**：share-live **11/11 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接使用现有申请路由、`artifactFolder` 与分享记录文件，不新增实现。
+- **边界说明**：其余未完成项（邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 展示、真实截图验收、生产部署）保持不变。
