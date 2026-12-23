@@ -2272,6 +2272,7 @@ function isDirectLlmRequest(req) {
 }
 
 function proxyToUpstream(req, res, started, port, opts = {}) {
+  markUserHtmlRequest(req)
   const upstream = http.request(
     {
       host: UPSTREAM_HOST,
@@ -2297,6 +2298,7 @@ function proxyToUpstream(req, res, started, port, opts = {}) {
 // R55：幂等 GET/HEAD 页面回源按 [活跃色, 另一色, 8801] 依次尝试：直连省一跳，
 // 某色在蓝绿切换/重启窗口无响应或 502/503/504 时自动换下一个，避免把 504 JSON 直接甩给浏览器。
 function proxyToUpstreamCandidates(req, res, started, candidates, opts = {}) {
+  markUserHtmlRequest(req)
   const list = (candidates || []).filter((p, i, arr) => Number(p) > 0 && arr.indexOf(p) === i)
   if (!list.length) {
     proxyToUpstream(req, res, started)
@@ -2426,6 +2428,15 @@ let prewarmEpoch = 0
 // 预热工人看到访客正在等冷回源就让出并发，避免把十几发 SSR 排在前面把首访拖成秒级；
 // 平时全速预热，不再被健康探针/正常浏览的命中请求长期压成单路。
 let lastUserRequestAt = 0
+function markUserHtmlRequest(req) {
+  if (!req || (req.method !== 'GET' && req.method !== 'HEAD')) return
+  if (req.headers['x-ihui-edge-prewarm']) return
+  if (!/text\/html/i.test(String(req.headers.accept || ''))) return
+  const url = String(req.url || '')
+  if (!url || /^\/(?:api|_next|__edge|ws|health)(?:\/|$)/.test(url)) return
+  if (STATIC_PATH_RE.test(url)) return
+  lastUserRequestAt = Date.now()
+}
 // 最近一次活跃色切换时间：换槽后旧色标记的 mtime 必然早于它，避免把刚下线的旧构建当新目标再预热 50 秒。
 let lastActiveWebColorChangeAt = 0
 let lastActiveWebColorSeen = ''
@@ -3176,7 +3187,9 @@ const HOME_LOCALES = new Set(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
 // sitemap 收录及官网公开入口页：这些页面只读匿名内容，全部进边缘公共缓存，
 // 否则每次访问都直连 Next SSR（实测 /products /developers 等首字节 0.3~1.5 秒）。
 const PUBLIC_EXTRA_STATIC_ROUTES = [
-  // 高频直达页放最前：切流清空缓存后先铺这些页面，不让实测过的重点页排在 180 个长尾页之后。
+  // 高频直达页放最前：切流后先铺这些页面。
+  // 文档/对比/用例/社区与产品内容页紧随其后：这些都是顶栏/页脚/官网导航直接可点的公开内容，
+  // 不去掉就会排到 180 个长尾页之后，切流后首访实测 3~5 秒；前置后即使只来得及预热前 200 条也已覆盖。
   '/community/circles/create',
   '/forgot-password',
   '/gen-ui-audit-verify',
@@ -3213,80 +3226,29 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/knowledge-rag',
   '/workflows',
   '/mcp-projects',
-  '/ai-generation',
   '/ai-skills',
-  '/agent-kanban',
-  '/agent-runtime',
-  '/agent-workbench',
   '/news/articles',
-  '/news/ai-news',
   '/news/ai-world',
-  '/ai-career',
   '/news/announcements',
   '/community/plaza',
   '/community/asks',
   '/community/circles',
   '/members',
   '/ranking',
-  '/subagents',
-  '/hooks',
-  '/registry',
-  '/spec',
-  '/context',
-  '/memory',
-  '/playground',
   '/products',
-  '/services',
-  '/sponsor',
-  '/distribution',
-  '/recruitment',
-  '/feedback',
-  '/developer',
   '/developers',
   '/developer/api-docs',
-  '/support',
-  '/rules',
-  '/refund',
   '/deep-research',
   '/computer-use',
-  '/agent-plan',
-  '/cloud-run',
-  '/design',
-  '/carte',
-  '/live',
-  '/forge',
   '/feature-center',
   '/web-tools',
-  '/openclaw',
   '/skills/market',
   '/capability-market',
   '/available-channels',
   '/free-ai',
-  '/agents/categories',
-  '/agents/featured',
   '/agents/create',
-  '/agents/stats',
-  '/company/capabilities',
-  '/activities',
-  '/a2a',
-  '/app-square',
   '/apps',
-  '/personas',
-  '/voices',
-  '/mcp-store',
-  '/resources',
-  '/tools/exchange-rates',
-  '/tools/pdf',
-  '/tools/pdf/merge',
-  '/tools/pdf/split',
-  '/tools/pdf/watermark',
-  '/tools/voice-stt',
   '/news/articles/hot',
-  '/lecturers',
-  '/traders',
-  // 公开页与 sitemap 内容详情页统一进静态公开名单（含 /compare/*、/use-cases/*、/docs/* 与本地化用例页），
-  // 否则这些页面访问后虽能进前缀缓存，但边缘重启/部署清缓存后首访仍要直连 Next SSR 0.3~4 秒。
-  '/hospital',
   '/compare/ihui-vs-dify',
   '/compare/ihui-vs-fastgpt',
   '/compare/ihui-vs-openai-agent',
@@ -3336,7 +3298,6 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/use-cases/ai-marketing',
   '/use-cases/ai-edu',
   '/use-cases/ai-design',
-  // 本地化用例页全部进公开名单：此前只预热了 ai-design，其余 16 页首访仍要冷等 50~200ms SSR。
   '/en/use-cases/ai-design',
   '/en/use-cases/ai-edu',
   '/en/use-cases/ai-marketing',
@@ -3375,6 +3336,55 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/docs/manual/ai-chat',
   '/docs/manual/faq',
   '/docs/manual/developer-access',
+  '/ai-generation',
+  '/agent-kanban',
+  '/agent-runtime',
+  '/agent-workbench',
+  '/news/ai-news',
+  '/ai-career',
+  '/subagents',
+  '/hooks',
+  '/registry',
+  '/spec',
+  '/context',
+  '/memory',
+  '/playground',
+  '/services',
+  '/sponsor',
+  '/distribution',
+  '/recruitment',
+  '/feedback',
+  '/developer',
+  '/support',
+  '/rules',
+  '/refund',
+  '/agent-plan',
+  '/cloud-run',
+  '/design',
+  '/carte',
+  '/live',
+  '/forge',
+  '/openclaw',
+  '/agents/categories',
+  '/agents/featured',
+  '/agents/stats',
+  '/company/capabilities',
+  '/activities',
+  '/a2a',
+  '/app-square',
+  '/personas',
+  '/voices',
+  '/mcp-store',
+  '/resources',
+  '/tools/exchange-rates',
+  '/tools/pdf',
+  '/tools/pdf/merge',
+  '/tools/pdf/split',
+  '/tools/pdf/watermark',
+  '/tools/voice-stt',
+  '/lecturers',
+  '/traders',
+  '/hospital',
 ]
 const PUBLIC_PAGE_ROUTES = new Map([
   ['/en', '/en'],
@@ -4871,7 +4881,7 @@ function prewarmPublicPages() {
       while (cursor < selectedKeys.length && epoch === prewarmEpoch) {
         // 访客优先但不清零进度：有人访问时暂停 3 路预热、保留 1 路低优先级持续推进，
         // 避免持续浏览/监控请求把长尾页面的首轮预热无限期饿死，用户点进未预热页又吃冷 SSR。
-        while (epoch === prewarmEpoch && workerIndex > 0 && Date.now() - lastUserRequestAt < 1200) await new Promise((r) => setTimeout(r, 120))
+        while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 600) await new Promise((r) => setTimeout(r, 80))
         if (epoch !== prewarmEpoch) break
         const key = selectedKeys[cursor++]
         await refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }).then((result) => {
@@ -5032,7 +5042,7 @@ function prewarmAppShells() {
   let cursor = 0
   const worker = async () => {
     while (cursor < queue.length && epoch === prewarmEpoch) {
-      while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 1200) await new Promise((r) => setTimeout(r, 120))
+      while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 600) await new Promise((r) => setTimeout(r, 80))
       if (epoch !== prewarmEpoch) break
       const item = queue[cursor++]
       await new Promise((resolve) => {
@@ -6394,6 +6404,9 @@ function inactiveTargetWarmRoutes() {
     ordered.push(route)
   }
   for (const route of INACTIVE_TARGET_PRIORITY_ROUTES) push(route)
+  // 公开热点与文档/对比/用例/社区内容页紧跟核心应用页：部署切流前约 20 秒只能暖约 200 条，
+  // 之前它们排在 100 多个长尾之后，切流后首访只能等新进程现编译路由（实测 3~5 秒）。
+  for (const route of PUBLIC_EXTRA_STATIC_ROUTES) push(route)
   for (const [route] of PUBLIC_PREWARM_ROUTES) {
     if (route.startsWith('/download/')) push(route)
   }
