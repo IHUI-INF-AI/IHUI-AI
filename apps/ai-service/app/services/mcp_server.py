@@ -18205,6 +18205,8 @@ _TOOLS: list[MCPTool] = [
                 "displayIndex": {"type": "integer", "description": "显示器序号,从 0 开始;不填看主屏"},
                 "region": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "只看屏幕局部 [x, y, 宽, 高]"},
                 "includeWindow": {"type": "boolean", "description": "同时返回前台窗口信息,默认 true", "default": True},
+                "changedOnly": {"type": "boolean", "description": "只看变化帧:画面和上次一样时不再返回截图(省模型额度),默认 false", "default": False},
+                "maxWidth": {"type": "integer", "description": "截图最大宽度(160-2560),按比例缩小后再交给模型"},
                 "timeout": {"type": "integer", "description": "超时毫秒,默认 30000"},
             },
         },

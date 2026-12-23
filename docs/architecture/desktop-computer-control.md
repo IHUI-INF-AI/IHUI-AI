@@ -148,6 +148,16 @@ desktop_computer 安全内核
 - **MCP 注册**:六枚工具定义与 `_TOOL_HANDLERS` 写入 `mcp_server.py`,并进入 `_ADMIN_ONLY_TOOLS`;`agent_loop_v2` 把 `desktop_`、`session_` 前缀并入高危族,但 `desktop_observe` / `session_status` 在只读观察豁免表内(同批更新 `test_readonly_observe_tools.py` 与 `plan_mode.READONLY_TOOLS`)。
 - **危险动作边界**:`desktop_act` 转发到原生侧后仍走四档模式、本机确认框、物理接管、双击 Esc 急停;输入动作不做自动重试。
 
+### 7.5 变化帧门控与缩略截图(screenshot_screen)
+
+抓屏不再每次把整张 PNG 原样塞给模型,改走 DeskDive FrameGate 式思路:
+
+- **缩略输出**:`screenshot_screen` 新增 `maxWidth`(160–2560,默认原尺寸),按最大宽度等比缩小后仍输出 PNG,返回体附带 `width`/`height`;不传 `maxWidth` 且 `changedOnly=false` 时仍只返回 `{screenshot}`,兼容旧调用。
+- **画面签名**:`frame_signature_from_rgba` 把画面采样为 256×160 灰度点阵,`compare_frame_signatures` 按 16×16 小格比对(单像素差阈值 14、每格至少 6 个像素变化),算出变化比例和源像素脏矩形(`dirtyRegion: [x, y, w, h]`)。
+- **按需查看**:`changedOnly=true` 时,同一 `frameKey`(屏幕/区域/最大宽度)首次或画面变化才返回截图,并附 `changed: true`、`changedRatio`、`dirtyRegion`、`frameKey`;画面没变返回 `screenshot: null`、`changed: false` 与提示「画面没有变化，无需重复查看」,省掉重复截图和模型额度。缓存最多保留 32 个 `frameKey`。
+- **MCP 透传**:`desktop_observe` 工具 schema 增 `changedOnly`(默认 false)与 `maxWidth` 两个参数,处理器原样透传给原生 `screenshot_screen`。
+- **重复动作守卫**:变更类动作执行成功后在 600ms 窗口内记录「动作名 + 参数」摘要;同摘要动作再次到来时直接返回 `DUPLICATE_ACTION`(HUD 显示「同一个动作刚做过，已忽略这次重复调用」并写入时间线),避免模型或调用方在收到回执前重复点击/输入。只读观察和截图不受影响。
+
 ## 8. 本地快捷命令解析器
 
 `desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层,当前只做**解析**(无副作用),执行仍由 `desktop_computer::execute_action` 统一过安全门:

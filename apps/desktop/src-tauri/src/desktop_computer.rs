@@ -21,6 +21,7 @@
 //!
 //! 本模块不另起第二套浏览器动作:网页内仍走 `embedded_browser_agent.rs`。
 
+use std::collections::HashMap;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Mutex, OnceLock,
@@ -164,6 +165,9 @@ struct RuntimeState {
     in_flight: bool,
     /// 动作开始/被挡下时前台窗口的简短标签(应用名或窗口标题),让 HUD 显示“在哪里操作”。
     focus_window: String,
+    /// 最近一次成功的变更动作摘要(动作名 + 参数),用于短时间重复动作守卫。
+    last_success_digest: String,
+    last_success_at_ms: u64,
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
@@ -222,6 +226,7 @@ pub fn is_known_error_code(code: &str) -> bool {
             | "AWAITING_USER"
             | "USER_DECLINED"
             | "CONFIRM_TIMEOUT"
+            | "DUPLICATE_ACTION"
             | "COMPUTER_CONTROL_REQUIRED"
             | "GUIDE_ONLY"
             | "DRY_RUN"
@@ -346,6 +351,8 @@ pub fn resume() -> Value {
         st.last_reason.clear();
         st.in_flight = false;
         st.focus_window.clear();
+        st.last_success_digest.clear();
+        st.last_success_at_ms = 0;
     }
     let _ = status_json();
     status_json()
@@ -494,6 +501,23 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
 
     let started = Instant::now();
     begin_action()?;
+    if !is_read_only(action) && is_duplicate_mutating(action, params, now_ms()) {
+        let summary = describe_action(action, params);
+        let reason = "同一个动作刚刚已经做过，已忽略这次重复调用";
+        record_action_state(&summary, "blocked", reason);
+        record_timeline(
+            action,
+            params,
+            started,
+            false,
+            Some("DUPLICATE_ACTION"),
+            Some(reason),
+        );
+        return Err(ComputerError::new(
+            "DUPLICATE_ACTION",
+            format!("重复动作已拦截:{reason}"),
+        ));
+    }
     if let Some(app) = APP_HANDLE.get() {
         crate::desktop_hud_window::notify_computer_activity(app);
     }
@@ -583,7 +607,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
         Err(err) => (outcome_for_error(err.code), failure_reason(err.code)),
     };
     // 即使本次注入中途失败/被拒,也重记输入基线,避免把自己的事件误判成人类接管。
-    finish_mutating(action, &summary, outcome, reason);
+    finish_mutating(action, params, &summary, outcome, reason);
     match &result {
         Ok(_) => record_timeline(action, params, started, true, None, None),
         Err(err) => record_timeline(
@@ -641,7 +665,7 @@ fn finish_read_only(action: &str, params: &Value) {
 fn outcome_for_error(code: &str) -> &'static str {
     match code {
         "USER_DECLINED" => "declined",
-        "GUIDE_ONLY" | "DRY_RUN" => "blocked",
+        "GUIDE_ONLY" | "DRY_RUN" | "DUPLICATE_ACTION" => "blocked",
         _ => "failed",
     }
 }
@@ -656,6 +680,7 @@ fn failure_reason(code: &str) -> &'static str {
         "GUIDE_ONLY" => "当前是仅指引模式，不代操作",
         "DRY_RUN" => "当前是预演模式，没有真正动手",
         "USER_DECLINED" => "这一步没有获得确认，已取消",
+        "DUPLICATE_ACTION" => "同一个动作刚做过，已忽略这次重复调用",
         _ => "系统没执行成功，可以让我再试一次",
     }
 }
@@ -782,18 +807,39 @@ fn record_action_state(summary: &str, outcome: &str, reason: &str) {
     }
 }
 
-fn finish_mutating(_action: &str, summary: &str, outcome: &str, reason: &str) {
+const DUPLICATE_ACTION_WINDOW: Duration = Duration::from_millis(600);
+
+fn action_digest(action: &str, params: &Value) -> String {
+    format!("{action}:{params}")
+}
+
+fn is_duplicate_mutating(action: &str, params: &Value, now: u64) -> bool {
+    let Ok(st) = state().lock() else {
+        return false;
+    };
+    let digest = action_digest(action, params);
+    !st.last_success_digest.is_empty()
+        && st.last_success_digest == digest
+        && now.saturating_sub(st.last_success_at_ms) <= DUPLICATE_ACTION_WINDOW.as_millis() as u64
+}
+
+fn finish_mutating(action: &str, params: &Value, summary: &str, outcome: &str, reason: &str) {
     // 等系统把本次 SendInput 计入 GetLastInputInfo 的 15.6ms tick,再记基线,
     // 避免把自己的注入误判成“人类接管”。
     std::thread::sleep(Duration::from_millis(55));
     let tick = last_input_tick();
+    let finished_at = now_ms();
     if let Ok(mut st) = state().lock() {
         st.last_ai_input_tick = tick;
-        st.last_activity_ms = now_ms();
+        st.last_activity_ms = finished_at;
         st.last_action = summary.to_string();
         st.last_outcome = outcome.to_string();
         st.last_reason = reason.to_string();
         st.in_flight = false;
+        if outcome == "ok" {
+            st.last_success_digest = action_digest(action, params);
+            st.last_success_at_ms = finished_at;
+        }
     }
 }
 
@@ -848,10 +894,20 @@ async fn execute_read_only(action: &str, params: &Value) -> Result<Value, Comput
                     arr[3].as_f64().unwrap_or(-1.0),
                 ))
             });
-            let png_b64 = tokio::task::spawn_blocking(move || capture_png(display_index, region))
-                .await
-                .map_err(|e| ComputerError::execution(format!("截屏任务失败: {e}")))??;
-            Ok(json!({ "screenshot": png_b64 }))
+            let changed_only = params
+                .get("changedOnly")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let max_width = params
+                .get("maxWidth")
+                .and_then(Value::as_u64)
+                .filter(|w| *w >= 160)
+                .map(|w| w.min(2560) as u32);
+            tokio::task::spawn_blocking(move || {
+                capture_screenshot_value(display_index, region, changed_only, max_width)
+            })
+            .await
+            .map_err(|e| ComputerError::execution(format!("截屏任务失败: {e}")))?
         }
         "active_window" => {
             let value = crate::active_window()
@@ -1630,10 +1686,16 @@ async fn confirm_local(summary: &str, dangerous: bool) -> ConfirmAnswer {
 }
 
 /// WGC 抓屏 → staging texture 读回 → 按需裁剪 → PNG base64。
-fn capture_png(
+struct CapturedFrame {
+    width: u32,
+    height: u32,
+    rgba: Vec<u8>,
+}
+
+fn capture_frame(
     display_index: Option<usize>,
     region: Option<(f64, f64, f64, f64)>,
-) -> Result<String, ComputerError> {
+) -> Result<CapturedFrame, ComputerError> {
     let capture = ScreenCapture::new(display_index).map_err(ComputerError::execution)?;
     let deadline = Instant::now() + Duration::from_millis(1800);
     let mut frame = None;
@@ -1725,13 +1787,212 @@ fn capture_png(
             rgba[di + 3] = 255;
         }
     }
-    let img = image::RgbaImage::from_raw(cw, ch, rgba)
+    Ok(CapturedFrame {
+        width: cw,
+        height: ch,
+        rgba,
+    })
+}
+
+const FRAME_SIG_W: usize = 256;
+const FRAME_SIG_H: usize = 160;
+const FRAME_TILE: usize = 16;
+const FRAME_DIFF_THRESHOLD: u8 = 14;
+const FRAME_TILE_CHANGED_PIXELS: u32 = 6;
+const FRAME_CACHE_MAX_KEYS: usize = 32;
+
+#[derive(Debug, Clone, PartialEq)]
+struct FrameDiff {
+    changed: bool,
+    changed_ratio: f64,
+    dirty: Option<[u32; 4]>,
+}
+
+static FRAME_CACHE: OnceLock<Mutex<HashMap<String, Vec<u8>>>> = OnceLock::new();
+
+fn frame_cache() -> &'static Mutex<HashMap<String, Vec<u8>>> {
+    FRAME_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// 把任意分辨率截图按点采样成 256×160 灰度签名(纯 CPU,无额外分配纹理),
+/// 用于 DeskDive FrameGate 式「只有画面变了才把截图交给模型」。
+fn frame_signature_from_rgba(rgba: &[u8], width: u32, height: u32) -> Vec<u8> {
+    if width == 0 || height == 0 || rgba.len() < (width as usize) * (height as usize) * 4 {
+        return vec![0u8; FRAME_SIG_W * FRAME_SIG_H];
+    }
+    let mut sig = vec![0u8; FRAME_SIG_W * FRAME_SIG_H];
+    for ty in 0..FRAME_SIG_H {
+        let sy = ((ty as u64 * height as u64) / FRAME_SIG_H as u64) as usize;
+        for tx in 0..FRAME_SIG_W {
+            let sx = ((tx as u64 * width as u64) / FRAME_SIG_W as u64) as usize;
+            let si = (sy * width as usize + sx) * 4;
+            let (r, g, b) = (rgba[si] as u32, rgba[si + 1] as u32, rgba[si + 2] as u32);
+            sig[ty * FRAME_SIG_W + tx] = ((r * 77 + g * 150 + b * 29) >> 8) as u8;
+        }
+    }
+    sig
+}
+
+/// 比对前后两帧签名:算出变化比例与脏矩形(源图像素坐标),供模型只看变化区域。
+fn compare_frame_signatures(
+    previous: &[u8],
+    current: &[u8],
+    source_width: u32,
+    source_height: u32,
+) -> FrameDiff {
+    if previous.len() != FRAME_SIG_W * FRAME_SIG_H || current.len() != FRAME_SIG_W * FRAME_SIG_H {
+        return FrameDiff {
+            changed: true,
+            changed_ratio: 1.0,
+            dirty: Some([0, 0, source_width.max(1), source_height.max(1)]),
+        };
+    }
+    let tiles_x = FRAME_SIG_W / FRAME_TILE;
+    let tiles_y = FRAME_SIG_H / FRAME_TILE;
+    let mut changed_pixels: u64 = 0;
+    let mut min_tx = usize::MAX;
+    let mut min_ty = usize::MAX;
+    let mut max_tx = 0usize;
+    let mut max_ty = 0usize;
+    for ty in 0..tiles_y {
+        for tx in 0..tiles_x {
+            let mut tile_changed = 0u32;
+            for y in 0..FRAME_TILE {
+                for x in 0..FRAME_TILE {
+                    let idx = (ty * FRAME_TILE + y) * FRAME_SIG_W + (tx * FRAME_TILE + x);
+                    if previous[idx].abs_diff(current[idx]) > FRAME_DIFF_THRESHOLD {
+                        tile_changed += 1;
+                    }
+                }
+            }
+            if tile_changed >= FRAME_TILE_CHANGED_PIXELS {
+                changed_pixels += tile_changed as u64;
+                min_tx = min_tx.min(tx);
+                min_ty = min_ty.min(ty);
+                max_tx = max_tx.max(tx);
+                max_ty = max_ty.max(ty);
+            }
+        }
+    }
+    if changed_pixels == 0 {
+        return FrameDiff {
+            changed: false,
+            changed_ratio: 0.0,
+            dirty: None,
+        };
+    }
+    let to_source_x = |sig_x: usize, round_up: bool| -> u32 {
+        let scaled = (sig_x as u64 * source_width as u64) / FRAME_SIG_W as u64;
+        if round_up {
+            (scaled.max(1) as u32).min(source_width.max(1))
+        } else {
+            scaled as u32
+        }
+    };
+    let to_source_y = |sig_y: usize, round_up: bool| -> u32 {
+        let scaled = (sig_y as u64 * source_height as u64) / FRAME_SIG_H as u64;
+        if round_up {
+            (scaled.max(1) as u32).min(source_height.max(1))
+        } else {
+            scaled as u32
+        }
+    };
+    let x0 = to_source_x(min_tx * FRAME_TILE, false);
+    let y0 = to_source_y(min_ty * FRAME_TILE, false);
+    let x1 = to_source_x((max_tx + 1) * FRAME_TILE, true).max(x0 + 1).min(source_width.max(1));
+    let y1 = to_source_y((max_ty + 1) * FRAME_TILE, true).max(y0 + 1).min(source_height.max(1));
+    FrameDiff {
+        changed: true,
+        changed_ratio: changed_pixels as f64 / (FRAME_SIG_W * FRAME_SIG_H) as f64,
+        dirty: Some([x0, y0, x1.saturating_sub(x0), y1.saturating_sub(y0)]),
+    }
+}
+
+fn encode_frame_png(
+    frame: &CapturedFrame,
+    max_width: Option<u32>,
+) -> Result<(String, u32, u32), ComputerError> {
+    let img = image::RgbaImage::from_raw(frame.width, frame.height, frame.rgba.clone())
         .ok_or_else(|| ComputerError::execution("构造截图图像失败"))?;
+    let (out_img, out_w, out_h) = match max_width {
+        Some(limit) if frame.width > limit => {
+            let new_h = ((frame.height as f64) * (limit as f64) / (frame.width as f64))
+                .round()
+                .max(1.0) as u32;
+            (
+                image::imageops::thumbnail(&img, limit, new_h),
+                limit,
+                new_h,
+            )
+        }
+        _ => (img, frame.width, frame.height),
+    };
     let mut buf = std::io::Cursor::new(Vec::new());
-    image::DynamicImage::ImageRgba8(img)
+    image::DynamicImage::ImageRgba8(out_img)
         .write_to(&mut buf, image::ImageFormat::Png)
         .map_err(|e| ComputerError::execution(format!("编码 PNG 失败: {e}")))?;
-    Ok(base64::engine::general_purpose::STANDARD.encode(buf.into_inner()))
+    Ok((
+        base64::engine::general_purpose::STANDARD.encode(buf.into_inner()),
+        out_w,
+        out_h,
+    ))
+}
+
+fn capture_screenshot_value(
+    display_index: Option<usize>,
+    region: Option<(f64, f64, f64, f64)>,
+    changed_only: bool,
+    max_width: Option<u32>,
+) -> Result<Value, ComputerError> {
+    let frame = capture_frame(display_index, region)?;
+    if !changed_only {
+        let (png, w, h) = encode_frame_png(&frame, max_width)?;
+        if max_width.is_some() {
+            return Ok(json!({ "screenshot": png, "width": w, "height": h }));
+        }
+        return Ok(json!({ "screenshot": png }));
+    }
+    let signature = frame_signature_from_rgba(&frame.rgba, frame.width, frame.height);
+    let frame_key = format!("{display_index:?}:{region:?}:{max_width:?}");
+    let diff = {
+        let mut cache = frame_cache().lock().unwrap_or_else(|e| e.into_inner());
+        let diff = match cache.get(&frame_key) {
+            Some(prev) => {
+                compare_frame_signatures(prev, &signature, frame.width, frame.height)
+            }
+            None => FrameDiff {
+                changed: true,
+                changed_ratio: 1.0,
+                dirty: Some([0, 0, frame.width, frame.height]),
+            },
+        };
+        if cache.len() >= FRAME_CACHE_MAX_KEYS && !cache.contains_key(&frame_key) {
+            cache.clear();
+        }
+        cache.insert(frame_key.clone(), signature);
+        diff
+    };
+    if !diff.changed {
+        return Ok(json!({
+            "screenshot": Value::Null,
+            "changed": false,
+            "changedRatio": 0.0,
+            "width": frame.width,
+            "height": frame.height,
+            "frameKey": frame_key,
+            "note": "画面没有变化，无需重复查看",
+        }));
+    }
+    let (png, w, h) = encode_frame_png(&frame, max_width)?;
+    Ok(json!({
+        "screenshot": png,
+        "changed": true,
+        "changedRatio": diff.changed_ratio,
+        "dirtyRegion": diff.dirty,
+        "width": w,
+        "height": h,
+        "frameKey": frame_key,
+    }))
 }
 
 #[cfg(test)]
@@ -1968,5 +2229,74 @@ mod tests {
             annotation_summary(&json!({"kind":"box"})),
             "在屏幕上画框标出目标"
         );
+    }
+
+    #[test]
+    fn 帧门控_画面不变判绿_局部变动算出脏矩形() {
+        let mut black = vec![0u8; 256 * 160 * 4];
+        for px in black.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        let sig_a = frame_signature_from_rgba(&black, 256, 160);
+        let sig_b = frame_signature_from_rgba(&black, 256, 160);
+        let same = compare_frame_signatures(&sig_a, &sig_b, 256, 160);
+        assert!(!same.changed);
+        assert_eq!(same.changed_ratio, 0.0);
+        assert!(same.dirty.is_none());
+
+        let mut white = black.clone();
+        for y in 16..48 {
+            for x in 32..64 {
+                let i = (y * 256 + x) * 4;
+                white[i] = 255;
+                white[i + 1] = 255;
+                white[i + 2] = 255;
+            }
+        }
+        let sig_c = frame_signature_from_rgba(&white, 256, 160);
+        let diff = compare_frame_signatures(&sig_a, &sig_c, 256, 160);
+        assert!(diff.changed);
+        assert!((diff.changed_ratio - 0.025).abs() < 0.001, "ratio={}", diff.changed_ratio);
+        assert_eq!(diff.dirty, Some([32, 16, 32, 32]));
+    }
+
+    #[test]
+    fn 帧门控_降采样输出按最大宽度等比缩小() {
+        let mut rgba = vec![0u8; 400 * 200 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        let frame = CapturedFrame {
+            width: 400,
+            height: 200,
+            rgba,
+        };
+        let (b64, w, h) = encode_frame_png(&frame, Some(200)).unwrap();
+        assert_eq!((w, h), (200, 100));
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(b64)
+            .unwrap();
+        let decoded = image::load_from_memory(&bytes).unwrap();
+        assert_eq!((decoded.width(), decoded.height()), (200, 100));
+    }
+
+    #[test]
+    fn 重复动作守卫_同动作短时间内拦截_超时或不同参数放行() {
+        let action = "mouse_click";
+        let params = json!({"x": 12, "y": 34});
+        let t = 1_000_000u64;
+        if let Ok(mut st) = state().lock() {
+            st.last_success_digest = action_digest(action, &params);
+            st.last_success_at_ms = t;
+        }
+        assert!(is_duplicate_mutating(action, &params, t + 100));
+        assert!(is_duplicate_mutating(action, &params, t + 600));
+        assert!(!is_duplicate_mutating(action, &params, t + 601));
+        assert!(!is_duplicate_mutating(action, &json!({"x": 13, "y": 34}), t + 100));
+        assert!(!is_duplicate_mutating("mouse_scroll", &params, t + 100));
+        if let Ok(mut st) = state().lock() {
+            st.last_success_digest.clear();
+            st.last_success_at_ms = 0;
+        }
     }
 }
