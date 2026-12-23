@@ -7327,6 +7327,7 @@ const PREPARED_SNAPSHOT_MAGIC = 'IHUIPREP2\n'
 let stagedSnapshotWritePromise = null
 let preparedSnapshotWritePromise = null
 let lastPreparedSnapshotSavedAt = 0
+let lastPreparedSnapshotPublicCount = 0
 let preparedSnapshotDirtyCount = 0
 let preparedSnapshotPersistTimer = null
 let preparedSnapshotSuppressDirty = false
@@ -7531,6 +7532,7 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
       }
       await fsp.rename(tmp, PREPARED_SNAPSHOT_FILE)
       lastPreparedSnapshotSavedAt = Date.now()
+      lastPreparedSnapshotPublicCount = header.public.length
     } catch (err) {
       await fsp.rm(tmp, { force: true }).catch(() => {})
       throw err
@@ -7624,15 +7626,27 @@ function restorePreparedSnapshotForActiveBuild() {
   const current = preparedManifestIdentity()
   if (!current.jsBuild || !current.jsBuiltAt) return 0
   let snapshot
-  try { snapshot = readPreparedSnapshotFileSync() } catch { return 0 }
-  if (!snapshot) return 0
+  try { snapshot = readPreparedSnapshotFileSync() } catch (err) {
+    console.log(`${new Date().toISOString()} prepared snapshot read failed: ${err && err.message}`)
+    return 0
+  }
+  if (!snapshot) {
+    console.log(`${new Date().toISOString()} prepared snapshot unreadable or corrupt`)
+    return 0
+  }
   const header = snapshot.header
   const blobs = snapshot.blobs
   const totalBytes = snapshot.totalBytes
-  if (!header || header.v !== 2 || header.revision !== revision) return 0
+  if (!header || header.v !== 2 || header.revision !== revision) {
+    console.log(`${new Date().toISOString()} prepared snapshot mismatch revision snapshot=${header && header.revision} active=${revision}`)
+    return 0
+  }
   const saved = header.manifest || {}
   if (saved.jsBuild !== current.jsBuild || saved.jsBuiltAt !== current.jsBuiltAt ||
-      saved.cssBuild !== current.cssBuild || saved.cssBuiltAt !== current.cssBuiltAt) return 0
+      saved.cssBuild !== current.cssBuild || saved.cssBuiltAt !== current.cssBuiltAt) {
+    console.log(`${new Date().toISOString()} prepared snapshot manifest mismatch saved=${JSON.stringify(saved)} active=${JSON.stringify(current)}`)
+    return 0
+  }
   for (const item of Array.isArray(header.i18n) ? header.i18n : []) {
     if (!item || !item.name) continue
     const raw = blobs[item.rawRef]
@@ -7713,6 +7727,16 @@ function restorePreparedSnapshotForActiveBuild() {
   }
   preparedSnapshotSuppressDirty = false
   preparedSnapshotDirtyCount = 0
+  // 准备快照已提供全部缓存条目，无需再加载数百 MB 的原始暂存快照；但从动态描述符保留全部路由清单，
+  // 旧版快照若漏了语言/币种桶，启动后仍能自动补齐缺失动态外壳。
+  const preparedDynamicRoutes = new Set()
+  for (const item of Array.isArray(header.dynamic) ? header.dynamic : []) {
+    const route = String(item && item.descriptor || '').split('\n')[1] || ''
+    if (route.startsWith('/')) preparedDynamicRoutes.add(route)
+  }
+  if (preparedDynamicRoutes.size && (!adoptedStagedHtml || adoptedStagedHtml.revision !== revision)) {
+    adoptedStagedHtml = { revision, entries: new Map(), dynamicEntries: new Map(), dynamicRoutes: preparedDynamicRoutes, restoredFromDisk: false }
+  }
   while (dynamicHtmlCache.size > DYNAMIC_HTML_CACHE_MAX_ENTRIES) {
     const oldest = dynamicHtmlCache.keys().next().value
     if (oldest === undefined) break
@@ -7721,12 +7745,20 @@ function restorePreparedSnapshotForActiveBuild() {
   if (!restoredPublic && !restoredDynamic) return 0
   // 刚恢复出来的快照就是最新可用状态：记一次落盘冷却，避免重启后预热补几个键又立刻重写数百 MB。
   lastPreparedSnapshotSavedAt = Date.now()
+  lastPreparedSnapshotPublicCount = restoredPublic
   console.log(`${new Date().toISOString()} restored prepared snapshot ${restoredPublic} public + ${restoredDynamic} app-shell routes for ${revision.slice(0, 10)} (${totalBytes} bytes ${Date.now() - startedAt}ms)`)
   return restoredPublic + restoredDynamic
 }
 // 预热完成后把当前活跃构建的水合缓存写回快照：即使不走蓝绿部署，后续进程重启也能直接接管最新缓存。
 function persistActivePreparedSnapshot() {
-  if (inactiveTargetWarmPromise) return Promise.resolve(false)
+  if (inactiveTargetWarmPromise || heavyWarmPromise || restoredPublicHydratePromise || stagedDynamicHydratePromise ||
+      publicPrewarmPromise || derivedCurrencyBackfillPromise || appShellPrewarmPromise || appShellCorePrimePromise) {
+    return Promise.resolve(false)
+  }
+  const adopted = adoptedStagedHtml
+  if (adopted && ((adopted.entries && adopted.entries.size) || (adopted.dynamicEntries && adopted.dynamicEntries.size))) {
+    return Promise.resolve(false)
+  }
   const revision = webBuildRevision(activeWebBuildSignature)
   if (!revision) return Promise.resolve(false)
   const manifest = preparedManifestIdentity()
@@ -7765,7 +7797,8 @@ function armPreparedSnapshotPersistTimer(delayMs) {
     const remain = lastPreparedSnapshotSavedAt
       ? PREPARED_SNAPSHOT_MIN_INTERVAL_MS - (Date.now() - lastPreparedSnapshotSavedAt)
       : 0
-    if (remain > 0) {
+    const grewMuch = loginCache.size >= lastPreparedSnapshotPublicCount + 100
+    if (remain > 0 && !grewMuch) {
       if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(remain)
       return
     }
@@ -7804,7 +7837,7 @@ function hydrateRestoredPublicEntries() {
     while (cursor < keys.length && epoch === prewarmEpoch) {
       const key = keys[cursor++]
       if (adoptedStagedHtml !== adopted || !adopted.entries.has(key)) continue
-      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }), epoch).catch(() => null)
+      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: true }), epoch).catch(() => null)
       if (result && result.entry) {
         try { prewarmEntryFlightEncodings(result.entry) } catch {}
       }
@@ -7812,6 +7845,7 @@ function hydrateRestoredPublicEntries() {
   }
   const p = Promise.all([worker(), worker()]).catch(() => {}).finally(() => {
     if (restoredPublicHydratePromise === p) restoredPublicHydratePromise = null
+    if (epoch === prewarmEpoch) setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 1500).unref?.()
   })
   restoredPublicHydratePromise = p
   return p
@@ -9116,17 +9150,25 @@ reloadEdgeManifestsForBuild()
 try {
   let restoredStaged = 0
   let restoredPrepared = 0
-  try { restoredStaged = restoreStagedSnapshotForActiveBuild() } catch {}
-  try { restoredPrepared = restorePreparedSnapshotForActiveBuild() } catch {}
+  try { restoredPrepared = restorePreparedSnapshotForActiveBuild() } catch (err) {
+    console.log(`${new Date().toISOString()} restore prepared snapshot failed: ${err && err.stack || err}`)
+  }
+  // 准备快照就绪时不再加载原始暂存快照（两份合计超 1.5GB，启动峰值会把准备快照读取挤失败）；
+  // 只有准备快照缺失或明显不完整时才回退暂存快照。
+  if (!restoredPrepared || (loginCache.size < 500 && dynamicHtmlCache.size < 1000)) {
+    try { restoredStaged = restoreStagedSnapshotForActiveBuild() } catch (err) {
+      console.log(`${new Date().toISOString()} restore staged snapshot failed: ${err && err.stack || err}`)
+    }
+  }
   if (restoredPrepared > 0) restoredPreparedForActiveBuild = true
   if (restoredStaged || restoredPrepared) {
     // 恢复快照后先留 2.5 秒静默窗：任何首访都能先走毫秒级命中，之后再让后台补热缺失桶。
     prewarmQuietUntil = Date.now() + 2500
   }
-  if (restoredStaged && adoptedStagedHtml && adoptedStagedHtml.entries.size) {
+  if (adoptedStagedHtml && adoptedStagedHtml.entries && adoptedStagedHtml.entries.size) {
     setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
   }
-  if (restoredStaged && adoptedStagedHtml && (
+  if (adoptedStagedHtml && (
     (adoptedStagedHtml.dynamicEntries && adoptedStagedHtml.dynamicEntries.size) ||
     (adoptedStagedHtml.dynamicRoutes && adoptedStagedHtml.dynamicRoutes.size)
   )) {
