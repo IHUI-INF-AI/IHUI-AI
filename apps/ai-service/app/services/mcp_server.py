@@ -8780,6 +8780,7 @@ async def _tool_desktop_observe(arguments: dict[str, Any]) -> dict[str, Any]:
     args = dict(arguments or {})
     include_window = args.pop("includeWindow", True)
     include_controls = bool(args.pop("includeControls", False))
+    include_windows = bool(args.pop("includeWindows", False))
     timeout = args.get("timeout")
     shot_args = {k: v for k, v in args.items() if k != "includeWindow"}
     shot = await _tool_agent_control("computer", "screenshot_screen", shot_args)
@@ -8790,6 +8791,8 @@ async def _tool_desktop_observe(arguments: dict[str, Any]) -> dict[str, Any]:
             win_args["timeout"] = timeout
         if include_controls:
             win_args["includeControls"] = True
+        if include_windows:
+            win_args["includeWindows"] = True
         win = await _tool_agent_control("computer", "active_window", win_args)
         if win.get("ok"):
             inner = win.get("result")
@@ -18318,7 +18321,7 @@ _TOOLS: list[MCPTool] = [
     # ===== 桌面协作条六个工具(2026-12-23 立:Skydive 类桌面 AI 操控的统一入口) =====
     MCPTool(
         name="desktop_observe",
-        description="看电脑当前屏幕并读前台窗口,同时返回显示器布局/DPI/坐标原点;可选附带当前窗口可点控件列表(标签/类型/中心坐标)。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",
+        description="看电脑当前屏幕并读前台窗口,同时返回显示器布局/DPI/坐标原点;可选附带当前窗口可点控件列表(标签/类型/中心坐标)或桌面上已打开的可见窗口列表(标题/应用名/窗口 ID,配合 desktop_act 的 activate_window 切换)。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",
         input_schema={
             "type": "object",
             "properties": {
@@ -18326,6 +18329,7 @@ _TOOLS: list[MCPTool] = [
                 "region": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "只看屏幕局部 [x, y, 宽, 高]"},
                 "includeWindow": {"type": "boolean", "description": "同时返回前台窗口信息,默认 true", "default": True},
                 "includeControls": {"type": "boolean", "description": "同时列出当前前台窗口可点控件(UIA,最多 60 个,含标签/类型/中心坐标),隐私应用或密码框前会自动屏蔽;默认 false", "default": False},
+                "includeWindows": {"type": "boolean", "description": "同时列出当前桌面上可见、有标题的已打开窗口(最多 40 个,含标题/应用名/窗口 ID;总数见 openWindowsCount),配合 desktop_act 的 activate_window 切换;默认 false", "default": False},
                 "changedOnly": {"type": "boolean", "description": "只看变化帧:画面和上次一样时不再返回截图(省模型额度),默认 false", "default": False},
                 "maxWidth": {"type": "integer", "description": "截图最大宽度(160-2560),按比例缩小后再交给模型"},
                 "timeout": {"type": "integer", "description": "超时毫秒,默认 30000"},
@@ -18383,6 +18387,7 @@ _TOOLS: list[MCPTool] = [
                             "name": {"type": "string", "description": "仅 launch_app 用:白名单应用名(记事本/notepad、计算器/calc、画图/mspaint、资源管理器/explorer、浏览器/edge/msedge),其他名称会被拒绝"},
                             "window": {"type": "string", "description": "仅 activate_window 用:要切到前台的可见窗口标题或应用名(如“记事本”“notepad”),最多 60 字;优先标题完全匹配,没有就找标题或应用名包含它的窗口"},
                             "includeControls": {"type": "boolean", "description": "仅 active_window 用:同时列出当前前台窗口可点控件,默认 false"},
+                            "includeWindows": {"type": "boolean", "description": "仅 active_window 用:同时列出桌面上可见的已打开窗口(标题/应用名/窗口 ID),默认 false"},
                             "label": {"type": "string", "description": "仅 click_label 用:要点击的控件标签(可见文字),最多 24 字;优先完全匹配再前缀/包含"},
                             "index": {"type": "integer", "minimum": 1, "maximum": 99, "description": "仅 click_index 用:desktop_observe(includeControls) 返回的控件序号(从 1 开始)"},
                             "double": {"type": "boolean", "description": "仅 click_index 用:是否双击,默认 false"},
@@ -18404,6 +18409,7 @@ _TOOLS: list[MCPTool] = [
                 "keys": {"type": "array", "items": {"type": "string"}, "description": "组合键列表,如 Ctrl+C"},
                 "content": {"type": "string", "description": "剪贴板写入内容"},
                 "includeControls": {"type": "boolean", "description": "仅 active_window 用:同时列出当前前台窗口可点控件(标签/类型/中心坐标),默认 false"},
+                "includeWindows": {"type": "boolean", "description": "仅 active_window 用:同时列出桌面上可见的已打开窗口(标题/应用名/窗口 ID),默认 false"},
                 "name": {"type": "string", "description": "仅 launch_app 用:白名单应用名(记事本/notepad、计算器/calc、画图/mspaint、资源管理器/explorer、浏览器/edge/msedge),其他名称会被拒绝"},
                 "window": {"type": "string", "description": "仅 activate_window 用:要切到前台的可见窗口标题或应用名(如“记事本”“notepad”),最多 60 字;优先标题完全匹配,没有就找标题或应用名包含它的窗口"},
                 "label": {"type": "string", "description": "仅 click_label 用:要点击的控件标签(可见文字),最多 24 字;优先完全匹配再前缀/包含"},

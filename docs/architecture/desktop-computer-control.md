@@ -306,6 +306,14 @@ desktop_computer 安全内核
 - **回执与安全门**:成功返回 `{activated, appName, windowId, foreground:true}`,并刷新记住的外部前台窗口供后续动作与 `expectWindow` 使用;仍走总开关、白名单、隐私输入拦截、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档模式和本机确认,错误码归 `blocked`。
 - **预览**:HUD 新增 `?preview=activate` 展示「待命 / 切到窗口“记事本”」。
 
+### 8.16 观察时列出已打开窗口 includeWindows(平台独占:Windows 桌面端)
+
+`desktop_observe` 与 `active_window` 新增可选布尔参数 `includeWindows`(默认 false),让模型在调用 `activate_window` 前先知道桌面上有哪些可见窗口,不用猜标题。
+
+- **复用枚举**:直接复用 8.15 的 `visible_top_level_windows()`,只列可见、有标题、非本进程的顶层窗口,不另写第二套窗口遍历。
+- **回执结构**:在 `activeWindow` 对象上附加 `openWindows` 数组(`{title, appName, windowId}`,标题截断到 80 字)、`openWindowsCount` 总数与 `openWindowsTruncated` 是否超过 40 个;最多返回前 40 个窗口,避免上下文被长列表占满。
+- **只读与边界**:只返回窗口标题、应用名与句柄,不读窗口内容、不截屏、不注入输入;仍受总开关和急停/接管状态约束,但作为只读观察不弹本机确认。MCP `desktop_observe` 不会把 `includeWindows` 传给截屏动作,只在 `active_window` 上透传。
+
 ## 9. 验证
 
 ```powershell
