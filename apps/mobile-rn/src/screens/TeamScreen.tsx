@@ -18,6 +18,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -79,7 +80,7 @@ export function TeamScreen() {
         rawMembers.map((m) => ({
           id: m.id,
           nickname: m.nickname,
-          avatar: m.avatar,
+          avatar: resolveContentCoverUrl(m.avatar) ?? null,
           level: m.level,
           joinDate: formatDateOnly(m.joinDate),
           contribution: m.contribution,

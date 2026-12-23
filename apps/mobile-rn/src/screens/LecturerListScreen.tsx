@@ -14,6 +14,7 @@ import {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -45,7 +46,7 @@ function toListItem(raw: LiveLecturerRow): LiveLecturerListItem {
   return {
     id: String(raw.id ?? ''),
     name: raw.name ?? '',
-    avatar: raw.avatar ?? null,
+    avatar: resolveContentCoverUrl(raw.avatar) ?? null,
     title: raw.title ?? null,
     intro: raw.intro ?? null,
     sort: typeof raw.sort === 'number' ? raw.sort : undefined,
@@ -110,7 +111,9 @@ export function LecturerListScreen() {
         setRefreshing(true)
         void load()
       }}
-      onRetry={() => { void load(); }}
+      onRetry={() => {
+        void load()
+      }}
       onSelect={(item) => navigation.navigate('LecturerProfile', { id: item.id })}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}

@@ -19,6 +19,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -73,7 +74,7 @@ export function LearnDevelopScreen() {
         rows.map((row) => ({
           id: String(row.id),
           title: row.title,
-          coverUrl: row.coverUrl,
+          coverUrl: resolveContentCoverUrl(row.coverUrl),
           teacher: row.teacher,
           price: row.price ?? null,
         })),

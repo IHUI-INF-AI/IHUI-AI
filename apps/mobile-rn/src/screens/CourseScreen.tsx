@@ -25,6 +25,7 @@ import {
   type LearnCourse,
 } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { CourseTabScreen, PageShell, type CourseTabScreenProps } from '@ihui/rn-app'
 import type { ProgressOverview } from '@ihui/types'
 import TabBar, { type TabBarKey } from '../components/TabBar'
@@ -70,7 +71,7 @@ function toCarouselItems(courses: LearnCourse[]): CourseTabScreenProps['paths'] 
   return courses.map((c) => ({
     id: c.id,
     title: c.title,
-    coverImage: c.coverImage ?? undefined,
+    coverImage: resolveContentCoverUrl(c.coverImage) ?? undefined,
   }))
 }
 
@@ -79,7 +80,7 @@ function toCourseListItems(items: Course[]): CourseTabScreenProps['courses'] {
   return items.map((c) => ({
     id: c.id,
     title: c.title,
-    cover: c.cover ?? undefined,
+    cover: resolveContentCoverUrl(c.cover) ?? undefined,
     description: c.description,
     level: c.level,
     instructor: c.instructor,
@@ -96,10 +97,7 @@ interface CourseScreenViewProps {
   initialKeyword?: string
 }
 
-function CourseScreenView({
-  showTabBar = true,
-  initialKeyword = '',
-}: CourseScreenViewProps) {
+function CourseScreenView({ showTabBar = true, initialKeyword = '' }: CourseScreenViewProps) {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<RootNav>()

@@ -11,6 +11,7 @@ import { apiFailureToText } from '@ihui/shared/utils'
 import { CircleMemberScreen as SharedCircleMemberScreen, type CircleMemberItem } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 interface ApiMember {
   id: string
@@ -61,7 +62,7 @@ export function CircleMemberScreen() {
             // 所以列表键与 onPressItem 的载荷统一用 user_id(缺失时回落行 id 兜底)。
             id: m.user_id || m.id,
             name: m.nickname,
-            avatar: m.avatar,
+            avatar: resolveContentCoverUrl(m.avatar),
             role: m.role,
             joinedAt: m.created_at ?? m.joinedAt ?? '',
           })),

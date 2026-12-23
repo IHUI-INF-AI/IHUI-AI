@@ -24,6 +24,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { MoreCourseScreenProps } from '@ihui/types'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type MoreCourseItem = MoreCourseScreenProps['items'][number]
@@ -35,7 +36,7 @@ function toSharedItem(c: Course): MoreCourseItem {
   return {
     id: c.id,
     title: c.title,
-    cover: c.cover ?? undefined,
+    cover: resolveContentCoverUrl(c.cover),
     instructor: c.instructor,
     lessonCount: c.lessonCount,
     price: c.price,

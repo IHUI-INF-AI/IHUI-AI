@@ -20,6 +20,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { usePaginatedList } from '../hooks'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -36,7 +37,7 @@ function toListItem(teacher: Teacher): LecturerListItem {
   return {
     id: String(teacher.id),
     name: teacher.name,
-    avatar: teacher.avatar ?? null,
+    avatar: resolveContentCoverUrl(teacher.avatar) ?? null,
     title: teacher.title ?? null,
     intro: teacher.intro ?? null,
     courses: teacher.courses ?? 0,

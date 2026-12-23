@@ -38,7 +38,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/config'
 import { toAbsoluteUrl } from '../lib/external-url'
-import { resolveWebAssetUrl } from '../lib/web-asset-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -103,8 +103,8 @@ function toAgent(row: AgentRow): CommunityHomeAgent | null {
   return {
     id,
     name: row.name || '',
-    avatar: resolveWebAssetUrl(row.avatar),
-    cover: resolveWebAssetUrl(row.cover),
+    avatar: resolveContentCoverUrl(row.avatar),
+    cover: resolveContentCoverUrl(row.cover),
     description: row.description || row.desc || undefined,
   }
 }
@@ -190,7 +190,7 @@ export function CommunityScreen() {
             id,
             title: row.title || undefined,
             description: row.description || undefined,
-            image: row.image || row.imageUrl || row.cover || undefined,
+            image: resolveContentCoverUrl(row.image || row.imageUrl || row.cover) || undefined,
           }
         })
         .filter((row) => row.image)
@@ -205,7 +205,11 @@ export function CommunityScreen() {
           .map((row): CommunityHomeAgent | null => {
             const id = row.agentId || row.id
             if (!id) return null
-            return { id, name: row.name || '', avatar: row.avatar || undefined }
+            return {
+              id,
+              name: row.name || '',
+              avatar: resolveContentCoverUrl(row.avatar) || undefined,
+            }
           })
           .filter((row): row is CommunityHomeAgent => row !== null)
           .slice(0, 8),
@@ -221,7 +225,7 @@ export function CommunityScreen() {
             return {
               id,
               name: row.name || '',
-              avatar: row.avatar || undefined,
+              avatar: resolveContentCoverUrl(row.avatar) || undefined,
               description: row.description || undefined,
             }
           })

@@ -15,6 +15,7 @@ import {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type Route = RouteProp<RootStackParamList, 'LecturerProfile'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -55,7 +56,7 @@ function toLecturer(raw: LiveLecturerRow): LiveLecturerListItem {
   return {
     id: String(raw.id ?? ''),
     name: raw.name ?? '',
-    avatar: raw.avatar ?? null,
+    avatar: resolveContentCoverUrl(raw.avatar) ?? null,
     title: raw.title ?? null,
     intro: raw.intro ?? null,
     sort: typeof raw.sort === 'number' ? raw.sort : undefined,
@@ -67,7 +68,7 @@ function toChannel(raw: LiveChannelRow): LiveLecturerChannelItem {
   return {
     id: String(raw.id ?? ''),
     title: raw.title ?? '',
-    coverImage: raw.coverImage ?? null,
+    coverImage: resolveContentCoverUrl(raw.coverImage) ?? null,
     // 表列可空:没有名字就是 null,屏上用「未知讲师」兜底,不拿 lecturerId 冒充
     lecturerName: raw.lecturerName ?? null,
     isLive: raw.isLive === true,
