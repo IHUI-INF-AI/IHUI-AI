@@ -131,13 +131,24 @@ describe('人社会话服务端直连保活', () => {
       accountKey: 'test-key',
       capturedAt: '2026-12-22T02:43:30.409Z',
       expiresAt: null,
-      cookies: [],
+      cookies: [
+        {
+          name: 'JSESSIONID',
+          value: 'hrss-session',
+          domain: 'ggfw.jlsi.jl.gov.cn',
+          path: '/',
+          secure: true,
+          httpOnly: true,
+          session: true,
+        },
+      ],
       storages: [],
     }
     const updated = applyHrssSetCookies(
       payload,
       [
         'xyack=unified; Domain=.jl.gov.cn; Path=/; HttpOnly',
+        'JSESSIONID=unified-session; Path=/; HttpOnly',
         'TERMINAL-JTOKEN-JLRSWT=fresh; Domain=ggfw.jlsi.jl.gov.cn; Path=/; HttpOnly',
       ],
       'user.jl.gov.cn',
@@ -146,6 +157,13 @@ describe('人社会话服务端直连保活', () => {
     expect(updated.cookies.find((cookie) => cookie.name === 'TERMINAL-JTOKEN-JLRSWT')?.domain).toBe(
       'ggfw.jlsi.jl.gov.cn',
     )
+    expect(
+      updated.cookies.find((cookie) => cookie.name === 'JSESSIONID' && cookie.domain === 'ggfw.jlsi.jl.gov.cn')
+        ?.value,
+    ).toBe('hrss-session')
+    expect(
+      updated.cookies.find((cookie) => cookie.name === 'JSESSIONID' && cookie.domain === 'user.jl.gov.cn')?.value,
+    ).toBe('unified-session')
   })
 
   it('统一认证仍有效时沿官方 loginByJsb 跳转链静默换发新业务票', async () => {

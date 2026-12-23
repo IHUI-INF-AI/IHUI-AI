@@ -475,7 +475,7 @@ export function applyHrssSetCookies(
         cookie.name === name &&
         (cookie.domain || '').replace(/^\./, '').toLowerCase() === targetDomain,
     )
-    if (!target) {
+    if (!target && host.toLowerCase().includes('ggfw.jlsi.jl.gov.cn')) {
       target = cookies.find((cookie) => cookie.name === name && cookie.domain.includes('ggfw.jlsi.jl.gov.cn'))
     }
     const maxAge = attributes.get('max-age')
