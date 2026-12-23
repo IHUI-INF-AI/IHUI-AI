@@ -82,6 +82,41 @@ async def test_coerce_day_date_passthrough():
     assert checkin_store._coerce_day(d) is d
 
 
+def test_load_fernets_env_and_file_same_key_does_not_crash(monkeypatch, tmp_path):
+    """env 与密钥文件同时存在且同钥时不得因 Fernet 私有属性缺失把所有密文判死。"""
+    from cryptography.fernet import Fernet
+
+    key = Fernet.generate_key()
+    key_file = tmp_path / "checkin_fernet_key"
+    key_file.write_bytes(key)
+    monkeypatch.setenv("CHECKIN_FERNET_KEY", key.decode())
+    monkeypatch.delenv("CHECKIN_FERNET_KEY_LEGACY", raising=False)
+    monkeypatch.setattr(checkin_store, "_KEY_FILE", str(key_file))
+    monkeypatch.setattr(checkin_store, "_LEGACY_KEY_FILES", ())
+    primary, ring, source = checkin_store._load_fernets()
+    assert source == "env CHECKIN_FERNET_KEY"
+    assert ring == []
+    assert primary.decrypt(primary.encrypt(b"ok")) == b"ok"
+
+
+def test_load_fernets_different_file_key_enters_ring(monkeypatch, tmp_path):
+    """env 主钥与文件旧钥不同：旧钥进解密环，历史密文仍可读。"""
+    from cryptography.fernet import Fernet
+
+    env_key = Fernet.generate_key()
+    file_key = Fernet.generate_key()
+    key_file = tmp_path / "checkin_fernet_key"
+    key_file.write_bytes(file_key)
+    monkeypatch.setenv("CHECKIN_FERNET_KEY", env_key.decode())
+    monkeypatch.delenv("CHECKIN_FERNET_KEY_LEGACY", raising=False)
+    monkeypatch.setattr(checkin_store, "_KEY_FILE", str(key_file))
+    monkeypatch.setattr(checkin_store, "_LEGACY_KEY_FILES", ())
+    primary, ring, _source = checkin_store._load_fernets()
+    assert len(ring) == 1
+    assert ring[0].decrypt(ring[0].encrypt(b"legacy")) == b"legacy"
+    assert checkin_store._fernet_same(ring[0], primary) is False
+
+
 async def test_reencrypt_legacy_jwts_rewrites_only_legacy(monkeypatch):
     """旧密钥解开的行必须用主密钥重写;主密钥行不动,坏密文只计数。"""
     from cryptography.fernet import Fernet
