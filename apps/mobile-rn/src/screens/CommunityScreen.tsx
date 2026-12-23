@@ -37,6 +37,7 @@ import { rnSpacingFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/config'
+import { toAbsoluteUrl } from '../lib/external-url'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -276,7 +277,7 @@ export function CommunityScreen() {
   }
 
   const openLink = (path: string) => {
-    const url = path.startsWith('http') ? path : `${WEB_BASE_URL}${path}`
+    const url = toAbsoluteUrl(path, WEB_BASE_URL)
     // 轮播链接可能指向任意运营页，统一交系统浏览器，不再内嵌 WebView。
     void openExternal(url)
   }

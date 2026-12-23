@@ -12,6 +12,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import { DIRECT_WEB_BASE_URL } from '../lib/config'
+import { toAbsoluteUrl } from '../lib/external-url'
 import { createDirectFetchFallback } from '../lib/direct-transport'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -55,7 +56,7 @@ export function DownloadHubScreen() {
   const openUrl = useMemo(
     () => (url: string) => {
       // `downloads.json` 里既有绝对直链,也有站内相对路径(`/downloads/desktop/*.exe`)
-      const absolute = /^https?:\/\//i.test(url) ? url : `${WEB_BASE_URL}${url}`
+      const absolute = toAbsoluteUrl(url, WEB_BASE_URL)
       void openExternal(absolute)
     },
     [],

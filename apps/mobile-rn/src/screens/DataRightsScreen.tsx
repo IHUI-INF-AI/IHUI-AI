@@ -41,6 +41,7 @@ import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { API_BASE_URL } from '../lib/config'
+import { toAbsoluteUrl } from '../lib/external-url'
 import { logoutAuth } from '../stores/auth-store'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -157,7 +158,7 @@ export default function DataRightsScreen() {
 
   const onDownloadPackage = (url: string) => {
     // POST 返回的是 /api/settings/export/... 相对地址;RN 外部浏览器必须用绝对地址。
-    const absolute = url.startsWith('http') ? url : `${API_BASE_URL}${url}`
+    const absolute = toAbsoluteUrl(url, API_BASE_URL)
     void openExternal(absolute, () => setPkgError(t('dataRights.exportPackageFailed')))
   }
   const pushReceipt = (kind: ReceiptKind, ok: boolean) => {
