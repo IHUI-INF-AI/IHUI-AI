@@ -86,7 +86,6 @@ import {
   Wrench,
   Zap,
   Newspaper,
-  SquareKanban,
   Radar,
 } from 'lucide-react-native'
 import {
@@ -156,7 +155,6 @@ type DrawerNavRouteName =
   | 'McpProjects'
   | 'AgentTimeline'
   | 'ModelsEval'
-  | 'AgentKanban'
   | 'ReaCapabilities'
   | 'Playground'
   | 'ComputerUse'
@@ -894,12 +892,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: BarChart3,
         route: 'ModelsEval',
         target: { type: 'route', name: 'ModelsEval' },
-      },
-      {
-        labelKey: 'agentKanban.title',
-        Icon: SquareKanban,
-        route: 'AgentKanban',
-        target: { type: 'route', name: 'AgentKanban' },
       },
       // 〔2026-12-23 页面治理〕不再挂旧 AgentCanvas 兼容跳转项:无限画布只在 AI 对话屏内
       // (ChatScreen 画布开关可直达),旧深链仍由 AgentCanvasRedirectScreen 兜底。

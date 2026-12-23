@@ -863,7 +863,6 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             href: '/agents',
             pages: [
               p('智能体工作台', '/agent-workbench'),
-              p('智能体看板', '/agent-kanban'),
               p('智能体计划', '/agent-plan'),
               p('智能体运行时', '/agent-runtime'),
               p('活动时间线', '/agent-timeline'),

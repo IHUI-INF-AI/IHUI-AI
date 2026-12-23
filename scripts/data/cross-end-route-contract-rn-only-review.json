@@ -1,7 +1,7 @@
 {
   "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
-  "totalRoutes": 460,
-  "totalScreens": 135,
+  "totalRoutes": 459,
+  "totalScreens": 134,
   "decidedNotApplicable": 135,
   "decidedPlatformDifference": 126,
   "needsReview": 0,
@@ -298,20 +298,6 @@
         "evidence": "2026-11-27 逐屏裁决: Web/RN /agents/categories 走 /api/categories/list 与 /api/categories/:id；小程序 pages/agent-market/index 渲染 AgentMarketScreen，只走 /api/agents，是应用市场列表，不是分类管理页 ⇒ 平台差，不造第二套分类页。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
         "at": "2026-11-27",
         "source": "cross-end-2026-11-27-closure"
-      },
-      "disposition": "decided-not-applicable"
-    },
-    {
-      "rn": "apps/mobile-rn/src/screens/AgentKanbanScreen.tsx",
-      "routes": [
-        "agent-kanban"
-      ],
-      "priorVerdicts": [],
-      "decision": {
-        "verdict": "not-applicable",
-        "evidence": "2026-12-15 小程序维度复核：Web 路由 agent-kanban 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
-        "at": "2026-12-15",
-        "source": "web-rn-parity-2026-12-15"
       },
       "disposition": "decided-not-applicable"
     },

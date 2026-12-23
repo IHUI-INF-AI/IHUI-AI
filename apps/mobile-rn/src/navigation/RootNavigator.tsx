@@ -136,7 +136,6 @@ import { TenantAppsScreen } from '../screens/TenantAppsScreen'
 import { McpProjectsScreen } from '../screens/McpProjectsScreen'
 import { AgentTimelineScreen } from '../screens/AgentTimelineScreen'
 import { ModelsEvalScreen } from '../screens/ModelsEvalScreen'
-import { AgentKanbanScreen } from '../screens/AgentKanbanScreen'
 import { AgentCanvasRedirectScreen } from '../screens/AgentCanvasRedirectScreen'
 import { ReaCapabilitiesScreen } from '../screens/ReaCapabilitiesScreen'
 import { PlaygroundScreen } from '../screens/PlaygroundScreen'
@@ -724,7 +723,6 @@ export type RootStackParamList = {
   McpProjects: undefined
   AgentTimeline: { sessionId?: string } | undefined
   ModelsEval: undefined
-  AgentKanban: undefined
   AgentCanvas: undefined
   ReaCapabilities: undefined
   Playground: undefined
@@ -1554,7 +1552,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="McpProjects" component={McpProjectsScreen} />
             <RootStack.Screen name="AgentTimeline" component={AgentTimelineScreen} />
             <RootStack.Screen name="ModelsEval" component={ModelsEvalScreen} />
-            <RootStack.Screen name="AgentKanban" component={AgentKanbanScreen} />
             <RootStack.Screen name="AgentCanvas" component={AgentCanvasRedirectScreen} />
             <RootStack.Screen name="ReaCapabilities" component={ReaCapabilitiesScreen} />
             <RootStack.Screen name="Playground" component={PlaygroundScreen} />
