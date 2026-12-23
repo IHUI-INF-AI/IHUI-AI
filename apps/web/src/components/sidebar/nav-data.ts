@@ -678,6 +678,9 @@ export const AI_HUB_ITEMS: NavItem[] = [
   { href: '/knowledge-base/edit', labelKey: 'knowledgeBaseEdit', icon: FileEdit },
   { href: '/knowledge-base/search', labelKey: 'knowledgeBaseSearch', icon: FileCheck },
   { href: '/skills/market/purchases', labelKey: 'skillPurchases', icon: Package },
+  // 2026-12-23 页面治理(无站内入口页补登记):/ai-career 与 /rea-capabilities 在 RN 抽屉已有入口,Web 侧此前仅在能力目录可搜到,补进 AI 域。
+  { href: '/ai-career', labelKey: 'aiCareer', icon: TrendingUp },
+  { href: '/rea-capabilities', labelKey: 'reaCapabilities', icon: ShieldCheck },
 ]
 
 /**

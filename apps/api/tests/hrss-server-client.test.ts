@@ -235,5 +235,70 @@ describe('人社会话服务端直连保活', () => {
       vi.unstubAllGlobals()
     }
   })
+
+  it('统一认证也过期时只返回未续签，不伪造已续期', async () => {
+    let hop = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        hop += 1
+        if (hop === 1) {
+          return new Response(null, {
+            status: 302,
+            headers: { location: 'https://user.jl.gov.cn/v1/apigw/none/user/authentication/checklogin' },
+          })
+        }
+        if (hop === 2) {
+          return new Response(null, {
+            status: 302,
+            headers: { location: 'https://ggfw.jlsi.jl.gov.cn/api/login/loginByJsb.do' },
+          })
+        }
+        if (hop === 3) {
+          return new Response(null, {
+            status: 302,
+            headers: { location: 'https://user.jl.gov.cn/login' },
+          })
+        }
+        return new Response('<html>请登录</html>', { status: 200 })
+      }),
+    )
+    try {
+      const payload: OfficialSessionPayload = {
+        version: 1,
+        channel: 'hrss',
+        accountLabel: '测试账号',
+        accountKey: 'test-key',
+        capturedAt: '2026-12-22T02:43:30.409Z',
+        expiresAt: null,
+        cookies: [
+          {
+            name: 'TERMINAL-JTOKEN-JLRSWT',
+            value: '',
+            domain: 'ggfw.jlsi.jl.gov.cn',
+            path: '/',
+            secure: true,
+            httpOnly: true,
+            session: true,
+          },
+          {
+            name: 'xyack',
+            value: 'expired',
+            domain: 'user.jl.gov.cn',
+            path: '/',
+            secure: true,
+            httpOnly: true,
+            session: true,
+          },
+        ],
+        storages: [],
+      }
+      const result = await renewHrssSessionViaSso(payload)
+      expect(result.renewed).toBe(false)
+      expect(result.detail).toContain('需要重新登录')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
