@@ -4780,6 +4780,14 @@ const APP_SHELL_CORE_ROUTES = [
 ]
 const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   ...APP_SHELL_CORE_ROUTES,
+  // 全量清单补齐并前置：以下 18 页此前漏在名单外，边缘重启/切流后首位访客冷回源实测 300~535ms。
+  '/assets/recharge/fail', '/assets/recharge/success',
+  '/community/asks/edit', '/community/circles/post', '/community/plaza/new',
+  '/developer/relay/benefits', '/developer/relay/keys', '/developer/relay/usage',
+  '/docs/manual/developer-access', '/edu/parent/bind', '/learn/payment/confirm',
+  '/member/exam/record', '/member/exam/sign-up',
+  '/news/ai-world/create', '/news/ai-world/favorites', '/news/articles/edit',
+  '/skills/market/earnings', '/skills/market/purchases',
   '/a2a', '/about', '/account-pool', '/activities', '/agent-kanban', '/agent-plan', '/agent-runtime',
   '/agent-timeline', '/agents', '/ai-career', '/ai-generation', '/ai-skills', '/all', '/app-permissions',
   '/app-square', '/artifacts', '/automations', '/available-channels', '/business-card', '/business-license',
@@ -6104,6 +6112,13 @@ const INACTIVE_TARGET_PRIORITY_ROUTES = [
   '/', '/login', '/pricing', '/news', '/all', '/vip', '/download/desktop', '/download/android-apk',
   '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
   '/agent-workbench', '/agent-canvas', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
+  '/assets/recharge/fail', '/assets/recharge/success',
+  '/community/asks/edit', '/community/circles/post', '/community/plaza/new',
+  '/developer/relay/benefits', '/developer/relay/keys', '/developer/relay/usage',
+  '/docs/manual/developer-access', '/edu/parent/bind', '/learn/payment/confirm',
+  '/member/exam/record', '/member/exam/sign-up',
+  '/news/ai-world/create', '/news/ai-world/favorites', '/news/articles/edit',
+  '/skills/market/earnings', '/skills/market/purchases',
 ]
 function inactiveTargetWarmRoutes() {
   const ordered = []
