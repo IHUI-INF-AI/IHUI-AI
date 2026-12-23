@@ -5526,6 +5526,95 @@ async function discoverHotDynamicPrewarmRoutes() {
   discoveredDynamicContentRoutesAt = Date.now()
   return routes
 }
+// 全部公开内容分页清单：资讯/故事/分类/文章/标签的最新页只覆盖首页附近，分页深处还有上千条历史详情。
+// 单独用较长缓存周期做一次全量清单发现，供长尾中文默认桶预热与备色预热使用，避免每10秒把分页接口全打一遍。
+let fullPublicContentRoutes = []
+let fullPublicContentRoutesAt = 0
+let fullPublicContentRouteSet = new Set()
+let fullPublicContentDiscoveryPromise = null
+const FULL_PUBLIC_CONTENT_DISCOVERY_TTL_MS = 300000
+async function discoverFullPublicContentRoutes() {
+  if (fullPublicContentRoutes.length && Date.now() - fullPublicContentRoutesAt < FULL_PUBLIC_CONTENT_DISCOVERY_TTL_MS) {
+    return fullPublicContentRoutes
+  }
+  if (fullPublicContentDiscoveryPromise) return fullPublicContentDiscoveryPromise
+  fullPublicContentDiscoveryPromise = (async () => {
+    const routes = []
+    const seen = new Set(PUBLIC_PREWARM_ROUTES.map(([route]) => route))
+    const add = (route) => {
+      if (!route || seen.has(route)) return
+      seen.add(route)
+      routes.push(route)
+    }
+    const addStories = (payload) => {
+      const entries = payload && payload.data && Array.isArray(payload.data.entries) ? payload.data.entries : []
+      for (const entry of entries) {
+        const publicId = entry && typeof entry.publicId === 'string' ? entry.publicId.trim() : ''
+        if (/^[A-Za-z0-9_-]{8,64}$/.test(publicId)) add(`/news/story/${encodeURIComponent(publicId)}`)
+      }
+    }
+    const addArticles = (payload) => {
+      const list = payload && payload.data && Array.isArray(payload.data.list) ? payload.data.list : []
+      for (const article of list) {
+        const id = article && typeof article.id === 'string' ? article.id.trim() : ''
+        if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) add(`/news/articles/${encodeURIComponent(id)}`)
+      }
+    }
+    const [feed, storiesFirst, tags, categories, articlesFirst] = await Promise.all([
+      fetchLocalJsonForPrewarm('/api/news/feed?limit=100'),
+      fetchLocalJsonForPrewarm('/api/news/stories?limit=30'),
+      fetchLocalJsonForPrewarm('/api/tags?limit=100'),
+      fetchLocalJsonForPrewarm('/api/news/categories'),
+      fetchLocalJsonForPrewarm('/api/news/articles?pageSize=100'),
+    ])
+    const items = feed && feed.data && Array.isArray(feed.data.items) ? feed.data.items : []
+    for (const item of items) {
+      const id = item && typeof item.id === 'string' ? item.id.trim() : ''
+      if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) add(`/news/${encodeURIComponent(id)}`)
+    }
+    const categoryList = categories && categories.data && Array.isArray(categories.data.list) ? categories.data.list : []
+    for (const category of categoryList) {
+      const id = category && typeof category.id === 'string' ? category.id.trim() : ''
+      if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) add(`/news/category/${encodeURIComponent(id)}`)
+    }
+    addArticles(articlesFirst)
+    addStories(storiesFirst)
+    const tagList = tags && tags.data && Array.isArray(tags.data.tags) ? tags.data.tags : []
+    for (const tag of tagList) {
+      const slug = tag && typeof tag.slug === 'string' ? tag.slug.trim() : ''
+      if (slug && slug.length <= 64 && !/[\/?#|]/.test(slug)) add(`/tags/${encodeURIComponent(slug)}`)
+    }
+    const extra = []
+    const storyPages = Math.max(0, Math.min(200, Number(storiesFirst && storiesFirst.data && storiesFirst.data.pageCount) || 0))
+    for (let p = 2; p <= storyPages; p++) extra.push({ kind: 'stories', page: p })
+    const articleTotal = Number(articlesFirst && articlesFirst.data && articlesFirst.data.total) || 0
+    const articlePageSize = Math.max(1, Number(articlesFirst && articlesFirst.data && articlesFirst.data.pageSize) || 100)
+    const articlePages = Math.max(0, Math.min(200, Math.ceil(articleTotal / articlePageSize)))
+    for (let p = 2; p <= articlePages; p++) extra.push({ kind: 'articles', page: p })
+    const results = new Array(extra.length)
+    let cursor = 0
+    const worker = async () => {
+      while (cursor < extra.length) {
+        const i = cursor++
+        const item = extra[i]
+        results[i] = item.kind === 'stories'
+          ? await fetchLocalJsonForPrewarm(`/api/news/stories?limit=30&page=${item.page}`)
+          : await fetchLocalJsonForPrewarm(`/api/news/articles?pageSize=${articlePageSize}&page=${item.page}`)
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(8, Math.max(1, extra.length)) }, () => worker()))
+    for (const payload of results) {
+      if (!payload) continue
+      if (payload.data && Array.isArray(payload.data.list)) addArticles(payload)
+      else addStories(payload)
+    }
+    fullPublicContentRoutes = routes
+    fullPublicContentRouteSet = new Set(routes)
+    fullPublicContentRoutesAt = Date.now()
+    return routes
+  })().catch(() => fullPublicContentRoutes).finally(() => { fullPublicContentDiscoveryPromise = null })
+  return fullPublicContentDiscoveryPromise
+}
 function prewarmPublicPages() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
   if (publicPrewarmPromise) return publicPrewarmPromise
@@ -5711,6 +5800,59 @@ function prewarmHotDynamicPages(opts = {}) {
     if (hotDynamicPrewarmPromise === p) hotDynamicPrewarmPromise = null
   })
   hotDynamicPrewarmPromise = p
+  return p
+}
+let longTailPrewarmPromise = null
+let lastLongTailPrewarmAt = 0
+let startupCorePrewarmDone = false
+const LONG_TAIL_PREWARM_INTERVAL_MS = 30000
+// 全部历史公开详情页（故事两千余条、文章一千余条）默认中文桶的轮转预热：
+// 首屏热门只占全部内容的零头，长尾页经站内翻页/搜索/外链进入时同样不能冷回源；
+// 每条只铺默认中文自动币种桶（不预派生显式币种桶），控制在内存余量内覆盖全量路由。
+function prewarmLongTailPublicPages(opts = {}) {
+  if (!(LOGIN_CACHE_TTL_MS > 0) || !(PUBLIC_CACHE_TTL_MS > 0) || !startupCorePrewarmDone) return Promise.resolve()
+  if (longTailPrewarmPromise) return longTailPrewarmPromise
+  const now = Date.now()
+  if (!opts.force && now - lastLongTailPrewarmAt < LONG_TAIL_PREWARM_INTERVAL_MS) return Promise.resolve()
+  if (hotDynamicPrewarmPromise) return Promise.resolve()
+  lastLongTailPrewarmAt = now
+  const epoch = prewarmEpoch
+  const p = (async () => {
+    let routes = []
+    try { routes = await discoverFullPublicContentRoutes() } catch {}
+    if (!routes.length || epoch !== prewarmEpoch) return
+    const keys = []
+    const freshUntil = Date.now() + Math.max(15000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.5))
+    for (const route of routes) {
+      const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
+      const existing = loginCache.get(key)
+      if (existing && existing.expiresAt > freshUntil) continue
+      keys.push(key)
+    }
+    if (!keys.length) return
+    const startedAt = Date.now()
+    let cursor = 0
+    let ok = 0
+    let fail = 0
+    const worker = async () => {
+      while (cursor < keys.length && epoch === prewarmEpoch) {
+        const key = keys[cursor++]
+        try {
+          const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false }), epoch)
+          if (result && result.entry) ok++
+          else fail++
+        } catch { fail++ }
+      }
+    }
+    await Promise.all(Array.from({ length: 2 }, () => worker()))
+    if (epoch !== prewarmEpoch) return
+    console.log(`${new Date().toISOString()} prewarm longtail public done ${routes.length} routes ${ok}/${keys.length} ok fail=${fail} ${Date.now() - startedAt}ms`)
+  })().catch((err) => {
+    console.log(`${new Date().toISOString()} prewarm longtail public error ${(err && err.message) || err}`)
+  }).finally(() => {
+    if (longTailPrewarmPromise === p) longTailPrewarmPromise = null
+  })
+  longTailPrewarmPromise = p
   return p
 }
 // 登录后核心工作页与高频应用页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
@@ -7266,6 +7408,8 @@ function startHeavyWarmIfIdle() {
       const coreShells = prewarmAppShellCoreFirst().catch(() => {})
       await coreShells
       await prewarmAppShells().catch(() => {})
+      startupCorePrewarmDone = true
+      prewarmLongTailPublicPages({ force: true }).catch(() => {})
       // 多语言消息与静态资源改按需回源入缓存：此前重启后全量扫描数百页 HTML 再批量高质压缩，
       // 实测占用主线程/线程池数十秒，把真实首访拖到 2~7 秒；HTML 快照已覆盖热页，不再周期性全量重扫。
       await apis
@@ -7352,6 +7496,7 @@ function inactiveTargetWarmRoutes() {
     return ordered
   }
   for (const route of discoveredDynamicContentRoutes) push(route)
+  for (const route of fullPublicContentRoutes) push(route)
   const contentPriority = (route) => /^(\/docs\/|\/compare\/|\/use-cases\/|\/community\/(asks|circles)$|\/members$)/.test(route)
   for (const route of PUBLIC_EXTRA_STATIC_ROUTES) {
     if (contentPriority(route)) push(route)
@@ -7365,7 +7510,7 @@ function inactiveTargetWarmRoutes() {
   for (const route of APP_SHELL_PREWARM_ROUTES) push(route)
   return ordered
 }
-const STAGED_INACTIVE_HTML_MAX_ROUTES = Number(process.env.IHUI_LOCAL_EDGE_STAGED_HTML_MAX_ROUTES || 8000)
+const STAGED_INACTIVE_HTML_MAX_ROUTES = Number(process.env.IHUI_LOCAL_EDGE_STAGED_HTML_MAX_ROUTES || 20000)
 const STAGED_INACTIVE_HTML_MAX_BYTES = 2 * 1024 * 1024
 function inactiveStagedPlan(route) {
   let publicKey = ''
@@ -7612,10 +7757,11 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
         firstPublic = false
         headerBuf += JSON.stringify(record)
         publicCount += 1
-        if (headerBuf.length >= 1024 * 1024) {
+        if (headerBuf.length >= 512 * 1024) {
           const chunk = headerBuf
           headerBuf = ''
           await handle.writeFile(chunk, 'utf8')
+          await new Promise((r) => setImmediate(r))
         }
       }
       headerBuf += '],"dynamic":['
@@ -7641,10 +7787,11 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
         firstDynamic = false
         headerBuf += JSON.stringify(record)
         dynamicCount += 1
-        if (headerBuf.length >= 1024 * 1024) {
+        if (headerBuf.length >= 512 * 1024) {
           const chunk = headerBuf
           headerBuf = ''
           await handle.writeFile(chunk, 'utf8')
+          await new Promise((r) => setImmediate(r))
         }
       }
       if (!publicCount && !dynamicCount) {
@@ -7656,6 +7803,7 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
       const blobLens = blobs.map((b) => b.length)
       headerBuf += `],"flights":${JSON.stringify(flights)},"i18n":${JSON.stringify(i18n)},"blobLens":${JSON.stringify(blobLens)}}\n`
       await handle.writeFile(headerBuf, 'utf8')
+      await new Promise((r) => setImmediate(r))
       const WRITE_BATCH_BYTES = 16 * 1024 * 1024
       const batch = Buffer.allocUnsafe(WRITE_BATCH_BYTES)
       let filled = 0
@@ -7667,6 +7815,8 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
           wrote += res.bytesWritten
         }
         filled = 0
+        // 每写完一批显式让出一次事件循环，防止连续异步写盘完成回调把访客请求饿出秒级尾延迟。
+        await new Promise((r) => setImmediate(r))
       }
       for (const body of blobs) {
         let off = 0
@@ -7967,6 +8117,7 @@ function schedulePreparedSnapshotPersist() {
 // 运行期不再每 5 分钟重建数百 MB 快照：序列化数千条目会触发大堆 GC 与磁盘写，实测把公网命中页拖出 2~5 秒停顿。
   // 活跃快照改由部署/受控重启窗口落盘，运行期保持内存缓存直接服务。
   const PREPARED_SNAPSHOT_MIN_INTERVAL_MS = 24 * 60 * 60 * 1000
+const PREPARED_SNAPSHOT_PREWARM_WRITE_INTERVAL_MS = 300000
 function armPreparedSnapshotPersistTimer(delayMs) {
   if (preparedSnapshotPersistTimer) return
   const waitMs = Math.max(1000, delayMs)
@@ -7976,6 +8127,15 @@ function armPreparedSnapshotPersistTimer(delayMs) {
     preparedSnapshotPersistDueAt = 0
     if (preparedSnapshotWritePromise || inactiveTargetWarmPromise) {
       if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(5000)
+      return
+    }
+    // 长尾全量预热期间条目每几秒新增一批，若按 64 条增量立刻落盘会把 2~3GB 快照写成每十几秒一次；
+    // 限制为最多每 5 分钟落一次，既保证长尾逐步进快照，又不给磁盘和事件循环持续压力。
+    const longTailDefer = longTailPrewarmPromise
+      ? (lastPreparedSnapshotSavedAt ? PREPARED_SNAPSHOT_PREWARM_WRITE_INTERVAL_MS - (Date.now() - lastPreparedSnapshotSavedAt) : 0)
+      : 0
+    if (longTailDefer > 0) {
+      if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(Math.min(300000, Math.max(5000, longTailDefer + 1000)))
       return
     }
     const remain = lastPreparedSnapshotSavedAt
@@ -8476,10 +8636,11 @@ function prewarmInactiveWebTarget() {
   // 换槽后原活跃色变成“非活跃”，它上面还是刚下线的旧构建：标记早于切流时刻就不再预热。
   if (lastActiveWebColorChangeAt && mtimeMs < lastActiveWebColorChangeAt - 5000) return
   // 切流前先拿到当前全部公开内容详情路由，避免备色只暖静态页而把详情页留给切流后的首位访客。
-  if (!discoveredDynamicContentRoutesAt) {
+  if (!discoveredDynamicContentRoutesAt || !fullPublicContentRoutesAt) {
     if (!inactiveContentDiscoveryStarted) {
       inactiveContentDiscoveryStarted = true
-      discoverHotDynamicPrewarmRoutes().catch(() => {}).finally(() => { inactiveContentDiscoveryStarted = false })
+      Promise.all([discoverHotDynamicPrewarmRoutes(), discoverFullPublicContentRoutes()])
+        .catch(() => {}).finally(() => { inactiveContentDiscoveryStarted = false })
     }
     return
   }
@@ -8495,12 +8656,17 @@ function prewarmInactiveWebTarget() {
   const isCancelled = () => activeWebColor !== active ? true : inactiveTargetWarmGeneration !== generation
   const startActive = active
   const routes = inactiveTargetWarmRoutes()
+  const hotContentRouteSet = new Set(discoveredDynamicContentRoutes)
   const routeTasks = []
   for (const route of routes) {
     const stagePlan = inactiveStagedPlan(route)
     const tasks = []
     if (stagePlan && stagePlan.kind === 'public') {
-      for (const plan of [stagePlan, ...inactiveStagedPublicVariantPlans(route, stagePlan)]) {
+      // 历史长尾全量路由在备色里只铺默认中文桶，避免数千页 × 10 语言 SSR 撑爆切流等待和内存；
+      // 当前热门内容路由仍铺满 10 个 auto 桶，长尾外语桶由切流后按需派生并留在持久快照里。
+      const longTailOnly = fullPublicContentRouteSet.has(route) && !hotContentRouteSet.has(route)
+      const variantPlans = longTailOnly ? [] : inactiveStagedPublicVariantPlans(route, stagePlan)
+      for (const plan of [stagePlan, ...variantPlans]) {
         tasks.push({ route, kind: 'public', key: plan.key, headers: plan.headers })
       }
     } else if (stagePlan && stagePlan.kind === 'dynamic') {
@@ -9425,6 +9591,7 @@ if (LOGIN_CACHE_TTL_MS > 0) {
   if (INTERNAL_HTTP_PORT > 0) {
     setTimeout(() => { prewarmHotDynamicPages({ force: true }).catch(() => {}) }, 100).unref?.()
     setInterval(() => { prewarmHotDynamicPages().catch(() => {}) }, HOT_DYNAMIC_PREWARM_INTERVAL_MS).unref?.()
+    setInterval(() => { prewarmLongTailPublicPages().catch(() => {}) }, LONG_TAIL_PREWARM_INTERVAL_MS).unref?.()
   }
   // 公开 JSON 独立短节拍刷新:不被长耗时的静态资源/公开页预热拖住,避免 60 秒 TTL 过期后掉到 STALE。
   const apiWarmEvery = Math.max(5000, Math.min(15000, refreshEvery))
