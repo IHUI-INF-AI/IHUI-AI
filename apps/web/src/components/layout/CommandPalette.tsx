@@ -13,6 +13,7 @@ import { fetchApi } from '@ihui/api-client'
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useWorkPanelStore } from '@/stores/work-panel'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import {
   isMasterAgent,
   unifiedRowLabel,
@@ -205,6 +206,7 @@ export function CommandPalette({
       onOpenChange(false)
       switch (cmd.action.type) {
         case 'navigate':
+          if (cmd.id === 'chat') useAiPanelStore.getState().openPanel()
           navigate(cmd.action.href)
           break
         case 'ideTab':

@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import {
   BookOpen,
@@ -51,7 +52,7 @@ const quickstartJsonLd = {
           '@type': 'HowToStep',
           position: 1,
           name: '注册账号',
-          text: '访问 https://www.aizhs.top/sso/register,使用邮箱或 GitHub 登录,无需信用卡;注册后每天赠送 1 智汇值(100 分,当天有效)。',
+          text: '访问 https://www.aizhs.top/sso/register,使用邮箱或 GitHub 登录,无需信用卡;注册后每天赠送 100 智汇值(价值 1 元,当天有效)。',
           url: 'https://www.aizhs.top/sso/register',
           image: 'https://www.aizhs.top/images/logo.png',
         },
@@ -287,8 +288,8 @@ export default function QuickstartPage() {
                   <a href="https://www.aizhs.top/sso/register" className="text-primary underline">
                     https://www.aizhs.top/sso/register
                   </a>
-                  ,使用邮箱或 GitHub/Google/微信 登录,无需信用卡;注册后每天赠送 1 智汇值(100
-                  分,当天有效)。
+                  ,使用邮箱或 GitHub/Google/微信 登录,无需信用卡;注册后每天赠送 100 智汇值(价值 1
+                  元,当天有效)。
                 </p>
                 <p className="font-[weight:inherit] text-label text-muted-foreground">
                   <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
@@ -378,9 +379,9 @@ export default function QuickstartPage() {
                 <h3 className="section-title">上传知识库(可选)</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   在{' '}
-                  <a href="https://www.aizhs.top/knowledge-base" className="text-primary underline">
+                  <Link href="/knowledge-base" className="text-primary underline">
                     知识库
-                  </a>
+                  </Link>
                   页面上传文档,系统自动处理:
                 </p>
                 <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
@@ -388,9 +389,9 @@ export default function QuickstartPage() {
                     上传入口可选格式:PDF、Word(.docx)、Markdown、TXT、HTML(.html/.htm)
                     —即文件选择框列出的 6 种扩展名;Excel / CSV / PPT 等当前不经此入口,需走 API
                     上传。解析与预览能力分级见
-                    <a href="/docs/rag" className="text-primary underline">
+                    <Link href="/docs/rag" className="text-primary underline">
                       知识库 RAG
-                    </a>
+                    </Link>
                     的「支持的文档类型」。
                   </li>
                   <li>混合检索:向量 + BM25 + 知识图谱</li>

@@ -35,6 +35,8 @@ export interface CapabilityItem {
   desc: string
   /** 真实功能页路由 */
   href: string
+  /** 点击时是否直接在当前位置展开 AI 面板(对话入口统一走首页 + 面板，不再跳裸 /chat) */
+  opensChat?: boolean
 }
 
 export interface CapabilityDomain {
@@ -67,7 +69,8 @@ export const CAPABILITY_DOMAINS: CapabilityDomain[] = [
         id: 'chat',
         name: 'AI 对话',
         desc: '多模型任选，联网搜索、文件解析、语音输入',
-        href: '/chat',
+        href: '/',
+        opensChat: true,
       },
       {
         id: 'agents',
@@ -442,7 +445,7 @@ export const CAPABILITY_DOMAINS: CapabilityDomain[] = [
     tagline: '网页、桌面、手机、插件、命令行同源',
     icon: MonitorSmartphone,
     items: [
-      { id: 'web', name: 'Web 网页版', desc: '打开浏览器即用，无需安装', href: '/chat' },
+      { id: 'web', name: 'Web 网页版', desc: '打开浏览器即用，无需安装', href: '/', opensChat: true },
       {
         id: 'desktop',
         name: '桌面客户端',

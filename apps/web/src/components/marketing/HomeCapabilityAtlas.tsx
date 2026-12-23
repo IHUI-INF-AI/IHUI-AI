@@ -217,6 +217,11 @@ export function HomeCapabilityAtlas() {
                         <li key={item.id}>
                           <Link
                             href={item.href}
+                            onClick={
+                              item.opensChat
+                                ? () => useAiPanelStore.getState().openPanel()
+                                : undefined
+                            }
                             prefetch={false}
                             title={`${item.name}：${item.desc}`}
                             {...bindHover(item)}
@@ -270,6 +275,11 @@ export function HomeCapabilityAtlas() {
                       <li key={item.id} className="min-w-0">
                         <Link
                           href={item.href}
+                          onClick={
+                            item.opensChat
+                              ? () => useAiPanelStore.getState().openPanel()
+                              : undefined
+                          }
                           prefetch={false}
                           title={`${item.name}：${item.desc}`}
                           {...bindHover(item)}

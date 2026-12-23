@@ -38,6 +38,7 @@ import {
 } from 'lucide-react'
 
 import { Badge, Button, TapTarget, Input } from '@ihui/ui-react'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import { Tooltip } from '@/components/feedback'
 import { LocalFolderPicker } from '@/components/workspace/local-folder-picker'
 import { cn } from '@/lib/utils'
@@ -502,7 +503,7 @@ export function TaskDetail({
               <p className="font-medium">{t('approvalBannerTitle')}</p>
               <p className="mt-0.5">{t('approvalBannerDesc')}</p>
             </div>
-            <Link href="/chat" className="shrink-0 text-caption font-semibold underline">
+            <Link href="/" onClick={() => useAiPanelStore.getState().openPanel()} className="shrink-0 text-caption font-semibold underline">
               {t('goConfirm')}
             </Link>
           </div>
