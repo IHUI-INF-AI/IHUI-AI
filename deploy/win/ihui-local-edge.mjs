@@ -2398,6 +2398,9 @@ let loginCacheEpoch = 0
 // 预热世代号：每次切构建/清 HTML 缓存都递增；旧世代的后台预热工人处理完手头这一发就立即退出，
 // 绝不和新世代并发抢同一个 Next 单进程 SSR（否则叠两三轮会把每条路由拖到数秒）。
 let prewarmEpoch = 0
+// 最近一次真实访客请求时间（内网预热端口的自发请求不算）：预热工人看到访客刚来过就暂停，
+// 避免把十几发 SSR 排在前面让用户的冷首访等出秒级；空闲后自动续跑。
+let lastUserRequestAt = 0
 function webBuildRevision(sig) {
   const s = String(sig || '')
   const i = s.indexOf(':')
@@ -4731,6 +4734,8 @@ function prewarmPublicPages() {
     let cursor = 0
     const worker = async () => {
       while (cursor < selectedKeys.length && epoch === prewarmEpoch) {
+        while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 1200) await new Promise((r) => setTimeout(r, 120))
+        if (epoch !== prewarmEpoch) break
         const key = selectedKeys[cursor++]
         await refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }).then((result) => {
           prewarmEntryFlightEncodings(result.entry)
@@ -4740,8 +4745,8 @@ function prewarmPublicPages() {
         })
       }
     }
-    // 只开 2 个工人：Next SSR 是单进程吞吐上限，开 6 路只是把请求堆在它门口，真实访客恰好进来要排在十几发后面多等数秒。
-    await Promise.all(Array.from({ length: 2 }, worker))
+    // 空闲时 4 路并行尽快铺满；真实访客一出现就整批暂停让路，不再让首访排在预热长队后面。
+    await Promise.all(Array.from({ length: 4 }, worker))
     if (epoch !== prewarmEpoch) {
       console.log(`${new Date().toISOString()} prewarm public superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${selectedKeys.length} keys`)
       return
@@ -4875,6 +4880,8 @@ function prewarmAppShells() {
   let cursor = 0
   const worker = async () => {
     while (cursor < queue.length && epoch === prewarmEpoch) {
+      while (epoch === prewarmEpoch && Date.now() - lastUserRequestAt < 1200) await new Promise((r) => setTimeout(r, 120))
+      if (epoch !== prewarmEpoch) break
       const item = queue[cursor++]
       await new Promise((resolve) => {
         const headers = {
@@ -4897,8 +4904,7 @@ function prewarmAppShells() {
     }
   }
   const p = (async () => {
-    // 同上：2 路足够吃满单进程 SSR，又不会让真实首访排在长队后面等出秒级。
-    await Promise.all(Array.from({ length: 2 }, worker))
+    await Promise.all(Array.from({ length: 4 }, worker))
     if (epoch !== prewarmEpoch) {
       console.log(`${new Date().toISOString()} prewarm app shells superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${queue.length} requests`)
       return
@@ -6100,6 +6106,7 @@ function warmAll() {
 
 function handle(req, res) {
   const started = Date.now()
+  if (!req.headers['x-ihui-edge-prewarm'] && req.socket && req.socket.localPort !== INTERNAL_HTTP_PORT) lastUserRequestAt = started
   // R36：每个请求入口都做节流构建探测（含绕过缓存的查询串页面与分片请求），
   // 绝不把旧构建 manifest 的 core chunk 桩发给新构建页面。
   syncActiveWebBuild()
