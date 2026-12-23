@@ -1476,10 +1476,10 @@ export function ConnectivityAnalysisPanel({
                               r.degraded && 'bg-destructive/[0.04]',
                             )}
                           >
-                            <td className="w-[200px] max-w-[220px] px-2 py-1.5 align-top">
+                            <td className="w-[190px] max-w-[230px] px-2 py-1.5 align-top">
                               <div className="flex items-start gap-1">
                                 <span
-                                  className="break-words font-mono text-size-caption leading-tight text-foreground"
+                                  className="line-clamp-2 break-all font-mono text-size-caption leading-tight text-foreground"
                                   title={r.model}
                                 >
                                   {r.model}
@@ -1488,7 +1488,7 @@ export function ConnectivityAnalysisPanel({
                                   <WifiOff className="mt-0.5 h-3 w-3 shrink-0 text-danger-text" />
                                 ) : null}
                               </div>
-                              <div className="mt-0.5 flex items-center gap-1 text-size-badge text-muted-foreground">
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
                                 <span
                                   className={cn(
                                     'inline-flex shrink-0 rounded px-1 py-0.5',
@@ -1499,20 +1499,22 @@ export function ConnectivityAnalysisPanel({
                                 >
                                   {r.source === 'relay' ? '中转计费' : '平台自用'}
                                 </span>
-                                <span className={cn('shrink-0 rounded px-1 py-0.5', gradeTone)}>
+                                {r.displayName ? (
+                                  <span className="truncate" title={r.displayName}>
+                                    {r.displayName}
+                                  </span>
+                                ) : null}
+                                {r.providerCode ? (
+                                  <span className="rounded bg-muted px-1 py-0.5">
+                                    {r.providerCode}
+                                  </span>
+                                ) : null}
+                                <span className={cn('rounded px-1 py-0.5', gradeTone)}>
                                   {GRADE_LABEL[r.grade.tier]}
-                                </span>
-                                <span
-                                  className="min-w-0 truncate"
-                                  title={[r.displayName, r.providerCode]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                >
-                                  {[r.displayName, r.providerCode].filter(Boolean).join(' · ')}
                                 </span>
                               </div>
                             </td>
-                            <td className="w-[116px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
+                            <td className="w-[118px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
                               <div>{r.calls} 次</div>
                               <div className={cn('text-size-badge', rowSuccessTone)}>
                                 成功 {fmtPct(rowSuccess)}
@@ -1522,7 +1524,7 @@ export function ConnectivityAnalysisPanel({
                               </div>
                             </td>
                             <td
-                              className="w-[120px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums"
+                              className="w-[126px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums"
                               data-tooltip={`输入 ${r.promptTokens.toLocaleString('zh-CN')} Token · 输出 ${r.completionTokens.toLocaleString('zh-CN')} Token · 最近 5 分钟 ${r.fiveMinVolume.toLocaleString('zh-CN')} Token`}
                             >
                               <div>{fmtTokenCount(r.tokens)} Token</div>
@@ -1530,7 +1532,7 @@ export function ConnectivityAnalysisPanel({
                                 5 分钟 TPS {fmtRate(r.tps5m)}
                               </div>
                             </td>
-                            <td className="w-[184px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
+                            <td className="w-[188px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
                               <div>
                                 平均 {fmtLatency(r.avgLatencyMs)} · 95% {fmtLatency(r.p95LatencyMs)}
                               </div>
@@ -1541,7 +1543,7 @@ export function ConnectivityAnalysisPanel({
                                   : `${fmtRate(r.generationTps, 1)} Token/秒`}
                               </div>
                             </td>
-                            <td className="w-[150px] max-w-[170px] px-2 py-1.5 align-top">
+                            <td className="w-[160px] max-w-[180px] px-2 py-1.5 align-top">
                               <div className="flex flex-wrap items-center gap-1 text-size-badge">
                                 <span className={cn('inline-flex rounded px-1.5 py-0.5', test.cls)}>
                                   {test.label}

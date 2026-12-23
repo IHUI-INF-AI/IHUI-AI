@@ -451,6 +451,46 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
     expect(fastCancelled).toBe(true)
   })
 
+  it('Gitee 405 ⇒ 同时中止其它分片的挂起请求,不被慢连接拖到停滞超时才回退', async () => {
+    let requests = 0
+    let otherAborted = false
+    const transport: PartTransport = {
+      get(_url, _timeout, cancellation) {
+        requests += 1
+        if (requests === 1) return Promise.resolve({ status: 405, body: new ArrayBuffer(0) })
+        return new Promise((_resolve, reject) => {
+          cancellation.onCancel(() => {
+            otherAborted = true
+            reject(new DownloadCancelledError())
+          })
+        })
+      },
+    }
+    const pending = downloadApkParts({
+      manifestUrl: hManifestUrl,
+      expectedVersion: VERSION,
+      uri: URI,
+      minTotalBytes: 1,
+      concurrency: 2,
+      manifestTransport: hManifestTransport,
+      transport,
+      stallTimeoutMs: 1000,
+      progressIntervalMs: 50,
+      hybrid: {
+        giteeParts: 2,
+        downloadFastPrefix: async (_uri, _bytes, _onProgress, cancellation) => {
+          await new Promise<void>((_resolve, reject) => {
+            cancellation.onCancel(() => reject(new DownloadCancelledError()))
+          })
+        },
+      },
+    })
+
+    await expect(pending).rejects.toThrow(/返回 405/)
+    expect(requests).toBe(2)
+    expect(otherAborted).toBe(true)
+  })
+
   it('快腿前缀长度不符 ⇒ 判失败,绝不把残包留给安装器', async () => {
     const transport = hybridTransport([])
     await expect(
@@ -498,6 +538,123 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
     })
     const file = FILE_MOCK.registry.get(URI)
     expect(Array.from(file!.buf)).toEqual(Array.from(H_FULL))
+    expect(result.bytes).toBe(H_TOTAL)
+  })
+
+  it('分片地址走 raw.giteeusercontent.com 直链 ⇒ 允许域放行并正常拼包', async () => {
+    const rawBase = 'https://raw.giteeusercontent.com/JLSLSSZWHYXGS_0/ihui-apk-leg/raw/master'
+    const rawManifestUrl = `${rawBase}/ihui-ai-parts.json`
+    const urls: string[] = []
+    const rawManifest: ManifestTransport = {
+      async get(url) {
+        expect(url).toBe(rawManifestUrl)
+        return JSON.stringify({
+          schema: PARTS_MANIFEST_SCHEMA,
+          version: VERSION,
+          totalBytes: H_TOTAL,
+          parts: H_NAMES.map((name, i) => ({ name, size: H_SIZES[i] })),
+        })
+      },
+    }
+    const result = await downloadApkParts({
+      manifestUrl: rawManifestUrl,
+      expectedVersion: VERSION,
+      uri: URI,
+      minTotalBytes: 1,
+      concurrency: 2,
+      manifestTransport: rawManifest,
+      transport: {
+        async get(url, _timeout, _cancellation, onBytes) {
+          urls.push(url)
+          const index = H_NAMES.findIndex((name) => url === `${rawBase}/${name}`)
+          if (index < 0) throw new Error(`未知分片地址:${url}`)
+          const start = H_SIZES.slice(0, index).reduce((a, b) => a + b, 0)
+          const slice = H_FULL.slice(start, start + H_SIZES[index]!)
+          onBytes(slice.byteLength)
+          return {
+            status: 200,
+            body: slice.buffer.slice(slice.byteOffset, slice.byteOffset + slice.byteLength),
+          }
+        },
+      },
+    })
+    expect(urls).toEqual(H_NAMES.map((name) => `${rawBase}/${name}`))
+    expect(Array.from(FILE_MOCK.registry.get(URI)!.buf)).toEqual(Array.from(H_FULL))
+    expect(result.bytes).toBe(H_TOTAL)
+  })
+
+  it('分片腿宽限期未收齐 ⇒ 放弃分片并立刻用快腿 Range 补拉后缀,不被慢腿拖死', async () => {
+    let aborted = 0
+    const slowTransport: PartTransport = {
+      get(_url, _timeout, cancellation) {
+        return new Promise((_resolve, reject) => {
+          cancellation.onCancel(() => {
+            aborted += 1
+            reject(new DownloadCancelledError())
+          })
+        })
+      },
+    }
+    const remainderCalls: Array<[number, number]> = []
+    const result = await downloadApkParts({
+      manifestUrl: hManifestUrl,
+      expectedVersion: VERSION,
+      uri: URI,
+      minTotalBytes: 1,
+      concurrency: 2,
+      manifestTransport: hManifestTransport,
+      transport: slowTransport,
+      progressIntervalMs: 50,
+      hybrid: {
+        giteeParts: 2,
+        fastRemainderGraceMs: 20,
+        downloadFastPrefix: async (uri, bytes, onProgress) => {
+          const file = FILE_MOCK.registry.get(uri) ?? new FILE_MOCK.FakeFile(uri)
+          file.buf = H_FULL.slice(0, bytes)
+          onProgress(bytes)
+        },
+        downloadFastRemainder: async (_start, bytes, onProgress) => {
+          remainderCalls.push([_start, bytes])
+          const file = FILE_MOCK.registry.get(URI)!
+          file.buf = H_FULL.slice()
+          onProgress(bytes)
+        },
+      },
+    })
+    expect(remainderCalls).toEqual([[2048, H_TOTAL - 2048]])
+    expect(aborted).toBe(2)
+    expect(Array.from(FILE_MOCK.registry.get(URI)!.buf)).toEqual(Array.from(H_FULL))
+    expect(result.bytes).toBe(H_TOTAL)
+  })
+
+  it('分片在宽限期内收齐 ⇒ 不触发快腿补拉', async () => {
+    const remainderCalls: Array<[number, number]> = []
+    const result = await downloadApkParts({
+      manifestUrl: hManifestUrl,
+      expectedVersion: VERSION,
+      uri: URI,
+      minTotalBytes: 1,
+      concurrency: 2,
+      manifestTransport: hManifestTransport,
+      transport: hybridTransport([]),
+      progressIntervalMs: 50,
+      hybrid: {
+        giteeParts: 2,
+        fastRemainderGraceMs: 200,
+        downloadFastPrefix: async (uri, bytes, onProgress) => {
+          const file = FILE_MOCK.registry.get(uri) ?? new FILE_MOCK.FakeFile(uri)
+          file.buf = H_FULL.slice(0, bytes)
+          onProgress(bytes)
+        },
+        downloadFastRemainder: async (start, bytes, onProgress) => {
+          remainderCalls.push([start, bytes])
+          onProgress(bytes)
+        },
+      },
+    })
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    expect(remainderCalls).toEqual([])
+    expect(Array.from(FILE_MOCK.registry.get(URI)!.buf)).toEqual(Array.from(H_FULL))
     expect(result.bytes).toBe(H_TOTAL)
   })
 

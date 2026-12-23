@@ -53,7 +53,13 @@ export const APK_CN_LEG_URL = `${APK_CN_LEG_BASE}/${APK_CN_LEG_ASSET}`
  * ⚠️ 与 scripts/publish-mobile-apk-gitee.py 的 PARTS_MANIFEST_ASSET 逐字一致(发布侧写、客户端读)。
  */
 const APK_PARTS_MANIFEST_ASSET = 'ihui-ai-parts.json'
-export const APK_PARTS_MANIFEST_URL = `${APK_CN_LEG_BASE}/${APK_PARTS_MANIFEST_ASSET}`
+/**
+ * 多分片下载走 Gitee 仓库 raw 直链(2026-12-23 实测):release 附件域 foruda 单 IP 会被压到
+ * ~0.7MB/s,同仓 raw 域 16 路并发可达 ~17MB/s,且 raw 直链无二次跳转(TTFB ~0.2s)。
+ * 客户端只读这份清单;发布侧同时把最新清单与当版后缀分片写到仓库 master(旧 release 腿保留给老版本)。
+ */
+const APK_PARTS_RAW_BASE = 'https://raw.giteeusercontent.com/JLSLSSZWHYXGS_0/ihui-apk-leg/raw/master'
+export const APK_PARTS_MANIFEST_URL = `${APK_PARTS_RAW_BASE}/${APK_PARTS_MANIFEST_ASSET}`
 
 /**
  * 零成本国内自建直出源(2026-12-18 立):生产服务器自带的 cdn-server 直接托管

@@ -1119,7 +1119,9 @@ if ($NoPublish) {
       if (-not $env:GITEE_TOKEN) {
         throw 'Gitee 分片腿未发: GITEE_TOKEN 缺失且凭据管理器里取不到 gitee.com —— 不许静默只发站点腿'
       }
-      py $GiteeScript --apk $Apk --version $VersionName --parts 48 --version-code $VersionCode
+      # 1.35.1:多分片只镜像到 Gitee raw 仓库;Release 固定清单保持停在旧版,
+# 旧客户端(1.35.0)版本校验立即失败后回退快源单流,避免命中被限速的 Release 附件分片。
+py $GiteeScript --apk $Apk --version $VersionName --parts 48 --version-code $VersionCode --skip-release-parts
       $giteeExit = $LASTEXITCODE
       # 2026-11-18:仓库 private 时,分片腿的**自证**必然 403(匿名 HEAD 只对公开仓成立);
       # upload 本身已全传齐(exit 3 = "已发但不可公开自证")。只放行这一档,其余非零照旧 throw。
