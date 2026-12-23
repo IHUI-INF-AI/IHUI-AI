@@ -245,10 +245,8 @@ import { changedModelConfigKeys, resolveModelConfig } from '../lib/model-config'
 import { MATERIAL_DETAIL_FIELDS } from '../lib/material-detail-fields'
 import { useModelConfigStore } from '../stores/model-config-store'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
-import ModelPickerList, {
-  ModelScopeSwitch,
-  type ModelListItem,
-} from '../components/ModelPickerList'
+import { ModelScopeSwitch, type ModelListItem } from '../components/ModelPickerList'
+import { ModelPickerDialog } from '../components/ModelPickerDialog'
 import { buildRnModelPickerItems } from '../lib/model-catalog-picker'
 import { ContextLimitAxis } from '../components/ContextLimitAxis'
 import { ReasoningEffortAxis } from '../components/ReasoningEffortAxis'
@@ -4604,72 +4602,65 @@ export function ChatScreen() {
         }
       />
 
-      {/* ModelList 模型列表弹窗(对齐 Uniapp ai_index.vue 行 32 ModelList) */}
-      <ListDialog
+      {/* 模型选择弹窗:首页与本屏共用 ModelPickerDialog 唯一外壳 */}
+      <ModelPickerDialog
         visible={modelListVisible}
         onClose={() => setModelListVisible(false)}
-        title={t('chat.selectModel')}
-        closeLabel={t('common.close')}
-        widthPercent={96}
-      >
-        <ModelPickerList
-          items={modelPickerItems}
-          surfaceTone="card"
-          selectedIds={[model]}
-          topContent={
-            <>
-              {isAdmin ? (
-                <ModelScopeSwitch
-                  value={effectivePoolScope}
-                  onChange={handleModelScopeChange}
-                  personalAvailable={hasPersonalModels}
-                />
-              ) : null}
-              <ReasoningEffortAxis
-                value={modelConfigOverrides.reasoningEffort}
-                capabilities={reasoningAxisMeta.capabilities}
-                efforts={reasoningAxisMeta.efforts}
-                disabled={isStreaming}
-                modelName={reasoningAxisMeta.name}
-                onRefreshModels={refreshModelCatalog}
-                refreshingModels={modelsRefreshing}
-                onChange={(next) => setModelConfigParam(conversationId, 'reasoningEffort', next)}
+        items={modelPickerItems}
+        selectedIds={[model]}
+        topContent={
+          <>
+            {isAdmin ? (
+              <ModelScopeSwitch
+                value={effectivePoolScope}
+                onChange={handleModelScopeChange}
+                personalAvailable={hasPersonalModels}
               />
-              <ContextLimitAxis
-                value={modelConfigOverrides.contextLimit}
-                capacity={currentModelCapacity}
-                disabled={isStreaming}
-                onChange={(next) => setModelConfigParam(conversationId, 'contextLimit', next)}
-              />
-            </>
+            ) : null}
+            <ReasoningEffortAxis
+              value={modelConfigOverrides.reasoningEffort}
+              capabilities={reasoningAxisMeta.capabilities}
+              efforts={reasoningAxisMeta.efforts}
+              disabled={isStreaming}
+              modelName={reasoningAxisMeta.name}
+              onRefreshModels={refreshModelCatalog}
+              refreshingModels={modelsRefreshing}
+              onChange={(next) => setModelConfigParam(conversationId, 'reasoningEffort', next)}
+            />
+            <ContextLimitAxis
+              value={modelConfigOverrides.contextLimit}
+              capacity={currentModelCapacity}
+              disabled={isStreaming}
+              onChange={(next) => setModelConfigParam(conversationId, 'contextLimit', next)}
+            />
+          </>
+        }
+        onSelectAuto={() => {
+          if (effectivePoolScope !== 'ops') return
+          setModel('auto')
+          setModelChannel('platform')
+          setModelPoolScope('ops')
+          setModelListVisible(false)
+        }}
+        autoDisabled={effectivePoolScope === 'personal'}
+        autoSelected={effectivePoolScope === 'ops' && model === 'auto'}
+        showPlatformGroups={isAdmin}
+        onManageModels={() => {
+          setModelListVisible(false)
+          navigation.navigate('LlmSettings')
+        }}
+        onSelectChange={(ids) => {
+          const next = ids[0]
+          if (next) {
+            setModel(next)
+            setModelListVisible(false)
           }
-          onSelectAuto={() => {
-            if (effectivePoolScope !== 'ops') return
-            setModel('auto')
-            setModelChannel('platform')
-            setModelPoolScope('ops')
-            setModelListVisible(false)
-          }}
-          autoDisabled={effectivePoolScope === 'personal'}
-          autoSelected={effectivePoolScope === 'ops' && model === 'auto'}
-          showPlatformGroups={isAdmin}
-          onManageModels={() => {
-            setModelListVisible(false)
-            navigation.navigate('LlmSettings')
-          }}
-          onSelectChange={(ids) => {
-            const next = ids[0]
-            if (next) {
-              setModel(next)
-              setModelListVisible(false)
-            }
-          }}
-          onSelectItem={(item) => {
-            setModelChannel(item.channel ?? 'platform')
-            setModelPoolScope(item.poolScope ?? effectivePoolScope)
-          }}
-        />
-      </ListDialog>
+        }}
+        onSelectItem={(item) => {
+          setModelChannel(item.channel ?? 'platform')
+          setModelPoolScope(item.poolScope ?? effectivePoolScope)
+        }}
+      />
 
       {/* AgentList 弹窗(对齐 Uniapp ai_index.vue 行 34 AgentList) —— 抽至 AgentSelector(D114) */}
       <AgentSelector

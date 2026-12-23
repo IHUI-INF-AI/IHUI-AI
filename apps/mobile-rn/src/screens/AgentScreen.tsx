@@ -42,9 +42,9 @@ import {
   type AgentScreenItem,
 } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
-// 头像等站内相对路径必须按素材来源归一为可渲染绝对地址:直接传相对路径 RN <Image> 静默为空,
-// 呈现白块(见 lib/api-asset-url.ts 头注)。小程序侧同一含义走 @/utils/web-asset-url。
-import { resolveAgentAvatarUrl, resolveContentCoverUrl } from '../lib/api-asset-url'
+// 头像等站内相对路径必须拼到 Web 底座才可渲染:直接传相对路径 RN <Image> 静默为空,呈现白块
+// (见 lib/web-asset-url.ts 头注)。小程序侧同一含义走 @/utils/web-asset-url。
+import { resolveAgentAvatarUrl, resolveWebAssetUrl } from '../lib/web-asset-url'
 import Carousel from '../components/Carousel'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import FloatBox, { type FloatBoxType } from '../components/FloatBox'
@@ -52,7 +52,7 @@ import FloatBox, { type FloatBoxType } from '../components/FloatBox'
 // 底部导航(对齐原 customTabBar 5 主 Tab,AgentScreen 对应「AI」Tab)
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
-import ModelList, { type ModelListGroup, type ModelListItem } from '../components/ModelList'
+import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
 import NavBar from '../components/NavBar'
 import RecentAgents, { type RecentAgentItem } from '../components/RecentAgents'
 import MyAgents, { type MyAgentItem } from '../components/MyAgents'
@@ -69,7 +69,14 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n, t as tStatic } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { FREE_RESOURCE_URL } from '../constants/links'
-import { type LucideIcon, Bot, Film, LayoutGrid, Palette, Search } from 'lucide-react-native'
+import {
+  type LucideIcon,
+  Bot,
+  Film,
+  LayoutGrid,
+  Palette,
+  Search,
+} from 'lucide-react-native'
 
 import {
   FONT_WEIGHTS,
@@ -139,6 +146,13 @@ function modelIcon(type: 'image' | 'av' | 'text' | string | undefined): LucideIc
 function toModelListItem(m: AiModel): ModelListItem {
   const inputPrice = readNumber(m.inputPrice) ?? 0
   const outputPrice = readNumber(m.outputPrice) ?? 0
+  const rawType = String(m.type ?? '')
+  const category: ModelListItem['category'] =
+    rawType === '2' || rawType === 'image'
+      ? 'image'
+      : rawType === '3' || rawType === 'video'
+        ? 'video'
+        : 'chat'
   return {
     id: m.id,
     name: publicModelLabel(m.name),
@@ -146,12 +160,8 @@ function toModelListItem(m: AiModel): ModelListItem {
     icon: modelIcon(readModelType(m.type)),
     vendor: resolveModelVendorAsset({ id: m.id, name: m.name, provider: m.provider }),
     isFree: inputPrice === 0 && outputPrice === 0,
+    category,
   }
-}
-
-/** 普通用户只看一份统一模型目录：不再按接入平台（provider）分组，厂商只决定图标。 */
-function buildModelGroups(models: AiModel[], groupLabel: string): ModelListGroup[] {
-  return [{ vendor: groupLabel, models: models.map(toModelListItem) }]
 }
 
 // 目录一次取全(服务端 findAgentsList 的 limit(pageSize) 无上限钳制),首屏只渲染一页,
@@ -398,7 +408,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
     if (bannersDismissedFor === agents) return []
     const list: CarouselItem[] = []
     for (const a of agents) {
-      const img = resolveContentCoverUrl(a.avatar)
+      const img = resolveWebAssetUrl(a.avatar)
       if (!img) continue
       list.push({ img, title: a.name, link: a.agentId })
       if (list.length >= 5) break
@@ -424,22 +434,18 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
     }
   }, [token])
 
-  const modelGroups = useMemo<ModelListGroup[]>(
-    () => buildModelGroups(aiModels, t('home.availableModels')),
-
-    [aiModels, t],
+  const localModelItems = useMemo<ModelListItem[]>(
+    () => aiModels.map(toModelListItem),
+    [aiModels],
   )
 
   /** 已选模型名(消费 selectedModelIds,供"开始对话"入口展示;未命中回退 id) */
   const selectedModelName = useMemo<string>(() => {
     if (selectedModelIds.length === 0) return ''
     const id = selectedModelIds[0] ?? ''
-    for (const g of modelGroups) {
-      const m = g.models.find((x) => x.id === id)
-      if (m) return m.name
-    }
-    return id
-  }, [selectedModelIds, modelGroups])
+    const found = localModelItems.find((m) => m.id === id)
+    return found ? found.name : id
+  }, [selectedModelIds, localModelItems])
 
   /** 开始对话(选中模型后进入通用聊天页,仅带模型名) */
   const handleStartModelChat = useCallback((): void => {
@@ -650,7 +656,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   }, [navigation])
 
   const drawerUser = {
-    avatar: resolveContentCoverUrl(user?.avatar),
+    avatar: user?.avatar,
     nickname: user?.nickname ?? user?.username ?? t('home.notLoggedIn'),
     level: (user?.isVip === 1 ? 'vip' : 'normal') as 'vip' | 'normal',
   }
@@ -769,11 +775,11 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
               />
             ) : (
               <>
-                <ModelList
-                  groups={modelGroups}
-                  selectionMode="single"
+                <ModelPickerList
+                  items={localModelItems}
                   selectedIds={selectedModelIds}
                   onSelectChange={setSelectedModelIds}
+                  surfaceTone="page"
                 />
                 {/* 已选模型操作条(对齐 Uniapp 模型选择后进入对话;消费 selectedModelIds,避免死状态) */}
                 {selectedModelIds.length > 0 ? (
