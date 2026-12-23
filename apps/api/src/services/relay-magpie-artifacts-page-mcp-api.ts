@@ -117,8 +117,13 @@ export async function handleArtifactPageMcp(
     if (op === 'list') {
       const out = await listArtifactPageMcp(manifest)
       const result: Record<string, unknown> = { ...out }
-      const hasFiles = !!version?.filesDir
-      if (hasFiles) result.fileArgs = true
+      const hasAssets = Object.prototype.hasOwnProperty.call(version?.capabilities ?? {}, 'assets')
+      const hasFiles = !!(
+        version?.capabilities &&
+        Object.prototype.hasOwnProperty.call(version.capabilities, 'files') &&
+        version.filesDir
+      )
+      if (hasAssets || hasFiles) result.fileArgs = true
       return reply
         .status(200)
         .header('Content-Type', 'application/json; charset=utf-8')
@@ -137,7 +142,22 @@ export async function handleArtifactPageMcp(
     const out =
       op === 'describe'
         ? await describeArtifactPageMcp(manifest, server, tool)
-        : await callArtifactPageMcp(ref.id, manifest, server, tool, body.input, body.watch === true)
+        : await callArtifactPageMcp(
+            ref.id,
+            manifest,
+            server,
+            tool,
+            body.input,
+            body.watch === true,
+            {
+              hasAssets: Object.prototype.hasOwnProperty.call(
+                version?.capabilities ?? {},
+                'assets',
+              ),
+              filesDir: version?.filesDir,
+              filesAllowed: body.files === true,
+            },
+          )
     return reply
       .status(200)
       .header('Content-Type', 'application/json; charset=utf-8')

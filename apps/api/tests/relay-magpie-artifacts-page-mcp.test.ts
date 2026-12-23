@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import Fastify from 'fastify'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
@@ -16,6 +16,7 @@ import {
   artifactShellHtml,
 } from '../src/services/relay-magpie-artifacts-shell.js'
 import { normalizeArtifactMcpManifest } from '../src/services/relay-magpie-artifacts-mcp-manifest.js'
+import { resolveArtifactPageMcpFileArgs } from '../src/services/relay-magpie-artifacts-page-mcp.js'
 
 let root = ''
 let prevDir: string | undefined
@@ -302,5 +303,60 @@ describe('Magpie Artifacts page mcp capability', () => {
       inputSchema: { type: 'object' },
     })
     await expect(mcp.invalidate('demo', 'echo')).resolves.toBeUndefined()
+  })
+
+  it('resolves $file arguments from project files with consent and encoding rules', async () => {
+    const project = join(root, 'project')
+    mkdirSync(project)
+    writeFileSync(join(project, 'note.txt'), 'hello $file')
+    writeFileSync(join(project, 'raw.bin'), Buffer.from([0, 1, 2, 255]))
+    const base = { hasAssets: false, filesDir: realpathSync.native(project) }
+
+    await expect(
+      resolveArtifactPageMcpFileArgs('art1', { $file: 'abc' }, { hasAssets: false }, 'demo'),
+    ).rejects.toMatchObject({ code: 'capability_disabled', status: 403 })
+    await expect(
+      resolveArtifactPageMcpFileArgs('art1', { $file: { path: 'note.txt' } }, base, 'demo'),
+    ).rejects.toMatchObject({ code: 'files_consent_required', status: 403 })
+    await expect(
+      resolveArtifactPageMcpFileArgs(
+        'art1',
+        { nested: [{ $file: { path: 'note.txt' } }], plain: 1 },
+        { ...base, filesAllowed: true },
+        'demo',
+      ),
+    ).resolves.toEqual({ nested: ['hello $file'], plain: 1 })
+    await expect(
+      resolveArtifactPageMcpFileArgs(
+        'art1',
+        { $file: { path: 'raw.bin' } },
+        { ...base, filesAllowed: true },
+        'demo',
+      ),
+    ).resolves.toBe(Buffer.from([0, 1, 2, 255]).toString('base64'))
+    await expect(
+      resolveArtifactPageMcpFileArgs(
+        'art1',
+        { $file: { path: 'note.txt', encoding: 'dataUrl' } },
+        { ...base, filesAllowed: true },
+        'demo',
+      ),
+    ).resolves.toBe(`data:text/plain;base64,${Buffer.from('hello $file').toString('base64')}`)
+    await expect(
+      resolveArtifactPageMcpFileArgs(
+        'art1',
+        { $file: { path: 'note.txt', asset: 'a'.repeat(40) } },
+        { ...base, filesAllowed: true },
+        'demo',
+      ),
+    ).rejects.toMatchObject({ code: 'bad_request' })
+    await expect(
+      resolveArtifactPageMcpFileArgs(
+        'art1',
+        { $file: { path: '../outside.txt' } },
+        { ...base, filesAllowed: true },
+        'demo',
+      ),
+    ).rejects.toMatchObject({ code: 'bad_request' })
   })
 })

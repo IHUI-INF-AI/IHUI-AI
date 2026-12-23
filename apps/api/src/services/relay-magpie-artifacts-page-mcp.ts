@@ -5,8 +5,10 @@
  * - describe 返回单个工具的 schema 与注解；
  * - call 按 Library 服务器名与原始工具名调用，复用 relay-mcp-hub 的连接与缓存；
  * - 每个制品每分钟最多 300 次调用；只在服务端检查清单、开关与速率；
- * - 本期不支持 `$file` 文件参数（页面运行时与外壳也会提前拒绝）。
+ * - call 的输入按上游契约解析 `{"$file": ...}`：可读本制品资源（assets）或经外壳同意后读项目文件（files），默认按内容是否 UTF-8 文本选择编码。
  */
+import * as fs from 'node:fs/promises'
+import { mimeOfFile } from '@ihui/shared/utils/file-mime'
 import {
   callHubTool,
   listHubTools,
@@ -17,9 +19,13 @@ import {
   artifactMcpAllows,
   type ArtifactMcpManifest,
 } from './relay-magpie-artifacts-mcp-manifest.js'
+import { ArtifactFilesError, runArtifactFilesOp } from './relay-magpie-artifacts-files.js'
+import { openArtifactAsset } from './relay-magpie-artifacts-runtime.js'
 
 export const ARTIFACT_PAGE_MCP_RATE_MAX = 300
 export const ARTIFACT_PAGE_MCP_INPUT_MAX = 1 << 20
+export const ARTIFACT_PAGE_MCP_FILE_MAX = 10 << 20
+export const ARTIFACT_PAGE_MCP_FILES_CONSENT = 'files_consent_required'
 
 export class ArtifactPageMcpError extends Error {
   code: string
@@ -226,12 +232,176 @@ export async function describeArtifactPageMcp(
   return pageTool(info, true)
 }
 
-function containsFileArg(value: unknown): boolean {
-  if (!value || typeof value !== 'object') return false
-  if (Array.isArray(value)) return value.some(containsFileArg)
-  const rec = value as Record<string, unknown>
-  if (Object.prototype.hasOwnProperty.call(rec, '$file')) return true
-  return Object.values(rec).some(containsFileArg)
+export interface ArtifactPageMcpFileContext {
+  hasAssets: boolean
+  filesDir?: string
+  filesAllowed?: boolean
+  env?: NodeJS.ProcessEnv
+}
+
+function fileArgError(code: string, message: string, server: string, status = 400) {
+  return new ArtifactPageMcpError(code, message, status, server)
+}
+
+function blobIdOf(raw: string): string {
+  return raw.startsWith('/_blob/') ? raw.slice('/_blob/'.length) : raw
+}
+
+function isUtf8Text(data: Buffer): boolean {
+  if (data.includes(0)) return false
+  const decoded = data.toString('utf8')
+  return Buffer.from(decoded, 'utf8').equals(data)
+}
+
+async function loadMcpFileArg(
+  artifactId: string,
+  ctx: ArtifactPageMcpFileContext,
+  marker: unknown,
+  server: string,
+): Promise<unknown> {
+  let assetId = ''
+  let relPath = ''
+  let encoding = ''
+  if (typeof marker === 'string') {
+    assetId = blobIdOf(marker)
+  } else if (marker && typeof marker === 'object' && !Array.isArray(marker)) {
+    const obj = marker as Record<string, unknown>
+    if (typeof obj.asset === 'string') assetId = blobIdOf(obj.asset)
+    if (typeof obj.assetId === 'string' && !assetId) assetId = blobIdOf(obj.assetId)
+    if (typeof obj.path === 'string') relPath = obj.path
+    if (typeof obj.encoding === 'string') encoding = obj.encoding
+  } else {
+    throw fileArgError(
+      'bad_request',
+      '$file takes an asset id or {asset | path, encoding?}',
+      server,
+    )
+  }
+  if ((assetId === '') === (relPath === '')) {
+    throw fileArgError(
+      'bad_request',
+      '$file takes either an asset id or a project file path',
+      server,
+    )
+  }
+  if (encoding && encoding !== 'utf8' && encoding !== 'base64' && encoding !== 'dataUrl') {
+    throw fileArgError('bad_request', '$file encoding is utf8, base64 or dataUrl', server)
+  }
+  let data: Buffer
+  let contentType: string
+  if (assetId) {
+    if (!ctx.hasAssets) {
+      throw fileArgError(
+        'capability_disabled',
+        'asset $file arguments require the assets capability',
+        server,
+        403,
+      )
+    }
+    const opened = await openArtifactAsset(assetId, ctx.env)
+    if (!opened || opened.artifactId !== artifactId) {
+      throw fileArgError('bad_request', 'no such asset on this artifact', server)
+    }
+    if (opened.asset.size > ARTIFACT_PAGE_MCP_FILE_MAX) {
+      throw fileArgError(
+        'bad_request',
+        `asset is over ${ARTIFACT_PAGE_MCP_FILE_MAX >> 20} MiB`,
+        server,
+      )
+    }
+    try {
+      data = await fs.readFile(opened.absolutePath)
+    } catch {
+      throw fileArgError('upstream_error', "the asset couldn't be read", server, 502)
+    }
+    contentType = opened.asset.contentType || 'application/octet-stream'
+  } else {
+    if (!ctx.filesDir) {
+      throw fileArgError(
+        'capability_disabled',
+        'project file $file arguments require the files capability',
+        server,
+        403,
+      )
+    }
+    if (!ctx.filesAllowed) {
+      throw fileArgError(
+        ARTIFACT_PAGE_MCP_FILES_CONSENT,
+        "the viewer hasn't allowed this page to read the project files",
+        server,
+        403,
+      )
+    }
+    try {
+      const out = await runArtifactFilesOp(ctx.filesDir, { op: 'read', path: relPath })
+      const read = out.read
+      if (!read) throw fileArgError('bad_request', "project file couldn't be read", server)
+      if (read.size > ARTIFACT_PAGE_MCP_FILE_MAX) {
+        throw fileArgError(
+          'bad_request',
+          `project file is over ${ARTIFACT_PAGE_MCP_FILE_MAX >> 20} MiB`,
+          server,
+        )
+      }
+      data = read.bytes
+    } catch (e) {
+      if (e instanceof ArtifactPageMcpError) throw e
+      if (e instanceof ArtifactFilesError) {
+        const msg = e.code === 'not_found' ? `no such project file: ${relPath}` : e.message
+        throw fileArgError('bad_request', msg, server)
+      }
+      throw fileArgError('bad_request', "project file couldn't be read", server)
+    }
+    contentType = mimeOfFile(relPath)
+  }
+  if (!encoding) {
+    const textual =
+      (contentType.startsWith('text/') || contentType.startsWith('application/json')) &&
+      isUtf8Text(data)
+    encoding = textual ? 'utf8' : 'base64'
+  }
+  if (encoding === 'utf8') return data.toString('utf8')
+  if (encoding === 'dataUrl') {
+    const ct = contentType.split(';')[0]?.trim() || 'application/octet-stream'
+    return `data:${ct};base64,${data.toString('base64')}`
+  }
+  return data.toString('base64')
+}
+
+export async function resolveArtifactPageMcpFileArgs(
+  artifactId: string,
+  rawInput: unknown,
+  ctx: ArtifactPageMcpFileContext,
+  server: string,
+): Promise<unknown> {
+  const walk = async (node: unknown, depth: number): Promise<unknown> => {
+    if (depth > 64) throw fileArgError('bad_request', 'input nests too deep', server)
+    if (Array.isArray(node)) {
+      const out: unknown[] = []
+      for (const item of node) out.push(await walk(item, depth + 1))
+      return out
+    }
+    if (node && typeof node === 'object') {
+      const rec = node as Record<string, unknown>
+      const keys = Object.keys(rec)
+      if (keys.length === 1 && keys[0] === '$file') {
+        if (!ctx.hasAssets && !ctx.filesDir) {
+          throw fileArgError(
+            'capability_disabled',
+            'file arguments need assets or files declared on this artifact',
+            server,
+            403,
+          )
+        }
+        return loadMcpFileArg(artifactId, ctx, rec.$file, server)
+      }
+      const out: Record<string, unknown> = {}
+      for (const key of keys) out[key] = await walk(rec[key], depth + 1)
+      return out
+    }
+    return node
+  }
+  return walk(rawInput, 0)
 }
 
 export async function callArtifactPageMcp(
@@ -241,6 +411,7 @@ export async function callArtifactPageMcp(
   tool: string,
   input: unknown,
   watch: boolean,
+  files?: ArtifactPageMcpFileContext,
 ): Promise<Record<string, unknown>> {
   const { fullName, info } = await requireManifestTarget(manifest, server, tool)
   if (watch && info.annotations?.readOnlyHint === false) {
@@ -259,18 +430,14 @@ export async function callArtifactPageMcp(
   if (Buffer.byteLength(json, 'utf8') > ARTIFACT_PAGE_MCP_INPUT_MAX) {
     throw new ArtifactPageMcpError('bad_request', "a call's input is at most 1 MiB", 400, server)
   }
-  if (containsFileArg(args)) {
-    throw new ArtifactPageMcpError(
-      'capability_disabled',
-      'file arguments ($file) are not served here: send the bytes inline, as base64',
-      400,
-      server,
-    )
-  }
+  const ctx: ArtifactPageMcpFileContext = files ?? { hasAssets: false }
+  const resolved = json.includes('"$file"')
+    ? await resolveArtifactPageMcpFileArgs(artifactId, args, ctx, server)
+    : args
   checkArtifactPageMcpRate(artifactId)
   let result
   try {
-    result = await callHubTool(fullName, args as Record<string, unknown>, '')
+    result = await callHubTool(fullName, resolved as Record<string, unknown>, '')
   } catch (e) {
     throw new ArtifactPageMcpError(
       'server_unavailable',
