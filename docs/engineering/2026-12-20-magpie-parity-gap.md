@@ -2093,3 +2093,14 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-permissions.test.ts` 3 条：外壳模板接线断言；VM 运行时验证 `state` 单名/全量/缺失能力、`request` 回包、`manage` 面板请求与 serves 字段；验证直开标签页返回空状态且 `manage` 拒绝、无查看器可授权项时 `request` 返回已授权状态。同步更新 `relay-magpie-artifacts-runtime.test.ts` 的 `permissions.state()` 期望为已声明能力授权 map。
 - **验证读数**：隔离 Vitest 16 个相关测试文件 **62/62 通过**（新增 permissions 3、runtime 5 更新断言，其余 mcp/comments/theme/network/paste/room/files/dictation/tts/send/comment-images/custom-anchors/ui/own-mcp 全通过）；外壳脚本抽取后 `node --check` 通过（66332 字符）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：本批补齐 `permissions.state/request/manage` 与统一权限面板；设备权限（camera/microphone/geolocation 等 shim）我方运行时尚无对应实现，`devices` 在面板 serves 中为空数组；`trace`、`reads`、`embed`、`endpoints`、`server`、`call`、`desktop`、`room.sendToClaudeSession` 仍留后续批次；无 Web/RN 管理页改动、无真实浏览器截图（需真实制品页面点击同意/面板验收）；未写生产库、未外发网络。
+
+### 第 354 批（2026-12-23）：Artifacts embed 内嵌页面与自定义元素
+
+- **缺口与目标**：上游 `embed` 能力允许制品列出 pins、以 iframe 内嵌其他制品、与父子页面互发消息/适配高度，并提供 `<artifact-embed>` 自定义元素直接嵌入；我方运行时尚无 `embed` 能力且发布校验不接受该声明。本批在既有页面运行时与能力校验上原地扩展，不新建另一套页面容器。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`ARTIFACT_CAPABILITIES` 新增 `embed`；发布校验要求可选 `pins` 为最多 100 个含非空 `path`（≤2048 字符）的对象、可选 `frames` 为最多 100 个非空字符串（≤2048 字符），非法返回 `bad_capabilities`。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `embedCfg/embedPins/embedBase/embedSelfId/embedChain/embedDepth` 与 `parseEmbedRef/embedIsCyclic/embedURL/embedRender/embedDeep`；`embed.list()` 返回深冻结 pins 副本；`embed.render(el,target)` 支持 shadow root 内 iframe、沙箱 `allow-scripts allow-forms allow-modals allow-popups`、加载/失败/循环嵌套（自身/链上/深度≥4）状态回调、`update/remove`、iframe 消息转发 `__frame_embed_emit` 与高度自适应 `__frame_embed_child`；`embed.fit/emit/input/onInput` 按上游契约接线；声明 `embed` 时注册 `<artifact-embed>` 自定义元素，支持 pin 的 shadow-root 模板加载与 URL 重写、`src` 引用其他制品及循环/无效目标状态；`served/impls` 加入 `embed`。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：能力指南新增 `embed` 说明并更新权限条目与能力列表。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-embed.test.ts` 3 条：发布校验接受合法 embed 声明并拒绝非法 pins/frames 且断言运行时自定义元素接线；VM 验证 pins 列表/input/fit/emit/render 的状态机、沙箱属性、消息转发、高度自适应、循环嵌套与无效目标回落、update/remove；未声明返回 null。同步更新 `relay-magpie-artifacts-mcp.test.ts` 指南断言。
+- **验证读数**：隔离 Vitest 17 个相关测试文件 **65/65 通过**（新增 embed 3，其余 mcp 8、runtime 5、comments 9、theme 2、network 2、paste 3、room 7、files 3、dictation 1、tts 2、send 4、comment-images 4、custom-anchors 2、ui 2、permissions 3、own-mcp 5）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：本批补齐 `embed` 的运行时 API、自定义元素与发布校验；`frames` 仅做声明校验与保留，尚未接入 CSP/宿主级 frame 白名单；`trace`、`reads`、`session`、`endpoints`、`server`、`call`、`desktop`、`room.sendToClaudeSession`、设备权限 shim 仍留后续批次；无 Web/RN 管理页改动、无真实浏览器截图（iframe/pin 需真实页面验收）；未写生产库、未外发网络。
