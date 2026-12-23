@@ -17763,7 +17763,7 @@ _TOOLS: list[MCPTool] = [
                 "screenColorDepth": {"type": "string", "enum": ["", "16", "24", "30", "32"], "description": "containers update 的容器级屏幕色深(screen.colorDepth/pixelDepth,16/24/30/32);传空字符串恢复默认"},
                 "canvasNoise": {"type": "boolean", "description": "containers update 是否对该容器启用 Canvas 指纹噪声保护(覆盖 Canvas、OffscreenCanvas 与同源经典/模块 Web Worker 内 OffscreenCanvas,按容器稳定确定性扰动,默认关闭)"},
                 "textMetricsNoise": {"type": "boolean", "description": "containers update 是否对该容器启用 Canvas 文字测宽保护(覆盖 CanvasRenderingContext2D 与 OffscreenCanvasRenderingContext2D 的 measureText,按容器与字体文本稳定做亚像素扰动,默认关闭)"},
-                "audioNoise": {"type": "boolean", "description": "containers update 是否对该容器启用 AudioContext 指纹噪声保护(按容器稳定确定性扰动,默认关闭)"},
+                "audioNoise": {"type": "boolean", "description": "containers update 是否对该容器启用 AudioContext 指纹噪声保护(覆盖 OfflineAudioContext.startRendering、decodeAudioData 与 AnalyserNode 频率/时域读取器,按容器稳定确定性扰动,默认关闭)"},
                 "webglNoise": {"type": "boolean", "description": "containers update 是否对该容器启用 WebGL readPixels 噪声保护(按容器稳定确定性扰动,默认关闭)"},
                 "clientRectsNoise": {"type": "boolean", "description": "containers update 是否对该容器启用元素测量噪声保护(微扰 getBoundingClientRect/getClientRects,默认关闭)"},
                 "platform": {"type": "string", "description": "containers update 的容器级系统平台(navigator.platform,如 Win32、MacIntel、Linux x86_64);传空字符串清除", "maxLength": 64},

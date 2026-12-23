@@ -2128,6 +2128,22 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   if (window.__ihuiAudioNoisePatched) return;
   try { Object.defineProperty(window, '__ihuiAudioNoisePatched', { value: true, configurable: true }); } catch (e) {}
   const SEED = __SEED__;
+  const perturbBuffer = function (buffer) {
+    try {
+      const getData = AudioBuffer.prototype.getChannelData;
+      const channels = buffer.numberOfChannels;
+      for (let c = 0; c < channels; c++) {
+        const data = getData.call(buffer, c);
+        if (!data || !data.length) continue;
+        const eps = ((SEED + c) & 1) ? 0.00000025 : -0.00000025;
+        const i = (SEED + c * 131) % data.length;
+        data[i] = data[i] + eps;
+        const j = (SEED * 17 + c * 977) % data.length;
+        data[j] = data[j] - eps;
+      }
+    } catch (e) {}
+    return buffer;
+  };
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   try {
     if (Offline && Offline.prototype && Offline.prototype.startRendering) {
@@ -2137,38 +2153,83 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         writable: true,
         value: function () {
           return origStart.apply(this, arguments).then(function (buffer) {
-            try {
-              const getData = AudioBuffer.prototype.getChannelData;
-              const channels = buffer.numberOfChannels;
-              for (let c = 0; c < channels; c++) {
-                const data = getData.call(buffer, c);
-                if (!data || !data.length) continue;
-                const eps = ((SEED + c) & 1) ? 0.00000025 : -0.00000025;
-                const i = (SEED + c * 131) % data.length;
-                data[i] = data[i] + eps;
-                const j = (SEED * 17 + c * 977) % data.length;
-                data[j] = data[j] - eps;
-              }
-            } catch (e) {}
-            return buffer;
+            return perturbBuffer(buffer);
           });
         },
       });
     }
   } catch (e) {}
   try {
-    const analyser = window.AnalyserNode && AnalyserNode.prototype;
-    if (analyser && analyser.getFloatFrequencyData) {
-      const origFloat = analyser.getFloatFrequencyData;
-      analyser.getFloatFrequencyData = function (arr) {
-        origFloat.apply(this, arguments);
-        try {
-          if (arr && arr.length) {
-            const i = SEED % arr.length;
-            arr[i] = arr[i] + (((SEED & 1) ? 1 : -1) * 0.00001);
-          }
-        } catch (e) {}
+    const Base = window.BaseAudioContext && BaseAudioContext.prototype;
+    if (Base && typeof Base.decodeAudioData === 'function') {
+      const origDecode = Base.decodeAudioData;
+      Base.decodeAudioData = function () {
+        return origDecode.apply(this, arguments).then(function (buffer) {
+          return perturbBuffer(buffer);
+        });
       };
+    }
+  } catch (e) {}
+  try {
+    const analyser = window.AnalyserNode && AnalyserNode.prototype;
+    if (analyser) {
+      if (typeof analyser.getFloatFrequencyData === 'function') {
+        const orig = analyser.getFloatFrequencyData;
+        analyser.getFloatFrequencyData = function (arr) {
+          orig.apply(this, arguments);
+          try {
+            if (arr && arr.length) {
+              const i = SEED % arr.length;
+              if (isFinite(arr[i])) arr[i] = arr[i] + (((SEED & 1) ? 1 : -1) * 0.00001);
+            }
+          } catch (e) {}
+        };
+      }
+      if (typeof analyser.getByteFrequencyData === 'function') {
+        const orig = analyser.getByteFrequencyData;
+        analyser.getByteFrequencyData = function (arr) {
+          orig.apply(this, arguments);
+          try {
+            if (arr && arr.length) {
+              const i = SEED % arr.length;
+              let d = (SEED & 1) ? 1 : -1;
+              if (arr[i] <= 0 && d < 0) d = 1;
+              if (arr[i] >= 255 && d > 0) d = -1;
+              arr[i] = arr[i] + d;
+            }
+          } catch (e) {}
+        };
+      }
+      if (typeof analyser.getFloatTimeDomainData === 'function') {
+        const orig = analyser.getFloatTimeDomainData;
+        analyser.getFloatTimeDomainData = function (arr) {
+          orig.apply(this, arguments);
+          try {
+            if (arr && arr.length) {
+              const i = SEED % arr.length;
+              const d = ((SEED & 1) ? 1 : -1) * 0.00000025;
+              let v = arr[i] + d;
+              if (v > 1 || v < -1) v = arr[i] - d;
+              if (v >= -1 && v <= 1) arr[i] = v;
+            }
+          } catch (e) {}
+        };
+      }
+      if (typeof analyser.getByteTimeDomainData === 'function') {
+        const orig = analyser.getByteTimeDomainData;
+        analyser.getByteTimeDomainData = function (arr) {
+          orig.apply(this, arguments);
+          try {
+            if (arr && arr.length) {
+              const i = SEED % arr.length;
+              let d = (SEED & 1) ? 1 : -1;
+              if (arr[i] <= 0 && d < 0) d = 1;
+              if (arr[i] >= 255 && d > 0) d = -1;
+              arr[i] = arr[i] + d;
+            }
+          } catch (e) {}
+        };
+      }
     }
   } catch (e) {}
 })();
@@ -15161,6 +15222,11 @@ mod tests {
         assert!(js.contains("nativeImportScripts"));
         assert!(js.contains("startRendering"));
         assert!(js.contains("getFloatFrequencyData"));
+        assert!(js.contains("getByteFrequencyData"));
+        assert!(js.contains("getFloatTimeDomainData"));
+        assert!(js.contains("getByteTimeDomainData"));
+        assert!(js.contains("decodeAudioData"));
+        assert!(js.contains("perturbBuffer"));
         assert!(js.contains("__ihuiWebglNoisePatched"));
         assert!(js.contains("readPixels"));
         assert!(js.contains("__ihuiClientRectsNoisePatched"));
