@@ -4894,7 +4894,8 @@ function serveLogin(req, res, key, started) {
   }
   // 冷桶（如首次访问的外语/外币）回源可能要等数秒：直接按请求路由/语言发本路由精确的 JS/CSS/字体 103，
   // 不再借用同路由其他 locale 的缓存头（它们的字体子集与 flight 哈希不同，预载错误资源会白下并发且漏掉正确资源）。
-  lastUserRequestAt = Date.now()
+  // 内部预热请求不是访客流量，不能反过来触发访客空闲闸把预热自己卡成每轮 600ms。
+  if (!req.headers['x-ihui-edge-prewarm']) lastUserRequestAt = Date.now()
   const earlyBundleKey = earlyHintsBundleKeyForCacheKey(key)
   if (earlyBundleKey) sendBundleEarlyHints(req, res, earlyBundleKey)
   refreshLogin(key, isHomeCacheKey(key) || isLoginCacheKey(key) || isPublicPageCacheKey(key) ? fetchHeadersForKey(req, key) : loginFetchHeaders(req))
@@ -6682,18 +6683,16 @@ function startHeavyWarmIfIdle() {
     // 全站公开页/应用外壳/词库/静态预热只由对外公网边缘实例（带内网预热端口的 8443 实例）承担；
     // 本机备用边缘实例不再把同一批 SSR 重复打一遍，冷启动直接省掉一半上游竞争。
     if (INTERNAL_HTTP_PORT > 0) {
-      // 切流后先把轻量公开页铺满边缘缓存，再铺登录后应用外壳（单页 SSR 重得多）：
-      // 之前两批并行抢同一台单线程 Next，应用外壳重渲染会把首个访客的冷页拖到 1 秒以上；
-      // 公开页先铺完，真实用户访问公开页直接命中内存缓存，不再受后续应用外壳回源影响。
+      // 边缘重启后先铺登录后应用外壳（含核心工作页+全量243条，单页更重、用户最常先点），
+      // 再铺公开页长尾（241条已随部署预水合落盘）；真实访客空闲闸生效时都让路给访客。
       prewarmDesktopLegRedirectPaths(DESKTOP_LEG_PREWARM_PATHS).catch(() => {})
       const apis = prewarmPublicApis().catch(() => {})
       const coreShells = prewarmAppShellCoreFirst().catch(() => {})
-      const publicPages = prewarmPublicPages().catch(() => {})
-      await publicPages
+      await coreShells
+      await prewarmAppShells().catch(() => {})
+      await prewarmPublicPages().catch(() => {})
       prewarmDesktopLegRedirectsFromCache().catch(() => {})
-      const appShells = prewarmAppShells().catch(() => {})
-      await appShells
-      await Promise.all([prewarmI18n(), prewarmStatic(), coreShells]).catch(() => {})
+      await Promise.all([prewarmI18n(), prewarmStatic()]).catch(() => {})
       await prewarmStatic().catch(() => {})
       await apis
     }
