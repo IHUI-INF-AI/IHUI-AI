@@ -35,13 +35,13 @@ import {
   ShieldCheck,
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 import { ListPager } from '../../components/ListPager'
 
-import { AppImage, cardSurface, Button, Loading, Dialog, openExternal, Tappable } from '@ihui/ui-native'
+import { AppImage, cardSurface, Button, Dialog, openExternal, Tappable } from '@ihui/ui-native'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
 
@@ -276,10 +276,7 @@ export function ModelRecordScreen({
         <Text style={styles.countLine}>{t('modelRecord.count', { total: result.total })}</Text>
 
         {loading ? (
-          <View style={styles.stateBox}>
-            <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-            <Text style={styles.stateText}>{t('modelRecord.loading')}</Text>
-          </View>
+          <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
         ) : error ? (
           <ErrorState message={error} colorScheme={colorScheme} dense />
         ) : result.items.length === 0 ? (
@@ -586,18 +583,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
-    },
-    stateBox: {
-      ...cardSurface(tk),
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['3xl'],
-    },
-    stateText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.medium,
     },
     listBody: { gap: rnSpacingFor.cardGap },
     // 记录卡片

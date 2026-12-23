@@ -5,13 +5,12 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import {
   cardSurface,
   Button,
   buttonForeground,
-  Loading,
   Tappable,
   Refreshable,
 } from '@ihui/ui-native'
@@ -99,9 +98,7 @@ export function ConsoleTableScreen({
         }
       >
         {loading && rows.length === 0 ? (
-          <View style={styles.center}>
-            <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
-          </View>
+          <ScreenSkeleton variant="list" count={5} colorScheme={colorScheme} />
         ) : error && rows.length === 0 ? (
           <ErrorState
             message={error}
@@ -160,7 +157,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
-    center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
     list: { gap: rnSpacingFor.cardGap },
     card: {
       ...cardSurface(tk),

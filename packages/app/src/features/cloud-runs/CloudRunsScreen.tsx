@@ -20,11 +20,11 @@ import { ListPager } from '../../components/ListPager'
 import { STUDENT_PALETTE } from '../student/student-styles'
 import { createCloudRunsStyles } from './cloud-runs-styles'
 import { PageShell } from '../../components/PageShell'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 export interface CloudRunItem {
   run_id: string
@@ -175,10 +175,7 @@ export function CloudRunsScreen({
       <ErrorToast message={error} />
 
       {loading && runs.length === 0 ? (
-        <View style={styles.loadingBox}>
-          <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-          <Text style={styles.loadingText}>{t('cloudRuns.loading')}</Text>
-        </View>
+        <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : runs.length === 0 ? (
         <EmptyState
           bare

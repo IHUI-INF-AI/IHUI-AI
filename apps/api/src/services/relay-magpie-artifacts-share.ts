@@ -10,6 +10,7 @@ import { existsSync, promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { acquireFileLock, FileLockError } from './relay-magpie-file-lock.js'
 import { ensureSharedDataSeed, removeShareStore } from './relay-magpie-artifacts-share-store.js'
+import { emitArtifactShareStopped } from './relay-magpie-artifacts-events.js'
 import {
   ArtifactError,
   artifactUrlBase,
@@ -345,6 +346,7 @@ export async function unshareArtifact(
       await writeIndex(index, env)
     }
     await removeShareStore(id, old.id, env)
+    emitArtifactShareStopped(id)
     return { removed: true, id, previous: old }
   })
 }

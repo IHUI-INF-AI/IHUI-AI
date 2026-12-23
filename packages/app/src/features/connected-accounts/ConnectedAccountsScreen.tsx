@@ -17,9 +17,9 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
-import { ErrorState } from '../../components/ScreenStates'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Tappable } from '@ihui/ui-native'
 /**
  * ConnectedAccountsScreen — 跨端共享「已连接账户屏」(门 39 六屏共享化第一批)。
  *
@@ -165,7 +165,7 @@ export function ConnectedAccountsScreen({
           {L.subtitle ? <Text style={styles.muted}>{L.subtitle}</Text> : null}
 
           {loading ? (
-            <Loading size={ICON_SIZES.xl} style={styles.loading} color={tk.text.secondary} />
+            <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : error ? (
             <ErrorState
               message={error}
@@ -278,7 +278,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       marginTop: rnSpacing['2xs'],
     },
-    loading: { paddingVertical: rnSpacing.lg },
     row: {
       flexDirection: 'row',
       alignItems: 'center',

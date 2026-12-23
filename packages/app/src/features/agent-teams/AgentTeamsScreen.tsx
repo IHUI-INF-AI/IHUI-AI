@@ -38,11 +38,11 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Button, cardSurface, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface, Input, OptionChip, Tappable } from '@ihui/ui-native'
 type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -317,9 +317,7 @@ export function AgentTeamsScreen({
           </View>
 
           {inboxLoading && entries.length === 0 ? (
-            <View style={styles.center}>
-              <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-            </View>
+            <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
           ) : entries.length === 0 ? (
             <EmptyState
               colorScheme={colorScheme}
@@ -479,9 +477,7 @@ export function AgentTeamsScreen({
           ) : null}
 
           {loading && teams.length === 0 ? (
-            <View style={styles.center}>
-              <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-            </View>
+            <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : teams.length === 0 ? (
             <EmptyState colorScheme={colorScheme} icon={Users} title={t('agentTeamBoard.empty')} />
           ) : (
@@ -635,7 +631,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.primary,
     },
-    center: { alignItems: 'center', paddingVertical: rnSpacing.xl },
     createCard: {
       // 2026-12-14 收编:卡面取 cardSurface(卡底 + 卡片圆角,静息无描边)
       ...cardSurface(tk),

@@ -10,7 +10,7 @@ import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
-import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { cardSurface, AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /**
@@ -104,7 +104,7 @@ export function ImageGenGalleryScreen({
     <View style={styles.header}>
       <Text style={styles.subtitle}>{t('imageGenGallery.subtitle')}</Text>
       {loading ? (
-        <Loading size={ICON_SIZES.xl} style={styles.loading} color={tk.text.secondary} />
+        <ScreenSkeleton variant="grid" count={6} colorScheme={colorScheme} />
       ) : error ? (
         <ErrorState
           message={error}
@@ -205,7 +205,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    loading: { paddingVertical: rnSpacing['2xl'] },
     // 空态样式已收编到共享 EmptyState bare 档(2026-12-14),本屏不再自建 emptyBox/emptyText。
     card: {
       ...cardSurface(tk),
