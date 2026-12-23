@@ -10,6 +10,7 @@ import type { NewsTopicChronicleDays } from '@ihui/shared/news'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsTopicsStyles } from './news-topics-styles'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 
 interface Props {
   t: TFunction
@@ -65,16 +66,9 @@ export function NewsTopicChronicleModal({
             </Button>
           </View>
           {isLoading && data.events.length === 0 ? (
-            <Text style={styles.stateText}>{t('aiNews.newsTopics.rnChronicleLoading')}</Text>
+            <EmptyState dense title={t('aiNews.newsTopics.rnChronicleLoading')} colorScheme={colorScheme} />
           ) : error && data.events.length === 0 ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateText}>{error}</Text>
-              <View style={styles.actionRow}>
-                <Button variant="tertiary" size="mini" onPress={refresh}>
-                  <Text style={styles.actionText}>{t('common.retry')}</Text>
-                </Button>
-              </View>
-            </View>
+            <ErrorState dense message={error} onRetry={refresh} retryLabel={t('common.retry')} colorScheme={colorScheme} />
           ) : (
             <ScrollView contentContainerStyle={styles.sheetContent}>
               <Text style={styles.metaLine}>
@@ -87,7 +81,7 @@ export function NewsTopicChronicleModal({
                 })}
               </Text>
               {data.events.length === 0 ? (
-                <Text style={styles.stateText}>{t('aiNews.newsTopics.rnChronicleEmpty')}</Text>
+                <EmptyState dense title={t('aiNews.newsTopics.rnChronicleEmpty')} colorScheme={colorScheme} />
               ) : (
                 data.events.map((event) => (
                   <View key={event.key} style={styles.eventCard}>
@@ -138,3 +132,4 @@ export function NewsTopicChronicleModal({
     </AppModal>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

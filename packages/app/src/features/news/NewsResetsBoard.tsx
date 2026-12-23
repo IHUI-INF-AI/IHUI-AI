@@ -11,6 +11,7 @@ import { NEWS_RESET_PROVIDERS, isNewsResetEventPending } from '@ihui/shared/news
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsMonitorStyles } from './news-monitor-styles'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { NewsMonitorMetric } from './NewsMonitorMetric'
 import { formatNewsTime as formatTime } from './news-format'
 
@@ -147,9 +148,7 @@ export function NewsResetsBoard({ t, colorScheme = 'light', header, onOpenLink }
           <Text style={styles.metaLine}>{t('aiNews.resetMonitor.rnPredictionNote')}</Text>
         </View>
       ) : (
-        <View style={styles.stateCard}>
-          <Text style={styles.stateText}>{t('aiNews.resetMonitor.rnPredictionInsufficient')}</Text>
-        </View>
+        <EmptyState dense title={t('aiNews.resetMonitor.rnPredictionInsufficient')} colorScheme={colorScheme} />
       )}
 
       {pendingEvents.length > 0 ? (
@@ -196,24 +195,15 @@ export function NewsResetsBoard({ t, colorScheme = 'light', header, onOpenLink }
       </View>
 
       {isLoading && events.length === 0 ? (
-        <View style={styles.stateCard}>
-          <Text style={styles.stateText}>{t('aiNews.resetMonitor.rnLoading')}</Text>
-        </View>
+        <EmptyState dense title={t('aiNews.resetMonitor.rnLoading')} colorScheme={colorScheme} />
       ) : visibleEvents.length === 0 ? (
-        <View style={styles.stateCard}>
-          <Text style={styles.stateText}>
-            {selectedDay
-              ? t('aiNews.resetMonitor.rnEmptyDay', { day: selectedDay })
-              : t('aiNews.resetMonitor.rnEmptyAll')}
-          </Text>
-          {selectedDay ? (
-            <View style={styles.actionRow}>
-              <Button variant="tertiary" size="mini" onPress={() => setSelectedDay(null)}>
-                <Text style={styles.actionText}>{t('aiNews.resetMonitor.rnViewAll')}</Text>
-              </Button>
-            </View>
-          ) : null}
-        </View>
+        <EmptyState
+          dense
+          title={selectedDay ? t('aiNews.resetMonitor.rnEmptyDay', { day: selectedDay }) : t('aiNews.resetMonitor.rnEmptyAll')}
+          actionLabel={selectedDay ? t('aiNews.resetMonitor.rnViewAll') : undefined}
+          onAction={selectedDay ? () => setSelectedDay(null) : undefined}
+          colorScheme={colorScheme}
+        />
       ) : (
         visibleEvents.map((event) => {
           const title =
@@ -322,3 +312,4 @@ export function NewsResetsBoard({ t, colorScheme = 'light', header, onOpenLink }
     </ScrollView>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

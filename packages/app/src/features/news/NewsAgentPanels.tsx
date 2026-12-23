@@ -37,6 +37,7 @@ import {
 import { absoluteDiscoveryUrl, absoluteFeedLinkUrl } from './news-subscriptions-links'
 import type { TFunction } from '../../types'
 import type { createNewsHubStyles } from './news-hub-styles'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 
 export type NewsHubStyles = ReturnType<typeof createNewsHubStyles>
 
@@ -171,18 +172,10 @@ function NewsAgentRssPanel(ctx: PanelContext) {
   const [format, setFormat] = useState<NewsFeedFormat>('atom')
   const linkList = useMemo(() => (data ? buildNewsFeedLinkList(data, format) : ''), [data, format])
   if (isLoading && !data) {
-    return (
-      <View style={ctx.styles.stateCard}>
-        <Text style={ctx.styles.stateText}>{t('newsAgentHub.rnRssLoading')}</Text>
-      </View>
-    )
+    return <EmptyState dense title={t('newsAgentHub.rnRssLoading')} colorScheme={ctx.colorScheme} />
   }
   if (error || !data) {
-    return (
-      <View style={ctx.styles.stateCard}>
-        <Text style={ctx.styles.stateText}>{error || t('newsAgentHub.rnRssError')}</Text>
-      </View>
-    )
+    return <ErrorState dense message={error || t('newsAgentHub.rnRssError')} colorScheme={ctx.colorScheme} />
   }
   return (
     <View style={ctx.styles.card}>
@@ -419,3 +412,4 @@ export function NewsAgentPanel({ tab, ...ctx }: PanelContext & { tab: NewsAgentT
   if (tab === 'rss') return <NewsAgentRssPanel {...ctx} />
   return <NewsAgentApiPanel {...ctx} />
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

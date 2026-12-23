@@ -360,22 +360,16 @@ export function NewsFreeTokensBoard({ t, colorScheme = 'light', header, onOpenLi
       ) : null}
 
       {loading && !data ? (
-        <View style={styles.stateCard}>
-          <Text style={styles.stateTitle}>{t('aiNews.freeTokens.loading')}</Text>
-        </View>
+        <EmptyState dense title={t('aiNews.freeTokens.loading')} colorScheme={colorScheme} />
       ) : null}
 
       {!loading && data && offers.length === 0 ? (
-        <View style={styles.stateCard}>
-          <Text style={styles.stateTitle}>{t('aiNews.freeTokens.emptyTitle')}</Text>
-          <EmptyState
-            bare
-            title={t('aiNews.freeTokens.emptyDesc')}
-            bareTone="secondary"
-            barePadding="none"
-            colorScheme={colorScheme}
-          />
-        </View>
+        <EmptyState
+          dense
+          title={t('aiNews.freeTokens.emptyTitle')}
+          desc={t('aiNews.freeTokens.emptyDesc')}
+          colorScheme={colorScheme}
+        />
       ) : null}
 
       {grouped.active.map((group) => (
@@ -449,3 +443,4 @@ export function NewsFreeTokensBoard({ t, colorScheme = 'light', header, onOpenLi
     </ScrollView>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

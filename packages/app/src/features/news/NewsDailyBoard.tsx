@@ -30,6 +30,7 @@ import { buildSiteShareUrl } from '@ihui/shared/share'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import { makeDateTimePartTextReader } from '@ihui/shared/utils/date-utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 
 const KINDS: NewsReportKind[] = [...NEWS_REPORT_KINDS]
 
@@ -322,11 +323,11 @@ export function NewsDailyBoard({
       ) : null}
 
       {isLoading && !report ? (
-        <Text style={styles.stateText}>{t('newsDesk.loadingReport')}</Text>
+        <EmptyState dense title={t('newsDesk.loadingReport')} colorScheme={colorScheme} />
       ) : error && !report ? (
-        <Text style={styles.stateText}>{error}</Text>
+        <ErrorState dense message={error} colorScheme={colorScheme} />
       ) : !report ? (
-        <Text style={styles.stateText}>{t('newsDesk.reportEmpty')}</Text>
+        <EmptyState dense title={t('newsDesk.reportEmpty')} colorScheme={colorScheme} />
       ) : (
         <>
           <View style={styles.card}>
