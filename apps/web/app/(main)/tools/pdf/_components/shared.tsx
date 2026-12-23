@@ -10,7 +10,6 @@ import { ArrowLeft, Upload, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Alert } from '@/components/feedback'
 import { pdfServiceResultUrl, uploadFileBase64 } from '@ihui/api-client'
-import { fileToDataUrl } from '@/lib/file-utils'
 import {
   PROGRESS_TICKER_CEILING,
   PROGRESS_TICKER_STEP,
@@ -153,9 +152,18 @@ const MAX_PDF_SIZE = 10 * 1024 * 1024
  * 后端 PDF 服务按 fileId 从公开上传目录读取裸文件，必须走 base64 上传通道；
  * multipart 落盘带扩展名，PDF 服务找不到，不能混用。
  */
+function readFileAsDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(reader.error ?? new Error('文件读取失败'))
+    reader.readAsDataURL(file)
+  })
+}
+
 export async function uploadPdfFile(file: File): Promise<string> {
   if (file.size > MAX_PDF_SIZE) throw new Error('PDF 文件不能超过 10MB，请压缩后重试')
-  const dataUrl = await fileToDataUrl(file)
+  const dataUrl = await readFileAsDataUrl(file)
   const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
   if (!base64) throw new Error('文件读取失败，请重新选择文件')
   const res = await uploadFileBase64({ base64, filename: file.name, mime: 'application/pdf' })
