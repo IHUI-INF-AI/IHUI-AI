@@ -138,7 +138,7 @@ describe('artifact runtime token, injection and shim', () => {
     const perms = (await claude.use('permissions')) as {
       state: () => Promise<Record<string, unknown>>
     }
-    expect(await perms.state()).toEqual({})
+    expect(await perms.state()).toEqual({ db: 'granted', artifact: 'granted', assets: 'granted' })
     const user = (await claude.use('user')) as {
       isOwner: () => Promise<boolean>
       id: () => Promise<string>
