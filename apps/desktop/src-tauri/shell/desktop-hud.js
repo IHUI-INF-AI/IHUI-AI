@@ -53,8 +53,9 @@
   var previewPrivacy = /(?:\?|&)preview=privacy(?:&|$)/.test(window.location.search);
   var previewRollback = /(?:\?|&)preview=rollback(?:&|$)/.test(window.location.search);
   var previewLoop = /(?:\?|&)preview=loop(?:&|$)/.test(window.location.search);
+  var previewPrivacyAction = /(?:\?|&)preview=privacy-action(?:&|$)/.test(window.location.search);
   var previewMismatch = /(?:\?|&)preview=mismatch(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewPrivacy || previewRollback || previewLoop || previewMismatch || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
 
   function bridgeInvoke(cmd, args) {
@@ -316,6 +317,25 @@
   });
 
   if (previewMode) {
+    if (previewPrivacyAction) {
+      applySnapshot({
+        voiceState: 'idle',
+        volume: 0,
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: true,
+          stopped: false,
+          userTaken: false,
+          lastAction: '输入文字',
+          lastOutcome: 'blocked',
+          lastReason: '隐私应用已拦截操作',
+          inFlight: false,
+          focusWindow: '1Password'
+        }
+      });
+      return;
+    }
     if (previewMismatch) {
       applySnapshot({
         voiceState: 'idle',

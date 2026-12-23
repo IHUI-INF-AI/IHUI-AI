@@ -796,6 +796,24 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
 
     let started = Instant::now();
     begin_action()?;
+    if needs_input_privacy_guard(action) {
+        if let Some(detail) = crate::desktop_privacy::active_input_shield_reason() {
+            let summary = describe_action(action, params);
+            record_action_state(&summary, "blocked", &detail);
+            record_timeline(
+                action,
+                params,
+                started,
+                "blocked",
+                Some("PRIVACY_SHIELDED"),
+                Some(&detail),
+            );
+            return Err(ComputerError::new(
+                "PRIVACY_SHIELDED",
+                format!("隐私保护，已拦下这次操作:{detail}"),
+            ));
+        }
+    }
     let expect_window = if is_read_only(action) {
         None
     } else {
@@ -1040,7 +1058,7 @@ pub(crate) fn failure_reason(code: &str) -> &'static str {
         "ELEMENT_NOT_FOUND" => "当前窗口里没找到这个可点控件",
         "APP_NOT_FOUND" => "没找到这个应用，换个准确的名字试试",
         "NO_FOREGROUND_WINDOW" => "当前没有可操作的前台窗口",
-        "PRIVACY_SHIELDED" => "隐私保护，已停止截屏",
+        "PRIVACY_SHIELDED" => "隐私保护，已停手",
         _ => "系统没执行成功，可以让我再试一次",
     }
 }
@@ -1344,6 +1362,22 @@ fn window_matches_expectation(title: &str, app_name: &str, expected: &str) -> bo
 
 fn is_read_only(action: &str) -> bool {
     matches!(action, "screenshot_screen" | "active_window" | "clipboard_get")
+}
+
+/// 这些动作会向当前前台窗口注入鼠标/键盘/文本或写系统剪贴板,隐私应用与密码框前必须先拦下。
+fn needs_input_privacy_guard(action: &str) -> bool {
+    matches!(
+        action,
+        "mouse_move"
+            | "mouse_click"
+            | "keyboard_type"
+            | "mouse_scroll"
+            | "keyboard_press"
+            | "keyboard_hotkey"
+            | "clipboard_set"
+            | "click_index"
+            | "click_label"
+    )
 }
 
 async fn execute_read_only(action: &str, params: &Value) -> Result<Value, ComputerError> {
@@ -3195,6 +3229,17 @@ mod tests {
         assert_eq!(wrong_type.code, "PARAM_INVALID");
         let too_long = expect_window_text(&json!({"expectWindow": "窗".repeat(81)})).unwrap_err();
         assert_eq!(too_long.code, "PARAM_INVALID");
+        assert!(needs_input_privacy_guard("keyboard_type"));
+        assert!(needs_input_privacy_guard("keyboard_hotkey"));
+        assert!(needs_input_privacy_guard("mouse_click"));
+        assert!(needs_input_privacy_guard("clipboard_set"));
+        assert!(needs_input_privacy_guard("click_label"));
+        assert!(!needs_input_privacy_guard("launch_app"));
+        assert!(!needs_input_privacy_guard("close_window"));
+        assert!(!needs_input_privacy_guard("screenshot_screen"));
+        assert!(!needs_input_privacy_guard("active_window"));
+        assert!(!needs_input_privacy_guard("overlay_annotate"));
+        assert!(!needs_input_privacy_guard("session_stop"));
         assert!(is_known_error_code("WINDOW_MISMATCH"));
         assert_eq!(outcome_for_error("WINDOW_MISMATCH"), "blocked");
         assert_eq!(failure_reason("WINDOW_MISMATCH"), "窗口跟预期不一致，已停手");

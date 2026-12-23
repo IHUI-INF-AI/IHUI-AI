@@ -105,6 +105,16 @@ fn matched_title(title: &str, extra_titles: &[String]) -> bool {
         })
 }
 
+fn shield_kind(process: &str, title: &str, extra_apps: &[String], extra_titles: &[String]) -> Option<&'static str> {
+    if matched_app(process, extra_apps).is_some() {
+        return Some("app");
+    }
+    if matched_title(title, extra_titles) {
+        return Some("title");
+    }
+    None
+}
+
 /// 纯判定:给定前台进程名与窗口标题,返回需要屏蔽的原因(不屏蔽返回 None)。
 pub fn shield_reason_for(
     process: &str,
@@ -112,13 +122,23 @@ pub fn shield_reason_for(
     extra_apps: &[String],
     extra_titles: &[String],
 ) -> Option<String> {
-    if matched_app(process, extra_apps).is_some() {
-        return Some("隐私应用已拦截截屏".to_string());
-    }
-    if matched_title(title, extra_titles) {
-        return Some("隐私界面已拦截截屏".to_string());
-    }
-    None
+    shield_kind(process, title, extra_apps, extra_titles).map(|kind| match kind {
+        "app" => "隐私应用已拦截截屏".to_string(),
+        _ => "隐私界面已拦截截屏".to_string(),
+    })
+}
+
+/// 纯判定:键盘/鼠标/剪贴板注入前,给定前台进程名与窗口标题的拦截原因。
+pub fn input_shield_reason_for(
+    process: &str,
+    title: &str,
+    extra_apps: &[String],
+    extra_titles: &[String],
+) -> Option<String> {
+    shield_kind(process, title, extra_apps, extra_titles).map(|kind| match kind {
+        "app" => "隐私应用已拦截操作".to_string(),
+        _ => "隐私界面已拦截操作".to_string(),
+    })
 }
 
 fn process_name_for_pid(pid: u32) -> String {
@@ -174,6 +194,20 @@ pub fn active_shield_reason() -> Option<String> {
     None
 }
 
+/// 键鼠/文本/剪贴板注入前实时检查:命中隐私应用/隐私标题或焦点在密码框时返回人话原因。
+pub fn active_input_shield_reason() -> Option<String> {
+    let extra_apps = env_list("IHUI_DESKTOP_PRIVACY_APPS");
+    let extra_titles = env_list("IHUI_DESKTOP_PRIVACY_TITLES");
+    let (process, title) = foreground_window_info();
+    if let Some(reason) = input_shield_reason_for(&process, &title, &extra_apps, &extra_titles) {
+        return Some(reason);
+    }
+    if crate::desktop_uia::focused_is_password() {
+        return Some("密码输入框已拦截操作".to_string());
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -203,5 +237,25 @@ mod tests {
         assert!(shield_reason_for("", "", &[], &[]).is_none());
         assert!(shield_reason_for("  ", "  ", &[], &[]).is_none());
         assert_eq!(normalize_process_name("C:\\Windows\\Notepad.EXE"), "notepad");
+    }
+
+    #[test]
+    fn 输入注入复用的隐私判定文案区分动作与截屏() {
+        assert_eq!(
+            input_shield_reason_for("1Password.exe", "项目", &[], &[]).as_deref(),
+            Some("隐私应用已拦截操作")
+        );
+        assert_eq!(
+            input_shield_reason_for("notepad", "修改密码 - 密码库", &[], &[]).as_deref(),
+            Some("隐私界面已拦截操作")
+        );
+        assert_eq!(
+            input_shield_reason_for("notepad", "无标题 - 记事本", &[], &[]),
+            None
+        );
+        assert_eq!(
+            shield_reason_for("1Password.exe", "项目", &[], &[]).as_deref(),
+            Some("隐私应用已拦截截屏")
+        );
     }
 }
