@@ -241,6 +241,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           </View>
         ) : (
           <MasterComposer
+            colorScheme={mode}
             styles={styles}
             tk={tk}
             draft={ui.draft}

@@ -1228,7 +1228,7 @@ function EditProfileModal({
             placeholderTextColor={tokens.text.secondary}
             maxLength={8}
           />
-          <FieldError message={nicknameError} />
+          <FieldError colorScheme={resolvedTheme} message={nicknameError} />
         </View>
 
         {/* 账号信息(只读):图标 + 标签/值两行,比禁用输入框更轻、更易读 */}

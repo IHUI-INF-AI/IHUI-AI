@@ -10,6 +10,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from './common/AppModal'
 import BlockLoading from './common/Loading'
 import { Button, Checkbox, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { apiOrThrow } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { FieldError } from '@ihui/rn-app'
@@ -95,6 +97,7 @@ export function PaidConsentModal(): React.JSX.Element | null {
   const [saving, setSaving] = React.useState(false)
   const [saveError, setSaveError] = React.useState('')
   const initializedSig = React.useRef('')
+  const modalMaxHeightStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
 
   const requiredModels = React.useMemo<PaidConsentModel[]>(() => {
     const explicit = (request?.requiredModels ?? []).filter((item) => item.modelId.trim())
@@ -268,7 +271,7 @@ export function PaidConsentModal(): React.JSX.Element | null {
       }}
     >
       <View style={styles.modalRoot}>
-        <View style={styles.modalCard}>
+        <View style={[styles.modalCard, modalMaxHeightStyle]}>
           <Text style={styles.modalTitle}>需要你同意使用付费模型</Text>
           <Text style={styles.modalDesc}>
             AI
@@ -378,7 +381,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     ...cardSurfaceRaised(tokens, 'subtle'),
-    maxHeight: '86%',
+    // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull) 叠加数值上限
     gap: rnSpacing.xs,
     padding: rnSpacing.lg,
   },
