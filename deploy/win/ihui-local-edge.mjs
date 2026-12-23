@@ -6704,6 +6704,9 @@ function prewarmNotFoundRoute() {
     req.end()
   })
   notFoundPrewarmPromise = (async () => {
+    while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 600) {
+      await new Promise((r) => setTimeout(r, 100))
+    }
     for (const path of paths) await one(path)
     if (activeWebBuildSignature === signature) {
       notFoundPrewarmSignature = signature
