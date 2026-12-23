@@ -19,6 +19,7 @@ import {
   RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
 import { ErrorState, ErrorToast, FieldError, TextField } from '@ihui/rn-app'
+import BlockLoading from '../components/common/Loading'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -171,10 +172,7 @@ export default function AskEditScreen() {
       </NavChrome>
 
       {loading ? (
-        <View style={styles.stateBox}>
-          <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
-          <Text style={styles.muted}>{t('askEdit.loading')}</Text>
-        </View>
+        <BlockLoading text={t('askEdit.loading')} />
       ) : loadError ? (
         <View style={styles.body}>
           <ErrorState
@@ -272,7 +270,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
   },
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
-  stateBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing.sm },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   card: {
     ...cardSurface(tokens),

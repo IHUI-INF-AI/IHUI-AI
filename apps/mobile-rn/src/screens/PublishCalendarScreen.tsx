@@ -20,6 +20,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarDays, Clock } from 'lucide-react-native'
+import BlockLoading from '../components/common/Loading'
 import { fetchApi } from '@ihui/api-client'
 import {
   ICON_SIZES,
@@ -29,7 +30,7 @@ import {
   rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
-import { ErrorState, TextField } from '@ihui/rn-app'
+import { EmptyState, ErrorState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -37,7 +38,7 @@ import { BottomPops, appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
@@ -223,7 +224,7 @@ export default function PublishCalendarScreen() {
         <Text style={styles.subtitle}>{t('publishCalendar.subtitle')}</Text>
 
         {loading ? (
-          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
+          <BlockLoading />
         ) : failed ? (
           <ErrorState
             dense
@@ -233,11 +234,13 @@ export default function PublishCalendarScreen() {
             colorScheme={resolvedTheme}
           />
         ) : tasks.length === 0 ? (
-          <View style={styles.stateBox}>
-            <CalendarDays size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
-            <Text style={styles.muted}>{t('publishCalendar.empty')}</Text>
-            <Text style={styles.hint}>{t('publishCalendar.emptyHint')}</Text>
-          </View>
+          <EmptyState
+            icon={CalendarDays}
+            title={t('publishCalendar.empty')}
+            desc={t('publishCalendar.emptyHint')}
+            colorScheme={resolvedTheme}
+            askAiLabel={false}
+          />
         ) : (
           groups.map((group) => (
             <View key={group.key} style={styles.group}>
@@ -408,12 +411,6 @@ function makeStyles() {
     pillTextSuccess: { color: tokens.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
     // error-presentation-exempt: 任务失败状态文字色（业务状态映射），不是错误提示条
     pillTextFailed: { color: tokens.danger.deepText, fontWeight: FONT_WEIGHTS.semibold },
-    stateBox: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['5xl'],
-    },
     muted: {
       fontSize: rnType.bodySm.size,
       color: tokens.text.secondary,

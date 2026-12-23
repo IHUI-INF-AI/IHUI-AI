@@ -8,7 +8,6 @@ import {
   badgeBox,
   cardSurface,
   buttonForeground,
-  Loading,
   Button,
   OptionChip,
   BUTTON_DISABLED_OPACITY,
@@ -26,8 +25,9 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { ErrorState, ListPager, TextField } from '@ihui/rn-app'
+import { ErrorState, ListPager, TextField, EmptyState } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
+import BlockLoading from '../components/common/Loading'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
@@ -258,7 +258,7 @@ export default function InvoicesScreen() {
         ) : null}
 
         {loading ? (
-          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
+          <BlockLoading />
         ) : failed ? (
           <ErrorState
             dense
@@ -268,10 +268,13 @@ export default function InvoicesScreen() {
             colorScheme={resolvedTheme}
           />
         ) : rows.length === 0 ? (
-          <View style={styles.stateBox}>
-            <FileText size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
-            <Text style={styles.muted}>{t('invoices.empty')}</Text>
-          </View>
+          <EmptyState
+            icon={FileText}
+            title={t('invoices.empty')}
+            colorScheme={resolvedTheme}
+            dense
+            askAiLabel={false}
+          />
         ) : (
           <>
             {rows.map((inv) => (
@@ -364,12 +367,6 @@ function makeStyles() {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tokens, 'primary'),
-    },
-    stateBox: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['5xl'],
     },
     muted: { fontSize: rnType.label.size, color: tokens.text.secondary },
     rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

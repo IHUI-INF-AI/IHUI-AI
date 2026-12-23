@@ -3,12 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ErrorState } from '@ihui/rn-app'
+import { EmptyState, ErrorState } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeTextStyle, cardSurface, Loading, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, cardSurface, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BookOpen, ChevronDown, ChevronUp, Map as MapIcon } from 'lucide-react-native'
+import BlockLoading from '../components/common/Loading'
 import { fetchApi } from '@ihui/api-client'
 import {
   ICON_SIZES,
@@ -114,10 +115,7 @@ export default function LearnMapScreen() {
         <Text style={styles.subtitle}>{t('learnMap.subtitle')}</Text>
 
         {loading ? (
-          <View style={styles.stateBox}>
-            <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
-            <Text style={styles.muted}>{t('learnMap.loading')}</Text>
-          </View>
+          <BlockLoading text={t('learnMap.loading')} />
         ) : error ? (
           <ErrorState
             message={error}
@@ -126,10 +124,12 @@ export default function LearnMapScreen() {
             colorScheme={resolvedTheme}
           />
         ) : empty ? (
-          <View style={styles.stateBox}>
-            <MapIcon size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
-            <Text style={styles.muted}>{t('learnMap.empty')}</Text>
-          </View>
+          <EmptyState
+            icon={MapIcon}
+            title={t('learnMap.empty')}
+            colorScheme={resolvedTheme}
+            askAiLabel={false}
+          />
         ) : (
           <>
             <View style={styles.summaryCard}>
@@ -223,12 +223,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
   },
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
-  stateBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rnSpacing.sm,
-    paddingVertical: rnSpacing['5xl'],
-  },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   summaryCard: {
     ...cardSurface(tokens),

@@ -34,6 +34,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { CategoryMenu, ErrorState, TextField } from '@ihui/rn-app'
+import BlockLoading from '../components/common/Loading'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -250,7 +251,7 @@ export default function PublishNewScreen() {
         <Text style={styles.subtitle}>{t('publishNew.subtitle')}</Text>
 
         {loading ? (
-          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
+          <BlockLoading />
         ) : failed ? (
           <ErrorState
             message={t('publishNew.accountLoadFailed')}
@@ -412,12 +413,6 @@ function makeStyles() {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
-    stateBox: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['5xl'],
-    },
     hint: {
       fontSize: rnType.caption.size,
       color: tokens.text.medium,
