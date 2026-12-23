@@ -1,0 +1,99 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+import { describe, expect, it } from 'vitest'
+
+import {
+  HRSS_FALLBACK_PUBLIC_KEY,
+  applyHrssSetCookies,
+  buildHrssEncryptedBody,
+  encryptHrssSm2,
+  extractHrssCryptoConfig,
+  isHrssProbeSuccess,
+} from '../src/services/official-channel/hrss-server-client.js'
+import type { OfficialSessionPayload } from '../src/services/official-channel/official-session-vault.js'
+
+describe('人社会话服务端直连保活', () => {
+  it('识别官方 getH5Url.do 认证通过响应，不把 0 当成功', () => {
+    expect(isHrssProbeSuccess({ code: '1', resultData: { code: '1', resultMsg: '认证通过' } })).toBe(true)
+    expect(isHrssProbeSuccess({ code: '0', resultData: { code: '0' } })).toBe(false)
+    expect(isHrssProbeSuccess({ serviceSuccess: 'false', resultData: { code: '1' } })).toBe(false)
+    expect(isHrssProbeSuccess({ code: '-1', msg: '数据解密失败' })).toBe(false)
+  })
+
+  it('解析官网当前加密配置，保留公钥和渠道号', () => {
+    const parsed = extractHrssCryptoConfig(
+      'terminalConfig:{channelCode:"jlrswt",channelType:"1"},cryptedConfig:{reqDataLevel:"3",publicKey:"ABC\\nDEF"}',
+    )
+    expect(parsed).toEqual({ publicKey: 'ABCDEF', channelCode: 'jlrswt', channelType: '1' })
+    expect(extractHrssCryptoConfig('cryptedConfig:{}')).toBeNull()
+  })
+
+  it('按官方前端协议生成签名、SM4 字段密文和 C1C2C3 的 SM2 随机密钥密文', () => {
+    const body = buildHrssEncryptedBody(
+      {
+        handleItemCode: '',
+        handleItemName: '',
+        channelId: '',
+        contentId: '',
+        path: 'personalServices',
+        modelid: '',
+        preAaz002: '',
+      },
+      { publicKey: HRSS_FALLBACK_PUBLIC_KEY, channelCode: 'jlrswt' },
+    )
+    expect(Object.keys(body)).toEqual(
+      expect.arrayContaining(['path', 'signText', 'sign', 'signTime', 'ivKey']),
+    )
+    expect(body.path).not.toBe('personalServices')
+    expect(body.sign).not.toContain('personalServices')
+    expect(Buffer.from(body.ivKey, 'base64')[0]).toBe(4)
+    expect(Buffer.from(body.ivKey, 'base64').length).toBe(113)
+  })
+
+  it('SM2 密文使用官方要求的未压缩点前缀和固定长度', () => {
+    const cipher = encryptHrssSm2('abcdefghijklmnop', HRSS_FALLBACK_PUBLIC_KEY)
+    expect(cipher.length).toBe(113)
+    expect(cipher[0]).toBe(4)
+  })
+
+  it('把官方 Set-Cookie 写回号池快照并保留其它票据', () => {
+    const payload: OfficialSessionPayload = {
+      version: 1,
+      channel: 'hrss',
+      accountLabel: '测试账号',
+      accountKey: 'test-key',
+      capturedAt: '2026-12-22T02:43:30.409Z',
+      expiresAt: null,
+      cookies: [
+        {
+          name: 'JSESSIONID',
+          value: 'old',
+          domain: 'ggfw.jlsi.jl.gov.cn',
+          path: '/',
+          secure: true,
+          httpOnly: true,
+          session: true,
+        },
+        {
+          name: 'TERMINAL-JTOKEN-JLRSWT',
+          value: 'token',
+          domain: 'ggfw.jlsi.jl.gov.cn',
+          path: '/',
+          secure: true,
+          httpOnly: true,
+          session: true,
+        },
+      ],
+      storages: [],
+    }
+    const updated = applyHrssSetCookies(payload, [
+      'JSESSIONID=new-value; Path=/; HttpOnly; Secure; SameSite=Lax',
+      'ROTATED=rotated-value; Path=/; Max-Age=3600; HttpOnly',
+    ])
+    expect(updated.cookies.find((cookie) => cookie.name === 'JSESSIONID')?.value).toBe('new-value')
+    expect(updated.cookies.find((cookie) => cookie.name === 'TERMINAL-JTOKEN-JLRSWT')?.value).toBe('token')
+    expect(updated.cookies.find((cookie) => cookie.name === 'ROTATED')?.value).toBe('rotated-value')
+    expect(updated.lastRefreshedAt).toBeTruthy()
+  })
+})
