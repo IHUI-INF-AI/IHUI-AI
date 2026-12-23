@@ -30,6 +30,7 @@ import { Button, Textarea } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
+import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
   defaultPptxImageBox,
   extractPptxEditorSeed,
@@ -199,43 +200,6 @@ function deletedImageSourcesOf(seed: PptxEditorSeed | null, slide: UiSlide): num
   return originalImageSourcesForSlide(seed, slide).filter((sourceIndex) => !remaining.has(sourceIndex))
 }
 
-function imageMimeOfFile(file: File): string | null {
-  const declared = file.type.toLowerCase()
-  if (declared === 'image/png' || declared === 'image/jpeg' || declared === 'image/gif') {
-    return declared
-  }
-  if (declared === 'image/jpg') return 'image/jpeg'
-  const ext = file.name.toLowerCase().split('.').pop() ?? ''
-  if (ext === 'png') return 'image/png'
-  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg'
-  if (ext === 'gif') return 'image/gif'
-  return null
-}
-
-async function readImageFileAsDataUrl(file: File): Promise<string | null> {
-  const mime = imageMimeOfFile(file)
-  if (!mime) return null
-  try {
-    const buffer =
-      typeof file.arrayBuffer === 'function'
-        ? await file.arrayBuffer()
-        : await new Promise<ArrayBuffer>((resolve, reject) => {
-            const reader = new FileReader()
-            reader.onload = () => resolve(reader.result as ArrayBuffer)
-            reader.onerror = () => reject(new Error('read-failed'))
-            reader.readAsArrayBuffer(file)
-          })
-    const bytes = new Uint8Array(buffer)
-    let binary = ''
-    const chunk = 0x8000
-    for (let offset = 0; offset < bytes.length; offset += chunk) {
-      binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk))
-    }
-    return `data:${mime};base64,${btoa(binary)}`
-  } catch {
-    return null
-  }
-}
 
 function safeHexColor(value: string): string {
   return /^#[0-9a-fA-F]{6}$/.test(value) ? value.toLowerCase() : '#111827'
