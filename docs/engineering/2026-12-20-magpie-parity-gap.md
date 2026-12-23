@@ -2565,3 +2565,12 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 9 条测试，公开分享提交申请返回 approved，且主人 `access` 查询 `requests` 长度为 0。
 - **验证读数**：share-live **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：尚未实现按来源地址 20 次/小时限流；最新 500 条裁剪未单独用 501 条夹具覆盖（逻辑为时间排序截尾）；邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 396 批（2026-12-24）：访问申请按分享与来源地址限流 20 次/小时
+
+- **缺口与目标**：上游规定同一地址每小时最多提交 20 次访问申请；我方此前只按访客去重、按待审批总数限流，没有来源地址限流。本批在分享路由层补齐进程内限流。
+- **实现**：
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：新增 `allowAccessRequest(shareId, ip, now)`，按 `分享 id + 请求 IP` 保留 1 小时滑动窗口计数，上限 20 次；超限返回 429 `too many access requests from this address`；映射超过 1 万键时先清理过期键、仍超限则清空防内存膨胀。`handleAccessRequest` 在发访客 Cookie 后调用限流。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 10 条测试，连续 20 次请求均 200，第 21 次返回 429 且提示限流。
+- **验证读数**：share-live **10/10 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：限流为单进程内存近似，多实例/重启后不共享；501 条裁剪夹具未单独测试；邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。

@@ -853,4 +853,37 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       await server.close()
     }
   })
+
+  it('limits access requests to 20 per share and address per hour', async () => {
+    const { server } = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><title>Limit</title><p>limit</p>',
+          capabilities: { db: {} },
+        },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      for (let i = 0; i < 20; i++) {
+        const res = await server.inject({
+          method: 'POST',
+          url: `/api/shares/${shareId}/requests`,
+          payload: { name: `访客${i}` },
+        })
+        expect(res.statusCode).toBe(200)
+      }
+      const limited = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/requests`,
+        payload: { name: '超限访客' },
+      })
+      expect(limited.statusCode).toBe(429)
+      expect(limited.body).toContain('too many access requests')
+    } finally {
+      await server.close()
+    }
+  })
 })

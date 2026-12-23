@@ -47,6 +47,28 @@ const SHARE_PAGE_CSP = [
   "connect-src 'self' https:",
 ].join('; ')
 
+const ACCESS_REQUEST_WINDOW_MS = 3600_000
+const ACCESS_REQUEST_LIMIT = 20
+const accessRequestHits = new Map<string, number[]>()
+
+/** 每个分享 + 来源地址每小时最多 20 次访问申请（进程内近似上游限流）。 */
+function allowAccessRequest(shareId: string, ip: string, now = Date.now()): boolean {
+  if (accessRequestHits.size > 10_000) {
+    for (const [key, hits] of accessRequestHits) {
+      if (!hits.some((t) => now - t < ACCESS_REQUEST_WINDOW_MS)) accessRequestHits.delete(key)
+    }
+    if (accessRequestHits.size > 10_000) accessRequestHits.clear()
+  }
+  const key = `${shareId}\0${ip}`
+  const hits = (accessRequestHits.get(key) ?? []).filter((t) => now - t < ACCESS_REQUEST_WINDOW_MS)
+  if (hits.length >= ACCESS_REQUEST_LIMIT) {
+    accessRequestHits.set(key, hits)
+    return false
+  }
+  hits.push(now)
+  accessRequestHits.set(key, hits)
+  return true
+}
 function cookieValue(request: FastifyRequest, name: string): string {
   const raw = String(request.headers.cookie ?? '')
   for (const part of raw.split(';')) {
@@ -240,6 +262,9 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
   const handleAccessRequest = async (request: FastifyRequest, reply: FastifyReply) => {
     const shareId = String((request.params as { shareId?: string }).shareId ?? '')
     const visitor = ensureShareVisitor(request, reply, shareId)
+    if (!allowAccessRequest(shareId, request.ip || 'unknown')) {
+      return textReply(reply, 429, 'too many access requests from this address', true)
+    }
     const body = (request.body ?? {}) as { name?: unknown; note?: unknown }
     try {
       const access = await createShareAccessRequest(
