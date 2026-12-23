@@ -2705,8 +2705,13 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
    被下面这条按 [class*='bg-card'] 兜底的规则误当成卡片,悬停/聚焦时放大、上浮并加投影,
    盖住相邻控件。这里按结构排除含 input/textarea/select/contenteditable 的容器,
    同时给 SearchInput/InputShell 挂 data-no-hover-lift 作为无输入控件阶段的双保险。 */
-.ui-lift:not(.ui-lift-off):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])),
-main :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])) {
+.ui-lift:not(.ui-lift-off):not([data-no-hover-lift]):not(
+    :has(input:not([type='hidden']), textarea, select, [contenteditable='true'])
+  ),
+main
+  :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']):not(
+    [data-no-hover-lift]
+  ):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])) {
   transition:
     transform var(--duration-lift) var(--ease-premium-out),
     box-shadow var(--duration-lift) var(--ease-premium-out);
@@ -2718,8 +2723,13 @@ main :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*=
    hover 只改这两样(位移缩放 + 投影):**不碰 border-color、不碰底色** —— 上一版我给暗档加了
    "边缘变亮"(border-color 混 45% 白),结果就是一圈描边,正撞在 §4「hover 用 subtle 变化,
    不要发光边框」的反例上,机主 2026-10-23 点名退掉。 */
-.ui-lift:not(.ui-lift-off):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])):hover,
-main :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])):hover {
+.ui-lift:not(.ui-lift-off):not([data-no-hover-lift]):not(
+    :has(input:not([type='hidden']), textarea, select, [contenteditable='true'])
+  ):hover,
+main
+  :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']):not(
+    [data-no-hover-lift]
+  ):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])):hover {
   z-index: 1;
   transform: translateY(var(--lift-offset)) scale(var(--lift-scale));
   box-shadow: var(--shadow-elevation-lg);
@@ -4554,6 +4564,33 @@ main[data-workspace-has-frame] {
   transform-origin: center;
   animation: quant-live-point-halo 2.8s ease-out infinite;
 }
+@keyframes quant-live-refresh-cycle {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.15;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+.quant-live-refresh-cycle {
+  transform-origin: left center;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(34, 211, 238, 0.55) 70%,
+    rgba(34, 211, 238, 0.95)
+  );
+  animation: quant-live-refresh-cycle 5s linear infinite;
+  pointer-events: none;
+}
 @keyframes quant-live-chart-sweep {
   0% {
     transform: translateX(0);
@@ -4737,11 +4774,7 @@ main[data-workspace-has-frame] {
     transparent calc(100% - 1.7px),
     #000 calc(100% - 1.5px)
   );
-  mask: radial-gradient(
-    farthest-side,
-    transparent calc(100% - 1.7px),
-    #000 calc(100% - 1.5px)
-  );
+  mask: radial-gradient(farthest-side, transparent calc(100% - 1.7px), #000 calc(100% - 1.5px));
   opacity: 0.9;
   animation: quant-live-icon-orbit-spin 4.8s linear infinite;
   pointer-events: none;
@@ -4819,6 +4852,7 @@ main[data-workspace-has-frame] {
   .quant-live-area-breathe,
   .quant-live-profit-line,
   .quant-live-point-halo,
+  .quant-live-refresh-cycle,
   .quant-live-header-aura,
   .quant-live-accent-pulse,
   .quant-live-accent-pulse::after,
