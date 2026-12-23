@@ -1854,3 +1854,13 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：补外壳脚本与 HTML 断言（`showPinHover`、`mouseenter`、边缘避让条件、`id="pinhover"`）。
 - **验证读数**：隔离 Vitest **65/65 通过**（14 个测试文件）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；`SHELL_JS_OK`、Prettier 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无页面截图；悬停预览只读取已有线程与评论数据，不写入、不请求新接口；原生 `title` 保留作无障碍兜底；不写生产库、不外发网络。
+
+### 第 333 批（2026-12-23）：Agent 信箱 MCP 长轮询补 SSE 进度心跳
+
+- **缺口与目标**：信箱 MCP 的 `wait` 工具默认阻塞等待最多 30 秒（可到 300 秒），但 HTTP 路由只返回一次性 JSON，支持 Streamable HTTP 的客户端在等待期间拿不到任何进度通知，容易误判连接超时。本批沿用现有 `/mcp/magpie/mailbox` 路由与 MCP dispatch，对客户端主动声明可接收 SSE 且带 `progressToken` 的 `tools/call` 增加 `notifications/progress` 心跳，不新建端点、不改通用 MCP 分发器。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-mailbox-mcp.ts`：新增并导出 `mailboxProgressToken(headers,payload)` 与 `mailboxProgressFrame(token,progress,message)`；前者只对 `Accept` 含 `text/event-stream` 且 `_meta.progressToken` 为字符串/数字的 `tools/call` 返回令牌，后者生成标准 JSON-RPC `notifications/progress` SSE 帧。
+  - 修改 `apps/api/src/routes/magpie-mailbox-mcp.ts`：检测到进度令牌时走 SSE 响应头（`text/event-stream`、`no-store`、`nosniff`、`keep-alive`、`X-Accel-Buffering:no`），定时发心跳帧（默认 5000ms，`MAGPIE_MAILBOX_PROGRESS_MS` 可调），等待完成后发送最终 JSON-RPC 结果并收尾；客户端提前断开时清理定时器并停写；普通 JSON 请求与 202 响应行为不变。
+  - 修改 `apps/api/tests/relay-magpie-mailbox-mcp.test.ts`：新增进度令牌识别与进度帧格式用例（字符串/数组 Accept、缺 token、非 tools/call、JSON-RPC 帧解析）。
+- **验证读数**：隔离 Vitest 信箱测试 **8/8 通过**；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：本批无 Web/RN 管理页改动、无页面截图；只扩展现有信箱 MCP 路由的新增可选响应形态，不修改通用 `mcp-streamable.ts`，不新增端点；不写生产库、不外发网络。
