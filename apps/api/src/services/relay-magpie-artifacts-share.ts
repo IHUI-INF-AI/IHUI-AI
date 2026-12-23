@@ -9,6 +9,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { acquireFileLock, FileLockError } from './relay-magpie-file-lock.js'
+import { ensureSharedDataSeed, removeShareStore } from './relay-magpie-artifacts-share-store.js'
 import {
   ArtifactError,
   artifactUrlBase,
@@ -317,6 +318,7 @@ export async function shareArtifactLatest(
       requests: old?.requests ?? [],
       links: old?.links ?? [],
     }
+    if (latest.capabilities?.db) await ensureSharedDataSeed(id, shareId, env)
     await writeShareRecord(id, record, env)
     if (wasNew || !old?.url) {
       const index = await readIndex(env)
@@ -342,6 +344,7 @@ export async function unshareArtifact(
       delete index.shares[old.id]
       await writeIndex(index, env)
     }
+    await removeShareStore(id, old.id, env)
     return { removed: true, id, previous: old }
   })
 }
@@ -453,7 +456,7 @@ export async function createShareInviteLink(
     const link: ShareInviteLink = {
       token,
       id: linkId,
-      url: `${record.url}#invite=${token}`,
+      url: `${record.url}?invite=${token}`,
       role,
       maxUses,
       uses: 0,
@@ -511,6 +514,17 @@ export function shareInviteUsableForView(
   if (link.exp > 0 && link.exp < now) return false
   if (link.maxUses > 0 && link.uses > link.maxUses) return false
   return true
+}
+
+/** 邀请链接当前授予的角色：链接存在、未过期且未超出查看次数时生效，否则回落到 defaultRole。 */
+export function shareInviteRole(
+  record: ArtifactShareRecord,
+  token: string,
+  now = Date.now(),
+): ShareRole | null {
+  if (!shareInviteUsableForView(record, token, now)) return null
+  const link = record.links.find((l) => l.token === token.trim())
+  return link?.role ?? null
 }
 
 export async function consumeShareInviteToken(

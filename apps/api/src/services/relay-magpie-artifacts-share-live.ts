@@ -34,7 +34,12 @@ import {
   type ArtifactRuntimeConfig,
 } from './relay-magpie-artifacts-runtime.js'
 import { apiError, parseBody, runtimeDoc, strField } from './relay-magpie-artifacts-runtime-api.js'
-import { resolveSharedArtifact, type ArtifactShareRecord } from './relay-magpie-artifacts-share.js'
+import {
+  resolveSharedArtifact,
+  shareInviteRole,
+  type ArtifactShareRecord,
+} from './relay-magpie-artifacts-share.js'
+import { shareDataStoreScope, shareServerStoreScope } from './relay-magpie-artifacts-share-store.js'
 
 const VISITOR_RE = /^[A-Za-z0-9_-]{16,64}$/
 const WRITE_ROLES = new Set(['interact', 'edit', 'admin', 'owner'])
@@ -62,6 +67,11 @@ export function appendSetCookie(reply: FastifyReply, cookie: string): void {
   const list = Array.isArray(existing) ? existing.map(String) : existing ? [String(existing)] : []
   list.push(cookie)
   reply.header('Set-Cookie', list)
+}
+
+/** 当前访客在本分享可写的角色：有效邀请链接授予的角色优先，否则取 defaultRole。 */
+export function shareWriterRole(share: ArtifactShareRecord, inviteToken: string): string {
+  return shareInviteRole(share, inviteToken) ?? share.defaultRole
 }
 
 /** 读取或创建本分享页的访客 Cookie，并返回稳定的访客 id。 */
@@ -113,6 +123,7 @@ export async function sharedPageRuntimeConfig(
   share: ArtifactShareRecord,
   meta: ArtifactMeta,
   visitorId: string,
+  inviteToken = '',
 ): Promise<ArtifactRuntimeConfig> {
   const version = shareVersionOf(share, meta) ?? meta.versions[meta.versions.length - 1]
   const declared = version?.capabilities ?? {}
@@ -133,7 +144,7 @@ export async function sharedPageRuntimeConfig(
       name: '',
       owner: false,
       guest: true,
-      canEdit: shareRoleCanWrite(share.defaultRole),
+      canEdit: shareRoleCanWrite(shareWriterRole(share, inviteToken)),
     },
   }
 }
@@ -180,7 +191,9 @@ export async function handleShareRuntimePost(
     if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
     if (call === 'endpoints') {
       const { share } = await loadLiveShare(shareId, 'endpoints')
-      const writable = shareRoleCanWrite(share.defaultRole)
+      const writable = shareRoleCanWrite(
+        shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`)),
+      )
       const res = await invokeArtifactEndpoint(
         share.artifactId,
         share.version,
@@ -207,7 +220,10 @@ export async function handleShareRuntimePost(
     }
     if (call === 'server') {
       const { share } = await loadLiveShare(shareId, 'server')
-      const writable = shareRoleCanWrite(share.defaultRole)
+      const serverScope = shareServerStoreScope(share.artifactId, shareId)
+      const writable = shareRoleCanWrite(
+        shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`)),
+      )
       const op = strField(body.op) || 'get'
       const sinceRaw = Number(body.sinceSeq ?? 0)
       const sinceSeq = Number.isFinite(sinceRaw) && sinceRaw > 0 ? Math.floor(sinceRaw) : 0
@@ -221,11 +237,25 @@ export async function handleShareRuntimePost(
       }
       let out: unknown
       if (op === 'get' || op === 'sync') {
-        out = await getServerState(share.artifactId, share.version, sinceSeq)
+        out = await getServerState(
+          share.artifactId,
+          share.version,
+          sinceSeq,
+          process.env,
+          serverScope,
+        )
       } else if (op === 'push') {
-        out = await syncServerOps(share.artifactId, share.version, sinceSeq, body.ops, {
-          id: `v-${visitorId}`,
-        })
+        out = await syncServerOps(
+          share.artifactId,
+          share.version,
+          sinceSeq,
+          body.ops,
+          {
+            id: `v-${visitorId}`,
+          },
+          process.env,
+          serverScope,
+        )
       } else if (op === 'file_put') {
         const file = await putServerFile(
           share.artifactId,
@@ -233,10 +263,20 @@ export async function handleShareRuntimePost(
           body.name,
           body.contentType,
           body.text,
+          process.env,
+          serverScope,
         )
         out = { file }
       } else if (op === 'file_delete') {
-        out = { deleted: await deleteServerFile(share.artifactId, share.version, body.name) }
+        out = {
+          deleted: await deleteServerFile(
+            share.artifactId,
+            share.version,
+            body.name,
+            process.env,
+            serverScope,
+          ),
+        }
       } else {
         throw new ArtifactRuntimeError(
           'invalid_argument',
@@ -251,8 +291,11 @@ export async function handleShareRuntimePost(
         .send(JSON.stringify(out))
     }
     const { share } = await loadLiveShare(shareId, 'db')
+    const dataScope = shareDataStoreScope(share.artifactId, shareId)
     const op = strField(body.op)
-    const writable = shareRoleCanWrite(share.defaultRole)
+    const writable = shareRoleCanWrite(
+      shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`)),
+    )
     const writeOps = new Set(['set', 'update', 'delete', 'acquire'])
     if (writeOps.has(op) && !writable) {
       throw new ArtifactRuntimeError(
@@ -265,7 +308,7 @@ export async function handleShareRuntimePost(
     let out: unknown = {}
     const docMeta: Record<string, { version?: number; updated?: number }> = {}
     if (op === 'get' || op === 'query') {
-      const info = (await artifactData(id, 'meta')) as {
+      const info = (await artifactData(id, 'meta', {}, process.env, dataScope)) as {
         docs?: Record<string, { version?: number; updated?: number }>
       }
       Object.assign(docMeta, info.docs ?? {})
@@ -273,7 +316,10 @@ export async function handleShareRuntimePost(
     if (op === 'get') {
       const path = strField(body.path)
       try {
-        const res = (await artifactData(id, 'get', { path })) as Record<string, unknown>
+        const res = (await artifactData(id, 'get', { path }, process.env, dataScope)) as Record<
+          string,
+          unknown
+        >
         out = { doc: runtimeDoc(res, path, docMeta[path]) }
       } catch (e) {
         if (e instanceof ArtifactError && e.code === 'not_found') out = { doc: null }
@@ -286,30 +332,48 @@ export async function handleShareRuntimePost(
       const desc = body.desc === true
       const limitRaw = Number(body.limit ?? 0)
       const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 1000) : 100
-      const rows = (await artifactData(id, 'query', {
-        path: collection,
-        where,
-        order_by: orderBy,
-        desc,
-        limit,
-      })) as Array<{ id: string } & Record<string, unknown>>
+      const rows = (await artifactData(
+        id,
+        'query',
+        {
+          path: collection,
+          where,
+          order_by: orderBy,
+          desc,
+          limit,
+        },
+        process.env,
+        dataScope,
+      )) as Array<{ id: string } & Record<string, unknown>>
       out = {
         docs: rows.map((row) =>
           runtimeDoc(row, `${collection}/${row.id}`, docMeta[`${collection}/${row.id}`]),
         ),
       }
     } else if (op === 'acquire') {
-      out = await artifactData(id, 'acquire', {
-        path: strField(body.path),
-        holder: body.holder,
-        ttlMs: body.ttlMs,
-        data: body.data,
-      })
+      out = await artifactData(
+        id,
+        'acquire',
+        {
+          path: strField(body.path),
+          holder: body.holder,
+          ttlMs: body.ttlMs,
+          data: body.data,
+        },
+        process.env,
+        dataScope,
+      )
     } else if (op === 'set' || op === 'update' || op === 'delete') {
-      await artifactData(id, op, {
-        path: strField(body.path),
-        data: body.data as Record<string, unknown>,
-      })
+      await artifactData(
+        id,
+        op,
+        {
+          path: strField(body.path),
+          data: body.data as Record<string, unknown>,
+        },
+        process.env,
+        dataScope,
+      )
       out = {}
     } else {
       throw new ArtifactRuntimeError(
@@ -339,6 +403,7 @@ export async function serveShareServerEvents(
     const visitorId = await verifyShareRuntimeToken(shareId, strField(query.t))
     if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
     const { share } = await loadLiveShare(shareId, 'server')
+    const serverScope = shareServerStoreScope(share.artifactId, shareId)
     reply.hijack()
     const raw = reply.raw
     raw.writeHead(200, {
@@ -371,7 +436,7 @@ export async function serveShareServerEvents(
         cleanup()
       }
     }
-    unsubscribe = watchServerSeq(share.artifactId, (seq) => send({ seq }))
+    unsubscribe = watchServerSeq(share.artifactId, (seq) => send({ seq }), `share:${shareId}`)
     beat = setInterval(() => {
       if (closed) return
       try {
@@ -383,7 +448,7 @@ export async function serveShareServerEvents(
     request.raw.on('close', cleanup)
     reply.raw.on('close', cleanup)
     raw.on('error', cleanup)
-    send({ seq: await readServerSeq(share.artifactId) })
+    send({ seq: await readServerSeq(share.artifactId, process.env, serverScope) })
   } catch (e) {
     apiError(reply, e)
   }
@@ -400,6 +465,7 @@ export async function serveShareEvents(
     const visitorId = await verifyShareRuntimeToken(shareId, strField(query.t))
     if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
     const { share } = await loadLiveShare(shareId, 'db')
+    const dataScope = shareDataStoreScope(share.artifactId, shareId)
     reply.hijack()
     const raw = reply.raw
     raw.writeHead(200, {
@@ -419,7 +485,7 @@ export async function serveShareEvents(
         closed = true
       }
     }
-    const unsubscribe = subscribeArtifactEvents(share.artifactId, (event) => {
+    const unsubscribe = subscribeArtifactEvents(`share:${shareId}`, (event) => {
       if (event.version !== undefined) return
       if (event.deleted) {
         send({})
@@ -434,10 +500,19 @@ export async function serveShareEvents(
       if (event.paths) send({ paths: event.paths })
       else send({})
     })
-    let rev = await readArtifactDataRev(share.artifactId)
+    const unsubscribeGone = subscribeArtifactEvents(share.artifactId, (event) => {
+      if (!event.deleted || closed) return
+      cleanup()
+      try {
+        raw.end()
+      } catch {
+        // 已断开
+      }
+    })
+    let rev = await readArtifactDataRev(share.artifactId, process.env, dataScope)
     const poll = setInterval(() => {
       if (closed) return
-      void readArtifactDataRev(share.artifactId)
+      void readArtifactDataRev(share.artifactId, process.env, dataScope)
         .then((next) => {
           if (closed || next === rev) return
           rev = next
@@ -459,6 +534,7 @@ export async function serveShareEvents(
       clearInterval(poll)
       clearInterval(beat)
       unsubscribe()
+      unsubscribeGone()
     }
     request.raw.on('close', cleanup)
     reply.raw.on('close', cleanup)

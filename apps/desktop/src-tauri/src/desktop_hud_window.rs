@@ -162,11 +162,50 @@ fn computer_busy_or_paused() -> bool {
 /// 主窗与画中画各有独立 profile,这里沿用同一策略给 HUD 单独一份,所有 HUD 窗口共用
 /// 同一套 options,不与主窗/画中画抢目录。
 const HUD_PROFILE_DIR: &str = "desktop-hud-profile";
+pub const STATS_WINDOW_LABEL: &str = "desktop-stats";
+const STATS_PROFILE_DIR: &str = "desktop-stats-profile";
 
 fn hud_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
     let dir = app.path().app_local_data_dir().ok()?.join(HUD_PROFILE_DIR);
     std::fs::create_dir_all(&dir).ok()?;
     Some(dir)
+}
+
+fn stats_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
+    let dir = app.path().app_local_data_dir().ok()?.join(STATS_PROFILE_DIR);
+    std::fs::create_dir_all(&dir).ok()?;
+    Some(dir)
+}
+
+/// 打开(或激活)本地桌面操作统计窗口:只读 `desktop_hud_status().computer.metrics`,
+/// 不暴露新的远程 IPC 面,平台独占 Windows 桌面端。
+fn open_stats_window(app: &AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window(STATS_WINDOW_LABEL) {
+        let _ = win.unminimize();
+        let _ = win.show();
+        let _ = win.set_focus();
+        return Ok(());
+    }
+    let mut builder = WebviewWindowBuilder::new(
+        app,
+        STATS_WINDOW_LABEL,
+        WebviewUrl::App("desktop-stats.html".into()),
+    )
+    .title("IHUI 桌面操作统计")
+    .inner_size(780.0, 620.0)
+    .min_inner_size(660.0, 520.0)
+    .resizable(true)
+    .focused(true)
+    .center();
+    if let Some(dir) = stats_profile_dir(app) {
+        builder = builder.data_directory(dir);
+    }
+    let win = builder
+        .build()
+        .map_err(|e| format!("打开桌面操作统计窗口失败: {e}"))?;
+    let _ = win.show();
+    let _ = win.set_focus();
+    Ok(())
 }
 
 /// 把 HUD 从截屏/录屏里排除(WDA_EXCLUDEFROMCAPTURE,Win10 2004+)。
@@ -438,7 +477,7 @@ pub fn desktop_hud_status() -> Value {
     current_snapshot()
 }
 
-/// HUD 按钮动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/ timeline(打开已有 AI 操作记录)。
+/// HUD 按钮动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/ timeline(打开已有 AI 操作记录)/ stats(打开桌面操作统计)。
 #[tauri::command]
 pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, String> {
     match action.trim().to_ascii_lowercase().as_str() {
@@ -479,6 +518,9 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
             let _ = main.show();
             let _ = main.set_focus();
             let _ = main.emit("desktop-ai-timeline-open", ());
+        }
+        "stats" => {
+            open_stats_window(&app)?;
         }
         other => return Err(format!("不支持的 HUD 动作: {other}")),
     }

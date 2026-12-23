@@ -66,19 +66,25 @@ export interface ServerSnapshot {
   files: Record<string, ServerFileMeta>
 }
 
+/** 可选存储作用域：分享页等副本使用自己的目录与事件通道，不读写原制品 server 状态。 */
+export interface ArtifactServerStoreScope {
+  folder: string
+  channel?: string
+}
+
 type ServerWatcher = (seq: number) => void
 const watchers = new Map<string, Set<ServerWatcher>>()
 
-export function watchServerSeq(id: string, fn: ServerWatcher): () => void {
-  let set = watchers.get(id)
+export function watchServerSeq(id: string, fn: ServerWatcher, channel: string = id): () => void {
+  let set = watchers.get(channel)
   if (!set) {
     set = new Set()
-    watchers.set(id, set)
+    watchers.set(channel, set)
   }
   set.add(fn)
   return () => {
     set!.delete(fn)
-    if (set!.size === 0) watchers.delete(id)
+    if (set!.size === 0) watchers.delete(channel)
   }
 }
 
@@ -94,8 +100,16 @@ function notifyServer(id: string, seq: number): void {
   }
 }
 
-function serverPath(id: string, env: NodeJS.ProcessEnv): string {
-  return join(artifactsDir(env), id, SERVER_FILE_NAME)
+function serverChannel(id: string, scope?: ArtifactServerStoreScope): string {
+  return scope?.channel ?? id
+}
+
+function serverDir(id: string, env: NodeJS.ProcessEnv, scope?: ArtifactServerStoreScope): string {
+  return scope?.folder ?? join(artifactsDir(env), id)
+}
+
+function serverPath(id: string, env: NodeJS.ProcessEnv, scope?: ArtifactServerStoreScope): string {
+  return join(serverDir(id, env, scope), SERVER_FILE_NAME)
 }
 
 function emptySnapshot(scope: string): ServerSnapshot {
@@ -132,9 +146,14 @@ function normalizeSnapshot(raw: unknown, scope: string): ServerSnapshot {
   return s
 }
 
-async function readServerUnlocked(id: string, scope: string, env: NodeJS.ProcessEnv) {
+async function readServerUnlocked(
+  id: string,
+  scope: string,
+  env: NodeJS.ProcessEnv,
+  store?: ArtifactServerStoreScope,
+) {
   try {
-    const text = await fs.readFile(serverPath(id, env), 'utf8')
+    const text = await fs.readFile(serverPath(id, env, store), 'utf8')
     return normalizeSnapshot(JSON.parse(text) as unknown, scope)
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'ENOENT') return emptySnapshot(scope)
@@ -146,8 +165,14 @@ async function readServerUnlocked(id: string, scope: string, env: NodeJS.Process
   }
 }
 
-async function atomicWriteServer(id: string, s: ServerSnapshot, env: NodeJS.ProcessEnv) {
-  const file = serverPath(id, env)
+async function atomicWriteServer(
+  id: string,
+  s: ServerSnapshot,
+  env: NodeJS.ProcessEnv,
+  store?: ArtifactServerStoreScope,
+) {
+  const file = serverPath(id, env, store)
+  await fs.mkdir(serverDir(id, env, store), { recursive: true, mode: 0o700 })
   const tmp = `${file}.tmp-${process.pid}-${randomBytes(6).toString('hex')}`
   await fs.writeFile(tmp, JSON.stringify(s), 'utf8')
   await fs.rename(tmp, file)
@@ -177,6 +202,7 @@ async function writeServerUnlocked(
   s: ServerSnapshot,
   before: ServerSnapshot | null,
   env: NodeJS.ProcessEnv,
+  store?: ArtifactServerStoreScope,
 ) {
   const n = heldBytes(s)
   if (n > SERVER_MAX_BYTES) {
@@ -190,7 +216,7 @@ async function writeServerUnlocked(
     }
   }
   trimJournal(s)
-  await atomicWriteServer(id, s, env)
+  await atomicWriteServer(id, s, env, store)
 }
 
 async function withServerLock<T>(
@@ -385,10 +411,11 @@ export async function getServerState(
   version: number,
   sinceSeq = 0,
   env: NodeJS.ProcessEnv = process.env,
+  store?: ArtifactServerStoreScope,
 ): Promise<ServerSnapshot> {
   const cfg = await versionConfig(id, version, env)
   return await withServerLock(id, env, async () => {
-    const s = await readServerUnlocked(id, cfg.scope, env)
+    const s = await readServerUnlocked(id, cfg.scope, env, store)
     return snapshotSince(s, sinceSeq)
   })
 }
@@ -400,6 +427,7 @@ export async function syncServerOps(
   incoming: unknown,
   who: { id?: string } = {},
   env: NodeJS.ProcessEnv = process.env,
+  store?: ArtifactServerStoreScope,
 ): Promise<ServerSnapshot> {
   const cfg = await versionConfig(id, version, env)
   if (!Array.isArray(incoming)) {
@@ -413,8 +441,8 @@ export async function syncServerOps(
     )
   }
   return await withServerLock(id, env, async () => {
-    const before = await readServerUnlocked(id, cfg.scope, env)
-    const s = await readServerUnlocked(id, cfg.scope, env)
+    const before = await readServerUnlocked(id, cfg.scope, env, store)
+    const s = await readServerUnlocked(id, cfg.scope, env, store)
     const applied = applyServerOps(s, incoming as ServerOp[], who)
     if (applied.length === 0) return snapshotSince(s, sinceSeq)
     const next = await runServerReducer(id, version, cfg.entry, s.state, applied)
@@ -430,8 +458,8 @@ export async function syncServerOps(
         textCount: Object.keys(s.texts).length,
       }
     }
-    await writeServerUnlocked(id, s, before, env)
-    notifyServer(id, s.seq)
+    await writeServerUnlocked(id, s, before, env, store)
+    notifyServer(serverChannel(id, store), s.seq)
     return snapshotSince(s, sinceSeq)
   })
 }
@@ -443,6 +471,7 @@ export async function putServerFile(
   contentType: unknown,
   text: unknown,
   env: NodeJS.ProcessEnv = process.env,
+  store?: ArtifactServerStoreScope,
 ): Promise<ServerFileMeta> {
   const cfg = await versionConfig(id, version, env)
   let clean: string
@@ -470,8 +499,8 @@ export async function putServerFile(
       ? contentType.trim().slice(0, 200)
       : 'text/plain'
   return await withServerLock(id, env, async () => {
-    const before = await readServerUnlocked(id, cfg.scope, env)
-    const s = await readServerUnlocked(id, cfg.scope, env)
+    const before = await readServerUnlocked(id, cfg.scope, env, store)
+    const s = await readServerUnlocked(id, cfg.scope, env, store)
     s.seq++
     const meta: ServerFileMeta = {
       name: clean,
@@ -481,8 +510,8 @@ export async function putServerFile(
       updatedAt: new Date().toISOString(),
     }
     s.files[clean] = meta
-    await writeServerUnlocked(id, s, before, env)
-    notifyServer(id, s.seq)
+    await writeServerUnlocked(id, s, before, env, store)
+    notifyServer(serverChannel(id, store), s.seq)
     return meta
   })
 }
@@ -492,6 +521,7 @@ export async function deleteServerFile(
   version: number,
   name: unknown,
   env: NodeJS.ProcessEnv = process.env,
+  store?: ArtifactServerStoreScope,
 ): Promise<boolean> {
   const cfg = await versionConfig(id, version, env)
   let clean: string
@@ -505,13 +535,13 @@ export async function deleteServerFile(
     )
   }
   return await withServerLock(id, env, async () => {
-    const before = await readServerUnlocked(id, cfg.scope, env)
-    const s = await readServerUnlocked(id, cfg.scope, env)
+    const before = await readServerUnlocked(id, cfg.scope, env, store)
+    const s = await readServerUnlocked(id, cfg.scope, env, store)
     if (!Object.prototype.hasOwnProperty.call(s.files, clean)) return false
     delete s.files[clean]
     s.seq++
-    await writeServerUnlocked(id, s, before, env)
-    notifyServer(id, s.seq)
+    await writeServerUnlocked(id, s, before, env, store)
+    notifyServer(serverChannel(id, store), s.seq)
     return true
   })
 }
@@ -519,9 +549,10 @@ export async function deleteServerFile(
 export async function readServerSeq(
   id: string,
   env: NodeJS.ProcessEnv = process.env,
+  store?: ArtifactServerStoreScope,
 ): Promise<number> {
   try {
-    const text = await fs.readFile(serverPath(id, env), 'utf8')
+    const text = await fs.readFile(serverPath(id, env, store), 'utf8')
     const parsed = JSON.parse(text) as { seq?: unknown }
     return typeof parsed.seq === 'number' && Number.isFinite(parsed.seq) ? parsed.seq : 0
   } catch (e) {

@@ -216,7 +216,7 @@
     .btn-resume:hover { filter: brightness(1.04); }
     .btn-resume:active { transform: scale(0.96); }
     .btn-resume[hidden] { display: none; }
-    .btn-stop, .btn-close, .btn-timeline, .btn-command {
+    .btn-stop, .btn-close, .btn-timeline, .btn-command, .btn-stats {
       width: 32px;
       height: 32px;
       border-radius: 999px;
@@ -230,12 +230,13 @@
     }
     .btn-command:hover { background: rgba(62, 224, 161, 0.22); color: #dcfff2; }
     .btn-timeline:hover { background: rgba(109, 168, 255, 0.24); color: #e3f0ff; }
+    .btn-stats:hover { background: rgba(155, 140, 255, 0.24); color: #ece7ff; }
     .btn-stop:hover { background: rgba(255, 115, 115, 0.24); color: #ffe3e3; }
     .btn-close:hover { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
-    .btn-stop:active, .btn-close:active, .btn-timeline:active, .btn-command:active { transform: scale(0.94); }
+    .btn-stop:active, .btn-close:active, .btn-timeline:active, .btn-command:active, .btn-stats:active { transform: scale(0.94); }
     .btn-command[aria-expanded="true"] { background: rgba(62, 224, 161, 0.26); color: #e8fff7; }
     .btn-stop[hidden] { display: none; }
-    .btn-stop svg, .btn-close svg, .btn-timeline svg, .btn-command svg { width: 14px; height: 14px; display: block; }
+    .btn-stop svg, .btn-close svg, .btn-timeline svg, .btn-command svg, .btn-stats svg { width: 14px; height: 14px; display: block; }
     .command-bar {
       display: none;
       flex: 1 1 auto;
@@ -302,6 +303,9 @@
       </button>
       <button class="btn-timeline" id="btn-timeline" type="button" aria-label="查看 AI 操作记录" title="查看 AI 操作记录">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5.5 4h7M5.5 8h7M5.5 12h7" /><circle cx="3" cy="4" r="0.9" fill="currentColor" stroke="none" /><circle cx="3" cy="8" r="0.9" fill="currentColor" stroke="none" /><circle cx="3" cy="12" r="0.9" fill="currentColor" stroke="none" /></svg>
+      </button>
+      <button class="btn-stats" id="btn-stats" type="button" aria-label="查看桌面操作统计" title="查看桌面操作统计">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 12.5V8.5M8 12.5V3.5M12.5 12.5V6.5" /></svg>
       </button>
       <button class="btn-stop" id="btn-stop" type="button" aria-label="立即急停" title="立即急停">
         <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="2" /></svg>

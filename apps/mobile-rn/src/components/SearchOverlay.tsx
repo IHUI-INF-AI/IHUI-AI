@@ -28,7 +28,7 @@ import { Clock, Search } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { POPULAR_SEARCHES } from '@ihui/shared/utils/search-suggestions'
-import { ErrorToast, SearchInput, type SearchScreenItem } from '@ihui/rn-app'
+import { EmptyState, ErrorToast, SearchInput, type SearchScreenItem } from '@ihui/rn-app'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useI18n, getValueByPath, messages } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -277,9 +277,12 @@ export const SearchOverlay = memo(function SearchOverlay({
           ) : null}
           {!loading && error ? <ErrorToast message={error} /> : null}
           {!loading && !error && results.length === 0 ? (
-            <View style={styles.stateBox}>
-              <Text style={styles.stateText}>{t('search.empty')}</Text>
-            </View>
+            <EmptyState
+              colorScheme={resolvedTheme}
+              dense
+              askAiLabel={false}
+              title={t('search.empty')}
+            />
           ) : null}
           {!loading && !error
             ? results.map((item) => (
