@@ -14,6 +14,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { AppImage, Button, cardSurface } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 export interface GenAppBlockView {
   id?: string
@@ -57,7 +58,11 @@ export function GenAppBlocks({
                 ]}
               >
                 {image ? (
-                  <AppImage source={{ uri: image }} style={styles.heroImage} resizeMode="cover" />
+                  <AppImage
+                    source={{ uri: resolveContentCoverUrl(image) ?? image }}
+                    style={styles.heroImage}
+                    resizeMode="cover"
+                  />
                 ) : null}
                 <Text style={[styles.heroTitle, { color: tk.text.primary }]}>
                   {text(props.title, '欢迎使用')}
@@ -115,7 +120,12 @@ export function GenAppBlocks({
           case 'image': {
             const uri = text(props.src, text(props.url))
             return uri ? (
-              <AppImage key={key} source={{ uri }} style={styles.image} resizeMode="cover" />
+              <AppImage
+                key={key}
+                source={{ uri: resolveContentCoverUrl(uri) ?? uri }}
+                style={styles.image}
+                resizeMode="cover"
+              />
             ) : null
           }
           case 'divider':
@@ -130,10 +140,7 @@ export function GenAppBlocks({
                   </Text>
                 ) : null}
                 {array(props.items).map((item, i) => (
-                  <View
-                    key={`${key}-item-${i}`}
-                    style={[cardSurface(tk), styles.card]}
-                  >
+                  <View key={`${key}-item-${i}`} style={[cardSurface(tk), styles.card]}>
                     <Text style={[styles.itemTitle, { color: tk.text.primary }]}>
                       {text(item.title, `条目 ${i + 1}`)}
                     </Text>
