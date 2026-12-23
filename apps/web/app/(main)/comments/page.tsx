@@ -7,6 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { MessageSquare, Loader2, FileText, Newspaper, BookOpen } from 'lucide-react'
@@ -67,6 +68,7 @@ export default function MyCommentsPage() {
   const tc = useTranslations('student')
   const tCommon = useTranslations('common')
   const locale = useLocale()
+  const router = useRouter()
   const qc = useQueryClient()
   const user = useAuthStore((s) => s.user)
   const [page, setPage] = React.useState(1)
@@ -150,7 +152,7 @@ export default function MyCommentsPage() {
                     name={userName}
                     content={comment.content}
                     time={formatLocaleDate(comment.createdAt, { locale })}
-                    onReply={() => (window.location.href = targetHref(comment))}
+                    onReply={() => router.push(targetHref(comment))}
                   />
                 </div>
               )

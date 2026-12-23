@@ -27,6 +27,12 @@ vi.mock('next-intl', () => ({
     values ? `${key}:${JSON.stringify(values)}` : key,
 }))
 
+const nav = vi.hoisted(() => ({ push: vi.fn() }))
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: nav.push }),
+}))
+
 vi.mock('@ihui/api-client', () => ({
   getNotifications: h.getNotifications,
   archiveNotification: h.archiveNotification,
@@ -39,15 +45,23 @@ vi.mock('@/components/feature-center/NoticeDetailDialog', () => ({
   NoticeDetailDialog: ({
     detail,
     onDelete,
+    onOpenSession,
     deleteError,
   }: {
-    detail: { id: string; title: string } | null
+    detail: { id: string; title: string; sessionId?: string | null } | null
     onDelete?: (id: string) => void
+    onOpenSession?: (sessionId: string) => void
     deleteError?: string | null
   }) =>
     detail ? (
       <div data-testid="notice-detail">
         {detail.title}
+        {detail.sessionId && onOpenSession && (
+          <button
+            data-testid="notice-open-session"
+            onClick={() => onOpenSession(detail.sessionId as string)}
+          />
+        )}
         {onDelete && (
           <button data-testid="notice-delete" onClick={() => onDelete(detail.id)}>
             {deleteError ? deleteError : ''}
@@ -177,6 +191,17 @@ describe('D195 通知归档流', () => {
     renderFeed('active')
     await waitFor(() => expect(screen.getByText('unavailable')).toBeTruthy())
     expect(screen.queryByText('noData')).toBeNull()
+  })
+
+  it('⑭ 查看会话走站内软路由，不再整页刷新丢筛选状态', async () => {
+    h.getNotifications.mockResolvedValue(page([{ ...ROWS[0], payload: { sessionId: 'conv/1' } }]))
+    renderFeed('active')
+    await waitFor(() => expect(screen.getByText('系统一')).toBeTruthy())
+    fireEvent.click(screen.getByText('系统一'))
+    await waitFor(() => expect(screen.getByTestId('notice-open-session')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('notice-open-session'))
+    expect(nav.push).toHaveBeenCalledWith('/chat?conversationId=conv%2F1')
+    expect(screen.queryByTestId('notice-detail')).toBeNull()
   })
 
   it('⑧ 只看未读:请求带 unread=true,已读行被兜底过滤,总数取未读计数', async () => {
