@@ -1,0 +1,2282 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Italic,
+  Loader2,
+  Merge as MergeIcon,
+  Plus,
+  Printer,
+  Redo2,
+  Save,
+  Search,
+  Underline,
+  Undo2,
+  WrapText,
+  X,
+} from 'lucide-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
+import { toast } from '@/components/common'
+import { downloadBlob } from '@/lib/download'
+import {
+  classifyCellInput,
+  patchXlsxCells,
+  patchXlsxCellStyles,
+  patchXlsxMerges,
+  patchXlsxSheetSizes,
+  patchXlsxSheetStructure,
+  type XlsxCellEdit,
+  type XlsxCellInput,
+  type XlsxCellStyleEdit,
+  type XlsxMergeEdit,
+  type XlsxPatchReason,
+  type XlsxSheetSizeEdit,
+  type XlsxSheetStructureEdit,
+  type XlsxStylePatch,
+} from '@/lib/xlsx-revision'
+import {
+  buildGridMergeMaps,
+  buildSpreadsheetPrintInput,
+  cellRefAt,
+  createBlankSpreadsheetSheet,
+  displayValueFromRaw,
+  editedSpreadsheetName,
+  parseCellRefAbs,
+  patchSheetJsWorkbook,
+  readSpreadsheetModel,
+  serializeDelimitedRows,
+  spreadsheetExtOf,
+  spreadsheetMimeOf,
+  styleToCss,
+  supportsSpreadsheetMerges,
+  supportsSpreadsheetSheets,
+  supportsSpreadsheetStyles,
+  trimDelimitedRows,
+  SPREADSHEET_MAX_EDIT_COLS,
+  SPREADSHEET_MAX_EDIT_ROWS,
+  type SpreadsheetCellStyle,
+  type SpreadsheetEditExt,
+  type SpreadsheetSheetModel,
+} from '@/lib/spreadsheet-workbook'
+import { cn } from '@/lib/utils'
+import { xlsxColumnRef } from './office-preview-helpers'
+import { SpreadsheetPrintDialog } from './spreadsheet-print-dialog'
+
+interface XlsxEditPanelProps {
+  readonly file: Blob
+  readonly name: string
+  readonly onClose: () => void
+  /** 保存成功后把编辑稿交给查看器刷新预览。 */
+  readonly onSaved?: (blob: Blob, name: string) => void
+}
+
+interface OriginSheetSnapshot {
+  readonly name: string
+  readonly startRow: number
+  readonly startCol: number
+  readonly raws: readonly (readonly string[])[]
+  readonly styles: Readonly<Record<string, SpreadsheetCellStyle>>
+  readonly merges: readonly string[]
+  readonly colWidths: Readonly<Record<number, number>>
+  readonly rowHeights: Readonly<Record<number, number>>
+}
+
+interface WorkbookState {
+  readonly sheets: readonly SpreadsheetSheetModel[]
+  readonly activeId: string
+}
+
+interface HistoryState {
+  readonly past: readonly WorkbookState[]
+  readonly future: readonly WorkbookState[]
+}
+
+interface CellPoint {
+  readonly row: number
+  readonly col: number
+}
+
+interface CellSelection {
+  readonly anchor: CellPoint
+  readonly focus: CellPoint
+}
+
+interface SelectionRect {
+  readonly r1: number
+  readonly r2: number
+  readonly c1: number
+  readonly c2: number
+}
+
+const EMPTY_HISTORY: HistoryState = { past: [], future: [] }
+const EMPTY_STATE: WorkbookState = { sheets: [], activeId: '' }
+
+const FONT_SIZES = [9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36]
+const NUM_FMT_OPTIONS = [
+  { value: '', label: '常规' },
+  { value: '0.00', label: '数字 0.00' },
+  { value: '#,##0.00', label: '千分位' },
+  { value: '¥#,##0.00', label: '人民币' },
+  { value: '0.00%', label: '百分比' },
+  { value: 'yyyy-mm-dd', label: '日期' },
+  { value: '@', label: '文本' },
+]
+const STYLE_FIELDS: ReadonlyArray<keyof SpreadsheetCellStyle> = [
+  'bold',
+  'italic',
+  'underline',
+  'fontSize',
+  'fontFamily',
+  'color',
+  'fill',
+  'align',
+  'vertical',
+  'wrap',
+  'numFmt',
+]
+const CLEAR_FORMAT_PATCH: XlsxStylePatch = {
+  bold: false,
+  italic: false,
+  underline: false,
+  fontSize: 11,
+  color: null,
+  fill: null,
+  align: null,
+  vertical: null,
+  wrap: false,
+  numFmt: null,
+}
+
+function reasonText(reason: XlsxPatchReason | undefined): string {
+  switch (reason) {
+    case 'not-xlsx':
+      return '读取表格文件失败，请确认文件没有损坏。'
+    case 'no-workbook':
+    case 'no-sheet':
+    case 'invalid-sheet':
+      return '表格结构无法写回，请换一个文件重试。'
+    case 'invalid-cell':
+      return '存在无法识别的单元格位置。'
+    case 'invalid-sheet-name':
+      return '工作表名称不合法：不能为空、不能超过 31 个字、不能含 \\ / ? * [ ] :，且不能重名。'
+    case 'duplicate-sheet':
+      return '工作表名称不能重复。'
+    case 'last-sheet':
+      return '至少需要保留一张工作表。'
+    default:
+      return '保存失败，请稍后重试。'
+  }
+}
+
+function cloneWorkbookState(state: WorkbookState): WorkbookState {
+  return JSON.parse(JSON.stringify(state)) as WorkbookState
+}
+
+function activeSheetOf(state: WorkbookState): SpreadsheetSheetModel | undefined {
+  return state.sheets.find((sheet) => sheet.id === state.activeId) ?? state.sheets[0]
+}
+
+function originRawAt(
+  sheet: SpreadsheetSheetModel,
+  origin: OriginSheetSnapshot | undefined,
+  rowIndex: number,
+  colIndex: number,
+): string {
+  if (!origin) return ''
+  const absRow = sheet.startRow + rowIndex + 1
+  const absCol = sheet.startCol + colIndex
+  const relRow = absRow - (origin.startRow + 1)
+  const relCol = absCol - origin.startCol
+  return origin.raws[relRow]?.[relCol] ?? ''
+}
+
+function mergeStylePatch(
+  base: SpreadsheetCellStyle | undefined,
+  patch: XlsxStylePatch,
+): SpreadsheetCellStyle {
+  const next: Record<string, unknown> = { ...(base ?? {}) }
+  for (const [key, value] of Object.entries(patch) as Array<[string, unknown]>) {
+    if (value === undefined) continue
+    if (value === null || value === false || value === '') {
+      delete next[key]
+    } else {
+      next[key] = value
+    }
+  }
+  return next as SpreadsheetCellStyle
+}
+
+function collectSheetStructure(
+  state: WorkbookState,
+  originMap: ReadonlyMap<string, OriginSheetSnapshot>,
+): XlsxSheetStructureEdit {
+  const currentIds = new Set(state.sheets.map((sheet) => sheet.id))
+  const rename = state.sheets
+    .filter((sheet) => sheet.originalName && sheet.originalName !== sheet.name)
+    .map((sheet) => ({ from: sheet.originalName!, to: sheet.name }))
+  const add = state.sheets.filter((sheet) => !sheet.originalName).map((sheet) => sheet.name)
+  const remove: string[] = []
+  for (const [id, origin] of originMap) {
+    if (!currentIds.has(id)) remove.push(origin.name)
+  }
+  return { rename, add, delete: remove }
+}
+
+interface CellChange {
+  readonly sheetId: string
+  readonly sheetName: string
+  readonly ref: string
+  readonly input: XlsxCellInput
+}
+
+function collectCellChanges(
+  state: WorkbookState,
+  originMap: ReadonlyMap<string, OriginSheetSnapshot>,
+): CellChange[] {
+  const changes: CellChange[] = []
+  for (const sheet of state.sheets) {
+    const origin = originMap.get(sheet.id)
+    for (let r = 0; r < sheet.raws.length; r += 1) {
+      const rawRow = sheet.raws[r] ?? []
+      for (let c = 0; c < rawRow.length; c += 1) {
+        const raw = rawRow[c] ?? ''
+        const original = originRawAt(sheet, origin, r, c)
+        if (raw === original) continue
+        if (!origin && raw === '') continue
+        const absRow = sheet.startRow + r + 1
+        const absCol = sheet.startCol + c
+        const ref = `${xlsxColumnRef(absCol)}${absRow}`
+        changes.push({
+          sheetId: sheet.id,
+          sheetName: sheet.name,
+          ref,
+          input: classifyCellInput(raw),
+        })
+      }
+    }
+  }
+  return changes
+}
+
+function collectXlsxStyleEdits(
+  state: WorkbookState,
+  originMap: ReadonlyMap<string, OriginSheetSnapshot>,
+): XlsxCellStyleEdit[] {
+  const edits: XlsxCellStyleEdit[] = []
+  for (const sheet of state.sheets) {
+    const origin = originMap.get(sheet.id)
+    const originStyles = origin?.styles ?? {}
+    const refs = new Set<string>([...Object.keys(sheet.styles), ...Object.keys(originStyles)])
+    for (const ref of refs) {
+      const current = sheet.styles[ref]
+      const original = originStyles[ref]
+      const patch: Record<string, unknown> = {}
+      for (const field of STYLE_FIELDS) {
+        const a = current?.[field]
+        const b = original?.[field]
+        if (a === b) continue
+        if (a === undefined || a === '' || a === false) {
+          patch[field] =
+            field === 'bold' || field === 'italic' || field === 'underline' || field === 'wrap'
+              ? false
+              : null
+        } else {
+          patch[field] = a
+        }
+      }
+      if (Object.keys(patch).length > 0) {
+        edits.push({ sheet: sheet.name, ref, patch: patch as XlsxStylePatch })
+      }
+    }
+  }
+  return edits
+}
+
+function mergeKey(merges: readonly string[]): string {
+  return [...merges].sort().join('|')
+}
+
+function collectMergeEdits(
+  state: WorkbookState,
+  originMap: ReadonlyMap<string, OriginSheetSnapshot>,
+): XlsxMergeEdit[] {
+  const edits: XlsxMergeEdit[] = []
+  for (const sheet of state.sheets) {
+    const origin = originMap.get(sheet.id)
+    if (mergeKey(sheet.merges) === mergeKey(origin?.merges ?? [])) continue
+    edits.push({ sheet: sheet.name, merges: [...sheet.merges] })
+  }
+  return edits
+}
+
+function collectSizeEdits(
+  state: WorkbookState,
+  originMap: ReadonlyMap<string, OriginSheetSnapshot>,
+): XlsxSheetSizeEdit[] {
+  const edits: XlsxSheetSizeEdit[] = []
+  for (const sheet of state.sheets) {
+    const origin = originMap.get(sheet.id)
+    const originCols = origin?.colWidths ?? {}
+    const originRows = origin?.rowHeights ?? {}
+    const colKeys = new Set([...Object.keys(sheet.colWidths), ...Object.keys(originCols)])
+    const rowKeys = new Set([...Object.keys(sheet.rowHeights), ...Object.keys(originRows)])
+    const colChanged = [...colKeys].some(
+      (key) => (sheet.colWidths[Number(key)] ?? 96) !== (originCols[Number(key)] ?? 96),
+    )
+    const rowChanged = [...rowKeys].some(
+      (key) => (sheet.rowHeights[Number(key)] ?? 32) !== (originRows[Number(key)] ?? 32),
+    )
+    if (!colChanged && !rowChanged) continue
+    edits.push({
+      sheet: sheet.name,
+      colWidths: { ...sheet.colWidths },
+      rowHeights: { ...sheet.rowHeights },
+    })
+  }
+  return edits
+}
+
+function countSizeChanges(
+  state: WorkbookState,
+  originMap: ReadonlyMap<string, OriginSheetSnapshot>,
+): number {
+  let count = 0
+  for (const sheet of state.sheets) {
+    const origin = originMap.get(sheet.id)
+    const originCols = origin?.colWidths ?? {}
+    const originRows = origin?.rowHeights ?? {}
+    const colKeys = new Set([...Object.keys(sheet.colWidths), ...Object.keys(originCols)])
+    const rowKeys = new Set([...Object.keys(sheet.rowHeights), ...Object.keys(originRows)])
+    for (const key of colKeys) {
+      if ((sheet.colWidths[Number(key)] ?? 96) !== (originCols[Number(key)] ?? 96)) count += 1
+    }
+    for (const key of rowKeys) {
+      if ((sheet.rowHeights[Number(key)] ?? 32) !== (originRows[Number(key)] ?? 32)) count += 1
+    }
+  }
+  return count
+}
+
+function countModifiedCells(
+  state: WorkbookState,
+  originMap: ReadonlyMap<string, OriginSheetSnapshot>,
+): number {
+  let count = 0
+  for (const sheet of state.sheets) {
+    const origin = originMap.get(sheet.id)
+    for (let r = 0; r < sheet.raws.length; r += 1) {
+      const rawRow = sheet.raws[r] ?? []
+      for (let c = 0; c < rawRow.length; c += 1) {
+        const raw = rawRow[c] ?? ''
+        const original = originRawAt(sheet, origin, r, c)
+        if (raw !== original && (origin || raw !== '')) count += 1
+      }
+    }
+  }
+  return count
+}
+
+function rectOfSelection(
+  selection: CellSelection | null,
+  sheet: SpreadsheetSheetModel | undefined,
+): SelectionRect | null {
+  if (!selection || !sheet) return null
+  const rowCount = sheet.rows.length
+  const colCount = sheet.rows[0]?.length ?? 0
+  if (rowCount === 0 || colCount === 0) return null
+  const r1 = Math.max(0, Math.min(selection.anchor.row, selection.focus.row))
+  const r2 = Math.min(rowCount - 1, Math.max(selection.anchor.row, selection.focus.row))
+  const c1 = Math.max(0, Math.min(selection.anchor.col, selection.focus.col))
+  const c2 = Math.min(colCount - 1, Math.max(selection.anchor.col, selection.focus.col))
+  if (r1 > r2 || c1 > c2) return null
+  return { r1, r2, c1, c2 }
+}
+
+function mergeRangesOverlap(a: string, b: string): boolean {
+  const [a1, a2] = a.split(':')
+  const [b1, b2] = b.split(':')
+  const as = a1 ? parseCellRefAbs(a1) : null
+  const ae = a2 ? parseCellRefAbs(a2) : null
+  const bs = b1 ? parseCellRefAbs(b1) : null
+  const be = b2 ? parseCellRefAbs(b2) : null
+  if (!as || !ae || !bs || !be) return false
+  const aR1 = Math.min(as.row, ae.row)
+  const aR2 = Math.max(as.row, ae.row)
+  const aC1 = Math.min(as.col, ae.col)
+  const aC2 = Math.max(as.col, ae.col)
+  const bR1 = Math.min(bs.row, be.row)
+  const bR2 = Math.max(bs.row, be.row)
+  const bC1 = Math.min(bs.col, be.col)
+  const bC2 = Math.max(bs.col, be.col)
+  return aR1 <= bR2 && aR2 >= bR1 && aC1 <= bC2 && aC2 >= bC1
+}
+
+function parseClipboardTable(text: string, delimiter: string): string[][] {
+  let source = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+  if (source.endsWith('\n')) source = source.slice(0, -1)
+  const rows: string[][] = []
+  let row: string[] = []
+  let cell = ''
+  let inQuotes = false
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i]!
+    if (inQuotes) {
+      if (char === '"' && source[i + 1] === '"') {
+        cell += '"'
+        i += 1
+      } else if (char === '"') {
+        inQuotes = false
+      } else {
+        cell += char
+      }
+    } else if (char === '"' && cell.length === 0) {
+      inQuotes = true
+    } else if (char === delimiter) {
+      row.push(cell)
+      cell = ''
+    } else if (char === '\n') {
+      row.push(cell)
+      rows.push(row)
+      row = []
+      cell = ''
+    } else {
+      cell += char
+    }
+  }
+  row.push(cell)
+  rows.push(row)
+  return rows
+}
+
+function escapeClipboardCell(value: string, delimiter: string): string {
+  if (
+    value.includes(delimiter) ||
+    value.includes('"') ||
+    value.includes('\n') ||
+    value.includes('\r')
+  ) {
+    return `"${value.replace(/"/g, '""')}"`
+  }
+  return value
+}
+
+function compareSortText(a: string, b: string, descending: boolean): number {
+  const emptyA = a.trim() === ''
+  const emptyB = b.trim() === ''
+  if (emptyA && emptyB) return 0
+  if (emptyA) return 1
+  if (emptyB) return -1
+  const numA = Number(a)
+  const numB = Number(b)
+  let result: number
+  if (Number.isFinite(numA) && Number.isFinite(numB)) {
+    result = numA - numB
+  } else {
+    result = a.localeCompare(b, 'zh-CN', { numeric: true })
+  }
+  return descending ? -result : result
+}
+
+function saveLabel(ext: SpreadsheetEditExt): string {
+  switch (ext) {
+    case 'xls':
+      return '保存为 XLS'
+    case 'ods':
+      return '保存为 ODS'
+    case 'csv':
+      return '导出 CSV'
+    case 'tsv':
+      return '导出 TSV'
+    default:
+      return '保存为 Excel'
+  }
+}
+
+function formatHintText(ext: SpreadsheetEditExt): string {
+  if (ext === 'xlsx') {
+    return '点击单元格改值，= 开头写公式，单引号开头按文本；支持样式、行列尺寸、合并、工作表与打印，保存导出编辑稿，原文件不被覆盖。'
+  }
+  if (ext === 'xls' || ext === 'ods') {
+    return '支持改值、公式、合并与工作表操作，保存按原格式导出编辑稿，原文件不被覆盖；样式与行列尺寸请使用 xlsx 文件。'
+  }
+  return '支持改值、公式、查找替换与排序，保存按原分隔符导出编辑稿；样式、行列尺寸与多工作表请使用 Excel 文件。'
+}
+
+/**
+ * 统一办公系统的表格编辑面板：复用 xlsx 解析与预览样式，
+ * 支持 xlsx / xls / csv / tsv / ods 的内容编辑，样式、合并、工作表与打印统一走现有办公链。
+ */
+export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelProps) {
+  const ext: SpreadsheetEditExt = React.useMemo(() => spreadsheetExtOf(name), [name])
+  const stylesSupported = supportsSpreadsheetStyles(ext)
+  const sheetsSupported = supportsSpreadsheetSheets(ext)
+  const mergesSupported = supportsSpreadsheetMerges(ext)
+  const sizesSupported = ext === 'xlsx'
+
+  const [originalBytes, setOriginalBytes] = React.useState<Uint8Array | null>(null)
+  const [workbookState, setWorkbookState] = React.useState<WorkbookState>(EMPTY_STATE)
+  const stateRef = React.useRef<WorkbookState>(EMPTY_STATE)
+  const originRef = React.useRef<Map<string, OriginSheetSnapshot>>(new Map())
+  const [history, setHistory] = React.useState<HistoryState>(EMPTY_HISTORY)
+  const historyRef = React.useRef<HistoryState>(EMPTY_HISTORY)
+  const [selection, setSelection] = React.useState<CellSelection | null>(null)
+  const selectionRef = React.useRef<CellSelection | null>(null)
+  const [loading, setLoading] = React.useState(true)
+  const [loadError, setLoadError] = React.useState('')
+  const [saving, setSaving] = React.useState(false)
+  const [printOpen, setPrintOpen] = React.useState(false)
+  const [renamingId, setRenamingId] = React.useState<string | null>(null)
+  const [renameValue, setRenameValue] = React.useState('')
+  const cancelRenameRef = React.useRef(false)
+  const renamingIdRef = React.useRef<string | null>(null)
+  const renameInputRef = React.useRef<HTMLInputElement | null>(null)
+  const cellInputRef = React.useRef<HTMLInputElement | null>(null)
+  const [findOpen, setFindOpen] = React.useState(false)
+  const [findText, setFindText] = React.useState('')
+  const [replaceText, setReplaceText] = React.useState('')
+  const draggingRef = React.useRef(false)
+  const editSessionRef = React.useRef<string | null>(null)
+  const findCursorRef = React.useRef<CellPoint | null>(null)
+  const scrollRef = React.useRef<HTMLDivElement | null>(null)
+
+  React.useEffect(() => {
+    selectionRef.current = selection
+  }, [selection])
+
+  React.useEffect(() => {
+    if (!renamingId) return
+    const input = renameInputRef.current
+    if (!input) return
+    input.focus()
+    input.select()
+  }, [renamingId])
+
+  const activeSheetId = workbookState.activeId
+  const selectionRow = selection?.anchor.row
+  const selectionCol = selection?.anchor.col
+  const selectionFocusRow = selection?.focus.row
+  const selectionFocusCol = selection?.focus.col
+  React.useEffect(() => {
+    if (loading || selectionRow === undefined || selectionCol === undefined) return
+    if (selectionRow !== selectionFocusRow || selectionCol !== selectionFocusCol) return
+    const input = cellInputRef.current
+    if (!input) return
+    input.focus({ preventScroll: true })
+    input.select()
+  }, [activeSheetId, loading, selectionCol, selectionFocusCol, selectionFocusRow, selectionRow])
+
+  const updateWorkbookState = React.useCallback((next: WorkbookState) => {
+    stateRef.current = next
+    setWorkbookState(next)
+  }, [])
+
+  const updateHistory = React.useCallback((next: HistoryState) => {
+    historyRef.current = next
+    setHistory(next)
+  }, [])
+
+  const resetEditSession = React.useCallback(() => {
+    editSessionRef.current = null
+  }, [])
+
+  const pushHistorySnapshot = React.useCallback(() => {
+    const current = stateRef.current
+    const h = historyRef.current
+    updateHistory({
+      past: [...h.past.slice(-49), cloneWorkbookState(current)],
+      future: [],
+    })
+  }, [updateHistory])
+
+  const mutate = React.useCallback(
+    (
+      updater: (current: WorkbookState) => WorkbookState,
+      options?: { readonly record?: boolean },
+    ) => {
+      const current = stateRef.current
+      const next = updater(current)
+      if (next === current) return
+      if (options?.record !== false) {
+        const h = historyRef.current
+        updateHistory({
+          past: [...h.past.slice(-49), cloneWorkbookState(current)],
+          future: [],
+        })
+      }
+      updateWorkbookState(next)
+    },
+    [updateHistory, updateWorkbookState],
+  )
+
+  const scrollToCell = React.useCallback((sheetId: string, ref: string) => {
+    window.requestAnimationFrame(() => {
+      const root = scrollRef.current
+      if (!root) return
+      const target = root.querySelector(`[data-cell-ref="${sheetId}!${ref}"]`)
+      if (target instanceof HTMLElement) {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+    })
+  }, [])
+
+  React.useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    setLoadError('')
+    setOriginalBytes(null)
+    updateWorkbookState(EMPTY_STATE)
+    updateHistory(EMPTY_HISTORY)
+    setSelection(null)
+    setRenamingId(null)
+    renamingIdRef.current = null
+    setFindOpen(false)
+    setFindText('')
+    setReplaceText('')
+    findCursorRef.current = null
+    originRef.current = new Map()
+    resetEditSession()
+
+    void file
+      .arrayBuffer()
+      .then(async (buffer) => {
+        const bytes = new Uint8Array(buffer)
+        const { sheets } = await readSpreadsheetModel(bytes, ext)
+        if (sheets.length === 0) throw new Error('empty')
+        const origins = new Map<string, OriginSheetSnapshot>()
+        for (const sheet of sheets) {
+          origins.set(sheet.id, {
+            name: sheet.name,
+            startRow: sheet.startRow,
+            startCol: sheet.startCol,
+            raws: sheet.raws,
+            styles: sheet.styles,
+            merges: sheet.merges,
+            colWidths: sheet.colWidths,
+            rowHeights: sheet.rowHeights,
+          })
+        }
+        if (cancelled) return
+        originRef.current = origins
+        setOriginalBytes(bytes)
+        updateWorkbookState({ sheets, activeId: sheets[0]!.id })
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError(
+            ext === 'xlsx' || ext === 'xls' || ext === 'ods'
+              ? '读取表格文件失败，请确认文件是有效的表格文档。'
+              : '读取表格文件失败，请确认文件编码与分隔符有效。',
+          )
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [ext, file, resetEditSession, updateHistory, updateWorkbookState])
+
+  const activeSheet = activeSheetOf(workbookState)
+  const rect = React.useMemo(
+    () => rectOfSelection(selection, activeSheet),
+    [activeSheet, selection],
+  )
+  const activePoint = selection?.anchor ?? null
+  const activeStyle =
+    activeSheet && activePoint
+      ? activeSheet.styles[cellRefAt(activeSheet, activePoint.row, activePoint.col)]
+      : undefined
+  const selectedRef =
+    activeSheet && activePoint ? cellRefAt(activeSheet, activePoint.row, activePoint.col) : ''
+  const selectedRangeRef =
+    activeSheet && rect && selection && (rect.r1 !== rect.r2 || rect.c1 !== rect.c2)
+      ? `${cellRefAt(activeSheet, rect.r1, rect.c1)}:${cellRefAt(activeSheet, rect.r2, rect.c2)}`
+      : selectedRef
+  const editValue =
+    activeSheet && activePoint ? (activeSheet.raws[activePoint.row]?.[activePoint.col] ?? '') : ''
+  const activeColWidth =
+    activeSheet && activePoint
+      ? (activeSheet.colWidths[activeSheet.startCol + activePoint.col] ?? 96)
+      : 96
+  const activeRowHeight =
+    activeSheet && activePoint
+      ? (activeSheet.rowHeights[activeSheet.startRow + activePoint.row + 1] ?? 32)
+      : 32
+  const sizeInputKey =
+    activeSheet && rect
+      ? `${activeSheet.id}:${rect.r1}:${rect.r2}:${rect.c1}:${rect.c2}:${activeColWidth}:${activeRowHeight}`
+      : 'none'
+  const isSingleSelection = Boolean(
+    selection &&
+    selection.anchor.row === selection.focus.row &&
+    selection.anchor.col === selection.focus.col,
+  )
+
+  const mergeMaps = React.useMemo(() => {
+    if (!activeSheet) {
+      return {
+        starts: new Map<string, { rowSpan: number; colSpan: number }>(),
+        covered: new Set<string>(),
+      }
+    }
+    const rowCount = activeSheet.rows.length
+    const colCount = activeSheet.rows[0]?.length ?? 0
+    return buildGridMergeMaps(
+      activeSheet.merges,
+      activeSheet.startRow,
+      activeSheet.startCol,
+      rowCount,
+      colCount,
+    )
+  }, [activeSheet])
+
+  const modifiedCount = React.useMemo(
+    () => countModifiedCells(workbookState, originRef.current),
+    [workbookState],
+  )
+  const sizeChangeCount = React.useMemo(
+    () => (sizesSupported ? countSizeChanges(workbookState, originRef.current) : 0),
+    [sizesSupported, workbookState],
+  )
+
+  const printInput = React.useMemo(
+    () => buildSpreadsheetPrintInput(name, workbookState.sheets, activeSheet?.name),
+    [activeSheet?.name, name, workbookState.sheets],
+  )
+
+  const updateCellRaw = React.useCallback(
+    (rowIndex: number, colIndex: number, raw: string) => {
+      const currentState = stateRef.current
+      const sheet = activeSheetOf(currentState)
+      if (!sheet) return
+      const currentRaw = sheet.raws[rowIndex]?.[colIndex] ?? ''
+      if (currentRaw === raw) return
+      const key = `${sheet.id}!${cellRefAt(sheet, rowIndex, colIndex)}`
+      if (editSessionRef.current !== key) {
+        pushHistorySnapshot()
+        editSessionRef.current = key
+      }
+      mutate(
+        (current) => ({
+          ...current,
+          sheets: current.sheets.map((item) => {
+            if (item.id !== sheet.id) return item
+            const ref = cellRefAt(item, rowIndex, colIndex)
+            const display = displayValueFromRaw(raw, item.styles[ref])
+            const rows = item.rows.map((row, r) =>
+              r === rowIndex ? row.map((value, c) => (c === colIndex ? display : value)) : row,
+            )
+            const raws = item.raws.map((row, r) =>
+              r === rowIndex ? row.map((value, c) => (c === colIndex ? raw : value)) : row,
+            )
+            return { ...item, rows, raws }
+          }),
+        }),
+        { record: false },
+      )
+    },
+    [mutate, pushHistorySnapshot],
+  )
+
+  const moveFocus = React.useCallback(
+    (deltaRow: number, deltaCol: number, extend = false) => {
+      const sheet = activeSheetOf(stateRef.current)
+      const current = selectionRef.current
+      if (!sheet || !current) return
+      const rowCount = sheet.rows.length
+      const colCount = sheet.rows[0]?.length ?? 0
+      const base = extend ? current.focus : current.anchor
+      const next = {
+        row: Math.max(0, Math.min(rowCount - 1, base.row + deltaRow)),
+        col: Math.max(0, Math.min(colCount - 1, base.col + deltaCol)),
+      }
+      resetEditSession()
+      const nextSelection = extend
+        ? { anchor: current.anchor, focus: next }
+        : { anchor: next, focus: next }
+      setSelection(nextSelection)
+      scrollToCell(sheet.id, cellRefAt(sheet, next.row, next.col))
+    },
+    [resetEditSession, scrollToCell],
+  )
+
+  const applyStyle = React.useCallback(
+    (patch: XlsxStylePatch) => {
+      if (!stylesSupported) {
+        toast.error('当前格式不支持保存样式，请使用 xlsx 文件编辑样式。')
+        return
+      }
+      const rectNow = rectOfSelection(selectionRef.current, activeSheetOf(stateRef.current))
+      if (!rectNow) {
+        toast.error('请先选择要设置格式的单元格。')
+        return
+      }
+      resetEditSession()
+      mutate((current) => {
+        const sheet = activeSheetOf(current)
+        if (!sheet) return current
+        const nextStyles: Record<string, SpreadsheetCellStyle> = { ...sheet.styles }
+        for (let r = rectNow.r1; r <= rectNow.r2; r += 1) {
+          for (let c = rectNow.c1; c <= rectNow.c2; c += 1) {
+            const ref = cellRefAt(sheet, r, c)
+            const nextStyle = mergeStylePatch(sheet.styles[ref], patch)
+            if (Object.keys(nextStyle).length === 0) delete nextStyles[ref]
+            else nextStyles[ref] = nextStyle
+          }
+        }
+        return {
+          ...current,
+          sheets: current.sheets.map((item) =>
+            item.id === sheet.id ? { ...item, styles: nextStyles } : item,
+          ),
+        }
+      })
+    },
+    [mutate, resetEditSession, stylesSupported],
+  )
+
+  const mergeSelection = React.useCallback(() => {
+    if (!mergesSupported) {
+      toast.error('当前格式不支持合并单元格，请使用 Excel 文件。')
+      return
+    }
+    const sheet = activeSheetOf(stateRef.current)
+    const rectNow = rectOfSelection(selectionRef.current, sheet)
+    if (!sheet || !rectNow) return
+    if (rectNow.r1 === rectNow.r2 && rectNow.c1 === rectNow.c2) {
+      toast.error('请选择至少两个单元格再合并。')
+      return
+    }
+    const startRef = cellRefAt(sheet, rectNow.r1, rectNow.c1)
+    const endRef = cellRefAt(sheet, rectNow.r2, rectNow.c2)
+    const newMerge = `${startRef}:${endRef}`
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) =>
+        item.id === sheet.id
+          ? {
+              ...item,
+              merges: [
+                ...item.merges.filter((merge) => !mergeRangesOverlap(merge, newMerge)),
+                newMerge,
+              ],
+            }
+          : item,
+      ),
+    }))
+  }, [mergesSupported, mutate, resetEditSession])
+
+  const unmergeSelection = React.useCallback(() => {
+    if (!mergesSupported) {
+      toast.error('当前格式不支持合并单元格，请使用 Excel 文件。')
+      return
+    }
+    const sheet = activeSheetOf(stateRef.current)
+    const rectNow = rectOfSelection(selectionRef.current, sheet)
+    if (!sheet || !rectNow) return
+    const startRef = cellRefAt(sheet, rectNow.r1, rectNow.c1)
+    const endRef = cellRefAt(sheet, rectNow.r2, rectNow.c2)
+    const probe = `${startRef}:${endRef}`
+    const remaining = sheet.merges.filter((merge) => !mergeRangesOverlap(merge, probe))
+    if (remaining.length === sheet.merges.length) {
+      toast.error('当前选区没有合并单元格。')
+      return
+    }
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) =>
+        item.id === sheet.id ? { ...item, merges: remaining } : item,
+      ),
+    }))
+  }, [mergesSupported, mutate, resetEditSession])
+
+  const setSelectionSize = React.useCallback(
+    (kind: 'colWidth' | 'rowHeight', value: number) => {
+      if (!sizesSupported) return
+      const current = stateRef.current
+      const sheet = activeSheetOf(current)
+      const rectNow = rectOfSelection(selectionRef.current, sheet)
+      if (!sheet || !rectNow) return
+      const clamped =
+        kind === 'colWidth'
+          ? Math.min(400, Math.max(40, Math.round(value)))
+          : Math.min(300, Math.max(20, Math.round(value)))
+      if (!Number.isFinite(clamped)) return
+      const startCol = sheet.startCol
+      const startRow = sheet.startRow
+      if (kind === 'colWidth') {
+        const changed = Array.from({ length: rectNow.c2 - rectNow.c1 + 1 }, (_, i) => {
+          const col = startCol + rectNow.c1 + i
+          return { col, previous: sheet.colWidths[col] ?? 96 }
+        }).some(({ previous }) => previous !== clamped)
+        if (!changed) return
+        mutate((state) => ({
+          ...state,
+          sheets: state.sheets.map((item) => {
+            if (item.id !== sheet.id) return item
+            const colWidths = { ...item.colWidths }
+            for (let col = startCol + rectNow.c1; col <= startCol + rectNow.c2; col += 1) {
+              colWidths[col] = clamped
+            }
+            return { ...item, colWidths }
+          }),
+        }))
+      } else {
+        const changed = Array.from({ length: rectNow.r2 - rectNow.r1 + 1 }, (_, i) => {
+          const row = startRow + rectNow.r1 + i + 1
+          return { row, previous: sheet.rowHeights[row] ?? 32 }
+        }).some(({ previous }) => previous !== clamped)
+        if (!changed) return
+        mutate((state) => ({
+          ...state,
+          sheets: state.sheets.map((item) => {
+            if (item.id !== sheet.id) return item
+            const rowHeights = { ...item.rowHeights }
+            for (let row = startRow + rectNow.r1 + 1; row <= startRow + rectNow.r2 + 1; row += 1) {
+              rowHeights[row] = clamped
+            }
+            return { ...item, rowHeights }
+          }),
+        }))
+      }
+    },
+    [mutate, sizesSupported],
+  )
+
+  const addRow = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet) return
+    const colCount = sheet.rows[0]?.length ?? 0
+    if (sheet.rows.length >= SPREADSHEET_MAX_EDIT_ROWS) {
+      toast.error(`最多支持编辑前 ${SPREADSHEET_MAX_EDIT_ROWS} 行。`)
+      return
+    }
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) =>
+        item.id === sheet.id
+          ? {
+              ...item,
+              rows: [...item.rows, new Array<string>(colCount).fill('')],
+              raws: [...item.raws, new Array<string>(colCount).fill('')],
+            }
+          : item,
+      ),
+    }))
+  }, [mutate, resetEditSession])
+
+  const addColumn = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet) return
+    const colCount = sheet.rows[0]?.length ?? 0
+    if (colCount >= SPREADSHEET_MAX_EDIT_COLS) {
+      toast.error(`最多支持编辑前 ${SPREADSHEET_MAX_EDIT_COLS} 列。`)
+      return
+    }
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) =>
+        item.id === sheet.id
+          ? {
+              ...item,
+              rows: item.rows.map((row) => [...row, '']),
+              raws: item.raws.map((row) => [...row, '']),
+            }
+          : item,
+      ),
+    }))
+  }, [mutate, resetEditSession])
+
+  const applyStylePatchFromSelection = React.useCallback(
+    (patch: XlsxStylePatch) => applyStyle(patch),
+    [applyStyle],
+  )
+
+  const undo = React.useCallback(() => {
+    const h = historyRef.current
+    const previous = h.past[h.past.length - 1]
+    if (!previous) return
+    const current = stateRef.current
+    updateHistory({
+      past: h.past.slice(0, -1),
+      future: [cloneWorkbookState(current), ...h.future].slice(0, 50),
+    })
+    updateWorkbookState(previous)
+    setSelection(null)
+    resetEditSession()
+    findCursorRef.current = null
+  }, [resetEditSession, updateHistory, updateWorkbookState])
+
+  const redo = React.useCallback(() => {
+    const h = historyRef.current
+    const next = h.future[0]
+    if (!next) return
+    const current = stateRef.current
+    updateHistory({
+      past: [...h.past.slice(-49), cloneWorkbookState(current)],
+      future: h.future.slice(1),
+    })
+    updateWorkbookState(next)
+    setSelection(null)
+    resetEditSession()
+    findCursorRef.current = null
+  }, [resetEditSession, updateHistory, updateWorkbookState])
+
+  const startRename = React.useCallback(
+    (sheet: SpreadsheetSheetModel) => {
+      if (!sheetsSupported) return
+      cancelRenameRef.current = false
+      renamingIdRef.current = sheet.id
+      setRenamingId(sheet.id)
+      setRenameValue(sheet.name)
+    },
+    [sheetsSupported],
+  )
+
+  const commitRename = React.useCallback(() => {
+    const currentRenamingId = renamingIdRef.current
+    if (!currentRenamingId) return
+    renamingIdRef.current = null
+    if (cancelRenameRef.current) {
+      cancelRenameRef.current = false
+      setRenamingId(null)
+      return
+    }
+    const target = workbookState.sheets.find((sheet) => sheet.id === currentRenamingId)
+    const nextName = renameValue.trim()
+    setRenamingId(null)
+    if (!target || nextName === target.name) return
+    if (!nextName || nextName.length > 31 || /[\\/?*[\]:]/.test(nextName)) {
+      toast.error('工作表名称不能为空、不能超过 31 个字，且不能包含 \\ / ? * [ ] :。')
+      return
+    }
+    const duplicate = workbookState.sheets.some(
+      (sheet) => sheet.id !== target.id && sheet.name.toLowerCase() === nextName.toLowerCase(),
+    )
+    if (duplicate) {
+      toast.error('工作表名称不能重复。')
+      return
+    }
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((sheet) =>
+        sheet.id === target.id ? { ...sheet, name: nextName } : sheet,
+      ),
+    }))
+  }, [mutate, renameValue, resetEditSession, workbookState.sheets])
+
+  const addSheet = React.useCallback(() => {
+    if (!sheetsSupported) return
+    resetEditSession()
+    mutate((current) => {
+      const names = new Set(current.sheets.map((sheet) => sheet.name.toLowerCase()))
+      let index = current.sheets.length + 1
+      let candidate = `Sheet${index}`
+      while (names.has(candidate.toLowerCase())) {
+        index += 1
+        candidate = `Sheet${index}`
+      }
+      const blank = createBlankSpreadsheetSheet(candidate)
+      return {
+        sheets: [...current.sheets, blank],
+        activeId: blank.id,
+      }
+    })
+    setSelection(null)
+    findCursorRef.current = null
+  }, [mutate, resetEditSession, sheetsSupported])
+
+  const deleteSheet = React.useCallback(
+    (sheetId: string) => {
+      if (!sheetsSupported) return
+      const current = stateRef.current
+      if (current.sheets.length <= 1) {
+        toast.error('至少需要保留一张工作表。')
+        return
+      }
+      resetEditSession()
+      mutate((state) => {
+        const remaining = state.sheets.filter((sheet) => sheet.id !== sheetId)
+        return {
+          sheets: remaining,
+          activeId: state.activeId === sheetId ? remaining[0]!.id : state.activeId,
+        }
+      })
+      setSelection(null)
+      findCursorRef.current = null
+    },
+    [mutate, resetEditSession, sheetsSupported],
+  )
+
+  const switchSheet = React.useCallback(
+    (sheetId: string) => {
+      resetEditSession()
+      mutate(
+        (current) => (current.activeId === sheetId ? current : { ...current, activeId: sheetId }),
+        {
+          record: false,
+        },
+      )
+      setSelection(null)
+      findCursorRef.current = null
+    },
+    [mutate, resetEditSession],
+  )
+
+  const clearSelectionValues = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    const rectNow = rectOfSelection(selectionRef.current, sheet)
+    if (!sheet || !rectNow) return
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) => {
+        if (item.id !== sheet.id) return item
+        const rows = item.rows.map((row, r) =>
+          r >= rectNow.r1 && r <= rectNow.r2
+            ? row.map((value, c) => (c >= rectNow.c1 && c <= rectNow.c2 ? '' : value))
+            : row,
+        )
+        const raws = item.raws.map((row, r) =>
+          r >= rectNow.r1 && r <= rectNow.r2
+            ? row.map((value, c) => (c >= rectNow.c1 && c <= rectNow.c2 ? '' : value))
+            : row,
+        )
+        return { ...item, rows, raws }
+      }),
+    }))
+  }, [mutate, resetEditSession])
+
+  const sortActiveSelection = React.useCallback(
+    (descending: boolean) => {
+      const sheet = activeSheetOf(stateRef.current)
+      const rectNow = rectOfSelection(selectionRef.current, sheet)
+      if (!sheet || !rectNow) {
+        toast.error('请先选择要排序的列或区域。')
+        return
+      }
+      const sortCol = rectNow.c1
+      let rowStart = rectNow.r1
+      let rowEnd = rectNow.r2
+      if (rowStart === rowEnd) {
+        rowStart = 0
+        rowEnd = sheet.raws.length - 1
+        while (rowEnd > rowStart && (sheet.raws[rowEnd]?.[sortCol] ?? '') === '') rowEnd -= 1
+      }
+      if (rowEnd <= rowStart) {
+        toast.error('选区内没有可排序的数据。')
+        return
+      }
+      const blocked = sheet.merges.some((merge) => {
+        const start = parseCellRefAbs(merge.split(':')[0] ?? '')
+        const end = parseCellRefAbs(merge.split(':')[1] ?? '')
+        if (!start || !end) return false
+        const r1 = Math.min(start.row, end.row) - 1 - sheet.startRow
+        const r2 = Math.max(start.row, end.row) - 1 - sheet.startRow
+        return r1 <= rowEnd && r2 >= rowStart
+      })
+      if (blocked) {
+        toast.error('选区内含合并单元格，暂不支持排序，请先取消合并。')
+        return
+      }
+      resetEditSession()
+      mutate((current) => ({
+        ...current,
+        sheets: current.sheets.map((item) => {
+          if (item.id !== sheet.id) return item
+          const indexes = Array.from({ length: rowEnd - rowStart + 1 }, (_, i) => rowStart + i)
+          indexes.sort((a, b) =>
+            compareSortText(
+              item.raws[a]?.[sortCol] ?? '',
+              item.raws[b]?.[sortCol] ?? '',
+              descending,
+            ),
+          )
+          const rows = [...item.rows]
+          const raws = [...item.raws]
+          for (let i = 0; i < indexes.length; i += 1) {
+            rows[rowStart + i] = item.rows[indexes[i]!] ?? []
+            raws[rowStart + i] = item.raws[indexes[i]!] ?? []
+          }
+          const colCount = item.rows[0]?.length ?? 0
+          const nextStyles: Record<string, SpreadsheetCellStyle> = { ...item.styles }
+          for (let r = rowStart; r <= rowEnd; r += 1) {
+            for (let c = 0; c < colCount; c += 1) {
+              delete nextStyles[cellRefAt(item, r, c)]
+            }
+          }
+          for (let i = 0; i < indexes.length; i += 1) {
+            const sourceRow = indexes[i]!
+            const destRow = rowStart + i
+            for (let c = 0; c < colCount; c += 1) {
+              const style = item.styles[cellRefAt(item, sourceRow, c)]
+              if (style) nextStyles[cellRefAt(item, destRow, c)] = style
+            }
+          }
+          return { ...item, rows, raws, styles: nextStyles }
+        }),
+      }))
+    },
+    [mutate, resetEditSession],
+  )
+
+  const findNext = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    const needle = findText.trim().toLowerCase()
+    if (!sheet) return
+    if (!needle) {
+      toast.error('请输入要查找的内容。')
+      return
+    }
+    const colCount = sheet.rows[0]?.length ?? 0
+    const cursor = findCursorRef.current
+    const startIndex = cursor ? cursor.row * colCount + cursor.col + 1 : 0
+    const total = sheet.raws.length * colCount
+    for (let offset = 0; offset < total; offset += 1) {
+      const index = (startIndex + offset) % total
+      const r = Math.floor(index / colCount)
+      const c = index % colCount
+      const text = String(sheet.rows[r]?.[c] ?? '').toLowerCase()
+      const raw = String(sheet.raws[r]?.[c] ?? '').toLowerCase()
+      if (text.includes(needle) || raw.includes(needle)) {
+        findCursorRef.current = { row: r, col: c }
+        setSelection({ anchor: { row: r, col: c }, focus: { row: r, col: c } })
+        scrollToCell(sheet.id, cellRefAt(sheet, r, c))
+        return
+      }
+    }
+    toast.error(`未找到“${findText}”。`)
+  }, [findText, scrollToCell])
+
+  const replaceAll = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    const needle = findText
+    if (!sheet) return
+    if (!needle) {
+      toast.error('请输入要查找的内容。')
+      return
+    }
+    let count = 0
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) => {
+        if (item.id !== sheet.id) return item
+        const rows: string[][] = []
+        const raws: string[][] = []
+        for (let r = 0; r < item.raws.length; r += 1) {
+          const rawRow = item.raws[r] ?? []
+          const nextRaws: string[] = []
+          const nextRows: string[] = []
+          for (let c = 0; c < rawRow.length; c += 1) {
+            const rawValue = rawRow[c] ?? ''
+            const displayValue = item.rows[r]?.[c] ?? ''
+            const nextRaw = rawValue.replaceAll(needle, replaceText)
+            const nextDisplay = displayValue.replaceAll(needle, replaceText)
+            if (nextRaw !== rawValue || nextDisplay !== displayValue) count += 1
+            nextRaws.push(nextRaw)
+            nextRows.push(nextDisplay)
+          }
+          raws.push(nextRaws)
+          rows.push(nextRows)
+        }
+        return { ...item, rows, raws }
+      }),
+    }))
+    if (count > 0) toast.success(`已替换 ${count} 个单元格。`)
+    else toast.error(`未找到“${needle}”。`)
+  }, [findText, mutate, replaceText, resetEditSession])
+
+  const handleCopy = React.useCallback((event: React.ClipboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement
+    if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return
+    const sheet = activeSheetOf(stateRef.current)
+    const rectNow = rectOfSelection(selectionRef.current, sheet)
+    if (!sheet || !rectNow) return
+    const lines: string[] = []
+    for (let r = rectNow.r1; r <= rectNow.r2; r += 1) {
+      const cells: string[] = []
+      for (let c = rectNow.c1; c <= rectNow.c2; c += 1) {
+        cells.push(escapeClipboardCell(String(sheet.rows[r]?.[c] ?? ''), '\t'))
+      }
+      lines.push(cells.join('\t'))
+    }
+    event.preventDefault()
+    event.clipboardData.setData('text/plain', lines.join('\n'))
+  }, [])
+
+  const pasteTableAtSelection = React.useCallback(
+    (text: string) => {
+      const sheet = activeSheetOf(stateRef.current)
+      const point = selectionRef.current?.anchor
+      if (!sheet || !point || !text) return
+      const parsed = parseClipboardTable(text, '\t')
+      if (parsed.length === 0) return
+      const pastedCols = parsed.reduce((max, row) => Math.max(max, row.length), 0)
+      if (pastedCols === 0) return
+      resetEditSession()
+      mutate((current) => ({
+        ...current,
+        sheets: current.sheets.map((item) => {
+          if (item.id !== sheet.id) return item
+          const oldCols = item.rows[0]?.length ?? 0
+          const neededCols = Math.min(
+            SPREADSHEET_MAX_EDIT_COLS,
+            Math.max(oldCols, point.col + pastedCols),
+          )
+          const neededRows = Math.min(
+            SPREADSHEET_MAX_EDIT_ROWS,
+            Math.max(item.rows.length, point.row + parsed.length),
+          )
+          const rows: string[][] = []
+          const raws: string[][] = []
+          for (let r = 0; r < neededRows; r += 1) {
+            const baseRow = item.rows[r] ?? []
+            const baseRaw = item.raws[r] ?? []
+            rows.push(Array.from({ length: neededCols }, (_, c) => baseRow[c] ?? ''))
+            raws.push(Array.from({ length: neededCols }, (_, c) => baseRaw[c] ?? ''))
+          }
+          for (let r = 0; r < parsed.length; r += 1) {
+            const destRow = point.row + r
+            if (destRow >= neededRows) break
+            const sourceRow = parsed[r] ?? []
+            for (let c = 0; c < sourceRow.length; c += 1) {
+              const destCol = point.col + c
+              if (destCol >= neededCols) break
+              const raw = sourceRow[c] ?? ''
+              const style =
+                item.styles[
+                  `${xlsxColumnRef(item.startCol + destCol)}${item.startRow + destRow + 1}`
+                ]
+              raws[destRow]![destCol] = raw
+              rows[destRow]![destCol] = displayValueFromRaw(raw, style)
+            }
+          }
+          return { ...item, rows, raws }
+        }),
+      }))
+    },
+    [mutate, resetEditSession],
+  )
+
+  const handlePaste = React.useCallback(
+    (event: React.ClipboardEvent<HTMLDivElement>) => {
+      const target = event.target as HTMLElement
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return
+      const text = event.clipboardData.getData('text/plain')
+      if (!text) return
+      event.preventDefault()
+      pasteTableAtSelection(text)
+    },
+    [pasteTableAtSelection],
+  )
+
+  const handleRootKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const mod = event.metaKey || event.ctrlKey
+      const key = event.key.toLowerCase()
+      if (mod && key === 'z') {
+        event.preventDefault()
+        if (event.shiftKey) redo()
+        else undo()
+        return
+      }
+      if (mod && key === 'y') {
+        event.preventDefault()
+        redo()
+        return
+      }
+      const target = event.target as HTMLElement
+      const typing =
+        target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT'
+      if (typing) return
+      if (mod && key === 'f') {
+        event.preventDefault()
+        setFindOpen(true)
+        return
+      }
+      if (!selectionRef.current) return
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        moveFocus(1, 0, event.shiftKey)
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        moveFocus(-1, 0, event.shiftKey)
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        moveFocus(0, -1, event.shiftKey)
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        moveFocus(0, 1, event.shiftKey)
+      } else if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault()
+        clearSelectionValues()
+      }
+    },
+    [clearSelectionValues, moveFocus, redo, undo],
+  )
+
+  const save = async (): Promise<void> => {
+    if (!originalBytes || saving) return
+    const state = stateRef.current
+    if (state.sheets.length === 0) return
+    const structure = collectSheetStructure(state, originRef.current)
+    const cellChanges = collectCellChanges(state, originRef.current)
+    const styleEdits = stylesSupported ? collectXlsxStyleEdits(state, originRef.current) : []
+    const mergeEdits = mergesSupported ? collectMergeEdits(state, originRef.current) : []
+    const sizeEdits = sizesSupported ? collectSizeEdits(state, originRef.current) : []
+    const hasStructure =
+      (structure.rename?.length ?? 0) +
+        (structure.add?.length ?? 0) +
+        (structure.delete?.length ?? 0) >
+      0
+    if (
+      cellChanges.length === 0 &&
+      styleEdits.length === 0 &&
+      mergeEdits.length === 0 &&
+      sizeEdits.length === 0 &&
+      !hasStructure
+    ) {
+      toast.error('还没有修改任何单元格。')
+      return
+    }
+    setSaving(true)
+    try {
+      let outputBytes: Uint8Array | null = null
+      if (ext === 'csv' || ext === 'tsv') {
+        const sheet = activeSheetOf(state) ?? state.sheets[0]
+        if (!sheet) return
+        outputBytes = serializeDelimitedRows(
+          trimDelimitedRows(sheet.raws),
+          ext === 'tsv' ? '\t' : ',',
+        )
+      } else if (ext === 'xlsx') {
+        let bytes: Uint8Array | null = originalBytes
+        if (hasStructure) {
+          const result = await patchXlsxSheetStructure(bytes, structure)
+          if (!result.bytes) {
+            toast.error(reasonText(result.reason))
+            return
+          }
+          bytes = result.bytes
+        }
+        if (cellChanges.length > 0) {
+          const edits: XlsxCellEdit[] = cellChanges.map(
+            (change) =>
+              ({
+                sheet: change.sheetName,
+                ref: change.ref,
+                ...change.input,
+              }) as XlsxCellEdit,
+          )
+          const result = await patchXlsxCells(bytes, edits)
+          if (!result.bytes) {
+            toast.error(reasonText(result.reason))
+            return
+          }
+          bytes = result.bytes
+        }
+        if (styleEdits.length > 0) {
+          const result = await patchXlsxCellStyles(bytes, styleEdits)
+          if (!result.bytes) {
+            toast.error(reasonText(result.reason))
+            return
+          }
+          bytes = result.bytes
+        }
+        if (mergeEdits.length > 0) {
+          const result = await patchXlsxMerges(bytes, mergeEdits)
+          if (!result.bytes) {
+            toast.error(reasonText(result.reason))
+            return
+          }
+          bytes = result.bytes
+        }
+        if (sizeEdits.length > 0) {
+          const result = await patchXlsxSheetSizes(bytes, sizeEdits)
+          if (!result.bytes) {
+            toast.error(reasonText(result.reason))
+            return
+          }
+          bytes = result.bytes
+        }
+        outputBytes = bytes
+      } else {
+        const result = await patchSheetJsWorkbook(originalBytes, ext, {
+          structure: {
+            rename: structure.rename ?? [],
+            add: structure.add ?? [],
+            delete: structure.delete ?? [],
+          },
+          cells: cellChanges.map((change) => ({
+            sheet: change.sheetName,
+            ref: change.ref,
+            input: change.input,
+          })),
+          merges: mergeEdits.map((merge) => ({ sheet: merge.sheet, merges: merge.merges })),
+        })
+        if (!result) {
+          toast.error('保存失败，请确认文件没有损坏后重试。')
+          return
+        }
+        outputBytes = result
+      }
+      if (!outputBytes) {
+        toast.error('保存失败，请稍后重试。')
+        return
+      }
+      const copy = new Uint8Array(outputBytes.byteLength)
+      copy.set(outputBytes)
+      const output = new Blob([copy], { type: spreadsheetMimeOf(ext) })
+      const outputName = editedSpreadsheetName(name, ext)
+      downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
+      toast.success(`已生成表格编辑稿：${outputName}`)
+      onSaved?.(output, outputName)
+    } catch {
+      toast.error('保存失败，请稍后重试。')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  React.useEffect(() => {
+    const handleMouseUp = (): void => {
+      if (!draggingRef.current) return
+      draggingRef.current = false
+      const current = selectionRef.current
+      if (
+        current &&
+        (current.anchor.row !== current.focus.row || current.anchor.col !== current.focus.col)
+      ) {
+        scrollRef.current?.focus({ preventScroll: true })
+      }
+    }
+    document.addEventListener('mouseup', handleMouseUp)
+    return () => document.removeEventListener('mouseup', handleMouseUp)
+  }, [])
+
+  const rows = activeSheet?.rows ?? []
+  const colCount = rows[0]?.length ?? 0
+  const currentStyle = activeStyle
+  const fontSizeValue = currentStyle?.fontSize ? String(currentStyle.fontSize) : '11'
+  const fontSizeOptions = FONT_SIZES.includes(Number(fontSizeValue))
+    ? FONT_SIZES
+    : [...FONT_SIZES, Number(fontSizeValue)].sort((a, b) => a - b)
+  const numFmtValue = currentStyle?.numFmt ?? ''
+  const hasCustomNumFmt =
+    numFmtValue !== '' && !NUM_FMT_OPTIONS.some((option) => option.value === numFmtValue)
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
+        <div className="min-w-0 text-label text-muted-foreground">
+          <span className="font-medium text-foreground">编辑表格</span>
+          <span className="mx-1.5">·</span>
+          <span>{formatHintText(ext)}</span>
+          {modifiedCount > 0 || sizeChangeCount > 0 ? (
+            <span className="ml-2 text-foreground" data-testid="xlsx-edit-changed">
+              {[
+                modifiedCount > 0 ? `已修改 ${modifiedCount} 个单元格` : '',
+                sizeChangeCount > 0 ? `${sizeChangeCount} 处行列尺寸` : '',
+              ]
+                .filter(Boolean)
+                .join('、')}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            data-testid="xlsx-edit-print"
+            onClick={() => setPrintOpen(true)}
+            disabled={loading || !!loadError}
+            className="gap-1.5"
+          >
+            <Printer className="h-4 w-4" />
+            打印
+          </Button>
+          <Button variant="ghost" size="sm" type="button" onClick={onClose} className="gap-1.5">
+            <X className="h-4 w-4" />
+            退出编辑
+          </Button>
+          <Button
+            variant="default"
+            size="sm"
+            type="button"
+            onClick={() => void save()}
+            disabled={loading || saving || !!loadError}
+            className="gap-1.5"
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? '正在生成…' : saveLabel(ext)}
+          </Button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          正在准备表格编辑…
+        </div>
+      ) : loadError ? (
+        <div className="m-4 rounded-md bg-destructive/5 px-3 py-3 text-body text-destructive">
+          {loadError}
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-1 border-b border-border bg-muted/30 px-3 py-1.5">
+            {workbookState.sheets.map((sheet) => (
+              <div key={sheet.id} className="inline-flex items-center">
+                {renamingId === sheet.id ? (
+                  <input
+                    ref={renameInputRef}
+                    value={renameValue}
+                    onChange={(event) => setRenameValue(event.target.value)}
+                    onBlur={commitRename}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        commitRename()
+                      } else if (event.key === 'Escape') {
+                        event.preventDefault()
+                        cancelRenameRef.current = true
+                        renamingIdRef.current = null
+                        setRenamingId(null)
+                      }
+                    }}
+                    className="h-6 w-24 rounded border border-line-selected bg-background px-1.5 text-size-badge text-foreground outline-none"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="xlsx-edit-sheet-tab"
+                    aria-label={sheetsSupported ? `${sheet.name}，双击重命名` : sheet.name}
+                    onClick={() => switchSheet(sheet.id)}
+                    onDoubleClick={() => startRename(sheet)}
+                    className={cn(
+                      'rounded-md px-2 py-0.5 text-size-badge transition-colors',
+                      sheet.id === activeSheet?.id
+                        ? 'bg-primary/10 font-medium text-foreground'
+                        : 'text-muted-foreground hover:bg-muted',
+                    )}
+                  >
+                    {sheet.name}
+                  </button>
+                )}
+                {sheetsSupported && workbookState.sheets.length > 1 ? (
+                  <button
+                    type="button"
+                    aria-label={`删除工作表 ${sheet.name}`}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      deleteSheet(sheet.id)
+                    }}
+                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                ) : null}
+              </div>
+            ))}
+            {sheetsSupported ? (
+              <button
+                type="button"
+                aria-label="新增工作表"
+                onClick={addSheet}
+                className="inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <Plus className="h-3 w-3" />
+                工作表
+              </button>
+            ) : null}
+            {activeSheet?.truncated ? (
+              <span className="ml-auto text-size-badge text-muted-foreground">
+                单元格较多，仅显示前 {SPREADSHEET_MAX_EDIT_ROWS} 行 / {SPREADSHEET_MAX_EDIT_COLS} 列
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 border-b border-border bg-background px-3 py-1.5">
+            <ToolButton
+              title="撤销 (Ctrl+Z)"
+              aria-label="撤销"
+              onClick={undo}
+              disabled={history.past.length === 0}
+              testId="xlsx-edit-undo"
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              title="重做 (Ctrl+Y)"
+              aria-label="重做"
+              onClick={redo}
+              disabled={history.future.length === 0}
+              testId="xlsx-edit-redo"
+            >
+              <Redo2 className="h-3.5 w-3.5" />
+            </ToolButton>
+            <span className="mx-0.5 h-5 w-px bg-border" />
+            <ToolButton
+              title="查找与替换 (Ctrl+F)"
+              aria-label="查找与替换"
+              onClick={() => setFindOpen((prev) => !prev)}
+              active={findOpen}
+              testId="xlsx-edit-find-toggle"
+            >
+              <Search className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              title="按当前列升序排序"
+              onClick={() => sortActiveSelection(false)}
+              testId="xlsx-edit-sort-asc"
+            >
+              升序
+            </ToolButton>
+            <ToolButton
+              title="按当前列降序排序"
+              onClick={() => sortActiveSelection(true)}
+              testId="xlsx-edit-sort-desc"
+            >
+              降序
+            </ToolButton>
+            <span className="mx-0.5 h-5 w-px bg-border" />
+            <ToolButton
+              title="加粗"
+              aria-label="加粗"
+              onClick={() => applyStylePatchFromSelection({ bold: !currentStyle?.bold })}
+              disabled={!stylesSupported || !activeSheet}
+              active={Boolean(currentStyle?.bold)}
+              testId="xlsx-edit-bold"
+            >
+              <Bold className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              title="斜体"
+              aria-label="斜体"
+              onClick={() => applyStylePatchFromSelection({ italic: !currentStyle?.italic })}
+              disabled={!stylesSupported || !activeSheet}
+              active={Boolean(currentStyle?.italic)}
+              testId="xlsx-edit-italic"
+            >
+              <Italic className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              title="下划线"
+              aria-label="下划线"
+              onClick={() => applyStylePatchFromSelection({ underline: !currentStyle?.underline })}
+              disabled={!stylesSupported || !activeSheet}
+              active={Boolean(currentStyle?.underline)}
+              testId="xlsx-edit-underline"
+            >
+              <Underline className="h-3.5 w-3.5" />
+            </ToolButton>
+            <NativeSelect
+              title="字号"
+              aria-label="字号"
+              value={fontSizeValue}
+              disabled={!stylesSupported || !activeSheet}
+              onChange={(event) =>
+                applyStylePatchFromSelection({ fontSize: Number(event.target.value) })
+              }
+              className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+            >
+              {fontSizeOptions.map((size) => (
+                <option key={size} value={String(size)}>
+                  {size} 号
+                </option>
+              ))}
+            </NativeSelect>
+            <label
+              className={cn(
+                'inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground',
+                (!stylesSupported || !activeSheet) && 'opacity-45',
+              )}
+            >
+              <span aria-hidden>字色</span>
+              <input
+                type="color"
+                aria-label="文字颜色"
+                disabled={!stylesSupported || !activeSheet}
+                value={currentStyle?.color ?? '#111827'}
+                onChange={(event) => applyStylePatchFromSelection({ color: event.target.value })}
+                className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+              />
+            </label>
+            <label
+              className={cn(
+                'inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground',
+                (!stylesSupported || !activeSheet) && 'opacity-45',
+              )}
+            >
+              <span aria-hidden>底色</span>
+              <input
+                type="color"
+                aria-label="填充颜色"
+                disabled={!stylesSupported || !activeSheet}
+                value={currentStyle?.fill ?? '#FFF2CC'}
+                onChange={(event) => applyStylePatchFromSelection({ fill: event.target.value })}
+                className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+              />
+            </label>
+            <ToolButton
+              title="左对齐"
+              aria-label="左对齐"
+              onClick={() => applyStylePatchFromSelection({ align: 'left' })}
+              disabled={!stylesSupported || !activeSheet}
+              active={currentStyle?.align === 'left'}
+            >
+              <AlignLeft className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              title="居中"
+              aria-label="居中"
+              onClick={() => applyStylePatchFromSelection({ align: 'center' })}
+              disabled={!stylesSupported || !activeSheet}
+              active={currentStyle?.align === 'center'}
+            >
+              <AlignCenter className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              title="右对齐"
+              aria-label="右对齐"
+              onClick={() => applyStylePatchFromSelection({ align: 'right' })}
+              disabled={!stylesSupported || !activeSheet}
+              active={currentStyle?.align === 'right'}
+            >
+              <AlignRight className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              title="自动换行"
+              aria-label="自动换行"
+              onClick={() => applyStylePatchFromSelection({ wrap: !currentStyle?.wrap })}
+              disabled={!stylesSupported || !activeSheet}
+              active={Boolean(currentStyle?.wrap)}
+            >
+              <WrapText className="h-3.5 w-3.5" />
+            </ToolButton>
+            <NativeSelect
+              title="数字格式"
+              aria-label="数字格式"
+              value={numFmtValue}
+              disabled={!stylesSupported || !activeSheet}
+              onChange={(event) =>
+                applyStylePatchFromSelection({ numFmt: event.target.value || null })
+              }
+              className="h-7 max-w-[104px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+            >
+              {NUM_FMT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+              {hasCustomNumFmt ? <option value={numFmtValue}>{numFmtValue}</option> : null}
+            </NativeSelect>
+            <ToolButton
+              title="清除格式"
+              onClick={() => applyStylePatchFromSelection(CLEAR_FORMAT_PATCH)}
+              disabled={!stylesSupported || !activeSheet}
+            >
+              清格式
+            </ToolButton>
+            <span className="mx-0.5 h-5 w-px bg-border" />
+            <ToolButton
+              title="合并选中单元格"
+              onClick={mergeSelection}
+              disabled={!mergesSupported || !activeSheet}
+              testId="xlsx-edit-merge"
+            >
+              <MergeIcon className="h-3.5 w-3.5" />
+              合并
+            </ToolButton>
+            <ToolButton
+              title="取消合并单元格"
+              onClick={unmergeSelection}
+              disabled={!mergesSupported || !activeSheet}
+              testId="xlsx-edit-unmerge"
+            >
+              拆分
+            </ToolButton>
+            <span className="mx-0.5 h-5 w-px bg-border" />
+            <ToolButton title="新增一行" onClick={addRow} disabled={!activeSheet}>
+              <Plus className="h-3.5 w-3.5" />
+              一行
+            </ToolButton>
+            <ToolButton title="新增一列" onClick={addColumn} disabled={!activeSheet}>
+              <Plus className="h-3.5 w-3.5" />
+              一列
+            </ToolButton>
+            {!stylesSupported ? (
+              <span className="ml-1 text-size-badge text-muted-foreground">
+                当前格式不保存样式，样式请用 xlsx 文件
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-2 border-b border-border bg-background px-3 py-1.5 text-label">
+            <span className="min-w-16 max-w-40 shrink-0 truncate rounded bg-muted px-1 py-0.5 text-center tabular-nums">
+              {selectedRangeRef || '—'}
+            </span>
+            <span className="shrink-0 text-muted-foreground">fx</span>
+            <input
+              data-testid="xlsx-edit-formula-input"
+              value={editValue}
+              disabled={!activePoint}
+              placeholder={activePoint ? '输入内容或公式，如 =SUM(A1:A3)' : '先点击下方单元格'}
+              onChange={(event) => {
+                if (activePoint) updateCellRaw(activePoint.row, activePoint.col, event.target.value)
+              }}
+              onBlur={() => resetEditSession()}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  resetEditSession()
+                  moveFocus(1, 0)
+                } else if (event.key === 'Tab') {
+                  event.preventDefault()
+                  resetEditSession()
+                  moveFocus(0, event.shiftKey ? -1 : 1)
+                }
+              }}
+              className="h-7 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
+            />
+            <span className="mx-0.5 h-5 w-px shrink-0 bg-border" />
+            <label
+              className={cn(
+                'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground',
+                (!sizesSupported || !activePoint) && 'opacity-45',
+              )}
+            >
+              <span aria-hidden>列宽</span>
+              <input
+                key={`col-width-${sizeInputKey}`}
+                data-testid="xlsx-edit-col-width"
+                type="number"
+                min={40}
+                max={400}
+                step={4}
+                defaultValue={activeColWidth}
+                disabled={!sizesSupported || !activePoint}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    event.currentTarget.blur()
+                  }
+                }}
+                onBlur={(event) => {
+                  const raw = event.currentTarget.value.trim()
+                  const parsed = Number(raw)
+                  if (raw === '' || !Number.isFinite(parsed)) {
+                    event.currentTarget.value = String(activeColWidth)
+                    return
+                  }
+                  const clamped = Math.min(400, Math.max(40, Math.round(parsed)))
+                  event.currentTarget.value = String(clamped)
+                  setSelectionSize('colWidth', clamped)
+                }}
+                className="h-5 w-14 rounded border border-border bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
+              />
+            </label>
+            <label
+              className={cn(
+                'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground',
+                (!sizesSupported || !activePoint) && 'opacity-45',
+              )}
+            >
+              <span aria-hidden>行高</span>
+              <input
+                key={`row-height-${sizeInputKey}`}
+                data-testid="xlsx-edit-row-height"
+                type="number"
+                min={20}
+                max={300}
+                step={4}
+                defaultValue={activeRowHeight}
+                disabled={!sizesSupported || !activePoint}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    event.currentTarget.blur()
+                  }
+                }}
+                onBlur={(event) => {
+                  const raw = event.currentTarget.value.trim()
+                  const parsed = Number(raw)
+                  if (raw === '' || !Number.isFinite(parsed)) {
+                    event.currentTarget.value = String(activeRowHeight)
+                    return
+                  }
+                  const clamped = Math.min(300, Math.max(20, Math.round(parsed)))
+                  event.currentTarget.value = String(clamped)
+                  setSelectionSize('rowHeight', clamped)
+                }}
+                className="h-5 w-14 rounded border border-border bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
+              />
+            </label>
+          </div>
+
+          {findOpen ? (
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 py-1.5 text-label">
+              <SearchInput
+                value={findText}
+                onChange={(event) => setFindText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    findNext()
+                  }
+                }}
+                placeholder="查找内容"
+                wrapperClassName="w-44"
+                data-testid="xlsx-edit-find-input"
+              />
+              <input
+                value={replaceText}
+                onChange={(event) => setReplaceText(event.target.value)}
+                placeholder="替换为"
+                className="h-7 w-40 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+              />
+              <ToolButton title="查找下一个" onClick={findNext}>
+                查找下一个
+              </ToolButton>
+              <ToolButton title="替换当前工作表全部匹配" onClick={replaceAll}>
+                全部替换
+              </ToolButton>
+              <button
+                type="button"
+                aria-label="关闭查找"
+                onClick={() => setFindOpen(false)}
+                className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : null}
+
+          <div
+            ref={scrollRef}
+            role="grid"
+            aria-label="表格网格"
+            tabIndex={0}
+            onKeyDown={handleRootKeyDown}
+            onCopy={handleCopy}
+            onPaste={handlePaste}
+            className="min-h-0 flex-1 overflow-auto outline-none"
+          >
+            <table className="border-collapse text-label" data-testid="xlsx-edit-table">
+              <thead className="sticky top-0 z-10">
+                <tr>
+                  <th className="sticky left-0 z-20 w-10 border border-line-container bg-muted px-1 py-1 text-size-badge text-muted-foreground" />
+                  {Array.from({ length: colCount }, (_, col) => {
+                    const width = activeSheet?.colWidths[(activeSheet.startCol ?? 0) + col] ?? 96
+                    return (
+                      <th
+                        key={`col-${col}`}
+                        style={{ minWidth: width, width }}
+                        className="border border-line-container bg-muted px-2 py-1 text-size-badge font-medium text-muted-foreground"
+                      >
+                        {xlsxColumnRef((activeSheet?.startCol ?? 0) + col)}
+                      </th>
+                    )
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, rowIndex) => {
+                  const rowNo = (activeSheet?.startRow ?? 0) + rowIndex + 1
+                  return (
+                    <tr
+                      key={`row-${rowIndex}`}
+                      style={
+                        activeSheet?.rowHeights[rowNo]
+                          ? { height: activeSheet.rowHeights[rowNo] }
+                          : undefined
+                      }
+                    >
+                      <th className="sticky left-0 z-10 border border-line-container bg-muted px-1 py-1 text-size-badge font-normal text-muted-foreground">
+                        {rowNo}
+                      </th>
+                      {row.map((display, colIndex) => {
+                        const spanKey = `${rowIndex}:${colIndex}`
+                        if (mergeMaps.covered.has(spanKey)) return null
+                        const span = mergeMaps.starts.get(spanKey)
+                        const ref = activeSheet ? cellRefAt(activeSheet, rowIndex, colIndex) : ''
+                        const style = activeSheet?.styles[ref]
+                        const isSingleCell =
+                          selection &&
+                          selection.anchor.row === rowIndex &&
+                          selection.anchor.col === colIndex &&
+                          isSingleSelection
+                        const active =
+                          selection?.anchor.row === rowIndex && selection?.anchor.col === colIndex
+                        const inSelection = Boolean(
+                          rect &&
+                          rowIndex >= rect.r1 &&
+                          rowIndex <= rect.r2 &&
+                          colIndex >= rect.c1 &&
+                          colIndex <= rect.c2,
+                        )
+                        const modified = activeSheet
+                          ? (activeSheet.raws[rowIndex]?.[colIndex] ?? '') !==
+                            originRawAt(
+                              activeSheet,
+                              originRef.current.get(activeSheet.id),
+                              rowIndex,
+                              colIndex,
+                            )
+                          : false
+                        const rawValue = activeSheet?.raws[rowIndex]?.[colIndex] ?? ''
+                        const width =
+                          activeSheet?.colWidths[(activeSheet.startCol ?? 0) + colIndex] ?? 96
+                        return (
+                          <td
+                            key={`cell-${colIndex}`}
+                            data-testid="xlsx-edit-cell"
+                            data-cell-ref={activeSheet ? `${activeSheet.id}!${ref}` : undefined}
+                            rowSpan={span?.rowSpan}
+                            colSpan={span?.colSpan}
+                            style={styleToCss(style)}
+                            onMouseDown={(event) => {
+                              if (event.button !== 0) return
+                              const target = event.target as HTMLElement
+                              if (target.tagName === 'INPUT') return
+                              event.preventDefault()
+                              resetEditSession()
+                              findCursorRef.current = null
+                              draggingRef.current = true
+                              const point = { row: rowIndex, col: colIndex }
+                              setSelection((previous) =>
+                                event.shiftKey && previous
+                                  ? { anchor: previous.anchor, focus: point }
+                                  : { anchor: point, focus: point },
+                              )
+                              if (event.shiftKey) scrollRef.current?.focus({ preventScroll: true })
+                            }}
+                            onMouseEnter={() => {
+                              if (!draggingRef.current) return
+                              setSelection((previous) =>
+                                previous
+                                  ? {
+                                      anchor: previous.anchor,
+                                      focus: { row: rowIndex, col: colIndex },
+                                    }
+                                  : previous,
+                              )
+                            }}
+                            className={cn(
+                              'h-8 border border-line-container p-0 align-middle',
+                              inSelection && 'bg-primary/5',
+                              active && 'ring-2 ring-inset ring-line-selected',
+                              modified && !inSelection && 'bg-amber-50 dark:bg-amber-950/20',
+                              !isSingleCell && 'hover:bg-muted/50',
+                            )}
+                          >
+                            {isSingleCell ? (
+                              <input
+                                ref={cellInputRef}
+                                value={rawValue}
+                                onChange={(event) =>
+                                  updateCellRaw(rowIndex, colIndex, event.target.value)
+                                }
+                                onBlur={() => resetEditSession()}
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Enter') {
+                                    event.preventDefault()
+                                    resetEditSession()
+                                    moveFocus(1, 0)
+                                  } else if (event.key === 'Tab') {
+                                    event.preventDefault()
+                                    resetEditSession()
+                                    moveFocus(0, event.shiftKey ? -1 : 1)
+                                  } else if (event.key === 'Escape') {
+                                    event.currentTarget.blur()
+                                  }
+                                }}
+                                style={{ minWidth: Math.max(64, width - 16) }}
+                                className="h-8 w-full bg-transparent px-2 text-label text-foreground outline-none"
+                              />
+                            ) : (
+                              <div
+                                style={{ minWidth: Math.max(64, width - 16) }}
+                                className="min-h-8 w-full px-2 py-1.5 text-label text-foreground"
+                              >
+                                {display}
+                              </div>
+                            )}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      <SpreadsheetPrintDialog
+        open={printOpen}
+        onClose={() => setPrintOpen(false)}
+        input={printInput}
+      />
+    </div>
+  )
+}
+
+interface ToolButtonProps {
+  readonly title: string
+  readonly 'aria-label'?: string
+  readonly onClick: () => void
+  readonly disabled?: boolean
+  readonly active?: boolean
+  readonly testId?: string
+  readonly children: React.ReactNode
+}
+
+function ToolButton({
+  title,
+  'aria-label': ariaLabel,
+  onClick,
+  disabled,
+  active,
+  testId,
+  children,
+}: ToolButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel ?? title}
+      data-testid={testId}
+      disabled={disabled}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      className={cn(
+        'inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-1.5 text-size-badge transition-colors',
+        active
+          ? 'border-line-selected bg-primary/10 text-foreground'
+          : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
+        disabled ? 'cursor-not-allowed opacity-45' : '',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

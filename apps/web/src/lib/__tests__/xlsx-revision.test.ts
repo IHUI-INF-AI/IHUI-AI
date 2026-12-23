@@ -1,0 +1,392 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+import JSZip from 'jszip'
+import * as XLSX from 'xlsx'
+import {
+  classifyCellInput,
+  patchXlsxCells,
+  patchXlsxCellStyles,
+  patchXlsxMerges,
+  patchXlsxSheetSizes,
+  patchXlsxSheetStructure,
+} from '../xlsx-revision'
+import { readSpreadsheetModel } from '../spreadsheet-workbook'
+
+function makeWorkbook(): Uint8Array {
+  const book = XLSX.utils.book_new()
+  const grades = XLSX.utils.aoa_to_sheet([
+    ['姓名', '分数', '备注'],
+    ['张三', 90, ''],
+    ['李四', 85, ''],
+  ])
+  XLSX.utils.book_append_sheet(book, grades, '成绩')
+  const notes = XLSX.utils.aoa_to_sheet([['说明'], ['保留我']])
+  XLSX.utils.book_append_sheet(book, notes, '说明')
+  return new Uint8Array(XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
+}
+
+async function readSheetXml(bytes: Uint8Array, path = 'xl/worksheets/sheet1.xml'): Promise<string> {
+  const zip = await JSZip.loadAsync(bytes)
+  const entry = zip.file(path)
+  if (!entry) throw new Error(`missing ${path}`)
+  return entry.async('string')
+}
+
+async function readWorkbook(bytes: Uint8Array): Promise<XLSX.WorkBook> {
+  return XLSX.read(bytes, { type: 'array' })
+}
+
+describe('xlsx 单元格写回', () => {
+  it('改文本/数字/公式并新增行列后，其余单元格与其它工作表保持', async () => {
+    const original = makeWorkbook()
+    const patched = await patchXlsxCells(original, [
+      { sheet: '成绩', ref: 'A2', kind: 'string', value: '王五' },
+      { sheet: '成绩', ref: 'B2', kind: 'number', value: 99 },
+      { sheet: '成绩', ref: 'C2', kind: 'formula', value: 'SUM(B2:B3)' },
+      { sheet: '成绩', ref: 'D4', kind: 'string', value: '备注' },
+    ])
+    expect(patched.reason).toBeUndefined()
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedCells).toBe(4)
+
+    const book = await readWorkbook(patched.bytes!)
+    expect(book.SheetNames).toEqual(['成绩', '说明'])
+    expect(book.Sheets['成绩']?.['A2']?.v).toBe('王五')
+    expect(book.Sheets['成绩']?.['B2']?.v).toBe(99)
+    expect(book.Sheets['成绩']?.['C2']?.f).toBe('SUM(B2:B3)')
+    expect(book.Sheets['成绩']?.['D4']?.v).toBe('备注')
+    expect(book.Sheets['成绩']?.['B3']?.v).toBe(85)
+    expect(book.Sheets['说明']?.['A2']?.v).toBe('保留我')
+  })
+
+  it('改写单元格时保留原样式属性 s', async () => {
+    const original = makeWorkbook()
+    const zip = await JSZip.loadAsync(original)
+    const entry = zip.file('xl/worksheets/sheet1.xml')
+    expect(entry).toBeTruthy()
+    const xml = await entry!.async('string')
+    const styled = xml.replace(/<c r="B2"/, '<c r="B2" s="7"')
+    zip.file('xl/worksheets/sheet1.xml', styled)
+    const fixture = await zip.generateAsync({ type: 'uint8array' })
+
+    const patched = await patchXlsxCells(fixture, [
+      { sheet: '成绩', ref: 'B2', kind: 'number', value: 99 },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    const nextXml = await readSheetXml(patched.bytes!)
+    expect(nextXml).toContain('<c r="B2" s="7"><v>99</v></c>')
+  })
+
+  it('清空单元格后值消失，但样式保留', async () => {
+    const patched = await patchXlsxCells(makeWorkbook(), [
+      { sheet: '成绩', ref: 'B3', kind: 'empty' },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    const book = await readWorkbook(patched.bytes!)
+    expect(book.Sheets['成绩']?.['B3']?.v).toBeUndefined()
+  })
+
+  it('未知工作表、非法单元格、非 xlsx 字节都明确拒绝', async () => {
+    const bytes = makeWorkbook()
+    const missing = await patchXlsxCells(bytes, [
+      { sheet: '不存在', ref: 'A1', kind: 'string', value: 'x' },
+    ])
+    expect(missing.bytes).toBeNull()
+    expect(missing.reason).toBe('no-sheet')
+
+    const invalid = await patchXlsxCells(bytes, [
+      { sheet: '成绩', ref: 'not-a-cell', kind: 'string', value: 'x' },
+    ])
+    expect(invalid.bytes).toBeNull()
+    expect(invalid.reason).toBe('invalid-cell')
+
+    const broken = await patchXlsxCells(new Uint8Array([1, 2, 3]), [
+      { sheet: '成绩', ref: 'A1', kind: 'string', value: 'x' },
+    ])
+    expect(broken.bytes).toBeNull()
+    expect(broken.reason).toBe('not-xlsx')
+  })
+})
+
+describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
+  it('样式写回：字体、填充、对齐、换行、数字格式写入样式表，其它单元格不受影响', async () => {
+    const patched = await patchXlsxCellStyles(makeWorkbook(), [
+      {
+        sheet: '成绩',
+        ref: 'A1',
+        patch: {
+          bold: true,
+          italic: true,
+          underline: true,
+          fontSize: 16,
+          fontFamily: '微软雅黑',
+          color: '#FF0000',
+          fill: '#FFF2CC',
+          align: 'center',
+          vertical: 'center',
+          wrap: true,
+          numFmt: '0.00%',
+        },
+      },
+      { sheet: '成绩', ref: 'B2', patch: { bold: true } },
+    ])
+    expect(patched.reason).toBeUndefined()
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedCells).toBe(2)
+
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const stylesXml = await zip.file('xl/styles.xml')!.async('string')
+    const sheetXml = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
+    const styleIndexOf = (ref: string): number => {
+      const tag = new RegExp(`<c r="${ref}"[^>]*>`).exec(sheetXml)?.[0] ?? ''
+      return Number(/ s="(\d+)"/.exec(tag)?.[1] ?? '0')
+    }
+    const collect = (tag: string): string[] => {
+      const inner = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`).exec(stylesXml)?.[1] ?? ''
+      return [
+        ...inner.matchAll(
+          new RegExp(
+            `<${tag === 'cellXfs' ? 'xf' : tag === 'fonts' ? 'font' : 'fill'}\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/${tag === 'cellXfs' ? 'xf' : tag === 'fonts' ? 'font' : 'fill'}>)|<${tag === 'cellXfs' ? 'xf' : tag === 'fonts' ? 'font' : 'fill'}\\b[^>]*?\\/>`,
+            'g',
+          ),
+        ),
+      ].map((match) => match[0])
+    }
+    const fonts = collect('fonts')
+    const fills = collect('fills')
+    const xfs = collect('cellXfs')
+    const a1Index = styleIndexOf('A1')
+    const a1Xf = xfs[a1Index]!
+    const fontId = Number(/\bfontId="(\d+)"/.exec(a1Xf)?.[1] ?? '0')
+    const fillId = Number(/\bfillId="(\d+)"/.exec(a1Xf)?.[1] ?? '0')
+    const numFmtId = Number(/\bnumFmtId="(\d+)"/.exec(a1Xf)?.[1] ?? '0')
+    expect(a1Index).toBeGreaterThan(0)
+    expect(fonts[fontId]).toContain('<b/>')
+    expect(fonts[fontId]).toContain('<i/>')
+    expect(fonts[fontId]).toContain('<u/>')
+    expect(fonts[fontId]).toContain('<sz val="16"/>')
+    expect(fonts[fontId]).toContain('val="微软雅黑"')
+    expect(fonts[fontId]).toContain('rgb="FFFF0000"')
+    expect(fills[fillId]).toContain('patternType="solid"')
+    expect(fills[fillId]).toContain('rgb="FFFFF2CC"')
+    expect(a1Xf).toContain('horizontal="center"')
+    expect(a1Xf).toContain('vertical="center"')
+    expect(a1Xf).toContain('wrapText="1"')
+    expect(stylesXml).toContain(`numFmtId="${numFmtId}" formatCode="0.00%"`)
+
+    const b2Xf = xfs[styleIndexOf('B2')]!
+    const b2FontId = Number(/\bfontId="(\d+)"/.exec(b2Xf)?.[1] ?? '0')
+    expect(fonts[b2FontId]).toContain('<b/>')
+    expect(b2FontId).not.toBe(fontId)
+    expect(styleIndexOf('A2')).toBe(0)
+  })
+
+  it('样式可清除：关闭加粗并清空颜色、填充、对齐与数字格式', async () => {
+    const styled = await patchXlsxCellStyles(makeWorkbook(), [
+      {
+        sheet: '成绩',
+        ref: 'A1',
+        patch: {
+          bold: true,
+          color: '#FF0000',
+          fill: '#FFF2CC',
+          align: 'center',
+          numFmt: '0.00',
+        },
+      },
+    ])
+    expect(styled.bytes).toBeTruthy()
+    const cleared = await patchXlsxCellStyles(styled.bytes!, [
+      {
+        sheet: '成绩',
+        ref: 'A1',
+        patch: {
+          bold: false,
+          color: null,
+          fill: null,
+          align: null,
+          numFmt: null,
+        },
+      },
+    ])
+    expect(cleared.bytes).toBeTruthy()
+    const zip = await JSZip.loadAsync(cleared.bytes!)
+    const stylesXml = await zip.file('xl/styles.xml')!.async('string')
+    const sheetXml = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
+    const tag = /<c r="A1"[^>]*>/.exec(sheetXml)?.[0] ?? ''
+    const styleIndex = Number(/ s="(\d+)"/.exec(tag)?.[1] ?? '0')
+    const xfsInner = /<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml)?.[1] ?? ''
+    const xfs = [...xfsInner.matchAll(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g)].map((m) => m[0])
+    const xf = xfs[styleIndex] ?? ''
+    const fontId = Number(/\bfontId="(\d+)"/.exec(xf)?.[1] ?? '0')
+    const fillId = Number(/\bfillId="(\d+)"/.exec(xf)?.[1] ?? '0')
+    const numFmtId = Number(/\bnumFmtId="(\d+)"/.exec(xf)?.[1] ?? '0')
+    const fontsInner = /<fonts[^>]*>([\s\S]*?)<\/fonts>/.exec(stylesXml)?.[1] ?? ''
+    const fonts = [...fontsInner.matchAll(/<font\b[^>]*?(?:\/>|>[\s\S]*?<\/font>)/g)].map(
+      (m) => m[0],
+    )
+    const fillsInner = /<fills[^>]*>([\s\S]*?)<\/fills>/.exec(stylesXml)?.[1] ?? ''
+    const fills = [...fillsInner.matchAll(/<fill\b[^>]*?(?:\/>|>[\s\S]*?<\/fill>)/g)].map(
+      (m) => m[0],
+    )
+    expect(fonts[fontId]).not.toContain('<b/>')
+    expect(fonts[fontId]).not.toContain('<color')
+    expect(fills[fillId]).toContain('patternType="none"')
+    expect(xf).not.toContain('<alignment')
+    expect(numFmtId).toBe(0)
+  })
+
+  it('合并单元格写入与取消', async () => {
+    const merged = await patchXlsxMerges(makeWorkbook(), [
+      { sheet: '成绩', merges: ['A1:B1', 'C2:C3'] },
+    ])
+    expect(merged.bytes).toBeTruthy()
+    const book = XLSX.read(merged.bytes!, { type: 'array' })
+    expect(book.Sheets['成绩']?.['!merges']).toEqual([
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 1 } },
+      { s: { r: 1, c: 2 }, e: { r: 2, c: 2 } },
+    ])
+    const cleared = await patchXlsxMerges(merged.bytes!, [{ sheet: '成绩', merges: [] }])
+    expect(cleared.bytes).toBeTruthy()
+    const nextBook = XLSX.read(cleared.bytes!, { type: 'array' })
+    expect(nextBook.Sheets['成绩']?.['!merges']).toBeUndefined()
+  })
+
+  it('工作表新增、改名、删除后仍可写回单元格', async () => {
+    const restructured = await patchXlsxSheetStructure(makeWorkbook(), {
+      rename: [{ from: '说明', to: '备注' }],
+      add: ['汇总'],
+      delete: ['成绩'],
+    })
+    expect(restructured.reason).toBeUndefined()
+    expect(restructured.bytes).toBeTruthy()
+    expect(restructured.changedSheets).toBe(3)
+
+    let book = XLSX.read(restructured.bytes!, { type: 'array' })
+    expect(book.SheetNames).toEqual(['备注', '汇总'])
+    expect(book.Sheets['备注']?.['A2']?.v).toBe('保留我')
+    expect(book.Sheets['汇总']).toBeTruthy()
+
+    const withData = await patchXlsxCells(restructured.bytes!, [
+      { sheet: '汇总', ref: 'A1', kind: 'string', value: '合计' },
+      { sheet: '备注', ref: 'B2', kind: 'number', value: 42 },
+    ])
+    expect(withData.bytes).toBeTruthy()
+    book = XLSX.read(withData.bytes!, { type: 'array' })
+    expect(book.Sheets['汇总']?.['A1']?.v).toBe('合计')
+    expect(book.Sheets['备注']?.['B2']?.v).toBe(42)
+    expect(book.Sheets['备注']?.['A2']?.v).toBe('保留我')
+  })
+
+  it('删除旧表后允许把另一张表改成被删除表的名称', async () => {
+    const result = await patchXlsxSheetStructure(makeWorkbook(), {
+      delete: ['成绩'],
+      rename: [{ from: '说明', to: '成绩' }],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.bytes).toBeTruthy()
+    const book = XLSX.read(result.bytes!, { type: 'array' })
+    expect(book.SheetNames).toEqual(['成绩'])
+    expect(book.Sheets['成绩']?.['A2']?.v).toBe('保留我')
+  })
+
+  it('非法表名与删除最后一张表明确拒绝', async () => {
+    const invalid = await patchXlsxSheetStructure(makeWorkbook(), { add: ['重复/名称'] })
+    expect(invalid.bytes).toBeNull()
+    expect(invalid.reason).toBe('invalid-sheet-name')
+
+    const duplicate = await patchXlsxSheetStructure(makeWorkbook(), { add: ['说明'] })
+    expect(duplicate.bytes).toBeNull()
+    expect(duplicate.reason).toBe('invalid-sheet-name')
+
+    const last = await patchXlsxSheetStructure(makeWorkbook(), { delete: ['成绩', '说明'] })
+    expect(last.bytes).toBeNull()
+    expect(last.reason).toBe('last-sheet')
+  })
+})
+
+describe('xlsx 行列尺寸写回', () => {
+  it('写入列宽、行高与尚不存在的行，并可被编辑模型读回', async () => {
+    const patched = await patchXlsxSheetSizes(makeWorkbook(), [
+      {
+        sheet: '成绩',
+        colWidths: { 0: 140, 1: 210, 3: 140 },
+        rowHeights: { 1: 48, 5: 36 },
+      },
+    ])
+    expect(patched.reason).toBeUndefined()
+    expect(patched.bytes).toBeTruthy()
+    const xml = await readSheetXml(patched.bytes!)
+    expect(xml).toContain('<col min="1" max="1" width="23.33" customWidth="1"/>')
+    expect(xml).toContain('<col min="2" max="2" width="35.00" customWidth="1"/>')
+    expect(xml).toContain('<col min="4" max="4" width="23.33" customWidth="1"/>')
+    expect(xml).toMatch(/<row r="1"[^>]*ht="36\.00"[^>]*customHeight="1"/)
+    expect(xml).toContain('<row r="5" ht="27.00" customHeight="1"/>')
+
+    const { sheets } = await readSpreadsheetModel(patched.bytes!, 'xlsx')
+    const grade = sheets.find((sheet) => sheet.name === '成绩')!
+    expect(grade.rowHeights[1]).toBe(48)
+    expect(grade.rowHeights[5]).toBe(36)
+    expect(grade.colWidths[0]).toBeGreaterThanOrEqual(130)
+    expect(grade.colWidths[0]).toBeLessThanOrEqual(150)
+    expect(grade.colWidths[1]).toBeGreaterThanOrEqual(200)
+    expect(grade.colWidths[1]).toBeLessThanOrEqual(220)
+    expect(grade.rows[0]?.[0]).toBe('姓名')
+    expect(sheets.find((sheet) => sheet.name === '说明')?.colWidths).toEqual({})
+  })
+
+  it('清空尺寸后移除列宽与行高属性，其他工作表单元格不变', async () => {
+    const sized = await patchXlsxSheetSizes(makeWorkbook(), [
+      { sheet: '成绩', colWidths: { 0: 140 }, rowHeights: { 1: 48 } },
+    ])
+    const cleared = await patchXlsxSheetSizes(sized.bytes!, [
+      { sheet: '成绩', colWidths: {}, rowHeights: {} },
+    ])
+    expect(cleared.bytes).toBeTruthy()
+    const xml = await readSheetXml(cleared.bytes!)
+    expect(xml).not.toContain('<cols')
+    expect(xml).not.toContain('customHeight="1"')
+    const book = await readWorkbook(cleared.bytes!)
+    expect(book.Sheets['成绩']?.['A2']?.v).toBe('张三')
+
+    const other = await patchXlsxSheetSizes(makeWorkbook(), [
+      { sheet: '说明', colWidths: { 1: 168 }, rowHeights: { 2: 40 } },
+    ])
+    expect(other.bytes).toBeTruthy()
+    const firstXml = await readSheetXml(other.bytes!, 'xl/worksheets/sheet1.xml')
+    const secondXml = await readSheetXml(other.bytes!, 'xl/worksheets/sheet2.xml')
+    expect(firstXml).not.toContain('<cols')
+    expect(secondXml).toContain('width="28.00"')
+    expect(secondXml).toMatch(/<row r="2"[^>]*customHeight="1"/)
+  })
+
+  it('未知工作表与非法行号列号明确拒绝', async () => {
+    const noSheet = await patchXlsxSheetSizes(makeWorkbook(), [
+      { sheet: '不存在', colWidths: { 0: 120 }, rowHeights: {} },
+    ])
+    expect(noSheet.bytes).toBeNull()
+    expect(noSheet.reason).toBe('no-sheet')
+    const badCol = await patchXlsxSheetSizes(makeWorkbook(), [
+      { sheet: '成绩', colWidths: { [-1]: 120 }, rowHeights: {} },
+    ])
+    expect(badCol.reason).toBe('invalid-cell')
+    const badRow = await patchXlsxSheetSizes(makeWorkbook(), [
+      { sheet: '成绩', colWidths: {}, rowHeights: { 0: 30 } },
+    ])
+    expect(badRow.reason).toBe('invalid-cell')
+  })
+})
+
+describe('classifyCellInput', () => {
+  it('按空/公式/强制文本/数字/文本分类', () => {
+    expect(classifyCellInput('')).toEqual({ kind: 'empty' })
+    expect(classifyCellInput('=SUM(A1:A3)')).toEqual({ kind: 'formula', value: 'SUM(A1:A3)' })
+    expect(classifyCellInput("'00123")).toEqual({ kind: 'string', value: '00123' })
+    expect(classifyCellInput('12.5')).toEqual({ kind: 'number', value: 12.5 })
+    expect(classifyCellInput('你好')).toEqual({ kind: 'string', value: '你好' })
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

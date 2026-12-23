@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Minimize2,
   Pencil,
+  Printer,
   Sparkles,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -21,19 +22,33 @@ import dynamic from 'next/dynamic'
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
-import { previewExtOf } from '@/lib/file-preview-kind'
+import {
+  isPrintableExt,
+  isSpreadsheetEditExt,
+  OFFICE_CONVERT_EXTS,
+  previewExtOf,
+} from '@/lib/file-preview-kind'
 import { fetchRaw } from '@/lib/api'
+import {
+  buildSpreadsheetPrintInput,
+  readSpreadsheetModel,
+  spreadsheetExtOf,
+} from '@/lib/spreadsheet-workbook'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useFileHandoffStore } from '@/stores/file-handoff'
 import { AiDocumentPanel, canAnalyzeWithAi } from './ai-document-panel'
 import { AiRevisionPanel } from './ai-revision-panel'
 import { FileVersionHistory } from './file-version-history'
 import { UniversalFilePreview } from './universal-file-preview'
+import { OfficePrintDialog, type OfficePrintSource } from './office-print-dialog'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { Tooltip } from '@/components/feedback'
 const MagicIcon = semanticIconComponent('aiMagic')
 const DocEditPanel = dynamic(() => import('./doc-edit-panel').then((m) => m.DocEditPanel), {
+  ssr: false,
+})
+const XlsxEditPanel = dynamic(() => import('./xlsx-edit-panel').then((m) => m.XlsxEditPanel), {
   ssr: false,
 })
 
@@ -105,6 +120,9 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const [panel, setPanel] = React.useState<'edit' | 'ai' | 'revision' | 'versions' | null>(null)
   const [reloadKey, setReloadKey] = React.useState(0)
   const [workspaceHost, setWorkspaceHost] = React.useState<HTMLElement | null>(null)
+  const [printOpen, setPrintOpen] = React.useState(false)
+  const [printPreparing, setPrintPreparing] = React.useState(false)
+  const [printSource, setPrintSource] = React.useState<OfficePrintSource | null>(null)
 
   // workspace 形态直接挂进主工作区卡片（[data-workspace-card]）内绝对定位：
   // 自动继承卡片圆角、bg-shell-panel 底色和四周 8px 外边距，不覆盖整个 work-area。
@@ -119,6 +137,9 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   React.useEffect(() => {
     setExpanded(false)
     setPanel(null)
+    setPrintOpen(false)
+    setPrintSource(null)
+    setPrintPreparing(false)
     if (!target) {
       setUrl(null)
       setBlob(null)
@@ -207,319 +228,404 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   }
 
   const aiAvailable = !!target && canAnalyzeWithAi(target.name)
-  /** 当前统一办公系统的正文编辑入口先支持 OOXML Word(.docx)：读写都走段落级引擎。 */
-  const canEditDocument = !!target && previewExtOf(target.name) === 'docx'
+  /** 统一办公系统的正文编辑入口：Word(.docx) 走段落级写回，表格(xlsx/xls/csv/tsv/ods)走表格编辑面板。 */
+  const editableExt = target ? previewExtOf(target.name) : ''
+  const canEditDocument = editableExt === 'docx' || isSpreadsheetEditExt(editableExt)
+  const isSpreadsheetEdit = isSpreadsheetEditExt(editableExt)
+
+  const openPrint = async () => {
+    if (!blob || !target) return
+    const ext = previewExtOf(target.name)
+    if (isSpreadsheetEditExt(ext)) {
+      setPrintPreparing(true)
+      try {
+        const bytes = new Uint8Array(await blob.arrayBuffer())
+        const { sheets } = await readSpreadsheetModel(bytes, spreadsheetExtOf(target.name))
+        const input = buildSpreadsheetPrintInput(target.name, sheets, sheets[0]?.name)
+        setPrintSource({ kind: 'spreadsheet', fileName: target.name, input })
+        setPrintOpen(true)
+      } catch {
+        toast.error('读取表格失败，无法打印。')
+      } finally {
+        setPrintPreparing(false)
+      }
+      return
+    }
+    if (ext === 'pdf') {
+      setPrintSource({ kind: 'pdf', fileName: target.name, blob })
+    } else if (ext === 'docx') {
+      setPrintSource({ kind: 'docx', fileName: target.name, blob })
+    } else if (ext === 'pptx') {
+      setPrintSource({ kind: 'pptx', fileName: target.name, blob })
+    } else if (OFFICE_CONVERT_EXTS.has(ext)) {
+      setPrintSource({ kind: 'converted', fileName: target.name, blob })
+    } else {
+      return
+    }
+    setPrintOpen(true)
+  }
 
   return (
-    <Dialog
-      open={!!target}
-      modal={!isWorkspace}
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-    >
-      <DialogContent
-        overlayClassName={isWorkspace ? '!hidden' : undefined}
-        portalContainer={isWorkspace ? workspaceHost : undefined}
-        data-testid={isWorkspace ? 'desktop-file-workspace' : undefined}
-        data-workspace-portaled={isWorkspace && workspaceHost ? '1' : undefined}
-        style={
-          isWorkspace
-            ? workspaceHost
-              ? {
-                  position: 'absolute',
-                  inset: 0,
-                  width: 'auto',
-                  height: 'auto',
-                  maxWidth: 'none',
-                  maxHeight: 'none',
-                  transform: 'none',
-                  translate: 'none',
-                  zIndex: 70,
-                  display: 'grid',
-                  gridTemplateRows: 'auto minmax(0, 1fr)',
-                  gap: 0,
-                  border: 'none',
-                  padding: 0,
-                  boxShadow: 'none',
-                  overflow: 'hidden',
-                }
-              : {
-                  position: 'fixed',
-                  left: 'var(--sidebar-width, 160px)',
-                  right: 0,
-                  top: 50,
-                  bottom: 0,
-                  width: 'auto',
-                  height: 'auto',
-                  maxWidth: 'none',
-                  maxHeight: 'none',
-                  transform: 'none',
-                  translate: 'none',
-                  zIndex: 70,
-                  display: 'grid',
-                  gridTemplateRows: 'auto minmax(0, 1fr)',
-                  gap: 0,
-                  border: 'none',
-                  padding: 0,
-                  boxShadow: 'none',
-                  overflow: 'hidden',
-                }
-            : undefined
-        }
-        className={cn(
-          isWorkspace
-            ? (workspaceHost ? '!absolute !inset-0 !z-[70]' : '!fixed !z-[70]') +
-                ' !gap-0 !rounded-none !border-0 !bg-shell-panel !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-none'
-            : panel === 'revision'
-              ? 'h-[92vh] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]'
-              : panel === 'edit'
-                ? 'h-[90vh] max-w-[min(96vw,76rem)] grid-rows-[auto_minmax(0,1fr)]'
-                : expanded
-                  ? 'h-[92vh] max-w-[96vw]'
-                  : panel === 'ai'
-                    ? 'h-[88vh] max-w-[min(96vw,78rem)]'
-                    : 'max-w-3xl',
-        )}
+    <>
+      <Dialog
+        open={!!target}
+        modal={!isWorkspace}
+        onOpenChange={(open) => {
+          if (!open) onClose()
+        }}
       >
-        <DialogHeader className={isWorkspace ? 'border-b border-border px-4 py-2 pr-12' : 'pr-8'}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 space-y-1">
-              <DialogTitle className="break-words">{target?.name ?? ''}</DialogTitle>
-              {target ? (
-                <div className="font-[weight:inherit] flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
-                  <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
-                    {previewExtOf(target.name).toUpperCase() || 'FILE'}
-                  </span>
-                  {size > 0 ? <span className="tabular-nums">{formatBytes(size)}</span> : null}
-                  {target.subtitle ? (
-                    <Tooltip content={target.subtitle}>
-                      <span className="max-w-[40ch] truncate">{target.subtitle}</span>
-                    </Tooltip>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              {aiAvailable ? (
-                <Tooltip content={t('aiAnalyze')}>
-                  <span className="inline-flex">
-                    <Button
-                      variant={panel === 'ai' ? 'secondary' : 'ghost'}
-                      size="sm"
-                      disabled={!blob}
-                      onClick={() => setPanel((value) => (value === 'ai' ? null : 'ai'))}
-                      aria-label={t('aiAnalyze')}
-                      className="gap-1.5"
-                    >
-                      <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                      <span className="font-[weight:inherit] hidden text-label sm:inline">
-                        {t('aiAnalyze')}
-                      </span>
-                    </Button>
-                  </span>
-                </Tooltip>
-              ) : null}
-              {aiAvailable ? (
-                <Tooltip content={t('aiRevise')}>
-                  <span className="inline-flex">
-                    <Button
-                      variant={panel === 'revision' ? 'secondary' : 'ghost'}
-                      size="sm"
-                      disabled={!blob}
-                      onClick={() =>
-                        setPanel((value) => (value === 'revision' ? null : 'revision'))
-                      }
-                      aria-label={t('aiRevise')}
-                      className="gap-1.5"
-                    >
-                      <MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                      <span className="font-[weight:inherit] hidden text-label sm:inline">
-                        {t('aiRevise')}
-                      </span>
-                    </Button>
-                  </span>
-                </Tooltip>
-              ) : null}
-              {canEditDocument ? (
-                <Tooltip content="编辑文档">
-                  <span className="inline-flex">
-                    <Button
-                      variant={panel === 'edit' ? 'secondary' : 'ghost'}
-                      size="sm"
-                      disabled={!blob}
-                      onClick={() => setPanel((value) => (value === 'edit' ? null : 'edit'))}
-                      aria-label="编辑文档"
-                      className="gap-1.5"
-                    >
-                      <Pencil className="h-4 w-4" />
-                      <span className="font-[weight:inherit] hidden text-label sm:inline">
-                        编辑
-                      </span>
-                    </Button>
-                  </span>
-                </Tooltip>
-              ) : null}
-              {target?.fileId ? (
-                <Tooltip content={t('versionHistory')}>
-                  <Button
-                    variant={panel === 'versions' ? 'secondary' : 'ghost'}
-                    size="sm"
-                    onClick={() => setPanel((value) => (value === 'versions' ? null : 'versions'))}
-                    aria-label={t('versionHistory')}
-                    className="gap-1.5"
-                  >
-                    <History className="h-4 w-4" />
-                    <span className="font-[weight:inherit] hidden text-label sm:inline">
-                      {t('versionHistory')}
+        <DialogContent
+          overlayClassName={isWorkspace ? '!hidden' : undefined}
+          portalContainer={isWorkspace ? workspaceHost : undefined}
+          data-testid={isWorkspace ? 'desktop-file-workspace' : undefined}
+          data-workspace-portaled={isWorkspace && workspaceHost ? '1' : undefined}
+          style={
+            isWorkspace
+              ? workspaceHost
+                ? {
+                    position: 'absolute',
+                    inset: 0,
+                    width: 'auto',
+                    height: 'auto',
+                    maxWidth: 'none',
+                    maxHeight: 'none',
+                    transform: 'none',
+                    translate: 'none',
+                    zIndex: 70,
+                    display: 'grid',
+                    gridTemplateRows: 'auto minmax(0, 1fr)',
+                    gap: 0,
+                    border: 'none',
+                    padding: 0,
+                    boxShadow: 'none',
+                    overflow: 'hidden',
+                  }
+                : {
+                    position: 'fixed',
+                    left: 'var(--sidebar-width, 160px)',
+                    right: 0,
+                    top: 50,
+                    bottom: 0,
+                    width: 'auto',
+                    height: 'auto',
+                    maxWidth: 'none',
+                    maxHeight: 'none',
+                    transform: 'none',
+                    translate: 'none',
+                    zIndex: 70,
+                    display: 'grid',
+                    gridTemplateRows: 'auto minmax(0, 1fr)',
+                    gap: 0,
+                    border: 'none',
+                    padding: 0,
+                    boxShadow: 'none',
+                    overflow: 'hidden',
+                  }
+              : undefined
+          }
+          className={cn(
+            isWorkspace
+              ? (workspaceHost ? '!absolute !inset-0 !z-[70]' : '!fixed !z-[70]') +
+                  ' !gap-0 !rounded-none !border-0 !bg-shell-panel !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-none'
+              : panel === 'revision'
+                ? 'h-[92vh] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]'
+                : panel === 'edit'
+                  ? 'h-[90vh] max-w-[min(96vw,88rem)] grid-rows-[auto_minmax(0,1fr)]'
+                  : expanded
+                    ? 'h-[92vh] max-w-[96vw]'
+                    : panel === 'ai'
+                      ? 'h-[88vh] max-w-[min(96vw,78rem)]'
+                      : 'max-w-3xl',
+          )}
+        >
+          <DialogHeader className={isWorkspace ? 'border-b border-border px-4 py-2 pr-12' : 'pr-8'}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <DialogTitle className="break-words">{target?.name ?? ''}</DialogTitle>
+                {target ? (
+                  <div className="font-[weight:inherit] flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
+                    <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
+                      {previewExtOf(target.name).toUpperCase() || 'FILE'}
                     </span>
-                  </Button>
-                </Tooltip>
-              ) : null}
-              {aiAvailable ? (
-                <Tooltip content={t('aiContinueChat')}>
-                  <span className="inline-flex">
+                    {size > 0 ? <span className="tabular-nums">{formatBytes(size)}</span> : null}
+                    {target.subtitle ? (
+                      <Tooltip content={target.subtitle}>
+                        <span className="max-w-[40ch] truncate">{target.subtitle}</span>
+                      </Tooltip>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                {aiAvailable ? (
+                  <Tooltip content={t('aiAnalyze')}>
+                    <span className="inline-flex">
+                      <Button
+                        variant={panel === 'ai' ? 'secondary' : 'ghost'}
+                        size="sm"
+                        disabled={!blob}
+                        onClick={() => setPanel((value) => (value === 'ai' ? null : 'ai'))}
+                        aria-label={t('aiAnalyze')}
+                        className="gap-1.5"
+                      >
+                        <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                        <span className="font-[weight:inherit] hidden text-label sm:inline">
+                          {t('aiAnalyze')}
+                        </span>
+                      </Button>
+                    </span>
+                  </Tooltip>
+                ) : null}
+                {aiAvailable ? (
+                  <Tooltip content={t('aiRevise')}>
+                    <span className="inline-flex">
+                      <Button
+                        variant={panel === 'revision' ? 'secondary' : 'ghost'}
+                        size="sm"
+                        disabled={!blob}
+                        onClick={() =>
+                          setPanel((value) => (value === 'revision' ? null : 'revision'))
+                        }
+                        aria-label={t('aiRevise')}
+                        className="gap-1.5"
+                      >
+                        <MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                        <span className="font-[weight:inherit] hidden text-label sm:inline">
+                          {t('aiRevise')}
+                        </span>
+                      </Button>
+                    </span>
+                  </Tooltip>
+                ) : null}
+                {canEditDocument ? (
+                  <Tooltip content={isSpreadsheetEdit ? '编辑表格' : '编辑文档'}>
+                    <span className="inline-flex">
+                      <Button
+                        variant={panel === 'edit' ? 'secondary' : 'ghost'}
+                        size="sm"
+                        disabled={!blob}
+                        onClick={() => setPanel((value) => (value === 'edit' ? null : 'edit'))}
+                        aria-label={isSpreadsheetEdit ? '编辑表格' : '编辑文档'}
+                        className="gap-1.5"
+                      >
+                        <Pencil className="h-4 w-4" />
+                        <span className="font-[weight:inherit] hidden text-label sm:inline">
+                          编辑
+                        </span>
+                      </Button>
+                    </span>
+                  </Tooltip>
+                ) : null}
+                {isPrintableExt(editableExt) ? (
+                  <Tooltip content="打印">
+                    <span className="inline-flex">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={!blob || printPreparing}
+                        onClick={() => void openPrint()}
+                        aria-label="打印"
+                        data-testid="file-viewer-print"
+                        className="gap-1.5"
+                      >
+                        {printPreparing ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Printer className="h-4 w-4" />
+                        )}
+                        <span className="font-[weight:inherit] hidden text-label sm:inline">
+                          打印
+                        </span>
+                      </Button>
+                    </span>
+                  </Tooltip>
+                ) : null}
+                {target?.fileId ? (
+                  <Tooltip content={t('versionHistory')}>
+                    <Button
+                      variant={panel === 'versions' ? 'secondary' : 'ghost'}
+                      size="sm"
+                      onClick={() =>
+                        setPanel((value) => (value === 'versions' ? null : 'versions'))
+                      }
+                      aria-label={t('versionHistory')}
+                      className="gap-1.5"
+                    >
+                      <History className="h-4 w-4" />
+                      <span className="font-[weight:inherit] hidden text-label sm:inline">
+                        {t('versionHistory')}
+                      </span>
+                    </Button>
+                  </Tooltip>
+                ) : null}
+                {aiAvailable ? (
+                  <Tooltip content={t('aiContinueChat')}>
+                    <span className="inline-flex">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={!blob}
+                        onClick={continueInChat}
+                        aria-label={t('aiContinueChat')}
+                        className="gap-1.5"
+                      >
+                        <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                        <span className="font-[weight:inherit] hidden text-label sm:inline">
+                          {t('aiContinueChat')}
+                        </span>
+                      </Button>
+                    </span>
+                  </Tooltip>
+                ) : null}
+                {annotations?.onOpen ? (
+                  <Tooltip content={'文档批注'}>
                     <Button
                       variant="ghost"
                       size="sm"
-                      disabled={!blob}
-                      onClick={continueInChat}
-                      aria-label={t('aiContinueChat')}
+                      onClick={annotations.onOpen}
+                      aria-label="文档批注"
                       className="gap-1.5"
                     >
                       <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                       <span className="font-[weight:inherit] hidden text-label sm:inline">
-                        {t('aiContinueChat')}
+                        批注
                       </span>
+                    </Button>
+                  </Tooltip>
+                ) : null}
+                <Tooltip content={t('download')}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={!url}
+                      onClick={download}
+                      aria-label={t('download')}
+                    >
+                      <Download className="h-4 w-4" />
                     </Button>
                   </span>
                 </Tooltip>
-              ) : null}
-              {annotations?.onOpen ? (
-                <Tooltip content={'文档批注'}>
+                <Tooltip content={expanded ? t('exitFullscreen') : t('fullscreen')}>
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={annotations.onOpen}
-                    aria-label="文档批注"
-                    className="gap-1.5"
+                    onClick={() => setExpanded((v) => !v)}
+                    aria-label={expanded ? t('exitFullscreen') : t('fullscreen')}
                   >
-                    <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                    <span className="font-[weight:inherit] hidden text-label sm:inline">批注</span>
+                    {expanded ? (
+                      <Minimize2 className="h-4 w-4" />
+                    ) : (
+                      <Maximize2 className="h-4 w-4" />
+                    )}
                   </Button>
                 </Tooltip>
-              ) : null}
-              <Tooltip content={t('download')}>
-                <span className="inline-flex">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={!url}
-                    onClick={download}
-                    aria-label={t('download')}
-                  >
-                    <Download className="h-4 w-4" />
-                  </Button>
-                </span>
-              </Tooltip>
-              <Tooltip content={expanded ? t('exitFullscreen') : t('fullscreen')}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setExpanded((v) => !v)}
-                  aria-label={expanded ? t('exitFullscreen') : t('fullscreen')}
-                >
-                  {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-                </Button>
-              </Tooltip>
+              </div>
             </div>
-          </div>
-        </DialogHeader>
-        {panel === 'versions' && target?.fileId ? (
-          <div className="min-h-0 overflow-y-auto">
-            <FileVersionHistory fileId={target.fileId} name={target.name} />
-          </div>
-        ) : panel === 'edit' && blob && target ? (
-          <DocEditPanel
-            file={blob}
-            name={target.name}
-            onClose={() => setPanel(null)}
-            onSaved={handleEditedSaved}
-          />
-        ) : panel === 'revision' && blob && target ? (
-          <AiRevisionPanel
-            file={blob}
-            name={target.name}
-            projectId={target.projectId}
-            fileId={target.fileId}
-            onClose={() => setPanel(null)}
-            className="min-h-0"
-          />
-        ) : (
-          <div
-            className={cn(
-              'min-h-0 overflow-y-auto',
-              isWorkspace && 'px-4 pt-3 pb-6',
-              panel === 'ai' && 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]',
-            )}
-          >
-            <div className={cn('min-w-0', isWorkspace ? 'min-h-0' : 'min-h-[300px]')}>
-              {annotations?.error ? (
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive">
-                  <span className="min-w-0 break-words">批注加载失败：{annotations.error}</span>
-                  {annotations.onRetry ? (
-                    <Button variant="outline" size="sm" onClick={annotations.onRetry}>
-                      重试
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
-              {loading ? (
-                <div className="empty-state-center">
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  {t('loading')}
-                </div>
-              ) : failed ? (
-                <div className="flex flex-col items-center justify-center gap-3 py-8">
-                  <p className="text-center text-body text-muted-foreground">
-                    {t('previewFailed')}
-                  </p>
-                  <Button variant="outline" size="sm" onClick={() => setReloadKey((v) => v + 1)}>
-                    {t('retry')}
-                  </Button>
-                </div>
-              ) : url && target ? (
-                <UniversalFilePreview
-                  src={url}
-                  name={target.name}
-                  className={
-                    isWorkspace
-                      ? 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-sm'
-                      : expanded
-                        ? 'max-h-[72vh]'
-                        : 'max-h-[60vh]'
-                  }
-                  annotationPins={annotations?.pins}
-                  focusedAnnotationId={annotations?.focusedId}
-                  onAnnotationSelect={annotations?.onSelect}
-                  documentId={annotations?.documentId}
-                  documentName={target.name}
-                  onAnnotationsMutated={annotations?.onMutated}
-                />
-              ) : null}
+          </DialogHeader>
+          {panel === 'versions' && target?.fileId ? (
+            <div className="min-h-0 overflow-y-auto">
+              <FileVersionHistory fileId={target.fileId} name={target.name} />
             </div>
-            {panel === 'ai' && blob && target ? (
-              <AiDocumentPanel
+          ) : panel === 'edit' && blob && target ? (
+            isSpreadsheetEditExt(editableExt) ? (
+              <XlsxEditPanel
                 file={blob}
                 name={target.name}
                 onClose={() => setPanel(null)}
-                className="min-h-[360px]"
+                onSaved={handleEditedSaved}
               />
-            ) : null}
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+            ) : (
+              <DocEditPanel
+                file={blob}
+                name={target.name}
+                onClose={() => setPanel(null)}
+                onSaved={handleEditedSaved}
+              />
+            )
+          ) : panel === 'revision' && blob && target ? (
+            <AiRevisionPanel
+              file={blob}
+              name={target.name}
+              projectId={target.projectId}
+              fileId={target.fileId}
+              onClose={() => setPanel(null)}
+              className="min-h-0"
+            />
+          ) : (
+            <div
+              className={cn(
+                'min-h-0 overflow-y-auto',
+                isWorkspace && 'px-4 pt-3 pb-6',
+                panel === 'ai' && 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]',
+              )}
+            >
+              <div className={cn('min-w-0', isWorkspace ? 'min-h-0' : 'min-h-[300px]')}>
+                {annotations?.error ? (
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive">
+                    <span className="min-w-0 break-words">批注加载失败：{annotations.error}</span>
+                    {annotations.onRetry ? (
+                      <Button variant="outline" size="sm" onClick={annotations.onRetry}>
+                        重试
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+                {loading ? (
+                  <div className="empty-state-center">
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    {t('loading')}
+                  </div>
+                ) : failed ? (
+                  <div className="flex flex-col items-center justify-center gap-3 py-8">
+                    <p className="text-center text-body text-muted-foreground">
+                      {t('previewFailed')}
+                    </p>
+                    <Button variant="outline" size="sm" onClick={() => setReloadKey((v) => v + 1)}>
+                      {t('retry')}
+                    </Button>
+                  </div>
+                ) : url && target ? (
+                  <UniversalFilePreview
+                    src={url}
+                    name={target.name}
+                    className={
+                      isWorkspace
+                        ? 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-sm'
+                        : expanded
+                          ? 'max-h-[72vh]'
+                          : 'max-h-[60vh]'
+                    }
+                    annotationPins={annotations?.pins}
+                    focusedAnnotationId={annotations?.focusedId}
+                    onAnnotationSelect={annotations?.onSelect}
+                    documentId={annotations?.documentId}
+                    documentName={target.name}
+                    onAnnotationsMutated={annotations?.onMutated}
+                  />
+                ) : null}
+              </div>
+              {panel === 'ai' && blob && target ? (
+                <AiDocumentPanel
+                  file={blob}
+                  name={target.name}
+                  onClose={() => setPanel(null)}
+                  className="min-h-[360px]"
+                />
+              ) : null}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+      <OfficePrintDialog
+        open={printOpen}
+        source={printSource}
+        onClose={() => {
+          setPrintOpen(false)
+          setPrintSource(null)
+        }}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

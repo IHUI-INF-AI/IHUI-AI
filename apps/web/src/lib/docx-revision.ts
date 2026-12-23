@@ -159,6 +159,10 @@ async function patchDocxParagraphItems<T extends ParagraphBuilderItem>(
   originalText: string,
   items: readonly T[],
   buildReplacement: (templateXml: string, item: T) => string | null,
+  options?: {
+    /** 文本没变但格式变了的段落也要重建（纯格式修改在纯文本 diff 里没有 hunk）。 */
+    readonly rebuildEqual?: (oldIndex: number, item: T, newIndex: number) => boolean
+  },
 ): Promise<DocxPatchResult> {
   const loaded = await loadDocumentXml(data)
   if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
@@ -188,7 +192,19 @@ async function patchDocxParagraphItems<T extends ParagraphBuilderItem>(
   // items 与 mergedLines 一一对应（parser 已滤掉空段）；按新行号取回对应的编辑块。
   const nonEmptyItems = items.filter((item) => item.text.trim().length > 0)
   const diff = computeHunkDiff(originalLines.join('\n'), mergedLines.join('\n'))
-  if (diff.hunks.length === 0) {
+  const equalPairs: Array<[number, number]> = []
+  for (const row of diff.rows) {
+    if (row.op === 'equal' && row.oldNum !== undefined && row.newNum !== undefined) {
+      equalPairs.push([row.oldNum - 1, row.newNum - 1])
+    }
+  }
+  const forcedPairs = options?.rebuildEqual
+    ? equalPairs.filter(([oldIndex, newIndex]) => {
+        const item = nonEmptyItems[newIndex]
+        return !!item && options.rebuildEqual!(oldIndex, item, newIndex)
+      })
+    : []
+  if (diff.hunks.length === 0 && forcedPairs.length === 0) {
     return {
       bytes: data,
       replacedParagraphs: 0,
@@ -245,6 +261,17 @@ async function patchDocxParagraphItems<T extends ParagraphBuilderItem>(
       else before.push(...insertedXml)
       inserted += insertedXml.length
     }
+  }
+
+  for (const [oldIndex, newIndex] of forcedPairs) {
+    if (isDeletedIndex(diff, oldIndex)) continue
+    const node = docParagraphs[oldIndex]
+    const item = nonEmptyItems[newIndex]
+    if (!node || !item) return { bytes: null, reason: 'layout-mismatch' }
+    const next = buildReplacement(node.xml, item)
+    if (next === null) return { bytes: null, reason: 'layout-mismatch' }
+    finalXml[oldIndex] = next
+    replaced += 1
   }
 
   // 未命中的段落原样保留(computeHunkDiff 保证 equal 行不被改写)。
@@ -306,6 +333,14 @@ export interface DocxEditorRun {
   readonly italic?: boolean
   readonly underline?: boolean
   readonly strike?: boolean
+  /** 字号（磅）。 */
+  readonly fontSize?: number
+  /** 字体名称（如 宋体 / 微软雅黑 / Arial）。 */
+  readonly fontFamily?: string
+  /** 文字颜色，大写六位十六进制（不带 #）。 */
+  readonly color?: string
+  /** 背景高亮，大写六位十六进制（不带 #）。 */
+  readonly highlight?: string
 }
 
 /** 文档编辑器里的一段块级正文。 */
@@ -316,6 +351,64 @@ export interface DocxEditorParagraph extends ParagraphBuilderItem {
   readonly list?: 'bullet' | 'ordered'
   readonly ordinal?: number
   readonly quote?: boolean
+  /** 行距倍数（1 / 1.15 / 1.5 / 2 ...）。 */
+  readonly lineHeight?: number
+  /** 段前间距（磅）。 */
+  readonly spaceBefore?: number
+  /** 段后间距（磅）。 */
+  readonly spaceAfter?: number
+  /** 首行缩进（字符数）。 */
+  readonly firstLineIndent?: number
+}
+
+/** 把 CSS 颜色（#rgb / #rrggbb / rgb() / rgba()）规整成大写六位十六进制。 */
+export function normalizeColor(raw: string | null | undefined): string | undefined {
+  const value = (raw ?? '').trim()
+  if (!value || value === 'transparent') return undefined
+  const hex = /^#?([0-9a-f]{6})$/i.exec(value)
+  if (hex) return hex[1]!.toUpperCase()
+  const short = /^#?([0-9a-f]{3})$/i.exec(value)
+  if (short) {
+    const [r, g, b] = short[1]!.split('')
+    return `${r}${r}${g}${g}${b}${b}`.toUpperCase()
+  }
+  const rgb =
+    /^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)(?:\s*,\s*([0-9.]+))?\s*\)$/i.exec(value)
+  if (!rgb) return undefined
+  if (rgb[4] !== undefined && Number(rgb[4]) === 0) return undefined
+  const channel = (part: string): string =>
+    Math.max(0, Math.min(255, Math.round(Number(part))))
+      .toString(16)
+      .padStart(2, '0')
+  return `${channel(rgb[1]!)}${channel(rgb[2]!)}${channel(rgb[3]!)}`.toUpperCase()
+}
+
+/** 从 CSS font-family 列表取首个可用字体名（去引号；纯通用族返回空）。 */
+function firstFontFamily(raw: string | null | undefined): string | undefined {
+  const first = (raw ?? '').split(',')[0]?.replace(/['"]/g, '').trim()
+  if (!first) return undefined
+  const generic = new Set([
+    'serif',
+    'sans-serif',
+    'monospace',
+    'cursive',
+    'fantasy',
+    'system-ui',
+    'inherit',
+    'initial',
+  ])
+  return generic.has(first.toLowerCase()) ? undefined : first
+}
+
+/** CSS 字号 → 磅（px 按 96dpi 折算；保留半磅精度）。 */
+export function parseFontSizePt(raw: string | null | undefined): number | undefined {
+  const match = /^([0-9.]+)\s*(pt|px)?$/i.exec((raw ?? '').trim())
+  if (!match) return undefined
+  const value = Number(match[1])
+  if (!Number.isFinite(value) || value <= 0) return undefined
+  const pt = match[2]?.toLowerCase() === 'px' ? value * 0.75 : value
+  const rounded = Math.round(pt * 2) / 2
+  return rounded >= 6 && rounded <= 96 ? rounded : undefined
 }
 
 function tagPresent(xml: string, name: string): boolean {
@@ -334,6 +427,82 @@ function alignmentOf(pPr: string): DocxEditorParagraph['align'] {
   if (jc === 'center') return 'center'
   if (jc === 'right' || jc === 'end') return 'right'
   return undefined
+}
+
+function parseLengthPt(raw: string | null | undefined): number | undefined {
+  const match = /^([0-9.]+)\s*(pt|px)?$/i.exec((raw ?? '').trim())
+  if (!match) return undefined
+  const value = Number(match[1])
+  if (!Number.isFinite(value) || value < 0) return undefined
+  const pt = match[2]?.toLowerCase() === 'px' ? value * 0.75 : value
+  return Math.round(pt * 10) / 10
+}
+
+function parseLineHeight(raw: string | null | undefined): number | undefined {
+  const value = (raw ?? '').trim()
+  if (!value || value === 'normal') return undefined
+  const numeric = Number(value)
+  if (Number.isFinite(numeric) && numeric > 0) return Math.round(numeric * 100) / 100
+  const percent = /^([0-9.]+)%$/.exec(value)
+  if (percent) {
+    const ratio = Number(percent[1]) / 100
+    return ratio > 0 ? Math.round(ratio * 100) / 100 : undefined
+  }
+  return undefined
+}
+
+function parseIndentChars(raw: string | null | undefined): number | undefined {
+  const match = /^([0-9.]+)\s*em$/i.exec((raw ?? '').trim())
+  if (!match) return undefined
+  const value = Number(match[1])
+  return Number.isFinite(value) && value >= 0 ? value : undefined
+}
+
+const DOCX_RUN_RE = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g
+
+function runText(runXml: string): string {
+  const parts: string[] = []
+  TEXT_TOKEN_RE.lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = TEXT_TOKEN_RE.exec(runXml)) !== null) {
+    if (match[1] !== undefined) parts.push(decodeHtmlEntities(match[1]))
+    else if (match[0].startsWith('<w:tab')) parts.push('\t')
+    else parts.push('\n')
+  }
+  return parts.join('')
+}
+
+/** 把单个 `<w:r>` 转成带格式的 HTML，保留字号/字体/颜色/高亮与加粗等行内样式。 */
+function runHtml(runXml: string): string {
+  const text = runText(runXml)
+  if (!text) return ''
+  const rPr = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(runXml)?.[1] ?? ''
+  let inner = escapeHtml(text).replace(/\n/g, '<br>')
+  if (tagPresent(rPr, 'strike')) inner = `<s>${inner}</s>`
+  if (tagPresent(rPr, 'u')) inner = `<u>${inner}</u>`
+  if (tagPresent(rPr, 'i')) inner = `<em>${inner}</em>`
+  if (tagPresent(rPr, 'b')) inner = `<strong>${inner}</strong>`
+
+  const styles: string[] = []
+  const rFonts = /<w:rFonts\b([^>]*)\/>/.exec(rPr)?.[1] ?? ''
+  const font =
+    /w:eastAsia="([^"]*)"/.exec(rFonts)?.[1] ?? /w:ascii="([^"]*)"/.exec(rFonts)?.[1] ?? ''
+  const cleanFont = font.replace(/["';<>]/g, '').trim()
+  if (cleanFont) {
+    styles.push(`font-family:${cleanFont.includes(' ') ? `'${cleanFont}'` : cleanFont}`)
+  }
+  const size = /<w:sz\b[^>]*w:val="([0-9.]+)"/.exec(rPr)?.[1]
+  if (size) {
+    const pt = Number(size) / 2
+    if (Number.isFinite(pt) && pt > 0) styles.push(`font-size:${pt}pt`)
+  }
+  const color = normalizeColor(/<w:color\b[^>]*w:val="([^"]*)"/.exec(rPr)?.[1])
+  if (color) styles.push(`color:#${color}`)
+  const fill = /<w:shd\b[^>]*w:fill="([^"]*)"/.exec(rPr)?.[1]
+  const highlight = normalizeColor(fill)
+  if (highlight) styles.push(`background-color:#${highlight}`)
+  if (styles.length > 0) inner = `<span style="${styles.join(';')}">${inner}</span>`
+  return inner
 }
 
 /** 读出 docx 段落正文，生成可直接喂给现有富文本编辑器的初始 HTML。 */
@@ -355,18 +524,44 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   const html = nodes
     .map((node) => {
       const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(node.xml)?.[0] ?? ''
-      const run = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(node.xml)?.[0] ?? ''
-      const rPr = /<w:rPr>[\s\S]*?<\/w:rPr>/.exec(run)?.[0] ?? ''
       const heading = headingLevelOf(pPr)
       const align = alignmentOf(pPr)
-      const style = align ? ` style="text-align:${align}"` : ''
-      let inner = escapeHtml(node.text).replace(/\n/g, '<br>')
-      if (!heading) {
-        if (tagPresent(rPr, 'i')) inner = `<em>${inner}</em>`
-        if (tagPresent(rPr, 'b')) inner = `<strong>${inner}</strong>`
-        if (tagPresent(rPr, 'u')) inner = `<u>${inner}</u>`
-        if (tagPresent(rPr, 'strike')) inner = `<s>${inner}</s>`
+      const styleParts: string[] = []
+      if (align) styleParts.push(`text-align:${align}`)
+
+      const spacing = /<w:spacing\b([^>]*)\/>/.exec(pPr)?.[1] ?? ''
+      const line = /w:line="([0-9.]+)"/.exec(spacing)?.[1]
+      const lineRule = /w:lineRule="([^"]*)"/.exec(spacing)?.[1]
+      if (line && (!lineRule || lineRule === 'auto')) {
+        const ratio = Number(line) / 240
+        if (Number.isFinite(ratio) && ratio > 0) {
+          styleParts.push(`line-height:${Math.round(ratio * 100) / 100}`)
+        }
       }
+      const before = /w:before="([0-9.]+)"/.exec(spacing)?.[1]
+      if (before) {
+        const pt = Number(before) / 20
+        if (pt > 0) styleParts.push(`margin-top:${pt}pt`)
+      }
+      const after = /w:after="([0-9.]+)"/.exec(spacing)?.[1]
+      if (after) {
+        const pt = Number(after) / 20
+        if (pt > 0) styleParts.push(`margin-bottom:${pt}pt`)
+      }
+      const ind = /<w:ind\b([^>]*)\/>/.exec(pPr)?.[1] ?? ''
+      const firstLineChars = /w:firstLineChars="([0-9.]+)"/.exec(ind)?.[1]
+      if (firstLineChars && Number(firstLineChars) > 0) {
+        styleParts.push(`text-indent:${Number(firstLineChars) / 100}em`)
+      }
+
+      let inner = ''
+      DOCX_RUN_RE.lastIndex = 0
+      let match: RegExpExecArray | null
+      while ((match = DOCX_RUN_RE.exec(node.xml)) !== null) {
+        inner += runHtml(match[0])
+      }
+      if (!inner) inner = escapeHtml(node.text).replace(/\n/g, '<br>')
+      const style = styleParts.length > 0 ? ` style="${styleParts.join(';')}"` : ''
       const tag = heading ? `h${heading}` : 'p'
       return `<${tag}${style}>${inner}</${tag}>`
     })
@@ -426,16 +621,22 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
 
   const collectRuns = (el: Element): DocxEditorRun[] => {
     const runs: DocxEditorRun[] = []
+    const sameRunFormat = (
+      a: Omit<DocxEditorRun, 'text'>,
+      b: Omit<DocxEditorRun, 'text'>,
+    ): boolean =>
+      !!a.bold === !!b.bold &&
+      !!a.italic === !!b.italic &&
+      !!a.underline === !!b.underline &&
+      !!a.strike === !!b.strike &&
+      a.fontSize === b.fontSize &&
+      a.fontFamily === b.fontFamily &&
+      a.color === b.color &&
+      a.highlight === b.highlight
     const push = (text: string, marks: Partial<DocxEditorRun>): void => {
       if (!text) return
       const prev = runs[runs.length - 1]
-      if (
-        prev &&
-        !!prev.bold === !!marks.bold &&
-        !!prev.italic === !!marks.italic &&
-        !!prev.underline === !!marks.underline &&
-        !!prev.strike === !!marks.strike
-      ) {
+      if (prev && sameRunFormat(prev, marks)) {
         runs[runs.length - 1] = { ...prev, text: prev.text + text }
       } else {
         runs.push({ text, ...marks })
@@ -456,11 +657,19 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
       }
       if (tag === 'img') return
       const style = (element as HTMLElement).style
+      const fontSize = parseFontSizePt(style.fontSize) ?? inherited.fontSize
+      const fontFamily = firstFontFamily(style.fontFamily) ?? inherited.fontFamily
+      const color = normalizeColor(style.color) ?? inherited.color
+      const highlight = normalizeColor(style.backgroundColor) ?? inherited.highlight
       const next = {
         bold: inherited.bold || styleMarkValue(element, style) || undefined,
         italic: inherited.italic || styleItalicValue(element, style) || undefined,
         underline: inherited.underline || styleDecoration(element, style) || undefined,
         strike: inherited.strike || styleStrike(element, style) || undefined,
+        fontSize,
+        fontFamily,
+        color,
+        highlight,
       }
       for (const child of Array.from(element.childNodes)) walk(child, next)
     }
@@ -485,6 +694,7 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
     if (!align && (rawAlign === 'center' || rawAlign === 'right' || rawAlign === 'left')) {
       align = rawAlign
     }
+    const blockStyle = (el as HTMLElement).style
     paragraphs.push({
       text,
       runs,
@@ -493,6 +703,10 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
       list: options.list,
       ordinal: options.ordinal,
       quote: options.quote,
+      lineHeight: parseLineHeight(blockStyle.lineHeight),
+      spaceBefore: parseLengthPt(blockStyle.marginTop),
+      spaceAfter: parseLengthPt(blockStyle.marginBottom),
+      firstLineIndent: parseIndentChars(blockStyle.textIndent),
     })
   }
 
@@ -568,6 +782,78 @@ function prefixRuns(runs: readonly DocxEditorRun[], prefix: string): readonly Do
   return [{ ...first, text: prefix + first.text }, ...runs.slice(1)]
 }
 
+function parseWordAttrs(raw: string): Record<string, string> {
+  const attrs: Record<string, string> = {}
+  for (const match of raw.matchAll(/w:([A-Za-z0-9]+)="([^"]*)"/g)) {
+    attrs[match[1]!] = match[2]!
+  }
+  return attrs
+}
+
+function escapeXmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function serializeWordAttrs(attrs: Record<string, string>): string {
+  return Object.entries(attrs)
+    .map(([name, value]) => ` w:${name}="${escapeXmlAttr(value)}"`)
+    .join('')
+}
+
+/** 把段落级 spacing / ind 覆盖进 pPr；模板里其它既有属性保留。 */
+function applyParagraphLayout(pPr: string, paragraph: DocxEditorParagraph): string {
+  let next = pPr
+  const currentSpacing = /<w:spacing\b([^>]*)\/>/.exec(next)?.[1] ?? ''
+  const spacing = parseWordAttrs(currentSpacing)
+  let spacingChanged = false
+  if (paragraph.lineHeight !== undefined) {
+    spacing.line = String(Math.round(paragraph.lineHeight * 240))
+    spacing.lineRule = 'auto'
+    spacingChanged = true
+  }
+  if (paragraph.spaceBefore !== undefined) {
+    spacing.before = String(Math.round(paragraph.spaceBefore * 20))
+    spacingChanged = true
+  }
+  if (paragraph.spaceAfter !== undefined) {
+    spacing.after = String(Math.round(paragraph.spaceAfter * 20))
+    spacingChanged = true
+  }
+  if (spacingChanged) {
+    const xml = `<w:spacing${serializeWordAttrs(spacing)}/>`
+    if (/<w:spacing\b[^>]*\/>/.test(next)) next = next.replace(/<w:spacing\b[^>]*\/>/, xml)
+    else if (next) next = next.replace(/<\/w:pPr>$/, `${xml}</w:pPr>`)
+    else next = `<w:pPr>${xml}</w:pPr>`
+  }
+
+  const needsIndent =
+    !!paragraph.quote || !!paragraph.list || paragraph.firstLineIndent !== undefined
+  if (needsIndent) {
+    const currentInd = /<w:ind\b([^>]*)\/>/.exec(next)?.[1] ?? ''
+    const ind = parseWordAttrs(currentInd)
+    if (paragraph.quote || paragraph.list) ind.left = '720'
+    if (paragraph.firstLineIndent !== undefined) {
+      const chars = Math.max(0, paragraph.firstLineIndent)
+      if (chars === 0) {
+        delete ind.firstLine
+        delete ind.firstLineChars
+      } else {
+        ind.firstLineChars = String(Math.round(chars * 100))
+        ind.firstLine = String(Math.round(chars * 210))
+      }
+    }
+    const xml = `<w:ind${serializeWordAttrs(ind)}/>`
+    if (/<w:ind\b[^>]*\/>/.test(next)) next = next.replace(/<w:ind\b[^>]*\/>/, xml)
+    else if (next) next = next.replace(/<\/w:pPr>$/, `${xml}</w:pPr>`)
+    else next = `<w:pPr>${xml}</w:pPr>`
+  }
+  return next
+}
+
 function buildRichParagraphXml(templateXml: string, paragraph: DocxEditorParagraph): string | null {
   if (paragraph.runs.length === 0) return setParagraphText(templateXml, paragraph.text)
   if (templateXml.trimStart().startsWith('<w:p/>') || !/^<w:p(?:\s+[^>]*)?>/.test(templateXml)) {
@@ -583,17 +869,15 @@ function buildRichParagraphXml(templateXml: string, paragraph: DocxEditorParagra
       pPr = `<w:pPr><w:jc w:val="${jcValue}"/></w:pPr>`
     }
   }
-
-  if (paragraph.quote || paragraph.list) {
-    if (pPr) {
-      pPr = `${removeWordTag(pPr, 'ind')}<w:ind w:left="720"/></w:pPr>`
-    } else {
-      pPr = '<w:pPr><w:ind w:left="720"/></w:pPr>'
-    }
-  }
+  pPr = applyParagraphLayout(pPr, paragraph)
 
   const firstRun = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(templateXml)?.[0] ?? ''
-  const baseRPr = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(firstRun)?.[1] ?? ''
+  let baseRPr = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(firstRun)?.[1] ?? ''
+  // 原首 run 的字体/字号/颜色/高亮不能泄漏到本次编辑后的每个 run：
+  // 提取种子时这些格式已逐 run 写进 HTML，这里按 run 显式重放。
+  for (const tag of ['rFonts', 'sz', 'szCs', 'color', 'shd']) {
+    baseRPr = removeWordTag(baseRPr, tag)
+  }
   const headingSize = paragraph.heading
     ? paragraph.heading === 1
       ? 32
@@ -616,10 +900,27 @@ function buildRichParagraphXml(templateXml: string, paragraph: DocxEditorParagra
       rPr = applyMark(rPr, 'i', !!run.italic)
       rPr = applyMark(rPr, 'u', !!run.underline, ' w:val="single"')
       rPr = applyMark(rPr, 'strike', !!run.strike)
-      if (headingSize > 0) {
+      if (run.fontFamily) {
+        rPr = removeWordTag(rPr, 'rFonts')
+        const family = escapeXmlAttr(run.fontFamily)
+        rPr = `<w:rFonts w:ascii="${family}" w:hAnsi="${family}" w:eastAsia="${family}" w:cs="${family}"/>${rPr}`
+      }
+      if (run.color) {
+        rPr = removeWordTag(rPr, 'color')
+        rPr += `<w:color w:val="${run.color}"/>`
+      }
+      const sizeHalfPoints =
+        run.fontSize !== undefined
+          ? Math.max(12, Math.min(192, Math.round(run.fontSize * 2)))
+          : headingSize
+      if (sizeHalfPoints > 0) {
         rPr = removeWordTag(rPr, 'sz')
         rPr = removeWordTag(rPr, 'szCs')
-        rPr += `<w:sz w:val="${headingSize}"/><w:szCs w:val="${headingSize}"/>`
+        rPr += `<w:sz w:val="${sizeHalfPoints}"/><w:szCs w:val="${sizeHalfPoints}"/>`
+      }
+      if (run.highlight) {
+        rPr = removeWordTag(rPr, 'shd')
+        rPr += `<w:shd w:val="clear" w:color="auto" w:fill="${run.highlight}"/>`
       }
       const rPrXml = rPr ? `<w:rPr>${rPr}</w:rPr>` : ''
       const pieces = run.text.split('\n').map((piece) => escapeHtml(piece))
@@ -643,7 +944,17 @@ export async function patchDocxRichParagraphs(
   paragraphs: readonly DocxEditorParagraph[],
 ): Promise<DocxPatchResult> {
   const nonEmpty = paragraphs.filter((paragraph) => paragraph.text.trim().length > 0)
-  return patchDocxParagraphItems(data, originalText, nonEmpty, buildRichParagraphXml)
+  const seed = await extractDocxEditorSeed(data)
+  const baseline = seed.reason
+    ? []
+    : parseEditorHtmlToParagraphs(seed.html).filter((p) => p.text.trim().length > 0)
+  return patchDocxParagraphItems(data, originalText, nonEmpty, buildRichParagraphXml, {
+    rebuildEqual: (oldIndex, item) => {
+      const before = baseline[oldIndex]
+      if (!before) return false
+      return JSON.stringify(before) !== JSON.stringify(item)
+    },
+  })
 }
 
 /** 该段落是否属于某个 hunk 的删除区间。 */

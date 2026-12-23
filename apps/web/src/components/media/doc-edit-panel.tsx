@@ -19,6 +19,16 @@ import {
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
+/** WPS 式字数统计：中文按字、英文与数字按词计。 */
+function countWords(html: string): { words: number; chars: number } {
+  if (typeof DOMParser === 'undefined') return { words: 0, chars: 0 }
+  const text = new DOMParser().parseFromString(html, 'text/html').body.textContent ?? ''
+  const chars = text.replace(/\s/g, '').length
+  const cjk = (text.match(/[\u3400-\u9fff\uf900-\ufaff]/g) ?? []).length
+  const latin = (text.match(/[A-Za-z0-9]+/g) ?? []).length
+  return { words: cjk + latin, chars }
+}
+
 interface DocEditPanelProps {
   readonly file: Blob
   readonly name: string
@@ -124,6 +134,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
   }
 
+  const stats = React.useMemo(() => countWords(html), [html])
+
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
@@ -131,8 +143,11 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           <span className="font-medium text-foreground">编辑文档</span>
           <span className="mx-1.5">·</span>
           <span>
-            支持标题、加粗、斜体、下划线、删除线、列表、引用、对齐、撤销重做；保存后导出为 Word
-            编辑稿，原文件不被覆盖。
+            支持字体、字号、文字颜色、背景高亮、标题、加粗、斜体、下划线、删除线、列表、引用、对齐、行距、段前段后间距、首行缩进、撤销重做；保存后导出为
+            Word 编辑稿，原文件不被覆盖。
+          </span>
+          <span className="ml-2 tabular-nums text-foreground" data-testid="doc-edit-word-count">
+            字数 {stats.words} · 字符 {stats.chars}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">

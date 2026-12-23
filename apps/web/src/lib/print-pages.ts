@@ -1,0 +1,391 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { fetchRaw } from './api'
+import { loadPdfjs } from './pdfjs'
+
+export type PrintPaper = 'A4' | 'A3' | 'Letter'
+export type PrintOrientation = 'portrait' | 'landscape'
+
+export interface PrintPageImage {
+  /** data:image/jpeg;base64,...，可直接交给本机打印桥或系统打印窗口。 */
+  readonly dataUrl: string
+  readonly width: number
+  readonly height: number
+}
+
+export interface PrintPagesResult {
+  readonly pages: readonly PrintPageImage[]
+  readonly suggestedOrientation: PrintOrientation
+}
+
+export interface PrintPageRenderOptions {
+  readonly paper: PrintPaper
+  readonly orientation: PrintOrientation
+  readonly maxPages?: number
+}
+
+const PAPER_MM: Readonly<Record<PrintPaper, readonly [number, number]>> = {
+  A4: [210, 297],
+  A3: [297, 420],
+  Letter: [215.9, 279.4],
+}
+
+const MAX_PRINT_PAGES = 60
+const MAX_IMAGE_WIDTH = 1400
+const JPEG_QUALITY = 0.84
+
+export function paperSizeMm(
+  paper: PrintPaper,
+  orientation: PrintOrientation,
+): { widthMm: number; heightMm: number } {
+  const [shortSide, longSide] = PAPER_MM[paper]
+  return orientation === 'landscape'
+    ? { widthMm: longSide, heightMm: shortSide }
+    : { widthMm: shortSide, heightMm: longSide }
+}
+
+function mmToCssPx(mm: number): number {
+  return (mm / 25.4) * 96
+}
+
+function canvasToPageImage(canvas: HTMLCanvasElement): PrintPageImage {
+  return {
+    dataUrl: canvas.toDataURL('image/jpeg', JPEG_QUALITY),
+    width: canvas.width,
+    height: canvas.height,
+  }
+}
+
+/** 把长画布按目标纸张比例切片；每页保持纸张宽高比，打印机再按可打印区等比缩放。 */
+export function sliceCanvasToPaperPages(
+  source: HTMLCanvasElement,
+  options: {
+    paper: PrintPaper
+    orientation: PrintOrientation
+    maxPages?: number
+    sections?: Array<{ top: number; bottom: number }>
+  },
+): PrintPageImage[] {
+  const maxPages = options.maxPages ?? MAX_PRINT_PAGES
+  const { widthMm, heightMm } = paperSizeMm(options.paper, options.orientation)
+  const pageHeightPx = Math.max(1, Math.round((source.width * heightMm) / widthMm))
+  const ranges =
+    options.sections && options.sections.length > 0
+      ? options.sections
+      : [{ top: 0, bottom: source.height }]
+  const pages: PrintPageImage[] = []
+  const outputWidth = Math.min(source.width, MAX_IMAGE_WIDTH)
+  const scale = outputWidth / source.width
+  const outputHeight = Math.max(1, Math.round(pageHeightPx * scale))
+
+  for (const range of ranges) {
+    const top = Math.max(0, Math.floor(range.top))
+    const bottom = Math.min(source.height, Math.ceil(range.bottom))
+    for (let offset = top; offset < bottom; offset += pageHeightPx) {
+      const remaining = bottom - offset
+      if (remaining < pageHeightPx * 0.04) break
+      if (pages.length >= maxPages) {
+        throw new Error(`文档超过 ${maxPages} 页，请缩小打印范围或先拆分文件`)
+      }
+      const page = document.createElement('canvas')
+      page.width = outputWidth
+      page.height = outputHeight
+      const ctx = page.getContext('2d')
+      if (!ctx) throw new Error('浏览器无法创建打印画布')
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, outputWidth, outputHeight)
+      const sliceHeight = Math.min(pageHeightPx, remaining)
+      ctx.drawImage(
+        source,
+        0,
+        offset,
+        source.width,
+        sliceHeight,
+        0,
+        0,
+        outputWidth,
+        Math.round(sliceHeight * scale),
+      )
+      pages.push(canvasToPageImage(page))
+    }
+  }
+  return pages
+}
+
+function waitForFrame(): Promise<void> {
+  return Promise.race([
+    new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    }),
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, 80)
+    }),
+  ])
+}
+
+async function waitForDocumentReady(doc: Document, timeoutMs = 5000): Promise<void> {
+  const fontSet = (doc as Document & { fonts?: FontFaceSet }).fonts
+  if (fontSet?.ready)
+    await Promise.race([
+      fontSet.ready.catch(() => undefined),
+      new Promise((r) => setTimeout(r, timeoutMs)),
+    ])
+  const images = Array.from(doc.images ?? [])
+  await Promise.all(
+    images.map((img) => {
+      if (img.complete && img.naturalWidth > 0) return Promise.resolve()
+      return new Promise<void>((resolve) => {
+        const done = () => resolve()
+        img.addEventListener('load', done, { once: true })
+        img.addEventListener('error', done, { once: true })
+        setTimeout(done, timeoutMs)
+      })
+    }),
+  )
+  await waitForFrame()
+}
+
+/**
+ * 把独立打印 HTML（如表格打印稿）放进离屏 iframe 渲染，再按纸张切片成页面图。
+ * 使用 iframe 隔离样式，避免打印稿里的全局 CSS 污染主页面。
+ */
+export async function renderHtmlToPageImages(
+  html: string,
+  options: PrintPageRenderOptions,
+): Promise<PrintPagesResult> {
+  if (typeof document === 'undefined') throw new Error('当前环境无法生成打印页面')
+  const maxPages = options.maxPages ?? MAX_PRINT_PAGES
+  const { widthMm } = paperSizeMm(options.paper, options.orientation)
+  const contentWidth = Math.max(320, Math.round(mmToCssPx(widthMm) - 72))
+  const iframe = document.createElement('iframe')
+  iframe.setAttribute('aria-hidden', 'true')
+  iframe.tabIndex = -1
+  iframe.style.cssText = `position:fixed;left:-12000px;top:0;width:${contentWidth}px;height:900px;border:0;background:#ffffff;pointer-events:none;opacity:1;`
+  document.body.appendChild(iframe)
+  try {
+    await new Promise<void>((resolve) => {
+      const timer = window.setTimeout(resolve, 6000)
+      iframe.onload = () => {
+        window.clearTimeout(timer)
+        resolve()
+      }
+      iframe.srcdoc = html
+    })
+    const doc = iframe.contentDocument
+    if (!doc) throw new Error('无法加载打印页面')
+    await waitForDocumentReady(doc)
+    const height = Math.max(
+      doc.documentElement.scrollHeight,
+      doc.body?.scrollHeight ?? 0,
+      doc.body?.getBoundingClientRect().height ?? 0,
+      doc.documentElement.getBoundingClientRect().height ?? 0,
+    )
+    if (!Number.isFinite(height) || height < 2) throw new Error('打印内容为空')
+    iframe.style.height = `${Math.ceil(height)}px`
+    await waitForFrame()
+
+    const sections = Array.from(doc.querySelectorAll('section.sheet')).map((section) => {
+      const el = section as HTMLElement
+      const rect = el.getBoundingClientRect()
+      return {
+        top: rect.top + (doc.documentElement.scrollTop || 0),
+        bottom: rect.bottom + (doc.documentElement.scrollTop || 0),
+      }
+    })
+    const { default: html2canvas } = await import('html2canvas')
+    const scale = 1.5
+    const canvas = await html2canvas(doc.documentElement, {
+      backgroundColor: '#ffffff',
+      scale,
+      useCORS: true,
+      logging: false,
+      width: contentWidth,
+      height: Math.ceil(height),
+      windowWidth: contentWidth,
+      windowHeight: Math.ceil(height),
+    })
+    const scanner =
+      sections.length > 1
+        ? sections.map((s) => ({ top: s.top * scale, bottom: s.bottom * scale }))
+        : undefined
+    return {
+      pages: sliceCanvasToPaperPages(canvas, {
+        paper: options.paper,
+        orientation: options.orientation,
+        maxPages,
+        sections: scanner,
+      }),
+      suggestedOrientation: options.orientation,
+    }
+  } finally {
+    iframe.remove()
+  }
+}
+
+async function pdfBytesOf(source: Blob | ArrayBuffer): Promise<Uint8Array> {
+  return source instanceof Blob
+    ? new Uint8Array(await source.arrayBuffer())
+    : new Uint8Array(source)
+}
+
+/** 只读首页判断 PDF 方向，用于打开打印设置时自动选对纵向/横向。 */
+export async function detectPdfOrientation(source: Blob | ArrayBuffer): Promise<PrintOrientation> {
+  const pdfjs = await loadPdfjs()
+  const doc = await pdfjs.getDocument({ data: await pdfBytesOf(source) }).promise
+  try {
+    const page = await doc.getPage(1)
+    const viewport = page.getViewport({ scale: 1 })
+    return viewport.width > viewport.height ? 'landscape' : 'portrait'
+  } finally {
+    await Promise.resolve(doc.destroy?.()).catch(() => undefined)
+  }
+}
+
+/** PDF 每一页按固定比例渲染成清晰页面图；方向按首页自动建议。 */
+export async function renderPdfToPageImages(
+  source: Blob | ArrayBuffer,
+  options?: { maxPages?: number },
+): Promise<PrintPagesResult> {
+  if (typeof document === 'undefined') throw new Error('当前环境无法生成打印页面')
+  const maxPages = options?.maxPages ?? MAX_PRINT_PAGES
+  const pdfjs = await loadPdfjs()
+  const doc = await pdfjs.getDocument({ data: await pdfBytesOf(source) }).promise
+  try {
+    const total: number = doc.numPages
+    if (total > maxPages) throw new Error(`文档超过 ${maxPages} 页，请先拆分文件再打印`)
+    const pages: PrintPageImage[] = []
+    let suggestedOrientation: PrintOrientation = 'portrait'
+    for (let pageNumber = 1; pageNumber <= total; pageNumber += 1) {
+      const page = await doc.getPage(pageNumber)
+      const base = page.getViewport({ scale: 1 })
+      if (pageNumber === 1)
+        suggestedOrientation = base.width > base.height ? 'landscape' : 'portrait'
+      const scale = Math.min(2.2, Math.max(1.4, 1500 / base.width))
+      const viewport = page.getViewport({ scale })
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(viewport.width))
+      canvas.height = Math.max(1, Math.round(viewport.height))
+      const ctx = canvas.getContext('2d')
+      if (!ctx) throw new Error('浏览器无法创建打印画布')
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      await page.render({ canvasContext: ctx, viewport, intent: 'print' }).promise
+      pages.push(canvasToPageImage(canvas))
+      canvas.width = 0
+      canvas.height = 0
+    }
+    if (pages.length === 0) throw new Error('PDF 没有可打印的页面')
+    return { pages, suggestedOrientation }
+  } finally {
+    await Promise.resolve(doc.destroy?.()).catch(() => undefined)
+  }
+}
+
+/** Word 渲染区按纸张宽度展开后截成整页图；打印完成后恢复原样式。 */
+export async function renderDocxElementToPageImages(
+  element: HTMLElement,
+  options: PrintPageRenderOptions,
+): Promise<PrintPagesResult> {
+  const previousStyle = element.getAttribute('style')
+  element.style.setProperty('max-height', 'none', 'important')
+  element.style.setProperty('overflow', 'visible', 'important')
+  element.style.setProperty('height', 'auto', 'important')
+  element.style.setProperty('background', '#ffffff', 'important')
+  try {
+    await waitForDocumentReady(element.ownerDocument)
+    const { default: html2canvas } = await import('html2canvas')
+    const canvas = await html2canvas(element, {
+      backgroundColor: '#ffffff',
+      scale: 1.6,
+      useCORS: true,
+      logging: false,
+      windowWidth: Math.max(element.scrollWidth, element.clientWidth),
+      windowHeight: Math.max(element.scrollHeight, element.clientHeight),
+    })
+    if (canvas.height < 2) throw new Error('Word 内容为空，无法打印')
+    return {
+      pages: sliceCanvasToPaperPages(canvas, {
+        paper: options.paper,
+        orientation: options.orientation,
+        maxPages: options.maxPages,
+      }),
+      suggestedOrientation: options.orientation,
+    }
+  } finally {
+    if (previousStyle === null) element.removeAttribute('style')
+    else element.setAttribute('style', previousStyle)
+  }
+}
+
+/** 幻灯片每页截成一张图，默认按横向纸张打印。 */
+export async function renderSlideElementsToPageImages(
+  elements: readonly HTMLElement[],
+  options: PrintPageRenderOptions,
+): Promise<PrintPagesResult> {
+  if (elements.length === 0) throw new Error('没有可打印的幻灯片')
+  const maxPages = options.maxPages ?? MAX_PRINT_PAGES
+  if (elements.length > maxPages) throw new Error(`幻灯片超过 ${maxPages} 页，请先拆分文件`)
+  const { default: html2canvas } = await import('html2canvas')
+  const pages: PrintPageImage[] = []
+  await waitForDocumentReady(elements[0]!.ownerDocument)
+  for (const element of elements) {
+    const canvas = await html2canvas(element, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      ignoreElements: (node) =>
+        node instanceof HTMLElement &&
+        (node.getAttribute('data-testid') === 'pptx-shape-hit' ||
+          node.getAttribute('data-testid') === 'pptx-annotation-pin' ||
+          node.getAttribute('data-testid') === 'pptx-annotation-shape'),
+    })
+    pages.push(canvasToPageImage(canvas))
+  }
+  return { pages, suggestedOrientation: options.orientation }
+}
+
+/** 旧版 Office/OpenDocument 走现有 `/api/office/preview` 转成 PDF 后，再按 PDF 页面出图。 */
+export async function renderConvertedOfficeToPageImages(
+  blob: Blob,
+  name: string,
+  options?: { maxPages?: number },
+): Promise<PrintPagesResult> {
+  if (blob.size > 50 * 1024 * 1024) throw new Error('文件超过 50MB，无法在线转换后打印')
+  const form = new FormData()
+  form.append('file', blob, name)
+  const pdf = await fetchRaw('/api/office/preview', { method: 'POST', body: form })
+  return renderPdfToPageImages(pdf, options)
+}
+
+/** 系统打印窗口兜底稿：每页一张整页图，沿用所选纸张与方向。 */
+export function buildImagePrintHtml(
+  pages: readonly PrintPageImage[],
+  paper: PrintPaper,
+  orientation: PrintOrientation,
+  title = '打印',
+): string {
+  const safeTitle = title.replace(
+    /[&<>"]/g,
+    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch] ?? ch,
+  )
+  const body = pages
+    .map(
+      (page, index) =>
+        `<section class="print-page"${index < pages.length - 1 ? ' style="page-break-after:always;"' : ''}><img src="${page.dataUrl}" alt=""/></section>`,
+    )
+    .join('')
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/><title>${safeTitle}</title><style>
+@page{size:${paper} ${orientation};margin:10mm;}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:#fff;}
+section.print-page{display:flex;align-items:center;justify-content:center;width:100%;height:100vh;page-break-after:always;overflow:hidden;}
+section.print-page:last-child{page-break-after:auto;}
+section.print-page img{display:block;max-width:100%;max-height:100%;object-fit:contain;}
+</style></head><body>${body}</body></html>`
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

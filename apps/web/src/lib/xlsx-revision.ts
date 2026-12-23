@@ -1,0 +1,1233 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * XLSX 单元格级写回（2026-12-23 立）。
+ *
+ * 与 docx-revision 同思路：xlsx 本质是 zip + `xl/worksheets/sheetN.xml`。
+ * 只改目标单元格的 `<c>` 节点，样式、合并单元格、列宽、批注、图片与其它工作表原样保留，
+ * 比整本用表格库重写更接近 WPS 的“原格式另存编辑稿”。
+ *
+ * 单元格值策略：
+ *  - 字符串写 inlineStr（不动 sharedStrings，避免索引漂移）；
+ *  - 数字/布尔写标准 `<v>`；
+ *  - 公式写 `<f>`，缓存值交给 Excel/WPS 打开时重算；
+ *  - 清空单元格保留样式属性 `s`，只去掉值与类型。
+ */
+
+import type JSZip from 'jszip'
+
+export type XlsxPatchReason =
+  | 'not-xlsx'
+  | 'no-workbook'
+  | 'no-sheet'
+  | 'invalid-cell'
+  | 'invalid-sheet'
+  | 'invalid-sheet-name'
+  | 'duplicate-sheet'
+  | 'last-sheet'
+  | 'zip-failed'
+
+export type XlsxCellInput =
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'string'; readonly value: string }
+  | { readonly kind: 'number'; readonly value: number }
+  | { readonly kind: 'boolean'; readonly value: boolean }
+  | { readonly kind: 'formula'; readonly value: string }
+
+export type XlsxCellEdit = { readonly sheet: string; readonly ref: string } & XlsxCellInput
+
+export interface XlsxPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: XlsxPatchReason
+  readonly changedCells?: number
+}
+
+/** 把公式栏里的原始输入分类：空 / 公式 / 强制文本 / 数字 / 文本。 */
+export function classifyCellInput(raw: string): XlsxCellInput {
+  if (raw === '') return { kind: 'empty' }
+  if (raw.startsWith('=') && raw.slice(1).trim().length > 0) {
+    return { kind: 'formula', value: raw.slice(1).trim() }
+  }
+  if (raw.startsWith("'")) return { kind: 'string', value: raw.slice(1) }
+  const trimmed = raw.trim()
+  if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(trimmed)) {
+    const numeric = Number(trimmed)
+    if (Number.isFinite(numeric)) return { kind: 'number', value: numeric }
+  }
+  return { kind: 'string', value: raw }
+}
+
+function escapeXmlText(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+function escapeXmlAttr(value: string): string {
+  return escapeXmlText(value).replace(/"/g, '&quot;')
+}
+
+function decodeXmlEntities(value: string): string {
+  return value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+}
+
+function colIndex(letters: string): number {
+  let value = 0
+  for (const char of letters.toUpperCase()) value = value * 26 + (char.charCodeAt(0) - 64)
+  return value - 1
+}
+
+function colLetters(col: number): string {
+  let n = col + 1
+  let result = ''
+  while (n > 0) {
+    const rest = (n - 1) % 26
+    result = String.fromCharCode(65 + rest) + result
+    n = Math.floor((n - 1) / 26)
+  }
+  return result
+}
+
+function parseCellRef(ref: string): { col: number; row: number; normalized: string } | null {
+  const match = /^([A-Z]{1,3})([1-9]\d*)$/.exec(ref.trim().toUpperCase())
+  if (!match) return null
+  const col = colIndex(match[1]!)
+  const row = Number(match[2])
+  if (col < 0 || !Number.isFinite(row) || row < 1) return null
+  return { col, row, normalized: `${match[1]}${row}` }
+}
+
+function normalizeZipPath(path: string): string {
+  const parts: string[] = []
+  for (const part of path.split('/')) {
+    if (!part || part === '.') continue
+    if (part === '..') parts.pop()
+    else parts.push(part)
+  }
+  return parts.join('/')
+}
+
+async function resolveSheetPaths(zip: JSZip): Promise<Map<string, string> | null> {
+  const workbookEntry = zip.file('xl/workbook.xml')
+  if (!workbookEntry) return null
+  const workbookXml = await workbookEntry.async('string')
+  const relsEntry = zip.file('xl/_rels/workbook.xml.rels')
+  const relsXml = relsEntry ? await relsEntry.async('string') : ''
+
+  const rels = new Map<string, string>()
+  for (const match of relsXml.matchAll(/<Relationship\b[^>]*>/g)) {
+    const tag = match[0]
+    const id = /\bId="([^"]+)"/.exec(tag)?.[1]
+    const target = /\bTarget="([^"]+)"/.exec(tag)?.[1]
+    if (id && target) rels.set(id, decodeXmlEntities(target))
+  }
+
+  const sheets = new Map<string, string>()
+  let index = 0
+  for (const match of workbookXml.matchAll(/<sheet\b[^>]*>/g)) {
+    index += 1
+    const tag = match[0]
+    const nameRaw = /\bname="([^"]*)"/.exec(tag)?.[1]
+    const rid = /\br:id="([^"]*)"/.exec(tag)?.[1]
+    if (!nameRaw) continue
+    const name = decodeXmlEntities(nameRaw)
+    const target = (rid ? rels.get(rid) : undefined) ?? `worksheets/sheet${index}.xml`
+    const path = target.startsWith('/')
+      ? normalizeZipPath(target.replace(/^\/+/, ''))
+      : normalizeZipPath(`xl/${target}`)
+    if (zip.file(path)) sheets.set(name, path)
+  }
+  return sheets.size > 0 ? sheets : null
+}
+
+function buildCellXml(ref: string, attrsRaw: string, edit: XlsxCellEdit): string | null {
+  const attrs: string[] = [`r="${ref}"`]
+  const style = /\bs="([^"]*)"/.exec(attrsRaw)?.[1]
+  if (style !== undefined) attrs.push(`s="${escapeXmlAttr(style)}"`)
+  for (const match of attrsRaw.matchAll(/([A-Za-z:]+)="([^"]*)"/g)) {
+    const name = match[1]!
+    if (name === 'r' || name === 's' || name === 't') continue
+    attrs.push(`${name}="${match[2]}"`)
+  }
+  const attrText = attrs.join(' ')
+  switch (edit.kind) {
+    case 'empty':
+      return `<c ${attrText}/>`
+    case 'string':
+      return `<c ${attrText} t="inlineStr"><is><t xml:space="preserve">${escapeXmlText(
+        edit.value,
+      )}</t></is></c>`
+    case 'number':
+      if (!Number.isFinite(edit.value)) return null
+      return `<c ${attrText}><v>${edit.value}</v></c>`
+    case 'boolean':
+      return `<c ${attrText} t="b"><v>${edit.value ? 1 : 0}</v></c>`
+    case 'formula':
+      return `<c ${attrText}><f>${escapeXmlText(edit.value.replace(/^=/, ''))}</f><v>0</v></c>`
+  }
+}
+
+function cellPattern(ref: string): RegExp {
+  return new RegExp(`<c\\b(?=[^>]*\\br="${ref}")[^>]*?(?:/>|>[\\s\\S]*?</c>)`)
+}
+
+function cellNodePattern(): RegExp {
+  return /<c\b(?=[^>]*\br="([A-Z]{1,3})(\d+)")[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g
+}
+
+function rowPattern(row: number): RegExp {
+  return new RegExp(`<row\\b(?=[^>]*\\br="${row}")[^>]*?(?:/>|>[\\s\\S]*?</row>)`)
+}
+
+function insertCellIntoRow(rowXml: string, col: number, cellXml: string): string {
+  if (rowXml.endsWith('/>')) {
+    return `${rowXml.slice(0, -2)}>${cellXml}</row>`
+  }
+  const openEnd = rowXml.indexOf('>') + 1
+  const openTag = rowXml.slice(0, openEnd)
+  const inner = rowXml.slice(openEnd, -'</row>'.length)
+  const nodes = [...inner.matchAll(cellNodePattern())]
+  const before = nodes.find((node) => colIndex(node[1]!) > col)
+  if (before && before.index !== undefined) {
+    const position = before.index
+    return `${openTag}${inner.slice(0, position)}${cellXml}${inner.slice(position)}</row>`
+  }
+  return `${openTag}${inner}${cellXml}</row>`
+}
+
+function insertCellIntoSheet(xml: string, ref: string, cellXml: string): string | null {
+  const info = parseCellRef(ref)
+  if (!info) return null
+  const row = rowPattern(info.row)
+  const rowMatch = row.exec(xml)
+  if (rowMatch) {
+    const updated = insertCellIntoRow(rowMatch[0], info.col, cellXml)
+    return xml.slice(0, rowMatch.index) + updated + xml.slice(rowMatch.index + rowMatch[0].length)
+  }
+
+  const newRow = `<row r="${info.row}">${cellXml}</row>`
+  const rows = [...xml.matchAll(/<row\b(?=[^>]*\br="(\d+)")[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g)]
+  const after = rows.find((match) => Number(match[1]) > info.row)
+  if (after && after.index !== undefined) {
+    return xml.slice(0, after.index) + newRow + xml.slice(after.index)
+  }
+  const closing = xml.indexOf('</sheetData>')
+  if (closing === -1) return null
+  return `${xml.slice(0, closing)}${newRow}${xml.slice(closing)}`
+}
+
+function updateDimension(xml: string): string {
+  const sheetData = /<sheetData\b[^>]*>([\s\S]*?)<\/sheetData>/.exec(xml)
+  if (!sheetData) return xml
+  let maxRow = 1
+  let maxCol = 0
+  const data = sheetData[1]!
+  for (const match of data.matchAll(/<row\b[^>]*\br="(\d+)"/g)) {
+    const row = Number(match[1])
+    if (row > maxRow) maxRow = row
+  }
+  for (const match of data.matchAll(/<c\b[^>]*\br="([A-Z]{1,3})(\d+)"/g)) {
+    const row = Number(match[2])
+    if (row > maxRow) maxRow = row
+    const col = colIndex(match[1]!)
+    if (col > maxCol) maxCol = col
+  }
+  const dimension = /<dimension\b[^>]*\bref="([^"]+)"[^>]*\/>/.exec(xml)
+  if (!dimension) return xml
+  const start = (dimension[1]!.split(':')[0] ?? 'A1').toUpperCase()
+  const startInfo = parseCellRef(start) ?? { col: 0, row: 1 }
+  const endCol = colLetters(Math.max(startInfo.col, maxCol))
+  const endRow = Math.max(startInfo.row, maxRow)
+  const ref = `${colLetters(startInfo.col)}${startInfo.row}:${endCol}${endRow}`
+  return xml.replace(dimension[0], `<dimension ref="${ref}"/>`)
+}
+
+function applyEditsToSheet(
+  xml: string,
+  edits: readonly XlsxCellEdit[],
+): { xml: string; changed: number } | null {
+  if (!xml.includes('<sheetData')) return null
+  let next = xml.replace(/<sheetData\s*\/>/, '<sheetData></sheetData>')
+  let changed = 0
+  for (const edit of edits) {
+    const info = parseCellRef(edit.ref)
+    if (!info) return null
+    const pattern = cellPattern(info.normalized)
+    const existing = pattern.exec(next)
+    const attrsRaw = existing ? (/^<c\b([^>]*?)\/?>/.exec(existing[0])?.[1] ?? '') : ''
+    const cellXml = buildCellXml(info.normalized, attrsRaw, edit)
+    if (!cellXml) return null
+    if (existing) {
+      next =
+        next.slice(0, existing.index) + cellXml + next.slice(existing.index + existing[0].length)
+    } else {
+      const inserted = insertCellIntoSheet(next, info.normalized, cellXml)
+      if (!inserted) return null
+      next = inserted
+    }
+    changed += 1
+  }
+  return { xml: updateDimension(next), changed }
+}
+
+/** 写入公式时把缓存值写成 0，并让 Excel/WPS 打开后立刻重算所有公式。 */
+function markFullCalcOnLoad(xml: string): string {
+  const calcPr = /<calcPr\b[^>]*\/>/.exec(xml)
+  if (calcPr) {
+    const tag = calcPr[0].includes('fullCalcOnLoad=')
+      ? calcPr[0].replace(/fullCalcOnLoad="[^"]*"/, 'fullCalcOnLoad="1"')
+      : calcPr[0].replace(/<calcPr\b/, '<calcPr fullCalcOnLoad="1"')
+    return xml.replace(calcPr[0], tag)
+  }
+  return xml.includes('</workbook>')
+    ? xml.replace('</workbook>', '<calcPr fullCalcOnLoad="1"/></workbook>')
+    : xml
+}
+
+/** 把若干单元格修改写回 xlsx 字节；只动目标工作表 XML，其余内容原样保留。 */
+export async function patchXlsxCells(
+  data: Uint8Array,
+  edits: readonly XlsxCellEdit[],
+): Promise<XlsxPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedCells: 0 }
+
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-xlsx' }
+  }
+  if (!zip.file('xl/workbook.xml')) return { bytes: null, reason: 'no-workbook' }
+  const sheetPaths = await resolveSheetPaths(zip)
+  if (!sheetPaths) return { bytes: null, reason: 'no-workbook' }
+
+  const grouped = new Map<string, XlsxCellEdit[]>()
+  let hasFormula = false
+  for (const edit of edits) {
+    const info = parseCellRef(edit.ref)
+    if (!info) return { bytes: null, reason: 'invalid-cell' }
+    if (edit.kind === 'formula') hasFormula = true
+    const path = sheetPaths.get(edit.sheet)
+    if (!path) return { bytes: null, reason: 'no-sheet' }
+    const list = grouped.get(path) ?? []
+    list.push({ ...edit, ref: info.normalized })
+    grouped.set(path, list)
+  }
+
+  try {
+    for (const [path, list] of grouped) {
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'no-sheet' }
+      const xml = await entry.async('string')
+      const result = applyEditsToSheet(xml, list)
+      if (!result) return { bytes: null, reason: 'invalid-sheet' }
+      zip.file(path, result.xml)
+    }
+    if (hasFormula) {
+      const workbook = await zip.file('xl/workbook.xml')?.async('string')
+      if (workbook) zip.file('xl/workbook.xml', markFullCalcOnLoad(workbook))
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedCells: edits.length }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+// ---------------------------------------------------------------- 样式 / 合并 / 工作表结构 ----
+
+export interface XlsxStylePatch {
+  readonly bold?: boolean
+  readonly italic?: boolean
+  readonly underline?: boolean
+  readonly fontSize?: number
+  readonly fontFamily?: string
+  readonly color?: string | null
+  readonly fill?: string | null
+  readonly align?: 'left' | 'center' | 'right' | null
+  readonly vertical?: 'top' | 'center' | 'bottom' | null
+  readonly wrap?: boolean
+  readonly numFmt?: string | null
+}
+
+export interface XlsxCellStyleEdit {
+  readonly sheet: string
+  readonly ref: string
+  readonly patch: XlsxStylePatch
+}
+
+export interface XlsxMergeEdit {
+  readonly sheet: string
+  /** 整张表最终的合并区域列表，为空表示取消该表全部合并。 */
+  readonly merges: readonly string[]
+}
+
+export interface XlsxSheetSizeEdit {
+  readonly sheet: string
+  /** 列宽像素值，键为从 0 开始的绝对列号。 */
+  readonly colWidths: Readonly<Record<number, number>>
+  /** 行高像素值，键为从 1 开始的绝对行号。 */
+  readonly rowHeights: Readonly<Record<number, number>>
+}
+
+export interface XlsxSheetStructureEdit {
+  readonly rename?: ReadonlyArray<{ readonly from: string; readonly to: string }>
+  readonly add?: readonly string[]
+  readonly delete?: readonly string[]
+}
+
+export interface XlsxStructurePatchResult extends XlsxPatchResult {
+  readonly changedSheets?: number
+}
+
+interface XlsxNumFmtEntry {
+  readonly id: number
+  readonly code: string
+}
+
+interface XlsxStylesState {
+  fonts: string[]
+  fills: string[]
+  cellXfs: string[]
+  numFmts: XlsxNumFmtEntry[]
+  nextNumFmtId: number
+}
+
+const DEFAULT_FONT_XML = '<font><sz val="12"/><color theme="1"/><name val="Calibri"/></font>'
+const NONE_FILL_XML = '<fill><patternFill patternType="none"/></fill>'
+const DEFAULT_XF_XML = '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+
+function findContainer(
+  xml: string,
+  tag: string,
+): { start: number; end: number; openTag: string; inner: string } | null {
+  const re = new RegExp(`<${tag}\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/${tag}>)`)
+  const match = re.exec(xml)
+  if (!match) return null
+  const token = match[0]
+  const gt = token.indexOf('>')
+  const selfClosing = token[gt - 1] === '/'
+  const openTag = token.slice(0, gt + 1)
+  const inner = selfClosing ? '' : token.slice(gt + 1, token.length - `</${tag}>`.length)
+  return { start: match.index, end: match.index + token.length, openTag, inner }
+}
+
+function childTokens(inner: string, tag: string): string[] {
+  const re = new RegExp(`<${tag}\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/${tag}>)`, 'g')
+  return [...inner.matchAll(re)].map((match) => match[0])
+}
+
+function withContainerCount(openTag: string, count: number): string {
+  const head = openTag.replace(/\/>$/, '>')
+  if (/\bcount="\d*"/.test(head)) return head.replace(/\bcount="\d*"/, `count="${count}"`)
+  return head.replace(/>$/, ` count="${count}">`)
+}
+
+function upsertContainer(
+  xml: string,
+  tag: string,
+  items: readonly string[],
+  insertBefore: readonly string[],
+): string {
+  const existing = findContainer(xml, tag)
+  const block = `${withContainerCount(existing?.openTag ?? `<${tag}>`, items.length)}${items.join('')}</${tag}>`
+  if (existing) {
+    return xml.slice(0, existing.start) + block + xml.slice(existing.end)
+  }
+  let position = xml.length
+  for (const before of insertBefore) {
+    const index = xml.indexOf(`<${before}`)
+    if (index >= 0 && index < position) position = index
+  }
+  if (position === xml.length) {
+    const close = xml.lastIndexOf('</styleSheet')
+    if (close >= 0) position = close
+  }
+  return xml.slice(0, position) + block + xml.slice(position)
+}
+
+function attrValue(attrs: string, name: string): string | undefined {
+  const match = new RegExp(`\\s${name}="([^"]*)"`).exec(attrs)
+  return match ? decodeXmlEntities(match[1]!) : undefined
+}
+
+function setAttrValue(attrs: string, name: string, value: string): string {
+  const escaped = escapeXmlAttr(value)
+  const re = new RegExp(`\\s${name}="[^"]*"`)
+  if (re.test(attrs)) return attrs.replace(re, ` ${name}="${escaped}"`)
+  return `${attrs} ${name}="${escaped}"`
+}
+
+function removeAttrValue(attrs: string, name: string): string {
+  return attrs.replace(new RegExp(`\\s${name}="[^"]*"`), '')
+}
+
+function setOpenTagAttr(openTag: string, name: string, value: string): string {
+  const selfClosing = openTag.endsWith('/>')
+  const head = selfClosing ? openTag.slice(0, -2) : openTag.slice(0, -1)
+  const nextHead = setAttrValue(head, name, value)
+  return `${nextHead}${selfClosing ? '/>' : '>'}`
+}
+
+function normalizeColorInput(input: string | null | undefined): string | null | undefined {
+  if (input === undefined) return undefined
+  if (input === null || input.trim() === '' || input.trim() === 'none') return null
+  const raw = input.trim().replace(/^#/, '')
+  if (/^[0-9a-f]{6}$/i.test(raw)) return `FF${raw.toUpperCase()}`
+  if (/^[0-9a-f]{8}$/i.test(raw)) return raw.toUpperCase()
+  return undefined
+}
+
+function normalizeFontXml(fontXml: string): string {
+  const trimmed = fontXml.trim()
+  if (/^<font\b[^>]*\/>$/.test(trimmed)) return trimmed.replace(/\/>$/, '></font>')
+  return trimmed || DEFAULT_FONT_XML
+}
+
+function modifyFontXml(baseFont: string, patch: XlsxStylePatch): string {
+  let xml = normalizeFontXml(baseFont)
+  const replaceChild = (tag: string, replacement: string | null): void => {
+    xml = xml.replace(new RegExp(`<${tag}\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/${tag}>)`, 'g'), '')
+    if (replacement) xml = xml.replace('</font>', `${replacement}</font>`)
+  }
+  if (patch.bold !== undefined) replaceChild('b', patch.bold ? '<b/>' : null)
+  if (patch.italic !== undefined) replaceChild('i', patch.italic ? '<i/>' : null)
+  if (patch.underline !== undefined) replaceChild('u', patch.underline ? '<u/>' : null)
+  if (patch.fontSize !== undefined) {
+    const size = Math.max(6, Math.min(72, Math.round(patch.fontSize)))
+    replaceChild('sz', `<sz val="${size}"/>`)
+    xml = xml.replace(/<szCs\b[^>]*\/>/g, '')
+  }
+  if (patch.fontFamily !== undefined) {
+    replaceChild('name', `<name val="${escapeXmlAttr(patch.fontFamily)}"/>`)
+    xml = xml.replace(/<scheme\b[^>]*\/>/g, '')
+  }
+  const color = normalizeColorInput(patch.color)
+  if (color !== undefined) {
+    replaceChild('color', color === null ? null : `<color rgb="${color}"/>`)
+  }
+  return xml
+}
+
+function applyFillPatch(baseFill: string, fill: string | null | undefined): string {
+  const color = normalizeColorInput(fill)
+  if (color === undefined) return baseFill
+  if (color === null) return NONE_FILL_XML
+  return `<fill><patternFill patternType="solid"><fgColor rgb="${color}"/><bgColor indexed="64"/></patternFill></fill>`
+}
+
+function applyAlignmentPatch(inner: string, patch: XlsxStylePatch): string {
+  if (patch.align === undefined && patch.vertical === undefined && patch.wrap === undefined) {
+    return inner
+  }
+  const existingMatch = /<alignment\b([^>]*?)(?:\/>|>[\s\S]*?<\/alignment>)/.exec(inner)
+  let attrs = existingMatch?.[1] ?? ''
+  if (patch.align === null) attrs = removeAttrValue(attrs, 'horizontal')
+  else if (patch.align !== undefined) attrs = setAttrValue(attrs, 'horizontal', patch.align)
+  if (patch.vertical === null) attrs = removeAttrValue(attrs, 'vertical')
+  else if (patch.vertical !== undefined) attrs = setAttrValue(attrs, 'vertical', patch.vertical)
+  if (patch.wrap === true) attrs = setAttrValue(attrs, 'wrapText', '1')
+  else if (patch.wrap === false) attrs = removeAttrValue(attrs, 'wrapText')
+  const cleaned = inner.replace(/<alignment\b[^>]*?(?:\/>|>[\s\S]*?<\/alignment>)/, '')
+  return attrs.trim().length > 0 ? `${cleaned}<alignment${attrs}/>` : cleaned
+}
+
+function parseStylesState(xml: string): XlsxStylesState {
+  const fontsContainer = findContainer(xml, 'fonts')
+  const fillsContainer = findContainer(xml, 'fills')
+  const xfsContainer = findContainer(xml, 'cellXfs')
+  const numFmtsContainer = findContainer(xml, 'numFmts')
+  const fonts = fontsContainer ? childTokens(fontsContainer.inner, 'font') : []
+  const fills = fillsContainer ? childTokens(fillsContainer.inner, 'fill') : []
+  const cellXfs = xfsContainer ? childTokens(xfsContainer.inner, 'xf') : []
+  const numFmts: XlsxNumFmtEntry[] = []
+  if (numFmtsContainer) {
+    for (const token of childTokens(numFmtsContainer.inner, 'numFmt')) {
+      const attrs = /^<numFmt\b([^>]*?)\/?>/.exec(token)?.[1] ?? ''
+      const id = Number(attrValue(attrs, 'numFmtId') ?? '0')
+      const code = attrValue(attrs, 'formatCode') ?? ''
+      if (Number.isFinite(id)) numFmts.push({ id, code })
+    }
+  }
+  const maxId = numFmts.reduce((max, item) => Math.max(max, item.id), 163)
+  return {
+    fonts: fonts.length > 0 ? fonts.map(normalizeFontXml) : [DEFAULT_FONT_XML],
+    fills:
+      fills.length > 0
+        ? fills
+        : [NONE_FILL_XML, '<fill><patternFill patternType="gray125"/></fill>'],
+    cellXfs: cellXfs.length > 0 ? cellXfs : [DEFAULT_XF_XML],
+    numFmts,
+    nextNumFmtId: Math.max(164, maxId + 1),
+  }
+}
+
+function ensureNumFmt(state: XlsxStylesState, code: string): number {
+  const existing = state.numFmts.find((item) => item.code === code)
+  if (existing) return existing.id
+  const id = state.nextNumFmtId
+  state.nextNumFmtId += 1
+  state.numFmts.push({ id, code })
+  return id
+}
+
+function applyStylePatchToXf(
+  state: XlsxStylesState,
+  baseXfToken: string,
+  patch: XlsxStylePatch,
+): number {
+  const parsed = /^<xf\b([^>]*?)(?:\/>|>([\s\S]*?)<\/xf>)$/.exec(baseXfToken.trim())
+  let attrs = parsed?.[1] ?? ' numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"'
+  let inner = parsed?.[2] ?? ''
+
+  const wantsFont =
+    patch.bold !== undefined ||
+    patch.italic !== undefined ||
+    patch.underline !== undefined ||
+    patch.fontSize !== undefined ||
+    patch.fontFamily !== undefined ||
+    patch.color !== undefined
+  if (wantsFont) {
+    const baseFontId = Number(attrValue(attrs, 'fontId') ?? '0')
+    const baseFont = state.fonts[baseFontId] ?? state.fonts[0]!
+    const nextFont = modifyFontXml(baseFont, patch)
+    let fontId = state.fonts.indexOf(nextFont)
+    if (fontId < 0) {
+      fontId = state.fonts.length
+      state.fonts.push(nextFont)
+    }
+    attrs = setAttrValue(attrs, 'fontId', String(fontId))
+    attrs = setAttrValue(attrs, 'applyFont', '1')
+  }
+  if (patch.fill !== undefined) {
+    const baseFillId = Number(attrValue(attrs, 'fillId') ?? '0')
+    const nextFill = applyFillPatch(state.fills[baseFillId] ?? NONE_FILL_XML, patch.fill)
+    if (nextFill !== (state.fills[baseFillId] ?? NONE_FILL_XML)) {
+      let fillId = state.fills.indexOf(nextFill)
+      if (fillId < 0) {
+        fillId = state.fills.length
+        state.fills.push(nextFill)
+      }
+      attrs = setAttrValue(attrs, 'fillId', String(fillId))
+      attrs = setAttrValue(attrs, 'applyFill', '1')
+    }
+  }
+  if (patch.align !== undefined || patch.vertical !== undefined || patch.wrap !== undefined) {
+    inner = applyAlignmentPatch(inner, patch)
+    attrs = setAttrValue(attrs, 'applyAlignment', '1')
+  }
+  if (patch.numFmt !== undefined) {
+    const formatId =
+      patch.numFmt === null || patch.numFmt.trim() === '' ? 0 : ensureNumFmt(state, patch.numFmt)
+    attrs = setAttrValue(attrs, 'numFmtId', String(formatId))
+    attrs = setAttrValue(attrs, 'applyNumberFormat', '1')
+  }
+  const nextXf = inner.trim().length > 0 ? `<xf${attrs}>${inner}</xf>` : `<xf${attrs}/>`
+  let index = state.cellXfs.indexOf(nextXf)
+  if (index < 0) {
+    index = state.cellXfs.length
+    state.cellXfs.push(nextXf)
+  }
+  return index
+}
+
+function serializeStylesState(originalXml: string, state: XlsxStylesState): string {
+  let xml = originalXml
+  if (state.numFmts.length > 0) {
+    const tokens = state.numFmts.map(
+      (item) => `<numFmt numFmtId="${item.id}" formatCode="${escapeXmlAttr(item.code)}"/>`,
+    )
+    xml = upsertContainer(xml, 'numFmts', tokens, [
+      'fonts',
+      'fills',
+      'borders',
+      'cellStyleXfs',
+      'cellXfs',
+    ])
+  }
+  xml = upsertContainer(xml, 'fonts', state.fonts, ['fills', 'borders', 'cellStyleXfs', 'cellXfs'])
+  xml = upsertContainer(xml, 'fills', state.fills, ['borders', 'cellStyleXfs', 'cellXfs'])
+  xml = upsertContainer(xml, 'cellXfs', state.cellXfs, ['cellStyles', 'dxfs', 'tableStyles'])
+  return xml
+}
+
+const MINIMAL_STYLES_XML =
+  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  `<fonts count="1">${DEFAULT_FONT_XML}</fonts>` +
+  `<fills count="2">${NONE_FILL_XML}<fill><patternFill patternType="gray125"/></fill></fills>` +
+  '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  `<cellXfs count="1">${DEFAULT_XF_XML}</cellXfs>` +
+  '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+  '</styleSheet>'
+
+function cellStyleIndexInXml(xml: string, ref: string): number {
+  const existing = cellPattern(ref).exec(xml)
+  if (!existing) return 0
+  const openTag = /^<c\b[^>]*?\/?>/.exec(existing[0])?.[0] ?? ''
+  const attrs = /^<c\b([^>]*?)\/?>/.exec(openTag)?.[1] ?? ''
+  const value = Number(/\bs="(\d+)"/.exec(attrs)?.[1] ?? '0')
+  return Number.isFinite(value) && value >= 0 ? value : 0
+}
+
+function setCellStyleInXml(xml: string, ref: string, styleIndex: number): string | null {
+  const existing = cellPattern(ref).exec(xml)
+  if (existing) {
+    const token = existing[0]
+    const gt = token.indexOf('>')
+    const openTag = token.slice(0, gt + 1)
+    const selfClosing = openTag.endsWith('/>')
+    const nextOpen = setOpenTagAttr(openTag, 's', String(styleIndex))
+    const nextToken = selfClosing
+      ? nextOpen
+      : `${nextOpen}${token.slice(gt + 1, token.length - '</c>'.length)}</c>`
+    return xml.slice(0, existing.index) + nextToken + xml.slice(existing.index + token.length)
+  }
+  const inserted = insertCellIntoSheet(xml, ref, `<c r="${ref}" s="${styleIndex}"/>`)
+  return inserted ? updateDimension(inserted) : null
+}
+
+/** 写回单元格样式：只给目标单元格分配/复用样式索引，原字体、填充、边框与其它工作表保留。 */
+export async function patchXlsxCellStyles(
+  data: Uint8Array,
+  edits: readonly XlsxCellStyleEdit[],
+): Promise<XlsxPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedCells: 0 }
+
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-xlsx' }
+  }
+  if (!zip.file('xl/workbook.xml')) return { bytes: null, reason: 'no-workbook' }
+  const sheetPaths = await resolveSheetPaths(zip)
+  if (!sheetPaths) return { bytes: null, reason: 'no-workbook' }
+
+  const stylesEntry = zip.file('xl/styles.xml')
+  const originalStyles = stylesEntry ? await stylesEntry.async('string') : MINIMAL_STYLES_XML
+  const stylesState = parseStylesState(originalStyles)
+
+  const grouped = new Map<string, Array<{ ref: string; patch: XlsxStylePatch }>>()
+  for (const edit of edits) {
+    const info = parseCellRef(edit.ref)
+    if (!info) return { bytes: null, reason: 'invalid-cell' }
+    const path = sheetPaths.get(edit.sheet)
+    if (!path) return { bytes: null, reason: 'no-sheet' }
+    const list = grouped.get(path) ?? []
+    list.push({ ref: info.normalized, patch: edit.patch })
+    grouped.set(path, list)
+  }
+
+  try {
+    for (const [path, list] of grouped) {
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'no-sheet' }
+      let xml = await entry.async('string')
+      for (const item of list) {
+        const baseIndex = cellStyleIndexInXml(xml, item.ref)
+        const baseXf = stylesState.cellXfs[baseIndex] ?? stylesState.cellXfs[0]!
+        const nextIndex = applyStylePatchToXf(stylesState, baseXf, item.patch)
+        const nextXml = setCellStyleInXml(xml, item.ref, nextIndex)
+        if (!nextXml) return { bytes: null, reason: 'invalid-sheet' }
+        xml = nextXml
+      }
+      zip.file(path, xml)
+    }
+    zip.file('xl/styles.xml', serializeStylesState(originalStyles, stylesState))
+    if (!stylesEntry && !zip.file('xl/_rels/workbook.xml.rels')) {
+      return { bytes: null, reason: 'no-workbook' }
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedCells: edits.length }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+function normalizeMergeRef(ref: string): string | null {
+  const parts = ref.trim().toUpperCase().split(':')
+  if (parts.length !== 2) return null
+  const start = parseCellRef(parts[0]!)
+  const end = parseCellRef(parts[1]!)
+  if (!start || !end) return null
+  const startCol = Math.min(start.col, end.col)
+  const endCol = Math.max(start.col, end.col)
+  const startRow = Math.min(start.row, end.row)
+  const endRow = Math.max(start.row, end.row)
+  if (startCol === endCol && startRow === endRow) return null
+  return `${colLetters(startCol)}${startRow}:${colLetters(endCol)}${endRow}`
+}
+
+function replaceMergeCells(xml: string, merges: readonly string[]): string {
+  const block =
+    merges.length === 0
+      ? ''
+      : `<mergeCells count="${merges.length}">${merges
+          .map((ref) => `<mergeCell ref="${ref}"/>`)
+          .join('')}</mergeCells>`
+  const existing = /<mergeCells\b[^>]*?(?:\/>|>[\s\S]*?<\/mergeCells>)/.exec(xml)
+  if (existing) {
+    return xml.slice(0, existing.index) + block + xml.slice(existing.index + existing[0].length)
+  }
+  if (!block) return xml
+  const anchors = [
+    '<phoneticPr',
+    '<conditionalFormatting',
+    '<dataValidations',
+    '<hyperlinks',
+    '<printOptions',
+    '<pageMargins',
+    '<pageSetup',
+    '<headerFooter',
+    '<rowBreaks',
+    '<colBreaks',
+    '<customProperties',
+    '<cellWatches',
+    '<ignoredErrors',
+    '<smartTags',
+    '<drawing',
+    '<legacyDrawing',
+    '<legacyDrawingHF',
+    '<picture',
+    '<oleObjects',
+    '<controls',
+    '<webPublishItems',
+    '<tableParts',
+    '<extLst',
+    '</worksheet>',
+  ]
+  let position = -1
+  for (const anchor of anchors) {
+    const index = xml.indexOf(anchor)
+    if (index >= 0 && (position < 0 || index < position)) position = index
+  }
+  if (position < 0) return xml
+  return xml.slice(0, position) + block + xml.slice(position)
+}
+
+/** 写回每张表的合并单元格列表；传入空数组即取消该表全部合并。 */
+export async function patchXlsxMerges(
+  data: Uint8Array,
+  edits: readonly XlsxMergeEdit[],
+): Promise<XlsxPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedCells: 0 }
+
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-xlsx' }
+  }
+  if (!zip.file('xl/workbook.xml')) return { bytes: null, reason: 'no-workbook' }
+  const sheetPaths = await resolveSheetPaths(zip)
+  if (!sheetPaths) return { bytes: null, reason: 'no-workbook' }
+
+  try {
+    for (const edit of edits) {
+      const path = sheetPaths.get(edit.sheet)
+      if (!path) return { bytes: null, reason: 'no-sheet' }
+      const normalized: string[] = []
+      for (const ref of edit.merges) {
+        const value = normalizeMergeRef(ref)
+        if (!value && ref.trim().length > 0) return { bytes: null, reason: 'invalid-cell' }
+        if (value && !normalized.includes(value)) normalized.push(value)
+      }
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'no-sheet' }
+      const xml = await entry.async('string')
+      zip.file(path, replaceMergeCells(xml, normalized))
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedCells: edits.length }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+interface WorkbookSheetRecord {
+  readonly name: string
+  readonly sheetId: string
+  readonly rid: string
+  readonly token: string
+}
+
+function validateSheetName(name: string, existing: ReadonlySet<string>, self?: string): boolean {
+  const trimmed = name.trim()
+  if (!trimmed || trimmed.length > 31) return false
+  if (/[\\/?*[\]:]/.test(trimmed)) return false
+  if (trimmed !== self && existing.has(trimmed.toLowerCase())) return false
+  return true
+}
+
+function worksheetPathFromRel(rid: string, relsXml: string): string | null {
+  for (const match of relsXml.matchAll(/<Relationship\b[^>]*?\/?>/g)) {
+    const tag = match[0]
+    if (attrRawValue(tag, 'Id') !== rid) continue
+    const target = decodeXmlEntities(attrRawValue(tag, 'Target') ?? '')
+    if (!target) return null
+    return target.startsWith('/')
+      ? normalizeZipPath(target.replace(/^\/+/, ''))
+      : normalizeZipPath(`xl/${target}`)
+  }
+  return null
+}
+
+function attrRawValue(tag: string, name: string): string | undefined {
+  return new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1]
+}
+
+function collectWorkbookSheets(workbookXml: string): WorkbookSheetRecord[] {
+  const records: WorkbookSheetRecord[] = []
+  for (const match of workbookXml.matchAll(/<sheet\b[^>]*?\/?>/g)) {
+    const token = match[0]
+    const attrText = /^<sheet\b([^>]*?)\/?>/.exec(token)?.[1] ?? ''
+    const nameRaw = attrRawValue(attrText, 'name')
+    const rid = attrRawValue(attrText, 'r:id')
+    const sheetId = attrRawValue(attrText, 'sheetId') ?? ''
+    if (!nameRaw || !rid) continue
+    records.push({ name: decodeXmlEntities(nameRaw), sheetId, rid, token })
+  }
+  return records
+}
+
+/**
+ * 写回工作表结构：改名、新增空白表、删除表。
+ * 只改 workbook/rels/content-types 与对应 sheet 文件，不重建整本工作簿。
+ */
+export async function patchXlsxSheetStructure(
+  data: Uint8Array,
+  edit: XlsxSheetStructureEdit,
+): Promise<XlsxStructurePatchResult> {
+  const renames = edit.rename ?? []
+  const adds = (edit.add ?? []).map((name) => name.trim())
+  const deletes = (edit.delete ?? []).map((name) => name.trim())
+  if (renames.length === 0 && adds.length === 0 && deletes.length === 0) {
+    return { bytes: data, changedSheets: 0 }
+  }
+
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-xlsx' }
+  }
+  const workbookEntry = zip.file('xl/workbook.xml')
+  const relsEntry = zip.file('xl/_rels/workbook.xml.rels')
+  if (!workbookEntry || !relsEntry) return { bytes: null, reason: 'no-workbook' }
+  const [workbookXml, relsXml] = await Promise.all([
+    workbookEntry.async('string'),
+    relsEntry.async('string'),
+  ])
+  const records = collectWorkbookSheets(workbookXml)
+  if (records.length === 0) return { bytes: null, reason: 'no-workbook' }
+
+  const deleteSet = new Set(deletes)
+  const allNames = new Set(
+    records.filter((item) => !deleteSet.has(item.name)).map((item) => item.name.toLowerCase()),
+  )
+  const effectiveRenames = renames.filter(
+    (rename) => !deleteSet.has(rename.from) && records.some((item) => item.name === rename.from),
+  )
+  for (const rename of effectiveRenames) {
+    if (!validateSheetName(rename.to, allNames, rename.from)) {
+      return { bytes: null, reason: 'invalid-sheet-name' }
+    }
+    allNames.delete(rename.from.toLowerCase())
+    allNames.add(rename.to.trim().toLowerCase())
+  }
+  for (const name of adds) {
+    if (!validateSheetName(name, allNames)) {
+      return { bytes: null, reason: 'invalid-sheet-name' }
+    }
+    allNames.add(name.toLowerCase())
+  }
+  for (const name of deletes) {
+    if (!records.some((item) => item.name === name) && !renames.some((r) => r.from === name)) {
+      return { bytes: null, reason: 'no-sheet' }
+    }
+  }
+  const renameMap = new Map(effectiveRenames.map((item) => [item.from, item.to.trim()]))
+  const remaining = records.filter((item) => !deletes.includes(item.name))
+  if (remaining.length === 0) return { bytes: null, reason: 'last-sheet' }
+
+  const nextRecords: WorkbookSheetRecord[] = []
+  const removedRids = new Set<string>()
+  for (const record of records) {
+    if (deletes.includes(record.name)) {
+      removedRids.add(record.rid)
+      continue
+    }
+    const targetName = renameMap.get(record.name) ?? record.name
+    const token =
+      targetName === record.name ? record.token : setOpenTagAttr(record.token, 'name', targetName)
+    nextRecords.push({ ...record, name: targetName, token })
+  }
+
+  const maxSheetId = records.reduce((max, item) => Math.max(max, Number(item.sheetId) || 0), 0)
+  let nextSheetId = maxSheetId
+  const maxRid = [...relsXml.matchAll(/\bId="rId(\d+)"/g)].reduce(
+    (max, match) => Math.max(max, Number(match[1])),
+    0,
+  )
+  let nextRidNumber = maxRid
+  const existingSheetNumbers = Object.keys(zip.files)
+    .map((path) => /^xl\/worksheets\/sheet(\d+)\.xml$/.exec(path)?.[1])
+    .filter((value): value is string => !!value)
+    .map(Number)
+  let nextSheetNumber = existingSheetNumbers.reduce((max, value) => Math.max(max, value), 0)
+
+  const newRelationships: string[] = []
+  const newOverrides: string[] = []
+  for (const name of adds) {
+    nextSheetId += 1
+    nextRidNumber += 1
+    nextSheetNumber += 1
+    const rid = `rId${nextRidNumber}`
+    const fileName = `sheet${nextSheetNumber}.xml`
+    const path = `xl/worksheets/${fileName}`
+    const blankSheet =
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<dimension ref="A1"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetData/></worksheet>'
+    zip.file(path, blankSheet)
+    nextRecords.push({
+      name,
+      sheetId: String(nextSheetId),
+      rid,
+      token: `<sheet name="${escapeXmlAttr(name)}" sheetId="${nextSheetId}" r:id="${rid}"/>`,
+    })
+    newRelationships.push(
+      `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/${fileName}"/>`,
+    )
+    newOverrides.push(
+      `<Override PartName="/xl/worksheets/${fileName}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+    )
+  }
+
+  const nextWorkbookXml = workbookXml.replace(
+    /<sheets\b[^>]*>[\s\S]*?<\/sheets>/,
+    `<sheets>${nextRecords.map((item) => item.token).join('')}</sheets>`,
+  )
+  if (nextWorkbookXml === workbookXml && !workbookXml.includes('<sheets')) {
+    return { bytes: null, reason: 'no-workbook' }
+  }
+
+  for (const record of records) {
+    if (!deletes.includes(record.name)) continue
+    const path = worksheetPathFromRel(record.rid, relsXml)
+    if (path && zip.file(path)) zip.remove(path)
+  }
+
+  let nextRelsXml = relsXml
+  for (const rid of removedRids) {
+    nextRelsXml = nextRelsXml.replace(
+      new RegExp(`<Relationship\\b[^>]*?\\bId="${rid}"[^>]*?\\/>`, 'g'),
+      '',
+    )
+  }
+  if (newRelationships.length > 0) {
+    nextRelsXml = nextRelsXml.replace(
+      '</Relationships>',
+      `${newRelationships.join('')}</Relationships>`,
+    )
+  }
+
+  const contentTypesEntry = zip.file('[Content_Types].xml')
+  if (contentTypesEntry) {
+    let contentTypesXml = await contentTypesEntry.async('string')
+    for (const record of records) {
+      if (!deletes.includes(record.name)) continue
+      const path = worksheetPathFromRel(record.rid, relsXml)
+      if (!path) continue
+      contentTypesXml = contentTypesXml.replace(
+        new RegExp(`<Override\\b[^>]*?PartName="/${path}"[^>]*?\\/>`, 'g'),
+        '',
+      )
+    }
+    if (newOverrides.length > 0) {
+      contentTypesXml = contentTypesXml.replace('</Types>', `${newOverrides.join('')}</Types>`)
+    }
+    zip.file('[Content_Types].xml', contentTypesXml)
+  }
+
+  zip.file('xl/workbook.xml', nextWorkbookXml)
+  zip.file('xl/_rels/workbook.xml.rels', nextRelsXml)
+
+  try {
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return {
+      bytes,
+      changedSheets: effectiveRenames.length + adds.length + deletes.length,
+    }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+function readRowNumber(element: string): number | null {
+  const openTag = /^<row\b[^>]*?>/.exec(element)?.[0]
+  if (!openTag) return null
+  const value = attrRawValue(openTag, 'r')
+  const row = Number(value)
+  return Number.isInteger(row) && row >= 1 ? row : null
+}
+
+function buildColsXml(colWidths: ReadonlyMap<number, number>): string {
+  const entries = [...colWidths.entries()].sort((a, b) => a[0] - b[0])
+  if (entries.length === 0) return ''
+  const parts: string[] = []
+  let start = entries[0]![0]
+  let end = start
+  let width = entries[0]![1]
+  const flush = (): void => {
+    parts.push(
+      `<col min="${start + 1}" max="${end + 1}" width="${(width / 6).toFixed(2)}" customWidth="1"/>`,
+    )
+  }
+  for (let i = 1; i < entries.length; i += 1) {
+    const [col, value] = entries[i]!
+    if (col === end + 1 && Math.abs(value - width) < 0.01) {
+      end = col
+      continue
+    }
+    flush()
+    start = col
+    end = col
+    width = value
+  }
+  flush()
+  return `<cols>${parts.join('')}</cols>`
+}
+
+function replaceColsXml(sheetXml: string, colWidths: ReadonlyMap<number, number>): string {
+  const block = buildColsXml(colWidths)
+  const existing = /<cols\b[^>]*?(?:\/>|>[\s\S]*?<\/cols>)/.exec(sheetXml)
+  if (existing) {
+    return (
+      sheetXml.slice(0, existing.index) +
+      block +
+      sheetXml.slice(existing.index + existing[0].length)
+    )
+  }
+  if (!block) return sheetXml
+  if (sheetXml.includes('<sheetData')) {
+    return sheetXml.replace('<sheetData', `${block}<sheetData`)
+  }
+  if (sheetXml.includes('</worksheet>')) {
+    return sheetXml.replace('</worksheet>', `${block}</worksheet>`)
+  }
+  return sheetXml
+}
+
+function replaceRowHeightsXml(sheetXml: string, rowHeights: ReadonlyMap<number, number>): string {
+  const fullMatch = /<sheetData\b[^>]*?(?:\/>|>[\s\S]*?<\/sheetData>)/.exec(sheetXml)
+  if (!fullMatch) return sheetXml
+  const element = fullMatch[0]
+  const openEnd = element.indexOf('>') + 1
+  const openTag = element.slice(0, openEnd)
+  const selfClosing = /\/>$/.test(openTag)
+  const inner = selfClosing ? '' : element.slice(openEnd, -'</sheetData>'.length)
+  const existingRows = new Set<number>()
+  let nextInner = inner.replace(/<row\b[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g, (rowElement) => {
+    const rowNumber = readRowNumber(rowElement)
+    if (rowNumber === null) return rowElement
+    existingRows.add(rowNumber)
+    const rowOpenEnd = rowElement.indexOf('>') + 1
+    const open = rowElement.slice(0, rowOpenEnd)
+    let nextOpen = open
+    if (rowHeights.has(rowNumber)) {
+      nextOpen = setOpenTagAttr(
+        setOpenTagAttr(open, 'ht', (rowHeights.get(rowNumber)! * 0.75).toFixed(2)),
+        'customHeight',
+        '1',
+      )
+    } else if (/\s(?:ht|customHeight)=/.test(open)) {
+      nextOpen = removeAttrValue(removeAttrValue(open, 'ht'), 'customHeight')
+    }
+    if (nextOpen === open) return rowElement
+    return nextOpen + rowElement.slice(rowOpenEnd)
+  })
+  const missing = [...rowHeights.keys()]
+    .filter((row) => !existingRows.has(row))
+    .sort((a, b) => a - b)
+  for (const row of missing) {
+    const rowXml = `<row r="${row}" ht="${(rowHeights.get(row)! * 0.75).toFixed(2)}" customHeight="1"/>`
+    const rowPattern = /<row\b[^>]*?\br="(\d+)"/g
+    let inserted = false
+    for (const rowMatch of nextInner.matchAll(rowPattern)) {
+      if (Number(rowMatch[1]) > row) {
+        nextInner = nextInner.slice(0, rowMatch.index) + rowXml + nextInner.slice(rowMatch.index)
+        inserted = true
+        break
+      }
+    }
+    if (!inserted) nextInner += rowXml
+  }
+  if (selfClosing && nextInner.length === 0) return sheetXml
+  const nextOpen = selfClosing ? openTag.replace(/\/>$/, '>') : openTag
+  const replacement = `${nextOpen}${nextInner}</sheetData>`
+  return (
+    sheetXml.slice(0, fullMatch.index) +
+    replacement +
+    sheetXml.slice(fullMatch.index + element.length)
+  )
+}
+
+/** 写回列宽与行高；像素值按 Excel 列宽单位/磅值转换，保留其它工作表与单元格内容。 */
+export async function patchXlsxSheetSizes(
+  data: Uint8Array,
+  edits: readonly XlsxSheetSizeEdit[],
+): Promise<XlsxPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedCells: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-xlsx' }
+  }
+  if (!zip.file('xl/workbook.xml')) return { bytes: null, reason: 'no-workbook' }
+  const sheetPaths = await resolveSheetPaths(zip)
+  if (!sheetPaths) return { bytes: null, reason: 'no-workbook' }
+  try {
+    for (const edit of edits) {
+      const path = sheetPaths.get(edit.sheet)
+      if (!path) return { bytes: null, reason: 'no-sheet' }
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'no-sheet' }
+      const colWidths = new Map<number, number>()
+      for (const [key, value] of Object.entries(edit.colWidths)) {
+        const col = Number(key)
+        if (!Number.isInteger(col) || col < 0) return { bytes: null, reason: 'invalid-cell' }
+        if (!Number.isFinite(value) || value <= 0) continue
+        colWidths.set(col, value)
+      }
+      const rowHeights = new Map<number, number>()
+      for (const [key, value] of Object.entries(edit.rowHeights)) {
+        const row = Number(key)
+        if (!Number.isInteger(row) || row < 1) return { bytes: null, reason: 'invalid-cell' }
+        if (!Number.isFinite(value) || value <= 0) continue
+        rowHeights.set(row, value)
+      }
+      const xml = await entry.async('string')
+      zip.file(path, replaceRowHeightsXml(replaceColsXml(xml, colWidths), rowHeights))
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedCells: edits.length }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
