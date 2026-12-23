@@ -5,7 +5,7 @@
  * shares-index.json；公开读取走 /s/<shareId>/ 与 /api/shares/<shareId>/bundle，导入复用 publishArtifact。
  * 不依赖 usemagpie.ai 或任何付费服务。
  */
-import { randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { existsSync, promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { acquireFileLock, FileLockError } from './relay-magpie-file-lock.js'
@@ -67,6 +67,15 @@ export interface ShareAccessState {
   links: ShareInviteLink[]
 }
 
+export interface ShareEmailChallenge {
+  id: string
+  emailHash: string
+  codeHash: string
+  created: number
+  exp: number
+  tries: number
+}
+
 export interface ArtifactShareRecord extends ShareAccessState {
   id: string
   url: string
@@ -76,6 +85,10 @@ export interface ArtifactShareRecord extends ShareAccessState {
   at: string
   data?: boolean
   note?: string
+  /** 已通过邮箱验证的访客：访客 id -> 小写邮箱的 SHA-256（不保存明文邮箱）。 */
+  visitorEmails?: Record<string, string>
+  emailChallenges?: ShareEmailChallenge[]
+  emailSends?: Array<{ emailHash: string; at: number }>
 }
 
 interface ShareIndex {
@@ -227,6 +240,11 @@ async function readShareRecord(
     acl: Array.isArray(parsed.acl) ? parsed.acl : [],
     requests: Array.isArray(parsed.requests) ? parsed.requests : [],
     links: Array.isArray(parsed.links) ? parsed.links : [],
+    ...(parsed.visitorEmails && typeof parsed.visitorEmails === 'object'
+      ? { visitorEmails: parsed.visitorEmails }
+      : {}),
+    ...(Array.isArray(parsed.emailChallenges) ? { emailChallenges: parsed.emailChallenges } : {}),
+    ...(Array.isArray(parsed.emailSends) ? { emailSends: parsed.emailSends } : {}),
   }
 }
 
@@ -325,6 +343,9 @@ export async function shareArtifactLatest(
       acl: old?.acl ?? [],
       requests: old?.requests ?? [],
       links: old?.links ?? [],
+      ...(old?.visitorEmails ? { visitorEmails: old.visitorEmails } : {}),
+      ...(old?.emailChallenges ? { emailChallenges: old.emailChallenges } : {}),
+      ...(old?.emailSends ? { emailSends: old.emailSends } : {}),
     }
     if (latest.capabilities?.db) await ensureSharedDataSeed(id, shareId, env)
     await writeShareRecord(id, record, env)
@@ -471,9 +492,214 @@ export async function createShareAccessRequest(
 }
 
 /** ACL 中某个访客（按 visitor id）被授予的角色。 */
+export function shareEmailHash(email: string): string {
+  return createHash('sha256').update(email.trim().toLowerCase()).digest('hex')
+}
+
+function isShareEmailSubject(subject: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subject)
+}
+
 export function shareAclRole(record: ArtifactShareRecord, visitor: string): ShareRole | null {
   if (!visitor) return null
-  return record.acl.find((entry) => entry.subject === visitor)?.role ?? null
+  const direct = record.acl.find((entry) => entry.subject === visitor)
+  if (direct) return direct.role
+  const emailHash = record.visitorEmails?.[visitor]
+  if (!emailHash) return null
+  const byEmail = record.acl.find(
+    (entry) => isShareEmailSubject(entry.subject) && shareEmailHash(entry.subject) === emailHash,
+  )
+  return byEmail?.role ?? null
+}
+
+export interface VisitorEmailSendRequest {
+  to: string
+  subject: string
+  html: string
+  text: string
+  scene: string
+  metadata?: Record<string, unknown>
+}
+
+export interface VisitorEmailSendResult {
+  sent: boolean
+  stub?: boolean
+  provider?: string
+}
+
+export type VisitorEmailSender = (opts: VisitorEmailSendRequest) => Promise<VisitorEmailSendResult>
+
+const VISITOR_EMAIL_CODE_TTL_MS = 10 * 60_000
+const VISITOR_EMAIL_MAX_TRIES = 5
+const VISITOR_EMAIL_SENDS_PER_HOUR = 5
+
+function visitorEmailSenderDefault(): VisitorEmailSender {
+  return async (opts) => {
+    const { sendEmail } = await import('./email-service.js')
+    return sendEmail({
+      to: opts.to,
+      subject: opts.subject,
+      html: opts.html,
+      text: opts.text,
+      scene: opts.scene,
+      ...(opts.metadata ? { metadata: opts.metadata } : {}),
+    })
+  }
+}
+
+function visitorEmailCodeHash(
+  record: ArtifactShareRecord,
+  challengeId: string,
+  code: string,
+): string {
+  return createHmac('sha256', record.token).update(`${challengeId}:${code}`).digest('hex')
+}
+
+export interface RequestVisitorEmailResult {
+  sent: boolean
+  mail: boolean
+  expiresIn: number
+  challengeId: string
+}
+
+export async function requestShareVisitorEmailCode(
+  shareId: string,
+  visitor: string,
+  emailInput: string,
+  send: VisitorEmailSender = visitorEmailSenderDefault(),
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<RequestVisitorEmailResult> {
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(visitor)) {
+    throw new ArtifactError('bad_request', 'visitor id is not valid')
+  }
+  const email = emailInput.trim().toLowerCase()
+  if (!isShareEmailSubject(email)) {
+    throw new ArtifactError('bad_request', 'email is not a valid email address')
+  }
+  const emailHash = shareEmailHash(email)
+  const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
+  const challengeId = randomBytes(9).toString('hex')
+  const now = Date.now()
+  await withShareLock(env, async () => {
+    const record = await resolveSharedArtifact(shareId, env)
+    if (!record) throw new ArtifactError('not_found', 'there is no such shared artifact')
+    const cutoffHour = now - 3600_000
+    const cutoffDay = now - 24 * 3600_000
+    const sends = (record.emailSends ?? []).filter((s) => s.at > cutoffDay)
+    const perEmail = sends.filter((s) => s.emailHash === emailHash && s.at > cutoffHour).length
+    if (perEmail >= VISITOR_EMAIL_SENDS_PER_HOUR) {
+      throw new ArtifactError('too_many_requests', 'too many verification codes for this email')
+    }
+    record.emailSends = [...sends, { emailHash, at: now }].slice(-500)
+    const challenges = (record.emailChallenges ?? []).filter((c) => c.created > cutoffDay)
+    record.emailChallenges = [
+      ...challenges.filter((c) => c.emailHash !== emailHash),
+      {
+        id: challengeId,
+        emailHash,
+        codeHash: visitorEmailCodeHash(record, challengeId, code),
+        created: now,
+        exp: now + VISITOR_EMAIL_CODE_TTL_MS,
+        tries: 0,
+      },
+    ].slice(-200)
+    await writeShareRecord(record.artifactId, record, env)
+  })
+  let sent = false
+  try {
+    const result = await send({
+      to: email,
+      subject: 'Your share verification code',
+      html: `<p>Your verification code is <strong>${code}</strong>.</p><p>It expires in 10 minutes. If you didn't ask for this, ignore this email.</p>`,
+      text: `Your verification code is ${code}. It expires in 10 minutes. If you didn't ask for this, ignore this email.`,
+      scene: 'login',
+      metadata: { shareId },
+    })
+    sent = Boolean(result.sent)
+  } catch {
+    sent = false
+  }
+  if (!sent) {
+    await withShareLock(env, async () => {
+      const record = await resolveSharedArtifact(shareId, env)
+      if (!record?.emailChallenges) return
+      record.emailChallenges = record.emailChallenges.filter((c) => c.id !== challengeId)
+      await writeShareRecord(record.artifactId, record, env)
+    })
+    return { sent: false, mail: false, expiresIn: 0, challengeId: '' }
+  }
+  return {
+    sent: true,
+    mail: true,
+    expiresIn: Math.floor(VISITOR_EMAIL_CODE_TTL_MS / 1000),
+    challengeId,
+  }
+}
+
+export interface VerifyVisitorEmailResult {
+  visitor: string
+  emailHash: string
+}
+
+export async function verifyShareVisitorEmailCode(
+  shareId: string,
+  visitor: string,
+  emailInput: string,
+  code: string,
+  challengeId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<VerifyVisitorEmailResult> {
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(visitor)) {
+    throw new ArtifactError('bad_request', 'visitor id is not valid')
+  }
+  const email = emailInput.trim().toLowerCase()
+  if (!isShareEmailSubject(email)) {
+    throw new ArtifactError('bad_request', 'email is not a valid email address')
+  }
+  const cleanCode = code.trim()
+  if (!/^\d{6}$/.test(cleanCode)) {
+    throw new ArtifactError('bad_request', 'code must be 6 digits')
+  }
+  const wantedChallenge = challengeId.trim()
+  if (!wantedChallenge || !/^[a-f0-9]{8,64}$/i.test(wantedChallenge)) {
+    throw new ArtifactError('bad_request', 'challenge id is not valid')
+  }
+  const emailHash = shareEmailHash(email)
+  return withShareLock(env, async () => {
+    const record = await resolveSharedArtifact(shareId, env)
+    if (!record) throw new ArtifactError('not_found', 'there is no such shared artifact')
+    const now = Date.now()
+    const challenges = record.emailChallenges ?? []
+    const challenge = challenges.find((c) => c.id === wantedChallenge && c.emailHash === emailHash)
+    if (!challenge) {
+      throw new ArtifactError('bad_request', 'verification code is invalid or expired')
+    }
+    if (challenge.exp <= now || challenge.tries >= VISITOR_EMAIL_MAX_TRIES) {
+      record.emailChallenges = challenges.filter((c) => c.id !== challenge.id)
+      await writeShareRecord(record.artifactId, record, env)
+      throw new ArtifactError('bad_request', 'verification code is invalid or expired')
+    }
+    const expected = Buffer.from(visitorEmailCodeHash(record, challenge.id, cleanCode), 'hex')
+    const actual = Buffer.from(challenge.codeHash, 'hex')
+    const matched = expected.length === actual.length && timingSafeEqual(expected, actual)
+    if (!matched) {
+      challenge.tries += 1
+      if (challenge.tries >= VISITOR_EMAIL_MAX_TRIES) {
+        record.emailChallenges = challenges.filter((c) => c.id !== challenge.id)
+      }
+      await writeShareRecord(record.artifactId, record, env)
+      throw new ArtifactError('bad_request', 'verification code is invalid or expired')
+    }
+    record.emailChallenges = challenges.filter((c) => c.id !== challenge.id)
+    const existingAccount = Object.entries(record.visitorEmails ?? {}).find(
+      ([, hash]) => hash === emailHash,
+    )?.[0]
+    const account = existingAccount ?? visitor
+    record.visitorEmails = { ...(record.visitorEmails ?? {}), [account]: emailHash }
+    await writeShareRecord(record.artifactId, record, env)
+    emitArtifactShareAccessChanged(record.id)
+    return { visitor: account, emailHash }
+  })
 }
 
 function requireRole(raw: unknown, fallback: ShareRole, field: string): ShareRole {
