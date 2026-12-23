@@ -2527,3 +2527,12 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条测试补充 `accept: text/html` 断言返回 HTML、含 nonce CSP、含申请按钮与接口路径、不泄露内部标题/ACL 字样。
 - **验证读数**：share-live **8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：尚未接入按邮箱身份登录与邀请邮件；分享页目前仅有申请表单，没有评论/版本切换等访客界面；`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 392 批（2026-12-24）：分享运行时访客显示名取自访问申请
+
+- **缺口与目标**：分享页运行时 `viewer.name` 恒为空字符串；访客提交访问申请时已留姓名，批准后页面仍无法使用该显示名。本批复用 `share.requests` 的申请记录填充访客显示名。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：`sharedPageRuntimeConfig` 按 `visitorId` 查找访问申请记录，`viewer.name` 返回 `asked?.name ?? ''`，未申请访客仍为空字符串。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条测试在批准后断言 `cfg.viewer` 含 `name: '访客甲'`。
+- **验证读数**：share-live **8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：访客显示名仅来自其最近一条申请记录，尚未接入邮箱登录头像/身份体系；`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。

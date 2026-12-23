@@ -721,7 +721,7 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       })
       expect(page.statusCode).toBe(200)
       const cfg = runtimeConfigOf(page.body)
-      expect(cfg.viewer).toMatchObject({ canEdit: true, guest: true })
+      expect(cfg.viewer).toMatchObject({ canEdit: true, guest: true, name: '访客甲' })
       const token = String(cfg.token)
       const written = await dbCall(server, shareId, token, {
         op: 'set',
