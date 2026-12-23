@@ -17,7 +17,7 @@ import os from 'node:os'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
-import { readFileSync, statSync, promises as fsp } from 'node:fs'
+import { readFileSync, statSync, writeFileSync, promises as fsp } from 'node:fs'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -6600,7 +6600,14 @@ const INACTIVE_TARGET_APP_SHELL_CORE_ROUTES = [
   '/orders', '/subscriptions', '/notifications', '/favorites', '/memory', '/developer/relay', '/developer/relay/keys',
   '/community/asks/edit', '/knowledge-base/edit', '/news/free-tokens', '/news/weekly',
 ]
-const INACTIVE_APP_SHELL_STAGE_SET = new Set(INACTIVE_TARGET_APP_SHELL_CORE_ROUTES)
+const INACTIVE_APP_SHELL_STAGE_SET = new Set([...INACTIVE_TARGET_APP_SHELL_CORE_ROUTES, ...APP_SHELL_PREWARM_ROUTES])
+// 切流前置闸等待备色预热完成的进度文件：切流前把 492 条路由都在备色渲染/暂存完，
+// 切流后所有公开页与应用外壳都从暂存水合，不再出现首批访客吃新进程冷 SSR 的秒级窗口。
+const INACTIVE_PREWARM_STATE_FILE = process.env.IHUI_LOCAL_EDGE_INACTIVE_PREWARM_STATE ||
+  resolve(ACTIVE_WEB_BG_FILE, '..', 'edge-inactive-prewarm.json')
+function writeInactivePrewarmState(state) {
+  try { writeFileSync(INACTIVE_PREWARM_STATE_FILE, JSON.stringify(state)) } catch {}
+}
 let inactiveTargetWarmPromise = null
 let inactiveTargetWarmLastCheckAt = 0
 let inactiveTargetWarmSeenKey = ''
@@ -6784,6 +6791,18 @@ function prewarmInactiveWebTarget() {
   const startActive = active
   const routes = inactiveTargetWarmRoutes()
   const startedAt = Date.now()
+  const prewarmState = {
+    color: targetColor,
+    sha,
+    total: routes.length,
+    ok: 0,
+    fail: 0,
+    completed: false,
+    stopped: false,
+    startedAt,
+    updatedAt: startedAt,
+  }
+  writeInactivePrewarmState(prewarmState)
   stagedBucketForBuild(sha)
   const promise = (async () => {
     let cursor = 0
@@ -6804,6 +6823,12 @@ function prewarmInactiveWebTarget() {
         if (activeWebColor !== startActive) break
         if (result.ok) {
           ok += 1
+          if (ok % 16 === 0) {
+            prewarmState.ok = ok
+            prewarmState.fail = fail
+            prewarmState.updatedAt = Date.now()
+            writeInactivePrewarmState(prewarmState)
+          }
           if (stagePlan && result.raw) {
             try {
               if (stagePlan.kind === 'dynamic') {
@@ -6823,8 +6848,22 @@ function prewarmInactiveWebTarget() {
     const stagedCount = bucket ? bucket.entries.size + bucket.dynamicEntries.size : 0
     const adoptedCount = adoptedStagedHtml && adoptedStagedHtml.revision === sha
       ? adoptedStagedHtml.entries.size + adoptedStagedHtml.dynamicEntries.size : 0
-    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} staged=${stagedCount} adopted=${adoptedCount} stopped=${activeWebColor !== startActive} ${Date.now() - startedAt}ms`)
-  })().catch(() => {}).finally(() => {
+    const stopped = activeWebColor !== startActive
+    prewarmState.ok = ok
+    prewarmState.fail = fail
+    prewarmState.stopped = stopped
+    prewarmState.completed = !stopped
+    prewarmState.staged = stagedCount + adoptedCount
+    prewarmState.finishedAt = Date.now()
+    prewarmState.updatedAt = prewarmState.finishedAt
+    writeInactivePrewarmState(prewarmState)
+    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} staged=${stagedCount} adopted=${adoptedCount} stopped=${stopped} ${Date.now() - startedAt}ms`)
+  })().catch(() => {
+    prewarmState.completed = false
+    prewarmState.stopped = true
+    prewarmState.updatedAt = Date.now()
+    writeInactivePrewarmState(prewarmState)
+  }).finally(() => {
     if (inactiveTargetWarmPromise === promise) inactiveTargetWarmPromise = null
   })
   inactiveTargetWarmPromise = promise

@@ -6344,8 +6344,17 @@ if ($webBg) {
     if ($bgGate -and (Test-Path -LiteralPath $edgePreScript) -and ($buildSha -match '^[0-9a-f]{7,40}$') -and $edgeTargetPort -gt 0) {
         $edgePreSha = $buildSha.ToLowerInvariant()
         $edgePreCmd = ('"{0}" "{1}" --color {2} --sha {3} --port {4}' -f $bgNode, $edgePreScript, $webTarget, $edgePreSha, $edgeTargetPort)
-        $bgGate = "$edgePreCmd && $bgGate"
+        $edgeBaseGateCmd = $bgGate
+        $bgGate = "$edgePreCmd && $edgeBaseGateCmd"
         Log "[EDGE-PREBUILD] 切流前预构建并入前置闸:target=$webTarget sha=$($edgePreSha.Substring(0,[Math]::Min(10,$edgePreSha.Length))) port=$edgeTargetPort"
+        # 切流前等边缘把目标色全部公开页/应用外壳渲染并暂存完再切流，消除首批访客冷 SSR 的秒级窗口；
+        # 等待器本身失败/超时只告警放行，不阻断部署。
+        $edgeWarmWaitScript = Join-Path $Root 'deploy\win\edge-inactive-prewarm-wait.mjs'
+        if (Test-Path -LiteralPath $edgeWarmWaitScript) {
+            $edgeWarmWaitCmd = ('"{0}" "{1}" --color {2} --sha {3}' -f $bgNode, $edgeWarmWaitScript, $webTarget, $edgePreSha)
+            $bgGate = "$edgePreCmd && $edgeWarmWaitCmd && $edgeBaseGateCmd"
+            Log "[EDGE-PREBUILD] 切流前等待目标色全量预热:target=$webTarget sha=$($edgePreSha.Substring(0,[Math]::Min(10,$edgePreSha.Length)))"
+        }
     }
     $bgGateArgs = @()
     if ($bgGate) { $bgGateArgs = @('--gate-cmd', $bgGate, '--gate-timeout', '300') }
