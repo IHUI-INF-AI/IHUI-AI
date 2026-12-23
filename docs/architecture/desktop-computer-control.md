@@ -313,6 +313,16 @@ desktop_computer 安全内核
 - **复用枚举**:直接复用 8.15 的 `visible_top_level_windows()`,只列可见、有标题、非本进程的顶层窗口,不另写第二套窗口遍历。
 - **回执结构**:在 `activeWindow` 对象上附加 `openWindows` 数组(`{title, appName, windowId}`,标题截断到 80 字)、`openWindowsCount` 总数与 `openWindowsTruncated` 是否超过 40 个;最多返回前 40 个窗口,避免上下文被长列表占满。
 - **只读与边界**:只返回窗口标题、应用名与句柄,不读窗口内容、不截屏、不注入输入;仍受总开关和急停/接管状态约束,但作为只读观察不弹本机确认。MCP `desktop_observe` 不会把 `includeWindows` 传给截屏动作,只在 `active_window` 上透传。
+- **截屏被隐私屏蔽时仍给窗口信息**:即使截屏因隐私保护失败(`PRIVACY_SHIELDED`),`desktop_observe` 仍会继续请求 `active_window` 并附上 `activeWindow`(含 `includeWindows` 列表),模型能知道当前或可切换的窗口,但看不到屏幕内容和控件列表。
+
+### 8.17 模型窗口管理 close_window / minimize_window / maximize_window / show_desktop(平台独占:Windows 桌面端)
+
+`desktop_act` 单步与 `steps` 小计划开放四个已有本地快捷动作,补齐"切窗口—最小化/最大化—关闭—回到桌面"的窗口管理闭环。
+
+- **复用实现**:直接复用 `desktop_computer.rs` 的 `window_control`(关闭/最小化/最大化,作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程外部前台窗口)与 `show_desktop`(发送 `Win+D`),不新增第二套窗口操作代码。
+- **入参与回执**:四个动作都不需要额外参数;成功返回 `{windowAction: 动作名}`。没有可操作外部窗口时返回 `NO_FOREGROUND_WINDOW`(当前没有可操作的前台窗口)。
+- **安全门**:仍走总开关、白名单、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档模式和隐私输入拦截;`close_window` 命中危险动作,默认模式下也必须由李总在本机确认框批准,模型不能自批;`show_desktop` 只发送系统显示桌面组合键,不改文件或剪贴板。
+- **建议用法**:窗口管理动作前先 `desktop_observe(includeWindows)` 确认目标,或用 `expectWindow` 绑定当前窗口;切到别的窗口可用 `activate_window`,再执行 `minimize_window` / `maximize_window` / `close_window`。
 
 ## 9. 验证
 

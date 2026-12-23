@@ -180,3 +180,71 @@ def test_desktop_observe_include_windows_forwarding(monkeypatch) -> None:
     assert calls[1] == ("computer", "active_window", {"includeWindows": True})
     assert result["activeWindow"]["openWindows"][1]["appName"] == "calc"
     assert result["activeWindow"]["openWindowsCount"] == 2
+
+
+def test_desktop_observe_keeps_window_list_when_screenshot_shielded(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        if action == "screenshot_screen":
+            return {"ok": False, "error": "隐私保护，已拦下这次截屏", "errorCode": "PRIVACY_SHIELDED"}
+        return {
+            "ok": True,
+            "result": {
+                "data": {
+                    "title": "1Password",
+                    "openWindows": [{"title": "1Password", "appName": "1Password", "windowId": "9"}],
+                    "openWindowsCount": 1,
+                }
+            },
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    result = asyncio.run(mcp_server._tool_desktop_observe({"includeWindows": True}))
+    assert result["ok"] is False and result["errorCode"] == "PRIVACY_SHIELDED"
+    assert result["activeWindow"]["title"] == "1Password"
+    assert calls[1] == ("computer", "active_window", {"includeWindows": True})
+
+
+def test_desktop_act_routes_window_management_actions(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"windowAction": action}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    for action in ("minimize_window", "maximize_window", "close_window", "show_desktop"):
+        result = asyncio.run(
+            mcp_server._tool_desktop_act(
+                {"action": action, "expectWindow": "记事本" if action != "show_desktop" else "桌面"}
+            )
+        )
+        assert result["ok"] and result["requestedAction"] == action
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"steps": [{"action": "minimize_window", "delayMs": 150}, {"action": "show_desktop"}]}
+        )
+    )
+    assert plan["ok"] and plan["completedSteps"] == 2
+    assert [c[1] for c in calls] == [
+        "minimize_window",
+        "maximize_window",
+        "close_window",
+        "show_desktop",
+        "minimize_window",
+        "show_desktop",
+    ]
+    assert calls[2][2] == {"expectWindow": "记事本"}
+    assert calls[4][2] == {}
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    single = props["action"]["enum"]
+    steps = props["steps"]["items"]["properties"]["action"]["enum"]
+    for action in ("minimize_window", "maximize_window", "close_window", "show_desktop"):
+        assert action in single and action in steps

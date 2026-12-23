@@ -8758,6 +8758,10 @@ _DESKTOP_ACT_ALLOWED_ACTIONS = frozenset(
         "mouse_click",
         "launch_app",
         "activate_window",
+        "close_window",
+        "minimize_window",
+        "maximize_window",
+        "show_desktop",
         "click_label",
         "click_index",
         "keyboard_type",
@@ -8785,7 +8789,7 @@ async def _tool_desktop_observe(arguments: dict[str, Any]) -> dict[str, Any]:
     shot_args = {k: v for k, v in args.items() if k != "includeWindow"}
     shot = await _tool_agent_control("computer", "screenshot_screen", shot_args)
     shot["tool"] = "desktop_observe"
-    if include_window and shot.get("ok"):
+    if include_window:
         win_args: dict[str, Any] = {}
         if timeout is not None:
             win_args["timeout"] = timeout
@@ -18338,15 +18342,17 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="desktop_act",
-        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(打开安全白名单应用/切到指定窗口/点击/按控件标签或序号点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认;可用 expectWindow 限定前台窗口,不匹配就不动手;可配 waitWindowMs(≤5000)等窗口出现再动手。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
+        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(打开安全白名单应用/切到指定窗口/最小化最大化关闭当前窗口/显示桌面/点击/按控件标签或序号点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认;可用 expectWindow 限定前台窗口,不匹配就不动手;可配 waitWindowMs(≤5000)等窗口出现再动手。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
         input_schema={
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string",
-                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动、mouse_click 点击、launch_app 打开白名单应用、activate_window 切到指定窗口、click_label 按控件标签点击、click_index 按控件序号点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
+                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动、mouse_click 点击、launch_app 打开白名单应用、activate_window 切到指定窗口、minimize_window/maximize_window/close_window 窗口管理、show_desktop 显示桌面、click_label 按控件标签点击、click_index 按控件序号点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
                     "enum": [
-                        "screenshot_screen", "mouse_move", "mouse_click", "launch_app", "activate_window", "click_label", "click_index", "keyboard_type",
+                        "screenshot_screen", "mouse_move", "mouse_click", "launch_app", "activate_window",
+                        "minimize_window", "maximize_window", "close_window", "show_desktop",
+                        "click_label", "click_index", "keyboard_type",
                         "mouse_scroll", "keyboard_press", "keyboard_hotkey", "active_window",
                         "clipboard_get", "clipboard_set", "overlay_annotate",
                         "session_status", "session_resume", "session_stop",
@@ -18364,7 +18370,9 @@ _TOOLS: list[MCPTool] = [
                                 "type": "string",
                                 "description": "这一步的桌面动作",
                                 "enum": [
-                                    "screenshot_screen", "mouse_move", "mouse_click", "launch_app", "activate_window", "click_label", "click_index", "keyboard_type",
+                                    "screenshot_screen", "mouse_move", "mouse_click", "launch_app", "activate_window",
+                                    "minimize_window", "maximize_window", "close_window", "show_desktop",
+                                    "click_label", "click_index", "keyboard_type",
                                     "mouse_scroll", "keyboard_press", "keyboard_hotkey", "active_window",
                                     "clipboard_get", "clipboard_set", "overlay_annotate",
                                     "session_status", "session_resume", "session_stop",
