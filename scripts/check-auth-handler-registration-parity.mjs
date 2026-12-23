@@ -48,6 +48,7 @@ import { gitRaw, selectFace, Undetermined } from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 // G-322:带值旗标的**唯一取值出口**(值必须存在且不以 `-` 开头,否则判死,绝不折回默认)。
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { makeRootFaceReader } from './lib/scan-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000

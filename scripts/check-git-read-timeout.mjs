@@ -43,6 +43,7 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 // 同一份 HEAD 代码会在"恒红"与"假绿"之间来回跳(口径同 70/77/83/98/101/113)。
 import { Undetermined, assertRepoRoot, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
+import { makeFaceReader } from './lib/scan-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)

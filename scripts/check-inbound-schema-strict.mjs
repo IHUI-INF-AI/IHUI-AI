@@ -84,6 +84,7 @@ import {
   newOccurrences,
   readParentTexts,
 } from './lib/merge-delta.mjs'
+import { makeRootFaceReader } from './lib/scan-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000

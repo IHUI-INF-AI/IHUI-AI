@@ -41,6 +41,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
 import { gitRaw, selectFace, Undetermined, FACE_LABEL } from './lib/face-reader.mjs'
+import { makeFaceReader } from './lib/scan-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */

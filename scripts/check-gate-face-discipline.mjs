@@ -56,6 +56,7 @@ import {
   scanSpans,
 } from './lib/code-mask.mjs'
 import { flagValue } from './lib/flag-value.mjs'
+import { makeFaceReader } from './lib/scan-utils.mjs'
 
 export { maskComments }
 // 遮噪**不复用** `check-compaction-denominator.mjs` 的 `markHidden`:那一档连字符串一起抹,

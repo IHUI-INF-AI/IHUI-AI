@@ -118,6 +118,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { makeFaceReader } from './lib/scan-utils.mjs'
 
 // 判定面取材一律走共用层(与门 80 同口径):全量判 HEAD blob、`--staged` 判索引 blob。
 // ⚠️ 本门**不**自己写 `execFileSync('git', …)`:本机派生面 EBUSY 病灶正是"不写 stdio 的派生",

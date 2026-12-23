@@ -118,6 +118,7 @@ import { fileURLToPath } from 'node:url'
 import { selectFace } from './lib/face-reader.mjs'
 // 遮罩/分词只有一份:两面(注释抹掉 / 注释+串都抹掉)与串区间全部出自这一层,本门不自带词法器。
 import { maskFaces } from './lib/radius-roles.mjs'
+import { makeRootFaceReader } from './lib/scan-utils.mjs'
 // 属性区 → 键/类名的取用一律走 jsx-scope 那一份(证据窗的语义只许有一把尺子,§0.6)
 import { attrNames, hasJsxShape, scanJsx, tagBase } from './lib/jsx-scope.mjs'
 import { objectScope } from './lib/box-geometry.mjs'

@@ -88,6 +88,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { maskComments, maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { Undetermined, selectFace } from './lib/face-reader.mjs'
 import { localDayKey } from './lib/today.mjs'
+import { makeRootFaceReader } from './lib/scan-utils.mjs'
 
 const GIT_TIMEOUT = 180_000
 const HERE = dirname(fileURLToPath(import.meta.url))

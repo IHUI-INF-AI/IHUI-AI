@@ -73,6 +73,7 @@ import { maskCommentsAndStrings, maskCommentsStringsAndRegex } from './lib/code-
 // 带值旗标取值的唯一出口(G-322):`--root` 的"给了旗标就必须有值"判据不在此重写。
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { Undetermined, assertRepoRoot, gitRaw, selectFace } from './lib/face-reader.mjs'
+import { makeFaceReader } from './lib/scan-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,禁止 process.cwd() 定根,禁止硬编码盘符) */
