@@ -16,8 +16,17 @@ import {
   readArtifactMeta,
   type ArtifactMeta,
 } from './relay-magpie-artifacts.js'
+import { invokeArtifactEndpoint } from './relay-magpie-artifacts-endpoints.js'
 import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
 import { artifactRoomHub, type ArtifactRoomSocket } from './relay-magpie-artifacts-room.js'
+import {
+  deleteServerFile,
+  getServerState,
+  putServerFile,
+  readServerSeq,
+  syncServerOps,
+  watchServerSeq,
+} from './relay-magpie-artifacts-server.js'
 import {
   ArtifactRuntimeError,
   artifactPageToken,
@@ -110,6 +119,8 @@ export async function sharedPageRuntimeConfig(
   const caps: Record<string, unknown> = {}
   if (declared.db) caps.db = declared.db
   if (declared.room) caps.room = declared.room
+  if (declared.endpoints) caps.endpoints = declared.endpoints
+  if (declared.server) caps.server = declared.server
   return {
     api: `/api/shares/${share.id}/rt`,
     token: await shareRuntimeToken(share.id, visitorId),
@@ -129,7 +140,7 @@ export async function sharedPageRuntimeConfig(
 
 async function loadLiveShare(
   shareId: string,
-  capability: 'db' | 'room',
+  capability: 'db' | 'room' | 'endpoints' | 'server',
 ): Promise<{ share: ArtifactShareRecord; meta: ArtifactMeta }> {
   const share = await resolveSharedArtifact(shareId)
   if (!share) throw new ArtifactRuntimeError('revoked', 'this shared artifact is gone', 404)
@@ -161,12 +172,84 @@ export async function handleShareRuntimePost(
     const params = request.params as { shareId?: string; call?: string }
     const shareId = String(params.shareId ?? '')
     const call = String(params.call ?? '')
-    if (call !== 'db') {
+    if (call !== 'db' && call !== 'endpoints' && call !== 'server') {
       throw new ArtifactRuntimeError('not_found', 'no such shared runtime call', 404)
     }
     const body = parseBody(request)
     const visitorId = await verifyShareRuntimeToken(shareId, strField(body.t))
     if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
+    if (call === 'endpoints') {
+      const { share } = await loadLiveShare(shareId, 'endpoints')
+      const writable = shareRoleCanWrite(share.defaultRole)
+      const res = await invokeArtifactEndpoint(
+        share.artifactId,
+        share.version,
+        {
+          method: body.method,
+          path: strField(body.path),
+          query:
+            body.query && typeof body.query === 'object' && !Array.isArray(body.query)
+              ? (body.query as Record<string, string>)
+              : undefined,
+          body: body.body,
+        },
+        {
+          id: `v-${visitorId}`,
+          level: writable ? 'interact' : 'view',
+          isOwner: false,
+        },
+      )
+      return reply
+        .header('Content-Type', 'application/json; charset=utf-8')
+        .header('Cache-Control', 'no-store')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(JSON.stringify(res))
+    }
+    if (call === 'server') {
+      const { share } = await loadLiveShare(shareId, 'server')
+      const writable = shareRoleCanWrite(share.defaultRole)
+      const op = strField(body.op) || 'get'
+      const sinceRaw = Number(body.sinceSeq ?? 0)
+      const sinceSeq = Number.isFinite(sinceRaw) && sinceRaw > 0 ? Math.floor(sinceRaw) : 0
+      const mutating = op === 'push' || op === 'file_put' || op === 'file_delete'
+      if (mutating && !writable) {
+        throw new ArtifactRuntimeError(
+          'not_granted',
+          'this share gives visitors view access only',
+          403,
+        )
+      }
+      let out: unknown
+      if (op === 'get' || op === 'sync') {
+        out = await getServerState(share.artifactId, share.version, sinceSeq)
+      } else if (op === 'push') {
+        out = await syncServerOps(share.artifactId, share.version, sinceSeq, body.ops, {
+          id: `v-${visitorId}`,
+        })
+      } else if (op === 'file_put') {
+        const file = await putServerFile(
+          share.artifactId,
+          share.version,
+          body.name,
+          body.contentType,
+          body.text,
+        )
+        out = { file }
+      } else if (op === 'file_delete') {
+        out = { deleted: await deleteServerFile(share.artifactId, share.version, body.name) }
+      } else {
+        throw new ArtifactRuntimeError(
+          'invalid_argument',
+          `${JSON.stringify(op)} isn't a server call`,
+          400,
+        )
+      }
+      return reply
+        .header('Content-Type', 'application/json; charset=utf-8')
+        .header('Cache-Control', 'no-store')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(JSON.stringify(out))
+    }
     const { share } = await loadLiveShare(shareId, 'db')
     const op = strField(body.op)
     const writable = shareRoleCanWrite(share.defaultRole)
@@ -242,6 +325,67 @@ export async function handleShareRuntimePost(
       .send(JSON.stringify(out))
   } catch (e) {
     return apiError(reply, e)
+  }
+}
+
+/** 分享页 server 同步事件流（SSE），复用制品 server 的 seq 监听。 */
+export async function serveShareServerEvents(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  try {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const query = request.query as { t?: string }
+    const visitorId = await verifyShareRuntimeToken(shareId, strField(query.t))
+    if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
+    const { share } = await loadLiveShare(shareId, 'server')
+    reply.hijack()
+    const raw = reply.raw
+    raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'X-Content-Type-Options': 'nosniff',
+    })
+    raw.write('retry: 2000\n: server\n\n')
+    let closed = false
+    let unsubscribe = () => {}
+    let beat: ReturnType<typeof setInterval> | undefined
+    const cleanup = () => {
+      if (closed) return
+      closed = true
+      if (beat) clearInterval(beat)
+      unsubscribe()
+      try {
+        raw.end()
+      } catch {
+        // 已断开
+      }
+    }
+    const send = (event: unknown) => {
+      if (closed) return
+      try {
+        raw.write(`data: ${JSON.stringify(event)}\n\n`)
+      } catch {
+        cleanup()
+      }
+    }
+    unsubscribe = watchServerSeq(share.artifactId, (seq) => send({ seq }))
+    beat = setInterval(() => {
+      if (closed) return
+      try {
+        raw.write(': ping\n\n')
+      } catch {
+        cleanup()
+      }
+    }, 15000)
+    request.raw.on('close', cleanup)
+    reply.raw.on('close', cleanup)
+    raw.on('error', cleanup)
+    send({ seq: await readServerSeq(share.artifactId) })
+  } catch (e) {
+    apiError(reply, e)
   }
 }
 

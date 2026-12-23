@@ -200,4 +200,111 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       await server.close()
     }
   })
+
+  it('serves endpoints and server sync for shared pages with viewer identity and role gate', async () => {
+    const { server } = await newServer()
+    try {
+      const caller = { dir: work }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><title>Live API</title><p>api</p>',
+          capabilities: {
+            endpoints: { paths: { '/who': { get: {} } } },
+            server: { scope: 'shared-demo' },
+          },
+          files: {
+            '_endpoints.js': {
+              text: 'export default async function (req, ctx) { return { status: 200, body: { viewer: req.viewer, envKeys: Object.keys(ctx.env) } }; }',
+            },
+            '_server.js': {
+              text: 'export default { reduce(st) { return st }, compute(st) { return { keys: Object.keys(st).length } } }',
+            },
+          },
+        },
+        caller,
+      )
+      const id = pub.meta.id
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const page = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      const cfg = runtimeConfigOf(page.body)
+      expect(cfg.caps).toMatchObject({
+        endpoints: { paths: { '/who': { get: {} } } },
+        server: { scope: 'shared-demo' },
+      })
+      const token = String(cfg.token)
+
+      const rtCall = async (call: string, body: Record<string, unknown>) => {
+        const res = await server.inject({
+          method: 'POST',
+          url: `/api/shares/${shareId}/rt/_api/${call}`,
+          headers: { 'content-type': 'text/plain' },
+          payload: JSON.stringify({ t: token, ...body }),
+        })
+        return { status: res.statusCode, json: JSON.parse(res.body) as Record<string, unknown> }
+      }
+
+      const whoView = await rtCall('endpoints', { method: 'GET', path: '/who' })
+      expect(whoView.status).toBe(200)
+      expect(whoView.json).toMatchObject({
+        status: 200,
+        body: { viewer: { id: expect.stringMatching(/^v-/), level: 'view', isOwner: false } },
+      })
+
+      const pushDenied = await rtCall('server', {
+        op: 'push',
+        ops: [{ kind: 'set', key: 'title', value: 'nope' }],
+      })
+      expect(pushDenied.status).toBe(403)
+      expect(pushDenied.json).toMatchObject({ error: { code: 'not_granted' } })
+
+      const snap0 = await rtCall('server', { op: 'get' })
+      expect(snap0.status).toBe(200)
+      expect(snap0.json).toMatchObject({ seq: 0 })
+
+      await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', default_role: 'interact' },
+        caller,
+      )
+      const page2 = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      const token2 = String(runtimeConfigOf(page2.body).token)
+      const rtCall2 = async (call: string, body: Record<string, unknown>) => {
+        const res = await server.inject({
+          method: 'POST',
+          url: `/api/shares/${shareId}/rt/_api/${call}`,
+          headers: { 'content-type': 'text/plain' },
+          payload: JSON.stringify({ t: token2, ...body }),
+        })
+        return { status: res.statusCode, json: JSON.parse(res.body) as Record<string, unknown> }
+      }
+
+      const whoInteract = await rtCall2('endpoints', { method: 'GET', path: '/who' })
+      expect(whoInteract.status).toBe(200)
+      expect(whoInteract.json).toMatchObject({
+        body: { viewer: { level: 'interact', isOwner: false }, envKeys: [] },
+      })
+
+      const pushed = await rtCall2('server', {
+        op: 'push',
+        ops: [{ kind: 'set', key: 'title', value: 'shared write' }],
+      })
+      expect(pushed.status).toBe(200)
+      expect(pushed.json).toMatchObject({ seq: 1, state: { title: 'shared write' } })
+
+      const put = await rtCall2('server', {
+        op: 'file_put',
+        name: 'note.txt',
+        contentType: 'text/plain',
+        text: 'hello shared',
+      })
+      expect(put.status).toBe(200)
+      expect(put.json).toMatchObject({ file: { name: 'note.txt' } })
+      const del = await rtCall2('server', { op: 'file_delete', name: 'note.txt' })
+      expect(del.status).toBe(200)
+      expect(del.json).toMatchObject({ deleted: true })
+    } finally {
+      await server.close()
+    }
+  })
 })
