@@ -1651,3 +1651,19 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-files.test.ts`：新增 1 条运行时与外壳接线测试，并在接口测试中补 `Sec-Fetch-Dest: document` 页面外壳配置包含 `files` 的断言；共 3 条，验证 `use("files")` 的 `list`/`read`/`download`/`asSampleTools` 与 postMessage 往返、空路径拒绝、外壳 HTML 的配置与弹窗元素、脚本同意键与 `files-response`。
 - **验证读数**：隔离 Vitest 共 **47/47 通过**（9 个测试文件，新增 1 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 23 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）。
 - **边界说明**：无 Web/RN 管理页改动、无页面截图；`files` 授权与保存确认发生在独立服务端外壳 HTML 内，需要浏览器真实用户交互；`sample/tts/dictation/mcp` 仍未实现，评论 `send/stop` 代理队列等仍在后续批次；不写生产库、不外发网络。
+
+### 第 315 批（2026-12-23）：Artifacts 页面 `mcp` 能力清单校验、服务端接口、外壳授权与运行时
+
+- **缺口与目标**：上游页面可声明 `mcp` 能力清单，通过查看器外壳逐服务器征求同意后调用 Library 中的 MCP 工具；本仓此前只记录声明、`use("mcp")` 返回 null。本批复用现有 `relay-mcp-hub` 的连接与工具目录，补齐清单校验、`_api/mcp` 接口、外壳同意与运行时缓存/订阅桥。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-mcp-manifest.ts`：`mcp` 清单唯一校验与归一化实现（1..32 个服务器、每个 1..128 个工具、服务器名 `[A-Za-z0-9_.:-]{1,128}`、工具名 `[A-Za-z0-9_.-]{1,128}`、服务器/工具不重复）；导出 `normalizeArtifactMcpManifest`、`readArtifactMcpManifest`、`artifactMcpAllows`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts.ts`：发布校验 `validateCapabilities` 对 `mcp` 调用清单归一化，非法清单返回 `bad_capabilities`。
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-page-mcp.ts`：复用 `relay-mcp-hub` 的 `listHubTools`、`callHubTool`、`readLibraryDocumentForHub` 与 `McpHubDisabledError`；`list` 返回清单中在 Library 启用并能匹配到的服务器及工具（不带 schema）、清单本身与关闭提示；支持 `host:<name>` 映射（非 `[A-Za-z0-9_-]` 字符归一为 `_`）；`describe` 返回工具 schema 与注解；`call` 校验清单、`watch` 不得用于 `readOnlyHint:false`、输入必须为不超过 1 MiB 的 JSON 对象、`$file` 参数明确拒绝 `capability_disabled`，复用 `callHubTool` 执行并把 `isError` 结果映射为 `tool_error`；每分钟每制品最多 300 次调用，超限 `rate_limited` 带 `retryable` 与 `retryAfterMs`。
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-page-mcp-api.ts` 并接入 `relay-magpie-artifacts-runtime-api.ts` 的 `call === 'mcp'`：`POST /a/<ref>/_api/mcp` 只接受本机回环与外壳令牌，校验版本声明 `mcp`，错误体 `{error:{code,message,server?,...}}`，状态码 400/403/404/429/502 映射；页面令牌与未声明版本均为 `not_granted`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：配置增加可选 `mcp` 清单；新增 `#mg` 同意弹窗（标题、最多六个工具名、Allow / Don't allow）；按制品与服务器保存 localStorage（`magpie.artifact.<id>.mcp:<server>`），同一时间只允许一个问答，关闭未答返回 `upstream_error` 并带 `retryable/retryAfterMs`，按钮 400ms 禁用；`list` 无需同意，`describe/call` 同意后带外壳令牌转发 `_api/mcp`，支持 `AbortController` 取消（`mcp-cancel`）并回传 `mcp-response`，错误字段 `server/retryable/retryAfterMs/result` 原样透传。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `mcp` 能力（版本声明清单且存在父窗口时可解析），提供 `callTool`（参数校验、1 MiB 输入、`$file` 拒绝、缓存/共享在飞请求/AbortSignal 取消）、`watchTool`（只读提示拦截、最多 64 个订阅、轮询下限 30 秒、页面隐藏暂停并在恢复时补抓）、`invalidate`、`listTools`、`describeTool`、`server` 动态工具对象；通过 `postMessage` 与 `mcp-response` 往返；`served.mcp` 与 `impls.mcp` 加入。
+  - 修改 `apps/api/src/routes/magpie-artifacts-page.ts`：版本带合法 `mcp` 清单时在查看器外壳配置中传入 `mcp`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`artifact_guide` 更新 `mcp` 已实现说明、能力总览加入 `mcp`，未实现清单收敛为 `sample, tts, dictation`。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-page-mcp.test.ts` 3 条：清单校验/发布归一化；外壳令牌与清单约束下 `list/describe/call` 错误路径及外壳配置；VM 验证 `use("mcp")` 的 `callTool`、`listTools`、`describeTool`、`invalidate` 与 `$file` 拒绝。
+- **验证读数**：隔离 Vitest 共 **50/50 通过**（10 个测试文件，新增 3 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 24 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）。
+- **边界说明**：无 Web/RN 管理页改动、无页面截图；`$file` 文件参数本期明确拒绝，未做真实远端 MCP 服务器联调（单测在 MCP router 关闭的库配置下验证接口与运行时桥）；`sample/tts/dictation` 仍未实现，评论 `send/stop` 代理队列仍在后续批次；不写生产库、不外发网络。

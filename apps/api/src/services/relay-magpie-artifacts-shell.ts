@@ -20,6 +20,7 @@ interface ArtifactShellConfig {
   title: string
   comments?: boolean
   files?: string
+  mcp?: { servers: { server: string; tools: string[] }[] }
 }
 
 export function artifactShellCsp(nonce: string): string {
@@ -49,7 +50,7 @@ function escapeHtml(s: string): string {
 
 export function artifactShellHtml(cfg: ArtifactShellConfig, nonce: string): string {
   const config = jsonForScript({ ...cfg, cspNonce: nonce })
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(cfg.title || cfg.id)}</title><style nonce="${nonce}">:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--line:rgba(0,0,0,.12);--text:#1a1a1a;--muted:#666;--accent:#2563eb}@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#202020;--line:rgba(255,255,255,.14);--text:#eee;--muted:#aaa;--accent:#7aa2ff}}*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}#shell{display:flex;flex-direction:column;height:100%}#bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);flex:none}#title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#bar button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}#bar button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}#main{display:flex;flex:1;min-height:0}iframe{flex:1;border:0;background:#fff;min-width:0}#panel{width:360px;max-width:45vw;border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-height:0}#panel[hidden]{display:none}#panelHead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap}#panelHead strong{flex:1}#panelHead select{font:inherit}#threads{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:12px}.thread{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}.thread.resolved{opacity:.72}.tlabel{font-weight:600}.tmeta{font-size:12px;color:var(--muted)}.tquote{border-left:2px solid var(--line);padding-left:8px;color:var(--muted);font-size:13px;white-space:pre-wrap}.comment{border-top:1px solid var(--line);padding-top:6px}.comment .who{font-size:12px;color:var(--muted)}.comment .body{white-space:pre-wrap;word-break:break-word}.trow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.trow button,.trow select{font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}textarea{width:100%;min-height:60px;resize:vertical;font:inherit;padding:6px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}#composer{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}#composer[hidden]{display:none}.row{display:flex;gap:6px;align-items:center}.row button{font:inherit;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--accent);color:#fff;cursor:pointer}.row button.plain{background:transparent;color:inherit}#status{font-size:12px;color:var(--muted);padding:4px 12px;border-top:1px solid var(--line);min-height:24px}#vmenu{position:absolute;top:44px;right:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:10;min-width:220px;max-height:60vh;overflow:auto}#vmenu[hidden]{display:none}#vmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:6px 8px;border-radius:6px;cursor:pointer;font:inherit}#vmenu button:hover{background:rgba(127,127,127,.15)}#dlg,#fg,#fdlg{position:fixed;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;z-index:50}#dlg[hidden],#fg[hidden],#fdlg[hidden]{display:none}.dlgCard{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:420px;width:90%;box-shadow:0 16px 40px rgba(0,0,0,.3)}.dlgCard p{margin:8px 0 14px;color:var(--muted);word-break:break-word}.dlgCard .row{justify-content:flex-end}.dlgCard button:disabled{opacity:.5;cursor:default}</style></head><body><div id="shell"><div id="bar"><span id="title"></span><button id="add" type="button" aria-pressed="false">Add comments</button><button id="toggle" type="button" aria-pressed="true">Comments</button><button id="vbtn" type="button" hidden></button></div><div id="vmenu" hidden></div><div id="main"><iframe id="frame" title="Artifact page"></iframe><aside id="panel" aria-label="Comments"><div id="panelHead"><strong>Comments</strong><select id="filter" aria-label="Comment filter"><option value="open">Open</option><option value="resolved">Resolved</option><option value="all">All</option></select></div><div id="threads"></div><div id="composer" hidden><div id="composerLabel" class="tmeta"></div><textarea id="composerText" placeholder="Write a comment…" aria-label="Comment text"></textarea><div class="row"><button id="postComment" type="button">Post</button><button id="cancelComposer" type="button" class="plain">Cancel</button></div></div></aside></div><div id="status" role="status"></div></div><div id="dlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><strong id="dlgTitle">Save file?</strong><p id="dlgMeta"></p><div class="row"><button id="dlgCancel" type="button" class="plain">Cancel</button><button id="dlgSave" type="button">Save</button></div></div></div><div id="fg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="fgTitle"><strong id="fgTitle">Let this page read files?</strong><p id="fgPath"></p><div class="row"><button id="fgDeny" type="button" class="plain">Don't allow</button><button id="fgAllow" type="button">Allow</button></div></div></div><div id="fdlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="fdlgTitle"><strong id="fdlgTitle">Save file?</strong><p id="fdlgMeta"></p><div class="row"><button id="fdlgCancel" type="button" class="plain">Cancel</button><button id="fdlgSave" type="button">Save</button></div></div></div><script nonce="${nonce}">window.__MAGPIE_SHELL__=${config};</script><script nonce="${nonce}">${ARTIFACT_SHELL_JS}</script></body></html>`
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(cfg.title || cfg.id)}</title><style nonce="${nonce}">:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--line:rgba(0,0,0,.12);--text:#1a1a1a;--muted:#666;--accent:#2563eb}@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#202020;--line:rgba(255,255,255,.14);--text:#eee;--muted:#aaa;--accent:#7aa2ff}}*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}#shell{display:flex;flex-direction:column;height:100%}#bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);flex:none}#title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#bar button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}#bar button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}#main{display:flex;flex:1;min-height:0}iframe{flex:1;border:0;background:#fff;min-width:0}#panel{width:360px;max-width:45vw;border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-height:0}#panel[hidden]{display:none}#panelHead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap}#panelHead strong{flex:1}#panelHead select{font:inherit}#threads{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:12px}.thread{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}.thread.resolved{opacity:.72}.tlabel{font-weight:600}.tmeta{font-size:12px;color:var(--muted)}.tquote{border-left:2px solid var(--line);padding-left:8px;color:var(--muted);font-size:13px;white-space:pre-wrap}.comment{border-top:1px solid var(--line);padding-top:6px}.comment .who{font-size:12px;color:var(--muted)}.comment .body{white-space:pre-wrap;word-break:break-word}.trow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.trow button,.trow select{font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}textarea{width:100%;min-height:60px;resize:vertical;font:inherit;padding:6px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}#composer{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}#composer[hidden]{display:none}.row{display:flex;gap:6px;align-items:center}.row button{font:inherit;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--accent);color:#fff;cursor:pointer}.row button.plain{background:transparent;color:inherit}#status{font-size:12px;color:var(--muted);padding:4px 12px;border-top:1px solid var(--line);min-height:24px}#vmenu{position:absolute;top:44px;right:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:10;min-width:220px;max-height:60vh;overflow:auto}#vmenu[hidden]{display:none}#vmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:6px 8px;border-radius:6px;cursor:pointer;font:inherit}#vmenu button:hover{background:rgba(127,127,127,.15)}#dlg,#fg,#fdlg,#mg{position:fixed;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;z-index:50}#dlg[hidden],#fg[hidden],#fdlg[hidden],#mg[hidden]{display:none}.dlgCard{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:420px;width:90%;box-shadow:0 16px 40px rgba(0,0,0,.3)}.dlgCard p{margin:8px 0 14px;color:var(--muted);word-break:break-word}.dlgCard .row{justify-content:flex-end}.dlgCard button:disabled{opacity:.5;cursor:default}</style></head><body><div id="shell"><div id="bar"><span id="title"></span><button id="add" type="button" aria-pressed="false">Add comments</button><button id="toggle" type="button" aria-pressed="true">Comments</button><button id="vbtn" type="button" hidden></button></div><div id="vmenu" hidden></div><div id="main"><iframe id="frame" title="Artifact page"></iframe><aside id="panel" aria-label="Comments"><div id="panelHead"><strong>Comments</strong><select id="filter" aria-label="Comment filter"><option value="open">Open</option><option value="resolved">Resolved</option><option value="all">All</option></select></div><div id="threads"></div><div id="composer" hidden><div id="composerLabel" class="tmeta"></div><textarea id="composerText" placeholder="Write a comment…" aria-label="Comment text"></textarea><div class="row"><button id="postComment" type="button">Post</button><button id="cancelComposer" type="button" class="plain">Cancel</button></div></div></aside></div><div id="status" role="status"></div></div><div id="dlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><strong id="dlgTitle">Save file?</strong><p id="dlgMeta"></p><div class="row"><button id="dlgCancel" type="button" class="plain">Cancel</button><button id="dlgSave" type="button">Save</button></div></div></div><div id="fg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="fgTitle"><strong id="fgTitle">Let this page read files?</strong><p id="fgPath"></p><div class="row"><button id="fgDeny" type="button" class="plain">Don't allow</button><button id="fgAllow" type="button">Allow</button></div></div></div><div id="fdlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="fdlgTitle"><strong id="fdlgTitle">Save file?</strong><p id="fdlgMeta"></p><div class="row"><button id="fdlgCancel" type="button" class="plain">Cancel</button><button id="fdlgSave" type="button">Save</button></div></div></div><div id="mg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="mgTitle"><strong id="mgTitle">Let this page use an MCP server?</strong><p id="mgMeta"></p><div class="row"><button id="mgDeny" type="button" class="plain">Don't allow</button><button id="mgAllow" type="button">Allow</button></div></div></div><script nonce="${nonce}">window.__MAGPIE_SHELL__=${config};</script><script nonce="${nonce}">${ARTIFACT_SHELL_JS}</script></body></html>`
 }
 
 export const ARTIFACT_SHELL_JS = String.raw`(function(){
@@ -204,6 +205,82 @@ function handleFilesMsg(d){
     throw {code:"bad_request",message:"unknown files op"};
   }).then(function(result){replyFilesMsg(d,result)}).catch(function(e){replyFilesMsg(d,null,e)});
 }
+function mgEl(id){return document.getElementById(id)}
+var mg=mgEl("mg"),mgTitle=mgEl("mgTitle"),mgMeta=mgEl("mgMeta"),mgAllow=mgEl("mgAllow"),mgDeny=mgEl("mgDeny"),mgWait=null,mgTimer=null;
+var mcpAborts={},mcpConsentBase="magpie.artifact."+S.id+".mcp:";
+function mcpConsentGet(server){try{var v=localStorage.getItem(mcpConsentBase+server);return v==="allow"?"allow":v==="deny"?"deny":"prompt"}catch(e){return "prompt"}}
+function mcpConsentSet(server,v){try{localStorage.setItem(mcpConsentBase+server,v)}catch(e){}}
+function mcpErr(code,message,more){var e={code:code,message:message||code};if(more)["server","retryable","retryAfterMs","result"].forEach(function(k){if(more[k]!==undefined)e[k]=more[k]});return e}
+function finishMg(result){
+  if(!mgWait)return;var w=mgWait;mgWait=null;
+  if(mgTimer){clearTimeout(mgTimer);mgTimer=null}
+  document.removeEventListener("keydown",mgKey,true);mg.hidden=true;mgAllow.disabled=false;mgDeny.disabled=false;
+  if(result==="allow"){mcpConsentSet(w.server,"allow");w.res(true)}
+  else if(result==="deny"){mcpConsentSet(w.server,"deny");w.rej(mcpErr("not_in_manifest","the viewer didn't allow "+w.server,{server:w.server}))}
+  else w.rej(mcpErr("upstream_error","the MCP question was closed before it was answered",{server:w.server,retryable:true,retryAfterMs:1000}));
+}
+function mgKey(e){if(e.key==="Escape"&&mgWait){e.preventDefault();e.stopPropagation();finishMg("closed")}}
+function ensureMcpConsent(server){
+  if(!S.mcp)return Promise.reject(mcpErr("capability_disabled","this version doesn't declare mcp",{server:server}));
+  var entry=null;for(var i=0;i<S.mcp.servers.length;i++)if(S.mcp.servers[i].server===server)entry=S.mcp.servers[i];
+  if(!entry)return Promise.reject(mcpErr("not_in_manifest",server+" isn't in the page's manifest",{server:server}));
+  var c=mcpConsentGet(server);
+  if(c==="allow")return Promise.resolve(true);
+  if(c==="deny")return Promise.reject(mcpErr("not_in_manifest","the viewer didn't allow "+server,{server:server}));
+  if(mgWait)return Promise.reject(mcpErr("upstream_error","another MCP question is open",{server:server,retryable:true,retryAfterMs:1000}));
+  return new Promise(function(res,rej){
+    mgWait={res:res,rej:rej,server:server};
+    mgTitle.textContent="Let "+(S.title||"this page")+" use "+server+"?";
+    var names=entry.tools.slice(0,6);mgMeta.textContent=names.join(", ")+(entry.tools.length>names.length?" and "+(entry.tools.length-names.length)+" more":"");
+    mg.hidden=false;mgAllow.disabled=true;mgDeny.disabled=true;
+    setTimeout(function(){if(mgWait){mgAllow.disabled=false;mgDeny.disabled=false}},400);
+    document.addEventListener("keydown",mgKey,true);
+    mgTimer=setTimeout(function(){finishMg("closed")},60000);
+  });
+}
+mgAllow.addEventListener("click",function(){if(mgWait&&!mgAllow.disabled)finishMg("allow")});
+mgDeny.addEventListener("click",function(){if(mgWait&&!mgDeny.disabled)finishMg("deny")});
+function mcpHttpError(j,r){
+  var e=(j&&j.error&&typeof j.error==="object")?j.error:{code:"upstream_error",message:"MCP call failed ("+r.status+")"};
+  return mcpErr(e.code||"upstream_error",e.message||"MCP call failed",e);
+}
+function mcpPost(body,signal){
+  var payload=Object.assign({t:S.token,version:S.version},body);
+  return fetch(S.api+"/_api/mcp",{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify(payload),cache:"no-store",signal:signal}).then(function(r){
+    return r.text().then(function(t){
+      var j={};try{j=JSON.parse(t||"{}")}catch(e){}
+      if(!r.ok||(j&&j.error))throw mcpHttpError(j,r);
+      return j;
+    });
+  },function(e){
+    if(e&&e.name==="AbortError")throw mcpErr("cancelled","the call was cancelled",{server:body.server});
+    throw mcpErr("upstream_error","magpie's viewer couldn't reach the MCP route",{server:body.server,retryable:true});
+  });
+}
+function replyMcpMsg(d,result,error){
+  if(!frame.contentWindow)return;
+  var m={magpie:"artifact-shell",t:"mcp-response",req:d.req};
+  if(error){var e={code:error.code||"upstream_error",message:error.message||"MCP call failed"};["server","retryable","retryAfterMs","result"].forEach(function(k){if(error[k]!==undefined)e[k]=error[k]});m.error=e}
+  else m.result=result||{};
+  frame.contentWindow.postMessage(m,"*");
+}
+function handleMcpMsg(d){
+  if(!S.mcp){replyMcpMsg(d,null,mcpErr("capability_disabled","this version doesn't declare mcp"));return}
+  var op=String(d.op||"");
+  if(op==="list"){
+    mcpPost({op:"list"}).then(function(j){replyMcpMsg(d,j)}).catch(function(e){replyMcpMsg(d,null,e)});
+    return;
+  }
+  if(op!=="describe"&&op!=="call"){replyMcpMsg(d,null,mcpErr("bad_request","unknown mcp op"));return}
+  if(typeof d.server!=="string"||!d.server||typeof d.tool!=="string"||!d.tool){replyMcpMsg(d,null,mcpErr("bad_request","server and tool are strings"));return}
+  ensureMcpConsent(d.server).then(function(){
+    var ctl=new AbortController();mcpAborts[d.req]=ctl;
+    var body={op:op,server:d.server,tool:d.tool};
+    if(op==="call"){body.input=d.input===undefined?undefined:d.input;if(d.watch)body.watch=true}
+    return mcpPost(body,ctl.signal).then(function(j){delete mcpAborts[d.req];return j},function(e){delete mcpAborts[d.req];throw e});
+  }).then(function(j){replyMcpMsg(d,j)}).catch(function(e){replyMcpMsg(d,null,e)});
+}
+function cancelMcp(req){var ctl=mcpAborts[req];if(ctl){try{ctl.abort()}catch(e){}delete mcpAborts[req]}}
 function setStatus(t){statusEl.textContent=t||""}
 function api(op,payload){
   var body={t:S.token,op:op};if(payload)for(var k in payload)if(Object.prototype.hasOwnProperty.call(payload,k))body[k]=payload[k];
@@ -313,6 +390,8 @@ var PAGE_OPS={create:true,reply:true,resolve:true,delete:true};
 window.addEventListener("message",function(e){
   if(!frame.contentWindow||e.source!==frame.contentWindow)return;
   var d=e.data;if(!d||typeof d!=="object"||d.source!=="magpie-page")return;
+  if(d.t==="mcp-cancel"){cancelMcp(d.req);return}
+  if(d.t==="mcp"){handleMcpMsg(d);return}
   if(d.t==="files"){handleFilesMsg(d);return}
   if(d.t==="save"){askSave(d);return}
   if(d.t==="pick"){

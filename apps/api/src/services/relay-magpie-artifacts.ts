@@ -6,17 +6,13 @@
  * 单进程串行 + `.lock` 文件锁 + 临时文件 rename 原子落盘；默认目录可用 RELAY_MAGPIE_ARTIFACTS_DIR 覆盖。
  */
 import { createHash, randomBytes } from 'node:crypto'
-import {
-  constants as fsConstants,
-  createReadStream,
-  existsSync,
-  promises as fs,
-} from 'node:fs'
+import { constants as fsConstants, createReadStream, existsSync, promises as fs } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { libraryConfigPath } from './relay-library-paths.js'
 import { ArtifactFilesError, resolveArtifactFilesDir } from './relay-magpie-artifacts-files.js'
+import { normalizeArtifactMcpManifest } from './relay-magpie-artifacts-mcp-manifest.js'
 import {
   emitArtifactDeleted,
   emitArtifactPaths,
@@ -416,6 +412,17 @@ function validateCapabilities(
         'bad_capabilities',
         `capability ${JSON.stringify(key)} must be an object like {}`,
       )
+    }
+    if (key === 'mcp') {
+      try {
+        out[key] = normalizeArtifactMcpManifest(val) as unknown as Record<string, unknown>
+      } catch (e) {
+        throw new ArtifactError(
+          'bad_capabilities',
+          e instanceof Error ? e.message : 'mcp capability is invalid',
+        )
+      }
+      continue
     }
     out[key] = val as Record<string, unknown>
   }

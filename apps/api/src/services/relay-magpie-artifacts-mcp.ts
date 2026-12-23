@@ -257,7 +257,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
-  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, comments, downloads and files; the agent/owner can also read and write `db` data through artifact_data.',
+  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, comments, downloads, files and mcp; the agent/owner can also read and write `db` data through artifact_data.',
   '',
   '## db',
   '- Declare: {"db": {}} on publish_artifact (or keep it from the previous version).',
@@ -283,7 +283,8 @@ const ARTIFACT_GUIDE_TEXT = [
   '- comments: a tab opening /a/<id>/ gets the viewer shell (nonce CSP, own shell token, comments panel + version switcher + iframe page); window.claude.use("comments") exposes can(), create(), reply(tid,text), resolve(tid,resolved), delete(tid,cid), openComposer(), anchorFor(element,x,y); writing goes through postMessage to the shell and the shell asks consent once, while the page token itself can only ask can.',
   '- downloads: window.claude.use("downloads").save({filename, data}) offers a file to the viewer; the viewer shell asks Save/Cancel, accepts a string, Blob, ArrayBuffer or view up to 64 MiB, enforces the extension allowlist (mov is not_signed), saves one file at a time as application/octet-stream and answers declined/rate_limited on refusal.',
   '- files: declare {"files": {}} (uses the publisher working folder from x-magpie-cwd) or {"files": {"project": "/absolute/folder"}}. The folder is bound on publish and inherited on updates; roots, home and its parents are refused. window.claude.use("files") exposes list({path,recursive,cursor}), read(path,{offset,length}), download(path) and asSampleTools(); the viewer shell asks Allow / Don\'t allow once per artifact, then calls /a/<id>/_api/files with its shell token. List is 500 entries a page, read 25 MiB, download 512 MiB and programs/scripts are refused.',
-  '- sample, tts, dictation, mcp: declarations are recorded per version, but this deployment does not implement them; use(name) resolves null for them.',
+  '- mcp: declare {"mcp": {"servers": [{"server": "name", "tools": ["tool"]}]}} (1 to 32 servers, 1 to 128 tools each, names [A-Za-z0-9_.:-], tools [A-Za-z0-9_.-]). window.claude.use("mcp") exposes callTool(server, tool, input, {cache, signal}), watchTool(server, tool, input, handler, {refetchInterval}), listTools(server), describeTool(server, tool), invalidate(...) and server(name). The viewer shell asks Allow / Don\'t allow once per server and forwards to /a/<id>/_api/mcp with its shell token; max 300 calls a minute; $file arguments are not served.',
+  '- sample, tts, dictation: declarations are recorded per version, but this deployment does not implement them; use(name) resolves null for them.',
   '',
   'Publishing supporting files: pass files as {"app.js": "path/or/{text}/{base64}", "old.png": null} to remove on update. Paths are relative, forward slashes, no .., not index.html, not _api/.',
 ].join('\n')
@@ -495,7 +496,9 @@ function runGuide(args: Record<string, unknown>) {
                 ? '## downloads\n- Declared on publish_artifact as {"downloads": {}}; window.claude.use("downloads").save({filename, data}) sends the file to the viewer shell by postMessage, where the viewer confirms Save or Cancel.'
                 : n === 'files'
                   ? '## files\n- Declared on publish_artifact as {"files": {}} or {"files": {"project": "/abs/folder"}}; window.claude.use("files") exposes list(), read(), download() and asSampleTools(); the viewer shell asks consent once and relays to /a/<id>/_api/files with its own shell token.'
-                  : `## ${n}\n- Declared on publish_artifact as {"${n}": {}}; this deployment records the declaration, but window.claude.use(${JSON.stringify(n)}) resolves null because the capability is not implemented.`,
+                  : n === 'mcp'
+                    ? '## mcp\n- Declared on publish_artifact as {"mcp": {"servers": [{"server": "name", "tools": ["tool"]}]}}; window.claude.use("mcp") exposes callTool(), watchTool(), listTools(), describeTool(), invalidate() and server(); the viewer shell asks consent once per server and relays to /a/<id>/_api/mcp with its own shell token.'
+                    : `## ${n}\n- Declared on publish_artifact as {"${n}": {}}; this deployment records the declaration, but window.claude.use(${JSON.stringify(n)}) resolves null because the capability is not implemented.`,
       ),
     ].join('\n')
   }

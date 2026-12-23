@@ -42,6 +42,7 @@ import {
 import { attachArtifactRoomSocket } from '../services/relay-magpie-artifacts-room.js'
 import { serveArtifactShellEvents } from '../services/relay-magpie-artifacts-shell-api.js'
 import { artifactShellCsp, artifactShellHtml } from '../services/relay-magpie-artifacts-shell.js'
+import { readArtifactMcpManifest } from '../services/relay-magpie-artifacts-mcp-manifest.js'
 
 const ARTIFACT_PAGE_CSP = [
   'sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads',
@@ -189,6 +190,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         const hasFiles =
           Object.prototype.hasOwnProperty.call(file.version.capabilities ?? {}, 'files') &&
           typeof file.version.filesDir === 'string'
+        const mcpManifest = readArtifactMcpManifest(file.version.capabilities)
         const html = artifactShellHtml(
           {
             id: ref.id,
@@ -204,6 +206,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
               'comments',
             ),
             ...(hasFiles ? { files: file.version.filesDir! } : {}),
+            ...(mcpManifest ? { mcp: mcpManifest } : {}),
           },
           nonce,
         )

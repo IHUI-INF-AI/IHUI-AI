@@ -1,0 +1,150 @@
+/**
+ * Magpie Artifacts `mcp` HTTP 入口（2026-12-23 第 315 批）。
+ *
+ * POST /a/<ref>/_api/mcp 只接受本机回环请求与外壳令牌：
+ * - {op:"list"} 返回 {servers, manifest, off?}；
+ * - {op:"describe", server, tool} 返回工具 schema 与注解；
+ * - {op:"call", server, tool, input, watch?} 返回 {result, annotations?}；
+ * - 错误体 {error:{code,message,server?,...}}，状态码按错误类型映射。
+ */
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import {
+  ArtifactPageMcpError,
+  callArtifactPageMcp,
+  describeArtifactPageMcp,
+  listArtifactPageMcp,
+} from './relay-magpie-artifacts-page-mcp.js'
+import { readArtifactMcpManifest } from './relay-magpie-artifacts-mcp-manifest.js'
+import { parseArtifactRef, readArtifactMeta } from './relay-magpie-artifacts.js'
+import { verifyArtifactShellToken } from './relay-magpie-artifacts-runtime.js'
+
+function loopback(request: FastifyRequest): boolean {
+  const h = (request.hostname || '').toLowerCase().replace(/^\[|\]$/g, '')
+  return h === 'localhost' || h === '127.0.0.1' || h === '::1'
+}
+
+function parseBody(request: FastifyRequest): Record<string, unknown> {
+  const raw = Buffer.isBuffer(request.body)
+    ? request.body
+    : typeof request.body === 'string'
+      ? Buffer.from(request.body, 'utf8')
+      : Buffer.alloc(0)
+  if (raw.length > (1 << 20) + (32 << 10)) {
+    throw new ArtifactPageMcpError(
+      'bad_request',
+      'a call is a JSON object, its input at most 1 MiB',
+    )
+  }
+  try {
+    const parsed = JSON.parse(raw.toString('utf8')) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('not an object')
+    }
+    return parsed as Record<string, unknown>
+  } catch {
+    throw new ArtifactPageMcpError(
+      'bad_request',
+      'a call is a JSON object, its input at most 1 MiB',
+    )
+  }
+}
+
+function errorReply(reply: FastifyReply, e: unknown) {
+  let status = 500
+  let code = 'unavailable'
+  let message = 'mcp failed'
+  let server: string | undefined
+  let extra: Record<string, unknown> = {}
+  if (e instanceof ArtifactPageMcpError) {
+    status = e.status
+    code = e.code
+    message = e.message
+    server = e.server
+    extra = e.extra ?? {}
+  }
+  const error: Record<string, unknown> = { code, message }
+  if (server) error.server = server
+  Object.assign(error, extra)
+  return reply
+    .status(status)
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify({ error }))
+}
+
+export async function handleArtifactPageMcp(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  refSeg: string,
+) {
+  try {
+    if (!loopback(request)) {
+      throw new ArtifactPageMcpError(
+        'not_granted',
+        'MCP tools are reached from this computer only',
+        403,
+      )
+    }
+    const body = parseBody(request)
+    const ref = parseArtifactRef(refSeg)
+    if (!ref) throw new ArtifactPageMcpError('not_granted', 'no such artifact here', 403)
+    const token = typeof body.t === 'string' ? body.t : ''
+    if (!(await verifyArtifactShellToken(ref.id, token))) {
+      throw new ArtifactPageMcpError(
+        'not_granted',
+        "MCP tools are called from the artifact's viewer shell",
+        403,
+      )
+    }
+    let meta
+    try {
+      meta = await readArtifactMeta(ref.id)
+    } catch {
+      throw new ArtifactPageMcpError('not_granted', 'the artifact is gone', 404)
+    }
+    const n = ref.version || meta.versions[meta.versions.length - 1]?.n || 0
+    const version = meta.versions.find((v) => v.n === n)
+    const manifest = readArtifactMcpManifest(version?.capabilities)
+    if (!manifest) {
+      throw new ArtifactPageMcpError(
+        'not_granted',
+        "this version of the page doesn't declare mcp",
+        403,
+      )
+    }
+    const op = body.op
+    if (op === 'list') {
+      const out = await listArtifactPageMcp(manifest)
+      const result: Record<string, unknown> = { ...out }
+      const hasFiles = !!version?.filesDir
+      if (hasFiles) result.fileArgs = true
+      return reply
+        .status(200)
+        .header('Content-Type', 'application/json; charset=utf-8')
+        .header('Cache-Control', 'no-store')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(JSON.stringify(result))
+    }
+    if (op !== 'describe' && op !== 'call') {
+      throw new ArtifactPageMcpError('bad_request', 'op is list, describe or call')
+    }
+    const server = typeof body.server === 'string' ? body.server : ''
+    const tool = typeof body.tool === 'string' ? body.tool : ''
+    if (!server || !tool) {
+      throw new ArtifactPageMcpError('bad_request', 'server and tool are required strings')
+    }
+    const out =
+      op === 'describe'
+        ? await describeArtifactPageMcp(manifest, server, tool)
+        : await callArtifactPageMcp(ref.id, manifest, server, tool, body.input, body.watch === true)
+    return reply
+      .status(200)
+      .header('Content-Type', 'application/json; charset=utf-8')
+      .header('Cache-Control', 'no-store')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(JSON.stringify(out))
+  } catch (e) {
+    return errorReply(reply, e)
+  }
+}

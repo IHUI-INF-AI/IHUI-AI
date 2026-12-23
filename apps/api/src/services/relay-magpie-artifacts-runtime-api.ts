@@ -23,6 +23,7 @@ import {
 import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
 import { handleArtifactComments } from './relay-magpie-artifacts-shell-api.js'
 import { handleArtifactFiles } from './relay-magpie-artifacts-files-api.js'
+import { handleArtifactPageMcp } from './relay-magpie-artifacts-page-mcp-api.js'
 import {
   ARTIFACT_MAX_API_BODY,
   ArtifactRuntimeError,
@@ -538,6 +539,7 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
     if (call === 'assets') return await handleAssets(request, reply, refSeg)
     if (call === 'comments') return await handleArtifactComments(request, reply, refSeg)
     if (call === 'files') return await handleArtifactFiles(request, reply, refSeg)
+    if (call === 'mcp') return await handleArtifactPageMcp(request, reply, refSeg)
     return apiError(reply, new ArtifactRuntimeError('not_found', 'no such runtime call', 404))
   } catch (e) {
     return apiError(reply, e)

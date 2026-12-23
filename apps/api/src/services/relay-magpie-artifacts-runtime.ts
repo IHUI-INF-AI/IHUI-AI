@@ -578,6 +578,12 @@ function onWindowMessage(e){
     return;
   }
   if(d.t==="files-response"){var fw=filesWait[d.req];if(!fw)return;delete filesWait[d.req];fw(d);return}
+  if(d.t==="mcp-response"){
+    var mw=mwait[d.req];if(!mw)return;delete mwait[d.req];
+    if(d.error){var me=d.error;mw({magpie:"artifact-shell",t:"mcp-response",req:d.req,error:me});return}
+    mw({magpie:"artifact-shell",t:"mcp-response",req:d.req,result:d.result});
+    return;
+  }
   if(d.t==="comment-mode"){commentMode=!!d.on;return}
 }
 if(typeof window.addEventListener==="function")window.addEventListener("message",onWindowMessage);
@@ -741,8 +747,261 @@ function filesTools(){
   return Promise.resolve(freeze([freeze(listTool),freeze(readTool)]));
 }
 var files=freeze({list:filesList,read:filesRead,download:filesDownload,asSampleTools:filesTools});
-var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments,downloads:downloads,files:files};
+var MAN=(C.caps&&C.caps.mcp&&Array.isArray(C.caps.mcp.servers)?C.caps.mcp.servers:[]).filter(function(s){return s&&typeof s.server==="string"});
+var mgrant={},mwait={},mreq=0,mnotes={},mcache={},mflights={},mwatches={},mwatchN=0;
+var MDENIALS={not_in_manifest:1,needs_reauth:1,server_not_connected:1,blocked_by_policy:1,approval_required:1};
+var MREPLY=130000,MWEEK=604800000,MGC=300000,MFLOOR=30000,MWATCHES=64,MINPUT=1<<20;
+function mErr(code,message,more){
+  var e=new Error(message||code);e.name="McpError";e.code=code;
+  if(more)["server","retryable","retryAfterMs","result"].forEach(function(k){if(more[k]!==undefined)e[k]=more[k]});
+  if(e.retryAfterMs>60000)e.retryAfterMs=60000;
+  return e;
+}
+function mDeep(o){if(o&&typeof o==="object"&&!Object.isFrozen(o)){freeze(o);Object.keys(o).forEach(function(k){mDeep(o[k])})}return o}
+function mGrants(g){
+  if(!g||typeof g!=="object"||Array.isArray(g))return;
+  var was=mgrant;mgrant={};
+  Object.keys(g).forEach(function(k){if(g[k]==="granted"||g[k]==="denied")mgrant[k]=g[k]});
+  Object.keys(was).concat(Object.keys(mgrant)).forEach(function(s){if(mgrant[s]==="denied"&&was[s]!=="denied")mDrop(s)});
+}
+function inManifest(server){for(var i=0;i<MAN.length;i++)if(MAN[i].server===server)return MAN[i];return null}
+function viaMcp(m,signal){
+  return Promise.resolve().then(function(){
+    var parent=window.parent&&window.parent!==window?window.parent:null;
+    if(!parent)throw mErr("capability_disabled","the page calls MCP tools in magpie's viewer: open it in its own tab");
+    if(signal&&signal.aborted)throw mErr("cancelled","the call was cancelled",{server:m.server});
+    var req=++mreq;
+    return new Promise(function(res,rej){
+      var timer=setTimeout(function(){end();rej(mErr("upstream_error","magpie's viewer didn't answer in "+(MREPLY/1000)+"s",{server:m.server}))},MREPLY);
+      var onAbort=function(){end();try{parent.postMessage({source:"magpie-page",t:"mcp-cancel",req:req},"*")}catch(e){}rej(mErr("cancelled","the call was cancelled",{server:m.server}))};
+      function end(){delete mwait[req];clearTimeout(timer);if(signal)signal.removeEventListener("abort",onAbort)}
+      mwait[req]=function(d){
+        end();
+        if(d.error)rej(mErr(String(d.error.code||"upstream_error"),String(d.error.message||""),d.error));
+        else res(d.result||{});
+      };
+      if(signal)signal.addEventListener("abort",onAbort);
+      var msg={source:"magpie-page",t:"mcp",req:req};Object.keys(m).forEach(function(k){msg[k]=m[k]});
+      try{parent.postMessage(msg,"*")}catch(e){delete mwait[req];clearTimeout(timer);rej(mErr("unavailable","can't reach the viewer shell"))}
+    });
+  });
+}
+function plainErr(v,depth){
+  if(depth>100)return "bad_request";
+  if(v===null||typeof v==="string"||typeof v==="boolean")return "";
+  if(typeof v==="number")return isFinite(v)?"":"bad_request";
+  if(typeof v!=="object")return "bad_request";
+  var proto=Object.getPrototypeOf(v);
+  if(Array.isArray(v)){if(proto!==Array.prototype)return "bad_request";for(var i=0;i<v.length;i++){var a=plainErr(v[i],depth+1);if(a)return a}return ""}
+  if(proto!==Object.prototype&&proto!==null)return "bad_request";
+  var ks=Object.keys(v);
+  if(ks.length===1&&ks[0]==="$file")return "capability_disabled";
+  for(var j=0;j<ks.length;j++){if(v[ks[j]]===undefined)continue;var b=plainErr(v[ks[j]],depth+1);if(b)return b}
+  return "";
+}
+function inputOf(server,input){
+  if(input===undefined||input===null)return {input:undefined,id:"{}"};
+  var bad=plainErr(input,0);
+  if(bad==="capability_disabled")return {err:mErr(bad,"file arguments aren't served here: send the bytes inline, as base64",{server:server})};
+  if(bad||typeof input!=="object"||Array.isArray(input))return {err:mErr("bad_request","input is a plain JSON object",{server:server})};
+  var s=JSON.stringify(input);
+  if(new TextEncoder().encode(s).length>MINPUT)return {err:mErr("bad_request","input is at most 1 MiB as JSON",{server:server})};
+  return {input:JSON.parse(s),id:canon(input)};
+}
+function canon(v){
+  if(v===null||typeof v!=="object")return JSON.stringify(v);
+  if(Array.isArray(v))return "["+v.map(function(x){return x===undefined?"null":canon(x)}).join(",")+"]";
+  return "{"+Object.keys(v).filter(function(k){return v[k]!==undefined}).sort().map(function(k){return JSON.stringify(k)+":"+canon(v[k])}).join(",")+"}";
+}
+function mKeyOf(server,tool,id){return JSON.stringify([server,tool])+id}
+function noteOf(server,tool){return mnotes[JSON.stringify([server,tool])]}
+function note(server,tools){(tools||[]).forEach(function(t){if(t&&typeof t.name==="string"&&t.annotations&&typeof t.annotations==="object")mnotes[JSON.stringify([server,t.name])]=t.annotations})}
+function mPolicy(server,tool,c,watch){
+  if(c===false)return null;
+  var n=noteOf(server,tool),ro=n?n.readOnlyHint:undefined;
+  if(ro===false)return null;
+  if(c&&typeof c==="object"){
+    var gc=c.gcTime===undefined?MGC:Math.min(Number(c.gcTime)||0,MWEEK);
+    if(!(gc>0))return null;
+    var st=Math.min(Math.max(Number(c.staleTime)||0,0),gc);
+    return {staleTime:st,gcTime:gc,refresh:!watch&&!!c.refresh};
+  }
+  if(ro===true||watch)return {staleTime:0,gcTime:MGC};
+  return null;
+}
+function mDeliver(raw,cache){
+  var r=JSON.parse(raw);
+  if(!r||typeof r!=="object"||Array.isArray(r))return r;
+  if(r.structuredContent!==undefined)r.payload=r.structuredContent;
+  else{
+    var first=Array.isArray(r.content)?r.content.filter(function(b){return b&&b.type==="text"&&typeof b.text==="string"})[0]:null;
+    if(first){try{r.payload=JSON.parse(first.text)}catch(e){r.payload=first.text}}
+  }
+  if(cache)r.cache=cache;
+  return r;
+}
+function mStore(key,server,tool,raw,p){
+  var was=mcache[key];if(was)clearTimeout(was.timer);
+  var e={server:server,tool:tool,raw:raw,at:Date.now(),staleTime:p.staleTime,gcTime:p.gcTime};
+  e.timer=setTimeout(function(){if(mcache[key]===e)delete mcache[key]},p.gcTime);
+  mcache[key]=e;mFeed(key,{type:"data",result:mDeliver(raw)});
+}
+function mDrop(server,tool,key){
+  Object.keys(mcache).forEach(function(k){
+    var e=mcache[k];
+    if(server!==undefined&&e.server!==server||tool!==undefined&&e.tool!==tool||key!==undefined&&k!==key)return;
+    clearTimeout(mcache[k].timer);delete mcache[k];
+  });
+}
+function mFresh(key){var e=mcache[key];return e&&Date.now()-e.at<e.gcTime?e:null}
+function mRun(server,tool,inp,key,copt,share,ask,signal,watch){
+  var shared=share&&!signal;
+  if(shared&&mflights[key])return mflights[key];
+  var f=viaMcp({op:"call",server:server,tool:tool,input:inp.input,ask:ask,watch:!!watch},signal).then(function(j){
+    if(j.annotations)note(server,[{name:tool,annotations:j.annotations}]);
+    var r=j.result;
+    if(r&&typeof r==="object"&&!Array.isArray(r))delete r.cache;
+    var raw=JSON.stringify(r===undefined?null:r);
+    var q=mPolicy(server,tool,copt,watch);
+    if(q)mStore(key,server,tool,raw,q);
+    return raw;
+  },function(e){if(MDENIALS[e.code])mDrop(server);throw e});
+  if(shared){mflights[key]=f;var clear=function(){if(mflights[key]===f)delete mflights[key]};f.then(clear,clear)}
+  return f;
+}
+function badArgs(server,tool){
+  if(typeof server!=="string"||!server||typeof tool!=="string"||!tool)return mErr("bad_request","server and tool are strings",{server:typeof server==="string"?server:undefined});
+  return null;
+}
+function mRace(f,signal,server){
+  return new Promise(function(res,rej){
+    var onAbort=function(){rej(mErr("cancelled","the call was cancelled",{server:server}))};
+    signal.addEventListener("abort",onAbort);
+    f.then(function(v){signal.removeEventListener("abort",onAbort);res(v)},function(e){signal.removeEventListener("abort",onAbort);rej(e)});
+  });
+}
+function callTool(server,tool,input,o){
+  var bad=badArgs(server,tool);if(bad)return Promise.reject(bad);
+  if(o!==undefined&&(o===null||typeof o!=="object"))return Promise.reject(mErr("bad_request","options are an object",{server:server}));
+  o=o||{};
+  if(o.cache!==undefined&&o.cache!==false&&(o.cache===null||typeof o.cache!=="object"))return Promise.reject(mErr("bad_request","cache is false or an object",{server:server}));
+  var signal=o.signal;
+  if(signal!==undefined&&!(signal&&typeof signal.aborted==="boolean"&&typeof signal.addEventListener==="function"))return Promise.reject(mErr("bad_request","signal is an AbortSignal",{server:server}));
+  if(signal&&signal.aborted)return Promise.reject(mErr("cancelled","the call was cancelled",{server:server}));
+  var inp=inputOf(server,input);if(inp.err)return Promise.reject(inp.err);
+  var key=mKeyOf(server,tool,inp.id),p=mPolicy(server,tool,o.cache);
+  if(p&&!p.refresh){var e=mFresh(key);if(e&&Date.now()-e.at<p.staleTime)return Promise.resolve().then(function(){return mDeliver(e.raw,{storedAt:e.at,revalidating:false})})}
+  var share=!!p&&!p.refresh;
+  var f=share&&signal&&mflights[key]?mRace(mflights[key],signal,server):mRun(server,tool,inp,key,o.cache,share,true,signal);
+  return f.then(function(raw){return mDeliver(raw)});
+}
+function mFeed(key,ev){var w=mwatches[key];if(!w)return;w.list.slice().forEach(function(x){if(!x.gone)x.send(ev)})}
+function mHear(handler){return function(ev){try{handler(ev)}catch(e){setTimeout(function(){throw e})}}}
+function mRefetch(key){
+  var w=mwatches[key];if(!w||!w.list.length)return;
+  var x=w.list[0];w.last=Date.now();
+  mRun(x.server,x.tool,x.inp,key,x.copt,true,false,null,true).then(null,function(e){mFeed(key,{type:"error",error:e})});
+}
+function mPoll(key){
+  var w=mwatches[key];if(!w)return;
+  clearTimeout(w.timer);w.timer=null;
+  var every=0;w.list.forEach(function(x){if(x.every&&(!every||x.every<every))every=x.every});w.every=every;
+  if(!every||document.hidden)return;
+  w.timer=setTimeout(function(){mRefetch(key);mPoll(key)},Math.max(every-(Date.now()-(w.last||0)),0)||every);
+}
+if(typeof document!=="undefined"&&document&&typeof document.addEventListener==="function")document.addEventListener("visibilitychange",function(){
+  Object.keys(mwatches).forEach(function(key){
+    var w=mwatches[key];
+    if(document.hidden){clearTimeout(w.timer);w.timer=null;return}
+    if(w.every&&Date.now()-(w.last||0)>=w.every)mRefetch(key);
+    mPoll(key);
+  });
+});
+function watchTool(server,tool,input,handler,o){
+  if(typeof handler!=="function")throw new TypeError("watchTool's handler is a function");
+  var send=mHear(handler),gone=false;
+  var fail=function(e){setTimeout(function(){if(!gone)send({type:"error",error:e})},0);return function(){gone=true}};
+  var bad=badArgs(server,tool);if(bad)return fail(bad);
+  if(o!==undefined&&(o===null||typeof o!=="object"))return fail(mErr("bad_request","options are an object",{server:server}));
+  o=o||{};
+  var n=noteOf(server,tool);
+  if(n&&n.readOnlyHint===false)return fail(mErr("bad_request",tool+" declares it changes things: watch reads only, and call an action once with callTool",{server:server}));
+  var inp=inputOf(server,input);if(inp.err)return fail(inp.err);
+  if(mwatchN>=MWATCHES)return fail(mErr("bad_request","a page keeps at most "+MWATCHES+" watches: unsubscribe the ones it no longer shows",{server:server}));
+  var key=mKeyOf(server,tool,inp.id),w=mwatches[key]||(mwatches[key]={list:[],timer:null,last:0,every:0});
+  for(var i=0;i<w.list.length;i++)if(w.list[i].handler===handler)return fail(mErr("bad_request","this handler already watches this call",{server:server}));
+  var copt=o.cache&&typeof o.cache==="object"?{staleTime:o.cache.staleTime,gcTime:o.cache.gcTime}:undefined;
+  var p=mPolicy(server,tool,copt,true)||{staleTime:0,gcTime:MGC};
+  var every=Number(o.refetchInterval)>0?Math.max(Number(o.refetchInterval),MFLOOR):0;
+  var x={server:server,tool:tool,inp:inp,copt:copt,handler:handler,every:every,gone:false,send:function(ev){if(!x.gone)send(ev)}};
+  w.list.push(x);mwatchN++;
+  setTimeout(function(){
+    if(x.gone)return;
+    var e=mFresh(key),stale=!e||Date.now()-e.at>=p.staleTime;
+    if(e)x.send({type:"data",result:mDeliver(e.raw,{storedAt:e.at,revalidating:stale})});
+    if(stale)mRefetch(key);
+    mPoll(key);
+  },0);
+  return function(){
+    if(x.gone)return;x.gone=true;mwatchN--;w.list.splice(w.list.indexOf(x),1);
+    if(!w.list.length){clearTimeout(w.timer);if(mwatches[key]===w)delete mwatches[key]}else mPoll(key);
+  };
+}
+function invalidate(server,tool,input){
+  if(server!==undefined&&typeof server!=="string"||tool!==undefined&&typeof tool!=="string")return Promise.reject(mErr("bad_request","server and tool are strings"));
+  if(tool!==undefined&&server===undefined)return Promise.reject(mErr("bad_request","a tool needs its server"));
+  var key;
+  if(input!==undefined){
+    if(server===undefined||tool===undefined)return Promise.reject(mErr("bad_request","an input needs its server and tool"));
+    var inp=inputOf(server,input);if(inp.err)return Promise.reject(inp.err);
+    key=mKeyOf(server,tool,inp.id);
+  }
+  mDrop(server,tool,key);
+  Object.keys(mwatches).forEach(function(k){
+    var x=mwatches[k].list[0];
+    if(x&&(server===undefined||x.server===server)&&(tool===undefined||x.tool===tool)&&(key===undefined||k===key))mRefetch(k);
+  });
+  return Promise.resolve();
+}
+function listTools(server){
+  if(server!==undefined&&typeof server!=="string")return Promise.reject(mErr("bad_request","server is a string"));
+  var m={op:"list"};if(server!==undefined)m.server=server;
+  return viaMcp(m).then(function(j){
+    var out=(Array.isArray(j.servers)?j.servers:[]).map(function(s){
+      var tools=(Array.isArray(s.tools)?s.tools:[]).map(function(t){
+        var x={name:String(t.name),description:String(t.description||"")};
+        if(t.annotations&&typeof t.annotations==="object")x.annotations=t.annotations;
+        return x;
+      });
+      note(s.server,tools);
+      var st=s.authStatus==="connected"||s.authStatus==="needs_reauth"?s.authStatus:"unknown";
+      return {server:String(s.server),kind:"connector",authStatus:st,tools:tools};
+    });
+    return mDeep({servers:out});
+  });
+}
+function describeTool(server,tool){
+  var bad=badArgs(server,tool);if(bad)return Promise.reject(bad);
+  return viaMcp({op:"describe",server:server,tool:tool}).then(function(j){note(server,[j]);return mDeep(j)});
+}
+var MNOT_TOOLS={then:1,toJSON:1};
+function serverOf(name){
+  if(typeof name!=="string"||!name)return Promise.reject(mErr("bad_request","name is a string"));
+  return listTools(name).then(function(l){
+    var s=l.servers.filter(function(x){return x.server===name})[0];
+    if(s&&s.authStatus==="needs_reauth")throw mErr("needs_reauth",name+" needs signing in again in magpie's Library",{server:name});
+    if(!s||!s.tools.length)throw mErr("server_not_connected","no MCP server named "+name+" can be reached from this page",{server:name});
+    var h=Object.create(null);
+    s.tools.forEach(function(t){
+      if(MNOT_TOOLS[t.name]||t.name in Object.prototype||!/^[A-Za-z0-9_.-]+$/.test(t.name))return;
+      h[t.name]=function(input,o){return callTool(name,t.name,input,o).then(function(r){return r&&r.payload!==undefined?r.payload:r})};
+    });
+    return freeze(h);
+  });
+}
+var mcp=freeze({callTool:callTool,watchTool:watchTool,invalidate:invalidate,listTools:listTools,server:serverOf,describeTool:describeTool});
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files)};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments,downloads:downloads,files:files,mcp:mcp};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}
