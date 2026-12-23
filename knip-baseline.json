@@ -1,13 +1,13 @@
 {
   "note": "Knip 棘轮基线(差值棘轮形态):counts 只作报数;判定看 items——当前面里凡是基线 items 没有的符号一律判红(只拦新增,存量不判)。",
-  "recordedFrom": "recordedFrom: ⚠️ DIRTY worktree(6 个未提交改动) —— 经 --allow-dirty 人工放行,该数与 CI 不可比,须复核；2026-12-22 按 origin/main 文件树裁剪已删除路径的陈旧键(保留可能由构建生成的 dist 键)；2026-12-23 按 origin/main 源码 AST 导出面复核并裁剪已删除/已不再导出的陈旧 exports/types 键（不新增任何豁免，仅收紧存量基线）",
+  "recordedFrom": "recordedFrom: ⚠️ DIRTY worktree(6 个未提交改动) —— 经 --allow-dirty 人工放行,该数与 CI 不可比,须复核；2026-12-22 按 origin/main 文件树裁剪已删除路径的陈旧键(保留可能由构建生成的 dist 键)；2026-12-23 按 origin/main 源码 AST 导出面复核并裁剪已删除/已不再导出的陈旧 exports/types 键（不新增任何豁免，仅收紧存量基线）；2026-12-23 续裁 3 条已不再重复的陈旧 duplicates 键",
   "generatedAt": "2026-12-09T06:26:25.577Z",
-  "total": 1130,
+  "total": 1127,
   "counts": {
     "files": 43,
     "exports": 554,
     "types": 145,
-    "duplicates": 278,
+    "duplicates": 275,
     "enumMembers": 0,
     "namespaceMembers": 0,
     "dependencies": 26,
@@ -1761,9 +1761,6 @@
       "apps/web/src/components/chat/voice-toolbar.tsx": [
         "VoiceToolbar|default"
       ],
-      "apps/web/src/components/chat/notice-log.tsx": [
-        "ChatNoticeLog|default"
-      ],
       "apps/web/src/components/chat/voice-stream-speaker.tsx": [
         "VoiceStreamSpeaker|default"
       ],
@@ -1781,9 +1778,6 @@
       ],
       "apps/web/src/components/chat/session-usage-badge.tsx": [
         "SessionUsageBadge|default"
-      ],
-      "apps/web/src/components/chat/skill-library.tsx": [
-        "SkillLibrary|default"
       ],
       "apps/web/src/components/chat/message-list/turn-changes-card.tsx": [
         "TurnChangesCard|default"
@@ -2414,9 +2408,6 @@
       ],
       "apps/web/src/components/form/TiptapRichText.tsx": [
         "TiptapRichText|default"
-      ],
-      "apps/cli/src/skills/packaging/canonical.ts": [
-        "CHECKSUMS_FILE|SIGNATURE_PAYLOAD"
       ],
       "apps/web/src/components/ai/environment-info-popover.tsx": [
         "EnvironmentInfoPopover|default"
