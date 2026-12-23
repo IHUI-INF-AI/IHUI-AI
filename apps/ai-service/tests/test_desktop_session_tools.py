@@ -63,6 +63,28 @@ def test_desktop_observe_combines_screenshot_and_window(monkeypatch: pytest.Monk
     assert calls[1][2] == {"timeout": 5000}
 
 
+def test_desktop_observe_forwards_frame_gate_flags(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services import mcp_server
+
+    seen: list[dict] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        seen.append(dict(arguments))
+        return {"ok": True, "tool": f"computer_{action}", "result": {"data": {}}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    asyncio.run(
+        mcp_server._tool_desktop_observe(
+            {"changedOnly": True, "maxWidth": 640, "includeWindow": False, "timeout": 3000}
+        )
+    )
+    assert seen == [{"changedOnly": True, "maxWidth": 640, "timeout": 3000}]
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_observe")
+    props = tool.input_schema["properties"]
+    assert props["changedOnly"]["default"] is False
+    assert props["maxWidth"]["type"] == "integer"
+
+
 def test_desktop_act_rejects_unknown_without_forward() -> None:
     from app.services import mcp_server
 
