@@ -667,6 +667,95 @@ pub(crate) fn overwrite_native_cookies_for_webview(
     seed_native_cookies_with_policy(wv, host, seed, true)
 }
 
+/// 把当前税局子域（如 tpass）的 `token` Cookie 收敛成“只留当前主机这一枚”。
+///
+/// 快照里同一张税局 token 常同时落在 `.chinatax.gov.cn` 与 `tpass...` 两个域。
+/// TPass 登录页用 js-cookie 取 `document.cookie` 里的第一枚 `token`；父域旧票创建更早
+/// 会排在前面，登录成功后新写入的 host-only 票被旧票压住，`/auth/oauth2/userinfo`
+/// 就会带着旧 JWT 请求并返回 2101，随后被拦截器踢到 sessionInvalid（官方强制下线）。
+/// 这里在进入 TPass 登录域后先把父域/其它子域的票合并到当前主机，再删掉旧副本：
+/// 有效会话的静默 SSO 仍能读到同一张票，重新登录时 `$cookie.remove` 也能清干净。
+pub(crate) fn isolate_tax_host_token_cookie(
+    wv: &tauri::webview::Webview,
+    host: &str,
+) -> usize {
+    let host = host.trim_start_matches('.').to_ascii_lowercase();
+    if host.is_empty() {
+        return 0;
+    }
+    let Ok(cookies) = wv.cookies() else {
+        return 0;
+    };
+    let is_tax_domain = |d: &str| {
+        let d = d.trim_start_matches('.').to_ascii_lowercase();
+        d == "chinatax.gov.cn" || d.ends_with(".chinatax.gov.cn")
+    };
+    let token_cookies: Vec<Cookie<'static>> = cookies
+        .into_iter()
+        .filter(|c| {
+            c.name().eq_ignore_ascii_case("token")
+                && c.domain().map(is_tax_domain).unwrap_or(false)
+        })
+        .collect();
+    let has_host_token = token_cookies.iter().any(|c| {
+        c.domain()
+            .unwrap_or("")
+            .trim_start_matches('.')
+            .eq_ignore_ascii_case(&host)
+    });
+    // 当前主机没有专属票时，从父域复制一份同值 host-only 票，保留静默 SSO/自动登录能力。
+    if !has_host_token {
+        let parent = token_cookies.iter().find(|c| {
+            c.domain()
+                .unwrap_or("")
+                .trim_start_matches('.')
+                .eq_ignore_ascii_case("chinatax.gov.cn")
+        });
+        let Some(src) = parent else {
+            return 0;
+        };
+        let mut builder = Cookie::build(("token".to_string(), src.value().to_string()))
+            .path(src.path().unwrap_or("/").to_string())
+            .secure(src.secure().unwrap_or(true))
+            .http_only(src.http_only().unwrap_or(false))
+            .max_age(tauri::webview::cookie::time::Duration::days(30));
+        if let Some(ss) = src.same_site() {
+            builder = builder.same_site(ss);
+        }
+        if wv.jar_set_cookie_domain(builder.build(), &host).is_err() {
+            return 0;
+        }
+    }
+    let mut removed = 0usize;
+    for c in token_cookies {
+        let d = c
+            .domain()
+            .unwrap_or("")
+            .trim_start_matches('.')
+            .to_ascii_lowercase();
+        if d == host {
+            continue;
+        }
+        let ok = if d == "chinatax.gov.cn" {
+            // cookie crate 会剥掉前导点：WebView2 里 `.chinatax.gov.cn` 与 host-only
+            // `chinatax.gov.cn` 是两条不同记录，两种都尝试删除。
+            let dotted = wv
+                .jar_delete_cookie_domain(c.clone(), ".chinatax.gov.cn")
+                .is_ok();
+            let host_only = wv
+                .jar_delete_cookie_domain(c.clone(), "chinatax.gov.cn")
+                .is_ok();
+            dotted || host_only
+        } else {
+            wv.jar_delete_cookie_domain(c.clone(), &d).is_ok()
+        };
+        if ok {
+            removed += 1;
+        }
+    }
+    removed
+}
+
 /// 把账号窗口里的 Cookie 续期落盘。
 ///
 /// 两件事,同一个动作:
