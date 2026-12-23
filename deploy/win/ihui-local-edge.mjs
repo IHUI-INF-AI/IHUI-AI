@@ -6793,6 +6793,7 @@ function writeInactivePrewarmState(state) {
   try { writeFileSync(INACTIVE_PREWARM_STATE_FILE, JSON.stringify(state)) } catch {}
 }
 let inactiveTargetWarmPromise = null
+let inactiveTargetWarmGeneration = 0
 let inactiveTargetWarmLastCheckAt = 0
 let inactiveTargetWarmSeenKey = ''
 const INACTIVE_TARGET_PRIORITY_ROUTES = [
@@ -7537,7 +7538,6 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
 
 function prewarmInactiveWebTarget() {
   if (!(INTERNAL_HTTP_PORT > 0)) return
-  if (inactiveTargetWarmPromise) return
   const now = Date.now()
   if (now - inactiveTargetWarmLastCheckAt < INACTIVE_TARGET_WARM_INTERVAL_MS) return
   inactiveTargetWarmLastCheckAt = now
@@ -7559,8 +7559,15 @@ function prewarmInactiveWebTarget() {
   // 换槽后原活跃色变成“非活跃”，它上面还是刚下线的旧构建：标记早于切流时刻就不再预热。
   if (lastActiveWebColorChangeAt && mtimeMs < lastActiveWebColorChangeAt - 5000) return
   const key = `${targetColor}:${sha}:${Math.round(mtimeMs)}`
+  if (inactiveTargetWarmPromise) {
+    // 目标色构建在预热途中被新一轮部署换掉：立即作废旧任务，下一拍按新构建重新排队。
+    if (key !== inactiveTargetWarmSeenKey) inactiveTargetWarmGeneration += 1
+    return
+  }
   if (key === inactiveTargetWarmSeenKey) return
   inactiveTargetWarmSeenKey = key
+  const generation = inactiveTargetWarmGeneration
+  const isCancelled = () => activeWebColor !== active ? true : inactiveTargetWarmGeneration !== generation
   const startActive = active
   const routes = inactiveTargetWarmRoutes()
   const routeTasks = []
@@ -7629,16 +7636,16 @@ function prewarmInactiveWebTarget() {
     let fail = 0
     let processed = 0
     const worker = async () => {
-      while (cursor < tasks.length && activeWebColor === startActive) {
+      while (cursor < tasks.length && !isCancelled()) {
         const task = tasks[cursor++]
         let result = { reachable: false, ok: false, timedOut: false }
-        for (let attempt = 0; attempt < 20 && activeWebColor === startActive; attempt++) {
+        for (let attempt = 0; attempt < 20 && !isCancelled(); attempt++) {
           result = await requestInactiveTargetRoute(port, task.route, task.headers ? { capture: true, headers: task.headers, timeoutMs: 6000 } : { timeoutMs: 6000 })
           if (result.ok || result.reachable || result.timedOut) break
           // 目标色实例可能刚被拉起尚未监听：只对连接失败做短重试；HTTP 5xx 或超时不重试，避免单条慢路由卡住全局队列。
           await new Promise((r) => setTimeout(r, 300))
         }
-        if (activeWebColor !== startActive) break
+        if (isCancelled()) break
         if (result.ok) {
           ok += 1
           if (task.kind !== 'warm' && result.raw && task.key) {
@@ -7668,7 +7675,7 @@ function prewarmInactiveWebTarget() {
     const stagedCount = bucket ? bucket.entries.size + bucket.dynamicEntries.size : 0
     const adoptedCount = adoptedStagedHtml && adoptedStagedHtml.revision === sha
       ? adoptedStagedHtml.entries.size + adoptedStagedHtml.dynamicEntries.size : 0
-    let stopped = activeWebColor !== startActive
+    let stopped = isCancelled()
     let prep = { publicPrepared: 0, dynamicPrepared: 0 }
     if (!stopped && bucket) {
       prewarmState.phase = 'prehydrating'
@@ -7681,7 +7688,7 @@ function prewarmInactiveWebTarget() {
           bucket,
           targetColor,
           sha,
-          () => activeWebColor !== startActive,
+          isCancelled,
           (publicPrepared, dynamicPrepared) => {
             const now = Date.now()
             if (now - lastProgressWriteAt < 1000) return
