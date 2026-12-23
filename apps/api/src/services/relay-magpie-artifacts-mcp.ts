@@ -257,7 +257,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
-  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, comments, downloads, files and mcp; the agent/owner can also read and write `db` data through artifact_data.',
+  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, comments, downloads, files, mcp, dictation, tts and sample; the agent/owner can also read and write `db` data through artifact_data.',
   '',
   '## db',
   '- Declare: {"db": {}} on publish_artifact (or keep it from the previous version).',
@@ -284,7 +284,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '- downloads: window.claude.use("downloads").save({filename, data}) offers a file to the viewer; the viewer shell asks Save/Cancel, accepts a string, Blob, ArrayBuffer or view up to 64 MiB, enforces the extension allowlist (mov is not_signed), saves one file at a time as application/octet-stream and answers declined/rate_limited on refusal.',
   '- files: declare {"files": {}} (uses the publisher working folder from x-magpie-cwd) or {"files": {"project": "/absolute/folder"}}. The folder is bound on publish and inherited on updates; roots, home and its parents are refused. window.claude.use("files") exposes list({path,recursive,cursor}), read(path,{offset,length}), download(path) and asSampleTools(); the viewer shell asks Allow / Don\'t allow once per artifact, then calls /a/<id>/_api/files with its shell token. List is 500 entries a page, read 25 MiB, download 512 MiB and programs/scripts are refused.',
   '- mcp: declare {"mcp": {"servers": [{"server": "name", "tools": ["tool"]}]}} (1 to 32 servers, 1 to 128 tools each, names [A-Za-z0-9_.:-], tools [A-Za-z0-9_.-]). window.claude.use("mcp") exposes callTool(server, tool, input, {cache, signal}), watchTool(server, tool, input, handler, {refetchInterval}), listTools(server), describeTool(server, tool), invalidate(...) and server(name). The viewer shell asks Allow / Don\'t allow once per server and forwards to /a/<id>/_api/mcp with its shell token; max 300 calls a minute; $file arguments resolve an asset id or, after the viewer allows files, a project file (default UTF-8 for text or base64 for binary).',
-  '- dictation: POST /a/<id>/_api/dictation takes shell-token browser audio (audio/webm, audio/ogg, audio/mp4 or audio/wav, 1 byte to 8 MiB, up to 120 pieces a minute) and returns {"text"} through gemini-transcribe (free Gemini main path with local faster-whisper fallback); the page SDK (window.claude.use("dictation")) and the shell microphone flow (per-artifact consent, 2.5-second recorder pieces, Listening/Stop bar) are wired.',
+  '- dictation: POST /a/<id>/_api/dictation takes shell-token browser audio (audio/webm, audio/ogg, audio/mp4 or audio/wav, 1 byte to 8 MiB, up to 120 pieces a minute) and returns {"text"} through gemini-transcribe (free Gemini main path with local faster-whisper fallback); the page SDK (window.claude.use("dictation")) and the shell microphone flow (per-artifact consent, AnalyserNode silence phrase cuts with 900 ms pause / 6 s max phrase, interim partial guesses every 1.2 s, Listening/Stop bar, Escape stop) are wired.',
   '- tts: POST /a/<id>/_api/tts takes a shell-token JSON line {t,text,voice,language?,version} (voice buttery/airy/glassy/rounded, 1 to 2000 plain characters, up to 60 lines a minute), returns audio/mpeg through the free edge-tts voice service; window.claude.use("tts") exposes speak/add/stop/pause/resume/setRate/active/voices/onState/onLine/onPosition and the shell shows a Reading aloud / Stop bar.',
   '- sample: POST /a/<id>/_api/sample takes a page-token JSON call {t,json?,messages:[{role,content}],tools?,last?,modelTier?,model?,effort?,fast?,webSearch?,images?,cache?} (up to 48 MiB body, 256 KiB text, 8 images if the page declares sample.images, 32 tools, 60 rounds a minute, 2 running + 6 waiting per page) and streams NDJSON text/end lines from the channel/account-pool forwarder (answer capped at 16000 tokens, 5-minute rounds). window.claude.use("sample") exposes sample(), sample.json(), and sample.limits() with local tool execution (up to 8 rounds, 150s per tool, 32 KB tool results), image downscaling to about 1.2 MP, cache options and onText/AbortSignal.',
   '',
@@ -468,6 +468,21 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
   })
 }
 
+function guideSection(name: string): string {
+  if (name === 'db') {
+    return ARTIFACT_GUIDE_TEXT.slice(
+      ARTIFACT_GUIDE_TEXT.indexOf('## db'),
+      ARTIFACT_GUIDE_TEXT.indexOf('## Other'),
+    )
+  }
+  const line = ARTIFACT_GUIDE_TEXT.split('\n').find(
+    (item) => item.startsWith(`- ${name}:`) || item.startsWith(`- ${name} (`),
+  )
+  return line
+    ? `## ${name}\n${line}`
+    : `## ${name}\n- No guide section is available; inspect the published version capabilities first.`
+}
+
 function runGuide(args: Record<string, unknown>) {
   const picked = args.capabilities
   let text = ARTIFACT_GUIDE_TEXT
@@ -481,28 +496,7 @@ function runGuide(args: Record<string, unknown>) {
         true,
       )
     }
-    text = [
-      `Capabilities asked: ${names.join(', ')}`,
-      '',
-      ...names.map((n) =>
-        n === 'db'
-          ? ARTIFACT_GUIDE_TEXT.slice(
-              ARTIFACT_GUIDE_TEXT.indexOf('## db'),
-              ARTIFACT_GUIDE_TEXT.indexOf('## Other'),
-            )
-          : n === 'room'
-            ? '## room\n- Declared on publish_artifact as {"room": {}}; window.claude.use("room") joins the lobby and supports join(roomName), emit(topic, data), on(topic, handler), presence(patch), peers(), onPeers(handler) over the page-local WebSocket room.'
-            : n === 'comments'
-              ? '## comments\n- Declared on publish_artifact as {"comments": {}}; window.claude.use("comments") exposes can(), create(), reply(tid, text), resolve(tid, resolved), delete(tid, cid), openComposer() and anchorFor(element, x, y). Writes are relayed by postMessage to the viewer shell, which asks the viewer once and calls /a/<id>/_api/comments with its own shell token. The shell can attach up to 4 images per comment through POST /a/<id>/comment-image and display them from GET /a/<id>/comment-image/<imgId>?t=.'
-              : n === 'downloads'
-                ? '## downloads\n- Declared on publish_artifact as {"downloads": {}}; window.claude.use("downloads").save({filename, data}) sends the file to the viewer shell by postMessage, where the viewer confirms Save or Cancel.'
-                : n === 'files'
-                  ? '## files\n- Declared on publish_artifact as {"files": {}} or {"files": {"project": "/abs/folder"}}; window.claude.use("files") exposes list(), read(), download() and asSampleTools(); the viewer shell asks consent once and relays to /a/<id>/_api/files with its own shell token.'
-                  : n === 'mcp'
-                    ? '## mcp\n- Declared on publish_artifact as {"mcp": {"servers": [{"server": "name", "tools": ["tool"]}]}}; window.claude.use("mcp") exposes callTool(), watchTool(), listTools(), describeTool(), invalidate() and server(); the viewer shell asks consent once per server and relays to /a/<id>/_api/mcp with its own shell token.'
-                    : `## ${n}\n- Declared on publish_artifact as {"${n}": {}}; this deployment records the declaration, but window.claude.use(${JSON.stringify(n)}) resolves null because the capability is not implemented.`,
-      ),
-    ].join('\n')
+    text = [`Capabilities asked: ${names.join(', ')}`, '', ...names.map(guideSection)].join('\n')
   }
   return textResult(text, { capabilities: ARTIFACT_CAPABILITIES })
 }
