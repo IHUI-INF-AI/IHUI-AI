@@ -14,23 +14,31 @@ import { SSO_CLIENT_IDS } from '@ihui/shared/constants'
 import { buildWebSsoUrl, toSsoRedirectUri } from '@/constants/web-portal'
 import { getToken } from '@/utils/auth'
 import { logger } from '@/utils/logger'
-import { navigateToWebView } from '@/utils/webview-nav'
+import { navigateToWebView, replaceWithWebView } from '@/utils/webview-nav'
 
-export async function openAuthedWebView(url: string, title?: string): Promise<void> {
-  if (!getToken()) {
-    navigateToWebView(url, title)
-    return
-  }
+async function resolveAuthedWebViewUrl(url: string): Promise<string> {
+  if (!getToken()) return url
   try {
     const res = await generateSsoCode(SSO_CLIENT_IDS.MINIAPP_TARO, toSsoRedirectUri(url))
-    if (res.success) {
-      navigateToWebView(buildWebSsoUrl(url, res.data.code), title)
-    } else {
-      navigateToWebView(url, title)
-    }
+    if (res.success) return buildWebSsoUrl(url, res.data.code)
+    return url
   } catch (err: unknown) {
     logger.warn('webview-auth-nav', 'sso 取码失败,降级直开', String(err))
-    navigateToWebView(url, title)
+    return url
   }
+}
+
+export async function openAuthedWebView(url: string, title?: string): Promise<void> {
+  const target = await resolveAuthedWebViewUrl(url)
+  navigateToWebView(target, title)
+}
+
+/**
+ * 与 openAuthedWebView 同一取码/降级链路，但用 redirectTo 把当前中转页替换成 WebView。
+ * 适用于小程序无原生底层、只能承载 Web 能力页的路由（如 EduAiVoice），返回时直接回上一页。
+ */
+export async function replaceAuthedWebView(url: string, title?: string): Promise<void> {
+  const target = await resolveAuthedWebViewUrl(url)
+  replaceWithWebView(target, title)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

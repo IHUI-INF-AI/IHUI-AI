@@ -745,7 +745,10 @@ describe('⑥ 源码反向锁', () => {
     const body = strip(src('src/pkg-ai/ai/conversation-import.tsx'))
     expect(body).toContain('if (outcome.failed > 0)')
     expect(body).toContain("tt('conversationImport.commitFailed'")
-    expect(body).toContain('summarizeFailureReasons(outcome.failureReasons)')
+    // 失败原因先转用户可读文案,再去重截断后拼进 errorMessage(不再直接传原始原因)
+    expect(body).toContain('const reasons = summarizeFailureReasons(')
+    expect(body).toContain('toUserFriendlyMessage(reason)')
+    expect(body).toContain('errorMessage:')
   })
 
   it('导入完成后刷新历史列表(不刷新 = 用户看不到自己刚导的记录)', () => {
@@ -773,10 +776,18 @@ describe('⑥ 源码反向锁', () => {
         stdio: ['ignore', 'pipe', 'pipe'], // §12g:派生 git 必须显式接管 stdio,否则本机稳定 EBUSY
       },
     )
-    const accepted = new Set<string>(formatParity.parseRegistryMap(registryBlob).exts)
-    const claimed: string[] = formatParity.parseMimeByExt(
-      src('src/rn-compat/native-document.ts'),
-    ).exts
+    // 白名单已在 HEAD 收口到 shared UPLOAD_MIME_ALIASES_BY_EXT,API 校验器只引用它
+    expect(registryBlob).toContain('UPLOAD_MIME_ALIASES_BY_EXT')
+    // MIME 表唯一真相源已收敛到 packages/shared/src/utils/file-mime.ts,
+    // 小程序 native-document 只消费 shared 导出(不得再在端内抄第二张表)
+    const sharedMimeSource = readFileSync(
+      resolve(__dirname, '../../../packages/shared/src/utils/file-mime.ts'),
+      'utf8',
+    )
+    const accepted = new Set<string>(formatParity.parseRegistryMap(sharedMimeSource).exts)
+    const claimed: string[] = formatParity.parseMimeByExt(sharedMimeSource).exts
+    expect(src('src/rn-compat/native-document.ts')).toContain("from '@ihui/shared/utils'")
+    expect(src('src/rn-compat/native-document.ts')).not.toMatch(/\bconst\s+MIME_BY_EXT\b/)
     expect(claimed.length).toBeGreaterThan(0) // 枚举到 0 判死,不拿 0 冒充"本端没有承诺"
     expect(accepted.size).toBeGreaterThan(0)
     // json 是唯一在册例外:ai-service document_tools.SUPPORTED_EXTENSIONS 有 .json 解码路径

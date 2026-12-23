@@ -54,6 +54,7 @@ vi.mock('react-native', () => {
     Text: make('span'),
     Image: makeImage(),
     TouchableOpacity: make('button'),
+    Pressable: make('button'),
     StyleSheet: {
       create: (styles: Record<string, unknown>) => styles,
       flatten: (styles: unknown) => styles,

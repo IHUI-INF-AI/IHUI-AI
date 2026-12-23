@@ -13,6 +13,7 @@ import { NavBar, SearchBar } from '@/components'
 import ThemeRoot from '@/components/ThemeRoot'
 import EmptyState from '@/components/EmptyState'
 import LineIcon from '@/components/LineIcon'
+import { readCarrierParams } from '@/rn-compat/navigation'
 
 interface TopicItem {
   id: string
@@ -87,7 +88,13 @@ export default function TopicListPage() {
     (id: string) => {
       if (from === 'create') {
         const item = list.find((t) => t.id === id)
-        Taro.eventCenter.trigger(TOPIC_EVENT, item?.title || item?.name || '')
+        const picked = item?.title || item?.name || ''
+        Taro.eventCenter.trigger(TOPIC_EVENT, picked)
+        // RN 壳 PostCreateScreen 走 rn-compat 导航时把 onPickTopic 回调放进内存参数通道（$rp），
+        // 这里同步调用一次，避免小程序原生话题页只能回传事件、无法回填 RN 创建页标签。
+        const carrier = readCarrierParams(Taro.getCurrentInstance()?.router?.params?.$rp)
+        const cb = carrier?.onPickTopic
+        if (typeof cb === 'function') (cb as (name: string) => void)(picked)
         Taro.navigateBack()
       } else {
         Taro.navigateTo({ url: `/pkg-content/topic/detail?id=${id}` })

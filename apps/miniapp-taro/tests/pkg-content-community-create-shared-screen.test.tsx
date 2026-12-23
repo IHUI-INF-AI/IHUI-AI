@@ -115,7 +115,6 @@ function assertShellProps(block: string): void {
     tags: 'tags',
     saving: 'saving',
     error: 'error',
-    onTitleChange: 'setTitle',
     onContentChange: 'setContent',
     onTagsChange: 'setTags',
     onSubmit: 'onSubmit',
@@ -125,6 +124,10 @@ function assertShellProps(block: string): void {
   for (const [key, expr] of Object.entries(VALUE_MAP)) {
     expect(block, `${key} 必须接 ${expr}`).toContain(`${key}={${expr}}`)
   }
+  // 标题输入同时清掉上一次错误提示(2026-12 新行为)
+  expect(block).toContain('onTitleChange={(value) => {')
+  expect(block).toContain('setTitle(value)')
+  expect(block).toContain("if (error) setError('')")
 }
 
 describe('pkg-content/community/create 壳承载渲染', () => {

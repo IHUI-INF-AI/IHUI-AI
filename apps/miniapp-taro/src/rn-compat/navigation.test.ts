@@ -27,6 +27,7 @@ import { RN_ROUTE_MAP } from './route-map.generated'
 import { MINI_TAB_PAGE_LIST } from '../constants/tab-bar-pages'
 import {
   buildRoutePath,
+  createBottomTabNavigator,
   createCompatNavigation,
   createFocusEffectController,
   emitNavigationFailure,
@@ -350,6 +351,27 @@ describe('createCompatNavigation 端口等价面', () => {
     expect(state.routeNames.length).toBe(Object.keys(RN_ROUTE_MAP).length)
   })
 
+  it('navigate Login 走唯一登录宿主 tab,不报未映射', () => {
+    taro.switchTab.mockClear()
+    taro.getCurrentPages.mockReturnValue([{ route: 'pages/agent-market/index' }])
+    const { nav, failures } = makeNav()
+    nav.navigate('Login')
+    expect(taro.switchTab).toHaveBeenCalledWith({ url: '/pages/user/index' })
+    expect(failures).toHaveLength(0)
+  })
+
+  it('navigate Main 按嵌套 screen 切到对应小程序一级 tab,不报未映射', () => {
+    taro.switchTab.mockClear()
+    const { nav, failures } = makeNav()
+    nav.navigate('Main', { screen: 'NewsMain' })
+    expect(taro.switchTab).toHaveBeenCalledWith({ url: '/pages/news/index' })
+    nav.navigate('Main', { screen: 'ProfileMain' })
+    expect(taro.switchTab).toHaveBeenCalledWith({ url: '/pages/user/index' })
+    nav.navigate('Main')
+    expect(taro.switchTab).toHaveBeenCalledWith({ url: '/pages/agent-market/index' })
+    expect(failures).toHaveLength(0)
+  })
+
   it('replace 真走 redirectTo,不降级成 navigateTo', () => {
     taro.navigateTo.mockClear()
     taro.redirectTo.mockClear()
@@ -397,6 +419,13 @@ describe('createCompatNavigation 端口等价面', () => {
     const source = readFileSync(new URL('../app.config.ts', import.meta.url), 'utf8')
     const configured = [...source.matchAll(/pagePath:\s*'([^']+)'/g)].map((match) => match[1])
     expect(configured).toEqual([...MINI_TAB_PAGE_LIST])
+  })
+
+  it('bottom-tabs 导航器与栈导航共用同一小程序壳实现', () => {
+    const tabs = createBottomTabNavigator()
+    expect(typeof tabs.Navigator).toBe('function')
+    expect(typeof tabs.Screen).toBe('function')
+    expect(typeof tabs.Group).toBe('function')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -197,7 +197,31 @@ export default defineConfig(async (merge) => {
     // 零文件变更的连续构建之间,任何文件指纹都不会失效(实测否证,勿再试这条路)。
     cache: { enable: false },
     alias: {
-      '@': path.resolve(__dirname, '..', 'src'),
+      // RN 壳(PublishNewScreen 等)里写 `@/platform/document-picker`,端内 `@` 指向小程序 src,
+        // 必须把这一精确子路径排在 `@` 之前指回 mobile-rn 平台适配层(再经 expo-document-picker 收口到 native-document)。
+        '@/platform/image-picker$': path.resolve(
+          __dirname,
+          '..',
+          '..',
+          '..',
+          'apps',
+          'mobile-rn',
+          'src',
+          'platform',
+          'image-picker.ts',
+        ),
+        '@/platform/document-picker$': path.resolve(
+          __dirname,
+          '..',
+          '..',
+          '..',
+          'apps',
+          'mobile-rn',
+          'src',
+          'platform',
+          'document-picker.ts',
+        ),
+        '@': path.resolve(__dirname, '..', 'src'),
       // H5 验收壳只在 h5 段解析到真实组件；mini 段整体替换 alias 时会显式指向空桩。
       '@h5-home-preview$': path.resolve(
         __dirname,
@@ -266,6 +290,13 @@ export default defineConfig(async (merge) => {
         'rn-compat',
         'navigation.tsx',
       ),
+      '@react-navigation/bottom-tabs$': path.resolve(
+        __dirname,
+        '..',
+        'src',
+        'rn-compat',
+        'navigation.tsx',
+      ),
       '@react-native-async-storage/async-storage$': path.resolve(
         __dirname,
         '..',
@@ -281,6 +312,44 @@ export default defineConfig(async (merge) => {
         'platform.tsx',
       ),
       'expo-image-picker$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'platform.tsx'),
+      'expo-haptics$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-haptics.ts'),
+      'expo-modules-core$': path.resolve(
+        __dirname,
+        '..',
+        'src',
+        'rn-compat',
+        'expo-modules-core.ts',
+      ),
+      'expo-status-bar$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-status-bar.tsx'),
+      'expo-font$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-font.ts'),
+      // 2026-12-24:小程序的相机/通知/热更/朗读与系统 Intent 承载面（各自文件头写明降级边界）。
+      'expo-camera$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-camera.tsx'),
+      'expo-notifications$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-notifications.ts'),
+      'expo-updates$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-updates.ts'),
+      'expo-intent-launcher$': path.resolve(
+        __dirname,
+        '..',
+        'src',
+        'rn-compat',
+        'expo-intent-launcher.ts',
+      ),
+      'expo-speech$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-speech.ts'),
+      'react-native-video$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-video.tsx'),
+      'react-native-view-shot$': path.resolve(
+        __dirname,
+        '..',
+        'src',
+        'rn-compat',
+        'react-native-view-shot.ts',
+      ),
+      'react-native-webrtc$': path.resolve(
+        __dirname,
+        '..',
+        'src',
+        'rn-compat',
+        'react-native-webrtc.ts',
+      ),
+      'llama.rn$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'llama-rn.ts'),
       // 2026-11-28 H5/小程序字体收口构建复核:RN 壳 config.ts 读 expo-constants 的
       // extra.appVersion，真包入口会拉 expo-modules-core(src/index.ts 未编译 TS)，
       // Taro 不转译 node_modules 的 .ts ⇒ 整轮构建死在同一处。端内没有 Expo 配置，
@@ -317,6 +386,7 @@ export default defineConfig(async (merge) => {
       ),
       'expo-asset$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-asset.ts'),
       'react-native-svg$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-svg.tsx'),
+      'react-native-qrcode-svg$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'qrcode-svg.tsx'),
       'react-native-webview$': path.resolve(
         __dirname,
         '..',
@@ -362,6 +432,30 @@ export default defineConfig(async (merge) => {
         // 0 处真实复用 ⇒ 每一枚要对齐的屏都得手写一份。把 react-native / lucide-react-native
         // 指到端内 rn-compat 兼容层,小程序页面即可直接 import 共享屏 —— 样式与功能随源头同步。
         // 端内自有代码不 import 这两个包(现读 0 处),alias 只作用于共享层的解析。
+        // RN 壳(PublishNewScreen 等)里写 `@/platform/document-picker`,端内 `@` 指向小程序 src,
+        // 必须把这一精确子路径排在 `@` 之前指回 mobile-rn 平台适配层(再经 expo-document-picker 收口到 native-document)。
+        '@/platform/image-picker$': path.resolve(
+          __dirname,
+          '..',
+          '..',
+          '..',
+          'apps',
+          'mobile-rn',
+          'src',
+          'platform',
+          'image-picker.ts',
+        ),
+        '@/platform/document-picker$': path.resolve(
+          __dirname,
+          '..',
+          '..',
+          '..',
+          'apps',
+          'mobile-rn',
+          'src',
+          'platform',
+          'document-picker.ts',
+        ),
         '@': path.resolve(__dirname, '..', 'src'),
         // H5 验收壳在微信端必须是空桩，否则整条 RN 壳闭包会被拉回主包。
         '@h5-home-preview$': path.resolve(
@@ -398,6 +492,13 @@ export default defineConfig(async (merge) => {
           'rn-compat',
           'navigation.tsx',
         ),
+        '@react-navigation/bottom-tabs$': path.resolve(
+          __dirname,
+          '..',
+          'src',
+          'rn-compat',
+          'navigation.tsx',
+        ),
         '@react-native-async-storage/async-storage$': path.resolve(
           __dirname,
           '..',
@@ -413,9 +514,62 @@ export default defineConfig(async (merge) => {
           'platform.tsx',
         ),
         'expo-image-picker$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'platform.tsx'),
-        // 同顶层 alias:expo-blur 必须指到端内承载面,否则其入口再引 expo-modules-core 的未编译
-        // TS(`main: src/index.ts`)⇒ weapp webpack 无 loader 处理,整轮 ModuleParseError(5:7)。
-        'expo-blur$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-blur.tsx'),
+        'expo-haptics$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-haptics.ts'),
+        'expo-modules-core$': path.resolve(
+          __dirname,
+          '..',
+          'src',
+          'rn-compat',
+          'expo-modules-core.ts',
+        ),
+        'expo-status-bar$': path.resolve(
+          __dirname,
+          '..',
+          'src',
+          'rn-compat',
+          'expo-status-bar.tsx',
+        ),
+        'expo-font$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-font.ts'),
+        // 2026-12-24:与顶层同源，补齐相机/通知/热更/朗读/视频/截图/WebRTC 与底栏导航。
+        'expo-camera$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-camera.tsx'),
+        'expo-notifications$': path.resolve(
+          __dirname,
+          '..',
+          'src',
+          'rn-compat',
+          'expo-notifications.ts',
+        ),
+        'expo-updates$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-updates.ts'),
+        'expo-intent-launcher$': path.resolve(
+          __dirname,
+          '..',
+          'src',
+          'rn-compat',
+          'expo-intent-launcher.ts',
+        ),
+        'expo-speech$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-speech.ts'),
+        'react-native-video$': path.resolve(
+          __dirname,
+          '..',
+          'src',
+          'rn-compat',
+          'native-video.tsx',
+        ),
+        'react-native-view-shot$': path.resolve(
+          __dirname,
+          '..',
+          'src',
+          'rn-compat',
+          'react-native-view-shot.ts',
+        ),
+        'react-native-webrtc$': path.resolve(
+          __dirname,
+          '..',
+          'src',
+          'rn-compat',
+          'react-native-webrtc.ts',
+        ),
+        'llama.rn$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'llama-rn.ts'),
         // 2026-11-28 H5/小程序字体收口构建复核:RN 壳 config.ts 读 expo-constants 的
         // extra.appVersion，真包入口会拉 expo-modules-core(src/index.ts 未编译 TS)，
         // Taro 不转译 node_modules 的 .ts ⇒ 整轮构建死在同一处。端内没有 Expo 配置，
@@ -451,6 +605,7 @@ export default defineConfig(async (merge) => {
         ),
         'expo-asset$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-asset.ts'),
         'react-native-svg$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-svg.tsx'),
+      'react-native-qrcode-svg$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'qrcode-svg.tsx'),
         'react-native-webview$': path.resolve(
           __dirname,
           '..',
@@ -668,6 +823,38 @@ export default defineConfig(async (merge) => {
                       'PanelLeftRounded',
                     ),
                     to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'panel-left-rounded.tsx'),
+                  },
+                  // BrandIcon 在 RN 里把 `.svg` 当 React 组件渲染；Taro 把同批 `.svg` 当 URL
+                  // 资源，直接复用会让运行时把字符串当组件类型。换到端内同源品牌资产组件。
+                  {
+                    base: path.resolve(
+                      __dirname,
+                      '..',
+                      '..',
+                      '..',
+                      'apps',
+                      'mobile-rn',
+                      'src',
+                      'components',
+                      'brand-icon',
+                    ),
+                    to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'brand-icon.tsx'),
+                  },
+                  // RN 朗读 hook 通过 expo-modules-core/expo-speech 调系统音色；小程序没有
+                  // 系统语音合成，换到端内既有服务端 edge-tts 朗读实现，避免静态 require 拖入 Expo 包。
+                  {
+                    base: path.resolve(
+                      __dirname,
+                      '..',
+                      '..',
+                      '..',
+                      'apps',
+                      'mobile-rn',
+                      'src',
+                      'hooks',
+                      'use-tts-playback',
+                    ),
+                    to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'use-tts-playback.ts'),
                   },
                 ],
                 'apps/mobile-rn/src/',
@@ -896,6 +1083,34 @@ export default defineConfig(async (merge) => {
                 'PanelLeftRounded',
               ),
               to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'panel-left-rounded.tsx'),
+            },
+            {
+              base: path.resolve(
+                __dirname,
+                '..',
+                '..',
+                '..',
+                'apps',
+                'mobile-rn',
+                'src',
+                'components',
+                'brand-icon',
+              ),
+              to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'brand-icon.tsx'),
+            },
+            {
+              base: path.resolve(
+                __dirname,
+                '..',
+                '..',
+                '..',
+                'apps',
+                'mobile-rn',
+                'src',
+                'hooks',
+                'use-tts-playback',
+              ),
+              to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'use-tts-playback.ts'),
             },
           ],
           'apps/mobile-rn/src/',

@@ -74,7 +74,7 @@ describe('miniapp-taro SSO 流程', () => {
 
     it('使用默认 webBase', () => {
       const url = getSsoLoginUrl('/pages/test')
-      expect(url).toContain('https://aizhs.top/sso/login?')
+      expect(url).toContain('https://www.aizhs.top/sso/login?')
     })
   })
 

@@ -59,8 +59,8 @@ describe('TARO_ORIGIN_ROUTES 真实性', () => {
     }
   })
 
-  it('覆盖面无死角:共 132 条,且每条 pathname 都以斜杠开头', () => {
-    expect(TABLE_ROUTES.length).toBe(132)
+  it('覆盖面无死角:共 126 条,且每条 pathname 都以斜杠开头', () => {
+    expect(TABLE_ROUTES.length).toBe(126)
     for (const route of TABLE_ROUTES) {
       expect(
         TARO_ORIGIN_ROUTES[route]!.pathname.startsWith('/'),

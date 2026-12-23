@@ -1,0 +1,137 @@
+/*
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+*/
+
+/* 购买中心 · 充值 — 对齐 RN PurchaseScreen：卡片面、语义令牌、主按钮黑底白字 */
+.purchase-page {
+  height: 100vh;
+  background: var(--color-background);
+}
+
+.purchase-body {
+  padding: var(--spacing-md-loose) var(--spacing-md-loose) 120rpx;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.purchase-subtitle {
+  font-size: var(--text-body-sm);
+  line-height: 1.6;
+  color: var(--color-muted-foreground);
+}
+
+.purchase-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  background: var(--color-card);
+  border: 2rpx solid var(--color-line-container);
+  border-radius: var(--radius-lg);
+}
+
+.purchase-label {
+  font-size: var(--text-label);
+  color: var(--color-muted-foreground);
+}
+
+.purchase-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 96rpx;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-background);
+  border: 2rpx solid var(--color-line-container);
+  border-radius: var(--radius-md);
+  color: var(--color-foreground);
+  font-size: var(--text-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.purchase-quick-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.purchase-quick {
+  flex: 1;
+  min-width: 150rpx;
+  height: 68rpx;
+  line-height: 68rpx;
+  margin: 0;
+  padding: 0 var(--spacing-xs);
+  border-radius: var(--radius-md);
+  font-size: var(--text-label);
+  background: var(--color-background);
+  color: var(--color-foreground);
+  border: 2rpx solid var(--color-line-container);
+}
+
+.purchase-quick.active {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  border-color: var(--color-primary);
+}
+
+.purchase-methods {
+  display: flex;
+  flex-direction: row;
+  gap: var(--spacing-sm);
+}
+
+.purchase-method {
+  flex: 1;
+  height: 76rpx;
+  line-height: 76rpx;
+  margin: 0;
+  border-radius: var(--radius-md);
+  font-size: var(--text-body);
+  background: var(--color-background);
+  color: var(--color-foreground);
+  border: 2rpx solid var(--color-line-container);
+}
+
+.purchase-method.active {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  border-color: var(--color-primary);
+}
+
+.purchase-note {
+  font-size: var(--text-caption);
+  line-height: 1.5;
+  color: var(--color-muted-foreground);
+}
+
+.purchase-done {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-foreground);
+}
+
+.purchase-primary,
+.purchase-secondary {
+  height: 88rpx;
+  line-height: 88rpx;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-body);
+  text-align: center;
+  border: none;
+}
+
+.purchase-primary {
+  background: var(--color-cta);
+  color: var(--color-cta-foreground);
+}
+
+.purchase-secondary {
+  background: var(--color-card);
+  color: var(--color-foreground);
+  border: 2rpx solid var(--color-line-container);
+}
+/* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

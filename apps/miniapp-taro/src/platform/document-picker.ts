@@ -4,7 +4,7 @@
 
 /**
  * `@/platform/document-picker` 的小程序腿 —— 转出口。实现见 `rn-compat/native-document`
- * (微信 `chooseMessageFile`),本文件不重复其降级判据。
+ * (微信 `chooseMessageFile` / 支付宝 `my.chooseFileFromDisk`),本文件不重复其降级判据。
  */
 import * as PickerImpl from '../rn-compat/native-document'
 

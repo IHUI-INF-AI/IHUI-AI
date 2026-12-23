@@ -142,7 +142,7 @@ function buildCapability(): AgentControlCapability {
   return {
     endpoint: 'miniapp',
     instanceId: INSTANCE_ID,
-    taroUiActions: [...TARO_UI_ACTIONS],
+    taroUiActions: [...APP_UI_ACTION_TYPES],
     ...(version ? { version } : {}),
     reportedAt: new Date().toISOString(),
   }

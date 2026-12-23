@@ -36,7 +36,8 @@ describe('差距① 上行两把键(inputId + metadata.conversationId)', () => {
   it('inputId 声明在 options 侧(MiniappStreamOptions),不是 callbacks 侧', () => {
     // callbacks 接口里不该有 inputId —— 它是上行键,不是回调
     const callbacksStart = API.indexOf('export interface StreamEventCallbacks')
-    const optionsStart = API.indexOf('export interface MiniappStreamOptions')
+    // MiniappStreamOptions 现在是 api/index.ts 内部接口(无需对外导出),按声明锚点定位
+    const optionsStart = API.search(/\binterface MiniappStreamOptions\b/)
     expect(optionsStart).toBeGreaterThanOrEqual(0)
     const optionsBlock = API.slice(optionsStart, API.indexOf('}\n', optionsStart) + 2)
     // MiniappStreamOptions 是 extends ChatOptions 的短接口,inputId 可能在父接口里

@@ -24,7 +24,8 @@
  *   ④ 路由:app.config.ts 对应 subPackages 块 pages 数组**末尾**插一行 `'<page>',`(缩进=闭括号缩进+2);
  *   ⑤ registry:三元组 {shared, rn, miniapp}(miniapp = root+'/'+page 全路由),按行插到
  *      entries 数组闭括号前,前一条目闭括号 `    }` 补逗号;
- *   ⑥ 值零新译:每个键的值**逐语取自 packages/i18n/messages/mobile-rn/<lang>.json 同键原文**;
+ *   ⑥ 值零新译:每个键的值逐语取自 shared 词包作底、packages/i18n/messages/mobile-rn/<lang>.json
+ *      覆盖后的合并词包(与 RN 运行时同源,共享屏新增的 shared 命名空间键也能解析);
  *      缺任一语言该键 ⇒ 该键整体弃用(不造译、不中文兜底),并在结论行点名。
  *
  * 判据分工(§0.6,2026-11-05 收尺):镜像标记识别、RN 消费判定 import check-cross-end-screen-coverage 的 __test__
@@ -77,6 +78,7 @@ const APP_INDEX = 'packages/app/src/index.ts'
 /** weapp 侧 RN 别名表所在地(两处块:顶层 + mini 平台段,平台段是整体替换而非合并)。 */
 const TARO_CONFIG_REL = 'apps/miniapp-taro/config/index.ts'
 const RN_PACK_DIR = 'packages/i18n/messages/mobile-rn'
+const SHARED_PACK_DIR = 'packages/i18n/messages/shared'
 const MP_PACK_DIR = 'packages/i18n/messages/miniapp-taro'
 // 域目录允许嵌套(features/tools/pdf/…):旧尺只认一层 ⇒ 三层那枚 PdfToolsHubScreen 被
 // screenShapeOf 判成 undetermined("不是尺子认得的形制"),于是造页腿永远看不见它。
@@ -973,6 +975,21 @@ function inferSubpackage(blocks, domain) {
   }
 }
 
+/** 词包合并:对象逐层合并、标量以后者(mobile-rn 覆盖)为准,与 RN 端运行时 mergeMessages 同口径。 */
+function mergePackObjects(base, overlay) {
+  if (!base || typeof base !== 'object' || Array.isArray(base)) return overlay
+  if (!overlay || typeof overlay !== 'object' || Array.isArray(overlay)) return overlay ?? base
+  const out = { ...base }
+  for (const [k, v] of Object.entries(overlay)) {
+    const prev = out[k]
+    out[k] =
+      prev && typeof prev === 'object' && !Array.isArray(prev) && v && typeof v === 'object' && !Array.isArray(v)
+        ? mergePackObjects(prev, v)
+        : v
+  }
+  return out
+}
+
 /**
  * 共享读取上下文(批量档用)。
  *
@@ -995,7 +1012,7 @@ function makeContext(rootDir) {
   const indexText = faceReadMap(rootDir, [APP_INDEX]).get(APP_INDEX)
   const rnPacks = faceReadMap(
     rootDir,
-    LANGS.map((l) => `${RN_PACK_DIR}/${l}.json`),
+    LANGS.flatMap((l) => [`${SHARED_PACK_DIR}/${l}.json`, `${RN_PACK_DIR}/${l}.json`]),
   )
   // 闭包档的两处**批级**输入(2026-10-26 实测补):此前逐屏各读各的 ⇒ 218 屏 × 每屏 ~200 份
   // `git cat-file` = 四万余次派生,单轮预演实测 616 秒,而调度器只给 240 秒超时 ——
@@ -1029,7 +1046,11 @@ function makeContext(rootDir) {
       break
     }
     try {
-      packObjs[l] = JSON.parse(t)
+      // RN 运行时 = shared 作底 + mobile-rn 覆盖(apps/mobile-rn/src/i18n/index.tsx)。
+      // 生成器此前只读 mobile-rn 文件,导致只在 shared 里的新命名空间键被误判"无译文"。
+      const sharedText = rnPacks.get(`${SHARED_PACK_DIR}/${l}.json`)
+      const sharedPack = sharedText === null ? {} : JSON.parse(sharedText)
+      packObjs[l] = mergePackObjects(sharedPack, JSON.parse(t))
     } catch (e) {
       packError = `未判定:${l} 词包 JSON 解析不过:${e.message}`
       break

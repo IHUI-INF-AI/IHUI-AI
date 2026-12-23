@@ -120,6 +120,14 @@ const menus: ReadonlyArray<{
   webPath?: string
   fallback?: string
 }> = [
+  // 2026-12-23 RN→小程序镜像补齐：全部功能目录作为统一索引入口，目录内跳转走
+  // rn-compat 的 RN 路由名映射（route-map.generated.ts），补齐后的镜像页都可从目录直达。
+  {
+    icon: 'layout-grid',
+    key: 'functionCatalog.title',
+    fallback: '全部功能',
+    path: '/pkg-user/function-catalog/index',
+  },
   // 2026-12-09:公司大板块(10 部门/能力库/部门详情)整站入口;与 RN「全部功能」、
   // 共享 WebView 门户同源,统一打开 web /company,不在小程序重造部门原生树。
   {
@@ -454,6 +462,11 @@ export default function UserIndex() {
 
   // 加载历史对话(对齐原项目 loadHistoryChat)
   const loadHistoryChat = useCallback(async () => {
+    // 游客态不发账号级鉴权接口:未登录时后端必回 401,没有历史可展示。
+    if (!isLoggedIn()) {
+      setGroupedData([])
+      return
+    }
     try {
       const res = (await api.getChatHistory({ page: 1, pageSize: 20 })) as {
         list?: Array<{ id: string; title: string; time: string; messages?: unknown[] }>
@@ -472,6 +485,15 @@ export default function UserIndex() {
 
   // 加载内容数据(对齐原项目 loadContentByTab)
   const loadContentByTab = useCallback(async (tabId: number) => {
+    // 游客态不发账号级鉴权接口(/ai/my-creation 必 401),直接展示空内容态。
+    if (!isLoggedIn()) {
+      if (tabId === 1) setTextContentList([])
+      else if (tabId === 2) setImageContentList([])
+      else if (tabId === 3) setVideoContentList([])
+      else if (tabId === 4) setAudioContentList([])
+      setContentLoading(false)
+      return
+    }
     setContentLoading(true)
     try {
       const res = (await api.getMyCreation({ type: tabId, page: 1, pageSize: 10 })) as {

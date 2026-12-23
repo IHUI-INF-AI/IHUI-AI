@@ -30,16 +30,16 @@
     "overviewMembers": "在隊成員",
     "overviewDissolved": "已解散",
     "coordinateMaster": "讓總管統一協調",
-    "title": "智慧體協作團隊",
-    "subtitle": "建一支團隊，把活派給成員智慧體",
+    "title": "智能體協作團隊",
+    "subtitle": "建一支團隊，把活派給成員智能體",
     "empty": "還沒有團隊。先起個名字建一支。",
     "namePlaceholder": "團隊名字",
     "create": "建隊",
     "creating": "正在建…",
     "members": "成員",
     "addMember": "拉人",
-    "noCandidate": "沒有可加的智慧體",
-    "noAgent": "團隊裡還沒有智慧體",
+    "noCandidate": "沒有可加的智能體",
+    "noAgent": "團隊裡還沒有智能體",
     "owner": "建立者",
     "inbox": "團隊通訊",
     "inboxEmpty": "這裡還沒有訊息。派一單試試。",
@@ -390,7 +390,7 @@
     "toolGenerateChartActivity": "{state, select, running {正在產生圖表} completed {已產生圖表} other {產生圖表}}",
     "toolGenerateReportActivity": "{state, select, running {正在產生報表} completed {已產生報表} other {產生報表}}",
     "toolCreateArtifactActivity": "{state, select, running {正在產生交付物} completed {已產生交付物} other {產生交付物}}",
-    "toolAgentRegistryActivity": "{state, select, running {正在查詢智慧體註冊表} completed {已查詢智慧體註冊表} other {查詢智慧體註冊表}}",
+    "toolAgentRegistryActivity": "{state, select, running {正在查詢智能體註冊表} completed {已查詢智能體註冊表} other {查詢智能體註冊表}}",
     "toolAgentOpsActivity": "{state, select, running {正在處理任務} completed {已處理任務} other {處理任務}}",
     "toolMasterMemoryActivity": "{state, select, running {正在檢索總管記憶} completed {已檢索總管記憶} other {檢索總管記憶}}",
     "toolCreateAutomationActivity": "{state, select, running {正在建立自動化} completed {已建立自動化} other {建立自動化}}",
@@ -435,9 +435,9 @@
     "toolHrMyAttendanceActivity": "{state, select, running {正在查詢考勤} completed {已查詢考勤} other {查詢考勤}}",
     "toolHrMyLeavesActivity": "{state, select, running {正在查詢請假} completed {已查詢請假} other {查詢請假}}",
     "toolCreateArtifact": "產生交付物",
-    "toolAgentRegistry": "智慧體註冊表",
-    "toolWorkspaceAgentsActivity": "{state, select, running {正在查看工作臺智慧體} completed {已查看工作臺智慧體} other {查看工作臺智慧體}}",
-    "toolWorkspaceAgents": "工作臺智慧體",
+    "toolAgentRegistry": "智能體註冊表",
+    "toolWorkspaceAgentsActivity": "{state, select, running {正在查看工作臺智能體} completed {已查看工作臺智能體} other {查看工作臺智能體}}",
+    "toolWorkspaceAgents": "工作臺智能體",
     "toolSubagentRolesActivity": "{state, select, running {正在查看自訂角色} completed {已查看自訂角色} other {查看自訂角色}}",
     "toolSubagentRoles": "自訂角色",
     "toolAgentOps": "任務操作",
@@ -5095,12 +5095,12 @@
     "serviceUnavailable": "AI 服務異常",
     "modelLoadFailed": "模型載入失敗",
     "materialLoadFailed": "素材載入失敗",
-    "agentLoadFailed": "智慧體載入失敗",
+    "agentLoadFailed": "智能體載入失敗",
     "agent": {
       "count": "{n} 個",
-      "empty": "暫無智慧體",
+      "empty": "暫無智能體",
       "inputPlaceholder": "輸入你的問題…",
-      "searchPlaceholder": "搜尋智慧體"
+      "searchPlaceholder": "搜尋智能體"
     },
     "agentDetail": {
       "runtimeTitle": "執行狀態",
@@ -5117,7 +5117,7 @@
       "runtimeStop": "停止",
       "runtimeSend": "傳送",
       "exampleDialog": "示例對話",
-      "favoriteAgent": "收藏智慧體",
+      "favoriteAgent": "收藏智能體",
       "favorited": "已收藏",
       "permissionAllowed": "已授權",
       "permissionDenied": "未授權",
@@ -5129,7 +5129,7 @@
       "tabRuntime": "執行狀態",
       "unfavorite": "取消收藏",
       "vipExclusive": "VIP 專屬",
-      "vipPermissionDenied": "該智慧體需要 VIP 權限"
+      "vipPermissionDenied": "該智能體需要 VIP 權限"
     },
     "agentList": {
       "categories": {
@@ -5141,12 +5141,12 @@
         "recommend": "推薦",
         "writing": "寫作"
       },
-      "createAgent": "創建智慧體",
-      "emptyFavorites": "暫無收藏智慧體",
-      "emptyRecent": "暫無最近使用智慧體",
+      "createAgent": "創建智能體",
+      "emptyFavorites": "暫無收藏智能體",
+      "emptyRecent": "暫無最近使用智能體",
       "hot": "熱門",
       "hotRecommend": "熱門推薦",
-      "noResult": "未找到相關智慧體",
+      "noResult": "未找到相關智能體",
       "sortBy": "排序",
       "sortHot": "熱門",
       "sortNewest": "最新",
@@ -5173,10 +5173,10 @@
       "agentTipInput": "輸入問題",
       "agentTipInputDesc": "在底部輸入框輸入你的問題,按傳送",
       "agentTipSkill": "選擇技能",
-      "agentTipSkillDesc": "點擊左上角技能按鈕,選擇對應智慧體",
+      "agentTipSkillDesc": "點擊左上角技能按鈕,選擇對應智能體",
       "agentTipTalk": "選擇對話",
       "agentTipTalkDesc": "切換到對話模式,與 AI 直接交流",
-      "agentTipTitle": "智慧體使用說明"
+      "agentTipTitle": "智能體使用說明"
     },
     "chatDrawers": {
       "promptLabel": "提示詞",
@@ -5860,7 +5860,7 @@
       "selectMethod": "請選擇提現方式",
       "settled": "已結算",
       "pending": "待結算",
-      "titleIncome": "智慧體收入",
+      "titleIncome": "智能體收入",
       "processing": "處理中",
       "titleDetail": "提現明細",
       "tabAll": "全部",
@@ -5876,17 +5876,17 @@
     "index": {
       "subscribeTitle": "訂閱服務",
       "subscribeDesc": "升級解鎖更多能力",
-      "unnamedAgent": "未命名智慧體",
+      "unnamedAgent": "未命名智能體",
       "published": "已發布",
-      "empty": "暫無智慧體",
+      "empty": "暫無智能體",
       "tip": "提示",
-      "deleteConfirm": "確認刪除智慧體",
+      "deleteConfirm": "確認刪除智能體",
       "deleteBtn": "刪除",
       "deleteOk": "刪除成功",
       "deleteFail": "刪除失敗",
       "noType": "—",
-      "myAgents": "我的智慧體",
-      "searchPlaceholder": "搜尋智慧體名稱",
+      "myAgents": "我的智能體",
+      "searchPlaceholder": "搜尋智能體名稱",
       "typeLabel": "類型",
       "editBtn2": "修改",
       "editBtn": "設定",
@@ -6256,11 +6256,11 @@
     "title": "全員體檢",
     "refresh": "重新整理",
     "loadFailed": "體檢結果沒取回來，檢查網路後重試",
-    "empty": "還沒有可體檢的智慧體",
-    "emptyHint": "新建或接入智慧體後，這裡會依最近 7 天的執行紀錄給出結論",
+    "empty": "還沒有可體檢的智能體",
+    "emptyHint": "新建或接入智能體後，這裡會依最近 7 天的執行紀錄給出結論",
     "summary": "最近 {days} 天 · 需處置 {critical} · 留意 {watch} · 正常 {healthy} · 未參戰 {idle}",
     "filterAll": "全部",
-    "filterEmpty": "這一檔暫時沒有智慧體",
+    "filterEmpty": "這一檔暫時沒有智能體",
     "stats": "執行 {total} 次 · 成功 {succeeded} · 失敗 {failed} · 成功率 {rate}",
     "neverRan": "還沒派過活",
     "verdict": {
@@ -6276,14 +6276,14 @@
     "masterName": "總管",
     "unified": "統一調度",
     "summary": "手下共 {total} 個：{active} 個在用，{ran} 個真的跑過。以下依「體系 → 角色」排列，點開可看最近執行。",
-    "empty": "還沒有可調度的下屬智慧體",
-    "emptyHint": "到「我的智慧體」新建，或在「全部」把工作臺項目接進總管調度",
+    "empty": "還沒有可調度的下屬智能體",
+    "emptyHint": "到「我的智能體」新建，或在「全部」把工作臺項目接進總管調度",
     "roleCount": "{count} 個",
     "viewBrief": "查看履歷 ›",
     "openBrief": "查看{name}的履歷與最近執行",
-    "briefUnavailable": "這隻智慧體還沒有可查的履歷",
-    "briefUnavailableHint": "自訂子智慧體角色會長期保存，沒有定義與執行紀錄",
-    "briefEmpty": "這隻智慧體還沒跑過",
+    "briefUnavailable": "這隻智能體還沒有可查的履歷",
+    "briefUnavailableHint": "自訂子智能體角色會長期保存，沒有定義與執行紀錄",
+    "briefEmpty": "這隻智能體還沒跑過",
     "briefEmptyHint": "派一次活之後，這裡會列出最近 12 次執行的狀態與結果",
     "briefLoadFailed": "履歷沒取回來，檢查網路後重試",
     "briefCount": "最近 {count} 次執行"
@@ -7085,12 +7085,12 @@
   "ecosystem": {
     "moreSection": "更多入口",
     "agentsEntry": {
-      "title": "智慧體",
-      "desc": "瀏覽、建立與調度智慧體,接進業務流程"
+      "title": "智能體",
+      "desc": "瀏覽、建立與調度智能體,接進業務流程"
     },
     "capabilityEntry": {
       "title": "能力市場",
-      "desc": "瀏覽並啟用平臺自研能力,擴展智慧體工具集"
+      "desc": "瀏覽並啟用平臺自研能力,擴展智能體工具集"
     },
     "featureEntry": {
       "title": "功能中心",
@@ -7233,7 +7233,7 @@
   },
   "health": {
     "reportTitle": "AI 健康報告",
-    "reportEmpty": "向健康智慧體提問後，會自動生成健康報告並儲存在這裡。",
+    "reportEmpty": "向健康智能體提問後，會自動生成健康報告並儲存在這裡。",
     "reportKindAi": "AI 分析",
     "reportKindLocal": "本機健康摘要",
     "reportQuestion": "本次問題",
@@ -7306,7 +7306,7 @@
     "deviceSyncFailed": "同步裝置資料失敗，請稍後重試",
     "recordsTitle": "最近記錄",
     "bodyTitle": "選擇身體結構",
-    "bodyHint": "拖動即可旋轉 3D 人體，點選器官、經絡、筋膜與筋骨可查看科普並向健康智慧體提問；Web 桌面端另有高精度模型。",
+    "bodyHint": "拖動即可旋轉 3D 人體，點選器官、經絡、筋膜與筋骨可查看科普並向健康智能體提問；Web 桌面端另有高精度模型。",
     "searchPlaceholder": "搜尋器官、經絡、筋膜與筋骨",
     "noSearchResult": "沒有符合的結構",
     "category": {
@@ -7317,12 +7317,12 @@
     "selectionLabel": "目前結構",
     "commonIssues": "常見相關不適",
     "careTips": "日常保養",
-    "selectToAsk": "向健康智慧體提問",
+    "selectToAsk": "向健康智能體提問",
     "clearSelection": "取消選擇",
-    "briefUnavailable": "此結構暫無詳細簡介，可直接向智慧體提問。",
-    "chatTitle": "健康智慧體",
+    "briefUnavailable": "此結構暫無詳細簡介，可直接向智能體提問。",
+    "chatTitle": "健康智能體",
     "chatNoSelection": "未選擇結構，可直接提問",
-    "emptyChat": "點選身體結構或直接提問，健康智慧體會結合你的健康記錄回答",
+    "emptyChat": "點選身體結構或直接提問，健康智能體會結合你的健康記錄回答",
     "quickQuestions": "你可以這樣問",
     "chatPlaceholder": "描述你的不適或想了解的問題",
     "thinking": "思考中…",
@@ -7351,7 +7351,7 @@
       "sortNote": "按近 7 天消耗積分從高到低",
       "hiddenActive": "還有 {count} 位沒列出來（按消耗排前面的已列出）",
       "idleCount": "另有 {count} 個在編的還沒派過活",
-      "noActive": "在編的智慧體裡還沒有派過活的，先把第一單派出去試試。",
+      "noActive": "在編的智能體裡還沒有派過活的，先把第一單派出去試試。",
       "nextStep": "下一步",
       "wakeIdle": "叫醒空閒員工派第一單（{count} 人）",
       "askNext": "讓總管讀帳本給下一步",
@@ -7362,11 +7362,11 @@
       "title": "操作記錄",
       "closeA11y": "關閉操作記錄",
       "refreshA11y": "重新整理操作記錄",
-      "hint": "你在總管裡對智慧體的新增、修改、啟停、刪除、恢復與回滾都會寫入伺服器審計鏈，換裝置也能查到。",
+      "hint": "你在總管裡對智能體的新增、修改、啟停、刪除、恢復與回滾都會寫入伺服器審計鏈，換裝置也能查到。",
       "loadFailed": "操作記錄讀取失敗：{error}",
       "loadFailedShort": "讀取失敗：{error}",
       "loading": "正在讀取操作記錄…",
-      "emptyAll": "還沒有伺服器操作記錄。新增、修改、啟停、刪除或回滾智慧體後，這裡會留下帶時間的憑據。",
+      "emptyAll": "還沒有伺服器操作記錄。新增、修改、啟停、刪除或回滾智能體後，這裡會留下帶時間的憑據。",
       "emptyCategory": "這個類別下還沒有記錄，換一個類別看看。",
       "loadMoreA11y": "載入更多操作記錄",
       "loadingMore": "正在載入…",
@@ -7381,11 +7381,11 @@
       }
     },
     "agentsSheet": {
-      "title": "我的智慧體",
-      "closeA11y": "關閉智慧體",
-      "loading": "正在取得智慧體…",
-      "empty": "還沒有智慧體。跟總管說一句就能建一個,建好會出現在這裡。",
-      "emptyPrompt": "我還沒有智慧體,幫我看看怎麼讓總管給我建一個、它能做什麼"
+      "title": "我的智能體",
+      "closeA11y": "關閉智能體",
+      "loading": "正在取得智能體…",
+      "empty": "還沒有智能體。跟總管說一句就能建一個,建好會出現在這裡。",
+      "emptyPrompt": "我還沒有智能體,幫我看看怎麼讓總管給我建一個、它能做什麼"
     },
     "historySheet": {
       "title": "歷史對話",
@@ -7395,12 +7395,12 @@
       "emptyPrompt": "我還沒有歷史對話,想開始第一輪,幫我看看總管能幫我做什麼"
     },
     "agentCreate": {
-      "title": "新建智慧體",
+      "title": "新建智能體",
       "closeA11y": "關閉新建",
       "cancelA11y": "取消新建"
     },
     "common": {
-      "unnamedAgent": "未命名智慧體"
+      "unnamedAgent": "未命名智能體"
     },
     "role": {
       "a11y": "角色 {role}"
@@ -7874,13 +7874,13 @@
     "agentsRequests": {
       "listSep": "，",
       "approvalRequired": "這次回滾需要審批：回到對話裡跟總管說一聲，或在「待你確認」裡處理。",
-      "listFailed": "智慧體清單沒取回來,稍後再試。",
-      "listNetwork": "網路不通,智慧體清單沒取回來。",
+      "listFailed": "智能體清單沒取回來,稍後再試。",
+      "listNetwork": "網路不通,智能體清單沒取回來。",
       "deleteFailed": "刪除沒成功,稍後再試。",
       "deleteNetwork": "網路不通,刪除沒成功。",
       "definitionFailed": "這條定義的提示詞沒取回來，稍後再試。",
       "definitionNetwork": "網路不通，提示詞沒取回來。",
-      "editSummary": "在總管裡編輯智慧體",
+      "editSummary": "在總管裡編輯智能體",
       "editReason": "本人編輯",
       "saveApprovalRequired": "這次儲存需要審批：回到對話裡跟總管說一聲，或在「待你確認」裡處理。",
       "saveFailed": "儲存沒成功，稍後再試。",
@@ -7909,11 +7909,11 @@
         "archived": "已歸檔",
         "unknown": "狀態未知"
       },
-      "unnamedAgent": "未命名智慧體",
+      "unnamedAgent": "未命名智能體",
       "sourceHint": {
         "registry": "能派單、有版本與運行帳本",
         "workspace": "上架在市場，接進派單面後才歸總管調度",
-        "subagentRole": "自訂子智慧體角色（長期儲存，可編輯或刪除）"
+        "subagentRole": "自訂子智能體角色（長期儲存，可編輯或刪除）"
       },
       "stats": {
         "never": "還沒派過活",
@@ -7993,7 +7993,9 @@
         "mine": "我的",
         "promote": "推廣",
         "selfMedia": "自媒體",
-        "taskCenter": "任務中心"
+        "taskCenter": "任務中心",
+        "agreement": "使用者協議",
+        "company": "我的公司"
       }
     },
     "chrome": {
@@ -8014,7 +8016,7 @@
       "statusPrefix": "總管狀態：{summary}",
       "welcome1": "你專心做你的，有進展或需要你拿主意的事，我會回來找你。",
       "welcome2": "可以這樣開口：跑一遍一人公司樣板，從拆崗位、派活到上架草案走通一遍。",
-      "welcome3": "也可以說：看看我現在有哪些智慧體，或建一個專寫小紅書文案的智慧體。"
+      "welcome3": "也可以說：看看我現在有哪些智能體，或建一個專寫小紅書文案的智能體。"
     },
     "screen": {
       "masterName": "總管",
@@ -8051,7 +8053,7 @@
     "overlays": {
       "history": "歷史",
       "create": "新建",
-      "agents": "智慧體",
+      "agents": "智能體",
       "tasks": "任務",
       "approvals": "待確認"
     },
@@ -8136,12 +8138,12 @@
       "minutesSeconds": "{minutes} 分 {seconds} 秒"
     },
     "confirm": {
-      "workspaceTitle": "刪除這個智慧體?",
+      "workspaceTitle": "刪除這個智能體?",
       "workspaceBody": "刪除後不可恢復;它名下的排程定義會一併停用,總管不會再派活給它。",
       "cancelWorkspace": "取消刪除",
       "confirmWorkspace": "確認刪除",
-      "definitionTitle": "刪除這個智慧體定義?",
-      "definitionBody": "刪後它會從總管派活清單裡消失,30 天內可在回收桶恢復;市場裡的智慧體本體不受影響。",
+      "definitionTitle": "刪除這個智能體定義?",
+      "definitionBody": "刪後它會從總管派活清單裡消失,30 天內可在回收桶恢復;市場裡的智能體本體不受影響。",
       "cancelDefinition": "取消刪除定義",
       "confirmDefinition": "確認刪除定義",
       "delete": "刪除"
@@ -8157,7 +8159,7 @@
       "detail": "看詳情",
       "editPromptA11y": "改提示詞:{name}",
       "editPrompt": "改提示詞",
-      "deleteAgentA11y": "刪除智慧體:{name}"
+      "deleteAgentA11y": "刪除智能體:{name}"
     },
     "today": {
       "active": "在跑",
@@ -8171,7 +8173,7 @@
     "agentsHook": {
       "emptyDisplayName": "顯示名稱不能為空。",
       "noVersion": "版本號沒讀到，關掉重開再試。",
-      "nameRequired": "先給智慧體起個名字。"
+      "nameRequired": "先給智能體起個名字。"
     },
     "chatHook": {
       "emptyReply": "這次沒有拿到回覆內容。",
@@ -8186,8 +8188,8 @@
       "saveNetwork": "網路不通，儲存沒成功。"
     },
     "agentsTypes": {
-      "sourceAgent": "智慧體",
-      "unnamedAgent": "未命名智慧體"
+      "sourceAgent": "智能體",
+      "unnamedAgent": "未命名智能體"
     },
     "operationLog": {
       "readFailed": "操作記錄讀取失敗"
@@ -8196,19 +8198,19 @@
       "failText": "總管暫時沒接上,稍後再試。"
     },
     "shared": {
-      "opsActionCreated": "新增了智慧體",
-      "opsActionUpdated": "修改了智慧體",
-      "opsActionEnabled": "啟用了智慧體",
-      "opsActionDisabled": "停用了智慧體",
+      "opsActionCreated": "新增了智能體",
+      "opsActionUpdated": "修改了智能體",
+      "opsActionEnabled": "啟用了智能體",
+      "opsActionDisabled": "停用了智能體",
       "opsActionDeleteRequested": "發起了刪除申請",
       "opsActionDeleteRejected": "駁回了刪除申請",
-      "opsActionDeleted": "刪除了智慧體",
+      "opsActionDeleted": "刪除了智能體",
       "opsActionPurgeRequested": "發起了徹底清除申請",
-      "opsActionPurged": "徹底清除了智慧體",
-      "opsActionRestored": "恢復了智慧體",
+      "opsActionPurged": "徹底清除了智能體",
+      "opsActionRestored": "恢復了智能體",
       "opsActionRollbackRequested": "發起了回滾申請",
-      "opsActionRolledBack": "回滾了智慧體",
-      "opsActionUnknown": "操作了智慧體",
+      "opsActionRolledBack": "回滾了智能體",
+      "opsActionUnknown": "操作了智能體",
       "opsVersionRange": "第 {from} 版 → 第 {to} 版",
       "opsVersion": "第 {version} 版",
       "opsExecFailed": "這次沒有執行成功",
@@ -8259,7 +8261,7 @@
       "durMinutes": "{count} 分鐘",
       "elapsedSeconds": "已用時 {count} 秒",
       "elapsedMinutes": "已用時 {count} 分鐘",
-      "metricErrName": "先寫清是哪一件在售的產物/智慧體",
+      "metricErrName": "先寫清是哪一件在售的產物/智能體",
       "metricErrExposure": "曝光量要填 0 或正整數",
       "metricErrInquiries": "諮詢數要填 0 或正整數",
       "metricErrOrders": "成交數要填 0 或正整數",
@@ -8280,7 +8282,7 @@
       "modeDecomposed": "任務拆解",
       "modeRecursive": "遞迴",
       "modeFallback": "任務",
-      "unnamedAgent": "未命名智慧體"
+      "unnamedAgent": "未命名智能體"
     }
   },
   "aiCareerQuestions": {

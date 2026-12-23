@@ -4,7 +4,7 @@
 
 import { useEffect } from 'react'
 import { Text, View } from '@tarojs/components'
-import { setNavigationBarTitle } from '@tarojs/taro'
+import Taro, { setNavigationBarTitle } from '@tarojs/taro'
 
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
 import { FONT_WEIGHTS, RADIUS_CSS_PX, taroType } from '@ihui/design-tokens'
@@ -17,8 +17,9 @@ import { navigateToWebView } from '@/utils/open-webview'
  * 小程序「公司」一级入口（2026-12-09 李总定稿）。
  *
  * 为什么不是一张空白 WebView:小程序主包受微信 2MB 硬上限,不能把 Web 公司页的
- * 100 能力 / 559 页面目录整包塞进来。这里做真实原生落点:10 个部门卡 + 完整大厅入口,
- * 每个部门/大厅都跳真实 /company 页面(经 /pages/webview 的 SSO 通道),能力零丢失。
+ * 100 能力 / 559 页面目录整包塞进来。这里做真实原生落点:10 个部门卡(2026-12-23 起
+ * 直达壳承载部门页,与 RN CompanyDepartmentScreen 同源)+ 完整大厅入口(经 /pages/webview
+ * 的 SSO 通道),能力零丢失。
  */
 // 部门名称/摘要/短摘要统一取自 @ihui/shared/constants，手机端不再维护第二份副本。
 const DEPARTMENTS = COMPANY_DEPARTMENT_META
@@ -89,10 +90,9 @@ export default function CompanyPage() {
           <View
             key={department.id}
             onClick={() =>
-              navigateToWebView(
-                `${WEB_BASE_URL}/company/departments/${department.id}`,
-                department.name,
-              )
+              void Taro.navigateTo({
+                url: `/pages/distribution/company-department/index?deptId=${encodeURIComponent(department.id)}`,
+              })
             }
             style={cardStyle}
           >

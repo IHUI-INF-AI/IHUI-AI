@@ -29,6 +29,9 @@ const MAX_STACK = 20000
 const MAX_OBJECT_KEYS = 8
 
 let inited = false
+/** 上报请求自身失败会再次触发 onUnhandledRejection；节流避免“上报失败→再上报”无限递归 */
+const MIN_REPORT_INTERVAL_MS = 5_000
+let lastReportAt = 0
 
 /** 单个值收成一句短文本:只取"能认出是哪一格"的信息,不整份抄 payload */
 function shapeValue(v: unknown): string {
@@ -104,6 +107,9 @@ export function initCrashReport(): void {
 
 /** 供启动链(BUG-41⑤)在初始化失败时主动上报白屏根因;与 Taro.onError 同一出口。 */
 export function reportCrash(rawMessage: string, rawStack?: string): void {
+  const now = Date.now()
+  if (now - lastReportAt < MIN_REPORT_INTERVAL_MS) return
+  lastReportAt = now
   try {
     // 兜底不得为假:脱敏后整句为空 ⇒ 宁可留一个占位文案,也不能上报一条空消息
     const message = redactCrashText(rawMessage || 'unknown error').slice(0, MAX_MESSAGE)

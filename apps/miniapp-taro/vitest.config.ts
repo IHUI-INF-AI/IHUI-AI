@@ -77,6 +77,13 @@ export default defineConfig({
       // 都是纯数据/纯函数(无 DOM/Taro 依赖),给它写 mock 测的就是 mock。
       // 两条按最长匹配在前(scenarios 在前),与 shared 其余子路径同一规矩。
       {
+        find: '@ihui/shared/import-analysis/source-catalog',
+        replacement: path.resolve(
+          __dirname,
+          '../../packages/shared/src/import-analysis/source-catalog.ts',
+        ),
+      },
+      {
         find: '@ihui/shared/import-analysis/scenarios',
         replacement: path.resolve(
           __dirname,

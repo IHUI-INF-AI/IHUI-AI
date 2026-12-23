@@ -66,6 +66,1080 @@
       "rn": "apps/mobile-rn/src/screens/SubagentsScreen.tsx",
       "miniapp": "pkg-user/subagents/index",
       "why": "子智能体管理页。小程序薄壳直接 `@rn-shells/SubagentsScreen` 承载同名 RN 壳(`apps/miniapp-taro/src/pkg-user/subagents/index.tsx:4-8`),RN 导航器挂 `Subagents`;登记表未收该三元组,故补第三桶。"
+    },
+    {
+      "route": "Affiliates",
+      "rn": "apps/mobile-rn/src/screens/AffiliatesScreen.tsx",
+      "miniapp": "pkg-user/affiliates/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/affiliates/index.tsx 的 @rn-shells/AffiliatesScreen),RN 导航器挂 Affiliates。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('Affiliates') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "MasterTeams",
+      "rn": "apps/mobile-rn/src/screens/MasterTeamsScreen.tsx",
+      "miniapp": "pkg-user/agent-teams/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/agent-teams/index.tsx 的 @rn-shells/MasterTeamsScreen),RN 导航器挂 MasterTeams。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('MasterTeams') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "CirclePostDetail",
+      "rn": "apps/mobile-rn/src/screens/CirclePostDetailScreen.tsx",
+      "miniapp": "pkg-user/circle-post-detail/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/circle-post-detail/index.tsx 的 @rn-shells/CirclePostDetailScreen),RN 导航器挂 CirclePostDetail。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('CirclePostDetail') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "CompanyCapabilities",
+      "rn": "apps/mobile-rn/src/screens/CompanyCapabilitiesScreen.tsx",
+      "miniapp": "pages/distribution/company-capabilities/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pages/distribution/company-capabilities/index.tsx 的 @rn-shells/CompanyCapabilitiesScreen),RN 导航器挂 CompanyCapabilities。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('CompanyCapabilities') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "CompanyDepartment",
+      "rn": "apps/mobile-rn/src/screens/CompanyDepartmentScreen.tsx",
+      "miniapp": "pages/distribution/company-department/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pages/distribution/company-department/index.tsx 的 @rn-shells/CompanyDepartmentScreen),RN 导航器挂 CompanyDepartment。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('CompanyDepartment') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "Compare",
+      "rn": "apps/mobile-rn/src/screens/CompareScreen.tsx",
+      "miniapp": "pkg-user/compare/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/compare/index.tsx 的 @rn-shells/CompareScreen),RN 导航器挂 Compare。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('Compare') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "DownloadHub",
+      "rn": "apps/mobile-rn/src/screens/DownloadHubScreen.tsx",
+      "miniapp": "pkg-user/download-hub/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/download-hub/index.tsx 的 @rn-shells/DownloadHubScreen),RN 导航器挂 DownloadHub。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('DownloadHub') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "EduAiMarking",
+      "rn": "apps/mobile-rn/src/screens/EduAiMarkingScreen.tsx",
+      "miniapp": "pkg-user/edu-ai-marking/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/edu-ai-marking/index.tsx 的 @rn-shells/EduAiMarkingScreen),RN 导航器挂 EduAiMarking。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('EduAiMarking') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "FreeAi",
+      "rn": "apps/mobile-rn/src/screens/FreeAiScreen.tsx",
+      "miniapp": "pkg-user/free-ai/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/free-ai/index.tsx 的 @rn-shells/FreeAiScreen),RN 导航器挂 FreeAi。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('FreeAi') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "FunctionCatalog",
+      "rn": "apps/mobile-rn/src/screens/FunctionCatalogScreen.tsx",
+      "miniapp": "pkg-user/function-catalog/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/function-catalog/index.tsx 的 @rn-shells/FunctionCatalogScreen),RN 导航器挂 FunctionCatalog。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('FunctionCatalog') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "GenUiAuditVerify",
+      "rn": "apps/mobile-rn/src/screens/GenUiAuditVerifyScreen.tsx",
+      "miniapp": "pkg-user/gen-ui-audit-verify/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/gen-ui-audit-verify/index.tsx 的 @rn-shells/GenUiAuditVerifyScreen),RN 导航器挂 GenUiAuditVerify。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('GenUiAuditVerify') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "MasterExpand",
+      "rn": "apps/mobile-rn/src/screens/MasterExpandScreen.tsx",
+      "miniapp": "pkg-mirror/master-expand/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-mirror/master-expand/index.tsx 的 @rn-shells/MasterExpandScreen),RN 导航器挂 MasterExpand。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('MasterExpand') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "MasterHealth",
+      "rn": "apps/mobile-rn/src/screens/MasterHealthScreen.tsx",
+      "miniapp": "pkg-mirror/master-health/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-mirror/master-health/index.tsx 的 @rn-shells/MasterHealthScreen),RN 导航器挂 MasterHealth。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('MasterHealth') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "MasterLedger",
+      "rn": "apps/mobile-rn/src/screens/MasterLedgerScreen.tsx",
+      "miniapp": "pkg-mirror/master-ledger/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-mirror/master-ledger/index.tsx 的 @rn-shells/MasterLedgerScreen),RN 导航器挂 MasterLedger。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('MasterLedger') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "MasterMonetize",
+      "rn": "apps/mobile-rn/src/screens/MasterMonetizeScreen.tsx",
+      "miniapp": "pkg-mirror/master-monetize/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-mirror/master-monetize/index.tsx 的 @rn-shells/MasterMonetizeScreen),RN 导航器挂 MasterMonetize。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('MasterMonetize') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "MasterOrg",
+      "rn": "apps/mobile-rn/src/screens/MasterOrgScreen.tsx",
+      "miniapp": "pkg-mirror/master-org/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-mirror/master-org/index.tsx 的 @rn-shells/MasterOrgScreen),RN 导航器挂 MasterOrg。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('MasterOrg') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "MasterSchedule",
+      "rn": "apps/mobile-rn/src/screens/MasterScheduleScreen.tsx",
+      "miniapp": "pkg-mirror/master-schedule/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-mirror/master-schedule/index.tsx 的 @rn-shells/MasterScheduleScreen),RN 导航器挂 MasterSchedule。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('MasterSchedule') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "Newsletter",
+      "rn": "apps/mobile-rn/src/screens/NewsletterScreen.tsx",
+      "miniapp": "pkg-user/newsletter/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/newsletter/index.tsx 的 @rn-shells/NewsletterScreen),RN 导航器挂 Newsletter。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('Newsletter') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "OpenClaw",
+      "rn": "apps/mobile-rn/src/screens/OpenClawScreen.tsx",
+      "miniapp": "pkg-user/open-claw/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/open-claw/index.tsx 的 @rn-shells/OpenClawScreen),RN 导航器挂 OpenClaw。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('OpenClaw') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "PointHistory",
+      "rn": "apps/mobile-rn/src/screens/PointHistoryScreen.tsx",
+      "miniapp": "pkg-user/point-history/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/point-history/index.tsx 的 @rn-shells/PointHistoryScreen),RN 导航器挂 PointHistory。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('PointHistory') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "Products",
+      "rn": "apps/mobile-rn/src/screens/ProductsScreen.tsx",
+      "miniapp": "pkg-user/products/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/products/index.tsx 的 @rn-shells/ProductsScreen),RN 导航器挂 Products。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('Products') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "ResourceEdit",
+      "rn": "apps/mobile-rn/src/screens/ResourceEditScreen.tsx",
+      "miniapp": "pkg-user/resource-edit/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/resource-edit/index.tsx 的 @rn-shells/ResourceEditScreen),RN 导航器挂 ResourceEdit。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('ResourceEdit') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "Services",
+      "rn": "apps/mobile-rn/src/screens/ServicesScreen.tsx",
+      "miniapp": "pkg-user/services/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/services/index.tsx 的 @rn-shells/ServicesScreen),RN 导航器挂 Services。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('Services') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "SiteCoverage",
+      "rn": "apps/mobile-rn/src/screens/SiteCoverageScreen.tsx",
+      "miniapp": "pkg-user/site-coverage/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/site-coverage/index.tsx 的 @rn-shells/SiteCoverageScreen),RN 导航器挂 SiteCoverage。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('SiteCoverage') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "Sponsor",
+      "rn": "apps/mobile-rn/src/screens/SponsorScreen.tsx",
+      "miniapp": "pkg-user/sponsor/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/sponsor/index.tsx 的 @rn-shells/SponsorScreen),RN 导航器挂 Sponsor。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('Sponsor') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "TokenValue",
+      "rn": "apps/mobile-rn/src/screens/TokenValueScreen.tsx",
+      "miniapp": "pkg-user/token-value/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/token-value/index.tsx 的 @rn-shells/TokenValueScreen),RN 导航器挂 TokenValue。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('TokenValue') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "Traders",
+      "rn": "apps/mobile-rn/src/screens/TradersScreen.tsx",
+      "miniapp": "pkg-user/trader/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/trader/index.tsx 的 @rn-shells/TradersScreen),RN 导航器挂 Traders。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('Traders') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "UseCase",
+      "rn": "apps/mobile-rn/src/screens/UseCaseScreen.tsx",
+      "miniapp": "pkg-user/use-case/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序薄壳以壳承载同名 RN 壳(pkg-user/use-case/index.tsx 的 @rn-shells/UseCaseScreen),RN 导航器挂 UseCase。登记表仅读 HEAD 面，本批未提交期间由本补充声明让所有壳内 navigate('UseCase') 立即有落点；提交后登记表命中自动去重。"
+    },
+    {
+      "route": "MasterAgentChat",
+      "rn": "apps/mobile-rn/src/screens/MasterAgentChatScreen.tsx",
+      "miniapp": "pkg-mirror/master-agent-chat/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序页复用共享 MasterScreen + useMasterChat 实现总管子智能体单聊（pkg-mirror/master-agent-chat/index.tsx），参数 agentId/name 与 RN 同名；“交给总管派活”通过 eventCenter 回传预填口令后返回总管。RN 导航器挂 MasterAgentChat。登记表仅读 HEAD 面，本批未提交期间由本补充声明让 navigate('MasterAgentChat') 立即有落点；提交后命中自动去重。"
+    },
+    {
+      "route": "VipCredits",
+      "rn": "apps/mobile-rn/src/screens/VipServiceScreen.tsx",
+      "miniapp": "pkg-shop/vip/credits/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序原生页实现智汇值包目录（pkg-shop/vip/credits/index.tsx），同一接口 /api/monetization/catalog 与 RN VipCreditsScreen 对齐。"
+    },
+    {
+      "route": "VipEnterprise",
+      "rn": "apps/mobile-rn/src/screens/VipServiceScreen.tsx",
+      "miniapp": "pkg-shop/vip/enterprise/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序原生页实现企业版询价表单（pkg-shop/vip/enterprise/index.tsx），同一接口 POST /api/vip/enterprise/lead 与 RN VipEnterpriseScreen 对齐；专业服务/招募页询价入口改落原生页。"
+    },
+    {
+      "route": "VipRefund",
+      "rn": "apps/mobile-rn/src/screens/VipServiceScreen.tsx",
+      "miniapp": "pkg-shop/vip/refund/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序原生页实现退款与发票说明（pkg-shop/vip/refund/index.tsx），同一份 refundPolicy 词条与 RN VipRefundScreen 对齐。"
+    },
+    {
+      "route": "VipLicense",
+      "rn": "apps/mobile-rn/src/screens/VipLicenseScreen.tsx",
+      "miniapp": "pkg-shop/vip/license/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序原生页实现授权与使用范围说明（pkg-shop/vip/license/index.tsx），与 RN VipLicenseScreen 同文。"
+    },
+    {
+      "route": "ImageGenCreate",
+      "rn": "apps/mobile-rn/src/screens/ImageGenCreateScreen.tsx",
+      "miniapp": "pkg-mirror/image-gen-create/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序原生页实现文生图创建（pkg-mirror/image-gen-create/index.tsx），同一接口 POST /api/image-gen/generate；历史页“去生成”与模板页“复制并生成”都落到本页，消除此前 ImageGenCreate 死链。"
+    },
+    {
+      "route": "MoreCourse",
+      "rn": "apps/mobile-rn/src/screens/MoreCourseScreen.tsx",
+      "miniapp": "pkg-mirror2/more-course/index",
+      "why": "2026-12-23 路由映射补齐：小程序已有同一功能页 pkg-mirror2/more-course/index（壳承载 MoreCourseScreen），此前登记表读 HEAD 面漏映射，本次补进补充声明。"
+    },
+    {
+      "route": "MasterTasks",
+      "rn": "apps/mobile-rn/src/screens/MasterTasksScreen.tsx",
+      "miniapp": "pkg-user/master-tasks/index",
+      "why": "2026-12-23 路由映射补齐：小程序已有同一功能页 pkg-user/master-tasks/index（镜像 MasterTasksScreen），补进补充声明让共享屏 navigate('MasterTasks') 有落点。"
+    },
+    {
+      "route": "MasterApprovals",
+      "rn": "apps/mobile-rn/src/screens/MasterApprovalsScreen.tsx",
+      "miniapp": "pkg-user/master-approvals/index",
+      "why": "2026-12-23 路由映射补齐：小程序已有同一功能页 pkg-user/master-approvals/index（镜像 MasterApprovalsScreen），补进补充声明。"
+    },
+    {
+      "route": "MasterArtifacts",
+      "rn": "apps/mobile-rn/src/screens/MasterArtifactsScreen.tsx",
+      "miniapp": "pkg-user/master-artifacts/index",
+      "why": "2026-12-23 路由映射补齐：小程序已有同一功能页 pkg-user/master-artifacts/index（镜像 MasterArtifactsScreen，读取 sessionId 参数），补进补充声明。"
+    },
+    {
+      "route": "BusinessCardEdit",
+      "rn": "apps/mobile-rn/src/screens/BusinessCardEditScreen.tsx",
+      "miniapp": "pkg-ai/business-card-edit/index",
+      "why": "2026-12-23 路由映射补齐：小程序已有同一功能页 pkg-ai/business-card-edit/index（名片新建/编辑，读 id 参数），补进补充声明。"
+    },
+    {
+      "route": "WithdrawalRecords",
+      "rn": "apps/mobile-rn/src/screens/WithdrawalRecordsScreen.tsx",
+      "miniapp": "pkg-shop/wallet/withdrawal-records/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序原生页实现提现记录（pkg-shop/wallet/withdrawal-records/index.tsx），同一接口 /api/finance/withdrawal/summary 与 /list；钱包提现页“提现记录”改落本页。"
+    },
+    {
+      "route": "Purchase",
+      "rn": "apps/mobile-rn/src/screens/PurchaseScreen.tsx",
+      "miniapp": "pkg-shop/purchase/index",
+      "why": "2026-12-23 RN→小程序镜像补齐：小程序原生页实现购买中心充值（pkg-shop/purchase/index.tsx），金额口径复用 @ihui/shared/utils/topup，支付走小程序微信/支付宝能力；钱包“充值”与充值页“余额不足去充值”改落本页。"
+    },
+    {
+      "route": "AppTopup",
+      "rn": "apps/mobile-rn/src/screens/PurchaseScreen.tsx",
+      "miniapp": "pkg-shop/purchase/index",
+      "why": "2026-12-23 路由映射补齐：RN 的 AppTopup 已并回统一充值页 PurchaseScreen（initialParams tab=topup），小程序同一落点 pkg-shop/purchase/index。"
+    },
+    {
+      "route": "CheckinAssistant",
+      "rn": "apps/mobile-rn/src/screens/CheckinAssistantScreen.tsx",
+      "miniapp": "pkg-user/checkin-assistant/index",
+      "why": "2026-12-23 路由映射补齐：小程序已有同后端页 pkg-user/checkin-assistant/index（签到助手 + 个人号池），此前漏登记映射。"
+    },
+    {
+      "route": "ProfileAllFunctions",
+      "rn": "apps/mobile-rn/src/screens/ProfileAllFunctionsScreen.tsx",
+      "miniapp": "pkg-mirror3/profile-all-functions/index",
+      "why": "2026-12-24 更正为同物镜像：ProfileAllFunctions 对应 RN 的长尾全部功能菜单屏，新增壳承载页直接渲染 ProfileAllFunctionsScreen；「我的」页原有 entry 仍保留指向目录页，不删除既有入口。"
+    },
+    {
+      "route": "EduParent",
+      "rn": "apps/mobile-rn/src/screens/EduParentScreen.tsx",
+      "miniapp": "pkg-user/edu-parent/index",
+      "why": "2026-12-23 既有页面补映射：pkg-user/edu-parent/index 已对齐 EduParentScreen 同接口（/edu-ai-management/parent/children），此前漏登记路由。"
+    },
+    {
+      "route": "EduChildSchedule",
+      "rn": "apps/mobile-rn/src/screens/EduChildScheduleScreen.tsx",
+      "miniapp": "pkg-user/edu-child/schedule/index",
+      "why": "2026-12-23 既有页面补映射：pkg-user/edu-child/schedule/index 对齐 EduChildScheduleScreen，接收 childId 查询参数。"
+    },
+    {
+      "route": "EduChildAttendance",
+      "rn": "apps/mobile-rn/src/screens/EduChildAttendanceScreen.tsx",
+      "miniapp": "pkg-user/edu-child/attendance/index",
+      "why": "2026-12-23 既有页面补映射：pkg-user/edu-child/attendance/index 对齐 EduChildAttendanceScreen，接收 childId 查询参数。"
+    },
+    {
+      "route": "EduChildGrades",
+      "rn": "apps/mobile-rn/src/screens/EduChildGradesScreen.tsx",
+      "miniapp": "pkg-user/edu-child/grades/index",
+      "why": "2026-12-23 既有页面补映射：pkg-user/edu-child/grades/index 对齐 EduChildGradesScreen，接收 childId 查询参数。"
+    },
+    {
+      "route": "EduChildMeals",
+      "rn": "apps/mobile-rn/src/screens/EduChildMealsScreen.tsx",
+      "miniapp": "pkg-user/edu-child/meals/index",
+      "why": "2026-12-23 既有页面补映射：pkg-user/edu-child/meals/index 对齐 EduChildMealsScreen，接收 childId 查询参数。"
+    },
+    {
+      "route": "EduChildBills",
+      "rn": "apps/mobile-rn/src/screens/EduChildBillsScreen.tsx",
+      "miniapp": "pkg-user/edu-child/bills/index",
+      "why": "2026-12-23 既有页面补映射：pkg-user/edu-child/bills/index 对齐 EduChildBillsScreen，接收 childId 查询参数。"
+    },
+    {
+      "route": "EduChildStudyPlans",
+      "rn": "apps/mobile-rn/src/screens/EduChildStudyPlansScreen.tsx",
+      "miniapp": "pkg-user/edu-child/study-plans/index",
+      "why": "2026-12-23 既有页面补映射：pkg-user/edu-child/study-plans/index 对齐 EduChildStudyPlansScreen，接收 childId 查询参数。"
+    },
+    {
+      "route": "EduMyAttendance",
+      "rn": "apps/mobile-rn/src/screens/EduMyAttendanceScreen.tsx",
+      "miniapp": "pkg-user/edu-my-attendance/index",
+      "why": "2026-12-23 既有页面补映射：pkg-user/edu-my-attendance/index 为同端点（/edu-ai-management/attendance/me）的学生本人考勤页，此前漏登记路由。"
+    },
+    {
+      "route": "EduGrades",
+      "rn": "apps/mobile-rn/src/screens/EduGradesScreen.tsx",
+      "miniapp": "pkg-user/edu-mgmt-grades/index",
+      "why": "2026-12-23 既有页面补映射：pkg-user/edu-mgmt-grades/index 头部注明对齐目标即 EduGradesScreen。"
+    },
+    {
+      "route": "EduFinance",
+      "rn": "apps/mobile-rn/src/screens/EduFinanceScreen.tsx",
+      "miniapp": "pkg-user/edu-mgmt-finance/index",
+      "why": "2026-12-23 既有页面补映射：pkg-user/edu-mgmt-finance/index 头部注明对齐目标即 EduFinanceScreen。"
+    },
+    {
+      "route": "EduAttendance",
+      "rn": "apps/mobile-rn/src/screens/EduAttendanceScreen.tsx",
+      "miniapp": "pkg-user/edu-mgmt-attendance/index",
+      "why": "2026-12-23 既有页面补映射：pkg-user/edu-mgmt-attendance/index 头部注明对齐目标即 EduAttendanceScreen。"
+    },
+    {
+      "route": "PointsRecord",
+      "rn": "apps/mobile-rn/src/screens/PointsRecordScreen.tsx",
+      "miniapp": "pkg-mirror3/points-record/index",
+      "why": "2026-12-23 镜像补齐：小程序新增 pkg-mirror3/points-record/index 壳承载页，直接渲染 RN 壳 PointsRecordScreen（共享屏 + 同端点 /points/records），补齐智汇值明细路由。"
+    },
+    {
+      "route": "SkillMarketPurchases",
+      "rn": "apps/mobile-rn/src/screens/SkillMarketPurchasesScreen.tsx",
+      "miniapp": "pkg-user/skill-market-purchases/index",
+      "why": "2026-12-23 镜像补齐：小程序新增 pkg-user/skill-market-purchases/index 壳承载页渲染 RN 壳（共享屏 + /api/skills/market/purchases），技能市场列表「我的购买」跳转不再落空。"
+    },
+    {
+      "route": "AgreementByType",
+      "rn": "apps/mobile-rn/src/screens/AgreementByTypeScreen.tsx",
+      "miniapp": "pkg-about/about/agreement/index",
+      "why": "2026-12-23 既有页面补映射：pkg-about/about/agreement/index 即按 type 取当前生效协议并渲染共享 AgreementScreen 的小程序页（与 AgreementByType 同屏同端点），补齐按类型协议路由名。"
+    },
+    {
+      "route": "TopicList",
+      "rn": "apps/mobile-rn/src/screens/TopicListScreen.tsx",
+      "miniapp": "pkg-content/topic/list",
+      "why": "2026-12-23 反向对齐：RN TopicListScreen 头注即镜像小程序 pages/topic/list；小程序页补读 rn-compat 内存参数通道的 onPickTopic 回调，使 RN 创建帖壳的「选话题」跳转与回填闭环。"
+    },
+    {
+      "route": "SubagentDispatchCreate",
+      "rn": "apps/mobile-rn/src/screens/SubagentDispatchCreateScreen.tsx",
+      "miniapp": "pkg-user/subagent-dispatch-create/index",
+      "why": "2026-12-23 镜像补齐：小程序新增壳承载页渲染 RN 壳，SubagentsScreen「新建派单」按钮经 rn-compat 跳转有真实落点。"
+    },
+    {
+      "route": "SubagentDispatchDetail",
+      "rn": "apps/mobile-rn/src/screens/SubagentDispatchDetailScreen.tsx",
+      "miniapp": "pkg-user/subagent-dispatch-detail/index",
+      "why": "2026-12-23 镜像补齐：小程序新增壳承载页渲染 RN 壳，派单创建成功 replace 进入详情屏有真实落点。"
+    },
+    {
+      "route": "AgentReviewDetail",
+      "rn": "apps/mobile-rn/src/screens/AgentReviewDetailScreen.tsx",
+      "miniapp": "pkg-user/agent-review-detail/index",
+      "why": "2026-12-23 镜像补齐：AgentReviewListScreen 列表项 onItemPress 明确 navigate('AgentReviewDetail', { item })，此前小程序无落点；新增壳承载页同屏同端点，item 经 rn-compat 内存参数通道传入。"
+    },
+    {
+      "route": "EarningsHub",
+      "rn": "apps/mobile-rn/src/screens/EarningsHubScreen.tsx",
+      "miniapp": "pkg-user/earnings-hub/index",
+      "why": "2026-12-23 镜像补齐：MasterMonetizeScreen「挣钱中心」onOpenEarnings 明确 navigate('EarningsHub')，此前小程序无落点；新增壳承载页同屏同端点（/api/earnings/overview 等）。"
+    },
+    {
+      "route": "Docs",
+      "rn": "apps/mobile-rn/src/screens/DocsScreen.tsx",
+      "miniapp": "pkg-user/docs/index",
+      "why": "2026-12-23 镜像补齐：NewsletterScreen / OpenClawScreen 的文档入口明确 navigate('Docs')，此前小程序无落点；新增壳承载页直接渲染 RN 文档中心（内置目录 + /api/docs，无平台专属依赖）。"
+    },
+    {
+      "route": "Artifacts",
+      "rn": "apps/mobile-rn/src/screens/ArtifactsScreen.tsx",
+      "miniapp": "pkg-user/artifacts/index",
+      "why": "2026-12-23 镜像补齐：MasterMonetizeScreen「我的产物」明确 navigate('Artifacts')，此前小程序无落点；新增壳承载页直接渲染 RN 产物中心（分页列表 + 下载/预览，预览落已映射的 ArtifactPreview、查看会话落 Chat）。"
+    },
+    {
+      "route": "PublishNew",
+      "rn": "apps/mobile-rn/src/screens/PublishNewScreen.tsx",
+      "miniapp": "pkg-user/publish-new/index",
+      "why": "2026-12-23 镜像补齐：MasterMonetizeScreen「发布新任务」明确 navigate('PublishNew')，此前小程序无落点；新增壳承载页直接渲染 RN 新建发布任务屏（账号/平台/正文/上传/定时同端点）。"
+    },
+    {
+      "route": "EduEnrollment",
+      "rn": "apps/mobile-rn/src/screens/EduEnrollmentScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-enrollment/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 EduEnrollment 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 EduEnrollmentScreen 本体。"
+    },
+    {
+      "route": "EduMeal",
+      "rn": "apps/mobile-rn/src/screens/EduMealScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-meal/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 EduMeal 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 EduMealScreen 本体。"
+    },
+    {
+      "route": "EduSchedule",
+      "rn": "apps/mobile-rn/src/screens/EduScheduleScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-schedule/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 EduSchedule 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 EduScheduleScreen 本体。"
+    },
+    {
+      "route": "EduScheduling",
+      "rn": "apps/mobile-rn/src/screens/EduSchedulingScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-scheduling/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 EduScheduling 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 EduSchedulingScreen 本体。"
+    },
+    {
+      "route": "EduParentBind",
+      "rn": "apps/mobile-rn/src/screens/EduParentBindScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-parent-bind/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 EduParentBind 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 EduParentBindScreen 本体。"
+    },
+    {
+      "route": "EduOutbound",
+      "rn": "apps/mobile-rn/src/screens/EduOutboundScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-outbound/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 EduOutbound 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 EduOutboundScreen 本体。"
+    },
+    {
+      "route": "EduTbox",
+      "rn": "apps/mobile-rn/src/screens/EduTboxScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-tbox/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 EduTbox 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 EduTboxScreen 本体。"
+    },
+    {
+      "route": "StudyPublish",
+      "rn": "apps/mobile-rn/src/screens/StudyPublishScreen.tsx",
+      "miniapp": "pkg-mirror3/study-publish/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 StudyPublish 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 StudyPublishScreen 本体。"
+    },
+    {
+      "route": "HrSelfService",
+      "rn": "apps/mobile-rn/src/screens/HrSelfServiceScreen.tsx",
+      "miniapp": "pkg-mirror3/hr-self-service/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 HrSelfService 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 HrSelfServiceScreen 本体。"
+    },
+    {
+      "route": "ScheduleTasks",
+      "rn": "apps/mobile-rn/src/screens/ScheduleTasksScreen.tsx",
+      "miniapp": "pkg-mirror3/schedule-tasks/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 ScheduleTasks 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 ScheduleTasksScreen 本体。"
+    },
+    {
+      "route": "Assets",
+      "rn": "apps/mobile-rn/src/screens/AssetsScreen.tsx",
+      "miniapp": "pkg-mirror3/assets/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 Assets 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 AssetsScreen 本体。"
+    },
+    {
+      "route": "MyApps",
+      "rn": "apps/mobile-rn/src/screens/MyAppsScreen.tsx",
+      "miniapp": "pkg-mirror3/my-apps/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 MyApps 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 MyAppsScreen 本体。"
+    },
+    {
+      "route": "Community",
+      "rn": "apps/mobile-rn/src/screens/CommunityScreen.tsx",
+      "miniapp": "pages/community/index",
+      "why": "2026-12-24 全部功能目录入口对齐：Community 与小程序社区一级 tab 承载同一共享屏 CommunityHomeScreen，直接复用现有 tab 页，不另造重页。"
+    },
+    {
+      "route": "DouyinWorkspace",
+      "rn": "apps/mobile-rn/src/screens/DouyinWorkspaceScreen.tsx",
+      "miniapp": "pkg-mirror3/douyin-workspace/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 DouyinWorkspace 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 DouyinWorkspaceScreen 本体。"
+    },
+    {
+      "route": "VoiceLibrary",
+      "rn": "apps/mobile-rn/src/screens/VoiceLibraryScreen.tsx",
+      "miniapp": "pkg-mirror3/voice-library/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 VoiceLibrary 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 VoiceLibraryScreen 本体。"
+    },
+    {
+      "route": "Drama",
+      "rn": "apps/mobile-rn/src/screens/DramaScreen.tsx",
+      "miniapp": "pkg-mirror3/drama/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 Drama 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 DramaScreen 本体。"
+    },
+    {
+      "route": "FundData",
+      "rn": "apps/mobile-rn/src/screens/FundDataScreen.tsx",
+      "miniapp": "pkg-mirror3/fund-data/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 FundData 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 FundDataScreen 本体。"
+    },
+    {
+      "route": "StockAnalysis",
+      "rn": "apps/mobile-rn/src/screens/StockAnalysisScreen.tsx",
+      "miniapp": "pkg-mirror3/stock-analysis/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 StockAnalysis 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 StockAnalysisScreen 本体。"
+    },
+    {
+      "route": "ExchangeRates",
+      "rn": "apps/mobile-rn/src/screens/ExchangeRatesScreen.tsx",
+      "miniapp": "pkg-mirror3/exchange-rates/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 ExchangeRates 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 ExchangeRatesScreen 本体。"
+    },
+    {
+      "route": "SkillEarnings",
+      "rn": "apps/mobile-rn/src/screens/SkillEarningsScreen.tsx",
+      "miniapp": "pkg-mirror3/skill-earnings/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 SkillEarnings 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 SkillEarningsScreen 本体。"
+    },
+    {
+      "route": "SettingsActivity",
+      "rn": "apps/mobile-rn/src/screens/SettingsActivityScreen.tsx",
+      "miniapp": "pkg-mirror3/settings-activity/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 SettingsActivity 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 SettingsActivityScreen 本体。"
+    },
+    {
+      "route": "Enterprise",
+      "rn": "apps/mobile-rn/src/screens/EnterpriseScreen.tsx",
+      "miniapp": "pkg-mirror3/enterprise/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 Enterprise 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 EnterpriseScreen 本体。"
+    },
+    {
+      "route": "DeveloperWebhooks",
+      "rn": "apps/mobile-rn/src/screens/DeveloperWebhooksScreen.tsx",
+      "miniapp": "pkg-mirror3/developer-webhooks/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 DeveloperWebhooks 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 DeveloperWebhooksScreen 本体。"
+    },
+    {
+      "route": "AvailableChannels",
+      "rn": "apps/mobile-rn/src/screens/AvailableChannelsScreen.tsx",
+      "miniapp": "pkg-mirror3/available-channels/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 AvailableChannels 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 AvailableChannelsScreen 本体。"
+    },
+    {
+      "route": "ChannelStatus",
+      "rn": "apps/mobile-rn/src/screens/ChannelStatusScreen.tsx",
+      "miniapp": "pkg-mirror3/channel-status/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 ChannelStatus 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 ChannelStatusScreen 本体。"
+    },
+    {
+      "route": "Dashboard",
+      "rn": "apps/mobile-rn/src/screens/DashboardScreen.tsx",
+      "miniapp": "pkg-mirror3/dashboard/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 Dashboard 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 DashboardScreen 本体。"
+    },
+    {
+      "route": "CapabilityMarket",
+      "rn": "apps/mobile-rn/src/screens/CapabilityMarketScreen.tsx",
+      "miniapp": "pkg-mirror3/capability-market/index",
+      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 CapabilityMarket 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 CapabilityMarketScreen 本体。"
+    },
+    {
+      "route": "AppSquare",
+      "rn": "apps/mobile-rn/src/screens/AppSquareScreen.tsx",
+      "miniapp": "pkg-mirror3/app-square/index",
+      "why": "2026-12-24 入口链路补齐：MyAppsScreen「应用广场」明确 navigate('AppSquare')，此前小程序无落点；新增壳承载页直接渲染 AppSquareScreen 本体。"
+    },
+    {
+      "route": "CapabilityAppView",
+      "rn": "apps/mobile-rn/src/screens/CapabilityAppViewScreen.tsx",
+      "miniapp": "pkg-mirror3/capability-app-view/index",
+      "why": "2026-12-24 入口链路补齐：MyAppsScreen 能力应用项明确 navigate('CapabilityAppView',{id})，此前小程序无落点；新增壳承载页直接渲染 CapabilityAppViewScreen 本体。"
+    },
+    {
+      "route": "GenAppView",
+      "rn": "apps/mobile-rn/src/screens/GenAppViewScreen.tsx",
+      "miniapp": "pkg-mirror3/gen-app-view/index",
+      "why": "2026-12-24 入口链路补齐：MyAppsScreen 生成式应用项明确 navigate('GenAppView',{appId,title})，此前小程序无落点；新增壳承载页直接渲染 GenAppViewScreen 本体。"
+    },
+    {
+      "route": "GenAppSettings",
+      "rn": "apps/mobile-rn/src/screens/GenAppSettingsScreen.tsx",
+      "miniapp": "pkg-mirror3/gen-app-settings/index",
+      "why": "2026-12-24 入口链路补齐：MyAppsScreen 设置按钮明确 navigate('GenAppSettings',{appId})，此前小程序无落点；新增壳承载页直接渲染 GenAppSettingsScreen 本体。"
+    },
+    {
+      "route": "GenAppData",
+      "rn": "apps/mobile-rn/src/screens/GenAppDataScreen.tsx",
+      "miniapp": "pkg-mirror3/gen-app-data/index",
+      "why": "2026-12-24 入口链路补齐：GenAppSettingsScreen「数据管理」明确 navigate('GenAppData')，此前小程序无落点；新增壳承载页直接渲染 GenAppDataScreen 本体（数据记录审核通过/驳回）。"
+    },
+    {
+      "route": "OnDeviceModel",
+      "rn": "apps/mobile-rn/src/screens/OnDeviceModelScreen.tsx",
+      "miniapp": "pkg-mirror3/on-device-model/index",
+      "why": "2026-12-24 入口链路补齐：SettingsScreen「端侧模型」明确 navigate('OnDeviceModel')，此前小程序无落点；新增壳承载页直接渲染 OnDeviceModelScreen 本体（文档选择走已有平台适配别名）。"
+    },
+    {
+      "route": "Remote",
+      "rn": "apps/mobile-rn/src/screens/RemoteScreen.tsx",
+      "miniapp": "pkg-mirror3/remote/index",
+      "why": "2026-12-24 入口链路补齐：ChatScreen / ProfileScreen 明确 navigate('Remote')，此前小程序无落点；新增壳承载页直接渲染 RemoteScreen 本体（设备列表 + 远控入口）。"
+    },
+    {
+      "route": "RemoteControl",
+      "rn": "apps/mobile-rn/src/screens/RemoteControlScreen.tsx",
+      "miniapp": "pkg-mirror3/remote-control/index",
+      "why": "2026-12-24 入口链路补齐：RemoteScreen 接管设备后 navigate('RemoteControl',{url,title})，此前小程序无落点；新增壳承载页直接渲染 RemoteControlScreen 本体（WebView 经既有 native-webview 适配层）。"
+    },
+    {
+      "route": "DomainHub",
+      "rn": "apps/mobile-rn/src/screens/DomainHubScreen.tsx",
+      "miniapp": "pkg-mirror3/domain-hub/index",
+      "why": "2026-12-24 RN 路由镜像补齐：DomainHub 此前小程序无落点；新增壳承载页直接渲染 DomainHubScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "ApiKeys",
+      "rn": "apps/mobile-rn/src/screens/ApiKeysScreen.tsx",
+      "miniapp": "pkg-mirror3/api-keys/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ApiKeys 此前小程序无落点；新增壳承载页直接渲染 ApiKeysScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "PendingDecisions",
+      "rn": "apps/mobile-rn/src/screens/PendingDecisionsScreen.tsx",
+      "miniapp": "pkg-mirror3/pending-decisions/index",
+      "why": "2026-12-24 RN 路由镜像补齐：PendingDecisions 此前小程序无落点；新增壳承载页直接渲染 PendingDecisionsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "ChatTemplates",
+      "rn": "apps/mobile-rn/src/screens/ChatTemplatesScreen.tsx",
+      "miniapp": "pkg-mirror3/chat-templates/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ChatTemplates 此前小程序无落点；新增壳承载页直接渲染 ChatTemplatesScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "KnowledgeRagManage",
+      "rn": "apps/mobile-rn/src/screens/KnowledgeRagManageScreen.tsx",
+      "miniapp": "pkg-mirror3/knowledge-rag-manage/index",
+      "why": "2026-12-24 RN 路由镜像补齐：KnowledgeRagManage 此前小程序无落点；新增壳承载页直接渲染 KnowledgeRagManageScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "Groups",
+      "rn": "apps/mobile-rn/src/screens/GroupsScreen.tsx",
+      "miniapp": "pkg-mirror3/groups/index",
+      "why": "2026-12-24 RN 路由镜像补齐：Groups 此前小程序无落点；新增壳承载页直接渲染 GroupsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "DeveloperLimits",
+      "rn": "apps/mobile-rn/src/screens/DeveloperLimitsScreen.tsx",
+      "miniapp": "pkg-mirror3/developer-limits/index",
+      "why": "2026-12-24 RN 路由镜像补齐：DeveloperLimits 此前小程序无落点；新增壳承载页直接渲染 DeveloperLimitsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "DeveloperNotifications",
+      "rn": "apps/mobile-rn/src/screens/DeveloperNotificationsScreen.tsx",
+      "miniapp": "pkg-mirror3/developer-notifications/index",
+      "why": "2026-12-24 RN 路由镜像补齐：DeveloperNotifications 此前小程序无落点；新增壳承载页直接渲染 DeveloperNotificationsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "DeveloperSettings",
+      "rn": "apps/mobile-rn/src/screens/DeveloperSettingsScreen.tsx",
+      "miniapp": "pkg-mirror3/developer-settings/index",
+      "why": "2026-12-24 RN 路由镜像补齐：DeveloperSettings 此前小程序无落点；新增壳承载页直接渲染 DeveloperSettingsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "ForgotPassword",
+      "rn": "apps/mobile-rn/src/screens/ForgotPasswordScreen.tsx",
+      "miniapp": "pkg-mirror3/forgot-password/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ForgotPassword 此前小程序无落点；新增壳承载页直接渲染 ForgotPasswordScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "DeveloperConversations",
+      "rn": "apps/mobile-rn/src/screens/DeveloperConversationsScreen.tsx",
+      "miniapp": "pkg-mirror3/developer-conversations/index",
+      "why": "2026-12-24 RN 路由镜像补齐：DeveloperConversations 此前小程序无落点；新增壳承载页直接渲染 DeveloperConversationsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "ModelsPricing",
+      "rn": "apps/mobile-rn/src/screens/ModelsPricingScreen.tsx",
+      "miniapp": "pkg-mirror3/models-pricing/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ModelsPricing 此前小程序无落点；新增壳承载页直接渲染 ModelsPricingScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "RecruitmentDetail",
+      "rn": "apps/mobile-rn/src/screens/RecruitmentDetailScreen.tsx",
+      "miniapp": "pkg-mirror3/recruitment-detail/index",
+      "why": "2026-12-24 RN 路由镜像补齐：RecruitmentDetail 此前小程序无落点；新增壳承载页直接渲染 RecruitmentDetailScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "Forbidden",
+      "rn": "apps/mobile-rn/src/screens/ForbiddenScreen.tsx",
+      "miniapp": "pkg-mirror3/forbidden/index",
+      "why": "2026-12-24 RN 路由镜像补齐：Forbidden 此前小程序无落点；新增壳承载页直接渲染 ForbiddenScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "FeatureCenter",
+      "rn": "apps/mobile-rn/src/screens/FeatureCenterScreen.tsx",
+      "miniapp": "pkg-mirror3/feature-center/index",
+      "why": "2026-12-24 RN 路由镜像补齐：FeatureCenter 此前小程序无落点；新增壳承载页直接渲染 FeatureCenterScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "FeatureCenterList",
+      "rn": "apps/mobile-rn/src/screens/FeatureCenterListScreen.tsx",
+      "miniapp": "pkg-mirror3/feature-center-list/index",
+      "why": "2026-12-24 RN 路由镜像补齐：FeatureCenterList 此前小程序无落点；新增壳承载页直接渲染 FeatureCenterListScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "ChatSettings",
+      "rn": "apps/mobile-rn/src/screens/ChatSettingsScreen.tsx",
+      "miniapp": "pkg-mirror3/chat-settings/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ChatSettings 此前小程序无落点；新增壳承载页直接渲染 ChatSettingsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "ExamSignUp",
+      "rn": "apps/mobile-rn/src/screens/ExamSignUpScreen.tsx",
+      "miniapp": "pkg-mirror3/exam-sign-up/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ExamSignUp 此前小程序无落点；新增壳承载页直接渲染 ExamSignUpScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "VideoTasks",
+      "rn": "apps/mobile-rn/src/screens/VideoTasksScreen.tsx",
+      "miniapp": "pkg-mirror3/video-tasks/index",
+      "why": "2026-12-24 RN 路由镜像补齐：VideoTasks 此前小程序无落点；新增壳承载页直接渲染 VideoTasksScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "KnowledgeGraph",
+      "rn": "apps/mobile-rn/src/screens/KnowledgeGraphScreen.tsx",
+      "miniapp": "pkg-mirror3/knowledge-graph/index",
+      "why": "2026-12-24 RN 路由镜像补齐：KnowledgeGraph 此前小程序无落点；新增壳承载页直接渲染 KnowledgeGraphScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "PublishAiDraft",
+      "rn": "apps/mobile-rn/src/screens/PublishAiDraftScreen.tsx",
+      "miniapp": "pkg-mirror3/publish-ai-draft/index",
+      "why": "2026-12-24 RN 路由镜像补齐：PublishAiDraft 此前小程序无落点；新增壳承载页直接渲染 PublishAiDraftScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "LearnTopics",
+      "rn": "apps/mobile-rn/src/screens/LearnTopicsScreen.tsx",
+      "miniapp": "pkg-mirror3/learn-topics/index",
+      "why": "2026-12-24 RN 路由镜像补齐：LearnTopics 此前小程序无落点；新增壳承载页直接渲染 LearnTopicsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "EduHomeworkManagement",
+      "rn": "apps/mobile-rn/src/screens/EduHomeworkManagementScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-homework-management/index",
+      "why": "2026-12-24 RN 路由镜像补齐：EduHomeworkManagement 此前小程序无落点；新增壳承载页直接渲染 EduHomeworkManagementScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "EduCanteenProcurement",
+      "rn": "apps/mobile-rn/src/screens/EduCanteenProcurementScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-canteen-procurement/index",
+      "why": "2026-12-24 RN 路由镜像补齐：EduCanteenProcurement 此前小程序无落点；新增壳承载页直接渲染 EduCanteenProcurementScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "EduHistory",
+      "rn": "apps/mobile-rn/src/screens/EduHistoryScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-history/index",
+      "why": "2026-12-24 RN 路由镜像补齐：EduHistory 此前小程序无落点；新增壳承载页直接渲染 EduHistoryScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "A2AConsole",
+      "rn": "apps/mobile-rn/src/screens/A2AConsoleScreen.tsx",
+      "miniapp": "pkg-mirror3/a2-a-console/index",
+      "why": "2026-12-24 RN 路由镜像补齐：A2AConsole 此前小程序无落点；新增壳承载页直接渲染 A2AConsoleScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "AiPersonas",
+      "rn": "apps/mobile-rn/src/screens/AiPersonasScreen.tsx",
+      "miniapp": "pkg-mirror3/ai-personas/index",
+      "why": "2026-12-24 RN 路由镜像补齐：AiPersonas 此前小程序无落点；新增壳承载页直接渲染 AiPersonasScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "AiOrchestration",
+      "rn": "apps/mobile-rn/src/screens/AiOrchestrationScreen.tsx",
+      "miniapp": "pkg-mirror3/ai-orchestration/index",
+      "why": "2026-12-24 RN 路由镜像补齐：AiOrchestration 此前小程序无落点；新增壳承载页直接渲染 AiOrchestrationScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "TenantApps",
+      "rn": "apps/mobile-rn/src/screens/TenantAppsScreen.tsx",
+      "miniapp": "pkg-mirror3/tenant-apps/index",
+      "why": "2026-12-24 RN 路由镜像补齐：TenantApps 此前小程序无落点；新增壳承载页直接渲染 TenantAppsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "McpProjects",
+      "rn": "apps/mobile-rn/src/screens/McpProjectsScreen.tsx",
+      "miniapp": "pkg-mirror3/mcp-projects/index",
+      "why": "2026-12-24 RN 路由镜像补齐：McpProjects 此前小程序无落点；新增壳承载页直接渲染 McpProjectsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "AgentTimeline",
+      "rn": "apps/mobile-rn/src/screens/AgentTimelineScreen.tsx",
+      "miniapp": "pkg-mirror3/agent-timeline/index",
+      "why": "2026-12-24 RN 路由镜像补齐：AgentTimeline 此前小程序无落点；新增壳承载页直接渲染 AgentTimelineScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "ModelsEval",
+      "rn": "apps/mobile-rn/src/screens/ModelsEvalScreen.tsx",
+      "miniapp": "pkg-mirror3/models-eval/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ModelsEval 此前小程序无落点；新增壳承载页直接渲染 ModelsEvalScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "AgentCanvas",
+      "rn": "apps/mobile-rn/src/screens/AgentCanvasRedirectScreen.tsx",
+      "miniapp": "pkg-mirror3/agent-canvas/index",
+      "why": "2026-12-24 RN 路由镜像补齐：AgentCanvas 在 RN 已是旧路兼容入口（替换到 Chat 并带 openCanvas），此前小程序无落点；新增壳承载页直接渲染 AgentCanvasRedirectScreen 本体，经已映射的 Chat 落点打开对话内画布。"
+    },
+    {
+      "route": "ReaCapabilities",
+      "rn": "apps/mobile-rn/src/screens/ReaCapabilitiesScreen.tsx",
+      "miniapp": "pkg-mirror3/rea-capabilities/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ReaCapabilities 此前小程序无落点；新增壳承载页直接渲染 ReaCapabilitiesScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "Playground",
+      "rn": "apps/mobile-rn/src/screens/PlaygroundScreen.tsx",
+      "miniapp": "pkg-mirror3/playground/index",
+      "why": "2026-12-24 RN 路由镜像补齐：Playground 此前小程序无落点；新增壳承载页直接渲染 PlaygroundScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "ComputerUse",
+      "rn": "apps/mobile-rn/src/screens/ComputerUseScreen.tsx",
+      "miniapp": "pkg-mirror3/computer-use/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ComputerUse 此前小程序无落点；新增壳承载页直接渲染 ComputerUseScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "AdminConsole",
+      "rn": "apps/mobile-rn/src/screens/AdminConsoleScreen.tsx",
+      "miniapp": "pkg-mirror3/admin-console/index",
+      "why": "2026-12-24 RN 路由镜像补齐：AdminConsole 此前小程序无落点；新增壳承载页直接渲染 AdminConsoleScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "DeveloperConsole",
+      "rn": "apps/mobile-rn/src/screens/DeveloperConsoleScreen.tsx",
+      "miniapp": "pkg-mirror3/developer-console/index",
+      "why": "2026-12-24 RN 路由镜像补齐：DeveloperConsole 此前小程序无落点；新增壳承载页直接渲染 DeveloperConsoleScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "Forge",
+      "rn": "apps/mobile-rn/src/screens/ForgeScreen.tsx",
+      "miniapp": "pkg-mirror3/forge/index",
+      "why": "2026-12-24 RN 路由镜像补齐：Forge 此前小程序无落点；新增壳承载页直接渲染 ForgeScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "FigmaImport",
+      "rn": "apps/mobile-rn/src/screens/FigmaImportScreen.tsx",
+      "miniapp": "pkg-mirror3/figma-import/index",
+      "why": "2026-12-24 RN 路由镜像补齐：FigmaImport 此前小程序无落点；新增壳承载页直接渲染 FigmaImportScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "OauthPlatform",
+      "rn": "apps/mobile-rn/src/screens/OauthPlatformScreen.tsx",
+      "miniapp": "pkg-mirror3/oauth-platform/index",
+      "why": "2026-12-24 RN 路由镜像补齐：OauthPlatform 此前小程序无落点；新增壳承载页直接渲染 OauthPlatformScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "Onboarding",
+      "rn": "apps/mobile-rn/src/screens/OnboardingScreen.tsx",
+      "miniapp": "pkg-mirror3/onboarding/index",
+      "why": "2026-12-24 RN 路由镜像补齐：Onboarding 此前小程序无落点；新增壳承载页直接渲染 OnboardingScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "UserArticles",
+      "rn": "apps/mobile-rn/src/screens/UserArticlesScreen.tsx",
+      "miniapp": "pkg-mirror3/user-articles/index",
+      "why": "2026-12-24 RN 路由镜像补齐：UserArticles 此前小程序无落点；新增壳承载页直接渲染 UserArticlesScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "PublishAccounts",
+      "rn": "apps/mobile-rn/src/screens/PublishAccountsScreen.tsx",
+      "miniapp": "pkg-mirror3/publish-accounts/index",
+      "why": "2026-12-24 RN 路由镜像补齐：PublishAccounts 此前小程序无落点；新增壳承载页直接渲染 PublishAccountsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "PublishAnalytics",
+      "rn": "apps/mobile-rn/src/screens/PublishAnalyticsScreen.tsx",
+      "miniapp": "pkg-mirror3/publish-analytics/index",
+      "why": "2026-12-24 RN 路由镜像补齐：PublishAnalytics 此前小程序无落点；新增壳承载页直接渲染 PublishAnalyticsScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "PublishCalendar",
+      "rn": "apps/mobile-rn/src/screens/PublishCalendarScreen.tsx",
+      "miniapp": "pkg-mirror3/publish-calendar/index",
+      "why": "2026-12-24 RN 路由镜像补齐：PublishCalendar 此前小程序无落点；新增壳承载页直接渲染 PublishCalendarScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "AgentCategories",
+      "rn": "apps/mobile-rn/src/screens/AgentCategoriesScreen.tsx",
+      "miniapp": "pkg-mirror3/agent-categories/index",
+      "why": "2026-12-24 RN 路由镜像补齐：AgentCategories 此前小程序无落点；新增壳承载页直接渲染 AgentCategoriesScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "LearnMap",
+      "rn": "apps/mobile-rn/src/screens/LearnMapScreen.tsx",
+      "miniapp": "pkg-mirror3/learn-map/index",
+      "why": "2026-12-24 RN 路由镜像补齐：LearnMap 此前小程序无落点；新增壳承载页直接渲染 LearnMapScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "LearnReview",
+      "rn": "apps/mobile-rn/src/screens/LearnReviewScreen.tsx",
+      "miniapp": "pkg-mirror3/learn-review/index",
+      "why": "2026-12-24 RN 路由镜像补齐：LearnReview 此前小程序无落点；新增壳承载页直接渲染 LearnReviewScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "KnowledgeBaseEdit",
+      "rn": "apps/mobile-rn/src/screens/KnowledgeBaseEditScreen.tsx",
+      "miniapp": "pkg-mirror3/knowledge-base-edit/index",
+      "why": "2026-12-24 RN 路由镜像补齐：KnowledgeBaseEdit 此前小程序无落点；新增壳承载页直接渲染 KnowledgeBaseEditScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "MemoryNew",
+      "rn": "apps/mobile-rn/src/screens/MemoryNewScreen.tsx",
+      "miniapp": "pkg-mirror3/memory-new/index",
+      "why": "2026-12-24 RN 路由镜像补齐：MemoryNew 此前小程序无落点；新增壳承载页直接渲染 MemoryNewScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "VoiceStt",
+      "rn": "apps/mobile-rn/src/screens/VoiceSttScreen.tsx",
+      "miniapp": "pkg-mirror3/voice-stt/index",
+      "why": "2026-12-24 RN 路由镜像补齐：VoiceStt 此前小程序无落点；新增壳承载页直接渲染 VoiceSttScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "ArticleEdit",
+      "rn": "apps/mobile-rn/src/screens/ArticleEditScreen.tsx",
+      "miniapp": "pkg-mirror3/article-edit/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ArticleEdit 此前小程序无落点；新增壳承载页直接渲染 ArticleEditScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "ArticleHot",
+      "rn": "apps/mobile-rn/src/screens/ArticleHotScreen.tsx",
+      "miniapp": "pkg-mirror3/article-hot/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ArticleHot 此前小程序无落点；新增壳承载页直接渲染 ArticleHotScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "AskEdit",
+      "rn": "apps/mobile-rn/src/screens/AskEditScreen.tsx",
+      "miniapp": "pkg-mirror3/ask-edit/index",
+      "why": "2026-12-24 RN 路由镜像补齐：AskEdit 此前小程序无落点；新增壳承载页直接渲染 AskEditScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "PlazaNew",
+      "rn": "apps/mobile-rn/src/screens/PlazaNewScreen.tsx",
+      "miniapp": "pkg-mirror3/plaza-new/index",
+      "why": "2026-12-24 RN 路由镜像补齐：PlazaNew 此前小程序无落点；新增壳承载页直接渲染 PlazaNewScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "AiWorldCreate",
+      "rn": "apps/mobile-rn/src/screens/AiWorldCreateScreen.tsx",
+      "miniapp": "pkg-mirror3/ai-world-create/index",
+      "why": "2026-12-24 RN 路由镜像补齐：AiWorldCreate 此前小程序无落点；新增壳承载页直接渲染 AiWorldCreateScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "DistributionCompany",
+      "rn": "apps/mobile-rn/src/screens/DistributionCompanyScreen.tsx",
+      "miniapp": "pkg-mirror3/distribution-company/index",
+      "why": "2026-12-24 RN 路由镜像补齐：DistributionCompany 此前小程序无落点；新增壳承载页直接渲染 DistributionCompanyScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "Hospital",
+      "rn": "apps/mobile-rn/src/screens/HospitalScreen.tsx",
+      "miniapp": "pkg-mirror3/hospital/index",
+      "why": "2026-12-24 RN 路由镜像补齐：Hospital 此前小程序无落点；新增壳承载页直接渲染 HospitalScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "KnowledgeRag",
+      "rn": "apps/mobile-rn/src/screens/KnowledgeRagScreen.tsx",
+      "miniapp": "pkg-mirror3/knowledge-rag/index",
+      "why": "2026-12-24 RN 路由镜像补齐：KnowledgeRag 此前小程序无落点；新增壳承载页直接渲染 KnowledgeRagScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "McpStore",
+      "rn": "apps/mobile-rn/src/screens/McpStoreScreen.tsx",
+      "miniapp": "pkg-mirror3/mcp-store/index",
+      "why": "2026-12-24 RN 路由镜像补齐：McpStore 此前小程序无落点；新增壳承载页直接渲染 McpStoreScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "RepoWiki",
+      "rn": "apps/mobile-rn/src/screens/RepoWikiScreen.tsx",
+      "miniapp": "pkg-mirror3/repo-wiki/index",
+      "why": "2026-12-24 RN 路由镜像补齐：RepoWiki 此前小程序无落点；新增壳承载页直接渲染 RepoWikiScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "TeamKnowledge",
+      "rn": "apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx",
+      "miniapp": "pkg-mirror3/team-knowledge/index",
+      "why": "2026-12-24 RN 路由镜像补齐：TeamKnowledge 此前小程序无落点；新增壳承载页直接渲染 TeamKnowledgeScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "TeamMemory",
+      "rn": "apps/mobile-rn/src/screens/TeamMemoryScreen.tsx",
+      "miniapp": "pkg-mirror3/team-memory/index",
+      "why": "2026-12-24 RN 路由镜像补齐：TeamMemory 此前小程序无落点；新增壳承载页直接渲染 TeamMemoryScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "AgentRuntime",
+      "rn": "apps/mobile-rn/src/screens/AgentRuntimeScreen.tsx",
+      "miniapp": "pkg-mirror3/agent-runtime/index",
+      "why": "2026-12-24 RN 路由镜像补齐：AgentRuntime 此前小程序无落点；新增壳承载页直接渲染 AgentRuntimeScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "Resources",
+      "rn": "apps/mobile-rn/src/screens/ResourcesScreen.tsx",
+      "miniapp": "pkg-mirror3/resources/index",
+      "why": "2026-12-24 RN 路由镜像补齐：Resources 此前小程序无落点；新增壳承载页直接渲染 ResourcesScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "Workspace",
+      "rn": "apps/mobile-rn/src/screens/WorkspaceScreen.tsx",
+      "miniapp": "pkg-mirror3/workspace/index",
+      "why": "2026-12-24 RN 路由镜像补齐：Workspace 此前小程序无落点；新增壳承载页直接渲染 WorkspaceScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "PluginMarket",
+      "rn": "apps/mobile-rn/src/screens/PluginMarketScreen.tsx",
+      "miniapp": "pkg-mirror3/plugin-market/index",
+      "why": "2026-12-24 RN 路由镜像补齐：PluginMarket 此前小程序无落点；新增壳承载页直接渲染 PluginMarketScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "AgentPlanProgress",
+      "rn": "apps/mobile-rn/src/screens/AgentPlanProgressScreen.tsx",
+      "miniapp": "pkg-mirror3/agent-plan-progress/index",
+      "why": "2026-12-24 RN 路由镜像补齐：AgentPlanProgress 此前小程序无落点；新增壳承载页直接渲染 AgentPlanProgressScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
+    },
+    {
+      "route": "ChatShare",
+      "rn": "apps/mobile-rn/src/screens/ChatShareScreen.tsx",
+      "miniapp": "pkg-mirror3/chat-share/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ChatShare 是公开会话分享链接落地屏（不依赖登录，按 16 位 token 取数）；此前小程序无落点，新增壳承载页直接渲染 ChatShareScreen 本体。"
+    },
+    {
+      "route": "SharedDemo",
+      "rn": "apps/mobile-rn/src/screens/SharedDemoScreen.tsx",
+      "miniapp": "pkg-mirror3/shared-demo/index",
+      "why": "2026-12-24 RN 路由镜像补齐：SharedDemo 此前小程序无落点；新增壳承载页直接渲染 SharedDemoScreen 本体。"
+    },
+    {
+      "route": "ScanLogin",
+      "rn": "apps/mobile-rn/src/screens/ScanLoginScreen.tsx",
+      "miniapp": "pkg-mirror3/scan-login/index",
+      "why": "2026-12-24 RN 路由镜像补齐：ScanLogin 此前小程序无落点；platform/camera-impl 升级为 Taro.scanCode 适配后，新增壳承载页直接渲染 ScanLoginScreen 本体，扫码后仍走原屏的 ticket 解析与确认接口。"
+    },
+    {
+      "route": "EduAttendanceScan",
+      "rn": "apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-attendance-scan/index",
+      "why": "2026-12-24 RN 路由镜像补齐：EduAttendanceScan 是 EduAttendanceQrScreen.tsx 的命名导出学生扫码签到屏，此前小程序无独立落点；新增壳承载页直接渲染该命名导出，扫码经 platform/camera-impl 走 Taro.scanCode。"
+    },
+    {
+      "route": "SecurityCenter",
+      "rn": "apps/mobile-rn/src/screens/SecurityCenterScreen.tsx",
+      "miniapp": "pkg-mirror3/security-center/index",
+      "why": "2026-12-24 RN 路由镜像补齐：SecurityCenter 此前小程序无落点（设置页点条目提示暂不支持）；新增壳承载页直接渲染 SecurityCenterScreen 本体。二维码图形经 rn-compat/qrcode-svg（qrcodegen 纯算法 + SvgXml Image 绘制）输出真二维码，密钥文本照常可复制。"
+    },
+    {
+      "route": "EduAttendanceQr",
+      "rn": "apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-attendance-qr/index",
+      "why": "2026-12-24 RN 路由镜像补齐：EduAttendanceQr 是教师端出码屏，此前小程序无落点；新增壳承载页直接渲染 EduAttendanceQrScreen 本体。二维码图形经 rn-compat/qrcode-svg（qrcodegen 纯算法 + SvgXml Image 绘制）输出真二维码，学生扫码签到链路可用。"
+    },
+    {
+      "route": "PdfTools",
+      "rn": "apps/mobile-rn/src/screens/PdfToolsScreen.tsx",
+      "miniapp": "pkg-mirror3/pdf-tools/index",
+      "why": "2026-12-24 RN 路由镜像补齐：PdfTools 是文档转 Markdown 工具屏，此前小程序无落点；rn-compat/native-extras File 补上 base64()（优先宿主文件系统读 chooseMessageFile 临时文件），新增壳承载页直接渲染 PdfToolsScreen 本体，复用选文件/上传/转换原链。"
+    },
+    {
+      "route": "EduAiVoice",
+      "rn": "apps/mobile-rn/src/screens/EduAiVoiceScreen.tsx",
+      "miniapp": "pkg-mirror3/edu-ai-voice/index",
+      "why": "2026-12-24 平台能力替代承载：EduAiVoice 依赖 react-native-webrtc，小程序无 WebRTC 媒体对象；新增中转页用 replaceAuthedWebView 打开同源 Web /edu-ai/voice 能力页（与 RN 同一条 /api/webrtc-voice 信令链路），redirectTo 替换中转页，返回直接回上一页。"
+    },
+    {
+      "route": "NotificationDiagnostics",
+      "rn": "apps/mobile-rn/src/screens/NotificationDiagnosticsScreen.tsx",
+      "miniapp": "pkg-mirror3/notification-diagnostics/index",
+      "why": "2026-12-24 平台能力适配承载：RN 页检查 Android 原生通知渠道/电池优化；小程序无该原生模型，新增适配页按同一信息结构展示服务端推送通道，并提供授权订阅消息、打开小程序设置、跳转现有通知偏好设置页三个可用入口，不伪造系统状态。"
     }
   ]
 }

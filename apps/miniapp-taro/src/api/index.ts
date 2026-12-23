@@ -1162,12 +1162,6 @@ export const refund = (data: { orderId: string; reason: string; refundAmount?: s
 export const getRefundList = (params?: { page?: number; pageSize?: number; status?: string }) =>
   get<{ list: Order[]; total: number; page?: number; pageSize?: number }>('/refunds/me', params)
 
-/**
- * 创建充值订单（对接 payments/wechat/create）。
- * 后端返回**扁平** JSAPI 签名字段,没有 `payParams` 包络;`amount` 单位为分。
- * 充值固定 `orderType=2`(后端缺省会落 0 ⇒ 代币不入账)。
- */
-
 /** 创建支付宝小程序支付订单 — POST /payments/alipay/miniapp/create (已迁移到 @ihui/api-client 共享端点) */
 export const createAlipayMiniappPayment = (params: {
   amount: number
@@ -1637,9 +1631,6 @@ export const getMessages = (params: { page?: number; pageSize?: number; msgType?
 export const markMessageRead = (id: string) => put(`/messages/${encodeURIComponent(id)}/read`)
 /** 删除单条站内消息(DELETE /messages/:id) */
 export const deleteMessage = (id: string) => del(`/messages/${encodeURIComponent(id)}`)
-/** 标记私信已读(POST /messages/private/:pid/read) */
-
-/** 删除私信(DELETE /messages/private/:pid) */
 
 /* ============ 通知偏好 ============ */
 export interface NotificationPreferences {

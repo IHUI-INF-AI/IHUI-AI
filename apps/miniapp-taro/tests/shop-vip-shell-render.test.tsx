@@ -53,8 +53,21 @@ vi.mock('@tarojs/taro', () => {
   }
 })
 
-vi.mock('@/i18n', () => {
-  const tt = (key: string, fallback?: string) => fallback ?? key
+vi.mock('@/i18n', async () => {
+  const { readFileSync: read } = await import('node:fs')
+  const { resolve: res } = await import('node:path')
+  const pack = JSON.parse(
+    read(res('../../packages/i18n/messages/miniapp-taro/zh-CN.json'), 'utf8'),
+  ) as Record<string, unknown>
+  const lookup = (key: string): unknown =>
+    key.split('.').reduce<unknown>((acc, seg) => {
+      if (acc && typeof acc === 'object') return (acc as Record<string, unknown>)[seg]
+      return undefined
+    }, pack)
+  const tt = (key: string, fallback?: string) => {
+    const value = lookup(key)
+    return typeof value === 'string' ? value : (fallback ?? key)
+  }
   return {
     useTt: () => tt,
     useI18n: () => ({ t: tt, locale: 'zh-CN' }),
@@ -108,7 +121,20 @@ import { resolveVipIndexFeatures } from '@ihui/rn-app/features/vip/view-model'
 const PRIVILEGE_SOURCE = readFileSync(resolve('src/pkg-shop/vip/privilege.tsx'), 'utf8')
 const INDEX_SOURCE = readFileSync(resolve('src/pkg-shop/vip/index.tsx'), 'utf8')
 
-const FALLBACK_TT = (_key: string, fallback: string) => fallback
+// VIP 词条已统一收进 miniapp-taro zh-CN 词包(调用点不再内联中文 fallback),
+// 纯段函数按真实词包取词,不再用「fallback 即文案」的旧替身。
+const ZH_PACK = JSON.parse(
+  readFileSync(resolve('../../packages/i18n/messages/miniapp-taro/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+const lookupZh = (key: string): unknown =>
+  key.split('.').reduce<unknown>((acc, seg) => {
+    if (acc && typeof acc === 'object') return (acc as Record<string, unknown>)[seg]
+    return undefined
+  }, ZH_PACK)
+const FALLBACK_TT = (key: string, fallback: string): string => {
+  const value = lookupZh(key)
+  return typeof value === 'string' ? value : fallback
+}
 
 describe('共享屏纯段', () => {
   it('权益矩阵:4 列 6 行,年度列高亮', () => {

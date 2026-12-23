@@ -161,7 +161,8 @@ describe('pkg-ai/developer/income 薄壳(直载 model-income/ModelIncomeScreen +
 
   it('④ 共享屏有列表项可选字段 + withdrawDisabled 的可选承接分支', () => {
     expect(SHARED_SOURCE).toContain('withdrawDisabled = false')
-    expect(SHARED_SOURCE).toContain('styles.withdrawBtnDisabled')
+    // 提现按钮统一走共享 Button,禁用态由 disabled 承接(不再端内拼 styles.withdrawBtnDisabled)
+    expect(SHARED_SOURCE).toContain('<Button onPress={onOpenWithdraw} disabled={withdrawDisabled}>')
     expect(SHARED_SOURCE).toContain('item.status ? (')
     expect(SHARED_SOURCE).toContain('{item.createdAt ?')
     expect(SHARED_SOURCE).toContain('{item.userNickname ? (')

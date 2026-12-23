@@ -7993,7 +7993,9 @@
         "mine": "Me",
         "promote": "Promote",
         "selfMedia": "Self-media",
-        "taskCenter": "Task center"
+        "taskCenter": "Task center",
+        "agreement": "User Agreement",
+        "company": "My Company"
       }
     },
     "chrome": {

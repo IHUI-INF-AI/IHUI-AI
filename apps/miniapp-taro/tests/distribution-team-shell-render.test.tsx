@@ -152,14 +152,18 @@ describe('distribution/team 薄壳(直载 team/TeamScreen + 小程序独有变�
 
   it('④ 共享屏确有全可选承接分支(删分支即红)', () => {
     expect(TEAM_SHARED).not.toContain('totalCountRow')
-    expect(TEAM_SHARED).toContain('{sortBar ? (')
-    // sortBar 是叠加而非替代:tabs 分支仍在,且排在 sortBar 之前
+    // 排序/日期筛选是单轴互斥:统一收进 PageShell.actions 的 CategoryMenu(不再用 Modal 日期弹层)
+    expect(TEAM_SHARED).not.toContain('{sortBar ? (')
+    expect(TEAM_SHARED).toContain('actions={')
+    expect(TEAM_SHARED).toContain('sortBar ? (')
     expect(TEAM_SHARED).toContain('{showTabs ? (')
-    expect(TEAM_SHARED.indexOf('{showTabs ? (')).toBeLessThan(TEAM_SHARED.indexOf('{sortBar ? ('))
-    expect(TEAM_SHARED).toContain('sortBar.dateValue || sortBar.dateLabel')
-    expect(TEAM_SHARED).toContain('<Modal')
+    // 排序选择器位于页头 actions,渲染在正文 tabs 之前
+    expect(TEAM_SHARED.indexOf('sortBar ? (')).toBeLessThan(TEAM_SHARED.indexOf('{showTabs ? ('))
+    expect(TEAM_SHARED).toContain("sortBar.dateValue ?? ''")
+    expect(TEAM_SHARED).toContain('<CategoryMenu')
+    expect(TEAM_SHARED).not.toContain('<Modal')
     expect(TEAM_SHARED).toContain('dateOptions ?? []')
-    expect(TEAM_SHARED).toContain("onSelectDate?.('')")
+    expect(TEAM_SHARED).toContain("onSelectDate?.(id.slice('date:'.length))")
     expect(TEAM_SHARED).toContain('{memberMetrics ? (')
     expect(TEAM_SHARED).toContain('String(item.transactionVolume ?? 0)')
     expect(TEAM_SHARED).toContain('String(item.orderNum ?? 0)')

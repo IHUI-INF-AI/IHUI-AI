@@ -26,6 +26,7 @@ import {
 
 const ZH: Record<string, string> = {
   'ai.history': '历史',
+  'ai.history.title': '历史',
   'ai.clear': '清除',
   'ai.chatMessageItem.thinkingProcess': '思考过程',
   'chatAlert.compaction.title': '上下文已压缩',

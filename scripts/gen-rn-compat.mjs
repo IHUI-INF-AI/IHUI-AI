@@ -376,6 +376,20 @@ export function buildRouteMapFromText(nav, registryEntries, supplementEntries = 
   for (const m of nav.matchAll(/import\s+(\w+)\s+from\s*'\.\.\/screens\/([\w/-]+)'/g)) {
     compToFile.set(m[1], `apps/mobile-rn/src/screens/${m[2]}.tsx`)
   }
+  // 混合导入 `import Default, { Named } from '../screens/X'` 也必须识别:
+  // 旧解析只认纯默认/纯具名两种,混合形态会让屏整条从映射表消失(实测 EduAttendanceQr 与
+  // 同文件命名导出 EduAttendanceScan 均因此漏配,补充声明还因 routeToFile 查无此名被拒)。
+  for (const m of nav.matchAll(/import\s+(\w+)\s*,\s*\{([^}]*)\}\s*from\s*'\.\.\/screens\/([\w/-]+)'/g)) {
+    const file = `apps/mobile-rn/src/screens/${m[3]}.tsx`
+    compToFile.set(m[1], file)
+    for (const piece of m[2].split(',')) {
+      const t = piece.trim().replace(/^type\s+/, '')
+      if (!t) continue
+      const [orig, alias] = t.split(/\s+as\s+/).map((s) => String(s).trim())
+      if (!orig) continue
+      compToFile.set(alias || orig, file)
+    }
+  }
   for (const m of nav.matchAll(/import\s*\{([^}]*)\}\s*from\s*'\.\.\/screens\/([\w/-]+)'/g)) {
     const file = `apps/mobile-rn/src/screens/${m[2]}.tsx`
     for (const piece of m[1].split(',')) {

@@ -9,20 +9,27 @@
  * 把 Taro storage 接给共享 hook。刻意走 deep path 引 hook 而不是包根 ——
  * 包根会把整棵 app 模块图拉进主包(主包硬上限 2,097,152 B 的教训见 pages/agent-market)。
  */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
 
 import { fetchApi } from '@ihui/api-client'
+import { countTodaySchedules, MASTER_STARTER_PROMPTS, type TodayScheduleLite } from '@ihui/shared'
 import { MasterScreen as SharedMasterScreen } from '@ihui/rn-app/features/master/MasterScreen'
+import { parseMasterHealthPayload } from '@ihui/rn-app/features/master/master-health-meta'
 import { useMasterChat } from '@ihui/rn-app/features/master/use-master-chat'
 // 智能体清单 hook 同样走 deep path:包根会把整棵 app 模块图拉进主包
 import { useMasterAgents } from '@ihui/rn-app/features/master/use-master-agents'
 import { useMasterPulse } from '@ihui/rn-app/features/master/use-master-pulse'
+import { useMasterMemory } from '@ihui/rn-app/features/master/use-master-memory'
+import { useMasterPersona } from '@ihui/rn-app/features/master/use-master-persona'
+import { useMasterReports } from '@ihui/rn-app/features/master/use-master-reports'
+import { useMasterMorningBrief } from '@ihui/rn-app/features/master/use-master-morning-brief'
+import { useMasterNudge } from '@ihui/rn-app/features/master/use-master-nudge'
 import {
   useMasterArtifacts,
   type MasterArtifactApiPayload,
 } from '@ihui/rn-app/features/master/use-master-artifacts'
-import type { MasterChatStorage, MasterRequest } from '@ihui/rn-app/features/master/use-master-chat'
+import { masterChatRequest as request, masterChatStorage as storage } from '@/utils/master-chat-bridge'
 import {
   TARO_ORIGIN_ROUTES,
   originFromRoute,
@@ -36,26 +43,28 @@ import { BASE_URL } from '@/utils/api-config'
 import { useTtsPlayback } from '@/utils/tts-playback'
 import streamingRecognizer from '@/utils/streaming-recognizer'
 
-/**
- * Taro storage 是同步 API,hook 要 Promise 口径 —— 用 Promise.resolve 包一层。
- * 取不到值(mini 端返回空串)一律归一成 null,免得空串被当成一个合法会话 ID。
- */
-const storage: MasterChatStorage = {
-  getItem: (key) => {
-    const raw = Taro.getStorageSync(key)
-    return Promise.resolve(typeof raw === 'string' && raw ? raw : null)
-  },
-  setItem: (key, value) => Promise.resolve(Taro.setStorageSync(key, value)),
-  removeItem: (key) => Promise.resolve(Taro.removeStorageSync(key)),
+/** 复制到剪贴板：小程序走 Taro 剪贴板桥；回执按共享屏「复制成功」契约给布尔值。 */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await Taro.setClipboardData({ data: text })
+    return true
+  } catch {
+    return false
+  }
 }
-
-/** 与 RN 同一个请求实现(@ihui/api-client),两端无平台分支。 */
-const request: MasterRequest = (url, init) => fetchApi(url, init)
 
 export default function MasterPage() {
   const { resolvedTheme } = useTheme()
   const chat = useMasterChat({ request, stream: masterStream, storage })
   const agents = useMasterAgents({ request })
+  // 页面可见性：与 RN useIsFocused 同口径，失焦/后台时停掉留言条与晨报轮询。
+  const [pageActive, setPageActive] = useState(true)
+  Taro.useDidHide(() => setPageActive(false))
+  // 记忆 / 沟通偏好 / 值班汇报 / 晨报 / 留言条：与 RN 用同一批共享 hook。
+  const memory = useMasterMemory(request)
+  const persona = useMasterPersona(request)
+  const reports = useMasterReports({ request, enabled: pageActive })
+  const morningBrief = useMasterMorningBrief({ request, storage, enabled: pageActive })
   // 总管三态(2026-12-09):与 RN、Web 同一条判据。
   const pulse = useMasterPulse({
     loadRuns: async () => {
@@ -93,6 +102,49 @@ export default function MasterPage() {
   useEffect(() => {
     void syncArtifacts(chat.sessionId ?? null)
   }, [chat.sessionId, chat.sending, syncArtifacts])
+
+  /**
+   * 今日总账 + 体检角标（2026-12-23 对齐 RN 总管）：与 RN 同一份接口与解析口径；
+   * 定时任务数用于今日总账卡，体检 critical 数用于「更多」菜单角标。
+   */
+  const [todaySchedule, setTodaySchedule] = useState<number | null>(null)
+  const [todayScheduleLoading, setTodayScheduleLoading] = useState(true)
+  const [healthCriticalCount, setHealthCriticalCount] = useState<number | null>(null)
+  const fetchTodayBoard = useCallback(async () => {
+    const [scheduleResult, healthResult] = await Promise.allSettled([
+      fetchApi<{ items?: TodayScheduleLite[] }>(`${BASE_URL}/master/schedule`),
+      fetchApi<unknown>(`${BASE_URL}/agent-registry/runs/health`, { params: { days: 7 } }),
+    ])
+    let schedule: number | null = null
+    const items =
+      scheduleResult.status === 'fulfilled' && scheduleResult.value.success
+        ? scheduleResult.value.data?.items
+        : undefined
+    if (Array.isArray(items)) schedule = countTodaySchedules(items)
+    let critical: number | null = null
+    if (healthResult.status === 'fulfilled' && healthResult.value.success) {
+      const payload = parseMasterHealthPayload(healthResult.value.data)
+      critical = payload ? payload.counts.critical : null
+    }
+    return { schedule, critical }
+  }, [])
+  const refreshPulse = pulse.refresh
+  const masterNudge = useMasterNudge({
+    request,
+    storage,
+    sessionId: chat.sessionId,
+    pending: pulse.pending,
+    enabled: pageActive,
+  })
+  const refreshTodayBoard = useCallback(() => {
+    setTodayScheduleLoading(true)
+    refreshPulse()
+    void fetchTodayBoard().then(({ schedule, critical }) => {
+      setTodaySchedule(schedule)
+      setHealthCriticalCount(critical)
+      setTodayScheduleLoading(false)
+    })
+  }, [fetchTodayBoard, refreshPulse])
 
   /**
    * 语音输入（2026-12-09）：与小程序 AI 对话页同一条录音腿
@@ -237,7 +289,21 @@ export default function MasterPage() {
    * 用户可能从订单进来聊完、返回、再从钱包进来,来源要跟着重算。
    */
   const [origin, setOrigin] = useState<MasterOrigin | null>(null)
+  /** 子智能体单聊点「交给总管派活」退回本页时，把预填口令交给共享输入区（与 RN route.params.prefill 对齐）。 */
+  const [prefill, setPrefill] = useState<{ draft: string; token: number } | null>(null)
+  useEffect(() => {
+    const onPrefill = (payload?: { draft?: string; token?: number }) => {
+      const draft = String(payload?.draft ?? '')
+      if (!draft) return
+      setPrefill({ draft, token: payload?.token ?? Date.now() })
+    }
+    Taro.eventCenter.on('master:prefill', onPrefill)
+    return () => {
+      Taro.eventCenter.off('master:prefill', onPrefill)
+    }
+  }, [])
   Taro.useDidShow(() => {
+    setPageActive(true)
     const pages = Taro.getCurrentPages()
     const prev = pages.length >= 2 ? pages[pages.length - 2] : null
     const route = prev?.route
@@ -252,6 +318,12 @@ export default function MasterPage() {
     }
     const params = carrier?.options ?? carrier?.params
     setOrigin(route ? originFromRoute(TARO_ORIGIN_ROUTES, route, params) : null)
+    setTodayScheduleLoading(true)
+    void fetchTodayBoard().then(({ schedule, critical }) => {
+      setTodaySchedule(schedule)
+      setHealthCriticalCount(critical)
+      setTodayScheduleLoading(false)
+    })
   })
 
   return (
@@ -259,14 +331,22 @@ export default function MasterPage() {
       <SharedMasterScreen
         colorScheme={resolvedTheme}
         messages={chat.messages}
+        starterPrompts={MASTER_STARTER_PROMPTS}
         sending={chat.sending}
         errorText={chat.errorText || undefined}
         restoring={chat.restoring}
+        memoryNotice={chat.memoryNotice}
+        onDismissMemoryNotice={chat.dismissMemoryNotice}
+        onUndoMemoryNotice={chat.undoMemoryNotice}
+        onCopyMessage={copyText}
         sessions={chat.sessions}
         sessionsLoading={chat.sessionsLoading}
         currentSessionId={chat.sessionId}
         onSend={(text) => void chat.send(text)}
+        onStop={() => chat.stop()}
         onNewSession={chat.newSession}
+        prefillDraft={prefill?.draft ?? null}
+        prefillToken={prefill?.token ?? null}
         onOpenSession={(id) => void chat.openSession(id)}
         onDeleteSession={(id) => void chat.deleteSession(id)}
         onRefreshSessions={() => void chat.refreshSessions()}
@@ -283,6 +363,9 @@ export default function MasterPage() {
         agentDeleteError={agents.errorText}
         onRefreshAgents={() => void agents.refresh()}
         onDeleteAgent={(id) => void agents.remove(id)}
+        onOpenAgent={(id) =>
+          void Taro.navigateTo({ url: `/pkg-ai/ai/agent-detail?id=${encodeURIComponent(id)}` })
+        }
         agentDraftLoader={agents.loadDraft}
         agentDraftSaver={agents.saveDraft}
         // 2026-12-09：小程序里也能新建智能体；提交链路与 Web/RN 同一条。
@@ -293,7 +376,22 @@ export default function MasterPage() {
         definitionDeleteBusyId={agents.definitionDeletingId}
         definitionDeleteError={agents.definitionDeleteError}
         onOpenTasks={() => void Taro.navigateTo({ url: '/pkg-user/master-tasks/index' })}
+        onOpenSchedule={() => void Taro.navigateTo({ url: '/pkg-mirror/master-schedule/index' })}
         onOpenApprovals={() => void Taro.navigateTo({ url: '/pkg-user/master-approvals/index' })}
+        onOpenHealth={() => void Taro.navigateTo({ url: '/pkg-mirror/master-health/index' })}
+        healthCriticalCount={healthCriticalCount}
+        onOpenOrg={() => void Taro.navigateTo({ url: '/pkg-mirror/master-org/index' })}
+        onOpenLedger={() => void Taro.navigateTo({ url: '/pkg-mirror/master-ledger/index' })}
+        onOpenExpand={() => void Taro.navigateTo({ url: '/pkg-mirror/master-expand/index' })}
+        onOpenMonetize={() => void Taro.navigateTo({ url: '/pkg-mirror/master-monetize/index' })}
+        onOpenTeams={() => void Taro.navigateTo({ url: '/pkg-user/agent-teams/index' })}
+        onOpenAgentChat={(definitionId, name) =>
+          void Taro.navigateTo({
+            url:
+              `/pkg-mirror/master-agent-chat/index?agentId=${encodeURIComponent(definitionId)}` +
+              `&name=${encodeURIComponent(name)}`,
+          })
+        }
         onOpenArtifacts={() => {
           if (chat.sessionId) {
             void Taro.navigateTo({
@@ -316,6 +414,59 @@ export default function MasterPage() {
           handsFree ? (voiceRecording ? '在听，说完自动发送' : '回答完自动接着听') : ''
         }
         pulse={pulse}
+        todaySchedule={todaySchedule}
+        todayScheduleLoading={todayScheduleLoading}
+        onRefreshTodayBoard={refreshTodayBoard}
+        todayBoardRefreshing={todayScheduleLoading}
+        morningBrief={morningBrief.brief}
+        onDismissMorningBrief={morningBrief.dismiss}
+        nudge={masterNudge.nudge}
+        onDismissNudge={masterNudge.dismiss}
+        sessionTasks={masterNudge.taskDock}
+        memory={{
+          groups: memory.groups,
+          loading: memory.loading,
+          error: memory.error,
+          onRefresh: () => void memory.refresh(),
+        }}
+        memoryLabel="记忆"
+        persona={{
+          value: persona.value,
+          displayName: persona.displayName,
+          saving: persona.saving,
+          error: persona.error,
+          onSave: persona.save,
+          onRenameDisplayName: persona.renameDisplayName,
+        }}
+        personaLabel="沟通偏好"
+        reports={{
+          items: reports.items,
+          total: reports.total,
+          hasMore: reports.hasMore,
+          loadingMore: reports.loadingMore,
+          unread: reports.unread,
+          execution: reports.execution,
+          executing: reports.executing,
+          suggesting: reports.suggesting,
+          loading: reports.loading,
+          refreshing: reports.refreshing,
+          marking: reports.marking,
+          executingId: reports.executingId,
+          followupId: reports.followupId,
+          batchExecuting: reports.batchExecuting,
+          batchFollowupExecuting: reports.batchFollowupExecuting,
+          errorText: reports.errorText,
+          onRefresh: reports.refresh,
+          onMarkAllRead: reports.markAllRead,
+          onExecute: reports.executeReport,
+          onExecuteBatch: reports.executeReports,
+          onRequestFollowup: reports.requestFollowup,
+          onRequestFollowups: reports.requestFollowups,
+          onLoadMore: reports.loadMore,
+          onCopyBriefing: copyText,
+          onCopyReport: copyText,
+        }}
+        reportsLabel="值班汇报"
       />
     </ThemeRoot>
   )
