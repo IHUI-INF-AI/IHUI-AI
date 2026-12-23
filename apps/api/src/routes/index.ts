@@ -639,6 +639,10 @@ import adminRelayMagpieRemoteRoutes from './admin/relay-magpie-remote.js'
 import adminRelayMagpieSignInRoutes from './admin/relay-magpie-signin.js'
 // Magpie 用量账本管理接口（2026-12-22 第 242 批）
 import adminRelayMagpieUsageRoutes from './admin/relay-magpie-usage.js'
+// Magpie 供应商搜索开关（浏览器管理员版，2026-12-23 第 339 批）
+import adminRelayMagpieProvidersRoutes from './admin/relay-magpie-providers.js'
+// Magpie 网关 Key MCP 白名单（浏览器管理员版，2026-12-23 第 340 批）
+import adminRelayMagpieGatewayKeysRoutes from './admin/relay-magpie-gateway-keys.js'
 // 模型上游名映射 model wire（对标 Magpie model wire，2026-12-21 第 176 批）
 import adminRelayModelWireRoutes from './admin/relay-model-wire.js'
 // Library MCP router(2026-12-21,对标 Magpie /mcp/magpie/hub)
@@ -1729,6 +1733,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminRelayMagpieSignInRoutes, { prefix: '/api/admin' })
   // Magpie 用量账本管理接口（2026-12-22 第 242 批）
   server.register(adminRelayMagpieUsageRoutes, { prefix: '/api/admin' })
+  server.register(adminRelayMagpieProvidersRoutes, { prefix: '/api/admin' })
+  server.register(adminRelayMagpieGatewayKeysRoutes, { prefix: '/api/admin' })
   // 模型上游名映射 model wire（2026-12-21 第 176 批）
   server.register(adminRelayModelWireRoutes, { prefix: '/api/admin' })
   // Library MCP router 与 Library 专用 API(2026-12-21,对标 Magpie)

@@ -1916,3 +1916,26 @@
   - 台账校准（现读主线代码）：① 房间跨进程/跨机广播已在 `relay-magpie-artifacts-room.ts` 以 `busFile` + `<制品目录>/room-bus.jsonl` 落地并接共享 Hub，不再列为缺口；② Coding Agent 版本检测与在线更新已由 `apps/api/src/routes/admin/relay-agent-config.ts` 的 `cli/list`、`cli/running`、`cli/:id/update` 与 Web `agent-cli-update-panel.tsx` 承载，不再列为缺口；③ 第 326 批剩余的 mailbox SSE 心跳、`gateway_key_mcp_only`、路由组 alpha search 回退、memory 向量语义与 stdio 桥均已由第 330–337 批完成，移出剩余清单。
 - **验证读数**：隔离 Vitest `relay-magpie-provider-search-toggle.test.ts` **1/1 通过**；隔离 TypeScript 目标文件 **0 诊断**（`[api] TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本批为网关管理动作，无 Web/RN 页面改动、无页面截图；前端面板开关仍属后续批次；`/mcp/<name>` 远程代理路由本仓不存在，不新建代理；不写生产库、不外发网络。
+
+### 第 339 批（2026-12-23）：供应商面板与自带搜索开关（Web 管理端）
+
+- **缺口与目标**：第 338 批补齐了供应商 `search` 独立动作，但浏览器后台没有消费入口，管理员无法在前端看到供应商列表或切换 `search=yes`。本批新增浏览器管理员专用的脱敏列表/开关接口，并在现有运营洞察页挂上供应商面板；复用既有 `relay-magpie-admin-providers.ts` 读写逻辑，不另建供应商存储。
+- **实现**：
+  - 新增 `apps/api/src/routes/admin/relay-magpie-providers.ts`：导出 `sanitizeMagpieProviderForAdmin`（只保留 id/name/host/baseUrl/apiFormat/off/search/noModels/模型数/账号数/是否远程，绝不返回 `keyList` 与凭据）；`GET /api/admin/relay/magpie-providers` 返回脱敏列表，`POST /api/admin/relay/magpie-providers/:id/search` 校验 `{search?, enabled?}` 后复用 `handleMagpieProviderAction('search', { id, ... })` 并回传最新脱敏列表；沿用 `requireAdmin` JWT 管理员鉴权与 `no-store` 响应头。
+  - 修改 `apps/api/src/routes/index.ts`：在 `/api/admin` 前缀注册上述路由。
+  - 新增 `apps/web/app/(main)/admin/relay/insights/components/magpie-providers-panel.tsx`：复用 `fetchApi`、`Card`、`Switch`、toast 与既有 React Query 失效模式，列出供应商名称/主机/协议/模型数/账号数/停用/远程标识，提供自带搜索开关并在成功后直接写回查询缓存，面板标注「平台独占：Web 管理端」。
+  - 修改 `apps/web/app/(main)/admin/relay/insights/page.tsx`：在现有洞察页接入 `MagpieProvidersPanel`。
+  - 新增 `apps/api/tests/relay-magpie-providers-admin.test.ts`：断言脱敏输出字段、启停模型/账号计数、远程标识，且不泄露 key、无 `keyList`。
+- **验证读数**：隔离 Vitest `relay-magpie-providers-admin.test.ts` **1/1 通过**；隔离 TypeScript 目标文件 **0 诊断**（`[api] TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：本面板为纯桌面运维后台，按规范标注「平台独占：Web 管理端」，本批无 RN 页面改动；尚未做真实浏览器页面截图验收（留待统一页面验收）；不写生产库、不外发网络。
+### 第 340 批（2026-12-23）：网关 Key MCP 白名单管理与 Web 面板
+
+- **缺口与目标**：网关 Key 的 MCP 白名单后端已有读写（`relay-magpie-gateway-keys.ts`），但只有拒绝浏览器的 `/v1/magpie/admin/*` 接口，浏览器管理台没有表单控件，台账「Web/RN 管理台独立 MCP 白名单表单控件」一直未落地。本批新增浏览器管理员专用 JWT 路由并挂独立表单面板，复用既有 Key 存储与 MCP 列表。
+- **实现**：
+  - 新增 `apps/api/src/routes/admin/relay-magpie-gateway-keys.ts`：导出 `sanitizeGatewayKeyForAdmin`（仅返回 id/name/keyMasked/enabled/modelsUnrestricted/modelCount/mcp/mcpAll，不带 permissions 原文或 secret）与 `adminCallerFromRequest`（由 JWT `userId` 组装既有 `MagpieAdminCaller`）；`GET /api/admin/relay/magpie-gateway-keys` 返回当前管理员的网关 Key 脱敏列表与既有 `listMagpieKeyMcp()` 服务器目录；`POST /api/admin/relay/magpie-gateway-keys/:id/mcp` 校验 `{mcp: string[] | string | null}` 后复用 `setMagpieGatewayKeyListSetting(..., 'mcp')` 并回传更新后的 Key 与服务器列表。
+  - 修改 `apps/api/src/routes/index.ts`：在 `/api/admin` 前缀注册该路由。
+  - 新增 `apps/web/app/(main)/admin/relay/insights/components/magpie-mcp-whitelist-panel.tsx`：复用 `fetchApi`、`Card`、`Input`、`Label`、`Button`、toast 与 React Query 缓存更新，列出每个网关 Key 的掩码/启停/模型范围/当前 MCP 状态，提供独立白名单表单（逗号或空格分隔，留空=全部，服务器快捷添加按钮），面板标注「平台独占：Web 管理端」。
+  - 修改 `apps/web/app/(main)/admin/relay/insights/page.tsx`：在现有洞察页接入 `MagpieMcpWhitelistPanel`。
+  - 新增 `apps/api/tests/relay-magpie-gateway-keys-admin.test.ts`：2 条用例覆盖脱敏视图与空白名单=全部判定、JWT 管理员身份组装及缺用户拒绝。
+- **验证读数**：隔离 Vitest `relay-magpie-gateway-keys-admin.test.ts` **2/2 通过**；隔离 TypeScript 目标文件 **0 诊断**（`[api] TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：本面板为纯桌面运维后台，按规范标注「平台独占：Web 管理端」，本批无 RN 页面改动；鉴权沿用 `requireAdmin`，不新增 Key 存储、不暴露 secret；尚未做真实浏览器页面截图验收（留待统一页面验收）；不写生产库、不外发网络。
