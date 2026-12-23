@@ -32,7 +32,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, cardSurface } from '@ihui/ui-native'
+import { Button, Card } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -198,12 +198,12 @@ export function EduHistoryScreen() {
   )
 }
 
-function Section({ title, tk, children }: { title: string; tk: Tokens; children: ReactNode }) {
+function TitledCard({ title, tk, children }: { title: string; tk: Tokens; children: ReactNode }) {
   return (
-    <View style={[cardSurface(tk), styles.card]}>
+    <Card style={styles.card}>
       <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{title}</Text>
       {children}
-    </View>
+    </Card>
   )
 }
 
@@ -267,14 +267,14 @@ function OverviewTab({
           { label: '食谱模板', value: String(overview.mealTemplates) },
           { label: '待复核问题', value: String(overview.openIssues) },
         ].map((item) => (
-          <View key={item.label} style={[cardSurface(tk), styles.metric]}>
+          <Card key={item.label} style={styles.metric}>
             <Text style={[styles.meta, { color: tk.text.secondary }]}>{item.label}</Text>
             <Text style={[styles.metricValue, { color: tk.text.primary }]}>{item.value}</Text>
-          </View>
+          </Card>
         ))}
       </View>
 
-      <Section title="班级汇总" tk={tk}>
+      <TitledCard title="班级汇总" tk={tk}>
         {overview.classes.length === 0 ? (
           <EmptyState
             bare
@@ -294,9 +294,9 @@ function OverviewTab({
             </View>
           ))
         )}
-      </Section>
+      </TitledCard>
 
-      <Section title={t('eduHistory.sourceCatTitle')} tk={tk}>
+      <TitledCard title={t('eduHistory.sourceCatTitle')} tk={tk}>
         {overview.categories.length === 0 ? (
           <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无来源</Text>
         ) : (
@@ -311,9 +311,9 @@ function OverviewTab({
             </View>
           ))
         )}
-      </Section>
+      </TitledCard>
 
-      <Section title="原始来源表" tk={tk}>
+      <TitledCard title="原始来源表" tk={tk}>
         {sources.length === 0 ? (
           <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无来源表</Text>
         ) : (
@@ -335,7 +335,7 @@ function OverviewTab({
             </View>
           ))
         )}
-      </Section>
+      </TitledCard>
     </ScrollView>
   )
 }
@@ -428,7 +428,7 @@ function StudentsTab({
         <Loading />
       ) : null}
       {list.map((row) => (
-        <Section key={row.student_id} title={row.student_name} tk={tk}>
+        <TitledCard key={row.student_id} title={row.student_name} tk={tk}>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
             {row.class_name} · {row.status} · 出勤率{' '}
             {row.attendanceRate === null ? '—' : `${Math.round(row.attendanceRate * 100)}%`}
@@ -439,7 +439,7 @@ function StudentsTab({
           {row.phone ? (
             <Text style={[styles.meta, { color: tk.text.secondary }]}>电话 {row.phone}</Text>
           ) : null}
-        </Section>
+        </TitledCard>
       ))}
       <Pager
         page={page}
@@ -512,12 +512,12 @@ function PaymentsTab({
         <Loading />
       ) : null}
       {list.map((row) => (
-        <Section key={row.id} title={row.student_name} tk={tk}>
+        <TitledCard key={row.id} title={row.student_name} tk={tk}>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
             {row.class_name} · {row.fee_category} · {row.fee_item} · {dateText(row.occurred_on)}
           </Text>
           <Text style={[styles.amount, { color: tk.text.primary }]}>{money(row.amount)}</Text>
-        </Section>
+        </TitledCard>
       ))}
       <Pager
         page={page}
@@ -583,11 +583,11 @@ function AttendanceTab({
         <Loading />
       ) : null}
       {list.map((row) => (
-        <Section key={row.id} title={row.student_name} tk={tk}>
+        <TitledCard key={row.id} title={row.student_name} tk={tk}>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
             {row.class_name} · {dateText(row.date)} · {row.status}
           </Text>
-        </Section>
+        </TitledCard>
       ))}
       <Pager
         page={page}
@@ -637,7 +637,7 @@ function MealsTab({
         <Loading />
       ) : null}
       {weeks.map((week) => (
-        <Section key={week.weekIndex} title={`第 ${week.weekIndex + 1} 周`} tk={tk}>
+        <TitledCard key={week.weekIndex} title={`第 ${week.weekIndex + 1} 周`} tk={tk}>
           {week.days.map((day) => (
             <View
               key={day.dayOfWeek}
@@ -656,7 +656,7 @@ function MealsTab({
               </Text>
             </View>
           ))}
-        </Section>
+        </TitledCard>
       ))}
     </ScrollView>
   )
@@ -719,7 +719,7 @@ function IssuesTab({
         </Text>
       ) : null}
       {list.map((row) => (
-        <Section key={row.id} title={`${row.entity} · ${row.severity}`} tk={tk}>
+        <TitledCard key={row.id} title={`${row.entity} · ${row.severity}`} tk={tk}>
           <Text style={[styles.bodyText, { color: tk.text.primary }]}>{row.message}</Text>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
             {row.code} · {row.source_sheet ?? '—'}{' '}
@@ -738,7 +738,7 @@ function IssuesTab({
               tk={tk}
             />
           </View>
-        </Section>
+        </TitledCard>
       ))}
     </ScrollView>
   )
