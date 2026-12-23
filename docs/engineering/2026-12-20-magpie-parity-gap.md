@@ -2639,3 +2639,19 @@
 - **验证读数**：check 测试文件 **4/4 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：沿用现有遥测模型/上限与 `artifactFolder`，不新增存储引擎或第二套检查逻辑。
 - **边界说明**：每分钟 60 次限流仍为进程内计数；邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 展示、真实截图验收与生产部署仍未完成。
+
+### 第 404 批（2026-12-24）：分享访客邮箱验证码验证与邮箱 ACL 生效
+
+- **缺口与目标**：之前访客只有匿名 Cookie，`invite_email` 只写名单不生效；本次按上游邮箱登录思路补齐“发 6 位验证码 → 验证 → 账号绑定 → 邮箱 ACL 生效”，复用项目已有 `sendEmail`。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-share.ts`：
+    - 分享记录新增可选 `visitorEmails`（访客 id → 小写邮箱 SHA-256，不保存明文邮箱）、`emailChallenges`（挑战 id、邮箱哈希、HMAC 验证码哈希、创建/过期时间、错误次数）、`emailSends`（发送历史用于每小时每邮箱最多 5 次限流），读取/写回/重新分享均保留。
+    - `shareAclRole` 先按访客 id 精确匹配，再按该访客已验证的邮箱哈希匹配 ACL 中的邮箱条目。
+    - 新增 `requestShareVisitorEmailCode`：生成 6 位随机码，用分享 token 做 HMAC 绑定挑战 id；同邮箱新码替换旧码；保存后经现有 `email-service.sendEmail` 发送（未配置 SMTP 降级 stub 时删除挑战并返回 `mail:false`）。
+    - 新增 `verifyShareVisitorEmailCode`：10 分钟过期、最多 5 次错误尝试、常量时间比较；成功后记录访客邮箱哈希，若该邮箱已有账号则复用已有访客 id（换设备同一账号），否则沿用当前访客 id（保留访客已有数据），并广播权限变化事件。
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：页面运行配置 `viewer.guest` 按访客是否已验证邮箱返回，已验证为 `false`。
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：新增 `POST /api/shares/:shareId/visitors/email` 与 `POST /api/shares/:shareId/visitors/email/verify`；验证成功且账号 id 变化时用既有 `appendSetCookie` 覆盖访客 Cookie。响应不回显邮箱或验证码。
+  - `apps/api/tests/relay-magpie-artifacts-share-email.test.ts`：新增 1 条端到端测试，模拟邮件服务捕获验证码；覆盖非法邮箱 400、发送与挑战、错码 400、正确验证后邮箱 ACL 给 `edit` 且 `guest:false`、第二设备验证复用同一访客账号并收到覆盖 Cookie、同邮箱第 6 次发送 429。
+- **验证读数**：share-email、share、share-live 三文件合计 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用现有 `sendEmail`、`appendSetCookie`、`shareAclRole`、`withShareLock` 与权限变更事件，没有新建邮件服务或第二个 ACL 体系。
+- **边界说明**：邮箱账号仍按单个分享存放（尚未做成跨分享全局账号）；尚未加面向访客的邮箱验证页面 UI、OwnerLink；`artifact_repl`、Web/RN 展示、真实截图验收与生产部署仍未完成。

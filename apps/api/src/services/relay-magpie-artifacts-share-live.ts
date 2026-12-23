@@ -174,7 +174,7 @@ export async function sharedPageRuntimeConfig(
       id: `v-${visitorId}`,
       name: asked?.name ?? '',
       owner: false,
-      guest: true,
+      guest: !share.visitorEmails?.[visitorId],
       canEdit: shareRoleCanWrite(shareWriterRole(share, inviteToken, visitorId)),
     },
   }

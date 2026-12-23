@@ -19,6 +19,7 @@ import {
   openArtifactAsset,
 } from '../services/relay-magpie-artifacts-runtime.js'
 import {
+  appendSetCookie,
   attachSharedRoomSocket,
   ensureShareVisitor,
   handleShareRuntimePost,
@@ -29,10 +30,12 @@ import {
 import {
   createShareAccessRequest,
   readShareBundle,
+  requestShareVisitorEmailCode,
   resolveSharedArtifact,
   shareAclRole,
   shareInviteTokenValid,
   shareInviteUsableForView,
+  verifyShareVisitorEmailCode,
   type ArtifactShareRecord,
 } from '../services/relay-magpie-artifacts-share.js'
 
@@ -299,6 +302,85 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
   for (const path of ['/api/shares/:shareId/access-request', '/api/shares/:shareId/requests']) {
     server.post(path, { bodyLimit: 16 << 10 }, handleAccessRequest)
   }
+
+  const handleVisitorEmailRequest = async (request: FastifyRequest, reply: FastifyReply) => {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const visitor = ensureShareVisitor(request, reply, shareId)
+    const body = (request.body ?? {}) as { email?: unknown }
+    try {
+      const result = await requestShareVisitorEmailCode(
+        shareId,
+        visitor,
+        typeof body.email === 'string' ? body.email : '',
+      )
+      return reply
+        .status(200)
+        .header('Content-Type', 'application/json; charset=utf-8')
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Cache-Control', 'no-store')
+        .send(
+          JSON.stringify({
+            ok: true,
+            mail: result.mail,
+            expiresIn: result.expiresIn,
+            ...(result.challengeId ? { challenge: result.challengeId } : {}),
+          }),
+        )
+    } catch (e) {
+      if (e instanceof ArtifactError) {
+        const status = e.code === 'not_found' ? 404 : e.code === 'too_many_requests' ? 429 : 400
+        return textReply(reply, status, e.message, true)
+      }
+      return textReply(reply, 500, e instanceof Error ? e.message : String(e), true)
+    }
+  }
+  server.post(
+    '/api/shares/:shareId/visitors/email',
+    { bodyLimit: 4 << 10 },
+    handleVisitorEmailRequest,
+  )
+
+  const handleVisitorEmailVerify = async (request: FastifyRequest, reply: FastifyReply) => {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const visitor = ensureShareVisitor(request, reply, shareId)
+    const body = (request.body ?? {}) as {
+      email?: unknown
+      code?: unknown
+      challenge?: unknown
+    }
+    try {
+      const result = await verifyShareVisitorEmailCode(
+        shareId,
+        visitor,
+        typeof body.email === 'string' ? body.email : '',
+        typeof body.code === 'string' ? body.code : '',
+        typeof body.challenge === 'string' ? body.challenge : '',
+      )
+      if (result.visitor !== visitor) {
+        appendSetCookie(
+          reply,
+          `magpie_visitor_${shareId}=${result.visitor}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`,
+        )
+      }
+      return reply
+        .status(200)
+        .header('Content-Type', 'application/json; charset=utf-8')
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Cache-Control', 'no-store')
+        .send(JSON.stringify({ ok: true, verified: true, visitor: result.visitor }))
+    } catch (e) {
+      if (e instanceof ArtifactError) {
+        const status = e.code === 'not_found' ? 404 : e.code === 'too_many_requests' ? 429 : 400
+        return textReply(reply, status, e.message, true)
+      }
+      return textReply(reply, 500, e instanceof Error ? e.message : String(e), true)
+    }
+  }
+  server.post(
+    '/api/shares/:shareId/visitors/email/verify',
+    { bodyLimit: 4 << 10 },
+    handleVisitorEmailVerify,
+  )
   server.post('/api/shares/:shareId/rt/_api/:call', { bodyLimit: 2 << 20 }, handleShareRuntimePost)
   server.get('/api/shares/:shareId/rt/_api/events', serveShareEvents)
   server.get('/api/shares/:shareId/rt/_api/server/events', serveShareServerEvents)
