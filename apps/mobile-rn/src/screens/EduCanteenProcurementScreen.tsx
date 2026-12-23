@@ -33,7 +33,8 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, cardSurface, DocumentImage, ProgressBar } from '@ihui/ui-native'
+import { cardSurface, DocumentImage, ProgressBar } from '@ihui/ui-native'
+import { ActionButton } from '../components/ActionButton'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -272,8 +273,8 @@ function AiTab({
           拍小票，AI 三轮核对后落台账
         </Text>
         <View style={styles.actionRow}>
-          <Action label="拍照" onPress={() => void pick('camera')} tk={tk} />
-          <Action label="从相册选" onPress={() => void pick('album')} tk={tk} />
+          <ActionButton variant="secondary" label="拍照" onPress={() => void pick('camera')} accessibilityLabel="拍照" />
+          <ActionButton variant="secondary" label="从相册选" onPress={() => void pick('album')} accessibilityLabel="从相册选" />
         </View>
         {image ? (
           <DocumentImage source={{ uri: image.uri }} style={styles.receipt} resizeMode="contain" />
@@ -294,11 +295,11 @@ function AiTab({
           onChangeText={setNotes}
           placeholder="给这单留一句话"
         />
-        <Action
+        <ActionButton
           label={analyzing ? 'AI 核对中…' : '开始 AI 记账'}
           onPress={() => void analyze()}
-          tk={tk}
-          primary
+          variant="default"
+          accessibilityLabel={analyzing ? 'AI 核对中…' : '开始 AI 记账'}
         />
       </View>
 
@@ -441,23 +442,24 @@ function LedgerTab({
             </Text>
             <View style={styles.actionRow}>
               {row.status !== 'confirmed' && row.status !== 'voided' ? (
-                <Action label="确认记账" onPress={() => void act(row, 'confirm')} tk={tk} />
+                <ActionButton variant="secondary" label="确认记账" onPress={() => void act(row, 'confirm')} accessibilityLabel="确认记账" />
               ) : null}
               {row.status === 'ai_conflict' || row.status === 'ai_extracted' ? (
-                <Action label="重核对" onPress={() => void act(row, 'ai-verify')} tk={tk} />
+                <ActionButton variant="secondary" label="重核对" onPress={() => void act(row, 'ai-verify')} accessibilityLabel="重核对" />
               ) : null}
               {row.status !== 'voided' ? (
-                <Action
+                <ActionButton
+                  variant="secondary"
                   label={t('eduProcurement.action.void')}
                   onPress={() => void act(row, 'void')}
-                  tk={tk}
+                  accessibilityLabel={t('eduProcurement.action.void')}
                 />
               ) : null}
-              <Action
+              <ActionButton
                 label={t('eduProcurement.action.delete')}
                 onPress={() => void act(row, 'delete')}
-                tk={tk}
-                danger
+                variant="destructive-soft"
+                accessibilityLabel={t('eduProcurement.action.delete')}
               />
             </View>
           </View>
@@ -592,11 +594,11 @@ function SupplierTab({
           onChangeText={setPhone}
           placeholder="联系电话"
         />
-        <Action
+        <ActionButton
           label={saving ? '保存中…' : '保存供应商'}
           onPress={() => void create()}
-          tk={tk}
-          primary
+          variant="default"
+          accessibilityLabel={saving ? '保存中…' : '保存供应商'}
         />
       </View>
       <Text style={[styles.meta, { color: tk.text.secondary }]}>共 {rows.length} 家</Text>
@@ -619,11 +621,11 @@ function SupplierTab({
               {[row.category, row.contactPerson, row.phone].filter(Boolean).join(' · ') ||
                 '暂无联系方式'}
             </Text>
-            <Action
+            <ActionButton
               label={t('eduProcurement.action.delete')}
               onPress={() => void remove(row.id)}
-              tk={tk}
-              danger
+              variant="destructive-soft"
+              accessibilityLabel={t('eduProcurement.action.delete')}
             />
           </View>
         ))
@@ -754,32 +756,6 @@ function StatsTab({
   )
 }
 
-function Action({
-  label,
-  onPress,
-  primary,
-  danger,
-  disabled,
-}: {
-  label: string
-  onPress: () => void
-  tk?: Tokens
-  primary?: boolean
-  danger?: boolean
-  disabled?: boolean
-}) {
-  return (
-    <Button
-      variant={primary ? 'default' : danger ? 'destructive-soft' : 'secondary'}
-      size="sm"
-      accessibilityLabel={label}
-      disabled={disabled}
-      onPress={onPress}
-    >
-      {label}
-    </Button>
-  )
-}
 
 const styles = StyleSheet.create({
   body: {

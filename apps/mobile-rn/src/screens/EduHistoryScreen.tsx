@@ -32,7 +32,8 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Card } from '@ihui/ui-native'
+import { Card } from '@ihui/ui-native'
+import { ActionButton } from '../components/ActionButton'
 import { currentRnTheme } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -698,16 +699,17 @@ function IssuesTab({
             {row.source_row_no ? `第 ${row.source_row_no} 行` : ''}
           </Text>
           <View style={styles.actionRow}>
-            <Action
+            <ActionButton
               label="确认处理"
               onPress={() => void resolve(row.id, 'resolved')}
-              tk={tk}
-              primary
+              variant="default"
+              accessibilityLabel="确认处理"
             />
-            <Action
+            <ActionButton
+              variant="secondary"
               label={t('eduHistory.ignore')}
               onPress={() => void resolve(row.id, 'ignored')}
-              tk={tk}
+              accessibilityLabel={t('eduHistory.ignore')}
             />
           </View>
         </TitledCard>
@@ -716,30 +718,6 @@ function IssuesTab({
   )
 }
 
-function Action({
-  label,
-  onPress,
-  primary,
-  disabled,
-}: {
-  label: string
-  onPress: () => void
-  tk?: Tokens
-  primary?: boolean
-  disabled?: boolean
-}) {
-  return (
-    <Button
-      variant={primary ? 'default' : 'secondary'}
-      size="sm"
-      accessibilityLabel={label}
-      disabled={disabled}
-      onPress={onPress}
-    >
-      {label}
-    </Button>
-  )
-}
 
 const styles = StyleSheet.create({
   body: {
