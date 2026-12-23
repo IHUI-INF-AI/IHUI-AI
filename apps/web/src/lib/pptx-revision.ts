@@ -48,6 +48,14 @@ export interface PptxTextStyleState {
   readonly align: PptxTextAlign
 }
 
+export interface PptxTextBoxGeometry {
+  /** 相对幻灯片宽高的比例(0–1),例如 0.07 表示距左缘 7%。 */
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
 export interface PptxEditableTextBlock {
   readonly id: string
   readonly slideIndex: number
@@ -56,6 +64,7 @@ export interface PptxEditableTextBlock {
   readonly text: string
   readonly paragraphCount: number
   readonly style: PptxTextStyleState
+  readonly box: PptxTextBoxGeometry
 }
 
 export interface PptxEditableTableCell {
@@ -124,10 +133,16 @@ export interface PptxSlideCellEdit {
   readonly text: string
 }
 
+export interface PptxSlideBoxEdit {
+  readonly sourceIndex: number
+  readonly box: PptxTextBoxGeometry
+}
+
 export interface PptxNewTextBox {
   readonly text: string
   readonly style?: PptxTextStyle
   readonly name?: string
+  readonly box?: PptxTextBoxGeometry
 }
 
 export type PptxDeckSlide =
@@ -137,6 +152,8 @@ export type PptxDeckSlide =
       readonly sourceIndex: number
       readonly textEdits?: readonly PptxSlideTextEdit[]
       readonly cellEdits?: readonly PptxSlideCellEdit[]
+      /** 只调整文本框位置与尺寸，不改动文字与段落格式。 */
+      readonly boxEdits?: readonly PptxSlideBoxEdit[]
       /** 要删除的原有文本框（按幻灯片 XML 中 `<p:sp>` 的 0 基序号）。 */
       readonly deletedTextSources?: readonly number[]
       /** 追加到该页末尾的新文本框。 */
@@ -261,6 +278,56 @@ function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): v
       }
     }
   }
+}
+
+function normalizeTextBoxGeometry(
+  box: PptxTextBoxGeometry | undefined,
+): PptxTextBoxGeometry | null {
+  if (!box) return null
+  const values = [box.x, box.y, box.w, box.h]
+  if (!values.every((value) => Number.isFinite(value))) return null
+  const clamp = (value: number, min: number, max: number) =>
+    Math.min(max, Math.max(min, value))
+  return {
+    x: Math.round(clamp(box.x, 0, 1) * 10000) / 10000,
+    y: Math.round(clamp(box.y, 0, 1) * 10000) / 10000,
+    w: Math.round(clamp(box.w, 0.01, 1) * 10000) / 10000,
+    h: Math.round(clamp(box.h, 0.01, 1) * 10000) / 10000,
+  }
+}
+
+/** 把相对比例的位置与尺寸写到形状的 `<a:xfrm>`，保留旋转/翻转等原有属性。 */
+function applyTextBoxGeometry(
+  doc: Document,
+  sp: Element,
+  box: PptxTextBoxGeometry,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  const normalized = normalizeTextBoxGeometry(box)
+  if (!normalized) return 'xml-failed'
+  const spPr = directChildren(sp, 'spPr')[0]
+  if (!spPr) return 'xml-failed'
+  let xfrm = directChildren(spPr, 'xfrm')[0]
+  if (!xfrm) {
+    xfrm = doc.createElementNS(A_NS, 'a:xfrm')
+    spPr.insertBefore(xfrm, spPr.firstChild)
+  }
+  let off = directChildren(xfrm, 'off')[0]
+  if (!off) {
+    off = doc.createElementNS(A_NS, 'a:off')
+    xfrm.insertBefore(off, xfrm.firstChild)
+  }
+  let ext = directChildren(xfrm, 'ext')[0]
+  if (!ext) {
+    ext = doc.createElementNS(A_NS, 'a:ext')
+    xfrm.appendChild(ext)
+  }
+  off.setAttribute('x', String(Math.round(normalized.x * cx)))
+  off.setAttribute('y', String(Math.round(normalized.y * cy)))
+  ext.setAttribute('cx', String(Math.max(1, Math.round(normalized.w * cx))))
+  ext.setAttribute('cy', String(Math.max(1, Math.round(normalized.h * cy))))
+  return null
 }
 
 function shapeText(shape: PptxTextShape): string {
@@ -395,6 +462,12 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           text: shapeText(shape),
           paragraphCount: shape.paragraphs.length,
           style: blockStyle(shape),
+          box: {
+            x: Math.round(shape.x * 10000) / 10000,
+            y: Math.round(shape.y * 10000) / 10000,
+            w: Math.round(shape.w * 10000) / 10000,
+            h: Math.round(shape.h * 10000) / 10000,
+          },
         })
         continue
       }
@@ -556,8 +629,12 @@ function appendTextBoxes(
         ? requestedName
         : nextTextBoxName(names)
     names.add(name)
-    const y = top + index * (eachHeight + gap)
-    const raw = blankShapeXml(id, name, box.text, marginX, y, width, eachHeight, 18, false)
+    const override = normalizeTextBoxGeometry(box.box)
+    const x = override ? Math.round(override.x * cx) : marginX
+    const y = override ? Math.round(override.y * cy) : top + index * (eachHeight + gap)
+    const boxWidth = override ? Math.max(1, Math.round(override.w * cx)) : width
+    const boxHeight = override ? Math.max(1, Math.round(override.h * cy)) : eachHeight
+    const raw = blankShapeXml(id, name, box.text, x, y, boxWidth, boxHeight, 18, false)
     const standalone = raw.replace(
       '<p:sp>',
       `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`,
@@ -620,6 +697,15 @@ function applySlideEdits(
       if (!txBody) return 'xml-failed'
       rewriteParagraphTexts(doc, txBody, edit.text)
       if (edit.style) applyTextStyle(doc, txBody, edit.style)
+    }
+  }
+  if (plan.boxEdits && plan.boxEdits.length > 0) {
+    const spElements = descendants(doc.documentElement, 'sp')
+    for (const edit of plan.boxEdits) {
+      const sp = spElements[edit.sourceIndex]
+      if (!sp || !directChildren(sp, 'txBody')[0]) return 'slide-missing'
+      const error = applyTextBoxGeometry(doc, sp, edit.box, cx, cy)
+      if (error) return error
     }
   }
   if (cellEdits && cellEdits.length > 0) {
@@ -758,6 +844,7 @@ async function patchPptxDeck(
     const editCount =
       (spec.textEdits?.length ?? 0) +
       (spec.cellEdits?.length ?? 0) +
+      (spec.boxEdits?.length ?? 0) +
       (spec.deletedTextSources?.length ?? 0) +
       (spec.addedTextBoxes?.length ?? 0)
     let xml = rawXml

@@ -172,5 +172,69 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       untouched?.kind === 'text' && untouched.paragraphs[0]?.runs[0]?.text,
     ).toBe('第二页标题')
   })
+
+  it('支持调整文本框位置与尺寸，并写回新增文本框的自定义位置', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={new Blob([bytes], {
+          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        })}
+        name="版式验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-1')
+    fireEvent.change(screen.getByTestId('pptx-edit-geometry-x-1-0'), {
+      target: { value: '20' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-geometry-y-1-0'), {
+      target: { value: '15' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-geometry-w-1-0'), {
+      target: { value: '50' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-geometry-h-1-0'), {
+      target: { value: '30' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-edit-add-textbox'))
+    fireEvent.change(screen.getByTestId('pptx-edit-geometry-x-1-1000'), {
+      target: { value: '30' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-geometry-w-1-1000'), {
+      target: { value: '40' },
+    })
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]?.name).toBe('版式验证-编辑稿.pptx')
+
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides).toHaveLength(2)
+    const title = deck.slides[0]?.shapes[0]
+    expect(title?.kind).toBe('text')
+    if (title?.kind !== 'text') return
+    expect(title.x).toBeCloseTo(0.2, 3)
+    expect(title.y).toBeCloseTo(0.15, 3)
+    expect(title.w).toBeCloseTo(0.5, 3)
+    expect(title.h).toBeCloseTo(0.3, 3)
+    expect(title.paragraphs[0]?.runs[0]?.text).toBe('第一页标题')
+
+    const added = deck.slides[0]?.shapes[1]
+    expect(added?.kind).toBe('text')
+    if (added?.kind !== 'text') return
+    expect(added.x).toBeCloseTo(0.3, 3)
+    expect(added.w).toBeCloseTo(0.4, 3)
+    expect(added.y).toBeCloseTo(0.58, 3)
+    expect(added.h).toBeCloseTo(0.36, 3)
+
+    const second = deck.slides[1]?.shapes[0]
+    expect(second?.kind === 'text' ? second.x : null).toBeCloseTo(0, 3)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
