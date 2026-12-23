@@ -898,8 +898,8 @@ export function ConnectivityAnalysisPanel({
       ) : (
         <>
           <div className="border-t border-line-container px-3 py-1.5 text-size-badge text-muted-foreground">
-            按异常优先排序，展示前 {connectivity.rows.length} 个模型（窗口共 {s.activeModels}{' '}
-            个活跃模型，异常 {s.degradedModels} 个）
+            按异常优先排序，展示前 {connectivity.rows.length} 条来源记录（窗口共 {s.activeModels}{' '}
+            个活跃模型，异常 {s.degradedModels} 条）
           </div>
           <div className="max-h-[520px] overflow-auto">
             <table className="w-full min-w-[1280px] text-left text-label">

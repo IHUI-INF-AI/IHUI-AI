@@ -658,7 +658,7 @@ export function buildMonitorInsights(input: {
       id: 'profit-comparison',
       level: s.profitCents < 0 ? 'bad' : up ? 'good' : 'warn',
       category: 'profit',
-      title: `实收较上期 ${fmtSignedPct(c.revenueDeltaPct)}，毛利 ${c.profitDeltaCents >= 0 ? '增加' : '减少'} ${fmtYuanCents(Math.abs(c.profitDeltaCents))}`,
+      title: `实收${c.revenueDeltaPct === null ? '上期无可比基数' : `较上期 ${fmtSignedPct(c.revenueDeltaPct)}`}，毛利 ${c.profitDeltaCents >= 0 ? '增加' : '减少'} ${fmtYuanCents(Math.abs(c.profitDeltaCents))}`,
       detail: `本期实收 ${fmtYuanCents(s.revenueCents)}（${s.revenueCalls} 次计费调用），上期 ${fmtYuanCents(c.revenueCents)}；本期已留痕成本 ${fmtYuanCents(s.costCents)}（较上期 ${c.costDeltaCents >= 0 ? '+' : '-'}${fmtYuanCents(Math.abs(c.costDeltaCents))}）；本期毛利率 ${fmtPctValue(s.margin)}，上期 ${fmtPctValue(c.margin)}。`,
       suggestion: '结合下方趋势图与模型明细定位实收/成本变化来源。',
     })
