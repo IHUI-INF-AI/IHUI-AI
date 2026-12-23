@@ -4746,7 +4746,10 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   '/tools', '/traders', '/use-cases', '/vip', '/voices', '/web-tools', '/workspace',
   // 高频二级应用页与内容入口：同样先铺默认匿名外壳，避免从菜单/卡片点进去冷等 SSR。
   '/agent-plan/progress', '/agents/my', '/ai-generation/video-tasks', '/assets/bank-cards',
-  '/business-card/edit', '/business-card/favorites', '/certificate/download', '/certificate/verify',
+  '/admin/unauthorized', '/business-card/edit', '/business-card/favorites', '/certificate/download', '/certificate/verify',
+  '/feature-center/agents', '/feature-center/apis', '/feature-center/documents', '/feature-center/sdks',
+  '/oauth/authorize', '/oauth/my-authorized', '/oauth/platform',
+  '/user/profile', '/user/qr-code', '/user/realname', '/user/sign-up',
   '/chat/favorites', '/chat/history', '/chat/settings', '/chat/templates', '/chat/workbench', '/commission/plan',
   '/context/compression', '/context/mentions', '/context/visualization',
   '/developer/billing', '/developer/capabilities', '/developer/conversations', '/developer/enterprise',
