@@ -40,6 +40,7 @@ pub enum QuickCommand {
     MaximizeWindow,
     ShowDesktop,
     ActivateWindow { window: String },
+    ClickAt { x: i64, y: i64, button: String, count: u32 },
     Drag { from_x: i64, from_y: i64, to_x: i64, to_y: i64 },
     Stop,
 }
@@ -60,6 +61,7 @@ impl QuickCommand {
             Self::MaximizeWindow => "maximize_window",
             Self::ShowDesktop => "show_desktop",
             Self::ActivateWindow { .. } => "activate_window",
+            Self::ClickAt { .. } => "click_at",
             Self::Drag { .. } => "drag",
             Self::Stop => "stop",
         }
@@ -114,6 +116,18 @@ impl QuickCommand {
             Self::ActivateWindow { window } => {
                 json!({ "kind": "activate_window", "window": window })
             }
+            Self::ClickAt {
+                x,
+                y,
+                button,
+                count,
+            } => json!({
+                "kind": "click_at",
+                "x": x,
+                "y": y,
+                "button": button,
+                "count": count,
+            }),
             Self::Drag {
                 from_x,
                 from_y,
@@ -156,6 +170,15 @@ impl QuickCommand {
             Self::ActivateWindow { window } => {
                 Some(("activate_window", json!({ "window": window })))
             }
+            Self::ClickAt {
+                x,
+                y,
+                button,
+                count,
+            } => Some((
+                "mouse_click",
+                json!({ "x": x, "y": y, "button": button, "count": count }),
+            )),
             Self::Drag {
                 from_x,
                 from_y,
@@ -377,8 +400,8 @@ fn parse_scroll(s: &str) -> Option<QuickCommand> {
     })
 }
 
-/// 从「从 100 200 拖到 300 400」提取四个坐标数字;多于或少于四个一律拒绝。
-fn extract_coordinate_numbers(s: &str) -> Option<Vec<i64>> {
+/// 提取句中全部坐标数字(支持负数,多显示器虚拟桌面);单个数绝对值上限 100000。
+fn extract_signed_numbers(s: &str) -> Option<Vec<i64>> {
     let chars: Vec<char> = s.chars().collect();
     let mut nums = Vec::new();
     let mut i = 0usize;
@@ -404,11 +427,53 @@ fn extract_coordinate_numbers(s: &str) -> Option<Vec<i64>> {
             i += 1;
         }
     }
+    Some(nums)
+}
+
+/// 从「从 100 200 拖到 300 400」提取四个坐标数字;多于或少于四个一律拒绝。
+fn extract_coordinate_numbers(s: &str) -> Option<Vec<i64>> {
+    let nums = extract_signed_numbers(s)?;
     if nums.len() == 4 {
         Some(nums)
     } else {
         None
     }
+}
+
+/// 「点击 100 200」/「双击 (100, 200)」/「右键点击 300 400」/「right click 100 200」:
+/// 只接受恰好两个坐标数字,按键/连点次数从原句读取,交给已有 mouse_click 安全内核。
+fn parse_click_at(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    if !(s.contains("点") || s.contains("击") || lower.contains("click")) {
+        return None;
+    }
+    if s.contains("拖") || lower.contains("drag") {
+        return None;
+    }
+    let nums = extract_signed_numbers(s)?;
+    if nums.len() != 2 {
+        return None;
+    }
+    let button = if s.contains("右键") || lower.contains("right click") || lower.contains("right-click") {
+        "right"
+    } else if s.contains("中键") || lower.contains("middle click") || lower.contains("middle-click") {
+        "middle"
+    } else {
+        "left"
+    };
+    let count = if s.contains("三击") || lower.contains("triple") {
+        3
+    } else if s.contains("双击") || lower.contains("double") {
+        2
+    } else {
+        1
+    };
+    Some(QuickCommand::ClickAt {
+        x: nums[0],
+        y: nums[1],
+        button: button.to_string(),
+        count,
+    })
 }
 
 /// 「从 100 200 拖到 300 400」/「拖拽 (100, 200) 到 (300, 400)」/「drag 100 200 to 300 400」:
@@ -803,6 +868,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     if let Some(cmd) = parse_drag(&input) {
         return Some(cmd);
     }
+    if let Some(cmd) = parse_click_at(&input) {
+        return Some(cmd);
+    }
     if let Some(cmd) = parse_click_index(&input) {
         return Some(cmd);
     }
@@ -828,21 +896,55 @@ fn split_chain_segments(text: &str) -> Vec<String> {
     let mut segments: Vec<String> = Vec::new();
     let mut start = 0usize;
     let mut cursor = 0usize;
+    let mut paren_depth = 0usize;
+    let mut quote: Option<char> = None;
     while cursor < text.len() {
         let rest = &text[cursor..];
-        if let Some(delim) = CHAIN_DELIMS.iter().find(|d| rest.starts_with(**d)) {
-            let segment = text[start..cursor].trim();
-            if !segment.is_empty() {
-                segments.push(segment.to_string());
-            }
-            cursor += delim.len();
-            start = cursor;
-        } else {
-            let Some(ch) = rest.chars().next() else {
-                break;
-            };
+        let Some(ch) = rest.chars().next() else {
+            break;
+        };
+        // 引号/括号里的逗号、分号、连接词都是正文,不能当多步分隔符
+        // (如「点击 (100, 200)，然后最小化窗口」「点击“保存，然后退出”」)。
+        if let Some(close) = quote {
             cursor += ch.len_utf8();
+            if ch == close {
+                quote = None;
+            }
+            continue;
         }
+        if matches!(ch, '“' | '「' | '‘' | '《' | '"') {
+            quote = Some(match ch {
+                '“' => '”',
+                '「' => '」',
+                '‘' => '’',
+                '《' => '》',
+                _ => '"',
+            });
+            cursor += ch.len_utf8();
+            continue;
+        }
+        if ch == '(' || ch == '（' {
+            paren_depth += 1;
+            cursor += ch.len_utf8();
+            continue;
+        }
+        if ch == ')' || ch == '）' {
+            paren_depth = paren_depth.saturating_sub(1);
+            cursor += ch.len_utf8();
+            continue;
+        }
+        if paren_depth == 0 {
+            if let Some(delim) = CHAIN_DELIMS.iter().find(|d| rest.starts_with(**d)) {
+                let segment = text[start..cursor].trim();
+                if !segment.is_empty() {
+                    segments.push(segment.to_string());
+                }
+                cursor += delim.len();
+                start = cursor;
+                continue;
+            }
+        }
+        cursor += ch.len_utf8();
     }
     let tail = text[start..].trim();
     if !tail.is_empty() {
@@ -885,6 +987,7 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
             Some(
                 cmd @ (QuickCommand::TypeText { .. }
                 | QuickCommand::ClickLabel { .. }
+                | QuickCommand::ClickAt { .. }
                 | QuickCommand::Drag { .. }),
             ) => Some(vec![cmd]),
             _ => None,
@@ -1210,6 +1313,8 @@ mod tests {
             ("向下滚动 3 格", "mouse_scroll"),
             ("点击第 2 个", "click_index"),
             ("点击“保存”", "click_label"),
+            ("点击 100 200", "mouse_click"),
+            ("双击 (100, 200)", "mouse_click"),
             ("输入 hello", "keyboard_type"),
             ("按 Ctrl+A", "keyboard_hotkey"),
             ("按回车", "keyboard_press"),
@@ -1232,6 +1337,92 @@ mod tests {
             assert!(params.is_object());
         }
         assert_eq!(parse("停").unwrap().to_desktop_action(), None);
+    }
+
+    #[test]
+    fn parses_coordinate_click_with_button_and_count() {
+        assert_eq!(
+            parse("点击 100 200").unwrap(),
+            QuickCommand::ClickAt {
+                x: 100,
+                y: 200,
+                button: "left".to_string(),
+                count: 1,
+            }
+        );
+        assert_eq!(
+            parse("双击 (100, 200)").unwrap(),
+            QuickCommand::ClickAt {
+                x: 100,
+                y: 200,
+                button: "left".to_string(),
+                count: 2,
+            }
+        );
+        assert_eq!(
+            parse("右键点击 300 400").unwrap(),
+            QuickCommand::ClickAt {
+                x: 300,
+                y: 400,
+                button: "right".to_string(),
+                count: 1,
+            }
+        );
+        assert_eq!(
+            parse("right click -100 200").unwrap(),
+            QuickCommand::ClickAt {
+                x: -100,
+                y: 200,
+                button: "right".to_string(),
+                count: 1,
+            }
+        );
+        assert_eq!(
+            parse("三击 10 20").unwrap(),
+            QuickCommand::ClickAt {
+                x: 10,
+                y: 20,
+                button: "left".to_string(),
+                count: 3,
+            }
+        );
+        assert_eq!(
+            parse_chain("点击 (100, 200)，然后最小化窗口").unwrap(),
+            vec![
+                QuickCommand::ClickAt {
+                    x: 100,
+                    y: 200,
+                    button: "left".to_string(),
+                    count: 1,
+                },
+                QuickCommand::MinimizeWindow
+            ]
+        );
+        assert_eq!(
+            parse_chain("双击 100 200，然后输入 你好").unwrap(),
+            vec![
+                QuickCommand::ClickAt {
+                    x: 100,
+                    y: 200,
+                    button: "left".to_string(),
+                    count: 2,
+                },
+                QuickCommand::TypeText {
+                    text: "你好".to_string()
+                }
+            ]
+        );
+        // 一个数字仍按控件序号/标签处理,不会被坐标点击抢走。
+        assert_eq!(
+            parse("点击第 2 个").unwrap(),
+            QuickCommand::ClickIndex {
+                index: 2,
+                double: false
+            }
+        );
+        assert_eq!(parse_click_at("点击 100"), None);
+        assert_eq!(parse_click_at("点击按钮"), None);
+        assert_eq!(parse_click_at("从 100 200 拖到 300 400"), None);
     }
 
     #[test]
