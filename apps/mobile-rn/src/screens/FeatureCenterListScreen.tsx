@@ -13,7 +13,6 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
   rnRadiusFor,
@@ -21,7 +20,8 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { openExternal, Loading, Button, cardSurface } from '@ihui/ui-native'
+import { openExternal, Button, cardSurface } from '@ihui/ui-native'
+import BlockLoading from '../components/common/Loading'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -98,10 +98,7 @@ export function FeatureCenterListScreen() {
       title={heading}
     >
       {loading ? (
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载列表…</Text>
-        </View>
+        <BlockLoading fill text="正在加载列表…" />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void load()} colorScheme={resolvedTheme} />
       ) : (
@@ -224,6 +221,5 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     paddingHorizontal: rnSpacing['2xl'],
   },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

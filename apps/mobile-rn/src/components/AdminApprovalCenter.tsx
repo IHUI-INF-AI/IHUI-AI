@@ -17,6 +17,7 @@ import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihu
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
 import { LoadingLine } from './admin-extra-ui'
+import { InlineRetry } from './common/InlineRetry'
 import {
   APPROVAL_HUB,
   ACTION_TITLES,
@@ -125,12 +126,7 @@ export function AdminApprovalCenter({ userId, colorScheme, onOpenPage }: AdminAp
           </Button>
         </View>
         {error ? (
-          <View style={styles.block}>
-            <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>{error}</Text>
-            <Button variant="outline" size="sm" onPress={() => void loadQueue(queueKind)}>
-              重试
-            </Button>
-          </View>
+          <InlineRetry tone="danger" text={error} tk={tk} onRetry={() => void loadQueue(queueKind)} />
         ) : loading ? (
           <LoadingLine tk={tk} />
         ) : rows.length === 0 ? (

@@ -16,6 +16,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Button, Loading, cardSurface } from '@ihui/ui-native'
+import BlockLoading from '../components/common/Loading'
 import { BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
@@ -156,10 +157,7 @@ export function GenAppDataScreen() {
       }
     >
       {loading && items.length === 0 ? (
-        <View style={styles.center}>
-          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载记录…</Text>
-        </View>
+        <BlockLoading fill text="正在加载记录…" />
       ) : error ? (
         <ErrorState
           colorScheme={resolvedTheme}

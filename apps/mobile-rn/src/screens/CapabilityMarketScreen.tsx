@@ -21,7 +21,8 @@ import {
   type Capability,
 } from '@ihui/api-client/endpoints/mcp'
 import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
-import { Button, Loading, cardSurface } from '@ihui/ui-native'
+import { Button, cardSurface } from '@ihui/ui-native'
+import BlockLoading from '../components/common/Loading'
 import {
   BackChevron,
   CategoryMenu,
@@ -31,7 +32,6 @@ import {
   PageShell,
 } from '@ihui/rn-app'
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacing,
@@ -172,10 +172,7 @@ export function CapabilityMarketScreen() {
             />
           </View>
           {loading ? (
-            <View style={styles.center}>
-              <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
-              <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载能力…</Text>
-            </View>
+            <BlockLoading fill text="正在加载能力…" />
           ) : error ? (
             <ErrorState
               colorScheme={resolvedTheme}

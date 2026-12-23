@@ -34,6 +34,8 @@ import { useI18n } from '../../i18n'
 interface LoadingProps {
   text?: string
   fullscreen?: boolean
+  /** 填满父容器剩余空间并在其中居中(列表主体/整屏加载态) */
+  fill?: boolean
   /**
    * spinner(默认)= 居中转圈; skeleton = 骨架屏(首屏列表/卡片用它,不闪白)。
    * 骨架变体忽略 text 与 fullscreen。
@@ -48,6 +50,7 @@ interface LoadingProps {
 export default function Loading({
   text: textProp,
   fullscreen = false,
+  fill = false,
   variant = 'spinner',
   skeleton = 'list',
   skeletonCount = 4,
@@ -66,7 +69,7 @@ export default function Loading({
 
   const text = textProp === undefined ? t('common.loading') : textProp
   return (
-    <View style={[styles.root, fullscreen && styles.fullscreen]}>
+    <View style={[styles.root, fill && styles.fill, fullscreen && styles.fullscreen]}>
       {/* 原生指示器的字形尺寸由平台控件决定(数值档在 Android 不生效),这里只对齐它占的盒子 */}
       <View style={styles.spinnerBox}>
         <Spinner size="lg" color={tokens.brand.DEFAULT} />
@@ -86,6 +89,7 @@ const styles = StyleSheet.create({
   },
   skeletonRoot: { paddingVertical: LOADING_INLINE_PADDING_Y_PX },
   spinnerBox: loadingSpinnerBoxStyle((px: number) => px),
+  fill: { flex: 1 },
   fullscreen: {
     position: 'absolute',
     top: 0,

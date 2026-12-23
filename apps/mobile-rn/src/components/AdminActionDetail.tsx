@@ -22,8 +22,8 @@ import { formatMoney, toFriendlyOr } from '@ihui/shared/utils'
 import { fmtYuan } from '../utils/format-yuan'
 import { Button, Input, cardSurfaceRaised } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
-import { AdminDetailField } from './AdminDetailField'
-import { LoadingLine } from './admin-extra-ui'
+import { FieldLine, LoadingLine } from './admin-extra-ui'
+import { InlineRetry } from './common/InlineRetry'
 import {
   isLegacyActionKind,
   type AdminActionKind,
@@ -208,7 +208,7 @@ function LegacyAdminActionDetail({
   const status = row ? String(row.status ?? '') : ''
   const opinion = row ? String(row.remark || row.follow || row.reason || '') : ''
   const field = (label: string, value: string) => (
-    <AdminDetailField label={label} value={value} colorScheme={colorScheme} />
+    <FieldLine tk={tk} label={label} value={value} />
   )
 
   const reasonInput = (
@@ -249,12 +249,7 @@ function LegacyAdminActionDetail({
       {loading ? (
         <LoadingLine tk={tk} />
       ) : error ? (
-        <View style={styles.block}>
-          <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>{error}</Text>
-          <Button variant="outline" size="sm" onPress={() => void load()}>
-            重试
-          </Button>
-        </View>
+        <InlineRetry tone="danger" text={error} tk={tk} onRetry={() => void load()} />
       ) : !row ? (
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>没有数据。</Text>
       ) : (

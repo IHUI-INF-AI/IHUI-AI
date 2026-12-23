@@ -16,14 +16,17 @@ import { Tappable } from '@ihui/ui-native'
 export interface InlineRetryProps {
   text: string
   onRetry: () => void
-  /** 只消费主文色,调用方传当前主题 tk 即可 */
-  tk: { text: { primary: string } }
+  /** 文案色调:默认主文色;danger 用于加载/提交失败的行内错误 */
+  tone?: 'default' | 'danger'
+  /** 只消费文色,调用方传当前主题 tk 即可 */
+  tk: { text: { primary: string }; danger?: { deepText: string } }
 }
 
-export function InlineRetry({ text, onRetry, tk }: InlineRetryProps): React.JSX.Element {
+export function InlineRetry({ text, onRetry, tk, tone = 'default' }: InlineRetryProps): React.JSX.Element {
+  const color = tone === 'danger' ? (tk.danger?.deepText ?? tk.text.primary) : tk.text.primary
   return (
     <Tappable accessibilityRole="button" onPress={onRetry} style={styles.wrap}>
-      <Text style={[styles.text, { color: tk.text.primary }]}>{text}，点此重试</Text>
+      <Text style={[styles.text, { color }]}>{text}，点此重试</Text>
     </Tappable>
   )
 }

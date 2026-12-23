@@ -18,8 +18,8 @@ import { getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { fmtYuan } from '../utils/format-yuan'
 import { cardSurface, Button, Input } from '@ihui/ui-native'
-import { AdminDetailField } from './AdminDetailField'
-import { LoadingLine } from './admin-extra-ui'
+import { FieldLine, LoadingLine } from './admin-extra-ui'
+import { InlineRetry } from './common/InlineRetry'
 import {
   ACTION_TITLES,
   actionListEndpointByKind,
@@ -905,14 +905,7 @@ export function AdminApprovalDetail({
       {loading ? (
         <LoadingLine tk={tk} />
       ) : loadError ? (
-        <View style={styles.block}>
-          <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>
-            {loadError}
-          </Text>
-          <Button variant="outline" size="sm" onPress={() => void load(null)}>
-            重试
-          </Button>
-        </View>
+        <InlineRetry tone="danger" text={loadError} tk={tk} onRetry={() => void load(null)} />
       ) : !row ? (
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>没有数据。</Text>
       ) : (
@@ -928,12 +921,7 @@ export function AdminApprovalDetail({
             </Text>
           ) : null}
           {fields.map((f) => (
-            <AdminDetailField
-              key={f.label}
-              label={f.label}
-              value={f.value}
-              colorScheme={colorScheme}
-            />
+            <FieldLine key={f.label} tk={tk} label={f.label} value={f.value} />
           ))}
           {ops.length > 0 && reasonLabel ? (
             <View style={styles.block}>
