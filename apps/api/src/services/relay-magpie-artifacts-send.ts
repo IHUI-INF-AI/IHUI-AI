@@ -6,13 +6,16 @@
  *   按发布者优先、否则首个已安装者选择，也可由查看者指定；
  * - 每制品同时只跑一个任务，后来线程排队；Stop 取消排队或运行中的任务；
  * - 单次运行最长 20 分钟；代理最终回复写入线程并更新 run 状态；
- * - 没有发布者会话扫描，始终在发布目录（无目录时用制品 .runs/<id>）新开会话；
+ * - 发布者会话恢复（第 325 批）：优先复用现有 local session 扫描找发布者当时会话并续接，
+ *   找不到才在发布目录（不可用时用制品 .runs/<id>）新开；
  *   命令通过 PATH 绝对路径启动、windowsHide 静默、提示词走 stdin。
  */
 import { spawn } from 'node:child_process'
 import { constants as fsConstants, existsSync, promises as fs, statSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
-import { tmpdir } from 'node:os'
+import { resolve } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
+import { searchLocalSessions } from './relay-magpie-session-content.js'
 import type { ArtifactMeta, ArtifactVersion } from './relay-magpie-artifacts.js'
 import { artifactFolder, readArtifactMeta } from './relay-magpie-artifacts.js'
 import {
@@ -63,10 +66,25 @@ export interface AgentRunResult {
   code: number | null
 }
 
+export interface PublisherSessionHit {
+  id: string
+  cwd?: string
+  time?: string
+}
+
+export interface PublisherSessionQuery {
+  agent: SendAgentId
+  artifactId: string
+  publishedAt: string
+  cwd?: string
+  env: NodeJS.ProcessEnv
+}
+
+export type AgentSessionLookup = (query: PublisherSessionQuery) => PublisherSessionHit[]
 export type AgentLook = (agent: SendAgentId) => string
 export type AgentRunner = (input: AgentRunInput) => Promise<AgentRunResult>
 
-// ---- 可注入适配（测试替换 CLI 探测与进程启动；生产用默认实现） ---------------
+// ---- 可注入适配（测试替换 CLI 探测、会话扫描与进程启动；生产用默认实现） ----
 
 export function defaultLook(agent: SendAgentId): string {
   const pathEnv = process.env.PATH || process.env.Path || ''
@@ -140,17 +158,98 @@ async function defaultRun(input: AgentRunInput): Promise<AgentRunResult> {
   })
 }
 
+const SESSION_AGENT_NAME: Record<SendAgentId, string> = {
+  claude: 'claude-code',
+  codex: 'codex',
+  opencode: 'opencode',
+  pi: 'pi',
+  dsh: 'dsh',
+  agy: 'agy',
+}
+
+function sameFolder(a: string, b: string): boolean {
+  const x = resolve(a).replace(/[\\/]+$/, '')
+  const y = resolve(b).replace(/[\\/]+$/, '')
+  return process.platform === 'win32' ? x.toLowerCase() === y.toLowerCase() : x === y
+}
+
+function defaultSessionLookup(q: PublisherSessionQuery): PublisherSessionHit[] {
+  try {
+    const res = searchLocalSessions({
+      query: q.artifactId,
+      agent: SESSION_AGENT_NAME[q.agent],
+      days: 30,
+      limit: 50,
+      env: q.env,
+    })
+    const pubMs = Date.parse(q.publishedAt)
+    const out: PublisherSessionHit[] = []
+    const seen = new Set<string>()
+    for (const hit of res.hits) {
+      if (!hit.id || seen.has(hit.id)) continue
+      if (q.cwd && (!hit.cwd || !sameFolder(hit.cwd, q.cwd))) continue
+      const t = Date.parse(hit.time)
+      if (Number.isFinite(pubMs) && Number.isFinite(t) && Math.abs(t - pubMs) > 10 * 60_000)
+        continue
+      seen.add(hit.id)
+      out.push({
+        id: hit.id,
+        ...(hit.cwd ? { cwd: hit.cwd } : {}),
+        ...(hit.time ? { time: hit.time } : {}),
+      })
+    }
+    return out.sort((a, b) => (Date.parse(b.time || '') || 0) - (Date.parse(a.time || '') || 0))
+  } catch {
+    return []
+  }
+}
+
 let lookFn: AgentLook = defaultLook
 let runFn: AgentRunner = defaultRun
+let sessionFn: AgentSessionLookup = defaultSessionLookup
 
-export function setArtifactSendAdapters(patch: { look?: AgentLook; run?: AgentRunner }): void {
+export function setArtifactSendAdapters(patch: {
+  look?: AgentLook
+  run?: AgentRunner
+  sessions?: AgentSessionLookup
+}): void {
   if (patch.look) lookFn = patch.look
   if (patch.run) runFn = patch.run
+  if (patch.sessions) sessionFn = patch.sessions
+}
+
+/** 发布者当时会话：同代理、同目录、发布时间附近且内容含制品 id；否则返回空 id。 */
+export function publisherSessionFor(
+  meta: ArtifactMeta,
+  agent: SendAgentId,
+  env: NodeJS.ProcessEnv = process.env,
+): { id: string; cwd?: string } {
+  const v = publisherVersion(meta)
+  if (!v || sendAgentOf(v.agent) !== agent) return { id: '' }
+  let hits: PublisherSessionHit[] = []
+  try {
+    hits = sessionFn({
+      agent,
+      artifactId: meta.id,
+      publishedAt: v.time,
+      cwd: v.cwd,
+      env,
+    })
+  } catch {
+    hits = []
+  }
+  for (const hit of hits) {
+    if (!hit || typeof hit.id !== 'string' || !hit.id) continue
+    if (v.cwd && (!hit.cwd || !sameFolder(hit.cwd, v.cwd))) continue
+    return { id: hit.id, ...(hit.cwd ? { cwd: hit.cwd } : {}) }
+  }
+  return { id: '' }
 }
 
 export function resetArtifactSend(): void {
   lookFn = defaultLook
   runFn = defaultRun
+  sessionFn = defaultSessionLookup
   for (const id of [...sends.keys()]) {
     const st = sends.get(id)!
     for (const ctl of st.cancel.values()) ctl.abort()
@@ -489,9 +588,64 @@ const SEND_TOOLS = [
   'Write',
 ].join(',')
 
-function runDir(meta: ArtifactMeta, env: NodeJS.ProcessEnv): string {
+function usableDir(dir: string | undefined): dir is string {
+  if (!dir) return false
+  try {
+    return statSync(dir).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+function runDir(meta: ArtifactMeta, env: NodeJS.ProcessEnv, sessionCwd?: string): string {
   const pub = publisherVersion(meta)
-  return pub?.cwd || join(artifactFolder(meta.id, env), '.runs', meta.id)
+  if (usableDir(sessionCwd)) return sessionCwd
+  if (usableDir(pub?.cwd)) return pub!.cwd
+  return join(artifactFolder(meta.id, env), '.runs', meta.id)
+}
+
+export const AGY_SEND_ALLOW = [
+  'write_file(*)',
+  'mcp(magpie-artifacts/*)',
+  ...[
+    'publish_artifact',
+    'read_artifact',
+    'list_artifacts',
+    'artifact_guide',
+    'artifact_data',
+  ].flatMap((t) => [`mcp(magpie/${t})`, `mcp(magpie/magpie-artifacts__${t})`]),
+]
+
+async function agySettingsFile(env: NodeJS.ProcessEnv): Promise<{
+  path: string
+  cleanup: () => Promise<void>
+}> {
+  const home = env.USERPROFILE || env.HOME || homedir()
+  const own = join(home, '.gemini', 'antigravity-cli', 'settings.json')
+  let base: Record<string, unknown> = {}
+  try {
+    const parsed: unknown = JSON.parse(await fs.readFile(own, 'utf8'))
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed))
+      base = { ...(parsed as Record<string, unknown>) }
+  } catch {
+    base = {}
+  }
+  const rawPerm = base.permissions
+  const perm: Record<string, unknown> =
+    rawPerm && typeof rawPerm === 'object' && !Array.isArray(rawPerm)
+      ? { ...(rawPerm as Record<string, unknown>) }
+      : {}
+  const allow = Array.isArray(perm.allow) ? [...(perm.allow as unknown[])] : []
+  for (const rule of AGY_SEND_ALLOW) if (!allow.includes(rule)) allow.push(rule)
+  perm.allow = allow
+  base.permissions = perm
+  const dir = await fs.mkdtemp(join(tmpdir(), 'magpie-send-agy-'))
+  const path = join(dir, 'magpie-settings.json')
+  await fs.writeFile(path, JSON.stringify(base), { mode: 0o600 })
+  return {
+    path,
+    cleanup: () => fs.rm(dir, { recursive: true, force: true }).catch(() => {}),
+  }
 }
 
 async function ensureDir(dir: string): Promise<void> {
@@ -607,7 +761,9 @@ async function runAgent(
 ): Promise<string> {
   const bin = lookFn(agent)
   if (!bin) throw new Error(`${SEND_AGENT_NAMES[agent]} isn't installed`)
-  const dir = runDir(meta, env)
+  const session = publisherSessionFor(meta, agent, env)
+  const sid = session.id
+  const dir = runDir(meta, env, session.cwd)
   await ensureDir(dir)
   const prompt = sendPrompt(meta, thread)
   const call = (args: string[], stdin = prompt) =>
@@ -622,6 +778,7 @@ async function runAgent(
       'acceptEdits',
       '--allowedTools',
       SEND_TOOLS,
+      ...(sid ? ['--resume', sid] : []),
     ])
     const parsed = claudeResult(res.stdout)
     if (!parsed) throw runError(res)
@@ -636,6 +793,7 @@ async function runAgent(
       await fs.writeFile(outFile, '')
       const res = await call([
         'exec',
+        ...(sid ? ['resume', sid] : []),
         '--skip-git-repo-check',
         '-c',
         'sandbox_mode="workspace-write"',
@@ -657,41 +815,65 @@ async function runAgent(
   }
 
   if (agent === 'opencode') {
-    const res = await call(['run', '--format', 'json'])
+    const res = await call(['run', '--format', 'json', ...(sid ? ['--session', sid] : [])])
     const said = opencodeText(res.stdout)
     if (!said) throw runError(res)
     return said
   }
 
   if (agent === 'pi') {
-    const res = await call(['-p'])
+    const res = await call(['-p', ...(sid ? ['--session', sid] : [])])
     if ((res.code !== 0 && res.code !== null) || !res.stdout.trim()) throw runError(res)
     return res.stdout
   }
 
   if (agent === 'dsh') {
-    const res = await call(['--profile', 'headless'])
+    let res = await call(['--profile', 'headless', ...(sid ? ['--session-id', sid] : [])])
+    const rejected =
+      res.code !== 0 && res.code !== null && res.stderr.includes(`dsh: session "${sid}"`)
+    if (sid && rejected) res = await call(['--profile', 'headless'])
     if ((res.code !== 0 && res.code !== null) || !res.stdout.trim()) throw runError(res)
     return res.stdout
   }
 
   if (agent === 'agy') {
     const line = JSON.stringify({ event: 'user', message: { content: prompt } }) + '\n'
-    const res = await call(
-      ['--input-format', 'stream-json', '--output-format', 'stream-json'],
-      line,
-    )
-    const { result, ok } = agyResult(res.stdout)
-    if (!ok) throw runError(res)
-    if (result.status === 'ERROR' && result.error) throw new Error(result.error)
-    if (result.response && result.response.trim()) return result.response
-    if (result.denied_actions?.length) {
-      const names = result.denied_actions.map((d) => d.display_name || d.action || '')
-      throw new Error(
-        `It needed ${names.join(', ')}, which it can't ask for when a comment is sent to it.`,
-      )
+    const settings = await agySettingsFile(env)
+    try {
+      const baseArgs = [
+        '--settings',
+        settings.path,
+        '--input-format',
+        'stream-json',
+        '--output-format',
+        'stream-json',
+      ]
+      const run = async (extra: string[]) => {
+        const r = await call([...baseArgs, ...extra], line)
+        return { r, ...agyResult(r.stdout) }
+      }
+      let got = sid ? await run(['--conversation', sid]) : null
+      const missing =
+        !!sid &&
+        !!got &&
+        got.ok &&
+        got.result.status === 'ERROR' &&
+        got.result.error === `conversation "${sid}" not found`
+      if (!got || missing) got = await run([])
+      const { result, ok } = got
+      if (!ok) throw runError(got.r)
+      if (result.status === 'ERROR' && result.error) throw new Error(result.error)
+      if (result.response && result.response.trim()) return result.response
+      if (result.denied_actions?.length) {
+        const names = result.denied_actions.map((d) => d.display_name || d.action || '')
+        throw new Error(
+          `It needed ${names.join(', ')}, which it can't ask for when a comment is sent to it.`,
+        )
+      }
+      throw runError(got.r)
+    } finally {
+      await settings.cleanup()
     }
-    throw runError(res)
   }
 
   throw new Error(`${SEND_AGENT_NAMES[agent]} can't take a comment`)

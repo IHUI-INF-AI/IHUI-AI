@@ -34,7 +34,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'magpie-artifacts-comments-'))
   prevDir = process.env.RELAY_MAGPIE_ARTIFACTS_DIR
   process.env.RELAY_MAGPIE_ARTIFACTS_DIR = join(root, 'artifacts')
-  setArtifactSendAdapters({ look: () => '' })
+  setArtifactSendAdapters({ look: () => '', sessions: () => [] })
 })
 
 afterEach(() => {
