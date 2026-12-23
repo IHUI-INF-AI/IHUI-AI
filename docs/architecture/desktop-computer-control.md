@@ -287,6 +287,14 @@ desktop_computer 安全内核
 - **安全门不变**:该参数只延长定位等待,仍先过隐私输入拦截、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档控制模式与本机确认,再进入执行;非 `click_label`/`click_index` 传非零值直接 `PARAM_INVALID`。
 - **预览**:HUD 新增 `?preview=wait-control` 展示「待命 / 等“确定”控件出现」。
 
+### 8.14 模型打开安全白名单应用 launch_app(平台独占:Windows 桌面端)
+
+`desktop_act` 单步与 `steps` 小计划开放 `launch_app`,让模型可以自己打开内置白名单应用,再配合 `desktop_observe(includeControls)`、`click_label` 和 `keyboard_type` 完成整条操作链。
+
+- **白名单**:只允许 记事本/notepad、计算器/calc、画图/mspaint、资源管理器/explorer、浏览器/edge/msedge;其他名称返回 `PARAM_INVALID`,不会调用系统打开任意程序。
+- **服务端强制**:MCP 转发 `launch_app` 时由服务端强制写入 `strictApp: true` 并由原生侧再校验一次,模型传 `strictApp:false` 会被覆盖,不能绕过;本地快捷命令入口保持原有行为不受影响。
+- **打开后等窗口**:沿用 8.2 的实现,`ShellExecuteW` 后最多等 2500ms 直到前台切到新外部窗口,回执 `windowReady` 表示是否就绪;下一步可配 `expectWindow` + `waitWindowMs` 或 `waitControlMs` 继续操作。
+
 ## 9. 验证
 
 ```powershell

@@ -1826,7 +1826,11 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
             let name = crate::desktop_quick_commands::safe_app_name(raw)
                 .ok_or_else(|| ComputerError::invalid("应用名不合法或包含危险指令"))?;
             let before_hwnd = unsafe { GetForegroundWindow() }.0 as isize;
-            let target = launch_app_by_name(&name)?;
+            let strict = params
+                .get("strictApp")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let target = launch_app_by_name(&name, strict)?;
             let mut window_ready = false;
             if let Ok(mut st) = state().lock() {
                     st.last_activity_ms = now_ms();
@@ -2040,19 +2044,31 @@ async fn resolve_uia_elements() -> Result<Vec<crate::desktop_uia::UiElement>, Co
         .map_err(|message| ComputerError::new("ELEMENT_NOT_FOUND", message))
 }
 
-/// 本地口令「打开应用」的白名单映射 + ShellExecute 打开;只接受经 `safe_app_name` 校验的短名称。
-fn launch_app_by_name(name: &str) -> Result<String, ComputerError> {
+/// 本地口令「打开应用」的白名单映射;`strict` 为真时只允许内置 5 个安全应用(MCP 入口用)。
+fn launch_target_for(name: &str, strict: bool) -> Result<String, ComputerError> {
     let lower = name.to_lowercase();
-    let target = match lower.as_str() {
-        "记事本" | "notepad" => "notepad.exe",
-        "计算器" | "计算器应用" | "calc" | "calculator" => "calc.exe",
-        "画图" | "paint" | "mspaint" => "mspaint.exe",
+    let mapped = match lower.as_str() {
+        "记事本" | "notepad" => Some("notepad.exe"),
+        "计算器" | "计算器应用" | "calc" | "calculator" => Some("calc.exe"),
+        "画图" | "paint" | "mspaint" => Some("mspaint.exe"),
         "资源管理器" | "文件资源管理器" | "此电脑" | "我的电脑" | "explorer" | "文件管理器" => {
-            "explorer.exe"
+            Some("explorer.exe")
         }
-        "浏览器" | "edge" | "microsoft edge" => "msedge.exe",
-        _ => name,
+        "浏览器" | "edge" | "microsoft edge" => Some("msedge.exe"),
+        _ => None,
     };
+    match mapped {
+        Some(target) => Ok(target.to_string()),
+        None if strict => Err(ComputerError::invalid(format!(
+            "只允许打开内置安全应用(记事本/计算器/画图/资源管理器/浏览器)，不支持“{name}”"
+        ))),
+        None => Ok(name.to_string()),
+    }
+}
+
+/// 本地口令「打开应用」的映射 + ShellExecute 打开;只接受经 `safe_app_name` 校验的短名称。
+fn launch_app_by_name(name: &str, strict: bool) -> Result<String, ComputerError> {
+    let target = launch_target_for(name, strict)?;
     let op: Vec<u16> = "open\0".encode_utf16().collect();
     let file: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();
     let result = unsafe {
@@ -3623,6 +3639,16 @@ mod tests {
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": 5001})).is_err());
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": 100.5})).is_err());
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": "500"})).is_err());
+    }
+
+    #[test]
+    fn 打开应用严格模式只放行五个内置安全应用() {
+        assert_eq!(launch_target_for("记事本", true).unwrap(), "notepad.exe");
+        assert_eq!(launch_target_for("Edge", true).unwrap(), "msedge.exe");
+        assert_eq!(launch_target_for("画图", false).unwrap(), "mspaint.exe");
+        assert!(launch_target_for("cmd.exe", true).is_err());
+        assert!(launch_target_for("powershell", true).is_err());
+        assert_eq!(launch_target_for("微信", false).unwrap(), "微信");
     }
 
     #[test]
