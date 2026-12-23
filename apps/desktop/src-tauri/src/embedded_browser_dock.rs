@@ -714,13 +714,23 @@ fn container_ua_metadata_value(ua: &str, platform_override: Option<&str>) -> Val
     } else {
         ["Not_A Brand", "Chromium", "Google Chrome"]
     };
+    // 与页面注入脚本和真实 Chromium 一致：GREASE 品牌 Not_A Brand 固定 24，
+    // 其他品牌才跟随主版本号（此前误把 24 也写成主版本，导致顶层请求头与页面 userAgentData 对不上）。
+    let brand_version = |brand: &str| if brand == "Not_A Brand" { "24".to_string() } else { major.clone() };
     let brands: Vec<Value> = brand_names
         .iter()
-        .map(|brand| json!({ "brand": brand, "version": major }))
+        .map(|brand| json!({ "brand": brand, "version": brand_version(brand) }))
         .collect();
     let full_version_list: Vec<Value> = brand_names
         .iter()
-        .map(|brand| json!({ "brand": brand, "version": full }))
+        .map(|brand| {
+            let version = if *brand == "Not_A Brand" {
+                "24.0.0.0".to_string()
+            } else {
+                full.clone()
+            };
+            json!({ "brand": brand, "version": version })
+        })
         .collect();
     let mobile = lc.contains("mobile")
         || lc.contains("android")
@@ -807,6 +817,167 @@ fn dock_request_accept_language_for(tab_id: u64) -> Option<String> {
         .lock()
         .ok()
         .and_then(|m| m.get(&tab_id).cloned())
+}
+
+/// 跨域 OOPIF 请求由 WebView2 浏览器进程重新生成 Client Hints，不继承顶层 CDP 的
+/// userAgentMetadata（实测会退回宿主 Windows + Edge 版本）。请求拦截层按容器有效 UA
+/// 与平台覆盖重写这些请求头，使子帧首包与页面内指纹一致。
+#[derive(Clone)]
+struct DockRequestClientHints {
+    sec_ch_ua: String,
+    sec_ch_ua_mobile: String,
+    sec_ch_ua_platform: String,
+    full_version: String,
+    full_version_list: String,
+    platform_version: String,
+    architecture: String,
+    bitness: String,
+    model: String,
+    wow64: String,
+    form_factors: String,
+}
+
+#[derive(Clone)]
+struct DockRequestUaIdentity {
+    user_agent: String,
+    client_hints: Option<DockRequestClientHints>,
+}
+
+const DOCK_CLIENT_HINT_HEADERS: [&str; 11] = [
+    "Sec-CH-UA",
+    "Sec-CH-UA-Mobile",
+    "Sec-CH-UA-Platform",
+    "Sec-CH-UA-Full-Version",
+    "Sec-CH-UA-Full-Version-List",
+    "Sec-CH-UA-Platform-Version",
+    "Sec-CH-UA-Arch",
+    "Sec-CH-UA-Bitness",
+    "Sec-CH-UA-Model",
+    "Sec-CH-UA-WoW64",
+    "Sec-CH-UA-Form-Factors",
+];
+
+fn dock_request_ua_identities() -> &'static Mutex<HashMap<u64, DockRequestUaIdentity>> {
+    static MAP: OnceLock<Mutex<HashMap<u64, DockRequestUaIdentity>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn set_dock_request_ua_identity(tab_id: u64, identity: Option<DockRequestUaIdentity>) {
+    let mut map = dock_request_ua_identities()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    match identity {
+        Some(v) => {
+            map.insert(tab_id, v);
+        }
+        None => {
+            map.remove(&tab_id);
+        }
+    }
+}
+
+fn dock_request_ua_identity_for(tab_id: u64) -> Option<DockRequestUaIdentity> {
+    dock_request_ua_identities()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(&tab_id).cloned())
+}
+
+fn dock_format_brand_list(list: &[Value], version_key: &str) -> Option<String> {
+    let parts: Vec<String> = list
+        .iter()
+        .filter_map(|item| {
+            let brand = item.get("brand")?.as_str()?;
+            let version = item.get(version_key)?.as_str()?;
+            Some(format!("\"{brand}\";v=\"{version}\""))
+        })
+        .collect();
+    (!parts.is_empty()).then(|| parts.join(", "))
+}
+
+fn container_request_ua_identity(
+    effective_ua: Option<&str>,
+    platform_override: Option<&str>,
+) -> Option<DockRequestUaIdentity> {
+    let ua = effective_ua?.trim();
+    if ua.is_empty() {
+        return None;
+    }
+    let lc = ua.to_ascii_lowercase();
+    let is_chromium = lc.contains("chrome/")
+        || lc.contains("chromium/")
+        || lc.contains("edg/")
+        || lc.contains("opr/")
+        || lc.contains("crios/");
+    if !is_chromium {
+        return Some(DockRequestUaIdentity {
+            user_agent: ua.to_string(),
+            client_hints: None,
+        });
+    }
+    let meta = container_ua_metadata_value(ua, platform_override);
+    let sec_ch_ua = dock_format_brand_list(meta.get("brands")?.as_array()?, "version")?;
+    let full_version_list =
+        dock_format_brand_list(meta.get("fullVersionList")?.as_array()?, "version")?;
+    let major = meta
+        .get("brands")
+        .and_then(Value::as_array)
+        .and_then(|b| b.last())
+        .and_then(|b| b.get("version"))
+        .and_then(Value::as_str)
+        .unwrap_or("131");
+    let mobile = meta.get("mobile").and_then(Value::as_bool).unwrap_or(false);
+    let platform = meta.get("platform").and_then(Value::as_str).unwrap_or("");
+    let notes = DockRequestClientHints {
+        sec_ch_ua,
+        sec_ch_ua_mobile: if mobile { "?1" } else { "?0" }.to_string(),
+        sec_ch_ua_platform: format!("\"{platform}\""),
+        full_version: format!("\"{major}.0.0.0\""),
+        full_version_list,
+        platform_version: format!(
+            "\"{}\"",
+            meta.get("platformVersion")
+                .and_then(Value::as_str)
+                .unwrap_or("10.0.0")
+        ),
+        architecture: format!(
+            "\"{}\"",
+            meta.get("architecture")
+                .and_then(Value::as_str)
+                .unwrap_or("x86")
+        ),
+        bitness: format!(
+            "\"{}\"",
+            meta.get("bitness").and_then(Value::as_str).unwrap_or("64")
+        ),
+        model: format!(
+            "\"{}\"",
+            meta.get("model").and_then(Value::as_str).unwrap_or("")
+        ),
+        wow64: if meta.get("wow64").and_then(Value::as_bool).unwrap_or(false) {
+            "?1".to_string()
+        } else {
+            "?0".to_string()
+        },
+        form_factors: if mobile { "\"Mobile\"" } else { "\"Desktop\"" }.to_string(),
+    };
+    Some(DockRequestUaIdentity {
+        user_agent: ua.to_string(),
+        client_hints: Some(notes),
+    })
+}
+
+fn sync_dock_request_identity(
+    tab_id: u64,
+    spec: Option<&DockContainer>,
+    effective_ua: Option<&str>,
+) {
+    set_dock_request_accept_language(tab_id, spec.and_then(|c| c.locale.as_deref()));
+    let platform = spec.and_then(|c| c.platform.as_deref());
+    set_dock_request_ua_identity(
+        tab_id,
+        container_request_ua_identity(effective_ua, platform),
+    );
 }
 
 /// 把自定义 UA 同步下发到 CDP 层：浏览器请求头里的 User-Agent 与
@@ -3618,7 +3789,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       architecture: info.arch,
       model: '',
       uaFullVersion: full,
-      fullVersionList: brands.map(function (b) { return { brand: b.brand, version: full }; }),
+      fullVersionList: brands.map(function (b) { return { brand: b.brand, version: b.brand === 'Not_A Brand' ? '24.0.0.0' : full }; }),
       bitness: '64',
       wow64: false,
       formFactors: mobile ? ['Mobile'] : ['Desktop'],
@@ -4987,7 +5158,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             const out = { brands: brands.slice(), mobile: mobile, platform: osInfo.os };
             const vals = {
               platformVersion: osInfo.ver, architecture: osInfo.arch, model: '',
-              uaFullVersion: full, fullVersionList: brands.map(function (b) { return { brand: b.brand, version: full }; }),
+              uaFullVersion: full, fullVersionList: brands.map(function (b) { return { brand: b.brand, version: b.brand === 'Not_A Brand' ? '24.0.0.0' : full }; }),
               bitness: '64', wow64: false, formFactors: mobile ? ['Mobile'] : ['Desktop'],
             };
             const list = hints && typeof hints.length === 'number' ? Array.prototype.slice.call(hints) : [];
@@ -5576,9 +5747,6 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
         .and_then(|c| c.locale.as_deref())
         .map(|v| v.trim().replace('_', "-"))
         .filter(|v| !v.is_empty());
-    if proxy.is_none() && !disable_gpu && locale.is_none() {
-        return base;
-    }
     let cleaned = base
         .split_whitespace()
         .filter(|token| {
@@ -5592,11 +5760,24 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
                     "--disable-gpu"
                         | "--disable-gpu-compositing"
                         | "--disable-accelerated-2d-canvas"
+                        | "--disable-site-isolation-trials"
                 )
+        })
+        // 跨站 iframe 默认是独立渲染进程 OOPIF，顶层 WebResourceRequested 与 CDP
+        // 都覆盖不到它，宿主 Edge 的 Client Hints 会在 OOPIF 首包/子请求里原样泄漏。
+        // 指纹浏览器同一容器内关闭站点隔离，让跨域子帧与顶层同一进程并走同一套
+        // 请求拦截与 UA 身份改写；容器之间仍由独立 WebView2 环境隔离。
+        .map(|token| {
+            if let Some(rest) = token.strip_prefix("--disable-features=") {
+                format!("--disable-features={rest},IsolateOrigins,site-per-process")
+            } else {
+                token.to_string()
+            }
         })
         .collect::<Vec<_>>()
         .join(" ");
     let mut args = cleaned;
+    args.push_str(" --disable-site-isolation-trials");
     if let Some(proxy) = proxy {
         args.push_str(&format!(
             " --proxy-server={} --proxy-bypass-list=localhost;127.0.0.1;::1 --force-webrtc-ip-handling-policy=disable_non_proxied_udp",
@@ -8465,6 +8646,11 @@ fn apply_site_mode_for_url(app: &AppHandle, id: u64, url: &str, reload_if_change
             let app_cdp = app.clone();
             let target_cdp = target.clone();
             let default_ua = cached_default_user_agent(id);
+            sync_dock_request_identity(
+                id,
+                container.as_ref(),
+                target.as_deref().or(default_ua.as_deref()),
+            );
             tauri::async_runtime::spawn(async move {
                 if let Some(wv_cdp) = app_cdp.get_webview(&tab_label(id)) {
                     let call = container_ua_cdp_call(
@@ -8521,12 +8707,17 @@ fn set_active_site_mode(app: &AppHandle, mobile: bool) -> Result<Value, String> 
     let desktop_ua = container.as_ref().and_then(|c| c.user_agent.clone());
     let target = desired_site_user_agent(mobile, container.as_ref());
     set_webview_user_agent(&wv, id, target.as_deref())?;
+    let default_ua = cached_default_user_agent(id);
+    sync_dock_request_identity(
+        id,
+        container.as_ref(),
+        target.as_deref().or(default_ua.as_deref()),
+    );
     let platform_override = container.as_ref().and_then(|c| c.platform.clone());
     let locale_override = container.as_ref().and_then(|c| c.locale.clone());
     mark_site_mode_applied(id, &key, mobile, desktop_ua.as_deref());
     let app_cdp = app.clone();
     let target_cdp = target.clone();
-    let default_ua = cached_default_user_agent(id);
     tauri::async_runtime::spawn(async move {
         if let Some(wv_cdp) = app_cdp.get_webview(&tab_label(id)) {
             let call = container_ua_cdp_call(
@@ -9308,6 +9499,56 @@ fn install_dock_adblock(
                     log::debug!(
                         "[embedded-browser-dock] 标签 {tab_id} 改写 Accept-Language 失败: {e}"
                     );
+                }
+            }
+        }
+        if let Some(identity) = dock_request_ua_identity_for(tab_id) {
+            if let Ok(headers) = unsafe { request.Headers() } {
+                let set_header = |name: &str, value: &str| {
+                    let hname = HSTRING::from(name);
+                    let hvalue = HSTRING::from(value);
+                    let _ = unsafe {
+                        headers.SetHeader(PCWSTR(hname.as_ptr()), PCWSTR(hvalue.as_ptr()))
+                    };
+                };
+                set_header("User-Agent", identity.user_agent.as_str());
+                match identity.client_hints.as_ref() {
+                    Some(hints) => {
+                        set_header("Sec-CH-UA", hints.sec_ch_ua.as_str());
+                        set_header("Sec-CH-UA-Mobile", hints.sec_ch_ua_mobile.as_str());
+                        set_header("Sec-CH-UA-Platform", hints.sec_ch_ua_platform.as_str());
+                        // 高熵提示只在站点通过 Accept-CH 主动请求时覆盖；不主动凭空添加，
+                        // 避免与真实 Chrome 未协商时的请求头集合不一致。
+                        let high: [(&str, &String); 8] = [
+                            ("Sec-CH-UA-Full-Version", &hints.full_version),
+                            ("Sec-CH-UA-Full-Version-List", &hints.full_version_list),
+                            ("Sec-CH-UA-Platform-Version", &hints.platform_version),
+                            ("Sec-CH-UA-Arch", &hints.architecture),
+                            ("Sec-CH-UA-Bitness", &hints.bitness),
+                            ("Sec-CH-UA-Model", &hints.model),
+                            ("Sec-CH-UA-WoW64", &hints.wow64),
+                            ("Sec-CH-UA-Form-Factors", &hints.form_factors),
+                        ];
+                        for (name, value) in high {
+                            let hname = HSTRING::from(name);
+                            let mut present = windows::core::BOOL(0);
+                            if unsafe {
+                                headers.Contains(PCWSTR(hname.as_ptr()), &mut present)
+                            }
+                            .is_ok()
+                                && present.as_bool()
+                            {
+                                set_header(name, value.as_str());
+                            }
+                        }
+                    }
+                    None => {
+                        // 非 Chromium UA 在真实浏览器没有 Client Hints，移除 OOPIF 宿主进程补出的头。
+                        for name in DOCK_CLIENT_HINT_HEADERS {
+                            let hname = HSTRING::from(name);
+                            let _ = unsafe { headers.RemoveHeader(PCWSTR(hname.as_ptr())) };
+                        }
+                    }
                 }
             }
         }
@@ -13268,10 +13509,6 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
         Ok(wv) => {
             install_dock_accelerator(app, &wv, id, &container);
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
-            set_dock_request_accept_language(
-                id,
-                container_spec.as_ref().and_then(|c| c.locale.as_deref()),
-            );
             if let (Ok(pos), Ok(size)) = (wv.position(), wv.size()) {
                 log::info!(
                     "[embedded-browser-dock] add_child ok id={id} pos=({:.0},{:.0}) size=({:.0},{:.0})",
@@ -13319,6 +13556,11 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
             // 硬件指纹脚本同样要在首次导航前注册，有配置时把首次导航挪到异步任务里。
             let env_spec = container_spec_by_id(app, &container);
             let default_ua = cached_default_user_agent(id);
+            sync_dock_request_identity(
+                id,
+                env_spec.as_ref().or(container_spec.as_ref()),
+                initial_ua.as_deref().or(default_ua.as_deref()),
+            );
             let env_calls = env_spec
                 .as_ref()
                 .map(|spec| {
@@ -14236,6 +14478,7 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     }
     // 先隐藏再关闭，避免异步 close 落地前旧页面仍盖在新活动页上。
     set_dock_request_accept_language(id, None);
+    set_dock_request_ua_identity(id, None);
     close_host(app, id);
     let next = {
         let mut s = state(app);
@@ -15868,10 +16111,15 @@ pub fn embedded_browser_dock_container_update(
                     .map(|key| site_mode_is_mobile(&app_bg, key))
                     .unwrap_or(false);
                 let target = desired_site_user_agent(mobile, Some(&spec_bg));
-                set_dock_request_accept_language(tab_id, spec_bg.locale.as_deref());
                 if let Err(e) = set_webview_user_agent(&wv, tab_id, target.as_deref()) {
                     log::warn!("[embedded-browser-dock] 更新容器 UA 失败 tab={tab_id}: {e}");
                 }
+                let default_ua = cached_default_user_agent(tab_id);
+                sync_dock_request_identity(
+                    tab_id,
+                    Some(&spec_bg),
+                    target.as_deref().or(default_ua.as_deref()),
+                );
                 let mut calls: Vec<(&'static str, String)> = Vec::new();
                 match spec_bg.timezone.as_deref().filter(|s| !s.is_empty()) {
                     Some(tz) => calls.push((
@@ -15893,7 +16141,6 @@ pub fn embedded_browser_dock_container_update(
                         json!({ "locale": "" }).to_string(),
                     )),
                 }
-                let default_ua = cached_default_user_agent(tab_id);
                 let ua_call = container_ua_cdp_call(
                     target.as_deref(),
                     spec_bg.platform.as_deref(),
@@ -17527,10 +17774,11 @@ mod tests {
         assert!(clean_container_proxy_host("").is_err());
 
         let mut spec = default_container();
-        assert_eq!(
-            container_browser_args(Some(&spec)),
-            crate::embedded_browser::browser_args_with_extensions()
-        );
+        let base_args = container_browser_args(Some(&spec));
+        assert!(base_args.contains("--disable-features="));
+        assert!(base_args.contains("IsolateOrigins,site-per-process"));
+        assert!(base_args.contains("--disable-site-isolation-trials"));
+        assert_eq!(base_args.matches("--disable-site-isolation-trials").count(), 1);
         spec.proxy = Some(DockProxyConfig {
             protocol: "socks5".to_string(),
             host: "2001:db8::1".to_string(),
@@ -17566,10 +17814,9 @@ mod tests {
     #[test]
     fn container_locale_sets_browser_process_language_args() {
         let mut spec = default_container();
-        assert_eq!(
-            container_browser_args(Some(&spec)),
-            crate::embedded_browser::browser_args_with_extensions()
-        );
+        let base_args = container_browser_args(Some(&spec));
+        assert!(base_args.contains("IsolateOrigins,site-per-process"));
+        assert!(base_args.contains("--disable-site-isolation-trials"));
         spec.locale = Some("de_DE".to_string());
         let args = container_browser_args(Some(&spec));
         let tokens: Vec<&str> = args.split_whitespace().collect();
@@ -17596,6 +17843,69 @@ mod tests {
         let no_locale = container_browser_args(Some(&spec));
         assert!(!no_locale.contains("--lang="));
         assert!(!no_locale.contains("--accept-lang="));
+    }
+
+    #[test]
+    fn container_request_ua_identity_matches_ooplif_client_hints() {
+        let mac_ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+        let id = container_request_ua_identity(Some(mac_ua), None).unwrap();
+        assert_eq!(id.user_agent, mac_ua);
+        let hints = id.client_hints.unwrap();
+        assert_eq!(
+            hints.sec_ch_ua,
+            "\"Not_A Brand\";v=\"24\", \"Chromium\";v=\"131\", \"Google Chrome\";v=\"131\""
+        );
+        assert_eq!(hints.sec_ch_ua_mobile, "?0");
+        assert_eq!(hints.sec_ch_ua_platform, "\"macOS\"");
+        assert_eq!(hints.full_version, "\"131.0.0.0\"");
+        assert_eq!(
+            hints.full_version_list,
+            "\"Not_A Brand\";v=\"24.0.0.0\", \"Chromium\";v=\"131.0.0.0\", \"Google Chrome\";v=\"131.0.0.0\""
+        );
+        assert_eq!(hints.platform_version, "\"14.6.0\"");
+        assert_eq!(hints.architecture, "\"arm\"");
+        assert_eq!(hints.bitness, "\"64\"");
+        assert_eq!(hints.model, "\"\"");
+        assert_eq!(hints.wow64, "?0");
+        assert_eq!(hints.form_factors, "\"Desktop\"");
+        let win = container_request_ua_identity(Some(mac_ua), Some("Win32")).unwrap();
+        assert_eq!(win.client_hints.unwrap().sec_ch_ua_platform, "\"Windows\"");
+
+        let edge_android = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 Edg/131.0.0.0";
+        let edge = container_request_ua_identity(Some(edge_android), None).unwrap();
+        let eh = edge.client_hints.unwrap();
+        assert!(eh.sec_ch_ua.contains("\"Microsoft Edge\";v=\"131\""));
+        assert_eq!(eh.sec_ch_ua_mobile, "?1");
+        assert_eq!(eh.sec_ch_ua_platform, "\"Android\"");
+        assert_eq!(eh.form_factors, "\"Mobile\"");
+
+        let firefox = container_request_ua_identity(
+            Some("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"),
+            None,
+        )
+        .unwrap();
+        assert!(firefox.client_hints.is_none());
+        assert!(container_request_ua_identity(None, None).is_none());
+
+        let mut spec = default_container();
+        spec.locale = Some("de-DE".to_string());
+        spec.platform = Some("MacIntel".to_string());
+        sync_dock_request_identity(992, Some(&spec), Some(mac_ua));
+        assert_eq!(
+            dock_request_accept_language_for(992).as_deref(),
+            Some("de-DE,de;q=0.9")
+        );
+        assert_eq!(
+            dock_request_ua_identity_for(992)
+                .unwrap()
+                .client_hints
+                .unwrap()
+                .sec_ch_ua_platform,
+            "\"macOS\""
+        );
+        sync_dock_request_identity(992, None, None);
+        assert!(dock_request_ua_identity_for(992).is_none());
+        assert!(dock_request_accept_language_for(992).is_none());
     }
 
     #[test]
