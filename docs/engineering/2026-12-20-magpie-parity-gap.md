@@ -1939,3 +1939,11 @@
   - 新增 `apps/api/tests/relay-magpie-gateway-keys-admin.test.ts`：2 条用例覆盖脱敏视图与空白名单=全部判定、JWT 管理员身份组装及缺用户拒绝。
 - **验证读数**：隔离 Vitest `relay-magpie-gateway-keys-admin.test.ts` **2/2 通过**；隔离 TypeScript 目标文件 **0 诊断**（`[api] TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本面板为纯桌面运维后台，按规范标注「平台独占：Web 管理端」，本批无 RN 页面改动；鉴权沿用 `requireAdmin`，不新增 Key 存储、不暴露 secret；尚未做真实浏览器页面截图验收（留待统一页面验收）；不写生产库、不外发网络。
+### 第 341 批（2026-12-23）：刷新 CLI 使用的 API 端点生成清单
+
+- **缺口与目标**：`apps/cli/src/tools/api-endpoints.generated.ts` 的钉记录仍停在 `sourceCommit 8940c9f...`，不包含第 339/340 批新增的 `/api/admin/relay/magpie-gateway-keys` 两个管理端点，CLI 按生成清单做工具存在性判断时会把它们当成未知端点。本批在 HEAD 源码快照上重跑生成器，刷新端点清单与输入哈希钉。
+- **实现**：
+  - 不修改生成脚本，只为避开主工作树脏状态，用 `git archive 492edbec... apps/api/src/routes apps/api/src/plugins packages/design-tokens/src scripts apps/cli/src/tools` 导出到隔离临时目录后执行同一份 `scripts/scan-api-routes.mjs`，全程未创建 worktree、未克隆仓库。
+  - 覆盖 `apps/cli/src/tools/api-endpoints.generated.ts`：`sourceCommit` 更新为 `492edbec781a016a73a8b7d77cfda8e958cdad81`，输入清单 641 个文件、端点 6532 条（新增 `GET /api/admin/relay/magpie-gateway-keys` 与 `POST /api/admin/relay/magpie-gateway-keys/:id/mcp` 两条 exact 端点），输入哈希钉与文件行数常量同步更新。
+- **验证读数**：旧文件 6530 条端点 / 新文件 6532 条（+2）；除钉块与生成时刻外正文仅新增上述两条端点；Prettier 通过；生成器报告 `unresolved register targets: 2`（`adminRelayImportRoutes`、`adminRelayMagpieProvidersRoutes`，为既有未解析项，本批未新增）。
+- **边界说明**：本批只刷新派生产物，无运行时代码与页面改动，无页面截图；不写生产库、不外发网络。
