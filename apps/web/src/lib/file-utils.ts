@@ -16,6 +16,16 @@ import { fetchApi } from '@/lib/api'
 
 import { buildQs } from '@/lib/edu'
 
+/** 把文件读取为 Data URL（供 PDF 工具等需要 base64 直传的场景复用）。 */
+export async function fileToDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(reader.error ?? new Error('读取文件失败'))
+    reader.readAsDataURL(file)
+  })
+}
+
 /* ------------------------------------------------------------------ */
 /* 分片上传（chunkUpload）                                             */
 /* ------------------------------------------------------------------ */
