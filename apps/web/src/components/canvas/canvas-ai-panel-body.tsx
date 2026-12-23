@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
+import { useTranslations } from 'next-intl'
 import { Maximize2 } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
 import {
@@ -29,12 +30,17 @@ import { CANVAS_TONE_BAR_CLASS } from './canvas-appearance'
 import { CanvasAiPanelPreview } from './canvas-ai-panel-preview'
 import { cn } from '@/lib/utils'
 
+function CanvasAiPanelLoading() {
+  const t = useTranslations('canvasUi')
+  return <div className="p-3 text-size-caption text-muted-foreground">{t('loadingComponent')}</div>
+}
+
 // 与 AI 侧面板同一份动态导入(不重复第二套组件);画布节点内只渲染单个组件内容
 const AiSidePanelTools = dynamic(
   () => import('@/components/ai/ai-side-panel-tools').then((m) => m.AiSidePanelTools),
   {
     ssr: false,
-    loading: () => <div className="p-3 text-size-caption text-muted-foreground">正在加载组件…</div>,
+    loading: () => <CanvasAiPanelLoading />,
   },
 )
 
@@ -44,6 +50,7 @@ const AiSidePanelTools = dynamic(
  * 助手输出会以一个个节点框在节点内向下流式生成,不再跳回首页。
  */
 function CanvasChatNodeBody() {
+  const t = useTranslations('canvasUi')
   const chatStore = usePaneChatStore()
   const messages = chatStore((s) => s.messages)
   const conversationId = chatStore((s) => s.conversationId)
@@ -103,15 +110,15 @@ function CanvasChatNodeBody() {
     <div className="nodrag nopan nowheel flex h-full min-h-0 flex-col gap-2">
       <div className="flex items-center justify-between text-size-caption text-muted-foreground">
         <span>
-          {conversationId ? `画布对话 · ${messages.length} 条消息` : '画布对话 · 等待第一条指令'}
+          {conversationId ? t('chatMessages', { count: messages.length }) : t('chatWaiting')}
         </span>
         {isStreaming ? (
           <span className="inline-flex items-center gap-1 text-primary">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-            流式输出中
+            {t('streaming')}
           </span>
         ) : (
-          <span>AI 可直接操作画布</span>
+          <span>{t('aiCanOperate')}</span>
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-hidden rounded-md">
@@ -127,16 +134,16 @@ function CanvasChatNodeBody() {
               submit()
             }
           }}
-          placeholder="在画布里给 AI 下达指令…"
+          placeholder={t('chatPlaceholder')}
           className="h-7 flex-1 text-size-caption"
         />
         {isStreaming ? (
           <Button type="button" size="sm" variant="outline" onClick={stop}>
-            停止
+            {t('stop')}
           </Button>
         ) : (
           <Button type="button" size="sm" onClick={submit} disabled={!draft.trim()}>
-            发送
+            {t('send')}
           </Button>
         )}
       </div>
@@ -151,6 +158,7 @@ function CanvasChatNodeBody() {
  */
 export const CanvasAiPanelNodeBody = React.memo(
   function CanvasAiPanelNodeBody({ node, live = true }: { node: CanvasNode; live?: boolean }) {
+    const t = useTranslations('canvasUi')
     const tab = aiPanelTabOfNodeType(node.type)
     if (!tab) return <CanvasChatNodeBody />
     // AI 对话节点:总览态与其它 AI 面板节点同走内容型预览,放大或选中后再挂真实聊天流
@@ -160,7 +168,7 @@ export const CanvasAiPanelNodeBody = React.memo(
     if (tab !== 'chat' && !meta) {
       return (
         <div className="flex h-full items-center justify-center p-3 text-size-caption text-muted-foreground">
-          AI 面板组件「{tab}」暂不可用
+          {t('panelUnavailable', { tab: tab ?? '' })}
         </div>
       )
     }

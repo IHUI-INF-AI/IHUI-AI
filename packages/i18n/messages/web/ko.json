@@ -39939,6 +39939,16 @@
     "nodeLocked": "노드 잠김",
     "accentLabel": "강조색: {color}",
     "portInput": "{label} 입력({type})",
-    "portOutput": "{label} 출력({type})"
+    "portOutput": "{label} 출력({type})",
+    "loadingComponent": "컴포넌트 불러오는 중…",
+    "chatWaiting": "캔버스 대화 · 첫 명령 기다리는 중",
+    "chatMessages": "캔버스 대화 · {count}개 메시지",
+    "streaming": "스트리밍 출력 중",
+    "aiCanOperate": "AI가 캔버스를 직접 조작할 수 있습니다",
+    "chatPlaceholder": "캔버스에서 AI에게 명령 입력…",
+    "stop": "중지",
+    "send": "보내기",
+    "panelUnavailable": "AI 패널 컴포넌트 “{tab}”을(를) 사용할 수 없습니다",
+    "toolbarGridAria": "캔버스를 그리드로 자동 정렬"
   }
 }

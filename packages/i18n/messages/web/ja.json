@@ -39939,6 +39939,16 @@
     "nodeLocked": "ノードはロックされています",
     "accentLabel": "強調色: {color}",
     "portInput": "{label} 入力({type})",
-    "portOutput": "{label} 出力({type})"
+    "portOutput": "{label} 出力({type})",
+    "loadingComponent": "コンポーネントを読み込み中…",
+    "chatWaiting": "キャンバス会話 · 最初の指示を待機中",
+    "chatMessages": "キャンバス会話 · {count} 件のメッセージ",
+    "streaming": "ストリーミング出力中",
+    "aiCanOperate": "AI がキャンバスを直接操作できます",
+    "chatPlaceholder": "キャンバスで AI に指示を出す…",
+    "stop": "停止",
+    "send": "送信",
+    "panelUnavailable": "AI パネルコンポーネント「{tab}」は現在利用できません",
+    "toolbarGridAria": "キャンバスをグリッドに自動整列"
   }
 }

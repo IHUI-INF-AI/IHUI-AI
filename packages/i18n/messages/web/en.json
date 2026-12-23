@@ -39935,6 +39935,16 @@
     "nodeLocked": "Node locked",
     "accentLabel": "Accent: {color}",
     "portInput": "{label} input ({type})",
-    "portOutput": "{label} output ({type})"
+    "portOutput": "{label} output ({type})",
+    "loadingComponent": "Loading component…",
+    "chatWaiting": "Canvas chat · Waiting for the first command",
+    "chatMessages": "Canvas chat · {count} messages",
+    "streaming": "Streaming",
+    "aiCanOperate": "AI can operate the canvas directly",
+    "chatPlaceholder": "Give the AI a command on the canvas…",
+    "stop": "Stop",
+    "send": "Send",
+    "panelUnavailable": "AI panel component “{tab}” is unavailable",
+    "toolbarGridAria": "Auto-arrange canvas as grid"
   }
 }

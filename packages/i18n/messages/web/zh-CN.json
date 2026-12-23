@@ -39950,6 +39950,16 @@
     "nodeLocked": "节点已锁定",
     "accentLabel": "强调色:{color}",
     "portInput": "{label}输入({type})",
-    "portOutput": "{label}输出({type})"
+    "portOutput": "{label}输出({type})",
+    "loadingComponent": "正在加载组件…",
+    "chatWaiting": "画布对话 · 等待第一条指令",
+    "chatMessages": "画布对话 · {count} 条消息",
+    "streaming": "流式输出中",
+    "aiCanOperate": "AI 可直接操作画布",
+    "chatPlaceholder": "在画布里给 AI 下达指令…",
+    "stop": "停止",
+    "send": "发送",
+    "panelUnavailable": "AI 面板组件「{tab}」暂不可用",
+    "toolbarGridAria": "自动整理画布为网格"
   }
 }
