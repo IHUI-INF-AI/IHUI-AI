@@ -34,7 +34,11 @@ import {
   type ArtifactRuntimeConfig,
 } from './relay-magpie-artifacts-runtime.js'
 import { apiError, parseBody, runtimeDoc, strField } from './relay-magpie-artifacts-runtime-api.js'
-import { resolveSharedArtifact, type ArtifactShareRecord } from './relay-magpie-artifacts-share.js'
+import {
+  resolveSharedArtifact,
+  shareInviteRole,
+  type ArtifactShareRecord,
+} from './relay-magpie-artifacts-share.js'
 import { shareDataStoreScope, shareServerStoreScope } from './relay-magpie-artifacts-share-store.js'
 
 const VISITOR_RE = /^[A-Za-z0-9_-]{16,64}$/
@@ -63,6 +67,11 @@ export function appendSetCookie(reply: FastifyReply, cookie: string): void {
   const list = Array.isArray(existing) ? existing.map(String) : existing ? [String(existing)] : []
   list.push(cookie)
   reply.header('Set-Cookie', list)
+}
+
+/** 当前访客在本分享可写的角色：有效邀请链接授予的角色优先，否则取 defaultRole。 */
+export function shareWriterRole(share: ArtifactShareRecord, inviteToken: string): string {
+  return shareInviteRole(share, inviteToken) ?? share.defaultRole
 }
 
 /** 读取或创建本分享页的访客 Cookie，并返回稳定的访客 id。 */
@@ -114,6 +123,7 @@ export async function sharedPageRuntimeConfig(
   share: ArtifactShareRecord,
   meta: ArtifactMeta,
   visitorId: string,
+  inviteToken = '',
 ): Promise<ArtifactRuntimeConfig> {
   const version = shareVersionOf(share, meta) ?? meta.versions[meta.versions.length - 1]
   const declared = version?.capabilities ?? {}
@@ -134,7 +144,7 @@ export async function sharedPageRuntimeConfig(
       name: '',
       owner: false,
       guest: true,
-      canEdit: shareRoleCanWrite(share.defaultRole),
+      canEdit: shareRoleCanWrite(shareWriterRole(share, inviteToken)),
     },
   }
 }
@@ -181,7 +191,9 @@ export async function handleShareRuntimePost(
     if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
     if (call === 'endpoints') {
       const { share } = await loadLiveShare(shareId, 'endpoints')
-      const writable = shareRoleCanWrite(share.defaultRole)
+      const writable = shareRoleCanWrite(
+        shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`)),
+      )
       const res = await invokeArtifactEndpoint(
         share.artifactId,
         share.version,
@@ -209,7 +221,9 @@ export async function handleShareRuntimePost(
     if (call === 'server') {
       const { share } = await loadLiveShare(shareId, 'server')
       const serverScope = shareServerStoreScope(share.artifactId, shareId)
-      const writable = shareRoleCanWrite(share.defaultRole)
+      const writable = shareRoleCanWrite(
+        shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`)),
+      )
       const op = strField(body.op) || 'get'
       const sinceRaw = Number(body.sinceSeq ?? 0)
       const sinceSeq = Number.isFinite(sinceRaw) && sinceRaw > 0 ? Math.floor(sinceRaw) : 0
@@ -279,7 +293,9 @@ export async function handleShareRuntimePost(
     const { share } = await loadLiveShare(shareId, 'db')
     const dataScope = shareDataStoreScope(share.artifactId, shareId)
     const op = strField(body.op)
-    const writable = shareRoleCanWrite(share.defaultRole)
+    const writable = shareRoleCanWrite(
+      shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`)),
+    )
     const writeOps = new Set(['set', 'update', 'delete', 'acquire'])
     if (writeOps.has(op) && !writable) {
       throw new ArtifactRuntimeError(

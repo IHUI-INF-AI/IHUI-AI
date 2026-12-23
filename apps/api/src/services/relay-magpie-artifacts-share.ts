@@ -456,7 +456,7 @@ export async function createShareInviteLink(
     const link: ShareInviteLink = {
       token,
       id: linkId,
-      url: `${record.url}#invite=${token}`,
+      url: `${record.url}?invite=${token}`,
       role,
       maxUses,
       uses: 0,
@@ -514,6 +514,17 @@ export function shareInviteUsableForView(
   if (link.exp > 0 && link.exp < now) return false
   if (link.maxUses > 0 && link.uses > link.maxUses) return false
   return true
+}
+
+/** 邀请链接当前授予的角色：链接存在、未过期且未超出查看次数时生效，否则回落到 defaultRole。 */
+export function shareInviteRole(
+  record: ArtifactShareRecord,
+  token: string,
+  now = Date.now(),
+): ShareRole | null {
+  if (!shareInviteUsableForView(record, token, now)) return null
+  const link = record.links.find((l) => l.token === token.trim())
+  return link?.role ?? null
 }
 
 export async function consumeShareInviteToken(

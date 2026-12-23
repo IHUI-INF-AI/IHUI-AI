@@ -334,4 +334,78 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       await server.close()
     }
   })
+
+  it('grants an invite link role on the shared runtime and keeps the invite cookie for runtime APIs', async () => {
+    const { server } = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><title>Invite role</title><p>invite</p>',
+          capabilities: { db: {} },
+        },
+        caller,
+      )
+      const id = pub.meta.id
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+
+      const access = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', access: 'invited', default_role: 'view' },
+        caller,
+      )
+      expect(access.isError).not.toBe(true)
+      const invite = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'invite_link', invite_role: 'interact', max_uses: 1 },
+        caller,
+      )
+      expect(invite.isError).not.toBe(true)
+      const link = invite.structuredContent as { url: string; token: string; role: string }
+      expect(link.role).toBe('interact')
+      expect(link.url).toContain(`?invite=${link.token}`)
+
+      const blocked = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      expect(blocked.statusCode).toBe(403)
+
+      const page = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/?invite=${encodeURIComponent(link.token)}`,
+      })
+      expect(page.statusCode).toBe(200)
+      const cookies = page.headers['set-cookie']
+      const cookieStr = Array.isArray(cookies) ? cookies.join('; ') : String(cookies ?? '')
+      expect(cookieStr).toContain(`magpie_share_${shareId}=`)
+      expect(cookieStr).toContain('Path=/;')
+      const cfg = runtimeConfigOf(page.body)
+      expect(cfg.viewer).toMatchObject({ owner: false, guest: true, canEdit: true })
+      const token = String(cfg.token)
+      const body = JSON.stringify({ t: token, op: 'set', path: 'items/a', data: { n: 1 } })
+
+      const withoutInvite = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/rt/_api/db`,
+        headers: { 'content-type': 'text/plain' },
+        payload: body,
+      })
+      expect(withoutInvite.statusCode).toBe(403)
+      expect(JSON.parse(withoutInvite.body)).toMatchObject({ error: { code: 'not_granted' } })
+
+      const withInvite = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/rt/_api/db`,
+        headers: {
+          'content-type': 'text/plain',
+          cookie: `magpie_share_${shareId}=${encodeURIComponent(link.token)}`,
+        },
+        payload: body,
+      })
+      expect(withInvite.statusCode).toBe(200)
+      const read = await dbCall(server, shareId, token, { op: 'get', path: 'items/a' })
+      expect(read.json).toMatchObject({ doc: { data: { n: 1 } } })
+    } finally {
+      await server.close()
+    }
+  })
 })

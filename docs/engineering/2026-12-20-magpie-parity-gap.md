@@ -2417,3 +2417,13 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：更新断言验证访客写入只落分享副本、作者制品保持原值且分享创建后的作者新数据不进入分享；新增 server 隔离断言（访客 push 后作者快照仍 seq 0，作者写入不影响分享 seq/state）与取消分享后副本目录被删除。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **3/3 通过**；与 `-share`、`-server`、`-endpoints` 合并 **4 文件 12/12 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：存量第 378/379 批已创建的分享记录没有历史副本目录，需经 `share_artifact` 再次更新版本时生成快照（或取消后重新分享）；分享访客仍为匿名 Cookie guest，未做邮箱 ACL 登录校验与 access 申请页；`sample`/`reads`/`assets` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+### 第 381 批（2026-12-23）：邀请链接角色生效与邀请 Cookie 贯通运行时
+
+- **缺口与目标**：上游邀请链接带 `role` 并限制使用次数/有效期，访客经邀请链接进入共享页后按该角色获得写权限；我方第 376 批生成的邀请链接是 `#invite=<token>`（# 片段不会发给服务端，受邀模式页面实际打不开），邀请 Cookie 作用域只到 `/s/<shareId>`（运行时 `/api/shares/<shareId>/rt/...` 收不到），且分享运行时写权限只看 `defaultRole`，邀请链接授予的 `interact` 等角色不生效。本批复用 `shareInviteUsableForView` 增加角色解析，复用分享页 `inviteGate` Cookie 与运行时角色闸门，不新增第二套鉴权。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-share.ts`：`createShareInviteLink` 生成 `${record.url}?invite=${token}`（查询参数服务端可见，页面加载即设 Cookie）；新增 `shareInviteRole(record, token, now)`：链接存在、未过期、使用次数未超限时返回链接角色，否则返回 null。
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：邀请 Cookie `magpie_share_<shareId>` 的 `Path` 改为 `/`，使 `/api/shares/<shareId>/rt/*` 请求携带；分享页注入运行时配置时把当前请求的邀请 token 传入 `sharedPageRuntimeConfig`。
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：新增 `shareWriterRole(share, inviteToken)`（有效邀请角色优先，否则 `defaultRole`）；`sharedPageRuntimeConfig` 的 `viewer.canEdit` 与端点/server/db 三个运行时分支的写权限都改用邀请角色判定（从请求 Cookie `magpie_share_<shareId>` 读取邀请 token）。
+  - `apps/api/tests/relay-magpie-artifacts-share.test.ts`：邀请链接 URL 断言改为 `?invite=`；`apps/api/tests/relay-magpie-artifacts-share-live.test.ts` 新增第 4 条：受邀模式无邀请 403、带邀请打开设置 `Path=/` Cookie 且运行时 `canEdit:true`、无 Cookie 写 403 `not_granted`、带邀请 Cookie 写成功并可读回。
+- **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **4/4 通过**；`relay-magpie-artifacts-share.test.ts` **5/5 通过**；合并 **2 文件 9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：邀请次数上限仍只在 bundle 导入消耗计数，页面查看按“最后一次仍可看”放行；邮箱 ACL 登录校验与 access 申请页仍未做；分享访客仍为匿名 Cookie guest；`sample`/`reads`/`assets` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
