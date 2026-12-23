@@ -8,6 +8,7 @@
  */
 import * as React from 'react'
 import { ChevronDown, ChevronRight, Loader2, Plug, Radar } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { Badge } from '@/components/data'
 import { Button } from '@ihui/ui-react'
@@ -34,6 +35,7 @@ export function CoverageDomainTree({
   onProbeDomain,
   onPlanDomain,
 }: DomainTreeProps) {
+  const t = useTranslations('coveragePanel')
   const [open, setOpen] = React.useState(false)
   const domainApis = apis.filter((api) => api.domain === domain.key)
 
@@ -41,7 +43,7 @@ export function CoverageDomainTree({
     <section className="rounded-lg bg-card">
       <div className="flex flex-wrap items-center gap-2.5 px-3 py-2.5">
         <button
-          aria-label={`${open ? '收起' : '展开'} ${domain.label}`}
+          aria-label={`${open ? t('collapse') : t('expand')} ${domain.label}`}
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
@@ -54,13 +56,13 @@ export function CoverageDomainTree({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-label font-semibold text-foreground">{domain.label}</span>
             <span className="text-size-caption tabular-nums text-muted-foreground">
-              {domain.count} 条
+              {t('countItems', { count: domain.count })}
             </span>
           </div>
           <div className="mt-0.5 flex flex-wrap gap-1.5">
-            <Badge variant="success">可用 {domain.available}</Badge>
-            <Badge variant="danger">权限 {domain.permission_denied}</Badge>
-            <Badge variant="default">未探测 {domain.unprobed}</Badge>
+            <Badge variant="success">{t('availableCount', { count: domain.available })}</Badge>
+            <Badge variant="danger">{t('permissionCount', { count: domain.permission_denied })}</Badge>
+            <Badge variant="default">{t('unprobedCount', { count: domain.unprobed })}</Badge>
           </div>
         </div>
 
@@ -75,11 +77,11 @@ export function CoverageDomainTree({
           ) : (
             <Radar className="mr-1.5 h-3.5 w-3.5" />
           )}
-          {probing ? '探测中' : '探测'}
+          {probing ? t('probing') : t('probe')}
         </Button>
         <Button variant="ghost" size="sm" onClick={() => onPlanDomain(domain.key)}>
           <Plug className="mr-1.5 h-3.5 w-3.5" />
-          按域接入
+          {t('connectByDomain')}
         </Button>
       </div>
 
