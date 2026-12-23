@@ -14,7 +14,6 @@
 import { t as tStatic } from '../i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-
   ScrollView,
   StyleSheet,
   Text,
@@ -26,6 +25,7 @@ import {
 } from 'react-native'
 import { AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useAutoPlay } from '@ihui/shared'
 import {
   carouselDefaultHeightPx,
@@ -102,14 +102,15 @@ export function useAppFrameWidth(): number {
  *  导出供本端其他 <Image> 渲染远端/本地混合图源处复用(如 CourseCarousel swiper)。 */
 export function toImageSource(img: CarouselSlideImg): number | { uri: string } {
   if (typeof img === 'number') return img
-  if (typeof img === 'string') return { uri: img }
+  if (typeof img === 'string') return { uri: resolveContentCoverUrl(img) ?? img }
   return img as unknown as { uri: string }
 }
 
 /** 只有远端 http(s) 图源参与超时判死;本地 require 资产同步可得,不该被计时器误杀。 */
 function isRemoteSource(img: CarouselSlideImg): boolean {
   const raw = typeof img === 'string' ? img : (img as { uri?: unknown }).uri
-  return typeof raw === 'string' && /^https?:\/\//i.test(raw)
+  if (typeof raw !== 'string') return false
+  return /^https?:\/\//i.test(resolveContentCoverUrl(raw) ?? raw)
 }
 
 /**
