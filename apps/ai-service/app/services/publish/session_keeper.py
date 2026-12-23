@@ -393,6 +393,47 @@ def _cookie_refresh_decision(failures_before: int, refreshed: bool) -> tuple[int
     return failures, failures >= _COOKIE_REFRESH_DEGRADE_AFTER
 
 
+async def _restore_credentials_from_cloud(conn: Any, row: Any) -> dict[str, Any] | None:
+    """本机密文解不开时,尝试用该账号名下的云端登录态快照重新加密恢复。
+
+    只在云端确实存有该 ``(用户,平台,账号)`` 的快照时生效;平台归属过滤后为空、
+    云端不可用或任何异常都返回 None,由调用方按原失败路径告警,绝不静默覆盖。
+    """
+    acct: Any = "?"
+    try:
+        from app.services.publish.login_profile_store import (
+            build_credentials_from_profile_cookies,
+            load_cookies_sync,
+        )
+        from app.services.publish.credential_compat import normalize_credentials
+        from app.services.publish.credential_history import apply_credentials_update
+        from app.services.publish.credentials_crypto import encrypt
+
+        account_id = int(row["id"])
+        acct = account_id
+        cookies = await asyncio.to_thread(
+            load_cookies_sync, str(row["user_id"]), str(row["platform"]), account_id
+        )
+        if not cookies:
+            return None
+        credentials = build_credentials_from_profile_cookies(row["platform"], cookies)
+        if not credentials:
+            return None
+        credentials = normalize_credentials(row["platform"], credentials)
+        enc = encrypt(credentials)
+        await apply_credentials_update(
+            conn, account_id, enc,
+            source_note="云端登录态自动恢复凭证",
+        )
+        return credentials
+    except Exception as e:  # noqa: BLE001 —— 恢复失败不拦体检主路径
+        logger.info(
+            "[session-keeper] account=%s 云端登录态恢复凭证跳过: %s",
+            acct, type(e).__name__,
+        )
+        return None
+
+
 async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
     """单个账号体检。所有异常都收敛成状态,不向上抛 —— 守护进程不能因一个号崩。
 
@@ -442,15 +483,22 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
             from app.services.publish.credential_compat import normalize_credentials
             credentials = normalize_credentials(row["platform"], credentials)
         except Exception as e:
-            duration = int((time.monotonic() - started) * 1000)
-            msg = f"凭证无法解密(密钥不匹配/密文损坏): {type(e).__name__}"
-            await _write_failure(
-                conn, row, kind=_KIND_DECRYPT, message=msg, status=STATUS_REAUTH_REQUIRED,
-                interval=interval, duration=duration, retryable=False,
+            restored = await _restore_credentials_from_cloud(conn, row)
+            if restored is None:
+                duration = int((time.monotonic() - started) * 1000)
+                msg = f"凭证无法解密(密钥不匹配/密文损坏): {type(e).__name__}"
+                await _write_failure(
+                    conn, row, kind=_KIND_DECRYPT, message=msg, status=STATUS_REAUTH_REQUIRED,
+                    interval=interval, duration=duration, retryable=False,
+                )
+                await _maybe_alert(conn, row, msg, kind=_KIND_DECRYPT)
+                return ProbeResult(account_id, row["platform"], row["display_name"] or "",
+                                   False, _KIND_DECRYPT, msg, STATUS_REAUTH_REQUIRED, duration)
+            credentials = restored
+            logger.info(
+                "[session-keeper] account=%s 凭证无法解密(%s),已从云端登录态自动恢复",
+                account_id, type(e).__name__,
             )
-            await _maybe_alert(conn, row, msg, kind=_KIND_DECRYPT)
-            return ProbeResult(account_id, row["platform"], row["display_name"] or "",
-                               False, _KIND_DECRYPT, msg, STATUS_REAUTH_REQUIRED, duration)
 
         # 2) 找适配器。找不到不是"账号坏了",是平台没接 —— 记 config_error,
         #    不把用户账号标成失效。

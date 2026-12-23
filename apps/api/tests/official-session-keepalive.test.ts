@@ -15,6 +15,8 @@ import {
   isHrssProbeSuccess,
   isMedicalRefreshSuccess,
   isOfficialSessionKeepaliveLockActive,
+  hasMedicalRefreshErrorSignal,
+  shouldAcceptMedicalRefreshPayload,
   shouldRetryMedicalRefreshWithWrappedEnvelope,
 } from '../src/services/official-channel/official-session-keepalive.js'
 import {
@@ -197,6 +199,19 @@ describe('官方网厅会话保活解析', () => {
     expect(isMedicalRefreshSuccess({ code: 0, type: 'error', message: '失败' })).toBe(false)
     expect(isMedicalRefreshSuccess({ success: true })).toBe(true)
     expect(isMedicalRefreshSuccess(null)).toBe(false)
+    expect(isMedicalRefreshSuccess({ code: 0, message: '登录已过期' })).toBe(false)
+  })
+
+  it('成功码改版时只要未报错且下发了新票据就继续接受，明确失败仍拒绝', () => {
+    expect(hasMedicalRefreshErrorSignal({ code: 163396, message: '登录已过期，请重新登录' })).toBe(
+      true,
+    )
+    expect(hasMedicalRefreshErrorSignal({ code: 9, message: '账号已在其他设备登录' })).toBe(true)
+    expect(hasMedicalRefreshErrorSignal({ code: 0, message: '成功' })).toBe(false)
+    expect(shouldAcceptMedicalRefreshPayload(false, false, true)).toBe(true)
+    expect(shouldAcceptMedicalRefreshPayload(false, true, true)).toBe(false)
+    expect(shouldAcceptMedicalRefreshPayload(false, false, false)).toBe(false)
+    expect(shouldAcceptMedicalRefreshPayload(true, false, false)).toBe(true)
   })
 
   it('医保访问票据按 URL 编码解码后再发给官方刷新接口', () => {

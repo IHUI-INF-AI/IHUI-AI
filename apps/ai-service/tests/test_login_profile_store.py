@@ -170,6 +170,32 @@ def test_known_account_does_not_fall_back_to_shared_local_file(monkeypatch, tmp_
     assert added == []
 
 
+def test_build_credentials_from_profile_cookies_keeps_platform_only():
+    cookies = [
+        {"name": "z_c0", "value": "ok", "domain": ".zhihu.com", "path": "/"},
+        {"name": "SUB", "value": "other-site", "domain": ".weibo.com", "path": "/"},
+    ]
+    creds = login_profile_store.build_credentials_from_profile_cookies("zhihu", cookies)
+    assert creds is not None
+    assert creds["z_c0"] == "ok"
+    assert "SUB" not in creds
+    jar = creds.get("__cookie_jar__")
+    assert isinstance(jar, list) and len(jar) == 1 and jar[0]["name"] == "z_c0"
+
+
+def test_build_credentials_from_profile_cookies_empty_or_unknown_returns_none():
+    assert login_profile_store.build_credentials_from_profile_cookies("zhihu", []) is None
+    assert login_profile_store.build_credentials_from_profile_cookies(
+        "not-a-platform",
+        [{"name": "z_c0", "value": "ok", "domain": ".zhihu.com"}],
+    ) is None
+    # 只有其他站点 cookie,过滤后为空 → 不返回空凭证
+    assert login_profile_store.build_credentials_from_profile_cookies(
+        "zhihu",
+        [{"name": "SUB", "value": "x", "domain": ".weibo.com"}],
+    ) is None
+
+
 def test_save_session_cookies_writes_cloud_and_local(monkeypatch, tmp_path):
     from app.services import scan_login
 

@@ -16,6 +16,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { useAuth } from '@/hooks/use-auth'
 
 /** 图片/代码/富文本三种资源查看器按资源类型按需加载,入口不再预打包全部查看器。 */
 const ImageViewer = dynamic(
@@ -96,6 +97,7 @@ export default function ResourceDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('resources')
   const tc = useTranslations('common')
+  const { isAuthenticated } = useAuth()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['resources', 'detail', id],
@@ -183,14 +185,23 @@ export default function ResourceDetailPage() {
           <CardTitle className="text-base">{t('detailContent')}</CardTitle>
           {resource.id && (
             <Button size="sm" asChild>
-              <a
-                href={`/api/resources/${resource.id}/download`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Download className="mr-1 h-4 w-4" />
-                {t('download')}
-              </a>
+              {isAuthenticated ? (
+                <a
+                  href={`/api/resources/${resource.id}/download`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Download className="mr-1 h-4 w-4" />
+                  {t('download')}
+                </a>
+              ) : (
+                <Link
+                  href={`/sso/login?redirect=${encodeURIComponent(`/resources/${resource.id}`)}`}
+                >
+                  <Download className="mr-1 h-4 w-4" />
+                  {t('download')}
+                </Link>
+              )}
             </Button>
           )}
         </CardHeader>

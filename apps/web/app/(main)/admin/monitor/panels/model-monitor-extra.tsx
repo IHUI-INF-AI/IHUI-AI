@@ -118,6 +118,19 @@ export function MonitorTechIcon({
   )
 }
 
+/** 区块顶边光轨：静态细线打底 + 缓慢流动的数据光束（复用 quant-live-stream）。 */
+export function MonitorBeam({ delay = '0s', className }: { delay?: string; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn('pointer-events-none absolute inset-x-0 top-0 h-px overflow-hidden', className)}
+    >
+      <span className="absolute inset-0 bg-gradient-to-r from-transparent via-info/50 to-transparent" />
+      <span className="quant-live-stream top-0" style={{ animationDelay: delay }} />
+    </span>
+  )
+}
+
 /** 实时状态脉冲点：刷新中显示琥珀色扩散，空闲时显示绿色呼吸光环。 */
 export function LivePulse({ busy = false }: { busy?: boolean }) {
   return (
@@ -534,10 +547,7 @@ export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) 
   ].filter((item) => counts[item.key] > 0)
   return (
     <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/50 to-transparent"
-      />
+      <MonitorBeam delay="-0.4s" />
       <div className="flex items-center gap-2 px-3 py-2">
         <MonitorTechIcon tone="info" size="sm">
           <Activity />
@@ -729,10 +739,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
   const issueSummary = `风险检查：亏损 ${s.lossModels} · 毛利偏低 ${s.lowMarginModels} · 缺成本 ${s.missingCostModels} · 未公开渠道 ${s.internalModels} · 单价待补 ${s.unpricedModels} · 倍率偏差 ${s.mismatchModels}`
   return (
     <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/50 to-transparent"
-      />
+      <MonitorBeam delay="-2.2s" />
       <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
         <MonitorTechIcon tone="info" size="sm">
           <Coins />
@@ -1269,10 +1276,7 @@ export function ConnectivityAnalysisPanel({
   const realtimeActive = s.realtime5m.calls > 0 || s.realtime5m.tokens > 0
   return (
     <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/50 to-transparent"
-      />
+      <MonitorBeam delay="-4.1s" />
       <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
         <MonitorTechIcon tone="info" size="sm">
           <Wifi />
@@ -1315,7 +1319,7 @@ export function ConnectivityAnalysisPanel({
       </div>
 
       <div className="grid gap-px border-b border-line-container bg-line-container/60 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
-        <div className="bg-shell-panel px-3 py-2">
+        <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
               <MonitorTechIcon
@@ -1353,11 +1357,20 @@ export function ConnectivityAnalysisPanel({
             <InlineStat label="首字延迟 95%" value={fmtLatency(s.ttftP95Ms)} />
           </div>
         </div>
-        <div className="bg-shell-panel px-3 py-2">
+        <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
+          {realtimeActive ? (
+            <span
+              aria-hidden="true"
+              className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.06] to-transparent [animation-duration:5s]"
+            />
+          ) : null}
           <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
             <MonitorTechIcon tone="info" size="xs">
               <Gauge />
             </MonitorTechIcon>
+            <span className={cn('inline-flex', !realtimeActive && 'opacity-50')}>
+              <LivePulse />
+            </span>
             <span>实时吞吐（近 5 分钟）</span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
@@ -1391,7 +1404,7 @@ export function ConnectivityAnalysisPanel({
             ) : null}
           </div>
         </div>
-        <div className="bg-shell-panel px-3 py-2">
+        <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
               <MonitorTechIcon tone="info" size="xs">
@@ -1428,7 +1441,7 @@ export function ConnectivityAnalysisPanel({
             />
           </div>
         </div>
-        <div className="bg-shell-panel px-3 py-2">
+        <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
             <MonitorTechIcon
               tone={

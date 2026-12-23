@@ -37,6 +37,7 @@ import {
   ConnectivityAnalysisPanel,
   InsightsPanel,
   LivePulse,
+  MonitorBeam,
   MonitorTechIcon,
   MultiplierAnalysisPanel,
   TableFilterBar,
@@ -208,6 +209,13 @@ function fmtClock(iso: string | undefined): string {
   }).format(new Date(iso))
 }
 
+const KPI_ACCENT_CLS = {
+  default: 'via-info/60',
+  ok: 'via-success/60',
+  warn: 'via-warning/60',
+  bad: 'via-danger/60',
+} as const
+
 function KpiCard(props: {
   label: string
   value: string
@@ -235,7 +243,10 @@ function KpiCard(props: {
     <div className="group relative min-w-0 overflow-hidden bg-shell-panel px-3 py-2.5 transition-colors duration-300 hover:bg-muted/20">
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+        className={cn(
+          'pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-100',
+          KPI_ACCENT_CLS[props.tone ?? 'default'],
+        )}
       />
       <div className="flex items-center gap-2 text-size-badge text-muted-foreground">
         <MonitorTechIcon tone={iconTone} size="xs">
@@ -285,7 +296,10 @@ function SecondaryMetric(props: {
     <div className="group relative min-w-0 overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+        className={cn(
+          'pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent opacity-50 transition-opacity duration-500 group-hover:opacity-100',
+          KPI_ACCENT_CLS[props.tone ?? 'default'],
+        )}
       />
       <div className="flex items-center gap-2 text-size-badge text-muted-foreground">
         <MonitorTechIcon tone={iconTone} size="xs">
@@ -345,6 +359,7 @@ function PnlTrendSparkline({
       )}
       aria-hidden="true"
     >
+      <polygon points={`0,14 ${points} 56,14`} fill="currentColor" opacity="0.1" />
       <polyline
         points={points}
         fill="none"
@@ -614,7 +629,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             </SelectableChip>
           ))}
           <span
-            className="ml-0.5 inline-flex items-center gap-1 text-size-badge tabular-nums text-muted-foreground"
+            className="ml-0.5 inline-flex items-center gap-1 rounded-md border border-line-container/70 bg-muted/30 px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground"
             data-tooltip={
               data
                 ? `统计区间：${fmtDateTime(data.since)} 至 ${fmtDateTime(data.until)}（北京时间）`
@@ -781,10 +796,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <ConnectivityAnalysisPanel connectivity={data.connectivity} />
 
             <div className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/50 to-transparent"
-              />
+              <MonitorBeam delay="-5.6s" />
               <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
                 <MonitorTechIcon tone="info" size="sm">
                   <Coins />
