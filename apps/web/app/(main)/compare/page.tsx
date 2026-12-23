@@ -10,7 +10,21 @@ import { Layers, ArrowRight, Check, X, Sparkles, Code } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
-import { COMPARE_GROUPS } from '@ihui/shared/data/compare-content'
+import {
+  COMPARE_GROUPS,
+  COMPARE_GROUP_IDS,
+  COMPETITORS,
+  type CompetitorConfig,
+} from '@ihui/shared/data/compare-content'
+
+const COMPETITOR_COUNT = COMPARE_GROUP_IDS.length
+const DIMENSION_COUNT = COMPETITORS.dify.rows.length
+
+/** 索引页只读共享配置里的竞品名称，避免再抄一份容易漂移的别名表。 */
+function competitorName(slug: string): string {
+  const config = (COMPETITORS as Record<string, CompetitorConfig | undefined>)[slug]
+  return config?.name ?? slug
+}
 
 const compareJsonLd = {
   '@context': 'https://schema.org',
@@ -20,8 +34,7 @@ const compareJsonLd = {
       '@id': 'https://www.aizhs.top/compare#webpage',
       url: 'https://www.aizhs.top/compare',
       name: 'IHUI AI 产品对比 — 主流 AI 平台深度对比',
-      description:
-        'IHUI AI 与 34 个主流 AI 平台的深度对比:Dify、FastGPT、Cursor、Claude Code 等。从客户端、Agent、RAG、模型、MCP、私有化、定价等 12 个核心维度逐一分析。',
+      description: `IHUI AI 与 ${COMPETITOR_COUNT} 个主流 AI 平台的深度对比:Dify、FastGPT、Cursor、Claude Code 等。从客户端、Agent、RAG、模型、MCP、私有化、定价等 ${DIMENSION_COUNT} 个核心维度逐一分析。`,
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
       isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: { '@id': 'https://www.aizhs.top/#organization' },
@@ -247,43 +260,6 @@ const MORE_COMPARISONS = ALL_COMPARISONS.map(({ group, items }) => ({
 })).filter(({ items }) => items.length > 0)
 const MORE_COUNT = MORE_COMPARISONS.reduce((total, { items }) => total + items.length, 0)
 
-const LABELS: Record<string, string> = {
-  dify: 'Dify',
-  fastgpt: 'FastGPT',
-  flowise: 'Flowise',
-  typebot: 'Typebot',
-  'stack-ai': 'Stack AI',
-  langchain: 'LangChain',
-  llamaindex: 'LlamaIndex',
-  crewai: 'CrewAI',
-  autogen: 'AutoGen',
-  'openai-agent': 'OpenAI Agent',
-  make: 'Make',
-  'zapier-ai': 'Zapier AI',
-  wordware: 'Wordware',
-  spark: 'Spark',
-  'relevance-ai': 'Relevance AI',
-  cursor: 'Cursor',
-  'github-copilot': 'GitHub Copilot',
-  'claude-code': 'Claude Code',
-  'bolt-new': 'Bolt.new',
-  'v0-dev': 'v0.dev',
-  lovable: 'Lovable',
-  'replit-agent': 'Replit Agent',
-  windsurf: 'Windsurf',
-  devin: 'Devin',
-  manus: 'Manus',
-  'qwen-platform': '通义千问平台',
-  'deepseek-platform': 'DeepSeek 平台',
-  doubao: '豆包',
-  'kimi-platform': 'Kimi 平台',
-  minimax: 'MiniMax',
-  zhipu: '智谱',
-  ernie: '文心一言',
-  'copilot-studio': 'Copilot Studio',
-  voiceflow: 'Voiceflow',
-}
-
 export default function CompareIndexPage() {
   return (
     <>
@@ -301,7 +277,8 @@ export default function CompareIndexPage() {
             IHUI AI vs 主流 AI 平台
           </h1>
           <p className="mx-auto max-w-2xl text-base text-muted-foreground min-[768px]:text-lg">
-            从 12 个核心维度，逐一对比 34 个主流 AI 平台，帮你选择最适合的方案。
+            从 {DIMENSION_COUNT} 个核心维度，逐一对比 {COMPETITOR_COUNT} 个主流 AI
+            平台，帮你选择最适合的方案。
           </p>
         </section>
 
@@ -332,7 +309,9 @@ export default function CompareIndexPage() {
         {/* 综合对比表格 */}
         <section className="mt-12">
           <h2 className="page-heading">综合对比表</h2>
-          <p className="page-subtitle">7 大平台 12 项指标一目了然</p>
+          <p className="page-subtitle">
+            {TABLE_COLS.length} 大平台 {TABLE_ROWS.length} 项指标一目了然
+          </p>
           <div className="mt-6 table-shell bg-card shadow-elevation-sm">
             <table className="w-full min-w-[760px]">
               <thead>
@@ -394,7 +373,7 @@ export default function CompareIndexPage() {
                       href={`/compare/ihui-vs-${slug}`}
                       className="inline-flex items-center ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label transition-colors hover:bg-primary/5"
                     >
-                      {LABELS[slug] ?? slug}
+                      {competitorName(slug)}
                     </Link>
                   ))}
                 </div>
