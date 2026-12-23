@@ -26,6 +26,11 @@ import {
   type ShellThread,
 } from './relay-magpie-artifacts-comments.js'
 import { ROOM_NAME_RE, artifactRoomHub } from './relay-magpie-artifacts-room.js'
+import {
+  getCommentWatch,
+  setCommentWatch,
+  type CommentWatchState,
+} from './relay-magpie-artifacts-comments-watch.js'
 
 const refSchema = {
   type: 'string',
@@ -110,17 +115,10 @@ export const ARTIFACT_ROOM_TOOL_DEF = {
   },
 }
 
-interface WatchState {
-  watching: boolean
-  replies: boolean
-  agent?: string
-  at: string
-}
-
-const watches = new Map<string, WatchState>()
+type WatchState = CommentWatchState
 
 export function resetArtifactCommentWatchesForTests(): void {
-  watches.clear()
+  // watch 状态已持久化到各制品 comment_watch.json，测试用临时目录隔离，无需清内存。
 }
 
 function strArg(args: Record<string, unknown>, key: string): string {
@@ -201,8 +199,8 @@ function parseCursor(raw: string): number {
   return n
 }
 
-function watchStateOf(id: string): WatchState | null {
-  return watches.get(id) ?? null
+async function watchStateOf(id: string): Promise<WatchState | null> {
+  return getCommentWatch(id)
 }
 
 async function collectWatch(
@@ -264,7 +262,7 @@ export async function runArtifactCommentsTool(
       resolved,
       total: threads.length,
       stamp: await commentsStamp(id),
-      watch_state: watchStateOf(id),
+      watch_state: await watchStateOf(id),
     }
     if (latest) out.latest_at = latest
     return out
@@ -364,35 +362,32 @@ export async function runArtifactCommentsTool(
   }
 
   if (action === 'unwatch') {
-    const state: WatchState = {
+    const state = await setCommentWatch(id, {
       watching: false,
       replies: false,
       ...(caller.agent ? { agent: caller.agent } : {}),
       at: new Date().toISOString(),
-    }
-    watches.set(id, state)
+    })
     return { id, watch_state: state }
   }
 
   if (action === 'resume_replies') {
-    const state: WatchState = {
+    const state = await setCommentWatch(id, {
       watching: true,
       replies: true,
       ...(caller.agent ? { agent: caller.agent } : {}),
       at: new Date().toISOString(),
-    }
-    watches.set(id, state)
+    })
     return { id, watch_state: state }
   }
 
   if (action === 'watch') {
-    const state: WatchState = {
+    const state = await setCommentWatch(id, {
       watching: true,
       replies: false,
       ...(caller.agent ? { agent: caller.agent } : {}),
       at: new Date().toISOString(),
-    }
-    watches.set(id, state)
+    })
     const timeoutRaw =
       typeof args.timeout_seconds === 'number' && Number.isFinite(args.timeout_seconds)
         ? args.timeout_seconds
