@@ -20,6 +20,7 @@ import {
   resolveAgentAvatarUrl,
   resolveApiAssetUrl,
   resolveContentCoverUrl,
+  resolveStoredFileUrl,
 } from '../src/lib/api-asset-url'
 import { resolveWebAssetUrl } from '../src/lib/web-asset-url'
 import { API_BASE_URL } from '../src/lib/config'
@@ -78,6 +79,9 @@ describe('API 静态素材地址单一出口', () => {
       resolveApiAssetUrl('/uploads/agents/stale.webp'),
     )
     expect(resolveContentCoverUrl(null)).toBeUndefined()
+    expect(resolveStoredFileUrl(resolveWebAssetUrl('/uploads/stored.webp')!)).toBe(
+      resolveApiAssetUrl('/uploads/stored.webp'),
+    )
     expect(resolveContentCoverUrl('  ')).toBeUndefined()
   })
 
