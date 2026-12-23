@@ -332,7 +332,8 @@ function PnlTrendSparkline({
   const points = values
     .map((v, i) => `${(i / (values.length - 1)) * 56},${13 - ((v - min) / span) * 12}`)
     .join(' ')
-  const lastY = 13 - ((values[values.length - 1] - min) / span) * 12
+  const lastValue = values[values.length - 1] ?? min
+  const lastY = 13 - ((lastValue - min) / span) * 12
   return (
     <svg
       width="56"
