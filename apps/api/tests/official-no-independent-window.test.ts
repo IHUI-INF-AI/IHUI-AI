@@ -39,4 +39,11 @@ describe('官方网厅不得再创建独立浏览器窗口', () => {
     expect(keepalive).toMatch(/WS_EX_NOACTIVATE/)
     expect(keepalive).toMatch(/SW_HIDE/)
   })
+
+  it('税局隐藏保活窗同时给统一认证主会话保活，不能只续电子税务局业务票', () => {
+    const keepalive = read('apps/desktop/src-tauri/src/tax_session_keepalive.rs')
+    expect(keepalive).toContain('ihui-tax-sso-keepalive')
+    expect(keepalive).toContain('https://tpass.jilin.chinatax.gov.cn:8443/')
+    expect(keepalive).toMatch(/kb\.beats\s*%\s*3\s*===\s*0/)
+  })
 })

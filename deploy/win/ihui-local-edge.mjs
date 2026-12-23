@@ -2831,7 +2831,11 @@ function flushHtmlCachesForManifestReload(reason) {
   try { heavyWarmPromise = null; lastHeavyWarmKickAt = 0 } catch {}
   try { appShellPrewarmPromise = null; appShellPrewarmSignature = ''; lastAppShellPrewarmAt = 0 } catch {}
   // 合并包清单刷新也会清空 HTML 缓存：同构建的原始页面快照直接接管回来，预热不必再全量冷回源。
-  try { restoreStagedSnapshotForActiveBuild() } catch {}
+  try {
+    if (restoreStagedSnapshotForActiveBuild()) {
+      setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
+    }
+  } catch {}
   console.log(`${new Date().toISOString()} edge hot reload: manifest changed (${reason}), HTML caches flushed -> rewarm`)
   try {
     const kick = () => { warmAll().catch(() => {}) }
@@ -6929,6 +6933,30 @@ function restoreStagedSnapshotForActiveBuild() {
   console.log(`${new Date().toISOString()} restored staged snapshot ${entries.size} public + ${dynamicEntries.size} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes ${Date.now() - restoredStartedAt}ms)`)
   return entries.size + dynamicEntries.size
 }
+let restoredPublicHydratePromise = null
+function hydrateRestoredPublicEntries() {
+  const adopted = adoptedStagedHtml
+  if (!adopted || !adopted.restoredFromDisk || !adopted.entries.size) return Promise.resolve()
+  if (restoredPublicHydratePromise) return restoredPublicHydratePromise
+  const epoch = prewarmEpoch
+  const keys = [...adopted.entries.keys()]
+  let cursor = 0
+  const worker = async () => {
+    while (cursor < keys.length && epoch === prewarmEpoch) {
+      const key = keys[cursor++]
+      if (adoptedStagedHtml !== adopted || !adopted.entries.has(key)) continue
+      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }), epoch).catch(() => null)
+      if (result && result.entry) {
+        try { prewarmEntryFlightEncodings(result.entry) } catch {}
+      }
+    }
+  }
+  const p = Promise.all([worker(), worker()]).catch(() => {}).finally(() => {
+    if (restoredPublicHydratePromise === p) restoredPublicHydratePromise = null
+  })
+  restoredPublicHydratePromise = p
+  return p
+}
 async function storeStagedInactiveEntry(sha, kind, key, url, status, headers, raw) {
   if (!key || !raw || status !== 200) return
   if (raw.length > STAGED_INACTIVE_HTML_MAX_BYTES) return
@@ -7838,7 +7866,11 @@ publicFontManifest = loadPublicFontManifest()
 if (publicFontManifest) console.log(`IHUI edge public fonts loaded: ${Object.keys(publicFontManifest.faces).join(',')} files=${publicFontCache.size}`)
 syncActiveWebBuild(true)
 reloadEdgeManifestsForBuild()
-try { restoreStagedSnapshotForActiveBuild() } catch {}
+try {
+    if (restoreStagedSnapshotForActiveBuild()) {
+      setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
+    }
+  } catch {}
 try {
   loadPublicI18nKeys()
   loadPublicKeyMasks()
