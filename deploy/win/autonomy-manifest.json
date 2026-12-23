@@ -117,6 +117,14 @@
       "account": "LocalSystem"
     },
     {
+      "name": "IHUI-EDGE-FRONT",
+      "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
+      "appDirectory": "C:\\DevEnv\\ihui-prod\\deploy\\win",
+      "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-edge-front.mjs",
+      "start": "SERVICE_AUTO_START",
+      "account": "LocalSystem"
+    },
+    {
       "name": "IHUI-Firewall-Watchdog",
       "application": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
       "appDirectory": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0",

@@ -242,7 +242,7 @@ async function handleArtifactTelemetry(
   if (!(await verifyArtifactPageToken(ref.id, token))) {
     throw new ArtifactRuntimeError('not_granted', 'invalid page token', 403)
   }
-  if (!artifactTelemetryRateAllow(ref.id)) {
+  if (!(await artifactTelemetryRateAllow(ref.id))) {
     return reply.status(429).send(JSON.stringify({ recorded: false }))
   }
   const rawKind = strField(body.kind).trim()

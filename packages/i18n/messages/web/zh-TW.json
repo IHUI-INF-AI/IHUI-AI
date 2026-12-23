@@ -10013,7 +10013,13 @@
         "phaseLabel": "階段",
         "roundLabel": "輪次",
         "toolLabel": "工具"
-      }
+      },
+      "progressEmpty": "暫無執行進度，執行 Agent 後可在此查看",
+      "finalReply": "最終回覆",
+      "batchLabel": "批次 {index}",
+      "batchProgressAria": "批次進度 {progress}%",
+      "batchRunning": "·{count} 個執行中",
+      "batchFailed": "·{count} 失敗"
     },
     "permissionConfirm": {
       "allow": "允許",
@@ -23375,7 +23381,14 @@
       "unknown": "未知"
     },
     "title": "編排中樞",
-    "unavailable": "編排中樞不可用"
+    "unavailable": "編排中樞不可用",
+    "relativeTime": {
+      "justNow": "剛剛",
+      "secondsAgo": "{n}秒前",
+      "minutesAgo": "{n}分鐘前",
+      "hoursAgo": "{n}小時前",
+      "daysAgo": "{n}天前"
+    }
   },
   "orders": {
     "amount": "金額",

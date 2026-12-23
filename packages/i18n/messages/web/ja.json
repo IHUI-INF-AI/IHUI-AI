@@ -10043,7 +10043,13 @@
         "phaseLabel": "フェーズ",
         "roundLabel": "ラウンド",
         "toolLabel": "ツール"
-      }
+      },
+      "progressEmpty": "実行状況はまだありません。Agent を実行するとここに表示されます",
+      "finalReply": "最終回答",
+      "batchLabel": "バッチ {index}",
+      "batchProgressAria": "バッチ進捗 {progress}%",
+      "batchRunning": "·{count} 件実行中",
+      "batchFailed": "·{count} 件失敗"
     },
     "permissionConfirm": {
       "allow": "許可",
@@ -23184,7 +23190,14 @@
       "unknown": "不明"
     },
     "title": "オーケストレーションハブ",
-    "unavailable": "オーケストレーションハブ利用不可"
+    "unavailable": "オーケストレーションハブ利用不可",
+    "relativeTime": {
+      "justNow": "たった今",
+      "secondsAgo": "{n}秒前",
+      "minutesAgo": "{n}分前",
+      "hoursAgo": "{n}時間前",
+      "daysAgo": "{n}日前"
+    }
   },
   "orders": {
     "amount": "金額",

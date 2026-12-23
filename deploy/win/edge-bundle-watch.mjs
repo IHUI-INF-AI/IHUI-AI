@@ -33,6 +33,9 @@ const ACTIVE_WEB_BG_FILE = process.env.IHUI_EDGE_WATCH_WEB_BG_FILE || join(REPO_
 const ACTIVE_WEB_DIR = process.env.IHUI_EDGE_WATCH_WEB_DIR || join(REPO_ROOT, 'apps', 'web')
 const EDGE_SCRIPT = process.env.IHUI_EDGE_WATCH_EDGE_SCRIPT || join(HERE, 'ihui-local-edge.mjs')
 const EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_EDGE_HASH_STATE || join(HERE, 'public-edge', '.edge-script.sha')
+// 2026-12-24：443 由常驻转发器 IHUI-EDGE-FRONT 持有；本机加速器迁到内部端口 1443（NSSM 环境变量
+// IHUI_LOCAL_EDGE_PORT=1443），重启它不再让 443 断流（转发器自动改走备源 IHUI-PUBLIC-EDGE）。
+const LOCAL_EDGE_PORT = Number(process.env.IHUI_EDGE_WATCH_LOCAL_PORT || 1443)
 const LOCAL_EDGE_SERVICE = process.env.IHUI_EDGE_WATCH_LOCAL_SERVICE || 'IHUI-LOCAL-EDGE'
 const LOCAL_EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_LOCAL_EDGE_HASH_STATE || join(HERE, 'public-edge', '.local-edge-script.sha')
 const EDGE_LIB_DIR = join(HERE, 'lib')
@@ -295,8 +298,8 @@ async function restartEdgeService(serviceName) {
       } else {
         last = { code: 0, out: '' }
         if (!isLocal) return last
-        if (await waitPortListening(443, 10000)) return last
-        last = { code: 1, out: 'port 443 not listening after restart' }
+        if (await waitPortListening(LOCAL_EDGE_PORT, 10000)) return last
+        last = { code: 1, out: `port ${LOCAL_EDGE_PORT} not listening after restart` }
       }
     } else {
       last = { code: 1, out: `service not running after start: ${st}; stop=${(stopRes.out || '').trim().slice(0, 120)}; start=${(startRes.out || '').trim().slice(0, 120)}` }
@@ -349,6 +352,9 @@ async function waitDeployIdle(maxMs) {
 async function syncEdgeScriptVersion() {
   let current
   try { current = edgeScriptHash() } catch (err) { log('edge code hash failed: ' + err.message); return }
+  // 2026-12-24：顺序必须是「先备源 IHUI-PUBLIC-EDGE、后主源 IHUI-LOCAL-EDGE」。
+  // 443 由常驻转发器 IHUI-EDGE-FRONT 持有：重启主源时流量自动切到备源，重启备源时主源照常服务，
+  // 两次重启都不再出现 443 无人监听 ⇒ cloudflared 不会再报 connection refused / Cloudflare 报错页。
   for (const target of [
     { service: 'IHUI-PUBLIC-EDGE', state: EDGE_HASH_STATE },
     { service: LOCAL_EDGE_SERVICE, state: LOCAL_EDGE_HASH_STATE },

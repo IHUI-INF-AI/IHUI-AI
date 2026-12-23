@@ -21,6 +21,7 @@ import {
 import {
   ARTIFACT_TELEMETRY_RATE_PER_MIN,
   artifactTelemetryPath,
+  artifactTelemetryRatePath,
   recentArtifactTelemetry,
   resetArtifactTelemetryForTests,
 } from '../src/services/relay-magpie-artifacts-telemetry.js'
@@ -315,6 +316,16 @@ describe('artifact_check static verification and telemetry', () => {
     expect(limited.statusCode).toBe(429)
     expect(limited.json()).toEqual({ recorded: false })
     expect(recentArtifactTelemetry(id, 0).length).toBeLessThanOrEqual(50)
+    expect(existsSync(artifactTelemetryRatePath(id))).toBe(true)
+    resetArtifactTelemetryForTests()
+    const stillLimited = await app.inject({
+      method: 'POST',
+      url: `/a/${id}/_api/telemetry`,
+      headers: textHeaders,
+      payload: JSON.stringify({ t: token, kind: 'error', message: 'after restart' }),
+    })
+    expect(stillLimited.statusCode).toBe(429)
+    expect(stillLimited.json()).toEqual({ recorded: false })
 
     const remoteHost = await app.inject({
       method: 'POST',

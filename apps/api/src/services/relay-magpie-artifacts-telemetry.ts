@@ -11,6 +11,7 @@ import { randomBytes } from 'node:crypto'
 import { promises as fs, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { artifactFolder } from './relay-magpie-artifacts.js'
+import { acquireFileLock } from './relay-magpie-file-lock.js'
 
 export interface ArtifactTelemetryEvent {
   kind: 'error' | 'unhandledrejection' | 'capability'
@@ -28,7 +29,6 @@ export const ARTIFACT_TELEMETRY_MAX_ARTS = 500
 export const ARTIFACT_TELEMETRY_RATE_PER_MIN = 60
 
 const telemetryBuf = new Map<string, ArtifactTelemetryEvent[]>()
-const telemetryRate = new Map<string, number[]>()
 
 export function artifactTelemetryPath(id: string, env: NodeJS.ProcessEnv = process.env): string {
   return join(artifactFolder(id, env), 'telemetry.json')
@@ -96,20 +96,62 @@ export function recentArtifactTelemetry(id: string, version: number): ArtifactTe
     .slice(-ARTIFACT_TELEMETRY_PER_ART)
 }
 
-export function artifactTelemetryRateAllow(id: string, now = Date.now()): boolean {
-  const cutoff = now - 60_000
-  const recent = (telemetryRate.get(id) ?? []).filter((t) => t > cutoff)
-  if (recent.length >= ARTIFACT_TELEMETRY_RATE_PER_MIN) {
-    telemetryRate.set(id, recent)
-    return false
-  }
-  recent.push(now)
-  telemetryRate.set(id, recent)
-  return true
+export function artifactTelemetryRatePath(
+  id: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  return join(artifactFolder(id, env), 'telemetry-rate.json')
 }
 
-/** 测试隔离：清空内存缓冲与限流计数（磁盘事件用于模拟进程重启后的读取）。 */
+function readPersistedTelemetryRate(id: string): number[] {
+  try {
+    const raw = readFileSync(artifactTelemetryRatePath(id), 'utf8')
+    const parsed = JSON.parse(raw) as { rate?: unknown }
+    if (!Array.isArray(parsed.rate)) return []
+    return parsed.rate.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+  } catch {
+    return []
+  }
+}
+
+async function persistTelemetryRate(id: string, rate: number[]): Promise<void> {
+  const path = artifactTelemetryRatePath(id)
+  const folder = artifactFolder(id)
+  await fs.mkdir(folder, { recursive: true })
+  const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+  try {
+    await fs.writeFile(tmp, JSON.stringify({ version: 1, rate }, null, 2), {
+      encoding: 'utf8',
+      mode: 0o600,
+    })
+    await fs.rename(tmp, path)
+  } catch (e) {
+    await fs.rm(tmp, { force: true }).catch(() => undefined)
+    throw e
+  }
+}
+
+/** 每制品每分钟 60 次限流：锁内读盘计数并原子落盘，多进程与重启后仍生效。 */
+export async function artifactTelemetryRateAllow(id: string, now = Date.now()): Promise<boolean> {
+  const folder = artifactFolder(id)
+  await fs.mkdir(folder, { recursive: true })
+  const lock = await acquireFileLock(join(folder, '.telemetry-rate-lock'), {
+    timeoutMs: 5_000,
+    staleMs: 10_000,
+  })
+  try {
+    const cutoff = now - 60_000
+    const recent = readPersistedTelemetryRate(id).filter((t) => t > cutoff)
+    if (recent.length >= ARTIFACT_TELEMETRY_RATE_PER_MIN) return false
+    recent.push(now)
+    await persistTelemetryRate(id, recent)
+    return true
+  } finally {
+    await lock.release()
+  }
+}
+
+/** 测试隔离：清空内存事件缓冲（磁盘事件与限流计数保留，用于模拟进程重启后的读取）。 */
 export function resetArtifactTelemetryForTests(): void {
   telemetryBuf.clear()
-  telemetryRate.clear()
 }

@@ -10013,7 +10013,13 @@
         "phaseLabel": "Phase",
         "roundLabel": "Round",
         "toolLabel": "Tool"
-      }
+      },
+      "progressEmpty": "No progress yet. Run an Agent to see steps here",
+      "finalReply": "Final reply",
+      "batchLabel": "Batch {index}",
+      "batchProgressAria": "Batch progress {progress}%",
+      "batchRunning": "·{count} running",
+      "batchFailed": "·{count} failed"
     },
     "permissionConfirm": {
       "allow": "Allow",
@@ -23360,7 +23366,14 @@
       "unknown": "Unknown"
     },
     "title": "Orchestration Hub",
-    "unavailable": "Orchestration hub unavailable"
+    "unavailable": "Orchestration hub unavailable",
+    "relativeTime": {
+      "justNow": "Just now",
+      "secondsAgo": "{n}s ago",
+      "minutesAgo": "{n}m ago",
+      "hoursAgo": "{n}h ago",
+      "daysAgo": "{n}d ago"
+    }
   },
   "orders": {
     "amount": "Amount",
