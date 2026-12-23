@@ -2744,3 +2744,14 @@
 - **验证读数**：owner/account/live **13/13 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `POST /api/shares/:shareId/owner` 兑换逻辑与 `ownerExchangeScript`，只改承载页面与注入位置。
 - **边界说明**：受邀页仍保留同一段交换脚本，但该页是服务器生成的受信模板而非制品 HTML；其余历史未完成项不变。
+
+### 第 413 批（2026-12-24）：全局邮箱账号令牌改为可撤销的设备会话
+
+- **缺口与目标**：第 410 批的全局账号 Cookie `magpie_account` 是无状态两段令牌，访客退出登录只清浏览器 Cookie，已签发令牌仍可在其他设备继续使用，无法按设备撤销。改为带会话 id 的三段令牌并登记服务端会话。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts`：`visitor-accounts.json` 增加 `sessions` 映射（最多保留 5000 个会话，按创建时间淘汰最旧）；`shareAccountToken(emailHash, sessionId)` 签名绑定邮箱哈希与会话 id，输出 `emailHash.sessionId.sig`；`verifyShareAccountToken` 校验三段格式与签名，并要求账号已登记且会话归属该邮箱；`registerShareAccount` 每次登记生成新的会话 id；新增 `revokeShareAccountToken` 校验签名后移除对应会话，其他设备会话不受影响。
+  - `routes/magpie-artifacts-share.ts`：访客退出接口读取 `magpie_account` 并调用 `revokeShareAccountToken`，响应新增 `accountRevoked` 字段；同时清 Cookie。
+  - 更新 `tests/relay-magpie-artifacts-share-account.test.ts`：断言三段令牌、伪造末段签名 403、退出返回 `accountRevoked: true`，并用退出前的旧账号令牌重放访问其他分享得到 403。
+- **验证读数**：全部分享测试 5 文件 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：原地扩展 `share.ts` 的全局账号存储和既有 `artifactPageToken`/`withShareLock`/`atomicWrite`，未另建账户体系；退出撤销接入现有 `DELETE /api/shares/:shareId/visitors/me`。
+- **边界说明**：升级前签发的两段旧账号令牌因缺少服务端会话不再通过验证（需重新验证邮箱一次）；本批只撤销账号会话，设备会话撤销仍按第 409 批逻辑各管各的；其余历史未完成项不变。
