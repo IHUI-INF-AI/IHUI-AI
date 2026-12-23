@@ -1590,3 +1590,16 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-runtime.test.ts`：扩展既有 SSE 测试，在路径事件之后删除制品，断言收到 `data: {}` 且响应流正常结束。
 - **验证读数**：隔离 Vitest 共 **37/37 通过**（7 个测试文件）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 21 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：纯后端事件流边界，无 Web/RN 管理页改动、无页面截图；删除事件仍只在同进程广播，跨进程删除依赖 SSE 每 2 秒轮询与页面后续请求发现；sample/comments/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。
+
+### 第 310 批（2026-12-23）：Artifacts 评论存储、外壳令牌、评论 API 与外壳事件流
+
+- **缺口与目标**：第 307 批台账登记 `comments` 仍返回 null。本批先落评论后端底座：独立评论文件、外壳令牌、页面令牌与外壳令牌分权、评论读写 API 与 `/a/:ref/_api/shell` 事件流，为下一步外壳页面与页面运行时 `comments` 能力做准备。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-comments.ts`：对齐上游 `internal/artifact/comments.go` 的数据模型与限制，`comments.json` 与 `meta.json` 同目录，临时文件 + rename 原子写（0600），复用共享文件锁 `.lock`；正文 1..4096 字节 UTF-8 且只允许换行与制表符控制字符，锚点 path/name 二选一、x/y 截到 0..1；最多 500 线程、每线程 200 条评论；人物回复会重新打开已解决线程，代理回复不会；删除最后一条评论时线程一并删除；暴露 `commentsStamp` 供跨进程轮询。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-events.ts`：事件增加 `comments` 标记，新增 `emitArtifactComments(id)`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增与页面令牌分开派生的外壳令牌 `artifactShellToken`（HMAC 输入为 `artifact-shell\0<id>`）及校验函数。
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-shell-api.ts`：`POST /a/<ref>/_api/comments` 接受外壳令牌执行 `can/list/create/reply/resolve/delete/stop`，页面令牌只可 `can`，其余操作返回 403 `consent_required`；`send` 暂无代理接线，如实返回 503 `claude_unavailable`；`GET /a/<ref>/_api/shell?t=` 为外壳独占 SSE，评论变化推 `{comments:true}`、发布推 `{version:n}`、删除制品结束流，并每 2 秒轮询评论时间戳与最新版本补齐跨进程变化。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts` 与 `apps/api/src/routes/magpie-artifacts-page.ts`：接入 `comments` 调用与 `/a/:ref/_api/shell` 路由。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-comments.test.ts` 3 条：评论校验/排序/重新打开；页面与外壳令牌分权及增删改查；外壳 SSE 推送评论与版本并在删除制品时结束。
+- **验证读数**：隔离 Vitest 共 **40/40 通过**（8 个测试文件，新增 3 条；首次运行一条既有租约计时断言因负载抖动报 750ms 未达 800ms，复跑通过）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 22 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：纯后端存储/API/事件流，无 Web/RN 管理页改动、无页面截图；外壳 HTML/JS、页面运行时 `comments` 的 postMessage 桥与把评论发给代理修改页面尚未接线；sample/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。
