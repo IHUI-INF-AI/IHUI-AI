@@ -19,12 +19,12 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-
   StyleSheet,
   Text,
   View,
   type GestureResponderEvent,
   type ImageSourcePropType,
+  type ImageURISource,
 } from 'react-native'
 import { AppModal } from './common/AppModal'
 import { ChevronLeft, ChevronRight, Copy, Download, Minus, Plus } from 'lucide-react-native'
@@ -46,6 +46,7 @@ import {
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { AppImage, Button, CloseButton, ShareButton, Tappable } from '@ihui/ui-native'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { ICON_SIZES, rnCssLight, rnSpacing, rnType } from '@ihui/design-tokens'
 /** 盒尺寸(dp)。RN 的 onLayout / onLoad 给的都是这个量纲,与平移量同一坐标系。 */
 export interface ImagePreviewBox {
@@ -77,6 +78,21 @@ export function containedImageBox(natural: ImagePreviewBox, box: ImagePreviewBox
  * 此前取 tokens.surface.light —— 暗色主题与水墨暗档下该键是近黑纸色,压黑遮罩几乎不可见。
  */
 const HUD_COLOR = rnCssLight.white95
+
+/** 预览入口统一归一远程资源地址:本地 require 与本地 file:// 原样保留 */
+function normalizePreviewSource(value: ImageSourcePropType): ImageSourcePropType {
+  if (typeof value === 'number') return value
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizePreviewSource(item) as ImageURISource) as ImageURISource[]
+  }
+  if (value && typeof value === 'object' && 'uri' in value) {
+    const uri = value.uri
+    if (typeof uri !== 'string') return value
+    const resolved = resolveContentCoverUrl(uri) ?? uri
+    return resolved === uri ? value : { ...value, uri: resolved }
+  }
+  return value
+}
 
 export interface ImagePreviewModalProps {
   visible: boolean
@@ -114,8 +130,9 @@ export default function ImagePreviewModal({
   overlay,
 }: ImagePreviewModalProps) {
   const { t } = useI18n()
-  const list: readonly ImageSourcePropType[] =
+  const list: readonly ImageSourcePropType[] = (
     sources && sources.length > 0 ? sources : source ? [source] : []
+  ).map((item) => normalizePreviewSource(item))
   const total = list.length
   const [index, setIndex] = useState(0)
   const [zoom, setZoom] = useState(1)
