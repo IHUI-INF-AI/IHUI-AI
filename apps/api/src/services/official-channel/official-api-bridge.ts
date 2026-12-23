@@ -19,6 +19,7 @@ import {
   type OfficialChannel,
 } from './official-domains.js'
 import { hasMedicalServerSession, invokeMedicalServerApi } from './medical-server-api.js'
+import { invokeHrssServerApiFromVault } from './hrss-server-client.js'
 
 type OfficialApiHttpMethod = 'GET' | 'POST'
 
@@ -395,6 +396,24 @@ export async function invokeOfficialApiRaw(
           data: serverResult.body === undefined ? undefined : unwrapData(serverResult.body),
           body: serverResult.body,
           durationMs: serverResult.durationMs,
+        }
+      }
+    }
+    if (input.channel === 'hrss' && method === 'POST') {
+      const hrssResult = await invokeHrssServerApiFromVault(path, input.payload ?? {})
+      if (hrssResult) {
+        return {
+          ok: hrssResult.ok,
+          channel: 'hrss',
+          path,
+          method,
+          transport: 'server-fetch',
+          status: hrssResult.status,
+          code: hrssResult.code,
+          message: hrssResult.message,
+          data: hrssResult.body === undefined ? undefined : unwrapData(hrssResult.body),
+          body: hrssResult.body,
+          durationMs: Date.now() - startedAt,
         }
       }
     }
