@@ -482,7 +482,7 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'share_artifact',
     title: 'Share artifact',
     description:
-      'Shares an artifact at a public link on this deployment, stops sharing, manages ACL roles & invite links, or imports/remixes a shared link locally. Only when the user asks: action "share" (default), "unshare" (or stop:true), "access" (read ACL/requests/links), "set_access" (access: anyone|invited, default_role, invite_email/invite_visitor/invite_role, remove), "invite_link" (role, max_uses, ttl_hours), or "import" (url, invite_token).',
+      'Shares an artifact at a public link on this deployment, stops sharing, manages ACL roles & invite links, or imports/remixes a shared link locally. Only when the user asks: action "share" (default), "unshare" (or stop:true), "access" (read ACL/requests/links), "set_access" (access: anyone|invited, default_role, invite_email/invite_visitor/deny_visitor/invite_role, remove), "invite_link" (role, max_uses, ttl_hours), or "import" (url, invite_token).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -501,6 +501,10 @@ export const ARTIFACTS_MCP_TOOLS = [
         invite_visitor: {
           type: 'string',
           description: 'Visitor id (from access requests) to grant an ACL role',
+        },
+        deny_visitor: {
+          type: 'string',
+          description: 'Visitor id whose access request should be denied and ACL removed',
         },
         invite_role: {
           type: 'string',
@@ -1686,6 +1690,9 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
         : {}),
       ...(str(args, 'invite_visitor').trim()
         ? { inviteVisitor: str(args, 'invite_visitor').trim() }
+        : {}),
+      ...(str(args, 'deny_visitor').trim()
+        ? { denyVisitor: str(args, 'deny_visitor').trim() }
         : {}),
       ...(str(args, 'invite_role').trim() ? { inviteRole: str(args, 'invite_role').trim() } : {}),
       ...(str(args, 'remove').trim() ? { remove: str(args, 'remove').trim() } : {}),

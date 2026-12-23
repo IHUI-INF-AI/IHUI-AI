@@ -84,6 +84,7 @@ export interface ShareAccessPatch {
   defaultRole?: string
   inviteEmail?: string
   inviteVisitor?: string
+  denyVisitor?: string
   inviteRole?: string
   remove?: string
 }
@@ -494,6 +495,24 @@ export async function setShareAccess(
       } else {
         record.acl.push({ subject: email, role, label: email, created: Date.now() })
       }
+    }
+    const denyVisitor = typeof patch.denyVisitor === 'string' ? patch.denyVisitor.trim() : ''
+    if (denyVisitor) {
+      if (!/^[A-Za-z0-9_-]{16,64}$/.test(denyVisitor)) {
+        throw new ArtifactError('bad_request', 'deny_visitor is not a valid visitor id')
+      }
+      if (patch.inviteVisitor) {
+        throw new ArtifactError('bad_request', 'cannot invite and deny the same visitor together')
+      }
+      for (const req of record.requests) {
+        if (
+          req.visitor === denyVisitor &&
+          (req.status === 'pending' || req.status === 'approved')
+        ) {
+          req.status = 'denied'
+        }
+      }
+      record.acl = record.acl.filter((entry) => entry.subject !== denyVisitor)
     }
     const visitor = typeof patch.inviteVisitor === 'string' ? patch.inviteVisitor.trim() : ''
     if (visitor) {

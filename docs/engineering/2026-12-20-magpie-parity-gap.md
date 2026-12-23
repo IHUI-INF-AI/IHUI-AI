@@ -2507,3 +2507,14 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 8 条，覆盖未批准访客 403、提交申请、访问列表看到 pending、`set_access invite_visitor` 批准后 ACL 写入且申请变 approved、分享页放行且 `canEdit:true`、访客可写 db、移除后再次 403。
 - **验证读数**：share-live 与 mcp 两文件 **17/17 通过**（share-live 8 条、mcp 9 条）；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：ACL 当前按匿名 visitor id（Cookie）授予角色，尚未接入邮箱登录身份验证；访客申请暂无邮件通知与 Web 端申请表单入口；`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 390 批（2026-12-23）：访问申请拒绝与上游 /requests 别名
+
+- **缺口与目标**：上游有 `POST /api/shares/<id>/requests` 与主人批准/拒绝（approve/deny）能力；第 389 批只有提交与批准，没有拒绝状态流转，路由也只叫 `/access-request`。本批补齐拒绝与别名。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-share.ts`：`ShareAccessPatch` 增加 `denyVisitor`；`setShareAccess` 拒绝该访客时将其 pending/approved 申请标为 `denied` 并从 ACL 移除；同时传 `inviteVisitor` 与 `denyVisitor` 抛 `bad_request`。
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：提交申请处理器抽为 `handleAccessRequest`，同时挂载 `/api/shares/:shareId/access-request` 与上游同名 `/api/shares/:shareId/requests`。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`share_artifact` 的 `set_access` 增加 `deny_visitor`，透传 `denyVisitor`。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条测试扩展：移除后再经 `/requests` 重新提交回到 pending、再次批准后 `deny_visitor` 拒绝，断言 ACL 移除、申请状态 denied、分享页 403。
+- **验证读数**：share-live 与 mcp 两文件 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：尚未实现独立主人 HTTP 管理路由（目前通过 MCP `share_artifact` 审批/拒绝，均可调管理员接口需鉴权）、按邮箱哈希 ACL、按地址 20 次/小时限流与 500 条上限；`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
