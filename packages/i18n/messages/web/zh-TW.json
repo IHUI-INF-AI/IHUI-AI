@@ -40146,5 +40146,28 @@
     "noWechat": "還沒有連接微信。點擊下方按鈕會出現 QR Code，用微信掃碼確認即可。",
     "scanConnect": "掃碼連接微信",
     "scanNote": "掃碼只接入騰訊官方 iLink 私訊通道；不會讀取你的聊天記錄，也不會替你發訊息。"
+  },
+  "remoteHostForm": {
+    "title": "新增 SSH 連線",
+    "close": "關閉",
+    "nameLabel": "名稱（可留空）",
+    "namePlaceholder": "例如 正式伺服器",
+    "hostLabel": "主機",
+    "hostPlaceholder": "IP 或網域",
+    "portLabel": "連接埠",
+    "usernameLabel": "使用者名稱",
+    "osWindows": "Windows（自動切換 UTF-8）",
+    "authKeyPath": "私鑰路徑（推薦）",
+    "authPassword": "密碼",
+    "authPrivateKey": "私鑰內文",
+    "keyPathLabel": "私鑰檔案路徑（伺服器本機可讀）",
+    "passwordLabel": "密碼（只存本機瀏覽器，不上雲端）",
+    "passwordPlaceholder": "SSH 登入密碼",
+    "privateKeyLabel": "私鑰（OpenSSH / PEM 原文，只存本機瀏覽器）",
+    "passphraseLabel": "私鑰密語（有加密時填）",
+    "noteLabel": "備註（可留空）",
+    "notePlaceholder": "例如 正式伺服器，部署目錄 C:\\IHUI-AI",
+    "saveConnect": "儲存並連線",
+    "cancel": "取消"
   }
 }

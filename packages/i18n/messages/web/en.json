@@ -40131,5 +40131,28 @@
     "noWechat": "WeChat is not connected yet. Click the button below to show a QR code and confirm with WeChat.",
     "scanConnect": "Connect WeChat by QR",
     "scanNote": "QR connection only uses Tencent’s official iLink private chat channel. It never reads your chat history or sends messages for you."
+  },
+  "remoteHostForm": {
+    "title": "New SSH connection",
+    "close": "Close",
+    "nameLabel": "Name (optional)",
+    "namePlaceholder": "e.g. Production server",
+    "hostLabel": "Host",
+    "hostPlaceholder": "IP or domain",
+    "portLabel": "Port",
+    "usernameLabel": "Username",
+    "osWindows": "Windows (auto UTF-8)",
+    "authKeyPath": "Key path (recommended)",
+    "authPassword": "Password",
+    "authPrivateKey": "Private key",
+    "keyPathLabel": "Private key file path (readable on the server)",
+    "passwordLabel": "Password (stored only in this browser, not in the cloud)",
+    "passwordPlaceholder": "SSH password",
+    "privateKeyLabel": "Private key (OpenSSH / PEM text, stored only in this browser)",
+    "passphraseLabel": "Key passphrase (if encrypted)",
+    "noteLabel": "Notes (optional)",
+    "notePlaceholder": "e.g. Production server, deploy directory C:\\IHUI-AI",
+    "saveConnect": "Save and connect",
+    "cancel": "Cancel"
   }
 }

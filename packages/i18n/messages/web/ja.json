@@ -40135,5 +40135,28 @@
     "noWechat": "WeChat はまだ接続されていません。下のボタンを押すと QR コードが表示され、WeChat でスキャン確認できます。",
     "scanConnect": "QR コードで WeChat を接続",
     "scanNote": "QR 接続は Tencent 公式の iLink 個別チャット回線のみを使用します。チャット履歴を読んだり、代わりにメッセージを送ることはありません。"
+  },
+  "remoteHostForm": {
+    "title": "新規 SSH 接続",
+    "close": "閉じる",
+    "nameLabel": "名前（任意）",
+    "namePlaceholder": "例：本番サーバー",
+    "hostLabel": "ホスト",
+    "hostPlaceholder": "IP またはドメイン",
+    "portLabel": "ポート",
+    "usernameLabel": "ユーザー名",
+    "osWindows": "Windows（UTF-8 自動切替）",
+    "authKeyPath": "秘密鍵パス（推奨）",
+    "authPassword": "パスワード",
+    "authPrivateKey": "秘密鍵本文",
+    "keyPathLabel": "秘密鍵ファイルパス（サーバー側で読める）",
+    "passwordLabel": "パスワード（このブラウザのみに保存、クラウドへ送信しません）",
+    "passwordPlaceholder": "SSH ログインパスワード",
+    "privateKeyLabel": "秘密鍵（OpenSSH / PEM 原文、このブラウザのみに保存）",
+    "passphraseLabel": "秘密鍵のパスフレーズ（暗号化されている場合）",
+    "noteLabel": "備考（任意）",
+    "notePlaceholder": "例：本番サーバー、デプロイ先 C:\\IHUI-AI",
+    "saveConnect": "保存して接続",
+    "cancel": "キャンセル"
   }
 }

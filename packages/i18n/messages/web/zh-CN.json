@@ -40146,5 +40146,28 @@
     "noWechat": "还没有连接微信。点击下方按钮会出现二维码，用微信扫码确认即可。",
     "scanConnect": "扫码连接微信",
     "scanNote": "扫码只接入腾讯官方 iLink 私聊通道；不会读取你的聊天记录，也不会替你发消息。"
+  },
+  "remoteHostForm": {
+    "title": "新建 SSH 连接",
+    "close": "关闭",
+    "nameLabel": "名称（可留空）",
+    "namePlaceholder": "例如 生产服务器",
+    "hostLabel": "主机",
+    "hostPlaceholder": "IP 或域名",
+    "portLabel": "端口",
+    "usernameLabel": "用户名",
+    "osWindows": "Windows（自动切 UTF-8）",
+    "authKeyPath": "私钥路径（推荐）",
+    "authPassword": "密码",
+    "authPrivateKey": "私钥正文",
+    "keyPathLabel": "私钥文件路径（服务端本机可读）",
+    "passwordLabel": "密码（只存本机浏览器，不上云端）",
+    "passwordPlaceholder": "SSH 登录密码",
+    "privateKeyLabel": "私钥（OpenSSH / PEM 原文，只存本机浏览器）",
+    "passphraseLabel": "私钥口令（有加密时填）",
+    "noteLabel": "备注（可留空）",
+    "notePlaceholder": "例如 生产服务器，部署目录 C:\\IHUI-AI",
+    "saveConnect": "保存并连接",
+    "cancel": "取消"
   }
 }
