@@ -26,7 +26,7 @@ import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { resolveStoredFileUrl } from '../lib/api-asset-url'
+import { resolveContentCoverUrl, resolveStoredFileUrl } from '../lib/api-asset-url'
 
 import { useShare } from '../share/share-service'
 import QRCode from 'react-native-qrcode-svg'
@@ -41,7 +41,9 @@ interface BusinessCardListItem {
   company: string | null
   wechat: string | null
   address: string | null
+  avatar: string | null
   authorId: string
+  authorAvatar: string | null
   intro: string | null
 }
 
@@ -219,6 +221,10 @@ function BusinessCardDetail({ userId }: { userId: string }) {
           setCard({
             id: target.id,
             name: target.name,
+            avatar:
+              resolveContentCoverUrl(
+                target.avatar || target.authorAvatar || (target.authorId === profile.id ? profile.avatar : ''),
+              ) ?? undefined,
             position: target.title ?? '',
             company: target.company ?? '',
             phone: profile.phone ?? '',
@@ -346,6 +352,7 @@ function buildDefaultCard(profile: AuthUser, tr: (key: string) => string): Busin
   return {
     id: '',
     name: profile.nickname || profile.username || tr('businesscard.unnamed'),
+    avatar: resolveContentCoverUrl(profile.avatar) ?? undefined,
     position: '',
     company: '',
     phone: profile.phone ?? '',
