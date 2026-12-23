@@ -21,6 +21,7 @@ import {
 import {
   appendSetCookie,
   attachSharedRoomSocket,
+  ensureShareDevice,
   ensureShareVisitor,
   handleShareRuntimePost,
   serveShareEvents,
@@ -32,6 +33,7 @@ import {
   exchangeShareOwnerCode,
   readShareBundle,
   requestShareVisitorEmailCode,
+  revokeShareDevice,
   resolveSharedArtifact,
   shareAclRole,
   shareInviteTokenValid,
@@ -227,6 +229,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         let html = rewriteSharedHtml(bytes.toString('utf8'), share.id)
         const meta = await readArtifactMeta(share.artifactId)
         const visitorId = ensureShareVisitor(request, reply, share.id)
+        const deviceId = ensureShareDevice(request, reply, share.id)
         html = injectArtifactRuntime(
           html,
           await sharedPageRuntimeConfig(
@@ -234,6 +237,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
             meta,
             visitorId,
             requestInviteToken(request, share.id),
+            deviceId,
           ),
         )
         if (!html.includes('data-magpie-owner-exchange')) {
@@ -383,6 +387,27 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
       })
     }
   }
+  const handleVisitorSignOut = async (request: FastifyRequest, reply: FastifyReply) => {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const device = cookieValue(request, `magpie_device_${shareId}`)
+    let revoked = false
+    try {
+      if (device) revoked = (await revokeShareDevice(shareId, device)).revoked
+    } catch (e) {
+      if (e instanceof ArtifactError && e.code === 'not_found') {
+        return reply
+          .status(404)
+          .send({ ok: false, error: { code: 'not_found', message: e.message } })
+      }
+      return reply
+        .status(500)
+        .send({ ok: false, error: { code: 'internal', message: 'could not sign out' } })
+    }
+    appendSetCookie(reply, `magpie_device_${shareId}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
+    appendSetCookie(reply, `magpie_visitor_${shareId}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
+    return reply.status(200).send({ ok: true, revoked })
+  }
+  server.delete('/api/shares/:shareId/visitors/me', handleVisitorSignOut)
   server.post('/api/shares/:shareId/owner', { bodyLimit: 4 << 10 }, handleOwnerExchange)
   server.post(
     '/api/shares/:shareId/visitors/email',

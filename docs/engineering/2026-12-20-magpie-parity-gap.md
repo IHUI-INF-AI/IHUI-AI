@@ -2698,3 +2698,15 @@
 - **验证读数**：share-email/share-owner/share-live **15/15 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：沿用现有分享锁、`emailSends` 持久化模式与错误码映射，未新增中间件或第二套限流器。
 - **边界说明**：网络维度按单个分享统计，未做跨分享共享计数；进程内访问申请限流与其余未完成项不变。
+
+### 第 409 批（2026-12-24）：访客退出当前设备（`DELETE /api/shares/:shareId/visitors/me`）
+
+- **缺口与目标**：上游支持结束当前设备密钥的登录态；此前访客运行令牌无设备维度，退出无法只撤销单台设备。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts`：分享记录新增 `revokedDevices`（最多 500 个）；新增 `revokeShareDevice` 在分享锁内记录被撤销的设备密钥。
+  - `relay-magpie-artifacts-share-live.ts`：新增 `ensureShareDevice` 读写 `magpie_device_<shareId>` HttpOnly Cookie；`shareRuntimeToken` 支持带设备维度的三段令牌 `visitor.device.sig`（签名覆盖分享、访客与设备），无设备参数时保留旧两段格式兼容；`verifyShareRuntimeToken` 校验三段签名后读取分享记录并拒绝已撤销设备；`sharedPageRuntimeConfig` 传入设备标识签发三段令牌。
+  - `routes/magpie-artifacts-share.ts`：分享页签发设备 Cookie 并传给运行时配置；新增 `DELETE /api/shares/:shareId/visitors/me`，撤销当前设备密钥并清除访客/设备两个 Cookie，返回 `{ok, revoked}`。
+  - 新增 `tests/relay-magpie-artifacts-share-device.test.ts`：页面下发两枚 Cookie 与三段令牌；同访客第二设备获得独立设备密钥与令牌；退出只使第一台设备旧令牌 403，第二台设备仍 200，退出响应清除 Cookie。
+- **验证读数**：share-device/share-live/share-owner/share-email **16/16 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有访客 Cookie、运行令牌 HMAC 签名与分享锁；仅在原函数上扩展设备参数和撤销列表，旧两段令牌继续可用。
+- **边界说明**：退出清空当前设备访客与设备 Cookie，已撤销设备列表随分享记录保存；跨分享全局邮箱账号、`artifact_repl`、Web/RN 展示、真实截图验收与生产部署仍未完成。

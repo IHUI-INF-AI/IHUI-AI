@@ -123,7 +123,29 @@ export function ensureShareVisitor(
   return id
 }
 
-export async function shareRuntimeToken(shareId: string, visitorId: string): Promise<string> {
+/** 读取或创建设备 Cookie（用于退出登录时只撤销当前设备的运行令牌）。 */
+export function ensureShareDevice(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  shareId: string,
+): string {
+  const name = `magpie_device_${shareId}`
+  const current = readCookie(request, name)
+  if (VISITOR_RE.test(current)) return current
+  const id = randomBytes(18).toString('base64url')
+  appendSetCookie(reply, `${name}=${id}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`)
+  return id
+}
+
+export async function shareRuntimeToken(
+  shareId: string,
+  visitorId: string,
+  deviceId?: string,
+): Promise<string> {
+  if (deviceId) {
+    const sig = await artifactPageToken(`share-rt\0${shareId}\0${visitorId}\0${deviceId}`)
+    return `${visitorId}.${deviceId}.${sig}`
+  }
   const sig = await artifactPageToken(`share-rt\0${shareId}\0${visitorId}`)
   return `${visitorId}.${sig}`
 }
@@ -132,11 +154,22 @@ export async function verifyShareRuntimeToken(
   shareId: string,
   token: string,
 ): Promise<string | null> {
-  const dot = token.indexOf('.')
-  if (dot <= 0 || dot === token.length - 1) return null
-  const visitorId = token.slice(0, dot)
-  const sig = token.slice(dot + 1)
-  if (!VISITOR_RE.test(visitorId)) return null
+  const parts = token.split('.')
+  if (parts.length === 3) {
+    const [visitorId, deviceId, sig] = parts
+    if (!visitorId || !deviceId || !sig) return null
+    if (!VISITOR_RE.test(visitorId) || !VISITOR_RE.test(deviceId)) return null
+    const expect = await artifactPageToken(`share-rt\0${shareId}\0${visitorId}\0${deviceId}`)
+    const a = Buffer.from(expect, 'utf8')
+    const b = Buffer.from(sig, 'utf8')
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return null
+    const share = await resolveSharedArtifact(shareId)
+    if (!share || share.revokedDevices?.includes(deviceId)) return null
+    return visitorId
+  }
+  if (parts.length !== 2) return null
+  const [visitorId, sig] = parts
+  if (!visitorId || !sig || !VISITOR_RE.test(visitorId)) return null
   const expect = await artifactPageToken(`share-rt\0${shareId}\0${visitorId}`)
   const a = Buffer.from(expect, 'utf8')
   const b = Buffer.from(sig, 'utf8')
@@ -157,6 +190,7 @@ export async function sharedPageRuntimeConfig(
   meta: ArtifactMeta,
   visitorId: string,
   inviteToken = '',
+  deviceId?: string,
 ): Promise<ArtifactRuntimeConfig> {
   const version = shareVersionOf(share, meta) ?? meta.versions[meta.versions.length - 1]
   const declared = version?.capabilities ?? {}
@@ -169,7 +203,7 @@ export async function sharedPageRuntimeConfig(
   const owner = shareVisitorIsOwner(share, visitorId)
   return {
     api: `/api/shares/${share.id}/rt`,
-    token: await shareRuntimeToken(share.id, visitorId),
+    token: await shareRuntimeToken(share.id, visitorId, deviceId),
     caps,
     version: version?.n ?? share.version,
     pinned: false,

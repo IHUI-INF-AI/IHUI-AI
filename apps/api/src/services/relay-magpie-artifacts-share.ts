@@ -95,6 +95,8 @@ export interface ArtifactShareRecord extends ShareAccessState {
   ownerVisitors?: Record<string, { created: number }>
   /** 一次性店主链接的 SHA-256 与过期时间。 */
   ownerLinks?: Array<{ hash: string; exp: number }>
+  /** 已退出登录而被撤销的设备密钥标识（最多保留 500 个）。 */
+  revokedDevices?: string[]
 }
 
 interface ShareIndex {
@@ -258,6 +260,9 @@ async function readShareRecord(
       ? { ownerVisitors: parsed.ownerVisitors }
       : {}),
     ...(Array.isArray(parsed.ownerLinks) ? { ownerLinks: parsed.ownerLinks } : {}),
+    ...(Array.isArray(parsed.revokedDevices)
+      ? { revokedDevices: parsed.revokedDevices.filter((v: unknown) => typeof v === 'string') }
+      : {}),
   }
 }
 
@@ -362,6 +367,7 @@ export async function shareArtifactLatest(
       ...(old?.emailNetSends ? { emailNetSends: old.emailNetSends } : {}),
       ...(old?.ownerVisitors ? { ownerVisitors: old.ownerVisitors } : {}),
       ...(old?.ownerLinks ? { ownerLinks: old.ownerLinks } : {}),
+      ...(old?.revokedDevices ? { revokedDevices: old.revokedDevices } : {}),
     }
     if (latest.capabilities?.db) await ensureSharedDataSeed(id, shareId, env)
     await writeShareRecord(id, record, env)
@@ -792,6 +798,22 @@ export async function exchangeShareOwnerCode(
   })
 }
 
+export async function revokeShareDevice(
+  shareId: string,
+  deviceId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ revoked: boolean }> {
+  const id = String(deviceId ?? '').trim()
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(id)) return { revoked: false }
+  return withShareLock(env, async () => {
+    const record = await resolveSharedArtifact(shareId, env)
+    if (!record) throw new ArtifactError('not_found', 'there is no such shared artifact')
+    const list = (record.revokedDevices ?? []).filter((v) => v !== id)
+    record.revokedDevices = [...list, id].slice(-500)
+    await writeShareRecord(record.artifactId, record, env)
+    return { revoked: true }
+  })
+}
 function requireRole(raw: unknown, fallback: ShareRole, field: string): ShareRole {
   if (raw === undefined || raw === null || raw === '') return fallback
   if (!isShareRole(raw)) {
