@@ -14257,6 +14257,9 @@ class AgentLoopV2:
                 error_type=ERROR_INJECTION_BLOCKED,
             )
         if pr.ok:
+            relevance_blocked = await self._tool_relevance_gate_check(tc)
+            if relevance_blocked is not None:
+                return relevance_blocked
             return None
         err = pr.errors[0] if pr.errors else None
         err_type = err.error_type if err is not None else ERROR_INJECTION_BLOCKED
@@ -14278,6 +14281,64 @@ class AgentLoopV2:
             duration_ms=0,
             error_type=err_type,
         )
+
+    async def _tool_relevance_gate_check(self, tc: ToolCall) -> ToolResult | None:
+        """工具调用前相关性确认（默认 off，fail-open）。
+
+        BFCL v4 单轮实测里「没有匹配工具却误调用」占失败 43.3%；strict 提示
+        与词面硬阈值均被证伪。开启 `TOOL_RELEVANCE_GATE_ENABLED=1` 后，在安全
+        前置守卫通过之后、真正执行之前，按低词面覆盖触发另一次独立模型复核；
+        只有复核明确答 NO_CALL 才拦截，复核超时/异常/解析失败一律放行。
+        """
+        try:
+            from .tool_relevance_gate import (
+                is_tool_relevance_gate_enabled,
+                verify_tool_calls_relevant,
+            )
+
+            if not is_tool_relevance_gate_enabled():
+                return None
+            messages = self._messages or []
+            tool = self._tools.get(tc.name)
+            if tool is None or not messages:
+                return None
+            user_text = _last_user_text(messages)
+            if not user_text.strip():
+                return None
+            result = await verify_tool_calls_relevant(
+                user_text,
+                [tool],
+                [{tc.name: tc.args if isinstance(tc.args, dict) else {}}],
+            )
+            if not result.blocked:
+                return None
+            msg = (
+                f"工具 {tc.name} 未通过相关性确认："
+                f"{result.reason or '该请求不需要调用此工具'}"
+            )
+            logger.info(
+                "工具 %s 被相关性确认闸拦截: %s, session=%s",
+                tc.name,
+                result.reason,
+                self._session_id or "",
+            )
+            self._report_tool_error(tc, msg, "tool_irrelevant", 0.0)
+            self._decision_hints[tc.id] = ("relevance_blocked", msg)
+            return ToolResult(
+                tool_call_id=tc.id,
+                name=tc.name,
+                result={
+                    "blocked": True,
+                    "relevance_gate": result.reason or "NO_CALL",
+                    "hint": "该请求不需要调用此工具，请直接用文本回答或改用确实匹配的工具，不要重复调用。",
+                },
+                error=msg,
+                duration_ms=0,
+                error_type="tool_irrelevant",
+            )
+        except Exception as exc:  # noqa: BLE001 - 复核通道异常必须放行正常调用
+            logger.warning("相关性确认闸异常，fail-open 放行: %s", exc)
+            return None
 
     async def _resolve_exec_policy_approval(
         self,
