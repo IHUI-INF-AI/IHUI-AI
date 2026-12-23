@@ -76,6 +76,7 @@ import {
   type SpreadsheetEditExt,
   type SpreadsheetSheetModel,
 } from '@/lib/spreadsheet-workbook'
+import { recalculateSpreadsheetSheet } from '@/lib/spreadsheet-formula'
 import { cn } from '@/lib/utils'
 import { xlsxColumnRef } from './office-preview-helpers'
 import { SpreadsheetPrintDialog } from './spreadsheet-print-dialog'
@@ -653,6 +654,17 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       const current = stateRef.current
       const next = updater(current)
       if (next === current) return
+      const previousById = new Map(current.sheets.map((sheet) => [sheet.id, sheet]))
+      let needsRecalc = false
+      const sheets = next.sheets.map((sheet) => {
+        const previous = previousById.get(sheet.id)
+        if (previous && previous.raws === sheet.raws && previous.styles === sheet.styles) {
+          return sheet
+        }
+        needsRecalc = true
+        return recalculateSpreadsheetSheet(sheet)
+      })
+      const nextState = needsRecalc ? { ...next, sheets } : next
       if (options?.record !== false) {
         const h = historyRef.current
         updateHistory({
@@ -660,7 +672,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           future: [],
         })
       }
-      updateWorkbookState(next)
+      updateWorkbookState(nextState)
     },
     [updateHistory, updateWorkbookState],
   )
