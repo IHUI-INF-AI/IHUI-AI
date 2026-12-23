@@ -21,6 +21,7 @@ vi.mock('../src/db/rbac-queries.js', () => ({
 }))
 
 import {
+  isJwtSystemAdmin,
   requirePermission,
   requireAuth,
   requireAdmin,
@@ -176,6 +177,18 @@ describe('require-permission — 权限中间件', () => {
       setAuthError()
       const res = await server.inject({ method: 'GET', url: '/api/auth-only' })
       expect(res.statusCode).toBe(401)
+    })
+  })
+
+  describe('isJwtSystemAdmin', () => {
+    it('只按人用 JWT 角色判定，不采信内部服务通道角色', () => {
+      expect(isJwtSystemAdmin({ jwtPayload: { roleId: 1 }, internalUserRoleId: 0 } as never)).toBe(
+        true,
+      )
+      expect(isJwtSystemAdmin({ jwtPayload: { roleId: 0 }, internalUserRoleId: 1 } as never)).toBe(
+        false,
+      )
+      expect(isJwtSystemAdmin({ internalUserRoleId: 1 } as never)).toBe(false)
     })
   })
 
