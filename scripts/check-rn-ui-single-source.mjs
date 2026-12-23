@@ -2340,6 +2340,8 @@ function countSemanticColor(clean, rel, raw) {
     /\/components\/WechatBrandIcons\.tsx$/,
     /provider-colors\.ts$/,
     /\/lib\/web-shell\./,
+    // 沙箱 HTML 包装:CSP 下独立文档的兜底排版样式,不是 RN 主题 UI,无法也不应消费 design-tokens
+    /\/lib\/sandbox-html\.ts$/,
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const source = raw === undefined ? clean : raw
