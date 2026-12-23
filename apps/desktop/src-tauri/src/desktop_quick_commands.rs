@@ -72,14 +72,15 @@ impl QuickCommand {
                 direction,
                 notches,
             } => {
+                // 与 desktop_computer::mouse_scroll / MCP schema 同单位:滚轮格,不是 120 倍原始值。
                 let delta_y = match direction {
-                    ScrollDirection::Up => *notches * 120,
-                    ScrollDirection::Down => -*notches * 120,
+                    ScrollDirection::Up => *notches,
+                    ScrollDirection::Down => -*notches,
                     _ => 0,
                 };
                 let delta_x = match direction {
-                    ScrollDirection::Left => -*notches * 120,
-                    ScrollDirection::Right => *notches * 120,
+                    ScrollDirection::Left => -*notches,
+                    ScrollDirection::Right => *notches,
                     _ => 0,
                 };
                 json!({
@@ -696,8 +697,12 @@ mod tests {
         );
         let json = parse("向上滚两下").unwrap().to_json();
         assert_eq!(json["kind"], "scroll");
-        assert_eq!(json["deltaY"], 240);
+        assert_eq!(json["deltaY"], 2);
+        assert_eq!(json["deltaX"], 0);
         assert_eq!(json["direction"], "up");
+        let left = parse("向左滚动3行").unwrap().to_json();
+        assert_eq!(left["deltaX"], -3);
+        assert_eq!(left["deltaY"], 0);
     }
 
     #[test]

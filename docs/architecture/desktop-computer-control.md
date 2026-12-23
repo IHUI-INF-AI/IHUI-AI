@@ -40,7 +40,7 @@ desktop_computer 安全内核
 | `clipboard_get` | 只读 | 复用既有 `clipboard_get`(读取仍受总开关保护) |
 | `mouse_move` | 变更 | `SendInput` 绝对/相对移动 |
 | `mouse_click` | 变更 | 左/右/中键,1–10 次点击 |
-| `mouse_scroll` | 变更 | `deltaY` 正数向上、负数向下,一格 = 120 |
+| `mouse_scroll` | 变更 | `deltaY` 正数向上、负数向下,`deltaX` 正数向右、负数向左,单位均为滚轮格(原生侧 ×120 发 `SendInput`) |
 | `keyboard_type` | 变更 | Unicode `KEYEVENTF_UNICODE` 逐字符输入,支持中文与 emoji |
 | `keyboard_press` | 变更 | 单键或 `Ctrl+C` 这种组合字符串 |
 | `keyboard_hotkey` | 变更 | 组合键数组,顺序按下、逆序释放 |

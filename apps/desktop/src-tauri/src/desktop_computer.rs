@@ -38,10 +38,10 @@ use windows::Win32::Graphics::Direct3D11::{
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, GetLastInputInfo, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE,
     KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
-    LASTINPUTINFO, MOUSEINPUT, MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN,
-    MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE,
-    MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL,
-    VIRTUAL_KEY, VK_ESCAPE,
+    LASTINPUTINFO, MOUSEINPUT, MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_HWHEEL,
+    MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP,
+    MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK,
+    MOUSEEVENTF_WHEEL, VIRTUAL_KEY, VK_ESCAPE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumThreadWindows, GetSystemMetrics, MessageBoxW, PostMessageW, IDNO, IDYES, MB_DEFBUTTON2,
@@ -475,11 +475,12 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
             click_pointer(x, y, button, count)?;
         }
         "mouse_scroll" => {
-            let delta = params.get("deltaY").and_then(Value::as_i64).unwrap_or(0);
-            if delta == 0 {
-                return Err(ComputerError::invalid("deltaY 不能为 0"));
+            // 单位是滚轮格(与 MCP schema / 页面桥 enigo 一致),原生侧再换算成 SendInput 的 120 倍。
+            let delta_y = params.get("deltaY").and_then(Value::as_i64).unwrap_or(0);
+            let delta_x = params.get("deltaX").and_then(Value::as_i64).unwrap_or(0);
+            if delta_y == 0 && delta_x == 0 {
+                return Err(ComputerError::invalid("deltaY/deltaX 不能同时为 0"));
             }
-            let delta = delta.clamp(-10_000, 10_000) as i32;
             if let (Some(x), Some(y)) = (
                 params.get("x").and_then(Value::as_f64),
                 params.get("y").and_then(Value::as_f64),
@@ -487,7 +488,12 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 validate_point(x, y)?;
                 move_pointer(x, y)?;
             }
-            scroll_pointer(delta)?;
+            if delta_y != 0 {
+                scroll_pointer(delta_y.clamp(-10_000, 10_000) as i32, false)?;
+            }
+            if delta_x != 0 {
+                scroll_pointer(delta_x.clamp(-10_000, 10_000) as i32, true)?;
+            }
         }
         "keyboard_type" => {
             let text = params
@@ -724,10 +730,18 @@ fn click_pointer(x: f64, y: f64, button: &str, count: u32) -> Result<(), Compute
     send_batch(&events)
 }
 
-fn scroll_pointer(delta_y: i32) -> Result<(), ComputerError> {
-    // 一个滚轮刻度=120;模型传正数向上、负数向下。
-    let wheel = delta_y.saturating_mul(120);
-    send_batch(&[mouse_input(MOUSEEVENTF_WHEEL, 0, 0, wheel as u32)])
+/// 滚轮一格对应 SendInput 的 120;竖向正数向上、负数向下,横向正数向右、负数向左。
+fn wheel_delta(clicks: i32) -> u32 {
+    clicks.saturating_mul(120) as u32
+}
+
+fn scroll_pointer(delta: i32, horizontal: bool) -> Result<(), ComputerError> {
+    let flags = if horizontal {
+        MOUSEEVENTF_HWHEEL
+    } else {
+        MOUSEEVENTF_WHEEL
+    };
+    send_batch(&[mouse_input(flags, 0, 0, wheel_delta(delta))])
 }
 
 fn send_key_events(events: &[KeyEvent]) -> Result<(), ComputerError> {
@@ -1036,10 +1050,15 @@ fn describe_action(action: &str, params: &Value) -> String {
                     .join("+"))
                 .unwrap_or_default()
         ),
-        "mouse_scroll" => format!(
-            "滚动鼠标 {}",
-            params.get("deltaY").and_then(Value::as_i64).unwrap_or(0)
-        ),
+        "mouse_scroll" => {
+            let dy = params.get("deltaY").and_then(Value::as_i64).unwrap_or(0);
+            let dx = params.get("deltaX").and_then(Value::as_i64).unwrap_or(0);
+            if dx != 0 {
+                format!("滚动鼠标 竖向 {dy} 格 / 横向 {dx} 格")
+            } else {
+                format!("滚动鼠标 竖向 {dy} 格")
+            }
+        }
         "clipboard_set" => "写入系统剪贴板".to_string(),
         other => other.to_string(),
     }
@@ -1284,6 +1303,15 @@ mod tests {
     fn 组合键拆分兼容单字符串() {
         let keys = normalize_keys(vec!["Ctrl+Shift+A".to_string()]);
         assert_eq!(keys, vec!["Ctrl", "Shift", "A"]);
+    }
+
+    #[test]
+    fn 滚轮一格换算为一百二十并支持横向() {
+        assert_eq!(wheel_delta(1), 120);
+        assert_eq!(wheel_delta(-3), (-360i32) as u32);
+        let desc = describe_action("mouse_scroll", &json!({ "deltaY": 3, "deltaX": -2 }));
+        assert!(desc.contains("竖向 3 格"));
+        assert!(desc.contains("横向 -2 格"));
     }
 
     #[test]
