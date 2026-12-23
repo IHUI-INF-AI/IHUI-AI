@@ -179,6 +179,26 @@ IRRELEVANCE_CATEGORIES = {"irrelevance", "live_irrelevance"}
 RELEVANCE_CATEGORIES = {"live_relevance"}
 NO_ANSWER_CATEGORIES = IRRELEVANCE_CATEGORIES | RELEVANCE_CATEGORIES
 
+# IHUI 工具调用契约:单轮评测真实经过生产同款系统提示,不是裸模型碰运气。
+# 只约束调用形态与 schema 遵守,不提供题目答案;判分仍由官方 ast_checker 完成。
+SINGLE_TOOL_USE_SYSTEM_PROMPT = (
+    "You are a precise function-calling assistant. When the user's request can be "
+    "fulfilled by one of the provided functions, you MUST invoke the appropriate "
+    "function(s) through tool calls; never answer with a code block, a prose-only "
+    "implementation, or an explanation when a call is expected. When one or more "
+    "provided functions are relevant to the request, invoke them with the best "
+    "arguments you can infer even if a minor optional value is unspecified; do not "
+    "ask the user for clarification or reply with a refusal when a relevant tool "
+    "call can be attempted. If no provided function fits the request, answer "
+    "normally without calling any function. Follow each function's JSON schema "
+    "exactly: include every required parameter with its exact schema property name "
+    "at the schema level (never rename or wrap required properties inside an extra "
+    "key), use only values allowed by the schema's enum or description, never pass "
+    "null for a required parameter, use the exact identifiers, numbers and units "
+    "stated by the user, and pass numeric schema fields as JSON numbers instead of "
+    "strings."
+)
+
 
 def _say(text: str) -> None:
     """进度输出尽力而为:终端管道在长跑后断开也不影响落盘结果。"""
@@ -316,6 +336,31 @@ def _decode_calls(result: dict[str, Any]) -> list[dict[str, Any]]:
     return decoded
 
 
+def _numeric_text(value: Any, *, integer: bool) -> str:
+    """数值参数即使被模型编码成 JSON 字符串,也按 schema 还原成数字字面量。
+
+    官方 Java/JS checker 按参数 schema 严格校验数字类型,例如 schema 为
+    integer 时传入字符串 "50" 会被判成值错误;OpenAI 工具调用偶尔把数字
+    写成字符串,这里只修复等价编码,不改取值。
+    """
+    if isinstance(value, str):
+        text = value.strip()
+        try:
+            if integer:
+                try:
+                    return str(int(text))
+                except ValueError:
+                    number = float(text)
+                    return str(int(number)) if number.is_integer() else text
+            float(text)
+            return text
+        except (TypeError, ValueError):
+            return text
+    if isinstance(value, bool):
+        return "1" if value else "0"
+    return str(value)
+
+
 def _js_literal(value: Any, schema: dict[str, Any] | None) -> str:
     """把 OpenAI 工具调用的 JSON 参数值转成官方 JS 判分器期望的源码字面量。"""
     typ = str((schema or {}).get("type") or "").lower()
@@ -324,12 +369,16 @@ def _js_literal(value: Any, schema: dict[str, Any] | None) -> str:
             return "true" if value.strip().lower() == "true" else "false"
         return "true" if value else "false"
     if typ == "bigint":
-        return f"{value}n"
-    if typ in {"integer", "float"}:
-        return str(value)
+        return f"{_numeric_text(value, integer=True)}n"
+    if typ == "integer":
+        return _numeric_text(value, integer=True)
+    if typ == "float":
+        return _numeric_text(value, integer=False)
     if typ == "string":
         return value if isinstance(value, str) else str(value)
     if typ in {"array", "dict"}:
+        if isinstance(value, str):
+            return value
         return json.dumps(value, ensure_ascii=False)
     if isinstance(value, str):
         return value
@@ -350,17 +399,17 @@ def _java_literal(
             return "true" if value.strip().lower() == "true" else "false"
         return "true" if value else "false"
     if low in {"integer", "byte", "short", "long"}:
-        text = str(value)
+        text = _numeric_text(value, integer=True)
         if low == "long" and not text.endswith(("l", "L")):
             text += "L"
         return text
     if low == "float":
-        text = str(value)
+        text = _numeric_text(value, integer=False)
         if not text.endswith(("f", "F")):
             text += "f"
         return text
     if low == "double":
-        return str(value)
+        return _numeric_text(value, integer=False)
     if low == "char":
         text = str(value)
         if len(text) == 3 and text[0] == "'" and text[-1] == "'":
@@ -498,6 +547,11 @@ async def _score_one(
     functions = item.get("function") or []
     tools = _tool_payload(functions)
     messages = _prompt_messages(item)
+    if not messages or messages[0].get("role") != "system":
+        messages = [
+            {"role": "system", "content": SINGLE_TOOL_USE_SYSTEM_PROMPT},
+            *messages,
+        ]
     started = time.perf_counter()
     error = ""
     result: dict[str, Any] = {}

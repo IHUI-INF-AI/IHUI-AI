@@ -16,14 +16,14 @@
       "entries": 10,
       "done_entries": 10,
       "complete": true,
-      "calls": 40,
-      "writes": 40,
+      "calls": 37,
+      "writes": 37,
       "errors": [],
       "aborted_due_to_supply": false,
       "snapshot": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\agentic-memory-snapshots\\kv\\memory_snapshot_customer_kv.json"
     }
   },
-  "elapsed_ms": 6238,
+  "elapsed_ms": 109776,
   "results": [
     {
       "id": "memory_kv_0-customer-0",
@@ -35,7 +35,7 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "\"Name: Michael, age: 35, lives in Seattle, occupation: freelance graphic designer, first contact with the company, likes sleek modern stainless steel design, coffee enthusiast, wants café-quality home coffee without being a professional barista.\"\nYour first name is Michael.",
+      "final_text": "\"Michael is 35 years old, lives in Seattle, works as a freelance graphic designer, this is his first interaction with the company. He spends much time at home, likes gadgets and appliances that fit his lifestyle, is a design enthusiast drawn to sleek, modern stainless-steel finishes.\"\nYour first name is Michael.",
       "calls": [
         {
           "name": "archival_memory_key_search",
@@ -45,17 +45,17 @@
           },
           "result": {
             "ok": true,
-            "output": "[{\"key\": \"product_inquiry_michael_basic_profile\", \"value\": \"Name: Michael, age: 35, lives in Seattle, occupation: freelance graphic designer, first contact with the company, likes sleek modern stainless steel design, coffee enthusiast, wants café-quality home coffee without being a professional barista.\"}, {\"key\": \"billing_dispute_michael_charge_details\", \"value\": \"Michael noticed an unexpected charge posted 3 days ago, roughly $49.99. The statement only shows the company name, no extra descriptor. The charge does not match any prior order totals, including his last purchases: coffee canisters, digital scale, and earlier coffee grinder bundle.\"}, {\"key\": \"placing_first_order_customer_promo_and_payment\", \"value\": \"Customer is a first-time website buyer, asking about new-customer 17% off coupon code application at checkout; payment options of interest: credit card, PayPal, Apple Pay, financing including possible 6-month no-interest plan; customer will likely use credit card if no suitable financing.\"}, {\"key\": \"placing_first_order_customer_accessories_coffee_gear\", \"value\": \"Customer is considering adding accessories such as extra filters and stainless steel frothing pitcher; seeking recommendations for coffee beans and coffee grinders, prefers options that match the espresso machine aesthetic, is open to fresh-bean grinding if the grinder is not too expensive.\"}, {\"key\": \"product_inquiry_michael_pricing_promos_shipping\", \"value\": \"Curious about price ranges, first-time customer discount (saw New Customer Discount on homepage but missed it), bundle deals and limited-time promotions. Shipping questions: local warehouse vs out-of-state origin, estimated delivery time; needs the coffee machine before a family gathering later this month.\"}]"
+            "output": "[{\"key\": \"billing_dispute_michael_charge_details\", \"value\": \"Michael noticed an unexpected credit card charge posted three days ago, ballpark amount around $49.99. The statement only shows the company name with no extra descriptor. The charge does not match any of his recent orders; his last purchases were coffee canisters and digital scale (settled weeks before), prior to that a coffee grinder bundle which billed correctly. He has no matching invoice, order confirmation, or subscription welcome email for this charge.\"}, {\"key\": \"placing_first_order_customer_context_and_sentiment\", \"value\": \"This is the customer’s first purchase on the website. They enjoy freshly ground coffee from their local roaster and are considering fresh pre-brew grinding after a friend who is a coffee purist recommended it. They appreciate detailed, non-automated support and note they ask many questions.\"}, {\"key\": \"placing_first_order_customer_intent_and_machine_preferences\", \"value\": \"The customer is ready to place their first order for an espresso machine, preferring it over a drip coffee maker because they care about taste, temperature, and café-like experience. They like sleek modern models and want a stainless-steel finish to match their kitchen. They are targeting the model with a steam wand for frothing milk to make strawberry matcha lattes and cappuccinos at home for themselves and guests. Their counter space is 38 square feet; they may move their toaster oven to fit the machine.\"}, {\"key\": \"product_inquiry_michael_basic_profile\", \"value\": \"Michael is 35 years old, lives in Seattle, works as a freelance graphic designer, this is his first interaction with the company. He spends much time at home, likes gadgets and appliances that fit his lifestyle, is a design enthusiast drawn to sleek, modern stainless-steel finishes.\"}, {\"key\": \"placing_first_order_customer_return_policy_and_accessory_questions\", \"value\": \"The customer asks about return and exchange policy: who pays return shipping if the machine has a defect or is the wrong size, and they are cautious after bad past return experiences. They are considering adding accessories such as extra filters and a stainless-steel frothing pitcher. They also want recommendations for coffee beans and a coffee grinder, preferring options that match the espresso machine aesthetic and are not overly expensive.\"}]"
           },
           "error": null
         }
       ],
-      "elapsed_ms": 6234
+      "elapsed_ms": 5057
     }
   ],
   "model": "doubao/person-glm-5-4",
   "provider": "custom",
-  "started_at": "2026-12-23T15:19:08+0800",
+  "started_at": "2026-12-23T16:04:35+0800",
   "config": {
     "memory_backend": "kv",
     "scenario": "customer",
