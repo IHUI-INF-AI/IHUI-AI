@@ -859,11 +859,14 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: '智能体平台',
-            summary: '智能体、工作台、画布、团队、研发流水线与云端运行。',
+            summary: '智能体、工作台、看板、计划、运行时、活动时间线、团队、研发流水线与云端运行。',
             href: '/agents',
             pages: [
               p('智能体工作台', '/agent-workbench'),
-              p('智能体画布', '/agent-canvas'),
+              p('智能体看板', '/agent-kanban'),
+              p('智能体计划', '/agent-plan'),
+              p('智能体运行时', '/agent-runtime'),
+              p('活动时间线', '/agent-timeline'),
               p('研发流水线', '/forge'),
               p('云端运行', '/cloud-run'),
             ],
