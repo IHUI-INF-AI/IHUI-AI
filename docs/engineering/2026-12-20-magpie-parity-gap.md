@@ -2020,3 +2020,12 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-dictation-partial.test.ts` 2 条：外壳边界静态断言（AnalyserNode/RMS/静音与最长句/1.2s partial/flushGen/Escape 停止）；VM 运行时执行 `window.claude.use("dictation")`，验证 start 在收到 listening 后 resolve、onPartial 收到 partial、offPartial 解绑、final 与 idle 状态结束。
 - **验证读数**：隔离 Vitest 新增听写边界测试 **2/2 通过**；外壳脚本抽取后 `node --check` 通过（`node_check_rc=0`）；相关既有测试与 TypeScript 诊断、Prettier 结果见本批提交前复跑读数。
 - **边界说明**：本批仅改动查看器外壳听写流程与测试，无 Web/RN 管理页或服务端接口改动；真实浏览器麦克风/MediaRecorder/AudioContext 交互仍需真实页面实拍验收（单测覆盖运行时状态机与外壳接线，不伪造真实录音）；不写生产库、未外发网络。
+
+### 第 347 批（2026-12-23）：Artifacts 能力指南按能力查询纠错（避免已落地能力被误报未实现）
+
+- **缺口与目标**：`artifact_guide` 在 Agent 按 `capabilities` 查询单个能力时只硬编码了 db/room/comments/downloads/files/mcp 六个分支，其余已在后续批次落地的 `dictation`、`tts`、`sample`、`user`、`artifact`、`assets`、`permissions` 全部落入兜底文案，错误返回“window.claude.use(...) resolves null because the capability is not implemented”；完整指南首段也漏列了 `dictation/tts/sample`。这会让 Agent 误判已有能力不可用。本批直接将按能力查询改为从同一份指南正文切片，不另写第二套能力说明。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：新增 `guideSection(name)`，db 仍取 `## db` 整段，其余能力从 `ARTIFACT_GUIDE_TEXT` 的 `## Other declared capabilities` 中以 `- <name>:` / `- <name> (` 单行切片生成 `## <name>`；`runGuide` 改为 `names.map(guideSection)`，删除六个硬编码分支与“not implemented”兜底；完整指南首段补列 `dictation, tts and sample`。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-mcp.test.ts`：在 `artifact_guide` 用例中逐项查询全部 12 个非 db 能力，断言返回各自 `## <能力>` 标题与关键 API 文案且不含 `not implemented`；完整指南断言含 `dictation, tts and sample`。
+- **验证读数**：隔离 Vitest `relay-magpie-artifacts-mcp.test.ts` **8/8 通过**、`relay-magpie-own-mcp.test.ts` **5/5 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：本批仅修正 MCP 指南输出与测试，无 Web/RN 管理页改动、无页面截图；`ARTIFACT_CAPABILITIES` 仍不含 `self` 别名（发布校验不接受该键，运行时仅保留旧数据兼容），指南中 `artifact (alias self)` 描述保持原样；不写生产库、未外发网络。
