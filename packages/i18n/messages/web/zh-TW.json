@@ -26206,7 +26206,11 @@
     "watchLabel": "檔案監聽",
     "startAction": "啟動",
     "watchTooltip": "監聽路徑：{path}\n啟動時間：{started}",
-    "noActiveWatch": "無活躍監聽"
+    "noActiveWatch": "無活躍監聽",
+    "generating": "生成中",
+    "apiStat": "API {count}",
+    "diffEmptyHint": "點擊「對比目前」產生 diff",
+    "commitShort": "提交：{sha}"
   },
   "sso": {
     "alreadyLoggedIn": "已登錄",

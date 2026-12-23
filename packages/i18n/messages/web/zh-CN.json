@@ -26216,7 +26216,11 @@
     "watchLabel": "文件监听",
     "startAction": "启动",
     "watchTooltip": "监听路径：{path}\n启动时间：{started}",
-    "noActiveWatch": "无活跃监听"
+    "noActiveWatch": "无活跃监听",
+    "generating": "生成中",
+    "apiStat": "API {count}",
+    "diffEmptyHint": "点击「对比当前」生成 diff",
+    "commitShort": "提交：{sha}"
   },
   "sso": {
     "alreadyLoggedIn": "已登录",

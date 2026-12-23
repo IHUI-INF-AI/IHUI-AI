@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { MarkdownViewer } from '@/components/media/MarkdownViewer'
 import { useSpecPanel } from './spec-panel/useSpecPanel'
@@ -50,6 +51,7 @@ import { SpecGenerateTab } from './spec-panel/SpecGenerateTab'
 
 export function SpecPanel({ className }: { className?: string }) {
   const p = useSpecPanel()
+  const t = useTranslations('specPanel')
 
   return (
     <div className={cn('rounded-xl bg-card p-3', className)}>
@@ -79,7 +81,7 @@ export function SpecPanel({ className }: { className?: string }) {
                 {p.diffResult?.diff ? (
                   <DiffView diff={p.diffResult.diff} className="text-label leading-5" />
                 ) : (
-                  <p className="text-label text-muted-foreground p-2">点击「对比当前」生成 diff</p>
+                  <p className="text-label text-muted-foreground p-2">{t('diffEmptyHint')}</p>
                 )}
               </div>
             )}

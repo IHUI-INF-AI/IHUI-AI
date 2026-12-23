@@ -26,9 +26,9 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
             }
             className="h-7 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
           >
-            <option value="text">纯文本</option>
+            <option value="text">{t('requirementPureText')}</option>
             <option value="markdown">markdown</option>
-            <option value="image_description">截图描述</option>
+            <option value="image_description">{t('requirementImageDescription')}</option>
           </NativeSelect>
         </Tooltip>
         <Button
@@ -47,7 +47,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
           ) : (
             <MagicIcon className="h-3 w-3" />
           )}
-          <span>{p.genLoading ? '生成中' : '生成 spec 草稿'}</span>
+          <span>{p.genLoading ? t('specDraftGenerating') : t('specDraftGenerate')}</span>
         </Button>
       </div>
       <Textarea
@@ -55,8 +55,8 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
         onChange={(e) => p.setRequirementInput(e.target.value)}
         placeholder={
           p.requirementFormat === 'image_description'
-            ? '描述截图内容(如:登录页有用户名/密码输入框 + 登录按钮 + 找回密码链接)'
-            : '需求描述(支持 markdown,LLM 生成 5 章节 spec 草稿)'
+            ? t('requirementImagePlaceholder')
+            : t('requirementTextPlaceholder')
         }
         rows={6}
         className="w-full rounded-md border border-line-container bg-background p-2 text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
@@ -78,10 +78,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
           <MarkdownViewer content={p.genResult.spec} />
         </div>
       ) : (
-        <p className="text-label text-muted-foreground p-2">
-          填写需求后点击「生成 spec 草稿」,LLM 生成包含 概述 / 模块结构 / API 契约 / 数据模型 /
-          测试用例 的 5 章节 spec
-        </p>
+        <p className="text-label text-muted-foreground p-2">{t('generateEmptyHint')}</p>
       )}
     </div>
   )

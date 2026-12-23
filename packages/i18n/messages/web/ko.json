@@ -26015,7 +26015,11 @@
     "watchLabel": "파일 감시",
     "startAction": "시작",
     "watchTooltip": "감시 경로: {path}\n시작 시간: {started}",
-    "noActiveWatch": "활성 감시 없음"
+    "noActiveWatch": "활성 감시 없음",
+    "generating": "생성 중",
+    "apiStat": "API {count}",
+    "diffEmptyHint": "\"현재와 비교\"를 눌러 diff를 생성하세요",
+    "commitShort": "커밋: {sha}"
   },
   "sso": {
     "alreadyLoggedIn": "이미 로그인됨",

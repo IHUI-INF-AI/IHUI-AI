@@ -26015,7 +26015,11 @@
     "watchLabel": "ファイル監視",
     "startAction": "開始",
     "watchTooltip": "監視パス：{path}\n開始時刻：{started}",
-    "noActiveWatch": "アクティブな監視はありません"
+    "noActiveWatch": "アクティブな監視はありません",
+    "generating": "生成中",
+    "apiStat": "API {count}",
+    "diffEmptyHint": "「現在と比較」を押すと diff を生成します",
+    "commitShort": "コミット：{sha}"
   },
   "sso": {
     "alreadyLoggedIn": "ログインみ",
