@@ -57,6 +57,7 @@ import { cn } from '@/lib/utils'
 import { normalizeTaskList } from '@/lib/task-view-model'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import { type AgentTaskView, isDefaultWorkspacePath, workspaceLabel } from '@/lib/agent-task-view'
 import {
   EmptyState,
@@ -574,7 +575,8 @@ export function AgentTaskCenter({
             <p className="flex items-center justify-center gap-1 pt-1 text-caption text-muted-foreground">
               {t('footerHint')}
               <Link
-                href="/chat"
+                href="/"
+                onClick={() => useAiPanelStore.getState().openPanel()}
                 className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
               >
                 {t('openChat')}

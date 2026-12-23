@@ -16,6 +16,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Cloud, Cpu, ExternalLink, KeyRound, Rocket, ShieldCheck } from 'lucide-react'
 import { FREE_AI_PATHS, type FreeAiIconName } from '@ihui/shared/data/free-ai'
+import { useAiPanelStore } from '@/stores/ai-panel'
 
 import { FreeTokenRadar } from './FreeTokenRadar'
 import { FreeTokenCards } from './FreeTokenCards'
@@ -123,7 +124,8 @@ export function FreeAiContent() {
       {/* 完成后 */}
       <div className="mt-6 text-center">
         <Link
-          href="/chat"
+          href="/"
+          onClick={() => useAiPanelStore.getState().openPanel()}
           className="inline-flex items-center gap-1.5 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90"
         >
           <Rocket className="h-4 w-4" />

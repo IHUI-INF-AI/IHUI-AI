@@ -24,6 +24,7 @@ import { SITE_ORIGIN } from '@/lib/site-origin'
 import type { ToolCall } from '@/stores/chat'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { useAiPanelStore } from '@/stores/ai-panel'
 
 /** Markdown/推理/工具回放仅在读取到消息后按需加载:分享页初始加载态不下载整套对话渲染栈。 */
 const MarkdownStream = dynamic(
@@ -110,7 +111,8 @@ export default function ChatSharePage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
       <Link
-        href="/chat"
+        href="/"
+        onClick={() => useAiPanelStore.getState().openPanel()}
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />

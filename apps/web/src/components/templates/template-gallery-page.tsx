@@ -42,6 +42,8 @@ interface TemplateGalleryPageProps<T extends TemplateGalleryItem> {
   description: string
   backHref: string
   backLabel: string
+  /** 返回链接的附加点击动作(如对话模板返回时展开 AI 面板) */
+  onBack?: () => void
   queryKey: string[]
   fetchData: () => Promise<TemplateGalleryData<T>>
   /** 取模板正文：对话用 content，绘图用 prompt */
@@ -65,6 +67,7 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
   description,
   backHref,
   backLabel,
+  onBack,
   queryKey,
   fetchData,
   content,
@@ -102,6 +105,7 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       <Link
         href={backHref}
+        onClick={onBack}
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
