@@ -29,7 +29,8 @@ import { makeArgHas } from './lib/script-utils.mjs'
  * 留在 minutesWall、口径记在 outcome/chargeCapped;成功轮与未给 --outcome 的旧调用方保持旧口径。
  * 配置了 `exemptFailedRounds: true` 的类别(现为 deploy):失败轮只在台账留痕并计入 failDay,
  * 不占任何额度(次数/分钟/token 都不计);成功轮与未知轮仍按真实用量计入额度。
- * 部署类别不配 perHour/perDay(不设次数额度),只保留 minutesPerDay 的 24 小时墙钟上限防失控。
+ * 部署类别 2026-12-23 按机主指令取消全部上限(unlimited:true),不配 perHour/perDay/minutesPerDay,
+ * 只保留台账记账供诊断,部署不再被自身额度暂停。
  */
 import { readFileSync, writeFileSync, mkdirSync, appendFileSync, existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
@@ -67,6 +68,7 @@ const CAP_KEYS = [
  */
 const FAILURE_CAP_KEY = 'failChargeCapMinutes'
 const EXEMPT_FAILED_KEY = 'exemptFailedRounds'
+const UNLIMITED_KEY = 'unlimited'
 const CHARGE_OUTCOMES = ['ok', 'fail', 'unknown']
 
 /** 配置形状锁:每个 kind 至少一条 cap,数值必须是正数;坏形状抛。 */
@@ -86,7 +88,10 @@ export function loadCaps(rawText) {
     const k = kinds[id]
     if (!k || typeof k !== 'object') throw new Error(`kinds.${id} 不是对象`)
     const keys = Object.keys(k).filter((x) => CAP_KEYS.includes(x))
-    if (keys.length === 0) throw new Error(`kinds.${id} 缺任一上限(可用:${CAP_KEYS.join('/')})`)
+    if (UNLIMITED_KEY in k && typeof k[UNLIMITED_KEY] !== 'boolean')
+      throw new Error(`kinds.${id}.${UNLIMITED_KEY} 必须是布尔值`)
+    if (keys.length === 0 && k[UNLIMITED_KEY] !== true)
+      throw new Error(`kinds.${id} 缺任一上限(可用:${CAP_KEYS.join('/')}；或 unlimited:true 表示不限)`)
     for (const key of keys) {
       if (!Number.isFinite(k[key]) || k[key] <= 0) throw new Error(`kinds.${id}.${key} 必须是正数`)
     }
