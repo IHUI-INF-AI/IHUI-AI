@@ -1111,9 +1111,8 @@ export type RootStackParamList = {
 }
 
 // MainStackParamList / MainTabKey / mainScreenForTab 已提取到 tab-utils.ts,
-// 避免 RootNavigator ↔ screen 的 require cycle。此处 re-export 保持向后兼容。
+// 避免 RootNavigator ↔ screen 的 require cycle。
 import type { MainStackParamList } from './tab-utils'
-export { mainScreenForTab, type MainTabKey } from './tab-utils'
 
 const RootStack = createNativeStackNavigator<RootStackParamList>()
 // Main 用隐藏 tab bar 的 Bottom Tabs 而非 Stack:
