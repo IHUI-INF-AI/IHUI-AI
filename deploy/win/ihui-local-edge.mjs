@@ -7526,10 +7526,15 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
     console.log(`${new Date().toISOString()} staged prehydrate skipped: prebuild manifests missing/invalid for ${targetColor}:${sha.slice(0, 10)}`)
     return { publicPrepared: 0, dynamicPrepared: 0, skipped: true }
   }
+  // 切流前只预水合高频优先页（预热顺序前部即全部默认中文公开页，含首页/定价/下载页/文档），
+  // 其余暂存原始 HTML 保留给切流后活跃色预热按需水合并补齐：此前对 3300+ 条目逐条重压缩要 20 分钟以上，
+  // 必然拖穿切流等待门并让部署轮反复超时。
+  const publicPrehydrateMax = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_MAX || 600) || 600)
+  const publicItems = [...bucket.entries.values()].filter((staged) => staged && staged.key).slice(0, publicPrehydrateMax)
+  const dynamicPrehydrateMax = Math.max(0, Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_DYNAMIC_MAX || 96) || 96)
+  const dynamicItems = [...bucket.dynamicEntries.entries()].slice(0, dynamicPrehydrateMax)
   const preparedPublic = new Map()
   const preparedDynamic = new Map()
-  const publicItems = [...bucket.entries.values()].filter((staged) => staged && staged.key)
-  const dynamicItems = [...bucket.dynamicEntries.entries()]
   const report = () => { if (onProgress) onProgress(preparedPublic.size, preparedDynamic.size) }
   const publicWorker = async (cursorRef) => {
     while (cursorRef.i < publicItems.length) {
