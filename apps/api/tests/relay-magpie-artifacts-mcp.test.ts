@@ -372,7 +372,7 @@ describe('artifacts MCP tools', () => {
     expect(textOf(dbOnly)).toContain('artifact_data actions')
     expect(textOf(dbOnly)).not.toContain('## Other declared')
     expect(textOf(guide)).toContain(
-      'dictation, tts, sample, embed, reads, trace, endpoints, server, session and call',
+      'dictation, tts, sample, embed, reads, trace, endpoints, server, session, call and ui',
     )
     expect(textOf(guide)).toContain('room, network')
     const guideExpectations: Record<string, string> = {
