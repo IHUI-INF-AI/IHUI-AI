@@ -12,7 +12,7 @@ export const phoneSchema = z
 /** 通用账号:手机号 / 邮箱 / 用户名 */
 const accountSchema = z.string().min(3, 'auth.invalidAccount').max(72, 'auth.invalidAccount')
 
-export const loginSchema = z.object({
+const loginSchema = z.object({
   account: accountSchema,
   password: z.string().min(6, 'auth.invalidPassword'),
 })

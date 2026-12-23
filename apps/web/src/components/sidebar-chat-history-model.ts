@@ -7,7 +7,7 @@ import {
 } from '@ihui/shared/chat/conversation-date-group'
 import { getOrgMeta, type ConversationOrgMap } from '@ihui/shared/utils/conversation-org'
 
-export type SidebarConversationGroupKey = 'today' | 'thisWeek' | 'thisMonth' | 'earlier'
+type SidebarConversationGroupKey = 'today' | 'thisWeek' | 'thisMonth' | 'earlier'
 
 interface ConversationTimeFields {
   lastMessageAt?: string | null

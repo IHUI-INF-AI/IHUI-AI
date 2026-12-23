@@ -1590,3 +1590,40 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-runtime.test.ts`：扩展既有 SSE 测试，在路径事件之后删除制品，断言收到 `data: {}` 且响应流正常结束。
 - **验证读数**：隔离 Vitest 共 **37/37 通过**（7 个测试文件）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 21 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：纯后端事件流边界，无 Web/RN 管理页改动、无页面截图；删除事件仍只在同进程广播，跨进程删除依赖 SSE 每 2 秒轮询与页面后续请求发现；sample/comments/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。
+
+### 第 310 批（2026-12-23）：Artifacts 评论存储、外壳令牌、评论 API 与外壳事件流
+
+- **缺口与目标**：第 307 批台账登记 `comments` 仍返回 null。本批先落评论后端底座：独立评论文件、外壳令牌、页面令牌与外壳令牌分权、评论读写 API 与 `/a/:ref/_api/shell` 事件流，为下一步外壳页面与页面运行时 `comments` 能力做准备。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-comments.ts`：对齐上游 `internal/artifact/comments.go` 的数据模型与限制，`comments.json` 与 `meta.json` 同目录，临时文件 + rename 原子写（0600），复用共享文件锁 `.lock`；正文 1..4096 字节 UTF-8 且只允许换行与制表符控制字符，锚点 path/name 二选一、x/y 截到 0..1；最多 500 线程、每线程 200 条评论；人物回复会重新打开已解决线程，代理回复不会；删除最后一条评论时线程一并删除；暴露 `commentsStamp` 供跨进程轮询。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-events.ts`：事件增加 `comments` 标记，新增 `emitArtifactComments(id)`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增与页面令牌分开派生的外壳令牌 `artifactShellToken`（HMAC 输入为 `artifact-shell\0<id>`）及校验函数。
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-shell-api.ts`：`POST /a/<ref>/_api/comments` 接受外壳令牌执行 `can/list/create/reply/resolve/delete/stop`，页面令牌只可 `can`，其余操作返回 403 `consent_required`；`send` 暂无代理接线，如实返回 503 `claude_unavailable`；`GET /a/<ref>/_api/shell?t=` 为外壳独占 SSE，评论变化推 `{comments:true}`、发布推 `{version:n}`、删除制品结束流，并每 2 秒轮询评论时间戳与最新版本补齐跨进程变化。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts` 与 `apps/api/src/routes/magpie-artifacts-page.ts`：接入 `comments` 调用与 `/a/:ref/_api/shell` 路由。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-comments.test.ts` 3 条：评论校验/排序/重新打开；页面与外壳令牌分权及增删改查；外壳 SSE 推送评论与版本并在删除制品时结束。
+- **验证读数**：隔离 Vitest 共 **40/40 通过**（8 个测试文件，新增 3 条；首次运行一条既有租约计时断言因负载抖动报 750ms 未达 800ms，复跑通过）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 22 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：纯后端存储/API/事件流，无 Web/RN 管理页改动、无页面截图；外壳 HTML/JS、页面运行时 `comments` 的 postMessage 桥与把评论发给代理修改页面尚未接线；sample/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。
+
+### 第 311 批（2026-12-23）：Artifacts 查看器外壳、版本切换与页面运行时 comments 能力
+
+- **缺口与目标**：第 310 批完成评论后端，但浏览器标签直接打开页面仍直接返回沙箱页面，没有外壳评论面板；`window.claude.use("comments")` 仍返回 null。本批补齐查看器外壳页面、版本切换、评论面板与页面运行时 postMessage 桥。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：`artifactShellHtml` 生成独立 nonce CSP 外壳（`default-src 'none'`、`frame-ancestors 'none'`、无 ACAO、no-store），顶栏含 Add comments、Comments 面板开关与 vN 版本菜单（Latest 标记、label、agent 名、相对时间，切换走 `<base><id>@<n>/` 或最新 `<base><id>/`）；左侧 iframe 以同地址加 `#magpie-page` 加载沙箱页面；右侧评论面板支持 Open/Resolved/All 过滤、线程卡片、回复、Resolve/Reopen、Delete（确认一次）、整页评论输入框；外壳通过 `/_api/shell` SSE 监听评论与版本变化；通过 `postMessage` 接收页面请求，只认 `e.source === iframe.contentWindow`。
+  - 修改 `apps/api/src/routes/magpie-artifacts-page.ts`：`Sec-Fetch-Dest: document` 且请求页面本身（非辅助 HTML 文件）时返回外壳；iframe 请求返回原沙箱页面与注入运行时；外壳响应覆盖为外壳 CSP、隐藏/不设 ACAO、no-store。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：`window.claude.use("comments")` 在版本声明 `comments` 时可用，提供 `can()`（页面令牌直连，只能查询）、`create/reply/resolve/delete/openComposer`（postMessage 交给外壳代写并等待回复，15 秒超时）、`anchorFor(element, x, y)`（唯一 id 用 `#id`，否则 nth-of-type 路径，坐标截到 0..1）、`sendToClaude` 如实拒绝 `consent_required`、`canSendToClaude` 返回 `unsupported`；增加评论模式点击捕获：忽略 `[data-uncommentable]`，优先 `[data-comment-target]`，把锚点/标签/引用发给外壳打开输入框；对外壳消息做来源校验。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`artifact_guide` 如实说明 `comments` 已实现及用法，剩余 sample/downloads/tts/dictation/mcp/files 仍返回 null。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：新增 3 条，验证 document 导航得到外壳（nonce CSP、无 ACAO、no-store、外壳令牌与页面令牌不同）、iframe 得到带运行时的沙箱页面；VM 验证 `use("comments")`、`can()`、`anchorFor`、`create()` 经 postMessage 往返、`sendToClaude` 拒绝；验证外壳 HTML 标题转义与 nonce 脚本。
+  - 合入并行提交 `dc029bfb16` 对三个共享文件的“去未使用导出”清理，避免整文件覆盖回退。
+- **验证读数**：隔离 Vitest 共 **43/43 通过**（8 个测试文件，新增 3 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 22 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过。
+- **边界说明**：无 Web/RN 管理页改动、无截图；外壳为独立服务端 HTML/JS，不是桌面/RN 界面；评论发给代理修改页面（send/stop 运行代理队列）、评论图片、33ms 等与上游完全一致的细节尚未实现，`send` 返回 503 `claude_unavailable`；sample/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。
+
+### 第 312 批（2026-12-23）：Artifacts 页面 `downloads.save` 下载能力与外壳确认保存
+
+- **缺口与目标**：上游 Artifacts 页面可用 `window.claude.use("downloads").save({filename, data})` 把文件交给查看器外壳，由查看器确认保存；本仓 `served.downloads` 尚未提供且 `artifact_guide` 仍声明未实现。本批补齐页面运行时文件校验与外壳确认保存弹窗，复用现有外壳 postMessage 通道与外壳页面。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `downloads` 能力（仅版本声明 `downloads` 时 `use("downloads")` 返回对象）。`save` 非对象/文件名非字符串或超过 512 字符报 `bad_request`，带 `request` 字段报 `request_unknown`；文件名清理控制与不可见字符、把 `/ \ : * ? " < > |` 替换为 `_`、折叠空白、去掉开头点号并按 UTF-8 240 字节截断保留扩展名；扩展名白名单与上游一致（gif/png/jpg/jpeg/webp/mp4/webm/txt/json/md/docx/pptx/epub/csv/ttf/html/svg/pdf/xlsx/zip/fig，`mov` 单独报 `not_signed`），不在表内报 `rejected_extension`；接受字符串、Blob、ArrayBuffer 或视图，空数据报 `bad_request`，超过 64 MiB 报 `too_large`；没有外壳父窗口报 `unavailable`；通过 `parent.postMessage({source:"magpie-page",t:"save",req,filename,size,blob})` 发给外壳并等待 `save-response`，成功返回 `{status:"saved"}`，拒绝/限流映射为 `declined`/`rate_limited`；`served` 增加 `downloads` 并把 `downloads` 加入 `impls`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：外壳 HTML 新增保存确认弹窗（标题、文件大小与文件名、Save/Cancel 按钮）及样式；外壳脚本校验文件名与大小、同一时间只允许一个待确认文件（第二个回 `rate_limited`）、弹窗出现 400ms 内按钮不可点且忽略 Escape、60 秒无人响应自动按 `declined` 处理、Cancel/Escape 回 `declined`；Save 时强制以 `application/octet-stream` 建 Blob 并用 `<a download>` 触发浏览器保存，不按页面声明的类型打开。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`artifact_guide` 增加 `downloads` 已实现说明，未实现清单改为 `sample, tts, dictation, mcp, files`。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：新增下载测试，验证 `mov` 为 `not_signed`、非白名单扩展名被拒、带 `request` 被拒、空数据被拒、文件名清理为 `_a_b_.txt`、postMessage 载荷内容、外壳 `saved` 与 `declined` 回包处理，以及外壳脚本含确认弹窗逻辑。
+- **验证读数**：隔离 Vitest 共 **44/44 通过**（8 个测试文件，新增 1 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 22 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过。
+- **边界说明**：无 Web/RN 管理页改动、无截图；保存动作发生在外壳页面，由浏览器真实用户点击 Save 才会落盘；`sample/tts/dictation/mcp/files` 仍未实现；不写生产库、不外发网络。

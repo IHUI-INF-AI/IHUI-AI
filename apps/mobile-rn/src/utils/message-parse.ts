@@ -3,4 +3,4 @@
 
 // 富内容解析唯一实现已下沉到 @ihui/shared/chat/message-parse；本文件只做兼容转发，
 // 既有 import 路径与单测不需要迁移，避免出现第二份解析器。
-export { parseMessageContent, type ContentSegment } from '@ihui/shared/chat/message-parse'
+export { parseMessageContent } from '@ihui/shared/chat/message-parse'

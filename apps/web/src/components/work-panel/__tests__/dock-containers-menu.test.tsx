@@ -944,6 +944,9 @@ describe('DockContainersMenu 设备与外设指纹', () => {
       colorScheme: 'light',
       reducedMotion: 'no-preference',
       contrast: 'less',
+      reducedTransparency: 'reduce',
+      forcedColors: 'active',
+      invertedColors: 'inverted',
     }
     vi.mocked(getDockedBrowserContainers).mockResolvedValue({
       active: 'default',
@@ -965,6 +968,9 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     const scheme = screen.getByLabelText('dockContainerColorScheme') as HTMLSelectElement
     const motion = screen.getByLabelText('dockContainerReducedMotion') as HTMLSelectElement
     const contrast = screen.getByLabelText('dockContainerContrast') as HTMLSelectElement
+    const transparency = screen.getByLabelText('dockContainerReducedTransparency') as HTMLSelectElement
+    const forced = screen.getByLabelText('dockContainerForcedColors') as HTMLSelectElement
+    const inverted = screen.getByLabelText('dockContainerInvertedColors') as HTMLSelectElement
     expect(scheme.value).toBe('light')
     expect(Array.from(scheme.options).map((o) => o.value)).toEqual(['', 'light', 'dark'])
     expect(motion.value).toBe('no-preference')
@@ -980,6 +986,16 @@ describe('DockContainersMenu 设备与外设指纹', () => {
       'less',
       'no-preference',
     ])
+    expect(transparency.value).toBe('reduce')
+    expect(Array.from(transparency.options).map((o) => o.value)).toEqual([
+      '',
+      'reduce',
+      'no-preference',
+    ])
+    expect(forced.value).toBe('active')
+    expect(Array.from(forced.options).map((o) => o.value)).toEqual(['', 'active', 'none'])
+    expect(inverted.value).toBe('inverted')
+    expect(Array.from(inverted.options).map((o) => o.value)).toEqual(['', 'inverted', 'none'])
     const extra = document.createElement('option')
     extra.value = 'sepia'
     extra.textContent = 'sepia'
@@ -992,6 +1008,9 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     fireEvent.change(scheme, { target: { value: 'dark' } })
     fireEvent.change(motion, { target: { value: 'reduce' } })
     fireEvent.change(contrast, { target: { value: 'more' } })
+    fireEvent.change(transparency, { target: { value: 'no-preference' } })
+    fireEvent.change(forced, { target: { value: 'none' } })
+    fireEvent.change(inverted, { target: { value: 'none' } })
     fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
     await waitFor(() => {
       expect(dockedBrowserContainerUpdate).toHaveBeenCalledWith(
@@ -1000,6 +1019,9 @@ describe('DockContainersMenu 设备与外设指纹', () => {
           colorScheme: 'dark',
           reducedMotion: 'reduce',
           contrast: 'more',
+          reducedTransparency: 'no-preference',
+          forcedColors: 'none',
+          invertedColors: 'none',
         }),
       )
     })
@@ -1047,6 +1069,59 @@ describe('DockContainersMenu 设备与外设指纹', () => {
       expect(dockedBrowserContainerUpdate).toHaveBeenCalledWith(
         'audio',
         expect.objectContaining({ audioSampleRate: '44100' }),
+      )
+    })
+  })
+
+  it('展示并提交存储配额，非法值拦截保存', async () => {
+    const quotaContainer: DockedBrowserContainer = {
+      ...container,
+      id: 'quota',
+      name: '配额号',
+      storageQuotaMb: 2048,
+    }
+    vi.mocked(getDockedBrowserContainers).mockResolvedValue({
+      active: 'default',
+      containers: [quotaContainer],
+    })
+    render(
+      <DockContainersMenu
+        t={t}
+        x={0}
+        y={0}
+        containers={[quotaContainer]}
+        active="default"
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
+        onOpenTabIn={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnv: 配额号' }))
+    const quota = screen.getByLabelText('dockContainerStorageQuota') as HTMLSelectElement
+    expect(quota.value).toBe('2048')
+    expect(Array.from(quota.options).map((o) => o.value)).toEqual([
+      '',
+      '512',
+      '1024',
+      '2048',
+      '4096',
+      '8192',
+    ])
+    const extra = document.createElement('option')
+    extra.value = '16384'
+    extra.textContent = '16384'
+    quota.appendChild(extra)
+    fireEvent.change(quota, { target: { value: '16384' } })
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
+    expect(toast.error).toHaveBeenCalledWith('dockContainerStorageQuotaInvalid')
+    expect(dockedBrowserContainerUpdate).not.toHaveBeenCalled()
+
+    fireEvent.change(quota, { target: { value: '512' } })
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
+    await waitFor(() => {
+      expect(dockedBrowserContainerUpdate).toHaveBeenCalledWith(
+        'quota',
+        expect.objectContaining({ storageQuotaMb: '512' }),
       )
     })
   })

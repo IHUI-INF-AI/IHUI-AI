@@ -23,7 +23,7 @@ type SuperAgentStage =
   | { stage: 'idle' }
   | { stage: 'ended' }
 
-export interface SuperAgentPanelView {
+interface SuperAgentPanelView {
   needsPerson: {
     ticketId: string
     stage: SuperAgentStage

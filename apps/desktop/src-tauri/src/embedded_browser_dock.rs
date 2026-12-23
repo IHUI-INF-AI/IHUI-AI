@@ -117,6 +117,9 @@ struct DockContainer {
     /// 容器级设备内存 GB（navigator.deviceMemory）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     device_memory: Option<u32>,
+    /// 容器级存储配额 MB（navigator.storage.estimate().quota，512/1024/2048/4096/8192）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    storage_quota_mb: Option<u32>,
     /// 容器级 WebGL 厂商字符串（UNMASKED_VENDOR_WEBGL）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     webgl_vendor: Option<String>,
@@ -228,6 +231,15 @@ struct DockContainer {
     /// 容器级对比度媒体查询（more / less / no-preference）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     contrast: Option<String>,
+    /// 容器级减少透明度媒体查询（reduce / no-preference）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reduced_transparency: Option<String>,
+    /// 容器级强制颜色模式媒体查询（active / none）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    forced_colors: Option<String>,
+    /// 容器级反色显示媒体查询（inverted / none）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    inverted_colors: Option<String>,
     /// 容器级通知权限状态（granted / denied / default）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     notification_permission: Option<String>,
@@ -265,6 +277,7 @@ fn default_container() -> DockContainer {
         locale: None,
         cpu_cores: None,
         device_memory: None,
+        storage_quota_mb: None,
         webgl_vendor: None,
         webgl_renderer: None,
         screen_width: None,
@@ -302,6 +315,9 @@ fn default_container() -> DockContainer {
         color_scheme: None,
         reduced_motion: None,
         contrast: None,
+        reduced_transparency: None,
+        forced_colors: None,
+        inverted_colors: None,
         notification_permission: None,
         camera_permission: None,
         microphone_permission: None,
@@ -543,6 +559,20 @@ fn clean_container_device_memory(raw: &str) -> Result<Option<u32>, String> {
         .filter(|v| (1..=64).contains(v))
         .map(Some)
         .ok_or_else(|| "设备内存需为 1-64 的整数（GB）".to_string())
+}
+
+/// 规范化容器存储配额（MB）：空串清除；仅支持 512 / 1024 / 2048 / 4096 / 8192。
+fn clean_container_storage_quota_mb(raw: &str) -> Result<Option<u32>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<u32>()
+        .ok()
+        .filter(|v| matches!(*v, 512 | 1024 | 2048 | 4096 | 8192))
+        .map(Some)
+        .ok_or_else(|| "存储配额仅支持 512 MB / 1 GB / 2 GB / 4 GB / 8 GB".to_string())
 }
 
 /// 规范化容器 WebGL 厂商/渲染器字符串：空串清除，拒绝控制字符与超长内容。
@@ -998,6 +1028,42 @@ fn clean_container_contrast(raw: &str) -> Result<Option<String>, String> {
     Err("对比度偏好仅支持 more / less / no-preference".to_string())
 }
 
+/// 规范化容器减少透明度媒体查询：空串清除，仅接受 reduce / no-preference。
+fn clean_container_reduced_transparency(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "reduce" | "no-preference") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("减少透明度偏好仅支持 reduce / no-preference".to_string())
+}
+
+/// 规范化容器强制颜色模式媒体查询：空串清除，仅接受 active / none。
+fn clean_container_forced_colors(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "active" | "none") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("强制颜色模式仅支持 active / none".to_string())
+}
+
+/// 规范化容器反色显示媒体查询：空串清除，仅接受 inverted / none。
+fn clean_container_inverted_colors(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "inverted" | "none") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("反色显示偏好仅支持 inverted / none".to_string())
+}
+
 /// 规范化容器通知权限状态：空串清除，仅接受 granted / denied / default。
 fn clean_container_notification_permission(raw: &str) -> Result<Option<String>, String> {
     let trimmed = raw.trim();
@@ -1178,6 +1244,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     let text_metrics_noise = spec.text_metrics_noise == Some(true);
     let audio_noise = spec.audio_noise == Some(true);
     let audio_sample_rate = spec.audio_sample_rate.filter(|v| matches!(*v, 44100 | 48000));
+    let storage_quota_mb = spec
+        .storage_quota_mb
+        .filter(|v| matches!(*v, 512 | 1024 | 2048 | 4096 | 8192));
     let webgl_noise = spec.webgl_noise == Some(true);
     let client_rects_noise = spec.client_rects_noise == Some(true);
     let platform = spec
@@ -1275,6 +1344,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .as_deref()
         .map(str::trim)
         .filter(|v| matches!(*v, "more" | "less" | "no-preference"));
+    let reduced_transparency = spec
+        .reduced_transparency
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "reduce" | "no-preference"));
+    let forced_colors = spec
+        .forced_colors
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "active" | "none"));
+    let inverted_colors = spec
+        .inverted_colors
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "inverted" | "none"));
     let notification_permission = spec
         .notification_permission
         .as_deref()
@@ -1304,6 +1388,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && !text_metrics_noise
         && !audio_noise
         && audio_sample_rate.is_none()
+        && storage_quota_mb.is_none()
         && !webgl_noise
         && !client_rects_noise
         && !has_system_fp
@@ -1325,6 +1410,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && color_scheme.is_none()
         && reduced_motion.is_none()
         && contrast.is_none()
+        && reduced_transparency.is_none()
+        && forced_colors.is_none()
+        && inverted_colors.is_none()
         && notification_permission.is_none()
         && camera_permission.is_none()
         && microphone_permission.is_none()
@@ -1438,6 +1526,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         || color_scheme.is_some()
         || reduced_motion.is_some()
         || contrast.is_some()
+        || reduced_transparency.is_some()
+        || forced_colors.is_some()
+        || inverted_colors.is_some()
     {
         let sw = spec
             .screen_width
@@ -1463,6 +1554,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             serde_json::to_string(&reduced_motion).unwrap_or_else(|_| "null".to_string());
         let contrast_json =
             serde_json::to_string(&contrast).unwrap_or_else(|_| "null".to_string());
+        let reduced_transparency_json =
+            serde_json::to_string(&reduced_transparency).unwrap_or_else(|_| "null".to_string());
+        let forced_colors_json =
+            serde_json::to_string(&forced_colors).unwrap_or_else(|_| "null".to_string());
+        let inverted_colors_json =
+            serde_json::to_string(&inverted_colors).unwrap_or_else(|_| "null".to_string());
         let mobile_json = {
             let ua = spec.user_agent.as_deref().unwrap_or("").to_ascii_lowercase();
             let plat = spec.platform.as_deref().unwrap_or("").to_ascii_lowercase();
@@ -1481,6 +1578,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const SW = __SW__, SH = __SH__, DPR = __DPR__, CDEPTH = __CDEPTH__;
   const TOUCH = __TOUCH__, MOBILE = __MOBILE__;
   const COLOR_SCHEME = __COLOR_SCHEME__, REDUCED_MOTION = __REDUCED_MOTION__, CONTRAST = __CONTRAST__;
+  const REDUCED_TRANSPARENCY = __REDUCED_TRANSPARENCY__, FORCED_COLORS = __FORCED_COLORS__, INVERTED_COLORS = __INVERTED_COLORS__;
   const def = function (obj, key, val) {
     if (!obj || val === null) return;
     try { Object.defineProperty(obj, key, { get: function () { return val; }, configurable: true }); } catch (e) {}
@@ -1656,6 +1754,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           if (v !== 'more' && v !== 'less' && v !== 'no-preference') return null;
           return v === CONTRAST;
         }
+        if (f === 'prefers-reduced-transparency') {
+          if (REDUCED_TRANSPARENCY === null) return null;
+          if (v !== 'reduce' && v !== 'no-preference') return null;
+          return v === REDUCED_TRANSPARENCY;
+        }
+        if (f === 'forced-colors') {
+          if (FORCED_COLORS === null) return null;
+          if (v !== 'active' && v !== 'none') return null;
+          return v === FORCED_COLORS;
+        }
+        if (f === 'inverted-colors') {
+          if (INVERTED_COLORS === null) return null;
+          if (v !== 'inverted' && v !== 'none') return null;
+          return v === INVERTED_COLORS;
+        }
         return null;
       };
       const evalQuery = function (q) {
@@ -1734,7 +1847,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__MOBILE__", &mobile_json)
         .replace("__COLOR_SCHEME__", &color_scheme_json)
         .replace("__REDUCED_MOTION__", &reduced_motion_json)
-        .replace("__CONTRAST__", &contrast_json);
+        .replace("__CONTRAST__", &contrast_json)
+        .replace("__REDUCED_TRANSPARENCY__", &reduced_transparency_json)
+        .replace("__FORCED_COLORS__", &forced_colors_json)
+        .replace("__INVERTED_COLORS__", &inverted_colors_json);
         js.push_str(&screen);
     }
     if canvas_noise {
@@ -1987,6 +2103,34 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
 "#
             .replace("__RATE__", &rate.to_string());
         js.push_str(&audio_hardware);
+    }
+    if let Some(mb) = storage_quota_mb {
+        let quota_bytes = (mb as u64) * 1024 * 1024;
+        let storage_quota = r#"(function () {
+  if (window.__ihuiStorageQuotaPatched) return;
+  try { Object.defineProperty(window, '__ihuiStorageQuotaPatched', { value: true, configurable: true }); } catch (e) {}
+  const QUOTA = __QUOTA__;
+  const SM = window.StorageManager && window.StorageManager.prototype;
+  if (!SM || typeof SM.estimate !== 'function') return;
+  const orig = SM.estimate;
+  const wrapped = function () {
+    return Promise.resolve(orig.apply(this, arguments)).then(function (est) {
+      const out = Object.assign({}, est || {});
+      out.quota = QUOTA;
+      if (typeof out.usage !== 'number' || out.usage < 0) out.usage = 0;
+      if (out.usage > QUOTA) out.usage = Math.floor(QUOTA * 0.01);
+      if (out.usageDetails && typeof out.usageDetails === 'object') {
+        out.usageDetails = Object.assign({}, out.usageDetails);
+      }
+      return out;
+    }, function () { return { quota: QUOTA, usage: 0 }; });
+  };
+  try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
+  try { Object.defineProperty(SM, 'estimate', { configurable: true, writable: true, value: wrapped }); } catch (e) {}
+})();
+"#
+            .replace("__QUOTA__", &quota_bytes.to_string());
+        js.push_str(&storage_quota);
     }
     if webgl_noise {
         let webgl_noise_js = r#"(function () {
@@ -3632,6 +3776,7 @@ fn containers_json(app: &AppHandle) -> Value {
                 "locale": c.locale,
                 "cpuCores": c.cpu_cores,
                 "deviceMemory": c.device_memory,
+                "storageQuotaMb": c.storage_quota_mb,
                 "webglVendor": c.webgl_vendor,
                 "webglRenderer": c.webgl_renderer,
                 "screenWidth": c.screen_width,
@@ -3669,6 +3814,9 @@ fn containers_json(app: &AppHandle) -> Value {
                 "colorScheme": c.color_scheme,
                 "reducedMotion": c.reduced_motion,
                 "contrast": c.contrast,
+                "reducedTransparency": c.reduced_transparency,
+                "forcedColors": c.forced_colors,
+                "invertedColors": c.inverted_colors,
                 "notificationPermission": c.notification_permission,
                 "cameraPermission": c.camera_permission,
                 "microphonePermission": c.microphone_permission,
@@ -12769,6 +12917,7 @@ pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> R
         locale: None,
         cpu_cores: None,
         device_memory: None,
+        storage_quota_mb: None,
         webgl_vendor: None,
         webgl_renderer: None,
         screen_width: None,
@@ -12806,6 +12955,9 @@ pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> R
         color_scheme: None,
         reduced_motion: None,
         contrast: None,
+        reduced_transparency: None,
+        forced_colors: None,
+        inverted_colors: None,
         notification_permission: None,
         camera_permission: None,
         microphone_permission: None,
@@ -12908,6 +13060,7 @@ pub fn embedded_browser_dock_container_update(
     locale: Option<String>,
     cpu_cores: Option<String>,
     device_memory: Option<String>,
+    storage_quota_mb: Option<String>,
     webgl_vendor: Option<String>,
     webgl_renderer: Option<String>,
     screen_width: Option<String>,
@@ -12945,6 +13098,9 @@ pub fn embedded_browser_dock_container_update(
     color_scheme: Option<String>,
     reduced_motion: Option<String>,
     contrast: Option<String>,
+    reduced_transparency: Option<String>,
+    forced_colors: Option<String>,
+    inverted_colors: Option<String>,
     notification_permission: Option<String>,
     camera_permission: Option<String>,
     microphone_permission: Option<String>,
@@ -12991,6 +13147,13 @@ pub fn embedded_browser_dock_container_update(
     } else {
         device_memory
             .map(|raw| clean_container_device_memory(&raw))
+            .transpose()?
+    };
+    let storage_quota_mb_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        storage_quota_mb
+            .map(|raw| clean_container_storage_quota_mb(&raw))
             .transpose()?
     };
     let webgl_vendor_patch: Option<Option<String>> = if clear_all {
@@ -13232,6 +13395,27 @@ pub fn embedded_browser_dock_container_update(
             .map(|raw| clean_container_contrast(&raw))
             .transpose()?
     };
+    let reduced_transparency_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        reduced_transparency
+            .map(|raw| clean_container_reduced_transparency(&raw))
+            .transpose()?
+    };
+    let forced_colors_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        forced_colors
+            .map(|raw| clean_container_forced_colors(&raw))
+            .transpose()?
+    };
+    let inverted_colors_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        inverted_colors
+            .map(|raw| clean_container_inverted_colors(&raw))
+            .transpose()?
+    };
     let notification_permission_patch: Option<Option<String>> = if clear_all {
         Some(None)
     } else {
@@ -13396,6 +13580,9 @@ pub fn embedded_browser_dock_container_update(
         if let Some(next) = memory_patch {
             target.device_memory = next;
         }
+        if let Some(next) = storage_quota_mb_patch {
+            target.storage_quota_mb = next;
+        }
         if let Some(next) = webgl_vendor_patch {
             target.webgl_vendor = next;
         }
@@ -13514,6 +13701,15 @@ pub fn embedded_browser_dock_container_update(
         }
         if let Some(next) = contrast_patch {
             target.contrast = next;
+        }
+        if let Some(next) = reduced_transparency_patch {
+            target.reduced_transparency = next;
+        }
+        if let Some(next) = forced_colors_patch {
+            target.forced_colors = next;
+        }
+        if let Some(next) = inverted_colors_patch {
+            target.inverted_colors = next;
         }
         if let Some(next) = notification_permission_patch {
             target.notification_permission = next;
@@ -14203,6 +14399,16 @@ mod tests {
         assert!(clean_container_device_memory("0").is_err());
         assert!(clean_container_device_memory("65").is_err());
         assert_eq!(
+            clean_container_storage_quota_mb(" 2048 ").unwrap(),
+            Some(2048)
+        );
+        assert_eq!(
+            clean_container_storage_quota_mb("8192").unwrap(),
+            Some(8192)
+        );
+        assert_eq!(clean_container_storage_quota_mb("").unwrap(), None);
+        assert!(clean_container_storage_quota_mb("1000").is_err());
+        assert_eq!(
             clean_container_webgl_string("  IHUI GPU  ", "WebGL 厂商").unwrap().as_deref(),
             Some("IHUI GPU")
         );
@@ -14408,6 +14614,26 @@ mod tests {
         assert_eq!(clean_container_contrast("").unwrap(), None);
         assert!(clean_container_contrast("high").is_err());
         assert_eq!(
+            clean_container_reduced_transparency(" reduce ").unwrap().as_deref(),
+            Some("reduce")
+        );
+        assert_eq!(clean_container_reduced_transparency("").unwrap(), None);
+        assert!(clean_container_reduced_transparency("opaque").is_err());
+        assert_eq!(
+            clean_container_forced_colors(" active ").unwrap().as_deref(),
+            Some("active")
+        );
+        assert_eq!(clean_container_forced_colors("none").unwrap().as_deref(), Some("none"));
+        assert_eq!(clean_container_forced_colors("").unwrap(), None);
+        assert!(clean_container_forced_colors("dark").is_err());
+        assert_eq!(
+            clean_container_inverted_colors(" inverted ").unwrap().as_deref(),
+            Some("inverted")
+        );
+        assert_eq!(clean_container_inverted_colors("none").unwrap().as_deref(), Some("none"));
+        assert_eq!(clean_container_inverted_colors("").unwrap(), None);
+        assert!(clean_container_inverted_colors("invert").is_err());
+        assert_eq!(
             clean_container_notification_permission(" granted ")
                 .unwrap()
                 .as_deref(),
@@ -14496,6 +14722,15 @@ mod tests {
         assert!(keyboard_js.contains("getLayoutMap"));
         assert!(keyboard_js.contains("Keyboard.prototype"));
 
+        let mut quota_only = default_container();
+        quota_only.storage_quota_mb = Some(1024);
+        let quota_js = container_fingerprint_script(&quota_only).unwrap();
+        assert!(quota_js.contains("const QUOTA = 1073741824"));
+        assert!(quota_js.contains("__ihuiStorageQuotaPatched"));
+        assert!(quota_js.contains("StorageManager"));
+        assert!(quota_js.contains("estimate"));
+        assert!(!quota_js.contains("__QUOTA__"));
+
         let mut audio_rate_only = default_container();
         audio_rate_only.audio_sample_rate = Some(44100);
         let audio_rate_js = container_fingerprint_script(&audio_rate_only).unwrap();
@@ -14510,14 +14745,24 @@ mod tests {
         prefs_only.color_scheme = Some("dark".to_string());
         prefs_only.reduced_motion = Some("reduce".to_string());
         prefs_only.contrast = Some("more".to_string());
+        prefs_only.reduced_transparency = Some("reduce".to_string());
+        prefs_only.forced_colors = Some("active".to_string());
+        prefs_only.inverted_colors = Some("inverted".to_string());
         let prefs_js = container_fingerprint_script(&prefs_only).unwrap();
         assert!(prefs_js.contains("COLOR_SCHEME = \"dark\""));
         assert!(prefs_js.contains("REDUCED_MOTION = \"reduce\""));
         assert!(prefs_js.contains("CONTRAST = \"more\""));
+        assert!(prefs_js.contains("REDUCED_TRANSPARENCY = \"reduce\""));
+        assert!(prefs_js.contains("FORCED_COLORS = \"active\""));
+        assert!(prefs_js.contains("INVERTED_COLORS = \"inverted\""));
         assert!(prefs_js.contains("prefers-color-scheme"));
         assert!(prefs_js.contains("prefers-reduced-motion"));
         assert!(prefs_js.contains("prefers-contrast"));
+        assert!(prefs_js.contains("prefers-reduced-transparency"));
+        assert!(prefs_js.contains("forced-colors"));
+        assert!(prefs_js.contains("inverted-colors"));
         assert!(!prefs_js.contains("__COLOR_SCHEME__"));
+        assert!(!prefs_js.contains("__REDUCED_TRANSPARENCY__"));
 
         let mut notif_only = default_container();
         notif_only.notification_permission = Some("granted".to_string());

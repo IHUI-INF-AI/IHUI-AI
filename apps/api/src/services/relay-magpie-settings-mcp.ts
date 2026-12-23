@@ -30,11 +30,11 @@ import {
 } from '../utils/mcp-streamable.js'
 
 export const MAGPIE_SETTINGS_SERVER_NAME = 'ihui-magpie-settings'
-export const MAGPIE_SETTINGS_SERVER_TITLE = 'IHUI AI 设置 MCP'
+const MAGPIE_SETTINGS_SERVER_TITLE = 'IHUI AI 设置 MCP'
 export const MAGPIE_SETTINGS_ENDPOINT = '/mcp/magpie/settings'
 const SERVER_VERSION = '1.0.0'
 
-export type MagpieSettingKey =
+type MagpieSettingKey =
   | 'routing.sink'
   | 'routing.firstToken'
   | 'routing.patience'
@@ -55,7 +55,7 @@ const SETTING_KEYS: readonly MagpieSettingKey[] = [
   'privacy.shareUsage',
 ]
 
-export interface MagpieSettingRow {
+interface MagpieSettingRow {
   key: MagpieSettingKey
   value: boolean | number
   type: 'boolean' | 'integer'
@@ -89,7 +89,7 @@ const WRITE_ANNOTATIONS = {
   openWorldHint: false,
 }
 
-export const MAGPIE_SETTINGS_MCP_TOOLS: readonly StreamableMcpToolDefinition[] = [
+const MAGPIE_SETTINGS_MCP_TOOLS: readonly StreamableMcpToolDefinition[] = [
   {
     name: 'get_config',
     title: '读取当前配置',
@@ -165,7 +165,7 @@ export const MAGPIE_SETTINGS_MCP_TOOLS: readonly StreamableMcpToolDefinition[] =
   },
 ]
 
-export interface MagpieSettingsToolOutput {
+interface MagpieSettingsToolOutput {
   text: string
   data?: Record<string, unknown>
 }
@@ -332,7 +332,7 @@ function formatSettingValue(row: MagpieSettingRow): string {
   return `${row.key} = ${String(row.value)}`
 }
 
-export async function getMagpieSettingsConfig(): Promise<Record<string, unknown>> {
+async function getMagpieSettingsConfig(): Promise<Record<string, unknown>> {
   const [statusRaw, providers, groups, settings] = await Promise.all([
     runRelayAgentConfigCli(['status', '--json']),
     listMagpieProviders(),
@@ -520,7 +520,7 @@ async function setAgentModel(args: Record<string, unknown>): Promise<MagpieSetti
   }
 }
 
-export async function runMagpieSettingsTool(
+async function runMagpieSettingsTool(
   name: string,
   args: Record<string, unknown>,
 ): Promise<MagpieSettingsToolOutput> {

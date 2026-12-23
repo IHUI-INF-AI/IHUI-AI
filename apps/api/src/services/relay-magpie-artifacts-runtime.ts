@@ -13,11 +13,11 @@ import { join } from 'node:path'
 import { artifactsDir } from './relay-magpie-artifacts.js'
 
 export const ARTIFACT_MAX_API_BODY = 1 << 20
-export const ARTIFACT_MAX_ASSET = 20 << 20
-export const ARTIFACT_MAX_SCRIPT_ASSET = 16 << 20
-export const ARTIFACT_MAX_SVG_ASSET = 2 << 20
-export const ARTIFACT_MAX_ASSETS = 1000
-export const ARTIFACT_MAX_ASSETS_BYTES = 1 << 30
+const ARTIFACT_MAX_ASSET = 20 << 20
+const ARTIFACT_MAX_SCRIPT_ASSET = 16 << 20
+const ARTIFACT_MAX_SVG_ASSET = 2 << 20
+const ARTIFACT_MAX_ASSETS = 1000
+const ARTIFACT_MAX_ASSETS_BYTES = 1 << 30
 
 const ASSET_TYPES = new Set([
   'image/png',
@@ -40,7 +40,7 @@ const ASSET_TYPES = new Set([
   'application/pdf',
 ])
 
-export interface ArtifactAsset {
+interface ArtifactAsset {
   id: string
   size: number
   contentType: string
@@ -110,7 +110,28 @@ export async function verifyArtifactPageToken(
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
-export function normalizeAssetType(raw: string): string {
+/** 外壳令牌：与页面令牌分开派生（带 artifact-shell 前缀），只能读写评论流。 */
+export async function artifactShellToken(
+  id: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
+  const secret = await pageSecret(env)
+  return createHmac('sha256', secret).update(`artifact-shell\0${id}`).digest('hex')
+}
+
+export async function verifyArtifactShellToken(
+  id: string,
+  token: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  if (!token) return false
+  const expect = await artifactShellToken(id, env)
+  const a = Buffer.from(expect, 'utf8')
+  const b = Buffer.from(token, 'utf8')
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+function normalizeAssetType(raw: string): string {
   const t = String(raw).split(';')[0]!.trim().toLowerCase()
   if (!ASSET_TYPES.has(t)) {
     throw new ArtifactRuntimeError(
@@ -501,8 +522,132 @@ function wireStart(){if(dead)return;if(typeof WebSocket!=="function"){dead={code
 var firstRoom=null;
 function scheduleRetry(){if(dead||retry)return;retry=setTimeout(function(){retry=null;wireStart()},backoff);backoff=Math.min(30000,backoff*2)}
 var room=freeze({emit:function(topic,data){return ensureLobby().emit(topic,data)},on:function(topic,fn){return ensureLobby().on(topic,fn)},presence:function(patch){return ensureLobby().presence(patch)},peers:function(){return ensureLobby().list()},onPeers:function(fn){return ensureLobby().onPeers(fn)},connected:function(){return wireUp()},onConnection:function(fn){return ensureLobby().onConnection(fn)},join:joinRoom,sendToClaudeSession:function(){return Promise.reject(roomErr("claude_unavailable","nothing beside this page takes it: use comments' sendToClaude"))},canSendToClaudeSession:function(){return Promise.resolve("unsupported")}});
-var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),room:!!(C.caps&&C.caps.room)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room};
+function commentErr(code,msg){var e=new Error(msg||code);e.name="CommentError";e.code=code;return e}
+function commentFetch(op,payload){
+  var body={t:C.token,op:op};if(payload)for(var k in payload)if(Object.prototype.hasOwnProperty.call(payload,k))body[k]=payload[k];
+  return fetch(C.api+"/_api/comments",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body),cache:"no-store"}).then(function(r){return r.json().catch(function(){return {error:{code:"unavailable",message:"magpie answered "+r.status}}})},function(e){throw commentErr("unavailable","magpie can't be reached: "+e.message)}).then(function(j){if(j&&j.error)throw commentErr(j.error.code||"unavailable",j.error.message);return j});
+}
+function cssPathOf(el){
+  if(!el||el.nodeType!==1)return "";
+  function uniqueId(node){if(!node.id)return null;try{return document.querySelectorAll("#"+CSS.escape(node.id)).length===1?"#"+CSS.escape(node.id):null}catch(e){return null}}
+  var own=uniqueId(el);if(own)return own;
+  var segs=[];
+  while(el&&el.nodeType===1&&el!==document.documentElement){
+    var own2=uniqueId(el);if(own2){segs.unshift(own2);break}
+    var tag=el.tagName.toLowerCase(),p=el.parentElement;if(!p){segs.unshift(tag);break}
+    var same=[];for(var i=0;i<p.children.length;i++)if(p.children[i].tagName===el.tagName)same.push(p.children[i]);
+    segs.unshift(tag+(same.length>1?":nth-of-type("+(same.indexOf(el)+1)+")":""));
+    el=p;
+  }
+  return segs.join(" > ");
+}
+function clamp01(v){return Math.min(1,Math.max(0,v))}
+function anchorFor(el,x,y){
+  if(!el||el.nodeType!==1)throw new TypeError("anchorFor takes an element");
+  var a={path:cssPathOf(el),x:0.5,y:0.5};
+  if(typeof x==="number"&&typeof y==="number"){
+    var r=el.getBoundingClientRect();
+    if(x>=0&&x<=1&&y>=0&&y<=1){a.x=clamp01(x);a.y=clamp01(y)}
+    else if(r.width>0&&r.height>0){a.x=clamp01((x-r.left)/r.width);a.y=clamp01((y-r.top)/r.height)}
+  }
+  return freeze(a);
+}
+var commentSeq=0,pendingComments=new Map(),commentMode=false;
+function shellRequest(op,payload){
+  var parent=window.parent&&window.parent!==window?window.parent:null;
+  if(!parent)return Promise.reject(commentErr("consent_required","this page isn't in the viewer shell; comments need the shell to write"));
+  var id="c"+(++commentSeq);
+  return new Promise(function(yes,no){
+    var timer=setTimeout(function(){pendingComments.delete(id);no(commentErr("unavailable","the shell didn't answer the comment request"))},15000);
+    pendingComments.set(id,{yes:yes,no:no,timer:timer});
+    try{parent.postMessage({source:"magpie-page",t:"comments-request",id:id,op:op,payload:payload||{}},"*")}catch(e){clearTimeout(timer);pendingComments.delete(id);no(commentErr("unavailable","can't reach the viewer shell"))}
+  });
+}
+function onWindowMessage(e){
+  if(!window.parent||e.source!==window.parent)return;
+  var d=e.data;if(!d||typeof d!=="object"||d.magpie!=="artifact-shell")return;
+  if(d.t==="comments-response"){
+    var w=pendingComments.get(d.id);if(!w)return;pendingComments.delete(d.id);clearTimeout(w.timer);
+    if(d.ok)w.yes(freeze(d.result||{}));else{w.no(commentErr((d.error&&d.error.code)||"unavailable",(d.error&&d.error.message)||"the shell refused"))}
+    return;
+  }
+  if(d.t==="save-response"){
+    var dw=downloadWait[d.req];if(!dw)return;delete downloadWait[d.req];
+    if(d.status==="saved")dw.yes(freeze({status:"saved"}));
+    else dw.no(downloadErr(d.error||"declined",d.error==="rate_limited"?"another file is waiting for the viewer":"the viewer didn't save it"));
+    return;
+  }
+  if(d.t==="comment-mode"){commentMode=!!d.on;return}
+}
+if(typeof window.addEventListener==="function")window.addEventListener("message",onWindowMessage);
+function onPickClick(e){
+  if(!commentMode)return;
+  var target=e.target;
+  if(!target||target.nodeType!==1)return;
+  if(target.closest&&target.closest("[data-uncommentable]"))return;
+  var t=(target.closest&&target.closest("[data-comment-target]"))||target;
+  e.preventDefault();e.stopPropagation();
+  var label="";try{label=String(t.getAttribute("aria-label")||t.getAttribute("title")||t.textContent||"").replace(/\s+/g," ").trim().slice(0,80)}catch(_){}
+  var quote="";try{quote=String(window.getSelection?window.getSelection():"").trim().slice(0,512)}catch(_){}
+  var anchor=anchorFor(t,e.clientX,e.clientY);
+  commentMode=false;
+  if(window.parent&&window.parent!==window){try{window.parent.postMessage({source:"magpie-page",t:"pick",anchor:anchor,label:label,quote:quote},"*")}catch(_){}}
+}
+if(typeof document!=="undefined"&&document&&typeof document.addEventListener==="function")document.addEventListener("click",onPickClick,true);
+var comments=freeze({
+  can:function(){return commentFetch("can",null).then(function(j){return freeze({can:!!j.can,role:j.role||"page"})})},
+  create:function(input){return shellRequest("create",input||{})},
+  reply:function(tid,text){return shellRequest("reply",{tid:String(tid||""),text:text})},
+  resolve:function(tid,resolved){return shellRequest("resolve",{tid:String(tid||""),resolved:resolved!==false})},
+  delete:function(tid,cid){return shellRequest("delete",{tid:String(tid||""),cid:cid===undefined?undefined:String(cid)})},
+  openComposer:function(input){return shellRequest("openComposer",input||{})},
+  anchorFor:anchorFor,
+  sendToClaude:function(){return Promise.reject(commentErr("consent_required","sending to an agent isn't wired in this build"))},
+  canSendToClaude:function(){return Promise.resolve("unsupported")}
+});
+var downloadWait={},downloadSeq=0;
+function downloadErr(code,msg){var e=new Error(msg||code);e.name="DownloadsError";e.code=code;return e}
+var DOWNLOAD_TYPES={gif:"image/gif",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",txt:"text/plain;charset=utf-8",json:"application/json",md:"text/markdown;charset=utf-8",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",epub:"application/epub+zip",csv:"text/csv;charset=utf-8",ttf:"font/ttf",html:"text/html;charset=utf-8",svg:"image/svg+xml",pdf:"application/pdf",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",zip:"application/zip",fig:"application/octet-stream"};
+function cleanDownloadName(n){
+  n=n.replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,"").replace(/[\/\\:*?"<>|]/g,"_").replace(/\s+/g," ").trim().replace(/^\.+/,"");
+  if(typeof TextEncoder==="function"){
+    var enc=new TextEncoder();
+    if(enc.encode(n).length>240){
+      var dot=n.lastIndexOf("."),ext=dot>0?n.slice(dot):"",base=dot>0?n.slice(0,dot):n,chars=Array.from(base);
+      while(chars.length&&enc.encode(chars.join("")+ext).length>240)chars.pop();
+      n=chars.join("").trim()+ext;
+    }
+  }
+  return n;
+}
+var downloads=freeze({
+  save:function(o){
+    if(!o||typeof o!=="object")return Promise.reject(downloadErr("bad_request","save takes {filename, data}"));
+    if(o.request!==undefined)return Promise.reject(downloadErr("request_unknown","no export was asked of this page"));
+    if(typeof o.filename!=="string"||o.filename.length>512)return Promise.reject(downloadErr("bad_request","filename is a string of at most 512 characters"));
+    var name=cleanDownloadName(o.filename),dot=name.lastIndexOf("."),ext=dot>0?name.slice(dot+1).toLowerCase():"";
+    if(!ext||!Object.prototype.hasOwnProperty.call(DOWNLOAD_TYPES,ext))return Promise.reject(downloadErr("rejected_extension","the extension is one of "+Object.keys(DOWNLOAD_TYPES).join(" ")));
+    if(ext==="mov")return Promise.reject(downloadErr("not_signed","a mov is saved only with content credentials, which a page's own file has none of: offer mp4 or webm"));
+    var d=o.data,blob=null;
+    try{
+      if(typeof d==="string")blob=new Blob([d],{type:DOWNLOAD_TYPES[ext]});
+      else if(typeof Blob==="function"&&d instanceof Blob)blob=d.type===DOWNLOAD_TYPES[ext]?d:new Blob([d],{type:DOWNLOAD_TYPES[ext]});
+      else if(typeof ArrayBuffer==="function"&&d instanceof ArrayBuffer)blob=new Blob([d.slice(0)],{type:DOWNLOAD_TYPES[ext]});
+      else if(typeof ArrayBuffer==="function"&&ArrayBuffer.isView(d))blob=new Blob([new Uint8Array(d.buffer,d.byteOffset,d.byteLength).slice()],{type:DOWNLOAD_TYPES[ext]});
+    }catch(e){return Promise.reject(downloadErr("bad_request","the data can't be read: "+e.message))}
+    if(!blob||!blob.size)return Promise.reject(downloadErr("bad_request","data is a non-empty string, Blob, ArrayBuffer or view"));
+    if(blob.size>64<<20)return Promise.reject(downloadErr("too_large","a file is at most 64 MiB"));
+    var parent=window.parent&&window.parent!==window?window.parent:null;
+    if(!parent)return Promise.reject(downloadErr("unavailable","files are saved from magpie's viewer: open the page in its own tab"));
+    var req=++downloadSeq;
+    return new Promise(function(yes,no){
+      downloadWait[req]={yes:yes,no:no};
+      try{parent.postMessage({source:"magpie-page",t:"save",req:req,filename:name,size:blob.size,blob:blob},"*")}catch(e){delete downloadWait[req];no(downloadErr("unavailable","can't reach the viewer shell"))}
+    });
+  }
+});
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads)};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments,downloads:downloads};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}

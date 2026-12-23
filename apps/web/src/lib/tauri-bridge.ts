@@ -1994,6 +1994,8 @@ export interface DockedBrowserContainer {
   cpuCores?: number | null
   /** 容器级设备内存 GB（navigator.deviceMemory） */
   deviceMemory?: number | null
+  /** 容器级存储配额 MB（navigator.storage.estimate().quota） */
+  storageQuotaMb?: number | null
   /** 容器级 WebGL 厂商（UNMASKED_VENDOR_WEBGL） */
   webglVendor?: string | null
   /** 容器级 WebGL 渲染器（UNMASKED_RENDERER_WEBGL） */
@@ -2068,6 +2070,12 @@ export interface DockedBrowserContainer {
   reducedMotion?: string | null
   /** 容器级对比度媒体查询（more/less/no-preference） */
   contrast?: string | null
+  /** 容器级减少透明度媒体查询（reduce/no-preference） */
+  reducedTransparency?: string | null
+  /** 容器级强制颜色模式媒体查询（active/none） */
+  forcedColors?: string | null
+  /** 容器级反色显示媒体查询（inverted/none） */
+  invertedColors?: string | null
   /** 容器级通知权限状态（granted/denied/default） */
   notificationPermission?: string | null
   /** 容器级摄像头权限状态（granted/denied/default） */
@@ -2086,6 +2094,7 @@ export interface DockContainerEnvironment {
   locale?: string
   cpuCores?: string
   deviceMemory?: string
+  storageQuotaMb?: string
   webglVendor?: string
   webglRenderer?: string
   screenWidth?: string
@@ -2123,6 +2132,9 @@ export interface DockContainerEnvironment {
   colorScheme?: string
   reducedMotion?: string
   contrast?: string
+  reducedTransparency?: string
+  forcedColors?: string
+  invertedColors?: string
   notificationPermission?: string
   cameraPermission?: string
   microphonePermission?: string
@@ -2208,6 +2220,7 @@ export function dockedBrowserContainerUpdate(
     if (env.locale !== undefined) args.locale = env.locale
     if (env.cpuCores !== undefined) args.cpuCores = env.cpuCores
     if (env.deviceMemory !== undefined) args.deviceMemory = env.deviceMemory
+    if (env.storageQuotaMb !== undefined) args.storageQuotaMb = env.storageQuotaMb
     if (env.webglVendor !== undefined) args.webglVendor = env.webglVendor
     if (env.webglRenderer !== undefined) args.webglRenderer = env.webglRenderer
     if (env.screenWidth !== undefined) args.screenWidth = env.screenWidth
@@ -2245,6 +2258,9 @@ export function dockedBrowserContainerUpdate(
     if (env.colorScheme !== undefined) args.colorScheme = env.colorScheme
     if (env.reducedMotion !== undefined) args.reducedMotion = env.reducedMotion
     if (env.contrast !== undefined) args.contrast = env.contrast
+    if (env.reducedTransparency !== undefined) args.reducedTransparency = env.reducedTransparency
+    if (env.forcedColors !== undefined) args.forcedColors = env.forcedColors
+    if (env.invertedColors !== undefined) args.invertedColors = env.invertedColors
     if (env.notificationPermission !== undefined) {
       args.notificationPermission = env.notificationPermission
     }

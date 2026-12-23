@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto'
 import { deflateSync } from 'node:zlib'
 
-export const ARTIFACT_PWA_ICON_SIZES = [192, 512] as const
+const ARTIFACT_PWA_ICON_SIZES = [192, 512] as const
 
 const PALETTE = [
   '#4C6EF5',
@@ -67,7 +67,7 @@ export function artifactAppName(title: string, id: string): { name: string; shor
   return { name, shortName }
 }
 
-export function artifactAppColor(id: string): string {
+function artifactAppColor(id: string): string {
   const digest = createHash('sha256').update(id).digest()
   return PALETTE[digest[0]! % PALETTE.length]!
 }

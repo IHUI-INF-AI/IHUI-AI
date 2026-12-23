@@ -107,16 +107,19 @@ const FLIGHT_I18N_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_I18N_BR_QU
 const FLIGHT_I18N_MIN_SPLIT_OVERLAP = 30
 let flightI18nCoreKeys = null
 const flightI18nCoreByLocale = new Map()
-// R47/R48：应用页动态 HTML 短缓存。R48 实测确认 SSR 外壳只依赖 URL、语言、展示币种与汇率快照，
+// R47/R48：应用页动态 HTML 外壳缓存。R48 实测确认 SSR 外壳只依赖 URL、语言、展示币种与汇率快照，
 // 不读取登录态（用户资料由浏览器端拉取），因此登录与未登录访客可安全共享同一份页面壳；
-// 缓存键只保留这几个匿名偏好，不再把无关 cookie 与登录 cookie 算进去，30→60 秒内命中直接跳过回源。
-const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MS || 60000)
+// 缓存键只保留这几个匿名偏好，不再把无关 cookie 与登录 cookie 算进去。缓存键已含活跃构建签名，切流/重建自动换桶，
+// 因此匿名外壳可安全常驻 1 小时（另留 30 分钟陈旧兜底）；4 分钟预热命中新鲜壳直接返回内存体，
+// 不再每轮重渲染 200+ 页面把边缘和上游拖慢。
+const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MS || 3600000)
 // R50：60 秒新鲜期过后再保留 5 分钟陈旧窗口。期间第一个访客先立刻拿到旧匿名外壳（不排队冷回源），
 // 同一时刻只由一个后台请求刷新缓存；刷新成功换新，失败则继续用旧壳直到窗口结束，避免回源抖动直接卡住页面。
-const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 300000)
+const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 1800000)
 const DYNAMIC_HTML_REFRESH_RETRY_MS = 5000
-// 外壳经 flight 外置后原始体仅 ~100KB，扩容到 96 个槽位，给核心工作页多语言/币种桶留足空间，避免预热桶挤掉真实访客条目。
-const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 96
+// 外壳经 flight 外置后原始体仅 ~100KB，扩容到 384 个槽位，覆盖全部顶层与高频应用页默认桶及核心页多语言/币种桶，
+// 避免预热桶互相挤掉或被真实访客条目淘汰。
+const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 384
 const dynamicHtmlCache = new Map()
 const dynamicHtmlRefreshing = new Set()
 const dynamicHtmlInflight = new Map()
@@ -2370,7 +2373,7 @@ const LOGIN_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_REFRESH_
 const loginCache = new Map()
 const loginInflight = new Map()
 // 公开页扩容后预热桶约 450 个；上限留足余量，防止 LRU 把刚预热完的热门公开页挤掉。
-const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 720)
+const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 1200)
 
 // R36（2026-12-19）：蓝绿切流后旧构建的边缘内存缓存必须立即失效。
 // 之前边缘进程启动时读一次 HTML 缓存与 bundle manifest，切到新构建后仍把旧 HTML/旧 flight
@@ -3709,10 +3712,9 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
     entry.variants.set('br', makeVariant('br', reusedBr))
     entry.variants.set('gzip', makeVariant('gzip', reusedGzip))
   } else try {
-    // 公开页在缓存预热时用 Brotli q11（实测每页比 q9 再小约 11.5KB），回源只发生在后台，压缩耗时不影响在线请求。
-    // 动态详情页是首访当场回源：q11 对 770KB HTML 要约 850ms，q9 仅 43ms、体积只多约 15KB，
-    // 用 q9 保住冷启动首访速度（命中缓存后直接发预压缩体，耗时 1~4ms）。
-    const brQuality = isDynamicPublicCacheKey(key) ? 9 : 11
+    // 统一用 Brotli q9：q11 压缩 700KB 公开页要 ~770ms、426 个公开页全程预热被拖到 40 秒以上，
+    // 缓存清空后的冷窗口和首访都会被拖成秒级；q9 仅 ~33ms、体积只多约 12KB，预热降到十分之一。
+    const brQuality = 9
     const [br, gzip] = await Promise.all([
       compressBuffer(entry.raw, 'br', brQuality),
       compressBuffer(entry.raw, 'gzip', 6),
@@ -3747,7 +3749,7 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
     }
     loginCache.delete(victim || loginCache.keys().next().value)
   }
-  const derived = deriveCurrencyTargetForBase(key)
+  const derived = opts.lowPriority ? null : deriveCurrencyTargetForBase(key)
   if (derived) {
     restoreFlightAssetRef(entry)
     const derivedRaw = await runTransformStage(() => deriveCurrencyHtml(entry.raw, derived.target), Boolean(opts.lowPriority))
@@ -4630,48 +4632,65 @@ function prewarmPublicPages() {
   const now = Date.now()
   if (now - lastPublicPrewarmAt < Math.max(60000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.8))) return Promise.resolve()
   lastPublicPrewarmAt = now
-  const keys = []
+  const allKeys = []
   const downloadRoutes = PUBLIC_PREWARM_ROUTES.map(([route]) => route).filter((route) => route.startsWith('/download/'))
   const otherRoutes = PUBLIC_PREWARM_ROUTES.map(([route]) => route).filter((route) => !route.startsWith('/download/'))
   // 下载详情页最怕冷回源（desktop 要等远端解析）：manifest 热重建清空 HTML 缓存或边缘重启后，
-  // 4 个并发工人第一波先把 8 个平台的中/英文桶全部铺回内存，首访直接命中。
+  // 并发工人第一波先把 8 个平台的中/英文桶全部铺回内存，首访直接命中。
   for (const route of downloadRoutes) {
-    keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
-    keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+    allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
+    allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
   }
   // R39：再按语言优先级铺满其余路由的中文/英文桶，最后补顶栏多语言桶；
   // 冷启动后 /news、/pricing 等常用页不再排在 100 多个外语桶之后。
-  for (const route of otherRoutes) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
-  for (const route of otherRoutes) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+  for (const route of otherRoutes) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
+  for (const route of otherRoutes) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
   for (const route of otherRoutes) {
     const baseRoute = route.split('?')[0]
     if (PREWARM_TOP_ROUTES.has(baseRoute)) {
       for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
-        for (const lang of ['zh', 'en']) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`)
+        for (const lang of ['zh', 'en']) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`)
       }
     }
   }
+  // 常驻缓存内已有可用副本时不再每轮全量重渲染：清空后的首轮补齐全部缺失项，
+  // 之后每轮只刷新核心入口 + 最老的 64 个陈旧项，其余过期页由访客访问时先秒回旧壳再后台刷新。
+  const priorityRoutes = new Set([...PREWARM_TOP_ROUTES, '/', '/login', '/news', '/vip', '/all', '/download/desktop'])
+  const isPriorityKey = (key) => {
+    const publicEntry = publicPageRouteOfKey(key)
+    const route = publicEntry ? publicEntry.path : requestPathForKey(key)
+    return priorityRoutes.has(route) || route.startsWith('/download/')
+  }
+  const selectedKeys = []
+  const staleCandidates = []
+  for (const key of allKeys) {
+    const existing = loginCache.get(key)
+    const alive = existing && existing.staleUntil > now
+    if (!alive || isPriorityKey(key)) selectedKeys.push(key)
+    else if (existing.expiresAt <= now) staleCandidates.push({ key, expiresAt: existing.expiresAt })
+  }
+  staleCandidates.sort((a, b) => a.expiresAt - b.expiresAt)
+  const refreshSlice = Math.max(0, Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_PREWARM_REFRESH_SLICE || 64) || 0)
+  for (const item of staleCandidates.slice(0, refreshSlice)) selectedKeys.push(item.key)
   const prewarmStartedAt = Date.now()
   publicPrewarmPromise = (async () => {
     try {
       const hotRoutes = await discoverHotDynamicPrewarmRoutes()
-      const hotZh = []
-      const hotEn = []
+      const hotKeys = []
       for (const route of hotRoutes) {
-        for (const [lang, bucket] of [['zh', hotZh], ['en', hotEn]]) {
+        for (const lang of ['zh', 'en']) {
           const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|${lang}|${PREWARM_HOST_TAG}`
-          if (!keys.includes(key) && !hotZh.includes(key) && !hotEn.includes(key)) bucket.push(key)
+          if (!allKeys.includes(key) && !hotKeys.includes(key)) hotKeys.push(key)
         }
       }
-      // 热门动态页紧跟下载详情页之后（真实下载页 8 端 × 中/英文桶最优先）；
-      // 边缘重启/切流时 4 个并发预热工人下一批就拉今日头条、热门故事与热门标签，首访不再冷等 SSR。
+      // 今日头条、热门故事与热门标签置顶：访客最常点进的动态详情页优先铺壳。
       const hotPriorityPrefix = downloadRoutes.length * 2
-      if (hotZh.length || hotEn.length) keys.splice(hotPriorityPrefix, 0, ...hotZh, ...hotEn)
+      if (hotKeys.length) selectedKeys.splice(hotPriorityPrefix, 0, ...hotKeys)
     } catch {}
     let cursor = 0
     const worker = async () => {
-      while (cursor < keys.length) {
-        const key = keys[cursor++]
+      while (cursor < selectedKeys.length) {
+        const key = selectedKeys[cursor++]
         await refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }).then((result) => {
           prewarmEntryFlightEncodings(result.entry)
           return result
@@ -4680,16 +4699,16 @@ function prewarmPublicPages() {
         })
       }
     }
-    await Promise.all(Array.from({ length: 4 }, worker))
-    console.log(`${new Date().toISOString()} prewarm public done ${keys.length} keys ${Date.now() - prewarmStartedAt}ms`)
+    await Promise.all(Array.from({ length: 6 }, worker))
+    console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms`)
   })().finally(() => { publicPrewarmPromise = null })
   return publicPrewarmPromise
 }
-
-// 登录后核心工作页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
-// 必须回源 Next SSR，本机实测单页 0.3~1.5 秒；它们的 SSR 结果只依赖 URL/匿名偏好，和公开页一样可共享。
-// 启动及每 4 分钟用 7 个常见语言/币种桶低优先级串行预热 9 个高频工作页，用户首访直接拿已压缩的缓存壳。
-const APP_SHELL_PREWARM_ROUTES = [
+// 登录后核心工作页与高频应用页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
+// 必须回源 Next SSR，本机实测单页 0.3~1.8 秒；它们的 SSR 结果只依赖 URL/匿名偏好，和公开页一样可共享。
+// 名单覆盖清单内全部顶层静态页与高频二级应用页；每 4 分钟并发预热默认中文桶，核心页另补其余 6 个语言/币种桶，
+// 避免只有 9 个核心页常驻、其余页面 6 分钟后集体过期重新吃秒级冷回源。
+const APP_SHELL_CORE_ROUTES = [
   '/dashboard',
   '/assets',
   '/workspace',
@@ -4699,7 +4718,72 @@ const APP_SHELL_PREWARM_ROUTES = [
   '/workflows',
   '/agent-workbench',
   '/agent-canvas',
+  // 登录前后都常被直接打开的高频应用页，也补齐多语言/币种桶。
+  '/search',
+  '/image-gen',
+  '/stock',
+  '/schedule',
+  '/app-square',
+  '/agent-timeline',
 ]
+const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
+  ...APP_SHELL_CORE_ROUTES,
+  '/a2a', '/about', '/account-pool', '/activities', '/agent-kanban', '/agent-plan', '/agent-runtime',
+  '/agent-timeline', '/agents', '/ai-career', '/ai-generation', '/ai-skills', '/all', '/app-permissions',
+  '/app-square', '/artifacts', '/automations', '/available-channels', '/business-card', '/business-license',
+  '/capability-market', '/carte', '/channel-status', '/chat', '/checkin', '/cloud-run', '/comments',
+  '/community', '/company', '/compare', '/computer-use', '/connectors', '/contact', '/context', '/deep-research',
+  '/design', '/developer', '/developers', '/distribution', '/docs', '/drama', '/earnings', '/enterprise',
+  '/exam', '/faq', '/favorites', '/feature-center', '/feedback', '/figma-import', '/finance-accounting',
+  '/finance-ai', '/following', '/forge', '/free-ai', '/fund-data', '/groups', '/help', '/hooks', '/image-gen',
+  '/invitations', '/knowledge-cards', '/knowledge-graph', '/knowledge-rag', '/learn', '/lecturers', '/letters',
+  '/live', '/master', '/mcp-projects', '/mcp-store', '/media-tasks', '/members', '/memory', '/mobile-dashboard',
+  '/models', '/news', '/newsletter', '/notifications', '/onboarding', '/openclaw', '/orchestration', '/orders',
+  '/personas', '/plan', '/playground', '/plugins', '/pricing', '/products', '/purchase', '/ranking',
+  '/rea-capabilities', '/recruitment', '/refund', '/registry', '/remote', '/remote-terminal', '/repo-wiki',
+  '/resources', '/rules', '/sag2', '/schedule', '/search', '/services', '/spec', '/sponsor', '/stock', '/student',
+  '/subagents', '/subscriptions', '/super-agent', '/support', '/tags', '/team-knowledge', '/team-memory', '/teams',
+  '/tools', '/traders', '/use-cases', '/vip', '/voices', '/web-tools', '/workspace',
+  // 高频二级应用页与内容入口：同样先铺默认匿名外壳，避免从菜单/卡片点进去冷等 SSR。
+  '/agent-plan/progress', '/agents/my', '/ai-generation/video-tasks', '/assets/bank-cards',
+  '/admin/unauthorized', '/business-card/edit', '/business-card/favorites', '/certificate/download', '/certificate/verify',
+  '/feature-center/agents', '/feature-center/apis', '/feature-center/documents', '/feature-center/sdks',
+  '/oauth/authorize', '/oauth/my-authorized', '/oauth/platform',
+  '/user/profile', '/user/qr-code', '/user/realname', '/user/sign-up',
+  '/chat/favorites', '/chat/history', '/chat/settings', '/chat/templates', '/chat/workbench', '/commission/plan',
+  '/context/compression', '/context/mentions', '/context/visualization',
+  '/developer/billing', '/developer/capabilities', '/developer/conversations', '/developer/enterprise',
+  '/developer/error-codes', '/developer/ide', '/developer/limits', '/developer/logs', '/developer/notifications',
+  '/developer/relay', '/developer/sandbox', '/developer/settings', '/developer/team', '/developer/versions',
+  '/developer/webhooks', '/distribution/commission', '/distribution/company', '/distribution/orders',
+  '/distribution/referrer', '/distribution/team', '/domains/admin', '/domains/ai', '/domains/content',
+  '/domains/developer', '/domains/edu', '/domains/hr', '/domains/personal', '/domains/trade',
+  '/edu/attendance', '/edu/parent', '/edu/progress', '/edu/qa', '/edu/schedule', '/edu/shop',
+  '/edu-ai/aigc-tools', '/edu-ai/certification', '/edu-ai/courses', '/edu-ai/map', '/edu-ai/marking',
+  '/edu-ai/outbound', '/edu-ai/policy', '/edu-ai/tbox', '/edu-ai/video-compose', '/edu-ai/voice',
+  '/enterprise/inquiry', '/exam/wrong-questions', '/hr/my-attendance', '/hr/my-expense', '/hr/my-leave',
+  '/hr/my-payroll', '/hr/my-perf', '/hr/my-training',
+  '/image-gen/favorites', '/image-gen/gallery', '/image-gen/history', '/image-gen/templates',
+  '/knowledge-base/edit', '/knowledge-base/search', '/knowledge-rag/manage', '/learn/buyconfirm',
+  '/learn/review', '/learn/topic', '/legal/service-specific-terms', '/legal/supported-regions', '/legal/terms',
+  '/legal/usage-policy', '/live/host', '/master/approvals', '/member/addresses', '/member/coupons',
+  '/member/history', '/memory/new',
+  '/models/channels', '/models/contact', '/models/eval', '/models/openclaw', '/models/prompts',
+  '/models/trajectory', '/models/usage',
+  '/news/blog', '/news/daily', '/news/hot', '/news/leaderboard', '/news/stories', '/news/topics',
+  '/plan/new', '/publish/account-pool', '/publish/accounts', '/publish/ai-draft', '/publish/analytics',
+  '/publish/calendar', '/publish/history', '/publish/monitor', '/publish/new', '/publish/workspace',
+  '/resources/affiliates', '/resources/edit', '/search/history', '/self-media/koubo', '/self-media/wechat',
+  '/settings/account-deletion', '/settings/agent-security', '/settings/api-keys', '/settings/authorizations',
+  '/settings/billing', '/settings/connected-accounts', '/settings/data-export', '/settings/data-rights',
+  '/settings/devices', '/settings/gateway', '/settings/icp-record', '/settings/import', '/settings/llm',
+  '/settings/login-security', '/settings/model-record', '/settings/notifications', '/settings/preferences',
+  '/settings/privacy', '/settings/security-log', '/settings/tenant-apps',
+  '/spec/generate', '/spec/templates', '/student/certificates', '/student/my-articles', '/student/my-asks',
+  '/student/my-circles', '/student/my-lessons', '/student/my-resources', '/student/notes',
+  '/student/offline-records', '/student/papers', '/subagents/detail', '/subagents/dispatch',
+  '/subagents/topology', '/workspace/permissions',
+]))
 const APP_SHELL_PREWARM_INTERVAL_MS = Number(process.env.IHUI_LOCAL_EDGE_APP_SHELL_PREWARM_MS || 240000)
 let appShellPrewarmPromise = null
 let appShellPrewarmSignature = ''
@@ -4724,36 +4808,55 @@ function prewarmAppShells() {
     { cookie: 'locale=en', lang: 'zh-CN,zh;q=0.9' }, // 英文界面 + 中文浏览器头
     { cookie: 'locale=en; ihui-display-currency=USD', lang: 'en-US,en;q=0.9' }, // 英文显式 USD
   ]
-  const p = (async () => {
-    for (const route of APP_SHELL_PREWARM_ROUTES) {
-      for (const bucket of buckets) {
-        await new Promise((resolve) => {
-          const headers = {
-            host: HOST,
-            accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'accept-language': bucket.lang,
-            'accept-encoding': 'br',
-            'user-agent': 'ihui-edge-prewarm/1',
-            'x-ihui-edge-prewarm': '1',
-          }
-          if (bucket.cookie) headers.cookie = bucket.cookie
-          const req = http.request(
-            { host: '127.0.0.1', port: INTERNAL_HTTP_PORT, method: 'GET', path: route, headers, timeout: 20000 },
-            (res) => { res.resume(); res.on('end', resolve); res.on('error', resolve) },
-          )
-          req.on('timeout', () => req.destroy())
-          req.on('error', resolve)
-          req.end()
-        })
-      }
+  const coreSet = new Set(APP_SHELL_CORE_ROUTES)
+  const routes = APP_SHELL_PREWARM_ROUTES.filter((route) => {
+    if (route === '/' || route === '/login') return false
+    if (publicPageRouteForUrl(route) || publicDynamicCachePath(route)) return false
+    if (jsBundleManifest && !resolveBundleRouteKey(route)) return false
+    return true
+  })
+  const queue = []
+  // 第一优先：所有页面先铺默认中文桶，保证任何顶层/二级应用页首访立刻有壳。
+  for (const route of routes) queue.push({ route, bucket: buckets[0] })
+  // 第二优先：核心工作页补齐其余语言/币种桶，覆盖登录后常见偏好。
+  for (const route of routes) {
+    if (!coreSet.has(route)) continue
+    for (let i = 1; i < buckets.length; i++) queue.push({ route, bucket: buckets[i] })
+  }
+  const startedAt = Date.now()
+  let cursor = 0
+  const worker = async () => {
+    while (cursor < queue.length) {
+      const item = queue[cursor++]
+      await new Promise((resolve) => {
+        const headers = {
+          host: HOST,
+          accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'accept-language': item.bucket.lang,
+          'accept-encoding': 'br',
+          'user-agent': 'ihui-edge-prewarm/1',
+          'x-ihui-edge-prewarm': '1',
+        }
+        if (item.bucket.cookie) headers.cookie = item.bucket.cookie
+        const req = http.request(
+          { host: '127.0.0.1', port: INTERNAL_HTTP_PORT, method: 'GET', path: item.route, headers, timeout: 20000 },
+          (res) => { res.resume(); res.on('end', resolve); res.on('error', resolve) },
+        )
+        req.on('timeout', () => req.destroy())
+        req.on('error', resolve)
+        req.end()
+      })
     }
+  }
+  const p = (async () => {
+    await Promise.all(Array.from({ length: 6 }, worker))
+    console.log(`${new Date().toISOString()} prewarm app shells done ${queue.length} requests ${routes.length} routes ${Date.now() - startedAt}ms`)
   })().catch(() => {}).finally(() => {
     if (appShellPrewarmPromise === p) appShellPrewarmPromise = null
   })
   appShellPrewarmPromise = p
   return p
 }
-
 // 切页补词接口 `/i18n-messages?locale=&path=` 与缺键补丁 `?ns=` 的内容只随语言/路由/命名空间变化，
 // 与登录态无关；在边缘缓存成 br/gzip 变体后，公开页之间切页、弹窗缺词自愈都不再每次回源 Next。
 const I18N_CACHE_TTL_MS = 600000

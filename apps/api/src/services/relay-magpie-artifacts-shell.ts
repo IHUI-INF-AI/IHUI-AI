@@ -1,0 +1,243 @@
+/**
+ * Magpie Artifacts 查看器外壳（2026-12-23 第 311 批）。
+ *
+ * 对标上游 internal/artifact/shell.go 与 shell.js，但为本仓独立实现：
+ * - 浏览器标签直接打开 /a/<id>/（Sec-Fetch-Dest: document）时返回本外壳，而不是页面本身；
+ * - 外壳在 magpie 自己的源下运行，使用独立 nonce CSP（frame-ancestors 'none'、no-store、无 ACAO），
+ *   内嵌 iframe 以 iframe 方式请求同一地址（查询参数保留、脚本补 fragment），由页面路由照常沙箱化返回页面；
+ * - 外壳持有外壳令牌，负责评论列表、发评论、回复、解决/重开、删除与版本切换；
+ * - 页面运行时通过 postMessage 请求外壳代写评论（页面令牌只能 can，不能直接写）；
+ * - 外壳只接受 e.source === iframe.contentWindow 的消息，不监听页面内嵌的其他 frame。
+ */
+export interface ArtifactShellConfig {
+  id: string
+  version: number
+  pinned: boolean
+  api: string
+  base: string
+  home: string
+  token: string
+  title: string
+  comments: boolean
+}
+
+export function artifactShellCsp(nonce: string): string {
+  return [
+    "default-src 'none'",
+    `script-src 'nonce-${nonce}'`,
+    `style-src 'nonce-${nonce}'`,
+    "frame-src 'self'",
+    "connect-src 'self'",
+    "img-src 'self' data: blob:",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ')
+}
+
+function jsonForScript(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e')
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(
+    /[&<>"]/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c,
+  )
+}
+
+export function artifactShellHtml(cfg: ArtifactShellConfig, nonce: string): string {
+  const config = jsonForScript({ ...cfg, cspNonce: nonce })
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(cfg.title || cfg.id)}</title><style nonce="${nonce}">:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--line:rgba(0,0,0,.12);--text:#1a1a1a;--muted:#666;--accent:#2563eb}@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#202020;--line:rgba(255,255,255,.14);--text:#eee;--muted:#aaa;--accent:#7aa2ff}}*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}#shell{display:flex;flex-direction:column;height:100%}#bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);flex:none}#title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#bar button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}#bar button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}#main{display:flex;flex:1;min-height:0}iframe{flex:1;border:0;background:#fff;min-width:0}#panel{width:360px;max-width:45vw;border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-height:0}#panel[hidden]{display:none}#panelHead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap}#panelHead strong{flex:1}#panelHead select{font:inherit}#threads{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:12px}.thread{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}.thread.resolved{opacity:.72}.tlabel{font-weight:600}.tmeta{font-size:12px;color:var(--muted)}.tquote{border-left:2px solid var(--line);padding-left:8px;color:var(--muted);font-size:13px;white-space:pre-wrap}.comment{border-top:1px solid var(--line);padding-top:6px}.comment .who{font-size:12px;color:var(--muted)}.comment .body{white-space:pre-wrap;word-break:break-word}.trow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.trow button,.trow select{font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}textarea{width:100%;min-height:60px;resize:vertical;font:inherit;padding:6px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}#composer{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}#composer[hidden]{display:none}.row{display:flex;gap:6px;align-items:center}.row button{font:inherit;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--accent);color:#fff;cursor:pointer}.row button.plain{background:transparent;color:inherit}#status{font-size:12px;color:var(--muted);padding:4px 12px;border-top:1px solid var(--line);min-height:24px}#vmenu{position:absolute;top:44px;right:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:10;min-width:220px;max-height:60vh;overflow:auto}#vmenu[hidden]{display:none}#vmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:6px 8px;border-radius:6px;cursor:pointer;font:inherit}#vmenu button:hover{background:rgba(127,127,127,.15)}#dlg{position:fixed;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;z-index:50}#dlg[hidden]{display:none}.dlgCard{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:420px;width:90%;box-shadow:0 16px 40px rgba(0,0,0,.3)}.dlgCard p{margin:8px 0 14px;color:var(--muted);word-break:break-word}.dlgCard .row{justify-content:flex-end}.dlgCard button:disabled{opacity:.5;cursor:default}</style></head><body><div id="shell"><div id="bar"><span id="title"></span><button id="add" type="button" aria-pressed="false">Add comments</button><button id="toggle" type="button" aria-pressed="true">Comments</button><button id="vbtn" type="button" hidden></button></div><div id="vmenu" hidden></div><div id="main"><iframe id="frame" title="Artifact page"></iframe><aside id="panel" aria-label="Comments"><div id="panelHead"><strong>Comments</strong><select id="filter" aria-label="Comment filter"><option value="open">Open</option><option value="resolved">Resolved</option><option value="all">All</option></select></div><div id="threads"></div><div id="composer" hidden><div id="composerLabel" class="tmeta"></div><textarea id="composerText" placeholder="Write a comment…" aria-label="Comment text"></textarea><div class="row"><button id="postComment" type="button">Post</button><button id="cancelComposer" type="button" class="plain">Cancel</button></div></div></aside></div><div id="status" role="status"></div></div><div id="dlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><strong id="dlgTitle">Save file?</strong><p id="dlgMeta"></p><div class="row"><button id="dlgCancel" type="button" class="plain">Cancel</button><button id="dlgSave" type="button">Save</button></div></div></div><script nonce="${nonce}">window.__MAGPIE_SHELL__=${config};</script><script nonce="${nonce}">${ARTIFACT_SHELL_JS}</script></body></html>`
+}
+
+export const ARTIFACT_SHELL_JS = String.raw`(function(){
+"use strict";
+var S=window.__MAGPIE_SHELL__||{};
+var frame=document.getElementById("frame"),panel=document.getElementById("panel"),toggle=document.getElementById("toggle"),addBtn=document.getElementById("add"),threadsEl=document.getElementById("threads"),filterEl=document.getElementById("filter"),composer=document.getElementById("composer"),composerText=document.getElementById("composerText"),composerLabel=document.getElementById("composerLabel"),statusEl=document.getElementById("status"),vbtn=document.getElementById("vbtn"),vmenu=document.getElementById("vmenu");
+if(!S.id||!frame)return;
+var threads=[],versions=[],latest=S.version||0,mode=false,composing=null,consentKey="magpie.artifact."+S.id+".comments";
+var dlg=document.getElementById("dlg"),dlgTitle=document.getElementById("dlgTitle"),dlgMeta=document.getElementById("dlgMeta"),dlgSave=document.getElementById("dlgSave"),dlgCancel=document.getElementById("dlgCancel");
+var dlgPending=null,dlgShown=0,dlgTimer=null;
+function fmtBytes(n){if(n<1024)return n+" B";if(n<1048576)return (n/1024).toFixed(1)+" KB";return (n/1048576).toFixed(1)+" MB"}
+function replySave(d,status,error){
+  if(!frame.contentWindow)return;
+  var m={magpie:"artifact-shell",t:"save-response",req:d.req,status:status};if(error)m.error=error;
+  frame.contentWindow.postMessage(m,"*");
+}
+function closeDlg(result){
+  if(!dlgPending)return;
+  var p=dlgPending;dlgPending=null;
+  if(dlgTimer){clearTimeout(dlgTimer);dlgTimer=null}
+  document.removeEventListener("keydown",dlgKey,true);
+  dlg.hidden=true;dlgSave.disabled=false;dlgCancel.disabled=false;
+  var d=p.req;
+  if(result==="saved"){
+    try{
+      var blob=new Blob([p.blob],{type:"application/octet-stream"});
+      var url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download=p.filename;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(url)},10000);
+    }catch(e){result="declined"}
+  }
+  replySave(d,result==="saved"?"saved":"declined",result==="saved"?undefined:result);
+}
+function dlgKey(e){if(e.key==="Escape"){e.preventDefault();if(dlgPending&&Date.now()-dlgShown>=400){e.stopPropagation();closeDlg("declined")}}}
+function askSave(d){
+  if(dlgPending){replySave(d,"error","rate_limited");return}
+  if(!d||typeof d.filename!=="string"||!d.filename||d.filename.length>240||!d.blob||!(d.blob instanceof Blob)||d.blob.size<1||d.blob.size>64<<20){replySave(d,"error","bad_request");return}
+  dlgPending={req:d.req,filename:d.filename,blob:d.blob};
+  dlgTitle.textContent="Save “"+d.filename+"”?";
+  dlgMeta.textContent=fmtBytes(d.blob.size)+" · "+d.filename;
+  dlg.hidden=false;dlgShown=Date.now();dlgSave.disabled=true;dlgCancel.disabled=true;
+  setTimeout(function(){if(dlgPending){dlgSave.disabled=false;dlgCancel.disabled=false}},400);
+  document.addEventListener("keydown",dlgKey,true);
+  dlgTimer=setTimeout(function(){closeDlg("declined")},60000);
+}
+dlgSave.addEventListener("click",function(){if(dlgPending&&!dlgSave.disabled)closeDlg("saved")});
+dlgCancel.addEventListener("click",function(){if(dlgPending&&!dlgCancel.disabled)closeDlg("declined")});
+function setStatus(t){statusEl.textContent=t||""}
+function api(op,payload){
+  var body={t:S.token,op:op};if(payload)for(var k in payload)if(Object.prototype.hasOwnProperty.call(payload,k))body[k]=payload[k];
+  return fetch(S.api+"/_api/comments",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body),cache:"no-store"}).then(function(r){return r.json().then(function(j){if(j&&j.error){var e=new Error(j.error.message||j.error.code);e.code=j.error.code;throw e}return j})});
+}
+function fmtTime(t){try{return new Date(t).toLocaleString()}catch(e){return String(t||"")}}
+function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
+function load(){
+  return api("list").then(function(j){
+    threads=Array.isArray(j.threads)?j.threads:[];versions=Array.isArray(j.versions)?j.versions:[];
+    if(versions.length)latest=versions[0].n;renderVersions();renderThreads();setStatus("");
+  }).catch(function(e){setStatus(e.message||String(e))});
+}
+function renderVersions(){
+  if(versions.length>1||S.pinned){vbtn.hidden=false;vbtn.textContent="v"+(S.version||latest);}
+  vmenu.textContent="";
+  versions.forEach(function(v){
+    var b=el("button","",(v.n===latest?"Latest · ":"")+"v"+v.n+(v.label?" · "+v.label:"")+(v.agentName?" · "+v.agentName:"")+" · "+fmtTime(v.at));
+    b.type="button";
+    b.addEventListener("click",function(){
+      vmenu.hidden=true;
+      var base=(S.base||"/a/")+S.id+(v.n===latest?"":"@"+v.n)+"/";
+      location.assign(base);
+    });
+    vmenu.appendChild(b);
+  });
+}
+vbtn.addEventListener("click",function(){vmenu.hidden=!vmenu.hidden});
+function consent(){
+  try{
+    var v=localStorage.getItem(consentKey);
+    if(v==="denied")return false;
+    if(v==="granted")return true;
+    var ok=window.confirm("Let “"+(S.title||S.id)+"” comment as you?");
+    localStorage.setItem(consentKey,ok?"granted":"denied");
+    return ok;
+  }catch(e){return true}
+}
+function openComposer(data){
+  composing={anchor:data&&data.anchor,label:data&&data.label,detail:data&&data.detail,quote:data&&data.quote};
+  composer.hidden=false;composerLabel.textContent=composing.label||composing.quote||"Comment on the page";
+  composerText.value="";composerText.focus();
+}
+function renderThreads(){
+  threadsEl.textContent="";
+  var f=filterEl.value;
+  var list=threads.filter(function(t){if(f==="open")return !t.resolved;if(f==="resolved")return !!t.resolved;return true});
+  if(!list.length){threadsEl.appendChild(el("div","tmeta",threads.length?"No "+f+" comments":"No comments yet. Open Comments, add one, or ask the page to open its composer."));return}
+  list.forEach(function(t){
+    var card=el("div","thread"+(t.resolved?" resolved":""));
+    if(t.label)card.appendChild(el("div","tlabel",t.label));
+    var meta=el("div","tmeta","v"+(t.version||1)+" · "+fmtTime(t.created)+(t.resolved?" · Resolved":""));
+    card.appendChild(meta);
+    if(t.quote)card.appendChild(el("div","tquote",t.quote));
+    (t.comments||[]).forEach(function(c){
+      var box=el("div","comment");
+      box.appendChild(el("div","who",(c.agent?c.agent:c.author||"owner")+" · "+fmtTime(c.at)));
+      box.appendChild(el("div","body",c.text||""));
+      card.appendChild(box);
+    });
+    var reply=document.createElement("textarea");reply.placeholder="Reply…";reply.rows=2;reply.setAttribute("aria-label","Reply");
+    card.appendChild(reply);
+    var row=el("div","trow");
+    var send=el("button","","Reply");send.type="button";
+    send.addEventListener("click",function(){
+      var text=reply.value;if(!text.trim())return;
+      if(!consent()){setStatus("Commenting as you was declined");return}
+      api("reply",{tid:t.id,text:text}).then(function(){return load()}).catch(function(e){setStatus(e.message||String(e))});
+    });
+    row.appendChild(send);
+    var res=el("button","",t.resolved?"Reopen":"Resolve");res.type="button";
+    res.addEventListener("click",function(){api("resolve",{tid:t.id,resolved:!t.resolved}).then(load).catch(function(e){setStatus(e.message||String(e))})});
+    row.appendChild(res);
+    var del=el("button","","Delete");del.type="button";
+    del.addEventListener("click",function(){
+      if(!window.confirm("Delete this comment thread?"))return;
+      api("delete",{tid:t.id}).then(load).catch(function(e){setStatus(e.message||String(e))});
+    });
+    row.appendChild(del);
+    card.appendChild(row);
+    threadsEl.appendChild(card);
+  });
+}
+filterEl.addEventListener("change",renderThreads);
+toggle.addEventListener("click",function(){
+  panel.hidden=!panel.hidden;toggle.setAttribute("aria-pressed",String(!panel.hidden));
+});
+document.getElementById("postComment").addEventListener("click",function(){
+  if(!composing){return}
+  var text=composerText.value;if(!text.trim())return;
+  if(!consent()){setStatus("Commenting as you was declined");return}
+  var payload={text:text,version:S.version||latest};if(composing.anchor)payload.anchor=composing.anchor;if(composing.label)payload.label=composing.label;if(composing.detail)payload.detail=composing.detail;if(composing.quote)payload.quote=composing.quote;
+  api("create",payload).then(function(){composing=null;composer.hidden=true;composerText.value="";return load()}).catch(function(e){setStatus(e.message||String(e))});
+});
+document.getElementById("cancelComposer").addEventListener("click",function(){composing=null;composer.hidden=true});
+function setMode(on){
+  mode=!!on;addBtn.setAttribute("aria-pressed",String(mode));addBtn.textContent=mode?"Cancel adding":"Add comments";
+  if(frame.contentWindow)frame.contentWindow.postMessage({magpie:"artifact-shell",t:"comment-mode",on:mode},"*");
+}
+addBtn.addEventListener("click",function(){setMode(!mode)});
+function respond(id,ok,value){
+  if(!frame.contentWindow)return;
+  var m={magpie:"artifact-shell",t:"comments-response",id:id,ok:ok};if(ok)m.result=value;else m.error=value;
+  frame.contentWindow.postMessage(m,"*");
+}
+var PAGE_OPS={create:true,reply:true,resolve:true,delete:true};
+window.addEventListener("message",function(e){
+  if(!frame.contentWindow||e.source!==frame.contentWindow)return;
+  var d=e.data;if(!d||typeof d!=="object"||d.source!=="magpie-page")return;
+  if(d.t==="save"){askSave(d);return}
+  if(d.t==="pick"){
+    openComposer({anchor:d.anchor,label:d.label,detail:d.detail,quote:d.quote});setMode(false);return;
+  }
+  if(d.t!=="comments-request")return;
+  var id=d.id,op=d.op,payload=d.payload||{};
+  if(op==="openComposer"){openComposer(payload);respond(id,true,{ok:true});return}
+  if(!PAGE_OPS[op]){respond(id,false,{code:"consent_required",message:"the shell only writes comments; this op is "+op});return}
+  if(!consent()){respond(id,false,{code:"not_granted",message:"commenting as you was declined"});return}
+  api(op,payload).then(function(j){respond(id,true,j);return load()}).catch(function(err){respond(id,false,{code:err.code||"unavailable",message:err.message||String(err)})});
+});
+function frameSrc(){
+  var u=location.pathname+location.search;
+  return u+"#magpie-page";
+}
+function syncFrame(){
+  if(frame.getAttribute("src")!==frameSrc())frame.setAttribute("src",frameSrc());
+}
+frame.addEventListener("load",function(){
+  if(mode&&frame.contentWindow)frame.contentWindow.postMessage({magpie:"artifact-shell",t:"comment-mode",on:true},"*");
+});
+syncFrame();
+if(S.comments){
+  load();
+  try{
+    var es=new EventSource(S.api+"/_api/shell?t="+encodeURIComponent(S.token));
+    es.onmessage=function(ev){
+      var m;try{m=JSON.parse(ev.data)}catch(_){return}
+      if(m.comments)load();
+      if(m.version){if(!S.pinned&&m.version>S.version){location.reload()}else{load()}}
+    };
+  }catch(e){}
+}else{
+  panel.hidden=true;toggle.hidden=true;addBtn.hidden=true;
+}
+})();`

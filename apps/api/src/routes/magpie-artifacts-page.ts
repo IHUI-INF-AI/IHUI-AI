@@ -8,6 +8,7 @@
  * - 导航打开的页面按版本能力注入独立实现的 window.claude 运行时；_api 复用 301 存储与数据面。
  */
 import { createReadStream } from 'node:fs'
+import { randomBytes } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import {
   ARTIFACT_PAGE_PATH,
@@ -28,6 +29,7 @@ import {
 import {
   ARTIFACT_MAX_API_BODY,
   artifactPageToken,
+  artifactShellToken,
   injectArtifactRuntime,
   type ArtifactRuntimeConfig,
 } from '../services/relay-magpie-artifacts-runtime.js'
@@ -38,8 +40,10 @@ import {
   serveArtifactEvents,
 } from '../services/relay-magpie-artifacts-runtime-api.js'
 import { attachArtifactRoomSocket } from '../services/relay-magpie-artifacts-room.js'
+import { serveArtifactShellEvents } from '../services/relay-magpie-artifacts-shell-api.js'
+import { artifactShellCsp, artifactShellHtml } from '../services/relay-magpie-artifacts-shell.js'
 
-export const ARTIFACT_PAGE_CSP = [
+const ARTIFACT_PAGE_CSP = [
   'sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads',
   "default-src 'self' data: blob: https:",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
@@ -176,6 +180,40 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         file.filePath.endsWith('.htm')
       const pinned = ref.version > 0
       const etag = artifactEtag(ref.id, file.version.n)
+      const dest = String(request.headers['sec-fetch-dest'] ?? '').toLowerCase()
+      // 浏览器标签直接打开时给查看器外壳；iframe 请求同一地址仍返回沙箱页面。
+      if (request.method === 'GET' && rel === undefined && isHtml && dest === 'document') {
+        file.stream.destroy()
+        const nonce = randomBytes(16).toString('base64')
+        const token = await artifactShellToken(ref.id)
+        const html = artifactShellHtml(
+          {
+            id: ref.id,
+            version: file.version.n,
+            pinned,
+            api: `/a/${ref.id}${pinned ? `@${ref.version}` : ''}`,
+            base: '/a/',
+            home: `/a/${ref.id}/`,
+            token,
+            title: file.meta.title || ref.id,
+            comments: Object.prototype.hasOwnProperty.call(
+              file.version.capabilities ?? {},
+              'comments',
+            ),
+          },
+          nonce,
+        )
+        const buf = Buffer.from(html, 'utf8')
+        return reply
+          .header('Content-Security-Policy', artifactShellCsp(nonce))
+          .header('X-Content-Type-Options', 'nosniff')
+          .header('Referrer-Policy', 'no-referrer')
+          .header('Cache-Control', 'no-store')
+          .header('Content-Type', 'text/html; charset=utf-8')
+          .header('Content-Length', String(buf.length))
+          .status(200)
+          .send(buf)
+      }
       reply
         .header('Content-Security-Policy', ARTIFACT_PAGE_CSP)
         .header('X-Content-Type-Options', 'nosniff')
@@ -312,6 +350,7 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
   })
   server.get('/_blob/:id', serveArtifactBlob)
   server.get('/a/:ref/_api/events', serveArtifactEvents)
+  server.get('/a/:ref/_api/shell', serveArtifactShellEvents)
   if (server.websocketServer) {
     server.get('/a/:ref/_api/live', { websocket: true }, (socket: unknown, request: unknown) => {
       void attachArtifactRoomSocket(socket as never, request as never)

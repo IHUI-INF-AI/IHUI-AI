@@ -608,7 +608,9 @@ async function downloadApkSingle(
   // 真机只有 ~10MB/s 且 GC 抖动掉到 1MB/s —— 快源必须始终由 OkHttp 原生单流直写盘。
   if (isSelfHostedApkDownloadUrl(url)) {
     patch({ downloadLeg: 'site', connections: 1 })
-    return downloadApkLegacy(url, target, { stallTimeoutMs: FAST_LEG_STALL_TIMEOUT_MS })
+    return downloadApkLegacy(url, target, {
+      stallTimeoutMs: FAST_LEG_STALL_TIMEOUT_MS,
+    })
   }
 
   const cancellation = new DownloadCancellation()
@@ -687,6 +689,132 @@ async function downloadApkPartsLeg(version: string): Promise<string> {
   }
 }
 
+/** 混合加速:留给 Gitee 的分片份数。72MB 包 48 份 ⇒ 分给 Gitee 末尾 20 份(~30MB),快腿原生下前 28 份(~42MB)。 */
+export const APK_HYBRID_GITEE_PARTS = 20
+
+/**
+ * 混合加速的快腿前缀:原生 OkHttp 只下前 bytes 字节(Range),与 Gitee 分片同时跑。
+ * 直接写进最终目标文件;Gitee 分片等它落稳后按偏移续写。进度只报已写字节,计账由调用方统一做。
+ */
+async function downloadFastRangePrefix(
+  url: string,
+  target: string,
+  bytes: number,
+  onProgress: (writtenBytes: number) => void,
+  cancellation: DownloadCancellation,
+): Promise<void> {
+  try {
+    const fs = FileSystem as unknown as {
+      deleteAsync?: (uri: string, options?: { idempotent?: boolean }) => Promise<void>
+    }
+    await fs.deleteAsync?.(target, { idempotent: true })
+  } catch {
+    // 删旧失败不阻断:下载器会以覆盖写重新落盘
+  }
+  const startedAt = Date.now()
+  let lastProgressAt = startedAt
+  let stalled = false
+  const resumable = FileSystem.createDownloadResumable(
+    url,
+    target,
+    {
+      headers: {
+        'User-Agent': APP_USER_AGENT,
+        Range: `bytes=0-${Math.max(0, bytes - 1)}`,
+      },
+    },
+    (p) => {
+      const written = Math.max(0, Math.min(bytes, p.totalBytesWritten))
+      if (written > 0) {
+        lastProgressAt = Date.now()
+        onProgress(written)
+      }
+    },
+  )
+  const offCancel = cancellation.onCancel(() => {
+    try {
+      void resumable.pauseAsync?.().catch?.(() => {})
+    } catch {
+      // pause 失败不阻断取消;downloadAsync 很快会收口
+    }
+  })
+  const watchdog = setInterval(() => {
+    if (stalled) return
+    if (Date.now() - lastProgressAt < FAST_LEG_STALL_TIMEOUT_MS) return
+    stalled = true
+    try {
+      void resumable.pauseAsync?.().catch?.(() => {})
+    } catch {
+      // 同上
+    }
+  }, 250)
+  try {
+    const result = await resumable.downloadAsync()
+    if (cancellation.isCancelled) throw new DownloadCancelledError()
+    if (stalled) {
+      throw new Error(`快腿前缀超过 ${Math.round(FAST_LEG_STALL_TIMEOUT_MS / 1000)} 秒没有新数据`)
+    }
+    const status = (result as { status?: number } | null | undefined)?.status
+    if (typeof status === 'number' && status !== 200 && status !== 206) {
+      throw new Error(`HTTP ${status}`)
+    }
+    if (!result?.uri) throw new Error('快腿前缀下载完成但没有拿到文件路径')
+  } finally {
+    clearInterval(watchdog)
+    offCancel()
+  }
+}
+
+/** 混合加速腿:快腿原生前缀 + Gitee 16 路分片并发补齐同一份 APK(实测两条腿各受独立上限,可叠加)。 */
+async function downloadApkHybridLeg(primaryUrl: string, version: string): Promise<string> {
+  const target = apkFileUri(version)
+  if (!target) throw new Error('设备没有可写的缓存目录')
+  const cancellation = new DownloadCancellation()
+  activeDownload = { kind: 'parts', cancellation }
+  const startedAt = Date.now()
+  try {
+    const result = await downloadApkParts({
+      manifestUrl: APK_PARTS_MANIFEST_URL,
+      expectedVersion: version,
+      uri: target,
+      minTotalBytes: APK_MIN_BYTES,
+      concurrency: APK_PARTS_CONCURRENCY,
+      cancellation,
+      hybrid: {
+        giteeParts: APK_HYBRID_GITEE_PARTS,
+        downloadFastPrefix: (uri, bytes, onProgress, cancel) =>
+          downloadFastRangePrefix(primaryUrl, uri, bytes, onProgress, cancel),
+      },
+      onProgress: (p) => {
+        const elapsedMs = Math.max(1, Date.now() - startedAt)
+        patch({
+          progress:
+            p.totalBytes > 0
+              ? Math.min(100, Math.round((p.downloadedBytes / p.totalBytes) * 100))
+              : 0,
+          downloadedBytes: p.downloadedBytes,
+          totalBytes: p.totalBytes,
+          // 墙钟均速:几秒下完 70MB 时滚动窗口前半程天然是斜坡,会误导用户
+          bytesPerSecond:
+            p.downloadedBytes > 0 ? Math.round((p.downloadedBytes / elapsedMs) * 1000) : 0,
+          connections: p.connections,
+        })
+      },
+    })
+    const elapsedMs = Math.max(1, Date.now() - startedAt)
+    patch({
+      finalBytesPerSecond: Math.round((result.bytes / elapsedMs) * 1000),
+      finalElapsedMs: elapsedMs,
+      sourceHost: 'fast.aizhs.top + gitee.com',
+    })
+    return result.uri
+  } finally {
+    if (activeDownload?.kind === 'parts' && activeDownload.cancellation === cancellation) {
+      activeDownload = null
+    }
+  }
+}
+
 /**
  * 下载 APK:自建国内直出源(原生单流直写盘) → Gitee 多分片(16 路) → 服务端主腿 → Gitee 单文件。
  *
@@ -702,9 +830,30 @@ async function downloadApk(
   version: string,
 ): Promise<{ uri: string; url: string }> {
   if (isSelfHostedApkDownloadUrl(primaryUrl)) {
-    patch({ downloadLeg: 'site', connections: 1 })
     const target = apkFileUri(version)
     if (!target) throw new Error('设备没有可写的缓存目录')
+    // 第一步:快腿原生 Range 前缀 + Gitee 分片并发(两条独立链路上限叠加,目标吃满家庭宽带)
+    patch({
+      downloadLeg: 'site',
+      connections: APK_PARTS_CONCURRENCY + 1,
+      sourceHost: 'fast.aizhs.top + gitee.com',
+    })
+    try {
+      const uri = await downloadApkHybridLeg(primaryUrl, version)
+      return { uri, url: primaryUrl }
+    } catch (e) {
+      if (e instanceof DownloadCancelledError) throw e
+      // 任一腿不可用(Gitee 反爬 405/断网/快腿前缀失败)⇒ 立刻回退快腿原生单流整包,
+      // 单源实测仍有 16–18MB/s,绝不让用户停在失败态或掉进慢腿。
+      patch({
+        progress: 0,
+        downloadedBytes: 0,
+        totalBytes: 0,
+        bytesPerSecond: 0,
+        connections: 1,
+        sourceHost: 'fast.aizhs.top',
+      })
+    }
     for (let attempt = 1; attempt <= FAST_LEG_MAX_ATTEMPTS; attempt += 1) {
       try {
         const uri = await downloadApkLegacy(primaryUrl, target, {
@@ -718,13 +867,23 @@ async function downloadApk(
         if (store.state !== 'downloading') throw new DownloadCancelledError()
         await waitMs(FAST_LEG_RETRY_BASE_DELAY_MS * attempt)
         if (store.state !== 'downloading') throw new DownloadCancelledError()
-        patch({ progress: 0, downloadedBytes: 0, totalBytes: 0, bytesPerSecond: 0, connections: 1 })
+        patch({
+          progress: 0,
+          downloadedBytes: 0,
+          totalBytes: 0,
+          bytesPerSecond: 0,
+          connections: 1,
+        })
       }
     }
     // 快腿连续重试仍失败(例如设备网络与 fast 域名完全不通)才退回 Gitee 分片兜底。
   }
 
-  patch({ downloadLeg: 'cn', connections: APK_PARTS_CONCURRENCY, sourceHost: 'gitee.com' })
+  patch({
+    downloadLeg: 'cn',
+    connections: APK_PARTS_CONCURRENCY,
+    sourceHost: 'gitee.com',
+  })
   try {
     const uri = await downloadApkPartsLeg(version)
     return { uri, url: primaryUrl }
@@ -742,7 +901,10 @@ async function downloadApk(
     if (leg.url === APK_CN_LEG_URL) throw e
     // 服务端主腿也下不动(Cloudflare 抖动/超时)⇒ 最后一层 Gitee 单文件(APK≤100MB 时随分片同发)
     patch({ downloadLeg: 'cn' })
-    return { uri: await downloadApkSingle(APK_CN_LEG_URL, version), url: APK_CN_LEG_URL }
+    return {
+      uri: await downloadApkSingle(APK_CN_LEG_URL, version),
+      url: APK_CN_LEG_URL,
+    }
   }
 }
 
@@ -886,7 +1048,13 @@ export async function cancelApkDownload(): Promise<void> {
       /* 已经结束的下载 pause 会抛,忽略即可 */
     }
   }
-  patch({ state: 'available', progress: 0, downloadedBytes: 0, totalBytes: 0, bytesPerSecond: 0 })
+  patch({
+    state: 'available',
+    progress: 0,
+    downloadedBytes: 0,
+    totalBytes: 0,
+    bytesPerSecond: 0,
+  })
 }
 
 /** 关掉提示卡(仅本次会话;下一轮查到更新会再出现)。 */

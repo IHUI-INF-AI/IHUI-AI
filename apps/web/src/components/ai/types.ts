@@ -24,7 +24,7 @@ export type ImageProvider = 'qwen' | 'doubao' | 'jimeng' | 'agnes'
 export type VideoProvider = 'qwen' | 'kling' | 'one-click'
 
 /** 通用能力项 */
-export interface CapabilityItem {
+interface CapabilityItem {
   id: string
   name: string
   description?: string
@@ -61,7 +61,7 @@ export type AgentStatus =
   | 'stub'
 
 /** 子智能体单步执行结果 */
-export interface SubAgentStep {
+interface SubAgentStep {
   stepAction: string
   createdAt: string
   status: 'pending' | 'running' | 'completed' | 'failed'

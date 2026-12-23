@@ -331,6 +331,24 @@ interface PartsProgress {
   connections: number
 }
 
+/**
+ * 混合加速(2026-12-23 立):生产快源上行被运营商卡在 ~150Mbps(实测单流 16–18MB/s),
+ * Gitee 16 路分片另有 ~11–18MB/s。两条腿同时跑、按字节分工写同一份 APK:
+ * 快腿用原生 OkHttp Range 下前缀,其余分片由 Gitee 并发拉回后定位写进同一文件。
+ * 任一条腿失败就整条抛出,由调用方退回单源,绝不产出缺字节的包。
+ */
+interface FastPrefixHybrid {
+  /** 留给 Gitee 分片的份数(从清单末尾往前数);其余前缀字节由快腿下 */
+  giteeParts: number
+  /** 原生下载前 bytes 字节写到 uri(覆盖写);onProgress 报已写字节 */
+  downloadFastPrefix: (
+    uri: string,
+    bytes: number,
+    onProgress: (writtenBytes: number) => void,
+    cancellation: DownloadCancellation,
+  ) => Promise<void>
+}
+
 interface PartsDownloadOptions {
   /** 清单直链(固定 tag 下的固定附件名) */
   manifestUrl: string
@@ -347,6 +365,7 @@ interface PartsDownloadOptions {
   manifestTransport?: ManifestTransport
   stallTimeoutMs?: number
   progressIntervalMs?: number
+  hybrid?: FastPrefixHybrid
 }
 
 interface PartsDownloadResult {
@@ -372,6 +391,11 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
   const stallMs = Math.max(1000, opts.stallTimeoutMs ?? DEFAULT_PARTS_STALL_TIMEOUT_MS)
 
   let handle: ReturnType<File['open']> | null = null
+  let fastCancel: DownloadCancellation | null = null
+  let unlinkFastStop: (() => void) | null = null
+  let fastGate: Promise<void> | null = null
+  let fastPrefixFull = false
+  let fastAborted = false
   try {
     if (!isAllowedPartUrl(opts.manifestUrl)) {
       throw new PartsUnavailableError('清单不在允许域(gitee.com)')
@@ -389,13 +413,31 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
       if (!isAllowedPartUrl(url)) throw new PartsUnavailableError(`分片地址不在允许域:${url}`)
     }
 
+    const hybrid = opts.hybrid
+    let prefixCount = 0
+    let fastBytes = 0
+    if (hybrid) {
+      const giteeParts = Math.floor(hybrid.giteeParts)
+      if (!Number.isFinite(giteeParts) || giteeParts < 1 || giteeParts >= placements.length) {
+        throw new PartsUnavailableError(`混合下载分片份数不合法:${String(hybrid.giteeParts)}`)
+      }
+      prefixCount = placements.length - giteeParts
+      const lastPrefix = placements[prefixCount - 1]
+      fastBytes = lastPrefix ? lastPrefix.start + lastPrefix.size : 0
+      if (fastBytes <= 0 || fastBytes >= manifest.totalBytes) {
+        throw new PartsUnavailableError('混合下载前缀长度越界')
+      }
+    }
+    const workPlacements = prefixCount > 0 ? placements.slice(prefixCount) : placements
+    const workUrls = workPlacements.map((p) => `${baseDir}/${p.name}`)
     const concurrency = Math.max(
       1,
       Math.min(
-        placements.length,
+        workPlacements.length,
         Math.floor(opts.concurrency ?? DEFAULT_PARTS_CONCURRENCY) || DEFAULT_PARTS_CONCURRENCY,
       ),
     )
+    const totalConnections = concurrency + (prefixCount > 0 ? 1 : 0)
 
     const meter = createSpeedMeter(SPEED_WINDOW_MS)
     let downloaded = 0
@@ -405,10 +447,10 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
       if (!force && now - lastEmit < progressInterval) return
       lastEmit = now
       opts.onProgress?.({
-        downloadedBytes: downloaded,
+        downloadedBytes: Math.min(downloaded, manifest.totalBytes),
         totalBytes: manifest.totalBytes,
         bytesPerSecond: meter.bytesPerSecond(now),
-        connections: concurrency,
+        connections: totalConnections,
       })
     }
     /** 到货计账:成功与失败都要能加减,否则失败重试会把进度算重。 */
@@ -419,21 +461,68 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
       emit(false)
     }
 
-    handle = new File(opts.uri).open(FileMode.Truncate)
+    if (prefixCount > 0 && hybrid) {
+      const innerCancel = new DownloadCancellation()
+      fastCancel = innerCancel
+      unlinkFastStop = stop.onCancel(() => innerCancel.cancel())
+      let fastReported = 0
+      const runFast = (async (): Promise<void> => {
+        await hybrid.downloadFastPrefix(
+          opts.uri,
+          fastBytes,
+          (written) => {
+            const clamped = Math.min(fastBytes, Math.max(0, Math.floor(written)))
+            if (clamped <= fastReported) return
+            const delta = clamped - fastReported
+            fastReported = clamped
+            account(delta)
+          },
+          innerCancel,
+        )
+        if (innerCancel.isCancelled || stop.isCancelled) throw new DownloadCancelledError()
+        if (fastReported < fastBytes) {
+          account(fastBytes - fastReported)
+          fastReported = fastBytes
+        }
+        const opened = new File(opts.uri).open(FileMode.ReadWrite)
+        handle = opened
+        // 极端情况:快腿服务端不认 Range 返回了 200 整包 ⇒ 已是完整文件,分片只做校验不覆盖
+        if (opened.size === manifest.totalBytes) {
+          fastPrefixFull = true
+          return
+        }
+        if (opened.size !== fastBytes) {
+          throw new Error(`快腿前缀长度不符:期望 ${fastBytes},实际 ${opened.size ?? 0}`)
+        }
+      })()
+      fastGate = runFast.catch((e) => {
+        // 外部取消保留取消语义;其余失败立即撤掉 Gitee 工作线程
+        if (e instanceof DownloadCancelledError && !stop.isCancelled) {
+          // 分片侧主动撤快腿(例如 Gitee 反爬 405 立即失败):快腿静默让路,由分片侧抛真实原因
+          fastAborted = true
+          return
+        }
+        if (!stop.isCancelled) stop.cancel()
+        throw e
+      })
+    } else {
+      handle = new File(opts.uri).open(FileMode.Truncate)
+    }
 
     let cursor = 0
     const takePart = (): { placement: PartPlacement; url: string } | null => {
-      if (cursor >= placements.length) return null
+      if (cursor >= workPlacements.length) return null
       const index = cursor
       cursor += 1
-      const placement = placements[index]
-      const url = partUrls[index]
+      const placement = workPlacements[index]
+      const url = workUrls[index]
       // 游标永远落在 [0, length) 内,但 noUncheckedIndexedAccess 下 TS 不认,显式收口
       return placement && url ? { placement, url } : null
     }
 
     const fetchPart = async (placement: PartPlacement, url: string): Promise<void> => {
       let lastError: Error | null = null
+      let body: ArrayBuffer | null = null
       for (let attempt = 1; attempt <= MAX_PART_ATTEMPTS; attempt += 1) {
         if (stop.isCancelled) throw new DownloadCancelledError()
         let reported = 0
@@ -445,37 +534,56 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
           })
           if (stop.isCancelled) throw new DownloadCancelledError()
           if (res.status !== 200 && res.status !== 206) {
-            throw new Error(`分片 ${placement.name} 返回 ${res.status}`)
+            const err = new Error(`分片 ${placement.name} 返回 ${res.status}`) as Error & {
+              permanent?: boolean
+            }
+            // 403/404/405(含 Gitee 反爬挑战页)重试只会白等,立即失败让上层改走单源
+            err.permanent = res.status === 403 || res.status === 404 || res.status === 405
+            throw err
           }
           if (res.body.byteLength !== placement.size) {
             throw new Error(
               `分片 ${placement.name} 长度不符:期望 ${placement.size},实际 ${res.body.byteLength}`,
             )
           }
-          const writable = handle
-          if (!writable) throw new Error('文件句柄未就绪')
-          // 定位写:FileChannel.position()+write,越界自动补零扩展
-          writable.offset = placement.start
-          writable.writeBytes(new Uint8Array(res.body))
-          return
+          body = res.body
+          break
         } catch (e) {
           if (e instanceof DownloadCancelledError) throw e
           if (stop.isCancelled) throw new DownloadCancelledError()
           // 这一趟已计入的字节要退回,否则重试会让 downloaded > totalBytes,进度条越界
           if (reported > 0) account(reported, true)
           lastError = e instanceof Error ? e : new Error(String(e))
+          if ((e as { permanent?: boolean }).permanent) break
           if (attempt < MAX_PART_ATTEMPTS) await sleep(RETRY_BASE_MS * attempt)
         }
       }
-      throw lastError ?? new Error(`分片 ${placement.name} 下载失败`)
+      if (!body) throw lastError ?? new Error(`分片 ${placement.name} 下载失败`)
+      // 分片可以在快腿写前缀的同时先并发拉进内存;写盘必须等快腿把前缀落稳之后
+      if (fastGate) await fastGate
+      if (fastAborted) throw new DownloadCancelledError()
+      if (fastPrefixFull) return
+      const writable = handle
+      if (!writable) throw new Error('文件句柄未就绪')
+      // 定位写:FileChannel.position()+write,越界自动补零扩展
+      writable.offset = placement.start
+      writable.writeBytes(new Uint8Array(body))
     }
 
     const worker = async (): Promise<void> => {
-      for (;;) {
-        if (stop.isCancelled) throw new DownloadCancelledError()
-        const next = takePart()
-        if (!next) return
-        await fetchPart(next.placement, next.url)
+      try {
+        for (;;) {
+          if (stop.isCancelled) throw new DownloadCancelledError()
+          const next = takePart()
+          if (!next) return
+          await fetchPart(next.placement, next.url)
+        }
+      } catch (e) {
+        // 分片腿失败(反爬/断网/长度不符)立刻撤掉仍在跑的快腿前缀,马上回退整包单源
+        if (!(e instanceof DownloadCancelledError) && fastCancel && !fastCancel.isCancelled) {
+          fastCancel.cancel()
+        }
+        throw e
       }
     }
 
@@ -491,25 +599,36 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
 
     try {
       emit(true)
+      const jobs = Array.from({ length: concurrency }, () => worker())
+      if (fastGate) jobs.push(fastGate)
       // 与 workers 赛跑:替身/极端网络下一条永不回调的请求不能把"撤单"也一起卡死。
-      const results = await Promise.race([
-        Promise.allSettled(Array.from({ length: concurrency }, () => worker())),
-        stallPromise,
-      ])
-      const failure = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+      const results = await Promise.race([Promise.allSettled(jobs), stallPromise])
+      // 用户取消是最高优先级语义:哪怕同时有别的下载错误也不能当成普通失败去重试
+      if (external.isCancelled) throw new DownloadCancelledError()
+      const failure =
+        results.find(
+          (r): r is PromiseRejectedResult =>
+            r.status === 'rejected' && !(r.reason instanceof DownloadCancelledError),
+        ) ?? results.find((r): r is PromiseRejectedResult => r.status === 'rejected')
       if (failure) throw failure.reason
       if (stop.isCancelled) throw new DownloadCancelledError()
+      if (!handle) throw new Error('文件句柄未就绪')
       const written = handle.size
       if (written === null || written !== manifest.totalBytes) {
         throw new Error(`下载不完整:期望 ${manifest.totalBytes} 字节,落地 ${written ?? 0} 字节`)
       }
       emit(true)
-      return { uri: opts.uri, bytes: manifest.totalBytes, connections: concurrency }
+      return {
+        uri: opts.uri,
+        bytes: manifest.totalBytes,
+        connections: totalConnections,
+      }
     } finally {
       clearTimeout(watchdog)
     }
   } finally {
     unlinkCancel()
+    unlinkFastStop?.()
     try {
       handle?.close()
     } catch {

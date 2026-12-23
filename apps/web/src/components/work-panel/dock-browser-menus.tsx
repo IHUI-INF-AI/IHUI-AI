@@ -38,7 +38,7 @@ import {
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
-export interface DockContainersMenuProps {
+interface DockContainersMenuProps {
   t: Translate
   x: number
   y: number
@@ -78,6 +78,7 @@ export function DockContainersMenu({
   const [envLocale, setEnvLocale] = React.useState('')
   const [envCpu, setEnvCpu] = React.useState('')
   const [envMemory, setEnvMemory] = React.useState('')
+  const [envStorageQuota, setEnvStorageQuota] = React.useState('')
   const [envGlVendor, setEnvGlVendor] = React.useState('')
   const [envGlRenderer, setEnvGlRenderer] = React.useState('')
   const [envScreenW, setEnvScreenW] = React.useState('')
@@ -103,6 +104,9 @@ export function DockContainersMenu({
   const [envColorScheme, setEnvColorScheme] = React.useState('')
   const [envReducedMotion, setEnvReducedMotion] = React.useState('')
   const [envContrast, setEnvContrast] = React.useState('')
+  const [envReducedTransparency, setEnvReducedTransparency] = React.useState('')
+  const [envForcedColors, setEnvForcedColors] = React.useState('')
+  const [envInvertedColors, setEnvInvertedColors] = React.useState('')
   const [envNotificationPermission, setEnvNotificationPermission] = React.useState('')
   const [envCameraPermission, setEnvCameraPermission] = React.useState('')
   const [envMicrophonePermission, setEnvMicrophonePermission] = React.useState('')
@@ -211,6 +215,7 @@ export function DockContainersMenu({
     setEnvLocale(c.locale ?? '')
     setEnvCpu(c.cpuCores ? String(c.cpuCores) : '')
     setEnvMemory(c.deviceMemory ? String(c.deviceMemory) : '')
+    setEnvStorageQuota(c.storageQuotaMb ? String(c.storageQuotaMb) : '')
     setEnvGlVendor(c.webglVendor ?? '')
     setEnvGlRenderer(c.webglRenderer ?? '')
     setEnvScreenW(c.screenWidth != null ? String(c.screenWidth) : '')
@@ -236,6 +241,9 @@ export function DockContainersMenu({
     setEnvColorScheme(c.colorScheme ?? '')
     setEnvReducedMotion(c.reducedMotion ?? '')
     setEnvContrast(c.contrast ?? '')
+    setEnvReducedTransparency(c.reducedTransparency ?? '')
+    setEnvForcedColors(c.forcedColors ?? '')
+    setEnvInvertedColors(c.invertedColors ?? '')
     setEnvNotificationPermission(c.notificationPermission ?? '')
     setEnvCameraPermission(c.cameraPermission ?? '')
     setEnvMicrophonePermission(c.microphonePermission ?? '')
@@ -308,6 +316,7 @@ export function DockContainersMenu({
       setEnvLocale('')
       setEnvCpu('')
       setEnvMemory('')
+      setEnvStorageQuota('')
       setEnvGlVendor('')
       setEnvGlRenderer('')
       setEnvScreenW('')
@@ -341,6 +350,9 @@ export function DockContainersMenu({
       setEnvColorScheme('')
       setEnvReducedMotion('')
       setEnvContrast('')
+      setEnvReducedTransparency('')
+      setEnvForcedColors('')
+      setEnvInvertedColors('')
       setEnvNotificationPermission('')
       setEnvCameraPermission('')
       setEnvMicrophonePermission('')
@@ -464,6 +476,10 @@ export function DockContainersMenu({
       toast.error(t('dockContainerKeyboardLayoutInvalid'))
       return
     }
+    if (envStorageQuota && !['512', '1024', '2048', '4096', '8192'].includes(envStorageQuota)) {
+      toast.error(t('dockContainerStorageQuotaInvalid'))
+      return
+    }
     if (envAudioSampleRate && !['44100', '48000'].includes(envAudioSampleRate)) {
       toast.error(t('dockContainerAudioSampleRateInvalid'))
       return
@@ -478,6 +494,21 @@ export function DockContainersMenu({
     }
     if (envContrast && !['more', 'less', 'no-preference'].includes(envContrast)) {
       toast.error(t('dockContainerContrastInvalid'))
+      return
+    }
+    if (
+      envReducedTransparency &&
+      !['reduce', 'no-preference'].includes(envReducedTransparency)
+    ) {
+      toast.error(t('dockContainerReducedTransparencyInvalid'))
+      return
+    }
+    if (envForcedColors && !['active', 'none'].includes(envForcedColors)) {
+      toast.error(t('dockContainerForcedColorsInvalid'))
+      return
+    }
+    if (envInvertedColors && !['inverted', 'none'].includes(envInvertedColors)) {
+      toast.error(t('dockContainerInvertedColorsInvalid'))
       return
     }
     if (
@@ -567,6 +598,9 @@ export function DockContainersMenu({
     }
     if (cpuRaw || c.cpuCores != null) patch.cpuCores = cpuRaw
     if (memoryRaw || c.deviceMemory != null) patch.deviceMemory = memoryRaw
+    if (envStorageQuota || c.storageQuotaMb != null) {
+      patch.storageQuotaMb = envStorageQuota
+    }
     if (glVendorRaw || c.webglVendor) patch.webglVendor = glVendorRaw
     if (glRendererRaw || c.webglRenderer) patch.webglRenderer = glRendererRaw
     if (screenWRaw || c.screenWidth != null) patch.screenWidth = screenWRaw
@@ -598,6 +632,11 @@ export function DockContainersMenu({
     if (envColorScheme || c.colorScheme) patch.colorScheme = envColorScheme
     if (envReducedMotion || c.reducedMotion) patch.reducedMotion = envReducedMotion
     if (envContrast || c.contrast) patch.contrast = envContrast
+    if (envReducedTransparency || c.reducedTransparency) {
+      patch.reducedTransparency = envReducedTransparency
+    }
+    if (envForcedColors || c.forcedColors) patch.forcedColors = envForcedColors
+    if (envInvertedColors || c.invertedColors) patch.invertedColors = envInvertedColors
     if (envNotificationPermission || c.notificationPermission) {
       patch.notificationPermission = envNotificationPermission
     }
@@ -922,6 +961,24 @@ export function DockContainersMenu({
                         className="h-7 min-w-0 flex-1 text-label"
                       />
                     </div>
+                    <label className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-muted-foreground">
+                        {t('dockContainerStorageQuota')}
+                      </span>
+                      <NativeSelect
+                        value={envStorageQuota}
+                        aria-label={t('dockContainerStorageQuota')}
+                        onChange={(e) => setEnvStorageQuota(e.target.value)}
+                        className="h-7 w-[132px] shrink-0 px-2 text-label"
+                      >
+                        <option value="">{t('dockContainerPlatformDefault')}</option>
+                        <option value="512">512 MB</option>
+                        <option value="1024">1 GB</option>
+                        <option value="2048">2 GB</option>
+                        <option value="4096">4 GB</option>
+                        <option value="8192">8 GB</option>
+                      </NativeSelect>
+                    </label>
                     <div className="flex items-center gap-1.5">
                       <Input
                         value={envGlVendor}
@@ -1287,6 +1344,55 @@ export function DockContainersMenu({
                           <option value="no-preference">
                             {t('dockContainerContrastNoPreference')}
                           </option>
+                        </NativeSelect>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerReducedTransparency')}
+                        </span>
+                        <NativeSelect
+                          value={envReducedTransparency}
+                          aria-label={t('dockContainerReducedTransparency')}
+                          onChange={(e) => setEnvReducedTransparency(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="reduce">
+                            {t('dockContainerReducedTransparencyReduce')}
+                          </option>
+                          <option value="no-preference">
+                            {t('dockContainerReducedTransparencyNoPreference')}
+                          </option>
+                        </NativeSelect>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerForcedColors')}
+                        </span>
+                        <NativeSelect
+                          value={envForcedColors}
+                          aria-label={t('dockContainerForcedColors')}
+                          onChange={(e) => setEnvForcedColors(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="active">{t('dockContainerForcedColorsActive')}</option>
+                          <option value="none">{t('dockContainerForcedColorsNone')}</option>
+                        </NativeSelect>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerInvertedColors')}
+                        </span>
+                        <NativeSelect
+                          value={envInvertedColors}
+                          aria-label={t('dockContainerInvertedColors')}
+                          onChange={(e) => setEnvInvertedColors(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="inverted">{t('dockContainerInvertedColorsInverted')}</option>
+                          <option value="none">{t('dockContainerInvertedColorsNone')}</option>
                         </NativeSelect>
                       </label>
                     </div>

@@ -53,12 +53,12 @@ interface CollaborationRecord {
 }
 
 /** 智能规划结果 */
-export interface AutoPlanAgent {
+interface AutoPlanAgent {
   role: string
   task: string
   depends_on: string[]
 }
-export interface AutoPlanResult {
+interface AutoPlanResult {
   orchestration: OrchestrationMode
   agents: AutoPlanAgent[]
   estimatedDuration: string
@@ -69,18 +69,18 @@ export interface AutoPlanResult {
 }
 
 /** 演化版本 */
-export interface PromptPatch {
+interface PromptPatch {
   originalText: string
   suggestedReplacement: string
   reason: string
 }
-export interface EvolutionVersion {
+interface EvolutionVersion {
   version: string
   prompt: string
   changes: PromptPatch[]
   createdAt: string
 }
-export interface AgentEvolutionRecord {
+interface AgentEvolutionRecord {
   dispatchId: string
   agentRole: string
   taskDescription: string
@@ -92,7 +92,7 @@ export interface AgentEvolutionRecord {
   tokenUsage: number
   recordedAt: string
 }
-export interface EvolutionHistory {
+interface EvolutionHistory {
   agentRole: string
   currentPrompt: string
   versions: EvolutionVersion[]

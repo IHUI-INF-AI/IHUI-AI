@@ -17,12 +17,12 @@ import {
   type MagpieNativeProtocol,
 } from './relay-magpie-native.js'
 
-export interface MagpieAlphaQuery {
+interface MagpieAlphaQuery {
   q?: unknown
   domains?: unknown
 }
 
-export interface MagpieAlphaSearchRequest {
+interface MagpieAlphaSearchRequest {
   model?: unknown
   commands?: {
     search_query?: unknown
@@ -46,7 +46,7 @@ export interface MagpieAlphaSearchTarget {
   disabledModels?: string[]
 }
 
-export type AlphaSearchOutcome =
+type AlphaSearchOutcome =
   | { kind: 'invalid'; status: number; message: string }
   | {
       kind: 'upstream'
@@ -199,7 +199,7 @@ async function searchLocally(
   return { kind: 'local', status: 200, note, output: note + said.join('\n\n') }
 }
 
-export interface ExecuteAlphaSearchInput {
+interface ExecuteAlphaSearchInput {
   rawBody: Buffer
   incomingHeaders?: Record<string, string | string[] | number | undefined>
   target: MagpieAlphaSearchTarget | null

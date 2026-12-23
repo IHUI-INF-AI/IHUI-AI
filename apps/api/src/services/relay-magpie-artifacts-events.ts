@@ -7,10 +7,11 @@
  * - {} 表示其他进程写入了 data.json，页面全部重读。
  * 跨进程变化由 SSE 路由每 2 秒比对 data.json 的 rev 发现，不依赖本进程内存。
  */
-export interface ArtifactEvent {
+interface ArtifactEvent {
   paths?: string[]
   version?: number
   deleted?: boolean
+  comments?: boolean
 }
 
 type Listener = (event: ArtifactEvent) => void
@@ -30,7 +31,7 @@ export function subscribeArtifactEvents(id: string, listener: Listener): () => v
   }
 }
 
-export function emitArtifactEvent(id: string, event: ArtifactEvent): void {
+function emitArtifactEvent(id: string, event: ArtifactEvent): void {
   const set = listeners.get(id)
   if (!set) return
   for (const listener of [...set]) {
@@ -54,4 +55,9 @@ export function emitArtifactVersion(id: string, version: number): void {
 /** 制品被删除：页面事件流与页面房间据此结束连接（WebSocket 4001）。 */
 export function emitArtifactDeleted(id: string): void {
   emitArtifactEvent(id, { deleted: true })
+}
+
+/** 评论线程发生变化：外壳事件流据此重读评论列表。 */
+export function emitArtifactComments(id: string): void {
+  emitArtifactEvent(id, { comments: true })
 }

@@ -27,16 +27,16 @@ import {
   FileLockError,
 } from './relay-magpie-file-lock.js'
 
-export const ARTIFACT_ID_BYTES = 16
+const ARTIFACT_ID_BYTES = 16
 export const ARTIFACT_ID_LEN = 26
 export const ARTIFACT_ID_RE = /^[a-z2-7]{26}$/
-export const ARTIFACT_MAX_PAGE = 16 << 20
-export const ARTIFACT_MAX_FILE = 512 << 20
-export const ARTIFACT_MAX_VERSION = 1 << 30
-export const ARTIFACT_MAX_FILES = 255
-export const ARTIFACT_MAX_TITLE = 200
-export const ARTIFACT_MAX_DESCRIPTION = 1000
-export const ARTIFACT_MAX_LABEL = 60
+const ARTIFACT_MAX_PAGE = 16 << 20
+const ARTIFACT_MAX_FILE = 512 << 20
+const ARTIFACT_MAX_VERSION = 1 << 30
+const ARTIFACT_MAX_FILES = 255
+const ARTIFACT_MAX_TITLE = 200
+const ARTIFACT_MAX_DESCRIPTION = 1000
+const ARTIFACT_MAX_LABEL = 60
 export const ARTIFACT_PAGE_PATH = '/a/'
 
 export const ARTIFACT_CAPABILITIES = [
@@ -57,12 +57,12 @@ export const ARTIFACT_CAPABILITIES = [
 
 export type ArtifactCapability = (typeof ARTIFACT_CAPABILITIES)[number]
 
-export interface ArtifactFileEntry {
+interface ArtifactFileEntry {
   path: string
   size: number
 }
 
-export interface ArtifactVersion {
+interface ArtifactVersion {
   n: number
   time: string
   label?: string
@@ -71,7 +71,7 @@ export interface ArtifactVersion {
   capabilities?: Record<string, Record<string, unknown>>
 }
 
-export interface ArtifactMeta {
+interface ArtifactMeta {
   id: string
   title: string
   description?: string
@@ -99,12 +99,12 @@ export interface ArtifactPublishInput {
   version?: number
 }
 
-export interface ArtifactCaller {
+interface ArtifactCaller {
   dir?: string
   agent?: string
 }
 
-export interface ArtifactReadResult {
+interface ArtifactReadResult {
   artifact: ArtifactMeta
   version: ArtifactVersion
   html?: string
@@ -114,13 +114,13 @@ export interface ArtifactReadResult {
   dataCount: number
 }
 
-export interface ArtifactDataFilter {
+interface ArtifactDataFilter {
   field: string
   op: string
   value?: unknown
 }
 
-export interface ArtifactDataOp {
+interface ArtifactDataOp {
   op: string
   path: string
   data?: Record<string, unknown>
@@ -161,7 +161,7 @@ export class ArtifactError extends Error {
   }
 }
 
-export function artifactNotFound(id: string): ArtifactError {
+function artifactNotFound(id: string): ArtifactError {
   return new ArtifactError('not_found', `no artifact ${JSON.stringify(id)}`)
 }
 
@@ -902,7 +902,7 @@ export async function readArtifact(
   }
 }
 
-export interface ArtifactFileStream {
+interface ArtifactFileStream {
   meta: ArtifactMeta
   version: ArtifactVersion
   filePath: string

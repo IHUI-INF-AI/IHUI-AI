@@ -20,7 +20,7 @@ export interface MagpieStatsSettings {
   disabledByEnv: boolean
 }
 
-export interface MagpieStatsDay {
+interface MagpieStatsDay {
   calls: number
   providers?: Record<string, number>
   models?: Record<string, number>
@@ -34,7 +34,7 @@ interface MagpieStatsState {
   days: Record<string, MagpieStatsDay>
 }
 
-export interface MagpieLocalUsageInput {
+interface MagpieLocalUsageInput {
   providerCode?: string
   model?: string
   route?: string

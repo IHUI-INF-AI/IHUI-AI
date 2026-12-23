@@ -163,11 +163,15 @@ function setNativeLauncher(present: boolean): void {
     delete g.expo
     return
   }
-  g.expo = { modules: { ExpoIntentLauncher: { startActivity: h.startActivity } } }
+  g.expo = {
+    modules: { ExpoIntentLauncher: { startActivity: h.startActivity } },
+  }
 }
 
 async function setPlatform(os: 'android' | 'ios' | 'web'): Promise<void> {
-  const rn = (await import('react-native')) as unknown as { Platform: { OS: string } }
+  const rn = (await import('react-native')) as unknown as {
+    Platform: { OS: string }
+  }
   Object.defineProperty(rn.Platform, 'OS', { value: os, configurable: true })
 }
 
@@ -307,10 +311,18 @@ describe('是否有更新:服务端结论 + 客户端复核', () => {
       }),
     ).toBe(true)
     expect(
-      decideHasUpdate({ serverHasUpdate: false, latestVersion: 'vNext', currentVersion: '0.0.5' }),
+      decideHasUpdate({
+        serverHasUpdate: false,
+        latestVersion: 'vNext',
+        currentVersion: '0.0.5',
+      }),
     ).toBe(false)
     expect(
-      decideHasUpdate({ serverHasUpdate: true, latestVersion: null, currentVersion: '0.0.5' }),
+      decideHasUpdate({
+        serverHasUpdate: true,
+        latestVersion: null,
+        currentVersion: '0.0.5',
+      }),
     ).toBe(false)
   })
 })
@@ -412,8 +424,12 @@ describe('下载 + 安装', () => {
 
   it('有原生模块 ⇒ 下载到缓存 → content:// → 系统安装器(APK mime)', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
-    h.downloadAsync.mockResolvedValue({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
-    h.createDownloadResumable.mockReturnValue({ downloadAsync: h.downloadAsync })
+    h.downloadAsync.mockResolvedValue({
+      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+    })
+    h.createDownloadResumable.mockReturnValue({
+      downloadAsync: h.downloadAsync,
+    })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
     setNativeLauncher(true)
@@ -440,9 +456,11 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().progress).toBe(100)
   })
 
-  it('自建直出源优先 ⇒ 原生单流直写盘接管,不碰 JS Range 与 Gitee 分片', async () => {
+  it('自建直出源优先 ⇒ 先走快腿+Gitee 混合加速;分片不可用立即退回原生单流直写盘', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
-    h.downloadAsync.mockResolvedValue({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
+    h.downloadAsync.mockResolvedValue({
+      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+    })
     h.createDownloadResumable.mockReturnValue({
       downloadAsync: h.downloadAsync,
       pauseAsync: vi.fn().mockResolvedValue(undefined),
@@ -461,28 +479,57 @@ describe('下载 + 安装', () => {
     await mod.checkApkUpdate()
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
+    // 第一次进入分片入口是混合加速(带 fastPrefix),它失败后才落回快腿原生单流整包
+    expect(parts.calls).toBe(1)
+    expect((parts.lastOptions as { hybrid?: unknown } | null)?.hybrid).toBeTruthy()
     expect(h.createDownloadResumable).toHaveBeenCalledTimes(1)
     expect(String(h.createDownloadResumable.mock.calls[0]?.[0])).toBe(
       `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-${LATEST_VERSION}-103402000.apk`,
     )
-    expect(parts.calls).toBe(0)
     expect(mod.apkSnapshot().downloadLeg).toBe('site')
     expect(mod.apkSnapshot().connections).toBe(1)
   })
 
-  it('快腿瞬时断连(边缘重启/网络抖动)⇒ 同一条 fast 直链自动重试成功,不掉进 Gitee 慢腿', async () => {
+  it('分片可用且快腿可达 ⇒ 混合加速:快腿原生 Range 前缀 + Gitee 分片同时跑,记录双源均速', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
-    h.downloadAsync
-      .mockRejectedValueOnce(new Error('连接被重置'))
-      .mockResolvedValueOnce({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
-    h.createDownloadResumable.mockReturnValue({
-      downloadAsync: h.downloadAsync,
-      pauseAsync: vi.fn().mockResolvedValue(undefined),
-    })
+    h.createDownloadResumable.mockImplementation(
+      (
+        _url: string,
+        target: string,
+        _opts: unknown,
+        onProgress: (p: { totalBytesWritten: number; totalBytesExpectedToWrite: number }) => void,
+      ) => ({
+        downloadAsync: async () => {
+          onProgress({
+            totalBytesWritten: 500_000,
+            totalBytesExpectedToWrite: 1_000_000,
+          })
+          return { uri: target, status: 206 }
+        },
+        pauseAsync: vi.fn().mockResolvedValue(undefined),
+      }),
+    )
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
-    parts.impl = async () => {
-      throw new Error('快腿重试成功时不该走 Gitee 分片')
+    parts.impl = async (options) => {
+      const opts = options as {
+        uri: string
+        hybrid?: {
+          giteeParts: number
+          downloadFastPrefix: (
+            uri: string,
+            bytes: number,
+            onProgress: (written: number) => void,
+            cancellation: unknown,
+          ) => Promise<void>
+        }
+      }
+      expect(opts.hybrid?.giteeParts).toBeGreaterThan(0)
+      await opts.hybrid!.downloadFastPrefix(opts.uri, 1_000_000, () => {}, {
+        isCancelled: false,
+        onCancel: () => () => {},
+      })
+      return { uri: opts.uri, bytes: 5_000_000, connections: 17 }
     }
     setNativeLauncher(true)
 
@@ -490,8 +537,42 @@ describe('下载 + 安装', () => {
     await mod.checkApkUpdate()
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
+    expect(h.createDownloadResumable).toHaveBeenCalledTimes(1)
+    const call = h.createDownloadResumable.mock.calls[0]
+    expect(String(call?.[0])).toBe(
+      `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-${LATEST_VERSION}-103402000.apk`,
+    )
+    expect((call?.[2] as { headers?: Record<string, string> })?.headers?.Range).toBe(
+      'bytes=0-999999',
+    )
+    const snap = mod.apkSnapshot()
+    expect(snap.sourceHost).toBe('fast.aizhs.top + gitee.com')
+    expect(snap.finalBytesPerSecond).toBeGreaterThan(0)
+    expect(snap.progress).toBe(100)
+  })
+
+  it('混合腿不可用后快腿瞬时断连(边缘重启/网络抖动)⇒ 同一条 fast 直链自动重试成功,不掉进 Gitee 慢腿', async () => {
+    h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
+    h.downloadAsync.mockRejectedValueOnce(new Error('连接被重置')).mockResolvedValueOnce({
+      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+    })
+    h.createDownloadResumable.mockReturnValue({
+      downloadAsync: h.downloadAsync,
+      pauseAsync: vi.fn().mockResolvedValue(undefined),
+    })
+    h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
+    h.startActivity.mockResolvedValue(undefined)
+    parts.impl = async () => {
+      throw new Error('混合腿不可用,退回快腿单流')
+    }
+    setNativeLauncher(true)
+
+    const mod = await freshModule()
+    await mod.checkApkUpdate()
+    await expect(mod.applyApkUpdate()).resolves.toBe('installing')
+
+    expect(parts.calls).toBe(1)
     expect(h.createDownloadResumable).toHaveBeenCalledTimes(2)
-    expect(parts.calls).toBe(0)
     expect(mod.apkSnapshot().downloadLeg).toBe('site')
   })
 
@@ -507,8 +588,14 @@ describe('下载 + 安装', () => {
       ) => ({
         downloadAsync: async () => {
           // 两个样本才报速率;这里先推一半再推满,收尾必须落 100%。
-          onProgress({ totalBytesWritten: TOTAL / 2, totalBytesExpectedToWrite: TOTAL })
-          onProgress({ totalBytesWritten: TOTAL, totalBytesExpectedToWrite: TOTAL })
+          onProgress({
+            totalBytesWritten: TOTAL / 2,
+            totalBytesExpectedToWrite: TOTAL,
+          })
+          onProgress({
+            totalBytesWritten: TOTAL,
+            totalBytesExpectedToWrite: TOTAL,
+          })
           return { uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` }
         },
         pauseAsync: vi.fn().mockResolvedValue(undefined),
@@ -530,7 +617,7 @@ describe('下载 + 安装', () => {
     expect(snap.progress).toBe(100)
   })
 
-  it('自建直出源不可达 ⇒ 先在快腿重试 3 次再回退 Gitee 分片腿兜底', async () => {
+  it('混合腿与快腿都不可达 ⇒ 先在快腿重试 3 次,再回退 Gitee 分片腿兜底', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
     h.downloadAsync.mockRejectedValue(new Error('IPv6 不可达'))
     h.createDownloadResumable.mockReturnValue({
@@ -539,18 +626,22 @@ describe('下载 + 安装', () => {
     })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
-    parts.impl = async () => ({
-      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
-      bytes: 70_817_497,
-      connections: 16,
-    })
+    parts.impl = async (options) => {
+      // 第一次带 hybrid 是「快腿前缀 + Gitee 分片」混合尝试;失败后第二次才是纯 Gitee 分片兜底
+      if ((options as { hybrid?: unknown }).hybrid) throw new Error('混合腿不可用')
+      return {
+        uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+        bytes: 70_817_497,
+        connections: 16,
+      }
+    }
     setNativeLauncher(true)
 
     const mod = await freshModule()
     await mod.checkApkUpdate()
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
-    expect(parts.calls).toBe(1)
+    expect(parts.calls).toBe(2)
     // 2026-12-23 根治:瞬时断连先在同一条 fast 直链重试,最多 3 次仍不通才降级 Gitee
     expect(h.createDownloadResumable).toHaveBeenCalledTimes(3)
     expect(mod.apkSnapshot().downloadLeg).toBe('cn')
@@ -589,8 +680,12 @@ describe('下载 + 安装', () => {
 
   it('多分片腿不可用 ⇒ 回退单文件腿(不许直接把用户堵死)', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
-    h.downloadAsync.mockResolvedValue({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
-    h.createDownloadResumable.mockReturnValue({ downloadAsync: h.downloadAsync })
+    h.downloadAsync.mockResolvedValue({
+      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+    })
+    h.createDownloadResumable.mockReturnValue({
+      downloadAsync: h.downloadAsync,
+    })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
     parts.impl = async () => {
@@ -635,10 +730,12 @@ describe('下载 + 安装', () => {
 
   it('分片腿与主单文件腿都失败 ⇒ 最后一层兜底 Gitee 单文件也能装', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
-    h.downloadAsync
-      .mockRejectedValueOnce(new Error('主腿超时'))
-      .mockResolvedValueOnce({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
-    h.createDownloadResumable.mockReturnValue({ downloadAsync: h.downloadAsync })
+    h.downloadAsync.mockRejectedValueOnce(new Error('主腿超时')).mockResolvedValueOnce({
+      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+    })
+    h.createDownloadResumable.mockReturnValue({
+      downloadAsync: h.downloadAsync,
+    })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
     setNativeLauncher(true)
@@ -662,8 +759,12 @@ describe('下载 + 安装', () => {
     ['落盘不完整', '下载不完整:期望 84915649 字节'],
   ])('分片腿 %s ⇒ 立刻退回原生单流,绝不把 0%% 伪装成下载中', async (_label, message) => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
-    h.downloadAsync.mockResolvedValue({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
-    h.createDownloadResumable.mockReturnValue({ downloadAsync: h.downloadAsync })
+    h.downloadAsync.mockResolvedValue({
+      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+    })
+    h.createDownloadResumable.mockReturnValue({
+      downloadAsync: h.downloadAsync,
+    })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
     ranged.impl = async () => {
@@ -686,8 +787,12 @@ describe('下载 + 安装', () => {
 
     async function arrange() {
       h.checkAppVersion.mockResolvedValue(updateResponse())
-      h.downloadAsync.mockResolvedValue({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
-      h.createDownloadResumable.mockReturnValue({ downloadAsync: h.downloadAsync })
+      h.downloadAsync.mockResolvedValue({
+        uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+      })
+      h.createDownloadResumable.mockReturnValue({
+        downloadAsync: h.downloadAsync,
+      })
       h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
       h.startActivity.mockResolvedValue(undefined)
       setNativeLauncher(true)

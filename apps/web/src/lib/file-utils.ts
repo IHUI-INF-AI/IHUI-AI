@@ -375,7 +375,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
  * (apps/api/src/routes/file-version.ts::serializeVersion 只给这七个),
  * 留着就是"端上看不见的假字段"。
  */
-export interface FileVersion {
+interface FileVersion {
   id: string
   fileId: string
   version: number

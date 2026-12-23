@@ -16,12 +16,12 @@ import {
 } from '../utils/mcp-streamable.js'
 
 export const MAGPIE_KEY_MCP_PREFIX = 'magpie:mcp:'
-export const MAGPIE_KEY_MCP_NONE = '-'
-export const MAGPIE_KEY_MCP_MAX_ENTRIES = 500
+const MAGPIE_KEY_MCP_NONE = '-'
+const MAGPIE_KEY_MCP_MAX_ENTRIES = 500
 
 const SERVER_RE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
 
-export interface KeyMcpPolicy {
+interface KeyMcpPolicy {
   /** 是否受白名单限制（空列表/未配置为 false，表示所有服务与工具都可用）。 */
   held: boolean
   /** 是否配置为 `-`（禁止任何 MCP 服务）。 */

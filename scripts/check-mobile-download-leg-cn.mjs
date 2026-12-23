@@ -50,7 +50,7 @@ export function parseTotalFromContentRange(value) {
 }
 
 /** 旧兼容地址(www + legacySiteLegUrlPrefix + latestKey)由单源字段拼出;缺任一字段返回空串(门判未判定)。 */
-export function legacySiteLegUrlOf(cfg) {
+function legacySiteLegUrlOf(cfg) {
   const base = String(cfg?.legacySiteLegPublicBase || '').trim().replace(/\/+$/, '')
   const prefix = String(cfg?.legacySiteLegUrlPrefix || '').trim().replace(/^\/+|\/+$/g, '')
   const key = String(cfg?.latestKey || '').trim()
@@ -63,7 +63,7 @@ export function legacySiteLegUrlOf(cfg) {
  * 2026-12-23 真实事故:Cloudflare 动态重定向规则 apk-cn-leg-to-gitee 还指着已删除的老 Gitee 仓,
  * 旧链接 302 到 403;当时主腿与国内腿两条探针全绿,旧别名死了没人知道。故把旧别名纳入同一道运行态门。
  */
-export function judgeLegacyAliasParity(legacyBytes, siteBytes, minBytes) {
+function judgeLegacyAliasParity(legacyBytes, siteBytes, minBytes) {
   if (legacyBytes === null || siteBytes === null) {
     return {
       state: 'undetermined',

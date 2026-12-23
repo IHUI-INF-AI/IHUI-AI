@@ -1,0 +1,331 @@
+/**
+ * Magpie Artifacts 评论接口与外壳事件流（2026-12-23 第 310 批）。
+ *
+ * - POST /a/<ref>/_api/comments：外壳令牌可 list/create/reply/resolve/delete；页面令牌只可 can，
+ *   写操作返回 consent_required（由外壳代写，页面令牌永远不能直接改评论）。
+ * - GET  /a/<ref>/_api/shell?t=：外壳令牌独占的 SSE，评论变化推 {comments:true}，发布推 {version:n}，
+ *   制品删除时正常结束流；同进程走事件总线，跨进程每 2 秒比对 comments.json 时间戳与最新版本。
+ */
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import {
+  CommentError,
+  commentsStamp,
+  deleteCommentThread,
+  listCommentThreads,
+  replyCommentThread,
+  resolveCommentThread,
+  startCommentThread,
+} from './relay-magpie-artifacts-comments.js'
+import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
+import { readArtifactMeta } from './relay-magpie-artifacts.js'
+import {
+  ArtifactRuntimeError,
+  verifyArtifactPageToken,
+  verifyArtifactShellToken,
+} from './relay-magpie-artifacts-runtime.js'
+
+const REF_RE = /^([a-z2-7]{26})(?:@(\d+))?$/
+
+function loopback(request: FastifyRequest): boolean {
+  const h = (request.hostname || '').toLowerCase().replace(/^\[|\]$/g, '')
+  return h === 'localhost' || h === '127.0.0.1' || h === '::1'
+}
+
+function str(v: unknown): string {
+  return typeof v === 'string' ? v : ''
+}
+
+function agentName(agent: string | undefined): string {
+  if (!agent) return ''
+  if (agent === 'claude-cli' || agent === 'claude-code') return 'Claude Code'
+  if (agent.startsWith('opencode')) return 'OpenCode'
+  if (agent.startsWith('pi')) return 'Pi'
+  if (agent === 'dsh-mcp-client' || agent.startsWith('dsh')) return 'DeepSeek Harness'
+  if (agent === 'antigravity-client' || agent.startsWith('agy')) return 'Antigravity CLI'
+  if (agent === 'codex') return 'Codex'
+  return agent
+}
+
+function jsonReply(reply: FastifyReply, status: number, payload: unknown) {
+  return reply
+    .status(status)
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify(payload))
+}
+
+function errorReply(reply: FastifyReply, e: unknown) {
+  let status = 500
+  let code = 'unavailable'
+  let message = 'comments failed'
+  if (e instanceof CommentError) {
+    code = e.code
+    message = e.message
+    if (e.code === 'invalid') status = 400
+    else if (e.code === 'not_found') status = 404
+    else if (e.code === 'not_granted' || e.code === 'consent_required') status = 403
+    else if (e.code === 'upstream_error') status = 409
+  } else if (e instanceof ArtifactRuntimeError) {
+    status = e.status
+    code = e.code
+    message = e.message
+  }
+  return jsonReply(reply, status, { error: { code, message } })
+}
+
+function parseBody(request: FastifyRequest): Record<string, unknown> {
+  const raw = Buffer.isBuffer(request.body)
+    ? request.body
+    : typeof request.body === 'string'
+      ? Buffer.from(request.body, 'utf8')
+      : Buffer.alloc(0)
+  if (raw.length > 1 << 20) {
+    throw new ArtifactRuntimeError('invalid_argument', 'a call is at most 1 MiB', 413)
+  }
+  try {
+    const parsed = JSON.parse(raw.toString('utf8')) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('not an object')
+    }
+    return parsed as Record<string, unknown>
+  } catch {
+    throw new ArtifactRuntimeError('invalid_argument', 'the call must be a JSON object', 400)
+  }
+}
+
+async function resolveRole(
+  refSeg: string,
+  token: string,
+  env: NodeJS.ProcessEnv,
+): Promise<{ id: string; version: number; role: 'shell' | 'page' }> {
+  const m = REF_RE.exec(refSeg)
+  if (!m) throw new ArtifactRuntimeError('not_granted', 'no such artifact here', 404)
+  const id = m[1]!
+  if (await verifyArtifactShellToken(id, token, env)) {
+    return { id, version: m[2] ? Number(m[2]) : 0, role: 'shell' }
+  }
+  if (await verifyArtifactPageToken(id, token, env)) {
+    let meta
+    try {
+      meta = await readArtifactMeta(id, env)
+    } catch {
+      throw new ArtifactRuntimeError('revoked', 'the artifact is gone', 404)
+    }
+    const n = m[2] ? Number(m[2]) : (meta.versions[meta.versions.length - 1]?.n ?? 0)
+    const version = meta.versions.find((v) => v.n === n)
+    if (!version || !Object.prototype.hasOwnProperty.call(version.capabilities ?? {}, 'comments')) {
+      throw new ArtifactRuntimeError(
+        'not_granted',
+        "this version of the page doesn't declare comments",
+        403,
+      )
+    }
+    return { id, version: n, role: 'page' }
+  }
+  throw new ArtifactRuntimeError('not_granted', "this isn't the artifact's own page", 403)
+}
+
+export async function handleArtifactComments(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  refSeg: string,
+): Promise<unknown> {
+  try {
+    if (!loopback(request)) {
+      throw new ArtifactRuntimeError(
+        'revoked',
+        'artifact comments are reached from this computer only',
+        403,
+      )
+    }
+    const body = parseBody(request)
+    const resolved = await resolveRole(refSeg, str(body.t), process.env)
+    const op = str(body.op)
+    if (resolved.role === 'page' && op !== 'can') {
+      throw new CommentError(
+        'consent_required',
+        'the page asks the shell to write comments; its own token only answers can',
+      )
+    }
+    if (op === 'can') {
+      return jsonReply(reply, 200, { can: true, role: resolved.role })
+    }
+    if (op === 'list') {
+      const meta = await readArtifactMeta(resolved.id)
+      const threads = await listCommentThreads(resolved.id)
+      return jsonReply(reply, 200, {
+        threads,
+        versions: meta.versions
+          .slice()
+          .reverse()
+          .map((v) => ({
+            n: v.n,
+            at: v.time,
+            label: v.label ?? '',
+            agent: v.agent ?? '',
+            agentName: agentName(v.agent),
+          })),
+      })
+    }
+    if (op === 'create') {
+      const thread = await startCommentThread(resolved.id, {
+        anchor: body.anchor,
+        label: body.label,
+        detail: body.detail,
+        quote: body.quote,
+        version: body.version ?? resolved.version,
+        author: 'owner',
+        agent: str(body.agent) || undefined,
+        text: body.text,
+        sent: body.sent === true,
+      })
+      return jsonReply(reply, 200, { thread })
+    }
+    if (op === 'reply') {
+      const out = await replyCommentThread(resolved.id, str(body.tid), {
+        author: 'owner',
+        agent: str(body.agent) || undefined,
+        text: body.text,
+        sent: body.sent === true,
+      })
+      return jsonReply(reply, 200, out)
+    }
+    if (op === 'resolve') {
+      const thread = await resolveCommentThread(resolved.id, str(body.tid), body.resolved !== false)
+      return jsonReply(reply, 200, { thread })
+    }
+    if (op === 'delete') {
+      await deleteCommentThread(resolved.id, str(body.tid), str(body.cid) || undefined)
+      return jsonReply(reply, 200, { ok: true })
+    }
+    if (op === 'stop') {
+      return jsonReply(reply, 200, { ok: true })
+    }
+    if (op === 'send') {
+      throw new ArtifactRuntimeError(
+        'claude_unavailable',
+        'no agent is wired to take comments in this build',
+        503,
+      )
+    }
+    throw new ArtifactRuntimeError(
+      'invalid_request',
+      `${JSON.stringify(op)} isn't a comments op`,
+      400,
+    )
+  } catch (e) {
+    return errorReply(reply, e)
+  }
+}
+
+export async function serveArtifactShellEvents(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    if (!loopback(request)) {
+      throw new ArtifactRuntimeError(
+        'revoked',
+        'artifact shell is reached from this computer only',
+        403,
+      )
+    }
+    const params = request.params as { ref?: string }
+    const refSeg = params.ref ?? ''
+    const query = request.query as { t?: string }
+    const m = REF_RE.exec(refSeg)
+    if (!m) throw new ArtifactRuntimeError('not_granted', 'no such artifact here', 404)
+    const id = m[1]!
+    if (!(await verifyArtifactShellToken(id, str(query.t)))) {
+      throw new ArtifactRuntimeError('not_granted', "this isn't the artifact's shell token", 403)
+    }
+    let latest = 0
+    try {
+      const meta = await readArtifactMeta(id)
+      latest = meta.versions[meta.versions.length - 1]?.n ?? 0
+    } catch {
+      throw new ArtifactRuntimeError('revoked', 'the artifact is gone', 404)
+    }
+
+    reply.hijack()
+    const raw = reply.raw
+    raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'X-Content-Type-Options': 'nosniff',
+    })
+    raw.write(': connected\n\n')
+
+    let closed = false
+    const send = (event: unknown) => {
+      if (closed) return
+      try {
+        raw.write(`data: ${JSON.stringify(event)}\n\n`)
+      } catch {
+        closed = true
+      }
+    }
+    const unsubscribe = subscribeArtifactEvents(id, (event) => {
+      if (event.version !== undefined) {
+        if (event.version > latest) latest = event.version
+        send({ version: event.version })
+        return
+      }
+      if (event.comments) {
+        send({ comments: true })
+        return
+      }
+      if (event.deleted) {
+        closed = true
+        try {
+          raw.end()
+        } catch {
+          // 连接已断开
+        }
+      }
+    })
+    let stamp = await commentsStamp(id)
+    const poll = setInterval(() => {
+      if (closed) return
+      void commentsStamp(id)
+        .then((next) => {
+          if (closed || next === stamp) return
+          stamp = next
+          send({ comments: true })
+        })
+        .catch(() => {})
+      void readArtifactMeta(id)
+        .then((meta) => {
+          const n = meta.versions[meta.versions.length - 1]?.n ?? 0
+          if (closed || n <= latest) return
+          latest = n
+          send({ version: n })
+        })
+        .catch(() => {})
+    }, 2000)
+    const beat = setInterval(() => {
+      if (closed) return
+      try {
+        raw.write(': ping\n\n')
+      } catch {
+        closed = true
+      }
+    }, 15000)
+    const cleanup = () => {
+      if (closed) {
+        clearInterval(poll)
+        clearInterval(beat)
+        unsubscribe()
+        return
+      }
+      closed = true
+      clearInterval(poll)
+      clearInterval(beat)
+      unsubscribe()
+    }
+    raw.on('close', cleanup)
+    raw.on('error', cleanup)
+  } catch (e) {
+    return errorReply(reply, e)
+  }
+}

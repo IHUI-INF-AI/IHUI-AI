@@ -17,7 +17,7 @@ export interface RecentPlanEntry {
   at: string
 }
 
-export const AGENT_PLAN_RECENT_KEY = 'agentPlan.recent.v1'
+const AGENT_PLAN_RECENT_KEY = 'agentPlan.recent.v1'
 const MAX_RECENT = 20
 
 function hasStorage(): boolean {
