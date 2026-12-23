@@ -2456,3 +2456,12 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：测试夹具 `_server.js` 的 `reduce` 读取 `items/a` 并写入 `items/server-note`；断言分享推送后分享副本 `server-note.seen === 'endpoint'`（端点写入的副本值）、作者库无该文档，作者同步后作者库 `server-note.seen === 'owner'`。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` 与 `relay-magpie-artifacts-server.test.ts` 合并 **2 文件 6/6 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：分享端点 `ctx.env` 仍取作者制品端点密钥（按制品维度）；`serveShareServerEvents` 尚未订阅原制品删除事件收尾；邮箱 ACL、`sample`/`reads` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 385 批（2026-12-23）：分享 server SSE 监听原制品删除并收尾
+
+- **缺口与目标**：分享页 server 事件流只监听分享副本的 seq 变更，原制品被删除时分享页 SSE 连接不会关闭（db SSE 已在早前批次监听 `deleted` 收尾）。本批复用 `subscribeArtifactEvents` 与现有 `cleanup()`，在分享 server SSE 中补齐原制品删除收尾。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：`serveShareServerEvents` 增加 `unsubscribeGone` 并在 `cleanup()` 中退订；订阅 `share.artifactId` 的 `subscribeArtifactEvents`，收到 `deleted` 时调用 `cleanup()` 结束响应流。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 5 条测试，实时监听 `/api/shares/:shareId/rt/_api/server/events?t=...`，收到初始 `seq` 后调用 `deleteArtifact(id)`，断言流在 3 秒内结束。
+- **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **5/5 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：仅原制品删除会收尾，取消分享（unshare）本身仍未主动向已订阅的分享 SSE 推送关闭；邮箱 ACL、`sample`/`reads` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
