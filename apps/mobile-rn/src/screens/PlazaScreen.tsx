@@ -92,6 +92,28 @@ const PLAZA_TASK_STATUS = {
 
 const FLOAT_BOX_DEFAULT = { visible: false, type: 'info' as FloatBoxType, message: '' }
 
+/** 广场需求封面兼容 imgs(逗号分隔)与 cover 单图，逐张归一为可渲染地址 */
+function normalizePlazaItem(
+  item: PlazaScreenProps['items'][number],
+): PlazaScreenProps['items'][number] {
+  const cover = typeof item.cover === 'string' ? item.cover.trim() : ''
+  const imgs = typeof item.imgs === 'string' ? item.imgs.trim() : ''
+  return {
+    ...item,
+    ...(cover ? { cover: resolveContentCoverUrl(cover) ?? cover } : {}),
+    ...(imgs
+      ? {
+          imgs: imgs
+            .split(',')
+            .map((part) => part.trim())
+            .filter(Boolean)
+            .map((part) => resolveContentCoverUrl(part) ?? part)
+            .join(','),
+        }
+      : {}),
+  }
+}
+
 /**
  * 需求赛道 fallback(对齐原项目 plaza/index.vue category(1) → categorySaidao 首项「全公司」;
  * RN 无中文赛道名接口 ⇒ 兜底 5 项走 i18n 键,消费侧 makePlazaCategoryFallback 解析)
@@ -188,7 +210,9 @@ export function PlazaScreen() {
         return {
           success: true as const,
           data: {
-            list: (res.data.list ?? []) as PlazaScreenProps['items'],
+            list: (res.data.list ?? []).map((item) =>
+              normalizePlazaItem(item as PlazaScreenProps['items'][number]),
+            ),
             total: res.data.total ?? 0,
           },
         }

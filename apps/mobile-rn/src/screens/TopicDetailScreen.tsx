@@ -23,6 +23,7 @@ import {
   type TopicDetailView,
 } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -60,7 +61,16 @@ export function TopicDetailScreen() {
     try {
       const res = await fetchApi<TopicApiData>(`/topics/${encodeURIComponent(id)}`)
       if (res.success && res.data) {
-        setTopic(res.data)
+        setTopic({
+          ...res.data,
+          posts: res.data.posts?.map((post) => ({
+            ...post,
+            avatar: resolveContentCoverUrl(post.avatar),
+            images: post.images
+              ?.map((img) => resolveContentCoverUrl(img) ?? img)
+              .filter((img): img is string => !!img),
+          })),
+        })
         setVisibleCount(PAGE_SIZE)
       } else {
         appAlert(t('common.hint'), t('topic.detail.loadFailed'))

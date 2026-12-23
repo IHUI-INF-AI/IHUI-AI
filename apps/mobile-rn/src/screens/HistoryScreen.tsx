@@ -9,6 +9,7 @@ import { clearBrowseHistory, listBrowseHistory } from '@ihui/api-client'
 import { HistoryScreen as SharedHistoryScreen } from '@ihui/rn-app'
 import type { HistoryItem } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -32,7 +33,13 @@ export function HistoryScreen() {
       // 信封当数组用 —— FlatList 拿到对象不报错,只是永远空列表。web 侧读的是 .list。
       const res = await listBrowseHistory()
       if (!res.success) throw new Error()
-      setItems(res.data?.list ?? [])
+      const list = (res.data?.list ?? []).map((item) => ({
+        ...item,
+        thumbnail: item.thumbnail
+          ? (resolveContentCoverUrl(item.thumbnail) ?? item.thumbnail)
+          : item.thumbnail,
+      }))
+      setItems(list)
     } catch {
       setError(t('history.loadFailed'))
     } finally {

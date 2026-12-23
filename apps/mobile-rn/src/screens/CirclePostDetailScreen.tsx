@@ -14,6 +14,7 @@ import {
   type CirclePostDetailItem,
 } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
@@ -43,21 +44,34 @@ interface ApiComment {
   createdAt: string
 }
 
+function normalizeImageUrl(value: string): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  return resolveContentCoverUrl(trimmed) ?? trimmed
+}
+
 function normalizeImages(images: ApiCirclePost['images']): string[] {
-  if (Array.isArray(images)) return images.filter((v): v is string => typeof v === 'string' && !!v)
+  if (Array.isArray(images)) {
+    return images
+      .map((v) => (typeof v === 'string' ? normalizeImageUrl(v) : null))
+      .filter((v): v is string => !!v)
+  }
   if (typeof images === 'string' && images.trim()) {
     const raw = images.trim()
     if (raw.startsWith('[')) {
       try {
         const parsed: unknown = JSON.parse(raw)
         if (Array.isArray(parsed)) {
-          return parsed.filter((v): v is string => typeof v === 'string' && !!v)
+          return parsed
+            .map((v) => (typeof v === 'string' ? normalizeImageUrl(v) : null))
+            .filter((v): v is string => !!v)
         }
       } catch {
         return []
       }
     }
-    return [raw]
+    const single = normalizeImageUrl(raw)
+    return single ? [single] : []
   }
   return []
 }
@@ -92,7 +106,9 @@ export function CirclePostDetailScreen() {
     setCommentsLoading(true)
     try {
       const [postRes, commentsRes] = await Promise.all([
-        fetchApi<{ post: ApiCirclePost; liked?: boolean }>(`/api/circles/posts/${encodeURIComponent(id)}`),
+        fetchApi<{ post: ApiCirclePost; liked?: boolean }>(
+          `/api/circles/posts/${encodeURIComponent(id)}`,
+        ),
         fetchApi<{ list: ApiComment[]; total: number }>('/api/circles/dynamic/comments', {
           params: { dynamicId: id, page: 1, pageSize: 50 },
         }),
@@ -191,10 +207,10 @@ export function CirclePostDetailScreen() {
 
   const onDeleteComment = useCallback(
     async (commentId: string) => {
-      const res = await fetchApi<{ id: string; deleted: boolean }>(
-        '/api/circles/dynamic/comment',
-        { method: 'DELETE', params: { commentId } },
-      )
+      const res = await fetchApi<{ id: string; deleted: boolean }>('/api/circles/dynamic/comment', {
+        method: 'DELETE',
+        params: { commentId },
+      })
       if (res.success) {
         setComments((prev) => prev.filter((c) => c.id !== commentId))
         setItem((prev) => (prev ? { ...prev, replyCount: Math.max(0, prev.replyCount - 1) } : prev))

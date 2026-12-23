@@ -73,6 +73,10 @@ describe('API 静态素材地址单一出口', () => {
     expect(resolveContentCoverUrl('https://cdn.example.com/a.jpg')).toBe(
       'https://cdn.example.com/a.jpg',
     )
+    // 历史误拼到 Web 底座的 /uploads 地址统一纠偏回 API 底座
+    expect(resolveContentCoverUrl(resolveWebAssetUrl('/uploads/agents/stale.webp'))).toBe(
+      resolveApiAssetUrl('/uploads/agents/stale.webp'),
+    )
     expect(resolveContentCoverUrl(null)).toBeUndefined()
     expect(resolveContentCoverUrl('  ')).toBeUndefined()
   })
