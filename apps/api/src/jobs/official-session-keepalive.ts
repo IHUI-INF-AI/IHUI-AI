@@ -11,7 +11,10 @@
  */
 import cron, { type ScheduledTask } from 'node-cron'
 
-import { runOfficialSessionKeepaliveOnce } from '../services/official-channel/official-session-keepalive.js'
+import {
+  officialSessionKeepaliveSnapshot,
+  runOfficialSessionKeepaliveOnce,
+} from '../services/official-channel/official-session-keepalive.js'
 import { logger } from '../utils/logger.js'
 import { stopScheduledTask } from './scheduled-task-control'
 
@@ -19,7 +22,56 @@ let task: ScheduledTask | null = null
 let running = false
 let retryTimer: NodeJS.Timeout | null = null
 let retryCount = 0
+let watchdogTimer: NodeJS.Timeout | null = null
+let schedulerStartedAtMs = 0
 const RETRY_DELAYS_MS = [45_000, 120_000] as const
+const WATCHDOG_INTERVAL_MS = 60_000
+const WATCHDOG_STALE_MS = 15 * 60_000
+const WATCHDOG_STARTUP_GRACE_MS = 5 * 60_000
+
+export function shouldTriggerKeepaliveWatchdog(input: {
+  nowMs: number
+  lastRunAtMs: number | null
+  startedAtMs: number
+}): boolean {
+  const { nowMs, lastRunAtMs, startedAtMs } = input
+  if (lastRunAtMs !== null && Number.isFinite(lastRunAtMs)) {
+    return nowMs - lastRunAtMs > WATCHDOG_STALE_MS
+  }
+  return nowMs - startedAtMs > WATCHDOG_STARTUP_GRACE_MS
+}
+
+function startKeepaliveWatchdog(): void {
+  if (watchdogTimer) return
+  schedulerStartedAtMs = Date.now()
+  watchdogTimer = setInterval(() => {
+    if (running) return
+    const snapshot = officialSessionKeepaliveSnapshot()
+    const parsedLastRunMs = snapshot ? Date.parse(snapshot.ranAt) : Number.NaN
+    const lastRunAtMs = Number.isFinite(parsedLastRunMs) ? parsedLastRunMs : null
+    const nowMs = Date.now()
+    if (
+      !shouldTriggerKeepaliveWatchdog({
+        nowMs,
+        lastRunAtMs,
+        startedAtMs: schedulerStartedAtMs,
+      })
+    ) {
+      return
+    }
+    logger.warn('[official-keepalive] 检测到保活轮次长时间未执行，立即补跑一轮', {
+      lastRunAt: snapshot?.ranAt ?? null,
+    })
+    void runOfficialSessionKeepaliveJob()
+  }, WATCHDOG_INTERVAL_MS)
+  watchdogTimer.unref?.()
+}
+
+function stopKeepaliveWatchdog(): void {
+  if (watchdogTimer) clearInterval(watchdogTimer)
+  watchdogTimer = null
+  schedulerStartedAtMs = 0
+}
 
 function clearRetryTimer(): void {
   if (!retryTimer) return
@@ -93,7 +145,8 @@ export function startOfficialSessionKeepaliveScheduler(): void {
   task = cron.schedule('*/5 * * * *', () => {
     void runOfficialSessionKeepaliveJob()
   })
-  logger.info('[official-keepalive] 官方网厅会话保活已启动（每 5 分钟续期一次）')
+  startKeepaliveWatchdog()
+  logger.info('[official-keepalive] 官方网厅会话保活已启动（每 5 分钟续期一次，含漏跑补跑守护）')
   setTimeout(() => {
     void runOfficialSessionKeepaliveJob()
   }, 25_000).unref?.()
@@ -101,6 +154,7 @@ export function startOfficialSessionKeepaliveScheduler(): void {
 
 export function stopOfficialSessionKeepaliveScheduler(): void {
   task = stopScheduledTask(task)
+  stopKeepaliveWatchdog()
   clearRetryTimer()
   retryCount = 0
 }
