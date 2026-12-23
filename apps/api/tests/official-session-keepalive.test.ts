@@ -25,6 +25,7 @@ import {
   unwrapMedicalRefreshResponse,
 } from '../src/services/official-channel/medical-gateway-crypto.js'
 import {
+  bestMedicalTokenCookie,
   hashOfficialToken,
   shouldRejectStaleBrowserSave,
 } from '../src/services/official-channel/official-session-vault.js'
@@ -56,6 +57,21 @@ describe('官方网厅会话保活解析', () => {
       accessToken: '',
       refreshToken: '',
     })
+  })
+
+  it('旧页面防覆盖与刷新时间保留统一按票据语义识别 Cookie，兼容改版后的 Cookie 名', () => {
+    const cookies = [
+      { name: 'oldAccessToken', value: 'stale-access' },
+      { name: 'service-mall-refreshtoken', value: 'old-refresh' },
+      { name: 'newRefreshToken', value: 'new-refresh' },
+      { name: 'authAccessToken', value: 'new-access' },
+    ]
+    expect(bestMedicalTokenCookie(cookies, 'refresh')?.value).toBe('new-refresh')
+    expect(bestMedicalTokenCookie(cookies, 'access')?.value).toBe('new-access')
+    expect(
+      bestMedicalTokenCookie(cookies, 'refresh', (cookie) => cookie.value !== 'new-refresh')?.value,
+    ).toBe('old-refresh')
+    expect(bestMedicalTokenCookie([], 'refresh')).toBeNull()
   })
 
   it('刷新接口路径改版时能从官方前端脚本里提取新的刷新路径', () => {

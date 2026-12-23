@@ -25,9 +25,11 @@ import { classifyOfficialLogin } from './profile-hints.js'
 import { enterMedicalPersonalHallIfNeeded, isLoggedInOfficialPage } from './portal-reader.js'
 import {
   OFFICIAL_SESSION_ENTRY_URLS,
+  bestMedicalTokenCookie,
   ensureOfficialChannelTarget,
   hashOfficialToken,
   loadLatestOfficialSessionPayload,
+  medicalTokenKindOf,
   restoreLatestOfficialSession,
   saveOfficialSessionFromTarget,
   saveOfficialSessionPayload,
@@ -105,21 +107,7 @@ export interface MedicalRefreshTokens {
   refreshTokenCookieName?: string
 }
 
-function medicalTokenKindOf(key: string): { kind: 'access' | 'refresh'; score: number } | null {
-  const normalized = key.toLowerCase().replace(/[^a-z]/g, '')
-  if (normalized.startsWith('old') || normalized.includes('previous')) return null
-  const isAccess = normalized.endsWith('accesstoken')
-  const isRefresh = normalized.endsWith('refreshtoken')
-  if (!isAccess && !isRefresh) return null
-  const canonical = isAccess ? 'accesstoken' : 'refreshtoken'
-  let score = 1
-  if (normalized === canonical) score = 2
-  if (normalized === `servicemall${canonical}`) score = 3
-  if (normalized.startsWith('new') || normalized.startsWith('next')) score = 4
-  return { kind: isAccess ? 'access' : 'refresh', score }
-}
-
-/** 递归提取医保刷新响应里的新票据(兼容字段名改版,如 newAccessToken / authRefreshToken) */
+/** 递归提取医保刷新响应里的新票据，兼容字段名改版如 newAccessToken / authRefreshToken */
 export function extractMedicalRefreshTokens(body: unknown): MedicalRefreshTokens {
   let accessToken = ''
   let refreshToken = ''
@@ -386,22 +374,6 @@ interface MedicalServerRefreshResult {
   tokens?: MedicalRefreshTokens
 }
 
-function bestMedicalTokenCookie(
-  cookies: OfficialSessionPayload['cookies'],
-  kind: 'access' | 'refresh',
-): OfficialSessionPayload['cookies'][number] | null {
-  let best: OfficialSessionPayload['cookies'][number] | null = null
-  let bestScore = 0
-  for (const cookie of cookies) {
-    if (!cookie.value || !MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain)) continue
-    const match = medicalTokenKindOf(cookie.name)
-    if (!match || match.kind !== kind || match.score <= bestScore) continue
-    best = cookie
-    bestScore = match.score
-  }
-  return best
-}
-
 /** 医保 Cookie 里的 accessToken 带 URL 编码,官方刷新接口要求解码后的原始票据 */
 export function decodeMedicalCookieToken(value: string): string {
   if (!value || !value.includes('%')) return value
@@ -416,8 +388,12 @@ export function decodeMedicalCookieToken(value: string): string {
 async function refreshMedicalServerSide(
   payload: OfficialSessionPayload,
 ): Promise<MedicalServerRefreshResult> {
-  const refreshCookie = bestMedicalTokenCookie(payload.cookies, 'refresh')
-  const accessCookie = bestMedicalTokenCookie(payload.cookies, 'access')
+  const refreshCookie = bestMedicalTokenCookie(payload.cookies, 'refresh', (cookie) =>
+    MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain),
+  )
+  const accessCookie = bestMedicalTokenCookie(payload.cookies, 'access', (cookie) =>
+    MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain),
+  )
   const refreshToken = decodeMedicalCookieToken(refreshCookie?.value ?? '')
   if (!refreshToken) {
     return { ok: false, code: 'missing-token', message: '号池医保会话缺少刷新票据' }
@@ -630,7 +606,10 @@ async function persistMedicalRefreshedPayload(
       session: true,
     })
   }
-  const previousRefreshValue = bestMedicalTokenCookie(payload.cookies, 'refresh')?.value ?? ''
+  const previousRefreshValue =
+    bestMedicalTokenCookie(payload.cookies, 'refresh', (cookie) =>
+      MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain),
+    )?.value ?? ''
   const supersededHashes = [...(payload.supersededRefreshTokenHashes ?? [])]
   if (previousRefreshValue && encodedRefresh && previousRefreshValue !== encodedRefresh) {
     const previousHash = hashOfficialToken(previousRefreshValue)
