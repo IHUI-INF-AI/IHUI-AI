@@ -165,6 +165,8 @@ export interface SharedMasterScreenProps {
   /** 总管显示名;缺省「总管」(web 端默认同一个词,用户改过名则由宿主取回) */
   masterName?: string
   messages: MasterChatMessage[]
+  /** 消息富内容里的图片地址归一(由宿主按端内素材底座注入;缺省原样展示) */
+  resolveImageUrl?: (url: string) => string
   sending: boolean
   errorText?: string
   onSend: (text: string) => void

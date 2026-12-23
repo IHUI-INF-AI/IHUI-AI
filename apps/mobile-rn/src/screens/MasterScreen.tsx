@@ -22,6 +22,7 @@ import {
   type RouteProp,
 } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 import { convertFileToMarkdown, fetchApi } from '@ihui/api-client'
 import { countTodaySchedules, MASTER_STARTER_PROMPTS, type TodayScheduleLite } from '@ihui/shared'
@@ -61,6 +62,8 @@ import { masterAttachmentText as mat } from '../components/chat/master-attachmen
 import { MasterTierPicker } from '../components/chat/MasterTierPicker'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
+
+const resolveMasterImageUrl = (url: string): string => resolveContentCoverUrl(url) ?? url
 
 export function MasterScreen() {
   const navigation = useNavigation<Nav>()
@@ -270,7 +273,10 @@ export function MasterScreen() {
           },
         )
       } catch {
-        block = { context: '', failures: files.map((file) => `${file.name}:${mat(locale, 'readFailed')}`) }
+        block = {
+          context: '',
+          failures: files.map((file) => `${file.name}:${mat(locale, 'readFailed')}`),
+        }
       } finally {
         attachments.setConverting(false)
       }
@@ -306,6 +312,7 @@ export function MasterScreen() {
       masterName={masterName}
       request={request}
       messages={chat.messages}
+      resolveImageUrl={resolveMasterImageUrl}
       sending={chat.sending}
       errorText={chat.errorText || undefined}
       restoring={chat.restoring}

@@ -11,13 +11,7 @@
 import { useMemo, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native'
 import { Check, Copy } from 'lucide-react-native'
-import {
-  ICON_SIZES,
-  STROKE_WIDTH,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { parseMessageContent, type ContentSegment } from '@ihui/shared/chat/message-parse'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { AppImage, Tappable } from '@ihui/ui-native'
@@ -35,7 +29,12 @@ function CodeBlock({
 }) {
   const [copied, setCopied] = useState(false)
   return (
-    <View style={[styles.codeWrap, { backgroundColor: tk.surface.muted, borderColor: tk.line.container }]}>
+    <View
+      style={[
+        styles.codeWrap,
+        { backgroundColor: tk.surface.muted, borderColor: tk.line.container },
+      ]}
+    >
       <View style={styles.codeHead}>
         <Text style={[styles.codeLang, { color: tk.text.tertiary }]}>{language || 'code'}</Text>
         {onCopy ? (
@@ -71,11 +70,13 @@ export function MasterRichContent({
   tk,
   textStyle,
   onCopy,
+  resolveImageUrl,
 }: {
   content: string
   tk: AppThemeTokens
   textStyle: TextStyle | (TextStyle | null)[]
   onCopy?: (text: string) => void
+  resolveImageUrl?: (url: string) => string
 }) {
   const segments = useMemo<ContentSegment[]>(() => parseMessageContent(content), [content])
   const onlyText = segments.length === 0 || segments.every((seg) => seg.type === 'text')
@@ -94,15 +95,25 @@ export function MasterRichContent({
         }
         if (seg.type === 'code') {
           return (
-            <CodeBlock key={`c-${index}`} language={seg.language} code={seg.code} tk={tk} onCopy={onCopy} />
+            <CodeBlock
+              key={`c-${index}`}
+              language={seg.language}
+              code={seg.code}
+              tk={tk}
+              onCopy={onCopy}
+            />
           )
         }
         if (seg.type === 'image') {
+          const imageUrl = resolveImageUrl ? resolveImageUrl(seg.url) : seg.url
           return (
             <AppImage
               key={`i-${index}`}
-              source={{ uri: seg.url }}
-              style={[styles.image, { backgroundColor: tk.surface.muted, borderColor: tk.line.container }]}
+              source={{ uri: imageUrl }}
+              style={[
+                styles.image,
+                { backgroundColor: tk.surface.muted, borderColor: tk.line.container },
+              ]}
               resizeMode="cover"
             />
           )
