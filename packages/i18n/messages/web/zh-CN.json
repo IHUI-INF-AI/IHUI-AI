@@ -22457,6 +22457,10 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
+    "carte": "社群宣传卡",
+    "newsletter": "订阅周报",
+    "products": "数字产品",
+    "services": "专业服务",
     "sponsor": "赞助支持",
     "aiCareer": "AI 职业测评",
     "companyGroup": "我的公司",

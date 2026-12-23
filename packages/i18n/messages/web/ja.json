@@ -22256,6 +22256,10 @@
     "none": "なし"
   },
   "nav": {
+    "carte": "コミュニティ告知カード",
+    "newsletter": "週刊ニュースレター",
+    "products": "デジタル製品",
+    "services": "プロフェッショナルサービス",
     "sponsor": "スポンサー",
     "aiCareer": "AI キャリア",
     "companyGroup": "自社",

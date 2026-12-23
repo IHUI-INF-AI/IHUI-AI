@@ -22432,6 +22432,10 @@
     "schedulerNextRun": "Next {time}"
   },
   "nav": {
+    "carte": "Community Promo Card",
+    "newsletter": "Weekly Newsletter",
+    "products": "Digital Products",
+    "services": "Professional Services",
     "sponsor": "Sponsor",
     "aiCareer": "AI Career",
     "companyGroup": "My Company",
