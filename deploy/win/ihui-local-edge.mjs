@@ -2830,6 +2830,8 @@ function flushHtmlCachesForManifestReload(reason) {
   try { i18nPrewarmPromise = null } catch {}
   try { heavyWarmPromise = null; lastHeavyWarmKickAt = 0 } catch {}
   try { appShellPrewarmPromise = null; appShellPrewarmSignature = ''; lastAppShellPrewarmAt = 0 } catch {}
+  // 合并包清单刷新也会清空 HTML 缓存：同构建的原始页面快照直接接管回来，预热不必再全量冷回源。
+  try { restoreStagedSnapshotForActiveBuild() } catch {}
   console.log(`${new Date().toISOString()} edge hot reload: manifest changed (${reason}), HTML caches flushed -> rewarm`)
   try {
     const kick = () => { warmAll().catch(() => {}) }
