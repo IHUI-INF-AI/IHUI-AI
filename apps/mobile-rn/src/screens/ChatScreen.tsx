@@ -4606,33 +4606,37 @@ export function ChatScreen() {
         title={t('chat.selectModel')}
         closeLabel={t('common.close')}
       >
-        {isAdmin ? (
-          <ModelScopeSwitch
-            value={effectivePoolScope}
-            onChange={handleModelScopeChange}
-            personalAvailable={hasPersonalModels}
-          />
-        ) : null}
-        <ReasoningEffortAxis
-          value={modelConfigOverrides.reasoningEffort}
-          capabilities={reasoningAxisMeta.capabilities}
-          efforts={reasoningAxisMeta.efforts}
-          disabled={isStreaming}
-          modelName={reasoningAxisMeta.name}
-          onRefreshModels={refreshModelCatalog}
-          refreshingModels={modelsRefreshing}
-          onChange={(next) => setModelConfigParam(conversationId, 'reasoningEffort', next)}
-        />
-        <ContextLimitAxis
-          value={modelConfigOverrides.contextLimit}
-          capacity={currentModelCapacity}
-          disabled={isStreaming}
-          onChange={(next) => setModelConfigParam(conversationId, 'contextLimit', next)}
-        />
         <ModelPickerList
           items={modelPickerItems}
           surfaceTone="card"
           selectedIds={[model]}
+          topContent={
+            <>
+              {isAdmin ? (
+                <ModelScopeSwitch
+                  value={effectivePoolScope}
+                  onChange={handleModelScopeChange}
+                  personalAvailable={hasPersonalModels}
+                />
+              ) : null}
+              <ReasoningEffortAxis
+                value={modelConfigOverrides.reasoningEffort}
+                capabilities={reasoningAxisMeta.capabilities}
+                efforts={reasoningAxisMeta.efforts}
+                disabled={isStreaming}
+                modelName={reasoningAxisMeta.name}
+                onRefreshModels={refreshModelCatalog}
+                refreshingModels={modelsRefreshing}
+                onChange={(next) => setModelConfigParam(conversationId, 'reasoningEffort', next)}
+              />
+              <ContextLimitAxis
+                value={modelConfigOverrides.contextLimit}
+                capacity={currentModelCapacity}
+                disabled={isStreaming}
+                onChange={(next) => setModelConfigParam(conversationId, 'contextLimit', next)}
+              />
+            </>
+          }
           onSelectAuto={() => {
             if (effectivePoolScope !== 'ops') return
             setModel('auto')
