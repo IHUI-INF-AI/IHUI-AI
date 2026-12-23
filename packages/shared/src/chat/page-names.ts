@@ -236,7 +236,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/groups': '我的群组',
   '/favorites': '收藏',
   '/checkin': '签到助手',
-  '/members': '会员管理',
   '/invitations': '邀请有奖',
   '/ranking': '排行榜',
   '/following': '关注',
