@@ -6907,6 +6907,9 @@ function inactiveStagedPublicVariantPlans(route, plan) {
     seen.add(key)
     plans.push({ kind: 'public', key, headers: prewarmHeadersForKey(key) })
   }
+  // 无 locale Cookie 的英文浏览器（最常见）由 htmlVariantSuffix 归到 zh-CN|auto|en；
+  // 此前只补了带 locale=en Cookie 的 en|auto|en，导致切流瞬间英文下载页/FAQ/定价/资讯全部穿透缓存。
+  add('zh-CN|auto|en')
   // 每种界面语言只保留浏览器最常见的语言头组合：en→en，其余→zh，避免同一份译文重复 SSR。
   for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
     add(`${locale}|auto|${locale === 'en' ? 'en' : 'zh'}`)
@@ -7609,7 +7612,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
     }
   }
   const publicCursor = { i: 0 }
-  const publicWorkers = Array.from({ length: Math.min(3, Math.max(1, publicItems.length)) }, () => publicWorker(publicCursor))
+  const publicWorkers = Array.from({ length: Math.min(2, Math.max(1, publicItems.length)) }, () => publicWorker(publicCursor))
   await Promise.all(publicWorkers)
   if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
 
@@ -7664,7 +7667,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
     }
   }
   const dynamicCursor = { i: 0 }
-  const dynamicWorkers = Array.from({ length: Math.min(4, Math.max(1, dynamicItems.length)) }, () => dynamicWorker(dynamicCursor))
+  const dynamicWorkers = Array.from({ length: Math.min(2, Math.max(1, dynamicItems.length)) }, () => dynamicWorker(dynamicCursor))
   await Promise.all(dynamicWorkers)
   if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
   bucket.preparedPublic = preparedPublic
