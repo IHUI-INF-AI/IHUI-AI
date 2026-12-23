@@ -5216,7 +5216,8 @@ function prewarmPublicPages() {
       return
     }
     console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms fail=${failedKeys.length}`)
-    if (addedKeys > 0) setTimeout(() => { persistActivePreparedSnapshot().catch(() => {}) }, 1500).unref?.()
+    // 运行期新增公开页后只走带最小间隔的节拍器，禁止绕过节流直接重建数百 MB 快照把公网请求拖到秒级。
+    if (addedKeys > 0) schedulePreparedSnapshotPersist()
   })().finally(() => { if (publicPrewarmPromise === p) publicPrewarmPromise = null })
   publicPrewarmPromise = p
   return p
@@ -7296,6 +7297,8 @@ function restorePreparedSnapshotForActiveBuild() {
     dynamicHtmlCache.delete(oldest)
   }
   if (!restoredPublic && !restoredDynamic) return 0
+  // 刚恢复出来的快照就是最新可用状态：记一次落盘冷却，避免重启后预热补几个键又立刻重写数百 MB。
+  lastPreparedSnapshotSavedAt = Date.now()
   console.log(`${new Date().toISOString()} restored prepared snapshot ${restoredPublic} public + ${restoredDynamic} app-shell routes for ${revision.slice(0, 10)} (${totalBytes} bytes ${Date.now() - startedAt}ms)`)
   return restoredPublic + restoredDynamic
 }
