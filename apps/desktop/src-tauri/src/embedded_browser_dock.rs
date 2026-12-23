@@ -150,6 +150,9 @@ struct DockContainer {
     /// 容器级音频采样率（44100 / 48000 Hz），同步 AudioContext / OfflineAudioContext。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     audio_sample_rate: Option<u32>,
+    /// 容器级媒体编解码支持档位（standard / extended / minimal）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    media_codec_profile: Option<String>,
     /// 是否对该容器启用 WebGL readPixels 指纹噪声保护（按容器 id 稳定扰动像素）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     webgl_noise: Option<bool>,
@@ -288,6 +291,7 @@ fn default_container() -> DockContainer {
         text_metrics_noise: None,
         audio_noise: None,
         audio_sample_rate: None,
+        media_codec_profile: None,
         webgl_noise: None,
         client_rects_noise: None,
         platform: None,
@@ -531,6 +535,18 @@ fn clean_container_audio_sample_rate(raw: &str) -> Result<Option<u32>, String> {
         .filter(|v| matches!(*v, 44100 | 48000))
         .map(Some)
         .ok_or_else(|| "音频采样率仅支持 44100 或 48000 Hz".to_string())
+}
+
+/// 规范化容器媒体编解码支持档位：空串清除；仅支持 standard / extended / minimal。
+fn clean_container_media_codec_profile(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "standard" | "extended" | "minimal") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("媒体编解码档位仅支持 standard / extended / minimal".to_string())
 }
 
 /// 规范化容器 CPU 核心数：空串清除；合法范围 1-128。
@@ -1244,6 +1260,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     let text_metrics_noise = spec.text_metrics_noise == Some(true);
     let audio_noise = spec.audio_noise == Some(true);
     let audio_sample_rate = spec.audio_sample_rate.filter(|v| matches!(*v, 44100 | 48000));
+    let media_codec_profile = spec
+        .media_codec_profile
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "standard" | "extended" | "minimal"));
     let storage_quota_mb = spec
         .storage_quota_mb
         .filter(|v| matches!(*v, 512 | 1024 | 2048 | 4096 | 8192));
@@ -1388,6 +1409,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && !text_metrics_noise
         && !audio_noise
         && audio_sample_rate.is_none()
+        && media_codec_profile.is_none()
         && storage_quota_mb.is_none()
         && !webgl_noise
         && !client_rects_noise
@@ -2131,6 +2153,73 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
 "#
             .replace("__QUOTA__", &quota_bytes.to_string());
         js.push_str(&storage_quota);
+    }
+    if let Some(profile) = media_codec_profile {
+        let codec_profile = r#"(function () {
+  if (window.__ihuiMediaCodecPatched) return;
+  try { Object.defineProperty(window, '__ihuiMediaCodecPatched', { value: true, configurable: true }); } catch (e) {}
+  const PROFILE = '__PROFILE__';
+  const norm = function (s) { return String(s || '').trim().toLowerCase(); };
+  const support = function (type) {
+    const t = norm(type);
+    if (!t) return null;
+    if (t.indexOf('video/') !== 0 && t.indexOf('audio/') !== 0) return null;
+    const m = t.match(/codecs\s*=\s*"?([^";]+)"?/);
+    const codec = m ? m[1].split(',')[0].trim() : '';
+    const extOnly = /^av01\.|^hev1\.|^hvc1\.|^dvh1\.|^dvhe\.|^ac-3|^ec-3|^mlpa/.test(codec) || t.indexOf('audio/flac') === 0;
+    if (extOnly) return PROFILE === 'extended';
+    const legacy = /^avc1\.|^avc3\.|^mp4a\.|^mp3/.test(codec) || t.indexOf('video/mp4') === 0 || t.indexOf('audio/mp4') === 0;
+    if (legacy && !codec) return true;
+    if (/^avc1\.|^avc3\.|^mp4a\.|^mp3/.test(codec)) return true;
+    const open = /^vp8/.test(codec) || /^vp0?9/.test(codec) || /^opus/.test(codec) || /^vorbis/.test(codec) || t.indexOf('video/webm') === 0 || t.indexOf('audio/webm') === 0 || t.indexOf('audio/ogg') === 0 || t.indexOf('video/ogg') === 0;
+    if (open) return PROFILE !== 'minimal';
+    if (t.indexOf('video/') === 0 || t.indexOf('audio/') === 0) return false;
+    return null;
+  };
+  const wrapMethod = function (owner, key, make) {
+    if (!owner || typeof owner[key] !== 'function') return;
+    const orig = owner[key];
+    const wrapped = make(orig);
+    try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
+    try { Object.defineProperty(owner, key, { configurable: true, writable: true, value: wrapped }); } catch (e) {}
+  };
+  if (window.HTMLMediaElement && HTMLMediaElement.prototype) {
+    wrapMethod(HTMLMediaElement.prototype, 'canPlayType', function (orig) {
+      return function (type) {
+        const s = support(type);
+        if (s === null) return orig.apply(this, arguments);
+        return s ? 'probably' : '';
+      };
+    });
+  }
+  ['MediaSource', 'ManagedMediaSource'].forEach(function (name) {
+    const Ctor = window[name];
+    if (!Ctor || typeof Ctor.isTypeSupported !== 'function') return;
+    wrapMethod(Ctor, 'isTypeSupported', function (orig) {
+      return function (type) {
+        const s = support(type);
+        if (s === null) return orig.apply(this, arguments);
+        return s;
+      };
+    });
+  });
+  const MC = navigator.mediaCapabilities;
+  if (MC && typeof MC.decodingInfo === 'function') {
+    wrapMethod(MC, 'decodingInfo', function (orig) {
+      return function (config) {
+        const c = config || {};
+        const ct = c.video && c.video.contentType ? c.video.contentType : (c.audio && c.audio.contentType ? c.audio.contentType : '');
+        const s = support(ct);
+        if (s === null) return orig.apply(MC, arguments);
+        if (!s) return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
+        return Promise.resolve({ supported: true, smooth: true, powerEfficient: PROFILE !== 'minimal' });
+      };
+    });
+  }
+})();
+"#
+            .replace("__PROFILE__", profile);
+        js.push_str(&codec_profile);
     }
     if webgl_noise {
         let webgl_noise_js = r#"(function () {
@@ -3787,6 +3876,7 @@ fn containers_json(app: &AppHandle) -> Value {
                 "textMetricsNoise": c.text_metrics_noise,
                 "audioNoise": c.audio_noise,
                 "audioSampleRate": c.audio_sample_rate,
+                "mediaCodecProfile": c.media_codec_profile,
                 "webglNoise": c.webgl_noise,
                 "clientRectsNoise": c.client_rects_noise,
                 "platform": c.platform,
@@ -12928,6 +13018,7 @@ pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> R
         text_metrics_noise: None,
         audio_noise: None,
         audio_sample_rate: None,
+        media_codec_profile: None,
         webgl_noise: None,
         client_rects_noise: None,
         platform: None,
@@ -13071,6 +13162,7 @@ pub fn embedded_browser_dock_container_update(
     text_metrics_noise: Option<bool>,
     audio_noise: Option<bool>,
     audio_sample_rate: Option<String>,
+    media_codec_profile: Option<String>,
     webgl_noise: Option<bool>,
     client_rects_noise: Option<bool>,
     platform: Option<String>,
@@ -13218,6 +13310,13 @@ pub fn embedded_browser_dock_container_update(
     } else {
         audio_sample_rate
             .map(|raw| clean_container_audio_sample_rate(&raw))
+            .transpose()?
+    };
+    let media_codec_profile_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        media_codec_profile
+            .map(|raw| clean_container_media_codec_profile(&raw))
             .transpose()?
     };
     let webgl_noise_patch: Option<Option<bool>> = if clear_all {
@@ -13612,6 +13711,9 @@ pub fn embedded_browser_dock_container_update(
         }
         if let Some(next) = audio_sample_rate_patch {
             target.audio_sample_rate = next;
+        }
+        if let Some(next) = media_codec_profile_patch {
+            target.media_codec_profile = next;
         }
         if let Some(next) = webgl_noise_patch {
             target.webgl_noise = next;
@@ -14596,6 +14698,13 @@ mod tests {
         assert_eq!(clean_container_audio_sample_rate("").unwrap(), None);
         assert!(clean_container_audio_sample_rate("96000").is_err());
         assert_eq!(
+            clean_container_media_codec_profile(" extended ").unwrap().as_deref(),
+            Some("extended")
+        );
+        assert_eq!(clean_container_media_codec_profile("minimal").unwrap().as_deref(), Some("minimal"));
+        assert_eq!(clean_container_media_codec_profile("").unwrap(), None);
+        assert!(clean_container_media_codec_profile("ultra").is_err());
+        assert_eq!(
             clean_container_color_scheme(" dark ").unwrap().as_deref(),
             Some("dark")
         );
@@ -14730,6 +14839,16 @@ mod tests {
         assert!(quota_js.contains("StorageManager"));
         assert!(quota_js.contains("estimate"));
         assert!(!quota_js.contains("__QUOTA__"));
+
+        let mut codec_only = default_container();
+        codec_only.media_codec_profile = Some("extended".to_string());
+        let codec_js = container_fingerprint_script(&codec_only).unwrap();
+        assert!(codec_js.contains("__ihuiMediaCodecPatched"));
+        assert!(codec_js.contains("const PROFILE = 'extended'"));
+        assert!(codec_js.contains("canPlayType"));
+        assert!(codec_js.contains("isTypeSupported"));
+        assert!(codec_js.contains("decodingInfo"));
+        assert!(codec_js.contains("MediaCapabilities") == false || codec_js.contains("mediaCapabilities"));
 
         let mut audio_rate_only = default_container();
         audio_rate_only.audio_sample_rate = Some(44100);

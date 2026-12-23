@@ -1033,6 +1033,7 @@ describe('DockContainersMenu 设备与外设指纹', () => {
       id: 'audio',
       name: '音频号',
       audioSampleRate: 48000,
+      mediaCodecProfile: 'extended',
     }
     vi.mocked(getDockedBrowserContainers).mockResolvedValue({
       active: 'default',
@@ -1052,6 +1053,14 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnv: 音频号' }))
     const rate = screen.getByLabelText('dockContainerAudioSampleRate') as HTMLSelectElement
+    const mediaCodec = screen.getByLabelText('dockContainerMediaCodecProfile') as HTMLSelectElement
+    expect(mediaCodec.value).toBe('extended')
+    expect(Array.from(mediaCodec.options).map((o) => o.value)).toEqual([
+      '',
+      'standard',
+      'extended',
+      'minimal',
+    ])
     expect(rate.value).toBe('48000')
     expect(Array.from(rate.options).map((o) => o.value)).toEqual(['', '44100', '48000'])
     const extra = document.createElement('option')
@@ -1064,11 +1073,12 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     expect(dockedBrowserContainerUpdate).not.toHaveBeenCalled()
 
     fireEvent.change(rate, { target: { value: '44100' } })
+    fireEvent.change(mediaCodec, { target: { value: 'minimal' } })
     fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
     await waitFor(() => {
       expect(dockedBrowserContainerUpdate).toHaveBeenCalledWith(
         'audio',
-        expect.objectContaining({ audioSampleRate: '44100' }),
+        expect.objectContaining({ audioSampleRate: '44100', mediaCodecProfile: 'minimal' }),
       )
     })
   })

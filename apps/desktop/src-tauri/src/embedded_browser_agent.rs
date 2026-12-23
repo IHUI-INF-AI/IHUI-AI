@@ -6351,6 +6351,7 @@ async fn embedded_browser_agent_inner(
                         params.get("textMetricsNoise").and_then(Value::as_bool),
                         params.get("audioNoise").and_then(Value::as_bool),
                         p_str(&params, "audioSampleRate"),
+                        p_str(&params, "mediaCodecProfile"),
                         params.get("webglNoise").and_then(Value::as_bool),
                         params.get("clientRectsNoise").and_then(Value::as_bool),
                         p_str(&params, "platform"),

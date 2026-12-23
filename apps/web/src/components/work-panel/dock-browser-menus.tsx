@@ -89,6 +89,7 @@ export function DockContainersMenu({
   const [envTextMetricsNoise, setEnvTextMetricsNoise] = React.useState(false)
   const [envAudioNoise, setEnvAudioNoise] = React.useState(false)
   const [envAudioSampleRate, setEnvAudioSampleRate] = React.useState('')
+  const [envMediaCodecProfile, setEnvMediaCodecProfile] = React.useState('')
   const [envWebglNoise, setEnvWebglNoise] = React.useState(false)
   const [envClientRectsNoise, setEnvClientRectsNoise] = React.useState(false)
   const [envPlatform, setEnvPlatform] = React.useState('')
@@ -226,6 +227,7 @@ export function DockContainersMenu({
     setEnvTextMetricsNoise(c.textMetricsNoise === true)
     setEnvAudioNoise(c.audioNoise === true)
     setEnvAudioSampleRate(c.audioSampleRate != null ? String(c.audioSampleRate) : '')
+    setEnvMediaCodecProfile(c.mediaCodecProfile ?? '')
     setEnvWebglNoise(c.webglNoise === true)
     setEnvClientRectsNoise(c.clientRectsNoise === true)
     setEnvPlatform(c.platform ?? '')
@@ -326,6 +328,7 @@ export function DockContainersMenu({
       setEnvTextMetricsNoise(false)
       setEnvAudioNoise(false)
       setEnvAudioSampleRate('')
+      setEnvMediaCodecProfile('')
       setEnvPlatform('')
       setEnvDisableWebRtc(false)
       setEnvTouchPoints('')
@@ -484,6 +487,13 @@ export function DockContainersMenu({
       toast.error(t('dockContainerAudioSampleRateInvalid'))
       return
     }
+    if (
+      envMediaCodecProfile &&
+      !['standard', 'extended', 'minimal'].includes(envMediaCodecProfile)
+    ) {
+      toast.error(t('dockContainerMediaCodecInvalid'))
+      return
+    }
     if (envColorScheme && !['light', 'dark'].includes(envColorScheme)) {
       toast.error(t('dockContainerColorSchemeInvalid'))
       return
@@ -614,6 +624,9 @@ export function DockContainersMenu({
     if (envAudioNoise || c.audioNoise != null) patch.audioNoise = envAudioNoise
     if (envAudioSampleRate || c.audioSampleRate != null) {
       patch.audioSampleRate = envAudioSampleRate
+    }
+    if (envMediaCodecProfile || c.mediaCodecProfile) {
+      patch.mediaCodecProfile = envMediaCodecProfile
     }
     if (envWebglNoise || c.webglNoise != null) patch.webglNoise = envWebglNoise
     if (envClientRectsNoise || c.clientRectsNoise != null) {
@@ -1634,6 +1647,22 @@ export function DockContainersMenu({
                         <option value="">{t('dockContainerPlatformDefault')}</option>
                         <option value="44100">44100 Hz</option>
                         <option value="48000">48000 Hz</option>
+                      </NativeSelect>
+                    </label>
+                    <label className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-muted-foreground">
+                        {t('dockContainerMediaCodecProfile')}
+                      </span>
+                      <NativeSelect
+                        value={envMediaCodecProfile}
+                        aria-label={t('dockContainerMediaCodecProfile')}
+                        onChange={(e) => setEnvMediaCodecProfile(e.target.value)}
+                        className="h-7 w-[132px] shrink-0 px-2 text-label"
+                      >
+                        <option value="">{t('dockContainerPlatformDefault')}</option>
+                        <option value="standard">{t('dockContainerMediaCodecStandard')}</option>
+                        <option value="extended">{t('dockContainerMediaCodecExtended')}</option>
+                        <option value="minimal">{t('dockContainerMediaCodecMinimal')}</option>
                       </NativeSelect>
                     </label>
                     <div className="flex items-center justify-between gap-2">
