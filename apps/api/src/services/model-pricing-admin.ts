@@ -625,7 +625,7 @@ interface LiveProfitTrendPoint {
   gatewayCostCents: number
 }
 
-export interface LiveProfitComparison {
+interface LiveProfitComparison {
   previousSince: string
   previousUntil: string
   revenueCents: number

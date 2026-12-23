@@ -52,7 +52,7 @@ export interface LiveMonitorInsight {
   link?: string
 }
 
-export interface LiveMultiplierRow {
+interface LiveMultiplierRow {
   model: string
   displayName: string | null
   providerCode: string | null
@@ -130,7 +130,7 @@ export interface LiveMultiplierAnalysis {
   rows: LiveMultiplierRow[]
 }
 
-export interface LiveConnectivityBreakdown {
+interface LiveConnectivityBreakdown {
   auth: number
   rateLimit: number
   server: number
@@ -139,7 +139,7 @@ export interface LiveConnectivityBreakdown {
   other: number
 }
 
-export interface LiveConnectivityRow {
+interface LiveConnectivityRow {
   model: string
   displayName: string | null
   providerCode: string | null

@@ -22,10 +22,10 @@ export class ArtifactFilesError extends Error {
   }
 }
 
-export const ARTIFACT_FILES_PAGE_MAX = 500
-export const ARTIFACT_FILES_READ_MAX = 25 << 20
-export const ARTIFACT_FILES_SAVE_MAX = 512 << 20
-export const ARTIFACT_FILES_RATE_MAX = 600
+const ARTIFACT_FILES_PAGE_MAX = 500
+const ARTIFACT_FILES_READ_MAX = 25 << 20
+const ARTIFACT_FILES_SAVE_MAX = 512 << 20
+const ARTIFACT_FILES_RATE_MAX = 600
 
 const BLOCKED_EXTS = new Set([
   'exe',
@@ -301,7 +301,7 @@ async function listPage(
   return { entries: out }
 }
 
-export interface ArtifactFilesResult {
+interface ArtifactFilesResult {
   list?: { entries: Array<{ path: string; isDirectory: boolean; size: number }>; cursor?: string }
   read?: { bytes: Buffer; size: number; revision: string }
   info?: { name: string; size: number; revision: string }
