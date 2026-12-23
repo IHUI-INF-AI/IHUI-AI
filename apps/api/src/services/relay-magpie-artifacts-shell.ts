@@ -26,6 +26,7 @@ interface ArtifactShellConfig {
   dictation?: boolean
   tts?: boolean
   paste?: boolean
+  room?: boolean
   theme?: string
 }
 
@@ -77,7 +78,7 @@ function applyShellTheme(th){
   themePost();
 }
 if(themeSel){themeSel.value=curTheme;themeSel.addEventListener("change",function(){applyShellTheme(themeSel.value)})}
-var agents=[],pickedAgent="",sendSeq=0,sendAsks={},placed={},threadEls={},composerPending=[],caReg=null,caPlaced={},caMoveSeq=0,caMoveWait={};
+var agents=[],pickedAgent="",sendSeq=0,sendAsks={},placed={},threadEls={},composerPending=[],caReg=null,caPlaced={},caMoveSeq=0,caMoveWait={},roomSends={},roomSendStates={},loading=Promise.resolve();
 var dlg=document.getElementById("dlg"),dlgTitle=document.getElementById("dlgTitle"),dlgMeta=document.getElementById("dlgMeta"),dlgSave=document.getElementById("dlgSave"),dlgCancel=document.getElementById("dlgCancel");
 var dlgPending=null,dlgShown=0,dlgTimer=null;
 function fmtBytes(n){if(n<1024)return n+" B";if(n<1048576)return (n/1024).toFixed(1)+" KB";return (n/1048576).toFixed(1)+" MB"}
@@ -362,8 +363,24 @@ function load(){
     if(has(stored))pickedAgent=stored;
     else if(!has(pickedAgent))pickedAgent=has(def)?def:((agents[0]&&agents[0].id)||"");
     renderAgents();
-    if(versions.length)latest=versions[0].n;renderVersions();renderThreads();caSendThreads();caSendUI();setStatus("");
+    if(versions.length)latest=versions[0].n;renderVersions();renderThreads();caSendThreads();caSendUI();syncRoomSends();setStatus("");
   }).catch(function(e){setStatus(e.message||String(e))});
+}
+function syncRoomSends(){
+  Object.keys(roomSends).forEach(function(tid){
+    var th=null;for(var i=0;i<threads.length;i++)if(threads[i].id===tid){th=threads[i];break}
+    if(!th||!th.run)return;
+    var st=th.run.state==="waiting"?"queued":th.run.state;
+    if(roomSendStates[tid]!==st){
+      roomSendStates[tid]=st;
+      toPage({t:"room-send-status",id:roomSends[tid],state:st,reason:th.run.error||undefined});
+      if(st==="done"||st==="failed"||st==="cancelled")delete roomSends[tid];
+    }
+  });
+}
+function rejectComposingRoom(code,message){
+  if(!composing||!composing.room)return;
+  var r=composing.room;composing.room=null;r.answer({error:{code:code,message:message}});
 }
 function agentName(id){for(var i=0;i<agents.length;i++)if(agents[i].id===id)return agents[i].name;return id||"agent"}
 function renderAgents(){
@@ -383,6 +400,7 @@ function rejectPendingPage(code,message){
 }
 function cancelComposer(){
   if(composing&&composing.sendPageId)rejectPendingPage("consent_required","the viewer didn't send it");
+  rejectComposingRoom("consent_required","the viewer didn't send it");
   closeComposer();
 }
 function resetPendingReply(){if(composing&&composing.pendingReply)composing.pendingReply.value=""}
@@ -412,7 +430,8 @@ function consent(){
   return ok;
 }
 function openComposer(data){
-  composing={anchor:data&&data.anchor,label:data&&data.label,detail:data&&data.detail,quote:data&&data.quote,threadId:data&&data.threadId,sendPageId:data&&data.sendPageId,pendingReply:data&&data.pendingReply};
+  if(composing&&composing.room){var prev=composing.room;composing.room=null;prev.answer({error:{code:"unavailable",message:"composer busy"}})}
+  composing={anchor:data&&data.anchor,label:data&&data.label,detail:data&&data.detail,quote:data&&data.quote,threadId:data&&data.threadId,sendPageId:data&&data.sendPageId,pendingReply:data&&data.pendingReply,room:(data&&data.room)||null};
   panel.hidden=false;toggle.setAttribute("aria-pressed","true");
   composer.hidden=false;composerLabel.textContent=composing.threadId?"Reply to comment":(composing.label||composing.quote||"Comment on the page");
   composerText.value=data&&typeof data.text==="string"?data.text:"";
@@ -443,26 +462,30 @@ function postPlainComment(text,ctx,ok,err){
   if(ctx&&ctx.anchor)payload.anchor=ctx.anchor;if(ctx&&ctx.label)payload.label=ctx.label;if(ctx&&ctx.detail)payload.detail=ctx.detail;if(ctx&&ctx.quote)payload.quote=ctx.quote;
   api("create",payload).then(ok,err);
 }
-function sendComment(kind,text,ctx,agentId,onDone){
+function sendComment(kind,text,ctx,agentId,onDone,onSent){
   ctx=ctx||{};
   function afterPlain(j){
     if(ctx.pageId)respond(ctx.pageId,false,{code:"consent_required",message:ctx.forcePlainReason||"the viewer posted it as a plain comment"});
+    rejectComposingRoom("consent_required","the viewer posted it as a plain comment");
     onDone&&onDone();closeComposer();load();
   }
   function failed(err){
     if(ctx.pageId){var pid=ctx.pageId;ctx.pageId=null;if(composing&&composing.sendPageId===pid)composing.sendPageId=null;respond(pid,false,{code:(err&&err.code)||"unavailable",message:(err&&err.message)||String(err)})}
+    if(onSent)onSent(err||{code:"unavailable",message:"send failed"});
     setStatus((err&&err.message)||String(err));
   }
   if(kind!=="send"){postPlainComment(text,ctx,afterPlain,failed);return}
   if(!agents.length||!agentId){
     var ne={code:"claude_unavailable",message:"no agent can take it on this computer; nothing was posted"};
     if(ctx.pageId){var npid=ctx.pageId;ctx.pageId=null;if(composing&&composing.sendPageId===npid)composing.sendPageId=null;respond(npid,false,ne)}
+    if(onSent)onSent(ne);
     setStatus(ne.message);return;
   }
   askPageSend({text:text,anchor:ctx.anchor,label:ctx.label,threadId:ctx.threadId}).then(function(a){
     if(a&&a.handled){
       postPlainComment(text,ctx,function(j){
         if(ctx.pageId)respond(ctx.pageId,true,pageIds(j,ctx));
+        if(onSent)onSent(null,j);
         setStatus(a.reply?String(a.reply):"Handled by the page");
         onDone&&onDone();closeComposer();load();
       },failed);
@@ -472,6 +495,7 @@ function sendComment(kind,text,ctx,agentId,onDone){
       var rsp={tid:ctx.threadId,text:text,send:true,agent:agentId};if(ctx.images&&ctx.images.length)rsp.images=ctx.images;
       api("reply",rsp).then(function(j){
         if(ctx.pageId)respond(ctx.pageId,true,pageIds(j,ctx));
+        if(onSent)onSent(null,j);
         onDone&&onDone();closeComposer();load();
       },failed);
       return;
@@ -481,6 +505,7 @@ function sendComment(kind,text,ctx,agentId,onDone){
     if(ctx.anchor)payload.anchor=ctx.anchor;if(ctx.label)payload.label=ctx.label;if(ctx.detail)payload.detail=ctx.detail;if(ctx.quote)payload.quote=ctx.quote;
     api("create",payload).then(function(j){
       if(ctx.pageId)respond(ctx.pageId,true,pageIds(j,ctx));
+      if(onSent)onSent(null,j);
       onDone&&onDone();closeComposer();load();
     },failed);
   });
@@ -747,7 +772,15 @@ sendAgent.addEventListener("click",function(){
   if(!composing){return}
   var text=composerText.value;if(!text.trim())return;
   var ag=(!composerAgent.hidden&&composerAgent.value)?composerAgent.value:pickedAgent;
-  sendComment("send",text,composerCtx(),ag);
+  var ctx=composerCtx(),rs=composing.room;if(rs)composing.room=null;
+  sendComment("send",text,ctx,ag,null,function(err,j){
+    if(!rs)return;
+    if(err){rs.answer({error:{code:err.code||"unavailable",message:err.message||String(err)}});return}
+    var ids=pageIds(j,{threadId:ctx.threadId}),tid=ids.threadId;
+    if(tid){roomSends[tid]=rs.id;roomSendStates[tid]="working"}
+    rs.answer({to:tid?"session":"new"});
+    toPage({t:"room-send-status",id:rs.id,state:"working"});
+  });
 });
 composerAgent.addEventListener("change",function(){
   pickedAgent=composerAgent.value;
@@ -1046,11 +1079,27 @@ function permCloseAll(){
 permClose.addEventListener("click",permCloseAll);
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!permDialog.hidden){e.preventDefault();permCloseAll()}},true);
 var PAGE_OPS={create:true,reply:true,resolve:true,delete:true};
+function roomSendFromPage(d){
+  var req=d.req;
+  function fail(err){toPage({t:"room-sent",req:req,error:err})}
+  loading.then(function(){
+    if(!agents.length){fail({code:"claude_unavailable",message:"no agent can take it on this computer; nothing was sent"});return}
+    var text=d.data;
+    if(d.attachPresence!==false&&d.presence&&typeof d.presence==="object"&&Object.keys(d.presence).length){
+      text=JSON.stringify({data:d.data,presence:d.presence},null,2);
+    }
+    var label=S.title||"The whole page";
+    if(d.deliver!=="send"){openComposer({text:text,label:label});toPage({t:"room-sent",req:req,to:"pane"});return}
+    openComposer({text:text,label:label,room:{id:d.id,answer:function(m){m.t="room-sent";m.req=req;toPage(m)}}});
+  }).catch(function(e){fail({code:"unavailable",message:(e&&e.message)||String(e)})});
+}
 window.addEventListener("message",function(e){
   if(!frame.contentWindow||e.source!==frame.contentWindow)return;
   var d=e.data;if(!d||typeof d!=="object"||d.source!=="magpie-page")return;
   if(d.t==="placed"){placed=(d.map&&typeof d.map==="object")?d.map:{};drawPins();return}
   if(d.t==="room-peers"){drawFollowBar(d.peers,d.following||null);return}
+  if(d.t==="room-can-send"){var creq=d.req;loading.then(function(){toPage({t:"room-can-sent",req:creq,can:agents.length?"available":"no_session"})});return}
+  if(d.t==="room-send"){roomSendFromPage(d);return}
   if(d.t==="mcp-cancel"){cancelMcp(d.req);return}
   if(d.t==="mcp"){handleMcpMsg(d);return}
   if(d.t==="files"){handleFilesMsg(d);return}
@@ -1113,16 +1162,17 @@ frame.addEventListener("load",function(){
   themePost();
 });
 syncFrame();
-if(S.comments){
-  load();
+if(S.comments||S.room){
+  loading=load();
   try{
     var es=new EventSource(S.api+"/_api/shell?t="+encodeURIComponent(S.token));
     es.onmessage=function(ev){
       var m;try{m=JSON.parse(ev.data)}catch(_){return}
       if(m.comments)load();
-      if(m.version){if(!S.pinned&&m.version>S.version){location.reload()}else{load()}}
+      if(m.version){if(!S.pinned&&m.version>S.version)location.reload();else load()}
     };
   }catch(e){}
+  if(!S.comments){panel.hidden=true;toggle.hidden=true;addBtn.hidden=true}
 }else{
   panel.hidden=true;toggle.hidden=true;addBtn.hidden=true;
 }

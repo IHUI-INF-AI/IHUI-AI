@@ -627,6 +627,65 @@ function followFind(path){
   return cur;
 }
 var followCmd=null;
+var ROOM_SEND_KEY=/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/,ROOM_SEND_BAD={__proto__:1,constructor:1,prototype:1},roomReqs={},roomReqSeq=0,roomSendSeq=0,roomStatusFns=null;
+function roomUtf8Len(s){var n=0;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);if(c<128)n++;else if(c<2048)n+=2;else if(c>=55296&&c<=56319&&i+1<s.length){n+=4;i++}else n+=3}return n}
+function checkRoomSendData(v,depth){
+  if(v===null||typeof v==="boolean")return "";
+  if(typeof v==="number")return isFinite(v)?"":"data must contain only finite numbers";
+  if(typeof v==="string")return /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u2028\u2029\u200b-\u200f\ufeff]/.test(v)?"data has a control or invisible character":"";
+  if(typeof v!=="object"||depth>=8)return "data must be plain JSON data up to 8 levels deep";
+  if(Array.isArray(v)){
+    if(v.length>64)return "array has more than 64 entries";
+    for(var i=0;i<v.length;i++){var e=checkRoomSendData(v[i],depth+1);if(e)return e}
+    return "";
+  }
+  if(!v||typeof v!=="object"||Object.getPrototypeOf(v)!==Object.prototype)return "data must be a plain object";
+  var ks=Object.keys(v);if(ks.length>64)return "object has more than 64 keys";
+  for(var j=0;j<ks.length;j++){
+    var k=ks[j];if(!ROOM_SEND_KEY.test(k)||ROOM_SEND_BAD[k]===1||k in Object.prototype)return "key "+JSON.stringify(k)+" is not a valid identifier";
+    var err=checkRoomSendData(v[k],depth+1);if(err)return err;
+  }
+  return "";
+}
+function roomPost(m){if(!window.parent||window.parent===window)return false;m.source="magpie-page";try{window.parent.postMessage(m,"*");return true}catch(e){return false}}
+function roomSendToClaude(data,opts){
+  if(!data||typeof data!=="object"||Array.isArray(data)||Object.getPrototypeOf(data)!==Object.prototype)return Promise.reject(roomErr("invalid_argument","room.sendToClaudeSession takes one plain object"));
+  var bad=checkRoomSendData(data,0);if(bad)return Promise.reject(roomErr("invalid_argument",bad));
+  var raw;try{raw=JSON.stringify(data)}catch(e){return Promise.reject(roomErr("invalid_argument","data must be plain JSON data"))}
+  if(typeof raw!=="string"||roomUtf8Len(raw)>4096)return Promise.reject(roomErr("invalid_argument","data may be at most 4096 bytes of JSON"));
+  var clean=JSON.parse(raw);if(!Object.keys(clean).length)return Promise.reject(roomErr("invalid_argument","nothing to send: the object has no fields"));
+  if(opts!==undefined&&(!opts||typeof opts!=="object"||Array.isArray(opts)))return Promise.reject(roomErr("invalid_argument","options must be a plain object"));
+  var o=opts||{};
+  if(o.onStatus!==undefined&&typeof o.onStatus!=="function")return Promise.reject(roomErr("invalid_argument","onStatus must be a function"));
+  var deliver=o.deliver==="send"?"send":"stage",attachPresence=o.attachPresence!==false;
+  if(dead)return Promise.reject(roomErr(dead.code,dead.message));
+  if(!followFramed())return Promise.reject(roomErr("claude_unavailable","no agent session is beside this view"));
+  return new Promise(function(res,rej){
+    var req=++roomReqSeq,id="s"+(++roomSendSeq)+"-"+Math.random().toString(36).slice(2,10);
+    if(o.onStatus){if(!roomStatusFns)roomStatusFns=new Map();if(roomStatusFns.size>=32)roomStatusFns.delete(roomStatusFns.keys().next().value);roomStatusFns.set(id,o.onStatus)}
+    var timer=setTimeout(function(){delete roomReqs[req];if(roomStatusFns)roomStatusFns.delete(id);rej(roomErr("claude_unavailable","the viewer didn't answer"))},30000);
+    roomReqs[req]=function(d){
+      clearTimeout(timer);delete roomReqs[req];
+      if(d.error){if(roomStatusFns)roomStatusFns.delete(id);rej(roomErr(d.error.code||"claude_unavailable",d.error.message||"could not send to agent"));return}
+      var to=d.to==="session"||d.to==="new"?d.to:"pane";
+      if(to==="pane"){if(roomStatusFns)roomStatusFns.delete(id);res(freeze({to:to}))}else res(freeze({to:to,id:id}));
+    };
+    var presence=undefined;if(attachPresence){try{presence=ensureLobby().mine}catch(e){}}
+    if(!roomPost({t:"room-send",req:req,id:id,data:clean,deliver:deliver,attachPresence:attachPresence,presence:presence})){
+      clearTimeout(timer);delete roomReqs[req];if(roomStatusFns)roomStatusFns.delete(id);rej(roomErr("claude_unavailable","can't reach the viewer shell"));
+    }
+  });
+}
+function roomCanSendToClaude(){
+  if(dead)return Promise.resolve("unsupported");
+  if(!followFramed())return Promise.resolve("unsupported");
+  var req=++roomReqSeq;
+  return new Promise(function(res){
+    var timer=setTimeout(function(){delete roomReqs[req];res("no_session")},5000);
+    roomReqs[req]=function(d){clearTimeout(timer);delete roomReqs[req];res(typeof d.can==="string"?d.can:"no_session")};
+    if(!roomPost({t:"room-can-send",req:req})){clearTimeout(timer);delete roomReqs[req];res("unsupported")}
+  });
+}
 function makeRoomFollow(){
   var active=null,target=null,docId=Math.random().toString(36).slice(2,8),lastSent="",lastPeersSig="",timer=0,lastPres=null,missed=0;
   var sync=function(){
@@ -698,7 +757,7 @@ function makeRoomFollow(){
     };
   };
 }
-var roomNS={emit:function(topic,data){return ensureLobby().emit(topic,data)},on:function(topic,fn){return ensureLobby().on(topic,fn)},presence:function(patch){return ensureLobby().presence(patch)},peers:function(){return ensureLobby().list()},onPeers:function(fn){return ensureLobby().onPeers(fn)},connected:function(){return wireUp()},onConnection:function(fn){return ensureLobby().onConnection(fn)},join:joinRoom,followControls:function(){if(dead)return Promise.reject(roomErr(dead.code,dead.message));var rd=declared("room");return Promise.resolve(followFramed()&&rd&&rd.followView===true?"host":"none")},sendToClaudeSession:function(){return Promise.reject(roomErr("claude_unavailable","nothing beside this page takes it: use comments' sendToClaude"))},canSendToClaudeSession:function(){return Promise.resolve("unsupported")}};
+var roomNS={emit:function(topic,data){return ensureLobby().emit(topic,data)},on:function(topic,fn){return ensureLobby().on(topic,fn)},presence:function(patch){return ensureLobby().presence(patch)},peers:function(){return ensureLobby().list()},onPeers:function(fn){return ensureLobby().onPeers(fn)},connected:function(){return wireUp()},onConnection:function(fn){return ensureLobby().onConnection(fn)},join:joinRoom,followControls:function(){if(dead)return Promise.reject(roomErr(dead.code,dead.message));var rd=declared("room");return Promise.resolve(followFramed()&&rd&&rd.followView===true?"host":"none")},sendToClaudeSession:roomSendToClaude,canSendToClaudeSession:roomCanSendToClaude};
 var roomDeclared=declared("room");
 if(roomDeclared&&roomDeclared.followView===true)roomNS.follow=makeRoomFollow();
 var room=freeze(roomNS);
@@ -770,6 +829,16 @@ function onWindowMessage(e){
   if(d.t==="send-cancel"){var sc=askingSend[d.id];if(sc){delete askingSend[d.id];try{sc.abort()}catch(_){}}return}
   if(d.t==="room-follow"){if(followCmd)followCmd("follow",typeof d.peer==="string"?d.peer:"");return}
   if(d.t==="room-follow-stop"){if(followCmd)followCmd("stop");return}
+  if(d.t==="room-sent"){var rw=roomReqs[d.req];if(!rw)return;delete roomReqs[d.req];rw(d);return}
+  if(d.t==="room-can-sent"){var cw=roomReqs[d.req];if(!cw)return;delete roomReqs[d.req];cw(d);return}
+  if(d.t==="room-send-status"){
+    if(!roomStatusFns)return;
+    var sf=typeof d.id==="string"?roomStatusFns.get(d.id):null;if(!sf||typeof d.state!=="string")return;
+    var sev={state:d.state};if(typeof d.reason==="string"&&d.reason)sev.reason=d.reason;
+    if(d.state==="done"||d.state==="failed"||d.state==="cancelled")roomStatusFns.delete(d.id);
+    try{sf(freeze(sev))}catch(_){}
+    return;
+  }
   if(d.t==="save-response"){
     var dw=downloadWait[d.req];if(!dw)return;delete downloadWait[d.req];
     if(d.status==="saved")dw.yes(freeze({status:"saved"}));

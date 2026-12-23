@@ -184,6 +184,12 @@ describe('Magpie Artifacts room runtime shim', () => {
     )
     expect(html).toContain('id="followBar"')
     expect(html).toContain('room-follow-stop')
+    expect(html).toContain('roomSendFromPage')
+    expect(html).toContain('room-can-send')
+    expect(html).toContain('S.comments||S.room')
+    const scripts = [...html.matchAll(/<script nonce="[^"]*">([\s\S]*?)<\/script>/g)]
+    expect(scripts.length).toBeGreaterThanOrEqual(2)
+    expect(() => new Function(scripts.at(-1)![1]!)).not.toThrow()
   })
 
   it('connects to _api/live, joins named rooms, emits and receives messages; events url uses _api/events', async () => {
@@ -483,6 +489,221 @@ describe('Magpie Artifacts room runtime shim', () => {
     await new Promise((r) => setTimeout(r, 10))
     expect(followFrame()).not.toHaveProperty('of')
     noticed()
+  })
+
+  it('sends validated data to the shell agent session and reports availability', async () => {
+    class FakeWS {
+      readyState = 0
+      sent: Frame[] = []
+      onopen?: () => void
+      onmessage?: (e: { data: string }) => void
+      constructor() {
+        /* noop */
+      }
+      send(d: string) {
+        this.sent.push(JSON.parse(d) as Frame)
+      }
+    }
+    const listeners: Record<string, Array<(e: unknown) => void>> = {}
+    const posted: Frame[] = []
+    const parent = { postMessage: (m: Frame) => posted.push(m) }
+    const win: Record<string, unknown> = {
+      parent,
+      addEventListener: (t: string, fn: (e: unknown) => void) => {
+        ;(listeners[t] ||= []).push(fn)
+      },
+      __MAGPIE_ARTIFACT__: {
+        api: '/a/roomid',
+        token: 'tok',
+        caps: { room: { followView: true } },
+        version: 1,
+        pinned: false,
+        home: '/a/roomid/',
+        viewer: { id: 'owner', name: 'Owner', owner: true, guest: false },
+      },
+    }
+    const ctx = {
+      window: win,
+      document: { addEventListener: () => {} },
+      WebSocket: FakeWS,
+      location: { protocol: 'http:', host: '127.0.0.1:8802' },
+      setTimeout,
+      clearTimeout,
+      Promise,
+      Map,
+      Set,
+      JSON,
+      Object,
+      Error,
+      TypeError,
+      String,
+      Array,
+      Math,
+    }
+    runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+    const claude = win.claude as {
+      use: (name: string) => Promise<{
+        sendToClaudeSession: (data: Frame, opts?: Frame) => Promise<Frame>
+        canSendToClaudeSession: () => Promise<string>
+      }>
+    }
+    const roomP = claude.use('room')
+    await Promise.resolve()
+    await Promise.resolve()
+    const room = await roomP
+    await expect(room.sendToClaudeSession([] as never)).rejects.toMatchObject({
+      code: 'invalid_argument',
+    })
+    await expect(
+      room.sendToClaudeSession(JSON.parse('{"__proto__":{"x":1}}') as Frame),
+    ).rejects.toMatchObject({ code: 'invalid_argument' })
+    await expect(room.sendToClaudeSession({ text: 'a\u0007b' })).rejects.toMatchObject({
+      code: 'invalid_argument',
+    })
+    await expect(room.sendToClaudeSession({ text: 'x'.repeat(4100) })).rejects.toMatchObject({
+      code: 'invalid_argument',
+    })
+    await expect(room.sendToClaudeSession({})).rejects.toMatchObject({ code: 'invalid_argument' })
+    await expect(room.sendToClaudeSession({ n: Infinity })).rejects.toMatchObject({
+      code: 'invalid_argument',
+    })
+    let deep: Frame = {}
+    let cur = deep
+    for (let i = 0; i < 9; i++) {
+      const next: Frame = {}
+      cur.a = next
+      cur = next
+    }
+    await expect(room.sendToClaudeSession(deep)).rejects.toMatchObject({
+      code: 'invalid_argument',
+    })
+    await expect(
+      room.sendToClaudeSession({ text: 'ok' }, { onStatus: 'yes' }),
+    ).rejects.toMatchObject({ code: 'invalid_argument' })
+    await expect(room.sendToClaudeSession({ text: 'ok' }, [] as never)).rejects.toMatchObject({
+      code: 'invalid_argument',
+    })
+
+    const statuses: Frame[] = []
+    const pending = room.sendToClaudeSession(
+      { text: 'hello', n: 2 },
+      { onStatus: (s: Frame) => statuses.push(s) },
+    )
+    await Promise.resolve()
+    await Promise.resolve()
+    const sendFrame = posted.find((m) => m.t === 'room-send')
+    expect(sendFrame).toMatchObject({
+      source: 'magpie-page',
+      data: { text: 'hello', n: 2 },
+      deliver: 'stage',
+      attachPresence: true,
+      presence: {},
+    })
+    for (const fn of listeners.message || []) {
+      fn({
+        source: parent,
+        data: {
+          magpie: 'artifact-shell',
+          t: 'room-sent',
+          req: sendFrame!.req,
+          to: 'session',
+        },
+      })
+      fn({
+        source: parent,
+        data: {
+          magpie: 'artifact-shell',
+          t: 'room-send-status',
+          id: sendFrame!.id,
+          state: 'working',
+        },
+      })
+    }
+    await expect(pending).resolves.toMatchObject({ to: 'session' })
+    expect(statuses[0]).toEqual({ state: 'working' })
+    expect(Object.isFrozen(statuses[0])).toBe(true)
+
+    const failing = room.sendToClaudeSession({ text: 'retry' })
+    await Promise.resolve()
+    await Promise.resolve()
+    const failFrame = posted.filter((m) => m.t === 'room-send').at(-1)!
+    for (const fn of listeners.message || []) {
+      fn({
+        source: parent,
+        data: {
+          magpie: 'artifact-shell',
+          t: 'room-sent',
+          req: failFrame.req,
+          error: { code: 'claude_unavailable', message: 'no agent' },
+        },
+      })
+    }
+    await expect(failing).rejects.toMatchObject({ code: 'claude_unavailable' })
+
+    const canP = room.canSendToClaudeSession()
+    await Promise.resolve()
+    await Promise.resolve()
+    const canFrame = posted.find((m) => m.t === 'room-can-send')!
+    expect(canFrame).toMatchObject({ source: 'magpie-page' })
+    for (const fn of listeners.message || []) {
+      fn({
+        source: parent,
+        data: { magpie: 'artifact-shell', t: 'room-can-sent', req: canFrame.req, can: 'available' },
+      })
+    }
+    await expect(canP).resolves.toBe('available')
+  })
+
+  it('reports unsupported room send capabilities when not framed by the shell', async () => {
+    const win: Record<string, unknown> = {
+      addEventListener: () => {},
+      __MAGPIE_ARTIFACT__: {
+        api: '/a/roomid',
+        token: 'tok',
+        caps: { room: {} },
+        version: 1,
+        pinned: false,
+        home: '/a/roomid/',
+        viewer: { id: 'owner', name: 'Owner', owner: true, guest: false },
+      },
+    }
+    win.parent = win
+    class FakeWS {
+      readyState = 1
+      send() {
+        /* noop */
+      }
+    }
+    const ctx = {
+      window: win,
+      document: { addEventListener: () => {} },
+      WebSocket: FakeWS,
+      location: { protocol: 'http:', host: '127.0.0.1:8802' },
+      setTimeout,
+      clearTimeout,
+      Promise,
+      Map,
+      Set,
+      JSON,
+      Object,
+      Error,
+      TypeError,
+      String,
+      Array,
+      Math,
+    }
+    runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+    const claude = win.claude as {
+      use: (name: string) => Promise<{
+        sendToClaudeSession: (data: Frame) => Promise<Frame>
+        canSendToClaudeSession: () => Promise<string>
+      }>
+    }
+    const room = await claude.use('room')
+    await expect(room.sendToClaudeSession({ text: 'hi' })).rejects.toMatchObject({
+      code: 'claude_unavailable',
+    })
+    await expect(room.canSendToClaudeSession()).resolves.toBe('unsupported')
   })
 })
 
