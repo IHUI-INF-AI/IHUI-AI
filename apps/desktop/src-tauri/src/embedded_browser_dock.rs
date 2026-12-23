@@ -1444,7 +1444,7 @@ const TIMEZONE_PATCH_JS: &str = r#"(function () {
     }
     Object.defineProperty(Date.prototype, 'toLocaleString', {
       configurable: true, writable: true,
-      value: function (locales, options) { return new NativeDTF(locales || LOCALE || undefined, localeOpts({}, options)).format(this); },
+      value: function (locales, options) { return new NativeDTF(locales || LOCALE || undefined, localeOpts({ year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }, options)).format(this); },
     });
     Object.defineProperty(Date.prototype, 'toLocaleDateString', {
       configurable: true, writable: true,
@@ -1456,6 +1456,93 @@ const TIMEZONE_PATCH_JS: &str = r#"(function () {
     });
   } catch (e) {}
 })();"#;
+
+
+/// 跨域 iframe / OOPIF 与跨进程 Worker 无法继承 CDP 的 locale 覆盖：默认区域会回落到宿主语言，
+/// 出现 navigator.language=ja-JP 但 Intl.DateTimeFormat().resolvedOptions().locale=zh-CN 的矛盾。
+/// 该补丁仅在原生默认 locale 与目标不一致时包装 Intl 构造器与 toLocale* 方法，显式传入 locale 的调用保持原样。
+/// 占位符：__LOC_GLOBAL__ = window/self，__LOCALE__ = 目标 BCP 47 语言 JSON。
+const LOCALE_PATCH_JS: &str = r#"(function () {
+  const G = __LOC_GLOBAL__;
+  try { if (G.__ihuiLocalePatched) return; } catch (e) { return; }
+  const TARGET = __LOCALE__;
+  if (!TARGET) return;
+  let native = '';
+  try { native = Intl.DateTimeFormat().resolvedOptions().locale || ''; } catch (e) {}
+  if (String(native).toLowerCase() === String(TARGET).toLowerCase()) return;
+  try { Object.defineProperty(G, '__ihuiLocalePatched', { value: true, configurable: true }); } catch (e) {}
+  const IntlObj = G.Intl || (typeof Intl !== 'undefined' ? Intl : null);
+  if (!IntlObj) return;
+  const withTarget = function (args) {
+    const out = Array.prototype.slice.call(args || []);
+    const defaulted = out.length === 0 || out[0] === undefined || out[0] === null;
+    if (defaulted) out[0] = TARGET;
+    return { args: out, defaulted: defaulted };
+  };
+  const settle = function (out, defaulted) {
+    if (!defaulted || !out || typeof out.resolvedOptions !== 'function') return out;
+    try {
+      const origResolve = out.resolvedOptions.bind(out);
+      Object.defineProperty(out, 'resolvedOptions', {
+        configurable: true,
+        writable: true,
+        value: function () {
+          const r = origResolve();
+          try {
+            if (r && typeof r.locale === 'string' && r.locale.toLowerCase() !== String(TARGET).toLowerCase()) {
+              const copy = Object.assign({}, r);
+              copy.locale = TARGET;
+              return copy;
+            }
+          } catch (e) {}
+          return r;
+        },
+      });
+    } catch (e) {}
+    return out;
+  };
+  const names = ['DateTimeFormat', 'NumberFormat', 'Collator', 'PluralRules', 'RelativeTimeFormat', 'ListFormat', 'DisplayNames', 'Segmenter', 'DurationFormat'];
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i];
+    try {
+      const Native = IntlObj[name];
+      if (typeof Native !== 'function') continue;
+      const Patched = new Proxy(Native, {
+        construct: function (target, args) { const p = withTarget(args); return settle(Reflect.construct(target, p.args, target), p.defaulted); },
+        apply: function (target, thisArg, args) { const p = withTarget(args); return settle(Reflect.apply(target, thisArg, p.args), p.defaulted); },
+      });
+      Object.defineProperty(IntlObj, name, { value: Patched, writable: true, configurable: true });
+    } catch (e) {}
+  }
+  const wrapMethod = function (proto, key) {
+    try {
+      const orig = proto && proto[key];
+      if (typeof orig !== 'function') return;
+      const fn = function (locales, options) {
+        const loc = (locales === undefined || locales === null) ? TARGET : locales;
+        return orig.call(this, loc, options);
+      };
+      try { Object.defineProperty(fn, 'name', { value: key, configurable: true }); } catch (e) {}
+      try { Object.defineProperty(fn, 'length', { value: orig.length, configurable: true }); } catch (e) {}
+      Object.defineProperty(proto, key, { value: fn, writable: true, configurable: true });
+    } catch (e) {}
+  };
+  wrapMethod(G.Date && Date.prototype, 'toLocaleString');
+  wrapMethod(G.Date && Date.prototype, 'toLocaleDateString');
+  wrapMethod(G.Date && Date.prototype, 'toLocaleTimeString');
+  wrapMethod(G.Number && Number.prototype, 'toLocaleString');
+  wrapMethod(G.BigInt && BigInt.prototype, 'toLocaleString');
+  wrapMethod(G.String && String.prototype, 'toLocaleLowerCase');
+  wrapMethod(G.String && String.prototype, 'toLocaleUpperCase');
+  wrapMethod(G.Array && Array.prototype, 'toLocaleString');
+})();"#;
+
+fn locale_patch_script(global: &str, locale: &str) -> String {
+    let locale_json = serde_json::to_string(locale).unwrap_or_else(|_| "\"\"".to_string());
+    LOCALE_PATCH_JS
+        .replace("__LOC_GLOBAL__", global)
+        .replace("__LOCALE__", &locale_json)
+}
 
 const MEDIA_CODEC_SUPPORT_JS: &str = r#"const PROFILE = __PROFILE__;
   const norm = function (s) { return String(s || '').trim().toLowerCase(); };
@@ -2011,6 +2098,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__LOCALE__", &locale_json)
         .replace("__LANGS__", &langs_json);
         js.push_str(&lang_js);
+        js.push_str(&locale_patch_script("window", &normalized));
     }
     if let Some(tz) = timezone {
         let tz_json = serde_json::to_string(tz).unwrap_or_else(|_| "\"UTC\"".to_string());
@@ -4598,6 +4686,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             }
             None => String::new(),
         };
+        let worker_locale_patch_js = match locale {
+            Some(raw) => locale_patch_script("self", &raw.replace('_', "-")),
+            None => String::new(),
+        };
         let worker_vendor_json = serde_json::to_string(&vendor).unwrap_or_else(|_| "null".to_string());
         let worker_renderer_json =
             serde_json::to_string(&renderer).unwrap_or_else(|_| "null".to_string());
@@ -4658,6 +4750,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const WORKER_CPU = __WCPU__, WORKER_MEM = __WMEM__;
   const WORKER_PLATFORM = __WPLATFORM__, WORKER_UA = __WUA__;
   const WORKER_LANG = __WLANG__, WORKER_LANGS = __WLANGS__;
+  __WORKER_LOCALE_PATCH__
   __WORKER_TZ_PATCH__
   const WORKER_CONN = __WCONN__;
   const WORKER_QUOTA = __WQUOTA__;
@@ -5168,6 +5261,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__WUA__", &worker_ua_json)
             .replace("__WLANG__", &worker_lang_json)
             .replace("__WLANGS__", &worker_langs_json)
+            .replace("__WORKER_LOCALE_PATCH__", &worker_locale_patch_js)
             .replace("__WORKER_TZ_PATCH__", &worker_tz_patch_js)
             .replace("__WCONN__", &worker_conn_json)
             .replace("__WQUOTA__", &worker_quota_json)
@@ -17063,6 +17157,14 @@ mod tests {
         let tz_js = container_fingerprint_script(&with_locale).unwrap();
         assert!(tz_js.contains("const TZ = \"Asia/Tokyo\", LOCALE = \"ja-JP\""));
         assert!(tz_js.contains("Asia/Tokyo"));
+        assert!(tz_js.contains("__ihuiLocalePatched"));
+        assert!(tz_js.contains("const TARGET = \"ja-JP\""));
+        assert!(tz_js.contains("Intl.DateTimeFormat().resolvedOptions().locale"));
+        assert!(tz_js.contains("copy.locale = TARGET"));
+        assert!(tz_js.contains("hour: 'numeric', minute: 'numeric', second: 'numeric'"));
+        assert!(!tz_js.contains("__WORKER_LOCALE_PATCH__"));
+        assert!(!tz_js.contains("__LOC_GLOBAL__"));
+        assert!(!tz_js.contains("__LOCALE__"));
     }
 
     #[test]
