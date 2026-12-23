@@ -47,6 +47,13 @@ function releaseGwSlot(): void {
   gwInflight = Math.max(0, gwInflight - 1)
 }
 
+function normalizeGatewayModel(raw: string): string {
+  const value = raw.trim()
+  if (value.startsWith('custom-local:')) return value.slice('custom-local:'.length)
+  if (value.startsWith('custom:')) return value.slice('custom:'.length)
+  return value
+}
+
 function json(res: http.ServerResponse, status: number, payload: unknown): void {
   // 流式转发已经开始后不能再写头：ERR_HTTP_HEADERS_SENT 会掀翻整个网关进程
   // （2026-12-04 实测：上游流式中断 → catch 回 500 → 进程崩，12 个号池全线不可用）。
@@ -73,6 +80,7 @@ const server = http.createServer(async (req, res) => {
     json(res, 200, {
       object: 'list',
       data: [
+        { id: 'trae/deepseek-v4.1-flash-1214', object: 'model', owned_by: 'trae-pool' },
         { id: 'qoder/qmodel_latest', object: 'model', owned_by: 'qoder-pool' },
         { id: 'qoder/qmodel_38max', object: 'model', owned_by: 'qoder-pool' },
         { id: 'qoder/qfmodel', object: 'model', owned_by: 'qoder-pool' },
@@ -99,7 +107,7 @@ const server = http.createServer(async (req, res) => {
     json(res, 400, { error: { message: 'invalid json' } })
     return
   }
-  const model = String(body.model ?? '')
+  const model = normalizeGatewayModel(String(body.model ?? ''))
   if (!model) {
     json(res, 400, { error: { message: 'model required' } })
     return
