@@ -314,6 +314,22 @@ def test_qq_login_url_live_and_scan_plan():
         assert name in qq["success_cookies"], f"企鹅号成功 cookie 缺少 {name}"
 
 
+def test_baijiahao_opens_login_modal_and_extracts_qr():
+    """百家号首屏只有登录按钮(底部推广码会骗过自带码判定),强制点入口再取弹层二维码。"""
+    bjh = PLATFORM_SCAN_CONFIG["baijiahao"]
+    assert bjh.get("force_entry_click") is True
+    assert "登录/注册百家号" in " ".join(bjh.get("scan_tab_selectors") or ())
+    assert "tang-pass-qrcode-img" in " ".join(bjh.get("qr_image_selectors") or ())
+
+
+def test_kuaishou_uses_creator_passport_login_page():
+    """快手首页无头访问会返回 JSON 风控页,改走创作者服务平台 passport 登录页。"""
+    ks = PLATFORM_SCAN_CONFIG["kuaishou"]
+    assert ks["login_url"].startswith("https://passport.kuaishou.com/pc/account/login/")
+    assert "cp\\.kuaishou\\.com" in ks["success_url_pattern"]
+    assert any("扫码登录" in str(x) for x in (ks.get("scan_tab_selectors") or ()))
+
+
 def test_tmtmedia_prefers_wechat_entry():
     """钛媒体登录页有微信第三方登录入口 a.sns-btn.wechat,按微信优先配置。"""
     tm = PLATFORM_SCAN_CONFIG["tmtmedia"]
