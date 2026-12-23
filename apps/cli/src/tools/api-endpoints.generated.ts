@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 492edbec781a016a73a8b7d77cfda8e958cdad81
-// inputsSha256: 8433c85399e20f0f407ca01c8cd6549142049ba5b5c78394039c07e007b4afaa
+// sourceCommit: 317d371ca867f1e7b18bb96aff5f349fd8b12a6e
+// inputsSha256: f72f52b9727b161d5a47f2bd179e61f4cc4d975549f562a6b09faf34f2cf6764
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -128,6 +128,7 @@
 // input: apps/api/src/routes/admin/relay-library.ts 483ae42692050d8267cc340e761a468be04d6f4d599f75acf62de81bf5d515eb
 // input: apps/api/src/routes/admin/relay-logs.ts fc8226f5703ba5d24b92c1259c636ce09b7922c8ad39b9cdd873006e9a1c9207
 // input: apps/api/src/routes/admin/relay-magpie-gateway-keys.ts 9f0c72b1561404b1de4708215ef32191af74f573e38a08f7055a18e30d9321a6
+// input: apps/api/src/routes/admin/relay-magpie-providers.ts 8345bb2f4851d432b93dff66e9aaab244a34220f6994bad5bb5be091ff4e7329
 // input: apps/api/src/routes/admin/relay-magpie-remote.ts d4085729aa59c6abefd7e272c4563ef311f48379dfbe9a13cffb505434fd565d
 // input: apps/api/src/routes/admin/relay-magpie-signin.ts e3f22c68ae0cfffc20b064b874b65975170de97e0452278d92ff8fd014351147
 // input: apps/api/src/routes/admin/relay-magpie-usage.ts f0ff015824e483e55a0473f2ee19fda429362645c097db49d43c73f27f03aa79
@@ -139,7 +140,7 @@
 // input: apps/api/src/routes/admin/relay-peak-pricing.ts d9badaaf24c3906d8e7dba20e7c00210b395d7ad558260eee6654916175e2d78
 // input: apps/api/src/routes/admin/relay-pi-providers.ts c6580fc0849841ee3938d57c08175c519ca4013b857362a7024bbc4798540936
 // input: apps/api/src/routes/admin/relay-plugin-auth.ts 9ad2780f5f5d5c919b99373da80013f6aef5986c7217dfe33ef7ce50a27cf86d
-// input: apps/api/src/routes/admin/relay-plugin-install.ts 03d58167178945cfb3d4796e663efdd453dbdb9940ffd4d183c93851988f1ee1
+// input: apps/api/src/routes/admin/relay-plugin-install.ts c0fb28378286693d9fc82b10e3788f5de1b9241ee7b5d704e1b87cdda5a33fe5
 // input: apps/api/src/routes/admin/relay-plugin-market.ts aadac25e160406cce38ba55bec0826983e3c1ed6e4931a4b02781cf1d6c3fa3b
 // input: apps/api/src/routes/admin/relay-plugin-search.ts e6fae0fd22f98921c0faa2af406d5bd2be8e352042926bd45826b46c7cce823d
 // input: apps/api/src/routes/admin/relay-plugin-tools.ts 4b203047f9ac638f163e7e9a626d2721eaa712219f2d22f935667354a1c8b9fb
@@ -368,7 +369,7 @@
 // input: apps/api/src/routes/hub.ts 5161e70ed61089c967b2fab22a85d0f34d07a6bf66aead23d303559bd63e4f85
 // input: apps/api/src/routes/i18n-dashboard.ts 3880bb04a25b18411cedc4e49b456c862b2facbb4dce84d2d3a4f01cea2e4a1e
 // input: apps/api/src/routes/im-gateway.ts 4c6b1a7aad8fc3807f4e6b32ff93128c970e6f1eccdd8d3838dd956d3d848222
-// input: apps/api/src/routes/index.ts bd139a58ad1d8f9b4d753608e6a671c9176f9b55d4ad8c5b0233ea35435d56f2
+// input: apps/api/src/routes/index.ts 501847168037467e1a7c24c2718374afce5308fba22d66f96d465a773fb5f8ef
 // input: apps/api/src/routes/interactions.ts 7a71d6505cc7269d149ac5fd00fb1ca23d0ec3bfe251036195c43f40d9098383
 // input: apps/api/src/routes/internal-ai-marking-pool.ts 4c34bbd3ed6c25e8861bcae832444ea5a5c299affbec405319f76856c43b7f05
 // input: apps/api/src/routes/internal-relay-account-pool-credential.ts c8126db9c19599e153b3ba532f902cdad5f920d09057946702da692cfe4dac8a
@@ -619,7 +620,7 @@
 // input: apps/api/src/routes/v1-magpie-own-mcp.ts 2b21b55e7658f17e5d0195736ca3adcd1dd6949d583a9db6d254b5cac1aba8d9
 // input: apps/api/src/routes/v1-magpie-remote.ts 754a0204b94896a8f8bb988af829de2179643c86dc9739827ebcc6996aeafdea
 // input: apps/api/src/routes/v1-mcp-gateway.ts a8107497232263435c4179d10cffefa5eaf02e30ccc1ce8724da868e03539bca
-// input: apps/api/src/routes/v1-messages.ts 3a9df09df326e7f053692fd28e7de56bdea947409bf97019ec9cce8d174543db
+// input: apps/api/src/routes/v1-messages.ts 36edec954ccece79b70ea02b312603ce0c6e43578e145c1f2420a231bc8ae598
 // input: apps/api/src/routes/v1-midjourney.ts 10006c1f1f2fe4a75c67301a434a92c60fcf7d22c0e639afc1343db8d2dd5883
 // input: apps/api/src/routes/v1-multimodal.ts 719862300781c999f632fcaac2adbec7fa6ba816430238bb6ed88b5cab320cfc
 // input: apps/api/src/routes/v1-protocol-completeness.ts 2f3d97ff01aaffe2117a58ec2d5afeacbe950b5b5c422f2f10c6ab96eb243688
@@ -651,9 +652,9 @@
 // input: apps/api/src/routes/zhs-legacy.ts f980c89ead7bcc839a3ebb0ed3fcfcc93c455b0c53242b08b22ab3ef4541aaae
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts c8328756155bb7dd99b60d9325257f97666a31d2e3e4307f344b544f4e6acf63
-// files: 641
-// endpoints: 6532
-// generatedAt: 2026-12-23T06:27:30.819Z
+// files: 642
+// endpoints: 6535
+// generatedAt: 2026-12-23T07:15:21.165Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -2216,6 +2217,8 @@ GET	/api/admin/relay/logs/error-clusters	admin	apps/api/src/routes/admin/relay-l
 GET	/api/admin/relay/logs/stats	admin	apps/api/src/routes/admin/relay-logs.ts	exact
 GET	/api/admin/relay/magpie-gateway-keys	admin	apps/api/src/routes/admin/relay-magpie-gateway-keys.ts	exact
 POST	/api/admin/relay/magpie-gateway-keys/:id/mcp	admin	apps/api/src/routes/admin/relay-magpie-gateway-keys.ts	exact
+GET	/api/admin/relay/magpie-providers	admin	apps/api/src/routes/admin/relay-magpie-providers.ts	exact
+POST	/api/admin/relay/magpie-providers/:id/search	admin	apps/api/src/routes/admin/relay-magpie-providers.ts	exact
 GET	/api/admin/relay/magpie-remote	admin	apps/api/src/routes/admin/relay-magpie-remote.ts	exact
 GET	/api/admin/relay/magpie-remote/:id/quotas	admin	apps/api/src/routes/admin/relay-magpie-remote.ts	exact
 POST	/api/admin/relay/magpie-remote/:id/quotas/refresh	admin	apps/api/src/routes/admin/relay-magpie-remote.ts	exact
@@ -2274,6 +2277,7 @@ POST	/api/admin/relay/plugin-auth/use	admin	apps/api/src/routes/admin/relay-plug
 POST	/api/admin/relay/plugin-market/install	admin	apps/api/src/routes/admin/relay-plugin-install.ts	exact
 GET	/api/admin/relay/plugin-market/installed	admin	apps/api/src/routes/admin/relay-plugin-install.ts	exact
 POST	/api/admin/relay/plugin-market/options	admin	apps/api/src/routes/admin/relay-plugin-install.ts	exact
+GET	/api/admin/relay/plugin-market/presets	admin	apps/api/src/routes/admin/relay-plugin-install.ts	exact
 POST	/api/admin/relay/plugin-market/refresh	admin	apps/api/src/routes/admin/relay-plugin-market.ts	exact
 GET	/api/admin/relay/plugin-market/search	admin	apps/api/src/routes/admin/relay-plugin-market.ts	exact
 POST	/api/admin/relay/plugin-market/toggle	admin	apps/api/src/routes/admin/relay-plugin-install.ts	exact
@@ -7188,5 +7192,5 @@ GET	/api/zhihui-value/usage/daily	zhihui-value	apps/api/src/routes/credits-usage
 POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-23T06:27:30.819Z'
-export const API_ENDPOINT_LINE_COUNT = 6532
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-23T07:15:21.165Z'
+export const API_ENDPOINT_LINE_COUNT = 6535

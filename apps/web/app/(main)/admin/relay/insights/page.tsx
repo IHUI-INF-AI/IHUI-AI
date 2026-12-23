@@ -23,6 +23,7 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-admin-insights-stream'
 import { cn } from '@/lib/utils'
 import { RelayInsightsPanel } from './components/relay-insights-panel'
+import { MagpieProvidersPanel } from './components/magpie-providers-panel'
 import { RoutingGroupsAdminPanel } from './components/routing-groups-admin-panel'
 import { ContextBreakdownPanel } from './components/context-breakdown-panel'
 import { MagpieUsagePanel } from './components/magpie-usage-panel'
@@ -178,6 +179,7 @@ export default function InsightsPage() {
       )}
 
       <RelayInsightsPanel />
+      <MagpieProvidersPanel />
       <MagpieMcpWhitelistPanel />
       <RoutingGroupsAdminPanel />
       <ContextBreakdownPanel />

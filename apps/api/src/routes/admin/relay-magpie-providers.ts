@@ -30,7 +30,7 @@ export interface AdminProviderSearchView {
   modelCount: number
 }
 
-function providerSearchView(
+export function providerSearchView(
   provider: Awaited<ReturnType<typeof listMagpieProvidersState>>['providers'][number],
 ): AdminProviderSearchView {
   return {
