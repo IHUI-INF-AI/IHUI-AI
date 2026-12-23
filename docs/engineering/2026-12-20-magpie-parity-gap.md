@@ -2599,3 +2599,14 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 4 条在邀请链接消费断言后追加经 MCP `revoke_link` 撤销（按 `link_id` 返回 `revoked:true`）、重复撤销（按 `invite_token` 返回 `revoked:false`），并断言原链接打开页面 403、旧 Cookie 写入 db 403。
 - **验证读数**：share-live 与 mcp 共 **19/19 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：本次未改表结构；撤销后运行期请求按最新分享记录复核，既有权限变化收尾逻辑覆盖已打开流。邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 400 批（2026-12-24）：访问申请支持按申请 ID 直接审批/拒绝
+
+- **缺口与目标**：访问申请记录已有稳定 `id`，上游站点接口按 `POST /api/shares/:id/requests/:requestId` + `{decision:"approve"|"deny", role}` 处理；我方此前只能按访客 ID 邀请/拒绝，缺少“拿到申请 ID 直接裁决”的入口。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-share.ts`：`ShareAccessPatch` 新增 `decideRequestId`、`decision`。`setShareAccess` 在分享锁内按申请 ID 定位记录：`decision="approve"` 时把申请访客写入 ACL（`invite_role` 默认 `view`，显示名取申请姓名），`deny` 时移出 ACL；同时把该申请状态改为 `approved`/`denied`。decision 非二者抛 `bad_request`，申请不存在抛 `not_found`，与 `inviteVisitor`/`denyVisitor` 同时出现抛 `bad_request`；写盘后沿用既有 `emitArtifactShareAccessChanged` 通知在线连接。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`share_artifact` 的 `set_access` 新增 `request_id`、`decision` 参数并透传至上述补丁，仍由工具所有者的鉴权入口保护（未新增匿名站点写接口）。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条改为用申请 ID + `decision:"approve"` + `invite_role:"edit"` 审批，随后继续断言 ACL、访客页权限与姓名；后续拒绝与流收尾断言保持覆盖。
+- **验证读数**：share-live 与 mcp 共 **19/19 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用现有 `setShareAccess` 分享锁、ACL 结构、`requireRole` 校验与权限变更事件，不新建独立存储或第二套申请状态机。
+- **边界说明**：按申请 ID 的裁决只通过 MCP/所有者侧开放；匿名站点仍只允许提交申请，不能自行审批。邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 展示、真实截图验收与生产部署仍未完成。
