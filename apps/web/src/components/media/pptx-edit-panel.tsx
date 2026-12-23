@@ -15,6 +15,7 @@ import {
   Bold,
   Copy,
   FileText,
+  ImagePlus,
   Italic,
   Loader2,
   Plus,
@@ -30,17 +31,22 @@ import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import {
+  defaultPptxImageBox,
   extractPptxEditorSeed,
   patchPptxEdits,
   type PptxDeckSlide,
   type PptxEditorSeed,
   type PptxEditorReason,
+  type PptxEditableImage,
   type PptxEditableTable,
   type PptxEditableTableCell,
   type PptxEditableTextBlock,
+  type PptxNewImage,
   type PptxPatchReason,
   type PptxSlideBoxEdit,
   type PptxSlideCellEdit,
+  type PptxSlideImageBoxEdit,
+  type PptxSlideImageEdit,
   type PptxSlideTextEdit,
   type PptxTableCellEdit,
   type PptxTextBoxGeometry,
@@ -100,6 +106,12 @@ interface UiTable extends Omit<PptxEditableTable, 'cells'> {
   readonly cells: readonly UiTableCell[]
 }
 
+interface UiImage extends PptxEditableImage {
+  readonly patchSrc: string
+  /** 用户在编辑面板中新增的图片，写回时追加到幻灯片末尾。 */
+  readonly added?: boolean
+}
+
 interface UiSlide {
   readonly key: string
   readonly originIndex?: number
@@ -108,6 +120,7 @@ interface UiSlide {
   readonly title: string
   readonly blocks: readonly UiTextBlock[]
   readonly tables: readonly UiTable[]
+  readonly images: readonly UiImage[]
   readonly notes: string | null
   readonly otherShapeCount: number
 }
@@ -134,6 +147,11 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
         })),
       }
     })
+    const images: UiImage[] = slide.images.map((image) => ({
+      ...image,
+      id: `${key}:image:${image.sourceIndex}`,
+      patchSrc: image.src,
+    }))
     return {
       key,
       originIndex: slide.index,
@@ -141,6 +159,7 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
       title: slide.title,
       blocks,
       tables,
+      images,
       notes: slide.notes,
       otherShapeCount: slide.otherShapeCount,
     }
@@ -160,6 +179,62 @@ function deletedTextSourcesOf(seed: PptxEditorSeed | null, slide: UiSlide): numb
     slide.blocks.filter((block) => !block.added).map((block) => block.sourceIndex),
   )
   return originalSourcesForSlide(seed, slide).filter((sourceIndex) => !remaining.has(sourceIndex))
+}
+
+function originalImageSourcesForSlide(
+  seed: PptxEditorSeed | null,
+  slide: UiSlide,
+): readonly number[] {
+  if (!seed || slide.blank) return []
+  const sourceIndex = slide.copyOfIndex ?? slide.originIndex
+  const sourceSlide = seed.slides.find((item) => item.index === sourceIndex)
+  return sourceSlide?.images.map((image) => image.sourceIndex) ?? []
+}
+
+function deletedImageSourcesOf(seed: PptxEditorSeed | null, slide: UiSlide): number[] {
+  if (!seed || slide.blank) return []
+  const remaining = new Set(
+    slide.images.filter((image) => !image.added).map((image) => image.sourceIndex),
+  )
+  return originalImageSourcesForSlide(seed, slide).filter((sourceIndex) => !remaining.has(sourceIndex))
+}
+
+function imageMimeOfFile(file: File): string | null {
+  const declared = file.type.toLowerCase()
+  if (declared === 'image/png' || declared === 'image/jpeg' || declared === 'image/gif') {
+    return declared
+  }
+  if (declared === 'image/jpg') return 'image/jpeg'
+  const ext = file.name.toLowerCase().split('.').pop() ?? ''
+  if (ext === 'png') return 'image/png'
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg'
+  if (ext === 'gif') return 'image/gif'
+  return null
+}
+
+async function readImageFileAsDataUrl(file: File): Promise<string | null> {
+  const mime = imageMimeOfFile(file)
+  if (!mime) return null
+  try {
+    const buffer =
+      typeof file.arrayBuffer === 'function'
+        ? await file.arrayBuffer()
+        : await new Promise<ArrayBuffer>((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve(reader.result as ArrayBuffer)
+            reader.onerror = () => reject(new Error('read-failed'))
+            reader.readAsArrayBuffer(file)
+          })
+    const bytes = new Uint8Array(buffer)
+    let binary = ''
+    const chunk = 0x8000
+    for (let offset = 0; offset < bytes.length; offset += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk))
+    }
+    return `data:${mime};base64,${btoa(binary)}`
+  } catch {
+    return null
+  }
 }
 
 function safeHexColor(value: string): string {
@@ -250,6 +325,10 @@ function patchReasonText(reason: PptxPatchReason | undefined): string {
     case 'table-missing':
     case 'cell-missing':
       return '表格结构发生变化，找不到要写回的单元格。'
+    case 'image-invalid':
+      return '图片格式不受支持，请选择 PNG、JPEG 或 GIF 图片。'
+    case 'image-missing':
+      return '幻灯片里找不到要修改的图片，请重新打开后再试。'
     case 'deck-failed':
       return '幻灯片结构处理失败，请重试。'
     case 'xml-failed':
@@ -260,8 +339,8 @@ function patchReasonText(reason: PptxPatchReason | undefined): string {
 }
 
 /**
- * 统一办公系统的演示文稿编辑面板：按幻灯片修改文本框内容、文字样式、位置尺寸、表格单元格内容与演讲备注并写回 .pptx，
- * 保留原文件的图片、版式与未改动的文字样式，导出为编辑稿而不覆盖原文件。
+ * 统一办公系统的演示文稿编辑面板：按幻灯片修改文本框内容、文字样式、位置尺寸、表格单元格内容、图片与演讲备注并写回 .pptx，
+ * 保留原文件的版式与未改动的文字样式，导出为编辑稿而不覆盖原文件。
  */
 export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelProps) {
   const [seed, setSeed] = React.useState<PptxEditorSeed | null>(null)
@@ -270,6 +349,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [drafts, setDrafts] = React.useState<Record<string, string>>({})
   const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
   const [boxDrafts, setBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
+  const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
+  const [imageBoxDrafts, setImageBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
   const [notesDrafts, setNotesDrafts] = React.useState<Record<string, string>>({})
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [loading, setLoading] = React.useState(true)
@@ -277,6 +358,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [saving, setSaving] = React.useState(false)
   const nextSlideKey = React.useRef(1)
   const nextBlockSource = React.useRef(1000)
+  const nextImageSource = React.useRef(1000)
+  const imageInputRef = React.useRef<HTMLInputElement>(null)
+  const imageInputTarget = React.useRef<string | null>(null)
 
   React.useEffect(() => {
     let cancelled = false
@@ -289,9 +373,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setDrafts({})
     setStyleDrafts({})
     setBoxDrafts({})
+    setImageDrafts({})
+    setImageBoxDrafts({})
     setNotesDrafts({})
     nextSlideKey.current = 1
     nextBlockSource.current = 1000
+    nextImageSource.current = 1000
+    imageInputTarget.current = null
     void file
       .arrayBuffer()
       .then(async (buffer) => {
@@ -388,6 +476,25 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     return count
   }, [boxDrafts, slides])
 
+  const imageChanges = React.useMemo(() => {
+    if (!seed) return 0
+    let count = 0
+    for (const slide of slides) {
+      count += deletedImageSourcesOf(seed, slide).length
+      for (const image of slide.images) {
+        if (image.added) {
+          count += 1
+          continue
+        }
+        const currentSrc = imageDrafts[image.id] ?? image.src
+        if (currentSrc !== image.patchSrc) count += 1
+        const draft = imageBoxDrafts[image.id]
+        if (draft && !sameBox(draft, image.box)) count += 1
+      }
+    }
+    return count
+  }, [imageBoxDrafts, imageDrafts, seed, slides])
+
   const notesChanges = React.useMemo(() => {
     let count = 0
     for (const slide of slides) {
@@ -398,9 +505,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   }, [notesDrafts, slides])
 
   const changedCount =
-    contentChangedCount + structuralChanges + shapeChanges + layoutChanges + notesChanges
+    contentChangedCount +
+    structuralChanges +
+    shapeChanges +
+    layoutChanges +
+    imageChanges +
+    notesChanges
   const usesDeckPlan =
-    structuralChanges > 0 || shapeChanges > 0 || layoutChanges > 0 || notesChanges > 0
+    structuralChanges > 0 ||
+    shapeChanges > 0 ||
+    layoutChanges > 0 ||
+    imageChanges > 0 ||
+    notesChanges > 0
 
   const slideTitleOf = (slide: UiSlide): string => {
     const first = slide.blocks[0]
@@ -415,6 +531,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const slideIsModified = (slide: UiSlide): boolean => {
     if (slide.blank || slide.copyOfIndex !== undefined) return true
     if (deletedTextSourcesOf(seed, slide).length > 0) return true
+    if (deletedImageSourcesOf(seed, slide).length > 0) return true
     if (slide.blocks.some((block) => block.added)) return true
     const blockChanged = slide.blocks.some((block) => {
       const styleDraft = styleDrafts[block.id]
@@ -426,6 +543,16 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       )
     })
     if (blockChanged) return true
+    const imageChanged = slide.images.some((image) => {
+      if (image.added) return true
+      const srcDraft = imageDrafts[image.id]
+      const boxDraft = imageBoxDrafts[image.id]
+      return (
+        (srcDraft !== undefined && srcDraft !== image.patchSrc) ||
+        (boxDraft !== undefined && !sameBox(boxDraft, image.box))
+      )
+    })
+    if (imageChanged) return true
     if ((notesDrafts[slide.key] ?? slide.notes ?? '') !== (slide.notes ?? '')) return true
     return slide.tables.some((table) =>
       table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text),
@@ -486,6 +613,125 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       for (const cell of table.cells) delete next[cell.id]
       return next
     })
+  }
+
+  const setImageBox = (
+    image: UiImage,
+    field: keyof PptxTextBoxGeometry,
+    percentValue: number,
+  ) => {
+    if (!Number.isFinite(percentValue)) return
+    const min = field === 'w' || field === 'h' ? 1 : 0
+    const percent = Math.min(100, Math.max(min, percentValue))
+    const base = imageBoxDrafts[image.id] ?? image.box
+    setImageBoxDrafts((prev) => ({
+      ...prev,
+      [image.id]: { ...base, [field]: Math.round(percent) / 100 },
+    }))
+  }
+
+  const resetImage = (image: UiImage) => {
+    setImageDrafts((prev) => {
+      const next = { ...prev }
+      delete next[image.id]
+      return next
+    })
+    setImageBoxDrafts((prev) => {
+      const next = { ...prev }
+      delete next[image.id]
+      return next
+    })
+  }
+
+  const deleteImage = (image: UiImage) => {
+    if (!active) return
+    const slideKey = active.key
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === slideKey
+          ? { ...slide, images: slide.images.filter((item) => item.id !== image.id) }
+          : slide,
+      ),
+    )
+    setImageDrafts((prev) => {
+      const next = { ...prev }
+      delete next[image.id]
+      return next
+    })
+    setImageBoxDrafts((prev) => {
+      const next = { ...prev }
+      delete next[image.id]
+      return next
+    })
+  }
+
+  const chooseAddImage = () => {
+    if (!active) return
+    imageInputTarget.current = null
+    imageInputRef.current?.click()
+  }
+
+  const chooseReplaceImage = (image: UiImage) => {
+    imageInputTarget.current = image.id
+    imageInputRef.current?.click()
+  }
+
+  const handleImageInputChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    const targetId = imageInputTarget.current
+    imageInputTarget.current = null
+    input.value = ''
+    if (!file || !active) return
+    const slideKey = active.key
+    const slideIndex = activeNumber
+    const targetImage = targetId ? active.images.find((item) => item.id === targetId) : null
+    const dataUrl = await readImageFileAsDataUrl(file)
+    if (!dataUrl) {
+      toast.error('请选择 PNG、JPEG 或 GIF 图片。')
+      return
+    }
+    if (targetId) {
+      if (targetImage?.added) {
+        setSlides((prev) =>
+          prev.map((slide) =>
+            slide.key === slideKey
+              ? {
+                  ...slide,
+                  images: slide.images.map((item) =>
+                    item.id === targetId
+                      ? { ...item, src: dataUrl, patchSrc: dataUrl }
+                      : item,
+                  ),
+                }
+              : slide,
+          ),
+        )
+      } else if (targetImage) {
+        setImageDrafts((prev) => ({ ...prev, [targetId]: dataUrl }))
+      }
+      return
+    }
+    const usedNames = new Set(active.images.map((image) => image.name))
+    let ordinal = 1
+    while (usedNames.has(`图片 ${ordinal}`)) ordinal += 1
+    const sourceIndex = nextImageSource.current++
+    const box = defaultPptxImageBox(dataUrl, seed?.cx ?? 12192000, seed?.cy ?? 6858000)
+    const image: UiImage = {
+      id: `${slideKey}:image:${sourceIndex}`,
+      slideIndex: slideIndex || 1,
+      sourceIndex,
+      name: `图片 ${ordinal}`,
+      src: dataUrl,
+      box,
+      patchSrc: dataUrl,
+      added: true,
+    }
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === slideKey ? { ...slide, images: [...slide.images, image] } : slide,
+      ),
+    )
   }
 
   const addTextBox = () => {
@@ -590,6 +836,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         },
       ],
       tables: [],
+      images: [],
     }
     insertAfterActive(nextSlide)
   }
@@ -600,6 +847,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     const blankCopy = active.blank
     const currentNotes = notesDrafts[active.key] ?? active.notes ?? ''
     const copiedBoxDrafts: Record<string, PptxTextBoxGeometry> = {}
+    const copiedImageBoxDrafts: Record<string, PptxTextBoxGeometry> = {}
     const copyBlocks: UiTextBlock[] = active.blocks.map((block) => {
       const currentText = drafts[block.id] ?? block.text
       const currentStyle = styleDrafts[block.id] ?? block.style
@@ -632,6 +880,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         }),
       }
     })
+    const copyImages: UiImage[] = active.images.map((image) => {
+      const currentSrc = imageDrafts[image.id] ?? image.src
+      const imageId = `${key}:image:${image.sourceIndex}`
+      const currentBox = imageBoxDrafts[image.id]
+      if (currentBox) copiedImageBoxDrafts[imageId] = currentBox
+      return {
+        ...image,
+        id: imageId,
+        src: currentSrc,
+        patchSrc: image.added || blankCopy ? currentSrc : image.patchSrc,
+      }
+    })
     const nextSlide: UiSlide = {
       key,
       blank: blankCopy,
@@ -639,10 +899,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       title: active.title,
       blocks: copyBlocks,
       tables: copyTables,
+      images: copyImages,
       notes: null,
       otherShapeCount: active.otherShapeCount,
     }
     setBoxDrafts((prev) => ({ ...prev, ...copiedBoxDrafts }))
+    setImageBoxDrafts((prev) => ({ ...prev, ...copiedImageBoxDrafts }))
     if (currentNotes.length > 0) {
       setNotesDrafts((prev) => ({ ...prev, [key]: currentNotes }))
     }
@@ -674,6 +936,16 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setBoxDrafts((prev) => {
       const next = { ...prev }
       for (const block of active.blocks) delete next[block.id]
+      return next
+    })
+    setImageDrafts((prev) => {
+      const next = { ...prev }
+      for (const image of active.images) delete next[image.id]
+      return next
+    })
+    setImageBoxDrafts((prev) => {
+      const next = { ...prev }
+      for (const image of active.images) delete next[image.id]
       return next
     })
     setNotesDrafts((prev) => {
@@ -727,8 +999,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           const extraTextBoxes = slide.blocks
             .filter((block) => block.added)
             .map(addedTextBoxOf)
+          const addedImages: PptxNewImage[] = slide.images.map((image) => ({
+            name: image.name,
+            dataUrl: image.added ? image.src : (imageDrafts[image.id] ?? image.src),
+            box: imageBoxDrafts[image.id] ?? image.box,
+          }))
           const notes = notesDrafts[slide.key] ?? slide.notes ?? ''
-          totalEdits += extraTextBoxes.length + (notes.length > 0 ? 1 : 0)
+          totalEdits += extraTextBoxes.length + addedImages.length + (notes.length > 0 ? 1 : 0)
           deck.push({
             kind: 'blank',
             title,
@@ -736,6 +1013,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             ...(titleStyle ? { titleStyle } : {}),
             ...(bodyStyle ? { bodyStyle } : {}),
             ...(extraTextBoxes.length > 0 ? { extraTextBoxes } : {}),
+            ...(addedImages.length > 0 ? { extraImages: addedImages } : {}),
             ...(notes.length > 0 ? { notes } : {}),
           })
           continue
@@ -778,6 +1056,25 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         }
         const addedTextBoxes = slide.blocks.filter((block) => block.added).map(addedTextBoxOf)
         const deletedTextSources = deletedTextSourcesOf(seed, slide)
+        const imageEdits: PptxSlideImageEdit[] = []
+        const imageBoxEdits: PptxSlideImageBoxEdit[] = []
+        const addedImages: PptxNewImage[] = []
+        for (const image of slide.images) {
+          const currentSrc = imageDrafts[image.id] ?? image.src
+          const currentBox = imageBoxDrafts[image.id] ?? image.box
+          if (image.added) {
+            addedImages.push({ name: image.name, dataUrl: currentSrc, box: currentBox })
+            continue
+          }
+          if (currentSrc !== image.patchSrc) {
+            imageEdits.push({ sourceIndex: image.sourceIndex, dataUrl: currentSrc })
+          }
+          const boxDraft = imageBoxDrafts[image.id]
+          if (boxDraft && !sameBox(boxDraft, image.box)) {
+            imageBoxEdits.push({ sourceIndex: image.sourceIndex, box: boxDraft })
+          }
+        }
+        const deletedImageSources = deletedImageSourcesOf(seed, slide)
         const currentNotes = notesDrafts[slide.key] ?? slide.notes ?? ''
         const baselineNotes = slide.notes ?? ''
         const notesValue =
@@ -792,8 +1089,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           textEdits.length +
           boxEdits.length +
           cellEdits.length +
+          imageEdits.length +
+          imageBoxEdits.length +
           addedTextBoxes.length +
           deletedTextSources.length +
+          addedImages.length +
+          deletedImageSources.length +
           (notesValue !== undefined ? 1 : 0)
         deck.push({
           kind: slide.copyOfIndex !== undefined ? 'copy' : 'keep',
@@ -801,8 +1102,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           ...(textEdits.length > 0 ? { textEdits } : {}),
           ...(boxEdits.length > 0 ? { boxEdits } : {}),
           ...(cellEdits.length > 0 ? { cellEdits } : {}),
+          ...(imageEdits.length > 0 ? { imageEdits } : {}),
+          ...(imageBoxEdits.length > 0 ? { imageBoxEdits } : {}),
           ...(deletedTextSources.length > 0 ? { deletedTextSources } : {}),
+          ...(deletedImageSources.length > 0 ? { deletedImageSources } : {}),
           ...(addedTextBoxes.length > 0 ? { addedTextBoxes } : {}),
+          ...(addedImages.length > 0 ? { addedImages } : {}),
           ...(notesValue !== undefined ? { notes: notesValue } : {}),
         })
       }
@@ -848,6 +1153,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       totalEdits === 0 &&
       structuralChanges === 0 &&
       shapeChanges === 0 &&
+      imageChanges === 0 &&
       notesChanges === 0
     ) {
       toast.error('还没有修改任何内容。')
@@ -881,13 +1187,21 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
 
   return (
     <div data-testid="pptx-edit-panel" className="flex min-h-0 flex-1 flex-col bg-shell-panel">
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/gif"
+        className="hidden"
+        data-testid="pptx-edit-image-input"
+        onChange={(event) => void handleImageInputChange(event)}
+      />
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">编辑演示文稿</span>
           <span className="mx-1.5">·</span>
           <span>
-            按幻灯片修改文本框内容与样式、位置与尺寸、表格内容与演讲备注，支持新增与删除文本框，以及新增、复制、删除与调整幻灯片顺序；保存后导出为
-            PPT 编辑稿，原文件不被覆盖；图片与版式保持不变。
+            按幻灯片修改文本框内容与样式、位置与尺寸、表格内容、图片与演讲备注，支持新增与删除文本框、插入替换删除图片，以及新增、复制、删除与调整幻灯片顺序；保存后导出为
+            PPT 编辑稿，原文件不被覆盖。
           </span>
           {changedCount > 0 ? (
             <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
@@ -1045,31 +1359,47 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                       第 {activeNumber} 张幻灯片
                     </div>
                     <span className="text-size-badge text-muted-foreground">
-                      {active.blocks.length === 0 && active.tables.length === 0
+                      {active.blocks.length === 0 &&
+                      active.tables.length === 0 &&
+                      active.images.length === 0
                         ? '这张幻灯片没有可编辑内容'
                         : [
                             active.blocks.length > 0 ? `${active.blocks.length} 个文本框` : null,
                             active.tables.length > 0 ? `${active.tables.length} 个表格` : null,
+                            active.images.length > 0 ? `${active.images.length} 张图片` : null,
                           ]
                             .filter(Boolean)
                             .join(' · ')}
                     </span>
                     {active.otherShapeCount > 0 ? (
                       <span className="text-size-badge text-muted-foreground">
-                        · {active.otherShapeCount} 个图片等元素保持不变
+                        · {active.otherShapeCount} 个其他元素保持不变
                       </span>
                     ) : null}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={addTextBox}
-                      aria-label="新增文本框"
-                      data-testid="pptx-edit-add-textbox"
-                      className="ml-auto h-7 gap-1"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      新增文本框
-                    </Button>
+                    <div className="ml-auto flex items-center gap-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={chooseAddImage}
+                        aria-label="插入图片"
+                        data-testid="pptx-edit-add-image"
+                        className="h-7 gap-1"
+                      >
+                        <ImagePlus className="h-3.5 w-3.5" />
+                        插入图片
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={addTextBox}
+                        aria-label="新增文本框"
+                        data-testid="pptx-edit-add-textbox"
+                        className="h-7 gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        新增文本框
+                      </Button>
+                    </div>
                   </div>
 
                   <div
@@ -1110,13 +1440,122 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                     />
                   </div>
 
-                  {active.blocks.length === 0 && active.tables.length === 0 ? (
+                  {active.blocks.length === 0 &&
+                  active.tables.length === 0 &&
+                  active.images.length === 0 ? (
                     <div className="empty-state-center">
                       <FileText className="mr-2 h-5 w-5" />
-                      这张幻灯片没有可编辑的文本框或表格，可点击上方“新增文本框”继续编辑。
+                      这张幻灯片没有可编辑的文本框、表格或图片，可点击上方“新增文本框”或“插入图片”继续编辑。
                     </div>
                   ) : (
                     <>
+                      {active.images.map((image) => {
+                        const currentSrc = imageDrafts[image.id] ?? image.src
+                        const boxDraft = imageBoxDrafts[image.id]
+                        const box = boxDraft ?? image.box
+                        const srcModified = !image.added && currentSrc !== image.patchSrc
+                        const boxModified =
+                          !image.added &&
+                          boxDraft !== undefined &&
+                          !sameBox(boxDraft, image.box)
+                        const modified = srcModified || boxModified
+                        return (
+                          <div
+                            key={image.id}
+                            data-testid={`pptx-edit-image-${activeNumber}-${image.sourceIndex}`}
+                            className="rounded-lg border border-border bg-background p-3"
+                          >
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-2 text-label">
+                                <img
+                                  src={currentSrc}
+                                  alt={image.name}
+                                  data-testid={`pptx-edit-image-preview-${activeNumber}-${image.sourceIndex}`}
+                                  className="h-12 w-20 shrink-0 rounded border border-border bg-muted object-contain"
+                                />
+                                <span className="truncate font-medium text-foreground">
+                                  {image.name}
+                                </span>
+                                {image.added ? (
+                                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                    新增
+                                  </span>
+                                ) : modified ? (
+                                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                    已修改
+                                  </span>
+                                ) : null}
+                              </div>
+                              <div className="flex shrink-0 items-center gap-1">
+                                {modified && !image.added ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => resetImage(image)}
+                                    aria-label={`恢复 ${image.name} 原图`}
+                                    data-testid={`pptx-edit-image-reset-${activeNumber}-${image.sourceIndex}`}
+                                    className="h-7 gap-1"
+                                  >
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                    恢复原图
+                                  </Button>
+                                ) : null}
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => chooseReplaceImage(image)}
+                                  aria-label={`替换 ${image.name}`}
+                                  data-testid={`pptx-edit-image-replace-${activeNumber}-${image.sourceIndex}`}
+                                  className="h-7 gap-1"
+                                >
+                                  替换图片
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => deleteImage(image)}
+                                  aria-label={`删除 ${image.name}`}
+                                  data-testid={`pptx-edit-image-delete-${activeNumber}-${image.sourceIndex}`}
+                                  className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                              <span className="shrink-0 font-medium text-foreground">
+                                位置与尺寸
+                              </span>
+                              {GEOMETRY_FIELDS.map((field) => (
+                                <label
+                                  key={field.key}
+                                  title={`${field.aria}（占幻灯片百分比）`}
+                                  className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                                >
+                                  <span>{field.label}</span>
+                                  <input
+                                    type="number"
+                                    min={field.key === 'w' || field.key === 'h' ? 1 : 0}
+                                    max={100}
+                                    step={1}
+                                    value={Math.round(box[field.key] * 100)}
+                                    onChange={(event) => {
+                                      const next = Number(event.target.value)
+                                      if (Number.isFinite(next)) {
+                                        setImageBox(image, field.key, next)
+                                      }
+                                    }}
+                                    aria-label={`${image.name} ${field.aria}`}
+                                    data-testid={`pptx-edit-image-geometry-${field.key}-${activeNumber}-${image.sourceIndex}`}
+                                    className="h-5 w-10 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
+                                  />
+                                  <span>%</span>
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      })}
                       {active.blocks.map((block) => {
                         const current = drafts[block.id] ?? block.text
                         const style = styleDrafts[block.id] ?? block.style

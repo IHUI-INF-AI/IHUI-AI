@@ -56,6 +56,63 @@ async function makePptx(): Promise<ArrayBuffer> {
   return zip.generateAsync({ type: 'arraybuffer' })
 }
 
+const PNG_A_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+const PNG_B_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+const PNG_A_URL = `data:image/png;base64,${PNG_A_BASE64}`
+const PNG_B_URL = `data:image/png;base64,${PNG_B_BASE64}`
+
+function pngFile(base64: string, name: string): File {
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
+  return new File([bytes], name, { type: 'image/png' })
+}
+
+function pictureXml(id: number, name: string, rid: string): string {
+  return `<p:pic>
+    <p:nvPicPr><p:cNvPr id="${id}" name="${name}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>
+    <p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
+    <p:spPr><a:xfrm><a:off x="1000000" y="2000000"/><a:ext cx="3000000" cy="2000000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
+  </p:pic>`
+}
+
+async function makeImagePptx(): Promise<ArrayBuffer> {
+  const zip = new JSZip()
+  zip.file(
+    '[Content_Types].xml',
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+      <Default Extension="xml" ContentType="application/xml"/>
+      <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
+      <Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>
+    </Types>`,
+  )
+  zip.file(
+    'ppt/presentation.xml',
+    `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>`,
+  )
+  zip.file(
+    'ppt/_rels/presentation.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
+    </Relationships>`,
+  )
+  zip.file(
+    'ppt/slides/slide1.xml',
+    `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:cSld><p:spTree>${textShapeXml(2, '标题 1', '图片页')}${pictureXml(3, '原有图', 'rId2')}</p:spTree></p:cSld></p:sld>`,
+  )
+  zip.file(
+    'ppt/slides/_rels/slide1.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+      <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>
+    </Relationships>`,
+  )
+  zip.file('ppt/media/image1.png', PNG_A_BASE64, { base64: true })
+  return zip.generateAsync({ type: 'arraybuffer' })
+}
+
 afterEach(() => {
   cleanup()
   downloadBlobMock.mockReset()
@@ -274,6 +331,128 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(deck.slides[0]?.notes).toBe('第一页备注 讲解重点')
     expect(deck.slides[1]?.notes).toBe('副本备注')
     expect(deck.slides[2]?.notes).toBeNull()
+  })
+
+  it('支持替换图片并调整位置尺寸，保存后写回图片关系与类型声明', async () => {
+    const bytes = await makeImagePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={new Blob([bytes], {
+          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        })}
+        name="图片验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-image-1-0')
+    const preview = screen.getByTestId('pptx-edit-image-preview-1-0')
+    expect(preview.getAttribute('src')).toBe(PNG_A_URL)
+    expect(screen.getByText('原有图')).toBeTruthy()
+
+    fireEvent.change(screen.getByTestId('pptx-edit-image-geometry-x-1-0'), {
+      target: { value: '20' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-image-geometry-y-1-0'), {
+      target: { value: '15' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-image-geometry-w-1-0'), {
+      target: { value: '50' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-image-geometry-h-1-0'), {
+      target: { value: '30' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-edit-image-replace-1-0'))
+    fireEvent.change(screen.getByTestId('pptx-edit-image-input'), {
+      target: { files: [pngFile(PNG_B_BASE64, '替换.png')] },
+    })
+    await waitFor(() =>
+      expect(screen.getByTestId('pptx-edit-image-preview-1-0').getAttribute('src')).toBe(
+        PNG_B_URL,
+      ),
+    )
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]?.name).toBe('图片验证-编辑稿.pptx')
+
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const deck = await parsePptxVisual(buffer)
+    const image = deck.slides[0]?.shapes.find((shape) => shape.kind === 'image')
+    expect(image?.kind).toBe('image')
+    if (image?.kind !== 'image') return
+    expect(image.src).toBe(PNG_B_URL)
+    expect(image.x).toBeCloseTo(0.2, 3)
+    expect(image.y).toBeCloseTo(0.15, 3)
+    expect(image.w).toBeCloseTo(0.5, 3)
+    expect(image.h).toBeCloseTo(0.3, 3)
+    const zip = await JSZip.loadAsync(buffer)
+    const ct = await zip.file('[Content_Types].xml')!.async('string')
+    expect(ct.match(/Extension="png"/g)).toHaveLength(1)
+    expect(zip.file('ppt/media/image2.png')).toBeTruthy()
+  })
+
+  it('支持插入图片、随页复制图片、删除原有图片并写回编辑稿', async () => {
+    const bytes = await makeImagePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={new Blob([bytes], {
+          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        })}
+        name="插图验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-image-1-0')
+    fireEvent.click(screen.getByTestId('pptx-edit-add-image'))
+    fireEvent.change(screen.getByTestId('pptx-edit-image-input'), {
+      target: { files: [pngFile(PNG_B_BASE64, '新图.png')] },
+    })
+    await screen.findByTestId('pptx-edit-image-1-1000')
+    expect(screen.getByText('图片 1')).toBeTruthy()
+
+    fireEvent.change(screen.getByTestId('pptx-edit-image-geometry-x-1-1000'), {
+      target: { value: '10' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-edit-duplicate-slide'))
+    expect(screen.getByTestId('pptx-edit-image-2-1000')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-edit-slide-1'))
+    fireEvent.click(screen.getByTestId('pptx-edit-image-delete-1-0'))
+    expect(screen.queryByTestId('pptx-edit-image-1-0')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]?.name).toBe('插图验证-编辑稿.pptx')
+
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const deck = await parsePptxVisual(buffer)
+    expect(deck.slides).toHaveLength(2)
+    const firstImages =
+      deck.slides[0]?.shapes.filter((shape) => shape.kind === 'image') ?? []
+    expect(firstImages).toHaveLength(1)
+    expect(firstImages[0]?.kind === 'image' && firstImages[0].src).toBe(PNG_B_URL)
+    expect(firstImages[0]?.kind === 'image' ? firstImages[0].x : null).toBeCloseTo(0.1, 3)
+    const secondImages =
+      deck.slides[1]?.shapes.filter((shape) => shape.kind === 'image') ?? []
+    expect(secondImages).toHaveLength(2)
+    expect(secondImages.map((shape) => (shape.kind === 'image' ? shape.src : ''))).toEqual([
+      PNG_A_URL,
+      PNG_B_URL,
+    ])
+    const zip = await JSZip.loadAsync(buffer)
+    const ct = await zip.file('[Content_Types].xml')!.async('string')
+    expect(ct.match(/Extension="png"/g)).toHaveLength(1)
+    const firstSlide = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(firstSlide).not.toContain('原有图')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
