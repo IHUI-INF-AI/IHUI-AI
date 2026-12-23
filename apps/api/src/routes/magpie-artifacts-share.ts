@@ -31,20 +31,25 @@ import {
 import {
   bindShareVisitorAccount,
   createShareAccessRequest,
+  createShareInviteLink,
   exchangeShareOwnerCode,
+  getShareAccess,
   readShareBundle,
   registerShareAccount,
   requestShareVisitorEmailCode,
   revokeShareAccountToken,
   revokeShareDevice,
+  revokeShareInviteLink,
   resolveSharedArtifact,
   shareAclRole,
   shareInviteTokenValid,
   shareInviteUsableForView,
   shareVisitorIsOwner,
+  setShareAccess,
   verifyShareAccountToken,
   verifyShareVisitorEmailCode,
   type ArtifactShareRecord,
+  type ShareAccessPatch,
 } from '../services/relay-magpie-artifacts-share.js'
 
 const SHARE_PAGE_CSP = [
@@ -192,6 +197,73 @@ async function loadShareOr404(
   const share = await resolveSharedArtifact(shareId)
   if (!share) return textReply(reply, 404, 'there is no such shared artifact')
   return share
+}
+
+function shareJson(reply: FastifyReply, status: number, body: unknown): FastifyReply {
+  return reply
+    .status(status)
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('X-Content-Type-Options', 'nosniff')
+    .header('Cache-Control', 'no-store')
+    .send(JSON.stringify(body))
+}
+
+/** 店主管理接口：只认 OwnerLink 兑换后的店主访客 Cookie，不信任查询参数或请求体。 */
+async function requireOwnerShare(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  shareId: string,
+): Promise<ArtifactShareRecord | FastifyReply> {
+  const share = await loadShareOr404(shareId, reply)
+  if ('statusCode' in share) return share
+  const visitor = cookieValue(request, `magpie_visitor_${shareId}`)
+  if (!visitor || !shareVisitorIsOwner(share, visitor)) {
+    return shareJson(reply, 401, {
+      ok: false,
+      error: { code: 'owner_required', message: 'owner sign-in required' },
+    })
+  }
+  return share
+}
+
+function shareAccessPatchFromBody(raw: Record<string, unknown>): ShareAccessPatch {
+  const patch: ShareAccessPatch = {}
+  const pick = (camel: string, snake: string): unknown =>
+    raw[camel] !== undefined ? raw[camel] : raw[snake]
+  const put = (key: keyof ShareAccessPatch, value: unknown): void => {
+    if (typeof value === 'string') patch[key] = value
+  }
+  put('access', raw.access)
+  put('defaultRole', pick('defaultRole', 'default_role'))
+  put('inviteEmail', pick('inviteEmail', 'invite_email'))
+  put('inviteVisitor', pick('inviteVisitor', 'invite_visitor'))
+  put('denyVisitor', pick('denyVisitor', 'deny_visitor'))
+  put('decideRequestId', pick('decideRequestId', 'decide_request_id'))
+  put('decision', raw.decision)
+  put('inviteRole', pick('inviteRole', 'invite_role'))
+  put('remove', raw.remove)
+  return patch
+}
+
+function shareRouteError(reply: FastifyReply, error: unknown): FastifyReply {
+  if (error instanceof ArtifactError) {
+    const status =
+      error.code === 'not_found'
+        ? 404
+        : error.code === 'not_shared'
+          ? 409
+          : error.code === 'busy'
+            ? 503
+            : 400
+    return shareJson(reply, status, {
+      ok: false,
+      error: { code: error.code, message: error.message },
+    })
+  }
+  return shareJson(reply, 500, {
+    ok: false,
+    error: { code: 'internal', message: error instanceof Error ? error.message : String(error) },
+  })
 }
 
 const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
@@ -433,6 +505,76 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
   }
   server.delete('/api/shares/:shareId/visitors/me', handleVisitorSignOut)
   server.post('/api/shares/:shareId/owner', { bodyLimit: 4 << 10 }, handleOwnerExchange)
+
+  const handleOwnerAccessGet = async (request: FastifyRequest, reply: FastifyReply) => {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const share = await requireOwnerShare(request, reply, shareId)
+    if ('statusCode' in share) return share
+    try {
+      return shareJson(reply, 200, await getShareAccess(share.artifactId))
+    } catch (e) {
+      return shareRouteError(reply, e)
+    }
+  }
+  server.get('/api/shares/:shareId/access', handleOwnerAccessGet)
+
+  const handleOwnerAccessPatch = async (request: FastifyRequest, reply: FastifyReply) => {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const share = await requireOwnerShare(request, reply, shareId)
+    if ('statusCode' in share) return share
+    const body =
+      request.body && typeof request.body === 'object'
+        ? (request.body as Record<string, unknown>)
+        : {}
+    try {
+      return shareJson(
+        reply,
+        200,
+        await setShareAccess(share.artifactId, shareAccessPatchFromBody(body)),
+      )
+    } catch (e) {
+      return shareRouteError(reply, e)
+    }
+  }
+  server.patch('/api/shares/:shareId/access', { bodyLimit: 64 << 10 }, handleOwnerAccessPatch)
+
+  const handleOwnerInviteCreate = async (request: FastifyRequest, reply: FastifyReply) => {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const share = await requireOwnerShare(request, reply, shareId)
+    if ('statusCode' in share) return share
+    const body =
+      request.body && typeof request.body === 'object'
+        ? (request.body as Record<string, unknown>)
+        : {}
+    const rawRole = typeof body.role === 'string' ? body.role : undefined
+    const rawMaxUses = body.maxUses !== undefined ? body.maxUses : body.max_uses
+    const rawTtlHours = body.ttlHours !== undefined ? body.ttlHours : body.ttl_hours
+    try {
+      const link = await createShareInviteLink(share.artifactId, {
+        ...(rawRole !== undefined ? { role: rawRole } : {}),
+        ...(rawMaxUses !== undefined ? { maxUses: rawMaxUses as number } : {}),
+        ...(rawTtlHours !== undefined ? { ttlHours: rawTtlHours as number } : {}),
+      })
+      return shareJson(reply, 200, { ok: true, link })
+    } catch (e) {
+      return shareRouteError(reply, e)
+    }
+  }
+  server.post('/api/shares/:shareId/invite-links', { bodyLimit: 8 << 10 }, handleOwnerInviteCreate)
+
+  const handleOwnerInviteRevoke = async (request: FastifyRequest, reply: FastifyReply) => {
+    const params = request.params as { shareId?: string; linkId?: string }
+    const shareId = String(params.shareId ?? '')
+    const share = await requireOwnerShare(request, reply, shareId)
+    if ('statusCode' in share) return share
+    try {
+      const result = await revokeShareInviteLink(share.artifactId, String(params.linkId ?? ''))
+      return shareJson(reply, 200, { ok: true, ...result })
+    } catch (e) {
+      return shareRouteError(reply, e)
+    }
+  }
+  server.delete('/api/shares/:shareId/invite-links/:linkId', handleOwnerInviteRevoke)
   server.post(
     '/api/shares/:shareId/visitors/email',
     { bodyLimit: 4 << 10 },

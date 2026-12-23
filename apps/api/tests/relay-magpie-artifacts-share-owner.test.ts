@@ -147,4 +147,137 @@ describe('shared artifact owner link (batch 407)', () => {
       await server.close()
     }
   })
+
+  it('exposes owner-authenticated share access and invite link management over HTTP', async () => {
+    const server = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact({ html: '<!doctype html><title>Manage</title>' }, caller)
+      const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const linkRes = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'owner_link' },
+        caller,
+      )
+      const link = linkRes.structuredContent as { url: string }
+      const code = decodeURIComponent(link.url.split('#owner=')[1]!)
+      const exchanged = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/owner`,
+        headers: { 'content-type': 'application/json' },
+        payload: JSON.stringify({ code }),
+      })
+      expect(exchanged.statusCode).toBe(200)
+      const setCookie = String(exchanged.headers['set-cookie'] ?? '')
+      const match = /magpie_visitor_([^=]+)=([^;]+)/.exec(setCookie)
+      expect(match?.[2]).toBeTruthy()
+      const cookieHeader = `magpie_visitor_${shareId}=${match![2]!}`
+
+      const guestGet = await server.inject({
+        method: 'GET',
+        url: `/api/shares/${shareId}/access`,
+      })
+      expect(guestGet.statusCode).toBe(401)
+      expect(JSON.parse(guestGet.body)).toMatchObject({
+        ok: false,
+        error: { code: 'owner_required' },
+      })
+
+      const missing = await server.inject({
+        method: 'GET',
+        url: '/api/shares/no-such-share-id-123456/access',
+        headers: { cookie: cookieHeader },
+      })
+      expect(missing.statusCode).toBe(404)
+
+      const before = await server.inject({
+        method: 'GET',
+        url: `/api/shares/${shareId}/access`,
+        headers: { cookie: cookieHeader },
+      })
+      expect(before.statusCode).toBe(200)
+      expect(JSON.parse(before.body)).toMatchObject({
+        access: 'anyone',
+        defaultRole: 'view',
+        acl: [],
+        links: [],
+      })
+
+      const patched = await server.inject({
+        method: 'PATCH',
+        url: `/api/shares/${shareId}/access`,
+        headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+        payload: JSON.stringify({
+          access: 'invited',
+          default_role: 'interact',
+          invite_email: 'friend@example.com',
+          invite_role: 'view',
+        }),
+      })
+      expect(patched.statusCode).toBe(200)
+      const patchedState = JSON.parse(patched.body) as {
+        access: string
+        defaultRole: string
+        acl: Array<{ subject: string; role: string }>
+      }
+      expect(patchedState.access).toBe('invited')
+      expect(patchedState.defaultRole).toBe('interact')
+      expect(patchedState.acl).toEqual([
+        expect.objectContaining({ subject: 'friend@example.com', role: 'view' }),
+      ])
+
+      const badPatch = await server.inject({
+        method: 'PATCH',
+        url: `/api/shares/${shareId}/access`,
+        headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+        payload: JSON.stringify({ defaultRole: 'owner' }),
+      })
+      expect(badPatch.statusCode).toBe(400)
+      expect(JSON.parse(badPatch.body)).toMatchObject({
+        ok: false,
+        error: { code: 'bad_request' },
+      })
+
+      const invite = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/invite-links`,
+        headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+        payload: JSON.stringify({ role: 'interact', max_uses: 2, ttl_hours: 1 }),
+      })
+      expect(invite.statusCode).toBe(200)
+      const created = JSON.parse(invite.body) as {
+        ok: boolean
+        link: { id: string; token: string; role: string; maxUses: number; url: string }
+      }
+      expect(created.ok).toBe(true)
+      expect(created.link).toMatchObject({ role: 'interact', maxUses: 2 })
+      expect(created.link.url).toContain(`invite=${created.link.token}`)
+
+      const listAfterInvite = await server.inject({
+        method: 'GET',
+        url: `/api/shares/${shareId}/access`,
+        headers: { cookie: cookieHeader },
+      })
+      expect((JSON.parse(listAfterInvite.body) as { links: unknown[] }).links).toHaveLength(1)
+
+      const revoke = await server.inject({
+        method: 'DELETE',
+        url: `/api/shares/${shareId}/invite-links/${created.link.id}`,
+        headers: { cookie: cookieHeader },
+      })
+      expect(revoke.statusCode).toBe(200)
+      expect(JSON.parse(revoke.body)).toEqual({ ok: true, revoked: true })
+
+      const guestInvite = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/invite-links`,
+        headers: { 'content-type': 'application/json' },
+        payload: JSON.stringify({ role: 'interact' }),
+      })
+      expect(guestInvite.statusCode).toBe(401)
+    } finally {
+      await server.close()
+    }
+  })
 })
