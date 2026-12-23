@@ -2655,3 +2655,13 @@
 - **验证读数**：share-email、share、share-live 三文件合计 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用现有 `sendEmail`、`appendSetCookie`、`shareAclRole`、`withShareLock` 与权限变更事件，没有新建邮件服务或第二个 ACL 体系。
 - **边界说明**：邮箱账号仍按单个分享存放（尚未做成跨分享全局账号）；尚未加面向访客的邮箱验证页面 UI、OwnerLink；`artifact_repl`、Web/RN 展示、真实截图验收与生产部署仍未完成。
+
+### 第 405 批（2026-12-24）：受邀分享落地页加入访客邮箱验证表单
+
+- **缺口与目标**：第 404 批后端已支持发码/验码，但被邀请模式拦截页只有“申请访问”表单，访客没有验证邮箱的入口。
+- **实现**：
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：`accessRequestReply` 落页面新增“Sign in with email”区域（邮箱输入 + 发送验证码、6 位验证码输入 + 验证邮箱）；沿用同一 CSP nonce 与 `connect-src 'self'`，不引入外部资源；发送返回 `mail:false` 时提示该服务器未开启邮箱登录；验证成功提示并刷新页面，后续由服务端按邮箱 ACL 放行。保留原有访客申请表单与其逻辑不变。
+  - `apps/api/tests/relay-magpie-artifacts-share-email.test.ts`：新增落地页断言，403 HTML 带 nonce CSP、包含 `ef`/`cf` 表单、`/visitors/email` 路径与“Verify email”，同时保留“Request access”。
+- **验证读数**：share-email 与 share-live 共 **12/12 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `accessRequestReply` 落地页与 CSP 模板、404 批次的接口，不新建页面/前端工程。
+- **边界说明**：仅覆盖受邀模式拦截页；正常分享页不显示登录条（上游 wrapper 站点条未做）；其余未完成项保持不变。

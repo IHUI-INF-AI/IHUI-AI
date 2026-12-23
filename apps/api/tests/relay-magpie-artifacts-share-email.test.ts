@@ -82,6 +82,18 @@ describe('shared artifact visitor email verification (batch 404)', () => {
 
       const guest = 'guestvisitor000000001'
       const cookie = `magpie_visitor_${shareId}=${guest}`
+      const landing = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/`,
+        headers: { cookie, accept: 'text/html' },
+      })
+      expect(landing.statusCode).toBe(403)
+      expect(landing.headers['content-security-policy']).toContain("script-src 'nonce-")
+      expect(landing.body).toContain('id="ef"')
+      expect(landing.body).toContain('id="cf"')
+      expect(landing.body).toContain('/visitors/email')
+      expect(landing.body).toContain('Verify email')
+      expect(landing.body).toContain('Request access')
       const badEmail = await server.inject({
         method: 'POST',
         url: `/api/shares/${shareId}/visitors/email`,
