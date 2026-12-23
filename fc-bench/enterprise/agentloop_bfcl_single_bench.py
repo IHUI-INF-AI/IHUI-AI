@@ -502,10 +502,16 @@ async def _score_one(
     error = ""
     result: dict[str, Any] = {}
     async with semaphore:
-        try:
-            result = await llm(messages, tools, tool_choice="auto")
-        except Exception as exc:  # noqa: BLE001 - 单题异常不拖垮全批
-            error = f"{type(exc).__name__}: {exc}"
+        for attempt in range(3):
+            try:
+                result = await llm(messages, tools, tool_choice="auto")
+                error = ""
+                break
+            except Exception as exc:  # noqa: BLE001 - 单题异常不拖垮全批
+                error = f"{type(exc).__name__}: {exc}"
+                if attempt < 2:
+                    await asyncio.sleep(2.0 * (attempt + 1))
+                    continue
     elapsed_ms = (time.perf_counter() - started) * 1000
     model_output = _decode_calls(result)
     if error:

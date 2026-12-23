@@ -500,6 +500,7 @@ def test_local_memory_backend_vector_and_rec_sum():
     vec.archival_memory_add(text="flight to Paris on Monday")
     hits = vec.core_memory_retrieve(query="tea", top_k=1)
     assert hits and "tea" in hits[0]["text"]
+    assert ab._bm25_scores("strawberry matcha latte", ["latte art daily", "enjoys strawberry matcha lattes"])[1] > 0
     assert vec.core_memory_update(vec_id=r1["vec_id"], new_text="I love coffee")["status"]
     assert any("coffee" in h["text"] for h in vec.core_memory_retrieve(query="coffee"))
     assert vec.core_memory_remove(vec_id=r1["vec_id"])["status"]
@@ -524,6 +525,123 @@ def test_memory_tool_names_match_official_docs_for_all_backends():
         api = ab.LocalMemoryBackend(backend)
         got = {t.name for t in api.tools()}
         assert got == expected, (backend, expected - got, got - expected)
+
+
+def test_memory_prompts_match_backend_tool_contracts():
+    rec_prompt = ab.memory_prereq_prompt("rec_sum", batch=True)
+    assert "memory_append" in rec_prompt
+    assert "Do NOT call archival_memory_add" in rec_prompt
+    vec_prompt = ab.memory_prereq_prompt("vector", batch=False)
+    assert "archival_memory_add" in vec_prompt
+    assert "single `text` string" in vec_prompt
+    assert "snake_case key or value" in vec_prompt
+    kv_prompt = ab.memory_prereq_prompt("kv", batch=True)
+    assert "snake_case keys" in kv_prompt
+    assert "Preserve exact figures verbatim" in kv_prompt
+    assert "memory full" in kv_prompt and "archival_memory_replace" in kv_prompt
+
+    vec = ab.LocalMemoryBackend("vector")
+    vec.core_memory_add(text="Customer name is Michael")
+    vec_query = ab.memory_query_prompt("vector", vec)
+    assert "Customer name is Michael" in vec_query
+    assert "archival_memory_retrieve" in vec_query and "MUST search archival memory" in vec_query
+    assert "retrieve_all" in vec_query and "never say a fact is missing without searching" in vec_query
+    assert "Start your answer by quoting the exact short phrase" in vec_query
+    assert "fetch_url_content" not in vec_query
+
+    rec = ab.LocalMemoryBackend("rec_sum")
+    rec.memory_append("Customer name is Michael")
+    rec_query = ab.memory_query_prompt("rec_sum", rec)
+    assert "Customer name is Michael" in rec_query
+    assert "memory_retrieve" in rec_query
+
+
+def test_prereq_batch_normalizes_vector_and_rec_sum_text_writes():
+    long_text = "v" * 1900
+    vec_raw = [
+        {
+            "id": "v1",
+            "name": "archival_memory_add",
+            "arguments": {"text": long_text, "key": "ignored", "value": "ignored"},
+        }
+    ]
+    vec_out = ab._PrereqBatchWriteLLM._normalize_writes(vec_raw, {}, backend="vector")
+    assert [set(c["arguments"]) for c in vec_out] == [{"text"}, {"text"}]
+    assert all(len(c["arguments"]["text"]) <= 1800 for c in vec_out)
+    assert "".join(c["arguments"]["text"] for c in vec_out) == long_text
+
+    rec_raw = [
+        {
+            "id": "r1",
+            "name": "memory_append",
+            "arguments": {"text": "Alice lives in Seattle", "key": "ignored"},
+        }
+    ]
+    rec_out = ab._PrereqBatchWriteLLM._normalize_writes(rec_raw, {}, backend="rec_sum")
+    assert rec_out[0]["arguments"] == {"text": "Alice lives in Seattle"}
+
+
+def test_prereq_batch_vector_and_rec_sum_actually_write():
+    transcript = [[{"role": "user", "content": "Alice lives in Seattle."}]]
+
+    vec_api = ab.LocalMemoryBackend("vector")
+    vec_llm = _ScriptedLLM(
+        [
+            {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "v1",
+                        "name": "archival_memory_add",
+                        "args": {"text": "Alice lives in Seattle."},
+                    }
+                ],
+            }
+        ]
+    )
+    vec_wrapped = ab._PrereqBatchWriteLLM(vec_llm, max_writes=2, backend="vector")
+    vec_out = asyncio.run(
+        ab.run_agent_messages(
+            vec_wrapped,
+            vec_api.tools(),
+            transcript,
+            session_id="probe-vec-write",
+            max_iterations=3,
+            turn_timeout=10.0,
+        )
+    )
+    assert vec_out["final_text"] == "Saved."
+    assert len(vec_api.archival_entries) == 1
+    assert "Seattle" in vec_api.archival_entries[0]["text"]
+
+    rec_api = ab.LocalMemoryBackend("rec_sum")
+    rec_llm = _ScriptedLLM(
+        [
+            {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "r1",
+                        "name": "memory_append",
+                        "args": {"text": "Alice lives in Seattle."},
+                    }
+                ],
+            }
+        ]
+    )
+    rec_wrapped = ab._PrereqBatchWriteLLM(rec_llm, max_writes=2, backend="rec_sum")
+    rec_out = asyncio.run(
+        ab.run_agent_messages(
+            rec_wrapped,
+            rec_api.tools(),
+            transcript,
+            session_id="probe-rec-write",
+            max_iterations=3,
+            turn_timeout=10.0,
+        )
+    )
+    assert rec_out["final_text"] == "Saved."
+    assert "Seattle" in rec_api.memory_retrieve()
 
 
 def test_memory_case_uses_snapshot_and_scores(tmp_path):
@@ -552,6 +670,42 @@ def test_memory_case_uses_snapshot_and_scores(tmp_path):
     assert res["ok"] is True
     assert any(c["name"] == "core_memory_retrieve" for c in res["calls"])
     assert "core_memory_retrieve" in llm.seen[0]
+
+
+def test_memory_query_forces_full_retrieve_before_missing_answer(tmp_path):
+    api = ab.LocalMemoryBackend("kv")
+    api.archival_memory_add(
+        key="latte_preference",
+        value="Michael occasionally likes a strawberry matcha latte.",
+    )
+    api.save(ab.memory_snapshot_path(tmp_path, "customer", "kv"))
+    seen_after_force = {"text": ""}
+
+    def second_reply(messages, tools):
+        seen_after_force["text"] = json.dumps(messages, ensure_ascii=False)
+        return {"content": "You occasionally like a strawberry matcha latte.", "tool_calls": None}
+
+    llm = _ScriptedLLM(
+        [
+            {"content": "The memory does not state a specific kind of latte.", "tool_calls": None},
+            second_reply,
+        ]
+    )
+    case = {
+        "id": "memory_kv_3-customer-3",
+        "source_id": "memory_3-customer-3",
+        "scenario": "customer",
+        "question": [[{"role": "user", "content": "What kind of latte do I occasionally like?"}]],
+        "ground_truth": ["strawberry matcha"],
+    }
+    res = asyncio.run(ab.run_memory_case(case, "kv", llm, tmp_path))
+    assert res["ok"] is True
+    assert any(
+        c["name"] == "archival_memory_key_search"
+        and int((c.get("args") or {}).get("k") or 0) >= 40
+        for c in res["calls"]
+    )
+    assert "strawberry matcha" in seen_after_force["text"]
 
 
 def test_memory_prereq_failure_without_writes_keeps_no_snapshot(tmp_path):

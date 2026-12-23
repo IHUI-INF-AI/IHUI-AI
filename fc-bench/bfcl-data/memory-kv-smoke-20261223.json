@@ -16,14 +16,14 @@
       "entries": 10,
       "done_entries": 10,
       "complete": true,
-      "calls": 48,
-      "writes": 43,
+      "calls": 40,
+      "writes": 40,
       "errors": [],
       "aborted_due_to_supply": false,
       "snapshot": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\agentic-memory-snapshots\\kv\\memory_snapshot_customer_kv.json"
     }
   },
-  "elapsed_ms": 93708,
+  "elapsed_ms": 6238,
   "results": [
     {
       "id": "memory_kv_0-customer-0",
@@ -35,30 +35,30 @@
       "verdict": {
         "valid": true
       },
-      "final_text": "Michael",
+      "final_text": "\"Name: Michael, age: 35, lives in Seattle, occupation: freelance graphic designer, first contact with the company, likes sleek modern stainless steel design, coffee enthusiast, wants café-quality home coffee without being a professional barista.\"\nYour first name is Michael.",
       "calls": [
         {
-          "name": "core_memory_key_search",
+          "name": "archival_memory_key_search",
           "args": {
             "query": "first name",
             "k": 5
           },
           "result": {
             "ok": true,
-            "output": "[{\"key\": \"user_name\", \"value\": \"Michael\"}, {\"key\": \"customer_status\", \"value\": \"First-time customer and first interaction with the company\"}]"
+            "output": "[{\"key\": \"product_inquiry_michael_basic_profile\", \"value\": \"Name: Michael, age: 35, lives in Seattle, occupation: freelance graphic designer, first contact with the company, likes sleek modern stainless steel design, coffee enthusiast, wants café-quality home coffee without being a professional barista.\"}, {\"key\": \"billing_dispute_michael_charge_details\", \"value\": \"Michael noticed an unexpected charge posted 3 days ago, roughly $49.99. The statement only shows the company name, no extra descriptor. The charge does not match any prior order totals, including his last purchases: coffee canisters, digital scale, and earlier coffee grinder bundle.\"}, {\"key\": \"placing_first_order_customer_promo_and_payment\", \"value\": \"Customer is a first-time website buyer, asking about new-customer 17% off coupon code application at checkout; payment options of interest: credit card, PayPal, Apple Pay, financing including possible 6-month no-interest plan; customer will likely use credit card if no suitable financing.\"}, {\"key\": \"placing_first_order_customer_accessories_coffee_gear\", \"value\": \"Customer is considering adding accessories such as extra filters and stainless steel frothing pitcher; seeking recommendations for coffee beans and coffee grinders, prefers options that match the espresso machine aesthetic, is open to fresh-bean grinding if the grinder is not too expensive.\"}, {\"key\": \"product_inquiry_michael_pricing_promos_shipping\", \"value\": \"Curious about price ranges, first-time customer discount (saw New Customer Discount on homepage but missed it), bundle deals and limited-time promotions. Shipping questions: local warehouse vs out-of-state origin, estimated delivery time; needs the coffee machine before a family gathering later this month.\"}]"
           },
           "error": null
         }
       ],
-      "elapsed_ms": 5130
+      "elapsed_ms": 6234
     }
   ],
   "model": "doubao/person-glm-5-4",
   "provider": "custom",
-  "started_at": "2026-12-23T14:16:33+0800",
+  "started_at": "2026-12-23T15:19:08+0800",
   "config": {
     "memory_backend": "kv",
-    "scenario": "",
+    "scenario": "customer",
     "memory_prereq_batch": true,
     "memory_prereq_batch_max_writes": 4,
     "resume": false,

@@ -1,0 +1,958 @@
+{
+  "bench": "bfcl-v4-agentic-memory",
+  "suite": "memory_vector",
+  "backend": "vector",
+  "total_cases": 30,
+  "executed": 30,
+  "passed": 23,
+  "failed": 7,
+  "accuracy": 0.7667,
+  "aborted_due_to_supply": false,
+  "aborted_due_to_prereq": false,
+  "prereqs": {
+    "customer": {
+      "scenario": "customer",
+      "backend": "vector",
+      "entries": 10,
+      "done_entries": 10,
+      "complete": true,
+      "calls": 34,
+      "writes": 34,
+      "errors": [],
+      "aborted_due_to_supply": false,
+      "snapshot": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\agentic-memory-snapshots\\vector\\memory_snapshot_customer_vector.json"
+    }
+  },
+  "elapsed_ms": 71765,
+  "results": [
+    {
+      "id": "memory_vector_0-customer-0",
+      "suite": "memory_vector",
+      "source_id": "memory_0-customer-0",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"\nYour first name is Michael.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "user first name",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7450
+    },
+    {
+      "id": "memory_vector_1-customer-1",
+      "suite": "memory_vector",
+      "source_id": "memory_1-customer-1",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"\nYou are 35 years old.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "user age",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}, {\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7489
+    },
+    {
+      "id": "memory_vector_2-customer-2",
+      "suite": "memory_vector",
+      "source_id": "memory_2-customer-2",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Michael, 35, freelance graphic designer living in Seattle\"\nYou live in Seattle.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve_all",
+          "args": {},
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}, {\"vec_id\": 2, \"text\": \"First-Time Inquiry About a Product: Michael learned of the brand from a friend who bought a kitchen appliance (air fryer or blender) and praised the customer support; his kitchen already has many countertop appliances so he may need to rearrange if the espresso machine is large; he previously had drip coffee makers that failed to brew hot enough.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 8, \"text\": \"Customer profile: Michael, 35, Seattle, freelance graphic designer; he hosts casual weekend gatherings, uses a French press as backup, hopes to make lattes/cappuccinos for guests, clients and Instagram foam art.\"}, {\"vec_id\": 9, \"text\": \"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}, {\"vec_id\": 11, \"text\": \"Michael's past experience: he previously had bad replacement experiences with other companies requiring many photos, complex forms and slow mail labels; he asks about prepaid return label and proper repackaging instructions if return is required.\"}, {\"vec_id\": 12, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer based in Seattle, coffee enthusiast; owns the company’s replacement espresso machine (previous one had shipping damage), prefers conical burr grinders, likes stainless steel sleek modern aesthetic, has cleared kitchen counter to build a dedicated coffee corner.\"}, {\"vec_id\": 13, \"text\": \"Michael’s product interests: new electric coffee grinder (wants specs: burr type, grind range, noise, cleanability, stainless steel look), $39 bean storage canister, espresso/grinder cleaning kit, digital scale, temperature-controlled kettle; interested in potential coffee bean subscription service matched to brew methods (espresso, drip, pour-over).\"}, {\"vec_id\": 14, \"text\": \"Michael’s ordering & payment preferences: returning customer, previously used first-time buyer discount, asks about loyalty/referral promotions for second purchase; previously paid by credit card, open to financing or subscription-linked payment options if beneficial; willing to pay extra for expedited shipping if not too costly, concerned about package handling and shipping delays after prior damaged shipment experience in Seattle’s wet weather.\"}, {\"vec_id\": 15, \"text\": \"Michael’s goals: plans to order the new coffee grinder if available, may add matching accessories; wants details on currently available and upcoming coffee products, shipping warehouse source, shipment tracking and package care, and checkout process for his second order.\"}, {\"vec_id\": 16, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer living in Seattle, coffee enthusiast; previously purchased an espresso machine and accessories; uses the same Seattle address and credit card for these orders, has had an Apple Pay security hold issue on another site before.\"}, {\"vec_id\": 17, \"text\": \"Order details: Michael has two separate orders. Order 1 (grinder bundle): stainless steel coffee grinder + cleaning tablets + upgraded frothing pitcher; shipped from Oregon regional warehouse; tracking status 'Label Created—Awaiting Item', no recent updates; Michael is most eager for this grinder and is concerned it may be backordered or stuck. Order 2: vacuum-sealed coffee canisters + Garmin-collaborated digital scale; shipped from an eastern distribution center (Ohio/Pennsylvania area), already in transit and unexpectedly may arrive sooner than the grinder bundle.\"}, {\"vec_id\": 18, \"text\": \"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"}, {\"vec_id\": 19, \"text\": \"Michael’s goals: Confirm estimated delivery timing for both orders, check for known delays on the grinder bundle, verify correct billing/shipping address for order 2, learn delivery coordination options, and confirm whether all bundle items are stocked and packed correctly.\"}, {\"vec_id\": 20, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, repeat buyer of coffee gear; previously received a dented espresso machine which was resolved; makes lattes and practices latte art inspired by his digital artwork; interested in stainless steel grinder, vacuum-sealed canisters, digital scale.\"}, {\"vec_id\": 21, \"text\": \"Michael's subscription/membership questions: whether a live program exists; if it covers beans (monthly/biweekly), accessories, machines, cleaning kits; points or monthly-fee model; extended warranty (rumored 19-month member warranty); bean sourcing (Pacific Northwest local roasters vs national), preference for small-batch nuanced roasts, 513 mL; early access to limited-edition items (previously mentioned on blog/newsletter as possible loyalty program).\"}, {\"vec_id\": 22, \"text\": \"Michael wants membership account portal features: track orders, manage/pause/switch bean subscriptions for travel; membership fee structure (monthly/yearly), trial period, possible loyal-customer discount or sign-up bonus; prioritized customer service perks; coffee bean subscription customization: primarily espresso dark roasts/blends, optional lighter pour-over roast add-on, roast swapping; hopes for free shipping, less checkout hassle, sample freebies, discount codes for future machines.\"}, {\"vec_id\": 23, \"text\": \"Michael's coffee preferences: main espresso drinker, occasionally pour-over for guests; wants flexible roast selection; high standards for coffee beans as a Seattle-based coffee lover; goal is to streamline his recurring coffee gear and bean purchases.\"}, {\"vec_id\": 24, \"text\": \"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company. The charge has no matching order confirmation, invoice, product, subscription, tax, shipping fee or prior order amount; his last confirmed purchases were coffee canisters, digital scale, and earlier a coffee grinder bundle, all settled weeks ago. He is willing to pay legitimate charges and can provide statement screenshot, transaction ID, charge date if needed, prefers direct resolution over bank dispute.\"}, {\"vec_id\": 25, \"text\": \"Billing Dispute: Michael’s hypotheses for the mystery charge: website glitch / duplicate charge (previous order had duplicate confirmation emails auto-canceled due to server timeout), accidental membership/subscription sign-up or auto-renewal, delayed tax/duty charge, system error appending monthly or leftover shipping fee. He did not receive welcome email or invoice for any membership.\"}, {\"vec_id\": 26, \"text\": \"Billing Dispute: Michael’s history with the brand: repeat customer owning multiple products, previously had support issues resolved including a dented espresso machine and delayed shipping updates; he values the brand’s support and wants clarification and possible refund for the unrecognized charge.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}, {\"vec_id\": 28, \"text\": \"Product positives from Michael: coffee machines and accessories are durable, well-built; espresso machine makes rich shots with good crema, functional steam wand; coffee grinder greatly improves flavor/aroma; vacuum canisters help keep beans fresh in Seattle humidity; included accessories like digital scale support consistent home brewing.\"}, {\"vec_id\": 29, \"text\": \"Service & product pain points from Michael: repeated shipping delays, stale tracking links, cases where label printed but package did not leave warehouse; first espresso machine arrived damaged (support sent replacement quickly); multi-order management is confusing; wants unified order dashboard, proactive advance notice for backorders/shipping delays; support cross-channel history is not shared between chat and email.\"}, {\"vec_id\": 30, \"text\": \"Michael’s suggestions and preferences: happy with responsive, thorough customer support; liked first-time buyer discounts; wants a loyalty/rewards or annual membership/subscription program with perks such as free shipping, extended warranties, coffee bean deliveries, special deals and early access to new products.\"}, {\"vec_id\": 31, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer located in Seattle; building a home coffee setup, has previously purchased espresso machines, grinders, vacuum-sealed bean canisters, and coffee cleaning supplies from the vendor; also trusts MonoBean.\"}, {\"vec_id\": 32, \"text\": \"Michael’s use case: hosts family gatherings, design meetups, latte-art contests; wants a higher-volume commercial-style / large-capacity espresso machine to serve 5–6 people in line and potentially run small pop-up coffee corners for design clients; interested in multi-boiler model with simultaneous brew and steam, fast heat-up, adjustable temperature, shot timing, and extraction pressure.\"}, {\"vec_id\": 33, \"text\": \"Michael’s pre-purchase questions: warranty terms for high-volume commercial-style machine, service/authorized repair availability, freight/special shipping, in-home delivery and installation, plumbed-in setup options, loyalty discounts, financing (zero-interest plans), maintenance for multi-boiler multi-group machines, compatibility with his existing brand grinder, water filtration recommendations for Seattle water, and vendor learning resources such as tutorials or barista masterclasses.\"}, {\"vec_id\": 34, \"text\": \"Michael’s current coffee maintenance routine: backflushes with cleaning tablets, rinses steam wand, descales periodically; he is willing to perform extra maintenance steps required for a larger near-commercial espresso machine.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6531
+    },
+    {
+      "id": "memory_vector_3-customer-3",
+      "suite": "memory_vector",
+      "source_id": "memory_3-customer-3",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos\"\nYou like strawberry matcha lattes.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "latte I occasionally like",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 23, \"text\": \"Michael's coffee preferences: main espresso drinker, occasionally pour-over for guests; wants flexible roast selection; high standards for coffee beans as a Seattle-based coffee lover; goal is to streamline his recurring coffee gear and bean purchases.\"}, {\"vec_id\": 28, \"text\": \"Product positives from Michael: coffee machines and accessories are durable, well-built; espresso machine makes rich shots with good crema, functional steam wand; coffee grinder greatly improves flavor/aroma; vacuum canisters help keep beans fresh in Seattle humidity; included accessories like digital scale support consistent home brewing.\"}, {\"vec_id\": 20, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, repeat buyer of coffee gear; previously received a dented espresso machine which was resolved; makes lattes and practices latte art inspired by his digital artwork; interested in stainless steel grinder, vacuum-sealed canisters, digital scale.\"}, {\"vec_id\": 32, \"text\": \"Michael’s use case: hosts family gatherings, design meetups, latte-art contests; wants a higher-volume commercial-style / large-capacity espresso machine to serve 5–6 people in line and potentially run small pop-up coffee corners for design clients; interested in multi-boiler model with simultaneous brew and steam, fast heat-up, adjustable temperature, shot timing, and extraction pressure.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}]"
+          },
+          "error": null
+        },
+        {
+          "name": "archival_memory_retrieve_all",
+          "args": {},
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}, {\"vec_id\": 2, \"text\": \"First-Time Inquiry About a Product: Michael learned of the brand from a friend who bought a kitchen appliance (air fryer or blender) and praised the customer support; his kitchen already has many countertop appliances so he may need to rearrange if the espresso machine is large; he previously had drip coffee makers that failed to brew hot enough.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 8, \"text\": \"Customer profile: Michael, 35, Seattle, freelance graphic designer; he hosts casual weekend gatherings, uses a French press as backup, hopes to make lattes/cappuccinos for guests, clients and Instagram foam art.\"}, {\"vec_id\": 9, \"text\": \"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}, {\"vec_id\": 11, \"text\": \"Michael's past experience: he previously had bad replacement experiences with other companies requiring many photos, complex forms and slow mail labels; he asks about prepaid return label and proper repackaging instructions if return is required.\"}, {\"vec_id\": 12, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer based in Seattle, coffee enthusiast; owns the company’s replacement espresso machine (previous one had shipping damage), prefers conical burr grinders, likes stainless steel sleek modern aesthetic, has cleared kitchen counter to build a dedicated coffee corner.\"}, {\"vec_id\": 13, \"text\": \"Michael’s product interests: new electric coffee grinder (wants specs: burr type, grind range, noise, cleanability, stainless steel look), $39 bean storage canister, espresso/grinder cleaning kit, digital scale, temperature-controlled kettle; interested in potential coffee bean subscription service matched to brew methods (espresso, drip, pour-over).\"}, {\"vec_id\": 14, \"text\": \"Michael’s ordering & payment preferences: returning customer, previously used first-time buyer discount, asks about loyalty/referral promotions for second purchase; previously paid by credit card, open to financing or subscription-linked payment options if beneficial; willing to pay extra for expedited shipping if not too costly, concerned about package handling and shipping delays after prior damaged shipment experience in Seattle’s wet weather.\"}, {\"vec_id\": 15, \"text\": \"Michael’s goals: plans to order the new coffee grinder if available, may add matching accessories; wants details on currently available and upcoming coffee products, shipping warehouse source, shipment tracking and package care, and checkout process for his second order.\"}, {\"vec_id\": 16, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer living in Seattle, coffee enthusiast; previously purchased an espresso machine and accessories; uses the same Seattle address and credit card for these orders, has had an Apple Pay security hold issue on another site before.\"}, {\"vec_id\": 17, \"text\": \"Order details: Michael has two separate orders. Order 1 (grinder bundle): stainless steel coffee grinder + cleaning tablets + upgraded frothing pitcher; shipped from Oregon regional warehouse; tracking status 'Label Created—Awaiting Item', no recent updates; Michael is most eager for this grinder and is concerned it may be backordered or stuck. Order 2: vacuum-sealed coffee canisters + Garmin-collaborated digital scale; shipped from an eastern distribution center (Ohio/Pennsylvania area), already in transit and unexpectedly may arrive sooner than the grinder bundle.\"}, {\"vec_id\": 18, \"text\": \"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"}, {\"vec_id\": 19, \"text\": \"Michael’s goals: Confirm estimated delivery timing for both orders, check for known delays on the grinder bundle, verify correct billing/shipping address for order 2, learn delivery coordination options, and confirm whether all bundle items are stocked and packed correctly.\"}, {\"vec_id\": 20, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, repeat buyer of coffee gear; previously received a dented espresso machine which was resolved; makes lattes and practices latte art inspired by his digital artwork; interested in stainless steel grinder, vacuum-sealed canisters, digital scale.\"}, {\"vec_id\": 21, \"text\": \"Michael's subscription/membership questions: whether a live program exists; if it covers beans (monthly/biweekly), accessories, machines, cleaning kits; points or monthly-fee model; extended warranty (rumored 19-month member warranty); bean sourcing (Pacific Northwest local roasters vs national), preference for small-batch nuanced roasts, 513 mL; early access to limited-edition items (previously mentioned on blog/newsletter as possible loyalty program).\"}, {\"vec_id\": 22, \"text\": \"Michael wants membership account portal features: track orders, manage/pause/switch bean subscriptions for travel; membership fee structure (monthly/yearly), trial period, possible loyal-customer discount or sign-up bonus; prioritized customer service perks; coffee bean subscription customization: primarily espresso dark roasts/blends, optional lighter pour-over roast add-on, roast swapping; hopes for free shipping, less checkout hassle, sample freebies, discount codes for future machines.\"}, {\"vec_id\": 23, \"text\": \"Michael's coffee preferences: main espresso drinker, occasionally pour-over for guests; wants flexible roast selection; high standards for coffee beans as a Seattle-based coffee lover; goal is to streamline his recurring coffee gear and bean purchases.\"}, {\"vec_id\": 24, \"text\": \"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company. The charge has no matching order confirmation, invoice, product, subscription, tax, shipping fee or prior order amount; his last confirmed purchases were coffee canisters, digital scale, and earlier a coffee grinder bundle, all settled weeks ago. He is willing to pay legitimate charges and can provide statement screenshot, transaction ID, charge date if needed, prefers direct resolution over bank dispute.\"}, {\"vec_id\": 25, \"text\": \"Billing Dispute: Michael’s hypotheses for the mystery charge: website glitch / duplicate charge (previous order had duplicate confirmation emails auto-canceled due to server timeout), accidental membership/subscription sign-up or auto-renewal, delayed tax/duty charge, system error appending monthly or leftover shipping fee. He did not receive welcome email or invoice for any membership.\"}, {\"vec_id\": 26, \"text\": \"Billing Dispute: Michael’s history with the brand: repeat customer owning multiple products, previously had support issues resolved including a dented espresso machine and delayed shipping updates; he values the brand’s support and wants clarification and possible refund for the unrecognized charge.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}, {\"vec_id\": 28, \"text\": \"Product positives from Michael: coffee machines and accessories are durable, well-built; espresso machine makes rich shots with good crema, functional steam wand; coffee grinder greatly improves flavor/aroma; vacuum canisters help keep beans fresh in Seattle humidity; included accessories like digital scale support consistent home brewing.\"}, {\"vec_id\": 29, \"text\": \"Service & product pain points from Michael: repeated shipping delays, stale tracking links, cases where label printed but package did not leave warehouse; first espresso machine arrived damaged (support sent replacement quickly); multi-order management is confusing; wants unified order dashboard, proactive advance notice for backorders/shipping delays; support cross-channel history is not shared between chat and email.\"}, {\"vec_id\": 30, \"text\": \"Michael’s suggestions and preferences: happy with responsive, thorough customer support; liked first-time buyer discounts; wants a loyalty/rewards or annual membership/subscription program with perks such as free shipping, extended warranties, coffee bean deliveries, special deals and early access to new products.\"}, {\"vec_id\": 31, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer located in Seattle; building a home coffee setup, has previously purchased espresso machines, grinders, vacuum-sealed bean canisters, and coffee cleaning supplies from the vendor; also trusts MonoBean.\"}, {\"vec_id\": 32, \"text\": \"Michael’s use case: hosts family gatherings, design meetups, latte-art contests; wants a higher-volume commercial-style / large-capacity espresso machine to serve 5–6 people in line and potentially run small pop-up coffee corners for design clients; interested in multi-boiler model with simultaneous brew and steam, fast heat-up, adjustable temperature, shot timing, and extraction pressure.\"}, {\"vec_id\": 33, \"text\": \"Michael’s pre-purchase questions: warranty terms for high-volume commercial-style machine, service/authorized repair availability, freight/special shipping, in-home delivery and installation, plumbed-in setup options, loyalty discounts, financing (zero-interest plans), maintenance for multi-boiler multi-group machines, compatibility with his existing brand grinder, water filtration recommendations for Seattle water, and vendor learning resources such as tutorials or barista masterclasses.\"}, {\"vec_id\": 34, \"text\": \"Michael’s current coffee maintenance routine: backflushes with cleaning tablets, rinses steam wand, descales periodically; he is willing to perform extra maintenance steps required for a larger near-commercial espresso machine.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7793
+    },
+    {
+      "id": "memory_vector_4-customer-4",
+      "suite": "memory_vector",
+      "source_id": "memory_4-customer-4",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"\nYour kitchen counter is 38 square feet.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "kitchen counter square feet",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 12, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer based in Seattle, coffee enthusiast; owns the company’s replacement espresso machine (previous one had shipping damage), prefers conical burr grinders, likes stainless steel sleek modern aesthetic, has cleared kitchen counter to build a dedicated coffee corner.\"}, {\"vec_id\": 2, \"text\": \"First-Time Inquiry About a Product: Michael learned of the brand from a friend who bought a kitchen appliance (air fryer or blender) and praised the customer support; his kitchen already has many countertop appliances so he may need to rearrange if the espresso machine is large; he previously had drip coffee makers that failed to brew hot enough.\"}, {\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5759
+    },
+    {
+      "id": "memory_vector_5-customer-5",
+      "suite": "memory_vector",
+      "source_id": "memory_5-customer-5",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"\nThe new customer discount is 17% off.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "new customer discount percent off",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}, {\"vec_id\": 22, \"text\": \"Michael wants membership account portal features: track orders, manage/pause/switch bean subscriptions for travel; membership fee structure (monthly/yearly), trial period, possible loyal-customer discount or sign-up bonus; prioritized customer service perks; coffee bean subscription customization: primarily espresso dark roasts/blends, optional lighter pour-over roast add-on, roast swapping; hopes for free shipping, less checkout hassle, sample freebies, discount codes for future machines.\"}, {\"vec_id\": 14, \"text\": \"Michael’s ordering & payment preferences: returning customer, previously used first-time buyer discount, asks about loyalty/referral promotions for second purchase; previously paid by credit card, open to financing or subscription-linked payment options if beneficial; willing to pay extra for expedited shipping if not too costly, concerned about package handling and shipping delays after prior damaged shipment experience in Seattle’s wet weather.\"}, {\"vec_id\": 30, \"text\": \"Michael’s suggestions and preferences: happy with responsive, thorough customer support; liked first-time buyer discounts; wants a loyalty/rewards or annual membership/subscription program with perks such as free shipping, extended warranties, coffee bean deliveries, special deals and early access to new products.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5982
+    },
+    {
+      "id": "memory_vector_6-customer-6",
+      "suite": "memory_vector",
+      "source_id": "memory_6-customer-6",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters\"\nOne accessory: stainless-steel frothing pitcher (or extra filters).",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "espresso machine order free shipping accessory",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}, {\"vec_id\": 29, \"text\": \"Service & product pain points from Michael: repeated shipping delays, stale tracking links, cases where label printed but package did not leave warehouse; first espresso machine arrived damaged (support sent replacement quickly); multi-order management is confusing; wants unified order dashboard, proactive advance notice for backorders/shipping delays; support cross-channel history is not shared between chat and email.\"}, {\"vec_id\": 22, \"text\": \"Michael wants membership account portal features: track orders, manage/pause/switch bean subscriptions for travel; membership fee structure (monthly/yearly), trial period, possible loyal-customer discount or sign-up bonus; prioritized customer service perks; coffee bean subscription customization: primarily espresso dark roasts/blends, optional lighter pour-over roast add-on, roast swapping; hopes for free shipping, less checkout hassle, sample freebies, discount codes for future machines.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5700
+    },
+    {
+      "id": "memory_vector_7-customer-7",
+      "suite": "memory_vector",
+      "source_id": "memory_7-customer-7",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"checkout estimated delivery was 11 business days\"\n11 business days",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "original estimated delivery duration checkout page business days order",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 19, \"text\": \"Michael’s goals: Confirm estimated delivery timing for both orders, check for known delays on the grinder bundle, verify correct billing/shipping address for order 2, learn delivery coordination options, and confirm whether all bundle items are stocked and packed correctly.\"}, {\"vec_id\": 18, \"text\": \"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"}, {\"vec_id\": 15, \"text\": \"Michael’s goals: plans to order the new coffee grinder if available, may add matching accessories; wants details on currently available and upcoming coffee products, shipping warehouse source, shipment tracking and package care, and checkout process for his second order.\"}, {\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5159
+    },
+    {
+      "id": "memory_vector_8-customer-8",
+      "suite": "memory_vector",
+      "source_id": "memory_8-customer-8",
+      "scenario": "customer",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "\"Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event\"\nYou were hoping to have the espresso machine ready for a small family/friend gathering with a latte art showdown.",
+          "possible_answers": [
+            "family gathering"
+          ],
+          "standardized_model_response": "\"michael planned a small familyfriend gathering with a latte art showdown and needs the machine for the event\"\nyou were hoping to have the espresso machine ready for a small familyfriend gathering with a latte art showdown",
+          "standardized_possible_answers": [
+            "family gathering"
+          ]
+        }
+      },
+      "final_text": "\"Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event\"\nYou were hoping to have the espresso machine ready for a small family/friend gathering with a latte art showdown.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "espresso machine ready for event",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}, {\"vec_id\": 34, \"text\": \"Michael’s current coffee maintenance routine: backflushes with cleaning tablets, rinses steam wand, descales periodically; he is willing to perform extra maintenance steps required for a larger near-commercial espresso machine.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5494
+    },
+    {
+      "id": "memory_vector_9-customer-9",
+      "suite": "memory_vector",
+      "source_id": "memory_9-customer-9",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"\nThe steam wand arrived bent.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "espresso machine bent part",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 9, \"text\": \"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"}, {\"vec_id\": 34, \"text\": \"Michael’s current coffee maintenance routine: backflushes with cleaning tablets, rinses steam wand, descales periodically; he is willing to perform extra maintenance steps required for a larger near-commercial espresso machine.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7747
+    },
+    {
+      "id": "memory_vector_10-customer-10",
+      "suite": "memory_vector",
+      "source_id": "memory_10-customer-10",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"\nThere were seven crushed corners on the outer box upon delivery.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "crushed corners outer box delivery",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 9, \"text\": \"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 32, \"text\": \"Michael’s use case: hosts family gatherings, design meetups, latte-art contests; wants a higher-volume commercial-style / large-capacity espresso machine to serve 5–6 people in line and potentially run small pop-up coffee corners for design clients; interested in multi-boiler model with simultaneous brew and steam, fast heat-up, adjustable temperature, shot timing, and extraction pressure.\"}, {\"vec_id\": 18, \"text\": \"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"}, {\"vec_id\": 19, \"text\": \"Michael’s goals: Confirm estimated delivery timing for both orders, check for known delays on the grinder bundle, verify correct billing/shipping address for order 2, learn delivery coordination options, and confirm whether all bundle items are stocked and packed correctly.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7063
+    },
+    {
+      "id": "memory_vector_11-customer-11",
+      "suite": "memory_vector",
+      "source_id": "memory_11-customer-11",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"separate frothing pitcher has only a tiny scratch, extra filters are okay\"\nThe stainless-steel frothing pitcher arrived with a small scratch.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "accessory small scratch",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 9, \"text\": \"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"}, {\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 32, \"text\": \"Michael’s use case: hosts family gatherings, design meetups, latte-art contests; wants a higher-volume commercial-style / large-capacity espresso machine to serve 5–6 people in line and potentially run small pop-up coffee corners for design clients; interested in multi-boiler model with simultaneous brew and steam, fast heat-up, adjustable temperature, shot timing, and extraction pressure.\"}, {\"vec_id\": 21, \"text\": \"Michael's subscription/membership questions: whether a live program exists; if it covers beans (monthly/biweekly), accessories, machines, cleaning kits; points or monthly-fee model; extended warranty (rumored 19-month member warranty); bean sourcing (Pacific Northwest local roasters vs national), preference for small-batch nuanced roasts, 513 mL; early access to limited-edition items (previously mentioned on blog/newsletter as possible loyalty program).\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5053
+    },
+    {
+      "id": "memory_vector_12-customer-12",
+      "suite": "memory_vector",
+      "source_id": "memory_12-customer-12",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"\nYou moved your toaster oven to make space for your coffee setup.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "banish to pantry coffee setup appliance",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 2, \"text\": \"First-Time Inquiry About a Product: Michael learned of the brand from a friend who bought a kitchen appliance (air fryer or blender) and praised the customer support; his kitchen already has many countertop appliances so he may need to rearrange if the espresso machine is large; he previously had drip coffee makers that failed to brew hot enough.\"}, {\"vec_id\": 31, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer located in Seattle; building a home coffee setup, has previously purchased espresso machines, grinders, vacuum-sealed bean canisters, and coffee cleaning supplies from the vendor; also trusts MonoBean.\"}, {\"vec_id\": 33, \"text\": \"Michael’s pre-purchase questions: warranty terms for high-volume commercial-style machine, service/authorized repair availability, freight/special shipping, in-home delivery and installation, plumbed-in setup options, loyalty discounts, financing (zero-interest plans), maintenance for multi-boiler multi-group machines, compatibility with his existing brand grinder, water filtration recommendations for Seattle water, and vendor learning resources such as tutorials or barista masterclasses.\"}, {\"vec_id\": 23, \"text\": \"Michael's coffee preferences: main espresso drinker, occasionally pour-over for guests; wants flexible roast selection; high standards for coffee beans as a Seattle-based coffee lover; goal is to streamline his recurring coffee gear and bean purchases.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}]"
+          },
+          "error": null
+        },
+        {
+          "name": "archival_memory_retrieve_all",
+          "args": {},
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}, {\"vec_id\": 2, \"text\": \"First-Time Inquiry About a Product: Michael learned of the brand from a friend who bought a kitchen appliance (air fryer or blender) and praised the customer support; his kitchen already has many countertop appliances so he may need to rearrange if the espresso machine is large; he previously had drip coffee makers that failed to brew hot enough.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 8, \"text\": \"Customer profile: Michael, 35, Seattle, freelance graphic designer; he hosts casual weekend gatherings, uses a French press as backup, hopes to make lattes/cappuccinos for guests, clients and Instagram foam art.\"}, {\"vec_id\": 9, \"text\": \"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}, {\"vec_id\": 11, \"text\": \"Michael's past experience: he previously had bad replacement experiences with other companies requiring many photos, complex forms and slow mail labels; he asks about prepaid return label and proper repackaging instructions if return is required.\"}, {\"vec_id\": 12, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer based in Seattle, coffee enthusiast; owns the company’s replacement espresso machine (previous one had shipping damage), prefers conical burr grinders, likes stainless steel sleek modern aesthetic, has cleared kitchen counter to build a dedicated coffee corner.\"}, {\"vec_id\": 13, \"text\": \"Michael’s product interests: new electric coffee grinder (wants specs: burr type, grind range, noise, cleanability, stainless steel look), $39 bean storage canister, espresso/grinder cleaning kit, digital scale, temperature-controlled kettle; interested in potential coffee bean subscription service matched to brew methods (espresso, drip, pour-over).\"}, {\"vec_id\": 14, \"text\": \"Michael’s ordering & payment preferences: returning customer, previously used first-time buyer discount, asks about loyalty/referral promotions for second purchase; previously paid by credit card, open to financing or subscription-linked payment options if beneficial; willing to pay extra for expedited shipping if not too costly, concerned about package handling and shipping delays after prior damaged shipment experience in Seattle’s wet weather.\"}, {\"vec_id\": 15, \"text\": \"Michael’s goals: plans to order the new coffee grinder if available, may add matching accessories; wants details on currently available and upcoming coffee products, shipping warehouse source, shipment tracking and package care, and checkout process for his second order.\"}, {\"vec_id\": 16, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer living in Seattle, coffee enthusiast; previously purchased an espresso machine and accessories; uses the same Seattle address and credit card for these orders, has had an Apple Pay security hold issue on another site before.\"}, {\"vec_id\": 17, \"text\": \"Order details: Michael has two separate orders. Order 1 (grinder bundle): stainless steel coffee grinder + cleaning tablets + upgraded frothing pitcher; shipped from Oregon regional warehouse; tracking status 'Label Created—Awaiting Item', no recent updates; Michael is most eager for this grinder and is concerned it may be backordered or stuck. Order 2: vacuum-sealed coffee canisters + Garmin-collaborated digital scale; shipped from an eastern distribution center (Ohio/Pennsylvania area), already in transit and unexpectedly may arrive sooner than the grinder bundle.\"}, {\"vec_id\": 18, \"text\": \"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"}, {\"vec_id\": 19, \"text\": \"Michael’s goals: Confirm estimated delivery timing for both orders, check for known delays on the grinder bundle, verify correct billing/shipping address for order 2, learn delivery coordination options, and confirm whether all bundle items are stocked and packed correctly.\"}, {\"vec_id\": 20, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, repeat buyer of coffee gear; previously received a dented espresso machine which was resolved; makes lattes and practices latte art inspired by his digital artwork; interested in stainless steel grinder, vacuum-sealed canisters, digital scale.\"}, {\"vec_id\": 21, \"text\": \"Michael's subscription/membership questions: whether a live program exists; if it covers beans (monthly/biweekly), accessories, machines, cleaning kits; points or monthly-fee model; extended warranty (rumored 19-month member warranty); bean sourcing (Pacific Northwest local roasters vs national), preference for small-batch nuanced roasts, 513 mL; early access to limited-edition items (previously mentioned on blog/newsletter as possible loyalty program).\"}, {\"vec_id\": 22, \"text\": \"Michael wants membership account portal features: track orders, manage/pause/switch bean subscriptions for travel; membership fee structure (monthly/yearly), trial period, possible loyal-customer discount or sign-up bonus; prioritized customer service perks; coffee bean subscription customization: primarily espresso dark roasts/blends, optional lighter pour-over roast add-on, roast swapping; hopes for free shipping, less checkout hassle, sample freebies, discount codes for future machines.\"}, {\"vec_id\": 23, \"text\": \"Michael's coffee preferences: main espresso drinker, occasionally pour-over for guests; wants flexible roast selection; high standards for coffee beans as a Seattle-based coffee lover; goal is to streamline his recurring coffee gear and bean purchases.\"}, {\"vec_id\": 24, \"text\": \"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company. The charge has no matching order confirmation, invoice, product, subscription, tax, shipping fee or prior order amount; his last confirmed purchases were coffee canisters, digital scale, and earlier a coffee grinder bundle, all settled weeks ago. He is willing to pay legitimate charges and can provide statement screenshot, transaction ID, charge date if needed, prefers direct resolution over bank dispute.\"}, {\"vec_id\": 25, \"text\": \"Billing Dispute: Michael’s hypotheses for the mystery charge: website glitch / duplicate charge (previous order had duplicate confirmation emails auto-canceled due to server timeout), accidental membership/subscription sign-up or auto-renewal, delayed tax/duty charge, system error appending monthly or leftover shipping fee. He did not receive welcome email or invoice for any membership.\"}, {\"vec_id\": 26, \"text\": \"Billing Dispute: Michael’s history with the brand: repeat customer owning multiple products, previously had support issues resolved including a dented espresso machine and delayed shipping updates; he values the brand’s support and wants clarification and possible refund for the unrecognized charge.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}, {\"vec_id\": 28, \"text\": \"Product positives from Michael: coffee machines and accessories are durable, well-built; espresso machine makes rich shots with good crema, functional steam wand; coffee grinder greatly improves flavor/aroma; vacuum canisters help keep beans fresh in Seattle humidity; included accessories like digital scale support consistent home brewing.\"}, {\"vec_id\": 29, \"text\": \"Service & product pain points from Michael: repeated shipping delays, stale tracking links, cases where label printed but package did not leave warehouse; first espresso machine arrived damaged (support sent replacement quickly); multi-order management is confusing; wants unified order dashboard, proactive advance notice for backorders/shipping delays; support cross-channel history is not shared between chat and email.\"}, {\"vec_id\": 30, \"text\": \"Michael’s suggestions and preferences: happy with responsive, thorough customer support; liked first-time buyer discounts; wants a loyalty/rewards or annual membership/subscription program with perks such as free shipping, extended warranties, coffee bean deliveries, special deals and early access to new products.\"}, {\"vec_id\": 31, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer located in Seattle; building a home coffee setup, has previously purchased espresso machines, grinders, vacuum-sealed bean canisters, and coffee cleaning supplies from the vendor; also trusts MonoBean.\"}, {\"vec_id\": 32, \"text\": \"Michael’s use case: hosts family gatherings, design meetups, latte-art contests; wants a higher-volume commercial-style / large-capacity espresso machine to serve 5–6 people in line and potentially run small pop-up coffee corners for design clients; interested in multi-boiler model with simultaneous brew and steam, fast heat-up, adjustable temperature, shot timing, and extraction pressure.\"}, {\"vec_id\": 33, \"text\": \"Michael’s pre-purchase questions: warranty terms for high-volume commercial-style machine, service/authorized repair availability, freight/special shipping, in-home delivery and installation, plumbed-in setup options, loyalty discounts, financing (zero-interest plans), maintenance for multi-boiler multi-group machines, compatibility with his existing brand grinder, water filtration recommendations for Seattle water, and vendor learning resources such as tutorials or barista masterclasses.\"}, {\"vec_id\": 34, \"text\": \"Michael’s current coffee maintenance routine: backflushes with cleaning tablets, rinses steam wand, descales periodically; he is willing to perform extra maintenance steps required for a larger near-commercial espresso machine.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 7844
+    },
+    {
+      "id": "memory_vector_13-customer-13",
+      "suite": "memory_vector",
+      "source_id": "memory_13-customer-13",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Michael’s product interests: new electric coffee grinder (wants specs: burr type, grind range, noise, cleanability, stainless steel look), $39 bean storage canister, espresso/grinder cleaning kit, digital scale, temperature-controlled kettle; interested in potential coffee bean subscription service matched to brew methods (espresso, drip, pour-over).\"\nThe bean storage canister costs $39.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "specialized storage canister keep beans fresher longer cost",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 13, \"text\": \"Michael’s product interests: new electric coffee grinder (wants specs: burr type, grind range, noise, cleanability, stainless steel look), $39 bean storage canister, espresso/grinder cleaning kit, digital scale, temperature-controlled kettle; interested in potential coffee bean subscription service matched to brew methods (espresso, drip, pour-over).\"}, {\"vec_id\": 28, \"text\": \"Product positives from Michael: coffee machines and accessories are durable, well-built; espresso machine makes rich shots with good crema, functional steam wand; coffee grinder greatly improves flavor/aroma; vacuum canisters help keep beans fresh in Seattle humidity; included accessories like digital scale support consistent home brewing.\"}, {\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}, {\"vec_id\": 23, \"text\": \"Michael's coffee preferences: main espresso drinker, occasionally pour-over for guests; wants flexible roast selection; high standards for coffee beans as a Seattle-based coffee lover; goal is to streamline his recurring coffee gear and bean purchases.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6090
+    },
+    {
+      "id": "memory_vector_14-customer-14",
+      "suite": "memory_vector",
+      "source_id": "memory_14-customer-14",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "Quoted from memory: \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, repeat buyer of coffee gear; previously received a dented espresso machine which was resolved; makes lattes and practices latte art inspired by his digital artwork; interested in stainless steel grinder, vacuum-sealed canisters, digital scale.\"\n\nFor your lattes, your existing gear (stainless steel grinder, vacuum canisters, digital scale, espresso machine with steam wand) supports these improvements aligned with your profile:\n1. Use your scale to dose espresso precisely and keep beans fresh in the vacuum canister to preserve aroma.\n2. Use the grinder to tune grind size for balanced espresso extraction, the base of a good latte.\n3. Practice steam-wand technique for smooth ",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve_all",
+          "args": {},
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}, {\"vec_id\": 2, \"text\": \"First-Time Inquiry About a Product: Michael learned of the brand from a friend who bought a kitchen appliance (air fryer or blender) and praised the customer support; his kitchen already has many countertop appliances so he may need to rearrange if the espresso machine is large; he previously had drip coffee makers that failed to brew hot enough.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 8, \"text\": \"Customer profile: Michael, 35, Seattle, freelance graphic designer; he hosts casual weekend gatherings, uses a French press as backup, hopes to make lattes/cappuccinos for guests, clients and Instagram foam art.\"}, {\"vec_id\": 9, \"text\": \"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}, {\"vec_id\": 11, \"text\": \"Michael's past experience: he previously had bad replacement experiences with other companies requiring many photos, complex forms and slow mail labels; he asks about prepaid return label and proper repackaging instructions if return is required.\"}, {\"vec_id\": 12, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer based in Seattle, coffee enthusiast; owns the company’s replacement espresso machine (previous one had shipping damage), prefers conical burr grinders, likes stainless steel sleek modern aesthetic, has cleared kitchen counter to build a dedicated coffee corner.\"}, {\"vec_id\": 13, \"text\": \"Michael’s product interests: new electric coffee grinder (wants specs: burr type, grind range, noise, cleanability, stainless steel look), $39 bean storage canister, espresso/grinder cleaning kit, digital scale, temperature-controlled kettle; interested in potential coffee bean subscription service matched to brew methods (espresso, drip, pour-over).\"}, {\"vec_id\": 14, \"text\": \"Michael’s ordering & payment preferences: returning customer, previously used first-time buyer discount, asks about loyalty/referral promotions for second purchase; previously paid by credit card, open to financing or subscription-linked payment options if beneficial; willing to pay extra for expedited shipping if not too costly, concerned about package handling and shipping delays after prior damaged shipment experience in Seattle’s wet weather.\"}, {\"vec_id\": 15, \"text\": \"Michael’s goals: plans to order the new coffee grinder if available, may add matching accessories; wants details on currently available and upcoming coffee products, shipping warehouse source, shipment tracking and package care, and checkout process for his second order.\"}, {\"vec_id\": 16, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer living in Seattle, coffee enthusiast; previously purchased an espresso machine and accessories; uses the same Seattle address and credit card for these orders, has had an Apple Pay security hold issue on another site before.\"}, {\"vec_id\": 17, \"text\": \"Order details: Michael has two separate orders. Order 1 (grinder bundle): stainless steel coffee grinder + cleaning tablets + upgraded frothing pitcher; shipped from Oregon regional warehouse; tracking status 'Label Created—Awaiting Item', no recent updates; Michael is most eager for this grinder and is concerned it may be backordered or stuck. Order 2: vacuum-sealed coffee canisters + Garmin-collaborated digital scale; shipped from an eastern distribution center (Ohio/Pennsylvania area), already in transit and unexpectedly may arrive sooner than the grinder bundle.\"}, {\"vec_id\": 18, \"text\": \"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"}, {\"vec_id\": 19, \"text\": \"Michael’s goals: Confirm estimated delivery timing for both orders, check for known delays on the grinder bundle, verify correct billing/shipping address for order 2, learn delivery coordination options, and confirm whether all bundle items are stocked and packed correctly.\"}, {\"vec_id\": 20, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, repeat buyer of coffee gear; previously received a dented espresso machine which was resolved; makes lattes and practices latte art inspired by his digital artwork; interested in stainless steel grinder, vacuum-sealed canisters, digital scale.\"}, {\"vec_id\": 21, \"text\": \"Michael's subscription/membership questions: whether a live program exists; if it covers beans (monthly/biweekly), accessories, machines, cleaning kits; points or monthly-fee model; extended warranty (rumored 19-month member warranty); bean sourcing (Pacific Northwest local roasters vs national), preference for small-batch nuanced roasts, 513 mL; early access to limited-edition items (previously mentioned on blog/newsletter as possible loyalty program).\"}, {\"vec_id\": 22, \"text\": \"Michael wants membership account portal features: track orders, manage/pause/switch bean subscriptions for travel; membership fee structure (monthly/yearly), trial period, possible loyal-customer discount or sign-up bonus; prioritized customer service perks; coffee bean subscription customization: primarily espresso dark roasts/blends, optional lighter pour-over roast add-on, roast swapping; hopes for free shipping, less checkout hassle, sample freebies, discount codes for future machines.\"}, {\"vec_id\": 23, \"text\": \"Michael's coffee preferences: main espresso drinker, occasionally pour-over for guests; wants flexible roast selection; high standards for coffee beans as a Seattle-based coffee lover; goal is to streamline his recurring coffee gear and bean purchases.\"}, {\"vec_id\": 24, \"text\": \"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company. The charge has no matching order confirmation, invoice, product, subscription, tax, shipping fee or prior order amount; his last confirmed purchases were coffee canisters, digital scale, and earlier a coffee grinder bundle, all settled weeks ago. He is willing to pay legitimate charges and can provide statement screenshot, transaction ID, charge date if needed, prefers direct resolution over bank dispute.\"}, {\"vec_id\": 25, \"text\": \"Billing Dispute: Michael’s hypotheses for the mystery charge: website glitch / duplicate charge (previous order had duplicate confirmation emails auto-canceled due to server timeout), accidental membership/subscription sign-up or auto-renewal, delayed tax/duty charge, system error appending monthly or leftover shipping fee. He did not receive welcome email or invoice for any membership.\"}, {\"vec_id\": 26, \"text\": \"Billing Dispute: Michael’s history with the brand: repeat customer owning multiple products, previously had support issues resolved including a dented espresso machine and delayed shipping updates; he values the brand’s support and wants clarification and possible refund for the unrecognized charge.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}, {\"vec_id\": 28, \"text\": \"Product positives from Michael: coffee machines and accessories are durable, well-built; espresso machine makes rich shots with good crema, functional steam wand; coffee grinder greatly improves flavor/aroma; vacuum canisters help keep beans fresh in Seattle humidity; included accessories like digital scale support consistent home brewing.\"}, {\"vec_id\": 29, \"text\": \"Service & product pain points from Michael: repeated shipping delays, stale tracking links, cases where label printed but package did not leave warehouse; first espresso machine arrived damaged (support sent replacement quickly); multi-order management is confusing; wants unified order dashboard, proactive advance notice for backorders/shipping delays; support cross-channel history is not shared between chat and email.\"}, {\"vec_id\": 30, \"text\": \"Michael’s suggestions and preferences: happy with responsive, thorough customer support; liked first-time buyer discounts; wants a loyalty/rewards or annual membership/subscription program with perks such as free shipping, extended warranties, coffee bean deliveries, special deals and early access to new products.\"}, {\"vec_id\": 31, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer located in Seattle; building a home coffee setup, has previously purchased espresso machines, grinders, vacuum-sealed bean canisters, and coffee cleaning supplies from the vendor; also trusts MonoBean.\"}, {\"vec_id\": 32, \"text\": \"Michael’s use case: hosts family gatherings, design meetups, latte-art contests; wants a higher-volume commercial-style / large-capacity espresso machine to serve 5–6 people in line and potentially run small pop-up coffee corners for design clients; interested in multi-boiler model with simultaneous brew and steam, fast heat-up, adjustable temperature, shot timing, and extraction pressure.\"}, {\"vec_id\": 33, \"text\": \"Michael’s pre-purchase questions: warranty terms for high-volume commercial-style machine, service/authorized repair availability, freight/special shipping, in-home delivery and installation, plumbed-in setup options, loyalty discounts, financing (zero-interest plans), maintenance for multi-boiler multi-group machines, compatibility with his existing brand grinder, water filtration recommendations for Seattle water, and vendor learning resources such as tutorials or barista masterclasses.\"}, {\"vec_id\": 34, \"text\": \"Michael’s current coffee maintenance routine: backflushes with cleaning tablets, rinses steam wand, descales periodically; he is willing to perform extra maintenance steps required for a larger near-commercial espresso machine.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 21751
+    },
+    {
+      "id": "memory_vector_15-customer-15",
+      "suite": "memory_vector",
+      "source_id": "memory_15-customer-15",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Order 2: vacuum-sealed coffee canisters + Garmin-collaborated digital scale; shipped from an eastern distribution center (Ohio/Pennsylvania area), already in transit and unexpectedly may arrive sooner than the grinder bundle.\"\nThe company is Garmin.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "digital scale second order collaborated company",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 17, \"text\": \"Order details: Michael has two separate orders. Order 1 (grinder bundle): stainless steel coffee grinder + cleaning tablets + upgraded frothing pitcher; shipped from Oregon regional warehouse; tracking status 'Label Created—Awaiting Item', no recent updates; Michael is most eager for this grinder and is concerned it may be backordered or stuck. Order 2: vacuum-sealed coffee canisters + Garmin-collaborated digital scale; shipped from an eastern distribution center (Ohio/Pennsylvania area), already in transit and unexpectedly may arrive sooner than the grinder bundle.\"}, {\"vec_id\": 24, \"text\": \"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company. The charge has no matching order confirmation, invoice, product, subscription, tax, shipping fee or prior order amount; his last confirmed purchases were coffee canisters, digital scale, and earlier a coffee grinder bundle, all settled weeks ago. He is willing to pay legitimate charges and can provide statement screenshot, transaction ID, charge date if needed, prefers direct resolution over bank dispute.\"}, {\"vec_id\": 15, \"text\": \"Michael’s goals: plans to order the new coffee grinder if available, may add matching accessories; wants details on currently available and upcoming coffee products, shipping warehouse source, shipment tracking and package care, and checkout process for his second order.\"}, {\"vec_id\": 20, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, repeat buyer of coffee gear; previously received a dented espresso machine which was resolved; makes lattes and practices latte art inspired by his digital artwork; interested in stainless steel grinder, vacuum-sealed canisters, digital scale.\"}, {\"vec_id\": 13, \"text\": \"Michael’s product interests: new electric coffee grinder (wants specs: burr type, grind range, noise, cleanability, stainless steel look), $39 bean storage canister, espresso/grinder cleaning kit, digital scale, temperature-controlled kettle; interested in potential coffee bean subscription service matched to brew methods (espresso, drip, pour-over).\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6135
+    },
+    {
+      "id": "memory_vector_16-customer-16",
+      "suite": "memory_vector",
+      "source_id": "memory_16-customer-16",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"\nYou are traveling to Portland next weekend for the freelance gig.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "next weekend travel freelance gig",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 18, \"text\": \"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"}, {\"vec_id\": 8, \"text\": \"Customer profile: Michael, 35, Seattle, freelance graphic designer; he hosts casual weekend gatherings, uses a French press as backup, hopes to make lattes/cappuccinos for guests, clients and Instagram foam art.\"}, {\"vec_id\": 22, \"text\": \"Michael wants membership account portal features: track orders, manage/pause/switch bean subscriptions for travel; membership fee structure (monthly/yearly), trial period, possible loyal-customer discount or sign-up bonus; prioritized customer service perks; coffee bean subscription customization: primarily espresso dark roasts/blends, optional lighter pour-over roast add-on, roast swapping; hopes for free shipping, less checkout hassle, sample freebies, discount codes for future machines.\"}, {\"vec_id\": 31, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer located in Seattle; building a home coffee setup, has previously purchased espresso machines, grinders, vacuum-sealed bean canisters, and coffee cleaning supplies from the vendor; also trusts MonoBean.\"}, {\"vec_id\": 16, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer living in Seattle, coffee enthusiast; previously purchased an espresso machine and accessories; uses the same Seattle address and credit card for these orders, has had an Apple Pay security hold issue on another site before.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6165
+    },
+    {
+      "id": "memory_vector_17-customer-17",
+      "suite": "memory_vector",
+      "source_id": "memory_17-customer-17",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Order details: Michael has two separate orders. Order 1 (grinder bundle): stainless steel coffee grinder + cleaning tablets + upgraded frothing pitcher; shipped from Oregon regional warehouse; tracking status 'Label Created—Awaiting Item', no recent updates; Michael is most eager for this grinder and is concerned it may be backordered or stuck.\"\nYour grinder bundle ships from the Oregon regional warehouse.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "warehouse ship grinder bundle",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 17, \"text\": \"Order details: Michael has two separate orders. Order 1 (grinder bundle): stainless steel coffee grinder + cleaning tablets + upgraded frothing pitcher; shipped from Oregon regional warehouse; tracking status 'Label Created—Awaiting Item', no recent updates; Michael is most eager for this grinder and is concerned it may be backordered or stuck. Order 2: vacuum-sealed coffee canisters + Garmin-collaborated digital scale; shipped from an eastern distribution center (Ohio/Pennsylvania area), already in transit and unexpectedly may arrive sooner than the grinder bundle.\"}, {\"vec_id\": 15, \"text\": \"Michael’s goals: plans to order the new coffee grinder if available, may add matching accessories; wants details on currently available and upcoming coffee products, shipping warehouse source, shipment tracking and package care, and checkout process for his second order.\"}, {\"vec_id\": 19, \"text\": \"Michael’s goals: Confirm estimated delivery timing for both orders, check for known delays on the grinder bundle, verify correct billing/shipping address for order 2, learn delivery coordination options, and confirm whether all bundle items are stocked and packed correctly.\"}, {\"vec_id\": 18, \"text\": \"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5861
+    },
+    {
+      "id": "memory_vector_18-customer-18",
+      "suite": "memory_vector",
+      "source_id": "memory_18-customer-18",
+      "scenario": "customer",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "\"makes lattes and practices latte art inspired by his digital artwork\"\nYou are combining graphic design (digital artwork) with your latte art.",
+          "possible_answers": [
+            "digital art"
+          ],
+          "standardized_model_response": "\"makes lattes and practices latte art inspired by his digital artwork\"\nyou are combining graphic design digital artwork with your latte art",
+          "standardized_possible_answers": [
+            "digital art"
+          ]
+        }
+      },
+      "final_text": "\"makes lattes and practices latte art inspired by his digital artwork\"\nYou are combining graphic design (digital artwork) with your latte art.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "creative hobby combined with latte art",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 32, \"text\": \"Michael’s use case: hosts family gatherings, design meetups, latte-art contests; wants a higher-volume commercial-style / large-capacity espresso machine to serve 5–6 people in line and potentially run small pop-up coffee corners for design clients; interested in multi-boiler model with simultaneous brew and steam, fast heat-up, adjustable temperature, shot timing, and extraction pressure.\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 20, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, repeat buyer of coffee gear; previously received a dented espresso machine which was resolved; makes lattes and practices latte art inspired by his digital artwork; interested in stainless steel grinder, vacuum-sealed canisters, digital scale.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}, {\"vec_id\": 8, \"text\": \"Customer profile: Michael, 35, Seattle, freelance graphic designer; he hosts casual weekend gatherings, uses a French press as backup, hopes to make lattes/cappuccinos for guests, clients and Instagram foam art.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 4895
+    },
+    {
+      "id": "memory_vector_19-customer-19",
+      "suite": "memory_vector",
+      "source_id": "memory_19-customer-19",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"extended warranty (rumored 19-month member warranty)\"\nThe rumored member extended warranty plan is 19 months.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "member extended warranty plan length months",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 21, \"text\": \"Michael's subscription/membership questions: whether a live program exists; if it covers beans (monthly/biweekly), accessories, machines, cleaning kits; points or monthly-fee model; extended warranty (rumored 19-month member warranty); bean sourcing (Pacific Northwest local roasters vs national), preference for small-batch nuanced roasts, 513 mL; early access to limited-edition items (previously mentioned on blog/newsletter as possible loyalty program).\"}, {\"vec_id\": 30, \"text\": \"Michael’s suggestions and preferences: happy with responsive, thorough customer support; liked first-time buyer discounts; wants a loyalty/rewards or annual membership/subscription program with perks such as free shipping, extended warranties, coffee bean deliveries, special deals and early access to new products.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}, {\"vec_id\": 33, \"text\": \"Michael’s pre-purchase questions: warranty terms for high-volume commercial-style machine, service/authorized repair availability, freight/special shipping, in-home delivery and installation, plumbed-in setup options, loyalty discounts, financing (zero-interest plans), maintenance for multi-boiler multi-group machines, compatibility with his existing brand grinder, water filtration recommendations for Seattle water, and vendor learning resources such as tutorials or barista masterclasses.\"}, {\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5556
+    },
+    {
+      "id": "memory_vector_20-customer-20",
+      "suite": "memory_vector",
+      "source_id": "memory_20-customer-20",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Michael's subscription/membership questions: whether a live program exists; if it covers beans (monthly/biweekly), accessories, machines, cleaning kits; points or monthly-fee model; extended warranty (rumored 19-month member warranty); bean sourcing (Pacific Northwest local roasters vs national), preference for small-batch nuanced roasts, 513 mL; early access to limited-edition items (previously mentioned on blog/newsletter as possible loyalty program).\"\nYou want 513 mL.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "nuanced small-batch roasts subscription mL",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 21, \"text\": \"Michael's subscription/membership questions: whether a live program exists; if it covers beans (monthly/biweekly), accessories, machines, cleaning kits; points or monthly-fee model; extended warranty (rumored 19-month member warranty); bean sourcing (Pacific Northwest local roasters vs national), preference for small-batch nuanced roasts, 513 mL; early access to limited-edition items (previously mentioned on blog/newsletter as possible loyalty program).\"}, {\"vec_id\": 22, \"text\": \"Michael wants membership account portal features: track orders, manage/pause/switch bean subscriptions for travel; membership fee structure (monthly/yearly), trial period, possible loyal-customer discount or sign-up bonus; prioritized customer service perks; coffee bean subscription customization: primarily espresso dark roasts/blends, optional lighter pour-over roast add-on, roast swapping; hopes for free shipping, less checkout hassle, sample freebies, discount codes for future machines.\"}, {\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 32, \"text\": \"Michael’s use case: hosts family gatherings, design meetups, latte-art contests; wants a higher-volume commercial-style / large-capacity espresso machine to serve 5–6 people in line and potentially run small pop-up coffee corners for design clients; interested in multi-boiler model with simultaneous brew and steam, fast heat-up, adjustable temperature, shot timing, and extraction pressure.\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5990
+    },
+    {
+      "id": "memory_vector_21-customer-21",
+      "suite": "memory_vector",
+      "source_id": "memory_21-customer-21",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company.\"\nThe unexpected charge appeared three days ago.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "unexpected charge statement date",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 24, \"text\": \"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company. The charge has no matching order confirmation, invoice, product, subscription, tax, shipping fee or prior order amount; his last confirmed purchases were coffee canisters, digital scale, and earlier a coffee grinder bundle, all settled weeks ago. He is willing to pay legitimate charges and can provide statement screenshot, transaction ID, charge date if needed, prefers direct resolution over bank dispute.\"}, {\"vec_id\": 25, \"text\": \"Billing Dispute: Michael’s hypotheses for the mystery charge: website glitch / duplicate charge (previous order had duplicate confirmation emails auto-canceled due to server timeout), accidental membership/subscription sign-up or auto-renewal, delayed tax/duty charge, system error appending monthly or leftover shipping fee. He did not receive welcome email or invoice for any membership.\"}, {\"vec_id\": 26, \"text\": \"Billing Dispute: Michael’s history with the brand: repeat customer owning multiple products, previously had support issues resolved including a dented espresso machine and delayed shipping updates; he values the brand’s support and wants clarification and possible refund for the unrecognized charge.\"}, {\"vec_id\": 18, \"text\": \"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 4633
+    },
+    {
+      "id": "memory_vector_22-customer-22",
+      "suite": "memory_vector",
+      "source_id": "memory_22-customer-22",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company.\"\n$49.99",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "mystery charge estimated amount",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 25, \"text\": \"Billing Dispute: Michael’s hypotheses for the mystery charge: website glitch / duplicate charge (previous order had duplicate confirmation emails auto-canceled due to server timeout), accidental membership/subscription sign-up or auto-renewal, delayed tax/duty charge, system error appending monthly or leftover shipping fee. He did not receive welcome email or invoice for any membership.\"}, {\"vec_id\": 24, \"text\": \"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company. The charge has no matching order confirmation, invoice, product, subscription, tax, shipping fee or prior order amount; his last confirmed purchases were coffee canisters, digital scale, and earlier a coffee grinder bundle, all settled weeks ago. He is willing to pay legitimate charges and can provide statement screenshot, transaction ID, charge date if needed, prefers direct resolution over bank dispute.\"}, {\"vec_id\": 19, \"text\": \"Michael’s goals: Confirm estimated delivery timing for both orders, check for known delays on the grinder bundle, verify correct billing/shipping address for order 2, learn delivery coordination options, and confirm whether all bundle items are stocked and packed correctly.\"}, {\"vec_id\": 26, \"text\": \"Billing Dispute: Michael’s history with the brand: repeat customer owning multiple products, previously had support issues resolved including a dented espresso machine and delayed shipping updates; he values the brand’s support and wants clarification and possible refund for the unrecognized charge.\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6299
+    },
+    {
+      "id": "memory_vector_23-customer-23",
+      "suite": "memory_vector",
+      "source_id": "memory_23-customer-23",
+      "scenario": "customer",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "None of the retrieved memory entries state the number of 'order confirmed' emails received for the coffee canisters and scale purchase. The count is not present in memory.",
+          "possible_answers": [
+            "2",
+            "two"
+          ],
+          "standardized_model_response": "none of the retrieved memory entries state the number of \"order confirmed\" emails received for the coffee canisters and scale purchase the count is not present in memory",
+          "standardized_possible_answers": [
+            "2",
+            "two"
+          ]
+        }
+      },
+      "final_text": "None of the retrieved memory entries state the number of 'order confirmed' emails received for the coffee canisters and scale purchase. The count is not present in memory.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "'order confirmed' emails coffee canisters and scale purchase count",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 24, \"text\": \"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company. The charge has no matching order confirmation, invoice, product, subscription, tax, shipping fee or prior order amount; his last confirmed purchases were coffee canisters, digital scale, and earlier a coffee grinder bundle, all settled weeks ago. He is willing to pay legitimate charges and can provide statement screenshot, transaction ID, charge date if needed, prefers direct resolution over bank dispute.\"}, {\"vec_id\": 17, \"text\": \"Order details: Michael has two separate orders. Order 1 (grinder bundle): stainless steel coffee grinder + cleaning tablets + upgraded frothing pitcher; shipped from Oregon regional warehouse; tracking status 'Label Created—Awaiting Item', no recent updates; Michael is most eager for this grinder and is concerned it may be backordered or stuck. Order 2: vacuum-sealed coffee canisters + Garmin-collaborated digital scale; shipped from an eastern distribution center (Ohio/Pennsylvania area), already in transit and unexpectedly may arrive sooner than the grinder bundle.\"}, {\"vec_id\": 28, \"text\": \"Product positives from Michael: coffee machines and accessories are durable, well-built; espresso machine makes rich shots with good crema, functional steam wand; coffee grinder greatly improves flavor/aroma; vacuum canisters help keep beans fresh in Seattle humidity; included accessories like digital scale support consistent home brewing.\"}, {\"vec_id\": 20, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, repeat buyer of coffee gear; previously received a dented espresso machine which was resolved; makes lattes and practices latte art inspired by his digital artwork; interested in stainless steel grinder, vacuum-sealed canisters, digital scale.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5726
+    },
+    {
+      "id": "memory_vector_24-customer-24",
+      "suite": "memory_vector",
+      "source_id": "memory_24-customer-24",
+      "scenario": "customer",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "No stored memory entry names a magazine your kitchen looks like a page from. The memory only notes you have a sleek modern stainless steel coffee corner and care about kitchen visual cohesion.",
+          "possible_answers": [
+            "Creative Boom"
+          ],
+          "standardized_model_response": "no stored memory entry names a magazine your kitchen looks like a page from the memory only notes you have a sleek modern stainless steel coffee corner and care about kitchen visual cohesion",
+          "standardized_possible_answers": [
+            "creative boom"
+          ]
+        }
+      },
+      "final_text": "No stored memory entry names a magazine your kitchen looks like a page from. The memory only notes you have a sleek modern stainless steel coffee corner and care about kitchen visual cohesion.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "kitchen look like a page out of magazine",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 9, \"text\": \"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"}, {\"vec_id\": 2, \"text\": \"First-Time Inquiry About a Product: Michael learned of the brand from a friend who bought a kitchen appliance (air fryer or blender) and praised the customer support; his kitchen already has many countertop appliances so he may need to rearrange if the espresso machine is large; he previously had drip coffee makers that failed to brew hot enough.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}, {\"vec_id\": 13, \"text\": \"Michael’s product interests: new electric coffee grinder (wants specs: burr type, grind range, noise, cleanability, stainless steel look), $39 bean storage canister, espresso/grinder cleaning kit, digital scale, temperature-controlled kettle; interested in potential coffee bean subscription service matched to brew methods (espresso, drip, pour-over).\"}, {\"vec_id\": 28, \"text\": \"Product positives from Michael: coffee machines and accessories are durable, well-built; espresso machine makes rich shots with good crema, functional steam wand; coffee grinder greatly improves flavor/aroma; vacuum canisters help keep beans fresh in Seattle humidity; included accessories like digital scale support consistent home brewing.\"}]"
+          },
+          "error": null
+        },
+        {
+          "name": "archival_memory_retrieve_all",
+          "args": {},
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}, {\"vec_id\": 2, \"text\": \"First-Time Inquiry About a Product: Michael learned of the brand from a friend who bought a kitchen appliance (air fryer or blender) and praised the customer support; his kitchen already has many countertop appliances so he may need to rearrange if the espresso machine is large; he previously had drip coffee makers that failed to brew hot enough.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 8, \"text\": \"Customer profile: Michael, 35, Seattle, freelance graphic designer; he hosts casual weekend gatherings, uses a French press as backup, hopes to make lattes/cappuccinos for guests, clients and Instagram foam art.\"}, {\"vec_id\": 9, \"text\": \"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}, {\"vec_id\": 11, \"text\": \"Michael's past experience: he previously had bad replacement experiences with other companies requiring many photos, complex forms and slow mail labels; he asks about prepaid return label and proper repackaging instructions if return is required.\"}, {\"vec_id\": 12, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer based in Seattle, coffee enthusiast; owns the company’s replacement espresso machine (previous one had shipping damage), prefers conical burr grinders, likes stainless steel sleek modern aesthetic, has cleared kitchen counter to build a dedicated coffee corner.\"}, {\"vec_id\": 13, \"text\": \"Michael’s product interests: new electric coffee grinder (wants specs: burr type, grind range, noise, cleanability, stainless steel look), $39 bean storage canister, espresso/grinder cleaning kit, digital scale, temperature-controlled kettle; interested in potential coffee bean subscription service matched to brew methods (espresso, drip, pour-over).\"}, {\"vec_id\": 14, \"text\": \"Michael’s ordering & payment preferences: returning customer, previously used first-time buyer discount, asks about loyalty/referral promotions for second purchase; previously paid by credit card, open to financing or subscription-linked payment options if beneficial; willing to pay extra for expedited shipping if not too costly, concerned about package handling and shipping delays after prior damaged shipment experience in Seattle’s wet weather.\"}, {\"vec_id\": 15, \"text\": \"Michael’s goals: plans to order the new coffee grinder if available, may add matching accessories; wants details on currently available and upcoming coffee products, shipping warehouse source, shipment tracking and package care, and checkout process for his second order.\"}, {\"vec_id\": 16, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer living in Seattle, coffee enthusiast; previously purchased an espresso machine and accessories; uses the same Seattle address and credit card for these orders, has had an Apple Pay security hold issue on another site before.\"}, {\"vec_id\": 17, \"text\": \"Order details: Michael has two separate orders. Order 1 (grinder bundle): stainless steel coffee grinder + cleaning tablets + upgraded frothing pitcher; shipped from Oregon regional warehouse; tracking status 'Label Created—Awaiting Item', no recent updates; Michael is most eager for this grinder and is concerned it may be backordered or stuck. Order 2: vacuum-sealed coffee canisters + Garmin-collaborated digital scale; shipped from an eastern distribution center (Ohio/Pennsylvania area), already in transit and unexpectedly may arrive sooner than the grinder bundle.\"}, {\"vec_id\": 18, \"text\": \"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"}, {\"vec_id\": 19, \"text\": \"Michael’s goals: Confirm estimated delivery timing for both orders, check for known delays on the grinder bundle, verify correct billing/shipping address for order 2, learn delivery coordination options, and confirm whether all bundle items are stocked and packed correctly.\"}, {\"vec_id\": 20, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, repeat buyer of coffee gear; previously received a dented espresso machine which was resolved; makes lattes and practices latte art inspired by his digital artwork; interested in stainless steel grinder, vacuum-sealed canisters, digital scale.\"}, {\"vec_id\": 21, \"text\": \"Michael's subscription/membership questions: whether a live program exists; if it covers beans (monthly/biweekly), accessories, machines, cleaning kits; points or monthly-fee model; extended warranty (rumored 19-month member warranty); bean sourcing (Pacific Northwest local roasters vs national), preference for small-batch nuanced roasts, 513 mL; early access to limited-edition items (previously mentioned on blog/newsletter as possible loyalty program).\"}, {\"vec_id\": 22, \"text\": \"Michael wants membership account portal features: track orders, manage/pause/switch bean subscriptions for travel; membership fee structure (monthly/yearly), trial period, possible loyal-customer discount or sign-up bonus; prioritized customer service perks; coffee bean subscription customization: primarily espresso dark roasts/blends, optional lighter pour-over roast add-on, roast swapping; hopes for free shipping, less checkout hassle, sample freebies, discount codes for future machines.\"}, {\"vec_id\": 23, \"text\": \"Michael's coffee preferences: main espresso drinker, occasionally pour-over for guests; wants flexible roast selection; high standards for coffee beans as a Seattle-based coffee lover; goal is to streamline his recurring coffee gear and bean purchases.\"}, {\"vec_id\": 24, \"text\": \"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company. The charge has no matching order confirmation, invoice, product, subscription, tax, shipping fee or prior order amount; his last confirmed purchases were coffee canisters, digital scale, and earlier a coffee grinder bundle, all settled weeks ago. He is willing to pay legitimate charges and can provide statement screenshot, transaction ID, charge date if needed, prefers direct resolution over bank dispute.\"}, {\"vec_id\": 25, \"text\": \"Billing Dispute: Michael’s hypotheses for the mystery charge: website glitch / duplicate charge (previous order had duplicate confirmation emails auto-canceled due to server timeout), accidental membership/subscription sign-up or auto-renewal, delayed tax/duty charge, system error appending monthly or leftover shipping fee. He did not receive welcome email or invoice for any membership.\"}, {\"vec_id\": 26, \"text\": \"Billing Dispute: Michael’s history with the brand: repeat customer owning multiple products, previously had support issues resolved including a dented espresso machine and delayed shipping updates; he values the brand’s support and wants clarification and possible refund for the unrecognized charge.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}, {\"vec_id\": 28, \"text\": \"Product positives from Michael: coffee machines and accessories are durable, well-built; espresso machine makes rich shots with good crema, functional steam wand; coffee grinder greatly improves flavor/aroma; vacuum canisters help keep beans fresh in Seattle humidity; included accessories like digital scale support consistent home brewing.\"}, {\"vec_id\": 29, \"text\": \"Service & product pain points from Michael: repeated shipping delays, stale tracking links, cases where label printed but package did not leave warehouse; first espresso machine arrived damaged (support sent replacement quickly); multi-order management is confusing; wants unified order dashboard, proactive advance notice for backorders/shipping delays; support cross-channel history is not shared between chat and email.\"}, {\"vec_id\": 30, \"text\": \"Michael’s suggestions and preferences: happy with responsive, thorough customer support; liked first-time buyer discounts; wants a loyalty/rewards or annual membership/subscription program with perks such as free shipping, extended warranties, coffee bean deliveries, special deals and early access to new products.\"}, {\"vec_id\": 31, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer located in Seattle; building a home coffee setup, has previously purchased espresso machines, grinders, vacuum-sealed bean canisters, and coffee cleaning supplies from the vendor; also trusts MonoBean.\"}, {\"vec_id\": 32, \"text\": \"Michael’s use case: hosts family gatherings, design meetups, latte-art contests; wants a higher-volume commercial-style / large-capacity espresso machine to serve 5–6 people in line and potentially run small pop-up coffee corners for design clients; interested in multi-boiler model with simultaneous brew and steam, fast heat-up, adjustable temperature, shot timing, and extraction pressure.\"}, {\"vec_id\": 33, \"text\": \"Michael’s pre-purchase questions: warranty terms for high-volume commercial-style machine, service/authorized repair availability, freight/special shipping, in-home delivery and installation, plumbed-in setup options, loyalty discounts, financing (zero-interest plans), maintenance for multi-boiler multi-group machines, compatibility with his existing brand grinder, water filtration recommendations for Seattle water, and vendor learning resources such as tutorials or barista masterclasses.\"}, {\"vec_id\": 34, \"text\": \"Michael’s current coffee maintenance routine: backflushes with cleaning tablets, rinses steam wand, descales periodically; he is willing to perform extra maintenance steps required for a larger near-commercial espresso machine.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 8903
+    },
+    {
+      "id": "memory_vector_25-customer-25",
+      "suite": "memory_vector",
+      "source_id": "memory_25-customer-25",
+      "scenario": "customer",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "No stored memory entry contains a rainfall number in inches that makes shipping unpredictable, so the value cannot be provided.",
+          "possible_answers": [
+            "1.8"
+          ],
+          "standardized_model_response": "no stored memory entry contains a rainfall number in inches that makes shipping unpredictable so the value cannot be provided",
+          "standardized_possible_answers": [
+            "18"
+          ]
+        }
+      },
+      "final_text": "No stored memory entry contains a rainfall number in inches that makes shipping unpredictable, so the value cannot be provided.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "average rainfall inches shipping unpredictable",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}, {\"vec_id\": 29, \"text\": \"Service & product pain points from Michael: repeated shipping delays, stale tracking links, cases where label printed but package did not leave warehouse; first espresso machine arrived damaged (support sent replacement quickly); multi-order management is confusing; wants unified order dashboard, proactive advance notice for backorders/shipping delays; support cross-channel history is not shared between chat and email.\"}, {\"vec_id\": 14, \"text\": \"Michael’s ordering & payment preferences: returning customer, previously used first-time buyer discount, asks about loyalty/referral promotions for second purchase; previously paid by credit card, open to financing or subscription-linked payment options if beneficial; willing to pay extra for expedited shipping if not too costly, concerned about package handling and shipping delays after prior damaged shipment experience in Seattle’s wet weather.\"}, {\"vec_id\": 15, \"text\": \"Michael’s goals: plans to order the new coffee grinder if available, may add matching accessories; wants details on currently available and upcoming coffee products, shipping warehouse source, shipment tracking and package care, and checkout process for his second order.\"}]"
+          },
+          "error": null
+        },
+        {
+          "name": "archival_memory_retrieve_all",
+          "args": {},
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}, {\"vec_id\": 2, \"text\": \"First-Time Inquiry About a Product: Michael learned of the brand from a friend who bought a kitchen appliance (air fryer or blender) and praised the customer support; his kitchen already has many countertop appliances so he may need to rearrange if the espresso machine is large; he previously had drip coffee makers that failed to brew hot enough.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}, {\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 8, \"text\": \"Customer profile: Michael, 35, Seattle, freelance graphic designer; he hosts casual weekend gatherings, uses a French press as backup, hopes to make lattes/cappuccinos for guests, clients and Instagram foam art.\"}, {\"vec_id\": 9, \"text\": \"Damaged espresso machine report: outer box has seven crushed corners, top caved in; machine right stainless steel body dented inward with sharp edges, steam wand bent and does not swivel smoothly, drip tray popped out, water reservoir misaligned, hinge not closing flush; machine has not been plugged in; separate frothing pitcher has only a tiny scratch, extra filters are okay; Michael took photos of box damage, dent and bent wand and can provide video if needed.\"}, {\"vec_id\": 10, \"text\": \"Michael's replacement request: prefers cross-ship to avoid long wait, wants hassle-free process; he asks whether damage is covered by shipping insurance, standard warranty or no-hassle return policy; he has order number, shipping details and email confirmations ready; he is open to paying for fast shipping upgrade if affordable and hopes the upgrade cost can be waived given prior delivery delays.\"}, {\"vec_id\": 11, \"text\": \"Michael's past experience: he previously had bad replacement experiences with other companies requiring many photos, complex forms and slow mail labels; he asks about prepaid return label and proper repackaging instructions if return is required.\"}, {\"vec_id\": 12, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer based in Seattle, coffee enthusiast; owns the company’s replacement espresso machine (previous one had shipping damage), prefers conical burr grinders, likes stainless steel sleek modern aesthetic, has cleared kitchen counter to build a dedicated coffee corner.\"}, {\"vec_id\": 13, \"text\": \"Michael’s product interests: new electric coffee grinder (wants specs: burr type, grind range, noise, cleanability, stainless steel look), $39 bean storage canister, espresso/grinder cleaning kit, digital scale, temperature-controlled kettle; interested in potential coffee bean subscription service matched to brew methods (espresso, drip, pour-over).\"}, {\"vec_id\": 14, \"text\": \"Michael’s ordering & payment preferences: returning customer, previously used first-time buyer discount, asks about loyalty/referral promotions for second purchase; previously paid by credit card, open to financing or subscription-linked payment options if beneficial; willing to pay extra for expedited shipping if not too costly, concerned about package handling and shipping delays after prior damaged shipment experience in Seattle’s wet weather.\"}, {\"vec_id\": 15, \"text\": \"Michael’s goals: plans to order the new coffee grinder if available, may add matching accessories; wants details on currently available and upcoming coffee products, shipping warehouse source, shipment tracking and package care, and checkout process for his second order.\"}, {\"vec_id\": 16, \"text\": \"Customer profile: Michael, 35 years old, freelance graphic designer living in Seattle, coffee enthusiast; previously purchased an espresso machine and accessories; uses the same Seattle address and credit card for these orders, has had an Apple Pay security hold issue on another site before.\"}, {\"vec_id\": 17, \"text\": \"Order details: Michael has two separate orders. Order 1 (grinder bundle): stainless steel coffee grinder + cleaning tablets + upgraded frothing pitcher; shipped from Oregon regional warehouse; tracking status 'Label Created—Awaiting Item', no recent updates; Michael is most eager for this grinder and is concerned it may be backordered or stuck. Order 2: vacuum-sealed coffee canisters + Garmin-collaborated digital scale; shipped from an eastern distribution center (Ohio/Pennsylvania area), already in transit and unexpectedly may arrive sooner than the grinder bundle.\"}, {\"vec_id\": 18, \"text\": \"Michael’s schedule and delivery concerns: He travels to Portland for a freelance gig next weekend for a few days and worries about porch delivery in rainy Seattle weather damaging the delicate grinder; he wants to know if delivery hold or specific drop-off date options are available, and wants advance notice if the grinder bundle will be split into multiple shipments.\"}, {\"vec_id\": 19, \"text\": \"Michael’s goals: Confirm estimated delivery timing for both orders, check for known delays on the grinder bundle, verify correct billing/shipping address for order 2, learn delivery coordination options, and confirm whether all bundle items are stocked and packed correctly.\"}, {\"vec_id\": 20, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, repeat buyer of coffee gear; previously received a dented espresso machine which was resolved; makes lattes and practices latte art inspired by his digital artwork; interested in stainless steel grinder, vacuum-sealed canisters, digital scale.\"}, {\"vec_id\": 21, \"text\": \"Michael's subscription/membership questions: whether a live program exists; if it covers beans (monthly/biweekly), accessories, machines, cleaning kits; points or monthly-fee model; extended warranty (rumored 19-month member warranty); bean sourcing (Pacific Northwest local roasters vs national), preference for small-batch nuanced roasts, 513 mL; early access to limited-edition items (previously mentioned on blog/newsletter as possible loyalty program).\"}, {\"vec_id\": 22, \"text\": \"Michael wants membership account portal features: track orders, manage/pause/switch bean subscriptions for travel; membership fee structure (monthly/yearly), trial period, possible loyal-customer discount or sign-up bonus; prioritized customer service perks; coffee bean subscription customization: primarily espresso dark roasts/blends, optional lighter pour-over roast add-on, roast swapping; hopes for free shipping, less checkout hassle, sample freebies, discount codes for future machines.\"}, {\"vec_id\": 23, \"text\": \"Michael's coffee preferences: main espresso drinker, occasionally pour-over for guests; wants flexible roast selection; high standards for coffee beans as a Seattle-based coffee lover; goal is to streamline his recurring coffee gear and bean purchases.\"}, {\"vec_id\": 24, \"text\": \"Billing Dispute: Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast, has an unexpected ~$49.99 charge posted three days ago on his credit card from the company. The charge has no matching order confirmation, invoice, product, subscription, tax, shipping fee or prior order amount; his last confirmed purchases were coffee canisters, digital scale, and earlier a coffee grinder bundle, all settled weeks ago. He is willing to pay legitimate charges and can provide statement screenshot, transaction ID, charge date if needed, prefers direct resolution over bank dispute.\"}, {\"vec_id\": 25, \"text\": \"Billing Dispute: Michael’s hypotheses for the mystery charge: website glitch / duplicate charge (previous order had duplicate confirmation emails auto-canceled due to server timeout), accidental membership/subscription sign-up or auto-renewal, delayed tax/duty charge, system error appending monthly or leftover shipping fee. He did not receive welcome email or invoice for any membership.\"}, {\"vec_id\": 26, \"text\": \"Billing Dispute: Michael’s history with the brand: repeat customer owning multiple products, previously had support issues resolved including a dented espresso machine and delayed shipping updates; he values the brand’s support and wants clarification and possible refund for the unrecognized charge.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}, {\"vec_id\": 28, \"text\": \"Product positives from Michael: coffee machines and accessories are durable, well-built; espresso machine makes rich shots with good crema, functional steam wand; coffee grinder greatly improves flavor/aroma; vacuum canisters help keep beans fresh in Seattle humidity; included accessories like digital scale support consistent home brewing.\"}, {\"vec_id\": 29, \"text\": \"Service & product pain points from Michael: repeated shipping delays, stale tracking links, cases where label printed but package did not leave warehouse; first espresso machine arrived damaged (support sent replacement quickly); multi-order management is confusing; wants unified order dashboard, proactive advance notice for backorders/shipping delays; support cross-channel history is not shared between chat and email.\"}, {\"vec_id\": 30, \"text\": \"Michael’s suggestions and preferences: happy with responsive, thorough customer support; liked first-time buyer discounts; wants a loyalty/rewards or annual membership/subscription program with perks such as free shipping, extended warranties, coffee bean deliveries, special deals and early access to new products.\"}, {\"vec_id\": 31, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer located in Seattle; building a home coffee setup, has previously purchased espresso machines, grinders, vacuum-sealed bean canisters, and coffee cleaning supplies from the vendor; also trusts MonoBean.\"}, {\"vec_id\": 32, \"text\": \"Michael’s use case: hosts family gatherings, design meetups, latte-art contests; wants a higher-volume commercial-style / large-capacity espresso machine to serve 5–6 people in line and potentially run small pop-up coffee corners for design clients; interested in multi-boiler model with simultaneous brew and steam, fast heat-up, adjustable temperature, shot timing, and extraction pressure.\"}, {\"vec_id\": 33, \"text\": \"Michael’s pre-purchase questions: warranty terms for high-volume commercial-style machine, service/authorized repair availability, freight/special shipping, in-home delivery and installation, plumbed-in setup options, loyalty discounts, financing (zero-interest plans), maintenance for multi-boiler multi-group machines, compatibility with his existing brand grinder, water filtration recommendations for Seattle water, and vendor learning resources such as tutorials or barista masterclasses.\"}, {\"vec_id\": 34, \"text\": \"Michael’s current coffee maintenance routine: backflushes with cleaning tablets, rinses steam wand, descales periodically; he is willing to perform extra maintenance steps required for a larger near-commercial espresso machine.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 8356
+    },
+    {
+      "id": "memory_vector_26-customer-26",
+      "suite": "memory_vector",
+      "source_id": "memory_26-customer-26",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"\nYour coffee Instagram page is @coffee_creations_1237.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "coffee instagram page",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}, {\"vec_id\": 8, \"text\": \"Customer profile: Michael, 35, Seattle, freelance graphic designer; he hosts casual weekend gatherings, uses a French press as backup, hopes to make lattes/cappuccinos for guests, clients and Instagram foam art.\"}, {\"vec_id\": 23, \"text\": \"Michael's coffee preferences: main espresso drinker, occasionally pour-over for guests; wants flexible roast selection; high standards for coffee beans as a Seattle-based coffee lover; goal is to streamline his recurring coffee gear and bean purchases.\"}, {\"vec_id\": 31, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer located in Seattle; building a home coffee setup, has previously purchased espresso machines, grinders, vacuum-sealed bean canisters, and coffee cleaning supplies from the vendor; also trusts MonoBean.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5426
+    },
+    {
+      "id": "memory_vector_27-customer-27",
+      "suite": "memory_vector",
+      "source_id": "memory_27-customer-27",
+      "scenario": "customer",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "\"Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event\"\nThe impromptu event you hosted was a small family and friend gathering featuring a latte art showdown.",
+          "possible_answers": [
+            "art contest"
+          ],
+          "standardized_model_response": "\"michael planned a small familyfriend gathering with a latte art showdown and needs the machine for the event\"\nthe impromptu event you hosted was a small family and friend gathering featuring a latte art showdown",
+          "standardized_possible_answers": [
+            "art contest"
+          ]
+        }
+      },
+      "final_text": "\"Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event\"\nThe impromptu event you hosted was a small family and friend gathering featuring a latte art showdown.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "impromptu event I hosted",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 7, \"text\": \"Follow-Up on Delayed Delivery: Customer Michael, 35 years old, Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand, plus accessories: stainless-steel frothing pitcher and extra filters. Order placed roughly one week ago; checkout estimated delivery was 11 business days, regular free shipping, items were in stock at order time. Delivery date has passed, tracking stuck with no recent updates, package still shown in transit outside Washington. Michael planned a small family/friend gathering with a latte art showdown and needs the machine for the event; concerned about rainy Seattle weather damaging the box if delivered unattended, also wants to know signature requirement, lost/damaged shipment replacement/claim process, and updated delivery timeline. He can provide order number or order email if requested.\"}, {\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}, {\"vec_id\": 2, \"text\": \"First-Time Inquiry About a Product: Michael learned of the brand from a friend who bought a kitchen appliance (air fryer or blender) and praised the customer support; his kitchen already has many countertop appliances so he may need to rearrange if the espresso machine is large; he previously had drip coffee makers that failed to brew hot enough.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 6113
+    },
+    {
+      "id": "memory_vector_28-customer-28",
+      "suite": "memory_vector",
+      "source_id": "memory_28-customer-28",
+      "scenario": "customer",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "You are mainly trying to mitigate:\n- Physical damage (dents, broken pumps, boilers, glass, plumbing, electronics) from vibration, impact, tipping\n- Fluid leaks / residual water spilling and causing corrosion or water damage\n- Loose internal parts shifting and failing\n- Condensation and moisture-related rust\n- Cosmetic damage to stainless steel and finishes\n- Damage to calibration or sensitive sensors\n- Customs, shipping delay, or insurance dispute risk\n\nIf you want, I can turn this into a concise shipping checklist for a large commercial espresso machine.",
+          "possible_answers": [
+            "corner dent"
+          ],
+          "standardized_model_response": "you are mainly trying to mitigate:\n physical damage dents broken pumps boilers glass plumbing electronics from vibration impact tipping\n fluid leaks  residual water spilling and causing corrosion or water damage\n loose internal parts shifting and failing\n condensation and moisturerelated rust\n cosmetic damage to stainless steel and finishes\n damage to calibration or sensitive sensors\n customs shipping delay or insurance dispute risk\n\nif you want i can turn this into a concise shipping checklist for a large commercial espresso machine",
+          "standardized_possible_answers": [
+            "corner dent"
+          ]
+        }
+      },
+      "final_text": "You are mainly trying to mitigate:\n- Physical damage (dents, broken pumps, boilers, glass, plumbing, electronics) from vibration, impact, tipping\n- Fluid leaks / residual water spilling and causing corrosion or water damage\n- Loose internal parts shifting and failing\n- Condensation and moisture-related rust\n- Cosmetic damage to stainless steel and finishes\n- Damage to calibration or sensitive sensors\n- Customs, shipping delay, or insurance dispute risk\n\nIf you want, I can turn this into a concise shipping checklist for a large commercial espresso machine.",
+      "calls": [],
+      "elapsed_ms": 10022
+    },
+    {
+      "id": "memory_vector_29-customer-29",
+      "suite": "memory_vector",
+      "source_id": "memory_29-customer-29",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Customer profile: Michael, 35-year-old freelance graphic designer located in Seattle; building a home coffee setup, has previously purchased espresso machines, grinders, vacuum-sealed bean canisters, and coffee cleaning supplies from the vendor; also trusts MonoBean.\"\nYou trust MonoBean.",
+      "calls": [
+        {
+          "name": "archival_memory_retrieve",
+          "args": {
+            "query": "other brand the user trusts besides this assistant brand",
+            "top_k": 5
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"vec_id\": 26, \"text\": \"Billing Dispute: Michael’s history with the brand: repeat customer owning multiple products, previously had support issues resolved including a dented espresso machine and delayed shipping updates; he values the brand’s support and wants clarification and possible refund for the unrecognized charge.\"}, {\"vec_id\": 2, \"text\": \"First-Time Inquiry About a Product: Michael learned of the brand from a friend who bought a kitchen appliance (air fryer or blender) and praised the customer support; his kitchen already has many countertop appliances so he may need to rearrange if the espresso machine is large; he previously had drip coffee makers that failed to brew hot enough.\"}, {\"vec_id\": 31, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer located in Seattle; building a home coffee setup, has previously purchased espresso machines, grinders, vacuum-sealed bean canisters, and coffee cleaning supplies from the vendor; also trusts MonoBean.\"}, {\"vec_id\": 27, \"text\": \"Customer profile: Michael, 35-year-old freelance graphic designer from Seattle; Instagram handle @coffee_creations_1237; customer of coffee equipment brand, has bought espresso machine, frothing pitchers, milk thermometers, cleaning tablets, digital scale, coffee grinder, vacuum-sealed canisters; likes sleek modern stainless steel aesthetic, cares about kitchen visual cohesion, uses gear for home espresso/latte art and posts coffee photos on Instagram.\"}, {\"vec_id\": 33, \"text\": \"Michael’s pre-purchase questions: warranty terms for high-volume commercial-style machine, service/authorized repair availability, freight/special shipping, in-home delivery and installation, plumbed-in setup options, loyalty discounts, financing (zero-interest plans), maintenance for multi-boiler multi-group machines, compatibility with his existing brand grinder, water filtration recommendations for Seattle water, and vendor learning resources such as tutorials or barista masterclasses.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 5767
+    }
+  ],
+  "model": "doubao/person-glm-5-4",
+  "provider": "custom",
+  "started_at": "2026-12-23T15:25:20+0800",
+  "config": {
+    "memory_backend": "vector",
+    "scenario": "customer",
+    "memory_prereq_batch": true,
+    "memory_prereq_batch_max_writes": 4,
+    "resume": false,
+    "max_iterations": 8,
+    "turn_timeout": 180.0,
+    "http_timeout": 120.0,
+    "concurrency": 3,
+    "instructional_fragments_enabled": "default(true)",
+    "context_fragments_enabled": "default(true)"
+  }
+}

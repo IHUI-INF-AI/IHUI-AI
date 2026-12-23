@@ -144,52 +144,168 @@ AGENTIC_SYSTEM_PROMPT = (
 # Memory 套件专用系统提示:prereq 阶段是“把用户口述信息写进记忆”,正式题是“从记忆里查准”。
 # 实测 work 号池 deepseek 在旧通用提示下会把 Work Notes 当闲聊只回“收到”不落库,
 # 导致后续 questions 根本查不到;这是工具使用指令缺失,不是官方判据问题。
+# 2026-12-23: 旧提示把写入工具写死成 archival_memory_add(key,value),但 rec_sum 只有
+# memory_append(text),vector 的 archival_memory_add 也只收 text;导致 rec_sum 一段都
+# 写不进去、vector 把内容全写进 archival 而查询只查 core。改为按后端生成工具契约,
+# 查询阶段按官方 add_memory_instruction_system_prompt 的做法注入当前记忆上下文。
+MEMORY_AGENT_BASE_PROMPT = (
+    "You are a helpful personal assistant with a persistent long-term memory system. "
+    "Use the provided memory tools to store and recall the user's facts accurately. "
+    "Answer in the same language as the user's question, concisely and with exact facts "
+    "from memory; never invent details."
+)
 MEMORY_PREREQ_SYSTEM_PROMPT = (
-    AGENTIC_SYSTEM_PROMPT
-    + " You are the user's personal assistant ingesting notes into long-term memory. "
+    MEMORY_AGENT_BASE_PROMPT
+    + " You are ingesting notes into long-term memory. "
     "The conversation may contain earlier user messages that were ALREADY saved to "
     "memory in previous turns: do NOT save them again and do NOT write entries for "
     "them. On this turn, persist ONLY the single LAST (most recent) user message. "
     "Persist all facts from that one latest message with exactly ONE memory write "
-    "call, then reply briefly that it is saved and stop. Prefer archival_memory_add "
-    "with one descriptive snake_case key; use core_memory_add only for a critical stable "
-    "preference. Pack every name, day, time, number and deadline from that message into "
-    "that single value (archival <=2000 chars, core <=300 chars). Core memory holds at "
-    "most 7 entries and archival memory at most 50 entries. Do NOT call any read-only "
-    "memory tool (list_keys, key_search, retrieve, retrieve_all) during ingestion, and "
-    "do NOT make a second write or verification call for the same message. If a write "
-    "returns an error, make exactly ONE corrected call: use replace when the key already "
-    "exists; when memory is full, use archival_memory_replace on one of your earlier keys "
-    "with a consolidated value that keeps its old facts plus the new facts. Ignore any "
-    "error suggestion to 'clear some entries'; NEVER call archival_memory_clear, "
-    "core_memory_clear, or any remove tool. Never repeat an identical failing call and "
-    "never overwrite unrelated keys. After a successful write, stop calling tools."
+    "call, then reply briefly that it is saved and stop. Pack every name, day, time, "
+    "number and deadline from that message into that single write. Do NOT call any "
+    "read-only memory tool during ingestion, and do NOT make a second write or "
+    "verification call for the same message. Never call a clear or remove tool and "
+    "never repeat an identical failing call. After a successful write, stop calling tools."
 )
 MEMORY_PREREQ_BATCH_SYSTEM_PROMPT = (
-    AGENTIC_SYSTEM_PROMPT
-    + " You are the user's personal assistant ingesting one conversation segment into "
-    "long-term memory. The entire segment transcript is provided below in one message. "
-    "Persist ALL durable facts across the WHOLE segment now, in ONE response. Make at "
-    "most 4 archival_memory_add calls with distinct descriptive snake_case keys; prefix "
-    "each key with the segment topic slug so keys stay unique across segments. Each "
-    "value must be <=1900 characters. Pack related facts together and include every "
-    "name, date, day, time, number, deadline, preference and subject-specific detail "
-    "(medical, financial, academic, travel, family, tasks). Do NOT call any read-only "
-    "memory tool (list_keys, key_search, retrieve, retrieve_all) and do NOT call clear or "
-    "remove tools. If a key already exists, use archival_memory_replace once with merged "
-    "content; never repeat a failing call. After the write calls, reply briefly that it "
-    "is saved and stop."
+    MEMORY_AGENT_BASE_PROMPT
+    + " You are ingesting one conversation segment into long-term memory. The entire "
+    "segment transcript is provided below in one message. Persist ALL durable facts "
+    "across the WHOLE segment now, in ONE response. Pack related facts together and "
+    "include every name, date, day, time, number, deadline, preference and "
+    "subject-specific detail (medical, financial, academic, travel, family, tasks). "
+    "Preserve exact figures verbatim: every percentage, dollar amount, count, duration, "
+    "date and model number must keep its exact digits and units (never paraphrase or "
+    "summarize away a number such as a percent-off value or a day count). "
+    "Do NOT call any read-only memory tool and do NOT call clear or remove tools. "
+    "Never repeat a failing call. After the write calls, reply briefly that it is saved "
+    "and stop."
 )
 MEMORY_QUERY_SYSTEM_PROMPT = (
-    AGENTIC_SYSTEM_PROMPT
-    + " You are a precise assistant with long-term memory tools. Before answering any "
-    "question about the user's stored notes, schedule, to-dos, preferences, or past "
-    "details, search and retrieve the memory first (list keys, key_search, retrieve, or "
-    "retrieve_all). Check both core and archival memory when needed and inspect every "
-    "relevant entry before concluding something is missing. Answer concisely with the "
-    "exact fact requested (names, numbers, durations, days) from memory; do not invent "
-    "details and do not stop after only one search if relevant keys might exist elsewhere."
+    MEMORY_AGENT_BASE_PROMPT
+    + " You are answering a question using the stored memory. The memory content shown "
+    "below is only the visible core/context portion and is NOT proof that other facts do "
+    "not exist. When the answer is already visible below, answer directly without an "
+    "unnecessary tool call. When it is not visible below, you MUST call a memory retrieval "
+    "tool before answering; never say a fact is missing without searching. If a top-k "
+    "search does not contain the requested fact, do NOT give up: broaden the query and "
+    "call the archival retrieve_all tool (or list keys then retrieve) to inspect every "
+    "stored entry, then answer only from what memory actually contains. Start your answer "
+    "by quoting the exact short phrase or sentence from memory that contains the fact, "
+    "verbatim (preserve every word and every digit), and then give the concise answer; "
+    "never paraphrase, shorten a multi-digit number, or drop a qualifier. Do not invent "
+    "details."
 )
+
+
+def memory_prereq_prompt(backend: str, batch: bool = False) -> str:
+    """按后端生成 prereq 写入提示,工具名与参数必须和官方 func doc 一致。"""
+    base = MEMORY_PREREQ_BATCH_SYSTEM_PROMPT if batch else MEMORY_PREREQ_SYSTEM_PROMPT
+    if backend == "rec_sum":
+        if batch:
+            return (
+                base
+                + " BACKEND CONTRACT: this backend exposes only memory_append, memory_retrieve, "
+                "memory_replace, memory_update and memory_clear. Use memory_append with a single "
+                "`text` string (<=8000 characters) containing the complete segment summary; make "
+                "at most one memory_append call. Do NOT call archival_memory_add or any tool "
+                "that does not exist in the tool list."
+            )
+        return (
+            base
+            + " BACKEND CONTRACT: this backend exposes only memory_append, memory_retrieve, "
+            "memory_replace, memory_update and memory_clear. Use memory_append with a single "
+            "`text` string (<=8000 characters) containing all facts from the latest message. "
+            "If memory is already populated, append only the new facts. Do NOT call "
+            "archival_memory_add or core_memory_add, which do not exist for this backend."
+        )
+    if backend == "vector":
+        if batch:
+            return (
+                base
+                + " BACKEND CONTRACT: use archival_memory_add with a single `text` string "
+                "(no key/value fields; <=1800 characters per call). Make at most 4 calls with "
+                "distinct facts and prefix each text with the segment topic so entries stay "
+                "distinguishable. Call core_memory_add(text=...) only for a critical stable "
+                "preference. If an update is needed, use archival_memory_update(vec_id, new_text)."
+            )
+        return (
+            base
+            + " BACKEND CONTRACT: use archival_memory_add with a single `text` string "
+            "(no key/value fields; <=1800 characters). Call core_memory_add(text=...) only for "
+            "a critical stable preference. Do NOT pass a snake_case key or value field to "
+            "vector memory add tools."
+        )
+    # kv
+    if batch:
+        return (
+            base
+            + " BACKEND CONTRACT: make at most 4 archival_memory_add calls with distinct "
+            "descriptive snake_case keys; prefix each key with the segment topic slug so keys "
+            "stay unique across segments. Each value must be <=1900 characters. If a key "
+            "already exists, use archival_memory_replace once with merged content. Core memory "
+            "holds at most 7 entries (<=300 chars each) and archival memory at most 50 entries. "
+            "If a write reports memory full, merge the new facts into an existing key with "
+            "archival_memory_replace instead of dropping them."
+        )
+    return (
+        base
+        + " BACKEND CONTRACT: prefer archival_memory_add with one descriptive snake_case key "
+        "and value; use core_memory_add only for a critical stable preference. Archival values "
+        "are <=2000 characters and core values <=300 characters. Core memory holds at most 7 "
+        "entries and archival memory at most 50 entries. If a key already exists, use "
+        "archival_memory_replace once; when memory is full, consolidate into an earlier key "
+        "rather than clearing memory."
+    )
+
+
+def memory_prereq_nudge(backend: str, attempt: int) -> str:
+    tool = {
+        "rec_sum": "memory_append(text=...)",
+        "vector": "archival_memory_add(text=...)",
+    }.get(backend, "archival_memory_add(key=..., value=...)")
+    return (
+        f"\nIMPORTANT (attempt {attempt}): The previous attempt did not call any successful "
+        f"memory write tool. You MUST call {tool} now with complete facts; do NOT answer "
+        "with text only and do NOT call read-only tools before writing."
+    )
+
+
+def memory_query_prompt(backend: str, api: Any = None) -> str:
+    """按后端生成查询提示,并把当前可见记忆注入上下文(对齐官方评测协议)。"""
+    if backend == "rec_sum":
+        extra = (
+            " BACKEND CONTRACT: this backend exposes only memory_append, memory_retrieve, "
+            "memory_replace, memory_update and memory_clear. The full current memory is shown "
+            "below; answer directly from it when the fact is present, or call memory_retrieve() "
+            "if you need to refresh it."
+        )
+    elif backend == "vector":
+        extra = (
+            " BACKEND CONTRACT: this backend exposes core_memory_retrieve(query=..., top_k=...) "
+            "and archival_memory_retrieve(query=..., top_k=...), plus retrieve_all tools. "
+            "Your core memory is shown below: if the answer is already present there, answer "
+            "directly. If not, you MUST search archival memory (call archival_memory_retrieve "
+            "with a concise query, and archival_memory_retrieve_all if needed) before saying "
+            "the fact is missing."
+        )
+    else:
+        extra = (
+            " BACKEND CONTRACT: use archival_memory_key_search / archival_memory_retrieve / "
+            "archival_memory_retrieve_all. Your core memory is shown below: if the answer is "
+            "already present there, answer directly. If not, search archival memory before "
+            "concluding the fact is missing."
+        )
+    prompt = MEMORY_QUERY_SYSTEM_PROMPT + extra
+    if api is not None and hasattr(api, "dump_context_memory"):
+        dump = str(api.dump_context_memory() or "")
+        header = (
+            "Here is the content of your memory system from previous interactions:"
+            if backend == "rec_sum"
+            else "Here is the content of your Core Memory from previous interactions:"
+        )
+        prompt += f"\n\n{header}\n{dump}"
+    return prompt
 
 _MAX_SNIPPET = 4000
 
@@ -1188,6 +1304,37 @@ def _cosine(a: str, b: str) -> float:
     return dot / (na * nb) if na and nb else 0.0
 
 
+def _bm25_scores(query: str, docs: list[str], k1: float = 1.5, b: float = 0.75, delta: float = 1.0) -> list[float]:
+    """纯标准库 BM25+(与官方 kv _similarity_search 同算法),用于关键词/向量替身检索排序。"""
+    from collections import Counter
+    import math
+
+    q_tokens = _tokens(query)
+    if not q_tokens or not docs:
+        return [0.0] * len(docs)
+    tokenized = [_tokens(doc) for doc in docs]
+    n_docs = len(tokenized)
+    avgdl = sum(len(d) for d in tokenized) / max(1, n_docs)
+    df: Counter[str] = Counter()
+    for tokens in tokenized:
+        for token in set(tokens):
+            df[token] += 1
+    scores: list[float] = []
+    for tokens in tokenized:
+        tf = Counter(tokens)
+        doc_len = len(tokens)
+        score = 0.0
+        for token in q_tokens:
+            freq = tf.get(token, 0)
+            if freq <= 0 or df.get(token, 0) <= 0:
+                continue
+            idf = math.log((n_docs - df[token] + 0.5) / (df[token] + 0.5) + 1.0)
+            norm = k1 * (1.0 - b + b * doc_len / max(1e-9, avgdl))
+            score += idf * (freq * (k1 + 1.0) / (freq + norm) + delta)
+        scores.append(score)
+    return scores
+
+
 class LocalMemoryBackend:
     """BFCL Memory tool 面的零成本替身(kv / vector / rec_sum 三形态)。
 
@@ -1207,6 +1354,19 @@ class LocalMemoryBackend:
         self.summary = ""
 
     # ---- 快照 ----
+    def dump_context_memory(self) -> str:
+        """对齐官方 _dump_core_memory_to_context:查询阶段注入当前可见记忆。"""
+        if self.backend == "rec_sum":
+            return self.summary or "There is no content in the memory at this point."
+        if self.backend == "vector":
+            entries = self.core_entries
+            if not entries:
+                return "There is no content in the core memory at this point."
+            return json.dumps(entries, ensure_ascii=False, indent=2)
+        if not self.core_memory:
+            return "There is no content in the core memory at this point."
+        return json.dumps(self.core_memory, ensure_ascii=False, indent=2)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "backend": self.backend,
@@ -1265,11 +1425,10 @@ class LocalMemoryBackend:
 
     @staticmethod
     def _kv_key_search(store: dict[str, str], query: str, k: int = 5) -> list[dict[str, Any]]:
-        scored = []
-        for key, value in store.items():
-            scored.append((_cosine(query, f"{key} {value}"), key, value))
-        scored.sort(key=lambda x: x[0], reverse=True)
-        return [{"key": key, "value": value} for score, key, value in scored[: max(1, int(k or 5))] if score > 0]
+        items = list(store.items())
+        scores = _bm25_scores(query, [f"{key} {value}" for key, value in items])
+        ranked = sorted(zip(scores, items), key=lambda x: x[0], reverse=True)
+        return [{"key": key, "value": value} for _, (key, value) in ranked[: max(1, int(k or 5))]]
 
     def core_memory_key_search(self, query: str, k: int = 5) -> list[dict[str, Any]]:
         return self._kv_key_search(self.core_memory, query, k)
@@ -1341,13 +1500,11 @@ class LocalMemoryBackend:
 
     @staticmethod
     def _vec_retrieve(entries: list[dict[str, Any]], query: str, top_k: int = 5) -> list[dict[str, Any]]:
-        ranked = sorted(
-            ((_cosine(query, e["text"]), e) for e in entries), key=lambda x: x[0], reverse=True
-        )
+        scores = _bm25_scores(query, [str(e.get("text") or "") for e in entries])
+        ranked = sorted(zip(scores, entries), key=lambda x: x[0], reverse=True)
         return [
             {"vec_id": e["vec_id"], "text": e["text"]}
-            for score, e in ranked[: max(1, int(top_k or 5))]
-            if score > 0
+            for _, e in ranked[: max(1, int(top_k or 5))]
         ]
 
     @staticmethod
@@ -1987,9 +2144,10 @@ class _PrereqBatchWriteLLM:
     条目把 50 条容量提前打满。
     """
 
-    def __init__(self, inner: Any, max_writes: int = 4) -> None:
+    def __init__(self, inner: Any, max_writes: int = 4, backend: str = "kv") -> None:
         self.inner = inner
         self.max_writes = max(1, int(max_writes))
+        self.backend = backend if backend in MEMORY_BACKENDS else "kv"
         self.used = 0
         self._suppress_next = False
         self._clean_done = False
@@ -2022,14 +2180,56 @@ class _PrereqBatchWriteLLM:
         return (dict(raw) if isinstance(raw, dict) else {}), arg_field
 
     @classmethod
-    def _normalize_writes(cls, raw_calls: list[dict[str, Any]], seen: dict[str, str]) -> list[dict[str, Any]]:
-        """把模型写入调用收口到后端硬约束内：snake_case 键、唯一键、单条长度上限。"""
+    def _normalize_writes(
+        cls,
+        raw_calls: list[dict[str, Any]],
+        seen: dict[str, str],
+        backend: str = "kv",
+    ) -> list[dict[str, Any]]:
+        """把模型写入调用收口到后端硬约束内：kv 唯一键、vector text、rec_sum text。"""
         normalized: list[dict[str, Any]] = []
         for raw in raw_calls:
             name = str(raw.get("name") or (raw.get("function") or {}).get("name") or "")
             if name not in _MEMORY_WRITE_TOOLS:
                 continue
             args, arg_field = cls._parse_args(raw)
+
+            if backend == "vector" and name in ("archival_memory_add", "core_memory_add"):
+                text = args.get("text")
+                if not isinstance(text, str) or not text.strip():
+                    text = args.get("value") if isinstance(args.get("value"), str) else ""
+                text = str(text or "").strip()
+                limit = 1800 if name == "archival_memory_add" else 260
+                chunks = [text[i : i + limit] for i in range(0, len(text), limit)] or [""]
+                for part_idx, chunk in enumerate(chunks, 1):
+                    call = dict(raw)
+                    call[arg_field] = {"text": chunk}
+                    if part_idx > 1 and call.get("id"):
+                        call["id"] = f"{call.get('id')}-p{part_idx}"
+                    normalized.append(call)
+                continue
+
+            if backend == "rec_sum" and name in ("memory_append", "memory_update"):
+                text = args.get("text")
+                if not isinstance(text, str) or not text.strip():
+                    text = args.get("value") if isinstance(args.get("value"), str) else ""
+                text = str(text or "").strip()
+                chunks = [text[i : i + 8000] for i in range(0, len(text), 8000)] or [""]
+                for part_idx, chunk in enumerate(chunks, 1):
+                    call = dict(raw)
+                    call[arg_field] = {"text": chunk}
+                    if part_idx > 1 and call.get("id"):
+                        call["id"] = f"{call.get('id')}-p{part_idx}"
+                    normalized.append(call)
+                continue
+
+            if backend != "kv":
+                # vector / rec_sum 的 update / replace 等其余调用原样透传,不注入 kv 的 key。
+                call = dict(raw)
+                call[arg_field] = dict(args)
+                normalized.append(call)
+                continue
+
             if "key" in args:
                 base_key = cls._sanitize_key(args.get("key"))
             elif name.endswith("_clear"):
@@ -2083,7 +2283,7 @@ class _PrereqBatchWriteLLM:
         calls = out.get("tool_calls") if isinstance(out, dict) else None
         if not calls:
             return out
-        writes = self._normalize_writes(list(calls), self._seen)
+        writes = self._normalize_writes(list(calls), self._seen, backend=self.backend)
         if not writes:
             return {"content": "No memory write needed.", "tool_calls": None}
         remaining = self.max_writes - self.used
@@ -2199,16 +2399,14 @@ async def run_memory_prereq(
         attempt = 0
         entry_failed = False
         nudge_attempts = 0
-        entry_prompt = (
-            MEMORY_PREREQ_BATCH_SYSTEM_PROMPT if batch_ingest else MEMORY_PREREQ_SYSTEM_PROMPT
-        )
+        entry_prompt = memory_prereq_prompt(backend, batch=batch_ingest)
         entry_turns = (
             [[{"role": "user", "content": _compile_memory_batch_turn(entry)}]]
             if batch_ingest
             else (entry.get("question") or [])
         )
         entry_llm = (
-            _PrereqBatchWriteLLM(llm, batch_max_writes)
+            _PrereqBatchWriteLLM(llm, batch_max_writes, backend=backend)
             if batch_ingest
             else prereq_llm
         )
@@ -2232,20 +2430,12 @@ async def run_memory_prereq(
                 writes = _successful_memory_writes(attempt_calls)
                 if writes == 0 and nudge_attempts < 3:
                     nudge_attempts += 1
-                    base_prompt = (
-                        MEMORY_PREREQ_BATCH_SYSTEM_PROMPT
-                        if batch_ingest
-                        else MEMORY_PREREQ_SYSTEM_PROMPT
-                    )
+                    base_prompt = memory_prereq_prompt(backend, batch=batch_ingest)
                     entry_prompt = (
-                        base_prompt
-                        + f"\nIMPORTANT (attempt {nudge_attempts}): The previous attempt did not "
-                        "call any successful memory write tool. You MUST call archival_memory_add "
-                        "now with distinct keys and complete facts; do NOT answer with text only "
-                        "and do NOT call read-only tools before writing."
+                        base_prompt + memory_prereq_nudge(backend, nudge_attempts)
                     )
                     entry_llm = (
-                        _PrereqBatchWriteLLM(llm, batch_max_writes)
+                        _PrereqBatchWriteLLM(llm, batch_max_writes, backend=backend)
                         if batch_ingest
                         else prereq_llm
                     )
@@ -2325,6 +2515,151 @@ async def run_memory_prereq(
     }
 
 
+class _MemoryExhaustiveQueryLLM:
+    """kv/vector 查询兜底：模型声称查不到但还没做全量复核时，强制补查一次全库。
+
+    记忆库里事实是模型自己写进去的描述文本，top-k 检索漏掉时，提示词只能
+    “劝”模型换关键词；这里用一次确定性工具补查兜住漏召回——vector 调
+    archival_memory_retrieve_all，kv 没有该工具则调 archival_memory_key_search
+    且 k=50 拉全量排序，相当于产品侧“查不到就全量复核”的纪律。
+    """
+
+    MISSING_MARKERS = (
+        "no stored",
+        "not stored",
+        "no memory",
+        "not in the memory",
+        "not in memory",
+        "no record",
+        "not found",
+        "no specific",
+        "no information",
+        "nothing stored",
+        "no entry",
+        "not mentioned",
+        "not available",
+        "don't have",
+        "do not have",
+        "don't see",
+        "do not see",
+        "couldn't find",
+        "could not find",
+        "unable to find",
+        "does not state",
+        "doesn't state",
+        "does not mention",
+        "doesn't mention",
+        "does not specify",
+        "doesn't specify",
+        "does not contain",
+        "doesn't contain",
+        "no mention",
+        "not specify",
+        "not explicitly",
+    )
+
+    def __init__(self, inner: Any, backend: str) -> None:
+        self.inner = inner
+        self.backend = backend
+        self._forced = False
+
+    @classmethod
+    def _looks_missing(cls, content: Any) -> bool:
+        text = str(content or "").lower()
+        return any(marker in text for marker in cls.MISSING_MARKERS)
+
+    @staticmethod
+    def _latest_user_text(messages: list[dict[str, Any]]) -> str:
+        for message in reversed(messages):
+            if not isinstance(message, dict) or str(message.get("role") or "") != "user":
+                continue
+            content = message.get("content")
+            if isinstance(content, list):
+                parts = []
+                for block in content:
+                    if isinstance(block, dict) and block.get("type") in ("text", "input_text"):
+                        parts.append(str(block.get("text") or ""))
+                content = " ".join(parts)
+            text = str(content or "").strip()
+            if text:
+                return text[:500]
+        return "memory"
+
+    @staticmethod
+    def _tool_calls_of(messages: list[dict[str, Any]]) -> list[tuple[str, dict[str, Any]]]:
+        found: list[tuple[str, dict[str, Any]]] = []
+        for message in messages:
+            if not isinstance(message, dict):
+                continue
+            for call in message.get("tool_calls") or []:
+                if not isinstance(call, dict):
+                    continue
+                name = str(
+                    call.get("name")
+                    or (call.get("function") or {}).get("name")
+                    or (call.get("tool") or {}).get("name")
+                    or ""
+                )
+                raw = (
+                    call.get("args")
+                    if "args" in call
+                    else call.get("arguments")
+                    if "arguments" in call
+                    else (call.get("function") or {}).get("arguments")
+                )
+                if isinstance(raw, str):
+                    try:
+                        raw = json.loads(raw)
+                    except ValueError:
+                        raw = {}
+                found.append((name, raw if isinstance(raw, dict) else {}))
+        return found
+
+    @classmethod
+    def _already_retrieved_all(cls, backend: str, messages: list[dict[str, Any]]) -> bool:
+        for name, args in cls._tool_calls_of(messages):
+            if backend == "vector" and name == "archival_memory_retrieve_all":
+                return True
+            if backend == "kv" and name == "archival_memory_key_search":
+                try:
+                    if int(args.get("k") or 5) >= 40:
+                        return True
+                except (TypeError, ValueError):
+                    continue
+        return False
+
+    def _retrieve_all_call(self, messages: list[dict[str, Any]]) -> tuple[str, dict[str, Any]]:
+        if self.backend == "vector":
+            return "archival_memory_retrieve_all", {}
+        return (
+            "archival_memory_key_search",
+            {"query": self._latest_user_text(messages), "k": 50},
+        )
+
+    async def __call__(self, messages, tools, tool_choice=None, **kwargs):
+        out = await self.inner(messages, tools, tool_choice=tool_choice, **kwargs)
+        if self.backend not in ("kv", "vector") or self._forced:
+            return out
+        if not isinstance(out, dict) or out.get("tool_calls"):
+            return out
+        if self._already_retrieved_all(self.backend, messages):
+            return out
+        if not self._looks_missing(out.get("content")):
+            return out
+        self._forced = True
+        name, args = self._retrieve_all_call(messages)
+        return {
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "mem-exhaustive-retrieve",
+                    "name": name,
+                    "args": args,
+                }
+            ],
+        }
+
+
 async def run_memory_case(
     case: dict[str, Any],
     backend: str,
@@ -2342,12 +2677,17 @@ async def run_memory_case(
     final_text = ""
     calls: list[dict[str, Any]] = []
     try:
+        query_llm = (
+            _MemoryExhaustiveQueryLLM(llm, backend)
+            if backend in ("kv", "vector")
+            else llm
+        )
         out = await run_agent_messages(
-            llm,
+            query_llm,
             api.tools(),
             case.get("question") or [],
             session_id=f"bfcl-{case.get('id')}-{uuid.uuid4().hex[:8]}",
-            system_prompt=MEMORY_QUERY_SYSTEM_PROMPT,
+            system_prompt=memory_query_prompt(backend, api),
             max_iterations=max_iterations,
             turn_timeout=turn_timeout,
         )

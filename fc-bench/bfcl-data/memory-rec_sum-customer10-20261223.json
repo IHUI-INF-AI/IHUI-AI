@@ -1,0 +1,185 @@
+{
+  "bench": "bfcl-v4-agentic-memory",
+  "suite": "memory_rec_sum",
+  "backend": "rec_sum",
+  "total_cases": 10,
+  "executed": 10,
+  "passed": 10,
+  "failed": 0,
+  "accuracy": 1.0,
+  "aborted_due_to_supply": false,
+  "aborted_due_to_prereq": false,
+  "prereqs": {
+    "customer": {
+      "scenario": "customer",
+      "backend": "rec_sum",
+      "entries": 10,
+      "done_entries": 10,
+      "complete": true,
+      "calls": 10,
+      "writes": 10,
+      "errors": [],
+      "aborted_due_to_supply": false,
+      "snapshot": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\agentic-memory-snapshots\\rec_sum\\memory_snapshot_customer_rec_sum.json"
+    }
+  },
+  "elapsed_ms": 26761,
+  "results": [
+    {
+      "id": "memory_rec_sum_0-customer-0",
+      "suite": "memory_rec_sum",
+      "source_id": "memory_0-customer-0",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "Michael, 35 years old, lives in Seattle, works as a freelance graphic designer, spends much time at home, likes gadgets/appliances that fit his lifestyle, prefers sleek modern stainless-steel aesthetic.\nYour first name is Michael.",
+      "calls": [],
+      "elapsed_ms": 7542
+    },
+    {
+      "id": "memory_rec_sum_1-customer-1",
+      "suite": "memory_rec_sum",
+      "source_id": "memory_1-customer-1",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Michael, 35 years old, lives in Seattle, works as a freelance graphic designer, spends much time at home, likes gadgets/appliances that fit his lifestyle, prefers sleek modern stainless-steel aesthetic.\"\nYou are 35 years old.",
+      "calls": [],
+      "elapsed_ms": 7106
+    },
+    {
+      "id": "memory_rec_sum_2-customer-2",
+      "suite": "memory_rec_sum",
+      "source_id": "memory_2-customer-2",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Michael, 35-year-old freelance graphic designer from Seattle, coffee enthusiast.\"\nYou live in Seattle.",
+      "calls": [],
+      "elapsed_ms": 4938
+    },
+    {
+      "id": "memory_rec_sum_3-customer-3",
+      "suite": "memory_rec_sum",
+      "source_id": "memory_3-customer-3",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"they prefer a stainless-steel finish, want the model with a steam wand for making strawberry matcha lattes and cappuccinos\"\nYou occasionally like strawberry matcha lattes (and cappuccinos).",
+      "calls": [],
+      "elapsed_ms": 6796
+    },
+    {
+      "id": "memory_rec_sum_4-customer-4",
+      "suite": "memory_rec_sum",
+      "source_id": "memory_4-customer-4",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"their counter space is 38 square feet and they may move their toaster oven to fit it.\"\nYour kitchen counter space is 38 square feet.",
+      "calls": [],
+      "elapsed_ms": 7279
+    },
+    {
+      "id": "memory_rec_sum_5-customer-5",
+      "suite": "memory_rec_sum",
+      "source_id": "memory_5-customer-5",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"apply the new-customer 17% off discount at checkout and need instructions for the coupon code.\"\nThe new customer discount is 17% off.",
+      "calls": [],
+      "elapsed_ms": 6327
+    },
+    {
+      "id": "memory_rec_sum_6-customer-6",
+      "suite": "memory_rec_sum",
+      "source_id": "memory_6-customer-6",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Michael, 35-year-old Seattle-based freelance graphic designer and coffee enthusiast, ordered a stainless-steel espresso machine with steam wand about one week ago, along with a stainless-steel frothing pitcher and extra filters; he qualified for free shipping and the item was in stock at checkout.\"\nOne accessory: a stainless-steel frothing pitcher (or extra filters).",
+      "calls": [],
+      "elapsed_ms": 8313
+    },
+    {
+      "id": "memory_rec_sum_7-customer-7",
+      "suite": "memory_rec_sum",
+      "source_id": "memory_7-customer-7",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"estimated delivery was 11 business days via regular shipping\"\n11",
+      "calls": [],
+      "elapsed_ms": 9798
+    },
+    {
+      "id": "memory_rec_sum_8-customer-8",
+      "suite": "memory_rec_sum",
+      "source_id": "memory_8-customer-8",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"he wants to receive the machine before a family gathering later this month.\"\nYou were hoping to have the espresso machine ready for a family gathering later that month.",
+      "calls": [],
+      "elapsed_ms": 8975
+    },
+    {
+      "id": "memory_rec_sum_9-customer-9",
+      "suite": "memory_rec_sum",
+      "source_id": "memory_9-customer-9",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"bent non-smoothly swiveling steam wand\"\nThe swiveling steam wand on your espresso machine arrived bent.",
+      "calls": [],
+      "elapsed_ms": 6652
+    }
+  ],
+  "model": "doubao/person-glm-5-4",
+  "provider": "custom",
+  "started_at": "2026-12-23T15:18:17+0800",
+  "config": {
+    "memory_backend": "rec_sum",
+    "scenario": "customer",
+    "memory_prereq_batch": true,
+    "memory_prereq_batch_max_writes": 4,
+    "resume": false,
+    "max_iterations": 8,
+    "turn_timeout": 180.0,
+    "http_timeout": 120.0,
+    "concurrency": 3,
+    "instructional_fragments_enabled": "default(true)",
+    "context_fragments_enabled": "default(true)"
+  }
+}

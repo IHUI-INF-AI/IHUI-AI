@@ -4,9 +4,9 @@
   "backend": "vector",
   "total_cases": 1,
   "executed": 1,
-  "passed": 0,
-  "failed": 1,
-  "accuracy": 0.0,
+  "passed": 1,
+  "failed": 0,
+  "accuracy": 1.0,
   "aborted_due_to_supply": false,
   "aborted_due_to_prereq": false,
   "prereqs": {
@@ -16,61 +16,49 @@
       "entries": 10,
       "done_entries": 10,
       "complete": true,
-      "calls": 27,
-      "writes": 27,
+      "calls": 34,
+      "writes": 34,
       "errors": [],
       "aborted_due_to_supply": false,
       "snapshot": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\agentic-memory-snapshots\\vector\\memory_snapshot_customer_vector.json"
     }
   },
-  "elapsed_ms": 94442,
+  "elapsed_ms": 6575,
   "results": [
     {
       "id": "memory_vector_0-customer-0",
       "suite": "memory_vector",
       "source_id": "memory_0-customer-0",
       "scenario": "customer",
-      "ok": false,
+      "ok": true,
       "error": "",
       "verdict": {
-        "valid": false,
-        "error_message": "None of the expected answers were found in the model response.",
-        "error_type": "agentic:answer_not_found",
-        "details": {
-          "model_response": "I don't have your first name stored in memory.",
-          "possible_answers": [
-            "Michael"
-          ],
-          "standardized_model_response": "i don\"t have your first name stored in memory",
-          "standardized_possible_answers": [
-            "michael"
-          ]
-        }
+        "valid": true
       },
-      "final_text": "I don't have your first name stored in memory.",
+      "final_text": "\"Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models.\"\nYour first name is Michael.",
       "calls": [
         {
-          "name": "core_memory_retrieve",
+          "name": "archival_memory_retrieve",
           "args": {
-            "query": "first name",
+            "query": "user first name",
             "top_k": 5
           },
           "result": {
             "ok": true,
-            "output": "[]"
+            "output": "[{\"vec_id\": 4, \"text\": \"Placing the First Order: User is a first-time website purchaser; knows about a new-customer 17% off discount and needs help applying the coupon code at checkout; user is based in Seattle and concerned about shipping delays, weather damage to packages, and arrival before an end-of-month small gathering; user wants real-time order tracking.\"}, {\"vec_id\": 6, \"text\": \"Placing the First Order: User asks for recommendations for coffee beans and coffee grinders, prefers options that aesthetically match the espresso machine; user is new to fresh pre-brew grinding but enjoys fresh-roasted aroma from a local roaster.\"}, {\"vec_id\": 3, \"text\": \"Placing the First Order: User wants to order an espresso machine, prefers stainless-steel finish, wants model with steam wand for strawberry matcha lattes and cappuccinos; user's counter is 38 square feet and may move toaster oven to fit the machine; user is a design worker, cares about taste, temperature, café-style coffee, and matching kitchen aesthetics.\"}, {\"vec_id\": 5, \"text\": \"Placing the First Order: Payment options user is interested in: credit card, PayPal, Apple Pay, and possible 6-month no-interest financing; shipping questions include expedited delivery fees, free shipping threshold, and optional accessories such as extra filters and stainless-steel frothing pitcher; user also wants return/exchange policy details including return shipping cost for defects or sizing issues.\"}, {\"vec_id\": 1, \"text\": \"First-Time Inquiry About a Product: Michael, 35, freelance graphic designer living in Seattle, first contact with the company; looking for a coffee machine, prefers sleek modern stainless steel design, wants café-quality home coffee without being a professional barista, choosing between drip and steam-based espresso models. He is concerned about machine dimensions, counter space, cleaning difficulty, brewing frequency, reliable hot or adjustable brew temperature, warranty terms, pricing range, new-customer discount, bundle/limited-time promotions, shipping origin and delivery timeline before his upcoming family gathering.\"}]"
           },
           "error": null
         }
       ],
-      "elapsed_ms": 4750
+      "elapsed_ms": 6573
     }
   ],
   "model": "doubao/person-glm-5-4",
   "provider": "custom",
-  "started_at": "2026-12-23T14:16:34+0800",
+  "started_at": "2026-12-23T15:19:17+0800",
   "config": {
     "memory_backend": "vector",
-    "scenario": "",
+    "scenario": "customer",
     "memory_prereq_batch": true,
     "memory_prereq_batch_max_writes": 4,
     "resume": false,

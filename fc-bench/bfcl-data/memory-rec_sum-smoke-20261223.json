@@ -3,36 +3,49 @@
   "suite": "memory_rec_sum",
   "backend": "rec_sum",
   "total_cases": 1,
-  "executed": 0,
-  "passed": 0,
+  "executed": 1,
+  "passed": 1,
   "failed": 0,
-  "accuracy": null,
+  "accuracy": 1.0,
   "aborted_due_to_supply": false,
-  "aborted_due_to_prereq": true,
+  "aborted_due_to_prereq": false,
   "prereqs": {
     "customer": {
       "scenario": "customer",
       "backend": "rec_sum",
       "entries": 10,
-      "done_entries": 0,
-      "complete": false,
-      "calls": 0,
-      "writes": 0,
-      "errors": [
-        "RuntimeError: prereq_no_memory_write: model answered without any successful memory write"
-      ],
+      "done_entries": 10,
+      "complete": true,
+      "calls": 10,
+      "writes": 10,
+      "errors": [],
       "aborted_due_to_supply": false,
       "snapshot": "C:\\IHUI-AI\\fc-bench\\bfcl-data\\agentic-memory-snapshots\\rec_sum\\memory_snapshot_customer_rec_sum.json"
     }
   },
-  "elapsed_ms": 30078,
-  "results": [],
+  "elapsed_ms": 6839,
+  "results": [
+    {
+      "id": "memory_rec_sum_0-customer-0",
+      "suite": "memory_rec_sum",
+      "source_id": "memory_0-customer-0",
+      "scenario": "customer",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "\"Michael, 35 years old, lives in Seattle, works as a freelance graphic designer...\"\nYour first name is Michael.",
+      "calls": [],
+      "elapsed_ms": 6836
+    }
+  ],
   "model": "doubao/person-glm-5-4",
   "provider": "custom",
-  "started_at": "2026-12-23T14:15:29+0800",
+  "started_at": "2026-12-23T15:19:26+0800",
   "config": {
     "memory_backend": "rec_sum",
-    "scenario": "",
+    "scenario": "customer",
     "memory_prereq_batch": true,
     "memory_prereq_batch_max_writes": 4,
     "resume": false,

@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "scenario": "customer",
+  "backend": "rec_sum",
+  "done_entries": 10,
+  "total_entries": 10,
+  "calls": 10,
+  "writes": 10,
+  "errors": []
+}
