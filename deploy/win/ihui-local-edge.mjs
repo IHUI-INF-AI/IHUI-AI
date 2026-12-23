@@ -3342,6 +3342,31 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/docs/manual/ai-chat',
   '/docs/manual/faq',
   '/docs/manual/developer-access',
+  // 社区创建圈、找回密码、生成式 UI 验签：登录页/社区页直接链接，此前每次访问直连 Next（48~73ms、约 600KB 未瘦身 HTML）。
+  '/community/circles/create',
+  '/forgot-password',
+  '/gen-ui-audit-verify',
+  // 「我的公司」10 个部门页：/company 页面全部带链接，每次访问 54~133ms、630~660KB 未瘦身 HTML。
+  '/company/departments/gm',
+  '/company/departments/edu',
+  '/company/departments/content',
+  '/company/departments/marketing',
+  '/company/departments/sales',
+  '/company/departments/finance',
+  '/company/departments/hr',
+  '/company/departments/tech',
+  '/company/departments/ops',
+  '/company/departments/cs',
+  // 模型详情页（Next 内部重写 /news/models/:id）：冷 SSR 实测 106~188ms，热榜高频模型提前预热，首访直接命中。
+  '/news/models/gemini-omni-flash',
+  '/news/models/claude-fable-5',
+  '/news/models/claude-opus-4-6-thinking',
+  '/news/models/gpt-image-2-medium',
+  '/news/models/gpt-5-6-sol-xhigh',
+  '/news/models/dreamina-seedance-2-0-720p',
+  '/news/models/text-embedding-3-large',
+  '/news/models/eleven-multilingual-v2',
+  '/news/models/claude-fable-5-high',
 ]
 const PUBLIC_PAGE_ROUTES = new Map([
   ['/en', '/en'],
