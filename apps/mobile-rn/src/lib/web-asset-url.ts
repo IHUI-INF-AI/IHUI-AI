@@ -13,7 +13,6 @@
  * 唯一正解是拼到 Web 站点底座（静态资源由站点根直出），且绝对 URL / data: 原样透传。
  * 路径拼接复用共享 `joinUrl`，不在端内重写规则。
  */
-import { DEFAULT_AGENT_AVATAR_PATH } from '@ihui/shared/constants'
 import { joinUrl } from '@ihui/shared/utils/image-helpers'
 import { WEB_BASE_URL } from './webview-portal-config'
 import { directAssetBase } from './direct-transport'
@@ -25,15 +24,4 @@ export function resolveWebAssetUrl(path?: string | null): string | undefined {
   return joinUrl(directAssetBase(WEB_BASE_URL), raw)
 }
 
-/**
- * 智能体头像 URL 解析：有 avatar 时拼成 RN 可渲染的绝对 URL；空值/空白回退到
- * Web 站点默认智能体图（真实图片），不再让调用方落到文字首字占位。
- */
-export function resolveAgentAvatarUrl(path?: string | null): string {
-  return (
-    resolveWebAssetUrl(path) ??
-    resolveWebAssetUrl(DEFAULT_AGENT_AVATAR_PATH) ??
-    DEFAULT_AGENT_AVATAR_PATH
-  )
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

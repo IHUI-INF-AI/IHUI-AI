@@ -26,6 +26,7 @@
  * 两者底座不同,合并成一个函数就会把其中一类资源导向 404 的域。
  */
 import { joinUrl } from '@ihui/shared/utils/image-helpers'
+import { DEFAULT_AGENT_AVATAR_PATH } from '@ihui/shared/constants'
 import { API_BASE_URL } from './config'
 import { directAssetBase } from './direct-transport'
 import { resolveWebAssetUrl } from './web-asset-url'
@@ -55,5 +56,17 @@ export function resolveContentCoverUrl(path?: string | null): string | undefined
   if (!raw) return undefined
   if (/^\/?(?:uploads|api)\//.test(raw)) return resolveApiAssetUrl(raw)
   return resolveWebAssetUrl(raw)
+}
+
+/**
+ * 智能体头像 URL 解析：有 avatar 时按内容素材规则归一为可渲染绝对 URL；
+ * 空值/空白回退到 Web 站点默认智能体图，不再让调用方落到文字首字占位。
+ */
+export function resolveAgentAvatarUrl(path?: string | null): string {
+  return (
+    resolveContentCoverUrl(path) ??
+    resolveWebAssetUrl(DEFAULT_AGENT_AVATAR_PATH) ??
+    DEFAULT_AGENT_AVATAR_PATH
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
