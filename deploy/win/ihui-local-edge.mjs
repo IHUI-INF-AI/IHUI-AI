@@ -2414,6 +2414,9 @@ const LOGIN_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_STALE_MS |
 const LOGIN_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_REFRESH_MS || Math.max(10000, Math.floor(LOGIN_CACHE_TTL_MS / 2)))
 const loginCache = new Map()
 const loginInflight = new Map()
+// 蓝绿切流前备色实例已渲染过的原始 HTML，按构建 SHA 暂存；切流后边缘直接复用，避免重新冷 SSR。
+const stagedInactiveHtmlByRevision = new Map()
+let adoptedStagedHtml = null
 // 公开页扩容后预热桶约 450 个；上限留足余量，防止 LRU 把刚预热完的热门公开页挤掉。
 const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 1200)
 
@@ -2784,6 +2787,15 @@ function syncActiveWebBuild(force = false) {
   edgeManifestReloadPendingSince = 0
   reloadEdgeManifestsForBuild()
   edgeManifestContentKey = edgeManifestsContentKeyNow()
+  // 切流前备色实例预热出来的新构建原始 HTML：接管为当前构建的待水合缓存，先到先水合，
+  // 把原本 50 秒的切流冷窗压到接近 0；备色预热没跑到/失败的页面仍走常规回源。
+  const nextRevision = webBuildRevision(next)
+  const stagedForNext = stagedInactiveHtmlByRevision.get(nextRevision)
+  adoptedStagedHtml = stagedForNext ? { revision: nextRevision, entries: stagedForNext.entries } : null
+  for (const rev of [...stagedInactiveHtmlByRevision.keys()]) stagedInactiveHtmlByRevision.delete(rev)
+  if (adoptedStagedHtml) {
+    console.log(`${new Date().toISOString()} adopted staged inactive HTML ${adoptedStagedHtml.entries.size} routes for ${next}`)
+  }
   // 切流后立即用新构建清单重新预热核心页与公开页缓存，避免清空后等下一次清单变化才回温。
   try {
     publicPrewarmPromise = null
@@ -4451,11 +4463,78 @@ function shrinkAppPageMessagesHtml(raw, routePath) {
   return trimmed.length < raw.length ? trimmed : raw
 }
 
-function requestLoginEntry(url, headers, opts = {}) {
+async function buildLoginEntryFromRaw(url, headers, statusCode, rawUpHeaders, raw, opts = {}) {
   const lowPriority = Boolean(opts.lowPriority)
   // 第八轮：请求头里的 locale 要提前取出；下方响应头局部变量不能遮蔽请求头。
   const requestLocaleRaw = parseCookieMap(headers && headers.cookie).locale
   const requestLocale = HOME_LOCALES.has(requestLocaleRaw) ? requestLocaleRaw : 'zh-CN'
+  const outHeaders = { ...(rawUpHeaders || {}) }
+  const routePath = url === '/' ? '/' : url.split('?')[0]
+  const bundleKey = resolveBundleRouteKey(routePath) || routePath
+  const isLoginPath = url === '/login' || url.startsWith('/login?')
+  raw = await runTransformStage(() => {
+    if (isLoginPath) return shrinkLoginMessagesHtml(raw, requestLocale)
+    if (url === '/' || PUBLIC_PAGE_ROUTES.has(url)) {
+      // /en 是独立英文营销页，没有中文公开页的命名空间/键级白名单；保留完整词库交给
+      // externalizeFlightHtml 按英文核心 + 页面增量无损拆分，避免误裁缺词。
+      if (routePath === '/en') return raw
+      return shrinkPublicPageMessagesHtml(raw, url === '/' ? '/' : routePath, requestLocale)
+    }
+    // 动态公共详情缓存复用模板白名单裁剪，避免只套公开壳命名空间导致缺词。
+    if (bundleKey !== routePath) return shrinkAppPageMessagesHtml(raw, bundleKey)
+    return raw
+  }, lowPriority)
+  raw = await runTransformStage(() => rewriteBundleScriptsHtml(raw, bundleKey), lowPriority)
+  raw = await runTransformStage(() => rewritePublicFontsHtml(raw, bundleKey, requestLocale), lowPriority)
+  raw = await runTransformStage(() => rewriteXiaofangResponsiveHtml(rewriteCssBundleHtml(raw, routePath)), lowPriority)
+  raw = await runTransformStage(() => {
+    let next = injectDirectRouteBootHtml(raw)
+    // 精确公开页与公开动态详情页统一外置 flight：HTML 仅 ~14KB，词库核心跨页共享
+    // 且 flight/i18n 资产 immutable 缓存，后续进入其它动态详情页可复用，避免每页重复 130KB。
+    if (bundleKey === routePath || PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(bundleKey)) {
+      next = externalizeFlightHtml(next, false, bundleKey)
+    }
+    return next
+  }, lowPriority)
+  raw = await runTransformStage(() => {
+    if (outHeaders.link && raw) {
+      outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, raw.toString('utf8'), requestLocale)
+    }
+    if (raw) appendBundleLinkHeader(outHeaders, bundleKey, raw.toString('utf8'))
+    if (raw) retargetFlightLinkHeader(outHeaders, raw)
+    if (bundleKey !== routePath) outHeaders['x-ihui-edge-jsbundle'] = '1'
+    // /login 页面没有 xiaofang 图片元素，上游却在 Link 头里预加载 23.7KB AVIF，
+    // 对登录首屏是无用下载；仅登录路由去掉这条图片预加载。
+    if (routePath === '/login' && outHeaders.link) {
+      outHeaders.link = String(outHeaders.link)
+        .split(/,\s*(?=<)/)
+        .filter((part) => !(/rel=preload/i.test(part) && /as="?image/i.test(part) && part.includes('xiaofang')))
+        .join(', ')
+    }
+    if (raw) rewriteXiaofangPreloadLinkHeader(outHeaders)
+    if (isFastDirectHeaders(headers)) {
+      raw = stripApiOriginHintsHtml(raw)
+      if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
+    }
+    return raw
+  }, lowPriority)
+  delete outHeaders['date']
+  delete outHeaders['etag']
+  delete outHeaders['transfer-encoding']
+  delete outHeaders['content-length']
+  const entry = { status: statusCode, headers: outHeaders, raw, variants: new Map() }
+  entry.flightRef = flightAssetRefOfHtml(raw.toString('utf8'))
+  return entry
+}
+
+async function buildLoginEntryFromStagedRaw(key, headers, staged, opts = {}) {
+  const raw = await new Promise((resolve, reject) => {
+    zlib.brotliDecompress(staged.body, (err, buf) => (err ? reject(err) : resolve(buf)))
+  })
+  return buildLoginEntryFromRaw(requestPathForKey(key), headers, staged.status || 200, { ...staged.headers }, raw, opts)
+}
+
+function requestLoginEntry(url, headers, opts = {}) {
   return new Promise((resolve, reject) => {
     const upstream = http.request(
       { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: url, headers, timeout: 120000 },
@@ -4472,7 +4551,7 @@ function requestLoginEntry(url, headers, opts = {}) {
         up.on('end', async () => {
           try {
             const outHeaders = responseHeaders(up)
-            let raw = overflow ? null : Buffer.concat(chunks)
+            const raw = overflow ? null : Buffer.concat(chunks)
             const cacheable = Boolean(
               raw && up.statusCode === 200 && !up.headers['set-cookie'] &&
               !up.headers['content-encoding'] && /^text\/html/i.test(String(up.headers['content-type'] || '')),
@@ -4481,61 +4560,7 @@ function requestLoginEntry(url, headers, opts = {}) {
               resolve({ cacheable: false, status: up.statusCode || 502, headers: outHeaders, raw })
               return
             }
-            const routePath = url === '/' ? '/' : url.split('?')[0]
-            const bundleKey = resolveBundleRouteKey(routePath) || routePath
-            const isLoginPath = url === '/login' || url.startsWith('/login?')
-            raw = await runTransformStage(() => {
-              if (isLoginPath) return shrinkLoginMessagesHtml(raw, requestLocale)
-              if (url === '/' || PUBLIC_PAGE_ROUTES.has(url)) {
-                // /en 是独立英文营销页，没有中文公开页的命名空间/键级白名单；保留完整词库交给
-                // externalizeFlightHtml 按英文核心 + 页面增量无损拆分，避免误裁缺词。
-                if (routePath === '/en') return raw
-                return shrinkPublicPageMessagesHtml(raw, url === '/' ? '/' : routePath, requestLocale)
-              }
-              // 动态公共详情缓存复用模板白名单裁剪，避免只套公开壳命名空间导致缺词。
-              if (bundleKey !== routePath) return shrinkAppPageMessagesHtml(raw, bundleKey)
-              return raw
-            }, lowPriority)
-            raw = await runTransformStage(() => rewriteBundleScriptsHtml(raw, bundleKey), lowPriority)
-            raw = await runTransformStage(() => rewritePublicFontsHtml(raw, bundleKey, requestLocale), lowPriority)
-            raw = await runTransformStage(() => rewriteXiaofangResponsiveHtml(rewriteCssBundleHtml(raw, routePath)), lowPriority)
-            raw = await runTransformStage(() => {
-              let next = injectDirectRouteBootHtml(raw)
-              // 精确公开页与公开动态详情页统一外置 flight：HTML 仅 ~14KB，词库核心跨页共享
-              // 且 flight/i18n 资产 immutable 缓存，后续进入其它动态详情页可复用，避免每页重复 130KB。
-              if (bundleKey === routePath || PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(bundleKey)) {
-                next = externalizeFlightHtml(next, false, bundleKey)
-              }
-              return next
-            }, lowPriority)
-            raw = await runTransformStage(() => {
-              if (outHeaders.link && raw) {
-                outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, raw.toString('utf8'), requestLocale)
-              }
-              if (raw) appendBundleLinkHeader(outHeaders, bundleKey, raw.toString('utf8'))
-              if (raw) retargetFlightLinkHeader(outHeaders, raw)
-              if (bundleKey !== routePath) outHeaders['x-ihui-edge-jsbundle'] = '1'
-              // /login 页面没有 xiaofang 图片元素，上游却在 Link 头里预加载 23.7KB AVIF，
-              // 对登录首屏是无用下载；仅登录路由去掉这条图片预加载。
-              if (routePath === '/login' && outHeaders.link) {
-                outHeaders.link = String(outHeaders.link)
-                  .split(/,\s*(?=<)/)
-                  .filter((part) => !(/rel=preload/i.test(part) && /as="?image/i.test(part) && part.includes('xiaofang')))
-                  .join(', ')
-              }
-              if (raw) rewriteXiaofangPreloadLinkHeader(outHeaders)
-              if (isFastDirectHeaders(headers)) {
-                raw = stripApiOriginHintsHtml(raw)
-                if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
-              }
-              return raw
-            }, lowPriority)
-            delete outHeaders['date']
-            delete outHeaders['etag']
-            delete outHeaders['transfer-encoding']
-            delete outHeaders['content-length']
-            const entry = { status: up.statusCode, headers: outHeaders, raw, variants: new Map() }
-            entry.flightRef = flightAssetRefOfHtml(raw.toString('utf8'))
+            const entry = await buildLoginEntryFromRaw(url, headers, up.statusCode, outHeaders, raw, opts)
             resolve({ cacheable: true, entry })
           } catch (err) {
             reject(err)
@@ -4562,7 +4587,24 @@ function refreshLogin(key, headers, opts = {}) {
   const promise = (async () => {
     for (let attempt = 0; ; attempt++) {
       const epoch = loginCacheEpoch
-      const result = await requestLoginEntry(requestPathForKey(key), headers, opts)
+      const staged = adoptedStagedHtml && adoptedStagedHtml.revision === webBuildRevision(activeWebBuildSignature)
+        ? adoptedStagedHtml.entries.get(key) : null
+      let result
+      if (staged) {
+        try {
+          const entry = await buildLoginEntryFromStagedRaw(key, headers, staged, opts)
+          adoptedStagedHtml.entries.delete(key)
+          result = { cacheable: true, entry }
+        } catch (err) {
+          adoptedStagedHtml.entries.delete(key)
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+            console.log(`${new Date().toISOString()} staged login hydrate failed ${key}: ${err.message}`)
+          }
+          result = await requestLoginEntry(requestPathForKey(key), headers, opts)
+        }
+      } else {
+        result = await requestLoginEntry(requestPathForKey(key), headers, opts)
+      }
       // 回源期间切了蓝绿槽：旧构建 HTML 不允许写入缓存，并为等待中的请求重取新构建。
       if (epoch === loginCacheEpoch) {
         if (result.cacheable) await storeLoginEntry(key, result.entry, epoch, opts)
@@ -6466,17 +6508,58 @@ function inactiveTargetWarmRoutes() {
   for (const route of APP_SHELL_PREWARM_ROUTES) push(route)
   return ordered
 }
-function requestInactiveTargetRoute(port, route) {
+const STAGED_INACTIVE_HTML_MAX_ROUTES = 600
+const STAGED_INACTIVE_HTML_MAX_BYTES = 2 * 1024 * 1024
+function inactiveStagedCacheKey(route) {
+  if (route === '/') return `${HOME_CACHE_PREFIX}zh-CN|auto|zh|${PREWARM_HOST_TAG}`
+  if (route === '/login' || route === '/login?') return `${LOGIN_CACHE_PREFIX}zh-CN|auto|zh|${PREWARM_HOST_TAG}`
+  const publicRoute = publicPageRouteForUrl(route)
+  if (!publicRoute) return ''
+  return `${PUBLIC_PAGE_CACHE_PREFIX}${publicRoute}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
+}
+function stagedBucketForBuild(sha) {
+  let bucket = stagedInactiveHtmlByRevision.get(sha)
+  if (bucket) return bucket
+  bucket = { revision: sha, entries: new Map() }
+  stagedInactiveHtmlByRevision.set(sha, bucket)
+  while (stagedInactiveHtmlByRevision.size > 3) {
+    stagedInactiveHtmlByRevision.delete(stagedInactiveHtmlByRevision.keys().next().value)
+  }
+  return bucket
+}
+async function storeStagedInactiveHtml(sha, key, url, status, headers, raw) {
+  if (!key || !raw || status !== 200) return
+  if (raw.length > STAGED_INACTIVE_HTML_MAX_BYTES) return
+  if (!/^text\/html/i.test(String(headers['content-type'] || ''))) return
+  if (headers['set-cookie'] || headers['content-encoding']) return
+  const bucket = stagedBucketForBuild(sha)
+  if (bucket.entries.size >= STAGED_INACTIVE_HTML_MAX_ROUTES && !bucket.entries.has(key)) return
+  const body = await new Promise((resolve, reject) => {
+    zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 3 } }, (err, out) => (err ? reject(err) : resolve(out)))
+  })
+  bucket.entries.set(key, { url, status, headers: { ...headers }, body })
+}
+function requestInactiveTargetRoute(port, route, opts = {}) {
+  const capture = Boolean(opts.capture)
   return new Promise((resolve) => {
     let settled = false
-    const done = (reachable, ok) => { if (!settled) { settled = true; resolve({ reachable, ok }) } }
+    let status = 0
+    let resHeaders = {}
+    const chunks = []
+    let total = 0
+    let overflow = false
+    const done = (reachable, ok) => {
+      if (settled) return
+      settled = true
+      resolve({ reachable, ok, status, headers: resHeaders, raw: capture && !overflow && chunks.length ? Buffer.concat(chunks) : null })
+    }
     const req = http.request({
       host: '127.0.0.1',
       port,
       method: 'GET',
       path: route,
       timeout: 8000,
-      headers: {
+      headers: opts.headers || {
         host: HOST || 'fast.aizhs.top',
         accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'accept-language': 'zh-CN,zh;q=0.9',
@@ -6484,8 +6567,18 @@ function requestInactiveTargetRoute(port, route) {
         'user-agent': 'ihui-edge-inactive-target-warm/1',
       },
     }, (res) => {
-      res.resume()
-      res.on('end', () => done(true, res.statusCode >= 200 && res.statusCode < 400))
+      status = res.statusCode || 0
+      resHeaders = { ...res.headers }
+      if (capture) {
+        res.on('data', (chunk) => {
+          total += chunk.length
+          if (total <= STAGED_INACTIVE_HTML_MAX_BYTES) chunks.push(chunk)
+          else { overflow = true; chunks.length = 0 }
+        })
+      } else {
+        res.resume()
+      }
+      res.on('end', () => done(true, status >= 200 && status < 400))
       res.on('error', () => done(false, false))
     })
     req.on('timeout', () => { try { req.destroy() } catch {} ; done(false, false) })
@@ -6522,6 +6615,7 @@ function prewarmInactiveWebTarget() {
   const startActive = active
   const routes = inactiveTargetWarmRoutes()
   const startedAt = Date.now()
+  stagedBucketForBuild(sha)
   const promise = (async () => {
     let cursor = 0
     let ok = 0
@@ -6529,20 +6623,29 @@ function prewarmInactiveWebTarget() {
     const worker = async () => {
       while (cursor < routes.length && activeWebColor === startActive) {
         const route = routes[cursor++]
+        const stageKey = inactiveStagedCacheKey(route)
+        const requestOpts = stageKey ? { capture: true, headers: prewarmHeadersForKey(stageKey) } : {}
         let result = { reachable: false, ok: false }
         // 目标色实例可能刚被部署脚本拉起还在监听前：同一路由每 300ms 重试，直到连上或换槽（最多约 20 秒）。
         for (let attempt = 0; attempt < 60 && activeWebColor === startActive; attempt++) {
-          result = await requestInactiveTargetRoute(port, route)
+          result = await requestInactiveTargetRoute(port, route, requestOpts)
           if (result.reachable) break
           await new Promise((r) => setTimeout(r, 300))
         }
         if (activeWebColor !== startActive) break
-        if (result.ok) ok += 1
-        else fail += 1
+        if (result.ok) {
+          ok += 1
+          if (stageKey && result.raw) {
+            try { await storeStagedInactiveHtml(sha, stageKey, route, result.status, result.headers, result.raw) } catch {}
+          }
+        } else {
+          fail += 1
+        }
       }
     }
     await Promise.all(Array.from({ length: INACTIVE_TARGET_WARM_CONCURRENCY }, worker))
-    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} stopped=${activeWebColor !== startActive} ${Date.now() - startedAt}ms`)
+    const stagedCount = stagedInactiveHtmlByRevision.get(sha)?.entries.size || 0
+    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} staged=${stagedCount} stopped=${activeWebColor !== startActive} ${Date.now() - startedAt}ms`)
   })().catch(() => {}).finally(() => {
     if (inactiveTargetWarmPromise === promise) inactiveTargetWarmPromise = null
   })
