@@ -17,6 +17,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
 import { appAlert } from '../components/BottomPops'
 import { CommentPanel } from '../components/CommentPanel'
+import ImagePreviewModal from '../components/ImagePreviewModal'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 type Route = RouteProp<RootStackParamList, 'PostDetail'>
@@ -49,6 +50,7 @@ export function PostDetailScreen() {
   const [error, setError] = useState('')
   const [likePending, setLikePending] = useState(false)
   const [commentVisible, setCommentVisible] = useState(false)
+  const [preview, setPreview] = useState<{ urls: string[]; index: number } | null>(null)
 
   const { reloadKey, reload } = useReloadKey()
 
@@ -173,12 +175,20 @@ export function PostDetailScreen() {
           onLike: () => void handleLike(),
           onComment: () => setCommentVisible(true),
         }}
+        onPressImage={(urls, index) => setPreview({ urls: [...urls], index })}
       />
       <CommentPanel
         visible={commentVisible}
         onClose={() => setCommentVisible(false)}
         resourceId={String(id)}
         onTotalChange={handleCommentTotal}
+      />
+      <ImagePreviewModal
+        visible={preview !== null}
+        source={null}
+        sources={(preview?.urls ?? []).map((uri) => ({ uri }))}
+        initialIndex={preview?.index ?? 0}
+        onClose={() => setPreview(null)}
       />
     </>
   )

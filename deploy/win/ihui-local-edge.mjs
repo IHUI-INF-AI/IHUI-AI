@@ -5216,7 +5216,8 @@ function prewarmPublicPages() {
       return
     }
     console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms fail=${failedKeys.length}`)
-    if (addedKeys > 0) setTimeout(() => { persistActivePreparedSnapshot().catch(() => {}) }, 1500).unref?.()
+    // 运行期新增公开页后只走带最小间隔的节拍器，禁止绕过节流直接重建数百 MB 快照把公网请求拖到秒级。
+    if (addedKeys > 0) schedulePreparedSnapshotPersist()
   })().finally(() => { if (publicPrewarmPromise === p) publicPrewarmPromise = null })
   publicPrewarmPromise = p
   return p
@@ -5429,11 +5430,15 @@ function prewarmAppShells() {
     if (!coreSet.has(route)) continue
     for (let i = 1; i < buckets.length; i++) queue.push({ route, bucket: buckets[i] })
   }
-  // 全量路由补齐其余语言/币种桶，避免并发外语访客落到未预热的二级应用页时集体冷回源到秒级。
+  // 全部路由补齐其余语言/币种桶，避免并发外语访客落到未预热的二级应用页时集体冷回源到秒级。
   for (const route of routes) {
     if (coreSet.has(route)) continue
     for (let i = 1; i < buckets.length; i++) queue.push({ route, bucket: buckets[i] })
   }
+  // 应用外壳缓存上限800条，而全量10桶队列有2600+条：超出容量的后半队列写入即淘汰前面的条目，
+  // 会让预热每30秒从零重跑并持续占满边缘主线程。只预热容量内的高优先子集，其余用户首访按需入缓存。
+  const appShellWarmQueueMax = Math.max(1, PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES - 80)
+  if (queue.length > appShellWarmQueueMax) queue.length = appShellWarmQueueMax
   const startedAt = Date.now()
   const epoch = prewarmEpoch
   let cursor = 0
@@ -7292,6 +7297,8 @@ function restorePreparedSnapshotForActiveBuild() {
     dynamicHtmlCache.delete(oldest)
   }
   if (!restoredPublic && !restoredDynamic) return 0
+  // 刚恢复出来的快照就是最新可用状态：记一次落盘冷却，避免重启后预热补几个键又立刻重写数百 MB。
+  lastPreparedSnapshotSavedAt = Date.now()
   console.log(`${new Date().toISOString()} restored prepared snapshot ${restoredPublic} public + ${restoredDynamic} app-shell routes for ${revision.slice(0, 10)} (${totalBytes} bytes ${Date.now() - startedAt}ms)`)
   return restoredPublic + restoredDynamic
 }
@@ -7322,7 +7329,9 @@ function schedulePreparedSnapshotPersist() {
   if (preparedSnapshotPersistTimer) return
   armPreparedSnapshotPersistTimer(5000)
 }
-const PREPARED_SNAPSHOT_MIN_INTERVAL_MS = 300000
+// 运行期不再每 5 分钟重建数百 MB 快照：序列化数千条目会触发大堆 GC 与磁盘写，实测把公网命中页拖出 2~5 秒停顿。
+  // 活跃快照改由部署/受控重启窗口落盘，运行期保持内存缓存直接服务。
+  const PREPARED_SNAPSHOT_MIN_INTERVAL_MS = 24 * 60 * 60 * 1000
 function armPreparedSnapshotPersistTimer(delayMs) {
   if (preparedSnapshotPersistTimer) return
   preparedSnapshotPersistTimer = setTimeout(() => {
@@ -7542,8 +7551,17 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   const preparedPublic = new Map()
   const preparedDynamic = new Map()
   const report = () => { if (onProgress) onProgress(preparedPublic.size, preparedDynamic.size) }
+  // 预水合与线上请求共用主线程：真实访客刚请求过 HTML 时先让路，等静默 800ms 再继续压缩/改写，
+  // 避免部署等待窗口里把线上命中页拖成秒级尾延迟。
+  const waitForVisitorIdle = async () => {
+    while (!isCancelled() && Date.now() - lastUserRequestAt < 800) {
+      await new Promise((r) => setTimeout(r, 120))
+    }
+  }
   const publicWorker = async (cursorRef) => {
     while (cursorRef.i < publicItems.length) {
+      if (isCancelled()) return
+      await waitForVisitorIdle()
       if (isCancelled()) return
       const staged = publicItems[cursorRef.i++]
       const key = staged.key
@@ -7579,6 +7597,8 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
 
   const dynamicWorker = async (cursorRef) => {
     while (cursorRef.i < dynamicItems.length) {
+      if (isCancelled()) return
+      await waitForVisitorIdle()
       if (isCancelled()) return
       const [descriptor, staged] = dynamicItems[cursorRef.i++]
       const route = String(staged && staged.url || '')

@@ -15,7 +15,7 @@ import { StyleSheet, View } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { listConversations, fetchApi, type ConversationDetail } from '@ihui/api-client'
+import { listConversations, deleteConversation, fetchApi, type ConversationDetail } from '@ihui/api-client'
 import type { RootNav } from '../navigation/root-nav'
 import { navigateDrawerTab } from '../navigation/tab-utils'
 import { tokens } from '../theme/active-tokens'
@@ -105,8 +105,18 @@ export default function RankingDetailScreenWrapper() {
       name: conv?.title ?? t('ranking.histFallback'),
     })
   }
-  const onDeleteConversation = (convId: string) =>
-    setHistory((prev) => prev.filter((c) => c.id !== convId))
+  const onDeleteConversation = async (convId: string) => {
+    try {
+      const res = await deleteConversation(convId)
+      if (!res.success) {
+        appAlert(t('common.failed'), res.error || t('common.failed'))
+        return
+      }
+      setHistory((prev) => prev.filter((c) => c.id !== convId))
+    } catch {
+      appAlert(t('common.failed'), t('common.failed'))
+    }
+  }
   const onOpenSettings = () => navigation.navigate('Settings')
   const onOpenMessages = () => navigation.navigate('MessageCenter')
 
@@ -123,7 +133,7 @@ export default function RankingDetailScreenWrapper() {
     void (async () => {
       try {
         const res = await fetchApi<unknown>('/ranking/users', {
-          params: { period: 'total', limit: 50 },
+          params: { period: 'total', limit: 50, userId: String(id) },
         })
         if (!res.success || cancelled) return
         const row = toRankingRows(res.data).find((r) => r.id === String(id))

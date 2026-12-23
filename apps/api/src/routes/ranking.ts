@@ -4,7 +4,7 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { eq, desc, sql } from 'drizzle-orm'
+import { eq, gt, desc, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { zhihuiValueAccounts, agents, lessons, users } from '@ihui/database'
 import { success, error, emptyToUndefined } from '../utils/response.js'
@@ -37,6 +37,8 @@ const usersRankingQuerySchema = z.object({
   period: z.transform(emptyToUndefined).pipe(periodSchema).optional(),
   range: z.transform(emptyToUndefined).pipe(z.string()).optional(),
   limit: z.transform(emptyToUndefined).pipe(limitSchema),
+  /** 按指定用户回查其在全量榜中的真实名次（不要求该用户落在前 limit 名内） */
+  userId: z.transform(emptyToUndefined).pipe(z.string().optional()).optional(),
 })
 
 const normalizePeriod = (period?: string, range?: string): 'day' | 'week' | 'month' | 'total' => {
@@ -59,13 +61,52 @@ const rankingRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const { limit } = parsed.data
+    const { limit, userId } = parsed.data
     const period = normalizePeriod(parsed.data.period, parsed.data.range)
 
     // 智汇值榜与账户页同口径：余额 + 当日赠送 - 预扣（不小于 0），旧口径只取 balanceCents 会少一份今日赠送。
     const today = bizDayKey(new Date())
     const availableCentsExpr = sql<number>`GREATEST(0, ${zhihuiValueAccounts.balanceCents} + CASE WHEN ${zhihuiValueAccounts.dailyDate} = ${today} THEN ${zhihuiValueAccounts.dailyCents} ELSE 0 END - ${zhihuiValueAccounts.reservedCents})`
     const orderColumn = period === 'total' ? availableCentsExpr : zhihuiValueAccounts.experience
+
+    if (userId) {
+      const targetRows = await db
+        .select({
+          userId: zhihuiValueAccounts.userId,
+          points: availableCentsExpr,
+          level: zhihuiValueAccounts.level,
+          experience: zhihuiValueAccounts.experience,
+          nickname: users.nickname,
+          avatar: users.avatar,
+        })
+        .from(zhihuiValueAccounts)
+        .leftJoin(users, eq(users.id, zhihuiValueAccounts.userId))
+        .where(eq(zhihuiValueAccounts.userId, userId))
+        .limit(1)
+      const target = targetRows[0]
+      if (!target) return reply.send(success({ list: [], period }))
+      const higherRows = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(zhihuiValueAccounts)
+        .where(gt(orderColumn, target.points ?? 0))
+      return reply.send(
+        success({
+          list: [
+            {
+              id: target.userId,
+              rank: (higherRows[0]?.count ?? 0) + 1,
+              nickname: target.nickname ?? '',
+              avatar: target.avatar ?? null,
+              points: target.points ?? 0,
+              level: target.level ?? 0,
+              experience: target.experience ?? 0,
+            },
+          ],
+          period,
+        }),
+      )
+    }
+
     const rows = await db
       .select({
         userId: zhihuiValueAccounts.userId,

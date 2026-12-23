@@ -48,6 +48,8 @@ describe('Magpie own MCP list', () => {
         'artifact_guide',
         'read_artifact',
         'artifact_check',
+        'artifact_comments',
+        'artifact_room',
         'list_artifacts',
         'open_artifact',
         'artifact_data',

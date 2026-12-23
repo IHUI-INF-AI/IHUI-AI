@@ -1031,7 +1031,7 @@ interface EditProfileModalProps {
 }
 
 /**
- * 编辑资料弹窗 — 头像(可点击更换,占位提示)+ 昵称输入框(可编辑)+
+ * 编辑资料弹窗 — 头像(可点击从相册选图并真实上传更换)+ 昵称输入框(可编辑)+
  * 邮箱输入框(只读)+ 手机号输入框(只读)+ 保存/取消按钮。
  * 替代 navigation.navigate('ProfileEdit') 跳转页面对齐 Uniapp 弹层交互。
  * 保存时调用 updateProfile API 持久化(对齐 Uniapp LoginPopUp bindUserNew)。
