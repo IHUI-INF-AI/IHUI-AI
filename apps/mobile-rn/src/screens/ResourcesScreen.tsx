@@ -244,7 +244,7 @@ export function ResourcesScreen() {
               <View className="mb-3 p-3" style={cardSurface(tokens)}>
                 {cover ? (
                   <AppImage
-                    source={{ uri: cover }}
+                    source={{ uri: resolveContentCoverUrl(cover) ?? cover }}
                     resizeMode="cover"
                     style={{ width: '100%', height: 140, borderRadius: 8, marginBottom: 8 }}
                   />
@@ -312,7 +312,7 @@ export function ResourcesScreen() {
         <View className="mb-3 p-4" style={cardSurface(tokens)}>
           {cover ? (
             <AppImage
-              source={{ uri: cover }}
+              source={{ uri: resolveContentCoverUrl(cover) ?? cover }}
               resizeMode="cover"
               style={{ width: '100%', height: 180, borderRadius: 8, marginBottom: 12 }}
             />

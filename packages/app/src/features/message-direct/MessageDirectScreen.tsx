@@ -35,6 +35,7 @@ export function MessageDirectScreen({
         emptyKey="messageDirect.empty"
         keyOf={(item) => item.memberId}
         nameOf={(item) => item.nickname}
+        avatarOf={(item) => item.avatarUrl}
       />
     </PageShell>
   )

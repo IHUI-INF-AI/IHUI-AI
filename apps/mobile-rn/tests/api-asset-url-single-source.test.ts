@@ -14,8 +14,8 @@
  * `https://api...file:///...`,而界面上只表现为一张白块 —— 不会报错。
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import {
   resolveAgentAvatarUrl,
   resolveApiAssetUrl,
@@ -26,6 +26,30 @@ import { resolveWebAssetUrl } from '../src/lib/web-asset-url'
 import { API_BASE_URL } from '../src/lib/config'
 
 const SCREENS = ['src/screens/CirclePostScreen.tsx', 'src/screens/NewsCategoryScreen.tsx']
+
+/** 现存两处已知安全用法:变量在上游已完成归一;新增原始地址直出即判红 */
+const RAW_MEDIA_URI_ALLOWLIST = new Set([
+  'screens/ProfileScreen.tsx::source={{ uri: posterUrl }}',
+  'screens/ProfileScreen.tsx::const source: ImageSourcePropType = imageUrl ? { uri: imageUrl } : SHARE_FALLBACK_IMAGE',
+])
+const RAW_MEDIA_FIELD_RE =
+  /uri:\s*(?:[a-zA-Z_$][\w$]*\.)?(avatar|cover|coverUrl|coverImage|imageUrl|thumbnail|posterUrl|videoUrl|audioUrl|fileUrl|iconUrl|avatarUrl)\b/
+const RESOLVER_RE =
+  /resolveContentCoverUrl|resolveStoredFileUrl|resolveApiAssetUrl|resolveAgentAvatarUrl/
+
+function walkSourceFiles(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) {
+      if (entry === '__tests__') continue
+      out.push(...walkSourceFiles(full))
+    } else if (/\.(ts|tsx)$/.test(entry) && !entry.endsWith('.d.ts')) {
+      out.push(full)
+    }
+  }
+  return out
+}
 
 describe('API 静态素材地址单一出口', () => {
   it('两屏都不再自造 toAbsolute', () => {
@@ -101,6 +125,22 @@ describe('API 静态素材地址单一出口', () => {
     expect(resolveAgentAvatarUrl('/agents/coze/a.webp')).toBe(
       resolveWebAssetUrl('/agents/coze/a.webp'),
     )
+  })
+
+  it('防回潮:页面不得把接口原始图片/媒体字段直接塞进 uri(必须先走统一解析)', () => {
+    const srcRoot = resolve(__dirname, '..', 'src')
+    const violations: string[] = []
+    for (const file of walkSourceFiles(srcRoot)) {
+      const rel = relative(srcRoot, file).replace(/\\/g, '/')
+      const lines = readFileSync(file, 'utf8').split(/\r?\n/)
+      lines.forEach((line) => {
+        if (!RAW_MEDIA_FIELD_RE.test(line) || RESOLVER_RE.test(line)) return
+        const key = `${rel}::${line.trim()}`
+        if (RAW_MEDIA_URI_ALLOWLIST.has(key)) return
+        violations.push(`${rel}:${line.trim()}`)
+      })
+    }
+    expect(violations).toEqual([])
   })
 
   it('底座尾斜杠不会拼出双斜杠', () => {

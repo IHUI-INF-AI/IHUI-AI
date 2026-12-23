@@ -197,7 +197,7 @@ function UserInfoCardNew({
           <Avatar
             size={USER_INFO_CARD_AVATAR_PX}
             name={userInfo.username || 'U'}
-            source={avatar ? { uri: avatar } : undefined}
+            source={avatar ? { uri: resolveContentCoverUrl(avatar) ?? avatar } : undefined}
             textColor={tokens.text.primary}
           />
         </Tappable>

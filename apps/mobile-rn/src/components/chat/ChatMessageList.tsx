@@ -569,7 +569,7 @@ export function ChatMessageItem({
                     style={styles.msgImageWrap}
                   >
                     <AppImage
-                      source={{ uri: imageUrl }}
+                      source={{ uri: resolveContentCoverUrl(seg.url) ?? seg.url }}
                       style={styles.msgImage}
                       resizeMode="cover"
                       accessibilityLabel={t('chat.msg.imgA11y')}

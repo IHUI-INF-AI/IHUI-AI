@@ -13,6 +13,7 @@ import {
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type Nav = NativeStackNavigationProp<RootStackParamList>
 
@@ -35,6 +36,7 @@ export function MessageDirectScreen() {
         list: Array<{
           peer_id: string
           peer_nickname?: string | null
+          peer_avatar?: string | null
           last_message?: string | null
           last_message_time?: string | null
           unread_count?: number | null
@@ -46,6 +48,7 @@ export function MessageDirectScreen() {
         list.map((row) => ({
           memberId: row.peer_id,
           nickname: row.peer_nickname || row.peer_id,
+          avatarUrl: resolveContentCoverUrl(row.peer_avatar) ?? undefined,
           lastMessage: row.last_message ?? '',
           lastMessageTime: row.last_message_time
             ? new Date(row.last_message_time).toLocaleString()

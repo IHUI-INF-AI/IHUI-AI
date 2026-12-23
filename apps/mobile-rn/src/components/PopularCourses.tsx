@@ -41,11 +41,14 @@ import {
 // 原生无 #root 回退窗口宽行为不变(与 SearchOverlay/ProfileScreen 同轨)。
 import { useAppFrameWidth } from './Carousel'
 import { useI18n } from '../i18n'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 /** 单门课程数据(对齐历史 PopularCourses 关键字段) */
 export interface PopularCourse {
   id: string
   title: string
+  /** 课程封面地址(可选;缺省渲染占位图标) */
+  cover?: string
   /** 讲师姓名(将取首字母作为头像占位) */
   instructor: string
   /** 课时数 */
@@ -112,6 +115,7 @@ export default function PopularCourses({
   const renderItem: ListRenderItem<PopularCourse> = ({ item }) => (
     <CourseCard
       t={t}
+      cover={item.cover ? (resolveContentCoverUrl(item.cover) ?? item.cover) : undefined}
       coverHeight={THUMB_HEIGHT}
       title={item.title}
       lecturer={item.instructor}
