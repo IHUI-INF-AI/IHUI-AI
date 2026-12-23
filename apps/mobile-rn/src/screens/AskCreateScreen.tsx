@@ -18,6 +18,7 @@ import { useHostPorts } from '../host/use-host-ports'
 
 import { openExternal } from '@ihui/ui-native/open-external'
 import { appAlert } from '../components/BottomPops'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /**
@@ -82,7 +83,9 @@ function useMediaPort(): MediaPort {
       previewImage: async (urls, index = 0) => {
         const uri = urls[index]
         if (!uri) return
-        await openExternal(uri, () => appAlert(t('common.cannotOpenLink')))
+        await openExternal(resolveContentCoverUrl(uri) ?? uri, () =>
+          appAlert(t('common.cannotOpenLink')),
+        )
       },
     }),
     [t],

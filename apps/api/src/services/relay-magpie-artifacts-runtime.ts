@@ -464,7 +464,75 @@ var user=freeze({
   profiles:function(ids){var out={};[].concat(ids==null?[]:ids).forEach(function(x){out[String(x)]=freeze({id:String(x),name:"",avatarUrl:"",color:"#5E81AC",email:null,isMe:String(x)===uid,guest:false,roles:null})});return Promise.resolve(freeze(out))},
   search:function(){return Promise.resolve(freeze([]))}
 });
-var permissions=freeze({state:function(){return Promise.resolve(freeze({}))},request:function(){return Promise.resolve(freeze({}))},manage:function(){return Promise.reject(mkErr("PermissionError","unavailable","nothing to manage on this page"))}});
+var permGrants={dictation:"prompt",paste:"prompt",files:"prompt",comments:"prompt",devices:{},mcp:{}};
+var permReq=0,permWait={};
+function permShellUp(){return !!(window.parent&&window.parent!==window)}
+function applyPermGrants(g){
+  if(!g||typeof g!=="object")return;
+  ["dictation","paste","files","comments"].forEach(function(k){if(g[k]==="prompt"||g[k]==="granted"||g[k]==="denied")permGrants[k]=g[k]});
+  if(g.devices&&typeof g.devices==="object"){Object.keys(g.devices).forEach(function(k){var v=g.devices[k];if(v==="prompt"||v==="granted"||v==="denied")permGrants.devices[k]=v})}
+  if(g.mcp&&typeof g.mcp==="object"){var next={};Object.keys(g.mcp).forEach(function(k){var v=g.mcp[k];if(v==="prompt"||v==="granted"||v==="denied")next[k]=v});permGrants.mcp=next}
+}
+function permCommentsOnly(){var c=(C.caps&&C.caps.comments)||{};return c.composer_only===true||c.composerOnly===true}
+function permCAsks(){return !!(served.comments&&!permCommentsOnly())}
+function permAsksViewer(){return !!(permShellUp()&&(served.dictation||served.paste||served.files||permCAsks()||served.mcp))}
+function permMState(server){
+  if(!served.mcp||!permShellUp())return "unavailable";
+  if(server===null){
+    if(!MAN.length)return "unavailable";
+    var all=MAN.map(function(m){return permGrants.mcp[m.server]||"prompt"});
+    return all.every(function(g){return g==="granted"})?"granted":all.indexOf("prompt")>=0?"prompt":"denied";
+  }
+  return inManifest(server)?(permGrants.mcp[server]||"prompt"):"unavailable";
+}
+function permStates(names){
+  var out={};
+  var all=names||Object.keys(C.caps||{}).concat(served.mcp?MAN.map(function(m){return "mcp:"+m.server}):[]);
+  all.forEach(function(n){
+    if(n==="mcp"||n.indexOf("mcp:")===0)out[n]=permMState(n==="mcp"?null:n.slice(4));
+    else if(served[n]&&(n==="user"||(C.caps&&C.caps[n])||((n==="artifact"||n==="self")&&mayPublish))){
+      if(n==="dictation")out[n]=permShellUp()?permGrants.dictation:"unavailable";
+      else if(n==="paste")out[n]=permShellUp()?permGrants.paste:"unavailable";
+      else if(n==="files")out[n]=permShellUp()?permGrants.files:"unavailable";
+      else if(n==="comments"&&permCAsks())out[n]=permShellUp()?permGrants.comments:"unavailable";
+      else out[n]="granted";
+    }else if(names)out[n]="unavailable";
+    if(!names&&out[n]==="unavailable")delete out[n];
+  });
+  return freeze(out);
+}
+function permAskShell(t,more,timeoutMs){
+  var parent=permShellUp()?window.parent:null;
+  if(!parent)return Promise.reject(mkErr("PermissionError","unavailable","the Permissions panel is in magpie's viewer: open the page in its own tab"));
+  var req=++permReq;
+  return new Promise(function(res,rej){
+    var timer=setTimeout(function(){delete permWait[req];rej(mkErr("PermissionError","unavailable","the viewer didn't answer the permissions request"))},timeoutMs||130000);
+    permWait[req]=function(d){clearTimeout(timer);res(d)};
+    var msg={source:"magpie-page",t:t,req:req};if(more)Object.keys(more).forEach(function(k){msg[k]=more[k]});
+    try{parent.postMessage(msg,"*")}catch(e){clearTimeout(timer);delete permWait[req];rej(mkErr("PermissionError","unavailable","can't reach the viewer shell"))}
+  });
+}
+function permSync(){
+  if(!permAsksViewer())return Promise.resolve();
+  return permAskShell("perm-state",null,3000).then(function(d){if(d&&d.grants)applyPermGrants(d.grants)},function(){});
+}
+var permissions=freeze({
+  state:function(name){
+    var one=arguments.length>0;
+    return permSync().then(function(){return one?permStates([String(name)])[String(name)]:permStates(null)});
+  },
+  request:function(names){
+    var list=names===undefined||names===null?null:[].concat(names).map(String);
+    if(!permAsksViewer())return Promise.resolve(permStates(list));
+    return permAskShell("perm-request",{names:list}).then(function(d){if(d&&d.grants)applyPermGrants(d.grants);return permStates(list)});
+  },
+  manage:function(){
+    if(!permAsksViewer())return Promise.reject(mkErr("PermissionError","unavailable","this page has nothing for the viewer to allow: what it may do is set when it is published"));
+    if(!permShellUp())return Promise.reject(mkErr("PermissionError","unavailable","the Permissions panel is in magpie's viewer: open the page in its own tab"));
+    var serves={dictation:!!served.dictation,paste:!!served.paste,devices:[],mcp:!!served.mcp,files:!!served.files,comments:permCAsks(),network:(C.caps&&C.caps.network&&Array.isArray(C.caps.network.origins)?C.caps.network.origins.slice():[]),desktop:false};
+    return permAskShell("perm-manage",{serves:serves}).then(function(d){if(d&&d.grants)applyPermGrants(d.grants)});
+  }
+});
 function declared(name){var c=C.caps&&C.caps[name];return c&&typeof c==="object"?c:null}
 var mayPublish=[declared("artifact"),declared("self")].every(function(c){return !c||c.publish!==false});
 var version=C.version||0;
@@ -631,6 +699,8 @@ function onWindowMessage(e){
   if(d.t==="dictation"){onDictMsg(d);return}
   if(d.t==="tts"){onTtsMsg(d);return}
   if(d.t==="paste-done"){onPasteMsg(d);return}
+  if(d.t==="grants"){applyPermGrants(d.grants);return}
+  if(d.t==="perm-state"||d.t==="perm-response"){var pw=permWait[d.req];if(!pw)return;delete permWait[d.req];pw(d);return}
 }
 if(typeof window.addEventListener==="function"){window.addEventListener("message",onWindowMessage);window.addEventListener("scroll",placePins,true);window.addEventListener("resize",placePins)}
 function onPickClick(e){

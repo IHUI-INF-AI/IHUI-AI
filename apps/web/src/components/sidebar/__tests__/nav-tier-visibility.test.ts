@@ -60,13 +60,14 @@ describe('侧边栏简洁模式:可见项计量', () => {
     expect(simplified).toBe(14)
   })
 
-  it('AI 域清单四档全隐藏后收掉 29 项(收敛没让档位判据失效)', () => {
-    // 31 = 网关后台 5(/models 的 relayOps 子项:channels/trajectory/prompts/eval + available-channels;
+  it('AI 域清单四档全隐藏后收掉 28 项(收敛没让档位判据失效)', () => {
+    // 30 = 网关后台 5(/models 的 relayOps 子项:channels/trajectory/prompts/eval + available-channels;
     //        2026-12-07 十二个假数据页 308 到真实现后,原本 14 枚 relayOps 子项只剩这 5 枚)
     //      + 高级 AI 工具 16(15 子项 + 父项 /memory,含 2026-12-03 新增 /forge)
-    //      + 实验性 10(agent-workbench/agent-canvas/web-tools/figma-import/voices/checkin
+    //      + 实验性 9(agent-workbench/web-tools/figma-import/voices/checkin
     //        + 知识库里的 repo-wiki/knowledge-cards/team-knowledge
     //        + 个人号池 /account-pool,2026-10-23 随 b23f01cf21 入本域并标 experimental)
+    //        〔2026-12-23 页面治理〕旧 /agent-canvas 兼容跳转项摘除,实验性 10→9。
     // 手算极易漏掉那个"+父项":「高级 AI 工具」整组对用户无价值,故连父项一起隐藏;
     // 而 /models 恰恰相反,父项必须保留以承载 usage,只能逐子项标注。
     // 44 = AI_HUB_ITEMS flatten 全量(普通用户 role 过滤不掉任何一项,本域无权限点)。
@@ -80,10 +81,12 @@ describe('侧边栏简洁模式:可见项计量', () => {
     const all = itemsForNormalUser(AI_HUB_ITEMS)
     const full = flattenNavItems(all).length
     const simplified = flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length
-    // 〔2026-12-23〕/personas 收口管理员可见,普通用户 role 过滤后 54→53。
-    expect(full).toBe(53)
-    // 〔2026-12-23〕/personas 先被 role 过滤,不再计入档位差集:29→28。
-    expect(full - simplified).toBe(28)
+    // 〔2026-12-23〕/personas 收口管理员可见,普通用户 role 过滤后 54→53;
+    // 〔2026-12-23 页面治理〕摘除旧 /agent-canvas(experimental 档)→ 52。
+    expect(full).toBe(52)
+    // 〔2026-12-23〕/personas 先被 role 过滤,不再计入档位差集:29→28;
+    // 〔2026-12-23 页面治理〕摘除旧 /agent-canvas → 27。
+    expect(full - simplified).toBe(27)
     expect(simplified).toBe(25)
   })
 

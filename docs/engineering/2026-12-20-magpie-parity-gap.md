@@ -2083,3 +2083,13 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-ui.test.ts` 2 条：发布校验接受 `{"comments":{"ui":true}}` 且运行时/外壳模板接线存在；VM 运行时验证非法/重复注册、`ca-ui` 状态同步、`set` 对线程与输入框字段的校验与回包、`focus/domAnchor/release` 边界，以及 `comments.ui` 能力在 `use("comments")` 下的暴露。
 - **验证读数**：隔离 Vitest 15 个相关测试文件 **59/59 通过**（新增 ui 2、custom-anchors 2、paste 3、mcp 8、runtime 5、comments 9、theme 2、network 2、own-mcp 5、room 7、files 3、dictation 1、tts 2、send 4、comment-images 4）；外壳脚本抽取后 `node --check` 通过（61606 字符）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：本批补齐 `comments.ui` 协议与边界，`permissions` 统一 grants、`trace`、`reads`、`embed`、`endpoints`、`server`、`call`、`desktop` 等更大缺口仍留后续批次；无 Web/RN 管理页改动，无真实浏览器截图（需真实制品页面交互验证，本批覆盖协议/状态机/边界单测）；未写生产库、未外发网络。
+
+### 第 353 批（2026-12-23）：Artifacts permissions 统一授权状态与请求面板
+
+- **缺口与目标**：上游 `window.claude.use('permissions')` 提供 `state(name?)`、`request(names?)`、`manage()`，可查询页面各能力授权状态、按需触发查看器同意提示并打开权限面板；我方此前为固定空对象桩，外壳同意态分散在 localStorage 中且页面无法读取。本批原地复用现有 files/dictation/paste/comments/mcp 同意弹窗与存储键，补齐统一权限协议。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `permGrants/permWait`、`applyPermGrants`、`permStates`、`permAskShell`、`permSync`；`permissions.state()` 先向 shell 同步最新 grants 再按能力返回 `granted/denied/prompt/unavailable`（支持单名与全量 map，含 `mcp:<server>` 与聚合 `mcp`）；`request(names?)` 发送 `perm-request` 触发查看器逐个弹出现有同意提示后返回最终状态；`manage()` 在无查看器可授权项或非 shell 环境按上游返回 `PermissionError unavailable`，否则发送 `perm-manage` 打开面板；`onWindowMessage` 新增 `grants` 推送与 `perm-state/perm-response` 回包配对。
+  - `apps/api/src/services/relay-magpie-artifacts-shell.ts`：新增 `permSnap`/`permPush`/`permAskAll` 与 `#perm` 权限面板（逐项显示 Allow/Deny/Ask 并复用既有 localStorage 键写回、`permPush` 同步页面）；`dictation/paste/files/comments/mcp` 既有同意弹窗和 `consent()` 统一抽出 `dconsentSet/pconsentSet/consentState/consentSet` 并在状态变化时推送 `grants`；消息入口处理 `perm-state/perm-request/perm-manage`，frame load 时主动推送 `grants`。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-permissions.test.ts` 3 条：外壳模板接线断言；VM 运行时验证 `state` 单名/全量/缺失能力、`request` 回包、`manage` 面板请求与 serves 字段；验证直开标签页返回空状态且 `manage` 拒绝、无查看器可授权项时 `request` 返回已授权状态。同步更新 `relay-magpie-artifacts-runtime.test.ts` 的 `permissions.state()` 期望为已声明能力授权 map。
+- **验证读数**：隔离 Vitest 16 个相关测试文件 **62/62 通过**（新增 permissions 3、runtime 5 更新断言，其余 mcp/comments/theme/network/paste/room/files/dictation/tts/send/comment-images/custom-anchors/ui/own-mcp 全通过）；外壳脚本抽取后 `node --check` 通过（66332 字符）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：本批补齐 `permissions.state/request/manage` 与统一权限面板；设备权限（camera/microphone/geolocation 等 shim）我方运行时尚无对应实现，`devices` 在面板 serves 中为空数组；`trace`、`reads`、`embed`、`endpoints`、`server`、`call`、`desktop`、`room.sendToClaudeSession` 仍留后续批次；无 Web/RN 管理页改动、无真实浏览器截图（需真实制品页面点击同意/面板验收）；未写生产库、未外发网络。

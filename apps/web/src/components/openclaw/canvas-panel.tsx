@@ -4,15 +4,15 @@
 
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { PenTool, ExternalLink } from 'lucide-react'
 
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
+import { useAiPanelStore } from '@/stores/ai-panel'
+
 export function CanvasPanel() {
   const t = useTranslations('floatingChat.openclaw')
-  const router = useRouter()
 
   return (
     <div className="space-y-4">
@@ -24,7 +24,7 @@ export function CanvasPanel() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <Button onClick={() => router.push('/agent-canvas')}>
+          <Button onClick={() => useAiPanelStore.getState().openCanvasPanel()}>
             <ExternalLink className="h-4 w-4" />
             {t('openCanvas')}
           </Button>

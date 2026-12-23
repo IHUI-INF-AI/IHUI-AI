@@ -157,7 +157,6 @@ type DrawerNavRouteName =
   | 'AgentTimeline'
   | 'ModelsEval'
   | 'AgentKanban'
-  | 'AgentCanvas'
   | 'ReaCapabilities'
   | 'Playground'
   | 'ComputerUse'
@@ -902,12 +901,8 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         route: 'AgentKanban',
         target: { type: 'route', name: 'AgentKanban' },
       },
-      {
-        labelKey: 'agentCanvas.title',
-        Icon: Workflow,
-        route: 'AgentCanvas',
-        target: { type: 'route', name: 'AgentCanvas' },
-      },
+      // 〔2026-12-23 页面治理〕不再挂旧 AgentCanvas 兼容跳转项:无限画布只在 AI 对话屏内
+      // (ChatScreen 画布开关可直达),旧深链仍由 AgentCanvasRedirectScreen 兜底。
       {
         labelKey: 'reaCapabilities.title',
         Icon: Radar,
@@ -1360,6 +1355,10 @@ function groupItemsForHub(key: string): HubItem[] {
   const out: HubItem[] = []
   const seen = new Set<string>()
   const visit = (item: DrawerNavItem) => {
+    // 先收子项再收自身:域内清单是平铺列表,父项若与某个子项同目标(如「我的学习」父项
+    // 与「收藏」子项都进 Favorites),先到先得会留下父项文案「我的学习」,用户点进去却是收藏。
+    // 子项文案才是真实目的地,故后序访问让子项占位、同目标父项被去重丢弃。
+    item.children?.forEach(visit)
     const target = item.target
     if (target.type === 'route' || target.type === 'main') {
       const id = target.type === 'route' ? `route:${target.name}` : `main:${target.screen}`
@@ -1368,7 +1367,6 @@ function groupItemsForHub(key: string): HubItem[] {
         out.push({ labelKey: item.labelKey, Icon: item.Icon, route: item.route, target, adminOnly: item.adminOnly })
       }
     }
-    item.children?.forEach(visit)
   }
   group.items.forEach(visit)
   return out
