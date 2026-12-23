@@ -15,13 +15,14 @@ def test_validate_desktop_plan_accepts_small_plan() -> None:
 
     plan, err = _validate_desktop_plan(
         [
-            {"action": "mouse_click", "x": 10, "y": 20, "delayMs": 120},
+            {"action": "mouse_click", "x": 10, "y": 20, "delayMs": 120, "expectWindow": "记事本"},
             {"action": "keyboard_type", "text": "你好"},
         ]
     )
     assert err == ""
     assert [item["action"] for item in plan] == ["mouse_click", "keyboard_type"]
-    assert plan[0]["delayMs"] == 120 and plan[0]["args"] == {"x": 10, "y": 20}
+    assert plan[0]["delayMs"] == 120
+    assert plan[0]["args"] == {"x": 10, "y": 20, "expectWindow": "记事本"}
     assert plan[1]["delayMs"] == 0
 
 
@@ -128,5 +129,7 @@ def test_desktop_act_schema_exposes_steps() -> None:
     tool = next(item for item in _TOOLS if item.name == "desktop_act")
     props = tool.input_schema["properties"]
     assert "steps" in props and props["steps"]["maxItems"] == 8
+    assert "expectWindow" in props
+    assert "expectWindow" in props["steps"]["items"]["properties"]
     assert "action" in tool.input_schema["anyOf"][0]["required"]
     assert "steps" in tool.input_schema["anyOf"][1]["required"]

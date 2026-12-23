@@ -67,7 +67,7 @@ desktop_computer 安全内核
 
 原生桥把 `desktop_computer` 的结构化错误码原样回执(白名单见 `is_known_error_code`):
 
-`USER_TAKEOVER` · `AWAITING_USER` · `USER_DECLINED` · `COMPUTER_CONTROL_REQUIRED` · `GUIDE_ONLY` · `DRY_RUN` · `DUPLICATE_ACTION` · `LOOP_DETECTED` · `PARAM_INVALID` · `UNSUPPORTED_ACTION` · `EXECUTION_FAILED`
+`USER_TAKEOVER` · `AWAITING_USER` · `USER_DECLINED` · `COMPUTER_CONTROL_REQUIRED` · `GUIDE_ONLY` · `DRY_RUN` · `DUPLICATE_ACTION` · `LOOP_DETECTED` · `WINDOW_MISMATCH` · `PARAM_INVALID` · `UNSUPPORTED_ACTION` · `EXECUTION_FAILED`
 
 其余错误一律收敛为 `EXECUTION_FAILED`,不泄漏内部实现细节。
 
@@ -232,6 +232,15 @@ desktop_computer 安全内核
 - **逐条过安全门**:每步单独调用 `_tool_desktop_act`,因此原生侧四档模式、急停/接管、危险文本/组合键本机确认、600ms 重复守卫、循环守卫、隐私屏蔽、输入失败还原与时间线/统计全部逐条生效;模型不能借批量提交跳过确认。
 - **失败即停**:任一步返回 `ok:false` 立即停止,不补跑后续步骤;回执返回 `{ok:false,mode:"steps",totalSteps,completedSteps,partial,failedStep,failedAction,error,errorCode,steps[]}`,其中 `steps` 记录每步 `{index,action,ok,result|error,errorCode}`;全部成功返回 `ok:true,completedSteps=totalSteps,partial:false`。
 - **节奏**:每步可带 `delayMs`(该步成功后等待再走下一步,最后一步忽略),只用于给界面切换留时间,不替代状态观察;单步行为与旧版 `desktop_act({action,...})` 完全兼容。
+- **窗口前置守卫**:单步与 `steps` 的每一步都可带 `expectWindow`,原生侧在动手前核对当前外部前台窗口(见 8.8),不匹配整步拦下且不做任何键鼠注入。
+
+### 8.8 动作前置窗口守卫 expectWindow(平台独占:Windows 桌面端)
+
+`desktop_computer.rs` 在动作进入重复/循环/模式/确认链路之前增加一层目标窗口校验,防止模型按旧截图操作时点到/输入到已经切走的窗口。
+
+- **参数**:`desktop_act`(单步与 `steps` 每步)可选 `expectWindow` 字符串,最长 80 字、不能为空;只对变更动作生效,只读观察与 `overlay_annotate` 忽略该参数。
+- **判定**:`current_target_window()` 取当前真正要操作的外部前台窗口(标题 + 应用名);若前台是协作条本进程,则回落到记住的上一个外部窗口标题。`window_matches_expectation` 忽略大小写,窗口标题或应用名包含期望文本即放行,否则返回 `WINDOW_MISMATCH`(计入 `blocked` 与时间线,不弹确认、不注入键鼠、不消耗物理接管基线)。
+- **HUD 与界面**:HUD 人话原因「窗口跟预期不一致，已停手」;`?preview=mismatch` 供真实浏览器验收拦截态。MCP `desktop_act` schema 单步与 `steps` 都暴露 `expectWindow`。
 
 ## 9. 验证
 

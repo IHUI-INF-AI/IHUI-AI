@@ -8920,6 +8920,8 @@ async def _tool_desktop_act(arguments: dict[str, Any]) -> dict[str, Any]:
     result["tool"] = "desktop_act"
     result["requestedAction"] = action
     return result
+
+
 def _make_desktop_session_handler(action: str) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
     async def handler(arguments: dict[str, Any]) -> dict[str, Any]:
         result = await _tool_agent_control("computer", action, dict(arguments or {}))
@@ -17963,7 +17965,7 @@ _TOOLS: list[MCPTool] = [
                 "geoAccuracy": {"type": "string", "description": "containers update 的容器级地理定位精度(米,1-100000 的整数,不填默认 50);传空字符串清除", "maxLength": 6},
                 "batteryLevel": {"type": "string", "description": "containers update 的容器级电池电量百分比(0-100 的整数,需与 batteryCharging 同时配置);传空字符串清除", "maxLength": 3},
                 "batteryCharging": {"type": "boolean", "description": "containers update 的容器级电池充电状态(true 充电中 / false 使用电池);设置 batteryLevel 时必填,清除 batteryLevel 时自动清除"},
-                "disableSensors": {"type": "boolean", "description": "containers update 是否屏蔽该容器运动与环境传感器(Accelerometer/Gyroscope/Magnetometer/DeviceMotionEvent/DeviceOrientationEvent)及硬件外设接口(navigator.usb/bluetooth/hid/serial/getGamepads/requestMIDIAccess 与对应构造器);默认关闭"},
+                "disableSensors": {"type": "boolean", "description": "containers update 是否屏蔽该容器运动与环境传感器(Accelerometer/Gyroscope/Magnetometer/DeviceMotionEvent/DeviceOrientationEvent);默认关闭"},
                 "connectionType": {"type": "string", "enum": ["", "slow-2g", "2g", "3g", "4g"], "description": "containers update 的容器级网络类型(navigator.connection 的 effectiveType/rtt/downlink/saveData 预设);传空字符串跟随浏览器真实网络"},
                 "disableGpu": {"type": "boolean", "description": "containers update 是否禁用该容器硬件加速(WebView2 启动参数关闭 GPU/2D 加速与合成,WebGL 转为软件渲染);修改前需关闭该容器标签"},
                 "lanIp": {"type": "string", "description": "containers update 的容器级 WebRTC 局域网 IP 伪装(私有 IPv4,如 192.168.1.100 / 10.x.x.x / 172.16-31.x.x,写入 ICE host 候选与 getStats 本地候选);传空字符串清除", "maxLength": 15},
@@ -17988,7 +17990,7 @@ _TOOLS: list[MCPTool] = [
                 "cameraPermission": {"type": "string", "enum": ["", "granted", "denied", "default"], "description": "containers update 的容器级摄像头权限状态(granted/denied/default),覆盖 navigator.permissions.query({name:'camera'}).state;设为 denied 时 getUserMedia 请求视频返回 NotAllowedError;传空字符串跟随宿主"},
                 "microphonePermission": {"type": "string", "enum": ["", "granted", "denied", "default"], "description": "containers update 的容器级麦克风权限状态(granted/denied/default),覆盖 navigator.permissions.query({name:'microphone'}).state;设为 denied 时 getUserMedia 请求音频返回 NotAllowedError;传空字符串跟随宿主"},
                 "clipboardPermission": {"type": "string", "enum": ["", "granted", "denied", "default"], "description": "containers update 的容器级剪贴板权限状态(granted/denied/default),同时覆盖 clipboard-read 与 clipboard-write 权限查询;传空字符串跟随宿主"},
-                "clearEnvironment": {"type": "boolean", "description": "containers update 传 true 时清空该容器全部环境指纹(UA/时区/语言/CPU 核心数/设备内存/WebGL 厂商渲染器/WebGPU 适配器/屏幕分辨率与缩放/屏幕色深/Canvas 与文字测宽噪声/Audio 噪声/WebGL 与元素测量噪声/系统平台/禁用 WebRTC/硬件加速开关/局域网 IP/公网 IP/触摸点数/Do Not Track/插件列表/摄像头麦克风扬声器数量/键盘布局/通知权限/摄像头权限/麦克风权限/剪贴板权限/地理定位经纬度与精度/电池电量与充电状态/屏蔽运动传感器与硬件外设/网络类型/系统字体列表/语音合成列表)"},
+                "clearEnvironment": {"type": "boolean", "description": "containers update 传 true 时清空该容器全部环境指纹(UA/时区/语言/CPU 核心数/设备内存/WebGL 厂商渲染器/WebGPU 适配器/屏幕分辨率与缩放/屏幕色深/Canvas 与文字测宽噪声/Audio 噪声/WebGL 与元素测量噪声/系统平台/禁用 WebRTC/硬件加速开关/局域网 IP/公网 IP/触摸点数/Do Not Track/插件列表/摄像头麦克风扬声器数量/键盘布局/通知权限/摄像头权限/麦克风权限/剪贴板权限/地理定位经纬度与精度/电池电量与充电状态/屏蔽运动传感器/网络类型/系统字体列表/语音合成列表)"},
                 "proxyProtocol": {"type": "string", "enum": ["http", "https", "socks5"], "description": "containers update 的容器级代理协议,默认 http"},
                 "proxyHost": {"type": "string", "description": "containers update 的容器级代理主机(IP 或域名);传空字符串清除代理,不传保持不变", "maxLength": 253},
                 "proxyPort": {"type": "integer", "minimum": 1, "maximum": 65535, "description": "containers update 的容器级代理端口(1-65535)"},
@@ -18321,7 +18323,7 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="desktop_act",
-        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
+        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认;可用 expectWindow 限定前台窗口,不匹配就不动手。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
         input_schema={
             "type": "object",
             "properties": {
@@ -18364,6 +18366,7 @@ _TOOLS: list[MCPTool] = [
                             "key": {"type": "string", "description": "按键名,如 Enter、Esc、Tab"},
                             "keys": {"type": "array", "items": {"type": "string"}, "description": "组合键列表,如 Ctrl+C"},
                             "content": {"type": "string", "description": "剪贴板写入内容或标注文字等"},
+                            "expectWindow": {"type": "string", "description": "可选前置窗口守卫:前台窗口标题或应用名(忽略大小写)包含这段文字才执行,否则返回 WINDOW_MISMATCH 不动手"},
                         },
                         "required": ["action"],
                     },
@@ -18381,6 +18384,10 @@ _TOOLS: list[MCPTool] = [
                 "key": {"type": "string", "description": "按键名,如 Enter、Esc、Tab"},
                 "keys": {"type": "array", "items": {"type": "string"}, "description": "组合键列表,如 Ctrl+C"},
                 "content": {"type": "string", "description": "剪贴板写入内容"},
+                "expectWindow": {
+                    "type": "string",
+                    "description": "可选前置窗口守卫:前台窗口标题或应用名(忽略大小写)包含这段文字才执行,否则返回 WINDOW_MISMATCH 不动手;适合在点击/输入前防止操作错窗口",
+                },
             },
             "anyOf": [{"required": ["action"]}, {"required": ["steps"]}],
         },
