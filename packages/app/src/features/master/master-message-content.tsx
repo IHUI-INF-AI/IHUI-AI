@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.caption.lineHeight,
   },
   codeCopy: {
-    padding: 2,
+    padding: rnSpacing['2xs'],
   },
   codeText: {
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
