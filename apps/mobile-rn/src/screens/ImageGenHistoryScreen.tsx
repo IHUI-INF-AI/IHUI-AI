@@ -17,6 +17,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getFavoriteImages, getImageHistory } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { ImageGenHistoryScreen as SharedImageGenHistoryScreen } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
@@ -89,7 +90,7 @@ function toGridFavoriteItem(
 ): GridItem {
   return {
     id: item.id,
-    coverUrl: item.imageUrl,
+    coverUrl: resolveContentCoverUrl(item.imageUrl) ?? '',
     prompt: item.prompt,
     timeText: formatTime(item.createdAt, formatter),
   }

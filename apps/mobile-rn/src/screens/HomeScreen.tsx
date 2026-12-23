@@ -260,6 +260,7 @@ function toPopularCourseItems(
     isFree: r.isFree,
     isVip: !r.isFree,
     studentCount: r.studentCount,
+    cover: r.cover ?? undefined,
   }))
 }
 
