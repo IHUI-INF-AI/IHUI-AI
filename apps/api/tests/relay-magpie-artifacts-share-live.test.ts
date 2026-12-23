@@ -431,7 +431,12 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         caller,
       )
       expect(invite.isError).not.toBe(true)
-      const link = invite.structuredContent as { url: string; token: string; role: string }
+      const link = invite.structuredContent as {
+        id: string
+        url: string
+        token: string
+        role: string
+      }
       expect(link.role).toBe('interact')
       expect(link.url).toContain(`?invite=${link.token}`)
 
@@ -482,6 +487,35 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       })
       expect(read.statusCode).toBe(200)
       expect(JSON.parse(read.body)).toMatchObject({ doc: { data: { n: 1 } } })
+
+      const revoked = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'revoke_link', link_id: link.id },
+        caller,
+      )
+      expect(revoked.isError).not.toBe(true)
+      expect(revoked.structuredContent).toMatchObject({ id, revoked: true })
+      const again = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'revoke_link', invite_token: link.token },
+        caller,
+      )
+      expect(again.structuredContent).toMatchObject({ id, revoked: false })
+      const revokedPage = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/?invite=${encodeURIComponent(link.token)}`,
+      })
+      expect(revokedPage.statusCode).toBe(403)
+      const revokedDb = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/rt/_api/db`,
+        headers: {
+          'content-type': 'text/plain',
+          cookie: `magpie_share_${shareId}=${encodeURIComponent(link.token)}`,
+        },
+        payload: body,
+      })
+      expect(revokedDb.statusCode).toBe(403)
     } finally {
       await server.close()
     }

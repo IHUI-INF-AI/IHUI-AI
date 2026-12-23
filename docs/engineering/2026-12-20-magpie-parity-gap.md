@@ -2590,3 +2590,12 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 8 条在打开的 db SSE 流上先执行 `set_access invite_email=other@example.com`，用 `Promise.race` 等待 400ms 断言流未结束（未收到 done）；随后 `deny_visitor` 原访客，复用同一个挂起读断言流在 3 秒内结束。
 - **验证读数**：share-live **10/10 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 399 批（2026-12-24）：MCP 工具 `share_artifact` 支持撤销邀请链接
+
+- **缺口与目标**：服务层已有 `revokeShareInviteLink`，HTTP 路由也有撤销入口，但 `share_artifact` MCP 工具只有 `invite_link` 没有 `revoke_link`，智能体无法自行作废已发出的邀请链接。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`share_artifact` 动作枚举与动作白名单新增 `revoke_link`，参数新增 `link_id`（也接受 `invite_token` 作为链接 ID/令牌回退）；缺少参数返回 `bad_request`；调用 `revokeShareInviteLink` 返回 `{ id, revoked }`。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 4 条在邀请链接消费断言后追加经 MCP `revoke_link` 撤销（按 `link_id` 返回 `revoked:true`）、重复撤销（按 `invite_token` 返回 `revoked:false`），并断言原链接打开页面 403、旧 Cookie 写入 db 403。
+- **验证读数**：share-live 与 mcp 共 **19/19 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：本次未改表结构；撤销后运行期请求按最新分享记录复核，既有权限变化收尾逻辑覆盖已打开流。邮箱身份、`artifact_repl`、远端登录态查看器、Web/RN 列表 icon 展示、真实截图验收与生产部署仍未完成；未写生产库、未外发网络。

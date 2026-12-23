@@ -73,6 +73,7 @@ import {
   createShareInviteLink,
   getShareAccess,
   importSharedArtifact,
+  revokeShareInviteLink,
   setShareAccess,
   shareArtifactLatest,
   sharedArtifact,
@@ -482,14 +483,22 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'share_artifact',
     title: 'Share artifact',
     description:
-      'Shares an artifact at a public link on this deployment, stops sharing, manages ACL roles & invite links, or imports/remixes a shared link locally. Only when the user asks: action "share" (default), "unshare" (or stop:true), "access" (read ACL/requests/links), "set_access" (access: anyone|invited, default_role, invite_email/invite_visitor/deny_visitor/invite_role, remove), "invite_link" (role, max_uses, ttl_hours), or "import" (url, invite_token).',
+      'Shares an artifact at a public link on this deployment, stops sharing, manages ACL roles & invite links, or imports/remixes a shared link locally. Only when the user asks: action "share" (default), "unshare" (or stop:true), "access" (read ACL/requests/links), "set_access" (access: anyone|invited, default_role, invite_email/invite_visitor/deny_visitor/invite_role, remove), "invite_link" (role, max_uses, ttl_hours), "revoke_link" (link_id or invite_token), or "import" (url, invite_token).',
     inputSchema: {
       type: 'object',
       properties: {
         id: refSchema,
         action: {
           type: 'string',
-          enum: ['share', 'unshare', 'access', 'set_access', 'invite_link', 'import'],
+          enum: [
+            'share',
+            'unshare',
+            'access',
+            'set_access',
+            'invite_link',
+            'revoke_link',
+            'import',
+          ],
         },
         stop: { type: 'boolean', description: 'Stop sharing it: the link no longer opens' },
         access: { type: 'string', enum: ['anyone', 'invited'] },
@@ -498,6 +507,10 @@ export const ARTIFACTS_MCP_TOOLS = [
           enum: ['view', 'comment', 'interact', 'edit', 'admin'],
         },
         invite_email: { type: 'string', description: 'Email address to grant an ACL role' },
+        link_id: {
+          type: 'string',
+          description: 'Invite link id for action "revoke_link" (token also accepted)',
+        },
         invite_visitor: {
           type: 'string',
           description: 'Visitor id (from access requests) to grant an ACL role',
@@ -1651,6 +1664,7 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
     act !== 'unshare' &&
     act !== 'access' &&
     act !== 'set_access' &&
+    act !== 'revoke_link' &&
     act !== 'invite_link'
   ) {
     throw new ArtifactError('bad_action', `unknown share action ${JSON.stringify(act)}`)
@@ -1700,6 +1714,26 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
     const state = await setShareAccess(ref.id, patch)
     const out = { id: ref.id, ...state }
     return textResult(JSON.stringify(state, null, 2), out)
+  }
+  if (act === 'revoke_link') {
+    const linkId = str(args, 'link_id').trim() || str(args, 'invite_token').trim()
+    if (!linkId) {
+      return textResult(
+        'revoke_link needs link_id (or invite_token).',
+        {
+          code: 'bad_request',
+        },
+        true,
+      )
+    }
+    const result = await revokeShareInviteLink(ref.id, linkId)
+    const out = { id: ref.id, revoked: result.revoked }
+    return textResult(
+      result.revoked
+        ? `Revoked invite link "${linkId}" for "${ref.id}".`
+        : `No active invite link "${linkId}" on "${ref.id}".`,
+      out,
+    )
   }
   if (act === 'invite_link') {
     const role = str(args, 'invite_role').trim() || str(args, 'default_role').trim()
