@@ -2266,6 +2266,15 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       };
     });
   });
+  if (window.MediaRecorder && typeof MediaRecorder.isTypeSupported === 'function') {
+    wrapMethod(MediaRecorder, 'isTypeSupported', function (orig) {
+      return function (type) {
+        const s = support(type);
+        if (s === null) return orig.apply(this, arguments);
+        return s;
+      };
+    });
+  }
   const MC = navigator.mediaCapabilities;
   if (MC && typeof MC.decodingInfo === 'function') {
     wrapMethod(MC, 'decodingInfo', function (orig) {
@@ -14982,6 +14991,7 @@ mod tests {
         assert!(codec_js.contains("const PROFILE = 'extended'"));
         assert!(codec_js.contains("canPlayType"));
         assert!(codec_js.contains("isTypeSupported"));
+        assert!(codec_js.contains("MediaRecorder"));
         assert!(codec_js.contains("decodingInfo"));
         assert!(codec_js.contains("MediaCapabilities") == false || codec_js.contains("mediaCapabilities"));
 

@@ -28,6 +28,7 @@
 import { joinUrl } from '@ihui/shared/utils/image-helpers'
 import { API_BASE_URL } from './config'
 import { directAssetBase } from './direct-transport'
+import { resolveWebAssetUrl } from './web-asset-url'
 
 /**
  * @param path 后端返回的静态素材路径(`/uploads/x.webp`)或已是绝对 URL 的 CDN 地址
@@ -37,5 +38,20 @@ export function resolveApiAssetUrl(path: string): string {
   // 确认国内直连可用时，图片等静态素材也走 fast 入口（首屏封面/头像不再跨境慢加载）；
   // 直连未确认或处于失败冷却期自动回落主站。
   return joinUrl(directAssetBase(API_BASE_URL), path)
+}
+
+/**
+ * 内容封面路径解析（资讯、话题、课程、文章、资源等）。
+ *
+ * 内容封面有两种合法来源：种子/回填的站内静态图 `/images/...`（由 Web 站点根直出），
+ * 以及后台上传的 `/uploads/...`（由 API 底座直出）。两者底座不同，不能用同一个 helper。
+ */
+export function resolveContentCoverUrl(path: string): string
+export function resolveContentCoverUrl(path?: string | null): string | undefined
+export function resolveContentCoverUrl(path?: string | null): string | undefined {
+  const raw = path?.trim()
+  if (!raw) return undefined
+  if (/^\/(?:images|assets)\//.test(raw)) return resolveWebAssetUrl(raw)
+  return resolveApiAssetUrl(raw)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

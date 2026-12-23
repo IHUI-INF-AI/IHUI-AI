@@ -39,12 +39,17 @@ function loadInvoke(): Promise<TauriInvoke | null> {
 export async function syncDesktopHudVoice(
   state: Exclude<DesktopHudVoiceState, 'idle'>,
   volume: number,
+  caption?: string,
 ): Promise<void> {
   const invoke = await loadInvoke()
   if (!invoke) return
   const safeVolume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0
   try {
-    await invoke(DESKTOP_COMMANDS.desktopHudVoiceUpdate, { state, volume: safeVolume })
+    await invoke(DESKTOP_COMMANDS.desktopHudVoiceUpdate, {
+      state,
+      volume: safeVolume,
+      caption: caption ?? '',
+    })
   } catch {
     /* 旧桌面壳没有该命令时静默降级;语音链路继续 */
   }

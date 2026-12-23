@@ -5,7 +5,6 @@
  * 供应商自带搜索开关面板（2026-12-23 第 339 批，对标 Magpie provider search）。
  * 平台独占：Web 管理端（桌面运维后台）。
  */
-import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Search } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'

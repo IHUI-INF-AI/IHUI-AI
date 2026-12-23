@@ -16,7 +16,7 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NEWS_LOCAL_STORAGE } from '../lib/news-storage'
-import { resolveApiAssetUrl } from '../lib/api-asset-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type Route = RouteProp<RootStackParamList, 'NewsArticle'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -58,7 +58,7 @@ export function NewsArticleScreen() {
         return
       }
       setArticle(
-        normalizeNewsArticleDetail(res.data?.article, { resolveCoverUrl: resolveApiAssetUrl }),
+        normalizeNewsArticleDetail(res.data?.article, { resolveCoverUrl: resolveContentCoverUrl }),
       )
       setStory(normalizeNewsStoryContext(res.data?.story))
     } catch {

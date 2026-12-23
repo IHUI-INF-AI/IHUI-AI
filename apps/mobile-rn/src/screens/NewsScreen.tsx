@@ -81,7 +81,7 @@ import type { ArticleListItem, CategoryItem } from '@ihui/types'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { useShare } from '../share/share-service'
 import { NEWS_LOCAL_STORAGE } from '../lib/news-storage'
-import { resolveApiAssetUrl } from '../lib/api-asset-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -372,7 +372,7 @@ export default function NewsScreenWrapper() {
         const rows: ArticleListItem[] = normalizeNewsArticleList(res.data.list).map((article) =>
           toArticleListItem(article, {
             anonymousAuthor: t('news.anonAuthor'),
-            resolveCoverUrl: resolveApiAssetUrl,
+            resolveCoverUrl: resolveContentCoverUrl,
           }),
         )
         return { success: true as const, data: rows }
@@ -459,7 +459,7 @@ export default function NewsScreenWrapper() {
     return hit
       ? toArticleListItem(hit, {
           anonymousAuthor: t('news.anonAuthor'),
-          resolveCoverUrl: resolveApiAssetUrl,
+          resolveCoverUrl: resolveContentCoverUrl,
         })
       : null
   }, [pinnedArticles, t])
@@ -470,7 +470,7 @@ export default function NewsScreenWrapper() {
       favoritesFeed.items.map((article) =>
         toArticleListItem(article, {
           anonymousAuthor: t('news.anonAuthor'),
-          resolveCoverUrl: resolveApiAssetUrl,
+          resolveCoverUrl: resolveContentCoverUrl,
         }),
       ),
     [favoritesFeed.items, t],
