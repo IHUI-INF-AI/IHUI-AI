@@ -261,7 +261,7 @@ def test_form_login_never_short_circuits_with_session_reuse():
 def test_wechat_capable_platforms_prefer_wechat():
     """能微信登录的平台必须显式 prefer_wechat 且配置微信入口 ——
     2026-12-23 用户定规:能微信登录的一律微信登录,不得继续默认出平台 App 码。"""
-    for pid in ("zhihu", "bilibili", "xiaohongshu", "weibo", "csdn", "juejin", "jianshu", "oschina"):
+    for pid in ("zhihu", "bilibili", "xiaohongshu", "weibo", "csdn", "juejin", "jianshu", "oschina", "cnblogs", "haokan", "36kr", "lofter"):
         cfg = PLATFORM_SCAN_CONFIG[pid]
         assert cfg.get("prefer_wechat") is True, f"{pid} 未声明微信优先"
         tabs = cfg.get("scan_tab_selectors")
@@ -334,6 +334,17 @@ def test_qr_element_selectors_cover_qq_ptlogin_img():
 
 
 # --- 2026-09-29 死链平台实证修复(qq/sohu/zhihu_daily) ---
+
+
+def test_multi_step_wechat_plans_include_layered_entries():
+    """弹层里的微信入口必须保留「先开登录层 → 再点微信」两步计划,并给第二步留渲染等待。"""
+    for pid in ("haokan", "36kr", "sohu", "qq"):
+        plans = PLATFORM_SCAN_CONFIG[pid].get("scan_tab_selectors") or ()
+        assert any(isinstance(p, (list, tuple)) and len(p) >= 2 for p in plans), (
+            f"{pid} 需要两步入口计划"
+        )
+    haokan = " ".join(str(x) for plan in PLATFORM_SCAN_CONFIG["haokan"]["scan_tab_selectors"] for x in plan)
+    assert "top-rightinfo-unlogin" in haokan and "phoenix-btn-item" in haokan
 
 
 def test_qq_login_url_live_and_scan_plan():
