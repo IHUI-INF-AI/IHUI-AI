@@ -1845,3 +1845,12 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：新增图钉移动用例（坐标越界夹取、保留原 path/name、落盘可读、非法输入与不存在线程报错），并补外壳脚本断言。
 - **验证读数**：隔离 Vitest **65/65 通过**（14 个测试文件）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；`SHELL_JS_OK`、Prettier 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无页面截图；坐标仍存线程原有 `anchor` 字段，不新增表或文件；拖拽仅外壳内图钉调整，页面内锚点文本选择未改动；不写生产库、不外发网络。
+
+### 第 332 批（2026-12-23）：Artifacts 图钉悬停预览卡与边缘翻转
+
+- **缺口与目标**：图钉此前只有浏览器原生 `title` 提示，信息有限且不能按视口边缘自动避让；本批在既有图钉、线程评论数据上前补一条只读悬停预览，不新增接口或存储。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：外壳 `#stage` 内新增 `#pinhover` 浮层（`pointer-events:none`，不挡页面），样式含标题/正文/元信息；`showPinHover` 复用当前线程列表与评论内容显示标题、首条评论、作者与相对时间、评论条数；靠近右缘/下缘时自动翻转到图钉另一侧；`hidePinHover` 在鼠标离开、失焦、开始拖拽与重绘图钉时隐藏；图钉绑定 `mouseenter/mouseleave/focus/blur`。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：补外壳脚本与 HTML 断言（`showPinHover`、`mouseenter`、边缘避让条件、`id="pinhover"`）。
+- **验证读数**：隔离 Vitest **65/65 通过**（14 个测试文件）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；`SHELL_JS_OK`、Prettier 通过。
+- **边界说明**：本批无 Web/RN 管理页改动、无页面截图；悬停预览只读取已有线程与评论数据，不写入、不请求新接口；原生 `title` 保留作无障碍兜底；不写生产库、不外发网络。
