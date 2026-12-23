@@ -11,13 +11,13 @@ import { createElement, type ReactNode } from 'react'
 export const HEADER_HEIGHT_PX = 56
 export const HEADER_INSET_PX = 16
 
+/** 2026-12-23 顶栏动作按钮统一到 HeaderIconButton:转发真身(几何/无障碍标签断言必须打在真实现上)。 */
+export { HeaderIconButton, HEADER_ICON_HIT_SLOP, HEADER_TITLE_ICON_PX, HEADER_ACTION_GROUP_GAP } from '../../../../packages/app/src/components/HeaderIconButton'
+
 /** NavChrome 已改用共享玻璃壳;替身缺这个出口时会被渲染成 undefined 元素。 */
 export function HeaderSurface({ children }: { children?: ReactNode }) {
   return createElement('div', { 'data-testid': 'glass-header-surface' }, children)
 }
-
-/** 顶/底栏统一图标动作钮:转发真身,保持盒尺寸/无障碍属性与生产一致。 */
-export { HeaderIconButton } from '../../../../packages/app/src/components/HeaderIconButton'
 
 /** 顶/底栏透明柔光遮罩:直接转发真实组件(几何/停点断言必须打在真实现上)。 */
 export { BarHaloMask } from '../../../../packages/app/src/components/BarHaloMask'
@@ -211,7 +211,7 @@ export type { ConversationHistoryGroup } from '../../../../packages/app/src/feat
 // 取共享 ChatScreen 整屏复用(D137 纠偏后恢复的消费面)。两者此前不在替身导出面里 ⇒
 // 渲染到即 "Element type is invalid: got: undefined"(use-ui-text-field 那条正是这么红的)。
 // 同上方纪律:补的是替身(re-export 真实组件),不是逐套件 vi.mock。
-export { TextField, InputShellProvider } from '../../../../packages/app/src/components/TextField'
+export { TextField } from '../../../../packages/app/src/components/TextField'
 export type { TextFieldProps } from '../../../../packages/app/src/components/TextField'
 export { ChatScreen } from '../../../../packages/app/src/features/chat/ChatScreen'
 export type {
@@ -254,8 +254,10 @@ export { ModelPlazaScreen } from './model-plaza-mock'
  * "Element type is invalid"。
  */
 export { CategoryMenu } from '../../../../packages/app/src/components/category/CategoryMenu'
-export type { CategoryItem } from '../../../../packages/app/src/components/category/types'
-export type { CategoryMenuProps } from '../../../../packages/app/src/components/category/CategoryMenu'
+export type {
+  CategoryItem,
+  CategoryMenuProps,
+} from '../../../../packages/app/src/components/category'
 // 分段页签(全仓唯一「页面级切换」控件):同上方纪律 —— re-export 真实组件,不另写假实现。
 // 缺这条出口时,任何换用它的屏在用例里渲染到就是 "Element type is invalid: got: undefined"。
 export {

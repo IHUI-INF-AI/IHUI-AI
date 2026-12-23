@@ -14,6 +14,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+
   ScrollView,
   StyleSheet,
   View,
@@ -23,6 +24,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native'
+import { AppImage } from '@ihui/ui-native'
 import { useAutoPlay } from '@ihui/shared'
 import {
   carouselDefaultHeightPx,
@@ -30,13 +32,8 @@ import {
   carouselIndicatorWrapStyle,
 } from '@ihui/shared/ui/carousel-spec'
 import { rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
-import { AppImage } from '@ihui/ui-native'
 
-import type { TFunction } from '../../types'
-
-interface BannerCarouselProps {
-  /** 翻译函数(跨端由调用方注入) */
-  t: TFunction
+export interface BannerCarouselProps {
   images: readonly ImageSourcePropType[]
   height?: number
 }
@@ -47,7 +44,6 @@ const toUnit = (px: number) => px
 const AUTOPLAY_INTERVAL = 3000
 
 export function BannerCarousel({
-  t,
   images,
   height = carouselDefaultHeightPx(),
 }: BannerCarouselProps) {
@@ -78,7 +74,7 @@ export function BannerCarousel({
   if (images.length === 0) return null
 
   return (
-    <View style={[styles.container, { height }]} onLayout={onLayout} accessibilityLabel={t('banner.carouselLabel')}>
+    <View style={[styles.container, { height }]} onLayout={onLayout} accessibilityLabel="轮播图">
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -93,7 +89,7 @@ export function BannerCarousel({
             key={index}
             source={img}
             resizeMode="cover"
-            accessibilityLabel={t('banner.carouselItemLabel', { index: index + 1 })}
+            accessibilityLabel={`轮播图 ${index + 1}`}
             style={{ width: slideWidth, height }}
           />
         ))}

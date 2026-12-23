@@ -30,7 +30,12 @@ vi.mock('../src/i18n', () => ({
   useI18n: () => ({ t: (key: string) => key }),
 }))
 
-const SHEET_SRC = readFileSync(resolve(__dirname, '../src/components/BottomPops.tsx'), 'utf8')
+// 2026-12-23 收编后唯一实现是 ui-native Sheet(layout='pops');BottomPops 只是薄适配层。
+const SHEET_SRC = readFileSync(
+  resolve(__dirname, '../../../packages/ui-native/src/sheet.tsx'),
+  'utf8',
+)
+const POPS_SRC = readFileSync(resolve(__dirname, '../src/components/BottomPops.tsx'), 'utf8')
 const WITHDRAW_SRC = readFileSync(resolve(__dirname, '../src/screens/WithdrawScreen.tsx'), 'utf8')
 
 /** 形状尺:避让层开标签是否落在弹层容器之内(容器为 AppModal 底座或裸 Modal;避让为 KeyboardAware 或其裸形态) */
@@ -83,8 +88,9 @@ describe('提现 2FA 弹层的色值与档位同源', () => {
   })
 
   it('按钮复用共享 Button 档,屏内不再自定高度与圆角,也不再导出手搓 sheetButton', () => {
-    expect(SHEET_SRC).not.toContain('export const sheetButton')
-    expect(SHEET_SRC).toContain('<Button')
+    expect(POPS_SRC).not.toContain('export const sheetButton')
+    expect(POPS_SRC).toContain('<Button')
+    expect(POPS_SRC).toContain('<Sheet')
     expect(WITHDRAW_SRC).toContain('<Button')
     expect(WITHDRAW_SRC).not.toContain('sheetButton')
     expect(WITHDRAW_SRC).not.toMatch(/height:\s*46/)

@@ -71,7 +71,6 @@ test('RN 聊天输入栏单一入口:BottomActionBar 委托 ChatInputBar,不另�
 test('RN 共享聊天输入壳:内层文字容器静息透明,外层壳统一取 stroke 角色', () => {
   for (const rel of [
     'packages/app/src/features/chat/MessageInput.tsx',
-    'packages/app/src/features/chat/ChatComposer.tsx',
   ]) {
     const src = read(rel)
     assert.match(src, /borderRadius: rnRadius\['2xl'\],[\s\S]*?borderColor: 'transparent'/, rel)

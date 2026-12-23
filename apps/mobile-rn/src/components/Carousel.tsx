@@ -14,7 +14,7 @@
 import { t as tStatic } from '../i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Image,
+
   ScrollView,
   StyleSheet,
   Text,
@@ -24,7 +24,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { useAutoPlay } from '@ihui/shared'
 import {
@@ -100,7 +100,7 @@ export function useAppFrameWidth(): number {
 /** RN Image source:本地资源在 Metro web 下是 { uri } 资产对象(TS 标注 number,运行时按对象)、
  *  原生下是 require number,两者原样透传;远端 URL 包一层 { uri }。
  *  导出供本端其他 <Image> 渲染远端/本地混合图源处复用(如 CourseCarousel swiper)。 */
-function toImageSource(img: CarouselSlideImg): number | { uri: string } {
+export function toImageSource(img: CarouselSlideImg): number | { uri: string } {
   if (typeof img === 'number') return img
   if (typeof img === 'string') return { uri: img }
   return img as unknown as { uri: string }
@@ -342,7 +342,7 @@ export default function Carousel({
             onPress={() => onItemPress?.(item, index)}
             style={{ width: slideWidth, height }}
           >
-            <Image
+            <AppImage
               source={toImageSource(item.img)}
               onError={() => markSourceFailed(slideKey(item.img))}
               onLoad={(e) => {

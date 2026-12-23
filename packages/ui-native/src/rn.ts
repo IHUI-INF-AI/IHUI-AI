@@ -66,6 +66,10 @@ const FallbackAnimated = Object.assign(FallbackView, {
       return this
     }
   },
+  // 2026-12-23:Sheet 的位移合成用 Animated.add/multiply;局部 react-native 替身只给
+  // View/Text/timing 时(缺这两枚)会挂载即崩 ⇒ 兜底对象补齐这两枚并转发首参。
+  add: (a: unknown) => a,
+  multiply: (a: unknown) => a,
   timing: () => ({
     start: (cb?: (r: { finished: boolean }) => void) => cb?.({ finished: true }),
     stop() {},
@@ -80,12 +84,23 @@ const FallbackAnimated = Object.assign(FallbackView, {
 
 const ActivityIndicator = (optionalExport('ActivityIndicator') ??
   FallbackView) as typeof RN.ActivityIndicator
-const _Animated = (optionalExport('Animated') ?? FallbackAnimated) as typeof RN.Animated
+// 局部 react-native 替身若只实现了 Animated.View/Text/timing(缺 add/multiply)⇒ 回落整份兜底对象
+const _AnimatedRaw = optionalExport('Animated') as
+  | (typeof RN.Animated & { add?: unknown; multiply?: unknown })
+  | undefined
+const _Animated = (
+  _AnimatedRaw &&
+  typeof _AnimatedRaw.add === 'function' &&
+  typeof _AnimatedRaw.multiply === 'function'
+    ? _AnimatedRaw
+    : FallbackAnimated
+) as typeof RN.Animated
 const _Image = (optionalExport('Image') ?? FallbackView) as typeof RN.Image
 const Modal = (optionalExport('Modal') ?? FallbackModal) as typeof RN.Modal
-const PanResponder = (optionalExport('PanResponder') ?? {
-  create: () => ({ panHandlers: {} }),
-}) as typeof RN.PanResponder
+const PanResponder = ((optionalExport('PanResponder') as { create?: unknown } | undefined)
+  ?.create
+  ? optionalExport('PanResponder')
+  : { create: () => ({ panHandlers: {} }) }) as typeof RN.PanResponder
 const _Pressable = (optionalExport('Pressable') ?? FallbackView) as typeof RN.Pressable
 const _Text = (optionalExport('Text') ?? FallbackView) as typeof RN.Text
 const _TextInput = (optionalExport('TextInput') ?? FallbackView) as typeof RN.TextInput

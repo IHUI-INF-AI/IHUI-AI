@@ -18,11 +18,10 @@
  * 「重新授权」走真实扫码链路:start → 轮询 status → 展示服务端截图二维码 → 成功自动刷新。
  * 不搬 web 的批量导入 / 批量验证 / 分组管理(移动端低频)。
  */
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { ErrorState, ErrorToast } from '@ihui/rn-app'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AlertCircle, QrCode, Trash2 } from 'lucide-react-native'
@@ -47,6 +46,7 @@ import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import {
+  AppImage,
   Avatar,
   cardSurface,
   Button,
@@ -55,7 +55,6 @@ import {
   log,
   Tappable,
 } from '@ihui/ui-native'
-import { createDateFormatter } from '@ihui/shared/utils/date-format'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface PublishAccount {
@@ -84,7 +83,11 @@ function fmt(iso: string | null | undefined, locale: string): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return createDateFormatter(locale, 'yearMonthDay').format(d)
+  return new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d)
 }
 
 export default function PublishAccountsScreen() {
@@ -192,7 +195,7 @@ export default function PublishAccountsScreen() {
             appAlert(t('publishAccounts.scanSuccess'))
             await load()
           } else if (TERMINAL.has(next.status)) {
-            setScanError(toUserFriendlyMessage(next.message || t('publishAccounts.scanFailed')))
+            setScanError(next.message || t('publishAccounts.scanFailed'))
           }
         } catch {
           // 单次轮询失败静默,下一轮继续
@@ -328,6 +331,7 @@ export default function PublishAccountsScreen() {
       <ErrorToast message={scanError} />
 
       <ScrollView contentContainerStyle={styles.body}>
+
         <Text style={styles.subtitle}>{t('publishAccounts.subtitle')}</Text>
 
         {loading ? (
@@ -398,7 +402,7 @@ export default function PublishAccountsScreen() {
             <Text style={styles.muted}>{scan.message || t('publishAccounts.scanWaiting')}</Text>
             {scan.has_qr && qrUrl && qrToken ? (
               <View style={styles.qrFrame}>
-                <Image
+                <AppImage
                   source={{
                     uri: qrUrl,
                     // headers 用的是"渲染这一帧之前刚取过新鲜"的那份凭据(见上方 qrToken 的

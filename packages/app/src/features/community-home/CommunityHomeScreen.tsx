@@ -16,7 +16,7 @@
  */
 
 import { useMemo, useState } from 'react'
-import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -58,9 +58,9 @@ import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Avatar, badgeBox, AppImage, Button, cardSurface, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
-type CommunityHomeLabelKey =
+export type CommunityHomeLabelKey =
   | 'title'
   | 'subtitle'
   | 'posts'
@@ -72,7 +72,7 @@ type CommunityHomeLabelKey =
   | 'recentEmpty'
   | 'myAgents'
   | 'recommended'
-  /** 推荐区空态 */
+  /** 推荐区空态(可选;未传时回退中文「暂无推荐」) */
   | 'recommendedEmpty'
   | 'more'
   | 'unknownAgent'
@@ -80,7 +80,15 @@ type CommunityHomeLabelKey =
   | 'imageHint'
   | 'free'
 
-export type CommunityHomeLabels = Record<CommunityHomeLabelKey, string>
+export type CommunityHomeLabels = Record<
+  Exclude<CommunityHomeLabelKey, 'free' | 'recommendedEmpty'>,
+  string
+> & {
+  /** 免费徽标(可选;旧宿主未传时回退「免费」,避免破坏既有调用方) */
+  free?: string
+  /** 推荐区空态文案(可选;旧宿主未传时回退中文兜底,不阻塞首屏) */
+  recommendedEmpty?: string
+}
 
 export interface CommunityHomeBanner {
   id: string
@@ -106,7 +114,7 @@ export interface CommunityHomeAgent {
   isVipExclusive?: boolean
 }
 
-interface CommunityHomeScreenProps {
+export interface CommunityHomeScreenProps {
   labels: CommunityHomeLabels
   colorScheme?: 'light' | 'dark'
   keyword: string
@@ -254,13 +262,14 @@ function createStyles(tk: AppThemeTokens) {
     // 头像框禁止圆形(李总定档,门 344 R37):32px 取 panel(12) < 短边一半。
     recentRow: { gap: rnSpacing.sm },
     recentCard: {
-      ...cardSurface(tk),
       width: 224,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
-    },
+    
+backgroundColor: tk.surface.card,},
     recentName: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -281,13 +290,14 @@ function createStyles(tk: AppThemeTokens) {
       rowGap: rnSpacing.lg,
     },
     card: {
-      ...cardSurface(tk),
       flexGrow: 0,
       flexShrink: 1,
       minWidth: 0,
       minHeight: 264,
+      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
-    },
+    
+backgroundColor: tk.surface.card,},
     cardCover: { height: 128, width: '100%' },
     cardCoverImg: { width: '100%', height: '100%' },
     cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
@@ -481,7 +491,7 @@ export function CommunityHomeScreen({
                     </>
                   ) : null}
                   {hasImage ? (
-                    <Image
+                    <AppImage
                       source={{ uri: b.image as string }}
                       style={styles.bannerImg}
                       onError={() => setFailedBanners((prev) => ({ ...prev, [b.id]: true }))}
@@ -551,7 +561,10 @@ export function CommunityHomeScreen({
             {recent.slice(0, 8).map((a) => (
               <Tappable
                 key={a.id}
-                style={styles.recentCard}
+                style={[
+                  styles.recentCard,
+                  { borderColor: tk.line.container, backgroundColor: surface.card },
+                ]}
                 onPress={() => onPressRecent?.(a)}
                 accessibilityRole="button"
                 accessibilityLabel={a.name}
@@ -605,7 +618,10 @@ export function CommunityHomeScreen({
             {myAgents.slice(0, 8).map((a) => (
               <Tappable
                 key={a.id}
-                style={styles.recentCard}
+                style={[
+                  styles.recentCard,
+                  { borderColor: tk.line.container, backgroundColor: surface.card },
+                ]}
                 onPress={() => onPressMyAgent?.(a)}
                 accessibilityRole="button"
                 accessibilityLabel={a.name}
@@ -643,7 +659,7 @@ export function CommunityHomeScreen({
             bareTone="secondary"
             barePadding="none"
             colorScheme={colorScheme}
-            title={labels.recommendedEmpty}
+            title={labels.recommendedEmpty ?? '暂无推荐'}
           />
         ) : (
           <View style={styles.grid}>
@@ -652,7 +668,12 @@ export function CommunityHomeScreen({
                 key={a.id}
                 style={[
                   styles.card,
-                  { width: cardWidth, maxWidth: cardMaxWidth },
+                  {
+                    borderColor: tk.line.container,
+                    backgroundColor: surface.card,
+                    width: cardWidth,
+                    maxWidth: cardMaxWidth,
+                  },
                 ]}
                 onPress={() => onPressRecommended?.(a)}
                 accessibilityRole="button"
@@ -719,7 +740,7 @@ export function CommunityHomeScreen({
                       }}
                     >
                       {a.isFree
-                        ? labels.free
+                        ? (labels.free ?? '免费')
                         : typeof a.price === 'number'
                           ? formatPriceCny(a.price)
                           : ''}

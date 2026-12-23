@@ -133,7 +133,8 @@ function countImagesWithoutErrorHook(src: string): number {
   let missing = 0
   // 单行与多行两种书写都要认:判据不认的书写形态 = 该形态整面隐身(守门 77/102 同一课)。
   // 属性里的箭头函数含 `=>`,不能把那个 `>` 误当开标签结束;只认前面不是 `=` 的 `>`
-  const tagRe = /<(?:Image|img)\b(?:(?!\/>|(?<!=)>)[\s\S])*?(?:\/>|(?<!=)>)/g
+  // 2026-12-23 图源统一走共享 AppImage(自带失败兜底、同时转发 onError),与 <Image>/<img> 同口径进判据。
+  const tagRe = /<(?:AppImage|Image|img)\b(?:(?!\/>|(?<!=)>)[\s\S])*?(?:\/>|(?<!=)>)/g
   for (const tag of code.match(tagRe) ?? []) {
     if (!/\bsource=|\bsrc=/.test(tag)) continue
     if (!/\bonError\s*=/.test(tag)) missing += 1
@@ -168,7 +169,9 @@ describe('轮播渲染路径 · 真实文件面', () => {
     ]) {
       const src = read(p)
       // 先自证"确实扫到了图" —— 一张都没扫到时 missing 恒 0,那看着像通过而其实是判据失明。
-      expect(stripComments(src), `${p} 应至少含一个 <Image> 开标签`).toMatch(/<(?:Image|img)\b/)
+      expect(stripComments(src), `${p} 应至少含一个 <Image>/<AppImage> 开标签`).toMatch(
+        /<(?:AppImage|Image|img)\b/,
+      )
       expect(countImagesWithoutErrorHook(src), `${p}:未挂失败出口的 <Image> 数`).toBe(0)
     }
   })
@@ -272,7 +275,8 @@ describe('RN Carousel · 图源失败时的实际渲染', () => {
     HTMLElement.prototype.scrollTo = vi.fn() as unknown as typeof HTMLElement.prototype.scrollTo
     const mod = await import('../src/components/Carousel')
     Carousel = mod.default as typeof Carousel
-  })
+    // 首轮动态导入要冷编译整条 @ihui/ui-native 依赖链,并发跑测试时可能超过默认 20s,给足 60s。
+  }, 60000)
 
   afterEach(() => {
     vi.useRealTimers()

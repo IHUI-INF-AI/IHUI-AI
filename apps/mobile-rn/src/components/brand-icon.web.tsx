@@ -14,7 +14,8 @@
  * 注:本文件仅 RNW 走(lobehub 组件是 react-dom SVG,native 崩溃);native 回落
  * brand-icon.tsx 的字母兜底。两端对调用方暴露相同 { vendor, size, color } 签名。
  */
-import { Image, View, type ViewStyle } from 'react-native'
+import { View, type ViewStyle } from 'react-native'
+import { AppImage } from '@ihui/ui-native'
 
 import { tokens } from '../theme/active-tokens'
 import PlatformLogo from '../../assets/model-vendors/platform.png'
@@ -336,7 +337,7 @@ export function BrandIcon({
 
   // 未知厂商统一回退 IHUI 平台纯图标，不再用首字母冒充品牌 logo。
   return (
-    <Image
+    <AppImage
       source={PlatformLogo}
       style={{ width: size, height: size }}
       accessibilityIgnoresInvertColors

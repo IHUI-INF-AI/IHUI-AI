@@ -27,7 +27,7 @@ describe('BrandIcon 原生实现(厂商矢量 + 平台兜底)', () => {
 
   it('未登记厂商回落 IHUI 平台纯图标,不渲染首字母', () => {
     const src = readFileSync(resolve(ROOT, 'src/components/brand-icon.tsx'), 'utf8')
-    expect(src).toMatch(/return \(\s*<Image\s+source=\{PlatformLogo\}/)
+    expect(src).toMatch(/return \(\s*<AppImage\s+source=\{PlatformLogo\}/)
   })
 })
 

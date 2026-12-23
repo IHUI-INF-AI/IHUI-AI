@@ -3,11 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 2026-12-14 李总：所有 Web 页面必须同批有 RN 原生屏——本屏承接 Web /publish/workspace（抖音本人作品库）
-
-import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
 import {
@@ -18,7 +16,7 @@ import {
   rnSpacingFor,
   rnCssLight,
 } from '@ihui/design-tokens'
-import { Button, cardSurface, openExternal, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable, openExternal } from '@ihui/ui-native'
 
 import { formatCompactCount } from '@ihui/shared/utils/format'
 import { formatDateTime } from '../lib/format-date'
@@ -133,7 +131,7 @@ export function DouyinWorkspaceScreen() {
         await refreshQrToken()
       }
     } catch (e) {
-      setQrMsg(toFriendlyOr(e, t('douyinWorkspace.loginFailed')))
+      setQrMsg(e instanceof Error ? e.message : t('douyinWorkspace.loginFailed'))
     } finally {
       setQrBusy(false)
     }
@@ -217,7 +215,7 @@ export function DouyinWorkspaceScreen() {
                 </Text>
                 {qrToken ? (
                   <View style={styles.qrCanvas}>
-                    <Image
+                    <AppImage
                       accessibilityLabel={t('douyinWorkspace.loginQrTitle')}
                       source={{ uri: qrUri, headers: { Authorization: `Bearer ${qrToken}` } }}
                       style={styles.qrImage}
@@ -264,7 +262,7 @@ export function DouyinWorkspaceScreen() {
           </Text>
         ) : (
           items.map((item) => (
-            <View key={item.itemId} style={[cardSurface(tk), styles.card]}>
+            <View key={item.itemId} style={[styles.card, { backgroundColor: tk.surface.card }]}>
               <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={2}>
                 {item.title || item.desc || item.itemId}
               </Text>

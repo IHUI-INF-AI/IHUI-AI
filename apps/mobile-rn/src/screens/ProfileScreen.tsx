@@ -7,7 +7,7 @@ import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   FlatList,
-  Image,
+
   ScrollView,
   StyleSheet,
   Text,
@@ -79,7 +79,13 @@ import {
   type AuthUser,
   type UserStatistics,
 } from '@ihui/api-client'
-import { apiFailureToText, toUserFriendlyMessage, toFriendlyOr, plainTitleText, DEFAULT_CONVERSATION_TITLE } from '@ihui/shared/utils'
+import {
+  apiFailureToText,
+  toUserFriendlyMessage,
+  toFriendlyOr,
+  plainTitleText,
+  DEFAULT_CONVERSATION_TITLE,
+} from '@ihui/shared/utils'
 import { formatDate } from '@ihui/shared/utils/date-utils'
 import { useAuth } from '../context/AuthContext'
 import { rnAuthStore } from '../stores/auth-store'
@@ -134,6 +140,7 @@ import {
   Star,
   TriangleAlert,
   Wallet,
+  X,
 } from 'lucide-react-native'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import { NavBar } from '../components/NavBar'
@@ -158,7 +165,6 @@ import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_BAR_HEIGHT } from '../components/NavChrome'
 import {
   Button,
-  CloseButton,
   cardSurface,
   Avatar,
   AppImage,
@@ -607,7 +613,7 @@ export function ProfileScreen() {
         showFloat(t('profile.subNoneNow'), 'info')
       }
     } catch (e: unknown) {
-      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
+      const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
       showFloat(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'), 'warning')
     }
   }
@@ -1106,7 +1112,7 @@ function EditProfileModal({
       }
       setAvatarHint(t('profile.avatarUpdated'))
     } catch (e: unknown) {
-      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
+      const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
       setAvatarHint(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'))
     } finally {
       setAvatarUpdating(false)
@@ -1130,7 +1136,7 @@ function EditProfileModal({
       }
       onSaved()
     } catch (e: unknown) {
-      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
+      const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
       setSaveError(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'))
     } finally {
       setSaving(false)
@@ -1219,7 +1225,7 @@ function EditProfileModal({
             placeholderTextColor={tokens.text.secondary}
             maxLength={8}
           />
-          <FieldError colorScheme={resolvedTheme} message={nicknameError} />
+          <FieldError message={nicknameError} />
         </View>
 
         {/* 账号信息(只读):图标 + 标签/值两行,比禁用输入框更轻、更易读 */}
@@ -2134,7 +2140,7 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
         <View style={styles.sharePopupBody}>
           {/* 分享图(截图目标容器,collapsible=false 保证 Android 可捕获) */}
           <View ref={shareViewRef} collapsable={false} style={styles.sharePopupImageWrap}>
-            <Image source={source} style={styles.sharePopupImage} resizeMode="contain" />
+            <AppImage source={source} style={styles.sharePopupImage} resizeMode="contain" />
           </View>
           <View style={styles.sharePopupBtnRow}>
             <Button
@@ -2220,13 +2226,15 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
               </View>
             )}
           </View>
-          <CloseButton
-            tone="overlay"
-            size="xl"
+          <Button
+            variant="overlay-soft"
+            size="md"
             onPress={onClose}
             style={styles.videoModalClose}
             accessibilityLabel={t('common.close')}
-          />
+          >
+            <X size={ICON_SIZES.md} color={rnCssLight.white98} />
+          </Button>
         </View>
       </View>
     </AppModal>
@@ -2789,9 +2797,15 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   editProfileInput: {
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.line.container,
+    borderRadius: rnRadius.md,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
+    backgroundColor: tokens.surface.inputBg,
   },
   /** 只读账号信息:图标 + 标签/值两行,行间走发丝分隔线 */
   editProfileAccountRow: {

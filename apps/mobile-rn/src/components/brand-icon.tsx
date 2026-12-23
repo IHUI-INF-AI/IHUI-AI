@@ -9,7 +9,8 @@
  * 与同一批 LobeHub 厂商矢量资产。原生端用 react-native-svg-transformer 直接渲染 SVG，
  * 不再用“厂商首字母”冒充 logo；未知厂商统一回退 IHUI 平台纯图标 platform.png。
  */
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
+import { AppImage } from '@ihui/ui-native'
 
 import { currentRnTheme } from '../theme/active-tokens'
 import PlatformLogo from '../../assets/model-vendors/platform.png'
@@ -121,7 +122,7 @@ export function BrandIcon({
     )
   }
   return (
-    <Image
+    <AppImage
       source={PlatformLogo}
       style={{ width: size, height: size }}
       accessibilityIgnoresInvertColors

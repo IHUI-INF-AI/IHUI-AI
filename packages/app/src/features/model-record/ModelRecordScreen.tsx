@@ -15,6 +15,7 @@ import type { ModelRecordItem, ModelRecordScreenProps } from '@ihui/types'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+
   ScrollView,
   StyleSheet,
   Text,
@@ -37,12 +38,13 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ErrorState } from '../../components/ScreenStates'
+import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 
 import { AppImage, cardSurface, Button, Loading, Dialog, openExternal, Tappable } from '@ihui/ui-native'
-import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
+export type { ModelRecordScreenProps }
 
 /** 后端 kind 枚举(同值单源:apps/api/src/services/algorithm-record-service.ts 的两个常量) */
 const KIND_DEEP = 'deep_synthesis'
@@ -60,7 +62,11 @@ function formatLocalDate(value: string | null | undefined): string {
   if (!value) return '-'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '-'
-  const parts = createDateFormatter(undefined, 'yearMonthDay').formatToParts(date)
+  const parts = new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date)
   const pick = (type: 'year' | 'month' | 'day'): string =>
     parts.find((p) => p.type === type)?.value ?? ''
   return `${pick('year')}-${pick('month')}-${pick('day')}`
@@ -197,11 +203,13 @@ export function ModelRecordScreen({
   return (
     <PageShell
       style={styles.container}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={title ?? t('modelRecord.title')}
-      subtitle={<Text numberOfLines={1}>{subtitle ?? t('modelRecord.desc')}</Text>}
-      colorScheme={colorScheme}
+      header={
+        <PageShell.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text numberOfLines={1}>{title ?? t('modelRecord.title')}</Text>
+          <Text numberOfLines={1}>{subtitle ?? t('modelRecord.desc')}</Text>
+        </PageShell.Header>
+      }
     >
       <ScrollView
         contentContainerStyle={styles.content}
@@ -467,6 +475,7 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
       <Button
         variant="secondary"
         size="regular"
+        className="justify-between"
         onPress={() => setOpen(true)}
         accessibilityLabel={`${label}: ${currentLabel}`}
         style={styles.selectBox}
@@ -477,7 +486,14 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
         <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} />
       </Button>
 
-      <Dialog visible={open} onClose={close} title={label} maxWidth={360} padding={20}>
+      <Dialog
+        visible={open}
+        onClose={close}
+        title={label}
+        maxWidth={360}
+        padding={20}
+        className="rounded-xl border-0"
+      >
         <ScrollView style={styles.sheetList} showsVerticalScrollIndicator={false}>
           {options.map((opt) => {
             const selected = opt.value === value
@@ -486,6 +502,7 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
                 key={opt.value || '__all__'}
                 variant={selected ? 'default' : 'ghost'}
                 size="md"
+                className="justify-between"
                 onPress={() => {
                   onChange(opt.value)
                   close()
@@ -585,7 +602,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     selectBox: {
-      justifyContent: 'space-between',
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
     },
@@ -730,7 +746,6 @@ function createStyles(tk: AppThemeTokens) {
     // 下拉弹层:容器交给共享 Dialog,本层只留列表内容样式
     sheetList: { maxHeight: 320 },
     sheetItem: {
-      justifyContent: 'space-between',
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],

@@ -430,20 +430,6 @@ for (const rel of files) {
 // 自查就是靠它把自媒体屏那对 tabBtn 揪出来的。
 const S9_ROLE_TAB_ALLOW = [
   {
-    file: 'packages/app/src/features/chat/ChatPanels.tsx',
-    reason:
-      '聊天面板是「图标格子」不是页签:多格并排、可同时展开多项(非互斥),role=tab 只是借用语义给读屏分格',
-  },
-  {
-    file: 'packages/app/src/features/chat/ChatComposer.tsx',
-    reason:
-      '输入区功能开关(联网/深度思考这类,点击取反、可全部同时开),互斥性不成立,不属两族任何一族',
-  },
-  {
-    file: 'packages/app/src/features/chat/ChatActionBar.tsx',
-    reason: '同上:动作条的功能开关,状态是「开/关」而不是「选中哪一个」',
-  },
-  {
     file: 'packages/app/src/features/login/LoginScreen.tsx',
     reason:
       '二维码登录平台图标选择器(qrPlatformTab):选的是「用哪家 App 扫码」,控件形态是图标格,已在结论里作为例外保留',

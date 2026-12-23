@@ -8,7 +8,7 @@ import { AlertTriangle, ChevronDown, QrCode, X } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { PasswordField } from '../../components/PasswordField'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
-import { InputShellProvider, TextField } from '../../components/TextField'
+import { TextField } from '../../components/TextField'
 import { FieldError } from '../../components/FieldError'
 import {
   DISPLAY_GLYPH_SIZES,
@@ -74,6 +74,7 @@ import {
  *   - 宿主注入的数据(platform label、nation title、qrConfig.errorText)不是本屏文案,不取键。
  * 所有新增 props 可选,旧调用方只传 account/password 仍可工作(渲染为单一 password tab)。
  */
+export type { LoginScreenProps }
 
 // ===== 辅助函数 =====
 
@@ -360,7 +361,12 @@ function AgreementRow({
 /** 主登录按钮(对齐 web h-10 Button bg-primary) */
 function PrimaryLoginButton({ t, styles, loading, onPress }: PrimaryLoginButtonProps) {
   return (
-    <Button variant="default" size="md" onPress={onPress} disabled={loading}>
+    <Button
+      variant="default"
+      size="md"
+      onPress={onPress}
+      disabled={loading}
+    >
       <Text style={styles.loginBtnText}>
         {loading ? t('auth.loginBtnLoading') : t('auth.loginBtn')}
       </Text>
@@ -393,11 +399,7 @@ function ThirdPartyLoginArea({
     }
     if (opt.iconSource) {
       return (
-        <AppImage
-          source={opt.iconSource}
-          style={imageStyles.thirdPartyIconLg}
-          resizeMode="contain"
-        />
+        <AppImage source={opt.iconSource} style={imageStyles.thirdPartyIconLg} resizeMode="contain" />
       )
     }
     return (
@@ -627,6 +629,7 @@ function EmailTabContent({
           <TextField
             colorScheme={colorScheme}
             style={styles.input}
+            focusedStyle={styles.inputFocused}
             value={email}
             onChangeText={onEmailChange}
             placeholder={t('auth.emailPlaceholder')}
@@ -659,6 +662,7 @@ function EmailTabContent({
           <TextField
             colorScheme={colorScheme}
             style={[styles.input, styles.codeInput]}
+            focusedStyle={styles.inputFocused}
             value={emailCode}
             onChangeText={(text) => onEmailCodeChange?.(text.replace(/\D/g, '').slice(0, 6))}
             placeholder={t('auth.codePlaceholder')}
@@ -772,21 +776,20 @@ function PhoneTabContent({
                   style={{ marginLeft: rnSpacing['xs-loose'] }}
                 />
               </Tappable>
-              <InputShellProvider>
-                <TextField
-                  colorScheme={colorScheme}
-                  style={[styles.input, styles.phoneInputWithArea]}
-                  value={phone}
-                  onFocus={() => setPhoneFocused(true)}
-                  onBlur={() => setPhoneFocused(false)}
-                  onChangeText={(text) => onPhoneChange?.(text.replace(/\D/g, '').slice(0, 11))}
-                  placeholder={t('auth.phonePlaceholder')}
-                  placeholderTextColor={tk.text.secondary}
-                  keyboardType="number-pad"
-                  maxLength={11}
-                  textContentType="telephoneNumber"
-                />
-              </InputShellProvider>
+              <TextField
+                colorScheme={colorScheme}
+                style={[styles.input, styles.phoneInputWithArea]}
+                focusedStyle={styles.phoneInputFocused}
+                value={phone}
+                onFocus={() => setPhoneFocused(true)}
+                onBlur={() => setPhoneFocused(false)}
+                onChangeText={(text) => onPhoneChange?.(text.replace(/\D/g, '').slice(0, 11))}
+                placeholder={t('auth.phonePlaceholder')}
+                placeholderTextColor={tk.text.secondary}
+                keyboardType="number-pad"
+                maxLength={11}
+                textContentType="telephoneNumber"
+              />
             </View>
             {nationShow ? (
               <View style={styles.nationBox}>
@@ -831,6 +834,7 @@ function PhoneTabContent({
             <TextField
               colorScheme={colorScheme}
               style={[styles.input, { flex: 1 }]}
+              focusedStyle={styles.inputFocused}
               value={phone}
               onChangeText={(text) => onPhoneChange?.(text.replace(/\D/g, '').slice(0, 11))}
               placeholder={t('auth.phonePlaceholder')}
@@ -844,6 +848,7 @@ function PhoneTabContent({
           <TextField
             colorScheme={colorScheme}
             style={styles.input}
+            focusedStyle={styles.inputFocused}
             value={phone}
             onChangeText={(text) => onPhoneChange?.(text.replace(/\D/g, '').slice(0, 11))}
             placeholder={t('auth.phonePlaceholder')}
@@ -860,6 +865,7 @@ function PhoneTabContent({
           <TextField
             colorScheme={colorScheme}
             style={[styles.input, styles.codeInput]}
+            focusedStyle={styles.inputFocused}
             value={phoneCode}
             onChangeText={(text) => onPhoneCodeChange?.(text.replace(/\D/g, '').slice(0, 6))}
             placeholder={t('auth.codePlaceholder')}
@@ -943,6 +949,7 @@ function PasswordTabContent({
           <TextField
             colorScheme={colorScheme}
             style={styles.input}
+            focusedStyle={styles.inputFocused}
             value={account}
             onChangeText={onAccountChange}
             placeholder={t('auth.accountPlaceholder')}
@@ -986,7 +993,8 @@ function PasswordTabContent({
         <PasswordField
           colorScheme={colorScheme}
           containerStyle={styles.passwordRow}
-          style={styles.input}
+          style={[styles.input, styles.passwordInput]}
+          focusedStyle={styles.inputFocused}
           value={password}
           onChangeText={onPasswordChange}
           placeholder={t('auth.passwordPlaceholder')}
@@ -1677,9 +1685,18 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
     },
     input: {
+      minHeight: rnControlHeight.medium,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: inputBorder,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.md,
       fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
+      backgroundColor: surface,
+    },
+    inputFocused: {
+      borderColor: tk.line.selected, // 聚焦态墨档(亮纯黑/暗纯白,§4 唯一例外位);旧写法 dark 取 surface.light=#262626,深色页上等于看不见
+      // 只换颜色、不改宽度:固定高度下 1px→2px 会压缩内容区,框内文字/提示被顶起约 3px(2026-10-20 实测)
     },
     codeRow: {
       flexDirection: 'row',
@@ -1703,7 +1720,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       overflow: 'hidden',
     },
     phoneRowFocused: {
-      borderColor: tk.line.focus, // 与共享 TextField 同墨档;只换色不改宽,避免区号行文字在聚焦时上移
+      borderColor: tk.line.selected, // 聚焦态墨档(亮纯黑/暗纯白,§4 唯一例外位);旧写法 dark 取 surface.light=#262626,深色页上等于看不见
+      // 与 inputFocused 同一条:只换色不改宽,避免区号行文字在聚焦时上移
     },
     areaBox: {
       flexDirection: 'row',
@@ -1718,7 +1736,16 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     phoneInputWithArea: {
       flex: 1,
-      // 外层 phoneRow 是唯一输入壳:InputShellProvider 清零内框,避免双圈
+      // 输入框不参与画框:边框/圆角/底色全部交给容器,照常态也要压掉 input 的通用边框
+      borderTopLeftRadius: 0,
+      borderBottomLeftRadius: 0,
+      borderWidth: 0,
+      backgroundColor: 'transparent',
+    },
+    // 区号拼合行聚焦时输入框保持无边框:高亮统一落在 phoneRow 容器边框上
+    phoneInputFocused: {
+      borderWidth: 0,
+      backgroundColor: 'transparent',
     },
     // 展开的区号列表:输入行下方 flow 展开(把后续内容下推,同 ChangePhone 模式)
     nationBox: {
@@ -1769,6 +1796,9 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // ===== 密码输入 + 眼睛 =====
     passwordRow: {
       position: 'relative',
+    },
+    passwordInput: {
+      paddingRight: rnSpacing['4xl'],
     },
     forgotLink: {
       fontSize: rnType.label.size,

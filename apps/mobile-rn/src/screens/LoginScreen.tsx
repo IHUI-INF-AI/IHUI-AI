@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import {
   useCallback,
   useEffect,
@@ -34,7 +35,7 @@ import {
   type LoginResult,
 } from '@ihui/api-client'
 import { useLoginForm, type LoginApiResult } from '@ihui/shared/hooks'
-import { apiFailureToText, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   ErrorToast,
   FieldError,
@@ -43,13 +44,7 @@ import {
   getTokens,
   type NationOption,
 } from '@ihui/rn-app'
-import {
-  MOBILE_LOGIN_TABS,
-  PHONE_AREA_CODES,
-  type LoginTab,
-  type ThirdPartyLoginOption,
-  type ThirdPartyPlatform,
-} from '@ihui/types'
+import type { LoginTab, ThirdPartyLoginOption, ThirdPartyPlatform } from '@ihui/types'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -69,7 +64,7 @@ import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { useI18n, t as tStatic } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { orderThirdPartyOptionsByRegion, useLoginRegionPlan } from '../hooks/use-login-region-plan'
-import { showHostToast } from '../host/host-toast'
+import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { useAuth } from '../context/AuthContext'
 import { credentialStorage } from '../lib/credential-storage'
 import { normalizeAccessToken } from '../lib/access-token'
@@ -124,16 +119,16 @@ import { AppImage, CloseButton, Button, KeyboardAware, Tappable } from '@ihui/ui
  * - 不提供网页授权登录入口(2026-12-11 产品定案:App 内登录只走验证码/账密与原生第三方 SDK)
  * - 登录成功回跳:AuthContext.returnUrl 机制(对齐 uniapp setStorageSync('returnUrl'))
  * - 未绑定手机号:第三方登录返回"请先绑定手机号"时 navigate('ChangePhone')(对齐 uniapp)
- * - 错误提示:接口/超时/网络/授权失败统一走 showHostToast 顶部错误弹窗;本地表单校验留在表单旁
+ * - 错误提示:纯错误类 Alert 改 FloatBox 非阻塞提示(对齐 uniapp uni.showToast)
  */
 
 // ===== 资源注入 =====
 
 // logo 取源:项目统一纯图标 assets/images/logo.png(黑底蝴蝶 + IHUI INF 弧形,
 // 无底部“智汇 AI”/右侧“智汇AI社区”文字)。带文字组合锁已废弃并删除,禁止回潮。
-// ⚠️ assets/images/logo.png **不得删除** —— 它是
+// ⚠️ assets/images/logo.png 与 logo-dark.png **不得删除** —— 前者是
 // scripts/regen-app-icons.py 的 SRC(App 图标与开屏源资源由它生成),删它等于断掉图标流水线。
-// 横版品牌字标统一使用 logo-wordmark(-dark).svg,旧 PNG 多倍图已移除。
+// logo-dark.png 仍供 Drawer 深色主题使用。
 
 // welcome 品牌文字图(对齐 web AuthShell /images/welcome.svg + /images/baiwelcome.svg)
 // 像素艺术 "IHUI INF.AI" 文字,浅色主题用黑字(welcome),深色主题用白字(baiwelcome)
@@ -293,7 +288,7 @@ function buildThirdPartyOptions(
 // 2026-08-04 移除 qr 扫码登录 tab:App 端自己就是手机,无法扫自己,
 // 扫码登录只适用于 PC web 端(用手机扫电脑屏幕上的二维码)。
 // App 端第三方登录走原生 SDK 一键授权(微信/苹果/Google 等,见 handleThirdPartyLogin)。
-const TABS: readonly LoginTab[] = MOBILE_LOGIN_TABS
+const TABS: readonly LoginTab[] = ['email', 'phone', 'password']
 
 // 验证码倒计时秒数(对齐 web 60s)
 const CODE_COUNTDOWN_SECONDS = 60
@@ -305,11 +300,15 @@ const CODE_COUNTDOWN_SECONDS = 60
 
 // 区号选择列表(对齐原 uniapp login.vue nationData:中国 +86/美国 +1/中国台湾 +886/中国香港 +852/韩国 +82/日本 +81,
 // 另加中国澳门 +853;默认中国 +86 由 phoneHead state 持有,列表同样含中国供再次选择)
-const NATIONS: NationOption[] = PHONE_AREA_CODES.map((item) => ({
-  title: `loginCountry.${item.key}`,
-  content: item.dialCode,
-  id: item.id,
-}))
+const NATIONS: NationOption[] = [
+  { title: 'loginCountry.cn', content: '+86', id: 1 },
+  { title: 'loginCountry.us', content: '+1', id: 2 },
+  { title: 'loginCountry.tw', content: '+886', id: 3 },
+  { title: 'loginCountry.hk', content: '+852', id: 4 },
+  { title: 'loginCountry.mo', content: '+853', id: 5 },
+  { title: 'loginCountry.kr', content: '+82', id: 6 },
+  { title: 'loginCountry.jp', content: '+81', id: 7 },
+]
 
 // 登录成功后回跳 returnUrl:token 写入后 RootNavigator 条件渲染切到已登录分支
 // 使用 requestAnimationFrame 确保目标路由已挂载后再导航
@@ -351,15 +350,18 @@ export function LoginScreen() {
     bodyScrollRef.current?.scrollTo({ y: 0, animated: true })
   }, [])
 
-  // 接口/超时/网络/第三方授权失败统一走全项目唯一的顶部滑下错误弹窗(host-toast 通道),
-  // 本屏不再另立一套 FloatBox 状态;只有本地表单校验错误仍由 form.error 留在表单旁。
-  const showLoginError = useCallback(
-    (message: string) => {
-      const text = message.startsWith('auth.') ? t(message) : toUserFriendlyMessage(message)
-      showHostToast(text, { kind: 'error' })
-    },
-    [t],
-  )
+  // ===== FloatBox 非阻塞错误提示(对齐 uniapp uni.showToast,替代阻塞式 Alert.alert) =====
+  const [toastVisible, setToastVisible] = useState(false)
+  const [toastType, setToastType] = useState<FloatBoxType>('error')
+  const [toastMessage, setToastMessage] = useState('')
+
+  const showToast = useCallback((type: FloatBoxType, message: string) => {
+    setToastType(type)
+    setToastMessage(message)
+    setToastVisible(true)
+  }, [])
+
+  const hideToast = useCallback(() => setToastVisible(false), [])
 
   // ===== 登录成功后回跳(对齐 uniapp returnUrl 机制) =====
   // 跳登录前业务页 setReturnUrl 记录原页面;登录成功后消费 returnUrl 并延迟导航:
@@ -449,8 +451,7 @@ export function LoginScreen() {
   const form = useLoginForm({
     loginApi: async (account, password): Promise<LoginApiResult> => {
       const res = await loginByAccount(account, password)
-      if (!res.success)
-        return { success: false, error: apiFailureToText(res, t('auth.loginFailed')) }
+      if (!res.success) return { success: false, error: res.error }
       const data = res.data as LoginResponseWith2fa
       // 2FA 挑战拦截(对齐 web with2fa):收集 TOTP/备用码 → verifyTwoFactorLogin → 最终 token
       if (data.twoFactorRequired && data.challengeToken) {
@@ -485,7 +486,6 @@ export function LoginScreen() {
       }
     },
     storage: credentialStorage,
-    onApiError: showLoginError,
     onLoginSuccess: async (accessToken, refreshToken) => {
       const user = fullUserRef.current
       if (user) {
@@ -601,10 +601,10 @@ export function LoginScreen() {
       if (res.success) {
         setEmailCountdown(CODE_COUNTDOWN_SECONDS)
       } else {
-        showLoginError(apiFailureToText(res, t('auth.loginFailed')))
+        form.setError(apiFailureToText(res, t('auth.loginFailed')))
       }
     } catch {
-      showLoginError(t('auth.loginFailed'))
+      form.setError(t('auth.loginFailed'))
     } finally {
       setEmailCodeSending(false)
     }
@@ -633,10 +633,10 @@ export function LoginScreen() {
         navigateAfterLogin()
         persistLoginHistory(email.trim())
       } else {
-        showLoginError(apiFailureToText(res, t('auth.loginFailed')))
+        form.setError(apiFailureToText(res, t('auth.loginFailed')))
       }
     } catch {
-      showLoginError(t('auth.loginFailed'))
+      form.setError(t('auth.loginFailed'))
     } finally {
       setEmailLoading(false)
       loginInFlightRef.current = false
@@ -663,10 +663,10 @@ export function LoginScreen() {
       if (res.success) {
         setPhoneCountdown(CODE_COUNTDOWN_SECONDS)
       } else {
-        showLoginError(apiFailureToText(res, t('auth.loginFailed')))
+        form.setError(apiFailureToText(res, t('auth.loginFailed')))
       }
     } catch {
-      showLoginError(t('auth.loginFailed'))
+      form.setError(t('auth.loginFailed'))
     } finally {
       setPhoneCodeSending(false)
     }
@@ -696,10 +696,10 @@ export function LoginScreen() {
         navigateAfterLogin()
         persistLoginHistory(phone.trim())
       } else {
-        showLoginError(apiFailureToText(res, t('auth.loginFailed')))
+        form.setError(apiFailureToText(res, t('auth.loginFailed')))
       }
     } catch {
-      showLoginError(t('auth.loginFailed'))
+      form.setError(t('auth.loginFailed'))
     } finally {
       setPhoneLoading(false)
       loginInFlightRef.current = false
@@ -747,7 +747,7 @@ export function LoginScreen() {
         navigateAfterLogin()
         if (res.phone) persistLoginHistory(res.phone)
       } else {
-        showLoginError(apiFailureToText(apiRes, t('auth.loginFailed')))
+        form.setError(apiFailureToText(apiRes, t('auth.loginFailed')))
       }
     } catch (err) {
       if (err instanceof CarrierOneClickError) {
@@ -755,18 +755,18 @@ export function LoginScreen() {
           // 未配置 → 降级切换"短信验证码登录",自动回填最近手机号
           const recent = getRecentPhone()
           if (recent) setPhone(recent)
-          showHostToast(t('login.carrierNotConfigured'), { kind: 'info' })
+          showToast('info', t('login.carrierNotConfigured'))
         } else {
-          showLoginError(toUserFriendlyMessage(err))
+          form.setError(toUserFriendlyMessage(err))
         }
       } else {
-        showLoginError(t('auth.loginFailed'))
+        form.setError(t('auth.loginFailed'))
       }
     } finally {
       setCarrierLoading(false)
       setCarrierWebUrl(null)
     }
-  }, [form, navigateAfterLogin, persistLoginHistory, showLoginError, t])
+  }, [form, navigateAfterLogin, persistLoginHistory, showToast, t])
 
   // 协议检查包装(点按钮先过协议;未勾选弹二次确认,'carrier' 动作待「同意」后续登)
   const handleCarrierOneClickLogin = useCallback(() => {
@@ -842,7 +842,7 @@ export function LoginScreen() {
       setTokenPanelOpen(false)
       navigateAfterLogin()
     } catch (e) {
-      setTokenToast(toFriendlyOr(e, '令牌登录失败，请重试'))
+      setTokenToast(e instanceof Error ? e.message : '令牌登录失败，请重试')
     } finally {
       setTokenLoading(false)
     }
@@ -892,10 +892,10 @@ export function LoginScreen() {
         // OAuthRedirectResult 只有 error 字符串(无 status / errorCode)—— 身份已在上游
         // oauth-redirect.ts 构造该结果时丢失,此处 apiFailureToText 拿不到 HTTP status 也无从判序,
         // 真正收口需给 OAuthRedirectResult 补 status 字段(属 lib/oauth-redirect 契约,另计)。
-        showLoginError(res.error ?? t('auth.loginFailed'))
+        form.setError(res.error ?? t('auth.loginFailed'))
       }
     },
-    [form, navigation, navigateAfterLogin, showLoginError, t],
+    [form, navigation, navigateAfterLogin, t],
   )
 
   // ===== 第三方登录回调 =====
@@ -908,7 +908,7 @@ export function LoginScreen() {
     async (platform: ThirdPartyPlatform) => {
       const option = thirdPartyOptions.find((o) => o.platform === platform)
       if (!option || !option.enabled || option.forceDisabled) {
-        showHostToast(option?.disabledHint ?? t('auth.googleNotConfigured'), { kind: 'error' })
+        showToast('error', option?.disabledHint ?? t('auth.googleNotConfigured'))
         return
       }
 
@@ -935,7 +935,7 @@ export function LoginScreen() {
         try {
           const installed = await isWechatInstalled()
           if (!installed) {
-            showHostToast(t('login.wechatNotInstalled'), { kind: 'error' })
+            showToast('error', t('login.wechatNotInstalled'))
             return
           }
 
@@ -953,13 +953,13 @@ export function LoginScreen() {
             // 未绑定手机号:对齐 uniapp,微信登录返回"请先绑定手机号"时跳换绑页
             navigation.navigate('ChangePhone', { uuid: '' })
           } else {
-            showLoginError(apiFailureToText(res, t('auth.loginFailed')))
+            form.setError(apiFailureToText(res, t('auth.loginFailed')))
           }
         } catch (err) {
-          const raw = toUserFriendlyMessage(err)
+          const raw = errorMessage(err)
           // 用户取消授权(errCode=-2)不算错误,不弹错误提示;判定吃原始文本,显示走中文归一化
           if (!raw.includes('取消') && !raw.includes('cancel') && !raw.includes('Cancel')) {
-            showLoginError(toUserFriendlyMessage(err))
+            form.setError(toUserFriendlyMessage(err))
           }
         } finally {
           setThirdPartyLoadingPlatform(null)
@@ -981,7 +981,7 @@ export function LoginScreen() {
       // 苹果:iOS 优先原生 SDK,Android 走 web OAuth 跳转
       if (platform === 'apple') {
         if (!isAppleLoginAvailable()) {
-          showHostToast(t('login.appleNotConfigured'), { kind: 'error' })
+          showToast('error', t('login.appleNotConfigured'))
           return
         }
         setThirdPartyLoadingPlatform(platform)
@@ -1003,11 +1003,11 @@ export function LoginScreen() {
             await applyOAuthResult(redirectRes)
           }
         } catch (err) {
-          const raw = toUserFriendlyMessage(err)
+          const raw = errorMessage(err)
           // 取消判定必须吃原始文本:本地化会把 cancel 归一成"操作失败",拿中文判会误弹。
           // 显示一律走共享层中文归一化,不再把 fetch failed / aborted 这类英文漏给用户。
           if (!raw.includes('取消') && !raw.includes('cancel') && !raw.includes('Cancel')) {
-            showLoginError(toUserFriendlyMessage(err))
+            form.setError(toUserFriendlyMessage(err))
           }
         } finally {
           setThirdPartyLoadingPlatform(null)
@@ -1018,7 +1018,7 @@ export function LoginScreen() {
       // Google:Android/iOS 优先原生 SDK,fallback 到 web OAuth 跳转
       if (platform === 'google') {
         if (!isGoogleLoginAvailable()) {
-          showHostToast(t('login.googleNotConfigured'), { kind: 'error' })
+          showToast('error', t('login.googleNotConfigured'))
           return
         }
         setThirdPartyLoadingPlatform(platform)
@@ -1034,11 +1034,11 @@ export function LoginScreen() {
             await applyOAuthResult(redirectRes)
           }
         } catch (err) {
-          const raw = toUserFriendlyMessage(err)
+          const raw = errorMessage(err)
           // 取消判定必须吃原始文本:本地化会把 cancel 归一成"操作失败",拿中文判会误弹。
           // 显示一律走共享层中文归一化,不再把 fetch failed / aborted 这类英文漏给用户。
           if (!raw.includes('取消') && !raw.includes('cancel') && !raw.includes('Cancel')) {
-            showLoginError(toUserFriendlyMessage(err))
+            form.setError(toUserFriendlyMessage(err))
           }
         } finally {
           setThirdPartyLoadingPlatform(null)
@@ -1070,11 +1070,11 @@ export function LoginScreen() {
           }
           await applyOAuthResult(res)
         } catch (err) {
-          const raw = toUserFriendlyMessage(err)
+          const raw = errorMessage(err)
           // 取消判定必须吃原始文本:本地化会把 cancel 归一成"操作失败",拿中文判会误弹。
           // 显示一律走共享层中文归一化,不再把 fetch failed / aborted 这类英文漏给用户。
           if (!raw.includes('取消') && !raw.includes('cancel') && !raw.includes('Cancel')) {
-            showLoginError(toUserFriendlyMessage(err))
+            form.setError(toUserFriendlyMessage(err))
           }
         } finally {
           setThirdPartyLoadingPlatform(null)
@@ -1088,7 +1088,7 @@ export function LoginScreen() {
         { text: t('common.gotIt'), style: 'cancel' },
       ])
     },
-    [t, form, thirdPartyOptions, applyOAuthResult, navigateAfterLogin, navigation],
+    [t, form, thirdPartyOptions, applyOAuthResult, showToast, navigateAfterLogin, navigation],
   )
 
   // 第三方按钮统一入口:先过前端协议同意闸(未同意 → 记录平台并弹窗,确认后自动续登)。
@@ -1473,6 +1473,8 @@ export function LoginScreen() {
           </Tappable>
         </KeyboardAware>
       </AppModal>
+      {/* 非阻塞错误提示(对齐 uniapp uni.showToast,覆盖第三方登录配置缺失/微信未安装等场景) */}
+      <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />
     </View>
   )
 }
@@ -1523,6 +1525,11 @@ const styles = StyleSheet.create({
   },
   tokenLoginInput: {
     minHeight: 72,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.line.container,
+    borderRadius: rnRadiusFor.control,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.primary,
@@ -1635,9 +1642,15 @@ const styles = StyleSheet.create({
   },
   // ===== 2FA 登录面板输入框(复用协议弹窗的卡/按钮样式,仅补输入框与错误行) =====
   twoFactorInput: {
+    height: rpx(88),
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.line.container,
+    borderRadius: rnRadiusFor.control,
+    paddingHorizontal: rnSpacing['sm-loose'],
     fontSize: rnType.strong.size,
     lineHeight: rnType.strong.lineHeight,
     color: tokens.text.primary,
+    backgroundColor: tokens.surface.inputBg,
   },
   twoFactorNotice: {
     marginTop: rnSpacing['xs-loose'],

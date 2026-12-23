@@ -19,7 +19,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  Image,
+
   StyleSheet,
   Text,
   View,
@@ -45,10 +45,10 @@ import {
 } from '@ihui/shared/utils/image-preview-offset'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Button, CloseButton, ShareButton, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, CloseButton, ShareButton, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnCssLight, rnSpacing, rnType } from '@ihui/design-tokens'
 /** 盒尺寸(dp)。RN 的 onLayout / onLoad 给的都是这个量纲,与平移量同一坐标系。 */
-interface ImagePreviewBox {
+export interface ImagePreviewBox {
   readonly width: number
   readonly height: number
 }
@@ -78,7 +78,7 @@ export function containedImageBox(natural: ImagePreviewBox, box: ImagePreviewBox
  */
 const HUD_COLOR = rnCssLight.white95
 
-interface ImagePreviewModalProps {
+export interface ImagePreviewModalProps {
   visible: boolean
   source: ImageSourcePropType | null
   onClose: () => void
@@ -281,7 +281,7 @@ export default function ImagePreviewModal({
           onResponderTerminate={handleEnd}
         >
           {current ? (
-            <Image
+            <AppImage
               source={current}
               style={[
                 styles.image,

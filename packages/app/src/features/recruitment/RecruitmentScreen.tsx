@@ -45,8 +45,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { AppImage, Avatar, cardSurface, Button, Tappable } from '@ihui/ui-native'
+export type { TraderPlanImageSlot, TraderPlanSegment }
 
-interface TraderPlanPromoProps {
+export interface TraderPlanPromoProps {
   readonly t: (key: string) => string
   readonly backgroundSource: ImageSourcePropType
   readonly avatarSource: ImageSourcePropType

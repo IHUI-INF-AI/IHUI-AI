@@ -14,7 +14,7 @@
  *   背景/描边/圆角/阴影与底部 TabBar 同源(theme/bar-surface.ts)
  * - 状态栏:顶距由 App.tsx 的 SafeAreaView 单点注入,本组件不再自加(否则双份)
  */
-import { type ComponentType, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import {
   StyleSheet,
   Text,
@@ -24,14 +24,13 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { CloseButton, AppImage, Button } from '@ihui/ui-native'
+import { CloseButton, Button } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
 import { Menu, MessageCircle, Search } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'
-import { BackChevron, SegmentedTabs } from '@ihui/rn-app'
+import { BackChevron, HeaderIconButton, SegmentedTabs } from '@ihui/rn-app'
 import {
-  NAVBAR_ACTION_GLYPH_PX,
   NAVBAR_ACTION_LABEL_FONT_PX,
   NAVBAR_ACTION_LABEL_MAX_WIDTH_PX,
   NAVBAR_CENTER_MIN_WIDTH_PX,
@@ -60,12 +59,12 @@ export interface NavBarAction {
   onPress: () => void
 }
 
-interface NavBarNotification {
+export interface NavBarNotification {
   text: string
   onClose?: () => void
 }
 
-interface NavBarProps {
+export interface NavBarProps {
   title?: string
   subtitle?: string
   onBack?: () => void
@@ -169,10 +168,6 @@ const NAVBAR_PLATFORM = { Box: CoreBox, Text: CoreText }
  * 用 as unknown as ViewStyle 绕过类型检查;运行时 RN 原生层处理 'sticky'。
  */
 const STICKY_STYLE = { position: 'sticky', top: 0, zIndex: 1001 } as unknown as ViewStyle
-
-function isImageUrl(icon: string): boolean {
-  return icon.startsWith('http') || icon.startsWith('/') || icon.startsWith('file:')
-}
 
 export function NavBar({
   title,
@@ -291,16 +286,23 @@ export function NavBar({
             />
           ) : null}
           {menuButton ? (
-            <NavBarActionButton
-              action={{
-                icon: menuIcon ?? Menu,
-                onPress: onMenuClick ?? (() => {}),
-                a11yLabel: t('common.menu'),
-              }}
+            <HeaderIconButton
+              icon={menuIcon ?? Menu}
+              onPress={onMenuClick ?? (() => {})}
+              accessibilityLabel={t('common.menu')}
+              colorScheme={currentRnTheme()}
+              hitSlop={ACTION_HIT_SLOP}
             />
           ) : null}
           {leftActions?.map((action, index) => (
-            <NavBarActionButton key={index} action={action} />
+            <HeaderIconButton
+              key={index}
+              icon={action.icon}
+              accessibilityLabel={action.a11yLabel ?? ''}
+              onPress={action.onPress}
+              colorScheme={currentRnTheme()}
+              hitSlop={ACTION_HIT_SLOP}
+            />
           ))}
           {!hasLeftContent ? <View style={styles.sidePlaceholder} /> : null}
         </>
@@ -309,7 +311,6 @@ export function NavBar({
       center={
         showTitleSwitch ? (
           <SegmentedTabs
-            colorScheme={currentRnTheme()}
             items={[
               { id: '0', label: t('NavBar.text1') },
               { id: '1', label: t('ranking.title') },
@@ -335,30 +336,30 @@ export function NavBar({
       right={
         <>
           {showFeedback ? (
-            <NavBarActionButton
-              action={{
-                icon: MessageCircle,
-                onPress: onFeedbackClick ?? (() => {}),
-                a11yLabel: t('NavBar.feedback'),
-              }}
+            <HeaderIconButton
+              icon={MessageCircle}
+              onPress={onFeedbackClick ?? (() => {})}
+              accessibilityLabel={t('NavBar.feedback')}
+              colorScheme={currentRnTheme()}
+              hitSlop={ACTION_HIT_SLOP}
             />
           ) : null}
           {showFenLei ? (
-            <NavBarActionButton
-              action={{
-                icon: Menu,
-                onPress: onFenLeiClick ?? (() => {}),
-                a11yLabel: t('NavBar.fenlei'),
-              }}
+            <HeaderIconButton
+              icon={Menu}
+              onPress={onFenLeiClick ?? (() => {})}
+              accessibilityLabel={t('NavBar.fenlei')}
+              colorScheme={currentRnTheme()}
+              hitSlop={ACTION_HIT_SLOP}
             />
           ) : null}
           {showSearch ? (
-            <NavBarActionButton
-              action={{
-                icon: Search,
-                onPress: onSearchClick ?? (() => {}),
-                a11yLabel: t('common.search'),
-              }}
+            <HeaderIconButton
+              icon={Search}
+              onPress={onSearchClick ?? (() => {})}
+              accessibilityLabel={t('common.search')}
+              colorScheme={currentRnTheme()}
+              hitSlop={ACTION_HIT_SLOP}
             />
           ) : null}
           {onJoinClick ? (
@@ -375,7 +376,14 @@ export function NavBar({
             </Button>
           ) : null}
           {rightActions?.map((action, index) => (
-            <NavBarActionButton key={index} action={action} />
+            <HeaderIconButton
+              key={index}
+              icon={action.icon}
+              accessibilityLabel={action.a11yLabel ?? ''}
+              onPress={action.onPress}
+              colorScheme={currentRnTheme()}
+              hitSlop={ACTION_HIT_SLOP}
+            />
           ))}
           {rightAction ? <View style={styles.legacyRight}>{rightAction}</View> : null}
           {rightText ? (
@@ -400,51 +408,6 @@ export function NavBar({
       }
       trailing={notificationNode}
     />
-  )
-}
-
-interface NavBarActionButtonProps {
-  action: NavBarAction
-}
-
-/**
- * 顶栏侧按钮 —— **纯图标**(2026-12-17 李总真机定规,图标后面不再带任何文字)。
- * 盒最小宽 28/高 32 由 navbar-spec 统一供(纯图标实际约 44×32),图标 32dp 走 ICON_SIZES 4xl 档、线宽 2 与 lucide 默认同档:
- * 低档下的 1.75 笔画只有 1.75dp 细线,和 18px 标题并排显轻,故取 2 并随图标放大。
- */
-function NavBarActionButton({ action }: NavBarActionButtonProps) {
-  const renderIcon = (): ReactNode => {
-    if (typeof action.icon === 'string') {
-      if (isImageUrl(action.icon)) {
-        return (
-          <AppImage source={{ uri: action.icon }} style={styles.actionImage} resizeMode="contain" />
-        )
-      }
-      return (
-        <Text style={styles.actionEmoji} allowFontScaling={false}>
-          {action.icon}
-        </Text>
-      )
-    }
-    // AppIcon 窄类型只声明 size/color;lucide 图标本体支持 strokeWidth,这里局部放宽到含线宽档,
-    // 不改共享 AppIcon 契约。线宽 2026-12-17 由 1.75 抬到 2:图标盒抬到 32 后,1.75 会显细。
-    const Icon = action.icon as ComponentType<{
-      size?: number
-      color?: string
-      strokeWidth?: number
-    }>
-    return <Icon size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} strokeWidth={2} />
-  }
-  return (
-    <Button
-      variant="ghost"
-      size="mini"
-      onPress={action.onPress}
-      style={styles.actionBtn}
-      accessibilityLabel={action.a11yLabel}
-    >
-      {renderIcon()}
-    </Button>
   )
 }
 
@@ -563,24 +526,6 @@ const styles = StyleSheet.create({
     marginLeft: rnSpacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  actionBtn: {
-    // 盒宽/盒高/居中唯一源 navbar-spec;内边距是端内布局,不是跨端档。
-    // 2026-12-17 起纯图标(无文字),32dp 图标 + 左右各 6dp padding ≈ 44×32 命中区(触控由 hitSlop 补足)。
-    ...navbarActionBoxStyle((px: number) => px),
-    paddingHorizontal: rnSpacing['xs-loose'],
-    // 2× 字号下按内容撑开,优先保住图标完整。
-    flexShrink: 0,
-  },
-  actionImage: {
-    width: NAVBAR_ACTION_GLYPH_PX,
-    height: NAVBAR_ACTION_GLYPH_PX,
-  },
-  actionEmoji: {
-    fontSize: NAVBAR_ACTION_GLYPH_PX,
-    color: tokens.text.primary,
-    lineHeight: NAVBAR_ACTION_GLYPH_PX + 2,
-    includeFontPadding: false,
   },
   actionLabel: {
     fontSize: NAVBAR_ACTION_LABEL_FONT_PX,

@@ -18,7 +18,8 @@
  */
 
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
-import { Image, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
+import { AppImage } from '@ihui/ui-native'
 import {
   taroType,
   FONT_WEIGHTS,
@@ -45,10 +46,12 @@ export type ChatMessage = ChatMessageItemMessage
 type LooseProps = Record<string, unknown>
 const V = View as unknown as (props: LooseProps) => ReactElement
 const T = Text as unknown as (props: LooseProps) => ReactElement
-const I = Image as unknown as (props: LooseProps) => ReactElement
+const I = AppImage as unknown as (props: LooseProps) => ReactElement
 
 /** 端侧矢量图标注入 —— 单一源在 @ihui/types,本处保留历史导出名 */
 export type RenderIcon = ChatMessageItemRenderIcon
+
+export type { ChatMessageItemViewProps } from '@ihui/types'
 
 interface ContentSegment {
   type: 'header' | 'link' | 'text'

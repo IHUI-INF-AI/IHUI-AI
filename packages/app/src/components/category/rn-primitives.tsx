@@ -3,13 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
-  Image,
+
   Text,
   type ImageSourcePropType,
   type ImageStyle,
   type StyleProp,
   type TextStyle,
 } from 'react-native'
+import { AppImage } from '@ihui/ui-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type {
   CategoryContentPrimitives,
@@ -25,8 +26,8 @@ import type {
  * 各自再写一份同契约的 adapter 即可,核心与条目结构不动。
  */
 
-type RnCategoryTextStyle = StyleProp<TextStyle>
-type RnCategoryImageStyle = StyleProp<ImageStyle>
+export type RnCategoryTextStyle = StyleProp<TextStyle>
+export type RnCategoryImageStyle = StyleProp<ImageStyle>
 
 function RnCategoryText({
   style,
@@ -46,7 +47,7 @@ function RnCategoryImage({
   style,
   resizeMode,
 }: CategoryImagePrimitiveProps<RnCategoryImageStyle>) {
-  return <Image source={source as ImageSourcePropType} style={style} resizeMode={resizeMode} />
+  return <AppImage source={source as ImageSourcePropType} style={style} resizeMode={resizeMode} />
 }
 
 export const rnCategoryPrimitives: CategoryContentPrimitives<

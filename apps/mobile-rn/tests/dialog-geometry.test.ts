@@ -161,13 +161,10 @@ const CARRIERS = [
     // 2026-12-12:底座新增 heightRatio 可选档(默认 tall),供有既定视觉比例的弹层按档覆盖;
     // 判据相应从"直传 tall"改为"参数兜底 tall",仍是唯一真相源取值、不得写裸小数。
     hook: 'useDialogMaxHeightStyle(heightRatio ?? DIALOG_HEIGHT_RATIOS.tall)',
-    required: [
-      'useWindowDimensions()',
-      'hiddenOffsetRef.current',
-      'sheetMaxHeight',
-      'useDialogMaxHeightStyle',
-    ],
-    forbidden: ['Dimensions.get', 'SHEET_HIDDEN_OFFSET', 'type DimensionValue'],
+    // 2026-12-23 BottomPops 收编为 ui-native Sheet(layout='pops')薄适配层:
+    // 限高算出后传给 Sheet 的 contentMaxHeight,Modal/键盘避让/动画归 Sheet,适配层不重造。
+    required: ['useWindowDimensions()', 'sheetMaxHeight', 'useDialogMaxHeightStyle', '<Sheet', 'layout="pops"'],
+    forbidden: ['Dimensions.get', 'SHEET_HIDDEN_OFFSET', 'type DimensionValue', '<AppModal', '<KeyboardAware'],
   },
   {
     rel: 'components/PrivacyPolicyModal.tsx',
@@ -568,7 +565,7 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
   })
 
   it('内容滚动容器可收缩,否则父级 maxHeight 封不住超长内容', () => {
-    expect(SHEET).toContain('style={{ flexShrink: 1 }}')
+    expect(SHEET).toContain('className="shrink"')
     expect(SHEET).toContain('ScrollView')
   })
 
@@ -587,6 +584,15 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).toContain('headerAction={')
     expect(src).not.toMatch(/\bmaxHeight\s*:\s*'\d+%'/)
     expect(src).not.toContain('borderTopLeftRadius')
+  })
+
+  it('服务商表单的下拉选择器同走该底座:手写 70% 贴底卡与自拼标题行退场', () => {
+    const src = readShared('app/src/features/llm-settings/provider-form-sheet.tsx')
+    expect(src).toContain('<Sheet')
+    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.standard}')
+    expect(src).toContain('headerAction={')
+    expect(src).not.toContain("maxHeight: '70%'")
+    expect(src).not.toContain('borderTopLeftRadius: rnRadius.xl')
   })
 
   it('居中 Dialog 底座补上宽度/高度档/内边距/标题栏/底部区,调用方可原样沿用旧值', () => {
@@ -643,12 +649,35 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toContain("justifyContent: 'flex-end'")
   })
 
+  it('LLM 设置族五件双态弹层共用同一个双态承载件,卡片宽度各自保留', () => {
+    const SHELL = readShared('app/src/features/llm-settings/form-surface-shell.tsx')
+    expect(SHELL).toContain("export type LlmFormLayout = 'sheet' | 'dialog'")
+    // 限高改走统一比例档(此前是内联 90% 字面量)
+    expect(SHELL).toContain('useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)')
+    expect(SHELL).not.toMatch(/\bmaxHeight:\s*'\d+%'/)
+
+    const cases: [string, number][] = [
+      ['bulk-dialog', 680],
+      ['compare-dialog', 900],
+      ['copy-model-dialog', 520],
+      ['model-form-sheet', 620],
+      ['provider-form-sheet', 560],
+    ]
+    for (const [name, width] of cases) {
+      const src = readShared(`app/src/features/llm-settings/${name}.tsx`)
+      expect(src).toContain('<FormSurfaceShell')
+      expect(src).toContain(`maxWidth={${width}}`)
+      expect(src).not.toContain('<AppModal')
+      expect(src).not.toContain('isDialog')
+    }
+  })
+
   it('底座可关闭统一内容间距:字段自带外边距时不再叠成双倍行距', () => {
     const SHEET = readShared('ui-native/src/sheet.tsx')
     expect(SHEET).toContain('contentGap?: boolean')
     expect(SHEET).toContain('contentGap = true')
-    expect(SHEET).toContain('gap: contentGap ? SHEET_CONTENT_GAP_PX : 0')
-    expect(SHEET).toContain('contentContainerStyle={contentGap ? { gap: SHEET_CONTENT_GAP_PX } : undefined}')
+    expect(SHEET).toContain('contentGap && CONTENT_GAP_CLASS')
+    expect(SHEET).toContain("contentGap ? 'gap-md' : undefined")
   })
 
   it('团队页日期选择收进页头 CategoryMenu:自绘遮罩与贴底面版两段退场', () => {
@@ -723,10 +752,11 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toContain('styles.modalContent')
   })
 
-  it('共享层限高不再写裸百分比:消费方一律走统一比例档(门 217 R3 归零)', () => {
+  it('共享层限高不再写裸百分比:五处一律走统一比例档(门 217 R3 归零)', () => {
     const pct = /\bmaxHeight:\s*'\d+%'/
     // 消费方各自按档取高,样式表只剩网格与配色
     for (const rel of [
+      'app/src/features/llm-settings/form-surface-shell.tsx',
       'app/src/features/master/master-styles-editor.ts',
       'app/src/features/vip/VipScreen.tsx',
       'app/src/features/vip-benefit/VipBenefitScreen.tsx',
@@ -738,6 +768,9 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     )
     expect(readShared('app/src/features/vip-benefit/VipBenefitScreen.tsx')).toContain(
       'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
+    )
+    expect(readShared('app/src/features/llm-settings/form-surface-shell.tsx')).toContain(
+      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)',
     )
   })
 })
