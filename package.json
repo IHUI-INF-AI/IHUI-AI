@@ -202,6 +202,7 @@
     "switch:oneclick": "node scripts/client-oneclick-switch.mjs",
     "check:sse-parity": "node scripts/check-agent-event-parity.mjs && node scripts/check-sse-parser-parity.mjs && node scripts/check-sse-dispatch-parity.mjs",
     "check:desktop-event-wiring": "node scripts/check-desktop-event-wiring.mjs",
+    "check:desktop-computer-actions-parity": "node scripts/check-desktop-computer-actions-parity.mjs",
     "knip": "knip",
     "openapi-check": "node scripts/openapi-check.mjs",
     "openapi:export": "pnpm --filter @ihui/api exec tsx scripts/export-openapi.ts",

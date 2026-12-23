@@ -43,6 +43,27 @@
         "规格称 tray-icon 是『唯一的 vendored 目录』 → 实测盘上另有两个未登记的第三方件(apps/web/public/pdfjs/pdf.worker.min.mjs 的 Mozilla 版权头、apps/mobile-cap/android/gradlew{,.bat} 的 Gradle 版权头),已一并登记进 copied.json。"
       ],
       "obligations": "本条只登记已落地部分;规格 §1–§5、§7 各候选点是否已被别的会话落地,须由后续接手的会话按当次实测另立条目,不得在此预先声明。"
+    },
+    {
+      "id": "desktop-computer-safety-kernel",
+      "mechanism": "AI 桌面电脑控制的安全内核:四档执行模式(guide/dry_run/step_confirm/standard)、单一写者/物理输入接管即暂停、双击 Esc 急停、敏感文本与危险组合键本机确认、AI 注入带自有 dwExtraInfo 标记以区分物理输入。",
+      "upstreamProject": "DeskDive / Freefall / Opensky",
+      "upstreamArea": "桌面代理控制面与流式执行安全门",
+      "specFile": "docs/architecture/desktop-computer-control.md",
+      "specSection": "§6 机制来源与 clean-room 声明",
+      "specNote": "DeskDive(Apache-2.0 OR MIT)提供控制层形态;Freefall(MIT)提供流式一行一动作与双击 Esc 范式;Opensky(MIT)提供『只在有损失时询问、Stop 一步可达』产品原则。",
+      "absorbedOn": "2026-12-23",
+      "landsOn": [
+        "apps/desktop/src-tauri/src/desktop_computer.rs",
+        "scripts/check-desktop-computer-actions-parity.mjs",
+        "docs/architecture/desktop-computer-control.md"
+      ],
+      "cleanRoom": "全部 Rust/TypeScript/脚本代码由本仓独立撰写,未复制上游源码;输入注入使用 Win32 SendInput,截屏复用本仓 remote/capture.rs 的 WGC 实现,审批与审计语义沿用本仓既有 operator.rs / embedded_browser_agent.rs。",
+      "deviationsFromSpec": [
+        "未移植 DeskDive 的 TUI/托盘/自带 HUD/录制/自有 WGC 后端;产品界面与通知仍走 IHUI Tauri 壳,截屏复用本仓 remote::capture。",
+        "未引入 Freefall 的 Python 主脑与 SwiftUI 壳,规划侧仍走 IHUI 自有网关。"
+      ],
+      "obligations": "本条只登记机制借鉴;若后续从上述项目复制任何代码或素材,必须另立 copied.json 条目并保留许可证原文与修改说明。"
     }
   ]
 }

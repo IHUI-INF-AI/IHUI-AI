@@ -48,6 +48,8 @@ mod browser_store;
 // 2026-12-01 立:正式发布壳的“桌面工作台”页面不挂 useAgentControl,能力上报/WS 消费
 // 改由主进程原生完成;执行仍落 embedded_browser_agent 的同一套 WebView2 动作。
 mod desktop_agent_bridge;
+// 2026-12-23 立:原生桌面电脑控制内核(10 个 computer 动作 + 安全门/接管/急停/WGC 截图)。
+mod desktop_computer;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
 // 的帧/任务条/检查点/phase;与 embedded_browser 的本地浏览器小窗分属两条产品线)。
 mod browser_pip_window;
@@ -2226,6 +2228,24 @@ fn active_window() -> Result<ActiveWindowResult, String> {
     Ok(ActiveWindowResult {
         window: active_window_impl::get()?,
     })
+}
+
+/// 桌面电脑控制安全态(模式/急停/接管/可用动作)。
+#[tauri::command]
+fn computer_control_status() -> serde_json::Value {
+    desktop_computer::status_json()
+}
+
+/// 用户显式恢复被接管/急停的电脑控制。
+#[tauri::command]
+fn computer_control_resume() -> serde_json::Value {
+    desktop_computer::resume()
+}
+
+/// 用户显式急停电脑控制。
+#[tauri::command]
+fn computer_control_stop() -> serde_json::Value {
+    desktop_computer::stop()
 }
 
 // ================== 本地文件访问 ==================
@@ -8321,6 +8341,7 @@ pub fn run() {
             // 放在窗口判定之后而不是之前:没有界面的进程不应注册 desktop 端点,
             // 否则 api 会把指令推给一个永远不会执行 WebView2 动作的幽灵实例。
             desktop_agent_bridge::spawn(app.handle().clone());
+            desktop_computer::spawn_guard(app.handle().clone());
 
             #[cfg(debug_assertions)]
             {
@@ -8913,6 +8934,9 @@ pub fn run() {
             keyboard_press,
             keyboard_hotkey,
             active_window,
+            computer_control_status,
+            computer_control_resume,
+            computer_control_stop,
             clipboard_get,
             clipboard_set,
             read_text_file,
