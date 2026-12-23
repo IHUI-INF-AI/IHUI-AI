@@ -1267,7 +1267,8 @@ function hydrateStagedDynamicHtmlEntries() {
     }
   }
   const p = (async () => {
-    await Promise.all([worker(), worker()])
+    // 单并发让路：切流后后台水合与真实访客共用主线程，避免两条外壳变换同时占满压缩线程把首访拖到几百毫秒。
+    await Promise.all([worker()])
   })().catch(() => {}).finally(() => {
     if (stagedDynamicHydratePromise === p) stagedDynamicHydratePromise = null
   })
@@ -7560,8 +7561,10 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   // 切流前只预水合高频优先页（预热顺序前部即全部默认中文公开页，含首页/定价/下载页/文档），
   // 其余暂存原始 HTML 保留给切流后活跃色预热按需水合并补齐：此前对 3300+ 条目逐条重压缩要 20 分钟以上，
   // 必然拖穿切流等待门并让部署轮反复超时。
-  const publicPrehydrateMax = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_MAX || 600) || 600)
   const allPublicStaged = [...bucket.entries.values()].filter((staged) => staged && staged.key)
+  // 默认全量预水合所有公开语言桶（单次构建约 1440 桶，实测约 1~2 分钟），避免外语长尾页在切流后首访才做整页变换与压缩而出现数百毫秒到秒级延迟。
+  const publicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_MAX || 0)
+  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : allPublicStaged.length
   // 下载页与首页/定价/资讯全语言桶置顶：无论路由排序如何，切流瞬间这些高频页在所有语言下都已就绪，
   // 不会出现下载页某种语言首访退回按需水合而慢几百毫秒。
   const hotPublicStaged = allPublicStaged.filter((staged) => /\/download\//.test(String(staged.key)) || /\/\||\/(faq|pricing|news)(\/|\||$)/.test(String(staged.key)))
