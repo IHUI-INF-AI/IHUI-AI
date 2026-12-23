@@ -1028,3 +1028,26 @@ async fn save_snapshot_webview_inner(app: &AppHandle, wv: &Webview, label: &str)
     }
     true
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sso_bounce_url_targets_tpass_oauth_and_etax_callback() {
+        let url = tax_sso_bounce_url().expect("应能生成统一认证授权地址");
+        assert_eq!(url.host_str(), Some("tpass.jilin.chinatax.gov.cn"));
+        assert_eq!(url.path(), "/api/v1.0/auth/oauth2/login");
+        let query: HashMap<String, String> = url.query_pairs().into_owned().collect();
+        assert_eq!(
+            query.get("redirect_uri").map(String::as_str),
+            Some(TAX_SSO_REDIRECT_URI)
+        );
+        assert_eq!(
+            query.get("client_id").map(String::as_str),
+            Some(TAX_SSO_CLIENT_ID)
+        );
+        assert_eq!(query.get("response_type").map(String::as_str), Some("code"));
+        assert!(query.get("state").map(|s| !s.is_empty()).unwrap_or(false));
+    }
+}
