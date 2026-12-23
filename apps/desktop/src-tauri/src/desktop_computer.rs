@@ -142,6 +142,8 @@ struct RuntimeState {
     last_activity_ms: u64,
     /// 最近一次真正执行成功的动作摘要(给 HUD 显示“正在操作电脑”的具体一步)。
     last_action: String,
+    /// 正在等待本机确认框批准的动作摘要;确认框关闭/超时后由守卫清空。
+    pending_action: String,
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
@@ -157,6 +159,9 @@ struct AwaitingConfirmGuard;
 impl Drop for AwaitingConfirmGuard {
     fn drop(&mut self) {
         AWAITING_CONFIRM.store(false, Ordering::Relaxed);
+        if let Ok(mut st) = state().lock() {
+            st.pending_action.clear();
+        }
     }
 }
 
@@ -263,14 +268,17 @@ pub fn status_json() -> Value {
     };
     let active = st.last_activity_ms > 0
         && now_ms().saturating_sub(st.last_activity_ms) <= ACTIVITY_ARM_WINDOW.as_millis() as u64;
+    let awaiting = AWAITING_CONFIRM.load(Ordering::Relaxed);
     let last_action = if active { st.last_action.clone() } else { String::new() };
+    let pending_action = if awaiting { st.pending_action.clone() } else { String::new() };
     json!({
         "ok": true,
         "enabled": crate::computer_control_enabled(),
         "mode": mode().as_str(),
         "stopped": st.stopped,
         "userTaken": st.user_taken,
-        "awaiting": AWAITING_CONFIRM.load(Ordering::Relaxed),
+        "awaiting": awaiting,
+        "pendingAction": pending_action,
         "active": active,
         "lastAction": last_action,
         "actions": COMPUTER_ACTIONS,
@@ -1131,6 +1139,9 @@ unsafe extern "system" fn close_dialog_proc(
 /// MCP/模型/合成输入无法直接批准。返回 true=用户点了“是”。
 async fn confirm_local(summary: &str, dangerous: bool) -> bool {
     // 覆盖本机确认框从弹出到关闭(含 20 秒超时)的全程:函数离开时由 Drop 自动清回 false。
+    if let Ok(mut st) = state().lock() {
+        st.pending_action = summary.to_string();
+    }
     AWAITING_CONFIRM.store(true, Ordering::Relaxed);
     let _awaiting_guard = AwaitingConfirmGuard;
     let title = if dangerous {
@@ -1380,6 +1391,14 @@ mod tests {
             &json!({ "x": 10, "y": 20, "button": "right", "count": 2 })
         )
         .contains("右键 点击 2 次"));
+    }
+
+    #[test]
+    fn 状态包含最近动作与待确认字段() {
+        let st = status_json();
+        assert!(st.get("lastAction").and_then(Value::as_str).is_some());
+        assert!(st.get("pendingAction").and_then(Value::as_str).is_some());
+        assert_eq!(st["pendingAction"], "");
     }
 
     #[test]

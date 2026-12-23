@@ -84,8 +84,13 @@
         };
       case 'takeover':
         return { label: '你已接管', sub: 'AI 已暂停，点「恢复」继续' };
-      case 'awaiting':
-        return { label: '等你确认', sub: '本机安全确认框已弹出，请点“是”或“否”' };
+      case 'awaiting': {
+        var pending = typeof computer.pendingAction === 'string' ? computer.pendingAction.trim() : '';
+        return {
+          label: '等你确认',
+          sub: pending ? '待确认：' + pending : '本机安全确认框已弹出，请点“是”或“否”'
+        };
+      }
       case 'working': {
         var lastAction = typeof computer.lastAction === 'string' ? computer.lastAction.trim() : '';
         return {
@@ -198,6 +203,7 @@
       { voiceState: 'listening', volume: 0.52, caption: '帮我把这个页面的摘要整理一下', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
       { voiceState: 'speaking', volume: 0.78, caption: '好的，我先看页面正文，再给你三条要点', computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
       { voiceState: 'listening', volume: 0.2, caption: '向下滚动三行', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, lastAction: '滚动鼠标 竖向 -3 格' } },
+      { voiceState: 'listening', volume: 0.1, caption: '在输入框里说已确认发送', computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false, awaiting: true, pendingAction: '输入文本“已确认发送”' } },
       { voiceState: 'listening', volume: 0.1, caption: '停', computer: { enabled: true, mode: 'standard', active: false, stopped: true, userTaken: false } }
     ];
     var demoIndex = 0;

@@ -137,7 +137,13 @@ pub fn pulse(kind: &'static str, x: f64, y: f64) {
         let Ok(win) = ensure_overlay_window(&app_for_main) else {
             return;
         };
-        let scale = win.scale_factor().unwrap_or(1.0);
+        // 多显示器混合 DPI:按动作点所在显示器的缩放换算,不能拿窗口当前所在屏的缩放将就。
+        let scale = app_for_main
+            .monitor_from_point(x, y)
+            .ok()
+            .flatten()
+            .map(|monitor| monitor.scale_factor())
+            .unwrap_or_else(|| win.scale_factor().unwrap_or(1.0));
         let (px, py) = centered_top_left(x, y, OVERLAY_SIZE, scale);
         let _ = win.set_position(PhysicalPosition::new(px, py));
         let _ = crate::browser_pip_window::apply_pip_window_styles(&win);
