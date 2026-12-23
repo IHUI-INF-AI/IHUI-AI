@@ -188,6 +188,16 @@ desktop_computer 安全内核
 - **失败即停**:顺序执行中某一步失败或被拦就立即停下,返回 `{matched,executed,kind:"chain",totalSteps,completedSteps,partial,steps[],failedStep,errorCode,message}`,未执行的步骤不补跑;每步都在「AI 操作记录」里留独立条目(含耗时)。
 - **HUD**:口令占位与 `?preview=command` 示例改为「打开记事本，然后输入 你好」,执行期间 HUD 按状态轮询显示当前步骤,失败时显示该步人话原因。
 
+### 8.3 输入失败还原(平台独占:Windows 桌面端)
+
+`desktop_computer.rs` 的输入注入失败保护:当 `SendInput` 只接受了批次里的一部分事件时,自动把可能停在按下态的系统输入松开,避免 Ctrl/Alt/Shift/Win 卡键或鼠标键粘住。
+
+- **组合键/单键**:`press_combo` 失败时逆序抬起已解析的全部按键,并兜底抬起四个修饰键;`keyboard_press` 单键失败补发该键抬起事件。
+- **文本输入**:按「按下/抬起」成对发送 Unicode 事件;分批中途失败时按 `SendInput` 已接受数量判断是否停在奇数按下态,补发对应字符抬起事件;逐字延时模式同样处理。
+- **鼠标点击**:`click_pointer` 批次失败时补发对应鼠标键抬起事件。
+- **回执与 HUD**:错误详情追加「已松开按键/鼠标」,HUD 失败原因直接显示「操作没成功，已松开鼠标」等人话,AI 操作记录保留原始错误与还原说明;`?preview=rollback` 供真实浏览器外观验收。
+- **边界**:不自动删除已成功输入的文本、不回滚已点出的界面改动——急停/物理接管可能正是用户要接手,自动退格反而会误删用户内容。
+
 ## 9. 验证
 
 ```powershell

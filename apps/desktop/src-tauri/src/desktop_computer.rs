@@ -142,6 +142,8 @@ impl ControlMode {
 pub struct ComputerError {
     pub code: &'static str,
     pub message: String,
+    /// 失败后已做的安全还原说明(如松开可能卡住的按键/鼠标),给 HUD 与回执用。
+    recovery_hint: Option<&'static str>,
 }
 
 impl ComputerError {
@@ -149,6 +151,7 @@ impl ComputerError {
         Self {
             code,
             message: message.into(),
+            recovery_hint: None,
         }
     }
 
@@ -158,6 +161,24 @@ impl ComputerError {
 
     fn invalid(message: impl Into<String>) -> Self {
         Self::new("PARAM_INVALID", message)
+    }
+
+    /// 标记失败后已完成安全释放:错误详情追加说明,并让 HUD 优先显示这句人话。
+    fn with_recovery(mut self, hint: &'static str) -> Self {
+        self.recovery_hint = Some(hint);
+        if self.message.trim().is_empty() {
+            self.message = hint.to_string();
+        } else {
+            self.message = format!("{}；{}", self.message, hint);
+        }
+        self
+    }
+
+    fn hud_failure_reason(&self) -> String {
+        match self.recovery_hint {
+            Some(hint) => hint.to_string(),
+            None => failure_reason(self.code).to_string(),
+        }
     }
 }
 
@@ -680,11 +701,11 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
     let result = execute_mutating(action, params).await;
     IN_ACTION.store(false, Ordering::SeqCst);
     let (outcome, reason) = match &result {
-        Ok(_) => ("ok", ""),
-        Err(err) => (outcome_for_error(err.code), failure_reason(err.code)),
+        Ok(_) => ("ok", String::new()),
+        Err(err) => (outcome_for_error(err.code), err.hud_failure_reason()),
     };
     // 即使本次注入中途失败/被拒,也重记输入基线,避免把自己的事件误判成人类接管。
-    finish_mutating(action, params, &summary, outcome, reason);
+    finish_mutating(action, params, &summary, outcome, &reason);
     match &result {
         Ok(_) => record_timeline(action, params, started, true, None, None),
         Err(err) => record_timeline(
@@ -693,7 +714,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             started,
             false,
             Some(err.code),
-            Some(failure_reason(err.code)),
+            Some(&reason),
         ),
     }
     result
@@ -978,10 +999,9 @@ fn current_focus_label() -> String {
     if is_own_process_window(fg) {
         let remembered = LAST_EXTERNAL_FOREGROUND.load(Ordering::Relaxed);
         if remembered != 0 {
-            let hwnd = windows::Win32::Foundation::HWND(
+            let title = window_title_text(windows::Win32::Foundation::HWND(
                 remembered as *mut core::ffi::c_void,
-            );
-            let title = window_title_text(hwnd);
+            ));
             if !title.is_empty() {
                 return focus_label_from(&title, "");
             }
@@ -1143,7 +1163,10 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 press_combo(&parts)?;
             } else {
                 let (vk, extended) = parse_vk(trimmed)?;
-                send_key_events(&[KeyEvent::Tap(vk, extended)])?;
+                if let Err(err) = send_key_events(&[KeyEvent::Tap(vk, extended)]) {
+                    let _ = send_key_events(&[KeyEvent::Up(vk, extended)]);
+                    return Err(err.with_recovery("操作没成功，已松开按键"));
+                }
             }
         }
         "keyboard_hotkey" => {
@@ -1452,18 +1475,42 @@ fn unicode_input(code_unit: u16, up: bool) -> INPUT {
     }
 }
 
-fn send_batch(inputs: &[INPUT]) -> Result<(), ComputerError> {
+fn send_batch_with_count(inputs: &[INPUT]) -> Result<usize, (usize, ComputerError)> {
     if inputs.is_empty() {
-        return Ok(());
+        return Ok(0);
     }
-    let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
-    if sent as usize != inputs.len() {
-        return Err(ComputerError::execution(format!(
-            "SendInput 被系统拒绝(仅接受 {sent}/{} 个事件;可能处于锁屏/安全桌面或权限不足)",
-            inputs.len()
-        )));
+    let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) } as usize;
+    if sent != inputs.len() {
+        return Err((
+            sent,
+            ComputerError::execution(format!(
+                "SendInput 被系统拒绝(仅接受 {sent}/{} 个事件;可能处于锁屏/安全桌面或权限不足)",
+                inputs.len()
+            )),
+        ));
     }
-    Ok(())
+    Ok(sent)
+}
+
+fn send_batch(inputs: &[INPUT]) -> Result<(), ComputerError> {
+    send_batch_with_count(inputs)
+        .map(|_| ())
+        .map_err(|(_, err)| err)
+}
+
+/// 组合键发送失败时逆序抬起全部已解析按键,并兜底抬起四个修饰键,避免 Ctrl/Alt/Shift/Win 卡住。
+fn release_combo_after_failure(parsed: &[(u16, bool)]) {
+    let mut releases: Vec<INPUT> = parsed
+        .iter()
+        .rev()
+        .map(|(vk, ext)| key_input(*vk, *ext, true))
+        .collect();
+    for (vk, ext) in [(0x11u16, false), (0x10, false), (0x12, false), (0x5B, true)] {
+        if !parsed.iter().any(|(k, _)| *k == vk) {
+            releases.push(key_input(vk, ext, true));
+        }
+    }
+    let _ = send_batch(&releases);
 }
 
 fn normalized_abs(x: f64, y: f64) -> (i32, i32) {
@@ -1499,7 +1546,12 @@ fn click_pointer(x: f64, y: f64, button: &str, count: u32) -> Result<(), Compute
         events.push(mouse_input(up, 0, 0, 0));
         std::thread::sleep(Duration::from_millis(18));
     }
-    send_batch(&events)
+    if let Err(err) = send_batch(&events) {
+        // 批次中途被系统截断时可能只按下未抬起,补发一次抬起防止鼠标键粘住。
+        let _ = send_batch(&[mouse_input(up, 0, 0, 0)]);
+        return Err(err.with_recovery("操作没成功，已松开鼠标"));
+    }
+    Ok(())
 }
 
 /// 滚轮一格对应 SendInput 的 120;竖向正数向上、负数向下,横向正数向右、负数向左。
@@ -1564,7 +1616,11 @@ fn press_combo(keys: &[String]) -> Result<(), ComputerError> {
     for (vk, ext) in parsed.iter().rev() {
         events.push(KeyEvent::Up(*vk, *ext));
     }
-    send_key_events(&events)
+    if let Err(err) = send_key_events(&events) {
+        release_combo_after_failure(&parsed);
+        return Err(err.with_recovery("操作没成功，已松开按键"));
+    }
+    Ok(())
 }
 
 fn is_stopped() -> bool {
@@ -1584,7 +1640,15 @@ fn type_text(text: &str, delay_ms: u64) -> Result<(), ComputerError> {
                     "输入过程中收到急停/接管信号,已中止剩余字符",
                 ));
             }
-            send_batch(&[unicode_input(unit, false), unicode_input(unit, true)])?;
+            if let Err((sent, err)) = send_batch_with_count(&[
+                unicode_input(unit, false),
+                unicode_input(unit, true),
+            ]) {
+                if sent % 2 == 1 {
+                    let _ = send_batch(&[unicode_input(unit, true)]);
+                }
+                return Err(err.with_recovery("操作没成功，已松开按键"));
+            }
             std::thread::sleep(Duration::from_millis(delay_ms));
         }
         return Ok(());
@@ -1601,7 +1665,15 @@ fn type_text(text: &str, delay_ms: u64) -> Result<(), ComputerError> {
             events.push(unicode_input(unit, false));
             events.push(unicode_input(unit, true));
         }
-        send_batch(&events)?;
+        if let Err((sent, err)) = send_batch_with_count(&events) {
+            // 事件按「按下/抬起」成对排列;只接受了奇数个说明最后一个字符停在按下态。
+            if sent % 2 == 1 {
+                if let Some(unit) = chunk.get(sent / 2) {
+                    let _ = send_batch(&[unicode_input(*unit, true)]);
+                }
+            }
+            return Err(err.with_recovery("操作没成功，已松开按键"));
+        }
         std::thread::sleep(Duration::from_millis(4));
     }
     Ok(())
@@ -2600,5 +2672,24 @@ mod tests {
             st.last_success_digest.clear();
             st.last_success_at_ms = 0;
         }
+    }
+
+    #[test]
+    fn 输入失败还原会追加说明并优先显示给_hud() {
+        let err = ComputerError::execution("SendInput 被系统拒绝")
+            .with_recovery("操作没成功，已松开按键");
+        assert_eq!(err.code, "EXECUTION_FAILED");
+        assert!(err.message.contains("SendInput 被系统拒绝"));
+        assert!(err.message.contains("已松开按键"));
+        assert_eq!(err.hud_failure_reason(), "操作没成功，已松开按键");
+        let plain = ComputerError::new("EXECUTION_FAILED", "x");
+        assert_eq!(plain.hud_failure_reason(), failure_reason("EXECUTION_FAILED"));
+        assert!(plain.recovery_hint.is_none());
+    }
+
+    #[test]
+    fn 空输入批次直接成功不调系统注入() {
+        assert_eq!(send_batch_with_count(&[]).unwrap(), 0);
+        assert!(send_batch(&[]).is_ok());
     }
 }
