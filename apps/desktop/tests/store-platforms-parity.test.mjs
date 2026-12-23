@@ -144,4 +144,42 @@ test('程序发布平台码不得与内容发布平台账号码重叠', () => {
     )
   }
 })
+
+test('程序发布自动保活必须真正接线到启动入口，并具备隐藏后台窗与本机种子兜底', () => {
+  const rust = readFileSync(RUST, 'utf8')
+  const lib = readFileSync(
+    fileURLToPath(new URL('../src-tauri/src/lib.rs', import.meta.url)),
+    'utf8',
+  )
+  assert.match(
+    lib,
+    /store_browser::auto_open_store_accounts\(app\.handle\(\)\)/,
+    '启动 setup 必须调用程序发布自动保活入口，不能只有函数定义',
+  )
+  assert.match(
+    rust,
+    /fn ensure_background_store_windows\(/,
+    '必须能从登录态种子补建后台保活窗',
+  )
+  assert.match(
+    rust,
+    /WebviewWindowBuilder::new\([\s\S]*?\.visible\(false\)[\s\S]*?\.data_directory\(/,
+    '后台保活窗必须隐藏创建并使用独立持久资料目录',
+  )
+  assert.match(
+    rust,
+    /fn local_seed_path\(\)[\s\S]*?com\.ihui\.desktop[\s\S]*?store-sessions\.json/,
+    '本机未挂同步盘时必须回落到桌面端数据目录保存登录态种子',
+  )
+  assert.match(
+    rust,
+    /store_platform_cookies\(app, p\.provider_code, p\.default_uid\)/,
+    '种子回写必须能从后台保活窗取到 Cookie',
+  )
+  assert.match(
+    rust,
+    /dotted_keys/,
+    '种子回写必须保留平台根域的跨子域前导点，避免重启后登录态降级为 host-only',
+  )
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
