@@ -285,7 +285,7 @@
         commandBusy = false;
         if (!result || !result.matched) {
           commandInput.value = '';
-          commandInput.placeholder = '没听懂，试试“打开记事本”或“向下滚动 3 格”';
+          commandInput.placeholder = '没听懂，试试“打开记事本”“切到窗口 记事本”或“向下滚动 3 格”';
           commandInput.focus();
           return;
         }

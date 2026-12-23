@@ -39,6 +39,7 @@ pub enum QuickCommand {
     MinimizeWindow,
     MaximizeWindow,
     ShowDesktop,
+    ActivateWindow { window: String },
     Stop,
 }
 
@@ -57,6 +58,7 @@ impl QuickCommand {
             Self::MinimizeWindow => "minimize_window",
             Self::MaximizeWindow => "maximize_window",
             Self::ShowDesktop => "show_desktop",
+            Self::ActivateWindow { .. } => "activate_window",
             Self::Stop => "stop",
         }
     }
@@ -107,6 +109,9 @@ impl QuickCommand {
             Self::MinimizeWindow => json!({ "kind": "minimize_window" }),
             Self::MaximizeWindow => json!({ "kind": "maximize_window" }),
             Self::ShowDesktop => json!({ "kind": "show_desktop" }),
+            Self::ActivateWindow { window } => {
+                json!({ "kind": "activate_window", "window": window })
+            }
             Self::Stop => json!({ "kind": "stop" }),
         }
     }
@@ -134,6 +139,9 @@ impl QuickCommand {
             Self::MinimizeWindow => Some(("minimize_window", json!({}))),
             Self::MaximizeWindow => Some(("maximize_window", json!({}))),
             Self::ShowDesktop => Some(("show_desktop", json!({}))),
+            Self::ActivateWindow { window } => {
+                Some(("activate_window", json!({ "window": window })))
+            }
             Self::Stop => None,
         }
     }
@@ -625,6 +633,51 @@ fn parse_launch_app(s: &str) -> Option<QuickCommand> {
     Some(QuickCommand::LaunchApp { name })
 }
 
+/// 「切到窗口 记事本」/「切换到“记事本”」/「switch to notepad」:复用窗口切换动作与
+/// `safe_app_name` 的名称校验(拒绝路径/命令分隔符/危险词),不新增第二套输入通道。
+fn parse_activate_window(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let mut body: Option<&str> = None;
+    for prefix in [
+        "切换到窗口",
+        "切到窗口",
+        "切换到",
+        "切换至",
+        "切到",
+        "切回",
+        "激活窗口",
+        "激活",
+    ] {
+        if let Some(rest) = s.strip_prefix(prefix) {
+            body = Some(rest);
+            break;
+        }
+    }
+    if body.is_none() {
+        for prefix in ["switch to ", "activate "] {
+            if lower.starts_with(prefix) {
+                body = Some(&s[prefix.len()..]);
+                break;
+            }
+        }
+    }
+    let body = body?.trim_start_matches(|c: char| c.is_whitespace() || c == ':' || c == '：');
+    let mut name = strip_wrapping_quotes(body.trim()).trim();
+    if let Some(stripped) = name.strip_suffix("窗口") {
+        name = stripped.trim();
+    }
+    if name.is_empty()
+        || matches!(
+            name,
+            "上一个" | "下一个" | "上一个窗口" | "下一个窗口" | "上一窗口" | "下一窗口"
+        )
+    {
+        return None;
+    }
+    let window = safe_app_name(name)?;
+    Some(QuickCommand::ActivateWindow { window })
+}
+
 /// 主入口:解析一句用户口令。返回 `None` 表示不走本地捷径(交回模型/确认流)。
 pub fn parse(raw: &str) -> Option<QuickCommand> {
     let input = normalize_input(raw)?;
@@ -677,6 +730,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
         return Some(cmd);
     }
     if let Some(cmd) = parse_keys(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_activate_window(&input) {
         return Some(cmd);
     }
     if let Some(cmd) = parse_launch_app(&input) {
@@ -1079,6 +1135,7 @@ mod tests {
             ("最小化", "minimize_window"),
             ("最大化", "maximize_window"),
             ("回到桌面", "show_desktop"),
+            ("切到窗口 记事本", "activate_window"),
         ];
         for (text, expected) in cases {
             let (action, params) = parse(text)
@@ -1092,6 +1149,41 @@ mod tests {
             assert!(params.is_object());
         }
         assert_eq!(parse("停").unwrap().to_desktop_action(), None);
+    }
+
+    #[test]
+    fn parses_activate_window_and_rejects_bad_targets() {
+        assert_eq!(
+            parse("切到窗口 记事本").unwrap(),
+            QuickCommand::ActivateWindow {
+                window: "记事本".to_string()
+            }
+        );
+        assert_eq!(
+            parse("切换到“记事本”窗口").unwrap(),
+            QuickCommand::ActivateWindow {
+                window: "记事本".to_string()
+            }
+        );
+        assert_eq!(
+            parse("switch to notepad").unwrap(),
+            QuickCommand::ActivateWindow {
+                window: "notepad".to_string()
+            }
+        );
+        assert_eq!(parse("切到上一个窗口"), None);
+        assert_eq!(parse("切到 C:\\Windows\\notepad.exe"), None);
+        assert_eq!(
+            parse_chain("打开记事本，然后切到窗口 记事本").unwrap(),
+            vec![
+                QuickCommand::LaunchApp {
+                    name: "记事本".to_string()
+                },
+                QuickCommand::ActivateWindow {
+                    window: "记事本".to_string()
+                }
+            ]
+        );
     }
 
     #[test]
