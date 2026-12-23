@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-hud",
+  "description": "桌面协作条 HUD 本地窗口能力:只读状态与 stop/resume/hide 动作,不开放远程 origin。",
+  "windows": ["desktop-hud"],
+  "local": true,
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "allow-desktop-hud-status",
+    "allow-desktop-hud-action",
+    "allow-desktop-hud-voice-update",
+    "allow-desktop-hud-voice-close",
+    "allow-desktop-quick-command-parse"
+  ]
+}

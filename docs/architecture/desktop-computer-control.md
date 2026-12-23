@@ -88,16 +88,41 @@ desktop_computer 安全内核
 
 全部 Rust / TypeScript / 脚本代码由本仓基于既有 `operator.rs`、`remote/capture.rs`、`embedded_browser_agent.rs` 独立实现。登记见 `config/third-party-provenance/mechanisms.json`。
 
-## 7. 验证
+## 7. 桌面协作条 HUD
+
+`desktop_hud_window.rs` + 本地静态页面 `shell/desktop-hud.html` / `desktop-hud.js` 提供 Skydive 类顶部悬浮胶囊:
+
+- **窗口形态**:448×72 逻辑像素,目标显示器顶部水平居中;置顶、不进任务栏、不抢焦点(复用 `browser_pip_window` 的 `apply_pip_window_styles` / `show_pip_window_without_activating`);Windows 下用 `WDA_EXCLUDEFROMCAPTURE` 从截屏/录屏排除,避免模型截到协作条;独立 WebView2 profile `desktop-hud-profile` 避免与主窗/画中画抢默认用户数据目录。
+- **状态与动作**:支持 `listening / thinking / speaking / working / awaiting / takeover / stopped / error / idle` 九态、7 根音量声纹、模式标签;`awaiting` 与本机 `MessageBoxW` 安全确认框同生命周期(`status_json().awaiting`);按钮提供恢复、急停、收起。急停直连 `desktop_computer::stop()`,恢复调用 `desktop_computer::resume()`;语音已结束且电脑未在操作时恢复后自动收起。
+- **IPC 窄桥**:`desktop_hud_voice_update(state, volume)`、`desktop_hud_voice_close`、`desktop_hud_status`、`desktop_hud_action(action=stop|resume|hide|show)`;远程能力表只放行前两条语音同步命令,急停/恢复/收起仅本地 HUD 能力可调。
+- **Web 接线**:`apps/web/src/lib/desktop-hud-voice.ts` 动态加载 Tauri invoke,非 Tauri 环境静默 no-op;`use-realtime-voice.ts` 在状态/音量变化时同步、停止/卸载时关闭,不另建第二套语音状态机。
+- **演示取证**:仅 `IHUI_DESKTOP_HUD_DEMO=1` 时启动模拟循环,生产不设变量不启动。
+
+## 8. 本地快捷命令解析器
+
+`desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层,当前只做**解析**(无副作用),执行仍由 `desktop_computer::execute_action` 统一过安全门:
+
+- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、点第 N 个/双击第 N 个、按标签点击、输入文本、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
+- **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点。
+- **安全**:删除/清空/格式化/关机/重启/付款/转账/密码/验证码/私钥/提交/发送等危险关键词直接返回未匹配,交回模型与确认流;拒绝带路径/URL/命令分隔符/后续动作链的「打开应用」;解析结果不拼 shell 命令。
+- **IPC**:`desktop_quick_command_parse(text)` 返回 `{ matched, command }`,仅 HUD 能力放行,无状态、无副作用。
+
+## 9. 验证
 
 ```powershell
 # Rust 单测(需先加载 MSVC 环境)
 cargo test --lib desktop_computer
+cargo test --lib desktop_hud_window
+cargo test --lib desktop_quick_commands
+
+# Web 语音接线单测
+pnpm --dir apps/web exec vitest run src/hooks/__tests__/use-realtime-voice.test.ts src/components/chat/__tests__/realtime-voice-portal.test.tsx
 
 # API 择端测试
 pnpm --dir apps/api exec vitest run tests/agent-control-ui.test.ts
 
-# 三端动作契约守门
+# 三端动作契约守门与桌面通道注册表
 node scripts/check-desktop-computer-actions-parity.mjs
+node scripts/check-desktop-invoke-registry.mjs
 ```
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

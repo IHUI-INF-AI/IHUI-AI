@@ -1,0 +1,822 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌​‌‍‍​​‌‌‌​‌‍‍‌​‌​​​​​‌‍‍​‌​‌​​​‌​‍‌​‌‌​‌‌‌‍‌‌​‌​‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍​‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍​​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍‌​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌​​‌‌‍‍​​‌​‌‌‌​‍​​‌‌‌​​​‍‍​‌‌​‌​​​‍​‌‌​‌‌‌‌‍‍​‌​​​​​‍‌​‌‌​‌‌‌‍‌​‌​​​​‍‍​‌​‌​​‌​‍‍‌​‌‌‌‌​‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‌​​​‌‌‌​‍‍‌​​​​​‌‍‍​​‌​‌‌‌​‍‍‌​‌​​‌​​‍‍​​‌‌​‌‍‍‌​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+//! 本地快捷命令解析器 —— 2026-12-23 立(Skydive 类「不调模型先动手」的确定层)。
+//!
+//! 目标:高频、低风险、语义完全可判定的桌面临时指令(截图、滚动、点第几个、输入、
+//! 组合键、窗口控制、停止)在本地一次解析,零模型调用直接交给 `desktop_computer` 安全内核;
+//! 解析不出来的、涉及删除/付款/凭据/关机的,一律返回 `None` 交回模型与确认流。
+//!
+//! 安全边界:
+//!   · 只做**解析**,不执行任何副作用;执行必须走 `desktop_computer::execute_action`,
+//!     继续受总开关/四档模式/急停/接管/危险确认约束。
+//!   · 危险关键词(关机/删除/清空/付款/密码/验证码/发送…)在读入时直接拒绝,绝不因
+//!     「句式很像快捷命令」而绕过确认。
+//!   · 不拼接 shell 命令,不接受路径/URL 作为「打开应用」参数。
+
+use serde_json::{json, Value};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ScrollDirection {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QuickCommand {
+    LaunchApp { name: String },
+    Screenshot { display: Option<u32> },
+    Scroll { direction: ScrollDirection, notches: i32 },
+    ClickIndex { index: u32, double: bool },
+    ClickLabel { label: String },
+    TypeText { text: String },
+    Hotkey { keys: Vec<String> },
+    PressKey { key: String },
+    CloseWindow,
+    MinimizeWindow,
+    MaximizeWindow,
+    ShowDesktop,
+    Stop,
+}
+
+impl QuickCommand {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::LaunchApp { .. } => "launch_app",
+            Self::Screenshot { .. } => "screenshot",
+            Self::Scroll { .. } => "scroll",
+            Self::ClickIndex { .. } => "click_index",
+            Self::ClickLabel { .. } => "click_label",
+            Self::TypeText { .. } => "type_text",
+            Self::Hotkey { .. } => "hotkey",
+            Self::PressKey { .. } => "press_key",
+            Self::CloseWindow => "close_window",
+            Self::MinimizeWindow => "minimize_window",
+            Self::MaximizeWindow => "maximize_window",
+            Self::ShowDesktop => "show_desktop",
+            Self::Stop => "stop",
+        }
+    }
+
+    /// 对外 JSON 契约(HUD/本地桥/日志共用),字段名与 `desktop_computer` 动作参数对齐。
+    pub fn to_json(&self) -> Value {
+        match self {
+            Self::LaunchApp { name } => json!({ "kind": "launch_app", "name": name }),
+            Self::Screenshot { display } => {
+                json!({ "kind": "screenshot", "displayIndex": display })
+            }
+            Self::Scroll {
+                direction,
+                notches,
+            } => {
+                let delta_y = match direction {
+                    ScrollDirection::Up => *notches * 120,
+                    ScrollDirection::Down => -*notches * 120,
+                    _ => 0,
+                };
+                let delta_x = match direction {
+                    ScrollDirection::Left => -*notches * 120,
+                    ScrollDirection::Right => *notches * 120,
+                    _ => 0,
+                };
+                json!({
+                    "kind": "scroll",
+                    "direction": match direction {
+                        ScrollDirection::Up => "up",
+                        ScrollDirection::Down => "down",
+                        ScrollDirection::Left => "left",
+                        ScrollDirection::Right => "right",
+                    },
+                    "notches": notches,
+                    "deltaX": delta_x,
+                    "deltaY": delta_y,
+                })
+            }
+            Self::ClickIndex { index, double } => {
+                json!({ "kind": "click_index", "index": index, "double": double })
+            }
+            Self::ClickLabel { label } => json!({ "kind": "click_label", "label": label }),
+            Self::TypeText { text } => json!({ "kind": "type_text", "text": text }),
+            Self::Hotkey { keys } => json!({ "kind": "hotkey", "keys": keys }),
+            Self::PressKey { key } => json!({ "kind": "press_key", "key": key }),
+            Self::CloseWindow => json!({ "kind": "close_window" }),
+            Self::MinimizeWindow => json!({ "kind": "minimize_window" }),
+            Self::MaximizeWindow => json!({ "kind": "maximize_window" }),
+            Self::ShowDesktop => json!({ "kind": "show_desktop" }),
+            Self::Stop => json!({ "kind": "stop" }),
+        }
+    }
+}
+
+const MAX_INPUT_CHARS: usize = 240;
+const MAX_TYPE_CHARS: usize = 500;
+const MAX_NOTCHES: i32 = 20;
+
+/// 高风险/不可逆动作关键词:命中即交回模型,绝不在本地捷径里执行。
+const DANGER_KEYWORDS: &[&str] = &[
+    "关机", "重启", "注销", "睡眠", "休眠", "锁屏", "格式化", "删除", "删掉", "删了",
+    "清空", "回收站", "卸载", "重置", "修改密码", "改密码", "密码", "验证码", "私钥",
+    "助记词", "银行卡", "支付", "付款", "转账", "汇款", "下单", "购买", "发送", "提交",
+    "发布", "退出所有", "关闭所有", "结束进程", "杀进程", "注册表", "系统设置", "防火墙",
+    "shutdown", "restart", "reboot", "format", "delete", "erase", "uninstall", "payment",
+    "pay ", "transfer", "password", "passcode", "verification code", "private key",
+    "seed phrase", "submit", "send ", "publish",
+];
+
+fn strip_wake_words(mut text: &str) -> &str {
+    const PREFIXES: &[&str] = &[
+        "小汇", "智汇", "ihui", "嘿", "请", "帮我", "麻烦你", "麻烦", "你能不能", "可以",
+        "hey", "please", "can you",
+    ];
+    loop {
+        let trimmed = text.trim_start_matches(|c: char| c.is_whitespace() || c == ',' || c == '，');
+        let lower = trimmed.to_ascii_lowercase();
+        let mut matched = false;
+        for prefix in PREFIXES {
+            if lower.starts_with(prefix) {
+                let rest = &trimmed[prefix.len()..];
+                // 英文唤醒词后必须有空白,避免把 "help" 当成 "hey" 前缀之类误伤。
+                if prefix.is_ascii() && !rest.is_empty() && !rest.starts_with(|c: char| c.is_whitespace()) {
+                    continue;
+                }
+                text = rest;
+                matched = true;
+                break;
+            }
+        }
+        if !matched {
+            return trimmed;
+        }
+    }
+}
+
+fn normalize_input(raw: &str) -> Option<String> {
+    let text = raw.trim();
+    if text.is_empty() || text.chars().count() > MAX_INPUT_CHARS {
+        return None;
+    }
+    let text = strip_wake_words(text);
+    let trimmed = text
+        .trim()
+        .trim_matches(|c: char| {
+            matches!(
+                c,
+                '。' | '！' | '!' | '？' | '?' | '，' | ',' | '.' | '~' | '～' | '；' | ';'
+            )
+        })
+        .trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if DANGER_KEYWORDS.iter().any(|word| lower.contains(word) || trimmed.contains(word)) {
+        return None;
+    }
+    Some(trimmed.to_string())
+}
+
+fn strip_wrapping_quotes(value: &str) -> &str {
+    let s = value.trim();
+    for (open, close) in [
+        ('“', '”'),
+        ('"', '"'),
+        ('「', '」'),
+        ('‘', '’'),
+        ('\'', '\''),
+        ('《', '》'),
+    ] {
+        if s.starts_with(open) && s.ends_with(close) && s.chars().count() >= 2 {
+            let mut chars = s.chars();
+            chars.next();
+            chars.next_back();
+            return chars.as_str();
+        }
+    }
+    s
+}
+
+fn parse_cn_number(value: &str) -> Option<u32> {
+    let s = value.trim();
+    if s.is_empty() {
+        return None;
+    }
+    if let Ok(n) = s.parse::<u32>() {
+        return Some(n);
+    }
+    let mut total: u32 = 0;
+    let mut current: u32 = 0;
+    for ch in s.chars() {
+        match ch {
+            '零' => {}
+            '一' => current = 1,
+            '二' | '两' => current = 2,
+            '三' => current = 3,
+            '四' => current = 4,
+            '五' => current = 5,
+            '六' => current = 6,
+            '七' => current = 7,
+            '八' => current = 8,
+            '九' => current = 9,
+            '十' => {
+                total += if current == 0 { 10 } else { current * 10 };
+                current = 0;
+            }
+            '百' => {
+                total += if current == 0 { 100 } else { current * 100 };
+                current = 0;
+            }
+            _ => return None,
+        }
+    }
+    let n = total + current;
+    if n == 0 {
+        None
+    } else {
+        Some(n)
+    }
+}
+
+fn extract_number_before_unit(s: &str, start: usize) -> Option<u32> {
+    let rest = s.get(start..)?;
+    let end = rest
+        .find(|c: char| !(c.is_ascii_digit() || matches!(c, '零' | '一' | '二' | '两' | '三' | '四' | '五' | '六' | '七' | '八' | '九' | '十' | '百')))
+        .unwrap_or(rest.len());
+    if end == 0 {
+        return None;
+    }
+    parse_cn_number(&rest[..end])
+}
+
+fn parse_screenshot(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let is_shot = s.contains("截图")
+        || s.contains("截屏")
+        || s.contains("截个图")
+        || s.contains("屏幕截图")
+        || (s.contains("截") && (s.contains("图") || s.contains("屏")))
+        || lower == "screenshot"
+        || lower == "take screenshot"
+        || lower == "capture screen";
+    if !is_shot {
+        return None;
+    }
+    let display = if s.contains("副屏") || s.contains("第二屏") || s.contains("第二个屏幕") {
+        Some(1)
+    } else if let Some(pos) = s.find("第") {
+        extract_number_before_unit(s, pos + "第".len()).map(|n| n.saturating_sub(1))
+    } else if let Some(pos) = s.find("屏幕") {
+        // "屏幕2截图" / "2号屏截图"
+        let before = s[..pos].trim_end_matches(|c: char| !c.is_ascii_digit());
+        let digits: String = before.chars().rev().take_while(|c| c.is_ascii_digit()).collect();
+        let restored: String = digits.chars().rev().collect();
+        restored.parse::<u32>().ok().map(|n| n.saturating_sub(1))
+    } else {
+        None
+    };
+    Some(QuickCommand::Screenshot { display })
+}
+
+fn parse_scroll(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let direction = if s.contains("向上滚") || s.contains("往上滚") || s.contains("上滚")
+        || lower.contains("scroll up") || lower == "滚上去" || lower == "滚上"
+    {
+        ScrollDirection::Up
+    } else if s.contains("向下滚") || s.contains("往下滚") || s.contains("下滚")
+        || lower.contains("scroll down") || lower == "滚下去" || lower == "滚下"
+    {
+        ScrollDirection::Down
+    } else if s.contains("向左滚") || s.contains("往左滚") || lower.contains("scroll left") {
+        ScrollDirection::Left
+    } else if s.contains("向右滚") || s.contains("往右滚") || lower.contains("scroll right") {
+        ScrollDirection::Right
+    } else {
+        return None;
+    };
+    let mut notches = 3;
+    if s.contains("一屏") || s.contains("整屏") {
+        notches = 6;
+    } else if s.contains("半屏") {
+        notches = 3;
+    } else if let Some(pos) = s.find(|c: char| c.is_ascii_digit() || matches!(c, '一' | '二' | '两' | '三' | '四' | '五' | '六' | '七' | '八' | '九' | '十')) {
+        if let Some(n) = extract_number_before_unit(s, pos) {
+            if n > 0 {
+                notches = n as i32;
+            }
+        }
+    } else if s.contains("一下") || s.contains("一点") || lower.contains("one") {
+        notches = 1;
+    }
+    Some(QuickCommand::Scroll {
+        direction,
+        notches: notches.clamp(1, MAX_NOTCHES),
+    })
+}
+
+fn parse_click_index(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let double = s.contains("双击") || lower.contains("double click") || lower.contains("double-click");
+    if !(s.contains("点") || s.contains("击") || lower.contains("click") || s.contains("选择") || s.contains("选")) {
+        return None;
+    }
+    if let Some(pos) = s.find("第") {
+        let index = extract_number_before_unit(s, pos + "第".len())?;
+        if index >= 1 && index <= 99 {
+            return Some(QuickCommand::ClickIndex { index, double });
+        }
+        return None;
+    }
+    // 英文 "click 3" / "click item 2"
+    if lower.starts_with("click") || lower.starts_with("double click") {
+        for token in s.split_whitespace() {
+            if let Ok(index) = token.trim_matches(|c: char| !c.is_ascii_digit()).parse::<u32>() {
+                if (1..=99).contains(&index) {
+                    return Some(QuickCommand::ClickIndex { index, double });
+                }
+            }
+        }
+    }
+    None
+}
+
+fn parse_click_label(s: &str) -> Option<QuickCommand> {
+    let mut label = if let Some(start) = s.find(|c: char| matches!(c, '“' | '「' | '"' | '‘' | '《')) {
+        let rest = &s[start..];
+        let first = rest.chars().next()?;
+        let close = match first {
+            '“' => '”',
+            '「' => '」',
+            '"' => '"',
+            '‘' => '’',
+            '《' => '》',
+            _ => return None,
+        };
+        let after = &rest[first.len_utf8()..];
+        let end = after.find(close)?;
+        after[..end].to_string()
+    } else {
+        let mut body = s;
+        for prefix in ["点一下", "点击", "点按", "选择", "点"] {
+            if let Some(rest) = body.strip_prefix(prefix) {
+                body = rest.trim();
+                break;
+            }
+        }
+        if body == s {
+            return None;
+        }
+        let mut body = body
+            .trim_start_matches(|c: char| c.is_whitespace() || c == ':')
+            .trim();
+        if body.starts_with('第') || body.is_empty() {
+            return None;
+        }
+        for suffix in ["这个按钮", "按钮", "这个选项", "选项", "这里", "那里"] {
+            if let Some(stripped) = body.strip_suffix(suffix) {
+                body = stripped.trim();
+                break;
+            }
+        }
+        body.to_string()
+    };
+    label = strip_wrapping_quotes(&label).trim().to_string();
+    if label.is_empty() || label.chars().count() > 24 {
+        return None;
+    }
+    // 纯「按钮/这个/一下」没有可定位对象,交回模型。
+    if matches!(label.as_str(), "按钮" | "这个" | "那个" | "一下" | "这里" | "那里") {
+        return None;
+    }
+    Some(QuickCommand::ClickLabel { label })
+}
+
+fn parse_type_text(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let mut body = None;
+    for prefix in [
+        "在输入框里输入",
+        "在输入框输入",
+        "输入文本",
+        "输入文字",
+        "输入内容",
+        "帮我输入",
+        "输入",
+        "键入",
+        "打字",
+    ] {
+        if let Some(rest) = s.strip_prefix(prefix) {
+            body = Some(rest);
+            break;
+        }
+    }
+    if body.is_none() && lower.starts_with("type ") {
+        body = Some(&s[5..]);
+    }
+    let body = body?.trim_start_matches(|c: char| c.is_whitespace() || c == ':' || c == '：');
+    let body = strip_wrapping_quotes(body).trim();
+    if body.is_empty() || body == "框" || body.chars().count() > MAX_TYPE_CHARS {
+        return None;
+    }
+    Some(QuickCommand::TypeText {
+        text: body.to_string(),
+    })
+}
+
+fn normalize_key_name(raw: &str) -> Option<String> {
+    let key = raw.trim();
+    if key.is_empty() {
+        return None;
+    }
+    let lower = key.to_ascii_lowercase();
+    let canonical = match lower.as_str() {
+        "ctrl" | "control" | "控制" => "Ctrl".to_string(),
+        "shift" | "上档" => "Shift".to_string(),
+        "alt" | "option" | "opt" => "Alt".to_string(),
+        "win" | "windows" | "meta" | "super" | "cmd" | "command" | "徽标" => "Win".to_string(),
+        "esc" | "escape" | "退出键" => "Esc".to_string(),
+        "enter" | "return" | "回车" | "回车键" => "Enter".to_string(),
+        "tab" | "制表符" => "Tab".to_string(),
+        "space" | "spacebar" | "空格" => "Space".to_string(),
+        "backspace" | "退格" | "退格键" => "Backspace".to_string(),
+        "delete" | "del" | "删除键" => "Delete".to_string(),
+        "up" | "arrowup" | "上" | "上方向键" => "Up".to_string(),
+        "down" | "arrowdown" | "下" | "下方向键" => "Down".to_string(),
+        "left" | "arrowleft" | "左" | "左方向键" => "Left".to_string(),
+        "right" | "arrowright" | "右" | "右方向键" => "Right".to_string(),
+        "home" => "Home".to_string(),
+        "end" => "End".to_string(),
+        "pageup" | "pgup" => "PageUp".to_string(),
+        "pagedown" | "pgdn" => "PageDown".to_string(),
+        "capslock" => "CapsLock".to_string(),
+        "printscreen" | "prtsc" => "PrintScreen".to_string(),
+        _ => {
+            if lower.len() == 1 && lower.chars().all(|c| c.is_ascii_alphanumeric()) {
+                lower.to_ascii_uppercase()
+            } else if lower.starts_with('f')
+                && lower[1..].chars().all(|c| c.is_ascii_digit())
+                && (1..=24).contains(&lower[1..].parse::<u32>().unwrap_or(0))
+            {
+                lower.to_ascii_uppercase()
+            } else {
+                return None;
+            }
+        }
+    };
+    Some(canonical)
+}
+
+fn is_modifier(key: &str) -> bool {
+    matches!(key, "Ctrl" | "Shift" | "Alt" | "Win")
+}
+
+fn parse_keys(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let mut body = None;
+    for prefix in [
+        "按下快捷键",
+        "按快捷键",
+        "快捷键",
+        "按一下",
+        "按下",
+        "按住",
+        "按",
+        "press",
+        "hotkey",
+        "shortcut",
+    ] {
+        if let Some(rest) = s.strip_prefix(prefix) {
+            body = Some(rest.trim());
+            break;
+        }
+        if let Some(rest) = lower.strip_prefix(prefix) {
+            // 用原始字符串按相同字符数切片,保留用户键名大小写。
+            let start = s.len() - rest.len();
+            body = Some(s[start..].trim());
+            break;
+        }
+    }
+    let body = body?;
+    if body.is_empty() {
+        return None;
+    }
+    let parts: Vec<&str> = if body.contains('+') {
+        body.split('+').map(str::trim).filter(|p| !p.is_empty()).collect()
+    } else {
+        body.split_whitespace().collect()
+    };
+    if parts.is_empty() || parts.len() > 4 {
+        return None;
+    }
+    let mut keys = Vec::new();
+    for part in parts {
+        keys.push(normalize_key_name(part)?);
+    }
+    if keys.len() == 1 {
+        if is_modifier(&keys[0]) {
+            return None;
+        }
+        return Some(QuickCommand::PressKey {
+            key: keys.remove(0),
+        });
+    }
+    // 主键必须恰有一个,修饰键不能重复。
+    let mut modifiers: Vec<String> = Vec::new();
+    let mut main_key: Option<String> = None;
+    for key in keys {
+        if is_modifier(&key) {
+            if modifiers.contains(&key) {
+                return None;
+            }
+            modifiers.push(key);
+        } else if main_key.is_none() {
+            main_key = Some(key);
+        } else {
+            return None;
+        }
+    }
+    let main_key = main_key?;
+    let mut ordered = Vec::new();
+    for modifier in ["Ctrl", "Alt", "Shift", "Win"] {
+        if modifiers.iter().any(|m| m == modifier) {
+            ordered.push(modifier.to_string());
+        }
+    }
+    ordered.push(main_key);
+    Some(QuickCommand::Hotkey { keys: ordered })
+}
+
+fn parse_launch_app(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let body = if let Some(rest) = s.strip_prefix("打开") {
+        rest
+    } else if let Some(rest) = s.strip_prefix("启动") {
+        rest
+    } else if let Some(rest) = s.strip_prefix("运行") {
+        rest
+    } else if let Some(rest) = lower.strip_prefix("open ") {
+        &s[s.len() - rest.len()..]
+    } else if let Some(rest) = lower.strip_prefix("launch ") {
+        &s[s.len() - rest.len()..]
+    } else {
+        return None;
+    };
+    let name = strip_wrapping_quotes(body.trim()).trim();
+    if name.is_empty() || name.chars().count() > 30 {
+        return None;
+    }
+    // 带后续动作("打开微信然后发消息")或路径/URL/命令分隔符的,一律交回模型。
+    if name.contains(['/', '\\', ':', ';', '|', '&', '<', '>', '$', '`', '\n', '\r'])
+        || name.contains("http")
+        || name.contains("www.")
+        || name.contains("然后")
+        || name.contains("并且")
+        || name.contains("并")
+        || name.contains("再")
+        || name.contains("搜索")
+    {
+        return None;
+    }
+    Some(QuickCommand::LaunchApp {
+        name: name.to_string(),
+    })
+}
+
+/// 主入口:解析一句用户口令。返回 `None` 表示不走本地捷径(交回模型/确认流)。
+pub fn parse(raw: &str) -> Option<QuickCommand> {
+    let input = normalize_input(raw)?;
+    let lower = input.to_ascii_lowercase();
+
+    if matches!(
+        lower.as_str(),
+        "停" | "停下" | "停一下" | "停止" | "别动" | "暂停" | "stop" | "pause" | "停下别动"
+    ) {
+        return Some(QuickCommand::Stop);
+    }
+    if let Some(cmd) = parse_screenshot(&input) {
+        return Some(cmd);
+    }
+    if matches!(
+        lower.as_str(),
+        "关闭窗口" | "关闭当前窗口" | "关掉窗口" | "关掉这个窗口" | "关掉当前窗口" | "close window" | "close this window"
+    ) {
+        return Some(QuickCommand::CloseWindow);
+    }
+    if matches!(
+        lower.as_str(),
+        "最小化窗口" | "最小化当前窗口" | "最小化" | "minimize" | "minimize window"
+    ) {
+        return Some(QuickCommand::MinimizeWindow);
+    }
+    if matches!(
+        lower.as_str(),
+        "最大化窗口" | "最大化当前窗口" | "最大化" | "maximize" | "maximize window"
+    ) {
+        return Some(QuickCommand::MaximizeWindow);
+    }
+    if matches!(
+        lower.as_str(),
+        "显示桌面" | "回到桌面" | "返回桌面" | "show desktop"
+    ) {
+        return Some(QuickCommand::ShowDesktop);
+    }
+    if let Some(cmd) = parse_scroll(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_click_index(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_type_text(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_keys(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_launch_app(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_click_label(&input) {
+        return Some(cmd);
+    }
+    None
+}
+
+/// Tauri 命令:本地解析一句口令(HUD/语音桥可在调模型前先问它)。无副作用。
+#[tauri::command]
+pub fn desktop_quick_command_parse(text: String) -> Value {
+    match parse(&text) {
+        Some(cmd) => json!({ "matched": true, "command": cmd.to_json() }),
+        None => json!({ "matched": false, "command": Value::Null }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strips_wake_words_and_punctuation() {
+        let cmd = parse("小汇，帮我截图！").unwrap();
+        assert_eq!(cmd, QuickCommand::Screenshot { display: None });
+    }
+
+    #[test]
+    fn parses_screenshot_with_display_index() {
+        assert_eq!(
+            parse("截第2个屏幕的图").unwrap(),
+            QuickCommand::Screenshot { display: Some(1) }
+        );
+        assert_eq!(
+            parse("副屏截图").unwrap(),
+            QuickCommand::Screenshot { display: Some(1) }
+        );
+        assert_eq!(
+            parse("take screenshot").unwrap(),
+            QuickCommand::Screenshot { display: None }
+        );
+    }
+
+    #[test]
+    fn parses_scroll_direction_and_notches() {
+        assert_eq!(
+            parse("向下滚动3行").unwrap(),
+            QuickCommand::Scroll {
+                direction: ScrollDirection::Down,
+                notches: 3,
+            }
+        );
+        assert_eq!(
+            parse("帮我往下滚一屏").unwrap(),
+            QuickCommand::Scroll {
+                direction: ScrollDirection::Down,
+                notches: 6,
+            }
+        );
+        let json = parse("向上滚两下").unwrap().to_json();
+        assert_eq!(json["kind"], "scroll");
+        assert_eq!(json["deltaY"], 240);
+        assert_eq!(json["direction"], "up");
+    }
+
+    #[test]
+    fn parses_click_index_in_chinese_and_digits() {
+        assert_eq!(
+            parse("点第三个").unwrap(),
+            QuickCommand::ClickIndex {
+                index: 3,
+                double: false
+            }
+        );
+        assert_eq!(
+            parse("双击第12个").unwrap(),
+            QuickCommand::ClickIndex {
+                index: 12,
+                double: true
+            }
+        );
+        assert_eq!(
+            parse("click item 2").unwrap(),
+            QuickCommand::ClickIndex {
+                index: 2,
+                double: false
+            }
+        );
+    }
+
+    #[test]
+    fn parses_click_label_from_quotes_and_button_suffix() {
+        assert_eq!(
+            parse("点击“保存”按钮").unwrap(),
+            QuickCommand::ClickLabel {
+                label: "保存".to_string()
+            }
+        );
+        assert_eq!(
+            parse("点一下确定").unwrap(),
+            QuickCommand::ClickLabel {
+                label: "确定".to_string()
+            }
+        );
+        assert_eq!(parse("点击按钮"), None);
+    }
+
+    #[test]
+    fn parses_type_text_without_quotes() {
+        assert_eq!(
+            parse("输入：项目周报 2026").unwrap(),
+            QuickCommand::TypeText {
+                text: "项目周报 2026".to_string()
+            }
+        );
+        assert_eq!(
+            parse("type hello world").unwrap(),
+            QuickCommand::TypeText {
+                text: "hello world".to_string()
+            }
+        );
+    }
+
+    #[test]
+    fn parses_hotkeys_and_single_keys() {
+        assert_eq!(
+            parse("按一下 ctrl+c").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "C".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("快捷键 Shift+Ctrl+S").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "Shift".to_string(), "S".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("按回车").unwrap(),
+            QuickCommand::PressKey {
+                key: "Enter".to_string()
+            }
+        );
+    }
+
+    #[test]
+    fn parses_window_controls_and_stop() {
+        assert_eq!(parse("关掉当前窗口").unwrap(), QuickCommand::CloseWindow);
+        assert_eq!(parse("最小化").unwrap(), QuickCommand::MinimizeWindow);
+        assert_eq!(parse("最大化窗口").unwrap(), QuickCommand::MaximizeWindow);
+        assert_eq!(parse("回到桌面").unwrap(), QuickCommand::ShowDesktop);
+        assert_eq!(parse("停下").unwrap(), QuickCommand::Stop);
+    }
+
+    #[test]
+    fn parses_launch_app_but_rejects_paths_and_chains() {
+        assert_eq!(
+            parse("打开记事本").unwrap(),
+            QuickCommand::LaunchApp {
+                name: "记事本".to_string()
+            }
+        );
+        assert_eq!(parse("open notepad").unwrap(), QuickCommand::LaunchApp {
+            name: "notepad".to_string()
+        });
+        assert_eq!(parse("打开C:\\Windows\\system32"), None);
+        assert_eq!(parse("打开微信然后发消息"), None);
+    }
+
+    #[test]
+    fn refuses_dangerous_or_unknown_utterances() {
+        for text in [
+            "帮我关机",
+            "删除桌面所有文件",
+            "关闭所有窗口",
+            "转账给张三100元",
+            "输入密码abc",
+            "format c drive",
+            "随便聊两句",
+            "",
+        ] {
+            assert_eq!(parse(text), None, "应拒绝交回模型: {text}");
+        }
+    }
+}

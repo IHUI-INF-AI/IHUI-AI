@@ -50,6 +50,10 @@ mod browser_store;
 mod desktop_agent_bridge;
 // 2026-12-23 立:原生桌面电脑控制内核(10 个 computer 动作 + 安全门/接管/急停/WGC 截图)。
 mod desktop_computer;
+// 2026-12-23 立:桌面协作条 HUD(顶部置顶不抢焦点胶囊,展示语音/操作/接管/急停态)。
+mod desktop_hud_window;
+// 2026-12-23 立:本地快捷命令解析器(零模型调用的确定层,危险指令回退模型)。
+mod desktop_quick_commands;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
 // 的帧/任务条/检查点/phase;与 embedded_browser 的本地浏览器小窗分属两条产品线)。
 mod browser_pip_window;
@@ -8342,6 +8346,7 @@ pub fn run() {
             // 否则 api 会把指令推给一个永远不会执行 WebView2 动作的幽灵实例。
             desktop_agent_bridge::spawn(app.handle().clone());
             desktop_computer::spawn_guard(app.handle().clone());
+            desktop_hud_window::spawn_demo_if_requested(app.handle().clone());
 
             #[cfg(debug_assertions)]
             {
@@ -8937,6 +8942,11 @@ pub fn run() {
             computer_control_status,
             computer_control_resume,
             computer_control_stop,
+            desktop_hud_window::desktop_hud_voice_update,
+            desktop_hud_window::desktop_hud_voice_close,
+            desktop_hud_window::desktop_hud_status,
+            desktop_hud_window::desktop_hud_action,
+            desktop_quick_commands::desktop_quick_command_parse,
             clipboard_get,
             clipboard_set,
             read_text_file,

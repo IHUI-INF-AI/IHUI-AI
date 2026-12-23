@@ -302,7 +302,7 @@ fn pip_window_title(session_id: &str) -> String {
 /// 收起/置顶/重连时 Windows 会先把监看窗激活,主窗里的键盘输入就断了。
 /// `WS_EX_TOOLWINDOW` 同时兜住 Alt-Tab/任务栏隐藏(与 skip_taskbar 双保险)。
 #[cfg(target_os = "windows")]
-fn apply_pip_window_styles(win: &WebviewWindow) -> Result<(), String> {
+pub(crate) fn apply_pip_window_styles(win: &WebviewWindow) -> Result<(), String> {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{
         GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, HWND_TOPMOST,
@@ -334,13 +334,13 @@ fn apply_pip_window_styles(win: &WebviewWindow) -> Result<(), String> {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn apply_pip_window_styles(_win: &WebviewWindow) -> Result<(), String> {
+pub(crate) fn apply_pip_window_styles(_win: &WebviewWindow) -> Result<(), String> {
     Ok(())
 }
 
 /// Windows 下用 `SW_SHOWNOACTIVATE` 显示,避免 builder 的 show 抢一次前台。
 #[cfg(target_os = "windows")]
-fn show_pip_window_without_activating(win: &WebviewWindow) -> Result<(), String> {
+pub(crate) fn show_pip_window_without_activating(win: &WebviewWindow) -> Result<(), String> {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE};
 
@@ -354,7 +354,7 @@ fn show_pip_window_without_activating(win: &WebviewWindow) -> Result<(), String>
 }
 
 #[cfg(not(target_os = "windows"))]
-fn show_pip_window_without_activating(win: &WebviewWindow) -> Result<(), String> {
+pub(crate) fn show_pip_window_without_activating(win: &WebviewWindow) -> Result<(), String> {
     win.show()
         .map_err(|e| format!("显示 AI 画中画窗口失败: {e}"))
 }

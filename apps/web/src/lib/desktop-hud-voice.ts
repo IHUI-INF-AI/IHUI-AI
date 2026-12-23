@@ -1,0 +1,62 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌​‌‍‍​​‌‌‌​‌‍‍‌​‌​​​​​‌‍‍​‌​‌​​​‌​‍‌​‌‌​‌‌‌‍‌‌​‌​‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍​‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍​​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍‌​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌​​‌‌‍‍​​‌​‌‌‌​‍​​‌‌‌​​​‍‍​‌‌​‌​​​‍​‌‌​‌‌‌‌‍‍​‌​​​​​‍‌​‌‌​‌‌‌‍‌​‌​​​​‍‍​‌​‌​​‌​‍‍‌​‌‌‌‌​‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‌​​​‌‌‌​‍‍‌​​​​​‌‍‍​​‌​‌‌‌​‍‍‌​‌​​‌​​‍‍​​‌‌​‌‍‍‌​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 实时语音 → 桌面协作条 HUD 的窄桥(仅桌面壳生效,普通浏览器 no-op)。
+ *
+ * 为什么不直接放进 `tauri-bridge.ts`:
+ *   实时语音 hook 每个语音会话都会加载,而 tauri-bridge 是 4500+ 行的全量桥;
+ *   这里只依赖命令注册表 + Tauri 运行时探测,按需动态加载 `invoke`,避免把整包桥
+ *   拖进语音 chunk,也方便单测在无 Tauri 环境下自然跳过。
+ */
+import { isTauriRuntime } from './api-base-url'
+import { DESKTOP_COMMANDS } from './desktop-commands'
+
+export type DesktopHudVoiceState =
+  | 'idle'
+  | 'connecting'
+  | 'listening'
+  | 'thinking'
+  | 'speaking'
+  | 'error'
+
+type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>
+
+let invokePromise: Promise<TauriInvoke | null> | null = null
+
+function loadInvoke(): Promise<TauriInvoke | null> {
+  if (!isTauriRuntime()) return Promise.resolve(null)
+  if (!invokePromise) {
+    invokePromise = import('@tauri-apps/api/core')
+      .then((mod) => mod.invoke as TauriInvoke)
+      .catch(() => null)
+  }
+  return invokePromise
+}
+
+/** 把实时语音状态与 0~1 音量同步到桌面 HUD;任何失败静默忽略,不影响语音主链路。 */
+export async function syncDesktopHudVoice(
+  state: Exclude<DesktopHudVoiceState, 'idle'>,
+  volume: number,
+): Promise<void> {
+  const invoke = await loadInvoke()
+  if (!invoke) return
+  const safeVolume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0
+  try {
+    await invoke(DESKTOP_COMMANDS.desktopHudVoiceUpdate, { state, volume: safeVolume })
+  } catch {
+    /* 旧桌面壳没有该命令时静默降级;语音链路继续 */
+  }
+}
+
+/** 语音会话结束/组件卸载时收起协作条;电脑控制仍在急停/接管时由 Rust 侧保留 HUD。 */
+export async function closeDesktopHudVoice(): Promise<void> {
+  const invoke = await loadInvoke()
+  if (!invoke) return
+  try {
+    await invoke(DESKTOP_COMMANDS.desktopHudVoiceClose)
+  } catch {
+    /* 同上:旧壳降级 */
+  }
+}

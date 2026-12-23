@@ -30,6 +30,7 @@ import * as React from 'react'
 import { VoiceStreamClient, type VoiceStreamEvent, type VoiceTurnMetrics } from '@ihui/api-client'
 import { AUDIO_ANALYSER_SMOOTHING } from '@ihui/shared'
 import { getStreamBaseUrl } from '@/lib/api'
+import { closeDesktopHudVoice, syncDesktopHudVoice } from '@/lib/desktop-hud-voice'
 import { useAuthStore } from '@/stores/auth'
 
 /** 采集/播放状态(UI 只需这五态) */
@@ -455,6 +456,7 @@ export function useRealtimeVoice(
     setVolume(0)
     setSpeakingText('')
     setState('idle')
+    void closeDesktopHudVoice()
   }, [stopAllAudio])
 
   const interrupt = React.useCallback(() => {
@@ -488,9 +490,19 @@ export function useRealtimeVoice(
     [ensureCaptureCtx],
   )
 
+  // 桌面端协作条:与语音状态/实时音量同源同步,不另建第二套状态机。
+  React.useEffect(() => {
+    if (state === 'idle') {
+      void closeDesktopHudVoice()
+      return
+    }
+    void syncDesktopHudVoice(state, volume)
+  }, [state, volume])
+
   React.useEffect(() => {
     return () => {
       stoppedRef.current = true
+      void closeDesktopHudVoice()
       clientRef.current?.close()
       streamRef.current?.getTracks().forEach((t) => t.stop())
       if (volumeTimerRef.current !== null) {

@@ -34,7 +34,9 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 // 它们是同一件事的三条生命周期命令(status/register/open_settings),不是三个新能力面。
 // 2026-12-23:增 read_opened_local_file(系统文件关联双击 → 主窗统一办公系统打开,
 // 仅读桌面壳登记白名单内文件),预算 31→32。
-const BRIDGE_BUDGET = 32
+// 2026-12-23:增 desktop_hud_voice_update / desktop_hud_voice_close(桌面协作条 HUD 语音态同步),
+// 预算 32→34;两枚是同一件事(语音态/关闭)的窄桥,不扩远程文件/键鼠等高危面。
+const BRIDGE_BUDGET = 34
 
 function gitGrepLines(pattern, paths) {
   try {

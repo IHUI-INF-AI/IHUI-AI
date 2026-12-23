@@ -1,0 +1,217 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌​‌‍‍​​‌‌‌​‌‍‍‌​‌​​​​​‌‍‍​‌​‌​​​‌​‍‌​‌‌​‌‌‌‍‌‌​‌​‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍​‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍​​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍‌​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌​​‌‌‍‍​​‌​‌‌‌​‍​​‌‌‌​​​‍‍​‌‌​‌​​​‍​‌‌​‌‌‌‌‍‍​‌​​​​​‍‌​‌‌​‌‌‌‍‌​‌​​​​‍‍​‌​‌​​‌​‍‍‌​‌‌‌‌​‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‌​​​‌‌‌​‍‍‌​​​​​‌‍‍​‌​​‌‌‌​‍‍‌​‌​​‌​​‍‍​​‌‌​‌‍‍‌​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 桌面协作条 HUD 页面脚本(平台独占:Windows 桌面端)。
+ *
+ * 与 Web 端实时语音的关系:
+ *   - Web 端 `useRealtimeVoice` 经 IPC 把状态/音量写进 Rust `desktop_hud_window` 的 HudState;
+ *   - HUD 页面只读 `desktop_hud_status`(10Hz 轮询),不直接连语音服务、不重复实现语音协议;
+ *   - 急停/恢复复用 `desktop_computer` 的真实安全态,按钮只发动作、不自己假造状态。
+ */
+(function () {
+  'use strict';
+
+  var VOICE_ACTIVE = { connecting: true, listening: true, thinking: true, speaking: true, error: true };
+  var MODE_LABELS = {
+    standard: '标准',
+    step_confirm: '逐步确认',
+    dry_run: '预演',
+    guide: '仅指引'
+  };
+  var BAR_WEIGHTS = [0.32, 0.55, 0.78, 0.94, 1, 0.9, 0.72, 0.5, 0.3];
+
+  var hud = document.getElementById('hud');
+  var stateLabel = document.getElementById('state-label');
+  var stateSub = document.getElementById('state-sub');
+  var modeChip = document.getElementById('mode-chip');
+  var waveEl = document.getElementById('wave');
+  var orbRing = document.getElementById('orb-ring');
+  var orbCore = document.getElementById('orb-core');
+  var btnStop = document.getElementById('btn-stop');
+  var btnResume = document.getElementById('btn-resume');
+  var btnClose = document.getElementById('btn-close');
+
+  var bars = BAR_WEIGHTS.map(function (weight) {
+    var bar = document.createElement('span');
+    bar.className = 'bar';
+    bar.dataset.weight = String(weight);
+    waveEl.appendChild(bar);
+    return bar;
+  });
+
+  var snapshot = null;
+  var currentPhase = 'idle';
+  var smoothLevel = 0;
+  var rafTick = 0;
+  var previewMode = /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+
+  function bridgeInvoke(cmd, args) {
+    var internals = window.__TAURI_INTERNALS__;
+    if (!internals || typeof internals.invoke !== 'function') {
+      return Promise.reject(new Error('TAURI_INTERNALS_UNAVAILABLE'));
+    }
+    return internals.invoke(cmd, args || {});
+  }
+
+  function derivePhase(snap) {
+    var computer = (snap && snap.computer) || {};
+    var voice = (snap && snap.voiceState) || 'idle';
+    if (computer.stopped) return 'stopped';
+    if (computer.userTaken) return 'takeover';
+    if (computer.awaiting) return 'awaiting';
+    if (computer.active) return 'working';
+    if (voice === 'connecting') return 'connecting';
+    if (voice === 'listening') return 'listening';
+    if (voice === 'thinking') return 'thinking';
+    if (voice === 'speaking') return 'speaking';
+    if (voice === 'error') return 'error';
+    return 'idle';
+  }
+
+  function copyFor(snap, phase) {
+    var computer = (snap && snap.computer) || {};
+    var voice = (snap && snap.voiceState) || 'idle';
+    var modeText = MODE_LABELS[computer.mode] || '标准';
+    var voiceActive = !!VOICE_ACTIVE[voice];
+    switch (phase) {
+      case 'stopped':
+        return {
+          label: '已急停',
+          sub: voiceActive ? '电脑控制已停 · 语音仍在听' : '点「恢复」或明确说“继续”'
+        };
+      case 'takeover':
+        return { label: '你已接管', sub: 'AI 已暂停，点「恢复」继续' };
+      case 'awaiting':
+        return { label: '等你确认', sub: '本机安全确认框已弹出，请点“是”或“否”' };
+      case 'working':
+        return {
+          label: '正在操作电脑',
+          sub: voiceActive ? modeText + '模式 · 随时说“停”' : modeText + '模式 · 连按两次 Esc 急停'
+        };
+      case 'connecting':
+        return { label: '正在接通', sub: '正在把声音接上…' };
+      case 'listening':
+        return { label: '我在听', sub: '直接说，说完我接着办' };
+      case 'thinking':
+        return { label: '我在想', sub: '听到了，正在组织下一步' };
+      case 'speaking':
+        return { label: '我在回答', sub: '随时插话打断我' };
+      case 'error':
+        return { label: '语音出了点问题', sub: '检查一下麦克风或网络' };
+      default:
+        return { label: '待命', sub: '说说你想让我做什么' };
+    }
+  }
+
+  function applySnapshot(snap) {
+    if (!snap || typeof snap !== 'object') return;
+    snapshot = snap;
+    var phase = derivePhase(snap);
+    currentPhase = phase;
+    hud.dataset.phase = phase;
+    var text = copyFor(snap, phase);
+    stateLabel.textContent = text.label;
+    stateSub.textContent = text.sub;
+
+    var computer = snap.computer || {};
+    if (computer.enabled && MODE_LABELS[computer.mode]) {
+      modeChip.hidden = false;
+      modeChip.textContent = MODE_LABELS[computer.mode];
+    } else {
+      modeChip.hidden = true;
+    }
+
+    var paused = phase === 'stopped' || phase === 'takeover';
+    btnResume.hidden = !paused;
+    btnStop.hidden = paused || pageIdle(phase, snap);
+  }
+
+  function pageIdle(phase, snap) {
+    if (phase === 'idle') return true;
+    // 语音连接中/出错也可以随时停,但「待命」不显示急停按钮。
+    return false;
+  }
+
+  function animateLevel() {
+    var target = 0;
+    if (snapshot) {
+      var voice = snapshot.voiceState || 'idle';
+      var volume = typeof snapshot.volume === 'number' ? snapshot.volume : 0;
+      if (currentPhase === 'listening' || currentPhase === 'speaking') target = Math.max(0.08, volume);
+      else if (currentPhase === 'working' || currentPhase === 'thinking') target = 0.34 + 0.18 * Math.sin(rafTick * 0.08);
+      else if (currentPhase === 'connecting' || currentPhase === 'awaiting') target = 0.26;
+      else if (currentPhase === 'stopped' || currentPhase === 'takeover' || currentPhase === 'error') target = 0.16;
+    }
+    smoothLevel += (target - smoothLevel) * 0.22;
+    if (smoothLevel < 0.001) smoothLevel = 0;
+  }
+
+  function renderWave() {
+    rafTick += 1;
+    animateLevel();
+    var animateTravel = currentPhase === 'working' || currentPhase === 'thinking' || currentPhase === 'connecting';
+    for (var i = 0; i < bars.length; i += 1) {
+      var weight = BAR_WEIGHTS[i];
+      var travel = animateTravel ? 0.55 + 0.45 * Math.abs(Math.sin(rafTick * 0.09 + i * 0.72)) : 1;
+      var energy = currentPhase === 'idle' ? 0 : smoothLevel * travel;
+      var height = 4 + weight * energy * 22;
+      bars[i].style.height = height.toFixed(1) + 'px';
+      bars[i].style.opacity = String(0.45 + Math.min(0.55, energy * 0.9));
+    }
+    var pulse = currentPhase === 'idle' ? 1 : 1 + smoothLevel * 0.38;
+    orbCore.style.transform = 'scale(' + pulse.toFixed(3) + ')';
+    var ringScale = currentPhase === 'idle' ? 0.94 : 0.94 + smoothLevel * 0.26;
+    orbRing.style.transform = 'scale(' + ringScale.toFixed(3) + ')';
+    orbRing.style.opacity = String(currentPhase === 'idle' ? 0.2 : 0.28 + smoothLevel * 0.5);
+  }
+
+  function refresh() {
+    if (previewMode) return;
+    bridgeInvoke('desktop_hud_status')
+      .then(applySnapshot)
+      .catch(function () {
+        /* 窗口刚创建时 IPC 可能尚未就绪,下一轮再取 */
+      });
+  }
+
+  function fireAction(action) {
+    if (previewMode) return;
+    bridgeInvoke('desktop_hud_action', { action: action })
+      .then(applySnapshot)
+      .catch(function (error) {
+        console.warn('[desktop-hud] action failed', action, error);
+      });
+  }
+
+  btnStop.addEventListener('click', function () { fireAction('stop'); });
+  btnResume.addEventListener('click', function () { fireAction('resume'); });
+  btnClose.addEventListener('click', function () { fireAction('hide'); });
+
+  if (previewMode) {
+    // 仅浏览器外观调试用;真实桌面窗口走 Tauri IPC,不读这段。
+    var demoPhases = [
+      { voiceState: 'listening', volume: 0.52, computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
+      { voiceState: 'speaking', volume: 0.78, computer: { enabled: true, mode: 'standard', active: false, stopped: false, userTaken: false } },
+      { voiceState: 'listening', volume: 0.2, computer: { enabled: true, mode: 'standard', active: true, stopped: false, userTaken: false } },
+      { voiceState: 'listening', volume: 0.1, computer: { enabled: true, mode: 'standard', active: false, stopped: true, userTaken: false } }
+    ];
+    var demoIndex = 0;
+    applySnapshot(demoPhases[0]);
+    window.setInterval(function () {
+      demoIndex = (demoIndex + 1) % demoPhases.length;
+      applySnapshot(demoPhases[demoIndex]);
+    }, 2600);
+  } else {
+    applySnapshot({ voiceState: 'idle', volume: 0, computer: {} });
+    refresh();
+    window.setInterval(refresh, 100);
+  }
+
+  function loop() {
+    renderWave();
+    window.requestAnimationFrame(loop);
+  }
+  window.requestAnimationFrame(loop);
+})();
