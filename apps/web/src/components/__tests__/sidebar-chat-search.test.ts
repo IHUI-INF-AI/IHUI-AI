@@ -63,6 +63,16 @@ describe('filterConversationsByKeyword', () => {
     expect(filterConversationsByKeyword(items, 'api')).toEqual([items[2]])
   })
 
+  it('按会话备注匹配(metadata.remark,大小写不敏感,空白安全)', () => {
+    const withRemark = [
+      ...items,
+      { id: 'c4', title: '普通会话', metadata: { remark: '客户 Refactor 方案' } },
+    ]
+    expect(filterConversationsByKeyword(withRemark, 'refactor', orgMap)).toEqual([withRemark[3]])
+    expect(filterConversationsByKeyword(withRemark, '客户', orgMap)).toEqual([withRemark[3]])
+    expect(filterConversationsByKeyword(withRemark, '不存在', orgMap)).toEqual([])
+  })
+
   it('清空关键词(从有匹配到空串)恢复完整列表', () => {
     const searched = filterConversationsByKeyword(items, 'q3', orgMap)
     expect(searched).toEqual([items[0]])

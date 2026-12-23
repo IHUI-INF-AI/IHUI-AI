@@ -10428,7 +10428,9 @@
       "label": "任務名稱",
       "placeholder": "請輸入新的任務名稱",
       "save": "保存",
-      "title": "重命名任務"
+      "title": "重命名任務",
+      "remarkLabel": "備註",
+      "remarkPlaceholder": "新增備註，方便後續尋找（僅本人可見）"
     },
     "resizeHandleHint": "拖拽調整寬度",
     "settings": "任務設置",

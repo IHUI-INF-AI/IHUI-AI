@@ -10429,7 +10429,9 @@
       "placeholder": "新しい会話タイトルを入力",
       "save": "保存",
       "title": "会話の名前を変更",
-      "description": "短く識別しやすい名前にしてください"
+      "description": "短く識別しやすい名前にしてください",
+      "remarkLabel": "メモ",
+      "remarkPlaceholder": "後で見つけやすいようメモを追加（本人のみ表示）"
     },
     "resizeHandleHint": "ドラッグして幅を調整",
     "settings": "設定",

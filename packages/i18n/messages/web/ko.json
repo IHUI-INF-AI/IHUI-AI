@@ -10429,7 +10429,9 @@
       "placeholder": "새 대화 제목을 입력하세요",
       "save": "저장",
       "title": "대화 이름 변경",
-      "description": "간단하고 알아볼 수 있게 입력하세요"
+      "description": "간단하고 알아볼 수 있게 입력하세요",
+      "remarkLabel": "메모",
+      "remarkPlaceholder": "나중에 찾기 쉽도록 메모 추가(본인만 표시)"
     },
     "resizeHandleHint": "드래그하여 너비 조정",
     "settings": "설정",
