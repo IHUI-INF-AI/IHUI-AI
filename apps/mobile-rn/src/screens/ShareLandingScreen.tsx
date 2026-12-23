@@ -111,7 +111,7 @@ export function ShareLandingScreen() {
         colorScheme={resolvedTheme}
         renderVideo={(video) => (
           <VideoPlayer
-            url={video.url}
+            url={resolveContentCoverUrl(video.url) ?? video.url}
             poster={resolveContentCoverUrl(video.cover)}
             autoplay={false}
           />

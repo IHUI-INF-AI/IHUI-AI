@@ -6805,7 +6805,7 @@ function inactiveTargetWarmRoutes() {
   for (const route of APP_SHELL_PREWARM_ROUTES) push(route)
   return ordered
 }
-const STAGED_INACTIVE_HTML_MAX_ROUTES = 600
+const STAGED_INACTIVE_HTML_MAX_ROUTES = 1000
 const STAGED_INACTIVE_HTML_MAX_BYTES = 2 * 1024 * 1024
 function inactiveStagedPlan(route) {
   let publicKey = ''
@@ -6829,12 +6829,23 @@ function inactiveStagedPlan(route) {
   }
   return null
 }
+// 中文浏览器与英文浏览器走不同语言桶：备色预热同时暂存英文桶，重启后两种首访都直接命中快照。
+function inactiveStagedPublicEnPlan(route, plan) {
+  if (!plan || plan.kind !== 'public' || !plan.key) return null
+  const enKey = plan.key.replace('|zh-CN|auto|zh|', '|zh-CN|auto|en|')
+  if (!enKey || enKey === plan.key) return null
+  return { kind: 'public', key: enKey, headers: prewarmHeadersForKey(enKey) }
+}
 // 备色预热好的原始 HTML 暂存同时落盘：边缘进程因代码更新/重启清空内存缓存后，
 // 仍能在毫秒级接管同一构建的公开页与应用外壳，不用重新打上游，也不再出现重启后的 16 秒冷回源超时。
 const STAGED_SNAPSHOT_FILE = process.env.IHUI_LOCAL_EDGE_STAGED_SNAPSHOT ||
   resolve(INACTIVE_PREWARM_STATE_FILE, '..', 'edge-staged-html-snapshot.bin')
 const STAGED_SNAPSHOT_MAGIC = 'IHUISTAGE1\n'
+const PREPARED_SNAPSHOT_FILE = process.env.IHUI_LOCAL_EDGE_PREPARED_SNAPSHOT ||
+  resolve(INACTIVE_PREWARM_STATE_FILE, '..', 'edge-prepared-html-snapshot.bin')
+const PREPARED_SNAPSHOT_MAGIC = 'IHUIPREP2\n'
 let stagedSnapshotWritePromise = null
+let preparedSnapshotWritePromise = null
 
 function stagedBucketForBuild(sha) {
   let bucket = stagedInactiveHtmlByRevision.get(sha)
@@ -6932,6 +6943,231 @@ function restoreStagedSnapshotForActiveBuild() {
   adoptedStagedHtml = { revision, entries, dynamicEntries, restoredFromDisk: true }
   console.log(`${new Date().toISOString()} restored staged snapshot ${entries.size} public + ${dynamicEntries.size} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes ${Date.now() - restoredStartedAt}ms)`)
   return entries.size + dynamicEntries.size
+}
+// 切流前预水合好的最终缓存条目也落盘：边缘重启时连同已压缩变体与 flight 资源一次接管，
+// 首访不再在冷窗口里逐页重做整页变换与 Brotli 压缩。
+function preparedManifestIdentity() {
+  return {
+    jsBuild: String(jsBundleManifest && jsBundleManifest.build || ''),
+    jsBuiltAt: String(jsBundleManifest && jsBundleManifest.builtAt || ''),
+    cssBuild: String(cssBundleManifest && cssBundleManifest.build || ''),
+    cssBuiltAt: String(cssBundleManifest && cssBundleManifest.builtAt || ''),
+  }
+}
+async function persistPreparedHtmlSnapshot(bucket, manifest) {
+  if (!bucket || !bucket.revision || !bucket.preparedPublic || !bucket.preparedPublic.size) return false
+  if (preparedSnapshotWritePromise) return false
+  const task = (async () => {
+    const blobs = []
+    const put = (buf) => {
+      if (!Buffer.isBuffer(buf) || !buf.length) return -1
+      blobs.push(buf)
+      return blobs.length - 1
+    }
+    const flights = []
+    const flightIndex = new Map()
+    const putFlight = (asset, live, name) => {
+      if (!asset || !Buffer.isBuffer(asset.raw) || !name) return ''
+      const key = `${live ? '1' : '0'}:${name}`
+      if (flightIndex.has(key)) return key
+      const rawRef = put(asset.raw)
+      if (rawRef < 0) return ''
+      flightIndex.set(key, true)
+      flights.push({ name, live: Boolean(live), rawRef })
+      return key
+    }
+    const header = { v: 2, revision: bucket.revision, createdAt: Date.now(), manifest: manifest || {}, blobLens: [], public: [], dynamic: [], flights, i18n: [] }
+    for (const [name, asset] of flightI18nAssetCache) {
+      if (!asset || !Buffer.isBuffer(asset.raw)) continue
+      const rawRef = put(asset.raw)
+      if (rawRef >= 0) header.i18n.push({ name, rawRef })
+    }
+    for (const [key, entry] of bucket.preparedPublic) {
+      if (!entry || !Buffer.isBuffer(entry.raw)) continue
+      const rawRef = put(entry.raw)
+      if (rawRef < 0) continue
+      const variants = []
+      if (entry.variants && entry.variants.size) {
+        for (const [enc, variant] of entry.variants) {
+          if (!variant || !Buffer.isBuffer(variant.body)) continue
+          const bodyRef = put(variant.body)
+          if (bodyRef >= 0) variants.push({ enc, headers: variant.headers || {}, bodyRef })
+        }
+      }
+      let flightKey = ''
+      if (entry.flightRef && entry.flightRef.name && entry.flightRef.asset) {
+        flightKey = putFlight(entry.flightRef.asset, entry.flightRef.live, entry.flightRef.name)
+      }
+      header.public.push({
+        key,
+        status: entry.status || 200,
+        headers: entry.headers || {},
+        rawRef,
+        variants,
+        etag: entry.etag || '',
+        earlyHints: Array.isArray(entry.earlyHints) ? entry.earlyHints : [],
+        flightKey,
+      })
+    }
+    for (const [descriptor, entry] of bucket.preparedDynamic || []) {
+      if (!entry || !Buffer.isBuffer(entry.body)) continue
+      const bodyRef = put(entry.body)
+      if (bodyRef < 0) continue
+      let flightKey = ''
+      if (entry.flightName && entry.flightAsset) flightKey = putFlight(entry.flightAsset, true, entry.flightName)
+      header.dynamic.push({
+        descriptor,
+        status: entry.status || 200,
+        headers: entry.headers || {},
+        bodyRef,
+        compressible: Boolean(entry.compressible),
+        rewrote: Boolean(entry.rewrote),
+        etag: entry.etag || '',
+        flightName: entry.flightName || '',
+        flightKey,
+      })
+    }
+    if (!header.public.length && !header.dynamic.length) return false
+    header.blobLens = blobs.map((b) => b.length)
+    const tmp = `${PREPARED_SNAPSHOT_FILE}.tmp-${process.pid}`
+    try {
+      const handle = await fsp.open(tmp, 'w')
+      try {
+        await handle.writeFile(PREPARED_SNAPSHOT_MAGIC, 'utf8')
+        await handle.writeFile(`${JSON.stringify(header)}\n`, 'utf8')
+        for (const body of blobs) await handle.write(body)
+      } finally {
+        await handle.close().catch(() => {})
+      }
+      await fsp.rename(tmp, PREPARED_SNAPSHOT_FILE)
+    } catch (err) {
+      await fsp.rm(tmp, { force: true }).catch(() => {})
+      throw err
+    }
+    const bytes = blobs.reduce((sum, b) => sum + b.length, 0)
+    console.log(`${new Date().toISOString()} prepared snapshot saved ${header.public.length} public + ${header.dynamic.length} app-shell ${bytes} bytes for ${bucket.revision.slice(0, 10)}`)
+    return true
+  })().catch((err) => {
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+      console.log(`${new Date().toISOString()} prepared snapshot save failed: ${err && err.message}`)
+    }
+    return false
+  }).finally(() => {
+    if (preparedSnapshotWritePromise === task) preparedSnapshotWritePromise = null
+  })
+  preparedSnapshotWritePromise = task
+  return task
+}
+function restorePreparedSnapshotForActiveBuild() {
+  const startedAt = Date.now()
+  const revision = webBuildRevision(activeWebBuildSignature)
+  if (!revision) return 0
+  const current = preparedManifestIdentity()
+  if (!current.jsBuild || !current.jsBuiltAt) return 0
+  let buf
+  try { buf = readFileSync(PREPARED_SNAPSHOT_FILE) } catch { return 0 }
+  const magicLen = Buffer.byteLength(PREPARED_SNAPSHOT_MAGIC, 'utf8')
+  if (buf.length <= magicLen || buf.subarray(0, magicLen).toString('utf8') !== PREPARED_SNAPSHOT_MAGIC) return 0
+  const nl = buf.indexOf(0x0a, magicLen)
+  if (nl < magicLen) return 0
+  let header
+  try { header = JSON.parse(buf.subarray(magicLen, nl).toString('utf8')) } catch { return 0 }
+  if (!header || header.v !== 2 || header.revision !== revision) return 0
+  const saved = header.manifest || {}
+  if (saved.jsBuild !== current.jsBuild || saved.jsBuiltAt !== current.jsBuiltAt ||
+      saved.cssBuild !== current.cssBuild || saved.cssBuiltAt !== current.cssBuiltAt) return 0
+  const lens = Array.isArray(header.blobLens) ? header.blobLens : []
+  let offset = nl + 1
+  const blobs = []
+  for (const rawLen of lens) {
+    const len = Number(rawLen)
+    if (!Number.isInteger(len) || len <= 0 || offset + len > buf.length) return 0
+    blobs.push(buf.subarray(offset, offset + len))
+    offset += len
+  }
+  if (offset !== buf.length) return 0
+  for (const item of Array.isArray(header.i18n) ? header.i18n : []) {
+    if (!item || !item.name) continue
+    const raw = blobs[item.rawRef]
+    if (!raw || flightI18nAssetCache.has(item.name)) continue
+    flightI18nAssetCache.set(item.name, { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() })
+  }
+  const flightAssets = new Map()
+  for (const item of Array.isArray(header.flights) ? header.flights : []) {
+    if (!item || !item.name) continue
+    const raw = blobs[item.rawRef]
+    if (!raw) continue
+    const asset = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
+    const cache = item.live ? flightLiveCache : flightCache
+    if (!cache.has(item.name)) cache.set(item.name, asset)
+    flightAssets.set(`${item.live ? '1' : '0'}:${item.name}`, asset)
+  }
+  const now = Date.now()
+  let restoredPublic = 0
+  for (const item of Array.isArray(header.public) ? header.public : []) {
+    if (!item || !item.key) continue
+    const raw = blobs[item.rawRef]
+    if (!raw) continue
+    const variants = new Map()
+    for (const variant of Array.isArray(item.variants) ? item.variants : []) {
+      if (!variant || !variant.enc) continue
+      const body = blobs[variant.bodyRef]
+      if (body) variants.set(variant.enc, { headers: variant.headers || {}, body })
+    }
+    if (!variants.size) continue
+    const entry = {
+      status: Number(item.status) || 200,
+      headers: item.headers || {},
+      raw,
+      variants,
+      etag: item.etag || '',
+      earlyHints: Array.isArray(item.earlyHints) ? item.earlyHints : [],
+    }
+    if (item.flightKey && flightAssets.has(item.flightKey)) {
+      const idx = item.flightKey.indexOf(':')
+      entry.flightRef = { live: item.flightKey.slice(0, idx) === '1', name: item.flightKey.slice(idx + 1), asset: flightAssets.get(item.flightKey) }
+    }
+    const lifetime = loginEntryLifetime(item.key)
+    entry.expiresAt = now + lifetime.ttl
+    entry.staleUntil = entry.expiresAt + lifetime.stale
+    activateLoginEntry(item.key, entry)
+    if (adoptedStagedHtml && adoptedStagedHtml.revision === revision) adoptedStagedHtml.entries.delete(item.key)
+    restoredPublic += 1
+  }
+  let restoredDynamic = 0
+  for (const item of Array.isArray(header.dynamic) ? header.dynamic : []) {
+    if (!item || !item.descriptor) continue
+    const body = blobs[item.bodyRef]
+    if (!body) continue
+    const cacheKey = `${revision}\n${item.descriptor}`
+    const entry = {
+      status: Number(item.status) || 200,
+      headers: item.headers || {},
+      body,
+      compressible: Boolean(item.compressible),
+      rewrote: Boolean(item.rewrote),
+      etag: item.etag || '',
+      flightName: item.flightName || '',
+      flightAsset: item.flightKey && flightAssets.has(item.flightKey) ? flightAssets.get(item.flightKey) : null,
+      encoded: Object.create(null),
+      expiresAt: now + DYNAMIC_HTML_CACHE_TTL_MS,
+      staleUntil: now + DYNAMIC_HTML_CACHE_TTL_MS + DYNAMIC_HTML_STALE_MS,
+      lastRefreshAt: 0,
+    }
+    dynamicHtmlCache.delete(cacheKey)
+    dynamicHtmlCache.set(cacheKey, entry)
+    dynamicHtmlFlightOf(entry)
+    if (adoptedStagedHtml && adoptedStagedHtml.revision === revision) adoptedStagedHtml.dynamicEntries.delete(item.descriptor)
+    restoredDynamic += 1
+  }
+  while (dynamicHtmlCache.size > DYNAMIC_HTML_CACHE_MAX_ENTRIES) {
+    const oldest = dynamicHtmlCache.keys().next().value
+    if (oldest === undefined) break
+    dynamicHtmlCache.delete(oldest)
+  }
+  if (!restoredPublic && !restoredDynamic) return 0
+  console.log(`${new Date().toISOString()} restored prepared snapshot ${restoredPublic} public + ${restoredDynamic} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes ${Date.now() - startedAt}ms)`)
+  return restoredPublic + restoredDynamic
 }
 let restoredPublicHydratePromise = null
 function hydrateRestoredPublicEntries() {
@@ -7256,6 +7492,17 @@ function prewarmInactiveWebTarget() {
                 await storeStagedInactiveDynamicHtml(sha, stagePlan.key, route, result.status, result.headers, result.raw)
               } else {
                 await storeStagedInactiveHtml(sha, stagePlan.key, route, result.status, result.headers, result.raw)
+                const enPlan = inactiveStagedPublicEnPlan(route, stagePlan)
+                if (enPlan && activeWebColor === startActive) {
+                  let enResult = null
+                  for (let attempt = 0; attempt < 2 && activeWebColor === startActive; attempt++) {
+                    enResult = await requestInactiveTargetRoute(port, route, { capture: true, headers: enPlan.headers })
+                    if (enResult.reachable && enResult.ok) break
+                  }
+                  if (enResult && enResult.ok && enResult.raw) {
+                    await storeStagedInactiveHtml(sha, enPlan.key, route, enResult.status, enResult.headers, enResult.raw)
+                  }
+                }
               }
             } catch {}
           }
@@ -7298,7 +7545,18 @@ function prewarmInactiveWebTarget() {
       if (prep.cancelled) stopped = true
       console.log(`${new Date().toISOString()} staged prehydrate ${targetColor}:${sha.slice(0, 10)} public=${prep.publicPrepared || 0} dynamic=${prep.dynamicPrepared || 0} ${prep.skipped ? 'skipped' : 'done'} ${Date.now() - prepStartedAt}ms`)
       // 切流前把原始暂存快照落盘：哪怕边缘进程随后因为代码更新重启，也能直接接管这份构建，不再冷回源。
-      if (!stopped) await persistStagedHtmlSnapshot(bucket).catch(() => {})
+      if (!stopped) {
+        await persistStagedHtmlSnapshot(bucket).catch(() => {})
+        const prepManifest = loadStagedPrepManifestOverride(targetColor, sha)
+        if (prepManifest && !prep.skipped) {
+          await persistPreparedHtmlSnapshot(bucket, {
+            jsBuild: String(prepManifest.jsBundleManifest && prepManifest.jsBundleManifest.build || ''),
+            jsBuiltAt: String(prepManifest.jsBundleManifest && prepManifest.jsBundleManifest.builtAt || ''),
+            cssBuild: String(prepManifest.cssBundleManifest && prepManifest.cssBundleManifest.build || ''),
+            cssBuiltAt: String(prepManifest.cssBundleManifest && prepManifest.cssBundleManifest.builtAt || ''),
+          }).catch(() => {})
+        }
+      }
     }
     prewarmState.ok = ok
     prewarmState.fail = fail
@@ -7867,10 +8125,13 @@ if (publicFontManifest) console.log(`IHUI edge public fonts loaded: ${Object.key
 syncActiveWebBuild(true)
 reloadEdgeManifestsForBuild()
 try {
-    if (restoreStagedSnapshotForActiveBuild()) {
-      setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
-    }
-  } catch {}
+  let restoredStaged = 0
+  try { restoredStaged = restoreStagedSnapshotForActiveBuild() } catch {}
+  try { restorePreparedSnapshotForActiveBuild() } catch {}
+  if (restoredStaged && adoptedStagedHtml && adoptedStagedHtml.entries.size) {
+    setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
+  }
+} catch {}
 try {
   loadPublicI18nKeys()
   loadPublicKeyMasks()

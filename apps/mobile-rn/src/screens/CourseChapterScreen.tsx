@@ -15,6 +15,7 @@ import {
 import { getCourseCatalog } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { useI18n } from '../i18n'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type Route = RouteProp<RootStackParamList, 'CourseChapter'>
@@ -58,7 +59,9 @@ export function CourseChapterScreen() {
       title: section.title,
       duration: section.duration,
       lessonCount: 1,
-      videoUrl: section.videoUrl,
+      videoUrl: section.videoUrl
+        ? (resolveContentCoverUrl(section.videoUrl) ?? section.videoUrl)
+        : section.videoUrl,
     })),
   )
 

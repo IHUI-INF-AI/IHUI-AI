@@ -445,10 +445,6 @@ function PnlTrendChart({
             {l.label}
           </span>
         ))}
-        <span className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container/70 bg-muted/30 px-1.5 py-0.5 tabular-nums">
-          区间毛利
-          <span className={cn('font-semibold', profitTone)}>{fmtYuan(profitCents)}</span>
-        </span>
       </div>
       {/* 轻量 SVG 折线:零第三方图表依赖,随大屏 5s 轮询重绘 */}
       <svg
@@ -511,6 +507,35 @@ function PnlTrendChart({
             <polygon
               points={`${profitPoints} ${xOf(lastIdx)},${zeroY} ${xOf(0)},${zeroY}`}
               fill={`url(#${areaId})`}
+              className="quant-live-area-breathe"
+            />
+          </g>
+        ) : null}
+        {lastPoint ? (
+          <g className={profitTone} aria-hidden="true">
+            <defs>
+              <linearGradient id={`${areaId}-beam`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="currentColor" stopOpacity={0.18} />
+                <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <rect
+              x={xOf(lastIdx) - 8}
+              y={padTop}
+              width={16}
+              height={height - padTop - padBottom}
+              fill={`url(#${areaId}-beam)`}
+              className="quant-live-area-breathe"
+            />
+            <line
+              x1={xOf(lastIdx)}
+              x2={xOf(lastIdx)}
+              y1={padTop}
+              y2={height - padBottom}
+              stroke="currentColor"
+              strokeOpacity={0.28}
+              strokeWidth={1}
+              strokeDasharray="2 4"
               className="quant-live-area-breathe"
             />
           </g>
@@ -619,6 +644,7 @@ function PnlTrendChart({
                 x={xOf(i)}
                 y={height - 8}
                 textAnchor={i === 0 ? 'start' : i === trend.length - 1 ? 'end' : 'middle'}
+                className={i === lastIdx ? 'fill-current font-semibold text-info-text' : undefined}
               >
                 {p.bucket}
               </text>

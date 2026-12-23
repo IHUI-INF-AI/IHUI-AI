@@ -111,7 +111,9 @@ export function CourseDetailScreen() {
       courseId: course.id,
       lessonId,
       title: section?.title ?? course.title,
-      videoUrl: section?.videoUrl ?? undefined,
+      videoUrl: section?.videoUrl
+        ? (resolveContentCoverUrl(section.videoUrl) ?? section.videoUrl)
+        : undefined,
     })
   }
 

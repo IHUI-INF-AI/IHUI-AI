@@ -20,6 +20,7 @@ import {
   type VideoPlayerProgress,
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { VideoPlayer } from '../components/VideoPlayer'
 import { useHostPorts } from '../host/use-host-ports'
@@ -103,7 +104,8 @@ export function VideoPlayerScreen() {
   )
 
   // 视频地址:详情页路由已带 videoUrl;兜底回详情的章节树按 lessonId 找小节行。
-  const videoUrl = params.videoUrl ?? section?.videoUrl ?? undefined
+  const rawVideoUrl = params.videoUrl ?? section?.videoUrl ?? undefined
+  const videoUrl = rawVideoUrl ? (resolveContentCoverUrl(rawVideoUrl) ?? rawVideoUrl) : undefined
   const completed = (sectionStatus ?? sectionProgress?.status ?? 0) === 2
 
   useEffect(() => {
