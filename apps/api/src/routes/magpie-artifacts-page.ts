@@ -187,15 +187,17 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         file.stream.destroy()
         const nonce = randomBytes(16).toString('base64')
         const token = await artifactShellToken(ref.id)
+        const capsRaw = file.version.capabilities ?? {}
+        const commentsCap = (capsRaw.comments ?? {}) as Record<string, unknown>
+        const hasComments = Object.prototype.hasOwnProperty.call(capsRaw, 'comments')
+        const composerOnly = commentsCap.composer_only === true || commentsCap.composerOnly === true
+        const customAnchors = commentsCap.customAnchors === true
         const hasFiles =
-          Object.prototype.hasOwnProperty.call(file.version.capabilities ?? {}, 'files') &&
+          Object.prototype.hasOwnProperty.call(capsRaw, 'files') &&
           typeof file.version.filesDir === 'string'
-        const hasDictation = Object.prototype.hasOwnProperty.call(
-          file.version.capabilities ?? {},
-          'dictation',
-        )
-        const hasTts = Object.prototype.hasOwnProperty.call(file.version.capabilities ?? {}, 'tts')
-        const mcpManifest = readArtifactMcpManifest(file.version.capabilities)
+        const hasDictation = Object.prototype.hasOwnProperty.call(capsRaw, 'dictation')
+        const hasTts = Object.prototype.hasOwnProperty.call(capsRaw, 'tts')
+        const mcpManifest = readArtifactMcpManifest(capsRaw)
         const html = artifactShellHtml(
           {
             id: ref.id,
@@ -206,10 +208,9 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
             home: `/a/${ref.id}/`,
             token,
             title: file.meta.title || ref.id,
-            comments: Object.prototype.hasOwnProperty.call(
-              file.version.capabilities ?? {},
-              'comments',
-            ),
+            comments: hasComments,
+            ...(composerOnly ? { composerOnly: true } : {}),
+            ...(customAnchors ? { customAnchors: true } : {}),
             ...(hasFiles ? { files: file.version.filesDir! } : {}),
             ...(mcpManifest ? { mcp: mcpManifest } : {}),
             ...(hasDictation ? { dictation: true } : {}),

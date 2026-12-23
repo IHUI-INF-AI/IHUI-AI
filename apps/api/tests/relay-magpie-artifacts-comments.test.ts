@@ -289,6 +289,10 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
       postMessage(message: Record<string, unknown>) {
         posted.push(message)
         if (message.t === 'comments-request') {
+          const result =
+            message.op === 'sendComposer'
+              ? { threadId: 't_relay', commentId: 'c_new' }
+              : { thread: { id: 't_relay', comments: [{ text: 'relayed' }] } }
           queueMicrotask(() => {
             listeners.message?.({
               source: parent,
@@ -297,7 +301,7 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
                 t: 'comments-response',
                 id: message.id,
                 ok: true,
-                result: { thread: { id: 't_relay', comments: [{ text: 'relayed' }] } },
+                result,
               },
             })
           })
@@ -309,8 +313,17 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
       nodeType: 1,
       id: 'hero',
       tagName: 'H1',
+      isConnected: true,
       getAttribute: () => 'Hero heading',
-      getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }),
+      getBoundingClientRect: () => ({
+        left: 0,
+        top: 0,
+        width: 200,
+        height: 100,
+        right: 200,
+        bottom: 100,
+      }),
+      scrollIntoView: () => {},
       closest: () => null,
       parentElement: null,
       children: [],
@@ -327,6 +340,8 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
         viewer: { id: 'owner', name: '', owner: true, guest: false },
       },
       parent,
+      innerWidth: 800,
+      innerHeight: 600,
       addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
         listeners[type] = fn
       },
@@ -344,9 +359,11 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
       CSS: { escape: (s: string) => s },
       fetch: async () => ({
         status: 200,
-        json: async () => ({ can: true, role: 'page' }),
+        json: async () => ({ can: 'available', role: 'page' }),
       }),
       location: { reload() {} },
+      TextEncoder,
+      AbortController,
       setTimeout,
       clearTimeout,
       Promise,
@@ -362,15 +379,24 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
     runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
     const claude = win.claude as {
       use: (name: string) => Promise<{
-        can: () => Promise<{ can: boolean; role: string }>
+        can: () => Promise<{ can: string; role: string }>
         create: (input: Record<string, unknown>) => Promise<Record<string, unknown>>
         anchorFor: (el: unknown, x?: number, y?: number) => Record<string, unknown>
-        sendToClaude: () => Promise<unknown>
+        sendToClaude: (input?: Record<string, unknown>) => Promise<Record<string, unknown>>
+        canSendToClaude: () => Promise<string>
+        openComposer: (input?: Record<string, unknown>) => Promise<Record<string, unknown>>
+        onSendToClaude: (
+          l: (
+            req: Record<string, unknown>,
+            opts: { signal: AbortSignal },
+          ) => Promise<{ handled: boolean; reply?: string }> | { handled: boolean; reply?: string },
+        ) => () => void
       }>
     }
     const comments = await claude.use('comments')
     expect(comments).toBeTruthy()
-    await expect(comments.can()).resolves.toEqual({ can: true, role: 'page' })
+    await expect(comments.can()).resolves.toEqual({ can: 'available', role: 'page' })
+    await expect(comments.canSendToClaude()).resolves.toBe('available')
     expect(comments.anchorFor(hero, 0.25, 0.75)).toEqual({
       path: '#hero',
       x: 0.25,
@@ -384,8 +410,82 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
       op: 'create',
       payload: { text: 'hello shell' },
     })
-    await expect(comments.sendToClaude()).rejects.toMatchObject({ code: 'consent_required' })
+    await expect(comments.sendToClaude({ text: '   ' })).rejects.toMatchObject({ code: 'invalid' })
+    const sent = await comments.sendToClaude({ threadId: 't_relay', text: 'please fix it' })
+    expect(sent).toEqual({ threadId: 't_relay', commentId: 'c_new' })
+    expect(posted.find((m) => m.op === 'sendComposer')).toMatchObject({
+      source: 'magpie-page',
+      t: 'comments-request',
+      op: 'sendComposer',
+      payload: { text: 'please fix it', threadId: 't_relay' },
+    })
+    const opened = await comments.openComposer({ element: hero })
+    expect(opened).toEqual({ opened: true })
+    expect(posted.find((m) => m.op === 'openComposer' && m.payload)).toMatchObject({
+      op: 'openComposer',
+      payload: { label: 'Hero heading', anchor: { path: '#hero', x: 0.5, y: 0.5 } },
+    })
+    const asked: Record<string, unknown>[] = []
+    const off = comments.onSendToClaude(async (req) => {
+      asked.push(req)
+      return { handled: true, reply: 'on it' }
+    })
+    listeners.message?.({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'send-ask',
+        id: 's1',
+        text: 'make it bigger',
+        anchor: '#hero',
+        label: 'Hero heading',
+      },
+    })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(asked[0]).toMatchObject({
+      text: 'make it bigger',
+      anchor: '#hero',
+      label: 'Hero heading',
+    })
+    expect(posted.find((m) => m.t === 'send-answer' && m.id === 's1')).toMatchObject({
+      source: 'magpie-page',
+      t: 'send-answer',
+      id: 's1',
+      handled: true,
+      reply: 'on it',
+    })
+    off()
+    listeners.message?.({
+      source: parent,
+      data: { magpie: 'artifact-shell', t: 'send-ask', id: 's2', text: 'none left' },
+    })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(posted.find((m) => m.t === 'send-answer' && m.id === 's2')).toMatchObject({
+      handled: false,
+    })
     expect(ARTIFACT_SHELL_JS).toContain('__MAGPIE_SHELL__')
+    expect(ARTIFACT_SHELL_JS).toContain('sendComposer')
+    expect(ARTIFACT_SHELL_JS).toContain('send-ask')
+    expect(ARTIFACT_SHELL_JS).toContain('composerAgent')
+    expect(ARTIFACT_SHELL_JS).toContain('Try again')
+    expect(ARTIFACT_SHELL_JS).toContain('magpie.artifact."+S.id+".agent')
+    const shellHtml = artifactShellHtml(
+      {
+        id: 'abc',
+        version: 1,
+        pinned: false,
+        api: '/a/abc',
+        base: '/a/',
+        home: '/a/abc/',
+        token: 'tok',
+        title: 'Demo',
+        comments: true,
+        composerOnly: true,
+      },
+      'nonce',
+    )
+    expect(shellHtml).toContain('id="composerAgent"')
+    expect(shellHtml).toContain('id="sendAgent"')
   })
 
   it('renders shell html with escaped title and nonce-protected script', () => {
