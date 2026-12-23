@@ -16,6 +16,7 @@ import {
   artifactData,
   openArtifactFile,
   readArtifactMeta,
+  type ArtifactDataStoreScope,
   type ArtifactVersion,
 } from './relay-magpie-artifacts.js'
 import { ArtifactRuntimeError } from './relay-magpie-artifacts-runtime.js'
@@ -137,7 +138,7 @@ export function normalizeHandlerModule(code: string): string {
   return code.replace(ENDPOINT_EXPORT_DEFAULT_RE, 'globalThis.__epExport = ')
 }
 
-function dbHelpers(id: string) {
+function dbHelpers(id: string, scope?: ArtifactDataStoreScope) {
   const wrap = (e: unknown): Error => {
     if (e instanceof ArtifactError) return new Error(e.message)
     return e instanceof Error ? e : new Error(String(e))
@@ -151,10 +152,13 @@ function dbHelpers(id: string) {
   return {
     async get(path: unknown): Promise<unknown> {
       try {
-        const row = (await artifactData(id, 'get', { path: String(path ?? '') })) as Record<
-          string,
-          unknown
-        >
+        const row = (await artifactData(
+          id,
+          'get',
+          { path: String(path ?? '') },
+          process.env,
+          scope,
+        )) as Record<string, unknown>
         return row
       } catch (e) {
         if (e instanceof ArtifactError && e.code === 'not_found') return null
@@ -162,27 +166,41 @@ function dbHelpers(id: string) {
       }
     },
     async set(path: unknown, data: unknown): Promise<boolean> {
-      await artifactData(id, 'set', {
-        path: String(path ?? ''),
-        data: plain(data, 'db.set'),
-      }).catch((e) => {
+      await artifactData(
+        id,
+        'set',
+        {
+          path: String(path ?? ''),
+          data: plain(data, 'db.set'),
+        },
+        process.env,
+        scope,
+      ).catch((e) => {
         throw wrap(e)
       })
       return true
     },
     async update(path: unknown, data: unknown): Promise<boolean> {
-      await artifactData(id, 'update', {
-        path: String(path ?? ''),
-        data: plain(data, 'db.update'),
-      }).catch((e) => {
+      await artifactData(
+        id,
+        'update',
+        {
+          path: String(path ?? ''),
+          data: plain(data, 'db.update'),
+        },
+        process.env,
+        scope,
+      ).catch((e) => {
         throw wrap(e)
       })
       return true
     },
     async delete(path: unknown): Promise<boolean> {
-      await artifactData(id, 'delete', { path: String(path ?? '') }).catch((e) => {
-        throw wrap(e)
-      })
+      await artifactData(id, 'delete', { path: String(path ?? '') }, process.env, scope).catch(
+        (e) => {
+          throw wrap(e)
+        },
+      )
       return true
     },
     async query(collection: unknown, opts?: unknown): Promise<unknown> {
@@ -191,18 +209,24 @@ function dbHelpers(id: string) {
           ? (opts as Record<string, unknown>)
           : {}
       try {
-        const rows = (await artifactData(id, 'query', {
-          path: String(collection ?? ''),
-          where: Array.isArray(o.where) ? o.where : [],
-          order_by:
-            typeof o.orderBy === 'string'
-              ? o.orderBy
-              : typeof o.order_by === 'string'
-                ? o.order_by
-                : '',
-          desc: o.desc === true || o.desc === 'desc',
-          limit: typeof o.limit === 'number' && Number.isFinite(o.limit) ? o.limit : 100,
-        })) as unknown[]
+        const rows = (await artifactData(
+          id,
+          'query',
+          {
+            path: String(collection ?? ''),
+            where: Array.isArray(o.where) ? o.where : [],
+            order_by:
+              typeof o.orderBy === 'string'
+                ? o.orderBy
+                : typeof o.order_by === 'string'
+                  ? o.order_by
+                  : '',
+            desc: o.desc === true || o.desc === 'desc',
+            limit: typeof o.limit === 'number' && Number.isFinite(o.limit) ? o.limit : 100,
+          },
+          process.env,
+          scope,
+        )) as unknown[]
         return rows ?? []
       } catch (e) {
         throw wrap(e)
@@ -404,6 +428,7 @@ export async function invokeArtifactEndpoint(
     level: 'owner',
     isOwner: true,
   },
+  dataScope?: ArtifactDataStoreScope,
 ): Promise<EndpointResponse> {
   let meta
   try {
@@ -470,7 +495,7 @@ ${normalizeHandlerModule(handler.src)};
   return { status: 200, body: res === undefined ? null : res };
 })()
 `
-  const { value } = await runInSandbox(driver, dbHelpers(id))
+  const { value } = await runInSandbox(driver, dbHelpers(id, dataScope))
   let raw: unknown
   try {
     raw = value === undefined ? null : JSON.parse(JSON.stringify(value))

@@ -2427,3 +2427,13 @@
   - `apps/api/tests/relay-magpie-artifacts-share.test.ts`：邀请链接 URL 断言改为 `?invite=`；`apps/api/tests/relay-magpie-artifacts-share-live.test.ts` 新增第 4 条：受邀模式无邀请 403、带邀请打开设置 `Path=/` Cookie 且运行时 `canEdit:true`、无 Cookie 写 403 `not_granted`、带邀请 Cookie 写成功并可读回。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **4/4 通过**；`relay-magpie-artifacts-share.test.ts` **5/5 通过**；合并 **2 文件 9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：邀请次数上限仍只在 bundle 导入消耗计数，页面查看按“最后一次仍可看”放行；邮箱 ACL 登录校验与 access 申请页仍未做；分享访客仍为匿名 Cookie guest；`sample`/`reads`/`assets` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+### 第 382 批（2026-12-23）：分享端点 ctx.db 改用分享副本并禁止只读角色经端点写入
+
+- **缺口与目标**：第 379 批让分享页可调用 `endpoints`，但端点处理器里的 `ctx.db` 仍直接调用 `artifactData(artifactId)` 读写作者制品数据，绕过第 380 批的分享副本；只读 `view` 访客也可借端点处理器写作者数据。本批复用 `artifactData` 第 5 个存储作用域与 `dbHelpers`，给 `invokeArtifactEndpoint` 增加可选数据作用域参数，并在作用域上增加只读闸门。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`ArtifactDataStoreScope` 增加 `readOnly?: boolean`；`artifactData` 在只读作用域下拒绝除 `get/list/query/meta` 外的写动作，抛 `ArtifactError('forbidden', 'this share gives visitors view access only')`（运行时映射 403）。
+  - `apps/api/src/services/relay-magpie-artifacts-endpoints.ts`：`dbHelpers(id, scope?)` 的 get/set/update/delete/query 全部把作用域传给 `artifactData`；`invokeArtifactEndpoint` 增加第 5 个可选参数 `dataScope` 并传给 dbHelpers；普通制品页与 MCP 调用不传作用域，行为不变。
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：分享端点分支构造 `{...shareDataStoreScope(...), readOnly: !writable}` 传给 `invokeArtifactEndpoint`，端点内 `ctx.db` 读写分享快照副本，view 只读、interact 及以上可写。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 3 条测试扩展 `/db-read`、`/db-write` 端点：view 读回分享种子（作者快照）且写被拒绝、作者原数据不变；提升为 interact 后端点写只落分享副本，作者保持 `source:'owner'`，分享 db 读到 `source:'endpoint'`。
+- **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **4/4 通过**；与 `-endpoints`、`-server`、`-share` 合并 **4 文件 13/13 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：分享端点的 `ctx.env` 仍取作者制品的端点密钥（按制品维度，不按访客隔离）；邀请次数上限只计 bundle 导入，邮箱 ACL 登录校验与 access 申请页、`sample`/`reads`/`assets` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
