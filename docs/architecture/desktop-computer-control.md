@@ -324,6 +324,15 @@ desktop_computer 安全内核
 - **安全门**:仍走总开关、白名单、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档模式和隐私输入拦截;`close_window` 命中危险动作,默认模式下也必须由李总在本机确认框批准,模型不能自批;`show_desktop` 只发送系统显示桌面组合键,不改文件或剪贴板。
 - **建议用法**:窗口管理动作前先 `desktop_observe(includeWindows)` 确认目标,或用 `expectWindow` 绑定当前窗口;切到别的窗口可用 `activate_window`,再执行 `minimize_window` / `maximize_window` / `close_window`。
 
+### 8.18 模型拖拽 mouse_drag(平台独占:Windows 桌面端)
+
+`desktop_act` 单步与 `steps` 小计划新增原生扩展动作 `mouse_drag`,补上拖选文字、拖动滚动条、拖放文件/窗口等只有按下—移动—松开才能完成的交互。
+
+- **入参**:起点沿用 `x`/`y`(支持 `displayIndex` 局部坐标),终点为 `toX`/`toY`(与起点同一坐标系);`button` 支持 `left`/`right`/`middle`(默认 `left`);`durationMs` 可选 100–3000 毫秒(默认 350),越大移动越慢。
+- **执行方式**:复用现有 `normalized_abs` 与 `mouse_input`,移到起点 → 按下 → 每约 16ms 平滑移动一步 → 松开;起点到终点的坐标都会按虚拟桌面范围校验并拒绝越界。
+- **失败安全**:任一步发送失败都会补发一次抬起事件,回执「操作没成功，已松开鼠标」,避免鼠标键粘住;仍经过总开关、白名单、隐私输入拦截、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档模式与本机确认。
+- **不复用旧契约**:作为原生扩展动作放进 `DESKTOP_QUICK_ACTIONS`,不改变 Web/MCP 的 10 动作基础清单 `COMPUTER_ACTIONS`;由 MCP `desktop_act` 直接开放给模型。
+
 ## 9. 验证
 
 ```powershell

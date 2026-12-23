@@ -8756,6 +8756,7 @@ _DESKTOP_ACT_ALLOWED_ACTIONS = frozenset(
         "screenshot_screen",
         "mouse_move",
         "mouse_click",
+        "mouse_drag",
         "launch_app",
         "activate_window",
         "close_window",
@@ -18342,15 +18343,15 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="desktop_act",
-        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(打开安全白名单应用/切到指定窗口/最小化最大化关闭当前窗口/显示桌面/点击/按控件标签或序号点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认;可用 expectWindow 限定前台窗口,不匹配就不动手;可配 waitWindowMs(≤5000)等窗口出现再动手。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
+        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(打开安全白名单应用/切到指定窗口/最小化最大化关闭当前窗口/显示桌面/点击/拖拽/按控件标签或序号点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认;可用 expectWindow 限定前台窗口,不匹配就不动手;可配 waitWindowMs(≤5000)等窗口出现再动手。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
         input_schema={
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string",
-                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动、mouse_click 点击、launch_app 打开白名单应用、activate_window 切到指定窗口、minimize_window/maximize_window/close_window 窗口管理、show_desktop 显示桌面、click_label 按控件标签点击、click_index 按控件序号点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
+                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动、mouse_click 点击、mouse_drag 拖拽、launch_app 打开白名单应用、activate_window 切到指定窗口、minimize_window/maximize_window/close_window 窗口管理、show_desktop 显示桌面、click_label 按控件标签点击、click_index 按控件序号点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
                     "enum": [
-                        "screenshot_screen", "mouse_move", "mouse_click", "launch_app", "activate_window",
+                        "screenshot_screen", "mouse_move", "mouse_click", "mouse_drag", "launch_app", "activate_window",
                         "minimize_window", "maximize_window", "close_window", "show_desktop",
                         "click_label", "click_index", "keyboard_type",
                         "mouse_scroll", "keyboard_press", "keyboard_hotkey", "active_window",
@@ -18370,7 +18371,7 @@ _TOOLS: list[MCPTool] = [
                                 "type": "string",
                                 "description": "这一步的桌面动作",
                                 "enum": [
-                                    "screenshot_screen", "mouse_move", "mouse_click", "launch_app", "activate_window",
+                                    "screenshot_screen", "mouse_move", "mouse_click", "mouse_drag", "launch_app", "activate_window",
                                     "minimize_window", "maximize_window", "close_window", "show_desktop",
                                     "click_label", "click_index", "keyboard_type",
                                     "mouse_scroll", "keyboard_press", "keyboard_hotkey", "active_window",
@@ -18382,6 +18383,9 @@ _TOOLS: list[MCPTool] = [
                             "displayIndex": {"type": "integer", "description": "显示器序号,配合 x/y 使用局部坐标"},
                             "x": {"type": "number", "description": "屏幕横坐标(物理像素)"},
                             "y": {"type": "number", "description": "屏幕纵坐标(物理像素)"},
+                            "toX": {"type": "number", "description": "仅 mouse_drag 用:拖拽终点横坐标(与起点同一坐标系;带 displayIndex 时为该显示器局部坐标)"},
+                            "toY": {"type": "number", "description": "仅 mouse_drag 用:拖拽终点纵坐标(与起点同一坐标系;带 displayIndex 时为该显示器局部坐标)"},
+                            "durationMs": {"type": "integer", "minimum": 100, "maximum": 3000, "description": "仅 mouse_drag 用:拖拽持续毫秒(默认 350),越大移动越慢"},
                             "text": {"type": "string", "description": "输入文字"},
                             "button": {"type": "string", "description": "鼠标按键:left/right/middle"},
                             "deltaX": {"type": "number", "description": "横向滚动格数"},
@@ -18409,6 +18413,9 @@ _TOOLS: list[MCPTool] = [
                 },
                 "x": {"type": "number", "description": "屏幕横坐标(物理像素);带 displayIndex 时为该显示器局部横坐标"},
                 "y": {"type": "number", "description": "屏幕纵坐标(物理像素);带 displayIndex 时为该显示器局部纵坐标"},
+                "toX": {"type": "number", "description": "仅 mouse_drag 用:拖拽终点横坐标(与起点同一坐标系;带 displayIndex 时为该显示器局部坐标)"},
+                "toY": {"type": "number", "description": "仅 mouse_drag 用:拖拽终点纵坐标(与起点同一坐标系;带 displayIndex 时为该显示器局部坐标)"},
+                "durationMs": {"type": "integer", "minimum": 100, "maximum": 3000, "description": "仅 mouse_drag 用:拖拽持续毫秒(默认 350),越大移动越慢"},
                 "text": {"type": "string", "description": "输入文字"},
                 "button": {"type": "string", "description": "鼠标按键:left/right/middle"},
                 "deltaX": {"type": "number", "description": "横向滚动格数"},

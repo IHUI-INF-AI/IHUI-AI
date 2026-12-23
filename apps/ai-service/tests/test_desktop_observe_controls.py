@@ -248,3 +248,56 @@ def test_desktop_act_routes_window_management_actions(monkeypatch) -> None:
     steps = props["steps"]["items"]["properties"]["action"]["enum"]
     for action in ("minimize_window", "maximize_window", "close_window", "show_desktop"):
         assert action in single and action in steps
+
+
+def test_desktop_act_routes_mouse_drag_and_schema(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"dragged": True}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    single = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"action": "mouse_drag", "x": 100, "y": 200, "toX": 500, "toY": 200, "durationMs": 600}
+        )
+    )
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {
+                "steps": [
+                    {
+                        "action": "mouse_drag",
+                        "x": 1,
+                        "y": 2,
+                        "toX": 3,
+                        "toY": 4,
+                        "button": "right",
+                        "delayMs": 100,
+                    }
+                ]
+            }
+        )
+    )
+    assert calls[0] == (
+        "computer",
+        "mouse_drag",
+        {"x": 100, "y": 200, "toX": 500, "toY": 200, "durationMs": 600},
+    )
+    assert calls[1] == (
+        "computer",
+        "mouse_drag",
+        {"x": 1, "y": 2, "toX": 3, "toY": 4, "button": "right"},
+    )
+    assert single["ok"] and single["requestedAction"] == "mouse_drag"
+    assert plan["ok"] and plan["completedSteps"] == 1
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    assert {"toX", "toY", "durationMs"} <= set(props)
+    assert "mouse_drag" in props["action"]["enum"]
+    step_props = props["steps"]["items"]["properties"]
+    assert {"toX", "toY", "durationMs"} <= set(step_props)
+    assert "mouse_drag" in step_props["action"]["enum"]
