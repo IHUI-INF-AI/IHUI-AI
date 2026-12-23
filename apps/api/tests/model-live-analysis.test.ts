@@ -5,6 +5,10 @@
 import { describe, expect, it } from 'vitest'
 import { evaluateMultiplierVerdict } from '../src/services/model-live-analysis.js'
 import { resolveLiveProfitRange } from '../src/services/model-pricing-admin.js'
+import {
+  validateAlertRuleInput,
+  __test__ as alertRuleTest,
+} from '../src/services/relay-alert-rules-service.js'
 
 describe('evaluateMultiplierVerdict 模型倍率与毛利判定', () => {
   it('高空间模型按成本/挂牌价估算毛利,并给出可评估下调的建议', () => {
@@ -202,6 +206,44 @@ describe('resolveLiveProfitRange 窗口与时间桶', () => {
     expect(range.bucketLabels).toHaveLength(7)
     expect(range.bucketLabels[0]).toBe('12-16')
     expect(range.bucketLabels[6]).toBe('12-22')
+  })
+
+  it('近 1 小时按分钟桶,近 30 天按 30 个按天桶', () => {
+    const hour = resolveLiveProfitRange('1h', new Date('2026-12-22T12:00:30.000Z'))
+    expect(hour.bucketTrunc).toBe('minute')
+    expect(hour.bucketLabels).toHaveLength(60)
+    expect(hour.bucketLabels[0]).toBe('19:01')
+    expect(hour.bucketLabels[59]).toBe('20:00')
+
+    const month = resolveLiveProfitRange('30d', new Date('2026-12-22T12:00:00.000Z'))
+    expect(month.bucketTrunc).toBe('day')
+    expect(month.bucketLabels).toHaveLength(30)
+    expect(month.bucketLabels[0]).toBe('11-23')
+    expect(month.bucketLabels[29]).toBe('12-22')
+  })
+})
+
+describe('告警规则指标清单', () => {
+  it('包含号池与经营口径指标且均不超过库字段 32 字符', () => {
+    const metrics = alertRuleTest.METRICS
+    expect(metrics).toHaveLength(12)
+    for (const metric of metrics) expect(metric.length).toBeLessThanOrEqual(32)
+    for (const business of [
+      'unknown_cost_calls_24h',
+      'negative_models_24h',
+      'refunded_calls_24h',
+      'unpriced_models_24h',
+    ]) {
+      expect(alertRuleTest.isBusinessMetric(business as never)).toBe(true)
+      expect(
+        validateAlertRuleInput({
+          name: '经营异常',
+          metric: business,
+          comparison: 'gt',
+          threshold: 0,
+        }),
+      ).toBeUndefined()
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

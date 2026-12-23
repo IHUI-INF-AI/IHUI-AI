@@ -1,0 +1,438 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import Fastify from 'fastify'
+import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
+import { publishArtifact, readArtifactMeta } from '../src/services/relay-magpie-artifacts.js'
+import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
+import {
+  listArtifactAssets,
+  uploadArtifactAsset,
+} from '../src/services/relay-magpie-artifacts-runtime.js'
+import {
+  createShareInviteLink,
+  fetchShareBundle,
+  parseShareUrl,
+  readShareBundle,
+  resolveSharedArtifact,
+  revokeShareInviteLink,
+  sharedArtifact,
+  shareInviteTokenValid,
+  unshareArtifact,
+} from '../src/services/relay-magpie-artifacts-share.js'
+
+let root = ''
+let prevDir: string | undefined
+let prevPublic: string | undefined
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'magpie-artifacts-share-'))
+  prevDir = process.env.RELAY_MAGPIE_ARTIFACTS_DIR
+  prevPublic = process.env.RELAY_MAGPIE_PUBLIC_URL
+  process.env.RELAY_MAGPIE_ARTIFACTS_DIR = join(root, 'artifacts')
+})
+
+afterEach(() => {
+  if (prevDir === undefined) delete process.env.RELAY_MAGPIE_ARTIFACTS_DIR
+  else process.env.RELAY_MAGPIE_ARTIFACTS_DIR = prevDir
+  if (prevPublic === undefined) delete process.env.RELAY_MAGPIE_PUBLIC_URL
+  else process.env.RELAY_MAGPIE_PUBLIC_URL = prevPublic
+  rmSync(root, { recursive: true, force: true })
+})
+
+function textOf(r: { content?: Array<Record<string, unknown>> }): string {
+  return (r.content ?? []).map((c) => (typeof c.text === 'string' ? c.text : '')).join('\n')
+}
+
+async function newServer() {
+  const server = Fastify()
+  await server.register(magpieArtifactsPageRoutes)
+  await server.listen({ host: '127.0.0.1', port: 0 })
+  const addr = server.addresses()[0] as { port: number }
+  const base = `http://127.0.0.1:${addr.port}`
+  process.env.RELAY_MAGPIE_PUBLIC_URL = base
+  return { server, base }
+}
+
+describe('artifact share store, ACL and invite links', () => {
+  it('shares latest version, keeps the same link, updates version and stops sharing', async () => {
+    const caller = { dir: root }
+    const pub = await publishArtifact(
+      {
+        html: '<title>Share Me</title><h1>v1</h1>',
+        description: 'first share',
+        capabilities: { db: {} },
+      },
+      caller,
+    )
+    const id = pub.meta.id
+    const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+    expect(shared.isError).not.toBe(true)
+    const out = shared.structuredContent as {
+      shared: boolean
+      shareId: string
+      url: string
+      version: number
+    }
+    expect(out.shared).toBe(true)
+    expect(out.shareId).toMatch(/^[A-Za-z0-9_-]{16,64}$/)
+    expect(out.url).toContain(`/s/${out.shareId}`)
+    expect(out.version).toBe(1)
+    expect(existsSync(join(root, 'artifacts', id, 'share.json'))).toBe(true)
+    const record = await sharedArtifact(id)
+    expect(record?.artifactId).toBe(id)
+    expect(record?.data).toBe(true)
+
+    const again = await callArtifactsMcpTool('share_artifact', { id }, caller)
+    expect((again.structuredContent as { shareId: string }).shareId).toBe(out.shareId)
+
+    const pub2 = await publishArtifact(
+      { id, html: '<title>Share Me</title><h1>v2</h1>', capabilities: { db: {} } },
+      caller,
+    )
+    expect(pub2.version.n).toBe(2)
+    const refreshed = await callArtifactsMcpTool('share_artifact', { id }, caller)
+    expect((refreshed.structuredContent as { url: string; version: number }).url).toBe(out.url)
+    expect((refreshed.structuredContent as { version: number }).version).toBe(2)
+    expect(textOf(refreshed)).toContain('shows version 2')
+
+    const pinned = await callArtifactsMcpTool('share_artifact', { id: `${id}@1` }, caller)
+    expect(pinned.isError).toBe(true)
+    expect(textOf(pinned)).toContain('without @1')
+
+    const stop = await callArtifactsMcpTool('share_artifact', { id, stop: true }, caller)
+    expect(stop.isError).not.toBe(true)
+    expect(stop.structuredContent).toMatchObject({ shared: false, id })
+    expect(existsSync(join(root, 'artifacts', id, 'share.json'))).toBe(false)
+    expect(await sharedArtifact(id)).toBeNull()
+    const index = JSON.parse(
+      readFileSync(join(root, 'artifacts', 'shares-index.json'), 'utf8'),
+    ) as { shares: Record<string, string> }
+    expect(index.shares[out.shareId]).toBeUndefined()
+
+    const stopAgain = await callArtifactsMcpTool(
+      'share_artifact',
+      { id, action: 'unshare' },
+      caller,
+    )
+    expect(textOf(stopAgain)).toContain("isn't shared")
+  })
+
+  it('reads/updates access ACL and mints/revokes invite links with validation', async () => {
+    const caller = { dir: root }
+    const pub = await publishArtifact({ html: '<title>ACL</title>x' }, caller)
+    const id = pub.meta.id
+    await callArtifactsMcpTool('share_artifact', { id }, caller)
+
+    const initial = await callArtifactsMcpTool('share_artifact', { id, action: 'access' }, caller)
+    expect(initial.isError).not.toBe(true)
+    expect(initial.structuredContent).toMatchObject({
+      access: 'anyone',
+      defaultRole: 'view',
+      acl: [],
+      requests: [],
+      links: [],
+    })
+
+    const updated = await callArtifactsMcpTool(
+      'share_artifact',
+      {
+        id,
+        action: 'set_access',
+        access: 'invited',
+        default_role: 'comment',
+        invite_email: 'Alice@Example.com ',
+        invite_role: 'edit',
+      },
+      caller,
+    )
+    expect(updated.isError).not.toBe(true)
+    const state = updated.structuredContent as {
+      access: string
+      defaultRole: string
+      acl: Array<{ subject: string; role: string; label?: string }>
+    }
+    expect(state.access).toBe('invited')
+    expect(state.defaultRole).toBe('comment')
+    expect(state.acl).toMatchObject([
+      { subject: 'alice@example.com', role: 'edit', label: 'alice@example.com' },
+    ])
+
+    const removed = await callArtifactsMcpTool(
+      'share_artifact',
+      { id, action: 'set_access', remove: 'ALICE@example.com' },
+      caller,
+    )
+    expect((removed.structuredContent as { acl: unknown[] }).acl).toEqual([])
+
+    for (const bad of [
+      { id, action: 'set_access', access: 'everyone' },
+      { id, action: 'set_access', default_role: 'owner' },
+      { id, action: 'set_access', invite_email: 'not-an-email' },
+      { id, action: 'nope' },
+    ]) {
+      const res = await callArtifactsMcpTool('share_artifact', bad, caller)
+      expect(res.isError).toBe(true)
+    }
+
+    const linkRes = await callArtifactsMcpTool(
+      'share_artifact',
+      { id, action: 'invite_link', invite_role: 'interact', max_uses: 3, ttl_hours: 2 },
+      caller,
+    )
+    expect(linkRes.isError).not.toBe(true)
+    const link = linkRes.structuredContent as {
+      id?: string
+      token?: string
+      url?: string
+      role: string
+      maxUses: number
+      uses: number
+      exp: number
+    }
+    expect(link.role).toBe('interact')
+    expect(link.maxUses).toBe(3)
+    expect(link.uses).toBe(0)
+    expect(link.exp).toBeGreaterThan(Date.now())
+    expect(link.url).toContain('#invite=')
+
+    const record = (await sharedArtifact(id))!
+    expect(shareInviteTokenValid(record, link.token!)).toBe(true)
+    expect(shareInviteTokenValid(record, 'wrong-token')).toBe(false)
+    const revoked = await revokeShareInviteLink(id, link.id!)
+    expect(revoked.revoked).toBe(true)
+    expect(shareInviteTokenValid((await sharedArtifact(id))!, link.token!)).toBe(false)
+
+    const zeroUses = await createShareInviteLink(id, { role: 'view', maxUses: 0 })
+    expect(zeroUses.maxUses).toBe(1)
+    const extra = await createShareInviteLink(id, { role: 'view', maxUses: 1, ttlHours: 1 })
+    expect(extra.maxUses).toBe(1)
+  })
+})
+
+describe('self-hosted share site, bundles and import', () => {
+  it('serves shared page, supporting files, assets and bundle over HTTP and imports a local copy', async () => {
+    const { server, base } = await newServer()
+    try {
+      const caller = { dir: root, agent: 'codex' }
+      const pub = await publishArtifact(
+        {
+          html: '<title>Shop</title><h1>v1</h1><script src="app.js"></script>',
+          description: 'demo share',
+          files: { 'app.js': { text: 'window.shop = 1\n' } },
+          capabilities: { db: {}, desktop: {}, comments: {} },
+        },
+        caller,
+      )
+      const id = pub.meta.id
+      const asset = await uploadArtifactAsset(id, Buffer.from([1, 2, 3, 4]), 'image/png')
+      const assetId = asset.asset.id
+      const pub2 = await publishArtifact(
+        {
+          id,
+          html: `<title>Shop</title><h1>v2</h1><script src="app.js"></script><img src="/_blob/${assetId}">`,
+          capabilities: { db: {}, desktop: {}, comments: {} },
+        },
+        caller,
+      )
+      expect(pub2.version.n).toBe(2)
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      expect((shared.structuredContent as { url: string }).url).toBe(`${base}/s/${shareId}`)
+
+      const redirect = await server.inject({ method: 'GET', url: `/s/${shareId}` })
+      expect(redirect.statusCode).toBe(302)
+      expect(redirect.headers.location).toBe(`/s/${shareId}/`)
+
+      const page = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      expect(page.statusCode).toBe(200)
+      expect(page.headers['content-type']).toContain('text/html')
+      expect(String(page.headers['content-security-policy'])).toContain('sandbox')
+      expect(page.body).toContain(`/s/${shareId}/_blob/${assetId}`)
+      expect(page.body).toContain('v2')
+
+      const js = await server.inject({ method: 'GET', url: `/s/${shareId}/app.js` })
+      expect(js.statusCode).toBe(200)
+      expect(js.headers['content-type']).toContain('javascript')
+      expect(js.body).toContain('window.shop = 1')
+
+      const assetRes = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/_blob/${assetId}`,
+      })
+      expect(assetRes.statusCode).toBe(200)
+      expect(assetRes.headers['content-type']).toBe('image/png')
+      expect([...assetRes.rawPayload]).toEqual([1, 2, 3, 4])
+
+      const missing = await server.inject({ method: 'GET', url: `/s/${shareId}/nope.js` })
+      expect(missing.statusCode).toBe(404)
+      const bad = await server.inject({ method: 'GET', url: `/s/not-a-share/` })
+      expect(bad.statusCode).toBe(404)
+
+      const bundleRes = await server.inject({
+        method: 'GET',
+        url: `/api/shares/${shareId}/bundle`,
+      })
+      expect(bundleRes.statusCode).toBe(200)
+      const bundle = bundleRes.json() as {
+        title: string
+        description: string
+        version: number
+        capabilities: Record<string, unknown>
+        files: Array<{ path: string; contentBase64: string }>
+      }
+      expect(bundle.title).toBe('Shop')
+      expect(bundle.description).toBe('demo share')
+      expect(bundle.version).toBe(2)
+      expect(bundle.capabilities).toEqual({ db: {}, comments: {} })
+      expect(bundle.files.map((f) => f.path).sort()).toEqual(['app.js', 'index.html'])
+
+      const imported = await callArtifactsMcpTool(
+        'share_artifact',
+        { action: 'import', url: `${base}/s/${shareId}` },
+        caller,
+      )
+      expect(imported.isError).not.toBe(true)
+      const importedOut = imported.structuredContent as {
+        id: string
+        version: number
+        title: string
+      }
+      expect(importedOut.title).toBe('Shop')
+      expect(importedOut.version).toBe(1)
+      const importedMeta = await readArtifactMeta(importedOut.id)
+      expect(importedMeta.description).toBe('demo share')
+      expect(importedMeta.versions[0]!.files.map((f) => f.path)).toEqual(['app.js'])
+      expect(importedMeta.versions[0]!.capabilities).toEqual({ db: {}, comments: {} })
+
+      const missingUrl = await callArtifactsMcpTool('share_artifact', { action: 'import' }, caller)
+      expect(missingUrl.isError).toBe(true)
+      expect(textOf(missingUrl)).toContain('requires url')
+
+      const foreign = await callArtifactsMcpTool(
+        'share_artifact',
+        { action: 'import', url: 'https://evil.example/s/aaaaaaaaaaaaaaaaaaaa' },
+        caller,
+      )
+      expect(foreign.isError).toBe(true)
+      expect(textOf(foreign)).toContain('must point at this deployment')
+
+      await callArtifactsMcpTool('share_artifact', { id, stop: true }, caller)
+      const gone = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      expect(gone.statusCode).toBe(404)
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('enforces invited-only access, invite tokens, usage limits and view compatibility', async () => {
+    const { server, base } = await newServer()
+    try {
+      const caller = { dir: root }
+      const pub = await publishArtifact(
+        {
+          html: '<title>Private</title><p>v1</p><script src="app.js"></script>',
+          files: { 'app.js': { text: '1' } },
+        },
+        caller,
+      )
+      const id = pub.meta.id
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'set_access', access: 'invited' },
+        caller,
+      )
+
+      const blocked = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      expect(blocked.statusCode).toBe(403)
+      expect(blocked.body).toContain('invite')
+
+      const link = await createShareInviteLink(id, { role: 'view', maxUses: 1 })
+      const token = link.token!
+
+      const opened = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/?invite=${encodeURIComponent(token)}`,
+      })
+      expect(opened.statusCode).toBe(200)
+      const cookie = String(opened.headers['set-cookie'] ?? '').split(';')[0]!
+      expect(cookie).toContain(`magpie_share_${shareId}=`)
+
+      const fileWithCookie = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/app.js`,
+        headers: { cookie },
+      })
+      expect(fileWithCookie.statusCode).toBe(200)
+
+      const blockedBundle = await server.inject({
+        method: 'GET',
+        url: `/api/shares/${shareId}/bundle`,
+      })
+      expect(blockedBundle.statusCode).toBe(403)
+
+      const firstImport = await fetchShareBundle(`${base}/s/${shareId}`, token)
+      expect(firstImport.title).toBe('Private')
+      expect(firstImport.files.length).toBe(2)
+      const second = await server.inject({
+        method: 'GET',
+        url: `/api/shares/${shareId}/bundle`,
+        headers: { 'x-magpie-invite': token },
+      })
+      expect(second.statusCode).toBe(403)
+
+      // 最后一次已用过的邀请仍允许浏览器查看页面（不超过 maxUses 的上界）
+      const stillView = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/?invite=${encodeURIComponent(token)}`,
+      })
+      expect(stillView.statusCode).toBe(200)
+
+      const record = (await sharedArtifact(id))!
+      record.links[0]!.exp = Date.now() - 1000
+      writeFileSync(
+        join(root, 'artifacts', id, 'share.json'),
+        JSON.stringify(record, null, 2),
+        'utf8',
+      )
+      const expired = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/?invite=${encodeURIComponent(token)}`,
+      })
+      expect(expired.statusCode).toBe(403)
+
+      const unshared = await unshareArtifact(id)
+      expect(unshared.removed).toBe(true)
+      expect(await resolveSharedArtifact(shareId)).toBeNull()
+      await expect(readShareBundle(shareId)).rejects.toMatchObject({ code: 'not_found' })
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('parses share URLs and rejects malformed or non-own origins', async () => {
+    expect(parseShareUrl('https://aizhs.top/s/abcdefghijklmnop#invite=tok')).toEqual({
+      origin: 'https://aizhs.top',
+      shareId: 'abcdefghijklmnop',
+      inviteToken: 'tok',
+      pathKind: 's',
+    })
+    expect(parseShareUrl('https://usemagpie.ai/a/abcdefghijklmnop?invite=q')).toMatchObject({
+      shareId: 'abcdefghijklmnop',
+      inviteToken: 'q',
+      pathKind: 'a',
+    })
+    expect(() => parseShareUrl('ftp://x/s/abcdefghijklmnop')).toThrow()
+    expect(() => parseShareUrl('https://x/not-share/abcdefghijklmnop')).toThrow()
+    expect(() => parseShareUrl('https://x/s/short')).toThrow()
+    process.env.RELAY_MAGPIE_PUBLIC_URL = 'https://share.aizhs.top'
+    await expect(
+      fetchShareBundle('https://other.example/s/abcdefghijklmnop', ''),
+    ).rejects.toMatchObject({ code: 'bad_request' })
+    const assets = await listArtifactAssets('aaaaaaaaaaaaaaaaaaaaaaaaaa')
+    expect(assets.assets).toEqual([])
+  })
+})

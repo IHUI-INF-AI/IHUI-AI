@@ -6506,9 +6506,7 @@ function apiVariant(entry, enc) {
     let headers = { ...entry.headers }
     let body = entry.raw
     if (enc !== 'identity') {
-      // 公共 JSON 接口 br 质量从 11/9 降到 5：q11 压 100KB 新闻 JSON 会让后台预热持续占满线程池十几秒，
-// 拖慢同时到达的真实页面/接口请求；q5 压缩耗时降到毫秒级，体积只略增。
-  const quality = enc === 'br' ? 5 : 6
+      const quality = enc === 'br' ? (entry.raw.length <= 512 * 1024 ? 11 : 9) : 6
       body = await compressBuffer(entry.raw, enc, quality)
       headers = compressionHeaders(headers, enc)
     }

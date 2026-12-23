@@ -3754,6 +3754,8 @@
     "publishTimeLabel": "Published at: ",
     "myAgents": "My Agents",
     "searchPh": "Search agent name",
+    "aiConversations": "AI Chats",
+    "aiConversationsEmpty": "No AI chats yet",
     "searchBtn": "Search",
     "emptyNoMatch": "No matching agents",
     "emptyAgents": "No agents yet",
@@ -4439,9 +4441,7 @@
       "system": "System"
     },
     "conversationFallback": "Chat",
-    "searchPh": "Search chats, contacts, services",
-    "aiConversations": "AI Chats",
-    "aiConversationsEmpty": "No AI chats yet"
+    "searchPh": "Search chats, contacts, services"
   },
   "messageDirect": {
     "empty": "No direct messages",

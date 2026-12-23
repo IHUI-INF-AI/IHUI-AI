@@ -18,9 +18,13 @@ import {
   ArrowUpRight,
   ChevronDown,
   Coins,
+  Download,
   Image as ImageIcon,
   Loader2,
   MessageSquare,
+  Pause,
+  Pin,
+  Play,
   RefreshCw,
   Server,
   ShieldCheck,
@@ -48,6 +52,7 @@ import {
   type LiveMultiplierAnalysis,
   type LiveProfitComparison,
 } from './model-monitor-extra'
+import { ModelDetailDrawer } from './model-detail-drawer'
 
 const fmtYuan = (cents: number) => {
   if (!cents || Number.isNaN(cents)) return '¥0.00'
@@ -75,7 +80,7 @@ const fmtComparePct = (v: number | null) => {
 const fmtCompareYuan = (cents: number) =>
   `较上期 ${cents >= 0 ? '+' : '-'}${fmtYuan(Math.abs(cents))}`
 
-type LiveWindow = 'today' | '24h' | '7d'
+type LiveWindow = '1h' | 'today' | '24h' | '7d' | '30d'
 
 interface LiveProfitModelRow {
   source: 'relay' | 'gateway' | 'media'
@@ -98,6 +103,14 @@ interface LiveProfitTrendPoint {
   costCents: number
   profitCents: number
   gatewayCostCents: number
+}
+
+interface LiveProfitMinutePoint {
+  bucket: string
+  calls: number
+  revenueCents: number
+  costCents: number
+  profitCents: number
 }
 
 interface LiveProfitReport {
@@ -132,23 +145,39 @@ interface LiveProfitReport {
     consumerProfitCents: number
     consumerUnknownCostCalls: number
     negativeModels: number
+    unknownCostCalls: number
+    refundedCalls: number
+    refundedRevenueCents: number
+    refundedCostCents: number
   }
   comparison: LiveProfitComparison
   multiplierAnalysis: LiveMultiplierAnalysis
   connectivity: LiveConnectivityReport
   insights: LiveMonitorInsight[]
   rows: LiveProfitModelRow[]
+  rowsTotal: number
+  realtimeTrend: LiveProfitMinutePoint[]
   trend: LiveProfitTrendPoint[]
 }
 
 const WINDOWS: Array<{ key: LiveWindow; label: string }> = [
+  { key: '1h', label: '近1小时' },
   { key: 'today', label: '今日' },
-  { key: '24h', label: '近 24 小时' },
-  { key: '7d', label: '近 7 天' },
+  { key: '24h', label: '24h' },
+  { key: '7d', label: '7天' },
+  { key: '30d', label: '30天' },
 ]
 
+const WINDOW_LABEL: Record<LiveWindow, string> = {
+  '1h': '近 1 小时',
+  today: '今日',
+  '24h': '近 24 小时',
+  '7d': '近 7 天',
+  '30d': '近 30 天',
+}
+
 function isLiveWindow(value: string | null): value is LiveWindow {
-  return value === 'today' || value === '24h' || value === '7d'
+  return value === '1h' || value === 'today' || value === '24h' || value === '7d' || value === '30d'
 }
 
 function readWindowFromLocation(): LiveWindow | null {
@@ -187,15 +216,43 @@ function isLossRow(r: LiveProfitModelRow): boolean {
   return r.source !== 'gateway' && r.profitCents !== null && r.profitCents < 0
 }
 
+function rowCostGap(r: LiveProfitModelRow): number {
+  return Math.max(0, r.calls - r.costedCalls)
+}
+
 function isCostUnknownRow(r: LiveProfitModelRow): boolean {
   return (
-    (r.calls > 0 && r.costedCalls <= 0) ||
-    (r.source !== 'gateway' && r.revenueCents > 0 && r.costedRevenueCents <= 0)
+    rowCostGap(r) > 0 ||
+    (r.source !== 'gateway' && r.revenueCents > 0 && r.costedRevenueCents < r.revenueCents)
   )
 }
 
 function needsCostAttention(r: LiveProfitModelRow): boolean {
   return isLossRow(r) || isCostUnknownRow(r)
+}
+
+function modelKey(model: string): string {
+  return model.trim().toLowerCase()
+}
+
+function modelTail(model: string): string {
+  const key = modelKey(model)
+  const idx = key.lastIndexOf('/')
+  return idx >= 0 ? key.slice(idx + 1) : key
+}
+
+/** 先在完整名中匹配；仅在尾名唯一命中时才按尾名兜底，避免跨供应商同名误配。 */
+function findModelRow<T extends { model: string }>(
+  rows: T[],
+  model: string,
+  prefer?: (row: T) => boolean,
+): T | undefined {
+  const exact = rows.filter((r) => modelKey(r.model) === modelKey(model))
+  if (exact.length > 0) return (prefer ? exact.find(prefer) : undefined) ?? exact[0]
+  const tail = modelTail(model)
+  const tailMatches = rows.filter((r) => modelTail(r.model) === tail)
+  if (tailMatches.length !== 1) return undefined
+  return prefer && !prefer(tailMatches[0]!) ? undefined : tailMatches[0]
 }
 
 function fmtClock(iso: string | undefined): string {
@@ -540,26 +597,6 @@ function PnlTrendChart({
             />
           </g>
         ) : null}
-        {lastPoint ? (
-          <g aria-hidden="true" className="text-info-text">
-            <circle
-              cx={xOf(lastIdx)}
-              cy={padTop + 4}
-              r={1.8}
-              className="quant-live-blip fill-current"
-            />
-            <text
-              x={xOf(lastIdx) - 6}
-              y={padTop + 7}
-              textAnchor="end"
-              fontSize={9}
-              fontWeight={600}
-              className="fill-current"
-            >
-              最新
-            </text>
-          </g>
-        ) : null}
         <polyline
           points={pointsOf((p) => p.revenueCents)}
           fill="none"
@@ -695,20 +732,184 @@ function PnlTrendChart({
     </div>
   )
 }
+function BusinessFunnel({
+  profit,
+  connectivity,
+}: {
+  profit: LiveProfitReport
+  connectivity: LiveConnectivityReport
+}) {
+  const s = profit.summary
+  const conn = connectivity.summary
+  const total = Math.max(conn.calls, s.calls + conn.errors)
+  const relayCalls = Math.max(0, s.calls - s.mediaCalls)
+  const costCoverage = s.calls > 0 ? s.costedCalls / s.calls : 0
+  const costedUnknown = Math.max(0, s.calls - s.costedCalls)
+  const steps: Array<{
+    key: string
+    label: string
+    value: number
+    sub: string
+    tone: 'info' | 'success' | 'warning' | 'danger'
+    width: number
+  }> = [
+    {
+      key: 'total',
+      label: '窗口总调用',
+      value: total,
+      sub: `成功 ${conn.successCalls} · 失败 ${conn.errors}${conn.errorRate === null ? '' : ` · 错误率 ${fmtPct(conn.errorRate)}`}`,
+      tone: 'info',
+      width: 100,
+    },
+    {
+      key: 'booked',
+      label: '进入经营账本',
+      value: s.calls,
+      sub: `中转成功 ${relayCalls}${s.gatewayCalls > 0 ? ` · 平台自用 ${s.gatewayCalls}` : ''}${s.mediaCalls > 0 ? ` · 媒体 ${s.mediaCalls}` : ''}`,
+      tone: 'info',
+      width: total > 0 ? Math.max(3, (s.calls / total) * 100) : 0,
+    },
+    {
+      key: 'revenue',
+      label: '产生实收',
+      value: s.revenueCalls,
+      sub: `占经营账本 ${relayCalls > 0 ? fmtPct(s.revenueCalls / relayCalls) : '—'} · 实收 ${fmtYuan(s.revenueCents)}`,
+      tone: 'success',
+      width: s.calls > 0 ? Math.max(2, (s.revenueCalls / s.calls) * 100) : 0,
+    },
+    {
+      key: 'costed',
+      label: '有成本留痕',
+      value: s.costedCalls,
+      sub: `全量留痕率 ${fmtPct(costCoverage)} · ${costedUnknown} 次待补`,
+      tone: costCoverage >= 0.9 ? 'success' : costCoverage >= 0.5 ? 'warning' : 'danger',
+      width: s.calls > 0 ? Math.max(2, (s.costedCalls / s.calls) * 100) : 0,
+    },
+  ]
+  const barTone: Record<string, string> = {
+    info: 'bg-info/55',
+    success: 'bg-success/55',
+    warning: 'bg-warning/60',
+    danger: 'bg-destructive/60',
+  }
+  const textTone: Record<string, string> = {
+    info: 'text-info-text',
+    success: 'text-success-text',
+    warning: 'text-warning-text',
+    danger: 'text-danger-text',
+  }
+  return (
+    <section
+      aria-label="经营转化漏斗"
+      className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel px-3 py-2 transition-colors duration-300 hover:border-info/30"
+    >
+      <MonitorBeam delay="-2.3s" />
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <MonitorTechIcon tone="info" size="xs">
+          <TrendingUp />
+        </MonitorTechIcon>
+        <h2 className="text-size-caption font-medium text-foreground">经营转化漏斗</h2>
+        <span className="text-size-badge text-muted-foreground">
+          从 {total} 次窗口调用解释到实收与成本留痕；实收与成本留痕是并行口径，不互相包含
+        </span>
+        {s.refundedCalls > 0 ? (
+          <span className="ml-auto inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-1.5 py-px text-size-badge text-warning-text">
+            已剔除已退款 {s.refundedCalls} 笔 · 原实收 {fmtYuan(s.refundedRevenueCents)}
+          </span>
+        ) : (
+          <span className="ml-auto text-size-badge text-muted-foreground">
+            退款口径：已退款异步任务不计入实收、成本与毛利
+          </span>
+        )}
+      </div>
+      <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+        {steps.map((step, idx) => (
+          <div
+            key={step.key}
+            className="relative min-w-0 overflow-hidden rounded-md border border-line-container/70 bg-muted/15 px-2.5 py-1.5"
+          >
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-size-badge text-muted-foreground">
+                {idx + 1}. {step.label}
+              </span>
+              <span
+                className={cn('ml-auto text-label font-semibold tabular-nums', textTone[step.tone])}
+              >
+                {step.value}
+              </span>
+              <span className="text-size-badge text-muted-foreground">次</span>
+            </div>
+            <div className="mt-0.5 truncate text-size-badge text-muted-foreground" title={step.sub}>
+              {step.sub}
+            </div>
+            <span className="mt-1 block h-1 overflow-hidden rounded-full bg-muted/60">
+              <span
+                className={cn('quant-live-bar block h-full rounded-full', barTone[step.tone])}
+                style={{
+                  width: `${Math.min(100, step.width)}%`,
+                  animationDuration: `${2.4 + idx * 0.4}s`,
+                }}
+              />
+            </span>
+            {idx < steps.length - 1 ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-[7px] top-1/2 z-10 hidden h-3 w-3 -translate-y-1/2 rotate-45 border-r border-t border-line-container bg-shell-panel xl:block"
+              />
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+type CostSortKey =
+  'default' | 'revenue' | 'cost' | 'profit' | 'calls' | 'margin' | 'coverage' | 'name'
+const PIN_STORAGE_KEY = 'ihui-model-pnl-pinned-v1'
+
 export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode }) {
   const [win, setWin] = React.useState<LiveWindow>('today')
   const [rowQuery, setRowQuery] = React.useState('')
   const [rowScope, setRowScope] = React.useState<
     'all' | 'attention' | 'relay' | 'gateway' | 'media'
   >('all')
+  const [sortKey, setSortKey] = React.useState<CostSortKey>('default')
+  const [sortDir, setSortDir] = React.useState<'desc' | 'asc'>('desc')
+  const [pinned, setPinned] = React.useState<string[]>([])
+  const [paused, setPaused] = React.useState(false)
+  const [nowTick, setNowTick] = React.useState(() => Date.now())
   const [trendOpen, setTrendOpen] = React.useState(false)
+  const [trendMode, setTrendMode] = React.useState<'window' | 'realtime'>('window')
   const [costRowsExpanded, setCostRowsExpanded] = React.useState(false)
+  const [selectedModel, setSelectedModel] = React.useState<{
+    model: string
+    source?: LiveProfitModelRow['source']
+  } | null>(null)
+  const costRef = React.useRef<HTMLDivElement | null>(null)
+  const multRef = React.useRef<HTMLDivElement | null>(null)
+  const connRef = React.useRef<HTMLDivElement | null>(null)
   React.useEffect(() => {
     const fromUrl = readWindowFromLocation()
     if (fromUrl) setWin(fromUrl)
+    try {
+      const raw = window.localStorage.getItem(PIN_STORAGE_KEY)
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw)
+        if (Array.isArray(parsed))
+          setPinned(parsed.filter((x): x is string => typeof x === 'string'))
+      }
+    } catch {
+      // 本地置顶偏好不可读时按空列表处理，不影响主数据。
+    }
+  }, [])
+  React.useEffect(() => {
+    const timer = window.setInterval(() => setNowTick(Date.now()), 2_000)
+    return () => window.clearInterval(timer)
   }, [])
   const changeWindow = React.useCallback((next: LiveWindow) => {
     setWin(next)
+    setSelectedModel(null)
     writeWindowToLocation(next)
   }, [])
   React.useEffect(() => {
@@ -720,25 +921,26 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   }, [])
   const query = useQuery({
     queryKey: ['admin-model-pnl', win],
-    queryFn: async () => {
-      const r = await fetchApi<LiveProfitReport>(
-        `/api/admin/ai-pricing/live?window=${win}&limit=100`,
-      )
+    queryFn: async ({ signal }) => {
+      const r = await fetchApi<LiveProfitReport>(`/api/admin/ai-pricing/live?window=${win}`, {
+        signal,
+      })
       return unwrapApiResult(r)
     },
-    refetchInterval: 5_000,
+    refetchInterval: paused ? false : 5_000,
+    refetchIntervalInBackground: false,
     staleTime: 0,
   })
   const data = query.data
   const s = data?.summary
   const cmp = data?.comparison
   const negative = s ? s.profitCents < 0 : false
-  const coverageTone: 'ok' | 'warn' | 'bad' =
-    !s || s.revenueCents <= 0
-      ? 'ok'
-      : s.revenueCostCoverage >= 0.95
+  const fullCoverageTone: 'default' | 'ok' | 'warn' | 'bad' =
+    !s || s.calls <= 0
+      ? 'default'
+      : s.costCoverage >= 0.9
         ? 'ok'
-        : s.revenueCostCoverage >= 0.7
+        : s.costCoverage >= 0.5
           ? 'warn'
           : 'bad'
   const costRows = data?.rows ?? []
@@ -755,10 +957,160 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
     if (rowScope === 'all') return true
     return r.source === rowScope
   })
+  const sortValue = (r: LiveProfitModelRow): number | string => {
+    switch (sortKey) {
+      case 'revenue':
+        return r.revenueCents
+      case 'cost':
+        return r.costCents
+      case 'profit':
+        return r.profitCents ?? Number.NEGATIVE_INFINITY
+      case 'calls':
+        return r.calls
+      case 'margin':
+        return r.margin ?? Number.NEGATIVE_INFINITY
+      case 'coverage':
+        return r.costCoverage
+      case 'name':
+        return r.model.toLowerCase()
+      default:
+        return 0
+    }
+  }
+  const sortedCostRows = [...visibleCostRows].sort((a, b) => {
+    const aKey = `${a.source}:${a.model}`
+    const bKey = `${b.source}:${b.model}`
+    const aPinned = pinned.includes(aKey)
+    const bPinned = pinned.includes(bKey)
+    if (aPinned !== bPinned) return aPinned ? -1 : 1
+    if (sortKey === 'default') return 0
+    const av = sortValue(a)
+    const bv = sortValue(b)
+    if (typeof av === 'string' || typeof bv === 'string') {
+      return (String(av).localeCompare(String(bv), 'zh-CN') || 0) * (sortDir === 'asc' ? 1 : -1)
+    }
+    if (!Number.isFinite(av) && !Number.isFinite(bv)) return 0
+    if (!Number.isFinite(av)) return 1
+    if (!Number.isFinite(bv)) return -1
+    return (av - bv) * (sortDir === 'asc' ? 1 : -1)
+  })
   React.useEffect(() => {
     setCostRowsExpanded(false)
-  }, [rowQuery, rowScope])
-  const displayedCostRows = costRowsExpanded ? visibleCostRows : visibleCostRows.slice(0, 6)
+  }, [rowQuery, rowScope, sortKey, sortDir, win])
+  const displayedCostRows = costRowsExpanded ? sortedCostRows : sortedCostRows.slice(0, 6)
+  const togglePin = (key: string) => {
+    setPinned((prev) => {
+      const next = prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key]
+      try {
+        window.localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(next))
+      } catch {
+        // 本地存储不可写时仅当前会话生效。
+      }
+      return next
+    })
+  }
+  const exportCsv = () => {
+    const escapeCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`
+    const header = [
+      '来源',
+      '模型',
+      '调用次数',
+      '成本留痕次数',
+      '缺成本次数',
+      '实收(元)',
+      '已留痕成本(元)',
+      '毛利(元)',
+      '毛利率',
+      '全量成本留痕率',
+      '有收入成本覆盖率',
+      '是否置顶',
+    ]
+    const lines = sortedCostRows.map((r) => {
+      const unknown = isCostUnknownRow(r) ? rowCostGap(r) : 0
+      const margin = r.source === 'gateway' || r.margin === null ? '' : fmtPct(r.margin)
+      return [
+        SOURCE_LABEL[r.source],
+        r.model,
+        r.calls,
+        r.costedCalls,
+        unknown,
+        (r.revenueCents / 100).toFixed(6),
+        (r.costCents / 100).toFixed(6),
+        r.profitCents === null ? '' : (r.profitCents / 100).toFixed(6),
+        margin,
+        fmtPct(r.costCoverage),
+        fmtPct(r.revenueCostCoverage),
+        pinned.includes(`${r.source}:${r.model}`) ? '是' : '否',
+      ]
+        .map(escapeCell)
+        .join(',')
+    })
+    const blob = new Blob([`\ufeff${[header.map(escapeCell).join(','), ...lines].join('\r\n')}`], {
+      type: 'text/csv;charset=utf-8',
+    })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `模型成本利润_${win}_${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    URL.revokeObjectURL(url)
+  }
+  const handleInsightSelect = React.useCallback((insight: LiveMonitorInsight) => {
+    if (!insight.model) return
+    setSelectedModel({
+      model: insight.model,
+      source: insight.target === 'connectivity' ? undefined : 'relay',
+    })
+    setRowQuery(insight.model)
+    setRowScope('all')
+    setCostRowsExpanded(true)
+    const target =
+      insight.target === 'connectivity'
+        ? connRef.current
+        : insight.target === 'pricing'
+          ? multRef.current
+          : costRef.current
+    window.requestAnimationFrame(() => {
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }, [])
+  const selectedProfitRow = selectedModel
+    ? findModelRow(costRows, selectedModel.model, (r) =>
+        selectedModel.source ? r.source === selectedModel.source : r.source === 'relay',
+      )
+    : undefined
+  const selectedConnectivityRow = selectedModel
+    ? findModelRow(data?.connectivity.rows ?? [], selectedModel.model, (r) =>
+        selectedProfitRow?.source === 'gateway' ? r.source === 'gateway' : r.source === 'relay',
+      )
+    : undefined
+  const selectedMultiplierRow = selectedModel
+    ? findModelRow(data?.multiplierAnalysis.rows ?? [], selectedModel.model)
+    : undefined
+  const staleSeconds = query.dataUpdatedAt
+    ? Math.max(0, Math.floor((nowTick - query.dataUpdatedAt) / 1000))
+    : 0
+  const isStale = !!data && !paused && staleSeconds > 15
+  const costUnknownFootnote = costRows.some(
+    (r) =>
+      r.source !== 'gateway' &&
+      (rowCostGap(r) > 0 || (r.revenueCents > 0 && r.costedRevenueCents < r.revenueCents)),
+  )
+  const realtimeTrendPoints: LiveProfitTrendPoint[] = (data?.realtimeTrend ?? []).map((p) => ({
+    bucket: p.bucket,
+    revenueCents: p.revenueCents,
+    costedRevenueCents: p.profitCents + p.costCents,
+    costCents: p.costCents,
+    profitCents: p.profitCents,
+    gatewayCostCents: 0,
+  }))
+  const activeTrend =
+    trendMode === 'realtime' && realtimeTrendPoints.length > 1
+      ? realtimeTrendPoints
+      : (data?.trend ?? [])
+  const realtimeCalls30m = (data?.realtimeTrend ?? []).reduce((sum, p) => sum + p.calls, 0)
 
   return (
     <div className="flex min-h-full shrink-0 flex-col">
@@ -779,11 +1131,6 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           aria-hidden="true"
           className="quant-live-floating-line pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-95"
         />
-        <span
-          key={data?.generatedAt ?? 'live-cycle'}
-          aria-hidden="true"
-          className="quant-live-refresh-cycle pointer-events-none absolute inset-x-0 bottom-0 h-px"
-        />
         <div className="relative flex min-w-0 items-center gap-2">
           <MonitorTechIcon tone="info" size="md" active>
             <Activity />
@@ -793,7 +1140,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               模型成本利润实时监控
             </h1>
             <p className="hidden truncate text-size-badge text-muted-foreground min-[480px]:block">
-              基于生产调用记录实时汇总 · 实收 / 成本 / 毛利 · 5 秒刷新
+              基于生产调用记录实时汇总 · 全量成本留痕 / 实收 / 毛利 · 5 秒刷新可暂停
             </p>
           </div>
         </div>
@@ -811,19 +1158,22 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             </SelectableChip>
           ))}
           <span
-            className="relative ml-0.5 inline-flex items-center gap-1 overflow-hidden rounded-md border border-line-container/70 bg-muted/30 px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground"
+            className={cn(
+              'ml-0.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-size-badge tabular-nums',
+              paused
+                ? 'border-warning/30 bg-warning/10 text-warning-text'
+                : isStale
+                  ? 'border-warning/30 bg-warning/10 text-warning-text'
+                  : 'border-line-container/70 bg-muted/30 text-muted-foreground',
+            )}
             data-tooltip={
               data
                 ? `统计区间：${fmtDateTime(data.since)} 至 ${fmtDateTime(data.until)}（北京时间）`
                 : undefined
             }
           >
-            <span
-              aria-hidden="true"
-              className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-transparent via-info/[0.14] to-transparent [animation-duration:4.6s]"
-            />
-            <LivePulse busy={query.isFetching} />
-            {!query.isFetching ? (
+            <LivePulse busy={query.isFetching && !paused} />
+            {!query.isFetching && !paused ? (
               <span className="quant-live-signal" aria-hidden="true">
                 <span className="quant-live-signal-bar" />
                 <span className="quant-live-signal-bar" />
@@ -833,7 +1183,22 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <span key={data?.generatedAt ?? 'loading'} className="quant-live-log-in">
               {fmtClock(data?.generatedAt)}
             </span>
+            {paused ? <span>已暂停</span> : isStale ? <span>数据滞后 {staleSeconds}s</span> : null}
           </span>
+          <Button
+            variant="bare"
+            size="sm"
+            type="button"
+            onClick={() => setPaused((v) => !v)}
+            aria-pressed={paused}
+            className={cn(
+              'gap-1 px-1.5 text-size-caption',
+              paused ? 'text-warning-text' : 'text-muted-foreground',
+            )}
+          >
+            {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+            {paused ? '继续' : '暂停'}
+          </Button>
           <Button
             variant="bare"
             size="sm"
@@ -849,6 +1214,23 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
       </header>
 
       <div className="mx-auto w-full max-w-[1600px] space-y-2.5 p-3">
+        {isStale ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              已超过 {staleSeconds} 秒未拿到新数据，当前展示的是 {fmtClock(data?.generatedAt)}{' '}
+              的最近一次结果，请勿当作实时值。
+            </span>
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => void query.refetch()}
+              className="ml-auto h-auto rounded-md border border-warning/40 px-2 py-0.5 text-size-badge text-warning-text hover:bg-warning/20"
+            >
+              立即重试
+            </Button>
+          </div>
+        ) : null}
         {query.isError ? (
           <div className="flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-1.5 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -875,34 +1257,30 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <KpiCard
                   label="对外实收"
                   value={fmtYuan(s.revenueCents)}
-                  hint={`${s.revenueCalls} 次计费调用${cmp ? ` · ${fmtComparePct(cmp.revenueDeltaPct)}` : ''}`}
+                  hint={`${s.revenueCalls} 次计费调用 / 共 ${s.calls} 次成功调用${s.refundedCalls > 0 ? ` · 已剔除退款 ${s.refundedCalls} 笔` : ''}${cmp ? ` · ${fmtComparePct(cmp.revenueDeltaPct)}` : ''}`}
                   icon={<Wallet className="h-3.5 w-3.5" />}
                   tone="default"
                 />
                 <KpiCard
                   label="已留痕成本"
                   value={fmtYuan(s.costCents)}
-                  hint={`有收入 ${s.revenueCalls} 次 · 已留痕 ${s.revenueCostedCalls} 次${cmp ? ` · ${fmtCompareYuan(cmp.costDeltaCents)}` : ''}`}
+                  hint={`有收入 ${s.revenueCostedCalls}/${s.revenueCalls} 次已留痕${cmp ? ` · ${fmtCompareYuan(cmp.costDeltaCents)}` : ''}`}
                   icon={<Coins className="h-3.5 w-3.5" />}
                   tone="warn"
                 />
                 <KpiCard
                   label="对外毛利"
                   value={fmtYuan(s.profitCents)}
-                  hint={`毛利率 ${fmtPct(s.margin)}${cmp ? ` · ${fmtCompareYuan(cmp.profitDeltaCents)}` : ''} · 负毛利模型 ${s.negativeModels} 个`}
+                  hint={`毛利率 ${fmtPct(s.margin)} · 计费样本 ${s.revenueCalls} 次${cmp ? ` · ${fmtCompareYuan(cmp.profitDeltaCents)}` : ''} · 负毛利 ${s.negativeModels} 个`}
                   icon={<TrendingUp className="h-3.5 w-3.5" />}
                   tone={negative ? 'bad' : 'ok'}
                 />
                 <KpiCard
-                  label="收入成本覆盖率"
-                  value={s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage)}
-                  hint={
-                    s.gapRevenueCents > 0
-                      ? `缺口收入 ${fmtYuan(s.gapRevenueCents)} 未计毛利`
-                      : '全部实收均有成本留痕'
-                  }
+                  label="全量成本留痕率"
+                  value={s.calls <= 0 ? '—' : fmtPct(s.costCoverage)}
+                  hint={`${s.costedCalls}/${s.calls} 次成功调用有成本 · 有收入覆盖 ${s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage)}`}
                   icon={<ShieldCheck className="h-3.5 w-3.5" />}
-                  tone={coverageTone}
+                  tone={fullCoverageTone}
                 />
               </div>
               <div className="mt-px grid gap-px [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]">
@@ -932,11 +1310,38 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               </div>
             </div>
 
+            <BusinessFunnel profit={data} connectivity={data.connectivity} />
+
+            {s.calls > 0 && s.costCoverage < 0.9 ? (
+              <div
+                className={cn(
+                  'flex flex-wrap items-center gap-2 rounded-md border px-3 py-1.5 text-size-caption',
+                  s.costCoverage < 0.5
+                    ? 'border-destructive/30 bg-destructive/[0.07] text-danger-text'
+                    : 'border-warning/30 bg-warning/10 text-warning-text',
+                )}
+              >
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  全量成本留痕率 {fmtPct(s.costCoverage)}：{s.calls} 次成功调用中{' '}
+                  {s.unknownCostCalls} 次没有成本留痕；当前 {fmtPct(s.margin)}{' '}
+                  毛利率只覆盖有收入且有成本留痕的调用，不代表全部成功调用盈利。
+                </span>
+                <Link
+                  href="/admin/relay/models"
+                  className="ml-auto inline-flex items-center gap-1 rounded-md border border-current/30 px-2 py-0.5 text-size-badge hover:bg-current/10"
+                >
+                  去核对成本价 <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
+            ) : null}
+
             {s.revenueCents > 0 && s.revenueCostCoverage < 1 ? (
               <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>
-                  收入成本覆盖率 {fmtPct(s.revenueCostCoverage)}：有 {fmtYuan(s.gapRevenueCents)}{' '}
+                  有收入调用成本覆盖率 {fmtPct(s.revenueCostCoverage)}（{s.revenueCostedCalls}/
+                  {s.revenueCalls} 次）：有 {fmtYuan(s.gapRevenueCents)}{' '}
                   实收对应的调用缺成本价，未计入毛利（不会把未知成本当零成本虚增利润）。
                 </span>
                 <Link
@@ -948,14 +1353,14 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               </div>
             ) : null}
 
-            <InsightsPanel insights={data.insights} />
+            <InsightsPanel insights={data.insights} onSelect={handleInsightSelect} />
 
             <div className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
               <button
                 type="button"
                 onClick={() => setTrendOpen((v) => !v)}
                 aria-expanded={trendOpen}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/20"
+                className="flex w-full flex-wrap items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/20"
               >
                 <ChevronDown
                   className={cn(
@@ -963,32 +1368,86 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     trendOpen && 'rotate-180',
                   )}
                 />
-                <MonitorTechIcon tone="success" size="xs" active={trendOpen}>
+                <MonitorTechIcon tone="success" size="xs">
                   <TrendingUp />
                 </MonitorTechIcon>
                 <span className="text-label font-medium text-foreground">
                   实收 / 成本 / 毛利趋势
                 </span>
                 <span className="hidden text-size-badge text-muted-foreground sm:inline">
-                  {data.window === '7d' ? '按天' : '按小时'} · 实时计算
+                  {trendMode === 'realtime'
+                    ? '近 30 分钟逐分钟'
+                    : data.window === '1h'
+                      ? '近 1 小时逐分钟'
+                      : data.window === '7d' || data.window === '30d'
+                        ? '按天'
+                        : '按小时'}{' '}
+                  · 实时计算
                 </span>
                 <span className="ml-auto flex shrink-0 items-center gap-2 text-size-badge tabular-nums text-muted-foreground">
-                  <PnlTrendSparkline trend={data.trend} profitCents={s.profitCents} />
+                  <PnlTrendSparkline trend={activeTrend} profitCents={s.profitCents} />
                   区间毛利 {fmtYuan(s.profitCents)}
                 </span>
               </button>
               {trendOpen ? (
                 <div className="border-t border-line-container px-3 pb-2 pt-2">
-                  <PnlTrendChart trend={data.trend} profitCents={s.profitCents} />
+                  <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-size-badge">
+                    <button
+                      type="button"
+                      onClick={() => setTrendMode('window')}
+                      className={cn(
+                        'rounded-md border px-1.5 py-0.5 transition-colors',
+                        trendMode === 'window'
+                          ? 'border-info/40 bg-info/10 text-info-text'
+                          : 'border-line-container text-muted-foreground hover:bg-muted',
+                      )}
+                    >
+                      窗口趋势
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTrendMode('realtime')}
+                      className={cn(
+                        'rounded-md border px-1.5 py-0.5 transition-colors',
+                        trendMode === 'realtime'
+                          ? 'border-info/40 bg-info/10 text-info-text'
+                          : 'border-line-container text-muted-foreground hover:bg-muted',
+                      )}
+                    >
+                      近 30 分钟实时
+                    </button>
+                    <span className="text-muted-foreground">
+                      {trendMode === 'realtime'
+                        ? `逐分钟实收 / 成本 / 毛利 · 近 30 分钟 ${realtimeCalls30m} 次成功调用`
+                        : '按窗口桶聚合 · 鼠标悬停查看各曲线数值'}
+                    </span>
+                  </div>
+                  {trendMode === 'realtime' && realtimeCalls30m === 0 ? (
+                    <div className="mb-1.5 rounded-md border border-line-container bg-muted/20 px-2.5 py-1.5 text-size-badge text-muted-foreground">
+                      近 30
+                      分钟暂无成功计费调用，曲线保持基线待命；切到“窗口趋势”查看所选区间的经营走势。
+                    </div>
+                  ) : null}
+                  <PnlTrendChart trend={activeTrend} profitCents={s.profitCents} />
                 </div>
               ) : null}
             </div>
 
-            <MultiplierAnalysisPanel analysis={data.multiplierAnalysis} />
+            <div ref={multRef}>
+              <MultiplierAnalysisPanel analysis={data.multiplierAnalysis} />
+            </div>
 
-            <ConnectivityAnalysisPanel connectivity={data.connectivity} />
+            <div ref={connRef}>
+              <ConnectivityAnalysisPanel
+                connectivity={data.connectivity}
+                onSelectModel={(model) => setSelectedModel({ model })}
+              />
+            </div>
 
-            <div className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
+            <div
+              ref={costRef}
+              className="group relative scroll-mt-16 overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30"
+            >
               <MonitorBeam delay="-5.6s" />
               <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
                 <MonitorTechIcon tone="info" size="sm">
@@ -996,8 +1455,45 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 </MonitorTechIcon>
                 <h2 className="text-label font-medium text-foreground">模型成本与利润明细</h2>
                 <span className="text-size-badge text-muted-foreground">
-                  对外调用与平台自用成本分账 · 共 {data.rows.length} 个模型
+                  对外调用与平台自用成本分账 · 共 {data.rowsTotal ?? data.rows.length} 个模型
+                  {data.rows.length < (data.rowsTotal ?? data.rows.length)
+                    ? ` · 当前仅返回前 ${data.rows.length} 个，聚合仍按全量计算`
+                    : ''}
                 </span>
+                <div className="ml-auto flex flex-wrap items-center gap-1">
+                  <select
+                    aria-label="模型明细排序"
+                    value={sortKey}
+                    onChange={(e) => setSortKey(e.target.value as CostSortKey)}
+                    className="h-6 rounded-md border border-line-container bg-shell-panel px-1.5 text-size-badge text-muted-foreground outline-none hover:text-foreground"
+                  >
+                    <option value="default">默认排序（异常/实收优先）</option>
+                    <option value="revenue">按实收排序</option>
+                    <option value="cost">按成本排序</option>
+                    <option value="profit">按毛利排序</option>
+                    <option value="calls">按调用次数排序</option>
+                    <option value="margin">按毛利率排序</option>
+                    <option value="coverage">按成本留痕率排序</option>
+                    <option value="name">按模型名排序</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={sortKey === 'default'}
+                    onClick={() => setSortDir((v) => (v === 'desc' ? 'asc' : 'desc'))}
+                    className="h-6 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                    title={sortKey === 'default' ? '选择排序字段后可切换升降序' : '切换升序 / 降序'}
+                  >
+                    {sortDir === 'desc' ? '降序' : '升序'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exportCsv}
+                    className="inline-flex h-6 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    title="导出当前筛选与排序后的全部模型明细（UTF-8 CSV）"
+                  >
+                    <Download className="h-3 w-3" /> 导出当前筛选
+                  </button>
+                </div>
               </div>
               {data.rows.length === 0 ? (
                 <div className="px-3 py-8 text-center text-label text-muted-foreground">
@@ -1062,7 +1558,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                               <th className="px-2 py-1.5 text-right font-normal">成本</th>
                               <th className="px-2 py-1.5 text-right font-normal">毛利</th>
                               <th className="px-2 py-1.5 text-right font-normal">毛利率</th>
-                              <th className="px-2 py-1.5 text-right font-normal">成本覆盖</th>
+                              <th className="px-2 py-1.5 text-right font-normal">成本留痕率</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1070,10 +1566,21 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                               const isGateway = r.source === 'gateway'
                               const isLoss = isLossRow(r)
                               const costUnknown = isCostUnknownRow(r)
+                              const costGap = rowCostGap(r)
+                              const revenueGap =
+                                r.source !== 'gateway' &&
+                                r.revenueCents > 0 &&
+                                r.costedRevenueCents < r.revenueCents
+                              const partialOnly = costUnknown && !revenueGap && r.costedCalls > 0
+                              const rowKey = `${r.source}:${r.model}`
+                              const isPinned = pinned.includes(rowKey)
                               return (
                                 <tr
-                                  key={`${r.source}:${r.model}`}
-                                  className="border-t border-line-container/70 hover:bg-muted/30"
+                                  key={rowKey}
+                                  className={cn(
+                                    'border-t border-line-container/70 hover:bg-muted/30',
+                                    isPinned && 'bg-warning/[0.04]',
+                                  )}
                                 >
                                   <td className="px-2 py-1.5">
                                     <span
@@ -1089,11 +1596,38 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                       {SOURCE_LABEL[r.source]}
                                     </span>
                                   </td>
-                                  <td
-                                    className="max-w-[320px] truncate px-2 py-1.5 font-mono text-size-caption"
-                                    title={r.model}
-                                  >
-                                    {r.model}
+                                  <td className="max-w-[320px] px-2 py-1.5 font-mono text-size-caption">
+                                    <div className="flex min-w-0 items-center gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => togglePin(rowKey)}
+                                        aria-label={
+                                          isPinned ? `取消置顶 ${r.model}` : `置顶 ${r.model}`
+                                        }
+                                        aria-pressed={isPinned}
+                                        title={isPinned ? '取消置顶' : '置顶该模型（保存在本机）'}
+                                        className={cn(
+                                          'shrink-0 rounded p-0.5 transition-colors hover:bg-muted',
+                                          isPinned
+                                            ? 'text-warning-text'
+                                            : 'text-muted-foreground/50 hover:text-foreground',
+                                        )}
+                                      >
+                                        <Pin
+                                          className={cn('h-3 w-3', isPinned && 'fill-current')}
+                                        />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setSelectedModel({ model: r.model, source: r.source })
+                                        }
+                                        className="min-w-0 truncate text-left font-mono text-size-caption text-foreground underline-offset-2 transition-colors hover:text-info-text hover:underline"
+                                        title={`${r.model} · 点击查看成本、倍率与连通性经营详情`}
+                                      >
+                                        {r.model}
+                                      </button>
+                                    </div>
                                   </td>
                                   <td className="px-2 py-1.5 text-right tabular-nums">{r.calls}</td>
                                   <td className="px-2 py-1.5 text-right tabular-nums">
@@ -1105,14 +1639,19 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                       costUnknown && 'text-warning-text',
                                     )}
                                     title={
-                                      costUnknown
+                                      costGap > 0
                                         ? isGateway
-                                          ? '缺上游成本留痕，未计入平台成本合计'
-                                          : '缺成本价，未计入毛利'
+                                          ? `${costGap} 次调用缺上游成本留痕，未计入平台成本合计；下方金额为已留痕部分`
+                                          : `${costGap} 次调用缺成本留痕；当前金额为已留痕部分，缺成本部分未计毛利`
                                         : undefined
                                     }
                                   >
-                                    {costUnknown ? '待补' : fmtYuan(r.costCents)}
+                                    {costGap >= r.calls && r.calls > 0
+                                      ? '待补'
+                                      : fmtYuan(r.costCents)}
+                                    {costGap > 0 && costGap < r.calls ? (
+                                      <span className="ml-0.5 text-size-badge">+{costGap}待补</span>
+                                    ) : null}
                                   </td>
                                   <td
                                     className={cn(
@@ -1124,9 +1663,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                   >
                                     {isGateway
                                       ? '成本中心'
-                                      : costUnknown
+                                      : revenueGap && r.costedRevenueCents <= 0
                                         ? '未计'
-                                        : fmtYuan(r.profitCents ?? 0)}
+                                        : `${fmtYuan(r.profitCents ?? 0)}${partialOnly || revenueGap ? '*' : ''}`}
                                   </td>
                                   <td
                                     className={cn(
@@ -1135,28 +1674,24 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                       costUnknown && 'text-muted-foreground',
                                     )}
                                   >
-                                    {isGateway || costUnknown || r.margin === null
+                                    {isGateway ||
+                                    (revenueGap && r.costedRevenueCents <= 0) ||
+                                    r.margin === null
                                       ? '—'
-                                      : fmtPct(r.margin)}
+                                      : `${fmtPct(r.margin)}${partialOnly || revenueGap ? '*' : ''}`}
                                   </td>
-                                  <td className="px-2 py-1.5 text-right tabular-nums">
-                                    {isGateway ? (
-                                      <span
-                                        className={cn(r.costCoverage < 1 && 'text-warning-text')}
-                                      >
-                                        {fmtPct(r.costCoverage)}
-                                      </span>
-                                    ) : r.revenueCents <= 0 ? (
-                                      <span className="text-muted-foreground">—</span>
-                                    ) : (
-                                      <span
-                                        className={cn(
-                                          r.revenueCostCoverage < 1 && 'text-warning-text',
-                                        )}
-                                      >
-                                        {fmtPct(r.revenueCostCoverage)}
-                                      </span>
-                                    )}
+                                  <td
+                                    className="px-2 py-1.5 text-right tabular-nums"
+                                    title={`全量成本留痕率 ${fmtPct(r.costCoverage)} · 有收入调用成本覆盖率 ${fmtPct(r.revenueCostCoverage)}`}
+                                  >
+                                    <span
+                                      className={cn(
+                                        r.costCoverage < 1 && 'text-warning-text',
+                                        r.costCoverage < 0.5 && 'text-danger-text',
+                                      )}
+                                    >
+                                      {fmtPct(r.costCoverage)}
+                                    </span>
                                   </td>
                                 </tr>
                               )
@@ -1164,16 +1699,24 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                           </tbody>
                         </table>
                       </div>
-                      {visibleCostRows.length > 6 ? (
+                      {costUnknownFootnote ? (
+                        <div className="border-t border-line-container/70 px-3 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
+                          *
+                          部分调用缺成本留痕时，毛利与毛利率仅按已留痕部分计算；成本列标出待补次数，全量口径见“成本留痕率”。点击模型名可查看经营详情。
+                        </div>
+                      ) : (
+                        <div className="border-t border-line-container/70 px-3 py-1.5 text-size-badge text-muted-foreground">
+                          点击任意模型名查看成本、倍率与连通性经营详情；置顶模型会排在最前并保存在本机。
+                        </div>
+                      )}
+                      {sortedCostRows.length > 6 ? (
                         <div className="flex justify-center border-t border-line-container/70 py-1.5">
                           <button
                             type="button"
                             onClick={() => setCostRowsExpanded((v) => !v)}
                             className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                           >
-                            {costRowsExpanded
-                              ? '收起明细'
-                              : `展开全部 ${visibleCostRows.length} 条`}
+                            {costRowsExpanded ? '收起明细' : `展开全部 ${sortedCostRows.length} 条`}
                             <ChevronDown
                               className={cn(
                                 'h-3 w-3 transition-transform',
@@ -1200,8 +1743,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   平台自用统计平台网关上游成本，单列为成本中心，不参与毛利；
                   媒体生成统计图像、视频等媒体生成记录，实收按实际扣除的智汇值计、成本按落账采购成本计；
                   消费端 AI 单列展示用户 AI 消耗的智汇值与对应成本，重复成本自动去重，
-                  不混入对外毛利合计。成本未知的调用只计收入、不计毛利，缺口在收入成本覆盖率中明示
-                  （零收入自用调用不拉低收入成本覆盖率）。
+                  不混入对外毛利合计。成本未知的调用只计收入、不计毛利；同时展示“全量成本留痕率”
+                  （有成本留痕的成功调用 ÷
+                  全部成功调用）与“有收入成本覆盖率”，零收入自用调用不拉低后者。
+                  已退款异步任务（refunded）不计入实收、已留痕成本与毛利，并在经营转化漏斗里单独列示原金额。
+                  时间窗口支持近 1 小时、今日、近 24 小时、近 7 天、近 30 天；近 1
+                  小时趋势按分钟聚合，24 小时按小时，7/30 天按天。
                 </p>
                 <p>
                   模型倍率：按「配置倍率 × 分时倍率」计算当前有效倍率；挂牌毛利率按「1 −
@@ -1210,15 +1757,28 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 </p>
                 <p>
                   连通性：只统计真实业务调用（已排除测试调用）；错误率超过 20% 且样本不少于 3
-                  次的模型标为异常；QPS / RPM / TPS 取最近 5 分钟均值，生成速度按成功调用的输出
-                  Token ÷（总耗时 − 首字耗时）估算；探测状态来自模型配置最近一次连通性测试。
-                  错误分类、延迟分位与质量评级沿用模型遥测同一套口径。
+                  次的模型标为异常；实时吞吐以最近 1 分钟为主指标、近 5
+                  分钟为参考；生成速度按成功调用的输出 Token ÷（总耗时 −
+                  首字耗时）估算；探测状态来自模型配置最近一次连通性测试，超过 24 小时标记过期。
+                  错误分类、延迟分位、质量评级沿用模型遥测同一套口径；页面顶部显示“窗口评级”，请结合“近
+                  1 小时实时样本 / 最近调用 /
+                  当前静默”判断此刻状态。连通性明细不再截断，展示窗口内全部活跃模型。
                 </p>
               </div>
             </details>
           </>
         ) : null}
       </div>
+      <ModelDetailDrawer
+        open={!!selectedModel}
+        model={selectedModel?.model ?? ''}
+        source={selectedModel?.source ?? selectedProfitRow?.source ?? 'relay'}
+        profitRow={selectedProfitRow}
+        multiplierRow={selectedMultiplierRow}
+        connectivityRow={selectedConnectivityRow}
+        windowLabel={WINDOW_LABEL[win]}
+        onClose={() => setSelectedModel(null)}
+      />
     </div>
   )
 }

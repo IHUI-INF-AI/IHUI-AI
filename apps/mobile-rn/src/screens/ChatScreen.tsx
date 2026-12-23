@@ -803,7 +803,6 @@ export function ChatScreen() {
     isRecording,
     recordingDuration,
     onInputAddImage,
-    onInputTakePhoto,
     onInputRemoveFile,
     onInputVoiceToggle,
     onInputVoiceStart,
@@ -999,7 +998,7 @@ export function ChatScreen() {
   // 端侧模型(2026-11-28):输入停顿期预热意图分类,发送时同步读判据 —— 发送链零 await,
   // 不会把端侧推理的耗时加到首字延迟上;模型不可用时内部自动回落关键词。
   const onDeviceIntent = useOnDeviceIntent()
-  // 功能面板（真实面板内容由 functionPanelItems 渲染，已对接模型切换/清空/导出/分享/素材等能力）
+  // 功能面板/来源面板占位弹窗(对齐 Uniapp function-handle / source-handle,后续任务对接真实面板)
   const [functionPanelVisible, setFunctionPanelVisible] = useState<boolean>(false)
   // 无限画布只允许在 AI 对话屏内使用(2026-12-19):在对话屏内整屏承载画布,返回即回到对话。
   const [canvasOpen, setCanvasOpen] = useState<boolean>(Boolean(route.params?.openCanvas))
@@ -2563,7 +2562,8 @@ export function ChatScreen() {
     setPrompt(value)
   }
 
-  // ── 输入框焦点与功能面板事件（已接线至真实输入区和面板） ──
+  // ── BottomActionBar 其余事件 stub(对齐 Uniapp 30+ 事件,后续 H22 补全) ──
+  // H22 接线:handleInputFocus/handleInputBlur 记录键盘焦点状态 inputFocused(供 isInputFocused 等 UI 调整)。
   const handleInputFocus = (): void => setInputFocused(true)
   const handleInputBlur = (): void => setInputFocused(false)
 
@@ -3055,7 +3055,7 @@ export function ChatScreen() {
 
   /**
    * icon-click:图标按钮点击(按 type 分发,对齐 Uniapp handleIconClick(type))。
-   * album → 相册选图;camera → 系统相机拍照;file / wxfile → 文件选择上传。
+   * album → 相册选图;camera → 相机拍摄(待接原生,占位提示);file / wxfile → 文件选择上传。
    */
   const handleIconClick = (type: BottomActionBarIconType): void => {
     if (type === 'album') {
@@ -3063,7 +3063,7 @@ export function ChatScreen() {
       return
     }
     if (type === 'camera') {
-      void onInputTakePhoto()
+      showToast('info', t('chat.camSoonHint'))
       return
     }
     // file / wxfile → 文件选择上传(复用 handleFileUpload DocumentPicker 流程)
@@ -3348,8 +3348,10 @@ export function ChatScreen() {
         onOpen={() => setTurnTraceVisible(true)}
       />,
     )
-    // 交互帧：AI 提问在输入条上方浮层作答（QuestionDock），业务表单在消息流内填报；
-    // 这里仅挂业务表单卡，二者均由真实交互组件承载。
+    // D135 交互帧最小可视态(列表条目):AI 提问 / 业务表单请求帧到了就得看得见;
+    // 完整弹窗 + 作答/填报续流属后续票面,此处刻意只读不写(不造假可交互控件)
+    // 2026-12-14:AI 提问卡迁到输入条上方的浮层位(见渲染尾部 QuestionDock),
+    // 这里只留业务表单卡 —— 表单属于消息流的一部分,提问卡要贴在输入框上。
     if (pendingForms.length > 0) {
       nodes.push(
         <View key="interaction-frames" style={styles.interactionCard}>
@@ -4187,6 +4189,9 @@ export function ChatScreen() {
             onInputAddImage={onInputAddImage}
             onInputAddFile={() => void handleFileUpload()}
             onInputRemoveFile={onInputRemoveFile}
+            onInputClear={() => {}}
+            onInputVoiceStart={() => {}}
+            onInputVoiceEnd={() => {}}
             colorScheme={resolvedTheme}
             onNavigate={onNavigate}
             onToast={handleOnToast}

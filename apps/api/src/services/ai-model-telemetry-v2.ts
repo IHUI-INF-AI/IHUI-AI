@@ -915,6 +915,15 @@ export interface LiveConnectivityReport {
     activeModels: number
     degradedModels: number
     errorModels: number
+    realtime1m: {
+      calls: number
+      errors: number
+      errorRate: number | null
+      tokens: number
+      qps: number
+      rpm: number
+      tps: number
+    }
     realtime5m: {
       calls: number
       errors: number
@@ -924,6 +933,9 @@ export interface LiveConnectivityReport {
       rpm: number
       tps: number
     }
+    lastCallAt: string | null
+    lastSuccessAt: string | null
+    lastErrorAt: string | null
     last1h: {
       calls: number
       errors: number
@@ -972,6 +984,7 @@ export async function collectLiveModelConnectivity(
   const sourceExpr = sql<string>`case when ${llmCallLogs.metadata} ->> 'writer' = ${LIVE_CONNECTIVITY_GATEWAY_WRITER} then 'gateway' else 'relay' end`
   const bucketExpr = sql<string>`to_char(date_trunc(${range.bucketTrunc}, ${llmCallLogs.createdAt} at time zone 'Asia/Shanghai'), ${range.bucketFmt})`
 
+  const oneMinIso = new Date(until.getTime() - 60_000).toISOString()
   const fiveMinIso = new Date(until.getTime() - 5 * 60_000).toISOString()
   const oneHourIso = new Date(until.getTime() - 3600_000).toISOString()
   const twoHourIso = new Date(until.getTime() - 2 * 3600_000).toISOString()
@@ -985,6 +998,13 @@ export async function collectLiveModelConnectivity(
         .select({
           calls: sql<number>`count(*)::int`,
           successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
+          lastCallAt: sql<Date | string | null>`max(${llmCallLogs.createdAt})`,
+          lastSuccessAt: sql<
+            Date | string | null
+          >`max(${llmCallLogs.createdAt}) filter (where ${llmCallLogs.status} in ('success', 'partial'))`,
+          lastErrorAt: sql<
+            Date | string | null
+          >`max(${llmCallLogs.createdAt}) filter (where ${errorCondition})`,
           ...errorCounts,
           ...latencyAgg,
           ...tokenAgg,
@@ -1047,6 +1067,9 @@ export async function collectLiveModelConnectivity(
         .where(and(isNull(aiModelConfig.ownerUuid), eq(aiModelConfig.enabled, true))),
       dbRead
         .select({
+          calls1m: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${oneMinIso}::timestamptz)::int`,
+          errors1m: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${oneMinIso}::timestamptz and ${errorCondition})::int`,
+          tokens1m: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}) filter (where ${llmCallLogs.createdAt} >= ${oneMinIso}::timestamptz), 0)::bigint`,
           calls5m: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${fiveMinIso}::timestamptz)::int`,
           errors5m: sql<number>`count(*) filter (where ${llmCallLogs.createdAt} >= ${fiveMinIso}::timestamptz and ${errorCondition})::int`,
           tokens5m: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}) filter (where ${llmCallLogs.createdAt} >= ${fiveMinIso}::timestamptz), 0)::bigint`,
@@ -1247,6 +1270,9 @@ export async function collectLiveModelConnectivity(
   })
 
   const rt = realtimeRes[0]
+  const calls1m = toSafeCount(rt?.calls1m)
+  const errors1m = toSafeCount(rt?.errors1m)
+  const tokens1m = toSafeCount(rt?.tokens1m)
   const calls5m = toSafeCount(rt?.calls5m)
   const errors5m = toSafeCount(rt?.errors5m)
   const tokens5m = toSafeCount(rt?.tokens5m)
@@ -1290,6 +1316,15 @@ export async function collectLiveModelConnectivity(
       activeModels,
       degradedModels,
       errorModels,
+      realtime1m: {
+        calls: calls1m,
+        errors: errors1m,
+        errorRate: ratio(errors1m, calls1m),
+        tokens: tokens1m,
+        qps: Number((calls1m / 60).toFixed(3)),
+        rpm: calls1m,
+        tps: Number((tokens1m / 60).toFixed(3)),
+      },
       realtime5m: {
         calls: calls5m,
         errors: errors5m,
@@ -1299,6 +1334,9 @@ export async function collectLiveModelConnectivity(
         rpm: Number((calls5m / 5).toFixed(2)),
         tps: Number((tokens5m / 300).toFixed(3)),
       },
+      lastCallAt: toIso(overall?.lastCallAt),
+      lastSuccessAt: toIso(overall?.lastSuccessAt),
+      lastErrorAt: toIso(overall?.lastErrorAt),
       last1h: { calls: calls1h, errors: errors1h, errorRate: last1hRate, tokens: tokens1h },
       previous1h: { calls: callsPrev1h, errors: errorsPrev1h, errorRate: prev1hRate },
       errorRateDelta: last1hRate !== null && prev1hRate !== null ? last1hRate - prev1hRate : null,
@@ -1313,7 +1351,7 @@ export async function collectLiveModelConnectivity(
     },
     series,
     realtimeSeries,
-    rows: mappedRows.slice(0, 40),
+    rows: mappedRows,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
