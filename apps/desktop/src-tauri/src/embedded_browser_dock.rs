@@ -3140,6 +3140,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         };
         let families_json =
             serde_json::to_string(&families).unwrap_or_else(|_| "[]".to_string());
+        let fallback_family = if profile == "macos" { "Helvetica" } else { "Arial" };
+        let fallback_json =
+            serde_json::to_string(fallback_family).unwrap_or_else(|_| "\"Arial\"".to_string());
         let font_js = r#"(function () {
   if (window.__ihuiFontProfilePatched) return;
   try { Object.defineProperty(window, '__ihuiFontProfilePatched', { value: true, configurable: true }); } catch (e) {}
@@ -3181,9 +3184,37 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       };
     }
   } catch (e) {}
+  const FALLBACK = __FALLBACK__;
+  const GENERIC = new Set(['sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', '-apple-system', 'blinkmacsystemfont', 'inherit', 'initial', 'unset']);
+  const normalizeFont = function (raw) {
+    const m = String(raw || '').match(/^([\s\S]*?\d+(?:\.\d+)?px(?:\s*\/\s*[^\s]+)?\s+)(.+)$/i);
+    if (!m) return raw;
+    const first = m[2].split(',')[0].trim().replace(/^["']|["']$/g, '');
+    if (!first) return raw;
+    const lower = first.toLowerCase();
+    if (GENERIC.has(lower) || ALLOWED.has(lower)) return raw;
+    return m[1] + JSON.stringify(FALLBACK);
+  };
+  const patchCanvasFont = function (proto) {
+    if (!proto || proto.__ihuiCanvasFontPatched) return;
+    const desc = Object.getOwnPropertyDescriptor(proto, 'font');
+    if (!desc || typeof desc.set !== 'function' || desc.configurable === false) return;
+    try {
+      Object.defineProperty(proto, '__ihuiCanvasFontPatched', { value: true, configurable: true });
+      Object.defineProperty(proto, 'font', {
+        configurable: true,
+        enumerable: desc.enumerable,
+        get: desc.get,
+        set: function (value) { return desc.set.call(this, normalizeFont(value)); }
+      });
+    } catch (e) {}
+  };
+  try { patchCanvasFont(window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype); } catch (e) {}
+  try { patchCanvasFont(window.OffscreenCanvasRenderingContext2D && OffscreenCanvasRenderingContext2D.prototype); } catch (e) {}
 })();
 "#
-            .replace("__FAMILIES__", &families_json);
+            .replace("__FAMILIES__", &families_json)
+            .replace("__FALLBACK__", &fallback_json);
         js.push_str(&font_js);
     }
     if let Some(voices) = speech_voices {
@@ -15009,6 +15040,9 @@ mod tests {
         assert!(lf_js.contains("queryLocalFonts"));
         assert!(lf_js.contains("Helvetica Neue"));
         assert!(lf_js.contains("__ihuiFontCheckPatched"));
+        assert!(lf_js.contains("__ihuiCanvasFontPatched"));
+        assert!(lf_js.contains("normalizeFont"));
+        assert!(lf_js.contains("CanvasRenderingContext2D"));
 
         let mut public_ip_only = default_container();
         public_ip_only.webrtc_public_ip = Some("45.77.12.34".to_string());
