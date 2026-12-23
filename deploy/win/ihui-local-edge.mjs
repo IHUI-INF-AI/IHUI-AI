@@ -3300,6 +3300,7 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/docs/manual/agent',
   '/docs/manual/ai-chat',
   '/docs/manual/faq',
+  '/docs/manual/developer-access',
 ]
 const PUBLIC_PAGE_ROUTES = new Map([
   ['/en', '/en'],
