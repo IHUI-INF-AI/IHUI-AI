@@ -14090,7 +14090,8 @@
       "messageDeleted": "メッセージを削除しました",
       "operationFailed": "操作に失敗しました",
       "regenerating": "再生成中…",
-      "branching": "ブランチを作成中…"
+      "branching": "ブランチを作成中…",
+      "actionFailedRetry": "操作に失敗しました。しばらくしてからもう一度お試しください。"
     },
     "toolCallSkipped": "スキップ済み(重複呼び出し)",
     "tplCode": "コード",
@@ -14552,7 +14553,27 @@
     "workspaceContextCurrentPage": "現在のページ",
     "workspaceContextRemoveAria": "現在のページコンテキストを削除",
     "workspaceContextUpdate": "現在のページコンテキストを更新",
-    "workspaceContextQuote": "現在のページを引用"
+    "workspaceContextQuote": "現在のページを引用",
+    "realtimeVoiceAria": "リアルタイム音声対話",
+    "realtimeVoiceStateIdle": "準備ができたら押してください",
+    "realtimeVoiceStateConnecting": "接続中",
+    "realtimeVoiceStateListening": "聞いています",
+    "realtimeVoiceStateThinking": "考え中",
+    "realtimeVoiceStateSpeaking": "話しています",
+    "realtimeVoiceStateError": "問題が発生しました",
+    "realtimeVoiceHintIdle": "マイクを押して話しかけてください",
+    "realtimeVoiceHintConnecting": "音声を接続しています…",
+    "realtimeVoiceHintListening": "どうぞ、聞いています",
+    "realtimeVoiceHintThinking": "聞き取りました、整理しています",
+    "realtimeVoiceHintSpeaking": "話しています。いつでも中断できます",
+    "realtimeVoiceHintError": "マイクまたはネットワークを確認してください",
+    "realtimeVoiceFirstAudio": "初回応答 {ms} ミリ秒",
+    "realtimeVoiceInterrupt": "中断",
+    "realtimeVoiceEnd": "会話を終了",
+    "realtimeVoiceStart": "会話を開始",
+    "realtimeVoiceFileTest": "音声ファイルでテスト",
+    "realtimeVoiceClose": "リアルタイム音声を閉じる",
+    "resizeComposerAria": "入力欄の高さを調整"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",

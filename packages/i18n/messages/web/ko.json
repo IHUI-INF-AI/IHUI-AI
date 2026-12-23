@@ -14090,7 +14090,8 @@
       "messageDeleted": "메시지 삭제됨",
       "operationFailed": "작업 실패",
       "regenerating": "재생성 중…",
-      "branching": "분기 생성 중…"
+      "branching": "분기 생성 중…",
+      "actionFailedRetry": "작업에 실패했습니다. 잠시 후 다시 시도하세요."
     },
     "toolCallSkipped": "건너뜀(중복 호출)",
     "tplCode": "코드 생성",
@@ -14552,7 +14553,27 @@
     "workspaceContextCurrentPage": "현재 페이지",
     "workspaceContextRemoveAria": "현재 페이지 컨텍스트 제거",
     "workspaceContextUpdate": "현재 페이지 컨텍스트 업데이트",
-    "workspaceContextQuote": "현재 페이지 인용"
+    "workspaceContextQuote": "현재 페이지 인용",
+    "realtimeVoiceAria": "실시간 음성 대화",
+    "realtimeVoiceStateIdle": "준비되면 눌러 주세요",
+    "realtimeVoiceStateConnecting": "연결 중",
+    "realtimeVoiceStateListening": "듣고 있어요",
+    "realtimeVoiceStateThinking": "생각 중",
+    "realtimeVoiceStateSpeaking": "말하고 있어요",
+    "realtimeVoiceStateError": "문제가 발생했어요",
+    "realtimeVoiceHintIdle": "마이크를 눌러 바로 말하세요",
+    "realtimeVoiceHintConnecting": "소리를 연결하고 있어요…",
+    "realtimeVoiceHintListening": "말씀하세요, 듣고 있어요",
+    "realtimeVoiceHintThinking": "들었어요, 정리해 볼게요",
+    "realtimeVoiceHintSpeaking": "말하고 있어요. 언제든 끼어들 수 있어요",
+    "realtimeVoiceHintError": "마이크나 네트워크를 확인하세요",
+    "realtimeVoiceFirstAudio": "첫 응답 {ms}ms",
+    "realtimeVoiceInterrupt": "끼어들기",
+    "realtimeVoiceEnd": "대화 종료",
+    "realtimeVoiceStart": "대화 시작",
+    "realtimeVoiceFileTest": "오디오 파일로 테스트",
+    "realtimeVoiceClose": "실시간 음성 닫기",
+    "resizeComposerAria": "입력창 높이 조절"
   },
   "chatHistory": {
     "selectModeAriaLabel": "작업 다중 선택 모드 전환",
