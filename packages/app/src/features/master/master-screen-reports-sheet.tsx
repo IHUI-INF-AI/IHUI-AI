@@ -423,15 +423,16 @@ export function MasterReportsSheet({
             ) : null}
           </View>
           {onCopyBriefing && hasItems ? (
-            <Tappable
+            <Button
+              variant="outline"
+              size="mini"
               style={styles.headerAction}
               onPress={() => void handleCopyBriefing()}
-              accessibilityRole="button"
               accessibilityLabel={t('master.reports.copyBriefingA11y')}
             >
               <Copy size={ICON_SIZES.md} color={tk.text.secondary} />
               <Text style={styles.headerActionText}>{t('master.reports.copy')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
           {onRefresh ? (
             <Button

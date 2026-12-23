@@ -128,17 +128,21 @@ export function CourseHomeworkScreen({
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {items.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <ClipboardList size={ICON_SIZES['3xl']} color={tk.text.secondary} strokeWidth={1.6} />
-            <EmptyState
-              colorScheme={colorScheme}
-              bare
-              title={t('learnHomework.empty')}
-              barePadding="none"
-              bareSize="label"
-              bareTone="medium"
-            />
-          </View>
+          <EmptyState
+            bare
+            icon={
+              <ClipboardList
+                size={ICON_SIZES['3xl']}
+                color={tk.text.secondary}
+                strokeWidth={1.6}
+              />
+            }
+            colorScheme={colorScheme}
+            title={t('learnHomework.empty')}
+            barePadding="2xl"
+            bareSize="label"
+            bareTone="medium"
+          />
         ) : (
           items.map((item) => {
             const selected = item.id === selectedId
@@ -267,18 +271,6 @@ function createStyles(tk: AppThemeTokens) {
     scroll: {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacingFor.cardGap,
-    },
-    /* 空态 */
-    emptyCard: {
-      marginTop: rnSpacing.lg,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xl'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderStyle: 'dashed',
-      borderColor: 'transparent',
     },
     // emptyText 已收编到共享 EmptyState bare 档(2026-12-14)。
     /* 作业卡 */

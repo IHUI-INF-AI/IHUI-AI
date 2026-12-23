@@ -413,10 +413,12 @@ export function PlanDetailScreen({
           </View>
 
           {versions.length === 0 ? (
-            <View style={{ gap: rnSpacing['2xs'] }}>
-              <Text style={styles.emptyTitle}>{t('planPage.versionsEmpty')}</Text>
-              <Text style={styles.emptyDesc}>{t('planPage.versionsEmptyHint')}</Text>
-            </View>
+            <EmptyState
+              dense
+              title={t('planPage.versionsEmpty')}
+              desc={t('planPage.versionsEmptyHint')}
+              colorScheme={colorScheme}
+            />
           ) : (
             <View style={styles.chipRow}>
               <OptionChip
@@ -579,7 +581,14 @@ export function PlanDetailScreen({
               </View>
 
               {diffSameVersion ? (
-                <Text style={styles.emptyDesc}>{t('planPage.compareSameVersion')}</Text>
+                <EmptyState
+                  bare
+                  title={t('planPage.compareSameVersion')}
+                  bareSize="label"
+                  bareTone="secondary"
+                  barePadding="sm"
+                  colorScheme={colorScheme}
+                />
               ) : null}
 
               <View style={styles.diffSummaryRow}>
@@ -612,7 +621,14 @@ export function PlanDetailScreen({
                 </Text>
               ) : null}
               {diff.changes.length === 0 ? (
-                <Text style={styles.emptyDesc}>{t('planPage.diffNoChanges')}</Text>
+                <EmptyState
+                  bare
+                  title={t('planPage.diffNoChanges')}
+                  bareSize="label"
+                  bareTone="secondary"
+                  barePadding="sm"
+                  colorScheme={colorScheme}
+                />
               ) : (
                 diff.changes.map((change) => (
                   <View
@@ -669,7 +685,14 @@ export function PlanDetailScreen({
           </View>
 
           {displaySteps.length === 0 ? (
-            <Text style={styles.emptyDesc}>{t('planPage.stepEmpty')}</Text>
+            <EmptyState
+              bare
+              title={t('planPage.stepEmpty')}
+              bareSize="label"
+              bareTone="secondary"
+              barePadding="sm"
+              colorScheme={colorScheme}
+            />
           ) : (
             displaySteps.map((step, i) => {
               const statusPalette = PLAN_PALETTE[step.status]

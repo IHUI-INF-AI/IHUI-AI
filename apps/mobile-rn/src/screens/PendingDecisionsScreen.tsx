@@ -13,7 +13,7 @@
 // 落点说明:共享通知屏(packages/app)无头部插槽且本车道禁改,故收件箱落独立屏 + 设置入口。
 import BlockLoading from '../components/common/Loading'
 import { useCallback, useEffect, useState } from 'react'
-import { ErrorToast } from '@ihui/rn-app'
+import { EmptyState, ErrorState } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   badgeTextStyle,
@@ -21,7 +21,6 @@ import {
   cardSurface,
   Tappable,
   Refreshable,
-  Button,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -37,6 +36,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
@@ -77,6 +77,7 @@ function fmt(iso: string | null, locale: string): string {
 
 export default function PendingDecisionsScreen() {
   const { t, locale } = useI18n()
+  const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const [items, setItems] = useState<PendingDecisionItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -149,16 +150,15 @@ export default function PendingDecisionsScreen() {
           {loading ? (
             <BlockLoading />
           ) : error ? (
-            <View style={styles.centerBox}>
-              <ErrorToast message={error} />
-              <Button variant="outline" size="regular" onPress={() => void load()}>
-                <Text style={styles.outlineText}>{t('pendingDecisions.retry')}</Text>
-              </Button>
-            </View>
+            <ErrorState
+              dense
+              message={error}
+              onRetry={() => void load()}
+              retryLabel={t('pendingDecisions.retry')}
+              colorScheme={resolvedTheme}
+            />
           ) : items.length === 0 ? (
-            <View style={styles.centerBox}>
-              <Text style={styles.emptyTitle}>{t('pendingDecisions.empty')}</Text>
-            </View>
+            <EmptyState dense title={t('pendingDecisions.empty')} colorScheme={resolvedTheme} />
           ) : (
             items.map((item) => {
               const overdue = isPendingDecisionOverdue(item.createdAt, now)
@@ -228,14 +228,6 @@ function makeStyles() {
       color: tokens.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
-    emptyTitle: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
-    },
-
-    outlineText: { fontSize: rnType.body.size, color: tokens.text.primary },
     itemRow: {
       gap: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['sm-loose'],

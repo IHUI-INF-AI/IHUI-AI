@@ -7,8 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { InlineAiAsk } from '../../components/InlineAiAsk'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
 
@@ -85,15 +84,12 @@ export function BusinessCardManageScreen({
             </Button>
           </View>
           {cards.length === 0 ? (
-            <View style={styles.emptyBlock}>
-              <Text style={styles.empty}>{t('businessCardManage.emptyMine')}</Text>
-              <View style={styles.emptyAction}>
-                <InlineAiAsk
-                  prompt={t('businessCardManage.aiAskCreate')}
-                  colorScheme={colorScheme}
-                />
-              </View>
-            </View>
+            <EmptyState
+              dense
+              title={t('businessCardManage.emptyMine')}
+              aiPrompt={t('businessCardManage.aiAskCreate')}
+              colorScheme={colorScheme}
+            />
           ) : (
             cards.map((card) => (
               <View key={card.id} style={styles.cardRow}>
@@ -139,15 +135,12 @@ export function BusinessCardManageScreen({
             {t('businessCardManage.favorites')}
           </Text>
           {favorites.length === 0 ? (
-            <View style={styles.emptyBlock}>
-              <Text style={styles.empty}>{t('businessCardManage.emptyFavorites')}</Text>
-              <View style={styles.emptyAction}>
-                <InlineAiAsk
-                  prompt={t('businessCardManage.aiAskFavorite')}
-                  colorScheme={colorScheme}
-                />
-              </View>
-            </View>
+            <EmptyState
+              dense
+              title={t('businessCardManage.emptyFavorites')}
+              aiPrompt={t('businessCardManage.aiAskFavorite')}
+              colorScheme={colorScheme}
+            />
           ) : (
             favorites.map((card) => (
               <View key={card.id} style={styles.cardRow}>
@@ -196,19 +189,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
-    emptyBlock: {
-      alignItems: 'center',
-      paddingTop: rnSpacing.lg,
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing['2xs'],
-    },
-    empty: {
-      textAlign: 'center',
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
-    emptyAction: { alignSelf: 'center' },
     cardRow: {
       ...cardSurface(tk),
       flexDirection: 'row',

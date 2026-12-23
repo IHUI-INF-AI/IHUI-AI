@@ -447,7 +447,7 @@ const RULES = [
   // 存量按棘轮只报数(见 scripts/data/rn-ui-single-source-baseline.json),只拦本次新增。
   {
     id: 'R31',
-    label: '手搓空态(自绘 emptyText/emptyWrap 等样式键,未走 ScreenStates.EmptyState)',
+    label: '手搓空态(本地 emptyText/emptyWrap/emptyTitle/emptyDesc/emptyBlock/emptyCard 等样式自绘,未走 ScreenStates.EmptyState)',
     count: countHandRolledEmpty,
     fix: '空态一律走共享层 ScreenStates.EmptyState:整屏用完整档(icon/title/desc/actionLabel+onAction),列表行内紧凑文案用 bare 档(bareSize 取 caption|bodySm|body|label,barePadding 按外层留白选 none|lg|xl|2xl…);禁在屏内自绘 emptyWrap/emptyText/emptyItem 一套',
   },
@@ -1001,11 +1001,15 @@ function countButtonLabelWithoutTone(text, rel) {
  */
 const R31_EMPTY_KEYS =
   /\b(?:emptyText|emptyWrap|emptyItem|emptyBox|emptyTip|emptyContainer|emptyStateText|emptyStateWrap)\s*:\s*\{/
+// 2026-12-24 扩面:空态标题/描述/块/卡也是自绘空态指纹,即便同文件已引 EmptyState 仍要拦
+const R31_EMPTY_LAYOUT_KEYS = /\b(?:emptyTitle|emptyDesc|emptyBlock|emptyCard)\s*:\s*\{/
 const R31_EXEMPT = /empty-exempt:\s*\S/
 function countHandRolledEmpty(text, rel, raw) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  if (!R31_EMPTY_KEYS.test(mask)) return 0
+  const legacyHit = R31_EMPTY_KEYS.test(mask)
+  const layoutHit = R31_EMPTY_LAYOUT_KEYS.test(mask)
+  if (!legacyHit && !layoutHit) return 0
   // 2026-12-16 补词缝:原判据只要出现 EmptyState 字样就整文件放行,屏内自建
   // function EmptyState() 反而成了免检牌。现只认「真的消费了共享出口」:从 ScreenStates /
   // 或从 @ihui/rn-app(ScreenStates 同源转出)引入 EmptyState。
@@ -1013,7 +1017,8 @@ function countHandRolledEmpty(text, rel, raw) {
     /import\s+[^;\n]*\bEmptyState\b[^;\n]*from\s+['"](?:@ihui\/rn-app|[^'"]*ScreenStates)['"]/.test(
       mask,
     )
-  if (sharedEmpty) return 0
+  // 旧键族可吃 sharedEmpty 豁免;新空态版式键(标题/描述/块/卡)必须真正改用 EmptyState 组件
+  if (sharedEmpty && !layoutHit) return 0
   const rawLines = (raw ?? text).split('\n')
   for (let i = 0; i < rawLines.length; i++) {
     if (R31_EXEMPT.test(rawLines[i])) return 0
@@ -2651,8 +2656,7 @@ function countHandRolledOptionChip(text, rel) {
       activeChip ||
       classChip ||
       styleChip ||
-      (baseChip &&
-        (role === 'radio' || role === 'checkbox' || role === 'tab' || role === 'button'))
+      baseChip
     ) {
       n += 1
       continue
@@ -4872,6 +4876,25 @@ function selfTest() {
       want: 1,
       rel: 'apps/mobile-rn/src/components/ModelList.tsx',
     },
+    // R31 扩面(2026-12-24):已引入 EmptyState 的文件自绘 emptyTitle/emptyDesc/emptyBlock/emptyCard 仍要拦
+    {
+      text: "import { EmptyState } from '../../components/ScreenStates'\nconst s = StyleSheet.create({ emptyTitle: { fontSize: 16 } })\n<EmptyState bare title={t} colorScheme={cs} />",
+      id: 'R31',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
+    },
+    {
+      text: "import { EmptyState } from '../../components/ScreenStates'\nconst s = StyleSheet.create({ emptyCard: { padding: 16 } })",
+      id: 'R31',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
+    },
+    {
+      text: "import { EmptyState } from '../../components/ScreenStates'\n// empty-exempt: 卡片内嵌表单空态不是整屏空态\nconst s = StyleSheet.create({ emptyTitle: { fontSize: 16 } })",
+      id: 'R31',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
+    },
     // R33:本地同名组件声明拦下;共享 import 与唯一实现自身放行
     {
       text: 'function Avatar({ uri }) { return null }',
@@ -5212,7 +5235,7 @@ function selfTest() {
     {
       text: '<Tappable style={styles.pageChip} onPress={f} accessibilityRole="link"><Text>打开</Text></Tappable>',
       id: 'R38',
-      want: 0,
+      want: 1,
       rel: 'packages/app/src/features/x/XScreen.tsx',
     },
     {

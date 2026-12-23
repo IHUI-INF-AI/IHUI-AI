@@ -103,18 +103,12 @@ export function FollowScreen({
             <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : (
             <View style={styles.emptyWrap}>
-              <EmptyState title={emptyLabel ?? t('follow.empty')} colorScheme={colorScheme} />
-              {emptyAction ? (
-                <Button
-                  variant="default"
-                  size="regular"
-                  style={styles.emptyAction}
-                  onPress={emptyAction.onPress}
-                  accessibilityLabel={emptyAction.label}
-                >
-                  <Text style={styles.emptyActionText}>{emptyAction.label}</Text>
-                </Button>
-              ) : null}
+              <EmptyState
+                title={emptyLabel ?? t('follow.empty')}
+                actionLabel={emptyAction?.label}
+                onAction={emptyAction?.onPress}
+                colorScheme={colorScheme}
+              />
               {renderEmptyExtra ? renderEmptyExtra() : null}
             </View>
           )
@@ -220,15 +214,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     emptyWrap: { alignItems: 'center', paddingVertical: rnSpacing['3xl'] },
-    emptyAction: {
-      marginTop: rnSpacing.md,
-      paddingHorizontal: rnSpacing.lg,
-    },
-    emptyActionText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.brand.ctaForeground,
-    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
