@@ -182,6 +182,25 @@ describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
     expect(fonts[b2FontId]).toContain('<b/>')
     expect(b2FontId).not.toBe(fontId)
     expect(styleIndexOf('A2')).toBe(0)
+
+    const resetFont = await patchXlsxCellStyles(patched.bytes!, [
+      { sheet: '成绩', ref: 'A1', patch: { fontFamily: null } },
+    ])
+    expect(resetFont.bytes).toBeTruthy()
+    const resetZip = await JSZip.loadAsync(resetFont.bytes!)
+    const resetStyles = await resetZip.file('xl/styles.xml')!.async('string')
+    const resetSheet = await resetZip.file('xl/worksheets/sheet1.xml')!.async('string')
+    const resetTag = /<c r="A1"[^>]*>/.exec(resetSheet)?.[0] ?? ''
+    const resetStyle = Number(/ s="(\d+)"/.exec(resetTag)?.[1] ?? '0')
+    const resetXfs = [...resetStyles.matchAll(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g)].map(
+      (match) => match[0],
+    )
+    const resetFontId = Number(/\bfontId="(\d+)"/.exec(resetXfs[resetStyle] ?? '')?.[1] ?? '0')
+    const resetFonts = [
+      ...resetStyles.matchAll(/<font\b[^>]*?>[\s\S]*?<\/font>|<font\b[^>]*?\/>/g),
+    ].map((match) => match[0])
+    expect(resetFonts[resetFontId]).toContain('<name val="Calibri"/>')
+    expect(resetFonts[resetFontId]).not.toContain('微软雅黑')
   })
 
   it('样式可清除：关闭加粗并清空颜色、填充、对齐与数字格式', async () => {

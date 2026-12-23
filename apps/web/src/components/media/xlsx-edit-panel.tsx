@@ -129,6 +129,17 @@ interface SelectionRect {
 const EMPTY_HISTORY: HistoryState = { past: [], future: [] }
 const EMPTY_STATE: WorkbookState = { sheets: [], activeId: '' }
 
+const FONT_FAMILIES = [
+  { value: '', label: '字体' },
+  { value: '宋体', label: '宋体' },
+  { value: '黑体', label: '黑体' },
+  { value: '微软雅黑', label: '微软雅黑' },
+  { value: '楷体', label: '楷体' },
+  { value: '仿宋', label: '仿宋' },
+  { value: '等线', label: '等线' },
+  { value: 'Arial', label: 'Arial' },
+  { value: 'Times New Roman', label: 'Times New Roman' },
+]
 const FONT_SIZES = [9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36]
 const NUM_FMT_OPTIONS = [
   { value: '', label: '常规' },
@@ -170,6 +181,7 @@ const CLEAR_FORMAT_PATCH: XlsxStylePatch = {
   italic: false,
   underline: false,
   fontSize: 11,
+  fontFamily: null,
   color: null,
   fill: null,
   align: null,
@@ -1811,6 +1823,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const fontSizeOptions = FONT_SIZES.includes(Number(fontSizeValue))
     ? FONT_SIZES
     : [...FONT_SIZES, Number(fontSizeValue)].sort((a, b) => a - b)
+  const fontFamilyValue = currentStyle?.fontFamily ?? ''
+  const hasCustomFontFamily =
+    Boolean(fontFamilyValue) && !FONT_FAMILIES.some((option) => option.value === fontFamilyValue)
   const numFmtValue = currentStyle?.numFmt ?? ''
   const hasCustomNumFmt =
     numFmtValue !== '' && !NUM_FMT_OPTIONS.some((option) => option.value === numFmtValue)
@@ -2021,6 +2036,26 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             >
               <Underline className="h-3.5 w-3.5" />
             </ToolButton>
+            <NativeSelect
+              title="字体"
+              aria-label="字体"
+              value={fontFamilyValue}
+              disabled={!stylesSupported || !activeSheet}
+              onChange={(event) =>
+                applyStylePatchFromSelection({ fontFamily: event.target.value || null })
+              }
+              className="h-7 max-w-[112px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              data-testid="xlsx-edit-font-family"
+            >
+              {FONT_FAMILIES.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+              {hasCustomFontFamily ? (
+                <option value={fontFamilyValue}>{fontFamilyValue}</option>
+              ) : null}
+            </NativeSelect>
             <NativeSelect
               title="字号"
               aria-label="字号"
