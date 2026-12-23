@@ -213,6 +213,8 @@ def _redundant_key(call: Any) -> str:
 def trim_redundant_calls(
     tool_calls: Iterable[Any],
     goal: str,
+    *,
+    executed_names: Iterable[str] | None = None,
 ) -> list[Any]:
     """删掉 BFCL 真值中从不出现、且几乎总是破坏状态的冗余调用(2026-12-18 立)。
 
@@ -231,6 +233,12 @@ def trim_redundant_calls(
     会把这类唯一的破坏性调用原样放行。现在车控过滤允许整批删空,由调用方
     ``AgentLoopV2`` 按“无工具调用、要求纯文本收尾”处理;其余规则仍保持
     “整批删空不生效”的旧语义,避免把无关注入/探测轮清空。
+
+    2026-12-23 补第五条(跨轮重复,``executed_names`` 由调用方传入本 run
+    已成功的工具名):同一用户轮内已经成功登录/鉴权后不再保留登录状态探针；
+    ``startEngine`` 已成功后,后续批次里的 startEngine 与锁门/刹车/手刹前置
+    一律不再执行(启动完成后的重复动作只会把状态改回不一致)。空集合时
+    与旧行为逐字节一致。
     """
 
     calls = list(tool_calls)
@@ -263,6 +271,27 @@ def trim_redundant_calls(
     ]
     if substantive:
         calls = substantive
+
+    # 2-1) 跨轮登录探针:本 run 已经登录/鉴权成功,或之前已经探测过登录状态,
+    # 不再允许重复探针(2026-12-23)。只在调用方显式传 executed_names 时生效。
+    executed_lower = {
+        str(name or "").strip().lower()
+        for name in (executed_names or ())
+        if str(name or "").strip()
+    }
+    if executed_lower:
+        already_authed = any(
+            ("login" in name or "authenticate" in name or "sign_in" in name or "signin" in name)
+            for name in executed_lower
+        )
+        if already_authed:
+            calls = [
+                call
+                for call in calls
+                if not _LOGIN_STATUS_PROBE_RE.search(
+                    str(getattr(call, "name", "") or "").strip()
+                )
+            ]
 
     # 3) 车控冗余动作 + 4) 启动前置顺序
     goal_text = (goal or "").strip()
@@ -320,6 +349,23 @@ def trim_redundant_calls(
                     == "startengine"
                 )
                 calls = rest[:start_idx] + moved + rest[start_idx:]
+
+    # 5) 跨轮车控重复(2026-12-23):同一用户轮内 startEngine 已成功执行,
+    # 后面再发 startEngine / 锁门 / 踩刹车 / 拉手刹只会把已经启动的状态
+    # 改回不一致(BFCL 实测重复 startEngine、启动后补 lockDoors 失分)。
+    # 解锁(lockDoors unlock=true)按用户意图保留。
+    if "startengine" in executed_lower:
+        after_start: list[Any] = []
+        for call in calls:
+            lowered = str(getattr(call, "name", "") or "").strip().lower()
+            if lowered in {"startengine", "pressbrakepedal", "activateparkingbrake"}:
+                continue
+            if lowered == "lockdoors":
+                args = getattr(call, "args", {}) or {}
+                if not (isinstance(args, dict) and args.get("unlock")):
+                    continue
+            after_start.append(call)
+        calls = after_start
 
     return calls
 

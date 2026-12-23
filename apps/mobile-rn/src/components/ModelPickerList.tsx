@@ -24,7 +24,7 @@ import type { ModelTier, ModelUsageCategory } from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
 import { Check, Settings, Sparkles } from 'lucide-react-native'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { OptionChip, Tappable } from '@ihui/ui-native'
 import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
 import { useI18n } from '../i18n'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -89,25 +89,28 @@ export function ModelScopeSwitch({
         ).map(([scope, label, disabled]) => {
           const active = scope === value
           return (
-            <Tappable
+            <OptionChip
               key={scope}
-              style={[
-                styles.scopeOption,
-                active ? styles.scopeOptionActive : null,
-                disabled ? styles.scopeOptionDisabled : null,
-              ]}
+              role="radio"
+              selected={active}
               disabled={disabled}
               onPress={() => {
                 if (!disabled && !active) onChange(scope)
               }}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: active, disabled }}
               accessibilityLabel={label}
-            >
-              <Text style={[styles.scopeOptionText, active ? styles.scopeOptionTextActive : null]}>
-                {label}
-              </Text>
-            </Tappable>
+              label={label}
+              variant="soft"
+              bordered={false}
+              palette={{
+                activeBg: tokens.surface.card,
+                activeText: tokens.text.primary,
+                activeWeight: FONT_WEIGHTS.semibold,
+                inactiveBg: 'transparent',
+                inactiveText: tokens.text.secondary,
+                inactiveWeight: FONT_WEIGHTS.medium,
+              }}
+              style={styles.scopeOptionChip}
+            />
           )
         })}
       </View>
@@ -338,28 +341,14 @@ const styles = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
-  scopeOption: {
+  scopeOptionChip: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 0,
+    paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.card,
-  },
-  scopeOptionActive: {
-    backgroundColor: tokens.surface.card,
-  },
-  scopeOptionDisabled: {
-    opacity: 0.4,
-  },
-  scopeOptionText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.text.secondary,
-  },
-  scopeOptionTextActive: {
-    color: tokens.text.primary,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
   entryRow: {
     flexDirection: 'row',

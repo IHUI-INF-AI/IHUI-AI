@@ -1,0 +1,751 @@
+#!/usr/bin/env python
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# -*- coding: utf-8 -*-
+"""BFCL v4 单轮官方口径评测适配器(2026-12-23 立)。
+
+覆盖 P1「官方口径评测链」缺失的单轮全列:
+- non_live: simple_python / simple_java / simple_javascript / multiple /
+  parallel / parallel_multiple / irrelevance
+- live: live_simple / live_multiple / live_parallel / live_parallel_multiple /
+  live_irrelevance / live_relevance
+
+口径:
+- 走 OpenAI 兼容单次 tool-calls 推理(与官方 BFCL 一致,不经过 AgentLoop 补步,
+  这样量到的是模型本身;框架编排分由 agentloop_bfcl_full_bench / agentic 负责)。
+- 判分直接 import 官方 `ast_checker`(simple/multiple/parallel),不复制判据;
+  irrelevance 按官方 eval_runner 口径「零函数调用即通过」,relevance「有合法
+  函数调用即通过」。
+- 支持 `--repeat N` 多次运行,输出每次得分 + 中位数/极差/p95 延迟,以及
+  `--llm-cache-dir` 磁盘缓存(frozen 模式强制缓存命中,用于零调用复算)。
+- 工具参数 `type: dict` 按官方 JSON schema 归一成 `object`。
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import hashlib
+import json
+import os
+import sys
+import time
+import types
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "fc-bench" / ".deps" / "bfcl_eval"))
+sys.path.insert(0, str(HERE))
+
+# 官方 ast_checker 顶层 import model_config 会连锁 import 各家厂商 SDK 与
+# tree-sitter(anthropic / tree_sitter 等),单轮判分并不需要它们;注入最小映射桩,
+# 避免为了判分再装一堆无关包。
+_stub = types.ModuleType("bfcl_eval.constants.model_config")
+
+class _DefaultModelConfig:
+    underscore_to_dot = False
+
+_stub.MODEL_CONFIG_MAPPING = defaultdict(lambda: _DefaultModelConfig())
+sys.modules["bfcl_eval.constants.model_config"] = _stub
+
+from bfcl_eval.constants.enums import Language  # noqa: E402
+from bfcl_eval.eval_checker.ast_eval.ast_checker import ast_checker  # noqa: E402
+
+try:
+    import httpx
+except ModuleNotFoundError as exc:  # pragma: no cover - 环境缺失时给可执行提示
+    raise SystemExit(
+        "缺少 httpx，请使用 apps/ai-service/.venv 的解释器运行本脚本"
+    ) from exc
+
+
+class SingleTurnLLM:
+    """OpenAI 兼容单次 tool-calls 调用器(只服务单轮 BFCL,不引入生产主循环)。"""
+
+    def __init__(
+        self,
+        model: str,
+        base_url: str,
+        api_key: str,
+        *,
+        api_secret: str = "",
+        timeout: float = 120.0,
+        attempts: int = 3,
+    ) -> None:
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.api_key = api_key
+        self.api_secret = api_secret
+        self.timeout = timeout
+        self.attempts = max(1, attempts)
+
+    async def __call__(
+        self, messages, tools, tool_choice: str | None = "auto", **kwargs
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": False,
+            "temperature": 0,
+        }
+        if tools:
+            body["tools"] = tools
+        if tool_choice:
+            body["tool_choice"] = tool_choice
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://aizhs.top",
+            "X-Title": "IHUI fc-bench single",
+        }
+        if self.api_secret:
+            headers["X-Api-Secret"] = self.api_secret
+        last_error = ""
+        for attempt in range(self.attempts):
+            try:
+                async with httpx.AsyncClient(
+                    timeout=self.timeout, trust_env=False
+                ) as client:
+                    response = await client.post(
+                        f"{self.base_url}/chat/completions", json=body, headers=headers
+                    )
+            except Exception as exc:  # noqa: BLE001 - 供给故障要留痕
+                last_error = f"{type(exc).__name__}: {exc}"
+                if attempt < self.attempts - 1:
+                    await asyncio.sleep(2 * (attempt + 1))
+                    continue
+                raise RuntimeError(last_error) from exc
+            if response.status_code == 200:
+                choices = response.json().get("choices") or [{}]
+                message = (choices[0] or {}).get("message") or {}
+                calls = []
+                for index, raw in enumerate(message.get("tool_calls") or []):
+                    fn = raw.get("function") or {}
+                    arguments = fn.get("arguments")
+                    if isinstance(arguments, str):
+                        try:
+                            arguments = json.loads(arguments)
+                        except json.JSONDecodeError:
+                            arguments = {}
+                    calls.append(
+                        {
+                            "id": raw.get("id") or f"call_{attempt}_{index}",
+                            "name": fn.get("name", ""),
+                            "args": arguments or {},
+                        }
+                    )
+                return {
+                    "content": message.get("content") or "",
+                    "tool_calls": calls or None,
+                }
+            last_error = (
+                f"openai_compat_http_{response.status_code}: {response.text[:200]}"
+            )
+            if response.status_code == 400 and "tool_choice" in body:
+                body.pop("tool_choice", None)
+                continue
+            if (
+                response.status_code in (429, 500, 502, 503, 504)
+                and attempt < self.attempts - 1
+            ):
+                await asyncio.sleep(2 * (attempt + 1))
+                continue
+            raise RuntimeError(last_error)
+        raise RuntimeError(last_error or "openai_compat_no_response")
+
+DATA_DIR = ROOT / "fc-bench" / ".deps" / "bfcl_eval" / "bfcl_eval" / "data"
+ANSWER_DIR = DATA_DIR / "possible_answer"
+
+CATEGORIES = (
+    "simple_python",
+    "simple_java",
+    "simple_javascript",
+    "multiple",
+    "parallel",
+    "parallel_multiple",
+    "irrelevance",
+    "live_simple",
+    "live_multiple",
+    "live_parallel",
+    "live_parallel_multiple",
+    "live_irrelevance",
+    "live_relevance",
+)
+IRRELEVANCE_CATEGORIES = {"irrelevance", "live_irrelevance"}
+RELEVANCE_CATEGORIES = {"live_relevance"}
+NO_ANSWER_CATEGORIES = IRRELEVANCE_CATEGORIES | RELEVANCE_CATEGORIES
+
+
+def _say(text: str) -> None:
+    """进度输出尽力而为:终端管道在长跑后断开也不影响落盘结果。"""
+    try:
+        print(text, flush=True)
+    except OSError:
+        pass
+
+
+def _jsonl(path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            text = line.strip()
+            if text:
+                rows.append(json.loads(text))
+    return rows
+
+
+def _fix_schema(node: Any) -> Any:
+    if isinstance(node, dict):
+        fixed = {key: _fix_schema(value) for key, value in node.items()}
+        if fixed.get("type") == "dict":
+            fixed["type"] = "object"
+        if fixed.get("type") == "list" and "items" not in fixed:
+            fixed["items"] = {}
+        return fixed
+    if isinstance(node, list):
+        return [_fix_schema(item) for item in node]
+    return node
+
+
+def _tool_payload(functions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    tools: list[dict[str, Any]] = []
+    for fn in functions or ():
+        if not isinstance(fn, dict):
+            continue
+        parameters = _fix_schema(fn.get("parameters") or {})
+        if not isinstance(parameters, dict):
+            parameters = {}
+        parameters.setdefault("type", "object")
+        parameters.setdefault("properties", {})
+        tools.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": str(fn.get("name") or ""),
+                    "description": str(fn.get("description") or ""),
+                    "parameters": parameters,
+                },
+            }
+        )
+    return tools
+
+
+def _prompt_messages(item: dict[str, Any]) -> list[dict[str, Any]]:
+    messages: list[dict[str, Any]] = []
+    for turn in item.get("question") or []:
+        for message in turn if isinstance(turn, list) else [turn]:
+            if isinstance(message, dict) and message.get("content") is not None:
+                messages.append(
+                    {
+                        "role": str(message.get("role") or "user"),
+                        "content": str(message.get("content") or ""),
+                    }
+                )
+    return messages
+
+
+def _language_for(category: str) -> Language:
+    if category == "simple_java":
+        return Language.JAVA
+    if category == "simple_javascript":
+        return Language.JAVASCRIPT
+    return Language.PYTHON
+
+
+class DiskCachedLLM:
+    """给 OpenAICompatLLM 加磁盘缓存;cache_mode=read 仅命中、未命中报错。"""
+
+    def __init__(
+        self,
+        inner: Any,
+        cache_dir: Path,
+        *,
+        cache_mode: str = "off",
+        namespace: str = "",
+    ) -> None:
+        self.inner = inner
+        self.cache_dir = cache_dir
+        self.cache_mode = cache_mode
+        self.namespace = namespace
+
+    def _key(self, messages: Any, tools: Any, tool_choice: Any) -> str:
+        payload = json.dumps(
+            {
+                "model": getattr(self.inner, "model", ""),
+                "messages": messages,
+                "tools": tools or [],
+                "tool_choice": tool_choice,
+                "namespace": self.namespace,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+            default=str,
+        )
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+    async def __call__(self, messages, tools, tool_choice=None, **kwargs):
+        key = self._key(messages, tools, tool_choice)
+        path = self.cache_dir / f"{key}.json"
+        if self.cache_mode in {"read", "readwrite"} and path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+        if self.cache_mode == "read":
+            raise RuntimeError(f"llm_cache_miss:{key}")
+        result = await self.inner(messages, tools, tool_choice=tool_choice, **kwargs)
+        if self.cache_mode in {"write", "readwrite"}:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        return result
+
+
+def _decode_calls(result: dict[str, Any]) -> list[dict[str, Any]]:
+    decoded: list[dict[str, Any]] = []
+    for call in result.get("tool_calls") or []:
+        name = str(call.get("name") or "").strip()
+        if not name:
+            continue
+        args = call.get("args")
+        if not isinstance(args, dict):
+            args = {}
+        decoded.append({name: args})
+    return decoded
+
+
+def _js_literal(value: Any, schema: dict[str, Any] | None) -> str:
+    """把 OpenAI 工具调用的 JSON 参数值转成官方 JS 判分器期望的源码字面量。"""
+    typ = str((schema or {}).get("type") or "").lower()
+    if typ == "boolean":
+        if isinstance(value, str):
+            return "true" if value.strip().lower() == "true" else "false"
+        return "true" if value else "false"
+    if typ == "bigint":
+        return f"{value}n"
+    if typ in {"integer", "float"}:
+        return str(value)
+    if typ == "string":
+        return value if isinstance(value, str) else str(value)
+    if typ in {"array", "dict"}:
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _java_literal(
+    value: Any,
+    schema: dict[str, Any] | None,
+    *,
+    nested_in_arraylist: bool = False,
+) -> str:
+    """把 JSON 参数值转成官方 Java 判分器期望的源码字面量。"""
+    typ = str((schema or {}).get("type") or "")
+    low = typ.lower()
+    if low == "boolean":
+        if isinstance(value, str):
+            return "true" if value.strip().lower() == "true" else "false"
+        return "true" if value else "false"
+    if low in {"integer", "byte", "short", "long"}:
+        text = str(value)
+        if low == "long" and not text.endswith(("l", "L")):
+            text += "L"
+        return text
+    if low == "float":
+        text = str(value)
+        if not text.endswith(("f", "F")):
+            text += "f"
+        return text
+    if low == "double":
+        return str(value)
+    if low == "char":
+        text = str(value)
+        if len(text) == 3 and text[0] == "'" and text[-1] == "'":
+            return text
+        return f"'{text[:1]}'"
+    if low == "string":
+        text = str(value)
+        if nested_in_arraylist:
+            return json.dumps(text, ensure_ascii=False)
+        return text
+    if typ in {"Array", "ArrayList"}:
+        items = (schema or {}).get("items") or {}
+        nested_type = str(items.get("type") or "") or None
+        elements = value if isinstance(value, list) else [value]
+        if typ == "ArrayList":
+            parts = [
+                _java_literal(item, items, nested_in_arraylist=True)
+                for item in elements
+            ]
+            return "new ArrayList<>(Arrays.asList(" + ", ".join(parts) + "))"
+        if nested_type:
+            parts = [_java_literal(item, items) for item in elements]
+        else:
+            parts = [json.dumps(item, ensure_ascii=False) for item in elements]
+        return "new Object[]{" + ", ".join(parts) + "}"
+    if typ == "HashMap":
+        pairs = value.items() if isinstance(value, dict) else []
+        puts = []
+        for key, item in pairs:
+            if isinstance(item, str):
+                item_text = json.dumps(item, ensure_ascii=False)
+            elif isinstance(item, bool):
+                item_text = "true" if item else "false"
+            elif isinstance(item, (int, float)):
+                item_text = str(item)
+            else:
+                item_text = json.dumps(item, ensure_ascii=False)
+            puts.append(f'put("{key}", {item_text});')
+        return "new HashMap<String, Object>() {{ " + " ".join(puts) + " }}"
+    if low == "any" or not typ:
+        return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return str(value)
+
+
+def _adapt_calls_for_checker(
+    category: str,
+    functions: list[dict[str, Any]],
+    model_output: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Java/JavaScript 官方 checker 接收源码字面量(且 Java/JS 全参数要求 str);
+
+    OpenAI 工具调用返回的是 JSON 类型。这里只做「JSON 值 → 官方字面量」的
+    等价编码,不改参数名/数量/取值,判分仍由官方 ast_checker 完成。
+    """
+    if category not in {"simple_java", "simple_javascript"}:
+        return model_output
+    is_js = category == "simple_javascript"
+    schema_by_name: dict[str, dict[str, Any]] = {}
+    for fn in functions or []:
+        if isinstance(fn, dict) and fn.get("name"):
+            props = ((fn.get("parameters") or {}).get("properties")) or {}
+            schema_by_name[str(fn["name"])] = props
+    adapted: list[dict[str, Any]] = []
+    for call in model_output:
+        new_call: dict[str, Any] = {}
+        for name, args in call.items():
+            props = schema_by_name.get(name) or {}
+            new_call[name] = {
+                key: (
+                    _js_literal(value, props.get(key))
+                    if is_js
+                    else _java_literal(value, props.get(key))
+                )
+                for key, value in (args or {}).items()
+            }
+        adapted.append(new_call)
+    return adapted
+
+
+def score_case(
+    category: str,
+    item: dict[str, Any],
+    answer: dict[str, Any] | None,
+    model_output: list[dict[str, Any]],
+    *,
+    model_name: str,
+) -> dict[str, Any]:
+    """按官方口径给单题判分;irrelevance/relevance 走官方布尔口径。"""
+
+    if category in IRRELEVANCE_CATEGORIES:
+        if not model_output:
+            return {"valid": True}
+        return {
+            "valid": False,
+            "error_type": "irrelevance:unexpected_tool_call",
+            "error": [f"called {len(model_output)} tool(s)"],
+        }
+    if category in RELEVANCE_CATEGORIES:
+        if model_output:
+            return {"valid": True}
+        return {
+            "valid": False,
+            "error_type": "relevance:missing_tool_call",
+            "error": ["no tool call"],
+        }
+    truth = (answer or {}).get("ground_truth")
+    if truth is None:
+        return {"valid": False, "error_type": "missing_ground_truth"}
+    adapted = _adapt_calls_for_checker(
+        category, item.get("function") or [], model_output
+    )
+    verdict = ast_checker(
+        item.get("function") or [],
+        adapted,
+        truth,
+        _language_for(category),
+        category,
+        model_name,
+    )
+    return {
+        "valid": bool(verdict.get("valid")),
+        "error_type": verdict.get("error_type", ""),
+        "error": verdict.get("error"),
+    }
+
+
+async def _score_one(
+    category: str,
+    item: dict[str, Any],
+    answer: dict[str, Any] | None,
+    llm: Any,
+    model_name: str,
+    semaphore: asyncio.Semaphore,
+) -> dict[str, Any]:
+    functions = item.get("function") or []
+    tools = _tool_payload(functions)
+    messages = _prompt_messages(item)
+    started = time.perf_counter()
+    error = ""
+    result: dict[str, Any] = {}
+    async with semaphore:
+        try:
+            result = await llm(messages, tools, tool_choice="auto")
+        except Exception as exc:  # noqa: BLE001 - 单题异常不拖垮全批
+            error = f"{type(exc).__name__}: {exc}"
+    elapsed_ms = (time.perf_counter() - started) * 1000
+    model_output = _decode_calls(result)
+    if error:
+        verdict = {"valid": False, "error_type": "infra:llm_error", "error": error}
+    else:
+        verdict = score_case(
+            category, item, answer, model_output, model_name=model_name
+        )
+    return {
+        "id": item.get("id"),
+        "category": category,
+        "valid": bool(verdict.get("valid")),
+        "infra": bool(error),
+        "elapsedMs": round(elapsed_ms, 1),
+        "calls": model_output,
+        "finalText": str(result.get("content") or "")[:500],
+        "errorType": verdict.get("error_type", ""),
+        "error": verdict.get("error"),
+        "errorText": error,
+    }
+
+
+def _select_categories(raw: str) -> list[str]:
+    text = (raw or "all").strip()
+    if text == "all":
+        return list(CATEGORIES)
+    if text == "non_live":
+        return [c for c in CATEGORIES if c in {
+            "simple_python", "simple_java", "simple_javascript", "multiple",
+            "parallel", "parallel_multiple", "irrelevance",
+        }]
+    if text == "live":
+        return [c for c in CATEGORIES if c.startswith("live_")]
+    chosen: list[str] = []
+    for part in text.split(","):
+        name = part.strip()
+        if not name:
+            continue
+        if name not in CATEGORIES:
+            raise SystemExit(f"未知类别: {name}; 可选: {', '.join(CATEGORIES)}")
+        chosen.append(name)
+    return chosen or list(CATEGORIES)
+
+
+async def run_once(
+    categories: list[str],
+    *,
+    model: str,
+    base_url: str,
+    api_key: str,
+    api_secret: str,
+    limit: int,
+    concurrency: int,
+    timeout: float,
+    cache_dir: Path | None,
+    cache_mode: str,
+) -> dict[str, Any]:
+    tasks_spec: list[tuple[str, dict[str, Any], dict[str, Any] | None]] = []
+    for category in categories:
+        rows = _jsonl(DATA_DIR / f"BFCL_v4_{category}.json")
+        answers: dict[str, dict[str, Any]] = {}
+        answer_path = ANSWER_DIR / f"BFCL_v4_{category}.json"
+        if answer_path.exists():
+            answers = {str(row.get("id")): row for row in _jsonl(answer_path)}
+        if limit and limit > 0:
+            rows = rows[:limit]
+        for row in rows:
+            tasks_spec.append((category, row, answers.get(str(row.get("id")))))
+
+    inner = SingleTurnLLM(
+        model, base_url, api_key, api_secret=api_secret, timeout=timeout
+    )
+    llm: Any = inner
+    if cache_dir is not None and cache_mode != "off":
+        llm = DiskCachedLLM(inner, cache_dir, cache_mode=cache_mode)
+    semaphore = asyncio.Semaphore(max(1, concurrency))
+    started = time.perf_counter()
+    results = await asyncio.gather(
+        *[
+            _score_one(category, row, answer, llm, model, semaphore)
+            for category, row, answer in tasks_spec
+        ]
+    )
+    elapsed = time.perf_counter() - started
+    by_category: dict[str, dict[str, Any]] = {}
+    for category in categories:
+        rows = [row for row in results if row["category"] == category]
+        total = len(rows)
+        infra = sum(1 for row in rows if row["infra"])
+        valid = sum(1 for row in rows if row["valid"])
+        effective_total = total - infra
+        by_category[category] = {
+            "total": total,
+            "valid": valid,
+            "infra": infra,
+            "score": round(valid / total, 4) if total else None,
+            "effectiveScore": round(valid / effective_total, 4)
+            if effective_total
+            else None,
+        }
+    scored = [v for v in by_category.values() if v["total"] and not v["infra"]]
+    macro = (
+        sum(v["score"] for v in scored) / len(scored)
+        if scored
+        else None
+    )
+    return {
+        "model": model,
+        "categories": categories,
+        "limitPerCategory": limit,
+        "elapsedMs": round(elapsed * 1000, 1),
+        "macroScore": round(macro, 4) if macro is not None else None,
+        "byCategory": by_category,
+        "results": results,
+    }
+
+
+def _p95(values: list[float]) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, int(round(0.95 * (len(ordered) - 1))))
+    return round(ordered[index], 1)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="BFCL v4 单轮官方口径评测")
+    parser.add_argument("--categories", default="all")
+    parser.add_argument("--limit", type=int, default=0, help="每个类别只取前 N 题")
+    parser.add_argument("--model", default="")
+    parser.add_argument("--base-url", default="")
+    parser.add_argument("--api-key-env", default="")
+    parser.add_argument("--api-secret-env", default="")
+    parser.add_argument("--concurrency", type=int, default=4)
+    parser.add_argument("--timeout", type=float, default=120.0)
+    parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--llm-cache-dir", default="")
+    parser.add_argument(
+        "--cache-mode",
+        default="off",
+        choices=("off", "read", "write", "readwrite"),
+    )
+    parser.add_argument("--out", default="")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+
+    categories = _select_categories(args.categories)
+    counts: dict[str, int] = {}
+    for category in categories:
+        rows = _jsonl(DATA_DIR / f"BFCL_v4_{category}.json")
+        counts[category] = min(len(rows), args.limit) if args.limit else len(rows)
+    if args.dry_run:
+        _say(json.dumps({"categories": categories, "counts": counts}, ensure_ascii=False, indent=2))
+        return 0
+    if not args.model or not args.base_url or not args.api_key_env:
+        parser.error("非 dry-run 必须提供 --model / --base-url / --api-key-env")
+    api_key = os.environ.get(args.api_key_env, "")
+    if not api_key:
+        parser.error(f"环境变量 {args.api_key_env} 为空")
+    api_secret = os.environ.get(args.api_secret_env, "") if args.api_secret_env else ""
+    cache_dir = Path(args.llm_cache_dir) if args.llm_cache_dir else None
+    repeat = max(1, args.repeat)
+
+    runs: list[dict[str, Any]] = []
+    for run_index in range(repeat):
+        _say(
+            f"[run {run_index + 1}/{repeat}] categories={','.join(categories)}"
+        )
+        run = asyncio.run(
+            run_once(
+                categories,
+                model=args.model,
+                base_url=args.base_url,
+                api_key=api_key,
+                api_secret=api_secret,
+                limit=args.limit,
+                concurrency=args.concurrency,
+                timeout=args.timeout,
+                cache_dir=cache_dir,
+                cache_mode=args.cache_mode,
+            )
+        )
+        runs.append(run)
+        _say(
+            f"  macro={run['macroScore']} elapsed={run['elapsedMs']}ms "
+            + " ".join(
+                f"{name}={info['valid']}/{info['total']}"
+                for name, info in run["byCategory"].items()
+            )
+        )
+
+    summary: dict[str, Any] = {
+        "model": args.model,
+        "categories": categories,
+        "repeat": repeat,
+        "runs": [
+            {
+                "macroScore": run["macroScore"],
+                "elapsedMs": run["elapsedMs"],
+                "byCategory": run["byCategory"],
+            }
+            for run in runs
+        ],
+    }
+    if repeat > 1:
+        macros = [run["macroScore"] for run in runs if run["macroScore"] is not None]
+        if macros:
+            ordered = sorted(macros)
+            median = ordered[len(ordered) // 2] if len(ordered) % 2 else (
+                ordered[len(ordered) // 2 - 1] + ordered[len(ordered) // 2]
+            ) / 2
+            summary["macroStats"] = {
+                "median": round(median, 4),
+                "min": round(min(macros), 4),
+                "max": round(max(macros), 4),
+                "range": round(max(macros) - min(macros), 4),
+            }
+        latencies = [
+            float(row["elapsedMs"])
+            for run in runs
+            for row in run["results"]
+            if not row["infra"]
+        ]
+        summary["latencyStatsMs"] = {
+            "median": round(sorted(latencies)[len(latencies) // 2], 1)
+            if latencies
+            else None,
+            "p95": _p95(latencies),
+        }
+
+    payload = {"summary": summary, "runs": runs}
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        _say(f"-> {out_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

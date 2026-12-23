@@ -40,6 +40,7 @@ export function MobileVoiceFab({ className }: { className?: string }) {
   const t = useTranslations('chat')
   const pathname = usePathname()
   const [open, setOpen] = React.useState(false)
+  const fabRef = React.useRef<HTMLButtonElement | null>(null)
 
   // 2026-12-04:只在会话页常驻。它是 `/chat` 输入框的语音替代入口;挂全局时在通知、
   // 应用市场等内容页会压住卡片正文/操作按钮(390 宽实测遮住右侧一行),而这些页面的
@@ -49,6 +50,7 @@ export function MobileVoiceFab({ className }: { className?: string }) {
   return (
     <>
       <button
+        ref={fabRef}
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('voiceRealtime')}
@@ -72,7 +74,7 @@ export function MobileVoiceFab({ className }: { className?: string }) {
           <AudioLines className="h-5 w-5" aria-hidden="true" />
         </span>
       </button>
-      {open && <RealtimeVoiceDialog open onClose={() => setOpen(false)} />}
+      {open && <RealtimeVoiceDialog open anchorRef={fabRef} onClose={() => setOpen(false)} />}
     </>
   )
 }

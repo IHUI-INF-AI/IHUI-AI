@@ -1,0 +1,9 @@
+{
+  "engine": "app.services.tool_search.ToolSearchIndex.search (offline bm25+signals)",
+  "embedding": false,
+  "cases": 100,
+  "recall@1": 1.0,
+  "recall@5": 1.0,
+  "mrr": 1.0,
+  "misses": []
+}

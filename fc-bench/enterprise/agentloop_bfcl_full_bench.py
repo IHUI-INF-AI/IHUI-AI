@@ -512,6 +512,29 @@ async def amain(args: argparse.Namespace) -> int:
     if not cases:
         print("没有匹配的 BFCL Multi Turn Base 题，拒绝空跑", file=sys.stderr)
         return 2
+    all_cases = list(cases)
+    out_path = Path(args.out) if args.out else BFCL_DIR / f"agentloop-bfcl-full-{int(time.time())}.json"
+    partial_path = out_path.with_suffix(".partial.json")
+    resumed_by_id: dict[str, dict[str, Any]] = {}
+    if args.resume and partial_path.exists():
+        try:
+            previous = json.loads(partial_path.read_text(encoding="utf-8"))
+            resumed_by_id = {
+                str(item["id"]): item
+                for item in previous.get("results") or []
+                if isinstance(item, dict) and item.get("id") is not None
+            }
+        except Exception:  # noqa: BLE001
+            resumed_by_id = {}
+    if resumed_by_id:
+        cases = [row for row in cases if str(row.get("id")) not in resumed_by_id]
+
+    def _combined(new_results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        merged = dict(resumed_by_id)
+        for item in new_results:
+            if isinstance(item, dict) and item.get("id") is not None:
+                merged[str(item["id"])] = item
+        return [merged[str(row.get("id"))] for row in all_cases if str(row.get("id")) in merged]
 
     raw_base = str(args.base_url or "").strip()
     api_key_env = str(args.api_key_env or "").strip()
@@ -565,17 +588,16 @@ async def amain(args: argparse.Namespace) -> int:
 
     started = time.time()
     results: list[dict[str, Any]] = []
-    out_path = Path(args.out) if args.out else BFCL_DIR / f"agentloop-bfcl-full-{int(time.time())}.json"
-    partial_path = out_path.with_suffix(".partial.json")
 
     if args.concurrency <= 1:
         for index, row in enumerate(cases, 1):
             truth = answers.get(str(row.get("id"))) or []
             case_result = await run_case(row, truth, llm, args)
             results.append(case_result)
+            snapshot = _combined(results)
             partial_path.write_text(
                 json.dumps(
-                    {"done": len(results), "results": results},
+                    {"done": len(snapshot), "results": snapshot},
                     ensure_ascii=False,
                     indent=2,
                     default=str,
@@ -583,7 +605,7 @@ async def amain(args: argparse.Namespace) -> int:
                 encoding="utf-8",
             )
             print(
-                f"{index}/{len(cases)} {case_result['id']} "
+                f"{len(snapshot)}/{len(all_cases)} {case_result['id']} "
                 f"{case_result['passed']}/{case_result['turns']}"
                 + (" FULL" if case_result["full"] else "")
                 + (" ERR" if case_result.get("error") else ""),
@@ -610,7 +632,7 @@ async def amain(args: argparse.Namespace) -> int:
                     }
             ordered[idx] = case_result
             async with io_lock:
-                snapshot = [item for item in ordered if item is not None]
+                snapshot = _combined([item for item in ordered if item is not None])
                 partial_path.write_text(
                     json.dumps(
                         {"done": len(snapshot), "results": snapshot},
@@ -621,7 +643,7 @@ async def amain(args: argparse.Namespace) -> int:
                     encoding="utf-8",
                 )
                 print(
-                    f"{len(snapshot)}/{len(cases)} {case_result['id']} "
+                    f"{len(snapshot)}/{len(all_cases)} {case_result['id']} "
                     f"{case_result['passed']}/{case_result['turns']}"
                     + (" FULL" if case_result.get("full") else "")
                     + (" ERR" if case_result.get("error") else ""),
@@ -630,6 +652,8 @@ async def amain(args: argparse.Namespace) -> int:
 
         await asyncio.gather(*[_one(i, row) for i, row in enumerate(cases)])
         results = [item for item in ordered if item is not None]
+
+    results = _combined(results)
 
     elapsed_ms = int((time.time() - started) * 1000)
     total_turns = sum(result["turns"] for result in results)
@@ -725,6 +749,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--turn-timeout", type=float, default=300.0)
     parser.add_argument("--llm-retry-max", type=int, default=3)
     parser.add_argument("--out", default="")
+    parser.add_argument("--resume", action="store_true", help="从同路径 .partial.json 续跑未完成题")
     parser.add_argument("--enable-hooks", action="store_true")
     parser.add_argument("--disable-guidance", action="store_true")
     parser.add_argument("--force-first-tool", action="store_true")

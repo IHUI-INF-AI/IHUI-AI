@@ -49,12 +49,13 @@ import {
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnRadiusFor,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { badgeTextStyle, badgeBox, Checkbox, Loading, Tappable } from '@ihui/ui-native'
-import { EmptyState } from '@ihui/rn-app'
+import { EmptyState, FieldError } from '@ihui/rn-app'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_MARGIN_LEFT_PX,
@@ -432,7 +433,7 @@ function PickerRow({
             ) : null}
           </View>
           {item.isOfficial && !item.subsidy ? (
-            <View style={styles.tagBadge}>
+            <View style={[styles.tagBadge, selected ? styles.tagBadgeSelected : null]}>
               <Text style={styles.tagBadgeText}>{t('chat.modelTagOfficial')}</Text>
             </View>
           ) : null}
@@ -508,7 +509,7 @@ function PickerRow({
               ID: {item.id}
             </Text>
           </View>
-          {item.healthError ? <Text style={styles.detailError}>{item.healthError}</Text> : null}
+          {item.healthError ? <FieldError message={item.healthError} /> : null}
         </View>
       ) : null}
     </View>
@@ -944,6 +945,9 @@ const styles = StyleSheet.create({
     ...badgeBox,
     backgroundColor: tokens.surface.muted,
   },
+  tagBadgeSelected: {
+    backgroundColor: tokens.surface.card,
+  },
   tagBadgeText: {
     ...badgeTextStyle,
     color: tokens.text.secondary,
@@ -990,11 +994,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   detailBtnOpen: {
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: tokens.surface.card,
   },
   detailPanel: {
     marginHorizontal: rnSpacing.sm,
-    marginBottom: rnSpacing.xs,
+    marginBottom: rnSpacingFor.cardGap,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.card,
@@ -1032,11 +1036,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
-  },
-  detailError: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.danger.DEFAULT,
   },
   // 加载态外壳(空态本体已走共享 EmptyState:bareSize=label / barePadding=xl = 原字号 12 / 留白 20)
   loadingBox: {

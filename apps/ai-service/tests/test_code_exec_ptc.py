@@ -213,4 +213,52 @@ async def test_ihui_tools_raises_when_call_not_prefetched(tmp_path) -> None:
     with pytest.raises(RuntimeError) as exc:
         await mod.call_tool("web_search", query="x")
     assert "no prefetched result" in str(exc.value)
+
+
+async def test_prefetch_uses_async_boot_for_top_level_await(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _install_dispatch(monkeypatch)
+    from app.services.mcp_server import mcp_server
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        return {"files": ["a.txt"]}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    code = "import ihui_tools as t\nprint(await t.list_files(path='.'))"
+    result = await cet.run_python(
+        {"code": code, "tool_calls": [{"name": "list_files", "args": {"path": "."}}]}
+    )
+    assert result["ok"] is True
+    written = {item["path"]: item["content"] for item in calls if item.get("action") == "write_file"}
+    assert cet.ASYNC_BOOT_FILE in written
+    exec_calls = [item for item in calls if item.get("action") == "exec"]
+    assert exec_calls
+    assert cet.ASYNC_BOOT_FILE in exec_calls[-1]["command"]
+    script_name = next(path for path in written if path.startswith("_ihui_run_"))
+    assert script_name in exec_calls[-1]["command"]
+
+
+async def test_async_boot_runs_top_level_await_script(tmp_path) -> None:
+    import subprocess
+    import sys
+
+    boot = tmp_path / cet.ASYNC_BOOT_FILE
+    boot.write_text(cet.ASYNC_BOOT_SOURCE, encoding="utf-8")
+    script = tmp_path / "_ihui_run_await.py"
+    script.write_text(
+        "import asyncio\n"
+        "async def work():\n"
+        "    await asyncio.sleep(0.01)\n"
+        "    return 21 * 2\n"
+        "print('value=', await work())\n",
+        encoding="utf-8",
+    )
+    proc = subprocess.run(
+        [sys.executable, "-X", "utf8", str(boot), str(script)],
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "value= 42" in proc.stdout
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

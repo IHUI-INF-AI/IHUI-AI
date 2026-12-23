@@ -25,6 +25,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
 
@@ -55,7 +56,7 @@ _ACTION_SPECS: Final[tuple[ActionSpec, ...]] = (
     ActionSpec(
         "rename",
         "重命名",
-        ("rename", "重命名", "改名", "命名为", "preserved as", "labeled as", "labelled as", "labeling the", "labelling the", "under the name", "naming it", "named it"),
+        ("rename", "重命名", "改名", "命名为", "preserved as", "labeled as", "labelled as", "labeling the", "labelling the", "under the name"),
         frozenset({"mv", "rename", "rename_file"}),
     ),
     ActionSpec(
@@ -219,6 +220,21 @@ def _hit(keyword: str, text: str) -> bool:
     return lowered in text
 
 
+_FUEL_CHANGE_SPEC: Final = ActionSpec(
+    "refuel",
+    "加油/增加油量",
+    (),
+    frozenset({"fillFuelTank", "refuel", "fuel_up"}),
+)
+_FUEL_CHANGE_RE: Final = re.compile(
+    r"(?:fuel|fuel\s+reserve|tank|油量|油箱|汽油).{0,30}"
+    r"(?:increase|add|fill|double|twice|raise|top\s*up|加|补|填|翻倍)"
+    r"|(?:increase|add|fill|double|twice|raise|top\s*up|加|补|填).{0,30}"
+    r"(?:fuel|tank|油量|油箱)",
+    re.IGNORECASE,
+)
+
+
 def extract_requested_actions(goal: str) -> list[ActionSpec]:
     """从用户原话抽动作族;同一族只保留一条,按表内顺序返回。"""
     if not goal:
@@ -228,6 +244,10 @@ def extract_requested_actions(goal: str) -> list[ActionSpec]:
     for spec in _ACTION_SPECS:
         if any(_hit(keyword, text) for keyword in spec.keywords):
             found.append(spec)
+    if _FUEL_CHANGE_RE.search(text) and not any(
+        spec.kind == "refuel" for spec in found
+    ):
+        found.append(_FUEL_CHANGE_SPEC)
     return found
 
 
@@ -271,10 +291,159 @@ def build_action_coverage_nudge(
     )
 
 
+_POST_COMPLETION_PROBE_RE: Final = re.compile(
+    r"(?:^|_)get_login_status$|^get_user_id$", re.IGNORECASE
+)
+_CAPABILITY_REFUSAL_RE: Final = re.compile(
+    r"no\s+(?:available\s+)?tools?\b"
+    r"|\bno\s+tool\s+(?:is|was)\s+available\b"
+    r"|\btool\s*set\s+lack"
+    r"|\bcannot\b|\bcan't\b|\bcan not\b|\bunable\s+to\b|\bnot\s+(?:be\s+)?possible\b"
+    r"|\bnot\s+available\b|\bdoes\s+not\s+(?:have|support)\b|\bdoesn't\s+(?:have|support)\b"
+    r"|\black(?:s|ing)?\b",
+    re.IGNORECASE,
+)
+_ZH_CAPABILITY_REFUSAL_RE: Final = re.compile(
+    r"没有可用(?:的)?工具|没有.{0,8}工具|无法完成|不能完成|做不到|缺少.{0,8}(?:工具|能力)"
+)
+
+
+def strip_post_completion_probes(
+    tool_calls: Iterable[Any],
+    goal: str,
+    executed_names: set[str] | None = None,
+) -> list[Any]:
+    """动作族全部完成后,删掉纯确认型探针(2026-12-23)。
+
+    只处理一类保守场景：用户要求里存在可识别动作族、且这些动作族都已被成功
+    工具覆盖(``missing_actions`` 为空),但模型下一批只发 ``*_get_login_status``
+    或 ``get_user_id``。这两类调用永远不是用户的最终目标(用户要求登录/查用户
+    时由 login 族工具覆盖；缺动作时本函数不生效,保留探针作为前置)。
+    返回空列表时由调用方按“冗余调用整批移除→纯文本收尾”处理。
+    """
+
+    calls = list(tool_calls)
+    if not calls:
+        return calls
+    names = [str(getattr(call, "name", "") or "").strip() for call in calls]
+    if not all(_POST_COMPLETION_PROBE_RE.search(name) for name in names):
+        return calls
+    if not extract_requested_actions(goal):
+        return calls
+    if missing_actions(goal, executed_names):
+        return calls
+    return []
+
+
+def looks_like_capability_refusal(content: str) -> bool:
+    """模型正文是否在声称“没有可用工具/做不到”(而不是正常收尾)。"""
+
+    text = (content or "").strip()
+    if not text:
+        return False
+    return bool(_CAPABILITY_REFUSAL_RE.search(text) or _ZH_CAPABILITY_REFUSAL_RE.search(text))
+
+
+def build_capability_contradiction_nudge(
+    missing: list[ActionSpec],
+    available: set[str] | None = None,
+) -> str | None:
+    """模型说没工具时,列出真正可用的工具并催它立刻调用(2026-12-23)。
+
+    只在有缺失动作族且该族工具与当前工具面有交集时返回文本；交集为空返回
+    None(确实没有工具时不催,避免逼模型乱调无关工具)。
+    """
+
+    parts: list[str] = []
+    for spec in missing:
+        usable = sorted(spec.tools if available is None else (spec.tools & available))
+        if usable:
+            parts.append(f"{spec.label}→{'/'.join(usable)}")
+    if not parts:
+        return None
+    return (
+        "你刚才说做不到/没有可用工具，但当前工具面里确实有能完成这些动作的工具："
+        + "；".join(parts)
+        + "。请立即调用这些工具执行；只有调用真的报错时才说明做不到。"
+    )
+
+
+_RELATED_STOPWORDS: Final = frozenset(
+    {
+        "about", "could", "would", "please", "help", "need", "want", "with",
+        "that", "this", "from", "have", "your", "what", "when", "then", "them",
+        "they", "will", "into", "some", "just", "like", "make", "sure", "check",
+        "using", "available", "there", "which", "where", "here", "also", "only",
+        "currently", "current", "provide", "provided", "without", "because",
+    }
+)
+
+
+def _camel_tokens(name: str) -> set[str]:
+    expanded = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", name or "")
+    return {
+        token.lower()
+        for token in re.findall(r"[A-Za-z0-9]{3,}", expanded)
+        if len(token) >= 3
+    }
+
+
+def match_goal_related_tools(
+    goal: str,
+    tool_entries: Iterable[tuple[str, str]],
+    *,
+    limit: int = 3,
+) -> list[str]:
+    """从工具名/描述里找与目标直接相关的工具(2026-12-23,拒答兜底用)。
+
+    只给 ``_maybe_capability_contradiction_nudge`` 在动作族未命中时兜底：
+    模型说“没有工具”时,把工具面里与用户目标同词的工具摆出来。打分只认
+    目标里的英文实词与工具名/描述的重合(工具名命中权重 2、描述 1),
+    不做语义推断,不替代正式的动作覆盖判据。
+    """
+
+    tokens = {
+        token
+        for token in re.findall(r"[a-z]{4,}", (goal or "").lower())
+        if token not in _RELATED_STOPWORDS
+    }
+    if not tokens:
+        return []
+    scored: list[tuple[int, str]] = []
+    for name, description in tool_entries:
+        raw_name = str(name or "").strip()
+        if not raw_name:
+            continue
+        name_tokens = _camel_tokens(raw_name)
+        desc_lower = str(description or "").lower()
+        score = sum(2 for token in tokens if token in name_tokens)
+        score += sum(1 for token in tokens if token in desc_lower and token not in name_tokens)
+        if score > 0:
+            scored.append((score, raw_name))
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    return [name for _score, name in scored[: max(1, limit)]]
+
+
+def build_capability_refusal_fallback_nudge(tool_names: list[str]) -> str | None:
+    names = [name for name in tool_names if name]
+    if not names:
+        return None
+    return (
+        "你刚才说没有可用工具，但当前工具列表里有与用户目标直接相关的工具："
+        + "、".join(names)
+        + "。请先调用这些工具执行；只有调用真的报错时才说明做不到。"
+    )
+
+
 __all__ = [
     "ActionSpec",
     "build_action_coverage_nudge",
+    "build_capability_contradiction_nudge",
+    "build_capability_refusal_fallback_nudge",
     "extract_requested_actions",
+    "looks_like_capability_refusal",
+    "match_goal_related_tools",
     "missing_actions",
+    "strip_post_completion_probes",
 ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
