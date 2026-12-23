@@ -2904,3 +2904,15 @@
 - **验证读数**：`relay-magpie-artifacts-share-owner`、`relay-magpie-artifacts-share`、`relay-magpie-artifacts-share-account`、`relay-magpie-artifacts-share-email`、`relay-magpie-artifacts-share-device`、`relay-magpie-artifacts-share-live` 合计 **6 文件 24/24 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：全部复用既有 `getShareAccess`、`setShareAccess`、`createShareInviteLink`、`revokeShareInviteLink`、`shareVisitorIsOwner` 与 OwnerLink 兑换写入的店主 Cookie，没有新增分享存储字段或第二套管理服务。
 - **边界说明**：管理接口当前只支持店主 Cookie 鉴权，不提供上游云端站点的 `X-Owner-Key` 或站点账号登录；访客申请/邮箱验证等既有公开路由保持不变；`comments` 开关、链接评论运行时等仍未实现。
+
+### 第 428 批（2026-12-24）：sample 并发槽位升级为跨进程持久租约
+
+- **缺口与目标**：此前 `sample` 的「同时 2 轮、排队 6 轮」槽位只保存在单进程内存 `Map` 里：多实例部署时每个进程各自放行 2 轮，实际并发翻倍；进程崩溃后等待者丢失，重启归零。上游走共享存储精确计数。本批把槽位改为制品目录内原子写入的租约文件，跨进程共享计数与顺序。
+- **实现**：
+  - 新增 `relay-magpie-artifacts-sample-error.ts`：把 `ArtifactSampleError` 抽为独立模块，`sample-api.ts` 继续原样 re-export，既有导入路径不变。
+  - 新增 `relay-magpie-artifacts-sample-slots.ts`：在制品目录 `sample-slots.json` 里保存 `{running:[{token,pid,order,exp}], waiting:[...]}`，用文件锁串行读写并原子替换；每个运行租约 30 秒过期、每 10 秒续租；获取时先按同步登记的 `order` 排队，槽位空出后只允许队首等待者抢占，等待超过 `timeoutMs` 抛 `rate_limited`；释放、超时和错误路径都会清理租约/等待项；新增 `artifactSampleSlotsPath`、`artifactSampleSlotSummary` 供观测与测试；`resetArtifactSampleSlots` 清理本地心跳与文件。
+  - `relay-magpie-artifacts-sample-api.ts`：删掉内存 `slots` 队列与重复常量/错误类，改为复用共享槽位模块并保留 `ARTIFACT_SAMPLE_RUNNING`、`ARTIFACT_SAMPLE_WAITING`、`acquireArtifactSampleSlot`、`artifactSampleActive` 原导出，`resetArtifactSampleState` 改为同时清空槽位与缓存。
+  - 新增 `tests/relay-magpie-artifacts-sample-slots.test.ts`（3 例）：外部进程写入的租约被正确计入并在释放后让位；两个等待者按 FIFO 顺序依次拿到外部释放的槽位；过期租约被回收且等待超时报 `rate_limited` 并清理等待项。
+- **验证读数**：`relay-magpie-artifacts-sample-slots.test.ts`、`relay-magpie-artifacts-sample.test.ts`、`relay-magpie-artifacts-call.test.ts` 合计 **3 文件 8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 44 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：沿用既有 `acquireFileLock`（文件锁）、`artifactsDir` 路径解析、`ArtifactSampleError` 错误契约与 `sample-api` 对外导出名；只替换槽位存储实现，没有改动 HTTP 入口或模型转发链路。
+- **边界说明**：租约按 PID + 30 秒过期回收，不依赖跨主机时钟严格同步；等待/运行上限仍为 2/6，多进程共享同一份文件但各自只轮询本进程的等待者；`sample` 每分钟 60 轮限流仍走第 426 批的共享限流文件，两者互不替代。

@@ -13,10 +13,21 @@ import { forwardToChannel } from './relay-upstream-forwarder.js'
 import { ArtifactRuntimeError } from './relay-magpie-artifacts-runtime.js'
 import { openRuntime } from './relay-magpie-artifacts-runtime-api.js'
 import { allowArtifactMinuteRate, artifactMinuteRatePath } from './relay-magpie-artifacts-rate.js'
+import { ArtifactSampleError } from './relay-magpie-artifacts-sample-error.js'
+import {
+  acquireArtifactSampleSlot,
+  resetArtifactSampleSlots,
+} from './relay-magpie-artifacts-sample-slots.js'
+
+export { ArtifactSampleError } from './relay-magpie-artifacts-sample-error.js'
+export {
+  ARTIFACT_SAMPLE_RUNNING,
+  ARTIFACT_SAMPLE_WAITING,
+  acquireArtifactSampleSlot,
+  artifactSampleActive,
+} from './relay-magpie-artifacts-sample-slots.js'
 
 export const ARTIFACT_SAMPLE_MOST = 60
-export const ARTIFACT_SAMPLE_RUNNING = 2
-export const ARTIFACT_SAMPLE_WAITING = 6
 export const ARTIFACT_SAMPLE_TEXT = 256 << 10
 export const ARTIFACT_SAMPLE_TOKENS = 16000
 export const ARTIFACT_SAMPLE_TOOLS = 32
@@ -55,19 +66,6 @@ export interface SampleCall {
   cache?: { off?: boolean; gcTime?: number; refresh?: boolean }
 }
 
-export class ArtifactSampleError extends Error {
-  readonly status: number
-  readonly code: string
-  readonly reason?: string
-  constructor(status: number, code: string, message: string, reason?: string) {
-    super(message)
-    this.name = 'ArtifactSampleError'
-    this.status = status
-    this.code = code
-    this.reason = reason
-  }
-}
-
 // ---- 限流与队列 ------------------------------------------------------------
 
 export function artifactSampleRatePath(
@@ -82,66 +80,9 @@ export async function allowArtifactSample(artifactId: string, now = Date.now()):
   return allowArtifactMinuteRate(artifactId, 'sample-rate.json', ARTIFACT_SAMPLE_MOST, now)
 }
 
-interface SampleSlots {
-  running: number
-  waiting: Array<() => void>
-}
-
-const slots = new Map<string, SampleSlots>()
-
 export function resetArtifactSampleState(): void {
-  slots.clear()
+  resetArtifactSampleSlots()
   cache.clear()
-}
-
-export function artifactSampleActive(artifactId: string): number {
-  return slots.get(artifactId)?.running ?? 0
-}
-
-export async function acquireArtifactSampleSlot(
-  artifactId: string,
-  timeoutMs = 5 * 60_000,
-): Promise<() => void> {
-  let s = slots.get(artifactId)
-  if (!s) {
-    s = { running: 0, waiting: [] }
-    slots.set(artifactId, s)
-  }
-  const release = () => {
-    const cur = slots.get(artifactId)
-    if (!cur) return
-    const next = cur.waiting.shift()
-    if (next) {
-      next()
-      return
-    }
-    cur.running = Math.max(0, cur.running - 1)
-    if (cur.running === 0 && cur.waiting.length === 0) slots.delete(artifactId)
-  }
-  if (s.running < ARTIFACT_SAMPLE_RUNNING) {
-    s.running++
-    return release
-  }
-  if (s.waiting.length >= ARTIFACT_SAMPLE_WAITING) {
-    throw new ArtifactSampleError(
-      429,
-      'rate_limited',
-      `${ARTIFACT_SAMPLE_RUNNING} rounds of this page are running and ${ARTIFACT_SAMPLE_WAITING} waiting`,
-    )
-  }
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      const i = s!.waiting.indexOf(go)
-      if (i >= 0) s!.waiting.splice(i, 1)
-      reject(new ArtifactSampleError(429, 'rate_limited', 'the round waited too long for its turn'))
-    }, timeoutMs)
-    const go = () => {
-      clearTimeout(timer)
-      resolve()
-    }
-    s!.waiting.push(go)
-  })
-  return release
 }
 
 // ---- 模型目录与选择 --------------------------------------------------------
