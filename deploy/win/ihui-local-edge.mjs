@@ -3303,10 +3303,27 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/use-cases/ai-marketing',
   '/use-cases/ai-edu',
   '/use-cases/ai-design',
+  // 本地化用例页全部进公开名单：此前只预热了 ai-design，其余 16 页首访仍要冷等 50~200ms SSR。
   '/en/use-cases/ai-design',
+  '/en/use-cases/ai-edu',
+  '/en/use-cases/ai-marketing',
+  '/en/use-cases/ai-research',
+  '/en/use-cases/ai-translation',
   '/ja/use-cases/ai-design',
+  '/ja/use-cases/ai-edu',
+  '/ja/use-cases/ai-marketing',
+  '/ja/use-cases/ai-research',
+  '/ja/use-cases/ai-translation',
   '/ko/use-cases/ai-design',
+  '/ko/use-cases/ai-edu',
+  '/ko/use-cases/ai-marketing',
+  '/ko/use-cases/ai-research',
+  '/ko/use-cases/ai-translation',
   '/zh-TW/use-cases/ai-design',
+  '/zh-TW/use-cases/ai-edu',
+  '/zh-TW/use-cases/ai-marketing',
+  '/zh-TW/use-cases/ai-research',
+  '/zh-TW/use-cases/ai-translation',
   '/docs/quickstart',
   '/docs/self-host',
   '/docs/rag',
@@ -3328,6 +3345,12 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
 ]
 const PUBLIC_PAGE_ROUTES = new Map([
   ['/en', '/en'],
+  // 顶栏/页脚直达的英文官网独立页与公开状态页不在 (main) 应用清单里，此前每次访问都直连 Next SSR 30~70ms 且 600~700KB 未瘦身。
+  ['/en/agents', '/en/agents'],
+  ['/en/docs', '/en/docs'],
+  ['/en/models', '/en/models'],
+  ['/en/pricing', '/en/pricing'],
+  ['/status', '/status'],
   ['/plugins', '/plugins'],
   ['/artifacts', '/artifacts'],
   ['/company', '/company'],
@@ -3416,6 +3439,12 @@ const PUBLIC_PREWARM_ROUTES = [
   ['/artifacts', true],
   ['/community', true],
   ['/about', true],
+  // 公开状态页与英文官网独立页：冷启动后优先铺壳，避免 30~70ms 重复 SSR。
+  ['/status', true],
+  ['/en/agents', false],
+  ['/en/models', false],
+  ['/en/pricing', false],
+  ['/en/docs', false],
   ['/vip', true],
   ['/tags', true],
   ['/help', true],
@@ -4713,6 +4742,8 @@ function prewarmPublicPages() {
   const extraEnPriority = new Set([
     '/community/plaza', '/news/articles', '/news/announcements', '/products', '/developers',
     '/refund', '/deep-research', '/computer-use', '/company', '/about', '/vip',
+    '/en/use-cases/ai-design', '/en/use-cases/ai-edu', '/en/use-cases/ai-marketing',
+    '/en/use-cases/ai-research', '/en/use-cases/ai-translation',
   ])
   for (const route of otherRoutes) {
     if (extraRouteSet.has(route) && !extraEnPriority.has(route)) continue
@@ -4810,6 +4841,8 @@ const APP_SHELL_CORE_ROUTES = [
 ]
 const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   ...APP_SHELL_CORE_ROUTES,
+  // SSO 登录入口首次回源实测 70~375ms，且登录页不读取登录态，预热匿名壳不会影响会话。
+  '/sso/login', '/sso/register', '/sso/mobile-auth', '/sso/auth', '/sso/dingtalk', '/sso/wecom', '/sso/redirect',
   // 全量清单补齐并前置：以下 18 页此前漏在名单外，边缘重启/切流后首位访客冷回源实测 300~535ms。
   '/assets/recharge/fail', '/assets/recharge/success',
   '/community/asks/edit', '/community/circles/post', '/community/plaza/new',
@@ -5739,6 +5772,7 @@ const PUBLIC_API_CACHE_PREFIXES = [
   '/api/ai-world',
   '/api/home/overview',
   '/api/exchange-rates',
+  '/api/public/status',
 ]
 // 源站 withPublicEdgeCache 因公共 CDN 缓存键不含 Origin 而统一发 private max-age=60（F-289）。
 // 本机边缘的缓存键已拼入 Origin 隔离 CORS 回显，因此这里只对已逐条确认「匿名只读、handler 不消费身份」
@@ -5753,6 +5787,15 @@ const PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS = new Set([
   '/api/model-leaderboard',
   '/api/model-leaderboard/insights',
   '/api/configs',
+  // 状态页首屏并发拉三个公开只读接口，实测各 46~107ms；模型/事件接口发 private 档，允许按 Origin 匿名缓存 60s。
+  '/api/public/status/overview',
+  '/api/public/status/models',
+  '/api/public/status/incidents',
+])
+// 极少数公开只读接口（状态页总览）漏发 cache-control：只对逐条确认过的精确路径补 60s 微缓存，
+// 仍保留 200/JSON/无 Set-Cookie/Vary 不含 Cookie 等全部守卫。
+const PUBLIC_ANONYMOUS_DEFAULT_API_TTL_MS = new Map([
+  ['/api/public/status/overview', 60000],
 ])
 function isPublicApiCachePath(pathname) {
   if (PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS.has(pathname)) return true
@@ -5858,10 +5901,14 @@ function requestApiEntry(key, req) {
           const resHeaders = responseHeaders(up)
           const raw = overflow ? null : Buffer.concat(chunks)
           const pathname = url.split('?')[0]
-          const ttlInfo = apiCacheTtlOf(
+          let ttlInfo = apiCacheTtlOf(
             up.headers['cache-control'],
             PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS.has(pathname),
           )
+          if (!ttlInfo) {
+            const defaultTtlMs = PUBLIC_ANONYMOUS_DEFAULT_API_TTL_MS.get(pathname)
+            if (defaultTtlMs) ttlInfo = { ttl: defaultTtlMs, stale: defaultTtlMs }
+          }
           const cacheable = Boolean(
             raw && up.statusCode === 200 && !up.headers['set-cookie'] &&
             !up.headers['content-encoding'] &&
@@ -6041,6 +6088,10 @@ const PUBLIC_API_PREWARM_URLS = [
   '/api/configs',
   // 900KB 级权威模型榜:TTL 60s,首个访客冷压缩会堵主线程;后台刷新并预生成 br/gzip。
   '/api/ai-world/authoritative-leaderboard',
+  // 公开状态页首屏三个并发行接口：冷回源 46~107ms，后台预热成 1ms 命中。
+  '/api/public/status/overview',
+  '/api/public/status/models',
+  '/api/public/status/incidents',
 ]
 function prewarmPublicApis() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
@@ -6145,6 +6196,7 @@ const INACTIVE_TARGET_PRIORITY_ROUTES = [
   '/', '/login', '/pricing', '/news', '/all', '/vip', '/download/desktop', '/download/android-apk',
   '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
   '/agent-workbench', '/agent-canvas', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
+  '/status', '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register',
   '/assets/recharge/fail', '/assets/recharge/success',
   '/community/asks/edit', '/community/circles/post', '/community/plaza/new',
   '/developer/relay/benefits', '/developer/relay/keys', '/developer/relay/usage',
