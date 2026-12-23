@@ -2039,3 +2039,14 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-theme.test.ts` 2 条：外壳模板主题选项/CSS/持久化与转发静态边界、配置注入解析；VM 运行运行时验证启动 `C.theme` 生效、shell `theme` 消息在 light/dark/system 间切换与清除、非父窗口来源被忽略。
 - **验证读数**：隔离 Vitest `relay-magpie-artifacts-theme.test.ts` **2/2 通过**、`relay-magpie-artifacts-comments.test.ts` **9/9 通过**、`relay-magpie-artifacts-dictation-partial.test.ts` **2/2 通过**（合计 **13/13**）；外壳脚本抽取后 `node --check` 通过（53169 字符）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：本批仅补齐 Artifacts 查看器外壳与页面运行时的主题同步，无 Web/RN 管理页改动；未在真实浏览器中截图验收 localStorage/媒体查询联动，单测覆盖运行时状态机与外壳接线，不伪造真实页面截图；`comments.customAnchors` 与 `room.sendToClaudeSession` 等上游更大缺口不在本批范围；不写生产库、未外发网络。
+
+### 第 349 批（2026-12-23）：Artifacts network 能力补齐（声明校验 + 运行时 origins() + 指南）
+
+- **缺口与目标**：上游运行时提供 `window.claude.use("network").origins()`，返回制品声明 `{"network":{"origins":[...]}}` 的只读副本，让页面知道该制品允许访问哪些额外来源；我方发布能力白名单与运行时此前均没有 `network`，页面声明会被 `bad_capabilities` 拒绝。本批在既有能力白名单、校验器、运行时 `impls/served` 与 Artifacts MCP 指南上原地扩展，不另建网络配置存储。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`ARTIFACT_CAPABILITIES` 增加 `network`；`validateCapabilities` 校验 `network.origins`（可选，若给出必须为最多 100 个非空、长度不超过 2048 字符的字符串数组），非法声明返回 `bad_capabilities`。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `netOrigins` 与只读 `network` 实现（`origins()` 每次返回冻结的声明列表副本，过滤非字符串并最多 100 项），加入 `served` 与 `impls`；未声明时 `use("network")` 仍解析为 `null`。
+  - `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：Artifacts 指南首段补列 `network`，新增 `network` 能力说明（声明形态、`origins()` 返回值、页面 CSP 已允许 http/https 拉取、未声明返回 null）。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-network.test.ts` 2 条：发布校验接受合法 origins/空声明并拒绝字符串、混入非字符串、空字符串；VM 运行时验证 `use("network").origins()` 返回冻结副本、改不动且重复调用一致，未声明时 resolve `null`。`relay-magpie-artifacts-mcp.test.ts` 增加 `network` 按能力查询断言。
+- **验证读数**：隔离 Vitest `relay-magpie-artifacts-network.test.ts` **2/2 通过**、`relay-magpie-artifacts-mcp.test.ts` **8/8 通过**、`relay-magpie-own-mcp.test.ts` **5/5 通过**、`relay-magpie-artifacts-runtime.test.ts` **5/5 通过**（合计 **20/20**）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：本批只提供声明与查询契约（页面 CSP 既有 `connect-src 'self' http: https:` 不变），不新增代理转发或服务端网络白名单执行；无 Web/RN 管理页改动、无真实页面截图；`comments.customAnchors`、`paste`、`room.sendToClaudeSession` 等更大缺口仍不在本批范围；不写生产库、未外发网络。

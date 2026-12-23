@@ -371,12 +371,14 @@ describe('artifacts MCP tools', () => {
     expect(textOf(dbOnly)).toContain('artifact_data actions')
     expect(textOf(dbOnly)).not.toContain('## Other declared')
     expect(textOf(guide)).toContain('dictation, tts and sample')
+    expect(textOf(guide)).toContain('room, network')
     const guideExpectations: Record<string, string> = {
       user: 'owner viewer',
       artifact: 'publish(html)',
       assets: 'upload(Blob',
       permissions: 'state()/request()',
       room: 'join(roomName)',
+      network: 'origins()',
       comments: 'openComposer()',
       downloads: 'save({filename',
       files: 'list({path',
