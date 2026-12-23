@@ -4450,7 +4450,9 @@
       "system": "系統"
     },
     "conversationFallback": "對話",
-    "searchPh": "搜尋對話記錄/聯絡人/服務號"
+    "searchPh": "搜尋對話記錄/聯絡人/服務號",
+    "aiConversations": "AI 對話",
+    "aiConversationsEmpty": "暫無 AI 對話"
   },
   "messageDirect": {
     "empty": "暫無私訊",

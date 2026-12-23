@@ -116,6 +116,10 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
   it('/download/desktop 命中 download.title(下载平台动态页)', () => {
     expect(resolvePathLabelSpec('/download/desktop')).toEqual({ ns: 'download', key: 'title' })
   })
+
+  it('/skills/market 唯一命中技能市场标题(不再被重复的“技能管理”条目覆盖)', () => {
+    expect(resolvePathLabelSpec('/skills/market')).toEqual({ ns: 'skills', key: 'market.title' })
+  })
 })
 
 describe('resolvePathDynamicLabel 后台标签栏错名回归', () => {
