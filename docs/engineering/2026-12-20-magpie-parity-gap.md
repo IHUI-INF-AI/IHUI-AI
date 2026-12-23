@@ -2733,3 +2733,14 @@
 - **验证读数**：share-live **11/11 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `shareStoreFolder`/`artifactFolder` 与数据文件协议，未新增第二套数据库。
 - **边界说明**：只处理声明 db 的分享副本；server 状态与上传文件仍按既有隔离方式在 `share-store` 清理，不回写作者 server 状态。其余历史未完成项不变。
+
+### 第 412 批（2026-12-24）：店主链接改用安全交换页，避免一次性码暴露给制品脚本
+
+- **缺口与目标**：第 407 批把 `#owner=` 交换脚本注入所有分享 HTML；普通制品页允许作者脚本和外部 HTTPS 连接，恶意/导入制品可在交换前读取 `location.hash` 中的一次性店主码并外传。改为先打开服务器生成的独立安全交换页，再跳回制品页。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts`：`createShareOwnerLink` 返回 `.../s/<id>?owner=1#owner=<code>`。
+  - `routes/magpie-artifacts-share.ts`：新增 `ownerExchangeReply`，在 `/s/:shareId/*` 进入访客绑定和邀请闸门前拦截 `?owner=1`，返回带 nonce CSP 的独立 HTML（只允许同源连接执行内联交换脚本），交换成功跳转到干净的 `location.pathname`；移除向正常制品 HTML 注入交换脚本的逻辑；受邀拦截落地页保留脚本以兼容旧链接。
+  - 更新 `tests/relay-magpie-artifacts-share-owner.test.ts`：校验新链接格式、`?owner=1` 安全页 200 且带 nonce、兑换后正常制品页不再包含 `data-magpie-owner-exchange`。
+- **验证读数**：owner/account/live **13/13 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `POST /api/shares/:shareId/owner` 兑换逻辑与 `ownerExchangeScript`，只改承载页面与注入位置。
+- **边界说明**：受邀页仍保留同一段交换脚本，但该页是服务器生成的受信模板而非制品 HTML；其余历史未完成项不变。
