@@ -377,7 +377,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/announcements',
         labelKey: 'dashboard',
         icon: Megaphone,
-        dynamicLabel: '公告通知',
+        dynamicLabel: '公告管理',
       },
       // 2026-12-11:协议正文维护页原先无导航;它是注册/隐私条款的唯一后台入口,补进运营管理。
       {
@@ -601,7 +601,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/hr-attendance',
         labelKey: 'dashboard',
         icon: ClipboardCheck,
-        dynamicLabel: '考勤总览',
+        dynamicLabel: '人事考勤',
       },
       {
         href: '/admin/hr-approval',
@@ -803,7 +803,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     icon: Megaphone,
     items: [
       { href: '/admin/lottery', labelKey: 'dashboard', icon: Sparkles, dynamicLabel: '抽奖活动' },
-      { href: '/admin/carousel', labelKey: 'dashboard', icon: Images, dynamicLabel: '横幅轮播' },
+      { href: '/admin/carousel', labelKey: 'dashboard', icon: Images, dynamicLabel: '轮播图管理' },
       {
         href: '/admin/signin-rule',
         labelKey: 'dashboard',
