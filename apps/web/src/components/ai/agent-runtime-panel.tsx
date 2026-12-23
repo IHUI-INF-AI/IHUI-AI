@@ -107,7 +107,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           setStatus((prev) => (prev === 'cancelled' ? 'idle' : prev))
         }, 8000)
       } else {
-        setError(toFriendlyOr(err, '执行失败'))
+        setError(toFriendlyOr(err, t('executeFailed')))
         setStatus('failed')
       }
     } finally {

@@ -69,11 +69,6 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
-    emptyTitle: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
-    },
     button: {
       color: tokens.brand.ctaForeground,
       marginTop: rnSpacing.xs,

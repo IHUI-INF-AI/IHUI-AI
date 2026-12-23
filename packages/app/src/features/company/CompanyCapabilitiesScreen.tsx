@@ -12,7 +12,7 @@ import {
   type CompanyCapability,
   type CompanyPlanDepartment,
 } from '@ihui/shared/data/company'
-import { Button, OptionChip, Tappable } from '@ihui/ui-native'
+import { OptionChip, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 import type { TFunction } from '../../types'
@@ -126,28 +126,16 @@ export function CompanyCapabilitiesScreen({
         />
 
         {totalHits === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>{t('company.emptyTitle')}</Text>
-            <EmptyState
-              bare
-              bareSize="body"
-              barePadding="none"
-              colorScheme={colorScheme ?? 'light'}
-              title={t('company.emptyHint')}
-            />
-            <Button
-              variant="default"
-              size="touch"
-              onPress={() => {
-                setKeyword('')
-                setActiveDeptId(null)
-              }}
-              accessibilityRole="button"
-              style={styles.cta}
-            >
-              <Text style={styles.ctaText}>{t('company.resetFilters')}</Text>
-            </Button>
-          </View>
+          <EmptyState
+            colorScheme={colorScheme ?? 'light'}
+            title={t('company.emptyTitle')}
+            desc={t('company.emptyHint')}
+            actionLabel={t('company.resetFilters')}
+            onAction={() => {
+              setKeyword('')
+              setActiveDeptId(null)
+            }}
+          />
         ) : (
           groups.map(({ dept, sections, count }) => {
             const DeptIcon = iconOfCompany(dept.iconName)

@@ -506,11 +506,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    emptyTitle: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     input: {
       color: tk.text.primary,
       fontSize: rnType.strong.size,

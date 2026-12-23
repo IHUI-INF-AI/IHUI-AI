@@ -7994,7 +7994,8 @@
     "plan": "Execution Plan",
     "stop": "Stop",
     "title": "Agent Runtime",
-    "unknownTool": "unknown"
+    "unknownTool": "unknown",
+    "executeFailed": "Execution failed"
   },
   "agentCanvas": {
     "title": "Agent Canvas"
@@ -10015,7 +10016,11 @@
         "toolLabel": "Tool"
       },
       "progressEmpty": "No progress yet. Run an Agent to see steps here",
-      "finalReply": "Final reply"
+      "finalReply": "Final reply",
+      "batchLabel": "Batch {index}",
+      "batchProgressAria": "Batch progress {progress}%",
+      "batchRunning": "·{count} running",
+      "batchFailed": "·{count} failed"
     },
     "permissionConfirm": {
       "allow": "Allow",
@@ -12499,7 +12504,8 @@
       "copyFailed": "Copy failed",
       "copyOne": "Copy this frame"
     },
-    "worldsAdopted": "Branch reply adopted"
+    "worldsAdopted": "Branch reply adopted",
+    "executeFailed": "Execution failed"
   },
   "agentHooks": {
     "description": "Agent Hooks event system: 9 event types with configurable actions (log/toast/system notification); tool events support filtering by tool name",
@@ -22246,7 +22252,9 @@
     "durationMs": "Duration (ms)",
     "topologyTitle": "Swarm topology",
     "activityTitle": "Activity feed",
-    "none": "None"
+    "none": "None",
+    "statsLoadFailed": "Failed to load usage stats",
+    "refreshRetryHint": "Click refresh to retry"
   },
   "checkin": {
     "title": "Check-in Assistant",

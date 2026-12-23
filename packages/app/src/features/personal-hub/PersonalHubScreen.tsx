@@ -319,12 +319,6 @@ composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
       lineHeight: rnType.body.lineHeight,
       color: tk.warning.amberText,
     },
-    emptyTitle: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     groups: {
       marginTop: rnSpacing.sm,
       paddingBottom: rnSpacing.xl,

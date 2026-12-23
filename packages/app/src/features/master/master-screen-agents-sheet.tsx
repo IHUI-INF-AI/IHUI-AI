@@ -17,7 +17,7 @@ import { useMasterT } from './master-i18n'
 import type { MasterAgentSummary } from './master-screen-types'
 import type { createMasterStyles } from './master-styles'
 
-import { CloseButton, Tappable } from '@ihui/ui-native'
+import { Button, CloseButton, Tappable } from '@ihui/ui-native'
 export function MasterAgentsSheet({
   open,
   onClose,
@@ -78,15 +78,16 @@ export function MasterAgentsSheet({
           <Text style={styles.sheetTitle}>{t('master.agentsSheet.title')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm }}>
             {onCreate ? (
-              <Tappable
+              <Button
+                variant="outline"
+                size="mini"
                 style={styles.headerAction}
                 onPress={onCreate}
-                accessibilityRole="button"
                 accessibilityLabel={createAgentLabel}
               >
                 <Plus size={ICON_SIZES.sm} color={tk.text.secondary} />
                 <Text style={styles.headerActionText}>{createAgentLabel}</Text>
-              </Tappable>
+              </Button>
             ) : null}
             <CloseButton onPress={onClose} accessibilityLabel={t('common.close')} />
           </View>

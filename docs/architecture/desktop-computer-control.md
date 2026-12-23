@@ -350,6 +350,22 @@ desktop_computer 安全内核
 - **展示**:统计窗口(780×760)在结果分布下方显示调用次数、输入/输出 token、平均首字/平均总耗时、累计成本(上报值)与最近模型;`desktop-stats.html?preview=1` 带静态样例可独立验版。远端桥暴露面预算 33→34,仅增这一条数值命令,不扩文件/键鼠等高危面。
 - **验证**:Rust 单测覆盖汇总/缺报成本/样本上限;Web `desktop-hud-usage.test.ts` 覆盖原样转发与无效 token 不发送;真实预览截图 `desktop-stats-model-usage.png`。
 
+### 8.21 本地快捷命令支持切到窗口 activate_window(平台独占:Windows 桌面端)
+
+HUD 本地口令条新增窗口切换口令,不调用模型即可把已有窗口切到前台。
+
+- **口令形态**:`切到窗口 记事本`、`切换到“记事本”窗口`、`激活 记事本`、`switch to notepad`;支持 `打开记事本，然后切到窗口 记事本` 多步口令链。
+- **安全复用**:解析出的 `activate_window` 复用 8.15 已实现的窗口匹配与切前台逻辑,窗口名复用 `safe_app_name`(拒绝路径/URL/命令分隔符/危险关键词与“上一个窗口/下一个窗口”这类无具体目标的说法),仍受总开关、四档模式、急停/接管约束。
+- **HUD 提示**:未命中本地口令时占位提示补充“切到窗口 记事本”。
+
+### 8.22 HUD 本地口令未命中转交对话输入框 desktop_hud_ask(平台独占:Windows 桌面端)
+
+HUD 本地口令栏不再把听不懂的话留在原地:未命中时自动送到主窗口对话输入框,由用户确认后自行发送。
+
+- **Rust 窄桥**:新命令 `desktop_hud_ask(text)` 只校验非空且不超过 2000 字、取消主窗口最小化并投递 `desktop-hud-ask` 事件(载荷 `{ text }`),不自动发送、不执行任何动作;旧壳缺命令时 HUD 回落到原占位提示。
+- **Web 消费**:`web-work-panel` 的 Tauri 监听把事件转成站内 `ihui:hud-ask`;`GlobalHooksProvider` 在非对话页先存 `sessionStorage` 再 `router.push('/chat')`;`use-message-input-controller` 只在根窗格(`matchesPaneEvent`)把原话追加到输入框并聚焦,已有相同内容不重复追加、不改空草稿;不新增第二个输入框或聊天入口。
+- **验证**:Rust `normalizes_hud_ask_and_rejects_empty_or_overlong`;Web `desktop-hud-ask.test.ts`;HUD 脚本语法检查。预览模式不触发真命令,无新增截图。
+
 ## 9. 验证
 
 ```powershell

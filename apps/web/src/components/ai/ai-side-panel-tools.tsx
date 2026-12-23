@@ -433,7 +433,7 @@ function AiSidePanelToolsInner({ embeddedTab }: { embeddedTab: ToolTabKey }) {
               })),
               tool_results: calls.map((c) => ({
                 name: c.toolName,
-                error: c.status === 'error' ? (c.error ?? '执行失败') : undefined,
+                error: c.status === 'error' ? (c.error ?? t('executeFailed')) : undefined,
               })),
               duration_ms: totalMs,
             },

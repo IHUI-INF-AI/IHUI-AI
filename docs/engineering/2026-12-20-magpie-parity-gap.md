@@ -2766,3 +2766,14 @@
 - **验证读数**：全部分享测试 5 文件 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：沿用现有 `withShareLock` 文件锁、`ArtifactError('too_many_requests')` 与路由 429 分支，扩展既有访问申请服务而不是另写中间件；限流窗口/阈值口径与第 408 批邮箱发码网络限流保持一致。
 - **边界说明**：来源地址取 Fastify 的 `request.ip`，反向代理后的真实客户端地址仍取决于既有部署的代理信任配置；被限流拒绝的请求不写入记录；其余历史未完成项不变。
+
+### 第 415 批（2026-12-24）：页面遥测每分钟限流持久化到磁盘
+
+- **缺口与目标**：第 403 批已把遥测事件写入 `telemetry.json`，但“每制品每分钟最多 60 次”的计数仍在进程内存，多实例或重启可绕过。改为在制品目录内用文件锁读写独立限流文件，计数原子落盘。
+- **实现**：
+  - `relay-magpie-artifacts-telemetry.ts`：删除进程内 `telemetryRate` 表；新增 `artifactTelemetryRatePath`（`<artifact>/telemetry-rate.json`）和原子写盘逻辑；`artifactTelemetryRateAllow` 改为异步，在 `.telemetry-rate-lock` 文件锁内读取磁盘时间戳、过滤 60 秒窗口外记录、达到 60 条返回 false，否则追加当前时间并写回 `{version:1, rate}`；`resetArtifactTelemetryForTests` 只清内存事件缓冲，磁盘事件与限流计数保留。
+  - `relay-magpie-artifacts-runtime-api.ts`：遥测上报处理函数改为 `await artifactTelemetryRateAllow(ref.id)`。
+  - 更新 `tests/relay-magpie-artifacts-check.test.ts`：命中 429 后断言 `telemetry-rate.json` 存在，调用 `resetArtifactTelemetryForTests()` 清内存模拟重启后再次上报仍为 429。
+- **验证读数**：`relay-magpie-artifacts-check.test.ts` **4/4 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `relay-magpie-file-lock.ts` 文件锁和遥测模块原有的原子写入模式，在原限流函数上改异步落盘，未新增中间件或第二套限流器。
+- **边界说明**：限流计数按制品独立，不跨制品共享；空消息请求仍在进入消息解析前占用一次额度（保持原有行为）；其余历史未完成项不变。

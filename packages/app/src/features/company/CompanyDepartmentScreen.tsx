@@ -12,7 +12,7 @@ import {
   companyPlanDepartment,
   companyPlanPageCount,
 } from '@ihui/shared/data/company'
-import { Button, OptionChip, Tappable } from '@ihui/ui-native'
+import { OptionChip, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 import type { TFunction } from '../../types'
@@ -67,25 +67,13 @@ export function CompanyDepartmentScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>{t('company.notFoundTitle')}</Text>
-          <EmptyState
-            bare
-            bareSize="body"
-            barePadding="none"
-            colorScheme={colorScheme ?? 'light'}
-            title={t('company.notFoundHint')}
-          />
-          <Button
-            variant="default"
-            size="touch"
-            onPress={onBack}
-            accessibilityRole="button"
-            style={styles.cta}
-          >
-            <Text style={styles.ctaText}>{t('company.backToHub')}</Text>
-          </Button>
-        </View>
+        <EmptyState
+          colorScheme={colorScheme ?? 'light'}
+          title={t('company.notFoundTitle')}
+          desc={t('company.notFoundHint')}
+          actionLabel={t('company.backToHub')}
+          onAction={onBack}
+        />
       </PageShell>
     )
   }
@@ -162,15 +150,18 @@ export function CompanyDepartmentScreen({
                 {(cap.pages ?? []).length > 0 ? (
                   <View style={styles.pages}>
                     {(cap.pages ?? []).map((page) => (
-                      <Tappable
+                      <OptionChip
                         key={page.href}
+                        role="button"
+                        selected={false}
+                        variant="soft"
+                        bordered={false}
+                        inactiveSurface="muted"
                         onPress={() => onOpenHref(page.href)}
-                        accessibilityRole="link"
                         accessibilityLabel={page.name}
-                        style={styles.pageChip}
-                      >
-                        <Text style={styles.pageChipText}>{page.name}</Text>
-                      </Tappable>
+                        label={page.name}
+                        textStyle={styles.pageChipText}
+                      />
                     ))}
                   </View>
                 ) : null}

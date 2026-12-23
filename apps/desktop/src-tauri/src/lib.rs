@@ -8968,6 +8968,7 @@ pub fn run() {
             computer_control_stop,
             desktop_hud_window::desktop_hud_voice_update,
             desktop_hud_window::desktop_hud_model_usage_update,
+            desktop_hud_window::desktop_hud_ask,
             desktop_hud_window::desktop_hud_voice_close,
             desktop_hud_window::desktop_hud_status,
             desktop_hud_window::desktop_hud_action,

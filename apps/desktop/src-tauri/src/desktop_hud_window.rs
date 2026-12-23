@@ -492,6 +492,33 @@ pub fn desktop_hud_model_usage_update(
     ))
 }
 
+/// 本地口令没听懂时转交主窗口对话输入框:只做文本校验与事件投递,不自动发送/执行。
+pub(crate) fn normalize_hud_ask(text: &str) -> Result<String, String> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Err("要交给 AI 的内容不能为空".to_string());
+    }
+    if trimmed.chars().count() > 2000 {
+        return Err("要交给 AI 的内容不能超过 2000 字".to_string());
+    }
+    Ok(trimmed.to_string())
+}
+
+/// HUD 本地口令未命中时,把原话投递给主窗口对话输入框(仍需用户自行确认发送)。
+#[tauri::command]
+pub fn desktop_hud_ask(app: AppHandle, text: String) -> Result<Value, String> {
+    let text = normalize_hud_ask(&text)?;
+    let Some(main) = app.get_webview_window("main") else {
+        return Err("主窗口不可用".to_string());
+    };
+    let _ = main.unminimize();
+    let _ = main.show();
+    let _ = main.set_focus();
+    main.emit("desktop-hud-ask", json!({ "text": text }))
+        .map_err(|err| format!("没送到主窗口: {err}"))?;
+    Ok(json!({ "ok": true, "text": text }))
+}
+
 /// 实时语音会话关闭(用户点关闭浮层/组件卸载/停止)。电脑控制仍在进行或处于接管/急停时保留 HUD。
 #[tauri::command]
 pub fn desktop_hud_voice_close(app: AppHandle) -> Result<Value, String> {
@@ -644,6 +671,13 @@ mod tests {
         let long = "字".repeat(200);
         assert_eq!(normalize_caption(&long).chars().count(), 120);
         assert_eq!(normalize_caption("   "), "");
+    }
+
+    #[test]
+    fn normalizes_hud_ask_and_rejects_empty_or_overlong() {
+        assert_eq!(normalize_hud_ask("  帮我把页面摘要整理一下 \n"), Ok("帮我把页面摘要整理一下".to_string()));
+        assert!(normalize_hud_ask("  ").is_err());
+        assert!(normalize_hud_ask(&"字".repeat(2001)).is_err());
     }
 
     #[test]

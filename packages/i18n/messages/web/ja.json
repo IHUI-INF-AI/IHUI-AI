@@ -8024,7 +8024,8 @@
     "plan": "実行計画",
     "stop": "停止",
     "title": "Agent ランタイム",
-    "unknownTool": "不明"
+    "unknownTool": "不明",
+    "executeFailed": "実行に失敗しました"
   },
   "agentCanvas": {
     "title": "エージェントキャンバス"
@@ -10045,7 +10046,11 @@
         "toolLabel": "ツール"
       },
       "progressEmpty": "実行状況はまだありません。Agent を実行するとここに表示されます",
-      "finalReply": "最終回答"
+      "finalReply": "最終回答",
+      "batchLabel": "バッチ {index}",
+      "batchProgressAria": "バッチ進捗 {progress}%",
+      "batchRunning": "·{count} 件実行中",
+      "batchFailed": "·{count} 件失敗"
     },
     "permissionConfirm": {
       "allow": "許可",
@@ -12529,7 +12534,8 @@
       "copyFailed": "コピー失敗",
       "copyOne": "このフレームをコピー"
     },
-    "worldsAdopted": "ブランチの返信を採用しました"
+    "worldsAdopted": "ブランチの返信を採用しました",
+    "executeFailed": "実行に失敗しました"
   },
   "agentHooks": {
     "description": "Agent Hooks イベントシステム:9 種類のイベントに動作(ログ/トースト/システム通知)を設定可能。ツールイベントはツール名フィルター対応",
@@ -22280,7 +22286,9 @@
     "durationMs": "所要時間(ms)",
     "topologyTitle": "Swarm トポロジ",
     "activityTitle": "アクティビティ",
-    "none": "なし"
+    "none": "なし",
+    "statsLoadFailed": "使用量統計の読み込みに失敗しました",
+    "refreshRetryHint": "更新をクリックして再試行"
   },
   "nav": {
     "carte": "コミュニティ告知カード",
