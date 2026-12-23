@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { createMasterStyles } from './master-styles'
 import { createMasterEditorStyles } from './master-styles-editor'
@@ -219,10 +219,7 @@ export function MasterAgentEditorSheet({
         ) : null}
 
         {loading ? (
-          <View style={styles.editorLoading}>
-            <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-            <Text style={styles.sheetHint}>{t('master.agentEditor.loading')}</Text>
-          </View>
+          <ScreenSkeleton variant="list" count={3} colorScheme={mode} />
         ) : tab === 'edit' ? (
           <MasterAgentEditorFields
             form={form}
@@ -243,10 +240,7 @@ export function MasterAgentEditorSheet({
               </View>
             ) : null}
             {versionsLoading ? (
-              <View style={styles.editorLoading}>
-                <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-                <Text style={styles.sheetHint}>{t('master.agentEditor.versionsLoading')}</Text>
-              </View>
+              <ScreenSkeleton variant="list" count={3} colorScheme={mode} />
             ) : versions.length === 0 ? (
               <EmptyState
                 bare

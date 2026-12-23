@@ -53,7 +53,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PasswordField } from '../../components/PasswordField'
-import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import {
   badgeBox,
   cardSurface,
@@ -329,9 +329,7 @@ export function LlmSettingsScreen({
         {renderHeaderActions ? <View style={styles.toolbar}>{renderHeaderActions()}</View> : null}
 
         {loading ? (
-          <View style={styles.center}>
-            <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
-          </View>
+          <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
         ) : error ? (
           <ErrorState
             message={error}
