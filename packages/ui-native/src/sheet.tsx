@@ -127,7 +127,6 @@ const FLOATING_TOP_RATIO = 0.08
 
 /** pops 布局外壳量度(与端内 BottomPops 历史形态逐值一致,2026-12-23 收编时原样搬入) */
 const POPS_GRABBER_HEIGHT = 4
-const POPS_TITLE_LINE_GAP = 4
 const POPS_FOOTER_PADDING_TOP = rnSpacing.sm
 
 const POPS_STYLES = StyleSheet.create({
@@ -157,7 +156,7 @@ const POPS_STYLES = StyleSheet.create({
   title: {
     flex: 1,
     fontSize: rnType.titleLg.size,
-    lineHeight: rnType.titleLg.size + POPS_TITLE_LINE_GAP,
+    lineHeight: rnType.titleLg.size + rnSpacing.xs,
     fontWeight: FONT_WEIGHTS.bold,
   },
   headerRight: {
