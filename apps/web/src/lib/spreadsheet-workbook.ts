@@ -885,6 +885,225 @@ export function serializeDelimitedRows(
   return new TextEncoder().encode(`\uFEFF${text}`)
 }
 
+type GridShift = {
+  readonly axis: 'row' | 'col'
+  readonly mode: 'insert' | 'delete'
+  readonly index: number
+}
+
+function parseSpreadsheetRef(ref: string): { col: number; row: number } | null {
+  return parseCellRefAbs(ref)
+}
+
+function shiftGridRef(
+  ref: string,
+  rowShift?: GridShift | null,
+  colShift?: GridShift | null,
+): string | null {
+  const parsed = parseSpreadsheetRef(ref)
+  if (!parsed) return ref
+  let { col, row } = parsed
+  if (rowShift) {
+    if (rowShift.mode === 'insert') {
+      if (row >= rowShift.index) row += 1
+    } else if (row === rowShift.index) {
+      return null
+    } else if (row > rowShift.index) {
+      row -= 1
+    }
+  }
+  if (colShift) {
+    if (colShift.mode === 'insert') {
+      if (col >= colShift.index) col += 1
+    } else if (col === colShift.index) {
+      return null
+    } else if (col > colShift.index) {
+      col -= 1
+    }
+  }
+  return `${xlsxColumnRef(col)}${row}`
+}
+
+function shiftGridStyles(
+  styles: Readonly<Record<string, SpreadsheetCellStyle>>,
+  rowShift?: GridShift | null,
+  colShift?: GridShift | null,
+): Record<string, SpreadsheetCellStyle> {
+  const next: Record<string, SpreadsheetCellStyle> = {}
+  for (const [ref, style] of Object.entries(styles)) {
+    const key = shiftGridRef(ref, rowShift, colShift)
+    if (key) next[key] = style
+  }
+  return next
+}
+
+function shiftGridMerges(
+  merges: readonly string[],
+  rowShift?: GridShift | null,
+  colShift?: GridShift | null,
+): string[] {
+  const next: string[] = []
+  for (const merge of merges) {
+    const parts = merge.split(':')
+    const start = parts[0] ? parseSpreadsheetRef(parts[0]) : null
+    const end = parts[1] ? parseSpreadsheetRef(parts[1]) : null
+    if (!start || !end) continue
+    if (rowShift) {
+      if (rowShift.mode === 'insert') {
+        if (start.row >= rowShift.index) {
+          start.row += 1
+          end.row += 1
+        } else if (end.row >= rowShift.index) {
+          end.row += 1
+        }
+      } else if (start.row === rowShift.index && end.row === rowShift.index) {
+        continue
+      } else if (start.row === rowShift.index) {
+        end.row -= 1
+      } else if (start.row > rowShift.index) {
+        start.row -= 1
+        end.row -= 1
+      } else if (end.row >= rowShift.index) {
+        end.row -= 1
+      }
+    }
+    if (colShift) {
+      if (colShift.mode === 'insert') {
+        if (start.col >= colShift.index) {
+          start.col += 1
+          end.col += 1
+        } else if (end.col >= colShift.index) {
+          end.col += 1
+        }
+      } else if (start.col === colShift.index && end.col === colShift.index) {
+        continue
+      } else if (start.col === colShift.index) {
+        end.col -= 1
+      } else if (start.col > colShift.index) {
+        start.col -= 1
+        end.col -= 1
+      } else if (end.col >= colShift.index) {
+        end.col -= 1
+      }
+    }
+    if (start.row > end.row || start.col > end.col) continue
+    if (start.row === end.row && start.col === end.col) continue
+    next.push(`${xlsxColumnRef(start.col)}${start.row}:${xlsxColumnRef(end.col)}${end.row}`)
+  }
+  return next
+}
+
+function shiftGridSizes(
+  sizes: Readonly<Record<number, number>>,
+  shift?: GridShift | null,
+): Record<number, number> {
+  if (!shift) return { ...sizes }
+  const next: Record<number, number> = {}
+  for (const [rawKey, value] of Object.entries(sizes)) {
+    const key = Number(rawKey)
+    if (!Number.isInteger(key)) continue
+    if (shift.mode === 'insert') {
+      next[key >= shift.index ? key + 1 : key] = value
+    } else if (key !== shift.index) {
+      next[key > shift.index ? key - 1 : key] = value
+    }
+  }
+  return next
+}
+
+function normalizeGridRow(row: readonly string[] | undefined, colCount: number): string[] {
+  return Array.from({ length: colCount }, (_, index) => row?.[index] ?? '')
+}
+
+/** 在选中行上方插入一行：数据、样式、合并、行高整体下移，避免丢失原有格式。 */
+export function insertSpreadsheetRow(
+  sheet: SpreadsheetSheetModel,
+  rowIndex: number,
+): SpreadsheetSheetModel | null {
+  const colCount = Math.max(1, sheet.rows[0]?.length ?? 0)
+  if (rowIndex < 0 || rowIndex > sheet.rows.length) return null
+  if (sheet.rows.length >= SPREADSHEET_MAX_EDIT_ROWS) return null
+  const blank = (): string[] => new Array<string>(colCount).fill('')
+  const rowShift: GridShift = { axis: 'row', mode: 'insert', index: sheet.startRow + rowIndex + 1 }
+  return {
+    ...sheet,
+    rows: [...sheet.rows.slice(0, rowIndex), blank(), ...sheet.rows.slice(rowIndex)],
+    raws: [...sheet.raws.slice(0, rowIndex), blank(), ...sheet.raws.slice(rowIndex)],
+    styles: shiftGridStyles(sheet.styles, rowShift),
+    merges: shiftGridMerges(sheet.merges, rowShift),
+    rowHeights: shiftGridSizes(sheet.rowHeights, rowShift),
+  }
+}
+
+/** 删除选中的行：后续行上移，末尾补空白行使表格尺寸稳定，保存时可清掉旧数据。 */
+export function deleteSpreadsheetRow(
+  sheet: SpreadsheetSheetModel,
+  rowIndex: number,
+): SpreadsheetSheetModel | null {
+  if (rowIndex < 0 || rowIndex >= sheet.rows.length || sheet.rows.length <= 1) return null
+  const colCount = Math.max(1, sheet.rows[0]?.length ?? 0)
+  const rowShift: GridShift = { axis: 'row', mode: 'delete', index: sheet.startRow + rowIndex + 1 }
+  const blank = (): string[] => new Array<string>(colCount).fill('')
+  return {
+    ...sheet,
+    rows: [...sheet.rows.slice(0, rowIndex), ...sheet.rows.slice(rowIndex + 1), blank()],
+    raws: [...sheet.raws.slice(0, rowIndex), ...sheet.raws.slice(rowIndex + 1), blank()],
+    styles: shiftGridStyles(sheet.styles, rowShift),
+    merges: shiftGridMerges(sheet.merges, rowShift),
+    rowHeights: shiftGridSizes(sheet.rowHeights, rowShift),
+  }
+}
+
+/** 在选中列左侧插入一列：数据、样式、合并与列宽整体右移。 */
+export function insertSpreadsheetColumn(
+  sheet: SpreadsheetSheetModel,
+  colIndex: number,
+): SpreadsheetSheetModel | null {
+  const colCount = sheet.rows[0]?.length ?? 0
+  if (colIndex < 0 || colIndex > colCount) return null
+  if (colCount >= SPREADSHEET_MAX_EDIT_COLS) return null
+  const reshape = (rows: readonly (readonly string[])[]): string[][] =>
+    rows.map((row) => {
+      const next = normalizeGridRow(row, colCount)
+      next.splice(colIndex, 0, '')
+      return next
+    })
+  const colShift: GridShift = { axis: 'col', mode: 'insert', index: sheet.startCol + colIndex }
+  return {
+    ...sheet,
+    rows: reshape(sheet.rows),
+    raws: reshape(sheet.raws),
+    styles: shiftGridStyles(sheet.styles, null, colShift),
+    merges: shiftGridMerges(sheet.merges, null, colShift),
+    colWidths: shiftGridSizes(sheet.colWidths, colShift),
+  }
+}
+
+/** 删除选中的列：后续列左移，末尾补空白列保持尺寸稳定。 */
+export function deleteSpreadsheetColumn(
+  sheet: SpreadsheetSheetModel,
+  colIndex: number,
+): SpreadsheetSheetModel | null {
+  const colCount = sheet.rows[0]?.length ?? 0
+  if (colIndex < 0 || colIndex >= colCount || colCount <= 1) return null
+  const reshape = (rows: readonly (readonly string[])[]): string[][] =>
+    rows.map((row) => {
+      const next = normalizeGridRow(row, colCount)
+      next.splice(colIndex, 1)
+      next.push('')
+      return next
+    })
+  const colShift: GridShift = { axis: 'col', mode: 'delete', index: sheet.startCol + colIndex }
+  return {
+    ...sheet,
+    rows: reshape(sheet.rows),
+    raws: reshape(sheet.raws),
+    styles: shiftGridStyles(sheet.styles, null, colShift),
+    merges: shiftGridMerges(sheet.merges, null, colShift),
+    colWidths: shiftGridSizes(sheet.colWidths, colShift),
+  }
+}
+
 /** 把编辑模型转成打印输入，编辑面板与查看器打印入口共用同一份转换。 */
 export function buildSpreadsheetPrintInput(
   title: string,
