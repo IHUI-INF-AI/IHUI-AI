@@ -123,6 +123,54 @@ export function isProviderHardUnavailable(code: string | undefined, health: Heal
   return false
 }
 
+/** OpenRouter 数据库模型名是否属于共享每日额度的免费档（openrouter/free 或 *:free）。 */
+export function isOpenRouterFreeModelDbId(modelId: string): boolean {
+  const id = (modelId || '').trim().toLowerCase()
+  if (!id) return false
+  return id.endsWith(':free') || id === 'openrouter/free' || id === 'free'
+}
+
+let openRouterFreeQuotaCache: { exhausted: boolean; checkedAt: number } = {
+  exhausted: false,
+  checkedAt: 0,
+}
+
+/** 测试用：清空 OpenRouter 免费额度短缓存，避免用例互相污染。 */
+export function resetOpenRouterFreeQuotaCacheForTest(): void {
+  openRouterFreeQuotaCache = { exhausted: false, checkedAt: 0 }
+}
+
+/**
+ * 读取 ai-service 的 OpenRouter 免费档额度状态（60 秒短缓存；失败按未耗尽放行，
+ * 不倒灌目录稳定性）。只用于隐藏已耗尽免费档，不影响 OpenRouter 付费档。
+ */
+export async function isOpenRouterFreeQuotaExhausted(): Promise<boolean> {
+  const now = Date.now()
+  if (now - openRouterFreeQuotaCache.checkedAt < 60_000) {
+    return openRouterFreeQuotaCache.exhausted
+  }
+  try {
+    const resp = await aiServiceSystemFetch(
+      '/api/llm/openrouter-free-quota',
+      { method: 'GET' },
+      2_000,
+    )
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+    const raw = (await resp.json()) as unknown
+    const root = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+    const inner =
+      root.data && typeof root.data === 'object'
+        ? (root.data as Record<string, unknown>)
+        : root
+    const exhausted = inner.exhausted === true
+    openRouterFreeQuotaCache = { exhausted, checkedAt: now }
+    return exhausted
+  } catch {
+    openRouterFreeQuotaCache = { exhausted: false, checkedAt: now }
+    return false
+  }
+}
+
 /**
  * 消费面唯一的可用性判定出口(G-726 立)。
  *

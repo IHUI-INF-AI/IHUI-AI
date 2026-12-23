@@ -28,7 +28,10 @@ vi.mock('../src/utils/ai-service-fetch.js', () => ({
 
 import {
   fetchProviderHealth,
+  isOpenRouterFreeModelDbId,
+  isOpenRouterFreeQuotaExhausted,
   isProviderHardUnavailable,
+  resetOpenRouterFreeQuotaCacheForTest,
   resolveProviderAvailability,
   type ProviderHealthSnapshot,
 } from '../src/lib/llm-provider-health.js'
@@ -50,6 +53,7 @@ function badgeTextFor(availability: string, table: Record<string, string>): stri
 describe('G-726 provider 健康度三态可知', () => {
   beforeEach(() => {
     mocks.fetch.mockReset()
+    resetOpenRouterFreeQuotaCacheForTest()
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -133,6 +137,27 @@ describe('G-726 provider 健康度三态可知', () => {
     const snapshot: ProviderHealthSnapshot = await fetchProviderHealth()
     expect(snapshot.known).toBe(true)
     expect(resolveProviderAvailability('stepfun', snapshot)).toBe('unavailable')
+  })
+
+  it('OpenRouter 免费档判定只认免费模型 ID，不误伤付费档', () => {
+    expect(isOpenRouterFreeModelDbId('liquid/lfm-3-1.7b:free')).toBe(true)
+    expect(isOpenRouterFreeModelDbId('openrouter/free')).toBe(true)
+    expect(isOpenRouterFreeModelDbId('openrouter/free')).toBe(true)
+    expect(isOpenRouterFreeModelDbId('openrouter/deepseek/deepseek-v4-pro')).toBe(false)
+    expect(isOpenRouterFreeModelDbId('')).toBe(false)
+  })
+
+  it('OpenRouter 免费额度耗尽时返回 true，恢复后返回 false', async () => {
+    mocks.fetch.mockResolvedValue(
+      jsonResponse({ code: 0, data: { exhausted: true, reset_at: 1790000000 } }),
+    )
+    expect(await isOpenRouterFreeQuotaExhausted()).toBe(true)
+    expect(mocks.fetch).toHaveBeenCalledWith('/api/llm/openrouter-free-quota', { method: 'GET' }, 2_000)
+    resetOpenRouterFreeQuotaCacheForTest()
+    mocks.fetch.mockResolvedValue(
+      jsonResponse({ code: 0, data: { exhausted: false, reset_at: 1790000000 } }),
+    )
+    expect(await isOpenRouterFreeQuotaExhausted()).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
