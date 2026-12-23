@@ -37,33 +37,5 @@ export interface AiFundingItem {
   link?: string
 }
 
-interface ComparisonRow {
-  label: string
-  values: Record<string, string>
-}
-
-interface ComparisonModel {
-  id: string
-  name: string
-  vendor: string
-  highlight: string
-}
-
-export interface ComparisonTable {
-  models: ComparisonModel[]
-  rows: ComparisonRow[]
-}
-
-export interface TrendNotification {
-  id: string
-  title: string
-  titleEn: string | null
-  sourceCode: string
-  trendGrowthPct: number
-  currentHot: number
-  lastSeenAt: string
-  url: string | null
-}
-
-export type { LeaderboardCategory, ModelCapabilities, LeaderboardEntry } from '@ihui/shared/news'
+export type { LeaderboardCategory, LeaderboardEntry } from '@ihui/shared/news'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

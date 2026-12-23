@@ -62,11 +62,6 @@ interface HelpArticleSummary {
   updatedAt: string
 }
 
-export interface HelpArticle extends HelpArticleSummary {
-  content: string
-  viewCount?: number
-}
-
 /** 从 markdown content 派生纯文本摘要（去标记 + 截断）。 */
 export function excerptFromContent(content?: string, max = 150): string {
   if (!content) return ''

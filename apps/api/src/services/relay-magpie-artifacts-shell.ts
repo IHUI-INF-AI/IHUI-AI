@@ -9,7 +9,7 @@
  * - 页面运行时通过 postMessage 请求外壳代写评论（页面令牌只能 can，不能直接写）；
  * - 外壳只接受 e.source === iframe.contentWindow 的消息，不监听页面内嵌的其他 frame。
  */
-export interface ArtifactShellConfig {
+interface ArtifactShellConfig {
   id: string
   version: number
   pinned: boolean

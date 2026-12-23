@@ -21,12 +21,10 @@ import { useTranslations } from 'next-intl'
 import { MessageCircle } from 'lucide-react'
 import {
   extractMasterAgentLinks,
-  type MasterAgentLink,
   type MasterAgentLinkToolCall,
 } from '@ihui/shared/master/attachments'
 
 export { extractMasterAgentLinks }
-export type { MasterAgentLink }
 type AgentLinkToolCall = MasterAgentLinkToolCall
 
 function onMasterPage(): boolean {

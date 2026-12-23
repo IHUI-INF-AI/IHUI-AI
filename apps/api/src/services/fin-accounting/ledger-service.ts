@@ -12,7 +12,6 @@
  */
 
 import { isUniqueViolation } from '../../utils/db-errors.js'
-export { isUniqueViolation }
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'

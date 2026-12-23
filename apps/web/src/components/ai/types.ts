@@ -2,18 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-/**
- * AI 组件群共享类型定义
- * 从旧架构 client/src/components/ai/ 迁移
- */
-
-/** AI 能力模式 */
-
-/** AI 能力类型（统一编排用） */
-
-/** 模型分类 */
-export type ModelCategory = 'talk' | 'image' | 'video' | 'audio' | 'videoa' | 'other'
-
 /** 生成类型 */
 export type GenerationType = 'auto' | 'image' | 'video' | '3d' | 'vision' | 'audio' | 'music'
 
@@ -22,25 +10,6 @@ export type ImageProvider = 'qwen' | 'doubao' | 'jimeng' | 'agnes'
 
 /** 视频服务商 */
 export type VideoProvider = 'qwen' | 'kling' | 'one-click'
-
-/** 通用能力项 */
-interface CapabilityItem {
-  id: string
-  name: string
-  description?: string
-  icon?: string
-  iconUrl?: string
-  tags?: string[]
-  metadata?: Record<string, unknown>
-}
-
-/** AI 模型信息 */
-
-/** Agent 信息 */
-export interface AgentInfo extends CapabilityItem {
-  platform?: string
-  type?: string
-}
 
 /** MCP 工具 */
 
@@ -185,15 +154,6 @@ export interface InlineDiffInfo {
   is_new_file?: boolean
   /** Apply 工作流状态:pending=待确认 / applied=已应用 / rejected=已拒绝 */
   applyStatus?: 'pending' | 'applied' | 'rejected'
-}
-
-/** Diff 行 */
-export interface DiffLine {
-  type: 'added' | 'removed' | 'context'
-  prefix: string
-  content: string
-  oldLineNumber: number | string
-  newLineNumber: number | string
 }
 
 /** 统一 AI 调用响应 */
