@@ -24,8 +24,41 @@ import {
   hashOfficialToken,
   shouldRejectStaleBrowserSave,
 } from '../src/services/official-channel/official-session-vault.js'
+import { shouldTriggerKeepaliveWatchdog } from '../src/jobs/official-session-keepalive.js'
 
 describe('官方网厅会话保活解析', () => {
+  it('保活轮次漏跑超过 15 分钟或启动 5 分钟仍无记录时由看门狗补跑', () => {
+    const nowMs = 1_800_000_000_000
+    expect(
+      shouldTriggerKeepaliveWatchdog({
+        nowMs,
+        lastRunAtMs: nowMs - 16 * 60_000,
+        startedAtMs: nowMs - 60 * 60_000,
+      }),
+    ).toBe(true)
+    expect(
+      shouldTriggerKeepaliveWatchdog({
+        nowMs,
+        lastRunAtMs: nowMs - 5 * 60_000,
+        startedAtMs: nowMs - 60 * 60_000,
+      }),
+    ).toBe(false)
+    expect(
+      shouldTriggerKeepaliveWatchdog({
+        nowMs,
+        lastRunAtMs: null,
+        startedAtMs: nowMs - 6 * 60_000,
+      }),
+    ).toBe(true)
+    expect(
+      shouldTriggerKeepaliveWatchdog({
+        nowMs,
+        lastRunAtMs: null,
+        startedAtMs: nowMs - 60_000,
+      }),
+    ).toBe(false)
+  })
+
   it('从医保刷新响应中提取新票据，兼容嵌套与大小写字段', () => {
     expect(
       extractMedicalRefreshTokens({
