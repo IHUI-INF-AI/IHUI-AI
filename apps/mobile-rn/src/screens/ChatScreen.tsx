@@ -803,6 +803,7 @@ export function ChatScreen() {
     isRecording,
     recordingDuration,
     onInputAddImage,
+    onInputTakePhoto,
     onInputRemoveFile,
     onInputVoiceToggle,
     onInputVoiceStart,
@@ -3055,7 +3056,7 @@ export function ChatScreen() {
 
   /**
    * icon-click:图标按钮点击(按 type 分发,对齐 Uniapp handleIconClick(type))。
-   * album → 相册选图;camera → 相机拍摄(待接原生,占位提示);file / wxfile → 文件选择上传。
+   * album → 相册选图;camera → 系统相机拍照;file / wxfile → 文件选择上传。
    */
   const handleIconClick = (type: BottomActionBarIconType): void => {
     if (type === 'album') {
@@ -3063,7 +3064,7 @@ export function ChatScreen() {
       return
     }
     if (type === 'camera') {
-      showToast('info', t('chat.camSoonHint'))
+      void onInputTakePhoto()
       return
     }
     // file / wxfile → 文件选择上传(复用 handleFileUpload DocumentPicker 流程)

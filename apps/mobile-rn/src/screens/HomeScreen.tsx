@@ -980,21 +980,28 @@ export function HomeScreen() {
     setPlusPanelVisible(!plusPanelVisible)
   }
   const closePlusPanel = (): void => setPlusPanelVisible(false)
-  /** 相机(对齐 ChatScreen handleIconClick('camera'):相机拍摄待接入,占位提示) */
-  const handlePlusCamera = (): void => {
-    setPlusPanelVisible(false)
-    showToast('info', t('home.camSoonHint'))
-  }
-  /** 相册选图 → 上传 → 拼入输入框 */
-  const handlePlusAlbum = async (): Promise<void> => {
-    setPlusPanelVisible(false)
+  /** 相机/相册选图 → 上传 → 拼入输入框 */
+  const pickPlusImage = async (source: 'camera' | 'album'): Promise<void> => {
     try {
-      // 系统 Photo Picker 不需要相册全量权限,直接拉起即可(vivo 0.0.29 权限审核要求)
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsMultipleSelection: false,
-        quality: 0.8,
-      })
+      if (source === 'camera') {
+        const permission = await ImagePicker.requestCameraPermissionsAsync()
+        if (!permission.granted) {
+          showToast('warning', t('eduMarking.cameraDenied'))
+          return
+        }
+      }
+      // 相册走系统 Photo Picker 不需要相册全量权限,直接拉起即可(vivo 0.0.29 权限审核要求)
+      const result =
+        source === 'camera'
+          ? await ImagePicker.launchCameraAsync({
+              mediaTypes: ['images'],
+              quality: 0.8,
+            })
+          : await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ImagePicker.MediaTypeOptions.Images,
+              allowsMultipleSelection: false,
+              quality: 0.8,
+            })
       if (result.canceled) return
       const asset = result.assets?.[0]
       if (!asset?.uri) return
@@ -1015,6 +1022,14 @@ export function HomeScreen() {
     } finally {
       setPlusUploading(false)
     }
+  }
+  const handlePlusCamera = (): void => {
+    setPlusPanelVisible(false)
+    void pickPlusImage('camera')
+  }
+  const handlePlusAlbum = async (): Promise<void> => {
+    setPlusPanelVisible(false)
+    await pickPlusImage('album')
   }
   /**
    * 快捷批改:对齐 ChatScreen 输入框上方快捷按钮；首页无附件区，点击先选作业图并上传，

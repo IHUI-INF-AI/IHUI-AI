@@ -8,8 +8,8 @@
  * 对齐历史项目 pagesA/news/detail.vue(新闻详情):
  * - 共享组件渲染:返回 + 标题 + 作者/时间 + 阅读/点赞统计 + 正文(SharedArticleDetailScreen)
  * - RN 端补充原页面底部操作栏(L40-54 bottom-bar):
- *   ① 点赞(icon-like + count,本地 toggle 状态,对齐 isLiked/handleLike)
- *   ② 评论(icon-comment + count → 原跳 /pagesA/news/comment?id=,该页未实现,点击提示)
+ *   ① 点赞(真实写入行为点赞接口并回显持久化计数)
+ *   ② 评论(打开评论列表、展示真实评论数、发表评论)
  *   ③ 分享(icon-share → RN Share API,对齐 handleShare)
  */
 
@@ -18,10 +18,10 @@ import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { BottomPops } from '../components/BottomPops'
+import { appAlert, BottomPops } from '../components/BottomPops'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { createComment, getComments, getPublicArticle, type CommentItem } from '@ihui/api-client'
+import { createComment, fetchApi, getComments, getPublicArticle, type CommentItem } from '@ihui/api-client'
 import { apiFailureToText, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { tokens } from '../theme/active-tokens'
@@ -39,6 +39,7 @@ import { Heart, MessageCircle } from 'lucide-react-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Avatar, Button, Loading, ShareButton } from '@ihui/ui-native'
 import { useShare } from '../share/share-service'
+import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -50,12 +51,15 @@ export function ArticleDetailScreen() {
   const route = useRoute<Route>()
   const navigation = useNavigation<NavigationProp>()
   const id = typeof route.params?.id === 'string' && route.params.id ? route.params.id : ''
+  const isAuthenticated = useAuthStore(selectIsAuthenticated)
   const [article, setArticle] = useState<ArticleDetailItem | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  // 底部操作栏状态(对齐 Uniapp news/detail.vue isLiked/handleLike)
+  // 底部操作栏状态(真实行为点赞 + 评论数)
   const [liked, setLiked] = useState(false)
   const [likeCount, setLikeCount] = useState(0)
+  const [likePending, setLikePending] = useState(false)
+  const [commentCount, setCommentCount] = useState(0)
   // 评论弹窗(getComments/createComment,对齐原 /pagesA/news/comment 评论页)
   const [commentVisible, setCommentVisible] = useState(false)
   const [comments, setComments] = useState<CommentItem[]>([])
@@ -88,7 +92,6 @@ export function ArticleDetailScreen() {
       if (cancelled) return
       if (res.success) {
         setArticle(res.data)
-        setLikeCount(res.data.likes ?? 0)
       } else {
         setError(apiFailureToText(res, t('articleDetail.loadFailed')))
       }
@@ -102,14 +105,74 @@ export function ArticleDetailScreen() {
   // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新):bump reloadKey 让上面的 effect 重跑
   useRefreshOnFocus(reload)
 
-  /** 点赞切换(对齐 handleLike:本地 toggle,UI 即时反馈) */
-  const handleLike = useCallback((): void => {
-    setLiked((prev) => {
-      const next = !prev
-      setLikeCount((c) => (next ? c + 1 : Math.max(0, c - 1)))
-      return next
+  /**
+   * 点赞状态与计数、评论总数从真实接口回填;未登录不请求鉴权接口,也不伪造数据。
+   * 评论总数拉取失败或无评论均保持 0,不阻断正文。
+   */
+  useEffect(() => {
+    if (!id) return
+    let cancelled = false
+    void getComments({ resourceType: 'post', resourceId: id, page: 1, pageSize: 1 })
+      .then((res) => {
+        if (!cancelled && res.success) setCommentCount(res.data.total ?? 0)
+      })
+      .catch(() => undefined)
+    if (!isAuthenticated) {
+      setLiked(false)
+      return () => {
+        cancelled = true
+      }
+    }
+    const q = `topicId=${encodeURIComponent(id)}&topicType=article`
+    void Promise.allSettled([
+      fetchApi<{ liked: boolean }>(`/api/behavior/like/check?${q}`),
+      fetchApi<{ count: number }>(`/api/behavior/like/count?${q}`),
+    ]).then(([checkRes, countRes]) => {
+      if (cancelled) return
+      if (checkRes.status === 'fulfilled' && checkRes.value.success) {
+        setLiked(checkRes.value.data.liked === true)
+      }
+      if (countRes.status === 'fulfilled' && countRes.value.success) {
+        setLikeCount(countRes.value.data.count ?? 0)
+      }
     })
-  }, [])
+    return () => {
+      cancelled = true
+    }
+  }, [id, isAuthenticated])
+
+  // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新):bump reloadKey 让上面的 effect 重跑
+  useRefreshOnFocus(reload)
+
+  /** 点赞/取消点赞:写入行为点赞接口,成功后再更新本地状态,失败明确提示 */
+  const handleLike = useCallback(async (): Promise<void> => {
+    if (!id || likePending) return
+    if (!isAuthenticated) {
+      appAlert(t('articleDetail.likes'), '请先登录后再点赞', [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('common.login'), onPress: () => navigation.navigate('Login') },
+      ])
+      return
+    }
+    const next = !liked
+    setLikePending(true)
+    try {
+      const q = `topicId=${encodeURIComponent(id)}&topicType=article`
+      const res = next
+        ? await fetchApi<{ liked: boolean }>('/api/behavior/like', {
+            method: 'POST',
+            body: JSON.stringify({ topicId: id, topicType: 'article' }),
+          })
+        : await fetchApi<{ liked: boolean }>(`/api/behavior/like?${q}`, { method: 'DELETE' })
+      if (!res.success) throw new Error()
+      setLiked(next)
+      setLikeCount((c) => Math.max(0, c + (next ? 1 : -1)))
+    } catch {
+      appAlert(t('articleDetail.likes'), t('common.failed'))
+    } finally {
+      setLikePending(false)
+    }
+  }, [id, isAuthenticated, liked, likePending, navigation, t])
 
   /** 评论入口(对齐原 /pagesA/news/comment?id=:打开评论列表,加载 getComments) */
   const handleComment = useCallback((): void => {
@@ -124,6 +187,7 @@ export function ArticleDetailScreen() {
         if (reqToken !== commentLoadSeq.current) return
         if (res.success) {
           setComments(res.data.list)
+          setCommentCount(res.data.total ?? res.data.list.length)
         } else {
           setComments([])
           setCommentError(apiFailureToText(res, t('article.loadCommentsFail')))
@@ -149,6 +213,7 @@ export function ArticleDetailScreen() {
       const res = await createComment({ resourceType: 'post', resourceId: id, content })
       if (res.success) {
         setComments((prev) => [res.data, ...prev])
+        setCommentCount((c) => c + 1)
         setCommentText('')
       } else {
         setCommentError(apiFailureToText(res, t('article.commentFail')))
@@ -191,7 +256,8 @@ export function ArticleDetailScreen() {
             variant="ghost"
             size="md"
             style={styles.actionItem}
-            onPress={handleLike}
+            onPress={() => void handleLike()}
+            disabled={likePending}
             accessibilityLabel={tStatic('articleDetail.likes')}
             accessibilityState={{ selected: liked }}
           >
@@ -210,8 +276,8 @@ export function ArticleDetailScreen() {
             accessibilityLabel={tStatic('tagsPage.groupComment')}
           >
             <MessageCircle size={ICON_SIZES.md} color={tokens.text.secondary} />
-            {/* 评论数:原 article.comments 字段未在后端 ArticleDetailItem 契约中,暂展示 0 */}
-            <Text style={styles.actionCount}>0</Text>
+            {/* 评论数:随文章加载与提交评论同步真实总数 */}
+            <Text style={styles.actionCount}>{commentCount}</Text>
           </Button>
           <ShareButton
             variant="icon-muted"
