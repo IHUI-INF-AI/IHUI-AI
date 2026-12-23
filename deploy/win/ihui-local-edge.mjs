@@ -2982,6 +2982,7 @@ function syncActiveWebBuild(force = false) {
     }
   }
   // 切流后立即用新构建清单重新预热核心页与公开页缓存，避免清空后等下一次清单变化才回温。
+  restoredPreparedForActiveBuild = false
   try {
     publicPrewarmPromise = null
     lastPublicPrewarmAt = 0
@@ -6706,6 +6707,8 @@ function prewarmPublicApis() {
 let warmAllPromise = null
 let heavyWarmPromise = null
 let lastHeavyWarmKickAt = 0
+// 本次活跃构建的完整快照已恢复（重启场景）：热缓存已就绪，不再自动跑重型后台重扫/重压，避免重启冷窗口把首访拖到秒级。
+let restoredPreparedForActiveBuild = false
 const HEAVY_WARM_MIN_INTERVAL_MS = 15000
 // 404 冷启动预热：Next 新进程首次渲染未知路径 404 需按需装载并编译整页模块（生产实测冷态约 2~3 秒，
 // 连续两次后降到约 50ms）；每次活跃构建切换后由边缘在后台提前打两发未知路径，用户永远不撞上冷 404。
@@ -6751,6 +6754,9 @@ function prewarmNotFoundRoute() {
 }
 function startHeavyWarmIfIdle() {
   if (heavyWarmPromise) return heavyWarmPromise
+  // 重启已恢复完整快照时跳过重型后台预热：快照覆盖全部热公开页与应用外壳，缺失的个别页/接口按需回源即可，
+  // 避免启动后数十秒的同步扫描/水合与压缩抢占主线程，让首批真实访客稳定毫秒命中。
+  if (restoredPreparedForActiveBuild) return null
   const now = Date.now()
   if (now - lastHeavyWarmKickAt < HEAVY_WARM_MIN_INTERVAL_MS) return null
   lastHeavyWarmKickAt = now
@@ -8456,6 +8462,7 @@ try {
   let restoredPrepared = 0
   try { restoredStaged = restoreStagedSnapshotForActiveBuild() } catch {}
   try { restoredPrepared = restorePreparedSnapshotForActiveBuild() } catch {}
+  if (restoredPrepared > 0) restoredPreparedForActiveBuild = true
   if (restoredStaged || restoredPrepared) {
     // 恢复快照后先留 2.5 秒静默窗：任何首访都能先走毫秒级命中，之后再让后台补热缺失桶。
     prewarmQuietUntil = Date.now() + 2500
