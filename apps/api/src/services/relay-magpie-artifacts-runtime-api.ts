@@ -429,7 +429,7 @@ async function handleSession(request: FastifyRequest, reply: FastifyReply, refSe
       throw new ArtifactRuntimeError('invalid_argument', 'message text is too large', 400)
     }
     const sample = await import('./relay-magpie-artifacts-sample-api.js')
-    if (!sample.allowArtifactSample(open.id)) {
+    if (!(await sample.allowArtifactSample(open.id))) {
       throw new ArtifactRuntimeError(
         'rate_limited',
         `a page asks at most ${sample.ARTIFACT_SAMPLE_MOST} times a minute`,

@@ -432,7 +432,7 @@ function mapModelError(status: number | undefined): number {
 
 async function modelTurn(session: CallSession, extra?: CallMessage[]): Promise<CallTurnReply> {
   if (extra) session.messages.push(...extra)
-  if (!allowArtifactSample(session.artifactId)) {
+  if (!(await allowArtifactSample(session.artifactId))) {
     throw new ArtifactCallError(
       429,
       'rate_limited',

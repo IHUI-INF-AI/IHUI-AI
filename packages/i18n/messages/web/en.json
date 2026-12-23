@@ -14599,7 +14599,12 @@
       "titleOutputCont": "AI output · part {index}",
       "titleError": "Something went wrong",
       "titlePending": "AI is thinking"
-    }
+    },
+    "promotionsActiveCount": "{count} limited-time promotions active",
+    "promotionEndsAt": "Ends {time}",
+    "autoSendReviewPrompt": "Please handle this AI pre-review finding.",
+    "conversationFallbackTitle": "Conversation",
+    "voiceCodeBlockOmitted": "Code block omitted."
   },
   "chatHistory": {
     "moveToGroup": "Move to group",

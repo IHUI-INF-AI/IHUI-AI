@@ -2826,6 +2826,9 @@ const LOGIN_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_STALE_MS |
 // 后台预热的周期：默认半个 TTL；60s 缓存每 30s 主动刷一次，用户永远命中新鲜缓存。
 const LOGIN_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_REFRESH_MS || Math.max(10000, Math.floor(LOGIN_CACHE_TTL_MS / 2)))
 const loginCache = new Map()
+// 公开动态详情页键集合：预热/派生/水合每次写入都要做动态页数量上限检查；旧实现每次线性扫全表，
+// 恢复 5000+ 条快照时退化成 O(n²) 并反复解析路由模板。改为随写入/淘汰同步维护的键集合，O(1) 取候选。
+const dynamicPublicCacheKeys = new Set()
 const loginInflight = new Map()
 // 切流前备色实例已渲染过的原始 HTML，按构建 SHA 暂存；切流后边缘直接复用，避免重新冷 SSR。
 // entries 存公开页/首页/登录页，dynamicEntries 存登录后应用外壳（dynamicHtmlCache）。
@@ -3104,7 +3107,7 @@ function edgeBundledManifestsReady() {
 function flushHtmlCachesForManifestReload(reason) {
   try { prewarmEpoch += 1 } catch {}
   try { loginCacheEpoch += 1 } catch {}
-  try { loginCache.clear() } catch {}
+  try { loginCache.clear(); dynamicPublicCacheKeys.clear() } catch {}
   try { loginInflight.clear() } catch {}
   try { rscPrefetchCache.clear() } catch {}
   try { dynamicHtmlCache.clear() } catch {}
@@ -3208,6 +3211,7 @@ function syncActiveWebBuild(force = false) {
   activeWebBuildMtimeMs = info.mtimeMs
   loginCacheEpoch += 1
   loginCache.clear()
+  dynamicPublicCacheKeys.clear()
   loginInflight.clear()
   rscPrefetchCache.clear()
   dynamicHtmlCache.clear()
@@ -4458,27 +4462,29 @@ function activateLoginEntry(key, entry) {
   const existed = loginCache.has(key)
   loginCache.delete(key)
   loginCache.set(key, entry)
+  if (!dynamicPublicCacheKeys.has(key) && isDynamicPublicCacheKey(key)) dynamicPublicCacheKeys.add(key)
   if (!existed) notePreparedCacheMutation()
   // 动态详情页数量不可控：单独限量并优先淘汰旧的动态页，绝不把首页/定价页等核心公开页挤出去。
-  let dynamicCount = 0
-  for (const existingKey of loginCache.keys()) {
-    if (existingKey !== key && isDynamicPublicCacheKey(existingKey)) dynamicCount++
-  }
-  while (dynamicCount >= PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES) {
+  // 候选直接从键集合头部取，避免每次写入扫描上千个缓存键。
+  while (dynamicPublicCacheKeys.size > PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES) {
     let victim = null
-    for (const existingKey of loginCache.keys()) {
-      if (existingKey !== key && isDynamicPublicCacheKey(existingKey)) { victim = existingKey; break }
+    for (const candidate of dynamicPublicCacheKeys) {
+      if (candidate !== key) { victim = candidate; break }
     }
     if (!victim) break
     loginCache.delete(victim)
-    dynamicCount--
+    dynamicPublicCacheKeys.delete(victim)
   }
   while (loginCache.size > LOGIN_CACHE_MAX_ENTRIES) {
     let victim = null
-    for (const existingKey of loginCache.keys()) {
-      if (existingKey !== key && isDynamicPublicCacheKey(existingKey)) { victim = existingKey; break }
+    for (const candidate of dynamicPublicCacheKeys) {
+      if (candidate !== key) { victim = candidate; break }
     }
-    loginCache.delete(victim || loginCache.keys().next().value)
+    if (!victim) victim = loginCache.keys().next().value
+    if (victim === key) victim = [...loginCache.keys()].find((candidate) => candidate !== key)
+    if (!victim) break
+    loginCache.delete(victim)
+    dynamicPublicCacheKeys.delete(victim)
   }
 }
 

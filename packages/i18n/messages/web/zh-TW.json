@@ -14599,7 +14599,12 @@
       "titleOutputCont": "AI 輸出 · 續 {index}",
       "titleError": "出錯了",
       "titlePending": "AI 正在思考"
-    }
+    },
+    "promotionsActiveCount": "{count} 項限時活動進行中",
+    "promotionEndsAt": "{time} 結束",
+    "autoSendReviewPrompt": "請處理這條 AI 預審結論。",
+    "conversationFallbackTitle": "會話",
+    "voiceCodeBlockOmitted": "程式碼區塊省略。"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",
