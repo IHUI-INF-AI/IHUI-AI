@@ -4951,6 +4951,9 @@ function prewarmKeyList(keys, label) {
     while (cursor < keys.length) {
       const key = keys[cursor++]
       if (loginEntryFreshEnough(key)) continue
+      while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 600) {
+        await new Promise((r) => setTimeout(r, 80))
+      }
       await refreshLogin(key, prewarmHeadersForKey(key))
         .then((result) => {
           if (!result.cacheable && process.env.IHUI_LOCAL_EDGE_LOG === '1') {
