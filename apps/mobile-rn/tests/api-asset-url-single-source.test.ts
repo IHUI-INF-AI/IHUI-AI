@@ -34,6 +34,9 @@ const RAW_MEDIA_URI_ALLOWLIST = new Set([
 ])
 const RAW_MEDIA_FIELD_RE =
   /uri:\s*(?:[a-zA-Z_$][\w$]*\.)?(avatar|cover|coverUrl|coverImage|imageUrl|thumbnail|posterUrl|videoUrl|audioUrl|fileUrl|iconUrl|avatarUrl)\b/
+/** 封面字段直接赋接口原始值(如 coverUrl: item.imageUrl)同样必须走统一解析 */
+const RAW_COVER_ASSIGN_RE =
+  /(coverUrl|posterUrl):\s*(?:[a-zA-Z_$][\w$]*\.)+[a-zA-Z_$][\w$]*\b/
 const RESOLVER_RE =
   /resolveContentCoverUrl|resolveStoredFileUrl|resolveApiAssetUrl|resolveAgentAvatarUrl/
 
@@ -134,7 +137,8 @@ describe('API 静态素材地址单一出口', () => {
       const rel = relative(srcRoot, file).replace(/\\/g, '/')
       const lines = readFileSync(file, 'utf8').split(/\r?\n/)
       lines.forEach((line) => {
-        if (!RAW_MEDIA_FIELD_RE.test(line) || RESOLVER_RE.test(line)) return
+        if (!RAW_MEDIA_FIELD_RE.test(line) && !RAW_COVER_ASSIGN_RE.test(line)) return
+        if (RESOLVER_RE.test(line)) return
         const key = `${rel}::${line.trim()}`
         if (RAW_MEDIA_URI_ALLOWLIST.has(key)) return
         violations.push(`${rel}:${line.trim()}`)

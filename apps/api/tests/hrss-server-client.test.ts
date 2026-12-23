@@ -229,6 +229,7 @@ describe('人社会话服务端直连保活', () => {
       expect(result.payload.cookies.find((cookie) => cookie.name === 'TERMINAL-JTOKEN-JLRSWT')?.value).toBe(
         'new-token',
       )
+      expect(result.payload.lastSsoRenewAt).toBeTruthy()
       expect(calls[0]).toContain('/api/login/loginByJsb.do')
       expect(calls[1]).toContain('user.jl.gov.cn/checklogin')
     } finally {

@@ -239,9 +239,10 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://mp.163.com/login.html",
         "success_cookies": ["P_INFO", "S_INFO", "NTES_CMT_USER_INFO"],
         "success_url_pattern": r"mp\.163\.com/(media|home)",
-        # 2026-12-23 实测:网易号登录页只有「邮箱登录 / 手机号登录」,
-        # 页面上不存在扫码/二维码/微信入口;继续走截图只会把整页表单当成二维码。
-        "scan_supported": False,
+        # 2026-12-23 实测:网易号登录框在跨域 iframe(dl.reg.163.com)里,
+        # 只有「邮箱登录 / 手机号登录」,没有启用扫码/微信入口(扫码按钮带 f-dn 隐藏,
+        # needQrLogin 未开启)。因此本平台走专用表单登录,不走截图扫码。
+        "login_mode": "form",
         "login_hint": "网易号不支持扫码或微信登录，仅支持邮箱+密码或手机号验证码登录",
     },
     "sohu": {
@@ -618,6 +619,8 @@ class ScanTask:
     platform: str
     status: str = "pending"  # pending | waiting_scan | scanned | success | failed | timeout | cancelled | expired
     message: str = ""
+    # qr=扫码截图通道;form=程序内表单登录(网易号:邮箱密码/手机验证码)。
+    login_mode: str = "qr"
     # 2026-09-30 进度阶梯:让前端能显示"走到哪一步",而不是一个不动的转圈。
     # booting 启动浏览器 → opening 打开登录页 → switching 切到扫码 → rendering 等码渲染
     # → ready 码已就绪。前端按值映射文案,后端只给机器可读的值。
@@ -663,6 +666,7 @@ class ScanTask:
             "platform": self.platform,
             "status": self.status,
             "message": self.message,
+            "login_mode": self.login_mode,
             "stage": self.stage,
             "has_qr": bool(self.qr_image_b64),
             "qr_updated_at": self.qr_image_updated_at,
@@ -678,7 +682,7 @@ class ScanTask:
 # sync Playwright 非线程安全:API 协程只入队,真正摸 page 的动作在任务线程的
 # 等待循环里由 _drain_interactions 执行,结果按关联 id 回填。
 # ---------------------------------------------------------------------------
-_INTERACT_ACTIONS = ("screenshot", "fill", "click", "text", "drag", "eval", "drag_hold", "drag_move", "drop")
+_INTERACT_ACTIONS = ("screenshot", "fill", "click", "text", "drag", "eval", "drag_hold", "drag_move", "drop", "netease_form")
 
 # 按住中的拖拽会话:task_id -> {"x":..,"y":..}(当前鼠标位置,仅任务线程读写)
 _DRAG_SESSIONS: dict[str, dict[str, float]] = {}
@@ -688,6 +692,175 @@ def _drag_parse(value: str | None) -> tuple[float, float]:
     raw = (value or "0").replace(" ", "")
     parts = [float(x) for x in raw.split(",") if x != ""]
     return (parts[0] if parts else 0.0, parts[1] if len(parts) > 1 else 0.0)
+
+
+def _netease_login_frame(page: Any) -> Any | None:
+    """定位网易号登录 iframe(跨域 dl.reg.163.com)。URL 带随机参数,按表单特征兜底。"""
+    for fr in page.frames:
+        if fr is page.main_frame:
+            continue
+        try:
+            if "163.com" in (fr.url or ""):
+                if fr.locator('input[name="email"]:visible, input[name="phone"]:visible').count() > 0:
+                    return fr
+        except Exception:  # noqa: BLE001
+            continue
+    for fr in page.frames:
+        if fr is page.main_frame:
+            continue
+        try:
+            if fr.locator('input[name="email"]:visible, input[name="phone"]:visible').count() > 0:
+                return fr
+        except Exception:  # noqa: BLE001
+            continue
+    return None
+
+
+def _click_visible(locator: Any, timeout: int = 1500) -> bool:
+    """在匹配到的多个同名节点中点第一个可见的(iframe 里有隐藏模板副本)。"""
+    try:
+        count = min(locator.count(), 20)
+    except Exception:  # noqa: BLE001
+        return False
+    for i in range(count):
+        try:
+            item = locator.nth(i)
+            if item.is_visible():
+                item.click(timeout=timeout)
+                return True
+        except Exception:  # noqa: BLE001
+            continue
+    return False
+
+
+def _netease_click_tab(fr: Any, method: str) -> None:
+    """切到网易登录框的邮箱/手机号 tab;已在该 tab 时不重复点。"""
+    active_sel = 'input[name="password"]:visible' if method == "email" else 'input[name="phonecode"]:visible'
+    try:
+        if fr.locator(active_sel).count() > 0:
+            return
+    except Exception:  # noqa: BLE001
+        pass
+    label = "邮箱登录" if method == "email" else "手机号登录"
+    selectors = [
+        "a.tab0:visible" if method == "email" else "a.tab1:visible",
+        f'a:has-text("{label}"):visible',
+        f'li:has-text("{label}"):visible',
+        f'span:has-text("{label}"):visible',
+    ]
+    for sel in selectors:
+        if _click_visible(fr.locator(sel)):
+            return
+    if _click_visible(fr.get_by_text(label, exact=True)):
+        return
+    raise RuntimeError(f"找不到{label}入口")
+
+
+def _netease_read_error(fr: Any) -> str:
+    for sel in ("#nerror", ".m-nerror", ".u-error", ".err_msg", ".error"):
+        try:
+            loc = fr.locator(f"{sel}:visible").first
+            if loc.count() > 0:
+                text = (loc.inner_text() or "").strip()
+                if text:
+                    return text[:200]
+        except Exception:  # noqa: BLE001
+            continue
+    return ""
+
+
+def _netease_form_action(page: Any, raw_value: str | None) -> dict[str, Any]:
+    """执行网易号程序内表单登录:邮箱密码或手机验证码。
+
+    只做填表+点击,登录是否成功由任务主循环按 cookies/URL 统一判定并落库,
+    与扫码任务共用同一套保存/回池链路。
+    """
+    try:
+        payload = json.loads(raw_value or "{}")
+    except Exception:
+        return {"ok": False, "error": "登录表单参数格式错误"}
+    if not isinstance(payload, dict):
+        return {"ok": False, "error": "登录表单参数格式错误"}
+    method = str(payload.get("method") or "email")
+    action = str(payload.get("action") or "submit")
+    fr = _netease_login_frame(page)
+    if fr is None:
+        return {"ok": False, "error": "网易号登录框尚未加载完成，请稍后重试"}
+    try:
+        if method == "email":
+            _netease_click_tab(fr, "email")
+            email = str(payload.get("email") or "").strip()
+            password = str(payload.get("password") or "")
+            if not email or not password:
+                return {"ok": False, "error": "请输入网易邮箱号和密码"}
+            fr.locator('input[name="email"]:visible').first.fill(email, timeout=5000)
+            fr.locator('input[name="password"]:visible').first.fill(password, timeout=5000)
+            try:
+                checkbox = fr.locator('#un-login:visible, input[name="un-login"]:visible').first
+                if checkbox.count() > 0 and not checkbox.is_checked():
+                    checkbox.check(timeout=2000)
+            except Exception:  # noqa: BLE001
+                pass
+            clicked = False
+            for sel in ("#dologin:visible", "a.u-loginbtn:visible", "a.u-btn-login:visible"):
+                if _click_visible(fr.locator(sel)):
+                    clicked = True
+                    break
+            if not clicked:
+                return {"ok": False, "error": "未找到网易号登录按钮"}
+            page.wait_for_timeout(1500)
+            err = _netease_read_error(fr)
+            if err:
+                return {"ok": False, "error": err, "message": err}
+            return {"ok": True, "message": "已提交邮箱登录，正在确认登录状态…"}
+
+        if method == "phone":
+            _netease_click_tab(fr, "phone")
+            phone = str(payload.get("phone") or "").strip()
+            if not phone:
+                return {"ok": False, "error": "请输入手机号"}
+            try:
+                fr.locator('input[type="tel"]:visible').first.wait_for(state="visible", timeout=3000)
+            except Exception:
+                return {"ok": False, "error": "手机号登录表单未出现，请稍后重试"}
+            # 网易号新版手机表单里手机号输入框的 name 仍是 email(type=tel),按可见 tel 输入框填。
+            fr.locator('input[type="tel"]:visible').first.fill(phone, timeout=5000)
+            if action == "send_code":
+                clicked = False
+                for sel in ("a.getsmscode:visible", "a.j-power-btn:visible"):
+                    if _click_visible(fr.locator(sel)):
+                        clicked = True
+                        break
+                if not clicked:
+                    return {"ok": False, "error": "未找到获取验证码按钮"}
+                page.wait_for_timeout(1500)
+                err = _netease_read_error(fr)
+                if err:
+                    return {"ok": False, "error": err, "message": err}
+                return {"ok": True, "message": "验证码已发送，请查收手机短信"}
+            code = str(payload.get("code") or "").strip()
+            if not code:
+                return {"ok": False, "error": "请输入短信验证码"}
+            fr.locator('input[name="phonecode"]:visible').first.fill(code, timeout=5000)
+            clicked = False
+            for sel in ("a.u-loginbtn:visible", "#dologin:visible", "a.u-btn-login:visible"):
+                if _click_visible(fr.locator(sel)):
+                    clicked = True
+                    break
+            if not clicked:
+                return {"ok": False, "error": "未找到网易号登录按钮"}
+            page.wait_for_timeout(1500)
+            err = _netease_read_error(fr)
+            if err:
+                return {"ok": False, "error": err, "message": err}
+            return {"ok": True, "message": "已提交短信验证码，正在确认登录状态…"}
+
+        return {"ok": False, "error": "不支持的登录方式"}
+    except Exception as e:  # noqa: BLE001
+        return {
+            "ok": False,
+            "error": f"网易号登录操作失败: {type(e).__name__}: {str(e)[:160]}",
+        }
 
 
 def _drag_steps(page: Any, sx: float, sy: float, dx: float, dy: float) -> None:
@@ -809,6 +982,12 @@ def _drain_interactions(task: ScanTask, page: Any) -> None:
                 page.mouse.up()
                 _DRAG_SESSIONS.pop(task.task_id, None)
                 result["ok"] = True
+            elif action == "netease_form":
+                form_res = _netease_form_action(page, value)
+                result["ok"] = bool(form_res.get("ok"))
+                result["message"] = str(form_res.get("message") or form_res.get("error") or "")
+                if form_res.get("error"):
+                    result["error"] = str(form_res["error"])
             elif action == "eval":
                 # 页面内执行 JS(返回须可 JSON 序列化)。selector 可选:指定 frame url/name 子串定位目标 iframe。
                 js = value or ""
@@ -963,6 +1142,7 @@ def _task_to_dict(task: ScanTask) -> dict[str, Any]:
         "platform": task.platform,
         "status": task.status,
         "message": task.message,
+        "login_mode": task.login_mode,
         "stage": task.stage,
         "qr_image_b64": task.qr_image_b64,
         "qr_image_updated_at": task.qr_image_updated_at,
@@ -982,6 +1162,7 @@ def _task_from_dict(data: dict[str, Any]) -> ScanTask:
         platform=str(data.get("platform", "")),
         status=str(data.get("status", "pending")),
         message=str(data.get("message", "")),
+        login_mode=str(data.get("login_mode", "qr") or "qr"),
         stage=str(data.get("stage", "booting") or "booting"),
         qr_image_b64=str(data.get("qr_image_b64", "")),
         qr_image_updated_at=float(data.get("qr_image_updated_at", 0.0) or 0.0),
@@ -1136,6 +1317,7 @@ def create_task(
         platform=platform,
         reuse_session=bool(reuse_session),
         account_id=account_id,
+        login_mode=str(_cfg.get("login_mode") or "qr"),
     )
     _TASK_STORE.put_local(task)
     _persist_task(task)
@@ -1712,6 +1894,109 @@ def _open_browser_and_lease(p: Any, platform: str, chromium_path: str | None) ->
     return _BrowserLease(browser.new_context(**_CTX_KWARGS), browser)
 
 
+def _wait_for_form_login_frame(page: Any, timeout_s: float = 10.0) -> bool:
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        if _netease_login_frame(page) is not None:
+            return True
+        page.wait_for_timeout(200)
+    return False
+
+
+def _finalize_form_login_success(
+    task: ScanTask,
+    config: dict[str, Any],
+    context: Any,
+    cookies: list[dict[str, Any]],
+    cookies_dict: dict[str, str],
+    matched: list[str],
+) -> None:
+    """表单登录成功后的统一落库/快照/回池(与扫码通道同一出口)。"""
+    task.cookies = {k: v for k, v in cookies_dict.items() if k in matched}
+    task.all_relevant_cookies = _collect_platform_relevant(
+        _account_platform_of(task.platform), cookies_dict, cookies, config
+    )
+    task.status = "success"
+    task.message = f"登录成功,获取到 {len(task.all_relevant_cookies)} 个 cookies"
+    task.completed_at = time.time()
+    _save_session_cookies(task.platform, context, task=task)
+    _schedule_account_save(task)
+    _persist_task(task)
+
+
+def _run_form_login_after_open(
+    task: ScanTask,
+    config: dict[str, Any],
+    context: Any,
+    page: Any,
+    lease: _BrowserLease,
+) -> None:
+    """网易号程序内表单登录:打开页面后保持浏览器,等前端投递账号密码/短信验证码。"""
+    try:
+        if not _wait_for_form_login_frame(page):
+            task.status = "failed"
+            task.message = f"{config['name']}登录页加载超时，请稍后重试"
+            task.completed_at = time.time()
+            _persist_task(task)
+            return
+        task.status = "waiting_input"
+        task.stage = "ready"
+        task.message = f"请在登录窗口填写 {config['name']} 的邮箱密码或手机验证码"
+        _persist_task(task)
+        logger.info(f"[scan_login] 任务 {task.task_id} 进入表单登录等待状态")
+
+        timeout_seconds = 10 * 60
+        start_time = time.time()
+        while not task._stop_event.is_set():
+            _drain_interactions(task, page)
+            _redis = _TASK_STORE._get_redis()
+            if _redis:
+                try:
+                    _raw = _redis.get(_TASK_STORE._key(task.task_id))
+                    if _raw:
+                        _remote = json.loads(_raw)
+                        _rs = _remote.get("status")
+                        if _rs in ("cancelled", "expired"):
+                            task.status = _rs
+                            task.message = _remote.get("message", "") or (
+                                "用户取消" if _rs == "cancelled" else "登录已过期,请重新发起"
+                            )
+                            task.completed_at = time.time()
+                            logger.info(f"[scan_login] 任务 {task.task_id} 检测到远端终态: {_rs}")
+                            break
+                except Exception:
+                    pass
+            if time.time() - start_time > timeout_seconds:
+                task.status = "timeout"
+                task.message = f"等待登录超时(> {timeout_seconds}s)"
+                task.completed_at = time.time()
+                _persist_task(task)
+                break
+
+            cookies = context.cookies()
+            cookies_dict = {c["name"]: c["value"] for c in cookies if c.get("value")}
+            matched = _cookie_hits(config, cookies_dict)
+            if matched:
+                logger.info(f"[scan_login] 任务 {task.task_id} 表单登录命中 cookie: {matched[0]}")
+                _finalize_form_login_success(task, config, context, cookies, cookies_dict, matched)
+                break
+            if _url_matches_success(config, page.url):
+                present = _cookie_hits(config, cookies_dict, min_len=0) if cookies_dict else []
+                if present:
+                    logger.info(f"[scan_login] 任务 {task.task_id} 表单登录 URL 跳转成功: {page.url}")
+                    _finalize_form_login_success(task, config, context, cookies, cookies_dict, present)
+                    break
+            page.wait_for_timeout(400)
+    except Exception as e:  # noqa: BLE001
+        logger.exception(f"[scan_login] 任务 {task.task_id} 表单登录异常")
+        task.status = "failed"
+        task.message = f"登录异常:{type(e).__name__}:{str(e)[:200]}"
+        task.completed_at = time.time()
+        _persist_task(task)
+    finally:
+        lease.close()
+
+
 def _run_scan_task(task: ScanTask) -> None:
     """在后台线程中执行扫码登录流程。"""
     config = PLATFORM_SCAN_CONFIG[task.platform]
@@ -1860,6 +2145,11 @@ def _run_scan_task(task: ScanTask) -> None:
                     _persist_task(task)
                     lease.close()
                     return
+
+            # 2026-12-23:网易号等表单登录平台不走截图扫码,打开登录页后等前端投递表单。
+            if config.get("login_mode") == "form":
+                _run_form_login_after_open(task, config, context, page, lease)
+                return
 
             _qr_wait_sels = _qr_ready_selectors(config)
             # 2026-09-30 三次提速:goto 之后的 `wait_for_timeout(3000)` 是第三块大固定等待。

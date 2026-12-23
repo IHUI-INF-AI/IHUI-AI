@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -77,6 +78,7 @@ async def list_supported_platforms() -> dict[str, Any]:
             "name": cfg["name"],
             "login_url": cfg["login_url"],
             "success_cookies": cfg["success_cookies"],
+            "login_mode": cfg.get("login_mode") or "qr",
         })
     return {"code": 0, "message": "ok", "data": {"platforms": platforms}}
 
@@ -202,6 +204,39 @@ async def interact_task(task_id: str, request: Request) -> dict[str, Any]:
         15.0,
     )
     return {"code": 0 if result.get("ok") else 1, "message": "ok" if result.get("ok") else "interaction failed", "data": result}
+
+
+@router.post("/{task_id}/form-login")
+async def submit_form_login(task_id: str, request: Request) -> dict[str, Any]:
+    """网易号等表单登录平台:在程序内提交邮箱密码 / 手机验证码。
+
+    body: {"method":"email|phone","action":"submit|send_code","email"?, "password"?, "phone"?, "code"?}
+    只做页面填表与点击;登录成功的判定、落库、云端存档与回池仍走任务线程统一链路。
+    """
+    user_id = await get_current_user_id(request)
+    task = get_task(task_id)
+    if not task or task.user_id != user_id:
+        raise HTTPException(status_code=404, detail=f"任务不存在: {task_id}")
+    cfg = PLATFORM_SCAN_CONFIG.get(task.platform, {})
+    if cfg.get("login_mode") != "form":
+        raise HTTPException(status_code=400, detail="该平台不支持表单登录")
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="body 必须是 JSON")
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="body 必须是 JSON 对象")
+    result = await run_in_threadpool(
+        request_interaction,
+        task_id,
+        "netease_form",
+        None,
+        json.dumps(body, ensure_ascii=False),
+        30.0,
+    )
+    # 表单业务失败(如密码错误/验证码未发送)统一以 code=0 返回,由前端按 data.ok 展示,
+    # 避免把"用户输错"混成接口异常。
+    return {"code": 0, "message": "ok", "data": result}
 
 
 @router.get("/tasks/live")

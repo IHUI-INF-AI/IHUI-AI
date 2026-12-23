@@ -42,6 +42,7 @@ import {
   getScanLoginStatus,
   listScanLoginPlatforms,
   startScanLogin,
+  submitScanLoginForm,
   type ScanLoginPlatform,
 } from '@ihui/api-client'
 
@@ -65,7 +66,11 @@ import {
   SelectContent,
   SelectItem,
   QrImage,
+  Input,
+  Label,
 } from '@ihui/ui-react'
+
+import { isFormLoginPlatform } from '@/lib/publish/platform-schemas'
 
 import { CountdownTimer } from '@/components/publish/CountdownTimer'
 
@@ -112,7 +117,7 @@ const TIMEOUT_MS = 5 * 60 * 1000
 const TIMEOUT_SECONDS = 300
 
 type Phase =
-  'idle' | 'starting' | 'polling' | 'manual-import' | 'chrome-import' | 'success' | 'failed'
+  'idle' | 'starting' | 'polling' | 'form' | 'manual-import' | 'chrome-import' | 'success' | 'failed'
 
 /** 连续多少次"根本没拿到应答"(网络层失败)才判失败。有状态码的应答一律当场点名,不拖到超时。 */
 const MAX_NETWORK_RETRIES = 3
@@ -129,6 +134,10 @@ export function ScanLoginDialog({
   const toast = useToast()
   const [platforms, setPlatforms] = React.useState<ScanLoginPlatform[]>([])
   const [platform, setPlatform] = React.useState<string>(defaultPlatform ?? '')
+  /** 表单登录平台(网易号):不再走截图扫码,改为程序内邮箱密码/手机验证码表单。 */
+  const isFormPlatform =
+    platforms.find((p) => p.platform === platform)?.login_mode === 'form' ||
+    (!platforms.some((p) => p.platform === platform) && isFormLoginPlatform(platform))
   /**
    * 会话复用(2026-09-30,用户拍板):该平台已有有效登录态时直接复用、免扫码;
    * 关掉 = 每次重新扫码(后端清登录态出码)。选择持久化到 localStorage,两档并存。
@@ -163,6 +172,16 @@ export function ScanLoginDialog({
   const [taskMessage, setTaskMessage] = React.useState<string>('')
   /** 后端进度阶梯值(见 ScanLoginTask.stage);前端按值映射文案,不猜 */
   const [taskStage, setTaskStage] = React.useState<LoadingStage>('booting')
+  /** 表单登录平台(网易号)专用状态:邮箱密码 / 手机验证码,全程在程序内完成。 */
+  const [formMethod, setFormMethod] = React.useState<'email' | 'phone'>('email')
+  const [formEmail, setFormEmail] = React.useState('')
+  const [formPassword, setFormPassword] = React.useState('')
+  const [formPhone, setFormPhone] = React.useState('')
+  const [formCode, setFormCode] = React.useState('')
+  const [formBusy, setFormBusy] = React.useState(false)
+  const [formError, setFormError] = React.useState('')
+  const [formNotice, setFormNotice] = React.useState('')
+  const [codeCooldown, setCodeCooldown] = React.useState(0)
   /** 已等待秒数(0.1s 一跳)。用户原话"一点变化都没有" —— 这是最直接的"页面还活着"证据 */
   const [elapsedSeconds, setElapsedSeconds] = React.useState<number>(0)
   const startTimeRef = React.useRef<number>(0)
@@ -251,6 +270,8 @@ export function ScanLoginDialog({
    */
   React.useEffect(() => {
     if (!open || phase !== 'idle' || !platform) return
+    // 表单登录平台要等用户填完表单再起浏览器,不做扫码预热。
+    if (isFormPlatform) return
     const chosen = platform
     const delay = defaultPlatform ? 0 : 350
     const timer = setTimeout(() => {
@@ -276,7 +297,19 @@ export function ScanLoginDialog({
       clearTimeout(timer)
       cancelPrewarm()
     }
-  }, [open, phase, platform, defaultPlatform, reuseSession, accountId])
+  }, [open, phase, platform, defaultPlatform, reuseSession, accountId, isFormPlatform])
+
+  React.useEffect(() => {
+    if (!open) return
+    setFormError('')
+    setFormNotice('')
+  }, [open, platform, formMethod])
+
+  React.useEffect(() => {
+    if (codeCooldown <= 0) return
+    const timer = setTimeout(() => setCodeCooldown((n) => Math.max(0, n - 1)), 1000)
+    return () => clearTimeout(timer)
+  }, [codeCooldown])
 
   // 弹窗关闭(而不是卸载):把还在预热的任务退掉,否则那枚 Chromium 会挂到后端超时。
   React.useEffect(() => {
@@ -312,7 +345,8 @@ export function ScanLoginDialog({
     if (
       !lastStatusRef.current ||
       lastStatusRef.current === 'pending' ||
-      lastStatusRef.current === 'waiting_scan'
+      lastStatusRef.current === 'waiting_scan' ||
+      lastStatusRef.current === 'waiting_input'
     ) {
       void cancelScanLogin(id).catch(() => undefined)
     }
@@ -473,6 +507,103 @@ export function ScanLoginDialog({
     }
   }
 
+  /** 表单登录:按需懒启动后端任务(不预热,避免用户还没填就常驻一枚浏览器)。 */
+  async function ensureFormTask(): Promise<string> {
+    if (taskIdRef.current) return taskIdRef.current
+    setFormError('')
+    setFormNotice('')
+    setTaskMessage('正在启动登录环境…')
+    networkFailRef.current = 0
+    setPhase('form')
+    const r = await startScanLogin(platform, { reuseSession, accountId }).catch((e: unknown) => {
+      throw new Error(toUserFriendlyMessage(e))
+    })
+    if (!r.success) throw apiFailureToError(r, t('accounts.scanLoginFailed'))
+    const id = r.data?.task_id
+    if (!id) throw new Error(t('accounts.scanLoginFailed'))
+    taskIdRef.current = id
+    startTimeRef.current = Date.now()
+    lastStatusRef.current = ''
+    setCountdownSeconds(TIMEOUT_SECONDS)
+    startPolling(id)
+    return id
+  }
+
+  /** 等后端把网易号登录 iframe 真正打开后再填表,避免页面没就绪就操作。 */
+  async function waitForFormTaskReady(id: string): Promise<void> {
+    const deadline = Date.now() + 30_000
+    while (Date.now() < deadline) {
+      if (taskIdRef.current !== id) throw new Error('登录已取消')
+      const sr = await getScanLoginStatus(id)
+      if (!sr.success) {
+        throw apiFailureToError(sr, t('accounts.scanLoginFailed'))
+      }
+      const d = sr.data
+      if (!d) {
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        continue
+      }
+      lastStatusRef.current = d.status
+      if (d.message) setTaskMessage(d.message)
+      if (d.status === 'success') return
+      if (TERMINAL_STATUSES.has(d.status)) {
+        throw new Error(d.message || t('accounts.scanLoginFailed'))
+      }
+      if (d.status === 'waiting_input' || d.stage === 'ready') return
+      await new Promise((resolve) => setTimeout(resolve, 300))
+    }
+    throw new Error('网易号登录页加载超时，请检查网络后重试')
+  }
+
+  async function handleFormSubmit(action: 'submit' | 'send_code') {
+    if (formBusy) return
+    const email = formEmail.trim()
+    const phone = formPhone.trim()
+    if (formMethod === 'email') {
+      if (!email) return setFormError('请输入网易邮箱号')
+      if (!formPassword) return setFormError('请输入邮箱密码')
+    } else {
+      if (!/^1[3-9]\d{9}$/.test(phone)) return setFormError('请输入正确的 11 位手机号')
+      if (action === 'submit' && !formCode.trim()) return setFormError('请输入短信验证码')
+    }
+    setFormError('')
+    setFormNotice('')
+    setFormBusy(true)
+    try {
+      const id = await ensureFormTask()
+      await waitForFormTaskReady(id)
+      const payload =
+        formMethod === 'email'
+          ? { method: 'email' as const, action: 'submit' as const, email, password: formPassword }
+          : action === 'send_code'
+            ? { method: 'phone' as const, action: 'send_code' as const, phone }
+            : {
+                method: 'phone' as const,
+                action: 'submit' as const,
+                phone,
+                code: formCode.trim(),
+              }
+      const res = await submitScanLoginForm(id, payload)
+      if (!res.success) {
+        throw apiFailureToError(res, '网易号登录失败')
+      }
+      const data = res.data
+      if (data && data.ok === false) {
+        throw new Error(data.error || data.message || '网易号登录失败')
+      }
+      if (action === 'send_code') {
+        setFormNotice(data?.message || '验证码已发送，请查收手机短信')
+        setCodeCooldown(60)
+      } else {
+        setFormNotice(data?.message || '已提交登录，正在确认登录状态…')
+      }
+    } catch (e) {
+      setFormError(toUserFriendlyMessage(e))
+    } finally {
+      setFormBusy(false)
+    }
+  }
+
   /** 终态集合:后端 expired 不在 ScanLoginTask 的类型并集里,所以按字符串集合判,不做字面量比较。 */
   const TERMINAL_STATUSES = new Set(['success', 'failed', 'timeout', 'cancelled', 'expired'])
 
@@ -492,7 +623,12 @@ export function ScanLoginDialog({
         if (taskIdRef.current !== id) return
         pollTimerRef.current = setTimeout(() => void tick(), nextPollDelay(hasQr))
       }
-      if (Date.now() - startTimeRef.current > TIMEOUT_MS && lastStatusRef.current !== 'scanned') {
+      if (
+        Date.now() - startTimeRef.current > TIMEOUT_MS &&
+        lastStatusRef.current !== 'scanned' &&
+        lastStatusRef.current !== 'waiting_input' &&
+        !isFormPlatform
+      ) {
         // 2026-09-30:已扫码(进入绑定/短信阶段)的任务不受弹窗倒计时约束,
         // 短信往返+人工输码需要的时间远超扫码倒计时;此时只继续轮询,等后端终态。
         failTask(t('accounts.scanLoginTimeout'))
@@ -581,6 +717,8 @@ export function ScanLoginDialog({
     }
     cancelPrewarm()
     setTaskMessage('')
+    setFormBusy(false)
+    setFormNotice('')
     setPhase('idle')
   }
 
@@ -641,15 +779,119 @@ export function ScanLoginDialog({
     setImportError,
   })
 
+  const formLoginPanel = (
+    <div className="space-y-3 rounded-lg border border-line-container bg-muted/20 p-3">
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant={formMethod === 'email' ? 'default' : 'outline'}
+          onClick={() => setFormMethod('email')}
+          disabled={formBusy}
+        >
+          邮箱密码登录
+        </Button>
+        <Button
+          type="button"
+          variant={formMethod === 'phone' ? 'default' : 'outline'}
+          onClick={() => setFormMethod('phone')}
+          disabled={formBusy}
+        >
+          手机验证码登录
+        </Button>
+      </div>
+      <p className="text-label text-muted-foreground">
+        网易号不支持扫码或微信登录，请使用邮箱密码或手机验证码。
+      </p>
+      {formMethod === 'email' ? (
+        <div className="space-y-2">
+          <div className="space-y-1">
+            <Label className="text-label">网易邮箱号</Label>
+            <Input
+              value={formEmail}
+              onChange={(e) => setFormEmail(e.target.value)}
+              placeholder="name@163.com"
+              autoComplete="username"
+              disabled={formBusy}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-label">邮箱密码</Label>
+            <Input
+              type="password"
+              value={formPassword}
+              onChange={(e) => setFormPassword(e.target.value)}
+              placeholder="请输入网易邮箱密码"
+              autoComplete="current-password"
+              disabled={formBusy}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <div className="space-y-1">
+            <Label className="text-label">手机号</Label>
+            <Input
+              value={formPhone}
+              onChange={(e) => setFormPhone(e.target.value)}
+              placeholder="请输入 11 位手机号"
+              inputMode="tel"
+              autoComplete="tel"
+              disabled={formBusy}
+            />
+          </div>
+          <div className="flex items-end gap-2">
+            <div className="flex-1 space-y-1">
+              <Label className="text-label">短信验证码</Label>
+              <Input
+                value={formCode}
+                onChange={(e) => setFormCode(e.target.value)}
+                placeholder="请输入验证码"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                disabled={formBusy}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleFormSubmit('send_code')}
+              disabled={formBusy || codeCooldown > 0}
+            >
+              {codeCooldown > 0 ? `${codeCooldown}s 后重发` : '获取验证码'}
+            </Button>
+          </div>
+        </div>
+      )}
+      {formError && <p className="text-label text-destructive">{formError}</p>}
+      {formNotice && <p className="text-label text-emerald-600">{formNotice}</p>}
+      {phase === 'form' && taskMessage && (
+        <p className="text-label text-muted-foreground">{taskMessage}</p>
+      )}
+      <Button
+        className="w-full"
+        type="button"
+        onClick={() => void handleFormSubmit('submit')}
+        disabled={formBusy}
+      >
+        {formBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+        {formBusy ? '正在登录…' : formMethod === 'email' ? '登录网易号' : '提交验证码登录'}
+      </Button>
+    </div>
+  )
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="min-[640px]:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <QrCode className="h-5 w-5" />
-            {t('accounts.scanLoginTitle')}
+            {isFormPlatform ? '登录网易号' : t('accounts.scanLoginTitle')}
           </DialogTitle>
-          <DialogDescription>{t('accounts.scanLoginDescription')}</DialogDescription>
+          <DialogDescription>
+            {isFormPlatform
+              ? '网易号不支持扫码或微信登录，请在程序内使用邮箱密码或手机验证码登录。'
+              : t('accounts.scanLoginDescription')}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -715,6 +957,10 @@ export function ScanLoginDialog({
                   </Select>
                 )}
               </div>
+              {isFormPlatform ? (
+                formLoginPanel
+              ) : (
+                <>
               <Button
                 variant="outline"
                 type="button"
@@ -782,7 +1028,15 @@ export function ScanLoginDialog({
                   ? t('accounts.chromeImportLaunching')
                   : t('accounts.chromeImportBtn')}
               </Button>
+                </>
+              )}
             </>
+          )}
+
+          {phase === 'form' && (
+            <div className="space-y-3">
+              {formLoginPanel}
+            </div>
           )}
 
           {phase === 'starting' && (
@@ -934,6 +1188,11 @@ export function ScanLoginDialog({
           {phase === 'idle' && (
             <Button variant="tertiary" onClick={() => onOpenChange(false)}>
               {tCommon('cancel')}
+            </Button>
+          )}
+          {phase === 'form' && (
+            <Button variant="tertiary" onClick={handleCancel}>
+              {t('accounts.cancelScan')}
             </Button>
           )}
           {phase === 'polling' && (
