@@ -585,6 +585,7 @@ function onWindowMessage(e){
     return;
   }
   if(d.t==="comment-mode"){commentMode=!!d.on;return}
+  if(d.t==="dictation"){onDictMsg(d);return}
 }
 if(typeof window.addEventListener==="function")window.addEventListener("message",onWindowMessage);
 function onPickClick(e){
@@ -1000,8 +1001,52 @@ function serverOf(name){
   });
 }
 var mcp=freeze({callTool:callTool,watchTool:watchTool,invalidate:invalidate,listTools:listTools,server:serverOf,describeTool:describeTool});
-var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments,downloads:downloads,files:files,mcp:mcp};
+var dictState="idle",dictStart=null,dictStopWait=null,dictSeq=0,dictOn={state:[],partial:[],final:[]};
+function dictErr(code,msg,more){var e=new Error(msg||code);e.name="DictationError";e.code=code;if(more)Object.keys(more).forEach(function(k){e[k]=more[k]});return e}
+function dictEmit(k,v){dictOn[k].slice().forEach(function(f){try{f(v)}catch(e){setTimeout(function(){throw e})}})}
+function dictSub(k){return function(fn){if(typeof fn!=="function")throw dictErr("invalid_argument","pass a function");dictOn[k].push(fn);if(k==="state"&&dictState!=="idle")setTimeout(function(){if(dictOn[k].indexOf(fn)>=0)fn(freeze({state:dictState}))},0);return function(){var i=dictOn[k].indexOf(fn);if(i>=0)dictOn[k].splice(i,1)}}}
+function onDictMsg(d){
+  if(d.event==="partial"){dictEmit("partial",freeze({text:String(d.text||"")}));return}
+  if(d.event==="final"){dictEmit("final",freeze({text:String(d.text||"")}));return}
+  if(d.event==="state"&&d.state==="listening"){dictState="listening";dictEmit("state",freeze({state:"listening"}));if(dictStart){var s=dictStart;dictStart=null;s.res()}return}
+  if(d.event==="idle"){
+    var reason=String(d.reason||"upstream_error");dictState="idle";
+    if(dictStart){var w=dictStart;dictStart=null;var code=(reason==="not_granted"||reason==="unavailable"||reason==="invalid_argument")?"not_granted":reason;w.rej(dictErr(code,d.message||("dictation ended: "+reason),{reason:reason}))}
+    dictEmit("state",freeze({state:"idle",reason:reason}));
+    if(dictStopWait){var sw=dictStopWait;dictStopWait=null;sw()}
+  }
+}
+var dictation=freeze({
+  start:function(o){
+    if(o!==undefined&&(!o||typeof o!=="object"))return Promise.reject(dictErr("invalid_argument","options are an object"));
+    var lang=o&&o.language;
+    if(lang!==undefined&&(typeof lang!=="string"||!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8}){0,4}$/.test(lang)))return Promise.reject(dictErr("invalid_argument","language is a two-letter language, optionally with a region"));
+    if(dictState==="listening")return Promise.resolve();
+    if(dictState==="starting")return Promise.reject(dictErr("invalid_argument","dictation is already starting"));
+    if(!window.parent||window.parent===window)return Promise.reject(dictErr("unavailable","the page takes dictation in magpie's viewer: open it in its own tab"));
+    var ua=navigator.userActivation;
+    if(ua&&!ua.isActive)return Promise.reject(dictErr("no_gesture","call start() from the viewer's click or key press, before anything is awaited"));
+    var req=++dictSeq;
+    return new Promise(function(res,rej){
+      dictStart={res:res,rej:rej};dictState="starting";dictEmit("state",freeze({state:"starting"}));
+      try{window.parent.postMessage({source:"magpie-page",t:"dictation",req:req,op:"start",language:lang||""},"*")}catch(e){dictStart=null;dictState="idle";rej(dictErr("unavailable","can't reach the viewer shell"))}
+    });
+  },
+  stop:function(){
+    if(dictState==="idle")return Promise.resolve();
+    if(dictState==="starting"&&!window.parent)return Promise.resolve();
+    return new Promise(function(res){
+      dictStopWait=res;
+      try{window.parent.postMessage({source:"magpie-page",t:"dictation",req:++dictSeq,op:"stop"},"*")}catch(e){dictStopWait=null;res()}
+    });
+  },
+  active:function(){return dictState!=="idle"},
+  onPartial:dictSub("partial"),
+  onFinal:dictSub("final"),
+  onState:dictSub("state")
+});
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window)};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}

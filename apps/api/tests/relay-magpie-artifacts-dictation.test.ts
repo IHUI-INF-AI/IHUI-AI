@@ -23,6 +23,8 @@ import {
 } from '../src/services/relay-magpie-artifacts-runtime.js'
 import { transcribeWithGemini } from '../src/services/gemini-transcribe.js'
 import { resetArtifactDictationLimiter } from '../src/services/relay-magpie-artifacts-dictation-api.js'
+import { ARTIFACT_RUNTIME_JS } from '../src/services/relay-magpie-artifacts-runtime.js'
+import { ARTIFACT_SHELL_JS } from '../src/services/relay-magpie-artifacts-shell.js'
 
 let root = ''
 let prevDir: string | undefined
@@ -56,6 +58,20 @@ describe('Magpie Artifacts dictation endpoint', () => {
     const page = await artifactPageToken(id)
     const app = Fastify()
     await app.register(magpieArtifactsPageRoutes as never)
+
+    const shellRes = await app.inject({
+      method: 'GET',
+      url: `/a/${id}/`,
+      headers: { 'sec-fetch-dest': 'document' },
+    })
+    expect(shellRes.statusCode).toBe(200)
+    expect(shellRes.body).toContain('id="dg"')
+    expect(shellRes.body).toContain('id="dictbar"')
+    expect(shellRes.body).toContain('"dictation":true')
+    expect(ARTIFACT_SHELL_JS).toContain('handleDictation')
+    expect(ARTIFACT_SHELL_JS).toContain('_api/dictation')
+    expect(ARTIFACT_RUNTIME_JS).toContain('dictation:dictation')
+    expect(ARTIFACT_RUNTIME_JS).toContain('dictation:!!(C.caps&&C.caps.dictation')
 
     const ok = await app.inject({
       method: 'POST',

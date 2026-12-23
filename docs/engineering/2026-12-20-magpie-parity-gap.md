@@ -1701,3 +1701,15 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-dictation.test.ts` 1 条：模拟 `transcribeWithGemini`，覆盖成功转写与语言传递、缺令牌/页面令牌拒绝、错误音频类型、非法语言、未声明 `dictation` 版本拒绝。
 - **验证读数**：隔离 Vitest 共 **53/53 通过**（11 个测试文件，新增 1 条）；隔离 TypeScript 新增目标文件 **0 诊断**（`TOTAL_DIAGS 25 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）。
 - **边界说明**：无 Web/RN 管理页改动、无页面截图；真实网络转写未在单测中调用；页面 `window.claude.use("dictation")` 与外壳录音/同意/分句流程仍在下一批；`sample/tts` 仍未实现，评论 `send/stop` 代理队列仍在后续批次；不写生产库、不外发网络。
+
+### 第 319 批（2026-12-23）：Artifacts `dictation` 页面运行时与外壳麦克风接线
+
+- **缺口与目标**：第 318 批只落了 `/a/<id>/_api/dictation` 服务端接口，页面拿不到 `window.claude.use("dictation")`，外壳也没有麦克风授权、录音与 Listening/Stop 条。本批把页面运行时状态机与外壳录音转发接通。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `dictation` 能力（仅版本声明 `dictation` 且存在父窗口时 `served.dictation` 为真），暴露 `start({language})/stop()/active()/onPartial/onFinal/onState`；`start` 校验参数、语言、`navigator.userActivation` 手势与父窗口，发 `{source:"magpie-page",t:"dictation",req,op:"start",language}`，等待外壳 `state:listening` 后 resolve，失败按 `not_granted/stopped/...` 拒绝；`stop` 发 `op:"stop"` 并等待 idle；处理外壳 `partial/final/state/idle` 事件并按状态通知监听者。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：配置增加 `dictation` 布尔；HTML 新增 `#dg` 录音授权弹窗与 `#dictbar` Listening/Stop 条；脚本实现按制品 localStorage 同意键 `magpie.artifact.<id>.dictation`（allow/deny/prompt）、拒绝即拒、`getUserMedia` 获取麦克风、MediaRecorder 2.5 秒一段循环录音、逐段 POST `_api/dictation`（带外壳令牌/版本/语言头）、把返回 `text` 作为 `final` 回传页面、Stop 停止音轨并在发送队列清空后回 `idle`。
+  - 修改 `apps/api/src/routes/magpie-artifacts-page.ts`：版本声明 `dictation` 时在外壳配置传 `dictation: true`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`artifact_guide` 说明 dictation 页面 SDK 与外壳麦克风流程已接线。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-dictation.test.ts`：补充外壳 HTML 含 `#dg/#dictbar` 与 `dictation:true`、外壳脚本含 `handleDictation` 与 `_api/dictation`、运行时含 `dictation:dictation` 的断言。
+- **验证读数**：隔离 Vitest 共 **53/53 通过**（11 个测试文件）；隔离 TypeScript 新增目标文件 **0 诊断**（`TOTAL_DIAGS 25 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过（`SHELL_JS_OK`）；页面运行时由既有 VM 用例执行通过。
+- **边界说明**：无 Web/RN 管理页改动、无页面截图；浏览器真实麦克风/MediaRecorder 交互尚未在真实浏览器实拍验证；本实现采用 2.5 秒定长分段而非上游 AnalyserNode 静音切句，未提供 `onPartial` 实时猜测与 Escape 停止；`sample/tts` 仍未实现，评论 `send/stop` 代理队列仍在后续批次；不写生产库、不外发网络。
