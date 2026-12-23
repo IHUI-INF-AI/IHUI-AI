@@ -108,7 +108,9 @@ $uvicornArgs = @(
 # 请求一次 127.0.0.1:8803/health(3s 超时)，启动宽限 25s，连续 3 次失败即拉起新的 Python
 # 子进程；若子进程自行退出则按原语义把退出码交还 NSSM。
 $watchdogIntervalSec = 10
-$watchdogStartupGraceSec = 25
+# 2026-12-24:启动宽限从 25s 提到 180s —— 生产库繁忙时启动期 schema_check/checkin
+# 初始化可能超过 55s(25s 宽限 + 3×10s 探测),旧值会在端口尚未绑定前就误杀并陷入重启循环。
+$watchdogStartupGraceSec = 180
 $watchdogFailureLimit = 3
 
 function Test-IhuiAiHealth {
