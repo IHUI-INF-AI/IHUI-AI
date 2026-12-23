@@ -14511,7 +14511,18 @@
     "contextLimitAuto": "Auto",
     "contextLimitUnsupported": "This model does not declare a context window, so tiers are unavailable.",
     "contextLimitOutside": "The previously selected tier exceeds this model's limit; using Auto instead.",
-    "inlineHtmlPreviewTitle": "Inline HTML preview"
+    "inlineHtmlPreviewTitle": "Inline HTML preview",
+    "budgetUsedLabel": "Used",
+    "budgetLimitLabel": "Limit",
+    "budgetNoUsage": "Usage and limit unavailable",
+    "budgetRemaining": " · {tokens} remaining",
+    "budgetAdvice": "Adjust the budget or try again later.",
+    "compactionCompacting": "Compacting context...",
+    "compactionDone": "Context auto-compacted",
+    "workspaceContextCurrentPage": "Current page",
+    "workspaceContextRemoveAria": "Remove current page context",
+    "workspaceContextUpdate": "Update current page context",
+    "workspaceContextQuote": "Quote current page"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",

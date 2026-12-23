@@ -127,7 +127,7 @@ export function ContextChipsRow({
         >
           <Monitor className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0 flex-1">
-            <p className="text-label font-medium text-foreground">当前页面</p>
+            <p className="text-label font-medium text-foreground">{t('workspaceContextCurrentPage')}</p>
             <p className="truncate text-label text-muted-foreground">
               {workspaceContext.title} · {workspaceContext.path}
             </p>
@@ -137,7 +137,7 @@ export function ContextChipsRow({
               type="button"
               onClick={onClearWorkspaceContext}
               data-testid="workspace-context-clear"
-              aria-label="移除当前页面上下文"
+              aria-label={t('workspaceContextRemoveAria')}
               className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
