@@ -231,7 +231,10 @@ function KpiCard(props: {
       >
         {props.value}
       </div>
-      <div className="mt-0.5 truncate text-size-badge text-muted-foreground" title={props.hint}>
+      <div
+        className="mt-1 text-size-badge leading-4 text-muted-foreground [overflow-wrap:anywhere]"
+        title={props.hint}
+      >
         {props.hint}
       </div>
     </div>
@@ -259,15 +262,65 @@ function SecondaryMetric(props: {
         <span className="shrink-0 [&>svg]:h-3 [&>svg]:w-3">{props.icon}</span>
         <span className="truncate">{props.label}</span>
       </div>
-      <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5">
+      <div className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5">
         <span className={cn('shrink-0 text-label font-semibold tabular-nums', toneCls)}>
           {props.value}
         </span>
-        <span className="min-w-0 truncate text-size-badge text-muted-foreground" title={props.hint}>
+        <span
+          className="min-w-0 text-size-badge leading-4 text-muted-foreground [overflow-wrap:anywhere]"
+          title={props.hint}
+        >
           {props.hint}
         </span>
       </div>
     </div>
+  )
+}
+
+function fmtAxisYuan(cents: number): string {
+  const yuan = cents / 100
+  const abs = Math.abs(yuan)
+  if (abs >= 10000) return `¥${(yuan / 10000).toFixed(1)}万`
+  if (abs >= 100) return `¥${Math.round(yuan).toLocaleString('zh-CN')}`
+  const digits = abs < 10 ? 2 : 1
+  return `¥${yuan.toFixed(digits).replace(/\.?0+$/, '')}`
+}
+
+function PnlTrendSparkline({
+  trend,
+  profitCents,
+}: {
+  trend: LiveProfitTrendPoint[]
+  profitCents: number
+}) {
+  if (trend.length < 2) return null
+  const values = trend.map((p) => p.profitCents)
+  const max = Math.max(...values)
+  const min = Math.min(...values)
+  const span = max - min || 1
+  const points = values
+    .map((v, i) => `${(i / (values.length - 1)) * 56},${13 - ((v - min) / span) * 12}`)
+    .join(' ')
+  return (
+    <svg
+      width="56"
+      height="14"
+      viewBox="0 0 56 14"
+      className={cn(
+        'hidden shrink-0 sm:block',
+        profitCents >= 0 ? 'text-success-text' : 'text-danger-text',
+      )}
+      aria-hidden="true"
+    >
+      <polyline
+        points={points}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }
 
@@ -280,9 +333,10 @@ function PnlTrendChart({
 }) {
   const width = 960
   const height = 240
-  const padTop = 14
-  const padBottom = 38
-  const padX = 10
+  const padTop = 16
+  const padBottom = 34
+  const padLeft = 54
+  const padRight = 14
   const values = trend.flatMap((p) => [
     p.revenueCents,
     p.costCents,
@@ -293,7 +347,9 @@ function PnlTrendChart({
   const minV = Math.min(0, ...values)
   const span = maxV - minV || 1
   const xOf = (i: number) =>
-    trend.length <= 1 ? width / 2 : padX + (i * (width - padX * 2)) / (trend.length - 1)
+    trend.length <= 1
+      ? padLeft + (width - padLeft - padRight) / 2
+      : padLeft + (i * (width - padLeft - padRight)) / (trend.length - 1)
   const yOf = (v: number) => padTop + ((maxV - v) / span) * (height - padTop - padBottom)
   const pointsOf = (pick: (p: LiveProfitTrendPoint) => number) =>
     trend.map((p, i) => `${xOf(i)},${yOf(pick(p))}`).join(' ')
@@ -304,10 +360,12 @@ function PnlTrendChart({
     tickIdx.add(Math.floor((trend.length - 1) / 2))
     if (trend.length > 8) {
       tickIdx.add(Math.floor((trend.length - 1) / 4))
-      tickIdx.add(Math.floor(((trend.length - 1) * 3) / 4))
+      tickIdx.add(Math.floor(((trend.length - 1) * 3) / 5))
     }
   }
-  const zeroY = yOf(0)
+  const yTickValues = Array.from(
+    new Set([maxV, (maxV + minV) / 2, minV, ...(minV < 0 && maxV > 0 ? [0] : [])]),
+  ).sort((a, b) => b - a)
   const legend = [
     { label: '实收', cls: 'text-info-text', icon: '—' },
     { label: '已留痕成本', cls: 'text-warning-text', icon: '—' },
@@ -316,7 +374,7 @@ function PnlTrendChart({
   ]
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-size-badge text-muted-foreground">
+      <div className="mb-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-size-badge text-muted-foreground">
         {legend.map((l) => (
           <span key={l.label} className="inline-flex items-center gap-1">
             <span className={cn('font-bold', l.cls)}>{l.icon}</span>
@@ -332,34 +390,31 @@ function PnlTrendChart({
         role="img"
         aria-label="模型实收、成本、毛利与平台网关成本趋势"
       >
-        <line
-          x1={padX}
-          x2={width - padX}
-          y1={padTop}
-          y2={padTop}
-          className="stroke-current text-line-container"
-          strokeWidth={1}
-        />
-        <line
-          x1={padX}
-          x2={width - padX}
-          y1={zeroY}
-          y2={zeroY}
-          className="stroke-current text-line-container"
-          strokeWidth={1}
-          strokeDasharray="4 4"
-        />
-        {minV < 0 ? (
-          <line
-            x1={padX}
-            x2={width - padX}
-            y1={yOf(0)}
-            y2={yOf(0)}
-            className="stroke-current text-muted-foreground"
-            strokeWidth={1}
-            strokeDasharray="2 4"
-          />
-        ) : null}
+        {yTickValues.map((v) => (
+          <g key={v}>
+            <line
+              x1={padLeft}
+              x2={width - padRight}
+              y1={yOf(v)}
+              y2={yOf(v)}
+              className={cn(
+                'stroke-current',
+                v === 0 ? 'text-muted-foreground/50' : 'text-line-container',
+              )}
+              strokeWidth={1}
+              strokeDasharray={v === 0 ? '4 4' : undefined}
+            />
+            <text
+              x={padLeft - 8}
+              y={yOf(v) + 3}
+              textAnchor="end"
+              fontSize={10}
+              className="fill-current text-muted-foreground tabular-nums"
+            >
+              {fmtAxisYuan(v)}
+            </text>
+          </g>
+        ))}
         <polyline
           points={pointsOf((p) => p.revenueCents)}
           fill="none"
@@ -373,6 +428,13 @@ function PnlTrendChart({
           strokeWidth={2}
         />
         <polyline
+          points={pointsOf((p) => p.gatewayCostCents)}
+          fill="none"
+          className="stroke-current text-muted-foreground"
+          strokeWidth={1.5}
+          strokeDasharray="5 4"
+        />
+        <polyline
           points={pointsOf((p) => p.profitCents)}
           fill="none"
           className={cn(
@@ -381,20 +443,29 @@ function PnlTrendChart({
           )}
           strokeWidth={2}
         />
-        <polyline
-          points={pointsOf((p) => p.gatewayCostCents)}
-          fill="none"
-          className="stroke-current text-muted-foreground"
-          strokeWidth={1.5}
-          strokeDasharray="5 4"
-        />
-        <g className="fill-current text-muted-foreground" fontSize={11}>
+        {trend.map((p, i) => (
+          <circle
+            key={`${p.bucket}-dot-${i}`}
+            cx={xOf(i)}
+            cy={yOf(p.profitCents)}
+            r={2.4}
+            className={cn(
+              'fill-current',
+              profitCents >= 0 ? 'text-success-text' : 'text-danger-text',
+            )}
+          >
+            <title>
+              {`${p.bucket} · 实收 ${fmtYuan(p.revenueCents)} · 成本 ${fmtYuan(p.costCents)} · 毛利 ${fmtYuan(p.profitCents)}`}
+            </title>
+          </circle>
+        ))}
+        <g className="fill-current text-muted-foreground" fontSize={10}>
           {trend.map((p, i) =>
             tickIdx.has(i) ? (
               <text
                 key={`${p.bucket}-${i}`}
                 x={xOf(i)}
-                y={height - 10}
+                y={height - 8}
                 textAnchor={i === 0 ? 'start' : i === trend.length - 1 ? 'end' : 'middle'}
               >
                 {p.bucket}
@@ -406,7 +477,6 @@ function PnlTrendChart({
     </div>
   )
 }
-
 export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode }) {
   const [win, setWin] = React.useState<LiveWindow>('today')
   const [rowQuery, setRowQuery] = React.useState('')
@@ -601,14 +671,16 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   value={fmtYuan(s.mediaProfitCents)}
                   hint={`实收 ${fmtYuan(s.mediaRevenueCents)} / 成本 ${fmtYuan(s.mediaCostCents)} · ${s.mediaCalls} 次`}
                   icon={<ImageIcon className="h-3.5 w-3.5" />}
-                  tone={s.mediaProfitCents < 0 ? 'bad' : 'ok'}
+                  tone={s.mediaProfitCents > 0 ? 'ok' : s.mediaProfitCents < 0 ? 'bad' : 'default'}
                 />
                 <SecondaryMetric
                   label="消费端 AI 积分毛利"
                   value={fmtYuan(s.consumerProfitCents)}
                   hint={`消耗 ${fmtYuan(s.consumerRevenueCents)} / 成本 ${fmtYuan(s.consumerCostCents)} · ${s.consumerCalls} 次${s.consumerUnknownCostCalls > 0 ? ` · ${s.consumerUnknownCostCalls} 笔成本未知` : ''}`}
                   icon={<MessageSquare className="h-3.5 w-3.5" />}
-                  tone={s.consumerProfitCents < 0 ? 'bad' : 'ok'}
+                  tone={
+                    s.consumerProfitCents > 0 ? 'ok' : s.consumerProfitCents < 0 ? 'bad' : 'default'
+                  }
                 />
               </div>
             </div>
@@ -650,7 +722,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <span className="hidden text-size-badge text-muted-foreground sm:inline">
                   {data.window === '7d' ? '按天' : '按小时'} · 实时计算
                 </span>
-                <span className="ml-auto shrink-0 text-size-badge tabular-nums text-muted-foreground">
+                <span className="ml-auto flex shrink-0 items-center gap-2 text-size-badge tabular-nums text-muted-foreground">
+                  <PnlTrendSparkline trend={data.trend} profitCents={s.profitCents} />
                   区间毛利 {fmtYuan(s.profitCents)}
                 </span>
               </button>
@@ -789,10 +862,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                   </td>
                                   <td
                                     className={cn(
-                                      'px-2 py-1.5 text-right tabular-nums',
+                                      'px-2 py-1.5 text-right font-medium tabular-nums',
                                       isLoss && 'text-danger-text',
-                                      isGateway && 'text-muted-foreground',
-                                      costUnknown && 'text-warning-text',
+                                      isGateway && 'font-normal text-muted-foreground',
+                                      costUnknown && 'font-normal text-warning-text',
                                     )}
                                   >
                                     {isGateway
