@@ -55,6 +55,16 @@ function Wait-PortListen([int]$Port, [int]$TimeoutSec) {
   return $false
 }
 
+function Wait-PortFree([int]$Port, [int]$TimeoutSec) {
+  $deadline = (Get-Date).AddSeconds($TimeoutSec)
+  while ((Get-Date) -lt $deadline) {
+    $hit = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $hit) { return $true }
+    Start-Sleep -Milliseconds 150
+  }
+  return $false
+}
+
 function Stop-IhuiSvc([string]$Name, [int]$TimeoutSec = 25) {
   $svc = Get-Svc $Name
   if (-not $svc -or $svc.Status -eq 'Stopped') { return $true }
@@ -139,13 +149,34 @@ if (-not $existingFront) {
 & $nssm set $FrontService AppStopMethodConsole 5000 | Out-Null
 & $nssm set $FrontService Start SERVICE_AUTO_START | Out-Null
 
-# ── ③ 切换顺序：停旧入口（可能由本机边缘占着 443）→ 起转发器(443) → 起本机边缘(1443)
-if (-not (Stop-IhuiSvc $FrontService)) { Write-Host 'WARN 旧转发器未在时限内停止，继续尝试启动' }
-if (-not (Stop-IhuiSvc $LocalEdgeService)) { throw "无法停止 $LocalEdgeService" }
+# ── ③ 切换顺序（把 443 空窗压到最短）：
+#    停旧转发器 → 发 sc stop 本机边缘（它 server.close 后立刻释放 443，但可能还要排空在飞请求）→
+#    等 443 一释放马上起转发器 → 等本机边缘进程退出 → 以 1443 端口起回本机边缘
+if (Get-Svc $FrontService) {
+  if (-not (Stop-IhuiSvc $FrontService 10)) { Write-Host 'WARN 旧转发器未在时限内停止，继续切换' }
+}
+if ((Get-Svc $LocalEdgeService).Status -ne 'Stopped') {
+  & sc.exe stop $LocalEdgeService | Out-Null
+}
+if (-not (Wait-PortFree 443 15)) { throw '443 仍被其它进程占用，无法启动入口转发器' }
 if (-not (Start-IhuiSvc $FrontService)) { throw "无法启动 $FrontService（日志: $frontOut / $frontErr）" }
 if (-not (Wait-PortListen 443 15)) { throw "转发器已启动但 443 未进入监听（日志: $frontOut / $frontErr）" }
 Write-Host '入口转发器已监听 443'
 
+# 旧本机边缘可能还在排空连接：等它彻底 Stopped 再按 1443 拉起（期间 443 已由转发器接管，新连接走备源）
+$leStopDeadline = (Get-Date).AddSeconds(40)
+while ((Get-Date) -lt $leStopDeadline) {
+  $cur = Get-Svc $LocalEdgeService
+  if (-not $cur -or $cur.Status -eq 'Stopped') { break }
+  Start-Sleep -Milliseconds 400
+}
+if ((Get-Svc $LocalEdgeService).Status -ne 'Stopped') {
+  # 排空超时：强制结束进程树，避免新实例抢占失败
+  $qx = ((& sc.exe queryex $LocalEdgeService 2>$null) -join "`n")
+  $m = [regex]::Match($qx, 'PID\s*:\s*(\d+)')
+  if ($m.Success -and [int]$m.Groups[1].Value -gt 0) { & taskkill.exe /F /T /PID $m.Groups[1].Value | Out-Null }
+  Start-Sleep -Milliseconds 800
+}
 if (-not (Start-IhuiSvc $LocalEdgeService)) { throw "无法启动 $LocalEdgeService" }
 if (-not (Wait-PortListen $LocalEdgePort 25)) { throw "$LocalEdgeService 已启动但 $LocalEdgePort 未进入监听" }
 Write-Host "本机边缘加速器已监听 $LocalEdgePort"
