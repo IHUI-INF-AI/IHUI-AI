@@ -71,16 +71,27 @@ if {f"{code}/" for code in RETIRED_PROVIDERS} != set(RETIRED_MODEL_PREFIXES):
         f"(providers={sorted(RETIRED_PROVIDERS)}, prefixes={sorted(RETIRED_MODEL_PREFIXES)})"
     )
 
-# 末尾兜底链。2026-12-15 00:4x 按逐条实测重写(经 8802 带双密钥,三条 200 其余全失败):
-#   openrouter/nemotron-3.5-lightning:free 200 / openrouter/recursive/flint-v1.1:free 200 /
-#   pollinations/openai-fast 200;agnes/* 实测 403 不在白名单,workbuddy/* 实测 502 上游未配置。
+# 末尾兜底链。2026-12-24 改写:OpenRouter `:free` 与付费档共享每日免费额度,
+# 2026-12-23 实测 free_model_daily_requests.used=1025/1000、remaining=0,
+# 当天全部 `:free` 429,不能再当末位兜底(否则默认链前两腿一选就死)。
+# 改为豆包免费池 → WorkBuddy 免费档 → Pollinations 零成本公开通道,三家互不共享额度。
 # 历史教训:2026-12-14 22:17~23:12 这条链前三档是 workbuddy 同一家(整体 BadGateway),
-# 兜底链全押一家 = 没有兜底,生产失败率冲到 100% 持续 55 分钟。现只放实测 200 的腿。
+# 兜底链全押一家 = 没有兜底,生产失败率冲到 100% 持续 55 分钟。现按厂商分散。
 _LAST_RESORT_CHAIN: tuple[str, ...] = (
-    "openrouter/nemotron-3.5-lightning:free",
-    "openrouter/recursive/flint-v1.1:free",
+    "doubao/person-qwen3-8-flash",
+    "workbuddy/hy4flash-free",
     "pollinations/openai-fast",
 )
+
+
+def is_openrouter_free_model(model: str | None) -> bool:
+    """是否为 OpenRouter 共享每日免费额度的零定价档(含 `openrouter/free`)。"""
+    mid = (model or "").strip().lower()
+    if not mid:
+        return False
+    return mid.startswith("openrouter/") and (
+        mid.endswith(":free") or mid == "openrouter/free"
+    )
 
 
 def is_retired_model(model: str | None) -> bool:

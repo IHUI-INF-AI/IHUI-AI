@@ -44,7 +44,7 @@ import httpx
 
 from ..core.background_tasks import spawn
 from ..core.config import settings
-from ..core.default_model import is_retired_provider
+from ..core.default_model import is_openrouter_free_model, is_retired_provider
 from ..middleware.llm_metrics import is_quota_exhaustion_error
 from .free_provider_registry import ProviderCategory, ProviderStatus, free_provider_registry
 
@@ -89,6 +89,11 @@ RATE_LIMIT_BACKOFF_S = 900
 # 额度耗尽标记的可信时长(秒)= 一个探测周期:实时调用判定的额度状态只采信到下一轮
 # ping 覆盖为止,充值后由既有刷新循环自动恢复,网关侧不需要任何持久化脏状态。
 QUOTA_BLOCK_TRUST_S = REFRESH_INTERVAL_S
+
+# OpenRouter 免费档共享每日额度:remaining=0 时只隐藏 `:free`/`openrouter/free` 档,
+# 不影响同一 provider 的付费档。重置时间为 UTC 00:00(北京时间 08:00),
+# 单次探测结论最多采信 1 小时(下一轮 ping 会复核)。
+OPENROUTER_FREE_QUOTA_TRUST_S = 3600
 
 # zero_cost provider 集合(无需 key 即可调用,与 free_provider_registry._ZERO_COST_CODES 对齐)
 _ZERO_COST_CODES: set[str] = {"pollinations", "llm7", "opencode_zen"}
@@ -378,6 +383,8 @@ class ModelAvailabilityService:
         self._lock = asyncio.Lock()
         self._refresh_task: asyncio.Task[None] | None = None
         self._initialized = False
+        # OpenRouter 免费档每日额度探测结果(free_model_daily_requests)
+        self._openrouter_free_quota: dict[str, Any] = {}
         # 429 限流退避记录(provider_code → 上次 429 时间戳)
         self._rate_limit_backoff: dict[str, float] = {}
         # 最近一次全量 provider 刷新完成时间(0 = 本轮进程还没跑过首轮)
@@ -631,6 +638,8 @@ class ModelAvailabilityService:
         ) or None
         try:
             async with httpx.AsyncClient(timeout=PING_TIMEOUT_S, proxy=_ping_proxy) as client:
+                if code == "openrouter":
+                    await self._probe_openrouter_free_quota(client, api_key)
                 if balance_endpoint:
                     balance, currency, err_type, err_msg = await self._query_balance(
                         client, code, balance_endpoint, api_key
@@ -1044,6 +1053,60 @@ class ModelAvailabilityService:
         """
         return self._health.get(provider_code, ProviderHealth(status=ProviderHealthStatus.PENDING))
 
+    async def _probe_openrouter_free_quota(
+        self, client: httpx.AsyncClient, api_key: str
+    ) -> None:
+        """读取 OpenRouter 免费档每日额度(仅更新缓存,失败保留上一次结论)。"""
+        url = "https://openrouter.ai/api/v1/key"
+        try:
+            resp = await client.get(url, headers={"Authorization": f"Bearer {api_key}"})
+            if resp.status_code != 200:
+                logger.debug(
+                    "[availability] OpenRouter free quota probe HTTP %s", resp.status_code
+                )
+                return
+            data = (resp.json() or {}).get("data") or {}
+            fq = data.get("free_model_daily_requests")
+            if not isinstance(fq, dict):
+                self._openrouter_free_quota = {}
+                return
+            used = fq.get("used")
+            limit = fq.get("limit")
+            remaining = fq.get("remaining")
+            if remaining is None and isinstance(used, (int, float)) and isinstance(limit, (int, float)):
+                remaining = max(0, limit - used)
+            if not isinstance(remaining, (int, float)):
+                return
+            now = time.time()
+            reset_at = (int(now // 86400) + 1) * 86400 + 60
+            exhausted = remaining <= 0
+            self._openrouter_free_quota = {
+                "used": used,
+                "limit": limit,
+                "remaining": remaining,
+                "exhausted": exhausted,
+                "checked_at": now,
+                "reset_at": reset_at,
+            }
+            if exhausted:
+                logger.info(
+                    "[availability] OpenRouter 免费档每日额度已用尽(%s/%s),隐藏免费档待 UTC 00:00 重置",
+                    used, limit,
+                )
+        except Exception as e:  # noqa: BLE001 - 额度探测失败不拖垮 provider ping
+            logger.debug("[availability] OpenRouter free quota probe failed: %s", type(e).__name__)
+
+    def is_openrouter_free_quota_exhausted(self) -> bool:
+        """OpenRouter 免费档每日额度是否已用尽(探测过期或跨过 UTC 零点自动失效)。"""
+        q = self._openrouter_free_quota
+        if not q or not q.get("exhausted"):
+            return False
+        now = time.time()
+        reset_at = float(q.get("reset_at") or 0)
+        if reset_at and now >= reset_at:
+            return False
+        return now - float(q.get("checked_at") or 0) < OPENROUTER_FREE_QUOTA_TRUST_S
+
     async def mark_provider_quota_exhausted(self, provider_code: str, detail: str) -> None:
         """实时调用命中额度类错误 → 标 DOWN + PAYMENT_REQUIRED(与 ping 判定同一状态位)。
 
@@ -1102,6 +1165,14 @@ class ModelAvailabilityService:
         # 不能只靠「没健康记录 ⇒ 宽松显示」那条默认:退役厂商本就不 ping,
         # 永远没有健康记录,落进宽松分支反而会继续显示 —— 与「永久除名」正相反。
         if is_retired_provider(code):
+            return False
+
+        # OpenRouter 免费档共享每日额度:额度用尽时只摘掉免费档(付费档不受影响)
+        if (
+            code == "openrouter"
+            and is_openrouter_free_model(model_id)
+            and self.is_openrouter_free_quota_exhausted()
+        ):
             return False
 
         # LOCAL provider(本地 LLM):票85①起按探针实证分格——

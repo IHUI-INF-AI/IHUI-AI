@@ -1460,18 +1460,36 @@ def _is_auto_route_excluded(model_id: str | None) -> bool:
     mid = str(model_id or "")
     if mid in _AUTO_ROUTE_EXCLUDED:
         return True
-    return mid.startswith("openrouter/") and mid.endswith(":free")
+    from .default_model import is_openrouter_free_model
+
+    return is_openrouter_free_model(mid)
+
+
+def _openrouter_free_quota_exhausted(model_id: str) -> bool:
+    """OpenRouter 免费档实时额度探测已判耗尽时,跳过首跳直接走 FallbackRouter。"""
+    try:
+        from .default_model import is_openrouter_free_model
+
+        if not is_openrouter_free_model(model_id):
+            return False
+        from ..services.model_availability import model_availability
+
+        return model_availability.is_openrouter_free_quota_exhausted()
+    except Exception:  # noqa: BLE001 - 探测服务异常不影响正常调用
+        return False
 
 
 def _auto_fallback_model() -> str:
-    """auto 路由全池不可用时的兜底:跳过被排除的 OpenRouter 免费档。"""
+    """auto 路由全池不可用时的兜底:跳过退役模型与被排除的 OpenRouter 免费档。"""
+    from .default_model import is_retired_model
+
     for m in _default_model_chain():
-        if m and not _is_auto_route_excluded(m):
+        if m and not is_retired_model(m) and not _is_auto_route_excluded(m):
             return m
     from .default_model import _LAST_RESORT_CHAIN
 
     for m in _LAST_RESORT_CHAIN:
-        if m and not _is_auto_route_excluded(m):
+        if m and not is_retired_model(m) and not _is_auto_route_excluded(m):
             return m
     return "pollinations/openai-fast"
 
@@ -1493,8 +1511,10 @@ def _default_model_chain() -> list[str]:
     去重去空;两者均未配置时回退历史硬编码档。
     """
     chain: list[str] = []
+    from .default_model import is_retired_model
+
     for m in (settings.litellm_model, settings.litellm_fallback_model):
-        if m and m not in chain:
+        if m and m not in chain and not is_retired_model(m):
             chain.append(m)
     if chain:
         return chain
@@ -1506,7 +1526,7 @@ def _default_model_chain() -> list[str]:
     # 延迟 import:两侧同属 core,本模块不在 import 期耦合 default_model。
     from .default_model import _LAST_RESORT_CHAIN
 
-    return list(_LAST_RESORT_CHAIN)
+    return [m for m in _LAST_RESORT_CHAIN if not is_retired_model(m)]
 
 
 def _infer_tier_from_model_id(model_id: str) -> int:
@@ -4164,6 +4184,10 @@ class LLMGateway:
         try:
             import litellm
 
+            if _openrouter_free_quota_exhausted(used_model):
+                raise RuntimeError(
+                    "HTTP 429 quota exceeded: OpenRouter 免费模型今日额度已用尽"
+                )
             if not api_key:
                 # 零成本 provider(pollinations/llm7/aihorde 等)本来就不需要 key,
                 # `_resolve` 返回 None 是正常形态;不能按"未配置"直接 422。
@@ -5478,6 +5502,10 @@ class LLMGateway:
         try:
             import litellm
 
+            if _openrouter_free_quota_exhausted(used_model):
+                raise RuntimeError(
+                    "HTTP 429 quota exceeded: OpenRouter 免费模型今日额度已用尽"
+                )
             if not api_key:
                 # 同 complete():零成本 provider 无 key 是正常形态,不能按未配置抛错。
                 if _is_zero_cost_model(used_model):
